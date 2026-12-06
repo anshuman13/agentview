@@ -20,13 +20,18 @@ export const fitHeight = (el: HTMLTextAreaElement | null) => {
   el.style.height = `${el.scrollHeight}px`;
 };
 
-export const escapeHtml = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+export const escapeHtml = (t: string) =>
+  t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 // Links from synced or model-written text open only as web or mail links.
 export const safeHref = (url: string | null | undefined) => (url && /^(https?:|mailto:)/i.test(url) ? url : undefined);
 
 export const plural = (n: number, word: string, many = `${word}s`) => `${n} ${n === 1 ? word : many}`;
-export const firstLine = (s: string | null) => s?.split('\n').find((l) => l.trim())?.trim() ?? '';
+export const firstLine = (s: string | null) =>
+  s
+    ?.split('\n')
+    .find((l) => l.trim())
+    ?.trim() ?? '';
 
 export const cx = (...parts: (string | false | undefined)[]) => parts.filter(Boolean).join(' ');
 
@@ -66,15 +71,28 @@ export function ago(t: number | string, suffix = '') {
   if (Number.isNaN(at)) return typeof t === 'string' ? t : '';
   const m = Math.max(0, Math.floor((Date.now() - at) / 60_000));
   if (m < 1) return 'now';
-  const text = m < 60 ? `${m}m` : m < 1440 ? `${Math.round(m / 60)}h` : m < 10080 ? `${Math.round(m / 1440)}d` : `${Math.round(m / 10080)}w`;
+  const text =
+    m < 60
+      ? `${m}m`
+      : m < 1440
+        ? `${Math.round(m / 60)}h`
+        : m < 10080
+          ? `${Math.round(m / 1440)}d`
+          : `${Math.round(m / 10080)}w`;
   return text + suffix;
 }
 
 export const stored = <T,>(key: string, fallback: T): T => {
-  try { return JSON.parse(localStorage.getItem(key) ?? '') ?? fallback; } catch { return fallback; }
+  try {
+    return JSON.parse(localStorage.getItem(key) ?? '') ?? fallback;
+  } catch {
+    return fallback;
+  }
 };
 export const save = (key: string, v: unknown) => {
-  try { localStorage.setItem(key, JSON.stringify(v)); } catch {}
+  try {
+    localStorage.setItem(key, JSON.stringify(v));
+  } catch {}
 };
 
 export const storedStrings = (key: string): string[] => {
@@ -83,13 +101,32 @@ export const storedStrings = (key: string): string[] => {
 };
 
 export const readFlag = (key: string, fallback: boolean) => {
-  try { const v = localStorage.getItem(key); return v === null ? fallback : v === '1'; } catch { return fallback; }
+  try {
+    const v = localStorage.getItem(key);
+    return v === null ? fallback : v === '1';
+  } catch {
+    return fallback;
+  }
 };
 export const saveFlag = (key: string, on: boolean) => {
-  try { localStorage.setItem(key, on ? '1' : '0'); } catch {}
+  try {
+    localStorage.setItem(key, on ? '1' : '0');
+  } catch {}
 };
 
-export function listKeys({ count, idx, setIdx, onEnter, onEscape }: { count: number; idx: number; setIdx: (i: number) => void; onEnter: () => void; onEscape: () => void }) {
+export function listKeys({
+  count,
+  idx,
+  setIdx,
+  onEnter,
+  onEscape,
+}: {
+  count: number;
+  idx: number;
+  setIdx: (i: number) => void;
+  onEnter: () => void;
+  onEscape: () => void;
+}) {
   return (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Escape') onEscape();
     else if (e.key === 'ArrowDown') setIdx(Math.max(0, Math.min(idx + 1, count - 1)));
@@ -149,14 +186,18 @@ export function weekPace(resetsAt: number, now = Date.now()) {
 }
 
 // The phone keyboard covers the lower half, so a focused field moves into view once it is up.
-export const reveal = (e: { currentTarget: HTMLElement }) => { const el = e.currentTarget; setTimeout(() => el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 300); };
+export const reveal = (e: { currentTarget: HTMLElement }) => {
+  const el = e.currentTarget;
+  setTimeout(() => el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 300);
+};
 
 // A growing textarea typed at its end keeps that end in view: it grows past the bottom of its scroll area (or the keyboard) otherwise.
 export function keepEndInView(el: HTMLTextAreaElement | null) {
   if (!el || document.activeElement !== el || el.selectionEnd !== el.value.length) return;
   let box = el.parentElement;
   while (box && !/(auto|scroll)/.test(getComputedStyle(box).overflowY)) box = box.parentElement;
-  if (el.getBoundingClientRect().bottom > (box ? box.getBoundingClientRect().bottom : innerHeight)) el.scrollIntoView({ block: 'end' });
+  if (el.getBoundingClientRect().bottom > (box ? box.getBoundingClientRect().bottom : innerHeight))
+    el.scrollIntoView({ block: 'end' });
 }
 
 export { money };
@@ -166,7 +207,11 @@ export const modelLabel = (id: string, models: Array<{ value: string; displayNam
 
 type Spend = { today: Record<string, number>; week: Record<string, number> };
 
-export function spendLines(spends: Array<Spend | undefined>, models: Array<{ value: string; displayName: string }>, unpriced = false) {
+export function spendLines(
+  spends: Array<Spend | undefined>,
+  models: Array<{ value: string; displayName: string }>,
+  unpriced = false,
+) {
   const sums = new Map<string, { today: number; week: number }>();
   for (const sp of spends) {
     if (!sp) continue;
@@ -201,7 +246,8 @@ export function markSegments(text: string, words: string[]): { text: string; hit
   const out: { text: string; hit: boolean }[] = [];
   const ranges: [number, number][] = [];
   const lower = text.toLowerCase();
-  for (const w of words) for (let i = lower.indexOf(w); i >= 0; i = lower.indexOf(w, i + 1)) ranges.push([i, i + w.length]);
+  for (const w of words)
+    for (let i = lower.indexOf(w); i >= 0; i = lower.indexOf(w, i + 1)) ranges.push([i, i + w.length]);
   ranges.sort((a, b) => a[0] - b[0]);
   let at = 0;
   const merged: [number, number][] = [];

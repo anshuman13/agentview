@@ -3,7 +3,8 @@ import { taskBrief } from '../../../../../shared/build/build';
 import { chainSpec, foldRows, parseBrief, specTasks, subChatRow, subChatTitle, type SubChat } from './subChatsLogic';
 
 const SPEC = '.claude/specs/x.md';
-const MD = 'Goal: x\n\n## Requirements\n\n- [ ] not a task\n\n## Tasks\n\n- [x] Add the store\n- [~] Wire it up (blocked)\n- [ ] Write docs\n\n## After\n- [ ] no';
+const MD =
+  'Goal: x\n\n## Requirements\n\n- [ ] not a task\n\n## Tasks\n\n- [x] Add the store\n- [~] Wire it up (blocked)\n- [ ] Write docs\n\n## After\n- [ ] no';
 
 describe('subChatTitle', () => {
   it('reads the task number from a build brief', () => {
@@ -36,7 +37,11 @@ describe('subChatRow', () => {
   };
 
   it('joins title, round and commit, leaving out empty parts', () => {
-    expect(subChatRow(sub, specTasks(MD))).toEqual(['Task 1 of 3: Add the store', 'done: added the store', 'a1b2c3d Add the store']);
+    expect(subChatRow(sub, specTasks(MD))).toEqual([
+      'Task 1 of 3: Add the store',
+      'done: added the store',
+      'a1b2c3d Add the store',
+    ]);
     expect(subChatRow({ sessionId: 's2', title: 'hi', startedAt: 1 })).toEqual(['hi']);
   });
 

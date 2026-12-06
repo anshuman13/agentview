@@ -29,7 +29,9 @@ describe('pushNtfy', () => {
 
   it('posts title, body and a click link to the topic from the environment', async () => {
     process.env.AGENTVIEW_NTFY = 'my topic';
-    expect(await pushNtfy('Claude finished in repo', 'Fix the thing', 'Done', 'http://localhost:5173/?chat=c1')).toBe(true);
+    expect(await pushNtfy('Claude finished in repo', 'Fix the thing', 'Done', 'http://localhost:5173/?chat=c1')).toBe(
+      true,
+    );
     expect(sent).toHaveBeenCalledWith('https://ntfy.sh/my%20topic', {
       method: 'POST',
       headers: { Title: 'Claude finished in repo', Click: 'http://localhost:5173/?chat=c1' },
@@ -43,7 +45,9 @@ describe('pushNtfy', () => {
     await pushNtfy('Claude needs you in café', '', 'Allow?', 'http://x');
     const [url, init] = sent.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe('https://ntfy.example.com/agents');
-    expect((init.headers as Record<string, string>).Title).toBe(`=?UTF-8?B?${Buffer.from('Claude needs you in café').toString('base64')}?=`);
+    expect((init.headers as Record<string, string>).Title).toBe(
+      `=?UTF-8?B?${Buffer.from('Claude needs you in café').toString('base64')}?=`,
+    );
     expect(init.body).toBe('Allow?');
   });
 
@@ -148,11 +152,19 @@ describe('notifyAway', () => {
 
   it('skips the ntfy push while a desktop client is active', async () => {
     const chat = { id: 'c1', cwd: '/x/repo', title: 'T' } as any;
-    notifyAway({ type: 'event', event: { kind: 'result', text: 'Done' } } as any, () => chat, () => true);
+    notifyAway(
+      { type: 'event', event: { kind: 'result', text: 'Done' } } as any,
+      () => chat,
+      () => true,
+    );
     await advanceTimersByTimeAsync(0);
     expect(sent).not.toHaveBeenCalled();
     vi.advanceTimersByTime(60_000);
-    notifyAway({ type: 'event', event: { kind: 'result', text: 'Done again' } } as any, () => chat, () => false);
+    notifyAway(
+      { type: 'event', event: { kind: 'result', text: 'Done again' } } as any,
+      () => chat,
+      () => false,
+    );
     await advanceTimersByTimeAsync(0);
     expect(sent).toHaveBeenCalledTimes(1);
   });
@@ -162,11 +174,15 @@ describe('stallReason', () => {
   const now = 100 * 60_000;
 
   it('names the pending request first', () => {
-    expect(stallReason({ ask: 'Permission: Bash', openTool: { name: 'Bash', since: 0 } }, 0, now)).toBe('Waiting for your approval: Permission: Bash');
+    expect(stallReason({ ask: 'Permission: Bash', openTool: { name: 'Bash', since: 0 } }, 0, now)).toBe(
+      'Waiting for your approval: Permission: Bash',
+    );
   });
 
   it('names an open tool call with its whole minutes', () => {
-    expect(stallReason({ openTool: { name: 'Bash', since: now - 12.9 * 60_000 } }, 0, now)).toBe('Running Bash for 12 minutes');
+    expect(stallReason({ openTool: { name: 'Bash', since: now - 12.9 * 60_000 } }, 0, now)).toBe(
+      'Running Bash for 12 minutes',
+    );
   });
 
   it('counts whole minutes since the last event otherwise', () => {
@@ -179,13 +195,17 @@ describe('stallBody', () => {
 
   it('stops and retries a quiet build step', () => {
     const build = { stalled: vi.fn() };
-    expect(stallBody(quiet, undefined, build)).toBe('No output for 11 minutes; the build step was stopped and is retried');
+    expect(stallBody(quiet, undefined, build)).toBe(
+      'No output for 11 minutes; the build step was stopped and is retried',
+    );
     expect(build.stalled).toHaveBeenCalledTimes(1);
   });
 
   it('reports a build waiting for approval without stopping it', () => {
     const build = { stalled: vi.fn() };
-    expect(stallBody({ ...quiet, ask: 'Permission: Bash' }, undefined, build)).toBe('Waiting for your approval: Permission: Bash');
+    expect(stallBody({ ...quiet, ask: 'Permission: Bash' }, undefined, build)).toBe(
+      'Waiting for your approval: Permission: Bash',
+    );
     expect(build.stalled).not.toHaveBeenCalled();
   });
 

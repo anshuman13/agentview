@@ -1,5 +1,18 @@
 import { expect, it } from 'bun:test';
-import { actionBadge, assignChoices, cadenceOf, countdown, myActions, pageMeta, reviewKey, isSolo, meetingRowSearch, meetingState, nextInSeries, seriesPeople } from './meetings';
+import {
+  actionBadge,
+  assignChoices,
+  cadenceOf,
+  countdown,
+  myActions,
+  pageMeta,
+  reviewKey,
+  isSolo,
+  meetingRowSearch,
+  meetingState,
+  nextInSeries,
+  seriesPeople,
+} from './meetings';
 import type { Meeting } from '../wiki/wiki';
 import type { ItemRow } from '../sync';
 
@@ -36,7 +49,11 @@ it('picks the earliest upcoming meeting of the series', () => {
 });
 
 it('counts a person once across occurrences', () => {
-  const members = [meeting('a', now, { people: 'Ann, Bo' }), meeting('b', now - DAY, { people: 'ann, Cy' }), meeting('c', now - 2 * DAY, { people: 'Bo' })];
+  const members = [
+    meeting('a', now, { people: 'Ann, Bo' }),
+    meeting('b', now - DAY, { people: 'ann, Cy' }),
+    meeting('c', now - 2 * DAY, { people: 'Bo' }),
+  ];
   expect(seriesPeople(members)).toHaveLength(3);
   expect(seriesPeople([])).toEqual([]);
 });
@@ -68,15 +85,26 @@ it('treats an attendee-less calendar meeting as solo and past ones as manual', (
 
 it('meetingRowSearch marks plain words and opens transcript rows at the query', () => {
   const m = { profile: 'work', id: 'm1', title: 'Budget sync' } as Meeting;
-  expect(meetingRowSearch(m, 'budget #x', 'the budget is set')).toEqual({ titleHits: [0, 1, 2, 3, 4, 5], saidHits: [4, 5, 6, 7, 8, 9], openAt: 'budget' });
+  expect(meetingRowSearch(m, 'budget #x', 'the budget is set')).toEqual({
+    titleHits: [0, 1, 2, 3, 4, 5],
+    saidHits: [4, 5, 6, 7, 8, 9],
+    openAt: 'budget',
+  });
   expect(meetingRowSearch(m, 'budget').openAt).toBe('');
   expect(meetingRowSearch(m, '', 'text')).toEqual({ titleHits: [], saidHits: [], openAt: '' });
 });
 
-const act = (id: string, status: string, updated_at: number, extra: Partial<ItemRow> = {}) => ({ id, profile: 'work', status, updated_at, ...extra }) as ItemRow;
+const act = (id: string, status: string, updated_at: number, extra: Partial<ItemRow> = {}) =>
+  ({ id, profile: 'work', status, updated_at, ...extra }) as ItemRow;
 
 it('lists my actions open first, then done, each oldest change first', () => {
-  const rows = [act('d1', 'done', 1), act('o2', 'open', 5), act('s', 'suggested', 0), act('o1', 'open', 2), act('x', 'dismissed', 0)];
+  const rows = [
+    act('d1', 'done', 1),
+    act('o2', 'open', 5),
+    act('s', 'suggested', 0),
+    act('o1', 'open', 2),
+    act('x', 'dismissed', 0),
+  ];
   expect(myActions(rows).map((r) => r.id)).toEqual(['o1', 'o2', 'd1']);
 });
 
@@ -103,6 +131,16 @@ it('puts an outside assignee first among the choices', () => {
 });
 
 it('maps review keys', () => {
-  expect(['j', 'ArrowDown', 'k', 'ArrowUp', 'y', 'Enter', 'n', 'Delete', 'Backspace', 'x'].map(reviewKey))
-    .toEqual(['next', 'next', 'prev', 'prev', 'accept', 'accept', 'dismiss', 'dismiss', 'dismiss', null]);
+  expect(['j', 'ArrowDown', 'k', 'ArrowUp', 'y', 'Enter', 'n', 'Delete', 'Backspace', 'x'].map(reviewKey)).toEqual([
+    'next',
+    'next',
+    'prev',
+    'prev',
+    'accept',
+    'accept',
+    'dismiss',
+    'dismiss',
+    'dismiss',
+    null,
+  ]);
 });

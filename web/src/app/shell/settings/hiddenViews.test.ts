@@ -2,7 +2,12 @@ import { describe, expect, it } from 'bun:test';
 import { canHideView, shownViews, toggleView } from './hiddenViews';
 
 describe('hidden activity bar views', () => {
-  const views = [{ id: 'assistant' as const }, { id: 'explorer' as const }, { id: 'chats' as const }, { id: 'github' as const }];
+  const views = [
+    { id: 'assistant' as const },
+    { id: 'explorer' as const },
+    { id: 'chats' as const },
+    { id: 'github' as const },
+  ];
 
   it('hides and shows a view', () => {
     expect(toggleView([], 'explorer')).toEqual(['explorer']);
@@ -13,6 +18,10 @@ describe('hidden activity bar views', () => {
     expect(canHideView('assistant')).toBe(false);
     expect(canHideView('chats')).toBe(false);
     expect(toggleView([], 'chats')).toEqual([]);
-    expect(shownViews(views, ['assistant', 'chats', 'github']).map((v) => v.id)).toEqual(['assistant', 'explorer', 'chats']);
+    expect(shownViews(views, ['assistant', 'chats', 'github']).map((v) => v.id)).toEqual([
+      'assistant',
+      'explorer',
+      'chats',
+    ]);
   });
 });

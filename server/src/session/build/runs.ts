@@ -17,11 +17,36 @@ const SAVE_MS = 1000;
 const SHOW_ENDED = 10;
 const SHOW_ENDED_MS = 24 * 3_600_000;
 
-type NewRun = Pick<ChatRun, 'kind' | 'sessionId' | 'chatId' | 'title' | 'what' | 'provider'> & Partial<Pick<ChatRun, 'round' | 'max' | 'nextAt' | 'tries' | 'cwd' | 'jobId' | 'branch' | 'repo' | 'worktree' | 'paseo' | 'spec' | 'until' | 'auto' | 'phase'>>;
+type NewRun = Pick<ChatRun, 'kind' | 'sessionId' | 'chatId' | 'title' | 'what' | 'provider'> &
+  Partial<
+    Pick<
+      ChatRun,
+      | 'round'
+      | 'max'
+      | 'nextAt'
+      | 'tries'
+      | 'cwd'
+      | 'jobId'
+      | 'branch'
+      | 'repo'
+      | 'worktree'
+      | 'paseo'
+      | 'spec'
+      | 'until'
+      | 'auto'
+      | 'phase'
+    >
+  >;
 
-export const firstSentence = (text: string, max = 120) => text.trim().split(/(?<=[.!?])\s|\n/)[0].slice(0, max).trim();
+export const firstSentence = (text: string, max = 120) =>
+  text
+    .trim()
+    .split(/(?<=[.!?])\s|\n/)[0]
+    .slice(0, max)
+    .trim();
 
-export const ROUND_INSTRUCTION = 'Reply with the answer or result first, in plain sentences, with no narration of what you did. Then finish with one last line: ROUND: <done|progress|blocked|question|nothing> <one sentence>. The line is shown on the chat row and the run card and its first sentence is the push text, so name what changed, in at most 100 characters; use nothing when there was nothing to do.';
+export const ROUND_INSTRUCTION =
+  'Reply with the answer or result first, in plain sentences, with no narration of what you did. Then finish with one last line: ROUND: <done|progress|blocked|question|nothing> <one sentence>. The line is shown on the chat row and the run card and its first sentence is the push text, so name what changed, in at most 100 characters; use nothing when there was nothing to do.';
 
 // The outcome of a run's turn from its reply: the ROUND line, else progress with the first sentence.
 export function roundResult(text: string, { failed = false } = {}): { outcome: RoundOutcome; line: string } {
@@ -37,7 +62,12 @@ const allReported = (run: ChatRun) => openTries(run).every((t) => run.rounds.som
 
 // A blocked or question round, or a pause for approval, until a later round or a message from the user.
 const mark = (r: ChatRun) => {
-  r.needsYou = r.state !== 'done' && (Boolean(r.asked) || r.review === 'pending' || (r.state === 'paused' && (r.why === WAITING || r.why === APPROVE || r.why === BLOCKED || r.why === FAILED || r.why === REPEATED)));
+  r.needsYou =
+    r.state !== 'done' &&
+    (Boolean(r.asked) ||
+      r.review === 'pending' ||
+      (r.state === 'paused' &&
+        (r.why === WAITING || r.why === APPROVE || r.why === BLOCKED || r.why === FAILED || r.why === REPEATED)));
 };
 
 // All runs of the host. Active ones and the latest ended ones are saved to file, each with its last rounds.
@@ -49,9 +79,21 @@ export class Runs {
   // Set while a host restart is pending: builds do not start their next step until it is cleared or the new host is up.
   holdSteps = false;
 
-  constructor(private file: string | null = null, private onChange: () => void = () => {}, private onEnd: (run: ChatRun) => void = () => {}, private onReported: (run: ChatRun) => void = () => {}) {
+  constructor(
+    private file: string | null = null,
+    private onChange: () => void = () => {},
+    private onEnd: (run: ChatRun) => void = () => {},
+    private onReported: (run: ChatRun) => void = () => {},
+  ) {
     const saved = file ? readJsonSync<unknown>(file, []) : [];
-    this.runs = Array.isArray(saved) ? saved.filter((r): r is ChatRun => typeof r?.id === 'string' && Array.isArray(r.rounds) && (r.kind === 'tries' || r.kind === 'job' || r.kind === 'build')) : [];
+    this.runs = Array.isArray(saved)
+      ? saved.filter(
+          (r): r is ChatRun =>
+            typeof r?.id === 'string' &&
+            Array.isArray(r.rounds) &&
+            (r.kind === 'tries' || r.kind === 'job' || r.kind === 'build'),
+        )
+      : [];
     // A restart drops every open permission card, so no answer can resume a run that waited on one.
     for (const r of this.runs) {
       if (r.state === 'paused' && r.why === WAITING) Object.assign(r, { state: 'running', why: '' });
@@ -65,7 +107,9 @@ export class Runs {
 
   // What clients get: open runs and the last runs that ended in the past day.
   shown(now = Date.now()) {
-    const recent = this.runs.filter((r) => r.state === 'done' && now - (r.endedAt ?? 0) < SHOW_ENDED_MS).slice(-SHOW_ENDED);
+    const recent = this.runs
+      .filter((r) => r.state === 'done' && now - (r.endedAt ?? 0) < SHOW_ENDED_MS)
+      .slice(-SHOW_ENDED);
     return this.runs.filter((r) => r.state !== 'done' || recent.includes(r));
   }
 
@@ -89,11 +133,25 @@ export class Runs {
 
   // The open job run of a Claude session, which stays the same across restarts.
   jobOfSession(sessionId: string | null | undefined) {
-    return sessionId ? this.runs.find((r) => r.kind === 'job' && r.sessionId === sessionId && r.state !== 'done') : undefined;
+    return sessionId
+      ? this.runs.find((r) => r.kind === 'job' && r.sessionId === sessionId && r.state !== 'done')
+      : undefined;
   }
 
   start(init: NewRun) {
-    const run: ChatRun = { round: 0, max: 0, nextAt: null, ...init, id: randomUUID(), startedAt: Date.now(), endedAt: null, state: 'running', why: '', rounds: [], needsYou: false };
+    const run: ChatRun = {
+      round: 0,
+      max: 0,
+      nextAt: null,
+      ...init,
+      id: randomUUID(),
+      startedAt: Date.now(),
+      endedAt: null,
+      state: 'running',
+      why: '',
+      rounds: [],
+      needsYou: false,
+    };
     this.runs.push(run);
     this.touch();
     return run.id;
@@ -104,7 +162,32 @@ export class Runs {
     return this.runs.find((r) => r.kind === 'build' && r.chatId === chatId && r.state !== 'done');
   }
 
-  update(id: string | undefined, patch: Partial<Pick<ChatRun, 'chatId' | 'sessionId' | 'state' | 'why' | 'round' | 'max' | 'nextAt' | 'review' | 'pr' | 'spec' | 'phase' | 'clearing' | 'pausing' | 'idle' | 'progress' | 'task' | 'until' | 'helpers'>>) {
+  update(
+    id: string | undefined,
+    patch: Partial<
+      Pick<
+        ChatRun,
+        | 'chatId'
+        | 'sessionId'
+        | 'state'
+        | 'why'
+        | 'round'
+        | 'max'
+        | 'nextAt'
+        | 'review'
+        | 'pr'
+        | 'spec'
+        | 'phase'
+        | 'clearing'
+        | 'pausing'
+        | 'idle'
+        | 'progress'
+        | 'task'
+        | 'until'
+        | 'helpers'
+      >
+    >,
+  ) {
     const run = this.get(id);
     if (!run || run.state === 'done') return;
     Object.assign(run, patch);
@@ -115,8 +198,9 @@ export class Runs {
   bind(chatId: string, sessionId: string) {
     let changed = false;
     for (const r of this.runs) {
-      if (r.chatId === chatId && !r.sessionId) changed = Boolean(r.sessionId = sessionId);
-      for (const t of r.tries ?? []) if (t.chatId === chatId && !t.sessionId) changed = Boolean(t.sessionId = sessionId);
+      if (r.chatId === chatId && !r.sessionId) changed = Boolean((r.sessionId = sessionId));
+      for (const t of r.tries ?? [])
+        if (t.chatId === chatId && !t.sessionId) changed = Boolean((t.sessionId = sessionId));
     }
     if (changed) this.touch();
   }
@@ -165,7 +249,9 @@ export class Runs {
     const reviewed = this.runs.filter((r) => r.kind === 'job' && r.chatId === chatId && r.review === 'pending');
     for (const r of reviewed) Object.assign(r, { state: 'running', why: '', review: undefined });
     // Your answer to a blocked or stalled build starts it again at once, so its card does not say Needs you while it works.
-    const waiting = this.runs.filter((r) => r.kind === 'build' && r.chatId === chatId && r.state === 'paused' && ANSWERED.includes(r.why));
+    const waiting = this.runs.filter(
+      (r) => r.kind === 'build' && r.chatId === chatId && r.state === 'paused' && ANSWERED.includes(r.why),
+    );
     for (const r of waiting) Object.assign(r, { state: 'running', why: '' });
     if (asked.length || reviewed.length || waiting.length) this.touch();
   }

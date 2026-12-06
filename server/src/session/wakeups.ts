@@ -19,7 +19,11 @@ export function fireTime(schedule: string, now = Date.now()) {
 }
 
 export const restorePrompt = (crons: Cron[], why: string) =>
-  `${why}. It is now ${new Date().toString()}. Your scheduled jobs are below. First run CronList: a job that is still listed survived the restart but will not fire, so CronDelete it. Then CronCreate each job below once, with the same cron, prompt and recurring flag, so exactly one copy exists. If a one-shot job's time has already passed, run its prompt now instead. Reply in one line.\n\n${JSON.stringify(crons.map(({ schedule, prompt, recurring }) => ({ cron: schedule, prompt, recurring })), null, 2)}`;
+  `${why}. It is now ${new Date().toString()}. Your scheduled jobs are below. First run CronList: a job that is still listed survived the restart but will not fire, so CronDelete it. Then CronCreate each job below once, with the same cron, prompt and recurring flag, so exactly one copy exists. If a one-shot job's time has already passed, run its prompt now instead. Reply in one line.\n\n${JSON.stringify(
+    crons.map(({ schedule, prompt, recurring }) => ({ cron: schedule, prompt, recurring })),
+    null,
+    2,
+  )}`;
 
 export class Wakeups {
   private wokeAt = 0;
@@ -41,7 +45,9 @@ export class Wakeups {
   // Scheduled jobs live in the CLI process, so a new process has to create them again. The loop does not take this prompt as a task.
   restore(crons: Cron[], why = 'AgentView restarted') {
     this.s.crons = crons;
-    this.s.system(`${why}, so ${providerLabel(this.s.driver.provider)} is recreating ${crons.length} scheduled ${crons.length === 1 ? 'job' : 'jobs'}`);
+    this.s.system(
+      `${why}, so ${providerLabel(this.s.driver.provider)} is recreating ${crons.length} scheduled ${crons.length === 1 ? 'job' : 'jobs'}`,
+    );
     this.s.prompts.orQueue(restorePrompt(crons, why));
   }
 
@@ -59,7 +65,12 @@ export class Wakeups {
   }
 
   private fire(c: Cron, since: number) {
-    if (this.closed || this.wokeAt > since || this.s.crons.some((x) => !x.recurring && x.prompt === c.prompt && x.schedule !== c.schedule)) return;
+    if (
+      this.closed ||
+      this.wokeAt > since ||
+      this.s.crons.some((x) => !x.recurring && x.prompt === c.prompt && x.schedule !== c.schedule)
+    )
+      return;
     // Each compaction arms its own check; the first to send counts as the wakeup for the rest.
     this.wokeAt = Date.now();
     this.s.system('Compacting dropped the scheduled wakeup, so AgentView sent it');

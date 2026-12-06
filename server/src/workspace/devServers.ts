@@ -44,7 +44,13 @@ export function parseCwds(out: string): Map<number, string> {
 // ps etime: [[dd-]hh:]mm:ss.
 export function etimeSeconds(etime: string): number {
   const [days, rest] = etime.includes('-') ? etime.split('-') : ['0', etime];
-  return rest.split(':').map(Number).reduce((s, n) => s * 60 + n, 0) + Number(days) * 86400;
+  return (
+    rest
+      .split(':')
+      .map(Number)
+      .reduce((s, n) => s * 60 + n, 0) +
+    Number(days) * 86400
+  );
 }
 
 export function parsePs(out: string): Map<number, { secs: number; args: string }> {
@@ -76,7 +82,14 @@ export const inFolder = (cwd: string, folder: string) => {
   return cwd === root || cwd.startsWith(root + '/');
 };
 
-export function devServersFrom(folder: string, lsof: string, cwdOut: string, psOut: string, now: number, scripts: Record<string, Record<string, string>> = {}): DevServer[] {
+export function devServersFrom(
+  folder: string,
+  lsof: string,
+  cwdOut: string,
+  psOut: string,
+  now: number,
+  scripts: Record<string, Record<string, string>> = {},
+): DevServer[] {
   const cwds = parseCwds(cwdOut);
   const ps = parsePs(psOut);
   return parseListeners(lsof)
@@ -84,13 +97,23 @@ export function devServersFrom(folder: string, lsof: string, cwdOut: string, psO
     .flatMap((p) => {
       const row = ps.get(p.pid);
       const name = serverName(row?.args ?? p.name, scripts[cwds.get(p.pid)!]);
-      return p.ports.map((port) => ({ port, pid: p.pid, name, cwd: cwds.get(p.pid)!, startedAt: row ? now - row.secs * 1000 : 0 }));
+      return p.ports.map((port) => ({
+        port,
+        pid: p.pid,
+        name,
+        cwd: cwds.get(p.pid)!,
+        startedAt: row ? now - row.secs * 1000 : 0,
+      }));
     })
     .filter((s, i, all) => all.findIndex((o) => o.port === s.port) === i)
     .sort((a, b) => a.port - b.port);
 }
 
-const text = (cmd: string, args: string[]) => run(cmd, args, { maxBuffer: 4_000_000 }).then((r) => r.stdout, (e) => (e as { stdout?: string }).stdout ?? '');
+const text = (cmd: string, args: string[]) =>
+  run(cmd, args, { maxBuffer: 4_000_000 }).then(
+    (r) => r.stdout,
+    (e) => (e as { stdout?: string }).stdout ?? '',
+  );
 
 async function packageScripts(dir: string): Promise<Record<string, string>> {
   try {

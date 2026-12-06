@@ -10,7 +10,8 @@ const GAP = 6;
 // lower half; kept inside the viewport with room to scroll.
 export function anchorPosition(rect: Box, view: View, width = 400): CSSProperties {
   const left = Math.max(EDGE, Math.min(rect.left, view.width - width - EDGE));
-  if (rect.top > view.height / 2) return { left, bottom: view.height - rect.top + GAP, maxHeight: rect.top - GAP - EDGE };
+  if (rect.top > view.height / 2)
+    return { left, bottom: view.height - rect.top + GAP, maxHeight: rect.top - GAP - EDGE };
   return { left, top: rect.bottom + GAP, maxHeight: view.height - rect.bottom - GAP - EDGE };
 }
 
@@ -22,7 +23,8 @@ export function useAnchor(trigger: RefObject<HTMLElement | null> | DOMRect | und
   const [style, setStyle] = useState<CSSProperties | undefined>();
   useLayoutEffect(() => {
     if (!open || !trigger) return setStyle(undefined);
-    const rect = trigger instanceof DOMRect || !('current' in trigger) ? trigger : trigger.current?.getBoundingClientRect();
+    const rect =
+      trigger instanceof DOMRect || !('current' in trigger) ? trigger : trigger.current?.getBoundingClientRect();
     if (!rect) return setStyle(undefined);
     const place = () => setStyle(anchorPosition(rect, { width: window.innerWidth, height: window.innerHeight }, width));
     place();
@@ -42,6 +44,12 @@ export function placeMenu(anchor: Rect, menu: { width: number; height: number },
   const below = anchor.bottom + menu.height <= view.height - MENU_EDGE || anchor.top - menu.height < MENU_EDGE;
   const right = anchor.left + menu.width <= view.width - MENU_EDGE;
   const left = right ? anchor.left : Math.max(MENU_EDGE, anchor.right - menu.width);
-  const top = below ? Math.min(anchor.bottom, Math.max(MENU_EDGE, view.height - menu.height - MENU_EDGE)) : anchor.top - menu.height;
-  return { left: Math.round(left), top: Math.round(top), origin: `${below ? 'top' : 'bottom'} ${right ? 'left' : 'right'}` };
+  const top = below
+    ? Math.min(anchor.bottom, Math.max(MENU_EDGE, view.height - menu.height - MENU_EDGE))
+    : anchor.top - menu.height;
+  return {
+    left: Math.round(left),
+    top: Math.round(top),
+    origin: `${below ? 'top' : 'bottom'} ${right ? 'left' : 'right'}`,
+  };
 }

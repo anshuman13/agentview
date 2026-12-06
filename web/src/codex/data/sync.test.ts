@@ -5,7 +5,17 @@ import { runSync } from './tasks/engine';
 const empty = Object.fromEntries(FIELDS.map((f) => [f, null]));
 
 function localRow(over: Record<string, unknown> = {}) {
-  return { id: 'id1', profile: 'work', version: 1, updated_at: 1000, deleted: 0, dirty: 0, field_times: '{}', ...empty, ...over } as ItemRow;
+  return {
+    id: 'id1',
+    profile: 'work',
+    version: 1,
+    updated_at: 1000,
+    deleted: 0,
+    dirty: 0,
+    field_times: '{}',
+    ...empty,
+    ...over,
+  } as ItemRow;
 }
 
 function hubChange(over: Record<string, unknown> = {}, fields: Record<string, unknown> = {}) {
@@ -41,12 +51,13 @@ describe('rowToChange', () => {
   });
 
   it('sends deleted with its own time as updated_at', () => {
-    const change = rowToChange(localRow({ deleted: 1, updated_at: 3000, field_times: '{"deleted":2000,"title":3000}' }));
+    const change = rowToChange(
+      localRow({ deleted: 1, updated_at: 3000, field_times: '{"deleted":2000,"title":3000}' }),
+    );
     expect(change.deleted).toBe(true);
     expect(change.updated_at).toBe(2000);
     expect(change.field_times).toEqual({ title: 3000 });
   });
-
 });
 
 describe('mergeIncoming', () => {
@@ -61,13 +72,42 @@ describe('mergeIncoming', () => {
 
   it('merges each field on its own time', () => {
     const merged = mergeIncoming(
-      localRow({ title: 'Local title', text: 'Local text', updated_at: 2000, field_times: '{"title":2000,"text":1500}' }),
-      hubChange({ updated_at: 1800, field_times: { title: 1800, text: 1800, status: 1800 } }, { title: 'Hub title', text: 'Hub text', status: 'open' }),
+      localRow({
+        title: 'Local title',
+        text: 'Local text',
+        updated_at: 2000,
+        field_times: '{"title":2000,"text":1500}',
+      }),
+      hubChange(
+        { updated_at: 1800, field_times: { title: 1800, text: 1800, status: 1800 } },
+        { title: 'Hub title', text: 'Hub text', status: 'open' },
+      ),
     );
     expect(merged.title).toBe('Local title');
     expect(merged.text).toBe('Hub text');
     expect(merged.status).toBe('open');
-    expect(merged.field_times).toEqual({ title: 2000, text: 1800, status: 1800, source: 1800, source_url: 1800, people: 1800, at: 1800, meeting_id: 1800, rolls: 1800, rolled_from: 1800, rank: 1800, draft: 1800, spent: 1800, time_log: 1800, goal: 1800, priority: 1800, tags: 1800, remind: 1800, assignee: 1800, snoozed_until: 1800 });
+    expect(merged.field_times).toEqual({
+      title: 2000,
+      text: 1800,
+      status: 1800,
+      source: 1800,
+      source_url: 1800,
+      people: 1800,
+      at: 1800,
+      meeting_id: 1800,
+      rolls: 1800,
+      rolled_from: 1800,
+      rank: 1800,
+      draft: 1800,
+      spent: 1800,
+      time_log: 1800,
+      goal: 1800,
+      priority: 1800,
+      tags: 1800,
+      remind: 1800,
+      assignee: 1800,
+      snoozed_until: 1800,
+    });
     expect(merged.dirty).toBe(1);
   });
 
@@ -78,7 +118,10 @@ describe('mergeIncoming', () => {
   });
 
   it('keeps a newer local delete', () => {
-    const merged = mergeIncoming(localRow({ deleted: 1, field_times: '{"deleted":1500}' }), hubChange({ updated_at: 1000 }));
+    const merged = mergeIncoming(
+      localRow({ deleted: 1, field_times: '{"deleted":1500}' }),
+      hubChange({ updated_at: 1000 }),
+    );
     expect(merged.deleted).toBe(1);
     expect(merged.field_times.deleted).toBe(1500);
     expect(merged.dirty).toBe(1);
@@ -93,20 +136,51 @@ describe('mergeIncoming', () => {
     expect(merged.field_times.deleted).toBe(2000);
     expect(merged.dirty).toBe(0);
   });
-
 });
 
 describe('wiki tables', () => {
-  const fact = { id: 'f1', profile: 'work' as const, version: 0, updated_at: 2000, deleted: 0, dirty: 1, field_times: '{"contested":2000}', text: 'Budgets reset monthly', contested: '{"by":"you"}' };
+  const fact = {
+    id: 'f1',
+    profile: 'work' as const,
+    version: 0,
+    updated_at: 2000,
+    deleted: 0,
+    dirty: 1,
+    field_times: '{"contested":2000}',
+    text: 'Budgets reset monthly',
+    contested: '{"by":"you"}',
+  };
 
   it('sends only the timed fields of a wiki row with its table', () => {
-    expect(rowToChange(fact, 'facts')).toEqual({ table: 'facts', id: 'f1', profile: 'work', updated_at: 2000, fields: { contested: '{"by":"you"}' }, field_times: { contested: 2000 } });
+    expect(rowToChange(fact, 'facts')).toEqual({
+      table: 'facts',
+      id: 'f1',
+      profile: 'work',
+      updated_at: 2000,
+      fields: { contested: '{"by":"you"}' },
+      field_times: { contested: 2000 },
+    });
   });
 
   it('merges a pulled wiki row on the fields of its table', () => {
-    const change: PulledChange = { table: 'facts', id: 'f1', profile: 'work', version: 7, deleted: false, updated_at: 1500, fields: { text: 'Budgets reset weekly', contested: null, page_id: 'p1' }, field_times: { text: 1500, contested: 1500, page_id: 1500 } };
+    const change: PulledChange = {
+      table: 'facts',
+      id: 'f1',
+      profile: 'work',
+      version: 7,
+      deleted: false,
+      updated_at: 1500,
+      fields: { text: 'Budgets reset weekly', contested: null, page_id: 'p1' },
+      field_times: { text: 1500, contested: 1500, page_id: 1500 },
+    };
     const merged = mergeIncoming<typeof fact>(fact, change) as unknown as Record<string, unknown>;
-    expect(merged).toMatchObject({ text: 'Budgets reset weekly', contested: '{"by":"you"}', page_id: 'p1', version: 7, dirty: 1 });
+    expect(merged).toMatchObject({
+      text: 'Budgets reset weekly',
+      contested: '{"by":"you"}',
+      page_id: 'p1',
+      version: 7,
+      dirty: 1,
+    });
     expect(merged).not.toHaveProperty('title');
   });
 
@@ -120,8 +194,21 @@ describe('wiki tables', () => {
       dirty: async () => [{ table: 'facts', row: fact }],
       post: async (_since, changes) => {
         posted.push(...changes);
-        const base = { profile: 'work' as const, version: 1, deleted: false, updated_at: 1, fields: {}, field_times: {} };
-        return { version: 1, changes: [{ ...base, table: 'pages', id: 'p1' }, { ...base, table: 'secrets', id: 's1' }] };
+        const base = {
+          profile: 'work' as const,
+          version: 1,
+          deleted: false,
+          updated_at: 1,
+          fields: {},
+          field_times: {},
+        };
+        return {
+          version: 1,
+          changes: [
+            { ...base, table: 'pages', id: 'p1' },
+            { ...base, table: 'secrets', id: 's1' },
+          ],
+        };
       },
       clean: async () => {},
       apply: async (c) => void applied.push(c.table),
@@ -131,8 +218,18 @@ describe('wiki tables', () => {
   });
 
   it('follows a hub that starts over below the saved version', async () => {
-    const base = { table: 'items', profile: 'work' as const, deleted: false, updated_at: 1, fields: {}, field_times: {} };
-    const pages = [{ version: 1, hasMore: true, changes: [{ ...base, id: 'a', version: 1 }] }, { version: 2, changes: [{ ...base, id: 'b', version: 2 }] }];
+    const base = {
+      table: 'items',
+      profile: 'work' as const,
+      deleted: false,
+      updated_at: 1,
+      fields: {},
+      field_times: {},
+    };
+    const pages = [
+      { version: 1, hasMore: true, changes: [{ ...base, id: 'a', version: 1 }] },
+      { version: 2, changes: [{ ...base, id: 'b', version: 2 }] },
+    ];
     const sent: number[] = [];
     const saved: number[] = [];
     const applied: string[] = [];
@@ -151,18 +248,31 @@ describe('wiki tables', () => {
   });
 
   it('pushes 250 dirty rows in batches of at most 100', async () => {
-    const rows = Array.from({ length: 250 }, (_, i) => ({ table: 'items', row: localRow({ id: `r${i}`, dirty: 1, title: 'T', field_times: '{"title":900}' }) }));
+    const rows = Array.from({ length: 250 }, (_, i) => ({
+      table: 'items',
+      row: localRow({ id: `r${i}`, dirty: 1, title: 'T', field_times: '{"title":900}' }),
+    }));
     const sizes: number[] = [];
     const cleaned: string[] = [];
     const applied: string[] = [];
     const saved: number[] = [];
-    const base = { table: 'items', profile: 'work' as const, deleted: false, updated_at: 1, fields: {}, field_times: {} };
+    const base = {
+      table: 'items',
+      profile: 'work' as const,
+      deleted: false,
+      updated_at: 1,
+      fields: {},
+      field_times: {},
+    };
     await runSync({
       active: () => true,
       since: async () => 0,
       saveSince: async (s) => void saved.push(s),
       dirty: async () => rows,
-      post: async (_since, changes) => (sizes.push(changes.length), { version: sizes.length, changes: [{ ...base, id: `in${sizes.length}`, version: sizes.length }] }),
+      post: async (_since, changes) => (
+        sizes.push(changes.length),
+        { version: sizes.length, changes: [{ ...base, id: `in${sizes.length}`, version: sizes.length }] }
+      ),
       clean: async (d) => void cleaned.push(d.row.id),
       apply: async (c) => void applied.push(c.id),
     });
@@ -174,7 +284,10 @@ describe('wiki tables', () => {
 });
 
 describe('parking rejected rows', () => {
-  const bad = (over: Record<string, unknown> = {}) => ({ table: 'items', row: localRow({ id: 'bad', dirty: 1, title: 'T', field_times: '{"title":900}', ...over }) });
+  const bad = (over: Record<string, unknown> = {}) => ({
+    table: 'items',
+    row: localRow({ id: 'bad', dirty: 1, title: 'T', field_times: '{"title":900}', ...over }),
+  });
   const good = { table: 'items', row: localRow({ id: 'good', dirty: 1, title: 'G', field_times: '{"title":900}' }) };
 
   function harness(rows: () => { table: string; row: ItemRow }[]) {
@@ -182,20 +295,27 @@ describe('parking rejected rows', () => {
     const cleaned: string[] = [];
     const parked: string[][] = [];
     const rejects = new Map<string, number>();
-    const run = () => runSync({
-      active: () => true,
-      since: async () => 0,
-      saveSince: async () => {},
-      dirty: async () => rows().filter((d) => !cleaned.includes(d.row.id)),
-      post: async (_since, changes) => {
-        posted.push(changes.map((c) => c.id));
-        return { version: 1, changes: [], rejected: changes.filter((c) => c.id.startsWith('bad')).map((c) => ({ table: 'items', id: c.id, reason: `no ${c.id}` })) };
-      },
-      clean: async (d) => void cleaned.push(d.row.id),
-      apply: async () => {},
-      rejects,
-      parked: (r) => void parked.push(r.map((d) => d.row.id)),
-    });
+    const run = () =>
+      runSync({
+        active: () => true,
+        since: async () => 0,
+        saveSince: async () => {},
+        dirty: async () => rows().filter((d) => !cleaned.includes(d.row.id)),
+        post: async (_since, changes) => {
+          posted.push(changes.map((c) => c.id));
+          return {
+            version: 1,
+            changes: [],
+            rejected: changes
+              .filter((c) => c.id.startsWith('bad'))
+              .map((c) => ({ table: 'items', id: c.id, reason: `no ${c.id}` })),
+          };
+        },
+        clean: async (d) => void cleaned.push(d.row.id),
+        apply: async () => {},
+        rejects,
+        parked: (r) => void parked.push(r.map((d) => d.row.id)),
+      });
     return { run, posted, cleaned, parked, rejects };
   }
 

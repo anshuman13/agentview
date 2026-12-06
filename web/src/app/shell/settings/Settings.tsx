@@ -1,5 +1,14 @@
 import { useEffect, useState } from 'react';
-import { Confirm, type ConfirmRequest, Dialog, Button, IconButton, SectionHeader, SegmentedControl, Switch } from '../../../ui';
+import {
+  Confirm,
+  type ConfirmRequest,
+  Dialog,
+  Button,
+  IconButton,
+  SectionHeader,
+  SegmentedControl,
+  Switch,
+} from '../../../ui';
 import { tauriInvoke } from '../../runtime/tauri';
 import { appSettings } from '../../appSettings';
 import { saveFeatureUse } from '../../featureUseApi';
@@ -26,12 +35,35 @@ const tauriAppVersion = async () => {
   return invoke ? String(await invoke('plugin:app|version')) : '';
 };
 
-export function PrivacyGroup({ on, anyHidden, onToggle, onOpen, onInfo }: { on: boolean; anyHidden: boolean; onToggle: () => void; onOpen: () => void; onInfo: () => void }) {
+export function PrivacyGroup({
+  on,
+  anyHidden,
+  onToggle,
+  onOpen,
+  onInfo,
+}: {
+  on: boolean;
+  anyHidden: boolean;
+  onToggle: () => void;
+  onOpen: () => void;
+  onInfo: () => void;
+}) {
   return (
     <section className="st-group">
-      <SectionHeader label="Privacy" actions={<IconButton icon="info" label="About feature analytics" onClick={onInfo} />} />
-      <SettingRow label="Feature analytics"><Switch size="sm" aria-label="Feature analytics" checked={on} onChange={onToggle} /></SettingRow>
-      {(on || anyHidden) && <SettingRow label="Feature use"><Button small onClick={onOpen}>Show</Button></SettingRow>}
+      <SectionHeader
+        label="Privacy"
+        actions={<IconButton icon="info" label="About feature analytics" onClick={onInfo} />}
+      />
+      <SettingRow label="Feature analytics">
+        <Switch size="sm" aria-label="Feature analytics" checked={on} onChange={onToggle} />
+      </SettingRow>
+      {(on || anyHidden) && (
+        <SettingRow label="Feature use">
+          <Button small onClick={onOpen}>
+            Show
+          </Button>
+        </SettingRow>
+      )}
     </section>
   );
 }
@@ -41,16 +73,40 @@ function PrivacySettings() {
   const anyHidden = appSettings.use((s) => s.hiddenFeatures.length > 0);
   const [ask, setAsk] = useState<ConfirmRequest | null>(null);
   const [sheet, setSheet] = useState<'use' | 'info' | null>(null);
-  const save = (featureUse: boolean) => saveFeatureUse(featureUse).then((r) => appSettings.patch({ featureUse: r.featureUse ?? false }), (err) => notice(err instanceof Error ? err.message : 'Could not save'));
-  const toggle = () => on
-    ? setAsk({ title: 'Turn off feature analytics?', detail: 'The counts so far are deleted.', action: 'Turn off', run: () => save(false) })
-    : void save(true);
+  const save = (featureUse: boolean) =>
+    saveFeatureUse(featureUse).then(
+      (r) => appSettings.patch({ featureUse: r.featureUse ?? false }),
+      (err) => notice(err instanceof Error ? err.message : 'Could not save'),
+    );
+  const toggle = () =>
+    on
+      ? setAsk({
+          title: 'Turn off feature analytics?',
+          detail: 'The counts so far are deleted.',
+          action: 'Turn off',
+          run: () => save(false),
+        })
+      : void save(true);
   return (
     <>
-      <PrivacyGroup on={on} anyHidden={anyHidden} onToggle={toggle} onOpen={() => setSheet('use')} onInfo={() => setSheet('info')} />
+      <PrivacyGroup
+        on={on}
+        anyHidden={anyHidden}
+        onToggle={toggle}
+        onOpen={() => setSheet('use')}
+        onInfo={() => setSheet('info')}
+      />
       {ask && <Confirm {...ask} onClose={() => setAsk(null)} />}
       {sheet === 'use' && <FeatureUseSheet onClose={() => setSheet(null)} />}
-      {sheet === 'info' && <Dialog size="sm" title="Feature analytics" detail="Counts per feature per day, kept on this Mac for 90 days, never sent anywhere." onClose={() => setSheet(null)} actions={(done) => <Button onClick={done}>Close</Button>} />}
+      {sheet === 'info' && (
+        <Dialog
+          size="sm"
+          title="Feature analytics"
+          detail="Counts per feature per day, kept on this Mac for 90 days, never sent anywhere."
+          onClose={() => setSheet(null)}
+          actions={(done) => <Button onClick={done}>Close</Button>}
+        />
+      )}
     </>
   );
 }
@@ -61,13 +117,23 @@ function ActivityBarSettings() {
     <section className="st-group">
       <SectionHeader label="Activity bar" />
       {VIEWS.filter((v) => canHideView(v.id)).map((v) => (
-        <SettingRow key={v.id} label={v.title}><Switch size="sm" aria-label={`Show ${v.title}`} checked={!hidden.includes(v.id)} onChange={() => toggleHiddenView(v.id)} /></SettingRow>
+        <SettingRow key={v.id} label={v.title}>
+          <Switch
+            size="sm"
+            aria-label={`Show ${v.title}`}
+            checked={!hidden.includes(v.id)}
+            onChange={() => toggleHiddenView(v.id)}
+          />
+        </SettingRow>
       ))}
     </section>
   );
 }
 
-const VIEW_OPTIONS = TRANSCRIPT_VIEWS.map((v) => ({ value: v, label: { normal: 'Normal', thinking: 'Thinking', verbose: 'Verbose' }[v] }));
+const VIEW_OPTIONS = TRANSCRIPT_VIEWS.map((v) => ({
+  value: v,
+  label: { normal: 'Normal', thinking: 'Thinking', verbose: 'Verbose' }[v],
+}));
 const WIDTH_OPTIONS = TRANSCRIPT_WIDTHS.map((w) => ({ value: w, label: w === 'wide' ? 'Wide' : 'Narrow' }));
 const SIZE_OPTIONS = CODE_FONT_SIZES.map((px) => ({ value: String(px), label: String(px) }));
 const THEME_OPTIONS = (Object.keys(THEME_NAMES) as Theme[]).map((t) => ({ value: t, label: THEME_NAMES[t] }));
@@ -80,10 +146,33 @@ function AppearanceSettings() {
   return (
     <section className="st-group">
       <SectionHeader label="Appearance" />
-      <SettingRow label="Theme"><SegmentedControl label="Theme" options={THEME_OPTIONS} value={theme} onChange={(t) => t !== theme && toggleTheme()} /></SettingRow>
-      <SettingRow label="Transcript view"><SegmentedControl label="Transcript view" options={VIEW_OPTIONS} value={view} onChange={setTranscriptView} /></SettingRow>
-      <SettingRow label="Transcript width"><SegmentedControl label="Transcript width" options={WIDTH_OPTIONS} value={width} onChange={setTranscriptWidth} /></SettingRow>
-      <SettingRow label="Code font size" hint="13 is the default"><SegmentedControl label="Code font size" options={SIZE_OPTIONS} value={String(size)} onChange={(px) => setCodeFontSize(Number(px))} /></SettingRow>
+      <SettingRow label="Theme">
+        <SegmentedControl
+          label="Theme"
+          options={THEME_OPTIONS}
+          value={theme}
+          onChange={(t) => t !== theme && toggleTheme()}
+        />
+      </SettingRow>
+      <SettingRow label="Transcript view">
+        <SegmentedControl label="Transcript view" options={VIEW_OPTIONS} value={view} onChange={setTranscriptView} />
+      </SettingRow>
+      <SettingRow label="Transcript width">
+        <SegmentedControl
+          label="Transcript width"
+          options={WIDTH_OPTIONS}
+          value={width}
+          onChange={setTranscriptWidth}
+        />
+      </SettingRow>
+      <SettingRow label="Code font size" hint="13 is the default">
+        <SegmentedControl
+          label="Code font size"
+          options={SIZE_OPTIONS}
+          value={String(size)}
+          onChange={(px) => setCodeFontSize(Number(px))}
+        />
+      </SettingRow>
     </section>
   );
 }
@@ -95,13 +184,23 @@ export function SettingsView({ showDesign, phoneVersion }: { showDesign?: boolea
         <SectionHeader label="About" />
         <SettingRow label="App version" value={versionText()} />
         {phoneVersion && <SettingRow label="Desktop app" value={phoneVersion} />}
-        {showDesign && <SettingRow label="Design" hint="Primitives and states"><Button small onClick={() => location.assign('/design')}>Open</Button></SettingRow>}
+        {showDesign && (
+          <SettingRow label="Design" hint="Primitives and states">
+            <Button small onClick={() => location.assign('/design')}>
+              Open
+            </Button>
+          </SettingRow>
+        )}
       </section>
       <AppearanceSettings />
       <ActivityBarSettings />
       <section className="st-group">
         <SectionHeader label="Tools" />
-        <SettingRow label="MCP servers"><Button small onClick={() => command('page:mcp')}>Open</Button></SettingRow>
+        <SettingRow label="MCP servers">
+          <Button small onClick={() => command('page:mcp')}>
+            Open
+          </Button>
+        </SettingRow>
       </section>
       <ModelsSettings />
       <PrivacySettings />
@@ -109,7 +208,15 @@ export function SettingsView({ showDesign, phoneVersion }: { showDesign?: boolea
   );
 }
 
-export function Settings({ dev = import.meta.env.DEV, debug = hubDebug, appVersion = tauriAppVersion }: { dev?: boolean; debug?: () => Promise<boolean>; appVersion?: () => Promise<string> }) {
+export function Settings({
+  dev = import.meta.env.DEV,
+  debug = hubDebug,
+  appVersion = tauriAppVersion,
+}: {
+  dev?: boolean;
+  debug?: () => Promise<boolean>;
+  appVersion?: () => Promise<string>;
+}) {
   const [flag, setFlag] = useState<boolean>();
   const [tauriVersion, setTauriVersion] = useState<string>();
   useEffect(() => {

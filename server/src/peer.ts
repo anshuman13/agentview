@@ -7,7 +7,11 @@ export type SocketData = { url: string; origin?: string; peer?: Peer };
 
 // A browser's WebSocket to this server, with the event style terminal and Chrome code is written against.
 export class Peer {
-  private listeners = { message: [] as ((raw: string | Buffer) => void)[], close: [] as (() => void)[], pong: [] as (() => void)[] };
+  private listeners = {
+    message: [] as ((raw: string | Buffer) => void)[],
+    close: [] as (() => void)[],
+    pong: [] as (() => void)[],
+  };
   // Send callbacks waiting for the socket to drain.
   private flushing: (() => void)[] = [];
 

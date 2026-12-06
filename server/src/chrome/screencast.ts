@@ -50,7 +50,11 @@ export async function snapshot() {
 
 async function screencast() {
   if (!view.watching) return;
-  await call('Page.startScreencast', { format: 'jpeg', quality: 70, maxWidth: size.w, maxHeight: size.h }, view.watching.session);
+  await call(
+    'Page.startScreencast',
+    { format: 'jpeg', quality: 70, maxWidth: size.w, maxHeight: size.h },
+    view.watching.session,
+  );
 }
 
 function release(session: string) {
@@ -71,7 +75,11 @@ export async function emulate(restart = true) {
   emulated = { session, key };
   try {
     if (m) {
-      await call('Emulation.setDeviceMetricsOverride', { width: m.cssW, height: m.cssH, deviceScaleFactor: m.dpr, mobile: true }, session);
+      await call(
+        'Emulation.setDeviceMetricsOverride',
+        { width: m.cssW, height: m.cssH, deviceScaleFactor: m.dpr, mobile: true },
+        session,
+      );
       await call('Emulation.setTouchEmulationEnabled', { enabled: true }, session);
     } else {
       await call('Emulation.clearDeviceMetricsOverride', {}, session);

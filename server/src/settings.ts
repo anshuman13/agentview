@@ -15,20 +15,47 @@ export const SETTINGS_FILE = process.env.AGENTVIEW_SETTINGS ?? path.join(os.home
 export type UnattendedLimits = { allowWrite: string[]; allowedDomains: string[] };
 
 // unattended: what a scheduled coding chat may write and fetch, besides its worktree.
-export type Settings = { unattended: UnattendedLimits; owner: string; hubUrl: string; financeUrl: string; deployUrl: string; accountLabels: Partial<Record<Account, string>>; roots: string[]; personalRoot: string; defaultProvider: Provider; featureUse: boolean; hiddenFeatures: string[] };
+export type Settings = {
+  unattended: UnattendedLimits;
+  owner: string;
+  hubUrl: string;
+  financeUrl: string;
+  deployUrl: string;
+  accountLabels: Partial<Record<Account, string>>;
+  roots: string[];
+  personalRoot: string;
+  defaultProvider: Provider;
+  featureUse: boolean;
+  hiddenFeatures: string[];
+};
 
 export const UNATTENDED_DOMAINS = ['registry.npmjs.org', 'pypi.org', 'files.pythonhosted.org'];
 
-export const EMPTY_SETTINGS: Settings = { unattended: { allowWrite: [], allowedDomains: UNATTENDED_DOMAINS }, owner: '', hubUrl: '', financeUrl: '', deployUrl: '', accountLabels: {}, roots: ['~/workspace'], personalRoot: '', defaultProvider: 'claude', featureUse: false, hiddenFeatures: [] };
+export const EMPTY_SETTINGS: Settings = {
+  unattended: { allowWrite: [], allowedDomains: UNATTENDED_DOMAINS },
+  owner: '',
+  hubUrl: '',
+  financeUrl: '',
+  deployUrl: '',
+  accountLabels: {},
+  roots: ['~/workspace'],
+  personalRoot: '',
+  defaultProvider: 'claude',
+  featureUse: false,
+  hiddenFeatures: [],
+};
 
 // Paths go to the hub Mac relative to the home folder, so they resolve under its own home.
-export const homeRelative = (p: string) => (p === os.homedir() || p.startsWith(`${os.homedir()}/`) ? `~${p.slice(os.homedir().length)}` : p);
+export const homeRelative = (p: string) =>
+  p === os.homedir() || p.startsWith(`${os.homedir()}/`) ? `~${p.slice(os.homedir().length)}` : p;
 export const expandHome = (p: string) => p.replace(/^~(?=\/|$)/, os.homedir());
 const resolveHome = (dir: string) => path.resolve(expandHome(dir));
 
 export const personalRoot = (s = loadSettings()) => (s.personalRoot ? resolveHome(s.personalRoot) : '');
 
-export const workspaceRoots = (s = loadSettings()) => [...new Set([...s.roots.map(resolveHome), personalRoot(s)].filter(Boolean))];
+export const workspaceRoots = (s = loadSettings()) => [
+  ...new Set([...s.roots.map(resolveHome), personalRoot(s)].filter(Boolean)),
+];
 
 const strings = (v: unknown, fallback: string[], name: string, log: (line: string) => void) => {
   if (v === undefined) return fallback;
@@ -37,7 +64,8 @@ const strings = (v: unknown, fallback: string[], name: string, log: (line: strin
   return fallback;
 };
 
-const reachesThisMac = (d: string) => /^(\*|localhost|(.+\.)?(localhost|local|netbird\.cloud))$/i.test(d) || net.isIP(d.replace(/^\[|\]$/g, '')) > 0;
+const reachesThisMac = (d: string) =>
+  /^(\*|localhost|(.+\.)?(localhost|local|netbird\.cloud))$/i.test(d) || net.isIP(d.replace(/^\[|\]$/g, '')) > 0;
 
 // The limits of an unattended chat. Domains that reach this Mac or its NetBird peers are dropped, so the chat cannot call the server or the hub.
 export function unattendedLimits(raw: unknown, log: (line: string) => void = console.error): UnattendedLimits {
@@ -45,10 +73,16 @@ export function unattendedLimits(raw: unknown, log: (line: string) => void = con
   const domains = strings(o.allowedDomains, UNATTENDED_DOMAINS, 'allowedDomains', log);
   const dropped = domains.filter(reachesThisMac);
   if (dropped.length) log(`settings: unattended.allowedDomains dropped ${dropped.join(', ')}`);
-  return { allowWrite: strings(o.allowWrite, [], 'allowWrite', log).map(resolveHome), allowedDomains: domains.filter((d) => !reachesThisMac(d)) };
+  return {
+    allowWrite: strings(o.allowWrite, [], 'allowWrite', log).map(resolveHome),
+    allowedDomains: domains.filter((d) => !reachesThisMac(d)),
+  };
 }
 
-export const loadSettings = (): Settings => ({ ...EMPTY_SETTINGS, ...readJsonSync<Partial<Settings>>(SETTINGS_FILE, {}) });
+export const loadSettings = (): Settings => ({
+  ...EMPTY_SETTINGS,
+  ...readJsonSync<Partial<Settings>>(SETTINGS_FILE, {}),
+});
 
 export const saveSettings = (s: Settings) => writeJson(SETTINGS_FILE, s, { pretty: true });
 
@@ -56,8 +90,19 @@ export const ownerName = () => loadSettings().owner || 'the owner';
 
 export const deployUrl = () => loadSettings().deployUrl.replace(/\/+$/, '');
 
-export const accountLabels = (s = loadSettings()): Record<Account, string> => ({ ...ACCOUNT_LABEL, ...s.accountLabels });
+export const accountLabels = (s = loadSettings()): Record<Account, string> => ({
+  ...ACCOUNT_LABEL,
+  ...s.accountLabels,
+});
 
 export const applyAccountLabels = () => Object.assign(ACCOUNT_LABEL, accountLabels());
 
-export const publicSettings = (): PublicSettings => ({ deploy: !!deployUrl(), accountLabels: accountLabels(), personalRoot: personalRoot(), defaultProvider: loadSettings().defaultProvider, featureUse: loadSettings().featureUse, hiddenFeatures: hideableIds(loadSettings().hiddenFeatures), roots: workspaceRoots().map((r) => path.basename(r)) });
+export const publicSettings = (): PublicSettings => ({
+  deploy: !!deployUrl(),
+  accountLabels: accountLabels(),
+  personalRoot: personalRoot(),
+  defaultProvider: loadSettings().defaultProvider,
+  featureUse: loadSettings().featureUse,
+  hiddenFeatures: hideableIds(loadSettings().hiddenFeatures),
+  roots: workspaceRoots().map((r) => path.basename(r)),
+});

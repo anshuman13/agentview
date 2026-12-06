@@ -15,13 +15,24 @@ export function FolderPicker({ onClose }: { onClose: () => void }) {
   if (ask) return <Confirm {...ask} onClose={onClose} />;
 
   const state = (c?: LiveChat) => (!c ? 'no chat' : c.pending ? 'needs you' : c.running ? 'working' : 'open chat');
-  const dirs = folder ? [{ cwd: folder.cwd, label: folder.name, kind: folder.repo?.branch ?? '' }, ...folder.trees.map((w) => ({ cwd: w.cwd, label: w.name.split('/').pop()!, kind: 'worktree' }))] : [];
+  const dirs = folder
+    ? [
+        { cwd: folder.cwd, label: folder.name, kind: folder.repo?.branch ?? '' },
+        ...folder.trees.map((w) => ({ cwd: w.cwd, label: w.name.split('/').pop()!, kind: 'worktree' })),
+      ]
+    : [];
   const items = [
     ...dirs.map((d) => {
       const c = live.find((x) => x.cwd === d.cwd);
-      return { value: c ? `live:${c.id}` : `dir:${d.cwd}`, label: d.label, detail: [d.kind, state(c)].filter(Boolean).join(' · ') };
+      return {
+        value: c ? `live:${c.id}` : `dir:${d.cwd}`,
+        label: d.label,
+        detail: [d.kind, state(c)].filter(Boolean).join(' · '),
+      };
     }),
-    ...live.filter((c) => !dirs.some((d) => d.cwd === c.cwd)).map((c) => ({ value: `live:${c.id}`, label: c.cwd.split('/').pop()!, detail: `${c.title} · ${state(c)}` })),
+    ...live
+      .filter((c) => !dirs.some((d) => d.cwd === c.cwd))
+      .map((c) => ({ value: `live:${c.id}`, label: c.cwd.split('/').pop()!, detail: `${c.title} · ${state(c)}` })),
     ...(folder?.repo?.paseo ? [{ value: 'new', label: 'New worktree…', detail: `branch off ${folder.name}` }] : []),
   ];
   const pick = (v: string) => {
@@ -30,5 +41,13 @@ export function FolderPicker({ onClose }: { onClose: () => void }) {
     if (v.startsWith('dir:')) newChat({ cwd: v.slice(4) });
     onClose();
   };
-  return <QuickPick title="Switch worktree or chat" items={items} current={`live:${viewing}`} onPick={pick} onClose={onClose} />;
+  return (
+    <QuickPick
+      title="Switch worktree or chat"
+      items={items}
+      current={`live:${viewing}`}
+      onPick={pick}
+      onClose={onClose}
+    />
+  );
 }

@@ -35,12 +35,27 @@ export const endedPoints = (items: ItemRow[], meetings: Meeting[], now = Date.no
   });
 
 // What the meeting's attendees took on in the given earlier meetings, as "Name: what".
-export const theirActions = (m: Meeting, earlier: Meeting[]) =>
-  [...new Set(earlier.flatMap((x) => othersOf(x).filter((o) => peopleOf(m).some((p) => sameName(p, o.who))).map((o) => `${firstName(o.who)}: ${o.what}`)))];
+export const theirActions = (m: Meeting, earlier: Meeting[]) => [
+  ...new Set(
+    earlier.flatMap((x) =>
+      othersOf(x)
+        .filter((o) => peopleOf(m).some((p) => sameName(p, o.who)))
+        .map((o) => `${firstName(o.who)}: ${o.what}`),
+    ),
+  ),
+];
 
 // Attendees of the given meeting first, then of the latest meetings of the profile that have started.
-export function recentPeople(meetings: Meeting[], profile: Profile, first: Meeting | null = null, max = 6, now = Date.now()) {
-  const recent = live(meetings).filter((m) => m.profile === profile && m.starts_at != null && m.starts_at <= now).sort((a, b) => b.starts_at! - a.starts_at!);
+export function recentPeople(
+  meetings: Meeting[],
+  profile: Profile,
+  first: Meeting | null = null,
+  max = 6,
+  now = Date.now(),
+) {
+  const recent = live(meetings)
+    .filter((m) => m.profile === profile && m.starts_at != null && m.starts_at <= now)
+    .sort((a, b) => b.starts_at! - a.starts_at!);
   const out: string[] = [];
   for (const m of first ? [first, ...recent] : recent) {
     for (const p of peopleOf(m)) {

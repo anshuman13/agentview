@@ -12,7 +12,11 @@ const span = (range: DateRange, now: number): [number, number] => {
   const week = weekStart(now);
   if (range === 'today') return [dayStart(now), dayStart(now) + 86400000];
   if (range === 'last') return [week - 7 * 86400000, week];
-  if (range === 'month') return [new Date(d.getFullYear(), d.getMonth(), 1).getTime(), new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime()];
+  if (range === 'month')
+    return [
+      new Date(d.getFullYear(), d.getMonth(), 1).getTime(),
+      new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime(),
+    ];
   return [week, week + 7 * 86400000];
 };
 

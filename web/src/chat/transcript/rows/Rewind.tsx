@@ -10,15 +10,22 @@ import type { RewindPreview } from '../../../../../shared/protocol';
 import { RESTORE_LABEL, restorePlan, rewindTotal, type RestoreChoice, type Rewind } from './steps';
 
 const DETAIL: Record<RestoreChoice, (label: string, first: string) => string> = {
-  code: (label, first) => `Puts every file ${label} changed back to how it was before "${first}" and puts that prompt back in the composer. Edits from later turns are undone too; the conversation stays.`,
-  conversation: (_, first) => `Opens a new chat from before "${first}" with that prompt in its composer. Files stay as they are and this chat stays as it is.`,
-  both: (label, first) => `Puts every file ${label} changed back to how it was before "${first}" and opens a new chat from before that prompt with it in the composer. This chat stays as it is.`,
+  code: (label, first) =>
+    `Puts every file ${label} changed back to how it was before "${first}" and puts that prompt back in the composer. Edits from later turns are undone too; the conversation stays.`,
+  conversation: (_, first) =>
+    `Opens a new chat from before "${first}" with that prompt in its composer. Files stay as they are and this chat stays as it is.`,
+  both: (label, first) =>
+    `Puts every file ${label} changed back to how it was before "${first}" and opens a new chat from before that prompt with it in the composer. This chat stays as it is.`,
 };
 
 function RewindFiles({ files, insertions, deletions }: { files: string[]; insertions: number; deletions: number }) {
   return (
     <div className="rewind-files">
-      {files.map((f) => <Tooltip key={f} text={f}><div className="rewind-file">{f}</div></Tooltip>)}
+      {files.map((f) => (
+        <Tooltip key={f} text={f}>
+          <div className="rewind-file">{f}</div>
+        </Tooltip>
+      ))}
       <div className="rewind-total">
         {rewindTotal(files.length)} <span className="add">+{insertions}</span> <span className="del">−{deletions}</span>
       </div>
@@ -26,7 +33,15 @@ function RewindFiles({ files, insertions, deletions }: { files: string[]; insert
   );
 }
 
-function RewindDialog({ rewind: { id, prompt, before }, preview, onClose }: { rewind: Rewind; preview: RewindPreview | null; onClose: () => void }) {
+function RewindDialog({
+  rewind: { id, prompt, before },
+  preview,
+  onClose,
+}: {
+  rewind: Rewind;
+  preview: RewindPreview | null;
+  onClose: () => void;
+}) {
   const label = useStore((s) => providerLabel(s.session.provider));
   const canFork = useCan('forkAt');
   const [choice, setChoice] = useState<RestoreChoice>('code');
@@ -40,13 +55,25 @@ function RewindDialog({ rewind: { id, prompt, before }, preview, onClose }: { re
         <>
           {plan.choices.length > 1 && (
             <div className="rewind-restore" role="radiogroup" aria-label="Restore">
-              {plan.choices.map((c) => <Pressable key={c} role="radio" aria-checked={choice === c} className={choice === c ? 'on' : ''} onClick={() => setChoice(c)}>{RESTORE_LABEL[c]}</Pressable>)}
+              {plan.choices.map((c) => (
+                <Pressable
+                  key={c}
+                  role="radio"
+                  aria-checked={choice === c}
+                  className={choice === c ? 'on' : ''}
+                  onClick={() => setChoice(c)}
+                >
+                  {RESTORE_LABEL[c]}
+                </Pressable>
+              ))}
             </div>
           )}
           {preview && 'files' in preview && plan.files && <RewindFiles {...preview} />}
         </>
       }
-      {...(preview && plan.files && ('error' in preview ? { warning: preview.error } : preview.note && { warning: preview.note }))}
+      {...(preview &&
+        plan.files &&
+        ('error' in preview ? { warning: preview.error } : preview.note && { warning: preview.note }))}
       action="Rewind"
       icon="discard"
       run={async () => {
@@ -65,7 +92,9 @@ export function RewindLink({ rewind }: { rewind: Rewind }) {
   return (
     <>
       <IconButton icon="discard" label="Rewind files" onClick={() => void open()} />
-      {preview !== undefined && <RewindDialog rewind={rewind} preview={preview} onClose={() => setPreview(undefined)} />}
+      {preview !== undefined && (
+        <RewindDialog rewind={rewind} preview={preview} onClose={() => setPreview(undefined)} />
+      )}
     </>
   );
 }

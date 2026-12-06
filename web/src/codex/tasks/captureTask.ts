@@ -7,7 +7,13 @@ import { toast } from '../../ui';
 
 // Saves a task, remembers the profile for the next one, buzzes and shows "Task · when" with Undo; on failure it says why
 // and returns null. extra is patched on after the capture (priority, tags, remind).
-export async function captureTask(store: AssistantStore, text: string, profile: Profile, at: number | null, extra: Partial<ItemRow> = {}): Promise<ItemRow | null> {
+export async function captureTask(
+  store: AssistantStore,
+  text: string,
+  profile: Profile,
+  at: number | null,
+  extra: Partial<ItemRow> = {},
+): Promise<ItemRow | null> {
   try {
     const row = await store.capture(text, 'task', profile, at);
     if (Object.keys(extra).length) await store.update(row, extra);

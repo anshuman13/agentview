@@ -1,24 +1,133 @@
-.jb-presets { display: flex; flex-wrap: wrap; gap: var(--space-8); margin-top: var(--space-12); }
-.ui-empty + .jb-presets { justify-content: center; margin-top: 0; }
-.jb-page .ui-group { margin-inline: calc(-1 * var(--space-8)); }
-.jb-row.off .lr-label { color: var(--fg-muted); }
-.jb-actions { flex: none; display: inline-flex; align-items: center; gap: var(--space-4); }
-.jb-more { position: relative; display: inline-flex; }
-.jb-fields { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8); padding: var(--space-8) var(--list-pad); }
-.jb-fields > input:not([type='date']) { flex: 1 1 100%; }
-.jb-fields input:not([type='date']) { height: calc(var(--h-control) - var(--space-2)); padding: 0 var(--space-8); border: 1px solid transparent; border-radius: var(--r-dialog); background: var(--field); color: var(--fg); font: inherit; font-size: var(--text-body); }
-.jb-fields input:not([type='date']):focus, .jb-when select:focus, .jb-when input:focus { border-color: var(--border-strong); }
-.mt-page > .sh { padding-right: 0; }
-.mt-page > .sh .sh-head { padding-left: 0; }
-.jb-name { display: block; width: 100%; padding: 0; border: 0; background: transparent; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.jb-when { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-8); }
-.jb-when select, .jb-when input { flex: none; width: auto; height: calc(var(--h-control) - var(--space-2)); padding: 0 var(--space-8); border: 1px solid transparent; border-radius: var(--r-dialog); background: var(--field); color: var(--fg); font: inherit; font-size: var(--text-body); }
-.jb-when .jb-custom { flex: 1 1 calc(4.5 * calc(var(--space-24) + var(--space-16))); font-family: var(--font-code); }
-.jb-when .jb-custom[aria-invalid='true'] { border-color: var(--err); }
-.jb-tools { display: flex; flex-wrap: wrap; gap: var(--space-6); margin: var(--space-8) 0; }
-.jb-prompt { display: block; width: 100%; margin-bottom: var(--space-8); padding: var(--space-12) var(--space-12); border-radius: var(--r-dialog); font-size: var(--text-body); line-height: 1.5; }
-.jb-run .lr-trail { display: inline-flex; align-items: center; gap: var(--space-6); }
-.jb-run-body { padding: 0 var(--list-pad) var(--space-12); }
-.jb-output { margin-top: var(--space-6); white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--text-body); line-height: 1.55; color: var(--fg); }
-.jb-run-tools { display: flex; gap: var(--space-8); }
-.jb-md { margin-top: var(--space-6); font-size: var(--text-body); color: var(--fg); }
+.jb-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+  margin-top: var(--space-12);
+}
+.ui-empty + .jb-presets {
+  justify-content: center;
+  margin-top: 0;
+}
+.jb-page .ui-group {
+  margin-inline: calc(-1 * var(--space-8));
+}
+.jb-row.off .lr-label {
+  color: var(--fg-muted);
+}
+.jb-actions {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+.jb-more {
+  position: relative;
+  display: inline-flex;
+}
+.jb-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+  padding: var(--space-8) var(--list-pad);
+}
+.jb-fields > input:not([type='date']) {
+  flex: 1 1 100%;
+}
+.jb-fields input:not([type='date']) {
+  height: calc(var(--h-control) - var(--space-2));
+  padding: 0 var(--space-8);
+  border: 1px solid transparent;
+  border-radius: var(--r-dialog);
+  background: var(--field);
+  color: var(--fg);
+  font: inherit;
+  font-size: var(--text-body);
+}
+.jb-fields input:not([type='date']):focus,
+.jb-when select:focus,
+.jb-when input:focus {
+  border-color: var(--border-strong);
+}
+.mt-page > .sh {
+  padding-right: 0;
+}
+.mt-page > .sh .sh-head {
+  padding-left: 0;
+}
+.jb-name {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.jb-when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-8);
+}
+.jb-when select,
+.jb-when input {
+  flex: none;
+  width: auto;
+  height: calc(var(--h-control) - var(--space-2));
+  padding: 0 var(--space-8);
+  border: 1px solid transparent;
+  border-radius: var(--r-dialog);
+  background: var(--field);
+  color: var(--fg);
+  font: inherit;
+  font-size: var(--text-body);
+}
+.jb-when .jb-custom {
+  flex: 1 1 calc(4.5 * calc(var(--space-24) + var(--space-16)));
+  font-family: var(--font-code);
+}
+.jb-when .jb-custom[aria-invalid='true'] {
+  border-color: var(--err);
+}
+.jb-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+  margin: var(--space-8) 0;
+}
+.jb-prompt {
+  display: block;
+  width: 100%;
+  margin-bottom: var(--space-8);
+  padding: var(--space-12) var(--space-12);
+  border-radius: var(--r-dialog);
+  font-size: var(--text-body);
+  line-height: 1.5;
+}
+.jb-run .lr-trail {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+}
+.jb-run-body {
+  padding: 0 var(--list-pad) var(--space-12);
+}
+.jb-output {
+  margin-top: var(--space-6);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: var(--text-body);
+  line-height: 1.55;
+  color: var(--fg);
+}
+.jb-run-tools {
+  display: flex;
+  gap: var(--space-8);
+}
+.jb-md {
+  margin-top: var(--space-6);
+  font-size: var(--text-body);
+  color: var(--fg);
+}

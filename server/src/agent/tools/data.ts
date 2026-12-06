@@ -10,7 +10,12 @@ import { defineTool } from './tool.js';
 // The hub tables an agent may change, with their columns (the hub's TABLES). Wiki pages and claims go through wiki_propose.
 // A job's repo is set on the job page only, since it lets a job write code.
 const PAGE_ONLY = ['repo'];
-const WRITABLE: Record<string, string[]> = Object.fromEntries(['items', 'meetings', 'actions', 'jobs'].map((t) => [t, TABLES[t].filter((c) => !HUB_ONLY.includes(c) && !PAGE_ONLY.includes(c))]));
+const WRITABLE: Record<string, string[]> = Object.fromEntries(
+  ['items', 'meetings', 'actions', 'jobs'].map((t) => [
+    t,
+    TABLES[t].filter((c) => !HUB_ONLY.includes(c) && !PAGE_ONLY.includes(c)),
+  ]),
+);
 const TABLE_NAMES = Object.keys(WRITABLE) as [string, ...string[]];
 
 export const DATA_RULES =
@@ -20,7 +25,11 @@ const TIMES = ['at', 'starts_at', 'ends_at', 'next_run_at'];
 
 // Times are stored as epoch ms, so a date string becomes one. A job's new schedule or switch also clears its next run, so
 // the hub plans it from the schedule. Returns an error for a value the hub could not use.
-export function checkFields(table: string, fields: Record<string, string | number | null>, now = Date.now()): string | null {
+export function checkFields(
+  table: string,
+  fields: Record<string, string | number | null>,
+  now = Date.now(),
+): string | null {
   for (const f of TIMES) {
     const v = fields[f];
     if (typeof v !== 'string') continue;
@@ -29,7 +38,8 @@ export function checkFields(table: string, fields: Record<string, string | numbe
     fields[f] = t;
   }
   if (table !== 'jobs') return null;
-  if ('schedule' in fields && nextRun(fields.schedule as string | null, now) == null) return `schedule ${JSON.stringify(fields.schedule)} never runs. Use ${SCHEDULE_HELP}.`;
+  if ('schedule' in fields && nextRun(fields.schedule as string | null, now) == null)
+    return `schedule ${JSON.stringify(fields.schedule)} never runs. Use ${SCHEDULE_HELP}.`;
   if (('schedule' in fields || 'enabled' in fields) && !('next_run_at' in fields)) fields.next_run_at = null;
   return null;
 }
@@ -43,14 +53,25 @@ const CLOSED_MS = 30 * 86_400_000;
 // A new task whose title matches an open, suggested or unassigned task, or one done or dismissed in the last 30 days, so a scheduled
 // or unattended chat does not add it again.
 export function trackedAs(rows: Record<string, any>[], fields: Record<string, unknown>, now = Date.now()) {
-  if (!['open', 'suggested', undefined, null].includes(fields.status as string) || typeof fields.title !== 'string') return undefined;
+  if (!['open', 'suggested', undefined, null].includes(fields.status as string) || typeof fields.title !== 'string')
+    return undefined;
   const title = fields.title;
-  return rows.find((r) => (['open', 'suggested', 'unassigned'].includes(r.status) || (['done', 'dismissed'].includes(r.status) && r.updated_at > now - CLOSED_MS)) && (r.title?.trim() || r.text?.trim()) && sameAsk(shownTitle(r), title));
+  return rows.find(
+    (r) =>
+      (['open', 'suggested', 'unassigned'].includes(r.status) ||
+        (['done', 'dismissed'].includes(r.status) && r.updated_at > now - CLOSED_MS)) &&
+      (r.title?.trim() || r.text?.trim()) &&
+      sameAsk(shownTitle(r), title),
+  );
 }
 
 export const dataFindTool = defineTool({
   name: 'data_find',
-  description: `Find rows in AgentView's data. Tables: ${Object.entries(WRITABLE).map(([t, cs]) => `${t} (${cs.join(', ')})`).join('; ')}. items are tasks and notes: status open, suggested, note or done; at is a due time. Status goal rows are weekly goals (at is their Monday), not tasks; a task links to one by goal. A job runs its prompt on schedule, which is ${SCHEDULE_HELP}; it only reads, adds Codex tasks, can push a notification and turn itself off with stop_job, plus the tools it lists in tools ("browser" for AgentView's own Chrome, or MCP tool names, * matching a prefix). Every query word must match. Pass id for one full row.`,
+  description: `Find rows in AgentView's data. Tables: ${Object.entries(WRITABLE)
+    .map(([t, cs]) => `${t} (${cs.join(', ')})`)
+    .join(
+      '; ',
+    )}. items are tasks and notes: status open, suggested, note or done; at is a due time. Status goal rows are weekly goals (at is their Monday), not tasks; a task links to one by goal. A job runs its prompt on schedule, which is ${SCHEDULE_HELP}; it only reads, adds Codex tasks, can push a notification and turn itself off with stop_job, plus the tools it lists in tools ("browser" for AgentView's own Chrome, or MCP tool names, * matching a prefix). Every query word must match. Pass id for one full row.`,
   schema: { table: z.enum(TABLE_NAMES), query: z.string().optional(), id: z.string().optional() },
   async handler({ table, query, id }, { cwd }) {
     const rows = await own(cwd, table);
@@ -60,17 +81,33 @@ export const dataFindTool = defineTool({
     }
     const ws = (query ?? '').toLowerCase().split(/\s+/).filter(Boolean);
     const hits = rows
-      .filter((r) => ws.every((w) => WRITABLE[table].map((c) => r[c] ?? '').join(' ').toLowerCase().includes(w)))
+      .filter((r) =>
+        ws.every((w) =>
+          WRITABLE[table]
+            .map((c) => r[c] ?? '')
+            .join(' ')
+            .toLowerCase()
+            .includes(w),
+        ),
+      )
       .sort((a, b) => b.updated_at - a.updated_at)
       .slice(0, 20)
-      .map((r) => JSON.stringify(Object.fromEntries([['id', r.id], ...WRITABLE[table].filter((c) => r[c] != null).map((c) => [c, clip(r[c])])])));
+      .map((r) =>
+        JSON.stringify(
+          Object.fromEntries([
+            ['id', r.id],
+            ...WRITABLE[table].filter((c) => r[c] != null).map((c) => [c, clip(r[c])]),
+          ]),
+        ),
+      );
     return hits.join('\n') || 'Nothing matches.';
   },
 });
 
 export const dataWriteTool = defineTool({
   name: 'data_write',
-  description: 'Create a row in AgentView, or change fields of an existing one by id. Only the fields you pass change; a field you pass replaces its old value, so read it first to append.',
+  description:
+    'Create a row in AgentView, or change fields of an existing one by id. Only the fields you pass change; a field you pass replaces its old value, so read it first to append.',
   schema: {
     table: z.enum(TABLE_NAMES),
     id: z.string().optional().describe('Existing row id; omit to create a row'),
@@ -89,10 +126,10 @@ export const dataWriteTool = defineTool({
     const dup = table === 'items' && !id ? trackedAs(await own(cwd, 'items'), fields) : undefined;
     if (dup) return `Already tracked: ${shownTitle(dup)} [${dup.id}] (${dup.status})`;
     // A task a chat creates names that chat as its source, which the task opens.
-    if (table === 'items' && !id && chatId && !fields.source && !fields.source_url) Object.assign(fields, { source: 'chat', source_url: `/?session=${encodeURIComponent(chatId)}` });
+    if (table === 'items' && !id && chatId && !fields.source && !fields.source_url)
+      Object.assign(fields, { source: 'chat', source_url: `/?session=${encodeURIComponent(chatId)}` });
     const rowId = id ?? crypto.randomUUID();
     await hubPush([{ table, id: rowId, profile: profileOf(cwd), updated_at: Date.now(), fields }]);
     return `${id ? 'Updated' : 'Created'} ${table} [${rowId}].`;
   },
 });
-

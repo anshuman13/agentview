@@ -13,6 +13,7 @@ describe('activeOf', () => {
     ['file', false, null, 'empty'],
   ];
   for (const [showing, unreachable, openFile, expected] of cases) {
-    it(`${showing}${unreachable ? ' offline' : ''}${openFile ? ' with a file' : ''} is ${expected}`, () => expect(activeOf(showing, unreachable, openFile)).toBe(expected));
+    it(`${showing}${unreachable ? ' offline' : ''}${openFile ? ' with a file' : ''} is ${expected}`, () =>
+      expect(activeOf(showing, unreachable, openFile)).toBe(expected));
   }
 });

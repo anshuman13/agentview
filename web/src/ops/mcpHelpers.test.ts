@@ -1,6 +1,21 @@
 import { describe, expect, it } from 'bun:test';
 import type { ChatEvent } from '../../../shared/protocol';
-import { argsOf, dotTone, fieldsOf, initialValues, mcpCalls, merge, moreMcpCounts, rowNote, services, stateOf, toolGroups, toolId, toolInputs, noMatchText } from './mcpHelpers';
+import {
+  argsOf,
+  dotTone,
+  fieldsOf,
+  initialValues,
+  mcpCalls,
+  merge,
+  moreMcpCounts,
+  rowNote,
+  services,
+  stateOf,
+  toolGroups,
+  toolId,
+  toolInputs,
+  noMatchText,
+} from './mcpHelpers';
 
 describe('merge', () => {
   it('drops the probe error once the chat has the server connected', () => {
@@ -17,12 +32,36 @@ describe('merge', () => {
 
 describe('mcpCalls', () => {
   it('groups MCP calls by server and pairs each with its result', () => {
-    const use = (id: string, name: string): ChatEvent => ({ id, kind: 'tool_use', name, input: { q: id }, summary: name, at: 1 });
-    const result = (toolUseId: string, isError: boolean): ChatEvent => ({ id: `r${toolUseId}`, kind: 'tool_result', toolUseId, text: 'out', isError, at: 2 });
-    const events = [use('a', 'mcp__claude_ai_Linear__get_issue'), use('b', 'Read'), use('c', 'mcp__claude_ai_Linear__list_issues'), use('d', 'mcp__agentview__set_status'), result('a', false), result('c', true)];
+    const use = (id: string, name: string): ChatEvent => ({
+      id,
+      kind: 'tool_use',
+      name,
+      input: { q: id },
+      summary: name,
+      at: 1,
+    });
+    const result = (toolUseId: string, isError: boolean): ChatEvent => ({
+      id: `r${toolUseId}`,
+      kind: 'tool_result',
+      toolUseId,
+      text: 'out',
+      isError,
+      at: 2,
+    });
+    const events = [
+      use('a', 'mcp__claude_ai_Linear__get_issue'),
+      use('b', 'Read'),
+      use('c', 'mcp__claude_ai_Linear__list_issues'),
+      use('d', 'mcp__agentview__set_status'),
+      result('a', false),
+      result('c', true),
+    ];
     const linear = mcpCalls(events).get('claude_ai_Linear')!;
     expect(linear.errors).toBe(1);
-    expect(linear.calls.map((c) => [c.tool, c.result?.isError])).toEqual([['get_issue', false], ['list_issues', true]]);
+    expect(linear.calls.map((c) => [c.tool, c.result?.isError])).toEqual([
+      ['get_issue', false],
+      ['list_issues', true],
+    ]);
     expect(mcpCalls(events).has('agentview')).toBe(false);
     expect(toolId('claude.ai Linear', 'get_issue')).toBe('mcp__claude_ai_Linear__get_issue');
   });
@@ -43,12 +82,24 @@ describe('fieldsOf', () => {
       required: ['sql', 'order'],
     });
     expect(fields.map((f) => [f.name, f.kind, f.required])).toEqual([
-      ['sql', 'long', true], ['name', 'text', false], ['limit', 'integer', false], ['verbose', 'bool', false], ['order', 'enum', true], ['filter', 'json', false], ['since', 'text', false],
+      ['sql', 'long', true],
+      ['name', 'text', false],
+      ['limit', 'integer', false],
+      ['verbose', 'bool', false],
+      ['order', 'enum', true],
+      ['filter', 'json', false],
+      ['since', 'text', false],
     ]);
     const values = initialValues(fields);
     expect(values).toEqual({ sql: '', name: '', limit: '10', order: '"asc"', filter: '', since: '' });
     expect(() => argsOf(fields, values)).toThrow('sql is required');
-    expect(argsOf(fields, { ...values, sql: 'select 1', verbose: true, filter: '{"a":1}' })).toEqual({ sql: 'select 1', limit: 10, verbose: true, order: 'asc', filter: { a: 1 } });
+    expect(argsOf(fields, { ...values, sql: 'select 1', verbose: true, filter: '{"a":1}' })).toEqual({
+      sql: 'select 1',
+      limit: 10,
+      verbose: true,
+      order: 'asc',
+      filter: { a: 1 },
+    });
     expect(() => argsOf(fields, { ...values, sql: 'x', limit: '1.5' })).toThrow('limit must be a whole number');
   });
 });
@@ -56,7 +107,12 @@ describe('fieldsOf', () => {
 describe('services', () => {
   it('groups variants by name prefix and takes the strongest kind', () => {
     const rows = [
-      { name: 'billing_local', status: 'connected', command: 'toolbox --prebuilt postgres', tools: [{ name: 'execute_sql' }] },
+      {
+        name: 'billing_local',
+        status: 'connected',
+        command: 'toolbox --prebuilt postgres',
+        tools: [{ name: 'execute_sql' }],
+      },
       { name: 'billing_se_prod', status: 'needs-auth', type: 'http', command: 'https://example.com/mcp' },
       { name: 'metrics', status: 'connected', type: 'stdio', tools: [{ name: 'query' }] },
       { name: 'claude.ai Notes', status: 'connected', type: 'claudeai' },
@@ -104,8 +160,12 @@ describe('moreMcpCounts', () => {
 
 describe('toolGroups', () => {
   it('splits read-only tools out like Claude, else keeps one list', () => {
-    const a = { name: 'a' }, b = { name: 'b', readOnly: true };
-    expect(toolGroups([a, b])).toEqual([['Interactive tools', [a]], ['Read-only tools', [b]]]);
+    const a = { name: 'a' },
+      b = { name: 'b', readOnly: true };
+    expect(toolGroups([a, b])).toEqual([
+      ['Interactive tools', [a]],
+      ['Read-only tools', [b]],
+    ]);
     expect(toolGroups([b])).toEqual([['Read-only tools', [b]]]);
     expect(toolGroups([a])).toEqual([['Tools', [a]]]);
   });

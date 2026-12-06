@@ -1,31 +1,124 @@
 /* Source control (workspace/changes/Changes.tsx, Committed.tsx) on the design language: one header, the message and one
    split button, then sections of 22px ListRows with one highlight style. */
-.scm { display: flex; flex-direction: column; flex: 1; min-height: 0; font-family: var(--font-ui); font-size: var(--text-body); }
-.scm-head.sh { flex: none; height: var(--h-header); }
-.scm-branch-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--fg); }
-.scm-ab { flex: none; display: inline-flex; align-items: center; }
-.scm-ab .codicon.icon.small { font-size: var(--text-small); }
+.scm {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  font-family: var(--font-ui);
+  font-size: var(--text-body);
+}
+.scm-head.sh {
+  flex: none;
+  height: var(--h-header);
+}
+.scm-branch-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--fg);
+}
+.scm-ab {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+}
+.scm-ab .codicon.icon.small {
+  font-size: var(--text-small);
+}
 
-.scm-commit { flex: none; display: flex; flex-direction: column; gap: var(--space-6); padding: 0 var(--space-8) var(--space-8) var(--space-4); }
-.scm-commit textarea { width: 100%; resize: none; }
-.scm-commit textarea::placeholder { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.scm-error { padding: 0 var(--space-8) var(--space-6) var(--space-4); font-size: var(--text-small); color: var(--err); white-space: pre-wrap; word-break: break-word; }
-.scm-note { padding: 0 var(--space-8) 0 var(--space-24); line-height: var(--h-tree); font-size: var(--text-body); color: var(--fg-muted); }
+.scm-commit {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  padding: 0 var(--space-8) var(--space-8) var(--space-4);
+}
+.scm-commit textarea {
+  width: 100%;
+  resize: none;
+}
+.scm-commit textarea::placeholder {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.scm-error {
+  padding: 0 var(--space-8) var(--space-6) var(--space-4);
+  font-size: var(--text-small);
+  color: var(--err);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.scm-note {
+  padding: 0 var(--space-8) 0 var(--space-24);
+  line-height: var(--h-tree);
+  font-size: var(--text-body);
+  color: var(--fg-muted);
+}
 
-.scm-scroll { flex: 1; min-height: 0; overflow: auto; padding-bottom: var(--space-8); }
-.scm-file { --tone: var(--fg); }
-.scm-file.s-M { --tone: var(--modified); }
-.scm-file:is(.s-A, .s-U) { --tone: var(--ok); }
-.scm-file.s-D { --tone: var(--err); }
-.scm-file.s-R { --tone: var(--accent); }
-.scm-file :is(.lr-label, .scm-letter) { color: var(--tone); }
-.scm-file.s-D .lr-label { text-decoration: line-through; }
-.scm-letter { display: inline-block; width: var(--space-16); text-align: center; font-size: var(--text-small); }
-.scm-file.viewed :is(.lr-label, .lr-desc, .lr-rest, .lr-icon) { opacity: 0.55; }
+.scm-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding-bottom: var(--space-8);
+}
+.scm-file {
+  --tone: var(--fg);
+}
+.scm-file.s-M {
+  --tone: var(--modified);
+}
+.scm-file:is(.s-A, .s-U) {
+  --tone: var(--ok);
+}
+.scm-file.s-D {
+  --tone: var(--err);
+}
+.scm-file.s-R {
+  --tone: var(--accent);
+}
+.scm-file :is(.lr-label, .scm-letter) {
+  color: var(--tone);
+}
+.scm-file.s-D .lr-label {
+  text-decoration: line-through;
+}
+.scm-letter {
+  display: inline-block;
+  width: var(--space-16);
+  text-align: center;
+  font-size: var(--text-small);
+}
+.scm-file.viewed :is(.lr-label, .lr-desc, .lr-rest, .lr-icon) {
+  opacity: 0.55;
+}
 
-.scm-sha { font-family: var(--font-code); font-size: var(--text-meta); }
-.scm-base { display: inline-flex; align-items: center; gap: var(--space-2); padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: default; }
-.scm-base:hover { color: var(--fg); }
-.scm-base:focus-visible { outline: var(--focus-ring); outline-offset: 1px; }
-.scm .lr > .codicon.icon { margin-right: 0; }
-.scm-file-diff .gh-diff { margin: 0; }
+.scm-sha {
+  font-family: var(--font-code);
+  font-size: var(--text-meta);
+}
+.scm-base {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: default;
+}
+.scm-base:hover {
+  color: var(--fg);
+}
+.scm-base:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 1px;
+}
+.scm .lr > .codicon.icon {
+  margin-right: 0;
+}
+.scm-file-diff .gh-diff {
+  margin: 0;
+}

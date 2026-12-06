@@ -13,15 +13,60 @@ import templates from '../../../../docs/design/templates.md?raw';
 export type Guide = { slug: string; name: string; summary: string; source: string };
 
 export const GUIDES: Guide[] = [
-  { slug: 'principles', name: 'Principles', summary: 'Calm, content first, one accent, function first, say less, space not boxes', source: principles },
-  { slug: 'voice', name: 'Voice and tone', summary: 'Short labels, value as meta, status words, errors and confirms', source: voice },
-  { slug: 'layout', name: 'Layout and grid', summary: 'The workbench, page widths, spacing, density and folding', source: layout },
-  { slug: 'hierarchy', name: 'Hierarchy and typography', summary: 'Four sizes, two weights and which size where', source: hierarchy },
-  { slug: 'colour-usage', name: 'Colour usage', summary: 'Surfaces, list colours, the accent, status and hues', source: colourUsage },
-  { slug: 'iconography', name: 'Iconography', summary: 'Codicons and line icons, sizes and the action-to-icon table', source: iconography },
-  { slug: 'motion-usage', name: 'Motion', summary: 'One curve, two durations, what moves and reduced motion', source: motionUsage },
-  { slug: 'accessibility', name: 'Accessibility', summary: 'Contrast, focus, keyboard, labels and ARIA', source: accessibility },
-  { slug: 'patterns', name: 'Content patterns', summary: 'Empty states, errors, loading, confirmations and undo', source: patterns },
+  {
+    slug: 'principles',
+    name: 'Principles',
+    summary: 'Calm, content first, one accent, function first, say less, space not boxes',
+    source: principles,
+  },
+  {
+    slug: 'voice',
+    name: 'Voice and tone',
+    summary: 'Short labels, value as meta, status words, errors and confirms',
+    source: voice,
+  },
+  {
+    slug: 'layout',
+    name: 'Layout and grid',
+    summary: 'The workbench, page widths, spacing, density and folding',
+    source: layout,
+  },
+  {
+    slug: 'hierarchy',
+    name: 'Hierarchy and typography',
+    summary: 'Four sizes, two weights and which size where',
+    source: hierarchy,
+  },
+  {
+    slug: 'colour-usage',
+    name: 'Colour usage',
+    summary: 'Surfaces, list colours, the accent, status and hues',
+    source: colourUsage,
+  },
+  {
+    slug: 'iconography',
+    name: 'Iconography',
+    summary: 'Codicons and line icons, sizes and the action-to-icon table',
+    source: iconography,
+  },
+  {
+    slug: 'motion-usage',
+    name: 'Motion',
+    summary: 'One curve, two durations, what moves and reduced motion',
+    source: motionUsage,
+  },
+  {
+    slug: 'accessibility',
+    name: 'Accessibility',
+    summary: 'Contrast, focus, keyboard, labels and ARIA',
+    source: accessibility,
+  },
+  {
+    slug: 'patterns',
+    name: 'Content patterns',
+    summary: 'Empty states, errors, loading, confirmations and undo',
+    source: patterns,
+  },
   { slug: 'templates', name: 'Page templates', summary: 'List, detail, settings and dialog pages', source: templates },
 ];
 
@@ -58,4 +103,5 @@ export function parseGuide(source: string): GuidePart[] {
   return parts;
 }
 
-export const exampleIds = (source: string) => [...source.matchAll(FENCE)].map((m) => example(m[2])).flatMap((e) => ('id' in e ? [e.id] : []));
+export const exampleIds = (source: string) =>
+  [...source.matchAll(FENCE)].map((m) => example(m[2])).flatMap((e) => ('id' in e ? [e.id] : []));

@@ -58,7 +58,11 @@ describe('RingGate', () => {
     let t = 1_000_000;
     const viewers = new Set<string>();
     const ring = new Ring(50);
-    const gate = new RingGate(ring, (c) => viewers.has(c), () => t);
+    const gate = new RingGate(
+      ring,
+      (c) => viewers.has(c),
+      () => t,
+    );
     return { ring, gate, viewers, advance: (ms: number) => (t += ms) };
   };
 

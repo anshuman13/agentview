@@ -2,7 +2,16 @@ import { describe, expect, it } from 'bun:test';
 import { setAway } from './stillLoops';
 
 const anim = (iterations: number) => {
-  const a = { playState: 'running', effect: { getTiming: () => ({ iterations }) }, pause() { a.playState = 'paused'; }, play() { a.playState = 'running'; } };
+  const a = {
+    playState: 'running',
+    effect: { getTiming: () => ({ iterations }) },
+    pause() {
+      a.playState = 'paused';
+    },
+    play() {
+      a.playState = 'running';
+    },
+  };
   return a;
 };
 

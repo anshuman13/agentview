@@ -5,7 +5,11 @@ import { showChat } from '../ui/util';
 export type Tab = { id: string; title: string; url: string };
 export type ChromeState = { state: 'off' | 'connecting' | 'on'; reason: string; retry?: boolean; own?: boolean };
 
-type Refs = { img: RefObject<HTMLImageElement | null>; kbd: RefObject<HTMLTextAreaElement | null>; host: RefObject<HTMLDivElement | null> };
+type Refs = {
+  img: RefObject<HTMLImageElement | null>;
+  kbd: RefObject<HTMLTextAreaElement | null>;
+  host: RefObject<HTMLDivElement | null>;
+};
 
 // The socket to the Chrome the server drives: connection state, the tab list, and the frames drawn into img.
 export function useChromeSocket({ img, kbd, host }: Refs, onEmpty?: () => void) {
@@ -26,7 +30,14 @@ export function useChromeSocket({ img, kbd, host }: Refs, onEmpty?: () => void) 
     if (!el) return;
     const r = el.getBoundingClientRect();
     const dpr = window.devicePixelRatio || 1;
-    send({ t: 'size', w: Math.round(r.width * dpr), h: Math.round(r.height * dpr), cssW: Math.round(r.width), cssH: Math.round(r.height), dpr });
+    send({
+      t: 'size',
+      w: Math.round(r.width * dpr),
+      h: Math.round(r.height * dpr),
+      cssW: Math.round(r.width),
+      cssH: Math.round(r.height),
+      dpr,
+    });
   };
 
   const onMessage = (m: { t: string; [k: string]: any }) => {

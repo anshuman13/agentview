@@ -30,10 +30,26 @@ export function clipInput(v: unknown): unknown {
   return v;
 }
 
-export function toolUseEvent(id: string, name: string, rawInput: unknown, at: number, parent?: string, agents?: AgentIds): ChatEvent {
+export function toolUseEvent(
+  id: string,
+  name: string,
+  rawInput: unknown,
+  at: number,
+  parent?: string,
+  agents?: AgentIds,
+): ChatEvent {
   const input = clipInput(rawInput ?? {}) as Record<string, unknown>;
   const agent = name === 'SendMessage' && typeof input.to === 'string' ? agents?.get(input.to) : undefined;
-  return { id, kind: 'tool_use', name, input, summary: summarizeTool(name, input), at, ...(parent && { parent }), ...(agent && { agent }) };
+  return {
+    id,
+    kind: 'tool_use',
+    name,
+    input,
+    summary: summarizeTool(name, input),
+    at,
+    ...(parent && { parent }),
+    ...(agent && { agent }),
+  };
 }
 
 function summarizeTool(name: string, input: Record<string, unknown>): string {
@@ -54,7 +70,9 @@ function summarizeTool(name: string, input: Record<string, unknown>): string {
       return 'Asked you a question';
     case 'Agent':
     case 'Task':
-      return input.subagent_type === BIG_BRO ? `Asked Fable: ${s(input.description)}` : `Agent: ${s(input.description)}`;
+      return input.subagent_type === BIG_BRO
+        ? `Asked Fable: ${s(input.description)}`
+        : `Agent: ${s(input.description)}`;
     default:
       return name;
   }

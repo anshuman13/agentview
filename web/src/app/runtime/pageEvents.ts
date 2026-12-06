@@ -9,7 +9,9 @@ export function mergeTail(held: ChatEvent[], heldEarlier: number, tail: ChatEven
 }
 
 export function initPage(held: ChatEvent[], heldEarlier: number, same: boolean, events: ChatEvent[], earlier?: number) {
-  return same && earlier !== undefined ? mergeTail(held, heldEarlier, events, earlier) : { events, earlier: earlier ?? 0 };
+  return same && earlier !== undefined
+    ? mergeTail(held, heldEarlier, events, earlier)
+    : { events, earlier: earlier ?? 0 };
 }
 
 // A chat left open at its latest row keeps only the last `keep` events once it holds more than `max`; the dropped count joins `earlier`.

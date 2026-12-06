@@ -13,7 +13,11 @@ export function Feed({ pages, facts }: { pages: Page[]; facts: Fact[] }) {
     const replaced = new Set(facts.map((f) => f.superseded_by).filter(Boolean));
     return live(facts)
       .filter(currentClaim(facts))
-      .map((f) => ({ fact: f, kind: (f.contested ? 'contested' : replaced.has(f.id) ? 'updated' : 'added') as FeedKind, at: factTime(f) }))
+      .map((f) => ({
+        fact: f,
+        kind: (f.contested ? 'contested' : replaced.has(f.id) ? 'updated' : 'added') as FeedKind,
+        at: factTime(f),
+      }))
       .sort((a, b) => b.at - a.at);
   }, [facts]);
   const title = new Map(pages.map((p) => [`${p.profile}:${p.id}`, pageTitle(p)]));
@@ -21,7 +25,7 @@ export function Feed({ pages, facts }: { pages: Page[]; facts: Fact[] }) {
   return (
     <aside className="wk-feed">
       <SectionHeader label="Recently updated" count={sectionCount(entries.length)} />
-      {!shown.length && <EmptyState look="line" title="No claims yet"/>}
+      {!shown.length && <EmptyState look="line" title="No claims yet" />}
       <RowList label="Recently updated" className="wk-rows">
         {shown.map(({ fact, kind, at }) => {
           const src = sourcesOf(fact)[0];
@@ -33,7 +37,12 @@ export function Feed({ pages, facts }: { pages: Page[]; facts: Fact[] }) {
               size="nav"
               icon={src ? SOURCE_ICON[src.kind] : 'note'}
               label={fact.text ?? ''}
-              description={<>{page} · {kind === 'contested' && c ? <>by {c.by} · </> : src && <>{src.label} · </>}{ago(at, ' ago')}</>}
+              description={
+                <>
+                  {page} · {kind === 'contested' && c ? <>by {c.by} · </> : src && <>{src.label} · </>}
+                  {ago(at, ' ago')}
+                </>
+              }
               trailing={kind === 'contested' ? <Badge status="waiting" reason="Contested" /> : undefined}
               onClick={() => setView({ open: fact.page_id ?? MEMORY, anchor: fact.id })}
             />

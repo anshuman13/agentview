@@ -15,14 +15,26 @@ export type DiagramChanges = {
 };
 
 const SHAPES: [string, string][] = [
-  ['((', '))'], ['([', '])'], ['[[', ']]'], ['[(', ')]'], ['{{', '}}'], ['[', ']'], ['(', ')'], ['{', '}'], ['>', ']'],
+  ['((', '))'],
+  ['([', '])'],
+  ['[[', ']]'],
+  ['[(', ')]'],
+  ['{{', '}}'],
+  ['[', ']'],
+  ['(', ')'],
+  ['{', '}'],
+  ['>', ']'],
 ];
 const SKIP = /^(subgraph|end|classDef|class|style|linkStyle|click|direction)\b/;
 const ID = /^\s*([A-Za-z0-9_][\w-]*)/;
 const ARROW = /^\s*(-{2,}>|-{3,}|={2,}>|={3,}|-\.+->|-\.+-|--[ox])\s*(?:\|([^|]*)\|)?/;
 const TEXT_ARROW = /^\s*(--|==|-\.)\s*([^>\-|.\s][^|]*?)\s*(-{2,}>|-{3,}|={2,}>|\.+->|\.+-)/;
 
-const unquote = (s: string) => s.trim().replace(/^"(.*)"$/, '$1').trim();
+const unquote = (s: string) =>
+  s
+    .trim()
+    .replace(/^"(.*)"$/, '$1')
+    .trim();
 
 function readNode(s: string): { id: string; label?: string; rest: string } | null {
   const m = ID.exec(s);
@@ -45,7 +57,10 @@ function readArrow(s: string): { label: string; rest: string } | null {
 }
 
 export function parseFlowchart(src: string): Flowchart | null {
-  const lines = src.split('\n').map((l) => l.replace(/%%.*$/, '').trim()).filter(Boolean);
+  const lines = src
+    .split('\n')
+    .map((l) => l.replace(/%%.*$/, '').trim())
+    .filter(Boolean);
   if (!lines.length || !/^(graph|flowchart)\b/.test(lines[0])) return null;
   const labels = new Map<string, string>();
   const edges: DiagramEdge[] = [];
@@ -85,20 +100,22 @@ export function diagramChanges(before: string, after: string): DiagramChanges | 
   return {
     removedNodes: a.nodes.filter((n) => !now.has(n.id)),
     addedNodes: b.nodes.filter((n) => !was.has(n.id)),
-    renamedNodes: b.nodes.filter((n) => was.has(n.id) && was.get(n.id) !== n.label).map((n) => ({ id: n.id, from: was.get(n.id)!, to: n.label })),
+    renamedNodes: b.nodes
+      .filter((n) => was.has(n.id) && was.get(n.id) !== n.label)
+      .map((n) => ({ id: n.id, from: was.get(n.id)!, to: n.label })),
     removedEdges: a.edges.filter((e) => !newEdges.has(edgeKey(e))),
     addedEdges: b.edges.filter((e) => !oldEdges.has(edgeKey(e))),
   };
 }
 
-export const hasDiagramChanges = (c: DiagramChanges | null) =>
-  !!c && Object.values(c).some((list) => list.length > 0);
+export const hasDiagramChanges = (c: DiagramChanges | null) => !!c && Object.values(c).some((list) => list.length > 0);
 
 const block = (src: string) => `\`\`\`mermaid\n${src.trim()}\n\`\`\``;
 
 export function diagramEditPrompt(before: string, after: string) {
   const c = diagramChanges(before, after);
-  if (!c || !hasDiagramChanges(c)) return `Here is the diagram as I want it. Change the code to match it.\n\n${block(after)}`;
+  if (!c || !hasDiagramChanges(c))
+    return `Here is the diagram as I want it. Change the code to match it.\n\n${block(after)}`;
   const was = new Map(parseFlowchart(before)!.nodes.map((n) => [n.id, n.label]));
   const now = new Map(parseFlowchart(after)!.nodes.map((n) => [n.id, n.label]));
   const removed = new Set(c.removedNodes.map((n) => n.id));
@@ -112,13 +129,20 @@ export function diagramEditPrompt(before: string, after: string) {
       return `New step: ${n.label}, after ${now.get(into.from)}`;
     }),
     ...c.renamedNodes.map((r) => `Rename step: "${r.from}" to "${r.to}"`),
-    ...c.removedEdges.filter((e) => !removed.has(e.from) && !removed.has(e.to)).map((e) => `Remove link: ${was.get(e.from)} to ${was.get(e.to)}${e.label ? ` (${e.label})` : ''}`),
-    ...c.addedEdges.filter((e) => !used.has(e)).map((e) => `New link: ${now.get(e.from)} to ${now.get(e.to)}${e.label ? ` (${e.label})` : ''}`),
+    ...c.removedEdges
+      .filter((e) => !removed.has(e.from) && !removed.has(e.to))
+      .map((e) => `Remove link: ${was.get(e.from)} to ${was.get(e.to)}${e.label ? ` (${e.label})` : ''}`),
+    ...c.addedEdges
+      .filter((e) => !used.has(e))
+      .map((e) => `New link: ${now.get(e.from)} to ${now.get(e.to)}${e.label ? ` (${e.label})` : ''}`),
   ];
   return `I edited the diagram. Change the code to match:\n${lines.map((l) => `- ${l}`).join('\n')}\n\n${block(after)}`;
 }
 
 export function diagramSummary(src: string) {
-  const labels = (parseFlowchart(src)?.nodes ?? []).slice(0, 3).map((n) => n.label.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const labels = (parseFlowchart(src)?.nodes ?? [])
+    .slice(0, 3)
+    .map((n) => n.label.replace(/\s+/g, ' ').trim())
+    .filter(Boolean);
   return labels.length ? labels.join(' → ') : 'Mermaid diagram';
 }

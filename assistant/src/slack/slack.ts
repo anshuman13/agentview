@@ -13,9 +13,33 @@ import { correctionLines, weeklyCorrections } from './corrections.js';
 import { voiceLines } from './voice.js';
 import { ACCOUNT_OF } from '../calendar/calendar.js';
 import { ask, scanPaused } from '../core/claude.js';
-import { afterScan, autopilotConfig, awayLines, awayStart, escalateLines, scanModel, modeOf, toPush, type Mode, type NewAsk } from './autopilot.js';
+import {
+  afterScan,
+  autopilotConfig,
+  awayLines,
+  awayStart,
+  escalateLines,
+  scanModel,
+  modeOf,
+  toPush,
+  type Mode,
+  type NewAsk,
+} from './autopilot.js';
 import { awayDigest, dayDigest } from './digest.js';
-import { Ask, Chat, Decided, Detail, Ignored, PROFILE, Said, askId, needsMe, saveScan, webUrl, type ScanResult } from './slackSave.js';
+import {
+  Ask,
+  Chat,
+  Decided,
+  Detail,
+  Ignored,
+  PROFILE,
+  Said,
+  askId,
+  needsMe,
+  saveScan,
+  webUrl,
+  type ScanResult,
+} from './slackSave.js';
 import { noteCost, runScan, startScan } from '../core/scan.js';
 import { COMMAND_STEP, Command, queueCommands } from './commands.js';
 import { applyChanges } from '../core/sync.js';
@@ -27,7 +51,13 @@ import type { Account } from '../../../shared/protocol.js';
 
 const EVERY = 15 * MIN;
 const SLACK = 'mcp__claude_ai_Slack__';
-const READ_TOOLS = ['slack_search_public_and_private', 'slack_read_channel', 'slack_read_thread', 'slack_list_user_channels', 'slack_read_user_profile'].map((t) => SLACK + t);
+const READ_TOOLS = [
+  'slack_search_public_and_private',
+  'slack_read_channel',
+  'slack_read_thread',
+  'slack_list_user_channels',
+  'slack_read_user_profile',
+].map((t) => SLACK + t);
 export const HUB_URL = process.env.ASSISTANT_PUBLIC ?? (loadSettings().hubUrl || 'http://localhost:7790');
 
 // Kept outside the repo in ~/.agentview/assistant/slack.json: my Slack user id, the workspace domain and the channels to watch.
@@ -59,9 +89,26 @@ const isAway = (db: Database, now = Date.now()) => modeOf(autopilotConfig(db), n
 export type Tools = NonNullable<Parameters<typeof createSdkMcpServer>[0]['tools']>;
 
 // Stops as soon as done() says the work is saved, so the model does not spend turns repeating itself.
-export type Usage = { input: number; output: number; cache_read: number; cache_write: number; usd: number; turns: number };
+export type Usage = {
+  input: number;
+  output: number;
+  cache_read: number;
+  cache_write: number;
+  usd: number;
+  turns: number;
+};
 
-export async function run(prompt: string, model: 'haiku' | 'sonnet' | 'opus', tools: Tools, maxTurns: number, done = () => false, read = READ_TOOLS, onUsage?: (u: Usage) => void, account: Account = ACCOUNT_OF[PROFILE], onUser?: (text: string) => void) {
+export async function run(
+  prompt: string,
+  model: 'haiku' | 'sonnet' | 'opus',
+  tools: Tools,
+  maxTurns: number,
+  done = () => false,
+  read = READ_TOOLS,
+  onUsage?: (u: Usage) => void,
+  account: Account = ACCOUNT_OF[PROFILE],
+  onUser?: (text: string) => void,
+) {
   let result = '';
   for await (const m of ask(account, prompt, {
     model,
@@ -75,7 +122,14 @@ export async function run(prompt: string, model: 'haiku' | 'sonnet' | 'opus', to
     permissionMode: 'dontAsk',
   })) {
     if (m.type === 'result') {
-      onUsage?.({ input: m.usage.input_tokens, output: m.usage.output_tokens, cache_read: m.usage.cache_read_input_tokens, cache_write: m.usage.cache_creation_input_tokens, usd: m.total_cost_usd, turns: m.num_turns });
+      onUsage?.({
+        input: m.usage.input_tokens,
+        output: m.usage.output_tokens,
+        cache_read: m.usage.cache_read_input_tokens,
+        cache_write: m.usage.cache_creation_input_tokens,
+        usd: m.total_cost_usd,
+        turns: m.num_turns,
+      });
       if (m.subtype !== 'success') throw new Error(`Ended with ${m.subtype}`);
       result = m.result.trim();
     }
@@ -86,13 +140,35 @@ export async function run(prompt: string, model: 'haiku' | 'sonnet' | 'opus', to
 }
 
 const openAsks = (db: Database, cap = 60) =>
-  db.prepare("SELECT id, title, text, source_url, people FROM items WHERE profile = ? AND deleted = 0 AND source = 'slack' AND id NOT LIKE 'said:%' AND status IN ('suggested', 'open') ORDER BY updated_at DESC LIMIT ?").all(PROFILE, cap) as { id: string; title: string | null; text: string | null; source_url: string; people: string }[];
+  db
+    .prepare(
+      "SELECT id, title, text, source_url, people FROM items WHERE profile = ? AND deleted = 0 AND source = 'slack' AND id NOT LIKE 'said:%' AND status IN ('suggested', 'open') ORDER BY updated_at DESC LIMIT ?",
+    )
+    .all(PROFILE, cap) as {
+    id: string;
+    title: string | null;
+    text: string | null;
+    source_url: string;
+    people: string;
+  }[];
 const openPromises = (db: Database, cap = 40) =>
-  db.prepare("SELECT id, title, text, source_url FROM items WHERE profile = ? AND deleted = 0 AND id LIKE 'said:%' AND status IN ('suggested', 'open') ORDER BY updated_at DESC LIMIT ?").all(PROFILE, cap) as { id: string; title: string | null; text: string | null; source_url: string | null }[];
+  db
+    .prepare(
+      "SELECT id, title, text, source_url FROM items WHERE profile = ? AND deleted = 0 AND id LIKE 'said:%' AND status IN ('suggested', 'open') ORDER BY updated_at DESC LIMIT ?",
+    )
+    .all(PROFILE, cap) as { id: string; title: string | null; text: string | null; source_url: string | null }[];
 const closedAsks = (db: Database, since: number) =>
-  db.prepare("SELECT id, title, text FROM items WHERE profile = ? AND COALESCE(source, '') NOT IN ('calendar', 'points') AND id NOT LIKE 'said:%' AND (deleted = 1 OR status IN ('done', 'dismissed')) AND updated_at > ? ORDER BY updated_at DESC LIMIT 40").all(PROFILE, since) as { id: string; title: string | null; text: string | null }[];
+  db
+    .prepare(
+      "SELECT id, title, text FROM items WHERE profile = ? AND COALESCE(source, '') NOT IN ('calendar', 'points') AND id NOT LIKE 'said:%' AND (deleted = 1 OR status IN ('done', 'dismissed')) AND updated_at > ? ORDER BY updated_at DESC LIMIT 40",
+    )
+    .all(PROFILE, since) as { id: string; title: string | null; text: string | null }[];
 const tracked = (db: Database) =>
-  db.prepare("SELECT id, title, text FROM items WHERE profile = ? AND deleted = 0 AND status IN ('open', 'suggested') AND COALESCE(source, '') NOT IN ('slack', 'calendar') ORDER BY updated_at DESC LIMIT 60").all(PROFILE) as { id: string; title: string | null; text: string | null }[];
+  db
+    .prepare(
+      "SELECT id, title, text FROM items WHERE profile = ? AND deleted = 0 AND status IN ('open', 'suggested') AND COALESCE(source, '') NOT IN ('slack', 'calendar') ORDER BY updated_at DESC LIMIT 60",
+    )
+    .all(PROFILE) as { id: string; title: string | null; text: string | null }[];
 
 export const channelIds = (db: Database): Record<string, string> => {
   try {
@@ -114,7 +190,11 @@ function keepChannelIds(db: Database, c: SlackConfig, r: ScanResult) {
 
 // The Haiku prompt for one scan: what to read, what to add, and the open and recently closed asks.
 export function scanPrompt(db: Database, c: SlackConfig, since: number, now: number, extra: string[] = []) {
-  const chats = db.prepare('SELECT id, name, summary FROM chats WHERE profile = ? AND deleted = 0 AND COALESCE(last_at, updated_at) > ?').all(PROFILE, now - 2 * DAY) as { id: string; name: string; summary: string | null }[];
+  const chats = db
+    .prepare(
+      'SELECT id, name, summary FROM chats WHERE profile = ? AND deleted = 0 AND COALESCE(last_at, updated_at) > ?',
+    )
+    .all(PROFILE, now - 2 * DAY) as { id: string; name: string; summary: string | null }[];
   const unix = Math.floor(since / 1000);
   const ids = channelIds(db);
   return [
@@ -166,12 +246,42 @@ async function scanSlack(db: Database, c: SlackConfig, now = Date.now()) {
   const auto = autopilotConfig(db);
   const since = sinceOf(db, now, awayStart(auto, now));
   let saved: ScanResult | null = null;
-  const save = tool('save_scan', 'Save what you found. Call once at the end.', { chats: z.array(Chat), asks: z.array(Ask), answered: z.array(z.string()).describe('Permalinks from the open asks that I have since replied to or that are resolved'), fulfilled: z.array(z.string()).describe('Permalinks of my open promises that I have since done, e.g. I posted the thing I promised'), details: z.array(Detail).describe('New details on the open asks or tracked tasks below'), said: z.array(Said).describe('Things I promised to do in my own messages'), ignored: z.array(Ignored).optional().describe('DMs and mentions of me you read and did not add as asks'), decisions: z.array(Decided).describe('Decisions made in the watched channels'), channels: z.array(z.object({ name: z.string(), id: z.string() })).describe('Every watched channel you read, by name without # and id'), commands: z.array(Command).optional().describe('Things I asked the bot to do in my DM with myself') }, async (a) => {
-    saved = a;
-    return { content: [{ type: 'text', text: 'saved' }] };
-  });
+  const save = tool(
+    'save_scan',
+    'Save what you found. Call once at the end.',
+    {
+      chats: z.array(Chat),
+      asks: z.array(Ask),
+      answered: z
+        .array(z.string())
+        .describe('Permalinks from the open asks that I have since replied to or that are resolved'),
+      fulfilled: z
+        .array(z.string())
+        .describe('Permalinks of my open promises that I have since done, e.g. I posted the thing I promised'),
+      details: z.array(Detail).describe('New details on the open asks or tracked tasks below'),
+      said: z.array(Said).describe('Things I promised to do in my own messages'),
+      ignored: z.array(Ignored).optional().describe('DMs and mentions of me you read and did not add as asks'),
+      decisions: z.array(Decided).describe('Decisions made in the watched channels'),
+      channels: z
+        .array(z.object({ name: z.string(), id: z.string() }))
+        .describe('Every watched channel you read, by name without # and id'),
+      commands: z.array(Command).optional().describe('Things I asked the bot to do in my DM with myself'),
+    },
+    async (a) => {
+      saved = a;
+      return { content: [{ type: 'text', text: 'saved' }] };
+    },
+  );
   const prompt = scanPrompt(db, c, since, now, [...escalateLines(auto), ...awayLines(auto, now)]);
-  await run(prompt, scanModel(auto, now), [save, contextTool(db, now), slotsTool(db, now)], 40, () => saved != null, READ_TOOLS, (u) => noteCost(db, 'slack', { at: now, ...u }));
+  await run(
+    prompt,
+    scanModel(auto, now),
+    [save, contextTool(db, now), slotsTool(db, now)],
+    40,
+    () => saved != null,
+    READ_TOOLS,
+    (u) => noteCost(db, 'slack', { at: now, ...u }),
+  );
   if (!saved) throw new Error('The scan did not save');
   keepChannelIds(db, c, saved);
   const { chats, added, urgent, said, messages, newAsks } = saveScan(db, saved, now);
@@ -188,11 +298,20 @@ export function askPush(a: NewAsk, mode: Mode, cite = '') {
   const url = webUrl(a.url);
   const draft = mode === 'assist' && a.draft?.trim();
   const mine = needsMe(a.tier);
-  const act = (label: string, path: string) => `http, ${label}, ${HUB_URL}/slack/${path}?id=${encodeURIComponent(a.id)}, method=POST, clear=true`;
+  const act = (label: string, path: string) =>
+    `http, ${label}, ${HUB_URL}/slack/${path}?id=${encodeURIComponent(a.id)}, method=POST, clear=true`;
   const send = draft && !mine ? `${act('Send reply', 'reply')}; ` : '';
-  const faq = a.tier === 'answer' && cite ? `FAQ answer${a.confidence ? `, ${Math.round(a.confidence * 100)}% sure` : ''}. ` : '';
-  const body = draft ? `${a.quote}\n\n${mine ? 'Needs you' : 'Reply'}: ${draft}${cite ? `\n${faq}${cite}` : ''}` : a.quote;
-  return { title: `${mine ? 'Needs you, ' : ''}${a.from}: ${a.title}`, body, url: url ?? '', actions: `${url ? `view, Open, ${url}; ` : ''}${send}${act('Skip', 'skip')}` };
+  const faq =
+    a.tier === 'answer' && cite ? `FAQ answer${a.confidence ? `, ${Math.round(a.confidence * 100)}% sure` : ''}. ` : '';
+  const body = draft
+    ? `${a.quote}\n\n${mine ? 'Needs you' : 'Reply'}: ${draft}${cite ? `\n${faq}${cite}` : ''}`
+    : a.quote;
+  return {
+    title: `${mine ? 'Needs you, ' : ''}${a.from}: ${a.title}`,
+    body,
+    url: url ?? '',
+    actions: `${url ? `view, Open, ${url}; ` : ''}${send}${act('Skip', 'skip')}`,
+  };
 }
 
 async function pushUrgent(db: Database, c: SlackConfig, urgent: NewAsk[], mode: Mode = 'off', now = Date.now()) {
@@ -205,23 +324,50 @@ async function pushUrgent(db: Database, c: SlackConfig, urgent: NewAsk[], mode: 
 // The Sonnet summary across all chats since the last one, with the tasks it adds. Runs when I ask for it.
 export async function summarizeSlack(db: Database, now = Date.now(), c = slackConfig(), runner: typeof run = run) {
   if (!c) throw new Error('Slack is not set up: add ~/.agentview/assistant/slack.json');
-  const last = db.prepare("SELECT MAX(to_at) AS t FROM briefs WHERE profile = ? AND deleted = 0 AND kind = 'slack'").get(PROFILE) as { t: number | null };
+  const last = db
+    .prepare("SELECT MAX(to_at) AS t FROM briefs WHERE profile = ? AND deleted = 0 AND kind = 'slack'")
+    .get(PROFILE) as { t: number | null };
   const from = Math.max(last.t ?? 0, now - 3 * DAY);
-  const chats = db.prepare('SELECT name, kind, summary, url FROM chats WHERE profile = ? AND deleted = 0 AND last_at > ? ORDER BY last_at DESC').all(PROFILE, from) as { name: string; kind: string; summary: string; url: string | null }[];
+  const chats = db
+    .prepare(
+      'SELECT name, kind, summary, url FROM chats WHERE profile = ? AND deleted = 0 AND last_at > ? ORDER BY last_at DESC',
+    )
+    .all(PROFILE, from) as { name: string; kind: string; summary: string; url: string | null }[];
   const added: string[] = [];
   const seen = seenItems(db, PROFILE, now);
-  const suggest = tool('suggest_task', 'Add a task for me.', { title: z.string(), quote: z.string(), url: z.string().describe('Permalink'), from: z.string(), chat: z.string() }, async (a) => {
-    const id = askId(a.url);
-    const title = a.title.trim();
-    const people = `${a.from} · ${a.chat}`;
-    if (seen.known(id, title, people)) return { content: [{ type: 'text', text: `Already tracked: ${title}` }] };
-    if (!db.prepare('SELECT 1 FROM items WHERE profile = ? AND id = ?').get(PROFILE, id)) {
-      applyChanges(db, [{ table: 'items', id, profile: PROFILE, updated_at: Date.now(), fields: { title, text: a.quote.trim(), source: 'slack', source_url: webUrl(a.url), people, at: null, status: 'open' } }]);
-      added.push(title);
-      seen.add(id, title, people);
-    }
-    return { content: [{ type: 'text', text: 'added' }] };
-  });
+  const suggest = tool(
+    'suggest_task',
+    'Add a task for me.',
+    { title: z.string(), quote: z.string(), url: z.string().describe('Permalink'), from: z.string(), chat: z.string() },
+    async (a) => {
+      const id = askId(a.url);
+      const title = a.title.trim();
+      const people = `${a.from} · ${a.chat}`;
+      if (seen.known(id, title, people)) return { content: [{ type: 'text', text: `Already tracked: ${title}` }] };
+      if (!db.prepare('SELECT 1 FROM items WHERE profile = ? AND id = ?').get(PROFILE, id)) {
+        applyChanges(db, [
+          {
+            table: 'items',
+            id,
+            profile: PROFILE,
+            updated_at: Date.now(),
+            fields: {
+              title,
+              text: a.quote.trim(),
+              source: 'slack',
+              source_url: webUrl(a.url),
+              people,
+              at: null,
+              status: 'open',
+            },
+          },
+        ]);
+        added.push(title);
+        seen.add(id, title, people);
+      }
+      return { content: [{ type: 'text', text: 'added' }] };
+    },
+  );
   const prompt = [
     `Summarize my Slack since ${new Date(from).toISOString()}. I am Slack user ${c.me}. Do not send or change anything in Slack.`,
     'Below are running summaries per chat and my open asks. Read threads with the Slack tools when you need detail.',
@@ -231,16 +377,34 @@ export async function summarizeSlack(db: Database, now = Date.now(), c = slackCo
     'Do not use the em dash character.',
     '',
     'Chats:',
-    ...(chats.length ? chats.map((x) => `- ${x.name} (${x.kind}${x.url ? `, ${x.url}` : ''}): ${x.summary}`) : ['(nothing new)']),
+    ...(chats.length
+      ? chats.map((x) => `- ${x.name} (${x.kind}${x.url ? `, ${x.url}` : ''}): ${x.summary}`)
+      : ['(nothing new)']),
     '',
     'Open asks:',
     ...openAsks(db).map((a) => `- ${a.source_url} ${a.people}: ${shownTitle(a)}`),
   ].join('\n');
   const text = await runner(prompt, 'sonnet', [suggest], 30);
   // Bullets dismissed on the last summary stay dismissed when the model repeats them; the last 50 are kept.
-  const prev = db.prepare("SELECT dismissed FROM briefs WHERE profile = ? AND kind = 'slack' AND deleted = 0 ORDER BY to_at DESC LIMIT 1").get(PROFILE) as { dismissed: string | null } | undefined;
-  const dismissed = dismissedKeys(prev?.dismissed).slice(-50).map((k) => `+${k}\t${now}`).join('\n') || null;
-  applyChanges(db, [{ table: 'briefs', id: `slack:${now}`, profile: PROFILE, updated_at: now, fields: { kind: 'slack', text, from_at: from, to_at: now, dismissed } }]);
+  const prev = db
+    .prepare(
+      "SELECT dismissed FROM briefs WHERE profile = ? AND kind = 'slack' AND deleted = 0 ORDER BY to_at DESC LIMIT 1",
+    )
+    .get(PROFILE) as { dismissed: string | null } | undefined;
+  const dismissed =
+    dismissedKeys(prev?.dismissed)
+      .slice(-50)
+      .map((k) => `+${k}\t${now}`)
+      .join('\n') || null;
+  applyChanges(db, [
+    {
+      table: 'briefs',
+      id: `slack:${now}`,
+      profile: PROFILE,
+      updated_at: now,
+      fields: { kind: 'slack', text, from_at: from, to_at: now, dismissed },
+    },
+  ]);
   return { text, added };
 }
 
@@ -249,13 +413,24 @@ async function slackOnce(db: Database) {
   const c = slackConfig();
   if (!c) throw new Error('Slack is not set up');
   const r = await scanSlack(db, c);
-  const auto = r.mode === 'off' ? '' : `, autopilot ${r.mode}: ${r.replies.answered.length} answered, ${r.replies.held.length} held, ${r.replies.skipped.length} skipped`;
-  console.log(`slack: ${r.chats} chats, ${r.messages} messages, ${r.asks} asks, ${r.said} promises, ${r.urgent.length} urgent${auto}`);
+  const auto =
+    r.mode === 'off'
+      ? ''
+      : `, autopilot ${r.mode}: ${r.replies.answered.length} answered, ${r.replies.held.length} held, ${r.replies.skipped.length} skipped`;
+  console.log(
+    `slack: ${r.chats} chats, ${r.messages} messages, ${r.asks} asks, ${r.said} promises, ${r.urgent.length} urgent${auto}`,
+  );
   await pushUrgent(db, c, toPush(r.mode, r.auto, c.channels, r.newAsks, r.replies.followups), r.mode);
   await awayDigest(db, r.auto);
   await dayDigest(db, r.auto);
   await weeklyCorrections(db);
-  return { chats: r.chats, messages: r.messages, asks: r.asks, promises: r.said, ...(r.mode === 'away' ? { replied: r.replies.answered.length + r.replies.held.length } : {}) };
+  return {
+    chats: r.chats,
+    messages: r.messages,
+    asks: r.asks,
+    promises: r.said,
+    ...(r.mode === 'away' ? { replied: r.replies.answered.length + r.replies.held.length } : {}),
+  };
 }
 
 export const slackScan = {

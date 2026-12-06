@@ -4,7 +4,19 @@ import { errText } from '../../../../shared/util';
 import { setUi, useStore } from '../../app/store';
 import { postGit } from '../fileApi';
 import { Icon } from '../../ui/Icon';
-import { Confirm, type ConfirmRequest, IconButton, ListRow, MenuItem, MenuSeparator, RowList, SectionHeader, SplitButton, TextField, Tooltip } from '../../ui';
+import {
+  Confirm,
+  type ConfirmRequest,
+  IconButton,
+  ListRow,
+  MenuItem,
+  MenuSeparator,
+  RowList,
+  SectionHeader,
+  SplitButton,
+  TextField,
+  Tooltip,
+} from '../../ui';
 import { FileIcon } from '../files/FileIcon';
 import { refresh, useGit } from './gitStatus';
 import { Findings, REVIEW_LOCAL } from '../../ops/Findings';
@@ -22,7 +34,8 @@ type Run = (action: string, body: object) => Promise<boolean>;
 const paths = (list: GitFile[]) => ({ paths: list.map((f) => f.path) });
 const letterOf = (f: GitFile) => (f.status === '?' ? 'U' : f.status);
 const STATUS: Record<string, string> = { M: 'Modified', A: 'Added', D: 'Deleted', R: 'Renamed', U: 'Untracked' };
-const DRAFT_PROMPT = 'Propose a commit subject for the staged changes in this repo. Read them with `git diff --cached`. Reply with one imperative subject line under 50 characters, no trailing period, no body and nothing else.';
+const DRAFT_PROMPT =
+  'Propose a commit subject for the staged changes in this repo. Read them with `git diff --cached`. Reply with one imperative subject line under 50 characters, no trailing period, no body and nothing else.';
 
 // The panel's header: the branch and how far it is ahead or behind, with refresh.
 function Head({ status, onRefresh }: { status: GitStatus | null; onRefresh: () => void }) {
@@ -35,29 +48,59 @@ function Head({ status, onRefresh }: { status: GitStatus | null; onRefresh: () =
         <>
           <Icon name="git-branch" />
           <span className="scm-branch-name">{status?.branch || 'No branch'}</span>
-          {status && status.behind > 0 && <Tooltip text={`${status.behind} behind`}><span className="scm-ab">{status.behind}<Icon name="arrow-down" small /></span></Tooltip>}
-          {status && status.ahead > 0 && <Tooltip text={`${status.ahead} ahead`}><span className="scm-ab">{status.ahead}<Icon name="arrow-up" small /></span></Tooltip>}
+          {status && status.behind > 0 && (
+            <Tooltip text={`${status.behind} behind`}>
+              <span className="scm-ab">
+                {status.behind}
+                <Icon name="arrow-down" small />
+              </span>
+            </Tooltip>
+          )}
+          {status && status.ahead > 0 && (
+            <Tooltip text={`${status.ahead} ahead`}>
+              <span className="scm-ab">
+                {status.ahead}
+                <Icon name="arrow-up" small />
+              </span>
+            </Tooltip>
+          )}
         </>
       }
     />
   );
 }
 
-function CommitBox({ branch, staged, onCommit }: { branch: string; staged: number; onCommit: (message: string) => Promise<boolean> }) {
+function CommitBox({
+  branch,
+  staged,
+  onCommit,
+}: {
+  branch: string;
+  staged: number;
+  onCommit: (message: string) => Promise<boolean>;
+}) {
   const [message, setMessage] = useState('');
   const label = useStore((s) => providerLabel(s.session.provider));
   const canCommit = staged > 0 && message.trim() !== '';
   const commit = async () => canCommit && (await onCommit(message)) && setMessage('');
   return (
     <div className="scm-commit">
-      <TextField bare multiline className="ui-text"
+      <TextField
+        bare
+        multiline
+        className="ui-text"
         value={message}
         rows={Math.min(6, message.split('\n').length)}
         aria-label="Commit message"
         placeholder={`Message (⌘Enter to commit${branch ? ` on ${branch}` : ''})`}
         spellCheck={false}
         onChange={(e) => setMessage(e.target.value)}
-        onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); void commit(); } }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+            e.preventDefault();
+            void commit();
+          }
+        }}
       />
       <SplitButton
         label="Commit"
@@ -67,8 +110,25 @@ function CommitBox({ branch, staged, onCommit }: { branch: string; staged: numbe
         onClick={() => void commit()}
         menu={(close) => (
           <>
-            <MenuItem icon="sparkle" disabled={staged === 0} onClick={() => { close(); askChat(DRAFT_PROMPT); }}>Write message with {label}</MenuItem>
-            <MenuItem icon="search" onClick={() => { close(); askChat(REVIEW_LOCAL); }}>Review changes with {label}</MenuItem>
+            <MenuItem
+              icon="sparkle"
+              disabled={staged === 0}
+              onClick={() => {
+                close();
+                askChat(DRAFT_PROMPT);
+              }}
+            >
+              Write message with {label}
+            </MenuItem>
+            <MenuItem
+              icon="search"
+              onClick={() => {
+                close();
+                askChat(REVIEW_LOCAL);
+              }}
+            >
+              Review changes with {label}
+            </MenuItem>
           </>
         )}
       />
@@ -77,19 +137,46 @@ function CommitBox({ branch, staged, onCommit }: { branch: string; staged: numbe
 }
 
 // The row's ⋯ and right-click menu, like Claude.app's per-file menu in its diff pane. ListRow closes it on a pick.
-function RowMenuItems({ file, cwd, onOpen, onDiscard, viewed }: { file: GitFile; cwd: string; onOpen: () => void; onDiscard?: () => void; viewed?: { on: boolean; toggle: () => void } }) {
+function RowMenuItems({
+  file,
+  cwd,
+  onOpen,
+  onDiscard,
+  viewed,
+}: {
+  file: GitFile;
+  cwd: string;
+  onOpen: () => void;
+  onDiscard?: () => void;
+  viewed?: { on: boolean; toggle: () => void };
+}) {
   const attach = () => {
     showChat();
     insertText(`${mentionOf(file.path, cwd)} `);
   };
   return (
     <>
-      <MenuItem icon="go-to-file" onClick={onOpen}>Open File</MenuItem>
-      <MenuItem icon="mention" onClick={attach}>Attach as Context</MenuItem>
-      {viewed && <MenuItem icon={viewed.on ? 'circle-large-outline' : 'pass'} onClick={viewed.toggle}>{viewed.on ? 'Mark as Not Viewed' : 'Mark as Viewed'}</MenuItem>}
+      <MenuItem icon="go-to-file" onClick={onOpen}>
+        Open File
+      </MenuItem>
+      <MenuItem icon="mention" onClick={attach}>
+        Attach as Context
+      </MenuItem>
+      {viewed && (
+        <MenuItem icon={viewed.on ? 'circle-large-outline' : 'pass'} onClick={viewed.toggle}>
+          {viewed.on ? 'Mark as Not Viewed' : 'Mark as Viewed'}
+        </MenuItem>
+      )}
       <MenuSeparator />
       <CopyPathItems path={file.path} cwd={cwd} />
-      {onDiscard && <><MenuSeparator /><MenuItem icon="discard" danger onClick={onDiscard}>Discard Changes...</MenuItem></>}
+      {onDiscard && (
+        <>
+          <MenuSeparator />
+          <MenuItem icon="discard" danger onClick={onDiscard}>
+            Discard Changes...
+          </MenuItem>
+        </>
+      )}
     </>
   );
 }
@@ -99,7 +186,8 @@ type Viewed = { is: (f: GitFile) => boolean; can: (f: GitFile) => boolean; toggl
 
 // Mark as viewed, per folder; a row stays viewed while its blob is unchanged.
 const VIEWED_KEY = 'agentview.viewedFiles';
-const savedViewed = (cwd: string): Record<string, string> => stored<Record<string, Record<string, string>>>(VIEWED_KEY, {})[cwd] ?? {};
+const savedViewed = (cwd: string): Record<string, string> =>
+  stored<Record<string, Record<string, string>>>(VIEWED_KEY, {})[cwd] ?? {};
 function useViewed(cwd: string, hashes: Record<string, string>): Viewed {
   const [seen, setSeen] = useState(() => savedViewed(cwd));
   useEffect(() => {
@@ -117,7 +205,21 @@ function useViewed(cwd: string, hashes: Record<string, string>): Viewed {
   };
 }
 
-function FileRow({ file, selected, actions, menu, viewed, onClick }: { file: GitFile; selected: boolean; actions: ReactNode; menu: ReactNode; viewed: boolean; onClick: RowClick }) {
+function FileRow({
+  file,
+  selected,
+  actions,
+  menu,
+  viewed,
+  onClick,
+}: {
+  file: GitFile;
+  selected: boolean;
+  actions: ReactNode;
+  menu: ReactNode;
+  viewed: boolean;
+  onClick: RowClick;
+}) {
   const name = file.path.split('/').pop()!;
   const dir = file.path.slice(0, -name.length - 1);
   const letter = letterOf(file);
@@ -131,7 +233,11 @@ function FileRow({ file, selected, actions, menu, viewed, onClick }: { file: Git
       tip={file.path}
       aria-label={`${file.path}, ${STATUS[letter] ?? letter}`}
       selected={selected}
-      trailing={<Tooltip text={STATUS[letter]}><span className="scm-letter">{letter}</span></Tooltip>}
+      trailing={
+        <Tooltip text={STATUS[letter]}>
+          <span className="scm-letter">{letter}</span>
+        </Tooltip>
+      }
       actions={actions}
       menu={menu}
       onMouseDown={(e) => (e.shiftKey || e.metaKey || e.ctrlKey) && e.preventDefault()}
@@ -140,13 +246,42 @@ function FileRow({ file, selected, actions, menu, viewed, onClick }: { file: Git
   );
 }
 
-function Section({ label, files, isSelected, actions, rowActions, rowMenu, viewed, onRowClick }: { label: string; files: GitFile[]; isSelected: (f: GitFile) => boolean; actions: ReactNode; rowActions: (f: GitFile) => ReactNode; rowMenu: (f: GitFile) => ReactNode; viewed: Viewed; onRowClick: RowClick }) {
+function Section({
+  label,
+  files,
+  isSelected,
+  actions,
+  rowActions,
+  rowMenu,
+  viewed,
+  onRowClick,
+}: {
+  label: string;
+  files: GitFile[];
+  isSelected: (f: GitFile) => boolean;
+  actions: ReactNode;
+  rowActions: (f: GitFile) => ReactNode;
+  rowMenu: (f: GitFile) => ReactNode;
+  viewed: Viewed;
+  onRowClick: RowClick;
+}) {
   const [open, setOpen] = useState(true);
   if (!files.length) return null;
   return (
     <>
       <SectionHeader label={label} count={files.length} open={open} onToggle={() => setOpen(!open)} actions={actions} />
-      {open && files.map((f) => <FileRow key={keyOf(f)} file={f} selected={isSelected(f)} actions={rowActions(f)} menu={rowMenu(f)} viewed={viewed.is(f)} onClick={onRowClick} />)}
+      {open &&
+        files.map((f) => (
+          <FileRow
+            key={keyOf(f)}
+            file={f}
+            selected={isSelected(f)}
+            actions={rowActions(f)}
+            menu={rowMenu(f)}
+            viewed={viewed.is(f)}
+            onClick={onRowClick}
+          />
+        ))}
     </>
   );
 }
@@ -192,7 +327,13 @@ export function Changes() {
   const targets = (f: GitFile, list: GitFile[]) => targetsOf(picked, f, list);
 
   const clickRow = (list: GitFile[]) => (f: GitFile, e: MouseEvent | KeyboardEvent) => {
-    const next = clickPick({ picked, anchor: anchor.current }, list, f, { shift: e.shiftKey, toggle: e.metaKey || e.ctrlKey }, openFile);
+    const next = clickPick(
+      { picked, anchor: anchor.current },
+      list,
+      f,
+      { shift: e.shiftKey, toggle: e.metaKey || e.ctrlKey },
+      openFile,
+    );
     anchor.current = next.anchor;
     setPicked(next.picked);
     if (next.open) open(f);
@@ -203,41 +344,72 @@ export function Changes() {
   return (
     <div className="scm" ref={root} onKeyDown={(e) => e.key === 'Escape' && picked.size > 0 && setPicked(new Set())}>
       <Head status={status} onRefresh={reload} />
-      {files.length > 0 && <CommitBox branch={status?.branch ?? ''} staged={staged.length} onCommit={(message) => run('commit', { message })} />}
-      {(failed || error) && (NOT_GIT.test(failed || error)
-        ? <div className="scm-note">This folder is not a git repository.</div>
-        : <div className="scm-error" role="alert">{failed || error}</div>)}
+      {files.length > 0 && (
+        <CommitBox
+          branch={status?.branch ?? ''}
+          staged={staged.length}
+          onCommit={(message) => run('commit', { message })}
+        />
+      )}
+      {(failed || error) &&
+        (NOT_GIT.test(failed || error) ? (
+          <div className="scm-note">This folder is not a git repository.</div>
+        ) : (
+          <div className="scm-error" role="alert">
+            {failed || error}
+          </div>
+        ))}
       <div className="scm-scroll">
-      <RowList label="Source control" className="scm-tree">
-        <Section
-          label="Staged changes"
-          files={staged}
-          isSelected={isSelected}
-          viewed={viewed}
-          onRowClick={clickRow(staged)}
-          actions={<IconButton icon="remove" label="Unstage All Changes" onClick={() => run('unstage', paths(staged))} />}
-          rowActions={(f) => <IconButton icon="remove" label="Unstage Changes" onClick={() => run('unstage', paths(targets(f, staged)))} />}
-          rowMenu={(f) => <RowMenuItems file={f} cwd={cwd} onOpen={() => open(f)} viewed={viewedItem(f)} />}
-        />
-        <Section
-          label="Changes"
-          files={changes}
-          isSelected={isSelected}
-          viewed={viewed}
-          onRowClick={clickRow(changes)}
-          actions={
-            <>
-              <IconButton icon="discard" label="Discard All Changes" onClick={() => discard(changes)} />
-              <IconButton icon="add" label="Stage All Changes" onClick={() => run('stage', paths(changes))} />
-            </>
-          }
-          rowActions={(f) => <IconButton icon="add" label="Stage Changes" onClick={() => run('stage', paths(targets(f, changes)))} />}
-          rowMenu={(f) => <RowMenuItems file={f} cwd={cwd} onOpen={() => open(f)} onDiscard={() => discard(targets(f, changes))} viewed={viewedItem(f)} />}
-        />
-        {status && !files.length && <div className="scm-note">No changes</div>}
-        {diff.branch && diff.shown && <Committed branch={diff.branch} current={status?.branch} onBase={diff.pickBase} {...diff.opts} />}
-      </RowList>
-      <Findings target="local" />
+        <RowList label="Source control" className="scm-tree">
+          <Section
+            label="Staged changes"
+            files={staged}
+            isSelected={isSelected}
+            viewed={viewed}
+            onRowClick={clickRow(staged)}
+            actions={
+              <IconButton icon="remove" label="Unstage All Changes" onClick={() => run('unstage', paths(staged))} />
+            }
+            rowActions={(f) => (
+              <IconButton
+                icon="remove"
+                label="Unstage Changes"
+                onClick={() => run('unstage', paths(targets(f, staged)))}
+              />
+            )}
+            rowMenu={(f) => <RowMenuItems file={f} cwd={cwd} onOpen={() => open(f)} viewed={viewedItem(f)} />}
+          />
+          <Section
+            label="Changes"
+            files={changes}
+            isSelected={isSelected}
+            viewed={viewed}
+            onRowClick={clickRow(changes)}
+            actions={
+              <>
+                <IconButton icon="discard" label="Discard All Changes" onClick={() => discard(changes)} />
+                <IconButton icon="add" label="Stage All Changes" onClick={() => run('stage', paths(changes))} />
+              </>
+            }
+            rowActions={(f) => (
+              <IconButton icon="add" label="Stage Changes" onClick={() => run('stage', paths(targets(f, changes)))} />
+            )}
+            rowMenu={(f) => (
+              <RowMenuItems
+                file={f}
+                cwd={cwd}
+                onOpen={() => open(f)}
+                onDiscard={() => discard(targets(f, changes))}
+                viewed={viewedItem(f)}
+              />
+            )}
+          />
+          {status && !files.length && <div className="scm-note">No changes</div>}
+          {diff.branch && diff.shown && (
+            <Committed branch={diff.branch} current={status?.branch} onBase={diff.pickBase} {...diff.opts} />
+          )}
+        </RowList>
+        <Findings target="local" />
       </div>
       {ask && <Confirm {...ask} onClose={() => setAsk(null)} />}
     </div>

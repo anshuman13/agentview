@@ -33,6 +33,8 @@ it('leaves the checklist and repeat lines out of the read view', () => {
 });
 
 it('splits an ask into its quote and steps', () => {
-  const cases: { name: string; text: string; quote: string; steps: { done: boolean; label: string }[] }[] = JSON.parse(readFileSync(new URL('../../../../../shared/fixtures/ask-parts.json', import.meta.url), 'utf8'));
+  const cases: { name: string; text: string; quote: string; steps: { done: boolean; label: string }[] }[] = JSON.parse(
+    readFileSync(new URL('../../../../../shared/fixtures/ask-parts.json', import.meta.url), 'utf8'),
+  );
   for (const c of cases) expect(askParts(c.text), c.name).toEqual({ quote: c.quote, steps: c.steps });
 });

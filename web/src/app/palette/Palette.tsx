@@ -1,7 +1,22 @@
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyEvent } from 'react';
 import { openSearch } from '../../codex/view';
 import { command, listKeys, save, storedStrings } from '../../ui/util';
-import { KEY, PALETTE_TABS, entryKey, openedKey, selIndex, nextTab, tabEntries, blankEntries, tabKeyDir, tabKinds, type PaletteTab, remember, type Command, type PaletteItem } from './paletteLogic';
+import {
+  KEY,
+  PALETTE_TABS,
+  entryKey,
+  openedKey,
+  selIndex,
+  nextTab,
+  tabEntries,
+  blankEntries,
+  tabKeyDir,
+  tabKinds,
+  type PaletteTab,
+  remember,
+  type Command,
+  type PaletteItem,
+} from './paletteLogic';
 import { openItem, perform } from './paletteActions';
 import { clearQueries, rememberPicked } from '../../codex/data/ask/recent';
 import { PaletteEntries, type Entry } from './PaletteEntries';
@@ -15,7 +30,11 @@ export function Palette() {
   const [q, setQ] = useState('');
   const [sel, setSel] = useState<string | null>(null);
   const [tab, setTab] = useState<PaletteTab>('All');
-  const [open, setOpen] = usePaletteOpen(() => { setQ(''); setSel(null); setTab('All'); });
+  const [open, setOpen] = usePaletteOpen(() => {
+    setQ('');
+    setSel(null);
+    setTab('All');
+  });
   const [recent, setRecent] = useState(() => storedStrings(KEY));
   const [cleared, setCleared] = useState(0);
   const list = useRef<HTMLUListElement>(null);
@@ -23,9 +42,12 @@ export function Palette() {
   const { itemRows, queries, total } = useItemRows(open, q, tabKinds(tab), cleared);
   const blank = !q.trim();
   const all: Entry[] = total > 0 ? [{ all: total }] : [];
-  const entries: Entry[] = tabEntries(blank
-    ? blankEntries(queries, itemRows, rows)
-    : [...rows.map((r) => ({ row: r })), ...itemRows.map((h) => ({ item: h })), ...all], tab);
+  const entries: Entry[] = tabEntries(
+    blank
+      ? blankEntries(queries, itemRows, rows)
+      : [...rows.map((r) => ({ row: r })), ...itemRows.map((h) => ({ item: h })), ...all],
+    tab,
+  );
   const idx = selIndex(entries, sel);
   const setIdx = (i: number) => setSel(entries[i] ? entryKey(entries[i]) : null);
 
@@ -56,7 +78,10 @@ export function Palette() {
     openSearch(q);
     command('assistant');
   };
-  const pickTab = (t: PaletteTab) => { setTab(t); setSel(null); };
+  const pickTab = (t: PaletteTab) => {
+    setTab(t);
+    setSel(null);
+  };
   const keys = listKeys({ count: entries.length, idx, setIdx, onEnter: () => enter(entries[idx]), onEscape: close });
   const onKeyDown = (e: ReactKeyEvent<HTMLInputElement>) => {
     const dir = tabKeyDir(e.key, q, e.currentTarget.selectionStart, e.currentTarget.selectionEnd);
@@ -64,30 +89,58 @@ export function Palette() {
     e.preventDefault();
     pickTab(nextTab(tab, dir));
   };
-  const fill = (query: string) => { setQ(query); setSel(null); };
-  const enter = (e?: Entry) => e && ('row' in e ? run(e.row.cmd) : 'all' in e ? runAll() : 'query' in e ? fill(e.query) : runItem(e.item.item));
+  const fill = (query: string) => {
+    setQ(query);
+    setSel(null);
+  };
+  const enter = (e?: Entry) =>
+    e && ('row' in e ? run(e.row.cmd) : 'all' in e ? runAll() : 'query' in e ? fill(e.query) : runItem(e.item.item));
 
   return (
     <Overlay label="Command palette" className="palette" onClose={close}>
-        <div className="palette-input">
-          <span className="palette-prefix">&gt;</span>
-          <TextField
-            bare
-            aria-label="Type a command"
-            autoFocus
-            value={q}
-            placeholder="Type a command"
-            spellCheck={false}
-            onChange={(e) => { setQ(e.target.value); setSel(null); }}
-            onKeyDown={onKeyDown}
-          />
+      <div className="palette-input">
+        <span className="palette-prefix">&gt;</span>
+        <TextField
+          bare
+          aria-label="Type a command"
+          autoFocus
+          value={q}
+          placeholder="Type a command"
+          spellCheck={false}
+          onChange={(e) => {
+            setQ(e.target.value);
+            setSel(null);
+          }}
+          onKeyDown={onKeyDown}
+        />
+      </div>
+      <div className="palette-tabs" onMouseDown={(e) => e.preventDefault()}>
+        <SegmentedControl label="Type" options={TAB_OPTIONS} value={tab} onChange={pickTab} />
+      </div>
+      <PaletteEntries
+        list={list}
+        entries={entries}
+        idx={idx}
+        blank={blank}
+        q={q}
+        run={run}
+        runItem={runItem}
+        runAll={runAll}
+        fill={fill}
+        clear={() => {
+          clearQueries();
+          setCleared((n) => n + 1);
+          setSel(null);
+        }}
+      />
+      {!entries.length && (
+        <div className="pick-empty" role="status">
+          No matching results
         </div>
-        <div className="palette-tabs" onMouseDown={(e) => e.preventDefault()}>
-          <SegmentedControl label="Type" options={TAB_OPTIONS} value={tab} onChange={pickTab} />
-        </div>
-        <PaletteEntries list={list} entries={entries} idx={idx} blank={blank} q={q} run={run} runItem={runItem} runAll={runAll} fill={fill} clear={() => { clearQueries(); setCleared((n) => n + 1); setSel(null); }} />
-        {!entries.length && <div className="pick-empty" role="status">No matching results</div>}
-        <div className="palette-foot">Close <kbd>Esc</kbd> · Change type <kbd>← →</kbd> · Open <kbd>↵</kbd></div>
+      )}
+      <div className="palette-foot">
+        Close <kbd>Esc</kbd> · Change type <kbd>← →</kbd> · Open <kbd>↵</kbd>
+      </div>
     </Overlay>
   );
 }

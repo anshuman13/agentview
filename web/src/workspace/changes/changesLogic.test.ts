@@ -8,17 +8,30 @@ const none = { shift: false, toggle: false };
 
 describe('clickPick', () => {
   test('a plain click clears the picks, opens and sets the anchor', () => {
-    expect(clickPick({ picked: new Set(['w:a']), anchor: null }, list, list[1], none, null)).toEqual({ picked: new Set(), anchor: 'w:b', open: true });
+    expect(clickPick({ picked: new Set(['w:a']), anchor: null }, list, list[1], none, null)).toEqual({
+      picked: new Set(),
+      anchor: 'w:b',
+      open: true,
+    });
   });
   test('shift picks the range from the anchor in either direction', () => {
-    expect(clickPick({ picked: new Set(), anchor: 'w:d' }, list, list[1], { shift: true, toggle: false }, null)).toEqual({ picked: new Set(['w:b', 'w:c', 'w:d']), anchor: 'w:d', open: false });
+    expect(
+      clickPick({ picked: new Set(), anchor: 'w:d' }, list, list[1], { shift: true, toggle: false }, null),
+    ).toEqual({ picked: new Set(['w:b', 'w:c', 'w:d']), anchor: 'w:d', open: false });
   });
   test('shift without an anchor in the list acts as a plain click', () => {
-    expect(clickPick({ picked: new Set(), anchor: 's:a' }, list, list[2], { shift: true, toggle: false }, null).open).toBe(true);
+    expect(
+      clickPick({ picked: new Set(), anchor: 's:a' }, list, list[2], { shift: true, toggle: false }, null).open,
+    ).toBe(true);
   });
   test('toggle starts from the open file and flips the row', () => {
-    expect(clickPick({ picked: new Set(), anchor: null }, list, list[2], { shift: false, toggle: true }, 'a').picked).toEqual(new Set(['w:a', 'w:c']));
-    expect(clickPick({ picked: new Set(['w:a', 'w:c']), anchor: null }, list, list[2], { shift: false, toggle: true }, 'a').picked).toEqual(new Set(['w:a']));
+    expect(
+      clickPick({ picked: new Set(), anchor: null }, list, list[2], { shift: false, toggle: true }, 'a').picked,
+    ).toEqual(new Set(['w:a', 'w:c']));
+    expect(
+      clickPick({ picked: new Set(['w:a', 'w:c']), anchor: null }, list, list[2], { shift: false, toggle: true }, 'a')
+        .picked,
+    ).toEqual(new Set(['w:a']));
   });
 });
 
@@ -35,5 +48,8 @@ test('targets is the picked rows when the row is picked, else the row', () => {
 
 test('discardAsk names one file and warns when untracked files are deleted', () => {
   expect(discardAsk([file('a')])).toMatchObject({ title: 'Discard changes in a?', action: 'Discard' });
-  expect(discardAsk([file('a'), file('n', '?')])).toMatchObject({ title: 'Discard changes in 2 files?', action: 'Discard and Delete' });
+  expect(discardAsk([file('a'), file('n', '?')])).toMatchObject({
+    title: 'Discard changes in 2 files?',
+    action: 'Discard and Delete',
+  });
 });

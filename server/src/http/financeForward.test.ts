@@ -14,7 +14,13 @@ let financeRemote: typeof import('../integrations/finance.js').financeRemote;
 async function call(base: string, method: string, p: string, body?: string) {
   const url = new URL(p, 'http://x');
   const req = new Request(url, { method, body, headers: body ? { 'content-type': 'text/csv' } : undefined });
-  const out = (await financeRoutes(base)[`${method} ${url.pathname}`].run({ req, url, method, ip: '127.0.0.1', body: null } as Ctx)) as { status: number; text: string };
+  const out = (await financeRoutes(base)[`${method} ${url.pathname}`].run({
+    req,
+    url,
+    method,
+    ip: '127.0.0.1',
+    body: null,
+  } as Ctx)) as { status: number; text: string };
   return { status: out.status, json: JSON.parse(out.text) };
 }
 
@@ -25,7 +31,12 @@ beforeAll(async () => {
     port: 0,
     async fetch(req) {
       const url = new URL(req.url);
-      seen.push({ method: req.method, path: url.pathname + url.search, type: req.headers.get('content-type'), body: await req.text() });
+      seen.push({
+        method: req.method,
+        path: url.pathname + url.search,
+        type: req.headers.get('content-type'),
+        body: await req.text(),
+      });
       return Response.json({ accounts: [], from: 'mini' });
     },
   });
@@ -64,7 +75,11 @@ describe('finance forward', () => {
     expect((await call(base, 'GET', '/api/finance/market')).json.from).toBe('mini');
     expect((await call(base, 'GET', '/api/finance/world')).json.from).toBe('mini');
     expect((await call(base, 'DELETE', '/api/finance/watchlist?symbol=TSM')).status).toBe(200);
-    expect(seen.map((s) => `${s.method} ${s.path}`)).toEqual(['GET /api/finance/market', 'GET /api/finance/world', 'DELETE /api/finance/watchlist?symbol=TSM']);
+    expect(seen.map((s) => `${s.method} ${s.path}`)).toEqual([
+      'GET /api/finance/market',
+      'GET /api/finance/world',
+      'DELETE /api/finance/watchlist?symbol=TSM',
+    ]);
     expect(fs.existsSync(path.join(home, '.agentview', 'finance'))).toBe(false);
   });
 
@@ -72,7 +87,9 @@ describe('finance forward', () => {
     const base = `http://127.0.0.1:${mini.port}`;
     seen.length = 0;
     expect((await call(base, 'GET', '/api/finance/personal')).json.from).toBe('mini');
-    expect((await call(base, 'POST', '/api/finance/personal', '{"kind":"cash","name":"Savings","add":1}')).status).toBe(200);
+    expect((await call(base, 'POST', '/api/finance/personal', '{"kind":"cash","name":"Savings","add":1}')).status).toBe(
+      200,
+    );
     expect((await call(base, 'POST', '/api/finance/personal/import', '{"path":"/tmp/x"}')).status).toBe(200);
     expect(seen.map((s) => `${s.method} ${s.path} ${s.body}`)).toEqual([
       'GET /api/finance/personal ',

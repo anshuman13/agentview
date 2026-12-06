@@ -8,9 +8,23 @@ import type { SpecTask } from '../../../../shared/build/specTasks';
 // The markdown preview's render pipeline: markdown to block-wrapped HTML, then sanitize and decorate the DOM.
 export type Heading = { id: string; text: string; depth: number };
 
-const ALERTS: Record<string, string> = { note: 'info', tip: 'lightbulb', important: 'report', warning: 'warning', caution: 'error' };
-const TAGS = new Set('a abbr b blockquote br button code dd del details div dl dt em figcaption figure h1 h2 h3 h4 h5 h6 hr i img input kbd li mark ol p pre s small span strong sub summary sup table tbody td tfoot th thead tr u ul'.split(' '));
-const ATTRS = new Set('id class href src alt title width height align open colspan rowspan start type checked disabled data-lang data-copy data-b data-src aria-hidden aria-label'.split(' '));
+const ALERTS: Record<string, string> = {
+  note: 'info',
+  tip: 'lightbulb',
+  important: 'report',
+  warning: 'warning',
+  caution: 'error',
+};
+const TAGS = new Set(
+  'a abbr b blockquote br button code dd del details div dl dt em figcaption figure h1 h2 h3 h4 h5 h6 hr i img input kbd li mark ol p pre s small span strong sub summary sup table tbody td tfoot th thead tr u ul'.split(
+    ' ',
+  ),
+);
+const ATTRS = new Set(
+  'id class href src alt title width height align open colspan rowspan start type checked disabled data-lang data-copy data-b data-src aria-hidden aria-label'.split(
+    ' ',
+  ),
+);
 
 const external = (u: string) => /^[a-z][a-z0-9+.-]*:/i.test(u) || u.startsWith('//');
 
@@ -26,8 +40,13 @@ export function resolve(base: string, href: string) {
 export function frontmatter(text: string) {
   const m = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(text);
   if (!m) return { meta: '', body: text };
-  const rows = m[1].split('\n').map((l) => /^([\w-]+):\s*(.*)$/.exec(l)).filter((r): r is RegExpExecArray => Boolean(r));
-  const meta = rows.length ? `<table class="doc-meta"><tbody>${rows.map((r) => `<tr><th>${escapeHtml(r[1])}</th><td>${escapeHtml(r[2].replace(/^["']|["']$/g, ''))}</td></tr>`).join('')}</tbody></table>` : '';
+  const rows = m[1]
+    .split('\n')
+    .map((l) => /^([\w-]+):\s*(.*)$/.exec(l))
+    .filter((r): r is RegExpExecArray => Boolean(r));
+  const meta = rows.length
+    ? `<table class="doc-meta"><tbody>${rows.map((r) => `<tr><th>${escapeHtml(r[1])}</th><td>${escapeHtml(r[2].replace(/^["']|["']$/g, ''))}</td></tr>`).join('')}</tbody></table>`
+    : '';
   return { meta, body: text.slice(m[0].length) };
 }
 
@@ -40,7 +59,12 @@ export function toHtml(text: string) {
     gfm: true,
     renderer: {
       heading({ tokens, depth, text: raw }) {
-        const base = raw.toLowerCase().replace(/<[^>]+>|[^\p{L}\p{N}\s_-]/gu, '').trim().replace(/\s+/g, '-') || 'section';
+        const base =
+          raw
+            .toLowerCase()
+            .replace(/<[^>]+>|[^\p{L}\p{N}\s_-]/gu, '')
+            .trim()
+            .replace(/\s+/g, '-') || 'section';
         const n = seen.get(base) ?? 0;
         seen.set(base, n + 1);
         const id = n ? `${base}-${n}` : base;
@@ -83,7 +107,9 @@ export function clean(root: ParentNode, path: string) {
   for (const el of [...root.querySelectorAll('*')]) {
     const tag = el.tagName.toLowerCase();
     if (!TAGS.has(tag) || (tag === 'input' && el.getAttribute('type') !== 'checkbox')) {
-      el.replaceWith(...(['script', 'style', 'iframe', 'object', 'embed', 'template'].includes(tag) ? [] : [...el.childNodes]));
+      el.replaceWith(
+        ...(['script', 'style', 'iframe', 'object', 'embed', 'template'].includes(tag) ? [] : [...el.childNodes]),
+      );
       continue;
     }
     for (const a of [...el.attributes]) if (!ATTRS.has(a.name)) el.removeAttribute(a.name);
@@ -148,7 +174,6 @@ export function addStartButtons(root: ParentNode, tasks: SpecTask[]) {
   });
 }
 
-
 function addEditPens(root: ParentNode) {
   for (const b of root.querySelectorAll<HTMLElement>('.doc-b')) {
     const pen = document.createElement('button');
@@ -172,4 +197,8 @@ export function renderDoc(html: string, path: string, tasks: SpecTask[], editabl
 }
 
 export const headingsOf = (el: ParentNode): Heading[] =>
-  [...el.querySelectorAll<HTMLElement>('h1, h2, h3')].map((h) => ({ id: h.id, text: h.textContent?.replace(/^#/, '') ?? '', depth: Number(h.tagName[1]) }));
+  [...el.querySelectorAll<HTMLElement>('h1, h2, h3')].map((h) => ({
+    id: h.id,
+    text: h.textContent?.replace(/^#/, '') ?? '',
+    depth: Number(h.tagName[1]),
+  }));

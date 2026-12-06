@@ -4,6 +4,8 @@ import type { ModelSlot, OpenRouterModels, OpenRouterView } from '../../../../..
 
 export const fetchOpenRouter = () => fetchJson<OpenRouterView>(apiUrl('/api/openrouter'));
 
-export const saveOpenRouter = (body: { key: string; default: ModelSlot; models: OpenRouterModels }) => fetchJson<OpenRouterView>(apiUrl('/api/openrouter'), { method: 'POST', body: JSON.stringify(body) });
+export const saveOpenRouter = (body: { key: string; default: ModelSlot; models: OpenRouterModels }) =>
+  fetchJson<OpenRouterView>(apiUrl('/api/openrouter'), { method: 'POST', body: JSON.stringify(body) });
 
-export const saveDefaultProvider = (defaultProvider: Provider) => fetchJson<PublicSettings>(apiUrl('/api/settings'), { method: 'POST', body: JSON.stringify({ defaultProvider }) });
+export const saveDefaultProvider = (defaultProvider: Provider) =>
+  fetchJson<PublicSettings>(apiUrl('/api/settings'), { method: 'POST', body: JSON.stringify({ defaultProvider }) });

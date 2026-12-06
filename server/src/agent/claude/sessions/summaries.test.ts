@@ -9,7 +9,14 @@ describe('pickChats', () => {
   const chat = (sessionId: string, ago: number) => ({ sessionId, lastModified: NOW - ago });
 
   it('takes idle chats newer than their summary, newest first, at most 5, skipping running and binned ones', () => {
-    const chats = [chat('fresh', H), chat('old', 10 * H), chat('done', 5 * H), chat('stale', 4 * H), chat('skip', 3 * H), ...['a', 'b', 'c', 'd', 'e'].map((id, i) => chat(id, (20 + i) * H))];
+    const chats = [
+      chat('fresh', H),
+      chat('old', 10 * H),
+      chat('done', 5 * H),
+      chat('stale', 4 * H),
+      chat('skip', 3 * H),
+      ...['a', 'b', 'c', 'd', 'e'].map((id, i) => chat(id, (20 + i) * H)),
+    ];
     const summaries = { done: { text: 'x', at: NOW - H }, stale: { text: 'x', at: NOW - 6 * H } };
     const got = pickChats(chats, summaries, new Set(['skip']), NOW).map((c) => c.sessionId);
     expect(got).toEqual(['stale', 'old', 'a', 'b', 'c']);
@@ -48,7 +55,10 @@ describe('summaryPrompt', () => {
 describe('mergeSummaries', () => {
   it('overwrites a chat and keeps the rest; nothing found keeps the same object', () => {
     const cur = { a: { text: 'old', at: 1 }, b: { text: 'keep', at: 1 } };
-    expect(mergeSummaries(cur, { a: { text: 'new', at: 2 } })).toEqual({ a: { text: 'new', at: 2 }, b: { text: 'keep', at: 1 } });
+    expect(mergeSummaries(cur, { a: { text: 'new', at: 2 } })).toEqual({
+      a: { text: 'new', at: 2 },
+      b: { text: 'keep', at: 1 },
+    });
     expect(mergeSummaries(cur, {})).toBe(cur);
   });
 });

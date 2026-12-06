@@ -3,16 +3,23 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 // The design language tokens (docs/design-system.md): scales, solid surfaces and list colours, motion.
-const css = readFileSync(fileURLToPath(new URL('./tokens.css', import.meta.url)), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+const css = readFileSync(fileURLToPath(new URL('./tokens.css', import.meta.url)), 'utf8').replace(
+  /\/\*[\s\S]*?\*\//g,
+  '',
+);
 
 const block = (selector: string) => {
   const start = css.indexOf(`${selector} {`);
   return start < 0 ? '' : css.slice(start, css.indexOf('\n}', start));
 };
-const vars = (body: string) => Object.fromEntries([...body.matchAll(/(--[a-z0-9-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
+const vars = (body: string) =>
+  Object.fromEntries([...body.matchAll(/(--[a-z0-9-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
 
 const root = vars(block(':root'));
-const themes = { dark: vars(block(":root,\n:root[data-theme='dark']")), light: vars(block(":root[data-theme='light']")) };
+const themes = {
+  dark: vars(block(":root,\n:root[data-theme='dark']")),
+  light: vars(block(":root[data-theme='light']")),
+};
 const reduced = vars(block('@media (prefers-reduced-motion: reduce)'));
 
 const SCALES: Record<string, string> = {
@@ -48,7 +55,9 @@ const SURFACES = ['--surf-bg', '--surf-sidebar', '--surf-panel', '--surf-overlay
 const LISTS = ['--list-hover', '--list-selected', '--list-focus-selected', '--overlay-hover'];
 
 const luminance = (hex: string) => {
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  const [r, g, b] = [1, 3, 5]
+    .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 };
 const contrast = (a: string, b: string) => {
@@ -67,12 +76,14 @@ describe('design language tokens', () => {
 
   for (const [name, theme] of Object.entries(themes)) {
     it(`gives every surface and list colour a solid 6-digit hex in ${name}`, () => {
-      for (const token of [...SURFACES, ...LISTS]) expect(theme[token], `${token} in ${name}`).toMatch(/^#[0-9a-f]{6}$/i);
+      for (const token of [...SURFACES, ...LISTS])
+        expect(theme[token], `${token} in ${name}`).toMatch(/^#[0-9a-f]{6}$/i);
     });
 
     it(`keeps --fg and --fg-muted at 4.5:1 on the new surfaces in ${name}`, () => {
       for (const fg of ['--fg', '--fg-muted']) {
-        for (const bg of [...SURFACES, ...LISTS]) expect(contrast(theme[fg], theme[bg]), `${fg} on ${bg} in ${name}`).toBeGreaterThanOrEqual(4.5);
+        for (const bg of [...SURFACES, ...LISTS])
+          expect(contrast(theme[fg], theme[bg]), `${fg} on ${bg} in ${name}`).toBeGreaterThanOrEqual(4.5);
       }
     });
   }

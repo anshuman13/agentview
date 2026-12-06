@@ -25,7 +25,11 @@ export function NewChatSheet({ repo: fixed, onClose }: { repo?: string; onClose:
   const repo = fixed ?? picked ?? dirs[0]?.cwd;
   const models = newestModels(knownModels(provider), model);
   const checked = checkedModel(models, model);
-  const recent = recentInRepo(chats, live.map((c) => rootLookup(chats)(c.sessionId)), repo);
+  const recent = recentInRepo(
+    chats,
+    live.map((c) => rootLookup(chats)(c.sessionId)),
+    repo,
+  );
   const go = () => {
     startChat({ cwd: repo, provider, ...(model && { model }) }, start);
     onClose();
@@ -39,7 +43,13 @@ export function NewChatSheet({ repo: fixed, onClose }: { repo?: string; onClose:
       <SectionHeader label="Start as" />
       <div className="ui-group">
         <div className="ui-fields">
-          <div className="gl-chips">{START_MODES.map((m) => <FilterChip key={m.label} on={m === start} onClick={() => setStart(m)}>{m.label}</FilterChip>)}</div>
+          <div className="gl-chips">
+            {START_MODES.map((m) => (
+              <FilterChip key={m.label} on={m === start} onClick={() => setStart(m)}>
+                {m.label}
+              </FilterChip>
+            ))}
+          </div>
         </div>
       </div>
       {providers.filter((p) => p.enabled).length > 1 && (
@@ -48,9 +58,25 @@ export function NewChatSheet({ repo: fixed, onClose }: { repo?: string; onClose:
           <div className="ui-group">
             <div className="ui-fields">
               <div className="gl-chips">
-                {providers.map((p) => <FilterChip key={p.id} on={p.id === provider} disabled={!p.enabled} onClick={() => { setProvider(p.id); setModel(startModel(p.id)); }}>{p.label}</FilterChip>)}
+                {providers.map((p) => (
+                  <FilterChip
+                    key={p.id}
+                    on={p.id === provider}
+                    disabled={!p.enabled}
+                    onClick={() => {
+                      setProvider(p.id);
+                      setModel(startModel(p.id));
+                    }}
+                  >
+                    {p.label}
+                  </FilterChip>
+                ))}
               </div>
-              {providers.filter((p) => !p.enabled && p.note).map((p) => <div key={p.id} className="gl-note">{`${p.label}: ${p.note}`}</div>)}
+              {providers
+                .filter((p) => !p.enabled && p.note)
+                .map((p) => (
+                  <div key={p.id} className="gl-note">{`${p.label}: ${p.note}`}</div>
+                ))}
             </div>
           </div>
         </>
@@ -60,10 +86,16 @@ export function NewChatSheet({ repo: fixed, onClose }: { repo?: string; onClose:
           <SectionHeader label="Repo" />
           <div className="ui-group">
             <label className="as-date-row">
-              <Icon name="repo" /><span>Repo</span>
-              <em>{dirs.find((d) => d.cwd === repo)?.name}</em><Icon name="chevron-right" small />
+              <Icon name="repo" />
+              <span>Repo</span>
+              <em>{dirs.find((d) => d.cwd === repo)?.name}</em>
+              <Icon name="chevron-right" small />
               <Select bare aria-label="Repo" value={repo} onChange={(e) => setPicked(e.target.value)}>
-                {dirs.map((d) => <option key={d.cwd} value={d.cwd}>{d.name}</option>)}
+                {dirs.map((d) => (
+                  <option key={d.cwd} value={d.cwd}>
+                    {d.name}
+                  </option>
+                ))}
               </Select>
             </label>
           </div>
@@ -73,7 +105,17 @@ export function NewChatSheet({ repo: fixed, onClose }: { repo?: string; onClose:
         <>
           <SectionHeader label="Continue" />
           <div className="ui-group">
-            {recent.map((s) => <ListRow size="nav" key={s.sessionId} icon={<Icon name="history" />} label={s.title.trim() || UNTITLED} description={since(s.lastModified)} onClick={() => resume(s.sessionId)} tabIndex={0} />)}
+            {recent.map((s) => (
+              <ListRow
+                size="nav"
+                key={s.sessionId}
+                icon={<Icon name="history" />}
+                label={s.title.trim() || UNTITLED}
+                description={since(s.lastModified)}
+                onClick={() => resume(s.sessionId)}
+                tabIndex={0}
+              />
+            ))}
           </div>
         </>
       )}
@@ -82,12 +124,22 @@ export function NewChatSheet({ repo: fixed, onClose }: { repo?: string; onClose:
           <SectionHeader label="Model" />
           <div className="ui-group">
             <div className="ui-fields">
-              <div className="gl-chips">{models.map((m) => <FilterChip key={m.value} on={m.value === checked} onClick={() => setModel(m.value)}>{m.displayName || m.value}</FilterChip>)}</div>
+              <div className="gl-chips">
+                {models.map((m) => (
+                  <FilterChip key={m.value} on={m.value === checked} onClick={() => setModel(m.value)}>
+                    {m.displayName || m.value}
+                  </FilterChip>
+                ))}
+              </div>
             </div>
           </div>
         </>
       )}
-      <div className="gl-actions"><Button variant="primary" onClick={go}>Start</Button></div>
+      <div className="gl-actions">
+        <Button variant="primary" onClick={go}>
+          Start
+        </Button>
+      </div>
     </Dialog>
   );
 }

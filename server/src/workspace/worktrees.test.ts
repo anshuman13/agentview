@@ -25,7 +25,8 @@ beforeAll(async () => {
 
 describe('isWorkspaceRepo', () => {
   it('accepts a git checkout directly in a root and nothing deeper, hidden or without .git', () => {
-    for (const name of ['shop/.git', 'notes', '.tries/shop-x/.git', 'shop/sub/.git']) mkdirSync(path.join(home, 'work', name), { recursive: true });
+    for (const name of ['shop/.git', 'notes', '.tries/shop-x/.git', 'shop/sub/.git'])
+      mkdirSync(path.join(home, 'work', name), { recursive: true });
     expect(mod.isWorkspaceRepo(path.join(home, 'work/shop'))).toBe(true);
     expect(mod.isWorkspaceRepo(path.join(home, 'work/notes'))).toBe(false);
     expect(mod.isWorkspaceRepo(path.join(home, 'work/.tries/shop-x'))).toBe(false);
@@ -112,8 +113,14 @@ describe('removeHelperWorktree', () => {
   it('removes a merged helper worktree and its branch, keeping a branch with commits main lacks', async () => {
     const dir = repo();
     const wt = (n: string) => path.join(dir, '.claude', 'worktrees', n);
-    sh(dir, `git worktree add -q -b worktree-agent-a ${wt('agent-a')} && git worktree add -q -b worktree-agent-b ${wt('agent-b')}`);
-    sh(wt('agent-b'), 'echo x > f && git add f && git -c user.name=t -c user.email=t@t commit -q -m b && echo y > dirty');
+    sh(
+      dir,
+      `git worktree add -q -b worktree-agent-a ${wt('agent-a')} && git worktree add -q -b worktree-agent-b ${wt('agent-b')}`,
+    );
+    sh(
+      wt('agent-b'),
+      'echo x > f && git add f && git -c user.name=t -c user.email=t@t commit -q -m b && echo y > dirty',
+    );
     await mod.removeHelperWorktree({ path: wt('agent-a'), branch: 'worktree-agent-a' });
     await mod.removeHelperWorktree({ path: wt('agent-b'), branch: 'worktree-agent-b' });
     expect(existsSync(wt('agent-a'))).toBe(false);

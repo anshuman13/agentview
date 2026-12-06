@@ -17,8 +17,13 @@ export const PAGES: { id: Page; icon: string; title: string }[] = [
 ];
 const available = (id: Page, deploy: boolean) => id !== 'deploy' || deploy;
 export const pageOn = (id: Page) => available(id, appSettings.get().deploy);
-export const visiblePages = (deploy: boolean, hidden: string[]) => PAGES.filter((p) => available(p.id, deploy) && shownFeature(`page:${p.id}`, hidden));
-export const usePages = () => visiblePages(appSettings.use((s) => s.deploy), appSettings.use((s) => s.hiddenFeatures));
+export const visiblePages = (deploy: boolean, hidden: string[]) =>
+  PAGES.filter((p) => available(p.id, deploy) && shownFeature(`page:${p.id}`, hidden));
+export const usePages = () =>
+  visiblePages(
+    appSettings.use((s) => s.deploy),
+    appSettings.use((s) => s.hiddenFeatures),
+  );
 export const isPage = (v: string): v is Page => PAGES.some((p) => p.id === v);
 export const pageOf = (id: Page) => PAGES.find((p) => p.id === id)!;
 
@@ -31,7 +36,25 @@ export function PageView({ page, shown }: { page: Page; shown: boolean }) {
           <h1>{p.title}</h1>
           <div id={`page-${page}-extra`} ref={slotRef(`page-${page}-extra`)} className="page-extra" />
         </header>
-        <div className="page-body"><Suspense fallback={<Loading />}>{page === 'mcp' ? <McpPage /> : page === 'sketches' ? <Sketches shown={shown} /> : page === 'travel' ? <Travel shown={shown} /> : page === 'finance' ? <Finance shown={shown} /> : page === 'usage' ? <Usage /> : page === 'settings' ? <Settings /> : <Deploy />}</Suspense></div>
+        <div className="page-body">
+          <Suspense fallback={<Loading />}>
+            {page === 'mcp' ? (
+              <McpPage />
+            ) : page === 'sketches' ? (
+              <Sketches shown={shown} />
+            ) : page === 'travel' ? (
+              <Travel shown={shown} />
+            ) : page === 'finance' ? (
+              <Finance shown={shown} />
+            ) : page === 'usage' ? (
+              <Usage />
+            ) : page === 'settings' ? (
+              <Settings />
+            ) : (
+              <Deploy />
+            )}
+          </Suspense>
+        </div>
       </div>
     </div>
   );

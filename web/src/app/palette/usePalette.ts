@@ -13,7 +13,18 @@ import { PINS_URL, get } from '../../sessions/pickers/folders';
 import { loadRecent } from '../../codex/data/ask/recent';
 import { appSettings } from '../appSettings';
 import { usePortfolioShown } from '../../finance/usePortfolioShown';
-import { MAX_ROWS, buildCommands, paletteItems, pinCommands, rankCommands, rankItems, recentItems, saidItems, seeAllCount, type tabKinds } from './paletteLogic';
+import {
+  MAX_ROWS,
+  buildCommands,
+  paletteItems,
+  pinCommands,
+  rankCommands,
+  rankItems,
+  recentItems,
+  saidItems,
+  seeAllCount,
+  type tabKinds,
+} from './paletteLogic';
 
 // ⌘⇧P or F1 toggles the palette, the agentview:palette event opens it; both start a fresh query on the All tab.
 export function usePaletteOpen(reset: () => void) {
@@ -28,7 +39,10 @@ export function usePaletteOpen(reset: () => void) {
       reset();
       setUi({ switcherOpen: false, repoPicker: false });
     };
-    const onOpen = () => { setOpen(true); reset(); };
+    const onOpen = () => {
+      setOpen(true);
+      reset();
+    };
     window.addEventListener('keydown', onKey, true);
     window.addEventListener('agentview:palette', onOpen);
     return () => {
@@ -54,13 +68,20 @@ export function useCommandRows(open: boolean, q: string, recent: string[]) {
   const hidden = appSettings.use((s) => s.hiddenFeatures);
   const portfolio = usePortfolioShown();
   const pinned = useMemo(() => pinCommands(fetched.pins, live, fetched.saved), [fetched, live]);
-  const commands = useMemo(() => [...pinned, ...buildCommands(models, deploy, efforts, providers, modes, hidden, portfolio)], [pinned, models, deploy, efforts, providers, modes, hidden, portfolio]);
+  const commands = useMemo(
+    () => [...pinned, ...buildCommands(models, deploy, efforts, providers, modes, hidden, portfolio)],
+    [pinned, models, deploy, efforts, providers, modes, hidden, portfolio],
+  );
   useEffect(() => {
     if (!open) return;
     let stale = false;
     setFetched({ pins: [], saved: [] });
-    void Promise.all([get(PINS_URL), get('/api/sessions')]).then(([pins, saved]) => !stale && pins && setFetched({ pins, saved: saved ?? [] }));
-    return () => { stale = true; };
+    void Promise.all([get(PINS_URL), get('/api/sessions')]).then(
+      ([pins, saved]) => !stale && pins && setFetched({ pins, saved: saved ?? [] }),
+    );
+    return () => {
+      stale = true;
+    };
   }, [open]);
   return useMemo(() => rankCommands(commands, q, recent, MAX_ROWS + pinned.length), [commands, pinned, q, recent]);
 }
@@ -76,11 +97,27 @@ export function useItemRows(open: boolean, q: string, kinds: ReturnType<typeof t
   const parsed = useMemo(() => parseQuery(open ? q : ''), [open, q]);
   const plain = parsed.words.join(' ');
   const said = useTranscriptHits(plain);
-  const heard = useMemo(() => (open && plain ? transcriptHits(said, codexMeetings(assistantStore().snapshot().meetings), filter, plain, parsed.people) : []), [open, said, filter, plain, parsed]);
+  const heard = useMemo(
+    () =>
+      open && plain
+        ? transcriptHits(said, codexMeetings(assistantStore().snapshot().meetings), filter, plain, parsed.people)
+        : [],
+    [open, said, filter, plain, parsed],
+  );
   const saidRows = useMemo(() => saidItems(items, heard, plain), [items, heard, plain]);
   const itemRows = useMemo(() => {
-    if (kinds) return rankItems(items.filter((i) => kinds.includes(i.kind)), q, recentOpened, MAX_ROWS, Date.now(), saidRows.filter((i) => kinds.includes(i.kind)));
-    return blank ? recentItems(items, recentOpened) : rankItems(items, q, recentOpened, undefined, Date.now(), saidRows);
+    if (kinds)
+      return rankItems(
+        items.filter((i) => kinds.includes(i.kind)),
+        q,
+        recentOpened,
+        MAX_ROWS,
+        Date.now(),
+        saidRows.filter((i) => kinds.includes(i.kind)),
+      );
+    return blank
+      ? recentItems(items, recentOpened)
+      : rankItems(items, q, recentOpened, undefined, Date.now(), saidRows);
   }, [items, q, blank, recentOpened, kinds, saidRows]);
   const total = useMemo(() => {
     const snap = assistantStore().snapshot();

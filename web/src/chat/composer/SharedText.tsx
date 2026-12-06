@@ -18,12 +18,20 @@ export function useSharedIntake(attach: (list: File[]) => Promise<void>) {
     if (!shell?.takeShared) return;
     const take = () => {
       try {
-        const items = JSON.parse(shell.takeShared!() || '[]') as { name: string; type: string; data: string; text?: string }[];
+        const items = JSON.parse(shell.takeShared!() || '[]') as {
+          name: string;
+          type: string;
+          data: string;
+          text?: string;
+        }[];
         const texts = items.filter((it) => it.text).map((it) => it.text);
         if (texts.length) setShared((s) => (s === null ? texts.join('\n') : `${s}\n${texts.join('\n')}`));
         for (const it of items) {
           if (it.text) continue;
-          else void attach([new File([Uint8Array.from(atob(it.data), (c) => c.charCodeAt(0))], it.name, { type: it.type })]);
+          else
+            void attach([
+              new File([Uint8Array.from(atob(it.data), (c) => c.charCodeAt(0))], it.name, { type: it.type }),
+            ]);
         }
       } catch {
         notice('Could not read what was shared');
@@ -36,7 +44,15 @@ export function useSharedIntake(attach: (list: File[]) => Promise<void>) {
   return [shared, setShared] as const;
 }
 
-export function SharedConfirm({ shared, setShared, setText }: { shared: string; setShared: (s: string | null) => void; setText: SetText }) {
+export function SharedConfirm({
+  shared,
+  setShared,
+  setText,
+}: {
+  shared: string;
+  setShared: (s: string | null) => void;
+  setText: SetText;
+}) {
   const added = useRef(false);
   const meeting = useMemo(() => currentMeeting(assistantStore().snapshot().meetings, Date.now()), []);
 
@@ -58,7 +74,8 @@ export function SharedConfirm({ shared, setShared, setText }: { shared: string; 
       const notes = stampedNotes(cur.notes, raw, Date.now());
       if (!notes) return;
       await store.editRow('meetings', cur, { notes });
-      if (store.snapshot().meetings.find((x) => x.profile === cur.profile && x.id === cur.id)?.notes !== notes) throw new Error('the notes did not change');
+      if (store.snapshot().meetings.find((x) => x.profile === cur.profile && x.id === cur.id)?.notes !== notes)
+        throw new Error('the notes did not change');
       toast('Added to the notes');
     } catch (err) {
       notice(`Not saved: ${errText(err)}. The text is back in the composer.`);
@@ -74,8 +91,21 @@ export function SharedConfirm({ shared, setShared, setText }: { shared: string; 
       neutral
       action="Add as task"
       cancel="Send to chat"
-      extra={meeting ? { label: 'Add to meeting notes', run: () => { added.current = true; return addToNotes(shared, meeting); } } : undefined}
-      run={() => { added.current = true; return addTask(shared); }}
+      extra={
+        meeting
+          ? {
+              label: 'Add to meeting notes',
+              run: () => {
+                added.current = true;
+                return addToNotes(shared, meeting);
+              },
+            }
+          : undefined
+      }
+      run={() => {
+        added.current = true;
+        return addTask(shared);
+      }}
       onClose={() => {
         if (!added.current) setText((t) => append(t, `${shared} `));
         added.current = false;

@@ -4,7 +4,9 @@ import type { UsageReport } from '../../../shared/protocol';
 import { dayBars, limitRows, resetText, seriesLines, tokens, tokenTotals } from './usageLogic';
 
 const fixture = JSON.parse(readFileSync(new URL('../../../shared/fixtures/usage.json', import.meta.url), 'utf8')) as {
-  now: number; report: UsageReport; expected: { account: string; limits: unknown; lines: unknown; bars: unknown; totals: Record<string, string> }[];
+  now: number;
+  report: UsageReport;
+  expected: { account: string; limits: unknown; lines: unknown; bars: unknown; totals: Record<string, string> }[];
 };
 
 describe('usage logic', () => {
@@ -29,7 +31,12 @@ describe('usage logic', () => {
   });
 
   it('shows extra usage that is turned off and a card with no sample', () => {
-    expect(limitRows({ at: 0, models: [], extra: { enabled: false, limit: null, used: null, pct: null, currency: null } }, 0)).toEqual([{ label: 'Extra usage', pct: 0, text: 'off' }]);
+    expect(
+      limitRows(
+        { at: 0, models: [], extra: { enabled: false, limit: null, used: null, pct: null, currency: null } },
+        0,
+      ),
+    ).toEqual([{ label: 'Extra usage', pct: 0, text: 'off' }]);
     expect(limitRows(null, 0)).toEqual([]);
     expect(dayBars([])).toEqual([]);
   });

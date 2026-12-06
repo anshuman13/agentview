@@ -7,7 +7,8 @@ vi.mock('../useActions', () => ({ ...actions, useActions: () => ({}) }));
 const { setSystemTime } = await import('../../../../testing');
 const { PlanDay } = await import('./PlanDay');
 
-const task = (extra: Partial<ItemRow>) => ({ id: 't1', profile: 'work', status: 'open', title: null, text: null, at: null, tags: '', ...extra }) as ItemRow;
+const task = (extra: Partial<ItemRow>) =>
+  ({ id: 't1', profile: 'work', status: 'open', title: null, text: null, at: null, tags: '', ...extra }) as ItemRow;
 const html = (r: ItemRow) => renderToStaticMarkup(<PlanDay meetings={[]} tasks={[r]} now={Date.now()} />);
 
 describe('PlanDay offer', () => {

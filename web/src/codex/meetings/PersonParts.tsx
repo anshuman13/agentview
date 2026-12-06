@@ -35,26 +35,36 @@ export function Asks({ name, rows }: { name: string; rows: ItemRow[] }) {
   return (
     <section className="mt-sec">
       <SectionHeader label="Waiting on you" count={rows.length} />
-      <Group rows={rows} name={name} row={(r) => {
-        const href = safeHref(r.source_url);
-        const gmail = r.source === 'gmail';
-        return (
-          <CardRow
-            key={r.profile + r.id}
-            title={shownTitle(r)}
-            meta={`${gmail ? 'Gmail' : 'Slack'} · ${ago(r.updated_at, ' ago')}`}
-            badge={r.status === 'suggested' ? { status: 'waiting', label: 'To review' } : null}
-            onOpen={() => openTask(r)}
-            button={{ label: 'Done', run: () => act.done(r) }}
-            menu={(
-              <>
-                <MenuItem icon="arrow-right" onClick={() => openTask(r)}>Open</MenuItem>
-                {href && <MenuItem icon="link" href={href}>Open in {gmail ? 'Gmail' : 'Slack'}</MenuItem>}
-              </>
-            )}
-          />
-        );
-      }} />
+      <Group
+        rows={rows}
+        name={name}
+        row={(r) => {
+          const href = safeHref(r.source_url);
+          const gmail = r.source === 'gmail';
+          return (
+            <CardRow
+              key={r.profile + r.id}
+              title={shownTitle(r)}
+              meta={`${gmail ? 'Gmail' : 'Slack'} · ${ago(r.updated_at, ' ago')}`}
+              badge={r.status === 'suggested' ? { status: 'waiting', label: 'To review' } : null}
+              onOpen={() => openTask(r)}
+              button={{ label: 'Done', run: () => act.done(r) }}
+              menu={
+                <>
+                  <MenuItem icon="arrow-right" onClick={() => openTask(r)}>
+                    Open
+                  </MenuItem>
+                  {href && (
+                    <MenuItem icon="link" href={href}>
+                      Open in {gmail ? 'Gmail' : 'Slack'}
+                    </MenuItem>
+                  )}
+                </>
+              }
+            />
+          );
+        }}
+      />
     </section>
   );
 }
@@ -66,16 +76,20 @@ export function OpenTasks({ name, rows }: { name: string; rows: ItemRow[] }) {
   return (
     <section className="mt-sec">
       <SectionHeader label="Open tasks" count={rows.length} />
-      <Group rows={rows} name={name} row={(r) => (
-        <CardRow
-          key={r.profile + r.id}
-          title={shownTitle(r)}
-          meta={dueText(r, now)}
-          onOpen={() => openTask(r)}
-          action={{ icon: 'check', label: 'Done', run: () => act.done(r) }}
-          menu={<TaskMenuItems row={r} late={isLateRow(r, Date.now())} onOpen={() => openTask(r)} />}
-        />
-      )} />
+      <Group
+        rows={rows}
+        name={name}
+        row={(r) => (
+          <CardRow
+            key={r.profile + r.id}
+            title={shownTitle(r)}
+            meta={dueText(r, now)}
+            onOpen={() => openTask(r)}
+            action={{ icon: 'check', label: 'Done', run: () => act.done(r) }}
+            menu={<TaskMenuItems row={r} late={isLateRow(r, Date.now())} onOpen={() => openTask(r)} />}
+          />
+        )}
+      />
     </section>
   );
 }
@@ -88,7 +102,12 @@ export function SlackDm({ dm }: { dm: NonNullable<Inbox['dm']> }) {
     <section className="mt-sec">
       <SectionHeader label="Slack DM" />
       <div className="as-group">
-        <ListRow size="nav" label={(dm.summary ?? '').split('\n')[0] || 'Slack DM'} description={dm.last_at ? ago(dm.last_at, ' ago') : undefined} href={href} />
+        <ListRow
+          size="nav"
+          label={(dm.summary ?? '').split('\n')[0] || 'Slack DM'}
+          description={dm.last_at ? ago(dm.last_at, ' ago') : undefined}
+          href={href}
+        />
       </div>
     </section>
   );
@@ -99,10 +118,22 @@ export function UnansweredMail({ name, mail }: { name: string; mail: Inbox['mail
   return (
     <section className="mt-sec">
       <SectionHeader label="Unanswered mail" count={sectionCount(mail.length)} />
-      <Group rows={mail} name={name} row={(w) => {
-        const href = safeHref(w.url);
-        return <ListRow size="nav" key={w.thread} label={w.subject} description={`sent ${ago(w.sent_at, ' ago')}`} href={href} />;
-      }} />
+      <Group
+        rows={mail}
+        name={name}
+        row={(w) => {
+          const href = safeHref(w.url);
+          return (
+            <ListRow
+              size="nav"
+              key={w.thread}
+              label={w.subject}
+              description={`sent ${ago(w.sent_at, ' ago')}`}
+              href={href}
+            />
+          );
+        }}
+      />
     </section>
   );
 }
@@ -112,21 +143,51 @@ export function Commitments({ name, commitments }: { name: string; commitments: 
   return (
     <section className="mt-sec">
       <SectionHeader label="Commitments" count={sectionCount(commitments.length)} />
-      <Group rows={commitments} name={name} row={(c) => (
-        <ListRow size="nav" key={c.meeting.profile + c.meeting.id + c.what} label={c.what} description={meetingTitle(c.meeting)} onClick={() => openMeeting(c.meeting)} tabIndex={0} />
-      )} />
+      <Group
+        rows={commitments}
+        name={name}
+        row={(c) => (
+          <ListRow
+            size="nav"
+            key={c.meeting.profile + c.meeting.id + c.what}
+            label={c.what}
+            description={meetingTitle(c.meeting)}
+            onClick={() => openMeeting(c.meeting)}
+            tabIndex={0}
+          />
+        )}
+      />
     </section>
   );
 }
 
-export function WikiClaims({ name, claims, pageTitle }: { name: string; claims: Fact[]; pageTitle: Map<string, string | null> }) {
+export function WikiClaims({
+  name,
+  claims,
+  pageTitle,
+}: {
+  name: string;
+  claims: Fact[];
+  pageTitle: Map<string, string | null>;
+}) {
   if (!claims.length) return null;
   return (
     <section className="mt-sec">
       <SectionHeader label="In the wiki" count={sectionCount(claims.length)} />
-      <Group rows={claims} name={name} row={(f) => (
-        <ListRow size="nav" key={f.id} label={f.text} description={f.page_id ? pageTitle.get(f.page_id) : undefined} onClick={() => openWikiFrom(f.page_id ?? MEMORY, f.id)} tabIndex={0} />
-      )} />
+      <Group
+        rows={claims}
+        name={name}
+        row={(f) => (
+          <ListRow
+            size="nav"
+            key={f.id}
+            label={f.text}
+            description={f.page_id ? pageTitle.get(f.page_id) : undefined}
+            onClick={() => openWikiFrom(f.page_id ?? MEMORY, f.id)}
+            tabIndex={0}
+          />
+        )}
+      />
     </section>
   );
 }

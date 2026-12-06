@@ -11,7 +11,6 @@ type Trigger = { kind: 'command' | 'file'; start: number; query: string } | { ki
 
 type Ranked<T> = { item: T; hits: number[]; score: number };
 
-
 export const MAX_ROWS = 8;
 const MAX_STORED = 50;
 const EDIT_TOOLS = new Set(['Edit', 'Write', 'MultiEdit']);
@@ -33,14 +32,21 @@ function rank<T>(items: T[], key: (t: T) => string, query: string, limit: number
   return out.sort((a, b) => b.score - a.score).slice(0, limit);
 }
 
-export const rankCommands = <T extends { name: string }>(commands: T[], query: string, limit = MAX_ROWS) => rank(commands, (c) => c.name, query, limit);
+export const rankCommands = <T extends { name: string }>(commands: T[], query: string, limit = MAX_ROWS) =>
+  rank(commands, (c) => c.name, query, limit);
 
 export const rankFiles = (files: string[], query: string, limit = MAX_ROWS) => rank(files, (f) => f, query, limit);
 
 // "@chat:" lists other chats by title; picking one inserts @chat:<session id>, which the server expands to its transcript.
 export const chatQuery = (t: Trigger) => (t?.kind === 'file' && t.query.startsWith('chat:') ? t.query.slice(5) : null);
 
-export const rankChats = (chats: SavedSession[], query: string, limit = MAX_ROWS) => rank(chats.filter((c) => c.title), (c) => c.title, query, limit);
+export const rankChats = (chats: SavedSession[], query: string, limit = MAX_ROWS) =>
+  rank(
+    chats.filter((c) => c.title),
+    (c) => c.title,
+    query,
+    limit,
+  );
 
 export function accept(text: string, start: number, caret: number, insert: string) {
   const next = `${text.slice(0, start)}${insert} ${text.slice(caret)}`;
@@ -55,8 +61,12 @@ export function sharedTask(text: string, now = new Date()) {
 
 export function currentMeeting(meetings: Meeting[], now: number) {
   const rows = timedMeetings(live(meetings)).filter((m) => !isBlock(m.id));
-  const running = rows.filter((m) => m.starts_at! <= now && now < m.ends_at!).sort((a, b) => b.starts_at! - a.starts_at!);
-  const soon = rows.filter((m) => m.starts_at! > now && m.starts_at! - now < 15 * 60_000).sort((a, b) => a.starts_at! - b.starts_at!);
+  const running = rows
+    .filter((m) => m.starts_at! <= now && now < m.ends_at!)
+    .sort((a, b) => b.starts_at! - a.starts_at!);
+  const soon = rows
+    .filter((m) => m.starts_at! > now && m.starts_at! - now < 15 * 60_000)
+    .sort((a, b) => a.starts_at! - b.starts_at!);
   return running[0] ?? soon[0] ?? null;
 }
 
@@ -74,7 +84,8 @@ export function splitMarks(text: string) {
   return { body, marks };
 }
 
-export const joinMarks = (body: string, marks: string[]) => `${body}${body && marks.length ? ' ' : ''}${marks.map((m) => `${m} `).join('')}`;
+export const joinMarks = (body: string, marks: string[]) =>
+  `${body}${body && marks.length ? ' ' : ''}${marks.map((m) => `${m} `).join('')}`;
 
 export function markChip(mark: string) {
   const [, kind, path] = /^\[(Image|File): (.+)]$/.exec(mark)!;
@@ -85,12 +96,17 @@ export type UserPart = { text: string } | { image: string };
 
 // A sent prompt as text and image parts in order; the images are the "[Image: path]" markers, other text stays as written (Android userParts).
 export function userParts(text: string): UserPart[] {
-  const parts = text.split(/(\[Image: [^\]]+\])/).map((s, i): UserPart => (i % 2 ? { image: markChip(s).path } : { text: s.trim() }));
+  const parts = text
+    .split(/(\[Image: [^\]]+\])/)
+    .map((s, i): UserPart => (i % 2 ? { image: markChip(s).path } : { text: s.trim() }));
   return parts.filter((p) => !('text' in p) || p.text);
 }
 
 export function buildHistory(events: ChatEvent[], stored: string[]) {
-  const local = events.filter((e) => e.kind === 'user').map((e) => e.text.trim()).reverse();
+  const local = events
+    .filter((e) => e.kind === 'user')
+    .map((e) => e.text.trim())
+    .reverse();
   const out: string[] = [];
   for (const t of [...local, ...[...stored].reverse()]) {
     if (t && !out.includes(t)) out.push(t);
@@ -107,12 +123,14 @@ export function ghostFor(text: string, history: string[]) {
   return '';
 }
 
-export const remember = (text: string, stored: string[], max = MAX_STORED) => (text.trim() ? [...stored.filter((t) => t !== text), text].slice(-max) : stored);
+export const remember = (text: string, stored: string[], max = MAX_STORED) =>
+  text.trim() ? [...stored.filter((t) => t !== text), text].slice(-max) : stored;
 
 export function filesEdited(events: ChatEvent[]) {
   const paths = new Set<string>();
   for (const e of events) {
-    if (e.kind === 'tool_use' && EDIT_TOOLS.has(e.name) && typeof e.input.file_path === 'string') paths.add(e.input.file_path);
+    if (e.kind === 'tool_use' && EDIT_TOOLS.has(e.name) && typeof e.input.file_path === 'string')
+      paths.add(e.input.file_path);
   }
   return paths.size;
 }
@@ -135,7 +153,8 @@ export function failedLine(events: ChatEvent[], label: string) {
   return end.startsWith(prefix) ? `${prefix} ${firstLine(end.slice(prefix.length))}`.trimEnd() : null;
 }
 
-export const contextPercent = (context: number | null, contextWindow?: number | null) => (context === null ? null : Math.min(100, Math.round((context / compactAt(contextWindow)) * 100)));
+export const contextPercent = (context: number | null, contextWindow?: number | null) =>
+  context === null ? null : Math.min(100, Math.round((context / compactAt(contextWindow)) * 100));
 
 export const fileCache = new Map<string, string[]>();
 
@@ -163,7 +182,11 @@ export function readDraft(key: string, liveId?: string) {
 }
 
 // The first non-empty line of a draft, for the sidebar's Draft: line.
-export const draftLine = (text: string) => text.split('\n').map((l) => l.trim()).find(Boolean) ?? '';
+export const draftLine = (text: string) =>
+  text
+    .split('\n')
+    .map((l) => l.trim())
+    .find(Boolean) ?? '';
 
 export function saveDraft(key: string, text: string) {
   try {
@@ -173,17 +196,30 @@ export function saveDraft(key: string, text: string) {
 }
 
 // The mode Shift+Tab switches to: the next one the provider offers, wrapping around.
-export const nextMode = (modes: { value: string }[], mode: string) => modes[(modes.findIndex((m) => m.value === mode) + 1) % modes.length].value;
+export const nextMode = (modes: { value: string }[], mode: string) =>
+  modes[(modes.findIndex((m) => m.value === mode) + 1) % modes.length].value;
 
 // Fork chat: the new chat reads the old one's transcript (via @chat) and summarises it, so work continues from a short brief.
 export const handoffText = (sessionId: string) =>
   `Summarise @chat:${sessionId} so we can continue its work in this chat: the goal, decisions made, what is done, what is still open, and the files and commands that matter. At most 15 lines. Then wait for my next message.`;
 
-export type ContextRow = { name: string; tokens: string; share: string; part: number; kind: 'used' | 'buffer' | 'free'; tone: number | null; gap: boolean };
+export type ContextRow = {
+  name: string;
+  tokens: string;
+  share: string;
+  part: number;
+  kind: 'used' | 'buffer' | 'free';
+  tone: number | null;
+  gap: boolean;
+};
 export type ContextPanel = { used: string; amount: string; fill: number; rows: ContextRow[] };
 
 // The context panel: the meter's percent (share of the auto-compact point), then the total against the window, then the agent's rows; part is the row's share of the bar, tone numbers the rows in the window, gap opens the reserve and free rows.
-export function contextPanel(usage: ContextUsage | null | undefined, context: number | null, contextWindow?: number | null): ContextPanel | null {
+export function contextPanel(
+  usage: ContextUsage | null | undefined,
+  context: number | null,
+  contextWindow?: number | null,
+): ContextPanel | null {
   const total = usage?.total ?? context;
   const max = usage?.max || contextWindow || 0;
   if (total == null) return null;
@@ -198,5 +234,10 @@ export function contextPanel(usage: ContextUsage | null | undefined, context: nu
     tone: r.kind === 'used' ? tone++ : null,
     gap: r.kind !== 'used' && (i === 0 || all[i - 1].kind === 'used'),
   }));
-  return { used: `${contextPercent(context ?? total, contextWindow || max)}% context`, amount: `${tokens(total)} / ${tokens(max)}`, fill: Math.min(1, total / max), rows };
+  return {
+    used: `${contextPercent(context ?? total, contextWindow || max)}% context`,
+    amount: `${tokens(total)} / ${tokens(max)}`,
+    fill: Math.min(1, total / max),
+    rows,
+  };
 }

@@ -1,7 +1,13 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'bun:test';
 import { MARKET_TOOL_LISTS } from '../../../../../shared/finance/market.js';
 
-type Opts = { model: string; allowedTools: string[]; disallowedTools: string[]; abortController: AbortController; canUseTool: (n: string, i: unknown) => Promise<{ behavior: string }> };
+type Opts = {
+  model: string;
+  allowedTools: string[];
+  disallowedTools: string[];
+  abortController: AbortController;
+  canUseTool: (n: string, i: unknown) => Promise<{ behavior: string }>;
+};
 let options: Opts;
 let status = 'connected';
 let hang = false;
@@ -14,12 +20,38 @@ vi.mock('@anthropic-ai/claude-agent-sdk', () => ({
     return {
       mcpServerStatus: async () => [{ name: 'claude.ai Interactive Brokers (IBKR)', status }],
       async *[Symbol.asyncIterator]() {
-        const aborted = new Promise((_, reject) => o.abortController.signal.addEventListener('abort', () => reject(new Error('aborted'))));
+        const aborted = new Promise((_, reject) =>
+          o.abortController.signal.addEventListener('abort', () => reject(new Error('aborted'))),
+        );
         await Promise.race([prompt[Symbol.asyncIterator]().next(), aborted]);
         prompted = true;
         if (hang) await aborted;
-        yield { type: 'assistant', message: { content: [{ type: 'text', text: 'Looking' }, { type: 'tool_use', id: 't1', name: `${P}get_price_history`, input: { conid: 1 } }, { type: 'tool_use', id: 't2', name: `${P}search_contracts`, input: { symbol: 'X' } }] } };
-        yield { type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 't2', content: '{"rows":[]}' }, { type: 'tool_result', tool_use_id: 't1', content: [{ type: 'text', text: '{"time":' }, { type: 'text', text: '[1]}' }] }] } };
+        yield {
+          type: 'assistant',
+          message: {
+            content: [
+              { type: 'text', text: 'Looking' },
+              { type: 'tool_use', id: 't1', name: `${P}get_price_history`, input: { conid: 1 } },
+              { type: 'tool_use', id: 't2', name: `${P}search_contracts`, input: { symbol: 'X' } },
+            ],
+          },
+        };
+        yield {
+          type: 'user',
+          message: {
+            content: [
+              { type: 'tool_result', tool_use_id: 't2', content: '{"rows":[]}' },
+              {
+                type: 'tool_result',
+                tool_use_id: 't1',
+                content: [
+                  { type: 'text', text: '{"time":' },
+                  { type: 'text', text: '[1]}' },
+                ],
+              },
+            ],
+          },
+        };
         yield { type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 't9', content: 'stray' }] } };
         yield { type: 'result', subtype: 'success', result: 'done' };
       },
@@ -32,8 +64,14 @@ let ibq: typeof import('./ibQuery.js');
 const tools = { model: 'haiku', allowed: [`${P}get_price_history`], disallowed: [] };
 const fast = { total: 200, wait: 50, poll: 10 };
 
-beforeAll(async () => { ibq = await import('./ibQuery.js'); });
-beforeEach(() => { status = 'connected'; hang = false; prompted = false; });
+beforeAll(async () => {
+  ibq = await import('./ibQuery.js');
+});
+beforeEach(() => {
+  status = 'connected';
+  hang = false;
+  prompted = false;
+});
 
 describe('runIbQuery', () => {
   it('returns the answer and pairs each tool call with its result', async () => {

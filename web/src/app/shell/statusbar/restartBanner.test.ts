@@ -3,11 +3,18 @@ import { restartText } from './restartBanner';
 
 describe('restartText', () => {
   it('lists the chats a restart waits on', () => {
-    expect(restartText([{ id: 'a', title: 'Spec', why: 'turn running' }], 0)).toBe('Restart waits for 1 chat: Spec (turn running)');
-    expect(restartText([
-      { id: 'a', title: 'Spec', why: 'build task running' },
-      { id: 'b', title: 'Fix', why: 'waiting for approval' },
-    ], 0)).toBe('Restart waits for 2 chats: Spec (build task running), Fix (waiting for approval)');
+    expect(restartText([{ id: 'a', title: 'Spec', why: 'turn running' }], 0)).toBe(
+      'Restart waits for 1 chat: Spec (turn running)',
+    );
+    expect(
+      restartText(
+        [
+          { id: 'a', title: 'Spec', why: 'build task running' },
+          { id: 'b', title: 'Fix', why: 'waiting for approval' },
+        ],
+        0,
+      ),
+    ).toBe('Restart waits for 2 chats: Spec (build task running), Fix (waiting for approval)');
   });
 
   it('says restarting when nothing is busy', () => {

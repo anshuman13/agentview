@@ -53,7 +53,14 @@ describe('Review undo of a created file', () => {
     const cwd = mkdtempSync(path.join(os.tmpdir(), 'review-'));
     const events: any[] = [];
     const said: string[] = [];
-    const s: any = { cwd, state: { session: { review: true } }, pushEvent: (e: any) => events.push(e), eventById: (id: string) => events.find((e) => e.id === id), emit() {}, system: (t: string) => said.push(t) };
+    const s: any = {
+      cwd,
+      state: { session: { review: true } },
+      pushEvent: (e: any) => events.push(e),
+      eventById: (id: string) => events.find((e) => e.id === id),
+      emit() {},
+      system: (t: string) => said.push(t),
+    };
     const review = new Review(s);
     review.capture(path.join(cwd, 'new.txt'));
     writeFileSync(path.join(cwd, 'new.txt'), 'x');

@@ -36,8 +36,14 @@ export function useSubmit(i: Input) {
 
   const submit = (stop = false, voice = false) => {
     const t = i.text.trim();
-    if (!t) { sendAfter.current = null; return; }
-    if (i.uploading > 0) { sendAfter.current = stop; return; }
+    if (!t) {
+      sendAfter.current = null;
+      return;
+    }
+    if (i.uploading > 0) {
+      sendAfter.current = stop;
+      return;
+    }
     sendAfter.current = null;
     if (i.shell) {
       const cmd = t.slice(1).trim();

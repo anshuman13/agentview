@@ -16,9 +16,15 @@ export function FileSearch({ query }: { query: string }) {
   useEffect(() => {
     let live = true;
     const t = setTimeout(() => {
-      searchFiles(q).then((r) => live && setFound({ q, ...r }), (e) => live && setFound({ q, error: errText(e) }));
+      searchFiles(q).then(
+        (r) => live && setFound({ q, ...r }),
+        (e) => live && setFound({ q, error: errText(e) }),
+      );
     }, 250);
-    return () => { live = false; clearTimeout(t); };
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
   }, [q]);
   if (!found || found.q !== q) return <div className="ex-hint">Searching…</div>;
   if ('error' in found) return <div className="ex-hint">{found.error}</div>;
@@ -26,7 +32,15 @@ export function FileSearch({ query }: { query: string }) {
   return (
     <div className="ex-tree ex-hits" role="list" aria-label="Search results">
       {found.hits.map((h) => (
-        <ListRow size="nav" key={`${h.path}:${h.line}`} role="listitem" icon={<FileIcon name={h.path.split('/').pop() ?? h.path} />} label={<span className="ex-hit-text">{h.text}</span>} description={`${h.path}:${h.line}`} onClick={() => setUi({ openFile: h.path, openLine: h.line, follow: false })} tabIndex={0}
+        <ListRow
+          size="nav"
+          key={`${h.path}:${h.line}`}
+          role="listitem"
+          icon={<FileIcon name={h.path.split('/').pop() ?? h.path} />}
+          label={<span className="ex-hit-text">{h.text}</span>}
+          description={`${h.path}:${h.line}`}
+          onClick={() => setUi({ openFile: h.path, openLine: h.line, follow: false })}
+          tabIndex={0}
         />
       ))}
       {found.more && <div className="ex-hint">First 200 results</div>}

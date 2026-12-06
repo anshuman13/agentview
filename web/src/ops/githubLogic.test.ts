@@ -18,11 +18,17 @@ describe('githubLogic', () => {
     expect(autoMergeMeta(undefined)).toBe('Off');
     expect(autoMergeMeta({ note: 'Squash when checks pass', error: 'conflict' })).toBe('Merge failed · conflict');
     expect(autoMergeMeta({ note: 'Squash when checks pass' })).toBe('Squash when checks pass');
-    expect([autoMergeOn(undefined), autoMergeOn({ note: '', error: 'x' }), autoMergeOn({ note: '' })]).toEqual([false, false, true]);
+    expect([autoMergeOn(undefined), autoMergeOn({ note: '', error: 'x' }), autoMergeOn({ note: '' })]).toEqual([
+      false,
+      false,
+      true,
+    ]);
   });
 
   it('names the merge method in the auto-merge question', () => {
     expect(mergeWord('merge')).toBe('merge commit');
-    expect(autoMergeAsk({ number: 7, title: 'T', branch: 'b' }, 'merge').warning).toBe('Merges b (merge commit) once every check on the latest commit passes.');
+    expect(autoMergeAsk({ number: 7, title: 'T', branch: 'b' }, 'merge').warning).toBe(
+      'Merges b (merge commit) once every check on the latest commit passes.',
+    );
   });
 });

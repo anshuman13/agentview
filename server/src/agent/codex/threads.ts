@@ -15,7 +15,10 @@ export const codexThread = async (id: string) => (await store.read())[id] ?? nul
 export const codexTranscript = (id: string) => readJsonSync<Record<string, SavedThread>>(FILE, {})[id]?.path ?? null;
 
 export const noteThread = (id: string, patch: Partial<SavedThread> & { cwd: string }) =>
-  store.update((all) => ({ ...all, [id]: { ...all[id], summary: all[id]?.summary ?? '', lastModified: Date.now(), ...patch } }));
+  store.update((all) => ({
+    ...all,
+    [id]: { ...all[id], summary: all[id]?.summary ?? '', lastModified: Date.now(), ...patch },
+  }));
 
 export const forgetThread = async (id: string) => {
   let had = false;
@@ -28,9 +31,17 @@ export const forgetThread = async (id: string) => {
   return had;
 };
 
-const savedOf = (sessionId: string, t: SavedThread): SavedSession => ({ sessionId, title: t.summary, cwd: t.cwd, gitBranch: null, lastModified: t.lastModified, provider: 'codex' });
+const savedOf = (sessionId: string, t: SavedThread): SavedSession => ({
+  sessionId,
+  title: t.summary,
+  cwd: t.cwd,
+  gitBranch: null,
+  lastModified: t.lastModified,
+  provider: 'codex',
+});
 
-export const codexSessions = async (): Promise<SavedSession[]> => Object.entries(await store.read()).map(([id, t]) => savedOf(id, t));
+export const codexSessions = async (): Promise<SavedSession[]> =>
+  Object.entries(await store.read()).map(([id, t]) => savedOf(id, t));
 
 export const codexInfo = async (id: string) => {
   const t = await codexThread(id);

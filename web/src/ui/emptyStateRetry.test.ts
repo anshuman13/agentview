@@ -12,7 +12,13 @@ const files = (dir: string): string[] =>
 
 it('gives every "Could not load" EmptyState a Retry action', () => {
   const missing = files(src).flatMap((f) =>
-    readFileSync(f, 'utf8').split('\n').flatMap((line, i) => (/<EmptyState[^\n]*title="Could not load/.test(line) && !line.includes('action=') ? [`${path.relative(src, f)}:${i + 1}`] : [])),
+    readFileSync(f, 'utf8')
+      .split('\n')
+      .flatMap((line, i) =>
+        /<EmptyState[^\n]*title="Could not load/.test(line) && !line.includes('action=')
+          ? [`${path.relative(src, f)}:${i + 1}`]
+          : [],
+      ),
   );
   expect(missing).toEqual([]);
 });

@@ -51,7 +51,11 @@ export const prText = (n: number, pr?: Pick<PullRequest, 'draft' | 'review'>) =>
   return state ? `#${n} · ${state}` : `#${n}`;
 };
 export const CheckIcon = ({ state }: { state: CheckState }) => (
-  <Tooltip text={CHECKS[state][1]}><span className={`gh-check ${state}`}><Icon name={CHECKS[state][0]} small /></span></Tooltip>
+  <Tooltip text={CHECKS[state][1]}>
+    <span className={`gh-check ${state}`}>
+      <Icon name={CHECKS[state][0]} small />
+    </span>
+  </Tooltip>
 );
 export const StateChip = ({ state }: { state: string }) => {
   const r = REVIEW[state];
@@ -61,24 +65,52 @@ export const StateChip = ({ state }: { state: string }) => {
 // The cached PR list of a repo, loaded once per cwd, for rows outside this pane.
 export function usePullRequests(cwd: string) {
   const l = useList();
-  useEffect(() => { if (cwd && l.cwd !== cwd) void load(cwd); }, [cwd]);
+  useEffect(() => {
+    if (cwd && l.cwd !== cwd) void load(cwd);
+  }, [cwd]);
   return l.cwd === cwd ? l.prs : [];
 }
 
 // A chat's PR as a link with its check icon, for the chat row and the chat header.
-export function ChatPr({ n, checks, cwd, className = 'chat-pr' }: { n: number; checks?: CheckState; cwd: string; className?: string }) {
+export function ChatPr({
+  n,
+  checks,
+  cwd,
+  className = 'chat-pr',
+}: {
+  n: number;
+  checks?: CheckState;
+  cwd: string;
+  className?: string;
+}) {
   const pr = usePullRequests(cwd).find((p) => p.number === n);
   const state = pr?.checks ?? checks;
   const icon = state && state !== 'none' && <CheckIcon state={state} />;
-  return pr ? <a className={className} href={pr.url} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>{prText(n, pr)}{icon}</a> : <span className={className}>#{n}{icon}</span>;
+  return pr ? (
+    <a className={className} href={pr.url} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}>
+      {prText(n, pr)}
+      {icon}
+    </a>
+  ) : (
+    <span className={className}>
+      #{n}
+      {icon}
+    </span>
+  );
 }
 
 export const PullState = ({ pr }: { pr: PullRequest }) => (
-  <span className="gh-state"><CheckIcon state={pr.checks} />{pr.draft ? <span className="chip outline pill sm">Draft</span> : <StateChip state={pr.review} />}<Counts a={pr.additions} d={pr.deletions} /></span>
+  <span className="gh-state">
+    <CheckIcon state={pr.checks} />
+    {pr.draft ? <span className="chip outline pill sm">Draft</span> : <StateChip state={pr.review} />}
+    <Counts a={pr.additions} d={pr.deletions} />
+  </span>
 );
 
 let viewOpen = false;
-export const setViewOpen = (v: boolean) => { viewOpen = v; };
+export const setViewOpen = (v: boolean) => {
+  viewOpen = v;
+};
 
 export function GitHubBadge() {
   const cwd = useStore((s) => s.session.cwd);

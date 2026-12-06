@@ -23,17 +23,24 @@ export type Turn = {
   notes: NoteFact[];
 };
 
-
 function handBack(text: string) {
   if (!text.startsWith('[Subagent hand-back]')) return text.trim();
   const lines = text.split('\n').slice(1);
-  return lines.filter((l) => l.startsWith('  ') || l === '').map((l) => l.slice(2)).join('\n').trim();
+  return lines
+    .filter((l) => l.startsWith('  ') || l === '')
+    .map((l) => l.slice(2))
+    .join('\n')
+    .trim();
 }
 
 function errorLine(text: string) {
-  return text.split('\n').map((l) => l.trim()).find((l) => l && !/^Exit code \d+$/.test(l)) ?? 'Failed';
+  return (
+    text
+      .split('\n')
+      .map((l) => l.trim())
+      .find((l) => l && !/^Exit code \d+$/.test(l)) ?? 'Failed'
+  );
 }
-
 
 function newTurn(id: string, prompt: string, phase = false): Turn {
   return { id, prompt, phase, files: [], commands: [], notes: [] };
@@ -44,7 +51,6 @@ type Snapshot = { turns: Turn[]; next: string[]; lastTool?: ToolUse };
 const cloneTurn = (t: Turn): Turn => ({ ...t, notes: [...t.notes] });
 
 export const buildTurns = (events: ChatEvent[]) => turnsFrom(events).out;
-
 
 function recordStatus(turn: Turn, e: ToolUse, next: string[]) {
   const done = str(e.input.done).trim();
@@ -59,11 +65,20 @@ function recordTool(turn: Turn, e: ToolUse, result: ToolResult | undefined) {
   const path = str(e.input.file_path);
   if (count && path && !result?.isError) {
     const f = turn.files.find((x) => x.path === path);
-    if (f) { f.add += count.add; f.del += count.del; } else turn.files.push({ path, ...count });
+    if (f) {
+      f.add += count.add;
+      f.del += count.del;
+    } else turn.files.push({ path, ...count });
   }
   if (e.name === 'Bash') {
     const cmd = str(e.input.command);
-    if (!e.parent) turn.commands.push({ id: e.id, label: str(e.input.description) || firstLine(cmd), done: !!result, ...(denied(result) ? { denied: true } : { error: result?.isError ? errorLine(result.text) : undefined }) });
+    if (!e.parent)
+      turn.commands.push({
+        id: e.id,
+        label: str(e.input.description) || firstLine(cmd),
+        done: !!result,
+        ...(denied(result) ? { denied: true } : { error: result?.isError ? errorLine(result.text) : undefined }),
+      });
   }
 }
 
@@ -104,8 +119,10 @@ function turnsFrom(events: ChatEvent[], from = 0, split?: number, seed?: Snapsho
       const text = stripRound(e.text).trim();
       if (text) turn.reply = { id: e.id, text, streaming: e.streaming, at: e.at };
     }
-    if (e.kind === 'system' && isNoteText(e.text)) turn.notes.push({ id: e.id, text: e.text, kind: /fail|limit|logged out/i.test(e.text) ? 'important' : 'done' });
-    if (e.kind === 'tool_result' && fableCalls.has(e.toolUseId) && !e.isError) turn.notes.push({ id: e.id, text: handBack(e.text), kind: 'fable' });
+    if (e.kind === 'system' && isNoteText(e.text))
+      turn.notes.push({ id: e.id, text: e.text, kind: /fail|limit|logged out/i.test(e.text) ? 'important' : 'done' });
+    if (e.kind === 'tool_result' && fableCalls.has(e.toolUseId) && !e.isError)
+      turn.notes.push({ id: e.id, text: handBack(e.text), kind: 'fable' });
     if (e.kind !== 'tool_use') continue;
     if (e.name.endsWith('__set_status')) {
       if (!e.parent) next = recordStatus(turn, e, next);
@@ -117,7 +134,9 @@ function turnsFrom(events: ChatEvent[], from = 0, split?: number, seed?: Snapsho
     recordTool(turn, e, result);
   }
 
-  const kept = turns.filter((t) => t.id !== 'start' || t.reply || t.files.length || t.commands.length || t.notes.length);
+  const kept = turns.filter(
+    (t) => t.id !== 'start' || t.reply || t.files.length || t.commands.length || t.notes.length,
+  );
   return { out: { turns: kept, next, lastTool }, snap };
 }
 

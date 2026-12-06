@@ -1,16 +1,29 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { filterChipsShown, hasToken, hitState, matchHits, searchMarks, searchTasks, TASK_CHIPS, toggleToken } from './taskSearch';
+import {
+  filterChipsShown,
+  hasToken,
+  hitState,
+  matchHits,
+  searchMarks,
+  searchTasks,
+  TASK_CHIPS,
+  toggleToken,
+} from './taskSearch';
 
 const fx = JSON.parse(readFileSync(new URL('../fixtures/task-search.json', import.meta.url), 'utf8'));
 
 describe('searchTasks', () => {
-  for (const c of fx.cases) it(c.name, () => expect(searchTasks(fx.rows, c.query).map((r: { id: string }) => r.id)).toEqual(c.ids));
+  for (const c of fx.cases)
+    it(c.name, () => expect(searchTasks(fx.rows, c.query).map((r: { id: string }) => r.id)).toEqual(c.ids));
 });
 
 describe('searchTasks filters', () => {
   const now = new Date(fx.filters.now).getTime();
-  for (const c of fx.filters.cases) it(c.name, () => expect(searchTasks(fx.filters.rows, c.query, now).map((r: { id: string }) => r.id)).toEqual(c.ids));
+  for (const c of fx.filters.cases)
+    it(c.name, () =>
+      expect(searchTasks(fx.filters.rows, c.query, now).map((r: { id: string }) => r.id)).toEqual(c.ids),
+    );
 });
 
 describe('matchHits', () => {
@@ -19,15 +32,20 @@ describe('matchHits', () => {
 
 describe('task chips', () => {
   it('match the fixture labels', () => expect(TASK_CHIPS.map((c) => ({ ...c }))).toEqual(fx.chips.labels));
-  for (const c of fx.chips.cases) it(c.name, () => {
-    const out = toggleToken(c.query, c.token);
-    expect(out).toBe(c.out);
-    expect(TASK_CHIPS.filter((t) => hasToken(out, t.token)).map((t) => t.token)).toEqual(c.on);
-  });
+  for (const c of fx.chips.cases)
+    it(c.name, () => {
+      const out = toggleToken(c.query, c.token);
+      expect(out).toBe(c.out);
+      expect(TASK_CHIPS.filter((t) => hasToken(out, t.token)).map((t) => t.token)).toEqual(c.on);
+    });
 });
 
 describe('filterChipsShown', () => {
-  it('shows the row under All and Tasks only', () => expect((['all', 'tasks', 'meetings', 'transcripts', 'wiki', 'jobs'] as const).filter(filterChipsShown)).toEqual(['all', 'tasks']));
+  it('shows the row under All and Tasks only', () =>
+    expect((['all', 'tasks', 'meetings', 'transcripts', 'wiki', 'jobs'] as const).filter(filterChipsShown)).toEqual([
+      'all',
+      'tasks',
+    ]));
 });
 
 describe('hitState', () => {
@@ -47,5 +65,6 @@ describe('searchTasks title tier', () => {
 
 describe('searchMarks', () => {
   const marks = JSON.parse(readFileSync(new URL('../fixtures/search-marks.json', import.meta.url), 'utf8'));
-  for (const c of marks.cases) it(c.name, () => expect(searchMarks(c.row, c.query)).toEqual({ title: c.title, snip: c.snip }));
+  for (const c of marks.cases)
+    it(c.name, () => expect(searchMarks(c.row, c.query)).toEqual({ title: c.title, snip: c.snip }));
 });

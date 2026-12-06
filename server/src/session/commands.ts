@@ -17,10 +17,14 @@ export const SESSION_COMMANDS: SessionInfo['commands'] = [
 ];
 
 // /subtask forks the chat, so a provider that cannot fork does not offer it.
-export const sessionCommands = (canFork: boolean) => (canFork ? SESSION_COMMANDS : SESSION_COMMANDS.filter((c) => c.name !== 'subtask'));
+export const sessionCommands = (canFork: boolean) =>
+  canFork ? SESSION_COMMANDS : SESSION_COMMANDS.filter((c) => c.name !== 'subtask');
 
 // The provider's list keeps its own wording for a command both have.
-export const withSessionCommands = (commands: SessionInfo['commands'], canFork = true) => [...commands, ...sessionCommands(canFork).filter((c) => !commands.some((p) => p.name === c.name))];
+export const withSessionCommands = (commands: SessionInfo['commands'], canFork = true) => [
+  ...commands,
+  ...sessionCommands(canFork).filter((c) => !commands.some((p) => p.name === c.name)),
+];
 
 // "/subtask <task>": the task, '' for a bare /subtask, null for any other text.
 export function parseSubtask(text: string) {

@@ -8,7 +8,11 @@ export class RingGate {
   private left = new Map<string, number>();
   private marked = new Set<string>();
 
-  constructor(private ring: Ring, private viewed: (chat: string) => boolean, private now = Date.now) {}
+  constructor(
+    private ring: Ring,
+    private viewed: (chat: string) => boolean,
+    private now = Date.now,
+  ) {}
 
   push(data: string | null, chat: string | null) {
     const t = this.now();

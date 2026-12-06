@@ -28,7 +28,10 @@ function useJobEditor(j: Job) {
     if (Object.keys(patch).length) void store.editRow('jobs', j, patch);
   };
   const customOk = nextRun(custom, Date.now()) != null;
-  const saveCustom = () => { if (customOk && custom.trim() !== j.schedule) void store.editRow('jobs', j, { schedule: custom.trim(), next_run_at: null }); };
+  const saveCustom = () => {
+    if (customOk && custom.trim() !== j.schedule)
+      void store.editRow('jobs', j, { schedule: custom.trim(), next_run_at: null });
+  };
   useOnUnmount(save);
   return { name, setName, prompt, setPrompt, custom, setCustom, customOk, save, saveCustom };
 }
@@ -40,7 +43,10 @@ export function JobPage({ j }: { j: Job }) {
   const [query, setQuery] = useState('');
   const [runsOpen, setRunsOpen] = useState(false);
   const nameInput = useRef<HTMLInputElement>(null);
-  useEffect(() => { setQuery(''); setRunsOpen(false); }, [j.id]);
+  useEffect(() => {
+    setQuery('');
+    setRunsOpen(false);
+  }, [j.id]);
   const back = () => setView({ open: null });
   useEscapeBack(runsOpen ? () => {} : back);
   useReturnFocus(runsOpen);
@@ -51,30 +57,77 @@ export function JobPage({ j }: { j: Job }) {
     <div className="wk narrow">
       <header className="wk-head">
         <IconButton icon="arrow-left" label="Back" onClick={back} />
-        <Button variant="ghost" small onClick={back}>Jobs</Button>
+        <Button variant="ghost" small onClick={back}>
+          Jobs
+        </Button>
       </header>
       <div className="wk-scroll">
         <article className="mt-page">
-          <TextField bare ref={nameInput} className="wk-title jb-name" value={name} placeholder="Job name" aria-label="Job name" onChange={(e) => setName(e.target.value)} onBlur={save} />
-          <SectionHeader label={j.profile === 'work' ? 'Work account' : 'Personal account'} meta={<JobActions j={j} prompt={prompt} nameInput={nameInput} back={back} />} />
+          <TextField
+            bare
+            ref={nameInput}
+            className="wk-title jb-name"
+            value={name}
+            placeholder="Job name"
+            aria-label="Job name"
+            onChange={(e) => setName(e.target.value)}
+            onBlur={save}
+          />
+          <SectionHeader
+            label={j.profile === 'work' ? 'Work account' : 'Personal account'}
+            meta={<JobActions j={j} prompt={prompt} nameInput={nameInput} back={back} />}
+          />
           <JobWhen j={j} custom={custom} setCustom={setCustom} customOk={customOk} saveCustom={saveCustom} />
           <section className="mt-sec">
             <h2>Prompt</h2>
-            <TextField bare multiline className="jb-prompt" rows={4} value={prompt} placeholder={EXAMPLE} aria-label="Prompt" onChange={(e) => setPrompt(e.target.value)} onBlur={save} />
-            <div className="muted small">{j.repo ? `Runs in a new worktree of ${repoName(j.repo)} on the hub's Mac${jobProvider(j) !== 'claude' ? ` on ${providerLabel(jobProvider(j))}` : picked ? ` on ${ACCOUNT_LABEL[picked]}` : ''}. Nothing is pushed until you approve it.` : `Runs on ${ACCOUNT_LABEL[jobAccount(j)]}${picked ? '' : ', the profile\'s account'}. It reads, adds tasks to Codex, can push you a notification, and sends you its reply.`}</div>
+            <TextField
+              bare
+              multiline
+              className="jb-prompt"
+              rows={4}
+              value={prompt}
+              placeholder={EXAMPLE}
+              aria-label="Prompt"
+              onChange={(e) => setPrompt(e.target.value)}
+              onBlur={save}
+            />
+            <div className="muted small">
+              {j.repo
+                ? `Runs in a new worktree of ${repoName(j.repo)} on the hub's Mac${jobProvider(j) !== 'claude' ? ` on ${providerLabel(jobProvider(j))}` : picked ? ` on ${ACCOUNT_LABEL[picked]}` : ''}. Nothing is pushed until you approve it.`
+                : `Runs on ${ACCOUNT_LABEL[jobAccount(j)]}${picked ? '' : ", the profile's account"}. It reads, adds tasks to Codex, can push you a notification, and sends you its reply.`}
+            </div>
           </section>
           <JobRepo j={j} />
           {j.repo && <JobProvider j={j} />}
           {(!j.repo || jobProvider(j) === 'claude') && <JobAccount j={j} />}
           {!j.repo && <JobTools j={j} />}
           <div className="as-group" key={j.id}>
-            {!j.repo && <ListRow size="nav" label="Only push when it found something" description="A reply starting with NOTHING NEW is kept in the runs but not pushed" trailing={<Switch checked={!!j.quiet} aria-label="Only push when it found something" onClick={(e) => e.stopPropagation()} onChange={(e) => { const on = e.currentTarget.checked; void store.editRow('jobs', j, { quiet: on ? 1 : 0 }); }} />} />}
+            {!j.repo && (
+              <ListRow
+                size="nav"
+                label="Only push when it found something"
+                description="A reply starting with NOTHING NEW is kept in the runs but not pushed"
+                trailing={
+                  <Switch
+                    checked={!!j.quiet}
+                    aria-label="Only push when it found something"
+                    onClick={(e) => e.stopPropagation()}
+                    onChange={(e) => {
+                      const on = e.currentTarget.checked;
+                      void store.editRow('jobs', j, { quiet: on ? 1 : 0 });
+                    }}
+                  />
+                }
+              />
+            )}
             <RunsRow latest={list[0]} onOpen={() => setRunsOpen(true)} />
           </div>
           <JobTasks tasks={tasks} id={j.id} />
         </article>
       </div>
-      {runsOpen && <RunsSheet job={j} runs={list} query={query} setQuery={setQuery} onClose={() => setRunsOpen(false)} />}
+      {runsOpen && (
+        <RunsSheet job={j} runs={list} query={query} setQuery={setQuery} onClose={() => setRunsOpen(false)} />
+      )}
     </div>
   );
 }

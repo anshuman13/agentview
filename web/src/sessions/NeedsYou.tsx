@@ -8,7 +8,16 @@ import { ago } from '../ui/util';
 import { PullState, usePullRequests } from '../ops/pulls';
 
 const PR_KINDS = new Set<AttentionItem['kind']>(['review', 'ci', 'changes', 'ready', 'stale']);
-const ATTENTION_ICON: Record<AttentionItem['kind'], string> = { ci: 'error', changes: 'request-changes', review: 'eye', ready: 'check', issue: 'issues', stale: 'history', commit: 'git-commit', deploy: 'rocket' };
+const ATTENTION_ICON: Record<AttentionItem['kind'], string> = {
+  ci: 'error',
+  changes: 'request-changes',
+  review: 'eye',
+  ready: 'check',
+  issue: 'issues',
+  stale: 'history',
+  commit: 'git-commit',
+  deploy: 'rocket',
+};
 
 // Chats waiting on the user plus GitHub items the server flagged (failing CI, reviews, assigned issues).
 export function NeedsYou({ n, filter, children }: { n: number; filter: string; children: ReactNode }) {
@@ -22,7 +31,8 @@ export function NeedsYou({ n, filter, children }: { n: number; filter: string; c
   const prs = usePullRequests(cwd);
   const [busy, setBusy] = useState<string | null>(null);
   if (n + items.length === 0) return null;
-  const pullOf = (it: AttentionItem) => (it.cwd === cwd && PR_KINDS.has(it.kind) ? prs.find((p) => p.number === it.number) : undefined);
+  const pullOf = (it: AttentionItem) =>
+    it.cwd === cwd && PR_KINDS.has(it.kind) ? prs.find((p) => p.number === it.number) : undefined;
   const ask = async (it: AttentionItem) => {
     setBusy(it.id);
     try {
@@ -40,15 +50,43 @@ export function NeedsYou({ n, filter, children }: { n: number; filter: string; c
       <SectionHeader className="needs-head" label="Needs you" count={n + items.length} />
       {children}
       {items.map((it) => (
-        <ListRow key={it.id} size="nav" className={`attention ${it.kind} ${busy === it.id ? 'removing' : ''}`} tip={`${ATTENTION_LABEL[it.kind]}\n${it.title}\n${it.url}`}
-          icon={ATTENTION_ICON[it.kind]} label={`${it.number ? `#${it.number} ` : ''}${it.title}`}
-          description={<>{it.repo} · {it.fixing ? <span className="fixing">Fixing in {live.find((c) => c.id === it.fixing)?.title ?? 'a chat'}</span> : ATTENTION_LABEL[it.kind]}</>}
+        <ListRow
+          key={it.id}
+          size="nav"
+          className={`attention ${it.kind} ${busy === it.id ? 'removing' : ''}`}
+          tip={`${ATTENTION_LABEL[it.kind]}\n${it.title}\n${it.url}`}
+          icon={ATTENTION_ICON[it.kind]}
+          label={`${it.number ? `#${it.number} ` : ''}${it.title}`}
+          description={
+            <>
+              {it.repo} ·{' '}
+              {it.fixing ? (
+                <span className="fixing">Fixing in {live.find((c) => c.id === it.fixing)?.title ?? 'a chat'}</span>
+              ) : (
+                ATTENTION_LABEL[it.kind]
+              )}
+            </>
+          }
           trailing={pullOf(it) ? <PullState pr={pullOf(it)!} /> : ago(it.since)}
-          actions={<>
-            <IconButton icon="sparkle" label="Ask the agent to handle this" onClick={() => void ask(it)} />
-            <IconButton icon="close" label="Dismiss until it changes" onClick={() => attentionPost('/api/attention/dismiss', it.id).catch(() => notice('Could not dismiss. It stays in Needs you.'))} />
-          </>}
-          onClick={() => { const id = it.chatId ?? it.fixing; id ? send({ type: 'view', id }) : window.open(it.url, '_blank'); }} />
+          actions={
+            <>
+              <IconButton icon="sparkle" label="Ask the agent to handle this" onClick={() => void ask(it)} />
+              <IconButton
+                icon="close"
+                label="Dismiss until it changes"
+                onClick={() =>
+                  attentionPost('/api/attention/dismiss', it.id).catch(() =>
+                    notice('Could not dismiss. It stays in Needs you.'),
+                  )
+                }
+              />
+            </>
+          }
+          onClick={() => {
+            const id = it.chatId ?? it.fixing;
+            id ? send({ type: 'view', id }) : window.open(it.url, '_blank');
+          }}
+        />
       ))}
     </div>
   );

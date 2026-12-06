@@ -9,12 +9,19 @@ import { closeByUser, openSaved, prompt } from './chats.js';
 import { runs } from './listing.js';
 import { bySession, live } from './state.js';
 
-export function runTries(chat: AgentSession, text: string, tries: Exclude<ReturnType<typeof parseTries>, null>, id: string = randomUUID()) {
+export function runTries(
+  chat: AgentSession,
+  text: string,
+  tries: Exclude<ReturnType<typeof parseTries>, null>,
+  id: string = randomUUID(),
+) {
   chat.pushEvent({ id, kind: 'user', text, at: Date.now() });
   if (tries === 'usage') return chat.system(TRIES_USAGE);
   chat.system(`Starting ${tries.n} worktrees for this prompt`);
   const { provider, model } = chat.state.session;
-  void startTries(chat.cwd, tries.n, tries.prompt, (cwd, p) => prompt(cwd, `${p}\n\n${ROUND_INSTRUCTION}`, chat.id, true, provider, model ?? undefined)).then(
+  void startTries(chat.cwd, tries.n, tries.prompt, (cwd, p) =>
+    prompt(cwd, `${p}\n\n${ROUND_INSTRUCTION}`, chat.id, true, provider, model ?? undefined),
+  ).then(
     (started) => {
       runs.start({
         kind: 'tries',
@@ -24,9 +31,16 @@ export function runTries(chat: AgentSession, text: string, tries: Exclude<Return
         title: `Tries: ${firstSentence(tries.prompt, 70)}`,
         what: tries.prompt,
         provider: chat.state.session.provider,
-        tries: started.map(({ id, branch }, i) => ({ n: i + 1, chatId: id, sessionId: live.get(id)?.chat.state.session.sessionId ?? '', branch })),
+        tries: started.map(({ id, branch }, i) => ({
+          n: i + 1,
+          chatId: id,
+          sessionId: live.get(id)?.chat.state.session.sessionId ?? '',
+          branch,
+        })),
       });
-      chat.system(`Started ${started.length} chats, one per tries/ branch; compare them with Open board on the run card`);
+      chat.system(
+        `Started ${started.length} chats, one per tries/ branch; compare them with Open board on the run card`,
+      );
     },
     (err) => chat.system(`Tries failed: ${errText(err)}`),
   );
@@ -35,7 +49,11 @@ export function runTries(chat: AgentSession, text: string, tries: Exclude<Return
 export async function sendToTries(runId: string, text: string) {
   const run = runs.get(runId);
   if (!run || !text.trim()) return;
-  await Promise.all(openTries(run).filter((t) => t.sessionId).map(async (t) => void (await openSaved(t.sessionId)).prompt(text)));
+  await Promise.all(
+    openTries(run)
+      .filter((t) => t.sessionId)
+      .map(async (t) => void (await openSaved(t.sessionId)).prompt(text)),
+  );
 }
 
 export async function keepTry(runId: string, n: number) {

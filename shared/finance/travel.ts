@@ -5,15 +5,43 @@ export type Category = (typeof CATEGORIES)[number];
 
 export const PLAN_KINDS = ['flight', 'train', 'taxi', 'hotel', 'meal', 'event', 'other'] as const;
 export type PlanKind = (typeof PLAN_KINDS)[number];
-export const KIND_ICONS: Record<PlanKind, string> = { flight: 'send', train: 'arrow-right', taxi: 'location', hotel: 'home', event: 'calendar', meal: 'coffee', other: 'circle-filled' };
+export const KIND_ICONS: Record<PlanKind, string> = {
+  flight: 'send',
+  train: 'arrow-right',
+  taxi: 'location',
+  hotel: 'home',
+  event: 'calendar',
+  meal: 'coffee',
+  other: 'circle-filled',
+};
 
 // day is YYYY-MM-DD; start and end are HH:MM wall-clock times, or '' (an end needs a start).
-export type PlanItem = { id: string; day: string; start: string; end: string; kind: PlanKind; title: string; place: string; ref: string };
+export type PlanItem = {
+  id: string;
+  day: string;
+  start: string;
+  end: string;
+  kind: PlanKind;
+  title: string;
+  place: string;
+  ref: string;
+};
 
 export type CheckItem = { id: string; text: string; done: boolean };
 
 // calendar: found in the calendar, and kept up to date from it until the user edits it (edited). A missing plan reads as [].
-export type Trip = { id: string; name: string; from: string; to: string; notes: string; plan?: PlanItem[]; checklist?: CheckItem[]; createdAt: number; calendar?: boolean; edited?: boolean };
+export type Trip = {
+  id: string;
+  name: string;
+  from: string;
+  to: string;
+  notes: string;
+  plan?: PlanItem[];
+  checklist?: CheckItem[];
+  createdAt: number;
+  calendar?: boolean;
+  edited?: boolean;
+};
 
 // read: pending while Claude reads the file, done or failed after, skipped for a file it cannot read (not an image or PDF).
 export type Receipt = {
@@ -34,7 +62,12 @@ export type Receipt = {
 
 export type ReceiptFields = Partial<Pick<Receipt, 'merchant' | 'amount' | 'currency' | 'date' | 'category'>>;
 // dismissed: dates of calendar trips the user deleted, so they are not found again. home: the user's start address for trip briefs.
-export type TravelData = { trips: Trip[]; receipts: Receipt[]; dismissed?: { from: string; to: string }[]; home?: string };
+export type TravelData = {
+  trips: Trip[];
+  receipts: Receipt[];
+  dismissed?: { from: string; to: string }[];
+  home?: string;
+};
 
 export const RECEIPT_PROMPT = [
   'This is a receipt or invoice from a work trip. Answer with one JSON object and nothing else:',
@@ -43,8 +76,13 @@ export const RECEIPT_PROMPT = [
 ].join('\n');
 
 const MIMES: Record<string, string> = {
-  jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp',
-  heic: 'image/heic', pdf: 'application/pdf',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  png: 'image/png',
+  gif: 'image/gif',
+  webp: 'image/webp',
+  heic: 'image/heic',
+  pdf: 'application/pdf',
 };
 
 export const mimeOf = (name: string) => MIMES[name.split('.').pop()?.toLowerCase() ?? ''] ?? 'application/octet-stream';
@@ -63,7 +101,8 @@ export function parseReceipt(text: string): ReceiptFields {
   if (typeof raw.merchant === 'string' && raw.merchant.trim()) out.merchant = raw.merchant.trim().slice(0, 80);
   const amount = typeof raw.amount === 'string' ? Number(raw.amount.replace(',', '.')) : raw.amount;
   if (typeof amount === 'number' && Number.isFinite(amount)) out.amount = Math.round(amount * 100) / 100;
-  if (typeof raw.currency === 'string' && /^[A-Za-z]{3}$/.test(raw.currency.trim())) out.currency = raw.currency.trim().toUpperCase();
+  if (typeof raw.currency === 'string' && /^[A-Za-z]{3}$/.test(raw.currency.trim()))
+    out.currency = raw.currency.trim().toUpperCase();
   if (typeof raw.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.date)) out.date = raw.date;
   const cat = CATEGORIES.find((c) => c.toLowerCase() === String(raw.category ?? '').toLowerCase());
   if (cat) out.category = cat;
@@ -73,11 +112,17 @@ export function parseReceipt(text: string): ReceiptFields {
 // The sum per currency, largest first, skipping receipts without an amount.
 export function totals(receipts: Receipt[]) {
   const by = new Map<string, number>();
-  for (const r of receipts) if (r.amount != null) by.set(r.currency || '?', (by.get(r.currency || '?') ?? 0) + r.amount);
-  return [...by].map(([currency, sum]) => ({ currency, sum: Math.round(sum * 100) / 100 })).sort((a, b) => b.sum - a.sum);
+  for (const r of receipts)
+    if (r.amount != null) by.set(r.currency || '?', (by.get(r.currency || '?') ?? 0) + r.amount);
+  return [...by]
+    .map(([currency, sum]) => ({ currency, sum: Math.round(sum * 100) / 100 }))
+    .sort((a, b) => b.sum - a.sum);
 }
 
-export const totalsText = (receipts: Receipt[]) => totals(receipts).map((t) => `${formatAmount(t.sum)} ${t.currency}`).join(' + ');
+export const totalsText = (receipts: Receipt[]) =>
+  totals(receipts)
+    .map((t) => `${formatAmount(t.sum)} ${t.currency}`)
+    .join(' + ');
 
 export const formatAmount = (n: number) => n.toFixed(2).replace(/\.00$/, '');
 
@@ -86,7 +131,11 @@ const cell = (v: string) => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v
 // One line per receipt, oldest first, for the expense report.
 export function receiptsCsv(receipts: Receipt[]) {
   const rows = [...receipts].sort((a, b) => (a.date || '9').localeCompare(b.date || '9') || a.addedAt - b.addedAt);
-  const lines = rows.map((r) => [r.date, r.merchant, r.category, r.amount == null ? '' : formatAmount(r.amount), r.currency, r.note, r.name].map(cell).join(','));
+  const lines = rows.map((r) =>
+    [r.date, r.merchant, r.category, r.amount == null ? '' : formatAmount(r.amount), r.currency, r.note, r.name]
+      .map(cell)
+      .join(','),
+  );
   return ['Date,Merchant,Category,Amount,Currency,Note,File', ...lines].join('\n') + '\n';
 }
 
@@ -111,19 +160,36 @@ export type TripCard = { cover: string; state: TripState; stateText: string; tot
 export function tripCard(t: Pick<Trip, 'from' | 'to'>, receipts: Receipt[], today: string): TripCard {
   const images = receipts.filter((r) => r.mime.startsWith('image/') && r.mime !== 'image/heic');
   const cover = images.reduce<Receipt | null>((a, r) => (!a || r.addedAt < a.addedAt ? r : a), null);
-  return { cover: cover?.id ?? '', state: tripState(t, today), stateText: tripStateText(t, today), totals: totalsText(receipts), receipts: receipts.length };
+  return {
+    cover: cover?.id ?? '',
+    state: tripState(t, today),
+    stateText: tripStateText(t, today),
+    totals: totalsText(receipts),
+    receipts: receipts.length,
+  };
 }
 
 // Trips with today inside their dates first, then upcoming by start, then past by end, newest first, undated last.
 export function sortTrips(trips: Trip[], today: string) {
   const rank = (t: Trip) => ['now', 'upcoming', 'past', ''].indexOf(tripState(t, today));
-  return [...trips].sort((a, b) => rank(a) - rank(b) || (rank(a) === 2 ? (b.to || b.from).localeCompare(a.to || a.from) : rank(a) === 3 ? 0 : a.from.localeCompare(b.from)));
+  return [...trips].sort(
+    (a, b) =>
+      rank(a) - rank(b) ||
+      (rank(a) === 2
+        ? (b.to || b.from).localeCompare(a.to || a.from)
+        : rank(a) === 3
+          ? 0
+          : a.from.localeCompare(b.from)),
+  );
 }
 
 // The sorted trips split into active (now, upcoming, undated) and archived (past, newest end first).
 export function splitTrips(trips: Trip[], today: string) {
   const sorted = sortTrips(trips, today);
-  return { active: sorted.filter((t) => tripState(t, today) !== 'past'), archived: sorted.filter((t) => tripState(t, today) === 'past') };
+  return {
+    active: sorted.filter((t) => tripState(t, today) !== 'past'),
+    archived: sorted.filter((t) => tripState(t, today) === 'past'),
+  };
 }
 
 const isDay = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
@@ -144,14 +210,26 @@ export function cleanPlan(raw: unknown, newId: () => string): PlanItem[] {
     let id = clip(r.id, 40);
     if (!id || seen.has(id)) id = newId();
     seen.add(id);
-    return [{ id, day: r.day, start, end: start && isTime(r.end) ? r.end : '', kind, title, place: clip(r.place, 80), ref: clip(r.ref, 80) }];
+    return [
+      {
+        id,
+        day: r.day,
+        start,
+        end: start && isTime(r.end) ? r.end : '',
+        kind,
+        title,
+        place: clip(r.place, 80),
+        ref: clip(r.ref, 80),
+      },
+    ];
   });
   return items.sort(byTime).slice(0, 200);
 }
 
 // Whether two plans hold the same items, ignoring ids.
 export const samePlan = (a: PlanItem[], b: PlanItem[]) =>
-  a.length === b.length && a.every((x, i) => (['day', 'start', 'end', 'kind', 'title', 'place', 'ref'] as const).every((k) => x[k] === b[i][k]));
+  a.length === b.length &&
+  a.every((x, i) => (['day', 'start', 'end', 'kind', 'title', 'place', 'ref'] as const).every((k) => x[k] === b[i][k]));
 
 // One entry per day with items, in day order.
 export function groupPlan(plan: PlanItem[]) {
@@ -166,7 +244,9 @@ export function groupPlan(plan: PlanItem[]) {
 
 // The first timed item still to come at now ("YYYY-MM-DD HH:MM", local): its end, or its start without one, is after now.
 export function nextItem(plan: PlanItem[], now: string) {
-  return [...plan].sort(byTime).find((i) => i.start && `${i.end && i.end < i.start ? addDay(i.day) : i.day} ${i.end || i.start}` > now);
+  return [...plan]
+    .sort(byTime)
+    .find((i) => i.start && `${i.end && i.end < i.start ? addDay(i.day) : i.day} ${i.end || i.start}` > now);
 }
 
 // The trip a receipt dated date belongs to: the one covering it, else the Now trip, else the nearest by dates.
@@ -175,7 +255,9 @@ export function fileTrip(trips: Trip[], date: string, today: string) {
   if (!dated.length) return trips[0];
   const d = date || today;
   const gap = (t: Trip) => Math.max(dayNumber(t.from) - dayNumber(d), dayNumber(d) - dayNumber(t.to || t.from), 0);
-  const nearest = dated.reduce((best, t) => (gap(t) < gap(best) || (gap(t) === gap(best) && t.from < best.from) ? t : best));
+  const nearest = dated.reduce((best, t) =>
+    gap(t) < gap(best) || (gap(t) === gap(best) && t.from < best.from) ? t : best,
+  );
   return dated.find((t) => gap(t) === 0) ?? dated.find((t) => tripState(t, today) === 'now') ?? nearest;
 }
 
@@ -205,17 +287,34 @@ export function parseTrips(text: string, newId: () => string): FoundTrip[] {
     const name = clip(t?.name, 120);
     if (!name || !isDay(t.from)) return [];
     const to = isDay(t.to) && t.to >= t.from ? t.to : t.from;
-    const plan = Array.isArray(t.plan) ? t.plan.map((p: Record<string, unknown> | null) => ({ day: p?.d, start: p?.s, end: p?.e, kind: p?.k, title: p?.t, place: p?.p, ref: p?.r })) : [];
+    const plan = Array.isArray(t.plan)
+      ? t.plan.map((p: Record<string, unknown> | null) => ({
+          day: p?.d,
+          start: p?.s,
+          end: p?.e,
+          kind: p?.k,
+          title: p?.t,
+          place: p?.p,
+          ref: p?.r,
+        }))
+      : [];
     return [{ name, from: t.from, to, plan: cleanPlan(plan, newId) }];
   });
 }
 
-const overlaps = (a: { from: string; to: string }, b: { from: string; to: string }) => !!a.from && a.from <= (b.to || b.from) && b.from <= (a.to || a.from);
+const overlaps = (a: { from: string; to: string }, b: { from: string; to: string }) =>
+  !!a.from && a.from <= (b.to || b.from) && b.from <= (a.to || a.from);
 
 // Puts the found trips into the data: a calendar trip the user has not edited follows the calendar (its notes go when it takes
 // a new plan), a trip the user made gets the found plan only while its own is empty, and a new trip is added unless the user
 // deleted one on those dates. A found trip that ended before today is skipped.
-export function mergeTrips(d: TravelData, found: FoundTrip[], newId: () => string, now: number, today: string): TravelData & { added: number; updated: number } {
+export function mergeTrips(
+  d: TravelData,
+  found: FoundTrip[],
+  newId: () => string,
+  now: number,
+  today: string,
+): TravelData & { added: number; updated: number } {
   let trips = d.trips;
   let added = 0;
   let updated = 0;
@@ -231,7 +330,8 @@ export function mergeTrips(d: TravelData, found: FoundTrip[], newId: () => strin
       } else if (!match.calendar && f.plan.length && !mine.length) {
         next = { ...match, plan: f.plan };
       }
-      if (next.name !== match.name || next.from !== match.from || next.to !== match.to || next.plan !== match.plan) updated++;
+      if (next.name !== match.name || next.from !== match.from || next.to !== match.to || next.plan !== match.plan)
+        updated++;
       trips = trips.map((t) => (t === match ? next : t));
     } else if (!(d.dismissed ?? []).some((x) => overlaps(x, f))) {
       trips = [...trips, { id: newId(), createdAt: now, calendar: true, notes: '', ...f }];
@@ -245,25 +345,49 @@ export function mergeTrips(d: TravelData, found: FoundTrip[], newId: () => strin
 export function cleanChecklist(raw: unknown, newId: () => string): CheckItem[] {
   if (!Array.isArray(raw)) return [];
   const seen = new Set<string>();
-  return raw.flatMap((r): CheckItem[] => {
-    const text = clip(typeof r?.text === 'string' ? r.text.replace(/\s*[\r\n]+\s*/g, ' ') : '', 200);
-    if (!text) return [];
-    const id = typeof r.id === 'string' && r.id && !seen.has(r.id) ? r.id : newId();
-    seen.add(id);
-    return [{ id, text, done: r.done === true }];
-  }).slice(0, 100);
+  return raw
+    .flatMap((r): CheckItem[] => {
+      const text = clip(typeof r?.text === 'string' ? r.text.replace(/\s*[\r\n]+\s*/g, ' ') : '', 200);
+      if (!text) return [];
+      const id = typeof r.id === 'string' && r.id && !seen.has(r.id) ? r.id : newId();
+      seen.add(id);
+      return [{ id, text, done: r.done === true }];
+    })
+    .slice(0, 100);
 }
 
-const sameChecklist = (a: CheckItem[], b: CheckItem[]) => a.length === b.length && a.every((x, i) => x.text === b[i].text && x.done === b[i].done);
+const sameChecklist = (a: CheckItem[], b: CheckItem[]) =>
+  a.length === b.length && a.every((x, i) => x.text === b[i].text && x.done === b[i].done);
 
-export type TripFields = { name: string; from: string; to: string; notes?: string; plan?: unknown; checklist?: unknown };
+export type TripFields = {
+  name: string;
+  from: string;
+  to: string;
+  notes?: string;
+  plan?: unknown;
+  checklist?: unknown;
+};
 
 // A saved trip: notes, plan and checklist change only when sent, and a calendar trip counts as edited only when something differs.
 export function applyTripSave(old: Trip, fields: TripFields, newId: () => string): Trip {
   const plan = fields.plan === undefined ? old.plan : cleanPlan(fields.plan, newId);
   const checklist = fields.checklist === undefined ? old.checklist : cleanChecklist(fields.checklist, newId);
-  const next = { ...old, name: fields.name, from: fields.from, to: fields.to, notes: fields.notes ?? old.notes, ...(plan && { plan }), ...(checklist && { checklist }) };
-  const differs = next.name !== old.name || next.from !== old.from || next.to !== old.to || next.notes !== old.notes || !samePlan(next.plan ?? [], old.plan ?? []) || !sameChecklist(next.checklist ?? [], old.checklist ?? []);
+  const next = {
+    ...old,
+    name: fields.name,
+    from: fields.from,
+    to: fields.to,
+    notes: fields.notes ?? old.notes,
+    ...(plan && { plan }),
+    ...(checklist && { checklist }),
+  };
+  const differs =
+    next.name !== old.name ||
+    next.from !== old.from ||
+    next.to !== old.to ||
+    next.notes !== old.notes ||
+    !samePlan(next.plan ?? [], old.plan ?? []) ||
+    !sameChecklist(next.checklist ?? [], old.checklist ?? []);
   return old.calendar && differs ? { ...next, edited: true } : next;
 }
 
@@ -272,18 +396,39 @@ const count = (n: number) => `${n} trip${n === 1 ? '' : 's'}`;
 // What a calendar scan did, for the notice after Find in calendar.
 export function scanText(added: number, updated: number) {
   if (!added && !updated) return 'No new trips in the calendar';
-  return [added ? `Added ${count(added)}` : '', updated ? `${added ? 'updated' : 'Updated'} ${count(updated)}` : ''].filter(Boolean).join(', ');
+  return [added ? `Added ${count(added)}` : '', updated ? `${added ? 'updated' : 'Updated'} ${count(updated)}` : '']
+    .filter(Boolean)
+    .join(', ');
 }
 
-export const WORK_WORDS = ['conference', 'meeting', 'offsite', 'workshop', 'training', 'summit', 'talk', 'keynote', 'customer', 'client'];
+export const WORK_WORDS = [
+  'conference',
+  'meeting',
+  'offsite',
+  'workshop',
+  'training',
+  'summit',
+  'talk',
+  'keynote',
+  'customer',
+  'client',
+];
 
 // work when the trip name or an event title holds a whole work word, else leisure.
 export function tripKind(trip: Trip): 'work' | 'leisure' {
   const titles = [trip.name, ...(trip.plan ?? []).filter((i) => i.kind === 'event').map((i) => i.title)];
-  return titles.some((t) => t.toLowerCase().split(/[^\p{L}]+/u).some((w) => WORK_WORDS.includes(w))) ? 'work' : 'leisure';
+  return titles.some((t) =>
+    t
+      .toLowerCase()
+      .split(/[^\p{L}]+/u)
+      .some((w) => WORK_WORDS.includes(w)),
+  )
+    ? 'work'
+    : 'leisure';
 }
 
-export const tripRange = (t: Pick<Trip, 'from' | 'to'>) => (!t.from ? 'no dates' : !t.to || t.to === t.from ? t.from : `${t.from} to ${t.to}`);
+export const tripRange = (t: Pick<Trip, 'from' | 'to'>) =>
+  !t.from ? 'no dates' : !t.to || t.to === t.from ? t.from : `${t.from} to ${t.to}`;
 
 // The trip as plain lines for Claude: itinerary, checklist, receipts and notes, each left out when empty. Ids are in brackets.
 export function tripText(trip: Trip, receipts: Receipt[]) {
@@ -293,14 +438,24 @@ export function tripText(trip: Trip, receipts: Receipt[]) {
     lines.push('Itinerary:');
     for (const g of groupPlan(plan)) {
       lines.push(g.day);
-      for (const i of g.items) lines.push(`- ${i.start ? `${i.start}${i.end ? `-${i.end}` : ''} ` : ''}${i.kind}: ${[i.title, i.place, i.ref].filter(Boolean).join(' · ')} [${i.id}]`);
+      for (const i of g.items)
+        lines.push(
+          `- ${i.start ? `${i.start}${i.end ? `-${i.end}` : ''} ` : ''}${i.kind}: ${[i.title, i.place, i.ref].filter(Boolean).join(' · ')} [${i.id}]`,
+        );
     }
   }
   const checklist = trip.checklist ?? [];
-  if (checklist.length) lines.push('Checklist:', ...checklist.map((c) => `- [${c.done ? 'x' : ' '}] ${c.text} [${c.id}]`));
+  if (checklist.length)
+    lines.push('Checklist:', ...checklist.map((c) => `- [${c.done ? 'x' : ' '}] ${c.text} [${c.id}]`));
   if (receipts.length) {
     const sorted = [...receipts].sort((a, b) => (a.date || '9').localeCompare(b.date || '9'));
-    lines.push(`Receipts (${totalsText(receipts) || 'no amounts'}):`, ...sorted.map((r) => `- ${r.date || 'no date'} ${r.merchant || r.name} ${r.amount == null ? 'no amount' : `${formatAmount(r.amount)} ${r.currency}`}`));
+    lines.push(
+      `Receipts (${totalsText(receipts) || 'no amounts'}):`,
+      ...sorted.map(
+        (r) =>
+          `- ${r.date || 'no date'} ${r.merchant || r.name} ${r.amount == null ? 'no amount' : `${formatAmount(r.amount)} ${r.currency}`}`,
+      ),
+    );
   }
   if (trip.notes) lines.push('Notes:', trip.notes);
   return lines.join('\n');
@@ -317,7 +472,9 @@ export function tripAsk(trip: Trip, receipts: Receipt[], home: string) {
     'When I tell you something worth keeping (a time to leave, a booking code, a taxi booked, the deck is done), note it on the trip at once with mcp__agentview__travel, and add or tick checklist items as things get done. The trip page shows them.',
     'Offer to set a wake-up or leave-home alarm on my phone with mcp__agentview__phone_alarm.',
     `This looks like a ${tripKind(trip)} trip.`,
-    home ? `Home: ${home}` : 'My start address is unknown: ask me for it and save it with mcp__agentview__travel (action home).',
+    home
+      ? `Home: ${home}`
+      : 'My start address is unknown: ask me for it and save it with mcp__agentview__travel (action home).',
     '',
     tripText(trip, receipts),
   ].join('\n');

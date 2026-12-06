@@ -56,7 +56,11 @@ describe('dismissKey', () => {
 
   it('ignores other keys', () => {
     let closed = false;
-    expect(dismissKey({ key: 'Enter', stopPropagation: () => {} }, () => { closed = true; })).toBe(false);
+    expect(
+      dismissKey({ key: 'Enter', stopPropagation: () => {} }, () => {
+        closed = true;
+      }),
+    ).toBe(false);
     expect(closed).toBe(false);
   });
 
@@ -73,7 +77,11 @@ describe('anchorPosition', () => {
   const view = { width: 1000, height: 800 };
   it('opens below a trigger in the top half and above one in the bottom half', () => {
     expect(anchorPosition({ left: 100, top: 50, bottom: 80 }, view)).toEqual({ left: 100, top: 86, maxHeight: 706 });
-    expect(anchorPosition({ left: 100, top: 600, bottom: 630 }, view)).toEqual({ left: 100, bottom: 206, maxHeight: 586 });
+    expect(anchorPosition({ left: 100, top: 600, bottom: 630 }, view)).toEqual({
+      left: 100,
+      bottom: 206,
+      maxHeight: 586,
+    });
   });
 
   it('keeps the box inside the viewport', () => {

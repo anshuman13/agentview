@@ -15,7 +15,10 @@ const changed = () => subs.forEach((f) => f());
 const active = () => on && canNotify && Notification.permission === 'granted';
 
 function ask() {
-  if (on && canNotify && Notification.permission === 'default') Promise.resolve(Notification.requestPermission()).catch(() => {}).finally(changed);
+  if (on && canNotify && Notification.permission === 'default')
+    Promise.resolve(Notification.requestPermission())
+      .catch(() => {})
+      .finally(changed);
 }
 
 globalThis.document?.addEventListener('click', ask, { capture: true, once: true });

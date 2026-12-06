@@ -20,6 +20,12 @@ export const wikiRoutes: Routes = {
       send(c.res, 400, { error: 'Missing profile or ids' });
       return;
     }
-    send(c.res, 200, { used: markUsed(c.getDb(), data.profile, data.ids.filter((id): id is string => typeof id === 'string')) });
+    send(c.res, 200, {
+      used: markUsed(
+        c.getDb(),
+        data.profile,
+        data.ids.filter((id): id is string => typeof id === 'string'),
+      ),
+    });
   },
 };

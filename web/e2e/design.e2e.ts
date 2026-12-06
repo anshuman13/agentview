@@ -10,7 +10,10 @@ const states: Record<string, State[]> = {
   'meetings-list': [{ name: 'menu', open: (p) => p.locator('.codex-head').getByRole('button', { name: 'More' }) }],
   'jobs-list': [{ name: 'row-hover', hover: (p) => p.locator('.jb-row').first() }],
   chat: [
-    { name: 'reply-hover', hover: (p) => p.locator('.brief .tr-assistant').filter({ hasText: 'Fixed the session length' }) },
+    {
+      name: 'reply-hover',
+      hover: (p) => p.locator('.brief .tr-assistant').filter({ hasText: 'Fixed the session length' }),
+    },
     { name: 'stop-press', press: (p) => p.locator('.brief-input').getByRole('button', { name: /^Stop/ }) },
     { name: 'state-open', open: (p) => p.locator('.brief .tl-state') },
   ],
@@ -50,7 +53,9 @@ test('tooltips sit beside their trigger', async ({ page }) => {
   await page.locator('.scm-head').hover();
   await besideTrigger(page, page.getByRole('button', { name: 'Refresh', exact: true }));
   await besideTrigger(page, page.locator('.scm-commit-row .lr-label').filter({ hasText: 'Keep the user signed in' }));
-  await page.route('**/api/openrouter', (r) => r.fulfill({ json: { hasKey: true, maskedKey: 'sk-...4f2a', default: 'sonnet', models: {} } }));
+  await page.route('**/api/openrouter', (r) =>
+    r.fulfill({ json: { hasKey: true, maskedKey: 'sk-...4f2a', default: 'sonnet', models: {} } }),
+  );
   await page.goto('/?page=settings');
   const row = page.getByText('OpenRouter', { exact: true }).first();
   await row.scrollIntoViewIfNeeded();
@@ -68,10 +73,12 @@ test('tooltips sit beside their trigger', async ({ page }) => {
 test('Settings > Models rows share one look and New chats is a SegmentedControl', async ({ page }) => {
   await screens['settings-models'](page);
   const group = page.locator('.st-group').filter({ has: page.getByText('OpenRouter', { exact: true }) });
-  const look = await group.locator('.st-row').evaluateAll((rows) => rows.map((r) => {
-    const c = getComputedStyle(r);
-    return [c.backgroundColor, c.borderTopWidth, c.borderBottomWidth, c.boxShadow].join(' ');
-  }));
+  const look = await group.locator('.st-row').evaluateAll((rows) =>
+    rows.map((r) => {
+      const c = getComputedStyle(r);
+      return [c.backgroundColor, c.borderTopWidth, c.borderBottomWidth, c.boxShadow].join(' ');
+    }),
+  );
   expect(look.length).toBe(3);
   expect(new Set(look)).toEqual(new Set(['rgba(0, 0, 0, 0) 0px 0px none']));
   const chats = page.getByRole('radiogroup', { name: 'New chats' });
@@ -110,8 +117,13 @@ test('sidebar build rows keep their places at 240, 300 and 400px', async ({ page
   await expect(spec).toBeVisible();
   let ends: number[] | null = null;
   for (const w of [240, 300, 400]) {
-    await page.evaluate((w) => document.querySelector<HTMLElement>('.workbench')!.style.setProperty('--sidebar-w', `${w}px`), w);
-    await expect.poll(() => page.locator('.sidebar').evaluate((n) => Math.round(n.getBoundingClientRect().width))).toBe(w);
+    await page.evaluate(
+      (w) => document.querySelector<HTMLElement>('.workbench')!.style.setProperty('--sidebar-w', `${w}px`),
+      w,
+    );
+    await expect
+      .poll(() => page.locator('.sidebar').evaluate((n) => Math.round(n.getBoundingClientRect().width)))
+      .toBe(w);
     const side = (await page.locator('.sidebar').boundingBox())!;
     await expect(spec.locator('.lr-desc')).toContainText('Writing spec');
     await expect(spec.locator('.lr-trail .chat-run')).toHaveCount(0);
@@ -129,7 +141,13 @@ test('sidebar build rows keep their places at 240, 300 and 400px', async ({ page
     ends ??= at;
     const cut = await spec.evaluate((n) => {
       const label = n.querySelector<HTMLElement>('.lr-label')!;
-      return { label: label.scrollWidth > label.clientWidth + 1, desc: (() => { const d = n.querySelector<HTMLElement>('.lr-desc')!; return d.clientWidth - parseFloat(getComputedStyle(d).paddingLeft); })() };
+      return {
+        label: label.scrollWidth > label.clientWidth + 1,
+        desc: (() => {
+          const d = n.querySelector<HTMLElement>('.lr-desc')!;
+          return d.clientWidth - parseFloat(getComputedStyle(d).paddingLeft);
+        })(),
+      };
     });
     if (cut.label) expect(cut.desc, `description at ${w}px`).toBeLessThanOrEqual(1);
   }
@@ -197,10 +215,14 @@ test('the Show control moves and picks with the arrow keys', async ({ page }) =>
 // 28px and run the full width of the chat; folds are 22px rows.
 test('the chat has no cards and flat rows', async ({ page }) => {
   await screens['chat-tools'](page);
-  const style = (sel: string) => page.locator(sel).first().evaluate((n) => {
-    const s = getComputedStyle(n);
-    return { border: s.borderTopWidth, radius: s.borderTopLeftRadius, shadow: s.boxShadow };
-  });
+  const style = (sel: string) =>
+    page
+      .locator(sel)
+      .first()
+      .evaluate((n) => {
+        const s = getComputedStyle(n);
+        return { border: s.borderTopWidth, radius: s.borderTopLeftRadius, shadow: s.boxShadow };
+      });
   expect(await style('.brief')).toEqual({ border: '0px', radius: '0px', shadow: 'none' });
   expect((await style('.tr-tasks')).border).toBe('0px');
   expect((await style('.cp-card')).shadow).toBe('none');
@@ -239,7 +261,9 @@ test('wiki rows highlight their full width, More included, with a bare icon 8px 
   expect(await row.evaluate((n) => getComputedStyle(n).backgroundColor)).toBe(hover);
   expect(await row.locator('.lr-acts').evaluate((n) => getComputedStyle(n).backgroundColor)).toBe(hover);
   const icon = row.locator('.lr-icon');
-  expect(await icon.evaluate((n) => [getComputedStyle(n).backgroundColor, getComputedStyle(n).width].join(' '))).toBe('rgba(0, 0, 0, 0) 16px');
+  expect(await icon.evaluate((n) => [getComputedStyle(n).backgroundColor, getComputedStyle(n).width].join(' '))).toBe(
+    'rgba(0, 0, 0, 0) 16px',
+  );
   const i = (await icon.boundingBox())!;
   const l = (await row.locator('.lr-label').boundingBox())!;
   expect(Math.round(l.x - i.x - i.width)).toBe(8);
@@ -264,12 +288,14 @@ test('menu items are 26px with labels on one edge', async ({ page }) => {
   await codexList(page, 'Meetings', [...wiki, ...tasks, ...meetings]);
   await page.locator('.codex-head').getByRole('button', { name: 'More' }).click();
   const items = page.getByRole('menu').getByRole('menuitem');
-  const xs = await items.evaluateAll((els) => els.map((el) => {
-    const label = [...el.childNodes].find((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim());
-    const r = document.createRange();
-    r.selectNodeContents(label!);
-    return [Math.round(r.getBoundingClientRect().left), (el as HTMLElement).offsetHeight];
-  }));
+  const xs = await items.evaluateAll((els) =>
+    els.map((el) => {
+      const label = [...el.childNodes].find((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim());
+      const r = document.createRange();
+      r.selectNodeContents(label!);
+      return [Math.round(r.getBoundingClientRect().left), (el as HTMLElement).offsetHeight];
+    }),
+  );
   expect(xs.length).toBeGreaterThan(3);
   expect(new Set(xs.map(([x]) => x)).size).toBe(1);
   expect(new Set(xs.map(([, h]) => h))).toEqual(new Set([26]));
@@ -314,10 +340,14 @@ test('wiki shows a search field and claim rows show More only on hover', async (
   await expect(claim.getByRole('button', { name: 'More' })).toBeHidden();
   await claim.hover();
   await expect(claim.getByRole('button', { name: 'More' })).toBeVisible();
-  await expect(page.locator('.wk-item .lr').filter({ hasText: 'A hotfix' }).getByRole('button', { name: 'Approve' })).toBeVisible();
+  await expect(
+    page.locator('.wk-item .lr').filter({ hasText: 'A hotfix' }).getByRole('button', { name: 'Approve' }),
+  ).toBeVisible();
 });
 
-test('Source control puts the message, title and section chevrons on one edge and every row label on another', async ({ page }) => {
+test('Source control puts the message, title and section chevrons on one edge and every row label on another', async ({
+  page,
+}) => {
   await screens['source-control'](page);
   const x = (l: Locator) => l.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().x)));
   const title = (await x(page.locator('.scm-head .sh-label')))[0];

@@ -19,7 +19,10 @@ const title = (r: ItemRow, field: HistoryEntry['field']) => {
 export function historyOf(r: ItemRow): HistoryEntry[] {
   const times = parseTimes(r.field_times);
   return (['status', 'at', 'assignee'] as const)
-    .flatMap((field) => { const at = times[field]; return typeof at === 'number' && at > 0 && Number.isFinite(at) ? [{ field, title: title(r, field), at }] : []; })
+    .flatMap((field) => {
+      const at = times[field];
+      return typeof at === 'number' && at > 0 && Number.isFinite(at) ? [{ field, title: title(r, field), at }] : [];
+    })
     .sort((a, b) => b.at - a.at);
 }
 

@@ -5,7 +5,11 @@ import type { ChatEvent } from '../../../shared/protocol.js';
 import { errText } from '../../../shared/util.js';
 import { loadSettings } from '../settings.js';
 
-export const HUB = process.env.ASSISTANT_HUB ?? (existsSync(path.join(os.homedir(), '.agentview/assistant/assistant.db')) ? 'http://localhost:7790' : loadSettings().hubUrl || 'http://localhost:7790');
+export const HUB =
+  process.env.ASSISTANT_HUB ??
+  (existsSync(path.join(os.homedir(), '.agentview/assistant/assistant.db'))
+    ? 'http://localhost:7790'
+    : loadSettings().hubUrl || 'http://localhost:7790');
 
 type Param = { name: string; mode: 'always'; fallback: string } | { name: string; mode: 'flag' | 'positive' };
 type Route = { timeout: number; body?: boolean; params?: Param[] | 'all' };
@@ -45,7 +49,11 @@ function query(params: Param[], search: URLSearchParams): string {
 }
 
 // The hub's JSON goes through as text: a sync page of a thousand rows is not parsed and serialised again here.
-export async function assistantRoute(method: string, url: URL, body: () => Promise<string>): Promise<{ status: number; text: string }> {
+export async function assistantRoute(
+  method: string,
+  url: URL,
+  body: () => Promise<string>,
+): Promise<{ status: number; text: string }> {
   const route = url.pathname.slice('/api/assistant'.length);
   const key = `${method} ${route}`;
   const entry = Object.hasOwn(ROUTES, key) ? ROUTES[key] : undefined;
@@ -67,8 +75,17 @@ export async function assistantRoute(method: string, url: URL, body: () => Promi
   }
 }
 
-export type HubRow = { id: string; profile: 'work' | 'personal'; deleted: boolean; updated_at: number } & Record<string, unknown>;
-export type HubChange = { table: string; id: string; profile: 'work' | 'personal'; updated_at: number; fields: Record<string, string | number | null> };
+export type HubRow = { id: string; profile: 'work' | 'personal'; deleted: boolean; updated_at: number } & Record<
+  string,
+  unknown
+>;
+export type HubChange = {
+  table: string;
+  id: string;
+  profile: 'work' | 'personal';
+  updated_at: number;
+  fields: Record<string, string | number | null>;
+};
 
 const rows = new Map<string, Map<string, HubRow>>();
 let since = 0;
@@ -87,14 +104,26 @@ export const mirrored = (table: string): HubRow[] => [...(rows.get(table)?.value
 
 const KEPT = new Set(['items', 'meetings', 'actions', 'jobs', 'pages', 'facts']);
 
-export function applyHubChanges(into: Map<string, Map<string, HubRow>>, changes: { table: string; id: string; profile: HubRow['profile']; deleted: boolean; updated_at: number; fields: Record<string, unknown> }[]) {
+export function applyHubChanges(
+  into: Map<string, Map<string, HubRow>>,
+  changes: {
+    table: string;
+    id: string;
+    profile: HubRow['profile'];
+    deleted: boolean;
+    updated_at: number;
+    fields: Record<string, unknown>;
+  }[],
+) {
   for (const c of changes) {
     if (!KEPT.has(c.table)) continue;
     const key = `${c.profile}:${c.id}`;
     if (c.deleted) into.get(c.table)?.delete(key);
     else {
       if (!into.has(c.table)) into.set(c.table, new Map());
-      into.get(c.table)!.set(key, { ...c.fields, id: c.id, profile: c.profile, deleted: false, updated_at: c.updated_at });
+      into
+        .get(c.table)!
+        .set(key, { ...c.fields, id: c.id, profile: c.profile, deleted: false, updated_at: c.updated_at });
     }
   }
 }
@@ -126,21 +155,36 @@ export async function hubGet<T>(path: string): Promise<T> {
 }
 
 export async function hubPush(changes: HubChange[]) {
-  const resp = await fetch(`${HUB}/sync`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ since, changes }), signal: AbortSignal.timeout(15_000) });
+  const resp = await fetch(`${HUB}/sync`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ since, changes }),
+    signal: AbortSignal.timeout(15_000),
+  });
   if (!resp.ok) throw new Error(`Hub returned HTTP ${resp.status}: ${await resp.text()}`);
   // The reply holds the hub's changes since the mirror's version, so the mirror keeps them.
   applyPage((await resp.json()) as Page);
 }
 
 export async function hubShipped(post: { profile: string; title: string; repo: string; url: string }) {
-  const resp = await fetch(`${HUB}/wiki/shipped`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(post), signal: AbortSignal.timeout(15_000) });
+  const resp = await fetch(`${HUB}/wiki/shipped`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(post),
+    signal: AbortSignal.timeout(15_000),
+  });
   if (!resp.ok) throw new Error(`Hub returned HTTP ${resp.status}: ${await resp.text()}`);
 }
 
 // Tells the hub which claims a chat was shown; the use count only feeds the stale rule, so a failure is dropped.
 export function hubUsed(profile: string, ids: string[]) {
   if (!ids.length) return;
-  void fetch(`${HUB}/wiki/used`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ profile, ids }), signal: AbortSignal.timeout(15_000) }).catch(() => undefined);
+  void fetch(`${HUB}/wiki/used`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ profile, ids }),
+    signal: AbortSignal.timeout(15_000),
+  }).catch(() => undefined);
 }
 
 const LEARN_EVENTS = 60;
@@ -148,9 +192,26 @@ const LEARN_CHARS = 2000;
 
 // The last user and assistant messages of a chat, cut to what the hub reads for a learning pass.
 export const learnEvents = (events: ChatEvent[]) =>
-  events.flatMap((e) => (e.kind === 'user' || e.kind === 'assistant' ? [{ id: e.id, kind: e.kind, text: e.text.slice(0, LEARN_CHARS), at: e.at }] : [])).slice(-LEARN_EVENTS);
+  events
+    .flatMap((e) =>
+      e.kind === 'user' || e.kind === 'assistant'
+        ? [{ id: e.id, kind: e.kind, text: e.text.slice(0, LEARN_CHARS), at: e.at }]
+        : [],
+    )
+    .slice(-LEARN_EVENTS);
 
-export async function hubLearn(post: { chat: string; title: string; folder: string; profile: string; events: ReturnType<typeof learnEvents> }) {
-  const resp = await fetch(`${HUB}/wiki/learn`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(post), signal: AbortSignal.timeout(10 * 60_000) });
+export async function hubLearn(post: {
+  chat: string;
+  title: string;
+  folder: string;
+  profile: string;
+  events: ReturnType<typeof learnEvents>;
+}) {
+  const resp = await fetch(`${HUB}/wiki/learn`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(post),
+    signal: AbortSignal.timeout(10 * 60_000),
+  });
   if (!resp.ok) throw new Error(`Hub returned HTTP ${resp.status}: ${await resp.text()}`);
 }

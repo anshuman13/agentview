@@ -4,13 +4,18 @@ import { CODE_LANGS } from '../../../shared/text/codeLangs';
 import { diffLines, highlightLines, kindOf, parserFor } from './code/codeHighlight';
 
 type Case = { lang: string; code: string; expect: [string, string][] };
-const cases: Case[] = JSON.parse(readFileSync(new URL('../../../shared/fixtures/code-colors.json', import.meta.url), 'utf8'));
+const cases: Case[] = JSON.parse(
+  readFileSync(new URL('../../../shared/fixtures/code-colors.json', import.meta.url), 'utf8'),
+);
 
 // The kind of every character of code, or null where it is plain.
 async function kinds(c: Case): Promise<(string | null)[]> {
   const p = await parserFor(c.lang);
   expect(p).not.toBeNull();
-  return highlightLines(c.code, p!).flatMap((l, n) => [...(n ? [null] : []), ...l.flatMap((s) => [...s.text].map(() => kindOf(s.cls)))]);
+  return highlightLines(c.code, p!).flatMap((l, n) => [
+    ...(n ? [null] : []),
+    ...l.flatMap((s) => [...s.text].map(() => kindOf(s.cls))),
+  ]);
 }
 
 describe('code colors match the shared fixture', () => {
@@ -30,7 +35,11 @@ describe('code colors match the shared fixture', () => {
 describe('limits and diffs', () => {
   it('leaves very long text plain', async () => {
     const big = `{"a": "${'x'.repeat(150_000)}"}`;
-    expect(highlightLines(big, (await parserFor('json'))!).flat().every((s) => !s.cls)).toBe(true);
+    expect(
+      highlightLines(big, (await parserFor('json'))!)
+        .flat()
+        .every((s) => !s.cls),
+    ).toBe(true);
   });
 
   it('colours diff lines by kind', () => {

@@ -12,7 +12,8 @@ export const rememberQuery = (list: string[], q: string) => remember(list, q);
 export const rememberOpen = (list: string[], key: string) => remember(list, key);
 
 export function parseRecent(json: string | null | undefined): SearchRecent {
-  const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string').slice(0, RECENT_CAP) : []);
+  const strings = (v: unknown) =>
+    Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string').slice(0, RECENT_CAP) : [];
   try {
     const v = JSON.parse(json || '{}');
     return { queries: strings(v?.queries), opened: strings(v?.opened) };

@@ -10,16 +10,20 @@ beforeEach(() => {
   db = openDb(':memory:');
 });
 
-const ch = (o: Record<string, unknown>) => ({ table: 'items', id: 'item1', profile: 'work' as const, updated_at: 1000, fields: {}, ...o }) as any;
+const ch = (o: Record<string, unknown>) =>
+  ({ table: 'items', id: 'item1', profile: 'work' as const, updated_at: 1000, fields: {}, ...o }) as any;
 const item = (id = 'item1') => pullChanges(db, 0).changes.find((c) => c.id === id);
 
 describe('sync', () => {
-
   it('keeps the dismissals of two devices on a brief, whichever syncs last', () => {
     const brief = (o: Record<string, unknown>) => ch({ table: 'briefs', id: 'slack:1', ...o });
     applyChanges(db, [brief({ fields: { kind: 'slack', dismissed: null } })]);
-    applyChanges(db, [brief({ updated_at: 3000, fields: { dismissed: '+b\t3000' }, field_times: { dismissed: 3000 } })]);
-    applyChanges(db, [brief({ updated_at: 2000, fields: { dismissed: '+a\t2000' }, field_times: { dismissed: 2000 } })]);
+    applyChanges(db, [
+      brief({ updated_at: 3000, fields: { dismissed: '+b\t3000' }, field_times: { dismissed: 3000 } }),
+    ]);
+    applyChanges(db, [
+      brief({ updated_at: 2000, fields: { dismissed: '+a\t2000' }, field_times: { dismissed: 2000 } }),
+    ]);
     expect(pullChanges(db, 0).changes.find((c) => c.id === 'slack:1')?.fields.dismissed).toBe('+a\t2000\n+b\t3000');
   });
 
@@ -37,7 +41,9 @@ describe('sync', () => {
   it('an apply that changes nothing does not bump the version', () => {
     applyChanges(db, [ch({ fields: { title: 'Item 1' }, field_times: { title: 1000 } })]);
     const version = pullChanges(db, 0).version;
-    expect(applyChanges(db, [ch({ updated_at: 500, fields: { title: 'Old' }, field_times: { title: 500 } })]).applied).toBe(0);
+    expect(
+      applyChanges(db, [ch({ updated_at: 500, fields: { title: 'Old' }, field_times: { title: 500 } })]).applied,
+    ).toBe(0);
     expect(pullChanges(db, 0).version).toBe(version);
     expect(pullChanges(db, version)).toEqual({ version, changes: [], hasMore: false });
   });
@@ -69,7 +75,10 @@ describe('sync', () => {
   });
 
   it('pulls everything for a since past the hub version, as after a restore', () => {
-    applyChanges(db, [ch({ id: 'item1', fields: { title: 'Item 1' } }), ch({ id: 'item2', fields: { title: 'Item 2' } })]);
+    applyChanges(db, [
+      ch({ id: 'item1', fields: { title: 'Item 1' } }),
+      ch({ id: 'item2', fields: { title: 'Item 2' } }),
+    ]);
     const first = pullChanges(db, 500, 1);
     expect(first.changes.map((c) => c.id)).toEqual(['item1']);
     expect(first.hasMore).toBe(true);
@@ -92,7 +101,10 @@ describe('sync', () => {
   });
 
   it('applies the valid changes of a batch and returns the invalid one as rejected', () => {
-    const out = exchange(db, 0, [ch({ id: 'ok', fields: { title: 'fine' } }), ch({ id: 'bad', fields: { nope: 'x' } })]);
+    const out = exchange(db, 0, [
+      ch({ id: 'ok', fields: { title: 'fine' } }),
+      ch({ id: 'bad', fields: { nope: 'x' } }),
+    ]);
     expect(out.changes.map((c) => c.id)).toEqual(['ok']);
     expect(out.rejected).toEqual([{ table: 'items', id: 'bad', reason: 'Invalid field nope for table items' }]);
   });

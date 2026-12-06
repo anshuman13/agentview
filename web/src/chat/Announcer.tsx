@@ -15,7 +15,16 @@ export function Announcer() {
     was.current = running;
   }, [running]);
   useEffect(() => {
-    if (ask) setText(ask.kind === 'question' ? `${label} asks: ${ask.questions[0]?.question ?? ''}` : `${label} asks for permission: ${ask.title}`);
+    if (ask)
+      setText(
+        ask.kind === 'question'
+          ? `${label} asks: ${ask.questions[0]?.question ?? ''}`
+          : `${label} asks for permission: ${ask.title}`,
+      );
   }, [ask?.id]);
-  return <div className="sr-only" role="status">{text}</div>;
+  return (
+    <div className="sr-only" role="status">
+      {text}
+    </div>
+  );
 }

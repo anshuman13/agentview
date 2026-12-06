@@ -3,15 +3,23 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 // WCAG contrast of the text, focus and outline roles in both themes of tokens.css (docs/design/accessibility.md).
-const css = readFileSync(fileURLToPath(new URL('./tokens.css', import.meta.url)), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+const css = readFileSync(fileURLToPath(new URL('./tokens.css', import.meta.url)), 'utf8').replace(
+  /\/\*[\s\S]*?\*\//g,
+  '',
+);
 
-const blocks = (selector: RegExp) => [...css.matchAll(selector)].map((m) => css.slice(m.index!, css.indexOf('\n}', m.index!)));
-const vars = (block: string) => Object.fromEntries([...block.matchAll(/(--[a-z0-9-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
+const blocks = (selector: RegExp) =>
+  [...css.matchAll(selector)].map((m) => css.slice(m.index!, css.indexOf('\n}', m.index!)));
+const vars = (block: string) =>
+  Object.fromEntries([...block.matchAll(/(--[a-z0-9-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]));
 
 // Shared :root blocks, then the theme block, then the :root blocks after it that alias theme values.
 function theme(name: 'dark' | 'light') {
   const roots = blocks(/^:root \{/gm);
-  const v: Record<string, string> = { ...vars(roots[0]), ...vars(blocks(new RegExp(`^:root\\[data-theme='${name}'\\] \\{`, 'gm'))[0]) };
+  const v: Record<string, string> = {
+    ...vars(roots[0]),
+    ...vars(blocks(new RegExp(`^:root\\[data-theme='${name}'\\] \\{`, 'gm'))[0]),
+  };
   for (const b of roots.slice(1)) Object.assign(v, vars(b));
   const resolve = (token: string): string => {
     let value = v[token];
@@ -23,7 +31,9 @@ function theme(name: 'dark' | 'light') {
 }
 
 const luminance = (hex: string) => {
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  const [r, g, b] = [1, 3, 5]
+    .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 };
 const contrast = (a: string, b: string) => {
@@ -47,10 +57,14 @@ describe('token contrast', () => {
   for (const name of ['dark', 'light'] as const) {
     const color = theme(name);
     it(`text roles reach 4.5:1 on every surface in ${name}`, () => {
-      for (const fg of TEXT) for (const bg of SURFACES) expect(contrast(color(fg), color(bg)), `${fg} on ${bg} in ${name}`).toBeGreaterThanOrEqual(4.5);
+      for (const fg of TEXT)
+        for (const bg of SURFACES)
+          expect(contrast(color(fg), color(bg)), `${fg} on ${bg} in ${name}`).toBeGreaterThanOrEqual(4.5);
     });
     it(`body text reaches 4.5:1 on every list colour in ${name}`, () => {
-      for (const fg of ['--fg', '--fg-muted']) for (const bg of LISTS) expect(contrast(color(fg), color(bg)), `${fg} on ${bg} in ${name}`).toBeGreaterThanOrEqual(4.5);
+      for (const fg of ['--fg', '--fg-muted'])
+        for (const bg of LISTS)
+          expect(contrast(color(fg), color(bg)), `${fg} on ${bg} in ${name}`).toBeGreaterThanOrEqual(4.5);
     });
     it(`the focus ring reaches 3:1 on --surf-bg in ${name}`, () => {
       expect(contrast(color('--focus'), color('--surf-bg'))).toBeGreaterThanOrEqual(3);

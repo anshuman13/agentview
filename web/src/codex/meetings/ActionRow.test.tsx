@@ -7,7 +7,8 @@ vi.mock('../data', () => ({ ...data, useAssistantStore: () => ({}) }));
 
 const { ActionRow } = await import('./ActionRow');
 
-const row = (at: number) => ({ id: 'a1', profile: 'work', title: 'Send the rollout plan', status: 'open', at }) as ItemRow;
+const row = (at: number) =>
+  ({ id: 'a1', profile: 'work', title: 'Send the rollout plan', status: 'open', at }) as ItemRow;
 const render = (r: ItemRow) => renderToStaticMarkup(<ActionRow row={r} />);
 
 describe('ActionRow', () => {

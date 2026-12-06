@@ -14,7 +14,15 @@ export type Filter = 'all' | Profile;
 export const FILTER_LABEL: Record<Filter, string> = { all: 'All', work: 'Work', personal: 'Personal' };
 
 // The list, filter and open page, meeting or task are shared by the sidebar on desktop and the drawer on the phone.
-export type View = { list: List; filter: Filter; open: string | null; anchor: string | null; person: string | null; series: string | null; tag: string | null };
+export type View = {
+  list: List;
+  filter: Filter;
+  open: string | null;
+  anchor: string | null;
+  person: string | null;
+  series: string | null;
+  tag: string | null;
+};
 
 let weekReturn = false;
 
@@ -32,12 +40,19 @@ function saveSpot(list: List) {
   const at = document.activeElement as HTMLElement | null;
   const scroller = at?.closest<HTMLElement>('.wk-scroll, .as-scroll');
   if (!at || !scroller) return;
-  spot = { list, scroll: scroller.scrollTop, index: [...scroller.querySelectorAll(FOCUSABLE)].indexOf(at), text: at.textContent ?? '' };
+  spot = {
+    list,
+    scroll: scroller.scrollTop,
+    index: [...scroller.querySelectorAll(FOCUSABLE)].indexOf(at),
+    text: at.textContent ?? '',
+  };
 }
 
 export function useSpotBack(scroller: RefObject<HTMLElement | null>, list: List) {
   useLayoutEffect(() => {
-    const s = spot, el = scroller.current, top = takeScroll(`${list}:${view.filter}`);
+    const s = spot,
+      el = scroller.current,
+      top = takeScroll(`${list}:${view.filter}`);
     spot = null;
     if (el && top !== null) el.scrollTop = top;
     if (!s || s.list !== list || !el) return;
@@ -62,11 +77,11 @@ export const setView = (patch: Partial<View>) => {
     track(`list:${next.list === 'today' ? 'overview' : next.list}`);
     spot = null;
     clearScroll(view.list);
-  }
-  else if (!depth(view) && depth(next)) {
+  } else if (!depth(view) && depth(next)) {
     saveSpot(view.list);
   }
-  document.documentElement.dataset.nav = depth(next) > depth(view) ? 'push' : depth(next) < depth(view) ? 'pop' : 'switch';
+  document.documentElement.dataset.nav =
+    depth(next) > depth(view) ? 'push' : depth(next) < depth(view) ? 'pop' : 'switch';
   view = next;
   subs.forEach((f) => f());
 };
@@ -114,7 +129,8 @@ export function takeWeekReturn() {
   return w;
 }
 type MeetingRef = { profile: string; id: string };
-export const openMeeting = (m: MeetingRef) => setView({ list: 'meetings', open: rowKey(m), person: null, series: null, tag: null });
+export const openMeeting = (m: MeetingRef) =>
+  setView({ list: 'meetings', open: rowKey(m), person: null, series: null, tag: null });
 // The meeting whose notes field takes focus when its page opens from the row's Notes item; the page clears it.
 let notesFor: string | null = null;
 export const openMeetingNotes = (m: MeetingRef) => {
@@ -122,7 +138,9 @@ export const openMeetingNotes = (m: MeetingRef) => {
   openMeeting(m);
 };
 export const notesFocusFor = (key: string) => notesFor === key;
-export const clearNotesFocus = () => { notesFor = null; };
+export const clearNotesFocus = () => {
+  notesFor = null;
+};
 // A transcript search hit opens its meeting with the transcript unfolded and searched for the query; the page takes it once.
 let transcriptAt: { key: string; query: string } | null = null;
 export const openMeetingAt = (m: MeetingRef, query: string) => {
@@ -130,32 +148,58 @@ export const openMeetingAt = (m: MeetingRef, query: string) => {
   openMeeting(m);
 };
 export const transcriptQueryFor = (key: string) => (transcriptAt?.key === key ? transcriptAt.query : '');
-export const clearTranscriptQuery = () => { transcriptAt = null; };
-export const openTask = (t: MeetingRef) => setView({ list: 'tasks', open: rowKey(t), person: null, series: null, tag: null });
-export const openSeries = (m: Meeting) => setView({ list: 'meetings', series: seriesKey(m.profile, seriesTitleOf(m)), person: null, tag: null });
-export const useView = () => useSyncExternalStore((f) => (subs.add(f), () => subs.delete(f)), () => view);
+export const clearTranscriptQuery = () => {
+  transcriptAt = null;
+};
+export const openTask = (t: MeetingRef) =>
+  setView({ list: 'tasks', open: rowKey(t), person: null, series: null, tag: null });
+export const openSeries = (m: Meeting) =>
+  setView({ list: 'meetings', series: seriesKey(m.profile, seriesTitleOf(m)), person: null, tag: null });
+export const useView = () =>
+  useSyncExternalStore(
+    (f) => (subs.add(f), () => subs.delete(f)),
+    () => view,
+  );
 
 // Tasks shows the day groups (list) or the 7-day board, kept on this device.
 export type TasksLayout = 'list' | 'board';
 const LAYOUT_KEY = 'codex.tasksLayout';
 const storedLayout = (): TasksLayout => {
-  try { return localStorage.getItem(LAYOUT_KEY) === 'board' ? 'board' : 'list'; } catch { return 'list'; }
+  try {
+    return localStorage.getItem(LAYOUT_KEY) === 'board' ? 'board' : 'list';
+  } catch {
+    return 'list';
+  }
 };
 export const tasksLayout = createStore<TasksLayout>(storedLayout());
 export function setTasksLayout(l: TasksLayout) {
   tasksLayout.set(l);
-  try { localStorage.setItem(LAYOUT_KEY, l); } catch { /* private mode */ }
+  try {
+    localStorage.setItem(LAYOUT_KEY, l);
+  } catch {
+    /* private mode */
+  }
 }
 
-export const snackParked = (rows: unknown[]) => toast(rows.length === 1 ? '1 change not synced, edit it to retry' : `${rows.length} changes not synced, edit them to retry`);
-export const copyText = (text: string, done: string) => void copyToClipboard(text).then(() => toast(done), () => toast('Copy failed'));
+export const snackParked = (rows: unknown[]) =>
+  toast(
+    rows.length === 1
+      ? '1 change not synced, edit it to retry'
+      : `${rows.length} changes not synced, edit them to retry`,
+  );
+export const copyText = (text: string, done: string) =>
+  void copyToClipboard(text).then(
+    () => toast(done),
+    () => toast('Copy failed'),
+  );
 
 // Escape (unless a field has focus, or inField is set) goes back from a wiki page or meeting.
 export function useEscapeBack(back: () => void, { inField = false } = {}) {
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null;
-      if (e.key !== 'Escape' || e.defaultPrevented || (!inField && el?.closest('input, textarea, [contenteditable]'))) return;
+      if (e.key !== 'Escape' || e.defaultPrevented || (!inField && el?.closest('input, textarea, [contenteditable]')))
+        return;
       back();
     };
     window.addEventListener('keydown', k);

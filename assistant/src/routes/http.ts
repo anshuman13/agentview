@@ -16,7 +16,12 @@ export class Reply {
   send(status: number, obj: unknown, headers: Record<string, string> = {}) {
     if (this.sent) return;
     this.sent = true;
-    this.settle(new Response(JSON.stringify(obj), { status, headers: { 'Content-Type': 'application/json', ...this.headers, ...headers } }));
+    this.settle(
+      new Response(JSON.stringify(obj), {
+        status,
+        headers: { 'Content-Type': 'application/json', ...this.headers, ...headers },
+      }),
+    );
   }
 
   file(body: Blob) {
@@ -44,7 +49,7 @@ export function send(res: Reply, status: number, obj: unknown, headers: Record<s
 
 export function fail(res: Reply, err: unknown) {
   const message = errText(err);
-  if (message === 'Request body too large') send(res, 413, { error: message }, { 'Connection': 'close' });
+  if (message === 'Request body too large') send(res, 413, { error: message }, { Connection: 'close' });
   else if (err instanceof BadRequest || err instanceof SyncError) send(res, 400, { error: message });
   else send(res, 500, { error: 'internal error' });
 }

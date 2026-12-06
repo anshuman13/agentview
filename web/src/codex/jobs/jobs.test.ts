@@ -9,7 +9,14 @@ group('job schedules', () => {
     expect(parseSchedule(scheduleOf('weekly', 'fri', '16:00'))).toEqual({ kind: 'weekly', day: 'fri', time: '16:00' });
     expect(scheduleOf('hourly', 'mon', '08:00')).toBe('hourly');
   });
-  const shared: { name: string; schedule: string | null; kind: string; day: string; time: string; written: string | null }[] = JSON.parse(readFileSync(new URL('../../../../shared/fixtures/job-schedule.json', import.meta.url), 'utf8'));
+  const shared: {
+    name: string;
+    schedule: string | null;
+    kind: string;
+    day: string;
+    time: string;
+    written: string | null;
+  }[] = JSON.parse(readFileSync(new URL('../../../../shared/fixtures/job-schedule.json', import.meta.url), 'utf8'));
   for (const c of shared) {
     test(`shared with the phone: ${c.name}`, () => {
       const p = parseSchedule(c.schedule);
@@ -68,7 +75,10 @@ group('jobState', () => {
   const run = (status: string) => ({ id: 'r', job_id: 'j', profile: 'work', status, started_at: 1 }) as Run;
   test('one badge in the order Running, Queued, Failed, Off', () => {
     expect(jobState(job, [run('running')], 10, [])).toEqual({ status: 'running' });
-    expect(jobState({ ...job, next_run_at: 5 }, [run('error')], 10, [])).toEqual({ status: 'waiting', reason: 'Queued' });
+    expect(jobState({ ...job, next_run_at: 5 }, [run('error')], 10, [])).toEqual({
+      status: 'waiting',
+      reason: 'Queued',
+    });
     expect(jobState(job, [run('error')], 10, [])).toEqual({ status: 'failed' });
     expect(jobState({ ...job, enabled: 0 }, [run('ok')], 10, [])).toEqual({ status: 'skipped', reason: 'Off' });
     expect(jobState(job, [run('ok')], 10, [])).toBeNull();

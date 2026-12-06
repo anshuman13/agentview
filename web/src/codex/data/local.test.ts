@@ -6,12 +6,25 @@ import { TABLE_FIELDS, type ItemRow } from './sync';
 import { stubGlobal, unstubAllGlobals } from '../../../../testing';
 
 const times = (r: { field_times: string }) => JSON.parse(r.field_times);
-const row = (over: Partial<ItemRow> = {}): ItemRow => ({ ...newCapture('Call the bank', 'task', 'work', 1000), ...over });
+const row = (over: Partial<ItemRow> = {}): ItemRow => ({
+  ...newCapture('Call the bank', 'task', 'work', 1000),
+  ...over,
+});
 
 describe('newCapture', () => {
   it('splits the first line into the title and the rest into the text', () => {
     const r = newCapture('Title\n\n  body line 1\nline 2 \n', 'task', 'personal', 1000);
-    expect(r).toMatchObject({ title: 'Title', text: 'body line 1\nline 2', profile: 'personal', status: 'open', source: 'capture', dirty: 1, version: 0, deleted: 0, updated_at: 1000 });
+    expect(r).toMatchObject({
+      title: 'Title',
+      text: 'body line 1\nline 2',
+      profile: 'personal',
+      status: 'open',
+      source: 'capture',
+      dirty: 1,
+      version: 0,
+      deleted: 0,
+      updated_at: 1000,
+    });
   });
 
   it('cuts a long title at 120 characters and moves the rest to the text', () => {
@@ -70,7 +83,9 @@ describe('patchSQL', () => {
 
   it('sets values and field times in patchable order', () => {
     const p = patchSQL({ status: 'done', title: 'New' })!;
-    expect(p.sql).toBe("title = ?, status = ?, field_times = json_set(field_times, '$.title', max(?, IFNULL(json_extract(field_times, '$.title'), 0) + 1), '$.status', max(?, IFNULL(json_extract(field_times, '$.status'), 0) + 1))");
+    expect(p.sql).toBe(
+      "title = ?, status = ?, field_times = json_set(field_times, '$.title', max(?, IFNULL(json_extract(field_times, '$.title'), 0) + 1), '$.status', max(?, IFNULL(json_extract(field_times, '$.status'), 0) + 1))",
+    );
     expect(p.params(500)).toEqual(['New', 'done', 500, 500]);
   });
 
@@ -83,10 +98,14 @@ describe('patchSQL', () => {
   it('times an edit after the value it replaces when this clock is behind', async () => {
     const { DatabaseSync } = await import('node:sqlite');
     const db = new DatabaseSync(':memory:');
-    db.exec(`CREATE TABLE items (title TEXT, status TEXT, field_times TEXT); INSERT INTO items VALUES ('a', 'open', '{"title":5000}')`);
+    db.exec(
+      `CREATE TABLE items (title TEXT, status TEXT, field_times TEXT); INSERT INTO items VALUES ('a', 'open', '{"title":5000}')`,
+    );
     const p = patchSQL({ title: 'b', status: 'done' })!;
     db.prepare(`UPDATE items SET ${p.sql}`).run(...p.params(2000));
-    expect(JSON.parse((db.prepare('SELECT field_times FROM items').get() as { field_times: string }).field_times)).toEqual({ title: 5001, status: 2000 });
+    expect(
+      JSON.parse((db.prepare('SELECT field_times FROM items').get() as { field_times: string }).field_times),
+    ).toEqual({ title: 5001, status: 2000 });
   });
 });
 
@@ -106,15 +125,23 @@ describe('swapSQL', () => {
     const local = row({ updated_at: 10, field_times: '{"title":10}' });
     const next = edited(local, { title: 'New' }, 20);
     const { sql, params } = swapSQL('items', next, local);
-    expect(sql).toMatch(/^UPDATE items SET version = \?.* WHERE profile = \? AND id = \? AND updated_at = \? AND field_times = \?$/);
+    expect(sql).toMatch(
+      /^UPDATE items SET version = \?.* WHERE profile = \? AND id = \? AND updated_at = \? AND field_times = \?$/,
+    );
     expect(params.slice(-4)).toEqual([local.profile, local.id, 10, '{"title":10}']);
     expect(params[cols.indexOf('title')]).toBe('New');
     expect(params[cols.indexOf('updated_at')]).toBe(20);
   });
 
   it('turns missing fields into null and uses the table columns', () => {
-    const { sql, params } = swapSQL('jobs', { id: 'j', profile: 'work', version: 1, updated_at: 3, deleted: 0, field_times: '{}', dirty: 0 }, undefined);
-    expect(sql).toContain('INSERT OR IGNORE INTO jobs (version, updated_at, deleted, field_times, name, schedule, prompt, enabled, next_run_at, tools, repo, quiet, account, provider, dirty, profile, id)');
+    const { sql, params } = swapSQL(
+      'jobs',
+      { id: 'j', profile: 'work', version: 1, updated_at: 3, deleted: 0, field_times: '{}', dirty: 0 },
+      undefined,
+    );
+    expect(sql).toContain(
+      'INSERT OR IGNORE INTO jobs (version, updated_at, deleted, field_times, name, schedule, prompt, enabled, next_run_at, tools, repo, quiet, account, provider, dirty, profile, id)',
+    );
     expect(params).toEqual([1, 3, 0, '{}', null, null, null, null, null, null, null, null, null, null, 0, 'work', 'j']);
   });
 });
@@ -135,7 +162,10 @@ describe('LocalStore', () => {
   it('dispose clears the sync interval and removes the global listeners', async () => {
     vi.useFakeTimers();
     const listeners = new Set<unknown>();
-    const target = { addEventListener: (_: string, fn: unknown) => listeners.add(fn), removeEventListener: (_: string, fn: unknown) => listeners.delete(fn) };
+    const target = {
+      addEventListener: (_: string, fn: unknown) => listeners.add(fn),
+      removeEventListener: (_: string, fn: unknown) => listeners.delete(fn),
+    };
     stubGlobal('window', target);
     stubGlobal('document', { ...target, visibilityState: 'visible' });
     const { LocalStore } = await import('./local');
@@ -150,7 +180,9 @@ describe('LocalStore', () => {
   it('pulls everything again when a synced table is new', async () => {
     const { DatabaseSync } = await import('node:sqlite');
     const db = new DatabaseSync(':memory:');
-    const create = (t: string) => `CREATE TABLE ${t} (id TEXT NOT NULL, profile TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL,
+    const create = (
+      t: string,
+    ) => `CREATE TABLE ${t} (id TEXT NOT NULL, profile TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL,
       deleted INTEGER NOT NULL DEFAULT 0, field_times TEXT NOT NULL DEFAULT '{}', ${TABLE_FIELDS[t].join(', ')}, dirty INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (profile, id));`;
     db.exec(`CREATE TABLE sync_state (key TEXT PRIMARY KEY, value TEXT);
       INSERT INTO sync_state VALUES ('since', '50'), ('meeting_link_repulled', '1'), ('sample_cleared', '1'), ('sample_repulled', '1');`);

@@ -2,7 +2,11 @@ export type ClaimButton = 'reject' | 'approve' | 'confirm' | 'more';
 export type ClaimMenuItem = 'edit' | 'cite' | 'contest' | 'resolve' | 'retire' | 'restore';
 
 // At most two controls per claim row. Stale wins over proposed, proposed over the menu; a proposed claim has no menu.
-export function claimActions(state: string | null | undefined, contested: boolean, { stale = false, editing = false, contesting = false } = {}): { buttons: ClaimButton[]; menu: ClaimMenuItem[] } {
+export function claimActions(
+  state: string | null | undefined,
+  contested: boolean,
+  { stale = false, editing = false, contesting = false } = {},
+): { buttons: ClaimButton[]; menu: ClaimMenuItem[] } {
   const menu: ClaimMenuItem[] = [];
   if (!editing) menu.push('edit');
   menu.push('cite');
@@ -14,7 +18,13 @@ export function claimActions(state: string | null | undefined, contested: boolea
   return { buttons: ['more'], menu };
 }
 
-type Link = { id: string; profile: string; deleted?: number | boolean; state?: string | null; superseded_by?: string | null };
+type Link = {
+  id: string;
+  profile: string;
+  deleted?: number | boolean;
+  state?: string | null;
+  superseded_by?: string | null;
+};
 
 // The current claim a proposal that replaces id should supersede: id itself, or the claim at the end of its superseded_by chain.
 // A link to a claim that is not live is not followed, as in currentClaim. Null when id is not live, and on a loop.

@@ -16,17 +16,42 @@ const COLUMNS: TableColumn<Cost>[] = [
 ];
 type Person = { name: string; role: string };
 const PEOPLE: TableColumn<Person>[] = [
-  { key: 'name', header: 'Name', render: (r) => <Inline gap="8"><Avatar name={r.name} size="sm" />{r.name}</Inline> },
+  {
+    key: 'name',
+    header: 'Name',
+    render: (r) => (
+      <Inline gap="8">
+        <Avatar name={r.name} size="sm" />
+        {r.name}
+      </Inline>
+    ),
+  },
   { key: 'role', header: 'Role' },
 ];
 
 export default function TableDemo() {
   return (
     <>
-      <Story label="md"><Table label="Costs per month" columns={COLUMNS} rows={ROWS} rowKey={(r) => r.month} /></Story>
-      <Story label="sm"><Table size="sm" label="Costs per month" columns={COLUMNS} rows={ROWS} rowKey={(r) => r.month} /></Story>
-      <Story label="pressable"><Table label="People" columns={PEOPLE} rows={[{ name: 'Kari Nordmann', role: 'Lead' }, { name: 'Ola Hansen', role: 'Design' }]} onRow={() => {}} /></Story>
-      <Story label="empty"><Table label="Costs per month" columns={COLUMNS} rows={[]} empty="No costs yet" /></Story>
+      <Story label="md">
+        <Table label="Costs per month" columns={COLUMNS} rows={ROWS} rowKey={(r) => r.month} />
+      </Story>
+      <Story label="sm">
+        <Table size="sm" label="Costs per month" columns={COLUMNS} rows={ROWS} rowKey={(r) => r.month} />
+      </Story>
+      <Story label="pressable">
+        <Table
+          label="People"
+          columns={PEOPLE}
+          rows={[
+            { name: 'Kari Nordmann', role: 'Lead' },
+            { name: 'Ola Hansen', role: 'Design' },
+          ]}
+          onRow={() => {}}
+        />
+      </Story>
+      <Story label="empty">
+        <Table label="Costs per month" columns={COLUMNS} rows={[]} empty="No costs yet" />
+      </Story>
     </>
   );
 }

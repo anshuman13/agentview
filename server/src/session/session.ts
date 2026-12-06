@@ -1,6 +1,16 @@
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
-import type { Account, Provider, ChatEvent, RewindPreview, RunOp, ServerMessage, ServerState, SessionInfo, SubVia } from '../../../shared/protocol.js';
+import type {
+  Account,
+  Provider,
+  ChatEvent,
+  RewindPreview,
+  RunOp,
+  ServerMessage,
+  ServerState,
+  SessionInfo,
+  SubVia,
+} from '../../../shared/protocol.js';
 import type { AgentDriver, AgentHost, AskOptions, Cron, DriverFactory, History, TurnResult } from '../agent/types.js';
 import { resumePrompt, type Stopped } from './resume.js';
 import { Approvals } from './approvals.js';
@@ -77,16 +87,43 @@ export class AgentSession implements AgentHost {
   private sent: Pick<SessionInfo, 'commands' | 'mcp'> | null = null;
   // How the /clear that left the queue started, until the provider reports the new session id.
   private clearing: SubVia | null = null;
-  constructor(public cwd: string, driver: DriverFactory, sessionId: string | null = null) {
+  constructor(
+    public cwd: string,
+    driver: DriverFactory,
+    sessionId: string | null = null,
+  ) {
     this.state = {
-      session: { id: this.id, sessionId, model: null, effort: 'medium', cwd, running: false, permissionMode: 'auto', apiKeySource: null, models: [], commands: SESSION_COMMANDS, cache: null, context: null, compacting: false, stopping: false, mcp: [], pr: null, account: 'main', accounts: [] },
+      session: {
+        id: this.id,
+        sessionId,
+        model: null,
+        effort: 'medium',
+        cwd,
+        running: false,
+        permissionMode: 'auto',
+        apiKeySource: null,
+        models: [],
+        commands: SESSION_COMMANDS,
+        cache: null,
+        context: null,
+        compacting: false,
+        stopping: false,
+        mcp: [],
+        pr: null,
+        account: 'main',
+        accounts: [],
+      },
       status: 'Idle',
       events: [],
       pending: [],
       recentFiles: [],
     };
     this.approvals = new Approvals(this.state, (m) => this.emit(m));
-    this.log = new EventLog(this.state, (m) => this.emit(m), (ev) => this.pushEvent(ev));
+    this.log = new EventLog(
+      this.state,
+      (m) => this.emit(m),
+      (ev) => this.pushEvent(ev),
+    );
     this.driver = driver(this);
     this.state.session.provider = this.driver.provider;
     this.state.session.capabilities = this.driver.capabilities;
@@ -148,7 +185,15 @@ export class AgentSession implements AgentHost {
   }
 
   system(text: string, error?: boolean, reset?: number, from?: string) {
-    this.pushEvent({ id: randomUUID(), kind: 'system', text, at: Date.now(), ...(error && { error }), ...(reset && { reset }), ...(from && { from }) });
+    this.pushEvent({
+      id: randomUUID(),
+      kind: 'system',
+      text,
+      at: Date.now(),
+      ...(error && { error }),
+      ...(reset && { reset }),
+      ...(from && { from }),
+    });
   }
 
   setStatus(text: string, { done, next }: { done?: string; next?: string[] } = {}) {
@@ -167,7 +212,9 @@ export class AgentSession implements AgentHost {
 
   private setResumeCommand() {
     const { sessionId, account } = this.state.session;
-    this.state.session.resumeCommand = sessionId ? this.resumeLine(this.driver.provider, this.cwd, sessionId, account) : null;
+    this.state.session.resumeCommand = sessionId
+      ? this.resumeLine(this.driver.provider, this.cwd, sessionId, account)
+      : null;
   }
 
   setSession(patch: Partial<SessionInfo>) {
@@ -177,8 +224,13 @@ export class AgentSession implements AgentHost {
       if (oldId) this.onSubChat(patch.sessionId, oldId, this.clearing);
       this.clearing = null;
     }
-    if (patch.running !== undefined && patch.running !== wasRunning) patch = { ...patch, turn: patch.running ? { startedAt: Date.now(), tokens: 0 } : null };
-    this.state.session = { ...this.state.session, ...patch, ...(patch.commands && { commands: withSessionCommands(patch.commands, this.driver.capabilities.forkAt) }) };
+    if (patch.running !== undefined && patch.running !== wasRunning)
+      patch = { ...patch, turn: patch.running ? { startedAt: Date.now(), tokens: 0 } : null };
+    this.state.session = {
+      ...this.state.session,
+      ...patch,
+      ...(patch.commands && { commands: withSessionCommands(patch.commands, this.driver.capabilities.forkAt) }),
+    };
     if ('sessionId' in patch || 'account' in patch || 'provider' in patch) this.setResumeCommand();
     if (patch.sessionId) this.runs.bind(this.id, patch.sessionId);
     if (wasRunning && patch.running === false) this.driver.settled();
@@ -186,8 +238,12 @@ export class AgentSession implements AgentHost {
     const last = this.sent;
     const now = (this.sent = { commands, mcp });
     // Commands and MCP tool lists are large, so they go only when a patch set them to something new.
-    const changed = (key: 'commands' | 'mcp') => !last || (key in patch && now[key] !== last[key] && JSON.stringify(now[key]) !== JSON.stringify(last[key]));
-    this.emit({ type: 'session', session: { ...rest, ...(changed('commands') && { commands }), ...(changed('mcp') && { mcp }) } });
+    const changed = (key: 'commands' | 'mcp') =>
+      !last || (key in patch && now[key] !== last[key] && JSON.stringify(now[key]) !== JSON.stringify(last[key]));
+    this.emit({
+      type: 'session',
+      session: { ...rest, ...(changed('commands') && { commands }), ...(changed('mcp') && { mcp }) },
+    });
   }
 
   noteFile(rel: string, source: 'tool' | 'watcher') {
@@ -295,7 +351,8 @@ export class AgentSession implements AgentHost {
 
   blocked(toolUseId: string, tool: string, reason: string) {
     const rule = blockedRule(this.log.get(toolUseId), tool);
-    if (rule) this.pushEvent({ id: `${toolUseId}:blocked`, kind: 'blocked', rule, reason, allowed: false, at: Date.now() });
+    if (rule)
+      this.pushEvent({ id: `${toolUseId}:blocked`, kind: 'blocked', rule, reason, allowed: false, at: Date.now() });
   }
 
   async allowBlocked(id: string) {
@@ -308,7 +365,10 @@ export class AgentSession implements AgentHost {
   }
 
   private reportFindings(input: unknown) {
-    void saveFindings(this.cwd, this.reviewTarget ?? 'local', parseFindings(input)).then((review) => this.emit({ type: 'findings', review }), () => {});
+    void saveFindings(this.cwd, this.reviewTarget ?? 'local', parseFindings(input)).then(
+      (review) => this.emit({ type: 'findings', review }),
+      () => {},
+    );
   }
 
   sendPrompt(text: string, id: string = randomUUID(), voice = false) {
@@ -327,14 +387,22 @@ export class AgentSession implements AgentHost {
       }
     }
     const specReview = name === SPEC_REVIEW_COMMAND && /^\S+$/.test(args);
-    const asPrompt = name === 'code-review' || name === SKETCH_COMMAND.name || name === DIAGRAM_COMMAND.name || specReview;
+    const asPrompt =
+      name === 'code-review' || name === SKETCH_COMMAND.name || name === DIAGRAM_COMMAND.name || specReview;
     if (name && !asPrompt && this.driver.command(name, args)) return;
     this.reviewTarget = reviewTarget(text) ?? this.reviewTarget;
     if (!name) this.driver.setLean?.(Boolean(this.runs.buildFor(this.id)));
     this.begin();
     if (name === 'code-review' && /^\d*$/.test(args)) this.driver.review(args ? Number(args) : 'local', id);
     else {
-      const prompt = name === SKETCH_COMMAND.name ? sketchPrompt(args) : name === DIAGRAM_COMMAND.name ? diagramPrompt(args) : specReview ? specReviewPrompt(args) : expandChatMentions(text, this.transcriptPath);
+      const prompt =
+        name === SKETCH_COMMAND.name
+          ? sketchPrompt(args)
+          : name === DIAGRAM_COMMAND.name
+            ? diagramPrompt(args)
+            : specReview
+              ? specReviewPrompt(args)
+              : expandChatMentions(text, this.transcriptPath);
       this.driver.send(prompt, id);
     }
   }
@@ -365,7 +433,12 @@ export class AgentSession implements AgentHost {
   async rewindPreview(id: string): Promise<RewindPreview> {
     const r = await this.driver.rewind(id, true);
     if (!r.canRewind) return { error: r.error ?? 'No checkpoint for that prompt' };
-    return { files: (r.filesChanged ?? []).map((f) => path.relative(this.cwd, f)), insertions: r.insertions ?? 0, deletions: r.deletions ?? 0, ...(r.note && { note: r.note }) };
+    return {
+      files: (r.filesChanged ?? []).map((f) => path.relative(this.cwd, f)),
+      insertions: r.insertions ?? 0,
+      deletions: r.deletions ?? 0,
+      ...(r.note && { note: r.note }),
+    };
   }
 
   // A new session holding this chat up to and with one reply, or the whole chat without one.

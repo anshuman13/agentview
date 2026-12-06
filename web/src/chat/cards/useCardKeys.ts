@@ -1,7 +1,11 @@
 import { useEffect, useRef, type RefObject } from 'react';
 
 // Key presses for a pending card: the first card takes them, any other only while focus is inside it.
-export function useCardKeys(ref: RefObject<HTMLElement | null>, first: boolean, onKey: (key: string) => boolean | void) {
+export function useCardKeys(
+  ref: RefObject<HTMLElement | null>,
+  first: boolean,
+  onKey: (key: string) => boolean | void,
+) {
   const cb = useRef(onKey);
   cb.current = onKey;
   useEffect(() => {

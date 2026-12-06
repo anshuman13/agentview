@@ -12,7 +12,10 @@ vi.mock('../../sessions/openChat', () => ({ ...chats, showChat }));
 vi.mock('../../ui/overlays/Menu', () => ({
   ...menu,
   Menu: ({ children }: { children: ReactNode }) => <>{children}</>,
-  MenuItem: (p: ComponentProps<typeof RealItem>) => { items.push(p); return <RealItem {...p} />; },
+  MenuItem: (p: ComponentProps<typeof RealItem>) => {
+    items.push(p);
+    return <RealItem {...p} />;
+  },
 }));
 const { ClaimMenu } = await import('./ClaimMenu');
 
@@ -21,7 +24,9 @@ const actions = { edit: noop, cite: noop, contest: noop, resolve: noop, retire: 
 const render = (added_by: string, setOpen = noop) => {
   items.length = 0;
   const fact = { id: 'f1', profile: 'work', text: 'Ship small diffs', at: null, added_by } as Fact;
-  return renderToStaticMarkup(<ClaimMenu fact={fact} items={['edit', 'retire']} actions={actions} open setOpen={setOpen} />);
+  return renderToStaticMarkup(
+    <ClaimMenu fact={fact} items={['edit', 'retire']} actions={actions} open setOpen={setOpen} />,
+  );
 };
 
 describe('ClaimMenu', () => {

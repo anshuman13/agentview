@@ -2,7 +2,20 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAssistantStore, useAssistantData, useCodex } from '../data';
 import { rowKey } from '../data/sync';
 import { listOf, othersOf, type Meeting } from '../data/wiki/wiki';
-import { actionCount, actionsOf, isEvent, isSolo, meetingState, myActions, pageMeta, peopleOf, pinsOf, seriesMeetings, seriesOf, seriesTitleOf } from '../data/meetings/meetings';
+import {
+  actionCount,
+  actionsOf,
+  isEvent,
+  isSolo,
+  meetingState,
+  myActions,
+  pageMeta,
+  peopleOf,
+  pinsOf,
+  seriesMeetings,
+  seriesOf,
+  seriesTitleOf,
+} from '../data/meetings/meetings';
 import { useMinute } from '../tasks/split';
 import { Button, IconButton, SectionHeader, toast } from '../../ui';
 import { safeHref } from '../../ui/util';
@@ -65,19 +78,30 @@ export function MeetingPage({ m }: { m: Meeting }) {
     <div className="wk narrow">
       <header className="wk-head">
         <IconButton icon="arrow-left" label="Back" onClick={back} />
-        <Button variant="ghost" small onClick={back}>{event ? 'Event' : 'Meetings'}</Button>
+        <Button variant="ghost" small onClick={back}>
+          {event ? 'Event' : 'Meetings'}
+        </Button>
       </header>
       <div className="wk-scroll">
         <article className="mt-page">
           <div className="mt-title">
-            <SectionHeader label={meetingTitle(m)} meta={(
-              <>
-                {state === 'live' && link && !event
-                  ? <Button variant="primary" small icon="device-camera-video" href={link} target="_blank">Join</Button>
-                  : <Button variant="primary" small icon="edit" onClick={takeNotes}>Notes</Button>}
-                <MeetingMenu m={m} all={all} state={state} deleteNotes={deleteNotes} />
-              </>
-            )} />
+            <SectionHeader
+              label={meetingTitle(m)}
+              meta={
+                <>
+                  {state === 'live' && link && !event ? (
+                    <Button variant="primary" small icon="device-camera-video" href={link} target="_blank">
+                      Join
+                    </Button>
+                  ) : (
+                    <Button variant="primary" small icon="edit" onClick={takeNotes}>
+                      Notes
+                    </Button>
+                  )}
+                  <MeetingMenu m={m} all={all} state={state} deleteNotes={deleteNotes} />
+                </>
+              }
+            />
           </div>
           {meta && <p className="mt-meta">{meta}</p>}
           {state !== 'done' && <StateLine m={m} now={now} />}
@@ -101,7 +125,21 @@ export function MeetingPage({ m }: { m: Meeting }) {
           )}
 
           {!event && <SectionHeader label="More" open={moreOpen} onToggle={() => setMoreOpen(!moreOpen)} />}
-          {!event && moreOpen && <MeetingMore m={m} all={all} state={state} prior={prior} family={family} people={people} decisions={decisions} others={others} count={count} transcript={transcript} talkers={talkers} />}
+          {!event && moreOpen && (
+            <MeetingMore
+              m={m}
+              all={all}
+              state={state}
+              prior={prior}
+              family={family}
+              people={people}
+              decisions={decisions}
+              others={others}
+              count={count}
+              transcript={transcript}
+              talkers={talkers}
+            />
+          )}
         </article>
       </div>
     </div>

@@ -1,4 +1,13 @@
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  symlinkSync,
+  utimesSync,
+  writeFileSync,
+} from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'bun:test';
@@ -91,7 +100,10 @@ describe('renameSketch and deleteSketch', () => {
     writeFileSync(path.join(dir, 'b.html'), 'b');
     writeFileSync(path.join(tmp, 'x.html'), 'x');
     symlinkSync(path.join(tmp, 'x.html'), path.join(dir, 'link.html'));
-    expect(await renameSketch(tmp, 'a.html', 'login v2')).toEqual({ name: 'login v2.html', path: '.claude/sketches/login v2.html' });
+    expect(await renameSketch(tmp, 'a.html', 'login v2')).toEqual({
+      name: 'login v2.html',
+      path: '.claude/sketches/login v2.html',
+    });
     expect(readFileSync(path.join(dir, 'login v2.html'), 'utf8')).toBe('a');
     await expect(renameSketch(tmp, 'b.html', 'login v2.html')).rejects.toThrow('exists');
     await expect(renameSketch(tmp, 'b.html', '../x')).rejects.toThrow('Not a valid');
@@ -117,7 +129,10 @@ describe('searchFiles', () => {
     execFileSync('git', ['init', '-q'], { cwd: tmp });
     const { hits, more } = await searchFiles(tmp, 'needle');
     expect(more).toBe(false);
-    expect(hits).toEqual([{ path: 'notes.md', line: 1, text: 'a needle here' }, { path: 'src/a.ts', line: 2, text: 'const Needle = 2;' }]);
+    expect(hits).toEqual([
+      { path: 'notes.md', line: 1, text: 'a needle here' },
+      { path: 'src/a.ts', line: 2, text: 'const Needle = 2;' },
+    ]);
   });
 
   it('caps the hits at 200 and ignores short queries', async () => {

@@ -13,7 +13,11 @@ export type SearchRow = {
 };
 
 const lower = (s: string | null | undefined) => (s ?? '').toLowerCase();
-const tagList = (tags: string | null | undefined) => lower(tags).split(/\s+/).filter(Boolean).map((t) => t.replace(/^#/, ''));
+const tagList = (tags: string | null | undefined) =>
+  lower(tags)
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((t) => t.replace(/^#/, ''));
 
 const atMs = (at: SearchRow['at']) => {
   if (at == null || at === '') return null;
@@ -27,11 +31,18 @@ const GROUP: Record<string, number> = { unassigned: 1, note: 2, done: 3 };
 const group = (status: string | null | undefined) => GROUP[status ?? ''] ?? 0;
 
 const byDue = (a: SearchRow, b: SearchRow) => {
-  const x = atMs(a.at), y = atMs(b.at);
+  const x = atMs(a.at),
+    y = atMs(b.at);
   return x == null ? (y == null ? 0 : 1) : y == null ? -1 : x - y;
 };
 
-const IS: Record<string, string[]> = { open: ['open', 'suggested'], done: ['done', 'dismissed'], note: ['note'], review: ['suggested'], unassigned: ['unassigned'] };
+const IS: Record<string, string[]> = {
+  open: ['open', 'suggested'],
+  done: ['done', 'dismissed'],
+  note: ['note'],
+  review: ['suggested'],
+  unassigned: ['unassigned'],
+};
 const DUE = ['today', 'overdue', 'week'];
 
 export type Query = { words: string[]; tags: string[]; people: string[]; is: string[]; due: string[] };
@@ -40,9 +51,11 @@ export type Query = { words: string[]; tags: string[]; people: string[]; is: str
 export function parseQuery(query: string): Query {
   const q: Query = { words: [], tags: [], people: [], is: [], due: [] };
   for (const w of lower(query).split(/\s+/).filter(Boolean)) {
-    if (w.startsWith('#')) { if (w.length > 1) q.tags.push(w.slice(1)); }
-    else if (w.startsWith('@')) { if (w.length > 1) q.people.push(w.slice(1)); }
-    else if (w.startsWith('is:') && Object.hasOwn(IS, w.slice(3))) q.is.push(w.slice(3));
+    if (w.startsWith('#')) {
+      if (w.length > 1) q.tags.push(w.slice(1));
+    } else if (w.startsWith('@')) {
+      if (w.length > 1) q.people.push(w.slice(1));
+    } else if (w.startsWith('is:') && Object.hasOwn(IS, w.slice(3))) q.is.push(w.slice(3));
     else if (w.startsWith('due:') && DUE.includes(w.slice(4))) q.due.push(w.slice(4));
     else q.words.push(w);
   }
@@ -68,7 +81,11 @@ const passes = (q: Query, row: SearchRow, now: number) => {
   if (!q.is.every((v) => IS[v].includes(row.status ?? ''))) return false;
   if (!q.due.length) return true;
   const at = atMs(row.at);
-  return row.status === 'open' && at != null && q.due.every((d) => (d === 'overdue' ? overdue(row, now) : at < dueBefore(d, now)));
+  return (
+    row.status === 'open' &&
+    at != null &&
+    q.due.every((d) => (d === 'overdue' ? overdue(row, now) : at < dueBefore(d, now)))
+  );
 };
 
 export function searchTasks<T extends SearchRow>(rows: T[], query: string, now = Date.now()): T[] {
@@ -90,7 +107,12 @@ export function searchTasks<T extends SearchRow>(rows: T[], query: string, now =
     scored.push({ row, group: group(row.status), tier });
   }
   return scored
-    .sort((a, b) => a.group - b.group || a.tier - b.tier || (a.group <= 1 ? byDue(a.row, b.row) : (b.row.updated_at ?? 0) - (a.row.updated_at ?? 0)))
+    .sort(
+      (a, b) =>
+        a.group - b.group ||
+        a.tier - b.tier ||
+        (a.group <= 1 ? byDue(a.row, b.row) : (b.row.updated_at ?? 0) - (a.row.updated_at ?? 0)),
+    )
     .map((s) => s.row);
 }
 
@@ -109,7 +131,8 @@ export function matchHits(text: string | null | undefined, query: string): numbe
 }
 
 // A meeting, wiki page or job hit's snippet: only when its title has none of the plain words, as a task hit's.
-export const hitSnippet = (title: string, words: string[], ...texts: (string | null | undefined)[]) => (matchHits(title, words.join(' ')).length ? '' : snippet(words, ...texts));
+export const hitSnippet = (title: string, words: string[], ...texts: (string | null | undefined)[]) =>
+  matchHits(title, words.join(' ')).length ? '' : snippet(words, ...texts);
 
 // A query's plain words marked in a task's title; when the title has none, the marked snippet of its text, people, source or #tags.
 // #tag, @person and is:/due: tokens are never marked. title is the text the row shows (its trimmed title, else first text line, else Untitled).
@@ -117,12 +140,27 @@ export function searchMarks(row: SearchRow, query: string, title = shownTitle(ro
   const words = parseQuery(query).words;
   const plain = words.join(' ');
   const hits = matchHits(title, plain);
-  const text = hits.length || !words.length ? '' : snippet(words, row.text, row.people, row.source, tagList(row.tags).map((t) => `#${t}`).join(' '));
+  const text =
+    hits.length || !words.length
+      ? ''
+      : snippet(
+          words,
+          row.text,
+          row.people,
+          row.source,
+          tagList(row.tags)
+            .map((t) => `#${t}`)
+            .join(' '),
+        );
   return { title: hits, snip: text ? { text, hits: matchHits(text, plain) } : null };
 }
 
 // What a search hit is, in the task row's words: due and day come from the client's date formatting.
-export function hitState(row: SearchRow, now: number, fmt: { due: (at: number) => string; day: (at: number) => string }): string | null {
+export function hitState(
+  row: SearchRow,
+  now: number,
+  fmt: { due: (at: number) => string; day: (at: number) => string },
+): string | null {
   if (row.status === 'done' || row.status === 'dismissed') return `Done ${fmt.day(row.updated_at ?? 0)}`;
   if (row.status === 'note') return 'Note';
   if (row.status === 'suggested') return 'To review';

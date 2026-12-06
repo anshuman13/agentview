@@ -13,8 +13,17 @@ type Rpc = { request<T>(method: string, params: unknown): Promise<T> };
 
 // The receiver threads of a thread's spawned agents, by id; one that cannot be read is left out.
 export async function receiverThreads(rpc: Rpc, thread: Thread): Promise<Record<string, Thread>> {
-  const ids = thread.turns.flatMap((t) => t.items.flatMap((i) => (i.type === 'collabAgentToolCall' && i.tool === 'spawnAgent' ? i.receiverThreadIds : [])));
-  const read = await Promise.all(ids.map((threadId) => rpc.request<{ thread: Thread }>('thread/read', { threadId, includeTurns: true }).then((r) => r.thread, () => null)));
+  const ids = thread.turns.flatMap((t) =>
+    t.items.flatMap((i) => (i.type === 'collabAgentToolCall' && i.tool === 'spawnAgent' ? i.receiverThreadIds : [])),
+  );
+  const read = await Promise.all(
+    ids.map((threadId) =>
+      rpc.request<{ thread: Thread }>('thread/read', { threadId, includeTurns: true }).then(
+        (r) => r.thread,
+        () => null,
+      ),
+    ),
+  );
   return Object.fromEntries(read.flatMap((t) => (t ? [[t.id, t]] : [])));
 }
 
@@ -30,7 +39,15 @@ export function mergeThreads(threads: Thread[], saved: SavedSession[]): SavedSes
   const listed = threads.map((t): SavedSession => {
     const own = ours.get(t.id);
     ours.delete(t.id);
-    return { sessionId: t.id, title: own?.title || t.name || t.preview, cwd: t.cwd, gitBranch: t.gitInfo?.branch ?? null, lastModified: t.updatedAt * 1000, ...(t.createdAt && { createdAt: t.createdAt * 1000 }), provider: 'codex' };
+    return {
+      sessionId: t.id,
+      title: own?.title || t.name || t.preview,
+      cwd: t.cwd,
+      gitBranch: t.gitInfo?.branch ?? null,
+      lastModified: t.updatedAt * 1000,
+      ...(t.createdAt && { createdAt: t.createdAt * 1000 }),
+      provider: 'codex',
+    };
   });
   return [...listed, ...ours.values()];
 }
@@ -41,22 +58,36 @@ export async function listThreads(rpc: Rpc, limit = 200): Promise<Thread[]> {
 }
 
 export async function readThread(rpc: Rpc, threadId: string): Promise<ChatEvent[] | null> {
-  const { thread } = await rpc.request<{ thread: Thread }>('thread/read', { threadId, includeTurns: true }).catch(() => ({ thread: null }));
+  const { thread } = await rpc
+    .request<{ thread: Thread }>('thread/read', { threadId, includeTurns: true })
+    .catch(() => ({ thread: null }));
   return thread ? threadEvents(thread, rpc) : null;
 }
 
 export async function codexList(): Promise<SavedSession[]> {
   const saved = await codexSessions();
-  const threads = await codexAdmin().then(listThreads).catch(() => null);
+  const threads = await codexAdmin()
+    .then(listThreads)
+    .catch(() => null);
   return threads ? mergeThreads(threads, saved) : saved;
 }
 
 // Codex thread ids are UUIDv7; Claude session ids are v4.
 export const isCodexId = (id: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-7/.test(id);
 
-export const codexArchive = (id: string) => codexAdmin().then((rpc) => rpc.request('thread/archive', { threadId: id })).then(() => true, () => false);
+export const codexArchive = (id: string) =>
+  codexAdmin()
+    .then((rpc) => rpc.request('thread/archive', { threadId: id }))
+    .then(
+      () => true,
+      () => false,
+    );
 
-export const codexRead = (id: string) => codexAdmin().then((rpc) => readThread(rpc, id), () => null);
+export const codexRead = (id: string) =>
+  codexAdmin().then(
+    (rpc) => readThread(rpc, id),
+    () => null,
+  );
 
 export const CODEX_SESSIONS = path.join(process.env.CODEX_HOME || path.join(os.homedir(), '.codex'), 'sessions');
 
@@ -65,14 +96,30 @@ async function rollouts(dir: string): Promise<string[]> {
   return entries.filter((f) => f.endsWith('.jsonl')).map((f) => path.join(dir, f));
 }
 
-const parse = (line: string) => { try { return JSON.parse(line); } catch { return null; } };
+const parse = (line: string) => {
+  try {
+    return JSON.parse(line);
+  } catch {
+    return null;
+  }
+};
 
 // One rollout line as a hit when it is a prompt or reply that holds every word.
 export function rolloutHit(line: string, words: string[], sessionId: string): MessageHit | null {
   const o = parse(line);
   const p = o?.payload;
-  if (o?.type !== 'response_item' || p?.type !== 'message' || (p.role !== 'user' && p.role !== 'assistant') || !Array.isArray(p.content)) return null;
-  const text = p.content.map((c: { text?: unknown }) => (typeof c?.text === 'string' ? c.text : '')).join('\n').replace(/\s+/g, ' ').trim();
+  if (
+    o?.type !== 'response_item' ||
+    p?.type !== 'message' ||
+    (p.role !== 'user' && p.role !== 'assistant') ||
+    !Array.isArray(p.content)
+  )
+    return null;
+  const text = p.content
+    .map((c: { text?: unknown }) => (typeof c?.text === 'string' ? c.text : ''))
+    .join('\n')
+    .replace(/\s+/g, ' ')
+    .trim();
   if (!text || text.startsWith('<')) return null;
   const low = text.toLowerCase();
   if (!words.every((w) => low.includes(w))) return null;

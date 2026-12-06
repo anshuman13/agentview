@@ -15,8 +15,22 @@ export default function QuickPickDemo() {
   const trigger = useRef<HTMLButtonElement>(null);
   return (
     <Story label="list, current, disabled item">
-      <Button ref={trigger} onClick={() => setOpen(true)}>Model: {value}</Button>
-      {open && <QuickPick title="Model" items={items} current={value} anchor={trigger.current?.getBoundingClientRect()} onPick={(v) => { setValue(v); setOpen(false); }} onClose={() => setOpen(false)} />}
+      <Button ref={trigger} onClick={() => setOpen(true)}>
+        Model: {value}
+      </Button>
+      {open && (
+        <QuickPick
+          title="Model"
+          items={items}
+          current={value}
+          anchor={trigger.current?.getBoundingClientRect()}
+          onPick={(v) => {
+            setValue(v);
+            setOpen(false);
+          }}
+          onClose={() => setOpen(false)}
+        />
+      )}
     </Story>
   );
 }

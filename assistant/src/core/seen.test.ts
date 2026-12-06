@@ -12,7 +12,9 @@ beforeEach(() => {
 });
 
 const item = (id: string, fields: Record<string, unknown>, age = 0) =>
-  applyChanges(db, [{ table: 'items', id, profile: 'work', updated_at: NOW - age * DAY, fields: { status: 'open', ...fields } } as any]);
+  applyChanges(db, [
+    { table: 'items', id, profile: 'work', updated_at: NOW - age * DAY, fields: { status: 'open', ...fields } } as any,
+  ]);
 
 test('sameAsk needs two shared words that cover most of the shorter title', () => {
   expect(sameAsk('Review the gateway PR', 'Review gateway PR for Kim')).toBe(true);
@@ -42,7 +44,15 @@ test('keeps asks and promises apart and checks the person when both have one', (
 });
 
 test('skips other profiles and remembers added items', () => {
-  applyChanges(db, [{ table: 'items', id: 'p:1', profile: 'personal', updated_at: NOW, fields: { status: 'open', title: 'Send the budget sheet' } } as any]);
+  applyChanges(db, [
+    {
+      table: 'items',
+      id: 'p:1',
+      profile: 'personal',
+      updated_at: NOW,
+      fields: { status: 'open', title: 'Send the budget sheet' },
+    } as any,
+  ]);
   const seen = seenItems(db, 'work', NOW);
   expect(seen.known('slack:x', 'Send the budget sheet', null)).toBe(false);
   seen.add('slack:x', 'Send the budget sheet', null);
@@ -51,7 +61,16 @@ test('skips other profiles and remembers added items', () => {
 
 test('matches unassigned meeting actions however old, not long-deleted ones', () => {
   item('action:a', { source: 'action', title: 'Create the Slack channel for prompts', status: 'unassigned' }, 40);
-  applyChanges(db, [{ table: 'items', id: 'action:b', profile: 'work', updated_at: NOW - 40 * DAY, deleted: true, fields: { status: 'unassigned', title: 'Book the offsite venue' } } as any]);
+  applyChanges(db, [
+    {
+      table: 'items',
+      id: 'action:b',
+      profile: 'work',
+      updated_at: NOW - 40 * DAY,
+      deleted: true,
+      fields: { status: 'unassigned', title: 'Book the offsite venue' },
+    } as any,
+  ]);
   const seen = seenItems(db, 'work', NOW);
   expect(seen.known('slack:x', 'Create Slack channel for prompts', 'Kim')).toBe(true);
   expect(seen.known('slack:y', 'Book offsite venue', null)).toBe(false);

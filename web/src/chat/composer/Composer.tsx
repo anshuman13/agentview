@@ -55,16 +55,21 @@ export const Composer = memo(function Composer() {
   const mirror = useRef<HTMLDivElement>(null);
   const wantCaret = useRef<number | null>(null);
   const popId = useId();
-  const [full, setFull] = useDraft(chat, sessionId, () => { h.setHist(null); setPick(null); });
+  const [full, setFull] = useDraft(chat, sessionId, () => {
+    h.setHist(null);
+    setPick(null);
+  });
   const { body: text, marks } = splitMarks(full);
-  const setText: Dispatch<SetStateAction<string>> = (next) => setFull((f) => {
-    const s = splitMarks(f);
-    return joinMarks(typeof next === 'function' ? next(s.body) : next, s.marks);
-  });
-  const setMarks = (change: (marks: string[]) => string[]) => setFull((f) => {
-    const s = splitMarks(f);
-    return joinMarks(s.body, change(s.marks));
-  });
+  const setText: Dispatch<SetStateAction<string>> = (next) =>
+    setFull((f) => {
+      const s = splitMarks(f);
+      return joinMarks(typeof next === 'function' ? next(s.body) : next, s.marks);
+    });
+  const setMarks = (change: (marks: string[]) => string[]) =>
+    setFull((f) => {
+      const s = splitMarks(f);
+      return joinMarks(s.body, change(s.marks));
+    });
   const h = usePromptHistory(chat);
   const ac = useAutocomplete(text, caret);
   const dictate = useDictation(text, setText);
@@ -102,14 +107,30 @@ export const Composer = memo(function Composer() {
     setFull(next);
   };
   const { submit } = useSubmit({
-    text: (elements.length || comments.length) && !ac.shell ? withComments(withElements(full, elements), comments) : full, setText: setFull, shell: ac.shell, uploading,
-    clear: () => { wantCaret.current = 0; setFull(''); setElements([]); setComments([]); },
-    sentHistory: h.sentHistory, setSentHistory: h.setSentHistory, clearHistoryStep: () => h.setHist(null),
+    text:
+      (elements.length || comments.length) && !ac.shell ? withComments(withElements(full, elements), comments) : full,
+    setText: setFull,
+    shell: ac.shell,
+    uploading,
+    clear: () => {
+      wantCaret.current = 0;
+      setFull('');
+      setElements([]);
+      setComments([]);
+    },
+    sentHistory: h.sentHistory,
+    setSentHistory: h.setSentHistory,
+    clearHistoryStep: () => h.setHist(null),
   });
 
   const [quick, setQuick] = useState(0);
-  useEffect(() => { if (quick) submit(); }, [quick]);
-  const reply = (t: string) => { applyFull(t); setQuick((n) => n + 1); };
+  useEffect(() => {
+    if (quick) submit();
+  }, [quick]);
+  const reply = (t: string) => {
+    applyFull(t);
+    setQuick((n) => n + 1);
+  };
 
   useComposerEvents({ ta, wantCaret, setText, setPick, root, canEffort });
 
@@ -121,18 +142,38 @@ export const Composer = memo(function Composer() {
       <BackgroundShells />
       {asked && !running && !waiting && !typed && (
         <div className="cp-quick" role="group" aria-label="Quick replies">
-          {asked.split('\n').map((t) => <Button key={t} small icon={QUICK_REPLIES.includes(t) ? undefined : 'reply'} onClick={() => reply(t)}>{t}</Button>)}
+          {asked.split('\n').map((t) => (
+            <Button key={t} small icon={QUICK_REPLIES.includes(t) ? undefined : 'reply'} onClick={() => reply(t)}>
+              {t}
+            </Button>
+          ))}
         </div>
       )}
       <div
         ref={ac.card}
         className={`cp-card${ac.shell ? ' shell' : ''}`}
         onDragOver={(e) => e.dataTransfer.types.includes('Files') && e.preventDefault()}
-        onDrop={(e) => { if (e.dataTransfer.files.length) { e.preventDefault(); void attach([...e.dataTransfer.files]); } }}
+        onDrop={(e) => {
+          if (e.dataTransfer.files.length) {
+            e.preventDefault();
+            void attach([...e.dataTransfer.files]);
+          }
+        }}
       >
-        <AttachmentsBar marks={marks} remove={(i) => setMarks((l) => l.filter((_, j) => j !== i))} elements={elements} drop={(i) => setElements((l) => l.filter((_, j) => j !== i))} comments={comments} dropComment={(i) => setComments((l) => l.filter((_, j) => j !== i))} />
+        <AttachmentsBar
+          marks={marks}
+          remove={(i) => setMarks((l) => l.filter((_, j) => j !== i))}
+          elements={elements}
+          drop={(i) => setElements((l) => l.filter((_, j) => j !== i))}
+          comments={comments}
+          dropComment={(i) => setComments((l) => l.filter((_, j) => j !== i))}
+        />
         <div className="cp-text">
-          <div ref={mirror} className="cp-mirror" aria-hidden><span className="cp-typed">{text}</span><span className="cp-ghost">{ghost}</span>{ghost && <kbd className="cp-key">Tab</kbd>}</div>
+          <div ref={mirror} className="cp-mirror" aria-hidden>
+            <span className="cp-typed">{text}</span>
+            <span className="cp-ghost">{ghost}</span>
+            {ghost && <kbd className="cp-key">Tab</kbd>}
+          </div>
           <TextField
             bare
             multiline
@@ -145,17 +186,38 @@ export const Composer = memo(function Composer() {
             aria-activedescendant={ac.open ? `${popId}-${ac.sel}` : undefined}
             placeholder={placeholderFor(label, running, waiting, compacting)}
             spellCheck={!ac.shell}
-            onChange={(e) => { setText(e.target.value); setCaret(e.target.selectionStart); }}
+            onChange={(e) => {
+              setText(e.target.value);
+              setCaret(e.target.selectionStart);
+            }}
             onSelect={(e) => setCaret(e.currentTarget.selectionStart)}
             onKeyDown={onKeyDown}
-            onPaste={(e) => { if (e.clipboardData.files.length) { e.preventDefault(); void attach([...e.clipboardData.files]); } }}
+            onPaste={(e) => {
+              if (e.clipboardData.files.length) {
+                e.preventDefault();
+                void attach([...e.clipboardData.files]);
+              }
+            }}
           />
         </div>
-        <ComposerFoot uploading={uploading} typed={typed} shell={ac.shell} setPick={setPick} attach={attach} dictate={dictate} submit={submit} />
+        <ComposerFoot
+          uploading={uploading}
+          typed={typed}
+          shell={ac.shell}
+          setPick={setPick}
+          attach={attach}
+          dictate={dictate}
+          submit={submit}
+        />
       </div>
       <ComposerStats hint={ac.shell ? 'Runs in the terminal' : ''} />
       {ac.open && (
-        <Listbox ref={ac.pop} id={popId} className="cp-pop" aria-label={ac.trigger?.kind === 'command' ? 'Commands' : 'Files'}>
+        <Listbox
+          ref={ac.pop}
+          id={popId}
+          className="cp-pop"
+          aria-label={ac.trigger?.kind === 'command' ? 'Commands' : 'Files'}
+        >
           <PopItems items={ac.items} kind={ac.trigger?.kind} popId={popId} sel={ac.sel} choose={choose} />
         </Listbox>
       )}

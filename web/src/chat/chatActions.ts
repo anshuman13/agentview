@@ -8,7 +8,8 @@ import type { MemoryFile } from './cards/memoryLogic';
 import { toast } from '../ui';
 
 // Puts text into the composer; the composer listens.
-export const insertText = (text: string) => window.dispatchEvent(new CustomEvent('agentview:insert', { detail: { text } }));
+export const insertText = (text: string) =>
+  window.dispatchEvent(new CustomEvent('agentview:insert', { detail: { text } }));
 
 // The turn whose tool calls each host shows (the desktop rail, the phone's work tab), so the tools button can toggle.
 export const shownWork = createStore<Record<string, string | null>>({});
@@ -16,7 +17,8 @@ export const setShownWork = (host: string, turn: string | null) => shownWork.pat
 export const workShown = (turn: string) => Object.values(shownWork.get()).includes(turn);
 
 // Opens one turn's tool calls in their own tab, or closes them when that turn's are already shown; the workbench listens.
-export const toggleWork = (turn: string) => window.dispatchEvent(new CustomEvent(workShown(turn) ? 'close-work' : 'open-work', { detail: turn }));
+export const toggleWork = (turn: string) =>
+  window.dispatchEvent(new CustomEvent(workShown(turn) ? 'close-work' : 'open-work', { detail: turn }));
 
 // Side chat (like Claude desktop's): forks this chat into the column beside it, so a question does not land in the
 // running chat. The server views the fork once it starts; the original moves back to the main column.
@@ -60,9 +62,14 @@ export async function forgetMemory(file: MemoryFile, restored: () => void) {
     toast('Could not forget the memory');
     return false;
   }
-  toast('Memory forgotten', { undo: () => {
-    restoreMemory(file.path, removed).then(() => restored(), () => toast('Could not restore the memory'));
-  } });
+  toast('Memory forgotten', {
+    undo: () => {
+      restoreMemory(file.path, removed).then(
+        () => restored(),
+        () => toast('Could not restore the memory'),
+      );
+    },
+  });
   return true;
 }
 
@@ -85,10 +92,13 @@ export const compact = () => send({ type: 'prompt', text: '/compact' });
 export const stopTask = (toolUseId: string) => send({ type: 'stop_task', toolUseId });
 export const clearShells = () => send({ type: 'clear_shells' });
 export const rewindFiles = (id: string) => send({ type: 'rewind', id });
-export const answerPermission = (id: string, allow: boolean, always?: boolean, chat?: string) => send({ type: 'permission', id, allow, always }, chat);
-export const answerQuestion = (id: string, answers: Record<string, string>, chat?: string) => send({ type: 'answer', id, answers }, chat);
+export const answerPermission = (id: string, allow: boolean, always?: boolean, chat?: string) =>
+  send({ type: 'permission', id, allow, always }, chat);
+export const answerQuestion = (id: string, answers: Record<string, string>, chat?: string) =>
+  send({ type: 'answer', id, answers }, chat);
 export const allowBlocked = (id: string) => send({ type: 'allow_blocked', id });
-export const reviewChange = (id: string, action: 'keep' | 'undo', file?: string, hunk?: number) => send({ type: 'review', id, action, file, hunk });
+export const reviewChange = (id: string, action: 'keep' | 'undo', file?: string, hunk?: number) =>
+  send({ type: 'review', id, action, file, hunk });
 export const setModel = (model: string) => send({ type: 'set_model', model });
 export const setEffort = (effort: string) => send({ type: 'set_effort', effort });
 export const setOutputStyle = (style: string) => send({ type: 'set_output_style', style });

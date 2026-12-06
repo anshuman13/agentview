@@ -19,6 +19,8 @@ export function watchStill() {
   const still = () => setAway(document.hidden || !document.hasFocus(), document.getAnimations());
   for (const ev of ['focus', 'blur']) window.addEventListener(ev, still);
   document.addEventListener('visibilitychange', still);
-  document.addEventListener('animationstart', (e) => { if (away && e.target instanceof Element) pauseLoops(e.target.getAnimations()); });
+  document.addEventListener('animationstart', (e) => {
+    if (away && e.target instanceof Element) pauseLoops(e.target.getAnimations());
+  });
   still();
 }

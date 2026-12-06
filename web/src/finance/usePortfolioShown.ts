@@ -23,7 +23,10 @@ export function setPortfolioShown(on: boolean) {
 const subscribe = (l: () => void) => {
   listeners.add(l);
   addEventListener('storage', l);
-  return () => { listeners.delete(l); removeEventListener('storage', l); };
+  return () => {
+    listeners.delete(l);
+    removeEventListener('storage', l);
+  };
 };
 
 export const usePortfolioShown = () => useSyncExternalStore(subscribe, isPortfolioShown);

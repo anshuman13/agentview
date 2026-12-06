@@ -12,12 +12,20 @@ export function AddToChat({ name }: { name: string }) {
   const add = () => {
     setBusy(true);
     setError('');
-    addMcp(name).catch((e) => setError(e.message)).finally(() => setBusy(false));
+    addMcp(name)
+      .catch((e) => setError(e.message))
+      .finally(() => setBusy(false));
   };
   return (
     <>
-      <Button icon="add" loading={busy} onClick={add}>Load in this chat</Button>
-      {error && <span className="mcp-act-error bad" role="alert">{error}</span>}
+      <Button icon="add" loading={busy} onClick={add}>
+        Load in this chat
+      </Button>
+      {error && (
+        <span className="mcp-act-error bad" role="alert">
+          {error}
+        </span>
+      )}
     </>
   );
 }
@@ -38,10 +46,27 @@ export function ClaudeAiLogin({ name, live, account }: { name: string; live: boo
   return (
     <div className="mcp-login">
       <div className="mcp-login-acts">
-        <Button variant="primary" icon="link-external" onClick={() => { openConnectors(account); setOpened(true); }}>Connect</Button>
-        {opened && live && <Button icon="debug-restart" onClick={() => send({ type: 'mcp_reconnect', name })}>Reconnect in chat</Button>}
+        <Button
+          variant="primary"
+          icon="link-external"
+          onClick={() => {
+            openConnectors(account);
+            setOpened(true);
+          }}
+        >
+          Connect
+        </Button>
+        {opened && live && (
+          <Button icon="debug-restart" onClick={() => send({ type: 'mcp_reconnect', name })}>
+            Reconnect in chat
+          </Button>
+        )}
       </div>
-      <div className="muted">{opened ? `Opened in ${account && account !== 'main' ? 'Chrome' : 'Firefox'} on the Mac. This page updates once you finish there.` : `Opens in ${account && account !== 'main' ? 'Chrome' : 'Firefox'} on the Mac.`}</div>
+      <div className="muted">
+        {opened
+          ? `Opened in ${account && account !== 'main' ? 'Chrome' : 'Firefox'} on the Mac. This page updates once you finish there.`
+          : `Opens in ${account && account !== 'main' ? 'Chrome' : 'Firefox'} on the Mac.`}
+      </div>
     </div>
   );
 }
@@ -50,7 +75,10 @@ export function Login({ name, live }: { name: string; live: boolean }) {
   const [busy, setBusy] = useState(false);
   const [opened, setOpened] = useState(false);
   const [error, setError] = useState('');
-  useEffect(() => { setOpened(false); setError(''); }, [name]);
+  useEffect(() => {
+    setOpened(false);
+    setError('');
+  }, [name]);
   useEffect(() => {
     if (!opened) return;
     const t = setInterval(() => !document.hidden && send({ type: 'mcp_status' }), 3000);
@@ -61,18 +89,33 @@ export function Login({ name, live }: { name: string; live: boolean }) {
     setError('');
     (live ? Promise.resolve() : addMcp(name).catch(() => {}))
       .then(() => loginMcp(name))
-      .then((r) => { if (r.authUrl) setOpened(true); else send({ type: 'mcp_status' }); })
+      .then((r) => {
+        if (r.authUrl) setOpened(true);
+        else send({ type: 'mcp_status' });
+      })
       .catch((e) => setError(e.message))
       .finally(() => setBusy(false));
   };
   return (
     <div className="mcp-login">
       <div className="mcp-login-acts">
-        <Button variant="primary" icon="key" loading={busy} onClick={start}>{opened ? 'Open again' : 'Connect'}</Button>
-        {opened && <Button icon="globe" onClick={() => command('tab:browser')}>Show browser</Button>}
+        <Button variant="primary" icon="key" loading={busy} onClick={start}>
+          {opened ? 'Open again' : 'Connect'}
+        </Button>
+        {opened && (
+          <Button icon="globe" onClick={() => command('tab:browser')}>
+            Show browser
+          </Button>
+        )}
       </div>
-      {opened && <div className="muted">The login page is open in Chrome on the Mac. This updates once you finish there.</div>}
-      {error && <div className="bad" role="alert">{error}</div>}
+      {opened && (
+        <div className="muted">The login page is open in Chrome on the Mac. This updates once you finish there.</div>
+      )}
+      {error && (
+        <div className="bad" role="alert">
+          {error}
+        </div>
+      )}
     </div>
   );
 }

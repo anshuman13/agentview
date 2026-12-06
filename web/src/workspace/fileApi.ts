@@ -23,10 +23,15 @@ export const fetchBranchDiff = (base?: string, hideWs = false, scope: DiffScope 
 
 export const fetchBranches = () => fetchJson<{ branches: string[]; base: string }>(api('/api/git/branches'));
 
-export const fetchCommitDiff = (hash: string, hideWs = false) => fetchJson<DiffFiles>(api(diffPath('show', { hash }, hideWs)));
+export const fetchCommitDiff = (hash: string, hideWs = false) =>
+  fetchJson<DiffFiles>(api(diffPath('show', { hash }, hideWs)));
 
 export const postGit = (action: string, body: unknown) =>
-  fetchJson(api(`/api/git/${action}`), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  fetchJson(api(`/api/git/${action}`), {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
 
 export const isDocPath = (path: string) => /\.(md|markdown|mdx)$/i.test(path);
 
@@ -34,12 +39,16 @@ export type SketchFile = { name: string; path: string; mtime: number };
 
 export const fetchSketches = () => fetchJson<SketchFile[]>(api('/api/sketches'));
 
-export const readSketch = (path: string) => fetchJson<{ content: string; binary?: boolean }>(api(`/api/file?path=${encodeURIComponent(path)}`));
+export const readSketch = (path: string) =>
+  fetchJson<{ content: string; binary?: boolean }>(api(`/api/file?path=${encodeURIComponent(path)}`));
 
 export const renameSketch = (name: string, to: string) =>
-  fetchJson<SketchFile>(api(`/api/sketches/rename?name=${encodeURIComponent(name)}&to=${encodeURIComponent(to)}`), { method: 'POST' });
+  fetchJson<SketchFile>(api(`/api/sketches/rename?name=${encodeURIComponent(name)}&to=${encodeURIComponent(to)}`), {
+    method: 'POST',
+  });
 
-export const deleteSketch = (name: string) => fetchJson(api(`/api/sketches?name=${encodeURIComponent(name)}`), { method: 'DELETE' });
+export const deleteSketch = (name: string) =>
+  fetchJson(api(`/api/sketches?name=${encodeURIComponent(name)}`), { method: 'DELETE' });
 
 // Saves the sketch's HTML through the browser's download.
 export async function downloadSketch(file: SketchFile) {
@@ -54,7 +63,8 @@ export async function downloadSketch(file: SketchFile) {
 
 export type SearchHit = { path: string; line: number; text: string };
 
-export const searchFiles = (q: string) => fetchJson<{ hits: SearchHit[]; more: boolean }>(api(`/api/search?q=${encodeURIComponent(q)}`));
+export const searchFiles = (q: string) =>
+  fetchJson<{ hits: SearchHit[]; more: boolean }>(api(`/api/search?q=${encodeURIComponent(q)}`));
 
 export type DevServer = { port: number; pid: number; name: string; cwd: string; startedAt: number };
 

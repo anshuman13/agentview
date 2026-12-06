@@ -7,8 +7,28 @@ export type HostRequest =
   | { op: 'events_before'; id: string; before: string; limit?: number }
   | { op: 'cmd'; id: string; msg: ClientMessage }
   | { op: 'open'; sessionId: string }
-  | { op: 'new'; cwd: string; from: string; fork?: string; upTo?: string; model?: string; provider?: Provider; text?: string }
-  | { op: 'job'; cwd: string; title: string; prompt: string; jobId: string; branch: string; repo: string; paseo: boolean; account?: Account; provider?: Provider }
+  | {
+      op: 'new';
+      cwd: string;
+      from: string;
+      fork?: string;
+      upTo?: string;
+      model?: string;
+      provider?: Provider;
+      text?: string;
+    }
+  | {
+      op: 'job';
+      cwd: string;
+      title: string;
+      prompt: string;
+      jobId: string;
+      branch: string;
+      repo: string;
+      paseo: boolean;
+      account?: Account;
+      provider?: Provider;
+    }
   | { op: 'run_end'; id: string; why: string; pr?: string }
   | { op: 'run_drop'; id: string; why: string }
   | { op: 'run_revise'; id: string; text: string }
@@ -26,4 +46,10 @@ export type HostRequest =
   | { op: 'restart_status' }
   | { op: 'restart_cancel' };
 
-export type Hello = { last: string; restarting: boolean; waitingOn?: RestartWait[]; chats: LiveChat[]; runs: ChatRun[] };
+export type Hello = {
+  last: string;
+  restarting: boolean;
+  waitingOn?: RestartWait[];
+  chats: LiveChat[];
+  runs: ChatRun[];
+};

@@ -7,11 +7,18 @@ const { linkPath, linksIn, linkTitle, resetLinkTitles } = await import('./links'
 
 describe('linksIn', () => {
   it('finds bare and Markdown links in order, without duplicates', () => {
-    expect(linksIn('see [Doc](https://a.test/x) and https://b.test/y, then https://a.test/x')).toEqual(['https://a.test/x', 'https://b.test/y']);
+    expect(linksIn('see [Doc](https://a.test/x) and https://b.test/y, then https://a.test/x')).toEqual([
+      'https://a.test/x',
+      'https://b.test/y',
+    ]);
   });
 
   it('strips trailing punctuation', () => {
-    expect(linksIn('Read https://a.test/p. Also (https://b.test/q); https://c.test/r:')).toEqual(['https://a.test/p', 'https://b.test/q', 'https://c.test/r']);
+    expect(linksIn('Read https://a.test/p. Also (https://b.test/q); https://c.test/r:')).toEqual([
+      'https://a.test/p',
+      'https://b.test/q',
+      'https://c.test/r',
+    ]);
   });
 
   it('drops the final parenthesis of a URL that ends in one', () => {
@@ -38,7 +45,10 @@ describe('linkPath', () => {
 });
 
 describe('linkTitle', () => {
-  beforeEach(() => { resetLinkTitles(); api.fetchJson.mockReset(); });
+  beforeEach(() => {
+    resetLinkTitles();
+    api.fetchJson.mockReset();
+  });
 
   it('asks once per URL, even after a failure', async () => {
     api.fetchJson.mockResolvedValueOnce({ title: 'A' }).mockRejectedValueOnce(new Error('down'));

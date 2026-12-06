@@ -1,4 +1,20 @@
-import { BaseStore, WIKI_TABLES, transcriptOf, transcriptPath, type AssistantStore, type AutopilotConfig, type AutopilotState, type ReplyHistory, type SentReply, type MeetingRef, type Parsed, type Patch, type Snapshot, type TranscriptHit, type ScanNowName } from './store';
+import {
+  BaseStore,
+  WIKI_TABLES,
+  transcriptOf,
+  transcriptPath,
+  type AssistantStore,
+  type AutopilotConfig,
+  type AutopilotState,
+  type ReplyHistory,
+  type SentReply,
+  type MeetingRef,
+  type Parsed,
+  type Patch,
+  type Snapshot,
+  type TranscriptHit,
+  type ScanNowName,
+} from './store';
 import { edited, moved, newCapture, runSync, toRow, type Dirty } from './tasks/engine';
 import { doneCutoff } from './localRows';
 import { mergeIncoming, rowKey } from './sync';
@@ -13,7 +29,9 @@ const SYNC_DELAY = 400;
 
 export class RemoteStore extends BaseStore implements AssistantStore {
   readonly kind = 'remote';
-  private tables: Record<string, Map<string, SyncRow>> = Object.fromEntries(['items', ...WIKI_TABLES].map((t) => [t, new Map()]));
+  private tables: Record<string, Map<string, SyncRow>> = Object.fromEntries(
+    ['items', ...WIKI_TABLES].map((t) => [t, new Map()]),
+  );
   private since = 0;
   private synced = 0;
   private rejects = new Map<string, number>();
@@ -76,7 +94,9 @@ export class RemoteStore extends BaseStore implements AssistantStore {
     if (meta?.layout === 2) {
       cached = { since: meta.columns === COLUMNS ? meta.since : 0, tables: {} };
       const names = Object.keys(this.tables);
-      const all = await Promise.all(names.map((table) => cacheOp<SyncRow[]>('readonly', (s) => s.getAll(rowRange(table))).catch(() => undefined)));
+      const all = await Promise.all(
+        names.map((table) => cacheOp<SyncRow[]>('readonly', (s) => s.getAll(rowRange(table))).catch(() => undefined)),
+      );
       for (const [i, table] of names.entries()) {
         const rows = all[i];
         if (rows) cached.tables[table] = rows;
@@ -178,7 +198,8 @@ export class RemoteStore extends BaseStore implements AssistantStore {
     this.countPending();
     const names = tables ?? [...this.syncTouched];
     this.syncTouched.clear();
-    if (names.length) this.set(Object.fromEntries(names.map((t) => [t, [...this.tables[t].values()]])) as Partial<Snapshot>);
+    if (names.length)
+      this.set(Object.fromEntries(names.map((t) => [t, [...this.tables[t].values()]])) as Partial<Snapshot>);
   }
 
   // Wiki rows are pushed only once the hub has sent some, so a hub without the tables is never asked to store them.
@@ -189,41 +210,46 @@ export class RemoteStore extends BaseStore implements AssistantStore {
 
   protected async syncOnce() {
     await this.loaded;
-    const changed = await this.track(runSync({
-      active: () => true,
-      since: async () => this.since,
-      saveSince: async (since) => void (this.since = since),
-      dirty: async () => {
-        const wiki = this.hubHasWiki();
-        return [...this.dirtyKeys].flatMap((k): Dirty[] => {
-          const table = k.slice(0, k.indexOf(':'));
-          const row = this.tables[table]?.get(k.slice(table.length + 1));
-          return row?.dirty && (wiki || table === 'items') ? [{ table, row }] : [];
-        });
-      },
-      post: (since, changes: Change[], full) => (changes.length ? hub<Reply>('/api/assistant/sync', { since, changes, full }, SYNC_TIMEOUT) : hub<Reply>(`/api/assistant/changes?since=${since}${full ? '&full=1' : ''}`, undefined, SYNC_TIMEOUT)),
-      clean: async ({ table, row }) => {
-        const map = this.tables[table];
-        const now = map.get(rowKey(row));
-        if (now && now.updated_at === row.updated_at && now.field_times === row.field_times) {
-          this.setRow(table, { ...now, dirty: 0 });
-          this.syncTouched.add(table);
-          this.save(table, rowKey(row));
-        }
-      },
-      apply: async (change: PulledChange) => {
-        this.applySynced(change);
-        this.prune(change.table, [rowKey(change)]);
-      },
-      applyAll: async (changes: PulledChange[]) => {
-        for (const change of changes) this.applySynced(change);
-        for (const c of changes) this.prune(c.table, [rowKey(c)]);
-      },
-      paused: (paused) => this.setSync({ paused }),
-      scans: (scans) => this.setSync({ scans }),
-      rejects: this.rejects,
-      parked: (rows) => void import('../view').then((v) => v.snackParked(rows)),
-    }));
+    const changed = await this.track(
+      runSync({
+        active: () => true,
+        since: async () => this.since,
+        saveSince: async (since) => void (this.since = since),
+        dirty: async () => {
+          const wiki = this.hubHasWiki();
+          return [...this.dirtyKeys].flatMap((k): Dirty[] => {
+            const table = k.slice(0, k.indexOf(':'));
+            const row = this.tables[table]?.get(k.slice(table.length + 1));
+            return row?.dirty && (wiki || table === 'items') ? [{ table, row }] : [];
+          });
+        },
+        post: (since, changes: Change[], full) =>
+          changes.length
+            ? hub<Reply>('/api/assistant/sync', { since, changes, full }, SYNC_TIMEOUT)
+            : hub<Reply>(`/api/assistant/changes?since=${since}${full ? '&full=1' : ''}`, undefined, SYNC_TIMEOUT),
+        clean: async ({ table, row }) => {
+          const map = this.tables[table];
+          const now = map.get(rowKey(row));
+          if (now && now.updated_at === row.updated_at && now.field_times === row.field_times) {
+            this.setRow(table, { ...now, dirty: 0 });
+            this.syncTouched.add(table);
+            this.save(table, rowKey(row));
+          }
+        },
+        apply: async (change: PulledChange) => {
+          this.applySynced(change);
+          this.prune(change.table, [rowKey(change)]);
+        },
+        applyAll: async (changes: PulledChange[]) => {
+          for (const change of changes) this.applySynced(change);
+          for (const c of changes) this.prune(c.table, [rowKey(c)]);
+        },
+        paused: (paused) => this.setSync({ paused }),
+        scans: (scans) => this.setSync({ scans }),
+        rejects: this.rejects,
+        parked: (rows) => void import('../view').then((v) => v.snackParked(rows)),
+      }),
+    );
     // The time of the last sync is kept with the version, so a reload shows it over the cached rows.
     this.synced = Date.now();
     this.saveDue = true;
@@ -249,7 +275,10 @@ export class RemoteStore extends BaseStore implements AssistantStore {
     for (const key of keys) {
       const r = map.get(key) as (SyncRow & { status?: string | null }) | undefined;
       if (!r || r.dirty) continue;
-      if ((r.deleted && r.version > 0) || (table === 'items' && (r.status === 'done' || r.status === 'raised') && r.updated_at <= cutoff)) {
+      if (
+        (r.deleted && r.version > 0) ||
+        (table === 'items' && (r.status === 'done' || r.status === 'raised') && r.updated_at <= cutoff)
+      ) {
         map.delete(key);
         this.save(table, key);
       }
@@ -267,7 +296,13 @@ export class RemoteStore extends BaseStore implements AssistantStore {
     }, SYNC_DELAY);
   }
 
-  async capture(text: string, type: 'task' | 'note' | 'goal', profile: Profile, at: number | null = null, meeting: MeetingRef = null) {
+  async capture(
+    text: string,
+    type: 'task' | 'note' | 'goal',
+    profile: Profile,
+    at: number | null = null,
+    meeting: MeetingRef = null,
+  ) {
     const row = newCapture(text, type, profile, Date.now(), at, meeting);
     this.put('items', row);
     return row;
@@ -291,16 +326,26 @@ export class RemoteStore extends BaseStore implements AssistantStore {
     this.put(table, edited(current, patch, Date.now()));
   };
 
-  parse = async (text: string, profile: Profile): Promise<Parsed> => hub<Parsed>('/api/assistant/parse', { profile, text }, QUICK_TIMEOUT);
+  parse = async (text: string, profile: Profile): Promise<Parsed> =>
+    hub<Parsed>('/api/assistant/parse', { profile, text }, QUICK_TIMEOUT);
 
   fetchTranscript = async (m: { profile: Profile; id: string }, instructions?: string) => {
-    const data = await hub<{ saved?: number }>('/api/assistant/transcripts', { profile: m.profile, id: m.id, instructions }, LONG_TIMEOUT);
+    const data = await hub<{ saved?: number }>(
+      '/api/assistant/transcripts',
+      { profile: m.profile, id: m.id, instructions },
+      LONG_TIMEOUT,
+    );
     await this.syncNow();
     return Number(data?.saved ?? 0);
   };
 
   syncCalendar = async (fresh = 0) => {
-    const data = await hub<{ changed?: number }>(`/api/assistant/calendar${fresh ? `?fresh=${fresh}` : ''}`, undefined, LONG_TIMEOUT, 'POST');
+    const data = await hub<{ changed?: number }>(
+      `/api/assistant/calendar${fresh ? `?fresh=${fresh}` : ''}`,
+      undefined,
+      LONG_TIMEOUT,
+      'POST',
+    );
     await (data?.changed ? this.syncNow() : this.syncSoon());
     return Number(data?.changed ?? 0);
   };
@@ -322,10 +367,15 @@ export class RemoteStore extends BaseStore implements AssistantStore {
     await this.syncNow();
   };
 
-  replyHistory = (who: string) => hub<ReplyHistory>(`/api/assistant/history?who=${encodeURIComponent(who)}`, undefined, SYNC_TIMEOUT);
+  replyHistory = (who: string) =>
+    hub<ReplyHistory>(`/api/assistant/history?who=${encodeURIComponent(who)}`, undefined, SYNC_TIMEOUT);
 
   sendReply = async (id: string, edited: boolean, text?: string) => {
-    const r = await hub<SentReply>(`/api/assistant/slack/reply?id=${encodeURIComponent(id)}${edited ? '&edited=1' : ''}`, { text }, REPLY_TIMEOUT);
+    const r = await hub<SentReply>(
+      `/api/assistant/slack/reply?id=${encodeURIComponent(id)}${edited ? '&edited=1' : ''}`,
+      { text },
+      REPLY_TIMEOUT,
+    );
     await this.syncNow();
     return r;
   };
@@ -335,9 +385,16 @@ export class RemoteStore extends BaseStore implements AssistantStore {
     await this.syncNow();
   };
 
-  autopilot = (patch?: Partial<AutopilotConfig>) => hub<AutopilotState>('/api/assistant/autopilot', patch, SYNC_TIMEOUT);
+  autopilot = (patch?: Partial<AutopilotConfig>) =>
+    hub<AutopilotState>('/api/assistant/autopilot', patch, SYNC_TIMEOUT);
 
-  searchTranscripts = async (query: string, profile?: Profile) => (await hub<{ hits?: TranscriptHit[] }>(`/api/assistant/transcripts/search?q=${encodeURIComponent(query)}${profile ? `&profile=${profile}` : ''}`)).hits ?? [];
+  searchTranscripts = async (query: string, profile?: Profile) =>
+    (
+      await hub<{ hits?: TranscriptHit[] }>(
+        `/api/assistant/transcripts/search?q=${encodeURIComponent(query)}${profile ? `&profile=${profile}` : ''}`,
+      )
+    ).hits ?? [];
 
-  transcript = async (m: { profile: Profile; id: string }) => transcriptOf(await fetch(`/api/assistant${transcriptPath(m)}`));
+  transcript = async (m: { profile: Profile; id: string }) =>
+    transcriptOf(await fetch(`/api/assistant${transcriptPath(m)}`));
 }

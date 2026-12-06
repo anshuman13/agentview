@@ -56,7 +56,11 @@ export function useStickyScroll(items: Item[], last: ChatEvent | undefined, runn
     const mine = lastUserId(items);
     if (mine !== lastUser.current) {
       lastUser.current = mine;
-      if (mine) { stick.current = true; pin.current = false; setStuck(true); }
+      if (mine) {
+        stick.current = true;
+        pin.current = false;
+        setStuck(true);
+      }
     }
     if (stick.current) el.scrollTop = el.scrollHeight;
     // Setting the same value from an effect still costs React a second commit per streamed chunk.
@@ -82,7 +86,10 @@ export function useStickyScroll(items: Item[], last: ChatEvent | undefined, runn
     if (!el) return;
     // The browser scrolls on its own when the content or box changes size; only a scroll at a steady size is the user's.
     const now = `${el.scrollHeight},${el.clientHeight}`;
-    if (now !== size.current) { size.current = now; return; }
+    if (now !== size.current) {
+      size.current = now;
+      return;
+    }
     const near = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
     pin.current = false;
     if (stick.current && !near) setLeftAt(items[items.length - 1]?.id ?? '');

@@ -12,8 +12,15 @@ export function RunningChats() {
   const seen = useStore((s) => s.seen);
   const viewing = useStore((s) => s.session.id);
   const groups = useMemo(() => {
-    const rows = live.flatMap((c) => { const g = c.id === viewing ? null : agentGroup(countChat(c, seen)); return g ? [{ c, g }] : []; });
-    return AGENT_GROUPS.map(([key, label]) => ({ key, label, rows: rows.filter((r) => r.g === key).map((r) => r.c) })).filter((g) => g.rows.length);
+    const rows = live.flatMap((c) => {
+      const g = c.id === viewing ? null : agentGroup(countChat(c, seen));
+      return g ? [{ c, g }] : [];
+    });
+    return AGENT_GROUPS.map(([key, label]) => ({
+      key,
+      label,
+      rows: rows.filter((r) => r.g === key).map((r) => r.c),
+    })).filter((g) => g.rows.length);
   }, [live, seen, viewing]);
   return (
     <>
@@ -22,9 +29,23 @@ export function RunningChats() {
           <SectionHeader label={g.label} count={g.rows.length} />
           <RowList label={g.label} className="ov-chats">
             {g.rows.map((c) => (
-              <ListRow key={c.id} size="nav" label={c.title}
-                description={<><span className={`ov-word ${g.key}`}>{g.label}</span>{[g.key === 'input' ? 'Waiting for you' : chatLine(c, null).text, c.cwd.split('/').pop()].filter((t) => t && t !== g.label).map((t) => ` · ${t}`)}</>}
-                onClick={() => { send({ type: 'view', id: c.id }); showChat(); }} />
+              <ListRow
+                key={c.id}
+                size="nav"
+                label={c.title}
+                description={
+                  <>
+                    <span className={`ov-word ${g.key}`}>{g.label}</span>
+                    {[g.key === 'input' ? 'Waiting for you' : chatLine(c, null).text, c.cwd.split('/').pop()]
+                      .filter((t) => t && t !== g.label)
+                      .map((t) => ` · ${t}`)}
+                  </>
+                }
+                onClick={() => {
+                  send({ type: 'view', id: c.id });
+                  showChat();
+                }}
+              />
             ))}
           </RowList>
         </section>

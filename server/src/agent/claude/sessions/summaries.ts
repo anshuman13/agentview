@@ -18,7 +18,10 @@ type Chat = { sessionId: string; lastModified: number };
 // The idle chats whose last message is newer than their summary, most recent first, at most one pass worth.
 export function pickChats<T extends Chat>(chats: T[], summaries: Summaries, skip: Set<string>, now = Date.now()) {
   return chats
-    .filter((c) => !skip.has(c.sessionId) && now - c.lastModified >= IDLE && c.lastModified > (summaries[c.sessionId]?.at ?? 0))
+    .filter(
+      (c) =>
+        !skip.has(c.sessionId) && now - c.lastModified >= IDLE && c.lastModified > (summaries[c.sessionId]?.at ?? 0),
+    )
     .sort((a, b) => b.lastModified - a.lastModified)
     .slice(0, PER_PASS);
 }
@@ -32,14 +35,15 @@ export function excerptOf(events: ChatEvent[]) {
   return lines.join('\n').slice(-EXCERPT);
 }
 
-export const summaryPrompt = (firstPrompt: string, excerpt: string) => [
-  `Write one plain line under ${MAX_LINE} characters saying what this chat did or decided. No quotes, no markdown, no em dash, no preamble.`,
-  '',
-  `First prompt: ${firstPrompt.replace(/\s+/g, ' ').trim().slice(0, 300)}`,
-  '',
-  'End of the chat:',
-  excerpt,
-].join('\n');
+export const summaryPrompt = (firstPrompt: string, excerpt: string) =>
+  [
+    `Write one plain line under ${MAX_LINE} characters saying what this chat did or decided. No quotes, no markdown, no em dash, no preamble.`,
+    '',
+    `First prompt: ${firstPrompt.replace(/\s+/g, ' ').trim().slice(0, 300)}`,
+    '',
+    'End of the chat:',
+    excerpt,
+  ].join('\n');
 
 const oneLine = (text: string) => text.replace(/\s+/g, ' ').trim().slice(0, MAX_LINE);
 
@@ -48,7 +52,19 @@ async function haiku(prompt: string, account: Account) {
   const abortController = new AbortController();
   const timer = setTimeout(() => abortController.abort(), TIMEOUT);
   try {
-    const q = query({ prompt, options: { model: 'haiku', persistSession: false, settingSources: [], maxTurns: 1, tools: [], thinking: { type: 'disabled' }, abortController, env: { ...process.env, ...(dir && { CLAUDE_CONFIG_DIR: dir }) } } });
+    const q = query({
+      prompt,
+      options: {
+        model: 'haiku',
+        persistSession: false,
+        settingSources: [],
+        maxTurns: 1,
+        tools: [],
+        thinking: { type: 'disabled' },
+        abortController,
+        env: { ...process.env, ...(dir && { CLAUDE_CONFIG_DIR: dir }) },
+      },
+    });
     for await (const m of q) {
       stopOnOverage(account, m);
       if (m.type === 'result') return m.subtype === 'success' ? m.result : '';
@@ -67,11 +83,15 @@ async function summarisePass(running: Set<string>) {
   for (const x of pickChats(list, summaries, skip)) {
     const account = x.cwd ? freshAccount(x.cwd) : 'main';
     if (await verifyLimit(account)) continue;
-    const events = await provider(x.provider ?? 'claude').transcripts.read(x.sessionId).catch(() => null);
-    const text = oneLine(await haiku(summaryPrompt(x.firstPrompt ?? '', excerptOf(events ?? [])), account).catch((err) => {
-      if (isLimited(account)) throw err;
-      return '';
-    }));
+    const events = await provider(x.provider ?? 'claude')
+      .transcripts.read(x.sessionId)
+      .catch(() => null);
+    const text = oneLine(
+      await haiku(summaryPrompt(x.firstPrompt ?? '', excerptOf(events ?? [])), account).catch((err) => {
+        if (isLimited(account)) throw err;
+        return '';
+      }),
+    );
     await saveSummaries({ [x.sessionId]: { text, at: Date.now() } });
   }
 }
@@ -82,6 +102,10 @@ export function startSummaries(running: () => Set<string>) {
   setInterval(() => {
     if (busy) return;
     busy = true;
-    void summarisePass(running()).catch(() => {}).finally(() => { busy = false; });
+    void summarisePass(running())
+      .catch(() => {})
+      .finally(() => {
+        busy = false;
+      });
   }, EVERY).unref();
 }

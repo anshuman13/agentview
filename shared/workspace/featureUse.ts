@@ -3,33 +3,114 @@ export type Feature = { id: string; label: string; kind: FeatureKind; hideable: 
 export type UseDays = Record<string, Record<string, number>>;
 export type UsedFeature = Feature & { n7: number; n30: number; last: string };
 
-const make = (kind: FeatureKind, rows: [string, string][], hideable: (id: string) => boolean = () => false): Feature[] => rows.map(([id, label]) => ({ id: `${kind}:${id}`, label, kind, hideable: hideable(id) }));
+const make = (
+  kind: FeatureKind,
+  rows: [string, string][],
+  hideable: (id: string) => boolean = () => false,
+): Feature[] => rows.map(([id, label]) => ({ id: `${kind}:${id}`, label, kind, hideable: hideable(id) }));
 
-const PALETTE = make('palette', [
-  ['view:explorer', 'Show Explorer'], ['view:changes', 'Show Source Control'], ['view:github', 'Show Pull Requests'], ['view:chats', 'Show Sessions'], ['view:sessions', 'Show Workspace'],
-  ['tab:chat', 'Tab: Chat'], ['tab:code', 'Tab: Files'], ['tab:term', 'Tab: Terminal'], ['tab:browser', 'Tab: Browser'], ['tab:agents', 'Tab: Agents'],
-  ['codex:today', 'Codex: Overview'], ['codex:tasks', 'Codex: Tasks'], ['codex:meetings', 'Codex: Meetings'], ['codex:jobs', 'Codex: Jobs'], ['codex:wiki', 'Codex: Wiki'], ['codex:summary', 'Codex: Slack summary'], ['codex:goals', 'Codex: All goals'], ['codex:search', 'Codex: Search'], ['codex:newtask', 'Codex: New task'],
-  ['terminal', 'Toggle Terminal'], ['switchEditor', 'Switch File and Browser'], ['toggleSidebar', 'Toggle Left Sidebar'], ['toggleChat', 'Toggle Chat'], ['file', 'Go to File'], ['repo', 'Open Repository'],
-  ['forkChat', 'Fork Chat'], ['compact', 'Compact Context'], ['review', 'Toggle Review Changes'], ['spec', 'Start with a spec'], ['stop', 'Stop the Agent'],
-  ['theme', 'Toggle Theme'], ['notify', 'Toggle Notifications'], ['shortcuts', 'Keyboard shortcuts'], ['phone', 'Open on Phone'], ['restart', 'Restart Server When Agents Are Idle'],
-  ['model', 'Pick a model'], ['effort', 'Pick an effort'], ['mode', 'Pick a permission mode'], ['newChat', 'New chat'], ['open', 'Open a chat, task, meeting or wiki page'],
-], () => true);
+const PALETTE = make(
+  'palette',
+  [
+    ['view:explorer', 'Show Explorer'],
+    ['view:changes', 'Show Source Control'],
+    ['view:github', 'Show Pull Requests'],
+    ['view:chats', 'Show Sessions'],
+    ['view:sessions', 'Show Workspace'],
+    ['tab:chat', 'Tab: Chat'],
+    ['tab:code', 'Tab: Files'],
+    ['tab:term', 'Tab: Terminal'],
+    ['tab:browser', 'Tab: Browser'],
+    ['tab:agents', 'Tab: Agents'],
+    ['codex:today', 'Codex: Overview'],
+    ['codex:tasks', 'Codex: Tasks'],
+    ['codex:meetings', 'Codex: Meetings'],
+    ['codex:jobs', 'Codex: Jobs'],
+    ['codex:wiki', 'Codex: Wiki'],
+    ['codex:summary', 'Codex: Slack summary'],
+    ['codex:goals', 'Codex: All goals'],
+    ['codex:search', 'Codex: Search'],
+    ['codex:newtask', 'Codex: New task'],
+    ['terminal', 'Toggle Terminal'],
+    ['switchEditor', 'Switch File and Browser'],
+    ['toggleSidebar', 'Toggle Left Sidebar'],
+    ['toggleChat', 'Toggle Chat'],
+    ['file', 'Go to File'],
+    ['repo', 'Open Repository'],
+    ['forkChat', 'Fork Chat'],
+    ['compact', 'Compact Context'],
+    ['review', 'Toggle Review Changes'],
+    ['spec', 'Start with a spec'],
+    ['stop', 'Stop the Agent'],
+    ['theme', 'Toggle Theme'],
+    ['notify', 'Toggle Notifications'],
+    ['shortcuts', 'Keyboard shortcuts'],
+    ['phone', 'Open on Phone'],
+    ['restart', 'Restart Server When Agents Are Idle'],
+    ['model', 'Pick a model'],
+    ['effort', 'Pick an effort'],
+    ['mode', 'Pick a permission mode'],
+    ['newChat', 'New chat'],
+    ['open', 'Open a chat, task, meeting or wiki page'],
+  ],
+  () => true,
+);
 
 export const FEATURES: Feature[] = [
-  ...make('page', [['deploy', 'Deploy'], ['mcp', 'MCP Servers'], ['sketches', 'Sketches'], ['travel', 'Travel'], ['finance', 'Finance'], ['usage', 'Usage'], ['settings', 'Settings']], (id) => id !== 'settings'),
-  ...make('tab', [['codex', 'Codex'], ['chat', 'Chat'], ['sessions', 'Sessions']]),
-  ...make('list', [['overview', 'Overview'], ['tasks', 'Tasks'], ['meetings', 'Meetings'], ['jobs', 'Jobs'], ['wiki', 'Wiki']]),
+  ...make(
+    'page',
+    [
+      ['deploy', 'Deploy'],
+      ['mcp', 'MCP Servers'],
+      ['sketches', 'Sketches'],
+      ['travel', 'Travel'],
+      ['finance', 'Finance'],
+      ['usage', 'Usage'],
+      ['settings', 'Settings'],
+    ],
+    (id) => id !== 'settings',
+  ),
+  ...make('tab', [
+    ['codex', 'Codex'],
+    ['chat', 'Chat'],
+    ['sessions', 'Sessions'],
+  ]),
+  ...make('list', [
+    ['overview', 'Overview'],
+    ['tasks', 'Tasks'],
+    ['meetings', 'Meetings'],
+    ['jobs', 'Jobs'],
+    ['wiki', 'Wiki'],
+  ]),
   ...PALETTE,
-  ...make('sheet', [['needsYou', 'Needs you'], ['more', 'More']]),
-  ...make('more', [['files', 'Files'], ['browser', 'Browser'], ['terminal', 'Terminal'], ['changes', 'Source Control'], ['github', 'Pull Requests']], () => true),
-  ...make('action', [['approveRun', 'Approve a run'], ['startTask', 'Start a spec task'], ['buildAll', 'Build all tasks of a spec']]),
+  ...make('sheet', [
+    ['needsYou', 'Needs you'],
+    ['more', 'More'],
+  ]),
+  ...make(
+    'more',
+    [
+      ['files', 'Files'],
+      ['browser', 'Browser'],
+      ['terminal', 'Terminal'],
+      ['changes', 'Source Control'],
+      ['github', 'Pull Requests'],
+    ],
+    () => true,
+  ),
+  ...make('action', [
+    ['approveRun', 'Approve a run'],
+    ['startTask', 'Start a spec task'],
+    ['buildAll', 'Build all tasks of a spec'],
+  ]),
 ];
 
 export const FEATURE_IDS = new Set(FEATURES.map((f) => f.id));
 const HIDEABLE_IDS = new Set(FEATURES.filter((f) => f.hideable).map((f) => f.id));
 
 // The known hideable ids, once each; anything that is not a list gives none.
-export const hideableIds = (ids: unknown): string[] => (Array.isArray(ids) ? [...new Set(ids.filter((id): id is string => HIDEABLE_IDS.has(id)))] : []);
+export const hideableIds = (ids: unknown): string[] =>
+  Array.isArray(ids) ? [...new Set(ids.filter((id): id is string => HIDEABLE_IDS.has(id)))] : [];
 const FEATURE_BY_ID = new Map(FEATURES.map((f) => [f.id, f]));
 
 const FAMILY_ALIAS: Record<string, string> = { pin: 'open' };

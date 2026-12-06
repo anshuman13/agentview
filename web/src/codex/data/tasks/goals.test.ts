@@ -7,10 +7,20 @@ const row = (o: Partial<ItemRow>) => ({ profile: 'work', deleted: 0, ...o }) as 
 describe('goalHistory', () => {
   const now = new Date(2026, 9, 28, 10).getTime();
   const mon = (weeksAgo: number) => new Date(2026, 9, 26 - 7 * weeksAgo).getTime();
-  const g = (id: string, weeksAgo: number, o: Partial<ItemRow> = {}) => row({ id, title: id, status: 'goal', at: mon(weeksAgo), ...o });
+  const g = (id: string, weeksAgo: number, o: Partial<ItemRow> = {}) =>
+    row({ id, title: id, status: 'goal', at: mon(weeksAgo), ...o });
 
   it('lists next week first, then this week and 7 past weeks, skipping empty weeks, deleted goals and older goals', () => {
-    const items = [g('n', -1), g('a', 0), g('b', 1), g('c', 3), g('d', 7), g('old', 8), g('far', -2), g('gone', 2, { deleted: 1 })];
+    const items = [
+      g('n', -1),
+      g('a', 0),
+      g('b', 1),
+      g('c', 3),
+      g('d', 7),
+      g('old', 8),
+      g('far', -2),
+      g('gone', 2, { deleted: 1 }),
+    ];
     const weeks = goalHistory(items, now);
     expect(weeks.map((w) => w.goals[0].id)).toEqual(['n', 'a', 'b', 'c', 'd']);
     expect(weeks.map((w) => w.start)).toEqual([mon(-1), mon(0), mon(1), mon(3), mon(7)]);
@@ -32,7 +42,8 @@ describe('reopenBlock', () => {
   const now = new Date(2026, 9, 28, 10).getTime();
   const cur = new Date(2026, 9, 26).getTime();
   const old = row({ id: 'o', title: 'Ship it', status: 'goal', at: new Date(2026, 9, 19).getTime() });
-  const mine = (id: string, title: string, o: Partial<ItemRow> = {}) => row({ id, title, status: 'goal', at: cur, ...o });
+  const mine = (id: string, title: string, o: Partial<ItemRow> = {}) =>
+    row({ id, title, status: 'goal', at: cur, ...o });
 
   it('refuses at the goal limit of its own profile only', () => {
     const full = [mine('1', 'a'), mine('2', 'b'), mine('3', 'c')];
@@ -51,7 +62,8 @@ describe('moveBlock', () => {
   const now = new Date(2026, 9, 28, 10).getTime();
   const next = new Date(2026, 10, 2).getTime();
   const cur = row({ id: 'c', title: 'Ship it', status: 'goal', at: new Date(2026, 9, 26).getTime() });
-  const nxt = (id: string, title: string, o: Partial<ItemRow> = {}) => row({ id, title, status: 'goal', at: next, ...o });
+  const nxt = (id: string, title: string, o: Partial<ItemRow> = {}) =>
+    row({ id, title, status: 'goal', at: next, ...o });
 
   it('refuses when next week is full for its profile only', () => {
     const full = [nxt('1', 'a'), nxt('2', 'b'), nxt('3', 'c')];
@@ -69,7 +81,13 @@ describe('moveBlock', () => {
 describe('goalSummary', () => {
   const goal = row({ id: 'g', status: 'goal' });
   it('lists open tasks before done ones and counts done over total', () => {
-    const items = [goal, row({ id: 'a', status: 'done', goal: 'g' }), row({ id: 'b', status: 'open', goal: 'g' }), row({ id: 'c', status: 'open', goal: 'g' }), row({ id: 'x', status: 'open', goal: 'other' })];
+    const items = [
+      goal,
+      row({ id: 'a', status: 'done', goal: 'g' }),
+      row({ id: 'b', status: 'open', goal: 'g' }),
+      row({ id: 'c', status: 'open', goal: 'g' }),
+      row({ id: 'x', status: 'open', goal: 'other' }),
+    ];
     const s = goalSummary(items, goal);
     expect(s.tasks.map((t) => t.id)).toEqual(['b', 'c', 'a']);
     expect(s.count).toBe('1/3');
@@ -80,11 +98,24 @@ describe('goalSummary', () => {
 });
 
 it('sums up the week goals in one line', () => {
-  expect(goalsLine([{ done: 2, total: 2, risk: false }, { done: 0, total: 3, risk: false }, { done: 0, total: 0, risk: false }])).toBe('1 of 3 done');
-  expect(goalsLine([{ done: 1, total: 2, risk: true }, { done: 0, total: 1, risk: false }])).toBe('At risk · 0 of 2 done');
+  expect(
+    goalsLine([
+      { done: 2, total: 2, risk: false },
+      { done: 0, total: 3, risk: false },
+      { done: 0, total: 0, risk: false },
+    ]),
+  ).toBe('1 of 3 done');
+  expect(
+    goalsLine([
+      { done: 1, total: 2, risk: true },
+      { done: 0, total: 1, risk: false },
+    ]),
+  ).toBe('At risk · 0 of 2 done');
 });
 
 it('reads a goal task estimate from the shown title when the title is empty', () => {
   const goal = row({ id: 'g', status: 'goal' });
-  expect(goalAtRisk([goal, row({ id: 'a', status: 'open', goal: 'g', title: null, text: 'Draft ~4h' })], goal, 120)).toBe(true);
+  expect(
+    goalAtRisk([goal, row({ id: 'a', status: 'open', goal: 'g', title: null, text: 'Draft ~4h' })], goal, 120),
+  ).toBe(true);
 });

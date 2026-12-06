@@ -30,7 +30,8 @@ export const linkSubChats = (add: { child: string; parent: string; via: SubVia; 
     return next;
   });
 
-export const linkSubChat = (child: string, parent: string, via: SubVia, at = Date.now()) => linkSubChats([{ child, parent, via, at }]);
+export const linkSubChat = (child: string, parent: string, via: SubVia, at = Date.now()) =>
+  linkSubChats([{ child, parent, via, at }]);
 
 // Every session of id's chat: the root first, then its sub-chats oldest first.
 export const groupOf = async (id: string) => {
@@ -43,7 +44,11 @@ export const latestOf = async (id: string) => (await groupOf(id)).at(-1)!;
 
 // The round a sub-chat ran: the one recorded with its session id, else the last round that ended in its time span
 // (from its start to the next sub-chat's), for rounds from before rounds kept their session id.
-export function roundOf<R extends { at: number; sessionId?: string }>(id: string, members: { sessionId: string; startedAt: number }[], rounds: R[]) {
+export function roundOf<R extends { at: number; sessionId?: string }>(
+  id: string,
+  members: { sessionId: string; startedAt: number }[],
+  rounds: R[],
+) {
   const own = rounds.filter((r) => r.sessionId === id);
   if (own.length) return own[own.length - 1];
   const i = members.findIndex((m) => m.sessionId === id);

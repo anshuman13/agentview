@@ -4,7 +4,8 @@ import { defineTool } from './tool.js';
 // The session reads the call's input from the tool step, so the handler only acknowledges it.
 export const findingsTool = defineTool({
   name: 'report_findings',
-  description: 'Report the findings of a code review: one entry per problem, with the file and line it is on. Call it once when the review is done, with an empty list when there is nothing to report.',
+  description:
+    'Report the findings of a code review: one entry per problem, with the file and line it is on. Call it once when the review is done, with an empty list when there is nothing to report.',
   schema: {
     findings: z.array(
       z.object({

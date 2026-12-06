@@ -4,8 +4,17 @@ import { applyChanges } from '../core/sync.js';
 import { rollOver } from './rollover.js';
 
 const at = (d: number, h: number) => new Date(2026, 9, d, h).getTime();
-const item = (db: ReturnType<typeof openDb>, id: string, fields: Record<string, unknown>) => applyChanges(db, [{ table: 'items', id, profile: 'work', updated_at: 1, fields: { title: id, status: 'open', ...fields } }]);
-const get = (db: ReturnType<typeof openDb>, id: string) => db.prepare('SELECT at, rolls, rolled_from, status FROM items WHERE id = ?').get(id) as { at: number; rolls: number | null; rolled_from: number | null; status: string };
+const item = (db: ReturnType<typeof openDb>, id: string, fields: Record<string, unknown>) =>
+  applyChanges(db, [
+    { table: 'items', id, profile: 'work', updated_at: 1, fields: { title: id, status: 'open', ...fields } },
+  ]);
+const get = (db: ReturnType<typeof openDb>, id: string) =>
+  db.prepare('SELECT at, rolls, rolled_from, status FROM items WHERE id = ?').get(id) as {
+    at: number;
+    rolls: number | null;
+    rolled_from: number | null;
+    status: string;
+  };
 
 test('moves open tasks from earlier days to today at the same time', () => {
   const db = openDb(':memory:');

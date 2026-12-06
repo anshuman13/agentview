@@ -7,7 +7,21 @@ import { Confirm, type ConfirmRequest, IconButton, EmptyState, Pressable } from 
 import type { LiveChat, SavedSession, Worktree } from '../../../shared/protocol';
 import { inside } from '../../../shared/util';
 import { pressable, save, stored } from '../ui/util';
-import { deleteChat, rootLookup, findHere, flip, groupByKind, invalidateWorkspace, repoName, segmentOf, usePins, useWorkspace, waitingChats, worktreeRequest, type Folder } from './pickers/folders';
+import {
+  deleteChat,
+  rootLookup,
+  findHere,
+  flip,
+  groupByKind,
+  invalidateWorkspace,
+  repoName,
+  segmentOf,
+  usePins,
+  useWorkspace,
+  waitingChats,
+  worktreeRequest,
+  type Folder,
+} from './pickers/folders';
 import { FilterInput } from './FilterInput';
 import { FolderRows } from './pickers/RepoRow';
 import { filterFolders, removeTreeAsk } from './sessionsLogic';
@@ -26,7 +40,10 @@ function waitingKey(live: LiveChat[]) {
 export function Sessions() {
   const current = useStore((s) => s.session.sessionId);
   const cwd = useStore((s) => s.session.cwd);
-  const lastSystem = useStore((s) => { const e = s.events[s.events.length - 1]; return e?.kind === 'system' ? e.id : null; });
+  const lastSystem = useStore((s) => {
+    const e = s.events[s.events.length - 1];
+    return e?.kind === 'system' ? e.id : null;
+  });
   const { folders, chats, setTrees, setChats } = useWorkspace(current + cwd);
   const { pins, setPin } = usePins();
   const liveKey = useStore((s) => s.live.map((c) => c.cwd).join('\n'));
@@ -76,65 +93,135 @@ export function Sessions() {
     return !!r?.ok;
   };
 
-  const remove = (s: SavedSession) => setAsk(deleteChat(s, () => setChats((l) => l.filter((x) => x.sessionId !== s.sessionId && x.parentId !== s.sessionId)), setError));
+  const remove = (s: SavedSession) =>
+    setAsk(
+      deleteChat(
+        s,
+        () => setChats((l) => l.filter((x) => x.sessionId !== s.sessionId && x.parentId !== s.sessionId)),
+        setError,
+      ),
+    );
 
   const removeTree = (w: Worktree) =>
     setAsk({
       ...removeTreeAsk(w),
       run: async () => {
         flip(setRemoving, w.id);
-        if (await call(`/api/worktrees?id=${encodeURIComponent(w.id)}`, 'Could not remove the worktree')) setTrees((t) => t.filter((x) => x.id !== w.id));
+        if (await call(`/api/worktrees?id=${encodeURIComponent(w.id)}`, 'Could not remove the worktree'))
+          setTrees((t) => t.filter((x) => x.id !== w.id));
         flip(setRemoving, w.id);
       },
     });
 
   const newTree = (d: Folder) =>
-    setAsk(worktreeRequest(d, (branch, err) => {
-      setError(err ?? null);
-      setCreating(branch ? { repo: d.cwd, branch } : null);
-    }));
+    setAsk(
+      worktreeRequest(d, (branch, err) => {
+        setError(err ?? null);
+        setCreating(branch ? { repo: d.cwd, branch } : null);
+      }),
+    );
 
   const liveCwds = useMemo(() => (liveKey ? liveKey.split('\n') : []), [liveKey]);
-  const counts = { work: shown.filter((f) => segmentOf(f) === 'work').length, personal: shown.filter((f) => segmentOf(f) === 'personal').length };
-  const groups = useMemo(() => groupByKind(shown.filter((f) => segmentOf(f) === segment), liveCwds), [shown, segment, liveCwds, personalRoot]);
-  const pick = (v: string) => { setSegment(v); save('agentview.workspace.segment', v); };
-  const flipKind = (k: string) => { const next = shut.includes(k) ? shut.filter((x) => x !== k) : [...shut, k]; setShut(next); save('agentview.workspace.kinds', next); };
-  const isOpen = (d: Folder) => Boolean(d.hit) || (d.cwd === here || liveCwds.some((c) => inside(c, d.cwd))) !== toggled.has(d.cwd);
+  const counts = {
+    work: shown.filter((f) => segmentOf(f) === 'work').length,
+    personal: shown.filter((f) => segmentOf(f) === 'personal').length,
+  };
+  const groups = useMemo(
+    () =>
+      groupByKind(
+        shown.filter((f) => segmentOf(f) === segment),
+        liveCwds,
+      ),
+    [shown, segment, liveCwds, personalRoot],
+  );
+  const pick = (v: string) => {
+    setSegment(v);
+    save('agentview.workspace.segment', v);
+  };
+  const flipKind = (k: string) => {
+    const next = shut.includes(k) ? shut.filter((x) => x !== k) : [...shut, k];
+    setShut(next);
+    save('agentview.workspace.kinds', next);
+  };
+  const isOpen = (d: Folder) =>
+    Boolean(d.hit) || (d.cwd === here || liveCwds.some((c) => inside(c, d.cwd))) !== toggled.has(d.cwd);
 
   const on = (d: Folder) => ({
     toggle: () => flip(setToggled, d.cwd),
     newTree: () => newTree(d),
     start,
-    removeTree: (w: Worktree) => { setError(null); removeTree(w); },
+    removeTree: (w: Worktree) => {
+      setError(null);
+      removeTree(w);
+    },
     open,
-    remove: (c: SavedSession) => { setError(null); remove(c); },
+    remove: (c: SavedSession) => {
+      setError(null);
+      remove(c);
+    },
     full: () => flip(setFull, d.cwd),
   });
   const folderRows = (d: Folder, active: boolean, icon: string) => (
-    <FolderRows key={d.cwd} d={d} active={active} icon={icon} here={d.cwd === here} open={isOpen(d)} creating={creating} removing={removing} full={full.has(d.cwd)} filter={filter} currentRow={currentRow} opening={opening} on={on(d)} />
+    <FolderRows
+      key={d.cwd}
+      d={d}
+      active={active}
+      icon={icon}
+      here={d.cwd === here}
+      open={isOpen(d)}
+      creating={creating}
+      removing={removing}
+      full={full.has(d.cwd)}
+      filter={filter}
+      currentRow={currentRow}
+      opening={opening}
+      on={on(d)}
+    />
   );
 
   return (
     <div className="sessions workspace">
       <div className="sessions-bar">
         <FilterInput value={filter} set={setFilter} />
-        <IconButton icon="folder-opened" label="Start a chat" aria-keyshortcuts={ariaKeys('⌘O')} onClick={() => setUi({ repoPicker: true })} />
+        <IconButton
+          icon="folder-opened"
+          label="Start a chat"
+          aria-keyshortcuts={ariaKeys('⌘O')}
+          onClick={() => setUi({ repoPicker: true })}
+        />
         <IconButton icon="add" label={`New chat in ${repoName(folders, cwd)}`} onClick={() => start(cwd)} />
       </div>
-      {error && <div className="hint error" onClick={() => setError(null)}><Icon name="error" small /> {error}</div>}
+      {error && (
+        <div className="hint error" onClick={() => setError(null)}>
+          <Icon name="error" small /> {error}
+        </div>
+      )}
       <NeedsYou n={waiting.length} filter={filter}>
-        <WaitingRows rows={waiting} chats={chats} folders={folders} viewing={viewing} ask={setAsk} pins={pins} setPin={setPin} setChats={setChats} />
+        <WaitingRows
+          rows={waiting}
+          chats={chats}
+          folders={folders}
+          viewing={viewing}
+          ask={setAsk}
+          pins={pins}
+          setPin={setPin}
+          setChats={setChats}
+        />
       </NeedsYou>
       <div className="side-switch">
         {(['work', 'personal'] as const).map((k) => (
-          <Pressable key={k} className={segment === k ? 'active' : ''} onClick={() => pick(k)}>{k === 'work' ? 'Work' : 'Personal'} <span className="seg-count">{counts[k]}</span></Pressable>
+          <Pressable key={k} className={segment === k ? 'active' : ''} onClick={() => pick(k)}>
+            {k === 'work' ? 'Work' : 'Personal'} <span className="seg-count">{counts[k]}</span>
+          </Pressable>
         ))}
       </div>
       <div className="tree">
         {groups.map((g) => (
           <div key={g.kind}>
             <div className="row group-row" {...pressable(() => flipKind(g.kind))}>
-              <span className="twistie"><Icon name={filter || !shut.includes(g.kind) ? 'chevron-down' : 'chevron-right'} small /></span>
+              <span className="twistie">
+                <Icon name={filter || !shut.includes(g.kind) ? 'chevron-down' : 'chevron-right'} small />
+              </span>
               <span className="name">{g.label}</span>
               <span className="count">{g.items.length}</span>
             </div>

@@ -1,10 +1,35 @@
 import { runIbQuery, TIMING, type Timing } from './ibQuery.js';
 import { BadRequest, NotFound } from '../../../json.js';
 import { financeData } from '../../../integrations/finance.js';
-import { addToWatchlist, marketData, readHistory, recordMarketError, saveIndexConids, saveParsed, syncHoldings } from '../../../integrations/market.js';
 import {
-  contractEx, contractFor, earningsDue, hasEarnings, historyPeriod, MARKET_TOOL_LISTS, marketPrompt, optionsPrompt, parseToolCalls, pickContract, quotePrompt, rowContract, searchPrompt,
-  searchRows, VIX_SYMBOLS, type HistoryAsk, type MarketBatch, type MarketData, type WatchEntry,
+  addToWatchlist,
+  marketData,
+  readHistory,
+  recordMarketError,
+  saveIndexConids,
+  saveParsed,
+  syncHoldings,
+} from '../../../integrations/market.js';
+import {
+  contractEx,
+  contractFor,
+  earningsDue,
+  hasEarnings,
+  historyPeriod,
+  MARKET_TOOL_LISTS,
+  marketPrompt,
+  optionsPrompt,
+  parseToolCalls,
+  pickContract,
+  quotePrompt,
+  rowContract,
+  searchPrompt,
+  searchRows,
+  VIX_SYMBOLS,
+  type HistoryAsk,
+  type MarketBatch,
+  type MarketData,
+  type WatchEntry,
 } from '../../../../../shared/finance/market.js';
 import { errText, ymd } from '../../../../../shared/util.js';
 
@@ -24,16 +49,20 @@ async function resolveContracts(m: MarketData, now: number, timing: Timing): Pro
   const entries = m.watchlist.filter((e) => e.conid == null || !e.exchange);
   const indexes = VIX_SYMBOLS.filter((v) => v.conid == null && m.indexConids?.[v.symbol] == null).map((v) => v.symbol);
   if (!entries.length && !indexes.length) return m;
-  const rows = searchRows((await runIbQuery(searchPrompt([...entries.map((e) => e.symbol), ...indexes]), MODEL, timing)).calls);
+  const rows = searchRows(
+    (await runIbQuery(searchPrompt([...entries.map((e) => e.symbol), ...indexes]), MODEL, timing)).calls,
+  );
   const found = entries.flatMap((e) => {
     const c = contractFor(rows[e.symbol.toUpperCase()] ?? [], e.symbol, e.conid);
     return c ? [{ ...e, ...c, name: e.conid == null ? e.name || c.name : c.name || e.name }] : [];
   });
   if (found.length) await addToWatchlist(found, now);
-  const ids = Object.fromEntries(indexes.flatMap((s) => {
-    const c = pickContract(rows[s] ?? [], s);
-    return c ? [[s, c.conid]] : [];
-  }));
+  const ids = Object.fromEntries(
+    indexes.flatMap((s) => {
+      const c = pickContract(rows[s] ?? [], s);
+      return c ? [[s, c.conid]] : [];
+    }),
+  );
   if (Object.keys(ids).length) await saveIndexConids(ids, now);
   return marketData(now) as Promise<MarketData>;
 }
@@ -48,14 +77,23 @@ function batches(m: MarketData, contracts: Contract[], lastDays: (string | null)
   const earnings = m.watchlist
     .filter((e) => e.conid != null && earningsDue(e, m.earnings[e.symbol], now))
     .map((e) => e.conid!);
-  const n = Math.max(Math.ceil(snapshots.length / SNAPSHOTS), Math.ceil(histories.length / HISTORIES), Math.ceil(earnings.length / EARNINGS));
+  const n = Math.max(
+    Math.ceil(snapshots.length / SNAPSHOTS),
+    Math.ceil(histories.length / HISTORIES),
+    Math.ceil(earnings.length / EARNINGS),
+  );
   return Array.from({ length: Math.max(n, 1) }, (_, i) => ({
-    snapshots: chunk(snapshots, SNAPSHOTS, i), histories: chunk(histories, HISTORIES, i), earnings: chunk(earnings, EARNINGS, i), sectors: i === 0,
+    snapshots: chunk(snapshots, SNAPSHOTS, i),
+    histories: chunk(histories, HISTORIES, i),
+    earnings: chunk(earnings, EARNINGS, i),
+    sectors: i === 0,
   }));
 }
 
 const contractsOf = (m: MarketData): Contract[] => [
-  ...m.watchlist.flatMap((e) => (e.conid == null ? [] : [{ symbol: e.symbol, conid: e.conid, secType: e.secType, exchange: e.exchange }])),
+  ...m.watchlist.flatMap((e) =>
+    e.conid == null ? [] : [{ symbol: e.symbol, conid: e.conid, secType: e.secType, exchange: e.exchange }],
+  ),
   ...VIX_SYMBOLS.flatMap((v) => {
     const conid = v.conid ?? m.indexConids?.[v.symbol];
     return conid == null ? [] : [{ symbol: v.symbol, conid, secType: 'IND', exchange: 'CBOE' }];
@@ -67,7 +105,7 @@ const contractsOf = (m: MarketData): Contract[] => [
 export function syncMarket(now = Date.now(), timing: Timing = TIMING) {
   return recorded(now, async () => {
     await syncHoldings((await financeData()).holdings, now);
-    const m = await resolveContracts(await marketData(now) as MarketData, now, timing);
+    const m = await resolveContracts((await marketData(now)) as MarketData, now, timing);
     const contracts = contractsOf(m);
     const conids = Object.fromEntries(contracts.map((c) => [c.conid, c.symbol]));
     const lastDays = await Promise.all(contracts.map(async (c) => (await readHistory(c.symbol)).at(-1)?.day ?? null));
@@ -75,14 +113,14 @@ export function syncMarket(now = Date.now(), timing: Timing = TIMING) {
       const { calls } = await runIbQuery(marketPrompt(b), MODEL, timing);
       await saveParsed(parseToolCalls(calls, conids, now), now);
     }
-    return await marketData(now) as MarketData;
+    return (await marketData(now)) as MarketData;
   });
 }
 
 // Quotes and gauges only, one snapshot call per batch, for a refresh during the trading day; history, earnings, options and sectors stay.
 export function syncQuotes(now = Date.now(), timing: Timing = TIMING) {
   return recorded(now, async () => {
-    const contracts = contractsOf(await marketData(now) as MarketData);
+    const contracts = contractsOf((await marketData(now)) as MarketData);
     const conids = Object.fromEntries(contracts.map((c) => [c.conid, c.symbol]));
     const snapshots = contracts.map((c) => contractEx(c.conid, c.secType, c.exchange));
     for (let i = 0; i < snapshots.length; i += SNAPSHOTS) {
@@ -90,7 +128,7 @@ export function syncQuotes(now = Date.now(), timing: Timing = TIMING) {
       const { quotes, gauges } = parseToolCalls(calls, conids, now);
       await saveParsed({ quotes, gauges, bars: {}, earnings: {}, options: {} }, now, false);
     }
-    return await marketData(now) as MarketData;
+    return (await marketData(now)) as MarketData;
   });
 }
 
@@ -105,7 +143,7 @@ async function recorded<T>(now: number, run: () => Promise<T>): Promise<T> {
 }
 
 async function watched(symbol: string, now: number, timing: Timing) {
-  let m = await marketData(now) as MarketData;
+  let m = (await marketData(now)) as MarketData;
   if (m.watchlist.find((x) => x.symbol === symbol)?.conid == null) m = await resolveContracts(m, now, timing);
   const e = m.watchlist.find((x) => x.symbol === symbol);
   if (!e) throw new NotFound(`${symbol} is not on the watchlist`);

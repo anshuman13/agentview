@@ -6,9 +6,19 @@ import { ask } from '../core/claude.js';
 import { dueAt } from './transcripts.js';
 
 const Found = z.object({
-  title: z.string().describe('Short imperative task in the language it was written in, e.g. "Call the bank about the card"'),
-  details: z.string().nullable().describe('Names, numbers, links or context from the text that do not fit the title, else null'),
-  due: z.string().nullable().describe('YYYY-MM-DD when a day was said, YYYY-MM-DDTHH:MM in local time when a time or part of day was said (morning 09:00, afternoon 14:00, evening 19:00), else null'),
+  title: z
+    .string()
+    .describe('Short imperative task in the language it was written in, e.g. "Call the bank about the card"'),
+  details: z
+    .string()
+    .nullable()
+    .describe('Names, numbers, links or context from the text that do not fit the title, else null'),
+  due: z
+    .string()
+    .nullable()
+    .describe(
+      'YYYY-MM-DD when a day was said, YYYY-MM-DDTHH:MM in local time when a time or part of day was said (morning 09:00, afternoon 14:00, evening 19:00), else null',
+    ),
 });
 type Found = z.infer<typeof Found>;
 export type Parsed = { title: string; details: string | null; at: number | null };

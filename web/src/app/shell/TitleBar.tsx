@@ -4,7 +4,9 @@ export function TitleBar({ tauri, title }: { tauri: boolean; title: string }) {
   if (!tauri) return null;
   return (
     <header className="titlebar" data-tauri-drag-region>
-      <span className="titlebar-title" data-tauri-drag-region>{title}</span>
+      <span className="titlebar-title" data-tauri-drag-region>
+        {title}
+      </span>
     </header>
   );
 }

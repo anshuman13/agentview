@@ -48,6 +48,9 @@ export function sortRows(rows: string[][], col: number, desc: boolean) {
 }
 
 export const isNumericColumn = (rows: string[][], col: number) => {
-  const vals = rows.slice(0, 200).map((r) => r[col] ?? '').filter((v) => v.trim() !== '');
+  const vals = rows
+    .slice(0, 200)
+    .map((r) => r[col] ?? '')
+    .filter((v) => v.trim() !== '');
   return vals.length > 0 && vals.every((v) => num(v) !== null);
 };

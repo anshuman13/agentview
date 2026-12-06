@@ -7,10 +7,12 @@ import { send, type Routes } from './http.js';
 const DIR = path.join(process.env.ASSISTANT_DIR ?? path.join(os.homedir(), '.agentview/assistant'), 'backups');
 
 export const backupFiles = (dir = DIR) =>
-  readdirSync(dir).filter((n) => BACKUP_NAME.test(n)).map((name) => {
-    const st = statSync(path.join(dir, name));
-    return { name, size: st.size, mtime: st.mtimeMs };
-  });
+  readdirSync(dir)
+    .filter((n) => BACKUP_NAME.test(n))
+    .map((name) => {
+      const st = statSync(path.join(dir, name));
+      return { name, size: st.size, mtime: st.mtimeMs };
+    });
 
 // Other Macs copy the nightly backups from here.
 export const backupRoutes: Routes = {

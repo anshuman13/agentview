@@ -14,7 +14,12 @@ export const codexSandbox = (u: Unattended) => ({
     'features.network_proxy': u.domains.length > 0,
     default_permissions: PROFILE,
     [`permissions.${PROFILE}`]: {
-      filesystem: { ':root': 'read', ':workspace_roots': 'write', ':tmpdir': 'write', ...Object.fromEntries(u.allowWrite.map((d) => [d, 'write'])) },
+      filesystem: {
+        ':root': 'read',
+        ':workspace_roots': 'write',
+        ':tmpdir': 'write',
+        ...Object.fromEntries(u.allowWrite.map((d) => [d, 'write'])),
+      },
       network: { enabled: u.domains.length > 0, domains: Object.fromEntries(u.domains.map((d) => [d, 'allow'])) },
     },
   },

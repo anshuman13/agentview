@@ -2,7 +2,17 @@ import { closeTerminal, createTerminal, listTerminals } from '../workspace/termi
 import { openInChrome } from '../chrome/chrome.js';
 import { provider } from '../agent/registry.js';
 import { removeMemory, restoreMemory, saveMemory } from '../agent/memory.js';
-import { deleteSketch, listDir, listFiles, listSketches, renameSketch, readFileWithOriginal, readImage, searchFiles, writeFileText } from '../workspace/files.js';
+import {
+  deleteSketch,
+  listDir,
+  listFiles,
+  listSketches,
+  renameSketch,
+  readFileWithOriginal,
+  readImage,
+  searchFiles,
+  writeFileText,
+} from '../workspace/files.js';
 import { github } from '../integrations/github.js';
 import { attention, dismissAttention, refreshAttention } from '../integrations/attention.js';
 import { dismissFinding, getFindings } from '../session/build/findings.js';
@@ -28,15 +38,35 @@ export function streamRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
       // Any session of a chat split by /clear stands for its latest sub-chat.
       const session = url.searchParams.get('session');
       if (session) url.searchParams.set('session', await latestOf(session));
-      const asked = (session && d.bySession(url.searchParams.get('session'))) || (d.chats().has(url.searchParams.get('chat') ?? '') ? url.searchParams.get('chat')! : undefined);
+      const asked =
+        (session && d.bySession(url.searchParams.get('session'))) ||
+        (d.chats().has(url.searchParams.get('chat') ?? '') ? url.searchParams.get('chat')! : undefined);
       return d.openEvents(req, url, asked ?? current(url)?.id ?? '', Boolean(asked));
     }),
     'POST /api/cmd': entry(({ req, url, body }) => {
       const msg = body as ClientMessage;
       if (typeof msg?.type !== 'string') throw new Error('Bad command');
       const client = d.streams.get(url.searchParams.get('cid') ?? '');
-      if (!client && !d.chats().has(url.searchParams.get('chat') ?? '') && msg.type !== 'new_session' && msg.type !== 'phone_alarm_result') return failed(409, 'No stream for this command');
-      d.handleCommand(client ?? { send: () => {}, sendRaw: () => {}, view: current(url)?.id ?? '', phone: isPhone(url.searchParams.get('client'), req.headers.get('user-agent') ?? undefined), app: false, readOnly: false, opened: 0 }, msg, url.searchParams.get('chat') || undefined);
+      if (
+        !client &&
+        !d.chats().has(url.searchParams.get('chat') ?? '') &&
+        msg.type !== 'new_session' &&
+        msg.type !== 'phone_alarm_result'
+      )
+        return failed(409, 'No stream for this command');
+      d.handleCommand(
+        client ?? {
+          send: () => {},
+          sendRaw: () => {},
+          view: current(url)?.id ?? '',
+          phone: isPhone(url.searchParams.get('client'), req.headers.get('user-agent') ?? undefined),
+          app: false,
+          readOnly: false,
+          opened: 0,
+        },
+        msg,
+        url.searchParams.get('chat') || undefined,
+      );
       return { ok: true };
     }, true),
   };
@@ -47,7 +77,12 @@ export function chatSessionRoutes(d: RouteDeps): Record<string, Entry<ChatCtx>> 
     'ANY /api/chat/events': entry(async ({ url, chat }) => {
       const limit = parseInt(url.searchParams.get('limit') ?? '', 10);
       try {
-        return await d.host.req({ op: 'events_before', id: chat.id, before: url.searchParams.get('before') ?? '', ...(!Number.isNaN(limit) && { limit }) });
+        return await d.host.req({
+          op: 'events_before',
+          id: chat.id,
+          before: url.searchParams.get('before') ?? '',
+          ...(!Number.isNaN(limit) && { limit }),
+        });
       } catch (err) {
         return failed(404, err instanceof Error ? err.message : String(err));
       }
@@ -56,12 +91,19 @@ export function chatSessionRoutes(d: RouteDeps): Record<string, Entry<ChatCtx>> 
       const limit = parseInt(url.searchParams.get('limit') ?? '', 10);
       return d.host.req({ op: 'state', id: chat.id, ...(!Number.isNaN(limit) && { limit }) });
     }),
-    'ANY /api/rewind/preview': entry(({ url, chat }) => d.host.req({ op: 'rewind_preview', id: chat.id, prompt: url.searchParams.get('id') ?? '' })),
-    'ANY /api/attention': entry(({ url, chat }) => (url.searchParams.has('fresh') ? refreshAttention(d.attentionSources([chat.cwd])) : attention())),
+    'ANY /api/rewind/preview': entry(({ url, chat }) =>
+      d.host.req({ op: 'rewind_preview', id: chat.id, prompt: url.searchParams.get('id') ?? '' }),
+    ),
+    'ANY /api/attention': entry(({ url, chat }) =>
+      url.searchParams.has('fresh') ? refreshAttention(d.attentionSources([chat.cwd])) : attention(),
+    ),
     'ANY /api/memory': entry(({ chat }) => provider(chat.provider ?? 'claude').memory(chat.cwd)),
     'POST /api/memory/save': entry(async ({ body, chat }) => {
-      if (typeof body.path !== 'string' || typeof body.text !== 'string') return failed(400, 'path and text are required');
-      return saveMemory(await provider(chat.provider ?? 'claude').memory(chat.cwd), body.path, body.text).catch(refused);
+      if (typeof body.path !== 'string' || typeof body.text !== 'string')
+        return failed(400, 'path and text are required');
+      return saveMemory(await provider(chat.provider ?? 'claude').memory(chat.cwd), body.path, body.text).catch(
+        refused,
+      );
     }, true),
     'POST /api/memory/remove': entry(async ({ body, chat }) => {
       if (typeof body.path !== 'string') return failed(400, 'path is required');
@@ -69,12 +111,21 @@ export function chatSessionRoutes(d: RouteDeps): Record<string, Entry<ChatCtx>> 
     }, true),
     'POST /api/memory/restore': entry(({ body, chat }) => {
       const { path: file, raw, lines } = body;
-      if (typeof file !== 'string' || typeof raw !== 'string' || !Array.isArray(lines) || !lines.every((l) => typeof l === 'string')) return failed(400, 'path, raw and lines are required');
+      if (
+        typeof file !== 'string' ||
+        typeof raw !== 'string' ||
+        !Array.isArray(lines) ||
+        !lines.every((l) => typeof l === 'string')
+      )
+        return failed(400, 'path, raw and lines are required');
       return restoreMemory(provider(chat.provider ?? 'claude').memoryDirs(chat.cwd), file, raw, lines).catch(refused);
     }, true),
     'ANY /api/dev-servers': entry(({ chat }) => listDevServers(chat.cwd)),
     'ANY /api/findings': entry(({ url, chat }) => getFindings(chat.cwd, url.searchParams.get('target') ?? 'local')),
-    'POST /api/findings/dismiss': entry(({ body, chat }) => dismissFinding(chat.cwd, String(body.target ?? 'local'), String(body.key ?? '')), true),
+    'POST /api/findings/dismiss': entry(
+      ({ body, chat }) => dismissFinding(chat.cwd, String(body.target ?? 'local'), String(body.key ?? '')),
+      true,
+    ),
     'POST /api/attention/dismiss': entry(({ body }) => dismissAttention(String(body.id ?? '')), true),
     'POST /api/attention/ask': entry(async ({ body, chat }) => {
       const item = attention().find((it) => it.id === body.id);
@@ -84,27 +135,36 @@ export function chatSessionRoutes(d: RouteDeps): Record<string, Entry<ChatCtx>> 
   };
 }
 
-
 export function chatFileRoutes(): Record<string, Entry<ChatCtx>> {
   return {
     'POST /api/terms': entry(({ chat }) => createTerminal(chat.id, chat.cwd)),
     'DELETE /api/terms': entry(({ url }) => closeTerminal(url.searchParams.get('id') ?? '')),
     'ANY /api/terms': entry(({ chat }) => listTerminals(chat.id)),
-    'POST /api/sketches/rename': entry(({ url, chat }) => renameSketch(chat.cwd, url.searchParams.get('name') ?? '', url.searchParams.get('to') ?? '')),
+    'POST /api/sketches/rename': entry(({ url, chat }) =>
+      renameSketch(chat.cwd, url.searchParams.get('name') ?? '', url.searchParams.get('to') ?? ''),
+    ),
     'DELETE /api/sketches': entry(({ url, chat }) => deleteSketch(chat.cwd, url.searchParams.get('name') ?? '')),
     'ANY /api/sketches': entry(({ chat }) => listSketches(chat.cwd)),
     'ANY /api/files': entry(({ chat }) => listFiles(chat.cwd)),
     'ANY /api/search': entry(({ url, chat }) => searchFiles(chat.cwd, url.searchParams.get('q') ?? '')),
     'ANY /api/dir': entry(({ url, chat }) => listDir(chat.cwd, url.searchParams.get('path') ?? '')),
-    'PUT /api/file': entry(async ({ req, url, chat }) => writeFileText(chat.cwd, url.searchParams.get('path') ?? '', await readBody(req, MAX_FILE_BODY))),
+    'PUT /api/file': entry(async ({ req, url, chat }) =>
+      writeFileText(chat.cwd, url.searchParams.get('path') ?? '', await readBody(req, MAX_FILE_BODY)),
+    ),
     'ANY /api/file': entry(({ url, chat }) => readFileWithOriginal(chat.cwd, url.searchParams.get('path') ?? '')),
     'ANY /api/image': entry(async ({ url, chat }) => {
       const img = await readImage(chat.cwd, url.searchParams.get('path') ?? '');
-      return new Response(img.body, { headers: { 'content-type': img.type, 'cache-control': 'no-cache', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'", 'x-content-type-options': 'nosniff' } });
+      return new Response(img.body, {
+        headers: {
+          'content-type': img.type,
+          'cache-control': 'no-cache',
+          'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'",
+          'x-content-type-options': 'nosniff',
+        },
+      });
     }),
   };
 }
-
 
 const mcpOf = (chat: ChatCtx['chat']) => provider(chat.provider ?? 'claude').mcp;
 
@@ -117,7 +177,11 @@ export function chatMcpRoutes(d: RouteDeps): Record<string, Entry<ChatCtx>> {
       return d.host.req({ op: 'mcp_add', id: chat.id, name });
     }),
     'POST /api/mcp/login': entry(async ({ url, chat }) => {
-      const r = await d.host.req<{ authUrl?: string }>({ op: 'mcp_login', id: chat.id, name: url.searchParams.get('name') ?? '' });
+      const r = await d.host.req<{ authUrl?: string }>({
+        op: 'mcp_login',
+        id: chat.id,
+        name: url.searchParams.get('name') ?? '',
+      });
       if (r.authUrl) openInChrome(r.authUrl);
       return r;
     }),
@@ -130,10 +194,16 @@ export function chatMcpRoutes(d: RouteDeps): Record<string, Entry<ChatCtx>> {
   };
 }
 
-
 export const chatPrefixes: Prefix<ChatCtx>[] = [
-    { prefix: '/api/git/', run: ({ url, chat, body }) => gitRoute(chat.cwd, url.pathname.slice(9), url.searchParams, body), body: 'POST' },
-    { prefix: '/api/gh/', run: ({ req, method, url, chat }) => github(chat.cwd, method, url, () => readBody(req)) },
-    { prefix: '/api/deploy/', run: ({ req, method, url, chat }) => (deployUrl() ? deployRoute(chat.cwd, method, url, () => readBody(req)) : failed(404, 'Deploy is not set up')) },
+  {
+    prefix: '/api/git/',
+    run: ({ url, chat, body }) => gitRoute(chat.cwd, url.pathname.slice(9), url.searchParams, body),
+    body: 'POST',
+  },
+  { prefix: '/api/gh/', run: ({ req, method, url, chat }) => github(chat.cwd, method, url, () => readBody(req)) },
+  {
+    prefix: '/api/deploy/',
+    run: ({ req, method, url, chat }) =>
+      deployUrl() ? deployRoute(chat.cwd, method, url, () => readBody(req)) : failed(404, 'Deploy is not set up'),
+  },
 ];
-

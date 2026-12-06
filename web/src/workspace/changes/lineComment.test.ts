@@ -1,9 +1,20 @@
 import { describe, expect, test } from 'bun:test';
 import { EditorState } from '@codemirror/state';
-import { commentChip, commentLabel, commentPrompt, withComments, type LineComment } from '../../../../shared/text/lineComment';
+import {
+  commentChip,
+  commentLabel,
+  commentPrompt,
+  withComments,
+  type LineComment,
+} from '../../../../shared/text/lineComment';
 import { commentField, lineComments, setComment, stageComment } from './lineComment';
 
-const c: LineComment = { path: 'src/calc.py', line: 5, code: 'def subtract(a, b):', text: 'Add a one-line docstring here' };
+const c: LineComment = {
+  path: 'src/calc.py',
+  line: 5,
+  code: 'def subtract(a, b):',
+  text: 'Add a one-line docstring here',
+};
 
 describe('line comments', () => {
   test('chip, prompt and label', () => {
@@ -27,7 +38,12 @@ describe('line comments', () => {
     expect(state.field(commentField)).toEqual({ line: 2, text: '', staged: false });
     expect(stageComment('x.ts', state, { line: 2, text: '  ', staged: false })).toBeNull();
     expect(stageComment('x.ts', state, { line: 9, text: 'hi', staged: false })).toBeNull();
-    expect(stageComment('x.ts', state, { line: 2, text: ' rename ', staged: false })).toEqual({ path: 'x.ts', line: 2, code: 'b', text: 'rename' });
+    expect(stageComment('x.ts', state, { line: 2, text: ' rename ', staged: false })).toEqual({
+      path: 'x.ts',
+      line: 2,
+      code: 'b',
+      text: 'rename',
+    });
     state = state.update({ effects: setComment.of(null) }).state;
     expect(state.field(commentField)).toBeNull();
   });

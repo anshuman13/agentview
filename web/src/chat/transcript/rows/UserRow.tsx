@@ -24,10 +24,15 @@ function Folded({ id, className, children }: { id: string; className: string; ch
     ro.observe(el);
     return () => ro.disconnect();
   }, [children]);
-  const toggle = () => { saveBox(id, !open); setOpen(!open); };
+  const toggle = () => {
+    saveBox(id, !open);
+    setOpen(!open);
+  };
   return (
     <>
-      <div ref={ref} className={`${className}${open ? '' : ' folded'}`}>{children}</div>
+      <div ref={ref} className={`${className}${open ? '' : ' folded'}`}>
+        {children}
+      </div>
       {long && <ShowToggle open={open} onClick={toggle} />}
     </>
   );
@@ -39,7 +44,16 @@ export function UserImage({ path }: { path: string }) {
   return (
     <>
       {!loaded && <span className="tr-image-tag">Image: {path.split('/').pop()}</span>}
-      {!failed && <img className="tr-image" hidden={!loaded} src={imageUrl(path)} alt={path} onLoad={() => setLoaded(true)} onError={() => setFailed(true)} />}
+      {!failed && (
+        <img
+          className="tr-image"
+          hidden={!loaded}
+          src={imageUrl(path)}
+          alt={path}
+          onLoad={() => setLoaded(true)}
+          onError={() => setFailed(true)}
+        />
+      )}
     </>
   );
 }
@@ -56,19 +70,73 @@ function UserText({ id, text }: { id: string; text: string }) {
 export function UnsentRows() {
   const outbox = useStore((s) => s.outbox);
   const chat = useStore((s) => s.session.id);
-  return <>{queuedFor(outbox, chat).map((q) => (
-    <div key={q.id} className="tr-user unsent"><UserText id={q.id} text={q.text} /><span className="tr-stop"><Icon name="clock" small />Waiting to send<Button variant="ghost" small onClick={() => cancelUnsent(q.id)}>Cancel</Button></span></div>
-  ))}</>;
+  return (
+    <>
+      {queuedFor(outbox, chat).map((q) => (
+        <div key={q.id} className="tr-user unsent">
+          <UserText id={q.id} text={q.text} />
+          <span className="tr-stop">
+            <Icon name="clock" small />
+            Waiting to send
+            <Button variant="ghost" small onClick={() => cancelUnsent(q.id)}>
+              Cancel
+            </Button>
+          </span>
+        </div>
+      ))}
+    </>
+  );
 }
 
-export function UserRow({ it, label, readOnly }: { it: Extract<Item, { kind: 'user' }>; label: string; readOnly?: boolean }) {
+export function UserRow({
+  it,
+  label,
+  readOnly,
+}: {
+  it: Extract<Item, { kind: 'user' }>;
+  label: string;
+  readOnly?: boolean;
+}) {
   return (
     <div id={`turn-${it.id}`} className={`tr-user ${it.stopping ? 'stopping' : ''} ${it.queued ? 'queued' : ''}`}>
-      {it.voice && <Tooltip text="Spoken"><span className="tr-mic" aria-label="Spoken"><Icon name="mic" small /></span></Tooltip>}
+      {it.voice && (
+        <Tooltip text="Spoken">
+          <span className="tr-mic" aria-label="Spoken">
+            <Icon name="mic" small />
+          </span>
+        </Tooltip>
+      )}
       <UserText id={it.id} text={it.text} />
-      {it.stopping && <span className="tr-stop"><Icon name="loading" small spin />{`Stopping ${label} to send this`}</span>}
-      {it.queued && <span className="tr-stop"><Icon name="clock" small />{`Waiting for ${label}'s next step`}<Button variant="ghost" small aria-description={`Stop ${label}'s current step and send this now`} onClick={() => sendNow(it.id)}>Send now</Button></span>}
-      {!it.stopping && !it.queued && !readOnly && <span className="tr-acts">{it.at > 0 && <Tooltip text={new Date(it.at).toLocaleString()}><span className="tr-sent">{sentAt(it.at, Date.now())}</span></Tooltip>}<IconButton icon="reply" label="Use again" onClick={() => insertText(it.text)} /></span>}
+      {it.stopping && (
+        <span className="tr-stop">
+          <Icon name="loading" small spin />
+          {`Stopping ${label} to send this`}
+        </span>
+      )}
+      {it.queued && (
+        <span className="tr-stop">
+          <Icon name="clock" small />
+          {`Waiting for ${label}'s next step`}
+          <Button
+            variant="ghost"
+            small
+            aria-description={`Stop ${label}'s current step and send this now`}
+            onClick={() => sendNow(it.id)}
+          >
+            Send now
+          </Button>
+        </span>
+      )}
+      {!it.stopping && !it.queued && !readOnly && (
+        <span className="tr-acts">
+          {it.at > 0 && (
+            <Tooltip text={new Date(it.at).toLocaleString()}>
+              <span className="tr-sent">{sentAt(it.at, Date.now())}</span>
+            </Tooltip>
+          )}
+          <IconButton icon="reply" label="Use again" onClick={() => insertText(it.text)} />
+        </span>
+      )}
     </div>
   );
 }

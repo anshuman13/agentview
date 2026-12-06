@@ -13,7 +13,8 @@ export class RunLinks {
   // Every try has reported: one turn here compares them and recommends one, and the run ends with it.
   compareTries(run: ChatRun) {
     const id = randomUUID();
-    const text = 'Compare the tries of this run (each worktree is on its tries/ branch; read its diff if you need to) and recommend one, with a two-line reason.';
+    const text =
+      'Compare the tries of this run (each worktree is on its tries/ branch; read its diff if you need to) and recommend one, with a two-line reason.';
     this.s.system(`All ${openTries(run).length} tries reported`);
     this.compareRun = run.id;
     this.s.pushEvent({ id, kind: 'user', text, at: Date.now() });
@@ -31,7 +32,9 @@ export class RunLinks {
     const { runs, id } = this.s;
     const job = runs.jobFor(id);
     if (job?.review !== 'pending') runs.end(job?.id, 'chat closed');
-    for (const r of runs.list()) if ((r.kind === 'tries' || r.kind === 'build') && r.chatId === id && r.state !== 'done') runs.end(r.id, 'chat closed');
+    for (const r of runs.list())
+      if ((r.kind === 'tries' || r.kind === 'build') && r.chatId === id && r.state !== 'done')
+        runs.end(r.id, 'chat closed');
   }
 
   control(run: string, op: RunOp) {
@@ -47,7 +50,11 @@ export class RunLinks {
 
   record(r: TurnResult) {
     const { runs, state, turn } = this.s;
-    const result = { ...roundResult(r.text, { failed: turn.lastError }), tokens: turn.tokens, sessionId: state.session.sessionId ?? undefined };
+    const result = {
+      ...roundResult(r.text, { failed: turn.lastError }),
+      tokens: turn.tokens,
+      sessionId: state.session.sessionId ?? undefined,
+    };
     if (state.session.sessionId) runs.reportTry(state.session.sessionId, result);
     const job = runs.jobOfSession(state.session.sessionId) ?? runs.jobFor(this.s.id);
     if (job) {

@@ -1,7 +1,14 @@
 import path from 'node:path';
 import { link, readFile, realpath, rename, stat, unlink, writeFile } from 'node:fs/promises';
 
-export type MemoryFile = { path: string; name: string; description: string; text: string; editable: boolean; at: number };
+export type MemoryFile = {
+  path: string;
+  name: string;
+  description: string;
+  text: string;
+  editable: boolean;
+  at: number;
+};
 
 const MAX = 20_000;
 const INDEX = 'MEMORY.md';
@@ -10,7 +17,12 @@ const REFUSED = 'Not a memory file you can edit';
 // A .md file directly inside <account>/projects/<slug>/memory, as chatMemory lists them; never an instruction file.
 const isMemoryPath = (real: string) => {
   const dir = path.dirname(real);
-  return real.endsWith('.md') && !['CLAUDE.md', 'AGENTS.md'].includes(path.basename(real)) && path.basename(dir) === 'memory' && path.basename(path.dirname(path.dirname(dir))) === 'projects';
+  return (
+    real.endsWith('.md') &&
+    !['CLAUDE.md', 'AGENTS.md'].includes(path.basename(real)) &&
+    path.basename(dir) === 'memory' &&
+    path.basename(path.dirname(path.dirname(dir))) === 'projects'
+  );
 };
 
 const frontOf = (raw: string) => /^---\n([\s\S]*?)\n---\n?/.exec(raw);
@@ -31,9 +43,20 @@ export async function readMemory(files: string[]): Promise<MemoryFile[]> {
     if (raw === null) continue;
     const at = (await stat(real).catch(() => null))?.mtimeMs ?? 0;
     const front = frontOf(raw);
-    const field = (k: string) => front?.[1].match(new RegExp(`^${k}:\\s*(.*)$`, 'm'))?.[1].trim().replace(/^(["'])(.*)\1$/, '$2') ?? '';
+    const field = (k: string) =>
+      front?.[1]
+        .match(new RegExp(`^${k}:\\s*(.*)$`, 'm'))?.[1]
+        .trim()
+        .replace(/^(["'])(.*)\1$/, '$2') ?? '';
     const text = raw.slice(front?.[0].length ?? 0).trim();
-    out.push({ path: file, name: field('name') || path.basename(file), description: field('description'), text: text.length > MAX ? `${text.slice(0, MAX)}\n…` : text, editable: isMemoryPath(real) && text.length <= MAX, at: Math.round(at) });
+    out.push({
+      path: file,
+      name: field('name') || path.basename(file),
+      description: field('description'),
+      text: text.length > MAX ? `${text.slice(0, MAX)}\n…` : text,
+      editable: isMemoryPath(real) && text.length <= MAX,
+      at: Math.round(at),
+    });
   }
   return out;
 }
@@ -86,7 +109,14 @@ export async function removeMemory(files: MemoryFile[], file: string): Promise<{
   const lines = text.split('\n').filter((l) => linksTo(l, name));
   await unlink(real);
   try {
-    if (lines.length) await writeWhole(index!, text.split('\n').filter((l) => !linksTo(l, name)).join('\n'));
+    if (lines.length)
+      await writeWhole(
+        index!,
+        text
+          .split('\n')
+          .filter((l) => !linksTo(l, name))
+          .join('\n'),
+      );
   } catch (e) {
     await writeWhole(real, raw, true);
     throw e;
@@ -99,7 +129,13 @@ export async function restoreMemory(dirs: string[], file: string, raw: string, l
   const name = path.basename(file);
   const dir = await realpath(path.dirname(file)).catch(() => null);
   const allowed = await Promise.all(dirs.map((d) => realpath(d).catch(() => null)));
-  const refused = !dir || !allowed.includes(dir) || name === INDEX || !isMemoryPath(path.join(dir, name)) || raw.length > 2 * MAX || lines.some((l) => l.includes('\n') || !linksTo(l, name));
+  const refused =
+    !dir ||
+    !allowed.includes(dir) ||
+    name === INDEX ||
+    !isMemoryPath(path.join(dir, name)) ||
+    raw.length > 2 * MAX ||
+    lines.some((l) => l.includes('\n') || !linksTo(l, name));
   if (refused) throw new Error('Not a memory file you can restore');
   const real = path.join(dir, name);
   await writeWhole(real, raw, true);

@@ -9,7 +9,13 @@ import { markUsed, searchWiki } from './wikiSearch.js';
 import { Reply } from '../routes/http.js';
 
 let tick = 1_000;
-const row = (table: string, id: string, fields: Record<string, unknown>, profile: 'work' | 'personal' = 'work') => ({ table, id, profile, updated_at: ++tick, fields });
+const row = (table: string, id: string, fields: Record<string, unknown>, profile: 'work' | 'personal' = 'work') => ({
+  table,
+  id,
+  profile,
+  updated_at: ++tick,
+  fields,
+});
 const ids = (rows: Record<string, unknown>[]) => rows.map((r) => r.id);
 
 test('searchWiki ranks claims, matches on any word and scopes by profile', () => {
@@ -34,7 +40,10 @@ test('searchWiki ranks claims, matches on any word and scopes by profile', () =>
 test('searchWiki finds a claim by its source label, text ranking first', () => {
   const db = openDb(':memory:');
   applyChanges(db, [
-    row('facts', 'f1', { text: 'The importer retries failed rows.', sources: JSON.stringify([{ kind: 'linear', label: 'AIE-924' }]) }),
+    row('facts', 'f1', {
+      text: 'The importer retries failed rows.',
+      sources: JSON.stringify([{ kind: 'linear', label: 'AIE-924' }]),
+    }),
     row('facts', 'f2', { text: 'Ticket AIE-924 changed the deploy order.' }),
     row('facts', 'f3', { text: 'Unrelated.', sources: JSON.stringify([{ kind: 'slack', label: 'label' }]) }),
   ]);
@@ -46,17 +55,23 @@ test('openDb rebuilds a text-only claim index with the sources column and keeps 
   const file = path.join(dir, 'hub.db');
   try {
     const first = openDb(file);
-    applyChanges(first, [row('facts', 'f1', { text: 'Importer notes.', sources: JSON.stringify([{ kind: 'pr', label: 'Build 77' }]) })]);
+    applyChanges(first, [
+      row('facts', 'f1', { text: 'Importer notes.', sources: JSON.stringify([{ kind: 'pr', label: 'Build 77' }]) }),
+    ]);
     for (const suffix of ['ai', 'ad', 'au']) first.exec(`DROP TRIGGER facts_fts_${suffix}`);
     first.exec('DROP TABLE facts_fts');
-    first.exec("CREATE VIRTUAL TABLE facts_fts USING fts5(text, content='facts', tokenize='unicode61 remove_diacritics 2')");
+    first.exec(
+      "CREATE VIRTUAL TABLE facts_fts USING fts5(text, content='facts', tokenize='unicode61 remove_diacritics 2')",
+    );
     first.exec("INSERT INTO facts_fts(facts_fts) VALUES ('rebuild')");
     expect(ids(searchWiki(first, 'build 77', 'work').claims)).toEqual([]);
     first.close();
     const db = openDb(file);
     expect(ids(searchWiki(db, 'build 77', 'work').claims)).toEqual(['f1']);
     expect(ids(searchWiki(db, 'importer', 'work').claims)).toEqual(['f1']);
-    applyChanges(db, [row('facts', 'f2', { text: 'More.', sources: JSON.stringify([{ kind: 'pr', label: 'Build 78' }]) })]);
+    applyChanges(db, [
+      row('facts', 'f2', { text: 'More.', sources: JSON.stringify([{ kind: 'pr', label: 'Build 78' }]) }),
+    ]);
     expect(ids(searchWiki(db, '78', 'work').claims)).toEqual(['f2']);
     db.close();
   } finally {
@@ -67,8 +82,17 @@ test('openDb rebuilds a text-only claim index with the sources column and keeps 
 test('markUsed counts a day of use per live claim and leaves updated_at alone', () => {
   const day = 86_400_000;
   const db = openDb(':memory:');
-  applyChanges(db, [row('facts', 'f1', { text: 'Invoices go out nightly.' }), row('facts', 'f2', { text: 'Refunds take a week.' }), row('facts', 'f3', { text: 'Other profile.' }, 'personal')]);
-  const stored = (id: string) => db.prepare('SELECT used_count, used_at, updated_at FROM facts WHERE id = ?').get(id) as { used_count: number | null; used_at: number | null; updated_at: number };
+  applyChanges(db, [
+    row('facts', 'f1', { text: 'Invoices go out nightly.' }),
+    row('facts', 'f2', { text: 'Refunds take a week.' }),
+    row('facts', 'f3', { text: 'Other profile.' }, 'personal'),
+  ]);
+  const stored = (id: string) =>
+    db.prepare('SELECT used_count, used_at, updated_at FROM facts WHERE id = ?').get(id) as {
+      used_count: number | null;
+      used_at: number | null;
+      updated_at: number;
+    };
   const created = stored('f1').updated_at;
   expect(markUsed(db, 'work', ['f1', 'f1', 'f3', 'nope'], 5_000)).toBe(1);
   expect(markUsed(db, 'work', ['f1', 'f2'], 6_000)).toBe(1);
@@ -98,7 +122,10 @@ test('searchWiki returns the contested note and markUsed skips proposed, rejecte
 test('the index follows inserts, updates, soft deletes and deletes', () => {
   const db = openDb(':memory:');
   const hits = (q: string) => ids(searchWiki(db, q, 'work').claims);
-  applyChanges(db, [row('pages', 'p1', { title: 'Billing', state: 'live' }), row('facts', 'f1', { page_id: 'p1', text: 'Invoices go out nightly.' })]);
+  applyChanges(db, [
+    row('pages', 'p1', { title: 'Billing', state: 'live' }),
+    row('facts', 'f1', { page_id: 'p1', text: 'Invoices go out nightly.' }),
+  ]);
   expect(hits('invoices')).toEqual(['f1']);
   applyChanges(db, [row('facts', 'f1', { text: 'Receipts go out nightly.' })]);
   expect(hits('invoices')).toEqual([]);
@@ -114,7 +141,10 @@ test('the index follows inserts, updates, soft deletes and deletes', () => {
 test('opening a hub db without the FTS tables indexes existing rows', () => {
   const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'wiki-')), 'hub.db');
   const db = openDb(file);
-  applyChanges(db, [row('pages', 'p1', { title: 'Billing', state: 'live' }), row('facts', 'f1', { page_id: 'p1', text: 'Invoices go out nightly.' })]);
+  applyChanges(db, [
+    row('pages', 'p1', { title: 'Billing', state: 'live' }),
+    row('facts', 'f1', { page_id: 'p1', text: 'Invoices go out nightly.' }),
+  ]);
   for (const t of ['facts', 'pages']) {
     for (const s of ['ai', 'ad', 'au']) db.exec(`DROP TRIGGER ${t}_fts_${s}`);
     db.exec(`DROP TABLE ${t}_fts`);

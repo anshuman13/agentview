@@ -1,5 +1,12 @@
 import path from 'node:path';
-import { MODEL_SLOTS, OPENROUTER_PREFIX, maskKey, type ModelSlot, type OpenRouterModels, type OpenRouterView } from '../../../../shared/workspace/openrouter.js';
+import {
+  MODEL_SLOTS,
+  OPENROUTER_PREFIX,
+  maskKey,
+  type ModelSlot,
+  type OpenRouterModels,
+  type OpenRouterView,
+} from '../../../../shared/workspace/openrouter.js';
 import { readJsonSync, writeJson } from '../../json.js';
 import { STATE_DIR } from './accounts.js';
 
@@ -12,7 +19,9 @@ const isSlot = (v: unknown): v is ModelSlot => MODEL_SLOTS.includes(v as ModelSl
 // The settings once a key and at least one model are saved; without them OpenRouter is not offered.
 export function loadOpenRouter(): OpenRouterSettings | null {
   const raw = readJsonSync<Partial<OpenRouterSettings> | null>(FILE, null);
-  const models = Object.fromEntries(MODEL_SLOTS.flatMap((s) => (raw?.models?.[s] ? [[s, raw.models[s]]] : []))) as OpenRouterModels;
+  const models = Object.fromEntries(
+    MODEL_SLOTS.flatMap((s) => (raw?.models?.[s] ? [[s, raw.models[s]]] : [])),
+  ) as OpenRouterModels;
   const first = MODEL_SLOTS.find((s) => models[s]);
   if (!raw?.key || !first) return null;
   return { key: raw.key, default: isSlot(raw.default) && models[raw.default] ? raw.default : first, models };
@@ -20,7 +29,12 @@ export function loadOpenRouter(): OpenRouterSettings | null {
 
 export function openRouterView(): OpenRouterView {
   const raw = readJsonSync<Partial<OpenRouterSettings> | null>(FILE, null);
-  return { hasKey: Boolean(raw?.key), maskedKey: maskKey(raw?.key ?? ''), default: isSlot(raw?.default) ? raw.default : 'sonnet', models: raw?.models ?? {} };
+  return {
+    hasKey: Boolean(raw?.key),
+    maskedKey: maskKey(raw?.key ?? ''),
+    default: isSlot(raw?.default) ? raw.default : 'sonnet',
+    models: raw?.models ?? {},
+  };
 }
 
 // An empty key keeps the saved one, so the masked field can be saved without retyping it.
@@ -30,8 +44,10 @@ export async function saveOpenRouter(body: { key?: unknown; default?: unknown; m
   const models = body.models && typeof body.models === 'object' ? (body.models as Record<string, unknown>) : {};
   const next: OpenRouterSettings = {
     key: given || old?.key || '',
-    default: isSlot(body.default) ? body.default : old?.default ?? 'sonnet',
-    models: Object.fromEntries(MODEL_SLOTS.flatMap((s) => (typeof models[s] === 'string' && models[s].trim() ? [[s, models[s].trim()]] : []))),
+    default: isSlot(body.default) ? body.default : (old?.default ?? 'sonnet'),
+    models: Object.fromEntries(
+      MODEL_SLOTS.flatMap((s) => (typeof models[s] === 'string' && models[s].trim() ? [[s, models[s].trim()]] : [])),
+    ),
   };
   await writeJson(FILE, next, { pretty: true, mode: 0o600 });
   return openRouterView();
@@ -56,7 +72,11 @@ export function openRouterEnv(s: OpenRouterSettings): Record<string, string> {
 
 // The model picker entries: the saved slots, labelled by their OpenRouter id.
 export const openRouterModels = (s: OpenRouterSettings | null) =>
-  s ? MODEL_SLOTS.flatMap((n) => (s.models[n] ? [{ value: OPENROUTER_PREFIX + n, displayName: s.models[n]!, description: 'OpenRouter' }] : [])) : [];
+  s
+    ? MODEL_SLOTS.flatMap((n) =>
+        s.models[n] ? [{ value: OPENROUTER_PREFIX + n, displayName: s.models[n]!, description: 'OpenRouter' }] : [],
+      )
+    : [];
 
 // The picker value for the model a CLI on OpenRouter reports, which is a slot's alias or its OpenRouter id.
 export const openRouterValue = (s: OpenRouterSettings, model: string) => {

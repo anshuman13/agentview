@@ -3,7 +3,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import type { ItemRow } from '../data/sync';
 import { IdeasBlock, ideasShown } from './IdeasBlock';
 
-const task = (extra: Partial<ItemRow>) => ({ id: 't1', profile: 'work', status: 'open', title: null, text: null, at: null, tags: '', ...extra }) as ItemRow;
+const task = (extra: Partial<ItemRow>) =>
+  ({ id: 't1', profile: 'work', status: 'open', title: null, text: null, at: null, tags: '', ...extra }) as ItemRow;
 const html = (r: ItemRow) => renderToStaticMarkup(<IdeasBlock tasks={[r]} now={Date.now()} onAsk={() => {}} />);
 
 describe('Ideas title', () => {
@@ -15,7 +16,8 @@ describe('Ideas title', () => {
 });
 
 describe('ideasShown', () => {
-  const dayStart = new Date(); dayStart.setHours(0, 0, 0, 0);
+  const dayStart = new Date();
+  dayStart.setHours(0, 0, 0, 0);
   it('shows Ideas when today holds only undated tasks', () => {
     const r = task({ text: 'Draft the Q3 memo' });
     expect(ideasShown({ overdue: [], today: [r] })).toBe(true);

@@ -25,4 +25,5 @@ export function useChatTranscriptView() {
   return chatTranscriptView(chatViews.use(), chat, transcriptView.use());
 }
 
-export const chatTranscriptViewNow = () => chatTranscriptView(chatViews.get(), getState().session.id, transcriptView.get());
+export const chatTranscriptViewNow = () =>
+  chatTranscriptView(chatViews.get(), getState().session.id, transcriptView.get());

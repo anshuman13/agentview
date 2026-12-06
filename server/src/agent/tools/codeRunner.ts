@@ -12,8 +12,14 @@ function def(server: string) {
 
 Object.assign(globalThis, {
   listMCPServers: () => Object.keys(servers),
-  listMCPTools: async (server: string) => (await listTools(`code:${server}`, def(server), CALL_TIMEOUT)).map((t) => ({ name: t.name, description: t.description, inputSchema: t.inputSchema })),
-  callMCPTool: async (server: string, tool: string, args: Record<string, unknown> = {}) => data(await callTool(`code:${server}`, def(server), tool, args, CALL_TIMEOUT, process.cwd())),
+  listMCPTools: async (server: string) =>
+    (await listTools(`code:${server}`, def(server), CALL_TIMEOUT)).map((t) => ({
+      name: t.name,
+      description: t.description,
+      inputSchema: t.inputSchema,
+    })),
+  callMCPTool: async (server: string, tool: string, args: Record<string, unknown> = {}) =>
+    data(await callTool(`code:${server}`, def(server), tool, args, CALL_TIMEOUT, process.cwd())),
 });
 
 process.on('SIGTERM', () => {

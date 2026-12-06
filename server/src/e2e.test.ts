@@ -41,7 +41,12 @@ function fakeHost() {
           buf = buf.slice(i + 1);
           asked.push(req);
           if (!req.n) continue;
-          const r = req.op === 'hello' ? { last: 'c1', restarting: false, chats: [chat], runs: [] } : req.op === 'state' ? { rows: [], id: req.id, pad: 'x'.repeat(4000) } : null;
+          const r =
+            req.op === 'hello'
+              ? { last: 'c1', restarting: false, chats: [chat], runs: [] }
+              : req.op === 'state'
+                ? { rows: [], id: req.id, pad: 'x'.repeat(4000) }
+                : null;
           toServer!({ n: req.n, ok: true, r });
         }
       });
@@ -59,10 +64,13 @@ beforeAll(async () => {
     stdout: 'pipe',
     stderr: 'pipe',
   });
-  await waitFor(async () => {
-    const r = await fetch(`${base}/api/runs`);
-    if (!r.ok) throw new Error(String(r.status));
-  }, { timeout: 15_000, interval: 100 });
+  await waitFor(
+    async () => {
+      const r = await fetch(`${base}/api/runs`);
+      if (!r.ok) throw new Error(String(r.status));
+    },
+    { timeout: 15_000, interval: 100 },
+  );
   await waitFor(() => expect(asked.some((r) => r.op === 'hello')).toBe(true));
 });
 
@@ -119,7 +127,10 @@ describe('http', () => {
   });
 
   it('gzips a JSON reply over 1 KB', async () => {
-    const r = await fetch(`${base}/api/state?chat=c1`, { headers: { 'accept-encoding': 'gzip' }, decompress: false } as RequestInit);
+    const r = await fetch(`${base}/api/state?chat=c1`, {
+      headers: { 'accept-encoding': 'gzip' },
+      decompress: false,
+    } as RequestInit);
     expect(r.headers.get('content-encoding')).toBe('gzip');
     expect(JSON.parse(gunzipSync(Buffer.from(await r.arrayBuffer())).toString()).pad).toHaveLength(4000);
   });
@@ -127,7 +138,9 @@ describe('http', () => {
   it('reads a JSON body and turns a thrown error into a 500', async () => {
     const ok = await fetch(`${base}/api/cmd?chat=c1`, { method: 'POST', body: JSON.stringify({ type: 'stop' }) });
     expect(await ok.json()).toEqual({ ok: true });
-    await waitFor(() => expect(asked.some((r) => r.op === 'cmd' && (r.msg as { type: string }).type === 'stop')).toBe(true));
+    await waitFor(() =>
+      expect(asked.some((r) => r.op === 'cmd' && (r.msg as { type: string }).type === 'stop')).toBe(true),
+    );
     const bad = await fetch(`${base}/api/cmd?chat=c1`, { method: 'POST', body: JSON.stringify({}) });
     expect(bad.status).toBe(500);
     expect(await bad.json()).toEqual({ error: 'Bad command' });
@@ -139,7 +152,10 @@ describe('http', () => {
   });
 
   it('answers a preflight from the bundled app origin', async () => {
-    const r = await fetch(`${base}/api/runs`, { method: 'OPTIONS', headers: { origin: 'tauri://localhost', 'access-control-request-method': 'POST' } });
+    const r = await fetch(`${base}/api/runs`, {
+      method: 'OPTIONS',
+      headers: { origin: 'tauri://localhost', 'access-control-request-method': 'POST' },
+    });
     expect(r.status).toBe(204);
     expect(r.headers.get('access-control-allow-origin')).toBe('tauri://localhost');
   });
@@ -173,7 +189,8 @@ describe('event stream', () => {
   it('counts a stream as a viewer and drops it when the client goes', async () => {
     const res = await fetch(`${base}/api/events?chat=c1&cid=b`);
     await readEvents(res, (e) => types(e).includes('init'));
-    const viewers = () => asked.filter((r) => r.op === 'viewers').at(-1) as { counts: Record<string, number> } | undefined;
+    const viewers = () =>
+      asked.filter((r) => r.op === 'viewers').at(-1) as { counts: Record<string, number> } | undefined;
     await waitFor(() => expect(viewers()?.counts.c1).toBe(1));
     await res.body!.cancel();
     await waitFor(() => expect(viewers()?.counts.c1).toBeUndefined());
@@ -183,7 +200,12 @@ describe('event stream', () => {
 describe('websocket', () => {
   it('refuses an upgrade from a cross-site page', async () => {
     const { opened } = openWs('chrome', { origin: 'http://evil.example' });
-    expect(await opened.then(() => 'open', () => 'refused')).toBe('refused');
+    expect(
+      await opened.then(
+        () => 'open',
+        () => 'refused',
+      ),
+    ).toBe('refused');
   });
 
   it('runs a terminal: input goes in, output comes back', async () => {
@@ -206,11 +228,16 @@ describe('websocket', () => {
 });
 
 // A Mac address that is neither loopback nor a NetBird peer.
-const lan = Object.values(os.networkInterfaces()).flat().find((a) => a?.family === 'IPv4' && !a.internal && !a.address.startsWith('100.'))?.address;
+const lan = Object.values(os.networkInterfaces())
+  .flat()
+  .find((a) => a?.family === 'IPv4' && !a.internal && !a.address.startsWith('100.'))?.address;
 
 describe.skipIf(!lan)('peers', () => {
   it('refuses a request from an address outside NetBird', async () => {
-    const r = await fetch(`http://${lan}:${port}/api/runs`, { headers: { host: `127.0.0.1:${port}` } }).then((x) => x.status, () => 'dropped');
+    const r = await fetch(`http://${lan}:${port}/api/runs`, { headers: { host: `127.0.0.1:${port}` } }).then(
+      (x) => x.status,
+      () => 'dropped',
+    );
     expect([403, 'dropped']).toContain(r);
   });
 });

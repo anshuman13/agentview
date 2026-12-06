@@ -1,7 +1,18 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { errText } from '../../../../shared/util';
 import { fetchBranchDiff, fetchBranches, fetchCommitDiff, type BranchDiff, type DiffFiles } from '../fileApi';
-import { IconButton, ListRow, Loading, Menu, MenuItem, MenuSeparator, Pressable, QuickPick, SectionHeader, Tooltip } from '../../ui';
+import {
+  IconButton,
+  ListRow,
+  Loading,
+  Menu,
+  MenuItem,
+  MenuSeparator,
+  Pressable,
+  QuickPick,
+  SectionHeader,
+  Tooltip,
+} from '../../ui';
 import { Icon } from '../../ui/Icon';
 import { Counts, Patch, splitDiff } from '../../ui/code/DiffFiles';
 import { FileIcon } from '../files/FileIcon';
@@ -15,7 +26,8 @@ const BASES_KEY = 'agentview.compareBase';
 const savedBase = (cwd: string): string | undefined => stored<Record<string, string>>(BASES_KEY, {})[cwd];
 function saveBase(cwd: string, base: string | null) {
   const all = stored<Record<string, string>>(BASES_KEY, {});
-  if (base) all[cwd] = base; else delete all[cwd];
+  if (base) all[cwd] = base;
+  else delete all[cwd];
   save(BASES_KEY, all);
 }
 
@@ -29,16 +41,22 @@ function BasePick({ base, onPick }: { base: string; onPick: (base: string | null
   };
   return (
     <>
-      <Tooltip text="Compare against another branch"><Pressable type="button" className="scm-base" aria-haspopup="dialog" onClick={open}>
-        since {base}<Icon name="chevron-down" small />
-      </Pressable></Tooltip>
+      <Tooltip text="Compare against another branch">
+        <Pressable type="button" className="scm-base" aria-haspopup="dialog" onClick={open}>
+          since {base}
+          <Icon name="chevron-down" small />
+        </Pressable>
+      </Tooltip>
       {at && list && (
         <QuickPick
           anchor={at}
           title="Compare against"
           items={list.branches.map((b) => ({ value: b, label: b, detail: b === list.base ? 'default' : undefined }))}
           current={base}
-          onPick={(b) => { setAt(null); onPick(b === list.base ? null : b); }}
+          onPick={(b) => {
+            setAt(null);
+            onPick(b === list.base ? null : b);
+          }}
           onClose={() => setAt(null)}
         />
       )}
@@ -46,26 +64,82 @@ function BasePick({ base, onPick }: { base: string; onPick: (base: string | null
   );
 }
 
-const patches = (d: DiffFiles) => (d.diff ? splitDiff(d.diff) : new Map(d.files.map((f) => [f.path, 'Diff too large to show'])));
+const patches = (d: DiffFiles) =>
+  d.diff ? splitDiff(d.diff) : new Map(d.files.map((f) => [f.path, 'Diff too large to show']));
 
 // The ⋯ menu beside the Committed header, like Claude.app's diff pane menu.
-export type DiffOpts = { hideWs: boolean; onHideWs: (on: boolean) => void; scope: DiffScope; onScope: (s: DiffScope) => void };
+export type DiffOpts = {
+  hideWs: boolean;
+  onHideWs: (on: boolean) => void;
+  scope: DiffScope;
+  onScope: (s: DiffScope) => void;
+};
 function DiffMenu({ onFold, hideWs, onHideWs, scope, onScope }: DiffOpts & { onFold: (open: boolean) => void }) {
   const more = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
   return (
     <>
-      <IconButton ref={more} icon="ellipsis" label="Diff options" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} />
+      <IconButton
+        ref={more}
+        icon="ellipsis"
+        label="Diff options"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      />
       {open && (
         <Menu trigger={more} onClose={close}>
-          <MenuItem icon={scope === 'all' ? 'check' : 'blank'} aria-checked={scope === 'all'} onClick={() => { close(); onScope('all'); }}>All changes</MenuItem>
-          <MenuItem icon={scope === 'uncommitted' ? 'check' : 'blank'} aria-checked={scope === 'uncommitted'} onClick={() => { close(); onScope('uncommitted'); }}>Uncommitted changes</MenuItem>
+          <MenuItem
+            icon={scope === 'all' ? 'check' : 'blank'}
+            aria-checked={scope === 'all'}
+            onClick={() => {
+              close();
+              onScope('all');
+            }}
+          >
+            All changes
+          </MenuItem>
+          <MenuItem
+            icon={scope === 'uncommitted' ? 'check' : 'blank'}
+            aria-checked={scope === 'uncommitted'}
+            onClick={() => {
+              close();
+              onScope('uncommitted');
+            }}
+          >
+            Uncommitted changes
+          </MenuItem>
           <MenuSeparator />
-          <MenuItem icon="collapse-all" onClick={() => { close(); onFold(false); }}>Collapse all files</MenuItem>
-          <MenuItem icon="expand-all" onClick={() => { close(); onFold(true); }}>Expand all files</MenuItem>
+          <MenuItem
+            icon="collapse-all"
+            onClick={() => {
+              close();
+              onFold(false);
+            }}
+          >
+            Collapse all files
+          </MenuItem>
+          <MenuItem
+            icon="expand-all"
+            onClick={() => {
+              close();
+              onFold(true);
+            }}
+          >
+            Expand all files
+          </MenuItem>
           <MenuSeparator />
-          <MenuItem icon={hideWs ? 'check' : 'blank'} aria-checked={hideWs} onClick={() => { close(); onHideWs(!hideWs); }}>Hide whitespace changes</MenuItem>
+          <MenuItem
+            icon={hideWs ? 'check' : 'blank'}
+            aria-checked={hideWs}
+            onClick={() => {
+              close();
+              onHideWs(!hideWs);
+            }}
+          >
+            Hide whitespace changes
+          </MenuItem>
         </Menu>
       )}
     </>
@@ -75,7 +149,12 @@ function DiffMenu({ onFold, hideWs, onHideWs, scope, onScope }: DiffOpts & { onF
 // What the branch committed since it left the default branch, on the default branch itself what it has not pushed:
 // a Commits section (a commit row picks that commit's files, loaded on their own) over a Files section whose rows
 // open to their patch.
-export function Committed({ branch, current, onBase, ...opts }: DiffOpts & { branch: BranchDiff; current?: string; onBase: (base: string | null) => void }) {
+export function Committed({
+  branch,
+  current,
+  onBase,
+  ...opts
+}: DiffOpts & { branch: BranchDiff; current?: string; onBase: (base: string | null) => void }) {
   const { hideWs } = opts;
   const commits = branch.commits ?? [];
   const [pick, setPick] = useState<string | null>(null);
@@ -90,8 +169,13 @@ export function Committed({ branch, current, onBase, ...opts }: DiffOpts & { bra
     if (!pick) return setOne(null);
     let live = true;
     setOne({ hash: pick, data: null });
-    fetchCommitDiff(pick, hideWs).then((data) => live && setOne({ hash: pick, data }), (err) => live && setOne({ hash: pick, data: null, error: errText(err) }));
-    return () => { live = false; };
+    fetchCommitDiff(pick, hideWs).then(
+      (data) => live && setOne({ hash: pick, data }),
+      (err) => live && setOne({ hash: pick, data: null, error: errText(err) }),
+    );
+    return () => {
+      live = false;
+    };
   }, [pick, hideWs]);
   const shown = pick ? (one?.data ?? null) : branch;
   const diffs = useMemo(() => (shown ? patches(shown) : new Map<string, string>()), [shown]);
@@ -101,37 +185,92 @@ export function Committed({ branch, current, onBase, ...opts }: DiffOpts & { bra
   useEffect(() => setOpenFiles(new Set()), [pick]);
   const folded = (key: string) => shut.has(key);
   const fold1 = (key: string) => () => setShut(toggled(shut, key));
-  const title = branch.scope === 'uncommitted' ? 'Uncommitted changes' : current === branch.base ? 'Not pushed' : 'Commits';
-  const since = branch.scope !== 'uncommitted' && current !== branch.base ? <BasePick base={branch.base} onPick={onBase} /> : undefined;
+  const title =
+    branch.scope === 'uncommitted' ? 'Uncommitted changes' : current === branch.base ? 'Not pushed' : 'Commits';
+  const since =
+    branch.scope !== 'uncommitted' && current !== branch.base ? (
+      <BasePick base={branch.base} onPick={onBase} />
+    ) : undefined;
   const menu = <DiffMenu onFold={(open) => setFold({ open, n: (fold?.n ?? 0) + 1 })} {...opts} />;
   return (
     <>
       {commits.length > 0 && (
         <>
-          <SectionHeader label={title} meta={since} count={commits.length} open={!folded('commits')} onToggle={fold1('commits')} />
+          <SectionHeader
+            label={title}
+            meta={since}
+            count={commits.length}
+            open={!folded('commits')}
+            onToggle={fold1('commits')}
+          />
           {!folded('commits') && (
             <>
-              {commits.length > 1 && <ListRow className="scm-commit-row" indent={2} icon="git-compare" label="All changes" description={`${commits.length} commits`} selected={!pick} onClick={() => setPick(null)} />}
+              {commits.length > 1 && (
+                <ListRow
+                  className="scm-commit-row"
+                  indent={2}
+                  icon="git-compare"
+                  label="All changes"
+                  description={`${commits.length} commits`}
+                  selected={!pick}
+                  onClick={() => setPick(null)}
+                />
+              )}
               {commits.map((c) => (
-                <ListRow key={c.hash} className="scm-commit-row" indent={2} icon="git-commit" label={c.subject} description={<><span className="scm-sha">{c.hash}</span> {ago(c.at)}</>} selected={pick === c.hash} onClick={() => setPick(pick === c.hash ? null : c.hash)} />
+                <ListRow
+                  key={c.hash}
+                  className="scm-commit-row"
+                  indent={2}
+                  icon="git-commit"
+                  label={c.subject}
+                  description={
+                    <>
+                      <span className="scm-sha">{c.hash}</span> {ago(c.at)}
+                    </>
+                  }
+                  selected={pick === c.hash}
+                  onClick={() => setPick(pick === c.hash ? null : c.hash)}
+                />
               ))}
             </>
           )}
         </>
       )}
-      <SectionHeader label={commits.length ? 'Files' : title} meta={commits.length ? undefined : since} count={shown?.files.length ?? branch.files.length} open={!folded('files')} onToggle={fold1('files')} actions={menu} />
-      {!folded('files') && (shown
-        ? shown.files.map((f) => {
-          const name = f.path.split('/').pop()!;
-          const on = openFiles.has(f.path);
-          return (
-            <div key={f.path} className="scm-file-diff">
-              <ListRow expanded={on} icon={<FileIcon name={name} />} label={name} description={f.path.includes('/') ? f.path.slice(0, -name.length - 1) : undefined} tip={f.path} trailing={<Counts a={f.additions} d={f.deletions} />} onClick={() => setOpenFiles(toggled(openFiles, f.path))} />
-              {on && <Patch text={diffs.get(f.path)} />}
-            </div>
-          );
-        })
-        : one?.error ? <div className="scm-error" role="alert">{one.error}</div> : <Loading text="Loading diff" />)}
+      <SectionHeader
+        label={commits.length ? 'Files' : title}
+        meta={commits.length ? undefined : since}
+        count={shown?.files.length ?? branch.files.length}
+        open={!folded('files')}
+        onToggle={fold1('files')}
+        actions={menu}
+      />
+      {!folded('files') &&
+        (shown ? (
+          shown.files.map((f) => {
+            const name = f.path.split('/').pop()!;
+            const on = openFiles.has(f.path);
+            return (
+              <div key={f.path} className="scm-file-diff">
+                <ListRow
+                  expanded={on}
+                  icon={<FileIcon name={name} />}
+                  label={name}
+                  description={f.path.includes('/') ? f.path.slice(0, -name.length - 1) : undefined}
+                  tip={f.path}
+                  trailing={<Counts a={f.additions} d={f.deletions} />}
+                  onClick={() => setOpenFiles(toggled(openFiles, f.path))}
+                />
+                {on && <Patch text={diffs.get(f.path)} />}
+              </div>
+            );
+          })
+        ) : one?.error ? (
+          <div className="scm-error" role="alert">
+            {one.error}
+          </div>
+        ) : (
+          <Loading text="Loading diff" />
+        ))}
     </>
   );
 }
@@ -147,7 +286,10 @@ export function useBranchDiff(cwd: string, id: string) {
   const reload = () => {
     void refresh();
     const n = ++seq.current;
-    fetchBranchDiff(base, hideWs, scope).then((b) => n === seq.current && setBranch(b), () => {});
+    fetchBranchDiff(base, hideWs, scope).then(
+      (b) => n === seq.current && setBranch(b),
+      () => {},
+    );
   };
   useEffect(() => {
     setBase(savedBase(cwd));
@@ -158,9 +300,15 @@ export function useBranchDiff(cwd: string, id: string) {
   }, [id, base, hideWs, scope]);
   const opts: DiffOpts = {
     hideWs,
-    onHideWs: (on) => { save(HIDE_WS_KEY, on); setHideWs(on); },
+    onHideWs: (on) => {
+      save(HIDE_WS_KEY, on);
+      setHideWs(on);
+    },
     scope,
-    onScope: (s) => { save(SCOPE_KEY, s); setScope(s); },
+    onScope: (s) => {
+      save(SCOPE_KEY, s);
+      setScope(s);
+    },
   };
   const pickBase = (b: string | null) => {
     saveBase(cwd, b);

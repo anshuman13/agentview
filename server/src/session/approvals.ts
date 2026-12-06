@@ -8,13 +8,26 @@ export function permissionTitle(toolName: string, input: Record<string, unknown>
   const s = (k: string) => (typeof input[k] === 'string' ? (input[k] as string).trim() : '');
   const file = (s('file_path') || s('notebook_path')).split('/').pop();
   switch (toolName) {
-    case 'ExitPlanMode': return 'Approve the plan to start building';
-    case 'Bash': return s('description') || 'Run a shell command';
-    case 'Edit': case 'MultiEdit': case 'NotebookEdit': return file ? `Edit ${file}` : 'Edit a file';
-    case 'Write': return file ? `Write ${file}` : 'Write a file';
-    case 'Read': return file ? `Read ${file}` : 'Read a file';
-    case 'WebSearch': return s('query') ? `Search the web for "${s('query')}"` : 'Search the web';
-    case 'WebFetch': try { return `Fetch a page from ${new URL(s('url')).hostname}`; } catch { return 'Fetch a web page'; }
+    case 'ExitPlanMode':
+      return 'Approve the plan to start building';
+    case 'Bash':
+      return s('description') || 'Run a shell command';
+    case 'Edit':
+    case 'MultiEdit':
+    case 'NotebookEdit':
+      return file ? `Edit ${file}` : 'Edit a file';
+    case 'Write':
+      return file ? `Write ${file}` : 'Write a file';
+    case 'Read':
+      return file ? `Read ${file}` : 'Read a file';
+    case 'WebSearch':
+      return s('query') ? `Search the web for "${s('query')}"` : 'Search the web';
+    case 'WebFetch':
+      try {
+        return `Fetch a page from ${new URL(s('url')).hostname}`;
+      } catch {
+        return 'Fetch a web page';
+      }
   }
   if (toolName.startsWith('mcp__')) {
     const [, server, tool = ''] = toolName.split('__');
@@ -26,7 +39,10 @@ export function permissionTitle(toolName: string, input: Record<string, unknown>
 export class Approvals {
   private waiting = new Map<string, Waiting>();
 
-  constructor(private state: ServerState, private emit: (m: ServerMessage) => void) {}
+  constructor(
+    private state: ServerState,
+    private emit: (m: ServerMessage) => void,
+  ) {}
 
   ask(toolName: string, input: Record<string, unknown>, opts: AskOptions): Promise<Decision> {
     // A turn stopped just before this call never fires 'abort' again, so the card would stay up.
@@ -51,10 +67,14 @@ export class Approvals {
 
     return new Promise<Decision>((resolve) => {
       this.waiting.set(id, { resolve, input, suggestions: opts.suggestions });
-      opts.signal.addEventListener('abort', () => {
-        this.finish(id);
-        resolve({ behavior: 'deny', message: 'aborted' });
-      }, { once: true });
+      opts.signal.addEventListener(
+        'abort',
+        () => {
+          this.finish(id);
+          resolve({ behavior: 'deny', message: 'aborted' });
+        },
+        { once: true },
+      );
     });
   }
 
@@ -67,7 +87,8 @@ export class Approvals {
     const w = this.finish(id);
     if (!w) return;
     if (!allow) w.resolve({ behavior: 'deny', message: 'User denied this action in the AgentView UI.' });
-    else w.resolve({ behavior: 'allow', updatedInput: w.input, updatedPermissions: always ? w.suggestions : undefined });
+    else
+      w.resolve({ behavior: 'allow', updatedInput: w.input, updatedPermissions: always ? w.suggestions : undefined });
   }
 
   denyAll(message = 'Session closed') {

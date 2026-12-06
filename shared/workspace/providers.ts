@@ -1,4 +1,11 @@
-import { ACCOUNT_LABEL, EFFORT_LABEL, PERMISSION_MODES, type Account, type Effort, type Provider } from '../protocol.js';
+import {
+  ACCOUNT_LABEL,
+  EFFORT_LABEL,
+  PERMISSION_MODES,
+  type Account,
+  type Effort,
+  type Provider,
+} from '../protocol.js';
 import { BUILD_COMMAND } from '../build/build.js';
 
 // What each provider fixes: its name, how its use is billed and the permission modes it offers.
@@ -25,13 +32,15 @@ const CODEX_MODES: ModeOption[] = [
 // A chat with no provider runs on Claude.
 export const providerLabel = (p?: Provider) => LABEL[p ?? 'claude'];
 // Whose plan limits a chat runs on: the provider, and for Claude the account.
-export const limitLabel = (p?: Provider, account?: Account) => (p && p !== 'claude' ? LABEL[p] : account ? `Claude ${ACCOUNT_LABEL[account]}` : 'Claude');
+export const limitLabel = (p?: Provider, account?: Account) =>
+  p && p !== 'claude' ? LABEL[p] : account ? `Claude ${ACCOUNT_LABEL[account]}` : 'Claude';
 export const billing = (p?: Provider): Billing => BILLING[p ?? 'claude'];
 
 // The mark a row shows before its time for a chat that is not on Claude.
 export const providerMark = (p?: Provider) => (p && p !== 'claude' ? LABEL[p] : undefined);
 
-export const providerModes = (p?: Provider): ModeOption[] => (p === 'codex' ? CODEX_MODES : PERMISSION_MODES.map((value) => ({ value, ...CLAUDE_MODES[value] })));
+export const providerModes = (p?: Provider): ModeOption[] =>
+  p === 'codex' ? CODEX_MODES : PERMISSION_MODES.map((value) => ({ value, ...CLAUDE_MODES[value] }));
 
 // A start mode the provider does not offer starts in Default, except Plan, which starts in Read only where the provider has it (Codex) (Android startModeFor).
 export function startModeFor(mode: string | null, p?: Provider) {
@@ -42,13 +51,21 @@ export function startModeFor(mode: string | null, p?: Provider) {
 
 // The "Start as" choices of the new chat sheet (Android START_MODES): no mode keeps the chat's default; the others are set once the chat opens, and Build puts /build and the request in the composer.
 export type StartMode = { label: string; mode: string | null; build?: boolean };
-export const START_MODES: StartMode[] = [{ label: 'Auto', mode: null }, { label: 'Plan first', mode: 'plan' }, { label: 'Build', mode: null, build: true }];
+export const START_MODES: StartMode[] = [
+  { label: 'Auto', mode: null },
+  { label: 'Plan first', mode: 'plan' },
+  { label: 'Build', mode: null, build: true },
+];
 
 // What the new chat gets: Build puts /build and the request in the composer and sends nothing, the others send it as the first message (Android startTexts).
-export const startTexts = (m: StartMode, text?: string | null) => (m.build ? { draft: `/${BUILD_COMMAND.name} ${text ?? ''}`, first: null } : { draft: null, first: text ?? null });
+export const startTexts = (m: StartMode, text?: string | null) =>
+  m.build ? { draft: `/${BUILD_COMMAND.name} ${text ?? ''}`, first: null } : { draft: null, first: text ?? null };
 
 // A model's id or display name as a chip shows it: "claude-opus-4-8" is "Opus 4.8" and a "(1M context)" suffix is dropped (Android shortModel).
-export const shortModel = (name: string) => name.replace(/\s*\(.*\)$/, '').replace(/^claude-([a-z]+)-(\d+)-(\d+).*$/, (_, n: string, a, b) => `${n[0].toUpperCase()}${n.slice(1)} ${a}.${b}`);
+export const shortModel = (name: string) =>
+  name
+    .replace(/\s*\(.*\)$/, '')
+    .replace(/^claude-([a-z]+)-(\d+)-(\d+).*$/, (_, n: string, a, b) => `${n[0].toUpperCase()}${n.slice(1)} ${a}.${b}`);
 
 const SUPERVISED: ModeOption = { value: 'supervised', label: 'Supervised', detail: 'Auto, and review each turn' };
 
@@ -66,7 +83,14 @@ export function menuModes(p: Provider | undefined, mode: string, review: boolean
 }
 
 // The composer settings chip: "Opus 5.5 · Medium · Auto"; the effort only when set and the provider offers it (Android settingsLabel).
-export function settingsLabel(model: string, effort: Effort | null | undefined, canEffort: boolean, p: Provider | undefined, mode: string, review: boolean) {
+export function settingsLabel(
+  model: string,
+  effort: Effort | null | undefined,
+  canEffort: boolean,
+  p: Provider | undefined,
+  mode: string,
+  review: boolean,
+) {
   return `${shortModel(model)}${effort && canEffort ? ` · ${EFFORT_LABEL[effort]}` : ''} · ${menuModes(p, mode, review).label}`;
 }
 
@@ -78,12 +102,16 @@ export function modeSteps(mode: string, review: boolean, picked: string) {
 }
 
 // The model menu shows the newest version of each family ("Opus 5.5", not "Opus 4.6"), names without a version, and the current model.
-export function newestModels<T extends { value: string; displayName: string }>(models: T[], current?: string | null): T[] {
+export function newestModels<T extends { value: string; displayName: string }>(
+  models: T[],
+  current?: string | null,
+): T[] {
   const parse = (m: T) => /^(\D+?)\s+(\d+(?:\.\d+)*)\b/.exec(m.displayName);
   const num = (v: string) => v.split('.').map(Number);
   const newer = (a: string, b: string) => {
     const [x, y] = [num(a), num(b)];
-    for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) > (y[i] ?? 0);
+    for (let i = 0; i < Math.max(x.length, y.length); i++)
+      if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) > (y[i] ?? 0);
     return false;
   };
   const top = new Map<string, string>();
@@ -106,5 +134,5 @@ export function modelRow(shown: { value: string; displayName: string }[], model?
 
 // The model row the new chat sheet checks: the picked or last model when shown, else the first shown, which the chat gets when none is sent.
 export function checkedModel(shown: { value: string }[], model?: string | null): string | null {
-  return shown.some((m) => m.value === model) ? model! : shown[0]?.value ?? null;
+  return shown.some((m) => m.value === model) ? model! : (shown[0]?.value ?? null);
 }

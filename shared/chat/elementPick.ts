@@ -12,4 +12,5 @@ export function elementPrompt(el: PickedElement) {
 }
 
 // The prompt as sent: the typed text, then one block per picked element.
-export const withElements = (text: string, els: PickedElement[]) => [text.trim(), ...els.map(elementPrompt)].filter(Boolean).join('\n\n');
+export const withElements = (text: string, els: PickedElement[]) =>
+  [text.trim(), ...els.map(elementPrompt)].filter(Boolean).join('\n\n');

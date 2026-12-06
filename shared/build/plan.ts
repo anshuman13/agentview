@@ -14,7 +14,10 @@ export function estimateMin(title: string | null) {
 }
 
 const U_MIN = 'm|mins?|minutes?';
-const DUR_RE = new RegExp(`(?<![\\p{L}\\d.,])~?\\s*(?:(\\d+(?:[.,]\\d+)?)\\s*(?:h|hrs?|hours?)(?:\\s*(\\d+)\\s*(?:${U_MIN}))?|(\\d+(?:[.,]\\d+)?)\\s*(?:${U_MIN}))(?![\\p{L}\\d])`, 'giu');
+const DUR_RE = new RegExp(
+  `(?<![\\p{L}\\d.,])~?\\s*(?:(\\d+(?:[.,]\\d+)?)\\s*(?:h|hrs?|hours?)(?:\\s*(\\d+)\\s*(?:${U_MIN}))?|(\\d+(?:[.,]\\d+)?)\\s*(?:${U_MIN}))(?![\\p{L}\\d])`,
+  'giu',
+);
 
 // Moves a typed duration like "30m" or "1.5h" out of a title. Only the last token counts.
 export function takeEstimate(title: string) {
@@ -26,7 +29,8 @@ export function takeEstimate(title: string) {
   const minutes = Math.round(m[3] != null ? num(m[3]) : num(m[1]) * 60 + (m[2] != null ? Number(m[2]) : 0));
   const before = title.slice(0, m.index);
   const after = title.slice(m.index + m[0].length);
-  if (minutes <= 0 || /\b(?:in|every|for|about)\s*$/i.test(before) || /^\s*(?:from now|later|ago)\b/i.test(after)) return none;
+  if (minutes <= 0 || /\b(?:in|every|for|about)\s*$/i.test(before) || /^\s*(?:from now|later|ago)\b/i.test(after))
+    return none;
   const rest = `${before} ${after}`.replace(/\s+/g, ' ').trim();
   return rest && estimateMin(rest) == null ? { title: rest, minutes } : none;
 }
@@ -36,23 +40,35 @@ export function withEstimate(title: string) {
   return minutes == null ? title : `${rest} ~${minutesText(minutes)}`;
 }
 
-const words = (title: string | null) => new Set((title ?? '').replace(EST_RE, '').toLowerCase().match(/\p{L}{3,}|\d+/gu) ?? []);
+const words = (title: string | null) =>
+  new Set(
+    (title ?? '')
+      .replace(EST_RE, '')
+      .toLowerCase()
+      .match(/\p{L}{3,}|\d+/gu) ?? [],
+  );
 
 // The average actual minutes of done tasks whose titles share at least half their words with title, rounded to 5 minutes;
 // null when fewer than 2 such tasks have actual minutes.
-export function suggestEstimate(title: string | null, tasks: { title: string | null; text?: string | null; status: string | null; spent?: number | null }[]) {
+export function suggestEstimate(
+  title: string | null,
+  tasks: { title: string | null; text?: string | null; status: string | null; spent?: number | null }[],
+) {
   const mine = words(title);
   if (!mine.size) return null;
-  const mins = tasks.filter((t) => {
-    if (t.status !== 'done' || !(Number(t.spent) > 0)) return false;
-    const theirs = words(shownTitle(t));
-    return [...mine].filter((w) => theirs.has(w)).length * 2 >= Math.max(mine.size, theirs.size);
-  }).map((t) => Number(t.spent));
+  const mins = tasks
+    .filter((t) => {
+      if (t.status !== 'done' || !(Number(t.spent) > 0)) return false;
+      const theirs = words(shownTitle(t));
+      return [...mine].filter((w) => theirs.has(w)).length * 2 >= Math.max(mine.size, theirs.size);
+    })
+    .map((t) => Number(t.spent));
   if (mins.length < 2) return null;
   return Math.max(5, Math.round(mins.reduce((a, b) => a + b, 0) / mins.length / 5) * 5);
 }
 
-export const minutesText = (n: number) => (n >= 60 ? `${Math.floor(n / 60)}h${n % 60 ? String(n % 60).padStart(2, '0') : ''}` : `${n}m`);
+export const minutesText = (n: number) =>
+  n >= 60 ? `${Math.floor(n / 60)}h${n % 60 ? String(n % 60).padStart(2, '0') : ''}` : `${n}m`;
 
 // Free spans between busy spans inside [from, to], gaps under 15 minutes dropped.
 function freeGaps(busy: Span[], from: number, to: number): Span[] {
@@ -77,7 +93,8 @@ export function workGaps(busy: Span[], now: number, startHour = 8, endHour = 17)
 }
 
 // Free work minutes on the day of day (08:00-17:00 local) around busy spans, gaps under 15 minutes dropped.
-export const freeMinutes = (busy: Span[], day: number, startHour = 8, endHour = 17) => Math.round(workGaps(busy, day, startHour, endHour).reduce((n, [a, b]) => n + (b - a), 0) / 60_000);
+export const freeMinutes = (busy: Span[], day: number, startHour = 8, endHour = 17) =>
+  Math.round(workGaps(busy, day, startHour, endHour).reduce((n, [a, b]) => n + (b - a), 0) / 60_000);
 
 const SLOT = 5 * 60_000;
 const DEFAULT_MIN = 30;
@@ -86,10 +103,16 @@ const toSlot = (t: number) => Math.ceil(t / SLOT) * SLOT;
 
 // Meetings with a start and an end after it, under 20 hours long; all-day events drop out.
 export function timedMeetings<T extends { starts_at: number | null; ends_at: number | null }>(meetings: T[]) {
-  return meetings.filter((m) => m.starts_at != null && m.ends_at != null && m.ends_at > m.starts_at && m.ends_at - m.starts_at < 20 * 3600_000);
+  return meetings.filter(
+    (m) =>
+      m.starts_at != null && m.ends_at != null && m.ends_at > m.starts_at && m.ends_at - m.starts_at < 20 * 3600_000,
+  );
 }
 
-const closeOf = (now: number, endHour: number) => { const d = new Date(now); return new Date(d.getFullYear(), d.getMonth(), d.getDate(), endHour).getTime(); };
+const closeOf = (now: number, endHour: number) => {
+  const d = new Date(now);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate(), endHour).getTime();
+};
 
 // The end of the meeting running now (or the next one today), extended through meetings starting before it ends, rounded up
 // to 5 minutes; null when none is left or the result is at the end of work hours or later.
@@ -124,13 +147,24 @@ export function defaultBlock(gap: Span, title: string | null): Span | null {
   return fitBlock(gap, toSlot(gap[0]), taskMin(title)) ?? fitBlock(gap, gap[0], taskMin(title));
 }
 
-export const focusTitle = (title: string | null) => `Focus: ${(title ?? '').replace(EST_RE, '').replace(/\s+/g, ' ').trim()}`;
+export const focusTitle = (title: string | null) =>
+  `Focus: ${(title ?? '').replace(EST_RE, '').replace(/\s+/g, ' ').trim()}`;
 
 // Places tasks into the gaps, tasks linked to a weekly goal first, then in due time order, then list order, each at the first
 // gap start (rounded up to 5 minutes) with room for its whole estimate or 30 minutes; tasks that fit nowhere are left out.
-export function packDay<T extends { title: string | null; due: number | null; goal?: boolean }>(tasks: T[], gaps: Span[]): { task: T; span: Span }[] {
+export function packDay<T extends { title: string | null; due: number | null; goal?: boolean }>(
+  tasks: T[],
+  gaps: Span[],
+): { task: T; span: Span }[] {
   const free = gaps.map(([a, b]) => [a, b] as Span);
-  const order = tasks.map((task, i) => ({ task, i })).sort((x, y) => Number(!!y.task.goal) - Number(!!x.task.goal) || (x.task.due ?? Infinity) - (y.task.due ?? Infinity) || x.i - y.i);
+  const order = tasks
+    .map((task, i) => ({ task, i }))
+    .sort(
+      (x, y) =>
+        Number(!!y.task.goal) - Number(!!x.task.goal) ||
+        (x.task.due ?? Infinity) - (y.task.due ?? Infinity) ||
+        x.i - y.i,
+    );
   const out: { task: T; span: Span }[] = [];
   for (const { task } of order) {
     const len = taskMin(task.title) * 60_000;
@@ -147,10 +181,17 @@ export function packDay<T extends { title: string | null; due: number | null; go
 
 // Slots for the tasks with a "~30m" estimate, in due time order, in today's work gaps from now around busy spans.
 // Tasks with a set time of day stay where they are: from their due time for their estimate or 30 minutes they are busy.
-export function planToday<T extends { title: string | null; due: number | null; timed?: boolean }>(tasks: T[], busy: Span[], now: number) {
+export function planToday<T extends { title: string | null; due: number | null; timed?: boolean }>(
+  tasks: T[],
+  busy: Span[],
+  now: number,
+) {
   const set = tasks.filter((t) => t.timed && t.due != null);
   const held = set.map((t) => [t.due!, t.due! + taskMin(t.title) * 60_000] as Span);
-  return packDay(tasks.filter((t) => !set.includes(t) && estimateMin(t.title) != null), workGaps([...busy, ...held], now));
+  return packDay(
+    tasks.filter((t) => !set.includes(t) && estimateMin(t.title) != null),
+    workGaps([...busy, ...held], now),
+  );
 }
 
 // Work gaps for each remaining workday from now through Friday, and the days left after today; null on Saturday and Sunday.
@@ -159,7 +200,11 @@ function weekGaps(busy: Span[], now: number, startHour: number, endHour: number)
   const days = 5 - d.getDay();
   if (d.getDay() === 0 || days < 0) return null;
   const day = (i: number, h = 0) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + i, h).getTime();
-  return { days, day, gaps: Array.from({ length: days + 1 }, (_, i) => workGaps(busy, Math.max(now, day(i)), startHour, endHour)).flat() };
+  return {
+    days,
+    day,
+    gaps: Array.from({ length: days + 1 }, (_, i) => workGaps(busy, Math.max(now, day(i)), startHour, endHour)).flat(),
+  };
 }
 
 // Free work minutes from now through Friday, 0 on the weekend.
@@ -170,7 +215,13 @@ export function weekFreeMinutes(busy: Span[], now: number, startHour = 8, endHou
 
 // Tasks due by the end of this week's Friday whose estimates, summed in due order, exceed the free work time before their
 // due time; overdue tasks count as due at 17:00 today. short is the missing minutes.
-export function atRisk<T extends { title: string | null; due: number }>(tasks: T[], busy: Span[], now: number, startHour = 8, endHour = 17): { task: T; short: number }[] {
+export function atRisk<T extends { title: string | null; due: number }>(
+  tasks: T[],
+  busy: Span[],
+  now: number,
+  startHour = 8,
+  endHour = 17,
+): { task: T; short: number }[] {
   const w = weekGaps(busy, now, startHour, endHour);
   if (!w) return [];
   const { days, day, gaps } = w;

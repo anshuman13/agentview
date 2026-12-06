@@ -32,8 +32,10 @@ const db = {
     };
     tx.objectStore = () => ({
       get: (key: string) => request(() => stored.get(key), 0),
-      getAll: (range: { lo: string; hi: string }) => request(() => [...stored].filter(([k]) => k >= range.lo && k <= range.hi).map(([, v]) => v), 0),
-      put: (value: unknown, key: string) => request(() => void stored.set(key, structuredClone(value)), delays.shift() ?? 0),
+      getAll: (range: { lo: string; hi: string }) =>
+        request(() => [...stored].filter(([k]) => k >= range.lo && k <= range.hi).map(([, v]) => v), 0),
+      put: (value: unknown, key: string) =>
+        request(() => void stored.set(key, structuredClone(value)), delays.shift() ?? 0),
       delete: (key: string) => request(() => void stored.delete(key), 0),
     });
     return tx;
@@ -54,11 +56,15 @@ function fakeIndexedDb(next: number[]) {
   return stored;
 }
 
-const rowsOf = (stored: Map<string, unknown>, table: string) => [...stored].filter(([k]) => k.startsWith(`row:${table}:`)).map(([, v]) => v as any);
+const rowsOf = (stored: Map<string, unknown>, table: string) =>
+  [...stored].filter(([k]) => k.startsWith(`row:${table}:`)).map(([, v]) => v as any);
 
 function fakeDom() {
   const listeners = { window: new Set(), document: new Set() };
-  const target = (set: Set<unknown>) => ({ addEventListener: (_: string, fn: unknown) => set.add(fn), removeEventListener: (_: string, fn: unknown) => set.delete(fn) });
+  const target = (set: Set<unknown>) => ({
+    addEventListener: (_: string, fn: unknown) => set.add(fn),
+    removeEventListener: (_: string, fn: unknown) => set.delete(fn),
+  });
   stubGlobal('window', target(listeners.window));
   stubGlobal('document', { ...target(listeners.document), visibilityState: 'visible' });
   return listeners;
@@ -85,9 +91,25 @@ describe('RemoteStore.dispose', () => {
   });
 });
 
-type Internal = { since: number; save(table: string, ...keys: string[]): void; flush(): void; saving: Promise<void>; tables: Record<string, Map<string, any>> };
+type Internal = {
+  since: number;
+  save(table: string, ...keys: string[]): void;
+  flush(): void;
+  saving: Promise<void>;
+  tables: Record<string, Map<string, any>>;
+};
 
-const taskRow = (id: string) => ({ profile: 'work', id, version: 1, dirty: 0, updated_at: 1, field_times: '{}', title: id, status: 'open', deleted: 0 });
+const taskRow = (id: string) => ({
+  profile: 'work',
+  id,
+  version: 1,
+  dirty: 0,
+  updated_at: 1,
+  field_times: '{}',
+  title: id,
+  status: 'open',
+  deleted: 0,
+});
 
 describe('RemoteStore sync batching', () => {
   it('syncs once for edits in a row and counts pending rows', async () => {
@@ -95,7 +117,10 @@ describe('RemoteStore sync batching', () => {
     fakeIndexedDb([]);
     fakeDom();
     const calls: string[] = [];
-    stubGlobal('fetch', async (path: string) => (calls.push(path), { ok: true, json: async () => ({ changes: [], version: 1 }) }));
+    stubGlobal(
+      'fetch',
+      async (path: string) => (calls.push(path), { ok: true, json: async () => ({ changes: [], version: 1 }) }),
+    );
     const store = await freshStore();
     await advanceTimersByTimeAsync(0);
     calls.length = 0;
@@ -151,7 +176,10 @@ describe('RemoteStore save', () => {
     const set = stored.set.bind(stored);
     let fail = true;
     stored.set = (k, v) => {
-      if (k.startsWith('row:items:') && fail) { fail = false; throw new Error('quota'); }
+      if (k.startsWith('row:items:') && fail) {
+        fail = false;
+        throw new Error('quota');
+      }
       return set(k, v);
     };
     internal.since = 5;
@@ -213,7 +241,10 @@ describe('RemoteStore save', () => {
     const stored = fakeIndexedDb([]);
     fakeDom();
     let release!: (v: unknown) => void;
-    const pages: unknown[] = [{ version: 2, hasMore: true, changes: [{ table: 'items', ...taskRow('a'), version: 2 }] }, new Promise((r) => (release = r))];
+    const pages: unknown[] = [
+      { version: 2, hasMore: true, changes: [{ table: 'items', ...taskRow('a'), version: 2 }] },
+      new Promise((r) => (release = r)),
+    ];
     stubGlobal('fetch', async () => ({ ok: true, json: async () => pages.shift() }));
     const store = await freshStore();
     const internal = store as unknown as Internal & { loaded: Promise<void>; syncOnce(): Promise<boolean> };
@@ -250,7 +281,8 @@ describe('RemoteStore save', () => {
   it('pulls everything again when the cache was written with other columns', async () => {
     const stored = fakeIndexedDb([]);
     stored.set('meta', { since: 7 });
-    for (const t of ['items', 'facts', 'pages', 'meetings', 'actions', 'jobs', 'runs', 'chats', 'briefs']) stored.set(`table:${t}`, []);
+    for (const t of ['items', 'facts', 'pages', 'meetings', 'actions', 'jobs', 'runs', 'chats', 'briefs'])
+      stored.set(`table:${t}`, []);
     fakeDom();
     const store = await freshStore();
     const internal = store as unknown as Internal & { loaded: Promise<void> };
@@ -281,13 +313,18 @@ describe('RemoteStore save', () => {
   it('splits whole-table records into rows and deletes them', async () => {
     const stored = fakeIndexedDb([]);
     stored.set('meta', { since: 7, columns: JSON.stringify(TABLE_FIELDS) });
-    for (const t of ['items', 'facts', 'pages', 'meetings', 'actions', 'jobs', 'runs', 'chats', 'briefs']) stored.set(`table:${t}`, t === 'items' ? [taskRow('a'), taskRow('b')] : []);
+    for (const t of ['items', 'facts', 'pages', 'meetings', 'actions', 'jobs', 'runs', 'chats', 'briefs'])
+      stored.set(`table:${t}`, t === 'items' ? [taskRow('a'), taskRow('b')] : []);
     fakeDom();
     const store = await freshStore();
     const internal = store as unknown as Internal & { loaded: Promise<void> };
     await internal.loaded;
     await internal.saving;
-    expect(rowsOf(stored, 'items').map((r) => r.id).sort()).toEqual(['a', 'b']);
+    expect(
+      rowsOf(stored, 'items')
+        .map((r) => r.id)
+        .sort(),
+    ).toEqual(['a', 'b']);
     expect([...stored.keys()].some((k) => k.startsWith('table:'))).toBe(false);
     expect(internal.since).toBe(7);
     store.dispose();
@@ -305,7 +342,10 @@ describe('RemoteStore save', () => {
 
   it('reads the old single-key layout once and migrates it', async () => {
     const stored = fakeIndexedDb([]);
-    stored.set('snapshot', { since: 7, tables: { items: [taskRow('a')], meetings: [{ ...taskRow('m'), title: 'x' }] } });
+    stored.set('snapshot', {
+      since: 7,
+      tables: { items: [taskRow('a')], meetings: [{ ...taskRow('m'), title: 'x' }] },
+    });
     fakeDom();
     const store = await freshStore();
     const internal = store as unknown as Internal & { loaded: Promise<void> };

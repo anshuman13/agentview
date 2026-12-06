@@ -11,7 +11,9 @@ export const RUN_CODE_RULES =
   'When an MCP tool would return a large result (logs, SQL rows, long lists) or a task needs many tool calls, loops or polling, use mcp__agentview__run_code: filter, join and count inside the script and print only what you need.';
 
 export function clip(out: string, max = MAX_OUT) {
-  return out.length <= max ? out : `${out.slice(0, max)}\n(output cut at ${max} characters; print less, filter in the script)`;
+  return out.length <= max
+    ? out
+    : `${out.slice(0, max)}\n(output cut at ${max} characters; print less, filter in the script)`;
 }
 
 export const runCodeTool = defineTool({
@@ -23,7 +25,10 @@ export const runCodeTool = defineTool({
     "When you do not know a result's shape, first print its keys or one item. Loops, retries and polling belong in the script.",
     'claude.ai connectors and servers that need an OAuth login are not reachable from here; call those tools directly.',
   ].join(' '),
-  schema: { code: z.string(), timeout: z.number().int().min(1).max(600).optional().describe('Seconds before the script is stopped, default 120') },
+  schema: {
+    code: z.string(),
+    timeout: z.number().int().min(1).max(600).optional().describe('Seconds before the script is stopped, default 120'),
+  },
   async handler({ code, timeout = 120 }, { cwd, unattended, provider: p }) {
     if (unattended) return 'An unattended chat cannot run code.';
     const { provider } = await import('../registry.js');
@@ -32,12 +37,22 @@ export const runCodeTool = defineTool({
     try {
       await writeFile(file, code);
       const env = { ...process.env, AGENTVIEW_MCP: JSON.stringify(await provider(p).mcp.servers(cwd)) };
-      const proc = Bun.spawn([process.execPath, RUNNER, file], { cwd, env, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe' });
+      const proc = Bun.spawn([process.execPath, RUNNER, file], {
+        cwd,
+        env,
+        stdin: 'ignore',
+        stdout: 'pipe',
+        stderr: 'pipe',
+      });
       // SIGTERM lets the runner stop the MCP servers it started; a script that ignores it is killed a few seconds later.
       let stopped = false;
       const term = setTimeout(() => ((stopped = true), proc.kill('SIGTERM')), timeout * 1000);
       const kill = setTimeout(() => proc.kill('SIGKILL'), timeout * 1000 + 5000);
-      const [stdout, stderr, exit] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited]);
+      const [stdout, stderr, exit] = await Promise.all([
+        new Response(proc.stdout).text(),
+        new Response(proc.stderr).text(),
+        proc.exited,
+      ]);
       clearTimeout(term);
       clearTimeout(kill);
       const out = [stdout, stderr].filter((s) => s.trim()).join('\n');

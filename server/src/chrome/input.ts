@@ -3,7 +3,8 @@ import { call } from './cdp.js';
 import { isEmulating, type Dims } from './screencast.js';
 
 const BUTTONS = new Set(['left', 'right', 'middle', 'none']);
-const EDITABLE = "(() => { const a = document.activeElement; return !!a && (a.isContentEditable || /^(INPUT|TEXTAREA)$/.test(a.tagName)); })()";
+const EDITABLE =
+  '(() => { const a = document.activeElement; return !!a && (a.isContentEditable || /^(INPUT|TEXTAREA)$/.test(a.tagName)); })()';
 const touches = new Map<Peer, { x: number; y: number; moved: boolean }>();
 
 export const forgetTouch = (ws: Peer) => touches.delete(ws);
@@ -23,7 +24,12 @@ export async function dragScroll(s: string, x: number, y: number, dx: number, dy
   while (d.dx || d.dy) {
     const { dx: sx, dy: sy } = d;
     d.dx = d.dy = 0;
-    await call('Runtime.evaluate', { expression: scrollScript(Math.round(d.x), Math.round(d.y), Math.round(sx), Math.round(sy)) }, s, 3000).catch(() => {});
+    await call(
+      'Runtime.evaluate',
+      { expression: scrollScript(Math.round(d.x), Math.round(d.y), Math.round(sx), Math.round(sy)) },
+      s,
+      3000,
+    ).catch(() => {});
   }
   drags.delete(s);
 }
@@ -43,7 +49,9 @@ export function viewerSize(m: any) {
 
 // The phone opened its keyboard on the tap; it closes again unless the tap landed in a text field.
 async function editable(ws: Peer, s: string) {
-  const { result } = await call('Runtime.evaluate', { expression: EDITABLE, returnByValue: true }, s, 3000).catch(() => ({ result: { value: false } }));
+  const { result } = await call('Runtime.evaluate', { expression: EDITABLE, returnByValue: true }, s, 3000).catch(
+    () => ({ result: { value: false } }),
+  );
   if (ws.readyState === OPEN) ws.send(JSON.stringify({ t: 'editable', on: result?.value === true }));
 }
 
@@ -61,21 +69,34 @@ async function stepHistory(step: -1 | 1, s: string) {
 
 function mouse(m: any, s: string) {
   if (!['mousePressed', 'mouseReleased', 'mouseMoved'].includes(m.type)) return;
-  return call('Input.dispatchMouseEvent', {
-    type: m.type,
-    x: num(m.x),
-    y: num(m.y),
-    button: BUTTONS.has(m.button) ? m.button : 'none',
-    buttons: num(m.buttons),
-    clickCount: num(m.clickCount),
-    modifiers: num(m.modifiers),
-  }, s);
+  return call(
+    'Input.dispatchMouseEvent',
+    {
+      type: m.type,
+      x: num(m.x),
+      y: num(m.y),
+      button: BUTTONS.has(m.button) ? m.button : 'none',
+      buttons: num(m.buttons),
+      clickCount: num(m.clickCount),
+      modifiers: num(m.modifiers),
+    },
+    s,
+  );
 }
 
 async function key(m: any, s: string) {
   if (typeof m.key !== 'string') return;
-  const base = { key: m.key, code: String(m.code ?? ''), windowsVirtualKeyCode: num(m.keyCode), modifiers: num(m.modifiers) };
-  await call('Input.dispatchKeyEvent', { ...base, type: m.key === 'Enter' ? 'keyDown' : 'rawKeyDown', text: m.key === 'Enter' ? '\r' : undefined }, s);
+  const base = {
+    key: m.key,
+    code: String(m.code ?? ''),
+    windowsVirtualKeyCode: num(m.keyCode),
+    modifiers: num(m.modifiers),
+  };
+  await call(
+    'Input.dispatchKeyEvent',
+    { ...base, type: m.key === 'Enter' ? 'keyDown' : 'rawKeyDown', text: m.key === 'Enter' ? '\r' : undefined },
+    s,
+  );
   return call('Input.dispatchKeyEvent', { ...base, type: 'keyUp' }, s);
 }
 
@@ -116,7 +137,11 @@ export function pageInput(m: any, ws: Peer, s: string) {
     case 'mouse':
       return mouse(m, s);
     case 'wheel':
-      return call('Input.dispatchMouseEvent', { type: 'mouseWheel', x: num(m.x), y: num(m.y), deltaX: num(m.dx), deltaY: num(m.dy) }, s);
+      return call(
+        'Input.dispatchMouseEvent',
+        { type: 'mouseWheel', x: num(m.x), y: num(m.y), deltaX: num(m.dx), deltaY: num(m.dy) },
+        s,
+      );
     case 'key':
       return key(m, s);
     case 'text':

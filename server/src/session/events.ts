@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import type { AgentEvent, ChatEvent } from '../../../shared/protocol.js';
 
-export const agentOf = (events: ChatEvent[], toolUseId: string) => events.find((e): e is AgentEvent => e.kind === 'agent' && e.toolUseId === toolUseId);
+export const agentOf = (events: ChatEvent[], toolUseId: string) =>
+  events.find((e): e is AgentEvent => e.kind === 'agent' && e.toolUseId === toolUseId);
 
 // Id lookups over an events array. pushEvent adds to it; a replaced array or a changed length (trim, filter, reorder) rebuilds it on the next read.
 export class EventIndex {
@@ -55,7 +56,16 @@ export function stopAgents(events: ChatEvent[], ids: Iterable<string>, at: numbe
   for (const e of events) {
     if (e.kind !== 'agent' || e.status !== 'running' || !want.has(e.toolUseId)) continue;
     Object.assign(e, { status: 'stopped', endedAt: at });
-    out.push({ id: `${e.toolUseId}:stopped`, kind: 'tool_result', toolUseId: e.toolUseId, text, isError: false, at, stopped: true, ...(e.parent && { parent: e.parent }) });
+    out.push({
+      id: `${e.toolUseId}:stopped`,
+      kind: 'tool_result',
+      toolUseId: e.toolUseId,
+      text,
+      isError: false,
+      at,
+      stopped: true,
+      ...(e.parent && { parent: e.parent }),
+    });
   }
   return out;
 }
@@ -65,7 +75,15 @@ export const MAX_EVENTS = 3000;
 export function trimHistory(events: ChatEvent[]) {
   if (events.length <= MAX_EVENTS) return events;
   const kept = events.slice(-MAX_EVENTS);
-  return [{ id: randomUUID(), kind: 'system' as const, text: `${events.length - MAX_EVENTS} older events are not shown`, at: kept[0].at }, ...kept];
+  return [
+    {
+      id: randomUUID(),
+      kind: 'system' as const,
+      text: `${events.length - MAX_EVENTS} older events are not shown`,
+      at: kept[0].at,
+    },
+    ...kept,
+  ];
 }
 
 // The allow rule for a tool call the CLI blocked, or null when a Bash call has no command to allow.

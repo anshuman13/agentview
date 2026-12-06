@@ -3,7 +3,16 @@ import path from 'node:path';
 import { jsonFile } from '../json.js';
 import { checkState, repoKey, type Check, type Method } from './github.js';
 type Entry = { cwd: string; number: number; method: Method; since: number; error?: string };
-type View = { state: string; title?: string; url?: string; isDraft?: boolean; mergeable?: string; reviewDecision?: string; statusCheckRollup?: Check[]; headRefOid?: string };
+type View = {
+  state: string;
+  title?: string;
+  url?: string;
+  isDraft?: boolean;
+  mergeable?: string;
+  reviewDecision?: string;
+  statusCheckRollup?: Check[];
+  headRefOid?: string;
+};
 type Step = { kind: 'delete' } | { kind: 'wait'; note: string } | { kind: 'merge'; sha: string };
 type Gh = (cwd: string, ...args: string[]) => Promise<string>;
 type Shipped = { cwd: string; repo: string; title: string; url: string };
@@ -23,7 +32,8 @@ export function autoMergeStep(view: View): Step {
   const states = checks.map(checkState);
   if (states.includes('failure')) return wait('Checks failed · waiting for a new commit or a re-run');
   if (states.includes('pending') || view.mergeable === 'UNKNOWN') return wait(FIRST_NOTE);
-  if (!checks.some((c) => (c.conclusion || c.state || '').toUpperCase() === 'SUCCESS') || !view.headRefOid) return wait('No passing checks');
+  if (!checks.some((c) => (c.conclusion || c.state || '').toUpperCase() === 'SUCCESS') || !view.headRefOid)
+    return wait('No passing checks');
   return { kind: 'merge', sha: view.headRefOid };
 }
 
@@ -31,7 +41,14 @@ export function autoMergeStep(view: View): Step {
 const same = (e: Entry, cwd: string, number: number) => repoKey(e.cwd) === repoKey(cwd) && e.number === number;
 const keyOf = (e: Entry) => `${e.cwd}#${e.number}`;
 
-export function createAutoMerge(deps: { gh: Gh; post: Post; file: string; changed: (cwd: string) => void; shipped?: (pr: Shipped) => void; exists?: (cwd: string) => boolean }) {
+export function createAutoMerge(deps: {
+  gh: Gh;
+  post: Post;
+  file: string;
+  changed: (cwd: string) => void;
+  shipped?: (pr: Shipped) => void;
+  exists?: (cwd: string) => boolean;
+}) {
   const { gh, post, file, changed, shipped, exists = existsSync } = deps;
   const store = jsonFile<Entry[]>(file, []);
   const notes = new Map<string, string>();
@@ -40,7 +57,8 @@ export function createAutoMerge(deps: { gh: Gh; post: Post; file: string; change
     notes.delete(keyOf(e));
     return store.update((cur) => cur.filter((x) => !same(x, e.cwd, e.number)));
   };
-  const fail = (e: Entry, error: string) => store.update((cur) => cur.map((x) => (same(x, e.cwd, e.number) ? { ...x, error } : x)));
+  const fail = (e: Entry, error: string) =>
+    store.update((cur) => cur.map((x) => (same(x, e.cwd, e.number) ? { ...x, error } : x)));
 
   async function turn(cwd: string, number: number, on: boolean, method: Method) {
     const existing = (await store.read()).find((e) => same(e, cwd, number));
@@ -49,7 +67,8 @@ export function createAutoMerge(deps: { gh: Gh; post: Post; file: string; change
       return { ok: true };
     }
     if (existing && !existing.error) return { ok: true };
-    if (JSON.parse(await gh(cwd, 'pr', 'view', String(number), '--json', 'state')).state !== 'OPEN') throw new Error('This pull request is not open');
+    if (JSON.parse(await gh(cwd, 'pr', 'view', String(number), '--json', 'state')).state !== 'OPEN')
+      throw new Error('This pull request is not open');
     await store.update((cur) => {
       const now = cur.find((e) => same(e, cwd, number));
       if (!now) return [...cur, { cwd, number, method, since: Date.now() }];
@@ -101,7 +120,9 @@ export function createAutoMerge(deps: { gh: Gh; post: Post; file: string; change
 
   async function state(cwd: string) {
     const out = new Map<number, { note: string; error?: string }>();
-    for (const e of await store.read()) if (repoKey(e.cwd) === repoKey(cwd)) out.set(e.number, { note: notes.get(keyOf(e)) ?? FIRST_NOTE, ...(e.error ? { error: e.error } : {}) });
+    for (const e of await store.read())
+      if (repoKey(e.cwd) === repoKey(cwd))
+        out.set(e.number, { note: notes.get(keyOf(e)) ?? FIRST_NOTE, ...(e.error ? { error: e.error } : {}) });
     return out;
   }
 

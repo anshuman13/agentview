@@ -3,9 +3,26 @@ import type { MemoryFile } from './memory.js';
 import type { UnattendedLimits } from '../settings.js';
 import type { TurnTokens } from '../../../shared/finance/prices.js';
 import type { RawUsage, UsageKey } from '../usage/store.js';
-import type { Account, AgentEvent, SavedSession, CacheInfo, Capabilities, ChatEvent, ConnectorGroup, Effort, McpConfigEntry, McpServer, Provider, ServerMessage, ServerState, SessionInfo } from '../../../shared/protocol.js';
+import type {
+  Account,
+  AgentEvent,
+  SavedSession,
+  CacheInfo,
+  Capabilities,
+  ChatEvent,
+  ConnectorGroup,
+  Effort,
+  McpConfigEntry,
+  McpServer,
+  Provider,
+  ServerMessage,
+  ServerState,
+  SessionInfo,
+} from '../../../shared/protocol.js';
 
-export type Decision = { behavior: 'allow'; updatedInput: Record<string, unknown>; updatedPermissions?: unknown[] } | { behavior: 'deny'; message: string };
+export type Decision =
+  | { behavior: 'allow'; updatedInput: Record<string, unknown>; updatedPermissions?: unknown[] }
+  | { behavior: 'deny'; message: string };
 
 export type AskOptions = {
   suggestions?: unknown[];
@@ -24,7 +41,14 @@ export type RunningTask = { toolUseId: string; tool: string; description: string
 export type History = { events: ChatEvent[]; context: number | null; cache: CacheInfo | null };
 
 // interrupted: the turn ended because it was stopped or steered, so its error is the stop itself.
-export type TurnResult = { id: string; ok: boolean; text: string; tokens?: TurnTokens; isError: boolean; interrupted?: boolean };
+export type TurnResult = {
+  id: string;
+  ok: boolean;
+  text: string;
+  tokens?: TurnTokens;
+  isError: boolean;
+  interrupted?: boolean;
+};
 
 // What a session asks of the agent behind it.
 export interface AgentDriver {
@@ -71,7 +95,17 @@ export interface AgentDriver {
   setLean?(on: boolean): void;
   setPermissionMode(mode: string): Promise<void>;
   allow(rule: string): Promise<boolean>;
-  rewind(promptId: string, dryRun?: boolean): Promise<{ canRewind: boolean; error?: string; filesChanged?: string[]; insertions?: number; deletions?: number; note?: string }>;
+  rewind(
+    promptId: string,
+    dryRun?: boolean,
+  ): Promise<{
+    canRewind: boolean;
+    error?: string;
+    filesChanged?: string[];
+    insertions?: number;
+    deletions?: number;
+    note?: string;
+  }>;
   // Copies the session up to and with a reply, or all of it when reply is null, into a new session; returns its id.
   forkAt(sessionId: string, reply: { id: string; text: string } | null, title?: string): Promise<string>;
   stopTask(toolUseId: string): Promise<boolean>;

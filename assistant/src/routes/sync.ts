@@ -24,7 +24,15 @@ function sendPulled({ res, device, getDb }: Ctx, since: number, changes: Change[
   const pulled = exchange(getDb(), since, changes);
   const idle = pulled.version === since && changes.length === 0 && !full;
   const health = idle ? {} : { paused: pausedScans(getDb()), scans: scanHealth(getDb(), unconfiguredScanners()) };
-  send(res, 200, { version: pulled.version, changes: pulled.changes, hasMore: pulled.hasMore, rejected: pulled.rejected, device, hub: getMeta(getDb(), 'hub'), ...health });
+  send(res, 200, {
+    version: pulled.version,
+    changes: pulled.changes,
+    hasMore: pulled.hasMore,
+    rejected: pulled.rejected,
+    device,
+    hub: getMeta(getDb(), 'hub'),
+    ...health,
+  });
 }
 
 export const syncRoutes: Routes = {

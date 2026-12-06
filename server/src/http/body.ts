@@ -18,8 +18,15 @@ async function prunePastes(dir: string) {
 export async function savePaste(req: Body, name: string, dir = PASTES) {
   const body = await readBytes(req, 50_000_000, 'Files over 50 MB cannot be attached');
   await mkdir(dir, { recursive: true });
-  const safe = path.basename(name).replace(/[^\w.-]+/g, '-').slice(-80) || 'file';
-  const file = path.join(dir, `${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}-${randomUUID().slice(0, 6)}-${safe}`);
+  const safe =
+    path
+      .basename(name)
+      .replace(/[^\w.-]+/g, '-')
+      .slice(-80) || 'file';
+  const file = path.join(
+    dir,
+    `${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}-${randomUUID().slice(0, 6)}-${safe}`,
+  );
   await writeFile(file, body);
   void prunePastes(dir).catch(() => {});
   return file;

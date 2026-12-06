@@ -20,11 +20,14 @@ export function taskMenu(status: string, late: boolean): string[] {
 }
 
 // The name after "Is this yours? ·" on a meeting's group: the meeting's title when known, else the first row's people, else "Untitled".
-export const meetingGroupTitle = (title?: string | null, people?: string | null) => title?.trim() || people?.trim() || UNTITLED;
+export const meetingGroupTitle = (title?: string | null, people?: string | null) =>
+  title?.trim() || people?.trim() || UNTITLED;
 
 // Suggested actions grouped by meeting, else by source with a person's own promises ("said:" ids) apart, in first-seen order.
 // A group never mixes profiles; its key is the profile and the meeting id or source.
-export function actionGroups<T extends { id: string; profile: string; meeting_id?: string | null; source?: string | null }>(rows: T[]): { key: string; rows: T[] }[] {
+export function actionGroups<
+  T extends { id: string; profile: string; meeting_id?: string | null; source?: string | null },
+>(rows: T[]): { key: string; rows: T[] }[] {
   const groups: { key: string; rows: T[] }[] = [];
   for (const r of rows) {
     const key = `${r.profile}:${r.meeting_id || `source:${r.source ?? ''}${r.id.startsWith('said:') ? ':said' : ''}`}`;

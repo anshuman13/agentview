@@ -34,7 +34,9 @@ export async function rowOf(id: string) {
   const mine = await groupOf(id);
   const parent = mine.map((m) => links[m]?.parent).find(Boolean);
   const own = parent ? await groupOf(parent) : mine;
-  const builds = Object.entries(links).filter(([child, l]) => own.includes(l.parent) && !own.includes(child)).sort(([, a], [, b]) => a.at - b.at);
+  const builds = Object.entries(links)
+    .filter(([child, l]) => own.includes(l.parent) && !own.includes(child))
+    .sort(([, a], [, b]) => a.at - b.at);
   const rest = await Promise.all(builds.map(([child]) => groupOf(child)));
   return [...new Set([...own, ...rest.flat()])];
 }

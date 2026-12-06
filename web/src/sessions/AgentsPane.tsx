@@ -13,11 +13,24 @@ import type { AgentStatus } from '../../../shared/protocol';
 
 const useAgents = () => useStore((s) => agentsOf(s.events));
 
-const STATUS_LABEL: Record<AgentStatus, string> = { running: 'Running', done: 'Done', failed: 'Failed', stopped: 'Stopped' };
+const STATUS_LABEL: Record<AgentStatus, string> = {
+  running: 'Running',
+  done: 'Done',
+  failed: 'Failed',
+  stopped: 'Stopped',
+};
 
 const took = (a: Agent, now: number) => elapsed((a.endedAt ?? now) - a.startedAt);
 
-export function AgentsPane({ selected, onSelect, stack }: { selected: string | null; onSelect: (id: string | null) => void; stack?: boolean }) {
+export function AgentsPane({
+  selected,
+  onSelect,
+  stack,
+}: {
+  selected: string | null;
+  onSelect: (id: string | null) => void;
+  stack?: boolean;
+}) {
   const agents = useAgents();
   const running = useStore((s) => s.live.find((c) => c.id === s.session.id)?.agentList);
   const unseen = (running ?? []).filter((r) => !agents.some((a) => a.id === r.id));
@@ -31,18 +44,24 @@ export function AgentsPane({ selected, onSelect, stack }: { selected: string | n
     const phase = a.type !== 'general-purpose' ? a.type : '';
     return phase ? (runs > 1 ? `${a.group} · ${phase}` : phase) : a.group;
   };
-  const groups = [...new Set(agents.map(stageOf))].map((g) => [g, list.filter((a) => stageOf(a) === g)] as const).sort(([a], [b]) => Number(a !== undefined) - Number(b !== undefined));
+  const groups = [...new Set(agents.map(stageOf))]
+    .map((g) => [g, list.filter((a) => stageOf(a) === g)] as const)
+    .sort(([a], [b]) => Number(a !== undefined) - Number(b !== undefined));
   const current = agents.find((a) => a.id === selected) ?? list[0];
 
   if (!agents.length && !unseen.length) {
-    return (
-      <EmptyState look="line" title="No sub-agents in this chat yet" />
-    );
+    return <EmptyState look="line" title="No sub-agents in this chat yet" />;
   }
 
   const agentRow = (a: Agent) => {
     const last = (a.status === 'running' && a.info?.progress) || a.lastStep;
-    const sub = [a.group ? STATUS_LABEL[a.status] : a.status, a.steps.length > 0 && plural(a.steps.length, 'step'), last].filter(Boolean).join(' · ');
+    const sub = [
+      a.group ? STATUS_LABEL[a.status] : a.status,
+      a.steps.length > 0 && plural(a.steps.length, 'step'),
+      last,
+    ]
+      .filter(Boolean)
+      .join(' · ');
     return (
       <AgentRow
         key={a.id}
@@ -68,7 +87,17 @@ export function AgentsPane({ selected, onSelect, stack }: { selected: string | n
         {unseen.length > 0 && (
           <>
             <SectionHeader label="Running" count={unseen.length} />
-            <div className="as-group">{unseen.map((a) => <AgentRow key={a.id} status="running" description={a.description} meta="Running" trailing={elapsed(now - a.startedAt)} />)}</div>
+            <div className="as-group">
+              {unseen.map((a) => (
+                <AgentRow
+                  key={a.id}
+                  status="running"
+                  description={a.description}
+                  meta="Running"
+                  trailing={elapsed(now - a.startedAt)}
+                />
+              ))}
+            </div>
           </>
         )}
       </div>
@@ -81,16 +110,62 @@ function AgentDetail({ a, cwd, now, stack }: { a: Agent; cwd: string; now: numbe
   const running = a.status === 'running';
   const canStop = useCan('stopTask');
   const usage = a.info?.usage;
-  const meta = [a.type, a.model, took(a, now), usage && tokens(usage.tokens), usage && plural(usage.toolUses, 'tool use'), a.info?.background && 'background'].filter(Boolean);
+  const meta = [
+    a.type,
+    a.model,
+    took(a, now),
+    usage && tokens(usage.tokens),
+    usage && plural(usage.toolUses, 'tool use'),
+    a.info?.background && 'background',
+  ].filter(Boolean);
   return (
     <div className="ag-detail">
-      <SectionHeader label={<><span className={`ag-mark ${a.status}`}><Icon name={STATUS_ICON[a.status]} small spin={running} /></span> <Tooltip text={a.description}><span>{a.description}</span></Tooltip></>} meta={running && !a.group && canStop && <Button small icon="debug-stop" title="Stop this agent" onClick={() => send({ type: 'stop_task', toolUseId: a.id })}>Stop</Button>}
+      <SectionHeader
+        label={
+          <>
+            <span className={`ag-mark ${a.status}`}>
+              <Icon name={STATUS_ICON[a.status]} small spin={running} />
+            </span>{' '}
+            <Tooltip text={a.description}>
+              <span>{a.description}</span>
+            </Tooltip>
+          </>
+        }
+        meta={
+          running &&
+          !a.group &&
+          canStop && (
+            <Button
+              small
+              icon="debug-stop"
+              title="Stop this agent"
+              onClick={() => send({ type: 'stop_task', toolUseId: a.id })}
+            >
+              Stop
+            </Button>
+          )
+        }
       />
       <div className="ag-meta">{meta.join(' · ')}</div>
       {running && a.info?.progress && <div className="ag-progress">{a.info.progress}</div>}
-      {running && <Tooltip text={new Date(a.lastAt).toLocaleString()}><div className="muted small">Last activity {elapsed(now - a.lastAt)} ago{a.lastStep && ` · ${a.lastStep}`}</div></Tooltip>}
+      {running && (
+        <Tooltip text={new Date(a.lastAt).toLocaleString()}>
+          <div className="muted small">
+            Last activity {elapsed(now - a.lastAt)} ago{a.lastStep && ` · ${a.lastStep}`}
+          </div>
+        </Tooltip>
+      )}
       <section className="ag-report">
-        {running ? <div className="muted small">The report shows here when the agent finishes.</div> : <><Markdown text={reportText(a)} /><Button small icon="copy" onClick={() => copyText(reportText(a), 'Report copied')}>Copy report</Button></>}
+        {running ? (
+          <div className="muted small">The report shows here when the agent finishes.</div>
+        ) : (
+          <>
+            <Markdown text={reportText(a)} />
+            <Button small icon="copy" onClick={() => copyText(reportText(a), 'Report copied')}>
+              Copy report
+            </Button>
+          </>
+        )}
       </section>
       {a.prompt && (
         <details className="ag-prompt">
@@ -101,7 +176,11 @@ function AgentDetail({ a, cwd, now, stack }: { a: Agent; cwd: string; now: numbe
       <section className="ag-steps">
         <div className="ag-label">Steps ({a.steps.length})</div>
         {a.steps.length === 0 && <EmptyState look="line" title="No steps yet" />}
-        <div className="ag-steps-list">{a.steps.map((s) => <Row key={s.id} it={s} cwd={cwd} settled={!running} />)}</div>
+        <div className="ag-steps-list">
+          {a.steps.map((s) => (
+            <Row key={s.id} it={s} cwd={cwd} settled={!running} />
+          ))}
+        </div>
       </section>
     </div>
   );

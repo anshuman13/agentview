@@ -51,7 +51,12 @@ async function hover(s: string, x: number, y: number) {
   while (h.x !== last.x || h.y !== last.y) {
     last = { x: h.x, y: h.y };
     try {
-      await call('Overlay.highlightNode', { highlightConfig: HIGHLIGHT, backendNodeId: await nodeAt(s, last.x, last.y) }, s, 3000);
+      await call(
+        'Overlay.highlightNode',
+        { highlightConfig: HIGHLIGHT, backendNodeId: await nodeAt(s, last.x, last.y) },
+        s,
+        3000,
+      );
     } catch {}
   }
   hovers.delete(s);
@@ -62,7 +67,13 @@ async function crop(s: string, r: { x: number; y: number; w: number; h: number }
   const pad = 8;
   const w = Math.min(r.w + pad * 2, 2000);
   const h = Math.min(r.h + pad * 2, 1200);
-  const clip = { x: Math.max(0, r.x - pad), y: Math.max(0, r.y - pad), width: w, height: h, scale: Math.min(1, 480 / w) };
+  const clip = {
+    x: Math.max(0, r.x - pad),
+    y: Math.max(0, r.y - pad),
+    width: w,
+    height: h,
+    scale: Math.min(1, 480 / w),
+  };
   const shot = await call('Page.captureScreenshot', { format: 'jpeg', quality: 70, clip }, s, 5000).catch(() => null);
   return (shot?.data as string) ?? '';
 }
@@ -71,13 +82,24 @@ async function pickAt(ws: Peer, s: string, x: number, y: number) {
   const backendNodeId = await nodeAt(s, x, y);
   await call('Overlay.hideHighlight', {}, s).catch(() => {});
   const { object } = await call('DOM.resolveNode', { backendNodeId }, s, 3000);
-  const { result } = await call('Runtime.callFunctionOn', { objectId: object.objectId, functionDeclaration: DESCRIBE, returnByValue: true }, s, 3000);
+  const { result } = await call(
+    'Runtime.callFunctionOn',
+    { objectId: object.objectId, functionDeclaration: DESCRIBE, returnByValue: true },
+    s,
+    3000,
+  );
   void call('Runtime.releaseObject', { objectId: object.objectId }, s).catch(() => {});
   const el = result?.value;
   if (!el?.tag) return;
   const url = (view.watching && tabs.get(view.watching.target)?.url) ?? '';
   const shot = await crop(s, el.rect);
-  if (ws.readyState === OPEN) ws.send(JSON.stringify({ t: 'picked', el: { url, tag: el.tag, selector: el.selector, text: el.text, html: el.html, shot } }));
+  if (ws.readyState === OPEN)
+    ws.send(
+      JSON.stringify({
+        t: 'picked',
+        el: { url, tag: el.tag, selector: el.selector, text: el.text, html: el.html, shot },
+      }),
+    );
 }
 
 // Pick mode: the viewer's pointer outlines the element under it with its tag, and a click sends the element back.

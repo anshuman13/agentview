@@ -4,7 +4,8 @@ import { dayGroups } from './dayGroups';
 import { todayDone } from '../../overview/TodayList';
 
 const now = new Date(2026, 11, 3, 18, 10).getTime();
-const row = (id: string, at: number | null, status = 'open') => ({ id, profile: 'work', title: id, text: null, at, status, deleted: 0 }) as unknown as ItemRow;
+const row = (id: string, at: number | null, status = 'open') =>
+  ({ id, profile: 'work', title: id, text: null, at, status, deleted: 0 }) as unknown as ItemRow;
 
 it('puts undated tasks in No date and leaves them out of the Today badge', () => {
   const undated = Array.from({ length: 6 }, (_, i) => row(`u${i}`, null));

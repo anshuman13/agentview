@@ -8,10 +8,12 @@ export function cached<T>(load: () => Promise<T>, ttl: number, stale = false) {
   const reload = () => {
     if (loading) return loading;
     const g = gen;
-    const p: Promise<T> = load().then((v) => {
-      if (g === gen) value = { at: Date.now(), v };
-      return v;
-    }).finally(() => loading === p && (loading = null));
+    const p: Promise<T> = load()
+      .then((v) => {
+        if (g === gen) value = { at: Date.now(), v };
+        return v;
+      })
+      .finally(() => loading === p && (loading = null));
     return (loading = p);
   };
   const get = (refresh = false): Promise<T> => {

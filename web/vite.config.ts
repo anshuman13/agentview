@@ -11,7 +11,9 @@ import { protocolHash } from '../server/src/http/protocolHash.js';
 
 function buildSha() {
   try {
-    return execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
+    return execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] })
+      .toString()
+      .trim();
   } catch {
     return '';
   }
@@ -31,7 +33,9 @@ function reloadOnlyOnChange(): Plugin {
         if (!ok) socket.destroy();
       });
       server.watcher.on('all', () => (changed = Date.now()));
-      server.middlewares.use('/__changed', (req, res) => (allowedRequest(req.headers) ? res.end(String(changed)) : res.writeHead(403).end()));
+      server.middlewares.use('/__changed', (req, res) =>
+        allowedRequest(req.headers) ? res.end(String(changed)) : res.writeHead(403).end(),
+      );
       server.middlewares.use('/__log', (req, res) => {
         if (req.method !== 'POST' || !allowedRequest(req.headers)) return res.writeHead(403).end();
         let body = '';
@@ -41,7 +45,10 @@ function reloadOnlyOnChange(): Plugin {
         req.on('end', () => {
           const dir = path.join(os.homedir(), '.agentview');
           mkdirSync(dir, { recursive: true });
-          appendFileSync(path.join(dir, 'lifecycle.log'), `${new Date().toISOString()} ${body.slice(0, 500).replace(/[\r\n]/g, ' ')}\n`);
+          appendFileSync(
+            path.join(dir, 'lifecycle.log'),
+            `${new Date().toISOString()} ${body.slice(0, 500).replace(/[\r\n]/g, ' ')}\n`,
+          );
           res.end();
         });
       });
@@ -50,7 +57,14 @@ function reloadOnlyOnChange(): Plugin {
       if (!id.includes('vite/dist/client/client.mjs')) return;
       const reload = 'await waitForSuccessfulPing(url.href);\n          location.reload();';
       if (!code.includes(reload)) return;
-      return code.replace(reload, 'await waitForSuccessfulPing(url.href);\n          await reloadWhenChanged(lostAt);').replace('const socket = payload.data.webSocket;', 'const lostAt = Date.now() - 5e3;\n          const socket = payload.data.webSocket;') + `
+      return (
+        code
+          .replace(reload, 'await waitForSuccessfulPing(url.href);\n          await reloadWhenChanged(lostAt);')
+          .replace(
+            'const socket = payload.data.webSocket;',
+            'const lostAt = Date.now() - 5e3;\n          const socket = payload.data.webSocket;',
+          ) +
+        `
 async function reloadWhenChanged(since) {
   while (true) {
     const changed = Number(await fetch("/__changed").then((r) => r.text()).catch(() => 0));
@@ -58,18 +72,28 @@ async function reloadWhenChanged(since) {
     await wait(10e3);
   }
 }
-`;
+`
+      );
     },
   };
 }
 
-if (process.env.E2E_PORT && (!process.env.AV_PORT || process.env.AV_PORT === '7777')) throw new Error('Vite under Playwright needs AV_PORT (the stub), never the live server on 7777');
+if (process.env.E2E_PORT && (!process.env.AV_PORT || process.env.AV_PORT === '7777'))
+  throw new Error('Vite under Playwright needs AV_PORT (the stub), never the live server on 7777');
 
 export default defineConfig({
   base: './',
   define: { __APP_SHA__: JSON.stringify(buildSha()), __PROTOCOL__: JSON.stringify(protocolHash()) },
   plugins: [react(), codiconSubset(), reloadOnlyOnChange()],
-  build: { rollupOptions: { input: { main: fileURLToPath(new URL('index.html', import.meta.url)), diagram: fileURLToPath(new URL('diagram.html', import.meta.url)) }, output: { experimentalMinChunkSize: 0 } } },
+  build: {
+    rollupOptions: {
+      input: {
+        main: fileURLToPath(new URL('index.html', import.meta.url)),
+        diagram: fileURLToPath(new URL('diagram.html', import.meta.url)),
+      },
+      output: { experimentalMinChunkSize: 0 },
+    },
+  },
   server: {
     port: 5173,
     strictPort: true,

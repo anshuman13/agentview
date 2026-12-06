@@ -10,10 +10,14 @@ import { EVENING, MORNING } from '../../data/tasks/dateSheet';
 // Times are picked as a part of the day, not a minute.
 export { EVENING, MORNING };
 export { hasTime } from '../../../../../shared/workspace/overview';
-const slot = (now: Date, days: number, hour: number) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + days, hour).getTime();
+const slot = (now: Date, days: number, hour: number) =>
+  new Date(now.getFullYear(), now.getMonth(), now.getDate() + days, hour).getTime();
 
 // Mirrors the hub's quiet hours (assistant/src/jobs/remind.ts): no reminders from 17:00 to 08:00.
-export const muted = (at: number) => { const h = new Date(at).getHours(); return h >= 17 || h < 8; };
+export const muted = (at: number) => {
+  const h = new Date(at).getHours();
+  return h >= 17 || h < 8;
+};
 
 export function slots(now = new Date()): { label: string; at: number }[] {
   const h = now.getHours();
@@ -22,7 +26,7 @@ export function slots(now = new Date()): { label: string; at: number }[] {
     ...(h < EVENING ? [{ label: 'This evening', at: slot(now, 0, EVENING) }] : []),
     { label: 'Tomorrow morning', at: slot(now, 1, MORNING) },
     { label: 'Tomorrow evening', at: slot(now, 1, EVENING) },
-    { label: 'Next week', at: slot(now, ((8 - now.getDay()) % 7) || 7, MORNING) },
+    { label: 'Next week', at: slot(now, (8 - now.getDay()) % 7 || 7, MORNING) },
   ];
 }
 
@@ -32,8 +36,18 @@ export { clock };
 export function when(at: number, now = Date.now(), withTime = false, clockOnly = false) {
   const d = new Date(at);
   const today = new Date(now);
-  const days = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() - new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime()) / 86400000);
-  const part = clockOnly ? null : d.getMinutes() === 0 && d.getHours() === MORNING ? 'morning' : d.getMinutes() === 0 && d.getHours() === EVENING ? 'evening' : null;
+  const days = Math.round(
+    (new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() -
+      new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime()) /
+      86400000,
+  );
+  const part = clockOnly
+    ? null
+    : d.getMinutes() === 0 && d.getHours() === MORNING
+      ? 'morning'
+      : d.getMinutes() === 0 && d.getHours() === EVENING
+        ? 'evening'
+        : null;
   const time = part ?? clock(at);
   if (days === 0) return part ? `this ${part}` : time;
   if (days === 1) return `tomorrow ${time}`;
@@ -51,12 +65,26 @@ export const meetingWhen = (at: number, now = Date.now()) => {
 
 // The Tasks empty state names the first meeting still to start; a running one is not next.
 export function allClearText(meetings: Pick<Meeting, 'starts_at' | 'title'>[], now = Date.now()) {
-  const next = meetings.filter((m) => m.starts_at != null && m.starts_at > now).sort((a, b) => a.starts_at! - b.starts_at!)[0];
+  const next = meetings
+    .filter((m) => m.starts_at != null && m.starts_at > now)
+    .sort((a, b) => a.starts_at! - b.starts_at!)[0];
   return next ? `All clear. Next: ${when(next.starts_at!, now, false, true)} ${meetingTitle(next)}` : 'All clear';
 }
 
 // A menu of morning and evening slots, plus a day picker that lands on that day's morning.
-export function PickTime({ className, value, onPick, label = 'Pick time', title }: { className: string; value?: number | null; onPick: (at: number) => void; label?: React.ReactNode; title?: string }) {
+export function PickTime({
+  className,
+  value,
+  onPick,
+  label = 'Pick time',
+  title,
+}: {
+  className: string;
+  value?: number | null;
+  onPick: (at: number) => void;
+  label?: React.ReactNode;
+  title?: string;
+}) {
   const input = useRef<HTMLInputElement>(null);
   const pick = useRef(onPick);
   pick.current = onPick;
@@ -65,7 +93,10 @@ export function PickTime({ className, value, onPick, label = 'Pick time', title 
   // morning, the result of picking it. Otherwise it starts empty and any confirmed day counts.
   useEffect(() => {
     const el = input.current!;
-    const change = () => { const [y, m, d] = el.value.split('-').map(Number); if (y && m && d) pick.current(new Date(y, m - 1, d, MORNING).getTime()); };
+    const change = () => {
+      const [y, m, d] = el.value.split('-').map(Number);
+      if (y && m && d) pick.current(new Date(y, m - 1, d, MORNING).getTime());
+    };
     el.addEventListener('change', change);
     return () => el.removeEventListener('change', change);
   }, []);
@@ -75,25 +106,61 @@ export function PickTime({ className, value, onPick, label = 'Pick time', title 
     if (!el) return;
     const d = new Date(value ?? NaN);
     el.value = value === new Date(d.getFullYear(), d.getMonth(), d.getDate(), MORNING).getTime() ? ymd(value) : '';
-    try { el.showPicker(); } catch { el.focus(); el.click(); }
+    try {
+      el.showPicker();
+    } catch {
+      el.focus();
+      el.click();
+    }
   };
   return (
     <span className="as-pick" onClick={(e) => e.stopPropagation()}>
-      <Pressable className={className} tabIndex={-1}><Icon name="calendar" small /> {label}</Pressable>
-      <Tooltip text={title ?? 'Pick time'} describe={false}><Select bare value="" aria-label={title ?? 'Pick time'} onChange={(e) => choose(e.target.value)}>
-        <option value="" disabled>{title ?? 'Pick time'}</option>
-        {slots().map((s) => <option key={s.label} value={s.at}>{s.label}</option>)}
-        <option value="day">Pick a day…</option>
-      </Select></Tooltip>
+      <Pressable className={className} tabIndex={-1}>
+        <Icon name="calendar" small /> {label}
+      </Pressable>
+      <Tooltip text={title ?? 'Pick time'} describe={false}>
+        <Select bare value="" aria-label={title ?? 'Pick time'} onChange={(e) => choose(e.target.value)}>
+          <option value="" disabled>
+            {title ?? 'Pick time'}
+          </option>
+          {slots().map((s) => (
+            <option key={s.label} value={s.at}>
+              {s.label}
+            </option>
+          ))}
+          <option value="day">Pick a day…</option>
+        </Select>
+      </Tooltip>
       <TextField bare ref={input} type="date" tabIndex={-1} aria-hidden />
     </span>
   );
 }
 
-const localDateTime = (t: number) => { const d = new Date(t); return `${ymd(t)}T${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const localDateTime = (t: number) => {
+  const d = new Date(t);
+  return `${ymd(t)}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
 
 // Text that opens the device's date and time picker, or with skipAt a menu of skip and the picker; clearing the picker clears the time.
-export function PickDue({ className, value, onPick, remind, onRemind, skipAt, onSkip, children }: { className?: string; value: number | null; onPick: (at: number | null) => void; remind?: number | null; onRemind?: (r: number | null) => void; skipAt?: number | null; onSkip?: () => void; children: React.ReactNode }) {
+export function PickDue({
+  className,
+  value,
+  onPick,
+  remind,
+  onRemind,
+  skipAt,
+  onSkip,
+  children,
+}: {
+  className?: string;
+  value: number | null;
+  onPick: (at: number | null) => void;
+  remind?: number | null;
+  onRemind?: (r: number | null) => void;
+  skipAt?: number | null;
+  onSkip?: () => void;
+  children: React.ReactNode;
+}) {
   const input = useRef<HTMLInputElement>(null);
   const pick = useRef(onPick);
   pick.current = onPick;
@@ -111,15 +178,42 @@ export function PickDue({ className, value, onPick, remind, onRemind, skipAt, on
   const open = () => {
     const el = input.current!;
     el.value = value == null ? '' : localDateTime(value);
-    try { el.showPicker(); } catch { el.focus(); el.click(); }
+    try {
+      el.showPicker();
+    } catch {
+      el.focus();
+      el.click();
+    }
   };
   return (
     <span className={`as-pick ${className ?? ''}`}>
-      <Pressable ref={chip} type="button" aria-haspopup={skipAt != null ? 'menu' : undefined} aria-expanded={skipAt != null ? menu : undefined} onClick={skipAt != null ? () => setMenu(!menu) : open}>{children}</Pressable>
+      <Pressable
+        ref={chip}
+        type="button"
+        aria-haspopup={skipAt != null ? 'menu' : undefined}
+        aria-expanded={skipAt != null ? menu : undefined}
+        onClick={skipAt != null ? () => setMenu(!menu) : open}
+      >
+        {children}
+      </Pressable>
       {menu && skipAt != null && (
         <Menu trigger={chip} onClose={() => setMenu(false)}>
-          <MenuItem onClick={() => { setMenu(false); onSkip?.(); }}>Skip this one · {when(skipAt, Date.now(), true)}</MenuItem>
-          <MenuItem onClick={() => { setMenu(false); open(); }}>Pick date and time…</MenuItem>
+          <MenuItem
+            onClick={() => {
+              setMenu(false);
+              onSkip?.();
+            }}
+          >
+            Skip this one · {when(skipAt, Date.now(), true)}
+          </MenuItem>
+          <MenuItem
+            onClick={() => {
+              setMenu(false);
+              open();
+            }}
+          >
+            Pick date and time…
+          </MenuItem>
         </Menu>
       )}
       <TextField bare ref={input} type="datetime-local" tabIndex={-1} aria-hidden />

@@ -9,4 +9,5 @@ describe('nameHueIndex', () => {
   for (const c of fx.cases) it(`"${c.name}"`, () => expect(nameHueIndex(c.name)).toBe(c.index));
 });
 
-it('nameHueVar points at the hue token', () => expect(nameHueVar(fx.cases[0].name)).toBe(`var(--hue-${NAME_HUES[fx.cases[0].index]})`));
+it('nameHueVar points at the hue token', () =>
+  expect(nameHueVar(fx.cases[0].name)).toBe(`var(--hue-${NAME_HUES[fx.cases[0].index]})`));

@@ -1,8 +1,14 @@
 export const CAP = 5;
 
 // A Slack summary bullet whose link is the source of a live item of that profile is already tracked in Tasks.
-export function untracked<B extends { url: string | null }>(bullets: B[], items: { profile: string; source_url?: string | null; deleted?: number | boolean | null }[], profile: string): B[] {
-  const tracked = new Set(items.filter((r) => !r.deleted && r.profile === profile && r.source_url).map((r) => r.source_url));
+export function untracked<B extends { url: string | null }>(
+  bullets: B[],
+  items: { profile: string; source_url?: string | null; deleted?: number | boolean | null }[],
+  profile: string,
+): B[] {
+  const tracked = new Set(
+    items.filter((r) => !r.deleted && r.profile === profile && r.source_url).map((r) => r.source_url),
+  );
   return bullets.filter((x) => !x.url || !tracked.has(x.url));
 }
 
@@ -31,8 +37,13 @@ export function endedMeetings<M, A>(ended: M[], openActions: (m: M) => A[]): { m
 }
 
 // Asks first (stale asks, DMs, Slack bullets, failed jobs, wiki claims), then one row per just-ended meeting.
-export function groupNeeds<T extends { kind: string }>(rows: T[]): { key: 'asks' | 'meetings'; label: string; rows: T[] }[] {
+export function groupNeeds<T extends { kind: string }>(
+  rows: T[],
+): { key: 'asks' | 'meetings'; label: string; rows: T[] }[] {
   const meetings = rows.filter((x) => x.kind === 'justEnded');
   const asks = rows.filter((x) => x.kind !== 'justEnded');
-  return [{ key: 'asks' as const, label: 'Asks', rows: asks }, { key: 'meetings' as const, label: 'Meetings', rows: meetings }].filter((g) => g.rows.length);
+  return [
+    { key: 'asks' as const, label: 'Asks', rows: asks },
+    { key: 'meetings' as const, label: 'Meetings', rows: meetings },
+  ].filter((g) => g.rows.length);
 }

@@ -5,7 +5,17 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { findTrips, readable, readReceipt } from '../agent/claude/stream/receipts.js';
 import { hubRows } from './assistant.js';
 import { jsonFile, NotFound, BadRequest, readBytes, type Body } from '../json.js';
-import { applyTripSave, CATEGORIES, fileTrip, mergeTrips, mimeOf, type Receipt, type Trip, type TripFields, type TravelData } from '../../../shared/finance/travel.js';
+import {
+  applyTripSave,
+  CATEGORIES,
+  fileTrip,
+  mergeTrips,
+  mimeOf,
+  type Receipt,
+  type Trip,
+  type TripFields,
+  type TravelData,
+} from '../../../shared/finance/travel.js';
 
 const DIR = path.join(os.homedir(), '.agentview', 'travel');
 const FILES = path.join(DIR, 'files');
@@ -19,23 +29,39 @@ const STALE = 5 * 60_000;
 // A read still pending after 5 minutes was cut off by a restart, so it shows as failed.
 export async function travelData(now = Date.now()) {
   const d = await store.read();
-  return { ...d, receipts: d.receipts.map((r) => (r.read === 'pending' && now - r.addedAt > STALE ? { ...r, read: 'failed' as const } : r)) };
+  return {
+    ...d,
+    receipts: d.receipts.map((r) =>
+      r.read === 'pending' && now - r.addedAt > STALE ? { ...r, read: 'failed' as const } : r,
+    ),
+  };
 }
 
 const day = (v: unknown) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '');
 const newId = () => randomUUID().slice(0, 8);
-const text = (v: unknown, max: number) => String(v ?? '').trim().slice(0, max);
+const text = (v: unknown, max: number) =>
+  String(v ?? '')
+    .trim()
+    .slice(0, max);
 
 export async function saveTrip(body: Record<string, unknown>) {
   const name = text(body.name, 120);
   if (!name) throw new BadRequest('A trip needs a name');
-  const fields = { name, from: day(body.from), to: day(body.to), ...('notes' in body && { notes: text(body.notes, 20_000) }), ...('plan' in body && { plan: body.plan }) };
+  const fields = {
+    name,
+    from: day(body.from),
+    to: day(body.to),
+    ...('notes' in body && { notes: text(body.notes, 20_000) }),
+    ...('plan' in body && { plan: body.plan }),
+  };
   let saved: Trip | undefined;
   await store.update((d) => {
     const id = String(body.id ?? '');
     const old = d.trips.find((t) => t.id === id);
     if (id && !old) throw new NotFound('Trip not found');
-    saved = old ? applyTripSave(old, fields, newId) : { id: newId(), createdAt: Date.now(), name, from: fields.from, to: fields.to, notes: fields.notes ?? '' };
+    saved = old
+      ? applyTripSave(old, fields, newId)
+      : { id: newId(), createdAt: Date.now(), name, from: fields.from, to: fields.to, notes: fields.notes ?? '' };
     return { ...d, trips: old ? d.trips.map((t) => (t.id === id ? saved! : t)) : [...d.trips, saved] };
   });
   return saved;
@@ -79,7 +105,12 @@ export async function deleteTrip(id: string) {
     gone = d.receipts.filter((r) => r.tripId === id);
     const trip = d.trips.find((t) => t.id === id);
     const dismissed = trip?.calendar ? [...(d.dismissed ?? []), { from: trip.from, to: trip.to }] : d.dismissed;
-    return { ...d, trips: d.trips.filter((t) => t.id !== id), receipts: d.receipts.filter((r) => r.tripId !== id), dismissed };
+    return {
+      ...d,
+      trips: d.trips.filter((t) => t.id !== id),
+      receipts: d.receipts.filter((r) => r.tripId !== id),
+      dismissed,
+    };
   });
   for (const r of gone) await rm(path.join(FILES, r.file), { force: true });
   return { ok: true };
@@ -92,15 +123,30 @@ export async function addReceipt(req: Body, tripId: string, name: string) {
   if (tripId && !d.trips.some((t) => t.id === tripId)) throw new NotFound('Trip not found');
   if (!tripId && !d.trips.length) throw new BadRequest('Add a trip first');
   const bytes = await readBytes(req, MAX_FILE, 'Receipts over 30 MB cannot be added');
-  const safe = path.basename(name).replace(/[^\w.-]+/g, '-').slice(-80) || 'receipt';
+  const safe =
+    path
+      .basename(name)
+      .replace(/[^\w.-]+/g, '-')
+      .slice(-80) || 'receipt';
   const id = newId();
   const file = `${id}-${safe}`;
   await mkdir(FILES, { recursive: true });
   await writeFile(path.join(FILES, file), bytes);
   const mime = mimeOf(safe);
   const receipt: Receipt = {
-    id, tripId, file, name: safe, mime, merchant: '', amount: null, currency: '', date: '', category: 'Other', note: '',
-    read: readable(mime) ? 'pending' : 'skipped', addedAt: Date.now(),
+    id,
+    tripId,
+    file,
+    name: safe,
+    mime,
+    merchant: '',
+    amount: null,
+    currency: '',
+    date: '',
+    category: 'Other',
+    note: '',
+    read: readable(mime) ? 'pending' : 'skipped',
+    addedAt: Date.now(),
   };
   let stored: Receipt | undefined;
   try {
@@ -130,7 +176,9 @@ async function fillIn(r: Receipt) {
   const found = await readReceipt(path.join(FILES, r.file), r.mime).catch(() => null);
   await store.update((d) => ({
     ...d,
-    receipts: d.receipts.map((x) => x.id !== r.id ? x : found ? { ...x, ...fill(x, found), read: 'done' } : { ...x, read: 'failed' }),
+    receipts: d.receipts.map((x) =>
+      x.id !== r.id ? x : found ? { ...x, ...fill(x, found), read: 'done' } : { ...x, read: 'failed' },
+    ),
   }));
 }
 
@@ -140,7 +188,7 @@ const fill = (x: Receipt, f: Partial<Receipt>) => ({
   amount: x.amount ?? f.amount ?? null,
   currency: x.currency || f.currency || '',
   date: x.date || f.date || '',
-  category: x.category !== 'Other' ? x.category : f.category ?? 'Other',
+  category: x.category !== 'Other' ? x.category : (f.category ?? 'Other'),
 });
 
 export async function updateReceipt(body: Record<string, unknown>) {
@@ -149,12 +197,17 @@ export async function updateReceipt(body: Record<string, unknown>) {
   await store.update((d) => {
     const old = d.receipts.find((r) => r.id === id);
     if (!old) throw new NotFound('Receipt not found');
-    const amount = body.amount === '' || body.amount === null ? null : Number(String(body.amount ?? old.amount ?? '').replace(',', '.'));
+    const amount =
+      body.amount === '' || body.amount === null
+        ? null
+        : Number(String(body.amount ?? old.amount ?? '').replace(',', '.'));
     saved = {
       ...old,
       merchant: 'merchant' in body ? text(body.merchant, 80) : old.merchant,
       amount: 'amount' in body ? (amount != null && Number.isFinite(amount) ? amount : null) : old.amount,
-      currency: ('currency' in body ? text(body.currency, 3).toUpperCase() : old.currency) || (amount != null && Number.isFinite(amount) ? DEFAULT_CURRENCY : ''),
+      currency:
+        ('currency' in body ? text(body.currency, 3).toUpperCase() : old.currency) ||
+        (amount != null && Number.isFinite(amount) ? DEFAULT_CURRENCY : ''),
       date: 'date' in body ? day(body.date) : old.date,
       category: CATEGORIES.find((c) => c === body.category) ?? old.category,
       note: 'note' in body ? text(body.note, 500) : old.note,
@@ -183,14 +236,24 @@ export async function receiptFile(id: string) {
 
 const DAY = 86_400_000;
 const pad = (n: number) => String(n).padStart(2, '0');
-const local = (ms: number) => { const d = new Date(ms); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const local = (ms: number) => {
+  const d = new Date(ms);
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
 
 // Calendar events from 30 days back to 120 ahead as lines, both profiles, without the copies of one event in two calendars.
 export function eventLines(rows: Record<string, unknown>[], now: number) {
   const lines = rows
     .filter((r) => r.calendar_url && Number(r.starts_at) > now - 30 * DAY && Number(r.starts_at) < now + 120 * DAY)
     .sort((a, b) => Number(a.starts_at) - Number(b.starts_at))
-    .map((r) => [local(Number(r.starts_at)), local(Number(r.ends_at || r.starts_at)), String(r.title ?? '').trim(), String(r.room ?? '').trim()].join(' | '));
+    .map((r) =>
+      [
+        local(Number(r.starts_at)),
+        local(Number(r.ends_at || r.starts_at)),
+        String(r.title ?? '').trim(),
+        String(r.room ?? '').trim(),
+      ].join(' | '),
+    );
   return [...new Set(lines)].join('\n');
 }
 

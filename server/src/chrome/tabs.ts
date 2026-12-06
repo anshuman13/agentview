@@ -3,7 +3,10 @@ import { broadcast } from './cdp.js';
 type Tab = { id: string; title: string; url: string; at: number };
 
 export const tabs = new Map<string, Tab>();
-export const view: { pinned: string | null; watching: { target: string; session: string } | null } = { pinned: null, watching: null };
+export const view: { pinned: string | null; watching: { target: string; session: string } | null } = {
+  pinned: null,
+  watching: null,
+};
 const selfOrigins = new Set<string>();
 
 export const trustOrigin = (origin: string) => selfOrigins.add(origin);

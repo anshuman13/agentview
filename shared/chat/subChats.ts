@@ -7,9 +7,25 @@ export type { SubVia };
 export type SubLink = { parent: string; via: SubVia; at: number };
 export type SubLinks = Record<string, SubLink>;
 
-export type GroupSession = { sessionId: string; lastModified: number; parentId?: string; via?: SubVia; startedAt?: number; spawnedBy?: string };
+export type GroupSession = {
+  sessionId: string;
+  lastModified: number;
+  parentId?: string;
+  via?: SubVia;
+  startedAt?: number;
+  spawnedBy?: string;
+};
 export type OpenSession = { sessionId: string | null; parentId?: string; lastActive?: number };
-export type ParentRow<T extends GroupSession> = { root: T; latest: string; count: number; label: string; lastModified: number; members: string[]; builds: number; buildMembers: string[] };
+export type ParentRow<T extends GroupSession> = {
+  root: T;
+  latest: string;
+  count: number;
+  label: string;
+  lastModified: number;
+  members: string[];
+  builds: number;
+  buildMembers: string[];
+};
 
 export const SUB_GAP_MS = 2 * 60 * 1000;
 const SENT_MS = 5000;
@@ -28,12 +44,18 @@ export function rootOf(links: SubLinks, id: string): string {
 const plural = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`;
 
 export function subChatLabel(count: number, allBuild: boolean, builds = 0): string {
-  const parts = [count > 0 ? plural(count, allBuild ? 'task' : 'sub-chat') : '', builds > 0 ? plural(builds, 'build') : ''];
+  const parts = [
+    count > 0 ? plural(count, allBuild ? 'task' : 'sub-chat') : '',
+    builds > 0 ? plural(builds, 'build') : '',
+  ];
   return parts.filter(Boolean).join(' · ');
 }
 
 // Every session of a row: its own chain, then the builds started from it.
-export const rowSessions = (row: { members: string[]; buildMembers: string[] }) => [...row.members, ...row.buildMembers];
+export const rowSessions = (row: { members: string[]; buildMembers: string[] }) => [
+  ...row.members,
+  ...row.buildMembers,
+];
 
 const startOf = (s: GroupSession) => s.startedAt ?? s.lastModified;
 
@@ -44,7 +66,8 @@ const startOf = (s: GroupSession) => s.startedAt ?? s.lastModified;
 export function groupSessions<T extends GroupSession>(saved: T[], open: OpenSession[] = []): ParentRow<T>[] {
   const byId = new Map(saved.map((s) => [s.sessionId, s]));
   const groups = new Map<string, { root: T; subs: T[]; live: { id: string; at: number }[] }>();
-  for (const s of saved) if (!(s.parentId && byId.has(s.parentId))) groups.set(s.sessionId, { root: s, subs: [], live: [] });
+  for (const s of saved)
+    if (!(s.parentId && byId.has(s.parentId))) groups.set(s.sessionId, { root: s, subs: [], live: [] });
   for (const s of saved) if (s.parentId && byId.has(s.parentId)) groups.get(s.parentId)?.subs.push(s);
   for (const o of open) {
     if (!o.sessionId || byId.has(o.sessionId) || !o.parentId) continue;
@@ -65,11 +88,19 @@ export function groupSessions<T extends GroupSession>(saved: T[], open: OpenSess
     return host && host !== r ? host : undefined;
   };
   const folded = rows.filter((r) => hostOf(r) && !hostOf(hostOf(r)!)).sort((a, b) => startOf(a.root) - startOf(b.root));
-  const shown = rows.filter((r) => !folded.includes(r)).map(({ allBuild, ...r }) => {
-    const bs = folded.filter((b) => hostOf(b)?.root === r.root);
-    const lastModified = Math.max(r.lastModified, ...bs.map((b) => b.lastModified));
-    return { ...r, label: subChatLabel(r.count, allBuild, bs.length), lastModified, builds: bs.length, buildMembers: bs.flatMap((b) => b.members) };
-  });
+  const shown = rows
+    .filter((r) => !folded.includes(r))
+    .map(({ allBuild, ...r }) => {
+      const bs = folded.filter((b) => hostOf(b)?.root === r.root);
+      const lastModified = Math.max(r.lastModified, ...bs.map((b) => b.lastModified));
+      return {
+        ...r,
+        label: subChatLabel(r.count, allBuild, bs.length),
+        lastModified,
+        builds: bs.length,
+        buildMembers: bs.flatMap((b) => b.members),
+      };
+    });
   return shown.sort((a, b) => b.lastModified - a.lastModified);
 }
 
@@ -87,7 +118,15 @@ export function searchHitRows<H extends SubHit>(hits: H[]): (H & { session: stri
 }
 
 // Older chats split by /clear before links were recorded.
-export type ScanSession = { sessionId: string; cwd: string; branch: string | null; account: string; lastAt: number; clearAt?: number; clearedAt?: number };
+export type ScanSession = {
+  sessionId: string;
+  cwd: string;
+  branch: string | null;
+  account: string;
+  lastAt: number;
+  clearAt?: number;
+  clearedAt?: number;
+};
 export type ScanRun = { sessionId: string; cwd: string; kind: string; startedAt: number; endedAt: number | null };
 
 // Links each session that starts with /clear (clearAt) to the session in the same cwd, branch and account whose last
@@ -95,7 +134,12 @@ export type ScanRun = { sessionId: string; cwd: string; kind: string; startedAt:
 // seconds), even when it was resumed later. A session already followed by a /clear is used up. When several are left,
 // a build run of that chat and cwd settles it; otherwise nothing is linked. starts: sessions that begin a chat of their
 // own (a build chat's first session starts with /clear too), which are never linked.
-export function linkOlder(sessions: ScanSession[], links: SubLinks, runs: ScanRun[] = [], starts: string[] = []): SubLinks {
+export function linkOlder(
+  sessions: ScanSession[],
+  links: SubLinks,
+  runs: ScanRun[] = [],
+  starts: string[] = [],
+): SubLinks {
   const out: SubLinks = {};
   const all: SubLinks = { ...links };
   const used = new Set<string>();
@@ -110,19 +154,32 @@ export function linkOlder(sessions: ScanSession[], links: SubLinks, runs: ScanRu
     used.add(r);
     for (const m of ordered.slice(0, -1)) used.add(m.sessionId);
   }
-  const clears = sessions.filter((s) => s.clearAt != null && !links[s.sessionId] && !starts.includes(s.sessionId)).sort((a, b) => a.clearAt! - b.clearAt!);
+  const clears = sessions
+    .filter((s) => s.clearAt != null && !links[s.sessionId] && !starts.includes(s.sessionId))
+    .sort((a, b) => a.clearAt! - b.clearAt!);
   for (const c of clears) {
     const at = c.clearAt!;
-    const same = sessions.filter((s) => s.sessionId !== c.sessionId && !used.has(s.sessionId) && s.cwd === c.cwd && s.branch === c.branch && s.account === c.account);
+    const same = sessions.filter(
+      (s) =>
+        s.sessionId !== c.sessionId &&
+        !used.has(s.sessionId) &&
+        s.cwd === c.cwd &&
+        s.branch === c.branch &&
+        s.account === c.account,
+    );
     const sent = same.filter((s) => s.clearedAt != null && Math.abs(s.clearedAt - at) <= SENT_MS);
     let cands = sent.length === 1 ? sent : same.filter((s) => s.lastAt <= at && at - s.lastAt <= SUB_GAP_MS);
     if (cands.length > 1) {
       const chatRuns = runs.filter((r) => r.kind === 'build' && r.cwd === c.cwd);
-      cands = cands.filter((s) => chatRuns.some((r) => r.sessionId === s.sessionId || r.sessionId === rootOf(all, s.sessionId)));
+      cands = cands.filter((s) =>
+        chatRuns.some((r) => r.sessionId === s.sessionId || r.sessionId === rootOf(all, s.sessionId)),
+      );
     }
     if (cands.length !== 1) continue;
     const prev = cands[0];
-    const build = runs.some((r) => r.kind === 'build' && r.cwd === c.cwd && r.startedAt <= at && (r.endedAt == null || at <= r.endedAt));
+    const build = runs.some(
+      (r) => r.kind === 'build' && r.cwd === c.cwd && r.startedAt <= at && (r.endedAt == null || at <= r.endedAt),
+    );
     const link: SubLink = { parent: rootOf(all, prev.sessionId), via: build ? 'build' : 'clear', at };
     out[c.sessionId] = link;
     all[c.sessionId] = link;

@@ -47,7 +47,8 @@ export function hunksOf(before: string, now: string): ReviewHunk[] {
   return out;
 }
 
-const same = (a: ReviewHunk, b: ReviewHunk) => a.del.join('\n') === b.del.join('\n') && a.add.join('\n') === b.add.join('\n');
+const same = (a: ReviewHunk, b: ReviewHunk) =>
+  a.del.join('\n') === b.del.join('\n') && a.add.join('\n') === b.add.join('\n');
 
 // Hunk k of the card put back to the text before the turn in the current text, or null when the current text no longer holds it.
 // Identical hunks are taken in order, skipping the ones already undone.
@@ -109,7 +110,8 @@ export class Review {
       } else if (b.text !== now.text) {
         const hunks = hunksOf(b.text, now.text);
         // A change too large to show line by line is kept or reviewed in Changes.
-        if (hunks.reduce((n, h) => n + h.del.length + h.add.length, 0) > MAX_LINES) files.push({ path: rel, hunks: [], binary: true, large: true });
+        if (hunks.reduce((n, h) => n + h.del.length + h.add.length, 0) > MAX_LINES)
+          files.push({ path: rel, hunks: [], binary: true, large: true });
         else files.push(hunks.length ? { path: rel, hunks } : { path: rel, hunks, binary: true });
         texts.set(rel, b.text);
       }
@@ -123,7 +125,9 @@ export class Review {
 
   // Keep or undo one hunk, one file (no hunk), or every change of the card (no file).
   act(id: string, action: 'keep' | 'undo', file?: string, hunk?: number) {
-    this.chain = this.chain.then(() => this.apply(id, action, file, hunk)).catch((err) => this.s.system(`Could not ${action} the change: ${errText(err)}`, true));
+    this.chain = this.chain
+      .then(() => this.apply(id, action, file, hunk))
+      .catch((err) => this.s.system(`Could not ${action} the change: ${errText(err)}`, true));
   }
 
   private async apply(id: string, action: 'keep' | 'undo', file?: string, hunk?: number) {

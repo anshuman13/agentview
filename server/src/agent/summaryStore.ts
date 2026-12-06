@@ -8,6 +8,7 @@ const store = jsonFile<Summaries>(path.join(os.homedir(), '.agentview', 'summari
 
 export const readSummaries = () => store.read();
 
-export const mergeSummaries = (cur: Summaries, found: Summaries): Summaries => (Object.keys(found).length ? { ...cur, ...found } : cur);
+export const mergeSummaries = (cur: Summaries, found: Summaries): Summaries =>
+  Object.keys(found).length ? { ...cur, ...found } : cur;
 
 export const saveSummaries = (found: Summaries) => store.update((cur) => mergeSummaries(cur, found));

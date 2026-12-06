@@ -3,7 +3,20 @@ import type { Account, Capabilities, Effort, McpServer, Provider } from '../../.
 import { reviewPrompt } from '../../../../shared/build/reviewPrompt.js';
 import { errText } from '../../../../shared/util.js';
 import type { AgentDriver, AgentHost, Decision, DriverFactory, History } from '../types.js';
-import { answersFor, askFor, decisionFor, elicitationAsk, elicitationFor, hasFields, permissionsAsk, permissionsFor, policyFor, questionsAsk, readOnlyCommand, type Ask } from './approvals.js';
+import {
+  answersFor,
+  askFor,
+  decisionFor,
+  elicitationAsk,
+  elicitationFor,
+  hasFields,
+  permissionsAsk,
+  permissionsFor,
+  policyFor,
+  questionsAsk,
+  readOnlyCommand,
+  type Ask,
+} from './approvals.js';
 import { NOT_SIGNED_IN } from './binary.js';
 import { Checkpoints } from './checkpoints.js';
 import { addedDirs, saveAddedDirs } from '../claude/addedDirs.js';
@@ -13,7 +26,17 @@ import type { McpServerDef } from '../../integrations/mcpClient.js';
 import { threadParams } from './options.js';
 import { codexRules, codexSandbox } from './unattended.js';
 import { loadSettings, unattendedLimits } from '../../settings.js';
-import type { ApprovalMethod, CodexModel, ElicitationParams, McpServerStatus, PermissionProfile, RateLimits, Thread, UserInput, UserInputQuestion } from './protocol.js';
+import type {
+  ApprovalMethod,
+  CodexModel,
+  ElicitationParams,
+  McpServerStatus,
+  PermissionProfile,
+  RateLimits,
+  Thread,
+  UserInput,
+  UserInputQuestion,
+} from './protocol.js';
 import { CodexRpc, type RpcHandlers } from './rpc.js';
 import { CodexStream } from './stream.js';
 import { codexTranscript, noteThread } from './threads.js';
@@ -25,7 +48,11 @@ const USAGE_EVERY = 10 * 60_000;
 // The rate limits are the Codex account's, so the chats share one read a minute.
 const USAGE_TTL = 60_000;
 export function userInput(text: string): UserInput[] {
-  const parts = text.split(/\[Image: ([^\]]+)\]/).flatMap((s, i): UserInput[] => (i % 2 ? [{ type: 'localImage', path: s }] : s.trim() ? [{ type: 'text', text: s, text_elements: [] }] : []));
+  const parts = text
+    .split(/\[Image: ([^\]]+)\]/)
+    .flatMap((s, i): UserInput[] =>
+      i % 2 ? [{ type: 'localImage', path: s }] : s.trim() ? [{ type: 'text', text: s, text_elements: [] }] : [],
+    );
   return parts.length ? parts : [{ type: 'text', text, text_elements: [] }];
 }
 
@@ -33,17 +60,38 @@ let lastRead: { at: number; read: Promise<{ rateLimits: RateLimits }> } | null =
 // How long the process that read the history waits for the chat to start.
 const SPARE_MS = 5_000;
 // The commands the driver runs itself; the session adds its own.
-export const CODEX_COMMANDS = [{ name: 'clear', description: 'Start a new conversation; the old one becomes a sub-chat' }];
-const MCP_STATUS: Record<string, string> = { connected: 'connected', authenticationRequired: 'needs-auth', failed: 'failed', disabled: 'disabled' };
+export const CODEX_COMMANDS = [
+  { name: 'clear', description: 'Start a new conversation; the old one becomes a sub-chat' },
+];
+const MCP_STATUS: Record<string, string> = {
+  connected: 'connected',
+  authenticationRequired: 'needs-auth',
+  failed: 'failed',
+  disabled: 'disabled',
+};
 
-export const codexDriver = (resume?: string, fork = false, unattended = false): DriverFactory => (host) => new CodexDriver(host, resume, fork, unattended);
+export const codexDriver =
+  (resume?: string, fork = false, unattended = false): DriverFactory =>
+  (host) =>
+    new CodexDriver(host, resume, fork, unattended);
 
 // Runs a chat on `codex app-server`: one process per chat, one thread in it, resumed by thread id when the process ends.
 export class CodexDriver implements AgentDriver {
   readonly provider: Provider = 'codex';
   readonly compactEndsTurn = true;
   readonly joinsTurn = true;
-  readonly capabilities: Capabilities = { rewind: true, mcp: true, mcpEdit: true, connectors: true, effort: true, stopTask: true, subagents: true, forkAt: true, contextUsage: true, addDir: true };
+  readonly capabilities: Capabilities = {
+    rewind: true,
+    mcp: true,
+    mcpEdit: true,
+    connectors: true,
+    effort: true,
+    stopTask: true,
+    subagents: true,
+    forkAt: true,
+    contextUsage: true,
+    addDir: true,
+  };
   readonly account: Account = 'main';
   readonly instructionFiles: string[];
 
@@ -68,7 +116,12 @@ export class CodexDriver implements AgentDriver {
   private asks = new Set<AbortController>();
   private usageTimer: ReturnType<typeof setInterval> | undefined;
 
-  constructor(private host: AgentHost, resume?: string, private fork = false, readonly unattended = false) {
+  constructor(
+    private host: AgentHost,
+    resume?: string,
+    private fork = false,
+    readonly unattended = false,
+  ) {
     this.threadId = resume;
     this.dirs = addedDirs(resume);
     this.instructionFiles = codexInstructionFiles(host.cwd);
@@ -115,17 +168,28 @@ export class CodexDriver implements AgentDriver {
 
   private async open(rpc: CodexRpc, init: boolean) {
     if (init) await rpc.initialize();
-    const { account, requiresOpenaiAuth } = await rpc.request<{ account: unknown; requiresOpenaiAuth: boolean }>('account/read', { refreshToken: false });
+    const { account, requiresOpenaiAuth } = await rpc.request<{ account: unknown; requiresOpenaiAuth: boolean }>(
+      'account/read',
+      { refreshToken: false },
+    );
     if (!account && requiresOpenaiAuth) throw new Error(NOT_SIGNED_IN);
     const params = this.threadStart();
     const method = this.threadId ? (this.fork ? 'thread/fork' : 'thread/resume') : 'thread/start';
-    const res = await rpc.request<{ thread: Thread; model: string }>(method, this.threadId ? { threadId: this.threadId, ...params, ...(!this.fork && { excludeTurns: true }) } : params);
+    const res = await rpc.request<{ thread: Thread; model: string }>(
+      method,
+      this.threadId ? { threadId: this.threadId, ...params, ...(!this.fork && { excludeTurns: true }) } : params,
+    );
     if (this.fork) this.host.system('Forked into a new chat');
     this.fork = false;
     if (this.dirs.length && res.thread.id !== this.threadId) void saveAddedDirs(res.thread.id, this.dirs);
     this.threadId = res.thread.id;
     this.rollout = res.thread.path ?? null;
-    this.host.setSession({ sessionId: res.thread.id, model: res.model, permissionMode: this.mode, commands: CODEX_COMMANDS });
+    this.host.setSession({
+      sessionId: res.thread.id,
+      model: res.model,
+      permissionMode: this.mode,
+      commands: CODEX_COMMANDS,
+    });
     void noteThread(res.thread.id, { cwd: this.host.cwd, ...(res.thread.path && { path: res.thread.path }) });
     void this.loadModels(rpc);
     void this.loadUsage();
@@ -136,13 +200,21 @@ export class CodexDriver implements AgentDriver {
 
   // An unattended chat gets its permission profile once, at thread start, and keeps it whatever the mode.
   private sandbox() {
-    return this.unattended ? codexSandbox(codexRules(this.host.cwd, unattendedLimits(loadSettings().unattended))) : null;
+    return this.unattended
+      ? codexSandbox(codexRules(this.host.cwd, unattendedLimits(loadSettings().unattended)))
+      : null;
   }
 
   private threadStart() {
     const params = threadParams(this.host.state.session.id, this.host.cwd);
     const job = this.sandbox();
-    if (job) return { cwd: this.host.cwd, ...params, approvalPolicy: job.approvalPolicy, config: { ...params.config, ...job.config } };
+    if (job)
+      return {
+        cwd: this.host.cwd,
+        ...params,
+        approvalPolicy: job.approvalPolicy,
+        config: { ...params.config, ...job.config },
+      };
     const { approvalPolicy, sandbox } = policyFor(this.mode);
     return { cwd: this.host.cwd, approvalPolicy, sandbox, ...params };
   }
@@ -157,7 +229,10 @@ export class CodexDriver implements AgentDriver {
   // The repo's git folder and, in a worktree, the shared one; none outside a repo.
   private gitDirs() {
     if (this.git) return this.git;
-    const r = Bun.spawnSync(['git', 'rev-parse', '--path-format=absolute', '--git-dir', '--git-common-dir'], { cwd: this.host.cwd, stderr: 'ignore' });
+    const r = Bun.spawnSync(['git', 'rev-parse', '--path-format=absolute', '--git-dir', '--git-common-dir'], {
+      cwd: this.host.cwd,
+      stderr: 'ignore',
+    });
     this.git = r.success ? [...new Set(r.stdout.toString().split('\n').filter(Boolean))] : [];
     return this.git;
   }
@@ -170,7 +245,15 @@ export class CodexDriver implements AgentDriver {
     try {
       const { data } = await rpc.request<{ data: CodexModel[] }>('model/list', {});
       this.models = data.filter((m) => !m.hidden);
-      this.host.setSession({ models: this.models.map((m) => ({ value: m.id, displayName: m.displayName, description: m.description, efforts: m.supportedReasoningEfforts.map((e) => e.reasoningEffort), defaultEffort: m.defaultReasoningEffort })) });
+      this.host.setSession({
+        models: this.models.map((m) => ({
+          value: m.id,
+          displayName: m.displayName,
+          description: m.description,
+          efforts: m.supportedReasoningEfforts.map((e) => e.reasoningEffort),
+          defaultEffort: m.defaultReasoningEffort,
+        })),
+      });
     } catch (err) {
       process.stderr.write(`codex model/list failed: ${errText(err)}\n`);
     }
@@ -198,10 +281,13 @@ export class CodexDriver implements AgentDriver {
   }
 
   private onNotification(method: string, params: any) {
-    if (method === 'turn/started' && (!params.threadId || params.threadId === this.threadId)) this.turnId = params.turn.id;
+    if (method === 'turn/started' && (!params.threadId || params.threadId === this.threadId))
+      this.turnId = params.turn.id;
     else if (method === 'turn/completed' && params.turn?.id === this.turnId) this.turnId = null;
-    else if (method === 'item/started' && params.item?.type === 'fileChange') this.checkpoints.keep(this.host.cwd, params.item.changes);
-    else if (method === 'account/rateLimits/updated') return this.host.setSession({ usage: planUsage(params.rateLimits) });
+    else if (method === 'item/started' && params.item?.type === 'fileChange')
+      this.checkpoints.keep(this.host.cwd, params.item.changes);
+    else if (method === 'account/rateLimits/updated')
+      return this.host.setSession({ usage: planUsage(params.rateLimits) });
     try {
       this.stream.handle(method, params);
     } catch (err) {
@@ -212,11 +298,16 @@ export class CodexDriver implements AgentDriver {
   private async onRequest(method: string, params: any): Promise<unknown> {
     switch (method) {
       case 'item/commandExecution/requestApproval':
-      case 'item/fileChange/requestApproval': return this.approve(method, params);
-      case 'item/tool/requestUserInput': return this.answer(params.questions);
-      case 'item/permissions/requestApproval': return this.grant(params);
-      case 'mcpServer/elicitation/request': return this.elicit(params);
-      default: throw new Error(`Unsupported request ${method}`);
+      case 'item/fileChange/requestApproval':
+        return this.approve(method, params);
+      case 'item/tool/requestUserInput':
+        return this.answer(params.questions);
+      case 'item/permissions/requestApproval':
+        return this.grant(params);
+      case 'mcpServer/elicitation/request':
+        return this.elicit(params);
+      default:
+        throw new Error(`Unsupported request ${method}`);
     }
   }
 
@@ -224,7 +315,12 @@ export class CodexDriver implements AgentDriver {
     const ac = new AbortController();
     this.asks.add(ac);
     try {
-      const d = await this.host.ask(ask.tool, ask.input, { signal: ac.signal, title: ask.title, description: ask.detail, ...(always && { suggestions: [{ type: 'acceptForSession' }] }) });
+      const d = await this.host.ask(ask.tool, ask.input, {
+        signal: ac.signal,
+        title: ask.title,
+        description: ask.detail,
+        ...(always && { suggestions: [{ type: 'acceptForSession' }] }),
+      });
       return { d, cancelled: ac.signal.aborted };
     } finally {
       this.asks.delete(ac);
@@ -232,7 +328,12 @@ export class CodexDriver implements AgentDriver {
   }
 
   private async approve(method: ApprovalMethod, params: any) {
-    if (method === 'item/commandExecution/requestApproval' && this.mode === 'default' && readOnlyCommand(params.command ?? '')) return { decision: 'accept' };
+    if (
+      method === 'item/commandExecution/requestApproval' &&
+      this.mode === 'default' &&
+      readOnlyCommand(params.command ?? '')
+    )
+      return { decision: 'accept' };
     const { d, cancelled } = await this.prompt(askFor(method, params, this.stream.files), true);
     return { decision: decisionFor(d, cancelled) };
   }
@@ -292,8 +393,10 @@ export class CodexDriver implements AgentDriver {
       const rpc = this.rpc;
       if (!rpc) throw new Error('The codex process ended');
       // A new thread has its id only once the process is ready.
-      if (title && this.threadId) void noteThread(this.threadId, { cwd: this.host.cwd, summary: text.replace(/\s+/g, ' ').trim().slice(0, 80) });
-      if (stops !== this.stops) return this.host.turnResult({ id: randomUUID(), ok: false, text: 'Stopped', isError: true });
+      if (title && this.threadId)
+        void noteThread(this.threadId, { cwd: this.host.cwd, summary: text.replace(/\s+/g, ' ').trim().slice(0, 80) });
+      if (stops !== this.stops)
+        return this.host.turnResult({ id: randomUUID(), ok: false, text: 'Stopped', isError: true });
       // A steer that misses because the turn ended starts a new turn with the text.
       if (steer && (await this.steer(rpc, input))) {
         if (id) {
@@ -303,10 +406,16 @@ export class CodexDriver implements AgentDriver {
         return void (id && this.host.taken(id));
       }
       if (id) this.checkpoints.begin(id);
-      const { turn } = await rpc.request<{ turn: { id: string } }>('turn/start', { threadId: this.threadId, input, ...this.turnPolicy(), ...this.modelParams() });
+      const { turn } = await rpc.request<{ turn: { id: string } }>('turn/start', {
+        threadId: this.threadId,
+        input,
+        ...this.turnPolicy(),
+        ...this.modelParams(),
+      });
       this.turnId = turn.id;
       // Stop came while the turn was starting.
-      if (stops !== this.stops) return void (await rpc.request('turn/interrupt', { threadId: this.threadId, turnId: turn.id }));
+      if (stops !== this.stops)
+        return void (await rpc.request('turn/interrupt', { threadId: this.threadId, turnId: turn.id }));
       if (steer && !this.host.state.session.running) this.host.turnStarted('Codex started a turn for your message');
     } catch (err) {
       this.host.turnResult({ id: randomUUID(), ok: false, text: errText(err), isError: true });
@@ -327,7 +436,11 @@ export class CodexDriver implements AgentDriver {
   private modelParams() {
     const { model, effort } = this.host.state.session;
     const info = this.models.find((m) => m.id === model);
-    return { summary: 'auto', ...(model && { model }), ...(effort && info?.supportedReasoningEfforts.some((e) => e.reasoningEffort === effort) && { effort }) };
+    return {
+      summary: 'auto',
+      ...(model && { model }),
+      ...(effort && info?.supportedReasoningEfforts.some((e) => e.reasoningEffort === effort) && { effort }),
+    };
   }
 
   dropInput() {
@@ -418,12 +531,23 @@ export class CodexDriver implements AgentDriver {
     try {
       let lastTurnId: string | undefined;
       if (reply) {
-        const { thread } = await rpc.request<{ thread: Thread }>('thread/read', { threadId: sessionId, includeTurns: true });
+        const { thread } = await rpc.request<{ thread: Thread }>('thread/read', {
+          threadId: sessionId,
+          includeTurns: true,
+        });
         lastTurnId = thread.turns.find((t) => t.items.some((i) => i.id === reply.id))?.id;
         if (!lastTurnId) throw new Error('That reply is not saved yet');
       }
-      const res = await rpc.request<{ thread: Thread }>('thread/fork', { threadId: sessionId, ...(lastTurnId && { lastTurnId }), excludeTurns: true });
-      await noteThread(res.thread.id, { cwd: this.host.cwd, ...(title && { summary: title }), ...(res.thread.path && { path: res.thread.path }) });
+      const res = await rpc.request<{ thread: Thread }>('thread/fork', {
+        threadId: sessionId,
+        ...(lastTurnId && { lastTurnId }),
+        excludeTurns: true,
+      });
+      await noteThread(res.thread.id, {
+        cwd: this.host.cwd,
+        ...(title && { summary: title }),
+        ...(res.thread.path && { path: res.thread.path }),
+      });
       return res.thread.id;
     } finally {
       await rpc.close();
@@ -462,13 +586,26 @@ export class CodexDriver implements AgentDriver {
   async mcpStatus(): Promise<McpServer[] | null> {
     this.start();
     await this.ready;
-    const { data } = await this.rpc!.request<{ data: McpServerStatus[] }>('mcpServerStatus/list', { threadId: this.threadId });
+    const { data } = await this.rpc!.request<{ data: McpServerStatus[] }>('mcpServerStatus/list', {
+      threadId: this.threadId,
+    });
     return data.map((s) => ({
       name: s.name,
       status: MCP_STATUS[s.runtimeStatus ?? ''] ?? 'pending',
       ...(s.serverInfo && { version: s.serverInfo.version }),
       ...(s.toolsError && { error: s.toolsError }),
-      tools: Object.values(s.tools).flatMap((t) => (t ? [{ name: t.name, description: t.description ?? undefined, readOnly: t.annotations?.readOnlyHint ?? undefined, destructive: t.annotations?.destructiveHint ?? undefined }] : [])),
+      tools: Object.values(s.tools).flatMap((t) =>
+        t
+          ? [
+              {
+                name: t.name,
+                description: t.description ?? undefined,
+                readOnly: t.annotations?.readOnlyHint ?? undefined,
+                destructive: t.annotations?.destructiveHint ?? undefined,
+              },
+            ]
+          : [],
+      ),
     }));
   }
 
@@ -508,7 +645,10 @@ export class CodexDriver implements AgentDriver {
     const rpc = await CodexRpc.openQuiet(this.host.cwd).catch(() => null);
     if (!rpc) return null;
     try {
-      const { thread } = await rpc.request<{ thread: Thread }>('thread/read', { threadId: this.threadId, includeTurns: true });
+      const { thread } = await rpc.request<{ thread: Thread }>('thread/read', {
+        threadId: this.threadId,
+        includeTurns: true,
+      });
       const events = await threadEvents(thread, rpc);
       this.keepSpare(rpc);
       return { events, context: null, cache: null };

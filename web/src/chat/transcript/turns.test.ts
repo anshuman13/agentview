@@ -7,15 +7,47 @@ let n = 0;
 const at = () => ++n;
 const user = (text: string): ChatEvent => ({ id: `u${at()}`, kind: 'user', text, at: n });
 const say = (text: string): ChatEvent => ({ id: `a${at()}`, kind: 'assistant', text, streaming: false, at: n });
-const status = (input: Record<string, unknown>): ChatEvent => ({ id: `s${at()}`, kind: 'tool_use', name: 'mcp__agentview__set_status', input, summary: '', at: n });
-const tool = (name: string, input: Record<string, unknown> = {}, parent?: string): ChatEvent => ({ id: `t${at()}`, kind: 'tool_use', name, input, summary: name, at: n, parent });
-const result = (use: ChatEvent, text = 'ok', isError = false): ChatEvent => ({ id: `r${at()}`, kind: 'tool_result', toolUseId: use.id, text, isError, at: n });
+const status = (input: Record<string, unknown>): ChatEvent => ({
+  id: `s${at()}`,
+  kind: 'tool_use',
+  name: 'mcp__agentview__set_status',
+  input,
+  summary: '',
+  at: n,
+});
+const tool = (name: string, input: Record<string, unknown> = {}, parent?: string): ChatEvent => ({
+  id: `t${at()}`,
+  kind: 'tool_use',
+  name,
+  input,
+  summary: name,
+  at: n,
+  parent,
+});
+const result = (use: ChatEvent, text = 'ok', isError = false): ChatEvent => ({
+  id: `r${at()}`,
+  kind: 'tool_result',
+  toolUseId: use.id,
+  text,
+  isError,
+  at: n,
+});
 
 describe('buildTurns', () => {
   it('makes one turn per prompt with its last reply', () => {
     const read = tool('Read', { file_path: '/w/a.ts' });
-    const { turns } = buildTurns([user('fix it'), say('Looking'), read, result(read), say('Fixed. Commit?'), user('yes')]);
-    expect(turns.map((t) => [t.prompt, t.reply?.text])).toEqual([['fix it', 'Fixed. Commit?'], ['yes', undefined]]);
+    const { turns } = buildTurns([
+      user('fix it'),
+      say('Looking'),
+      read,
+      result(read),
+      say('Fixed. Commit?'),
+      user('yes'),
+    ]);
+    expect(turns.map((t) => [t.prompt, t.reply?.text])).toEqual([
+      ['fix it', 'Fixed. Commit?'],
+      ['yes', undefined],
+    ]);
   });
 
   it('keeps every note of a turn, important ones included', () => {
@@ -38,8 +70,15 @@ describe('buildTurns', () => {
     const bad = tool('Edit', { file_path: '/w/b.ts', old_string: 'q', new_string: 'r' });
     const test = tool('Bash', { command: 'npm test', description: 'Run the tests' });
     const { turns } = buildTurns([
-      user('go'), e1, result(e1), e2, result(e2), bad, result(bad, 'String not found', true),
-      test, result(test, 'Exit code 1\nFAIL src/a.test.ts', true),
+      user('go'),
+      e1,
+      result(e1),
+      e2,
+      result(e2),
+      bad,
+      result(bad, 'String not found', true),
+      test,
+      result(test, 'Exit code 1\nFAIL src/a.test.ts', true),
     ]);
     const t = turns[0];
     expect(t.files).toEqual([{ path: '/w/a.ts', add: 3, del: 2 }]);
@@ -51,9 +90,13 @@ describe('buildTurns', () => {
     const edit = tool('Edit', { file_path: '/w/a.ts', old_string: 'x', new_string: 'y' });
     const fable = tool('Agent', { subagent_type: 'big-bro', description: 'Check the design' });
     const { turns } = buildTurns([
-      user('go'), push, result(push, "The user doesn't want to proceed with this tool use. The tool use was rejected.", true),
-      edit, result(edit, 'User denied this action in the AgentView UI.', true),
-      fable, result(fable, 'aborted', true),
+      user('go'),
+      push,
+      result(push, "The user doesn't want to proceed with this tool use. The tool use was rejected.", true),
+      edit,
+      result(edit, 'User denied this action in the AgentView UI.', true),
+      fable,
+      result(fable, 'aborted', true),
     ]);
     const t = turns[0];
     expect(t.commands).toEqual([{ id: push.id, label: 'Push to main', done: true, denied: true }]);
@@ -69,20 +112,37 @@ describe('buildTurns', () => {
   });
 
   it('tracks next steps from status, cleared by a new prompt', () => {
-    expect(buildTurns([user('go'), status({ text: 'a', next: ['b', 'c'] }), status({ text: 'b', next: ['c'] })]).next).toEqual(['c']);
+    expect(
+      buildTurns([user('go'), status({ text: 'a', next: ['b', 'c'] }), status({ text: 'b', next: ['c'] })]).next,
+    ).toEqual(['c']);
     expect(buildTurns([user('go'), status({ text: 'a', next: ['b'] }), user('steer')]).next).toEqual([]);
   });
 
   it('ignores the status tool for the last tool and keeps Fable hand-backs as notes', () => {
     const ask = tool('Agent', { subagent_type: 'big-bro' });
     const answer = result(ask, '[Subagent hand-back] The report follows:\n  Use a lock.\n  Then retry.\nagentId: a1');
-    const b = buildTurns([user('go'), tool('Advisor'), tool('Advisor'), ask, answer, tool('Bash'), status({ text: 'x' })]);
+    const b = buildTurns([
+      user('go'),
+      tool('Advisor'),
+      tool('Advisor'),
+      ask,
+      answer,
+      tool('Bash'),
+      status({ text: 'x' }),
+    ]);
     expect(b.lastTool?.name).toBe('Bash');
     expect(b.turns[0].notes.at(-1)).toMatchObject({ kind: 'fable', text: 'Use a lock.\nThen retry.' });
   });
 
   it('totals the chat cost', () => {
-    const done = (usd: number): ChatEvent => ({ id: `d${at()}`, kind: 'result', text: 'ok', tokens: { model: 'gpt-6-luna', input: 0, cachedInput: 0, cacheWrite: 0, output: usd * 2e6, reasoning: 0 }, isError: false, at: n });
+    const done = (usd: number): ChatEvent => ({
+      id: `d${at()}`,
+      kind: 'result',
+      text: 'ok',
+      tokens: { model: 'gpt-6-luna', input: 0, cachedInput: 0, cacheWrite: 0, output: usd * 2e6, reasoning: 0 },
+      isError: false,
+      at: n,
+    });
     expect(chatCost([user('a'), done(0), user('b'), done(2), user('c'), done(0.25), done(0.1)])).toBeCloseTo(2.35);
   });
 });
@@ -100,9 +160,21 @@ describe('createTurnsBuilder', () => {
     const u2 = user('yes');
     const base = [u1, bash, res];
     const steps: ChatEvent[][] = [
-      [u1], base, [...base, a1], [...base, a1, a2], [...base, a1, a2b], [...base, a1, blank], [...base, a1, a2b], [...base, a1, a2b],
-      [...base, a1, a2b, u2], [...base, a1, a2b, u2, say('ok')], [...base, a1, a2b, u2, say('ok'), status({ done: 'pushed' })],
-      [...base, a1], [u2, say('elsewhere')], [], [...base, a1, a2],
+      [u1],
+      base,
+      [...base, a1],
+      [...base, a1, a2],
+      [...base, a1, a2b],
+      [...base, a1, blank],
+      [...base, a1, a2b],
+      [...base, a1, a2b],
+      [...base, a1, a2b, u2],
+      [...base, a1, a2b, u2, say('ok')],
+      [...base, a1, a2b, u2, say('ok'), status({ done: 'pushed' })],
+      [...base, a1],
+      [u2, say('elsewhere')],
+      [],
+      [...base, a1, a2],
     ];
     for (const events of steps) expect(build(events)).toEqual(buildTurns(events));
 

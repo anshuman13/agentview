@@ -14,29 +14,77 @@ import type { BuildsState } from '../pickers/folders';
 // description, so the slot and its actions never move.
 const STATE_ICON: Record<string, string> = { Running: 'sync', Done: 'check', Stopped: 'debug-stop' };
 
-export function BuildRows({ sessionId, members, state }: { sessionId?: string; members?: string[]; state: BuildsState }) {
+export function BuildRows({
+  sessionId,
+  members,
+  state,
+}: {
+  sessionId?: string;
+  members?: string[];
+  state: BuildsState;
+}) {
   const [builds, setBuilds] = useState<SpawnedBuild[]>([]);
   const has = !!sessionId && (!!members?.length || !!state);
   const reload = useRef(() => {});
   useEffect(() => {
     if (!has) return setBuilds([]);
     let live = true;
-    const load = () => fetchSpawnedBuilds(sessionId).then((b) => { if (live) setBuilds(b); }).catch(() => {});
+    const load = () =>
+      fetchSpawnedBuilds(sessionId)
+        .then((b) => {
+          if (live) setBuilds(b);
+        })
+        .catch(() => {});
     reload.current = load;
     load();
     const every = setInterval(load, 30_000);
-    return () => { live = false; clearInterval(every); };
+    return () => {
+      live = false;
+      clearInterval(every);
+    };
   }, [has, sessionId, state, members?.length]);
   const rows = buildRows(builds);
   if (!has || !rows.length) return null;
   return (
     <>
       {rows.map((b) => (
-        <ListRow key={b.sessionId} size="nav" indent={3} className="chat-row chat-build" data-chat-row icon="tools" label={b.title}
-            description={STATE_ICON[b.status] ? b.meta || undefined : <><span className={`chat-run ${b.needs ? 'warn' : ''}`}>{b.status}</span>{b.meta && ` · ${b.meta}`}</>}
-            trailing={STATE_ICON[b.status] && <Tooltip text={b.status}><span className="chat-run" role="img" aria-label={b.status}><Icon name={STATE_ICON[b.status]} small /></span></Tooltip>}
-            onClick={() => showChat(b.chatId ? { chatId: b.chatId, sessionId: b.sessionId } : { sessionId: b.sessionId })}
-            menu={<MenuItem icon="trash" onClick={() => void removeRequest(b.sessionId, '&archive&only', () => reload.current(), notice)()}>Delete build</MenuItem>} />
+        <ListRow
+          key={b.sessionId}
+          size="nav"
+          indent={3}
+          className="chat-row chat-build"
+          data-chat-row
+          icon="tools"
+          label={b.title}
+          description={
+            STATE_ICON[b.status] ? (
+              b.meta || undefined
+            ) : (
+              <>
+                <span className={`chat-run ${b.needs ? 'warn' : ''}`}>{b.status}</span>
+                {b.meta && ` · ${b.meta}`}
+              </>
+            )
+          }
+          trailing={
+            STATE_ICON[b.status] && (
+              <Tooltip text={b.status}>
+                <span className="chat-run" role="img" aria-label={b.status}>
+                  <Icon name={STATE_ICON[b.status]} small />
+                </span>
+              </Tooltip>
+            )
+          }
+          onClick={() => showChat(b.chatId ? { chatId: b.chatId, sessionId: b.sessionId } : { sessionId: b.sessionId })}
+          menu={
+            <MenuItem
+              icon="trash"
+              onClick={() => void removeRequest(b.sessionId, '&archive&only', () => reload.current(), notice)()}
+            >
+              Delete build
+            </MenuItem>
+          }
+        />
       ))}
     </>
   );

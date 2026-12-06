@@ -48,7 +48,10 @@ export function EffortPick({ pick, close }: Props) {
       note={EFFORT_NOTE}
       current={effort}
       items={effortChoices(models, model)}
-      onPick={(v) => { setEffort(v); close(); }}
+      onPick={(v) => {
+        setEffort(v);
+        close();
+      }}
       onClose={close}
     />
   );
@@ -63,7 +66,10 @@ export function AccountPick({ pick, close }: Props) {
       title="Select Claude account"
       current={account}
       items={accounts.map((a) => ({ value: a, label: ACCOUNT_LABEL[a], detail: ACCOUNT_NOTE[a] }))}
-      onPick={(v) => { setAccount(v); close(); }}
+      onPick={(v) => {
+        setAccount(v);
+        close();
+      }}
       onClose={close}
     />
   );

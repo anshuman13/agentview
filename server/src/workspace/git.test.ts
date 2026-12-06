@@ -17,13 +17,33 @@ sh('add', '.');
 sh('commit', '-q', '-m', 'init');
 afterAll(() => rmSync(repo, { recursive: true, force: true }));
 
-const route = (r: string, body: Record<string, unknown> | null = null, q = '') => gitRoute(repo, r, new URLSearchParams(q), body);
+const route = (r: string, body: Record<string, unknown> | null = null, q = '') =>
+  gitRoute(repo, r, new URLSearchParams(q), body);
 const status = () => route('status') as ReturnType<typeof parseStatus>;
 
 describe('parseStatus', () => {
   it('reads branch, ahead/behind, renames and both index and worktree changes', () => {
-    const out = ['# branch.oid abc', '# branch.head main', '# branch.ab +2 -1', '1 MM N... 100644 100644 100644 a b src/x y.ts', '2 R. N... 100644 100644 100644 a b R100 new.ts', 'old.ts', '? src/new.ts', ''].join('\0');
-    expect(parseStatus(out, 'src/')).toEqual({ branch: 'main', ahead: 2, behind: 1, files: [{ path: 'x y.ts', status: 'M', staged: true }, { path: 'x y.ts', status: 'M', staged: false }, { path: 'new.ts', status: '?', staged: false }], hashes: { 's:x y.ts': 'b' } });
+    const out = [
+      '# branch.oid abc',
+      '# branch.head main',
+      '# branch.ab +2 -1',
+      '1 MM N... 100644 100644 100644 a b src/x y.ts',
+      '2 R. N... 100644 100644 100644 a b R100 new.ts',
+      'old.ts',
+      '? src/new.ts',
+      '',
+    ].join('\0');
+    expect(parseStatus(out, 'src/')).toEqual({
+      branch: 'main',
+      ahead: 2,
+      behind: 1,
+      files: [
+        { path: 'x y.ts', status: 'M', staged: true },
+        { path: 'x y.ts', status: 'M', staged: false },
+        { path: 'new.ts', status: '?', staged: false },
+      ],
+      hashes: { 's:x y.ts': 'b' },
+    });
   });
 });
 
@@ -88,7 +108,9 @@ describe('gitRoute', () => {
 
 describe('parseNumstat', () => {
   it('reads counts, binaries and renames', () => {
-    expect(parseNumstat('3\t1\tsrc/a.ts\n-\t-\timg/logo.png\n0\t0\tsrc/{old => new}/b.ts\n2\t0\tdocs/x.md => docs/y.md\n')).toEqual([
+    expect(
+      parseNumstat('3\t1\tsrc/a.ts\n-\t-\timg/logo.png\n0\t0\tsrc/{old => new}/b.ts\n2\t0\tdocs/x.md => docs/y.md\n'),
+    ).toEqual([
       { path: 'src/a.ts', add: 3, del: 1 },
       { path: 'img/logo.png', add: 0, del: 0 },
       { path: 'src/new/b.ts', add: 0, del: 0 },
@@ -139,29 +161,50 @@ describe('branch commits and one commit', () => {
       writeFileSync(path.join(dir, 'two.txt'), '2\n');
       repoSh(dir, 'add', '.');
       repoSh(dir, 'commit', '-q', '-m', 'Add two');
-      const b = (await gitRoute(dir, 'branch', new URLSearchParams(), null)) as { files: { path: string }[]; commits: { hash: string; subject: string }[] };
+      const b = (await gitRoute(dir, 'branch', new URLSearchParams(), null)) as {
+        files: { path: string }[];
+        commits: { hash: string; subject: string }[];
+      };
       expect(b.files.map((f) => f.path)).toEqual(['one.txt', 'two.txt']);
       expect(b.commits.map((c) => c.subject)).toEqual(['Add two', 'Add one']);
-      const one = (await gitRoute(dir, 'show', new URLSearchParams({ hash: b.commits[1].hash }), null)) as { files: { path: string; additions: number }[]; diff: string };
+      const one = (await gitRoute(dir, 'show', new URLSearchParams({ hash: b.commits[1].hash }), null)) as {
+        files: { path: string; additions: number }[];
+        diff: string;
+      };
       expect(one.files).toEqual([{ path: 'one.txt', additions: 1, deletions: 0 }]);
       expect(one.diff).toContain('+1');
       const first = repoSh(dir, 'rev-list', '--max-parents=0', 'HEAD').trim();
-      expect(((await gitRoute(dir, 'show', new URLSearchParams({ hash: first }), null)) as { files: unknown[] }).files).toEqual([]);
+      expect(
+        ((await gitRoute(dir, 'show', new URLSearchParams({ hash: first }), null)) as { files: unknown[] }).files,
+      ).toEqual([]);
       await expect(gitRoute(dir, 'show', new URLSearchParams({ hash: '--output=x' }), null)).rejects.toThrow('hash');
       repoSh(dir, 'branch', 'mid', b.commits[1].hash);
-      const list = (await gitRoute(dir, 'branches', new URLSearchParams(), null)) as { branches: string[]; base: string };
+      const list = (await gitRoute(dir, 'branches', new URLSearchParams(), null)) as {
+        branches: string[];
+        base: string;
+      };
       expect(list).toEqual({ branches: ['jobs/test-1', 'main', 'mid', 'origin/main'], base: 'main' });
-      const mid = (await gitRoute(dir, 'branch', new URLSearchParams({ base: 'mid' }), null)) as { base: string; files: { path: string }[] };
+      const mid = (await gitRoute(dir, 'branch', new URLSearchParams({ base: 'mid' }), null)) as {
+        base: string;
+        files: { path: string }[];
+      };
       expect(mid.base).toBe('mid');
       expect(mid.files.map((f) => f.path)).toEqual(['two.txt']);
       for (const base of ['gone', '--output=x']) {
-        const back = (await gitRoute(dir, 'branch', new URLSearchParams({ base }), null)) as { base: string; files: unknown[] };
+        const back = (await gitRoute(dir, 'branch', new URLSearchParams({ base }), null)) as {
+          base: string;
+          files: unknown[];
+        };
         expect(back.base).toBe('main');
         expect(back.files).toHaveLength(2);
       }
       writeFileSync(path.join(dir, 'two.txt'), '2\n3\n');
       writeFileSync(path.join(dir, 'new.txt'), 'n\n');
-      const work = (await gitRoute(dir, 'branch', new URLSearchParams({ scope: 'uncommitted' }), null)) as { scope: string; files: { path: string }[]; commits: unknown[] };
+      const work = (await gitRoute(dir, 'branch', new URLSearchParams({ scope: 'uncommitted' }), null)) as {
+        scope: string;
+        files: { path: string }[];
+        commits: unknown[];
+      };
       expect(work.scope).toBe('uncommitted');
       expect(work.files.map((f) => f.path)).toEqual(['new.txt', 'two.txt']);
       expect(work.commits).toEqual([]);

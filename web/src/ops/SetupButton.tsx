@@ -8,5 +8,12 @@ import { setupPrompt, type SetupKind } from '../../../shared/build/setupPrompt';
 export function SetupButton({ kind, repo, mcpCommand = '' }: { kind: SetupKind; repo?: string; mcpCommand?: string }) {
   const provider = useStore((s) => s.session.provider);
   const cwd = useStore((s) => s.session.cwd);
-  return <Button variant="primary" onClick={() => askChat(setupPrompt(kind, repo ?? cwd.split('/').pop() ?? '', mcpCommand))}>Set up with {providerLabel(provider)}</Button>;
+  return (
+    <Button
+      variant="primary"
+      onClick={() => askChat(setupPrompt(kind, repo ?? cwd.split('/').pop() ?? '', mcpCommand))}
+    >
+      Set up with {providerLabel(provider)}
+    </Button>
+  );
 }

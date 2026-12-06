@@ -52,24 +52,36 @@ export class TaskTracker {
         this.poll = null;
         return;
       }
-      for (const t of tasks) void outputTail(this.outputFiles.get(t.toolUseId)!).then((output) => this.setOutput(t.toolUseId, output, false));
+      for (const t of tasks)
+        void outputTail(this.outputFiles.get(t.toolUseId)!).then((output) =>
+          this.setOutput(t.toolUseId, output, false),
+        );
     }, 2000);
   }
 
   private setOutput(toolUseId: string, output: string, ended: boolean) {
     const shells = this.host.state.session.shells ?? [];
     const shell = shells.find((t) => t.toolUseId === toolUseId && (ended || !t.endedAt));
-    if (output && shell && shell.output !== output) this.host.setSession({ shells: shells.map((t) => (t === shell ? { ...t, output } : t)) });
+    if (output && shell && shell.output !== output)
+      this.host.setSession({ shells: shells.map((t) => (t === shell ? { ...t, output } : t)) });
   }
 
   // Background shell commands go to the clients with their command and start time, so they can show elapsed time and a Stop; finished ones stay until the user clears them.
   private syncShells(ended?: BackgroundShell) {
     const old = this.host.state.session.shells ?? [];
-    const running: BackgroundShell[] = [...this.running.values()].filter((t) => t.shell && t.toolUseId).map((t) => {
-      const command = this.commandOf(t.toolUseId);
-      const output = old.find((o) => o.toolUseId === t.toolUseId)?.output;
-      return { toolUseId: t.toolUseId, label: t.description, startedAt: t.startedAt ?? Date.now(), ...(command && { command }), ...(output && { output }) };
-    });
+    const running: BackgroundShell[] = [...this.running.values()]
+      .filter((t) => t.shell && t.toolUseId)
+      .map((t) => {
+        const command = this.commandOf(t.toolUseId);
+        const output = old.find((o) => o.toolUseId === t.toolUseId)?.output;
+        return {
+          toolUseId: t.toolUseId,
+          label: t.description,
+          startedAt: t.startedAt ?? Date.now(),
+          ...(command && { command }),
+          ...(output && { output }),
+        };
+      });
     const finished = old.filter((t) => t.endedAt && t.toolUseId !== ended?.toolUseId);
     const shells = [...running, ...(ended ? [ended] : []), ...finished];
     if (shells.length || old.length) this.host.setSession({ shells });
@@ -82,7 +94,16 @@ export class TaskTracker {
     const command = this.commandOf(task.toolUseId);
     const code = summary?.match(/exit code (\d+)/)?.[1];
     const exitCode = code !== undefined ? Number(code) : prev?.exitCode;
-    const ended: BackgroundShell = { toolUseId: task.toolUseId, label: task.description, startedAt: task.startedAt ?? Date.now(), endedAt: prev?.endedAt ?? Date.now(), ...(command && { command }), ...((status === 'failed' || prev?.failed) && { failed: true }), ...((ENDED[status] === 'stopped' || prev?.stopped) && { stopped: true }), ...(exitCode !== undefined && { exitCode }) };
+    const ended: BackgroundShell = {
+      toolUseId: task.toolUseId,
+      label: task.description,
+      startedAt: task.startedAt ?? Date.now(),
+      endedAt: prev?.endedAt ?? Date.now(),
+      ...(command && { command }),
+      ...((status === 'failed' || prev?.failed) && { failed: true }),
+      ...((ENDED[status] === 'stopped' || prev?.stopped) && { stopped: true }),
+      ...(exitCode !== undefined && { exitCode }),
+    };
     this.syncShells(ended);
     const file = outputFile ?? this.outputFiles.get(task.toolUseId);
     if (file) void outputTail(file).then((output) => this.setOutput(task.toolUseId, output, true));
@@ -102,7 +123,11 @@ export class TaskTracker {
   }
 
   progress(msg: Extract<SystemMessage, { subtype: 'task_progress' }>) {
-    if (msg.tool_use_id) patchAgent(this.host, agentToolUse(this.host, msg.tool_use_id), (a) => ({ usage: usageOf(msg.usage), progress: msg.summary || a.progress }));
+    if (msg.tool_use_id)
+      patchAgent(this.host, agentToolUse(this.host, msg.tool_use_id), (a) => ({
+        usage: usageOf(msg.usage),
+        progress: msg.summary || a.progress,
+      }));
   }
 
   started(msg: Extract<SystemMessage, { subtype: 'task_started' }>) {
@@ -110,7 +135,13 @@ export class TaskTracker {
     const call = toolUseId ? this.host.eventById(toolUseId) : undefined;
     const use = call?.kind === 'tool_use' ? call : undefined;
     const shell = msg.task_type === 'local_bash' && Boolean(msg.is_backgrounded);
-    this.running.set(msg.task_id, { toolUseId: toolUseId || '', tool: use?.name ?? msg.task_type ?? 'task', description: msg.description || use?.summary || '', startedAt: Date.now(), ...(msg.task_type === 'local_bash' && { shell }) });
+    this.running.set(msg.task_id, {
+      toolUseId: toolUseId || '',
+      tool: use?.name ?? msg.task_type ?? 'task',
+      description: msg.description || use?.summary || '',
+      startedAt: Date.now(),
+      ...(msg.task_type === 'local_bash' && { shell }),
+    });
     if (shell) {
       this.syncShells();
       this.watchOutput();
@@ -142,31 +173,47 @@ export class TaskTracker {
     } else if (task?.shell !== undefined) this.syncShells();
     const toolUseId = taskToolUse(this.taskIds, this.agents, msg.task_id);
     const { status, end_time, is_backgrounded } = msg.patch;
-    if (toolUseId) patchAgent(this.host, toolUseId, () => ({
-      ...(status && ENDED[status] && { status: ENDED[status], endedAt: end_time ?? Date.now() }),
-      ...(is_backgrounded !== undefined && { background: is_backgrounded }),
-    }));
+    if (toolUseId)
+      patchAgent(this.host, toolUseId, () => ({
+        ...(status && ENDED[status] && { status: ENDED[status], endedAt: end_time ?? Date.now() }),
+        ...(is_backgrounded !== undefined && { background: is_backgrounded }),
+      }));
   }
 
   notified(msg: Extract<SystemMessage, { subtype: 'task_notification' }>) {
     const task = this.running.get(msg.task_id) ?? this.endedShells.get(msg.task_id);
     this.running.delete(msg.task_id);
     this.endedShells.delete(msg.task_id);
-    const toolUseId = msg.tool_use_id ? agentToolUse(this.host, msg.tool_use_id) : taskToolUse(this.taskIds, this.agents, msg.task_id);
+    const toolUseId = msg.tool_use_id
+      ? agentToolUse(this.host, msg.tool_use_id)
+      : taskToolUse(this.taskIds, this.agents, msg.task_id);
     if (task?.shell !== undefined) this.shellEnded(task, msg.status, msg.output_file, msg.summary);
     if (task) this.outputFiles.delete(task.toolUseId);
     if (!toolUseId) return;
     // A stopped shell command gets no turn of its own: mark its step stopped and say so in the transcript.
-    if (task?.shell !== undefined && msg.status === 'stopped') return this.shellStopped(toolUseId, msg.summary || task.description);
+    if (task?.shell !== undefined && msg.status === 'stopped')
+      return this.shellStopped(toolUseId, msg.summary || task.description);
     // The CLI writes the report to the transcript before it streams; without this the watcher takes it for another process and restarts the CLI.
     continuedTurn(this.host);
     const usage = msg.usage && usageOf(msg.usage);
-    patchAgent(this.host, toolUseId, (a) => ({ status: ENDED[msg.status], endedAt: a.status === 'running' ? Date.now() : a.endedAt ?? Date.now(), usage: usage || a.usage }));
+    patchAgent(this.host, toolUseId, (a) => ({
+      status: ENDED[msg.status],
+      endedAt: a.status === 'running' ? Date.now() : (a.endedAt ?? Date.now()),
+      usage: usage || a.usage,
+    }));
     taskDone(this.host, this.agents, toolUseId, msg.task_id, msg.status, msg.summary);
   }
 
   private shellStopped(toolUseId: string, label: string) {
-    this.host.pushEvent({ id: randomUUID(), kind: 'tool_result', toolUseId, text: 'Stopped', isError: false, at: Date.now(), stopped: true });
+    this.host.pushEvent({
+      id: randomUUID(),
+      kind: 'tool_result',
+      toolUseId,
+      text: 'Stopped',
+      isError: false,
+      at: Date.now(),
+      stopped: true,
+    });
     this.host.system(`Background task stopped · ${label}`);
   }
 }
@@ -174,6 +221,9 @@ export class TaskTracker {
 // The last lines a background command wrote, read from the CLI's output file.
 async function outputTail(path: string) {
   const file = Bun.file(path);
-  const text = await file.slice(Math.max(0, file.size - 8192)).text().catch(() => '');
+  const text = await file
+    .slice(Math.max(0, file.size - 8192))
+    .text()
+    .catch(() => '');
   return text.split('\n').slice(-40).join('\n').trimEnd();
 }

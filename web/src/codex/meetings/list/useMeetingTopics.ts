@@ -11,7 +11,10 @@ export function useMeetingTopics(meetings: Meeting[], facts: Fact[]) {
   const [topics, setTopics] = useState(() => stored<string[]>(TOPICS_KEY, []).filter((t) => typeof t === 'string'));
   const [active, setActive] = useState<string[]>([]);
   const [seen, setSeen] = useState(() => stored<Record<string, number>>(SEEN_KEY, {}));
-  const fresh = useMemo(() => Object.fromEntries(topics.map((t) => [t, topicTimeline(t, meetings, facts, seen[t] ?? 0).fresh])), [topics, meetings, facts, seen]);
+  const fresh = useMemo(
+    () => Object.fromEntries(topics.map((t) => [t, topicTimeline(t, meetings, facts, seen[t] ?? 0).fresh])),
+    [topics, meetings, facts, seen],
+  );
   const changeTopics = (next: string[]) => {
     setTopics(next);
     setActive((a) => a.filter((t) => next.includes(t)));

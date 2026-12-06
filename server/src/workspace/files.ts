@@ -10,15 +10,25 @@ import { git, safeGit } from './git.js';
 const HIDDEN = new Set(['node_modules', '.git', 'dist']);
 
 const home = os.homedir();
-export const ROOTS = process.env.AGENTVIEW_ROOTS ? process.env.AGENTVIEW_ROOTS.split(':').filter(Boolean).map((r) => path.resolve(expandHome(r))) : workspaceRoots();
+export const ROOTS = process.env.AGENTVIEW_ROOTS
+  ? process.env.AGENTVIEW_ROOTS.split(':')
+      .filter(Boolean)
+      .map((r) => path.resolve(expandHome(r)))
+  : workspaceRoots();
 const PASEO_TREES = path.join(home, '.paseo/worktrees');
 export const ASK_FOLDER = { work: path.join(home, ASK_DIRS.work), personal: path.join(home, ASK_DIRS.personal) };
 
-export const allowedFolder = (dir: string) => dir === ASK_FOLDER.work || dir === ASK_FOLDER.personal || [...ROOTS, PASEO_TREES].some((r) => inside(dir, r) && dir !== r);
+export const allowedFolder = (dir: string) =>
+  dir === ASK_FOLDER.work ||
+  dir === ASK_FOLDER.personal ||
+  [...ROOTS, PASEO_TREES].some((r) => inside(dir, r) && dir !== r);
 
 export async function listFiles(cwd: string): Promise<string[]> {
   try {
-    return (await git(cwd, ['ls-files', '--cached', '--others', '--exclude-standard'])).split('\n').filter(Boolean).sort();
+    return (await git(cwd, ['ls-files', '--cached', '--others', '--exclude-standard']))
+      .split('\n')
+      .filter(Boolean)
+      .sort();
   } catch {
     return walk(cwd, '');
   }
@@ -44,10 +54,12 @@ export async function listSketches(cwd: string) {
   const dir = path.join(cwd, SKETCHES);
   const entries = await readdir(dir, { withFileTypes: true }).catch(() => []);
   const found = await Promise.all(
-    entries.filter((e) => e.isFile() && e.name.endsWith('.html')).map(async (e) => {
-      const mtime = (await stat(path.join(dir, e.name)).catch(() => null))?.mtimeMs;
-      return mtime === undefined ? null : { name: e.name, path: `${SKETCHES}/${e.name}`, mtime };
-    }),
+    entries
+      .filter((e) => e.isFile() && e.name.endsWith('.html'))
+      .map(async (e) => {
+        const mtime = (await stat(path.join(dir, e.name)).catch(() => null))?.mtimeMs;
+        return mtime === undefined ? null : { name: e.name, path: `${SKETCHES}/${e.name}`, mtime };
+      }),
   );
   const files = found.filter((f) => f !== null);
   return files.sort((a, b) => b.mtime - a.mtime).slice(0, MAX_SKETCHES);
@@ -66,7 +78,8 @@ export async function renameSketch(cwd: string, name: string, title: string) {
   const to = sketchRename(title);
   if (!to) throw new Error('Not a valid sketch name');
   const target = path.join(cwd, SKETCHES, to);
-  if (to !== name && (await lstat(target).catch(() => null))) throw new Error(`A sketch named ${sketchTitle(to)} exists`);
+  if (to !== name && (await lstat(target).catch(() => null)))
+    throw new Error(`A sketch named ${sketchTitle(to)} exists`);
   await rename(from, target);
   return { name: to, path: `${SKETCHES}/${to}` };
 }
@@ -83,7 +96,9 @@ export async function listDir(cwd: string, rel: string) {
     entries.map(async (e) => ({
       name: e.name,
       path: rel ? `${rel}/${e.name}` : e.name,
-      dir: e.isDirectory() || (e.isSymbolicLink() && !!(await stat(path.join(abs, e.name)).catch(() => null))?.isDirectory()),
+      dir:
+        e.isDirectory() ||
+        (e.isSymbolicLink() && !!(await stat(path.join(abs, e.name)).catch(() => null))?.isDirectory()),
     })),
   );
   const ignored = new Set(
@@ -92,8 +107,18 @@ export async function listDir(cwd: string, rel: string) {
       : [],
   );
   return items
-    .map((i) => ({ name: i.name, dir: i.dir, hidden: HIDDEN.has(i.name) || (ignored.has(i.path) && !i.name.startsWith('.env')) }))
-    .sort((a, b) => (a.dir !== b.dir ? (a.dir ? -1 : 1) : a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' })));
+    .map((i) => ({
+      name: i.name,
+      dir: i.dir,
+      hidden: HIDDEN.has(i.name) || (ignored.has(i.path) && !i.name.startsWith('.env')),
+    }))
+    .sort((a, b) =>
+      a.dir !== b.dir
+        ? a.dir
+          ? -1
+          : 1
+        : a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }),
+    );
 }
 
 export function safeResolve(cwd: string, rel: string): string {
@@ -119,7 +144,15 @@ async function viewPath(cwd: string, p: string): Promise<string> {
 
 const MAX_FILE = 5_000_000;
 
-const IMAGES: Record<string, string> = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', svg: 'image/svg+xml', webp: 'image/webp', avif: 'image/avif' };
+const IMAGES: Record<string, string> = {
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  gif: 'image/gif',
+  svg: 'image/svg+xml',
+  webp: 'image/webp',
+  avif: 'image/avif',
+};
 
 export async function readImage(cwd: string, rel: string) {
   const type = IMAGES[path.extname(rel).slice(1).toLowerCase()];
@@ -132,10 +165,17 @@ export async function readImage(cwd: string, rel: string) {
 export async function readFileWithOriginal(cwd: string, rel: string) {
   const abs = await viewPath(cwd, rel);
   if (IMAGES[path.extname(rel).slice(1).toLowerCase()]) return { path: rel, content: '', original: '', image: true };
-  const size = await stat(abs).then((s) => s.size).catch(() => 0);
+  const size = await stat(abs)
+    .then((s) => s.size)
+    .catch(() => 0);
   if (size > MAX_FILE) throw new Error(`File is ${Math.round(size / 1e6)} MB, too large to show`);
   const head = Buffer.alloc(8192);
-  const bytesRead = await open(abs).then((h) => h.read(head, 0, head.length, 0).finally(() => h.close())).then((r) => r.bytesRead, () => 0);
+  const bytesRead = await open(abs)
+    .then((h) => h.read(head, 0, head.length, 0).finally(() => h.close()))
+    .then(
+      (r) => r.bytesRead,
+      () => 0,
+    );
   if (head.subarray(0, bytesRead).includes(0)) return { path: rel, content: '', original: '', binary: true };
   const content = await readFile(abs, 'utf8').catch(() => '');
   const original = await git(path.dirname(abs), ['show', `HEAD:./${path.basename(abs)}`]).catch(() => '');
@@ -145,7 +185,8 @@ export async function readFileWithOriginal(cwd: string, rel: string) {
 // Saves an edit from the code pane: project files, or Markdown files in a work folder, never through a credential folder.
 export async function writeFileText(cwd: string, rel: string, content: string) {
   const abs = await viewPath(cwd, rel);
-  if (path.isAbsolute(expandHome(rel)) && !(/\.(md|markdown|mdx)$/i.test(abs) && allowedFolder(path.dirname(abs)))) throw new Error('path outside project');
+  if (path.isAbsolute(expandHome(rel)) && !(/\.(md|markdown|mdx)$/i.test(abs) && allowedFolder(path.dirname(abs))))
+    throw new Error('path outside project');
   if (content.length > MAX_FILE) throw new Error('File too large to save');
   await writeFile(abs, content, 'utf8');
   return { path: rel, size: content.length };
@@ -160,13 +201,18 @@ export async function searchFiles(cwd: string, query: string): Promise<{ hits: S
   const q = query.trim();
   if (q.length < 2) return { hits: [], more: false };
   const args = ['grep', '-z', '-n', '-I', '-i', '-F', '--full-name', '-e', q];
-  const out = await safeGit(cwd, [...args, '--untracked'], [0, 1]).catch(() => safeGit(cwd, [...args, '--no-index', '--exclude-standard'], [0, 1]));
+  const out = await safeGit(cwd, [...args, '--untracked'], [0, 1]).catch(() =>
+    safeGit(cwd, [...args, '--no-index', '--exclude-standard'], [0, 1]),
+  );
   const hits: SearchHit[] = [];
   let more = false;
   for (const row of out.split('\n')) {
     const [file, line, text] = row.split('\0');
     if (!file || text === undefined) continue;
-    if (hits.length === MAX_HITS) { more = true; break; }
+    if (hits.length === MAX_HITS) {
+      more = true;
+      break;
+    }
     hits.push({ path: file, line: Number(line), text: text.trim().slice(0, MAX_HIT_TEXT) });
   }
   return { hits, more };

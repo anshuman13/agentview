@@ -17,14 +17,29 @@ describe('loadUsage', () => {
 
 describe('contextUsage', () => {
   it('keeps the rows in the window and drops deferred tool schemas', () => {
-    const u: any = { totalTokens: 900, maxTokens: 10_000, categories: [
-      { id: 'messages', name: 'Messages', tokens: 800, kind: 'used', color: 'x' },
-      { id: 'mcp_tools_deferred', name: 'MCP tools (deferred)', tokens: 5000, kind: 'deferred', color: 'x', isDeferred: true },
-      { name: 'Free space', tokens: 9100, kind: 'free', color: 'x' },
-    ] };
-    expect(contextUsage(u)).toEqual({ total: 900, max: 10_000, rows: [
-      { id: 'messages', name: 'Messages', tokens: 800, kind: 'used' },
-      { id: 'Free space', name: 'Free space', tokens: 9100, kind: 'free' },
-    ] });
+    const u: any = {
+      totalTokens: 900,
+      maxTokens: 10_000,
+      categories: [
+        { id: 'messages', name: 'Messages', tokens: 800, kind: 'used', color: 'x' },
+        {
+          id: 'mcp_tools_deferred',
+          name: 'MCP tools (deferred)',
+          tokens: 5000,
+          kind: 'deferred',
+          color: 'x',
+          isDeferred: true,
+        },
+        { name: 'Free space', tokens: 9100, kind: 'free', color: 'x' },
+      ],
+    };
+    expect(contextUsage(u)).toEqual({
+      total: 900,
+      max: 10_000,
+      rows: [
+        { id: 'messages', name: 'Messages', tokens: 800, kind: 'used' },
+        { id: 'Free space', name: 'Free space', tokens: 9100, kind: 'free' },
+      ],
+    });
   });
 });

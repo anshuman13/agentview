@@ -11,12 +11,22 @@ const view = { width: 1280, height: 800 };
 
 describe('ListRow', () => {
   it('draws icon, label, description and the trailing slot with rest content and actions', () => {
-    const s = html(<ListRow icon="file" label="login.ts" description="src" trailing="M" actions={<IconButton icon="add" label="Stage" />} />);
+    const s = html(
+      <ListRow
+        icon="file"
+        label="login.ts"
+        description="src"
+        trailing="M"
+        actions={<IconButton icon="add" label="Stage" />}
+      />,
+    );
     expect(s).toMatch(/^<div role="treeitem" tabindex="-1" aria-selected="false" class="lr lr-tree"/);
     expect(s).toContain('<span class="lr-icon"><i aria-hidden="true" class="codicon codicon-file icon"></i></span>');
     expect(s).toContain('<span class="lr-label">login.ts</span>');
     expect(s).toContain('<span class="lr-desc">src</span>');
-    expect(s).toMatch(/<span class="lr-trail"><span class="lr-rest">M<\/span><span class="lr-acts"><button[^>]*aria-label="Stage"/);
+    expect(s).toMatch(
+      /<span class="lr-trail"><span class="lr-rest">M<\/span><span class="lr-acts"><button[^>]*aria-label="Stage"/,
+    );
   });
 
   it('has the nav size, indent, a twistie only when expanded is set, and the selected state', () => {
@@ -38,36 +48,62 @@ describe('ListRow', () => {
 
   it('adds a More button for a menu, in the actions slot', () => {
     const s = html(<ListRow label="a" trailing="M" menu={<span>Rename</span>} />);
-    expect(s).toMatch(/<span class="lr-acts"><button[^>]*aria-label="More"[^>]*aria-haspopup="menu" aria-expanded="false"/);
+    expect(s).toMatch(
+      /<span class="lr-acts"><button[^>]*aria-label="More"[^>]*aria-haspopup="menu" aria-expanded="false"/,
+    );
     expect(s).not.toContain('Rename');
   });
 
   it('sits in a RowList tree with a label', () => {
-    expect(html(<RowList label="Files"><ListRow label="a" /></RowList>)).toMatch(/^<div role="tree" aria-label="Files" class="lr-list">/);
+    expect(
+      html(
+        <RowList label="Files">
+          <ListRow label="a" />
+        </RowList>,
+      ),
+    ).toMatch(/^<div role="tree" aria-label="Files" class="lr-list">/);
   });
 });
 
 describe('SectionHeader', () => {
   it('is a fold button with count, meta and actions when it folds', () => {
-    const s = html(<SectionHeader label="Changes" count={3} meta="main" actions={<IconButton icon="add" label="Stage All" />} open onToggle={() => {}} />);
-    expect(s).toMatch(/^<div class="sh"><button type="button" class="sh-head" aria-expanded="true"><i[^>]*codicon-chevron-down/);
+    const s = html(
+      <SectionHeader
+        label="Changes"
+        count={3}
+        meta="main"
+        actions={<IconButton icon="add" label="Stage All" />}
+        open
+        onToggle={() => {}}
+      />,
+    );
+    expect(s).toMatch(
+      /^<div class="sh"><button type="button" class="sh-head" aria-expanded="true"><i[^>]*codicon-chevron-down/,
+    );
     expect(s).toContain('<span class="sh-meta">main</span><span class="sh-count">3</span>');
     expect(s).toContain('<span class="sh-acts">');
   });
 
   it('is plain text without onToggle', () => {
-    expect(html(<SectionHeader label="Files" />)).toBe('<div class="sh"><div class="sh-head"><span class="sh-label">Files</span></div></div>');
+    expect(html(<SectionHeader label="Files" />)).toBe(
+      '<div class="sh"><div class="sh-head"><span class="sh-label">Files</span></div></div>',
+    );
   });
 });
 
 describe('Button', () => {
   it('has the three variants and the small size', () => {
-    for (const v of ['primary', 'secondary', 'ghost'] as const) expect(html(<Button variant={v}>Go</Button>)).toContain(`class="bt bt-${v}"`);
+    for (const v of ['primary', 'secondary', 'ghost'] as const)
+      expect(html(<Button variant={v}>Go</Button>)).toContain(`class="bt bt-${v}"`);
     expect(html(<Button small>Go</Button>)).toContain('class="bt bt-secondary bt-sm"');
   });
 
   it('spins and disables while loading', () => {
-    const s = html(<Button icon="check" loading>Commit</Button>);
+    const s = html(
+      <Button icon="check" loading>
+        Commit
+      </Button>,
+    );
     expect(s).toContain('disabled=""');
     expect(s).toContain('aria-busy="true"');
     expect(s).toContain('codicon-loading');
@@ -77,7 +113,9 @@ describe('Button', () => {
   it('SplitButton pairs the primary action with a menu button', () => {
     const s = html(<SplitButton label="Commit" icon="check" onClick={() => {}} menu={() => null} />);
     expect(s).toMatch(/^<div class="bt-split"><button type="button" class="bt bt-primary"/);
-    expect(s).toMatch(/<button type="button" class="bt bt-primary bt-split-more" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"/);
+    expect(s).toMatch(
+      /<button type="button" class="bt bt-primary bt-split-more" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"/,
+    );
   });
 });
 
@@ -111,10 +149,18 @@ describe('placeMenu', () => {
   const menu = { width: 200, height: 120 };
 
   it('opens below with left edges aligned', () => {
-    expect(placeMenu({ left: 100, right: 120, top: 100, bottom: 120 }, menu, view)).toEqual({ left: 100, top: 120, origin: 'top left' });
+    expect(placeMenu({ left: 100, right: 120, top: 100, bottom: 120 }, menu, view)).toEqual({
+      left: 100,
+      top: 120,
+      origin: 'top left',
+    });
   });
 
   it('flips above when it does not fit below and aligns right edges at the right side', () => {
-    expect(placeMenu({ left: 1200, right: 1220, top: 740, bottom: 760 }, menu, view)).toEqual({ left: 1020, top: 620, origin: 'bottom right' });
+    expect(placeMenu({ left: 1200, right: 1220, top: 740, bottom: 760 }, menu, view)).toEqual({
+      left: 1020,
+      top: 620,
+      origin: 'bottom right',
+    });
   });
 });

@@ -7,7 +7,19 @@ type Source = { onmessage?: (e: { data: string; lastEventId: string }) => void }
 const es = { last: null as Source | null };
 stubGlobal('window', { addEventListener() {}, location: {} });
 stubGlobal('document', { hidden: false, title: '', visibilityState: 'visible', addEventListener() {} });
-stubGlobal('EventSource', class implements Source { static CLOSED = 2; readyState = 1; onmessage?: Source['onmessage']; constructor() { es.last = this; } addEventListener() {} close() {} });
+stubGlobal(
+  'EventSource',
+  class implements Source {
+    static CLOSED = 2;
+    readyState = 1;
+    onmessage?: Source['onmessage'];
+    constructor() {
+      es.last = this;
+    }
+    addEventListener() {}
+    close() {}
+  },
+);
 
 const { connect, getState, loadEarlier, send, setRoots, switchedMac } = await import('./store');
 
@@ -17,7 +29,11 @@ stubGlobal('fetch', fetchMock);
 const ev = (id: string, text = ''): ChatEvent => ({ id, kind: 'user', text, at: 1 });
 const rows = (chat: string, n: number) => Array.from({ length: n }, (_, i) => ev(`${chat}${i}`, chat));
 const emit = (m: ServerMessage) => es.last!.onmessage!({ data: JSON.stringify(m), lastEventId: '' });
-const init = (chat: string, events: ChatEvent[], earlier?: number) => emit({ type: 'init', state: { ...getState(), session: { ...getState().session, id: chat }, events, pending: [], earlier } });
+const init = (chat: string, events: ChatEvent[], earlier?: number) =>
+  emit({
+    type: 'init',
+    state: { ...getState(), session: { ...getState().session, id: chat }, events, pending: [], earlier },
+  });
 const chat = (id: string, running = false) => ({ id, sessionId: `s-${id}`, cwd: '/w/repo', running }) as LiveChat;
 const live = (...ids: string[]) => emit({ type: 'live', chats: ids.map((id) => chat(id)) });
 const view = (id: string) => send({ type: 'view', id });
@@ -66,9 +82,17 @@ describe('server of another version', () => {
     const reload = vi.fn();
     const stored = new Map<string, string>();
     stubGlobal('location', { reload });
-    stubGlobal('sessionStorage', { getItem: (k: string) => stored.get(k) ?? null, setItem: (k: string, v: string) => stored.set(k, v) });
+    stubGlobal('sessionStorage', {
+      getItem: (k: string) => stored.get(k) ?? null,
+      setItem: (k: string, v: string) => stored.set(k, v),
+    });
     stubGlobal('__PROTOCOL__', 'mine');
-    const initFrom = (protocol: string) => emit({ type: 'init', state: { ...getState(), session: { ...getState().session, id: 'c0' }, events: [], pending: [] }, protocol });
+    const initFrom = (protocol: string) =>
+      emit({
+        type: 'init',
+        state: { ...getState(), session: { ...getState().session, id: 'c0' }, events: [], pending: [] },
+        protocol,
+      });
     initFrom('mine');
     expect(reload).not.toHaveBeenCalled();
     initFrom('theirs');
@@ -102,7 +126,11 @@ describe('session cache', () => {
     const cached = getState().events;
     init('a', [...rows('a', 3), ev('a3')]);
     expect(ids()).toEqual(['a0', 'a1', 'a2', 'a3']);
-    expect(getState().events.slice(0, 3).every((e, i) => e === cached[i])).toBe(true);
+    expect(
+      getState()
+        .events.slice(0, 3)
+        .every((e, i) => e === cached[i]),
+    ).toBe(true);
   });
 
   it('caches the chat left by opening a saved one', () => {

@@ -8,7 +8,9 @@ vi.mock('react', () => ({
   useState: (v: unknown) => [v, () => {}],
   useRef: (current: unknown) => ({ current }),
   useCallback: (f: unknown) => f,
-  useEffect: (run: () => void) => { run(); },
+  useEffect: (run: () => void) => {
+    run();
+  },
 }));
 const fetchJson = vi.fn(() => Promise.resolve({ data: {}, investments: null }));
 vi.mock('../app/api', () => ({ apiUrl: (p: string) => p, fetchJson, postJson: fetchJson }));

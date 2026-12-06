@@ -1,7 +1,22 @@
 import { describe, expect, it } from 'bun:test';
-import { addQueued, cancelQueued, flushQueue, MAX_OUTBOX, parseOutbox, queuedCommand, queuedFor, type Queued } from './outboxLogic';
+import {
+  addQueued,
+  cancelQueued,
+  flushQueue,
+  MAX_OUTBOX,
+  parseOutbox,
+  queuedCommand,
+  queuedFor,
+  type Queued,
+} from './outboxLogic';
 
-const q = (id: string, chat = 'a', steer = false): Queued => ({ id, chat, text: `text ${id} [Image: /tmp/x.png]`, steer, at: 1 });
+const q = (id: string, chat = 'a', steer = false): Queued => ({
+  id,
+  chat,
+  text: `text ${id} [Image: /tmp/x.png]`,
+  steer,
+  at: 1,
+});
 
 describe('outbox', () => {
   it('refuses the 51st message and keeps order', () => {
@@ -19,7 +34,10 @@ describe('outbox', () => {
   });
 
   it('reads saved json and drops malformed rows', () => {
-    expect(parseOutbox([q('1'), { id: 2 }, null, { id: '3', chat: 'a', text: 't' }]).map((x) => x.id)).toEqual(['1', '3']);
+    expect(parseOutbox([q('1'), { id: 2 }, null, { id: '3', chat: 'a', text: 't' }]).map((x) => x.id)).toEqual([
+      '1',
+      '3',
+    ]);
     expect(parseOutbox('nope')).toEqual([]);
   });
 
@@ -33,11 +51,31 @@ describe('outbox', () => {
   it('flushes oldest first and stops at the first failure, which stays queued', async () => {
     let list = [q('1'), q('2'), q('3')];
     const sent: string[] = [];
-    const ok = await flushQueue(() => list, async (m) => { sent.push(m.id); return m.id !== '2'; }, (id) => { list = cancelQueued(list, id); });
+    const ok = await flushQueue(
+      () => list,
+      async (m) => {
+        sent.push(m.id);
+        return m.id !== '2';
+      },
+      (id) => {
+        list = cancelQueued(list, id);
+      },
+    );
     expect(ok).toBe(false);
     expect(sent).toEqual(['1', '2']);
     expect(list.map((x) => x.id)).toEqual(['2', '3']);
-    expect(await flushQueue(() => list, async (m) => { sent.push(m.id); return true; }, (id) => { list = cancelQueued(list, id); })).toBe(true);
+    expect(
+      await flushQueue(
+        () => list,
+        async (m) => {
+          sent.push(m.id);
+          return true;
+        },
+        (id) => {
+          list = cancelQueued(list, id);
+        },
+      ),
+    ).toBe(true);
     expect(sent).toEqual(['1', '2', '2', '3']);
     expect(list).toEqual([]);
   });

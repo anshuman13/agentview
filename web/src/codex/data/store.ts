@@ -5,8 +5,41 @@ import type { Table, Tables } from './wiki/wiki';
 
 export const WIKI_TABLES: Table[] = ['pages', 'facts', 'meetings', 'actions', 'jobs', 'runs', 'chats', 'briefs'];
 
-type SyncStatus = { syncing: boolean; reconnecting: boolean; last: number; error: string; pending: number; saveError: boolean; paused: Paused[]; scans: ScanHealth[] };
-export type Patch = Partial<Pick<ItemFields, 'title' | 'text' | 'status' | 'at' | 'meeting_id' | 'rolls' | 'rolled_from' | 'rank' | 'source' | 'source_url' | 'people' | 'spent' | 'time_log' | 'goal' | 'priority' | 'tags' | 'remind' | 'draft' | 'assignee' | 'snoozed_until'>> & { deleted?: number };
+type SyncStatus = {
+  syncing: boolean;
+  reconnecting: boolean;
+  last: number;
+  error: string;
+  pending: number;
+  saveError: boolean;
+  paused: Paused[];
+  scans: ScanHealth[];
+};
+export type Patch = Partial<
+  Pick<
+    ItemFields,
+    | 'title'
+    | 'text'
+    | 'status'
+    | 'at'
+    | 'meeting_id'
+    | 'rolls'
+    | 'rolled_from'
+    | 'rank'
+    | 'source'
+    | 'source_url'
+    | 'people'
+    | 'spent'
+    | 'time_log'
+    | 'goal'
+    | 'priority'
+    | 'tags'
+    | 'remind'
+    | 'draft'
+    | 'assignee'
+    | 'snoozed_until'
+  >
+> & { deleted?: number };
 export type Parsed = { title: string; details: string | null; at: number | null };
 export type MeetingRef = { id: string; title: string | null } | null;
 export type ScanNowName = 'slack' | 'gmail' | 'donecheck:work' | 'donecheck:personal';
@@ -23,7 +56,13 @@ export interface AssistantStore {
   subscribe(fn: () => void): () => void;
   snapshot(): Snapshot;
   unlock(): Promise<void>;
-  capture(text: string, type: 'task' | 'note' | 'goal', profile: Profile, at?: number | null, meeting?: MeetingRef): Promise<ItemRow>;
+  capture(
+    text: string,
+    type: 'task' | 'note' | 'goal',
+    profile: Profile,
+    at?: number | null,
+    meeting?: MeetingRef,
+  ): Promise<ItemRow>;
   update(row: ItemRow, patch: Patch): Promise<void>;
   move(row: ItemRow, profile: Profile, goal?: string | null): Promise<void>;
   editRow<K extends Table>(table: K, row: Tables[K], patch: Partial<Tables[K]>): Promise<void>;
@@ -43,14 +82,55 @@ export interface AssistantStore {
   transcript(m: { profile: Profile; id: string }): Promise<string | null>;
 }
 
-export type AutopilotConfig = { enabled: boolean; auto_send?: boolean; dry_run: boolean; away: { from: string; to: string; backup: string; note: string }; escalate: string[]; manager: string; dms: boolean; channels?: string[]; min_confidence: number; model: 'sonnet' | 'opus' };
+export type AutopilotConfig = {
+  enabled: boolean;
+  auto_send?: boolean;
+  dry_run: boolean;
+  away: { from: string; to: string; backup: string; note: string };
+  escalate: string[];
+  manager: string;
+  dms: boolean;
+  channels?: string[];
+  min_confidence: number;
+  model: 'sonnet' | 'opus';
+};
 export type ReplyHistory = { replies: { at: number; line: string }[] };
 export type SentReply = { status: 'sent' | 'dry' | 'answered' | 'changed'; url: string | null };
-export type AutopilotReply = { id: string; who: string | null; chat: string | null; tier: string | null; confidence: number | null; status: string; text: string | null; url: string | null; at: number };
-export type AutopilotState = { config: AutopilotConfig; mode: 'off' | 'assist' | 'away'; watched: string[]; covered: string[]; push: { from: number; to: number }; texts: { hold: string; marker: string } | null; scan: ScanHealth | null; cost: { at: number; input: number; output: number; cache_read: number; cache_write: number; usd: number; turns: number } | null; spend?: { today: HubSpend; week: HubSpend & { jobs?: Record<string, number> } }; replies: AutopilotReply[] };
+export type AutopilotReply = {
+  id: string;
+  who: string | null;
+  chat: string | null;
+  tier: string | null;
+  confidence: number | null;
+  status: string;
+  text: string | null;
+  url: string | null;
+  at: number;
+};
+export type AutopilotState = {
+  config: AutopilotConfig;
+  mode: 'off' | 'assist' | 'away';
+  watched: string[];
+  covered: string[];
+  push: { from: number; to: number };
+  texts: { hold: string; marker: string } | null;
+  scan: ScanHealth | null;
+  cost: {
+    at: number;
+    input: number;
+    output: number;
+    cache_read: number;
+    cache_write: number;
+    usd: number;
+    turns: number;
+  } | null;
+  spend?: { today: HubSpend; week: HubSpend & { jobs?: Record<string, number> } };
+  replies: AutopilotReply[];
+};
 type HubSpend = { usd: number; models: { model: string; usd: number; tokens: number; runs: number }[] };
 
-export const transcriptPath = (m: { profile: Profile; id: string }) => `/transcript?profile=${m.profile}&id=${encodeURIComponent(m.id)}`;
+export const transcriptPath = (m: { profile: Profile; id: string }) =>
+  `/transcript?profile=${m.profile}&id=${encodeURIComponent(m.id)}`;
 
 // A meeting without stored transcript text answers 404.
 export async function transcriptOf(resp: Response) {
@@ -68,7 +148,29 @@ export abstract class BaseStore {
   private wake: (() => void) | null = null;
 
   constructor(phase: Snapshot['phase']) {
-    this.snap = { phase, message: '', items: [], sync: { syncing: false, reconnecting: false, last: 0, error: '', pending: 0, saveError: false, paused: [], scans: [] }, pages: [], facts: [], meetings: [], actions: [], jobs: [], runs: [], chats: [], briefs: [] };
+    this.snap = {
+      phase,
+      message: '',
+      items: [],
+      sync: {
+        syncing: false,
+        reconnecting: false,
+        last: 0,
+        error: '',
+        pending: 0,
+        saveError: false,
+        paused: [],
+        scans: [],
+      },
+      pages: [],
+      facts: [],
+      meetings: [],
+      actions: [],
+      jobs: [],
+      runs: [],
+      chats: [],
+      briefs: [],
+    };
   }
 
   subscribe = (fn: () => void) => {

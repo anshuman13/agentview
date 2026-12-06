@@ -1,12 +1,64 @@
-.md-dia-svg { min-height: calc(var(--h-nav) * 3); border-radius: var(--r-control); background: var(--surf-panel); padding: var(--space-24) var(--space-12) var(--space-12); overflow-x: auto; }
-.md-dia-svg svg { display: block; height: auto; margin: 0 auto; }
-.md-dia .md-copy[aria-pressed="true"] { opacity: 1; background: var(--list-hover); color: var(--fg); }
-.md-dia-err { margin-top: var(--space-4); color: var(--err); font-size: var(--text-small); }
-.ui-dialog-bare.dia-ed { gap: var(--space-12); width: min(calc(var(--space-24) * 46), calc(100% - var(--space-24) - var(--space-8))); max-height: 86%; }
-.dia-ed-panes { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--space-12); min-height: 0; flex-shrink: 1; overflow: auto; }
-.dia-ed-src { min-height: calc(var(--h-tree) * 8); max-height: 60vh; overflow: auto; border: 1px solid var(--border); border-radius: var(--r-control); background: var(--field); font-family: var(--font-code); font-size: var(--text-small); }
-.dia-ed-src .cm-editor { height: 100%; }
-.dia-ed-src .cm-editor.cm-focused { outline: none; }
-.dia-ed-src:focus-within { outline: var(--focus-ring); outline-offset: -1px; border-color: var(--focus); }
-.dia-ed-view { min-width: 0; }
-.dia-ed-foot { display: flex; justify-content: flex-end; gap: var(--space-8); }
+.md-dia-svg {
+  min-height: calc(var(--h-nav) * 3);
+  border-radius: var(--r-control);
+  background: var(--surf-panel);
+  padding: var(--space-24) var(--space-12) var(--space-12);
+  overflow-x: auto;
+}
+.md-dia-svg svg {
+  display: block;
+  height: auto;
+  margin: 0 auto;
+}
+.md-dia .md-copy[aria-pressed='true'] {
+  opacity: 1;
+  background: var(--list-hover);
+  color: var(--fg);
+}
+.md-dia-err {
+  margin-top: var(--space-4);
+  color: var(--err);
+  font-size: var(--text-small);
+}
+.ui-dialog-bare.dia-ed {
+  gap: var(--space-12);
+  width: min(calc(var(--space-24) * 46), calc(100% - var(--space-24) - var(--space-8)));
+  max-height: 86%;
+}
+.dia-ed-panes {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: var(--space-12);
+  min-height: 0;
+  flex-shrink: 1;
+  overflow: auto;
+}
+.dia-ed-src {
+  min-height: calc(var(--h-tree) * 8);
+  max-height: 60vh;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--r-control);
+  background: var(--field);
+  font-family: var(--font-code);
+  font-size: var(--text-small);
+}
+.dia-ed-src .cm-editor {
+  height: 100%;
+}
+.dia-ed-src .cm-editor.cm-focused {
+  outline: none;
+}
+.dia-ed-src:focus-within {
+  outline: var(--focus-ring);
+  outline-offset: -1px;
+  border-color: var(--focus);
+}
+.dia-ed-view {
+  min-width: 0;
+}
+.dia-ed-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-8);
+}

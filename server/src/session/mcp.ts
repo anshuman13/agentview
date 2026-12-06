@@ -11,7 +11,9 @@ export class Mcp {
   }
 
   async reconnect(name: string) {
-    await this.s.driver.reconnectMcp(name).catch((err) => this.s.system(`Reconnecting ${name} failed: ${errText(err)}`));
+    await this.s.driver
+      .reconnectMcp(name)
+      .catch((err) => this.s.system(`Reconnecting ${name} failed: ${errText(err)}`));
     await this.refresh();
   }
 
@@ -24,7 +26,9 @@ export class Mcp {
   }
 
   async toggle(name: string, enabled: boolean) {
-    await this.s.driver.toggleMcp(name, enabled).catch((err) => this.s.system(`${enabled ? 'Enabling' : 'Disabling'} ${name} failed: ${errText(err)}`));
+    await this.s.driver
+      .toggleMcp(name, enabled)
+      .catch((err) => this.s.system(`${enabled ? 'Enabling' : 'Disabling'} ${name} failed: ${errText(err)}`));
     await this.refresh();
   }
 

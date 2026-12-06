@@ -5,25 +5,50 @@ import * as ui from '../../ui';
 
 const snacks: { text: string; undo?: () => void }[] = [];
 vi.mock('../view', () => ({ ...view, FILTER_LABEL: {} }));
-vi.mock('../../ui', () => ({ ...ui, toast: (text: string, o?: { undo?: () => void }) => snacks.push({ text, undo: o?.undo }) }));
+vi.mock('../../ui', () => ({
+  ...ui,
+  toast: (text: string, o?: { undo?: () => void }) => snacks.push({ text, undo: o?.undo }),
+}));
 vi.mock('../focus', () => ({ stopFocusFor: () => {} }));
 
 const { bulkApply } = await import('../useActions');
 
 const d = (day: number, h: number) => new Date(2026, 10, day, h).getTime();
-const row = (id: string, extra: Partial<ItemRow> = {}) => ({ id, profile: 'personal', title: id, text: null, at: d(4, 10), status: 'open', deleted: 0, rolls: 2, rolled_from: 'x', ...extra }) as ItemRow;
+const row = (id: string, extra: Partial<ItemRow> = {}) =>
+  ({
+    id,
+    profile: 'personal',
+    title: id,
+    text: null,
+    at: d(4, 10),
+    status: 'open',
+    deleted: 0,
+    rolls: 2,
+    rolled_from: 'x',
+    ...extra,
+  }) as ItemRow;
 
 function stub(items: ItemRow[]) {
   const made: ItemRow[] = [];
   const store = {
     snapshot: () => ({ items: [...items, ...made] }),
-    update: async (r: ItemRow, patch: object) => { const l = items.some((x) => x.id === r.id) ? items : made; const i = l.findIndex((x) => x.id === r.id); l[i] = { ...l[i], ...patch }; },
-    capture: async (text: string) => { const r = row(`n${made.length}`, { title: text }); made.push(r); return r; },
+    update: async (r: ItemRow, patch: object) => {
+      const l = items.some((x) => x.id === r.id) ? items : made;
+      const i = l.findIndex((x) => x.id === r.id);
+      l[i] = { ...l[i], ...patch };
+    },
+    capture: async (text: string) => {
+      const r = row(`n${made.length}`, { title: text });
+      made.push(r);
+      return r;
+    },
   };
   return { store: store as never, made };
 }
 
-beforeEach(() => { snacks.length = 0; });
+beforeEach(() => {
+  snacks.length = 0;
+});
 
 describe('bulkApply', () => {
   it('patches every row, shows one snack and undo restores the prior fields', () => {
@@ -35,7 +60,11 @@ describe('bulkApply', () => {
     expect(snacks).toHaveLength(1);
     expect(snacks[0].text).toBe('Moved 3 tasks to tomorrow morning');
     snacks[0].undo!();
-    expect(items.map((r) => [r.at, r.rolls, r.rolled_from])).toEqual([[d(4, 10), 2, 'x'], [d(4, 10), 2, 'x'], [d(4, 10), 2, 'x']]);
+    expect(items.map((r) => [r.at, r.rolls, r.rolled_from])).toEqual([
+      [d(4, 10), 2, 'x'],
+      [d(4, 10), 2, 'x'],
+      [d(4, 10), 2, 'x'],
+    ]);
   });
 
   it('undo skips a row edited since, and a second undo does nothing', () => {

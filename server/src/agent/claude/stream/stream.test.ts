@@ -6,7 +6,14 @@ import { StreamText } from './stream.js';
 describe('StreamText tokens', () => {
   it('adds each message’s output tokens to the running turn', () => {
     const state = { session: { turn: { startedAt: 1, tokens: 0 } } as SessionInfo };
-    const host = { state, pushEvent: () => {}, emit: () => {}, setSession: (p: Partial<SessionInfo>) => { state.session = { ...state.session, ...p }; } } as unknown as AgentHost;
+    const host = {
+      state,
+      pushEvent: () => {},
+      emit: () => {},
+      setSession: (p: Partial<SessionInfo>) => {
+        state.session = { ...state.session, ...p };
+      },
+    } as unknown as AgentHost;
     const live = new StreamText(host);
     const ev = (e: object) => live.event(e as Parameters<StreamText['event']>[0]);
     ev({ type: 'message_start', message: { id: 'm1', usage: { output_tokens: 2 } } });

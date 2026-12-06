@@ -1,13 +1,32 @@
 import { useEffect, useState } from 'react';
 import { useAssistantStore, useAssistantTable } from '../data';
 import type { AutopilotConfig, AutopilotReply, AutopilotState } from '../data/store';
-import { Badge, type BadgeSpec, Dialog, Button, IconButton, FilterChip, ListRow, SectionHeader, ShowAll, Switch, TextField, useReturnFocus } from '../../ui';
+import {
+  Badge,
+  type BadgeSpec,
+  Dialog,
+  Button,
+  IconButton,
+  FilterChip,
+  ListRow,
+  SectionHeader,
+  ShowAll,
+  Switch,
+  TextField,
+  useReturnFocus,
+} from '../../ui';
 import { Icon } from '../../ui/Icon';
 import { openTask, setView, useEscapeBack } from '../view';
 import { focusRowOnReturn } from './Autopilot';
 import { activityValue, awayValue, coversValue, day, modelValue, neverValue, spendLine, when } from './autopilotRows';
 
-const SEEN: Record<string, BadgeSpec> = { held: { status: 'waiting', label: 'Held', reason: 'Waiting for you' }, sent: { status: 'sent' }, dry: { status: 'skipped', reason: 'Would have sent' }, error: { status: 'failed' }, skipped: { status: 'skipped' } };
+const SEEN: Record<string, BadgeSpec> = {
+  held: { status: 'waiting', label: 'Held', reason: 'Waiting for you' },
+  sent: { status: 'sent' },
+  dry: { status: 'skipped', reason: 'Would have sent' },
+  error: { status: 'failed' },
+  skipped: { status: 'skipped' },
+};
 
 type Which = 'info' | 'away' | 'covers' | 'never' | 'model' | 'activity';
 
@@ -18,9 +37,14 @@ function ActivitySheet({ state, onClose }: { state: AutopilotState; onClose: () 
   // A held reply whose ask I closed or dismissed is no longer waiting on me.
   const seen = (r: AutopilotReply): BadgeSpec => {
     const item = r.status === 'held' ? items.find((i) => i.id === r.id && i.source === 'slack') : null;
-    return item && item.status !== 'suggested' && item.status !== 'open' ? (item.status === 'dismissed' ? { status: 'skipped', reason: 'Dismissed' } : { status: 'done', reason: 'Closed' }) : SEEN[r.status] ?? { status: 'skipped', reason: r.status };
+    return item && item.status !== 'suggested' && item.status !== 'open'
+      ? item.status === 'dismissed'
+        ? { status: 'skipped', reason: 'Dismissed' }
+        : { status: 'done', reason: 'Closed' }
+      : (SEEN[r.status] ?? { status: 'skipped', reason: r.status });
   };
-  const askRow = (r: AutopilotReply) => items.find((i) => i.id === r.id) ?? items.find((i) => !!r.url && i.source_url === r.url);
+  const askRow = (r: AutopilotReply) =>
+    items.find((i) => i.id === r.id) ?? items.find((i) => !!r.url && i.source_url === r.url);
   const openAsk = (r: AutopilotReply) => {
     const row = askRow(r);
     if (row) openTask(row);
@@ -35,10 +59,22 @@ function ActivitySheet({ state, onClose }: { state: AutopilotState; onClose: () 
           <SectionHeader label="Seen" count={state.replies.length} />
           <div className="as-group">
             {replies.map((r) => {
-              const props = { label: `${r.who}${r.chat ? ` · ${r.chat}` : ''}`, trailing: <Badge {...seen(r)} />, description: r.text ? `${when(r.at)} · ${r.text}` : when(r.at) };
-              return askRow(r) || r.url ? <ListRow size="nav" key={r.id} {...props} onClick={() => openAsk(r)} tabIndex={0} /> : <ListRow size="nav" key={r.id} {...props} />;
+              const props = {
+                label: `${r.who}${r.chat ? ` · ${r.chat}` : ''}`,
+                trailing: <Badge {...seen(r)} />,
+                description: r.text ? `${when(r.at)} · ${r.text}` : when(r.at),
+              };
+              return askRow(r) || r.url ? (
+                <ListRow size="nav" key={r.id} {...props} onClick={() => openAsk(r)} tabIndex={0} />
+              ) : (
+                <ListRow size="nav" key={r.id} {...props} />
+              );
             })}
-            {!all && state.replies.length > 5 && <div className="jb-fields"><ShowAll count={state.replies.length} onClick={() => setAll(true)} /></div>}
+            {!all && state.replies.length > 5 && (
+              <div className="jb-fields">
+                <ShowAll count={state.replies.length} onClick={() => setAll(true)} />
+              </div>
+            )}
           </div>
         </>
       )}
@@ -48,18 +84,66 @@ function ActivitySheet({ state, onClose }: { state: AutopilotState; onClose: () 
 }
 
 // Reading and drafting is the main setting; sending on its own is a beta behind Auto send, with its settings under it.
-function SettingRows({ state, onOpen, onToggle }: { state: AutopilotState; onOpen: (which: Which) => void; onToggle: (key: 'auto_send' | 'dry_run', on: boolean) => void }) {
-  const setting = (which: Which, title: string, meta: string) => <ListRow size="nav" label={title} description={meta} trailing={<Icon name="chevron-right" small />} onClick={() => onOpen(which)} tabIndex={0} />;
+function SettingRows({
+  state,
+  onOpen,
+  onToggle,
+}: {
+  state: AutopilotState;
+  onOpen: (which: Which) => void;
+  onToggle: (key: 'auto_send' | 'dry_run', on: boolean) => void;
+}) {
+  const setting = (which: Which, title: string, meta: string) => (
+    <ListRow
+      size="nav"
+      label={title}
+      description={meta}
+      trailing={<Icon name="chevron-right" small />}
+      onClick={() => onOpen(which)}
+      tabIndex={0}
+    />
+  );
   const auto = !!state.config.auto_send;
   return (
     <div className="ui-group">
       {setting('covers', 'Covers', coversValue(state))}
       {setting('activity', 'Activity', activityValue(state))}
-      <ListRow size="nav" label="Auto send (beta)" description={auto ? 'Sends replies itself while away' : 'Off: every draft waits for you'} trailing={<Switch checked={auto} aria-label="Auto send (beta)" onClick={(e) => e.stopPropagation()} onChange={(e) => { const on = e.currentTarget.checked; onToggle('auto_send', on); }} />} />
+      <ListRow
+        size="nav"
+        label="Auto send (beta)"
+        description={auto ? 'Sends replies itself while away' : 'Off: every draft waits for you'}
+        trailing={
+          <Switch
+            checked={auto}
+            aria-label="Auto send (beta)"
+            onClick={(e) => e.stopPropagation()}
+            onChange={(e) => {
+              const on = e.currentTarget.checked;
+              onToggle('auto_send', on);
+            }}
+          />
+        }
+      />
       {auto && setting('away', 'Away', awayValue(state))}
       {auto && setting('never', 'Never answers', neverValue(state))}
       {auto && setting('model', 'Model', modelValue(state))}
-      {auto && <ListRow size="nav" label="Dry run" trailing={<Switch checked={state.config.dry_run} aria-label="Dry run" onClick={(e) => e.stopPropagation()} onChange={(e) => { const on = e.currentTarget.checked; onToggle('dry_run', on); }} />} />}
+      {auto && (
+        <ListRow
+          size="nav"
+          label="Dry run"
+          trailing={
+            <Switch
+              checked={state.config.dry_run}
+              aria-label="Dry run"
+              onClick={(e) => e.stopPropagation()}
+              onChange={(e) => {
+                const on = e.currentTarget.checked;
+                onToggle('dry_run', on);
+              }}
+            />
+          }
+        />
+      )}
     </div>
   );
 }
@@ -71,17 +155,43 @@ export function AutopilotPage() {
   const [error, setError] = useState('');
   const [sheet, setSheet] = useState<Which | null>(null);
   const [form, setForm] = useState({ from: '', to: '', backup: '', note: '', escalate: '', manager: '' });
-  const load = (p: Promise<AutopilotState>) => p.then((s) => { setState(s); setForm({ ...s.config.away, escalate: s.config.escalate.join(', '), manager: s.config.manager ?? '' }); setError(''); }).catch((err) => setError((err as Error).message));
+  const load = (p: Promise<AutopilotState>) =>
+    p
+      .then((s) => {
+        setState(s);
+        setForm({ ...s.config.away, escalate: s.config.escalate.join(', '), manager: s.config.manager ?? '' });
+        setError('');
+      })
+      .catch((err) => setError((err as Error).message));
   useEffect(() => void load(store.autopilot()), [store]);
   const save = (patch: Partial<AutopilotConfig>) => load(store.autopilot(patch));
   const saveForm = () => {
     const { escalate, manager, ...a } = form;
     const c = state?.config;
-    if (!c || (JSON.stringify(a) === JSON.stringify(c.away) && escalate === c.escalate.join(', ') && manager === (c.manager ?? ''))) return;
-    void save({ away: a, escalate: escalate.split(',').map((x) => x.trim()).filter(Boolean), manager });
+    if (
+      !c ||
+      (JSON.stringify(a) === JSON.stringify(c.away) &&
+        escalate === c.escalate.join(', ') &&
+        manager === (c.manager ?? ''))
+    )
+      return;
+    void save({
+      away: a,
+      escalate: escalate
+        .split(',')
+        .map((x) => x.trim())
+        .filter(Boolean),
+      manager,
+    });
   };
-  const close = () => { saveForm(); setSheet(null); };
-  const back = () => { focusRowOnReturn(); setView({ open: null }); };
+  const close = () => {
+    saveForm();
+    setSheet(null);
+  };
+  const back = () => {
+    focusRowOnReturn();
+    setView({ open: null });
+  };
   useEscapeBack(sheet ? () => {} : back);
   useReturnFocus(!!sheet);
   const c = state?.config;
@@ -91,7 +201,14 @@ export function AutopilotPage() {
     void save({ channels: on ? state.covered.filter((n) => n !== name) : [...state.covered, name] });
   };
   const field = (key: keyof typeof form, label: string, placeholder: string) => (
-    <TextField bare aria-label={label} placeholder={placeholder} value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })} onBlur={saveForm} />
+    <TextField
+      bare
+      aria-label={label}
+      placeholder={placeholder}
+      value={form[key]}
+      onChange={(e) => setForm({ ...form, [key]: e.target.value })}
+      onBlur={saveForm}
+    />
   );
   return (
     <div className="wk narrow">
@@ -103,16 +220,39 @@ export function AutopilotPage() {
       </header>
       <div className="wk-scroll">
         <div className="mt-page">
-          {error && <div className="ui-group"><ListRow size="nav" label="Could not load or save" description={error} /></div>}
+          {error && (
+            <div className="ui-group">
+              <ListRow size="nav" label="Could not load or save" description={error} />
+            </div>
+          )}
           {state && <SettingRows state={state} onOpen={setSheet} onToggle={(key, on) => void save({ [key]: on })} />}
         </div>
       </div>
       {state && c && sheet === 'info' && (
         <Dialog bare title="How it works" onClose={close}>
-          <ListRow size="nav" className="jb-wrap" label="How it works" description={c.auto_send && c.away.from && c.away.to
-              ? <><span>{`From ${day(c.away.from)} to ${day(c.away.to)} it answers simple questions itself when the thread or your wiki has the answer, and sends one holding note${c.away.backup ? `, naming ${c.away.backup}` : ''}.`}</span><br /><span>Urgent asks and people on the never-answer list always come to you.</span></>
-              : <><span>Each ask gets a draft. Send, Edit or Skip it from the Reply queue or the push.</span><br /><span>Nothing goes out on its own.</span></>} />
-          <div className="jb-fields"><Button onClick={() => setView({ list: 'today', open: null, person: null })}>Open the Reply queue</Button></div>
+          <ListRow
+            size="nav"
+            className="jb-wrap"
+            label="How it works"
+            description={
+              c.auto_send && c.away.from && c.away.to ? (
+                <>
+                  <span>{`From ${day(c.away.from)} to ${day(c.away.to)} it answers simple questions itself when the thread or your wiki has the answer, and sends one holding note${c.away.backup ? `, naming ${c.away.backup}` : ''}.`}</span>
+                  <br />
+                  <span>Urgent asks and people on the never-answer list always come to you.</span>
+                </>
+              ) : (
+                <>
+                  <span>Each ask gets a draft. Send, Edit or Skip it from the Reply queue or the push.</span>
+                  <br />
+                  <span>Nothing goes out on its own.</span>
+                </>
+              )
+            }
+          />
+          <div className="jb-fields">
+            <Button onClick={() => setView({ list: 'today', open: null, person: null })}>Open the Reply queue</Button>
+          </div>
         </Dialog>
       )}
       {state && c && sheet === 'away' && (
@@ -120,9 +260,23 @@ export function AutopilotPage() {
           <SectionHeader label="Away" />
           <div className="jb-fields">
             <div className="jb-when">
-              <TextField bare type="date" aria-label="Away from" value={form.from} onChange={(e) => setForm({ ...form, from: e.target.value })} onBlur={saveForm} />
+              <TextField
+                bare
+                type="date"
+                aria-label="Away from"
+                value={form.from}
+                onChange={(e) => setForm({ ...form, from: e.target.value })}
+                onBlur={saveForm}
+              />
               <span>to</span>
-              <TextField bare type="date" aria-label="Away to" value={form.to} onChange={(e) => setForm({ ...form, to: e.target.value })} onBlur={saveForm} />
+              <TextField
+                bare
+                type="date"
+                aria-label="Away to"
+                value={form.to}
+                onChange={(e) => setForm({ ...form, to: e.target.value })}
+                onBlur={saveForm}
+              />
             </div>
             {field('backup', 'Backup', 'Who covers while you are away')}
             {field('note', 'Away note', 'Extra line for the holding note')}
@@ -133,8 +287,19 @@ export function AutopilotPage() {
         <Dialog bare title="Covers" onClose={close}>
           <SectionHeader label="Covers" />
           <div className="jb-fields" role="group" aria-label="Covers">
-            <FilterChip on={c.dms} aria-pressed={c.dms} onClick={() => void save({ dms: !c.dms })}>DMs</FilterChip>
-            {state.watched.map((n) => <FilterChip key={n} on={state.covered.includes(n)} aria-pressed={state.covered.includes(n)} onClick={() => toggleChannel(n)}>#{n}</FilterChip>)}
+            <FilterChip on={c.dms} aria-pressed={c.dms} onClick={() => void save({ dms: !c.dms })}>
+              DMs
+            </FilterChip>
+            {state.watched.map((n) => (
+              <FilterChip
+                key={n}
+                on={state.covered.includes(n)}
+                aria-pressed={state.covered.includes(n)}
+                onClick={() => toggleChannel(n)}
+              >
+                #{n}
+              </FilterChip>
+            ))}
           </div>
         </Dialog>
       )}
@@ -151,7 +316,18 @@ export function AutopilotPage() {
         <Dialog bare title="Model" onClose={close}>
           <SectionHeader label="Model" />
           <div className="jb-fields" role="group" aria-label="Draft model">
-            {(['sonnet', 'opus'] as const).map((m) => <FilterChip key={m} on={c.model === m} aria-pressed={c.model === m} onClick={() => { if (c.model !== m) void save({ model: m }); }}>{m === 'opus' ? 'Opus' : 'Sonnet'}</FilterChip>)}
+            {(['sonnet', 'opus'] as const).map((m) => (
+              <FilterChip
+                key={m}
+                on={c.model === m}
+                aria-pressed={c.model === m}
+                onClick={() => {
+                  if (c.model !== m) void save({ model: m });
+                }}
+              >
+                {m === 'opus' ? 'Opus' : 'Sonnet'}
+              </FilterChip>
+            ))}
           </div>
         </Dialog>
       )}

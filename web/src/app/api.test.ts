@@ -26,7 +26,9 @@ describe('postJson', () => {
   it('posts the body as JSON and returns the parsed reply', async () => {
     sent.length = 0;
     expect(await postJson<{ ok: boolean }>('/api/x', { a: 1 })).toEqual({ ok: true });
-    expect(sent).toEqual([['/api/x', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"a":1}' }]]);
+    expect(sent).toEqual([
+      ['/api/x', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"a":1}' }],
+    ]);
   });
 
   it('sends a bare POST without a body', async () => {

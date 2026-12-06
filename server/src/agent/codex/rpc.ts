@@ -17,7 +17,10 @@ export class CodexRpc {
   private calls = new RpcCalls();
   private closed = false;
 
-  constructor(cwd: string, private handlers: RpcHandlers) {
+  constructor(
+    cwd: string,
+    private handlers: RpcHandlers,
+  ) {
     // A command that cannot start fails the requests made right after, as a process that died at once would.
     try {
       this.proc = Bun.spawn([codexBin(), 'app-server'], { cwd, stdin: 'pipe', stdout: 'pipe', stderr: 'ignore' });
@@ -42,7 +45,11 @@ export class CodexRpc {
 
   // A process that only answers our requests, for reads that need no chat.
   static openQuiet(cwd: string) {
-    return CodexRpc.open(cwd, { notification: () => undefined, request: () => Promise.reject(new Error('unsupported')), exit: () => undefined });
+    return CodexRpc.open(cwd, {
+      notification: () => undefined,
+      request: () => Promise.reject(new Error('unsupported')),
+      exit: () => undefined,
+    });
   }
 
   // Hands an initialized process to a chat, which then gets its notifications and requests; null once it has ended.
@@ -53,7 +60,10 @@ export class CodexRpc {
   }
 
   async initialize() {
-    await this.request('initialize', { clientInfo: { name: 'agentview', title: 'AgentView', version: '1' }, capabilities: null });
+    await this.request('initialize', {
+      clientInfo: { name: 'agentview', title: 'AgentView', version: '1' },
+      capabilities: null,
+    });
     this.send({ method: 'initialized' });
   }
 
@@ -98,7 +108,8 @@ export class CodexRpc {
         (err) => this.send({ id, error: { code: -32601, message: errText(err) } }),
       );
     } else if (msg.method) this.handlers.notification(msg.method, msg.params);
-    else if (msg.id !== undefined) this.calls.settle(msg.id, msg.error && new Error(msg.error.message ?? 'codex request failed'), msg.result);
+    else if (msg.id !== undefined)
+      this.calls.settle(msg.id, msg.error && new Error(msg.error.message ?? 'codex request failed'), msg.result);
   }
 }
 
@@ -107,13 +118,19 @@ let admin: { rpc: Promise<CodexRpc>; timer?: ReturnType<typeof setTimeout> } | n
 let adminApps: unknown[] | null = null;
 
 // The app list the admin process last pushed (`app/list/updated`), which comes from its cache within a second.
-export const cachedApps = <T,>() => adminApps as T[] | null;
+export const cachedApps = <T>() => adminApps as T[] | null;
 
 // One shared process for reads and config writes made outside a chat, started on first use and stopped after
 // idleMs without a call. It never borrows a chat's process.
 export function codexAdmin(idleMs = ADMIN_IDLE_MS): Promise<CodexRpc> {
   if (!admin) {
-    const rpc = CodexRpc.open(os.homedir(), { notification: (method, params) => { if (method === 'app/list/updated') adminApps = params.data; }, request: () => Promise.reject(new Error('unsupported')), exit: () => dropAdmin(cur) });
+    const rpc = CodexRpc.open(os.homedir(), {
+      notification: (method, params) => {
+        if (method === 'app/list/updated') adminApps = params.data;
+      },
+      request: () => Promise.reject(new Error('unsupported')),
+      exit: () => dropAdmin(cur),
+    });
     const cur = { rpc };
     rpc.catch(() => dropAdmin(cur));
     admin = cur;
@@ -122,7 +139,10 @@ export function codexAdmin(idleMs = ADMIN_IDLE_MS): Promise<CodexRpc> {
   clearTimeout(cur.timer);
   cur.timer = setTimeout(() => {
     dropAdmin(cur);
-    void cur.rpc.then((rpc) => rpc.close(), () => undefined);
+    void cur.rpc.then(
+      (rpc) => rpc.close(),
+      () => undefined,
+    );
   }, idleMs);
   cur.timer.unref?.();
   return cur.rpc;

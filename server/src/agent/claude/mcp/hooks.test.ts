@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'bun:test';
 import { hookLine } from './hooks';
 
-const hook = (over: Partial<Parameters<typeof hookLine>[0]>) => ({ hook_name: 'PreToolUse:Bash', hook_event: 'PreToolUse', outcome: 'error' as const, exit_code: 2, stderr: '', output: '', stdout: '', ...over });
+const hook = (over: Partial<Parameters<typeof hookLine>[0]>) => ({
+  hook_name: 'PreToolUse:Bash',
+  hook_event: 'PreToolUse',
+  outcome: 'error' as const,
+  exit_code: 2,
+  stderr: '',
+  output: '',
+  stdout: '',
+  ...over,
+});
 
 describe('hookLine', () => {
   it('names the tool a hook blocked and why', () => {
@@ -10,7 +19,9 @@ describe('hookLine', () => {
   });
 
   it('reports other errors by event, and nothing for a hook that ran fine', () => {
-    expect(hookLine(hook({ hook_name: 'PostToolUse:Edit', hook_event: 'PostToolUse', exit_code: 1, output: 'lint failed' }))).toBe('PostToolUse hook failed: lint failed');
+    expect(
+      hookLine(hook({ hook_name: 'PostToolUse:Edit', hook_event: 'PostToolUse', exit_code: 1, output: 'lint failed' })),
+    ).toBe('PostToolUse hook failed: lint failed');
     expect(hookLine(hook({ outcome: 'success', exit_code: 0 }))).toBeNull();
     expect(hookLine(hook({ outcome: 'cancelled' }))).toBeNull();
   });

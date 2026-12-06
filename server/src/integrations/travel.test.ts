@@ -15,7 +15,8 @@ vi.mock('../agent/claude/stream/receipts.js', () => ({
   readReceipt: () => reading(),
 }));
 
-const upload = (tripId = '') => travel.addReceipt(new Request('http://x', { method: 'POST', body: new Uint8Array([1, 2, 3]) }), tripId, 'taxi.jpg');
+const upload = (tripId = '') =>
+  travel.addReceipt(new Request('http://x', { method: 'POST', body: new Uint8Array([1, 2, 3]) }), tripId, 'taxi.jpg');
 const filesDir = () => path.join(home, '.agentview', 'travel', 'files');
 const leftovers = () => (fs.existsSync(filesDir()) ? fs.readdirSync(filesDir()) : []);
 
@@ -50,7 +51,9 @@ describe('addReceipt', () => {
 
   it('still files a receipt whose read failed and keeps its file', async () => {
     const trip = await travel.saveTrip({ name: 'Lyon', from: '2026-03-09', to: '2026-03-12' });
-    reading = async () => { throw new Error('timed out'); };
+    reading = async () => {
+      throw new Error('timed out');
+    };
     const r = await upload();
     expect([r.tripId, r.read]).toEqual([trip!.id, 'failed']);
     expect(leftovers()).toEqual([r.file]);
@@ -80,11 +83,22 @@ describe('updateReceipt', () => {
 describe('setCheck', () => {
   it('flips one item, keeps items added after the page loaded and leaves edited unset', async () => {
     const trip = (await travel.saveTrip({ name: 'Lyon', from: '2026-03-09', to: '2026-03-12' }))!;
-    await travel.updateTrip(trip.id, () => ({ checklist: [{ id: 'a', text: 'Deck', done: false }, { id: 'b', text: 'Check in', done: false }] }));
-    await travel.updateTrip(trip.id, (t) => ({ checklist: [...(t.checklist ?? []), { id: 'c', text: 'Taxi', done: false }] }));
+    await travel.updateTrip(trip.id, () => ({
+      checklist: [
+        { id: 'a', text: 'Deck', done: false },
+        { id: 'b', text: 'Check in', done: false },
+      ],
+    }));
+    await travel.updateTrip(trip.id, (t) => ({
+      checklist: [...(t.checklist ?? []), { id: 'c', text: 'Taxi', done: false }],
+    }));
     await travel.setCheck({ trip: trip.id, id: 'a', done: true });
     const saved = (await travel.travelData()).trips.find((t) => t.id === trip.id)!;
-    expect(saved.checklist!.map((c) => [c.id, c.done])).toEqual([['a', true], ['b', false], ['c', false]]);
+    expect(saved.checklist!.map((c) => [c.id, c.done])).toEqual([
+      ['a', true],
+      ['b', false],
+      ['c', false],
+    ]);
     expect(saved.edited).toBeUndefined();
   });
 

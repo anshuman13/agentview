@@ -18,14 +18,25 @@ export function useAppUpdate() {
   const [state, setState] = useState<AppState | null>(null);
   useEffect(() => {
     if (!bundled) return;
-    const read = () => fetch(LOCAL, { signal: AbortSignal.timeout(10_000) }).then((r) => r.json()).then((b: { app?: AppState }) => b.app && setState(b.app), () => {});
+    const read = () =>
+      fetch(LOCAL, { signal: AbortSignal.timeout(10_000) })
+        .then((r) => r.json())
+        .then(
+          (b: { app?: AppState }) => b.app && setState(b.app),
+          () => {},
+        );
     read();
     const t = setInterval(read, 30_000);
     return () => clearInterval(t);
   }, []);
   const build = () => {
     setState('building');
-    fetch(`${LOCAL}?app=1`, { method: 'POST' }).then((r) => r.json()).then((b: { app?: AppState }) => b.app && setState(b.app), () => {});
+    fetch(`${LOCAL}?app=1`, { method: 'POST' })
+      .then((r) => r.json())
+      .then(
+        (b: { app?: AppState }) => b.app && setState(b.app),
+        () => {},
+      );
   };
   return { item: appUpdateItem(state), build };
 }

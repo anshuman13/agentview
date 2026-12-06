@@ -4,4 +4,9 @@ export const RETIRE_AFTER = 90 * 86_400_000;
 export const USED_WITHIN = 30 * 86_400_000;
 
 export const isOld = (f: { state?: string | null; at?: number | null; used_at?: number | null }, now = Date.now()) =>
-  f.state === 'retired' || (f.state !== 'proposed' && f.at != null && f.at > 0 && now - f.at > RETIRE_AFTER && !(f.used_at != null && f.used_at > 0 && now - f.used_at <= USED_WITHIN));
+  f.state === 'retired' ||
+  (f.state !== 'proposed' &&
+    f.at != null &&
+    f.at > 0 &&
+    now - f.at > RETIRE_AFTER &&
+    !(f.used_at != null && f.used_at > 0 && now - f.used_at <= USED_WITHIN));

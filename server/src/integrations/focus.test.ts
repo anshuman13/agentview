@@ -2,7 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
 
 import { advanceTimersByTimeAsync } from '../../../testing.js';
 
-const notify = { APP: 'http://localhost:7777', pushNtfy: vi.fn(async (..._a: string[]) => true), ntfyTopic: vi.fn(async () => 'topic') };
+const notify = {
+  APP: 'http://localhost:7777',
+  pushNtfy: vi.fn(async (..._a: string[]) => true),
+  ntfyTopic: vi.fn(async () => 'topic'),
+};
 vi.mock('./notify.js', () => notify);
 const { cancelFocus, scheduleFocus } = await import('./focus.js');
 
@@ -51,5 +55,4 @@ describe('focus push', () => {
     expect(scheduleFocus('A', Date.now() + 26 * MIN)).toHaveProperty('error');
     expect(scheduleFocus('A', Date.now() + 25 * MIN + 5000)).toEqual({ ok: true });
   });
-
 });

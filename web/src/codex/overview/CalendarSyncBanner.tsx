@@ -14,7 +14,17 @@ export function CalendarSyncBanner() {
   return (
     <div className="as-group">
       {bad.map((h) => (
-        <ListRow size="nav" key={h.scan} label={`Calendar sync failed${h.scan === 'calendar:personal' ? ' (personal)' : bad.length > 1 ? ' (work)' : ''}`} description={h.ok ? `Last synced ${clock(h.ok)}` : 'Never synced'} actions={<Button small onClick={() => void openConnectors(ACCOUNT_OF[h.scan])}>Reconnect</Button>} />
+        <ListRow
+          size="nav"
+          key={h.scan}
+          label={`Calendar sync failed${h.scan === 'calendar:personal' ? ' (personal)' : bad.length > 1 ? ' (work)' : ''}`}
+          description={h.ok ? `Last synced ${clock(h.ok)}` : 'Never synced'}
+          actions={
+            <Button small onClick={() => void openConnectors(ACCOUNT_OF[h.scan])}>
+              Reconnect
+            </Button>
+          }
+        />
       ))}
     </div>
   );

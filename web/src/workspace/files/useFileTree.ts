@@ -19,7 +19,11 @@ export function nestOf(list: Entry[]): Map<string, string> {
 }
 
 export const parentOf = (p: string) => p.slice(0, Math.max(p.lastIndexOf('/'), 0));
-const ancestors = (p: string) => p.split('/').slice(0, -1).map((_, i, a) => a.slice(0, i + 1).join('/'));
+const ancestors = (p: string) =>
+  p
+    .split('/')
+    .slice(0, -1)
+    .map((_, i, a) => a.slice(0, i + 1).join('/'));
 
 // The folders loaded so far, which are expanded, and the keyboard selection in the visible rows.
 export function useFileTree(cwd: string, openFile: string | null, recent: string[]) {
@@ -64,7 +68,8 @@ export function useFileTree(cwd: string, openFile: string | null, recent: string
       const kids = shown.filter((k) => under.get(k.name) === e.name);
       rows.push({ ...e, path, depth, nest: kids.length > 0 || undefined });
       if (e.dir && expanded.has(path)) walk(path, depth + 1);
-      if (kids.length && expanded.has(path)) for (const k of kids) rows.push({ ...k, path: at(k.name), depth: depth + 1 });
+      if (kids.length && expanded.has(path))
+        for (const k of kids) rows.push({ ...k, path: at(k.name), depth: depth + 1 });
     }
   };
   walk('', 0);
@@ -81,7 +86,9 @@ export function useFileTree(cwd: string, openFile: string | null, recent: string
     if (!openFile) return;
     setSel(openFile);
     reveal.current = openFile;
-    setExpanded((prev) => (ancestors(openFile).every((a) => prev.has(a)) ? prev : new Set([...prev, ...ancestors(openFile)])));
+    setExpanded((prev) =>
+      ancestors(openFile).every((a) => prev.has(a)) ? prev : new Set([...prev, ...ancestors(openFile)]),
+    );
   }, [openFile]);
 
   useEffect(() => {
@@ -115,18 +122,47 @@ export function useFileTree(cwd: string, openFile: string | null, recent: string
     if (e.defaultPrevented) return;
     // Keys move the selection on the tree itself; refocusing from the keyboard shows its ring after a mouse click.
     const box = tree.current;
-    if (box && /^Arrow|^Enter$/.test(e.key) && (e.target !== box || !box.matches(':focus-visible'))) { box.blur(); box.focus({ preventScroll: true }); }
+    if (box && /^Arrow|^Enter$/.test(e.key) && (e.target !== box || !box.matches(':focus-visible'))) {
+      box.blur();
+      box.focus({ preventScroll: true });
+    }
     const i = rows.findIndex((r) => r.path === sel);
     const r = rows[i];
     const open = (r?.dir || r?.nest) && expanded.has(r.path);
     if (e.key === 'ArrowDown') go(rows[i + 1]);
     else if (e.key === 'ArrowUp') go(rows[Math.max(i - 1, 0)]);
-    else if (e.key === 'ArrowRight' && (r?.dir || r?.nest)) open ? (rows[i + 1]?.depth ?? 0) > r.depth && go(rows[i + 1]) : toggle(r.path);
-    else if (e.key === 'ArrowLeft' && r) open ? toggle(r.path) : go(rows.slice(0, i).reverse().find((x) => x.depth < r.depth));
+    else if (e.key === 'ArrowRight' && (r?.dir || r?.nest))
+      open ? (rows[i + 1]?.depth ?? 0) > r.depth && go(rows[i + 1]) : toggle(r.path);
+    else if (e.key === 'ArrowLeft' && r)
+      open
+        ? toggle(r.path)
+        : go(
+            rows
+              .slice(0, i)
+              .reverse()
+              .find((x) => x.depth < r.depth),
+          );
     else if (e.key === 'Enter' && r) activate(r);
     else return;
     e.preventDefault();
   };
 
-  return { rows, dirs, expanded, showHidden, setShowHidden, nest, setNest, toggle, sel, setSel, selAt: rows.findIndex((r) => r.path === sel), tree, refresh, collapseAll: () => setExpanded(new Set()), activate, onKey };
+  return {
+    rows,
+    dirs,
+    expanded,
+    showHidden,
+    setShowHidden,
+    nest,
+    setNest,
+    toggle,
+    sel,
+    setSel,
+    selAt: rows.findIndex((r) => r.path === sel),
+    tree,
+    refresh,
+    collapseAll: () => setExpanded(new Set()),
+    activate,
+    onKey,
+  };
 }

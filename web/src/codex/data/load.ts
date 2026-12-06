@@ -12,7 +12,15 @@ const SERIES_LIMIT = 8;
 type LoadWeek = { start: number; hours: number; recorded: number; unrecorded: number };
 
 // Calendar attendees without a display name come through as emails, so fold first.last@x into First Last.
-const nameOf = (p: string) => (p.includes('@') ? p.split('@')[0].split(/[._]/).filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(' ') : p);
+const nameOf = (p: string) =>
+  p.includes('@')
+    ? p
+        .split('@')[0]
+        .split(/[._]/)
+        .filter(Boolean)
+        .map((w) => w[0].toUpperCase() + w.slice(1))
+        .join(' ')
+    : p;
 
 const mondayOf = (now: number, back: number) => {
   const d = new Date(now);
@@ -37,13 +45,42 @@ function timeBySeries(meetings: Meeting[], items: ItemRow[], now: number, weeks:
     else actions.set(k, [r]);
   }
   const span = weeks * 7 * DAY;
-  const sums = new Map<string, { title: string; at: number; minutes: number; before: number; count: number; done: number; total: number; oldestOpen: number | null }>();
+  const sums = new Map<
+    string,
+    {
+      title: string;
+      at: number;
+      minutes: number;
+      before: number;
+      count: number;
+      done: number;
+      total: number;
+      oldestOpen: number | null;
+    }
+  >();
   for (const m of live(meetings)) {
-    if (m.starts_at == null || m.ends_at == null || m.ends_at <= m.starts_at || m.starts_at > now || m.starts_at < now - 2 * span || isAllDay(m)) continue;
+    if (
+      m.starts_at == null ||
+      m.ends_at == null ||
+      m.ends_at <= m.starts_at ||
+      m.starts_at > now ||
+      m.starts_at < now - 2 * span ||
+      isAllDay(m)
+    )
+      continue;
     const title = seriesTitle(m.title);
     if (!title) continue;
     const key = `${m.profile}:${title}`;
-    const row = sums.get(key) ?? { title: '', at: 0, minutes: 0, before: 0, count: 0, done: 0, total: 0, oldestOpen: null };
+    const row = sums.get(key) ?? {
+      title: '',
+      at: 0,
+      minutes: 0,
+      before: 0,
+      count: 0,
+      done: 0,
+      total: 0,
+      oldestOpen: null,
+    };
     row.count++;
     for (const a of actions.get(`${m.profile}:${m.id}`) ?? []) {
       row.total++;
@@ -60,7 +97,15 @@ function timeBySeries(meetings: Meeting[], items: ItemRow[], now: number, weeks:
     .filter(([, r]) => r.minutes > 0 && r.count > 1)
     .sort((a, b) => b[1].minutes - a[1].minutes || a[1].title.localeCompare(b[1].title))
     .slice(0, SERIES_LIMIT)
-    .map(([key, r]) => ({ key, title: r.title, minutes: Math.round(r.minutes), change: r.before > 0 ? Math.round(r.minutes - r.before) : null, done: r.done, total: r.total, oldestOpen: r.oldestOpen }));
+    .map(([key, r]) => ({
+      key,
+      title: r.title,
+      minutes: Math.round(r.minutes),
+      change: r.before > 0 ? Math.round(r.minutes - r.before) : null,
+      done: r.done,
+      total: r.total,
+      oldestOpen: r.oldestOpen,
+    }));
 }
 
 // Minutes of meetings still ahead between now and the end of the day, overlaps counted once, all-day events left out.
@@ -88,7 +133,8 @@ export function meetingLoad(meetings: Meeting[], now: number, weeks = 4, items: 
   const out: LoadWeek[] = starts.map((start) => ({ start, hours: 0, recorded: 0, unrecorded: 0 }));
   const shared = new Map<string, number>();
   for (const m of live(meetings)) {
-    if (m.starts_at == null || m.ends_at == null || m.starts_at > now || m.starts_at < starts[0] || isAllDay(m)) continue;
+    if (m.starts_at == null || m.ends_at == null || m.starts_at > now || m.starts_at < starts[0] || isAllDay(m))
+      continue;
     const at = m.starts_at;
     const week = [...out].reverse().find((w) => w.start <= at);
     if (!week) continue;
@@ -98,12 +144,18 @@ export function meetingLoad(meetings: Meeting[], now: number, weeks = 4, items: 
     else week.unrecorded++;
     for (const p of new Set(peopleOf(m).map(nameOf))) shared.set(p, (shared.get(p) ?? 0) + hours);
   }
-  const people = [...shared].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 5).map(([name, hours]) => ({ name, hours }));
+  const people = [...shared]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .slice(0, 5)
+    .map(([name, hours]) => ({ name, hours }));
   return { weeks: out, people, series: timeBySeries(meetings, items, now, weeks) };
 }
 
 // What happened since Monday 00:00 local time: decisions, new current claims, finished tasks, still-open meeting actions and hours in meetings.
-export function weekReview({ meetings, facts, items }: { meetings: Meeting[]; facts: Fact[]; items: ItemRow[] }, now: number) {
+export function weekReview(
+  { meetings, facts, items }: { meetings: Meeting[]; facts: Fact[]; items: ItemRow[] },
+  now: number,
+) {
   const start = mondayOf(now, 0);
   const inWeek = (t: number) => t >= start && t <= now;
   const thisWeek = live(meetings).filter((m) => m.starts_at != null && inWeek(m.starts_at));
@@ -113,8 +165,19 @@ export function weekReview({ meetings, facts, items }: { meetings: Meeting[]; fa
     meetings: thisWeek.length,
     hours: meetingLoad(meetings, now, 1).weeks[0].hours,
     decisions: decisionLog(meetings).filter((d) => inWeek(d.at)),
-    claims: live(facts).filter((f) => !f.superseded_by && inWeek(factTime(f))).sort((a, b) => factTime(b) - factTime(a)),
-    done: items.filter((r) => !r.deleted && r.status === 'done' && inWeek(statusTime(r))).sort((a, b) => statusTime(b) - statusTime(a)),
-    open: items.filter((r) => !r.deleted && r.status === 'open' && r.source !== 'calendar' && r.meeting_id != null && keys.has(`${r.profile}:${r.meeting_id}`)),
+    claims: live(facts)
+      .filter((f) => !f.superseded_by && inWeek(factTime(f)))
+      .sort((a, b) => factTime(b) - factTime(a)),
+    done: items
+      .filter((r) => !r.deleted && r.status === 'done' && inWeek(statusTime(r)))
+      .sort((a, b) => statusTime(b) - statusTime(a)),
+    open: items.filter(
+      (r) =>
+        !r.deleted &&
+        r.status === 'open' &&
+        r.source !== 'calendar' &&
+        r.meeting_id != null &&
+        keys.has(`${r.profile}:${r.meeting_id}`),
+    ),
   };
 }

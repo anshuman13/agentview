@@ -13,7 +13,13 @@ export type RawUsage = {
     seven_day_sonnet?: RateWindow;
     seven_day_oauth_apps?: RateWindow;
     model_scoped?: ({ display_name: string } & NonNullable<RateWindow>)[];
-    extra_usage?: { is_enabled: boolean; monthly_limit: number | null; used_credits: number | null; utilization: number | null; currency?: string | null } | null;
+    extra_usage?: {
+      is_enabled: boolean;
+      monthly_limit: number | null;
+      used_credits: number | null;
+      utilization: number | null;
+      currency?: string | null;
+    } | null;
   } | null;
 };
 
@@ -75,7 +81,10 @@ const resetMs = (s: string | null) => (s ? Date.parse(s) : null);
 export function saveSample(account: UsageKey, raw: RawUsage, at = Date.now()) {
   const d = store();
   d.transaction(() => {
-    const id = Number(d.query('INSERT INTO samples(account, at, raw) VALUES (?, ?, ?)').run(account, at, JSON.stringify(raw)).lastInsertRowid);
+    const id = Number(
+      d.query('INSERT INTO samples(account, at, raw) VALUES (?, ?, ?)').run(account, at, JSON.stringify(raw))
+        .lastInsertRowid,
+    );
     const r = raw.rate_limits;
     if (!r) return;
     const win = d.query('INSERT INTO windows(sample, kind, label, pct, resets_at) VALUES (?, ?, ?, ?, ?)');
@@ -83,7 +92,8 @@ export function saveSample(account: UsageKey, raw: RawUsage, at = Date.now()) {
       const w = r[kind];
       if (w && w.utilization != null) win.run(id, kind, null, w.utilization, resetMs(w.resets_at));
     }
-    for (const w of r.model_scoped ?? []) if (w.utilization != null) win.run(id, 'model', w.display_name, w.utilization, resetMs(w.resets_at));
+    for (const w of r.model_scoped ?? [])
+      if (w.utilization != null) win.run(id, 'model', w.display_name, w.utilization, resetMs(w.resets_at));
     const e = r.extra_usage;
     if (e)
       d.query('INSERT INTO extra(sample, enabled, monthly_limit, used, pct, currency) VALUES (?, ?, ?, ?, ?, ?)').run(
@@ -102,18 +112,31 @@ const window = (w: WindowRow): UsageWindow => ({ pct: Math.round(w.pct), resetsA
 
 export function latestSample(account: UsageKey): UsageLatest | null {
   const d = store();
-  const s = d.query('SELECT id, at FROM samples WHERE account = ? ORDER BY at DESC, id DESC LIMIT 1').get(account) as { id: number; at: number } | null;
+  const s = d.query('SELECT id, at FROM samples WHERE account = ? ORDER BY at DESC, id DESC LIMIT 1').get(account) as {
+    id: number;
+    at: number;
+  } | null;
   if (!s) return null;
   const rows = d.query('SELECT * FROM windows WHERE sample = ?').all(s.id) as WindowRow[];
-  const e = d.query('SELECT * FROM extra WHERE sample = ?').get(s.id) as { enabled: number; monthly_limit: number | null; used: number | null; pct: number | null; currency: string | null } | null;
+  const e = d.query('SELECT * FROM extra WHERE sample = ?').get(s.id) as {
+    enabled: number;
+    monthly_limit: number | null;
+    used: number | null;
+    pct: number | null;
+    currency: string | null;
+  } | null;
   const five = rows.find((w) => w.kind === 'five_hour');
   const week = rows.find((w) => w.kind === 'seven_day');
-  const extra: UsageExtra | undefined = e ? { enabled: !!e.enabled, limit: e.monthly_limit, used: e.used, pct: e.pct, currency: e.currency } : undefined;
+  const extra: UsageExtra | undefined = e
+    ? { enabled: !!e.enabled, limit: e.monthly_limit, used: e.used, pct: e.pct, currency: e.currency }
+    : undefined;
   return {
     at: s.at,
     ...(five && { fiveHour: window(five) }),
     ...(week && { week: window(week) }),
-    models: rows.filter((w) => w.kind !== 'five_hour' && w.kind !== 'seven_day').map((w) => ({ name: w.label ?? w.kind, ...window(w) })),
+    models: rows
+      .filter((w) => w.kind !== 'five_hour' && w.kind !== 'seven_day')
+      .map((w) => ({ name: w.label ?? w.kind, ...window(w) })),
     ...(extra && { extra }),
   };
 }
@@ -127,7 +150,11 @@ export function samplesSince(account: UsageKey, since: number) {
        WHERE s.account = ? AND s.at >= ? ORDER BY s.at`,
     )
     .all(account, since) as { at: number; five: number | null; week: number | null }[];
-  return rows.map((r) => ({ at: r.at, ...(r.five != null && { fiveHour: r.five }), ...(r.week != null && { week: r.week }) }));
+  return rows.map((r) => ({
+    at: r.at,
+    ...(r.five != null && { fiveHour: r.five }),
+    ...(r.week != null && { week: r.week }),
+  }));
 }
 
 // Returns true when the row is new; a message id already stored is skipped.
@@ -136,7 +163,20 @@ export function saveCall(c: CallRow) {
     .query(
       'INSERT OR IGNORE INTO calls(id, at, account, provider, chat, model, input, output, cache_write, cache_read, reasoning, guessed) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
     )
-    .run(c.id, c.at, c.account, c.provider ?? 'claude', c.chat, c.model, c.input, c.output, c.cacheWrite, c.cacheRead, c.reasoning ?? 0, c.guessed ? 1 : 0);
+    .run(
+      c.id,
+      c.at,
+      c.account,
+      c.provider ?? 'claude',
+      c.chat,
+      c.model,
+      c.input,
+      c.output,
+      c.cacheWrite,
+      c.cacheRead,
+      c.reasoning ?? 0,
+      c.guessed ? 1 : 0,
+    );
   return r.changes > 0;
 }
 
@@ -183,7 +223,9 @@ export function localDays(days: number, now = Date.now()) {
   const dayOf = d.query(`SELECT strftime('%Y-%m-%d', ? / 1000, 'unixepoch', 'localtime', ?) AS day`);
   const list = Array.from({ length: days }, (_, i) => (dayOf.get(now, `-${days - 1 - i} days`) as { day: string }).day);
   const start = d
-    .query(`SELECT CAST(strftime('%s', ? / 1000, 'unixepoch', 'localtime', 'start of day', ?, 'utc') AS INTEGER) * 1000 AS ms`)
+    .query(
+      `SELECT CAST(strftime('%s', ? / 1000, 'unixepoch', 'localtime', 'start of day', ?, 'utc') AS INTEGER) * 1000 AS ms`,
+    )
     .get(now, `-${days - 1} days`) as { ms: number };
   return { list, since: start.ms };
 }

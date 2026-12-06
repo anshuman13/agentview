@@ -30,24 +30,42 @@ const Notes = z.object({
   id: z.string().describe('The meeting id from the list'),
   summary: z.string().describe('3-6 plain sentences: what was decided and what happens next'),
   doc_url: z.string().describe('Link to the doc that holds the transcript'),
-  room: z.string().nullable().describe('The speaker named after a meeting room (the room microphone), or null when there is none'),
+  room: z
+    .string()
+    .nullable()
+    .describe('The speaker named after a meeting room (the room microphone), or null when there is none'),
   actions: z
-    .array(z.object({
-      title: z.string().describe('Short imperative task, e.g. "Send the rollout slides to Kim"'),
-      context: z.string().describe('One sentence on why, with who asked'),
-      due: z.string().nullable().describe('ISO date (YYYY-MM-DD) when a deadline day was said, a date-time only when a clock time was said, else null'),
-      owner: z.enum(['me', 'maybe', 'nobody']).describe('me: certainly mine; maybe: probably mine; nobody: a follow-up no one took'),
-    }))
+    .array(
+      z.object({
+        title: z.string().describe('Short imperative task, e.g. "Send the rollout slides to Kim"'),
+        context: z.string().describe('One sentence on why, with who asked'),
+        due: z
+          .string()
+          .nullable()
+          .describe(
+            'ISO date (YYYY-MM-DD) when a deadline day was said, a date-time only when a clock time was said, else null',
+          ),
+        owner: z
+          .enum(['me', 'maybe', 'nobody'])
+          .describe('me: certainly mine; maybe: probably mine; nobody: a follow-up no one took'),
+      }),
+    )
     .describe('Follow-ups that are mine, probably mine, or that nobody took; empty when there are none'),
-  others: z.array(z.object({ who: z.string(), what: z.string() })).describe('What other people by name said they would do'),
-  decisions: z.array(z.string()).optional().describe('One short line per decision the meeting made, naming what it is about; empty when none'),
+  others: z
+    .array(z.object({ who: z.string(), what: z.string() }))
+    .describe('What other people by name said they would do'),
+  decisions: z
+    .array(z.string())
+    .optional()
+    .describe('One short line per decision the meeting made, naming what it is about; empty when none'),
 });
 export type MeetingNotes = z.infer<typeof Notes>;
 
 type Pending = { id: string; title: string; starts_at: number; ends_at: number; room_me: number | null };
 
 const tried = (profile: Profile, id: string) => `transcript:${profile}:${id}`;
-const triesOf = (db: Database, profile: Profile, id: string) => (getMeta(db, tried(profile, id)) ?? '0,0').split(',').map(Number);
+const triesOf = (db: Database, profile: Profile, id: string) =>
+  (getMeta(db, tried(profile, id)) ?? '0,0').split(',').map(Number);
 
 // A deadline said as a day lands on that day's morning in local time; Date.parse reads a bare date as UTC midnight.
 export function dueAt(due: string | null) {
@@ -58,10 +76,17 @@ export function dueAt(due: string | null) {
 
 // A meeting whose previous occurrence ended without a transcript (missing, or dismissed with no summary) gets fewer tries.
 function triesFor(db: Database, profile: Profile, m: Pending) {
-  const prev = db.prepare(
-    "SELECT transcript, summary FROM meetings WHERE profile = ? AND deleted = 0 AND id LIKE 'cal:%' AND title = ? AND starts_at < ? AND starts_at >= ? ORDER BY starts_at DESC LIMIT 1",
-  ).get(profile, m.title, m.starts_at, m.starts_at - REPEAT_WITHIN) as { transcript: string | null; summary: string | null } | null;
-  return prev && (prev.transcript === 'missing' || (prev.transcript === 'done' && !prev.summary)) ? REPEAT_TRIES : TRIES;
+  const prev = db
+    .prepare(
+      "SELECT transcript, summary FROM meetings WHERE profile = ? AND deleted = 0 AND id LIKE 'cal:%' AND title = ? AND starts_at < ? AND starts_at >= ? ORDER BY starts_at DESC LIMIT 1",
+    )
+    .get(profile, m.title, m.starts_at, m.starts_at - REPEAT_WITHIN) as {
+    transcript: string | null;
+    summary: string | null;
+  } | null;
+  return prev && (prev.transcript === 'missing' || (prev.transcript === 'done' && !prev.summary))
+    ? REPEAT_TRIES
+    : TRIES;
 }
 
 // Calendar meetings that ended in the last days and are not processed yet, tried at most TRIES times (REPEAT_TRIES after a previous occurrence without one), RETRY apart.
@@ -70,9 +95,11 @@ function triesFor(db: Database, profile: Profile, m: Pending) {
 const WORK_TWIN = "EXISTS (SELECT 1 FROM meetings w WHERE w.profile = 'work' AND w.id = meetings.id AND w.deleted = 0)";
 
 export function dueMeetings(db: Database, profile: Profile, now = Date.now()): Pending[] {
-  const rows = db.prepare(
-    `SELECT id, title, starts_at, ends_at, room_me FROM meetings WHERE profile = ? AND deleted = 0 AND id LIKE 'cal:%' AND people IS NOT '[]' AND (transcript = 'waiting' OR (transcript IS NULL AND (summary IS NULL OR summary = ''))) AND ends_at <= ? AND ends_at >= ? AND (profile <> 'personal' OR NOT ${WORK_TWIN}) ORDER BY ends_at`,
-  ).all(profile, now, now - WITHIN) as Pending[];
+  const rows = db
+    .prepare(
+      `SELECT id, title, starts_at, ends_at, room_me FROM meetings WHERE profile = ? AND deleted = 0 AND id LIKE 'cal:%' AND people IS NOT '[]' AND (transcript = 'waiting' OR (transcript IS NULL AND (summary IS NULL OR summary = ''))) AND ends_at <= ? AND ends_at >= ? AND (profile <> 'personal' OR NOT ${WORK_TWIN}) ORDER BY ends_at`,
+    )
+    .all(profile, now, now - WITHIN) as Pending[];
   return rows.filter((m) => {
     const [count, last] = triesOf(db, profile, m.id);
     return count < triesFor(db, profile, m) && now - last >= RETRY;
@@ -87,7 +114,14 @@ export function markTried(db: Database, profile: Profile, meetings: Pending[], n
     for (const m of meetings) {
       const count = triesOf(db, profile, m.id)[0] + (failed ? 0 : 1);
       setMeta(db, tried(profile, m.id), `${count},${now}`);
-      if (!failed) changes.push({ table: 'meetings', id: m.id, profile, updated_at: now, fields: { transcript: count >= triesFor(db, profile, m) ? 'missing' : 'waiting', tries: count } });
+      if (!failed)
+        changes.push({
+          table: 'meetings',
+          id: m.id,
+          profile,
+          updated_at: now,
+          fields: { transcript: count >= triesFor(db, profile, m) ? 'missing' : 'waiting', tries: count },
+        });
     }
     applyChanges(db, changes);
   })();
@@ -95,10 +129,13 @@ export function markTried(db: Database, profile: Profile, meetings: Pending[], n
 
 // Try counts of meetings that ended before the window are no longer read; the last try came after the meeting ended.
 export function pruneTried(db: Database, now = Date.now()) {
-  db.prepare("DELETE FROM meta WHERE key LIKE 'transcript:%' AND CAST(substr(value, instr(value, ',') + 1) AS INTEGER) < ?").run(now - WITHIN);
+  db.prepare(
+    "DELETE FROM meta WHERE key LIKE 'transcript:%' AND CAST(substr(value, instr(value, ',') + 1) AS INTEGER) < ?",
+  ).run(now - WITHIN);
 }
 
-export const actionId = (meeting: string, title: string) => `meet:${createHash('sha1').update(`${meeting}\n${title.trim().toLowerCase()}`).digest('hex').slice(0, 16)}`;
+export const actionId = (meeting: string, title: string) =>
+  `meet:${createHash('sha1').update(`${meeting}\n${title.trim().toLowerCase()}`).digest('hex').slice(0, 16)}`;
 
 const STATUS = { me: 'open', maybe: 'suggested', nobody: 'unassigned' } as const;
 
@@ -109,15 +146,26 @@ const STATUS = { me: 'open', maybe: 'suggested', nobody: 'unassigned' } as const
 // meeting gets no actions; they belong to work.
 export function saveNotes(db: Database, profile: Profile, found: MeetingNotes[], now = Date.now()) {
   const seen = seenItems(db, profile, now);
-  const row = db.prepare(`SELECT title, ends_at, profile = 'personal' AND ${WORK_TWIN} AS twin FROM meetings WHERE profile = ? AND id = ? AND deleted = 0`);
+  const row = db.prepare(
+    `SELECT title, ends_at, profile = 'personal' AND ${WORK_TWIN} AS twin FROM meetings WHERE profile = ? AND id = ? AND deleted = 0`,
+  );
   const has = db.prepare('SELECT status FROM items WHERE profile = ? AND id = ? AND deleted = 0');
   const changes: Change[] = [];
   for (const n of found) {
     const m = row.get(profile, n.id) as { title: string | null; ends_at: number | null; twin: number } | null;
     if (!m || !n.summary.trim()) continue;
     changes.push({
-      table: 'meetings', id: n.id, profile, updated_at: now,
-      fields: { summary: n.summary.trim(), room: n.room?.trim() || null, others: JSON.stringify(n.others ?? []), transcript: (m.ends_at ?? 0) <= now ? 'done' : 'waiting', ...(n.decisions && { decisions: JSON.stringify(n.decisions.map((d) => d.trim()).filter(Boolean)) }) },
+      table: 'meetings',
+      id: n.id,
+      profile,
+      updated_at: now,
+      fields: {
+        summary: n.summary.trim(),
+        room: n.room?.trim() || null,
+        others: JSON.stringify(n.others ?? []),
+        transcript: (m.ends_at ?? 0) <= now ? 'done' : 'waiting',
+        ...(n.decisions && { decisions: JSON.stringify(n.decisions.map((d) => d.trim()).filter(Boolean)) }),
+      },
     });
     if (m.twin) continue;
     for (const a of n.actions) {
@@ -125,7 +173,8 @@ export function saveNotes(db: Database, profile: Profile, found: MeetingNotes[],
       const id = actionId(n.id, a.title);
       const old = has.get(profile, id) as { status: string | null } | null;
       if (old) {
-        if (a.owner === 'me' && (old.status === 'suggested' || old.status === 'unassigned')) changes.push({ table: 'items', id, profile, updated_at: now, fields: { status: 'open' } });
+        if (a.owner === 'me' && (old.status === 'suggested' || old.status === 'unassigned'))
+          changes.push({ table: 'items', id, profile, updated_at: now, fields: { status: 'open' } });
         continue;
       }
       if (seen.known(id, a.title, null)) continue;
@@ -133,8 +182,20 @@ export function saveNotes(db: Database, profile: Profile, found: MeetingNotes[],
       if (status !== 'unassigned') seen.add(id, a.title, null);
       const due = dueAt(a.due);
       changes.push({
-        table: 'items', id, profile, updated_at: now,
-        fields: { title: a.title.trim(), text: a.context.trim() || null, source: 'action', source_url: n.doc_url || null, people: m.title, at: Number.isFinite(due) ? due : null, status, meeting_id: n.id },
+        table: 'items',
+        id,
+        profile,
+        updated_at: now,
+        fields: {
+          title: a.title.trim(),
+          text: a.context.trim() || null,
+          source: 'action',
+          source_url: n.doc_url || null,
+          people: m.title,
+          at: Number.isFinite(due) ? due : null,
+          status,
+          meeting_id: n.id,
+        },
       });
     }
   }
@@ -144,55 +205,126 @@ export function saveNotes(db: Database, profile: Profile, found: MeetingNotes[],
 // Suggested meeting actions I left for a week leave Today and wait on their meeting as unassigned. A task of mine that went
 // back to review after rolling over stays.
 export function expireSuggested(db: Database, now = Date.now()) {
-  const rows = db.prepare("SELECT id, profile FROM items WHERE deleted = 0 AND status = 'suggested' AND meeting_id IS NOT NULL AND COALESCE(rolls, 0) = 0 AND CAST(COALESCE(json_extract(field_times, '$.status'), updated_at) AS INTEGER) < ?").all(now - EXPIRE) as { id: string; profile: Profile }[];
-  return applyChanges(db, rows.map((r) => ({ table: 'items', id: r.id, profile: r.profile, updated_at: now, fields: { status: 'unassigned' } }))).applied;
+  const rows = db
+    .prepare(
+      "SELECT id, profile FROM items WHERE deleted = 0 AND status = 'suggested' AND meeting_id IS NOT NULL AND COALESCE(rolls, 0) = 0 AND CAST(COALESCE(json_extract(field_times, '$.status'), updated_at) AS INTEGER) < ?",
+    )
+    .all(now - EXPIRE) as { id: string; profile: Profile }[];
+  return applyChanges(
+    db,
+    rows.map((r) => ({
+      table: 'items',
+      id: r.id,
+      profile: r.profile,
+      updated_at: now,
+      fields: { status: 'unassigned' },
+    })),
+  ).applied;
 }
 
 // Meeting actions nobody took for 14 days are dismissed with tags that say so; Restore brings them back as keep-open.
 export function dropStaleUnassigned(db: Database, now = Date.now()) {
-  const rows = db.prepare(`SELECT items.id, items.profile, items.meeting_id, items.tags, meetings.starts_at, CAST(COALESCE(json_extract(items.field_times, '$.status'), items.updated_at) AS INTEGER) AS since
+  const rows = db
+    .prepare(`SELECT items.id, items.profile, items.meeting_id, items.tags, meetings.starts_at, CAST(COALESCE(json_extract(items.field_times, '$.status'), items.updated_at) AS INTEGER) AS since
     FROM items LEFT JOIN meetings ON meetings.profile = items.profile AND meetings.id = items.meeting_id AND meetings.deleted = 0
-    WHERE items.deleted = 0 AND items.status = 'unassigned'`).all() as { id: string; profile: Profile; meeting_id: string | null; tags: string | null; starts_at: number | null; since: number }[];
+    WHERE items.deleted = 0 AND items.status = 'unassigned'`)
+    .all() as {
+    id: string;
+    profile: Profile;
+    meeting_id: string | null;
+    tags: string | null;
+    starts_at: number | null;
+    since: number;
+  }[];
   const key = (r: { profile: string; id: string }) => `${r.profile}:${r.id}`;
-  const due = new Set(dropDue(
-    rows.map((r) => ({ key: key(r), meeting: r.meeting_id ? `${r.profile}:${r.meeting_id}` : null, status: 'unassigned', tags: r.tags, since: r.since })),
-    rows.filter((r) => r.meeting_id).map((r) => ({ key: `${r.profile}:${r.meeting_id}`, title: null, starts_at: r.starts_at })),
-    now,
-  ));
-  return applyChanges(db, rows.filter((r) => due.has(key(r))).map((r): Change => ({
-    table: 'items', id: r.id, profile: r.profile, updated_at: now,
-    fields: { status: 'dismissed', tags: [...new Set([...(r.tags ?? '').split(' ').filter(Boolean), AUTO_DONE, WAS_UNASSIGNED, DROPPED])].join(' ') },
-  }))).applied;
+  const due = new Set(
+    dropDue(
+      rows.map((r) => ({
+        key: key(r),
+        meeting: r.meeting_id ? `${r.profile}:${r.meeting_id}` : null,
+        status: 'unassigned',
+        tags: r.tags,
+        since: r.since,
+      })),
+      rows
+        .filter((r) => r.meeting_id)
+        .map((r) => ({ key: `${r.profile}:${r.meeting_id}`, title: null, starts_at: r.starts_at })),
+      now,
+    ),
+  );
+  return applyChanges(
+    db,
+    rows
+      .filter((r) => due.has(key(r)))
+      .map(
+        (r): Change => ({
+          table: 'items',
+          id: r.id,
+          profile: r.profile,
+          updated_at: now,
+          fields: {
+            status: 'dismissed',
+            tags: [...new Set([...(r.tags ?? '').split(' ').filter(Boolean), AUTO_DONE, WAS_UNASSIGNED, DROPPED])].join(
+              ' ',
+            ),
+          },
+        }),
+      ),
+  ).applied;
 }
 
 // Once: deletes the unassigned personal actions saved before twins were read in work only, since work holds the same actions.
 export function dropTwinActions(db: Database, now = Date.now()) {
   if (getMeta(db, 'twin-actions-dropped')) return 0;
-  const rows = db.prepare(`SELECT items.id FROM items JOIN meetings ON meetings.profile = items.profile AND meetings.id = items.meeting_id WHERE items.profile = 'personal' AND items.deleted = 0 AND items.status = 'unassigned' AND items.source = 'action' AND ${WORK_TWIN}`).all() as { id: string }[];
+  const rows = db
+    .prepare(
+      `SELECT items.id FROM items JOIN meetings ON meetings.profile = items.profile AND meetings.id = items.meeting_id WHERE items.profile = 'personal' AND items.deleted = 0 AND items.status = 'unassigned' AND items.source = 'action' AND ${WORK_TWIN}`,
+    )
+    .all() as { id: string }[];
   return db.transaction(() => {
-    const { applied } = applyChanges(db, rows.map((r): Change => ({ table: 'items', id: r.id, profile: 'personal', updated_at: now, deleted: true, fields: {} })));
+    const { applied } = applyChanges(
+      db,
+      rows.map(
+        (r): Change => ({ table: 'items', id: r.id, profile: 'personal', updated_at: now, deleted: true, fields: {} }),
+      ),
+    );
     setMeta(db, 'twin-actions-dropped', String(now));
     return applied;
   })();
 }
 
-export function saveTranscripts(db: Database, profile: Profile, found: { id: string; doc: string; text: string }[], now = Date.now()) {
-  const put = db.prepare('INSERT OR REPLACE INTO transcripts (profile, id, doc, text, folded, updated_at) VALUES (?, ?, ?, ?, ?, ?)');
+export function saveTranscripts(
+  db: Database,
+  profile: Profile,
+  found: { id: string; doc: string; text: string }[],
+  now = Date.now(),
+) {
+  const put = db.prepare(
+    'INSERT OR REPLACE INTO transcripts (profile, id, doc, text, folded, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
+  );
   db.transaction(() => found.forEach((t) => put.run(profile, t.id, t.doc, t.text, t.text.toLowerCase(), now)))();
 }
 
 export function transcriptText(db: Database, profile: Profile, id: string) {
-  const row = db.prepare('SELECT text FROM transcripts WHERE profile = ? AND id = ?').get(profile, id) as { text: string } | null;
+  const row = db.prepare('SELECT text FROM transcripts WHERE profile = ? AND id = ?').get(profile, id) as {
+    text: string;
+  } | null;
   return row ? readable(row.text) : null;
 }
 
 // Meetings whose transcript holds every word, newest first, with a stretch around the first hit; only the profile's when given.
 export function searchTranscripts(db: Database, query: string, profile?: Profile, limit = 50) {
-  const words = query.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean).slice(0, 10);
+  const words = query
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean)
+    .slice(0, 10);
   if (!words.length) return [];
-  const rows = db.prepare(
-    `SELECT t.profile, t.id, t.text FROM transcripts t JOIN meetings m ON m.profile = t.profile AND m.id = t.id AND m.deleted = 0 WHERE ${profile ? 't.profile = ? AND ' : ''}${words.map(() => 'instr(t.folded, ?) > 0').join(' AND ')} ORDER BY m.starts_at DESC LIMIT ?`,
-  ).all(...(profile ? [profile] : []), ...words, limit) as { profile: Profile; id: string; text: string }[];
+  const rows = db
+    .prepare(
+      `SELECT t.profile, t.id, t.text FROM transcripts t JOIN meetings m ON m.profile = t.profile AND m.id = t.id AND m.deleted = 0 WHERE ${profile ? 't.profile = ? AND ' : ''}${words.map(() => 'instr(t.folded, ?) > 0').join(' AND ')} ORDER BY m.starts_at DESC LIMIT ?`,
+    )
+    .all(...(profile ? [profile] : []), ...words, limit) as { profile: Profile; id: string; text: string }[];
   return rows.map((r) => ({ profile: r.profile, id: r.id, snippet: snippet(words, plain(r.text)) }));
 }
 
@@ -213,20 +345,32 @@ export function readable(text: string) {
     .replace(/\u0000(\d+)\u0000/g, (_, i: string) => kept[Number(i)]);
 }
 
-const formatLines = (instructions: string) => (instructions.trim() ? [`Write the summary to this brief: ${instructions.trim().slice(0, 1000)}`] : []);
+const formatLines = (instructions: string) =>
+  instructions.trim() ? [`Write the summary to this brief: ${instructions.trim().slice(0, 1000)}`] : [];
 
 // What each ended meeting asks of the reader, with the actions already recorded for it.
 export function transcriptPrompt(db: Database, profile: Profile, meetings: Pending[], instructions: string) {
-  const known = db.prepare("SELECT title, text, status FROM items WHERE profile = ? AND meeting_id = ? AND deleted = 0");
+  const known = db.prepare(
+    'SELECT title, text, status FROM items WHERE profile = ? AND meeting_id = ? AND deleted = 0',
+  );
   return [
     'These meetings on my primary Google Calendar have ended:',
     ...meetings.flatMap((m) => {
-      const old = (known.all(profile, m.id) as { title: string | null; text: string | null; status: string }[]).filter((a) => a.title?.trim() || a.text?.trim());
+      const old = (known.all(profile, m.id) as { title: string | null; text: string | null; status: string }[]).filter(
+        (a) => a.title?.trim() || a.text?.trim(),
+      );
       return [
         `- id ${m.id}, Google Calendar event id ${m.id.slice(4)}: "${m.title}" ${new Date(m.starts_at).toISOString()} to ${new Date(m.ends_at).toISOString()}`,
-        ...(m.room_me === 1 ? ['  I was on the room microphone in this meeting: the speaker named after the room is me.'] : []),
+        ...(m.room_me === 1
+          ? ['  I was on the room microphone in this meeting: the speaker named after the room is me.']
+          : []),
         ...(m.room_me === 0 ? ['  I was not on the room microphone in this meeting.'] : []),
-        ...(old.length ? ['  Actions already recorded for it; when you find the same action again, use exactly this title:', ...old.map((a) => `  - ${shownTitle(a)}`)] : []),
+        ...(old.length
+          ? [
+              '  Actions already recorded for it; when you find the same action again, use exactly this title:',
+              ...old.map((a) => `  - ${shownTitle(a)}`),
+            ]
+          : []),
       ];
     }),
     '',
@@ -247,21 +391,31 @@ export function transcriptPrompt(db: Database, profile: Profile, meetings: Pendi
 }
 
 const readSavedTool = (root: string) =>
-  tool('read_saved_output', 'Read a tool output that was too large and was saved to a file, 30000 characters at a time.', { path: z.string(), offset: z.number().int().min(0).optional() }, async (a) => {
-    try {
-      return { content: [{ type: 'text' as const, text: readSaved(root, a.path, a.offset) }] };
-    } catch (err) {
-      return { content: [{ type: 'text' as const, text: errText(err) }], isError: true };
-    }
-  });
+  tool(
+    'read_saved_output',
+    'Read a tool output that was too large and was saved to a file, 30000 characters at a time.',
+    { path: z.string(), offset: z.number().int().min(0).optional() },
+    async (a) => {
+      try {
+        return { content: [{ type: 'text' as const, text: readSaved(root, a.path, a.offset) }] };
+      } catch (err) {
+        return { content: [{ type: 'text' as const, text: errText(err) }], isError: true };
+      }
+    },
+  );
 
 // Asks Claude to read the transcript in the Gemini doc attached to each meeting's event and saves what it finds.
 async function readTranscripts(db: Database, profile: Profile, meetings: Pending[], now: number, instructions = '') {
   const found: MeetingNotes[] = [];
-  const save = tool('save_meeting_notes', 'Save the summary and my actions for one meeting.', Notes.shape, async (a) => {
-    found.push(a);
-    return { content: [{ type: 'text', text: 'saved' }] };
-  });
+  const save = tool(
+    'save_meeting_notes',
+    'Save the summary and my actions for one meeting.',
+    Notes.shape,
+    async (a) => {
+      found.push(a);
+      return { content: [{ type: 'text', text: 'saved' }] };
+    },
+  );
   const dir = configDir(ACCOUNT_OF[profile]);
   const root = dir ?? path.join(os.homedir(), '.claude');
   const docs = docReader(root);
@@ -290,10 +444,15 @@ async function readTranscripts(db: Database, profile: Profile, meetings: Pending
   const mine = found.filter((n) => ids.has(n.id) && n.summary.trim());
   // A run that hit the turn limit keeps the notes it saved before it stopped.
   if (failure && !mine.length) throw new Error(`Transcript import ended with ${failure}`);
-  saveTranscripts(db, profile, mine.flatMap((n) => {
-    const t = docs.textFor(n.doc_url, mine.length === 1);
-    return t ? [{ id: n.id, ...t }] : [];
-  }), now);
+  saveTranscripts(
+    db,
+    profile,
+    mine.flatMap((n) => {
+      const t = docs.textFor(n.doc_url, mine.length === 1);
+      return t ? [{ id: n.id, ...t }] : [];
+    }),
+    now,
+  );
   return { saved: saveNotes(db, profile, mine, now), found: new Set(mine.map((n) => n.id)) };
 }
 
@@ -304,9 +463,15 @@ const lock = (profile: Profile) => `transcripts:${profile}`;
 
 // The manual sync for one meeting, at any time after it started, replacing an earlier summary.
 export async function syncTranscript(db: Database, profile: Profile, id: string, now = Date.now(), instructions = '') {
-  const m = db.prepare("SELECT id, title, starts_at, ends_at, room_me FROM meetings WHERE profile = ? AND id = ? AND deleted = 0 AND id LIKE 'cal:%'").get(profile, id) as Pending | null;
+  const m = db
+    .prepare(
+      "SELECT id, title, starts_at, ends_at, room_me FROM meetings WHERE profile = ? AND id = ? AND deleted = 0 AND id LIKE 'cal:%'",
+    )
+    .get(profile, id) as Pending | null;
   if (!m) throw new NotFound('No calendar meeting with that id');
-  return once(`${profile}:${id}`, () => serial(lock(profile), async () => (await readTranscripts(db, profile, [m], now, instructions)).saved));
+  return once(`${profile}:${id}`, () =>
+    serial(lock(profile), async () => (await readTranscripts(db, profile, [m], now, instructions)).saved),
+  );
 }
 
 // Each profile and step logs its own failure, so one that throws does not skip the rest of the tick.
@@ -319,25 +484,36 @@ async function step(name: string, fn: () => unknown) {
 }
 
 export function startTranscripts(db: () => Database, every = 5 * MIN) {
-  loop('transcripts', every, async () => {
-    for (const profile of Object.keys(ACCOUNT_OF) as Profile[]) {
-      await step(`transcripts ${profile}`, () => serial(lock(profile), async () => {
-        // A few at a time, so a backlog after a weekend never runs past the turn limit on every try.
-        const due = dueMeetings(db(), profile).slice(0, 5);
-        if (!due.length) return;
-        try {
-          const { found } = await readTranscripts(db(), profile, due, Date.now());
-          markTried(db(), profile, due.filter((m) => !found.has(m.id)));
-          if (found.size) console.log(`transcripts ${profile}: ${found.size} meetings summarized`);
-        } catch (err) {
-          markTried(db(), profile, due, Date.now(), isLimited(ACCOUNT_OF[profile]));
-          console.error(`transcripts ${profile}:`, errText(err));
-        }
-      }));
-    }
-    await step('expire suggested', () => expireSuggested(db()));
-    await step('drop stale unassigned', () => dropStaleUnassigned(db()));
-    await step('prune tries', () => pruneTried(db()));
-    await step('wiki updates', () => proposeWikiUpdates(db()));
-  }, true);
+  loop(
+    'transcripts',
+    every,
+    async () => {
+      for (const profile of Object.keys(ACCOUNT_OF) as Profile[]) {
+        await step(`transcripts ${profile}`, () =>
+          serial(lock(profile), async () => {
+            // A few at a time, so a backlog after a weekend never runs past the turn limit on every try.
+            const due = dueMeetings(db(), profile).slice(0, 5);
+            if (!due.length) return;
+            try {
+              const { found } = await readTranscripts(db(), profile, due, Date.now());
+              markTried(
+                db(),
+                profile,
+                due.filter((m) => !found.has(m.id)),
+              );
+              if (found.size) console.log(`transcripts ${profile}: ${found.size} meetings summarized`);
+            } catch (err) {
+              markTried(db(), profile, due, Date.now(), isLimited(ACCOUNT_OF[profile]));
+              console.error(`transcripts ${profile}:`, errText(err));
+            }
+          }),
+        );
+      }
+      await step('expire suggested', () => expireSuggested(db()));
+      await step('drop stale unassigned', () => dropStaleUnassigned(db()));
+      await step('prune tries', () => pruneTried(db()));
+      await step('wiki updates', () => proposeWikiUpdates(db()));
+    },
+    true,
+  );
 }

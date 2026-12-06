@@ -12,7 +12,8 @@ type Msg<T extends ClientMessage['type']> = Extract<ClientMessage, { type: T }>;
 
 const shortId = (id: unknown) => (typeof id === 'string' ? id.slice(0, 64) : undefined);
 
-const notSent = (chat: AgentSession, sent: Promise<unknown>) => void sent.catch((err) => chat.system(`Not sent: ${errText(err)}`, true));
+const notSent = (chat: AgentSession, sent: Promise<unknown>) =>
+  void sent.catch((err) => chat.system(`Not sent: ${errText(err)}`, true));
 
 function promptCommand(chat: AgentSession, msg: Msg<'prompt'>) {
   if (typeof msg.text !== 'string') return;
@@ -88,7 +89,12 @@ export function command(chat: AgentSession, msg: ClientMessage): Promise<unknown
     case 'set_dirs':
       return chat.setDirs(Array.isArray(msg.dirs) ? msg.dirs.map(String) : []);
     case 'review':
-      return chat.review.act(String(msg.id), msg.action === 'undo' ? 'undo' : 'keep', typeof msg.file === 'string' ? msg.file : undefined, typeof msg.hunk === 'number' ? msg.hunk : undefined);
+      return chat.review.act(
+        String(msg.id),
+        msg.action === 'undo' ? 'undo' : 'keep',
+        typeof msg.file === 'string' ? msg.file : undefined,
+        typeof msg.hunk === 'number' ? msg.hunk : undefined,
+      );
     case 'run':
       return chat.runControl(String(msg.run), msg.op);
     case 'tries_send':

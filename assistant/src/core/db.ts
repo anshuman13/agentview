@@ -116,7 +116,14 @@ const columnsOf = (db: Database, table: string) =>
 
 function addRepliesColumns(db: Database) {
   const existing = columnsOf(db, 'replies');
-  const added = ['edited INTEGER', 'claims TEXT', 'thread TEXT', 'tries INTEGER', 'draft_text TEXT', 'skip_reason TEXT'];
+  const added = [
+    'edited INTEGER',
+    'claims TEXT',
+    'thread TEXT',
+    'tries INTEGER',
+    'draft_text TEXT',
+    'skip_reason TEXT',
+  ];
   for (const column of added) {
     if (!existing.has(column.split(' ')[0])) db.exec(`ALTER TABLE replies ADD COLUMN ${column}`);
   }
@@ -142,7 +149,10 @@ function createLookupIndexes(db: Database) {
 }
 
 function createSearchIndexes(db: Database) {
-  for (const [fts, table, cols] of [['facts_fts', 'facts', ['text', 'sources']], ['pages_fts', 'pages', ['title', 'summary']]] as const) {
+  for (const [fts, table, cols] of [
+    ['facts_fts', 'facts', ['text', 'sources']],
+    ['pages_fts', 'pages', ['title', 'summary']],
+  ] as const) {
     db.transaction(() => {
       const have = columnsOf(db, fts);
       if (have.size && (have.size !== cols.length || cols.some((c) => !have.has(c)))) {
@@ -153,10 +163,18 @@ function createSearchIndexes(db: Database) {
       const list = cols.join(', ');
       const old = cols.map((c) => `old.${c}`).join(', ');
       const next = cols.map((c) => `new.${c}`).join(', ');
-      db.exec(`CREATE VIRTUAL TABLE IF NOT EXISTS ${fts} USING fts5(${list}, content='${table}', tokenize='unicode61 remove_diacritics 2')`);
-      db.exec(`CREATE TRIGGER IF NOT EXISTS ${fts}_ai AFTER INSERT ON ${table} BEGIN INSERT INTO ${fts}(rowid, ${list}) VALUES (new.rowid, ${next}); END`);
-      db.exec(`CREATE TRIGGER IF NOT EXISTS ${fts}_ad AFTER DELETE ON ${table} BEGIN INSERT INTO ${fts}(${fts}, rowid, ${list}) VALUES ('delete', old.rowid, ${old}); END`);
-      db.exec(`CREATE TRIGGER IF NOT EXISTS ${fts}_au AFTER UPDATE ON ${table} BEGIN INSERT INTO ${fts}(${fts}, rowid, ${list}) VALUES ('delete', old.rowid, ${old}); INSERT INTO ${fts}(rowid, ${list}) VALUES (new.rowid, ${next}); END`);
+      db.exec(
+        `CREATE VIRTUAL TABLE IF NOT EXISTS ${fts} USING fts5(${list}, content='${table}', tokenize='unicode61 remove_diacritics 2')`,
+      );
+      db.exec(
+        `CREATE TRIGGER IF NOT EXISTS ${fts}_ai AFTER INSERT ON ${table} BEGIN INSERT INTO ${fts}(rowid, ${list}) VALUES (new.rowid, ${next}); END`,
+      );
+      db.exec(
+        `CREATE TRIGGER IF NOT EXISTS ${fts}_ad AFTER DELETE ON ${table} BEGIN INSERT INTO ${fts}(${fts}, rowid, ${list}) VALUES ('delete', old.rowid, ${old}); END`,
+      );
+      db.exec(
+        `CREATE TRIGGER IF NOT EXISTS ${fts}_au AFTER UPDATE ON ${table} BEGIN INSERT INTO ${fts}(${fts}, rowid, ${list}) VALUES ('delete', old.rowid, ${old}); INSERT INTO ${fts}(rowid, ${list}) VALUES (new.rowid, ${next}); END`,
+      );
       if (fresh) db.exec(`INSERT INTO ${fts}(${fts}) VALUES ('rebuild')`);
     })();
   }
@@ -199,8 +217,10 @@ export function stmt(db: Database, sql: string): Statement {
 }
 
 export function nextVersion(db: Database): number {
-  const result = stmt(db, 'UPDATE meta SET value = CAST(CAST(value AS INTEGER) + 1 AS TEXT) WHERE key = ? RETURNING CAST(value AS INTEGER) AS value')
-    .get('version') as { value: number } | undefined;
+  const result = stmt(
+    db,
+    'UPDATE meta SET value = CAST(CAST(value AS INTEGER) + 1 AS TEXT) WHERE key = ? RETURNING CAST(value AS INTEGER) AS value',
+  ).get('version') as { value: number } | undefined;
 
   if (result) {
     return result.value;
@@ -209,16 +229,24 @@ export function nextVersion(db: Database): number {
   throw new Error('Failed to update version');
 }
 
-export const getMeta = (db: Database, key: string) => (stmt(db, 'SELECT value FROM meta WHERE key = ?').get(key) as { value: string } | null)?.value ?? null;
-export const setMeta = (db: Database, key: string, value: string) => stmt(db, 'INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)').run(key, value);
+export const getMeta = (db: Database, key: string) =>
+  (stmt(db, 'SELECT value FROM meta WHERE key = ?').get(key) as { value: string } | null)?.value ?? null;
+export const setMeta = (db: Database, key: string, value: string) =>
+  stmt(db, 'INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)').run(key, value);
 export const deleteMeta = (db: Database, key: string) => stmt(db, 'DELETE FROM meta WHERE key = ?').run(key);
 
 // Drops the meta keys under prefix whose value, a time in ms, is older than before.
 export function pruneMeta(db: Database, prefix: string, before: number) {
-  stmt(db, "DELETE FROM meta WHERE substr(key, 1, length(?)) = ? AND CAST(value AS INTEGER) < ?").run(prefix, prefix, before);
+  stmt(db, 'DELETE FROM meta WHERE substr(key, 1, length(?)) = ? AND CAST(value AS INTEGER) < ?').run(
+    prefix,
+    prefix,
+    before,
+  );
 }
 
 export function currentVersion(db: Database): number {
-  const row = db.prepare('SELECT CAST(value AS INTEGER) as value FROM meta WHERE key = ?').get('version') as { value: number } | undefined;
+  const row = db.prepare('SELECT CAST(value AS INTEGER) as value FROM meta WHERE key = ?').get('version') as
+    | { value: number }
+    | undefined;
   return row ? row.value : 0;
 }

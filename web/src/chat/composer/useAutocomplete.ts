@@ -22,7 +22,11 @@ export function useAutocomplete(text: string, caret: number) {
   const chatQ = chatQuery(trigger);
   const items = useMemo(() => {
     if (!trigger || trigger.kind === 'shell' || popKey === dismissed) return [];
-    if (chatQ !== null) return rankChats(chats.filter((c) => c.sessionId !== getState().session.sessionId), chatQ);
+    if (chatQ !== null)
+      return rankChats(
+        chats.filter((c) => c.sessionId !== getState().session.sessionId),
+        chatQ,
+      );
     return trigger.kind === 'command' ? rankCommands(commands, trigger.query) : rankFiles(files, trigger.query);
   }, [trigger, popKey, dismissed, commands, files, chats, chatQ]);
 
@@ -30,7 +34,12 @@ export function useAutocomplete(text: string, caret: number) {
     if (trigger?.kind !== 'file' || !cwd) return;
     let live = true;
     setFiles(fileCache.get(cwd) ?? []);
-    listFiles().then((f: string[]) => { fileCache.set(cwd, f); if (live) setFiles(f); }).catch(() => {});
+    listFiles()
+      .then((f: string[]) => {
+        fileCache.set(cwd, f);
+        if (live) setFiles(f);
+      })
+      .catch(() => {});
     return () => void (live = false);
   }, [trigger?.kind, cwd]);
 
@@ -38,7 +47,11 @@ export function useAutocomplete(text: string, caret: number) {
   useEffect(() => {
     if (!wantChats) return;
     let live = true;
-    fetchSavedSessions().then((l: SavedSession[]) => { if (live && Array.isArray(l)) setChats(l); }).catch(() => {});
+    fetchSavedSessions()
+      .then((l: SavedSession[]) => {
+        if (live && Array.isArray(l)) setChats(l);
+      })
+      .catch(() => {});
     return () => void (live = false);
   }, [wantChats]);
 
@@ -55,8 +68,13 @@ export function useAutocomplete(text: string, caret: number) {
     const r = anchor.getBoundingClientRect();
     el.style.left = `${r.left}px`;
     el.style.width = `${r.width}px`;
-    if (r.top - 8 >= el.offsetHeight) { el.style.bottom = `${window.innerHeight - r.top + 4}px`; el.style.top = ''; }
-    else { el.style.top = `${r.bottom + 4}px`; el.style.bottom = ''; }
+    if (r.top - 8 >= el.offsetHeight) {
+      el.style.bottom = `${window.innerHeight - r.top + 4}px`;
+      el.style.top = '';
+    } else {
+      el.style.top = `${r.bottom + 4}px`;
+      el.style.bottom = '';
+    }
   }, [items]);
 
   return { at, trigger, shell, popKey, items, open: items.length > 0, sel, setSel, setDismissed, card, pop };

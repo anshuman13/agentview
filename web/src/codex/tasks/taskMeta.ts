@@ -36,16 +36,38 @@ export function taskMetaParts(row: ItemRow, titles?: Titles) {
   const isDone = row.status === 'done';
   const checks = checkItems(row.text);
   const first = isRepeat(row.text) ? '' : firstLine(row.text);
-  const extra = isRepeat(row.text) ? 'Repeats' : checks.length > 0 ? `${checks.filter((c) => c.done).length}/${checks.length}` : !isDone && row.priority === 3 ? 'High' : !isDone && row.priority === 2 ? 'Medium' : '';
-  const preview = row.status === 'note' && !checks.length && !row.people?.trim() && !/^https?:\/\/\S+$/.test(first) ? first : '';
-  const origin = titles && (row.status === 'open' || row.status === 'suggested') ? taskOrigin({ meeting: row.meeting_id ? `${row.profile}:${row.meeting_id}` : null, source: row.source, people: row.people }, titles) : '';
+  const extra = isRepeat(row.text)
+    ? 'Repeats'
+    : checks.length > 0
+      ? `${checks.filter((c) => c.done).length}/${checks.length}`
+      : !isDone && row.priority === 3
+        ? 'High'
+        : !isDone && row.priority === 2
+          ? 'Medium'
+          : '';
+  const preview =
+    row.status === 'note' && !checks.length && !row.people?.trim() && !/^https?:\/\/\S+$/.test(first) ? first : '';
+  const origin =
+    titles && (row.status === 'open' || row.status === 'suggested')
+      ? taskOrigin(
+          {
+            meeting: row.meeting_id ? `${row.profile}:${row.meeting_id}` : null,
+            source: row.source,
+            people: row.people,
+          },
+          titles,
+        )
+      : '';
   return { extra, preview, origin };
 }
 
 // A done task the done check closed: "Closed by Codex · <reason>" and the evidence link, for its row in Done and its page.
 // An open one whose done verdict the evidence rule turned down: "Maybe done · <reason>" and the link.
 export function closedMeta(row: ItemRow): { text: string; url: string | null } | null {
-  const c = row.status === 'done' || row.status === 'dismissed' ? closedByCodex(row.tags, row.text) : maybeDone(row.tags, row.text);
+  const c =
+    row.status === 'done' || row.status === 'dismissed'
+      ? closedByCodex(row.tags, row.text)
+      : maybeDone(row.tags, row.text);
   return c ? { text: c.reason ? `${c.label} · ${c.reason}` : c.label, url: c.url } : null;
 }
 
@@ -59,16 +81,30 @@ export function dueText(row: ItemRow, now: number, inDay?: boolean) {
 }
 
 // A Today task row's title and meta: Untitled for a blank title; an overdue row shows its due text ("3d late"), others the risk note or clock and origin.
-export function todayTaskText(r: ItemRow, late: boolean, risk: string | undefined, parts: { extra?: string; origin?: string }, now: number) {
+export function todayTaskText(
+  r: ItemRow,
+  late: boolean,
+  risk: string | undefined,
+  parts: { extra?: string; origin?: string },
+  now: number,
+) {
   const due = atTime(r.at);
   const meta = [due != null && hasTime(due) ? clock(due) : '', parts.extra, parts.origin].filter(Boolean).join(' · ');
-  return { title: taskTitle(r), due: late ? dueText(r, now) : null, meta: late ? undefined : risk ?? (meta || undefined) };
+  return {
+    title: taskTitle(r),
+    due: late ? dueText(r, now) : null,
+    meta: late ? undefined : (risk ?? (meta || undefined)),
+  };
 }
 
 // What a task row shows apart from its text: done or note, whether selection can pick it, days late, the due text and its class
 // (late when past, today when due today; overdue marks a past time today for screen readers), the badge, the snooze target and
 // which swipes it gets (pick: none, delete: only delete for notes and done rows, full: done, snooze and delete).
-export function taskRowState(row: ItemRow, now: number, opts: { inDay?: boolean; today?: { late: boolean }; picking?: boolean } = {}) {
+export function taskRowState(
+  row: ItemRow,
+  now: number,
+  opts: { inDay?: boolean; today?: { late: boolean }; picking?: boolean } = {},
+) {
   const at = atTime(row.at);
   const isDone = row.status === 'done' || row.status === 'dismissed';
   const isNote = row.status === 'note';
@@ -78,5 +114,16 @@ export function taskRowState(row: ItemRow, now: number, opts: { inDay?: boolean;
   const dueClass = past ? 'as-due late' : late === 0 ? 'as-due today' : 'as-due';
   const badge: 'late' | 'review' | null = opts.today?.late ? 'late' : row.status === 'suggested' ? 'review' : null;
   const swipe: 'pick' | 'delete' | 'full' = opts.picking ? 'pick' : isNote || isDone ? 'delete' : 'full';
-  return { isDone, isNote, pickable: !isDone && !isNote, late, due, dueClass, overdue: past && late <= 0, badge, later: nextNine(new Date(Math.max(at ?? 0, now)), row.profile), swipe };
+  return {
+    isDone,
+    isNote,
+    pickable: !isDone && !isNote,
+    late,
+    due,
+    dueClass,
+    overdue: past && late <= 0,
+    badge,
+    later: nextNine(new Date(Math.max(at ?? 0, now)), row.profile),
+    swipe,
+  };
 }

@@ -18,14 +18,28 @@ describe('review findings', () => {
   it('reads a ReportFindings call and drops what it cannot place', () => {
     const list = parseFindings({
       findings: [
-        { file: 'a.ts', line: 3, summary: 'Off by one', failure_scenario: 'empty list crashes', verdict: 'CONFIRMED', category: 'correctness' },
+        {
+          file: 'a.ts',
+          line: 3,
+          summary: 'Off by one',
+          failure_scenario: 'empty list crashes',
+          verdict: 'CONFIRMED',
+          category: 'correctness',
+        },
         { file: 'b.ts', line: 'x', short_summary: 'No summary field' },
         { file: '', line: 1, summary: 'no file' },
         null,
       ],
     });
     expect(list).toEqual([
-      { file: 'a.ts', line: 3, summary: 'Off by one', failure: 'empty list crashes', category: 'correctness', verdict: 'CONFIRMED' },
+      {
+        file: 'a.ts',
+        line: 3,
+        summary: 'Off by one',
+        failure: 'empty list crashes',
+        category: 'correctness',
+        verdict: 'CONFIRMED',
+      },
       { file: 'b.ts', line: 1, summary: 'No summary field' },
     ]);
     expect(parseFindings({})).toEqual([]);
@@ -38,7 +52,7 @@ describe('review findings', () => {
     expect((await saveFindings('/r', '7', [a, b])).findings).toEqual([a, b]);
     expect((await dismissFinding('/r', '7', findingKey(a)))?.findings).toEqual([b]);
     expect((await saveFindings('/r', '7', [a, b])).findings).toEqual([b]);
-    expect((await getFindings('/r', 'local'))).toBeNull();
+    expect(await getFindings('/r', 'local')).toBeNull();
     expect((await getFindings('/r', '7'))?.findings).toEqual([b]);
   });
 });

@@ -19,7 +19,11 @@ export class Host {
   private waiting = new Map<number, Reply>();
   private spawned = 0;
 
-  constructor(private port: number, private project: string, private on: { push: (l: Push) => void; up: () => void; down: () => void }) {
+  constructor(
+    private port: number,
+    private project: string,
+    private on: { push: (l: Push) => void; up: () => void; down: () => void },
+  ) {
     this.connect();
   }
 
@@ -86,7 +90,13 @@ export class Host {
       mkdirSync(logs, { recursive: true });
       const log = openSync(path.join(logs, 'host.log'), 'a');
       try {
-        Bun.spawn([process.execPath, MAIN, this.project], { detached: true, stdin: 'ignore', stdout: log, stderr: log, env: { ...process.env, PORT: String(this.port) } }).unref();
+        Bun.spawn([process.execPath, MAIN, this.project], {
+          detached: true,
+          stdin: 'ignore',
+          stdout: log,
+          stderr: log,
+          env: { ...process.env, PORT: String(this.port) },
+        }).unref();
       } finally {
         closeSync(log);
       }

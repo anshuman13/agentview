@@ -16,7 +16,11 @@ export class EventLog {
   private index = new EventIndex(() => this.state.events);
   private orphans = new Set<string>();
 
-  constructor(private state: ServerState, private emit: (m: ServerMessage) => void, private push: (ev: ChatEvent) => void) {}
+  constructor(
+    private state: ServerState,
+    private emit: (m: ServerMessage) => void,
+    private push: (ev: ChatEvent) => void,
+  ) {}
 
   add(ev: ChatEvent) {
     this.state.events.push(ev);

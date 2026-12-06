@@ -4,7 +4,15 @@ import { Icon } from './Icon';
 import { cx } from './util';
 
 // look="line" is the design language's empty state: one 13px muted line and at most one action (icon and hint unused).
-export function EmptyState({ icon, area, title, hint, action, size = 'md', look }: {
+export function EmptyState({
+  icon,
+  area,
+  title,
+  hint,
+  action,
+  size = 'md',
+  look,
+}: {
   look?: 'line';
   icon?: string;
   area?: string;
@@ -13,11 +21,24 @@ export function EmptyState({ icon, area, title, hint, action, size = 'md', look 
   action?: ReactNode;
   size?: 'sm' | 'md';
 }) {
-  if (look === 'line') return <div className="ui-empty-line">{title}{action}</div>;
+  if (look === 'line')
+    return (
+      <div className="ui-empty-line">
+        {title}
+        {action}
+      </div>
+    );
   const hue = area ? areaVar(area) : null;
   return (
     <div className={cx('ui-empty', `ui-empty-${size}`)}>
-      {icon && <span className={cx('ui-empty-icon', !!hue && 'tint')} style={hue ? { '--h': hue } as CSSProperties : undefined}><Icon name={icon} /></span>}
+      {icon && (
+        <span
+          className={cx('ui-empty-icon', !!hue && 'tint')}
+          style={hue ? ({ '--h': hue } as CSSProperties) : undefined}
+        >
+          <Icon name={icon} />
+        </span>
+      )}
       <div className="ui-empty-title">{title}</div>
       {hint && <div className="ui-empty-hint">{hint}</div>}
       {action}
@@ -30,7 +51,15 @@ export function SearchBox({ value, onChange, label }: { value: string; onChange:
   return (
     <label className="page-search">
       <Icon name="search" small />
-      <input type="search" enterKeyHint="search" value={value} placeholder={label} aria-label={label} onChange={(e) => onChange(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && onChange('')} />
+      <input
+        type="search"
+        enterKeyHint="search"
+        value={value}
+        placeholder={label}
+        aria-label={label}
+        onChange={(e) => onChange(e.target.value)}
+        onKeyDown={(e) => e.key === 'Escape' && onChange('')}
+      />
     </label>
   );
 }

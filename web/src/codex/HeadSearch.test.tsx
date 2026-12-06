@@ -7,21 +7,42 @@ import type { ItemRow } from './data/sync';
 const rows = [
   { id: 'a', profile: 'work', title: 'Book the vet', text: '', status: 'open', at: null, updated_at: 1, deleted: 0 },
   { id: 'b', profile: 'work', title: 'Vet invoice', text: '', status: 'done', at: null, updated_at: 2, deleted: 0 },
-  { id: 'c', profile: 'work', title: 'Ship the release', text: '', status: 'open', at: null, updated_at: 3, deleted: 0 },
+  {
+    id: 'c',
+    profile: 'work',
+    title: 'Ship the release',
+    text: '',
+    status: 'open',
+    at: null,
+    updated_at: 3,
+    deleted: 0,
+  },
 ] as unknown as ItemRow[];
 const meetings = [{ id: 'm', profile: 'work', title: 'Vet visit', starts_at: 1, deleted: 0 }];
 const view = { list: 'tasks', query: '' };
 
-vi.mock('./data', () => ({ ...data, useAssistantData: () => ({ items: rows, facts: [], pages: [], jobs: [], meetings }), useCodex: () => ({ meetings }), useAssistantStore: () => ({}) }));
+vi.mock('./data', () => ({
+  ...data,
+  useAssistantData: () => ({ items: rows, facts: [], pages: [], jobs: [], meetings }),
+  useCodex: () => ({ meetings }),
+  useAssistantStore: () => ({}),
+}));
 vi.mock('./meetings/list/useTranscriptHits', () => ({ useTranscriptHits: () => new Map() }));
 const realView = await import('./view');
-vi.mock('./view', () => ({ ...realView, useView: () => ({ filter: 'all', list: view.list }), takeSearchQuery: () => view.query }));
+vi.mock('./view', () => ({
+  ...realView,
+  useView: () => ({ filter: 'all', list: view.list }),
+  takeSearchQuery: () => view.query,
+}));
 
 const { HEAD_CLOSED, HeadLayer, headSearch } = await import('./HeadSearch');
 const { CodexHead } = await import('./CodexHead');
 const { Search } = await import('./Search');
 
-const layer = (query: string) => renderToStaticMarkup(<HeadLayer state={{ query, open: true }} send={() => {}} field={createRef()} layer={createRef()} top={0} />);
+const layer = (query: string) =>
+  renderToStaticMarkup(
+    <HeadLayer state={{ query, open: true }} send={() => {}} field={createRef()} layer={createRef()} top={0} />,
+  );
 const total = (html: string) => html.match(/All<span class="seg-count">(\d+)<\/span>/)?.[1];
 
 describe('Header search', () => {
@@ -45,7 +66,8 @@ describe('Header search', () => {
   });
 
   it('puts the field in a header without its own search, but not on the Search page', () => {
-    const head = (search?: string) => renderToStaticMarkup(<CodexHead title="Tasks" onMenu={() => {}} search={search} />);
+    const head = (search?: string) =>
+      renderToStaticMarkup(<CodexHead title="Tasks" onMenu={() => {}} search={search} />);
     expect(head()).toContain('aria-label="Search everything"');
     expect(head('field')).not.toContain('Search everything');
     view.list = 'search';

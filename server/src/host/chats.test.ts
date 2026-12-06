@@ -8,17 +8,30 @@ import { Runs } from '../session/build/runs.js';
 const mocks = { runs: new Runs() };
 const realRegistry = { ...registry };
 
-vi.mock('./listing.js', () => ({ runs: mocks.runs, broadcastLive: vi.fn(), learning: { later: vi.fn(), forget: vi.fn() }, seenRunning: () => false, summaryOf: vi.fn() }));
+vi.mock('./listing.js', () => ({
+  runs: mocks.runs,
+  broadcastLive: vi.fn(),
+  learning: { later: vi.fn(), forget: vi.fn() },
+  seenRunning: () => false,
+  summaryOf: vi.fn(),
+}));
 vi.mock('../agent/claude/sessions/pins.js', () => ({ removeChat: vi.fn() }));
 const linkSubChat = vi.fn(async () => ({}));
 const latest: Record<string, string> = {};
-vi.mock('../session/build/subChats.js', () => ({ linkSubChat, latestOf: async (id: string) => latest[id] ?? id, rootOf: async (id: string) => id }));
+vi.mock('../session/build/subChats.js', () => ({
+  linkSubChat,
+  latestOf: async (id: string) => latest[id] ?? id,
+  rootOf: async (id: string) => id,
+}));
 const linkSpawned = vi.fn(async () => ({}));
 vi.mock('../session/build/spawned.js', () => ({ linkSpawned }));
 vi.mock('./watchFiles.js', () => ({ watchFiles: () => ({ close() {} }) }));
 vi.mock('../agent/registry.js', () => {
   const real = realRegistry;
-  return { ...real, provider: (id: Parameters<typeof real.provider>[0]) => ({ ...real.provider(id), verifyLimits: async () => {} }) };
+  return {
+    ...real,
+    provider: (id: Parameters<typeof real.provider>[0]) => ({ ...real.provider(id), verifyLimits: async () => {} }),
+  };
 });
 
 const { ClaudeDriver } = await import('../agent/claude/driver.js');
@@ -27,7 +40,9 @@ const { removeChat } = await import('../agent/claude/sessions/pins.js');
 const { markLimited } = await import('../agent/claude/accounts.js');
 const { UNATTENDED_INSTRUCTION } = await import('../session/prompts.js');
 const { jobRepo } = await import('../workspace/testRepo.js');
-const { buildChat, chatTool, createChat, endRun, jobChat, openSaved, pendingSpawns, reviewJob } = await import('./chats.js');
+const { buildChat, chatTool, createChat, endRun, jobChat, openSaved, pendingSpawns, reviewJob } = await import(
+  './chats.js'
+);
 const { AgentSession } = await import('../session/session.js');
 const { PROJECT, live } = await import('./state.js');
 
@@ -49,34 +64,93 @@ describe('openSaved', () => {
 
 describe('jobChat', () => {
   it('opens an unattended claude chat in the worktree and records a job run', async () => {
-    const id = await jobChat({ op: 'job', cwd: '/tmp', title: 'Fix the test', prompt: 'Fix it', jobId: 'j1', branch: 'jobs/fix-1', repo: '/r', paseo: true });
+    const id = await jobChat({
+      op: 'job',
+      cwd: '/tmp',
+      title: 'Fix the test',
+      prompt: 'Fix it',
+      jobId: 'j1',
+      branch: 'jobs/fix-1',
+      repo: '/r',
+      paseo: true,
+    });
     const run = mocks.runs.list().find((r) => r.state !== 'done')!;
-    expect(run).toMatchObject({ kind: 'job', chatId: id, title: 'Fix the test', jobId: 'j1', branch: 'jobs/fix-1', repo: '/r', worktree: '/tmp', paseo: true, provider: 'claude' });
+    expect(run).toMatchObject({
+      kind: 'job',
+      chatId: id,
+      title: 'Fix the test',
+      jobId: 'j1',
+      branch: 'jobs/fix-1',
+      repo: '/r',
+      worktree: '/tmp',
+      paseo: true,
+      provider: 'claude',
+    });
     const chat = live.get(id)!.chat;
     expect(unattended(chat)).toBe(true);
     expect(chat.title).toBe('Fix the test');
-    await waitFor(() => expect(chat.state.events.find((e) => e.kind === 'user')).toMatchObject({ text: `Fix it\n\n${UNATTENDED_INSTRUCTION}` }));
+    await waitFor(() =>
+      expect(chat.state.events.find((e) => e.kind === 'user')).toMatchObject({
+        text: `Fix it\n\n${UNATTENDED_INSTRUCTION}`,
+      }),
+    );
   });
 
-  it('opens the chat and run on the job\'s provider', async () => {
-    const id = await jobChat({ op: 'job', cwd: '/tmp', title: 'Fix', prompt: 'Fix it', jobId: 'j4', branch: 'jobs/fix-4', repo: '/r', paseo: false, provider: 'codex', account: 'alt' });
+  it("opens the chat and run on the job's provider", async () => {
+    const id = await jobChat({
+      op: 'job',
+      cwd: '/tmp',
+      title: 'Fix',
+      prompt: 'Fix it',
+      jobId: 'j4',
+      branch: 'jobs/fix-4',
+      repo: '/r',
+      paseo: false,
+      provider: 'codex',
+      account: 'alt',
+    });
     const chat = live.get(id)!.chat;
     expect(chat.driver.provider).toBe('codex');
     expect(unattended(chat)).toBe(true);
     expect(mocks.runs.list().find((r) => r.chatId === id)).toMatchObject({ provider: 'codex', jobId: 'j4' });
   });
 
-  it('starts the CLI on the job\'s account and stays on it at the usage limit', async () => {
+  it("starts the CLI on the job's account and stays on it at the usage limit", async () => {
     const started: string[] = [];
-    vi.spyOn(ClaudeDriver.prototype, 'start').mockImplementation(function (this: InstanceType<typeof ClaudeDriver>) { started.push(this.account); });
+    vi.spyOn(ClaudeDriver.prototype, 'start').mockImplementation(function (this: InstanceType<typeof ClaudeDriver>) {
+      started.push(this.account);
+    });
     const switched = vi.spyOn(ClaudeDriver.prototype, 'setAccount');
     try {
-      const picked = live.get(await jobChat({ op: 'job', cwd: '/tmp', title: 'Fix', prompt: 'Fix it', jobId: 'j2', branch: 'jobs/fix-2', repo: '/r', paseo: false, account: 'alt' }))!.chat.driver as InstanceType<typeof ClaudeDriver>;
+      const picked = live.get(
+        await jobChat({
+          op: 'job',
+          cwd: '/tmp',
+          title: 'Fix',
+          prompt: 'Fix it',
+          jobId: 'j2',
+          branch: 'jobs/fix-2',
+          repo: '/r',
+          paseo: false,
+          account: 'alt',
+        }),
+      )!.chat.driver as InstanceType<typeof ClaudeDriver>;
       expect(started[0]).toBe('alt');
       expect(picked.limitHit(Date.now() + 60_000)).toBeNull();
       expect(picked.account).toBe('alt');
       expect(switched).not.toHaveBeenCalled();
-      const auto = live.get(await jobChat({ op: 'job', cwd: '/tmp', title: 'Fix', prompt: 'Fix it', jobId: 'j3', branch: 'jobs/fix-3', repo: '/r', paseo: false }))!.chat.driver as InstanceType<typeof ClaudeDriver>;
+      const auto = live.get(
+        await jobChat({
+          op: 'job',
+          cwd: '/tmp',
+          title: 'Fix',
+          prompt: 'Fix it',
+          jobId: 'j3',
+          branch: 'jobs/fix-3',
+          repo: '/r',
+          paseo: false,
+        }),
+      )!.chat.driver as InstanceType<typeof ClaudeDriver>;
       expect((auto as unknown as { pinned: boolean }).pinned).toBe(false);
     } finally {
       switched.mockRestore();
@@ -85,13 +159,20 @@ describe('jobChat', () => {
   });
 
   it('a chat reopened on a session with an open job run comes back unattended, one without does not', async () => {
-    const id = mocks.runs.start({ kind: 'job', sessionId: 'sess-1', chatId: 'old', title: 't', what: 'w', provider: 'claude' });
+    const id = mocks.runs.start({
+      kind: 'job',
+      sessionId: 'sess-1',
+      chatId: 'old',
+      title: 't',
+      what: 'w',
+      provider: 'claude',
+    });
     const reopened = await createChat('/tmp', 'sess-1');
     expect(unattended(reopened)).toBe(true);
     expect(mocks.runs.get(id)?.chatId).toBe(reopened.id);
-    expect(unattended((await createChat('/tmp', 'sess-2')))).toBe(false);
+    expect(unattended(await createChat('/tmp', 'sess-2'))).toBe(false);
     mocks.runs.end(id, 'done');
-    expect(unattended((await createChat('/tmp', 'sess-1')))).toBe(false);
+    expect(unattended(await createChat('/tmp', 'sess-1'))).toBe(false);
   });
 });
 
@@ -108,7 +189,9 @@ describe('chatTool', () => {
     for (const choice of ['codex', 'claude'] as const) {
       const chat = await createChat('/tmp', undefined, '', false, choice, true);
       expect(await chatTool(chat, 'run_code', { code: '1' })).toBe('An unattended chat cannot run code.');
-      expect(await chatTool(chat, 'data_write', { table: 'jobs', fields: { prompt: 'x' } })).toBe('An unattended chat cannot create or change jobs.');
+      expect(await chatTool(chat, 'data_write', { table: 'jobs', fields: { prompt: 'x' } })).toBe(
+        'An unattended chat cannot create or change jobs.',
+      );
     }
   });
 });
@@ -137,12 +220,14 @@ describe('buildChat', () => {
     const parent = await createChat(PROJECT, undefined, '', false, 'codex');
     parent.setSession({ sessionId: 'capped-parent' });
     const before = live.size;
-    await expect(buildChat(PROJECT, '/build .claude/specs/x.md', 'capped-parent')).rejects.toThrow('weekly usage is 96%, and builds stop at 95%');
+    await expect(buildChat(PROJECT, '/build .claude/specs/x.md', 'capped-parent')).rejects.toThrow(
+      'weekly usage is 96%, and builds stop at 95%',
+    );
     expect(live.size).toBe(before);
     saveSample('codex', {}, Date.now() + 1);
   });
 
-  it('starts the build chat on the calling chat\'s provider', async () => {
+  it("starts the build chat on the calling chat's provider", async () => {
     const parent = await createChat(PROJECT, undefined, '', false, 'codex');
     parent.setSession({ sessionId: 'codex-parent' });
     const chat = live.get(await buildChat(PROJECT, '/build a small thing', 'codex-parent'))!.chat;
@@ -155,7 +240,17 @@ describe('reviewJob', () => {
     const fx = jobRepo();
     const chat = await createChat(fx.dir);
     const { repo, worktree, branch } = fx.run;
-    const id = mocks.runs.start({ kind: 'job', sessionId: 's1', chatId: chat.id, title: 't', what: 'w', provider: 'claude', repo, worktree, branch });
+    const id = mocks.runs.start({
+      kind: 'job',
+      sessionId: 's1',
+      chatId: chat.id,
+      title: 't',
+      what: 'w',
+      provider: 'claude',
+      repo,
+      worktree,
+      branch,
+    });
     return { fx, chat, id, run: mocks.runs.get(id)! };
   }
 

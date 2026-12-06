@@ -8,10 +8,16 @@ const asked: string[] = [];
 vi.mock('@anthropic-ai/claude-agent-sdk', () => ({
   query: ({ options }: { options: { model: string } }) => {
     asked.push(options.model);
-    return (async function* () { yield { type: 'result', subtype: 'success', result: '[]' }; })();
+    return (async function* () {
+      yield { type: 'result', subtype: 'success', result: '[]' };
+    })();
   },
 }));
-vi.mock('../accounts.js', () => ({ configDir: () => undefined, freshAccount: () => 'a', stopOnOverage: () => undefined }));
+vi.mock('../accounts.js', () => ({
+  configDir: () => undefined,
+  freshAccount: () => 'a',
+  stopOnOverage: () => undefined,
+}));
 
 let dir: string;
 let receipts: typeof import('./receipts.js');

@@ -20,13 +20,20 @@ export function parseHooks(raw: unknown, repo: string, bad: (line: string) => vo
   const list = (raw as Record<string, unknown> | null)?.[repo];
   if (!Array.isArray(list)) return [];
   return list.flatMap((h: Partial<Hook> | null, i) => {
-    const ok = typeof h?.name === 'string' && h.name && typeof h.prompt === 'string' && h.prompt && (h.on === 'save' || h.on === 'stop') && (h.glob === undefined || typeof h.glob === 'string');
+    const ok =
+      typeof h?.name === 'string' &&
+      h.name &&
+      typeof h.prompt === 'string' &&
+      h.prompt &&
+      (h.on === 'save' || h.on === 'stop') &&
+      (h.glob === undefined || typeof h.glob === 'string');
     if (!ok) bad(`hooks.json: skipped invalid hook ${i} for ${repo}`);
     return ok ? [{ name: h.name!, on: h.on!, prompt: h.prompt!, ...(h.glob !== undefined && { glob: h.glob }) }] : [];
   });
 }
 
-const promptOf = (hooks: Hook[], extra = '') => `${PREFIX}${hooks.map((h) => h.name).join(', ')}\n\n${hooks.map((h) => h.prompt + extra).join('\n\n')}`;
+const promptOf = (hooks: Hook[], extra = '') =>
+  `${PREFIX}${hooks.map((h) => h.name).join(', ')}\n\n${hooks.map((h) => h.prompt + extra).join('\n\n')}`;
 
 // Prompt hooks from ~/.agentview/hooks.json, keyed by repo name. Without the file or an entry for the repo nothing fires.
 export class Hooks {
@@ -34,10 +41,16 @@ export class Hooks {
   private fired = new Map<string, number>();
   private edited = false;
 
-  constructor(private s: AgentSession, private file = FILE) {}
+  constructor(
+    private s: AgentSession,
+    private file = FILE,
+  ) {}
 
   async load() {
-    const raw = await readFile(this.file, 'utf8').then((t) => JSON.parse(t) as unknown, () => null);
+    const raw = await readFile(this.file, 'utf8').then(
+      (t) => JSON.parse(t) as unknown,
+      () => null,
+    );
     this.list = parseHooks(raw, path.basename(this.s.cwd));
   }
 
@@ -52,7 +65,12 @@ export class Hooks {
   // A change while Claude runs is most likely its own, and one while another chat in the folder runs is that chat's, so only changes between turns count.
   saved(rel: string, othersRunning = false, now = Date.now()) {
     if (othersRunning || this.s.state.session.running || this.waiting()) return;
-    const due = this.list.filter((h) => h.on === 'save' && (!h.glob || globMatch(h.glob, rel)) && now - (this.fired.get(h.name) ?? -Infinity) >= DEBOUNCE_MS);
+    const due = this.list.filter(
+      (h) =>
+        h.on === 'save' &&
+        (!h.glob || globMatch(h.glob, rel)) &&
+        now - (this.fired.get(h.name) ?? -Infinity) >= DEBOUNCE_MS,
+    );
     for (const h of due) {
       this.fired.set(h.name, now);
       this.s.prompts.orQueue(promptOf([h], `\n\nChanged file: ${rel}`));
@@ -68,5 +86,4 @@ export class Hooks {
     const chained = last?.kind === 'user' && last.text.startsWith(PREFIX);
     return edited && hooks.length > 0 && !chained && !this.waiting() ? promptOf(hooks) : null;
   }
-
 }

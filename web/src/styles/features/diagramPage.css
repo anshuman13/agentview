@@ -1,4 +1,20 @@
-html, body { margin: 0; background: var(--surf-bg); color: var(--fg); font-family: var(--font-ui); font-size: var(--text-body); }
-#diagram { padding: var(--space-12); }
-#diagram svg { display: block; width: 100%; height: auto; }
-.dia-page-err { color: var(--err); font-size: var(--text-small); }
+html,
+body {
+  margin: 0;
+  background: var(--surf-bg);
+  color: var(--fg);
+  font-family: var(--font-ui);
+  font-size: var(--text-body);
+}
+#diagram {
+  padding: var(--space-12);
+}
+#diagram svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.dia-page-err {
+  color: var(--err);
+  font-size: var(--text-small);
+}

@@ -2,7 +2,6 @@ import path from 'node:path';
 import { createWorktree, removeRunWorktree, worktreeBase } from './worktrees.js';
 import { defaultBase, git, mainCheckout } from './git.js';
 
-
 export const TRIES_USAGE = 'Usage: /tries <2-4> <prompt>, starts the prompt in that many new worktrees';
 
 // /tries 3 <prompt> runs the same prompt in 3 new worktrees, so the best attempt can be kept.
@@ -15,7 +14,14 @@ export function parseTries(text: string): { n: number; prompt: string } | 'usage
 
 // The first words of a prompt or title and the time, to name a branch.
 export function branchSlug(text: string, now = new Date()) {
-  const slug = text.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(' ').slice(0, 4).join('-') || 'try';
+  const slug =
+    text
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, ' ')
+      .trim()
+      .split(' ')
+      .slice(0, 4)
+      .join('-') || 'try';
   return `${slug}-${now.toISOString().slice(5, 16).replace(/\D/g, '')}`;
 }
 
@@ -37,7 +43,12 @@ export async function makeWorktree(repo: string, branch: string, base?: string) 
   }
 }
 
-export async function startTries(cwd: string, n: number, prompt: string, ask: (cwd: string, prompt: string) => Promise<string>) {
+export async function startTries(
+  cwd: string,
+  n: number,
+  prompt: string,
+  ask: (cwd: string, prompt: string) => Promise<string>,
+) {
   const repo = await mainCheckout(cwd);
   const branches = triesBranches(prompt, n);
   const made: Array<{ dir: string; paseo: boolean; branch: string }> = [];
@@ -47,7 +58,9 @@ export async function startTries(cwd: string, n: number, prompt: string, ask: (c
     for (const branch of branches) made.push({ ...(await makeWorktree(repo, branch, base)), branch });
   } catch (err) {
     // The tries already made would be left with no chat; they go with the failed start.
-    await Promise.all(made.map((m) => removeRunWorktree({ repo, worktree: m.dir, branch: m.branch, paseo: m.paseo }).catch(() => {})));
+    await Promise.all(
+      made.map((m) => removeRunWorktree({ repo, worktree: m.dir, branch: m.branch, paseo: m.paseo }).catch(() => {})),
+    );
     throw err;
   }
   const cwds = made.map((m) => m.dir);

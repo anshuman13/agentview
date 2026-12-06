@@ -35,7 +35,9 @@ const MORTGAGE: Field[] = [
   { key: 'ratePct', label: 'Yearly rate (%)', kind: 'number' },
   { key: 'termYears', label: 'Years left', kind: 'number' },
 ];
-const BUDGET: Field[] = [{ key: 'income', label: 'Monthly income (NOK), empty for the payslip average', kind: 'number' }];
+const BUDGET: Field[] = [
+  { key: 'income', label: 'Monthly income (NOK), empty for the payslip average', kind: 'number' },
+];
 const PENSION: Field[] = [
   { key: 'ratePct', label: 'Employer rate (%)', kind: 'number' },
   { key: 'balance', label: 'Balance (NOK)', kind: 'number' },
@@ -43,17 +45,31 @@ const PENSION: Field[] = [
 ];
 
 export const editFields = (edit: PersonalEdit): Field[] =>
-  edit.kind === 'cash' ? CASH
-    : edit.kind === 'payslip' ? (edit.payslip ? PAYSLIP.filter((f) => f.key !== 'month') : PAYSLIP)
-      : edit.kind === 'mortgage' ? MORTGAGE
-        : edit.kind === 'budget' ? BUDGET
+  edit.kind === 'cash'
+    ? CASH
+    : edit.kind === 'payslip'
+      ? edit.payslip
+        ? PAYSLIP.filter((f) => f.key !== 'month')
+        : PAYSLIP
+      : edit.kind === 'mortgage'
+        ? MORTGAGE
+        : edit.kind === 'budget'
+          ? BUDGET
           : PENSION;
 
 export const editTitle = (edit: PersonalEdit): string =>
-  edit.kind === 'cash' ? (edit.account ? `Edit ${edit.account.name}` : 'Add cash account')
-    : edit.kind === 'payslip' ? (edit.payslip ? `Edit payslip ${edit.payslip.month}` : 'Add payslip month')
-      : edit.kind === 'mortgage' ? 'Edit mortgage'
-        : edit.kind === 'budget' ? 'Edit budget'
+  edit.kind === 'cash'
+    ? edit.account
+      ? `Edit ${edit.account.name}`
+      : 'Add cash account'
+    : edit.kind === 'payslip'
+      ? edit.payslip
+        ? `Edit payslip ${edit.payslip.month}`
+        : 'Add payslip month'
+      : edit.kind === 'mortgage'
+        ? 'Edit mortgage'
+        : edit.kind === 'budget'
+          ? 'Edit budget'
           : 'Edit pension';
 
 // Lines the sheet lists under the fields: budget outgoings or payslip extras.
@@ -64,21 +80,31 @@ const text = (v: unknown) => (v === null || v === undefined ? '' : String(v));
 
 export function initialForm(edit: PersonalEdit, data: PersonalData): Form {
   const src: Record<string, unknown> =
-    edit.kind === 'cash' ? edit.account ?? {}
-      : edit.kind === 'payslip' ? edit.payslip ?? {}
-        : edit.kind === 'mortgage' ? data.mortgage
-          : edit.kind === 'budget' ? data.budget
+    edit.kind === 'cash'
+      ? (edit.account ?? {})
+      : edit.kind === 'payslip'
+        ? (edit.payslip ?? {})
+        : edit.kind === 'mortgage'
+          ? data.mortgage
+          : edit.kind === 'budget'
+            ? data.budget
             : data.pension;
   const values = Object.fromEntries(editFields(edit).map((f) => [f.key, text(src[f.key])]));
-  const lines = edit.kind === 'budget' ? data.budget.lines.map((l) => ({ id: l.id, name: l.name, amount: text(l.amount) }))
-    : edit.kind === 'payslip' ? (edit.payslip?.extras ?? []).map((e) => ({ name: e.label, amount: text(e.amount) }))
-      : [];
+  const lines =
+    edit.kind === 'budget'
+      ? data.budget.lines.map((l) => ({ id: l.id, name: l.name, amount: text(l.amount) }))
+      : edit.kind === 'payslip'
+        ? (edit.payslip?.extras ?? []).map((e) => ({ name: e.label, amount: text(e.amount) }))
+        : [];
   return { values, lines };
 }
 
 // A number as typed: spaces and nbsp ignored, comma or dot decimals. Empty is null.
 export const readNumber = (s: string): number | null | undefined => {
-  const t = s.replace(/[\s  ]/g, '').replace(',', '.').replace(/^[−–]/, '-');
+  const t = s
+    .replace(/[\s  ]/g, '')
+    .replace(',', '.')
+    .replace(/^[−–]/, '-');
   if (!t) return null;
   const n = Number(t);
   return Number.isFinite(n) ? n : undefined;
@@ -118,7 +144,13 @@ export function formChange(edit: PersonalEdit, form: Form): { change: PersonalCh
     v[f.key] = r.value;
   }
   if (edit.kind === 'cash') {
-    const c = { kind: 'cash' as const, ...(edit.account ? { id: edit.account.id } : {}), name: v.name as string, bank: (v.bank as string | null) ?? '', balance: v.balance as number };
+    const c = {
+      kind: 'cash' as const,
+      ...(edit.account ? { id: edit.account.id } : {}),
+      name: v.name as string,
+      bank: (v.bank as string | null) ?? '',
+      balance: v.balance as number,
+    };
     return { change: v.asOf ? { ...c, asOf: v.asOf as string } : c };
   }
   if (edit.kind === 'payslip') {
@@ -126,17 +158,28 @@ export function formChange(edit: PersonalEdit, form: Form): { change: PersonalCh
     if ('error' in r) return r;
     const month = edit.payslip?.month ?? (v.month as string);
     const { month: _, ...fields } = v;
-    return { change: { kind: 'payslip', month, ...fields, extras: r.lines.map((l) => ({ label: l.name, amount: l.amount })) } as PersonalChange };
+    return {
+      change: {
+        kind: 'payslip',
+        month,
+        ...fields,
+        extras: r.lines.map((l) => ({ label: l.name, amount: l.amount })),
+      } as PersonalChange,
+    };
   }
   if (edit.kind === 'budget') {
     const r = readLines(form.lines);
     if ('error' in r) return r;
     return { change: { kind: 'budget', income: v.income as number | null, lines: r.lines } };
   }
-  return { change: { kind: edit.kind, ...v } as Extract<PersonalChange, { kind: 'mortgage' | 'pension' }> & Partial<Mortgage> };
+  return {
+    change: { kind: edit.kind, ...v } as Extract<PersonalChange, { kind: 'mortgage' | 'pension' }> & Partial<Mortgage>,
+  };
 }
 
 export const removeChange = (edit: PersonalEdit): PersonalChange | null =>
-  edit.kind === 'cash' && edit.account ? { kind: 'cash', id: edit.account.id, remove: true }
-    : edit.kind === 'payslip' && edit.payslip ? { kind: 'payslip', month: edit.payslip.month, remove: true }
+  edit.kind === 'cash' && edit.account
+    ? { kind: 'cash', id: edit.account.id, remove: true }
+    : edit.kind === 'payslip' && edit.payslip
+      ? { kind: 'payslip', month: edit.payslip.month, remove: true }
       : null;

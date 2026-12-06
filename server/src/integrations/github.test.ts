@@ -4,7 +4,19 @@ import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'bun:test';
 
 const calls: string[][] = [];
-const pr = (number: number, updatedAt = '2026-10-23T10:00:00Z') => ({ number, title: `PR ${number}`, author: { login: 'me' }, headRefName: 'b', isDraft: false, reviewDecision: '', statusCheckRollup: [], updatedAt, url: '', additions: 1, deletions: 0 });
+const pr = (number: number, updatedAt = '2026-10-23T10:00:00Z') => ({
+  number,
+  title: `PR ${number}`,
+  author: { login: 'me' },
+  headRefName: 'b',
+  isDraft: false,
+  reviewDecision: '',
+  statusCheckRollup: [],
+  updatedAt,
+  url: '',
+  additions: 1,
+  deletions: 0,
+});
 let listed = [pr(1), pr(2)];
 
 const realExec = await import('../exec.js').then((m) => ({ ...m }));
@@ -12,7 +24,14 @@ vi.mock('../exec.js', () => ({
   ...realExec,
   exec: async (_cmd: string, args: string[]) => {
     calls.push(args);
-    const out = args[1] === 'list' ? (args.includes('user-review-requested:@me') ? [listed[0]] : listed) : args[1] === 'view' ? { body: 'b', reviews: [], comments: [], files: [], commits: [], statusCheckRollup: [] } : 'diff --git a/x b/x';
+    const out =
+      args[1] === 'list'
+        ? args.includes('user-review-requested:@me')
+          ? [listed[0]]
+          : listed
+        : args[1] === 'view'
+          ? { body: 'b', reviews: [], comments: [], files: [], commits: [], statusCheckRollup: [] }
+          : 'diff --git a/x b/x';
     return { stdout: typeof out === 'string' ? out : JSON.stringify(out), stderr: '' };
   },
 }));
@@ -93,7 +112,11 @@ describe('repoKey', () => {
     writeFileSync(path.join(root, 'main/.git/worktrees/wt/commondir'), '../..\n');
     mkdirSync(path.join(root, 'wt'));
     writeFileSync(path.join(root, 'wt/.git'), `gitdir: ${path.join(root, 'main/.git/worktrees/wt')}\n`);
-    expect([repoKey(path.join(root, 'wt')), repoKey(path.join(root, 'main')), repoKey('/nope')]).toEqual([path.join(root, 'main'), path.join(root, 'main'), '/nope']);
+    expect([repoKey(path.join(root, 'wt')), repoKey(path.join(root, 'main')), repoKey('/nope')]).toEqual([
+      path.join(root, 'main'),
+      path.join(root, 'main'),
+      '/nope',
+    ]);
     rmSync(root, { recursive: true, force: true });
   });
 });

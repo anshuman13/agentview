@@ -27,7 +27,7 @@ export const reviewTarget = (prompt: string) => {
   const spec = /^\/spec-review\s+(\S+)$/.exec(prompt.trim());
   if (spec) return `spec:${specSlug(spec[1])}`;
   const m = /^\/code-review\b\s*(\d+)?/.exec(prompt.trim());
-  return m ? m[1] ?? 'local' : null;
+  return m ? (m[1] ?? 'local') : null;
 };
 
 export function parseFindings(input: unknown): Finding[] {
@@ -67,4 +67,9 @@ export async function dismissFinding(repo: string, target: string, key: string):
   return view(repo, target, r);
 }
 
-const view = (repo: string, target: string, r: Stored[string][string]): ReviewFindings => ({ repo, target, at: r.at, findings: r.findings.filter((f) => !r.dismissed.includes(findingKey(f))) });
+const view = (repo: string, target: string, r: Stored[string][string]): ReviewFindings => ({
+  repo,
+  target,
+  at: r.at,
+  findings: r.findings.filter((f) => !r.dismissed.includes(findingKey(f))),
+});

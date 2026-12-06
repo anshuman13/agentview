@@ -11,18 +11,28 @@ export const runningAgents = (chat: AgentSession) => liveAgents(chat.state.event
 export const liveAgents = (events: ChatEvent[]): LiveAgent[] =>
   events
     .filter((e): e is Extract<ChatEvent, { kind: 'agent' }> => e.kind === 'agent' && e.status === 'running')
-    .map((e) => ({ id: e.toolUseId, description: e.description, type: e.subagentType, ...(e.group && { group: e.group }), startedAt: e.startedAt }))
+    .map((e) => ({
+      id: e.toolUseId,
+      description: e.description,
+      type: e.subagentType,
+      ...(e.group && { group: e.group }),
+      startedAt: e.startedAt,
+    }))
     .sort((a, b) => a.startedAt - b.startedAt);
 
 // A long-running background task (a dev server, a watcher) holds a restart, blocks the orphan exit and keeps the chat open on purpose.
 export const busy = (chat: AgentSession) =>
-  chat.state.session.running || chat.state.session.compacting || runningAgents(chat).length > 0 || (chat.driver.runningTasks?.().length ?? 0) > 0;
+  chat.state.session.running ||
+  chat.state.session.compacting ||
+  runningAgents(chat).length > 0 ||
+  (chat.driver.runningTasks?.().length ?? 0) > 0;
 
 // Why a busy chat holds a restart; undefined when it does not.
 export function busyWhy(chat: AgentSession, building: boolean): BusyWhy | undefined {
   if (!busy(chat)) return undefined;
   if (chat.state.pending.length > 0) return 'waiting for approval';
-  if (chat.state.session.running || chat.state.session.compacting) return building ? 'build task running' : 'turn running';
+  if (chat.state.session.running || chat.state.session.compacting)
+    return building ? 'build task running' : 'turn running';
   return 'background agent';
 }
 
@@ -41,7 +51,8 @@ export function stoppedOf(events: ChatEvent[], tasks: RunningTask[], midTurn: bo
   };
 }
 
-const wellFormed = (s: any): s is Stopped => Array.isArray(s?.tasks) && s.tasks.every((t: any) => typeof t?.description === 'string');
+const wellFormed = (s: any): s is Stopped =>
+  Array.isArray(s?.tasks) && s.tasks.every((t: any) => typeof t?.description === 'string');
 
 export function parseSaved(raw: string): { view?: string; chats: Saved[] } | null {
   let saved: any;
@@ -53,6 +64,10 @@ export function parseSaved(raw: string): { view?: string; chats: Saved[] } | nul
   if (!Array.isArray(saved?.chats)) return null;
   const chats = saved.chats
     .filter((c: any) => typeof c?.sessionId === 'string')
-    .map(({ stopped, ...c }: any) => ({ ...c, crons: Array.isArray(c.crons) ? c.crons : [], ...(wellFormed(stopped) && { stopped }) }));
+    .map(({ stopped, ...c }: any) => ({
+      ...c,
+      crons: Array.isArray(c.crons) ? c.crons : [],
+      ...(wellFormed(stopped) && { stopped }),
+    }));
   return { view: typeof saved.view === 'string' ? saved.view : undefined, chats };
 }

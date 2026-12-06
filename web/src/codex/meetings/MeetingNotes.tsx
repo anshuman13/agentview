@@ -3,7 +3,14 @@ import { useAssistantStore } from '../data';
 import type { Meeting } from '../data/wiki/wiki';
 import { fitHeight } from '../../ui/util';
 import { FilterChip, TextField } from '../../ui';
-import { NOTES_TEMPLATES, notesTemplateCaret, notesTemplateChips, notesTemplateText, rememberNotesTemplate, type NotesTemplate } from '../data/meetings/notesTemplates';
+import {
+  NOTES_TEMPLATES,
+  notesTemplateCaret,
+  notesTemplateChips,
+  notesTemplateText,
+  rememberNotesTemplate,
+  type NotesTemplate,
+} from '../data/meetings/notesTemplates';
 import { caretLine, RelatedStrip } from '../Related';
 
 const SAVE_AFTER = 800;
@@ -63,11 +70,35 @@ export function MeetingNotes({ m, templates }: { m: Meeting; templates?: boolean
   };
   return (
     <>
-      <TextField bare multiline ref={area} className="mt-notes" value={text} rows={2} aria-label="Your notes" placeholder="Write your notes. They stay yours; the summary is written separately."
-        onChange={(e) => change(e.target)} onBlur={() => { const typed = pending.current !== null; flush(); if (!typed) setText(row.current.notes ?? ''); }} />
+      <TextField
+        bare
+        multiline
+        ref={area}
+        className="mt-notes"
+        value={text}
+        rows={2}
+        aria-label="Your notes"
+        placeholder="Write your notes. They stay yours; the summary is written separately."
+        onChange={(e) => change(e.target)}
+        onBlur={() => {
+          const typed = pending.current !== null;
+          flush();
+          if (!typed) setText(row.current.notes ?? '');
+        }}
+      />
       {templates && !text && (
         <div className="mt-templates">
-          {chips.map((c) => <FilterChip key={c.key} on={c.selected} className="pill" onMouseDown={(e) => e.preventDefault()} onClick={() => insert(c.key)}>{NOTES_TEMPLATES[c.key].label}</FilterChip>)}
+          {chips.map((c) => (
+            <FilterChip
+              key={c.key}
+              on={c.selected}
+              className="pill"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => insert(c.key)}
+            >
+              {NOTES_TEMPLATES[c.key].label}
+            </FilterChip>
+          ))}
         </div>
       )}
       <RelatedStrip text={line} profile={m.profile} skip={m.id} />

@@ -16,7 +16,10 @@ export function useTranscriptHits(query: string) {
     if (!text) return;
     let live = true;
     const t = setTimeout(() => {
-      store.searchTranscripts(text, profile).then((hits) => live && setFound({ q, hits: new Map(hits.map((h) => [`${h.profile}:${h.id}`, h.snippet])) }), () => {});
+      store.searchTranscripts(text, profile).then(
+        (hits) => live && setFound({ q, hits: new Map(hits.map((h) => [`${h.profile}:${h.id}`, h.snippet])) }),
+        () => {},
+      );
     }, 300);
     return () => {
       live = false;

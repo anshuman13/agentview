@@ -1,4 +1,3 @@
-
 import { showChat } from '../ui/util';
 import { loadErrorText } from '../../../shared/chat/loadError';
 import { errText } from '../../../shared/util';
@@ -22,8 +21,15 @@ export async function share(lead: string, text: string, file: string) {
   }
 }
 
-export const cite = (c: Call) => share(`Earlier mcp__${c.server}__${c.tool} call ${c.result?.isError ? 'failed with' : 'returned'}`, c.result?.text ?? '', `${c.server}-${c.tool}.txt`);
+export const cite = (c: Call) =>
+  share(
+    `Earlier mcp__${c.server}__${c.tool} call ${c.result?.isError ? 'failed with' : 'returned'}`,
+    c.result?.text ?? '',
+    `${c.server}-${c.tool}.txt`,
+  );
 
 // The work Claude accounts are signed in to claude.ai in Chrome on the Mac, the personal one in Firefox.
 export const openConnectors = (account?: string) =>
-  openUrl('https://claude.ai/customize/connectors', account && account !== 'main' ? 'chrome' : 'firefox').catch((e) => toast(`Could not open claude.ai: ${loadErrorText(e.message)}`));
+  openUrl('https://claude.ai/customize/connectors', account && account !== 'main' ? 'chrome' : 'firefox').catch((e) =>
+    toast(`Could not open claude.ai: ${loadErrorText(e.message)}`),
+  );

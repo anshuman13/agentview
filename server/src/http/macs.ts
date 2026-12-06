@@ -8,7 +8,8 @@ const MACS_TTL = 5_000;
 
 function netbirdProblem(d: NetbirdStatus) {
   if (d.daemonStatus === 'Connected') return undefined;
-  if (/login has expired/i.test(d.management?.error ?? '')) return 'NetBird login on this Mac has expired. Run netbird up to sign in again.';
+  if (/login has expired/i.test(d.management?.error ?? ''))
+    return 'NetBird login on this Mac has expired. Run netbird up to sign in again.';
   if (d.daemonStatus === 'NeedsLogin') return 'NetBird on this Mac is not signed in. Run netbird up.';
   return `NetBird on this Mac is ${d.daemonStatus ?? 'not connected'}.`;
 }
@@ -44,7 +45,11 @@ let cached: { at: number; port: string; found: Promise<Found[]> } | undefined;
 function findMacs(port: string) {
   if (cached && cached.port === port && Date.now() - cached.at < MACS_TTL) return cached.found;
   const found = netbirdStatus().then((s) =>
-    Promise.all((s?.peers?.details ?? []).map((p) => probe(p.fqdn, [p.netbirdIp, p.netbirdIpv6].filter((x): x is string => !!x).map(canon), port))).then((all) => all.filter((m): m is Found => m !== null)),
+    Promise.all(
+      (s?.peers?.details ?? []).map((p) =>
+        probe(p.fqdn, [p.netbirdIp, p.netbirdIpv6].filter((x): x is string => !!x).map(canon), port),
+      ),
+    ).then((all) => all.filter((m): m is Found => m !== null)),
   );
   cached = { at: Date.now(), port, found };
   return found;

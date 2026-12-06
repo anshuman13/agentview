@@ -8,7 +8,16 @@ import personal from './fixtures/personal.json';
 import sessions from './fixtures/sessions.json';
 import spawned from './fixtures/spawned.json';
 import { quoteSession } from '../../shared/finance/market';
-import { MACRO, SECTOR_ETFS, WORLD_COMPANIES, WORLD_INDEXES, WORLD_UNIVERSE, worldRow, worldView, type WorldState } from '../../shared/finance/world';
+import {
+  MACRO,
+  SECTOR_ETFS,
+  WORLD_COMPANIES,
+  WORLD_INDEXES,
+  WORLD_UNIVERSE,
+  worldRow,
+  worldView,
+  type WorldState,
+} from '../../shared/finance/world';
 
 const PORT = Number(process.env.STUB_PORT ?? 7788);
 const enc = new TextEncoder();
@@ -17,7 +26,14 @@ const enc = new TextEncoder();
 const shift = <T extends { at: number }>(events: T[], base: number) => events.map((e) => ({ ...e, at: base + e.at }));
 
 // ?chat=c3 opens a finished chat whose reply has mermaid diagrams (valid, broken, wide); ?chat=c4 an empty new chat.
-const empty = { ...chat, status: 'Idle', earlier: 0, recentFiles: [], events: [], session: { ...chat.session, id: 'c4', sessionId: null, running: false, context: 0 } };
+const empty = {
+  ...chat,
+  status: 'Idle',
+  earlier: 0,
+  recentFiles: [],
+  events: [],
+  session: { ...chat.session, id: 'c4', sessionId: null, running: false, context: 0 },
+};
 
 function initMessages(id: string | null, long = false) {
   const base = Date.now() - 60_000;
@@ -32,8 +48,23 @@ function initMessages(id: string | null, long = false) {
 
 // A running build on the open chat, so its header shows the task line.
 const buildRun = (at: number) => ({
-  id: 'r1', kind: 'build', sessionId: 's1', chatId: 'c1', title: 'Build', what: '', startedAt: at, endedAt: null, state: 'running', why: '',
-  round: 3, max: 9, nextAt: null, rounds: [], needsYou: false, phase: 'task', progress: '2 of 9',
+  id: 'r1',
+  kind: 'build',
+  sessionId: 's1',
+  chatId: 'c1',
+  title: 'Build',
+  what: '',
+  startedAt: at,
+  endedAt: null,
+  state: 'running',
+  why: '',
+  round: 3,
+  max: 9,
+  nextAt: null,
+  rounds: [],
+  needsYou: false,
+  phase: 'task',
+  progress: '2 of 9',
   task: 'Clean up the session list (user, 27 Nov 21:52, compare the list in the reference shots): (1) a chat subtitle shows a helper branch, (2) idle rows need a ring dot, (3) build rows show Running',
 });
 
@@ -54,52 +85,116 @@ const json = (body: unknown, status = 200) => Response.json(body, { status });
 
 // Long content for the layout pass, sent when the page sets the cookie av-long=1: a 120-character chat title, a
 // non-Latin title, a long file name, 100+ rows and 4+ digit numbers.
-const LONG_TITLE = 'Find out why the nightly export to the warehouse drops rows when a store changes its opening hours on a national holiday';
+const LONG_TITLE =
+  'Find out why the nightly export to the warehouse drops rows when a store changes its opening hours on a national holiday';
 const NON_LATIN = 'Проверить экспорт 日本語のレポート Ærøskøbing';
-const LONG_FILE = 'src/session/a-rather-long-folder-name/the-session-store-migration-that-renames-every-column-in-place.ts';
+const LONG_FILE =
+  'src/session/a-rather-long-folder-name/the-session-store-migration-that-renames-every-column-in-place.ts';
 const isLong = (req: Request) => /(^|;\s*)av-long=1/.test(req.headers.get('cookie') ?? '');
 const longChats = () => [
   { ...sessions.chats[0], sessionId: 'sL', title: LONG_TITLE },
   { ...sessions.chats[0], sessionId: 'sN', title: NON_LATIN },
   ...sessions.chats,
-  ...Array.from({ length: 110 }, (_, i) => ({ ...sessions.chats[1], sessionId: `sx${i}`, title: `Chat ${1000 + i * 37} about the store rollout` })),
+  ...Array.from({ length: 110 }, (_, i) => ({
+    ...sessions.chats[1],
+    sessionId: `sx${i}`,
+    title: `Chat ${1000 + i * 37} about the store rollout`,
+  })),
 ];
 const longLive = () => [
-  { ...live[0], id: 'cL', sessionId: 'sL', title: LONG_TITLE, running: false, status: 'Idle', edits: { add: 12840, del: 9311 } },
+  {
+    ...live[0],
+    id: 'cL',
+    sessionId: 'sL',
+    title: LONG_TITLE,
+    running: false,
+    status: 'Idle',
+    edits: { add: 12840, del: 9311 },
+  },
   { ...live[0], id: 'cN', sessionId: 'sN', title: NON_LATIN, running: false, status: 'Idle', pr: 12345 },
   ...live,
 ];
 // ?chat=c5 with av-long: a finished chat of 2000 messages, some with a list and a code block, for the scrolling check.
 const longChat = () => ({
-  ...chat, status: 'Idle', earlier: 0, pending: [], session: { ...chat.session, id: 'c5', running: false },
-  events: Array.from({ length: 2000 }, (_, i) => i % 2
-    ? { id: `a${i}`, kind: 'assistant', streaming: false, at: i * 1000, text: i % 10 === 1
-      ? `Reply ${i}: the export reads the opening hours per store:\n\n- store ${1000 + i}\n- holiday table\n\n\`\`\`ts\nconst hours = await openingHours(store, day);\nif (!hours) return skip(store);\n\`\`\``
-      : `Reply ${i}: checked the warehouse rows for store ${1000 + i}, the counts match after the holiday fix.` }
-    : { id: `u${i}`, kind: 'user', at: i * 1000, text: `Question ${i}: does store ${1000 + i} still drop rows?` }),
+  ...chat,
+  status: 'Idle',
+  earlier: 0,
+  pending: [],
+  session: { ...chat.session, id: 'c5', running: false },
+  events: Array.from({ length: 2000 }, (_, i) =>
+    i % 2
+      ? {
+          id: `a${i}`,
+          kind: 'assistant',
+          streaming: false,
+          at: i * 1000,
+          text:
+            i % 10 === 1
+              ? `Reply ${i}: the export reads the opening hours per store:\n\n- store ${1000 + i}\n- holiday table\n\n\`\`\`ts\nconst hours = await openingHours(store, day);\nif (!hours) return skip(store);\n\`\`\``
+              : `Reply ${i}: checked the warehouse rows for store ${1000 + i}, the counts match after the holiday fix.`,
+        }
+      : { id: `u${i}`, kind: 'user', at: i * 1000, text: `Question ${i}: does store ${1000 + i} still drop rows?` },
+  ),
 });
 // The Explorer root with av-long: 500 files.
-const longDir = (u: URL) => (u.searchParams.get('path') ? [] : Array.from({ length: 500 }, (_, i) => ({ name: `file-${String(i).padStart(3, '0')}.ts`, dir: false, hidden: false })));
+const longDir = (u: URL) =>
+  u.searchParams.get('path')
+    ? []
+    : Array.from({ length: 500 }, (_, i) => ({
+        name: `file-${String(i).padStart(3, '0')}.ts`,
+        dir: false,
+        hidden: false,
+      }));
 const longStatus = () => ({
-  branch: 'fix-the-nightly-warehouse-export-on-public-holidays', ahead: 1234, behind: 5678, hashes: {},
+  branch: 'fix-the-nightly-warehouse-export-on-public-holidays',
+  ahead: 1234,
+  behind: 5678,
+  hashes: {},
   files: [
     { path: LONG_FILE, status: 'M', staged: false },
-    ...Array.from({ length: 120 }, (_, i) => ({ path: `src/stores/store-${1000 + i}/hours.ts`, status: i % 3 ? 'M' : 'A', staged: i % 2 === 0 })),
+    ...Array.from({ length: 120 }, (_, i) => ({
+      path: `src/stores/store-${1000 + i}/hours.ts`,
+      status: i % 3 ? 'M' : 'A',
+      staged: i % 2 === 0,
+    })),
   ],
 });
 // The changed file with av-long: 5000 lines, every seventh a 300-character line, one changed line in ten.
-const longLine = (i: number) => `  const row${i} = await warehouse.export({ store: ${1000 + i}, day: holidays.next(day), columns: ['opening_hours', 'closing_hours', 'store_name', 'region', 'updated_at'], retry: 3 });`;
-const longFileText = (changed: boolean) => Array.from({ length: 5000 }, (_, i) => i % 7 === 0 ? longLine(i) + (changed && i % 10 === 0 ? ' // fixed' : '') : `  rows.push(${i}); // store ${1000 + i}`).join('\n') + '\n';
+const longLine = (i: number) =>
+  `  const row${i} = await warehouse.export({ store: ${1000 + i}, day: holidays.next(day), columns: ['opening_hours', 'closing_hours', 'store_name', 'region', 'updated_at'], retry: 3 });`;
+const longFileText = (changed: boolean) =>
+  Array.from({ length: 5000 }, (_, i) =>
+    i % 7 === 0
+      ? longLine(i) + (changed && i % 10 === 0 ? ' // fixed' : '')
+      : `  rows.push(${i}); // store ${1000 + i}`,
+  ).join('\n') + '\n';
 const longFile = () => ({ content: longFileText(true), original: longFileText(false) });
 // A terminal with av-long: 3000 lines of test output, some longer than any window, coloured, ending at a prompt.
-const longScrollback = () => Array.from({ length: 3000 }, (_, i) => i % 50 === 0
-  ? `\x1b[31m✗\x1b[0m server/src/stores/store-${1000 + i}/hours.test.ts > exports the opening hours on a national holiday > ${'expected 24 rows, received 23 '.repeat(8)}`
-  : `\x1b[32m✓\x1b[0m server/src/stores/store-${1000 + i}/hours.test.ts > row ${i} [${i % 97}ms]`).join('\r\n') + '\r\n\x1b[1m~/agentview\x1b[0m % ';
+const longScrollback = () =>
+  Array.from({ length: 3000 }, (_, i) =>
+    i % 50 === 0
+      ? `\x1b[31m✗\x1b[0m server/src/stores/store-${1000 + i}/hours.test.ts > exports the opening hours on a national holiday > ${'expected 24 rows, received 23 '.repeat(8)}`
+      : `\x1b[32m✓\x1b[0m server/src/stores/store-${1000 + i}/hours.test.ts > row ${i} [${i % 97}ms]`,
+  ).join('\r\n') + '\r\n\x1b[1m~/agentview\x1b[0m % ';
 const longHoldings = (page: ReturnType<typeof financePage>) => ({
   ...page,
   holdings: [
-    ...page.holdings.map((h) => ({ ...h, quantity: h.quantity * 1000, costLocal: h.costLocal * 1000, valueLocal: h.valueLocal * 1000, valueNok: h.valueNok * 1000 })),
-    { ...page.holdings[0], symbol: 'TSMC', name: '台湾積体電路製造 Taiwan Semiconductor Manufacturing Co Ltd', quantity: 12345, costLocal: 1234567, valueLocal: 2345678, valueNok: 25802458 },
+    ...page.holdings.map((h) => ({
+      ...h,
+      quantity: h.quantity * 1000,
+      costLocal: h.costLocal * 1000,
+      valueLocal: h.valueLocal * 1000,
+      valueNok: h.valueNok * 1000,
+    })),
+    {
+      ...page.holdings[0],
+      symbol: 'TSMC',
+      name: '台湾積体電路製造 Taiwan Semiconductor Manufacturing Co Ltd',
+      quantity: 12345,
+      costLocal: 1234567,
+      valueLocal: 2345678,
+      valueNok: 25802458,
+    },
   ],
 });
 
@@ -115,7 +210,11 @@ function closes(base: number, days: number) {
   const now = Date.now();
   return Array.from({ length: days }, (_, i) => now - (days - 1 - i) * 86_400_000)
     .filter((t) => new Date(t).getUTCDay() % 6 !== 0)
-    .map((t, i, all) => ({ day: ymd(t), close: Math.round(base * (1 + 0.08 * Math.sin((i - all.length + 1) / 9) - (all.length - 1 - i) * 0.0004) * 100) / 100 }));
+    .map((t, i, all) => ({
+      day: ymd(t),
+      close:
+        Math.round(base * (1 + 0.08 * Math.sin((i - all.length + 1) / 9) - (all.length - 1 - i) * 0.0004) * 100) / 100,
+    }));
 }
 
 const WATCH = [
@@ -124,17 +223,39 @@ const WATCH = [
   { symbol: 'NVDA', name: 'NVIDIA Corp', source: 'user', last: 141.2, dayAbs: 3.8, dayPct: 2.77, ytdPct: 48.3 },
   { symbol: 'ASML', name: 'ASML Holding NV', source: 'user', last: 702.5, dayAbs: -9.1, dayPct: -1.28, ytdPct: -4.6 },
   { symbol: 'NVO', name: 'Novo Nordisk A/S', source: 'user', last: 68.9, dayAbs: null, dayPct: null, ytdPct: null },
-  { symbol: 'SPY', name: 'SPDR S&P 500 ETF Trust', source: 'user', last: 598.2, dayAbs: -3.4, dayPct: -0.56, ytdPct: 18.4 },
+  {
+    symbol: 'SPY',
+    name: 'SPDR S&P 500 ETF Trust',
+    source: 'user',
+    last: 598.2,
+    dayAbs: -3.4,
+    dayPct: -0.56,
+    ytdPct: 18.4,
+  },
   { symbol: 'QQQ', name: 'Invesco QQQ Trust', source: 'user', last: 512.7, dayAbs: 2.1, dayPct: 0.41, ytdPct: 21.9 },
 ] as const;
 // A searched stock that is not on the watchlist: its page offers Add to watchlist.
-const SEARCHED = { symbol: 'AMD', name: 'Advanced Micro Devices Inc', source: 'user', last: 162.3, dayAbs: 1.1, dayPct: 0.68, ytdPct: 5.2 } as const;
+const SEARCHED = {
+  symbol: 'AMD',
+  name: 'Advanced Micro Devices Inc',
+  source: 'user',
+  last: 162.3,
+  dayAbs: 1.1,
+  dayPct: 0.68,
+  ytdPct: 5.2,
+} as const;
 type Watch = (typeof WATCH)[number] | typeof SEARCHED;
 
 // ASML is the EUR listing (Eurex options); holdings take the watchlist's IB-style names.
 const entry = (w: Watch) => ({
-  symbol: w.symbol, name: w.name, conid: w === SEARCHED ? 4391 : 1000 + (WATCH as readonly Watch[]).indexOf(w), exchange: w.symbol === 'ASML' ? 'AEB' : 'NASDAQ', secType: 'STK',
-  currency: w.symbol === 'ASML' ? 'EUR' : 'USD', added: '2026-01-05', source: w.source,
+  symbol: w.symbol,
+  name: w.name,
+  conid: w === SEARCHED ? 4391 : 1000 + (WATCH as readonly Watch[]).indexOf(w),
+  exchange: w.symbol === 'ASML' ? 'AEB' : 'NASDAQ',
+  secType: 'STK',
+  currency: w.symbol === 'ASML' ? 'EUR' : 'USD',
+  added: '2026-01-05',
+  source: w.source,
 });
 // Last Sunday 13:46 UTC: both US and Eurex sessions are closed.
 const lastSunday = () => {
@@ -146,12 +267,22 @@ const lastSunday = () => {
 const afterClose = () => {
   const d = new Date();
   d.setUTCHours(22, 30, 0, 0);
-  while (d.getTime() > Date.now() || quoteSession({ at: d.getTime() }, { currency: 'USD' }) !== 'after hours') d.setUTCDate(d.getUTCDate() - 1);
+  while (d.getTime() > Date.now() || quoteSession({ at: d.getTime() }, { currency: 'USD' }) !== 'after hours')
+    d.setUTCDate(d.getUTCDate() - 1);
   return d.getTime();
 };
 const quoteOf = (w: Watch, at: number) => ({
-  symbol: w.symbol, last: w.last, at, dayAbs: w.dayAbs, dayPct: w.dayPct, ytdPct: w.ytdPct,
-  high52: Math.round(w.last * 112) / 100, low52: Math.round(w.last * 74) / 100, divYield: w.symbol === 'NVDA' ? null : 0.6, hv: 24.5, iv: w.symbol === 'ASML' ? null : 27.1,
+  symbol: w.symbol,
+  last: w.last,
+  at,
+  dayAbs: w.dayAbs,
+  dayPct: w.dayPct,
+  ytdPct: w.ytdPct,
+  high52: Math.round(w.last * 112) / 100,
+  low52: Math.round(w.last * 74) / 100,
+  divYield: w.symbol === 'NVDA' ? null : 0.6,
+  hv: 24.5,
+  iv: w.symbol === 'ASML' ? null : 27.1,
 });
 
 // Gauges and quotes an hour old, seven watchlist symbols (two holdings, one without a quote change) with 3 months of closes.
@@ -159,9 +290,17 @@ function marketPage() {
   const at = Date.now() - 3_600_000;
   const gauge = (symbol: string, last: number, dayAbs: number) => ({ symbol, last, dayAbs, at });
   return {
-    watchlist: WATCH.map(entry), earnings: {}, options: {}, syncing: false,
+    watchlist: WATCH.map(entry),
+    earnings: {},
+    options: {},
+    syncing: false,
     closes: Object.fromEntries(WATCH.map((w) => [w.symbol, closes(w.last, 92)])),
-    gauges: { VIX9D: gauge('VIX9D', 19.4, 1.2), VIX: gauge('VIX', 18.1, 0.6), VIX3M: gauge('VIX3M', 18.9, 0.2), VIX6M: gauge('VIX6M', 19.8, -0.1) },
+    gauges: {
+      VIX9D: gauge('VIX9D', 19.4, 1.2),
+      VIX: gauge('VIX', 18.1, 0.6),
+      VIX3M: gauge('VIX3M', 18.9, 0.2),
+      VIX6M: gauge('VIX6M', 19.8, -0.1),
+    },
     quotes: Object.fromEntries(WATCH.map((w) => [w.symbol, quoteOf(w, at)])),
     sync: { lastRun: at },
   };
@@ -174,11 +313,37 @@ function stockPage(symbol: string | null) {
   if (!w) return null;
   const at = Date.now() - 3_600_000;
   const closed = w.symbol === 'ASML';
-  const side = (bid: number, delta: number, breakEven: number) => ({ bid, ask: bid + 0.4, iv: closed ? 28.4 : 27.1, delta, theta: -0.05, breakEven });
+  const side = (bid: number, delta: number, breakEven: number) => ({
+    bid,
+    ask: bid + 0.4,
+    iv: closed ? 28.4 : 27.1,
+    delta,
+    theta: -0.05,
+    breakEven,
+  });
   return {
-    entry: entry(w), quote: quoteOf(w, w.symbol === 'AAPL' ? afterClose() : at), bars: closes(w.last, 730),
-    earnings: w.symbol === 'NVO' ? { symbol: w.symbol, nextDate: null, kind: null, summary: '', at: null, checkedAt: at } : { symbol: w.symbol, nextDate: ymd(Date.now() + 40 * 86_400_000), kind: 'preview', summary: `Analysts expect ${w.name} to report higher revenue on stronger services sales, with margins close to last quarter.`, at: ymd(at), checkedAt: at },
-    options: { symbol: w.symbol, expiry: ymd(Date.now() + 91 * 86_400_000), strike: Math.round(w.last / 5) * 5, call: side(12.1, 0.52, w.last + 12.3), put: side(10.4, -0.48, w.last - 10.6), at: closed ? lastSunday() : at },
+    entry: entry(w),
+    quote: quoteOf(w, w.symbol === 'AAPL' ? afterClose() : at),
+    bars: closes(w.last, 730),
+    earnings:
+      w.symbol === 'NVO'
+        ? { symbol: w.symbol, nextDate: null, kind: null, summary: '', at: null, checkedAt: at }
+        : {
+            symbol: w.symbol,
+            nextDate: ymd(Date.now() + 40 * 86_400_000),
+            kind: 'preview',
+            summary: `Analysts expect ${w.name} to report higher revenue on stronger services sales, with margins close to last quarter.`,
+            at: ymd(at),
+            checkedAt: at,
+          },
+    options: {
+      symbol: w.symbol,
+      expiry: ymd(Date.now() + 91 * 86_400_000),
+      strike: Math.round(w.last / 5) * 5,
+      call: side(12.1, 0.52, w.last + 12.3),
+      put: side(10.4, -0.48, w.last - 10.6),
+      at: closed ? lastSunday() : at,
+    },
     watched: w !== SEARCHED,
   };
 }
@@ -187,11 +352,29 @@ function stockPage(symbol: string | null) {
 function worldData() {
   const at = Date.now() - 3_600_000;
   const priced = [...MACRO, ...WORLD_INDEXES, ...WORLD_COMPANIES, ...SECTOR_ETFS].filter((e) => e.conid);
-  const macro: Record<string, number> = { 'USD.NOK': 10.21, 'EUR.NOK': 11.6, 'EUR.USD': 1.08, TNX: 42.1, XAUUSD: 2650, BTC: 96_400, VIX: 18.1 };
+  const macro: Record<string, number> = {
+    'USD.NOK': 10.21,
+    'EUR.NOK': 11.6,
+    'EUR.USD': 1.08,
+    TNX: 42.1,
+    XAUUSD: 2650,
+    BTC: 96_400,
+    VIX: 18.1,
+  };
   const last = (i: number) => macro[priced[i].symbol] ?? 1000 + i * 137;
-  const quotes = Object.fromEntries(priced.map((e, i) => [e.key, { last: last(i), change: ((i % 5) - 2) * last(i) * 0.004, priorClose: null, at }]));
-  const world: WorldState = { resolved: { 'OMXC25.OMXC': { status: 'unavailable', reason: 'IB has no contract' } }, quotes, historyFrom: {}, opened: [], regions: {} };
-  const hist: Record<string, ReturnType<typeof closes>> = Object.fromEntries(priced.map((e, i) => [e.key, closes(last(i), 400)]));
+  const quotes = Object.fromEntries(
+    priced.map((e, i) => [e.key, { last: last(i), change: ((i % 5) - 2) * last(i) * 0.004, priorClose: null, at }]),
+  );
+  const world: WorldState = {
+    resolved: { 'OMXC25.OMXC': { status: 'unavailable', reason: 'IB has no contract' } },
+    quotes,
+    historyFrom: {},
+    opened: [],
+    regions: {},
+  };
+  const hist: Record<string, ReturnType<typeof closes>> = Object.fromEntries(
+    priced.map((e, i) => [e.key, closes(last(i), 400)]),
+  );
   return { world, hist };
 }
 
@@ -202,19 +385,60 @@ const worldPage = () => {
 
 // Two opened instruments: the searched AMD and Roche on SIX.
 const opened = () => [
-  { key: 'AMD', conid: 4391, secType: 'STK', quote: 'SMART', at: Date.now() - 600_000, name: SEARCHED.name, exchange: 'NASDAQ', currency: 'USD' },
-  { key: 'ROG.EBS', conid: 38_709_539, secType: 'STK', quote: 'EBS', at: Date.now() - 86_400_000, name: 'Roche Holding AG', exchange: 'EBS', currency: 'CHF' },
+  {
+    key: 'AMD',
+    conid: 4391,
+    secType: 'STK',
+    quote: 'SMART',
+    at: Date.now() - 600_000,
+    name: SEARCHED.name,
+    exchange: 'NASDAQ',
+    currency: 'USD',
+  },
+  {
+    key: 'ROG.EBS',
+    conid: 38_709_539,
+    secType: 'STK',
+    quote: 'EBS',
+    at: Date.now() - 86_400_000,
+    name: 'Roche Holding AG',
+    exchange: 'EBS',
+    currency: 'CHF',
+  },
 ];
 
 // A tracked key's instrument page from the same data; the opened AMD gets its stock page.
 function instrumentPage(u: URL) {
   const key = u.searchParams.get('key');
-  if (key === 'AMD') return { key, row: null, opened: opened()[0], quote: null, bars: [], historyFrom: null, status: 'ok', reason: null, loading: false, stock: stockPage(key) };
+  if (key === 'AMD')
+    return {
+      key,
+      row: null,
+      opened: opened()[0],
+      quote: null,
+      bars: [],
+      historyFrom: null,
+      status: 'ok',
+      reason: null,
+      loading: false,
+      stock: stockPage(key),
+    };
   const e = WORLD_UNIVERSE.find((x) => x.key === key);
   if (!e) return null;
   const { world, hist } = worldData();
   const row = worldRow(e, world, hist, Date.now());
-  return { key: e.key, row, opened: null, quote: world.quotes[e.key] ?? null, bars: hist[e.key] ?? [], historyFrom: e.key === 'SPX.CBOE' ? hist[e.key][0].day : null, status: row.status, reason: row.reason, loading: false, stock: null };
+  return {
+    key: e.key,
+    row,
+    opened: null,
+    quote: world.quotes[e.key] ?? null,
+    bars: hist[e.key] ?? [],
+    historyFrom: e.key === 'SPX.CBOE' ? hist[e.key][0].day : null,
+    status: row.status,
+    reason: row.reason,
+    loading: false,
+    stock: null,
+  };
 }
 
 const searchHits = [
@@ -226,12 +450,26 @@ const searchHits = [
 function financePage() {
   const now = Date.now();
   const day = 86_400_000;
-  const accounts = finance.accounts.map((a, i) => ({ ...a, updatedAt: now - (i ? 3 : 0) * day - 3_600_000, ...(a.lastError ? { lastError: { ...a.lastError, at: now - 3_600_000 } } : {}) }));
+  const accounts = finance.accounts.map((a, i) => ({
+    ...a,
+    updatedAt: now - (i ? 3 : 0) * day - 3_600_000,
+    ...(a.lastError ? { lastError: { ...a.lastError, at: now - 3_600_000 } } : {}),
+  }));
   const snapshots = Array.from({ length: 58 }, (_, w) => w).flatMap((w) => [
-    { accountId: 'U1234567', day: ymd(now - (57 - w) * 7 * day), valueNok: Math.round(300_000 + w * 1_200 + Math.sin(w / 3) * 15_000) },
+    {
+      accountId: 'U1234567',
+      day: ymd(now - (57 - w) * 7 * day),
+      valueNok: Math.round(300_000 + w * 1_200 + Math.sin(w / 3) * 15_000),
+    },
     { accountId: 'ASK', day: ymd(now - (57 - w) * 7 * day), valueNok: Math.round(90_000 + w * 600) },
   ]);
-  return { ...finance, accounts, holdings: finance.holdings.map((h) => ({ ...h, day: ymd(now) })), snapshots, syncing: false };
+  return {
+    ...finance,
+    accounts,
+    holdings: finance.holdings.map((h) => ({ ...h, day: ymd(now) })),
+    snapshots,
+    syncing: false,
+  };
 }
 
 // My finances with made-up values: the last 14 payslips (one with holiday pay), dated accounts and weekly net worth over 400 days.
@@ -245,19 +483,38 @@ function personalPage() {
     const month = `${m.getFullYear()}-${String(m.getMonth() + 1).padStart(2, '0')}`;
     const holiday = m.getMonth() === 5;
     return {
-      month, payDate: `${month}-20`, gross: holiday ? 66000 : 52000, tax: holiday ? 0 : 16000, net: holiday ? 65500 : 35500, base: 50000,
-      extras: holiday ? [{ label: 'Holiday pay', amount: 60000 }] : [], source: `${month}.txt`, edited: i === 12,
+      month,
+      payDate: `${month}-20`,
+      gross: holiday ? 66000 : 52000,
+      tax: holiday ? 0 : 16000,
+      net: holiday ? 65500 : 35500,
+      base: 50000,
+      extras: holiday ? [{ label: 'Holiday pay', amount: 60000 }] : [],
+      source: `${month}.txt`,
+      edited: i === 12,
     };
   });
   const snapshots = Array.from({ length: 58 }, (_, w) => {
-    const cash = 150_000 + w * 500, investments = 400_000 + w * 900, equity = 1_900_000 + w * 2_000, pension = 380_000 + w * 300;
-    return { day: ymd(now - (57 - w) * 7 * day), cash, investments, equity, pension, total: cash + investments + equity + pension };
+    const cash = 150_000 + w * 500,
+      investments = 400_000 + w * 900,
+      equity = 1_900_000 + w * 2_000,
+      pension = 380_000 + w * 300;
+    return {
+      day: ymd(now - (57 - w) * 7 * day),
+      cash,
+      investments,
+      equity,
+      pension,
+      total: cash + investments + equity + pension,
+    };
   });
   const p = personal.data;
   return {
     ...personal,
     data: {
-      ...p, payslips, snapshots,
+      ...p,
+      payslips,
+      snapshots,
       cash: p.cash.map((a) => ({ ...a, asOf: today })),
       mortgage: { ...p.mortgage, valueAsOf: today, asOf: today },
       pension: { ...p.pension, asOf: today },
@@ -271,24 +528,78 @@ const GET: Record<string, (u: URL) => unknown> = {
   '/api/chat/subchats': () => [],
   '/api/assistant/changes': () => ({ version: 1, changes: [] }),
   '/api/assistant/transcripts/search': (u) => ({
-    hits: /rollout/i.test(u.searchParams.get('q') ?? '') ? [{ profile: 'work', id: 'm2', snippet: 'so the rollout goes to ten percent of the stores first, then we wait a full week before the rest' }] : [],
+    hits: /rollout/i.test(u.searchParams.get('q') ?? '')
+      ? [
+          {
+            profile: 'work',
+            id: 'm2',
+            snippet: 'so the rollout goes to ten percent of the stores first, then we wait a full week before the rest',
+          },
+        ]
+      : [],
   }),
   '/api/assistant/autopilot': () => ({
-    config: { enabled: false, dry_run: false, away: { from: '', to: '', backup: '', note: '' }, escalate: [], manager: '', dms: false, min_confidence: 0.8, model: 'sonnet' },
-    mode: 'off', watched: [], covered: [], push: { from: 0, to: 0 }, texts: null, scan: null, cost: null, replies: [],
+    config: {
+      enabled: false,
+      dry_run: false,
+      away: { from: '', to: '', backup: '', note: '' },
+      escalate: [],
+      manager: '',
+      dms: false,
+      min_confidence: 0.8,
+      model: 'sonnet',
+    },
+    mode: 'off',
+    watched: [],
+    covered: [],
+    push: { from: 0, to: 0 },
+    texts: null,
+    scan: null,
+    cost: null,
+    replies: [],
   }),
   '/api/sessions/seen': () => ({}),
   '/api/travel': () => ({ trips: [], receipts: [] }),
   '/api/sessions': () => sessions.chats.map((c) => ({ ...c, lastModified: Date.now() - 3_600_000 })),
   '/api/repos': () => sessions.repos,
   '/api/git/status': () => ({
-    branch: 'fix-login', ahead: 2, behind: 0, hashes: { 'w:src/login.ts': 'a1', 's:src/session/a-rather-long-folder-name/store.ts': 'b2' },
-    files: [{ path: 'src/login.ts', status: 'M', staged: false }, { path: 'src/session/a-rather-long-folder-name/store.ts', status: 'A', staged: true }],
+    branch: 'fix-login',
+    ahead: 2,
+    behind: 0,
+    hashes: { 'w:src/login.ts': 'a1', 's:src/session/a-rather-long-folder-name/store.ts': 'b2' },
+    files: [
+      { path: 'src/login.ts', status: 'M', staged: false },
+      { path: 'src/session/a-rather-long-folder-name/store.ts', status: 'A', staged: true },
+    ],
   }),
   '/api/git/branches': () => ({ branches: ['main', 'fix-login'], base: 'main' }),
-  '/api/git/branch': () => ({ ...branchDiff, base: 'main', commits: [{ hash: 'abc1234', subject: 'Keep the user signed in for an hour after login', at: Date.now() - 3_600_000 }, { hash: 'def5678', subject: 'Add a test', at: Date.now() - 7_200_000 }] }),
+  '/api/git/branch': () => ({
+    ...branchDiff,
+    base: 'main',
+    commits: [
+      { hash: 'abc1234', subject: 'Keep the user signed in for an hour after login', at: Date.now() - 3_600_000 },
+      { hash: 'def5678', subject: 'Add a test', at: Date.now() - 7_200_000 },
+    ],
+  }),
   '/api/git/show': () => branchDiff,
-  '/api/gh/prs': () => [{ number: 6, title: 'Test PR', author: 'me', branch: 'fix-login', draft: true, review: '', checks: 'failure', updatedAt: '', url: 'https://github.com/o/r/pull/6', sha: '', additions: 3, deletions: 2, mine: true, reviewRequested: false }],
+  '/api/gh/prs': () => [
+    {
+      number: 6,
+      title: 'Test PR',
+      author: 'me',
+      branch: 'fix-login',
+      draft: true,
+      review: '',
+      checks: 'failure',
+      updatedAt: '',
+      url: 'https://github.com/o/r/pull/6',
+      sha: '',
+      additions: 3,
+      deletions: 2,
+      mine: true,
+      reviewRequested: false,
+    },
+  ],
   '/api/finance': financePage,
   '/api/finance/market': marketPage,
   '/api/finance/world': worldPage,
@@ -303,7 +614,10 @@ const LONG: Record<string, (u: URL) => unknown> = {
   '/api/git/status': longStatus,
   '/api/dir': longDir,
   '/api/file': longFile,
-  '/api/terms': () => [{ id: 'k1', name: 'zsh' }, { id: 'k2', name: 'bun test --watch server/src/stores/store-1000/hours.test.ts' }],
+  '/api/terms': () => [
+    { id: 'k1', name: 'zsh' },
+    { id: 'k2', name: 'bun test --watch server/src/stores/store-1000/hours.test.ts' },
+  ],
   '/api/finance': () => longHoldings(financePage()),
 };
 
@@ -328,7 +642,8 @@ Bun.serve({
 function answer(req: Request) {
   const u = new URL(req.url);
   if (u.pathname === '/api/events') return events(u.searchParams.get('chat'), isLong(req));
-  if (u.pathname === '/api/cmd' || u.pathname === '/api/assistant/sync') return json({ ok: true, version: 1, changes: [] });
+  if (u.pathname === '/api/cmd' || u.pathname === '/api/assistant/sync')
+    return json({ ok: true, version: 1, changes: [] });
   if (u.pathname === '/api/finance/sync') return json({ syncing: false, message: 'Synced less than 10 minutes ago' });
   if (u.pathname === '/api/finance/open') return json({ key: 'AMD' });
   if (u.pathname === '/api/finance/instrument') {

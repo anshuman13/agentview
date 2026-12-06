@@ -6,17 +6,35 @@ import { stubGlobal } from '../../../../testing';
 import * as buttonModule from '../../ui/Button';
 import type { Agent } from '../agents';
 
-stubGlobal('document', { documentElement: { dataset: {}, style: {} }, visibilityState: 'visible', addEventListener: () => {}, removeEventListener: () => {} });
-stubGlobal('window', { matchMedia: () => ({ matches: false }), addEventListener: () => {}, removeEventListener: () => {} });
+stubGlobal('document', {
+  documentElement: { dataset: {}, style: {} },
+  visibilityState: 'visible',
+  addEventListener: () => {},
+  removeEventListener: () => {},
+});
+stubGlobal('window', {
+  matchMedia: () => ({ matches: false }),
+  addEventListener: () => {},
+  removeEventListener: () => {},
+});
 stubGlobal('matchMedia', () => ({ matches: false }));
 stubGlobal('localStorage', { getItem: () => null, setItem: () => {}, removeItem: () => {} });
 stubGlobal('location', { search: '', hash: '' });
 
 const react = createRequire(import.meta.url)('react') as typeof import('react');
-vi.mock('react', () => ({ ...react, useSyncExternalStore: (subscribe: never, get: () => unknown) => react.useSyncExternalStore(subscribe, get, get) }));
+vi.mock('react', () => ({
+  ...react,
+  useSyncExternalStore: (subscribe: never, get: () => unknown) => react.useSyncExternalStore(subscribe, get, get),
+}));
 const icons: ComponentProps<typeof buttonModule.IconButton>[] = [];
 const RealIconButton = buttonModule.IconButton;
-vi.mock('../../ui/Button', () => ({ ...buttonModule, IconButton: (p: ComponentProps<typeof RealIconButton>) => { icons.push(p); return <RealIconButton {...p} />; } }));
+vi.mock('../../ui/Button', () => ({
+  ...buttonModule,
+  IconButton: (p: ComponentProps<typeof RealIconButton>) => {
+    icons.push(p);
+    return <RealIconButton {...p} />;
+  },
+}));
 vi.mock('../runs/useChatRun', () => ({ useChatRun: () => undefined }));
 const { RailHead } = await import('./RailHead');
 const { agentBack } = await import('../agents');

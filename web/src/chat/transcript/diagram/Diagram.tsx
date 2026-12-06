@@ -39,11 +39,25 @@ export function Diagram({ src, onEdit }: { src: string; onEdit?: (src: string) =
   return (
     <div className="md-code md-dia" onClick={(e) => e.stopPropagation()}>
       <div className="md-acts">
-        {onEdit && <Pressable className="md-copy" onClick={() => onEdit(src)}>Edit</Pressable>}
-        {!error && <Pressable className="md-copy" aria-pressed={source} onClick={() => setSource(!source)}>Source</Pressable>}
+        {onEdit && (
+          <Pressable className="md-copy" onClick={() => onEdit(src)}>
+            Edit
+          </Pressable>
+        )}
+        {!error && (
+          <Pressable className="md-copy" aria-pressed={source} onClick={() => setSource(!source)}>
+            Source
+          </Pressable>
+        )}
         <CopyButton className="md-copy" text={src} label="Copy diagram source" />
       </div>
-      {svg !== null || !r ? <DiagramSvg svg={svg ?? ''} /> : <pre><code>{src}</code></pre>}
+      {svg !== null || !r ? (
+        <DiagramSvg svg={svg ?? ''} />
+      ) : (
+        <pre>
+          <code>{src}</code>
+        </pre>
+      )}
       {error && <div className="md-dia-err">{error}</div>}
     </div>
   );
@@ -55,10 +69,11 @@ export function editDiagram(src: string) {
     const host = document.createElement('div');
     document.body.append(host);
     const root = createRoot(host);
-    const close = () => queueMicrotask(() => {
-      root.unmount();
-      host.remove();
-    });
+    const close = () =>
+      queueMicrotask(() => {
+        root.unmount();
+        host.remove();
+      });
     root.render(<DiagramEditor src={src} onClose={close} />);
   });
 }
@@ -73,11 +88,12 @@ export function mountDiagrams(el: HTMLElement, edit: boolean) {
     roots.set(d, root);
     root.render(<Diagram src={d.dataset.src ?? ''} onEdit={edit ? editDiagram : undefined} />);
   }
-  return () => queueMicrotask(() => {
-    for (const d of found) {
-      if (d.isConnected) continue;
-      roots.get(d)?.unmount();
-      roots.delete(d);
-    }
-  });
+  return () =>
+    queueMicrotask(() => {
+      for (const d of found) {
+        if (d.isConnected) continue;
+        roots.get(d)?.unmount();
+        roots.delete(d);
+      }
+    });
 }

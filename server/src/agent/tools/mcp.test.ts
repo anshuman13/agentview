@@ -17,7 +17,9 @@ const fake = defineTool({
 });
 
 test('tools/list matches the registry', async () => {
-  const r = (await mcpReply({ id: 1, method: 'tools/list' }, TOOLS, async () => '')) as { result: { tools: Array<{ name: string; description: string; inputSchema: { required?: string[] } }> } };
+  const r = (await mcpReply({ id: 1, method: 'tools/list' }, TOOLS, async () => '')) as {
+    result: { tools: Array<{ name: string; description: string; inputSchema: { required?: string[] } }> };
+  };
   expect(r.result.tools.map((t) => t.name)).toEqual(TOOLS.map((t) => t.name));
   expect(r.result.tools.map((t) => t.description)).toEqual(TOOLS.map((t) => t.description));
   expect(r.result.tools.find((t) => t.name === 'wiki_propose')!.inputSchema.required).toEqual(['text']);
@@ -25,16 +27,27 @@ test('tools/list matches the registry', async () => {
 
 test('tools/call hands the name and arguments to the caller and turns a throw into an error result', async () => {
   const seen: unknown[] = [];
-  const ok = await mcpReply({ id: 2, method: 'tools/call', params: { name: 'echo', arguments: { text: 'hi' } } }, [fake], async (name, args) => (seen.push([name, args]), 'done'));
+  const ok = await mcpReply(
+    { id: 2, method: 'tools/call', params: { name: 'echo', arguments: { text: 'hi' } } },
+    [fake],
+    async (name, args) => (seen.push([name, args]), 'done'),
+  );
   expect(seen).toEqual([['echo', { text: 'hi' }]]);
   expect(ok).toMatchObject({ id: 2, result: { content: [{ type: 'text', text: 'done' }] } });
-  const bad = await mcpReply({ id: 3, method: 'tools/call', params: { name: 'echo' } }, [fake], async () => Promise.reject(new Error('boom')));
+  const bad = await mcpReply({ id: 3, method: 'tools/call', params: { name: 'echo' } }, [fake], async () =>
+    Promise.reject(new Error('boom')),
+  );
   expect(bad).toMatchObject({ result: { isError: true, content: [{ text: 'boom' }] } });
   expect(await mcpReply({ method: 'notifications/initialized' }, [fake], async () => '')).toBeNull();
 });
 
 test('callTool runs the handler with the chat and rejects bad arguments', async () => {
-  const ctx = { cwd: '/tmp', chatId: 'chat-1', provider: 'claude' as const, host: { setStatus: () => undefined, goal: () => false } };
+  const ctx = {
+    cwd: '/tmp',
+    chatId: 'chat-1',
+    provider: 'claude' as const,
+    host: { setStatus: () => undefined, goal: () => false },
+  };
   expect(await callTool('echo', { text: 'hi' }, ctx, [fake])).toBe('chat-1:hi');
   await expect(callTool('echo', { text: 1 }, ctx, [fake])).rejects.toThrow();
   await expect(callTool('nope', {}, ctx, [fake])).rejects.toThrow('No tool nope');

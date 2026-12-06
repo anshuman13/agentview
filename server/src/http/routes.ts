@@ -9,24 +9,36 @@ import { currentChat, type Ctx, type Entry, type Prefix, type Reply, type RouteD
 
 export type { RouteDeps };
 
-const isReply = (v: unknown): v is Reply => typeof v === 'object' && v !== null && 'status' in v && ('body' in v || 'text' in v);
+const isReply = (v: unknown): v is Reply =>
+  typeof v === 'object' && v !== null && 'status' in v && ('body' in v || 'text' in v);
 
 export function writers(req: Request) {
   const jsonText = async (text: string, code = 200) => {
-    if (text.length < 1024 || !/\bgzip\b/.test(req.headers.get('accept-encoding') ?? '')) return new Response(text, { status: code, headers: { 'content-type': 'application/json' } });
-    return new Response(await gz(text), { status: code, headers: { 'content-type': 'application/json', 'content-encoding': 'gzip', vary: 'accept-encoding, origin' } });
+    if (text.length < 1024 || !/\bgzip\b/.test(req.headers.get('accept-encoding') ?? ''))
+      return new Response(text, { status: code, headers: { 'content-type': 'application/json' } });
+    return new Response(await gz(text), {
+      status: code,
+      headers: { 'content-type': 'application/json', 'content-encoding': 'gzip', vary: 'accept-encoding, origin' },
+    });
   };
   const json = (body: unknown, code = 200) => jsonText(JSON.stringify(body), code);
   return { json, jsonText };
 }
-
 
 function find<C>(table: Record<string, Entry<C>>, prefixes: Prefix<C>[], method: string, path: string) {
   return table[`${method} ${path}`] ?? table[`ANY ${path}`] ?? prefixes.find((p) => path.startsWith(p.prefix));
 }
 
 export function createRoutes(d: RouteDeps) {
-  const open = { ...sessionRoutes(d), ...workspaceRoutes(d), ...runRoutes(d), ...travelRoutes(), ...financeRoutes(), ...systemRoutes(d), ...streamRoutes(d) };
+  const open = {
+    ...sessionRoutes(d),
+    ...workspaceRoutes(d),
+    ...runRoutes(d),
+    ...travelRoutes(),
+    ...financeRoutes(),
+    ...systemRoutes(d),
+    ...streamRoutes(d),
+  };
   const chatRoutes = { ...chatSessionRoutes(d), ...chatFileRoutes(), ...chatMcpRoutes(d) };
 
   async function dispatch(req: Request, url: URL, ip: string): Promise<Response> {
@@ -44,7 +56,10 @@ export function createRoutes(d: RouteDeps) {
       const free = find(open, openPrefixes, method, url.pathname);
       if (free) return await run(free, ctx);
       const api = url.pathname.startsWith('/api/');
-      const web = () => d.serveWeb(req, url).then((r) => r ?? json({ error: 'web client not built, run bun run dev or bun run build' }, 404));
+      const web = () =>
+        d
+          .serveWeb(req, url)
+          .then((r) => r ?? json({ error: 'web client not built, run bun run dev or bun run build' }, 404));
       // The web app loads while the agent host starts.
       if (!api) return await web();
       const chat = currentChat(d, url);

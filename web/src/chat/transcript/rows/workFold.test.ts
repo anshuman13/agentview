@@ -8,16 +8,41 @@ let n = 0;
 const at = () => (n += 1000);
 const user = (text: string): ChatEvent => ({ id: `u${at()}`, kind: 'user', text, at: n });
 const say = (text: string): ChatEvent => ({ id: `a${at()}`, kind: 'assistant', text, streaming: false, at: n });
-const tool = (name: string, input: Record<string, unknown> = {}): ChatEvent => ({ id: `t${at()}`, kind: 'tool_use', name, input, summary: name, at: n });
-const result = (toolUseId: string, isError = false, text = 'ok'): ChatEvent => ({ id: `r${at()}`, kind: 'tool_result', toolUseId, text, isError, at: n });
-const done = (usd: number): ChatEvent => ({ id: `d${at()}`, kind: 'result', text: '', tokens: { model: 'gpt-6-luna', input: 0, cachedInput: 0, cacheWrite: 0, output: usd * 2e6, reasoning: 0 }, isError: false, at: n });
+const tool = (name: string, input: Record<string, unknown> = {}): ChatEvent => ({
+  id: `t${at()}`,
+  kind: 'tool_use',
+  name,
+  input,
+  summary: name,
+  at: n,
+});
+const result = (toolUseId: string, isError = false, text = 'ok'): ChatEvent => ({
+  id: `r${at()}`,
+  kind: 'tool_result',
+  toolUseId,
+  text,
+  isError,
+  at: n,
+});
+const done = (usd: number): ChatEvent => ({
+  id: `d${at()}`,
+  kind: 'result',
+  text: '',
+  tokens: { model: 'gpt-6-luna', input: 0, cachedInput: 0, cacheWrite: 0, output: usd * 2e6, reasoning: 0 },
+  isError: false,
+  at: n,
+});
 const fold = (events: ChatEvent[]): FoldRow[] => foldTurns(buildTranscript(events), events);
 const kinds = (rows: FoldRow[]) => rows.map((r) => (r.kind === 'fold' ? 'fold' : r.it.kind));
 const work = { tools: 12, files: 3, agents: 1, failed: 0, ms: 120_000, cost: 0.4 };
 
 describe('workTitle', () => {
   it('lists tools, files, agents, duration and cost', () => {
-    expect(workTitle(work, false, 'usd')).toEqual({ text: '12 tools · 3 files · 1 agent · 2m · $0.40', failed: '', detail: '' });
+    expect(workTitle(work, false, 'usd')).toEqual({
+      text: '12 tools · 3 files · 1 agent · 2m · $0.40',
+      failed: '',
+      detail: '',
+    });
   });
 
   it('omits zero parts, the cost of an unbilled chat and the duration while running', () => {
@@ -30,8 +55,14 @@ describe('workTitle', () => {
   });
 
   it('moves agents, duration and cost into the detail on a narrow screen', () => {
-    expect(workTitle({ ...work, failed: 4, tools: 18 }, false, 'usd', true)).toEqual({ text: '18 tools · 3 files', failed: '4 failed', detail: '1 agent · 2m · $0.40' });
-    expect(workTitle({ ...work, tools: 0, agents: 0, note: 'Session started with claude' }, false, 'usd', true)).toEqual({ text: 'Session started with claude', failed: '', detail: '' });
+    expect(workTitle({ ...work, failed: 4, tools: 18 }, false, 'usd', true)).toEqual({
+      text: '18 tools · 3 files',
+      failed: '4 failed',
+      detail: '1 agent · 2m · $0.40',
+    });
+    expect(
+      workTitle({ ...work, tools: 0, agents: 0, note: 'Session started with claude' }, false, 'usd', true),
+    ).toEqual({ text: 'Session started with claude', failed: '', detail: '' });
     expect(workTitle({ ...work, agents: 0, ms: 0, cost: 0 }, false, 'usd', true).detail).toBe('');
   });
 });
@@ -76,7 +107,23 @@ describe('createFoldBuilder', () => {
     const write = (n: number) => tool('Write', { file_path: '/r/docs/plan.md', content: `v${n}` });
     const w1 = write(1);
     const w2 = write(2);
-    const events = [say('hi'), user('one'), w1, result(w1.id), say('a'), done(0.1), user('two'), tool('Bash'), say('b'), done(0.3), user('three'), w2, result(w2.id), say('c'), done(0.6)];
+    const events = [
+      say('hi'),
+      user('one'),
+      w1,
+      result(w1.id),
+      say('a'),
+      done(0.1),
+      user('two'),
+      tool('Bash'),
+      say('b'),
+      done(0.3),
+      user('three'),
+      w2,
+      result(w2.id),
+      say('c'),
+      done(0.6),
+    ];
     for (let i = 1; i <= events.length; i++) {
       const now = events.slice(0, i);
       expect(run(now)).toEqual(fold(now));
@@ -125,11 +172,14 @@ describe('foldTurns', () => {
     const spec = tool('Write', { file_path: '/w/.claude/specs/a.md', content: 'x' });
     const sketch = tool('Write', { file_path: '/w/.claude/sketches/a.html', content: 'x' });
     const events: ChatEvent[] = [
-      user('go'), tool('Bash'),
+      user('go'),
+      tool('Bash'),
       { id: 'b1', kind: 'blocked', at: 1 } as unknown as ChatEvent,
       { id: 's1', kind: 'system', text: 'Hook blocked Bash', error: true, at: 2 },
       { id: 's2', kind: 'system', text: 'Compact', at: 3 },
-      spec, sketch, say('done'),
+      spec,
+      sketch,
+      say('done'),
     ];
     expect(kinds(fold(events))).toEqual(['user', 'blocked', 'system', 'file', 'file', 'fold', 'assistant']);
   });
@@ -140,14 +190,40 @@ describe('foldTurns', () => {
     const e1 = tool('Edit', { file_path: '/w/a.ts', old_string: 'a', new_string: 'b' });
     const e2 = tool('Edit', { file_path: '/w/b.ts', old_string: 'a', new_string: 'b' });
     const denied = tool('Bash');
-    const events = [user('go'), bad, result(bad.id, true, 'boom'), a, e1, result(e1.id), e2, result(e2.id), denied, result(denied.id, true, "The user doesn't want to proceed"), say('ok'), done(0.3), user('again'), say('hi'), done(0.5)];
+    const events = [
+      user('go'),
+      bad,
+      result(bad.id, true, 'boom'),
+      a,
+      e1,
+      result(e1.id),
+      e2,
+      result(e2.id),
+      denied,
+      result(denied.id, true, "The user doesn't want to proceed"),
+      say('ok'),
+      done(0.3),
+      user('again'),
+      say('hi'),
+      done(0.5),
+    ];
     const first = fold(events).find((r) => r.kind === 'fold') as Extract<FoldRow, { kind: 'fold' }>;
     expect(first.work).toMatchObject({ tools: 5, files: 2, agents: 1, failed: 1 });
     expect(first.work.ms).toBe(events.find((e) => e.kind === 'result')!.at - events[0].at);
   });
 
   it('prices each turn from its own results', () => {
-    const events = [user('go'), tool('Bash'), say('ok'), done(0.5), user('again'), tool('Bash'), say('hi'), done(0.25), done(0.05)];
+    const events = [
+      user('go'),
+      tool('Bash'),
+      say('ok'),
+      done(0.5),
+      user('again'),
+      tool('Bash'),
+      say('hi'),
+      done(0.25),
+      done(0.05),
+    ];
     const costs = fold(events).flatMap((r) => (r.kind === 'fold' ? [r.work.cost] : []));
     expect(costs[0]).toBeCloseTo(0.5);
     expect(costs[1]).toBeCloseTo(0.3);
@@ -155,13 +231,25 @@ describe('foldTurns', () => {
 });
 
 describe('claims read', () => {
-  const claims = (events: ChatEvent[]) => (fold(events).find((r) => r.kind === 'fold') as Extract<FoldRow, { kind: 'fold' }>).claims;
+  const claims = (events: ChatEvent[]) =>
+    (fold(events).find((r) => r.kind === 'fold') as Extract<FoldRow, { kind: 'fold' }>).claims;
   const search = tool('mcp__agentview__wiki_search', { query: 'q' });
   const page = tool('mcp__agentview__wiki_page', { id: 'p1' });
-  const text = ['- page [p1] Notes (Work, live)', '- [c1] (2026-11-01, live) Uses bun (on Notes / Tools)', '- [c2] (undated, proposed) Prefers (short) replies'].join('\n');
+  const text = [
+    '- page [p1] Notes (Work, live)',
+    '- [c1] (2026-11-01, live) Uses bun (on Notes / Tools)',
+    '- [c2] (undated, proposed) Prefers (short) replies',
+  ].join('\n');
 
   it('lists claim lines once per id, with their page, and skips page lines', () => {
-    const events = [user('go'), search, result(search.id, false, text), page, result(page.id, false, '# Notes\n## Tools\n- [c1] (2026-11-01, live) Uses bun (on Notes / Tools)'), say('ok')];
+    const events = [
+      user('go'),
+      search,
+      result(search.id, false, text),
+      page,
+      result(page.id, false, '# Notes\n## Tools\n- [c1] (2026-11-01, live) Uses bun (on Notes / Tools)'),
+      say('ok'),
+    ];
     expect(claims(events)).toEqual([
       { id: 'c1', text: 'Uses bun', where: 'Notes / Tools' },
       { id: 'c2', text: 'Prefers (short) replies', where: '' },
@@ -172,15 +260,30 @@ describe('claims read', () => {
     const none = tool('mcp__agentview__wiki_search');
     const bad = tool('mcp__agentview__wiki_page');
     const other = tool('Bash');
-    expect(claims([user('go'), none, result(none.id, false, 'Nothing matches.'), bad, result(bad.id, true, text), other, result(other.id, false, text), say('ok')])).toEqual([]);
+    expect(
+      claims([
+        user('go'),
+        none,
+        result(none.id, false, 'Nothing matches.'),
+        bad,
+        result(bad.id, true, text),
+        other,
+        result(other.id, false, text),
+        say('ok'),
+      ]),
+    ).toEqual([]);
   });
 });
 
 describe('remembered', () => {
   it('holds the memory file a Write in the server history wrote', () => {
-    const events: ChatEvent[] = JSON.parse(readFileSync(new URL('../../../../../shared/fixtures/remembered-history.json', import.meta.url), 'utf8'));
+    const events: ChatEvent[] = JSON.parse(
+      readFileSync(new URL('../../../../../shared/fixtures/remembered-history.json', import.meta.url), 'utf8'),
+    );
     const items = buildTranscript(events);
     const rows = foldTurns(items, events, docCards(items));
-    expect(rows.flatMap((r) => (r.kind === 'fold' ? [r.remembered] : []))).toEqual([['/Users/x/.claude-alt/projects/-Users-x-repo/memory/prefs.md']]);
+    expect(rows.flatMap((r) => (r.kind === 'fold' ? [r.remembered] : []))).toEqual([
+      ['/Users/x/.claude-alt/projects/-Users-x-repo/memory/prefs.md'],
+    ]);
   });
 });

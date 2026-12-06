@@ -9,10 +9,27 @@ button {
   font: inherit;
   line-height: var(--line-sm);
 }
-button:where(:not(.ui-pressable)):hover { background: var(--list-selected); }
+button:where(:not(.ui-pressable)):hover {
+  background: var(--list-selected);
+}
 
 /* Pressable (ui/Button.tsx): a button with no chrome, for clickable text, titles and tiles laid out by the feature. */
-button:where(.ui-pressable) { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: inherit; cursor: pointer; }
-.ui-pressable:disabled { cursor: default; }
-.ui-pressable-link { color: var(--accent-text); }
-.ui-pressable-link:hover { text-decoration: underline; }
+button:where(.ui-pressable) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+.ui-pressable:disabled {
+  cursor: default;
+}
+.ui-pressable-link {
+  color: var(--accent-text);
+}
+.ui-pressable-link:hover {
+  text-decoration: underline;
+}

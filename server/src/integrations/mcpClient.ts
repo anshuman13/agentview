@@ -1,21 +1,43 @@
 import { eachChunk, eachLine } from '../exec.js';
 import { RpcCalls } from '../rpcCalls.js';
 
-export type McpServerDef = { type?: string; command?: string; args?: string[]; env?: Record<string, string>; url?: string; headers?: Record<string, string> };
-export type McpTool = { name: string; title?: string; description?: string; inputSchema?: unknown; annotations?: { title?: string; readOnlyHint?: boolean; destructiveHint?: boolean } };
+export type McpServerDef = {
+  type?: string;
+  command?: string;
+  args?: string[];
+  env?: Record<string, string>;
+  url?: string;
+  headers?: Record<string, string>;
+};
+export type McpTool = {
+  name: string;
+  title?: string;
+  description?: string;
+  inputSchema?: unknown;
+  annotations?: { title?: string; readOnlyHint?: boolean; destructiveHint?: boolean };
+};
 type McpInfo = { name?: string; version?: string };
 type McpContent = { type: string; text?: string; [k: string]: unknown };
 export type McpResult = { content?: McpContent[]; structuredContent?: unknown; isError?: boolean };
 
 type Env = Record<string, string | undefined>;
 
-export const expand = (s: string, env: Env) => s.replace(/\$\{([^}:]+)(?::-([^}]*))?\}/g, (m, k: string, d?: string) => env[k] ?? d ?? m);
-const expandAll = (o: Record<string, string> | undefined, env: Env) => o && Object.fromEntries(Object.entries(o).map(([k, v]) => [k, expand(v, env)]));
+export const expand = (s: string, env: Env) =>
+  s.replace(/\$\{([^}:]+)(?::-([^}]*))?\}/g, (m, k: string, d?: string) => env[k] ?? d ?? m);
+const expandAll = (o: Record<string, string> | undefined, env: Env) =>
+  o && Object.fromEntries(Object.entries(o).map(([k, v]) => [k, expand(v, env)]));
 
 export function expandDef(def: McpServerDef, base: Env = process.env): McpServerDef {
   const env = expandAll(def.env, base);
   const all = { ...base, ...env };
-  return { ...def, env, command: def.command && expand(def.command, all), args: def.args?.map((a) => expand(a, all)), url: def.url && expand(def.url, all), headers: expandAll(def.headers, all) };
+  return {
+    ...def,
+    env,
+    command: def.command && expand(def.command, all),
+    args: def.args?.map((a) => expand(a, all)),
+    url: def.url && expand(def.url, all),
+    headers: expandAll(def.headers, all),
+  };
 }
 
 const PROTOCOL = '2025-06-18';
@@ -39,17 +61,36 @@ class Stdio implements Transport {
   info?: McpInfo;
   ready: Promise<void>;
 
-  constructor(private key: string, def: McpServerDef, timeout: number, cwd?: string) {
+  constructor(
+    private key: string,
+    def: McpServerDef,
+    timeout: number,
+    cwd?: string,
+  ) {
     if (!def.command) throw new Error(`MCP server ${key} has no command`);
     // Its own process group, so stop() ends the children it starts too.
     try {
-      const proc = Bun.spawn([def.command, ...(def.args ?? [])], { cwd, env: { ...process.env, ...def.env }, stdin: 'pipe', stdout: 'pipe', stderr: 'pipe', detached: true });
+      const proc = Bun.spawn([def.command, ...(def.args ?? [])], {
+        cwd,
+        env: { ...process.env, ...def.env },
+        stdin: 'pipe',
+        stdout: 'pipe',
+        stderr: 'pipe',
+        detached: true,
+      });
       this.proc = proc;
-      void eachLine(proc.stdout, (l) => this.onLine(l), MAX_BUF, () => {
-        console.warn(`[mcp] ${this.key} sent over ${MAX_BUF} bytes without a newline, stopping it`);
-        this.stop();
-      }).catch(() => undefined);
-      const stderr = eachChunk(proc.stderr, (c) => (this.stderr = (this.stderr + c).slice(-4000))).catch(() => undefined);
+      void eachLine(
+        proc.stdout,
+        (l) => this.onLine(l),
+        MAX_BUF,
+        () => {
+          console.warn(`[mcp] ${this.key} sent over ${MAX_BUF} bytes without a newline, stopping it`);
+          this.stop();
+        },
+      ).catch(() => undefined);
+      const stderr = eachChunk(proc.stderr, (c) => (this.stderr = (this.stderr + c).slice(-4000))).catch(
+        () => undefined,
+      );
       // The exit error carries the last stderr lines, so it waits a moment for the reader; a child may keep stderr open.
       void proc.exited.then(async (code) => {
         await Promise.race([stderr, Bun.sleep(1000)]);
@@ -73,7 +114,9 @@ class Stdio implements Transport {
   private die(reason: string) {
     if (this.dead) return;
     this.dead = true;
-    const err = new Error(this.stderr.trim() ? `${reason}: ${this.stderr.trim().split('\n').slice(-5).join('\n')}` : reason);
+    const err = new Error(
+      this.stderr.trim() ? `${reason}: ${this.stderr.trim().split('\n').slice(-5).join('\n')}` : reason,
+    );
     this.calls.failAll(err);
   }
 
@@ -94,7 +137,13 @@ class Stdio implements Transport {
 
   request(method: string, params: unknown, timeout: number): Promise<any> {
     if (this.dead) return Promise.reject(new Error(`${this.key} is not running`));
-    const { id, answer } = this.calls.start(timeout, () => new Error(`${this.key} ${method} timed out after ${timeout}ms${this.stderr.trim() ? `: ${this.stderr.trim().split('\n').at(-1)}` : ''}`));
+    const { id, answer } = this.calls.start(
+      timeout,
+      () =>
+        new Error(
+          `${this.key} ${method} timed out after ${timeout}ms${this.stderr.trim() ? `: ${this.stderr.trim().split('\n').at(-1)}` : ''}`,
+        ),
+    );
     try {
       this.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }));
     } catch (err) {
@@ -128,7 +177,11 @@ class Http implements Transport {
   info?: McpInfo;
   ready: Promise<void>;
 
-  constructor(private key: string, private def: McpServerDef, timeout: number) {
+  constructor(
+    private key: string,
+    private def: McpServerDef,
+    timeout: number,
+  ) {
     this.ready = this.request('initialize', INIT, timeout).then((r) => {
       this.info = r?.serverInfo;
       return this.post({ jsonrpc: '2.0', method: 'notifications/initialized' }, timeout).then(() => {});
@@ -137,10 +190,19 @@ class Http implements Transport {
   }
 
   private async post(body: unknown, timeout: number) {
-    const headers: Record<string, string> = { 'content-type': 'application/json', accept: 'application/json, text/event-stream', ...this.def.headers };
+    const headers: Record<string, string> = {
+      'content-type': 'application/json',
+      accept: 'application/json, text/event-stream',
+      ...this.def.headers,
+    };
     if (this.session) headers['mcp-session-id'] = this.session;
     try {
-      const res = await fetch(this.def.url!, { method: 'POST', headers, body: JSON.stringify(body), signal: AbortSignal.timeout(timeout) });
+      const res = await fetch(this.def.url!, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(timeout),
+      });
       if (res.status === 404 && this.session) {
         this.dead = true;
         throw new Error(`${this.key} session expired (HTTP 404)`);
@@ -151,7 +213,8 @@ class Http implements Transport {
       if (sid) this.session = sid;
       return { stream: !!res.headers.get('content-type')?.includes('text/event-stream'), text: await res.text() };
     } catch (err) {
-      if (err instanceof Error && err.name === 'TimeoutError') throw new Error(`${this.key} ${(body as { method: string }).method} timed out after ${timeout}ms`);
+      if (err instanceof Error && err.name === 'TimeoutError')
+        throw new Error(`${this.key} ${(body as { method: string }).method} timed out after ${timeout}ms`);
       throw err;
     }
   }
@@ -160,7 +223,10 @@ class Http implements Transport {
     const id = this.nextId++;
     const { stream, text } = await this.post({ jsonrpc: '2.0', id, method, params }, timeout);
     const payloads = stream
-      ? text.split('\n').filter((l) => l.startsWith('data:')).map((l) => l.slice(5).trim())
+      ? text
+          .split('\n')
+          .filter((l) => l.startsWith('data:'))
+          .map((l) => l.slice(5).trim())
       : [text];
     for (const p of payloads) {
       if (!p) continue;
@@ -189,7 +255,8 @@ function client(key: string, def: McpServerDef, timeout: number, cwd?: string) {
   if (!c || c.dead) {
     c?.stop();
     const kind = def.type ?? (def.url ? 'http' : 'stdio');
-    if (kind === 'sse') throw new Error(`MCP server ${key} uses SSE, which AgentView does not speak; use it from Claude`);
+    if (kind === 'sse')
+      throw new Error(`MCP server ${key} uses SSE, which AgentView does not speak; use it from Claude`);
     const d = expandDef(def);
     c = kind === 'stdio' ? new Stdio(key, d, timeout, cwd) : new Http(key, d, timeout);
     clients.set(key, c);
@@ -208,14 +275,24 @@ export async function listTools(key: string, def: McpServerDef, timeout = 30_000
   return r?.tools ?? [];
 }
 
-export async function callTool(key: string, def: McpServerDef, name: string, args: Record<string, unknown> = {}, timeout = 30_000, cwd?: string): Promise<McpResult> {
+export async function callTool(
+  key: string,
+  def: McpServerDef,
+  name: string,
+  args: Record<string, unknown> = {},
+  timeout = 30_000,
+  cwd?: string,
+): Promise<McpResult> {
   const r = (await call(key, def, 'tools/call', { name, arguments: args }, timeout, cwd)) as McpResult;
   if (r?.isError) throw new Error(`${name}: ${text(r) || 'tool error'}`);
   return r;
 }
 
 export function text(r: McpResult) {
-  return (r.content ?? []).filter((c) => c.type === 'text' && typeof c.text === 'string').map((c) => c.text as string).join('\n');
+  return (r.content ?? [])
+    .filter((c) => c.type === 'text' && typeof c.text === 'string')
+    .map((c) => c.text as string)
+    .join('\n');
 }
 
 export function data(r: McpResult): unknown {
@@ -229,7 +306,12 @@ export function data(r: McpResult): unknown {
   }
 }
 
-export async function probe(key: string, def: McpServerDef, cwd?: string, timeout = 45_000): Promise<{ info?: McpInfo; tools: McpTool[] }> {
+export async function probe(
+  key: string,
+  def: McpServerDef,
+  cwd?: string,
+  timeout = 45_000,
+): Promise<{ info?: McpInfo; tools: McpTool[] }> {
   const c = client(key, def, timeout, cwd);
   await c.ready;
   const r = await c.request('tools/list', {}, timeout);

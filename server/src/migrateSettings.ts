@@ -15,7 +15,10 @@ export async function migrateSettings() {
   if (existsSync(SETTINGS_FILE)) return;
   const s: Settings = { ...EMPTY_SETTINGS, deployUrl: await detectDeployUrl() };
   if (existsSync(HUB_DB)) {
-    const name = await exec('git', ['config', '--global', 'user.name']).then((r) => r.stdout.trim().split(/\s+/)[0], () => '');
+    const name = await exec('git', ['config', '--global', 'user.name']).then(
+      (r) => r.stdout.trim().split(/\s+/)[0],
+      () => '',
+    );
     const fqdn = (await netbirdStatus())?.fqdn;
     Object.assign(s, { owner: name || os.userInfo().username, hubUrl: fqdn ? `http://${fqdn}:7790` : '' });
   }

@@ -18,7 +18,10 @@ export class Checkpoints {
   keep(cwd: string, changes: FileUpdateChange[]) {
     const files = this.prompts.at(-1)?.files;
     if (!files) return;
-    const paths = changes.flatMap((c) => [c.path, ...(c.kind.type === 'update' && c.kind.move_path ? [c.kind.move_path] : [])]);
+    const paths = changes.flatMap((c) => [
+      c.path,
+      ...(c.kind.type === 'update' && c.kind.move_path ? [c.kind.move_path] : []),
+    ]);
     for (const p of paths.map((f) => path.resolve(cwd, f))) {
       if (files.has(p)) continue;
       files.set(p, read(p));

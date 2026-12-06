@@ -5,7 +5,14 @@ import { menuModes, modelRow, providerModes } from '../../../shared/workspace/pr
 import { SettingsMenu } from './SettingsMenu';
 import { AccountPick, EffortPick, ModePick, ModelPick } from './SettingsPickers';
 
-const MODE_ICON: Record<string, string> = { default: 'shield', acceptEdits: 'edit', plan: 'eye', readOnly: 'eye', auto: 'zap', dontAsk: 'circle-slash' };
+const MODE_ICON: Record<string, string> = {
+  default: 'shield',
+  acceptEdits: 'edit',
+  plan: 'eye',
+  readOnly: 'eye',
+  auto: 'zap',
+  dontAsk: 'circle-slash',
+};
 
 export type Pick = { kind: 'menu' | 'model' | 'effort' | 'account' | 'mode' | 'memory'; at: DOMRect };
 
@@ -21,7 +28,10 @@ export function useChatSettings() {
   const effortName = effort ? EFFORT_LABEL[effort] : 'Default';
   const modes = providerModes(provider);
   const menu = menuModes(provider, mode, review);
-  const modeInfo = { ...(modes.find((m) => m.value === mode) ?? { label: mode, detail: mode }), icon: MODE_ICON[mode] ?? 'shield' };
+  const modeInfo = {
+    ...(modes.find((m) => m.value === mode) ?? { label: mode, detail: mode }),
+    icon: MODE_ICON[mode] ?? 'shield',
+  };
   return { mode, modes, model, models, effort, review, modelName, effortName, modeInfo, menu };
 }
 
@@ -31,12 +41,19 @@ export function ChatSettings({ pick, setPick }: { pick: Pick | null; setPick: (p
   if (!pick) return null;
   const close = () => setPick(null);
   switch (pick.kind) {
-    case 'menu': return <SettingsMenu pick={pick} setPick={setPick} close={close} />;
-    case 'memory': return <MemoryPick cwd={cwd} onClose={close} />;
-    case 'model': return <ModelPick pick={pick} close={close} />;
-    case 'effort': return <EffortPick pick={pick} close={close} />;
-    case 'account': return <AccountPick pick={pick} close={close} />;
-    case 'mode': return <ModePick pick={pick} close={close} />;
-    default: return null;
+    case 'menu':
+      return <SettingsMenu pick={pick} setPick={setPick} close={close} />;
+    case 'memory':
+      return <MemoryPick cwd={cwd} onClose={close} />;
+    case 'model':
+      return <ModelPick pick={pick} close={close} />;
+    case 'effort':
+      return <EffortPick pick={pick} close={close} />;
+    case 'account':
+      return <AccountPick pick={pick} close={close} />;
+    case 'mode':
+      return <ModePick pick={pick} close={close} />;
+    default:
+      return null;
   }
 }

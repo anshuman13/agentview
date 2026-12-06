@@ -13,9 +13,27 @@ import { languageFor } from '../ui/code/codeHighlight';
 import { blockAt, blockAtOld, revertBlock } from './changes/revertBlock';
 import { lineComments } from './changes/lineComment';
 
-export type FileData = { path: string; content: string; original: string; image?: boolean; binary?: boolean; error?: string };
+export type FileData = {
+  path: string;
+  content: string;
+  original: string;
+  image?: boolean;
+  binary?: boolean;
+  error?: string;
+};
 
-type EditorProps = { file: FileData; diff: boolean; split?: boolean; wrap: boolean; changesOnly: boolean; line?: number | null; viewRef: MutableRefObject<EditorView | null>; edit?: boolean; onDirty?: (dirty: boolean) => void; onSave?: (text: string) => void };
+type EditorProps = {
+  file: FileData;
+  diff: boolean;
+  split?: boolean;
+  wrap: boolean;
+  changesOnly: boolean;
+  line?: number | null;
+  viewRef: MutableRefObject<EditorView | null>;
+  edit?: boolean;
+  onDirty?: (dirty: boolean) => void;
+  onSave?: (text: string) => void;
+};
 
 const PRESS_MS = 500;
 // The merge default (scanLimit 500) marks a whole long file changed; a full diff of 5000 lines takes about 50ms.
@@ -42,10 +60,25 @@ function pickOf(view: EditorView, path: string): Pick | null {
   if (to === last.from && last.number > first.number) last = doc.line(last.number - 1);
   const at = view.coordsAtPos(head);
   if (!at) return null;
-  return { x: at.left, y: at.bottom + 4, text: linesQuote(path, first.number, last.number, doc.sliceString(first.from, last.to)) };
+  return {
+    x: at.left,
+    y: at.bottom + 4,
+    text: linesQuote(path, first.number, last.number, doc.sliceString(first.from, last.to)),
+  };
 }
 
-export function Editor({ file, diff, split = false, wrap, changesOnly, line, viewRef, edit = false, onDirty, onSave }: EditorProps) {
+export function Editor({
+  file,
+  diff,
+  split = false,
+  wrap,
+  changesOnly,
+  line,
+  viewRef,
+  edit = false,
+  onDirty,
+  onSave,
+}: EditorProps) {
   const host = useRef<HTMLDivElement>(null);
   const scroll = useRef<{ path: string; top: number; head: number } | null>(null);
   const save = useRef(onSave);
@@ -70,16 +103,22 @@ export function Editor({ file, diff, split = false, wrap, changesOnly, line, vie
     const l = view.state.doc.lineAt(pos);
     const removed = old ? null : document.elementFromPoint(x, y)?.closest('.cm-deletedLine');
     const quote = () => quoteLine(file.path, l.number, removed?.textContent ?? l.text);
-    const block = !file.original || file.binary ? -1 : old ? blockAtOld(file.original, file.content, l.number) : blockAt(file.original, file.content, l.number, Boolean(removed));
+    const block =
+      !file.original || file.binary
+        ? -1
+        : old
+          ? blockAtOld(file.original, file.content, l.number)
+          : blockAt(file.original, file.content, l.number, Boolean(removed));
     if (block < 0) quote();
     else setMenu({ x, y, block, quote });
   };
-  const askRevert = (block: number) => setAsk({
-    title: `Revert this change in ${file.path.split('/').pop()}?`,
-    detail: 'The block goes back to the last commit.',
-    action: 'Revert',
-    run: async () => save.current?.(revertBlock(file.original, file.content, block)),
-  });
+  const askRevert = (block: number) =>
+    setAsk({
+      title: `Revert this change in ${file.path.split('/').pop()}?`,
+      detail: 'The block goes back to the last commit.',
+      action: 'Revert',
+      run: async () => save.current?.(revertBlock(file.original, file.content, block)),
+    });
   const release = () => {
     if (press.current) clearTimeout(press.current.timer);
     press.current = null;
@@ -102,7 +141,14 @@ export function Editor({ file, diff, split = false, wrap, changesOnly, line, vie
     if (!diff || e.button !== 0) return;
     release();
     const { clientX: x, clientY: y } = e;
-    press.current = { x, y, timer: setTimeout(() => { press.current = null; openLine(x, y); }, PRESS_MS) };
+    press.current = {
+      x,
+      y,
+      timer: setTimeout(() => {
+        press.current = null;
+        openLine(x, y);
+      }, PRESS_MS),
+    };
   };
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
     if (press.current && Math.hypot(e.clientX - press.current.x, e.clientY - press.current.y) > 8) release();
@@ -129,16 +175,51 @@ export function Editor({ file, diff, split = false, wrap, changesOnly, line, vie
         lineNumbers(),
         EditorView.editable.of(edit),
         EditorState.readOnly.of(!edit),
-        edit ? [history(), keymap.of([{ key: 'Mod-s', run: (v) => { save.current?.(v.state.doc.toString()); return true; } }, indentWithTab, ...defaultKeymap, ...historyKeymap]), EditorView.updateListener.of((u) => { if (u.docChanged) dirty.current?.(u.state.doc.toString() !== file.content); })] : [],
+        edit
+          ? [
+              history(),
+              keymap.of([
+                {
+                  key: 'Mod-s',
+                  run: (v) => {
+                    save.current?.(v.state.doc.toString());
+                    return true;
+                  },
+                },
+                indentWithTab,
+                ...defaultKeymap,
+                ...historyKeymap,
+              ]),
+              EditorView.updateListener.of((u) => {
+                if (u.docChanged) dirty.current?.(u.state.doc.toString() !== file.content);
+              }),
+            ]
+          : [],
         EditorView.theme({}, { dark }),
         syntaxHighlighting(classHighlighter),
         language ?? [],
         wrap ? EditorView.lineWrapping : [],
-        diff && !split ? [unifiedMergeView({ original: file.original, mergeControls: false, collapseUnchanged: collapse, diffConfig }), edit ? [] : lineComments(file.path)] : [],
+        diff && !split
+          ? [
+              unifiedMergeView({
+                original: file.original,
+                mergeControls: false,
+                collapseUnchanged: collapse,
+                diffConfig,
+              }),
+              edit ? [] : lineComments(file.path),
+            ]
+          : [],
         EditorState.phrases.of({ '$ unchanged lines': '⋯ $ unchanged lines' }),
       ];
       if (diff && split) {
-        merge.current = new MergeView({ a: { doc: file.original, extensions }, b: { doc: file.content, extensions: [extensions, lineComments(file.path)] }, parent, collapseUnchanged: collapse, diffConfig });
+        merge.current = new MergeView({
+          a: { doc: file.original, extensions },
+          b: { doc: file.content, extensions: [extensions, lineComments(file.path)] },
+          parent,
+          collapseUnchanged: collapse,
+          diffConfig,
+        });
         view = merge.current.b;
         scroller = merge.current.dom;
       } else {
@@ -148,7 +229,10 @@ export function Editor({ file, diff, split = false, wrap, changesOnly, line, vie
       if (line && line <= view.state.doc.lines) {
         // A review finding opens the file on its line.
         const l = view.state.doc.line(line);
-        view.dispatch({ selection: { anchor: l.from, head: l.to }, effects: EditorView.scrollIntoView(l.from, { y: 'center' }) });
+        view.dispatch({
+          selection: { anchor: l.from, head: l.to },
+          effects: EditorView.scrollIntoView(l.from, { y: 'center' }),
+        });
       } else if (scroll.current?.path === file.path) {
         scroller.scrollTop = scroll.current.top;
         const head = Math.min(scroll.current.head, view.state.doc.length);
@@ -171,17 +255,52 @@ export function Editor({ file, diff, split = false, wrap, changesOnly, line, vie
 
   return (
     <>
-      <div className="cd-editor" ref={host} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={(e) => { release(); readPick(e.target); }} onPointerCancel={release} onKeyUp={(e) => readPick(e.target)} onContextMenu={onContextMenu} />
+      <div
+        className="cd-editor"
+        ref={host}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={(e) => {
+          release();
+          readPick(e.target);
+        }}
+        onPointerCancel={release}
+        onKeyUp={(e) => readPick(e.target)}
+        onContextMenu={onContextMenu}
+      />
       {pick && !menu && (
-        <span className="cd-addchat" style={cssVars({ '--x': `${pick.x}px`, '--y': `${pick.y}px` })} onMouseDown={(e) => e.preventDefault()}>
-          <Button small variant="primary" icon="comment" onClick={addPick}>Add to chat</Button>
+        <span
+          className="cd-addchat"
+          style={cssVars({ '--x': `${pick.x}px`, '--y': `${pick.y}px` })}
+          onMouseDown={(e) => e.preventDefault()}
+        >
+          <Button small variant="primary" icon="comment" onClick={addPick}>
+            Add to chat
+          </Button>
         </span>
       )}
       {menu && (
         <span className="cd-linemenu" ref={menuBox} style={cssVars({ '--x': `${menu.x}px`, '--y': `${menu.y}px` })}>
           <Menu trigger={menuBox} onClose={() => setMenu(null)}>
-            <MenuItem icon="comment" onClick={() => { menu.quote(); setMenu(null); }}>Quote line</MenuItem>
-            <MenuItem icon="discard" danger onClick={() => { askRevert(menu.block); setMenu(null); }}>Revert this change</MenuItem>
+            <MenuItem
+              icon="comment"
+              onClick={() => {
+                menu.quote();
+                setMenu(null);
+              }}
+            >
+              Quote line
+            </MenuItem>
+            <MenuItem
+              icon="discard"
+              danger
+              onClick={() => {
+                askRevert(menu.block);
+                setMenu(null);
+              }}
+            >
+              Revert this change
+            </MenuItem>
           </Menu>
         </span>
       )}

@@ -10,7 +10,9 @@ export async function writeJson(file: string, data: unknown, opts: { pretty?: bo
   await mkdir(path.dirname(file), { recursive: true });
   const tmp = tmpOf(file);
   try {
-    await writeFile(tmp, JSON.stringify(data, null, opts.pretty ? 2 : undefined) + (opts.pretty ? '\n' : ''), { mode: opts.mode });
+    await writeFile(tmp, JSON.stringify(data, null, opts.pretty ? 2 : undefined) + (opts.pretty ? '\n' : ''), {
+      mode: opts.mode,
+    });
     await rename(tmp, file);
   } catch (err) {
     await rm(tmp, { force: true });
@@ -30,7 +32,10 @@ export function writeJsonSync(file: string, data: unknown) {
   }
 }
 
-export const readJson = <T>(file: string, fallback: T): Promise<T> => readFile(file, 'utf8').then(JSON.parse).catch(() => fallback);
+export const readJson = <T>(file: string, fallback: T): Promise<T> =>
+  readFile(file, 'utf8')
+    .then(JSON.parse)
+    .catch(() => fallback);
 
 export function jsonFile<T>(file: string, fallback: T) {
   let lock: Promise<unknown> = Promise.resolve();
@@ -42,12 +47,13 @@ export function jsonFile<T>(file: string, fallback: T) {
   return {
     read: () => serial(() => readJson<T>(file, fallback)),
     clear: () => serial(() => rm(file, { force: true })),
-    update: (fn: (cur: T) => T | Promise<T>) => serial(async () => {
-      const cur = await readJson<T>(file, fallback);
-      const next = await fn(cur);
-      if (next !== cur) await writeJson(file, next, { pretty: true });
-      return next;
-    }),
+    update: (fn: (cur: T) => T | Promise<T>) =>
+      serial(async () => {
+        const cur = await readJson<T>(file, fallback);
+        const next = await fn(cur);
+        if (next !== cur) await writeJson(file, next, { pretty: true });
+        return next;
+      }),
   };
 }
 

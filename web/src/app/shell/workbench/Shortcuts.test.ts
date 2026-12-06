@@ -13,7 +13,10 @@ describe('shortcuts', () => {
   it('lists the same keys as the docs Shortcuts table', () => {
     const doc = readFileSync(new URL('../../../../../docs/features.md', import.meta.url), 'utf8');
     const table = doc.split('\n## Shortcuts\n')[1].split('\n## ')[0];
-    const documented = table.split('\n').filter((l) => l.startsWith('| ') && !l.startsWith('| Key |') && !l.startsWith('| ---')).map((l) => l.slice(2).split(' | ')[0]);
+    const documented = table
+      .split('\n')
+      .filter((l) => l.startsWith('| ') && !l.startsWith('| Key |') && !l.startsWith('| ---'))
+      .map((l) => l.slice(2).split(' | ')[0]);
     expect(documented.length).toBeGreaterThan(10);
     expect(new Set(documented)).toEqual(new Set(SHORTCUTS.flatMap((g) => g.rows.map((r) => r.key))));
   });

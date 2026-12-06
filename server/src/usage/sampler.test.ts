@@ -16,7 +16,10 @@ const logins = (['alt', 'alt2'] as const).map((a) => configDir(a)!);
 beforeAll(() => {
   for (const dir of logins) {
     mkdirSync(dir, { recursive: true });
-    writeFileSync(path.join(dir, '.claude.json'), JSON.stringify({ oauthAccount: { emailAddress: 'test@example.com' } }));
+    writeFileSync(
+      path.join(dir, '.claude.json'),
+      JSON.stringify({ oauthAccount: { emailAddress: 'test@example.com' } }),
+    );
   }
 });
 beforeEach(reset);
@@ -33,7 +36,9 @@ const max: RawUsage = {
   },
 };
 const enterprise: RawUsage = {
-  rate_limits: { extra_usage: { is_enabled: true, monthly_limit: 500, used_credits: 125, utilization: 25, currency: 'USD' } },
+  rate_limits: {
+    extra_usage: { is_enabled: true, monthly_limit: 500, used_credits: 125, utilization: 25, currency: 'USD' },
+  },
 };
 
 describe('usage sampler', () => {
@@ -59,20 +64,36 @@ describe('usage sampler', () => {
   it('does not sample accounts that are not logged in', async () => {
     rmSync(path.join(logins[1], '.claude.json'));
     const asked: UsageKey[] = [];
-    await sampleAll([{ ...provider('claude').usage, sample: async (a) => {
-      asked.push(a);
-      return max;
-    } }]);
+    await sampleAll([
+      {
+        ...provider('claude').usage,
+        sample: async (a) => {
+          asked.push(a);
+          return max;
+        },
+      },
+    ]);
     expect(asked).toEqual(['main', 'alt']);
     expect(latestSample('alt2')).toBe(null);
     writeFileSync(path.join(logins[1], '.claude.json'), JSON.stringify({ oauthAccount: {} }));
   });
 
   it('saves Codex rate limits under codex, and nothing when signed out', async () => {
-    const reply = { rateLimits: { primary: { usedPercent: 12.4, windowDurationMins: 300, resetsAt: 1794260000 }, secondary: { usedPercent: 40, windowDurationMins: 10080, resetsAt: null } } };
-    const codex = (limits: typeof reply.rateLimits | null) => [{ keys: async () => ['codex' as const], sample: () => codexUsage(async () => limits) }];
+    const reply = {
+      rateLimits: {
+        primary: { usedPercent: 12.4, windowDurationMins: 300, resetsAt: 1794260000 },
+        secondary: { usedPercent: 40, windowDurationMins: 10080, resetsAt: null },
+      },
+    };
+    const codex = (limits: typeof reply.rateLimits | null) => [
+      { keys: async () => ['codex' as const], sample: () => codexUsage(async () => limits) },
+    ];
     await sampleAll(codex(reply.rateLimits));
-    expect(latestSample('codex')).toMatchObject({ fiveHour: { pct: 12, resetsAt: 1794260000_000 }, week: { pct: 40, resetsAt: null }, models: [] });
+    expect(latestSample('codex')).toMatchObject({
+      fiveHour: { pct: 12, resetsAt: 1794260000_000 },
+      week: { pct: 40, resetsAt: null },
+      models: [],
+    });
     reset();
     await sampleAll(codex(null));
     expect(latestSample('codex')).toBe(null);

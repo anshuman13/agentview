@@ -19,7 +19,11 @@ export const unseen = async (id: string) => {
   });
 };
 
-export const seenRoute = async (method: string, id: string | null, unread = false): Promise<{ status: number; body: unknown }> => {
+export const seenRoute = async (
+  method: string,
+  id: string | null,
+  unread = false,
+): Promise<{ status: number; body: unknown }> => {
   if (method === 'GET') return { status: 200, body: await listSeen() };
   if (method !== 'POST') return failed(405, 'method not allowed');
   if (!id) return failed(400, 'id is required');

@@ -3,7 +3,13 @@ import path from 'node:path';
 import { loggedInAccounts, configDir } from '../accounts.js';
 import { CLAUDE_DIR } from './history.js';
 
-const roots = () => [CLAUDE_DIR, ...loggedInAccounts().map(configDir).filter((d): d is string => !!d)].map((d) => path.join(d, 'projects'));
+const roots = () =>
+  [
+    CLAUDE_DIR,
+    ...loggedInAccounts()
+      .map(configDir)
+      .filter((d): d is string => !!d),
+  ].map((d) => path.join(d, 'projects'));
 
 // A chat's transcript in any account's projects folder.
 export function claudeTranscript(id: string, dirs = roots()) {

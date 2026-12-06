@@ -1,11 +1,40 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { backfillQueue, changes, detailPage, heatStep, instrumentNumbers, instrumentKey, marketsAsk, movers, portfolioShown, sectorRows, treemap, MACRO, PROXY_ETFS, REGIONS, regionDue, resolveWorld, rollBrent, SECTOR_ETFS, WORLD_COMPANIES, WORLD_INDEXES, WORLD_UNIVERSE, watchMoverRows, weeklyPoints, worldBatches, worldText, worldView, type WorldAsk } from './world';
+import {
+  backfillQueue,
+  changes,
+  detailPage,
+  heatStep,
+  instrumentNumbers,
+  instrumentKey,
+  marketsAsk,
+  movers,
+  portfolioShown,
+  sectorRows,
+  treemap,
+  MACRO,
+  PROXY_ETFS,
+  REGIONS,
+  regionDue,
+  resolveWorld,
+  rollBrent,
+  SECTOR_ETFS,
+  WORLD_COMPANIES,
+  WORLD_INDEXES,
+  WORLD_UNIVERSE,
+  watchMoverRows,
+  weeklyPoints,
+  worldBatches,
+  worldText,
+  worldView,
+  type WorldAsk,
+} from './world';
 
 const fx = JSON.parse(readFileSync(new URL('../fixtures/world.json', import.meta.url), 'utf8'));
 
 describe('instrumentKey', () => {
-  for (const c of fx.instrumentKey) it(c.name, () => expect(instrumentKey(...(c.args as [string, string, string, string]))).toBe(c.expected));
+  for (const c of fx.instrumentKey)
+    it(c.name, () => expect(instrumentKey(...(c.args as [string, string, string, string]))).toBe(c.expected));
 });
 
 describe('world universe', () => {
@@ -56,9 +85,30 @@ describe('world universe', () => {
   });
 
   it('has the macro strip and the 11 sector ETFs', () => {
-    expect(MACRO.map((e) => e.name)).toEqual(['USD/NOK', 'EUR/NOK', 'EUR/USD', 'US 10Y yield', 'Brent', 'Gold', 'Bitcoin', 'VIX']);
+    expect(MACRO.map((e) => e.name)).toEqual([
+      'USD/NOK',
+      'EUR/NOK',
+      'EUR/USD',
+      'US 10Y yield',
+      'Brent',
+      'Gold',
+      'Bitcoin',
+      'VIX',
+    ]);
     expect(MACRO.find((e) => e.symbol === 'TNX')?.scale).toBe(0.1);
-    expect(SECTOR_ETFS.map((e) => e.key)).toEqual(['XLK', 'XLF', 'XLV', 'XLE', 'XLI', 'XLY', 'XLP', 'XLU', 'XLB', 'XLRE', 'XLC']);
+    expect(SECTOR_ETFS.map((e) => e.key)).toEqual([
+      'XLK',
+      'XLF',
+      'XLV',
+      'XLE',
+      'XLI',
+      'XLY',
+      'XLP',
+      'XLU',
+      'XLB',
+      'XLRE',
+      'XLC',
+    ]);
   });
 
   it('places every entry in a sync region with trading venues', () => {
@@ -70,21 +120,30 @@ describe('world universe', () => {
 
 describe('resolveWorld', () => {
   const byKey = new Map(WORLD_UNIVERSE.map((e) => [e.key, e]));
-  for (const c of fx.resolveWorld) it(c.name, () => {
-    const e = byKey.get(c.key)!;
-    expect(resolveWorld(c.rows, e, e.proxy ? byKey.get(e.proxy) : undefined)).toEqual(c.expected);
-  });
+  for (const c of fx.resolveWorld)
+    it(c.name, () => {
+      const e = byKey.get(c.key)!;
+      expect(resolveWorld(c.rows, e, e.proxy ? byKey.get(e.proxy) : undefined)).toEqual(c.expected);
+    });
 });
 
 describe('worldBatches', () => {
   for (const c of fx.worldBatches) it(c.name, () => expect(worldBatches(c.asks, c.kind)).toEqual(c.expected));
 
-  const asks: WorldAsk[] = WORLD_UNIVERSE.map((e, i) => ({ conid: e.conid ?? 1000 + i, secType: e.secType, quote: e.quote, period: 'ONE_MONTH' }));
+  const asks: WorldAsk[] = WORLD_UNIVERSE.map((e, i) => ({
+    conid: e.conid ?? 1000 + i,
+    secType: e.secType,
+    quote: e.quote,
+    period: 'ONE_MONTH',
+  }));
   const histories = (q: { tool: string }[]) => q.filter((c) => c.tool === 'get_price_history').length;
 
   it('keeps every snapshot call within 100 data points and asks each entry once', () => {
     const calls = worldBatches(asks, 'quotes').flat();
-    for (const c of calls) expect((c.input.contract_id_exs as string[]).length * (c.input.market_data_names as string[]).length).toBeLessThanOrEqual(100);
+    for (const c of calls)
+      expect(
+        (c.input.contract_id_exs as string[]).length * (c.input.market_data_names as string[]).length,
+      ).toBeLessThanOrEqual(100);
     expect(calls.flatMap((c) => c.input.contract_id_exs as string[])).toHaveLength(asks.length);
   });
 
@@ -100,11 +159,13 @@ describe('worldBatches', () => {
 
 describe('regionDue', () => {
   const byId = new Map(REGIONS.map((r) => [r.id, r]));
-  for (const c of fx.regionDue) it(c.name, () => expect(regionDue(byId.get(c.region)!, Date.parse(c.now), c.state)).toBe(c.expected));
+  for (const c of fx.regionDue)
+    it(c.name, () => expect(regionDue(byId.get(c.region)!, Date.parse(c.now), c.state)).toBe(c.expected));
 });
 
 describe('backfillQueue', () => {
-  for (const c of fx.backfillQueue) it(c.name, () => expect(backfillQueue(c.world, Date.parse(c.now))).toEqual(c.expected));
+  for (const c of fx.backfillQueue)
+    it(c.name, () => expect(backfillQueue(c.world, Date.parse(c.now))).toEqual(c.expected));
 });
 
 describe('rollBrent', () => {
@@ -143,10 +204,11 @@ describe('heatStep', () => {
 });
 
 describe('movers', () => {
-  for (const c of fx.movers) it(c.name, () => {
-    const m = movers({ companies: { rows: c.companies } } as never, c.n, c.watchlist);
-    expect({ gainers: m.gainers.map((r) => r.key), losers: m.losers.map((r) => r.key) }).toEqual(c.expected);
-  });
+  for (const c of fx.movers)
+    it(c.name, () => {
+      const m = movers({ companies: { rows: c.companies } } as never, c.n, c.watchlist);
+      expect({ gainers: m.gainers.map((r) => r.key), losers: m.losers.map((r) => r.key) }).toEqual(c.expected);
+    });
 });
 
 describe('watchMoverRows', () => {
@@ -154,14 +216,19 @@ describe('watchMoverRows', () => {
 });
 
 describe('sectorRows', () => {
-  for (const c of fx.sectorRows) it(c.name, () => expect(sectorRows({ sectors: { rows: c.sectors } } as never, c.range)).toEqual(c.expected));
+  for (const c of fx.sectorRows)
+    it(c.name, () => expect(sectorRows({ sectors: { rows: c.sectors } } as never, c.range)).toEqual(c.expected));
 });
 
 describe('treemap', () => {
   for (const c of fx.treemap) it(c.name, () => expect(treemap(c.tiles, c.width, c.height)).toEqual(c.expected));
 
   it('fills the box with areas in proportion to the values', () => {
-    const rects = treemap(WORLD_COMPANIES.map((e, i) => ({ key: e.key, value: 40 - i + (e.shares ?? 0) / 1e9 })), 800, 500);
+    const rects = treemap(
+      WORLD_COMPANIES.map((e, i) => ({ key: e.key, value: 40 - i + (e.shares ?? 0) / 1e9 })),
+      800,
+      500,
+    );
     expect(rects).toHaveLength(40);
     expect(Math.abs(rects.reduce((a, r) => a + r.w * r.h, 0) - 400000)).toBeLessThan(400);
     for (const r of rects) expect(r.x + r.w).toBeLessThanOrEqual(800.01), expect(r.y + r.h).toBeLessThanOrEqual(500.01);

@@ -10,17 +10,42 @@ export function AddFolderPick({ at, onClose }: { at?: DOMRect; onClose: () => vo
   const cwd = useStore((s) => s.session.cwd);
   const dirs = useStore((s) => s.session.dirs) ?? [];
   const { folders } = useWorkspace(null);
-  const items = dirChoices(folders).filter((d) => d.cwd !== cwd && !dirs.includes(d.cwd)).map((d) => ({ value: d.cwd, label: d.name, detail: d.cwd }));
+  const items = dirChoices(folders)
+    .filter((d) => d.cwd !== cwd && !dirs.includes(d.cwd))
+    .map((d) => ({ value: d.cwd, label: d.name, detail: d.cwd }));
   const typed = (q: string) => (/^[/~]/.test(q) ? [{ value: q, label: `Add ${q}` }] : []);
-  return <QuickPick title="Add a folder" note="Claude can read and edit files there too. Type a path or pick a repo." anchor={at} items={items} extra={typed} onPick={(d) => { send({ type: 'set_dirs', dirs: [...dirs, d] }); onClose(); }} onClose={onClose} />;
+  return (
+    <QuickPick
+      title="Add a folder"
+      note="Claude can read and edit files there too. Type a path or pick a repo."
+      anchor={at}
+      items={items}
+      extra={typed}
+      onPick={(d) => {
+        send({ type: 'set_dirs', dirs: [...dirs, d] });
+        onClose();
+      }}
+      onClose={onClose}
+    />
+  );
 }
 
 export function FolderChips() {
   const dirs = useStore((s) => s.session.dirs) ?? [];
   const running = useStore((s) => s.session.running);
   return dirs.map((d) => (
-    <Tooltip key={d} text={`${d}\nAlso open to the agent. Click to remove`}><Button variant="ghost" small className="cp-dir" disabled={running} onClick={() => send({ type: 'set_dirs', dirs: dirs.filter((x) => x !== d) })}>
-      <Icon name="folder" small /><span>{baseName(d)}</span><Icon name="close" small />
-    </Button></Tooltip>
+    <Tooltip key={d} text={`${d}\nAlso open to the agent. Click to remove`}>
+      <Button
+        variant="ghost"
+        small
+        className="cp-dir"
+        disabled={running}
+        onClick={() => send({ type: 'set_dirs', dirs: dirs.filter((x) => x !== d) })}
+      >
+        <Icon name="folder" small />
+        <span>{baseName(d)}</span>
+        <Icon name="close" small />
+      </Button>
+    </Tooltip>
   ));
 }

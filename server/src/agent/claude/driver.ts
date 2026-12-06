@@ -1,5 +1,18 @@
-import { query, type Query, type SDKMessage, type SDKUserMessage, type PermissionMode, type PermissionResult } from '@anthropic-ai/claude-agent-sdk';
-import { ACCOUNT_LABEL, type Account, type Capabilities, type Effort, type Provider } from '../../../../shared/protocol.js';
+import {
+  query,
+  type Query,
+  type SDKMessage,
+  type SDKUserMessage,
+  type PermissionMode,
+  type PermissionResult,
+} from '@anthropic-ai/claude-agent-sdk';
+import {
+  ACCOUNT_LABEL,
+  type Account,
+  type Capabilities,
+  type Effort,
+  type Provider,
+} from '../../../../shared/protocol.js';
 import type { AgentDriver, AgentHost, DriverFactory, History } from '../types.js';
 import { InputQueue } from './stream/inputQueue.js';
 import { TranscriptWatch } from './sessions/transcriptWatch.js';
@@ -27,17 +40,26 @@ import { claudeTokens, recordCall } from '../../usage/calls.js';
 import { forkAt } from './sessions/forkAt.js';
 import { addedDirs, saveAddedDirs } from './addedDirs.js';
 
-
 const USAGE_EVERY = 10 * 60_000;
 
-export type ClaudeOptions = { resume?: string; fork?: boolean; openrouter?: boolean; account?: Account; pinned?: boolean; unattended?: boolean };
+export type ClaudeOptions = {
+  resume?: string;
+  fork?: boolean;
+  openrouter?: boolean;
+  account?: Account;
+  pinned?: boolean;
+  unattended?: boolean;
+};
 
-export const claudeDriver = (cwd: string, o: ClaudeOptions = {}): DriverFactory => (host) => new ClaudeDriver(host, { ...o, account: o.account ?? reopenAccount(o.resume, cwd) });
-
+export const claudeDriver =
+  (cwd: string, o: ClaudeOptions = {}): DriverFactory =>
+  (host) =>
+    new ClaudeDriver(host, { ...o, account: o.account ?? reopenAccount(o.resume, cwd) });
 
 // Runs a chat on the Claude Agent SDK: one CLI process at a time, resumed from its transcript when it exits.
 // The CLI knows an OpenRouter slot by its bare name; AgentView keeps the prefix to tell the provider.
-const cliModel = (model: string) => (model.startsWith(OPENROUTER_PREFIX) ? model.slice(OPENROUTER_PREFIX.length) : model);
+const cliModel = (model: string) =>
+  model.startsWith(OPENROUTER_PREFIX) ? model.slice(OPENROUTER_PREFIX.length) : model;
 
 export class ClaudeDriver implements AgentDriver {
   private q: Query | null = null;
@@ -49,7 +71,11 @@ export class ClaudeDriver implements AgentDriver {
 
   private resumedAuto = false;
   private allowed: string[] = [];
-  private mcp = new McpControl(() => this.cwd, () => this.q, () => this.open());
+  private mcp = new McpControl(
+    () => this.cwd,
+    () => this.q,
+    () => this.open(),
+  );
 
   private watcher: TranscriptWatch;
   readonly toolHooks: ToolHooks;
@@ -70,7 +96,10 @@ export class ClaudeDriver implements AgentDriver {
   // An interrupt was sent during this turn (Stop, Send now, a steer).
   private interrupting = false;
 
-  constructor(private host: AgentHost, o: ClaudeOptions = {}) {
+  constructor(
+    private host: AgentHost,
+    o: ClaudeOptions = {},
+  ) {
     this.resume = o.resume;
     this.fork = o.fork ?? false;
     this.account = o.account ?? 'main';
@@ -95,7 +124,18 @@ export class ClaudeDriver implements AgentDriver {
 
   // On OpenRouter the models, effort and the Opus advisor are not Anthropic's, so they are left out.
   get capabilities(): Capabilities {
-    return { rewind: true, mcp: true, mcpEdit: true, connectors: !this.openrouter, effort: !this.openrouter, stopTask: true, subagents: true, forkAt: true, contextUsage: true, addDir: true };
+    return {
+      rewind: true,
+      mcp: true,
+      mcpEdit: true,
+      connectors: !this.openrouter,
+      effort: !this.openrouter,
+      stopTask: true,
+      subagents: true,
+      forkAt: true,
+      contextUsage: true,
+      addDir: true,
+    };
   }
 
   get instructionFiles() {
@@ -115,9 +155,15 @@ export class ClaudeDriver implements AgentDriver {
   // The CLI runs with the other provider's environment, so a running chat restarts; it resumes from its transcript.
   private switchProvider(openrouter: boolean) {
     if (openrouter && !loadOpenRouter()) throw new Error('Set an OpenRouter key and models in Settings first');
-    if (this.q && this.state.session.running) throw new Error(`Stop Claude before switching to ${openrouter ? 'OpenRouter' : 'Claude'}`);
+    if (this.q && this.state.session.running)
+      throw new Error(`Stop Claude before switching to ${openrouter ? 'OpenRouter' : 'Claude'}`);
     this.openrouter = openrouter;
-    this.host.setSession({ provider: this.provider, capabilities: this.capabilities, accounts: this.accounts(), usage: null });
+    this.host.setSession({
+      provider: this.provider,
+      capabilities: this.capabilities,
+      accounts: this.accounts(),
+      usage: null,
+    });
     if (!this.q) return;
     this.restart();
     this.host.system(`Restarted on ${openrouter ? 'OpenRouter' : 'Claude'} to change the model`);
@@ -391,14 +437,19 @@ export class ClaudeDriver implements AgentDriver {
   // The SDK takes cancelQueued at runtime but its types leave the option out.
   async interrupt(cancelQueued = false) {
     if (this.host.state.session.running) this.interrupting = true;
-    await (this.q as unknown as { interrupt(o: { cancelQueued: boolean }): Promise<unknown> } | null)?.interrupt({ cancelQueued });
+    await (this.q as unknown as { interrupt(o: { cancelQueued: boolean }): Promise<unknown> } | null)?.interrupt({
+      cancelQueued,
+    });
   }
 
   async stopTask(toolUseId: string) {
     const id = this.tasks.taskIdOf(toolUseId);
     if (!id || !this.q) return false;
     const live = this.tasks.isRunning(id);
-    const ok = await this.q.stopTask(id).then(() => true, () => false);
+    const ok = await this.q.stopTask(id).then(
+      () => true,
+      () => false,
+    );
     return ok && live;
   }
 
@@ -441,7 +492,9 @@ export class ClaudeDriver implements AgentDriver {
         return;
       case 'assistant':
         recordCall(this.openrouter ? 'openrouter' : this.account, msg.session_id, msg.message);
-        return msg.parent_tool_use_id ? this.messages.subagent(msg, msg.parent_tool_use_id) : this.messages.assistant(msg);
+        return msg.parent_tool_use_id
+          ? this.messages.subagent(msg, msg.parent_tool_use_id)
+          : this.messages.assistant(msg);
       case 'user':
         return this.messages.user(msg);
       case 'result':
@@ -457,7 +510,8 @@ export class ClaudeDriver implements AgentDriver {
     // An idle chat moves to the other account at once; the new CLI must not be interrupted.
     const q = this.q;
     const running = this.host.state.session.running;
-    if (this.host.limit(until) && running) this.host.system(`Stopped before using extra usage on the ${ACCOUNT_LABEL[this.account]} account`);
+    if (this.host.limit(until) && running)
+      this.host.system(`Stopped before using extra usage on the ${ACCOUNT_LABEL[this.account]} account`);
     if (this.q === q) this.interrupt().catch(() => undefined);
   }
 
@@ -470,14 +524,24 @@ export class ClaudeDriver implements AgentDriver {
       host.system('Forked into a new chat');
     }
     const newId = this.watcher.active && msg.session_id !== this.state.session.sessionId;
-    if (this.dirs.length && msg.session_id !== this.state.session.sessionId) void saveAddedDirs(msg.session_id, this.dirs);
+    if (this.dirs.length && msg.session_id !== this.state.session.sessionId)
+      void saveAddedDirs(msg.session_id, this.dirs);
     const or = this.openrouter ? loadOpenRouter() : null;
-    host.setSession({ sessionId: msg.session_id, model: or ? openRouterValue(or, msg.model) : msg.model, permissionMode: msg.permissionMode, apiKeySource: msg.apiKeySource, mcp: mcpFrom(msg.mcp_servers, msg.tools) });
+    host.setSession({
+      sessionId: msg.session_id,
+      model: or ? openRouterValue(or, msg.model) : msg.model,
+      permissionMode: msg.permissionMode,
+      apiKeySource: msg.apiKeySource,
+      mcp: mcpFrom(msg.mcp_servers, msg.tools),
+    });
     if (newId) this.watchHistory(true);
     if (changed) host.system(`Session started with ${msg.model}`);
     if (this.resume && msg.permissionMode !== 'auto' && !this.resumedAuto) {
       this.resumedAuto = true;
-      void this.q?.setPermissionMode('auto').then(() => host.setSession({ permissionMode: 'auto' }), () => {});
+      void this.q?.setPermissionMode('auto').then(
+        () => host.setSession({ permissionMode: 'auto' }),
+        () => {},
+      );
     }
     if (this.state.session.commands.length === 0) void this.loadMeta();
   }
@@ -485,9 +549,20 @@ export class ClaudeDriver implements AgentDriver {
   private onResult(msg: Extract<SDKMessage, { type: 'result' }>) {
     this.live.end();
     const ok = msg.subtype === 'success';
-    const interrupted = msg.subtype === 'error_during_execution' && (this.interrupting || this.host.state.session.stopping || interruptedResult(msg));
+    const interrupted =
+      msg.subtype === 'error_during_execution' &&
+      (this.interrupting || this.host.state.session.stopping || interruptedResult(msg));
     this.interrupting = false;
-    this.host.turnResult({ id: msg.uuid, ok, text: ok ? msg.result : `Turn ended: ${msg.subtype}${'errors' in msg && msg.errors[0] ? `: ${msg.errors[0]}` : ''}`, tokens: claudeTokens(this.state.session.model ?? '', msg.usage), isError: msg.is_error, ...(interrupted && { interrupted }) });
+    this.host.turnResult({
+      id: msg.uuid,
+      ok,
+      text: ok
+        ? msg.result
+        : `Turn ended: ${msg.subtype}${'errors' in msg && msg.errors[0] ? `: ${msg.errors[0]}` : ''}`,
+      tokens: claudeTokens(this.state.session.model ?? '', msg.usage),
+      isError: msg.is_error,
+      ...(interrupted && { interrupted }),
+    });
   }
 }
 

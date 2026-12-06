@@ -5,7 +5,12 @@ import { Icon } from '../Icon';
 import { cx } from '../util';
 
 export type ToastTone = 'default' | 'ok' | 'err';
-export type ToastOptions = { undo?: () => void; action?: { label: string; run: () => void }; tone?: ToastTone; ms?: number };
+export type ToastOptions = {
+  undo?: () => void;
+  action?: { label: string; run: () => void };
+  tone?: ToastTone;
+  ms?: number;
+};
 export type ToastItem = { text: string; id: number; tone: ToastTone; action?: { label: string; run: () => void } };
 
 export const TOAST_MS = 5000;
@@ -40,7 +45,10 @@ export function hideToast() {
 export function holdToast(why: string, on: boolean) {
   if (on === holds.has(why)) return;
   if (on) {
-    if (!holds.size) { clearTimeout(timer); left = Math.max(0, due - Date.now()); }
+    if (!holds.size) {
+      clearTimeout(timer);
+      left = Math.max(0, due - Date.now());
+    }
     holds.add(why);
     return;
   }
@@ -52,7 +60,15 @@ export const useToast = () => store.use();
 const ICON: Record<ToastTone, string | undefined> = { default: undefined, ok: 'pass', err: 'error' };
 
 // The polite live region and the toast in it; the region stays mounted so each new text is announced.
-export function Toast({ text, tone = 'default', action, onAction, inline, id, onHold }: {
+export function Toast({
+  text,
+  tone = 'default',
+  action,
+  onAction,
+  inline,
+  id,
+  onHold,
+}: {
   text?: string;
   tone?: ToastTone;
   action?: string;
@@ -63,12 +79,28 @@ export function Toast({ text, tone = 'default', action, onAction, inline, id, on
 }) {
   const icon = ICON[tone];
   return (
-    <div className={cx('ui-toast-region', inline && 'ui-toast-inline')} role="status" aria-live="polite" aria-atomic="true">
+    <div
+      className={cx('ui-toast-region', inline && 'ui-toast-inline')}
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
+    >
       {text && (
-        <div className={cx('ui-toast', `ui-toast-${tone}`)} key={id} onMouseEnter={() => onHold?.('hover', true)} onMouseLeave={() => onHold?.('hover', false)} onFocus={() => onHold?.('focus', true)} onBlur={() => onHold?.('focus', false)}>
+        <div
+          className={cx('ui-toast', `ui-toast-${tone}`)}
+          key={id}
+          onMouseEnter={() => onHold?.('hover', true)}
+          onMouseLeave={() => onHold?.('hover', false)}
+          onFocus={() => onHold?.('focus', true)}
+          onBlur={() => onHold?.('focus', false)}
+        >
           {icon && <Icon name={icon} small />}
           <span className="ui-toast-text">{text}</span>
-          {action && <Button small variant="ghost" onClick={onAction}>{action}</Button>}
+          {action && (
+            <Button small variant="ghost" onClick={onAction}>
+              {action}
+            </Button>
+          )}
         </div>
       )}
     </div>
@@ -83,8 +115,28 @@ export function Toaster() {
     away();
     window.addEventListener('blur', away);
     window.addEventListener('focus', away);
-    return () => { window.removeEventListener('blur', away); window.removeEventListener('focus', away); };
+    return () => {
+      window.removeEventListener('blur', away);
+      window.removeEventListener('focus', away);
+    };
   }, []);
-  useEffect(() => { if (!t) { holdToast('hover', false); holdToast('focus', false); } }, [t]);
-  return <Toast id={t?.id} text={t?.text} tone={t?.tone} action={t?.action?.label} onHold={holdToast} onAction={() => { t?.action?.run(); hideToast(); }} />;
+  useEffect(() => {
+    if (!t) {
+      holdToast('hover', false);
+      holdToast('focus', false);
+    }
+  }, [t]);
+  return (
+    <Toast
+      id={t?.id}
+      text={t?.text}
+      tone={t?.tone}
+      action={t?.action?.label}
+      onHold={holdToast}
+      onAction={() => {
+        t?.action?.run();
+        hideToast();
+      }}
+    />
+  );
 }

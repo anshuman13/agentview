@@ -8,9 +8,18 @@ let home: string;
 let integrations: typeof import('../../integrations/travel.js');
 let travelTool: typeof import('./travel.js').travelTool;
 
-vi.mock('../claude/stream/receipts.js', () => ({ findTrips: async () => [], readable: () => false, readReceipt: async () => ({}) }));
+vi.mock('../claude/stream/receipts.js', () => ({
+  findTrips: async () => [],
+  readable: () => false,
+  readReceipt: async () => ({}),
+}));
 
-const ctx = { cwd: '/tmp', chatId: null, provider: 'claude' as const, host: { setStatus: () => undefined, goal: () => false, startChat: () => undefined } };
+const ctx = {
+  cwd: '/tmp',
+  chatId: null,
+  provider: 'claude' as const,
+  host: { setStatus: () => undefined, goal: () => false, startChat: () => undefined },
+};
 const run = (args: Record<string, unknown>) => travelTool.handler(args as never, ctx as never);
 const trip = async (id: string) => (await integrations.travelData()).trips.find((t) => t.id === id)!;
 
@@ -36,7 +45,9 @@ describe('travel tool', () => {
     const t = (await integrations.saveTrip({ name: 'Lyon', from: '2026-12-01', to: '2026-12-03', notes: 'n' }))!;
     expect(await run({ action: 'get' })).toBe(`${t.id} | Lyon | 2026-12-01 to 2026-12-03\nHome: not set`);
     await run({ action: 'home', text: 'Example street 1, City' });
-    expect(await run({ action: 'get', trip: t.id })).toBe(`Trip ${t.id}: Lyon, 2026-12-01 to 2026-12-03\nNotes:\nn\nHome: Example street 1, City`);
+    expect(await run({ action: 'get', trip: t.id })).toBe(
+      `Trip ${t.id}: Lyon, 2026-12-01 to 2026-12-03\nNotes:\nn\nHome: Example street 1, City`,
+    );
   });
 
   it('appends or replaces notes', async () => {
@@ -82,7 +93,9 @@ describe('travel tool', () => {
     expect(await run({ action: 'notes', text: 'x' })).toBe('No trip (trip missing).');
     expect(await run({ action: 'check_set', trip: t.id, item: 'nope', done: true })).toBe('No item nope on this trip.');
     expect(await run({ action: 'plan_remove', trip: t.id, item: 'nope' })).toBe('No item nope on this trip.');
-    expect(await run({ action: 'plan_add', trip: t.id, plan: { title: 'x' } })).toBe('plan needs a title and a day as YYYY-MM-DD.');
+    expect(await run({ action: 'plan_add', trip: t.id, plan: { title: 'x' } })).toBe(
+      'plan needs a title and a day as YYYY-MM-DD.',
+    );
     expect(await run({ action: 'check_add', trip: t.id })).toBe('text is required.');
   });
 

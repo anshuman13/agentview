@@ -16,6 +16,7 @@
     "native": "./android/build.sh"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.10",
     "concurrently": "^9.1.0"
   }
 }

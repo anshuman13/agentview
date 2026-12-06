@@ -36,7 +36,14 @@ function Overview({ go }: { go: (slug: string) => (e: MouseEvent) => void }) {
         <section key={g.label} className="ds-overview-group">
           <h2 className="ds-nav-label">{g.label}</h2>
           <ul className="ds-overview">
-            {g.pages.map((p) => <li key={p.slug}><a href={designPath(p.slug)} onClick={go(p.slug)}>{p.name}</a><span>{p.summary}</span></li>)}
+            {g.pages.map((p) => (
+              <li key={p.slug}>
+                <a href={designPath(p.slug)} onClick={go(p.slug)}>
+                  {p.name}
+                </a>
+                <span>{p.summary}</span>
+              </li>
+            ))}
           </ul>
         </section>
       ))}
@@ -49,7 +56,9 @@ export function DesignPage({ path }: { path?: string } = {}) {
   const [theme, toggle] = useTheme();
   const themeName = useThemeName();
   const [slug, setSlug] = useState(() => designSlug(path ?? location.pathname ?? '/design'));
-  useEffect(() => { if (query.theme) applyTheme(query.theme); }, []);
+  useEffect(() => {
+    if (query.theme) applyTheme(query.theme);
+  }, []);
   useEffect(() => {
     const pop = () => setSlug(designSlug(location.pathname));
     addEventListener('popstate', pop);
@@ -71,25 +80,63 @@ export function DesignPage({ path }: { path?: string } = {}) {
   const doc = docBySlug(page);
   const Demo = DEMOS[page];
   const guide = guideBySlug(page);
-  const body = guide ? <GuidePage guide={guide} /> : isToken(page) ? <TokenPage group={page} /> : doc && Demo ? <ComponentPage doc={doc} demo={<Demo />} /> : <Overview go={go} />;
-  if (query.bare) return <div className="ds-page ds-bare"><Guard retry>{body}</Guard><Toaster /></div>;
+  const body = guide ? (
+    <GuidePage guide={guide} />
+  ) : isToken(page) ? (
+    <TokenPage group={page} />
+  ) : doc && Demo ? (
+    <ComponentPage doc={doc} demo={<Demo />} />
+  ) : (
+    <Overview go={go} />
+  );
+  if (query.bare)
+    return (
+      <div className="ds-page ds-bare">
+        <Guard retry>{body}</Guard>
+        <Toaster />
+      </div>
+    );
   return (
     <div className="ds-page ds-site">
       <nav className="ds-nav" aria-label="Design system">
-        <a className={`ds-nav-link ds-nav-home${page ? '' : ' on'}`} href="/design" aria-current={page ? undefined : 'page'} onClick={go('')}>Overview</a>
+        <a
+          className={`ds-nav-link ds-nav-home${page ? '' : ' on'}`}
+          href="/design"
+          aria-current={page ? undefined : 'page'}
+          onClick={go('')}
+        >
+          Overview
+        </a>
         {NAV.map((g) => (
           <div key={g.label} className="ds-nav-group">
             <div className="ds-nav-label">{g.label}</div>
-            {g.pages.map((p) => <a key={p.slug} className={`ds-nav-link${p.slug === page ? ' on' : ''}`} href={designPath(p.slug)} aria-current={p.slug === page ? 'page' : undefined} onClick={go(p.slug)}>{p.name}</a>)}
+            {g.pages.map((p) => (
+              <a
+                key={p.slug}
+                className={`ds-nav-link${p.slug === page ? ' on' : ''}`}
+                href={designPath(p.slug)}
+                aria-current={p.slug === page ? 'page' : undefined}
+                onClick={go(p.slug)}
+              >
+                {p.name}
+              </a>
+            ))}
           </div>
         ))}
       </nav>
       <div className="ds-main">
         <div className="ds-toolbar">
-          <SegmentedControl label="Theme" options={THEMES} value={theme} onChange={(t) => t !== theme && toggleTheme()} />
+          <SegmentedControl
+            label="Theme"
+            options={THEMES}
+            value={theme}
+            onChange={(t) => t !== theme && toggleTheme()}
+          />
           <IconButton toolbar icon="link" label="Copy link to this page" onClick={copyLink} />
         </div>
-        <Guard retry key={page}>{body}</Guard>
+        <Guard retry key={page}>
+          {body}
+        </Guard>
       </div>
       <Toaster />
     </div>

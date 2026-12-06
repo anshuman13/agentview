@@ -29,8 +29,14 @@ export function MeetingsList({ onMenu }: { onMenu: () => void }) {
   const [query, setQuery] = useState('');
   const [topicBar, setTopicBar] = useState(false);
   const [mode, setMode] = useState<ListMode>(() => (takeWeekReturn() ? 'week' : ''));
-  const mine = useMemo(() => (filter === 'all' ? meetings : meetings.filter((m) => m.profile === filter)), [meetings, filter]);
-  const myFacts = useMemo(() => (filter === 'all' ? facts : facts.filter((f) => f.profile === filter)), [facts, filter]);
+  const mine = useMemo(
+    () => (filter === 'all' ? meetings : meetings.filter((m) => m.profile === filter)),
+    [meetings, filter],
+  );
+  const myFacts = useMemo(
+    () => (filter === 'all' ? facts : facts.filter((f) => f.profile === filter)),
+    [facts, filter],
+  );
   const { topics, active, fresh, addTopic, removeTopic, toggleTopic } = useMeetingTopics(mine, myFacts);
   const { chips, setFilters, toggleChip } = useMeetingChips();
   const now = useMinute();
@@ -42,34 +48,105 @@ export function MeetingsList({ onMenu }: { onMenu: () => void }) {
   };
   return (
     <div className="wk narrow">
-      <CodexHead title="Meetings" onMenu={onMenu}
-        search={(
-          <TokenField className="hs-field" tokens={[]} onRemove={() => {}} enterKeyHint="search" value={query} placeholder="Search" aria-label="Search meetings" onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && setQuery('')} />
-        )}
-        menu={<ListMenu mode={mode} setMode={setMode} chips={chips} toggleChip={toggleChip} trackTopic={trackTopic} />} />
+      <CodexHead
+        title="Meetings"
+        onMenu={onMenu}
+        search={
+          <TokenField
+            className="hs-field"
+            tokens={[]}
+            onRemove={() => {}}
+            enterKeyHint="search"
+            value={query}
+            placeholder="Search"
+            aria-label="Search meetings"
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => e.key === 'Escape' && setQuery('')}
+          />
+        }
+        menu={<ListMenu mode={mode} setMode={setMode} chips={chips} toggleChip={toggleChip} trackTopic={trackTopic} />}
+      />
       <div className="wk-scroll" ref={pullRef}>
-        {mode === 'log' ? <Decisions meetings={mine} /> : mode === 'load' ? <Load meetings={mine} now={now} /> : mode === 'week' ? <Week meetings={mine} facts={myFacts} now={now} /> : <div className="mt-page mt-page-list">
-          {chips.length > 0 && (
-            <div className="mt-chips" role="group" aria-label="Filters">
-              {chips.map((c) => <FilterChip key={c} on aria-pressed onClick={() => toggleChip(c)}>{c}</FilterChip>)}
-            </div>
-          )}
-          {(active.length > 0 || topicBar) && <TopicBar topics={topics} active={active} fresh={fresh} onToggle={toggleTopic}
-            onAdd={addTopic} onRemove={removeTopic} />}
-          {active.length === 1 && <TopicTimeline topic={active[0]} meetings={mine} facts={myFacts} />}
-          <RowList label="Meetings" role="group">
-            {!query && !chips.length && <ComingDays meetings={mine} now={now} />}
-            {visible.map((g) => (
-              <section key={g.label}>
-                <SectionHeader label={g.label} />
-                <div className="as-group">{g.rows.map((m) => <MeetingRow key={m.profile + m.id} m={m} now={now} said={said.get(rowKey(m))} query={query} noDay />)}</div>
-              </section>
-            ))}
-          </RowList>
-          <ShowMore shown={shown} total={total} onMore={more} />
-          {!groups.length && chips.length > 0 && <EmptyState look="line" size="md" icon="calendar" area="meetings" title="No meetings match" hint="Try fewer filters" action={<Button small onClick={() => setFilters([])}>Clear filters</Button>} />}
-          {!groups.length && !chips.length && <EmptyState look="line" size="md" icon="calendar" area="meetings" title={query ? 'No meetings match' : 'No past meetings yet'} hint={query ? 'Search covers titles, people, notes, summaries, decisions and transcripts' : 'Coming meetings are listed by day'} />}
-        </div>}
+        {mode === 'log' ? (
+          <Decisions meetings={mine} />
+        ) : mode === 'load' ? (
+          <Load meetings={mine} now={now} />
+        ) : mode === 'week' ? (
+          <Week meetings={mine} facts={myFacts} now={now} />
+        ) : (
+          <div className="mt-page mt-page-list">
+            {chips.length > 0 && (
+              <div className="mt-chips" role="group" aria-label="Filters">
+                {chips.map((c) => (
+                  <FilterChip key={c} on aria-pressed onClick={() => toggleChip(c)}>
+                    {c}
+                  </FilterChip>
+                ))}
+              </div>
+            )}
+            {(active.length > 0 || topicBar) && (
+              <TopicBar
+                topics={topics}
+                active={active}
+                fresh={fresh}
+                onToggle={toggleTopic}
+                onAdd={addTopic}
+                onRemove={removeTopic}
+              />
+            )}
+            {active.length === 1 && <TopicTimeline topic={active[0]} meetings={mine} facts={myFacts} />}
+            <RowList label="Meetings" role="group">
+              {!query && !chips.length && <ComingDays meetings={mine} now={now} />}
+              {visible.map((g) => (
+                <section key={g.label}>
+                  <SectionHeader label={g.label} />
+                  <div className="as-group">
+                    {g.rows.map((m) => (
+                      <MeetingRow
+                        key={m.profile + m.id}
+                        m={m}
+                        now={now}
+                        said={said.get(rowKey(m))}
+                        query={query}
+                        noDay
+                      />
+                    ))}
+                  </div>
+                </section>
+              ))}
+            </RowList>
+            <ShowMore shown={shown} total={total} onMore={more} />
+            {!groups.length && chips.length > 0 && (
+              <EmptyState
+                look="line"
+                size="md"
+                icon="calendar"
+                area="meetings"
+                title="No meetings match"
+                hint="Try fewer filters"
+                action={
+                  <Button small onClick={() => setFilters([])}>
+                    Clear filters
+                  </Button>
+                }
+              />
+            )}
+            {!groups.length && !chips.length && (
+              <EmptyState
+                look="line"
+                size="md"
+                icon="calendar"
+                area="meetings"
+                title={query ? 'No meetings match' : 'No past meetings yet'}
+                hint={
+                  query
+                    ? 'Search covers titles, people, notes, summaries, decisions and transcripts'
+                    : 'Coming meetings are listed by day'
+                }
+              />
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

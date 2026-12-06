@@ -5,10 +5,14 @@ describe('cached', () => {
   it('shares one load, drops a failed one and serves a stale value while it refreshes', async () => {
     let n = 0;
     let fail = false;
-    const get = cached(async () => {
-      if (fail) throw new Error('down');
-      return ++n;
-    }, 0, true);
+    const get = cached(
+      async () => {
+        if (fail) throw new Error('down');
+        return ++n;
+      },
+      0,
+      true,
+    );
     expect(await Promise.all([get(), get()])).toEqual([1, 1]);
     expect(await get()).toBe(1);
     expect(await get()).toBe(2);

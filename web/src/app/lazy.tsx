@@ -18,9 +18,13 @@ export function prefetch<P extends object>(load: () => Promise<ComponentType<P>>
 const withMd = <T,>(view: Promise<T>) => Promise.all([view, import('../chat/transcript/md')]).then(([m]) => m);
 
 export const Brief = lazy(() => withMd(import('../sessions/brief/Brief')).then((m) => ({ default: m.Brief })));
-export const WorkPane = lazy(() => withMd(import('../chat/transcript/rows/WorkPane')).then((m) => ({ default: m.WorkPane })));
+export const WorkPane = lazy(() =>
+  withMd(import('../chat/transcript/rows/WorkPane')).then((m) => ({ default: m.WorkPane })),
+);
 export const AgentsPane = lazy(() => withMd(import('../sessions/AgentsPane')).then((m) => ({ default: m.AgentsPane })));
-export const FileSwitcher = lazy(() => import('../workspace/files/FileSwitcher').then((m) => ({ default: m.FileSwitcher })));
+export const FileSwitcher = lazy(() =>
+  import('../workspace/files/FileSwitcher').then((m) => ({ default: m.FileSwitcher })),
+);
 export const Palette = lazy(() => import('./palette/Palette').then((m) => ({ default: m.Palette })));
 export const Shortcuts = lazy(() => import('./shell/workbench/Shortcuts').then((m) => ({ default: m.Shortcuts })));
 export const OpenChats = prefetch(() => import('../sessions/OpenChats').then((m) => m.OpenChats));
@@ -43,7 +47,11 @@ export const Usage = lazy(() => import('../ops/Usage').then((m) => ({ default: m
 export const Sketches = lazy(() => import('../workspace/docs/Sketches').then((m) => ({ default: m.Sketches })));
 export const McpPage = lazy(() => import('../ops/McpStatus').then((m) => ({ default: m.McpPage })));
 export const Settings = lazy(() => import('./shell/settings/Settings').then((m) => ({ default: m.Settings })));
-export const ConnectPopover = lazy(() => import('./shell/settings/ConnectPopover').then((m) => ({ default: m.ConnectPopover })));
-export const MacsPopover = lazy(() => import('./shell/statusbar/MacsPopover').then((m) => ({ default: m.MacsPopover })));
+export const ConnectPopover = lazy(() =>
+  import('./shell/settings/ConnectPopover').then((m) => ({ default: m.ConnectPopover })),
+);
+export const MacsPopover = lazy(() =>
+  import('./shell/statusbar/MacsPopover').then((m) => ({ default: m.MacsPopover })),
+);
 export { Loading } from '../ui/Skeleton';
 export const DesignPage = lazy(() => import('../design/Site').then((m) => ({ default: m.DesignPage })));

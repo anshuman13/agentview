@@ -35,7 +35,11 @@ function SourceField({ initial, onChange }: { initial: string; onChange: (text: 
 function Preview({ src }: { src: string }) {
   const r = useDiagram(src);
   if (!r) return <div className="dia-ed-view" />;
-  return <div className="dia-ed-view">{'svg' in r ? <DiagramSvg svg={r.svg} /> : <div className="md-dia-err">{r.error}</div>}</div>;
+  return (
+    <div className="dia-ed-view">
+      {'svg' in r ? <DiagramSvg svg={r.svg} /> : <div className="md-dia-err">{r.error}</div>}
+    </div>
+  );
 }
 
 export function DiagramEditor({ src, onClose }: { src: string; onClose: () => void }) {
@@ -47,8 +51,12 @@ export function DiagramEditor({ src, onClose }: { src: string; onClose: () => vo
         <Preview src={ed.preview} />
       </div>
       <div className="dia-ed-foot">
-        <Button variant="secondary" onClick={onClose}>Cancel</Button>
-        <Button variant="primary" disabled={!ed.canSend} onClick={ed.send}>Send to chat</Button>
+        <Button variant="secondary" onClick={onClose}>
+          Cancel
+        </Button>
+        <Button variant="primary" disabled={!ed.canSend} onClick={ed.send}>
+          Send to chat
+        </Button>
       </div>
     </Dialog>
   );

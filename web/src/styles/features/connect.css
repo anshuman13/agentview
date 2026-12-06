@@ -1,19 +1,104 @@
-.overlay.connect-overlay { justify-content: flex-end; align-items: flex-end; padding: 0 var(--space-8) calc(var(--h-tree) + var(--space-6)); }
-.switcher.connect { width: calc(18 * var(--space-16)); max-height: none; border: 1px solid var(--border); border-radius: var(--r-menu); background: var(--surf-overlay); font-family: var(--font-ui); }
-.connect-head { display: flex; align-items: center; justify-content: space-between; height: var(--h-header); padding: 0 var(--space-6) 0 var(--space-12); }
-.connect-head h2 { margin: 0; font-size: var(--text-meta); font-weight: 600; text-transform: uppercase; color: var(--fg); }
-.connect-body { display: flex; flex-direction: column; align-items: center; gap: var(--space-12); padding: var(--space-4) var(--space-12) var(--space-12); }
-.connect-msg { align-items: flex-start; color: var(--fg-muted); font-size: var(--text-body); }
-.connect-qr { width: calc(11 * var(--space-16)); height: calc(11 * var(--space-16)); background: var(--white); padding: var(--space-6); border-radius: var(--r-control); box-sizing: content-box; }
-.connect-url { user-select: all; font-family: var(--font-code); font-size: var(--text-small); color: var(--fg); word-break: break-all; text-align: center; }
-.connect-others { list-style: none; margin: 0; padding: 0; text-align: center; font-family: var(--font-code); font-size: var(--text-small); color: var(--fg-muted); user-select: text; }
-.connect-note { padding: var(--space-8) var(--space-12); border-top: 1px solid var(--border); color: var(--fg-muted); font-size: var(--text-small); }
+.overlay.connect-overlay {
+  justify-content: flex-end;
+  align-items: flex-end;
+  padding: 0 var(--space-8) calc(var(--h-tree) + var(--space-6));
+}
+.switcher.connect {
+  width: calc(18 * var(--space-16));
+  max-height: none;
+  border: 1px solid var(--border);
+  border-radius: var(--r-menu);
+  background: var(--surf-overlay);
+  font-family: var(--font-ui);
+}
+.connect-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--h-header);
+  padding: 0 var(--space-6) 0 var(--space-12);
+}
+.connect-head h2 {
+  margin: 0;
+  font-size: var(--text-meta);
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--fg);
+}
+.connect-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-12);
+  padding: var(--space-4) var(--space-12) var(--space-12);
+}
+.connect-msg {
+  align-items: flex-start;
+  color: var(--fg-muted);
+  font-size: var(--text-body);
+}
+.connect-qr {
+  width: calc(11 * var(--space-16));
+  height: calc(11 * var(--space-16));
+  background: var(--white);
+  padding: var(--space-6);
+  border-radius: var(--r-control);
+  box-sizing: content-box;
+}
+.connect-url {
+  user-select: all;
+  font-family: var(--font-code);
+  font-size: var(--text-small);
+  color: var(--fg);
+  word-break: break-all;
+  text-align: center;
+}
+.connect-others {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  text-align: center;
+  font-family: var(--font-code);
+  font-size: var(--text-small);
+  color: var(--fg-muted);
+  user-select: text;
+}
+.connect-note {
+  padding: var(--space-8) var(--space-12);
+  border-top: 1px solid var(--border);
+  color: var(--fg-muted);
+  font-size: var(--text-small);
+}
 
-.macs { list-style: none; margin: 0; padding: var(--space-4); }
-.macs li { display: flex; align-items: center; gap: var(--space-8); height: calc(calc(var(--space-16) * 2) - var(--space-2)); padding: 0 var(--space-8); border-radius: var(--r-control); }
-.macs li.clickable { cursor: pointer; }
-.macs li.clickable:hover { background: var(--accent-soft); }
-.macs li.current .mac-name { color: var(--fg-strong); }
-.macs .mac-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.macs .detail { color: var(--fg-muted); font-size: var(--text-meta); }
-
+.macs {
+  list-style: none;
+  margin: 0;
+  padding: var(--space-4);
+}
+.macs li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  height: calc(calc(var(--space-16) * 2) - var(--space-2));
+  padding: 0 var(--space-8);
+  border-radius: var(--r-control);
+}
+.macs li.clickable {
+  cursor: pointer;
+}
+.macs li.clickable:hover {
+  background: var(--accent-soft);
+}
+.macs li.current .mac-name {
+  color: var(--fg-strong);
+}
+.macs .mac-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.macs .detail {
+  color: var(--fg-muted);
+  font-size: var(--text-meta);
+}

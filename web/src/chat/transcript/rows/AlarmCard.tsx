@@ -10,8 +10,15 @@ export function AlarmCard({ use, result, running }: { use: ToolUse; result?: Too
       <ListRow size="nav" icon={<Icon name="bell" />} label="Alarm" />
       <div className="tr-alarm-body">
         <div className="tr-alarm-time">{time}</div>
-        {label && <Tooltip text={label}><div className="tr-alarm-label">{label}</div></Tooltip>}
-        <div className={`tr-alarm-status ${tone}`}>{tone === 'pending' && <Icon name="loading" small spin />}{status}</div>
+        {label && (
+          <Tooltip text={label}>
+            <div className="tr-alarm-label">{label}</div>
+          </Tooltip>
+        )}
+        <div className={`tr-alarm-status ${tone}`}>
+          {tone === 'pending' && <Icon name="loading" small spin />}
+          {status}
+        </div>
       </div>
     </div>
   );

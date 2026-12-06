@@ -9,7 +9,8 @@ type Term = { id: string; chat: string; name: string; proc: Bun.Subprocess; out:
 const terms = new Map<string, Term>();
 let seq = 0;
 
-export const listTerminals = (chat: string) => [...terms.values()].filter((t) => t.chat === chat).map(({ id, name }) => ({ id, name }));
+export const listTerminals = (chat: string) =>
+  [...terms.values()].filter((t) => t.chat === chat).map(({ id, name }) => ({ id, name }));
 
 export function createTerminal(chat: string, cwd: string) {
   const shell = process.env.SHELL || '/bin/zsh';

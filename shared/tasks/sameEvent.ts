@@ -7,7 +7,8 @@ const words = (t: string | null) => new Set((t ?? '').toLowerCase().match(/[\p{L
 export function sameEvent(a: Ev, b: Ev) {
   if (a.id === b.id) return true;
   if (a.starts_at == null || a.starts_at !== b.starts_at || a.ends_at !== b.ends_at) return false;
-  const x = words(a.title), y = words(b.title);
+  const x = words(a.title),
+    y = words(b.title);
   const shared = [...x].filter((w) => y.has(w)).length;
   return shared > 0 && shared >= 0.6 * Math.min(x.size, y.size);
 }

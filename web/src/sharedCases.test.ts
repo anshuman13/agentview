@@ -10,10 +10,44 @@ import { TABLES } from '../../shared/tables';
 import { editCount, stripRound } from '../../shared/workspace/edits';
 import { exploreLabelOf, exploreRunsOf, type ExploreRow } from '../../shared/workspace/explore';
 import { FEATURES, featureRows, paletteFeature, shownFeature, type UseDays } from '../../shared/workspace/featureUse';
-import type { Capabilities, ContextUsage, ChatEvent, Finding, ChatRun, Effort, LiveChat, Provider, SavedSession, SpawnedBuild, Try } from '../../shared/protocol';
-import { START_MODES, billing, checkedModel, menuModes, modeSteps, modelRow, newestModels, providerLabel, providerMark, providerModes, settingsLabel, shortModel, startModeFor, startTexts, type Billing } from '../../shared/workspace/providers';
+import type {
+  Capabilities,
+  ContextUsage,
+  ChatEvent,
+  Finding,
+  ChatRun,
+  Effort,
+  LiveChat,
+  Provider,
+  SavedSession,
+  SpawnedBuild,
+  Try,
+} from '../../shared/protocol';
+import {
+  START_MODES,
+  billing,
+  checkedModel,
+  menuModes,
+  modeSteps,
+  modelRow,
+  newestModels,
+  providerLabel,
+  providerMark,
+  providerModes,
+  settingsLabel,
+  shortModel,
+  startModeFor,
+  startTexts,
+  type Billing,
+} from '../../shared/workspace/providers';
 import { recentInRepo } from './app/newChat';
-import { blockedRule, canSwitchToAuto, planApproveModes, planFeedback, planParagraphs } from './chat/cards/pendingLogic';
+import {
+  blockedRule,
+  canSwitchToAuto,
+  planApproveModes,
+  planFeedback,
+  planParagraphs,
+} from './chat/cards/pendingLogic';
 import { needsEarlier } from './chat/transcript/window';
 import { runsInTerminal } from './chat/transcript/md';
 import { binLeft, buildFolders, chatBranch, chatPlace, folderBadge, since } from './sessions/pickers/folders';
@@ -25,7 +59,16 @@ import type { BackgroundShell, ConnectorGroup } from '../../shared/protocol';
 import { setupPrompt, type SetupKind } from '../../shared/build/setupPrompt';
 import { composerConnectors } from '../../shared/chat/composerConnectors';
 import { appendRule } from '../../shared/build/steering';
-import { isSpecPath, specProgress, specPrompt, specSlug, specTasks, startTaskPrompt, withoutOpenTasks, type SpecTask } from '../../shared/build/specTasks';
+import {
+  isSpecPath,
+  specProgress,
+  specPrompt,
+  specSlug,
+  specTasks,
+  startTaskPrompt,
+  withoutOpenTasks,
+  type SpecTask,
+} from '../../shared/build/specTasks';
 import { mentionOf, pathCopies } from './workspace/files/copyPathLogic';
 import { isSketchPath, sketchDoc, sketchMatches, sketchRename, type SketchTheme } from '../../shared/text/sketches';
 import { taskChatPrompt } from '../../shared/tasks/taskChat';
@@ -38,7 +81,29 @@ import { attachMark } from '../../shared/chat/attachMark';
 import { chatSessionOf } from '../../shared/chat/chatLink';
 import { latestTodos, todoCount, todoCurrent, todoProgress, type TodoItem } from '../../shared/tasks/todos';
 import { mergeTail, trimHeld } from './app/runtime/pageEvents';
-import { alarmCard, buildTranscript, chatTranscriptView, dayDividers, duration, foldOpen, newMarker, newReplies, openAtNew, rewindReplies, planStep, replyBefore, restorePlan, rewindTotal, sentAt, type RestoreChoice, shipStep, stepLabel, stepTone, turnAnswers, type Item } from './chat/transcript/rows/steps';
+import {
+  alarmCard,
+  buildTranscript,
+  chatTranscriptView,
+  dayDividers,
+  duration,
+  foldOpen,
+  newMarker,
+  newReplies,
+  openAtNew,
+  rewindReplies,
+  planStep,
+  replyBefore,
+  restorePlan,
+  rewindTotal,
+  sentAt,
+  type RestoreChoice,
+  shipStep,
+  stepLabel,
+  stepTone,
+  turnAnswers,
+  type Item,
+} from './chat/transcript/rows/steps';
 import { filePath } from './chat/transcript/md';
 import { buildCard, buildRows, type BuildCardInput } from './chat/transcript/build/buildCardLogic';
 import { foldTurns, proposalState, rememberedOf, usedClaimState, workTitle } from './chat/transcript/rows/workFold';
@@ -46,7 +111,20 @@ import { memoryMark, type MemoryFile, type MemoryMark } from './chat/cards/memor
 import { leftOutPreferences, type Preference } from '../../shared/workspace/preferences';
 import { countChat } from './app/shell/statusbar/counts';
 import { can } from './chat/capabilitiesLogic';
-import { buildHistory, contextPanel, draftKey, failedLine, ghostFor, handoffText, joinMarks, markChip, remember, splitMarks, turnEnd, userParts } from './chat/composer/composerLogic';
+import {
+  buildHistory,
+  contextPanel,
+  draftKey,
+  failedLine,
+  ghostFor,
+  handoffText,
+  joinMarks,
+  markChip,
+  remember,
+  splitMarks,
+  turnEnd,
+  userParts,
+} from './chat/composer/composerLogic';
 import { composerPlaceholder, type PlaceholderDevice, type PlaceholderState } from '../../shared/chat/composerText';
 import { agentChipCount, buildHead, headerState, nowMeta, runLine, stoppedText } from './sessions/runs/runLogic';
 import { tryColumn } from './sessions/runs/triesLogic';
@@ -63,27 +141,87 @@ import { revertBlock } from './workspace/changes/revertBlock';
 import { splitDiff } from './ui/code/DiffFiles';
 import { ago, markSegments, matchLabel, money, stepMatch } from './ui/util';
 import { runCost } from '../../shared/finance/cost';
-import { notesTemplateCaret, notesTemplateChips, notesTemplateText, type NotesTemplate } from './codex/data/meetings/notesTemplates';
+import {
+  notesTemplateCaret,
+  notesTemplateChips,
+  notesTemplateText,
+  type NotesTemplate,
+} from './codex/data/meetings/notesTemplates';
 import { setSystemTime } from '../../testing';
 import { guessProfile, meetingAsk, runAsk, wikiAskText } from './codex/data/ask/ask';
 import { prepText } from './codex/AskBar';
 import { syncLine } from './codex/nav';
 import { linkDomain, linkPath, linksIn } from './codex/data/ask/links';
 import type { Profile } from './codex/data/sync';
-import { approveAllChanges, memoryClaim, pageClaims, rejectChanges, restatedClaim, reviewList, staleFacts, type Fact, type Job, type Meeting, type Page, type Run } from './codex/data/wiki/wiki';
+import {
+  approveAllChanges,
+  memoryClaim,
+  pageClaims,
+  rejectChanges,
+  restatedClaim,
+  reviewList,
+  staleFacts,
+  type Fact,
+  type Job,
+  type Meeting,
+  type Page,
+  type Run,
+} from './codex/data/wiki/wiki';
 import { hasLiveClaims, wikiMarkdown } from './codex/data/wiki/wikiMarkdown';
 import { heldUntil, jobEdits, newJob, tasksOf } from './codex/jobs/schedule';
 import { JOB_PRESETS } from './codex/data/tasks/presets';
 import { sourceLink } from './codex/tasks/taskSource';
 import { closedMeta, taskMetaParts } from './codex/tasks/taskMeta';
 import type { ItemRow } from './codex/data/sync';
-import { agendaMarkdown, draftFor, followUpText, hasContent, linearIssue, personMarkdown, toMarkdown } from './codex/data/meetings/meetingMarkdown';
-import { filterCounts, mcpList, mcpMatches, sourceOf, stateOf, statusCounts, toggleConnector, typeOf, validFilter, whereOf, type McpFilter, type Row as McpRow } from './ops/mcpHelpers';
+import {
+  agendaMarkdown,
+  draftFor,
+  followUpText,
+  hasContent,
+  linearIssue,
+  personMarkdown,
+  toMarkdown,
+} from './codex/data/meetings/meetingMarkdown';
+import {
+  filterCounts,
+  mcpList,
+  mcpMatches,
+  sourceOf,
+  stateOf,
+  statusCounts,
+  toggleConnector,
+  typeOf,
+  validFilter,
+  whereOf,
+  type McpFilter,
+  type Row as McpRow,
+} from './ops/mcpHelpers';
 import { connectorRows } from './ops/mcpRows';
 import { mcpDetailState } from './ops/mcpLogic';
-import { actionCount, displayName, filterMeetings, groupMeetings, inSeries, isEvent, meetingEmpty, meetingState, sameName, seriesTitle, type MeetingChip, type MeetingState, type Question } from './codex/data/meetings/meetings';
+import {
+  actionCount,
+  displayName,
+  filterMeetings,
+  groupMeetings,
+  inSeries,
+  isEvent,
+  meetingEmpty,
+  meetingState,
+  sameName,
+  seriesTitle,
+  type MeetingChip,
+  type MeetingState,
+  type Question,
+} from './codex/data/meetings/meetings';
 import { dismissedKeys, mergeDismissed } from '../../shared/chat/dismissed';
-import { closedByCodex, maybeDone, maybeDonePatch, notDonePatch, reopenPatch, restoreToast } from '../../shared/build/autoDone';
+import {
+  closedByCodex,
+  maybeDone,
+  maybeDonePatch,
+  notDonePatch,
+  reopenPatch,
+  restoreToast,
+} from '../../shared/build/autoDone';
 import { isOld } from '../../shared/wiki/claimAge';
 import { similarClaim } from '../../shared/wiki/claimMatch';
 import { editedClaimText } from '../../shared/wiki/claimEdit';
@@ -96,10 +234,17 @@ import { SUMMARY_TEMPLATES, templateFor, type SummaryTemplate } from './codex/da
 import { heldOrder } from '../../shared/util';
 import { loadErrorText } from '../../shared/chat/loadError';
 import { syncedAt } from '../../shared/text/syncText';
-import { diagramChanges, diagramEditPrompt, diagramPrompt, diagramSummary, type DiagramChanges } from '../../shared/text/diagram';
+import {
+  diagramChanges,
+  diagramEditPrompt,
+  diagramPrompt,
+  diagramSummary,
+  type DiagramChanges,
+} from '../../shared/text/diagram';
 import { elementChip, elementPrompt, withElements, type PickedElement } from '../../shared/chat/elementPick';
 
-const cases = <T>(file: string): T[] => JSON.parse(readFileSync(new URL(`../../shared/fixtures/${file}.json`, import.meta.url), 'utf8'));
+const cases = <T>(file: string): T[] =>
+  JSON.parse(readFileSync(new URL(`../../shared/fixtures/${file}.json`, import.meta.url), 'utf8'));
 
 const NOW = 1_800_000_000_000;
 const HOUR = 3_600_000;
@@ -114,41 +259,99 @@ describe('cases shared with the Android app', () => {
     setSystemTime();
   });
 
-  type Guess = { name: string; question: string; fallback: Profile; expected: Profile; meetings: { title: string; profile: Profile; startsInHours: number; deleted?: boolean }[] };
+  type Guess = {
+    name: string;
+    question: string;
+    fallback: Profile;
+    expected: Profile;
+    meetings: { title: string; profile: Profile; startsInHours: number; deleted?: boolean }[];
+  };
   for (const c of cases<Guess>('guess-profile')) {
     it(`guessProfile: ${c.name}`, () => {
-      const meetings = c.meetings.map((m, i) => ({ id: `m${i}`, profile: m.profile, deleted: m.deleted ? 1 : 0, state: 'live', title: m.title, starts_at: NOW + m.startsInHours * HOUR, others: null, links: null }) as unknown as Meeting);
+      const meetings = c.meetings.map(
+        (m, i) =>
+          ({
+            id: `m${i}`,
+            profile: m.profile,
+            deleted: m.deleted ? 1 : 0,
+            state: 'live',
+            title: m.title,
+            starts_at: NOW + m.startsInHours * HOUR,
+            others: null,
+            links: null,
+          }) as unknown as Meeting,
+      );
       expect(guessProfile(c.question, meetings, c.fallback, NOW)).toBe(c.expected);
     });
   }
 
-  for (const c of cases<{ name: string; tool: string; input: Record<string, unknown>; expected: { add: number; del: number } | null }>('edit-count')) {
+  for (const c of cases<{
+    name: string;
+    tool: string;
+    input: Record<string, unknown>;
+    expected: { add: number; del: number } | null;
+  }>('edit-count')) {
     it(`editCount: ${c.name}`, () => expect(editCount(c.tool, c.input)).toEqual(c.expected));
   }
 
-  for (const c of cases<{ name: string; events: ChatEvent[]; billing: Billing; rows: string[]; titles: { text: string; failed: string; detail: string }[]; claims?: object[]; edits?: { add: number; del: number }[] }>('work-fold')) {
+  for (const c of cases<{
+    name: string;
+    events: ChatEvent[];
+    billing: Billing;
+    rows: string[];
+    titles: { text: string; failed: string; detail: string }[];
+    claims?: object[];
+    edits?: { add: number; del: number }[];
+  }>('work-fold')) {
     it(`foldTurns: ${c.name}`, () => {
       const rows = foldTurns(buildTranscript(c.events), c.events);
       expect(rows.map((r) => (r.kind === 'fold' ? `work:${r.id}` : r.it.id))).toEqual(c.rows);
       // The phone always shows the narrow title.
-      expect(rows.flatMap((r) => (r.kind === 'fold' ? [workTitle(r.work, false, c.billing, true)] : []))).toEqual(c.titles);
+      expect(rows.flatMap((r) => (r.kind === 'fold' ? [workTitle(r.work, false, c.billing, true)] : []))).toEqual(
+        c.titles,
+      );
       if (c.steps) expect(rows.flatMap((r) => (r.kind === 'fold' ? [r.steps] : []))).toEqual(c.steps);
       if (c.now) expect(rows.flatMap((r) => (r.kind === 'fold' ? [r.now] : []))).toEqual(c.now);
       if (c.proposed) expect(rows.flatMap((r) => (r.kind === 'fold' ? [r.proposed] : []))).toEqual(c.proposed);
       if (c.claims) expect(rows.flatMap((r) => (r.kind === 'fold' ? [r.claims] : []))).toEqual(c.claims);
-      if (c.edits) expect(rows.flatMap((r) => (r.kind === 'fold' ? [{ add: r.work.add, del: r.work.del }] : []))).toEqual(c.edits);
+      if (c.edits)
+        expect(rows.flatMap((r) => (r.kind === 'fold' ? [{ add: r.work.add, del: r.work.del }] : []))).toEqual(c.edits);
     });
   }
 
-  for (const c of cases<{ name: string; time: string; label: string | null; result: string | null; running: boolean; expected: object }>('alarm-card')) {
+  for (const c of cases<{
+    name: string;
+    time: string;
+    label: string | null;
+    result: string | null;
+    running: boolean;
+    expected: object;
+  }>('alarm-card')) {
     it(`alarmCard: ${c.name}`, () => {
-      const use = { id: 'u', kind: 'tool_use', name: 'mcp__agentview__phone_alarm', input: { time: c.time, ...(c.label && { label: c.label }) }, summary: '', at: 0 } as never;
-      const result = c.result === null ? undefined : ({ id: 'r', kind: 'tool_result', toolUseId: 'u', text: c.result, isError: false, at: 1 } as never);
+      const use = {
+        id: 'u',
+        kind: 'tool_use',
+        name: 'mcp__agentview__phone_alarm',
+        input: { time: c.time, ...(c.label && { label: c.label }) },
+        summary: '',
+        at: 0,
+      } as never;
+      const result =
+        c.result === null
+          ? undefined
+          : ({ id: 'r', kind: 'tool_result', toolUseId: 'u', text: c.result, isError: false, at: 1 } as never);
       expect(alarmCard(use, result, c.running)).toEqual(c.expected);
     });
   }
 
-  for (const c of cases<{ name: string; input: BuildCardInput; result: string | null; index: number; builds: SpawnedBuild[]; expected: object }>('build-card')) {
+  for (const c of cases<{
+    name: string;
+    input: BuildCardInput;
+    result: string | null;
+    index: number;
+    builds: SpawnedBuild[];
+    expected: object;
+  }>('build-card')) {
     it(`buildCard: ${c.name}`, () => expect(buildCard(c.input, c.result, c.index, c.builds)).toEqual(c.expected));
   }
 
@@ -160,7 +363,14 @@ describe('cases shared with the Android app', () => {
     it(`rememberedOf: ${c.name}`, () => expect(rememberedOf(buildTranscript(c.events))).toEqual(c.expected));
   }
 
-  type MarkCase = { name: string; file: MemoryFile; profile: Profile; now: number; facts: { id: string; profile: Profile; text: string; state: string }[]; expected: MemoryMark | null };
+  type MarkCase = {
+    name: string;
+    file: MemoryFile;
+    profile: Profile;
+    now: number;
+    facts: { id: string; profile: Profile; text: string; state: string }[];
+    expected: MemoryMark | null;
+  };
   for (const c of cases<MarkCase>('memory-marks')) {
     it(`memoryMark: ${c.name}`, () => {
       const facts = c.facts.map((f) => ({ ...f, deleted: 0, page_id: null, superseded_by: null }) as unknown as Fact);
@@ -168,11 +378,15 @@ describe('cases shared with the Android app', () => {
     });
   }
 
-  for (const c of cases<{ name: string; profile: string; now: number; facts: Preference[]; expected: number }>('preferences-left')) {
+  for (const c of cases<{ name: string; profile: string; now: number; facts: Preference[]; expected: number }>(
+    'preferences-left',
+  )) {
     it(`leftOutPreferences: ${c.name}`, () => expect(leftOutPreferences(c.facts, c.profile, c.now)).toBe(c.expected));
   }
 
-  for (const c of cases<{ name: string; rows: ExploreRow[]; runs: { start: number; end: number }[]; labels: string[] }>('explore-runs')) {
+  for (const c of cases<{ name: string; rows: ExploreRow[]; runs: { start: number; end: number }[]; labels: string[] }>(
+    'explore-runs',
+  )) {
     it(`explore: ${c.name}`, () => {
       const runs = exploreRunsOf(c.rows);
       expect(runs).toEqual(c.runs);
@@ -180,27 +394,66 @@ describe('cases shared with the Android app', () => {
     });
   }
 
-  for (const c of cases<{ name: string; rows: { id: string; kind: string; streaming: boolean }[]; newId: string | null; expected: string | null }>('open-at-new')) {
+  for (const c of cases<{
+    name: string;
+    rows: { id: string; kind: string; streaming: boolean }[];
+    newId: string | null;
+    expected: string | null;
+  }>('open-at-new')) {
     it(`openAtNew: ${c.name}`, () => {
       expect(openAtNew(c.rows as unknown as Item[], c.newId)).toBe(c.expected);
     });
   }
 
-  for (const c of cases<{ name: string; tool: string; input: Record<string, unknown>; cwd: string; verb: string; object: string; mono?: boolean; cmd?: string; tone: string }>('step-label')) {
+  for (const c of cases<{
+    name: string;
+    tool: string;
+    input: Record<string, unknown>;
+    cwd: string;
+    verb: string;
+    object: string;
+    mono?: boolean;
+    cmd?: string;
+    tone: string;
+  }>('step-label')) {
     it(`stepLabel: ${c.name}`, () => {
       const l = stepLabel(c.tool, c.input, c.cwd);
-      expect([l.verb, l.object, !!l.mono, l.cmd ?? null, stepTone(c.tool)]).toEqual([c.verb, c.object, !!c.mono, c.cmd ?? null, c.tone]);
+      expect([l.verb, l.object, !!l.mono, l.cmd ?? null, stepTone(c.tool)]).toEqual([
+        c.verb,
+        c.object,
+        !!c.mono,
+        c.cmd ?? null,
+        c.tone,
+      ]);
     });
   }
 
-  for (const c of cases<{ name: string; command: string; result?: string; isError?: boolean; verb: string | null; object: string | null; url?: string }>('ship-step')) {
+  for (const c of cases<{
+    name: string;
+    command: string;
+    result?: string;
+    isError?: boolean;
+    verb: string | null;
+    object: string | null;
+    url?: string;
+  }>('ship-step')) {
     it(`shipStep: ${c.name}`, () => {
       const l = shipStep(c.command, c.result === undefined ? undefined : { text: c.result, isError: !!c.isError });
-      expect(l && [l.verb, l.object, l.url ?? null]).toEqual(c.verb === null ? null : [c.verb, c.object, c.url ?? null]);
+      expect(l && [l.verb, l.object, l.url ?? null]).toEqual(
+        c.verb === null ? null : [c.verb, c.object, c.url ?? null],
+      );
     });
   }
 
-  for (const c of cases<{ name: string; plan: string; result?: string; isError?: boolean; verb: string; object: string; note: string | null }>('plan-step')) {
+  for (const c of cases<{
+    name: string;
+    plan: string;
+    result?: string;
+    isError?: boolean;
+    verb: string;
+    object: string;
+    note: string | null;
+  }>('plan-step')) {
     it(`planStep: ${c.name}`, () => {
       const l = planStep(c.plan, c.result === undefined ? undefined : { isError: !!c.isError });
       expect([l.verb, l.object, l.note ?? null]).toEqual([c.verb, c.object, c.note]);
@@ -210,28 +463,57 @@ describe('cases shared with the Android app', () => {
   for (const c of cases<{ name: string; now: number; at: number; expected: string }>('sent-at')) {
     it(`sentAt: ${c.name}`, () => expect(sentAt(c.at, c.now)).toBe(c.expected));
   }
-  for (const c of cases<{ name: string; now: number; rows: { id: string; kind: string; at: number }[]; expected: Record<string, string> }>('day-dividers')) {
-    it(`dayDividers: ${c.name}`, () => expect(Object.fromEntries(dayDividers(c.rows.map((r) => ({ ...r, text: '' })) as Item[], c.now))).toEqual(c.expected));
+  for (const c of cases<{
+    name: string;
+    now: number;
+    rows: { id: string; kind: string; at: number }[];
+    expected: Record<string, string>;
+  }>('day-dividers')) {
+    it(`dayDividers: ${c.name}`, () =>
+      expect(Object.fromEntries(dayDividers(c.rows.map((r) => ({ ...r, text: '' })) as Item[], c.now))).toEqual(
+        c.expected,
+      ));
   }
 
   {
-    const f = JSON.parse(readFileSync(new URL('../../shared/fixtures/new-marker.json', import.meta.url), 'utf8')) as { rows: { id: string; kind: string; at: number; streaming?: boolean }[]; marker: { name: string; seen: number; openedAt: number; expected: string | null }[]; replies: { name: string; lastSeen: string; expected: number }[] };
+    const f = JSON.parse(readFileSync(new URL('../../shared/fixtures/new-marker.json', import.meta.url), 'utf8')) as {
+      rows: { id: string; kind: string; at: number; streaming?: boolean }[];
+      marker: { name: string; seen: number; openedAt: number; expected: string | null }[];
+      replies: { name: string; lastSeen: string; expected: number }[];
+    };
     const items = f.rows.map((r) => ({ ...r, text: '', streaming: !!r.streaming })) as unknown as Item[];
     const ats = new Map(f.rows.map((r) => [r.id, r.at]));
-    for (const c of f.marker) it(`newMarker: ${c.name}`, () => expect(newMarker(items, ats, c.seen, c.openedAt)).toBe(c.expected));
-    for (const c of f.replies) it(`newReplies: ${c.name}`, () => expect(newReplies(items, c.lastSeen)).toBe(c.expected));
+    for (const c of f.marker)
+      it(`newMarker: ${c.name}`, () => expect(newMarker(items, ats, c.seen, c.openedAt)).toBe(c.expected));
+    for (const c of f.replies)
+      it(`newReplies: ${c.name}`, () => expect(newReplies(items, c.lastSeen)).toBe(c.expected));
   }
 
   {
-    const f = JSON.parse(readFileSync(new URL('../../shared/fixtures/plan-comments.json', import.meta.url), 'utf8')) as { paragraphs: { name: string; plan: string; expected: string[] }[]; feedback: { name: string; paragraphs: string[]; notes: Record<number, string>; expected: string }[]; blocked: { rule: string; expected: string }[]; switchToAuto: { name: string; tool: string; mode: string; provider: Provider; expected: boolean }[]; planApprove: { name: string; mode: string; provider: Provider; expected: string[] }[] };
-    for (const c of f.paragraphs) it(`planParagraphs: ${c.name}`, () => expect(planParagraphs(c.plan)).toEqual(c.expected));
-    for (const c of f.feedback) it(`planFeedback: ${c.name}`, () => expect(planFeedback(c.paragraphs, c.notes)).toBe(c.expected));
+    const f = JSON.parse(
+      readFileSync(new URL('../../shared/fixtures/plan-comments.json', import.meta.url), 'utf8'),
+    ) as {
+      paragraphs: { name: string; plan: string; expected: string[] }[];
+      feedback: { name: string; paragraphs: string[]; notes: Record<number, string>; expected: string }[];
+      blocked: { rule: string; expected: string }[];
+      switchToAuto: { name: string; tool: string; mode: string; provider: Provider; expected: boolean }[];
+      planApprove: { name: string; mode: string; provider: Provider; expected: string[] }[];
+    };
+    for (const c of f.paragraphs)
+      it(`planParagraphs: ${c.name}`, () => expect(planParagraphs(c.plan)).toEqual(c.expected));
+    for (const c of f.feedback)
+      it(`planFeedback: ${c.name}`, () => expect(planFeedback(c.paragraphs, c.notes)).toBe(c.expected));
     for (const c of f.blocked) it(`blockedRule: ${c.rule}`, () => expect(blockedRule(c.rule)).toBe(c.expected));
-    for (const c of f.switchToAuto) it(`canSwitchToAuto: ${c.name}`, () => expect(canSwitchToAuto(c.tool, c.mode, c.provider)).toBe(c.expected));
-    for (const c of f.planApprove) it(`planApproveModes: ${c.name}`, () => expect(planApproveModes(c.mode, c.provider).map((m) => m.mode)).toEqual(c.expected));
+    for (const c of f.switchToAuto)
+      it(`canSwitchToAuto: ${c.name}`, () => expect(canSwitchToAuto(c.tool, c.mode, c.provider)).toBe(c.expected));
+    for (const c of f.planApprove)
+      it(`planApproveModes: ${c.name}`, () =>
+        expect(planApproveModes(c.mode, c.provider).map((m) => m.mode)).toEqual(c.expected));
   }
 
-  for (const c of cases<{ name: string; replies: number; earlier: number; autoLoads: number; expected: boolean }>('needs-earlier')) {
+  for (const c of cases<{ name: string; replies: number; earlier: number; autoLoads: number; expected: boolean }>(
+    'needs-earlier',
+  )) {
     it(`needsEarlier: ${c.name}`, () => expect(needsEarlier(c.replies, c.earlier, c.autoLoads)).toBe(c.expected));
   }
 
@@ -239,7 +521,15 @@ describe('cases shared with the Android app', () => {
     it(`duration: ${c.ms}`, () => expect(duration(c.ms)).toBe(c.expected));
   }
 
-  for (const c of cases<{ name: string; held: string[]; heldEarlier: number; tail: string[]; earlier: number; expected: string[]; expectedEarlier: number }>('merge-tail')) {
+  for (const c of cases<{
+    name: string;
+    held: string[];
+    heldEarlier: number;
+    tail: string[];
+    earlier: number;
+    expected: string[];
+    expectedEarlier: number;
+  }>('merge-tail')) {
     it(`mergeTail: ${c.name}`, () => {
       const events = (ids: string[]) => ids.map((id) => ({ id, kind: 'user', text: '', at: 0 }) as ChatEvent);
       const m = mergeTail(events(c.held), c.heldEarlier, events(c.tail), c.earlier);
@@ -248,9 +538,22 @@ describe('cases shared with the Android app', () => {
     });
   }
 
-  for (const c of cases<{ name: string; events: string[]; earlier: number; max: number; keep: number; expected: string[]; expectedEarlier: number }>('trim-held')) {
+  for (const c of cases<{
+    name: string;
+    events: string[];
+    earlier: number;
+    max: number;
+    keep: number;
+    expected: string[];
+    expectedEarlier: number;
+  }>('trim-held')) {
     it(`trimHeld: ${c.name}`, () => {
-      const m = trimHeld(c.events.map((id) => ({ id, kind: 'user', text: '', at: 0 }) as ChatEvent), c.earlier, c.max, c.keep);
+      const m = trimHeld(
+        c.events.map((id) => ({ id, kind: 'user', text: '', at: 0 }) as ChatEvent),
+        c.earlier,
+        c.max,
+        c.keep,
+      );
       expect(m.events.map((e) => e.id)).toEqual(c.expected);
       expect(m.earlier).toBe(c.expectedEarlier);
     });
@@ -264,8 +567,13 @@ describe('cases shared with the Android app', () => {
     it(`ago: ${c.name}`, () => expect(ago(NOW - c.ageMs, c.suffix)).toBe(c.expected));
   }
 
-  for (const c of cases<{ name: string; failures: number; status: number | null; expected: number | null }>('hub-retry')) {
-    it(`hub retry: ${c.name}`, () => expect(hubRetry(c.failures, c.status === null ? new Error('rejected') : new HubError('failed', c.status))).toBe(c.expected));
+  for (const c of cases<{ name: string; failures: number; status: number | null; expected: number | null }>(
+    'hub-retry',
+  )) {
+    it(`hub retry: ${c.name}`, () =>
+      expect(hubRetry(c.failures, c.status === null ? new Error('rejected') : new HubError('failed', c.status))).toBe(
+        c.expected,
+      ));
   }
 
   for (const c of cases<{ name: string; raw: string; expected: string }>('load-error')) {
@@ -276,8 +584,18 @@ describe('cases shared with the Android app', () => {
     it(`syncedAt: ${c.name}`, () => expect(syncedAt(c.last, c.now)).toBe(c.expected));
   }
 
-  for (const c of cases<{ name: string; reconnecting: boolean; error: string; ageMs: number | null; pending: number; expected: string }>('sync-line')) {
-    it(`syncLine: ${c.name}`, () => expect(syncLine({ ...c, last: c.ageMs === null ? 0 : NOW - c.ageMs, syncing: false, saveError: false })).toBe(c.expected));
+  for (const c of cases<{
+    name: string;
+    reconnecting: boolean;
+    error: string;
+    ageMs: number | null;
+    pending: number;
+    expected: string;
+  }>('sync-line')) {
+    it(`syncLine: ${c.name}`, () =>
+      expect(syncLine({ ...c, last: c.ageMs === null ? 0 : NOW - c.ageMs, syncing: false, saveError: false })).toBe(
+        c.expected,
+      ));
   }
 
   for (const c of cases<{ name: string; items: TodoItem[]; progress: string; current: string }>('checklist')) {
@@ -287,11 +605,22 @@ describe('cases shared with the Android app', () => {
     });
   }
 
-  for (const c of cases<{ name: string; text: string; toggle?: number; add?: string; expected: string }>('task-checklist')) {
-    it(`task checklist: ${c.name}`, () => expect(c.toggle === undefined ? addCheck(c.text, c.add ?? '') : toggleCheck(c.text, c.toggle)).toBe(c.expected));
+  for (const c of cases<{ name: string; text: string; toggle?: number; add?: string; expected: string }>(
+    'task-checklist',
+  )) {
+    it(`task checklist: ${c.name}`, () =>
+      expect(c.toggle === undefined ? addCheck(c.text, c.add ?? '') : toggleCheck(c.text, c.toggle)).toBe(c.expected));
   }
 
-  for (const c of cases<{ name: string; path: string; isSpec: boolean; md: string; tasks: SpecTask[]; progress: string; start: string | null }>('spec-tasks')) {
+  for (const c of cases<{
+    name: string;
+    path: string;
+    isSpec: boolean;
+    md: string;
+    tasks: SpecTask[];
+    progress: string;
+    start: string | null;
+  }>('spec-tasks')) {
     it(`specTasks: ${c.name}`, () => {
       const tasks = specTasks(c.md);
       const open = tasks.find((t) => !t.done);
@@ -302,7 +631,9 @@ describe('cases shared with the Android app', () => {
     });
   }
 
-  for (const c of cases<{ name: string; findings: Finding[]; one: string | null; all: string | null }>('finding-prompts')) {
+  for (const c of cases<{ name: string; findings: Finding[]; one: string | null; all: string | null }>(
+    'finding-prompts',
+  )) {
     it(`findingFixPrompt: ${c.name}`, () => {
       if (c.one != null) expect(findingFixPrompt(c.findings[0])).toBe(c.one);
       if (c.all != null) expect(findingsFixPrompt(c.findings)).toBe(c.all);
@@ -321,16 +652,32 @@ describe('cases shared with the Android app', () => {
     it(`sketchDoc: ${c.name}`, () => {
       expect(sketchDoc(c.html, c.theme)).toBe(c.doc);
       expect(c.doc).toContain(`data-theme="${c.theme}"`);
-      expect(c.doc.replace(/^<!doctype html>\s*/i, '').replace(/^<html[^>]*>(<head[^>]*>)?/i, '')).toMatch(/^<meta http-equiv="Content-Security-Policy"/);
+      expect(c.doc.replace(/^<!doctype html>\s*/i, '').replace(/^<html[^>]*>(<head[^>]*>)?/i, '')).toMatch(
+        /^<meta http-equiv="Content-Security-Policy"/,
+      );
     });
   }
 
-  for (const c of cases<{ name: string; path: string; cwd: string; absolute: string; relative: string | null; base: string }>('copy-path')) {
-    it(`pathCopies: ${c.name}`, () => expect(pathCopies(c.path, c.cwd)).toEqual({ absolute: c.absolute, relative: c.relative, name: c.base }));
+  for (const c of cases<{
+    name: string;
+    path: string;
+    cwd: string;
+    absolute: string;
+    relative: string | null;
+    base: string;
+  }>('copy-path')) {
+    it(`pathCopies: ${c.name}`, () =>
+      expect(pathCopies(c.path, c.cwd)).toEqual({ absolute: c.absolute, relative: c.relative, name: c.base }));
     it(`mentionOf: ${c.name}`, () => expect(mentionOf(c.path, c.cwd)).toBe(`@${c.relative ?? c.absolute}`));
   }
 
-  for (const c of cases<{ name: string; saved: Record<string, string>; hashes: Record<string, string>; toggle?: string; out: Record<string, string> }>('viewed')) {
+  for (const c of cases<{
+    name: string;
+    saved: Record<string, string>;
+    hashes: Record<string, string>;
+    toggle?: string;
+    out: Record<string, string>;
+  }>('viewed')) {
     it(`viewedAfter: ${c.name}`, () => expect(viewedAfter(c.saved, c.hashes, c.toggle)).toEqual(c.out));
   }
 
@@ -350,34 +697,70 @@ describe('cases shared with the Android app', () => {
     it(`appendRule: ${c.name}`, () => expect(appendRule(c.text, c.rule)).toBe(c.expected));
   }
 
-  const dismissed = cases<never>('dismissed') as unknown as { keys: { name: string; value: string | null; expected: string[] }[]; merge: { name: string; a: string | null; b: string | null; expected: string | null }[] };
-  for (const c of dismissed.keys) it(`dismissedKeys: ${c.name}`, () => expect(dismissedKeys(c.value)).toEqual(c.expected));
-  for (const c of dismissed.merge) it(`mergeDismissed: ${c.name}`, () => expect(mergeDismissed(c.a, c.b)).toBe(c.expected));
+  const dismissed = cases<never>('dismissed') as unknown as {
+    keys: { name: string; value: string | null; expected: string[] }[];
+    merge: { name: string; a: string | null; b: string | null; expected: string | null }[];
+  };
+  for (const c of dismissed.keys)
+    it(`dismissedKeys: ${c.name}`, () => expect(dismissedKeys(c.value)).toEqual(c.expected));
+  for (const c of dismissed.merge)
+    it(`mergeDismissed: ${c.name}`, () => expect(mergeDismissed(c.a, c.b)).toBe(c.expected));
 
-  for (const c of cases<{ name: string; tags: string | null; status: 'open' | 'suggested'; expected: Record<string, string>; toast?: string }>('reopen-patch')) {
+  for (const c of cases<{
+    name: string;
+    tags: string | null;
+    status: 'open' | 'suggested';
+    expected: Record<string, string>;
+    toast?: string;
+  }>('reopen-patch')) {
     it(`reopenPatch: ${c.name}`, () => expect(reopenPatch(c.tags, c.status)).toEqual(c.expected));
-    if (c.toast) it(`restoreToast: ${c.name}`, () => expect(restoreToast(reopenPatch(c.tags, c.status).status)).toBe(c.toast));
+    if (c.toast)
+      it(`restoreToast: ${c.name}`, () => expect(restoreToast(reopenPatch(c.tags, c.status).status)).toBe(c.toast));
   }
 
-  for (const c of cases<{ name: string; tags: string | null; text: string | null; expected: unknown }>('closed-by-codex')) {
+  for (const c of cases<{ name: string; tags: string | null; text: string | null; expected: unknown }>(
+    'closed-by-codex',
+  )) {
     it(`closedByCodex: ${c.name}`, () => expect(closedByCodex(c.tags, c.text)).toEqual(c.expected));
   }
   it('closedMeta: Closed by Codex and the reason on a done row, nothing on an open one', () => {
-    const row = (status: string, tags: string) => ({ status, tags, text: 'Closed by the done check: PR merged https://github.com/org/api/pull/41' }) as unknown as ItemRow;
-    expect(closedMeta(row('done', 'auto-done'))).toEqual({ text: 'Closed by Codex · PR merged', url: 'https://github.com/org/api/pull/41' });
+    const row = (status: string, tags: string) =>
+      ({
+        status,
+        tags,
+        text: 'Closed by the done check: PR merged https://github.com/org/api/pull/41',
+      }) as unknown as ItemRow;
+    expect(closedMeta(row('done', 'auto-done'))).toEqual({
+      text: 'Closed by Codex · PR merged',
+      url: 'https://github.com/org/api/pull/41',
+    });
     expect(closedMeta(row('dismissed', 'auto-done'))?.text).toBe('Closed by Codex · PR merged');
     expect(closedMeta(row('open', 'auto-done'))).toBeNull();
     expect(closedMeta(row('done', 'keep-open'))).toBeNull();
-    expect(closedMeta({ status: 'done', tags: 'auto-done', text: 'Ship it' } as unknown as ItemRow)).toEqual({ text: 'Closed by Codex', url: null });
-    const maybe = (status: string) => ({ status, tags: 'maybe-done', text: 'Maybe done: replied https://x.slack.com/archives/C1/p1' }) as unknown as ItemRow;
-    expect(closedMeta(maybe('open'))).toEqual({ text: 'Maybe done · replied', url: 'https://x.slack.com/archives/C1/p1' });
+    expect(closedMeta({ status: 'done', tags: 'auto-done', text: 'Ship it' } as unknown as ItemRow)).toEqual({
+      text: 'Closed by Codex',
+      url: null,
+    });
+    const maybe = (status: string) =>
+      ({
+        status,
+        tags: 'maybe-done',
+        text: 'Maybe done: replied https://x.slack.com/archives/C1/p1',
+      }) as unknown as ItemRow;
+    expect(closedMeta(maybe('open'))).toEqual({
+      text: 'Maybe done · replied',
+      url: 'https://x.slack.com/archives/C1/p1',
+    });
     expect(closedMeta(maybe('done'))).toBeNull();
   });
   for (const c of cases<{ name: string; tags: string | null; text: string | null; expected: unknown }>('maybe-done')) {
     it(`maybeDone: ${c.name}`, () => expect(maybeDone(c.tags, c.text)).toEqual(c.expected));
   }
   it('maybeDonePatch sets one Maybe done line and drops it with the tag', () => {
-    const set = maybeDonePatch('work', 'Call Ola\n\nMaybe done: old https://a.com/1', { reason: 'called', url: 'https://a.com/2' });
+    const set = maybeDonePatch('work', 'Call Ola\n\nMaybe done: old https://a.com/1', {
+      reason: 'called',
+      url: 'https://a.com/2',
+    });
     expect(set).toEqual({ tags: 'work maybe-done', text: 'Call Ola\n\nMaybe done: called https://a.com/2' });
     expect(maybeDone(set.tags, set.text)).toEqual({ label: 'Maybe done', reason: 'called', url: 'https://a.com/2' });
     expect(maybeDonePatch(set.tags, set.text, null)).toEqual({ tags: 'work', text: 'Call Ola' });
@@ -386,30 +769,78 @@ describe('cases shared with the Android app', () => {
     it(`notDonePatch: ${c.name}`, () => expect(notDonePatch(c.tags, c.text)).toEqual(c.expected));
   }
 
-  for (const c of cases<{ name: string; state: string | null; at: number | null; used_at?: number | null; now: number; expected: boolean }>('claim-age')) {
+  for (const c of cases<{
+    name: string;
+    state: string | null;
+    at: number | null;
+    used_at?: number | null;
+    now: number;
+    expected: boolean;
+  }>('claim-age')) {
     it(`isOld: ${c.name}`, () => expect(isOld(c, c.now)).toBe(c.expected));
   }
 
-  for (const c of cases<{ name: string; text: string; claims: { id: string; text: string }[]; expected: string | null }>('similar-claim')) {
+  for (const c of cases<{
+    name: string;
+    text: string;
+    claims: { id: string; text: string }[];
+    expected: string | null;
+  }>('similar-claim')) {
     it(`similarClaim: ${c.name}`, () => expect(similarClaim(c.text, c.claims)?.id ?? null).toBe(c.expected));
   }
 
-  type RememberCase = { name: string; text: string; profile: Profile; facts: { id: string; profile: Profile; text: string; page_id?: string; state?: string; superseded_by?: string }[]; expected: string | null };
+  type RememberCase = {
+    name: string;
+    text: string;
+    profile: Profile;
+    facts: { id: string; profile: Profile; text: string; page_id?: string; state?: string; superseded_by?: string }[];
+    expected: string | null;
+  };
   for (const c of cases<RememberCase>('remember')) {
-    it(`restatedClaim: ${c.name}`, () => expect(restatedClaim(c.text, c.facts as unknown as Fact[], c.profile)?.id ?? null).toBe(c.expected));
+    it(`restatedClaim: ${c.name}`, () =>
+      expect(restatedClaim(c.text, c.facts as unknown as Fact[], c.profile)?.id ?? null).toBe(c.expected));
   }
 
-  for (const c of cases<{ name: string; text: string; profile: Profile; now: number; expected: Partial<Fact> | null }>('memory-claim')) {
+  for (const c of cases<{ name: string; text: string; profile: Profile; now: number; expected: Partial<Fact> | null }>(
+    'memory-claim',
+  )) {
     it(`memoryClaim: ${c.name}`, () => {
       const fact = memoryClaim(c.text, c.profile, c.now);
-      expect(fact && { text: fact.text, profile: fact.profile, state: fact.state, page_id: fact.page_id, sources: fact.sources, at: fact.at, added_by: fact.added_by }).toEqual(c.expected);
+      expect(
+        fact && {
+          text: fact.text,
+          profile: fact.profile,
+          state: fact.state,
+          page_id: fact.page_id,
+          sources: fact.sources,
+          at: fact.at,
+          added_by: fact.added_by,
+        },
+      ).toEqual(c.expected);
     });
   }
 
-  type MarkdownCase = { name: string; title: string | null; now: number; claims: { heading: string | null; text: string; sources: string[]; state: string | null; at: number }[]; hasLive: boolean; markdown: string };
+  type MarkdownCase = {
+    name: string;
+    title: string | null;
+    now: number;
+    claims: { heading: string | null; text: string; sources: string[]; state: string | null; at: number }[];
+    hasLive: boolean;
+    markdown: string;
+  };
   for (const c of cases<MarkdownCase>('wiki-markdown')) {
     it(`wikiMarkdown: ${c.name}`, () => {
-      const facts = c.claims.map((x, i) => ({ ...x, id: `f${i}`, profile: 'work', page_id: 'p', deleted: 0, sources: JSON.stringify(x.sources.map((label) => ({ kind: 'doc', label }))) }) as unknown as Fact);
+      const facts = c.claims.map(
+        (x, i) =>
+          ({
+            ...x,
+            id: `f${i}`,
+            profile: 'work',
+            page_id: 'p',
+            deleted: 0,
+            sources: JSON.stringify(x.sources.map((label) => ({ kind: 'doc', label }))),
+          }) as unknown as Fact,
+      );
       const groups = pageClaims(facts, 'p', c.now);
       expect(wikiMarkdown(c.title, groups)).toBe(c.markdown);
       expect(hasLiveClaims(groups)).toBe(c.hasLive);
@@ -417,13 +848,37 @@ describe('cases shared with the Android app', () => {
   }
 
   it('wikiAskText', () => {
-    const c = cases<never>('wiki-ask') as unknown as { now: number; pages: Page[]; facts: (Omit<Fact, 'sources'> & { sources: string[] })[]; cases: { name: string; question: string; pageId: string | null; expected: string }[] };
-    const facts = c.facts.map((f) => ({ ...f, profile: 'work', deleted: 0, sources: JSON.stringify(f.sources.map((label) => ({ kind: 'doc', label }))) }) as unknown as Fact);
-    for (const x of c.cases) expect(wikiAskText(x.question, c.pages, facts, x.pageId ?? undefined, c.now), x.name).toBe(x.expected);
+    const c = cases<never>('wiki-ask') as unknown as {
+      now: number;
+      pages: Page[];
+      facts: (Omit<Fact, 'sources'> & { sources: string[] })[];
+      cases: { name: string; question: string; pageId: string | null; expected: string }[];
+    };
+    const facts = c.facts.map(
+      (f) =>
+        ({
+          ...f,
+          profile: 'work',
+          deleted: 0,
+          sources: JSON.stringify(f.sources.map((label) => ({ kind: 'doc', label }))),
+        }) as unknown as Fact,
+    );
+    for (const x of c.cases)
+      expect(wikiAskText(x.question, c.pages, facts, x.pageId ?? undefined, c.now), x.name).toBe(x.expected);
   });
 
   it('cadence', () => {
-    const c = cases<never>('cadence') as unknown as { lines: { name: string; cadence: 'daily' | 'weekdays' | 'weekly' | 'monthly'; at: string | null; now: string; expected: string }[]; reads: { name: string; text: string | null; at: string | null; expected: string }[]; moves: { name: string; text: string; from: string; to: string | null; expected: string | null }[] };
+    const c = cases<never>('cadence') as unknown as {
+      lines: {
+        name: string;
+        cadence: 'daily' | 'weekdays' | 'weekly' | 'monthly';
+        at: string | null;
+        now: string;
+        expected: string;
+      }[];
+      reads: { name: string; text: string | null; at: string | null; expected: string }[];
+      moves: { name: string; text: string; from: string; to: string | null; expected: string | null }[];
+    };
     const time = (s: string | null) => (s === null ? null : new Date(s).getTime());
     for (const l of c.lines) expect(cadenceLine(l.cadence, time(l.at), time(l.now) as number), l.name).toBe(l.expected);
     for (const r of c.reads) expect(cadenceOf(r.text, time(r.at)), r.name).toBe(r.expected);
@@ -432,10 +887,20 @@ describe('cases shared with the Android app', () => {
 
   it('staleFacts', () => {
     type Row = Record<string, unknown>;
-    const c = cases<never>('stale-claims') as unknown as { now: number; pages: Row[]; meetings: (Row & { startsAgoDays: number })[]; facts: Row[]; expected: string[] };
+    const c = cases<never>('stale-claims') as unknown as {
+      now: number;
+      pages: Row[];
+      meetings: (Row & { startsAgoDays: number })[];
+      facts: Row[];
+      expected: string[];
+    };
     const common = { profile: 'work', version: 0, updated_at: 0, deleted: 0, field_times: '{}', dirty: 0 };
     const pages = c.pages.map((p) => ({ ...common, ...p })) as unknown as Page[];
-    const meetings = c.meetings.map(({ startsAgoDays, ...m }) => ({ ...common, ...m, starts_at: c.now - startsAgoDays * 86_400_000 })) as unknown as Meeting[];
+    const meetings = c.meetings.map(({ startsAgoDays, ...m }) => ({
+      ...common,
+      ...m,
+      starts_at: c.now - startsAgoDays * 86_400_000,
+    })) as unknown as Meeting[];
     const facts = c.facts.map((f) => ({ ...common, ...f })) as unknown as Fact[];
     expect(staleFacts(facts, pages, meetings, c.now).map((f) => f.id)).toEqual(c.expected);
   });
@@ -444,12 +909,32 @@ describe('cases shared with the Android app', () => {
     it(`editedClaimText: ${c.name}`, () => expect(editedClaimText(c.old, c.next)).toBe(c.expected));
   }
 
-  for (const c of cases<{ name: string; state: string | null; contested: boolean; stale: boolean; buttons: string[]; menu: string[] }>('claim-actions')) {
-    it(`claimActions: ${c.name}`, () => expect(claimActions(c.state, c.contested, { stale: c.stale })).toEqual({ buttons: c.buttons, menu: c.menu }));
+  for (const c of cases<{
+    name: string;
+    state: string | null;
+    contested: boolean;
+    stale: boolean;
+    buttons: string[];
+    menu: string[];
+  }>('claim-actions')) {
+    it(`claimActions: ${c.name}`, () =>
+      expect(claimActions(c.state, c.contested, { stale: c.stale })).toEqual({ buttons: c.buttons, menu: c.menu }));
   }
 
-  for (const c of cases<{ name: string; facts: { id: string; deleted?: boolean; state?: string; superseded_by?: string }[]; id: string; expected: string | null }>('replace-target')) {
-    it(`replaceTarget: ${c.name}`, () => expect(replaceTarget(c.facts.map((f) => ({ ...f, profile: 'work' })), c.id, 'work')).toBe(c.expected));
+  for (const c of cases<{
+    name: string;
+    facts: { id: string; deleted?: boolean; state?: string; superseded_by?: string }[];
+    id: string;
+    expected: string | null;
+  }>('replace-target')) {
+    it(`replaceTarget: ${c.name}`, () =>
+      expect(
+        replaceTarget(
+          c.facts.map((f) => ({ ...f, profile: 'work' })),
+          c.id,
+          'work',
+        ),
+      ).toBe(c.expected));
   }
 
   for (const c of cases<{ status: string; notMine: boolean; assign: boolean; snooze: boolean }>('action-menu')) {
@@ -465,8 +950,13 @@ describe('cases shared with the Android app', () => {
     it(`meetingGroupTitle: ${c.name}`, () => expect(meetingGroupTitle(c.title, c.people)).toBe(c.expected));
   }
 
-  for (const c of cases<{ name: string; rows: { id: string; profile: string; meeting_id: string | null; source: string }[]; groups: { key: string; ids: string[] }[] }>('action-groups')) {
-    it(`actionGroups: ${c.name}`, () => expect(actionGroups(c.rows).map((g) => ({ key: g.key, ids: g.rows.map((r) => r.id) }))).toEqual(c.groups));
+  for (const c of cases<{
+    name: string;
+    rows: { id: string; profile: string; meeting_id: string | null; source: string }[];
+    groups: { key: string; ids: string[] }[];
+  }>('action-groups')) {
+    it(`actionGroups: ${c.name}`, () =>
+      expect(actionGroups(c.rows).map((g) => ({ key: g.key, ids: g.rows.map((r) => r.id) }))).toEqual(c.groups));
   }
 
   for (const c of cases<{ name: string; since: number[]; now: number[]; expected: boolean }>('late-promise')) {
@@ -474,20 +964,42 @@ describe('cases shared with the Android app', () => {
     it(`isLate: ${c.name}`, () => expect(isLate(at(c.since), at(c.now))).toBe(c.expected));
   }
 
-  type RiskCase = { name: string; now: number[]; busy: number[][][]; tasks: { status: string; title?: string }[]; free: number; risk: boolean };
+  type RiskCase = {
+    name: string;
+    now: number[];
+    busy: number[][][];
+    tasks: { status: string; title?: string }[];
+    free: number;
+    risk: boolean;
+  };
   for (const c of cases<RiskCase>('goal-risk')) {
     const at = ([y, m, d, h, mi]: number[]) => new Date(y, m - 1, d, h, mi).getTime();
     it(`goalAtRisk: ${c.name}`, () => {
       const goal = { id: 'g', profile: 'work', deleted: 0, status: 'goal' } as unknown as ItemRow;
-      const items = c.tasks.map((t, i) => ({ id: `t${i}`, profile: 'work', deleted: 0, goal: 'g', title: t.title ?? 'x', status: t.status }) as unknown as ItemRow);
-      const free = weekFreeMinutes(c.busy.map(([a, b]) => [at(a), at(b)] as Span), at(c.now));
+      const items = c.tasks.map(
+        (t, i) =>
+          ({
+            id: `t${i}`,
+            profile: 'work',
+            deleted: 0,
+            goal: 'g',
+            title: t.title ?? 'x',
+            status: t.status,
+          }) as unknown as ItemRow,
+      );
+      const free = weekFreeMinutes(
+        c.busy.map(([a, b]) => [at(a), at(b)] as Span),
+        at(c.now),
+      );
       expect(free).toBe(c.free);
       expect(goalAtRisk(items, goal, free)).toBe(c.risk);
     });
   }
 
   type Clock = [number, number];
-  for (const c of cases<{ name: string; now: Clock; busy: Clock[][]; afterNext: Clock | null; freeSlot: Clock | null }>('free-slot')) {
+  for (const c of cases<{ name: string; now: Clock; busy: Clock[][]; afterNext: Clock | null; freeSlot: Clock | null }>(
+    'free-slot',
+  )) {
     const at = ([h, m]: Clock) => new Date(2026, 9, 30, h, m).getTime();
     const busy = c.busy.map(([a, b]) => [at(a), at(b)] as Span);
     it(`afterNextMeeting and nextFreeSlot: ${c.name}`, () => {
@@ -496,75 +1008,200 @@ describe('cases shared with the Android app', () => {
     });
   }
 
-  for (const c of cases<{ name: string; title: string; tasks: { title: string | null; text?: string; status: string; spent: number | null }[]; expected: number | null }>('suggest-estimate')) {
+  for (const c of cases<{
+    name: string;
+    title: string;
+    tasks: { title: string | null; text?: string; status: string; spent: number | null }[];
+    expected: number | null;
+  }>('suggest-estimate')) {
     it(`suggestEstimate: ${c.name}`, () => expect(suggestEstimate(c.title, c.tasks)).toBe(c.expected));
   }
 
-  type JobTaskSpec ={ id: string; status: string; madeAt: number; profile?: Profile; deleted?: boolean; source?: string; people?: string };
-  for (const c of cases<{ name: string; job: { name: string; profile: Profile }; items: JobTaskSpec[]; expected: string[] }>('job-tasks')) {
-    const items = c.items.map((i) => ({ id: i.id, profile: i.profile ?? c.job.profile, deleted: i.deleted ? 1 : 0, source: i.source ?? 'job', people: i.people ?? c.job.name, status: i.status, updated_at: i.madeAt, field_times: '{}' }) as unknown as ItemRow);
+  type JobTaskSpec = {
+    id: string;
+    status: string;
+    madeAt: number;
+    profile?: Profile;
+    deleted?: boolean;
+    source?: string;
+    people?: string;
+  };
+  for (const c of cases<{
+    name: string;
+    job: { name: string; profile: Profile };
+    items: JobTaskSpec[];
+    expected: string[];
+  }>('job-tasks')) {
+    const items = c.items.map(
+      (i) =>
+        ({
+          id: i.id,
+          profile: i.profile ?? c.job.profile,
+          deleted: i.deleted ? 1 : 0,
+          source: i.source ?? 'job',
+          people: i.people ?? c.job.name,
+          status: i.status,
+          updated_at: i.madeAt,
+          field_times: '{}',
+        }) as unknown as ItemRow,
+    );
     it(`tasksOf: ${c.name}`, () => expect(tasksOf(items, c.job as Job).map((r) => r.id)).toEqual(c.expected));
   }
 
-  for (const c of cases<{ name: string; job: { profile: Profile }; paused: { scan: string; until: number }[]; now: number; expected: number | null }>('job-held')) {
-    it(`heldUntil: ${c.name}`, () => expect(heldUntil(c.job as Job, c.paused.map((p) => ({ ...p, reason: 'Claude usage limit' })), c.now)).toBe(c.expected));
+  for (const c of cases<{
+    name: string;
+    job: { profile: Profile };
+    paused: { scan: string; until: number }[];
+    now: number;
+    expected: number | null;
+  }>('job-held')) {
+    it(`heldUntil: ${c.name}`, () =>
+      expect(
+        heldUntil(
+          c.job as Job,
+          c.paused.map((p) => ({ ...p, reason: 'Claude usage limit' })),
+          c.now,
+        ),
+      ).toBe(c.expected));
   }
 
-  type FailedJobCase = { name: string; now: number; jobs: { id: string; profile: Profile; deleted?: number; enabled?: number; next_run_at?: number }[]; runs: { id: string; deleted?: number }[]; expected: { job: string; run: string }[] };
+  type FailedJobCase = {
+    name: string;
+    now: number;
+    jobs: { id: string; profile: Profile; deleted?: number; enabled?: number; next_run_at?: number }[];
+    runs: { id: string; deleted?: number }[];
+    expected: { job: string; run: string }[];
+  };
   for (const c of cases<FailedJobCase>('failed-jobs')) {
     const jobs = c.jobs.map((j) => ({ deleted: 0, enabled: 1, next_run_at: null, ...j })) as unknown as Job[];
     const runs = c.runs.map((r) => ({ deleted: 0, ...r })) as unknown as Run[];
-    it(`failedJobs: ${c.name}`, () => expect(failedJobs(jobs, runs, c.now).map((f) => ({ job: f.job.id, run: f.run.id }))).toEqual(c.expected));
+    it(`failedJobs: ${c.name}`, () =>
+      expect(failedJobs(jobs, runs, c.now).map((f) => ({ job: f.job.id, run: f.run.id }))).toEqual(c.expected));
   }
 
   for (const c of cases<{ name: string; run: Parameters<typeof runMeta>[0]; expected: string }>('run-meta')) {
     it(`runMeta: ${c.name}`, () => expect(runMeta(c.run)).toBe(c.expected));
   }
 
-  for (const c of cases<{ name: string; job: Pick<Job, 'name' | 'prompt'>; name_in: string; prompt_in: string; expected: object }>('job-edit')) {
+  for (const c of cases<{
+    name: string;
+    job: Pick<Job, 'name' | 'prompt'>;
+    name_in: string;
+    prompt_in: string;
+    expected: object;
+  }>('job-edit')) {
     it(`jobEdits: ${c.name}`, () => expect(jobEdits(c.job, c.name_in, c.prompt_in)).toEqual(c.expected));
   }
 
-  for (const c of cases<{ name: string; profile: Profile; preset: keyof typeof JOB_PRESETS | null; expected: object }>('new-job')) {
+  for (const c of cases<{ name: string; profile: Profile; preset: keyof typeof JOB_PRESETS | null; expected: object }>(
+    'new-job',
+  )) {
     it(`newJob: ${c.name}`, () => {
-      const { name, schedule, prompt, enabled, profile } = newJob(c.profile, c.preset ? JOB_PRESETS[c.preset] : undefined);
+      const { name, schedule, prompt, enabled, profile } = newJob(
+        c.profile,
+        c.preset ? JOB_PRESETS[c.preset] : undefined,
+      );
       expect({ name, schedule, prompt, enabled, profile }).toEqual(c.expected);
     });
   }
 
-  for (const c of cases<{ name: string; id: string; source: string | null; meeting_id: string | null; expected: { icon: string; label: string } }>('task-source')) {
+  for (const c of cases<{
+    name: string;
+    id: string;
+    source: string | null;
+    meeting_id: string | null;
+    expected: { icon: string; label: string };
+  }>('task-source')) {
     it(`sourceLink: ${c.name}`, () => expect(sourceLink(c as unknown as ItemRow)).toEqual(c.expected));
   }
 
-  for (const c of cases<{ name: string; status: string; text: string | null; priority: number; people: string | null; extra: string; preview: string }>('task-meta')) {
-    it(`taskMetaParts: ${c.name}`, () => expect(taskMetaParts(c as unknown as ItemRow)).toEqual({ extra: c.extra, preview: c.preview, origin: '' }));
+  for (const c of cases<{
+    name: string;
+    status: string;
+    text: string | null;
+    priority: number;
+    people: string | null;
+    extra: string;
+    preview: string;
+  }>('task-meta')) {
+    it(`taskMetaParts: ${c.name}`, () =>
+      expect(taskMetaParts(c as unknown as ItemRow)).toEqual({ extra: c.extra, preview: c.preview, origin: '' }));
   }
 
   for (const c of cases<{ name: string; held: string[] | null; keys: string[]; expected: string[] }>('held-order')) {
     it(`heldOrder: ${c.name}`, () => expect(heldOrder(c.held, c.keys)).toEqual(c.expected));
   }
 
-  for (const c of cases<{ name: string; id: string; people: string; links: string | null; expected: boolean }>('event-rule')) {
-    it(`isEvent: ${c.name}`, () => expect(isEvent({ id: c.id, people: c.people, links: c.links } as Meeting)).toBe(c.expected));
+  for (const c of cases<{ name: string; id: string; people: string; links: string | null; expected: boolean }>(
+    'event-rule',
+  )) {
+    it(`isEvent: ${c.name}`, () =>
+      expect(isEvent({ id: c.id, people: c.people, links: c.links } as Meeting)).toBe(c.expected));
   }
 
-  type MeetingSpec = { id: string; profile?: Profile; title?: string; startsInHours?: number; endsInHours?: number; people?: string; transcript?: string; summary?: string; organizerMe?: number; state?: string; deleted?: boolean };
+  type MeetingSpec = {
+    id: string;
+    profile?: Profile;
+    title?: string;
+    startsInHours?: number;
+    endsInHours?: number;
+    people?: string;
+    transcript?: string;
+    summary?: string;
+    organizerMe?: number;
+    state?: string;
+    deleted?: boolean;
+  };
   type ItemSpec = { meeting: string; profile?: Profile; status: string; assignee?: string; deleted?: boolean };
   const meetingOf = (m: MeetingSpec) =>
-    ({ id: m.id, profile: m.profile ?? 'work', deleted: m.deleted ? 1 : 0, state: m.state ?? 'live', title: m.title ?? null, starts_at: m.startsInHours == null ? null : NOW + m.startsInHours * HOUR, ends_at: m.endsInHours == null ? null : NOW + m.endsInHours * HOUR, people: m.people ?? null, transcript: m.transcript ?? null, summary: m.summary ?? null, organizer_me: m.organizerMe ?? null }) as unknown as Meeting;
-  const itemOf = (r: ItemSpec, i: number) => ({ id: `i${i}`, profile: r.profile ?? 'work', deleted: r.deleted ? 1 : 0, meeting_id: r.meeting, status: r.status, assignee: r.assignee ?? null }) as unknown as ItemRow;
-  const meetingCases = JSON.parse(readFileSync(new URL('../../shared/fixtures/meetings.json', import.meta.url), 'utf8')) as {
+    ({
+      id: m.id,
+      profile: m.profile ?? 'work',
+      deleted: m.deleted ? 1 : 0,
+      state: m.state ?? 'live',
+      title: m.title ?? null,
+      starts_at: m.startsInHours == null ? null : NOW + m.startsInHours * HOUR,
+      ends_at: m.endsInHours == null ? null : NOW + m.endsInHours * HOUR,
+      people: m.people ?? null,
+      transcript: m.transcript ?? null,
+      summary: m.summary ?? null,
+      organizer_me: m.organizerMe ?? null,
+    }) as unknown as Meeting;
+  const itemOf = (r: ItemSpec, i: number) =>
+    ({
+      id: `i${i}`,
+      profile: r.profile ?? 'work',
+      deleted: r.deleted ? 1 : 0,
+      meeting_id: r.meeting,
+      status: r.status,
+      assignee: r.assignee ?? null,
+    }) as unknown as ItemRow;
+  const meetingCases = JSON.parse(
+    readFileSync(new URL('../../shared/fixtures/meetings.json', import.meta.url), 'utf8'),
+  ) as {
     state: { name: string; meeting: MeetingSpec; expected: string }[];
     groups: { name: string; meetings: MeetingSpec[]; expected: { today: boolean; ids: string[] }[] }[];
     seriesTitle: { name: string; title: string | null; expected: string }[];
     inSeries: { name: string; meetings: MeetingSpec[]; expected: string[] }[];
     names: { name: string; a: string; b: string; display: string; same: boolean }[];
     actionCount: { name: string; items: ItemSpec[]; expected: unknown }[];
-    filter: { meetings: MeetingSpec[]; items: ItemSpec[]; cases: { name: string; chips: MeetingChip[]; expected: string[] }[] };
+    filter: {
+      meetings: MeetingSpec[];
+      items: ItemSpec[];
+      cases: { name: string; chips: MeetingChip[]; expected: string[] }[];
+    };
   };
-  for (const c of meetingCases.state) it(`meetingState: ${c.name}`, () => expect(meetingState(meetingOf(c.meeting), NOW)).toBe(c.expected));
-  for (const c of cases<{ name: string; state: MeetingState; part: 'actions' | 'summary'; title: string; hint: string }>('meeting-empty')) {
-    it(`meetingEmpty: ${c.name}`, () => expect(meetingEmpty(c.state, c.part)).toEqual({ title: c.title, hint: c.hint }));
+  for (const c of meetingCases.state)
+    it(`meetingState: ${c.name}`, () => expect(meetingState(meetingOf(c.meeting), NOW)).toBe(c.expected));
+  for (const c of cases<{
+    name: string;
+    state: MeetingState;
+    part: 'actions' | 'summary';
+    title: string;
+    hint: string;
+  }>('meeting-empty')) {
+    it(`meetingEmpty: ${c.name}`, () =>
+      expect(meetingEmpty(c.state, c.part)).toEqual({ title: c.title, hint: c.hint }));
   }
   for (const c of meetingCases.groups) {
     it(`groupMeetings: ${c.name}`, () => {
@@ -572,7 +1209,8 @@ describe('cases shared with the Android app', () => {
       expect(groups.map((g) => ({ today: g.label === 'Today', ids: g.rows.map((m) => m.id) }))).toEqual(c.expected);
     });
   }
-  for (const c of meetingCases.seriesTitle) it(`seriesTitle: ${c.name}`, () => expect(seriesTitle(c.title)).toBe(c.expected));
+  for (const c of meetingCases.seriesTitle)
+    it(`seriesTitle: ${c.name}`, () => expect(seriesTitle(c.title)).toBe(c.expected));
   for (const c of meetingCases.inSeries) {
     it(`inSeries: ${c.name}`, () => {
       const meetings = c.meetings.map(meetingOf);
@@ -586,15 +1224,26 @@ describe('cases shared with the Android app', () => {
       expect(sameName(c.a, c.b)).toBe(c.same);
     });
   }
-  for (const c of meetingCases.actionCount) it(`actionCount: ${c.name}`, () => expect(actionCount(c.items.map(itemOf), { profile: 'work', id: 'cal:a' })).toEqual(c.expected));
+  for (const c of meetingCases.actionCount)
+    it(`actionCount: ${c.name}`, () =>
+      expect(actionCount(c.items.map(itemOf), { profile: 'work', id: 'cal:a' })).toEqual(c.expected));
   for (const c of meetingCases.filter.cases) {
     it(`filterMeetings: ${c.name}`, () => {
       const meetings = meetingCases.filter.meetings.map(meetingOf);
-      expect(filterMeetings(meetings, meetingCases.filter.items.map(itemOf), c.chips, NOW).map((m) => m.id)).toEqual(c.expected);
+      expect(filterMeetings(meetings, meetingCases.filter.items.map(itemOf), c.chips, NOW).map((m) => m.id)).toEqual(
+        c.expected,
+      );
     });
   }
 
-  type CopyCase = { name: string; meeting: Record<string, unknown>; actions: { title: string | null; text?: string; status: string }[]; hasContent: boolean; followUp: string; markdown: string };
+  type CopyCase = {
+    name: string;
+    meeting: Record<string, unknown>;
+    actions: { title: string | null; text?: string; status: string }[];
+    hasContent: boolean;
+    followUp: string;
+    markdown: string;
+  };
   for (const c of cases<CopyCase>('meeting-copy')) {
     it(`meeting copy: ${c.name}`, () => {
       const m = { id: 'm', profile: 'work', ...c.meeting } as unknown as Meeting;
@@ -605,46 +1254,97 @@ describe('cases shared with the Android app', () => {
     });
   }
 
-  for (const c of cases<{ name: string; now: number; meeting: Record<string, unknown>; actions: { title: string; status: string }[]; expected: string }>('meeting-ask')) {
-    it(`meetingAsk: ${c.name}`, () => expect(meetingAsk({ id: 'm', profile: 'work', ...c.meeting } as unknown as Meeting, c.actions as unknown as ItemRow[], c.now)).toBe(c.expected));
+  for (const c of cases<{
+    name: string;
+    now: number;
+    meeting: Record<string, unknown>;
+    actions: { title: string; status: string }[];
+    expected: string;
+  }>('meeting-ask')) {
+    it(`meetingAsk: ${c.name}`, () =>
+      expect(
+        meetingAsk(
+          { id: 'm', profile: 'work', ...c.meeting } as unknown as Meeting,
+          c.actions as unknown as ItemRow[],
+          c.now,
+        ),
+      ).toBe(c.expected));
   }
 
   for (const c of cases<{ name: string; meeting: Record<string, unknown>; expected: string }>('prep-text')) {
-    it(`prepText: ${c.name}`, () => expect(prepText({ id: 'm', profile: 'work', ...c.meeting } as unknown as Meeting)).toBe(c.expected));
+    it(`prepText: ${c.name}`, () =>
+      expect(prepText({ id: 'm', profile: 'work', ...c.meeting } as unknown as Meeting)).toBe(c.expected));
   }
 
   const xs = (s: string) => s.replace(/\{x(\d+)\}/g, (_, n: string) => 'x'.repeat(Number(n)));
-  for (const c of cases<{ name: string; job: string; started_at: number; output: string; expected: string }>('run-ask')) {
+  for (const c of cases<{ name: string; job: string; started_at: number; output: string; expected: string }>(
+    'run-ask',
+  )) {
     it(`runAsk: ${c.name}`, () => expect(runAsk(c.job, c.started_at, xs(c.output))).toBe(xs(c.expected)));
   }
 
-  for (const c of cases<{ name: string; notes: string; expected: { url: string; domain: string; path: string }[] }>('links-in')) {
-    it(`linksIn: ${c.name}`, () => expect(linksIn(c.notes).map((url) => ({ url, domain: linkDomain(url), path: linkPath(url) }))).toEqual(c.expected));
+  for (const c of cases<{ name: string; notes: string; expected: { url: string; domain: string; path: string }[] }>(
+    'links-in',
+  )) {
+    it(`linksIn: ${c.name}`, () =>
+      expect(linksIn(c.notes).map((url) => ({ url, domain: linkDomain(url), path: linkPath(url) }))).toEqual(
+        c.expected,
+      ));
   }
 
-  type PersonCopyCase ={ name: string; person: string; commitments: { what: string; meeting: Record<string, unknown> }[]; questions: string[]; tasks: object[]; points: object[]; pins: object[]; meetings: Record<string, unknown>[]; claims: { text: string }[]; expected: string };
+  type PersonCopyCase = {
+    name: string;
+    person: string;
+    commitments: { what: string; meeting: Record<string, unknown> }[];
+    questions: string[];
+    tasks: object[];
+    points: object[];
+    pins: object[];
+    meetings: Record<string, unknown>[];
+    claims: { text: string }[];
+    expected: string;
+  };
   for (const c of cases<PersonCopyCase>('person-copy')) {
     it(`personMarkdown: ${c.name}`, () => {
       const meeting = (m: Record<string, unknown>) => ({ id: 'm', profile: 'work', ...m }) as unknown as Meeting;
       const rows = (r: object[]) => r as unknown as ItemRow[];
-      expect(personMarkdown(c.person, {
-        commitments: c.commitments.map((x) => ({ what: x.what, meeting: meeting(x.meeting) })),
-        questions: c.questions.map((text) => ({ text }) as Question),
-        tasks: rows(c.tasks), points: rows(c.points), pins: rows(c.pins),
-        meetings: c.meetings.map(meeting), claims: c.claims,
-      })).toBe(c.expected);
+      expect(
+        personMarkdown(c.person, {
+          commitments: c.commitments.map((x) => ({ what: x.what, meeting: meeting(x.meeting) })),
+          questions: c.questions.map((text) => ({ text }) as Question),
+          tasks: rows(c.tasks),
+          points: rows(c.points),
+          pins: rows(c.pins),
+          meetings: c.meetings.map(meeting),
+          claims: c.claims,
+        }),
+      ).toBe(c.expected);
     });
   }
 
-  for (const c of cases<{ name: string; meeting: Record<string, unknown>; action: Record<string, unknown>; expected: string }>('action-draft')) {
-    it(`draftFor: ${c.name}`, () => expect(draftFor(c.action as unknown as ItemRow, c.meeting as unknown as Meeting)).toBe(c.expected));
+  for (const c of cases<{
+    name: string;
+    meeting: Record<string, unknown>;
+    action: Record<string, unknown>;
+    expected: string;
+  }>('action-draft')) {
+    it(`draftFor: ${c.name}`, () =>
+      expect(draftFor(c.action as unknown as ItemRow, c.meeting as unknown as Meeting)).toBe(c.expected));
   }
 
-  for (const c of cases<{ name: string; meeting: Record<string, unknown>; action: Record<string, unknown>; expected: string }>('linear-issue')) {
-    it(`linearIssue: ${c.name}`, () => expect(linearIssue(c.action as unknown as ItemRow, c.meeting as unknown as Meeting)).toBe(c.expected));
+  for (const c of cases<{
+    name: string;
+    meeting: Record<string, unknown>;
+    action: Record<string, unknown>;
+    expected: string;
+  }>('linear-issue')) {
+    it(`linearIssue: ${c.name}`, () =>
+      expect(linearIssue(c.action as unknown as ItemRow, c.meeting as unknown as Meeting)).toBe(c.expected));
   }
 
-  for (const c of cases<{ name: string; path: string; start: number; end: number; text: string; expected: string }>('lines-quote')) {
+  for (const c of cases<{ name: string; path: string; start: number; end: number; text: string; expected: string }>(
+    'lines-quote',
+  )) {
     it(`linesQuote: ${c.name}`, () => expect(linesQuote(c.path, c.start, c.end, c.text)).toBe(c.expected));
   }
 
@@ -656,15 +1356,24 @@ describe('cases shared with the Android app', () => {
     });
   }
 
-  for (const c of cases<{ name: string; now: number; shells: BackgroundShell[]; running: object[]; finished: object[] }>('shell-rows')) {
-    it(`shellRows: ${c.name}`, () => expect(shellRows(c.shells, c.now)).toEqual({ running: c.running, finished: c.finished } as never));
+  for (const c of cases<{
+    name: string;
+    now: number;
+    shells: BackgroundShell[];
+    running: object[];
+    finished: object[];
+  }>('shell-rows')) {
+    it(`shellRows: ${c.name}`, () =>
+      expect(shellRows(c.shells, c.now)).toEqual({ running: c.running, finished: c.finished } as never));
   }
 
   for (const c of cases<{ name: string; w: number; h: number; marks: Mark[]; ops: object[] }>('markup-ops')) {
     it(`markOps: ${c.name}`, () => expect(markOps(c.marks, c.w, c.h) as object[]).toEqual(c.ops));
   }
 
-  for (const c of cases<{ name: string; saved: string | null; repo: string | null; expected: string | null }>('chat-branch')) {
+  for (const c of cases<{ name: string; saved: string | null; repo: string | null; expected: string | null }>(
+    'chat-branch',
+  )) {
     it(`chatBranch: ${c.name}`, () => expect(chatBranch(c.saved, c.repo) ?? null).toBe(c.expected));
   }
 
@@ -676,7 +1385,16 @@ describe('cases shared with the Android app', () => {
     it(`toggleConnector: ${c.name}`, () => expect(toggleConnector(c.tools, c.id)).toBe(c.expected));
   }
 
-  type McpCase = { name: string; rows: McpRow[]; query?: string; filter?: McpFilter; hidden?: string[]; expected: string[]; counts?: object; menu?: object };
+  type McpCase = {
+    name: string;
+    rows: McpRow[];
+    query?: string;
+    filter?: McpFilter;
+    hidden?: string[];
+    expected: string[];
+    counts?: object;
+    menu?: object;
+  };
   for (const c of cases<McpCase>('mcp-groups')) {
     const rows = c.rows.filter((r) => mcpMatches(r, c.query ?? ''));
     const isHidden = (r: McpRow) => (c.hidden ?? []).includes(r.name);
@@ -687,21 +1405,51 @@ describe('cases shared with the Android app', () => {
     if (c.menu) it(`filterCounts: ${c.name}`, () => expect(menu).toEqual(c.menu));
   }
 
-  type McpDetailCase = { name: string; row: McpRow & { connector?: boolean }; canEdit: boolean; connectors: boolean; expected: object };
+  type McpDetailCase = {
+    name: string;
+    row: McpRow & { connector?: boolean };
+    canEdit: boolean;
+    connectors: boolean;
+    expected: object;
+  };
   for (const c of cases<McpDetailCase>('mcp-detail')) {
-    const row = { ...c.row, connector: c.row.connector ? { id: c.row.name, name: c.row.name, status: 'needs-auth' as const, enabled: false } : undefined };
-    it(`mcpDetailState: ${c.name}`, () => expect(mcpDetailState(row, { edit: c.canEdit, connectors: c.connectors })).toEqual(c.expected));
+    const row = {
+      ...c.row,
+      connector: c.row.connector
+        ? { id: c.row.name, name: c.row.name, status: 'needs-auth' as const, enabled: false }
+        : undefined,
+    };
+    it(`mcpDetailState: ${c.name}`, () =>
+      expect(mcpDetailState(row, { edit: c.canEdit, connectors: c.connectors })).toEqual(c.expected));
   }
 
   for (const c of cases<{ name: string; groups: ConnectorGroup[]; expected: object[] }>('connector-rows')) {
-    it(`connectorRows: ${c.name}`, () => expect(connectorRows(c.groups).map((r) => ({ name: r.name, where: whereOf(r), source: sourceOf(r), type: typeOf(r), state: stateOf(r)[1] }))).toEqual(c.expected));
+    it(`connectorRows: ${c.name}`, () =>
+      expect(
+        connectorRows(c.groups).map((r) => ({
+          name: r.name,
+          where: whereOf(r),
+          source: sourceOf(r),
+          type: typeOf(r),
+          state: stateOf(r)[1],
+        })),
+      ).toEqual(c.expected));
   }
 
-  type AgendaCase = { name: string; meeting: Record<string, unknown>; points: { people: string | null; title: string | null; text?: string }[]; actions: string[]; questions: string[]; markdown: string };
+  type AgendaCase = {
+    name: string;
+    meeting: Record<string, unknown>;
+    points: { people: string | null; title: string | null; text?: string }[];
+    actions: string[];
+    questions: string[];
+    markdown: string;
+  };
   for (const c of cases<AgendaCase>('agenda')) {
     it(`agendaMarkdown: ${c.name}`, () => {
       const m = { id: 'm', profile: 'work', ...c.meeting } as unknown as Meeting;
-      expect(agendaMarkdown(m, { points: c.points as unknown as ItemRow[], actions: c.actions, questions: c.questions })).toBe(c.markdown);
+      expect(
+        agendaMarkdown(m, { points: c.points as unknown as ItemRow[], actions: c.actions, questions: c.questions }),
+      ).toBe(c.markdown);
     });
   }
 
@@ -709,7 +1457,13 @@ describe('cases shared with the Android app', () => {
     it(`diagramPrompt: ${c.name}`, () => expect(diagramPrompt(c.what)).toBe(c.expected));
   }
 
-  for (const c of cases<{ name: string; before: string; after: string; changes: DiagramChanges | null; prompt: string }>('diagram-changes')) {
+  for (const c of cases<{
+    name: string;
+    before: string;
+    after: string;
+    changes: DiagramChanges | null;
+    prompt: string;
+  }>('diagram-changes')) {
     it(`diagramChanges: ${c.name}`, () => expect(diagramChanges(c.before, c.after)).toEqual(c.changes));
     it(`diagramEditPrompt: ${c.name}`, () => expect(diagramEditPrompt(c.before, c.after)).toBe(c.prompt));
   }
@@ -722,11 +1476,15 @@ describe('cases shared with the Android app', () => {
     it(`specPrompt: ${c.name}`, () => expect(specPrompt(c.request)).toBe(c.expected));
   }
 
-  for (const c of cases<{ name: string; kind: SetupKind; repo: string; mcpCommand: string; expected: string }>('setup-prompts')) {
+  for (const c of cases<{ name: string; kind: SetupKind; repo: string; mcpCommand: string; expected: string }>(
+    'setup-prompts',
+  )) {
     it(`setupPrompt: ${c.name}`, () => expect(setupPrompt(c.kind, c.repo, c.mcpCommand)).toBe(c.expected));
   }
 
-  for (const c of cases<{ name: string; mcp: { name: string; status: string }[]; expected: unknown }>('composer-connectors')) {
+  for (const c of cases<{ name: string; mcp: { name: string; status: string }[]; expected: unknown }>(
+    'composer-connectors',
+  )) {
     it(`composerConnectors: ${c.name}`, () => expect(composerConnectors(c.mcp)).toEqual(c.expected as never));
   }
 
@@ -734,7 +1492,9 @@ describe('cases shared with the Android app', () => {
     it(`handoffText: ${c.name}`, () => expect(handoffText(c.sessionId)).toBe(c.expected));
   }
 
-  for (const c of cases<{ name: string; text: string; body: string; marks: string[]; names: string[]; joined: string }>('attachments')) {
+  for (const c of cases<{ name: string; text: string; body: string; marks: string[]; names: string[]; joined: string }>(
+    'attachments',
+  )) {
     it(`splitMarks: ${c.name}`, () => {
       const s = splitMarks(c.text);
       expect(s).toEqual({ body: c.body, marks: c.marks });
@@ -755,25 +1515,57 @@ describe('cases shared with the Android app', () => {
     it(`latestTodos: ${c.name}`, () => expect(latestTodos(c.events as ChatEvent[])).toEqual(c.expected));
   }
 
-  const run = (over: Partial<ChatRun>): ChatRun => ({ id: 'r', kind: 'job', sessionId: 's', chatId: 'c', title: '', what: '', startedAt: 1, endedAt: null, state: 'running', why: '', round: 0, max: 0, nextAt: null, rounds: [], needsYou: false, ...over });
+  const run = (over: Partial<ChatRun>): ChatRun => ({
+    id: 'r',
+    kind: 'job',
+    sessionId: 's',
+    chatId: 'c',
+    title: '',
+    what: '',
+    startedAt: 1,
+    endedAt: null,
+    state: 'running',
+    why: '',
+    round: 0,
+    max: 0,
+    nextAt: null,
+    rounds: [],
+    needsYou: false,
+    ...over,
+  });
 
   for (const c of cases<{ name: string; run: Partial<ChatRun>; expected: string }>('stopped-text')) {
     it(`stoppedText: ${c.name}`, () => expect(stoppedText(run(c.run))).toBe(c.expected));
   }
 
-  for (const c of cases<{ name: string; now: { at?: number; next?: string; stepsLeft?: number }; expected: string }>('now-meta')) {
+  for (const c of cases<{ name: string; now: { at?: number; next?: string; stepsLeft?: number }; expected: string }>(
+    'now-meta',
+  )) {
     it(`nowMeta: ${c.name}`, () => expect(nowMeta({ at: null, ...c.now })).toBe(c.expected));
   }
 
-  for (const c of cases<{ name: string; run: Omit<Partial<ChatRun>, 'tries'> & { tries?: Partial<Try>[] }; expected: string }>('run-line')) {
-    it(`runLine: ${c.name}`, () => expect(runLine(run({ ...c.run, tries: c.run.tries?.map((t) => ({ n: 0, chatId: '', sessionId: '', branch: '', ...t })) }))).toBe(c.expected));
+  for (const c of cases<{
+    name: string;
+    run: Omit<Partial<ChatRun>, 'tries'> & { tries?: Partial<Try>[] };
+    expected: string;
+  }>('run-line')) {
+    it(`runLine: ${c.name}`, () =>
+      expect(
+        runLine(
+          run({ ...c.run, tries: c.run.tries?.map((t) => ({ n: 0, chatId: '', sessionId: '', branch: '', ...t })) }),
+        ),
+      ).toBe(c.expected));
   }
 
-  for (const c of cases<{ name: string; run: Partial<ChatRun>; full?: boolean; expected: string | null }>('build-head')) {
+  for (const c of cases<{ name: string; run: Partial<ChatRun>; full?: boolean; expected: string | null }>(
+    'build-head',
+  )) {
     it(`buildHead: ${c.name}`, () => expect(buildHead(run(c.run), c.full)).toBe(c.expected));
   }
 
-  for (const c of cases<{ name: string; task: Parameters<typeof taskChatPrompt>[0]; expected: string }>('task-chat-prompt')) {
+  for (const c of cases<{ name: string; task: Parameters<typeof taskChatPrompt>[0]; expected: string }>(
+    'task-chat-prompt',
+  )) {
     it(`taskChatPrompt: ${c.name}`, () => expect(taskChatPrompt(c.task)).toBe(c.expected));
   }
 
@@ -781,12 +1573,37 @@ describe('cases shared with the Android app', () => {
     it(`chatSessionOf: ${c.name}`, () => expect(chatSessionOf(c.url)).toBe(c.expected));
   }
 
-  type StateCase = { name: string; chat: Partial<LiveChat> & { agents?: number; run?: { state: ChatRun['state']; why?: string; nextAtLocal?: string } }; expected: unknown };
+  type StateCase = {
+    name: string;
+    chat: Partial<LiveChat> & {
+      agents?: number;
+      run?: { state: ChatRun['state']; why?: string; nextAtLocal?: string };
+    };
+    expected: unknown;
+  };
   for (const c of cases<StateCase>('chat-state')) {
     it(`chatState: ${c.name}`, () => {
       const { agents = 0, run, ...chat } = c.chat;
-      const agentList = Array.from({ length: agents }, (_, i) => ({ id: `a${i}`, description: '', type: '', startedAt: 0 }));
-      expect(headerState({ pending: 0, running: false, status: '', ...chat, agentList, run: run && { state: run.state, why: run.why, nextAt: run.nextAtLocal ? new Date(run.nextAtLocal).getTime() : null } })).toEqual(c.expected);
+      const agentList = Array.from({ length: agents }, (_, i) => ({
+        id: `a${i}`,
+        description: '',
+        type: '',
+        startedAt: 0,
+      }));
+      expect(
+        headerState({
+          pending: 0,
+          running: false,
+          status: '',
+          ...chat,
+          agentList,
+          run: run && {
+            state: run.state,
+            why: run.why,
+            nextAt: run.nextAtLocal ? new Date(run.nextAtLocal).getTime() : null,
+          },
+        }),
+      ).toEqual(c.expected);
     });
   }
 
@@ -794,15 +1611,56 @@ describe('cases shared with the Android app', () => {
     it(`agentChipCount: ${c.name}`, () => expect(agentChipCount(c.all, c.running)).toBe(c.expected));
   }
 
-  type CountsCase ={ name: string; viewing: string; seen?: Record<string, number>; attention?: number; chats: (Partial<LiveChat> & { run?: Partial<NonNullable<LiveChat['run']>> })[]; mcp?: { name: string; status: string }[]; hidden?: Record<string, string>; needsYouRows?: number; replyRows?: number; expected: unknown };
+  type CountsCase = {
+    name: string;
+    viewing: string;
+    seen?: Record<string, number>;
+    attention?: number;
+    chats: (Partial<LiveChat> & { run?: Partial<NonNullable<LiveChat['run']>> })[];
+    mcp?: { name: string; status: string }[];
+    hidden?: Record<string, string>;
+    needsYouRows?: number;
+    replyRows?: number;
+    expected: unknown;
+  };
   for (const c of cases<CountsCase>('counts')) {
     it(`appCounts: ${c.name}`, () => {
-      const chats = c.chats.map((chat) => countChat({ pending: 0, running: false, status: '', lastActive: 0, cwd: '', title: '', sessionId: null, ...chat } as LiveChat, c.seen ?? {}));
-      expect(appCounts({ chats, viewing: c.viewing, attention: c.attention ?? 0, mcp: c.mcp ?? [], hidden: c.hidden ?? {}, needsYouRows: c.needsYouRows ?? 0, replyRows: c.replyRows ?? 0 })).toEqual(c.expected);
+      const chats = c.chats.map((chat) =>
+        countChat(
+          {
+            pending: 0,
+            running: false,
+            status: '',
+            lastActive: 0,
+            cwd: '',
+            title: '',
+            sessionId: null,
+            ...chat,
+          } as LiveChat,
+          c.seen ?? {},
+        ),
+      );
+      expect(
+        appCounts({
+          chats,
+          viewing: c.viewing,
+          attention: c.attention ?? 0,
+          mcp: c.mcp ?? [],
+          hidden: c.hidden ?? {},
+          needsYouRows: c.needsYouRows ?? 0,
+          replyRows: c.replyRows ?? 0,
+        }),
+      ).toEqual(c.expected);
     });
   }
 
-  for (const c of cases<{ name: string; label: string; events: ChatEvent[]; turnEnd: string; failedLine: string | null }>('turn-end')) {
+  for (const c of cases<{
+    name: string;
+    label: string;
+    events: ChatEvent[];
+    turnEnd: string;
+    failedLine: string | null;
+  }>('turn-end')) {
     it(`turnEnd: ${c.name}`, () => {
       expect(turnEnd(c.events, c.label)).toBe(c.turnEnd);
       expect(failedLine(c.events, c.label)).toBe(c.failedLine);
@@ -813,33 +1671,64 @@ describe('cases shared with the Android app', () => {
     it(`remember: ${c.name}`, () => expect(remember(c.text, c.stored)).toEqual(c.expected));
   }
 
-
-  for (const c of cases<{ name: string; text: string; events: ChatEvent[]; saved: string[]; expected: string }>('ghost-for')) {
+  for (const c of cases<{ name: string; text: string; events: ChatEvent[]; saved: string[]; expected: string }>(
+    'ghost-for',
+  )) {
     it(`ghostFor: ${c.name}`, () => expect(ghostFor(c.text, buildHistory(c.events, c.saved))).toBe(c.expected));
   }
 
-  for (const c of cases<{ name: string; label: string; state: PlaceholderState; device: PlaceholderDevice; talk?: boolean; expected: string }>('composer-placeholder')) {
-    it(`composerPlaceholder: ${c.name}`, () => expect(composerPlaceholder(c.label, c.state, c.device, c.talk)).toBe(c.expected));
+  for (const c of cases<{
+    name: string;
+    label: string;
+    state: PlaceholderState;
+    device: PlaceholderDevice;
+    talk?: boolean;
+    expected: string;
+  }>('composer-placeholder')) {
+    it(`composerPlaceholder: ${c.name}`, () =>
+      expect(composerPlaceholder(c.label, c.state, c.device, c.talk)).toBe(c.expected));
   }
 
-
   for (const c of cases<{ name: string; events: ChatEvent[]; running?: boolean; expected: string[] }>('turn-answers')) {
-    it(`turnAnswers: ${c.name}`, () => expect([...turnAnswers(buildTranscript(c.events), c.running)]).toEqual(c.expected));
+    it(`turnAnswers: ${c.name}`, () =>
+      expect([...turnAnswers(buildTranscript(c.events), c.running)]).toEqual(c.expected));
   }
 
   for (const c of cases<{ name: string; events: ChatEvent[]; expected: Record<string, string> }>('rewind-replies')) {
-    it(`rewindReplies: ${c.name}`, () => expect(Object.fromEntries([...rewindReplies(buildTranscript(c.events))].map(([reply, r]) => [reply, r.id]))).toEqual(c.expected));
+    it(`rewindReplies: ${c.name}`, () =>
+      expect(
+        Object.fromEntries([...rewindReplies(buildTranscript(c.events))].map(([reply, r]) => [reply, r.id])),
+      ).toEqual(c.expected));
   }
 
-  for (const c of cases<{ name: string; canFork: boolean; hasBefore: boolean; choice: RestoreChoice; choices: RestoreChoice[]; files: boolean; fork: boolean }>('rewind-restore')) {
-    it(`restorePlan: ${c.name}`, () => expect(restorePlan(c.choice, c.canFork, c.hasBefore)).toEqual({ choices: c.choices, files: c.files, fork: c.fork }));
+  for (const c of cases<{
+    name: string;
+    canFork: boolean;
+    hasBefore: boolean;
+    choice: RestoreChoice;
+    choices: RestoreChoice[];
+    files: boolean;
+    fork: boolean;
+  }>('rewind-restore')) {
+    it(`restorePlan: ${c.name}`, () =>
+      expect(restorePlan(c.choice, c.canFork, c.hasBefore)).toEqual({
+        choices: c.choices,
+        files: c.files,
+        fork: c.fork,
+      }));
   }
 
   for (const c of cases<{ name: string; view: string; thinking: boolean; step: boolean }>('transcript-view')) {
-    it(`foldOpen: ${c.name}`, () => expect({ thinking: foldOpen(c.view, 'thinking'), step: foldOpen(c.view, 'step') }).toEqual({ thinking: c.thinking, step: c.step }));
+    it(`foldOpen: ${c.name}`, () =>
+      expect({ thinking: foldOpen(c.view, 'thinking'), step: foldOpen(c.view, 'step') }).toEqual({
+        thinking: c.thinking,
+        step: c.step,
+      }));
   }
 
-  for (const c of cases<{ name: string; picks: Record<string, string>; chat: string; fallback: string; view: string }>('transcript-view-chat')) {
+  for (const c of cases<{ name: string; picks: Record<string, string>; chat: string; fallback: string; view: string }>(
+    'transcript-view-chat',
+  )) {
     it(`chatTranscriptView: ${c.name}`, () => expect(chatTranscriptView(c.picks, c.chat, c.fallback)).toBe(c.view));
   }
 
@@ -848,10 +1737,13 @@ describe('cases shared with the Android app', () => {
   }
 
   for (const c of cases<{ name: string; value: string | null; label: string; back: string }>('output-style')) {
-    it(`outputStyle: ${c.name}`, () => expect([outputStyleLabel(c.value), outputStyleValue(outputStyleLabel(c.value))]).toEqual([c.label, c.back]));
+    it(`outputStyle: ${c.name}`, () =>
+      expect([outputStyleLabel(c.value), outputStyleValue(outputStyleLabel(c.value))]).toEqual([c.label, c.back]));
   }
 
-  for (const c of cases<{ name: string; events: ChatEvent[]; prompt: string; expected: string | null }>('reply-before')) {
+  for (const c of cases<{ name: string; events: ChatEvent[]; prompt: string; expected: string | null }>(
+    'reply-before',
+  )) {
     it(`replyBefore: ${c.name}`, () => expect(replyBefore(buildTranscript(c.events), c.prompt)).toBe(c.expected));
   }
 
@@ -859,23 +1751,45 @@ describe('cases shared with the Android app', () => {
     it(`rewindTotal: ${c.name}`, () => expect(rewindTotal(c.n)).toBe(c.expected));
   }
 
-  for (const c of cases<{ name: string; server: Record<string, number>; marks: SeenMark[]; startedAt: number; expected: Record<string, number> }>('merge-seen')) {
+  for (const c of cases<{
+    name: string;
+    server: Record<string, number>;
+    marks: SeenMark[];
+    startedAt: number;
+    expected: Record<string, number>;
+  }>('merge-seen')) {
     it(`mergeSeen: ${c.name}`, () => expect(mergeSeen(c.server, c.marks, c.startedAt)).toEqual(c.expected));
   }
 
-  for (const c of cases<{ name: string; query: string; at?: number; events: ChatEvent[]; expected: string[] }>('chat-find')) {
+  for (const c of cases<{ name: string; query: string; at?: number; events: ChatEvent[]; expected: string[] }>(
+    'chat-find',
+  )) {
     it(`findInChat: ${c.name}`, () => expect(findInChat(c.events, c.query, c.at ?? null)).toEqual(c.expected));
   }
 
-  for (const c of cases<{ name: string; events: ChatEvent[]; hits: string[]; at: number | null; expected: number }>('find-start')) {
+  for (const c of cases<{ name: string; events: ChatEvent[]; hits: string[]; at: number | null; expected: number }>(
+    'find-start',
+  )) {
     it(`findStart: ${c.name}`, () => expect(findStart(c.events, c.hits, c.at)).toBe(c.expected));
   }
 
-  for (const c of cases<{ name: string; text: string; link?: boolean; expected: { path: string; line?: number } | null }>('file-path')) {
+  for (const c of cases<{
+    name: string;
+    text: string;
+    link?: boolean;
+    expected: { path: string; line?: number } | null;
+  }>('file-path')) {
     it(`filePath: ${c.name}`, () => expect(filePath(c.text, c.link)).toEqual(c.expected));
   }
 
-  for (const c of cases<{ name: string; query: string; title: string; saved: Parameters<typeof chatMatches>[2]; repo: string | null; expected: boolean }>('chat-search')) {
+  for (const c of cases<{
+    name: string;
+    query: string;
+    title: string;
+    saved: Parameters<typeof chatMatches>[2];
+    repo: string | null;
+    expected: boolean;
+  }>('chat-search')) {
     it(`chatMatches: ${c.name}`, () => expect(chatMatches(c.query, c.title, c.saved, c.repo)).toBe(c.expected));
   }
 
@@ -883,33 +1797,89 @@ describe('cases shared with the Android app', () => {
     it(`attachMark: ${c.name}`, () => expect(attachMark(c.mime, c.path)).toBe(c.expected));
   }
 
-  for (const c of cases<{ name: string; fact: { state: string | null; deleted?: boolean } | null; expected: string }>('proposal-state')) {
+  for (const c of cases<{ name: string; fact: { state: string | null; deleted?: boolean } | null; expected: string }>(
+    'proposal-state',
+  )) {
     it(`proposalState: ${c.name}`, () => expect(proposalState(c.fact ?? undefined)).toBe(c.expected));
   }
 
-  for (const c of cases<{ name: string; facts: { id: string; deleted?: boolean; state?: string; superseded_by?: string; contested?: string }[]; id: string; expected: string }>('used-claim-state')) {
-    it(`usedClaimState: ${c.name}`, () => expect(usedClaimState(c.facts.map((f) => ({ ...f, profile: 'work' })), c.id)).toBe(c.expected));
+  for (const c of cases<{
+    name: string;
+    facts: { id: string; deleted?: boolean; state?: string; superseded_by?: string; contested?: string }[];
+    id: string;
+    expected: string;
+  }>('used-claim-state')) {
+    it(`usedClaimState: ${c.name}`, () =>
+      expect(
+        usedClaimState(
+          c.facts.map((f) => ({ ...f, profile: 'work' })),
+          c.id,
+        ),
+      ).toBe(c.expected));
   }
 
   const menu = JSON.parse(readFileSync(new URL('../../shared/fixtures/chat-menu.json', import.meta.url), 'utf8'));
-  for (const c of menu.review) it(`reviewLabel: ${c.name}`, () => expect(reviewLabel(c.running, c.hasChanges)).toBe(c.expected));
+  for (const c of menu.review)
+    it(`reviewLabel: ${c.name}`, () => expect(reviewLabel(c.running, c.hasChanges)).toBe(c.expected));
 
-  type NoticeCase = { name: string; before: Partial<LiveChat>; now: Partial<LiveChat>; muted: boolean; expected: unknown };
-  const liveChat = (c: Partial<LiveChat>) => ({ id: 'a', title: 'Fix tests', cwd: '/Users/me/agentview/', running: false, pending: 0, status: '', lastActive: 0, ...c }) as LiveChat;
+  type NoticeCase = {
+    name: string;
+    before: Partial<LiveChat>;
+    now: Partial<LiveChat>;
+    muted: boolean;
+    expected: unknown;
+  };
+  const liveChat = (c: Partial<LiveChat>) =>
+    ({
+      id: 'a',
+      title: 'Fix tests',
+      cwd: '/Users/me/agentview/',
+      running: false,
+      pending: 0,
+      status: '',
+      lastActive: 0,
+      ...c,
+    }) as LiveChat;
   for (const c of cases<NoticeCase>('chat-notices')) {
-    it(`chatNotices: ${c.name}`, () => expect(chatNotices(liveChat(c.before), liveChat(c.now), c.muted)).toEqual(c.expected as ChatNotice | null));
+    it(`chatNotices: ${c.name}`, () =>
+      expect(chatNotices(liveChat(c.before), liveChat(c.now), c.muted)).toEqual(c.expected as ChatNotice | null));
   }
 
-  type TryCase = { name: string; run: { rounds: Partial<ChatRun['rounds'][number]>[] }; try: Partial<Try>; live: Partial<LiveChat>[]; expected: { n: number; branch: string; state: string; line: string; edits: { add: number; del: number } | null; cost: number; archived: boolean } };
+  type TryCase = {
+    name: string;
+    run: { rounds: Partial<ChatRun['rounds'][number]>[] };
+    try: Partial<Try>;
+    live: Partial<LiveChat>[];
+    expected: {
+      n: number;
+      branch: string;
+      state: string;
+      line: string;
+      edits: { add: number; del: number } | null;
+      cost: number;
+      archived: boolean;
+    };
+  };
   for (const c of cases<TryCase>('try-column')) {
     it(`tryColumn: ${c.name}`, () => {
-      const col = tryColumn(run({ rounds: c.run.rounds.map((r) => ({ n: 0, at: 0, outcome: 'done', line: '', ...r })) }), { chatId: '', ...c.try } as Try, c.live as LiveChat[]);
-      const state = col.state.status === 'waiting' ? col.state.label : col.state.status === 'skipped' ? col.state.reason : { running: 'Running', failed: 'Failed', done: 'Done' }[col.state.status as string];
+      const col = tryColumn(
+        run({ rounds: c.run.rounds.map((r) => ({ n: 0, at: 0, outcome: 'done', line: '', ...r })) }),
+        { chatId: '', ...c.try } as Try,
+        c.live as LiveChat[],
+      );
+      const state =
+        col.state.status === 'waiting'
+          ? col.state.label
+          : col.state.status === 'skipped'
+            ? col.state.reason
+            : { running: 'Running', failed: 'Failed', done: 'Done' }[col.state.status as string];
       expect({ ...col, state, edits: col.edits ?? null }).toEqual(c.expected);
     });
   }
 
-  for (const c of cases<{ name: string; original: string; content: string; block: number; expected: string }>('revert-block')) {
+  for (const c of cases<{ name: string; original: string; content: string; block: number; expected: string }>(
+    'revert-block',
+  )) {
     it(`revertBlock: ${c.name}`, () => expect(revertBlock(c.original, c.content, c.block)).toBe(c.expected));
   }
 
@@ -917,43 +1887,94 @@ describe('cases shared with the Android app', () => {
     it(`splitDiff: ${c.name}`, () => expect([...splitDiff(c.diff)]).toEqual(Object.entries(c.expected)));
   }
 
-  for (const c of cases<{ name: string; text: string; expected: { title: string; url: string | null; why: string }[] }>('brief-bullets')) {
+  for (const c of cases<{ name: string; text: string; expected: { title: string; url: string | null; why: string }[] }>(
+    'brief-bullets',
+  )) {
     it(`needsYou: ${c.name}`, () => expect(needsYou(c.text)).toEqual(c.expected));
   }
 
-  for (const c of cases<{ name: string; text: string; now: string; expected: { at: string | null; spans: [number, number][]; stripped: string } | null }>('parse-when')) {
+  for (const c of cases<{
+    name: string;
+    text: string;
+    now: string;
+    expected: { at: string | null; spans: [number, number][]; stripped: string } | null;
+  }>('parse-when')) {
     it(`parseWhen: ${c.name}`, () => {
       const w = parseWhen(c.text, new Date(c.now));
-      expect(w && { at: w.at === null ? null : new Date(w.at).toISOString().replace('.000Z', 'Z'), spans: w.spans, stripped: stripWhen(c.text, w) }).toEqual(c.expected);
+      expect(
+        w && {
+          at: w.at === null ? null : new Date(w.at).toISOString().replace('.000Z', 'Z'),
+          spans: w.spans,
+          stripped: stripWhen(c.text, w),
+        },
+      ).toEqual(c.expected);
     });
   }
 
-  type QuickAddCase = { name: string; text: string; now: string; pickedAt?: string | null; expected: { title: string; at: string | null; tags: string[]; repeat: string | null } };
+  type QuickAddCase = {
+    name: string;
+    text: string;
+    now: string;
+    pickedAt?: string | null;
+    expected: { title: string; at: string | null; tags: string[]; repeat: string | null };
+  };
   for (const c of cases<QuickAddCase>('quick-add')) {
     it(`parseCapture: ${c.name}`, () => {
       const picked = c.pickedAt === undefined ? undefined : c.pickedAt === null ? null : Date.parse(c.pickedAt);
       const r = parseCapture(c.text, new Date(c.now), picked);
-      expect({ ...r, at: r.at === null ? null : new Date(r.at).toISOString().replace('.000Z', 'Z') }).toEqual(c.expected);
+      expect({ ...r, at: r.at === null ? null : new Date(r.at).toISOString().replace('.000Z', 'Z') }).toEqual(
+        c.expected,
+      );
     });
   }
 
-  type GoalLinkCase = { name: string; now: string; items: { id: string; status: string; at: string; deleted?: boolean }[]; id: string | null; expected: string | null };
+  type GoalLinkCase = {
+    name: string;
+    now: string;
+    items: { id: string; status: string; at: string; deleted?: boolean }[];
+    id: string | null;
+    expected: string | null;
+  };
   for (const c of cases<GoalLinkCase>('goal-to-link')) {
     it(`goalToLink: ${c.name}`, () => {
-      const items = c.items.map((i) => ({ id: i.id, profile: 'work', status: i.status, at: Date.parse(i.at), deleted: i.deleted ? 1 : 0, updated_at: 0, field_times: '{}' }) as unknown as ItemRow);
+      const items = c.items.map(
+        (i) =>
+          ({
+            id: i.id,
+            profile: 'work',
+            status: i.status,
+            at: Date.parse(i.at),
+            deleted: i.deleted ? 1 : 0,
+            updated_at: 0,
+            field_times: '{}',
+          }) as unknown as ItemRow,
+      );
       expect(goalToLink(items, c.id, Date.parse(c.now))?.id ?? null).toBe(c.expected);
     });
   }
 
-  type IgnoredCase = { name: string; profile: string; now: number; briefs: Pick<Brief, 'profile' | 'id' | 'kind' | 'rows' | 'deleted'>[]; expected: { url: string; from: string; gist: string }[] };
+  type IgnoredCase = {
+    name: string;
+    profile: string;
+    now: number;
+    briefs: Pick<Brief, 'profile' | 'id' | 'kind' | 'rows' | 'deleted'>[];
+    expected: { url: string; from: string; gist: string }[];
+  };
   for (const c of cases<IgnoredCase>('ignored-today')) {
-    it(`ignoredToday: ${c.name}`, () => expect(ignoredToday(c.briefs as Brief[], c.profile, c.now).map(({ url, from, gist }) => ({ url, from, gist }))).toEqual(c.expected));
+    it(`ignoredToday: ${c.name}`, () =>
+      expect(
+        ignoredToday(c.briefs as Brief[], c.profile, c.now).map(({ url, from, gist }) => ({ url, from, gist })),
+      ).toEqual(c.expected));
   }
 
   type BatchCase = {
-    name: string; pages: Partial<Page>[]; facts: Partial<Fact>[]; filter?: string;
+    name: string;
+    pages: Partial<Page>[];
+    facts: Partial<Fact>[];
+    filter?: string;
     expected?: { filters: unknown[]; filter: string; sections: { title: string; claims: string[] }[] };
-    decide?: { action: 'approve' | 'reject'; ids: string[]; reason: string | null; now: number }; changes?: unknown[];
+    decide?: { action: 'approve' | 'reject'; ids: string[]; reason: string | null; now: number };
+    changes?: unknown[];
   };
   for (const c of cases<BatchCase>('review-batch')) {
     it(`reviewList and decisions: ${c.name}`, () => {
@@ -961,18 +1982,33 @@ describe('cases shared with the Android app', () => {
       const facts = c.facts.map((f) => ({ profile: 'work', state: 'proposed', at: 0, ...f })) as Fact[];
       if (c.expected) {
         const v = reviewList(pages, facts, c.filter!);
-        expect({ filters: v.filters, filter: v.filter, sections: v.sections.map((s) => ({ title: s.title, claims: s.claims.map((f) => f.id) })) }).toEqual(c.expected);
+        expect({
+          filters: v.filters,
+          filter: v.filter,
+          sections: v.sections.map((s) => ({ title: s.title, claims: s.claims.map((f) => f.id) })),
+        }).toEqual(c.expected);
       }
       if (c.decide) {
         const { action, ids, reason, now } = c.decide;
         const list = ids.map((id) => facts.find((f) => f.id === id)!);
-        const changes = action === 'approve' ? approveAllChanges(list, pages, facts, now) : rejectChanges(list, pages, facts, reason, now);
-        expect(changes.map((x) => ({ table: x.table, id: x.row.id, patch: x.patch, undo: x.undo }))).toEqual(c.changes!);
+        const changes =
+          action === 'approve'
+            ? approveAllChanges(list, pages, facts, now)
+            : rejectChanges(list, pages, facts, reason, now);
+        expect(changes.map((x) => ({ table: x.table, id: x.row.id, patch: x.patch, undo: x.undo }))).toEqual(
+          c.changes!,
+        );
       }
     });
   }
 
-  for (const c of cases<{ name: string; usage: ContextUsage | null; context: number | null; contextWindow: number | null; panel: unknown }>('context-panel')) {
+  for (const c of cases<{
+    name: string;
+    usage: ContextUsage | null;
+    context: number | null;
+    contextWindow: number | null;
+    panel: unknown;
+  }>('context-panel')) {
     it(`context panel: ${c.name}`, () => {
       const p = contextPanel(c.usage, c.context, c.contextWindow);
       expect(p && { ...p, fill: Math.round(p.fill * 10000) / 10000 }).toEqual(c.panel as any);
@@ -987,12 +2023,28 @@ describe('cases shared with the Android app', () => {
     });
   }
 
-  type Table = { name: string; provider: Provider | null; label: string; billing: Billing; mark: string | null; modes: string[] };
-  for (const c of cases<{ name: string; mode: string | null; provider: Provider | null; expected: string | null }>('start-mode')) {
+  type Table = {
+    name: string;
+    provider: Provider | null;
+    label: string;
+    billing: Billing;
+    mark: string | null;
+    modes: string[];
+  };
+  for (const c of cases<{ name: string; mode: string | null; provider: Provider | null; expected: string | null }>(
+    'start-mode',
+  )) {
     it(`startModeFor: ${c.name}`, () => expect(startModeFor(c.mode, c.provider ?? undefined)).toBe(c.expected));
   }
 
-  for (const c of cases<{ name: string; start: string; text: string | null; mode: string | null; draft: string | null; first: string | null }>('start-texts')) {
+  for (const c of cases<{
+    name: string;
+    start: string;
+    text: string | null;
+    mode: string | null;
+    draft: string | null;
+    first: string | null;
+  }>('start-texts')) {
     it(`startTexts: ${c.name}`, () => {
       const m = START_MODES.find((x) => x.label === c.start)!;
       expect(m.mode).toBe(c.mode);
@@ -1000,8 +2052,11 @@ describe('cases shared with the Android app', () => {
     });
   }
 
-  for (const c of cases<{ name: string; cwd: string; open: string[]; saved: SavedSession[]; expected: string[] }>('recent-in-repo')) {
-    it(`recentInRepo: ${c.name}`, () => expect(recentInRepo(c.saved, c.open, c.cwd).map((s) => s.sessionId)).toEqual(c.expected));
+  for (const c of cases<{ name: string; cwd: string; open: string[]; saved: SavedSession[]; expected: string[] }>(
+    'recent-in-repo',
+  )) {
+    it(`recentInRepo: ${c.name}`, () =>
+      expect(recentInRepo(c.saved, c.open, c.cwd).map((s) => s.sessionId)).toEqual(c.expected));
   }
 
   const place = JSON.parse(readFileSync(new URL('../../shared/fixtures/chat-place.json', import.meta.url), 'utf8'));
@@ -1024,58 +2079,146 @@ describe('cases shared with the Android app', () => {
     });
   }
 
-  for (const c of cases<{ name: string; provider: Provider; mode: string; review: boolean; list: string[]; checked: string; label: string }>('menu-modes')) {
+  for (const c of cases<{
+    name: string;
+    provider: Provider;
+    mode: string;
+    review: boolean;
+    list: string[];
+    checked: string;
+    label: string;
+  }>('menu-modes')) {
     it(`menuModes: ${c.name}`, () => {
       const m = menuModes(c.provider, c.mode, c.review);
-      expect({ list: m.list.map((o) => o.value), checked: m.checked, label: m.label }).toEqual({ list: c.list, checked: c.checked, label: c.label });
+      expect({ list: m.list.map((o) => o.value), checked: m.checked, label: m.label }).toEqual({
+        list: c.list,
+        checked: c.checked,
+        label: c.label,
+      });
     });
   }
 
   for (const c of cases<{ name: string; current: string | null; models: string[]; shown: string[] }>('newest-models')) {
-    it(`newestModels: ${c.name}`, () => expect(newestModels(c.models.map((n) => ({ value: n, displayName: n })), c.current).map((m) => m.value)).toEqual(c.shown));
+    it(`newestModels: ${c.name}`, () =>
+      expect(
+        newestModels(
+          c.models.map((n) => ({ value: n, displayName: n })),
+          c.current,
+        ).map((m) => m.value),
+      ).toEqual(c.shown));
   }
 
-  for (const c of cases<{ name: string; shown: string[]; model: string | null; checked: string | null }>('checked-model')) {
-    it(`checkedModel: ${c.name}`, () => expect(checkedModel(c.shown.map((value) => ({ value })), c.model)).toBe(c.checked));
+  for (const c of cases<{ name: string; shown: string[]; model: string | null; checked: string | null }>(
+    'checked-model',
+  )) {
+    it(`checkedModel: ${c.name}`, () =>
+      expect(
+        checkedModel(
+          c.shown.map((value) => ({ value })),
+          c.model,
+        ),
+      ).toBe(c.checked));
   }
 
-  for (const c of cases<{ name: string; shown: [string, string][]; model: string | null; row: string | null }>('model-row')) {
-    it(`modelRow: ${c.name}`, () => expect(modelRow(c.shown.map(([value, displayName]) => ({ value, displayName })), c.model)).toBe(c.row));
+  for (const c of cases<{ name: string; shown: [string, string][]; model: string | null; row: string | null }>(
+    'model-row',
+  )) {
+    it(`modelRow: ${c.name}`, () =>
+      expect(
+        modelRow(
+          c.shown.map(([value, displayName]) => ({ value, displayName })),
+          c.model,
+        ),
+      ).toBe(c.row));
   }
 
-  for (const c of cases<{ name: string; model: string; effort: Effort | null; canEffort: boolean; provider: Provider; mode: string; review: boolean; label: string }>('settings-label')) {
-    it(`settingsLabel: ${c.name}`, () => expect(settingsLabel(c.model, c.effort, c.canEffort, c.provider, c.mode, c.review)).toBe(c.label));
+  for (const c of cases<{
+    name: string;
+    model: string;
+    effort: Effort | null;
+    canEffort: boolean;
+    provider: Provider;
+    mode: string;
+    review: boolean;
+    label: string;
+  }>('settings-label')) {
+    it(`settingsLabel: ${c.name}`, () =>
+      expect(settingsLabel(c.model, c.effort, c.canEffort, c.provider, c.mode, c.review)).toBe(c.label));
   }
 
-  for (const c of cases<{ name: string; mode: string; review: boolean; picked: string; send: { mode: string | null; review: boolean | null } }>('mode-steps')) {
+  for (const c of cases<{
+    name: string;
+    mode: string;
+    review: boolean;
+    picked: string;
+    send: { mode: string | null; review: boolean | null };
+  }>('mode-steps')) {
     it(`modeSteps: ${c.name}`, () => expect(modeSteps(c.mode, c.review, c.picked)).toEqual(c.send));
   }
 
-  const notes = JSON.parse(readFileSync(new URL('../../shared/fixtures/notes-templates.json', import.meta.url), 'utf8')) as {
+  const notes = JSON.parse(
+    readFileSync(new URL('../../shared/fixtures/notes-templates.json', import.meta.url), 'utf8'),
+  ) as {
     templates: { name: string; key: NotesTemplate; text: string; caret: number }[];
-    chips: { name: string; profile: string; title: string | null; id: string; picks: Record<string, string>; expected: { key: string; selected: boolean }[] }[];
+    chips: {
+      name: string;
+      profile: string;
+      title: string | null;
+      id: string;
+      picks: Record<string, string>;
+      expected: { key: string; selected: boolean }[];
+    }[];
   };
-  for (const c of notes.templates) it(`notesTemplate: ${c.name}`, () => { expect(notesTemplateText(c.key)).toBe(c.text); expect(notesTemplateCaret(c.key)).toBe(c.caret); });
-  for (const c of notes.chips) it(`notesTemplateChips: ${c.name}`, () => expect(notesTemplateChips({ profile: c.profile, title: c.title, id: c.id } as unknown as Meeting, c.picks)).toEqual(c.expected));
+  for (const c of notes.templates)
+    it(`notesTemplate: ${c.name}`, () => {
+      expect(notesTemplateText(c.key)).toBe(c.text);
+      expect(notesTemplateCaret(c.key)).toBe(c.caret);
+    });
+  for (const c of notes.chips)
+    it(`notesTemplateChips: ${c.name}`, () =>
+      expect(
+        notesTemplateChips({ profile: c.profile, title: c.title, id: c.id } as unknown as Meeting, c.picks),
+      ).toEqual(c.expected));
 
-  const summary = JSON.parse(readFileSync(new URL('../../shared/fixtures/summary-template.json', import.meta.url), 'utf8')) as {
+  const summary = JSON.parse(
+    readFileSync(new URL('../../shared/fixtures/summary-template.json', import.meta.url), 'utf8'),
+  ) as {
     templates: { key: SummaryTemplate; label: string; instructions: string }[];
-    cases: { name: string; title: string | null; people: string | null; series?: string; picks: Record<string, SummaryTemplate>; expected: SummaryTemplate }[];
+    cases: {
+      name: string;
+      title: string | null;
+      people: string | null;
+      series?: string;
+      picks: Record<string, SummaryTemplate>;
+      expected: SummaryTemplate;
+    }[];
   };
-  it('SUMMARY_TEMPLATES', () => expect(summary.templates).toEqual(Object.entries(SUMMARY_TEMPLATES).map(([key, t]) => ({ key, ...t })) as typeof summary.templates));
-  const summaryMeeting = (title: string | null, people: string | null) => ({ profile: 'work', id: 'cal:1', title, people }) as unknown as Meeting;
+  it('SUMMARY_TEMPLATES', () =>
+    expect(summary.templates).toEqual(
+      Object.entries(SUMMARY_TEMPLATES).map(([key, t]) => ({ key, ...t })) as typeof summary.templates,
+    ));
+  const summaryMeeting = (title: string | null, people: string | null) =>
+    ({ profile: 'work', id: 'cal:1', title, people }) as unknown as Meeting;
   for (const c of summary.cases) {
-    it(`templateFor: ${c.name}`, () => expect(templateFor(summaryMeeting(c.title, c.people), c.series ? [summaryMeeting(c.title, c.series)] : [], c.picks)).toBe(c.expected));
+    it(`templateFor: ${c.name}`, () =>
+      expect(
+        templateFor(summaryMeeting(c.title, c.people), c.series ? [summaryMeeting(c.title, c.series)] : [], c.picks),
+      ).toBe(c.expected));
   }
 
-  const marks = JSON.parse(readFileSync(new URL('../../shared/fixtures/mark-segments.json', import.meta.url), 'utf8')) as {
+  const marks = JSON.parse(
+    readFileSync(new URL('../../shared/fixtures/mark-segments.json', import.meta.url), 'utf8'),
+  ) as {
     segments: { name: string; text: string; words: string[]; expected: [string, boolean][] }[];
     labels: { n: number; expected: string }[];
     steps: { name: string; cur: number; dir: 1 | -1; count: number; expected: number }[];
   };
-  for (const c of marks.segments) it(`markSegments: ${c.name}`, () => expect(markSegments(c.text, c.words).map((s) => [s.text, s.hit])).toEqual(c.expected));
+  for (const c of marks.segments)
+    it(`markSegments: ${c.name}`, () =>
+      expect(markSegments(c.text, c.words).map((s) => [s.text, s.hit])).toEqual(c.expected));
   for (const c of marks.labels) it(`matchLabel: ${c.n}`, () => expect(matchLabel(c.n)).toBe(c.expected));
-  for (const c of marks.steps) it(`stepMatch: ${c.name}`, () => expect(stepMatch(c.cur, c.dir, c.count)).toBe(c.expected));
+  for (const c of marks.steps)
+    it(`stepMatch: ${c.name}`, () => expect(stepMatch(c.cur, c.dir, c.count)).toBe(c.expected));
 
   for (const c of cases<{ name: string; n: number; billing: Billing; expected: string }>('money')) {
     it(`money: ${c.name}`, () => expect(money(c.n, c.billing)).toBe(c.expected));
@@ -1101,19 +2244,33 @@ describe('cases shared with the Android app', () => {
     });
   }
 
-  const featureUse = JSON.parse(readFileSync(new URL('../../shared/fixtures/feature-use.json', import.meta.url), 'utf8')) as {
+  const featureUse = JSON.parse(
+    readFileSync(new URL('../../shared/fixtures/feature-use.json', import.meta.url), 'utf8'),
+  ) as {
     ids: string[];
     hideable: string[];
     shown: { id: string; hidden: string[]; expected: boolean }[];
     palette: { id: string; expected: string | null }[];
-    rows: { name: string; today: string; window: 7 | 30; days: UseDays; never: string[]; used: [string, number, number, string][] }[];
+    rows: {
+      name: string;
+      today: string;
+      window: 7 | 30;
+      days: UseDays;
+      never: string[];
+      used: [string, number, number, string][];
+    }[];
   };
   it('hub tables match the fixture the phone checks its synced columns against', () =>
-    expect(TABLES).toEqual(JSON.parse(readFileSync(new URL('../../shared/fixtures/tables.json', import.meta.url), 'utf8'))));
+    expect(TABLES).toEqual(
+      JSON.parse(readFileSync(new URL('../../shared/fixtures/tables.json', import.meta.url), 'utf8')),
+    ));
   it('feature catalogue ids', () => expect(FEATURES.map((f) => f.id)).toEqual(featureUse.ids));
   it('hideable ids', () => expect(FEATURES.filter((f) => f.hideable).map((f) => f.id)).toEqual(featureUse.hideable));
-  for (const c of featureUse.shown) it(`shownFeature: ${c.id} with ${c.hidden.join(',') || 'nothing'} hidden`, () => expect(shownFeature(c.id, c.hidden)).toBe(c.expected));
-  for (const c of featureUse.palette) it(`paletteFeature: ${c.id}`, () => expect(paletteFeature(c.id)).toBe(c.expected));
+  for (const c of featureUse.shown)
+    it(`shownFeature: ${c.id} with ${c.hidden.join(',') || 'nothing'} hidden`, () =>
+      expect(shownFeature(c.id, c.hidden)).toBe(c.expected));
+  for (const c of featureUse.palette)
+    it(`paletteFeature: ${c.id}`, () => expect(paletteFeature(c.id)).toBe(c.expected));
   for (const c of featureUse.rows) {
     it(`featureRows: ${c.name}`, () => {
       const r = featureRows(c.days, c.today, c.window);
@@ -1126,13 +2283,20 @@ describe('cases shared with the Android app', () => {
 describe('date sheet cases shared with the Android app', () => {
   const c = JSON.parse(readFileSync(new URL('../../shared/fixtures/date-sheet.json', import.meta.url), 'utf8'));
   const local = (s: string) => new Date(s).getTime();
-  const ymd = (t: number) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-  for (const k of c.compose) it(`compose: ${k.name}`, () => {
-    expect(composeDue(local(`${k.day}T00:00`), k.time, local(k.now))).toBe(k.expected == null ? null : local(k.expected));
-  });
-  for (const k of c.quick) it(`quick: ${k.name}`, () => {
-    expect(quickDays(new Date(local(k.now))).map((q) => [q.label, ymd(q.day), q.time ?? null])).toEqual(k.expected);
-  });
+  const ymd = (t: number) => {
+    const d = new Date(t);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  };
+  for (const k of c.compose)
+    it(`compose: ${k.name}`, () => {
+      expect(composeDue(local(`${k.day}T00:00`), k.time, local(k.now))).toBe(
+        k.expected == null ? null : local(k.expected),
+      );
+    });
+  for (const k of c.quick)
+    it(`quick: ${k.name}`, () => {
+      expect(quickDays(new Date(local(k.now))).map((q) => [q.label, ymd(q.day), q.time ?? null])).toEqual(k.expected);
+    });
   it('month cells', () => {
     for (const k of c.month) {
       const cells = monthCells(local(`${k.month}-01T00:00`));

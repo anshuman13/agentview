@@ -34,7 +34,8 @@ export function weekBoard(tasks: PlainRow[], meetings: PlainRow[], now: number):
     else due[d === 'today' ? 0 : days.indexOf(d)]?.push(t);
   }
   const met: PlainRow[][] = days.map(() => []);
-  for (const m of meetings) if (m.at != null && m.at >= days[0]) met[days.indexOf(new Date(m.at).setHours(0, 0, 0, 0))]?.push(m);
+  for (const m of meetings)
+    if (m.at != null && m.at >= days[0]) met[days.indexOf(new Date(m.at).setHours(0, 0, 0, 0))]?.push(m);
   const columns = days.map((day, i) => ({
     day,
     tasks: [...(i === 0 ? late.sort(byRank) : []), ...due[i].sort(byRank)].map((t) => t.key),
@@ -48,5 +49,9 @@ export type WeekCell = { day: number; tasks: number; meetings: number };
 // Today then the next 6 days: the board's columns as counts, overdue left out.
 export function weekStrip(tasks: PlainRow[], meetings: PlainRow[], now: number): WeekCell[] {
   const open = tasks.filter((t) => taskDay(t.at, now) !== 'overdue');
-  return weekBoard(open, meetings, now).columns.map((c) => ({ day: c.day, tasks: c.tasks.length, meetings: c.meetings.length }));
+  return weekBoard(open, meetings, now).columns.map((c) => ({
+    day: c.day,
+    tasks: c.tasks.length,
+    meetings: c.meetings.length,
+  }));
 }

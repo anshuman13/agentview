@@ -4,7 +4,13 @@ import { Runs } from '../session/build/runs.js';
 const mocks = { runs: new Runs(), open: vi.fn() };
 
 vi.mock('node:fs/promises', () => ({
-  readFile: async () => JSON.stringify({ chats: [{ sessionId: 'A', crons: [] }, { sessionId: 'B', crons: [] }] }),
+  readFile: async () =>
+    JSON.stringify({
+      chats: [
+        { sessionId: 'A', crons: [] },
+        { sessionId: 'B', crons: [] },
+      ],
+    }),
   rm: async () => {},
 }));
 vi.mock('./listing.js', () => ({ runs: mocks.runs }));
@@ -16,7 +22,8 @@ const { live } = await import('./state.js');
 
 describe('restoreChats', () => {
   it('keeps the job run of a chat that came back, rebinds it and ends the run of one that did not', async () => {
-    const job = (sessionId: string) => mocks.runs.start({ kind: 'job', sessionId, chatId: 'old', title: 't', what: 'w', provider: 'claude' });
+    const job = (sessionId: string) =>
+      mocks.runs.start({ kind: 'job', sessionId, chatId: 'old', title: 't', what: 'w', provider: 'claude' });
     const a = job('A');
     const b = job('B');
     mocks.open.mockImplementation(async (sessionId: string) => {
@@ -31,7 +38,14 @@ describe('restoreChats', () => {
   });
 
   it('keeps a job run waiting for review although its chat did not come back', async () => {
-    const id = mocks.runs.start({ kind: 'job', sessionId: 'B', chatId: 'old', title: 't', what: 'w', provider: 'claude' });
+    const id = mocks.runs.start({
+      kind: 'job',
+      sessionId: 'B',
+      chatId: 'old',
+      title: 't',
+      what: 'w',
+      provider: 'claude',
+    });
     mocks.runs.update(id, { state: 'paused', why: 'Ready for review', review: 'pending' });
     await restoreChats();
     expect(mocks.runs.get(id)).toMatchObject({ state: 'paused', review: 'pending', needsYou: true });

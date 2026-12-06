@@ -19,17 +19,48 @@ import { jobName } from '../../../../shared/util';
 
 type Jobs = ReturnType<typeof useJobs>;
 
-function JobRow({ j, runs, paused, now, store, enable }: { j: Job; runs: Run[]; paused: Jobs['paused']; now: number; store: Jobs['store']; enable: Jobs['enable'] }) {
+function JobRow({
+  j,
+  runs,
+  paused,
+  now,
+  store,
+  enable,
+}: {
+  j: Job;
+  runs: Run[];
+  paused: Jobs['paused'];
+  now: number;
+  store: Jobs['store'];
+  enable: Jobs['enable'];
+}) {
   const state = jobState(j, runs, now, paused);
   return (
-    <ListRow size="nav" className={j.enabled ? 'jb-row' : 'jb-row off'} label={jobName(j)} description={[describe(j.schedule), rowNote(j, runs, now, paused)].filter(Boolean).join(' · ')} trailing={state && <Badge {...state} />} onClick={() => setView({ open: rowKey(j) })}
-      menu={<>
-        <MenuItem icon="play" disabled={!canRunNow(j, runs, now)} onClick={() => runNow(store, j)}>Run now</MenuItem>
-        <MenuItem icon="edit" onClick={() => setView({ open: rowKey(j) })}>Edit</MenuItem>
-        <MenuItem icon={j.enabled ? 'circle-slash' : 'play'} onClick={() => enable(j, !j.enabled)}>{j.enabled ? 'Disable' : 'Enable'}</MenuItem>
-        <MenuSeparator />
-        <MenuItem icon="trash" danger onClick={() => removeJob(store, j)}>Delete</MenuItem>
-      </>} />
+    <ListRow
+      size="nav"
+      className={j.enabled ? 'jb-row' : 'jb-row off'}
+      label={jobName(j)}
+      description={[describe(j.schedule), rowNote(j, runs, now, paused)].filter(Boolean).join(' · ')}
+      trailing={state && <Badge {...state} />}
+      onClick={() => setView({ open: rowKey(j) })}
+      menu={
+        <>
+          <MenuItem icon="play" disabled={!canRunNow(j, runs, now)} onClick={() => runNow(store, j)}>
+            Run now
+          </MenuItem>
+          <MenuItem icon="edit" onClick={() => setView({ open: rowKey(j) })}>
+            Edit
+          </MenuItem>
+          <MenuItem icon={j.enabled ? 'circle-slash' : 'play'} onClick={() => enable(j, !j.enabled)}>
+            {j.enabled ? 'Disable' : 'Enable'}
+          </MenuItem>
+          <MenuSeparator />
+          <MenuItem icon="trash" danger onClick={() => removeJob(store, j)}>
+            Delete
+          </MenuItem>
+        </>
+      }
+    />
   );
 }
 
@@ -46,23 +77,45 @@ function JobsList({ onMenu }: { onMenu: () => void }) {
   };
   return (
     <div className="wk narrow">
-      <CodexHead title="Jobs" onMenu={onMenu} action={<IconButton icon="add" label="New job" onClick={() => add()} />} />
+      <CodexHead
+        title="Jobs"
+        onMenu={onMenu}
+        action={<IconButton icon="add" label="New job" onClick={() => add()} />}
+      />
       <div className="wk-scroll" ref={pull.ref}>
         <div className="mt-page jb-page">
           <Autopilot />
           {jobs.length > 0 && (
             <RowList label="Jobs" className="ui-group">
-              {jobs.map((j) => <JobRow key={rowKey(j)} j={j} runs={runs} paused={paused} now={now} store={store} enable={enable} />)}
+              {jobs.map((j) => (
+                <JobRow key={rowKey(j)} j={j} runs={runs} paused={paused} now={now} store={store} enable={enable} />
+              ))}
             </RowList>
           )}
-          {!jobs.length && <EmptyState look="line" size="md" icon="history" area="jobs" title="No jobs yet" hint="A job runs a prompt on a schedule, can add tasks, and sends you the result" />}
-          {!jobs.length && <div className="jb-presets">{Object.values(JOB_PRESETS).map((p) => <Button key={p.name} small icon="sparkle" onClick={() => add(p)}>{p.name}</Button>)}</div>}
+          {!jobs.length && (
+            <EmptyState
+              look="line"
+              size="md"
+              icon="history"
+              area="jobs"
+              title="No jobs yet"
+              hint="A job runs a prompt on a schedule, can add tasks, and sends you the result"
+            />
+          )}
+          {!jobs.length && (
+            <div className="jb-presets">
+              {Object.values(JOB_PRESETS).map((p) => (
+                <Button key={p.name} small icon="sparkle" onClick={() => add(p)}>
+                  {p.name}
+                </Button>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>
   );
 }
-
 
 export function Jobs({ onMenu }: { onMenu: () => void }) {
   const { open } = useView();

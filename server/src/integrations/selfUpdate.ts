@@ -30,7 +30,8 @@ export async function pullMain(run: Run = sh) {
 }
 
 // Whether pulled files need a server restart (serve.sh then reinstalls and rebuilds the web app).
-export const needsRestart = (files: string[]) => files.some((f) => /^(server|web|shared)\/|^(bun\.lock|package\.json|serve\.sh)$/.test(f));
+export const needsRestart = (files: string[]) =>
+  files.some((f) => /^(server|web|shared)\/|^(bun\.lock|package\.json|serve\.sh)$/.test(f));
 
 const STAMP = path.join(os.homedir(), '.agentview/app-built.sha');
 
@@ -39,28 +40,57 @@ const STAMP = path.join(os.homedir(), '.agentview/app-built.sha');
 export async function appStale(run: Run = sh, stamp = STAMP) {
   const built = existsSync(stamp) ? readFileSync(stamp, 'utf8').trim() : '';
   if (!built) return true;
-  return Boolean((await run(['git', 'diff', '--name-only', built, 'HEAD', '--', 'web', 'shared', 'app']).catch(() => 'unknown')).trim());
+  return Boolean(
+    (
+      await run(['git', 'diff', '--name-only', built, 'HEAD', '--', 'web', 'shared', 'app']).catch(() => 'unknown')
+    ).trim(),
+  );
 }
 
 export type AppState = 'ready' | 'building' | 'current' | 'none';
-export type Spawn = (cmd: string[], opts: { cwd: string; env: Record<string, string | undefined>; log: string }) => Promise<number>;
+export type Spawn = (
+  cmd: string[],
+  opts: { cwd: string; env: Record<string, string | undefined>; log: string },
+) => Promise<number>;
 
 const spawnLogged: Spawn = (cmd, { cwd, env, log }) => {
   const fd = openSync(log, 'w');
   return Bun.spawn(cmd, { cwd, env, stdout: fd, stderr: fd }).exited;
 };
 
-const notifyMac = (text: string) => sh(['osascript', '-e', `display notification "${text}" with title "AgentView"`]).then(() => {}, () => {});
+const notifyMac = (text: string) =>
+  sh(['osascript', '-e', `display notification "${text}" with title "AgentView"`]).then(
+    () => {},
+    () => {},
+  );
 
 const off = () => Boolean(process.env.AGENTVIEW_NO_SELF_UPDATE);
 
-type AppDeps = { run: Run; spawn: Spawn; notify: (text: string) => unknown; app: string; stamp: string; notified: string; log: string; off: () => boolean; now: () => number };
+type AppDeps = {
+  run: Run;
+  spawn: Spawn;
+  notify: (text: string) => unknown;
+  app: string;
+  stamp: string;
+  notified: string;
+  log: string;
+  off: () => boolean;
+  now: () => number;
+};
 
 // The installed desktop app: whether it is older than the UI, a notification once per new HEAD, and a build the user starts.
 export function appUpdater(over: Partial<AppDeps> = {}) {
   const d: AppDeps = {
-    run: sh, spawn: spawnLogged, notify: notifyMac, app: APP, stamp: STAMP, notified: path.join(os.homedir(), '.agentview/app-notified.sha'),
-    log: path.join(os.homedir(), '.agentview/app-update.log'), off, now: Date.now, ...over,
+    run: sh,
+    spawn: spawnLogged,
+    notify: notifyMac,
+    app: APP,
+    stamp: STAMP,
+    notified: path.join(os.homedir(), '.agentview/app-notified.sha'),
+    log: path.join(os.homedir(), '.agentview/app-update.log'),
+    off,
+    now: Date.now,
+    ...over,
   };
   let cached: { at: number; stale: boolean } | null = null;
   let building: Promise<boolean> | null = null;
@@ -86,9 +116,18 @@ export function appUpdater(over: Partial<AppDeps> = {}) {
     building ??= (async () => {
       const script = `bun run --cwd app build && rm -rf "${d.app}" && cp -R app/src-tauri/target/release/bundle/macos/AgentView.app "${d.app}"`;
       const head = (await d.run(['git', 'rev-parse', 'HEAD'])).trim();
-      const ok = (await d.spawn(['nice', '-n', '15', 'sh', '-c', script], { cwd: REPO, env: { ...process.env, CARGO_BUILD_JOBS: '2' }, log: d.log })) === 0;
+      const ok =
+        (await d.spawn(['nice', '-n', '15', 'sh', '-c', script], {
+          cwd: REPO,
+          env: { ...process.env, CARGO_BUILD_JOBS: '2' },
+          log: d.log,
+        })) === 0;
       if (ok) writeFileSync(d.stamp, head);
-      await d.notify(ok ? 'New desktop app installed: reopen AgentView.' : 'Desktop app build failed, see ~/.agentview/app-update.log.');
+      await d.notify(
+        ok
+          ? 'New desktop app installed: reopen AgentView.'
+          : 'Desktop app build failed, see ~/.agentview/app-update.log.',
+      );
       return ok;
     })()
       .catch((err) => (console.error('app build:', errText(err)), false))
@@ -118,7 +157,10 @@ let updating: Promise<void> | null = null;
 // On a Mac that uses another Mac's hub: take new commits from main, say when the desktop app is older than the UI (the user
 // starts the build), then restart the server (the host waits for busy chats). Runs when the main Mac announces a push, and
 // once at start.
-export function selfUpdate(restart: () => unknown, app: Pick<ReturnType<typeof appUpdater>, 'notifyReady'> = desktopApp) {
+export function selfUpdate(
+  restart: () => unknown,
+  app: Pick<ReturnType<typeof appUpdater>, 'notifyReady'> = desktopApp,
+) {
   if (isMain() || off()) return Promise.resolve();
   updating ??= (async () => {
     const files = await pullMain();
@@ -132,13 +174,17 @@ export function selfUpdate(restart: () => unknown, app: Pick<ReturnType<typeof a
 
 // On the main Mac: when origin/main moves (a push from here), tell every other Mac on NetBird to update.
 function announcePushes(peers: () => Promise<string[]>) {
-  const head = () => sh(['git', 'rev-parse', 'origin/main']).then((h) => h.trim()).catch(() => '');
+  const head = () =>
+    sh(['git', 'rev-parse', 'origin/main'])
+      .then((h) => h.trim())
+      .catch(() => '');
   let last: Promise<string> = head();
   setInterval(async () => {
     const [was, now] = [await last, await head()];
     last = Promise.resolve(now || was);
     if (!now || !was || now === was) return;
-    for (const url of await peers()) fetch(`${url}/api/update`, { method: 'POST', signal: AbortSignal.timeout(10_000) }).catch(() => {});
+    for (const url of await peers())
+      fetch(`${url}/api/update`, { method: 'POST', signal: AbortSignal.timeout(10_000) }).catch(() => {});
   }, 60_000);
 }
 

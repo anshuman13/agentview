@@ -10,9 +10,21 @@ export function modeLine(s: AutopilotState, waiting: number) {
   const a = s.config.away;
   if (!s.config.enabled) return 'Off';
   const auto = !!s.config.auto_send;
-  const line = s.mode === 'away' ? `Away until ${day(a.to)}` : auto && a.from && a.to ? `Drafts only until ${day(a.from)}` : 'Drafts only';
+  const line =
+    s.mode === 'away'
+      ? `Away until ${day(a.to)}`
+      : auto && a.from && a.to
+        ? `Drafts only until ${day(a.from)}`
+        : 'Drafts only';
   const failed = s.replies.filter((r) => r.status === 'error').length;
-  return [line, waiting ? `${waiting} waiting for you` : '', failed ? `${failed} failed` : '', auto && s.config.dry_run ? 'Dry run' : ''].filter(Boolean).join(' · ');
+  return [
+    line,
+    waiting ? `${waiting} waiting for you` : '',
+    failed ? `${failed} failed` : '',
+    auto && s.config.dry_run ? 'Dry run' : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
 }
 
 const modelName = (m: string) => m.replace(/^claude-/, '').replace(/-\d{8}$/, '');
@@ -31,11 +43,12 @@ export const awayValue = (s: AutopilotState) => {
   return a.from && a.to ? `${day(a.from)} to ${day(a.to)}` : 'Off';
 };
 
-export const coversValue = (s: AutopilotState) => `${s.config.dms ? 'DMs and ' : ''}${s.covered.length} of ${s.watched.length} channels`;
+export const coversValue = (s: AutopilotState) =>
+  `${s.config.dms ? 'DMs and ' : ''}${s.covered.length} of ${s.watched.length} channels`;
 
 export function neverValue(s: AutopilotState) {
   const people = [...(s.config.manager ? [s.config.manager] : []), ...s.config.escalate];
-  return people.length > 1 ? `${people.length} people` : people[0] ?? 'Nobody';
+  return people.length > 1 ? `${people.length} people` : (people[0] ?? 'Nobody');
 }
 
 export const modelValue = (s: AutopilotState) => (s.config.model === 'opus' ? 'Opus' : 'Sonnet');
@@ -43,6 +56,7 @@ export const modelValue = (s: AutopilotState) => (s.config.model === 'opus' ? 'O
 export function activityValue(s: AutopilotState) {
   const h = s.scan;
   const week = s.spend?.week.usd;
-  const scan = h?.error && (h.failed ?? 0) >= (h.ok ?? 0) ? `Scan failed ${when(h.failed!)}` : h?.ok ? `Scan ${when(h.ok)}` : '';
+  const scan =
+    h?.error && (h.failed ?? 0) >= (h.ok ?? 0) ? `Scan failed ${when(h.failed!)}` : h?.ok ? `Scan ${when(h.ok)}` : '';
   return [scan, week ? `${usd(week)} in 7 days` : ''].filter(Boolean).join(' · ') || 'No scan yet';
 }

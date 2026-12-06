@@ -25,4 +25,5 @@ export function mergeDismissed(a: string | null | undefined, b: string | null | 
   return kept.map((l) => l.raw).join('\n') || null;
 }
 
-export const withDismissal = (v: string | null | undefined, key: string, on: boolean, at: number) => mergeDismissed(v, `${on ? '+' : '-'}${key}\t${at}`);
+export const withDismissal = (v: string | null | undefined, key: string, on: boolean, at: number) =>
+  mergeDismissed(v, `${on ? '+' : '-'}${key}\t${at}`);

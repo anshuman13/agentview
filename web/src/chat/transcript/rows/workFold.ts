@@ -3,17 +3,50 @@ import { resultCost } from '../../../../../shared/finance/cost';
 import type { ChatEvent } from '../../../../../shared/protocol';
 import { isSketchPath } from '../../../../../shared/text/sketches';
 import { money, plural } from '../../../ui/util';
-import { ALARM_TOOL, BUILD_TOOL, OPEN_TOOL, denied, docCards, duration, firstLine, MEMORY_FILE, type Item } from './steps';
+import {
+  ALARM_TOOL,
+  BUILD_TOOL,
+  OPEN_TOOL,
+  denied,
+  docCards,
+  duration,
+  firstLine,
+  MEMORY_FILE,
+  type Item,
+} from './steps';
 
-export type Work = { tools: number; files: number; agents: number; failed: number; ms: number; cost: number; add: number; del: number; note?: string };
+export type Work = {
+  tools: number;
+  files: number;
+  agents: number;
+  failed: number;
+  ms: number;
+  cost: number;
+  add: number;
+  del: number;
+  note?: string;
+};
 
 // What a fold without tool work holds: the one note's first line, else their count.
 const noteOf = (it: Item) => ('text' in it ? firstLine(it.text) : '');
-const notes = (items: Item[]) => (items.length === 1 ? noteOf(items[0]) : '') || (items.length > 0 ? plural(items.length, 'note') : '');
+const notes = (items: Item[]) =>
+  (items.length === 1 ? noteOf(items[0]) : '') || (items.length > 0 ? plural(items.length, 'note') : '');
 
 export type FoldRow =
   | { kind: 'item'; it: Item }
-  | { kind: 'fold'; id: string; hidden: Item[]; work: Work; last: boolean; steps: StatusStep[]; now: string; thought: string; claims: Claim[]; proposed: Proposal[]; remembered: string[] };
+  | {
+      kind: 'fold';
+      id: string;
+      hidden: Item[];
+      work: Work;
+      last: boolean;
+      steps: StatusStep[];
+      now: string;
+      thought: string;
+      claims: Claim[];
+      proposed: Proposal[];
+      remembered: string[];
+    };
 
 export type Claim = { id: string; text: string; where: string };
 
@@ -56,15 +89,37 @@ export const isMemoryIndex = (path: string) => path.endsWith('/MEMORY.md');
 
 // The memory files a turn wrote: its successful Write, Edit or MultiEdit steps on one, each path once, MEMORY.md only when it is the only one. Android WorkFold.kt rememberedOf says the same.
 export function rememberedOf(items: Item[]): string[] {
-  const paths = [...new Set(items.flatMap((it) => (it.kind === 'file' && !it.error && !it.pending && MEMORY_FILE.test(it.path) ? [it.path] : [])))];
+  const paths = [
+    ...new Set(
+      items.flatMap((it) =>
+        it.kind === 'file' && !it.error && !it.pending && MEMORY_FILE.test(it.path) ? [it.path] : [],
+      ),
+    ),
+  ];
   const files = paths.filter((p) => !isMemoryIndex(p));
   return files.length ? files : paths;
 }
 
 // What the hub mirror says of a proposed claim; Android WorkFold.kt proposalState says the same.
-export const proposalState = (fact?: { state: string | null; deleted?: boolean | number }) => (!fact ? 'Not synced yet' : fact.deleted ? 'Deleted' : fact.state === 'proposed' ? 'Waiting' : fact.state === 'rejected' ? 'Rejected' : 'Approved');
+export const proposalState = (fact?: { state: string | null; deleted?: boolean | number }) =>
+  !fact
+    ? 'Not synced yet'
+    : fact.deleted
+      ? 'Deleted'
+      : fact.state === 'proposed'
+        ? 'Waiting'
+        : fact.state === 'rejected'
+          ? 'Rejected'
+          : 'Approved';
 
-type UsedFact = { id: string; profile: string; deleted?: number | boolean; state?: string | null; superseded_by?: string | null; contested?: string | null };
+type UsedFact = {
+  id: string;
+  profile: string;
+  deleted?: number | boolean;
+  state?: string | null;
+  superseded_by?: string | null;
+  contested?: string | null;
+};
 
 // What became of a claim a turn read: Gone (not in the mirror or deleted), Retired, Rejected, Replaced (a live claim took its place), Contested, else ''. Android WorkFold.kt usedClaimState says the same.
 export function usedClaimState(facts: UsedFact[], id: string) {
@@ -77,7 +132,7 @@ export function usedClaimState(facts: UsedFact[], id: string) {
   return f.contested ? 'Contested' : '';
 }
 
-export type StatusStep ={ id: string; title: string; done: boolean };
+export type StatusStep = { id: string; title: string; done: boolean };
 
 const text = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
 
@@ -94,7 +149,11 @@ function stepsByTurn(events: ChatEvent[]) {
     out.set(key, t);
     const title = text(e.input.done);
     if (title && !t.done.some((s) => s.title === title)) t.done.push({ id: e.id, title, done: true });
-    if (Array.isArray(e.input.next)) t.next = e.input.next.map(text).filter(Boolean).map((title, i) => ({ id: `${e.id}:${i}`, title, done: false }));
+    if (Array.isArray(e.input.next))
+      t.next = e.input.next
+        .map(text)
+        .filter(Boolean)
+        .map((title, i) => ({ id: `${e.id}:${i}`, title, done: false }));
     t.now = text(e.input.text);
   }
   return out;
@@ -111,7 +170,8 @@ function thoughtsByTurn(events: ChatEvent[]) {
   return out;
 }
 
-const taskList = (t: Tasks | undefined): StatusStep[] => (t ? [...t.done, ...t.next.filter((n) => !t.done.some((d) => d.title === n.title))] : []);
+const taskList = (t: Tasks | undefined): StatusStep[] =>
+  t ? [...t.done, ...t.next.filter((n) => !t.done.some((d) => d.title === n.title))] : [];
 
 type Span = { at: number; end: number; cost: number };
 
@@ -130,15 +190,28 @@ function spans(events: ChatEvent[]) {
 }
 
 function workOf(items: Item[], span: Span): Work {
-  const work: Work = { tools: 0, files: 0, agents: 0, failed: 0, ms: span.end > span.at ? span.end - span.at : 0, cost: span.cost, add: 0, del: 0 };
+  const work: Work = {
+    tools: 0,
+    files: 0,
+    agents: 0,
+    failed: 0,
+    ms: span.end > span.at ? span.end - span.at : 0,
+    cost: span.cost,
+    add: 0,
+    del: 0,
+  };
   const paths = new Set<string>();
   for (const it of items) {
-    if (it.kind === 'step') { work.tools++; if (it.result?.isError && !denied(it.result)) work.failed++; }
-    else if (it.kind === 'file') {
+    if (it.kind === 'step') {
+      work.tools++;
+      if (it.result?.isError && !denied(it.result)) work.failed++;
+    } else if (it.kind === 'file') {
       work.tools += it.uses.length;
       work.add += it.count.add;
       work.del += it.count.del;
-      if (it.error) { if (!it.denied) work.failed++; } else paths.add(it.path);
+      if (it.error) {
+        if (!it.denied) work.failed++;
+      } else paths.add(it.path);
     } else if (it.kind === 'agent') {
       work.tools++;
       work.agents++;
@@ -175,10 +248,14 @@ function foldGroups(items: Item[], events: ChatEvent[], cards: Set<string>, ends
     const hidden: Item[] = [];
     const rows: FoldRow[] = [];
     group.forEach((it, i) => {
-      const shown = prompts.has(it.id) || i === reply || it.kind === 'blocked' || it.kind === 'review'
-        || (it.kind === 'system' && Boolean(it.error))
-        || (it.kind === 'file' && !it.error && (isSketchPath(it.path) || cards.has(it.id)))
-        || (it.kind === 'step' && (it.use.name === ALARM_TOOL || it.use.name === BUILD_TOOL || it.use.name === OPEN_TOOL));
+      const shown =
+        prompts.has(it.id) ||
+        i === reply ||
+        it.kind === 'blocked' ||
+        it.kind === 'review' ||
+        (it.kind === 'system' && Boolean(it.error)) ||
+        (it.kind === 'file' && !it.error && (isSketchPath(it.path) || cards.has(it.id))) ||
+        (it.kind === 'step' && (it.use.name === ALARM_TOOL || it.use.name === BUILD_TOOL || it.use.name === OPEN_TOOL));
       if (!shown || it.kind === 'agent') hidden.push(it);
       if (shown) rows.push({ kind: 'item', it });
     });
@@ -186,7 +263,19 @@ function foldGroups(items: Item[], events: ChatEvent[], cards: Set<string>, ends
     const last = endsChat && g === groups.length - 1;
     const thought = (last && thoughts.get(key)) || '';
     if (hidden.length > 0 || tasks || thought) {
-      const fold: FoldRow = { kind: 'fold', id: key || first.id, hidden, work: workOf(hidden, span.get(key) ?? span.get('')!), last, steps: taskList(tasks), now: tasks?.now ?? '', thought, claims: claimsOf(hidden), proposed: proposedOf(hidden), remembered: rememberedOf(hidden) };
+      const fold: FoldRow = {
+        kind: 'fold',
+        id: key || first.id,
+        hidden,
+        work: workOf(hidden, span.get(key) ?? span.get('')!),
+        last,
+        steps: taskList(tasks),
+        now: tasks?.now ?? '',
+        thought,
+        claims: claimsOf(hidden),
+        proposed: proposedOf(hidden),
+        remembered: rememberedOf(hidden),
+      };
       const at = reply < 0 ? rows.length : rows.findIndex((r) => r.kind === 'item' && r.it === group[reply]);
       rows.splice(at, 0, fold);
     }
@@ -195,20 +284,28 @@ function foldGroups(items: Item[], events: ChatEvent[], cards: Set<string>, ends
   return out;
 }
 
-const sameList = <T>(a: T[], b: T[], same: (x: T, y: T) => boolean) => a.length === b.length && a.every((x, i) => same(x, b[i]));
+const sameList = <T>(a: T[], b: T[], same: (x: T, y: T) => boolean) =>
+  a.length === b.length && a.every((x, i) => same(x, b[i]));
 const sameFields = (a: object, b: object) => {
-  const x = a as Record<string, unknown>, y = b as Record<string, unknown>;
+  const x = a as Record<string, unknown>,
+    y = b as Record<string, unknown>;
   return Object.keys(x).length === Object.keys(y).length && Object.keys(x).every((k) => x[k] === y[k]);
 };
 
 function sameRow(a: FoldRow, b: FoldRow) {
   if (a.kind === 'item' || b.kind === 'item') return a.kind === 'item' && b.kind === 'item' && a.it === b.it;
-  return a.id === b.id && a.last === b.last && a.now === b.now && a.thought === b.thought && sameFields(a.work, b.work)
-    && sameList(a.hidden, b.hidden, Object.is)
-    && sameList(a.steps, b.steps, sameFields)
-    && sameList(a.claims, b.claims, sameFields)
-    && sameList(a.proposed, b.proposed, sameFields)
-    && sameList(a.remembered, b.remembered, Object.is);
+  return (
+    a.id === b.id &&
+    a.last === b.last &&
+    a.now === b.now &&
+    a.thought === b.thought &&
+    sameFields(a.work, b.work) &&
+    sameList(a.hidden, b.hidden, Object.is) &&
+    sameList(a.steps, b.steps, sameFields) &&
+    sameList(a.claims, b.claims, sameFields) &&
+    sameList(a.proposed, b.proposed, sameFields) &&
+    sameList(a.remembered, b.remembered, Object.is)
+  );
 }
 
 const rowKey = (r: FoldRow) => (r.kind === 'item' ? `item:${r.it.id}` : `fold:${r.id}`);
@@ -240,8 +337,22 @@ export function createFoldBuilder() {
       const head = items.slice(0, itemCut);
       const headCards = new Set(head.filter((it) => cards.has(it.id)).map((it) => it.id));
       const cardKey = [...headCards].join();
-      if (!settled || settled.cut !== cut || settled.itemCut !== itemCut || settled.cards !== cardKey || !samePrefix(settled.events, events, cut) || !samePrefix(settled.items, items, itemCut)) {
-        settled = { events, items, cut, itemCut, cards: cardKey, rows: foldGroups(head, events.slice(0, cut), headCards, false).map(reuse) };
+      if (
+        !settled ||
+        settled.cut !== cut ||
+        settled.itemCut !== itemCut ||
+        settled.cards !== cardKey ||
+        !samePrefix(settled.events, events, cut) ||
+        !samePrefix(settled.items, items, itemCut)
+      ) {
+        settled = {
+          events,
+          items,
+          cut,
+          itemCut,
+          cards: cardKey,
+          rows: foldGroups(head, events.slice(0, cut), headCards, false).map(reuse),
+        };
       }
       settled.events = events;
       settled.items = items;
@@ -256,10 +367,7 @@ export function createFoldBuilder() {
 export function workTitle(work: Work, live: boolean, billing: string, narrow = false) {
   const failed = work.failed > 0 ? `${work.failed} failed` : '';
   if (work.tools === 0 && work.note) return { text: work.note, failed, detail: '' };
-  const counts = [
-    work.tools > 0 && plural(work.tools, 'tool'),
-    work.files > 0 && plural(work.files, 'file'),
-  ];
+  const counts = [work.tools > 0 && plural(work.tools, 'tool'), work.files > 0 && plural(work.files, 'file')];
   const rest = [
     work.agents > 0 && plural(work.agents, 'agent'),
     !live && duration(work.ms),

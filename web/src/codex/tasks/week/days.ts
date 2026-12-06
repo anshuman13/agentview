@@ -8,7 +8,9 @@ export function greeting(h = new Date().getHours()) {
 // "Tomorrow", else the short weekday and date.
 export function dayLabel(at: number, now = Date.now()) {
   const d = new Date(at);
-  const days = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() - new Date(now).setHours(0, 0, 0, 0)) / 86400000);
+  const days = Math.round(
+    (new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() - new Date(now).setHours(0, 0, 0, 0)) / 86400000,
+  );
   if (days === 1) return 'Tomorrow';
   return d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' });
 }

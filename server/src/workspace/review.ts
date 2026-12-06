@@ -5,7 +5,10 @@ import { openPr, prForBranch } from '../integrations/github.js';
 import { defaultBase, safeGit } from './git.js';
 
 export class ReviewError extends Error {
-  constructor(public status: number, message: string) {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
     super(message);
   }
 }
@@ -20,8 +23,11 @@ async function intact({ repo, worktree, branch }: ChatRun) {
   if (!target) return undefined;
   const gitdir = await realpath(path.resolve(worktree, target));
   if (path.dirname(gitdir) !== (await realpath(path.join(repo, '.git', 'worktrees')))) return undefined;
-  if ((await readFile(path.join(gitdir, 'gitdir'), 'utf8')).trim() !== path.join(await realpath(worktree), '.git')) return undefined;
-  return (await readFile(path.join(gitdir, 'HEAD'), 'utf8')).trim() === `ref: refs/heads/${branch}` ? gitdir : undefined;
+  if ((await readFile(path.join(gitdir, 'gitdir'), 'utf8')).trim() !== path.join(await realpath(worktree), '.git'))
+    return undefined;
+  return (await readFile(path.join(gitdir, 'HEAD'), 'utf8')).trim() === `ref: refs/heads/${branch}`
+    ? gitdir
+    : undefined;
 }
 
 // The worktree of a run once it has passed the check above, with the environment that pins git to the checked gitdir.
@@ -33,8 +39,17 @@ export async function runWorktree(run: ChatRun) {
 
 // A nested repository (listed as its own dir at any depth) would run its own config (filters) when git adds or inspects it.
 async function refuseNested(git: (args: string[]) => Promise<string>, cwd: string) {
-  const dirs = (await git(['ls-files', '-z', '--others', '--exclude-standard'])).split('\0').filter((p) => p.endsWith('/'));
-  const nested = await Promise.all(dirs.map((d) => lstat(path.join(cwd, d, '.git')).then(() => true, () => false)));
+  const dirs = (await git(['ls-files', '-z', '--others', '--exclude-standard']))
+    .split('\0')
+    .filter((p) => p.endsWith('/'));
+  const nested = await Promise.all(
+    dirs.map((d) =>
+      lstat(path.join(cwd, d, '.git')).then(
+        () => true,
+        () => false,
+      ),
+    ),
+  );
   if (nested.includes(true)) throw new ReviewError(409, 'The worktree holds a nested repository');
 }
 
@@ -55,5 +70,8 @@ export async function approveRun(run: ChatRun) {
   const remote = (await git(['ls-remote', 'origin', `refs/heads/${branch}`]).catch(() => '')).split('\t')[0];
   if (remote !== head) await git(['push', '-u', 'origin', `refs/heads/${branch}`]);
   const base = (await defaultBase(cwd, env)).replace(/^origin\//, '');
-  return (await prForBranch(run.repo!, branch)) ?? (await openPr(run.repo!, branch, base, subject, `Opened from the scheduled job ${run.title}.`));
+  return (
+    (await prForBranch(run.repo!, branch)) ??
+    (await openPr(run.repo!, branch, base, subject, `Opened from the scheduled job ${run.title}.`))
+  );
 }

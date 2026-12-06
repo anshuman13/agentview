@@ -7,15 +7,31 @@ import { limitReset } from './limitText.js';
 import type { Rewinds } from '../sessions/rewinds.js';
 import type { TaskTracker } from './taskTracker.js';
 import { agentResult, isAgent, patchAgent } from './subagents.js';
-import { AGENT_TOOLS, ASYNC_LAUNCH, advisorEvent, agentEvent, liveReport, cacheFrom, contextFrom, noteLaunch, notificationResults, thinkingEvent, toolResultText } from '../sessions/transcript.js';
+import {
+  AGENT_TOOLS,
+  ASYNC_LAUNCH,
+  advisorEvent,
+  agentEvent,
+  liveReport,
+  cacheFrom,
+  contextFrom,
+  noteLaunch,
+  notificationResults,
+  thinkingEvent,
+  toolResultText,
+} from '../sessions/transcript.js';
 import { toolUseEvent, clipResult, EDIT_TOOLS, editedPath } from '../../steps.js';
-
 
 // Turns the CLI's assistant and user messages into chat events.
 export class Messages {
   private edits = new Map<string, string>();
 
-  constructor(private host: AgentHost, private tasks: TaskTracker, private rewinds: Rewinds, private account: () => Account) {}
+  constructor(
+    private host: AgentHost,
+    private tasks: TaskTracker,
+    private rewinds: Rewinds,
+    private account: () => Account,
+  ) {}
 
   // Edits whose results never came went with the old CLI.
   dropEdits() {
@@ -26,7 +42,15 @@ export class Messages {
     const model = msg.message.model;
     if (model) patchAgent(this.host, parent, () => ({ model }));
     for (const block of msg.message.content) {
-      if (block.type === 'text' && block.text.trim()) this.host.pushEvent({ id: randomUUID(), kind: 'assistant', text: block.text, streaming: false, at: Date.now(), parent });
+      if (block.type === 'text' && block.text.trim())
+        this.host.pushEvent({
+          id: randomUUID(),
+          kind: 'assistant',
+          text: block.text,
+          streaming: false,
+          at: Date.now(),
+          parent,
+        });
       if (block.type === 'tool_use') this.toolUse(block, parent);
     }
   }
@@ -34,16 +58,23 @@ export class Messages {
   assistant(msg: AssistantMessage) {
     const host = this.host;
     const { session } = host.state;
-    host.setSession({ cache: cacheFrom(msg.message.usage, Date.now(), session.cache), context: contextFrom(msg.message.usage) ?? session.context });
+    host.setSession({
+      cache: cacheFrom(msg.message.usage, Date.now(), session.cache),
+      context: contextFrom(msg.message.usage) ?? session.context,
+    });
     for (const block of msg.message.content) {
       const thought = block.type === 'thinking' ? thinkingEvent(randomUUID(), block, Date.now()) : null;
       if (thought) host.pushEvent(thought);
-      if (block.type === 'server_tool_use' && block.name === 'advisor') host.pushEvent(advisorEvent(block.id, Date.now()));
+      if (block.type === 'server_tool_use' && block.name === 'advisor')
+        host.pushEvent(advisorEvent(block.id, Date.now()));
       if (block.type === 'tool_use') this.toolUse(block);
       // The CLI marks its own usage-limit notice with error 'rate_limit'; Claude's replies never carry it.
       const until = block.type === 'text' && msg.error === 'rate_limit' ? limitReset(block.text) : null;
       if (until) host.limit(until);
-      if (block.type === 'text' && msg.error === 'authentication_failed') host.system(`Logged out of the ${ACCOUNT_LABEL[this.account()]} Claude account (${block.text}). Run claude, then /login`);
+      if (block.type === 'text' && msg.error === 'authentication_failed')
+        host.system(
+          `Logged out of the ${ACCOUNT_LABEL[this.account()]} Claude account (${block.text}). Run claude, then /login`,
+        );
     }
   }
 
@@ -51,7 +82,8 @@ export class Messages {
     const parent = msg.parent_tool_use_id ?? undefined;
     const content = msg.message.content;
     if (!parent && this.rewinds.pending) this.rewinds.note(msg);
-    if (typeof content === 'string' && content.startsWith('<task-notification>')) for (const ev of notificationResults(content, Date.now(), this.tasks.agents)) this.host.pushEvent(ev);
+    if (typeof content === 'string' && content.startsWith('<task-notification>'))
+      for (const ev of notificationResults(content, Date.now(), this.tasks.agents)) this.host.pushEvent(ev);
     if (!Array.isArray(content)) return;
     const output = (msg as { tool_use_result?: unknown }).tool_use_result;
     for (const block of content) {
@@ -80,6 +112,14 @@ export class Messages {
       return;
     }
     const report = agent ? liveReport(text, output) : clipResult(text);
-    host.pushEvent({ id: randomUUID(), kind: 'tool_result', toolUseId: block.tool_use_id, text: report, isError: Boolean(block.is_error), at: Date.now(), ...(parent && { parent }) });
+    host.pushEvent({
+      id: randomUUID(),
+      kind: 'tool_result',
+      toolUseId: block.tool_use_id,
+      text: report,
+      isError: Boolean(block.is_error),
+      at: Date.now(),
+      ...(parent && { parent }),
+    });
   }
 }

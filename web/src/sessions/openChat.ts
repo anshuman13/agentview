@@ -11,16 +11,27 @@ export const turnPending = () => looking > 0;
 export function showTurn(id: string, onFound?: (el: HTMLElement) => void) {
   let timer: ReturnType<typeof setTimeout>;
   let waiting = true;
-  const settle = () => { if (waiting) { waiting = false; looking--; } };
+  const settle = () => {
+    if (waiting) {
+      waiting = false;
+      looking--;
+    }
+  };
   looking++;
   const look = (tries: number) => {
     const el = document.getElementById(`turn-${id}`);
-    if (el) { onFound?.(el); el.scrollIntoView({ block: 'center' }); settle(); }
-    else if (tries) timer = setTimeout(() => look(tries - 1), 100);
+    if (el) {
+      onFound?.(el);
+      el.scrollIntoView({ block: 'center' });
+      settle();
+    } else if (tries) timer = setTimeout(() => look(tries - 1), 100);
     else settle();
   };
   look(20);
-  return () => { clearTimeout(timer); settle(); };
+  return () => {
+    clearTimeout(timer);
+    settle();
+  };
 }
 
 export function openChat(ids: { chatId?: string | null; sessionId?: string | null }) {

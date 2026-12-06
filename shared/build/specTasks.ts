@@ -7,7 +7,8 @@ const SPEC_PATH = /(^|\/)\.(claude|kiro)\/specs\/.+\.(md|markdown|mdx)$/i;
 export const isSpecPath = (path: string) => SPEC_PATH.test(path);
 
 // The slug of a spec file: its name, or for a Kiro spec folder the folder's.
-export const specSlug = (path: string) => /(?:^|\/)\.kiro\/specs\/([^/]+)\//.exec(path)?.[1] ?? path.slice(path.lastIndexOf('/') + 1).replace(/\.\w+$/, '');
+export const specSlug = (path: string) =>
+  /(?:^|\/)\.kiro\/specs\/([^/]+)\//.exec(path)?.[1] ?? path.slice(path.lastIndexOf('/') + 1).replace(/\.\w+$/, '');
 
 // Each line of a spec with its checkbox match, fenced code never matching.
 function taskLines(markdown: string) {
@@ -35,17 +36,24 @@ export function specTasks(markdown: string): SpecTask[] {
 }
 
 // The spec without its unticked task lines, for a page that lists them as rows.
-export const withoutOpenTasks = (markdown: string) => taskLines(markdown).filter(({ m }) => !m || m[1] !== ' ').map(({ line }) => line).join('\n');
+export const withoutOpenTasks = (markdown: string) =>
+  taskLines(markdown)
+    .filter(({ m }) => !m || m[1] !== ' ')
+    .map(({ line }) => line)
+    .join('\n');
 
 export function specProgress(tasks: SpecTask[]) {
   const doing = tasks.filter((t) => t.doing).length;
   return `${tasks.filter((t) => t.done).length} of ${tasks.length} done${doing ? ` · ${doing} in progress` : ''}`;
 }
 
-export const startTaskPrompt = (t: SpecTask, path: string) => `Do task ${t.n} in ${path}: ${t.text}. While you work, append " (in progress)" to its line. When done, tick its box and remove that suffix in one edit before moving on.`;
+export const startTaskPrompt = (t: SpecTask, path: string) =>
+  `Do task ${t.n} in ${path}: ${t.text}. While you work, append " (in progress)" to its line. When done, tick its box and remove that suffix in one edit before moving on.`;
 
-export const specPrompt = (request: string) => `Write a spec for the request below in .claude/specs/<slug>.md with three sections: Requirements (numbered, each with testable acceptance criteria), Design, and Tasks (\`- [ ]\` lines, each one small step). When the change has a process or flow of three or more steps, put one Mermaid flowchart of it (at most about 15 nodes, labels of a few words) at the top of Design. Do not change any code; stop for review when the spec is written. When the tasks are done later, tick each box right after finishing it (one edit per task) and mark the one you are on with " (in progress)".\n\nRequest: ${request}`;
+export const specPrompt = (request: string) =>
+  `Write a spec for the request below in .claude/specs/<slug>.md with three sections: Requirements (numbered, each with testable acceptance criteria), Design, and Tasks (\`- [ ]\` lines, each one small step). When the change has a process or flow of three or more steps, put one Mermaid flowchart of it (at most about 15 nodes, labels of a few words) at the top of Design. Do not change any code; stop for review when the spec is written. When the tasks are done later, tick each box right after finishing it (one edit per task) and mark the one you are on with " (in progress)".\n\nRequest: ${request}`;
 
 export const SPEC_REVIEW_COMMAND = 'spec-review';
 
-export const specReviewPrompt = (path: string) => `Review the spec at ${path} with two subagents started in parallel. Give each only the spec path and its brief below, and pass nothing from this chat.\n\n(a) Cold reader: open no file but the spec. Read it as someone who has never seen this repo or chat, and list each place you had to guess: a term, file, behaviour or number the spec does not pin down.\n\n(b) Readiness: check every file path, function or type name, route and test command the spec names against the repo, and list what is missing or different.\n\nThen call mcp__agentview__report_findings once with all findings from both, each with file = the repo-relative path of the spec, line = the spec line it concerns, summary, failure_scenario = what the spec should say, and category "guess" or "readiness". Pass an empty list when both are clean. Do not edit the spec.`;
+export const specReviewPrompt = (path: string) =>
+  `Review the spec at ${path} with two subagents started in parallel. Give each only the spec path and its brief below, and pass nothing from this chat.\n\n(a) Cold reader: open no file but the spec. Read it as someone who has never seen this repo or chat, and list each place you had to guess: a term, file, behaviour or number the spec does not pin down.\n\n(b) Readiness: check every file path, function or type name, route and test command the spec names against the repo, and list what is missing or different.\n\nThen call mcp__agentview__report_findings once with all findings from both, each with file = the repo-relative path of the spec, line = the spec line it concerns, summary, failure_scenario = what the spec should say, and category "guess" or "readiness". Pass an empty list when both are clean. Do not edit the spec.`;

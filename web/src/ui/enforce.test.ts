@@ -40,12 +40,14 @@ const walk = (dir: string, keep: (name: string) => boolean, skipDir = (_: string
 
 const ROLES = new Set(['dialog', 'tab', 'listbox', 'menu']);
 const OLD_CLASS = /(?<![\w-])(btn|icon-btn|chip-btn|ui-row|ui-section|ui-card|ui-panel)(?:-[\w-]+)?(?![\w-])/g;
-const OLD_TOKEN = /var\(--(sp-\d|fs-|type-|size-|control-|radius|font-serif|font-doc|font\)|mono\)|font-mono|bg\)|surface\)|raised\)|sunken\)|group-card\)|hover\)|selected\)|dur\b|dur-|ease\))/g;
+const OLD_TOKEN =
+  /var\(--(sp-\d|fs-|type-|size-|control-|radius|font-serif|font-doc|font\)|mono\)|font-mono|bg\)|surface\)|raised\)|sunken\)|group-card\)|hover\)|selected\)|dur\b|dur-|ease\))/g;
 
 /** String literals in a className value: "a b", {'a'}, {cx('a', x && 'b')}, {`a ${b}`}. */
 const literals = (node: ts.Node): string[] => {
   if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) return [node.text];
-  if (ts.isTemplateExpression(node)) return [node.head.text, ...node.templateSpans.flatMap((t) => [...literals(t.expression), t.literal.text])];
+  if (ts.isTemplateExpression(node))
+    return [node.head.text, ...node.templateSpans.flatMap((t) => [...literals(t.expression), t.literal.text])];
   const out: string[] = [];
   ts.forEachChild(node, (c) => void out.push(...literals(c)));
   return out;
@@ -70,10 +72,21 @@ export function scanTsx(code: string, name = 'x.tsx'): Record<string, number> {
         if (!ts.isJsxAttribute(a)) continue;
         const attr = a.name.getText(sf);
         const init = a.initializer;
-        if (attr === 'style' && init && ts.isJsxExpression(init) && init.expression && ts.isObjectLiteralExpression(init.expression)) add('inline-style');
+        if (
+          attr === 'style' &&
+          init &&
+          ts.isJsxExpression(init) &&
+          init.expression &&
+          ts.isObjectLiteralExpression(init.expression)
+        )
+          add('inline-style');
         if (attr === 'title' && intrinsic) add('title-attr');
         if (attr === 'role' && init) {
-          const lit = ts.isStringLiteral(init) ? init : ts.isJsxExpression(init) && init.expression && ts.isStringLiteralLike(init.expression) ? init.expression : undefined;
+          const lit = ts.isStringLiteral(init)
+            ? init
+            : ts.isJsxExpression(init) && init.expression && ts.isStringLiteralLike(init.expression)
+              ? init.expression
+              : undefined;
           if (lit && ROLES.has(lit.text)) add('aria-role');
         }
       }
@@ -105,7 +118,18 @@ export function scanCss(css: string): Record<string, number> {
   const out: Record<string, number> = {};
   const add = (rule: string, n = 1) => n && (out[rule] = (out[rule] ?? 0) + n);
   const text = css.replace(/\/\*[\s\S]*?\*\//g, '');
-  for (const m of text.matchAll(/([^{}]+)\{/g)) if (!/^\s*@/.test(m[1])) add('css-old-class', [...m[1].replace(/:[\w-]+(?=\()/g, '').matchAll(/\.(btn|icon-btn|chip-btn|ui-row|ui-section|ui-card|ui-panel)(?![\w-])|\.(?:ui-row|ui-section|ui-card|ui-panel)-[\w-]+/g)].length);
+  for (const m of text.matchAll(/([^{}]+)\{/g))
+    if (!/^\s*@/.test(m[1]))
+      add(
+        'css-old-class',
+        [
+          ...m[1]
+            .replace(/:[\w-]+(?=\()/g, '')
+            .matchAll(
+              /\.(btn|icon-btn|chip-btn|ui-row|ui-section|ui-card|ui-panel)(?![\w-])|\.(?:ui-row|ui-section|ui-card|ui-panel)-[\w-]+/g,
+            ),
+        ].length,
+      );
   for (const m of text.matchAll(/([-\w]+)\s*:\s*([^;{}]+)(?=[;}])/g)) {
     const prop = m[1].toLowerCase();
     const value = m[2].replace(/"[^"]*"|'[^']*'/g, '""').replace(/url\([^)]*\)/g, '');
@@ -116,9 +140,15 @@ export function scanCss(css: string): Record<string, number> {
     if (prop === 'box-shadow' && !/^\s*(none|inherit|initial|unset)?\s*(!important)?\s*$/.test(bare)) add('css-shadow');
     const colours =
       [...value.matchAll(/#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?)\(/gi)].length +
-      [...value.replace(/--[-\w]+/g, '').matchAll(/(?<![-\w])[a-z]+(?![-\w(])/gi)].filter((w) => NAMED.has(w[0].toLowerCase())).length;
+      [...value.replace(/--[-\w]+/g, '').matchAll(/(?<![-\w])[a-z]+(?![-\w(])/gi)].filter((w) =>
+        NAMED.has(w[0].toLowerCase()),
+      ).length;
     add('css-colour', colours);
-    if (/^(transition|animation)(-duration|-delay)?$/.test(prop) && /(?<![-\w])(?:\d*\.)?\d+m?s\b/.test(bare.replace(/(?<![\d.])0m?s\b/g, ''))) add('css-duration');
+    if (
+      /^(transition|animation)(-duration|-delay)?$/.test(prop) &&
+      /(?<![-\w])(?:\d*\.)?\d+m?s\b/.test(bare.replace(/(?<![\d.])0m?s\b/g, ''))
+    )
+      add('css-duration');
     if (prop === 'z-index' && /^\s*-?\d/.test(value)) add('css-z');
   }
   return out;
@@ -129,11 +159,17 @@ const rel = (f: string) => path.relative(src, f).split(path.sep).join('/');
 function scanAll(): Counts {
   const counts: Counts = {};
   const put = (file: string, c: Record<string, number>) => {
-    if (Object.keys(c).length) counts[file] = Object.fromEntries(Object.entries(c).sort(([a], [b]) => a.localeCompare(b)));
+    if (Object.keys(c).length)
+      counts[file] = Object.fromEntries(Object.entries(c).sort(([a], [b]) => a.localeCompare(b)));
   };
-  const tsx = walk(src, (n) => /\.tsx$/.test(n) && !/\.test\.tsx$/.test(n), (d) => d === path.join(src, 'ui'));
+  const tsx = walk(
+    src,
+    (n) => /\.tsx$/.test(n) && !/\.test\.tsx$/.test(n),
+    (d) => d === path.join(src, 'ui'),
+  );
   for (const f of tsx) put(rel(f), scanTsx(readFileSync(f, 'utf8'), f));
-  for (const f of walk(path.join(src, 'styles', 'features'), (n) => n.endsWith('.css'))) put(rel(f), scanCss(readFileSync(f, 'utf8')));
+  for (const f of walk(path.join(src, 'styles', 'features'), (n) => n.endsWith('.css')))
+    put(rel(f), scanCss(readFileSync(f, 'utf8')));
   return Object.fromEntries(Object.entries(counts).sort(([a], [b]) => a.localeCompare(b)));
 }
 
@@ -162,15 +198,21 @@ it('feature files only shrink their enforcement baseline', () => {
     for (const rule of new Set([...Object.keys(actual[file] ?? {}), ...Object.keys(baseline[file] ?? {})])) {
       const now = actual[file]?.[rule] ?? 0;
       const was = baseline[file]?.[rule] ?? 0;
-      if (now > was) problems.push(`${file} ${rule}: ${now} violations, baseline allows ${was}; use the ui components and tokens`);
-      if (now < was) problems.push(`${file} ${rule}: down to ${now} from ${was}; lower enforce.baseline.json to ${now}`);
+      if (now > was)
+        problems.push(`${file} ${rule}: ${now} violations, baseline allows ${was}; use the ui components and tokens`);
+      if (now < was)
+        problems.push(`${file} ${rule}: down to ${now} from ${was}; lower enforce.baseline.json to ${now}`);
     }
   }
   expect(problems).toEqual([]);
 });
 
 it('uses Button, not hand-made link or wk-act buttons, anywhere outside ui/', () => {
-  const tsx = walk(src, (n) => /\.tsx$/.test(n) && !/\.test\.tsx$/.test(n), (d) => d === path.join(src, 'ui'));
+  const tsx = walk(
+    src,
+    (n) => /\.tsx$/.test(n) && !/\.test\.tsx$/.test(n),
+    (d) => d === path.join(src, 'ui'),
+  );
   const raw = tsx.flatMap((f) =>
     readFileSync(f, 'utf8')
       .split('\n')
@@ -183,7 +225,14 @@ it('every rule id fires on a sample', () => {
   const tsx = scanTsx(
     `const A = () => <div role="dialog" title="x" style={{ color: 'red' }} className="ui-row lr"><button className={cx('btn', on && 'icon-btn-sm')} /><input /><select /><textarea /><Foo title="ok" role="tab" style={s} className={"bt " + x} /></div>;`,
   );
-  expect(tsx).toEqual({ 'aria-role': 2, 'inline-style': 1, 'old-class': 3, 'raw-button': 1, 'raw-input': 3, 'title-attr': 1 });
+  expect(tsx).toEqual({
+    'aria-role': 2,
+    'inline-style': 1,
+    'old-class': 3,
+    'raw-button': 1,
+    'raw-input': 3,
+    'title-attr': 1,
+  });
   const css = scanCss(`
     /* 9px #fff in a comment */
     @media (max-width: 700px) { .a:hover { padding: 4px 1px; margin: 0 -1px; } }
@@ -192,6 +241,15 @@ it('every rule id fires on a sample', () => {
     .c { color: #abc; background: white; border-color: transparent currentColor; outline-color: var(--green); background: hsl(1 2% 3%); }
     .d { transition: opacity 120ms ease; transition: opacity var(--t-quick); animation: spin 1s linear infinite; transition-delay: 0s; z-index: 10; z-index: var(--z-menu); }
   `);
-  expect(css).toEqual({ 'css-colour': 4, 'css-duration': 2, 'css-old-class': 2, 'css-old-token': 3, 'css-px': 3, 'css-radius': 1, 'css-shadow': 1, 'css-z': 1 });
+  expect(css).toEqual({
+    'css-colour': 4,
+    'css-duration': 2,
+    'css-old-class': 2,
+    'css-old-token': 3,
+    'css-px': 3,
+    'css-radius': 1,
+    'css-shadow': 1,
+    'css-z': 1,
+  });
   expect(Object.keys({ ...tsx, ...css }).sort()).toEqual([...RULES].sort());
 });

@@ -1,15 +1,68 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'bun:test';
-import { buildFolders, buildOfLive, buildsState, ownIds, unlistedBuild, type Folder, type RepoGroup, chatFinder, CHAT_MENU_KEYS, chatMenuItems, chatWindowUrl, chatState, doneChats, findHere, groupByRepo, groupChats, rowsById, groupByKind, groupGlance, holdOrder, newChatGroups, orderGroups, renameTitle, segmentOf, since, staleKeys, unreadCount, waitingChats } from './pickers/folders';
+import {
+  buildFolders,
+  buildOfLive,
+  buildsState,
+  ownIds,
+  unlistedBuild,
+  type Folder,
+  type RepoGroup,
+  chatFinder,
+  CHAT_MENU_KEYS,
+  chatMenuItems,
+  chatWindowUrl,
+  chatState,
+  doneChats,
+  findHere,
+  groupByRepo,
+  groupChats,
+  rowsById,
+  groupByKind,
+  groupGlance,
+  holdOrder,
+  newChatGroups,
+  orderGroups,
+  renameTitle,
+  segmentOf,
+  since,
+  staleKeys,
+  unreadCount,
+  waitingChats,
+} from './pickers/folders';
 import { RepoRow } from './pickers/RepoRow';
 import type { LiveChat, Repo, SavedSession, Worktree } from '../../../shared/protocol';
 import { WORKSPACE } from '../../../shared/workspace/workspace';
 import { setRoots } from '../app/store/roots';
 
-const repo = (name: string, lastCommit = 0): Repo => ({ name, root: 'workspace', kind: 'other', cwd: `/w/${name}`, branch: 'main', dirty: 0, lastCommit, paseo: false });
-const chat = (cwd: string, lastModified: number, id = cwd + lastModified): SavedSession => ({ sessionId: id, title: id, cwd, gitBranch: null, lastModified });
-const tree: Worktree = { id: 'wt1', project: 'shop', repo: '/w/shop', name: 'dev/ast-1/shop', cwd: '/p/wt1', dirty: 0, lastActive: 0, removable: false };
+const repo = (name: string, lastCommit = 0): Repo => ({
+  name,
+  root: 'workspace',
+  kind: 'other',
+  cwd: `/w/${name}`,
+  branch: 'main',
+  dirty: 0,
+  lastCommit,
+  paseo: false,
+});
+const chat = (cwd: string, lastModified: number, id = cwd + lastModified): SavedSession => ({
+  sessionId: id,
+  title: id,
+  cwd,
+  gitBranch: null,
+  lastModified,
+});
+const tree: Worktree = {
+  id: 'wt1',
+  project: 'shop',
+  repo: '/w/shop',
+  name: 'dev/ast-1/shop',
+  cwd: '/p/wt1',
+  dirty: 0,
+  lastActive: 0,
+  removable: false,
+};
 
 describe('buildFolders', () => {
   it('groups chats under their repo, including subfolders', () => {
@@ -58,21 +111,54 @@ describe('findHere', () => {
 describe('groupByKind', () => {
   const now = 100 * 864e5;
   it('groups by kind in a fixed order, active repos first, then by name', () => {
-    const f = buildFolders([repo('zeta', 1), repo('alpha', 2), { ...repo('dirty', 3), dirty: 2 }, { ...repo('branchy', 4), branch: 'x/y' }, { ...repo('shop', 5), kind: 'web' }, repo('chatting', 6)], [], []);
+    const f = buildFolders(
+      [
+        repo('zeta', 1),
+        repo('alpha', 2),
+        { ...repo('dirty', 3), dirty: 2 },
+        { ...repo('branchy', 4), branch: 'x/y' },
+        { ...repo('shop', 5), kind: 'web' },
+        repo('chatting', 6),
+      ],
+      [],
+      [],
+    );
     const g = groupByKind(f, ['/w/chatting/sub'], now);
     expect(g.map((x) => x.kind)).toEqual(['web', 'other']);
-    expect(g[1].items.map((x) => [x.f.name, x.active])).toEqual([['branchy', true], ['chatting', true], ['dirty', true], ['alpha', false], ['zeta', false]]);
+    expect(g[1].items.map((x) => [x.f.name, x.active])).toEqual([
+      ['branchy', true],
+      ['chatting', true],
+      ['dirty', true],
+      ['alpha', false],
+      ['zeta', false],
+    ]);
   });
 
   it('puts personal repos in their own segment', () => {
     WORKSPACE.personalRoot = '/u/workspace_personal';
-    const f = buildFolders([repo('shop'), { ...repo('agentview'), cwd: '/u/workspace_personal/agentview' }], [], [chat('/u/workspace_personal/x', 1)]);
-    expect(f.map((x) => [x.name, segmentOf(x)])).toEqual([['x', 'personal'], ['shop', 'work'], ['agentview', 'personal']]);
+    const f = buildFolders(
+      [repo('shop'), { ...repo('agentview'), cwd: '/u/workspace_personal/agentview' }],
+      [],
+      [chat('/u/workspace_personal/x', 1)],
+    );
+    expect(f.map((x) => [x.name, segmentOf(x)])).toEqual([
+      ['x', 'personal'],
+      ['shop', 'work'],
+      ['agentview', 'personal'],
+    ]);
   });
 });
 
 describe('orderGroups', () => {
-  const g = (key: string, last: number, waiting = 0) => ({ key, name: key, open: [], recent: [], last, running: 0, waiting });
+  const g = (key: string, last: number, waiting = 0) => ({
+    key,
+    name: key,
+    open: [],
+    recent: [],
+    last,
+    running: 0,
+    waiting,
+  });
   const keys = (x: ReturnType<typeof orderGroups>) => x.map((y) => y.key);
   it('puts Needs you first, then newest activity within each part', () => {
     expect(keys(orderGroups([g('a', 9), g('b', 1, 1), g('c', 5), g('d', 2, 1)]))).toEqual(['d', 'b', 'a', 'c']);
@@ -92,7 +178,15 @@ describe('orderGroups', () => {
 });
 
 describe('holdOrder', () => {
-  const g = (key: string, last: number): RepoGroup => ({ key, name: key, open: [], recent: [], last, running: 0, waiting: 0 });
+  const g = (key: string, last: number): RepoGroup => ({
+    key,
+    name: key,
+    open: [],
+    recent: [],
+    last,
+    running: 0,
+    waiting: 0,
+  });
   it('keeps the order until the tab is shown again', () => {
     const held = holdOrder(null, [g('a', 1), g('b', 9)], true, 0);
     expect(holdOrder(held, [g('a', 99), g('b', 9)], true, 0)).toBe(held);
@@ -101,18 +195,42 @@ describe('holdOrder', () => {
   it('retakes the order once the saved chats load', () => {
     const early = holdOrder(null, [g('live', 5)], false, 0);
     const later = holdOrder(early, [g('live', 5), g('old', 1), g('busy', 9)], true, 0);
-    expect(orderGroups([g('live', 5), g('old', 1), g('busy', 9)], later.groups).map((x) => x.key)).toEqual(['busy', 'live', 'old']);
+    expect(orderGroups([g('live', 5), g('old', 1), g('busy', 9)], later.groups).map((x) => x.key)).toEqual([
+      'busy',
+      'live',
+      'old',
+    ]);
   });
   it('holds the chat order inside a group', () => {
     const f = buildFolders([repo('shop')], [], []);
-    const live = (id: string, lastActive: number): LiveChat => ({ id, sessionId: id, cwd: '/w/shop', title: id, running: true, pending: 0, status: '', lastActive });
+    const live = (id: string, lastActive: number): LiveChat => ({
+      id,
+      sessionId: id,
+      cwd: '/w/shop',
+      title: id,
+      running: true,
+      pending: 0,
+      status: '',
+      lastActive,
+    });
     const held = holdOrder(null, groupByRepo([live('a', 2), live('b', 1)], [], f), true, 0);
-    const ids = groupByRepo([live('a', 2), live('b', 9), live('n', 0)], [], f, '', new Set(), held.chats)[0].open.map((c) => c.id);
+    const ids = groupByRepo([live('a', 2), live('b', 9), live('n', 0)], [], f, '', new Set(), held.chats)[0].open.map(
+      (c) => c.id,
+    );
     expect(ids).toEqual(['n', 'a', 'b']);
   });
   it('shows one open row per chat group, the busiest', () => {
     const f = buildFolders([repo('shop')], [], []);
-    const live = (id: string, running: boolean): LiveChat => ({ id, sessionId: id, cwd: '/w/shop', title: id, running, pending: 0, status: '', lastActive: 1 });
+    const live = (id: string, running: boolean): LiveChat => ({
+      id,
+      sessionId: id,
+      cwd: '/w/shop',
+      title: id,
+      running,
+      pending: 0,
+      status: '',
+      lastActive: 1,
+    });
     const chats = groupChats([
       { sessionId: 'r', cwd: '/w/shop', title: 'r', lastModified: 1 },
       { sessionId: 's', cwd: '/w/shop', title: 's', lastModified: 2, parentId: 'r', via: 'build' },
@@ -130,11 +248,28 @@ describe('holdOrder', () => {
 });
 
 describe('doneChats', () => {
-  const live = (id: string, o: Partial<LiveChat> = {}): LiveChat => ({ id, sessionId: id, cwd: '/w/shop', title: id, running: false, pending: 0, status: '', lastActive: 100, ...o });
+  const live = (id: string, o: Partial<LiveChat> = {}): LiveChat => ({
+    id,
+    sessionId: id,
+    cwd: '/w/shop',
+    title: id,
+    running: false,
+    pending: 0,
+    status: '',
+    lastActive: 100,
+    ...o,
+  });
   it('lists live and saved chats with activity after the seen time', () => {
     const seen = { a: 50, b: 50, c: 50, d: 50, e: 150, g: 50 };
     const lives = [live('a'), live('b', { running: true }), live('c', { pending: 1 }), live('d', { failed: true })];
-    expect(doneChats(lives, [chat('/w/shop', 100, 'e'), chat('/w/shop', 100, 'f'), chat('/w/shop', 100, 'g')], seen, new Map())).toEqual(['a', 'g']);
+    expect(
+      doneChats(
+        lives,
+        [chat('/w/shop', 100, 'e'), chat('/w/shop', 100, 'f'), chat('/w/shop', 100, 'g')],
+        seen,
+        new Map(),
+      ),
+    ).toEqual(['a', 'g']);
   });
   it('counts a live chat by the newer activity of its saved copy', () => {
     const quiet = live('h', { lastActive: 10 });
@@ -145,10 +280,24 @@ describe('doneChats', () => {
 });
 
 describe('groupByRepo', () => {
-  const live = (id: string, cwd: string, extra: Partial<LiveChat> = {}): LiveChat => ({ id, sessionId: id, cwd, title: id, running: false, pending: 0, status: '', lastActive: 1, ...extra });
+  const live = (id: string, cwd: string, extra: Partial<LiveChat> = {}): LiveChat => ({
+    id,
+    sessionId: id,
+    cwd,
+    title: id,
+    running: false,
+    pending: 0,
+    status: '',
+    lastActive: 1,
+    ...extra,
+  });
   it('groups open and recent chats by repo and counts states', () => {
     const f = buildFolders([repo('shop'), repo('cafe')], [tree], []);
-    const g = groupByRepo([live('a', '/p/wt1', { running: true, lastActive: 50 }), live('b', '/w/shop', { pending: 1 })], [chat('/w/cafe', 20), chat('/w/shop/web', 10), chat('/w/shop', 1, 'a')], f);
+    const g = groupByRepo(
+      [live('a', '/p/wt1', { running: true, lastActive: 50 }), live('b', '/w/shop', { pending: 1 })],
+      [chat('/w/cafe', 20), chat('/w/shop/web', 10), chat('/w/shop', 1, 'a')],
+      f,
+    );
     expect(g.map((x) => x.name)).toEqual(['shop', 'cafe']);
     expect(g[0]).toMatchObject({ running: 1, waiting: 1 });
     expect(g[0].open.map((c) => c.id)).toEqual(['b', 'a']);
@@ -156,7 +305,13 @@ describe('groupByRepo', () => {
   });
   it('leaves pinned chats out, live or saved, even when waiting', () => {
     const f = buildFolders([repo('shop')], [], []);
-    const g = groupByRepo([live('a', '/w/shop', { pending: 1 }), live('b', '/w/shop')], [chat('/w/shop', 1, 'c'), chat('/w/shop', 2, 'd')], f, '', new Set(['a', 'c']));
+    const g = groupByRepo(
+      [live('a', '/w/shop', { pending: 1 }), live('b', '/w/shop')],
+      [chat('/w/shop', 1, 'c'), chat('/w/shop', 2, 'd')],
+      f,
+      '',
+      new Set(['a', 'c']),
+    );
     expect(g[0].open.map((c) => c.id)).toEqual(['b']);
     expect(g[0].recent.map((c) => c.sessionId)).toEqual(['d']);
     expect(g[0].waiting).toBe(0);
@@ -170,7 +325,17 @@ describe('groupByRepo', () => {
 });
 
 describe('sub-chats', () => {
-  const live = (id: string, extra: Partial<LiveChat> = {}): LiveChat => ({ id: `live-${id}`, sessionId: id, cwd: '/w/shop', title: 'Build', running: false, pending: 0, status: '', lastActive: 1, ...extra });
+  const live = (id: string, extra: Partial<LiveChat> = {}): LiveChat => ({
+    id: `live-${id}`,
+    sessionId: id,
+    cwd: '/w/shop',
+    title: 'Build',
+    running: false,
+    pending: 0,
+    status: '',
+    lastActive: 1,
+    ...extra,
+  });
   const saved = groupChats([
     chat('/w/shop', 10, 'r'),
     { ...chat('/w/shop', 20, 's1'), parentId: 'r', via: 'build', startedAt: 15 },
@@ -179,7 +344,10 @@ describe('sub-chats', () => {
   ]);
   const f = buildFolders([repo('shop')], [], saved);
   it('shows one row per chat with the group activity and count label', () => {
-    expect(saved.map((s) => [s.sessionId, s.lastModified, s.subs])).toEqual([['r', 30, '2 tasks'], ['other', 5, undefined]]);
+    expect(saved.map((s) => [s.sessionId, s.lastModified, s.subs])).toEqual([
+      ['r', 30, '2 tasks'],
+      ['other', 5, undefined],
+    ]);
     expect(f[0].chats.map((c) => c.sessionId)).toEqual(['r', 'other']);
   });
   it('counts an open chat on the latest sub-chat as its root row', () => {
@@ -206,7 +374,17 @@ describe('sub-chats', () => {
 });
 
 describe('builds', () => {
-  const live = (id: string, extra: Partial<LiveChat> = {}): LiveChat => ({ id: `live-${id}`, sessionId: id, cwd: '/w/shop', title: id, running: false, pending: 0, status: '', lastActive: 1, ...extra });
+  const live = (id: string, extra: Partial<LiveChat> = {}): LiveChat => ({
+    id: `live-${id}`,
+    sessionId: id,
+    cwd: '/w/shop',
+    title: id,
+    running: false,
+    pending: 0,
+    status: '',
+    lastActive: 1,
+    ...extra,
+  });
   const saved = groupChats([
     chat('/w/shop', 10, 'p'),
     { ...chat('/w/shop', 20, 'b'), spawnedBy: 'p', startedAt: 15 },
@@ -214,7 +392,9 @@ describe('builds', () => {
   ]);
   const f = buildFolders([repo('shop')], [], saved);
   it('folds an open build chat into its parent row with its running and Needs you state', () => {
-    expect(saved.map((s) => [s.sessionId, s.subs, s.members, s.buildMembers])).toEqual([['p', '1 build', ['p'], ['b', 'b1']]]);
+    expect(saved.map((s) => [s.sessionId, s.subs, s.members, s.buildMembers])).toEqual([
+      ['p', '1 build', ['p'], ['b', 'b1']],
+    ]);
     const g = groupByRepo([live('b1', { pending: 1 })], saved, f);
     expect(g[0].open).toEqual([]);
     expect(g[0].recent.map((s) => s.sessionId)).toEqual(['p']);
@@ -229,7 +409,9 @@ describe('builds', () => {
       expect(g[0].open).toEqual([]);
       expect(g[0].running).toBe(1);
     }
-    expect(buildsState([live('b2', { sessionId: null, firstSession: 'b', running: true })], saved[0].buildMembers)).toBe('running');
+    expect(
+      buildsState([live('b2', { sessionId: null, firstSession: 'b', running: true })], saved[0].buildMembers),
+    ).toBe('running');
   });
   it('lifts the parent row into Needs you or Running and reads unread from the builds too', () => {
     expect(buildsState([live('b1', { pending: 1 })], saved[0].buildMembers)).toBe('needs');
@@ -256,10 +438,22 @@ describe('builds', () => {
 });
 
 describe('chat search', () => {
-  const live = (id: string, sessionId: string | null = null): LiveChat => ({ id, sessionId, cwd: '/w/shop', title: id, running: false, pending: 0, status: '', lastActive: 1 });
-  const saved: SavedSession[] = [{ ...chat('/w/shop', 1, 's1'), title: 'Billing', firstPrompt: 'Fix the Invoice rounding' }];
+  const live = (id: string, sessionId: string | null = null): LiveChat => ({
+    id,
+    sessionId,
+    cwd: '/w/shop',
+    title: id,
+    running: false,
+    pending: 0,
+    status: '',
+    lastActive: 1,
+  });
+  const saved: SavedSession[] = [
+    { ...chat('/w/shop', 1, 's1'), title: 'Billing', firstPrompt: 'Fix the Invoice rounding' },
+  ];
   const f = buildFolders([repo('shop')], [], []);
-  const names = (q: string, l: LiveChat[] = [], c = saved) => groupByRepo(l, c, f, q).flatMap((g) => [...g.open.map((x) => x.id), ...g.recent.map((x) => x.sessionId)]);
+  const names = (q: string, l: LiveChat[] = [], c = saved) =>
+    groupByRepo(l, c, f, q).flatMap((g) => [...g.open.map((x) => x.id), ...g.recent.map((x) => x.sessionId)]);
   it('matches words in the first prompt, split across fields, ignoring case', () => {
     expect(names('invoice')).toEqual(['s1']);
     expect(names('BILLING rounding')).toEqual(['s1']);
@@ -277,7 +471,16 @@ describe('chat search', () => {
 });
 
 describe('waitingChats', () => {
-  const live = (id: string, cwd: string, pending: number, lastActive = 1): LiveChat => ({ id, sessionId: id, cwd, title: id, running: false, pending, status: '', lastActive });
+  const live = (id: string, cwd: string, pending: number, lastActive = 1): LiveChat => ({
+    id,
+    sessionId: id,
+    cwd,
+    title: id,
+    running: false,
+    pending,
+    status: '',
+    lastActive,
+  });
   const f = buildFolders([repo('shop'), repo('cafe')], [], []);
   const l = [live('a', '/w/shop', 1, 1), live('b', '/w/cafe', 1, 2), live('c', '/w/shop', 0)];
   it('lists the waiting chats, newest first, and keeps those matching the search', () => {
@@ -298,11 +501,20 @@ describe('staleKeys', () => {
   it('checks each resource on its own age', () => {
     expect(staleKeys({ repos: 1_000_000, chats: 960_000, trees: 1_000_000 }, 1_010_000)).toEqual(['chats']);
   });
-
 });
 
 describe('chatState', () => {
-  const live = (o: Partial<LiveChat> = {}): LiveChat => ({ id: 'c1', sessionId: 's1', cwd: '/w/shop', title: 't', running: false, pending: 0, status: '', lastActive: 100, ...o });
+  const live = (o: Partial<LiveChat> = {}): LiveChat => ({
+    id: 'c1',
+    sessionId: 's1',
+    cwd: '/w/shop',
+    title: 't',
+    running: false,
+    pending: 0,
+    status: '',
+    lastActive: 100,
+    ...o,
+  });
   const seen = { s1: 50 };
 
   it('ranks needs you, failed, running in that order', () => {
@@ -359,11 +571,28 @@ describe('since', () => {
 });
 
 describe('groupGlance', () => {
-  const live = (id: string, o: Partial<LiveChat> = {}): LiveChat => ({ id, sessionId: id, cwd: '/w/shop', title: id, running: false, pending: 0, status: '', lastActive: 100, ...o });
+  const live = (id: string, o: Partial<LiveChat> = {}): LiveChat => ({
+    id,
+    sessionId: id,
+    cwd: '/w/shop',
+    title: id,
+    running: false,
+    pending: 0,
+    status: '',
+    lastActive: 100,
+    ...o,
+  });
   const f = buildFolders([repo('shop')], [], []);
   const seen = { fin: 50, fs: 50, old: 500 };
   it('counts running, needs and unread; failed and stalled count in none', () => {
-    const l = [live('r', { running: true }), live('st', { running: true, stalled: true }), live('p', { pending: 1 }), live('fa', { failed: true }), live('fin', { lastActive: 200 }), live('old')];
+    const l = [
+      live('r', { running: true }),
+      live('st', { running: true, stalled: true }),
+      live('p', { pending: 1 }),
+      live('fa', { failed: true }),
+      live('fin', { lastActive: 200 }),
+      live('old'),
+    ];
     const g = groupByRepo(l, [chat('/w/shop', 300, 'fs'), chat('/w/shop', 20, 'x')], f)[0];
     expect(groupGlance(g, seen)).toEqual({ running: 1, needs: 1, unread: 2, last: 300 });
   });
@@ -372,7 +601,12 @@ describe('groupGlance', () => {
     expect(groupGlance(g, { r: 50 })).toMatchObject({ running: 1, unread: 0 });
   });
   it('is empty for a group with nothing to show', () => {
-    expect(groupGlance({ key: 'k', name: 'k', open: [], recent: [], last: 0, running: 0, waiting: 0 }, {})).toEqual({ running: 0, needs: 0, unread: 0, last: 0 });
+    expect(groupGlance({ key: 'k', name: 'k', open: [], recent: [], last: 0, running: 0, waiting: 0 }, {})).toEqual({
+      running: 0,
+      needs: 0,
+      unread: 0,
+      last: 0,
+    });
   });
 });
 
@@ -382,7 +616,14 @@ describe('newChatGroups', () => {
     expect(newChatGroups(new Set(['a']), [['a', '/w/cafe']])).toEqual([]);
   });
   it('returns each group with a new chat once', () => {
-    expect(newChatGroups(new Set(['a']), [['a', '/w/shop'], ['b', '/w/shop'], ['c', '/w/shop'], ['d', '/w/cafe']])).toEqual(['/w/shop', '/w/cafe']);
+    expect(
+      newChatGroups(new Set(['a']), [
+        ['a', '/w/shop'],
+        ['b', '/w/shop'],
+        ['c', '/w/shop'],
+        ['d', '/w/cafe'],
+      ]),
+    ).toEqual(['/w/shop', '/w/cafe']);
   });
 });
 
@@ -404,7 +645,8 @@ describe('chatMenuItems', () => {
     expect(CHAT_MENU_KEYS).toEqual({ pin: 'P', unread: 'U', rename: 'R', archive: 'A' });
   });
 
-  const items = (failed: boolean, stalled: boolean) => chatMenuItems({ failed, stalled, canPin: true, beside: false, closable: false });
+  const items = (failed: boolean, stalled: boolean) =>
+    chatMenuItems({ failed, stalled, canPin: true, beside: false, closable: false });
 
   it('puts Resume first for a stalled chat', () => {
     expect(items(false, true).slice(0, 2)).toEqual(['resume', 'pin']);
@@ -422,11 +664,20 @@ describe('chatMenuItems', () => {
   it('offers Move to section, and Remove from section for a chat in one', () => {
     expect(items(false, false)).toContain('section');
     expect(items(false, false)).not.toContain('unsection');
-    expect(chatMenuItems({ failed: false, stalled: false, canPin: true, beside: false, closable: false, inSection: true })).toContain('unsection');
+    expect(
+      chatMenuItems({ failed: false, stalled: false, canPin: true, beside: false, closable: false, inSection: true }),
+    ).toContain('unsection');
   });
 
   it('offers its own window after Open beside', () => {
-    const keys = chatMenuItems({ failed: false, stalled: false, canPin: true, beside: true, ownWindow: true, closable: true });
+    const keys = chatMenuItems({
+      failed: false,
+      stalled: false,
+      canPin: true,
+      beside: true,
+      ownWindow: true,
+      closable: true,
+    });
     expect(keys.slice(keys.indexOf('beside'), keys.indexOf('beside') + 3)).toEqual(['beside', 'window', 'close']);
     expect(items(false, false)).not.toContain('window');
     expect(chatWindowUrl('a b')).toBe('/?chat=a%20b&alone=1');
@@ -434,8 +685,22 @@ describe('chatMenuItems', () => {
 });
 
 describe('RepoRow', () => {
-  const folder = (branch: string): Folder => buildFolders([{ ...repo('shop'), branch, dirty: 3 }], [], [chat('/w/shop', 5)])[0];
-  const render = (d: Folder) => renderToStaticMarkup(createElement(RepoRow, { d, active: true, here: false, open: true, icon: 'folder', creating: false, toggle() {}, newTree() {}, start() {} }));
+  const folder = (branch: string): Folder =>
+    buildFolders([{ ...repo('shop'), branch, dirty: 3 }], [], [chat('/w/shop', 5)])[0];
+  const render = (d: Folder) =>
+    renderToStaticMarkup(
+      createElement(RepoRow, {
+        d,
+        active: true,
+        here: false,
+        open: true,
+        icon: 'folder',
+        creating: false,
+        toggle() {},
+        newTree() {},
+        start() {},
+      }),
+    );
 
   it('shows the name and a non-default branch, with the changes in the tooltip only', () => {
     const html = render(folder('feature-x'));
@@ -455,8 +720,9 @@ describe('RepoRow', () => {
 describe('messageMeta', () => {
   it('names the chat, the author and the age', async () => {
     const { messageMeta } = await import('./OpenChatsParts');
-    expect(messageMeta({ title: 'Importer', role: 'assistant', at: new Date(Date.now() - 3 * 3_600_000).toISOString() })).toBe('Importer · Agent · 3h');
+    expect(
+      messageMeta({ title: 'Importer', role: 'assistant', at: new Date(Date.now() - 3 * 3_600_000).toISOString() }),
+    ).toBe('Importer · Agent · 3h');
     expect(messageMeta({ title: '', role: 'user', at: '' })).toBe('Untitled · You');
   });
 });
-

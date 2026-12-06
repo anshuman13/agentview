@@ -15,7 +15,9 @@ export function chatNotices(before: LiveChat, now: LiveChat, muted: boolean): Ch
   if (muted) return null;
   if (now.run || !before.running || now.running || now.failed) return null;
   const title = `${who} finished in ${repo}`;
-  return now.last ? { kind: 'finished', title, body: now.last, sub: now.title } : { kind: 'finished', title, body: now.title };
+  return now.last
+    ? { kind: 'finished', title, body: now.last, sub: now.title }
+    : { kind: 'finished', title, body: now.title };
 }
 
 // The notice per chat in a new live list that was already known; the chat on screen earns one like any other.

@@ -24,6 +24,9 @@ export function mcpDetailState(row: Row, can: { edit: boolean; connectors: boole
     manage: can.connectors && row.type === 'claudeai' && !needsAuth,
     showError: Boolean(row.error) && (live || !needsAuth),
     inChat: live ? 'Loaded' : 'Not loaded',
-    noTools: row.status === 'connected' ? { title: 'No tools reported', hint: null } : { title: 'No tools yet', hint: needsAuth ? 'Connect to load them' : 'They load once the server connects' },
+    noTools:
+      row.status === 'connected'
+        ? { title: 'No tools reported', hint: null }
+        : { title: 'No tools yet', hint: needsAuth ? 'Connect to load them' : 'They load once the server connects' },
   };
 }

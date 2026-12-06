@@ -9,7 +9,19 @@ import { applyInitialModel } from './initialModel.js';
 import { alarmResult } from './phoneAlarm.js';
 import { command } from './commands.js';
 import { connection } from './connection.js';
-import { chatTool, closeByUser, createChat, dropJobRun, endRun, forkFrom, jobChat, newChat, openSaved, prompt, reviseRun } from './chats.js';
+import {
+  chatTool,
+  closeByUser,
+  createChat,
+  dropJobRun,
+  endRun,
+  forkFrom,
+  jobChat,
+  newChat,
+  openSaved,
+  prompt,
+  reviseRun,
+} from './chats.js';
 import { liveList, broadcastLive, runs } from './listing.js';
 import { cancelRestart, restart, restartStatus, sweepIdle } from './lifecycle.js';
 import { startMorningDigest } from '../integrations/morningDigest.js';
@@ -35,7 +47,13 @@ process.on('unhandledRejection', (err) => console.error('unhandled:', err));
 
 const served = () =>
   new Promise<boolean>((ok) => {
-    const probe = net.connect(SOCK).on('connect', () => { probe.destroy(); ok(true); }).on('error', () => ok(false));
+    const probe = net
+      .connect(SOCK)
+      .on('connect', () => {
+        probe.destroy();
+        ok(true);
+      })
+      .on('error', () => ok(false));
   });
 // Another host already serving this port's socket keeps it; this one leaves.
 if (await served()) process.exit(0);
@@ -63,7 +81,10 @@ async function addMcp(id: string, name: string) {
 function setViewers(counts: Record<string, number>, lastId: string) {
   hub.counts = counts;
   const last = live.get(lastId)?.chat;
-  if (last) { hub.lastViewed = last; remember(last); }
+  if (last) {
+    hub.lastViewed = last;
+    remember(last);
+  }
   // A resumed chat starts its CLI once someone opens it, so the first prompt skips the cold start.
   for (const { chat } of live.values()) {
     if (!viewers(chat)) continue;
@@ -81,7 +102,13 @@ async function handle(req: HostRequest): Promise<unknown> {
   switch (req.op) {
     case 'hello':
       await ready;
-      return { last: hub.lastViewed.id, restarting: Boolean(hub.restarting), waitingOn: restartStatus().waitingOn, chats: liveList(), runs: runs.shown() } satisfies Hello;
+      return {
+        last: hub.lastViewed.id,
+        restarting: Boolean(hub.restarting),
+        waitingOn: restartStatus().waitingOn,
+        chats: liveList(),
+        runs: runs.shown(),
+      } satisfies Hello;
     case 'tool_call':
       return chatTool(get(req.id), req.name, req.args);
     case 'state':
@@ -168,8 +195,9 @@ console.log(`agent host on ${SOCK} for ${PROJECT}`);
 
 void hubRows('facts').catch(() => undefined);
 const last = await readJson<any>(LAST, null);
-hub.lastViewed = (await restoreChats().catch((err) => {
-  console.error(`could not restore chats: ${errText(err)}`);
-  return null;
-})) ?? (await (last?.sessionId ? openSaved(last.sessionId).catch(() => createChat(PROJECT)) : createChat(PROJECT)));
+hub.lastViewed =
+  (await restoreChats().catch((err) => {
+    console.error(`could not restore chats: ${errText(err)}`);
+    return null;
+  })) ?? (await (last?.sessionId ? openSaved(last.sessionId).catch(() => createChat(PROJECT)) : createChat(PROJECT)));
 markReady();

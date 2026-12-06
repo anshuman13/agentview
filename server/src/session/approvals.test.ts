@@ -12,13 +12,16 @@ describe('permissionTitle', () => {
 });
 
 describe('Approvals', () => {
-  const suggestions = [{ type: 'addRules', rules: [{ toolName: 'Bash', ruleContent: 'ls' }], behavior: 'allow', destination: 'session' }];
+  const suggestions = [
+    { type: 'addRules', rules: [{ toolName: 'Bash', ruleContent: 'ls' }], behavior: 'allow', destination: 'session' },
+  ];
 
   function setup() {
     const state = { pending: [] } as unknown as ServerState;
     const sent: ServerMessage[] = [];
     const a = new Approvals(state, (m) => sent.push(m));
-    const ask = (tool: string, input: Record<string, unknown>, opts: Partial<Parameters<Approvals['ask']>[2]> = {}) => a.ask(tool, input, { signal: new AbortController().signal, ...opts });
+    const ask = (tool: string, input: Record<string, unknown>, opts: Partial<Parameters<Approvals['ask']>[2]> = {}) =>
+      a.ask(tool, input, { signal: new AbortController().signal, ...opts });
     return { a, state, sent, ask };
   }
 
@@ -46,7 +49,9 @@ describe('Approvals', () => {
 
   it('merges the answers into the question input', async () => {
     const { a, ask, state } = setup();
-    const questions = [{ question: 'Which?', header: 'Pick', options: [{ label: 'a', description: '' }], multiSelect: false }];
+    const questions = [
+      { question: 'Which?', header: 'Pick', options: [{ label: 'a', description: '' }], multiSelect: false },
+    ];
     const decision = ask('AskUserQuestion', { questions });
     expect(state.pending[0]).toMatchObject({ kind: 'question', questions });
     a.answerQuestion(state.pending[0].id, { 'Which?': 'a' });
@@ -59,7 +64,10 @@ describe('Approvals', () => {
     const one = ask('Bash', { command: 'ls' });
     const two = ask('Read', { file_path: '/x' });
     a.denyAll('Session closed');
-    expect(await Promise.all([one, two])).toEqual([{ behavior: 'deny', message: 'Session closed' }, { behavior: 'deny', message: 'Session closed' }]);
+    expect(await Promise.all([one, two])).toEqual([
+      { behavior: 'deny', message: 'Session closed' },
+      { behavior: 'deny', message: 'Session closed' },
+    ]);
     expect(state.pending).toEqual([]);
   });
 });

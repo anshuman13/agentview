@@ -14,7 +14,11 @@ it('meetingTitle falls back to Untitled for a null or blank title', () => {
 
 it('pageTitle and jobName trim and fall back for a null or blank name', () => {
   expect([null, '', '  Roadmap '].map((title) => pageTitle({ title }))).toEqual(['Untitled', 'Untitled', 'Roadmap']);
-  expect([null, ' ', ' Nightly '].map((name) => jobName({ name }))).toEqual(['Untitled job', 'Untitled job', 'Nightly']);
+  expect([null, ' ', ' Nightly '].map((name) => jobName({ name }))).toEqual([
+    'Untitled job',
+    'Untitled job',
+    'Nightly',
+  ]);
 });
 
 it('goalTitle trims and falls back to Untitled for a null or blank title', () => {
@@ -22,11 +26,23 @@ it('goalTitle trims and falls back to Untitled for a null or blank title', () =>
 });
 
 it('pinText uses the trimmed text, else the trimmed title, else Untitled', () => {
-  expect([{ text: '  ', title: ' Budget ' }, { text: null, title: ' ' }, { text: ' Ship it ', title: 'x' }].map(pinText)).toEqual(['Budget', 'Untitled', 'Ship it']);
+  expect(
+    [
+      { text: '  ', title: ' Budget ' },
+      { text: null, title: ' ' },
+      { text: ' Ship it ', title: 'x' },
+    ].map(pinText),
+  ).toEqual(['Budget', 'Untitled', 'Ship it']);
 });
 
 it('replyTo uses the trimmed people, else Gmail or Slack', () => {
-  expect([{ people: ' Ana ', source: 'slack' }, { people: '  ', source: 'gmail' }, { people: null, source: 'slack' }].map(replyTo)).toEqual(['Ana', 'Gmail', 'Slack']);
+  expect(
+    [
+      { people: ' Ana ', source: 'slack' },
+      { people: '  ', source: 'gmail' },
+      { people: null, source: 'slack' },
+    ].map(replyTo),
+  ).toEqual(['Ana', 'Gmail', 'Slack']);
 });
 
 it('chatName uses the trimmed name, else DM', () => {

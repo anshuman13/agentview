@@ -11,13 +11,24 @@ export const BUILD_RULES = [
 
 export const buildTool = defineTool({
   name: 'start_build',
-  description: 'Start a build run in a new chat in a project: a spec, then its tasks one by one, each in a fresh context. The build chat is linked under this chat, which shows it as a build card. The same as typing /build there.',
+  description:
+    'Start a build run in a new chat in a project: a spec, then its tasks one by one, each in a fresh context. The build chat is linked under this chat, which shows it as a build card. The same as typing /build there.',
   schema: {
     request: z.string().optional().describe('What to build, as the user said it. Omit when spec is given.'),
-    spec: z.string().optional().describe('An existing spec to build, .claude/specs/<slug>.md, relative to folder or absolute.'),
+    spec: z
+      .string()
+      .optional()
+      .describe('An existing spec to build, .claude/specs/<slug>.md, relative to folder or absolute.'),
     folder: z.string().optional().describe("Absolute path of the project. Defaults to this chat's folder."),
-    auto: z.boolean().optional().describe('true only when the user asked for no approval: skip blocked tasks instead of waiting.'),
-    until: z.string().regex(/^\d{1,2}:\d{2}$/).optional().describe('Keep going and find more work for the goal until this local time, HH:MM.'),
+    auto: z
+      .boolean()
+      .optional()
+      .describe('true only when the user asked for no approval: skip blocked tasks instead of waiting.'),
+    until: z
+      .string()
+      .regex(/^\d{1,2}:\d{2}$/)
+      .optional()
+      .describe('Keep going and find more work for the goal until this local time, HH:MM.'),
   },
   async handler({ request, spec, folder, auto, until }, { cwd, chatId, host }) {
     if (!host.startBuild) return 'This chat cannot start builds.';

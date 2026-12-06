@@ -17,13 +17,30 @@ export type PulledChange = Change & {
 };
 
 export type Paused = { scan: string; reason: string; until: number };
-export type ScanHealth = { scan: string; ok?: number; counts?: Record<string, number>; error?: string; failed?: number; stalled?: number; missing?: boolean };
-export type Reply ={ version: number; changes: PulledChange[]; hasMore?: boolean; rejected?: { table: string; id: string; reason: string }[]; paused?: Paused[]; scans?: ScanHealth[] };
+export type ScanHealth = {
+  scan: string;
+  ok?: number;
+  counts?: Record<string, number>;
+  error?: string;
+  failed?: number;
+  stalled?: number;
+  missing?: boolean;
+};
+export type Reply = {
+  version: number;
+  changes: PulledChange[];
+  hasMore?: boolean;
+  rejected?: { table: string; id: string; reason: string }[];
+  paused?: Paused[];
+  scans?: ScanHealth[];
+};
 
 export const FIELDS = TABLES.items as (keyof ItemFields)[];
 
 // Synced data columns per table, the hub's TABLES without the tables only the hub holds.
-export const TABLE_FIELDS: Record<string, readonly string[]> = Object.fromEntries(['items', 'facts', 'pages', 'meetings', 'actions', 'jobs', 'runs', 'chats', 'briefs'].map((t) => [t, TABLES[t]]));
+export const TABLE_FIELDS: Record<string, readonly string[]> = Object.fromEntries(
+  ['items', 'facts', 'pages', 'meetings', 'actions', 'jobs', 'runs', 'chats', 'briefs'].map((t) => [t, TABLES[t]]),
+);
 
 export type Field = (typeof FIELDS)[number];
 type FieldTimes = Record<string, number>;
@@ -67,7 +84,15 @@ export type ItemRow = ItemFields & {
   dirty: number;
 };
 
-export type SyncRow = { id: string; profile: Profile; version: number; updated_at: number; deleted: number; field_times: string; dirty: number };
+export type SyncRow = {
+  id: string;
+  profile: Profile;
+  version: number;
+  updated_at: number;
+  deleted: number;
+  field_times: string;
+  dirty: number;
+};
 export type Merged<R extends SyncRow> = Omit<R, 'field_times'> & { field_times: FieldTimes };
 
 export const rowKey = (r: { profile: string; id: string }) => `${r.profile}:${r.id}`;
@@ -109,7 +134,10 @@ export function rowToChange<R extends SyncRow>(row: R, table = 'items'): Change 
   return change;
 }
 
-export function mergeIncoming<R extends SyncRow = ItemRow>(local: NoInfer<R> | null, incoming: PulledChange): Merged<R> {
+export function mergeIncoming<R extends SyncRow = ItemRow>(
+  local: NoInfer<R> | null,
+  incoming: PulledChange,
+): Merged<R> {
   const inTimes = parseTimes(incoming.field_times);
   const localTimes = local ? parseTimes(local.field_times) : {};
   const values = (incoming.fields || {}) as Record<string, unknown>;

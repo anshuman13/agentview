@@ -20,7 +20,13 @@ export function RailHead({ onClose, onBack }: { onClose?: () => void; onBack?: (
   const canStop = useCan('stopTask');
   const [board, setBoard] = useState(false);
   const back = onBack && <IconButton icon="arrow-left" label="Back to agents" onClick={onBack} />;
-  if (run?.kind === 'job' && run.review === 'pending') return <>{back && <div className="rail-h">{back}</div>}<ReviewCard run={run} /></>;
+  if (run?.kind === 'job' && run.review === 'pending')
+    return (
+      <>
+        {back && <div className="rail-h">{back}</div>}
+        <ReviewCard run={run} />
+      </>
+    );
   const running = agents.filter((a) => a.status === 'running' && !a.group);
   // Tries and jobs have Stop only; a build also pauses after its task and resumes.
   const stop = () => (run ? stopRun(run) : running.forEach((a) => send({ type: 'stop_task', toolUseId: a.id })));
@@ -32,16 +38,36 @@ export function RailHead({ onClose, onBack }: { onClose?: () => void; onBack?: (
         {back}
         <span className="rail-title">Agents</span>
         {run?.kind === 'tries' && <IconButton icon="layout" label="Open board" onClick={() => setBoard(true)} />}
-        {run?.kind === 'build' && (run.state === 'paused'
-          ? <IconButton icon="debug-continue" label={run.why === APPROVE ? 'Build all' : 'Resume'} onClick={() => send({ type: 'run', run: run.id, op: 'resume' })} />
-          : !run.pausing && <IconButton icon="debug-pause" label="Pause after this task" onClick={() => send({ type: 'run', run: run.id, op: 'pause' })} />)}
-        {(run || (canStop && running.length > 0)) && <IconButton icon="debug-stop" label={run ? 'Stop the run' : 'Stop all agents'} onClick={stop} />}
+        {run?.kind === 'build' &&
+          (run.state === 'paused' ? (
+            <IconButton
+              icon="debug-continue"
+              label={run.why === APPROVE ? 'Build all' : 'Resume'}
+              onClick={() => send({ type: 'run', run: run.id, op: 'resume' })}
+            />
+          ) : (
+            !run.pausing && (
+              <IconButton
+                icon="debug-pause"
+                label="Pause after this task"
+                onClick={() => send({ type: 'run', run: run.id, op: 'pause' })}
+              />
+            )
+          ))}
+        {(run || (canStop && running.length > 0)) && (
+          <IconButton icon="debug-stop" label={run ? 'Stop the run' : 'Stop all agents'} onClick={stop} />
+        )}
         {onClose && <IconButton icon="close" label="Close the agents" onClick={onClose} />}
       </div>
       {run && <div className="rail-s">{runLine(run)}</div>}
       {run && now && (
         <div className="rail-run">
-          <ListRow size="nav" icon={<span className={`dot ${dot}`} />} label={now.title} description={nowMeta(now) || undefined} />
+          <ListRow
+            size="nav"
+            icon={<span className={`dot ${dot}`} />}
+            label={now.title}
+            description={nowMeta(now) || undefined}
+          />
           <ListRow size="nav" label={run.what} trailing={runCost(run)} />
         </div>
       )}

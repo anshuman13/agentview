@@ -10,7 +10,14 @@ import { onTermSettings, termSettings } from './termSettings';
 function termTheme() {
   const css = getComputedStyle(document.documentElement);
   const v = (name: string) => css.getPropertyValue(`--${name}`).trim();
-  const [red, green, yellow, blue, magenta, cyan] = ['hue-red', 'hue-green', 'hue-amber', 'hue-blue', 'hue-magenta', 'hue-sky'].map(v);
+  const [red, green, yellow, blue, magenta, cyan] = [
+    'hue-red',
+    'hue-green',
+    'hue-amber',
+    'hue-blue',
+    'hue-magenta',
+    'hue-sky',
+  ].map(v);
   return {
     background: v('surf-panel'),
     foreground: v('fg'),
@@ -18,15 +25,39 @@ function termTheme() {
     selectionBackground: v('selection'),
     selectionInactiveBackground: v('selection-inactive'),
     black: v('sunken'),
-    red, green, yellow, blue, magenta, cyan,
+    red,
+    green,
+    yellow,
+    blue,
+    magenta,
+    cyan,
     white: v('fg'),
     brightBlack: v('fg-faint'),
-    brightRed: red, brightGreen: green, brightYellow: yellow, brightBlue: blue, brightMagenta: magenta, brightCyan: cyan,
+    brightRed: red,
+    brightGreen: green,
+    brightYellow: yellow,
+    brightBlue: blue,
+    brightMagenta: magenta,
+    brightCyan: cyan,
     brightWhite: v('fg-strong'),
   };
 }
 
-export function Pane({ id, on, focus, clears, inputs, onGone }: { id: string; on: boolean; focus: number; clears: Map<string, () => void>; inputs: Map<string, (d: string) => void>; onGone: () => void }) {
+export function Pane({
+  id,
+  on,
+  focus,
+  clears,
+  inputs,
+  onGone,
+}: {
+  id: string;
+  on: boolean;
+  focus: number;
+  clears: Map<string, () => void>;
+  inputs: Map<string, (d: string) => void>;
+  onGone: () => void;
+}) {
   const host = useRef<HTMLDivElement>(null);
   const term = useRef<XTerm | null>(null);
   const want = useRef(false);
@@ -36,12 +67,19 @@ export function Pane({ id, on, focus, clears, inputs, onGone }: { id: string; on
   useEffect(() => {
     const el = host.current!;
     const mono = getComputedStyle(document.documentElement).getPropertyValue('--font-code').trim();
-    const xt = new XTerm({ fontFamily: mono || "'SF Mono', Menlo, Monaco, monospace", fontSize: 13, scrollback: termSettings().scrollback, cursorBlink: true, theme: termTheme() });
+    const xt = new XTerm({
+      fontFamily: mono || "'SF Mono', Menlo, Monaco, monospace",
+      fontSize: 13,
+      scrollback: termSettings().scrollback,
+      cursorBlink: true,
+      theme: termTheme(),
+    });
     const retheme = () => (xt.options.theme = termTheme());
     window.addEventListener('agentview:theme', retheme);
     const offSettings = onTermSettings(() => (xt.options.scrollback = termSettings().scrollback));
     const copySelection = () => {
-      if (termSettings().copyOnSelect && xt.hasSelection()) navigator.clipboard?.writeText(xt.getSelection()).catch(() => {});
+      if (termSettings().copyOnSelect && xt.hasSelection())
+        navigator.clipboard?.writeText(xt.getSelection()).catch(() => {});
     };
     el.addEventListener('mouseup', copySelection);
     const fit = new FitAddon();

@@ -9,16 +9,35 @@ type Message = { id?: number | string; method: string; params?: any };
 const text = (t: string, isError = false) => ({ content: [{ type: 'text', text: t }], ...(isError && { isError }) });
 
 // The reply to one MCP message over stdio (initialize, tools/list, tools/call); null for a notification.
-export async function mcpReply(msg: Message, tools: Tool[], call: (name: string, args: unknown) => Promise<string>): Promise<object | null> {
+export async function mcpReply(
+  msg: Message,
+  tools: Tool[],
+  call: (name: string, args: unknown) => Promise<string>,
+): Promise<object | null> {
   if (msg.id === undefined) return null;
   const reply = (result: object) => ({ jsonrpc: '2.0', id: msg.id, result });
   switch (msg.method) {
     case 'initialize':
-      return reply({ protocolVersion: msg.params?.protocolVersion ?? '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'agentview', version: '1' } });
+      return reply({
+        protocolVersion: msg.params?.protocolVersion ?? '2025-06-18',
+        capabilities: { tools: {} },
+        serverInfo: { name: 'agentview', version: '1' },
+      });
     case 'tools/list':
-      return reply({ tools: tools.map((t) => ({ name: t.name, description: t.description, inputSchema: z.toJSONSchema(z.object(t.schema), { io: 'input' }) })) });
+      return reply({
+        tools: tools.map((t) => ({
+          name: t.name,
+          description: t.description,
+          inputSchema: z.toJSONSchema(z.object(t.schema), { io: 'input' }),
+        })),
+      });
     case 'tools/call':
-      return reply(await call(msg.params.name, msg.params.arguments ?? {}).then((t) => text(t), (err) => text(errText(err), true)));
+      return reply(
+        await call(msg.params.name, msg.params.arguments ?? {}).then(
+          (t) => text(t),
+          (err) => text(errText(err), true),
+        ),
+      );
     case 'ping':
       return reply({});
     default:

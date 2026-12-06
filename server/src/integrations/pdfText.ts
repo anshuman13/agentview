@@ -5,7 +5,10 @@ export async function pdfText(data: Uint8Array, password: string): Promise<strin
   const { getDocument, PasswordResponses } = await import('pdfjs-dist/legacy/build/pdf.mjs');
   const task = getDocument({ data, password, verbosity: 0 });
   const doc = await task.promise.catch((e: { name?: string; code?: number }) => {
-    if (e?.name === 'PasswordException') throw new BadRequest(e.code === PasswordResponses.NEED_PASSWORD ? 'The PDF needs a password' : 'Wrong PDF password');
+    if (e?.name === 'PasswordException')
+      throw new BadRequest(
+        e.code === PasswordResponses.NEED_PASSWORD ? 'The PDF needs a password' : 'Wrong PDF password',
+      );
     throw new BadRequest('Could not read the PDF');
   });
   try {
@@ -15,7 +18,11 @@ export async function pdfText(data: Uint8Array, password: string): Promise<strin
       for (const it of items) if ('str' in it) text += it.str + (it.hasEOL ? '\n' : '');
       text += '\n';
     }
-    return text.split('\n').map((l) => l.trim()).filter(Boolean).join('\n');
+    return text
+      .split('\n')
+      .map((l) => l.trim())
+      .filter(Boolean)
+      .join('\n');
   } finally {
     await task.destroy();
   }

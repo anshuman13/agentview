@@ -25,8 +25,15 @@ export function useWorkbench() {
   const [agentSel, setAgentSel] = useState<string | null>(null);
   const [workTurn, setWorkTurn] = useState<string | null>(null);
   const [page, setPage] = useState<Page | null>(null);
-  const openPage = (p: Page) => { track(`page:${p}`); setPage(p); setEditor(p); };
-  const closePage = () => { setPage(null); setEditor((e) => (isPage(e) ? 'file' : e)); };
+  const openPage = (p: Page) => {
+    track(`page:${p}`);
+    setPage(p);
+    setEditor(p);
+  };
+  const closePage = () => {
+    setPage(null);
+    setEditor((e) => (isPage(e) ? 'file' : e));
+  };
   const [sidebar, setSidebar] = useState(() => !matchMedia(NARROW).matches);
   const [chatOpen, setChatOpen] = useState(true);
   const [view, setView] = useState<View>('chats');
@@ -37,20 +44,33 @@ export function useWorkbench() {
 
   const showView = (v: View) => {
     if (v === 'assistant') return openAssistant(view === 'assistant' && editor === 'assistant' && sidebar);
-    if (editor === 'assistant') { setEditor('file'); setView(v); setSidebar(true); return; }
+    if (editor === 'assistant') {
+      setEditor('file');
+      setView(v);
+      setSidebar(true);
+      return;
+    }
     if (v === view) setSidebar((s) => !s);
-    else { setView(v); setSidebar(true); }
+    else {
+      setView(v);
+      setSidebar(true);
+    }
   };
   // The lists go in the sidebar and the feed in the editor area.
   const openAssistant = (toggleSidebar = false) => {
     setEditor('assistant');
     if (toggleSidebar) setSidebar(false);
-    else { setView('assistant'); setSidebar(true); }
+    else {
+      setView('assistant');
+      setSidebar(true);
+    }
     window.dispatchEvent(new Event('assistant:shown'));
   };
 
   const shownPage = page && editor === page ? page : '';
-  useEffect(() => { storeView.page = shownPage; }, [shownPage]);
+  useEffect(() => {
+    storeView.page = shownPage;
+  }, [shownPage]);
 
   useEffect(() => {
     const show = () => setTerminal(true);
@@ -96,7 +116,10 @@ export function useWorkbench() {
     window.addEventListener('open-work', open);
     return () => window.removeEventListener('open-work', open);
   }, []);
-  const closeWork = () => { setWorkTurn(null); setEditor((e) => (e === 'work' ? 'file' : e)); };
+  const closeWork = () => {
+    setWorkTurn(null);
+    setEditor((e) => (e === 'work' ? 'file' : e));
+  };
   useEffect(() => {
     const close = () => closeWork();
     window.addEventListener('close-work', close);
@@ -104,7 +127,15 @@ export function useWorkbench() {
   }, []);
 
   useWorkbenchCommands({
-    openAssistant, openPage, toggleTheme, setView, setSidebar, setEditor, setChatOpen, setTerminal, setPhone,
+    openAssistant,
+    openPage,
+    toggleTheme,
+    setView,
+    setSidebar,
+    setEditor,
+    setChatOpen,
+    setTerminal,
+    setPhone,
   });
 
   useDeepLink(chatId);
@@ -113,11 +144,39 @@ export function useWorkbench() {
   const active = activeOf(editor, unreachable, openFile);
   const shownTurn = active === 'work' ? workTurn : null;
   useEffect(() => setShownWork('workbench', shownTurn), [shownTurn]);
-  useEffect(() => { if (editor === 'assistant') setSeenAssistant(true); }, [editor]);
+  useEffect(() => {
+    if (editor === 'assistant') setSeenAssistant(true);
+  }, [editor]);
 
   return {
-    openFile, chatId, editor, setEditor, seenAssistant, agentSel, setAgentSel, workTurn, closeWork, page, sidebar, setSidebar,
-    chatOpen, setChatOpen, view, setView, phone, setPhone, macs, setMacs, terminal, setTerminal, theme, toggleTheme,
-    showView, openPage, closePage, active, unreachable,
+    openFile,
+    chatId,
+    editor,
+    setEditor,
+    seenAssistant,
+    agentSel,
+    setAgentSel,
+    workTurn,
+    closeWork,
+    page,
+    sidebar,
+    setSidebar,
+    chatOpen,
+    setChatOpen,
+    view,
+    setView,
+    phone,
+    setPhone,
+    macs,
+    setMacs,
+    terminal,
+    setTerminal,
+    theme,
+    toggleTheme,
+    showView,
+    openPage,
+    closePage,
+    active,
+    unreachable,
   };
 }

@@ -6,9 +6,26 @@ import { displayName, nameOf, sameName } from './meetings';
 
 const H = 3600_000;
 const meeting = (id: string, start: number, people: string[], profile = 'work') =>
-  ({ id, profile, title: id, starts_at: start, ends_at: start + H, people: JSON.stringify(people), deleted: 0 }) as unknown as Meeting;
+  ({
+    id,
+    profile,
+    title: id,
+    starts_at: start,
+    ends_at: start + H,
+    people: JSON.stringify(people),
+    deleted: 0,
+  }) as unknown as Meeting;
 const point = (person: string, raised: number, status = 'point') =>
-  ({ id: `${person}${raised}`, profile: 'work', title: 'Talk budget', people: person, status, deleted: 0, updated_at: raised, field_times: JSON.stringify({ source: raised }) }) as unknown as ItemRow;
+  ({
+    id: `${person}${raised}`,
+    profile: 'work',
+    title: 'Talk budget',
+    people: person,
+    status,
+    deleted: 0,
+    updated_at: raised,
+    field_times: JSON.stringify({ source: raised }),
+  }) as unknown as ItemRow;
 
 describe('points', () => {
   const past = meeting('past', 0, ['Kim Berg']);

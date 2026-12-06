@@ -17,7 +17,20 @@ export type ConfirmRequest = {
 };
 
 // Asks before a change that cannot be undone: a Dialog with role="alertdialog", Cancel and one action named by its verb.
-export function Confirm({ title, detail, body, warning, action, icon, cancel, neutral, input, extra, run, onClose }: ConfirmRequest & { onClose: () => void }) {
+export function Confirm({
+  title,
+  detail,
+  body,
+  warning,
+  action,
+  icon,
+  cancel,
+  neutral,
+  input,
+  extra,
+  run,
+  onClose,
+}: ConfirmRequest & { onClose: () => void }) {
   const ok = useRef<HTMLButtonElement>(null);
   const field = useRef<HTMLInputElement>(null);
   const [value, setValue] = useState(input?.value ?? '');
@@ -39,8 +52,24 @@ export function Confirm({ title, detail, body, warning, action, icon, cancel, ne
       actions={(close) => (
         <>
           <Button onClick={close}>{cancel ?? 'Cancel'}</Button>
-          {extra && <Button onClick={() => { void extra.run(); close(); }}>{extra.label}</Button>}
-          <Button ref={ok} variant={calm ? 'primary' : 'danger'} disabled={Boolean(input && !value.trim())} onClick={() => go(close)}>{action}</Button>
+          {extra && (
+            <Button
+              onClick={() => {
+                void extra.run();
+                close();
+              }}
+            >
+              {extra.label}
+            </Button>
+          )}
+          <Button
+            ref={ok}
+            variant={calm ? 'primary' : 'danger'}
+            disabled={Boolean(input && !value.trim())}
+            onClick={() => go(close)}
+          >
+            {action}
+          </Button>
         </>
       )}
     >

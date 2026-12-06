@@ -21,13 +21,15 @@ export function placeTip(anchor: Rect, tip: Size, view: Size, side: 'top' | 'bot
   const below = anchor.bottom + GAP;
   const fitsAbove = above >= EDGE;
   const fitsBelow = below + tip.height <= view.height - EDGE;
-  const placed = side === 'top' ? (fitsAbove || !fitsBelow ? 'top' : 'bottom') : (fitsBelow || !fitsAbove ? 'bottom' : 'top');
+  const placed =
+    side === 'top' ? (fitsAbove || !fitsBelow ? 'top' : 'bottom') : fitsBelow || !fitsAbove ? 'bottom' : 'top';
   const centre = (anchor.left + anchor.right) / 2 - tip.width / 2;
   const left = Math.max(EDGE, Math.min(centre, view.width - tip.width - EDGE));
   return { left: Math.round(left), top: Math.round(placed === 'top' ? above : below), side: placed };
 }
 
-const truncated = (el: HTMLElement | null) => !!el && (el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight);
+const truncated = (el: HTMLElement | null) =>
+  !!el && (el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight);
 
 let lastHidden = -Infinity;
 
@@ -37,7 +39,13 @@ let lastHidden = -Infinity;
 // aria-label does). On `popover="manual"` so it sits in the top layer, placed from the trigger's box when it opens;
 // the tip is the child's next sibling and hidden until shown, so no wrapper changes the layout. `whenTruncated` shows
 // it only while the child's text is cut off.
-export function Tooltip({ text, placement = 'top', describe = true, whenTruncated, children }: {
+export function Tooltip({
+  text,
+  placement = 'top',
+  describe = true,
+  whenTruncated,
+  children,
+}: {
   text: string | undefined;
   placement?: 'top' | 'bottom';
   describe?: boolean;
@@ -55,14 +63,22 @@ export function Tooltip({ text, placement = 'top', describe = true, whenTruncate
     if (!el?.showPopover) return;
     const on = el.matches(':popover-open');
     if (!open) {
-      if (on) { el.hidePopover(); lastHidden = performance.now(); }
+      if (on) {
+        el.hidePopover();
+        lastHidden = performance.now();
+      }
       return;
     }
     const anchor = trigger();
     if (!anchor) return;
     if (!on) el.showPopover();
     const box = el.getBoundingClientRect();
-    const at = placeTip(anchor.getBoundingClientRect(), box, { width: window.innerWidth, height: window.innerHeight }, placement);
+    const at = placeTip(
+      anchor.getBoundingClientRect(),
+      box,
+      { width: window.innerWidth, height: window.innerHeight },
+      placement,
+    );
     el.style.left = `${at.left}px`;
     el.style.top = `${at.top}px`;
     el.dataset.side = at.side;
@@ -81,22 +97,43 @@ export function Tooltip({ text, placement = 'top', describe = true, whenTruncate
     if (now || performance.now() - lastHidden < TOOLTIP_SKIP) setOpen('instant');
     else timer.current = setTimeout(() => setOpen('fade'), TOOLTIP_DELAY);
   };
-  const hide = () => { clearTimeout(timer.current); setOpen(false); };
+  const hide = () => {
+    clearTimeout(timer.current);
+    setOpen(false);
+  };
   type Handler = ((e: never) => void) | undefined;
   const p = children.props as Record<string, Handler>;
-  const both = (key: string, mine: (e: never) => void) => (e: never) => { p[key]?.(e); mine(e); };
+  const both = (key: string, mine: (e: never) => void) => (e: never) => {
+    p[key]?.(e);
+    mine(e);
+  };
   if (!text) return children;
   return (
     <>
       {cloneElement(children, {
         ...(describe && { 'aria-describedby': id }),
-        onPointerEnter: both('onPointerEnter', (e: PointerEvent) => showsTooltip({ type: 'pointer', pointerType: e.pointerType }) && show(false)),
+        onPointerEnter: both(
+          'onPointerEnter',
+          (e: PointerEvent) => showsTooltip({ type: 'pointer', pointerType: e.pointerType }) && show(false),
+        ),
         onPointerLeave: both('onPointerLeave', hide),
         onPointerDown: both('onPointerDown', hide),
-        onFocus: both('onFocus', (e: FocusEvent) => showsTooltip({ type: 'focus' }, (e.target as HTMLElement).matches?.(':focus-visible')) && show(true)),
+        onFocus: both(
+          'onFocus',
+          (e: FocusEvent) =>
+            showsTooltip({ type: 'focus' }, (e.target as HTMLElement).matches?.(':focus-visible')) && show(true),
+        ),
         onBlur: both('onBlur', hide),
       })}
-      <span ref={tip} id={id} role="tooltip" popover="manual" className={cx('ui-tooltip', `ui-tooltip-${placement}`, open === 'instant' && 'instant')}>{describe || open ? text : null}</span>
+      <span
+        ref={tip}
+        id={id}
+        role="tooltip"
+        popover="manual"
+        className={cx('ui-tooltip', `ui-tooltip-${placement}`, open === 'instant' && 'instant')}
+      >
+        {describe || open ? text : null}
+      </span>
     </>
   );
 }

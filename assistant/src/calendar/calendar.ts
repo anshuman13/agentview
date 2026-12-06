@@ -21,7 +21,10 @@ const Event = z.object({
   people: z.array(z.string()).describe('Other attendees by name, or email when there is no name'),
   organizer: z.boolean().nullish().describe('True when I organise the event'),
   url: z.string().optional().describe('The event link in Google Calendar'),
-  links: z.array(z.object({ title: z.string(), url: z.string() })).optional().describe('Links in the description and attachments, titled by what they point to'),
+  links: z
+    .array(z.object({ title: z.string(), url: z.string() }))
+    .optional()
+    .describe('Links in the description and attachments, titled by what they point to'),
 });
 type CalendarEvent = z.infer<typeof Event>;
 
@@ -29,22 +32,45 @@ type CalendarEvent = z.infer<typeof Event>;
 export function eventUrl(id: string, url?: string) {
   const eid = url?.match(/eid=([^&]+)/)?.[1];
   const cal = eid && Buffer.from(eid, 'base64').toString().split(' ')[1];
-  return cal ? `https://www.google.com/calendar/event?eid=${Buffer.from(`${id} ${cal}`).toString('base64url')}` : (url ?? null);
+  return cal
+    ? `https://www.google.com/calendar/event?eid=${Buffer.from(`${id} ${cal}`).toString('base64url')}`
+    : (url ?? null);
 }
 
 // One run names attendees and the next gives their emails, so the same number of people counts as no change.
-const samePeople = (old: unknown, people: string[]) => typeof old === 'string' && (JSON.parse(old) as string[]).length === people.length;
+const samePeople = (old: unknown, people: string[]) =>
+  typeof old === 'string' && (JSON.parse(old) as string[]).length === people.length;
 
 // Upserts the events as meetings and removes calendar meetings in the window that are gone, unless they have notes.
 // A meeting removed here comes back when its event reappears; one you deleted stays deleted.
-export function saveMeetings(db: Database, profile: Profile, events: CalendarEvent[], from: number, to: number, now = Date.now()) {
-  const row = db.prepare('SELECT title, starts_at, ends_at, people, calendar_url, organizer_me, links, deleted, field_times FROM meetings WHERE profile = ? AND id = ?');
+export function saveMeetings(
+  db: Database,
+  profile: Profile,
+  events: CalendarEvent[],
+  from: number,
+  to: number,
+  now = Date.now(),
+) {
+  const row = db.prepare(
+    'SELECT title, starts_at, ends_at, people, calendar_url, organizer_me, links, deleted, field_times FROM meetings WHERE profile = ? AND id = ?',
+  );
   const sweptKey = (id: string) => `swept:${profile}:${id}`;
   const all: Change[] = events
     .filter((e) => !Number.isNaN(Date.parse(e.start)) && !Number.isNaN(Date.parse(e.end)))
     .map((e) => ({
-      table: 'meetings', id: `cal:${e.id}`, profile, updated_at: now,
-      fields: { title: e.title, starts_at: Date.parse(e.start), ends_at: Date.parse(e.end), people: JSON.stringify(e.people), calendar_url: eventUrl(e.id, e.url), ...(e.organizer != null && { organizer_me: e.organizer ? 1 : 0 }), ...(e.links && { links: JSON.stringify(e.links.filter((l) => /^https?:\/\//.test(l.url))) }) },
+      table: 'meetings',
+      id: `cal:${e.id}`,
+      profile,
+      updated_at: now,
+      fields: {
+        title: e.title,
+        starts_at: Date.parse(e.start),
+        ends_at: Date.parse(e.end),
+        people: JSON.stringify(e.people),
+        calendar_url: eventUrl(e.id, e.url),
+        ...(e.organizer != null && { organizer_me: e.organizer ? 1 : 0 }),
+        ...(e.links && { links: JSON.stringify(e.links.filter((l) => /^https?:\/\//.test(l.url))) }),
+      },
     }));
   const kept = new Set(all.map((c) => c.id));
   const back: string[] = [];
@@ -61,7 +87,11 @@ export function saveMeetings(db: Database, profile: Profile, events: CalendarEve
     if (old && samePeople(old.people, JSON.parse(String(c.fields.people)))) c.fields.people = old.people as string;
     return !old || Object.entries(c.fields).some(([k, v]) => old[k] !== v);
   });
-  const stale = db.prepare("SELECT id FROM meetings WHERE profile = ? AND deleted = 0 AND id LIKE 'cal:%' AND starts_at >= ? AND starts_at < ? AND (notes IS NULL OR notes = '') AND (summary IS NULL OR summary = '')").all(profile, from, to) as { id: string }[];
+  const stale = db
+    .prepare(
+      "SELECT id FROM meetings WHERE profile = ? AND deleted = 0 AND id LIKE 'cal:%' AND starts_at >= ? AND starts_at < ? AND (notes IS NULL OR notes = '') AND (summary IS NULL OR summary = '')",
+    )
+    .all(profile, from, to) as { id: string }[];
   const gone = events.length ? stale.filter(({ id }) => !kept.has(id)).map(({ id }) => id) : [];
   for (const id of gone) changes.push({ table: 'meetings', id, profile, updated_at: now, deleted: true, fields: {} });
   return db.transaction(() => {
@@ -102,11 +132,17 @@ async function importCalendar(db: Database, profile: Profile, now = Date.now()) 
     model: 'sonnet',
     maxTurns: 12,
     mcpServers: { assistant: createSdkMcpServer({ name: 'assistant', tools: [save] }) },
-    allowedTools: [`${CALENDAR}list_events`, `${CALENDAR}get_event`, `${CALENDAR}list_calendars`, 'mcp__assistant__save_meetings'],
+    allowedTools: [
+      `${CALENDAR}list_events`,
+      `${CALENDAR}get_event`,
+      `${CALENDAR}list_calendars`,
+      'mcp__assistant__save_meetings',
+    ],
     permissionMode: 'dontAsk',
   })) {
     // Meetings saved before the run hit its turn limit still count.
-    if (m.type === 'result' && m.subtype !== 'success' && !events) throw new Error(`Calendar import ended with ${m.subtype}`);
+    if (m.type === 'result' && m.subtype !== 'success' && !events)
+      throw new Error(`Calendar import ended with ${m.subtype}`);
   }
   if (!events) throw new Error('Claude did not save any meetings');
   return saveMeetings(db, profile, events, from, to, now);
@@ -155,7 +191,11 @@ function importOne(db: () => Database, profile: Profile, run: typeof importCalen
 }
 
 // Imports the profiles and returns how many meetings changed and which profiles failed; a profile already importing is joined.
-export async function syncCalendar(db: () => Database, profiles = Object.keys(ACCOUNT_OF) as Profile[], run = importCalendar) {
+export async function syncCalendar(
+  db: () => Database,
+  profiles = Object.keys(ACCOUNT_OF) as Profile[],
+  run = importCalendar,
+) {
   let changed = 0;
   const errors: string[] = [];
   for (const profile of profiles) {
@@ -169,12 +209,21 @@ export async function syncCalendar(db: () => Database, profiles = Object.keys(AC
 // Imports each profile once per slot, sooner after a failed import.
 export function startCalendar(db: () => Database, every = MIN) {
   const retries = new Map<Profile, ReturnType<typeof backoff>>();
-  loop('calendar', every, async () => {
-    for (const p of Object.keys(ACCOUNT_OF) as Profile[]) {
-      const retry = retries.get(p) ?? retries.set(p, backoff()).get(p)!;
-      if (!(importDue(lastAttempt(db(), p)) || retry.due(Date.now())) || (await scanPaused(db(), ACCOUNT_OF[p], 'calendar'))) continue;
-      const { error } = await importOne(db, p, importCalendar);
-      retry.done(!error, Date.now());
-    }
-  }, true);
+  loop(
+    'calendar',
+    every,
+    async () => {
+      for (const p of Object.keys(ACCOUNT_OF) as Profile[]) {
+        const retry = retries.get(p) ?? retries.set(p, backoff()).get(p)!;
+        if (
+          !(importDue(lastAttempt(db(), p)) || retry.due(Date.now())) ||
+          (await scanPaused(db(), ACCOUNT_OF[p], 'calendar'))
+        )
+          continue;
+        const { error } = await importOne(db, p, importCalendar);
+        retry.done(!error, Date.now());
+      }
+    },
+    true,
+  );
 }

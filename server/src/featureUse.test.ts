@@ -52,7 +52,11 @@ describe('feature use', () => {
 
   it('hiding features keeps the known hideable ids once, and leaves featureUse alone', async () => {
     await setting(true);
-    const post = (body: unknown) => systemRoutes({} as RouteDeps)['POST /api/settings'].run({ body } as Ctx) as Promise<{ hiddenFeatures: string[]; featureUse: boolean }>;
+    const post = (body: unknown) =>
+      systemRoutes({} as RouteDeps)['POST /api/settings'].run({ body } as Ctx) as Promise<{
+        hiddenFeatures: string[];
+        featureUse: boolean;
+      }>;
     const r = await post({ hiddenFeatures: ['page:mcp', 'page:mcp', 'page:nope', 'page:settings', 'tab:chat'] });
     expect(r).toMatchObject({ hiddenFeatures: ['page:mcp'], featureUse: true });
     expect(loadSettings().hiddenFeatures).toEqual(['page:mcp']);

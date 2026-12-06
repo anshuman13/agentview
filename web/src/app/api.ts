@@ -4,17 +4,20 @@ type Known = { url: string; name?: string };
 type Shell = { macs?: () => string; remember?: (url: string, name: string) => void };
 
 const KEY = 'agentview.url';
-const TRUSTED = /^http:\/\/([a-z0-9-]+\.netbird\.cloud|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d+\.\d+|localhost)(:\d{1,5})?$/i;
+const TRUSTED =
+  /^http:\/\/([a-z0-9-]+\.netbird\.cloud|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d+\.\d+|localhost)(:\d{1,5})?$/i;
 
 export const shell = () => (window as { AgentViewShell?: Shell }).AgentViewShell;
 
 // The bundled app loads from the app's own origin and talks to a Mac; a page a Mac serves uses relative URLs.
-export const bundled = typeof location !== 'undefined' && (location.hostname === 'tauri.localhost' || location.protocol === 'tauri:');
+export const bundled =
+  typeof location !== 'undefined' && (location.hostname === 'tauri.localhost' || location.protocol === 'tauri:');
 
 export const trusted = (url: string) => TRUSTED.test(url);
 
 // A Mac cannot reach its own NetBird address, so the Mac the user sits at (self) opens on localhost.
-export const macUrl = (m: { url: string; self?: boolean }, port: string) => (m.self ? `http://localhost${port ? `:${port}` : ''}` : m.url);
+export const macUrl = (m: { url: string; self?: boolean }, port: string) =>
+  m.self ? `http://localhost${port ? `:${port}` : ''}` : m.url;
 
 export function knownMacs(): Known[] {
   try {
@@ -46,8 +49,11 @@ export const SLOW_READ_MS = 70_000;
 export async function fetchJson<T>(url: string, init?: RequestInit, timeoutMs = 20_000): Promise<T> {
   const get = !init?.method || init.method === 'GET';
   const ctrl = get && !init?.signal ? new AbortController() : null;
-  const timer = ctrl && setTimeout(() => ctrl.abort(new DOMException('The operation timed out.', 'TimeoutError')), timeoutMs);
-  const r = await fetch(url, ctrl ? { ...init, signal: ctrl.signal } : init).finally(() => timer && clearTimeout(timer));
+  const timer =
+    ctrl && setTimeout(() => ctrl.abort(new DOMException('The operation timed out.', 'TimeoutError')), timeoutMs);
+  const r = await fetch(url, ctrl ? { ...init, signal: ctrl.signal } : init).finally(
+    () => timer && clearTimeout(timer),
+  );
   const body = await r.json().catch(() => null);
   if (!r.ok || body?.error) throw new Error(body?.error ?? `Request failed (${r.status})`);
   return body as T;
@@ -56,8 +62,14 @@ export const apiUrl = (path: string) => base + path;
 
 // A POST with no body sends no content-type.
 export const postJson = <T>(path: string, body?: unknown) =>
-  fetchJson<T>(apiUrl(path), body === undefined ? { method: 'POST' } : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
-export const wsUrl = (query: string) => `${base ? base.replace(/^http/, 'ws') : `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`}/ws?${query}`;
+  fetchJson<T>(
+    apiUrl(path),
+    body === undefined
+      ? { method: 'POST' }
+      : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) },
+  );
+export const wsUrl = (query: string) =>
+  `${base ? base.replace(/^http/, 'ws') : `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`}/ws?${query}`;
 export const macOrigin = () => base || location.origin;
 export const macPort = () => (base ? new URL(base).port : location.port);
 

@@ -11,7 +11,8 @@ describe('TextField', () => {
     expect(s).toMatch(/<label class="ui-field-label"[^>]*for="([^"]+)"/);
     expect(attr(s.split('<input')[1], 'id')).toBe(attr(s, 'for'));
     expect(s).toContain('class="ui-control ui-textfield ui-size-md ui-text"');
-    for (const size of ['sm', 'lg'] as const) expect(html(<TextField size={size} />)).toContain(`ui-textfield ui-size-${size}`);
+    for (const size of ['sm', 'lg'] as const)
+      expect(html(<TextField size={size} />)).toContain(`ui-textfield ui-size-${size}`);
     expect(s).not.toContain('aria-invalid');
     expect(s).not.toContain('aria-describedby');
   });
@@ -42,7 +43,17 @@ describe('TextField', () => {
 
 describe('Select', () => {
   it('renders a native select with options, size, chevron and ARIA', () => {
-    const s = html(<Select label="Repeat" size="sm" error="Pick one" options={[{ value: 'd', label: 'Daily' }, { value: 'w', label: 'Weekly', disabled: true }]} />);
+    const s = html(
+      <Select
+        label="Repeat"
+        size="sm"
+        error="Pick one"
+        options={[
+          { value: 'd', label: 'Daily' },
+          { value: 'w', label: 'Weekly', disabled: true },
+        ]}
+      />,
+    );
     expect(s).toContain('class="ui-select ui-size-sm"');
     expect(s).toContain('<option value="d">Daily</option>');
     expect(s).toContain('<option value="w" disabled="">Weekly</option>');
@@ -50,7 +61,14 @@ describe('Select', () => {
     const sel = s.split('<select')[1];
     expect(sel).toContain('aria-invalid="true"');
     expect(attr(sel, 'aria-describedby')).toBe(attr(s.split('class="ui-field-error"')[1], 'id'));
-    for (const size of ['md', 'lg'] as const) expect(html(<Select size={size}><option>a</option></Select>)).toContain(`ui-select ui-size-${size}`);
+    for (const size of ['md', 'lg'] as const)
+      expect(
+        html(
+          <Select size={size}>
+            <option>a</option>
+          </Select>,
+        ),
+      ).toContain(`ui-select ui-size-${size}`);
   });
 });
 
@@ -81,17 +99,22 @@ describe('Checkbox, Switch and Radio', () => {
 });
 
 describe('RadioGroup', () => {
-  const options = [{ value: 'day', label: 'Day' }, { value: 'week', label: 'Week', hint: 'Mon to Sun' }];
+  const options = [
+    { value: 'day', label: 'Day' },
+    { value: 'week', label: 'Week', hint: 'Mon to Sun' },
+  ];
 
   it('is a labelled radiogroup of native radios sharing a name', () => {
     const s = html(<RadioGroup label="Range" name="range" value="week" options={options} onChange={() => {}} />);
     expect(s).toContain('role="radiogroup"');
-    expect(attr(s.split('role="radiogroup"')[1], 'aria-labelledby')).toBe(attr(s.split('<span class="ui-field-label"')[1], 'id'));
+    expect(attr(s.split('role="radiogroup"')[1], 'aria-labelledby')).toBe(
+      attr(s.split('<span class="ui-field-label"')[1], 'id'),
+    );
     expect(s.match(/type="radio"/g)).toHaveLength(2);
     expect(s.match(/name="range"/g)).toHaveLength(2);
-    const input = (v: string) => s.split("<input").find((i) => i.includes(`value="${v}"`))!;
-    expect(input("week")).toContain('checked=""');
-    expect(input("day")).not.toContain("checked");
+    const input = (v: string) => s.split('<input').find((i) => i.includes(`value="${v}"`))!;
+    expect(input('week')).toContain('checked=""');
+    expect(input('day')).not.toContain('checked');
     expect(s).toContain('Mon to Sun');
   });
 
@@ -108,8 +131,18 @@ describe('RadioGroup', () => {
 
 describe('FieldFrame', () => {
   it('shows the error instead of the hint', () => {
-    expect(html(<FieldFrame label="L" hint="h" controlId="c"><input id="c" /></FieldFrame>)).toBe('<div class="ui-field"><label class="ui-field-label" for="c">L</label><input id="c"/><p class="ui-field-hint">h</p></div>');
-    expect(html(<FieldFrame hint="h" error="e" errorId="x" />)).toBe('<div class="ui-field ui-field-invalid"><p class="ui-field-error" id="x">e</p></div>');
+    expect(
+      html(
+        <FieldFrame label="L" hint="h" controlId="c">
+          <input id="c" />
+        </FieldFrame>,
+      ),
+    ).toBe(
+      '<div class="ui-field"><label class="ui-field-label" for="c">L</label><input id="c"/><p class="ui-field-hint">h</p></div>',
+    );
+    expect(html(<FieldFrame hint="h" error="e" errorId="x" />)).toBe(
+      '<div class="ui-field ui-field-invalid"><p class="ui-field-error" id="x">e</p></div>',
+    );
   });
 });
 
@@ -118,7 +151,9 @@ describe('bare controls', () => {
     const t = html(<TextField bare className="note" aria-label="Note" />);
     expect(t.startsWith('<input')).toBe(true);
     expect(t).toContain('class="ui-control-bare note"');
-    expect(html(<TextField bare multiline rows={2} className="n" />)).toMatch(/^<textarea[^>]*class="ui-control-bare n"[^>]*rows="2"/);
+    expect(html(<TextField bare multiline rows={2} className="n" />)).toMatch(
+      /^<textarea[^>]*class="ui-control-bare n"[^>]*rows="2"/,
+    );
     expect(html(<TextField bare invalid />)).toContain('aria-invalid="true"');
     const s = html(<Select bare className="chip" aria-label="Goal" options={[{ value: 'a', label: 'A' }]} />);
     expect(s).toMatch(/^<select[^>]*class="ui-control-bare chip"/);

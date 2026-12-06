@@ -23,7 +23,8 @@ export const hub = {
 };
 
 export const viewers = (chat: AgentSession) => hub.counts[chat.id] ?? 0;
-export const bySession = (sessionId: string | null) => [...live.values()].find((l) => l.chat.state.session.sessionId === sessionId)?.chat;
+export const bySession = (sessionId: string | null) =>
+  [...live.values()].find((l) => l.chat.state.session.sessionId === sessionId)?.chat;
 export const get = (id: string) => {
   const chat = live.get(id)?.chat;
   if (!chat) throw new Error('This chat was closed');

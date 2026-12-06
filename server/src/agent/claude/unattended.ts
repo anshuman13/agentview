@@ -9,7 +9,12 @@ import { unattendedRules, type Unattended } from '../unattended.js';
 import { configDir } from './accounts.js';
 
 // The rules for a Claude chat, which may not read any account's config folder either.
-export const claudeRules = (worktree: string, limits: UnattendedLimits) => unattendedRules(worktree, limits, Object.keys(ACCOUNT_LABEL).map((a) => configDir(a as Account)));
+export const claudeRules = (worktree: string, limits: UnattendedLimits) =>
+  unattendedRules(
+    worktree,
+    limits,
+    Object.keys(ACCOUNT_LABEL).map((a) => configDir(a as Account)),
+  );
 
 const gitDir = (u: Unattended) => path.join(u.worktree, '.git');
 
@@ -32,7 +37,6 @@ function real(file: string): string {
   }
 }
 
-
 export function editDenied(file: string, u: Unattended): string | null {
   const target = real(path.resolve(u.worktree, file));
   const allowed = [u.worktree, os.tmpdir(), ...u.allowWrite].some((d) => inside(target, real(d)));
@@ -48,8 +52,13 @@ export function toolDenied(tool: string, input: Record<string, unknown>, u: Unat
     const listed = u.domains.some((d) => host === d || host.endsWith(`.${d}`));
     return listed ? null : `This unattended run may only fetch ${u.domains.join(', ')}`;
   }
-  if (tool === 'ListMcpResourcesTool' || tool === 'ReadMcpResourceTool') return 'This unattended run may only use the agentview tools';
-  return tool.startsWith('mcp__') && !tool.startsWith('mcp__agentview__') ? 'This unattended run may only use the agentview tools' : null;
+  if (tool === 'ListMcpResourcesTool' || tool === 'ReadMcpResourceTool')
+    return 'This unattended run may only use the agentview tools';
+  return tool.startsWith('mcp__') && !tool.startsWith('mcp__agentview__')
+    ? 'This unattended run may only use the agentview tools'
+    : null;
 }
 
-export const denyTool = (reason: string): HookJSONOutput => ({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: reason } });
+export const denyTool = (reason: string): HookJSONOutput => ({
+  hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: reason },
+});

@@ -12,7 +12,13 @@ export type CallMessage = {
   } | null;
 };
 
-export function callRow(account: UsageKey, chat: string | null, message: CallMessage, at: number, guessed = false): CallRow | null {
+export function callRow(
+  account: UsageKey,
+  chat: string | null,
+  message: CallMessage,
+  at: number,
+  guessed = false,
+): CallRow | null {
   const u = message.usage;
   if (!message.id || !u) return null;
   return {
@@ -32,7 +38,14 @@ export function callRow(account: UsageKey, chat: string | null, message: CallMes
 
 // A Claude turn's tokens from its result's usage.
 export function claudeTokens(model: string, u: CallMessage['usage']): TurnTokens {
-  return { model, input: u?.input_tokens ?? 0, cachedInput: u?.cache_read_input_tokens ?? 0, cacheWrite: u?.cache_creation_input_tokens ?? 0, output: u?.output_tokens ?? 0, reasoning: 0 };
+  return {
+    model,
+    input: u?.input_tokens ?? 0,
+    cachedInput: u?.cache_read_input_tokens ?? 0,
+    cacheWrite: u?.cache_creation_input_tokens ?? 0,
+    output: u?.output_tokens ?? 0,
+    reasoning: 0,
+  };
 }
 
 export function recordCall(account: UsageKey, chat: string | null, message: CallMessage, at = Date.now()) {

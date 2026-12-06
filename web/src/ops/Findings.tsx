@@ -18,14 +18,51 @@ function FindingRow({ f, open, fix, dismiss }: { f: Finding; open: () => void; f
   const [menu, setMenu] = useState(false);
   const btn = useRef<HTMLButtonElement>(null);
   return (
-    <ListRow size="nav" onClick={open} tabIndex={0} icon={<Icon name={f.verdict === 'CONFIRMED' ? 'error' : 'warning'} small />} label={<Tooltip text={f.failure ?? f.summary}><span>{f.summary}</span></Tooltip>} description={`${f.file}:${f.line}`} trailing={
+    <ListRow
+      size="nav"
+      onClick={open}
+      tabIndex={0}
+      icon={<Icon name={f.verdict === 'CONFIRMED' ? 'error' : 'warning'} small />}
+      label={
+        <Tooltip text={f.failure ?? f.summary}>
+          <span>{f.summary}</span>
+        </Tooltip>
+      }
+      description={`${f.file}:${f.line}`}
+      trailing={
         <>
-          <Button small onClick={(e) => { e.stopPropagation(); fix(); }}>Fix</Button>
+          <Button
+            small
+            onClick={(e) => {
+              e.stopPropagation();
+              fix();
+            }}
+          >
+            Fix
+          </Button>
           <span className="as-wrap-more">
-            <IconButton ref={btn} icon="kebab-horizontal" label="More" aria-haspopup="menu" aria-expanded={menu} onClick={(e) => { e.stopPropagation(); setMenu(!menu); }} />
+            <IconButton
+              ref={btn}
+              icon="kebab-horizontal"
+              label="More"
+              aria-haspopup="menu"
+              aria-expanded={menu}
+              onClick={(e) => {
+                e.stopPropagation();
+                setMenu(!menu);
+              }}
+            />
             {menu && (
               <Menu trigger={btn} onClose={() => setMenu(false)}>
-                <MenuItem onClick={(e) => { e.stopPropagation(); setMenu(false); dismiss(); }}>Dismiss</MenuItem>
+                <MenuItem
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setMenu(false);
+                    dismiss();
+                  }}
+                >
+                  Dismiss
+                </MenuItem>
               </Menu>
             )}
           </span>
@@ -50,17 +87,33 @@ export function Findings({ target }: { target: string }) {
   const dismiss = (f: Finding) => dismissFinding(target, findingKey(f)).then(setFindings, () => {});
   return (
     <>
-      <SectionHeader label="Findings" count={review.findings.length} meta={(review.at > 0 || showFixAll) ? (
-        <>
-          {review.at > 0 && <span className="muted small">Reviewed {since(review.at)}</span>}
-          {showFixAll && <Button variant="ghost" small onClick={() => send({ type: 'prompt', text: findingsFixPrompt(review.findings) })}>Fix all</Button>}
-        </>
-      ) : undefined} />
+      <SectionHeader
+        label="Findings"
+        count={review.findings.length}
+        meta={
+          review.at > 0 || showFixAll ? (
+            <>
+              {review.at > 0 && <span className="muted small">Reviewed {since(review.at)}</span>}
+              {showFixAll && (
+                <Button
+                  variant="ghost"
+                  small
+                  onClick={() => send({ type: 'prompt', text: findingsFixPrompt(review.findings) })}
+                >
+                  Fix all
+                </Button>
+              )}
+            </>
+          ) : undefined
+        }
+      />
       {review.findings.length === 0 ? (
         <EmptyState look="line" size="sm" title="No findings" />
       ) : (
         <div className="as-group gh-group">
-          {review.findings.map((f) => <FindingRow key={findingKey(f)} f={f} open={() => open(f)} fix={() => fix(f)} dismiss={() => dismiss(f)} />)}
+          {review.findings.map((f) => (
+            <FindingRow key={findingKey(f)} f={f} open={() => open(f)} fix={() => fix(f)} dismiss={() => dismiss(f)} />
+          ))}
         </div>
       )}
     </>

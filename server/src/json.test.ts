@@ -19,17 +19,25 @@ describe('jsonFile', () => {
 
   it('keeps both items from concurrent updates', async () => {
     const store = jsonFile<string[]>(file, []);
-    await Promise.all(['a', 'b'].map((x) => store.update(async (cur) => {
-      await new Promise((r) => setTimeout(r, 10));
-      return [...cur, x];
-    })));
+    await Promise.all(
+      ['a', 'b'].map((x) =>
+        store.update(async (cur) => {
+          await new Promise((r) => setTimeout(r, 10));
+          return [...cur, x];
+        }),
+      ),
+    );
     expect(JSON.parse(await readFile(file, 'utf8')).sort()).toEqual(['a', 'b']);
   });
 
   it('leaves the file alone when fn throws and runs the next update', async () => {
     const store = jsonFile<string[]>(file, []);
     await store.update(() => ['a']);
-    await expect(store.update(() => { throw new Error('boom'); })).rejects.toThrow('boom');
+    await expect(
+      store.update(() => {
+        throw new Error('boom');
+      }),
+    ).rejects.toThrow('boom');
     expect(await store.read()).toEqual(['a']);
     expect(await store.update((cur) => [...cur, 'b'])).toEqual(['a', 'b']);
   });

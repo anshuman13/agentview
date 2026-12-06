@@ -17,7 +17,8 @@ export function codeHash(entry: string, extra: string[] = []) {
       return;
     }
     hash.update(file).update(src);
-    for (const { path: spec } of scan.scanImports(src)) if (spec.startsWith('.')) walk(path.resolve(path.dirname(file), spec).replace(/\.js$/, '.ts'));
+    for (const { path: spec } of scan.scanImports(src))
+      if (spec.startsWith('.')) walk(path.resolve(path.dirname(file), spec).replace(/\.js$/, '.ts'));
   };
   walk(entry);
   for (const f of extra) hash.update(readFileSync(f, 'utf8'));

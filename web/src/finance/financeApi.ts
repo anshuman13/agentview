@@ -7,7 +7,13 @@ export type SyncResult = { syncing: boolean; message: string };
 
 export const fetchFinance = () => fetchJson<FinancePage>(apiUrl('/api/finance'));
 export const syncFinance = () => postJson<SyncResult>('/api/finance/sync', {});
-export const importFinance = (body: { path: string } | { text: string; name: string }) => postJson<ImportResult>('/api/finance/import', body);
-export const addFinanceRows = (kind: RowKind, rows: unknown[]) => postJson<ImportResult>('/api/finance/rows', { kind, rows });
+export const importFinance = (body: { path: string } | { text: string; name: string }) =>
+  postJson<ImportResult>('/api/finance/import', body);
+export const addFinanceRows = (kind: RowKind, rows: unknown[]) =>
+  postJson<ImportResult>('/api/finance/rows', { kind, rows });
 export const uploadStatement = (f: Blob, name: string) =>
-  fetchJson<ImportResult>(apiUrl(`/api/finance/upload?name=${encodeURIComponent(name)}`), { method: 'POST', headers: { 'content-type': f.type || 'application/octet-stream' }, body: f });
+  fetchJson<ImportResult>(apiUrl(`/api/finance/upload?name=${encodeURIComponent(name)}`), {
+    method: 'POST',
+    headers: { 'content-type': f.type || 'application/octet-stream' },
+    body: f,
+  });

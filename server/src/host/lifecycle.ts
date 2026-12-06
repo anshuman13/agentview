@@ -18,7 +18,13 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const CODE = () => codeHash(path.join(here, 'main.ts'), [path.resolve(here, '../../package.json')]);
 const BOOT_CODE = CODE();
 
-const idle = (chat: AgentSession) => !busy(chat) && chat.crons.length === 0 && !runs.activeFor(chat.id) && chat.state.pending.length === 0 && viewers(chat) === 0 && chat !== hub.lastViewed;
+const idle = (chat: AgentSession) =>
+  !busy(chat) &&
+  chat.crons.length === 0 &&
+  !runs.activeFor(chat.id) &&
+  chat.state.pending.length === 0 &&
+  viewers(chat) === 0 &&
+  chat !== hub.lastViewed;
 
 const anyBusy = () => [...live.values()].some(({ chat }) => busy(chat));
 
@@ -44,7 +50,8 @@ let deadline = 0;
 
 export type RestartStatus = { restarting: boolean; waitingOn?: RestartWait[] };
 
-export const restartStatus = (): RestartStatus => (hub.restarting ? { restarting: true, waitingOn: busyList() } : { restarting: false });
+export const restartStatus = (): RestartStatus =>
+  hub.restarting ? { restarting: true, waitingOn: busyList() } : { restarting: false };
 
 // Only when the host's own code changed on disk, unless forced: restarting the host ends running Claude processes.
 // It waits until no chat is busy; at the deadline it is cancelled, so a turn is never cut unless `now` asks for it.
@@ -60,7 +67,8 @@ export function restart(now: boolean, force: boolean, timeoutMs = WAIT_MS): Rest
       const waiting = busyList();
       if (!waiting.length) saveAndExit();
       else if (Date.now() >= deadline) cancelRestart(waiting, timeoutMs);
-      else if (JSON.stringify(waiting) !== JSON.stringify(sent)) broadcast({ type: 'restarting', waitingOn: (sent = waiting) });
+      else if (JSON.stringify(waiting) !== JSON.stringify(sent))
+        broadcast({ type: 'restarting', waitingOn: (sent = waiting) });
     }, 1000);
   }
   return restartStatus();

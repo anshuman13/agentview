@@ -20,7 +20,14 @@ export function splitFilters(query: string, keys: readonly string[]): { on: stri
 export const joinFilters = (on: readonly string[], text: string) => [...on, text].filter(Boolean).join(' ');
 
 // The one filter row: a SegmentedControl for the type when there is one, then toggle chips that show a check when on.
-export function FilterBar<T extends string>({ type, filters = [], on = [], onToggle, label = 'Filters', className }: {
+export function FilterBar<T extends string>({
+  type,
+  filters = [],
+  on = [],
+  onToggle,
+  label = 'Filters',
+  className,
+}: {
   type?: { label: string; options: readonly SegmentOption<T>[]; value: T; onChange: (value: T) => void };
   filters?: readonly Filter[];
   on?: readonly string[];
@@ -33,7 +40,11 @@ export function FilterBar<T extends string>({ type, filters = [], on = [], onTog
       {type && <SegmentedControl {...type} />}
       {filters.length > 0 && (
         <div className="fb-chips" role="group" aria-label={label}>
-          {filters.map((f) => <FilterChip key={f.key} on={on.includes(f.key)} onClick={() => onToggle?.(f.key)}>{f.label}</FilterChip>)}
+          {filters.map((f) => (
+            <FilterChip key={f.key} on={on.includes(f.key)} onClick={() => onToggle?.(f.key)}>
+              {f.label}
+            </FilterChip>
+          ))}
         </div>
       )}
     </div>
@@ -41,17 +52,32 @@ export function FilterBar<T extends string>({ type, filters = [], on = [], onTog
 }
 
 // One toggle chip of a FilterBar, for a filter that stands alone: a check when on, aria-pressed.
-export function FilterChip({ on, className, type = 'button', children, ...rest }: { on?: boolean; children?: ReactNode } & Omit<ComponentPropsWithRef<'button'>, 'children'>) {
+export function FilterChip({
+  on,
+  className,
+  type = 'button',
+  children,
+  ...rest
+}: { on?: boolean; children?: ReactNode } & Omit<ComponentPropsWithRef<'button'>, 'children'>) {
   return (
     <button type={type} className={cx('fb-chip', on && 'on', className)} aria-pressed={!!on} {...rest}>
-      {on && <Icon name="check" small />}{children}
+      {on && <Icon name="check" small />}
+      {children}
     </button>
   );
 }
 
 // A search field that shows the active filters as removable tokens before the typed text. Backspace at the start
 // removes the last token; the token buttons keep focus in the field.
-export function TokenField({ tokens, onRemove, icon = 'search', end, className, onKeyDown, ...input }: {
+export function TokenField({
+  tokens,
+  onRemove,
+  icon = 'search',
+  end,
+  className,
+  onKeyDown,
+  ...input
+}: {
   tokens: readonly Filter[];
   onRemove: (key: string) => void;
   icon?: string | null;
@@ -61,7 +87,14 @@ export function TokenField({ tokens, onRemove, icon = 'search', end, className, 
   const key = (e: KeyboardEvent<HTMLInputElement>) => {
     onKeyDown?.(e);
     const el = e.currentTarget;
-    if (e.defaultPrevented || e.key !== 'Backspace' || !tokens.length || el.selectionStart !== 0 || el.selectionEnd !== 0) return;
+    if (
+      e.defaultPrevented ||
+      e.key !== 'Backspace' ||
+      !tokens.length ||
+      el.selectionStart !== 0 ||
+      el.selectionEnd !== 0
+    )
+      return;
     e.preventDefault();
     onRemove(tokens[tokens.length - 1].key);
   };
@@ -71,7 +104,15 @@ export function TokenField({ tokens, onRemove, icon = 'search', end, className, 
       {tokens.map((t) => (
         <span key={t.key} className="tf-token">
           {t.label}
-          <button type="button" tabIndex={-1} aria-label={`Remove ${t.label}`} onMouseDown={(e) => e.preventDefault()} onClick={() => onRemove(t.key)}><Icon name="close" small /></button>
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-label={`Remove ${t.label}`}
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => onRemove(t.key)}
+          >
+            <Icon name="close" small />
+          </button>
         </span>
       ))}
       <input {...input} className="tf-input" onKeyDown={key} />

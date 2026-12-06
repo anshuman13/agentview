@@ -12,32 +12,65 @@ const legacy = (mode: StreamParser<unknown>) => new LanguageSupport(StreamLangua
 
 async function load(id: string): Promise<LanguageSupport | null> {
   switch (id) {
-    case 'ts': case 'tsx': case 'js': case 'jsx':
-      return (await import('@codemirror/lang-javascript')).javascript({ typescript: id.startsWith('t'), jsx: id.endsWith('x') });
-    case 'py': return (await import('@codemirror/lang-python')).python();
-    case 'json': return (await import('@codemirror/lang-json')).json();
-    case 'html': return (await import('@codemirror/lang-html')).html();
-    case 'xml': return (await import('@codemirror/lang-xml')).xml();
-    case 'css': return (await import('@codemirror/lang-css')).css();
-    case 'scss': return (await import('@codemirror/lang-sass')).sass();
-    case 'md': return (await import('@codemirror/lang-markdown')).markdown();
-    case 'yaml': return (await import('@codemirror/lang-yaml')).yaml();
-    case 'sql': return (await import('@codemirror/lang-sql')).sql();
-    case 'rs': return (await import('@codemirror/lang-rust')).rust();
-    case 'go': return (await import('@codemirror/lang-go')).go();
-    case 'java': return (await import('@codemirror/lang-java')).java();
-    case 'c': case 'cpp': return (await import('@codemirror/lang-cpp')).cpp();
-    case 'php': return (await import('@codemirror/lang-php')).php({ plain: true });
-    case 'kt': return legacy((await import('@codemirror/legacy-modes/mode/clike')).kotlin);
-    case 'cs': return legacy((await import('@codemirror/legacy-modes/mode/clike')).csharp);
-    case 'swift': return legacy((await import('@codemirror/legacy-modes/mode/swift')).swift);
-    case 'rb': return legacy((await import('@codemirror/legacy-modes/mode/ruby')).ruby);
-    case 'toml': return legacy((await import('@codemirror/legacy-modes/mode/toml')).toml);
-    case 'sh': case 'makefile': return legacy((await import('@codemirror/legacy-modes/mode/shell')).shell);
-    case 'dockerfile': return legacy((await import('@codemirror/legacy-modes/mode/dockerfile')).dockerFile);
-    case 'diff': return legacy((await import('@codemirror/legacy-modes/mode/diff')).diff);
-    case 'ini': case 'env': return legacy((await import('@codemirror/legacy-modes/mode/properties')).properties);
-    default: return null;
+    case 'ts':
+    case 'tsx':
+    case 'js':
+    case 'jsx':
+      return (await import('@codemirror/lang-javascript')).javascript({
+        typescript: id.startsWith('t'),
+        jsx: id.endsWith('x'),
+      });
+    case 'py':
+      return (await import('@codemirror/lang-python')).python();
+    case 'json':
+      return (await import('@codemirror/lang-json')).json();
+    case 'html':
+      return (await import('@codemirror/lang-html')).html();
+    case 'xml':
+      return (await import('@codemirror/lang-xml')).xml();
+    case 'css':
+      return (await import('@codemirror/lang-css')).css();
+    case 'scss':
+      return (await import('@codemirror/lang-sass')).sass();
+    case 'md':
+      return (await import('@codemirror/lang-markdown')).markdown();
+    case 'yaml':
+      return (await import('@codemirror/lang-yaml')).yaml();
+    case 'sql':
+      return (await import('@codemirror/lang-sql')).sql();
+    case 'rs':
+      return (await import('@codemirror/lang-rust')).rust();
+    case 'go':
+      return (await import('@codemirror/lang-go')).go();
+    case 'java':
+      return (await import('@codemirror/lang-java')).java();
+    case 'c':
+    case 'cpp':
+      return (await import('@codemirror/lang-cpp')).cpp();
+    case 'php':
+      return (await import('@codemirror/lang-php')).php({ plain: true });
+    case 'kt':
+      return legacy((await import('@codemirror/legacy-modes/mode/clike')).kotlin);
+    case 'cs':
+      return legacy((await import('@codemirror/legacy-modes/mode/clike')).csharp);
+    case 'swift':
+      return legacy((await import('@codemirror/legacy-modes/mode/swift')).swift);
+    case 'rb':
+      return legacy((await import('@codemirror/legacy-modes/mode/ruby')).ruby);
+    case 'toml':
+      return legacy((await import('@codemirror/legacy-modes/mode/toml')).toml);
+    case 'sh':
+    case 'makefile':
+      return legacy((await import('@codemirror/legacy-modes/mode/shell')).shell);
+    case 'dockerfile':
+      return legacy((await import('@codemirror/legacy-modes/mode/dockerfile')).dockerFile);
+    case 'diff':
+      return legacy((await import('@codemirror/legacy-modes/mode/diff')).diff);
+    case 'ini':
+    case 'env':
+      return legacy((await import('@codemirror/legacy-modes/mode/properties')).properties);
+    default:
+      return null;
   }
 }
 
@@ -47,14 +80,28 @@ const languages = new Map<string, Promise<LanguageSupport | null>>();
 export function languageFor(tagOrPath: string): Promise<LanguageSupport | null> {
   const id = codeLang(tagOrPath);
   if (!id) return Promise.resolve(null);
-  if (!languages.has(id)) languages.set(id, load(id).catch(() => null));
+  if (!languages.has(id))
+    languages.set(
+      id,
+      load(id).catch(() => null),
+    );
   return languages.get(id)!;
 }
 
-export const parserFor = (tagOrPath: string): Promise<Parser | null> => languageFor(tagOrPath).then((l) => l?.language.parser ?? null);
+export const parserFor = (tagOrPath: string): Promise<Parser | null> =>
+  languageFor(tagOrPath).then((l) => l?.language.parser ?? null);
 
 // The design-token kind of a tok-* class list, matching the rules in base.css and Syn in Android Highlight.kt.
-export type Kind = 'keyword' | 'string' | 'operator' | 'number' | 'comment' | 'type' | 'property' | 'definition' | 'invalid';
+export type Kind =
+  | 'keyword'
+  | 'string'
+  | 'operator'
+  | 'number'
+  | 'comment'
+  | 'type'
+  | 'property'
+  | 'definition'
+  | 'invalid';
 const KINDS: [Kind, string[]][] = [
   ['keyword', ['keyword']],
   ['string', ['string', 'inserted']],
@@ -80,7 +127,13 @@ export const HIGHLIGHT_MAX = 100_000;
 export function highlightLines(code: string, parser: Parser): Span[][] {
   if (code.length > HIGHLIGHT_MAX) return code.split('\n').map((text) => (text ? [{ text, cls: '' }] : []));
   const lines: Span[][] = [[]];
-  highlightCode(code, parser.parse(code), classHighlighter, (text, cls) => lines[lines.length - 1].push({ text, cls }), () => lines.push([]));
+  highlightCode(
+    code,
+    parser.parse(code),
+    classHighlighter,
+    (text, cls) => lines[lines.length - 1].push({ text, cls }),
+    () => lines.push([]),
+  );
   return lines;
 }
 
@@ -107,7 +160,19 @@ export function useCodeLines(path: string | undefined, text: string): Span[][] |
 }
 
 export function Spans({ line }: { line: Span[] }) {
-  return <>{line.map((s, n) => (s.cls ? <span key={n} className={s.cls}>{s.text}</span> : s.text))}</>;
+  return (
+    <>
+      {line.map((s, n) =>
+        s.cls ? (
+          <span key={n} className={s.cls}>
+            {s.text}
+          </span>
+        ) : (
+          s.text
+        ),
+      )}
+    </>
+  );
 }
 
 const joined = (lines: Span[][]) => lines.flatMap((l, n) => (n ? [{ text: '\n', cls: '' }, ...l] : l));
@@ -127,7 +192,16 @@ function fill(el: HTMLElement, parts: { text: string; cls: string }[]) {
 }
 
 function Lines({ lines }: { lines: Span[][] }) {
-  return <>{lines.map((l, n) => <Fragment key={n}>{n > 0 && '\n'}<Spans line={l} /></Fragment>)}</>;
+  return (
+    <>
+      {lines.map((l, n) => (
+        <Fragment key={n}>
+          {n > 0 && '\n'}
+          <Spans line={l} />
+        </Fragment>
+      ))}
+    </>
+  );
 }
 
 // Text in a language's colours once its parser loads, plain until then.
@@ -151,7 +225,11 @@ export function highlightCodeIn(root: HTMLElement): () => void {
     const lang = codeLang(code.dataset.lang!);
     const src = code.textContent ?? '';
     if (!lang || src.length > HIGHLIGHT_MAX) continue;
-    if (lang === 'sh') fill(code, shellTokens(src).map((t) => ({ text: t.text, cls: `sh-${t.kind}` })));
+    if (lang === 'sh')
+      fill(
+        code,
+        shellTokens(src).map((t) => ({ text: t.text, cls: `sh-${t.kind}` })),
+      );
     else if (lang === 'diff') fill(code, joined(diffLines(src)));
     else parserFor(lang).then((p) => live && p && code.isConnected && fill(code, joined(highlightLines(src, p))));
   }

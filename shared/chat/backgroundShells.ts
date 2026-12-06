@@ -17,7 +17,14 @@ export function shellRows(shells: BackgroundShell[], now: number) {
     label: t.label || t.command || 'Shell command',
     time: t.failed ? 'Failed' : t.stopped ? 'Stopped' : shellDuration((t.endedAt ?? now) - t.startedAt),
     failed: Boolean(t.failed),
-    detail: [t.command && `$ ${t.command}`, t.output || (t.endedAt ? 'No output' : 'No output yet'), t.failed && t.exitCode !== undefined && `[exited with code ${t.exitCode}]`, t.stopped && '[killed]'].filter(Boolean).join('\n'),
+    detail: [
+      t.command && `$ ${t.command}`,
+      t.output || (t.endedAt ? 'No output' : 'No output yet'),
+      t.failed && t.exitCode !== undefined && `[exited with code ${t.exitCode}]`,
+      t.stopped && '[killed]',
+    ]
+      .filter(Boolean)
+      .join('\n'),
   });
   return { running: shells.filter((t) => !t.endedAt).map(row), finished: shells.filter((t) => t.endedAt).map(row) };
 }

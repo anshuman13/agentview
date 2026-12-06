@@ -23,13 +23,17 @@ const read = () => {
   return cached.value;
 };
 const write = (f: Focus | null) => {
-  if (f) save(KEY, f); else localStorage.removeItem(KEY);
+  if (f) save(KEY, f);
+  else localStorage.removeItem(KEY);
   subs.forEach((s) => s());
 };
 const subscribe = (f: () => void) => {
   subs.add(f);
   window.addEventListener('storage', f);
-  return () => { subs.delete(f); window.removeEventListener('storage', f); };
+  return () => {
+    subs.delete(f);
+    window.removeEventListener('storage', f);
+  };
 };
 
 export const useFocus = () => useSyncExternalStore(subscribe, read);
@@ -37,20 +41,26 @@ export const isFocused = (f: Focus | null, r: ItemRow) => f?.profile === r.profi
 
 // The server sends one push when a timed focus ends. Offline, the timer still works without it.
 const push = (method: 'POST' | 'DELETE', body?: { title: string | null; end: number }) =>
-  void fetchJson(apiUrl('/api/focus'), { method, ...(body ? { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {}) }).catch(() => {});
+  void fetchJson(apiUrl('/api/focus'), {
+    method,
+    ...(body ? { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {}),
+  }).catch(() => {});
 
 // Stopping adds the whole elapsed minutes to the task's spent minutes, at most 25 for a timed focus. False when the hub is locked.
 function finish() {
   const f = read();
   if (!f) return true;
   const store = assistantStore();
-  if (store.snapshot().phase !== 'ready') return toast('Unlock Codex to log the time'), false;
+  if (store.snapshot().phase !== 'ready') return (toast('Unlock Codex to log the time'), false);
   write(null);
   const min = Math.min(Math.round((Date.now() - f.start) / 60_000), f.end ? LENGTH : Infinity);
   const row = store.snapshot().items.find((r) => r.profile === f.profile && r.id === f.id && !r.deleted);
   if (!row || min < 1) return toast(min < 1 ? 'Under a minute, not logged' : 'Task gone, time not logged');
   const before = { spent: row.spent ?? null, time_log: row.time_log ?? null };
-  void store.update(row, { spent: (Number(before.spent) || 0) + min, time_log: appendSession(before.time_log, { id: String(f.start), at: f.start, min }) });
+  void store.update(row, {
+    spent: (Number(before.spent) || 0) + min,
+    time_log: appendSession(before.time_log, { id: String(f.start), at: f.start, min }),
+  });
   toast(`Logged ${minutesText(min)}`, { undo: () => void store.update(row, before) });
   return true;
 }
@@ -64,7 +74,9 @@ function discardFocus() {
   push('DELETE');
 }
 
-export const stopFocusFor = (r: ItemRow) => { if (isFocused(read(), r)) stopFocus(); };
+export const stopFocusFor = (r: ItemRow) => {
+  if (isFocused(read(), r)) stopFocus();
+};
 
 export function startFocus(r: ItemRow, minutes?: number) {
   finish();
@@ -72,7 +84,8 @@ export function startFocus(r: ItemRow, minutes?: number) {
   const end = minutes ? start + minutes * 60_000 : undefined;
   const title = shownTitle(r);
   write({ profile: r.profile, id: r.id, title, start, ...(end ? { end } : {}) });
-  if (end) push('POST', { title, end }); else push('DELETE');
+  if (end) push('POST', { title, end });
+  else push('DELETE');
 }
 
 function useNow(on: boolean) {
@@ -107,12 +120,32 @@ export function FocusBar() {
     const left = f.end - now;
     return (
       <div className={`as-focus ${f.profile}`} role="region" aria-label="Focus timer">
-        <div className="as-focus-fill" style={cssVars({ '--fill': `${Math.min(100, (ms / (LENGTH * 60_000)) * 100)}%` })} />
+        <div
+          className="as-focus-fill"
+          style={cssVars({ '--fill': `${Math.min(100, (ms / (LENGTH * 60_000)) * 100)}%` })}
+        />
         <Icon name="watch" small />
         <span className="as-focus-title">{focusTitle(title).slice(7) || UNTITLED}</span>
-        {left > 0
-          ? <><span className="as-focus-time" role="timer">{elapsed(left)}</span><Button small icon="debug-stop" aria-label="Stop the focus timer" onClick={stopFocus}>Stop</Button></>
-          : <><span className="as-focus-time over">Time's up</span><Button small onClick={stopFocus}>Log {LENGTH}m</Button><Button small onClick={discardFocus}>Discard</Button></>}
+        {left > 0 ? (
+          <>
+            <span className="as-focus-time" role="timer">
+              {elapsed(left)}
+            </span>
+            <Button small icon="debug-stop" aria-label="Stop the focus timer" onClick={stopFocus}>
+              Stop
+            </Button>
+          </>
+        ) : (
+          <>
+            <span className="as-focus-time over">Time's up</span>
+            <Button small onClick={stopFocus}>
+              Log {LENGTH}m
+            </Button>
+            <Button small onClick={discardFocus}>
+              Discard
+            </Button>
+          </>
+        )}
       </div>
     );
   }
@@ -123,8 +156,13 @@ export function FocusBar() {
       {est != null && <div className="as-focus-fill" style={cssVars({ '--fill': `${pct}%` })} />}
       <Icon name="watch" small />
       <span className="as-focus-title">{focusTitle(title).slice(7) || UNTITLED}</span>
-      <span className="as-focus-time" role="timer">{elapsed(ms)}{est != null && <span className="muted"> / {minutesText(est)}</span>}</span>
-      <Button small icon="debug-stop" aria-label="Stop the focus timer" onClick={stopFocus}>Stop</Button>
+      <span className="as-focus-time" role="timer">
+        {elapsed(ms)}
+        {est != null && <span className="muted"> / {minutesText(est)}</span>}
+      </span>
+      <Button small icon="debug-stop" aria-label="Stop the focus timer" onClick={stopFocus}>
+        Stop
+      </Button>
     </div>
   );
 }

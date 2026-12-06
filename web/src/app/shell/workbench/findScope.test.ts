@@ -18,21 +18,26 @@ describe('findScope', () => {
     ['nothing focused with Codex and a chat', 'none', true, true, 'tasks', 'chat'],
     ['nothing shown', 'none', false, false, 'today', null],
   ];
-  for (const [name, focus, chatShown, codexShown, list, expected] of cases) it(name, () => expect(findScope({ focus, chatShown, codexShown, list })).toBe(expected));
+  for (const [name, focus, chatShown, codexShown, list, expected] of cases)
+    it(name, () => expect(findScope({ focus, chatShown, codexShown, list })).toBe(expected));
 });
 
 describe('focusOf', () => {
   stubGlobal('document', { body: {} });
   // An element inside ancestors given as 'class class' or '[role]'; closest handles the selector forms focusOf uses.
-  const inside = (...ancestors: string[]) => ({
-    closest: (selector: string) => selector.split(',').some((s) => ancestors.some((a) => {
-      const role = /^\[role="([a-z]+)"\]$/.exec(s.trim());
-      if (role) return a === `[${role[1]}]`;
-      const [, cls, not] = /^\.([\w-]+)(?::not\(\.([\w-]+)\))?$/.exec(s.trim())!;
-      const own = a.split(' ');
-      return own.includes(cls) && !(not && own.includes(not));
-    })),
-  }) as unknown as Element;
+  const inside = (...ancestors: string[]) =>
+    ({
+      closest: (selector: string) =>
+        selector.split(',').some((s) =>
+          ancestors.some((a) => {
+            const role = /^\[role="([a-z]+)"\]$/.exec(s.trim());
+            if (role) return a === `[${role[1]}]`;
+            const [, cls, not] = /^\.([\w-]+)(?::not\(\.([\w-]+)\))?$/.exec(s.trim())!;
+            const own = a.split(' ');
+            return own.includes(cls) && !(not && own.includes(not));
+          }),
+        ),
+    }) as unknown as Element;
 
   it('names where focus is', () => {
     expect(focusOf(inside('as-sheet', '[dialog]'))).toBe('modal');

@@ -19,7 +19,12 @@ export function renderDiagram(src: string, theme: Theme): Promise<DiagramResult>
     const id = `mmd-${++seq}`;
     try {
       const m = await (mermaid ??= import('mermaid').then((x) => x.default));
-      m.initialize({ startOnLoad: false, securityLevel: 'strict', suppressErrorRendering: true, theme: theme === 'dark' ? 'dark' : 'default' });
+      m.initialize({
+        startOnLoad: false,
+        securityLevel: 'strict',
+        suppressErrorRendering: true,
+        theme: theme === 'dark' ? 'dark' : 'default',
+      });
       return { svg: (await m.render(id, src)).svg };
     } catch (e) {
       document.getElementById(`d${id}`)?.remove();

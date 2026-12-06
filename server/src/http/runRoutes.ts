@@ -38,12 +38,16 @@ export function runRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
       await d.host.req({ op: 'run_end', id: run.id, why: 'PR opened', pr: url });
       return { url };
     }),
-    'POST /api/runs/revise': onRun(async (run, { body }) => {
-      const text = String(body.text ?? '').trim();
-      if (!text) return failed(400, 'Write a note first');
-      await d.host.req({ op: 'run_revise', id: run.id, text });
-      return { ok: true };
-    }, true, true),
+    'POST /api/runs/revise': onRun(
+      async (run, { body }) => {
+        const text = String(body.text ?? '').trim();
+        if (!text) return failed(400, 'Write a note first');
+        await d.host.req({ op: 'run_revise', id: run.id, text });
+        return { ok: true };
+      },
+      true,
+      true,
+    ),
     'POST /api/runs/discard': onRun(async (run) => {
       const left = Boolean(run.worktree && existsSync(run.worktree));
       // A discarded run whose worktree removal failed can be discarded again to retry it.

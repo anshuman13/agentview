@@ -7,7 +7,18 @@ import type { ItemRow } from '../data/sync';
 import { stubGlobal, unstubAllGlobals } from '../../../../testing';
 
 const WEEK = 7 * 86400_000;
-const row = (id: string, profile: string, status: string, extra: Partial<ItemRow> = {}) => ({ id, profile, title: `Pay invoice ${id}`, text: '', status, at: null, updated_at: 1, deleted: 0, ...extra }) as unknown as ItemRow;
+const row = (id: string, profile: string, status: string, extra: Partial<ItemRow> = {}) =>
+  ({
+    id,
+    profile,
+    title: `Pay invoice ${id}`,
+    text: '',
+    status,
+    at: null,
+    updated_at: 1,
+    deleted: 0,
+    ...extra,
+  }) as unknown as ItemRow;
 
 describe('Tasks / search', () => {
   it('finds notes and tasks done last week of the shown profile', () => {
@@ -24,7 +35,13 @@ describe('Tasks / search', () => {
 
   it('puts due:today in the field when Due today is tapped, and the chip is on', () => {
     let query = 'invoice';
-    const bar = (q: string) => (TaskChips({ query: q, onChange: (next) => (query = next) }) as ReactElement<{ on: string[]; onToggle: (k: string) => void }>).props;
+    const bar = (q: string) =>
+      (
+        TaskChips({ query: q, onChange: (next) => (query = next) }) as ReactElement<{
+          on: string[];
+          onToggle: (k: string) => void;
+        }>
+      ).props;
     expect(bar(query).on).not.toContain('due:today');
     bar(query).onToggle('due:today');
     expect(query).toBe('invoice due:today');
@@ -36,11 +53,18 @@ describe('Tasks / search', () => {
 describe('Tasks / search recents', () => {
   it('remembers the query and the opened task in the Search page recents, chip-only queries too', () => {
     const data = new Map<string, string>();
-    stubGlobal('localStorage', { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v), removeItem: (k: string) => void data.delete(k) });
+    stubGlobal('localStorage', {
+      getItem: (k: string) => data.get(k) ?? null,
+      setItem: (k: string, v: string) => void data.set(k, v),
+      removeItem: (k: string) => void data.delete(k),
+    });
     try {
       rememberFound('invoice ', row('t1', 'work', 'open'));
       rememberFound('is:overdue', row('t2', 'personal', 'open'));
-      expect(JSON.parse(data.get('codex:search:recent')!)).toEqual({ queries: ['is:overdue', 'invoice'], opened: ['task:personal:t2', 'task:work:t1'] });
+      expect(JSON.parse(data.get('codex:search:recent')!)).toEqual({
+        queries: ['is:overdue', 'invoice'],
+        opened: ['task:personal:t2', 'task:work:t1'],
+      });
     } finally {
       unstubAllGlobals();
     }
@@ -54,17 +78,27 @@ describe('Tasks / search blank field', () => {
     expect(blankQueries(qs, 'inv', false)).toEqual([]);
     expect(blankQueries(qs, '', true)).toEqual([]);
     expect(blankQueries([], '', false)).toEqual([]);
-    expect(renderToStaticMarkup(<>{queryTitle('pay is:overdue')}</>)).toBe('pay <span class="sr-tok">is:overdue</span>');
+    expect(renderToStaticMarkup(<>{queryTitle('pay is:overdue')}</>)).toBe(
+      'pay <span class="sr-tok">is:overdue</span>',
+    );
   });
 
   it('Clear empties the stored queries and keeps the opened hits', () => {
     const data = new Map([[RECENT, JSON.stringify({ queries: ['ship', 'pay'], opened: ['task:work:t1'] })]]);
-    stubGlobal('localStorage', { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v), removeItem: (k: string) => void data.delete(k) });
+    stubGlobal('localStorage', {
+      getItem: (k: string) => data.get(k) ?? null,
+      setItem: (k: string, v: string) => void data.set(k, v),
+      removeItem: (k: string) => void data.delete(k),
+    });
     try {
-      expect(renderToStaticMarkup(<RecentQueries query="" picking={false} onQuery={() => {}} />)).toMatch(/>Clear<\/(span|button)>/);
+      expect(renderToStaticMarkup(<RecentQueries query="" picking={false} onQuery={() => {}} />)).toMatch(
+        />Clear<\/(span|button)>/,
+      );
       clearQueries();
       expect(loadRecent()).toEqual({ queries: [], opened: ['task:work:t1'] });
       expect(renderToStaticMarkup(<RecentQueries query="" picking={false} onQuery={() => {}} />)).toBe('');
-    } finally { unstubAllGlobals(); }
+    } finally {
+      unstubAllGlobals();
+    }
   });
 });

@@ -15,7 +15,10 @@ function locate(x: number, y: number, key: string, attr: string): Drop | null {
   const el = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-drop]');
   if (!el) return null;
   const rows = [...el.querySelectorAll<HTMLElement>(`[data-${attr}]`)].filter((r) => r.dataset[attr] !== key);
-  const i = rows.findIndex((r) => { const b = r.getBoundingClientRect(); return y < b.top + b.height / 2; });
+  const i = rows.findIndex((r) => {
+    const b = r.getBoundingClientRect();
+    return y < b.top + b.height / 2;
+  });
   return { section: el.dataset.drop!, index: i < 0 ? rows.length : i };
 }
 
@@ -39,7 +42,13 @@ class DragGesture<T> {
   private readonly y0: number;
   private readonly events: readonly [string, string, string];
 
-  constructor(private item: T, private key: string, private title: string, e: React.PointerEvent, private h: Handlers<T>) {
+  constructor(
+    private item: T,
+    private key: string,
+    private title: string,
+    e: React.PointerEvent,
+    private h: Handlers<T>,
+  ) {
     this.touch = e.pointerType !== 'mouse';
     this.x0 = e.clientX;
     this.y0 = e.clientY;
@@ -52,15 +61,26 @@ class DragGesture<T> {
     if (this.touch) window.addEventListener('contextmenu', quiet);
   }
 
-  private show = () => this.h.setDrag({ item: this.item, key: this.key, title: this.title, ...this.pos, over: locate(this.pos.x, this.pos.y, this.key, this.h.attr) });
+  private show = () =>
+    this.h.setDrag({
+      item: this.item,
+      key: this.key,
+      title: this.title,
+      ...this.pos,
+      over: locate(this.pos.x, this.pos.y, this.key, this.h.attr),
+    });
 
   private scroll = () => {
     const scroller = this.h.scroller.current;
     const box = scroller?.getBoundingClientRect();
     if (scroller && box) {
       const y = this.pos.y;
-      const by = y < box.top + EDGE ? -(box.top + EDGE - y) / 4 : y > box.bottom - EDGE ? (y - box.bottom + EDGE) / 4 : 0;
-      if (by) { scroller.scrollTop += by; this.show(); }
+      const by =
+        y < box.top + EDGE ? -(box.top + EDGE - y) / 4 : y > box.bottom - EDGE ? (y - box.bottom + EDGE) / 4 : 0;
+      if (by) {
+        scroller.scrollTop += by;
+        this.show();
+      }
     }
     this.frame = requestAnimationFrame(this.scroll);
   };
@@ -108,13 +128,27 @@ class DragGesture<T> {
     }
   };
 
-  private cancel = () => { this.stop(); if (this.on) { active = false; this.h.setDrag(null); } };
+  private cancel = () => {
+    this.stop();
+    if (this.on) {
+      active = false;
+      this.h.setDrag(null);
+    }
+  };
 }
 
-const quiet = (ev: Event) => { ev.preventDefault(); ev.stopPropagation(); };
+const quiet = (ev: Event) => {
+  ev.preventDefault();
+  ev.stopPropagation();
+};
 
 // A mouse drags once it moves; a finger drags after holding still, so swipes and scrolling keep working. A finger released after the hold without moving calls onHold instead of dropping.
-export function useDrag<T>(onDrop: (item: T, drop: Drop) => void, scroller: React.RefObject<HTMLElement | null>, attr = 'row', onHold?: (item: T) => void) {
+export function useDrag<T>(
+  onDrop: (item: T, drop: Drop) => void,
+  scroller: React.RefObject<HTMLElement | null>,
+  attr = 'row',
+  onHold?: (item: T) => void,
+) {
   const [drag, setDrag] = useState<Drag<T> | null>(null);
   const drop = useRef(onDrop);
   drop.current = onDrop;

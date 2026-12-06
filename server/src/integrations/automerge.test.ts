@@ -5,7 +5,16 @@ import path from 'node:path';
 import { autoMergeStep, createAutoMerge } from './automerge.js';
 
 const ok = { conclusion: 'SUCCESS', status: 'COMPLETED' };
-const view = (p: Record<string, unknown> = {}) => ({ state: 'OPEN', title: 'T', isDraft: false, mergeable: 'MERGEABLE', reviewDecision: '', statusCheckRollup: [ok], headRefOid: 'A', ...p });
+const view = (p: Record<string, unknown> = {}) => ({
+  state: 'OPEN',
+  title: 'T',
+  isDraft: false,
+  mergeable: 'MERGEABLE',
+  reviewDecision: '',
+  statusCheckRollup: [ok],
+  headRefOid: 'A',
+  ...p,
+});
 
 describe('autoMergeStep', () => {
   it('waits with a note until every rule passes', () => {
@@ -14,14 +23,21 @@ describe('autoMergeStep', () => {
     expect(note({ mergeable: 'CONFLICTING' })).toBe('Conflict');
     expect(note({ reviewDecision: 'CHANGES_REQUESTED' })).toBe('Changes requested');
     expect(note({ reviewDecision: 'REVIEW_REQUIRED' })).toBe('Waiting for review');
-    expect(note({ statusCheckRollup: [ok, { conclusion: 'FAILURE' }, { status: 'IN_PROGRESS' }] })).toContain('Checks failed');
+    expect(note({ statusCheckRollup: [ok, { conclusion: 'FAILURE' }, { status: 'IN_PROGRESS' }] })).toContain(
+      'Checks failed',
+    );
     expect(note({ statusCheckRollup: [ok, { status: 'IN_PROGRESS' }] })).toBe('Waiting for checks');
     expect(note({ statusCheckRollup: [] })).toBe('No passing checks');
-    expect(note({ statusCheckRollup: [{ conclusion: 'SKIPPED' }, { conclusion: 'NEUTRAL' }] })).toBe('No passing checks');
+    expect(note({ statusCheckRollup: [{ conclusion: 'SKIPPED' }, { conclusion: 'NEUTRAL' }] })).toBe(
+      'No passing checks',
+    );
   });
 
   it('merges on one success beside skipped checks and deletes a finished PR', () => {
-    expect(autoMergeStep(view({ statusCheckRollup: [ok, { conclusion: 'SKIPPED' }] }))).toEqual({ kind: 'merge', sha: 'A' });
+    expect(autoMergeStep(view({ statusCheckRollup: [ok, { conclusion: 'SKIPPED' }] }))).toEqual({
+      kind: 'merge',
+      sha: 'A',
+    });
     expect(autoMergeStep(view({ statusCheckRollup: [{ state: 'SUCCESS' }] }))).toEqual({ kind: 'merge', sha: 'A' });
     expect(autoMergeStep(view({ state: 'MERGED' }))).toEqual({ kind: 'delete' });
     expect(autoMergeStep(view({ state: 'CLOSED' }))).toEqual({ kind: 'delete' });
@@ -92,7 +108,9 @@ describe('createAutoMerge', () => {
 
   it('merges the new head after a fix and a re-run on the same head', async () => {
     let head = { rollup: [{ conclusion: 'FAILURE' }] as unknown[], sha: 'A' };
-    const t = setup((a) => json(a[4] === 'state' ? { state: 'OPEN' } : view({ statusCheckRollup: head.rollup, headRefOid: head.sha })));
+    const t = setup((a) =>
+      json(a[4] === 'state' ? { state: 'OPEN' } : view({ statusCheckRollup: head.rollup, headRefOid: head.sha })),
+    );
     await t.am.turn('/r', 5, true, 'squash');
     await t.am.poll();
     expect(t.merges()).toEqual([]);
@@ -151,7 +169,11 @@ describe('createAutoMerge', () => {
 describe('createAutoMerge cleanup', () => {
   it('drops an entry whose folder is gone, and an errored entry once its PR is merged', async () => {
     let state = 'OPEN';
-    const t = setup((args) => (args[1] === 'merge' ? Promise.reject(new Error('nope')) : JSON.stringify(view({ state, statusCheckRollup: [{ state: 'SUCCESS' }] }))));
+    const t = setup((args) =>
+      args[1] === 'merge'
+        ? Promise.reject(new Error('nope'))
+        : JSON.stringify(view({ state, statusCheckRollup: [{ state: 'SUCCESS' }] })),
+    );
     await t.am.turn('/gone', 1, true, 'squash');
     await t.am.turn('/r', 2, true, 'squash');
     await t.am.poll();

@@ -11,24 +11,62 @@ const Pane = lazy(() => import('./TermPane').then((m) => ({ default: m.Pane })))
 type Tab = { id: string; name: string };
 type Props = { chat: string; project?: string; open: boolean; onToggle: () => void };
 
-type BarProps = { tabs: Tab[]; active: string; pick: (id: string) => void; close: (id: string) => Promise<void>; add: () => Promise<void>; clear: () => void; max: boolean; toggleMax: () => void };
+type BarProps = {
+  tabs: Tab[];
+  active: string;
+  pick: (id: string) => void;
+  close: (id: string) => Promise<void>;
+  add: () => Promise<void>;
+  clear: () => void;
+  max: boolean;
+  toggleMax: () => void;
+};
 
 function TermBar({ tabs, active, pick, close, add, clear, max, toggleMax }: BarProps) {
   return (
     <span className="term-bar" onClick={(e) => e.stopPropagation()}>
       <span className="term-tabs">
         {tabs.map((t) => (
-          <Tooltip key={t.id} text={t.name}><span className={`term-tab${t.id === active ? ' on' : ''}`} onClick={() => pick(t.id)}>
-            <Icon name="terminal" small />
-            <Pressable className="term-tab-name" aria-pressed={t.id === active}>{t.name}</Pressable>
-            <IconButton icon="close" label={`Kill ${t.name}`} onClick={(e) => { e.stopPropagation(); close(t.id).catch(() => notice('Could not close the terminal')); }} />
-          </span></Tooltip>
+          <Tooltip key={t.id} text={t.name}>
+            <span className={`term-tab${t.id === active ? ' on' : ''}`} onClick={() => pick(t.id)}>
+              <Icon name="terminal" small />
+              <Pressable className="term-tab-name" aria-pressed={t.id === active}>
+                {t.name}
+              </Pressable>
+              <IconButton
+                icon="close"
+                label={`Kill ${t.name}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  close(t.id).catch(() => notice('Could not close the terminal'));
+                }}
+              />
+            </span>
+          </Tooltip>
         ))}
       </span>
-      <IconButton toolbar icon="add" label="New terminal" onClick={() => add().catch(() => notice('Terminal unavailable'))} />
-      <IconButton toolbar icon="clear-all" className="term-wide" label={MAC ? 'Clear (⌘K)' : 'Clear'} aria-keyshortcuts={MAC ? 'Meta+K' : undefined} onClick={clear} />
+      <IconButton
+        toolbar
+        icon="add"
+        label="New terminal"
+        onClick={() => add().catch(() => notice('Terminal unavailable'))}
+      />
+      <IconButton
+        toolbar
+        icon="clear-all"
+        className="term-wide"
+        label={MAC ? 'Clear (⌘K)' : 'Clear'}
+        aria-keyshortcuts={MAC ? 'Meta+K' : undefined}
+        onClick={clear}
+      />
       <TermMenu tabs={tabs} active={active} pick={pick} />
-      <IconButton toolbar icon={max ? 'screen-normal' : 'screen-full'} className="term-wide" label={max ? 'Restore panel size' : 'Maximize panel size'} onClick={toggleMax} />
+      <IconButton
+        toolbar
+        icon={max ? 'screen-normal' : 'screen-full'}
+        className="term-wide"
+        label={max ? 'Restore panel size' : 'Maximize panel size'}
+        onClick={toggleMax}
+      />
     </span>
   );
 }
@@ -44,17 +82,42 @@ function TermMenu({ tabs, active, pick }: { tabs: Tab[]; active: string; pick: (
   };
   return (
     <span className="term-menu" ref={trigger}>
-      <IconButton toolbar icon="ellipsis" label="Terminals and settings" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)} />
+      <IconButton
+        toolbar
+        icon="ellipsis"
+        label="Terminals and settings"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+      />
       {open && (
         <Menu trigger={trigger} onClose={() => setOpen(false)}>
           {tabs.map((t) => (
-            <MenuItem key={t.id} icon={t.id === active ? 'check' : 'blank'} aria-checked={t.id === active} onClick={() => { pick(t.id); setOpen(false); }}>{t.name}</MenuItem>
+            <MenuItem
+              key={t.id}
+              icon={t.id === active ? 'check' : 'blank'}
+              aria-checked={t.id === active}
+              onClick={() => {
+                pick(t.id);
+                setOpen(false);
+              }}
+            >
+              {t.name}
+            </MenuItem>
           ))}
           {tabs.length > 0 && <MenuSeparator />}
-          <MenuItem icon={copyOnSelect ? 'check' : 'blank'} aria-checked={copyOnSelect} onClick={() => set({ copyOnSelect: !copyOnSelect })}>Copy on select</MenuItem>
+          <MenuItem
+            icon={copyOnSelect ? 'check' : 'blank'}
+            aria-checked={copyOnSelect}
+            onClick={() => set({ copyOnSelect: !copyOnSelect })}
+          >
+            Copy on select
+          </MenuItem>
           <MenuSeparator />
           {SCROLLBACKS.map((n) => (
-            <MenuItem key={n} icon={n === scrollback ? 'check' : 'blank'} onClick={() => set({ scrollback: n })}>Scrollback {n.toLocaleString('en-US')} lines</MenuItem>
+            <MenuItem key={n} icon={n === scrollback ? 'check' : 'blank'} onClick={() => set({ scrollback: n })}>
+              Scrollback {n.toLocaleString('en-US')} lines
+            </MenuItem>
           ))}
         </Menu>
       )}
@@ -102,7 +165,11 @@ function useTermTabs(chat: string, open: boolean, onToggle: () => void) {
     const list = await load().catch(() => null);
     if (!alive.current) return;
     // Server restarting: try again until it answers, then reattach.
-    if (!list) return void retries.current.set(id, setTimeout(() => gone(id), 2000));
+    if (!list)
+      return void retries.current.set(
+        id,
+        setTimeout(() => gone(id), 2000),
+      );
     retries.current.delete(id);
     if (list.some((t) => t.id === id)) setGens((g) => ({ ...g, [id]: (g[id] ?? 0) + 1 }));
     else if (list.length === 0) onToggle();
@@ -112,7 +179,9 @@ function useTermTabs(chat: string, open: boolean, onToggle: () => void) {
     if (!open || !chat || starting.current) return;
     if (tabs?.length) return;
     starting.current = true;
-    (tabs ? add() : load().then((l) => (l.length ? undefined : add()))).catch(() => {}).finally(() => (starting.current = false));
+    (tabs ? add() : load().then((l) => (l.length ? undefined : add())))
+      .catch(() => {})
+      .finally(() => (starting.current = false));
   }, [open, chat]);
 
   useEffect(() => {
@@ -146,22 +215,55 @@ export function Terminal({ chat, project, open, onToggle }: Props) {
 
   return (
     <>
-      <Tooltip text={`Toggle the terminal (${keyText('⌘J')})`}><div className={`panel-head${open && max ? ' term-max' : ''}`} onClick={onToggle} aria-keyshortcuts={ariaKeys('⌘J')}>
-        <Icon name="terminal" small />
-        <span className="panel-title">Terminal</span>
-        <span className="muted">{project}</span>
-        <span className="spacer" />
-        {open && tabs && (
-          <TermBar tabs={tabs} active={active} pick={pick} close={close} add={add} clear={() => clears.current.get(active)?.()} max={max} toggleMax={() => setMax((m) => !m)} />
-        )}
-        <IconButton toolbar icon={open ? 'chevron-down' : 'chevron-up'} label={open ? 'Hide the terminal' : 'Show the terminal'} className="term-toggle" aria-expanded={open} onClick={(e) => { e.stopPropagation(); onToggle(); }} />
-      </div></Tooltip>
+      <Tooltip text={`Toggle the terminal (${keyText('⌘J')})`}>
+        <div
+          className={`panel-head${open && max ? ' term-max' : ''}`}
+          onClick={onToggle}
+          aria-keyshortcuts={ariaKeys('⌘J')}
+        >
+          <Icon name="terminal" small />
+          <span className="panel-title">Terminal</span>
+          <span className="muted">{project}</span>
+          <span className="spacer" />
+          {open && tabs && (
+            <TermBar
+              tabs={tabs}
+              active={active}
+              pick={pick}
+              close={close}
+              add={add}
+              clear={() => clears.current.get(active)?.()}
+              max={max}
+              toggleMax={() => setMax((m) => !m)}
+            />
+          )}
+          <IconButton
+            toolbar
+            icon={open ? 'chevron-down' : 'chevron-up'}
+            label={open ? 'Hide the terminal' : 'Show the terminal'}
+            className="term-toggle"
+            aria-expanded={open}
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggle();
+            }}
+          />
+        </div>
+      </Tooltip>
       {chat && tabs && (
         <div className="panel-body" hidden={!open}>
           <div className="term-stack">
             <Suspense fallback={null}>
               {tabs.map((t) => (
-                <Pane key={`${t.id}:${gens[t.id] ?? 0}`} id={t.id} on={t.id === active} focus={t.id === active ? focus : 0} clears={clears.current} inputs={inputs.current} onGone={() => void gone(t.id)} />
+                <Pane
+                  key={`${t.id}:${gens[t.id] ?? 0}`}
+                  id={t.id}
+                  on={t.id === active}
+                  focus={t.id === active ? focus : 0}
+                  clears={clears.current}
+                  inputs={inputs.current}
+                  onGone={() => void gone(t.id)}
+                />
               ))}
             </Suspense>
           </div>

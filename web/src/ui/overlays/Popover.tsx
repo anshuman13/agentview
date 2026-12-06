@@ -18,7 +18,17 @@ export const anchorName = (id: string) => `--pop-${id.replace(/[^a-zA-Z0-9_-]/g,
 // A non-modal box beside its trigger on the `popover` attribute: the top layer, light dismiss (Esc and a press
 // outside) and focus back on the trigger come from the platform; CSS anchor positioning places it, useAnchor when the
 // browser lacks it. `trigger` renders the button with the props it needs; `inline` shows it open in the page (docs).
-export function Popover({ trigger, label, placement = 'bottom-start', width = 320, inline, open: shown, onOpenChange, children, className }: {
+export function Popover({
+  trigger,
+  label,
+  placement = 'bottom-start',
+  width = 320,
+  inline,
+  open: shown,
+  onOpenChange,
+  children,
+  className,
+}: {
   trigger?: (props: PopoverTrigger) => ReactNode;
   label: string;
   placement?: Placement;
@@ -65,7 +75,14 @@ export function Popover({ trigger, label, placement = 'bottom-start', width = 32
   };
   return (
     <>
-      {trigger?.({ ref: button, onClick: () => set(!open), 'aria-expanded': open, 'aria-controls': id, 'aria-haspopup': 'dialog', style: { anchorName: name } as CSSProperties })}
+      {trigger?.({
+        ref: button,
+        onClick: () => set(!open),
+        'aria-expanded': open,
+        'aria-controls': id,
+        'aria-haspopup': 'dialog',
+        style: { anchorName: name } as CSSProperties,
+      })}
       <div
         ref={box}
         id={id}

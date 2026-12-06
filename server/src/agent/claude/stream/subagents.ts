@@ -32,9 +32,17 @@ export function isAgent(host: AgentHost, toolUseId: string) {
   return use?.kind === 'tool_use' && AGENT_TOOLS.has(use.name);
 }
 
-const resumed = (host: AgentHost, toolUseId: string, since: number) => host.state.events.some((e) => e.kind === 'tool_use' && e.agent === toolUseId && e.at > since);
+const resumed = (host: AgentHost, toolUseId: string, since: number) =>
+  host.state.events.some((e) => e.kind === 'tool_use' && e.agent === toolUseId && e.at > since);
 
-export function taskDone(host: AgentHost, agents: AgentIds, toolUseId: string, taskId: string, status: 'completed' | 'failed' | 'stopped', summary: string) {
+export function taskDone(
+  host: AgentHost,
+  agents: AgentIds,
+  toolUseId: string,
+  taskId: string,
+  status: 'completed' | 'failed' | 'stopped',
+  summary: string,
+) {
   const events = host.state.events;
   let last: ChatEvent | undefined;
   for (let i = events.length - 1; i >= 0 && !last; i--) {
@@ -42,17 +50,27 @@ export function taskDone(host: AgentHost, agents: AgentIds, toolUseId: string, t
     if (e.kind === 'tool_result' && e.toolUseId === toolUseId) last = e;
   }
   if (last && !resumed(host, toolUseId, last.at)) return;
-  const ev: Extract<ChatEvent, { kind: 'tool_result' }> = { id: randomUUID(), kind: 'tool_result', toolUseId, text: summary, isError: status === 'failed', at: Date.now(), ...(status === 'stopped' && { stopped: true }) };
+  const ev: Extract<ChatEvent, { kind: 'tool_result' }> = {
+    id: randomUUID(),
+    kind: 'tool_result',
+    toolUseId,
+    text: summary,
+    isError: status === 'failed',
+    at: Date.now(),
+    ...(status === 'stopped' && { stopped: true }),
+  };
   host.pushEvent(ev);
   const sessionId = host.state.session.sessionId;
   if (!sessionId || !isAgent(host, toolUseId) || status !== 'completed') return;
   const agentId = [...agents].find(([, t]) => t === toolUseId)?.[0] ?? taskId;
-  void getSubagentMessages(sessionId, agentId, { dir: host.cwd }).catch(() => []).then((sub) => {
-    const text = handbackOf(sub) ?? finalText(sub);
-    if (!text) return;
-    ev.text = text;
-    host.emit({ type: 'event', event: ev });
-  });
+  void getSubagentMessages(sessionId, agentId, { dir: host.cwd })
+    .catch(() => [])
+    .then((sub) => {
+      const text = handbackOf(sub) ?? finalText(sub);
+      if (!text) return;
+      ev.text = text;
+      host.emit({ type: 'event', event: ev });
+    });
 }
 
 export function continuedTurn(host: AgentHost) {

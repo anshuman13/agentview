@@ -1,13 +1,37 @@
 import { describe, expect, it } from 'bun:test';
-import { buildSpecPrompt, burnRate, helperAdvice, helperCount, nextStep, parseBuild, taskBrief, untilAt } from './build';
+import {
+  buildSpecPrompt,
+  burnRate,
+  helperAdvice,
+  helperCount,
+  nextStep,
+  parseBuild,
+  taskBrief,
+  untilAt,
+} from './build';
 import { limitLabel } from '../workspace/providers';
 
 describe('parseBuild', () => {
   it('reads auto, until and a request or spec path', () => {
-    expect(parseBuild('/build add dark mode')).toEqual({ auto: false, until: null, spec: null, request: 'add dark mode' });
-    expect(parseBuild('/build auto until 6:00 fix bugs')).toEqual({ auto: true, until: '06:00', spec: null, request: 'fix bugs' });
+    expect(parseBuild('/build add dark mode')).toEqual({
+      auto: false,
+      until: null,
+      spec: null,
+      request: 'add dark mode',
+    });
+    expect(parseBuild('/build auto until 6:00 fix bugs')).toEqual({
+      auto: true,
+      until: '06:00',
+      spec: null,
+      request: 'fix bugs',
+    });
     expect(parseBuild('/build until 9:00')).toEqual({ auto: false, until: '09:00', spec: null, request: '' });
-    expect(parseBuild('/build until 21:30 .claude/specs/scan.md')).toEqual({ auto: false, until: '21:30', spec: '.claude/specs/scan.md', request: '' });
+    expect(parseBuild('/build until 21:30 .claude/specs/scan.md')).toEqual({
+      auto: false,
+      until: '21:30',
+      spec: '.claude/specs/scan.md',
+      request: '',
+    });
     expect(parseBuild('/build')).toBe('usage');
     expect(parseBuild('/builder x')).toBeNull();
     expect(parseBuild('build it')).toBeNull();
@@ -23,13 +47,24 @@ describe('untilAt', () => {
 });
 
 describe('nextStep', () => {
-  const base = { pausing: false, asked: false, failed: false, auto: false, open: 2, until: null, idle: 0, weekPct: 10, now: 1000 };
+  const base = {
+    pausing: false,
+    asked: false,
+    failed: false,
+    auto: false,
+    open: 2,
+    until: null,
+    idle: 0,
+    weekPct: 10,
+    now: 1000,
+  };
   it('takes the next task while tasks are open', () => expect(nextStep(base).kind).toBe('task'));
   it('pauses for you on a blocked task unless auto', () => {
     expect(nextStep({ ...base, asked: true })).toEqual({ kind: 'pause', why: 'Needs you: a task is blocked' });
     expect(nextStep({ ...base, asked: true, auto: true }).kind).toBe('task');
   });
-  it('pauses when you asked, before anything else', () => expect(nextStep({ ...base, pausing: true, asked: true }).why).toBe('Paused by you'));
+  it('pauses when you asked, before anything else', () =>
+    expect(nextStep({ ...base, pausing: true, asked: true }).why).toBe('Paused by you'));
   it('finds more work until the stop time, then recaps', () => {
     expect(nextStep({ ...base, open: 0, until: 5000 }).kind).toBe('more');
     expect(nextStep({ ...base, open: 0, until: 5000, idle: 2 }).kind).toBe('recap');
@@ -43,12 +78,23 @@ describe('burnRate', () => {
   const m = 60_000;
   it('is points per minute since the last reset', () => {
     expect(burnRate([{ at: 0, fiveHour: 10 }, { at: 5 * m }, { at: 10 * m, fiveHour: 20 }])).toBe(1);
-    expect(burnRate([{ at: 0, fiveHour: 90 }, { at: 5 * m, fiveHour: 2 }, { at: 10 * m, fiveHour: 7 }])).toBe(1);
+    expect(
+      burnRate([
+        { at: 0, fiveHour: 90 },
+        { at: 5 * m, fiveHour: 2 },
+        { at: 10 * m, fiveHour: 7 },
+      ]),
+    ).toBe(1);
   });
 
   it('is null for samples spanning under 2 minutes', () => {
     expect(burnRate([])).toBeNull();
-    expect(burnRate([{ at: 0, fiveHour: 10 }, { at: m, fiveHour: 12 }])).toBeNull();
+    expect(
+      burnRate([
+        { at: 0, fiveHour: 10 },
+        { at: m, fiveHour: 12 },
+      ]),
+    ).toBeNull();
   });
 });
 
@@ -71,9 +117,18 @@ describe('helperAdvice', () => {
   });
 
   it('names whose limits the advice is from', () => {
-    const codex = helperAdvice({ pct: 20, resetsAt: at(30), rate: 0.3, weekPct: 20, agents: 1, label: limitLabel('codex', 'main') }, now).why;
-    const claude = helperAdvice({ pct: 20, resetsAt: null, rate: 0.3, weekPct: 20, agents: 1, label: limitLabel('claude', 'alt') }, now).why;
-    expect([codex, claude]).toEqual(['Codex 5-hour 20%, 30 min to reset, 0.30 pts/min per agent', 'no Claude Account 2 5-hour reset known']);
+    const codex = helperAdvice(
+      { pct: 20, resetsAt: at(30), rate: 0.3, weekPct: 20, agents: 1, label: limitLabel('codex', 'main') },
+      now,
+    ).why;
+    const claude = helperAdvice(
+      { pct: 20, resetsAt: null, rate: 0.3, weekPct: 20, agents: 1, label: limitLabel('claude', 'alt') },
+      now,
+    ).why;
+    expect([codex, claude]).toEqual([
+      'Codex 5-hour 20%, 30 min to reset, 0.30 pts/min per agent',
+      'no Claude Account 2 5-hour reset known',
+    ]);
   });
 });
 
@@ -103,23 +158,43 @@ describe('taskBrief', () => {
   const at = (h: number, min: number) => new Date(2026, 10, 27, h, min).getTime();
 
   it('gives the numbers and offers helpers in worktrees while there is room', () => {
-    const brief = taskBrief('.claude/specs/x.md', 1, 4, true, { pct: 20, resetsAt: at(12, 30), perAgent: 0.3, weekPct: 20 }, now);
+    const brief = taskBrief(
+      '.claude/specs/x.md',
+      1,
+      4,
+      true,
+      { pct: 20, resetsAt: at(12, 30), perAgent: 0.3, weekPct: 20 },
+      now,
+    );
     expect(brief).toStartWith('Build run, task 1 of 4. Read .claude/specs/x.md');
-    expect(brief).toContain('5-hour usage 20%, resets 12:30 (30 min), about 0.3 pts/min per agent, weekly 20%: start up to 3 helpers.');
+    expect(brief).toContain(
+      '5-hour usage 20%, resets 12:30 (30 min), about 0.3 pts/min per agent, weekly 20%: start up to 3 helpers.',
+    );
     expect(brief).toContain('isolation "worktree"');
   });
 
   it('works alone when the projection is over target and says nothing without usage', () => {
-    expect(taskBrief('.claude/specs/x.md', 1, 4, true, { pct: 65, resetsAt: at(12, 25), perAgent: 3.5 / 6, weekPct: 30 }, now)).toContain(
-      '5-hour usage 65%, resets 12:25 (25 min), about 0.6 pts/min per agent, weekly 30%: work alone',
-    );
+    expect(
+      taskBrief(
+        '.claude/specs/x.md',
+        1,
+        4,
+        true,
+        { pct: 65, resetsAt: at(12, 25), perAgent: 3.5 / 6, weekPct: 30 },
+        now,
+      ),
+    ).toContain('5-hour usage 65%, resets 12:25 (25 min), about 0.6 pts/min per agent, weekly 30%: work alone');
     expect(taskBrief('.claude/specs/x.md', 1, 4, true)).not.toContain('5-hour');
   });
 
   it('names the provider of a Codex round and the account of a Claude one', () => {
     const u = { pct: 20, resetsAt: at(12, 30), perAgent: null, weekPct: null, solo: true };
-    expect(taskBrief('.claude/specs/x.md', 1, 4, true, { ...u, label: limitLabel('codex', 'main') }, now)).toContain(' Codex 5-hour usage 20%, resets 12:30 (30 min), no helper agents on this provider:');
-    expect(taskBrief('.claude/specs/x.md', 1, 4, true, { ...u, label: limitLabel('claude', 'main') }, now)).toContain(' Claude Account 1 5-hour usage 20%');
+    expect(taskBrief('.claude/specs/x.md', 1, 4, true, { ...u, label: limitLabel('codex', 'main') }, now)).toContain(
+      ' Codex 5-hour usage 20%, resets 12:30 (30 min), no helper agents on this provider:',
+    );
+    expect(taskBrief('.claude/specs/x.md', 1, 4, true, { ...u, label: limitLabel('claude', 'main') }, now)).toContain(
+      ' Claude Account 1 5-hour usage 20%',
+    );
   });
 });
 

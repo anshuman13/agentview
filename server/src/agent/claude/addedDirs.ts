@@ -6,7 +6,8 @@ import { jsonFile, readJsonSync } from '../../json.js';
 const FILE = path.join(os.homedir(), '.agentview', 'added-dirs.json');
 const store = jsonFile<Record<string, string[]>>(FILE, {});
 
-export const addedDirs = (sessionId: string | null | undefined): string[] => (sessionId ? readJsonSync<Record<string, string[]>>(FILE, {})[sessionId] ?? [] : []);
+export const addedDirs = (sessionId: string | null | undefined): string[] =>
+  sessionId ? (readJsonSync<Record<string, string[]>>(FILE, {})[sessionId] ?? []) : [];
 
 export const saveAddedDirs = (sessionId: string, dirs: string[]) =>
   store.update((map) => {

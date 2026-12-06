@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 
 const OVERSCAN = 20;
 
-export const rowHeight = (box: HTMLElement | null) => (box && parseFloat(getComputedStyle(box).getPropertyValue('--h-tree'))) || 22;
+export const rowHeight = (box: HTMLElement | null) =>
+  (box && parseFloat(getComputedStyle(box).getPropertyValue('--h-tree'))) || 22;
 
 // The slice of fixed-height rows in or near a scrolled box's view, with the space above and below it.
 export function sliceRows(count: number, top: number, height: number, row: number, overscan = OVERSCAN) {
@@ -22,12 +23,20 @@ export function useRowSlice(box: RefObject<HTMLElement | null>, count: number) {
   });
   useEffect(() => {
     if (!el) return;
-    const read = () => setView((v) => (v.top === el.scrollTop && v.height === el.clientHeight ? v : { top: el.scrollTop, height: el.clientHeight, row: rowHeight(el) }));
+    const read = () =>
+      setView((v) =>
+        v.top === el.scrollTop && v.height === el.clientHeight
+          ? v
+          : { top: el.scrollTop, height: el.clientHeight, row: rowHeight(el) },
+      );
     read();
     el.addEventListener('scroll', read, { passive: true });
     const size = new ResizeObserver(read);
     size.observe(el);
-    return () => { el.removeEventListener('scroll', read); size.disconnect(); };
+    return () => {
+      el.removeEventListener('scroll', read);
+      size.disconnect();
+    };
   }, [el]);
   return sliceRows(count, view.top, view.height, view.row);
 }

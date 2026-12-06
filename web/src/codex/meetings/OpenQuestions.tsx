@@ -20,8 +20,12 @@ export function OpenQuestions({ questions }: { questions: Question[] }) {
           <li key={questionKey(q)} className="wk-claim">
             <span className="wk-claim-text">{q.text}</span>
             <span className="wk-claim-foot">
-              <Pressable className="mt-person" onClick={() => openMeeting(q.meeting)}>{meetingTitle(q.meeting)} · {when(q.at)}</Pressable>
-              <Button small aria-label={`Resolve ${q.text}`} onClick={() => resolve(q)}>Resolve</Button>
+              <Pressable className="mt-person" onClick={() => openMeeting(q.meeting)}>
+                {meetingTitle(q.meeting)} · {when(q.at)}
+              </Pressable>
+              <Button small aria-label={`Resolve ${q.text}`} onClick={() => resolve(q)}>
+                Resolve
+              </Button>
             </span>
           </li>
         ))}

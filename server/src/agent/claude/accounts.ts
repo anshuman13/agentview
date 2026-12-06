@@ -14,7 +14,8 @@ const DIRS: Partial<Record<Account, string>> = {
 const ORDER: Account[] = ['main', 'alt', 'alt2'];
 const AUTO = ORDER.filter((a) => !ACCOUNT_NOTE[a]);
 // bun test only preloads test-setup.ts from a folder with a bunfig.toml; elsewhere tests would delete live state.
-if (process.env.NODE_ENV === 'test' && !process.env.AGENTVIEW_LIMITS_DIR) throw new Error('Run bun test from the repo root or server/, so test-setup.ts isolates ~/.agentview');
+if (process.env.NODE_ENV === 'test' && !process.env.AGENTVIEW_LIMITS_DIR)
+  throw new Error('Run bun test from the repo root or server/, so test-setup.ts isolates ~/.agentview');
 export const STATE_DIR = process.env.AGENTVIEW_LIMITS_DIR ?? path.join(os.homedir(), '.agentview');
 const LIMITS = path.join(STATE_DIR, 'limits.json');
 const CHATS = path.join(STATE_DIR, 'chat-accounts.json');
@@ -36,7 +37,11 @@ export function loggedIn(a: Account) {
   try {
     mtime = statSync(file).mtimeMs;
   } catch {}
-  if (mtime !== seen.get(a)?.mtime) seen.set(a, { mtime, value: Boolean(mtime && readJsonSync<{ oauthAccount?: unknown } | null>(file, null)?.oauthAccount) });
+  if (mtime !== seen.get(a)?.mtime)
+    seen.set(a, {
+      mtime,
+      value: Boolean(mtime && readJsonSync<{ oauthAccount?: unknown } | null>(file, null)?.oauthAccount),
+    });
   return seen.get(a)!.value;
 }
 
@@ -66,14 +71,26 @@ function clearLimit(a: Account) {
 }
 
 type Window = { utilization: number | null } | null | undefined;
-type Windows = { five_hour?: Window; seven_day?: Window; seven_day_opus?: Window; seven_day_sonnet?: Window; seven_day_oauth_apps?: Window; model_scoped?: Window[] };
+type Windows = {
+  five_hour?: Window;
+  seven_day?: Window;
+  seven_day_opus?: Window;
+  seven_day_sonnet?: Window;
+  seven_day_oauth_apps?: Window;
+  model_scoped?: Window[];
+};
 type LiveUsage = { rate_limits?: Windows | null };
 
 const under = (w: Window) => w?.utilization != null && w.utilization < 100;
 
 // A mark can come from a per-model weekly limit, so any full window keeps it.
 const free = (r: Windows | null | undefined) =>
-  !!r && under(r.five_hour) && under(r.seven_day) && ![r.seven_day_opus, r.seven_day_sonnet, r.seven_day_oauth_apps, ...(r.model_scoped ?? [])].some((w) => (w?.utilization ?? 0) >= 100);
+  !!r &&
+  under(r.five_hour) &&
+  under(r.seven_day) &&
+  ![r.seven_day_opus, r.seven_day_sonnet, r.seven_day_oauth_apps, ...(r.model_scoped ?? [])].some(
+    (w) => (w?.utilization ?? 0) >= 100,
+  );
 
 // The account's live usage, read from a CLI that gets no prompt, so the check itself uses none.
 export async function liveUsage(a: Account) {
@@ -83,11 +100,23 @@ export async function liveUsage(a: Account) {
   async function* noPrompt() {
     await stopped;
   }
-  const q = query({ prompt: noPrompt(), options: { persistSession: false, settingSources: [], env: { ...process.env, ...(dir && { CLAUDE_CONFIG_DIR: dir }) } } });
+  const q = query({
+    prompt: noPrompt(),
+    options: {
+      persistSession: false,
+      settingSources: [],
+      env: { ...process.env, ...(dir && { CLAUDE_CONFIG_DIR: dir }) },
+    },
+  });
   let timer: NodeJS.Timeout | undefined;
   try {
-    const timeout = new Promise<never>((_, reject) => (timer = setTimeout(() => reject(new Error('Usage check timed out')), 20_000)));
-    return await Promise.race([q.usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET({ skipBehaviors: true }), timeout]);
+    const timeout = new Promise<never>(
+      (_, reject) => (timer = setTimeout(() => reject(new Error('Usage check timed out')), 20_000)),
+    );
+    return await Promise.race([
+      q.usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET({ skipBehaviors: true }),
+      timeout,
+    ]);
   } finally {
     clearTimeout(timer);
     stop();
@@ -117,7 +146,10 @@ export function verifyLimit(a: Account, check: (a: Account) => Promise<LiveUsage
 }
 
 // Extra usage is never used: a rate limit event that reports it counts as hitting the limit, until the window resets.
-export function overageUntil(m: { type: string; rate_limit_info?: { isUsingOverage?: boolean; overageInUse?: boolean; resetsAt?: number } }, now = Date.now()) {
+export function overageUntil(
+  m: { type: string; rate_limit_info?: { isUsingOverage?: boolean; overageInUse?: boolean; resetsAt?: number } },
+  now = Date.now(),
+) {
   const r = m.type === 'rate_limit_event' ? m.rate_limit_info : undefined;
   if (!r?.isUsingOverage && !r?.overageInUse) return null;
   return r.resetsAt ? r.resetsAt * 1000 : now + 5 * 3600_000;
@@ -146,7 +178,7 @@ export const profileOf = (cwd: string) => profileOfPath(cwd, PERSONAL);
 // New chats start on the folder's account, personal or work, unless it is out of usage.
 export const freshAccount = (cwd: string, now = Date.now()): Account => {
   const a: Account = profileOf(cwd) === 'personal' || !loggedIn('alt') ? 'main' : 'alt';
-  return usable(a, now) ? a : otherAccount(a, now) ?? a;
+  return usable(a, now) ? a : (otherAccount(a, now) ?? a);
 };
 
 // The account each chat was last on, so a reopened chat goes back to it.

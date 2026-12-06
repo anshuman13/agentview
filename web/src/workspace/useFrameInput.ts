@@ -1,4 +1,11 @@
-import { useRef, type FormEvent, type KeyboardEvent, type MutableRefObject, type PointerEvent, type RefObject } from 'react';
+import {
+  useRef,
+  type FormEvent,
+  type KeyboardEvent,
+  type MutableRefObject,
+  type PointerEvent,
+  type RefObject,
+} from 'react';
 
 const BUTTON = ['left', 'middle', 'right'];
 const mods = (e: { altKey: boolean; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean }) =>
@@ -7,7 +14,12 @@ const mods = (e: { altKey: boolean; ctrlKey: boolean; metaKey: boolean; shiftKey
 type Send = (m: object) => unknown;
 
 // Turns pointer, wheel and key events on the drawn frame into input for the page in Chrome.
-export function useFrameInput(send: Send, img: RefObject<HTMLImageElement | null>, kbd: RefObject<HTMLTextAreaElement | null>, vp: MutableRefObject<{ w: number; h: number }>) {
+export function useFrameInput(
+  send: Send,
+  img: RefObject<HTMLImageElement | null>,
+  kbd: RefObject<HTMLTextAreaElement | null>,
+  vp: MutableRefObject<{ w: number; h: number }>,
+) {
   const touch = useRef(false);
   const tap = useRef({ x: 0, y: 0 });
 
@@ -16,7 +28,8 @@ export function useFrameInput(send: Send, img: RefObject<HTMLImageElement | null
     const r = img.current.getBoundingClientRect();
     return { x: ((e.clientX - r.left) / r.width) * vp.current.w, y: ((e.clientY - r.top) / r.height) * vp.current.h };
   };
-  const mouse = (type: string, e: PointerEvent, extra: object) => send({ t: 'mouse', type, ...pos(e), buttons: e.buttons, modifiers: mods(e), ...extra });
+  const mouse = (type: string, e: PointerEvent, extra: object) =>
+    send({ t: 'mouse', type, ...pos(e), buttons: e.buttons, modifiers: mods(e), ...extra });
 
   const onDown = (e: PointerEvent) => {
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -41,7 +54,8 @@ export function useFrameInput(send: Send, img: RefObject<HTMLImageElement | null
     if (e.pointerType !== 'mouse') {
       if (touch.current) send({ t: 'touch', type: 'touchEnd', ...pos(e) });
       // Focus inside the tap itself, as phones only open the keyboard from a user gesture.
-      if (touch.current && Math.hypot(e.clientX - tap.current.x, e.clientY - tap.current.y) < 8) kbd.current?.focus({ preventScroll: true });
+      if (touch.current && Math.hypot(e.clientX - tap.current.x, e.clientY - tap.current.y) < 8)
+        kbd.current?.focus({ preventScroll: true });
       touch.current = false;
       return;
     }

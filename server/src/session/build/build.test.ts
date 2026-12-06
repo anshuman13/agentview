@@ -14,7 +14,11 @@ function fake(reset: number | null) {
     cwd: '/tmp',
     usage: { reset },
     state: { session: { sessionId: 's', running: false } },
-    runs: { buildFor: () => (run.state === 'done' ? undefined : run), update: (_: string, p: Partial<ChatRun>) => Object.assign(run, p), end: () => {} },
+    runs: {
+      buildFor: () => (run.state === 'done' ? undefined : run),
+      update: (_: string, p: Partial<ChatRun>) => Object.assign(run, p),
+      end: () => {},
+    },
   };
   return { loop: new BuildLoop(s as unknown as AgentSession), run, s };
 }
@@ -187,7 +191,10 @@ describe('build round usage', () => {
   test('a driver without subagents works alone and ignores the burn samples', () => {
     vi.useFakeTimers({ now: T0 });
     const { loop, run, s } = fake(null);
-    Object.assign(s.state.session, { capabilities: { subagents: false }, usage: { fiveHour: { pct: 10, resetsAt: RESET } } });
+    Object.assign(s.state.session, {
+      capabilities: { subagents: false },
+      usage: { fiveHour: { pct: 10, resetsAt: RESET } },
+    });
     const usage = (loop as unknown as { usage(r: ChatRun): BuildUsage }).usage(run);
     expect(usage).toMatchObject({ pct: 10, perAgent: null, solo: true });
     expect(buildHelpers(usage, T0)).toBe(0);

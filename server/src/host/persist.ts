@@ -26,7 +26,9 @@ export function saveAndExit() {
   const open: Saved[] = [...live.values()].flatMap(({ chat }) => {
     const { sessionId } = chat.state.session;
     const stopped = stoppedOf(chat.state.events, chat.driver.runningTasks?.() ?? [], chat.state.session.running);
-    return sessionId ? [{ sessionId, crons: chat.crons, queued: chat.queuedMessages, ...(stopped && { stopped }) }] : [];
+    return sessionId
+      ? [{ sessionId, crons: chat.crons, queued: chat.queuedMessages, ...(stopped && { stopped }) }]
+      : [];
   });
   const chats = [...open, ...hub.unrestored.filter((u) => !open.some((c) => c.sessionId === u.sessionId))];
   writeJsonSync(RESTORE, { view: hub.lastViewed?.state.session.sessionId, chats });

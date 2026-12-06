@@ -11,8 +11,12 @@ describe('staged rows', () => {
   });
 
   it('reaches the window in four steps from the first rows', () => {
-    let n = FIRST_ROWS, steps = 0;
-    while (n < ROW_WINDOW) { n = stageRows(n, ROW_WINDOW); steps++; }
+    let n = FIRST_ROWS,
+      steps = 0;
+    while (n < ROW_WINDOW) {
+      n = stageRows(n, ROW_WINDOW);
+      steps++;
+    }
     expect(steps).toBe(4);
     expect(stageRows(n, ROW_WINDOW)).toBe(ROW_WINDOW);
   });
@@ -35,7 +39,10 @@ describe('hidden count', () => {
 });
 
 describe('hitBeforeLoaded', () => {
-  const events: ChatEvent[] = [{ id: 'u1', kind: 'user', text: 'phone install', at: 100 }, { id: 'a1', kind: 'assistant', text: 'done', at: 110 }];
+  const events: ChatEvent[] = [
+    { id: 'u1', kind: 'user', text: 'phone install', at: 100 },
+    { id: 'a1', kind: 'assistant', text: 'done', at: 110 },
+  ];
   it('is before the loaded events when older than the first one', () => {
     expect(hitBeforeLoaded(events, 'phone', 50)).toBe(true);
     expect(hitBeforeLoaded(events, 'phone', 100)).toBe(false);

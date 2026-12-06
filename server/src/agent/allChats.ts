@@ -12,17 +12,28 @@ export async function searchAll(words: string[], max = 50, stores = transcriptSt
   const hits = (await Promise.all(stores.map((t) => t.search(words, max).catch(() => [] as MessageHit[])))).flat();
   hits.sort((a, b) => b.at.localeCompare(a.at));
   const per = new Map<string, number>();
-  return hits.filter((h) => { const n = (per.get(h.sessionId) ?? 0) + 1; per.set(h.sessionId, n); return n <= 3; }).slice(0, max);
+  return hits
+    .filter((h) => {
+      const n = (per.get(h.sessionId) ?? 0) + 1;
+      per.set(h.sessionId, n);
+      return n <= 3;
+    })
+    .slice(0, max);
 }
 
 // Saved chats of every provider, each session once.
 export async function listAll(stores = transcriptStores()): Promise<SavedSession[]> {
   const seen = new Set<string>();
-  return (await Promise.all(stores.map((t) => t.list().catch(() => [] as SavedSession[])))).flat().filter((s) => !seen.has(s.sessionId) && !!seen.add(s.sessionId));
+  return (await Promise.all(stores.map((t) => t.list().catch(() => [] as SavedSession[]))))
+    .flat()
+    .filter((s) => !seen.has(s.sessionId) && !!seen.add(s.sessionId));
 }
 
 // Chats outside the Claude store holding every word, for the chat_search tool, which indexes Claude chats itself.
-export async function otherChats(words: string[], stores = transcriptStores().filter((t) => t !== provider('claude').transcripts)): Promise<OtherChat[]> {
+export async function otherChats(
+  words: string[],
+  stores = transcriptStores().filter((t) => t !== provider('claude').transcripts),
+): Promise<OtherChat[]> {
   const hits = await searchAll(words, 200, stores);
   if (!hits.length) return [];
   const byId = new Map((await listAll(stores)).map((s) => [s.sessionId, s]));

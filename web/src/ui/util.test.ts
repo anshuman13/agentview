@@ -3,7 +3,10 @@ import { setSystemTime } from '../../../testing';
 import { ago, escapeHtml, markSegments, matchLabel, slotOf, slotRef, spendLines, stepMatch, weekPace } from './util';
 
 describe('ago', () => {
-  afterEach(() => { vi.useRealTimers(); setSystemTime(); });
+  afterEach(() => {
+    vi.useRealTimers();
+    setSystemTime();
+  });
 
   it('rounds to the largest unit and says now under a minute', () => {
     vi.useFakeTimers();
@@ -65,7 +68,10 @@ describe('spend', () => {
 });
 
 describe('markSegments', () => {
-  const hits = (t: string, w: string[]) => markSegments(t, w).filter((s) => s.hit).map((s) => s.text);
+  const hits = (t: string, w: string[]) =>
+    markSegments(t, w)
+      .filter((s) => s.hit)
+      .map((s) => s.text);
   it('matches every case of a word', () => {
     expect(hits('Alpha alpha ALPHA', ['alpha'])).toEqual(['Alpha', 'alpha', 'ALPHA']);
   });
@@ -88,7 +94,13 @@ describe('markSegments', () => {
 
 describe('matchLabel', () => {
   it('words the count and caps it at 500', () => {
-    expect([0, 1, 2, 500, 501].map(matchLabel)).toEqual(['No matches', '1 match', '2 matches', '500 matches', '500+ matches']);
+    expect([0, 1, 2, 500, 501].map(matchLabel)).toEqual([
+      'No matches',
+      '1 match',
+      '2 matches',
+      '500 matches',
+      '500+ matches',
+    ]);
   });
 });
 

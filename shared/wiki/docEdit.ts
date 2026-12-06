@@ -1,6 +1,10 @@
 // The prompt Ask Claude sends for a passage selected in a rendered Markdown file. Android DocEdit.kt says the same.
 export function docAskPrompt(path: string, quote: string, ask: string) {
-  const quoted = quote.trim().split('\n').map((l) => `> ${l}`).join('\n');
+  const quoted = quote
+    .trim()
+    .split('\n')
+    .map((l) => `> ${l}`)
+    .join('\n');
   return `In ${path}, about this part:\n\n${quoted}\n\n${ask.trim()}\n\nEdit the file in place and leave the rest as it is.`;
 }
 

@@ -11,7 +11,20 @@ const reduced = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-
 // scrim close it after the exit motion, then onClose runs and focus returns to the opener. `modal={false}` renders it
 // in the page flow (docs and previews). `actions` and `children` may take `close` to leave the same way.
 // `bare` drops the title, detail and actions: the children fill the box, which takes `className`; the title becomes its label.
-export function Dialog({ title, detail, icon, tone = 'neutral', size = 'md', alert, modal = true, bare, actions, children, onClose, className }: {
+export function Dialog({
+  title,
+  detail,
+  icon,
+  tone = 'neutral',
+  size = 'md',
+  alert,
+  modal = true,
+  bare,
+  actions,
+  children,
+  onClose,
+  className,
+}: {
   title: string;
   detail?: ReactNode;
   icon?: string;
@@ -56,20 +69,35 @@ export function Dialog({ title, detail, icon, tone = 'neutral', size = 'md', ale
         e.stopPropagation();
         close();
       }}
-      onCancel={(e) => { e.preventDefault(); close(); }}
+      onCancel={(e) => {
+        e.preventDefault();
+        close();
+      }}
       onClick={(e) => e.target === e.currentTarget && close()}
       onAnimationEnd={(e) => leaving && e.target === e.currentTarget && done.current()}
     >
-      {bare ? <div className={cx('ui-dialog', 'ui-dialog-bare', className)}>{fill(children, close)}</div> : (
-      <div className={cx('ui-dialog', `ui-dialog-${size}`, !icon && 'ui-dialog-plain')}>
-        {icon && <span className={cx('ui-dialog-icon', `ui-dialog-${tone}`)}><Icon name={icon} /></span>}
-        <div className="ui-dialog-body">
-          <h2 className="ui-dialog-title" id={`${id}-title`}>{title}</h2>
-          {detail && <div className="ui-dialog-detail" id={`${id}-detail`}>{detail}</div>}
-          {fill(children, close)}
+      {bare ? (
+        <div className={cx('ui-dialog', 'ui-dialog-bare', className)}>{fill(children, close)}</div>
+      ) : (
+        <div className={cx('ui-dialog', `ui-dialog-${size}`, !icon && 'ui-dialog-plain')}>
+          {icon && (
+            <span className={cx('ui-dialog-icon', `ui-dialog-${tone}`)}>
+              <Icon name={icon} />
+            </span>
+          )}
+          <div className="ui-dialog-body">
+            <h2 className="ui-dialog-title" id={`${id}-title`}>
+              {title}
+            </h2>
+            {detail && (
+              <div className="ui-dialog-detail" id={`${id}-detail`}>
+                {detail}
+              </div>
+            )}
+            {fill(children, close)}
+          </div>
+          {actions && <div className="ui-dialog-actions">{fill(actions, close)}</div>}
         </div>
-        {actions && <div className="ui-dialog-actions">{fill(actions, close)}</div>}
-      </div>
       )}
     </dialog>
   );

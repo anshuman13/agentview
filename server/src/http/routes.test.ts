@@ -27,19 +27,64 @@ const mocks = {
 };
 
 vi.mock('../integrations/focus.js', () => ({ scheduleFocus: mocks.scheduleFocus, cancelFocus: mocks.cancelFocus }));
-vi.mock('../workspace/worktrees.js', () => ({ listRepos: mocks.listRepos, isWorkspaceRepo: mocks.isWorkspaceRepo, listWorktrees: vi.fn(), createWorktree: mocks.createWorktree, createFolder: vi.fn(), removeWorktree: vi.fn(), removeRunWorktree: vi.fn(), removeHelperWorktree: mocks.removeHelperWorktree, worktreeBase: async () => { throw new Error('paseo is not installed'); } }));
-vi.mock('../agent/claude/sessions/sessions.js', () => ({ listSessions: mocks.listSessions, savedSession: (x: unknown) => x, sessionInfo: vi.fn(async () => null), renameClaude: vi.fn(async () => false), fileTail: vi.fn() }));
+vi.mock('../workspace/worktrees.js', () => ({
+  listRepos: mocks.listRepos,
+  isWorkspaceRepo: mocks.isWorkspaceRepo,
+  listWorktrees: vi.fn(),
+  createWorktree: mocks.createWorktree,
+  createFolder: vi.fn(),
+  removeWorktree: vi.fn(),
+  removeRunWorktree: vi.fn(),
+  removeHelperWorktree: mocks.removeHelperWorktree,
+  worktreeBase: async () => {
+    throw new Error('paseo is not installed');
+  },
+}));
+vi.mock('../agent/claude/sessions/sessions.js', () => ({
+  listSessions: mocks.listSessions,
+  savedSession: (x: unknown) => x,
+  sessionInfo: vi.fn(async () => null),
+  renameClaude: vi.fn(async () => false),
+  fileTail: vi.fn(),
+}));
 vi.mock('../agent/claude/sessions/pins.js', () => ({ removeChat: mocks.removeChat, pinsRoute: vi.fn() }));
-vi.mock('../agent/claude/sessions/bin.js', () => ({ listBin: mocks.listBin, emptyBin: vi.fn(), restoreSession: mocks.restoreSession, helperWorktrees: mocks.helperWorktrees }));
+vi.mock('../agent/claude/sessions/bin.js', () => ({
+  listBin: mocks.listBin,
+  emptyBin: vi.fn(),
+  restoreSession: mocks.restoreSession,
+  helperWorktrees: mocks.helperWorktrees,
+}));
 const realSub = await import('../session/build/subChats.js');
-vi.mock('../session/build/subChats.js', () => ({ listLinks: mocks.listLinks, groupOf: mocks.groupOf, latestOf: async (id: string) => (await mocks.groupOf(id)).at(-1), roundOf: realSub.roundOf }));
-vi.mock('../session/build/spawned.js', () => ({ listSpawned: mocks.listSpawned, rowOf: (id: string) => mocks.groupOf(id) }));
+vi.mock('../session/build/subChats.js', () => ({
+  listLinks: mocks.listLinks,
+  groupOf: mocks.groupOf,
+  latestOf: async (id: string) => (await mocks.groupOf(id)).at(-1),
+  roundOf: realSub.roundOf,
+}));
+vi.mock('../session/build/spawned.js', () => ({
+  listSpawned: mocks.listSpawned,
+  rowOf: (id: string) => mocks.groupOf(id),
+}));
 vi.mock('../session/build/nested.js', () => ({ listNests: async () => ({}), setNest: async () => true }));
 vi.mock('../session/sections.js', () => ({ listSections: async () => ({}), setSection: async () => ({}) }));
-vi.mock('../agent/claude/sessions/savedChat.js', () => ({ savedEvents: mocks.savedEvents, firstCommit: mocks.firstCommit }));
+vi.mock('../agent/claude/sessions/savedChat.js', () => ({
+  savedEvents: mocks.savedEvents,
+  firstCommit: mocks.firstCommit,
+}));
 vi.mock('../agent/claude/sessions/search.js', () => ({ searchMessages: mocks.searchMessages }));
-vi.mock('../agent/allChats.js', () => ({ searchAll: (words: string[]) => mocks.searchMessages(words), listAll: async () => (await mocks.listSessions()).map((s: { summary: string }) => ({ title: s.summary, ...s })), otherChats: async () => [], renameChat: vi.fn(async () => false), savedChat: vi.fn(async () => null), searchChats: vi.fn() }));
-vi.mock('../workspace/terminal.js', () => ({ listTerminals: mocks.listTerminals, createTerminal: vi.fn(), closeTerminal: vi.fn() }));
+vi.mock('../agent/allChats.js', () => ({
+  searchAll: (words: string[]) => mocks.searchMessages(words),
+  listAll: async () => (await mocks.listSessions()).map((s: { summary: string }) => ({ title: s.summary, ...s })),
+  otherChats: async () => [],
+  renameChat: vi.fn(async () => false),
+  savedChat: vi.fn(async () => null),
+  searchChats: vi.fn(),
+}));
+vi.mock('../workspace/terminal.js', () => ({
+  listTerminals: mocks.listTerminals,
+  createTerminal: vi.fn(),
+  closeTerminal: vi.fn(),
+}));
 
 import type { RouteDeps } from './routes.js';
 const { createRoutes } = await import('./routes.js');
@@ -52,8 +97,18 @@ const chat = { id: 'c1', cwd: '/tmp/x' } as LiveChat;
 
 async function call(method: string, path: string, body?: string, deps: Partial<RouteDeps> = {}) {
   const serveWeb = vi.fn(async () => null);
-  const { dispatch } = createRoutes({ chats: () => new Map([['c1', chat]]), lastViewed: () => 'c1', bySession: () => undefined, serveWeb, ...deps } as unknown as RouteDeps);
-  const res = await dispatch(new Request(new URL(path, 'http://x'), { method, body }), new URL(path, 'http://x'), '127.0.0.1');
+  const { dispatch } = createRoutes({
+    chats: () => new Map([['c1', chat]]),
+    lastViewed: () => 'c1',
+    bySession: () => undefined,
+    serveWeb,
+    ...deps,
+  } as unknown as RouteDeps);
+  const res = await dispatch(
+    new Request(new URL(path, 'http://x'), { method, body }),
+    new URL(path, 'http://x'),
+    '127.0.0.1',
+  );
   const text = await res.text();
   return { code: res.status, text, serveWeb, json: text ? JSON.parse(text) : undefined };
 }
@@ -64,11 +119,16 @@ beforeEach(() => {
 });
 
 describe('routes', () => {
-  it('removes the worktrees of a deleted chat\'s subagents at once', async () => {
+  it("removes the worktrees of a deleted chat's subagents at once", async () => {
     mocks.removeChat.mockResolvedValue({ purged: false });
-    mocks.helperWorktrees.mockImplementation(async (id: string) => (id === 's' ? [{ path: '/r/.claude/worktrees/agent-a', branch: 'worktree-agent-a' }] : []));
+    mocks.helperWorktrees.mockImplementation(async (id: string) =>
+      id === 's' ? [{ path: '/r/.claude/worktrees/agent-a', branch: 'worktree-agent-a' }] : [],
+    );
     await call('DELETE', '/api/sessions?id=s&archive');
-    expect(mocks.removeHelperWorktree).toHaveBeenCalledWith({ path: '/r/.claude/worktrees/agent-a', branch: 'worktree-agent-a' });
+    expect(mocks.removeHelperWorktree).toHaveBeenCalledWith({
+      path: '/r/.claude/worktrees/agent-a',
+      branch: 'worktree-agent-a',
+    });
   });
 
   it('picks the method key before the ANY key', async () => {
@@ -86,8 +146,14 @@ describe('routes', () => {
     try {
       await Bun.write(path.join(dir, '.claude/handoff/spec.md'), '# Spec\n');
       const other = { id: 'c2', cwd: dir } as LiveChat;
-      const chats = () => new Map([['c1', chat], ['c2', other]]);
-      const r = await call('GET', '/api/file?chat=c2&path=.claude/handoff/spec.md', undefined, { chats } as Partial<RouteDeps>);
+      const chats = () =>
+        new Map([
+          ['c1', chat],
+          ['c2', other],
+        ]);
+      const r = await call('GET', '/api/file?chat=c2&path=.claude/handoff/spec.md', undefined, {
+        chats,
+      } as Partial<RouteDeps>);
       expect(r.code).toBe(200);
       expect(r.json).toMatchObject({ path: '.claude/handoff/spec.md', content: '# Spec\n' });
     } finally {
@@ -108,14 +174,21 @@ describe('routes', () => {
     mocks.groupOf.mockResolvedValue(['b', 'b2']);
     mocks.removeChat.mockClear();
     const closeByUser = vi.fn();
-    const deps = (state: string) => ({ bySession: (id: string) => (id === 'b2' ? 'chat' : undefined), closeByUser, runs: () => [{ kind: 'build', state, chatId: 'chat' }] }) as unknown as Partial<RouteDeps>;
+    const deps = (state: string) =>
+      ({
+        bySession: (id: string) => (id === 'b2' ? 'chat' : undefined),
+        closeByUser,
+        runs: () => [{ kind: 'build', state, chatId: 'chat' }],
+      }) as unknown as Partial<RouteDeps>;
     const r = await call('DELETE', '/api/sessions?id=b&archive&only', undefined, deps('running'));
     expect(r.code).toBe(409);
     expect(r.json).toEqual({ error: 'This build is running. Stop it first.' });
     expect(closeByUser).not.toHaveBeenCalled();
     expect(mocks.removeChat).not.toHaveBeenCalled();
     mocks.removeChat.mockResolvedValue({ purged: false });
-    expect((await call('DELETE', '/api/sessions?id=b&archive&only', undefined, deps('paused'))).json).toEqual({ purged: false });
+    expect((await call('DELETE', '/api/sessions?id=b&archive&only', undefined, deps('paused'))).json).toEqual({
+      purged: false,
+    });
   });
   it('archives and restores every session of a sub-chat group', async () => {
     mocks.groupOf.mockResolvedValue(['root', 'kid']);
@@ -123,24 +196,50 @@ describe('routes', () => {
     const closeByUser = vi.fn();
     const live = { id: 'k' } as LiveChat;
     const bySession = (id: string) => (id === 'kid' ? live : undefined);
-    expect((await call('DELETE', '/api/sessions?id=kid&archive', undefined, { bySession, closeByUser } as Partial<RouteDeps>)).json).toEqual({ purged: false });
-    expect(mocks.removeChat.mock.calls).toEqual([['root', false, true], ['kid', false, true]]);
+    expect(
+      (
+        await call('DELETE', '/api/sessions?id=kid&archive', undefined, {
+          bySession,
+          closeByUser,
+        } as Partial<RouteDeps>)
+      ).json,
+    ).toEqual({ purged: false });
+    expect(mocks.removeChat.mock.calls).toEqual([
+      ['root', false, true],
+      ['kid', false, true],
+    ]);
     expect(closeByUser).toHaveBeenCalledWith(live);
     await call('POST', '/api/sessions/restore?id=root');
     expect(mocks.restoreSession.mock.calls).toEqual([['root'], ['kid']]);
   });
 
   it('returns sub-chat links with saved sessions and search hits', async () => {
-    mocks.listSessions.mockResolvedValue([{ sessionId: 'root', lastModified: 1, summary: 'Root', cwd: '/r' }, { sessionId: 'kid', lastModified: 2, summary: 'Kid', cwd: '/r' }]);
+    mocks.listSessions.mockResolvedValue([
+      { sessionId: 'root', lastModified: 1, summary: 'Root', cwd: '/r' },
+      { sessionId: 'kid', lastModified: 2, summary: 'Kid', cwd: '/r' },
+    ]);
     mocks.listBin.mockResolvedValue([]);
     mocks.listLinks.mockResolvedValue({ kid: { parent: 'root', via: 'build', at: 5 } });
     mocks.listSpawned.mockResolvedValue({ kid: { parent: 'other', kind: 'build', at: 6 } });
     expect((await call('GET', '/api/sessions')).json).toEqual([
-      { sessionId: 'kid', title: 'Kid', lastModified: 2, summary: 'Kid', cwd: '/r', parentId: 'root', via: 'build', startedAt: 5, spawnedBy: 'other' },
+      {
+        sessionId: 'kid',
+        title: 'Kid',
+        lastModified: 2,
+        summary: 'Kid',
+        cwd: '/r',
+        parentId: 'root',
+        via: 'build',
+        startedAt: 5,
+        spawnedBy: 'other',
+      },
       { sessionId: 'root', title: 'Root', lastModified: 1, summary: 'Root', cwd: '/r' },
     ]);
     mocks.listSpawned.mockResolvedValue({});
-    mocks.searchMessages.mockResolvedValue([{ sessionId: 'kid', role: 'user', text: 'x', at: '' }, { sessionId: 'root', role: 'user', text: 'y', at: '' }]);
+    mocks.searchMessages.mockResolvedValue([
+      { sessionId: 'kid', role: 'user', text: 'x', at: '' },
+      { sessionId: 'root', role: 'user', text: 'y', at: '' },
+    ]);
     expect((await call('GET', '/api/sessions/search?q=x')).json).toEqual([
       { sessionId: 'kid', role: 'user', text: 'x', at: '', title: 'Kid', cwd: '/r', parentId: 'root' },
       { sessionId: 'root', role: 'user', text: 'y', at: '', title: 'Root', cwd: '/r' },
@@ -153,29 +252,82 @@ describe('routes', () => {
       { sessionId: 'root', summary: 'Root', firstPrompt: 'Build run, task 1 of 3.', createdAt: 1, lastModified: 9 },
       { sessionId: 'kid', summary: 'Kid', firstPrompt: 'Build run, task 2 of 3.', lastModified: 19 },
     ]);
-    mocks.listLinks.mockResolvedValue({ kid: { parent: 'root', via: 'build', at: 10 }, now: { parent: 'root', via: 'build', at: 20 } });
-    mocks.firstCommit.mockImplementation(async (id: string) => (id === 'kid' ? { hash: 'a1b2c3d', subject: 'Add the store' } : null) as never);
-    const rounds = [{ n: 1, at: 8, outcome: 'done', line: 'one' }, { n: 2, at: 18, outcome: 'done', line: 'two', sessionId: 'kid' }];
-    const r = await call('GET', '/api/chat/subchats?session=now', undefined, { runs: () => [{ sessionId: 'root', rounds }, { sessionId: 'other', rounds: [{ n: 9, at: 9 }] }] } as unknown as Partial<RouteDeps>);
+    mocks.listLinks.mockResolvedValue({
+      kid: { parent: 'root', via: 'build', at: 10 },
+      now: { parent: 'root', via: 'build', at: 20 },
+    });
+    mocks.firstCommit.mockImplementation(
+      async (id: string) => (id === 'kid' ? { hash: 'a1b2c3d', subject: 'Add the store' } : null) as never,
+    );
+    const rounds = [
+      { n: 1, at: 8, outcome: 'done', line: 'one' },
+      { n: 2, at: 18, outcome: 'done', line: 'two', sessionId: 'kid' },
+    ];
+    const r = await call('GET', '/api/chat/subchats?session=now', undefined, {
+      runs: () => [
+        { sessionId: 'root', rounds },
+        { sessionId: 'other', rounds: [{ n: 9, at: 9 }] },
+      ],
+    } as unknown as Partial<RouteDeps>);
     expect(r.json).toEqual([
       { sessionId: 'root', title: 'Build run, task 1 of 3.', startedAt: 1, round: rounds[0] },
-      { sessionId: 'kid', title: 'Build run, task 2 of 3.', startedAt: 10, round: rounds[1], commit: { hash: 'a1b2c3d', subject: 'Add the store' } },
+      {
+        sessionId: 'kid',
+        title: 'Build run, task 2 of 3.',
+        startedAt: 10,
+        round: rounds[1],
+        commit: { hash: 'a1b2c3d', subject: 'Add the store' },
+      },
     ]);
   });
 
   it('lists the builds a chat started with their state, task counts and last round', async () => {
     const dir = mkdtempSync(path.join(os.tmpdir(), 'spawned-'));
     await Bun.write(path.join(dir, '.claude/specs/x.md'), '- [x] one\n- [ ] two\n- [ ] three\n');
-    mocks.groupOf.mockImplementation(async (id: string) => (id === 'now' ? ['root', 'now'] : id === 'b1' ? ['b1', 'b1b'] : [id]));
-    mocks.listSessions.mockResolvedValue([{ sessionId: 'b1', title: 'Build one' }, { sessionId: 'b2', title: 'Build: y' }]);
+    mocks.groupOf.mockImplementation(async (id: string) =>
+      id === 'now' ? ['root', 'now'] : id === 'b1' ? ['b1', 'b1b'] : [id],
+    );
+    mocks.listSessions.mockResolvedValue([
+      { sessionId: 'b1', title: 'Build one' },
+      { sessionId: 'b2', title: 'Build: y' },
+    ]);
     // b5's chat is gone and its run ended, so it has no row.
-    mocks.listSpawned.mockResolvedValue({ b2: { parent: 'now', kind: 'build', at: 9 }, b1: { parent: 'root', kind: 'build', at: 5 }, b3: { parent: 'other', kind: 'build', at: 1 }, b4: { parent: 'now', kind: 'build', at: 12 }, b5: { parent: 'now', kind: 'build', at: 13 } });
+    mocks.listSpawned.mockResolvedValue({
+      b2: { parent: 'now', kind: 'build', at: 9 },
+      b1: { parent: 'root', kind: 'build', at: 5 },
+      b3: { parent: 'other', kind: 'build', at: 1 },
+      b4: { parent: 'now', kind: 'build', at: 12 },
+      b5: { parent: 'now', kind: 'build', at: 13 },
+    });
     mocks.listBin.mockResolvedValueOnce([{ sessionId: 'b4' }]);
     const runs = [
-      { kind: 'build', sessionId: 'b1b', chatId: 'c1', title: 'Build: x', state: 'running', why: '', phase: 'task', spec: '.claude/specs/x.md', cwd: dir, rounds: [{ line: 'Added it' }], needsYou: false },
-      { kind: 'build', sessionId: 'b2', chatId: 'gone', title: 'Build: y', state: 'done', why: 'you stopped it', rounds: [], needsYou: false },
+      {
+        kind: 'build',
+        sessionId: 'b1b',
+        chatId: 'c1',
+        title: 'Build: x',
+        state: 'running',
+        why: '',
+        phase: 'task',
+        spec: '.claude/specs/x.md',
+        cwd: dir,
+        rounds: [{ line: 'Added it' }],
+        needsYou: false,
+      },
+      {
+        kind: 'build',
+        sessionId: 'b2',
+        chatId: 'gone',
+        title: 'Build: y',
+        state: 'done',
+        why: 'you stopped it',
+        rounds: [],
+        needsYou: false,
+      },
     ];
-    const r = await call('GET', '/api/chat/spawned?session=now', undefined, { runs: () => runs } as unknown as Partial<RouteDeps>);
+    const r = await call('GET', '/api/chat/spawned?session=now', undefined, {
+      runs: () => runs,
+    } as unknown as Partial<RouteDeps>);
     mocks.listSpawned.mockResolvedValue({});
     rmSync(dir, { recursive: true });
     expect(r.json).toEqual([
@@ -190,16 +342,28 @@ describe('routes', () => {
     expect(buildCardState(undefined)).toBe('spec');
     expect(buildCardState(run({ phase: 'spec' }))).toBe('spec');
     expect(buildCardState(run({ phase: 'task' }))).toBe('running');
-    expect(buildCardState(run({ state: 'paused', why: 'Approve the spec: Build all', needsYou: true }))).toBe('approval');
+    expect(buildCardState(run({ state: 'paused', why: 'Approve the spec: Build all', needsYou: true }))).toBe(
+      'approval',
+    );
     expect(buildCardState(run({ state: 'paused', why: 'Needs you: a task is blocked', needsYou: true }))).toBe('needs');
     expect(buildCardState(run({ state: 'paused', why: 'Paused by you' }))).toBe('paused');
     expect(buildCardState(run({ state: 'done', why: 'all tasks done' }))).toBe('done');
   });
 
-  it('pages a saved sub-chat\'s events and answers 404 without a transcript', async () => {
+  it("pages a saved sub-chat's events and answers 404 without a transcript", async () => {
     mocks.savedEvents.mockResolvedValue(['a', 'b', 'c', 'd'].map((id) => ({ id, kind: 'user', text: id, at: 0 })));
-    expect((await call('GET', '/api/chat/subchat-events?session=kid&limit=2')).json).toEqual({ events: [{ id: 'c', kind: 'user', text: 'c', at: 0 }, { id: 'd', kind: 'user', text: 'd', at: 0 }], earlier: 2 });
-    expect((await call('GET', '/api/chat/subchat-events?session=kid&before=c&limit=5')).json.events.map((e: { id: string }) => e.id)).toEqual(['a', 'b']);
+    expect((await call('GET', '/api/chat/subchat-events?session=kid&limit=2')).json).toEqual({
+      events: [
+        { id: 'c', kind: 'user', text: 'c', at: 0 },
+        { id: 'd', kind: 'user', text: 'd', at: 0 },
+      ],
+      earlier: 2,
+    });
+    expect(
+      (await call('GET', '/api/chat/subchat-events?session=kid&before=c&limit=5')).json.events.map(
+        (e: { id: string }) => e.id,
+      ),
+    ).toEqual(['a', 'b']);
     expect((await call('GET', '/api/chat/subchat-events?session=kid&before=zz')).code).toBe(404);
     mocks.savedEvents.mockResolvedValue(null);
     expect((await call('GET', '/api/chat/subchat-events?session=gone')).code).toBe(404);
@@ -212,7 +376,11 @@ describe('routes', () => {
     expect(r.serveWeb).toHaveBeenCalled();
     expect([r.code, r.json.error]).toEqual([404, 'web client not built, run bun run dev or bun run build']);
     const none = await call('GET', '/api/git/status', undefined, { chats: () => new Map() });
-    expect([none.code, none.json, none.serveWeb.mock.calls.length]).toEqual([503, { error: 'The agent host is starting' }, 0]);
+    expect([none.code, none.json, none.serveWeb.mock.calls.length]).toEqual([
+      503,
+      { error: 'The agent host is starting' },
+      0,
+    ]);
     const page = await call('GET', '/', undefined, { chats: () => new Map() });
     expect(page.serveWeb).toHaveBeenCalled();
   });
@@ -220,7 +388,12 @@ describe('routes', () => {
   it('takes a command with no chat open, so a new chat can start', async () => {
     const handleCommand = vi.fn();
     const client = { send: vi.fn(), sendRaw: vi.fn(), view: 'gone' };
-    const r = await call('POST', '/api/cmd?cid=t&chat=gone', '{"type":"new_session"}', { chats: () => new Map(), lastViewed: () => '', streams: { get: () => client }, handleCommand });
+    const r = await call('POST', '/api/cmd?cid=t&chat=gone', '{"type":"new_session"}', {
+      chats: () => new Map(),
+      lastViewed: () => '',
+      streams: { get: () => client },
+      handleCommand,
+    });
     expect([r.code, r.json]).toEqual([200, { ok: true }]);
     expect(handleCommand).toHaveBeenCalledWith(client, { type: 'new_session' }, 'gone');
   });
@@ -233,7 +406,13 @@ describe('routes', () => {
   });
 
   describe('POST /api/jobs/start', () => {
-    const start = (deps: Partial<RouteDeps> = {}, repo = '/tmp/none') => call('POST', '/api/jobs/start', JSON.stringify({ jobId: 'j1', title: 'Fix the flaky test', repo, prompt: 'do it' }), deps);
+    const start = (deps: Partial<RouteDeps> = {}, repo = '/tmp/none') =>
+      call(
+        'POST',
+        '/api/jobs/start',
+        JSON.stringify({ jobId: 'j1', title: 'Fix the flaky test', repo, prompt: 'do it' }),
+        deps,
+      );
 
     describe('with a repo', () => {
       beforeEach(() => {
@@ -242,7 +421,11 @@ describe('routes', () => {
 
       it('answers 400 for an unknown account', async () => {
         mocks.isWorkspaceRepo.mockReturnValue(true);
-        const r = await call('POST', '/api/jobs/start', JSON.stringify({ jobId: 'j1', title: 't', repo: '/tmp/none', prompt: 'do it', account: 'x' }));
+        const r = await call(
+          'POST',
+          '/api/jobs/start',
+          JSON.stringify({ jobId: 'j1', title: 't', repo: '/tmp/none', prompt: 'do it', account: 'x' }),
+        );
         expect([r.code, r.json]).toEqual([400, { error: 'Unknown account' }]);
       });
 
@@ -250,7 +433,12 @@ describe('routes', () => {
         mocks.isWorkspaceRepo.mockReturnValue(true);
         const logged = vi.spyOn(accounts, 'loggedInAccounts').mockReturnValue(['main']);
         const req = vi.fn(async () => 'chat9');
-        const r = await call('POST', '/api/jobs/start', JSON.stringify({ jobId: 'j1', title: 't', repo: '/tmp/none', prompt: 'do it', account: 'alt' }), { host: { req }, runs: () => [] } as unknown as Partial<RouteDeps>);
+        const r = await call(
+          'POST',
+          '/api/jobs/start',
+          JSON.stringify({ jobId: 'j1', title: 't', repo: '/tmp/none', prompt: 'do it', account: 'alt' }),
+          { host: { req }, runs: () => [] } as unknown as Partial<RouteDeps>,
+        );
         logged.mockRestore();
         expect([r.code, r.json]).toEqual([400, { error: 'Account not logged in' }]);
         expect(req).not.toHaveBeenCalled();
@@ -264,7 +452,9 @@ describe('routes', () => {
 
       it('answers 409 while the job has an open run', async () => {
         mocks.isWorkspaceRepo.mockReturnValue(true);
-        const r = await start({ runs: () => [{ kind: 'job', jobId: 'j1', state: 'running' }] } as unknown as Partial<RouteDeps>);
+        const r = await start({
+          runs: () => [{ kind: 'job', jobId: 'j1', state: 'running' }],
+        } as unknown as Partial<RouteDeps>);
         expect([r.code, r.json]).toEqual([409, { error: 'The last run is still open' }]);
       });
 
@@ -272,7 +462,19 @@ describe('routes', () => {
         const root = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'jobs-')));
         const repo = path.join(root, 'repo');
         execFileSync('git', ['init', '-q', '-b', 'main', repo]);
-        execFileSync('git', ['-C', repo, '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '--allow-empty', '-m', 'init']);
+        execFileSync('git', [
+          '-C',
+          repo,
+          '-c',
+          'user.name=t',
+          '-c',
+          'user.email=t@t',
+          'commit',
+          '-q',
+          '--allow-empty',
+          '-m',
+          'init',
+        ]);
         mocks.isWorkspaceRepo.mockReturnValue(true);
         const req = vi.fn(async () => 'chat9');
         const r = await start({ host: { req }, runs: () => [] } as unknown as Partial<RouteDeps>, repo);
@@ -281,14 +483,41 @@ describe('routes', () => {
         const dir = path.join(root, '.tries', `repo-${r.json.branch.split('/')[1]}`);
         expect(existsSync(dir)).toBe(true);
         expect(execFileSync('git', ['-C', dir, 'branch', '--show-current']).toString().trim()).toBe(r.json.branch);
-        expect(req).toHaveBeenCalledWith({ op: 'job', cwd: dir, title: 'Fix the flaky test', prompt: 'do it', jobId: 'j1', branch: r.json.branch, repo, paseo: false });
+        expect(req).toHaveBeenCalledWith({
+          op: 'job',
+          cwd: dir,
+          title: 'Fix the flaky test',
+          prompt: 'do it',
+          jobId: 'j1',
+          branch: r.json.branch,
+          repo,
+          paseo: false,
+        });
         vi.spyOn(accounts, 'loggedInAccounts').mockReturnValueOnce(['main', 'alt']);
-        const picked = await call('POST', '/api/jobs/start', JSON.stringify({ jobId: 'j2', title: 'Other job', repo, prompt: 'do it', account: 'alt' }), { host: { req }, runs: () => [] } as unknown as Partial<RouteDeps>);
+        const picked = await call(
+          'POST',
+          '/api/jobs/start',
+          JSON.stringify({ jobId: 'j2', title: 'Other job', repo, prompt: 'do it', account: 'alt' }),
+          { host: { req }, runs: () => [] } as unknown as Partial<RouteDeps>,
+        );
         expect(req).toHaveBeenLastCalledWith(expect.objectContaining({ jobId: 'j2', account: 'alt' }));
         expect(picked.json.chatId).toBe('chat9');
-        await call('POST', '/api/jobs/start', JSON.stringify({ jobId: 'j3', title: 'Codex job', repo, prompt: 'do it', provider: 'codex' }), { host: { req }, runs: () => [] } as unknown as Partial<RouteDeps>);
+        await call(
+          'POST',
+          '/api/jobs/start',
+          JSON.stringify({ jobId: 'j3', title: 'Codex job', repo, prompt: 'do it', provider: 'codex' }),
+          { host: { req }, runs: () => [] } as unknown as Partial<RouteDeps>,
+        );
         expect(req).toHaveBeenLastCalledWith(expect.objectContaining({ jobId: 'j3', provider: 'codex' }));
-        expect((await call('POST', '/api/jobs/start', JSON.stringify({ jobId: 'j4', repo, prompt: 'do it', provider: 'gpt' }))).code).toBe(400);
+        expect(
+          (
+            await call(
+              'POST',
+              '/api/jobs/start',
+              JSON.stringify({ jobId: 'j4', repo, prompt: 'do it', provider: 'gpt' }),
+            )
+          ).code,
+        ).toBe(400);
         rmSync(root, { recursive: true, force: true });
       });
     });
@@ -308,11 +537,17 @@ describe('routes', () => {
     const of = vi.spyOn(registry, 'providerOf').mockImplementation((id) => chats[id!] ?? 'claude');
     const acct = vi.spyOn(accounts, 'chatAccount').mockImplementation((id) => (id === 'cl' ? 'alt' : undefined));
     const why = async (q: string) => (await call('GET', `/api/helpers?agents=1&${q}`)).json.why as string;
-    const r = { claude: await why('chat=cl'), codex: await why('chat=cx'), byProvider: await why('provider=codex'), openrouter: await call('GET', '/api/helpers?agents=1&chat=or') };
+    const r = {
+      claude: await why('chat=cl'),
+      codex: await why('chat=cx'),
+      byProvider: await why('provider=codex'),
+      openrouter: await call('GET', '/api/helpers?agents=1&chat=or'),
+    };
     of.mockRestore();
     acct.mockRestore();
     store.closeStore();
-    for (const f of ['usage.db', 'usage.db-wal', 'usage.db-shm']) rmSync(path.join(accounts.STATE_DIR, f), { force: true });
+    for (const f of ['usage.db', 'usage.db-wal', 'usage.db-shm'])
+      rmSync(path.join(accounts.STATE_DIR, f), { force: true });
     expect(r.claude).toStartWith('Claude Account 2 5-hour 20%');
     expect(r.codex).toStartWith('Codex 5-hour 70%');
     expect(r.byProvider).toStartWith('Codex 5-hour 70%');
@@ -322,7 +557,9 @@ describe('routes', () => {
   it('serves and toggles connectors through the chat provider strategy', async () => {
     const chats: Record<string, 'claude' | 'codex' | 'openrouter'> = { cx: 'codex', or: 'openrouter' };
     const of = vi.spyOn(registry, 'providerOf').mockImplementation((id) => chats[id!] ?? 'claude');
-    const groups = [{ label: 'ChatGPT apps', connectors: [{ id: 'gh', name: 'GitHub', status: 'connected', enabled: true }] }];
+    const groups = [
+      { label: 'ChatGPT apps', connectors: [{ id: 'gh', name: 'GitHub', status: 'connected', enabled: true }] },
+    ];
     const codex = registry.provider('codex').connectors!;
     const list = vi.spyOn(codex, 'list').mockResolvedValue(groups as never);
     const toggle = vi.spyOn(codex, 'toggle').mockResolvedValue(true);
@@ -356,7 +593,13 @@ describe('routes', () => {
     logged.mockRestore();
     codex.mockRestore();
     expect(r.code).toBe(200);
-    expect(r.json.accounts.map((a: { account: string; name: string; days: unknown[] }) => [a.account, a.name, a.days.length])).toEqual([['main', 'Personal', 3]]);
+    expect(
+      r.json.accounts.map((a: { account: string; name: string; days: unknown[] }) => [
+        a.account,
+        a.name,
+        a.days.length,
+      ]),
+    ).toEqual([['main', 'Personal', 3]]);
     expect(bad.code).toBe(400);
   });
 
@@ -369,12 +612,19 @@ describe('routes', () => {
     await call('POST', '/api/restart?full&timeout=5', undefined, { restart });
     const bad = await call('POST', '/api/restart?timeout=121', undefined, { restart });
     expect(plain.json).toEqual(waiting);
-    expect(restart.mock.calls).toEqual([[false, false, undefined], [true, true, undefined], [true, true, undefined], [false, true, 300_000]]);
+    expect(restart.mock.calls).toEqual([
+      [false, false, undefined],
+      [true, true, undefined],
+      [true, true, undefined],
+      [false, true, 300_000],
+    ]);
     expect(bad.code).toBe(400);
   });
 
   it('maps GET and DELETE /api/restart to the host status and cancel ops', async () => {
-    const req = vi.fn(async (r: { op: string }) => (r.op === 'restart_status' ? { restarting: true, waitingOn: [] } : { restarting: false }));
+    const req = vi.fn(async (r: { op: string }) =>
+      r.op === 'restart_status' ? { restarting: true, waitingOn: [] } : { restarting: false },
+    );
     const status = await call('GET', '/api/restart', undefined, { host: { req } as unknown as RouteDeps['host'] });
     const cancel = await call('DELETE', '/api/restart', undefined, { host: { req } as unknown as RouteDeps['host'] });
     expect(status.json).toEqual({ restarting: true, waitingOn: [] });

@@ -4,7 +4,11 @@ const STAMP = /^\[?\(?\d{1,2}:\d{2}(:\d{2})?\)?\]?$/;
 const NAME = /^\p{Lu}[\p{L}'.-]*(?: [\p{L}'.-]+){0,3}$/u;
 const HEADING = /^\W*(transcript|transkripsjon)\W*$/i;
 const count = (s: string) => s.split(/\s+/).filter(Boolean).length;
-const clean = (s: string) => s.replace(/^(?:#+|[-*•])\s+/, '').replace(/[*_]/g, '').trim();
+const clean = (s: string) =>
+  s
+    .replace(/^(?:#+|[-*•])\s+/, '')
+    .replace(/[*_]/g, '')
+    .trim();
 
 // Words per speaker after one label: "Name: text" lines, or a name line with the text on the lines after it.
 function tally(lines: string[], label: (i: number) => { name: string; rest: string } | null) {

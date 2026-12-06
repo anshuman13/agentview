@@ -34,19 +34,41 @@ export function Week({ meetings, facts, now }: { meetings: Meeting[]; facts: Fac
   const r = useMemo(() => weekReview({ meetings, facts, items }, now), [meetings, facts, items, now]);
   const byKey = useMemo(() => new Map(meetings.map((m) => [`${m.profile}:${m.id}`, m])), [meetings]);
   const markdown = () => {
-    const waiting = waitingByPerson(items, now, unanswered(briefs.filter((b) => filter === 'all' || b.profile === filter)));
-    const list = (title: string, rows: string[]) => (rows.length ? [`## ${title} (${rows.length})`, ...rows.map((x) => `- ${x}`), ''] : []);
+    const waiting = waitingByPerson(
+      items,
+      now,
+      unanswered(briefs.filter((b) => filter === 'all' || b.profile === filter)),
+    );
+    const list = (title: string, rows: string[]) =>
+      rows.length ? [`## ${title} (${rows.length})`, ...rows.map((x) => `- ${x}`), ''] : [];
     return [
       `# Week of ${dayLabel(r.start)}`,
       '',
       `${plural(r.meetings, 'meeting')}, ${hoursText(r.hours)} in meetings`,
       '',
-      ...list('Decisions', r.decisions.map((d) => `${d.text} (${meetingTitle(d.meeting)})`)),
-      ...list('New claims', r.claims.map((f) => text(f.text))),
-      ...list('Tasks done', r.done.map((i) => shownTitle(i))),
-      ...list('Open meeting actions', r.open.map((i) => shownTitle(i))),
-      ...list('Waiting on', waiting.flatMap((g) => g.rows.map((x) => `${g.name}: ${x.title} (${plural(x.days, 'day')})`))),
-    ].join('\n').trim();
+      ...list(
+        'Decisions',
+        r.decisions.map((d) => `${d.text} (${meetingTitle(d.meeting)})`),
+      ),
+      ...list(
+        'New claims',
+        r.claims.map((f) => text(f.text)),
+      ),
+      ...list(
+        'Tasks done',
+        r.done.map((i) => shownTitle(i)),
+      ),
+      ...list(
+        'Open meeting actions',
+        r.open.map((i) => shownTitle(i)),
+      ),
+      ...list(
+        'Waiting on',
+        waiting.flatMap((g) => g.rows.map((x) => `${g.name}: ${x.title} (${plural(x.days, 'day')})`)),
+      ),
+    ]
+      .join('\n')
+      .trim();
   };
   const [review, setReview] = useState(false);
   const copy = () => copyText(markdown(), 'Week copied');
@@ -54,27 +76,71 @@ export function Week({ meetings, facts, now }: { meetings: Meeting[]; facts: Fac
   return (
     <div className="mt-load">
       <div className="mt-log-bar mt-week-bar">
-        <span className="mt-load-share">Since {dayLabel(r.start)}: {plural(r.meetings, 'meeting')}, {hoursText(r.hours)}</span>
+        <span className="mt-load-share">
+          Since {dayLabel(r.start)}: {plural(r.meetings, 'meeting')}, {hoursText(r.hours)}
+        </span>
         <span className="mt-week-acts">
-          <Button icon="checklist" title="Done, slipped, stuck and waiting tasks" onClick={() => setReview(!review)}><span>{review ? 'Summary' : 'Review'}</span></Button>
-          <Button icon="copy" title="Copy the week as Markdown" onClick={copy}><span>Copy as Markdown</span></Button>
+          <Button icon="checklist" title="Done, slipped, stuck and waiting tasks" onClick={() => setReview(!review)}>
+            <span>{review ? 'Summary' : 'Review'}</span>
+          </Button>
+          <Button icon="copy" title="Copy the week as Markdown" onClick={copy}>
+            <span>Copy as Markdown</span>
+          </Button>
         </span>
       </div>
-      {review ? <Review now={now} /> : <>
-      <WeekGoals now={now} />
-      <Section title="Decisions" rows={r.decisions.map((d, i) => (
-        <ListRow size="nav" key={i} label={d.text} description={`${meetingTitle(d.meeting)} · ${when(d.at)}`} onClick={() => openMeeting(d.meeting)} tabIndex={0} />
-      ))} />
-      <Section title="New claims" rows={r.claims.map((f) => (
-        <ListRow size="nav" key={f.profile + f.id} label={text(f.text)} onClick={() => setView({ list: 'wiki', open: f.page_id ?? null, anchor: null })} tabIndex={0} />
-      ))} />
-      <Section title="Tasks done" rows={r.done.map((i) => <ListRow size="nav" key={i.profile + i.id} label={shownTitle(i)} />)} />
-      <Section title="Open meeting actions" rows={r.open.map((i) => {
-        const m = byKey.get(`${i.profile}:${i.meeting_id}`);
-        return <ListRow size="nav" key={i.profile + i.id} label={shownTitle(i)} description={m && meetingTitle(m)} onClick={() => m && openMeeting(m)} tabIndex={0} />;
-      })} />
-      {empty && <EmptyState look="line" size="sm" icon="calendar" area="meetings" title="Nothing this week yet" />}
-      </>}
+      {review ? (
+        <Review now={now} />
+      ) : (
+        <>
+          <WeekGoals now={now} />
+          <Section
+            title="Decisions"
+            rows={r.decisions.map((d, i) => (
+              <ListRow
+                size="nav"
+                key={i}
+                label={d.text}
+                description={`${meetingTitle(d.meeting)} · ${when(d.at)}`}
+                onClick={() => openMeeting(d.meeting)}
+                tabIndex={0}
+              />
+            ))}
+          />
+          <Section
+            title="New claims"
+            rows={r.claims.map((f) => (
+              <ListRow
+                size="nav"
+                key={f.profile + f.id}
+                label={text(f.text)}
+                onClick={() => setView({ list: 'wiki', open: f.page_id ?? null, anchor: null })}
+                tabIndex={0}
+              />
+            ))}
+          />
+          <Section
+            title="Tasks done"
+            rows={r.done.map((i) => <ListRow size="nav" key={i.profile + i.id} label={shownTitle(i)} />)}
+          />
+          <Section
+            title="Open meeting actions"
+            rows={r.open.map((i) => {
+              const m = byKey.get(`${i.profile}:${i.meeting_id}`);
+              return (
+                <ListRow
+                  size="nav"
+                  key={i.profile + i.id}
+                  label={shownTitle(i)}
+                  description={m && meetingTitle(m)}
+                  onClick={() => m && openMeeting(m)}
+                  tabIndex={0}
+                />
+              );
+            })}
+          />
+          {empty && <EmptyState look="line" size="sm" icon="calendar" area="meetings" title="Nothing this week yet" />}
+        </>
+      )}
     </div>
   );
 }

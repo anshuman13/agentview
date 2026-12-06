@@ -5,12 +5,18 @@ import { jobOf, track } from './Deploy';
 const job = { id: 'j1', lines: ['start'], done: false, ok: false, url: '' };
 const reply = (body: unknown) => Promise.resolve({ json: () => Promise.resolve(body) });
 
-afterEach(() => { vi.useRealTimers(); unstubAllGlobals(); });
+afterEach(() => {
+  vi.useRealTimers();
+  unstubAllGlobals();
+});
 
 describe('track', () => {
   it('keeps polling the job without a mounted pane and stops when it is done', async () => {
     vi.useFakeTimers();
-    const fetch = vi.fn().mockReturnValueOnce(reply({ ...job, lines: ['start', 'build'] })).mockReturnValueOnce(reply({ ...job, lines: ['start', 'build', 'live'], done: true, ok: true }));
+    const fetch = vi
+      .fn()
+      .mockReturnValueOnce(reply({ ...job, lines: ['start', 'build'] }))
+      .mockReturnValueOnce(reply({ ...job, lines: ['start', 'build', 'live'], done: true, ok: true }));
     stubGlobal('fetch', fetch);
     track('/w/app', job, 10);
     await advanceTimersByTimeAsync(10);

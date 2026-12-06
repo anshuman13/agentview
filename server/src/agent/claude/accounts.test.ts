@@ -8,7 +8,18 @@ const dir = (process.env.AGENTVIEW_LIMITS_DIR ??= mkdtempSync(path.join(os.tmpdi
 const HOME = `${os.homedir()}/workspace_personal/app`;
 const WORK = `${os.homedir()}/workspace/app`;
 
-const { freshAccount, isLimited, loggedIn, loggedInAccounts, markLimited, otherAccount, overageUntil, rememberAccount, reopenAccount, verifyLimit } = await import('./accounts.js');
+const {
+  freshAccount,
+  isLimited,
+  loggedIn,
+  loggedInAccounts,
+  markLimited,
+  otherAccount,
+  overageUntil,
+  rememberAccount,
+  reopenAccount,
+  verifyLimit,
+} = await import('./accounts.js');
 
 describe('accounts', () => {
   it('falls back to the second account only once it is logged in and has usage left', () => {
@@ -58,8 +69,12 @@ describe('accounts', () => {
   it('counts extra usage as hitting the limit', () => {
     expect(overageUntil({ type: 'rate_limit_event', rate_limit_info: { isUsingOverage: false } })).toBe(null);
     expect(overageUntil({ type: 'assistant' })).toBe(null);
-    expect(overageUntil({ type: 'rate_limit_event', rate_limit_info: { isUsingOverage: true, resetsAt: 1_900_000_000 } })).toBe(1_900_000_000_000);
-    expect(overageUntil({ type: 'rate_limit_event', rate_limit_info: { overageInUse: true } }, 1000)).toBe(1000 + 5 * 3600_000);
+    expect(
+      overageUntil({ type: 'rate_limit_event', rate_limit_info: { isUsingOverage: true, resetsAt: 1_900_000_000 } }),
+    ).toBe(1_900_000_000_000);
+    expect(overageUntil({ type: 'rate_limit_event', rate_limit_info: { overageInUse: true } }, 1000)).toBe(
+      1000 + 5 * 3600_000,
+    );
   });
 
   it('keeps limits another process wrote', () => {
@@ -71,7 +86,9 @@ describe('accounts', () => {
 
   it('clears a limit mark only when live usage shows every window under 100%', async () => {
     const soon = Date.now() + 3600_000;
-    const usage = (five: number, week: number) => ({ rate_limits: { five_hour: { utilization: five }, seven_day: { utilization: week } } });
+    const usage = (five: number, week: number) => ({
+      rate_limits: { five_hour: { utilization: five }, seven_day: { utilization: week } },
+    });
     markLimited('main', soon);
     const fail = vi.fn(async () => Promise.reject(new Error('timed out')));
     expect(await verifyLimit('main', fail)).toBe(true);
@@ -81,7 +98,11 @@ describe('accounts', () => {
     markLimited('alt', soon);
     expect(await verifyLimit('alt', async () => usage(100, 20))).toBe(true);
     setSystemTime(Date.now() + 6 * 60_000);
-    expect(await verifyLimit('alt', async () => ({ rate_limits: { ...usage(10, 20).rate_limits, seven_day_opus: { utilization: 100 } } }))).toBe(true);
+    expect(
+      await verifyLimit('alt', async () => ({
+        rate_limits: { ...usage(10, 20).rate_limits, seven_day_opus: { utilization: 100 } },
+      })),
+    ).toBe(true);
     setSystemTime(Date.now() + 6 * 60_000);
     expect(await verifyLimit('alt', free)).toBe(false);
     expect(isLimited('alt')).toBe(false);

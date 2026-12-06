@@ -1,6 +1,13 @@
 import os from 'node:os';
 import path from 'node:path';
-import { ATTENTION_LABEL, type AttentionItem, type AttentionKind, type DeployStatus, type GitStatus, type PullRequest } from '../../../shared/protocol.js';
+import {
+  ATTENTION_LABEL,
+  type AttentionItem,
+  type AttentionKind,
+  type DeployStatus,
+  type GitStatus,
+  type PullRequest,
+} from '../../../shared/protocol.js';
 import { listIssues, listPrs, type Issue } from './github.js';
 import { gitStatus } from '../workspace/git.js';
 import { deployWatch } from './deploy.js';
@@ -15,7 +22,10 @@ const STALE_AFTER = 2 * 24 * 60 * 60_000;
 const FORGET = 7 * 24 * 60 * 60_000;
 const LAST = new Set<AttentionKind>(['review', 'stale']);
 
-function promptFor(kind: Exclude<AttentionKind, 'commit' | 'deploy'>, p: { number: number; title: string; url: string; branch?: string }) {
+function promptFor(
+  kind: Exclude<AttentionKind, 'commit' | 'deploy'>,
+  p: { number: number; title: string; url: string; branch?: string },
+) {
   const n = p.number;
   const ref = `#${n} "${p.title}" (${p.url})`;
   switch (kind) {
@@ -37,14 +47,35 @@ function promptFor(kind: Exclude<AttentionKind, 'commit' | 'deploy'>, p: { numbe
 export function itemsFor(cwd: string, prs: PullRequest[], issues: Issue[], now = Date.now()): AttentionItem[] {
   const repo = path.basename(cwd);
   const out: AttentionItem[] = [];
-  const add = (kind: Exclude<AttentionKind, 'commit' | 'deploy'>, p: { number: number; title: string; url: string; branch?: string; sha?: string }) =>
-    out.push({ id: `${kind}:${p.url}`, kind, repo, cwd, number: p.number, title: p.title, url: p.url, since: now, prompt: promptFor(kind, p), sha: p.sha });
+  const add = (
+    kind: Exclude<AttentionKind, 'commit' | 'deploy'>,
+    p: { number: number; title: string; url: string; branch?: string; sha?: string },
+  ) =>
+    out.push({
+      id: `${kind}:${p.url}`,
+      kind,
+      repo,
+      cwd,
+      number: p.number,
+      title: p.title,
+      url: p.url,
+      since: now,
+      prompt: promptFor(kind, p),
+      sha: p.sha,
+    });
   for (const p of prs) {
     if (p.mine && p.checks === 'failure') add('ci', p);
     if (p.mine && p.review === 'CHANGES_REQUESTED') add('changes', p);
     if (p.reviewRequested && !p.mine) add('review', p);
-    if (p.mine && !p.draft && p.review === 'APPROVED' && (p.checks === 'success' || p.checks === 'none')) add('ready', p);
-    if (p.mine && !p.draft && !['APPROVED', 'CHANGES_REQUESTED'].includes(p.review) && now - Date.parse(p.updatedAt) > STALE_AFTER) add('stale', p);
+    if (p.mine && !p.draft && p.review === 'APPROVED' && (p.checks === 'success' || p.checks === 'none'))
+      add('ready', p);
+    if (
+      p.mine &&
+      !p.draft &&
+      !['APPROVED', 'CHANGES_REQUESTED'].includes(p.review) &&
+      now - Date.parse(p.updatedAt) > STALE_AFTER
+    )
+      add('stale', p);
   }
   for (const i of issues) add('issue', i);
   return out;
@@ -60,7 +91,18 @@ export function commitItem(e: Edited, status: GitStatus, now = Date.now()): Atte
   const n = status.files.length;
   const title = `${n} changed file${n === 1 ? '' : 's'} on ${status.branch || 'detached HEAD'}`;
   const prompt = `There are uncommitted changes in ${repo} (${title}) from an earlier chat. Run \`git status\` and \`git diff\`, review them and propose a commit message. Do not commit until I confirm.`;
-  return { id: `commit:${e.cwd}`, kind: 'commit', repo, cwd: e.cwd, number: 0, title, url: '', since: now, prompt, chatId: e.chatId };
+  return {
+    id: `commit:${e.cwd}`,
+    kind: 'commit',
+    repo,
+    cwd: e.cwd,
+    number: 0,
+    title,
+    url: '',
+    since: now,
+    prompt,
+    chatId: e.chatId,
+  };
 }
 
 // The newest deployment of an environment ended in failure or error. Pending and inactive ones are left alone.
@@ -73,7 +115,17 @@ export function deployItems(cwd: string, d: DeployStatus, now = Date.now()): Att
       const sha = l.sha.slice(0, 7);
       const back = e.rollbackTo ? ` or roll back to ${e.rollbackTo.sha.slice(0, 7)}` : '';
       const prompt = `The latest deployment of ${d.app} to ${e.label} failed: ${l.description || l.state} (${l.url}), commit ${sha} by ${l.by}. Read the deploy log at that URL, compare with the deployed commit, and tell me whether to fix forward${back}. Do not deploy or roll back yourself.`;
-      return { id: `deploy:${d.repo}:${e.name}:${l.id}`, kind: 'deploy' as const, repo, cwd, number: 0, title: `${e.label}: ${l.description || l.state} (${sha})`, url: l.url, since: now, prompt };
+      return {
+        id: `deploy:${d.repo}:${e.name}:${l.id}`,
+        kind: 'deploy' as const,
+        repo,
+        cwd,
+        number: 0,
+        title: `${e.label}: ${l.description || l.state} (${sha})`,
+        url: l.url,
+        since: now,
+        prompt,
+      };
     });
 }
 
@@ -101,9 +153,11 @@ let saving: Promise<void> = Promise.resolve();
 
 // One write at a time, so a slow write never lands after a newer one.
 function save() {
-  saving = saving.catch(() => {}).then(async () => {
-    await writeJson(FILE, { seen: Object.fromEntries(seen), dismissed: [...dismissed], autofix } satisfies Saved);
-  });
+  saving = saving
+    .catch(() => {})
+    .then(async () => {
+      await writeJson(FILE, { seen: Object.fromEntries(seen), dismissed: [...dismissed], autofix } satisfies Saved);
+    });
   return saving;
 }
 
@@ -128,7 +182,9 @@ export function merge(found: AttentionItem[], now = Date.now()) {
   for (const id of seen.keys()) if (!current.has(id) && now - (seen.get(id) ?? 0) > FORGET) seen.delete(id);
   // A dismissal outlives a missed poll; it goes when the item has been gone for the forget period.
   for (const id of dismissed) if (!current.has(id) && !seen.has(id)) dismissed.delete(id);
-  items = [...current.values()].filter((it) => !dismissed.has(it.id)).sort((a, b) => Number(LAST.has(a.kind)) - Number(LAST.has(b.kind)) || b.since - a.since);
+  items = [...current.values()]
+    .filter((it) => !dismissed.has(it.id))
+    .sort((a, b) => Number(LAST.has(a.kind)) - Number(LAST.has(b.kind)) || b.since - a.since);
   return fresh;
 }
 
@@ -140,11 +196,17 @@ export async function loadFixes(file = FIXES) {
 
 // One fix chat per failing head commit; the commit to chat map is kept in autofix.json. The autofix key in attention.json
 // lists repo names, an empty list means every repo, false or missing turns it off.
-export async function fixCi(list: AttentionItem[], repos: string[] | false, fix: (item: AttentionItem) => Promise<string>, started = fixes) {
+export async function fixCi(
+  list: AttentionItem[],
+  repos: string[] | false,
+  fix: (item: AttentionItem) => Promise<string>,
+  started = fixes,
+) {
   if (repos === false) return;
   for (const it of list) {
     if (it.kind !== 'ci' || !it.sha) continue;
-    if (!started.has(it.sha) && (!repos.length || repos.includes(it.repo))) started.set(it.sha, await fix(it).catch(() => ''));
+    if (!started.has(it.sha) && (!repos.length || repos.includes(it.repo)))
+      started.set(it.sha, await fix(it).catch(() => ''));
     it.fixing = started.get(it.sha) || undefined;
   }
 }
@@ -183,9 +245,13 @@ async function poll(src: Sources) {
   if (fixer) {
     const before = fixes.size;
     await fixCi(items, autofix, fixer);
-    if (fixes.size !== before) await writeJson(FIXES, Object.fromEntries([...fixes].filter(([, chat]) => chat))).catch(() => {});
+    if (fixes.size !== before)
+      await writeJson(FIXES, Object.fromEntries([...fixes].filter(([, chat]) => chat))).catch(() => {});
   }
-  if (seeded) for (const it of fresh) if (!dismissed.has(it.id)) post(`${ATTENTION_LABEL[it.kind]} in ${it.repo}`, it.number ? `#${it.number}` : it.repo, it.title);
+  if (seeded)
+    for (const it of fresh)
+      if (!dismissed.has(it.id))
+        post(`${ATTENTION_LABEL[it.kind]} in ${it.repo}`, it.number ? `#${it.number}` : it.repo, it.title);
   seeded = true;
   await save().catch(() => {});
   onChange(items);

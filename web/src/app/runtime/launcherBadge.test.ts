@@ -20,5 +20,4 @@ describe('createBadgeSender', () => {
     send(0, true);
     expect(invoke).toHaveBeenCalledTimes(4);
   });
-
 });

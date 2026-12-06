@@ -17,8 +17,11 @@ import { isPortfolioShown, setPortfolioShown } from '../../finance/usePortfolioS
 const KIND_LABEL = { task: 'Task', meeting: 'Meeting', wiki: 'Wiki', claim: 'Claim', job: 'Job' };
 
 export function itemMeta(i: PaletteItem) {
-  const when = i.at == null ? '' : new Date(i.at).toDateString() === new Date().toDateString() ? clock(i.at) : ago(i.at);
-  return [i.said ? 'Transcript' : KIND_LABEL[i.kind], i.profile === 'work' ? 'Work' : 'Personal', i.state ?? when].filter(Boolean).join(' · ');
+  const when =
+    i.at == null ? '' : new Date(i.at).toDateString() === new Date().toDateString() ? clock(i.at) : ago(i.at);
+  return [i.said ? 'Transcript' : KIND_LABEL[i.kind], i.profile === 'work' ? 'Work' : 'Personal', i.state ?? when]
+    .filter(Boolean)
+    .join(' · ');
 }
 
 export function openItem(i: PaletteItem) {
@@ -50,23 +53,20 @@ export function perform(id: string) {
   } else if (kind === 'model') {
     rememberModel(getState().session.provider, arg);
     send({ type: 'set_model', model: arg });
-  }
-  else if (kind === 'effort') send({ type: 'set_effort', effort: arg });
+  } else if (kind === 'effort') send({ type: 'set_effort', effort: arg });
   else if (kind === 'mode') send({ type: 'set_permission_mode', mode: arg });
   else if (id === 'newChat') newChat();
   else if (kind === 'newChat') {
     const p = appSettings.get().providers.find((o) => o.id === arg);
     if (p?.enabled) newChat({ provider: p.id });
     else notice(p?.note ?? 'That provider is not available');
-  }
-  else if (id === 'forkChat') forkChat();
+  } else if (id === 'forkChat') forkChat();
   else if (id === 'compact') send({ type: 'prompt', text: '/compact' });
   else if (id === 'review') send({ type: 'set_review', on: !getState().session.review });
   else if (id === 'spec') {
     send({ type: 'set_permission_mode', mode: startModeFor('plan', getState().session.provider)! });
     window.dispatchEvent(new CustomEvent('agentview:insert', { detail: { text: specPrompt('') } }));
-  }
-  else if (id === 'stop') send({ type: 'interrupt' });
+  } else if (id === 'stop') send({ type: 'interrupt' });
   else if (id === 'restart') send({ type: 'restart' });
   else if (id === 'file') setUi({ switcherOpen: true });
   else if (id === 'repo') setUi({ repoPicker: true });
@@ -75,7 +75,6 @@ export function perform(id: string) {
   else if (id === 'finance:personal') {
     setUi({ finance: { symbol: null, view: 'personal' } });
     command('page:finance');
-  }
-  else if (id === 'shortcuts') window.dispatchEvent(new Event('agentview:shortcuts'));
+  } else if (id === 'shortcuts') window.dispatchEvent(new Event('agentview:shortcuts'));
   window.dispatchEvent(new CustomEvent('agentview:command', { detail: { id } }));
 }

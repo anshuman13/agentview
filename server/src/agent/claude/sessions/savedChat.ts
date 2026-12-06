@@ -24,7 +24,11 @@ export async function savedEvents(id: string): Promise<ChatEvent[] | null> {
   const raw = await entries(id);
   if (!raw) return null;
   const cwd = raw.find((e) => typeof e?.cwd === 'string')?.cwd ?? '';
-  const [msgs, sub, wf] = await Promise.all([sessionMessages(id, cwd, raw), subagentMessages(cwd, id), workflowAgents(cwd, id)]);
+  const [msgs, sub, wf] = await Promise.all([
+    sessionMessages(id, cwd, raw),
+    subagentMessages(cwd, id),
+    workflowAgents(cwd, id),
+  ]);
   return historyFrom(msgs, sub.subs, wf.runs).events;
 }
 
@@ -33,7 +37,12 @@ const commits = new Map<string, { sig: string; commit: Commit | null }>();
 // The first commit the chat made. Kept until the transcript changes.
 export async function firstCommit(id: string) {
   const file = claudeTranscript(id);
-  const sig = file ? await stat(file).then((s) => `${s.size}:${s.mtimeMs}`, () => '') : '';
+  const sig = file
+    ? await stat(file).then(
+        (s) => `${s.size}:${s.mtimeMs}`,
+        () => '',
+      )
+    : '';
   if (!sig) return null;
   const hit = commits.get(id);
   if (hit?.sig === sig) return hit.commit;
@@ -47,7 +56,12 @@ export function commitIn(raw: any[]): Commit | null {
   for (const e of raw) {
     if (!Array.isArray(e?.message?.content)) continue;
     for (const b of e.message.content) {
-      if (e.type === 'assistant' && b?.type === 'tool_use' && /\bgit\b[^\n]*\bcommit\b/.test(String(b.input?.command ?? ''))) commits.add(b.id);
+      if (
+        e.type === 'assistant' &&
+        b?.type === 'tool_use' &&
+        /\bgit\b[^\n]*\bcommit\b/.test(String(b.input?.command ?? ''))
+      )
+        commits.add(b.id);
       if (e.type !== 'user' || b?.type !== 'tool_result' || !commits.has(b.tool_use_id) || b.is_error) continue;
       const c = commitOf(toolResultText(b));
       if (c) return c;

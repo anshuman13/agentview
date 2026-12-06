@@ -15,7 +15,10 @@ type Recognition = {
 };
 
 export function recognizer() {
-  const w = window as unknown as { SpeechRecognition?: new () => Recognition; webkitSpeechRecognition?: new () => Recognition };
+  const w = window as unknown as {
+    SpeechRecognition?: new () => Recognition;
+    webkitSpeechRecognition?: new () => Recognition;
+  };
   return w.SpeechRecognition ?? w.webkitSpeechRecognition;
 }
 
@@ -23,7 +26,17 @@ const HOLD_MS = 400;
 const ERROR_MS = 7000;
 
 // With onSubmit it is the round Talk button: when dictation ends with words heard, onSubmit sends them.
-export function Voice({ onText, onSubmit, onListen, autoStart }: { onText: (text: string, final: boolean) => void; onSubmit?: () => void; onListen?: (on: boolean) => void; autoStart?: number }) {
+export function Voice({
+  onText,
+  onSubmit,
+  onListen,
+  autoStart,
+}: {
+  onText: (text: string, final: boolean) => void;
+  onSubmit?: () => void;
+  onListen?: (on: boolean) => void;
+  autoStart?: number;
+}) {
   const [listening, setListening] = useState(false);
   const [error, setError] = useState('');
   const rec = useRef<Recognition | null>(null);
@@ -33,9 +46,17 @@ export function Voice({ onText, onSubmit, onListen, autoStart }: { onText: (text
   const stopped = useRef(false);
 
   const begin = useRef<() => void>(undefined);
-  useEffect(() => () => { stopped.current = true; rec.current?.stop(); }, []);
+  useEffect(
+    () => () => {
+      stopped.current = true;
+      rec.current?.stop();
+    },
+    [],
+  );
   useEffect(() => handlers.current.onListen?.(listening), [listening]);
-  useEffect(() => { if (autoStart && !rec.current) begin.current?.(); }, [autoStart]);
+  useEffect(() => {
+    if (autoStart && !rec.current) begin.current?.();
+  }, [autoStart]);
   useEffect(() => {
     if (!error) return;
     const t = setTimeout(() => setError(''), ERROR_MS);
@@ -62,22 +83,39 @@ export function Voice({ onText, onSubmit, onListen, autoStart }: { onText: (text
       let began = 0;
       r.onresult = (e) => {
         const rest = Array.from(e.results).slice(done);
-        pending = rest.map((x) => x[0].transcript).join('').trim();
+        pending = rest
+          .map((x) => x[0].transcript)
+          .join('')
+          .trim();
         const final = rest.every((x) => x.isFinal);
         if (final) done = e.results.length;
         if (pending) said = true;
         handlers.current.onText(pending, final);
-        if (final) { heard += pending; pending = ''; }
+        if (final) {
+          heard += pending;
+          pending = '';
+        }
       };
-      r.onerror = (e) => { code = e.error; };
+      r.onerror = (e) => {
+        code = e.error;
+      };
       r.onend = () => {
-        if (pending) { handlers.current.onText(pending, true); heard += pending; }
+        if (pending) {
+          handlers.current.onText(pending, true);
+          heard += pending;
+        }
         const ms = Date.now() - began;
         quick = said || ms >= MIN_MS ? 0 : quick + 1;
         if (voiceResumes({ error: code, stopped: stopped.current, quick }) && listen()) return;
         const spoke = !!heard.trim();
         if (spoke) handlers.current.onSubmit?.();
-        const message = voiceEnded({ error: code, heard: spoke, ms: stopped.current ? Date.now() - first : ms, mac: /Macintosh/.test(navigator.userAgent), stopped: stopped.current });
+        const message = voiceEnded({
+          error: code,
+          heard: spoke,
+          ms: stopped.current ? Date.now() - first : ms,
+          mac: /Macintosh/.test(navigator.userAgent),
+          stopped: stopped.current,
+        });
         if (message) setError(message);
         rec.current = null;
         setListening(false);
@@ -99,29 +137,49 @@ export function Voice({ onText, onSubmit, onListen, autoStart }: { onText: (text
     setListening(true);
   };
   begin.current = start;
-  const stop = () => { stopped.current = true; rec.current?.stop(); };
+  const stop = () => {
+    stopped.current = true;
+    rec.current?.stop();
+  };
 
   return (
     <>
-    <IconButton
-      toolbar
-      className={`voice${onSubmit ? ' cp-talk' : ''}${error ? ' error' : ''}`}
-      icon={onSubmit ? (listening ? 'debug-stop' : 'unmute') : listening ? 'mic-filled' : 'mic'}
-      label={error || (listening ? 'Stop and send' : onSubmit ? 'Talk (click, or hold to talk)' : 'Dictate (click, or hold to talk)')}
-      on={listening}
-      onPointerDown={(e) => {
-        if (e.button !== 0) return;
-        if (rec.current) { stop(); pressed.current = 0; return; }
-        pressed.current = Date.now();
-        start();
-      }}
-      onPointerUp={() => {
-        if (pressed.current && Date.now() - pressed.current > HOLD_MS) stop();
-        pressed.current = 0;
-      }}
-      onClick={(e) => { if (e.detail === 0) (rec.current ? stop : start)(); }}
-    />
-    {error && <div className="as-snack" role="alert">{error}</div>}
+      <IconButton
+        toolbar
+        className={`voice${onSubmit ? ' cp-talk' : ''}${error ? ' error' : ''}`}
+        icon={onSubmit ? (listening ? 'debug-stop' : 'unmute') : listening ? 'mic-filled' : 'mic'}
+        label={
+          error ||
+          (listening
+            ? 'Stop and send'
+            : onSubmit
+              ? 'Talk (click, or hold to talk)'
+              : 'Dictate (click, or hold to talk)')
+        }
+        on={listening}
+        onPointerDown={(e) => {
+          if (e.button !== 0) return;
+          if (rec.current) {
+            stop();
+            pressed.current = 0;
+            return;
+          }
+          pressed.current = Date.now();
+          start();
+        }}
+        onPointerUp={() => {
+          if (pressed.current && Date.now() - pressed.current > HOLD_MS) stop();
+          pressed.current = 0;
+        }}
+        onClick={(e) => {
+          if (e.detail === 0) (rec.current ? stop : start)();
+        }}
+      />
+      {error && (
+        <div className="as-snack" role="alert">
+          {error}
+        </div>
+      )}
     </>
   );
 }

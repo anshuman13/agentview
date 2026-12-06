@@ -16,7 +16,9 @@ const CLAUDE_DIR = process.env.CLAUDE_CONFIG_DIR!;
 
 describe('context tokens', () => {
   it('adds fresh, cached and newly cached input tokens', () => {
-    expect(contextFrom({ input_tokens: 10, cache_read_input_tokens: 200_000, cache_creation_input_tokens: 5_000 })).toBe(205_010);
+    expect(
+      contextFrom({ input_tokens: 10, cache_read_input_tokens: 200_000, cache_creation_input_tokens: 5_000 }),
+    ).toBe(205_010);
     expect(contextFrom({ input_tokens: 0 })).toBeNull();
     expect(contextFrom(undefined)).toBeNull();
   });
@@ -28,10 +30,25 @@ describe('transcript sync', () => {
   let n = 0;
   const line = (sessionId: string, type: 'user' | 'assistant', text: string, parent: string | null) => {
     const uuid = `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`;
-    const message = type === 'user' ? { role: 'user', content: text } : { role: 'assistant', content: [{ type: 'text', text }] };
-    return { uuid, text: JSON.stringify({ type, uuid, parentUuid: parent, sessionId, cwd, isSidechain: false, timestamp: new Date(1_800_000_000_000 + n * 1000).toISOString(), message }) + '\n' };
+    const message =
+      type === 'user' ? { role: 'user', content: text } : { role: 'assistant', content: [{ type: 'text', text }] };
+    return {
+      uuid,
+      text:
+        JSON.stringify({
+          type,
+          uuid,
+          parentUuid: parent,
+          sessionId,
+          cwd,
+          isSidechain: false,
+          timestamp: new Date(1_800_000_000_000 + n * 1000).toISOString(),
+          message,
+        }) + '\n',
+    };
   };
-  const texts = (s: AgentSession) => s.state.events.flatMap((e) => (e.kind === 'user' || e.kind === 'assistant' ? [e.text] : []));
+  const texts = (s: AgentSession) =>
+    s.state.events.flatMap((e) => (e.kind === 'user' || e.kind === 'assistant' ? [e.text] : []));
   async function setup() {
     mkdirSync(dir, { recursive: true });
     const sessionId = `11111111-2222-4333-8444-${String(++n).padStart(12, '0')}`;
@@ -43,7 +60,10 @@ describe('transcript sync', () => {
     await s.loadHistory();
     const sent: ServerMessage[] = [];
     s.onMessage((m) => sent.push(m));
-    const sync = () => (s.driver as unknown as { watcher: { syncTranscript: (own: boolean) => Promise<void> } }).watcher.syncTranscript(false);
+    const sync = () =>
+      (s.driver as unknown as { watcher: { syncTranscript: (own: boolean) => Promise<void> } }).watcher.syncTranscript(
+        false,
+      );
     return { s, sessionId, file, last: b.uuid, sent, sync };
   }
 
@@ -106,18 +126,33 @@ describe('transcript sync', () => {
     await sync();
     expect(sent).toEqual([]);
     mkdirSync(wf, { recursive: true });
-    writeFileSync(journal, JSON.stringify({ type: 'started', key: 'k1', agentId: 'a1', label: 'impl', phase: 'build' }) + '\n');
+    writeFileSync(
+      journal,
+      JSON.stringify({ type: 'started', key: 'k1', agentId: 'a1', label: 'impl', phase: 'build' }) + '\n',
+    );
     await sync();
     expect(sent).toEqual([]);
     s.pushEvent({ id: 'w1', kind: 'tool_use', name: 'Workflow', input: { name: 'ship' }, summary: '', at: 1 });
-    s.pushEvent({ id: 'w1:r', kind: 'tool_result', toolUseId: 'w1', text: 'Started.\nRun ID: wf_live', isError: false, at: 2 });
+    s.pushEvent({
+      id: 'w1:r',
+      kind: 'tool_result',
+      toolUseId: 'w1',
+      text: 'Started.\nRun ID: wf_live',
+      isError: false,
+      at: 2,
+    });
     sent.length = 0;
     release.mockClear();
     await sync();
     expect(sent.filter((m) => m.type === 'init')).toEqual([]);
     expect(sent.map((m) => m.type === 'event' && m.event.id)).toEqual(['wf_live:k1', 'wf_live:k1:agent']);
     expect(s.eventById('wf_live:k1:agent')).toMatchObject({ status: 'running', group: 'ship' });
-    const step = { type: 'user', uuid: 'u-step', timestamp: new Date(1_800_000_100_000).toISOString(), message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 't1', content: 'ok' }] } };
+    const step = {
+      type: 'user',
+      uuid: 'u-step',
+      timestamp: new Date(1_800_000_100_000).toISOString(),
+      message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 't1', content: 'ok' }] },
+    };
     writeFileSync(path.join(wf, 'agent-a1.jsonl'), JSON.stringify(step) + '\n');
     appendFileSync(journal, JSON.stringify({ type: 'result', key: 'k1', agentId: 'a1', result: 'Built' }) + '\n');
     sent.length = 0;
@@ -131,19 +166,44 @@ describe('transcript sync', () => {
     expect(sent).toEqual([]);
     expect(s.state.events.filter(stepId)).toHaveLength(1);
     const { runs } = await workflowAgents(cwd, sessionId);
-    const msg = (uuid: string, type: string, content: unknown) => ({ type, uuid, session_id: 's', parent_tool_use_id: null, timestamp: new Date(1_800_000_000_000).toISOString(), message: { content } }) as never;
-    const rebuilt = historyFrom([msg('a', 'assistant', [{ type: 'tool_use', id: 'w1', name: 'Workflow', input: { name: 'ship' } }]), msg('r', 'user', [{ type: 'tool_result', tool_use_id: 'w1', content: 'Run ID: wf_live' }])], {}, runs).events;
+    const msg = (uuid: string, type: string, content: unknown) =>
+      ({
+        type,
+        uuid,
+        session_id: 's',
+        parent_tool_use_id: null,
+        timestamp: new Date(1_800_000_000_000).toISOString(),
+        message: { content },
+      }) as never;
+    const rebuilt = historyFrom(
+      [
+        msg('a', 'assistant', [{ type: 'tool_use', id: 'w1', name: 'Workflow', input: { name: 'ship' } }]),
+        msg('r', 'user', [{ type: 'tool_result', tool_use_id: 'w1', content: 'Run ID: wf_live' }]),
+      ],
+      {},
+      runs,
+    ).events;
     expect(rebuilt.filter(stepId).map((e) => e.id)).toEqual(['u-step:0']);
   });
 });
 
 describe('history', () => {
-  const msg = (type: string, content: unknown, extra: object = {}) => ({ type, uuid: 'u', session_id: 's', parent_tool_use_id: null, timestamp: '2026-10-15T10:00:00Z', message: { content, ...extra } }) as never;
+  const msg = (type: string, content: unknown, extra: object = {}) =>
+    ({
+      type,
+      uuid: 'u',
+      session_id: 's',
+      parent_tool_use_id: null,
+      timestamp: '2026-10-15T10:00:00Z',
+      message: { content, ...extra },
+    }) as never;
 
   it('rebuilds turns, tool calls and the context size', () => {
     const { events, context } = historyFrom([
       msg('user', 'fix the bug'),
-      msg('assistant', [{ type: 'tool_use', id: 't1', name: 'Bash', input: { command: 'npm test' } }], { usage: { input_tokens: 5, cache_read_input_tokens: 1000 } }),
+      msg('assistant', [{ type: 'tool_use', id: 't1', name: 'Bash', input: { command: 'npm test' } }], {
+        usage: { input_tokens: 5, cache_read_input_tokens: 1000 },
+      }),
       msg('user', [{ type: 'tool_result', tool_use_id: 't1', content: 'ok' }]),
       msg('assistant', [{ type: 'text', text: 'Fixed' }]),
       msg('user', '[Request interrupted by user]'),
@@ -153,12 +213,27 @@ describe('history', () => {
     expect(events.at(-1)).toMatchObject({ text: 'Fixed' });
     expect(context).toBe(1005);
   });
-
 });
 
 describe('agentOptions unattended', () => {
-  const rules = unattendedRules('/w/job', { allowWrite: ['/extra'], allowedDomains: ['pypi.org'] }, ['/home/x/.claude-alt']);
-  const build = (unattended?: Unattended) => agentOptions({ cwd: '/w/job', host: { setStatus: vi.fn() }, chat: () => null, canUseTool: vi.fn() as unknown as CanUseTool, beforeAgent: vi.fn() as unknown as HookCallback, beforeEdit: vi.fn() as unknown as HookCallback, beforeStatus: vi.fn() as unknown as HookCallback, onSubagentStart: vi.fn() as unknown as HookCallback, beforeTool: vi.fn() as unknown as HookCallback, afterTool: vi.fn() as unknown as HookCallback, onStop: vi.fn() as unknown as HookCallback, unattended });
+  const rules = unattendedRules('/w/job', { allowWrite: ['/extra'], allowedDomains: ['pypi.org'] }, [
+    '/home/x/.claude-alt',
+  ]);
+  const build = (unattended?: Unattended) =>
+    agentOptions({
+      cwd: '/w/job',
+      host: { setStatus: vi.fn() },
+      chat: () => null,
+      canUseTool: vi.fn() as unknown as CanUseTool,
+      beforeAgent: vi.fn() as unknown as HookCallback,
+      beforeEdit: vi.fn() as unknown as HookCallback,
+      beforeStatus: vi.fn() as unknown as HookCallback,
+      onSubagentStart: vi.fn() as unknown as HookCallback,
+      beforeTool: vi.fn() as unknown as HookCallback,
+      afterTool: vi.fn() as unknown as HookCallback,
+      onStop: vi.fn() as unknown as HookCallback,
+      unattended,
+    });
 
   it('disallows git push and gh only for an unattended chat', () => {
     expect(build(rules).disallowedTools).toEqual(expect.arrayContaining(['Bash(git push:*)', 'Bash(gh:*)']));
@@ -166,7 +241,9 @@ describe('agentOptions unattended', () => {
   });
 
   it('denies Read of the credential folders only for an unattended chat', () => {
-    expect(build(rules).disallowedTools).toEqual(expect.arrayContaining([`Read(/${path.join(os.homedir(), '.ssh')}/**)`, 'Read(//home/x/.claude-alt/**)']));
+    expect(build(rules).disallowedTools).toEqual(
+      expect.arrayContaining([`Read(/${path.join(os.homedir(), '.ssh')}/**)`, 'Read(//home/x/.claude-alt/**)']),
+    );
     expect(build().disallowedTools?.some((t) => t.startsWith('Read('))).toBe(false);
   });
 
@@ -184,7 +261,14 @@ describe('agentOptions unattended', () => {
       filesystem: { allowWrite: ['/w/job', os.tmpdir(), '/extra'], denyWrite: ['/w/job/.git'] },
       network: { allowedDomains: ['pypi.org'] },
     });
-    expect(o.sandbox?.filesystem?.denyRead).toEqual(expect.arrayContaining([path.join(os.homedir(), '.ssh'), path.join(os.homedir(), '.agentview'), path.join(os.homedir(), '.claude'), '/home/x/.claude-alt']));
+    expect(o.sandbox?.filesystem?.denyRead).toEqual(
+      expect.arrayContaining([
+        path.join(os.homedir(), '.ssh'),
+        path.join(os.homedir(), '.agentview'),
+        path.join(os.homedir(), '.claude'),
+        '/home/x/.claude-alt',
+      ]),
+    );
     expect(o.extraArgs).not.toHaveProperty('chrome');
     expect(o.mcpServers).not.toHaveProperty('browser');
     expect(JSON.stringify(o.systemPrompt)).not.toContain('Claude in Chrome');
@@ -195,7 +279,21 @@ describe('agentOptions unattended', () => {
 });
 
 describe('agentOptions lean', () => {
-  const build = (lean: boolean) => agentOptions({ cwd: path.resolve(import.meta.dir, '../../../..'), host: { setStatus: vi.fn() }, chat: () => null, canUseTool: vi.fn() as unknown as CanUseTool, beforeAgent: vi.fn() as unknown as HookCallback, beforeEdit: vi.fn() as unknown as HookCallback, beforeStatus: vi.fn() as unknown as HookCallback, onSubagentStart: vi.fn() as unknown as HookCallback, beforeTool: vi.fn() as unknown as HookCallback, afterTool: vi.fn() as unknown as HookCallback, onStop: vi.fn() as unknown as HookCallback, lean });
+  const build = (lean: boolean) =>
+    agentOptions({
+      cwd: path.resolve(import.meta.dir, '../../../..'),
+      host: { setStatus: vi.fn() },
+      chat: () => null,
+      canUseTool: vi.fn() as unknown as CanUseTool,
+      beforeAgent: vi.fn() as unknown as HookCallback,
+      beforeEdit: vi.fn() as unknown as HookCallback,
+      beforeStatus: vi.fn() as unknown as HookCallback,
+      onSubagentStart: vi.fn() as unknown as HookCallback,
+      beforeTool: vi.fn() as unknown as HookCallback,
+      afterTool: vi.fn() as unknown as HookCallback,
+      onStop: vi.fn() as unknown as HookCallback,
+      lean,
+    });
 
   it('gives a build chat six tools, no settings, no agents and only the agentview server', () => {
     const o = build(true);
@@ -228,4 +326,3 @@ describe('repoInstructions', () => {
     expect(repoInstructions(path.join(home, 'ws/repo'), home)).toBe('user\n\nworkspace\n\nrepo');
   });
 });
-

@@ -12,7 +12,10 @@ writeFileSync(path.join(root, 'outside.tf'), 'x');
 
 const run = async (args: Record<string, unknown>) => {
   const openFile = vi.fn();
-  const text = await openFileTool.handler(args as never, { cwd, chatId: null, provider: 'claude', host: { openFile } } as never);
+  const text = await openFileTool.handler(
+    args as never,
+    { cwd, chatId: null, provider: 'claude', host: { openFile } } as never,
+  );
   return { text, openFile };
 };
 

@@ -6,7 +6,15 @@ import { codexMeetings } from '../../codex/data';
 import { isTask, searchAll, type Hit } from '../../codex/data/ask/search';
 import { dayLabel } from '../../codex/data/dates';
 import { meetingWhen, when } from '../../codex/tasks/week/time';
-import { hitSnippet, hitState, matchHits, parseQuery, searchMarks, searchTasks, type SearchRow } from '../../../../shared/tasks/taskSearch';
+import {
+  hitSnippet,
+  hitState,
+  matchHits,
+  parseQuery,
+  searchMarks,
+  searchTasks,
+  type SearchRow,
+} from '../../../../shared/tasks/taskSearch';
 import { searchMeetings, type MeetingRow } from '../../../../shared/tasks/meetingSearch';
 import { live, wikiClaims, type Fact, type Job, type Page } from '../../codex/data/wiki/wiki';
 import { searchWikiJobs } from '../../../../shared/wiki/wikiJobSearch';
@@ -19,7 +27,20 @@ export type Command = { id: string; label: string; key?: string; pinned?: boolea
 export type Match = { score: number; hits: number[] };
 export type Row = { cmd: Command; hits: number[]; recent: boolean };
 
-export type PaletteItem = { kind: 'task' | 'meeting' | 'wiki' | 'claim' | 'job'; profile: string; id: string; title: string; at: number | null; state?: string; row?: SearchRow; meeting?: MeetingRow; page?: Page; fact?: Fact; job?: Job; said?: { text: string; hits: number[]; query: string } };
+export type PaletteItem = {
+  kind: 'task' | 'meeting' | 'wiki' | 'claim' | 'job';
+  profile: string;
+  id: string;
+  title: string;
+  at: number | null;
+  state?: string;
+  row?: SearchRow;
+  meeting?: MeetingRow;
+  page?: Page;
+  fact?: Fact;
+  job?: Job;
+  said?: { text: string; hits: number[]; query: string };
+};
 export type ItemHit = { item: PaletteItem; hits: number[]; snip?: { text: string; hits: number[] } };
 
 export const KEY = 'agentview.palette';
@@ -35,8 +56,22 @@ const VIEWS = [
   ['chats', 'Sessions'],
   ['sessions', 'Workspace'],
 ];
-const TABS = [['chat', 'Chat'], ['code', 'Files'], ['term', 'Terminal'], ['browser', 'Browser'], ['agents', 'Agents']];
-export function buildCommands(models: { value: string; displayName: string }[], deploy: boolean, efforts: readonly Effort[] = EFFORT_LEVELS, providers: ProviderOption[] = [], modes: ModeOption[] = providerModes(), hidden: string[] = [], portfolio = false): Command[] {
+const TABS = [
+  ['chat', 'Chat'],
+  ['code', 'Files'],
+  ['term', 'Terminal'],
+  ['browser', 'Browser'],
+  ['agents', 'Agents'],
+];
+export function buildCommands(
+  models: { value: string; displayName: string }[],
+  deploy: boolean,
+  efforts: readonly Effort[] = EFFORT_LEVELS,
+  providers: ProviderOption[] = [],
+  modes: ModeOption[] = providerModes(),
+  hidden: string[] = [],
+  portfolio = false,
+): Command[] {
   return [
     ...VIEWS.map(([id, title]) => ({ id: `view:${id}`, label: `View: Show ${title}` })),
     ...TABS.map(([id, title]) => ({ id: `tab:${id}`, label: `Tab: ${title}` })),
@@ -56,7 +91,9 @@ export function buildCommands(models: { value: string; displayName: string }[], 
     { id: 'file', label: 'Go to File', key: '⌘P' },
     { id: 'repo', label: 'Chat: Open Repository', key: '⌘O' },
     { id: 'newChat', label: 'Chat: New Chat' },
-    ...providers.filter((p) => p.id !== 'claude').map((p) => ({ id: `newChat:${p.id}`, label: `Chat: New ${p.label} Chat${p.enabled ? '' : ` (${p.note})`}` })),
+    ...providers
+      .filter((p) => p.id !== 'claude')
+      .map((p) => ({ id: `newChat:${p.id}`, label: `Chat: New ${p.label} Chat${p.enabled ? '' : ` (${p.note})`}` })),
     { id: 'forkChat', label: 'Chat: Fork Chat' },
     ...models.map((m) => ({ id: `model:${m.value}`, label: `Model: ${m.displayName}` })),
     ...efforts.map((e) => ({ id: `effort:${e}`, label: `Effort: ${EFFORT_LABEL[e]}` })),
@@ -71,12 +108,20 @@ export function buildCommands(models: { value: string; displayName: string }[], 
     { id: 'phone', label: 'Open on Phone' },
     { id: 'restart', label: 'Developer: Restart Server When Agents Are Idle' },
   ].filter((c) => {
-    const feature = c.id.startsWith('page:') ? c.id : c.id.startsWith('finance:') ? 'page:finance' : paletteFeature(c.id);
+    const feature = c.id.startsWith('page:')
+      ? c.id
+      : c.id.startsWith('finance:')
+        ? 'page:finance'
+        : paletteFeature(c.id);
     return !feature || shownFeature(feature, hidden);
   });
 }
 
-export function pinCommands(pins: string[], live: { sessionId: string | null; title: string }[], saved: { sessionId: string; title: string }[]): Command[] {
+export function pinCommands(
+  pins: string[],
+  live: { sessionId: string | null; title: string }[],
+  saved: { sessionId: string; title: string }[],
+): Command[] {
   return pins
     .flatMap((id) => {
       const title = live.find((c) => c.sessionId === id)?.title ?? saved.find((s) => s.sessionId === id)?.title;
@@ -125,12 +170,17 @@ export function rankCommands(commands: Command[], query: string, recent: string[
   const pos = new Map(recent.map((id, i) => [id, i]));
   const at = (cmd: Command) => pos.get(cmd.id) ?? Infinity;
   const empty = !query.trim();
-  const rows = commands.map((cmd) => ({ cmd, m: matchCommand(cmd.label, query) })).filter((r) => r.m) as { cmd: Command; m: Match }[];
+  const rows = commands.map((cmd) => ({ cmd, m: matchCommand(cmd.label, query) })).filter((r) => r.m) as {
+    cmd: Command;
+    m: Match;
+  }[];
   rows.sort((a, b) => {
-    const pa = Boolean(a.cmd.pinned), pb = Boolean(b.cmd.pinned);
+    const pa = Boolean(a.cmd.pinned),
+      pb = Boolean(b.cmd.pinned);
     if (empty && pa !== pb) return pa ? -1 : 1;
     if (empty && pa) return 0;
-    const ra = at(a.cmd), rb = at(b.cmd);
+    const ra = at(a.cmd),
+      rb = at(b.cmd);
     if (isFinite(ra) !== isFinite(rb)) return ra - rb;
     return b.m.score - a.m.score || (pa === pb ? 0 : pa ? -1 : 1) || (ra === rb ? 0 : ra - rb);
   });
@@ -148,21 +198,72 @@ export const openedKey = (i: PaletteItem): string | null =>
   i.kind !== 'claim' ? itemKey(i) : i.fact?.page_id ? `wiki:${i.profile}:${i.fact.page_id}` : null;
 
 // Items of the profile Show picks, as the Search page and seeAllCount keep them.
-export function paletteItems(data: Pick<Snapshot, 'items' | 'meetings' | 'pages' | 'facts' | 'jobs'>, filter: Filter = 'all', now = Date.now()): PaletteItem[] {
+export function paletteItems(
+  data: Pick<Snapshot, 'items' | 'meetings' | 'pages' | 'facts' | 'jobs'>,
+  filter: Filter = 'all',
+  now = Date.now(),
+): PaletteItem[] {
   const all: PaletteItem[] = [
-    ...data.items.filter(isTask).map((r): PaletteItem => ({ kind: 'task', profile: r.profile, id: r.id, title: shownTitle(r), at: null, state: hitState(r, now, { due: (at) => when(at, now), day: dayLabel }) ?? undefined, row: r })),
-    ...live(data.meetings).filter((m) => !isBlock(m.id)).map((m): PaletteItem => ({ kind: 'meeting', profile: m.profile, id: m.id, title: meetingTitle(m), at: m.starts_at, state: m.starts_at ? meetingWhen(m.starts_at, now) : undefined, meeting: m })),
-    ...live(data.pages).map((p): PaletteItem => ({ kind: 'wiki', profile: p.profile, id: p.id, title: pageTitle(p), at: null, page: p })),
-    ...wikiClaims(data.facts ?? []).filter((f) => f.text).map((f): PaletteItem => ({ kind: 'claim', profile: f.profile, id: f.id, title: f.text!, at: null, fact: f })),
-    ...live(data.jobs ?? []).map((j): PaletteItem => ({ kind: 'job', profile: j.profile, id: j.id, title: jobName(j), at: null, job: j })),
+    ...data.items
+      .filter(isTask)
+      .map(
+        (r): PaletteItem => ({
+          kind: 'task',
+          profile: r.profile,
+          id: r.id,
+          title: shownTitle(r),
+          at: null,
+          state: hitState(r, now, { due: (at) => when(at, now), day: dayLabel }) ?? undefined,
+          row: r,
+        }),
+      ),
+    ...live(data.meetings)
+      .filter((m) => !isBlock(m.id))
+      .map(
+        (m): PaletteItem => ({
+          kind: 'meeting',
+          profile: m.profile,
+          id: m.id,
+          title: meetingTitle(m),
+          at: m.starts_at,
+          state: m.starts_at ? meetingWhen(m.starts_at, now) : undefined,
+          meeting: m,
+        }),
+      ),
+    ...live(data.pages).map(
+      (p): PaletteItem => ({ kind: 'wiki', profile: p.profile, id: p.id, title: pageTitle(p), at: null, page: p }),
+    ),
+    ...wikiClaims(data.facts ?? [])
+      .filter((f) => f.text)
+      .map((f): PaletteItem => ({ kind: 'claim', profile: f.profile, id: f.id, title: f.text!, at: null, fact: f })),
+    ...live(data.jobs ?? []).map(
+      (j): PaletteItem => ({ kind: 'job', profile: j.profile, id: j.id, title: jobName(j), at: null, job: j }),
+    ),
   ];
   return filter === 'all' ? all : all.filter((i) => i.profile === filter);
 }
 
 // Same total as the Search page: its groups plus the transcript hits.
-export function seeAllCount(data: Pick<Snapshot, 'items' | 'meetings' | 'facts' | 'pages' | 'jobs'>, filter: Filter, q: string, transcripts = 0): number {
-  const keep = <T extends { profile: string }>(rows: T[]) => rows.filter((x) => filter === 'all' || x.profile === filter);
-  return searchAll({ items: keep(data.items), meetings: keep(codexMeetings(data.meetings)), facts: keep(data.facts), pages: keep(data.pages), jobs: keep(data.jobs) }, q).total + transcripts;
+export function seeAllCount(
+  data: Pick<Snapshot, 'items' | 'meetings' | 'facts' | 'pages' | 'jobs'>,
+  filter: Filter,
+  q: string,
+  transcripts = 0,
+): number {
+  const keep = <T extends { profile: string }>(rows: T[]) =>
+    rows.filter((x) => filter === 'all' || x.profile === filter);
+  return (
+    searchAll(
+      {
+        items: keep(data.items),
+        meetings: keep(codexMeetings(data.meetings)),
+        facts: keep(data.facts),
+        pages: keep(data.pages),
+        jobs: keep(data.jobs),
+      },
+      q,
+    ).total + transcripts
+  );
 }
 
 // Transcript hits as meeting items carrying the said text, for meetings the palette lists.
@@ -176,34 +277,73 @@ export function saidItems(items: PaletteItem[], hits: Hit[], query: string): Pal
 
 export function recentItems(items: PaletteItem[], recent: string[], max = MAX_RECENT_ITEMS): ItemHit[] {
   const byKey = new Map(items.map((i) => [itemKey(i), i]));
-  return recent.flatMap((k) => byKey.get(k) ?? []).slice(0, max).map((item) => ({ item, hits: [] }));
+  return recent
+    .flatMap((k) => byKey.get(k) ?? [])
+    .slice(0, max)
+    .map((item) => ({ item, hits: [] }));
 }
 
 // recent orders only a blank field; with words the order is the Search page's.
-export function rankItems(items: PaletteItem[], query: string, recent: string[], max = MAX_ITEMS, now = Date.now(), said: PaletteItem[] = []): ItemHit[] {
-  if (!query.trim()) return firstRecent(items.map((item) => ({ item, hits: [] })), recent, max);
+export function rankItems(
+  items: PaletteItem[],
+  query: string,
+  recent: string[],
+  max = MAX_ITEMS,
+  now = Date.now(),
+  said: PaletteItem[] = [],
+): ItemHit[] {
+  if (!query.trim())
+    return firstRecent(
+      items.map((item) => ({ item, hits: [] })),
+      recent,
+      max,
+    );
   const tasks = items.filter((i) => i.kind === 'task');
   const byRow = new Map(tasks.map((i) => [i.row ?? { title: i.title }, i]));
-  const found = searchTasks([...byRow.keys()], query, now).map((r): ItemHit => { const item = byRow.get(r)!; const m = searchMarks(r, query, item.title); return m.snip ? { item, hits: m.title, snip: m.snip } : { item, hits: m.title }; });
+  const found = searchTasks([...byRow.keys()], query, now).map((r): ItemHit => {
+    const item = byRow.get(r)!;
+    const m = searchMarks(r, query, item.title);
+    return m.snip ? { item, hits: m.title, snip: m.snip } : { item, hits: m.title };
+  });
   const { words: plain, people } = parseQuery(query);
   const words = plain.join(' ');
-  const byMeeting = new Map(items.filter((i) => i.kind === 'meeting').map((i) => [i.meeting ?? { title: i.title, starts_at: i.at }, i]));
-  const meetings = searchMeetings([...byMeeting.keys()], plain, now, people).map((m) => { const item = byMeeting.get(m)!; return { item, hits: matchHits(item.title, words) }; });
+  const byMeeting = new Map(
+    items.filter((i) => i.kind === 'meeting').map((i) => [i.meeting ?? { title: i.title, starts_at: i.at }, i]),
+  );
+  const meetings = searchMeetings([...byMeeting.keys()], plain, now, people).map((m) => {
+    const item = byMeeting.get(m)!;
+    return { item, hits: matchHits(item.title, words) };
+  });
   const of = (kind: PaletteItem['kind']) => items.filter((i) => i.kind === kind);
   const byPage = new Map(of('wiki').map((i) => [i.page ?? { title: i.title }, i]));
   const byFact = new Map(of('claim').map((i) => [i.fact ?? { text: i.title }, i]));
   const byJob = new Map(of('job').map((i) => [i.job ?? { name: i.title }, i]));
   const wiki = searchWikiJobs([...byPage.keys()], [...byFact.keys()], [...byJob.keys()], plain, people);
-  const hit = <K,>(by: Map<K, PaletteItem>) => (k: K) => { const item = by.get(k)!; return { item, hits: matchHits(item.title, words) }; };
+  const hit =
+    <K>(by: Map<K, PaletteItem>) =>
+    (k: K) => {
+      const item = by.get(k)!;
+      return { item, hits: matchHits(item.title, words) };
+    };
   const listed = new Set(meetings.map((m) => itemKey(m.item)));
-  const transcripts = said.filter((i) => !listed.has(itemKey(i)) && listed.add(itemKey(i))).map((item) => ({ item, hits: matchHits(item.title, words) }));
-  const rows = [...found, ...meetings, ...transcripts, ...wiki.pages.map(hit(byPage)), ...wiki.claims.map(hit(byFact)), ...wiki.jobs.map(hit(byJob))].slice(0, max);
+  const transcripts = said
+    .filter((i) => !listed.has(itemKey(i)) && listed.add(itemKey(i)))
+    .map((item) => ({ item, hits: matchHits(item.title, words) }));
+  const rows = [
+    ...found,
+    ...meetings,
+    ...transcripts,
+    ...wiki.pages.map(hit(byPage)),
+    ...wiki.claims.map(hit(byFact)),
+    ...wiki.jobs.map(hit(byJob)),
+  ].slice(0, max);
   return rows.map((h) => (h.item.said || h.item.kind === 'task' ? h : withSnip(h, plain, words)));
 }
 
 // The fields the Search page snippets for each kind, only when the title has no hit (hitSnippet), as on the Search page.
 function snipText(i: PaletteItem, words: string[]): string {
-  if (i.kind === 'meeting') return hitSnippet(i.title, words, i.meeting?.summary, i.meeting?.decisions, i.meeting?.notes, i.meeting?.people);
+  if (i.kind === 'meeting')
+    return hitSnippet(i.title, words, i.meeting?.summary, i.meeting?.decisions, i.meeting?.notes, i.meeting?.people);
   if (i.kind === 'wiki') return hitSnippet(i.title, words, i.page?.summary);
   if (i.kind === 'job') return hitSnippet(i.title, words, i.job?.prompt);
   return '';
@@ -223,14 +363,22 @@ function firstRecent(rows: ItemHit[], recent: string[], max: number): ItemHit[] 
 
 export const PALETTE_TABS = ['All', 'Chats', 'Tasks', 'Meetings', 'Wiki', 'Jobs', 'Commands'] as const;
 export type PaletteTab = (typeof PALETTE_TABS)[number];
-const TAB_KINDS: Partial<Record<PaletteTab, PaletteItem['kind'][]>> = { Tasks: ['task'], Meetings: ['meeting'], Wiki: ['wiki', 'claim'], Jobs: ['job'] };
+const TAB_KINDS: Partial<Record<PaletteTab, PaletteItem['kind'][]>> = {
+  Tasks: ['task'],
+  Meetings: ['meeting'],
+  Wiki: ['wiki', 'claim'],
+  Jobs: ['job'],
+};
 export const tabKinds = (tab: PaletteTab) => TAB_KINDS[tab];
 
 export type PaletteEntry = { row: Row } | { item: ItemHit } | { all: number } | { query: string };
 
 // A blank field: up to 5 stored queries, then the recently opened items, then the commands.
-export const blankEntries = (queries: string[], items: ItemHit[], rows: Row[]): PaletteEntry[] =>
-  [...queries.slice(0, 5).map((query) => ({ query })), ...items.map((item) => ({ item })), ...rows.map((row) => ({ row }))];
+export const blankEntries = (queries: string[], items: ItemHit[], rows: Row[]): PaletteEntry[] => [
+  ...queries.slice(0, 5).map((query) => ({ query })),
+  ...items.map((item) => ({ item })),
+  ...rows.map((row) => ({ row })),
+];
 
 export function tabEntries<E extends PaletteEntry>(entries: E[], tab: PaletteTab): E[] {
   if (tab === 'All') return entries;
@@ -242,7 +390,13 @@ export function tabEntries<E extends PaletteEntry>(entries: E[], tab: PaletteTab
 }
 
 export const entryKey = (e: PaletteEntry) =>
-  'all' in e ? 'see-all' : 'query' in e ? `query:${e.query}` : 'row' in e ? `cmd:${e.row.cmd.id}` : `${e.item.item.said ? 'said:' : ''}${itemKey(e.item.item)}`;
+  'all' in e
+    ? 'see-all'
+    : 'query' in e
+      ? `query:${e.query}`
+      : 'row' in e
+        ? `cmd:${e.row.cmd.id}`
+        : `${e.item.item.said ? 'said:' : ''}${itemKey(e.item.item)}`;
 
 export function selIndex(entries: PaletteEntry[], key: string | null): number {
   const i = key === null ? -1 : entries.findIndex((e) => entryKey(e) === key);

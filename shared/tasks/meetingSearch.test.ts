@@ -4,7 +4,14 @@ import { attends, searchMeetings } from './meetingSearch';
 
 const fixture = JSON.parse(readFileSync(new URL('../fixtures/meeting-search.json', import.meta.url), 'utf8'));
 
-type Case = { name: string; now: string; words: string[]; people?: string[]; meetings: { key: string; starts_at: string | null }[]; out: string[] };
+type Case = {
+  name: string;
+  now: string;
+  words: string[];
+  people?: string[];
+  meetings: { key: string; starts_at: string | null }[];
+  out: string[];
+};
 
 for (const c of fixture.cases as Case[]) {
   it(`searchMeetings: ${c.name}`, () => {

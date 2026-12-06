@@ -8,9 +8,19 @@ type Sink = Pick<AgentHost, 'pushEvent' | 'emit' | 'agentOf'>;
 // A receiver thread: the Agent step it belongs to (null until its spawn is known), the steps that came before that and its running turn.
 type Child = { toolUseId: string | null; early: ChatEvent[]; turnId: string | null; last?: string; activity?: boolean };
 
-const ENDED: Partial<Record<CollabAgentState['status'], AgentStatus>> = { completed: 'done', errored: 'failed', notFound: 'failed', interrupted: 'stopped', shutdown: 'stopped' };
+const ENDED: Partial<Record<CollabAgentState['status'], AgentStatus>> = {
+  completed: 'done',
+  errored: 'failed',
+  notFound: 'failed',
+  interrupted: 'stopped',
+  shutdown: 'stopped',
+};
 
-const firstLine = (text: string) => text.split('\n').map((l) => l.trim()).find(Boolean) ?? '';
+const firstLine = (text: string) =>
+  text
+    .split('\n')
+    .map((l) => l.trim())
+    .find(Boolean) ?? '';
 
 // Codex collab tool calls (spawnAgent, wait, closeAgent, ...) as Agent steps for the Agents pane: each spawned receiver thread is one AgentEvent,
 // and the items of that thread are steps with `parent` set to its spawn.
@@ -28,7 +38,7 @@ export class CodexCollab {
 
   // The Agent step a thread's own steps nest under; undefined for the chat's thread.
   parentOf(threadId: string | undefined) {
-    return threadId ? this.children.get(threadId)?.toolUseId ?? undefined : undefined;
+    return threadId ? (this.children.get(threadId)?.toolUseId ?? undefined) : undefined;
   }
 
   // A receiver thread's turn started (its id) or ended (null).
@@ -39,7 +49,8 @@ export class CodexCollab {
 
   // The running turn of the receiver thread bound to an Agent step, or null.
   runningTurn(toolUseId: string) {
-    for (const [threadId, c] of this.children) if (c.toolUseId === toolUseId && c.turnId) return { threadId, turnId: c.turnId };
+    for (const [threadId, c] of this.children)
+      if (c.toolUseId === toolUseId && c.turnId) return { threadId, turnId: c.turnId };
     return null;
   }
 
@@ -66,8 +77,36 @@ export class CodexCollab {
       const parent = this.parentOf(senderThreadId);
       const description = item.agentPath.split('/').filter(Boolean).pop()?.replace(/_/g, ' ') || 'Codex agent';
       const model = [item.model, item.reasoningEffort].filter(Boolean).join(' ') || null;
-      this.host.pushEvent(toolUseEvent(item.id, 'Agent', { description, ...(item.model && { model: item.model }), ...(item.reasoningEffort && { reasoning_effort: item.reasoningEffort }) }, at, parent));
-      this.host.pushEvent({ id: `${item.id}:agent`, kind: 'agent', toolUseId: item.id, description, subagentType: 'general-purpose', model, background: true, prompt: '', status: 'running', startedAt: at, endedAt: null, progress: null, usage: null, at, ...(parent && { parent }) });
+      this.host.pushEvent(
+        toolUseEvent(
+          item.id,
+          'Agent',
+          {
+            description,
+            ...(item.model && { model: item.model }),
+            ...(item.reasoningEffort && { reasoning_effort: item.reasoningEffort }),
+          },
+          at,
+          parent,
+        ),
+      );
+      this.host.pushEvent({
+        id: `${item.id}:agent`,
+        kind: 'agent',
+        toolUseId: item.id,
+        description,
+        subagentType: 'general-purpose',
+        model,
+        background: true,
+        prompt: '',
+        status: 'running',
+        startedAt: at,
+        endedAt: null,
+        progress: null,
+        usage: null,
+        at,
+        ...(parent && { parent }),
+      });
       this.bind(item.agentThreadId, item.id);
       this.children.get(item.agentThreadId)!.activity = true;
     } else if (c?.toolUseId && (item.kind === 'interrupted' || item.kind === 'completed')) {
@@ -79,16 +118,59 @@ export class CodexCollab {
   turnEnded(threadId: string, status: string, at: number) {
     const c = this.children.get(threadId);
     if (!c?.activity || !c.toolUseId) return;
-    this.end(c.toolUseId, status === 'interrupted' ? 'stopped' : status === 'failed' ? 'failed' : 'done', c.last ?? '', at);
+    this.end(
+      c.toolUseId,
+      status === 'interrupted' ? 'stopped' : status === 'failed' ? 'failed' : 'done',
+      c.last ?? '',
+      at,
+    );
   }
 
   started(item: CollabItem, at: number) {
     const parent = this.parentOf(item.senderThreadId);
-    if (item.tool !== 'spawnAgent') return this.host.pushEvent(toolUseEvent(item.id, item.tool, { targets: item.receiverThreadIds, ...(item.prompt && { prompt: item.prompt }) }, at, parent));
+    if (item.tool !== 'spawnAgent')
+      return this.host.pushEvent(
+        toolUseEvent(
+          item.id,
+          item.tool,
+          { targets: item.receiverThreadIds, ...(item.prompt && { prompt: item.prompt }) },
+          at,
+          parent,
+        ),
+      );
     const prompt = item.prompt ?? '';
     const model = [item.model, item.reasoningEffort].filter(Boolean).join(' ') || null;
-    this.host.pushEvent(toolUseEvent(item.id, 'Agent', { description: firstLine(prompt), prompt, ...(item.model && { model: item.model }), ...(item.reasoningEffort && { reasoning_effort: item.reasoningEffort }) }, at, parent));
-    const agent: AgentEvent = { id: `${item.id}:agent`, kind: 'agent', toolUseId: item.id, description: firstLine(prompt) || 'Codex agent', subagentType: 'general-purpose', model, background: true, prompt, status: 'running', startedAt: at, endedAt: null, progress: null, usage: null, at, ...(parent && { parent }) };
+    this.host.pushEvent(
+      toolUseEvent(
+        item.id,
+        'Agent',
+        {
+          description: firstLine(prompt),
+          prompt,
+          ...(item.model && { model: item.model }),
+          ...(item.reasoningEffort && { reasoning_effort: item.reasoningEffort }),
+        },
+        at,
+        parent,
+      ),
+    );
+    const agent: AgentEvent = {
+      id: `${item.id}:agent`,
+      kind: 'agent',
+      toolUseId: item.id,
+      description: firstLine(prompt) || 'Codex agent',
+      subagentType: 'general-purpose',
+      model,
+      background: true,
+      prompt,
+      status: 'running',
+      startedAt: at,
+      endedAt: null,
+      progress: null,
+      usage: null,
+      at,
+      ...(parent && { parent }),
+    };
     this.host.pushEvent(agent);
     if (item.receiverThreadIds.length) this.bind(item.receiverThreadIds[0], item.id);
     else {
@@ -104,9 +186,19 @@ export class CodexCollab {
       if (receiver && this.pending.includes(item.id)) this.bind(receiver, item.id);
       if (item.status === 'failed') this.end(item.id, 'failed', 'Codex could not start the agent', at);
     } else {
-      const text = Object.entries(item.agentsStates ?? {}).map(([t, s]) => `${t}: ${s.status}${s.message ? `\n${s.message}` : ''}`).join('\n');
+      const text = Object.entries(item.agentsStates ?? {})
+        .map(([t, s]) => `${t}: ${s.status}${s.message ? `\n${s.message}` : ''}`)
+        .join('\n');
       const parent = this.parentOf(item.senderThreadId);
-      this.host.pushEvent({ id: `${item.id}:result`, kind: 'tool_result', toolUseId: item.id, text: clipResult(text), isError: item.status === 'failed', at, ...(parent && { parent }) });
+      this.host.pushEvent({
+        id: `${item.id}:result`,
+        kind: 'tool_result',
+        toolUseId: item.id,
+        text: clipResult(text),
+        isError: item.status === 'failed',
+        at,
+        ...(parent && { parent }),
+      });
     }
     this.states(item, at);
   }
@@ -130,7 +222,16 @@ export class CodexCollab {
       this.host.emit({ type: 'event', event: a });
     }
     const parent = a?.parent;
-    this.host.pushEvent({ id: `${toolUseId}:result`, kind: 'tool_result', toolUseId, text: clipResult(text || `Agent ${status}`), isError: status === 'failed', at, ...(parent && { parent }), ...(status === 'stopped' && { stopped: true }) });
+    this.host.pushEvent({
+      id: `${toolUseId}:result`,
+      kind: 'tool_result',
+      toolUseId,
+      text: clipResult(text || `Agent ${status}`),
+      isError: status === 'failed',
+      at,
+      ...(parent && { parent }),
+      ...(status === 'stopped' && { stopped: true }),
+    });
   }
 
   private bind(threadId: string, toolUseId: string) {

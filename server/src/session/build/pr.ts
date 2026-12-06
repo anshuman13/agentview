@@ -2,7 +2,8 @@ import type { ChatEvent } from '../../../../shared/protocol.js';
 
 export const PR_URL = /https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/(\d+)/;
 
-export const createsPr = (e: ChatEvent) => e.kind === 'tool_use' && e.name === 'Bash' && /\bgh pr create\b/.test(String(e.input.command ?? ''));
+export const createsPr = (e: ChatEvent) =>
+  e.kind === 'tool_use' && e.name === 'Bash' && /\bgh pr create\b/.test(String(e.input.command ?? ''));
 
 // The number of the last pull request a `gh pr create` in this chat printed.
 export function prFrom(events: ChatEvent[]): number | null {

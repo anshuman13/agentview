@@ -4,33 +4,56 @@ import type { ChatRun, LiveChat } from '../../../shared/protocol.js';
 import type { AgentSession } from '../session/session.js';
 import { Runs, STOPPED_BY_YOU } from '../session/build/runs.js';
 import { desktopActive } from '../presence.js';
-import { BUILD_STALL_MS, STALL_MS, notifyRunEnded, notifyStall, stallBody, stallWatch } from '../integrations/notify.js';
+import {
+  BUILD_STALL_MS,
+  STALL_MS,
+  notifyRunEnded,
+  notifyStall,
+  stallBody,
+  stallWatch,
+} from '../integrations/notify.js';
 import { sendWhenChanged } from './changed.js';
 import { LearnQueue } from './learnQueue.js';
 import { openTool, summary } from './summary.js';
 import { broadcast, hub, live, viewers } from './state.js';
 
-export const runs = new Runs(path.join(os.homedir(), '.agentview', 'runs.json'), () => broadcastLive(), (run) => {
-  const chat = live.get(run.chatId)?.chat;
-  if (run.why === STOPPED_BY_YOU || (chat && viewers(chat))) return;
-  notifyRunEnded(run, chat ? path.basename(chat.cwd) : '', !desktopActive(hub.desktopAt));
-}, (run) => live.get(run.chatId)?.chat.links.compareTries(run));
+export const runs = new Runs(
+  path.join(os.homedir(), '.agentview', 'runs.json'),
+  () => broadcastLive(),
+  (run) => {
+    const chat = live.get(run.chatId)?.chat;
+    if (run.why === STOPPED_BY_YOU || (chat && viewers(chat))) return;
+    notifyRunEnded(run, chat ? path.basename(chat.cwd) : '', !desktopActive(hub.desktopAt));
+  },
+  (run) => live.get(run.chatId)?.chat.links.compareTries(run),
+);
 
 export const learning = new LearnQueue({ isLive: (id) => live.has(id), titleOf: (chat) => summaryOf(chat).title });
 
 const building = (id: string) => runs.buildFor(id)?.state === 'running';
-const stalls = stallWatch((id) => {
-  const l = live.get(id);
-  if (!l) return;
-  const s = summaryOf(l.chat);
-  notifyStall(s, stallBody(s, openTool(l.chat), building(id) ? l.chat.build : undefined), viewers(l.chat), desktopActive(hub.desktopAt));
-  broadcastLive();
-}, 60_000, (id) => (building(id) ? BUILD_STALL_MS : STALL_MS));
+const stalls = stallWatch(
+  (id) => {
+    const l = live.get(id);
+    if (!l) return;
+    const s = summaryOf(l.chat);
+    notifyStall(
+      s,
+      stallBody(s, openTool(l.chat), building(id) ? l.chat.build : undefined),
+      viewers(l.chat),
+      desktopActive(hub.desktopAt),
+    );
+    broadcastLive();
+  },
+  60_000,
+  (id) => (building(id) ? BUILD_STALL_MS : STALL_MS),
+);
 
 export const seenRunning = (chat: AgentSession, running: boolean) => stalls.seen(chat.id, running);
 
-export const summaryOf = (chat: AgentSession) => summary(chat, { stalled: stalls.stalled(chat.id), run: runs.activeFor(chat.id), refresh: broadcastLive });
-export const liveList = () => [...live.values()].map((l) => summaryOf(l.chat)).sort((a, b) => b.lastActive - a.lastActive);
+export const summaryOf = (chat: AgentSession) =>
+  summary(chat, { stalled: stalls.stalled(chat.id), run: runs.activeFor(chat.id), refresh: broadcastLive });
+export const liveList = () =>
+  [...live.values()].map((l) => summaryOf(l.chat)).sort((a, b) => b.lastActive - a.lastActive);
 
 let liveTimer: NodeJS.Timeout | null = null;
 let runsSent = -1;

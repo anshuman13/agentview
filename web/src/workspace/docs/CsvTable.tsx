@@ -17,14 +17,24 @@ export function CsvTable({ path, text }: { path: string; text: string }) {
     const hit = q ? numbered.filter((r) => r.some((v, c) => c > 0 && v.toLowerCase().includes(q))) : numbered;
     return sort ? sortRows(hit, sort.col + 1, sort.desc) : hit;
   }, [all, q, sort]);
-  const pick = (col: number) => setSort((s) => (s?.col !== col ? { col, desc: false } : s.desc ? null : { col, desc: true }));
+  const pick = (col: number) =>
+    setSort((s) => (s?.col !== col ? { col, desc: false } : s.desc ? null : { col, desc: true }));
 
   if (!head.length) return <EmptyState size="sm" title="Empty file" />;
   return (
     <div className="csv">
       <div className="csv-bar">
-        <TextField bare placeholder="Filter rows" value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && setQuery('')} />
-        <span className="csv-count">{rows.length === body.length ? `${body.length} rows` : `${rows.length} of ${body.length} rows`} · {cols} columns{rows.length > SHOWN ? ` · first ${SHOWN} shown` : ''}</span>
+        <TextField
+          bare
+          placeholder="Filter rows"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={(e) => e.key === 'Escape' && setQuery('')}
+        />
+        <span className="csv-count">
+          {rows.length === body.length ? `${body.length} rows` : `${rows.length} of ${body.length} rows`} · {cols}{' '}
+          columns{rows.length > SHOWN ? ` · first ${SHOWN} shown` : ''}
+        </span>
       </div>
       <div className="csv-scroll">
         <table>
@@ -32,9 +42,16 @@ export function CsvTable({ path, text }: { path: string; text: string }) {
             <tr>
               <th className="csv-n" />
               {Array.from({ length: cols }, (_, c) => (
-                <Tooltip key={c} text="Sort"><th className={numeric[c] ? 'num' : ''} aria-sort={sort?.col === c ? (sort.desc ? 'descending' : 'ascending') : undefined} onClick={() => pick(c)}>
-                  {head[c] ?? ''}{sort?.col === c && <span className="csv-sort">{sort.desc ? ' ↓' : ' ↑'}</span>}
-                </th></Tooltip>
+                <Tooltip key={c} text="Sort">
+                  <th
+                    className={numeric[c] ? 'num' : ''}
+                    aria-sort={sort?.col === c ? (sort.desc ? 'descending' : 'ascending') : undefined}
+                    onClick={() => pick(c)}
+                  >
+                    {head[c] ?? ''}
+                    {sort?.col === c && <span className="csv-sort">{sort.desc ? ' ↓' : ' ↑'}</span>}
+                  </th>
+                </Tooltip>
               ))}
             </tr>
           </thead>
@@ -42,7 +59,11 @@ export function CsvTable({ path, text }: { path: string; text: string }) {
             {rows.slice(0, SHOWN).map((r, i) => (
               <tr key={i}>
                 <td className="csv-n">{r[0]}</td>
-                {Array.from({ length: cols }, (_, c) => <td key={c} className={numeric[c] ? 'num' : ''}>{r[c + 1] ?? ''}</td>)}
+                {Array.from({ length: cols }, (_, c) => (
+                  <td key={c} className={numeric[c] ? 'num' : ''}>
+                    {r[c + 1] ?? ''}
+                  </td>
+                ))}
               </tr>
             ))}
           </tbody>

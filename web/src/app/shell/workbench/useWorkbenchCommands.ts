@@ -3,7 +3,6 @@ import { openAgent } from '../../../sessions/agents';
 import { isPage, pageOn, type Page } from '../../pages';
 import type { Editor, View } from './workbenchLogic';
 
-
 type Setter<T> = Dispatch<SetStateAction<T>>;
 
 type Workbench = {
@@ -24,8 +23,10 @@ export function useWorkbenchCommands(w: Workbench) {
     const onCommand = (e: Event) => {
       const [kind, arg] = (e as CustomEvent<{ id: string }>).detail.id.split(':');
       if (kind === 'assistant' || (kind === 'view' && arg === 'assistant')) w.openAssistant();
-      else if (kind === 'view') { w.setView(arg as View); w.setSidebar(true); }
-      else if (kind === 'tab') showTab(w, arg);
+      else if (kind === 'view') {
+        w.setView(arg as View);
+        w.setSidebar(true);
+      } else if (kind === 'tab') showTab(w, arg);
       else if (kind === 'page' && isPage(arg) && pageOn(arg)) w.openPage(arg);
       else if (kind === 'terminal') w.setTerminal((v) => !v);
       else if (kind === 'switchEditor') w.setEditor((v) => (v === 'file' ? 'browser' : 'file'));

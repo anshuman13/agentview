@@ -37,17 +37,20 @@ export async function runInTerminal(cmd: string) {
   };
 }
 
-
 export const fetchMemory = () => fetchJson<MemoryFile[]>(api('/api/memory'));
 
 // Replaces a memory file's body; resolves to the body it had.
 export const saveMemory = (path: string, text: string) =>
-  fetchJson<{ previous: string }>(api('/api/memory/save'), { method: 'POST', body: JSON.stringify({ path, text }) }).then((r) => r.previous);
+  fetchJson<{ previous: string }>(api('/api/memory/save'), {
+    method: 'POST',
+    body: JSON.stringify({ path, text }),
+  }).then((r) => r.previous);
 
 export type RemovedMemory = { raw: string; lines: string[] };
 
 // Deletes a memory file and its MEMORY.md lines; resolves to both, for restoreMemory.
-export const removeMemory = (path: string) => fetchJson<RemovedMemory>(api('/api/memory/remove'), { method: 'POST', body: JSON.stringify({ path }) });
+export const removeMemory = (path: string) =>
+  fetchJson<RemovedMemory>(api('/api/memory/remove'), { method: 'POST', body: JSON.stringify({ path }) });
 
 export const restoreMemory = (path: string, removed: RemovedMemory) =>
   fetchJson(api('/api/memory/restore'), { method: 'POST', body: JSON.stringify({ path, ...removed }) });
@@ -73,26 +76,39 @@ export async function addRepoRule(file: string, text: string, chat?: string) {
 }
 
 // What a file rewind to before this prompt would change, without changing anything.
-export const fetchRewindPreview = (id: string) => fetchJson<RewindPreview>(api(`/api/rewind/preview?id=${encodeURIComponent(id)}`));
+export const fetchRewindPreview = (id: string) =>
+  fetchJson<RewindPreview>(api(`/api/rewind/preview?id=${encodeURIComponent(id)}`));
 
 export const fetchSavedSessions = () => fetch(api('/api/sessions')).then((r) => r.json());
 
 // The builds this session's chat started, oldest first, for the transcript's build cards.
-export const fetchSpawnedBuilds = (session: string) => fetchJson<SpawnedBuild[]>(api(`/api/chat/spawned?session=${encodeURIComponent(session)}`));
+export const fetchSpawnedBuilds = (session: string) =>
+  fetchJson<SpawnedBuild[]>(api(`/api/chat/spawned?session=${encodeURIComponent(session)}`));
 
 // The earlier sessions of the chat that holds this session, oldest first.
-export const fetchSubChats = (session: string) => fetchJson<SubChat[]>(api(`/api/chat/subchats?session=${encodeURIComponent(session)}`));
+export const fetchSubChats = (session: string) =>
+  fetchJson<SubChat[]>(api(`/api/chat/subchats?session=${encodeURIComponent(session)}`));
 
 // A page of a sub-chat's saved events, read-only; an empty before gives the last page.
 export const fetchSubChatEvents = (session: string, before = '', limit = 150) =>
-  fetchJson<{ events: ChatEvent[]; earlier?: number }>(api(`/api/chat/subchat-events?session=${encodeURIComponent(session)}&before=${encodeURIComponent(before)}&limit=${limit}`));
+  fetchJson<{ events: ChatEvent[]; earlier?: number }>(
+    api(
+      `/api/chat/subchat-events?session=${encodeURIComponent(session)}&before=${encodeURIComponent(before)}&limit=${limit}`,
+    ),
+  );
 
 // A text file in the chat's folder, such as a build spec.
-export const fetchTextFile = (path: string) => fetchJson<{ content: string }>(api(`/api/file?path=${encodeURIComponent(path)}`)).then((r) => r.content);
+export const fetchTextFile = (path: string) =>
+  fetchJson<{ content: string }>(api(`/api/file?path=${encodeURIComponent(path)}`)).then((r) => r.content);
 
 export const imageUrl = (path: string, chat?: string) => {
   const url = `/api/image?path=${encodeURIComponent(path)}`;
   return chat ? apiUrl(`${url}&chat=${encodeURIComponent(chat)}`) : api(url);
 };
 
-export const uploadPaste = (f: File) => fetchJson<{ path: string }>(apiUrl(`/api/paste?name=${encodeURIComponent(f.name || 'pasted')}`), { method: 'POST', headers: { 'content-type': f.type || 'application/octet-stream' }, body: f });
+export const uploadPaste = (f: File) =>
+  fetchJson<{ path: string }>(apiUrl(`/api/paste?name=${encodeURIComponent(f.name || 'pasted')}`), {
+    method: 'POST',
+    headers: { 'content-type': f.type || 'application/octet-stream' },
+    body: f,
+  });

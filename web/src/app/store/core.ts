@@ -1,5 +1,12 @@
 import { useSyncExternalStore } from 'react';
-import { type AttentionItem, type ChatRun, type LiveChat, type RestartWait, type ReviewFindings, type ServerState } from '../../../../shared/protocol';
+import {
+  type AttentionItem,
+  type ChatRun,
+  type LiveChat,
+  type RestartWait,
+  type ReviewFindings,
+  type ServerState,
+} from '../../../../shared/protocol';
 import { apiUrl } from '../api';
 import type { OpenFrom } from '../../chat/fileLink';
 import { FOLLOW_KEY } from './followLogic';
@@ -34,24 +41,74 @@ const alone = () => {
   try {
     if (new URLSearchParams(location.search).has('alone')) sessionStorage.setItem(ALONE, '1');
     return sessionStorage.getItem(ALONE) === '1';
-  } catch { return false; }
+  } catch {
+    return false;
+  }
 };
 export const embedded = typeof window !== 'undefined' && (window.self !== window.top || alone());
-const storedBeside = () => { try { return embedded ? null : localStorage.getItem('agentview.beside') || null; } catch { return null; } };
+const storedBeside = () => {
+  try {
+    return embedded ? null : localStorage.getItem('agentview.beside') || null;
+  } catch {
+    return null;
+  }
+};
 
 // The eye toggle in the file bar, on unless turned off in this browser.
-export const storedFollow = () => { try { return localStorage.getItem(FOLLOW_KEY) !== '0'; } catch { return true; } };
+export const storedFollow = () => {
+  try {
+    return localStorage.getItem(FOLLOW_KEY) !== '0';
+  } catch {
+    return true;
+  }
+};
 
 export const OUTBOX_KEY = 'agentview.outbox';
-const storedOutbox = () => { try { return parseOutbox(JSON.parse(localStorage.getItem(OUTBOX_KEY) ?? '[]')); } catch { return []; } };
+const storedOutbox = () => {
+  try {
+    return parseOutbox(JSON.parse(localStorage.getItem(OUTBOX_KEY) ?? '[]'));
+  } catch {
+    return [];
+  }
+};
 
 // Another tab or an iframe of this app changed the box.
-if (typeof window !== 'undefined') window.addEventListener?.('storage', (e) => { if (e.key === OUTBOX_KEY) set({ outbox: storedOutbox() }); });
+if (typeof window !== 'undefined')
+  window.addEventListener?.('storage', (e) => {
+    if (e.key === OUTBOX_KEY) set({ outbox: storedOutbox() });
+  });
 
-export type State =ServerState & { live: LiveChat[]; runs: ChatRun[]; attention: AttentionItem[]; findings: Record<string, ReviewFindings>; seen: Record<string, number>; outbox: Queued[]; ui: UiState };
+export type State = ServerState & {
+  live: LiveChat[];
+  runs: ChatRun[];
+  attention: AttentionItem[];
+  findings: Record<string, ReviewFindings>;
+  seen: Record<string, number>;
+  outbox: Queued[];
+  ui: UiState;
+};
 
 // The server's session fills these in; a field a server of another version leaves out keeps its default here.
-export const EMPTY_SESSION: State['session'] = { id: '', sessionId: null, model: null, effort: null, cwd: '', running: false, permissionMode: null, apiKeySource: null, models: [], commands: [], cache: null, context: null, compacting: false, stopping: false, mcp: [], pr: null, account: 'main', accounts: [] };
+export const EMPTY_SESSION: State['session'] = {
+  id: '',
+  sessionId: null,
+  model: null,
+  effort: null,
+  cwd: '',
+  running: false,
+  permissionMode: null,
+  apiKeySource: null,
+  models: [],
+  commands: [],
+  cache: null,
+  context: null,
+  compacting: false,
+  stopping: false,
+  mcp: [],
+  pr: null,
+  account: 'main',
+  accounts: [],
+};
 
 let state: State = {
   session: EMPTY_SESSION,
@@ -65,7 +122,15 @@ let state: State = {
   findings: {},
   seen: {},
   outbox: storedOutbox(),
-  ui: { connected: false, openFile: null, follow: storedFollow(), switcherOpen: false, repoPicker: false, beside: storedBeside(), sketch: null },
+  ui: {
+    connected: false,
+    openFile: null,
+    follow: storedFollow(),
+    switcherOpen: false,
+    repoPicker: false,
+    beside: storedBeside(),
+    sketch: null,
+  },
 };
 
 const listeners = new Set<() => void>();
@@ -94,7 +159,9 @@ function setTitle() {
 }
 
 // crypto.randomUUID only exists on secure origins; the phone and other Macs load over plain http.
-export const uid = () => crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
+export const uid = () =>
+  crypto.randomUUID?.() ??
+  Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
 
 // Identifies this tab's event stream so a command lands on the chat this tab views.
 export const cid = uid();
@@ -118,14 +185,17 @@ export function presetChat(chat: string | null, sessionId: string | null) {
   set((s) => ({ session: { ...s.session, id: chat ?? s.session.id, sessionId: sessionId ?? s.session.sessionId } }));
 }
 
-export const subscribe = (l: () => void) => (listeners.add(l), () => { listeners.delete(l); });
+export const subscribe = (l: () => void) => (
+  listeners.add(l),
+  () => {
+    listeners.delete(l);
+  }
+);
 
 export function useStore<T>(selector: (s: State) => T): T {
-  return useSyncExternalStore(
-    subscribe,
-    () => selector(state),
-  );
+  return useSyncExternalStore(subscribe, () => selector(state));
 }
 
-export const chatPath = (path: string) => `${path}${path.includes('?') ? '&' : '?'}chat=${encodeURIComponent(state.session.id)}`;
+export const chatPath = (path: string) =>
+  `${path}${path.includes('?') ? '&' : '?'}chat=${encodeURIComponent(state.session.id)}`;
 export const api = (path: string) => apiUrl(chatPath(path));

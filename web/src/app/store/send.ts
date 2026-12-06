@@ -43,7 +43,9 @@ export function send(m: ClientMessage, chat?: string) {
 }
 
 function setOutbox(outbox: Queued[]) {
-  try { localStorage.setItem(OUTBOX_KEY, JSON.stringify(outbox)); } catch {}
+  try {
+    localStorage.setItem(OUTBOX_KEY, JSON.stringify(outbox));
+  } catch {}
   set({ outbox });
 }
 
@@ -60,7 +62,8 @@ let retry: ReturnType<typeof setTimeout> | undefined;
 // A refused message is dropped, back in the composer when its chat is shown; only a network failure keeps it queued.
 async function flushOne(q: Queued) {
   const ok = await post(queuedCommand(q, isRunning(q.chat)), 1, q.chat);
-  if (ok === null && q.chat === getState().session.id) window.dispatchEvent(new CustomEvent('agentview:insert', { detail: { text: q.text } }));
+  if (ok === null && q.chat === getState().session.id)
+    window.dispatchEvent(new CustomEvent('agentview:insert', { detail: { text: q.text } }));
   return ok !== false;
 }
 
@@ -70,7 +73,11 @@ export async function flushOutbox() {
   flushing = true;
   try {
     const all = await flushQueue(() => getState().outbox, flushOne, cancelUnsent);
-    if (!all && getState().ui.connected && retry === undefined) retry = setTimeout(() => { retry = undefined; void flushOutbox(); }, 5_000);
+    if (!all && getState().ui.connected && retry === undefined)
+      retry = setTimeout(() => {
+        retry = undefined;
+        void flushOutbox();
+      }, 5_000);
   } finally {
     flushing = false;
   }
@@ -78,12 +85,22 @@ export async function flushOutbox() {
 
 // Messages carry an id so a retry after a lost reply does not run twice; the server ignores repeats.
 // A lost message goes back in the box only if its chat is still shown, so it never lands in another chat's draft.
-function deliver(msg: { type: 'prompt' | 'steer' | 'queue'; text: string; id: string; voice?: boolean }, onLost: () => void) {
+function deliver(
+  msg: { type: 'prompt' | 'steer' | 'queue'; text: string; id: string; voice?: boolean },
+  onLost: () => void,
+) {
   const { session, ui, outbox } = getState();
   const chat = session.id;
   // While the stream is down, or older messages wait, the message joins the outbox so order holds.
   if (!ui.connected || outbox.length > 0) {
-    const next = addQueued(outbox, { id: msg.id, chat, text: msg.text, steer: msg.type === 'steer', at: Date.now(), voice: msg.voice });
+    const next = addQueued(outbox, {
+      id: msg.id,
+      chat,
+      text: msg.text,
+      steer: msg.type === 'steer',
+      at: Date.now(),
+      voice: msg.voice,
+    });
     if (!next) {
       notice('Too many unsent messages');
       // After the caller has emptied the composer, so the text lands back in it.
@@ -94,7 +111,10 @@ function deliver(msg: { type: 'prompt' | 'steer' | 'queue'; text: string; id: st
     }
     return;
   }
-  if (msg.type === 'steer') set((s) => ({ events: [...s.events, { id: msg.id, kind: 'user', text: msg.text, at: Date.now(), stopping: true }] }));
+  if (msg.type === 'steer')
+    set((s) => ({
+      events: [...s.events, { id: msg.id, kind: 'user', text: msg.text, at: Date.now(), stopping: true }],
+    }));
   void post(msg, 2).then((ok) => {
     if (ok) return;
     if (msg.type === 'steer') set((s) => ({ events: s.events.filter((e) => e.id !== msg.id) }));

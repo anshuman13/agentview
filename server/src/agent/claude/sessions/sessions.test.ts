@@ -2,7 +2,8 @@ import { describe, expect, it } from 'bun:test';
 import type { SDKSessionInfo } from '@anthropic-ai/claude-agent-sdk';
 import { lastMessageTime, ownBranch, savedSession } from './sessions.js';
 
-const info = (firstPrompt?: string, extra: Partial<SDKSessionInfo> = {}) => ({ sessionId: 's', summary: 'T', lastModified: 1, firstPrompt, ...extra }) as SDKSessionInfo;
+const info = (firstPrompt?: string, extra: Partial<SDKSessionInfo> = {}) =>
+  ({ sessionId: 's', summary: 'T', lastModified: 1, firstPrompt, ...extra }) as SDKSessionInfo;
 
 describe('savedSession', () => {
   it('single-lines the first prompt and cuts it to 300 characters', () => {
@@ -29,7 +30,14 @@ describe('savedSession', () => {
 
 describe('lastMessageTime', () => {
   it('skips bookkeeping lines written after the last message', () => {
-    const tail = ['{"type":"user","timestamp":"2026-11-17T18:30:00.000Z"}', '{"type":"assistant","timestamp":"2026-11-17T18:35:12.471Z"}', '{"type":"system","timestamp":"2026-11-18T15:10:00.000Z"}', '{"type":"last-prompt"}', '{"type":"cost-state"}', ''].join('\n');
+    const tail = [
+      '{"type":"user","timestamp":"2026-11-17T18:30:00.000Z"}',
+      '{"type":"assistant","timestamp":"2026-11-17T18:35:12.471Z"}',
+      '{"type":"system","timestamp":"2026-11-18T15:10:00.000Z"}',
+      '{"type":"last-prompt"}',
+      '{"type":"cost-state"}',
+      '',
+    ].join('\n');
     expect(lastMessageTime(tail)).toBe(Date.parse('2026-11-17T18:35:12.471Z'));
   });
   it('returns null for a cut first line or no messages', () => {

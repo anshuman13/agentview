@@ -10,9 +10,42 @@ const TOOLS: { tool: MarkTool; icon: string; label: string }[] = [
 ];
 
 function OpSvg({ op }: { op: MarkOp }) {
-  if (op.t === 'pen') return <polyline points={op.pts.join(' ')} fill="none" stroke={op.color} strokeWidth={op.width} strokeLinecap="round" strokeLinejoin="round" />;
-  if (op.t === 'box') return <rect x={op.x} y={op.y} width={op.w} height={op.h} fill="none" stroke={op.color} strokeWidth={op.width} rx={op.width} />;
-  return <text x={op.x} y={op.y} fill={op.color} fontSize={op.size} fontFamily="system-ui, sans-serif" dominantBaseline="hanging">{op.text}</text>;
+  if (op.t === 'pen')
+    return (
+      <polyline
+        points={op.pts.join(' ')}
+        fill="none"
+        stroke={op.color}
+        strokeWidth={op.width}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    );
+  if (op.t === 'box')
+    return (
+      <rect
+        x={op.x}
+        y={op.y}
+        width={op.w}
+        height={op.h}
+        fill="none"
+        stroke={op.color}
+        strokeWidth={op.width}
+        rx={op.width}
+      />
+    );
+  return (
+    <text
+      x={op.x}
+      y={op.y}
+      fill={op.color}
+      fontSize={op.size}
+      fontFamily="system-ui, sans-serif"
+      dominantBaseline="hanging"
+    >
+      {op.text}
+    </text>
+  );
 }
 
 function drawOp(g: CanvasRenderingContext2D, op: MarkOp) {
@@ -58,19 +91,36 @@ export function Markup({ img, onClose }: { img: RefObject<HTMLImageElement | nul
   useLayoutEffect(() => {
     const el = img.current;
     if (!el) return;
-    const measure = () => setRect({ left: el.offsetLeft, top: el.offsetTop, width: el.offsetWidth, height: el.offsetHeight, w: el.naturalWidth || 1, h: el.naturalHeight || 1 });
+    const measure = () =>
+      setRect({
+        left: el.offsetLeft,
+        top: el.offsetTop,
+        width: el.offsetWidth,
+        height: el.offsetHeight,
+        w: el.naturalWidth || 1,
+        h: el.naturalHeight || 1,
+      });
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     el.addEventListener('load', measure);
-    return () => { ro.disconnect(); el.removeEventListener('load', measure); };
+    return () => {
+      ro.disconnect();
+      el.removeEventListener('load', measure);
+    };
   }, [img]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !typing) { e.preventDefault(); onClose(); }
+      if (e.key === 'Escape' && !typing) {
+        e.preventDefault();
+        onClose();
+      }
       const field = (e.target as HTMLElement).closest?.('input, textarea, [contenteditable]');
-      if ((e.metaKey || e.ctrlKey) && e.key === 'z' && !typing && !field) { e.preventDefault(); setMarks((l) => l.slice(0, -1)); }
+      if ((e.metaKey || e.ctrlKey) && e.key === 'z' && !typing && !field) {
+        e.preventDefault();
+        setMarks((l) => l.slice(0, -1));
+      }
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
@@ -78,10 +128,14 @@ export function Markup({ img, onClose }: { img: RefObject<HTMLImageElement | nul
 
   const at = (e: React.PointerEvent) => {
     const r = e.currentTarget.getBoundingClientRect();
-    return { x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) };
+    return {
+      x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)),
+      y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)),
+    };
   };
   const commitText = () => {
-    if (typing?.text.trim()) setMarks((l) => [...l, { t: 'text', c: colour, x: typing.x, y: typing.y, text: typing.text }]);
+    if (typing?.text.trim())
+      setMarks((l) => [...l, { t: 'text', c: colour, x: typing.x, y: typing.y, text: typing.text }]);
     setTyping(null);
   };
   const onDown = (e: React.PointerEvent) => {
@@ -93,12 +147,22 @@ export function Markup({ img, onClose }: { img: RefObject<HTMLImageElement | nul
       return;
     }
     e.currentTarget.setPointerCapture(e.pointerId);
-    setDraft(tool === 'pen' ? { t: 'pen', c: colour, pts: [p.x, p.y] } : { t: 'box', c: colour, x0: p.x, y0: p.y, x1: p.x, y1: p.y });
+    setDraft(
+      tool === 'pen'
+        ? { t: 'pen', c: colour, pts: [p.x, p.y] }
+        : { t: 'box', c: colour, x0: p.x, y0: p.y, x1: p.x, y1: p.y },
+    );
   };
   const onMove = (e: React.PointerEvent) => {
     if (!draft) return;
     const p = at(e);
-    setDraft(draft.t === 'pen' ? { ...draft, pts: [...draft.pts, p.x, p.y] } : draft.t === 'box' ? { ...draft, x1: p.x, y1: p.y } : draft);
+    setDraft(
+      draft.t === 'pen'
+        ? { ...draft, pts: [...draft.pts, p.x, p.y] }
+        : draft.t === 'box'
+          ? { ...draft, x1: p.x, y1: p.y }
+          : draft,
+    );
   };
   const onUp = () => {
     if (draft && markOps([draft], rect.w, rect.h).length) setMarks((l) => [...l, draft]);
@@ -118,49 +182,105 @@ export function Markup({ img, onClose }: { img: RefObject<HTMLImageElement | nul
     <>
       <svg
         className={`markup-layer tool-${tool}`}
-        style={cssVars({ '--x': `${rect.left}px`, '--y': `${rect.top}px`, '--w': `${rect.width}px`, '--h': `${rect.height}px` })}
+        style={cssVars({
+          '--x': `${rect.left}px`,
+          '--y': `${rect.top}px`,
+          '--w': `${rect.width}px`,
+          '--h': `${rect.height}px`,
+        })}
         viewBox={`0 0 ${rect.w} ${rect.h}`}
         onPointerDown={onDown}
         onPointerMove={onMove}
         onPointerUp={onUp}
         onPointerCancel={() => setDraft(null)}
       >
-        {ops.map((op, i) => <OpSvg key={i} op={op} />)}
+        {ops.map((op, i) => (
+          <OpSvg key={i} op={op} />
+        ))}
       </svg>
       {typing && (
-        <TextField bare
+        <TextField
+          bare
           className="markup-text"
           autoFocus
           aria-label="Text on the page"
-          style={cssVars({ '--x': `${rect.left + typing.x * rect.width}px`, '--y': `${rect.top + typing.y * rect.height}px`, '--c': markHex(colour) })}
+          style={cssVars({
+            '--x': `${rect.left + typing.x * rect.width}px`,
+            '--y': `${rect.top + typing.y * rect.height}px`,
+            '--c': markHex(colour),
+          })}
           value={typing.text}
           onChange={(e) => setTyping({ ...typing, text: e.target.value })}
           onBlur={commitText}
           onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); commitText(); }
-            if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setTyping(null); }
+            if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+              e.preventDefault();
+              commitText();
+            }
+            if (e.key === 'Escape') {
+              e.preventDefault();
+              e.stopPropagation();
+              setTyping(null);
+            }
           }}
         />
       )}
       <div className="markup-bar" role="toolbar" aria-label="Markup">
-        {TOOLS.map((t) => <IconButton toolbar key={t.tool} icon={t.icon} label={t.label} on={tool === t.tool} onClick={() => { commitText(); setTool(t.tool); }} />)}
+        {TOOLS.map((t) => (
+          <IconButton
+            toolbar
+            key={t.tool}
+            icon={t.icon}
+            label={t.label}
+            on={tool === t.tool}
+            onClick={() => {
+              commitText();
+              setTool(t.tool);
+            }}
+          />
+        ))}
         <span className="markup-colours">
-          <Tooltip text="Colour"><Pressable ref={colourBtn} type="button" className="ib ib-toolbar markup-colour" aria-haspopup="menu" aria-expanded={colours} aria-label={`Colour: ${colour}`} onClick={() => setColours((v) => !v)}>
-            <span className="markup-swatch" style={cssVars({ '--c': markHex(colour) })} />
-          </Pressable></Tooltip>
+          <Tooltip text="Colour">
+            <Pressable
+              ref={colourBtn}
+              type="button"
+              className="ib ib-toolbar markup-colour"
+              aria-haspopup="menu"
+              aria-expanded={colours}
+              aria-label={`Colour: ${colour}`}
+              onClick={() => setColours((v) => !v)}
+            >
+              <span className="markup-swatch" style={cssVars({ '--c': markHex(colour) })} />
+            </Pressable>
+          </Tooltip>
           {colours && (
             <Menu trigger={colourBtn} onClose={() => setColours(false)}>
               {MARK_COLOURS.map((c) => (
-                <MenuItem key={c.name} icon={c.name === colour ? 'check' : 'blank'} onClick={() => { setColour(c.name); setColours(false); }}>
+                <MenuItem
+                  key={c.name}
+                  icon={c.name === colour ? 'check' : 'blank'}
+                  onClick={() => {
+                    setColour(c.name);
+                    setColours(false);
+                  }}
+                >
                   <span className="markup-swatch" style={cssVars({ '--c': c.hex })} /> {c.name}
                 </MenuItem>
               ))}
             </Menu>
           )}
         </span>
-        <IconButton toolbar icon="discard" label="Undo" disabled={!marks.length} onClick={() => setMarks((l) => l.slice(0, -1))} />
+        <IconButton
+          toolbar
+          icon="discard"
+          label="Undo"
+          disabled={!marks.length}
+          onClick={() => setMarks((l) => l.slice(0, -1))}
+        />
         <IconButton toolbar icon="trash" label="Clear marks" disabled={!marks.length} onClick={() => setMarks([])} />
-        <Button small variant="primary" onClick={() => void add()}>Add to chat</Button>
+        <Button small variant="primary" onClick={() => void add()}>
+          Add to chat
+        </Button>
         <IconButton toolbar icon="close" label="Close markup" onClick={onClose} />
       </div>
     </>

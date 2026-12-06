@@ -14,7 +14,7 @@ const samples = [
 ];
 
 describe('Markdown blocks', () => {
-  it.each(samples)('matches full parse: %#', text => {
+  it.each(samples)('matches full parse: %#', (text) => {
     const blocks = splitBlocks(text);
     expect(blocks).not.toBeNull();
     expect(renderBlocks(blocks!)).toBe(full(text));
@@ -36,7 +36,9 @@ describe('Markdown blocks', () => {
   });
 
   it('emits a diagram placeholder for a closed mermaid block', () => {
-    expect(full('```mermaid\nflowchart LR\nA["x"] --> B<b>\n```')).toBe('<div class="md-diagram" data-src="flowchart LR\nA[&quot;x&quot;] --&gt; B&lt;b&gt;"></div>');
+    expect(full('```mermaid\nflowchart LR\nA["x"] --> B<b>\n```')).toBe(
+      '<div class="md-diagram" data-src="flowchart LR\nA[&quot;x&quot;] --&gt; B&lt;b&gt;"></div>',
+    );
     expect(full('```mermaid\nflowchart LR\nA --> B')).toContain('<pre><code data-lang="mermaid">');
   });
 });
@@ -59,14 +61,19 @@ describe('diagram logic', () => {
 
 describe('file paths in replies', () => {
   it('links paths in inline code and links to the file viewer', () => {
-    expect(full('See `/Users/me/notes/plan.md`.')).toContain('<a class="md-file" href="#" data-open="/Users/me/notes/plan.md"><code>/Users/me/notes/plan.md</code></a>');
+    expect(full('See `/Users/me/notes/plan.md`.')).toContain(
+      '<a class="md-file" href="#" data-open="/Users/me/notes/plan.md"><code>/Users/me/notes/plan.md</code></a>',
+    );
     expect(full('`web/src/a.ts:12`')).toContain('data-open="web/src/a.ts" data-line="12"');
     expect(full('`data.csv`')).toContain('data-open="data.csv"');
-    expect(full('[the plan](~/docs/plan.md)')).toContain('<a class="md-file" href="#" data-open="~/docs/plan.md">the plan</a>');
+    expect(full('[the plan](~/docs/plan.md)')).toContain(
+      '<a class="md-file" href="#" data-open="~/docs/plan.md">the plan</a>',
+    );
   });
 
   it('leaves other code and URLs alone', () => {
-    for (const t of ['`x.ts`', '`npm run build`', '`https://x.test/a.md`', '`a.b`', '`foo/bar`']) expect(full(t)).not.toContain('data-open');
+    for (const t of ['`x.ts`', '`npm run build`', '`https://x.test/a.md`', '`a.b`', '`foo/bar`'])
+      expect(full(t)).not.toContain('data-open');
     expect(full('[site](https://x.test/a.md)')).toContain('href="https://x.test/a.md"');
   });
 

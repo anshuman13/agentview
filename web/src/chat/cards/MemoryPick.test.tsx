@@ -14,7 +14,11 @@ const RealButton = buttonModule.Button;
 const rows: ComponentProps<typeof RealRow>[] = [];
 const buttons: ComponentProps<typeof RealButton>[] = [];
 let facts: Fact[] = [];
-const store = { editRow: async (_: string, row: Fact, patch: Partial<Fact>) => { facts = facts.map((f) => (f.id === row.id ? { ...f, ...patch } : f)); } };
+const store = {
+  editRow: async (_: string, row: Fact, patch: Partial<Fact>) => {
+    facts = facts.map((f) => (f.id === row.id ? { ...f, ...patch } : f));
+  },
+};
 // The next useState calls return these values, so the sheet renders a loaded list without running its fetch; their setters record into `sets`.
 const states: unknown[] = [];
 const sets: unknown[] = [];
@@ -27,9 +31,27 @@ vi.mock('react', () => ({
 }));
 vi.mock('../../codex/data', () => ({ ...data, useAssistantStore: () => store, useAssistantTable: () => [] }));
 vi.mock('../../ui/overlays/Dialog', () => ({ Dialog: ({ children }: { children: ReactNode }) => <>{children}</> }));
-vi.mock('../../ui/ListRow', () => ({ ...rowModule, ListRow: (p: ComponentProps<typeof RealRow>) => { rows.push(p); return <RealRow {...p} />; } }));
-vi.mock('../../ui/Button', () => ({ ...buttonModule, Button: (p: ComponentProps<typeof RealButton>) => { buttons.push(p); return <RealButton {...p} />; } }));
-vi.mock('../chatApi', () => ({ ...chatApi, removeMemory: async (path: string) => { removed.push(path); return { raw: '', lines: [] }; } }));
+vi.mock('../../ui/ListRow', () => ({
+  ...rowModule,
+  ListRow: (p: ComponentProps<typeof RealRow>) => {
+    rows.push(p);
+    return <RealRow {...p} />;
+  },
+}));
+vi.mock('../../ui/Button', () => ({
+  ...buttonModule,
+  Button: (p: ComponentProps<typeof RealButton>) => {
+    buttons.push(p);
+    return <RealButton {...p} />;
+  },
+}));
+vi.mock('../chatApi', () => ({
+  ...chatApi,
+  removeMemory: async (path: string) => {
+    removed.push(path);
+    return { raw: '', lines: [] };
+  },
+}));
 const { GivenClaims, MemoryPick } = await import('./Memory');
 
 const now = Date.now();
@@ -58,12 +80,16 @@ describe('GivenClaims', () => {
   });
 
   it('says how many claims new chats do not get', () => {
-    const many = Array.from({ length: 17 }, (_, i) => fact({ id: `p${i}`, text: `Preference ${i}`, at: now - i * 1000 }));
+    const many = Array.from({ length: 17 }, (_, i) =>
+      fact({ id: `p${i}`, text: `Preference ${i}`, at: now - i * 1000 }),
+    );
     const html = renderToStaticMarkup(<GivenClaims facts={many} cwd="/w/repo" onClose={() => {}} />);
     expect(html.match(/class="lr lr-nav[ "]/g)).toHaveLength(15);
     expect(html).toContain('2 more not given: new chats get the 15 newest, up to 1500 characters');
     expect(html).toContain('Open Memory</span></button>');
-    expect(renderToStaticMarkup(<GivenClaims facts={many.slice(0, 3)} cwd="/w/repo" onClose={() => {}} />)).not.toContain('more not given');
+    expect(
+      renderToStaticMarkup(<GivenClaims facts={many.slice(0, 3)} cwd="/w/repo" onClose={() => {}} />),
+    ).not.toContain('more not given');
   });
 
   it('says the wiki can feed chats with no given claims', () => {
@@ -77,8 +103,15 @@ describe('GivenClaims', () => {
     facts = [fact({ id: 'a', text: 'Ship small diffs' }), fact({ id: 'b', text: 'Ask before pushing' })];
     rows.length = 0;
     renderToStaticMarkup(<GivenClaims facts={facts} cwd="/w/repo" onClose={() => {}} />);
-    const items = (rows.find((r) => r.label === 'Ship small diffs')!.menu as ReactElement<{ children: ReactElement<{ icon: string; children: string; onClick: () => void }>[] }>).props.children;
-    expect(items.map((i) => [i.props.icon, i.props.children])).toEqual([['book', 'Open in wiki'], ['archive', 'Retire']]);
+    const items = (
+      rows.find((r) => r.label === 'Ship small diffs')!.menu as ReactElement<{
+        children: ReactElement<{ icon: string; children: string; onClick: () => void }>[];
+      }>
+    ).props.children;
+    expect(items.map((i) => [i.props.icon, i.props.children])).toEqual([
+      ['book', 'Open in wiki'],
+      ['archive', 'Retire'],
+    ]);
     items[1].props.onClick();
     expect(facts.find((f) => f.id === 'a')?.state).toBe('retired');
     const html = renderToStaticMarkup(<GivenClaims facts={facts} cwd="/w/repo" onClose={() => {}} />);
@@ -89,7 +122,14 @@ describe('GivenClaims', () => {
 
 describe('MemoryPick', () => {
   it('marks a memory file not changed in 100 days Stale and shows its age', () => {
-    const file: MemoryFile = { path: '/Users/me/.claude/projects/-w-repo/memory/prefs.md', name: 'prefs', description: 'Prefers short replies', text: 'Short.', editable: true, at: now - 100 * 86_400_000 };
+    const file: MemoryFile = {
+      path: '/Users/me/.claude/projects/-w-repo/memory/prefs.md',
+      name: 'prefs',
+      description: 'Prefers short replies',
+      text: 'Short.',
+      editable: true,
+      at: now - 100 * 86_400_000,
+    };
     states.push([file]);
     const html = renderToStaticMarkup(<MemoryPick cwd="/w/repo" onClose={() => {}} />);
     expect(html).toContain('Prefers short replies · Memory · .claude<');
@@ -116,6 +156,15 @@ describe('MemoryPick', () => {
   });
 
   it('has no Forget on MEMORY.md', () => {
-    expect(view({ path: '/Users/me/.claude/projects/-w-repo/memory/MEMORY.md', name: 'MEMORY', description: '', text: '- [prefs](prefs.md)', editable: true, at: now })).toBeUndefined();
+    expect(
+      view({
+        path: '/Users/me/.claude/projects/-w-repo/memory/MEMORY.md',
+        name: 'MEMORY',
+        description: '',
+        text: '- [prefs](prefs.md)',
+        editable: true,
+        at: now,
+      }),
+    ).toBeUndefined();
   });
 });

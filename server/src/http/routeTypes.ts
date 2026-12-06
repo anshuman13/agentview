@@ -33,4 +33,5 @@ export type Prefix<C> = Entry<C> & { prefix: string };
 export const entry = <C>(run: Entry<C>['run'], body?: Entry<C>['body']): Entry<C> => ({ run, body });
 
 // The chat a request names with ?chat, or the one last viewed.
-export const currentChat = (d: Pick<RouteDeps, 'chats' | 'lastViewed'>, url: URL) => d.chats().get(url.searchParams.get('chat') ?? '') ?? d.chats().get(d.lastViewed());
+export const currentChat = (d: Pick<RouteDeps, 'chats' | 'lastViewed'>, url: URL) =>
+  d.chats().get(url.searchParams.get('chat') ?? '') ?? d.chats().get(d.lastViewed());

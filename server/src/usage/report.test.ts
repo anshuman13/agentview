@@ -17,7 +17,10 @@ const logins = (['alt', 'alt2'] as const).map((a) => configDir(a)!);
 beforeAll(() => {
   for (const dir of logins) {
     mkdirSync(dir, { recursive: true });
-    writeFileSync(path.join(dir, '.claude.json'), JSON.stringify({ oauthAccount: { emailAddress: 'test@example.com' } }));
+    writeFileSync(
+      path.join(dir, '.claude.json'),
+      JSON.stringify({ oauthAccount: { emailAddress: 'test@example.com' } }),
+    );
   }
 });
 beforeEach(reset);
@@ -37,7 +40,17 @@ const max = (five: number, week: number): RawUsage => ({
 });
 let n = 0;
 const call = (account: Account, at: number, input: number) =>
-  saveCall({ id: `msg_${n++}`, at, account, chat: 's1', model: 'claude-opus-5-5', input, output: 10, cacheWrite: 100, cacheRead: 1000 });
+  saveCall({
+    id: `msg_${n++}`,
+    at,
+    account,
+    chat: 's1',
+    model: 'claude-opus-5-5',
+    input,
+    output: 10,
+    cacheWrite: 100,
+    cacheRead: 1000,
+  });
 
 describe('usage report', () => {
   it('returns one entry per account with latest values, the 7-day series and day totals', async () => {
@@ -45,9 +58,15 @@ describe('usage report', () => {
     saveSample('main', max(20, 50), now - H);
     saveSample('main', max(30, 55), now);
     saveSample('alt', max(10, 15), now);
-    saveSample('alt2', {
-      rate_limits: { extra_usage: { is_enabled: true, monthly_limit: 500, used_credits: 125, utilization: 25, currency: 'USD' } },
-    }, now);
+    saveSample(
+      'alt2',
+      {
+        rate_limits: {
+          extra_usage: { is_enabled: true, monthly_limit: 500, used_credits: 125, utilization: 25, currency: 'USD' },
+        },
+      },
+      now,
+    );
     call('main', now, 1);
     call('main', now - H, 2);
     call('main', now - 2 * DAY, 4);
@@ -89,8 +108,23 @@ describe('usage report', () => {
 
   it('adds a Codex section with its limits and tokens when Codex is signed in', async () => {
     saveSample('codex', max(12, 34), now);
-    saveCall({ id: 'codex:t1', at: now, account: 'codex', provider: 'codex', chat: 's2', model: 'gpt-5.5', input: 5, output: 7, cacheWrite: 0, cacheRead: 50 });
-    const signedIn = await usageReport(3, now, claudeKeys().then((k) => [...k, 'codex' as const]));
+    saveCall({
+      id: 'codex:t1',
+      at: now,
+      account: 'codex',
+      provider: 'codex',
+      chat: 's2',
+      model: 'gpt-5.5',
+      input: 5,
+      output: 7,
+      cacheWrite: 0,
+      cacheRead: 50,
+    });
+    const signedIn = await usageReport(
+      3,
+      now,
+      claudeKeys().then((k) => [...k, 'codex' as const]),
+    );
     const codex = signedIn.accounts.at(-1)!;
     expect([codex.account, codex.name]).toEqual(['codex', 'Codex']);
     expect(codex.latest).toMatchObject({ fiveHour: { pct: 12 }, week: { pct: 34 } });
@@ -107,7 +141,9 @@ describe('usage report', () => {
   });
 
   it('matches the shape of the shared fixture', async () => {
-    const fixture = JSON.parse(readFileSync(new URL('../../../shared/fixtures/usage.json', import.meta.url), 'utf8')) as { report: UsageReport };
+    const fixture = JSON.parse(
+      readFileSync(new URL('../../../shared/fixtures/usage.json', import.meta.url), 'utf8'),
+    ) as { report: UsageReport };
     saveSample('main', max(30, 55), now);
     call('main', now, 1);
     const real = (await usageReport(3, now, claudeKeys())).accounts[0];

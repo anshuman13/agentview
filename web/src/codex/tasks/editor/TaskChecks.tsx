@@ -23,17 +23,28 @@ export function TaskChecks({ text, putText, scroller }: Props) {
     putText(next);
     return true;
   };
-  const { drag, start } = useDrag<number>((from, d) => { if (d.section === 'checks') reorder(from, d.index); }, scroller, 'sub');
+  const { drag, start } = useDrag<number>(
+    (from, d) => {
+      if (d.section === 'checks') reorder(from, d.index);
+    },
+    scroller,
+    'sub',
+  );
   const over = drag?.over?.section === 'checks' ? drag.over.index : -1;
   const gap = <div key="gap" className="as-check-gap" />;
   // Ticking a checklist line flips its box in the notes and saves at once.
-  const toggle = (n: number) => { putText(toggleCheck(text, n)); };
+  const toggle = (n: number) => {
+    putText(toggleCheck(text, n));
+  };
   const subKey = (e: KeyboardEvent, i: number) => {
-    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(i); }
-    else if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      toggle(i);
+    } else if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
       e.preventDefault();
       const to = e.key === 'ArrowUp' ? i - 1 : i + 1;
-      if (reorder(i, to)) requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-sub="${to}"]`)?.focus());
+      if (reorder(i, to))
+        requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-sub="${to}"]`)?.focus());
     }
   };
   const subInputKey = (e: KeyboardEvent<HTMLInputElement>) => {
@@ -68,8 +79,32 @@ export function TaskChecks({ text, putText, scroller }: Props) {
         </Fragment>
       ))}
       {drag && over === checks.length - 1 && gap}
-      {adding && <TextField bare ref={subRef} className="as-sub-input" autoFocus aria-label="New subtask" placeholder="Subtask" enterKeyHint="done" onKeyDown={subInputKey} onBlur={() => { addSub(); setAdding(false); }} />}
-      <Button variant="ghost" small icon="add" className="as-tt-add" onMouseDown={(e) => e.preventDefault()} onClick={() => setAdding(true)}>Add subtask</Button>
+      {adding && (
+        <TextField
+          bare
+          ref={subRef}
+          className="as-sub-input"
+          autoFocus
+          aria-label="New subtask"
+          placeholder="Subtask"
+          enterKeyHint="done"
+          onKeyDown={subInputKey}
+          onBlur={() => {
+            addSub();
+            setAdding(false);
+          }}
+        />
+      )}
+      <Button
+        variant="ghost"
+        small
+        icon="add"
+        className="as-tt-add"
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={() => setAdding(true)}
+      >
+        Add subtask
+      </Button>
     </div>
   );
 }

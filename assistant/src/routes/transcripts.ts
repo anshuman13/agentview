@@ -12,7 +12,13 @@ export const transcriptRoutes: Routes = {
       return;
     }
     try {
-      const saved = await syncTranscript(c.getDb(), data.profile, data.id, Date.now(), typeof data.instructions === 'string' ? data.instructions : '');
+      const saved = await syncTranscript(
+        c.getDb(),
+        data.profile,
+        data.id,
+        Date.now(),
+        typeof data.instructions === 'string' ? data.instructions : '',
+      );
       send(c.res, 200, { saved });
     } catch (err) {
       send(c.res, err instanceof NotFound ? 404 : 502, { error: errText(err) });
@@ -21,7 +27,9 @@ export const transcriptRoutes: Routes = {
 
   'GET /transcripts/search': ({ res, url, getDb }) => {
     const profile = url.searchParams.get('profile');
-    send(res, 200, { hits: searchTranscripts(getDb(), url.searchParams.get('q') ?? '', isProfile(profile) ? profile : undefined) });
+    send(res, 200, {
+      hits: searchTranscripts(getDb(), url.searchParams.get('q') ?? '', isProfile(profile) ? profile : undefined),
+    });
   },
 
   'GET /transcript': ({ res, url, getDb }) => {

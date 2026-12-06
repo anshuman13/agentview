@@ -1,11 +1,23 @@
 // Token counts of one turn. input excludes cachedInput (Codex reports input_tokens with the cached part inside, so
 // its recorder subtracts it). reasoning is already inside output on both providers (Codex reasoning_output_tokens is
 // part of output_tokens), so it is shown but never billed again.
-export type TurnTokens = { model: string; input: number; cachedInput: number; cacheWrite: number; output: number; reasoning: number };
+export type TurnTokens = {
+  model: string;
+  input: number;
+  cachedInput: number;
+  cacheWrite: number;
+  output: number;
+  reasoning: number;
+};
 
 export type Price = { input: number; cachedInput: number; cacheWrite: number; output: number };
 
-const p = (input: number, cachedInput: number, cacheWrite: number, output: number): Price => ({ input, cachedInput, cacheWrite, output });
+const p = (input: number, cachedInput: number, cacheWrite: number, output: number): Price => ({
+  input,
+  cachedInput,
+  cacheWrite,
+  output,
+});
 
 // $ per million tokens, keyed by model id prefix; the longest matching prefix wins. Cache write is Anthropic's
 // 5-minute rate and OpenAI's 30-minute rate. Checked against both price pages on 2026-11-28.
@@ -57,13 +69,22 @@ export function priceOf(model: string): Price | null {
 export function costOf(t: TurnTokens): number | null {
   const pr = priceOf(t.model);
   if (!pr) return null;
-  return (t.input * pr.input + t.cachedInput * pr.cachedInput + t.cacheWrite * pr.cacheWrite + t.output * pr.output) / 1e6;
+  return (
+    (t.input * pr.input + t.cachedInput * pr.cachedInput + t.cacheWrite * pr.cacheWrite + t.output * pr.output) / 1e6
+  );
 }
 
 // Two turns' tokens added up, priced at the later turn's model.
 export function addTokens(a: TurnTokens | undefined, b: TurnTokens | undefined): TurnTokens | undefined {
   if (!a || !b) return a ?? b;
-  return { model: b.model || a.model, input: a.input + b.input, cachedInput: a.cachedInput + b.cachedInput, cacheWrite: a.cacheWrite + b.cacheWrite, output: a.output + b.output, reasoning: a.reasoning + b.reasoning };
+  return {
+    model: b.model || a.model,
+    input: a.input + b.input,
+    cachedInput: a.cachedInput + b.cachedInput,
+    cacheWrite: a.cacheWrite + b.cacheWrite,
+    output: a.output + b.output,
+    reasoning: a.reasoning + b.reasoning,
+  };
 }
 
 // Dollars for tokens that may be missing or unpriced, 0 then.

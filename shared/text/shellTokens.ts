@@ -1,4 +1,13 @@
-export type ShellKind = 'command' | 'flag' | 'string' | 'variable' | 'number' | 'operator' | 'comment' | 'path' | 'text';
+export type ShellKind =
+  | 'command'
+  | 'flag'
+  | 'string'
+  | 'variable'
+  | 'number'
+  | 'operator'
+  | 'comment'
+  | 'path'
+  | 'text';
 export type ShellSpan = { kind: ShellKind; text: string };
 
 const OPERATORS = ['&&', '||', '>>', '>&', '&>', '$(', '|', '&', ';', '>', '<', '(', ')'];

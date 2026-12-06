@@ -1,5 +1,13 @@
 import type { AgentEvent, AgentStatus, ChatEvent, TurnMeter } from '../../../shared/protocol';
-import { createTranscriptBuilder, denied, firstLine, stepLabel, type Item, type ToolResult, type ToolUse } from '../chat/transcript/rows/steps';
+import {
+  createTranscriptBuilder,
+  denied,
+  firstLine,
+  stepLabel,
+  type Item,
+  type ToolResult,
+  type ToolUse,
+} from '../chat/transcript/rows/steps';
 
 export type Agent = {
   id: string;
@@ -49,7 +57,7 @@ function agentOf(it: Extract<Item, { kind: 'agent' }>, info: AgentEvent | undefi
     prompt: info?.prompt || s('prompt'),
     status: running ? 'running' : info && info.status !== 'running' ? info.status : ended,
     startedAt: info?.startedAt ?? use.at,
-    endedAt: running ? null : info?.endedAt ?? result?.at ?? null,
+    endedAt: running ? null : (info?.endedAt ?? result?.at ?? null),
     lastStep: stepText(steps[steps.length - 1]),
     lastAt: Math.max(lastAt, use.at),
   };
@@ -61,13 +69,18 @@ export function reportText(a: Agent): string {
   return '(no report)';
 }
 
-const cleanLine = (text: string) => text.split('\n').map((l) => l.trim().replace(/^[#\-*>\s]+/, '')).find(Boolean) ?? '';
+const cleanLine = (text: string) =>
+  text
+    .split('\n')
+    .map((l) => l.trim().replace(/^[#\-*>\s]+/, ''))
+    .find(Boolean) ?? '';
 
 export function agentSummary(it: Extract<Item, { kind: 'agent' }>): string {
   const { result, progress } = it;
   if (it.running) return progress || stepText(it.steps[it.steps.length - 1]) || 'Starting…';
   const stopped = Boolean(result?.stopped) || denied(result);
-  if (stopped || result?.isError) return firstLine(result?.text ?? '') || progress || (stopped ? 'Agent stopped' : 'Agent failed');
+  if (stopped || result?.isError)
+    return firstLine(result?.text ?? '') || progress || (stopped ? 'Agent stopped' : 'Agent failed');
   return cleanLine(result?.text ?? '').slice(0, 200) || 'No report';
 }
 
@@ -117,6 +130,7 @@ export const turnMeter = (turn: TurnMeter | null | undefined, now: number) =>
 
 // Back from an open agent to the list, or undefined while the list shows (the selected agent is gone too).
 export const agentBack = (agents: Agent[], selected: string | null, clear: () => void) =>
-  (selected !== null && agents.some((a) => a.id === selected) ? clear : undefined);
+  selected !== null && agents.some((a) => a.id === selected) ? clear : undefined;
 
-export const openAgent = (id: string | null = null) => window.dispatchEvent(new CustomEvent('open-agent', { detail: id }));
+export const openAgent = (id: string | null = null) =>
+  window.dispatchEvent(new CustomEvent('open-agent', { detail: id }));

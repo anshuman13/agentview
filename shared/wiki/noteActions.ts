@@ -1,6 +1,10 @@
 const UNTICKED = /^\s*[-*]\s+\[ \]\s+(.+)$/;
 
-export const normalizeTitle = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+export const normalizeTitle = (t: string) =>
+  t
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
 
 // The unticked "- [ ] text" lines of the notes that no title in `titles` matches yet, once `strip` has taken the due date out of the line.
 export function unmadeActions(notes: string, titles: string[], strip: (line: string) => string): string[] {

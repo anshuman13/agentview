@@ -6,9 +6,31 @@ import { addUsage, limitUntil, turnCall, turnTokens } from './usage.js';
 import { LiveText } from '../liveText.js';
 import { CodexCollab } from './collab.js';
 import type { ChatEvent } from '../../../../shared/protocol.js';
-import type { FileUpdateChange, ReasoningDeltaNotification, ThreadItem, TokenUsage, TokenUsageBreakdown, Turn, TurnPlanUpdatedNotification } from './protocol.js';
+import type {
+  FileUpdateChange,
+  ReasoningDeltaNotification,
+  ThreadItem,
+  TokenUsage,
+  TokenUsageBreakdown,
+  Turn,
+  TurnPlanUpdatedNotification,
+} from './protocol.js';
 
-type Sink = Pick<AgentHost, 'cwd' | 'state' | 'limit' | 'pushEvent' | 'emit' | 'system' | 'setSession' | 'turnResult' | 'compacted' | 'noteFile' | 'captureEdit' | 'agentOf'>;
+type Sink = Pick<
+  AgentHost,
+  | 'cwd'
+  | 'state'
+  | 'limit'
+  | 'pushEvent'
+  | 'emit'
+  | 'system'
+  | 'setSession'
+  | 'turnResult'
+  | 'compacted'
+  | 'noteFile'
+  | 'captureEdit'
+  | 'agentOf'
+>;
 
 // Turns the app-server's notifications into chat events: assistant text streams in, commands, file changes and MCP calls become tool steps.
 export class CodexStream {
@@ -28,7 +50,10 @@ export class CodexStream {
   readonly files = new Map<string, FileUpdateChange[]>();
   private collab: CodexCollab;
 
-  constructor(private host: Sink, private postCompact: () => Promise<number | null> = async () => null) {
+  constructor(
+    private host: Sink,
+    private postCompact: () => Promise<number | null> = async () => null,
+  ) {
     this.text = new LiveText(host);
     this.collab = new CodexCollab(host);
   }
@@ -37,16 +62,26 @@ export class CodexStream {
     if (method === 'thread/started') return this.collab.threadStarted(params.thread);
     if (this.collab.isChild(params?.threadId)) return this.child(method, params);
     switch (method) {
-      case 'item/started': return this.started(params.item);
-      case 'item/agentMessage/delta': return this.text.delta(params.itemId, params.delta);
-      case 'item/reasoning/summaryTextDelta': return this.append(this.summaries, params);
-      case 'item/reasoning/textDelta': return this.append(this.raw, params);
-      case 'item/completed': return this.completed(params.item, params.turnId);
-      case 'turn/completed': return this.turnDone(params.turn);
-      case 'turn/plan/updated': return this.plan(params);
-      case 'thread/tokenUsage/updated': return this.usage(params.threadId, params.tokenUsage);
-      case 'thread/compacted': return this.compacted(params.turnId);
-      case 'error': return params.willRetry ? undefined : this.failed(params.error);
+      case 'item/started':
+        return this.started(params.item);
+      case 'item/agentMessage/delta':
+        return this.text.delta(params.itemId, params.delta);
+      case 'item/reasoning/summaryTextDelta':
+        return this.append(this.summaries, params);
+      case 'item/reasoning/textDelta':
+        return this.append(this.raw, params);
+      case 'item/completed':
+        return this.completed(params.item, params.turnId);
+      case 'turn/completed':
+        return this.turnDone(params.turn);
+      case 'turn/plan/updated':
+        return this.plan(params);
+      case 'thread/tokenUsage/updated':
+        return this.usage(params.threadId, params.tokenUsage);
+      case 'thread/compacted':
+        return this.compacted(params.turnId);
+      case 'error':
+        return params.willRetry ? undefined : this.failed(params.error);
     }
   }
 
@@ -75,10 +110,13 @@ export class CodexStream {
     else if (method === 'turn/completed') {
       this.collab.turn(p.threadId, null);
       this.collab.turnEnded(p.threadId, p.turn?.status ?? 'completed', Date.now());
-    } else if (method === 'item/started' && p.item.type === 'subAgentActivity') this.collab.activity(p.item, Date.now(), p.threadId);
+    } else if (method === 'item/started' && p.item.type === 'subAgentActivity')
+      this.collab.activity(p.item, Date.now(), p.threadId);
     else if (method === 'item/started') this.started(p.item, push);
-    else if (method === 'item/completed' && p.item.type === 'agentMessage') push({ id: p.item.id, kind: 'assistant', text: p.item.text, streaming: false, at: Date.now() });
-    else if (method === 'item/completed' && p.item.type !== 'reasoning' && p.item.type !== 'contextCompaction') this.done(p.item, push);
+    else if (method === 'item/completed' && p.item.type === 'agentMessage')
+      push({ id: p.item.id, kind: 'assistant', text: p.item.text, streaming: false, at: Date.now() });
+    else if (method === 'item/completed' && p.item.type !== 'reasoning' && p.item.type !== 'contextCompaction')
+      this.done(p.item, push);
   }
 
   private started(item: ThreadItem, push = (ev: ChatEvent) => this.host.pushEvent(ev)) {
@@ -103,7 +141,8 @@ export class CodexStream {
     if (item.type === 'subAgentActivity') return;
     for (const ev of finishedEvents(item, Date.now())) push(ev);
     if (item.type === 'fileChange') this.files.delete(item.id);
-    if (item.type === 'fileChange' && item.status === 'completed') for (const c of item.changes) this.host.noteFile(path.relative(this.host.cwd, this.abs(c.path)), 'tool');
+    if (item.type === 'fileChange' && item.status === 'completed')
+      for (const c of item.changes) this.host.noteFile(path.relative(this.host.cwd, this.abs(c.path)), 'tool');
   }
 
   private append(buf: Map<string, string>, p: ReasoningDeltaNotification) {
@@ -147,18 +186,25 @@ export class CodexStream {
   // The finished text replaces what streamed, in case a delta was missed.
   private message(id: string, text: string) {
     this.lastText = text;
-    if (!this.text.finish(id, text)) this.host.pushEvent({ id, kind: 'assistant', text, streaming: false, at: Date.now() });
+    if (!this.text.finish(id, text))
+      this.host.pushEvent({ id, kind: 'assistant', text, streaming: false, at: Date.now() });
   }
 
   private turnDone(turn: Turn) {
     this.end();
     const ok = turn.status === 'completed';
-    const text = ok ? this.lastText : turn.error?.message ?? `Turn ended: ${turn.status}`;
+    const text = ok ? this.lastText : (turn.error?.message ?? `Turn ended: ${turn.status}`);
     this.lastText = '';
     const model = this.host.state.session.model ?? null;
     if (this.tokens) storeCall(turnCall(turn.id, this.threadId, model, this.tokens));
     const tokens = this.tokens ? turnTokens(model ?? '', this.tokens) : undefined;
     this.tokens = null;
-    this.host.turnResult({ id: `${turn.id}:result`, ok, text, ...(tokens && { tokens }), isError: turn.status === 'failed' });
+    this.host.turnResult({
+      id: `${turn.id}:result`,
+      ok,
+      text,
+      ...(tokens && { tokens }),
+      isError: turn.status === 'failed',
+    });
   }
 }

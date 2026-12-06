@@ -5,12 +5,15 @@ import { errText, ymd } from '../../../../../shared/util.js';
 
 export const { allowed: ALLOWED, disallowed: DISALLOWED } = ibToolLists(IB_READ_TOOLS);
 
-
 // One read-only query on the main account through the IB connector; saves the rows, or records lastError on the account and throws.
 export async function syncIb(now = Date.now(), timing: Timing = TIMING) {
   const accountId = (await financeData()).accounts.find((a) => /^[A-Z]{1,3}\d+$/.test(a.id))?.id ?? 'IB';
   try {
-    const imp = parseIbSync((await runIbQuery(IB_SYNC_PROMPT, { model: 'sonnet', allowed: ALLOWED, disallowed: DISALLOWED }, timing)).result, accountId, ymd(now));
+    const imp = parseIbSync(
+      (await runIbQuery(IB_SYNC_PROMPT, { model: 'sonnet', allowed: ALLOWED, disallowed: DISALLOWED }, timing)).result,
+      accountId,
+      ymd(now),
+    );
     if (!imp) throw new Error('IB sync answer was not JSON');
     return await saveImports([imp], now);
   } catch (e) {

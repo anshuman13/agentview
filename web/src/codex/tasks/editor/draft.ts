@@ -20,7 +20,9 @@ export function useTaskDraft(row: ItemRow, store: AssistantStore) {
   const [text, setText] = useState(row.text ?? '');
   const saved = useRef<Saved>({ title: row.title ?? '', text: row.text ?? '' });
   const saving = useRef<Promise<void>>(Promise.resolve());
-  const write = (patch: Patch) => { saving.current = store.update(row, patch); };
+  const write = (patch: Patch) => {
+    saving.current = store.update(row, patch);
+  };
   const save = () => {
     const patch = pendingPatch(title, text, saved.current);
     if (!Object.keys(patch).length) return;

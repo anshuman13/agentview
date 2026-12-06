@@ -27,4 +27,3 @@ export function briefTitle(chatTitle: string | undefined, turns: Turn[]) {
 export function briefHasChanges(uncommitted: boolean, turns: Turn[]) {
   return uncommitted || turns.some((t) => t.files.length > 0);
 }
-

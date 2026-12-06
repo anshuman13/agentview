@@ -4,11 +4,15 @@ import { createRequire } from 'node:module';
 
 const react = createRequire(import.meta.url)('react') as typeof import('react');
 const { useSyncExternalStore } = react;
-vi.mock('react', () => ({ ...react, useSyncExternalStore: (subscribe: never, get: () => unknown) => useSyncExternalStore(subscribe, get, get) }));
+vi.mock('react', () => ({
+  ...react,
+  useSyncExternalStore: (subscribe: never, get: () => unknown) => useSyncExternalStore(subscribe, get, get),
+}));
 
 const { Row } = await import('./Transcript');
 
-const html = (extra: object) => renderToStaticMarkup(<Row it={{ kind: 'user', id: 'u1', text: 'hi', at: 1, ...extra }} cwd="/w/app" />);
+const html = (extra: object) =>
+  renderToStaticMarkup(<Row it={{ kind: 'user', id: 'u1', text: 'hi', at: 1, ...extra }} cwd="/w/app" />);
 
 describe('sent prompt actions', () => {
   it('show Use again on a sent prompt, only Send now on a queued one', () => {

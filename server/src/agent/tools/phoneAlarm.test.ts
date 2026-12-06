@@ -10,7 +10,10 @@ const day = (offset: number) => {
 
 const run = async (args: Record<string, unknown>) => {
   const phoneAlarm = vi.fn(async () => 'sent');
-  const text = await phoneAlarmTool.handler(args as never, { cwd: '/tmp', chatId: null, provider: 'claude', host: { phoneAlarm } } as never);
+  const text = await phoneAlarmTool.handler(
+    args as never,
+    { cwd: '/tmp', chatId: null, provider: 'claude', host: { phoneAlarm } } as never,
+  );
   return { text, phoneAlarm };
 };
 

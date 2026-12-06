@@ -14,13 +14,47 @@ describe('searchMessages', () => {
   it('finds prompts and replies holding every word, newest first, skipping tool output and meta lines', async () => {
     const dir = path.join(root, 'projects', '-repo');
     mkdirSync(dir, { recursive: true });
-    writeFileSync(path.join(dir, 'a.jsonl'), [
-      line({ type: 'user', sessionId: 'a', timestamp: '2026-11-01T10:00:00Z', message: { content: 'Fix the Retry logic in the importer' } }),
-      line({ type: 'assistant', sessionId: 'a', timestamp: '2026-11-02T10:00:00Z', message: { content: [{ type: 'text', text: 'The importer retry now waits 2 s.' }, { type: 'tool_use', name: 'Bash' }] } }),
-      line({ type: 'user', sessionId: 'a', timestamp: '2026-11-03T10:00:00Z', message: { content: [{ type: 'tool_result', content: 'importer retry output' }] } }),
-      line({ type: 'user', sessionId: 'a', isMeta: true, timestamp: '2026-11-04T10:00:00Z', message: { content: 'importer retry meta' } }),
-      line({ type: 'user', sessionId: 'a', timestamp: '2026-11-05T10:00:00Z', message: { content: 'only the importer' } }),
-    ].join('\n'));
+    writeFileSync(
+      path.join(dir, 'a.jsonl'),
+      [
+        line({
+          type: 'user',
+          sessionId: 'a',
+          timestamp: '2026-11-01T10:00:00Z',
+          message: { content: 'Fix the Retry logic in the importer' },
+        }),
+        line({
+          type: 'assistant',
+          sessionId: 'a',
+          timestamp: '2026-11-02T10:00:00Z',
+          message: {
+            content: [
+              { type: 'text', text: 'The importer retry now waits 2 s.' },
+              { type: 'tool_use', name: 'Bash' },
+            ],
+          },
+        }),
+        line({
+          type: 'user',
+          sessionId: 'a',
+          timestamp: '2026-11-03T10:00:00Z',
+          message: { content: [{ type: 'tool_result', content: 'importer retry output' }] },
+        }),
+        line({
+          type: 'user',
+          sessionId: 'a',
+          isMeta: true,
+          timestamp: '2026-11-04T10:00:00Z',
+          message: { content: 'importer retry meta' },
+        }),
+        line({
+          type: 'user',
+          sessionId: 'a',
+          timestamp: '2026-11-05T10:00:00Z',
+          message: { content: 'only the importer' },
+        }),
+      ].join('\n'),
+    );
     const hits = await searchMessages('retry importer', root);
     expect(hits.map((h) => [h.role, h.text])).toEqual([
       ['assistant', 'The importer retry now waits 2 s.'],
@@ -55,19 +89,44 @@ describe('searchChats', () => {
     chat(dir, 'mine', [msg('mine', work, '2026-03-02T00:00:00Z', 'importer retry')]);
     chat(dir, 'bin', [msg('bin', work, '2026-03-02T00:00:00Z', 'importer retry')]);
     chat(dir, 'priv', [msg('priv', personal, '2026-03-02T00:00:00Z', 'importer retry')]);
-    chat(dir, 'tool', [line({ type: 'user', sessionId: 'tool', cwd: work, message: { content: [{ type: 'tool_result', content: 'importer retry' }] } })]);
-    const out = await searchChats('Importer retry x', work, 'mine', { dirs: () => [dir], binned: async () => ['bin'], titles: async () => new Map() });
-    expect(out.split('\n').filter((l) => l.startsWith('- ')).map((l) => l.split(' | ')[3])).toEqual(['two', 'one']);
-    const own = await searchChats('importer', personal, null, { dirs: () => [dir], binned: async () => [], titles: async () => new Map() });
+    chat(dir, 'tool', [
+      line({
+        type: 'user',
+        sessionId: 'tool',
+        cwd: work,
+        message: { content: [{ type: 'tool_result', content: 'importer retry' }] },
+      }),
+    ]);
+    const out = await searchChats('Importer retry x', work, 'mine', {
+      dirs: () => [dir],
+      binned: async () => ['bin'],
+      titles: async () => new Map(),
+    });
+    expect(
+      out
+        .split('\n')
+        .filter((l) => l.startsWith('- '))
+        .map((l) => l.split(' | ')[3]),
+    ).toEqual(['two', 'one']);
+    const own = await searchChats('importer', personal, null, {
+      dirs: () => [dir],
+      binned: async () => [],
+      titles: async () => new Map(),
+    });
     expect(own).toContain('priv');
     expect(own).not.toContain('two');
   });
 
   it('returns 8 hits with title, folder, date and snippet, cutting the first prompt to 80 characters', async () => {
     const dir = base('many');
-    for (let i = 0; i < 10; i++) chat(dir, `c${i}`, [msg(`c${i}`, work, `2026-02-0${i % 9 + 1}T00:00:00Z`, `${'long '.repeat(30)}needle`)]);
+    for (let i = 0; i < 10; i++)
+      chat(dir, `c${i}`, [msg(`c${i}`, work, `2026-02-0${(i % 9) + 1}T00:00:00Z`, `${'long '.repeat(30)}needle`)]);
     chat(dir, 'titled', [msg('titled', work, '2026-02-10T00:00:00Z', 'needle here')]);
-    const out = await searchChats('needle', work, null, { dirs: () => [dir], binned: async () => [], titles: async () => new Map([['titled', 'A title']]) });
+    const out = await searchChats('needle', work, null, {
+      dirs: () => [dir],
+      binned: async () => [],
+      titles: async () => new Map([['titled', 'A title']]),
+    });
     const hits = out.split('\n').filter((l) => l.startsWith('- '));
     expect(hits).toHaveLength(8);
     expect(hits[0]).toBe('- A title | /srv/repo | 2026-02-10 | titled');
@@ -79,11 +138,29 @@ describe('searchChats', () => {
     const dir = base('mixed');
     chat(dir, 'c1', [msg('c1', work, '2026-05-01T00:00:00Z', 'quokka only')]);
     const others = async () => [
-      { sessionId: 'thr', cwd: work, title: 'Codex chat', hits: [{ sessionId: 'thr', role: 'user' as const, text: 'quokka habitat', at: '2026-05-02T00:00:00Z' }] },
-      { sessionId: 'far', cwd: personal, title: 'Other profile', hits: [{ sessionId: 'far', role: 'user' as const, text: 'quokka habitat', at: '2026-05-03T00:00:00Z' }] },
+      {
+        sessionId: 'thr',
+        cwd: work,
+        title: 'Codex chat',
+        hits: [{ sessionId: 'thr', role: 'user' as const, text: 'quokka habitat', at: '2026-05-02T00:00:00Z' }],
+      },
+      {
+        sessionId: 'far',
+        cwd: personal,
+        title: 'Other profile',
+        hits: [{ sessionId: 'far', role: 'user' as const, text: 'quokka habitat', at: '2026-05-03T00:00:00Z' }],
+      },
     ];
-    const out = await searchChats('quokka habitat', work, null, { dirs: () => [dir], binned: async () => [], titles: async () => new Map(), others });
-    expect(out.split('\n').filter((l) => l.startsWith('- '))).toEqual(['- Codex chat | /srv/repo | 2026-05-02 | thr', '- quokka only | /srv/repo | 2026-05-01 | c1']);
+    const out = await searchChats('quokka habitat', work, null, {
+      dirs: () => [dir],
+      binned: async () => [],
+      titles: async () => new Map(),
+      others,
+    });
+    expect(out.split('\n').filter((l) => l.startsWith('- '))).toEqual([
+      '- Codex chat | /srv/repo | 2026-05-02 | thr',
+      '- quokka only | /srv/repo | 2026-05-01 | c1',
+    ]);
   });
 
   it('reads a chat once through two config dirs and again only after it changes', async () => {
@@ -93,13 +170,21 @@ describe('searchChats', () => {
     mkdirSync(alt, { recursive: true });
     symlinkSync(path.join(dir, 'projects'), path.join(alt, 'projects'));
     const read = vi.fn(readFile) as unknown as typeof readFile;
-    const deps = { dirs: () => [dir, alt, base('missing')], binned: async () => [], titles: async () => new Map<string, string>(), read };
+    const deps = {
+      dirs: () => [dir, alt, base('missing')],
+      binned: async () => [],
+      titles: async () => new Map<string, string>(),
+      read,
+    };
     const out = await searchChats('zebra', work, null, deps);
     expect(out.split('\n').filter((l) => l.startsWith('- '))).toHaveLength(1);
     expect(read).toHaveBeenCalledTimes(1);
     await searchChats('zebra', work, null, deps);
     expect(read).toHaveBeenCalledTimes(1);
-    appendFileSync(path.join(dir, 'projects', '-p', 'x.jsonl'), '\n' + msg('x', work, '2026-04-02T00:00:00Z', 'giraffe'));
+    appendFileSync(
+      path.join(dir, 'projects', '-p', 'x.jsonl'),
+      '\n' + msg('x', work, '2026-04-02T00:00:00Z', 'giraffe'),
+    );
     expect(await searchChats('giraffe', work, null, deps)).toContain('giraffe');
     expect(read).toHaveBeenCalledTimes(2);
   });
@@ -108,8 +193,16 @@ describe('searchChats', () => {
     const dir = base('summary');
     chat(dir, 's1', [msg('s1', work, '2026-01-01T00:00:00Z', 'unrelated')]);
     chat(dir, 's2', [msg('s2', work, '2026-01-01T00:00:00Z', 'unrelated')]);
-    const summaries = async () => ({ s1: { text: 'Moved the quokka feed', at: Date.parse('2026-05-06T10:00:00Z') }, s2: { text: '', at: 1 } });
-    const out = await searchChats('quokka', work, null, { dirs: () => [dir], binned: async () => [], titles: async () => new Map(), summaries });
+    const summaries = async () => ({
+      s1: { text: 'Moved the quokka feed', at: Date.parse('2026-05-06T10:00:00Z') },
+      s2: { text: '', at: 1 },
+    });
+    const out = await searchChats('quokka', work, null, {
+      dirs: () => [dir],
+      binned: async () => [],
+      titles: async () => new Map(),
+      summaries,
+    });
     expect(out.split('\n').filter((l) => l.startsWith('- '))).toEqual(['- unrelated | /srv/repo | 2026-05-06 | s1']);
   });
 

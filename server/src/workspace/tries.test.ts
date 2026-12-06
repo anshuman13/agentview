@@ -11,7 +11,10 @@ describe('tries', () => {
   });
 
   it('names one branch per try from the prompt', () => {
-    expect(triesBranches('Fix the Login bug, please now', 2, new Date('2026-11-08T21:05:00Z'))).toEqual(['tries/fix-the-login-bug-11082105-1', 'tries/fix-the-login-bug-11082105-2']);
+    expect(triesBranches('Fix the Login bug, please now', 2, new Date('2026-11-08T21:05:00Z'))).toEqual([
+      'tries/fix-the-login-bug-11082105-1',
+      'tries/fix-the-login-bug-11082105-2',
+    ]);
     expect(triesBranches('!!!', 1, new Date('2026-11-08T21:05:00Z'))).toEqual(['tries/try-11082105-1']);
   });
 });

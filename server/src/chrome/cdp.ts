@@ -6,7 +6,14 @@ import { errText } from '../../../shared/util.js';
 import { RpcCalls } from '../rpcCalls.js';
 
 type State = 'off' | 'connecting' | 'on';
-export type Msg = { id?: number; method?: string; params?: any; result?: any; error?: { message: string }; sessionId?: string };
+export type Msg = {
+  id?: number;
+  method?: string;
+  params?: any;
+  result?: any;
+  error?: { message: string };
+  sessionId?: string;
+};
 
 export const events = {
   opened: async () => {},

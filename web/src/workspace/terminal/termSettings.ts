@@ -27,7 +27,9 @@ export function termSettings(): TermSettings {
 
 export function setTermSettings(change: Partial<TermSettings>) {
   const next = { ...termSettings(), ...change };
-  try { localStorage.setItem(KEY, JSON.stringify(next)); } catch {}
+  try {
+    localStorage.setItem(KEY, JSON.stringify(next));
+  } catch {}
   window.dispatchEvent(new Event(EVENT));
 }
 

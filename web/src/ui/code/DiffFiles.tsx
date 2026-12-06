@@ -4,7 +4,11 @@ import { FileIcon } from '../../workspace/files/FileIcon';
 import { ListRow, RowList } from '../ListRow';
 import '../../styles/features/github.css';
 
-export const Counts = ({ a, d }: { a: number; d: number }) => <span className="gh-counts"><span className="add">+{a}</span> <span className="del">-{d}</span></span>;
+export const Counts = ({ a, d }: { a: number; d: number }) => (
+  <span className="gh-counts">
+    <span className="add">+{a}</span> <span className="del">-{d}</span>
+  </span>
+);
 
 export function splitDiff(diff: string) {
   const files = new Map<string, string>();
@@ -18,10 +22,28 @@ export function splitDiff(diff: string) {
 const lineClass = (l: string) => (l[0] === '+' ? 'add' : l[0] === '-' ? 'del' : l.startsWith('@@') ? 'hunk' : '');
 
 // A folder path that wraps after its slashes before it breaks inside a folder name.
-const breakAtSlashes = (dir: string) => dir.split('/').map((s, i) => <Fragment key={i}>{i > 0 && <>/<wbr /></>}{s}</Fragment>);
+const breakAtSlashes = (dir: string) =>
+  dir.split('/').map((s, i) => (
+    <Fragment key={i}>
+      {i > 0 && (
+        <>
+          /<wbr />
+        </>
+      )}
+      {s}
+    </Fragment>
+  ));
 
 // fold.n changes each time Collapse all or Expand all is picked.
-export function Files({ files, diffs, fold }: { files: { path: string; additions: number; deletions: number }[]; diffs: Map<string, string>; fold?: { open: boolean; n: number } }) {
+export function Files({
+  files,
+  diffs,
+  fold,
+}: {
+  files: { path: string; additions: number; deletions: number }[];
+  diffs: Map<string, string>;
+  fold?: { open: boolean; n: number };
+}) {
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   useEffect(() => {
     if (fold) setOpen(new Set(fold.open ? files.map((f) => f.path) : []));
@@ -42,7 +64,13 @@ export function Files({ files, diffs, fold }: { files: { path: string; additions
               onClick={() => setOpen(toggled(open, f.path))}
             />
             {shown && (
-              <pre className="gh-diff">{(diffs.get(f.path) ?? 'No diff').split('\n').map((l, i) => <div key={i} className={lineClass(l)}>{l || ' '}</div>)}</pre>
+              <pre className="gh-diff">
+                {(diffs.get(f.path) ?? 'No diff').split('\n').map((l, i) => (
+                  <div key={i} className={lineClass(l)}>
+                    {l || ' '}
+                  </div>
+                ))}
+              </pre>
             )}
           </Fragment>
         );
@@ -53,5 +81,11 @@ export function Files({ files, diffs, fold }: { files: { path: string; additions
 
 // One file's patch as coloured lines, as Files shows it under an open row.
 export const Patch = ({ text }: { text: string | undefined }) => (
-  <pre className="gh-diff">{(text ?? 'No diff').split('\n').map((l, i) => <div key={i} className={lineClass(l)}>{l || ' '}</div>)}</pre>
+  <pre className="gh-diff">
+    {(text ?? 'No diff').split('\n').map((l, i) => (
+      <div key={i} className={lineClass(l)}>
+        {l || ' '}
+      </div>
+    ))}
+  </pre>
 );

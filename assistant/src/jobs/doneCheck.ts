@@ -20,13 +20,25 @@ const SEEN = 'donecheck:seen';
 // Rollover moves these every morning; they do not count as the user touching a task.
 const ROLL_FIELDS = new Set(['at', 'rolls', 'rolled_from']);
 
-export type CheckTask = { id: string; profile: Profile; title: string | null; text: string | null; source: string | null; source_url: string | null; status: string; tags: string | null; field_times: string | null; rolls?: number | null };
+export type CheckTask = {
+  id: string;
+  profile: Profile;
+  title: string | null;
+  text: string | null;
+  source: string | null;
+  source_url: string | null;
+  status: string;
+  tags: string | null;
+  field_times: string | null;
+  rolls?: number | null;
+};
 
 // Done verdicts the evidence rule turned down, per profile and task, for the morning brief's "Maybe done" rows.
 export type Rejected = { url: string; reason: string; at: number; count?: number };
 const MAX_REJECTS = 3;
 const rejectedKey = (profile: Profile) => `donecheck:rejected:${profile}`;
-export const rejectedOf = (db: Database, profile: Profile) => JSON.parse(getMeta(db, rejectedKey(profile)) ?? '{}') as Record<string, Rejected>;
+export const rejectedOf = (db: Database, profile: Profile) =>
+  JSON.parse(getMeta(db, rejectedKey(profile)) ?? '{}') as Record<string, Rejected>;
 
 const seenTimes = (db: Database) => JSON.parse(getMeta(db, SEEN) ?? '{}') as Record<string, number>;
 
@@ -43,15 +55,29 @@ export function markChecked(db: Database, ids: string[], now: number) {
 // to text and tags (at the task's checked time or its rejected entry's time) do not count as a touch.
 // A task the user reopened after the check closed it (tag keep-open) is left alone for 14 days.
 export function pickTasks(db: Database, profile: Profile, now: number, max = MAX_CHECKS): CheckTask[] {
-  const rows = db.prepare("SELECT id, profile, title, text, source, source_url, status, tags, field_times, rolls FROM items WHERE profile = ? AND deleted = 0 AND (status IN ('open', 'suggested') OR (status = 'unassigned' AND updated_at > ?)) AND COALESCE(source, '') NOT IN ('calendar', 'points')").all(profile, now - 30 * DAY) as CheckTask[];
+  const rows = db
+    .prepare(
+      "SELECT id, profile, title, text, source, source_url, status, tags, field_times, rolls FROM items WHERE profile = ? AND deleted = 0 AND (status IN ('open', 'suggested') OR (status = 'unassigned' AND updated_at > ?)) AND COALESCE(source, '') NOT IN ('calendar', 'points')",
+    )
+    .all(profile, now - 30 * DAY) as CheckTask[];
   const times = (r: CheckTask) => JSON.parse(r.field_times ?? '{}') as Record<string, number>;
   const demoted = (r: CheckTask) => r.status === 'suggested' && (r.rolls ?? 0) >= 3;
   const seen = seenTimes(db);
   const kept = rejectedOf(db, profile);
-  const ownWrite = (r: CheckTask, f: string, t: number) => (f === 'text' || f === 'tags') && (t === seen[r.id] || t === kept[r.id]?.at);
-  const touched = (r: CheckTask) => Math.max(0, ...Object.entries(times(r)).filter(([f, t]) => !ROLL_FIELDS.has(f) && !(f === 'status' && demoted(r)) && !ownWrite(r, f, t)).map(([, t]) => t));
+  const ownWrite = (r: CheckTask, f: string, t: number) =>
+    (f === 'text' || f === 'tags') && (t === seen[r.id] || t === kept[r.id]?.at);
+  const touched = (r: CheckTask) =>
+    Math.max(
+      0,
+      ...Object.entries(times(r))
+        .filter(([f, t]) => !ROLL_FIELDS.has(f) && !(f === 'status' && demoted(r)) && !ownWrite(r, f, t))
+        .map(([, t]) => t),
+    );
   const midnight = new Date(now).setHours(0, 0, 0, 0);
-  return rows.filter((r) => touched(r) < midnight && !keptOpen(r, now)).sort((a, b) => (seen[a.id] ?? 0) - (seen[b.id] ?? 0)).slice(0, max);
+  return rows
+    .filter((r) => touched(r) < midnight && !keptOpen(r, now))
+    .sort((a, b) => (seen[a.id] ?? 0) - (seen[b.id] ?? 0))
+    .slice(0, max);
 }
 
 // Open becomes done and suggested or unassigned dismissed, with the reason and evidence on the task and the auto-done tag.
@@ -65,7 +91,11 @@ export type DryRow = { id: string; title: string; verdict: string; url?: string;
 export type PrState = { state: string; title: string };
 export type GhRunner = (url: string) => Promise<PrState>;
 const ghPr: GhRunner = async (url) => {
-  const p = Bun.spawn(['gh', 'pr', 'view', url, '--json', 'state,title'], { stdout: 'pipe', stderr: 'ignore', timeout: 30_000 });
+  const p = Bun.spawn(['gh', 'pr', 'view', url, '--json', 'state,title'], {
+    stdout: 'pipe',
+    stderr: 'ignore',
+    timeout: 30_000,
+  });
   const [out, code] = await Promise.all([new Response(p.stdout).text(), p.exited]);
   if (code !== 0) throw new Error(`gh pr view exited ${code}`);
   return JSON.parse(out) as PrState;
@@ -76,13 +106,29 @@ const PR_URL = /https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+/g;
 // URL that gh reports as merged (one call per URL; a failing call leaves the task for the model). Returns the rest.
 export async function closeShipped(db: Database, tasks: CheckTask[], now: number, gh: GhRunner = ghPr, dry?: DryRow[]) {
   const prs = new Map<string, { title: string; url: string }[]>();
-  const shipped = (p: Profile) => prs.get(p) ?? prs.set(p, db.prepare('SELECT title, url FROM shipped_prs WHERE profile = ?').all(p) as { title: string; url: string }[]).get(p)!;
+  const shipped = (p: Profile) =>
+    prs.get(p) ??
+    prs
+      .set(
+        p,
+        db.prepare('SELECT title, url FROM shipped_prs WHERE profile = ?').all(p) as { title: string; url: string }[],
+      )
+      .get(p)!;
   const states = new Map<string, Promise<PrState | null>>();
-  const stateOf = (url: string) => states.get(url) ?? states.set(url, gh(url).catch(() => null)).get(url)!;
+  const stateOf = (url: string) =>
+    states.get(url) ??
+    states
+      .set(
+        url,
+        gh(url).catch(() => null),
+      )
+      .get(url)!;
   const rest: CheckTask[] = [];
   for (const t of tasks) {
     const hay = `${t.source_url ?? ''} ${t.text ?? ''}`;
-    let pr = shipped(t.profile).find((p) => new RegExp(`${p.url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?!\\d)`).test(hay));
+    let pr = shipped(t.profile).find((p) =>
+      new RegExp(`${p.url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?!\\d)`).test(hay),
+    );
     if (!pr) {
       for (const url of new Set(hay.match(PR_URL) ?? [])) {
         const s = await stateOf(url);
@@ -92,7 +138,15 @@ export async function closeShipped(db: Database, tasks: CheckTask[], now: number
         }
       }
     }
-    if (pr && dry) dry.push({ id: t.id, title: shownTitle(t), verdict: 'done', url: pr.url, reason: `PR merged: ${pr.title}`, kept: true });
+    if (pr && dry)
+      dry.push({
+        id: t.id,
+        title: shownTitle(t),
+        verdict: 'done',
+        url: pr.url,
+        reason: `PR merged: ${pr.title}`,
+        kept: true,
+      });
     else if (pr) {
       closeTask(db, t, `PR merged: ${pr.title}`, pr.url, now);
       markChecked(db, [t.id], now);
@@ -102,8 +156,10 @@ export async function closeShipped(db: Database, tasks: CheckTask[], now: number
 }
 
 const READ_TOOLS = [
-  'mcp__claude_ai_Slack__slack_search_public_and_private', 'mcp__claude_ai_Slack__slack_read_thread',
-  'mcp__claude_ai_Gmail__search_threads', 'mcp__claude_ai_Gmail__get_thread',
+  'mcp__claude_ai_Slack__slack_search_public_and_private',
+  'mcp__claude_ai_Slack__slack_read_thread',
+  'mcp__claude_ai_Gmail__search_threads',
+  'mcp__claude_ai_Gmail__get_thread',
   ...['get_issue', 'list_issues', 'list_comments'].flatMap((t) => [`mcp__linear__${t}`, `mcp__claude_ai_Linear__${t}`]),
 ];
 
@@ -117,25 +173,49 @@ export type Verdict = z.infer<typeof Check>;
 
 // The sources a profile's account can search, from the MCP servers its runs load.
 export function checkSources(servers: string[], slackMe: string | null | undefined = slackConfig()?.me) {
-  return { slack: !!slackMe && servers.includes('claude_ai_Slack'), linear: servers.includes('claude_ai_Linear'), gmail: servers.includes('claude_ai_Gmail') };
+  return {
+    slack: !!slackMe && servers.includes('claude_ai_Slack'),
+    linear: servers.includes('claude_ai_Linear'),
+    gmail: servers.includes('claude_ai_Gmail'),
+  };
 }
 
-export function checkPrompt(tasks: CheckTask[], now: number, servers: string[], slackMe: string | null | undefined = slackConfig()?.me) {
+export function checkPrompt(
+  tasks: CheckTask[],
+  now: number,
+  servers: string[],
+  slackMe: string | null | undefined = slackConfig()?.me,
+) {
   const has = checkSources(servers, slackMe);
-  const own = [has.slack && `my own Slack messages (from:<@${slackMe}>)`, has.gmail && 'my sent mail (in:sent)'].filter(Boolean).join(' and ');
-  const search = [own && `Search ${own} for the task${has.slack ? ' with slack_search_public_and_private' : ''}`, has.linear && 'read Linear issues it names'].filter(Boolean).join(', and ');
+  const own = [has.slack && `my own Slack messages (from:<@${slackMe}>)`, has.gmail && 'my sent mail (in:sent)']
+    .filter(Boolean)
+    .join(' and ');
+  const search = [
+    own && `Search ${own} for the task${has.slack ? ' with slack_search_public_and_private' : ''}`,
+    has.linear && 'read Linear issues it names',
+  ]
+    .filter(Boolean)
+    .join(', and ');
   const names = [has.slack && 'Slack', has.gmail && 'Gmail', has.linear && 'Linear'].filter(Boolean).join(', ');
   return [
     `Today is ${localDate(now)}. For each of my tasks below, find out whether I have already done it or the thing it waits for has happened.`,
     `Only read: never send, reply, comment, create or change anything in ${names} or anywhere else.`,
     `Use task_context for a task to see wiki claims, Slack decisions, shipped PRs and my notes on it.${search ? ` ${search}.` : ''}`,
-    'A task is done only when a tool result shows I did it or the thing it waits for happened. Give that result\'s link as url and one short line as reason. Never make up a link.',
-    ...(has.slack ? ['For Slack give the permalink of the message that shows it, copied from the search result, not a link built from a thread or channel.'] : []),
-    ...(has.gmail ? [`For a Gmail thread give its viewUrl, or ${GMAIL_THREAD}<thread id> when the result has no link.`] : []),
+    "A task is done only when a tool result shows I did it or the thing it waits for happened. Give that result's link as url and one short line as reason. Never make up a link.",
+    ...(has.slack
+      ? [
+          'For Slack give the permalink of the message that shows it, copied from the search result, not a link built from a thread or channel.',
+        ]
+      : []),
+    ...(has.gmail
+      ? [`For a Gmail thread give its viewUrl, or ${GMAIL_THREAD}<thread id> when the result has no link.`]
+      : []),
     'Say open when it clearly is not done yet, and unsure when you cannot tell. When in doubt, say unsure.',
     '',
     'Tasks:',
-    ...tasks.map((t) => `- ${t.id} [${t.source ?? 'hand'}] ${shownTitle(t)}${t.source_url ? ` (${t.source_url})` : ''}`),
+    ...tasks.map(
+      (t) => `- ${t.id} [${t.source ?? 'hand'}] ${shownTitle(t)}${t.source_url ? ` (${t.source_url})` : ''}`,
+    ),
     '',
     'Call save_checks after every 10 tasks with their verdicts, and once more for the rest, so every task gets one entry. Stop when all are saved. Do not use the em dash character.',
   ].join('\n');
@@ -143,7 +223,8 @@ export function checkPrompt(tasks: CheckTask[], now: number, servers: string[], 
 
 const trimUrl = (url: string) => url.replace(/[.,;:!?'"`)\]}>]+$/, '');
 const urlsIn = (text: string) => new Set((text.match(/https?:\/\/[^\s"'`<>\\]+/g) ?? []).map(trimUrl));
-const slackMessage = (url: string) => url.match(/^https:\/\/[\w-]+\.slack\.com\/archives\/[A-Z0-9]+\/p\d+(?=$|\?)/)?.[0];
+const slackMessage = (url: string) =>
+  url.match(/^https:\/\/[\w-]+\.slack\.com\/archives\/[A-Z0-9]+\/p\d+(?=$|\?)/)?.[0];
 const threadIn = (url: string, text: string) => {
   const id = url.startsWith(GMAIL_THREAD) ? url.slice(GMAIL_THREAD.length) : '';
   return /^[A-Za-z0-9_-]+$/.test(id) && new RegExp(`(^|[^A-Za-z0-9_-])${id}($|[^A-Za-z0-9_-])`).test(text);
@@ -156,7 +237,14 @@ const threadIn = (url: string, text: string) => {
 // A done verdict the rule turns down counts as rejected, is logged and keeps its old checked time, so the next pass
 // picks it first, until its third rejection in a row; every other sent task gets today's checked time.
 // A dry run lists every verdict in dry and writes nothing.
-export function saveChecks(db: Database, tasks: CheckTask[], verdicts: Verdict[], now: number, results = '', dry?: DryRow[]) {
+export function saveChecks(
+  db: Database,
+  tasks: CheckTask[],
+  verdicts: Verdict[],
+  now: number,
+  results = '',
+  dry?: DryRow[],
+) {
   const byId = new Map(tasks.map((t) => [t.id, t]));
   const seen = results.replace(/\\+\//g, '/');
   const shown = urlsIn(seen);
@@ -167,7 +255,11 @@ export function saveChecks(db: Database, tasks: CheckTask[], verdicts: Verdict[]
     const t = byId.get(v.id);
     if (!t) continue;
     const url = trimUrl(v.url?.trim() ?? '');
-    const kept = v.verdict === 'done' && /^https?:\/\/\S+$/.test(url) && (shown.has(url) || threadIn(url, seen) || shownSlack.has(slackMessage(url))) && !(t.source === 'action' && url === trimUrl(t.source_url ?? ''));
+    const kept =
+      v.verdict === 'done' &&
+      /^https?:\/\/\S+$/.test(url) &&
+      (shown.has(url) || threadIn(url, seen) || shownSlack.has(slackMessage(url))) &&
+      !(t.source === 'action' && url === trimUrl(t.source_url ?? ''));
     if (dry) dry.push({ id: t.id, title: shownTitle(t), verdict: v.verdict, url: v.url, reason: v.reason, kept });
     if (v.verdict === 'done' && !kept) {
       rejected.add(t.id);
@@ -179,10 +271,15 @@ export function saveChecks(db: Database, tasks: CheckTask[], verdicts: Verdict[]
   }
   if (dry) {
     const answered = new Set(verdicts.map((v) => v.id));
-    for (const t of tasks) if (!answered.has(t.id)) dry.push({ id: t.id, title: shownTitle(t), verdict: 'unsaved', kept: false });
+    for (const t of tasks)
+      if (!answered.has(t.id)) dry.push({ id: t.id, title: shownTitle(t), verdict: 'unsaved', kept: false });
   } else {
     const capped = keepRejected(db, tasks, verdicts, rejected, now);
-    markChecked(db, tasks.filter((t) => !rejected.has(t.id) || capped.has(t.id)).map((t) => t.id), now);
+    markChecked(
+      db,
+      tasks.filter((t) => !rejected.has(t.id) || capped.has(t.id)).map((t) => t.id),
+      now,
+    );
   }
   return { closed, rejected: rejected.size };
 }
@@ -198,7 +295,8 @@ function keepRejected(db: Database, tasks: CheckTask[], verdicts: Verdict[], rej
   for (const profile of new Set(tasks.map((t) => t.profile))) {
     const kept = rejectedOf(db, profile);
     const before = new Set(Object.keys(kept));
-    const row = (id: string) => rowOf.get(profile, id) as { text: string | null; tags: string | null; field_times: string | null } | null;
+    const row = (id: string) =>
+      rowOf.get(profile, id) as { text: string | null; tags: string | null; field_times: string | null } | null;
     for (const id of before) {
       const r = row(id);
       if (!r || !maybeDone(r.tags, r.text)) delete kept[id];
@@ -220,7 +318,9 @@ function keepRejected(db: Database, tasks: CheckTask[], verdicts: Verdict[], rej
 }
 
 function markMaybe(db: Database, profile: Profile, id: string, entry: Rejected | undefined, now: number) {
-  const row = db.prepare('SELECT text, tags FROM items WHERE profile = ? AND id = ? AND deleted = 0').get(profile, id) as { text: string | null; tags: string | null } | null;
+  const row = db
+    .prepare('SELECT text, tags FROM items WHERE profile = ? AND id = ? AND deleted = 0')
+    .get(profile, id) as { text: string | null; tags: string | null } | null;
   if (!row || (!entry && !maybeDone(row.tags, row.text))) return;
   const next = maybeDonePatch(row.tags, row.text, entry ? { reason: entry.reason, url: entry.url } : null);
   if (next.tags === (row.tags ?? '') && next.text === (row.text ?? '')) return;
@@ -228,36 +328,76 @@ function markMaybe(db: Database, profile: Profile, id: string, entry: Rejected |
 }
 
 // A runner without servers is taken to have Slack, Linear and Gmail.
-type Runner = ((prompt: string, tools: Parameters<typeof run>[2], done: () => boolean, profile: Profile, onResult: (text: string) => void) => Promise<unknown>) & { servers?: (profile: Profile) => Promise<string[]> };
+type Runner = ((
+  prompt: string,
+  tools: Parameters<typeof run>[2],
+  done: () => boolean,
+  profile: Profile,
+  onResult: (text: string) => void,
+) => Promise<unknown>) & { servers?: (profile: Profile) => Promise<string[]> };
 const ALL_SERVERS = ['claude_ai_Slack', 'claude_ai_Linear', 'claude_ai_Gmail'];
-const haiku: Runner = Object.assign((prompt: string, tools: Parameters<typeof run>[2], done: () => boolean, profile: Profile, onResult: (text: string) => void) => run(prompt, 'haiku', tools, 40, done, READ_TOOLS, undefined, ACCOUNT_OF[profile], onResult), {
-  servers: (profile: Profile) => connectedServers(ACCOUNT_OF[profile]),
-});
+const haiku: Runner = Object.assign(
+  (
+    prompt: string,
+    tools: Parameters<typeof run>[2],
+    done: () => boolean,
+    profile: Profile,
+    onResult: (text: string) => void,
+  ) => run(prompt, 'haiku', tools, 40, done, READ_TOOLS, undefined, ACCOUNT_OF[profile], onResult),
+  {
+    servers: (profile: Profile) => connectedServers(ACCOUNT_OF[profile]),
+  },
+);
 
 // One done check for a profile: shipped PRs close without the model, the rest go to one Haiku pass. Haiku saves in
 // batches; whatever came in is saved when the pass ends, and every sent task gets its checked time even on a failure.
-export async function doneCheck(db: Database, profile: Profile, now = Date.now(), model = haiku, gh = ghPr, dry?: DryRow[]): Promise<Counts> {
+export async function doneCheck(
+  db: Database,
+  profile: Profile,
+  now = Date.now(),
+  model = haiku,
+  gh = ghPr,
+  dry?: DryRow[],
+): Promise<Counts> {
   const picked = pickTasks(db, profile, now);
   const rest = await closeShipped(db, picked, now, gh, dry);
   const shipped = picked.length - rest.length;
   if (!rest.length) return { checked: picked.length, closed: shipped, saved: 0, unsaved: 0 };
   const servers = (await model.servers?.(profile)) ?? ALL_SERVERS;
   const has = checkSources(servers);
-  if (!has.slack && !has.linear && !has.gmail) return { checked: picked.length, closed: shipped, saved: 0, unsaved: rest.length, connectors: 0 };
+  if (!has.slack && !has.linear && !has.gmail)
+    return { checked: picked.length, closed: shipped, saved: 0, unsaved: rest.length, connectors: 0 };
   const sent = new Set(rest.map((t) => t.id));
   const saved = new Map<string, Verdict>();
-  const save = tool('save_checks', 'Save the verdicts for some tasks. Call it after every 10 tasks and once more for the rest.', { checks: z.array(Check) }, async (a) => {
-    for (const c of a.checks) if (sent.has(c.id)) saved.set(c.id, c);
-    const left = rest.length - saved.size;
-    return { content: [{ type: 'text' as const, text: left ? `saved, ${left} tasks left` : 'saved, all done' }] };
-  });
+  const save = tool(
+    'save_checks',
+    'Save the verdicts for some tasks. Call it after every 10 tasks and once more for the rest.',
+    { checks: z.array(Check) },
+    async (a) => {
+      for (const c of a.checks) if (sent.has(c.id)) saved.set(c.id, c);
+      const left = rest.length - saved.size;
+      return { content: [{ type: 'text' as const, text: left ? `saved, ${left} tasks left` : 'saved, all done' }] };
+    },
+  );
   let results = '';
   let failed: unknown = null;
-  await model(checkPrompt(rest, now, servers), [save, taskContextTool(db, now, profile)], () => saved.size >= rest.length, profile, (text) => (results += `${text}\n`)).catch((err) => (failed = err));
+  await model(
+    checkPrompt(rest, now, servers),
+    [save, taskContextTool(db, now, profile)],
+    () => saved.size >= rest.length,
+    profile,
+    (text) => (results += `${text}\n`),
+  ).catch((err) => (failed = err));
   const { closed, rejected } = saveChecks(db, rest, [...saved.values()], now, results, dry);
   if (failed) throw Object.assign(failed instanceof Error ? failed : new Error(String(failed)), { saved: saved.size });
   if (!saved.size) throw new Error('Haiku did not save the done check');
-  return { checked: picked.length, closed: shipped + closed, saved: saved.size, unsaved: rest.length - saved.size, rejected };
+  return {
+    checked: picked.length,
+    closed: shipped + closed,
+    saved: saved.size,
+    unsaved: rest.length - saved.size,
+    rejected,
+  };
 }
 
 type Paused = (db: Database, profile: Profile, now: number) => Promise<boolean>;
@@ -272,7 +412,8 @@ export function doneCheckTries(value: string | null, now: number, hubStart = HUB
   if (value == null) return null;
   const v = JSON.parse(value) as Tries | number;
   if (typeof v !== 'object') return { tries: 2 };
-  if (v.failed == null && v.started != null && (v.started < hubStart || now - v.started > PASS_MAX)) return { ...v, failed: v.started };
+  if (v.failed == null && v.started != null && (v.started < hubStart || now - v.started > PASS_MAX))
+    return { ...v, failed: v.started };
   return v;
 }
 
@@ -311,17 +452,29 @@ export const doneCheckScan = (profile: Profile, model = haiku, isPaused = paused
 
 // Weekdays from 07:00 each profile gets one done check a day, skipped while its account is at the usage limit. A run
 // that failed without saving any verdict, or was cut off by a hub restart, gets one more try at least an hour later; the result is under scan:donecheck:<profile>.
-export async function runDoneChecks(db: Database, now = Date.now(), model = haiku, isPaused = paused, hubStart = HUB_START) {
+export async function runDoneChecks(
+  db: Database,
+  now = Date.now(),
+  model = haiku,
+  isPaused = paused,
+  hubStart = HUB_START,
+) {
   const ran: Profile[] = [];
   for (const profile of Object.keys(ACCOUNT_OF) as Profile[]) {
     if (!inWeekHours(now, 7, 19, profile === 'personal')) continue;
     const key = `donecheck:${profile}:${ymd(now)}`;
-    db.prepare("DELETE FROM meta WHERE substr(key, 1, length(?)) = ? AND key != ?").run(`donecheck:${profile}:`, `donecheck:${profile}:`, key);
+    db.prepare('DELETE FROM meta WHERE substr(key, 1, length(?)) = ? AND key != ?').run(
+      `donecheck:${profile}:`,
+      `donecheck:${profile}:`,
+      key,
+    );
     const prev = doneCheckTries(getMeta(db, key), now, hubStart);
     if (prev && (prev.tries >= 2 || prev.failed == null || now - prev.failed < HOUR)) continue;
     if (await isPaused(db, profile, now)) continue;
     ran.push(profile);
-    await checkProfile(db, profile, now, model).catch((err) => console.error(`donecheck ${profile}:`, err instanceof Error ? err.message : err));
+    await checkProfile(db, profile, now, model).catch((err) =>
+      console.error(`donecheck ${profile}:`, err instanceof Error ? err.message : err),
+    );
   }
   return ran;
 }

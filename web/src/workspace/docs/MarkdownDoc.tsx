@@ -15,7 +15,11 @@ import '../../styles/features/doc.css';
 
 export function copyCode(t: Element) {
   const copy = t.closest<HTMLElement>('[data-copy]');
-  if (copy) void copyText(copy.closest('.doc-code')?.querySelector('code')?.textContent ?? '').then(() => flashCopied(copy), () => toast('Copy failed'));
+  if (copy)
+    void copyText(copy.closest('.doc-code')?.querySelector('code')?.textContent ?? '').then(
+      () => flashCopied(copy),
+      () => toast('Copy failed'),
+    );
   return Boolean(copy);
 }
 
@@ -67,7 +71,8 @@ function useBlockEdit(text: string, blocks: Block[], onSave?: (text: string) => 
     if (await onSave!(next)) close();
   };
   const block = edit && blocks[edit.i];
-  const editor = edit && block ? createPortal(<BlockEditor raw={block.raw} onSave={save} onCancel={close} />, edit.host) : null;
+  const editor =
+    edit && block ? createPortal(<BlockEditor raw={block.raw} onSave={save} onCancel={close} />, edit.host) : null;
   return { editor, open, reset: () => setEdit(null) };
 }
 
@@ -76,7 +81,15 @@ function DocOutline({ headings, active, jump }: { headings: Heading[]; active: s
     <nav className="doc-outline">
       <div className="doc-outline-title">On this page</div>
       {headings.map((h) => (
-        <a key={h.id} className={`doc-outline-link d${h.depth}${h.id === active ? ' on' : ''}`} href={`#${h.id}`} onClick={(e) => { e.preventDefault(); jump(h.id); }}>
+        <a
+          key={h.id}
+          className={`doc-outline-link d${h.depth}${h.id === active ? ' on' : ''}`}
+          href={`#${h.id}`}
+          onClick={(e) => {
+            e.preventDefault();
+            jump(h.id);
+          }}
+        >
           {h.text}
         </a>
       ))}
@@ -84,7 +97,15 @@ function DocOutline({ headings, active, jump }: { headings: Heading[]; active: s
   );
 }
 
-export function MarkdownDoc({ path, text, onSave }: { path: string; text: string; onSave?: (text: string) => Promise<boolean> }) {
+export function MarkdownDoc({
+  path,
+  text,
+  onSave,
+}: {
+  path: string;
+  text: string;
+  onSave?: (text: string) => Promise<boolean>;
+}) {
   const scroller = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLElement>(null);
   const [headings, setHeadings] = useState<Heading[]>([]);
@@ -114,7 +135,8 @@ export function MarkdownDoc({ path, text, onSave }: { path: string; text: string
     };
   }, [path, rendered, tasks, Boolean(onSave)]);
 
-  const jump = (id: string) => body.current?.querySelector(`[id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'start' });
+  const jump = (id: string) =>
+    body.current?.querySelector(`[id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'start' });
 
   const followLink = (e: MouseEvent, a: HTMLAnchorElement) => {
     const href = a.getAttribute('href') ?? '';
@@ -150,7 +172,26 @@ export function MarkdownDoc({ path, text, onSave }: { path: string; text: string
     <div className="doc-scroll" ref={scroller}>
       {edit.editor}
       {ask.at && <DocAsk path={path} at={ask.at} onDone={ask.clear} open={ask.open} />}
-      {tasks.length > 0 && <SectionHeader label="Tasks" count={specProgress(tasks)} meta={tasks.some((t) => !t.done) && <Button small icon="run-all" onClick={() => { track('action:buildAll'); sendToChat(`/build ${path}`); }}>Build all</Button>} />}
+      {tasks.length > 0 && (
+        <SectionHeader
+          label="Tasks"
+          count={specProgress(tasks)}
+          meta={
+            tasks.some((t) => !t.done) && (
+              <Button
+                small
+                icon="run-all"
+                onClick={() => {
+                  track('action:buildAll');
+                  sendToChat(`/build ${path}`);
+                }}
+              >
+                Build all
+              </Button>
+            )
+          }
+        />
+      )}
       <div className="doc-layout">
         <article className="doc" ref={body} onClick={onClick} />
         {outline.length >= 3 && <DocOutline headings={outline} active={active} jump={jump} />}

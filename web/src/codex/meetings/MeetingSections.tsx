@@ -19,18 +19,51 @@ export function LinksSection({ m }: { m: Meeting }) {
   return (
     <section className="mt-sec">
       <SectionHeader label="Links" count={sectionCount(links.length)} />
-      <div className="ui-group">{links.map((l) => <ListRow size="nav" key={l.url} href={l.url} label={l.title} description={linkDomain(l.url)} trailing={<Icon name="link-external" small />} />)}</div>
+      <div className="ui-group">
+        {links.map((l) => (
+          <ListRow
+            size="nav"
+            key={l.url}
+            href={l.url}
+            label={l.title}
+            description={linkDomain(l.url)}
+            trailing={<Icon name="link-external" small />}
+          />
+        ))}
+      </div>
     </section>
   );
 }
 
-export function MyActions({ m, mine, review, count, state, event }: { m: Meeting; mine: ItemRow[]; review: ItemRow[]; count: { done: number; total: number }; state: MeetingState; event: boolean }) {
+export function MyActions({
+  m,
+  mine,
+  review,
+  count,
+  state,
+  event,
+}: {
+  m: Meeting;
+  mine: ItemRow[];
+  review: ItemRow[];
+  count: { done: number; total: number };
+  state: MeetingState;
+  event: boolean;
+}) {
   return (
     <section className="mt-sec">
       <SectionHeader label="My actions" count={count.total > 0 ? `${count.done} of ${count.total} done` : undefined} />
-      {mine.length > 0 && <div className="mt-tasks">{mine.map((r) => <ActionRow key={r.profile + r.id} row={r} meeting={m} />)}</div>}
+      {mine.length > 0 && (
+        <div className="mt-tasks">
+          {mine.map((r) => (
+            <ActionRow key={r.profile + r.id} row={r} meeting={m} />
+          ))}
+        </div>
+      )}
       {event && <AddAction m={m} />}
-      {!event && !mine.length && !review.length && <EmptyState look="line" size="sm" {...meetingEmpty(state, 'actions')} />}
+      {!event && !mine.length && !review.length && (
+        <EmptyState look="line" size="sm" {...meetingEmpty(state, 'actions')} />
+      )}
     </section>
   );
 }
@@ -40,19 +73,47 @@ export function ToReview({ m, review }: { m: Meeting; review: ItemRow[] }) {
   if (!review.length) return null;
   return (
     <section className="mt-sec">
-      <SectionHeader label="To review" count={sectionCount(review.length)} meta={review.length > 1 && <Button small className="mt-sync" onClick={() => confirmAll(store, review)}><Icon name="check-all" small /> Confirm all</Button>} />
-      <div className="mt-tasks">{review.map((r) => <ActionRow key={r.profile + r.id} row={r} meeting={m} />)}</div>
+      <SectionHeader
+        label="To review"
+        count={sectionCount(review.length)}
+        meta={
+          review.length > 1 && (
+            <Button small className="mt-sync" onClick={() => confirmAll(store, review)}>
+              <Icon name="check-all" small /> Confirm all
+            </Button>
+          )
+        }
+      />
+      <div className="mt-tasks">
+        {review.map((r) => (
+          <ActionRow key={r.profile + r.id} row={r} meeting={m} />
+        ))}
+      </div>
     </section>
   );
 }
 
 // The summary with its pins under it, or the pins alone in a Pinned section when there is no summary yet.
-export function SummarySections({ m, prior, pins, state }: { m: Meeting; prior: Meeting[]; pins: ItemRow[]; state: MeetingState }) {
+export function SummarySections({
+  m,
+  prior,
+  pins,
+  state,
+}: {
+  m: Meeting;
+  prior: Meeting[];
+  pins: ItemRow[];
+  state: MeetingState;
+}) {
   return (
     <>
       <section className="mt-sec">
         <SectionHeader label="Summary" meta={m.summary && <SummaryFormat m={m} series={prior} />} />
-        {m.summary ? <PinnableSummary m={m} /> : <EmptyState look="line" size="sm" {...meetingEmpty(state, 'summary')} />}
+        {m.summary ? (
+          <PinnableSummary m={m} />
+        ) : (
+          <EmptyState look="line" size="sm" {...meetingEmpty(state, 'summary')} />
+        )}
         {m.summary && pins.length > 0 && <PinList pins={pins} />}
       </section>
       {!m.summary && pins.length > 0 && (
@@ -70,7 +131,13 @@ export function DecisionsSection({ m, decisions, raiseTo }: { m: Meeting; decisi
   return (
     <section className="mt-sec">
       <SectionHeader label="Decisions" count={sectionCount(decisions.length)} />
-      <ul className="mt-decisions">{decisions.map((d, i) => <li key={i}>{d} <RaiseWith text={d} profile={m.profile} people={raiseTo} /></li>)}</ul>
+      <ul className="mt-decisions">
+        {decisions.map((d, i) => (
+          <li key={i}>
+            {d} <RaiseWith text={d} profile={m.profile} people={raiseTo} />
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

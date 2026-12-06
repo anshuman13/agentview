@@ -1,6 +1,5 @@
 import type { TurnTokens } from './finance/prices.js';
 
-
 export type PendingQuestion = {
   id: string;
   kind: 'question';
@@ -52,14 +51,47 @@ export type ReviewState = 'kept' | 'undone';
 // A run of changed lines of a file against its text before the turn, from line `line` of the new text.
 export type ReviewHunk = { line: number; del: string[]; add: string[]; state?: ReviewState };
 // A created, binary or large file has no hunks and is decided as a whole; binary and large files can only be kept.
-export type ReviewFile = { path: string; hunks: ReviewHunk[]; created?: boolean; binary?: boolean; large?: boolean; state?: ReviewState };
+export type ReviewFile = {
+  path: string;
+  hunks: ReviewHunk[];
+  created?: boolean;
+  binary?: boolean;
+  large?: boolean;
+  state?: ReviewState;
+};
 
 export type ChatEvent =
   | { id: string; kind: 'user'; text: string; at: number; stopping?: boolean; queued?: boolean; voice?: boolean }
   | { id: string; kind: 'assistant'; text: string; streaming: boolean; at: number; parent?: string }
-  | { id: string; kind: 'tool_use'; name: string; input: Record<string, unknown>; summary: string; at: number; parent?: string; agent?: string }
-  | { id: string; kind: 'tool_result'; toolUseId: string; text: string; isError: boolean; at: number; parent?: string; stopped?: boolean }
-  | { id: string; kind: 'result'; text: string; tokens?: TurnTokens; isError: boolean; at: number; model?: string | null }
+  | {
+      id: string;
+      kind: 'tool_use';
+      name: string;
+      input: Record<string, unknown>;
+      summary: string;
+      at: number;
+      parent?: string;
+      agent?: string;
+    }
+  | {
+      id: string;
+      kind: 'tool_result';
+      toolUseId: string;
+      text: string;
+      isError: boolean;
+      at: number;
+      parent?: string;
+      stopped?: boolean;
+    }
+  | {
+      id: string;
+      kind: 'result';
+      text: string;
+      tokens?: TurnTokens;
+      isError: boolean;
+      at: number;
+      model?: string | null;
+    }
   | { id: string; kind: 'system'; text: string; at: number; error?: boolean; reset?: number; from?: string }
   | { id: string; kind: 'status'; text: string; at: number; done?: string; next?: string[] }
   | { id: string; kind: 'review'; files: ReviewFile[]; result?: string; at: number }
@@ -82,17 +114,44 @@ export const ACCOUNT_LABEL: Record<Account, string> = { main: 'Account 1', alt: 
 // Display names on the Usage page.
 export const ACCOUNT_NAME: Record<Account, string> = { main: 'Personal', alt: 'Work', alt2: 'Enterprise' };
 // What GET /api/usage returns: per account, the latest limits, 7 days of window percents and tokens per local day.
-export type UsageExtra = { enabled: boolean; limit: number | null; used: number | null; pct: number | null; currency: string | null };
-export type UsageLatest = { at: number; fiveHour?: UsageWindow; week?: UsageWindow; models: (UsageWindow & { name: string })[]; extra?: UsageExtra };
+export type UsageExtra = {
+  enabled: boolean;
+  limit: number | null;
+  used: number | null;
+  pct: number | null;
+  currency: string | null;
+};
+export type UsageLatest = {
+  at: number;
+  fiveHour?: UsageWindow;
+  week?: UsageWindow;
+  models: (UsageWindow & { name: string })[];
+  extra?: UsageExtra;
+};
 export type UsageDay = { day: string; input: number; output: number; cacheWrite: number; cacheRead: number };
-export type UsageAccount = { account: Account | 'codex'; name: string; latest: UsageLatest | null; series: { at: number; fiveHour?: number; week?: number }[]; days: UsageDay[] };
+export type UsageAccount = {
+  account: Account | 'codex';
+  name: string;
+  latest: UsageLatest | null;
+  series: { at: number; fiveHour?: number; week?: number }[];
+  days: UsageDay[];
+};
 export type UsageReport = { accounts: UsageAccount[] };
 // The account each hub profile runs on.
 export const PROFILE_ACCOUNT = { work: 'alt', personal: 'main' } as const;
 // Accounts only picked by hand, never for new chats or after a usage limit.
 export const ACCOUNT_NOTE: Partial<Record<Account, string>> = { alt2: 'Only picked by hand' };
 // What the clients read from /api/settings: the features that are on and the account labels.
-export type PublicSettings = { deploy: boolean; accountLabels: Record<Account, string>; providers?: ProviderOption[]; personalRoot?: string; roots?: string[]; defaultProvider?: Provider; featureUse?: boolean; hiddenFeatures?: string[] };
+export type PublicSettings = {
+  deploy: boolean;
+  accountLabels: Record<Account, string>;
+  providers?: ProviderOption[];
+  personalRoot?: string;
+  roots?: string[];
+  defaultProvider?: Provider;
+  featureUse?: boolean;
+  hiddenFeatures?: string[];
+};
 
 // What runs a chat: the Claude login, Claude Code on OpenRouter models, or the Codex CLI on a ChatGPT plan.
 export type Provider = 'claude' | 'openrouter' | 'codex';
@@ -117,7 +176,13 @@ export type SessionInfo = {
   // The Claude output style the next turn uses; unset is Default.
   outputStyle?: string;
   apiKeySource: string | null;
-  models: Array<{ value: string; displayName: string; description?: string; efforts?: string[]; defaultEffort?: string }>;
+  models: Array<{
+    value: string;
+    displayName: string;
+    description?: string;
+    efforts?: string[];
+    defaultEffort?: string;
+  }>;
   commands: Array<{ name: string; description: string }>;
   cache: CacheInfo | null;
   context: number | null;
@@ -147,26 +212,60 @@ export type SessionInfo = {
 };
 
 // The context window by category: kind used is in the window, buffer the auto-compact reserve, free what is left.
-export type ContextUsage = { total: number; max: number; rows: Array<{ id: string; name: string; tokens: number; kind: 'used' | 'buffer' | 'free' }> };
+export type ContextUsage = {
+  total: number;
+  max: number;
+  rows: Array<{ id: string; name: string; tokens: number; kind: 'used' | 'buffer' | 'free' }>;
+};
 
 export type TurnMeter = { startedAt: number; tokens: number };
 
 // endedAt is set once the command has finished; command and output (its last lines) come with it.
-export type BackgroundShell = { toolUseId: string; label: string; startedAt: number; endedAt?: number; command?: string; output?: string; failed?: boolean; stopped?: boolean; exitCode?: number };
+export type BackgroundShell = {
+  toolUseId: string;
+  label: string;
+  startedAt: number;
+  endedAt?: number;
+  command?: string;
+  output?: string;
+  failed?: boolean;
+  stopped?: boolean;
+  exitCode?: number;
+};
 
 export type SessionUpdate = Omit<SessionInfo, 'commands' | 'mcp'> & Partial<Pick<SessionInfo, 'commands' | 'mcp'>>;
 
 // What the agent behind a chat supports.
-export type Capabilities = { rewind: boolean; mcp: boolean; mcpEdit: boolean; connectors: boolean; effort: boolean; stopTask: boolean; subagents: boolean; forkAt: boolean; contextUsage: boolean; addDir: boolean };
+export type Capabilities = {
+  rewind: boolean;
+  mcp: boolean;
+  mcpEdit: boolean;
+  connectors: boolean;
+  effort: boolean;
+  stopTask: boolean;
+  subagents: boolean;
+  forkAt: boolean;
+  contextUsage: boolean;
+  addDir: boolean;
+};
 
 // What a file rewind to before a prompt would change, paths relative to the chat folder.
-export type RewindPreview = { files: string[]; insertions: number; deletions: number; note?: string } | { error: string };
+export type RewindPreview =
+  | { files: string[]; insertions: number; deletions: number; note?: string }
+  | { error: string };
 
 export const BIG_BRO = 'big-bro';
 
 export type RoundOutcome = 'done' | 'progress' | 'blocked' | 'question' | 'quiet' | 'failed';
 export type RunOp = 'stop' | 'pause' | 'resume';
-export type Round = { n: number; at: number; outcome: RoundOutcome; line: string; tokens?: TurnTokens; sessionId?: string };
+export type Round = {
+  n: number;
+  at: number;
+  outcome: RoundOutcome;
+  line: string;
+  tokens?: TurnTokens;
+  sessionId?: string;
+};
 
 // One chat of a /tries run: its Claude session, and the worktree branch it works on. A kept try archives the others.
 export type Try = { n: number; chatId: string; sessionId: string; branch: string; dropped?: boolean };
@@ -214,9 +313,23 @@ export type ChatRun = {
   helpers?: number;
 };
 
-export type McpProp = { type?: string | string[]; description?: string; enum?: unknown[]; default?: unknown; title?: string; maxLength?: number };
+export type McpProp = {
+  type?: string | string[];
+  description?: string;
+  enum?: unknown[];
+  default?: unknown;
+  title?: string;
+  maxLength?: number;
+};
 export type McpSchema = { type?: string; properties?: Record<string, McpProp>; required?: string[] };
-export type McpTool = { name: string; title?: string; description?: string; readOnly?: boolean; destructive?: boolean; inputSchema?: McpSchema };
+export type McpTool = {
+  name: string;
+  title?: string;
+  description?: string;
+  readOnly?: boolean;
+  destructive?: boolean;
+  inputSchema?: McpSchema;
+};
 
 export type McpServer = {
   name: string;
@@ -231,12 +344,25 @@ export type McpServer = {
   tools?: McpTool[];
 };
 
-export type McpConfigEntry = { name: string; scope: 'user' | 'local' | 'project'; type: string; command?: string; env?: string[] };
+export type McpConfigEntry = {
+  name: string;
+  scope: 'user' | 'local' | 'project';
+  type: string;
+  command?: string;
+  env?: string[];
+};
 
 export const MCP_BAD = ['failed', 'needs-auth'];
 
 export type ConnectorStatus = 'connected' | 'needs-auth' | 'off' | 'failed';
-export type Connector = { id: string; name: string; status: ConnectorStatus; enabled: boolean; signInUrl?: string; icon?: string };
+export type Connector = {
+  id: string;
+  name: string;
+  status: ConnectorStatus;
+  enabled: boolean;
+  signInUrl?: string;
+  icon?: string;
+};
 // account: the Claude account a group of claude.ai connectors belongs to.
 export type ConnectorGroup = { label: string; account?: string; connectors: Connector[] };
 
@@ -248,7 +374,13 @@ export const EFFORT_LEVELS = ['low', 'medium', 'high', 'xhigh', 'max'] as const;
 
 export type Effort = (typeof EFFORT_LEVELS)[number];
 
-export const EFFORT_LABEL: Record<Effort, string> = { low: 'Low', medium: 'Medium', high: 'High', xhigh: 'Extra high', max: 'Max' };
+export const EFFORT_LABEL: Record<Effort, string> = {
+  low: 'Low',
+  medium: 'Medium',
+  high: 'High',
+  xhigh: 'Extra high',
+  max: 'Max',
+};
 
 export const EFFORT_NOTE = 'Higher effort means more thorough answers, but takes longer and uses your limits faster.';
 
@@ -264,7 +396,14 @@ export type ServerState = {
   earlier?: number;
 };
 
-export type Finding = { file: string; line: number; summary: string; failure?: string; category?: string; verdict?: string };
+export type Finding = {
+  file: string;
+  line: number;
+  summary: string;
+  failure?: string;
+  category?: string;
+  verdict?: string;
+};
 // What /code-review reported for a PR number or the working tree ("local") of one repo.
 export type ReviewFindings = { repo: string; target: string; at: number; findings: Finding[] };
 
@@ -331,7 +470,17 @@ export type LiveChat = {
   pr?: number;
   prChecks?: CheckState;
   todos?: { done: number; total: number };
-  run?: { id: string; kind: ChatRun['kind']; state: ChatRun['state']; why?: string; nextAt: number | null; round: number; needsYou: boolean; outcome?: RoundOutcome; line?: string };
+  run?: {
+    id: string;
+    kind: ChatRun['kind'];
+    state: ChatRun['state'];
+    why?: string;
+    nextAt: number | null;
+    round: number;
+    needsYou: boolean;
+    outcome?: RoundOutcome;
+    line?: string;
+  };
 };
 
 export type AttentionKind = 'ci' | 'changes' | 'review' | 'ready' | 'issue' | 'stale' | 'commit' | 'deploy';
@@ -402,7 +551,8 @@ export type SpawnedBuild = {
 export const COMPACT_AT = 200_000;
 
 // Where the context meter fills and auto-compact runs: 80% of the model's window, or COMPACT_AT when it is not known.
-export const compactAt = (contextWindow?: number | null) => (contextWindow ? Math.round(contextWindow * 0.8) : COMPACT_AT);
+export const compactAt = (contextWindow?: number | null) =>
+  contextWindow ? Math.round(contextWindow * 0.8) : COMPACT_AT;
 
 export const STALE_MS = 12 * 60 * 60 * 1000;
 
@@ -466,7 +616,16 @@ export type ClientMessage =
   | { type: 'retry' }
   | { type: 'close'; id: string }
   | { type: 'open_session'; sessionId: string }
-  | { type: 'new_session'; cwd?: string; fork?: string; upTo?: string; profile?: 'work' | 'personal'; model?: string; provider?: Provider; text?: string }
+  | {
+      type: 'new_session';
+      cwd?: string;
+      fork?: string;
+      upTo?: string;
+      profile?: 'work' | 'personal';
+      model?: string;
+      provider?: Provider;
+      text?: string;
+    }
   | { type: 'mcp_status' }
   | { type: 'phone_alarm_result'; id: string; ok: boolean; notified?: boolean; weekday?: string; error?: string }
   | { type: 'usage' }
@@ -478,11 +637,17 @@ export type ClientMessage =
 export type GitFile = { path: string; status: 'M' | 'A' | 'D' | 'R' | '?'; staged: boolean };
 
 // hashes: one blob id per row, keyed s:path (staged) or w:path (worktree); a deleted worktree file has none.
-export type GitStatus = { branch: string; ahead: number; behind: number; files: GitFile[]; hashes?: Record<string, string> };
+export type GitStatus = {
+  branch: string;
+  ahead: number;
+  behind: number;
+  files: GitFile[];
+  hashes?: Record<string, string>;
+};
 
 export type GitCommit = { hash: string; subject: string; at: number };
 
-export type CheckState ='success' | 'failure' | 'pending' | 'none';
+export type CheckState = 'success' | 'failure' | 'pending' | 'none';
 
 export type PullRequest = {
   number: number;
@@ -513,9 +678,26 @@ export type PullRequestDetail = {
   diff: string;
 };
 
-export type DeployRecord = { id: number; sha: string; ref: string; state: string; description: string; at: string; by: string; url: string };
+export type DeployRecord = {
+  id: number;
+  sha: string;
+  ref: string;
+  state: string;
+  description: string;
+  at: string;
+  by: string;
+  url: string;
+};
 
-export type DeployEnv = { name: string; label: string; defaultBranchOnly: boolean; deployed: DeployRecord | null; latest: DeployRecord | null; rollbackTo: DeployRecord | null; history: DeployRecord[] };
+export type DeployEnv = {
+  name: string;
+  label: string;
+  defaultBranchOnly: boolean;
+  deployed: DeployRecord | null;
+  latest: DeployRecord | null;
+  rollbackTo: DeployRecord | null;
+  history: DeployRecord[];
+};
 
 export type DeployStatus = {
   apps: string[];

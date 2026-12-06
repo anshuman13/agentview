@@ -90,7 +90,15 @@ export const taskRoutes: Routes = {
     const data = await body<{ profile?: unknown; title?: unknown; repo?: unknown; url?: unknown }>(c, 10_000);
     if (!data) return;
     const { profile, title, repo, url } = data;
-    if (!isProfile(profile) || typeof title !== 'string' || typeof repo !== 'string' || typeof url !== 'string' || !title.trim() || !repo.trim() || !/^https?:\/\//.test(url)) {
+    if (
+      !isProfile(profile) ||
+      typeof title !== 'string' ||
+      typeof repo !== 'string' ||
+      typeof url !== 'string' ||
+      !title.trim() ||
+      !repo.trim() ||
+      !/^https?:\/\//.test(url)
+    ) {
       send(c.res, 400, { error: 'Missing profile, title, repo or url' });
       return;
     }
@@ -99,13 +107,22 @@ export const taskRoutes: Routes = {
 
   // Proposes what a finished chat taught as memory claims: POST /wiki/learn with { chat, title, profile, events }.
   'POST /wiki/learn': async (c) => {
-    const data = await body<{ chat?: unknown; title?: unknown; folder?: unknown; profile?: unknown; events?: unknown }>(c, 500_000);
+    const data = await body<{ chat?: unknown; title?: unknown; folder?: unknown; profile?: unknown; events?: unknown }>(
+      c,
+      500_000,
+    );
     if (!data) return;
     if (!isProfile(data.profile) || typeof data.chat !== 'string' || !data.chat || !Array.isArray(data.events)) {
       send(c.res, 400, { error: 'Missing chat, profile or events' });
       return;
     }
-    const chat = { chat: data.chat, profile: data.profile, title: typeof data.title === 'string' ? data.title : '', ...(typeof data.folder === 'string' && { folder: data.folder }), events: data.events as ChatEvent[] };
+    const chat = {
+      chat: data.chat,
+      profile: data.profile,
+      title: typeof data.title === 'string' ? data.title : '',
+      ...(typeof data.folder === 'string' && { folder: data.folder }),
+      events: data.events as ChatEvent[],
+    };
     let started = false;
     try {
       const r = await once(`learn:${chat.profile}:${chat.chat}`, () => {
@@ -128,7 +145,8 @@ export const taskRoutes: Routes = {
   },
 
   'GET /autopilot': ({ res, getDb }) => send(res, 200, autopilotState(getDb())),
-  'GET /history': ({ res, url, getDb }) => send(res, 200, { replies: replyHistory(getDb(), url.searchParams.get('who') ?? '') }),
+  'GET /history': ({ res, url, getDb }) =>
+    send(res, 200, { replies: replyHistory(getDb(), url.searchParams.get('who') ?? '') }),
   'POST /autopilot': async (c) => {
     const data = await body<Record<string, unknown>>(c, 20_000);
     if (!data) return;
@@ -150,20 +168,33 @@ export const taskRoutes: Routes = {
     // A push action posts no body, the app posts the draft as it reads on the phone.
     const data = (await readJson(req, 20_000).catch(() => null)) as { text?: string } | null;
     const text = typeof data?.text === 'string' ? data.text : undefined;
-    const run = () => once(`reply:${id}`, () => replyNow(getDb(), autopilotConfig(getDb()), id, Date.now(), undefined, edited, text));
+    const run = () =>
+      once(`reply:${id}`, () => replyNow(getDb(), autopilotConfig(getDb()), id, Date.now(), undefined, edited, text));
     // The post takes longer than a push action waits, so a push gets 202 at once and the result comes as a second push.
     if (text === undefined) {
       send(res, 202, { ok: true });
       run().then(
         (r) => {
           console.log(`slack reply ${id} (push): ${r?.status ?? 'no draft'}`);
-          if (r && r.status !== 'sent') void pushNtfy(r.status === 'answered' ? 'Not sent: someone answered first' : 'Not sent: the thread changed', '', '', r.url ?? '');
+          if (r && r.status !== 'sent')
+            void pushNtfy(
+              r.status === 'answered' ? 'Not sent: someone answered first' : 'Not sent: the thread changed',
+              '',
+              '',
+              r.url ?? '',
+            );
           else if (r) void pushNtfy('Reply sent', '', '', r.url ?? '');
           else void pushNtfy('Not sent: no draft for this ask', '', '', '');
         },
         (err) => {
           console.error(`slack reply ${id} (push): ${errText(err)}`);
-          void pushNtfy('Reply not sent', '', errText(err), '', `http, Retry, ${HUB_URL}/slack/reply?id=${encodeURIComponent(id)}, method=POST, clear=true`);
+          void pushNtfy(
+            'Reply not sent',
+            '',
+            errText(err),
+            '',
+            `http, Retry, ${HUB_URL}/slack/reply?id=${encodeURIComponent(id)}, method=POST, clear=true`,
+          );
         },
       );
       return;

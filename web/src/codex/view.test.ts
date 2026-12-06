@@ -3,11 +3,25 @@ import * as React from 'react';
 import { stubGlobal } from '../../../testing';
 
 const stored = new Map([['codex.tasksLayout', 'board']]);
-stubGlobal('localStorage', { getItem: (k: string) => stored.get(k) ?? null, setItem: (k: string, v: string) => void stored.set(k, v) });
+stubGlobal('localStorage', {
+  getItem: (k: string) => stored.get(k) ?? null,
+  setItem: (k: string, v: string) => void stored.set(k, v),
+});
 stubGlobal('document', { documentElement: { dataset: {} }, activeElement: null });
 vi.mock('react', () => ({ ...React, useSyncExternalStore: (_sub: unknown, get: () => unknown) => get() }));
 
-const { headQuery, openSearch, setTasksLayout, tasksLayout, openWikiFrom, setView, showHeadSearch, takeSearchQuery, useView, wikiBack } = await import('./view');
+const {
+  headQuery,
+  openSearch,
+  setTasksLayout,
+  tasksLayout,
+  openWikiFrom,
+  setView,
+  showHeadSearch,
+  takeSearchQuery,
+  useView,
+  wikiBack,
+} = await import('./view');
 const current = () => useView();
 
 describe('wiki back', () => {

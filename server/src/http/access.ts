@@ -22,7 +22,11 @@ let fetched = 0;
 let fetching: Promise<NetbirdStatus | null> | null = null;
 
 export function canon(addr: string) {
-  const a = addr.split('%')[0].split('/')[0].replace(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/i, '$1').replace(/^\[|\]$/g, '');
+  const a = addr
+    .split('%')[0]
+    .split('/')[0]
+    .replace(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/i, '$1')
+    .replace(/^\[|\]$/g, '');
   if (!a.includes(':')) return a;
   try {
     return new URL(`http://[${a}]`).hostname.slice(1, -1);
@@ -43,20 +47,26 @@ export function loadStatus(json: string | null) {
   }
   fetched = Date.now();
   status = next;
-  const all = [status.netbirdIp, status.netbirdIpv6, ...(status.peers?.details ?? []).flatMap((p) => [p.netbirdIp, p.netbirdIpv6])];
+  const all = [
+    status.netbirdIp,
+    status.netbirdIpv6,
+    ...(status.peers?.details ?? []).flatMap((p) => [p.netbirdIp, p.netbirdIpv6]),
+  ];
   peers = new Set(all.filter((x): x is string => !!x).map(canon));
   return status;
 }
 
 export function netbirdStatus(): Promise<NetbirdStatus | null> {
   if (Date.now() - fetched < TTL) return Promise.resolve(status);
-  fetching ??= exec(NETBIRD, ['status', '--json'], { timeout: 5000, maxBuffer: 16 * 1024 * 1024 }).then(
-    (r) => r.stdout,
-    () => null,
-  ).then((out) => {
-    fetching = null;
-    return loadStatus(out);
-  });
+  fetching ??= exec(NETBIRD, ['status', '--json'], { timeout: 5000, maxBuffer: 16 * 1024 * 1024 })
+    .then(
+      (r) => r.stdout,
+      () => null,
+    )
+    .then((out) => {
+      fetching = null;
+      return loadStatus(out);
+    });
   return fetching;
 }
 
@@ -82,7 +92,9 @@ const short = (fqdn?: string) => fqdn?.split('.')[0] || undefined;
 export const peerName = (addr = '') => {
   const a = canon(addr);
   if (loopback(a) || a === status?.netbirdIp || a === status?.netbirdIpv6) return short(status?.fqdn) ?? 'local';
-  const p = status?.peers?.details?.find((d) => (d.netbirdIp && canon(d.netbirdIp) === a) || (d.netbirdIpv6 && canon(d.netbirdIpv6) === a));
+  const p = status?.peers?.details?.find(
+    (d) => (d.netbirdIp && canon(d.netbirdIp) === a) || (d.netbirdIpv6 && canon(d.netbirdIpv6) === a),
+  );
   return short(p?.fqdn);
 };
 
@@ -94,7 +106,12 @@ const hostOf = (u: string) => {
   }
 };
 
-const allowedHost = (h: string) => h === 'localhost' || h.endsWith('.localhost') || loopback(canon(h)) || h.endsWith('.netbird.cloud') || peers.has(canon(h));
+const allowedHost = (h: string) =>
+  h === 'localhost' ||
+  h.endsWith('.localhost') ||
+  loopback(canon(h)) ||
+  h.endsWith('.netbird.cloud') ||
+  peers.has(canon(h));
 
 // The Host must name this Mac or a NetBird peer, which refuses a page whose own domain resolves to this address.
 export const allowedHostHeader = (host = '') => /^[\w.\-:[\]]+$/.test(host) && allowedHost(hostOf(`http://${host}`));
@@ -110,7 +127,8 @@ const sameOrigin = (origin: string, host: string) => {
 
 // The bundled app loads from its own origin and calls this server across origins.
 export const APP_ORIGINS = new Set(['http://tauri.localhost', 'tauri://localhost']);
-export const appOrigin = (h: RequestHeaders, addr?: string) => (h.origin && APP_ORIGINS.has(h.origin) && addr !== undefined && allowedPeer(addr) ? h.origin : undefined);
+export const appOrigin = (h: RequestHeaders, addr?: string) =>
+  h.origin && APP_ORIGINS.has(h.origin) && addr !== undefined && allowedPeer(addr) ? h.origin : undefined;
 
 type RequestHeaders = { host?: string; origin?: string; 'sec-fetch-site'?: string; 'sec-fetch-mode'?: string };
 

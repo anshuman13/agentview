@@ -2,7 +2,8 @@ import { WEEKDAYS } from '../dates';
 import type { Profile } from '../sync';
 
 // Snooze targets and the dates, times and relative spans written inside a task's text.
-const at = (base: Date, days: number, hour: number, minute = 0) => new Date(base.getFullYear(), base.getMonth(), base.getDate() + days, hour, minute).getTime();
+const at = (base: Date, days: number, hour: number, minute = 0) =>
+  new Date(base.getFullYear(), base.getMonth(), base.getDate() + days, hour, minute).getTime();
 
 export function nextNine(now = new Date(), profile?: Profile) {
   const skip = profile === 'work' ? [0, 0, 0, 0, 0, 2, 1][now.getDay()] : 0;
@@ -14,15 +15,17 @@ export const SNOOZES: { label: string; at: (now: Date, profile?: Profile) => num
   { label: 'In 3 hours', at: (now) => now.getTime() + 3 * 3600_000 },
   { label: 'Tonight', at: (now) => (now.getHours() < 19 ? at(now, 0, 19) : at(now, 1, 19)) },
   { label: 'Tomorrow', at: (now, profile) => nextNine(now, profile) },
-  { label: 'Next week', at: (now) => at(now, ((8 - now.getDay()) % 7) || 7, 9) },
+  { label: 'Next week', at: (now) => at(now, (8 - now.getDay()) % 7 || 7, 9) },
 ];
 
-const DATE_RE = /\b(today|tomorrow|tmrw|next week|end of (?:the )?week|eow|(?:on )?next (?:mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)(?:day|sday|nesday|rsday|urday)?|(?:on )?(?:mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)(?:day|sday|nesday|rsday|urday)?)\b/i;
+const DATE_RE =
+  /\b(today|tomorrow|tmrw|next week|end of (?:the )?week|eow|(?:on )?next (?:mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)(?:day|sday|nesday|rsday|urday)?|(?:on )?(?:mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)(?:day|sday|nesday|rsday|urday)?)\b/i;
 // True when the text names a day or a relative time, not only a time of day.
 export const hasDay = (text: string) => DATE_RE.test(text) || REL_RE.test(text);
 const PART_RE = /\b(?:this |in the )?(morning|noon|lunch|afternoon|evening|tonight)\b/i;
 const TIME_RE = /\b(?:at |kl\.? )?(\d{1,2})(?:[:.](\d{2}))?\s?(am|pm)?\b(?!\s*(?:min|hour|hr|h\b|day|week|%))/i;
-const REL_RE = /\b(?:in\s+(an?|one|half an?|\d+)\s*(minutes?|mins?|m|hours?|hrs?|h|days?|weeks?)\b(?:\s+from now)?|(an?|one|\d+)\s*(minutes?|mins?|hours?|hrs?|days?|weeks?)\s+(?:from now|later)\b)/i;
+const REL_RE =
+  /\b(?:in\s+(an?|one|half an?|\d+)\s*(minutes?|mins?|m|hours?|hrs?|h|days?|weeks?)\b(?:\s+from now)?|(an?|one|\d+)\s*(minutes?|mins?|hours?|hrs?|days?|weeks?)\s+(?:from now|later)\b)/i;
 const PARTS: Record<string, number> = { morning: 9, noon: 12, lunch: 12, afternoon: 14, evening: 19, tonight: 19 };
 const UNIT: Record<string, number> = { m: 60_000, h: 3600_000 };
 const DAY_UNIT: Record<string, number> = { d: 1, w: 7 };
@@ -67,7 +70,11 @@ function parseRelative(text: string, r: RegExpExecArray, now: Date): When | null
     target.setDate(target.getDate() + amount * DAY_UNIT[key]);
     const t = timeAfterDays(text, r.index + r[0].length);
     if (t === null) return null;
-    if (t) return { at: new Date(target.getFullYear(), target.getMonth(), target.getDate(), t.h, t.minute).getTime(), spans: [...spans, t.span] };
+    if (t)
+      return {
+        at: new Date(target.getFullYear(), target.getMonth(), target.getDate(), t.h, t.minute).getTime(),
+        spans: [...spans, t.span],
+      };
     return { at: roundUp(target.getTime()), spans };
   }
   const ms = key in DAY_UNIT ? amount * DAY_UNIT[key] * 86_400_000 : amount * UNIT[key];
@@ -79,18 +86,18 @@ const isEow = (word: string) => /^(?:eow|end of)/i.test(word);
 // Days from today for a day word: "today", "tmrw", "next week", "eow", "next fri", "on thursday".
 function daysOf(word: string, now: Date) {
   const w = word.toLowerCase().replace(/^on /, '');
-  const nextMonday = ((8 - now.getDay()) % 7) || 7;
+  const nextMonday = (8 - now.getDay()) % 7 || 7;
   if (w === 'today') return 0;
   if (w === 'tomorrow' || w === 'tmrw') return 1;
   if (w === 'next week') return nextMonday;
   if (isEow(w)) return now.getDay() === 0 ? -2 : 5 - now.getDay();
   if (w.startsWith('next ')) return nextMonday + ((WEEKDAYS.findIndex((n) => n.startsWith(w.slice(5, 8))) + 6) % 7);
-  return ((WEEKDAYS.findIndex((n) => n.startsWith(w.slice(0, 3))) - now.getDay() + 7) % 7) || 7;
+  return (WEEKDAYS.findIndex((n) => n.startsWith(w.slice(0, 3))) - now.getDay() + 7) % 7 || 7;
 }
 
 // The time after the later of the day word and part of day ("fri at 14:30"), or any explicit time when there is neither.
 function timeAfter(text: string, d: RegExpExecArray | null, p: RegExpExecArray | null) {
-  const anchor = d && p ? (d.index > p.index ? d : p) : d ?? p;
+  const anchor = d && p ? (d.index > p.index ? d : p) : (d ?? p);
   const offset = anchor ? anchor.index + anchor[0].length : 0;
   const rest = text.slice(offset);
   const t = TIME_RE.exec(rest);
@@ -143,5 +150,9 @@ export function parseWhen(text: string, now = new Date()): When | null {
 export function stripWhen(text: string, w: When | null) {
   let out = text;
   for (const [s, e] of [...(w?.spans ?? [])].sort((a, b) => b[0] - a[0])) out = out.slice(0, s) + out.slice(e);
-  return out.replace(/^\s*(?:add a task to|add a task|remind me to|reminder to)\s+/i, '').replace(/[\s,]*(?:and )?(?:set|add) a reminder\s*$/i, '').replace(/\s{2,}/g, ' ').trim();
+  return out
+    .replace(/^\s*(?:add a task to|add a task|remind me to|reminder to)\s+/i, '')
+    .replace(/[\s,]*(?:and )?(?:set|add) a reminder\s*$/i, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
 }

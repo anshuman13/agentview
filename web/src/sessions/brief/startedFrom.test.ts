@@ -22,6 +22,9 @@ describe('startedFrom', () => {
   });
 
   it('still links when the parent is not listed', () => {
-    expect(startedFrom([{ sessionId: 'b', title: 'B', spawnedBy: 'gone' }], 'b')).toEqual({ text: 'Started from another chat', sessionId: 'gone' });
+    expect(startedFrom([{ sessionId: 'b', title: 'B', spawnedBy: 'gone' }], 'b')).toEqual({
+      text: 'Started from another chat',
+      sessionId: 'gone',
+    });
   });
 });

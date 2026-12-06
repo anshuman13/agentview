@@ -5,7 +5,14 @@ import { afterEach, describe, expect, it } from 'bun:test';
 import { dollars, type TurnTokens } from '../../../../shared/finance/prices.js';
 import { Runs, WAITING, firstSentence, openTries, roundResult } from './runs.js';
 
-const usd = (n: number): TurnTokens => ({ model: 'gpt-6-luna', input: 0, cachedInput: 0, cacheWrite: 0, output: n * 2e6, reasoning: 0 });
+const usd = (n: number): TurnTokens => ({
+  model: 'gpt-6-luna',
+  input: 0,
+  cachedInput: 0,
+  cacheWrite: 0,
+  output: n * 2e6,
+  reasoning: 0,
+});
 
 const dir = mkdtempSync(path.join(os.tmpdir(), 'runs-'));
 afterEach(() => rmSync(path.join(dir, 'runs.json'), { force: true }));
@@ -20,7 +27,10 @@ describe('roundResult', () => {
   });
 
   it('a failed turn is failed, whatever the line says', () => {
-    expect(roundResult('Turn ended: error_during_execution\nROUND: progress x', { failed: true })).toEqual({ outcome: 'failed', line: 'x' });
+    expect(roundResult('Turn ended: error_during_execution\nROUND: progress x', { failed: true })).toEqual({
+      outcome: 'failed',
+      line: 'x',
+    });
   });
 });
 
@@ -169,7 +179,11 @@ describe('Runs tries', () => {
   it('a try that stays out does not hold up the comparison', () => {
     const fired: string[] = [];
     const runs = new Runs(null, undefined, undefined, (r) => fired.push(r.id));
-    const id = runs.start({ ...init, kind: 'tries', tries: tries.map((t) => (t.n === 3 ? { ...t, dropped: true } : t)) });
+    const id = runs.start({
+      ...init,
+      kind: 'tries',
+      tries: tries.map((t) => (t.n === 3 ? { ...t, dropped: true } : t)),
+    });
     runs.reportTry('s1', report);
     runs.reportTry('s2', report);
     expect(fired).toEqual([id]);

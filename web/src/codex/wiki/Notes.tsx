@@ -37,10 +37,24 @@ function NoteCard({ row }: { row: ItemRow }) {
   if (text !== null) {
     return (
       <div className="wk-note-edit">
-        <TextField multiline rows={2} autoFocus value={text} aria-label="Note" onChange={(e) => { setText(e.target.value); setLine(caretLine(e.target)); }} onBlur={save} onKeyDown={(e) => e.key === 'Escape' && setText(null)} />
+        <TextField
+          multiline
+          rows={2}
+          autoFocus
+          value={text}
+          aria-label="Note"
+          onChange={(e) => {
+            setText(e.target.value);
+            setLine(caretLine(e.target));
+          }}
+          onBlur={save}
+          onKeyDown={(e) => e.key === 'Escape' && setText(null)}
+        />
         <RelatedStrip text={line} profile={row.profile} skip={row.id} />
         <span className="wk-note-foot">
-          <Button small onMouseDown={(e) => e.preventDefault()} onClick={toTask}>Make task</Button>
+          <Button small onMouseDown={(e) => e.preventDefault()} onClick={toTask}>
+            Make task
+          </Button>
           <span className="spacer" />
           <IconButton icon="trash" label="Delete" onMouseDown={(e) => e.preventDefault()} onClick={remove} />
         </span>
@@ -48,8 +62,19 @@ function NoteCard({ row }: { row: ItemRow }) {
     );
   }
   return (
-    <ListRow ref={card} size="nav" icon="note" label={shownTitle(row)} description={row.text?.split('\n')[0]}
-      trailing={<>{row.profile === 'personal' ? 'Personal' : 'Work'} · {ago(row.updated_at, ' ago')}</>} onClick={() => setText(full)} />
+    <ListRow
+      ref={card}
+      size="nav"
+      icon="note"
+      label={shownTitle(row)}
+      description={row.text?.split('\n')[0]}
+      trailing={
+        <>
+          {row.profile === 'personal' ? 'Personal' : 'Work'} · {ago(row.updated_at, ' ago')}
+        </>
+      }
+      onClick={() => setText(full)}
+    />
   );
 }
 
@@ -61,12 +86,26 @@ function NewNoteCard() {
   const create = () => {
     const t = text?.trim();
     setText(null);
-    if (t) store.capture(t, 'note', filter === 'personal' ? 'personal' : 'work').catch((err) => toast(`Note not saved: ${errorText(err)}`));
+    if (t)
+      store
+        .capture(t, 'note', filter === 'personal' ? 'personal' : 'work')
+        .catch((err) => toast(`Note not saved: ${errorText(err)}`));
   };
-  if (text === null) return <ListRow ref={card} size="nav" icon="add" label="New note" className="wk-add" onClick={() => setText('')} />;
+  if (text === null)
+    return <ListRow ref={card} size="nav" icon="add" label="New note" className="wk-add" onClick={() => setText('')} />;
   return (
     <div className="wk-note-edit">
-      <TextField multiline rows={2} autoFocus value={text} placeholder="First line is the title" aria-label="New note" onChange={(e) => setText(e.target.value)} onBlur={create} onKeyDown={(e) => e.key === 'Escape' && setText(null)} />
+      <TextField
+        multiline
+        rows={2}
+        autoFocus
+        value={text}
+        placeholder="First line is the title"
+        aria-label="New note"
+        onChange={(e) => setText(e.target.value)}
+        onBlur={create}
+        onKeyDown={(e) => e.key === 'Escape' && setText(null)}
+      />
     </div>
   );
 }
@@ -86,7 +125,9 @@ export function Notes({ query }: { query: string }) {
     <section>
       <SectionHeader label="Notes" count={notes.length || undefined} />
       <RowList label="Notes" className="wk-rows">
-        {notes.slice(0, shown).map((r) => <NoteCard key={r.profile + r.id} row={r} />)}
+        {notes.slice(0, shown).map((r) => (
+          <NoteCard key={r.profile + r.id} row={r} />
+        ))}
         {!words.length && <NewNoteCard />}
       </RowList>
       <ShowMore shown={shown} total={notes.length} onMore={more} />

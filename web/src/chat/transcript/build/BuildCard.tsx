@@ -10,19 +10,35 @@ import { BUILD_TOOL, str, type ToolResult, type ToolUse } from '../rows/steps';
 // A build the agent started with start_build: its spec, state, task and last round, and Open for the build chat.
 export function BuildCard({ use, result }: { use: ToolUse; result?: ToolResult }) {
   const sessionId = useStore((s) => s.session.sessionId);
-  const index = useStore((s) => s.events.filter((e) => e.kind === 'tool_use' && e.name === BUILD_TOOL).findIndex((e) => e.id === use.id));
+  const index = useStore((s) =>
+    s.events.filter((e) => e.kind === 'tool_use' && e.name === BUILD_TOOL).findIndex((e) => e.id === use.id),
+  );
   const tick = useStore((s) => s.events.length);
   const [builds, setBuilds] = useState<SpawnedBuild[]>([]);
-  const card = buildCard({ spec: str(use.input.spec) || undefined, request: str(use.input.request) || undefined }, result?.text, Math.max(index, 0), builds);
+  const card = buildCard(
+    { spec: str(use.input.spec) || undefined, request: str(use.input.request) || undefined },
+    result?.text,
+    Math.max(index, 0),
+    builds,
+  );
   const active = card.status !== 'Done' && card.status !== 'Stopped';
 
   useEffect(() => {
     if (!sessionId) return;
     let live = true;
-    const load = () => fetchSpawnedBuilds(sessionId).then((b) => { if (live) setBuilds(b); }).catch(() => {});
+    const load = () =>
+      fetchSpawnedBuilds(sessionId)
+        .then((b) => {
+          if (live) setBuilds(b);
+        })
+        .catch(() => {});
     const soon = setTimeout(load, 500);
     const every = active ? setInterval(load, 30_000) : undefined;
-    return () => { live = false; clearTimeout(soon); clearInterval(every); };
+    return () => {
+      live = false;
+      clearTimeout(soon);
+      clearInterval(every);
+    };
   }, [sessionId, tick, active]);
 
   const open = card.open;
@@ -30,8 +46,30 @@ export function BuildCard({ use, result }: { use: ToolUse; result?: ToolResult }
   const meta = [card.status, card.tasks, card.round].filter(Boolean).join(' · ');
   return (
     <div className="tr-build tr-act">
-      <ListRow role={go ? 'button' : 'group'} tabIndex={go ? 0 : -1} aria-selected={undefined} icon="tools" label={card.title ? `Build: ${card.title}` : 'Build'} description={meta}
-        trailing={go && <Button variant="ghost" small tabIndex={-1} onClick={(e) => { e.stopPropagation(); go(); }}>Open</Button>} onClick={go} />
+      <ListRow
+        role={go ? 'button' : 'group'}
+        tabIndex={go ? 0 : -1}
+        aria-selected={undefined}
+        icon="tools"
+        label={card.title ? `Build: ${card.title}` : 'Build'}
+        description={meta}
+        trailing={
+          go && (
+            <Button
+              variant="ghost"
+              small
+              tabIndex={-1}
+              onClick={(e) => {
+                e.stopPropagation();
+                go();
+              }}
+            >
+              Open
+            </Button>
+          )
+        }
+        onClick={go}
+      />
     </div>
   );
 }

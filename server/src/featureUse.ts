@@ -5,7 +5,8 @@ import { ymd } from '../../shared/util.js';
 import { jsonFile, failed } from './json.js';
 import { loadSettings } from './settings.js';
 
-export const FEATURE_USE_FILE = process.env.AGENTVIEW_FEATURE_USE ?? path.join(os.homedir(), '.agentview/feature-use.json');
+export const FEATURE_USE_FILE =
+  process.env.AGENTVIEW_FEATURE_USE ?? path.join(os.homedir(), '.agentview/feature-use.json');
 
 const KEEP_DAYS = 90;
 

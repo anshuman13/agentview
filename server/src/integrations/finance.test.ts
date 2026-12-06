@@ -16,7 +16,8 @@ let home: string;
 let finance: typeof import('./finance.js');
 const dir = () => path.join(home, '.agentview', 'finance');
 const uploads = () => (fs.existsSync(path.join(dir(), 'uploads')) ? fs.readdirSync(path.join(dir(), 'uploads')) : []);
-const upload = (text: string, name = 'U1234567_2025.csv') => finance.uploadStatement(new Request('http://x', { method: 'POST', body: text }), name);
+const upload = (text: string, name = 'U1234567_2025.csv') =>
+  finance.uploadStatement(new Request('http://x', { method: 'POST', body: text }), name);
 
 beforeAll(async () => {
   home = fs.mkdtempSync(path.join(os.tmpdir(), 'finance-'));
@@ -32,7 +33,8 @@ afterAll(() => {
 beforeEach(() => fs.rmSync(dir(), { recursive: true, force: true }));
 
 describe('finance store', () => {
-  it('starts empty', async () => expect(await finance.financeData()).toEqual({ accounts: [], holdings: [], txns: [], snapshots: [] }));
+  it('starts empty', async () =>
+    expect(await finance.financeData()).toEqual({ accounts: [], holdings: [], txns: [], snapshots: [] }));
 
   it('saves an upload and its original, and a second upload adds nothing', async () => {
     expect((await upload(FULL)).message).toBe('Added 9 transactions, 1 holding (0 already there)');
@@ -66,7 +68,9 @@ describe('finance store', () => {
 
   it('adds rows marked Claude, twice without duplicates, and refuses a bad row whole', async () => {
     const c = fx.cleanRows[0];
-    expect((await finance.addRows('transactions', c.rows)).message).toBe('Added 3 transactions, 0 holdings (0 already there)');
+    expect((await finance.addRows('transactions', c.rows)).message).toBe(
+      'Added 3 transactions, 0 holdings (0 already there)',
+    );
     expect((await finance.addRows('transactions', c.rows)).skipped).toBe(3);
     const bad = [...c.rows, { account: 'U1', date: '2024-01-01', type: 'buy', symbol: 'X', currency: 'USD' }];
     await expect(finance.addRows('transactions', bad)).rejects.toThrow('Row 4: missing or invalid amount');

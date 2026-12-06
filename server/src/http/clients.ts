@@ -1,10 +1,26 @@
-import { ROW_WINDOW, type ChatRun, type LiveChat, type RestartWait, type ServerMessage } from '../../../shared/protocol.js';
+import {
+  ROW_WINDOW,
+  type ChatRun,
+  type LiveChat,
+  type RestartWait,
+  type ServerMessage,
+} from '../../../shared/protocol.js';
 import type { Host } from '../host/client.js';
 import { attention } from '../integrations/attention.js';
 import type { Ring } from './stream.js';
 import { RingGate } from './ringGate.js';
 
-export type Client = { send: (m: ServerMessage) => void; sendRaw: (data: string, id?: number) => void; view: string; waiting?: boolean; close?: () => void; phone?: boolean; app: boolean; readOnly: boolean; opened: number };
+export type Client = {
+  send: (m: ServerMessage) => void;
+  sendRaw: (data: string, id?: number) => void;
+  view: string;
+  waiting?: boolean;
+  close?: () => void;
+  phone?: boolean;
+  app: boolean;
+  readOnly: boolean;
+  opened: number;
+};
 
 // The phone app that came to the foreground last and may write: the later one wins a tie on opened.
 export function alarmPhone(clients: Iterable<Client>) {
@@ -14,14 +30,23 @@ export function alarmPhone(clients: Iterable<Client>) {
 }
 
 // What the host last told this process about its chats.
-export type Live = { chats: Map<string, LiveChat>; runs: ChatRun[]; lastViewed: string; restarting: boolean; waitingOn?: RestartWait[] };
+export type Live = {
+  chats: Map<string, LiveChat>;
+  runs: ChatRun[];
+  lastViewed: string;
+  restarting: boolean;
+  waitingOn?: RestartWait[];
+};
 
 export function createClients(host: Host, live: Live, ring: Ring, boot: number, protocol: string) {
   const clients = new Set<Client>();
   const gate = new RingGate(ring, (chat) => [...clients].some((c) => c.view === chat));
 
   // Clients get the last rounds of each run; GET /api/runs has them all.
-  const runsMessage = (): ServerMessage => ({ type: 'runs', runs: live.runs.map((r) => ({ ...r, rounds: r.rounds.slice(-10) })) });
+  const runsMessage = (): ServerMessage => ({
+    type: 'runs',
+    runs: live.runs.map((r) => ({ ...r, rounds: r.rounds.slice(-10) })),
+  });
 
   // To every client, or to the viewers of one chat. Each broadcast gets an id so an event stream can resume.
   function broadcast(m: ServerMessage, chat: string | null = null) {
@@ -63,7 +88,11 @@ export function createClients(host: Host, live: Live, ring: Ring, boot: number, 
   // What a new connection gets once it views its chat: its wanted session reopened if the chat is another, then the live state.
   function greet(client: Client, chat: string, wanted: string | null) {
     // A phone coming back after its chat was idle-closed should get that chat back, not whatever was viewed last.
-    if (wanted && live.chats.get(chat)?.sessionId !== wanted) host.req<string>({ op: 'open', sessionId: wanted }).then((c) => client.view === chat && view(client, c), () => {});
+    if (wanted && live.chats.get(chat)?.sessionId !== wanted)
+      host.req<string>({ op: 'open', sessionId: wanted }).then(
+        (c) => client.view === chat && view(client, c),
+        () => {},
+      );
     client.send({ type: 'live', chats: [...live.chats.values()] });
     client.send(runsMessage());
     client.send({ type: 'attention', items: attention() });

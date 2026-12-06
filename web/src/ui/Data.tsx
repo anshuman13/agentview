@@ -24,7 +24,17 @@ export const tabPanelId = (base: string, id: string) => `${base}-panel-${id}`;
 
 // A row of tabs: role="tablist" with one role="tab" per item, arrow keys, Home and End move between them
 // (useRovingFocus) and select on focus. `bar` is the editor strip (closable, full height), `line` the quiet underline.
-export function Tabs({ items, value, onChange, label, variant = 'line', size = 'md', id, trailing, className }: {
+export function Tabs({
+  items,
+  value,
+  onChange,
+  label,
+  variant = 'line',
+  size = 'md',
+  id,
+  trailing,
+  className,
+}: {
   items: TabItem[];
   value: string | null;
   onChange: (id: string) => void;
@@ -64,18 +74,38 @@ export function Tabs({ items, value, onChange, label, variant = 'line', size = '
               className={cx('ui-tab', on && 'on', t.className)}
               ref={on ? reveal : undefined}
               onClick={() => onChange(t.id)}
-              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onChange(t.id); } }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  onChange(t.id);
+                }
+              }}
             >
               {t.icon}
               {t.label && <span className="ui-tab-label">{t.label}</span>}
               {t.onClose && (
-                <button type="button" className="ui-tab-close" tabIndex={-1} aria-label={t.closeLabel ?? 'Close'} onClick={(e) => { e.stopPropagation(); t.onClose?.(); }}>
+                <button
+                  type="button"
+                  className="ui-tab-close"
+                  tabIndex={-1}
+                  aria-label={t.closeLabel ?? 'Close'}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    t.onClose?.();
+                  }}
+                >
                   <Icon name="close" small />
                 </button>
               )}
             </div>
           );
-          return t.title && t.title !== t.label ? <Tooltip key={t.id} text={t.title} placement="bottom" describe={!!t.label}>{tab}</Tooltip> : tab;
+          return t.title && t.title !== t.label ? (
+            <Tooltip key={t.id} text={t.title} placement="bottom" describe={!!t.label}>
+              {tab}
+            </Tooltip>
+          ) : (
+            tab
+          );
         })}
       </div>
       {trailing && <div className="ui-tabs-trailing">{trailing}</div>}
@@ -86,8 +116,27 @@ export function Tabs({ items, value, onChange, label, variant = 'line', size = '
 const reveal = (el: HTMLElement | null) => el?.scrollIntoView?.({ inline: 'nearest', block: 'nearest' });
 
 // The panel a tab controls: pass the Tabs `id` and the tab's id.
-export function TabPanel({ tabs, id, children, className }: { tabs: string; id: string; children?: ReactNode; className?: string }) {
-  return <div role="tabpanel" id={tabPanelId(tabs, id)} aria-labelledby={tabId(tabs, id)} className={cx('ui-tabpanel', className)}>{children}</div>;
+export function TabPanel({
+  tabs,
+  id,
+  children,
+  className,
+}: {
+  tabs: string;
+  id: string;
+  children?: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div
+      role="tabpanel"
+      id={tabPanelId(tabs, id)}
+      aria-labelledby={tabId(tabs, id)}
+      className={cx('ui-tabpanel', className)}
+    >
+      {children}
+    </div>
+  );
 }
 
 export type TableColumn<R> = {
@@ -100,7 +149,16 @@ export type TableColumn<R> = {
 };
 
 // Rows and columns with dividers only: header semibold with no fill, sticky; scrolls sideways when wide.
-export function Table<R extends Record<string, unknown>>({ columns, rows, rowKey, label, size = 'md', onRow, empty, className }: {
+export function Table<R extends Record<string, unknown>>({
+  columns,
+  rows,
+  rowKey,
+  label,
+  size = 'md',
+  onRow,
+  empty,
+  className,
+}: {
   columns: TableColumn<R>[];
   rows: R[];
   rowKey?: (row: R, i: number) => string;
@@ -115,16 +173,36 @@ export function Table<R extends Record<string, unknown>>({ columns, rows, rowKey
     <div className={cx('ui-table-wrap', className)}>
       <table className={cx('ui-table', `ui-table-${size}`, !!onRow && 'ui-table-press')} aria-label={label}>
         <thead>
-          <tr>{columns.map((c) => <th key={c.key} scope="col" className={cx(c.align && `ui-align-${c.align}`, c.width && `ui-col-${c.width}`) || undefined}>{c.header}</th>)}</tr>
+          <tr>
+            {columns.map((c) => (
+              <th
+                key={c.key}
+                scope="col"
+                className={cx(c.align && `ui-align-${c.align}`, c.width && `ui-col-${c.width}`) || undefined}
+              >
+                {c.header}
+              </th>
+            ))}
+          </tr>
         </thead>
         <tbody>
-          {rows.length === 0 && empty !== undefined
-            ? <tr><td className="ui-table-empty" colSpan={columns.length}>{empty}</td></tr>
-            : rows.map((r, i) => (
+          {rows.length === 0 && empty !== undefined ? (
+            <tr>
+              <td className="ui-table-empty" colSpan={columns.length}>
+                {empty}
+              </td>
+            </tr>
+          ) : (
+            rows.map((r, i) => (
               <tr key={rowKey ? rowKey(r, i) : i} onClick={onRow ? () => onRow(r) : undefined}>
-                {columns.map((c) => <td key={c.key} className={cx(c.align && `ui-align-${c.align}`) || undefined}>{c.render ? c.render(r) : String(r[c.key] ?? '')}</td>)}
+                {columns.map((c) => (
+                  <td key={c.key} className={cx(c.align && `ui-align-${c.align}`) || undefined}>
+                    {c.render ? c.render(r) : String(r[c.key] ?? '')}
+                  </td>
+                ))}
               </tr>
-            ))}
+            ))
+          )}
         </tbody>
       </table>
     </div>
@@ -132,20 +210,44 @@ export function Table<R extends Record<string, unknown>>({ columns, rows, rowKey
 }
 
 export const initials = (name: string) => {
-  const words = name.trim().split(/[\s._@-]+/).filter(Boolean);
+  const words = name
+    .trim()
+    .split(/[\s._@-]+/)
+    .filter(Boolean);
   if (!words.length) return '?';
   return (words.length === 1 ? words[0].slice(0, 2) : words[0][0] + words[words.length - 1][0]).toUpperCase();
 };
 
 // A person: their picture, else initials on their name hue (shared/text/nameHue, same on Android).
-export function Avatar({ name, src, size = 'md', className }: { name: string; src?: string; size?: 'sm' | 'md' | 'lg'; className?: string }) {
+export function Avatar({
+  name,
+  src,
+  size = 'md',
+  className,
+}: {
+  name: string;
+  src?: string;
+  size?: 'sm' | 'md' | 'lg';
+  className?: string;
+}) {
   const cls = cx('ui-avatar', `ui-avatar-${size}`, className);
   if (src) return <img className={cls} src={src} alt={name} />;
-  return <span className={cls} role="img" aria-label={name} style={{ '--h': nameHueVar(name) } as CSSProperties}>{initials(name)}</span>;
+  return (
+    <span className={cls} role="img" aria-label={name} style={{ '--h': nameHueVar(name) } as CSSProperties}>
+      {initials(name)}
+    </span>
+  );
 }
 
 // A bar: determinate with `value` (0 to max), indeterminate without.
-export function Progress({ value, max = 100, label, size = 'md', tone = 'accent', className }: {
+export function Progress({
+  value,
+  max = 100,
+  label,
+  size = 'md',
+  tone = 'accent',
+  className,
+}: {
   value?: number;
   max?: number;
   label: string;
@@ -157,7 +259,13 @@ export function Progress({ value, max = 100, label, size = 'md', tone = 'accent'
   const pct = known ? Math.max(0, Math.min(100, (value / max) * 100)) : 0;
   return (
     <div
-      className={cx('ui-progress', `ui-progress-${size}`, `ui-progress-${tone}`, !known && 'ui-progress-indeterminate', className)}
+      className={cx(
+        'ui-progress',
+        `ui-progress-${size}`,
+        `ui-progress-${tone}`,
+        !known && 'ui-progress-indeterminate',
+        className,
+      )}
       role="progressbar"
       aria-label={label}
       aria-valuemin={known ? 0 : undefined}
@@ -172,7 +280,12 @@ export function Progress({ value, max = 100, label, size = 'md', tone = 'accent'
 // A neutral spinner; still under reduced motion. With `label` it is a status of its own, else decoration.
 export function Spinner({ size = 'md', label, className }: { size?: 'sm' | 'md'; label?: string; className?: string }) {
   return (
-    <span className={cx('ui-spinner', `ui-spinner-${size}`, className)} role={label ? 'status' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
+    <span
+      className={cx('ui-spinner', `ui-spinner-${size}`, className)}
+      role={label ? 'status' : undefined}
+      aria-label={label}
+      aria-hidden={label ? undefined : true}
+    >
       <Icon name="loading" spin />
     </span>
   );

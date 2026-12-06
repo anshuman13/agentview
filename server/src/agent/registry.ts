@@ -23,7 +23,13 @@ export async function providerOptions(): Promise<ProviderOption[]> {
     openrouter: loadOpenRouter() ? { on: true } : { on: false, note: 'Set a key and models in Settings' },
     codex: codex ? { on: true } : { on: false, note: NOT_SIGNED_IN },
   };
-  return (Object.keys(PROVIDERS) as Provider[]).map((id) => ({ id, label: providerLabel(id), modelSet: PROVIDERS[id].modelSet, enabled: enabled[id].on, ...(enabled[id].note && { note: enabled[id].note }) }));
+  return (Object.keys(PROVIDERS) as Provider[]).map((id) => ({
+    id,
+    label: providerLabel(id),
+    modelSet: PROVIDERS[id].modelSet,
+    enabled: enabled[id].on,
+    ...(enabled[id].note && { note: enabled[id].note }),
+  }));
 }
 
 export const provider = (id: Provider) => PROVIDERS[id];

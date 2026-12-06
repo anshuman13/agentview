@@ -4,7 +4,14 @@ import { applyHubChanges, assistantRoute, learnEvents, type HubRow } from './ass
 import { expandHome, homeRelative } from '../settings.js';
 import { stubGlobal, unstubAllGlobals } from '../../../testing.js';
 
-const change = (id: string, deleted = false) => ({ table: 'items', id, profile: 'work' as const, deleted, updated_at: 1, fields: { title: id } });
+const change = (id: string, deleted = false) => ({
+  table: 'items',
+  id,
+  profile: 'work' as const,
+  deleted,
+  updated_at: 1,
+  fields: { title: id },
+});
 
 describe('applyHubChanges', () => {
   it('removes a row once a change deletes it', () => {
@@ -18,7 +25,9 @@ describe('applyHubChanges', () => {
 
 describe('assistantRoute', () => {
   it('drops query params a route does not list', async () => {
-    const fetchMock = vi.fn(async () => new Response('{"replies":[]}', { headers: { 'content-type': 'application/json' } }));
+    const fetchMock = vi.fn(
+      async () => new Response('{"replies":[]}', { headers: { 'content-type': 'application/json' } }),
+    );
     stubGlobal('fetch', fetchMock);
     await assistantRoute('GET', new URL('http://x/api/assistant/history?who=A%20B&extra=1'), async () => '');
     unstubAllGlobals();
@@ -39,7 +48,15 @@ describe('assistantRoute', () => {
 
 describe('learnEvents', () => {
   it('keeps the last 60 user and assistant messages, each cut to 2000 characters', () => {
-    const events = Array.from({ length: 100 }, (_, i) => ({ id: `e${i}`, kind: i % 3 === 0 ? ('tool_use' as const) : ('user' as const), text: 'x'.repeat(3000), at: i, name: 'Bash', input: {}, summary: '' }));
+    const events = Array.from({ length: 100 }, (_, i) => ({
+      id: `e${i}`,
+      kind: i % 3 === 0 ? ('tool_use' as const) : ('user' as const),
+      text: 'x'.repeat(3000),
+      at: i,
+      name: 'Bash',
+      input: {},
+      summary: '',
+    }));
     const out = learnEvents(events as never);
     expect(out).toHaveLength(60);
     expect(out.every((e) => e.kind === 'user' && e.text.length === 2000)).toBe(true);

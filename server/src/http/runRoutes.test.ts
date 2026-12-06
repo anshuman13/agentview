@@ -5,7 +5,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
 import type { ChatRun } from '../../../shared/protocol.js';
 import type { RouteDeps } from './routeTypes.js';
 
-const mocks = { calls: [] as string[][], envs: [] as Array<Record<string, string> | undefined>, gh: vi.fn(), remote: { head: '' } };
+const mocks = {
+  calls: [] as string[][],
+  envs: [] as Array<Record<string, string> | undefined>,
+  gh: vi.fn(),
+  remote: { head: '' },
+};
 const realExec = await import('../exec.js').then((m) => ({ ...m }));
 
 // git runs for real in temp repos, except push and ls-remote; gh never runs.
@@ -45,12 +50,20 @@ beforeEach(() => {
   req = vi.fn(async (r: { op: string; why?: string; pr?: string }) => {
     if (r.op === 'run_end') Object.assign(run, { state: 'done', review: undefined, why: r.why, pr: r.pr });
   });
-  routes = runRoutes({ runs: () => [run], chats: () => new Map([['c1', { running: working }]]), host: { req }, bySession: () => undefined, closeByUser: vi.fn() } as unknown as RouteDeps);
+  routes = runRoutes({
+    runs: () => [run],
+    chats: () => new Map([['c1', { running: working }]]),
+    host: { req },
+    bySession: () => undefined,
+    closeByUser: vi.fn(),
+  } as unknown as RouteDeps);
 });
 afterEach(() => rmSync(fixture.root, { recursive: true, force: true }));
 
 const call = async (route: string, id = 'r1', body: unknown = null) => {
-  const out = (await routes[route].run({ url: new URL(`http://x/api?run=${id}`), body } as never)) as { status?: number; body: unknown } | Record<string, unknown>;
+  const out = (await routes[route].run({ url: new URL(`http://x/api?run=${id}`), body } as never)) as
+    | { status?: number; body: unknown }
+    | Record<string, unknown>;
   return 'status' in out ? out : { status: 200, body: out };
 };
 const approve = () => call('POST /api/runs/approve');
@@ -59,9 +72,11 @@ describe('git safety', () => {
   const routesList = ['GET /api/runs/diff', 'POST /api/runs/approve', 'POST /api/runs/discard'];
 
   it.each(['.git points elsewhere', 'HEAD on another branch'])('answers 409 and runs no git when %s', async (what) => {
-    if (what === '.git points elsewhere') writeFileSync(path.join(fixture.dir, '.git'), `gitdir: ${fixture.root}/elsewhere\n`);
+    if (what === '.git points elsewhere')
+      writeFileSync(path.join(fixture.dir, '.git'), `gitdir: ${fixture.root}/elsewhere\n`);
     else sh(fixture.dir, 'checkout', '-q', '-b', 'other');
-    for (const route of routesList) expect(await call(route)).toEqual({ status: 409, body: { error: 'The worktree was changed' } });
+    for (const route of routesList)
+      expect(await call(route)).toEqual({ status: 409, body: { error: 'The worktree was changed' } });
     expect(gitCalls()).toEqual([]);
     expect(run.state).toBe('paused');
   });
@@ -73,8 +88,10 @@ describe('git safety', () => {
     await approve();
     expect(gitCalls().length).toBeGreaterThan(5);
     const gitdir = sh(fixture.dir, 'rev-parse', '--absolute-git-dir').trim();
-    for (const [i, c] of mocks.calls.entries()) if (c[0] === 'git') expect(mocks.envs[i]).toMatchObject({ GIT_DIR: gitdir, GIT_WORK_TREE: fixture.dir });
-    for (const c of gitCalls()) expect(c.slice(1, 5)).toEqual(['-c', 'core.hooksPath=/dev/null', '-c', 'core.fsmonitor=false']);
+    for (const [i, c] of mocks.calls.entries())
+      if (c[0] === 'git') expect(mocks.envs[i]).toMatchObject({ GIT_DIR: gitdir, GIT_WORK_TREE: fixture.dir });
+    for (const c of gitCalls())
+      expect(c.slice(1, 5)).toEqual(['-c', 'core.hooksPath=/dev/null', '-c', 'core.fsmonitor=false']);
   });
 });
 
@@ -87,7 +104,14 @@ describe('diff', () => {
     const before = [sh(fixture.dir, 'ls-files', '-s'), sh(fixture.dir, 'status', '--porcelain')];
     const r = await call('GET /api/runs/diff');
     expect(r.status).toBe(200);
-    expect(r.body).toMatchObject({ base: 'main', branch: fixture.branch, files: [{ path: 'c.txt', additions: 1, deletions: 0 }, { path: 'u.txt', additions: 2, deletions: 0 }] });
+    expect(r.body).toMatchObject({
+      base: 'main',
+      branch: fixture.branch,
+      files: [
+        { path: 'c.txt', additions: 1, deletions: 0 },
+        { path: 'u.txt', additions: 2, deletions: 0 },
+      ],
+    });
     expect((r.body as { diff: string }).diff).toMatch(/\+committed[\s\S]*\+untracked/);
     expect([sh(fixture.dir, 'ls-files', '-s'), sh(fixture.dir, 'status', '--porcelain')]).toEqual(before);
     expect((await call('GET /api/runs/diff', 'nope')).status).toBe(404);
@@ -128,14 +152,17 @@ describe('approve', () => {
     const push = calling('push');
     expect(push).toHaveLength(1);
     expect(push[0].slice(7)).toEqual(['push', '-u', 'origin', `refs/heads/${fixture.branch}`]);
-    expect(mocks.gh.mock.calls[1][0]).toEqual(expect.arrayContaining(['pr', 'create', '--body', 'Opened from the scheduled job Fix the test.']));
+    expect(mocks.gh.mock.calls[1][0]).toEqual(
+      expect.arrayContaining(['pr', 'create', '--body', 'Opened from the scheduled job Fix the test.']),
+    );
     expect(req).toHaveBeenCalledWith({ op: 'run_end', id: 'r1', why: 'PR opened', pr: 'https://example.test/pr/1' });
     expect((await approve()).status).toBe(409);
   });
 
   it('answers 409 while the chat is working', async () => {
     working = true;
-    for (const route of ['POST /api/runs/approve', 'POST /api/runs/discard']) expect(await call(route)).toEqual({ status: 409, body: { error: 'The chat is working' } });
+    for (const route of ['POST /api/runs/approve', 'POST /api/runs/discard'])
+      expect(await call(route)).toEqual({ status: 409, body: { error: 'The chat is working' } });
     expect(gitCalls()).toEqual([]);
   });
 
@@ -154,7 +181,10 @@ describe('approve', () => {
 describe('revise and discard', () => {
   it('sends the note to the run, and a blank note gets 400', async () => {
     expect((await call('POST /api/runs/revise', 'r1', { text: '  ' })).status).toBe(400);
-    expect(await call('POST /api/runs/revise', 'r1', { text: ' use a map ' })).toEqual({ status: 200, body: { ok: true } });
+    expect(await call('POST /api/runs/revise', 'r1', { text: ' use a map ' })).toEqual({
+      status: 200,
+      body: { ok: true },
+    });
     expect(req).toHaveBeenCalledWith({ op: 'run_revise', id: 'r1', text: 'use a map' });
   });
 

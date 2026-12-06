@@ -17,7 +17,13 @@ export function openTask(list: List, open: string | null, items: ItemRow[]): Ite
   return items.find((r) => rowKey(r) === open && !r.deleted) ?? items.find((r) => r.id === id && !r.deleted);
 }
 
-export function assistantPage(ready: boolean, list: List, open: string | null, tag: string | null, items: ItemRow[]): AssistantPage {
+export function assistantPage(
+  ready: boolean,
+  list: List,
+  open: string | null,
+  tag: string | null,
+  items: ItemRow[],
+): AssistantPage {
   if (!ready) return { kind: 'locked' };
   const row = openTask(list, open, items);
   if (row) return { kind: 'editor', row };

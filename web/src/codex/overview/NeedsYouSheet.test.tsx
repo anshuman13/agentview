@@ -4,18 +4,43 @@ import type { ItemRow } from '../data/sync';
 
 const realUi = await import('../../ui');
 const snacks: string[] = [];
-vi.mock('../../ui', () => ({ ...realUi, toast: (t: string) => { snacks.push(t); } }));
+vi.mock('../../ui', () => ({
+  ...realUi,
+  toast: (t: string) => {
+    snacks.push(t);
+  },
+}));
 const { CLOSED, askKey, confirmOps, needRow } = await import('./NeedsYouSheet');
 type Confirm = typeof CLOSED;
 
-const ask = (extra: Partial<ItemRow> = {}) => ({ id: 'r1', profile: 'work', title: 'Can you share the eval numbers?', people: 'Mira Holt', source: 'slack', status: 'suggested', tags: '', draft: 'Sure, accuracy 87.2%', ...extra }) as ItemRow;
+const ask = (extra: Partial<ItemRow> = {}) =>
+  ({
+    id: 'r1',
+    profile: 'work',
+    title: 'Can you share the eval numbers?',
+    people: 'Mira Holt',
+    source: 'slack',
+    status: 'suggested',
+    tags: '',
+    draft: 'Sure, accuracy 87.2%',
+    ...extra,
+  }) as ItemRow;
 const needs = { rows: [] } as never;
 
 function setup(send = vi.fn(async () => ({ status: 'sent' as const, url: null }))) {
   let c: Confirm = CLOSED;
-  const ops = confirmOps((x) => { c = x; }, send);
+  const ops = confirmOps((x) => {
+    c = x;
+  }, send);
   const html = (r = ask()) => renderToStaticMarkup(<>{needRow(askKey(r), needs, [r], () => {}, c, ops)}</>);
-  return { send, ops, html, get c() { return c; } };
+  return {
+    send,
+    ops,
+    html,
+    get c() {
+      return c;
+    },
+  };
 }
 
 describe('Up next ask Send', () => {
@@ -53,7 +78,11 @@ describe('Up next ask Send', () => {
   });
 
   it('an error keeps the block open with Retry', async () => {
-    const t = setup(vi.fn(async () => { throw new Error('Slack token expired'); }));
+    const t = setup(
+      vi.fn(async () => {
+        throw new Error('Slack token expired');
+      }),
+    );
     const key = askKey(ask());
     t.ops.open(key);
     await t.ops.send(key, ask());
@@ -65,7 +94,8 @@ describe('Up next ask Send', () => {
 
   it('gives no Send to a needs-you ask, a Gmail ask or an ask with no draft', () => {
     const t = setup();
-    for (const r of [ask({ tags: 'needs-you' }), ask({ source: 'gmail' }), ask({ draft: '' })]) expect(t.html(r)).not.toContain('>Send</span></button>');
+    for (const r of [ask({ tags: 'needs-you' }), ask({ source: 'gmail' }), ask({ draft: '' })])
+      expect(t.html(r)).not.toContain('>Send</span></button>');
   });
 });
 

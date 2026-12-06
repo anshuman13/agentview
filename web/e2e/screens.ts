@@ -5,14 +5,59 @@ import { expect, type Page } from './test';
 const morning = new Date();
 morning.setHours(9, 40, 0, 0);
 const day = new Date(morning).setHours(0, 0, 0, 0);
-export const row = (table: string, id: string, fields: Record<string, unknown>) => ({ table, id, profile: 'work', updated_at: day, version: 1, deleted: false, field_times: {}, fields });
+export const row = (table: string, id: string, fields: Record<string, unknown>) => ({
+  table,
+  id,
+  profile: 'work',
+  updated_at: day,
+  version: 1,
+  deleted: false,
+  field_times: {},
+  fields,
+});
 export const wiki = [
-  row('pages', 'p1', { title: 'Release process', section: 'Engineering', summary: 'How a release goes out', sort: 1, state: 'live' }),
-  row('pages', 'p2', { title: 'On-call', section: 'Engineering', summary: 'Who is on call and how to page', sort: 2, state: 'live' }),
-  row('pages', 'p3', { title: 'Hiring plan', section: 'Team', summary: 'Open roles this quarter', sort: 3, state: 'live' }),
-  row('facts', 'f1', { text: 'Releases go out on Tuesdays after the payments check.', page_id: 'p1', heading: 'Steps', state: 'live', at: day }),
-  row('facts', 'f2', { text: 'The release owner posts the notes in the team channel.', page_id: 'p1', heading: 'Steps', state: 'live', at: day }),
-  row('facts', 'f3', { text: 'A hotfix skips the Tuesday window.', page_id: 'p1', heading: 'Exceptions', state: 'proposed', at: day }),
+  row('pages', 'p1', {
+    title: 'Release process',
+    section: 'Engineering',
+    summary: 'How a release goes out',
+    sort: 1,
+    state: 'live',
+  }),
+  row('pages', 'p2', {
+    title: 'On-call',
+    section: 'Engineering',
+    summary: 'Who is on call and how to page',
+    sort: 2,
+    state: 'live',
+  }),
+  row('pages', 'p3', {
+    title: 'Hiring plan',
+    section: 'Team',
+    summary: 'Open roles this quarter',
+    sort: 3,
+    state: 'live',
+  }),
+  row('facts', 'f1', {
+    text: 'Releases go out on Tuesdays after the payments check.',
+    page_id: 'p1',
+    heading: 'Steps',
+    state: 'live',
+    at: day,
+  }),
+  row('facts', 'f2', {
+    text: 'The release owner posts the notes in the team channel.',
+    page_id: 'p1',
+    heading: 'Steps',
+    state: 'live',
+    at: day,
+  }),
+  row('facts', 'f3', {
+    text: 'A hotfix skips the Tuesday window.',
+    page_id: 'p1',
+    heading: 'Exceptions',
+    state: 'proposed',
+    at: day,
+  }),
 ];
 const hour = (h: number) => new Date(morning).setHours(h, 0, 0, 0);
 export const tasks = [
@@ -22,13 +67,29 @@ export const tasks = [
 ];
 
 export const meetings = [
-  row('meetings', 'm1', { title: 'Payments sync', starts_at: hour(11), ends_at: hour(11) + 1_800_000, people: 'Kari, Ola, Nina' }),
+  row('meetings', 'm1', {
+    title: 'Payments sync',
+    starts_at: hour(11),
+    ends_at: hour(11) + 1_800_000,
+    people: 'Kari, Ola, Nina',
+  }),
   row('meetings', 'm2', { title: 'Release review', starts_at: hour(14), ends_at: hour(15), people: 'Ola, Per' }),
-  row('meetings', 'm3', { title: 'Team standup', starts_at: hour(9) - 86_400_000, ends_at: hour(9) - 86_400_000 + 900_000, people: 'Kari, Ola, Nina, Per', summary: 'Release moves to Tuesday.' }),
+  row('meetings', 'm3', {
+    title: 'Team standup',
+    starts_at: hour(9) - 86_400_000,
+    ends_at: hour(9) - 86_400_000 + 900_000,
+    people: 'Kari, Ola, Nina, Per',
+    summary: 'Release moves to Tuesday.',
+  }),
 ];
 export const jobs = [
   row('jobs', 'j1', { name: 'Morning briefing', schedule: 'weekdays 08:00', prompt: 'Summarise my day', enabled: 1 }),
-  row('jobs', 'j2', { name: 'Dependency check', schedule: 'weekly mon 09:00', prompt: 'Check for outdated packages', enabled: 0 }),
+  row('jobs', 'j2', {
+    name: 'Dependency check',
+    schedule: 'weekly mon 09:00',
+    prompt: 'Check for outdated packages',
+    enabled: 0,
+  }),
 ];
 
 export async function codexList(page: Page, list: string, rows: unknown[] = [...wiki, ...tasks]) {
@@ -39,38 +100,118 @@ export async function codexList(page: Page, list: string, rows: unknown[] = [...
 }
 
 async function settingsData(page: Page) {
-  await page.route('**/api/openrouter', (r) => r.fulfill({ json: { hasKey: true, maskedKey: 'sk-...4f2a', default: 'sonnet', models: { opus: 'anthropic/claude-opus', sonnet: 'anthropic/claude-sonnet', haiku: 'anthropic/claude-haiku', fable: '' } } }));
-  await page.route('**/api/settings', (r) => r.fulfill({ json: {
-    deploy: false, accountLabels: { main: 'Account 1', alt: 'Account 2', alt2: 'Account 3' }, defaultProvider: 'claude', featureUse: true,
-    providers: [{ id: 'claude', label: 'Claude', modelSet: 'claude', enabled: true }, { id: 'openrouter', label: 'OpenRouter', modelSet: 'claude', enabled: true }, { id: 'codex', label: 'Codex', modelSet: 'codex', enabled: true }],
-  } }));
+  await page.route('**/api/openrouter', (r) =>
+    r.fulfill({
+      json: {
+        hasKey: true,
+        maskedKey: 'sk-...4f2a',
+        default: 'sonnet',
+        models: {
+          opus: 'anthropic/claude-opus',
+          sonnet: 'anthropic/claude-sonnet',
+          haiku: 'anthropic/claude-haiku',
+          fable: '',
+        },
+      },
+    }),
+  );
+  await page.route('**/api/settings', (r) =>
+    r.fulfill({
+      json: {
+        deploy: false,
+        accountLabels: { main: 'Account 1', alt: 'Account 2', alt2: 'Account 3' },
+        defaultProvider: 'claude',
+        featureUse: true,
+        providers: [
+          { id: 'claude', label: 'Claude', modelSet: 'claude', enabled: true },
+          { id: 'openrouter', label: 'OpenRouter', modelSet: 'claude', enabled: true },
+          { id: 'codex', label: 'Codex', modelSet: 'codex', enabled: true },
+        ],
+      },
+    }),
+  );
 }
 
-const usageDay = (i: number) => ({ day: new Date(Date.UTC(2026, 10, 6 + i)).toISOString().slice(0, 10), input: 20000 + (i % 5) * 9000, output: 8000 + (i % 3) * 4000, cacheWrite: 30000 + (i % 4) * 10000, cacheRead: 200000 + (i % 7) * 60000 });
-const usageSeries = Array.from({ length: 28 }, (_, i) => ({ at: morning.getTime() - (27 - i) * 6 * 3_600_000, fiveHour: (i * 17) % 90, week: 10 + i * 1.5 }));
-const usageReport = { accounts: [
-  { account: 'main', name: 'Account 1', latest: { at: morning.getTime(), fiveHour: { pct: 39, resetsAt: morning.getTime() + 2 * 3_600_000 }, week: { pct: 48, resetsAt: morning.getTime() + 3 * 86_400_000 }, models: [{ name: 'seven_day_opus', pct: 92, resetsAt: morning.getTime() + 3 * 86_400_000 }] }, series: usageSeries, days: Array.from({ length: 30 }, (_, i) => usageDay(i)) },
-  { account: 'codex', name: 'Codex', latest: { at: morning.getTime(), fiveHour: { pct: 12, resetsAt: null }, models: [] }, series: [], days: Array.from({ length: 30 }, (_, i) => usageDay(i + 3)) },
-] };
+const usageDay = (i: number) => ({
+  day: new Date(Date.UTC(2026, 10, 6 + i)).toISOString().slice(0, 10),
+  input: 20000 + (i % 5) * 9000,
+  output: 8000 + (i % 3) * 4000,
+  cacheWrite: 30000 + (i % 4) * 10000,
+  cacheRead: 200000 + (i % 7) * 60000,
+});
+const usageSeries = Array.from({ length: 28 }, (_, i) => ({
+  at: morning.getTime() - (27 - i) * 6 * 3_600_000,
+  fiveHour: (i * 17) % 90,
+  week: 10 + i * 1.5,
+}));
+const usageReport = {
+  accounts: [
+    {
+      account: 'main',
+      name: 'Account 1',
+      latest: {
+        at: morning.getTime(),
+        fiveHour: { pct: 39, resetsAt: morning.getTime() + 2 * 3_600_000 },
+        week: { pct: 48, resetsAt: morning.getTime() + 3 * 86_400_000 },
+        models: [{ name: 'seven_day_opus', pct: 92, resetsAt: morning.getTime() + 3 * 86_400_000 }],
+      },
+      series: usageSeries,
+      days: Array.from({ length: 30 }, (_, i) => usageDay(i)),
+    },
+    {
+      account: 'codex',
+      name: 'Codex',
+      latest: { at: morning.getTime(), fiveHour: { pct: 12, resetsAt: null }, models: [] },
+      series: [],
+      days: Array.from({ length: 30 }, (_, i) => usageDay(i + 3)),
+    },
+  ],
+};
 
 async function mcpData(page: Page) {
-  const tools = [{ name: 'search_issues', description: 'Search issues' }, { name: 'create_issue', description: 'Create an issue' }];
-  await page.route('**/api/mcp/probe*', (r) => r.fulfill({ json: [
-    { name: 'github', status: 'connected', scope: 'user', type: 'stdio', command: 'npx github-mcp', tools },
-    { name: 'linear', status: 'connected', scope: 'user', type: 'http', command: 'https://mcp.linear.app/sse', tools },
-    { name: 'postgres', status: 'failed', scope: 'project', type: 'stdio', command: 'pg-mcp', error: 'Connection refused' },
-    { name: 'notes', status: 'needs-auth', scope: 'local', type: 'http', command: 'https://notes.example.com/mcp' },
-  ] }));
+  const tools = [
+    { name: 'search_issues', description: 'Search issues' },
+    { name: 'create_issue', description: 'Create an issue' },
+  ];
+  await page.route('**/api/mcp/probe*', (r) =>
+    r.fulfill({
+      json: [
+        { name: 'github', status: 'connected', scope: 'user', type: 'stdio', command: 'npx github-mcp', tools },
+        {
+          name: 'linear',
+          status: 'connected',
+          scope: 'user',
+          type: 'http',
+          command: 'https://mcp.linear.app/sse',
+          tools,
+        },
+        {
+          name: 'postgres',
+          status: 'failed',
+          scope: 'project',
+          type: 'stdio',
+          command: 'pg-mcp',
+          error: 'Connection refused',
+        },
+        { name: 'notes', status: 'needs-auth', scope: 'local', type: 'http', command: 'https://notes.example.com/mcp' },
+      ],
+    }),
+  );
   await page.route('**/api/mcp/groups*', (r) => r.fulfill({ json: {} }));
   await page.route('**/api/mcp/connectors*', (r) => r.fulfill({ json: [] }));
   await page.route('**/api/mcp/icon*', (r) => r.fulfill({ status: 404, body: '' }));
 }
 
-const loginOld = 'import { find } from "./users";\n\n// Signs the user in.\nexport function login(id: string) {\n  const ttl = 60;\n  return find(id);\n}\n';
-const loginNew = 'import { find } from "./users";\n\n// Signs the user in for an hour.\nexport function login(id: string) {\n  const ttl = 3600;\n  const user = find(id);\n  return { user, ttl };\n}\n';
+const loginOld =
+  'import { find } from "./users";\n\n// Signs the user in.\nexport function login(id: string) {\n  const ttl = 60;\n  return find(id);\n}\n';
+const loginNew =
+  'import { find } from "./users";\n\n// Signs the user in for an hour.\nexport function login(id: string) {\n  const ttl = 3600;\n  const user = find(id);\n  return { user, ttl };\n}\n';
 
 export async function openCode(page: Page) {
-  await page.route((u) => u.pathname === '/api/file', (r) => r.fulfill({ json: { content: loginNew, original: loginOld } }));
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => r.fulfill({ json: { content: loginNew, original: loginOld } }),
+  );
   await page.goto('/');
   await page.locator('.activitybar [data-view="changes"]').click();
   await page.locator('.scm-file').filter({ hasText: 'login.ts' }).click();
@@ -84,38 +225,71 @@ export const tree: Record<string, unknown[]> = {
   '': [d('server'), d('web'), fl('.gitignore'), fl('package.json'), fl('README.md')],
   server: [d('src'), fl('tsconfig.json')],
   'server/src': [d('session'), fl('index.ts')],
-  'server/src/session': [fl('build.test.ts'), fl('build.ts'), fl('chatMentions.test.ts'), fl('chatMentions.ts'), fl('compaction.ts'), fl('a-rather-long-file-name-for-the-session-store-migration.ts'), fl('styles.css')],
+  'server/src/session': [
+    fl('build.test.ts'),
+    fl('build.ts'),
+    fl('chatMentions.test.ts'),
+    fl('chatMentions.ts'),
+    fl('compaction.ts'),
+    fl('a-rather-long-file-name-for-the-session-store-migration.ts'),
+    fl('styles.css'),
+  ],
 };
 
 export async function openExplorer(page: Page) {
-  await page.route((u) => u.pathname === '/api/dir', (r) => r.fulfill({ json: tree[new URL(r.request().url()).searchParams.get('path') ?? ''] ?? [] }));
+  await page.route(
+    (u) => u.pathname === '/api/dir',
+    (r) => r.fulfill({ json: tree[new URL(r.request().url()).searchParams.get('path') ?? ''] ?? [] }),
+  );
   await page.goto('/');
   await page.locator('.activitybar [data-view="explorer"]').click();
   const files = page.getByRole('tree', { name: 'Files' });
   for (const p of ['server', 'server/src', 'server/src/session']) {
     const row = files.locator(`[data-path="${p}"]`);
-    if (await row.getAttribute('aria-expanded') !== 'true') await row.click();
+    if ((await row.getAttribute('aria-expanded')) !== 'true') await row.click();
   }
   const nested = files.locator('[data-path="server/src/session/build.ts"]');
-  if (await nested.getAttribute('aria-expanded') === 'true') await nested.locator('.ex-twistie').click();
+  if ((await nested.getAttribute('aria-expanded')) === 'true') await nested.locator('.ex-twistie').click();
   await expect(files.locator('[data-path="server/src/session/compaction.ts"]')).toBeVisible();
   await page.mouse.move(640, 790);
 }
 
 async function openTerminal(page: Page) {
-  await page.route((u) => u.pathname === '/api/terms', (r) => r.fulfill({ json: [{ id: 'k1', name: 'zsh' }, { id: 'k2', name: 'bun test' }] }));
-  await page.routeWebSocket((u) => u.pathname === '/ws' && u.searchParams.has('term'), () => {});
+  await page.route(
+    (u) => u.pathname === '/api/terms',
+    (r) =>
+      r.fulfill({
+        json: [
+          { id: 'k1', name: 'zsh' },
+          { id: 'k2', name: 'bun test' },
+        ],
+      }),
+  );
+  await page.routeWebSocket(
+    (u) => u.pathname === '/ws' && u.searchParams.has('term'),
+    () => {},
+  );
   await openCode(page);
   await page.evaluate(() => window.dispatchEvent(new Event('agentview:terminal')));
   await expect(page.locator('.term-tab').filter({ hasText: 'bun test' })).toHaveCount(1);
 }
 
 async function openBrowser(page: Page) {
-  await page.routeWebSocket((u) => u.pathname === '/ws' && u.search.includes('chrome'), (ws) => {
-    ws.onMessage(() => {});
-    ws.send(JSON.stringify({ t: 'state', state: 'on' }));
-    ws.send(JSON.stringify({ t: 'tabs', tabs: [{ id: 'a', url: 'http://localhost:5173/settings', title: 'Dev app' }], current: 'a', pinned: null }));
-  });
+  await page.routeWebSocket(
+    (u) => u.pathname === '/ws' && u.search.includes('chrome'),
+    (ws) => {
+      ws.onMessage(() => {});
+      ws.send(JSON.stringify({ t: 'state', state: 'on' }));
+      ws.send(
+        JSON.stringify({
+          t: 'tabs',
+          tabs: [{ id: 'a', url: 'http://localhost:5173/settings', title: 'Dev app' }],
+          current: 'a',
+          pinned: null,
+        }),
+      );
+    },
+  );
   await page.goto('/');
   await page.getByRole('button', { name: 'Switch between the file and the browser' }).click();
   await expect(page.getByRole('textbox', { name: 'Address' })).toHaveValue('http://localhost:5173/settings');
@@ -135,7 +309,9 @@ export const screens: Record<string, (page: Page) => Promise<void>> = {
   'source-control': async (page) => {
     await page.goto('/');
     await page.locator('.activitybar [data-view="changes"]').click();
-    await expect(page.locator('.sidebar').getByText('Keep the user signed in for an hour after login').first()).toBeVisible();
+    await expect(
+      page.locator('.sidebar').getByText('Keep the user signed in for an hour after login').first(),
+    ).toBeVisible();
   },
   'source-control-hover': async (page) => {
     await screens['source-control'](page);
@@ -317,7 +493,19 @@ export const screens: Record<string, (page: Page) => Promise<void>> = {
     await page.mouse.move(640, 790);
   },
   'file-switcher': async (page) => {
-    await page.route((u) => u.pathname === '/api/files', (r) => r.fulfill({ json: ['src/login.ts', 'src/session/store.ts', 'src/users.ts', 'README.md', 'src/' + 'deeply-nested-folder/'.repeat(4) + 'a-file-with-a-name-long-enough-to-be-cut-in-the-switcher.ts'] }));
+    await page.route(
+      (u) => u.pathname === '/api/files',
+      (r) =>
+        r.fulfill({
+          json: [
+            'src/login.ts',
+            'src/session/store.ts',
+            'src/users.ts',
+            'README.md',
+            'src/' + 'deeply-nested-folder/'.repeat(4) + 'a-file-with-a-name-long-enough-to-be-cut-in-the-switcher.ts',
+          ],
+        }),
+    );
     await page.goto('/');
     await expect(page.locator('.sidebar')).toBeVisible();
     // The sidebar paints before the shortcut listener's effect runs, so a press can land with nothing listening.

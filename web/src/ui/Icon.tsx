@@ -6,7 +6,13 @@ export function Icon({ name, small, spin, color }: { name: string; small?: boole
   if (line) {
     return (
       <i aria-hidden className={`${cls} line-icon`} style={color ? { color } : undefined}>
-        <svg viewBox="0 0 20 20" width="1em" height="1em" fill={line.fill ? 'currentColor' : 'none'} stroke={line.fill ? 'none' : 'currentColor'}>
+        <svg
+          viewBox="0 0 20 20"
+          width="1em"
+          height="1em"
+          fill={line.fill ? 'currentColor' : 'none'}
+          stroke={line.fill ? 'none' : 'currentColor'}
+        >
           <path d={line.d} />
         </svg>
       </i>

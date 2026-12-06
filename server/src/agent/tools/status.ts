@@ -12,12 +12,23 @@ export const STATUS_RULES = [
 
 export const statusTool = defineTool({
   name: 'set_status',
-  description: 'Update the one-line status shown to the user about what you are doing right now, and optionally flag something important for them.',
+  description:
+    'Update the one-line status shown to the user about what you are doing right now, and optionally flag something important for them.',
   schema: {
     text: z.string().max(200),
-    done: z.string().max(160).optional().describe('The task you just finished, as one plain sentence saying what changed, such as "Merged Plan first and Spec flow into one Build row". Omit when nothing new is done.'),
+    done: z
+      .string()
+      .max(160)
+      .optional()
+      .describe(
+        'The task you just finished, as one plain sentence saying what changed, such as "Merged Plan first and Spec flow into one Build row". Omit when nothing new is done.',
+      ),
     next: z.array(z.string().max(120)).max(12).optional().describe('Remaining tasks, in order. Empty when done.'),
-    important: z.string().max(500).optional().describe('A risk, blocker or surprise the user must know about. Omit when there is none.'),
+    important: z
+      .string()
+      .max(500)
+      .optional()
+      .describe('A risk, blocker or surprise the user must know about. Omit when there is none.'),
     agent: z.string().optional().describe('Set by AgentView for calls from a subagent. Never pass it yourself.'),
   },
   async handler({ text, done, next, agent }, { host }) {

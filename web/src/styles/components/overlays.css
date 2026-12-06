@@ -3,87 +3,301 @@
 
 /* Dialog: the host fills the viewport in the top layer, the box sits centred; ::backdrop is the scrim. */
 .ui-dialog-host {
-  position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0;
-  padding: var(--space-16); border: 0; background: transparent; color: inherit;
-  display: grid; place-items: center; animation: dialog-fade var(--t-open) var(--curve);
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: var(--space-16);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  display: grid;
+  place-items: center;
+  animation: dialog-fade var(--t-open) var(--curve);
 }
-.ui-dialog-host:not([open]) { display: none; }
-.ui-dialog-host::backdrop { background: var(--scrim); animation: dialog-fade var(--t-open) var(--curve); }
-.ui-dialog-host.leaving { pointer-events: none; animation: dialog-fade-out var(--t-quick) var(--curve) forwards; }
-.ui-dialog-host.leaving::backdrop { animation: dialog-fade-out var(--t-quick) var(--curve) forwards; }
-.ui-dialog-static { position: static; width: auto; height: auto; padding: 0; animation: none; display: block; }
+.ui-dialog-host:not([open]) {
+  display: none;
+}
+.ui-dialog-host::backdrop {
+  background: var(--scrim);
+  animation: dialog-fade var(--t-open) var(--curve);
+}
+.ui-dialog-host.leaving {
+  pointer-events: none;
+  animation: dialog-fade-out var(--t-quick) var(--curve) forwards;
+}
+.ui-dialog-host.leaving::backdrop {
+  animation: dialog-fade-out var(--t-quick) var(--curve) forwards;
+}
+.ui-dialog-static {
+  position: static;
+  width: auto;
+  height: auto;
+  padding: 0;
+  animation: none;
+  display: block;
+}
 .ui-dialog {
-  width: min(var(--column-w), 100%); background: var(--surf-overlay); border: 1px solid var(--border); border-radius: var(--r-dialog);
-  box-shadow: var(--shadow-lg); padding: var(--space-16) var(--space-16) var(--space-12); display: grid;
-  grid-template-columns: auto 1fr; gap: var(--space-4) var(--space-12); animation: dialog-in var(--t-open) var(--curve);
+  width: min(var(--column-w), 100%);
+  background: var(--surf-overlay);
+  border: 1px solid var(--border);
+  border-radius: var(--r-dialog);
+  box-shadow: var(--shadow-lg);
+  padding: var(--space-16) var(--space-16) var(--space-12);
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-4) var(--space-12);
+  animation: dialog-in var(--t-open) var(--curve);
 }
-.ui-dialog-plain { grid-template-columns: 1fr; }
-.ui-dialog-sm { width: min(var(--field-w), 100%); }
-.ui-dialog-lg { width: min(var(--page-w), 100%); }
-.ui-dialog-static .ui-dialog { animation: none; box-shadow: var(--elev-2); }
-.ui-dialog-host.leaving .ui-dialog { animation: dialog-out var(--t-quick) var(--curve) forwards; }
+.ui-dialog-plain {
+  grid-template-columns: 1fr;
+}
+.ui-dialog-sm {
+  width: min(var(--field-w), 100%);
+}
+.ui-dialog-lg {
+  width: min(var(--page-w), 100%);
+}
+.ui-dialog-static .ui-dialog {
+  animation: none;
+  box-shadow: var(--elev-2);
+}
+.ui-dialog-host.leaving .ui-dialog {
+  animation: dialog-out var(--t-quick) var(--curve) forwards;
+}
 /* A bare dialog: the children fill one scrolling column box. */
-.ui-dialog-bare { display: flex; flex-direction: column; gap: 0; width: min(calc(15 * calc(var(--space-24) + var(--space-16))), 100%); max-height: 80vh; overflow-y: auto; padding: var(--space-16); background: var(--surf-overlay); }
-.ui-dialog-bare > * { flex-shrink: 0; }
-.ui-dialog-bare input { border: 0; background: transparent; color: var(--fg); font: inherit; box-shadow: none; padding: 0; }
-.ui-dialog-bare input:focus { outline: none; box-shadow: none; }
-@keyframes dialog-fade { from { opacity: 0; } }
-@keyframes dialog-fade-out { to { opacity: 0; } }
-@keyframes dialog-out { to { transform: scale(.98); } }
-@keyframes dialog-in { from { transform: scale(.98); } }
-.ui-dialog-icon .codicon { font-size: var(--text-title); }
-.ui-dialog-warn .codicon { color: var(--warn); }
-.ui-dialog-neutral .codicon { color: var(--accent-text); }
-.ui-dialog-body { min-width: 0; }
-.ui-dialog-title { margin: 0 0 var(--space-4); color: var(--fg); font-size: var(--text-body); font-weight: 500; line-height: var(--lh-tight); }
-.ui-dialog-detail { color: var(--fg-muted); overflow-wrap: anywhere; white-space: pre-line; }
-.ui-dialog-warning { color: var(--fg-muted); font-size: var(--text-small); margin-top: var(--space-6); }
-.ui-dialog-input { width: 100%; height: var(--h-control); margin-top: var(--space-8); padding: 0 var(--space-8); font-family: var(--font-code); font-size: var(--text-small); }
-.ui-dialog-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-8); margin-top: var(--space-16); }
+.ui-dialog-bare {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  width: min(calc(15 * calc(var(--space-24) + var(--space-16))), 100%);
+  max-height: 80vh;
+  overflow-y: auto;
+  padding: var(--space-16);
+  background: var(--surf-overlay);
+}
+.ui-dialog-bare > * {
+  flex-shrink: 0;
+}
+.ui-dialog-bare input {
+  border: 0;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  box-shadow: none;
+  padding: 0;
+}
+.ui-dialog-bare input:focus {
+  outline: none;
+  box-shadow: none;
+}
+@keyframes dialog-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes dialog-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes dialog-out {
+  to {
+    transform: scale(0.98);
+  }
+}
+@keyframes dialog-in {
+  from {
+    transform: scale(0.98);
+  }
+}
+.ui-dialog-icon .codicon {
+  font-size: var(--text-title);
+}
+.ui-dialog-warn .codicon {
+  color: var(--warn);
+}
+.ui-dialog-neutral .codicon {
+  color: var(--accent-text);
+}
+.ui-dialog-body {
+  min-width: 0;
+}
+.ui-dialog-title {
+  margin: 0 0 var(--space-4);
+  color: var(--fg);
+  font-size: var(--text-body);
+  font-weight: 500;
+  line-height: var(--lh-tight);
+}
+.ui-dialog-detail {
+  color: var(--fg-muted);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.ui-dialog-warning {
+  color: var(--fg-muted);
+  font-size: var(--text-small);
+  margin-top: var(--space-6);
+}
+.ui-dialog-input {
+  width: 100%;
+  height: var(--h-control);
+  margin-top: var(--space-8);
+  padding: 0 var(--space-8);
+  font-family: var(--font-code);
+  font-size: var(--text-small);
+}
+.ui-dialog-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-8);
+  margin-top: var(--space-16);
+}
 
 /* Popover: top layer; anchored below or above its trigger, flipping when there is no room. */
 .ui-popover {
-  position: fixed; inset: auto; margin: 0; max-width: calc(100vw - var(--space-16)); max-height: min(70vh, var(--page-w));
-  overflow: auto; padding: var(--space-12); border: 1px solid var(--border); border-radius: var(--r-menu);
-  background: var(--surf-overlay); color: var(--fg); box-shadow: var(--shadow-md); z-index: var(--z-popover);
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  max-width: calc(100vw - var(--space-16));
+  max-height: min(70vh, var(--page-w));
+  overflow: auto;
+  padding: var(--space-12);
+  border: 1px solid var(--border);
+  border-radius: var(--r-menu);
+  background: var(--surf-overlay);
+  color: var(--fg);
+  box-shadow: var(--shadow-md);
+  z-index: var(--z-popover);
   position-try-fallbacks: flip-block, flip-inline;
 }
 /* Popovers fade and move 4px away from their anchor in 150ms. */
-.ui-popover:popover-open { animation: pop-in var(--t-open) var(--curve); }
-@keyframes pop-in { from { opacity: 0; transform: translateY(var(--pop-from, -4px)); } }
-.ui-popover-bottom-start { position-area: bottom span-right; margin-top: var(--space-4); }
-.ui-popover-bottom-end { position-area: bottom span-left; margin-top: var(--space-4); }
-.ui-popover-top-start { position-area: top span-right; margin-bottom: var(--space-4); --pop-from: 4px; }
-.ui-popover-top-end { position-area: top span-left; margin-bottom: var(--space-4); --pop-from: 4px; }
-.ui-popover-inline { position: static; display: block; margin: 0; box-shadow: var(--elev-2); }
+.ui-popover:popover-open {
+  animation: pop-in var(--t-open) var(--curve);
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--pop-from, -4px));
+  }
+}
+.ui-popover-bottom-start {
+  position-area: bottom span-right;
+  margin-top: var(--space-4);
+}
+.ui-popover-bottom-end {
+  position-area: bottom span-left;
+  margin-top: var(--space-4);
+}
+.ui-popover-top-start {
+  position-area: top span-right;
+  margin-bottom: var(--space-4);
+  --pop-from: 4px;
+}
+.ui-popover-top-end {
+  position-area: top span-left;
+  margin-bottom: var(--space-4);
+  --pop-from: 4px;
+}
+.ui-popover-inline {
+  position: static;
+  display: block;
+  margin: 0;
+  box-shadow: var(--elev-2);
+}
 
 /* Tooltip: one caption line on the inverse surface, no arrow. */
 .ui-tooltip {
-  position: fixed; inset: auto; margin: 0; max-width: 480px; padding: var(--space-2) var(--space-8);
-  border: 1px solid var(--border); border-radius: var(--r-control); background: var(--surf-overlay); color: var(--fg); box-shadow: var(--shadow-sm);
-  font-family: var(--font-ui); font-size: var(--text-small); line-height: 16px; font-weight: 400; pointer-events: none;
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  max-width: 480px;
+  padding: var(--space-2) var(--space-8);
+  border: 1px solid var(--border);
+  border-radius: var(--r-control);
+  background: var(--surf-overlay);
+  color: var(--fg);
+  box-shadow: var(--shadow-sm);
+  font-family: var(--font-ui);
+  font-size: var(--text-small);
+  line-height: 16px;
+  font-weight: 400;
+  pointer-events: none;
 }
-.ui-tooltip:popover-open { animation: dialog-fade var(--t-quick) linear; }
-.ui-tooltip.instant:popover-open { animation: none; }
+.ui-tooltip:popover-open {
+  animation: dialog-fade var(--t-quick) linear;
+}
+.ui-tooltip.instant:popover-open {
+  animation: none;
+}
 
 /* Toast: on the overlay surface; the region holds placement so a new toast replaces the last in place. */
 .ui-toast-region {
-  position: fixed; right: var(--space-16); bottom: var(--toast-offset); z-index: calc(var(--z-sheet) + 1);
-  width: max-content; max-width: calc(100% - calc(var(--space-16) * 2)); pointer-events: none;
+  position: fixed;
+  right: var(--space-16);
+  bottom: var(--toast-offset);
+  z-index: calc(var(--z-sheet) + 1);
+  width: max-content;
+  max-width: calc(100% - calc(var(--space-16) * 2));
+  pointer-events: none;
 }
-.ui-toast-inline { position: static; transform: none; max-width: 100%; }
+.ui-toast-inline {
+  position: static;
+  transform: none;
+  max-width: 100%;
+}
 .ui-toast {
-  display: flex; align-items: center; gap: var(--space-12); min-height: 36px; padding: var(--space-6) var(--space-6) var(--space-6) var(--space-12);
-  border: 1px solid var(--border); border-radius: var(--r-menu); background: var(--surf-overlay); color: var(--fg); box-shadow: var(--shadow-md);
-  font-family: var(--font-ui); font-size: var(--text-body); pointer-events: auto; animation: ui-toast-up var(--t-open) var(--curve);
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  min-height: 36px;
+  padding: var(--space-6) var(--space-6) var(--space-6) var(--space-12);
+  border: 1px solid var(--border);
+  border-radius: var(--r-menu);
+  background: var(--surf-overlay);
+  color: var(--fg);
+  box-shadow: var(--shadow-md);
+  font-family: var(--font-ui);
+  font-size: var(--text-body);
+  pointer-events: auto;
+  animation: ui-toast-up var(--t-open) var(--curve);
 }
-.ui-toast-text { min-width: 0; overflow-wrap: anywhere; }
-.ui-toast-ok > .codicon { color: var(--ok); }
-.ui-toast-err > .codicon { color: var(--err); }
-.ui-toast .codicon { margin-right: calc(var(--space-6) * -1); }
-.ui-toast-inline .ui-toast { animation: none; }
-@keyframes ui-toast-up { from { opacity: 0; transform: translateY(var(--space-4)); } }
+.ui-toast-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ui-toast-ok > .codicon {
+  color: var(--ok);
+}
+.ui-toast-err > .codicon {
+  color: var(--err);
+}
+.ui-toast .codicon {
+  margin-right: calc(var(--space-6) * -1);
+}
+.ui-toast-inline .ui-toast {
+  animation: none;
+}
+@keyframes ui-toast-up {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-4));
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
-  .ui-dialog-host, .ui-dialog-host::backdrop, .ui-dialog, .ui-popover:popover-open, .ui-tooltip:popover-open, .ui-toast { animation: none; }
+  .ui-dialog-host,
+  .ui-dialog-host::backdrop,
+  .ui-dialog,
+  .ui-popover:popover-open,
+  .ui-tooltip:popover-open,
+  .ui-toast {
+    animation: none;
+  }
 }

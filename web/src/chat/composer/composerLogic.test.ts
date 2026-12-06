@@ -1,13 +1,38 @@
 import { describe, expect, it } from 'bun:test';
 import { stampedNotes } from '../../codex/data/meetings/meetings';
 import type { Meeting } from '../../codex/data/wiki/wiki';
-import { accept, append, chatQuery, currentMeeting, buildHistory, filesEdited, ghostFor, rankChats, rankCommands, rankFiles, nextMode, remember, sharedTask, triggerAt, turnEnd, draftLine, readDraft } from './composerLogic';
+import {
+  accept,
+  append,
+  chatQuery,
+  currentMeeting,
+  buildHistory,
+  filesEdited,
+  ghostFor,
+  rankChats,
+  rankCommands,
+  rankFiles,
+  nextMode,
+  remember,
+  sharedTask,
+  triggerAt,
+  turnEnd,
+  draftLine,
+  readDraft,
+} from './composerLogic';
 import { stubGlobal, unstubAllGlobals } from '../../../../testing';
 import type { ChatEvent, SavedSession } from '../../../../shared/protocol';
 
 let n = 0;
 const user = (text: string): ChatEvent => ({ id: `u${++n}`, kind: 'user', text, at: n });
-const tool = (name: string, input: Record<string, unknown>): ChatEvent => ({ id: `t${++n}`, kind: 'tool_use', name, input, summary: name, at: n });
+const tool = (name: string, input: Record<string, unknown>): ChatEvent => ({
+  id: `t${++n}`,
+  kind: 'tool_use',
+  name,
+  input,
+  summary: name,
+  at: n,
+});
 
 describe('triggerAt', () => {
   it('finds a slash command at the start of a word', () => {
@@ -37,7 +62,12 @@ describe('rankCommands', () => {
   const cmds = [{ name: 'add-dir' }, { name: 'compact' }, { name: 'config' }, { name: 'cost' }, { name: 'doctor' }];
   it('puts prefix matches first and marks the matched characters', () => {
     const r = rankCommands(cmds, 'co');
-    expect(r.slice(0, 3).map((x) => x.item.name).sort()).toEqual(['compact', 'config', 'cost']);
+    expect(
+      r
+        .slice(0, 3)
+        .map((x) => x.item.name)
+        .sort(),
+    ).toEqual(['compact', 'config', 'cost']);
     expect(r[3]).toMatchObject({ item: { name: 'doctor' }, hits: [2, 4] });
     expect(r[0].hits).toEqual([0, 1]);
   });
@@ -46,7 +76,6 @@ describe('rankCommands', () => {
     expect(rankCommands(cmds, '')).toHaveLength(5);
     expect(rankCommands(cmds, '', 2)).toHaveLength(2);
   });
-
 });
 
 describe('rankFiles', () => {
@@ -123,7 +152,14 @@ describe('filesEdited', () => {
 });
 
 describe('turnEnd', () => {
-  const say = (text: string, parent?: string): ChatEvent => ({ id: `a${++n}`, kind: 'assistant', text, streaming: false, at: n, parent });
+  const say = (text: string, parent?: string): ChatEvent => ({
+    id: `a${++n}`,
+    kind: 'assistant',
+    text,
+    streaming: false,
+    at: n,
+    parent,
+  });
   it('reads the last top-level reply of the current turn only', () => {
     expect(turnEnd([user('a'), say('old'), user('b'), say('new'), say('sub', 't1')], 'Codex')).toBe('Codex: new');
     expect(turnEnd([user('a'), say('old'), user('b')], 'Codex')).toBe('Codex finished');
@@ -133,7 +169,10 @@ describe('turnEnd', () => {
 describe('sharedTask', () => {
   it('keeps the link in the title and reads a time', () => {
     const now = new Date(2026, 9, 30, 8, 0);
-    expect(sharedTask(' Read https://example.com/a?b=1 ', now)).toEqual({ title: 'Read https://example.com/a?b=1', at: null });
+    expect(sharedTask(' Read https://example.com/a?b=1 ', now)).toEqual({
+      title: 'Read https://example.com/a?b=1',
+      at: null,
+    });
     const r = sharedTask('Call back tomorrow at 3pm https://example.com', now);
     expect(r.at).toBe(new Date(2026, 9, 31, 15, 0).getTime());
     expect(r.title).toBe('Call back https://example.com');
@@ -143,17 +182,39 @@ describe('sharedTask', () => {
 describe('currentMeeting', () => {
   const now = new Date(2026, 0, 5, 10, 0).getTime();
   const min = 60_000;
-  const m = (id: string, start: number, end: number | null): Meeting => ({ id, profile: 'work', title: id, starts_at: start, ends_at: end } as Meeting);
+  const m = (id: string, start: number, end: number | null): Meeting =>
+    ({ id, profile: 'work', title: id, starts_at: start, ends_at: end }) as Meeting;
   it('picks a running meeting, or one within 15 minutes', () => {
     expect(currentMeeting([m('a', now - 10 * min, now + 20 * min)], now)?.id).toBe('a');
     expect(currentMeeting([m('a', now + 10 * min, now + 40 * min)], now)?.id).toBe('a');
   });
   it('ignores far, ended, block and all-day meetings', () => {
-    expect(currentMeeting([m('a', now + 15 * min, now + 40 * min), m('b', now - 40 * min, now - 10 * min), m('block:c', now - min, now + min), m('d', now - min, null)], now)).toBeNull();
+    expect(
+      currentMeeting(
+        [
+          m('a', now + 15 * min, now + 40 * min),
+          m('b', now - 40 * min, now - 10 * min),
+          m('block:c', now - min, now + min),
+          m('d', now - min, null),
+        ],
+        now,
+      ),
+    ).toBeNull();
   });
   it('prefers the latest running start, then the soonest upcoming', () => {
-    expect(currentMeeting([m('a', now - 30 * min, now + 30 * min), m('b', now - 5 * min, now + 30 * min), m('c', now + 5 * min, now + 30 * min)], now)?.id).toBe('b');
-    expect(currentMeeting([m('a', now + 12 * min, now + 30 * min), m('b', now + 5 * min, now + 30 * min)], now)?.id).toBe('b');
+    expect(
+      currentMeeting(
+        [
+          m('a', now - 30 * min, now + 30 * min),
+          m('b', now - 5 * min, now + 30 * min),
+          m('c', now + 5 * min, now + 30 * min),
+        ],
+        now,
+      )?.id,
+    ).toBe('b');
+    expect(
+      currentMeeting([m('a', now + 12 * min, now + 30 * min), m('b', now + 5 * min, now + 30 * min)], now)?.id,
+    ).toBe('b');
   });
 });
 
@@ -181,7 +242,11 @@ describe('chat mentions', () => {
   it('lists chats by title after @chat:', () => {
     expect(chatQuery(triggerAt('see @chat:tri', 13))).toBe('tri');
     expect(chatQuery(triggerAt('see @src', 8))).toBeNull();
-    const chats = [{ sessionId: 'a', title: '/tries worktrees', cwd: '/r' }, { sessionId: 'b', title: 'Day dividers', cwd: '/r' }, { sessionId: 'c', title: '', cwd: '/r' }] as SavedSession[];
+    const chats = [
+      { sessionId: 'a', title: '/tries worktrees', cwd: '/r' },
+      { sessionId: 'b', title: 'Day dividers', cwd: '/r' },
+      { sessionId: 'c', title: '', cwd: '/r' },
+    ] as SavedSession[];
     expect(rankChats(chats, 'tri').map((r) => r.item.sessionId)).toEqual(['a']);
   });
 });
@@ -189,7 +254,11 @@ describe('chat mentions', () => {
 describe('readDraft', () => {
   it('moves a draft stored under the live id to the session id', () => {
     const store = new Map([['agentview.draft.live-1', 'half typed']]);
-    stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) });
+    stubGlobal('localStorage', {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => void store.set(k, v),
+      removeItem: (k: string) => void store.delete(k),
+    });
     expect(readDraft('sess-1', 'live-1')).toBe('half typed');
     expect([...store]).toEqual([['agentview.draft.sess-1', 'half typed']]);
     expect(readDraft('sess-1', 'live-1')).toBe('half typed');

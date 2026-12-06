@@ -5,12 +5,18 @@ export const barIdle: BarState = { focused: false, dismissed: false, text: false
 
 export function barState(state: BarState, event: BarEvent): BarState {
   switch (event) {
-    case 'focus': return { ...state, focused: true, dismissed: false };
-    case 'blur': return { ...state, focused: false, dismissed: false };
-    case 'keyboardUp': return { ...state, dismissed: false };
-    case 'keyboardDown': return { ...state, dismissed: true };
-    case 'textEmpty': return { ...state, text: false };
-    case 'textFilled': return { ...state, text: true };
+    case 'focus':
+      return { ...state, focused: true, dismissed: false };
+    case 'blur':
+      return { ...state, focused: false, dismissed: false };
+    case 'keyboardUp':
+      return { ...state, dismissed: false };
+    case 'keyboardDown':
+      return { ...state, dismissed: true };
+    case 'textEmpty':
+      return { ...state, text: false };
+    case 'textFilled':
+      return { ...state, text: true };
   }
 }
 

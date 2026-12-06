@@ -4,7 +4,20 @@ import type { ItemRow, Profile } from '../sync';
 import { atTime } from '../tasks/engine';
 import { attends, searchMeetings as rankMeetings } from '../../../../../shared/tasks/meetingSearch';
 import { matchHits, parseQuery } from '../../../../../shared/tasks/taskSearch';
-import { decisionLog, factTime, linksOf, listOf, live, matcher, othersOf, queryWords, rowMatcher, type Decision, type Fact, type Meeting } from '../wiki/wiki';
+import {
+  decisionLog,
+  factTime,
+  linksOf,
+  listOf,
+  live,
+  matcher,
+  othersOf,
+  queryWords,
+  rowMatcher,
+  type Decision,
+  type Fact,
+  type Meeting,
+} from '../wiki/wiki';
 
 // Meetings that have started, newest day first and in time order within a day. The future lives in Today and Upcoming.
 export function groupMeetings(meetings: Meeting[], now = Date.now()) {
@@ -28,7 +41,8 @@ export function groupMeetings(meetings: Meeting[], now = Date.now()) {
 
 // A meeting's actions are the tasks linked to it: open and done ones are mine, suggested ones wait for me to keep or
 // dismiss them, unassigned ones nobody took, and dismissed ones were not mine.
-export const actionsOf = (items: ItemRow[], m: { profile: Profile; id: string }) => items.filter((r) => !r.deleted && r.meeting_id === m.id && r.profile === m.profile);
+export const actionsOf = (items: ItemRow[], m: { profile: Profile; id: string }) =>
+  items.filter((r) => !r.deleted && r.meeting_id === m.id && r.profile === m.profile);
 
 type ActionCount = { total: number; done: number; review: number; unassigned: number; dismissed: number };
 const NO_ACTIONS: ActionCount = { total: 0, done: 0, review: 0, unassigned: 0, dismissed: 0 };
@@ -58,11 +72,14 @@ function actionCounts(items: ItemRow[]) {
   return out;
 }
 
-export const actionCount = (items: ItemRow[], m: { profile: Profile; id: string }) => actionCounts(items).get(`${m.profile}:${m.id}`) ?? NO_ACTIONS;
+export const actionCount = (items: ItemRow[], m: { profile: Profile; id: string }) =>
+  actionCounts(items).get(`${m.profile}:${m.id}`) ?? NO_ACTIONS;
 
 export const pinsOf = (items: ItemRow[], meetings: Meeting[]) => {
   const ids = new Set(meetings.map((m) => m.profile + m.id));
-  return items.filter((r) => !r.deleted && r.status === 'note' && r.meeting_id && ids.has(r.profile + r.meeting_id)).sort((a, b) => b.updated_at - a.updated_at);
+  return items
+    .filter((r) => !r.deleted && r.status === 'note' && r.meeting_id && ids.has(r.profile + r.meeting_id))
+    .sort((a, b) => b.updated_at - a.updated_at);
 };
 
 const attendees = new WeakMap<Meeting, string[]>();
@@ -84,7 +101,12 @@ const words = (s: string) => {
 };
 
 // A person's name, or "First Last" derived from an email like first.last@host.
-export const displayName = (s: string) => (s.includes('@') ? words(s).map((w) => w[0].toUpperCase() + w.slice(1).toLowerCase()).join(' ') || s.trim() : s.trim());
+export const displayName = (s: string) =>
+  s.includes('@')
+    ? words(s)
+        .map((w) => w[0].toUpperCase() + w.slice(1).toLowerCase())
+        .join(' ') || s.trim()
+    : s.trim();
 
 // The same person by name or email, ignoring case.
 export const sameName = (a: string, b: string) => words(a).join(' ').toLowerCase() === words(b).join(' ').toLowerCase();
@@ -92,17 +114,28 @@ const MAX_PEOPLE = 8;
 
 // The best name for a person: a non-email form some meeting lists for them, else one derived from the email.
 export const nameOf = (meetings: Meeting[], person: string) =>
-  person.includes('@') ? live(meetings).flatMap(peopleOf).find((p) => !p.includes('@') && sameName(p, person)) ?? displayName(person) : person.trim();
+  person.includes('@')
+    ? (live(meetings)
+        .flatMap(peopleOf)
+        .find((p) => !p.includes('@') && sameName(p, person)) ?? displayName(person))
+    : person.trim();
 
 // Meetings the person attended, newest first.
 export const meetingsOf = (meetings: Meeting[], person: string) =>
-  live(meetings).filter((m) => peopleOf(m).some((p) => sameName(p, person))).sort((a, b) => (b.starts_at ?? 0) - (a.starts_at ?? 0));
+  live(meetings)
+    .filter((m) => peopleOf(m).some((p) => sameName(p, person)))
+    .sort((a, b) => (b.starts_at ?? 0) - (a.starts_at ?? 0));
 
-export const decisionsWith = (log: Decision[], person: string) => (person ? log.filter((d) => peopleOf(d.meeting).some((p) => sameName(p, person))) : log);
+export const decisionsWith = (log: Decision[], person: string) =>
+  person ? log.filter((d) => peopleOf(d.meeting).some((p) => sameName(p, person))) : log;
 
 // What the person took on in meetings, newest meeting first.
 export const commitmentsOf = (meetings: Meeting[], person: string) =>
-  meetingsOf(meetings, person).flatMap((m) => othersOf(m).filter((o) => sameName(o.who, person)).map((o) => ({ meeting: m, what: o.what })));
+  meetingsOf(meetings, person).flatMap((m) =>
+    othersOf(m)
+      .filter((o) => sameName(o.who, person))
+      .map((o) => ({ meeting: m, what: o.what })),
+  );
 
 // The last two earlier meetings in the same profile that share the title or an attendee (meetings of up to 8 people only), newest first, with their decisions and open actions.
 export function priorWith(meeting: Meeting, meetings: Meeting[], items: ItemRow[]) {
@@ -111,16 +144,31 @@ export function priorWith(meeting: Meeting, meetings: Meeting[], items: ItemRow[
   const start = meeting.starts_at;
   if (start == null) return [];
   return live(meetings)
-    .filter((m) => m.starts_at != null && m.starts_at < start && m.profile === meeting.profile && m.id !== meeting.id
-      && ((!!title && m.title?.trim().toLowerCase() === title) || (peopleOf(m).length <= MAX_PEOPLE && peopleOf(m).some((p) => people.some((q) => sameName(p, q))))))
+    .filter(
+      (m) =>
+        m.starts_at != null &&
+        m.starts_at < start &&
+        m.profile === meeting.profile &&
+        m.id !== meeting.id &&
+        ((!!title && m.title?.trim().toLowerCase() === title) ||
+          (peopleOf(m).length <= MAX_PEOPLE && peopleOf(m).some((p) => people.some((q) => sameName(p, q))))),
+    )
     .sort((a, b) => b.starts_at! - a.starts_at!)
     .slice(0, 2)
-    .map((m) => ({ meeting: m, decisions: listOf(m.decisions), open: actionsOf(items, m).filter((r) => r.status === 'open') }));
+    .map((m) => ({
+      meeting: m,
+      decisions: listOf(m.decisions),
+      open: actionsOf(items, m).filter((r) => r.status === 'open'),
+    }));
 }
 
 const MONTH = '(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\\.?';
-const SERIES_NOISE = new RegExp(`\\([^)]*\\d[^)]*\\)|\\d{4}-\\d{2}-\\d{2}|\\b${MONTH}\\s*\\d{1,2}\\b|\\b\\d{1,2}\\s*${MONTH}|#\\s*\\d+|\\b\\d+\\b`, 'g');
-export const seriesTitle = (t: string | null) => (t ?? '').toLowerCase().replace(SERIES_NOISE, ' ').replace(/\s+/g, ' ').trim();
+const SERIES_NOISE = new RegExp(
+  `\\([^)]*\\d[^)]*\\)|\\d{4}-\\d{2}-\\d{2}|\\b${MONTH}\\s*\\d{1,2}\\b|\\b\\d{1,2}\\s*${MONTH}|#\\s*\\d+|\\b\\d+\\b`,
+  'g',
+);
+export const seriesTitle = (t: string | null) =>
+  (t ?? '').toLowerCase().replace(SERIES_NOISE, ' ').replace(/\s+/g, ' ').trim();
 
 const seriesTitles = new WeakMap<Meeting, string>();
 export const seriesTitleOf = (m: Meeting) => {
@@ -144,7 +192,14 @@ export function seriesOf(meetings: Meeting[], m: Meeting) {
   if (!title || m.starts_at == null) return [];
   return live(meetings)
     .filter((x) => {
-      if (x.profile !== m.profile || x.id === m.id || x.starts_at == null || x.starts_at >= m.starts_at! || seriesTitleOf(x) !== title) return false;
+      if (
+        x.profile !== m.profile ||
+        x.id === m.id ||
+        x.starts_at == null ||
+        x.starts_at >= m.starts_at! ||
+        seriesTitleOf(x) !== title
+      )
+        return false;
       return sharesGuests(people, peopleOf(x));
     })
     .sort((a, b) => b.starts_at! - a.starts_at!);
@@ -184,7 +239,9 @@ export const parseSeriesKey = (key: string) => {
 export function seriesMeetings(meetings: Meeting[], profile: string, title: string, now = Date.now()) {
   const inside = inSeries(meetings);
   return live(meetings)
-    .filter((m) => m.profile === profile && inside.has(m.profile + m.id) && m.starts_at! <= now && seriesTitleOf(m) === title)
+    .filter(
+      (m) => m.profile === profile && inside.has(m.profile + m.id) && m.starts_at! <= now && seriesTitleOf(m) === title,
+    )
     .sort((a, b) => b.starts_at! - a.starts_at!);
 }
 
@@ -195,7 +252,9 @@ export function seriesRepeats(m: Meeting, prev: Meeting) {
   const asked = openQuestions([prev]).map((q) => q.text.toLowerCase());
   return {
     decisions: listOf(m.decisions).filter((t) => t.trim() && before.has(norm(t))),
-    questions: openQuestions([m]).map((q) => q.text).filter((t) => asked.some((a) => t.toLowerCase().includes(a) || a.includes(t.toLowerCase()))),
+    questions: openQuestions([m])
+      .map((q) => q.text)
+      .filter((t) => asked.some((a) => t.toLowerCase().includes(a) || a.includes(t.toLowerCase()))),
   };
 }
 
@@ -204,13 +263,26 @@ type MeetingBrief = { tasks: { person: string; items: ItemRow[] }[]; claims: Fac
 // Open tasks that mention each attendee and up to three current claims that name an attendee or match the title.
 export function briefFor(meeting: Meeting, items: ItemRow[], facts: Fact[]): MeetingBrief {
   const people = peopleOf(meeting);
-  const open = items.filter((r) => !r.deleted && r.status === 'open' && r.source !== 'calendar' && !(r.meeting_id === meeting.id && r.profile === meeting.profile));
+  const open = items.filter(
+    (r) =>
+      !r.deleted &&
+      r.status === 'open' &&
+      r.source !== 'calendar' &&
+      !(r.meeting_id === meeting.id && r.profile === meeting.profile),
+  );
   const tasks = people
-    .map((person) => ({ person, items: open.filter(rowMatcher<ItemRow>([person.toLowerCase()], 'brief-item', (r) => [r.title, r.text, r.people])) }))
+    .map((person) => ({
+      person,
+      items: open.filter(rowMatcher<ItemRow>([person.toLowerCase()], 'brief-item', (r) => [r.title, r.text, r.people])),
+    }))
     .filter((t) => t.items.length > 0);
   const hits = [...people.map((p) => queryWords(p)), queryWords(meeting.title ?? '')].map((words) =>
-    rowMatcher<Fact>(words, 'brief', (f) => [f.text]));
-  const claims = live(facts).filter((f) => !f.superseded_by && hits.some((hit) => hit(f))).sort((a, b) => factTime(b) - factTime(a)).slice(0, 3);
+    rowMatcher<Fact>(words, 'brief', (f) => [f.text]),
+  );
+  const claims = live(facts)
+    .filter((f) => !f.superseded_by && hits.some((hit) => hit(f)))
+    .sort((a, b) => factTime(b) - factTime(a))
+    .slice(0, 3);
   return { tasks, claims };
 }
 
@@ -242,7 +314,10 @@ export function meetingState(m: Meeting, now = Date.now()): MeetingState {
 
 // What an empty My actions or Summary section says, by meeting state.
 export function meetingEmpty(state: MeetingState, part: 'actions' | 'summary') {
-  if (part === 'summary') return state === 'missing' ? { title: 'No summary', hint: 'There is no transcript to write it from' } : { title: 'No summary yet', hint: 'Written from the transcript after the meeting' };
+  if (part === 'summary')
+    return state === 'missing'
+      ? { title: 'No summary', hint: 'There is no transcript to write it from' }
+      : { title: 'No summary yet', hint: 'Written from the transcript after the meeting' };
   if (state === 'missing') return { title: 'No transcript', hint: 'Add actions under More' };
   if (state === 'done') return { title: 'Nothing for you', hint: 'The transcript gave you no actions' };
   return { title: 'No actions yet', hint: 'Your actions from the transcript land here and in Today' };
@@ -281,7 +356,12 @@ export function countdown(m: Meeting, now: number) {
 
 // The shared meeting search (every word in title, people, notes, summary or decisions and every @person in the people,
 // ranked), then those only the hub found in the transcript text (said, by profile:id) that have every @person.
-export function searchMeetings<M extends Meeting>(meetings: M[], query: string, said?: ReadonlyMap<string, string>, now = Date.now()) {
+export function searchMeetings<M extends Meeting>(
+  meetings: M[],
+  query: string,
+  said?: ReadonlyMap<string, string>,
+  now = Date.now(),
+) {
   if (!query.trim()) return meetings;
   const { words, people } = parseQuery(query);
   const found = rankMeetings(meetings, words, now, people);
@@ -302,7 +382,9 @@ export function meetingRowSearch(m: Meeting, query: string, said?: string) {
 }
 
 export const trackedTopics = (m: Meeting, topics: string[]) =>
-  topics.filter((t) => rowMatcher<Meeting>(queryWords(t), 'topic', (r) => [r.title, r.notes, r.summary, r.decisions])(m));
+  topics.filter((t) =>
+    rowMatcher<Meeting>(queryWords(t), 'topic', (r) => [r.title, r.notes, r.summary, r.decisions])(m),
+  );
 
 export type Question = { text: string; meeting: Meeting; at: number; profile: Profile };
 
@@ -328,7 +410,11 @@ export function openQuestions(meetings: Meeting[], now = Date.now()): Question[]
       for (const raw of (text ?? '').split('\n')) {
         const line = raw.trim();
         const bullet = /^([-*\u2022]|\d+[.)])\s+/.test(line);
-        const plain = line.replace(/^([-*\u2022]|\d+[.)]|#+)\s+/, '').replace(/\*+/g, '').replace(/\S+:\/\/\S+/g, '').trim();
+        const plain = line
+          .replace(/^([-*\u2022]|\d+[.)]|#+)\s+/, '')
+          .replace(/\*+/g, '')
+          .replace(/\S+:\/\/\S+/g, '')
+          .trim();
         if (!line) continue;
         if (!bullet) under = /^(open )?questions:?$/i.test(plain);
         const texts = under && bullet ? [plain] : plain.split(/(?<=[.!?])\s+(?=[A-Z])/).filter((x) => x.endsWith('?'));
@@ -348,16 +434,36 @@ export function openQuestions(meetings: Meeting[], now = Date.now()): Question[]
 type TopicEntry = { kind: 'meeting' | 'decision' | 'claim'; text: string; at: number; meeting?: Meeting; fact?: Fact };
 
 // Past meetings, decisions and current claims matching the topic, newest first, plus how many are newer than `since`.
-export function topicTimeline(topic: string, meetings: Meeting[], facts: Fact[], since = 0, max = 20, now = Date.now()) {
+export function topicTimeline(
+  topic: string,
+  meetings: Meeting[],
+  facts: Fact[],
+  since = 0,
+  max = 20,
+  now = Date.now(),
+) {
   const words = queryWords(topic);
   const hitMeeting = rowMatcher<Meeting>(words, 'topic-line', (m) => [m.title, m.summary]);
   const hit = matcher(words);
   const hitFact = rowMatcher<Fact>(words, 'text', (f) => [f.text]);
   const entries: TopicEntry[] = [
-    ...live(meetings).filter(hitMeeting).map((meeting) => ({ kind: 'meeting' as const, text: meetingTitle(meeting), at: meeting.starts_at ?? meeting.updated_at, meeting })),
-    ...decisionLog(meetings).filter((d) => hit(d.text)).map((d) => ({ kind: 'decision' as const, text: d.text, at: d.at, meeting: d.meeting })),
-    ...live(facts).filter((f) => !f.superseded_by && hitFact(f)).map((fact) => ({ kind: 'claim' as const, text: fact.text ?? '', at: factTime(fact), fact })),
-  ].filter((e) => e.at <= now).sort((a, b) => b.at - a.at);
+    ...live(meetings)
+      .filter(hitMeeting)
+      .map((meeting) => ({
+        kind: 'meeting' as const,
+        text: meetingTitle(meeting),
+        at: meeting.starts_at ?? meeting.updated_at,
+        meeting,
+      })),
+    ...decisionLog(meetings)
+      .filter((d) => hit(d.text))
+      .map((d) => ({ kind: 'decision' as const, text: d.text, at: d.at, meeting: d.meeting })),
+    ...live(facts)
+      .filter((f) => !f.superseded_by && hitFact(f))
+      .map((fact) => ({ kind: 'claim' as const, text: fact.text ?? '', at: factTime(fact), fact })),
+  ]
+    .filter((e) => e.at <= now)
+    .sort((a, b) => b.at - a.at);
   return { entries: entries.slice(0, max), fresh: entries.filter((e) => e.at > since).length };
 }
 
@@ -387,12 +493,20 @@ export function stampedNotes(notes: string | null | undefined, text: string, at:
   return notes ? `${notes.trimEnd()}\n${line}` : line;
 }
 
-const CADENCES: [number, number, string][] = [[0, 2, 'Daily'], [5, 9, 'Weekly'], [12, 16, 'Every 2 weeks'], [26, 35, 'Monthly']];
+const CADENCES: [number, number, string][] = [
+  [0, 2, 'Daily'],
+  [5, 9, 'Weekly'],
+  [12, 16, 'Every 2 weeks'],
+  [26, 35, 'Monthly'],
+];
 
 // The usual gap between consecutive occurrences, or null when it is irregular or there is only one.
 export function cadenceOf(members: Meeting[]) {
   const times = members.map((m) => m.starts_at!).sort((a, b) => a - b);
-  const gaps = times.slice(1).map((t, i) => (t - times[i]) / 86400000).sort((a, b) => a - b);
+  const gaps = times
+    .slice(1)
+    .map((t, i) => (t - times[i]) / 86400000)
+    .sort((a, b) => a - b);
   if (!gaps.length) return null;
   const mid = gaps.length >> 1;
   const days = Math.round(gaps.length % 2 ? gaps[mid] : (gaps[mid - 1] + gaps[mid]) / 2);
@@ -407,7 +521,9 @@ export const seriesPeople = (members: Meeting[]) =>
 export function nextInSeries(meetings: Meeting[], profile: string, title: string, now = Date.now()) {
   const inside = inSeries(meetings);
   return live(meetings)
-    .filter((m) => m.profile === profile && inside.has(m.profile + m.id) && m.starts_at! > now && seriesTitleOf(m) === title)
+    .filter(
+      (m) => m.profile === profile && inside.has(m.profile + m.id) && m.starts_at! > now && seriesTitleOf(m) === title,
+    )
     .sort((a, b) => a.starts_at! - b.starts_at!)[0];
 }
 
@@ -415,15 +531,28 @@ const ACTION_ORDER: Record<string, number> = { open: 0, done: 1 };
 
 // The meeting page's My actions: open ones first, then done ones, each oldest change first.
 export const myActions = (all: ItemRow[]) =>
-  all.filter((r) => r.status === 'open' || r.status === 'done')
-    .sort((a, b) => (ACTION_ORDER[a.status ?? ''] ?? 2) - (ACTION_ORDER[b.status ?? ''] ?? 2) || a.updated_at - b.updated_at);
+  all
+    .filter((r) => r.status === 'open' || r.status === 'done')
+    .sort(
+      (a, b) =>
+        (ACTION_ORDER[a.status ?? ''] ?? 2) - (ACTION_ORDER[b.status ?? ''] ?? 2) || a.updated_at - b.updated_at,
+    );
 
 // The meeting page's meta line: weekday and time span; for a meeting also room, people and recorded minutes.
 export function pageMeta(m: Meeting, event: boolean) {
   const n = peopleOf(m).length;
-  const time = m.starts_at ? `${new Date(m.starts_at).toLocaleDateString([], { weekday: 'short' })} ${clock(m.starts_at)}${m.ends_at ? `-${clock(m.ends_at)}` : ''}` : '';
+  const time = m.starts_at
+    ? `${new Date(m.starts_at).toLocaleDateString([], { weekday: 'short' })} ${clock(m.starts_at)}${m.ends_at ? `-${clock(m.ends_at)}` : ''}`
+    : '';
   if (event) return time;
-  return [time, m.room, n ? (n === 1 ? '1 person' : `${n} people`) : '', m.recorded_ms ? `Recorded ${Math.round(m.recorded_ms / 60000)} min` : ''].filter(Boolean).join(' · ');
+  return [
+    time,
+    m.room,
+    n ? (n === 1 ? '1 person' : `${n} people`) : '',
+    m.recorded_ms ? `Recorded ${Math.round(m.recorded_ms / 60000)} min` : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
 }
 
 // An action row's badge: To review while suggested, Overdue when open past its time, Done when done.
@@ -435,7 +564,8 @@ export function actionBadge(row: ItemRow, now = Date.now()) {
 }
 
 // Who an action can be assigned to: the meeting's people, with the current assignee first when not among them.
-export const assignChoices = (cur: string | null, names: string[]) => (cur && !names.includes(cur) ? [cur, ...names] : names);
+export const assignChoices = (cur: string | null, names: string[]) =>
+  cur && !names.includes(cur) ? [cur, ...names] : names;
 
 // What a key does on a focused suggested action: move to the next or previous one, accept or dismiss it.
 export function reviewKey(key: string): 'next' | 'prev' | 'accept' | 'dismiss' | null {

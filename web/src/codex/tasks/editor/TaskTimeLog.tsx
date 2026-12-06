@@ -24,12 +24,27 @@ export function TaskTimeLog({ row }: { row: ItemRow }) {
       <div className="as-tt-log">
         {sessions.map((s) => (
           <div key={s.id}>
-            <span>{new Date(s.at).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })} {clock(s.at)}</span>
+            <span>
+              {new Date(s.at).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })}{' '}
+              {clock(s.at)}
+            </span>
             <span>{minutesText(s.min)}</span>
-            <Button variant="ghost" small icon="close" aria-label={`Remove ${minutesText(s.min)}`} onClick={() => removeTime(s.id, s.min)}>Remove</Button>
+            <Button
+              variant="ghost"
+              small
+              icon="close"
+              aria-label={`Remove ${minutesText(s.min)}`}
+              onClick={() => removeTime(s.id, s.min)}
+            >
+              Remove
+            </Button>
           </div>
         ))}
-        {byHand > 0 && <div className="as-tt-log-rest"><span>Earlier or added by hand: {minutesText(byHand)}</span></div>}
+        {byHand > 0 && (
+          <div className="as-tt-log-rest">
+            <span>Earlier or added by hand: {minutesText(byHand)}</span>
+          </div>
+        )}
       </div>
     </Fold>
   );

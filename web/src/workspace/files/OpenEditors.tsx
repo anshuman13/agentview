@@ -28,7 +28,18 @@ export function OpenEditors({ cwd }: { cwd: string }) {
         count={opened.length || undefined}
         open={editorsOpen}
         onToggle={() => setEditorsOpen(!editorsOpen)}
-        actions={opened.length > 0 && <IconButton icon="close-all" label="Close All Editors" onClick={() => { setOpened([]); setUi({ openFile: null, follow: false }); }} />}
+        actions={
+          opened.length > 0 && (
+            <IconButton
+              icon="close-all"
+              label="Close All Editors"
+              onClick={() => {
+                setOpened([]);
+                setUi({ openFile: null, follow: false });
+              }}
+            />
+          )
+        }
       />
       {editorsOpen && (
         <RowList label="Open editors" className="ex-editors">
@@ -46,18 +57,37 @@ export function OpenEditors({ cwd }: { cwd: string }) {
                 tip={f}
                 description={parentOf(f)}
                 actions={
-                  <IconButton icon="close" label={`Close ${name}`} onClick={(e) => {
-                    const row = e.currentTarget.closest('.lr');
-                    ((row?.nextElementSibling ?? row?.previousElementSibling) as HTMLElement | null | undefined)?.focus();
-                    close(f);
-                  }} />
+                  <IconButton
+                    icon="close"
+                    label={`Close ${name}`}
+                    onClick={(e) => {
+                      const row = e.currentTarget.closest('.lr');
+                      (
+                        (row?.nextElementSibling ?? row?.previousElementSibling) as HTMLElement | null | undefined
+                      )?.focus();
+                      close(f);
+                    }}
+                  />
                 }
-                menu={<>
-                  <MenuItem icon="close" onClick={() => close(f)}>Close</MenuItem>
-                  <MenuItem icon="close-all" disabled={opened.length < 2} onClick={() => { setOpened([f]); if (openFile !== f) setUi({ openFile: f, follow: false }); }}>Close Others</MenuItem>
-                  <MenuSeparator />
-                  <CopyPathItems path={f} cwd={cwd} />
-                </>}
+                menu={
+                  <>
+                    <MenuItem icon="close" onClick={() => close(f)}>
+                      Close
+                    </MenuItem>
+                    <MenuItem
+                      icon="close-all"
+                      disabled={opened.length < 2}
+                      onClick={() => {
+                        setOpened([f]);
+                        if (openFile !== f) setUi({ openFile: f, follow: false });
+                      }}
+                    >
+                      Close Others
+                    </MenuItem>
+                    <MenuSeparator />
+                    <CopyPathItems path={f} cwd={cwd} />
+                  </>
+                }
                 onClick={() => setUi({ openFile: f, follow: false })}
               />
             );

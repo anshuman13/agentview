@@ -13,11 +13,20 @@ const same = (a: unknown[], b: unknown[]) => a.length === b.length && a.every((v
 function slot<T>(init: () => T): [T, (v: T) => void, number] {
   const i = at++;
   if (!(i in slots)) slots[i] = init();
-  return [slots[i] as T, (v) => { slots[i] = v; }, i];
+  return [
+    slots[i] as T,
+    (v) => {
+      slots[i] = v;
+    },
+    i,
+  ];
 }
 vi.mock('react', () => ({
   ...react,
-  useState: (v: unknown) => { const [s, set] = slot(() => v); return [s, set]; },
+  useState: (v: unknown) => {
+    const [s, set] = slot(() => v);
+    return [s, set];
+  },
   useRef: (current: unknown) => slot(() => ({ current }))[0],
   useCallback: (f: unknown, deps: unknown[]) => {
     const [s, set] = slot(() => ({ f, deps }));
@@ -27,7 +36,10 @@ vi.mock('react', () => ({
   useEffect: (run: () => (() => void) | void, deps: unknown[]) => {
     const [s, set] = slot<{ deps: unknown[] | null; stop?: (() => void) | void }>(() => ({ deps: null }));
     if (s.deps && same(s.deps, deps)) return;
-    effects.push(() => { s.stop?.(); set({ deps, stop: run() }); });
+    effects.push(() => {
+      s.stop?.();
+      set({ deps, stop: run() });
+    });
   },
 }));
 
@@ -48,8 +60,13 @@ describe('useLoad', () => {
   beforeEach(() => {
     slots = [];
     timers.clear();
-    stubGlobal('setInterval', (f: () => void) => { timers.set(++nextTimer, f); return nextTimer; });
-    stubGlobal('clearInterval', (t: number) => { timers.delete(t); });
+    stubGlobal('setInterval', (f: () => void) => {
+      timers.set(++nextTimer, f);
+      return nextTimer;
+    });
+    stubGlobal('clearInterval', (t: number) => {
+      timers.delete(t);
+    });
   });
   afterEach(() => unstubAllGlobals());
 
@@ -75,7 +92,10 @@ describe('useLoad', () => {
 
   it('drops a reply that a newer load overtook', async () => {
     const replies: ((v: string) => void)[] = [];
-    const load = () => new Promise<string>((r) => { replies.push(r); });
+    const load = () =>
+      new Promise<string>((r) => {
+        replies.push(r);
+      });
     const first = render(load, () => false);
     const second = first.reload();
     replies[1]('new');

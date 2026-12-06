@@ -14,7 +14,10 @@ export function editCount(name: string, input: Record<string, unknown>): EditCou
   if (name === 'Edit') return { add: lines(input.new_string), del: lines(input.old_string) };
   if (name === 'MultiEdit') {
     const edits = Array.isArray(input.edits) ? (input.edits as Record<string, unknown>[]) : [];
-    return edits.reduce<EditCount>((n, e) => ({ add: n.add + lines(e.new_string), del: n.del + lines(e.old_string) }), { add: 0, del: 0 });
+    return edits.reduce<EditCount>((n, e) => ({ add: n.add + lines(e.new_string), del: n.del + lines(e.old_string) }), {
+      add: 0,
+      del: 0,
+    });
   }
   return null;
 }
@@ -24,7 +27,11 @@ export function editPairs(name: string, input: Record<string, unknown>): [string
   const s = (v: unknown) => (typeof v === 'string' ? v : '');
   if (name === 'Write') return [['', s(input.content)]];
   if (name === 'Edit') return [[s(input.old_string), s(input.new_string)]];
-  if (name === 'MultiEdit') return (Array.isArray(input.edits) ? (input.edits as Record<string, unknown>[]) : []).map((e) => [s(e?.old_string), s(e?.new_string)]);
+  if (name === 'MultiEdit')
+    return (Array.isArray(input.edits) ? (input.edits as Record<string, unknown>[]) : []).map((e) => [
+      s(e?.old_string),
+      s(e?.new_string),
+    ]);
   return null;
 }
 // The added and removed counts as Claude Code shows them, "+12" and "−3", each empty when 0. Android Steps.kt editMarks says the same.
@@ -71,7 +78,12 @@ export function roundOf(text: string): { outcome: RoundOutcome; line: string } |
   return { outcome: word === 'nothing' ? 'quiet' : (word as RoundOutcome), line: p[2].trim() };
 }
 
-const firstLine = (text: string) => text.split('\n')[0].replace(/^[#>*\-\s]+/, '').replace(/\*\*/g, '').trim();
+const firstLine = (text: string) =>
+  text
+    .split('\n')[0]
+    .replace(/^[#>*\-\s]+/, '')
+    .replace(/\*\*/g, '')
+    .trim();
 const clip = (line: string, max: number) => (line.length > max ? `${line.slice(0, max - 1).trimEnd()}…` : line);
 
 export function replyLine(events: ChatEvent[], max = 60): string | undefined {

@@ -21,7 +21,11 @@ test('joins a running call per key and runs again after it settles', async () =>
 });
 
 test('frees the key after a failure', async () => {
-  await expect(once('x', async () => { throw new Error('boom'); })).rejects.toThrow('boom');
+  await expect(
+    once('x', async () => {
+      throw new Error('boom');
+    }),
+  ).rejects.toThrow('boom');
   expect(await once('x', async () => 'ok')).toBe('ok');
 });
 
@@ -29,8 +33,15 @@ test('serial runs calls per key in turn, past a failure', async () => {
   const log: string[] = [];
   let release!: () => void;
   const gate = new Promise<void>((r) => (release = r));
-  const a = serial('s', async () => { log.push('a'); await gate; throw new Error('boom'); });
-  const b = serial('s', async () => { log.push('b'); return 2; });
+  const a = serial('s', async () => {
+    log.push('a');
+    await gate;
+    throw new Error('boom');
+  });
+  const b = serial('s', async () => {
+    log.push('b');
+    return 2;
+  });
   await Promise.resolve();
   expect(log).toEqual(['a']);
   release();

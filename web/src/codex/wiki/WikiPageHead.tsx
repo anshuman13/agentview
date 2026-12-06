@@ -23,22 +23,87 @@ type Props = {
   onArchive: () => void;
 };
 
-export function WikiPageHead({ page, isMemory, groups, pending, renaming, setRenaming, cancelled, onRename, onPropose, menu, setMenu, moreBtn, onAsk, onArchive }: Props) {
-  const pick = (run: () => void) => () => { setMenu(false); run(); };
+export function WikiPageHead({
+  page,
+  isMemory,
+  groups,
+  pending,
+  renaming,
+  setRenaming,
+  cancelled,
+  onRename,
+  onPropose,
+  menu,
+  setMenu,
+  moreBtn,
+  onAsk,
+  onArchive,
+}: Props) {
+  const pick = (run: () => void) => () => {
+    setMenu(false);
+    run();
+  };
   return (
     <>
-      {renaming === null ? <span role="heading" aria-level={1} className="wk-page-title">{pageTitle(page)}</span> : <TextField autoFocus className="wk-rename" aria-label="Page title" value={renaming} onChange={(e) => setRenaming(e.target.value)} onFocus={(e) => e.target.select()} onBlur={onRename}
-        onKeyDown={(e) => { if (e.key === 'Enter') onRename(); if (e.key === 'Escape') { e.stopPropagation(); cancelled.current = true; setRenaming(null); } }} />}
+      {renaming === null ? (
+        <span role="heading" aria-level={1} className="wk-page-title">
+          {pageTitle(page)}
+        </span>
+      ) : (
+        <TextField
+          autoFocus
+          className="wk-rename"
+          aria-label="Page title"
+          value={renaming}
+          onChange={(e) => setRenaming(e.target.value)}
+          onFocus={(e) => e.target.select()}
+          onBlur={onRename}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') onRename();
+            if (e.key === 'Escape') {
+              e.stopPropagation();
+              cancelled.current = true;
+              setRenaming(null);
+            }
+          }}
+        />
+      )}
       <span className="wk-page-acts">
-          <IconButton icon="add" label={isMemory ? 'Remember' : 'Propose claim'} onClick={onPropose} />
-          <MoreMenu className="wk-stale-more" button={moreBtn} open={menu} setOpen={setMenu}>
-            {!isMemory && <MenuItem icon="sparkle" onClick={pick(onAsk)}>Ask</MenuItem>}
-            {!isMemory && <MenuItem icon="edit" onClick={pick(() => { cancelled.current = false; setRenaming(page.title ?? ''); })}>Rename</MenuItem>}
-            {pending.length > 0 && <MenuItem icon="checklist" onClick={pick(() => setView({ open: REVIEW, anchor: null }))}>Review</MenuItem>}
-            {hasLiveClaims(groups) && <MenuItem icon="copy" onClick={pick(() => copyText(wikiMarkdown(page.title, groups), 'Page copied'))}>Copy as Markdown</MenuItem>}
-            {!isMemory && <MenuSeparator />}
-            {!isMemory && <MenuItem icon="archive" danger onClick={pick(onArchive)}>Archive</MenuItem>}
-          </MoreMenu>
+        <IconButton icon="add" label={isMemory ? 'Remember' : 'Propose claim'} onClick={onPropose} />
+        <MoreMenu className="wk-stale-more" button={moreBtn} open={menu} setOpen={setMenu}>
+          {!isMemory && (
+            <MenuItem icon="sparkle" onClick={pick(onAsk)}>
+              Ask
+            </MenuItem>
+          )}
+          {!isMemory && (
+            <MenuItem
+              icon="edit"
+              onClick={pick(() => {
+                cancelled.current = false;
+                setRenaming(page.title ?? '');
+              })}
+            >
+              Rename
+            </MenuItem>
+          )}
+          {pending.length > 0 && (
+            <MenuItem icon="checklist" onClick={pick(() => setView({ open: REVIEW, anchor: null }))}>
+              Review
+            </MenuItem>
+          )}
+          {hasLiveClaims(groups) && (
+            <MenuItem icon="copy" onClick={pick(() => copyText(wikiMarkdown(page.title, groups), 'Page copied'))}>
+              Copy as Markdown
+            </MenuItem>
+          )}
+          {!isMemory && <MenuSeparator />}
+          {!isMemory && (
+            <MenuItem icon="archive" danger onClick={pick(onArchive)}>
+              Archive
+            </MenuItem>
+          )}
+        </MoreMenu>
       </span>
     </>
   );

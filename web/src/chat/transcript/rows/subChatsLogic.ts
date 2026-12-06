@@ -25,7 +25,11 @@ export function specTasks(md: string) {
   return [...section.matchAll(/^\s*- \[[ x~]\] (.+)$/gim)].map((m) => m[1].trim());
 }
 
-const oneLine = (text: string) => text.replace(/(^|\s)@\S+/g, '$1').replace(/\s+/g, ' ').trim();
+const oneLine = (text: string) =>
+  text
+    .replace(/(^|\s)@\S+/g, '$1')
+    .replace(/\s+/g, ' ')
+    .trim();
 
 // "Task 3 of 12: <task line>" for a build task (the task line when the spec is known), else the first prompt on one line.
 export function subChatTitle(prompt: string, tasks?: string[]) {

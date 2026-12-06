@@ -5,22 +5,42 @@ import { Icon } from '../ui/Icon';
 import { Button, useReturnFocus } from '../ui';
 import { useEscape } from '../ui/util';
 
-export function LockedCodex({ root, snap, store }: { root: RefObject<HTMLDivElement | null>; snap: Pick<Snapshot, 'phase' | 'message'>; store: AssistantStore }) {
+export function LockedCodex({
+  root,
+  snap,
+  store,
+}: {
+  root: RefObject<HTMLDivElement | null>;
+  snap: Pick<Snapshot, 'phase' | 'message'>;
+  store: AssistantStore;
+}) {
   return (
     <div className="assistant locked" ref={root}>
       <Icon name="lock" />
       <div className="as-lock-title">Codex is locked</div>
-      <div className="muted">{snap.message === 'Locked' ? 'Your tasks and notes are encrypted on this phone.' : snap.message}</div>
-      {snap.phase === 'locked' && <Button variant="primary" onClick={() => store.unlock()}>{snap.message === 'Locked' ? 'Unlock' : 'Retry'}</Button>}
+      <div className="muted">
+        {snap.message === 'Locked' ? 'Your tasks and notes are encrypted on this phone.' : snap.message}
+      </div>
+      {snap.phase === 'locked' && (
+        <Button variant="primary" onClick={() => store.unlock()}>
+          {snap.message === 'Locked' ? 'Unlock' : 'Retry'}
+        </Button>
+      )}
     </div>
   );
 }
 
 export function ListsDrawer({ leaving, leave, close }: { leaving: boolean; leave: () => void; close: () => void }) {
   useReturnFocus();
-  useEscape(() => { if (!document.querySelector('dialog[open]')) leave(); });
+  useEscape(() => {
+    if (!document.querySelector('dialog[open]')) leave();
+  });
   return (
-    <div className={`as-drawer-overlay ${leaving ? 'leaving' : ''}`} onClick={leave} onAnimationEnd={(e) => leaving && e.target === e.currentTarget && close()}>
+    <div
+      className={`as-drawer-overlay ${leaving ? 'leaving' : ''}`}
+      onClick={leave}
+      onAnimationEnd={(e) => leaving && e.target === e.currentTarget && close()}
+    >
       <div className="as-drawer" onClick={(e) => e.stopPropagation()}>
         <div className="as-drawer-title">Codex</div>
         <AssistantNav onPick={leave} />

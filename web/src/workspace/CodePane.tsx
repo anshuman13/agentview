@@ -43,8 +43,25 @@ function useFile(path: string | null, bump: unknown, paused = false, chat?: stri
       .then((r) => r.json())
       .then((d: { content?: string; original?: string; image?: boolean; binary?: boolean; error?: string }) => {
         if (cancelled) return;
-        const next: FileData = { path, content: d.content ?? '', original: d.original ?? '', image: d.image, binary: d.binary, error: d.error };
-        setFile((prev) => (prev && prev.path === path && prev.content === next.content && prev.original === next.original && prev.image === next.image && prev.binary === next.binary && prev.error === next.error ? prev : next));
+        const next: FileData = {
+          path,
+          content: d.content ?? '',
+          original: d.original ?? '',
+          image: d.image,
+          binary: d.binary,
+          error: d.error,
+        };
+        setFile((prev) =>
+          prev &&
+          prev.path === path &&
+          prev.content === next.content &&
+          prev.original === next.original &&
+          prev.image === next.image &&
+          prev.binary === next.binary &&
+          prev.error === next.error
+            ? prev
+            : next,
+        );
       })
       .catch(() => {
         if (!cancelled) setFile({ path, content: '', original: '', error: 'The file could not be loaded' });
@@ -69,17 +86,19 @@ class Guard extends Component<{ children: ReactNode }, { error: boolean }> {
 function Breadcrumbs({ path }: { path: string }) {
   const parts = path.split('/');
   return (
-    <Tooltip text={path}><div className="cd-crumbs">
-      {parts.map((p, i) => (
-        <Fragment key={i}>
-          {i > 0 && <Icon name="chevron-right" small />}
-          <span className="cd-crumb">
-            {i === parts.length - 1 && <FileIcon name={p} />}
-            {p}
-          </span>
-        </Fragment>
-      ))}
-    </div></Tooltip>
+    <Tooltip text={path}>
+      <div className="cd-crumbs">
+        {parts.map((p, i) => (
+          <Fragment key={i}>
+            {i > 0 && <Icon name="chevron-right" small />}
+            <span className="cd-crumb">
+              {i === parts.length - 1 && <FileIcon name={p} />}
+              {p}
+            </span>
+          </Fragment>
+        ))}
+      </div>
+    </Tooltip>
   );
 }
 
@@ -141,7 +160,8 @@ export function CodePane() {
     setSaving('saving');
     try {
       const r = await fileRequest(openFile, { method: 'PUT', body: text }, readChat);
-      if (!r.ok) throw new Error(((await r.json().catch(() => null)) as { error?: string } | null)?.error ?? 'Save failed');
+      if (!r.ok)
+        throw new Error(((await r.json().catch(() => null)) as { error?: string } | null)?.error ?? 'Save failed');
       setDirty(false);
       setSaving('saved');
       reload();
@@ -169,25 +189,132 @@ export function CodePane() {
       <div className="cd-bar">
         <Breadcrumbs path={openFile} />
         <div className="cd-actions">
-          {isDoc && <Toggle on={showDoc} icon="open-preview" title={showDoc ? 'Show the Markdown source' : 'Show the rendered document'} onClick={() => setPreview(!showDoc)} />}
-          {isTable && <Toggle on={showDoc} icon="table" title={showDoc ? 'Show the raw text' : 'Show as a table'} onClick={() => setPreview(!showDoc)} />}
-          {canDiff && <Toggle on={diff} icon="diff" title="Show the change against the last commit" onClick={() => { setPreview(false); setMode(diff ? 'file' : 'diff'); }} />}
-          {diff && <Toggle on={split} icon="split-horizontal" title={split ? 'Show the change inline' : 'Show the change side by side'} onClick={() => { saveFlag(SPLIT_KEY, !split); setSplit(!split); }} />}
-          {diff && <Toggle on={changesOnly} icon="fold" title="Changes only" onClick={() => setChangesOnly(!changesOnly)} />}
+          {isDoc && (
+            <Toggle
+              on={showDoc}
+              icon="open-preview"
+              title={showDoc ? 'Show the Markdown source' : 'Show the rendered document'}
+              onClick={() => setPreview(!showDoc)}
+            />
+          )}
+          {isTable && (
+            <Toggle
+              on={showDoc}
+              icon="table"
+              title={showDoc ? 'Show the raw text' : 'Show as a table'}
+              onClick={() => setPreview(!showDoc)}
+            />
+          )}
+          {canDiff && (
+            <Toggle
+              on={diff}
+              icon="diff"
+              title="Show the change against the last commit"
+              onClick={() => {
+                setPreview(false);
+                setMode(diff ? 'file' : 'diff');
+              }}
+            />
+          )}
+          {diff && (
+            <Toggle
+              on={split}
+              icon="split-horizontal"
+              title={split ? 'Show the change inline' : 'Show the change side by side'}
+              onClick={() => {
+                saveFlag(SPLIT_KEY, !split);
+                setSplit(!split);
+              }}
+            />
+          )}
+          {diff && (
+            <Toggle on={changesOnly} icon="fold" title="Changes only" onClick={() => setChangesOnly(!changesOnly)} />
+          )}
           {!showDoc && <Toggle on={wrap} icon="word-wrap" title="Word wrap" onClick={() => setWrap(!wrap)} />}
-          {canEdit && <Toggle on={edit} icon="edit" title={edit ? 'Stop editing' : 'Edit this file'} onClick={() => { if (edit && dirty && !confirm('Drop the unsaved changes? This cannot be undone.')) return; setEdit(!edit); setDirty(false); setSaving(''); }} />}
-          {edit && (dirty || saving) && <Button small variant="primary" title="Save (Cmd+S)" loading={saving === 'saving'} disabled={saving === 'saving' || !dirty} onClick={saveNow}>{saving === 'saving' ? 'Saving…' : saving === 'failed' ? 'Save failed' : saving === 'saved' ? 'Saved' : 'Save'}</Button>}
-          {waiting > 0 && <Button small title="Open the next file Claude changed" onClick={() => setUi(nextChanged(getState().ui))}>{waiting} more changed</Button>}
-          <Toggle on={follow} icon="eye" title="Follow the agent's edits" onClick={() => { saveFlag(FOLLOW_KEY, !follow); setUi({ follow: !follow }); }} />
+          {canEdit && (
+            <Toggle
+              on={edit}
+              icon="edit"
+              title={edit ? 'Stop editing' : 'Edit this file'}
+              onClick={() => {
+                if (edit && dirty && !confirm('Drop the unsaved changes? This cannot be undone.')) return;
+                setEdit(!edit);
+                setDirty(false);
+                setSaving('');
+              }}
+            />
+          )}
+          {edit && (dirty || saving) && (
+            <Button
+              small
+              variant="primary"
+              title="Save (Cmd+S)"
+              loading={saving === 'saving'}
+              disabled={saving === 'saving' || !dirty}
+              onClick={saveNow}
+            >
+              {saving === 'saving'
+                ? 'Saving…'
+                : saving === 'failed'
+                  ? 'Save failed'
+                  : saving === 'saved'
+                    ? 'Saved'
+                    : 'Save'}
+            </Button>
+          )}
+          {waiting > 0 && (
+            <Button small title="Open the next file Claude changed" onClick={() => setUi(nextChanged(getState().ui))}>
+              {waiting} more changed
+            </Button>
+          )}
+          <Toggle
+            on={follow}
+            icon="eye"
+            title="Follow the agent's edits"
+            onClick={() => {
+              saveFlag(FOLLOW_KEY, !follow);
+              setUi({ follow: !follow });
+            }}
+          />
           <Toggle icon="vscode" title="Open in VS Code" onClick={openInVsCode} />
         </div>
       </div>
-      {file?.error && <EmptyState look="line" title={file.error === 'path outside project' ? 'This file is outside the project folder' : file.error} />}
-      {file?.image && <div className="cd-empty"><img src={imageUrl(file.path, readChat)} alt={file.path} /></div>}
+      {file?.error && (
+        <EmptyState
+          look="line"
+          title={file.error === 'path outside project' ? 'This file is outside the project folder' : file.error}
+        />
+      )}
+      {file?.image && (
+        <div className="cd-empty">
+          <img src={imageUrl(file.path, readChat)} alt={file.path} />
+        </div>
+      )}
       {file?.binary && <EmptyState look="line" title="Binary file" />}
       {file && !file.error && !file.image && !file.binary && (
         <Guard key={`${file.path}:${showDoc}`}>
-          <Suspense fallback={null}>{showDoc ? (isTable ? <CsvTable path={file.path} text={file.content} /> : <MarkdownDoc path={file.path} text={file.content} onSave={saveText} />) : <Editor file={file} diff={diff} split={split} wrap={wrap} changesOnly={changesOnly} line={openLine} viewRef={viewRef} edit={edit} onDirty={setDirty} onSave={(t) => void saveText(t)} />}</Suspense>
+          <Suspense fallback={null}>
+            {showDoc ? (
+              isTable ? (
+                <CsvTable path={file.path} text={file.content} />
+              ) : (
+                <MarkdownDoc path={file.path} text={file.content} onSave={saveText} />
+              )
+            ) : (
+              <Editor
+                file={file}
+                diff={diff}
+                split={split}
+                wrap={wrap}
+                changesOnly={changesOnly}
+                line={openLine}
+                viewRef={viewRef}
+                edit={edit}
+                onDirty={setDirty}
+                onSave={(t) => void saveText(t)}
+              />
+            )}
+          </Suspense>
         </Guard>
       )}
     </div>

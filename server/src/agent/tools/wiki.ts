@@ -5,13 +5,21 @@ import { norm, samePage, similarClaim } from '../../../../shared/wiki/claimMatch
 import { decisionHistory, gateProposal, type FactRow } from '../../../../shared/build/proposalGate.js';
 import { givenPreferences, preferenceLine, type Preference } from '../../../../shared/workspace/preferences.js';
 import { errText } from '../../../../shared/util.js';
-import { hubGet, hubPush, hubRows, hubUsed, mirrored, type HubChange, type HubRow } from '../../integrations/assistant.js';
+import {
+  hubGet,
+  hubPush,
+  hubRows,
+  hubUsed,
+  mirrored,
+  type HubChange,
+  type HubRow,
+} from '../../integrations/assistant.js';
 import { defineTool } from './tool.js';
 
 export const WIKI_RULES = [
-  'You can add to the user\'s wiki and memory with mcp__agentview__wiki_propose. Nothing goes live until the user approves it.',
-  'Propose decisions, ownership, how a system works, who works on what, status and the user\'s preferences.',
-  'Put each claim on a topic page under a heading: find the page with wiki_search, read it with wiki_page, or name a new page with its section. Memory without a page is only for the user\'s own preferences.',
+  "You can add to the user's wiki and memory with mcp__agentview__wiki_propose. Nothing goes live until the user approves it.",
+  "Propose decisions, ownership, how a system works, who works on what, status and the user's preferences.",
+  "Put each claim on a topic page under a heading: find the page with wiki_search, read it with wiki_page, or name a new page with its section. Memory without a page is only for the user's own preferences.",
   'Write claims the way a good internal wiki does: one or two specific sentences that lead with the subject and carry the detail a colleague needs, such as names, numbers, limits, ticket and PR ids and absolute dates.',
   'Bad: "The team uses a gateway for APIs." Good: "As of 3 Mar 2026 the API gateway runs in prod, deploys on merge to main and limits each user to 60 requests a minute (PLAT-412)."',
   'Date anything that can change ("As of 28 Oct 2026, ..."). Prefer several specific claims over one summary. Give each claim its sources (Slack, Linear or PR links).',
@@ -23,15 +31,26 @@ export const WIKI_RULES = [
 // again for the next chat, so a hub that is down never delays a chat start.
 export function preferencesText(cwd: string): string {
   void hubRows('facts').catch(() => undefined);
-  const lines = givenPreferences(mirrored('facts') as (HubRow & Preference)[], profileOf(cwd)).map((r) => preferenceLine(r.text as string));
+  const lines = givenPreferences(mirrored('facts') as (HubRow & Preference)[], profileOf(cwd)).map((r) =>
+    preferenceLine(r.text as string),
+  );
   return lines.length ? `The user's approved preferences:\n${lines.join('\n')}` : '';
 }
 
-const PROFILE = z.enum(['work', 'personal']).optional().describe('Which wiki: work or personal. Defaults to the profile of the chat\'s folder');
+const PROFILE = z
+  .enum(['work', 'personal'])
+  .optional()
+  .describe("Which wiki: work or personal. Defaults to the profile of the chat's folder");
 const state = (r: HubRow) => (r.state as string | null) ?? 'live';
 // Old claims (shared/wiki/claimAge.ts) are kept apart so they do not crowd out current ones.
-const isOld = (f: HubRow) => isOldClaim({ state: state(f), at: typeof f.at === 'number' ? f.at : null, used_at: typeof f.used_at === 'number' ? f.used_at : null });
-const day = (f: HubRow) => (typeof f.at === 'number' && f.at > 0 ? new Date(f.at).toISOString().slice(0, 10) : 'undated');
+const isOld = (f: HubRow) =>
+  isOldClaim({
+    state: state(f),
+    at: typeof f.at === 'number' ? f.at : null,
+    used_at: typeof f.used_at === 'number' ? f.used_at : null,
+  });
+const day = (f: HubRow) =>
+  typeof f.at === 'number' && f.at > 0 ? new Date(f.at).toISOString().slice(0, 10) : 'undated';
 const where = (f: HubRow) => (f.page_title ? ` (on ${f.page_title}${f.heading ? ` / ${f.heading}` : ''})` : '');
 const contestNote = (f: HubRow) => {
   if (typeof f.contested !== 'string' || !f.contested) return '';
@@ -41,7 +60,8 @@ const contestNote = (f: HubRow) => {
     return 'no note';
   }
 };
-const claim = (f: HubRow) => `- [${f.id}] (${day(f)}, ${state(f)}${f.superseded_by ? ', superseded' : ''}${state(f) !== 'retired' && isOld(f) ? ', old' : ''}${f.contested ? `, contested: ${contestNote(f)}` : ''}) ${f.text}${where(f)}`;
+const claim = (f: HubRow) =>
+  `- [${f.id}] (${day(f)}, ${state(f)}${f.superseded_by ? ', superseded' : ''}${state(f) !== 'retired' && isOld(f) ? ', old' : ''}${f.contested ? `, contested: ${contestNote(f)}` : ''}) ${f.text}${where(f)}`;
 const newest = (a: HubRow, b: HubRow) => ((b.at as number) ?? 0) - ((a.at as number) ?? 0);
 
 // A chat reads only its own profile's wiki, so work chats never see personal claims and the other way round.
@@ -52,18 +72,30 @@ const own = async (cwd: string, profile = profileOf(cwd)) => {
 
 export const wikiSearchTool = defineTool({
   name: 'wiki_search',
-  description: 'Search the user\'s wiki pages and claims, most relevant first, including proposed and rejected claims. Current claims come before superseded, retired and old ones, which may be out of date. Not every word has to match.',
+  description:
+    "Search the user's wiki pages and claims, most relevant first, including proposed and rejected claims. Current claims come before superseded, retired and old ones, which may be out of date. Not every word has to match.",
   schema: { query: z.string(), profile: PROFILE },
   async handler({ query, profile }, { cwd }) {
     try {
       const p = profile ?? profileOf(cwd);
-      const { pages, claims } = await hubGet<{ pages: HubRow[]; claims: HubRow[] }>(`/wiki/search?q=${encodeURIComponent(query)}&profile=${p}`);
+      const { pages, claims } = await hubGet<{ pages: HubRow[]; claims: HubRow[] }>(
+        `/wiki/search?q=${encodeURIComponent(query)}&profile=${p}`,
+      );
       const stale = (r: HubRow) => !!r.superseded_by || isOld(r);
       const lines = pages.map((r) => `- page [${r.id}] ${r.title} (${r.section ?? 'no section'}, ${state(r)})`);
       const shown = claims.filter((r) => !stale(r)).slice(0, 30);
       const old = claims.filter(stale).slice(0, 10);
-      hubUsed(p, shown.filter((r) => state(r) === 'live').map((r) => String(r.id)));
-      return [...lines, ...shown.map(claim), ...(old.length ? ['Superseded, retired or old, may be out of date:', ...old.map(claim)] : [])].join('\n') || 'Nothing matches.';
+      hubUsed(
+        p,
+        shown.filter((r) => state(r) === 'live').map((r) => String(r.id)),
+      );
+      return (
+        [
+          ...lines,
+          ...shown.map(claim),
+          ...(old.length ? ['Superseded, retired or old, may be out of date:', ...old.map(claim)] : []),
+        ].join('\n') || 'Nothing matches.'
+      );
     } catch (err) {
       return `Wiki search failed: ${errText(err)}`;
     }
@@ -72,30 +104,49 @@ export const wikiSearchTool = defineTool({
 
 export const wikiPageTool = defineTool({
   name: 'wiki_page',
-  description: 'One wiki page\'s current claims by heading, newest first, with claim ids to pass as replaces. Retired and old claims are listed last and may be out of date.',
+  description:
+    "One wiki page's current claims by heading, newest first, with claim ids to pass as replaces. Retired and old claims are listed last and may be out of date.",
   schema: { id: z.string(), profile: PROFILE },
   async handler({ id, profile }, { cwd }) {
     const { pages, facts } = await own(cwd, profile);
     const page = pages.find((r) => r.id === id);
     if (!page) return `No page ${id}.`;
     const byHeading = new Map<string, string[]>();
-    const mine = facts.filter((r) => r.page_id === id && (state(r) === 'live' || state(r) === 'retired') && !r.superseded_by).sort(newest);
+    const mine = facts
+      .filter((r) => r.page_id === id && (state(r) === 'live' || state(r) === 'retired') && !r.superseded_by)
+      .sort(newest);
     for (const f of mine.filter((r) => !isOld(r))) {
       const h = (f.heading as string) || 'Notes';
       byHeading.set(h, [...(byHeading.get(h) ?? []), claim(f)]);
     }
     const old = mine.filter(isOld).map(claim);
-    hubUsed(page.profile as string, mine.filter((r) => !isOld(r)).map((r) => String(r.id)));
-    return [`# ${page.title}`, ...[...byHeading].map(([h, cs]) => `## ${h}\n${cs.join('\n')}`), ...(old.length ? [`## Older (retired or over 90 days, may be out of date)\n${old.join('\n')}`] : [])].join('\n');
+    hubUsed(
+      page.profile as string,
+      mine.filter((r) => !isOld(r)).map((r) => String(r.id)),
+    );
+    return [
+      `# ${page.title}`,
+      ...[...byHeading].map(([h, cs]) => `## ${h}\n${cs.join('\n')}`),
+      ...(old.length ? [`## Older (retired or over 90 days, may be out of date)\n${old.join('\n')}`] : []),
+    ].join('\n');
   },
 });
 
 export const wikiProposeTool = defineTool({
   name: 'wiki_propose',
-  description: 'Propose a claim of one or two specific sentences for the user to approve. Without page it goes to memory. page is an existing page id, or a new page title together with section.',
+  description:
+    'Propose a claim of one or two specific sentences for the user to approve. Without page it goes to memory. page is an existing page id, or a new page title together with section.',
   schema: {
     text: z.string().max(400),
-    sources: z.array(z.object({ kind: z.enum(['slack', 'linear', 'pr', 'doc', 'meeting']), label: z.string(), url: z.string().optional() })).default([]),
+    sources: z
+      .array(
+        z.object({
+          kind: z.enum(['slack', 'linear', 'pr', 'doc', 'meeting']),
+          label: z.string(),
+          url: z.string().optional(),
+        }),
+      )
+      .default([]),
     page: z.string().optional(),
     section: z.string().optional().describe('Section for a new page'),
     heading: z.string().optional(),
@@ -114,25 +165,53 @@ export const wikiProposeTool = defineTool({
     const same = current.find((r) => norm(r.text) === norm(a.text));
     if (same) return `Already ${state(same) === 'live' ? 'live' : 'proposed'} as [${same.id}].`;
     const similar = similarClaim(a.text, current);
-    const similarNote = similar ? ` Similar to [${similar.id}]: ${similar.text}. Pass replaces if it updates that claim.` : '';
-    const replaces = a.replaces?.trim().replace(/^\[(.*)\]$/, '$1').trim();
-    if (replaces && !facts.some((r) => r.id === replaces && state(r) === 'live' && !r.superseded_by)) return `No live claim [${replaces}] to replace. Call wiki_search for its id, or leave replaces out.${similarNote}`;
+    const similarNote = similar
+      ? ` Similar to [${similar.id}]: ${similar.text}. Pass replaces if it updates that claim.`
+      : '';
+    const replaces = a.replaces
+      ?.trim()
+      .replace(/^\[(.*)\]$/, '$1')
+      .trim();
+    if (replaces && !facts.some((r) => r.id === replaces && state(r) === 'live' && !r.superseded_by))
+      return `No live claim [${replaces}] to replace. Call wiki_search for its id, or leave replaces out.${similarNote}`;
     const changes: HubChange[] = [];
     const candidates = pages.map((r) => ({ id: r.id as string, title: String(r.title), state: state(r) }));
-    const found = a.page ? candidates.find((r) => r.id === a.page && r.state !== 'rejected') ?? samePage(a.page, candidates) : undefined;
+    const found = a.page
+      ? (candidates.find((r) => r.id === a.page && r.state !== 'rejected') ?? samePage(a.page, candidates))
+      : undefined;
     let pageId = found?.id;
     if (a.page && !pageId) {
       if (!a.section) return 'A new page needs a section. Pass section, or an existing page id from wiki_search.';
       pageId = crypto.randomUUID();
-      changes.push({ table: 'pages', id: pageId, profile, updated_at: now, fields: { title: a.page, section: a.section, summary: null, sort: now, state: 'proposed' } });
+      changes.push({
+        table: 'pages',
+        id: pageId,
+        profile,
+        updated_at: now,
+        fields: { title: a.page, section: a.section, summary: null, sort: now, state: 'proposed' },
+      });
     }
     const id = crypto.randomUUID();
     changes.push({
-      table: 'facts', id, profile, updated_at: now,
-      fields: { text: a.text, page_id: pageId ?? null, heading: a.heading ?? null, sources: JSON.stringify(a.sources), at: now, state: 'proposed', replaces: replaces || null, added_by: chatId ? `${provider}:${chatId}` : provider, why: a.why?.trim().slice(0, 200) || null },
+      table: 'facts',
+      id,
+      profile,
+      updated_at: now,
+      fields: {
+        text: a.text,
+        page_id: pageId ?? null,
+        heading: a.heading ?? null,
+        sources: JSON.stringify(a.sources),
+        at: now,
+        state: 'proposed',
+        replaces: replaces || null,
+        added_by: chatId ? `${provider}:${chatId}` : provider,
+        why: a.why?.trim().slice(0, 200) || null,
+      },
     });
     await hubPush(changes);
-    const filed = found && found.id !== a.page && found.title !== a.page ? ` Filed under existing page ${found.title}.` : '';
+    const filed =
+      found && found.id !== a.page && found.title !== a.page ? ` Filed under existing page ${found.title}.` : '';
     return `Proposed [${id}] for the user to approve${pageId ? '' : ' in memory'}.${filed}${similarNote}`;
   },
 });

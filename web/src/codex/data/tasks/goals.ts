@@ -25,8 +25,11 @@ export function goalToLink(items: ItemRow[], id: string | null | undefined, now:
   return [...goalsOf(items, now), ...goalsOf(items, next)].find((g) => g.id === id) ?? null;
 }
 
-const linkedTo =(items: ItemRow[], goal: ItemRow) =>
-  items.filter((r) => !r.deleted && r.profile === goal.profile && r.goal === goal.id && (r.status === 'open' || r.status === 'done'));
+const linkedTo = (items: ItemRow[], goal: ItemRow) =>
+  items.filter(
+    (r) =>
+      !r.deleted && r.profile === goal.profile && r.goal === goal.id && (r.status === 'open' || r.status === 'done'),
+  );
 
 export function goalProgress(items: ItemRow[], goal: ItemRow) {
   const tasks = linkedTo(items, goal);
@@ -45,12 +48,17 @@ export function goalSummary(items: ItemRow[], goal: ItemRow) {
   const tasks = linkedTo(items, goal);
   const open = tasks.filter((r) => r.status === 'open');
   const done = tasks.length - open.length;
-  return { tasks: [...open, ...tasks.filter((r) => r.status === 'done')], count: tasks.length ? `${done}/${tasks.length}` : undefined };
+  return {
+    tasks: [...open, ...tasks.filter((r) => r.status === 'done')],
+    count: tasks.length ? `${done}/${tasks.length}` : undefined,
+  };
 }
 
 // A goal is at risk when its open tasks' estimates, summed, exceed the free work minutes left this week.
 export function goalAtRisk(items: ItemRow[], goal: ItemRow, freeMin: number) {
-  const need = linkedTo(items, goal).filter((r) => r.status === 'open').reduce((n, r) => n + taskMin(shownTitle(r)), 0);
+  const need = linkedTo(items, goal)
+    .filter((r) => r.status === 'open')
+    .reduce((n, r) => n + taskMin(shownTitle(r)), 0);
   return need > freeMin;
 }
 
@@ -65,7 +73,18 @@ export function goalHistory(items: ItemRow[], now: number, profile?: Profile) {
     const goals = goalsOf(items, day.getTime(), profile);
     if (!goals.length) continue;
     const start = weekStart(day.getTime());
-    out.push({ start, goals, label: i < 0 ? 'Next week' : i === 0 ? 'This week' : i === 1 ? 'Last week' : `${day.toLocaleDateString('en-GB', { weekday: 'short' })} ${day.getDate()} ${day.toLocaleDateString('en-GB', { month: 'short' })}` });
+    out.push({
+      start,
+      goals,
+      label:
+        i < 0
+          ? 'Next week'
+          : i === 0
+            ? 'This week'
+            : i === 1
+              ? 'Last week'
+              : `${day.toLocaleDateString('en-GB', { weekday: 'short' })} ${day.getDate()} ${day.toLocaleDateString('en-GB', { month: 'short' })}`,
+    });
   }
   return out;
 }

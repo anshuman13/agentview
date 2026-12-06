@@ -22,33 +22,74 @@ function PrRow({ pr, onOpen }: { pr: PullRequest; onOpen: () => void }) {
       label={pr.title}
       description={`#${pr.number} · ${pr.author} · ${pr.branch}${pr.autoMerge ? ' · Auto-merge' : ''} · ${ago(pr.updatedAt)}`}
       trailing={pr.draft ? <span className="gh-draft">Draft</span> : <StateChip state={pr.review} />}
-      actions={chat && <IconButton icon="comment" label={`Open the chat that created this pull request: ${chat.title}`} onClick={() => send({ type: 'view', id: chat.id })} />}
+      actions={
+        chat && (
+          <IconButton
+            icon="comment"
+            label={`Open the chat that created this pull request: ${chat.title}`}
+            onClick={() => send({ type: 'view', id: chat.id })}
+          />
+        )
+      }
     />
   );
 }
 
-function PrGroup({ title, empty, prs, onOpen }: { title: string; empty: string; prs: PullRequest[]; onOpen: (p: PullRequest) => void }) {
+function PrGroup({
+  title,
+  empty,
+  prs,
+  onOpen,
+}: {
+  title: string;
+  empty: string;
+  prs: PullRequest[];
+  onOpen: (p: PullRequest) => void;
+}) {
   const [open, setOpen] = useState(true);
   return (
     <section>
       <SectionHeader label={title} count={prs.length} open={open} onToggle={() => setOpen(!open)} />
-      {open && (prs.length ? prs.map((p) => <PrRow key={p.number} pr={p} onOpen={() => onOpen(p)} />) : <p className="gh-empty">{empty}</p>)}
+      {open &&
+        (prs.length ? (
+          prs.map((p) => <PrRow key={p.number} pr={p} onOpen={() => onOpen(p)} />)
+        ) : (
+          <p className="gh-empty">{empty}</p>
+        ))}
     </section>
   );
 }
 
 function Problem({ error }: { error: string }) {
   const setup = setupFor(error);
-  if (!setup) return <div className="gh-error" role="alert"><Icon name="error" small /> {error}</div>;
+  if (!setup)
+    return (
+      <div className="gh-error" role="alert">
+        <Icon name="error" small /> {error}
+      </div>
+    );
   return (
-    <EmptyState look="line" size="md" icon={setup.icon} title={setup.title} hint={<>{setup.text}{setup.cmd && <pre className="gh-cmd">{setup.cmd}</pre>}</>} />
+    <EmptyState
+      look="line"
+      size="md"
+      icon={setup.icon}
+      title={setup.title}
+      hint={
+        <>
+          {setup.text}
+          {setup.cmd && <pre className="gh-cmd">{setup.cmd}</pre>}
+        </>
+      }
+    />
   );
 }
 
 function PrList({ onOpen }: { onOpen: (n: number) => void }) {
   const cwd = useStore((s) => s.session.cwd);
   const { prs, error, loading } = useList();
-  const refresh = <IconButton icon="refresh" label="Refresh" spin={loading} disabled={loading} onClick={() => load(cwd, true)} />;
+  const refresh = (
+    <IconButton icon="refresh" label="Refresh" spin={loading} disabled={loading} onClick={() => load(cwd, true)} />
+  );
   return (
     <RowList label="Pull requests" className="gh-scroll">
       <SectionHeader label="Pull requests" count={loading && !prs.length ? undefined : prs.length} actions={refresh} />
@@ -58,8 +99,18 @@ function PrList({ onOpen }: { onOpen: (n: number) => void }) {
         !loading && <EmptyState look="line" size="sm" title="No pull requests" />
       ) : (
         <>
-          <PrGroup title="Waiting for my review" empty="No pull requests waiting for you" prs={prs.filter((p) => p.reviewRequested)} onOpen={(p) => onOpen(p.number)} />
-          <PrGroup title="My pull requests" empty="No pull requests of yours" prs={prs.filter((p) => p.mine)} onOpen={(p) => onOpen(p.number)} />
+          <PrGroup
+            title="Waiting for my review"
+            empty="No pull requests waiting for you"
+            prs={prs.filter((p) => p.reviewRequested)}
+            onOpen={(p) => onOpen(p.number)}
+          />
+          <PrGroup
+            title="My pull requests"
+            empty="No pull requests of yours"
+            prs={prs.filter((p) => p.mine)}
+            onOpen={(p) => onOpen(p.number)}
+          />
           <PrGroup title="All open" empty="No open pull requests" prs={prs} onOpen={(p) => onOpen(p.number)} />
         </>
       )}
@@ -90,7 +141,18 @@ export function GitHub() {
 
   return (
     <div className="gh" ref={root}>
-      {pr ? <PullDetail key={pr.number} pr={pr} onBack={() => { back.current = pr.number; setOpen(null); }} /> : <PrList onOpen={setOpen} />}
+      {pr ? (
+        <PullDetail
+          key={pr.number}
+          pr={pr}
+          onBack={() => {
+            back.current = pr.number;
+            setOpen(null);
+          }}
+        />
+      ) : (
+        <PrList onOpen={setOpen} />
+      )}
     </div>
   );
 }

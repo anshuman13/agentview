@@ -2,7 +2,8 @@ import { expect, test } from 'bun:test';
 import { templateFor } from './summaryTemplates';
 import type { Meeting } from '../wiki/wiki';
 
-const meeting = (title: string, people: string[] = []) => ({ id: 'm1', profile: 'work', title, starts_at: 1, people: JSON.stringify(people) }) as unknown as Meeting;
+const meeting = (title: string, people: string[] = []) =>
+  ({ id: 'm1', profile: 'work', title, starts_at: 1, people: JSON.stringify(people) }) as unknown as Meeting;
 
 test('guesses 1:1 from the title and from two guests', () => {
   expect(templateFor(meeting('Weekly sync'), [], {})).toBe('default');
@@ -12,5 +13,7 @@ test('guesses 1:1 from the title and from two guests', () => {
 });
 
 test('a template picked for the series wins over the guess', () => {
-  expect(templateFor(meeting('Weekly sync (3)', ['Ada', 'Grace']), [], { 'work:weekly sync': 'planning' })).toBe('planning');
+  expect(templateFor(meeting('Weekly sync (3)', ['Ada', 'Grace']), [], { 'work:weekly sync': 'planning' })).toBe(
+    'planning',
+  );
 });

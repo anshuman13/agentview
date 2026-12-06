@@ -3,7 +3,14 @@ import { MAC } from '../../app/shell/workbench/keys';
 import type { Pick } from '../ChatSettings';
 import { append } from './composerLogic';
 
-type Target = { ta: RefObject<HTMLTextAreaElement | null>; wantCaret: MutableRefObject<number | null>; setText: Dispatch<SetStateAction<string>>; setPick: Dispatch<SetStateAction<Pick | null>>; root: RefObject<HTMLDivElement | null>; canEffort: boolean };
+type Target = {
+  ta: RefObject<HTMLTextAreaElement | null>;
+  wantCaret: MutableRefObject<number | null>;
+  setText: Dispatch<SetStateAction<string>>;
+  setPick: Dispatch<SetStateAction<Pick | null>>;
+  root: RefObject<HTMLDivElement | null>;
+  canEffort: boolean;
+};
 
 const PICK_KEYS: Record<string, 'model' | 'mode' | 'effort'> = { KeyI: 'model', KeyM: 'mode', KeyE: 'effort' };
 

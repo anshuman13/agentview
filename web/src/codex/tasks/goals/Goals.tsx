@@ -11,16 +11,39 @@ function GoalInput({ row }: { row: ItemRow }) {
   const store = useAssistantStore();
   const [text, setText] = useState(row.title ?? '');
   const input = useRef<HTMLInputElement>(null);
-  useEffect(() => { if (document.activeElement !== input.current) setText(row.title ?? ''); }, [row.title]);
+  useEffect(() => {
+    if (document.activeElement !== input.current) setText(row.title ?? '');
+  }, [row.title]);
   const save = () => {
     const t = text.trim();
     if (t && t !== row.title) void store.update(row, { title: t.slice(0, 120) });
   };
   return (
     <div className="gl-row" role="listitem">
-      <TextField bare ref={input} className="gl-input" value={text} aria-label="Goal" onChange={(e) => setText(e.target.value)} onBlur={() => { if (text.trim()) save(); else setText(row.title ?? ''); }}
-        onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); else if (e.key === 'Escape') setText(row.title ?? ''); }} />
-      <IconButton icon="close" label={`Remove ${goalTitle(row)}`} onClick={() => { void store.update(row, { deleted: 1 }); toast('Goal deleted', { undo: () => void store.update(row, { deleted: 0 }) }); }} />
+      <TextField
+        bare
+        ref={input}
+        className="gl-input"
+        value={text}
+        aria-label="Goal"
+        onChange={(e) => setText(e.target.value)}
+        onBlur={() => {
+          if (text.trim()) save();
+          else setText(row.title ?? '');
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') e.currentTarget.blur();
+          else if (e.key === 'Escape') setText(row.title ?? '');
+        }}
+      />
+      <IconButton
+        icon="close"
+        label={`Remove ${goalTitle(row)}`}
+        onClick={() => {
+          void store.update(row, { deleted: 1 });
+          toast('Goal deleted', { undo: () => void store.update(row, { deleted: 0 }) });
+        }}
+      />
     </div>
   );
 }
@@ -53,11 +76,27 @@ export function GoalField({ goals, profile, pick, text, setText, add }: ReturnTy
     <>
       {pick && (
         <div className="gl-row">
-          <FilterChip on={profile === 'work'} onClick={() => pick('work')}>Work</FilterChip>
-          <FilterChip on={profile === 'personal'} onClick={() => pick('personal')}>Personal</FilterChip>
+          <FilterChip on={profile === 'work'} onClick={() => pick('work')}>
+            Work
+          </FilterChip>
+          <FilterChip on={profile === 'personal'} onClick={() => pick('personal')}>
+            Personal
+          </FilterChip>
         </div>
       )}
-      <TextField bare className="gl-input" value={text} placeholder="Add a goal for this week" aria-label="New goal" enterKeyHint="done" onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void add(); else if (e.key === 'Escape') setText(''); }} />
+      <TextField
+        bare
+        className="gl-input"
+        value={text}
+        placeholder="Add a goal for this week"
+        aria-label="New goal"
+        enterKeyHint="done"
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') void add();
+          else if (e.key === 'Escape') setText('');
+        }}
+      />
     </>
   );
 }
@@ -67,8 +106,22 @@ export function WeekGoals({ now }: { now: number }) {
   const add = useAddGoal(now);
   return (
     <section className="mt-wk-sec">
-      <SectionHeader label="Goals this week" count={add.goals.length} meta={<Button small variant="ghost" onClick={openWeekGoals}>All goals</Button>} />
-      {add.goals.length > 0 && <div role="list" aria-label="Goals">{add.goals.map((g) => <GoalInput key={g.profile + g.id} row={g} />)}</div>}
+      <SectionHeader
+        label="Goals this week"
+        count={add.goals.length}
+        meta={
+          <Button small variant="ghost" onClick={openWeekGoals}>
+            All goals
+          </Button>
+        }
+      />
+      {add.goals.length > 0 && (
+        <div role="list" aria-label="Goals">
+          {add.goals.map((g) => (
+            <GoalInput key={g.profile + g.id} row={g} />
+          ))}
+        </div>
+      )}
       <GoalField {...add} />
     </section>
   );
@@ -82,9 +135,19 @@ export function GoalPick({ row, onPick }: { row: ItemRow; onPick: (goal: string 
   if (!goals.length && !linked) return null;
   const options = linked && !goals.includes(linked) ? [linked, ...goals] : goals;
   return (
-    <Select bare className={'fb-chip'} value={linked?.id ?? ''} aria-label="Goal" onChange={(e) => onPick(e.target.value || null)}>
+    <Select
+      bare
+      className={'fb-chip'}
+      value={linked?.id ?? ''}
+      aria-label="Goal"
+      onChange={(e) => onPick(e.target.value || null)}
+    >
       <option value="">No goal</option>
-      {options.map((g) => <option key={g.id} value={g.id}>{goalTitle(g)}</option>)}
+      {options.map((g) => (
+        <option key={g.id} value={g.id}>
+          {goalTitle(g)}
+        </option>
+      ))}
     </Select>
   );
 }

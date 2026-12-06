@@ -20,33 +20,79 @@ type Props = {
 };
 
 export function ClaimMenu({ fact, items, actions, open, setOpen, mentions, stale }: Props) {
-  const pick = (act: () => void) => () => { setOpen(false); act(); };
+  const pick = (act: () => void) => () => {
+    setOpen(false);
+    act();
+  };
   const chat = chatOf(fact);
-  const extra = sourcesOf(fact).slice(1).filter((s) => safeHref(s.url));
+  const extra = sourcesOf(fact)
+    .slice(1)
+    .filter((s) => safeHref(s.url));
   const mentioned = mentions ? [...mentions.shown, ...mentions.rest] : [];
   const menuItem: Record<ClaimMenuItem, ReactNode> = {
-    edit: <MenuItem key="edit" icon="edit" onClick={pick(actions.edit)}>Edit</MenuItem>,
-    cite: <MenuItem key="cite" icon="link" onClick={pick(actions.cite)}>Cite</MenuItem>,
-    contest: <MenuItem key="contest" icon="report" onClick={pick(actions.contest)}>Contest</MenuItem>,
-    resolve: <MenuItem key="resolve" icon="check" onClick={pick(actions.resolve)}>Resolve</MenuItem>,
-    retire: <MenuItem key="retire" icon="archive" danger onClick={pick(actions.retire)}>Retire</MenuItem>,
-    restore: <MenuItem key="restore" icon="history" onClick={pick(actions.restore)}>Restore</MenuItem>,
+    edit: (
+      <MenuItem key="edit" icon="edit" onClick={pick(actions.edit)}>
+        Edit
+      </MenuItem>
+    ),
+    cite: (
+      <MenuItem key="cite" icon="link" onClick={pick(actions.cite)}>
+        Cite
+      </MenuItem>
+    ),
+    contest: (
+      <MenuItem key="contest" icon="report" onClick={pick(actions.contest)}>
+        Contest
+      </MenuItem>
+    ),
+    resolve: (
+      <MenuItem key="resolve" icon="check" onClick={pick(actions.resolve)}>
+        Resolve
+      </MenuItem>
+    ),
+    retire: (
+      <MenuItem key="retire" icon="archive" danger onClick={pick(actions.retire)}>
+        Retire
+      </MenuItem>
+    ),
+    restore: (
+      <MenuItem key="restore" icon="history" onClick={pick(actions.restore)}>
+        Restore
+      </MenuItem>
+    ),
   };
   return (
     <MoreMenu className="wk-stale-more" open={open} setOpen={setOpen}>
       {items.slice(0, -1).map((i) => menuItem[i])}
       {extra.length > 0 && <MenuSeparator />}
-      {extra.map((s, i) => <MenuItem key={i} icon={SOURCE_ICON[s.kind]} href={safeHref(s.url)} onClick={() => setOpen(false)}>{KIND[s.kind]}: {s.label}</MenuItem>)}
+      {extra.map((s, i) => (
+        <MenuItem key={i} icon={SOURCE_ICON[s.kind]} href={safeHref(s.url)} onClick={() => setOpen(false)}>
+          {KIND[s.kind]}: {s.label}
+        </MenuItem>
+      ))}
       {mentioned.length > 0 && <MenuSeparator />}
       {mentioned.map((m) => (
-        <MenuItem key={m.kind + m.id} icon={m.kind === 'task' ? 'checklist' : 'calendar'} onClick={pick(() => (m.kind === 'task' ? openTask(m) : openMeeting(m)))}>
-          {m.title}{m.at != null && ` ${dayLabel(m.at)}`}
+        <MenuItem
+          key={m.kind + m.id}
+          icon={m.kind === 'task' ? 'checklist' : 'calendar'}
+          onClick={pick(() => (m.kind === 'task' ? openTask(m) : openMeeting(m)))}
+        >
+          {m.title}
+          {m.at != null && ` ${dayLabel(m.at)}`}
         </MenuItem>
       ))}
       {chat && <MenuSeparator />}
-      {chat && <MenuItem icon="sparkle" onClick={pick(() => showChat({ sessionId: chat }))}>Open chat</MenuItem>}
+      {chat && (
+        <MenuItem icon="sparkle" onClick={pick(() => showChat({ sessionId: chat }))}>
+          Open chat
+        </MenuItem>
+      )}
       {fact.at != null && <MenuSeparator />}
-      {fact.at != null && <MenuItem icon="history" disabled>{stale ? 'Still true? ' : ''}Updated {shortDate(fact.at)}</MenuItem>}
+      {fact.at != null && (
+        <MenuItem icon="history" disabled>
+          {stale ? 'Still true? ' : ''}Updated {shortDate(fact.at)}
+        </MenuItem>
+      )}
       {items.slice(-1).map((i) => menuItem[i])}
     </MoreMenu>
   );

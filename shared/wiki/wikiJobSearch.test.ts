@@ -5,7 +5,15 @@ import { searchWikiJobs } from './wikiJobSearch';
 const fixture = JSON.parse(readFileSync(new URL('../fixtures/wiki-job-search.json', import.meta.url), 'utf8'));
 
 type Row = { key: string };
-type Case = { name: string; words: string[]; people?: string[]; pages: Row[]; claims: Row[]; jobs: Row[]; out: { pages: string[]; claims: string[]; jobs: string[] } };
+type Case = {
+  name: string;
+  words: string[];
+  people?: string[];
+  pages: Row[];
+  claims: Row[];
+  jobs: Row[];
+  out: { pages: string[]; claims: string[]; jobs: string[] };
+};
 
 for (const c of fixture.cases as Case[]) {
   it(`searchWikiJobs: ${c.name}`, () => {

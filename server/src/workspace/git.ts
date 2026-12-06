@@ -7,21 +7,29 @@ import { exec } from '../exec.js';
 import { execText } from '../execText.js';
 import { NotFound } from '../json.js';
 
-
 export async function git(cwd: string, args: string[], ok = [0], env?: Record<string, string>) {
   // Long enough for a signing prompt or a slow hook, short enough that a request never hangs for good.
-  return execText('git', args, { cwd, maxBuffer: 64 * 1024 * 1024, timeout: 300_000, ok, ...(env && { env: { ...process.env, ...env } }) });
+  return execText('git', args, {
+    cwd,
+    maxBuffer: 64 * 1024 * 1024,
+    timeout: 300_000,
+    ok,
+    ...(env && { env: { ...process.env, ...env } }),
+  });
 }
 
 // For a folder an agent wrote in: no hooks and no fsmonitor command from its config.
 const SAFE_GIT = ['-c', 'core.hooksPath=/dev/null', '-c', 'core.fsmonitor=false', '-c', 'diff.ignoreSubmodules=all'];
-export const safeGit = (cwd: string, args: string[], ok?: number[], env?: Record<string, string>) => git(cwd, [...SAFE_GIT, ...args], ok, env);
+export const safeGit = (cwd: string, args: string[], ok?: number[], env?: Record<string, string>) =>
+  git(cwd, [...SAFE_GIT, ...args], ok, env);
 
 const KIND: Record<string, GitFile['status']> = { M: 'M', T: 'M', A: 'A', C: 'A', D: 'D', R: 'R' };
 
 export function parseStatus(out: string, prefix = ''): GitStatus {
   const status: GitStatus = { branch: '', ahead: 0, behind: 0, files: [], hashes: {} };
-  const add = (p: string, s: string, staged: boolean) => p.startsWith(prefix) && status.files.push({ path: p.slice(prefix.length), status: s === '?' ? '?' : KIND[s] ?? 'M', staged });
+  const add = (p: string, s: string, staged: boolean) =>
+    p.startsWith(prefix) &&
+    status.files.push({ path: p.slice(prefix.length), status: s === '?' ? '?' : (KIND[s] ?? 'M'), staged });
   const parts = out.split('\0');
   for (let i = 0; i < parts.length; i++) {
     const line = parts[i];
@@ -41,7 +49,10 @@ export function parseStatus(out: string, prefix = ''): GitStatus {
 
 // Staged rows carry their index blob from git status; worktree rows get the blob of the file on disk, so Mark as viewed clears after an edit.
 async function readStatus(cwd: string) {
-  const [out, prefix] = await Promise.all([git(cwd, ['status', '--porcelain=v2', '-b', '-z', '-uall']), git(cwd, ['rev-parse', '--show-prefix'])]);
+  const [out, prefix] = await Promise.all([
+    git(cwd, ['status', '--porcelain=v2', '-b', '-z', '-uall']),
+    git(cwd, ['rev-parse', '--show-prefix']),
+  ]);
   const status = parseStatus(out, prefix.trim());
   const disk = status.files.filter((f) => !f.staged && f.status !== 'D').map((f) => f.path);
   if (disk.length && disk.length <= 1000) {
@@ -66,10 +77,12 @@ export function gitStatus(cwd: string): Promise<GitStatus> {
   if (!now) return start();
   let next = queued.get(cwd);
   if (!next) {
-    next = now.catch(() => undefined).then(() => {
-      queued.delete(cwd);
-      return start();
-    });
+    next = now
+      .catch(() => undefined)
+      .then(() => {
+        queued.delete(cwd);
+        return start();
+      });
     queued.set(cwd, next);
   }
   return next;
@@ -81,7 +94,9 @@ function relPaths(cwd: string, paths: unknown) {
 }
 
 const untracked = async (cwd: string, paths: string[]) =>
-  new Set((await git(cwd, ['ls-files', '-z', '--others', '--exclude-standard', '--', ...paths])).split('\0').filter(Boolean));
+  new Set(
+    (await git(cwd, ['ls-files', '-z', '--others', '--exclude-standard', '--', ...paths])).split('\0').filter(Boolean),
+  );
 
 async function diff(cwd: string, file: string, staged: boolean) {
   const [p] = relPaths(cwd, [file]);
@@ -98,12 +113,18 @@ async function discard(cwd: string, paths: string[]) {
 
 async function revert(cwd: string, paths: string[]) {
   const loose = await untracked(cwd, paths);
-  const inHead = new Set((await git(cwd, ['ls-tree', '-r', '--name-only', '-z', 'HEAD', '--', ...paths], [0, 128])).split('\0').filter(Boolean));
+  const inHead = new Set(
+    (await git(cwd, ['ls-tree', '-r', '--name-only', '-z', 'HEAD', '--', ...paths], [0, 128]))
+      .split('\0')
+      .filter(Boolean),
+  );
   const tracked = paths.filter((p) => !loose.has(p) && inHead.has(p));
   const added = paths.filter((p) => !loose.has(p) && !inHead.has(p));
   if (loose.size) await git(cwd, ['clean', '-f', '-q', '--', ...loose]);
   // A staged rename's new path counts as added; its old path comes back with it.
-  const renamed = added.length ? renamedFrom(await git(cwd, ['diff', '--cached', '-M', '--name-status', '-z', 'HEAD'], [0, 128])) : new Map<string, string>();
+  const renamed = added.length
+    ? renamedFrom(await git(cwd, ['diff', '--cached', '-M', '--name-status', '-z', 'HEAD'], [0, 128]))
+    : new Map<string, string>();
   const olds = added.flatMap((p) => renamed.get(p) ?? []);
   if (added.length) await git(cwd, ['rm', '-f', '-q', '--ignore-unmatch', '--', ...added]);
   if (tracked.length || olds.length) await git(cwd, ['checkout', '-q', 'HEAD', '--', ...tracked, ...olds]);
@@ -126,17 +147,27 @@ export type BranchFile = { path: string; add: number; del: number };
 
 // `git diff --numstat` lines; binary files count as 0 and 0, a rename keeps its new path.
 export function parseNumstat(out: string): BranchFile[] {
-  return out.split('\n').filter(Boolean).map((l) => {
-    const [add, del, ...rest] = l.split('\t');
-    const p = rest.join('\t').replace(/\{[^{}]* => ([^{}]*)\}/, '$1').replace(/^.* => /, '').replace(/\/\//g, '/');
-    return { path: p, add: Number(add) || 0, del: Number(del) || 0 };
-  });
+  return out
+    .split('\n')
+    .filter(Boolean)
+    .map((l) => {
+      const [add, del, ...rest] = l.split('\t');
+      const p = rest
+        .join('\t')
+        .replace(/\{[^{}]* => ([^{}]*)\}/, '$1')
+        .replace(/^.* => /, '')
+        .replace(/\/\//g, '/');
+      return { path: p, add: Number(add) || 0, del: Number(del) || 0 };
+    });
 }
 
 export const MAX_BRANCH_DIFF = 2_000_000;
 
 // The default branch as a remote ref, origin/main when the repo has no origin/HEAD.
-export const defaultBase = async (cwd: string, env?: Record<string, string>, fallback = 'origin/main') => (await safeGit(cwd, ['symbolic-ref', '--short', 'refs/remotes/origin/HEAD'], undefined, env).catch(() => fallback)).trim();
+export const defaultBase = async (cwd: string, env?: Record<string, string>, fallback = 'origin/main') =>
+  (
+    await safeGit(cwd, ['symbolic-ref', '--short', 'refs/remotes/origin/HEAD'], undefined, env).catch(() => fallback)
+  ).trim();
 
 // The main checkout of the repo the chat is in, also when the chat runs inside one of its worktrees.
 // Cached for a minute: build records, cards and the board ask for it on every event and poll.
@@ -144,23 +175,31 @@ const checkouts = new Map<string, { at: number; repo: Promise<string> }>();
 export function mainCheckout(cwd: string) {
   const hit = checkouts.get(cwd);
   if (hit && Date.now() - hit.at < 60_000) return hit.repo;
-  const repo = exec('git', ['-C', cwd, 'worktree', 'list', '--porcelain']).then(({ stdout }) => stdout.split('\n')[0].replace(/^worktree /, ''));
+  const repo = exec('git', ['-C', cwd, 'worktree', 'list', '--porcelain']).then(({ stdout }) =>
+    stdout.split('\n')[0].replace(/^worktree /, ''),
+  );
   repo.catch(() => checkouts.delete(cwd));
   checkouts.set(cwd, { at: Date.now(), repo });
   if (checkouts.size > 200) checkouts.delete(checkouts.keys().next().value!);
   return repo;
 }
 
-
-const mergeBase = async (cwd: string, base: string, env?: Record<string, string>) => (await safeGit(cwd, ['merge-base', base, 'HEAD'], undefined, env).catch(() => '')).trim();
+const mergeBase = async (cwd: string, base: string, env?: Record<string, string>) =>
+  (await safeGit(cwd, ['merge-base', base, 'HEAD'], undefined, env).catch(() => '')).trim();
 const PLAIN_DIFF = ['--no-ext-diff', '--no-textconv'];
 
 // The files and patch from `since` to the working tree, or to the commits in `to`. A patch over MAX_BRANCH_DIFF is left out.
 // With ws false, whitespace-only changes are left out (git diff -w).
 async function diffSince(cwd: string, since: string, to: string[] = [], env?: Record<string, string>, ws = true) {
   const flags = ws ? PLAIN_DIFF : [...PLAIN_DIFF, '-w'];
-  const [numstat, diff] = await Promise.all([safeGit(cwd, ['diff', '--numstat', ...flags, since, ...to], undefined, env), safeGit(cwd, ['diff', ...flags, since, ...to], undefined, env)]);
-  return { files: parseNumstat(numstat).map((f) => ({ path: f.path, additions: f.add, deletions: f.del })), diff: diff.length > MAX_BRANCH_DIFF ? '' : diff };
+  const [numstat, diff] = await Promise.all([
+    safeGit(cwd, ['diff', '--numstat', ...flags, since, ...to], undefined, env),
+    safeGit(cwd, ['diff', ...flags, since, ...to], undefined, env),
+  ]);
+  return {
+    files: parseNumstat(numstat).map((f) => ({ path: f.path, additions: f.add, deletions: f.del })),
+    diff: diff.length > MAX_BRANCH_DIFF ? '' : diff,
+  };
 }
 
 // A branch the user picked to compare against, when it still names a commit; null falls back to the default branch.
@@ -172,18 +211,25 @@ async function pickedBase(cwd: string, base: string | null) {
 // Local and remote branches to compare against, without origin/HEAD.
 async function branchList(cwd: string) {
   const out = await safeGit(cwd, ['for-each-ref', '--format=%(refname:short)', 'refs/heads', 'refs/remotes']);
-  return { branches: out.split('\n').filter((b) => b && !b.endsWith('/HEAD') && b !== 'origin'), base: (await defaultBase(cwd)).replace(/^origin\//, '') };
+  return {
+    branches: out.split('\n').filter((b) => b && !b.endsWith('/HEAD') && b !== 'origin'),
+    base: (await defaultBase(cwd)).replace(/^origin\//, ''),
+  };
 }
 
 // What this branch committed since it left the base (the default branch unless one is picked), for review before a PR.
 async function branchDiff(cwd: string, picked: string | null = null, ws = true, scope: string | null = null) {
-  if (scope === 'uncommitted') return { base: 'HEAD', scope, ...(await workingDiff(cwd, 'HEAD', undefined, ws)), commits: [] };
+  if (scope === 'uncommitted')
+    return { base: 'HEAD', scope, ...(await workingDiff(cwd, 'HEAD', undefined, ws)), commits: [] };
   const chosen = await pickedBase(cwd, picked);
   const base = chosen ?? (await defaultBase(cwd));
   const label = chosen ?? base.replace(/^origin\//, '');
   const since = await mergeBase(cwd, base);
   if (!since) return { base: label, files: [], diff: '', commits: [] };
-  const [diff, log] = await Promise.all([diffSince(cwd, since, ['HEAD'], undefined, ws), safeGit(cwd, ['log', `--max-count=${MAX_BRANCH_COMMITS}`, LOG_FORMAT, `${since}..HEAD`])]);
+  const [diff, log] = await Promise.all([
+    diffSince(cwd, since, ['HEAD'], undefined, ws),
+    safeGit(cwd, ['log', `--max-count=${MAX_BRANCH_COMMITS}`, LOG_FORMAT, `${since}..HEAD`]),
+  ]);
   return { base: label, ...diff, commits: parseLog(log) };
 }
 
@@ -207,7 +253,12 @@ export async function hasWork(cwd: string, env?: Record<string, string>) {
 
 // Commits and uncommitted changes against the merge base, with untracked files read through --no-index so nothing is staged.
 // Untracked files join one diff as intent-to-add entries in a copy of the index, so the worktree's own index is left as it was.
-async function withLoose<T>(cwd: string, loose: string[], env: Record<string, string> | undefined, fn: (env?: Record<string, string>) => Promise<T>) {
+async function withLoose<T>(
+  cwd: string,
+  loose: string[],
+  env: Record<string, string> | undefined,
+  fn: (env?: Record<string, string>) => Promise<T>,
+) {
   if (!loose.length) return fn(env);
   const dir = await mkdtemp(path.join(os.tmpdir(), 'review-'));
   try {
@@ -229,7 +280,9 @@ export async function reviewDiff(cwd: string, env?: Record<string, string>) {
 
 // The working tree, untracked files included, against a commit.
 async function workingDiff(cwd: string, since: string, env?: Record<string, string>, ws = true) {
-  const listed = (await safeGit(cwd, ['ls-files', '-z', '--others', '--exclude-standard'], undefined, env)).split('\0').filter(Boolean);
+  const listed = (await safeGit(cwd, ['ls-files', '-z', '--others', '--exclude-standard'], undefined, env))
+    .split('\0')
+    .filter(Boolean);
   // A pipe or socket would block the diff, and a nested repo is not a file.
   const loose: string[] = [];
   for (const p of listed) {
@@ -244,20 +297,37 @@ const LOG_FORMAT = '--format=%h%x1f%ct%x1f%s';
 
 // `git log --format=%h%x1f%ct%x1f%s` lines, newest first as git prints them.
 export function parseLog(out: string): GitCommit[] {
-  return out.split('\n').filter(Boolean).map((l) => {
-    const [hash, ct, ...subject] = l.split('\x1f');
-    return { hash, subject: subject.join('\x1f'), at: Number(ct) * 1000 };
-  });
+  return out
+    .split('\n')
+    .filter(Boolean)
+    .map((l) => {
+      const [hash, ct, ...subject] = l.split('\x1f');
+      return { hash, subject: subject.join('\x1f'), at: Number(ct) * 1000 };
+    });
 }
 
-export async function gitRoute(cwd: string, route: string, query: URLSearchParams, body: Record<string, unknown> | null) {
+export async function gitRoute(
+  cwd: string,
+  route: string,
+  query: URLSearchParams,
+  body: Record<string, unknown> | null,
+) {
   if (route === 'status') return gitStatus(cwd);
   if (route === 'branch') return branchDiff(cwd, query.get('base'), query.get('ws') !== '0', query.get('scope'));
   if (route === 'branches') return branchList(cwd);
   if (route === 'log') {
     const since = Number(query.get('since'));
-    if (!query.get('since') || !Number.isFinite(since) || since < 0) throw new Error('since must be a time in milliseconds');
-    return { commits: parseLog(await git(cwd, ['log', `--since=${new Date(since).toISOString()}`, `--max-count=${MAX_COMMITS}`, LOG_FORMAT], [0, 128])) };
+    if (!query.get('since') || !Number.isFinite(since) || since < 0)
+      throw new Error('since must be a time in milliseconds');
+    return {
+      commits: parseLog(
+        await git(
+          cwd,
+          ['log', `--since=${new Date(since).toISOString()}`, `--max-count=${MAX_COMMITS}`, LOG_FORMAT],
+          [0, 128],
+        ),
+      ),
+    };
   }
   if (route === 'show') return commitDiff(cwd, query.get('hash') ?? '', query.get('ws') !== '0');
   if (route === 'diff') return { diff: await diff(cwd, query.get('path') ?? '', query.get('staged') === 'true') };

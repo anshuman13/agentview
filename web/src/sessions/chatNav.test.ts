@@ -24,7 +24,11 @@ describe('stepChat', () => {
 
 describe('chatOrder', () => {
   it('lists waiting, pinned, then groups once each', () => {
-    const order = chatOrder([chat('w')], [chat('w'), chat('p')], [{ open: [chat('w'), chat('g1')] }, { open: [chat('g2')] }]);
+    const order = chatOrder(
+      [chat('w')],
+      [chat('w'), chat('p')],
+      [{ open: [chat('w'), chat('g1')] }, { open: [chat('g2')] }],
+    );
     expect(order).toEqual(['w', 'p', 'g1', 'g2']);
   });
 });

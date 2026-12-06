@@ -2,7 +2,15 @@ import { describe, expect, it } from 'bun:test';
 import type { Turn } from '../../chat/transcript/turns';
 import { briefHasChanges, briefState, briefTitle, doneStepsOf, lastReplyOf } from './briefLogic';
 
-const turn = (over: Partial<Turn> = {}): Turn => ({ id: 't', prompt: '', phase: false, files: [], commands: [], notes: [], ...over });
+const turn = (over: Partial<Turn> = {}): Turn => ({
+  id: 't',
+  prompt: '',
+  phase: false,
+  files: [],
+  commands: [],
+  notes: [],
+  ...over,
+});
 const reply = (text: string) => ({ id: text, text, streaming: false, at: 1 });
 
 describe('briefLogic', () => {

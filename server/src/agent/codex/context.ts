@@ -7,7 +7,13 @@ export type RolloutParts = { system: number; tools: number; memory: number; comp
 
 const AGENTS_MD = '# AGENTS.md instructions';
 
-type Item = { type?: string; role?: string; tools?: unknown; content?: Array<{ text?: string }>; encrypted_content?: string };
+type Item = {
+  type?: string;
+  role?: string;
+  tools?: unknown;
+  content?: Array<{ text?: string }>;
+  encrypted_content?: string;
+};
 
 export function rolloutParts(lines: string[]): RolloutParts {
   let base = '';
@@ -49,7 +55,8 @@ export function rolloutParts(lines: string[]): RolloutParts {
       compacted = 0;
       for (const item of (p.replacement_history ?? []) as Item[]) {
         if (take(item)) continue;
-        compacted += (item.content ?? []).reduce((n, c) => n + (c.text?.length ?? 0), 0) + (item.encrypted_content?.length ?? 0);
+        compacted +=
+          (item.content ?? []).reduce((n, c) => n + (c.text?.length ?? 0), 0) + (item.encrypted_content?.length ?? 0);
       }
     }
   }
@@ -65,7 +72,11 @@ export function postCompact(parts: RolloutParts): number | null {
   return tokens(parts.system + parts.tools + parts.memory + parts.compacted);
 }
 
-export function codexContextUsage(parts: RolloutParts | null, total: number | null | undefined, window: number | null | undefined): ContextUsage | null {
+export function codexContextUsage(
+  parts: RolloutParts | null,
+  total: number | null | undefined,
+  window: number | null | undefined,
+): ContextUsage | null {
   if (!total || !window) return null;
   let fixed = parts ? [tokens(parts.system), tokens(parts.tools), tokens(parts.memory)] : [0, 0, 0];
   const sum = fixed.reduce((a, b) => a + b, 0);

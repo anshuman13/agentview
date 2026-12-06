@@ -16,7 +16,8 @@ export function markHit(el: HTMLElement) {
   el.classList.add(HIT);
 }
 
-export const findLabel = (cur: number, count: number, earlier: number) => `${count ? `${cur + 1} of ${count}` : 'No matches'}${earlier > 0 ? ' · loaded only' : ''}`;
+export const findLabel = (cur: number, count: number, earlier: number) =>
+  `${count ? `${cur + 1} of ${count}` : 'No matches'}${earlier > 0 ? ' · loaded only' : ''}`;
 
 export type FindRequest = { sessionId: string; query: string; at: number | null; sub?: string };
 
@@ -29,7 +30,8 @@ export function requestFind(r: FindRequest, here: boolean) {
 }
 
 // A hit in a sub-chat names the chat's root, which any of its sessions matches.
-const forChat = (r: FindRequest | null, sessionId: string | null) => !!r && (r.sessionId === sessionId || r.sessionId === rootOf(sessionId));
+const forChat = (r: FindRequest | null, sessionId: string | null) =>
+  !!r && (r.sessionId === sessionId || r.sessionId === rootOf(sessionId));
 
 export const findPending = (sessionId: string | null) => forChat(pending, sessionId);
 
@@ -40,27 +42,61 @@ export function takeFind(sessionId: string | null) {
 }
 
 // The bar above the transcript: a field, the hit count, Previous and Next (Enter and Shift+Enter) and Close (Esc); Load earlier takes their place while a query has no hit and earlier events exist. `go` scrolls to a hit and returns a function that stops its retries. `start` fills the query and picks the hit nearest its time.
-export function FindBar({ events, earlier, start, go, onClose }: { events: ChatEvent[]; earlier: number; start: FindRequest | null; go: (id: string) => () => void; onClose: () => void }) {
+export function FindBar({
+  events,
+  earlier,
+  start,
+  go,
+  onClose,
+}: {
+  events: ChatEvent[];
+  earlier: number;
+  start: FindRequest | null;
+  go: (id: string) => () => void;
+  onClose: () => void;
+}) {
   const [query, setQuery] = useState(start?.query ?? '');
-  const [cur, setCur] = useState(() => (start ? findStart(events, findInChat(events, start.query, start.at), start.at) : 0));
+  const [cur, setCur] = useState(() =>
+    start ? findStart(events, findInChat(events, start.query, start.at), start.at) : 0,
+  );
   const [loading, setLoading] = useState(false);
   const input = useRef<HTMLInputElement>(null);
-  const hits = useMemo(() => findInChat(events, query, query === start?.query ? start.at : null), [events, query, start]);
+  const hits = useMemo(
+    () => findInChat(events, query, query === start?.query ? start.at : null),
+    [events, query, start],
+  );
   const at = Math.min(cur, Math.max(hits.length - 1, 0));
   const label = findLabel(at, hits.length, earlier);
   useEffect(() => input.current?.focus(), []);
   const stop = useRef(() => {});
-  const show = (to: number) => { stop.current(); stop.current = go(hits[to]); };
-  useEffect(() => () => { stop.current(); clearHit(); }, []);
-  useEffect(() => { if (hits.length) show(at); }, [query]);
+  const show = (to: number) => {
+    stop.current();
+    stop.current = go(hits[to]);
+  };
+  useEffect(
+    () => () => {
+      stop.current();
+      clearHit();
+    },
+    [],
+  );
+  useEffect(() => {
+    if (hits.length) show(at);
+  }, [query]);
   // A sidebar hit before the loaded events loads earlier pages until its time is loaded, then goes to the hit nearest it.
-  const [seeking, setSeeking] = useState(() => start != null && earlier > 0 && hitBeforeLoaded(events, start.query, start.at));
+  const [seeking, setSeeking] = useState(
+    () => start != null && earlier > 0 && hitBeforeLoaded(events, start.query, start.at),
+  );
   const failed = useRef(false);
   useEffect(() => {
     if (!seeking || loading || !start) return;
     if (!failed.current && earlier > 0 && hitBeforeLoaded(events, start.query, start.at)) {
       setLoading(true);
-      loadEarlier().then((ok) => { failed.current = !ok; }).finally(() => setLoading(false));
+      loadEarlier()
+        .then((ok) => {
+          failed.current = !ok;
+        })
+        .finally(() => setLoading(false));
       return;
     }
     setSeeking(false);
@@ -80,14 +116,43 @@ export function FindBar({ events, earlier, start, go, onClose }: { events: ChatE
       {loading && <LoadingBar label="Loading earlier messages" />}
       <label className="jb-search">
         <Icon name="search" small />
-        <TextField bare ref={input} value={query} placeholder="Find in chat" aria-label="Find in chat" onChange={(e) => { setQuery(e.target.value); setCur(0); }} onKeyDown={(e) => {
-          if (e.key === 'Escape') { e.stopPropagation(); onClose(); }
-          else if (e.key === 'Enter') { e.preventDefault(); step(e.shiftKey ? -1 : 1); }
-        }} />
+        <TextField
+          bare
+          ref={input}
+          value={query}
+          placeholder="Find in chat"
+          aria-label="Find in chat"
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setCur(0);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') {
+              e.stopPropagation();
+              onClose();
+            } else if (e.key === 'Enter') {
+              e.preventDefault();
+              step(e.shiftKey ? -1 : 1);
+            }
+          }}
+        />
       </label>
-      {query.trim().length >= 2 && <Tooltip text={label}><span className="muted small tr-find-count">{label}</span></Tooltip>}
+      {query.trim().length >= 2 && (
+        <Tooltip text={label}>
+          <span className="muted small tr-find-count">{label}</span>
+        </Tooltip>
+      )}
       {query.trim().length >= 2 && !hits.length && earlier > 0 ? (
-        <Button small disabled={loading} onClick={() => { setLoading(true); loadEarlier().finally(() => setLoading(false)); }}>Load earlier</Button>
+        <Button
+          small
+          disabled={loading}
+          onClick={() => {
+            setLoading(true);
+            loadEarlier().finally(() => setLoading(false));
+          }}
+        >
+          Load earlier
+        </Button>
       ) : (
         <>
           <IconButton icon="arrow-up" label="Previous match" disabled={!hits.length} onClick={() => step(-1)} />

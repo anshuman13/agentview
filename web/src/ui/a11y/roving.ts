@@ -2,12 +2,25 @@ import { useCallback, type KeyboardEvent, type RefObject } from 'react';
 
 export type Orientation = 'vertical' | 'horizontal' | 'both';
 
-const NEXT: Record<Orientation, string[]> = { vertical: ['ArrowDown'], horizontal: ['ArrowRight'], both: ['ArrowDown', 'ArrowRight'] };
-const PREV: Record<Orientation, string[]> = { vertical: ['ArrowUp'], horizontal: ['ArrowLeft'], both: ['ArrowUp', 'ArrowLeft'] };
+const NEXT: Record<Orientation, string[]> = {
+  vertical: ['ArrowDown'],
+  horizontal: ['ArrowRight'],
+  both: ['ArrowDown', 'ArrowRight'],
+};
+const PREV: Record<Orientation, string[]> = {
+  vertical: ['ArrowUp'],
+  horizontal: ['ArrowLeft'],
+  both: ['ArrowUp', 'ArrowLeft'],
+};
 
 // The index a key moves to among `count` items from `at` (-1 for none), or -1 when the key does not move.
 // Arrows wrap unless `wrap` is false, where they stop at the ends; Home and End jump to the ends.
-export function rovingNext(key: string, at: number, count: number, { orientation = 'vertical', wrap = true }: { orientation?: Orientation; wrap?: boolean } = {}): number {
+export function rovingNext(
+  key: string,
+  at: number,
+  count: number,
+  { orientation = 'vertical', wrap = true }: { orientation?: Orientation; wrap?: boolean } = {},
+): number {
   if (count <= 0) return -1;
   if (key === 'Home') return 0;
   if (key === 'End') return count - 1;
@@ -19,14 +32,24 @@ export function rovingNext(key: string, at: number, count: number, { orientation
 }
 
 // Arrow, Home and End keys move focus among the items in `box` matching `selector`.
-export function useRovingFocus(box: RefObject<HTMLElement | null>, selector: string, opts: { orientation?: Orientation; wrap?: boolean } = {}) {
+export function useRovingFocus(
+  box: RefObject<HTMLElement | null>,
+  selector: string,
+  opts: { orientation?: Orientation; wrap?: boolean } = {},
+) {
   const { orientation, wrap } = opts;
-  return useCallback((e: KeyboardEvent) => {
-    const items = [...(box.current?.querySelectorAll<HTMLElement>(selector) ?? [])];
-    const next = rovingNext(e.key, items.indexOf(document.activeElement as HTMLElement), items.length, { orientation, wrap });
-    if (next < 0) return false;
-    e.preventDefault();
-    items[next].focus();
-    return true;
-  }, [box, selector, orientation, wrap]);
+  return useCallback(
+    (e: KeyboardEvent) => {
+      const items = [...(box.current?.querySelectorAll<HTMLElement>(selector) ?? [])];
+      const next = rovingNext(e.key, items.indexOf(document.activeElement as HTMLElement), items.length, {
+        orientation,
+        wrap,
+      });
+      if (next < 0) return false;
+      e.preventDefault();
+      items[next].focus();
+      return true;
+    },
+    [box, selector, orientation, wrap],
+  );
 }

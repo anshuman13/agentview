@@ -23,7 +23,8 @@ async function loaded(file = 'hooks.json') {
   Object.assign(s, { hooks: new Hooks(s, path.join(dir, file)) });
   await s.hooks.load();
   const handle = (s.driver as unknown as { handle: (m: unknown) => void }).handle.bind(s.driver);
-  const result = (uuid: string) => handle({ type: 'result', subtype: 'success', uuid, result: 'done', total_cost_usd: 0 });
+  const result = (uuid: string) =>
+    handle({ type: 'result', subtype: 'success', uuid, result: 'done', total_cost_usd: 0 });
   return { s, send, result };
 }
 

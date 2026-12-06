@@ -13,9 +13,15 @@ export class Guard extends Component<{ children: ReactNode; retry?: boolean }, {
     if (!this.state.error) return this.props.children;
     return (
       <div className="cd-empty">
-        <p>{this.props.retry ? 'This page hit an error' : 'AgentView hit an error'}: {this.state.error}</p>
+        <p>
+          {this.props.retry ? 'This page hit an error' : 'AgentView hit an error'}: {this.state.error}
+        </p>
         {view.skew && <p>{view.skew}</p>}
-        {this.props.retry ? <Button onClick={() => this.setState({ error: null })}>Retry</Button> : <Button onClick={() => location.reload()}>Reload</Button>}
+        {this.props.retry ? (
+          <Button onClick={() => this.setState({ error: null })}>Retry</Button>
+        ) : (
+          <Button onClick={() => location.reload()}>Reload</Button>
+        )}
       </div>
     );
   }

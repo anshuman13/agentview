@@ -53,14 +53,28 @@ describe('poll health fields', () => {
   });
   afterEach(() => Object.assign(SCANNERS, saved));
 
-  const call = async (route: string, since: number, opts: { changes?: unknown[]; full?: unknown; query?: string } = {}) => {
+  const call = async (
+    route: string,
+    since: number,
+    opts: { changes?: unknown[]; full?: unknown; query?: string } = {},
+  ) => {
     const res = new Reply();
-    const req = new Request('http://x', { method: 'POST', body: JSON.stringify({ since, changes: opts.changes, full: opts.full }) });
+    const req = new Request('http://x', {
+      method: 'POST',
+      body: JSON.stringify({ since, changes: opts.changes, full: opts.full }),
+    });
     const url = new URL(`http://x/changes?since=${since}${opts.query ?? ''}`);
     await syncRoutes[route]({ req, res, url, getDb: () => db, device: 'd' } as never);
     return (await res.response).json() as any;
   };
-  const row = { table: 'items', id: 'a', profile: 'work', updated_at: 1, fields: { title: 'A' }, field_times: { title: 1 } };
+  const row = {
+    table: 'items',
+    id: 'a',
+    profile: 'work',
+    updated_at: 1,
+    fields: { title: 'A' },
+    field_times: { title: 1 },
+  };
 
   it('omits paused and scans on an idle poll without running setUp', async () => {
     const head = (await call('GET /changes', 0)).version;
@@ -76,7 +90,12 @@ describe('poll health fields', () => {
     await call('POST /sync', 0, { changes: [row] });
     const head = (await call('GET /changes', 0)).version;
     const bad = { ...row, table: 'nope' };
-    const replies = [await call('GET /changes', 0), await call('POST /sync', head, { changes: [bad] }), await call('GET /changes', head, { query: '&full=1' }), await call('POST /sync', head, { changes: [], full: true })];
+    const replies = [
+      await call('GET /changes', 0),
+      await call('POST /sync', head, { changes: [bad] }),
+      await call('GET /changes', head, { query: '&full=1' }),
+      await call('POST /sync', head, { changes: [], full: true }),
+    ];
     for (const r of replies) {
       expect(r.paused).toBeArray();
       expect(r.scans).toBeArray();

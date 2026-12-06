@@ -14,8 +14,11 @@ export const PROFILE_PORT = 9333;
 export const ownProfile = () => existsSync(PROFILE);
 
 // The Playwright MCP server that drives this Chrome, for chats and hub jobs.
-export const ownChromeMcp = () => ({ type: 'stdio' as const, command: 'npx', args: ['-y', '@playwright/mcp@latest', '--cdp-endpoint', `http://127.0.0.1:${PROFILE_PORT}`] });
-
+export const ownChromeMcp = () => ({
+  type: 'stdio' as const,
+  command: 'npx',
+  args: ['-y', '@playwright/mcp@latest', '--cdp-endpoint', `http://127.0.0.1:${PROFILE_PORT}`],
+});
 
 export async function endpoint() {
   if (CDP) return CDP;
@@ -42,16 +45,26 @@ export async function endpoint() {
 export function chromeRunning() {
   if (process.platform !== 'darwin') return Promise.resolve(true);
   const args = ownProfile() ? ['-f', `--user-data-dir=${PROFILE}`] : ['-x', 'Google Chrome'];
-  return exec('pgrep', args).then(() => true, () => false);
+  return exec('pgrep', args).then(
+    () => true,
+    () => false,
+  );
 }
 
-export const openMac = (label: string, args: string[]) => void exec('open', args).catch((err) => console.error(`${label}:`, err.message));
+export const openMac = (label: string, args: string[]) =>
+  void exec('open', args).catch((err) => console.error(`${label}:`, err.message));
 
 export function launchProfile(...urls: string[]) {
   const args = [
-    '-na', 'Google Chrome', '--args', `--user-data-dir=${PROFILE}`, `--remote-debugging-port=${PROFILE_PORT}`,
-    '--no-first-run', '--no-default-browser-check',
-    '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding',
+    '-na',
+    'Google Chrome',
+    '--args',
+    `--user-data-dir=${PROFILE}`,
+    `--remote-debugging-port=${PROFILE_PORT}`,
+    '--no-first-run',
+    '--no-default-browser-check',
+    '--disable-backgrounding-occluded-windows',
+    '--disable-renderer-backgrounding',
     ...urls,
   ];
   openMac('chrome profile', args);
@@ -78,7 +91,8 @@ export async function relayStatus(err: unknown) {
 // Reads why a WebSocket to Chrome failed from the client's error message, which names the HTTP status it got.
 export async function failure(err: Error) {
   if (/ECONNREFUSED|Failed to connect/.test(err.message)) return refused();
-  for (const [reason, status] of Object.entries(REASON_STATUS)) if (new RegExp(`\\b${status}\\b`).test(err.message)) return reason as Reason;
+  for (const [reason, status] of Object.entries(REASON_STATUS))
+    if (new RegExp(`\\b${status}\\b`).test(err.message)) return reason as Reason;
   if (/handshake has timed out/i.test(err.message)) return 'timeout';
   return err.message;
 }

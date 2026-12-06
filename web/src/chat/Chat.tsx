@@ -36,7 +36,10 @@ function onCopy(e: MouseEvent<HTMLDivElement>) {
   if (!btn) return;
   const code = btn.closest('.md-code')?.querySelector('code')?.textContent ?? '';
   if (btn.dataset.run !== undefined) return void runInTerminal(code.trim()).catch(() => notice('Terminal unavailable'));
-  void copyToClipboard(code).then(() => flashCopied(btn), () => notice('Copy failed'));
+  void copyToClipboard(code).then(
+    () => flashCopied(btn),
+    () => notice('Copy failed'),
+  );
 }
 
 function enhance(el: HTMLElement) {
@@ -70,7 +73,19 @@ const Block = memo(
   (a, b) => a.token.raw === b.token.raw && a.fade === b.fade,
 );
 
-export function Markdown({ text, id, files = true, fade, fresh }: { text: string; id?: string; files?: boolean; fade?: boolean; fresh?: boolean }) {
+export function Markdown({
+  text,
+  id,
+  files = true,
+  fade,
+  fresh,
+}: {
+  text: string;
+  id?: string;
+  files?: boolean;
+  fade?: boolean;
+  fresh?: boolean;
+}) {
   const m = useMd();
   const born = useRef(fresh);
   const [menu, setMenu] = useState<MenuPoint | null>(null);
@@ -80,7 +95,9 @@ export function Markdown({ text, id, files = true, fade, fresh }: { text: string
     e.preventDefault();
     setMenu({ path: link.dataset.open!, x: e.clientX, y: e.clientY });
   };
-  const copyMenu = menu && <CopyPathMenu path={menu.path} cwd={getState().session.cwd} at={menu} onClose={() => setMenu(null)} />;
+  const copyMenu = menu && (
+    <CopyPathMenu path={menu.path} cwd={getState().session.cwd} at={menu} onClose={() => setMenu(null)} />
+  );
   const html = useMemo(() => {
     if (!m || !id) return null;
     const key = mdKey(id, text);
@@ -99,10 +116,48 @@ export function Markdown({ text, id, files = true, fade, fresh }: { text: string
   const box = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => (box.current && !blocks ? enhance(box.current) : undefined), [m, files, html, blocks, text]);
   if (!m) return <div className="md md-plain">{text}</div>;
-  if (!files) return <div ref={box} className="md" onClick={onCopy} dangerouslySetInnerHTML={{ __html: m.mdNoFiles.parse(text, { async: false }) as string }} />;
+  if (!files)
+    return (
+      <div
+        ref={box}
+        className="md"
+        onClick={onCopy}
+        dangerouslySetInnerHTML={{ __html: m.mdNoFiles.parse(text, { async: false }) as string }}
+      />
+    );
   let body;
-  if (html !== null) body = <div ref={box} className="md" onClick={onCopy} onContextMenu={onMenu} dangerouslySetInnerHTML={{ __html: html }} />;
-  else if (!blocks) body = <div ref={box} className="md" onClick={onCopy} onContextMenu={onMenu} dangerouslySetInnerHTML={{ __html: m.md.parse(text, { async: false }) as string }} />;
-  else body = <div className="md" onClick={onCopy} onContextMenu={onMenu}>{blocks.map((t, i) => <Block key={i} m={m} token={t} fade={fade} fresh={i >= seen.current!} />)}</div>;
-  return <>{body}{copyMenu}</>;
+  if (html !== null)
+    body = (
+      <div
+        ref={box}
+        className="md"
+        onClick={onCopy}
+        onContextMenu={onMenu}
+        dangerouslySetInnerHTML={{ __html: html }}
+      />
+    );
+  else if (!blocks)
+    body = (
+      <div
+        ref={box}
+        className="md"
+        onClick={onCopy}
+        onContextMenu={onMenu}
+        dangerouslySetInnerHTML={{ __html: m.md.parse(text, { async: false }) as string }}
+      />
+    );
+  else
+    body = (
+      <div className="md" onClick={onCopy} onContextMenu={onMenu}>
+        {blocks.map((t, i) => (
+          <Block key={i} m={m} token={t} fade={fade} fresh={i >= seen.current!} />
+        ))}
+      </div>
+    );
+  return (
+    <>
+      {body}
+      {copyMenu}
+    </>
+  );
 }

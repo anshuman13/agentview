@@ -40,9 +40,21 @@ export function AddAction({ m }: { m: Meeting }) {
     setText('');
   };
   return (
-    <form className="mt-add" onSubmit={(e) => { e.preventDefault(); add(); }}>
+    <form
+      className="mt-add"
+      onSubmit={(e) => {
+        e.preventDefault();
+        add();
+      }}
+    >
       <Icon name="add" small />
-      <TextField bare value={text} placeholder="Add an action, like “send the slides friday”" aria-label="Add an action" onChange={(e) => setText(e.target.value)} />
+      <TextField
+        bare
+        value={text}
+        placeholder="Add an action, like “send the slides friday”"
+        aria-label="Add an action"
+        onChange={(e) => setText(e.target.value)}
+      />
       <Voice onText={dictate} />
     </form>
   );
@@ -67,8 +79,14 @@ export function StateLine({ m, now }: { m: Meeting; now: number }) {
   return (
     <div className={`mt-state ${state}`}>
       <span>{parts.join(' · ')}</span>
-      {(state === 'waiting' || state === 'missing') && <TranscriptButton m={m} label={state === 'missing' ? 'Retry' : 'Read now'} />}
-      {state === 'missing' && <Button small title="Nothing to add for this meeting" onClick={() => dismissTranscript(store, m)}>Dismiss</Button>}
+      {(state === 'waiting' || state === 'missing') && (
+        <TranscriptButton m={m} label={state === 'missing' ? 'Retry' : 'Read now'} />
+      )}
+      {state === 'missing' && (
+        <Button small title="Nothing to add for this meeting" onClick={() => dismissTranscript(store, m)}>
+          Dismiss
+        </Button>
+      )}
     </div>
   );
 }
@@ -77,10 +95,22 @@ export function Notes({ m, editing, setEditing }: { m: Meeting; editing: boolean
   const [fresh] = useState(!m.notes);
   const box = useRef<HTMLDivElement>(null);
   useEffect(clearNotesFocus, []);
-  useEffect(() => { if (editing) box.current?.querySelector('textarea')?.focus(); }, [editing]);
-  if (!m.notes && !editing) return <Pressable className="mt-pending mt-add-notes" onClick={() => setEditing(true)}><Icon name="add" small /> Add notes</Pressable>;
+  useEffect(() => {
+    if (editing) box.current?.querySelector('textarea')?.focus();
+  }, [editing]);
+  if (!m.notes && !editing)
+    return (
+      <Pressable className="mt-pending mt-add-notes" onClick={() => setEditing(true)}>
+        <Icon name="add" small /> Add notes
+      </Pressable>
+    );
   return (
-    <div ref={box} onBlur={(e) => { if (e.target instanceof HTMLTextAreaElement && !e.target.value) setEditing(false); }}>
+    <div
+      ref={box}
+      onBlur={(e) => {
+        if (e.target instanceof HTMLTextAreaElement && !e.target.value) setEditing(false);
+      }}
+    >
       <MeetingNotes key={rowKey(m)} m={m} templates={fresh} />
     </div>
   );
@@ -89,18 +119,28 @@ export function Notes({ m, editing, setEditing }: { m: Meeting; editing: boolean
 export function NoteActions({ m, all }: { m: Meeting; all: ItemRow[] }) {
   const store = useAssistantStore();
   const [busy, setBusy] = useState(false);
-  const lines = unmadeActions(m.notes ?? '', all.filter((r) => r.status === 'open' || r.status === 'done').map((r) => shownTitle(r)), titleOf);
+  const lines = unmadeActions(
+    m.notes ?? '',
+    all.filter((r) => r.status === 'open' || r.status === 'done').map((r) => shownTitle(r)),
+    titleOf,
+  );
   if (!lines.length) return null;
   const make = async () => {
     setBusy(true);
     try {
       const rows = (await Promise.all(lines.map((t) => captureAction(store, m, t)))).filter((r) => r !== null);
-      toast(lines.length === 1 ? 'Added 1 action' : `Added ${lines.length} actions`, { undo: () => rows.forEach((r) => void store.update(r, { deleted: 1 })) });
+      toast(lines.length === 1 ? 'Added 1 action' : `Added ${lines.length} actions`, {
+        undo: () => rows.forEach((r) => void store.update(r, { deleted: 1 })),
+      });
     } finally {
       setBusy(false);
     }
   };
-  return <Button small disabled={busy} onClick={() => void make()}>{lines.length === 1 ? 'Add 1 action' : `Add ${lines.length} actions`}</Button>;
+  return (
+    <Button small disabled={busy} onClick={() => void make()}>
+      {lines.length === 1 ? 'Add 1 action' : `Add ${lines.length} actions`}
+    </Button>
+  );
 }
 
 type MenuProps = { m: Meeting; all: ItemRow[]; state: string; deleteNotes: () => void };
@@ -113,16 +153,79 @@ export function MeetingMenu({ m, all, state, deleteNotes }: MenuProps) {
   const copyable = hasContent(m, all);
   const canRead = state === 'done' && readable(m);
   return (
-    <span className="mt-more"><IconButton ref={more} icon="kebab-horizontal" label="More" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)} />
+    <span className="mt-more">
+      <IconButton
+        ref={more}
+        icon="kebab-horizontal"
+        label="More"
+        aria-haspopup="menu"
+        aria-expanded={menu}
+        onClick={() => setMenu(!menu)}
+      />
       {menu && (
         <Menu trigger={more} onClose={() => setMenu(false)}>
-          {link && <MenuItem icon="calendar" href={link} onClick={() => setMenu(false)}>Open calendar</MenuItem>}
-          {copyable && <MenuItem icon="mail" onClick={() => { setMenu(false); copyText(followUpText(m, all), 'Follow-up copied'); }}>Copy follow-up</MenuItem>}
-          {copyable && <MenuItem icon="copy" onClick={() => { setMenu(false); copyText(toMarkdown(m, all), 'Meeting copied'); }}>Copy as Markdown</MenuItem>}
-          <MenuItem icon="sparkle" onClick={() => { setMenu(false); ask(meetingAsk(m, all, Date.now()), m.profile); }}>Ask Claude</MenuItem>
-          {canRead && <MenuItem icon={reading ? 'loading' : 'sync'} spin={reading} disabled={reading} onClick={() => { setMenu(false); void read(); }}>{reading ? 'Reading' : 'Read again'}</MenuItem>}
+          {link && (
+            <MenuItem icon="calendar" href={link} onClick={() => setMenu(false)}>
+              Open calendar
+            </MenuItem>
+          )}
+          {copyable && (
+            <MenuItem
+              icon="mail"
+              onClick={() => {
+                setMenu(false);
+                copyText(followUpText(m, all), 'Follow-up copied');
+              }}
+            >
+              Copy follow-up
+            </MenuItem>
+          )}
+          {copyable && (
+            <MenuItem
+              icon="copy"
+              onClick={() => {
+                setMenu(false);
+                copyText(toMarkdown(m, all), 'Meeting copied');
+              }}
+            >
+              Copy as Markdown
+            </MenuItem>
+          )}
+          <MenuItem
+            icon="sparkle"
+            onClick={() => {
+              setMenu(false);
+              ask(meetingAsk(m, all, Date.now()), m.profile);
+            }}
+          >
+            Ask Claude
+          </MenuItem>
+          {canRead && (
+            <MenuItem
+              icon={reading ? 'loading' : 'sync'}
+              spin={reading}
+              disabled={reading}
+              onClick={() => {
+                setMenu(false);
+                void read();
+              }}
+            >
+              {reading ? 'Reading' : 'Read again'}
+            </MenuItem>
+          )}
           {m.notes && <MenuSeparator />}
-          {m.notes && <MenuItem icon="trash" danger onClick={() => { setMenu(false); deleteNotes(); }}>Delete notes</MenuItem>}
+          {m.notes && (
+            <MenuItem
+              icon="trash"
+              danger
+              onClick={() => {
+                setMenu(false);
+                deleteNotes();
+              }}
+            >
+              Delete notes
+            </MenuItem>
+          )}
         </Menu>
       )}
     </span>
@@ -143,26 +246,82 @@ type MoreProps = {
   talkers: number;
 };
 
-export function MeetingMore({ m, all, state, prior, family, people, decisions, others, count, transcript, talkers }: MoreProps) {
+export function MeetingMore({
+  m,
+  all,
+  state,
+  prior,
+  family,
+  people,
+  decisions,
+  others,
+  count,
+  transcript,
+  talkers,
+}: MoreProps) {
   const by = (st: string) => all.filter((r) => r.status === st);
   return (
     <>
       <AddAction m={m} />
-      <Fold id="meeting-context" title="Context" count={(talkers ? 1 : 0) + (prior.length ? 1 : 0) + (family.length >= 2 ? 1 : 0) + (people.length ? 1 : 0)}>
-        {transcript?.text && <TalkTime text={transcript.text} actions={all.filter((r) => r.status !== 'dismissed').length} decisions={decisions.length} />}
+      <Fold
+        id="meeting-context"
+        title="Context"
+        count={(talkers ? 1 : 0) + (prior.length ? 1 : 0) + (family.length >= 2 ? 1 : 0) + (people.length ? 1 : 0)}
+      >
+        {transcript?.text && (
+          <TalkTime
+            text={transcript.text}
+            actions={all.filter((r) => r.status !== 'dismissed').length}
+            decisions={decisions.length}
+          />
+        )}
         <Series m={m} prior={prior} />
-        {family.length >= 2 && <div className="mt-chips"><Button small title="Open the whole series" onClick={() => openSeries(m)}>{family[0].title} · {family.length}</Button></div>}
-        {people.length > 0 && <div className="mt-people"><span>{people.slice(0, 3).map((p, i) => <span key={p}>{i > 0 && ', '}<Pressable className="mt-person" onClick={() => setView({ person: p })}>{displayName(p)}</Pressable></span>)}{people.length > 3 ? ` and ${people.length - 3} more` : ''}</span></div>}
+        {family.length >= 2 && (
+          <div className="mt-chips">
+            <Button small title="Open the whole series" onClick={() => openSeries(m)}>
+              {family[0].title} · {family.length}
+            </Button>
+          </div>
+        )}
+        {people.length > 0 && (
+          <div className="mt-people">
+            <span>
+              {people.slice(0, 3).map((p, i) => (
+                <span key={p}>
+                  {i > 0 && ', '}
+                  <Pressable className="mt-person" onClick={() => setView({ person: p })}>
+                    {displayName(p)}
+                  </Pressable>
+                </span>
+              ))}
+              {people.length > 3 ? ` and ${people.length - 3} more` : ''}
+            </span>
+          </div>
+        )}
       </Fold>
 
       <Fold id="meeting-unassigned" remember={false} title="Unassigned" count={count.unassigned}>
-        <div className="mt-tasks">{by('unassigned').map((r) => <ActionRow key={r.profile + r.id} row={r} meeting={m} />)}</div>
+        <div className="mt-tasks">
+          {by('unassigned').map((r) => (
+            <ActionRow key={r.profile + r.id} row={r} meeting={m} />
+          ))}
+        </div>
       </Fold>
       <Fold id="meeting-others" remember={false} title="Others took" count={others.length}>
-        <ul className="mt-others">{others.map((o, i) => <li key={i}><b>{o.who}</b> {o.what}</li>)}</ul>
+        <ul className="mt-others">
+          {others.map((o, i) => (
+            <li key={i}>
+              <b>{o.who}</b> {o.what}
+            </li>
+          ))}
+        </ul>
       </Fold>
       <Fold id="meeting-not-mine" remember={false} title="Not mine" count={count.dismissed}>
-        <div className="mt-tasks">{by('dismissed').map((r) => <ActionRow key={r.profile + r.id} row={r} meeting={m} />)}</div>
+        <div className="mt-tasks">
+          {by('dismissed').map((r) => (
+            <ActionRow key={r.profile + r.id} row={r} meeting={m} />
+          ))}
+        </div>
       </Fold>
       {state === 'done' && <Transcript key={rowKey(m)} at={rowKey(m)} got={transcript} />}
       <AskBar placeholder="Ask about this meeting" onAsk={(q) => ask(meetingAskText(q, m, all), m.profile)} />

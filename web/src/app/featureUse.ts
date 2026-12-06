@@ -5,5 +5,10 @@ import { postFeatureUse } from './featureUseApi';
 // One fire-and-forget POST per user action; nothing is sent while the setting is off, and a failure is dropped.
 export function track(id: string) {
   if (!appSettings.get().featureUse || !FEATURE_IDS.has(id)) return;
-  postFeatureUse(id).then((r) => { if (!r.recorded) appSettings.patch({ featureUse: false }); }, () => {});
+  postFeatureUse(id).then(
+    (r) => {
+      if (!r.recorded) appSettings.patch({ featureUse: false });
+    },
+    () => {},
+  );
 }

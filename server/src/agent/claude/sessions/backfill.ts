@@ -34,7 +34,9 @@ async function fileRows(file: string) {
 
 // Reads every transcript once, one file at a time; message ids already stored are skipped.
 export async function backfill(root = path.join(CLAUDE_DIR, 'projects')) {
-  const files = (await readdir(root, { recursive: true }).catch(() => [] as string[])).filter((f) => f.endsWith('.jsonl')).sort();
+  const files = (await readdir(root, { recursive: true }).catch(() => [] as string[]))
+    .filter((f) => f.endsWith('.jsonl'))
+    .sort();
   let added = 0;
   for (const f of files) {
     try {

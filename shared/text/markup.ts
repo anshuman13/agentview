@@ -31,10 +31,13 @@ export function markOps(marks: Mark[], w: number, h: number): MarkOp[] {
   const size = Math.max(12, Math.round(side / 28));
   return marks.flatMap((m): MarkOp[] => {
     const color = markHex(m.c);
-    if (m.t === 'pen') return m.pts.length < 4 ? [] : [{ t: 'pen', color, width, pts: m.pts.map((v, i) => r1(v * (i % 2 ? h : w))) }];
+    if (m.t === 'pen')
+      return m.pts.length < 4 ? [] : [{ t: 'pen', color, width, pts: m.pts.map((v, i) => r1(v * (i % 2 ? h : w))) }];
     if (m.t === 'box') {
-      const x = r1(Math.min(m.x0, m.x1) * w), y = r1(Math.min(m.y0, m.y1) * h);
-      const bw = r1(Math.abs(m.x1 - m.x0) * w), bh = r1(Math.abs(m.y1 - m.y0) * h);
+      const x = r1(Math.min(m.x0, m.x1) * w),
+        y = r1(Math.min(m.y0, m.y1) * h);
+      const bw = r1(Math.abs(m.x1 - m.x0) * w),
+        bh = r1(Math.abs(m.y1 - m.y0) * h);
       return bw < 2 && bh < 2 ? [] : [{ t: 'box', color, width, x, y, w: bw, h: bh }];
     }
     const text = m.text.trim();

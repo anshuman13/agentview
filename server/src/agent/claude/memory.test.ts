@@ -1,4 +1,14 @@
-import { existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdtempSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  utimesSync,
+  writeFileSync,
+} from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'bun:test';
@@ -17,7 +27,10 @@ describe('chatMemory', () => {
     mkdirSync(mem, { recursive: true });
     writeFileSync(path.join(cwd, 'CLAUDE.md'), '# Repo\n');
     writeFileSync(path.join(mem, 'MEMORY.md'), '- [Git](git.md)\n');
-    writeFileSync(path.join(mem, 'git.md'), '---\nname: git-workflow\ndescription: "push after rebase"\n---\n\nAlways rebase.\n');
+    writeFileSync(
+      path.join(mem, 'git.md'),
+      '---\nname: git-workflow\ndescription: "push after rebase"\n---\n\nAlways rebase.\n',
+    );
     const linked = path.join(root, 'linked');
     mkdirSync(linked);
     symlinkSync(path.join(account, 'projects'), path.join(linked, 'projects'));
@@ -46,21 +59,32 @@ describe('chatMemory', () => {
     writeFileSync(path.join(outside, 'secret.md'), 'secret');
     symlinkSync(path.join(outside, 'secret.md'), path.join(mem, 'link.md'));
     const list = () => chatMemory(cwd, [account]);
-    const reset = () => writeFileSync(git, '---\nname: git-workflow\ndescription: "push after rebase"\n---\n\nAlways rebase.\n');
+    const reset = () =>
+      writeFileSync(git, '---\nname: git-workflow\ndescription: "push after rebase"\n---\n\nAlways rebase.\n');
 
     it('flags only memory files under the cap as editable', async () => {
       reset();
       const flags = Object.fromEntries((await list()).map((f) => [path.basename(f.path), f.editable]));
-      expect(flags).toEqual({ 'CLAUDE.md': false, 'MEMORY.md': true, 'git.md': true, 'big.md': false, 'link.md': false });
+      expect(flags).toEqual({
+        'CLAUDE.md': false,
+        'MEMORY.md': true,
+        'git.md': true,
+        'big.md': false,
+        'link.md': false,
+      });
     });
 
     it('keeps the front matter, returns the previous body and undo restores it', async () => {
       reset();
       const { previous } = await saveMemory(await list(), git, 'Always merge.');
       expect(previous).toBe('Always rebase.');
-      expect(readFileSync(git, 'utf8')).toBe('---\nname: git-workflow\ndescription: "push after rebase"\n---\n\nAlways merge.\n');
+      expect(readFileSync(git, 'utf8')).toBe(
+        '---\nname: git-workflow\ndescription: "push after rebase"\n---\n\nAlways merge.\n',
+      );
       await saveMemory(await list(), git, previous);
-      expect(readFileSync(git, 'utf8')).toBe('---\nname: git-workflow\ndescription: "push after rebase"\n---\n\nAlways rebase.\n');
+      expect(readFileSync(git, 'utf8')).toBe(
+        '---\nname: git-workflow\ndescription: "push after rebase"\n---\n\nAlways rebase.\n',
+      );
     });
 
     it('leaves no temp file in the folder after a save', async () => {
@@ -76,7 +100,13 @@ describe('chatMemory', () => {
 
     it('refuses instruction files, files over the cap, non-md files and paths not in the list', async () => {
       const files = await list();
-      for (const p of [path.join(cwd, 'CLAUDE.md'), path.join(account, 'CLAUDE.md'), path.join(mem, 'big.md'), path.join(mem, 'notes.txt'), path.join(mem, 'missing.md')]) {
+      for (const p of [
+        path.join(cwd, 'CLAUDE.md'),
+        path.join(account, 'CLAUDE.md'),
+        path.join(mem, 'big.md'),
+        path.join(mem, 'notes.txt'),
+        path.join(mem, 'missing.md'),
+      ]) {
         await expect(saveMemory(files, p, 'changed')).rejects.toThrow();
       }
       expect(readFileSync(path.join(cwd, 'CLAUDE.md'), 'utf8')).toBe('# Repo\n');
@@ -85,7 +115,9 @@ describe('chatMemory', () => {
 
     it('refuses traversal and symlinks out of the memory folder', async () => {
       const files = await list();
-      await expect(saveMemory(files, path.join(mem, '..', '..', '..', '..', 'outside', 'secret.md'), 'changed')).rejects.toThrow();
+      await expect(
+        saveMemory(files, path.join(mem, '..', '..', '..', '..', 'outside', 'secret.md'), 'changed'),
+      ).rejects.toThrow();
       await expect(saveMemory(files, path.join(mem, 'link.md'), 'changed')).rejects.toThrow();
       expect(readFileSync(path.join(outside, 'secret.md'), 'utf8')).toBe('secret');
     });
@@ -94,7 +126,13 @@ describe('chatMemory', () => {
       const stray = path.join(root, 'stray', 'memory');
       mkdirSync(stray, { recursive: true });
       writeFileSync(path.join(stray, 'a.md'), 'a');
-      await expect(saveMemory([{ path: path.join(stray, 'a.md'), name: 'a', description: '', text: 'a', editable: true, at: 0 }], path.join(stray, 'a.md'), 'changed')).rejects.toThrow();
+      await expect(
+        saveMemory(
+          [{ path: path.join(stray, 'a.md'), name: 'a', description: '', text: 'a', editable: true, at: 0 }],
+          path.join(stray, 'a.md'),
+          'changed',
+        ),
+      ).rejects.toThrow();
       expect(readFileSync(path.join(stray, 'a.md'), 'utf8')).toBe('a');
     });
 
@@ -134,7 +172,9 @@ describe('chatMemory', () => {
       expect(readFileSync(index, 'utf8')).toBe('- [Tests](tests.md)\n');
       await restoreMemory(memoryDirs(cwd, [account]), git, removed.raw, removed.lines);
       expect(readFileSync(git, 'utf8')).toBe(raw);
-      expect(readFileSync(index, 'utf8')).toBe('- [Tests](tests.md)\n- [Git](git.md) - push after rebase\n- [Git again](./git.md)\n');
+      expect(readFileSync(index, 'utf8')).toBe(
+        '- [Tests](tests.md)\n- [Git](git.md) - push after rebase\n- [Git again](./git.md)\n',
+      );
       expect(readdirSync(mem).filter((n) => n.endsWith('.tmp'))).toEqual([]);
     });
 
@@ -149,7 +189,14 @@ describe('chatMemory', () => {
     it('refuses MEMORY.md, instruction files, non-md files, unlisted paths, traversal and symlinks', async () => {
       reset();
       const files = await list();
-      const tries = [index, path.join(cwd, 'CLAUDE.md'), path.join(mem, 'notes.txt'), path.join(mem, 'missing.md'), path.join(mem, '..', '..', '..', '..', 'move-outside', 'secret.md'), path.join(mem, 'link.md')];
+      const tries = [
+        index,
+        path.join(cwd, 'CLAUDE.md'),
+        path.join(mem, 'notes.txt'),
+        path.join(mem, 'missing.md'),
+        path.join(mem, '..', '..', '..', '..', 'move-outside', 'secret.md'),
+        path.join(mem, 'link.md'),
+      ];
       for (const p of tries) await expect(removeMemory(files, p)).rejects.toThrow();
       expect(readFileSync(index, 'utf8')).toBe(indexText);
       expect(readFileSync(path.join(cwd, 'CLAUDE.md'), 'utf8')).toBe('# Repo\n');
@@ -187,6 +234,10 @@ describe('chatMemory', () => {
   });
 
   it('claudeInstructionFiles lists the repo file first, then each account once', () => {
-    expect(claudeInstructionFiles('/r', ['/a', '/b', '/a', undefined])).toEqual(['/r/CLAUDE.md', '/a/CLAUDE.md', '/b/CLAUDE.md']);
+    expect(claudeInstructionFiles('/r', ['/a', '/b', '/a', undefined])).toEqual([
+      '/r/CLAUDE.md',
+      '/a/CLAUDE.md',
+      '/b/CLAUDE.md',
+    ]);
   });
 });

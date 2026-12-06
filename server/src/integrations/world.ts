@@ -3,7 +3,19 @@ import path from 'node:path';
 import { jsonFile, NotFound } from '../json.js';
 import { readHistory, saveBars, stockView } from './market.js';
 import { zoneTime, type Bar, type Quote, type WatchEntry } from '../../../shared/finance/market.js';
-import { NO_CONTRACT, REGIONS, WORLD_UNIVERSE, worldRow, worldView, type Opened, type RegionId, type RegionState, type Resolved, type WorldQuote, type WorldState } from '../../../shared/finance/world.js';
+import {
+  NO_CONTRACT,
+  REGIONS,
+  WORLD_UNIVERSE,
+  worldRow,
+  worldView,
+  type Opened,
+  type RegionId,
+  type RegionState,
+  type Resolved,
+  type WorldQuote,
+  type WorldState,
+} from '../../../shared/finance/world.js';
 
 // world.json: the shared WorldState plus the store's bookkeeping: when each key was resolved, how many syncs in a row
 // gave it no price, and the last error outside a region sync (resolve, backfill, open).
@@ -14,7 +26,15 @@ export type WorldFile = WorldState & {
 };
 
 const DIR = path.join(os.homedir(), '.agentview', 'finance');
-const empty = (): WorldFile => ({ resolved: {}, quotes: {}, historyFrom: {}, opened: [], regions: {}, resolvedAt: {}, empty: {} });
+const empty = (): WorldFile => ({
+  resolved: {},
+  quotes: {},
+  historyFrom: {},
+  opened: [],
+  regions: {},
+  resolvedAt: {},
+  empty: {},
+});
 const store = jsonFile<WorldFile | null>(path.join(DIR, 'world.json'), null);
 
 export const NO_PRICES = 'IB returns no prices (market data subscription?)';
@@ -50,7 +70,9 @@ export const saveResolved = (found: Record<string, Resolved>, now = Date.now()) 
 // Stores a sync's snapshots. A key asked but without a price keeps its old quote and counts an empty sync; after 3 in a
 // row a resolved key with no stored history becomes unavailable. A priced quote resets the count.
 export async function saveQuotes(quotes: Record<string, WorldQuote | null>, now = Date.now()) {
-  const blank = Object.entries(quotes).filter(([, q]) => q?.last == null).map(([k]) => k);
+  const blank = Object.entries(quotes)
+    .filter(([, q]) => q?.last == null)
+    .map(([k]) => k);
   const noHistory = new Set<string>();
   for (const k of blank) if (!(await readHistory(k)).length) noHistory.add(k);
   return update((w) => {
@@ -60,11 +82,14 @@ export async function saveQuotes(quotes: Record<string, WorldQuote | null>, now 
     for (const k of blank) counts[k] = (counts[k] ?? 0) + 1;
     const resolved = { ...w.resolved };
     for (const k of blank) {
-      if (counts[k] >= EMPTY_SYNCS && noHistory.has(k) && resolved[k]?.status === 'ok') resolved[k] = { status: 'unavailable', reason: NO_PRICES };
+      if (counts[k] >= EMPTY_SYNCS && noHistory.has(k) && resolved[k]?.status === 'ok')
+        resolved[k] = { status: 'unavailable', reason: NO_PRICES };
     }
     const changed = Object.keys(resolved).filter((k) => resolved[k] !== w.resolved[k]);
     return {
-      ...w, resolved, empty: counts,
+      ...w,
+      resolved,
+      empty: counts,
       quotes: { ...w.quotes, ...Object.fromEntries(priced) },
       resolvedAt: { ...w.resolvedAt, ...Object.fromEntries(changed.map((k) => [k, now])) },
     };
@@ -77,7 +102,9 @@ export const saveWorldBars = (key: string, bars: Bar[]) => saveBars(key, bars);
 // Stores a backfill and records the first stored day once, however short the history, so it is not retried.
 export async function saveBackfill(key: string, bars: Bar[], now = Date.now()) {
   const merged = await saveBars(key, bars);
-  await update((w) => (w.historyFrom[key] ? w : { ...w, historyFrom: { ...w.historyFrom, [key]: merged[0]?.day ?? utcDay(now) } }));
+  await update((w) =>
+    w.historyFrom[key] ? w : { ...w, historyFrom: { ...w.historyFrom, [key]: merged[0]?.day ?? utcDay(now) } },
+  );
   return merged;
 }
 
@@ -99,7 +126,10 @@ export const recordWorldError = (message: string | null, now = Date.now()) =>
 
 // Registers an opened instrument, or moves it to the top when it was opened before.
 export const addOpened = (o: Omit<Opened, 'at'>, now = Date.now()) =>
-  update((w) => ({ ...w, opened: [{ ...w.opened.find((x) => x.key === o.key), ...o, at: now }, ...w.opened.filter((x) => x.key !== o.key)] }));
+  update((w) => ({
+    ...w,
+    opened: [{ ...w.opened.find((x) => x.key === o.key), ...o, at: now }, ...w.opened.filter((x) => x.key !== o.key)],
+  }));
 
 // The tracked or opened key that has this IB contract id, or null.
 export async function keyForConid(conid: number) {
@@ -138,8 +168,14 @@ export async function instrumentView(key: string, now = Date.now()) {
   const row = e ? worldRow(e, w, { [k]: bars }, now) : null;
   const quote = w.quotes[k] ?? null;
   return {
-    key, row, opened, quote, bars, historyFrom: w.historyFrom[k] ?? null,
-    status: row?.status ?? (quote || bars.length ? 'ok' : 'pending'), reason: row?.reason ?? null,
+    key,
+    row,
+    opened,
+    quote,
+    bars,
+    historyFrom: w.historyFrom[k] ?? null,
+    status: row?.status ?? (quote || bars.length ? 'ok' : 'pending'),
+    reason: row?.reason ?? null,
   };
 }
 
@@ -156,14 +192,31 @@ export async function stockFor(symbol: string, now = Date.now()) {
   if ((e ?? o)?.secType !== 'STK') throw new NotFound(`${symbol} is not on the watchlist or Markets`);
   const r = w.resolved[symbol];
   const entry: WatchEntry = {
-    symbol, name: e?.name ?? o?.name ?? '', conid: (r?.status === 'ok' ? r.conid : null) ?? e?.conid ?? o?.conid ?? null,
-    exchange: e?.exchange ?? o?.exchange ?? '', secType: 'STK', currency: e?.currency ?? o?.currency ?? '', added: '', source: 'user',
+    symbol,
+    name: e?.name ?? o?.name ?? '',
+    conid: (r?.status === 'ok' ? r.conid : null) ?? e?.conid ?? o?.conid ?? null,
+    exchange: e?.exchange ?? o?.exchange ?? '',
+    secType: 'STK',
+    currency: e?.currency ?? o?.currency ?? '',
+    added: '',
+    source: 'user',
   };
   const q = w.quotes[symbol];
   const prior = q?.priorClose ?? (q?.last != null && q.change != null ? q.last - q.change : null);
-  const quote: Quote | null = q ? {
-    symbol, last: q.last, at: q.at, dayAbs: q.change, dayPct: q.change != null && prior ? Math.round((q.change / prior) * 10_000) / 100 : null,
-    ytdPct: null, high52: null, low52: null, divYield: null, hv: null, iv: null,
-  } : null;
+  const quote: Quote | null = q
+    ? {
+        symbol,
+        last: q.last,
+        at: q.at,
+        dayAbs: q.change,
+        dayPct: q.change != null && prior ? Math.round((q.change / prior) * 10_000) / 100 : null,
+        ytdPct: null,
+        high52: null,
+        low52: null,
+        divYield: null,
+        hv: null,
+        iv: null,
+      }
+    : null;
   return { entry, quote, bars: await readHistory(symbol), earnings: null, options: null, watched: false };
 }

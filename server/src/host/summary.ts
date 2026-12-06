@@ -12,7 +12,14 @@ import { editsOf, runField } from './liveFields.js';
 export const lastActive = (chat: AgentSession) => chat.state.events.at(-1)?.at ?? chat.created;
 
 type Of<K extends ChatEvent['kind']> = Extract<ChatEvent, { kind: K }>;
-type Scan = { events: ChatEvent[]; length: number; status?: Of<'status'>; firstUser?: Of<'user'>; agents: Of<'agent'>[]; open: Map<string, OpenTool> };
+type Scan = {
+  events: ChatEvent[];
+  length: number;
+  status?: Of<'status'>;
+  firstUser?: Of<'user'>;
+  agents: Of<'agent'>[];
+  open: Map<string, OpenTool>;
+};
 const scans = new WeakMap<AgentSession, Scan>();
 
 // Events are appended in place; a trim, removal or reload swaps the array, which starts the scan over.
@@ -54,7 +61,14 @@ export function askLabel(r: PendingRequest | undefined) {
 }
 
 const CUT = 4000;
-const cut = (v: unknown): unknown => (typeof v === 'string' && v.length > CUT ? `${v.slice(0, CUT)}\n…` : Array.isArray(v) ? v.map(cut) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, cut(x)])) : v);
+const cut = (v: unknown): unknown =>
+  typeof v === 'string' && v.length > CUT
+    ? `${v.slice(0, CUT)}\n…`
+    : Array.isArray(v)
+      ? v.map(cut)
+      : v && typeof v === 'object'
+        ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, cut(x)]))
+        : v;
 
 // The first pending request for the list's answer card, with long inputs cut so the live list stays small.
 export function firstRequest(r: PendingRequest | undefined): PendingRequest | undefined {

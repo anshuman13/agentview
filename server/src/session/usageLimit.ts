@@ -22,7 +22,9 @@ export class UsageLimit {
     if (!s.state.session.running) {
       const from = s.driver.account;
       const to = this.hit(until);
-      s.system(`${limitLabel(s.driver.provider, from)} usage limit reported${to ? `, next turn runs on the ${ACCOUNT_LABEL[to]} account` : ''}`);
+      s.system(
+        `${limitLabel(s.driver.provider, from)} usage limit reported${to ? `, next turn runs on the ${ACCOUNT_LABEL[to]} account` : ''}`,
+      );
       return true;
     }
     this.reset = until;
@@ -36,7 +38,9 @@ export class UsageLimit {
     const from = this.s.driver.account;
     const to = this.hit(this.reset);
     if (!to) return false;
-    this.s.system(`${limitLabel(this.s.driver.provider, from)} usage limit until ${clock(this.reset)}, continuing on the ${ACCOUNT_LABEL[to]} account`);
+    this.s.system(
+      `${limitLabel(this.s.driver.provider, from)} usage limit until ${clock(this.reset)}, continuing on the ${ACCOUNT_LABEL[to]} account`,
+    );
     this.s.sendPrompt(CONTINUE);
     return true;
   }

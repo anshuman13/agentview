@@ -7,8 +7,23 @@ const DAY = 24 * 3600 * 1000;
 const now = Date.UTC(2026, 10, 10, 15);
 const todayStart = Date.UTC(2026, 10, 10, 12);
 // gpt-6-luna output is 0.5 per million tokens, so n dollars is 2e6 * n output tokens.
-const usd = (n: number): TurnTokens => ({ model: 'gpt-6-luna', input: 0, cachedInput: 0, cacheWrite: 0, output: n * 2e6, reasoning: 0 });
-const r = (cost: number, at: number, model?: string | null): ChatEvent => ({ id: `${at}-${cost}`, kind: 'result', text: '', tokens: usd(cost), isError: false, at, ...(model !== undefined && { model }) });
+const usd = (n: number): TurnTokens => ({
+  model: 'gpt-6-luna',
+  input: 0,
+  cachedInput: 0,
+  cacheWrite: 0,
+  output: n * 2e6,
+  reasoning: 0,
+});
+const r = (cost: number, at: number, model?: string | null): ChatEvent => ({
+  id: `${at}-${cost}`,
+  kind: 'result',
+  text: '',
+  tokens: usd(cost),
+  isError: false,
+  at,
+  ...(model !== undefined && { model }),
+});
 
 describe('chatCost', () => {
   it('adds every result priced from its tokens and skips results without tokens', () => {
@@ -17,7 +32,14 @@ describe('chatCost', () => {
   });
 
   it('counts nothing for an unpriced model', () => {
-    const e: ChatEvent = { id: 'x', kind: 'result', text: '', tokens: { ...usd(1), model: 'mystery' }, isError: false, at: now };
+    const e: ChatEvent = {
+      id: 'x',
+      kind: 'result',
+      text: '',
+      tokens: { ...usd(1), model: 'mystery' },
+      isError: false,
+      at: now,
+    };
     expect(chatCost([e])).toBe(0);
   });
 });

@@ -10,6 +10,9 @@ export function useMeetingChips() {
     setChips(next);
     save(CHIPS_KEY, next);
   };
-  const toggleChip = (c: MeetingChip) => setFilters(chips.includes(c) ? chips.filter((x) => x !== c) : MEETING_CHIPS.filter((x) => x === c || chips.includes(x)));
+  const toggleChip = (c: MeetingChip) =>
+    setFilters(
+      chips.includes(c) ? chips.filter((x) => x !== c) : MEETING_CHIPS.filter((x) => x === c || chips.includes(x)),
+    );
   return { chips, setFilters, toggleChip };
 }

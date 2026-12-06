@@ -11,15 +11,31 @@ import { tagList } from './AddSheet';
 
 // The reply draft of a Slack ask: Send posts it in the thread as me, Edit changes it first, Skip drops it.
 // An ask tagged needs-you by the scan is a decision or something urgent: the draft is a holding line and Send is quiet.
-export function Draft({ row, store, onEdit }: { row: ItemRow; store: AssistantStore; onEdit: (draft: string | null) => void }) {
+export function Draft({
+  row,
+  store,
+  onEdit,
+}: {
+  row: ItemRow;
+  store: AssistantStore;
+  onEdit: (draft: string | null) => void;
+}) {
   const mine = tagList(row.tags).includes('needs-you');
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState(row.draft ?? '');
   const [edited, setEdited] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
-  useEffect(() => { if (!editing) setText(row.draft ?? ''); }, [row.draft, editing]);
-  const keep = () => { setEditing(false); if (text.trim() !== (row.draft ?? '')) { onEdit(text.trim() || null); setEdited(true); } };
+  useEffect(() => {
+    if (!editing) setText(row.draft ?? '');
+  }, [row.draft, editing]);
+  const keep = () => {
+    setEditing(false);
+    if (text.trim() !== (row.draft ?? '')) {
+      onEdit(text.trim() || null);
+      setEdited(true);
+    }
+  };
   // The text goes with the request, so an edit made a moment ago is what gets posted even before it has synced.
   const send = async () => {
     const changed = editing ? text.trim() !== (row.draft ?? '') : edited;
@@ -29,7 +45,13 @@ export function Draft({ row, store, onEdit }: { row: ItemRow; store: AssistantSt
     try {
       const r = await store.sendReply(row.id, changed, text.trim());
       if (r.status === 'sent' || r.status === 'dry') clearHistory(row.people);
-      toast(r.status === 'answered' ? 'Not sent: someone already answered in the thread' : r.status === 'changed' ? 'Not sent: the thread changed since the draft' : 'Reply sent');
+      toast(
+        r.status === 'answered'
+          ? 'Not sent: someone already answered in the thread'
+          : r.status === 'changed'
+            ? 'Not sent: the thread changed since the draft'
+            : 'Reply sent',
+      );
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -51,15 +73,53 @@ export function Draft({ row, store, onEdit }: { row: ItemRow; store: AssistantSt
   };
   return (
     <div className="as-draft">
-      <SectionHeader label={mine ? <><Icon name="person" small /> Needs your decision · holding note</> : 'Reply draft'} />
-      {editing
-        ? <TextField bare multiline className="as-draft-text" autoFocus rows={3} value={text} aria-label="Reply draft" onChange={(e) => setText(e.target.value)} onFocus={reveal} onBlur={keep} />
-        : <div className="as-draft-text">{row.draft}</div>}
+      <SectionHeader
+        label={
+          mine ? (
+            <>
+              <Icon name="person" small /> Needs your decision · holding note
+            </>
+          ) : (
+            'Reply draft'
+          )
+        }
+      />
+      {editing ? (
+        <TextField
+          bare
+          multiline
+          className="as-draft-text"
+          autoFocus
+          rows={3}
+          value={text}
+          aria-label="Reply draft"
+          onChange={(e) => setText(e.target.value)}
+          onFocus={reveal}
+          onBlur={keep}
+        />
+      ) : (
+        <div className="as-draft-text">{row.draft}</div>
+      )}
       {error && <div className="as-draft-err">Not sent: {error}</div>}
       <div className="as-draft-bar">
-        <Button small variant={mine ? 'ghost' : undefined} icon={sending ? 'loading' : error ? 'refresh' : 'send'} disabled={sending} onMouseDown={(e) => e.preventDefault()} onClick={() => void send()}>{error ? 'Retry' : mine ? 'Send note' : 'Send'}</Button>
-        {!editing && <Button variant="ghost" small icon="edit" onClick={() => setEditing(true)}>Edit</Button>}
-        <Button variant="ghost" small icon="close" disabled={sending} onClick={() => void skip()}>Skip</Button>
+        <Button
+          small
+          variant={mine ? 'ghost' : undefined}
+          icon={sending ? 'loading' : error ? 'refresh' : 'send'}
+          disabled={sending}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => void send()}
+        >
+          {error ? 'Retry' : mine ? 'Send note' : 'Send'}
+        </Button>
+        {!editing && (
+          <Button variant="ghost" small icon="edit" onClick={() => setEditing(true)}>
+            Edit
+          </Button>
+        )}
+        <Button variant="ghost" small icon="close" disabled={sending} onClick={() => void skip()}>
+          Skip
+        </Button>
       </div>
     </div>
   );
@@ -69,10 +129,27 @@ function LinkRow({ url }: { url: string }) {
   const [title, setTitle] = useState<string | null>(null);
   useEffect(() => {
     let current = true;
-    const wait = setTimeout(() => void linkTitle(url).then((t) => { if (current) setTitle(t); }), 500);
-    return () => { current = false; clearTimeout(wait); };
+    const wait = setTimeout(
+      () =>
+        void linkTitle(url).then((t) => {
+          if (current) setTitle(t);
+        }),
+      500,
+    );
+    return () => {
+      current = false;
+      clearTimeout(wait);
+    };
   }, [url]);
-  return <ListRow size="nav" href={url} label={title ?? linkDomain(url)} description={title ? linkDomain(url) : linkPath(url) || undefined} trailing={<Icon name="link-external" small />} />;
+  return (
+    <ListRow
+      size="nav"
+      href={url}
+      label={title ?? linkDomain(url)}
+      description={title ? linkDomain(url) : linkPath(url) || undefined}
+      trailing={<Icon name="link-external" small />}
+    />
+  );
 }
 
 // The URLs in the notes as readable rows, from the text as typed.
@@ -84,9 +161,12 @@ export function Links({ text }: { text: string }) {
   return (
     <div className="as-links">
       <SectionHeader label="Links" count={urls.length} />
-      <div className="ui-group">{shown.map((u) => <LinkRow key={u} url={u} />)}</div>
+      <div className="ui-group">
+        {shown.map((u) => (
+          <LinkRow key={u} url={u} />
+        ))}
+      </div>
       {urls.length > LINK_LIMIT && <ShowAll count={urls.length} open={all} onClick={() => setAll(!all)} />}
     </div>
   );
 }
-

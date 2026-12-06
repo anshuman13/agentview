@@ -2,7 +2,8 @@ import { describe, expect, it } from 'bun:test';
 import { voiceEnded, voiceResumes } from './voiceLogic';
 
 const base = { error: null, heard: false, ms: 5000, mac: false, stopped: false };
-const MAC_TEXT = 'Voice input stopped right away - Allow Microphone and Speech Recognition for AgentView in System Settings > Privacy & Security';
+const MAC_TEXT =
+  'Voice input stopped right away - Allow Microphone and Speech Recognition for AgentView in System Settings > Privacy & Security';
 
 describe('voiceEnded', () => {
   it('says nothing when words were heard', () => {
@@ -14,9 +15,13 @@ describe('voiceEnded', () => {
     expect(voiceEnded({ ...base, error: 'no-speech' })).toBe('No speech heard');
     expect(voiceEnded({ ...base, error: 'network' })).toBe('Speech service unreachable');
     expect(voiceEnded({ ...base, error: 'audio-capture' })).toBe('No microphone found');
-    expect(voiceEnded({ ...base, error: 'language-not-supported' })).toBe('Speech recognition does not support this language');
+    expect(voiceEnded({ ...base, error: 'language-not-supported' })).toBe(
+      'Speech recognition does not support this language',
+    );
     expect(voiceEnded({ ...base, error: 'service-not-allowed' })).toBe('Speech recognition is not allowed here');
-    expect(voiceEnded({ ...base, error: 'service-not-allowed', mac: true })).toBe('Turn on Dictation in System Settings > Keyboard');
+    expect(voiceEnded({ ...base, error: 'service-not-allowed', mac: true })).toBe(
+      'Turn on Dictation in System Settings > Keyboard',
+    );
   });
 
   it('names an unknown code', () => {
@@ -59,7 +64,8 @@ describe('voiceResumes', () => {
   });
 
   it('ends on an error a restart cannot fix', () => {
-    for (const error of ['not-allowed', 'service-not-allowed', 'audio-capture', 'language-not-supported']) expect(voiceResumes({ ...on, error })).toBe(false);
+    for (const error of ['not-allowed', 'service-not-allowed', 'audio-capture', 'language-not-supported'])
+      expect(voiceResumes({ ...on, error })).toBe(false);
   });
 
   it('gives up after three sessions in a row that ended right away', () => {

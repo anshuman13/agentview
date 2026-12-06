@@ -15,12 +15,14 @@ const focus = (id: string) => () => send({ type: 'view', id });
 
 function notifyBackground(chats: LiveChat[]) {
   if (embedded) return;
-  for (const { id, notice: n } of backgroundNotices(getState().live, chats, isMuted)) notify(n.title, n.sub ? `${n.sub}\n${n.body}` : n.body, focus(id));
+  for (const { id, notice: n } of backgroundNotices(getState().live, chats, isMuted))
+    notify(n.title, n.sub ? `${n.sub}\n${n.body}` : n.body, focus(id));
 }
 
 function markViewedDone(chats: LiveChat[]) {
   const { live, session } = getState();
-  for (const c of chats) if (c.id === session.id && live.find((x) => x.id === c.id)?.running && !c.running) markSeen(c.sessionId);
+  for (const c of chats)
+    if (c.id === session.id && live.find((x) => x.id === c.id)?.running && !c.running) markSeen(c.sessionId);
 }
 
 // Structural compare for JSON values; about 5x faster than comparing two JSON.stringify results.
@@ -36,7 +38,8 @@ function equal(a: unknown, b: unknown): boolean {
 let attentionSeen = false;
 
 const PROTOCOL_RELOAD = 'agentview.protocolReload';
-const SKEW_PAGE = 'This page is from another AgentView version than this Mac. Reload once the Mac has finished updating.';
+const SKEW_PAGE =
+  'This page is from another AgentView version than this Mac. Reload once the Mac has finished updating.';
 const SKEW_APP = 'This app and this Mac run different AgentView versions. Rebuild the app or update the Mac.';
 
 // A storage that throws counts as already reloaded, so the page never reloads in a loop.
@@ -48,7 +51,8 @@ function reloadedFor() {
   }
 }
 
-const protocolDiffers = (server: string | undefined) => Boolean(server) && !import.meta.env.DEV && typeof __PROTOCOL__ === 'string' && server !== __PROTOCOL__;
+const protocolDiffers = (server: string | undefined) =>
+  Boolean(server) && !import.meta.env.DEV && typeof __PROTOCOL__ === 'string' && server !== __PROTOCOL__;
 
 function onInit(m: Extract<ServerMessage, { type: 'init' }>) {
   // A new server boot means new code on the dev server too; reload so the client matches it.
@@ -82,7 +86,14 @@ function onInit(m: Extract<ServerMessage, { type: 'init' }>) {
     });
     const keep = shown && events.length === s.events.length && events.every((e, i) => e === s.events[i]);
     const moved = Boolean(s.session.cwd) && s.session.cwd !== m.state.session.cwd;
-    return { ...m.state, session: { ...EMPTY_SESSION, ...m.state.session }, earlier: page.earlier, events: keep ? s.events : events, findings: moved ? {} : s.findings, ui: { ...s.ui, restarting: false, ...(moved && { openFile: null, openLine: null, openFrom: null }) } };
+    return {
+      ...m.state,
+      session: { ...EMPTY_SESSION, ...m.state.session },
+      earlier: page.earlier,
+      events: keep ? s.events : events,
+      findings: moved ? {} : s.findings,
+      ui: { ...s.ui, restarting: false, ...(moved && { openFile: null, openLine: null, openFrom: null }) },
+    };
   });
   view.shownId = m.state.session.id;
   view.settled = true;
@@ -117,7 +128,8 @@ function onAppend(m: Extract<ServerMessage, { type: 'append' }>) {
 }
 
 function onPending(m: Extract<ServerMessage, { type: 'pending' }>) {
-  if (!getState().pending.some((p) => p.id === m.request.id) && document.visibilityState !== 'visible') navigator.vibrate?.(200);
+  if (!getState().pending.some((p) => p.id === m.request.id) && document.visibilityState !== 'visible')
+    navigator.vibrate?.(200);
   set((s) => ({ pending: [...s.pending.filter((p) => p.id !== m.request.id), m.request] }));
 }
 
@@ -137,7 +149,10 @@ function onOpenFile(m: Extract<ServerMessage, { type: 'open_file' }>) {
 function onSession(m: Extract<ServerMessage, { type: 'session' }>) {
   set((s) => {
     const starts = m.session.running === true && !s.session.running;
-    return { session: { ...s.session, ...m.session }, ...(starts && { ui: { ...s.ui, follow: storedFollow(), followed: null, changed: [] } }) };
+    return {
+      session: { ...s.session, ...m.session },
+      ...(starts && { ui: { ...s.ui, follow: storedFollow(), followed: null, changed: [] } }),
+    };
   });
   keepModels();
 }
@@ -153,7 +168,10 @@ function onLive(m: Extract<ServerMessage, { type: 'live' }>) {
 function onAttention(m: Extract<ServerMessage, { type: 'attention' }>) {
   const known = getState().attention;
   for (const it of m.items) {
-    if (attentionSeen && !known.some((x) => x.id === it.id)) notify(`${ATTENTION_LABEL[it.kind]} in ${it.repo}`, `${it.number ? `#${it.number} ` : ''}${it.title}`, () => (it.chatId ? send({ type: 'view', id: it.chatId }) : window.open(it.url, '_blank')));
+    if (attentionSeen && !known.some((x) => x.id === it.id))
+      notify(`${ATTENTION_LABEL[it.kind]} in ${it.repo}`, `${it.number ? `#${it.number} ` : ''}${it.title}`, () =>
+        it.chatId ? send({ type: 'view', id: it.chatId }) : window.open(it.url, '_blank'),
+      );
   }
   attentionSeen = true;
   set({ attention: m.items });
@@ -170,20 +188,36 @@ export function handle(m: ServerMessage) {
     case 'init':
       onInit(m);
       return keepModels();
-    case 'findings': return setFindings(m.review);
-    case 'error': return notice(m.text);
-    case 'restarting': return setUi({ restarting: true, restartWaits: m.waitingOn });
-    case 'restart_cancelled': setUi({ restarting: false, restartWaits: undefined }); return notice(m.text);
-    case 'event': return onEvent(m);
-    case 'append': return onAppend(m);
-    case 'status': return set({ status: m.text });
-    case 'pending': return onPending(m);
-    case 'resolved': return set((s) => ({ pending: s.pending.filter((p) => p.id !== m.id) }));
-    case 'file_changed': return onFileChanged(m);
-    case 'open_file': return onOpenFile(m);
-    case 'session': return onSession(m);
-    case 'live': return onLive(m);
-    case 'runs': return set({ runs: m.runs });
-    case 'attention': return onAttention(m);
+    case 'findings':
+      return setFindings(m.review);
+    case 'error':
+      return notice(m.text);
+    case 'restarting':
+      return setUi({ restarting: true, restartWaits: m.waitingOn });
+    case 'restart_cancelled':
+      setUi({ restarting: false, restartWaits: undefined });
+      return notice(m.text);
+    case 'event':
+      return onEvent(m);
+    case 'append':
+      return onAppend(m);
+    case 'status':
+      return set({ status: m.text });
+    case 'pending':
+      return onPending(m);
+    case 'resolved':
+      return set((s) => ({ pending: s.pending.filter((p) => p.id !== m.id) }));
+    case 'file_changed':
+      return onFileChanged(m);
+    case 'open_file':
+      return onOpenFile(m);
+    case 'session':
+      return onSession(m);
+    case 'live':
+      return onLive(m);
+    case 'runs':
+      return set({ runs: m.runs });
+    case 'attention':
+      return onAttention(m);
   }
 }

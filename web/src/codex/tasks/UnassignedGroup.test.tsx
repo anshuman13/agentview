@@ -13,15 +13,33 @@ const meetings = [
   { id: 's1', profile: 'work', title: '  ', starts_at: daysAgo(1) },
   ...[10, 12, 15, 20].map((d, i) => ({ id: `o${i}`, profile: 'work', title: `Old ${i}`, starts_at: daysAgo(d) })),
 ];
-vi.mock('../data', () => ({ ...data, useAssistantData: () => ({ items: [], meetings }), useAssistantStore: () => ({}) }));
+vi.mock('../data', () => ({
+  ...data,
+  useAssistantData: () => ({ items: [], meetings }),
+  useAssistantStore: () => ({}),
+}));
 const realView = await import('../view');
 const snacks: string[] = [];
 const realUi = await import('../../ui');
-vi.mock('../../ui', () => ({ ...realUi, toast: (text: string) => { snacks.push(text); } }));
+vi.mock('../../ui', () => ({
+  ...realUi,
+  toast: (text: string) => {
+    snacks.push(text);
+  },
+}));
 
 const { UnassignedSection, notMineAll, restoreAll } = await import('./UnassignedGroup');
 
-const row = (id: string, meeting: string | null) => ({ id, profile: 'work', title: `Action ${id}`, at: null, status: 'unassigned', meeting_id: meeting, deleted: 0 }) as unknown as ItemRow;
+const row = (id: string, meeting: string | null) =>
+  ({
+    id,
+    profile: 'work',
+    title: `Action ${id}`,
+    at: null,
+    status: 'unassigned',
+    meeting_id: meeting,
+    deleted: 0,
+  }) as unknown as ItemRow;
 
 it('shows Unassigned folded with the row count', () => {
   const rows = Array.from({ length: 17 }, (_, i) => row(`a${i}`, i % 2 ? 'm1' : 'gone'));
@@ -46,7 +64,10 @@ it('Not mine for all dismisses the meeting rows with one snack', () => {
 });
 
 it('puts groups older than a week in a closed fold with one Not mine for all', () => {
-  stubGlobal('localStorage', { getItem: (k: string) => (k === 'codex.fold.tasks-unassigned' ? 'true' : null), setItem: () => {} });
+  stubGlobal('localStorage', {
+    getItem: (k: string) => (k === 'codex.fold.tasks-unassigned' ? 'true' : null),
+    setItem: () => {},
+  });
   const old = ['m1', 'm1', 'm1', 'o0', 'o0', 'o1', 'o1', 'o2', 'o2', 'o3', 'o3'].map((m, i) => row(`o${i}`, m));
   const recent = [row('r0', 'r1'), row('r1', 'r1')];
   const html = renderToStaticMarkup(<UnassignedSection rows={[...recent, ...old]} now={now} />);
@@ -66,7 +87,10 @@ it('puts groups older than a week in a closed fold with one Not mine for all', (
 });
 
 it('titles a titleless Unassigned row and Review row Untitled', async () => {
-  stubGlobal('localStorage', { getItem: (k: string) => (k === 'codex.fold.tasks-unassigned' ? 'true' : null), setItem: () => {} });
+  stubGlobal('localStorage', {
+    getItem: (k: string) => (k === 'codex.fold.tasks-unassigned' ? 'true' : null),
+    setItem: () => {},
+  });
   const blank = { ...row('u', 'r1'), title: '' } as ItemRow;
   expect(renderToStaticMarkup(<UnassignedSection rows={[blank]} now={now} />)).toContain('Untitled');
   const { ActionRow } = await import('../meetings/ActionRow');
@@ -74,18 +98,27 @@ it('titles a titleless Unassigned row and Review row Untitled', async () => {
 });
 
 it('titles an untitled meeting group Untitled', () => {
-  stubGlobal('localStorage', { getItem: (k: string) => (k === 'codex.fold.tasks-unassigned' ? 'true' : null), setItem: () => {} });
+  stubGlobal('localStorage', {
+    getItem: (k: string) => (k === 'codex.fold.tasks-unassigned' ? 'true' : null),
+    setItem: () => {},
+  });
   const html = renderToStaticMarkup(<UnassignedSection rows={[row('n', 'n1')]} now={now} />);
   expect(html).toContain('>Untitled</button>');
   expect(html).not.toContain('Meeting<');
   expect(renderToStaticMarkup(<UnassignedSection rows={[row('s', 's1')]} now={now} />)).toContain('>Untitled</button>');
 });
 
-const dropped = (id: string, meeting: string | null) => ({ ...row(id, meeting), status: 'dismissed', tags: 'auto-done was-unassigned aged-out' }) as unknown as ItemRow;
+const dropped = (id: string, meeting: string | null) =>
+  ({ ...row(id, meeting), status: 'dismissed', tags: 'auto-done was-unassigned aged-out' }) as unknown as ItemRow;
 
 it('shows the Dropped after 14 days fold, also with no unassigned rows', () => {
-  stubGlobal('localStorage', { getItem: (k: string) => (k === 'codex.fold.tasks-unassigned' ? 'true' : null), setItem: () => {} });
-  const html = renderToStaticMarkup(<UnassignedSection rows={[]} dropped={[dropped('d0', 'o2'), dropped('d1', null)]} now={now} />);
+  stubGlobal('localStorage', {
+    getItem: (k: string) => (k === 'codex.fold.tasks-unassigned' ? 'true' : null),
+    setItem: () => {},
+  });
+  const html = renderToStaticMarkup(
+    <UnassignedSection rows={[]} dropped={[dropped('d0', 'o2'), dropped('d1', null)]} now={now} />,
+  );
   expect(html).toContain('Unassigned');
   expect(html).toContain('Dropped after 14 days');
   expect(html).toContain('2 this week');
@@ -105,5 +138,7 @@ it('Restore all sends one patch per row back to unassigned with one snack', () =
 it('marks a dropped row on the meeting page', async () => {
   const { ActionRow } = await import('../meetings/ActionRow');
   expect(renderToStaticMarkup(<ActionRow row={dropped('d', 'o2')} />)).toContain('Dropped after 14 days');
-  expect(renderToStaticMarkup(<ActionRow row={{ ...row('n', 'o2'), status: 'dismissed', text: 'plain' } as ItemRow} />)).not.toContain('Dropped after 14 days');
+  expect(
+    renderToStaticMarkup(<ActionRow row={{ ...row('n', 'o2'), status: 'dismissed', text: 'plain' } as ItemRow} />),
+  ).not.toContain('Dropped after 14 days');
 });

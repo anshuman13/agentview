@@ -1,7 +1,13 @@
 import os from 'node:os';
 import path from 'node:path';
 import { open, readFile, stat } from 'node:fs/promises';
-import { linkOlder, SUB_GAP_MS, type ScanRun, type ScanSession, type SubLinks } from '../../../../../shared/chat/subChats.js';
+import {
+  linkOlder,
+  SUB_GAP_MS,
+  type ScanRun,
+  type ScanSession,
+  type SubLinks,
+} from '../../../../../shared/chat/subChats.js';
 import { readJson } from '../../../json.js';
 import { linkSubChats, listLinks } from '../../../session/build/subChats.js';
 import { listSpawned } from '../../../session/build/spawned.js';
@@ -28,7 +34,13 @@ export function headInfo(head: string): Head {
     const content = e.message?.content;
     const text = typeof content === 'string' ? content : '';
     if (!text.includes('<command-name>/clear</command-name>')) return { account, startAt, done: true };
-    return { account, startAt, clearAt: Date.parse(e.timestamp) || undefined, branch: e.gitBranch || undefined, done: true };
+    return {
+      account,
+      startAt,
+      clearAt: Date.parse(e.timestamp) || undefined,
+      branch: e.gitBranch || undefined,
+      done: true,
+    };
   }
   return { account, startAt, done: false };
 }
@@ -37,10 +49,19 @@ type Listed = { sessionId: string; cwd?: string; gitBranch?: string | null; last
 
 // The scan input from the listing; a /clear session takes the branch it was on when the /clear ran.
 export function scanInput(list: Listed[], heads: Map<string, Head>): ScanSession[] {
-  return list.filter((x) => x.cwd).map((x) => {
-    const h = heads.get(x.sessionId);
-    return { sessionId: x.sessionId, cwd: x.cwd!, branch: h?.branch ?? x.gitBranch ?? null, account: h?.account ?? '', lastAt: x.lastModified, ...(h?.clearAt && { clearAt: h.clearAt }) };
-  });
+  return list
+    .filter((x) => x.cwd)
+    .map((x) => {
+      const h = heads.get(x.sessionId);
+      return {
+        sessionId: x.sessionId,
+        cwd: x.cwd!,
+        branch: h?.branch ?? x.gitBranch ?? null,
+        account: h?.account ?? '',
+        lastAt: x.lastModified,
+        ...(h?.clearAt && { clearAt: h.clearAt }),
+      };
+    });
 }
 
 // When the chat queued each /clear, from the queue entries Claude writes to the old transcript.
@@ -49,7 +70,12 @@ export function sentClears(text: string) {
     if (!l.includes('"enqueue"') || !l.includes('/clear')) return [];
     try {
       const e = JSON.parse(l);
-      return e.type === 'queue-operation' && e.operation === 'enqueue' && e.content?.trim() === '/clear' && Date.parse(e.timestamp) ? [Date.parse(e.timestamp)] : [];
+      return e.type === 'queue-operation' &&
+        e.operation === 'enqueue' &&
+        e.content?.trim() === '/clear' &&
+        Date.parse(e.timestamp)
+        ? [Date.parse(e.timestamp)]
+        : [];
     } catch {
       return [];
     }
@@ -74,7 +100,15 @@ async function readHead(cwd: string, sessionId: string) {
 // Sessions that could have sent an unlinked /clear: same cwd, begun before it and active up to 2 minutes before it or later.
 export function maybeParents(input: ScanSession[], links: SubLinks, heads: Map<string, Head>) {
   const clears = input.filter((c) => c.clearAt && !links[c.sessionId]);
-  return input.filter((s) => clears.some((c) => c !== s && c.cwd === s.cwd && (heads.get(s.sessionId)?.startAt ?? 0) <= c.clearAt! && s.lastAt >= c.clearAt! - SUB_GAP_MS));
+  return input.filter((s) =>
+    clears.some(
+      (c) =>
+        c !== s &&
+        c.cwd === s.cwd &&
+        (heads.get(s.sessionId)?.startAt ?? 0) <= c.clearAt! &&
+        s.lastAt >= c.clearAt! - SUB_GAP_MS,
+    ),
+  );
 }
 
 // The /clear a session queued that matches an unlinked /clear in its cwd.
@@ -86,7 +120,10 @@ const sent = new Map<string, { size: number; times: number[] }>();
 
 async function sentOf(s: ScanSession) {
   const file = fileOf(s.cwd, s.sessionId);
-  const size = await stat(file).then((x) => x.size, () => 0);
+  const size = await stat(file).then(
+    (x) => x.size,
+    () => 0,
+  );
   const hit = sent.get(s.sessionId);
   if (hit?.size === size) return hit.times;
   const times = sentClears(await readFile(file, 'utf8').catch(() => ''));
@@ -96,15 +133,21 @@ async function sentOf(s: ScanSession) {
 const RUNS = path.join(os.homedir(), '.agentview', 'runs.json');
 
 export async function scanPass(list: Listed[]) {
-  await Promise.all(list.filter((x) => x.cwd && !heads.has(x.sessionId)).map(async (x) => {
-    const h = headInfo(await readHead(x.cwd!, x.sessionId));
-    if (h.done) heads.set(x.sessionId, h);
-  }));
+  await Promise.all(
+    list
+      .filter((x) => x.cwd && !heads.has(x.sessionId))
+      .map(async (x) => {
+        const h = headInfo(await readHead(x.cwd!, x.sessionId));
+        if (h.done) heads.set(x.sessionId, h);
+      }),
+  );
   const [links, runs, spawned] = await Promise.all([listLinks(), readJson<ScanRun[]>(RUNS, []), listSpawned()]);
   const input = scanInput(list, heads);
-  await Promise.all(maybeParents(input, links, heads).map(async (s) => {
-    s.clearedAt = matchSent(await sentOf(s), s, input);
-  }));
+  await Promise.all(
+    maybeParents(input, links, heads).map(async (s) => {
+      s.clearedAt = matchSent(await sentOf(s), s, input);
+    }),
+  );
   const found = linkOlder(input, links, Array.isArray(runs) ? runs : [], Object.keys(spawned));
   const add = Object.entries(found).map(([child, l]) => ({ child, ...l }));
   if (add.length) await linkSubChats(add);

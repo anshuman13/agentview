@@ -1,7 +1,30 @@
 import { randomUUID } from 'node:crypto';
 import { readFile, readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
-import { APPROVE, BLOCKED, BUILD_USAGE, FAILED, MAX_SENDS, PAUSED_BY_YOU, REPEATED, STALLED, STALL_RETRY, WAITING_RESET, buildHelpers, buildSpecPrompt, burnRate, hhmm, moreBrief, nextStep, recapBrief, taskBrief, untilAt, type BuildArgs, type BuildStep, type BuildUsage } from '../../../../shared/build/build.js';
+import {
+  APPROVE,
+  BLOCKED,
+  BUILD_USAGE,
+  FAILED,
+  MAX_SENDS,
+  PAUSED_BY_YOU,
+  REPEATED,
+  STALLED,
+  STALL_RETRY,
+  WAITING_RESET,
+  buildHelpers,
+  buildSpecPrompt,
+  burnRate,
+  hhmm,
+  moreBrief,
+  nextStep,
+  recapBrief,
+  taskBrief,
+  untilAt,
+  type BuildArgs,
+  type BuildStep,
+  type BuildUsage,
+} from '../../../../shared/build/build.js';
 import type { ChatRun, RoundOutcome } from '../../../../shared/protocol.js';
 import { limitLabel } from '../../../../shared/workspace/providers.js';
 import { specTasks } from '../../../../shared/build/specTasks.js';
@@ -94,7 +117,12 @@ export class BuildLoop {
     // At the 5-hour limit the run pauses on its own account and resumes a minute after the reset.
     const reset = this.s.usage.reset;
     if (reset && run.state === 'running') {
-      runs.update(run.id, { state: 'paused', why: `${WAITING_RESET} at ${hhmm(reset)}`, nextAt: reset + 60_000, pausing: false });
+      runs.update(run.id, {
+        state: 'paused',
+        why: `${WAITING_RESET} at ${hhmm(reset)}`,
+        nextAt: reset + 60_000,
+        pausing: false,
+      });
       return this.armWait();
     }
     // A task turn you stopped or steered goes again, once any message the steer sent has had its turn.
@@ -103,7 +131,8 @@ export class BuildLoop {
     this.redo = false;
     if (run.phase === 'spec') return this.specWritten(run, failed);
     // A message from you answers a blocked task or a failed turn, and the run goes on.
-    if (run.state === 'paused' && (run.why === BLOCKED || run.why === FAILED)) runs.update(run.id, { state: 'running', why: '' });
+    if (run.state === 'paused' && (run.why === BLOCKED || run.why === FAILED))
+      runs.update(run.id, { state: 'running', why: '' });
     if (run.state !== 'running') return;
     if (run.phase === 'more') runs.update(run.id, { idle: (await this.open(run)) > 0 ? 0 : (run.idle ?? 0) + 1 });
     return this.advance({ asked: outcome === 'blocked' || outcome === 'question', failed });
@@ -134,7 +163,8 @@ export class BuildLoop {
   // After a restart: a run that was between steps sends its next one.
   kick() {
     const run = this.run;
-    if (run?.state === 'running' && !this.s.state.session.running) void (run.clearing ? this.sendStep(run) : this.advance(null));
+    if (run?.state === 'running' && !this.s.state.session.running)
+      void (run.clearing ? this.sendStep(run) : this.advance(null));
     this.armWait();
   }
 
@@ -163,7 +193,13 @@ export class BuildLoop {
     const run = this.run;
     if (!run) return;
     this.sent = { n: 0, times: 0 };
-    this.s.runs.update(run.id, { state: 'running', why: '', pausing: false, nextAt: null, ...(run.phase === 'spec' && { phase: 'task' }) });
+    this.s.runs.update(run.id, {
+      state: 'running',
+      why: '',
+      pausing: false,
+      nextAt: null,
+      ...(run.phase === 'spec' && { phase: 'task' }),
+    });
     if (!this.s.state.session.running) void this.advance(null);
   }
 
@@ -182,7 +218,17 @@ export class BuildLoop {
     const run = this.run;
     if (!run?.spec) return;
     const open = await this.open(run);
-    const step = nextStep({ pausing: Boolean(run.pausing), asked: turn?.asked ?? false, failed: turn?.failed ?? false, auto: Boolean(run.auto), open, until: run.until ?? null, idle: run.idle ?? 0, weekPct: this.s.state.session.usage?.week?.pct ?? null, now: Date.now() });
+    const step = nextStep({
+      pausing: Boolean(run.pausing),
+      asked: turn?.asked ?? false,
+      failed: turn?.failed ?? false,
+      auto: Boolean(run.auto),
+      open,
+      until: run.until ?? null,
+      idle: run.idle ?? 0,
+      weekPct: this.s.state.session.usage?.week?.pct ?? null,
+      now: Date.now(),
+    });
     this.go(run, step);
   }
 
@@ -226,7 +272,15 @@ export class BuildLoop {
     const { usage, account, capabilities, provider = 'claude' } = this.s.state.session;
     if (!usage?.fiveHour) return null;
     const label = limitLabel(provider, account);
-    if (!capabilities?.subagents) return { pct: usage.fiveHour.pct, resetsAt: usage.fiveHour.resetsAt, perAgent: null, weekPct: usage.week?.pct ?? null, solo: true, label };
+    if (!capabilities?.subagents)
+      return {
+        pct: usage.fiveHour.pct,
+        resetsAt: usage.fiveHour.resetsAt,
+        perAgent: null,
+        weekPct: usage.week?.pct ?? null,
+        solo: true,
+        label,
+      };
     const now = Date.now();
     // A usage database error must not stall the run.
     let rate: number | null = null;
@@ -236,7 +290,13 @@ export class BuildLoop {
       console.error('build usage:', errText(err));
     }
     const perAgent = rate === null ? null : rate / (1 + (run.helpers ?? 0));
-    return { pct: usage.fiveHour.pct, resetsAt: usage.fiveHour.resetsAt, perAgent, weekPct: usage.week?.pct ?? null, label };
+    return {
+      pct: usage.fiveHour.pct,
+      resetsAt: usage.fiveHour.resetsAt,
+      perAgent,
+      weekPct: usage.week?.pct ?? null,
+      label,
+    };
   }
 
   private send(text: string) {
@@ -252,15 +312,22 @@ export class BuildLoop {
     const text = run.spec ? await readFile(this.abs(run.spec), 'utf8').catch(() => '') : '';
     const tasks = specTasks(text);
     const done = tasks.filter((t) => t.done).length;
-    this.s.runs.update(run.id, { progress: `${done} of ${tasks.length}`, task: tasks.find((t) => !t.done)?.text ?? '' });
+    this.s.runs.update(run.id, {
+      progress: `${done} of ${tasks.length}`,
+      task: tasks.find((t) => !t.done)?.text ?? '',
+    });
     return tasks.length - done;
   }
 
   // The spec the spec turn wrote: the newest file in .claude/specs changed since the run started.
   private async newestSpec(since: number) {
     const dir = path.join(this.s.cwd, '.claude', 'specs');
-    const names = (await readdir(dir).catch(() => [] as string[])).filter((n) => n.endsWith('.md') && !n.endsWith('.notes.md'));
-    const files = await Promise.all(names.map(async (n) => ({ n, t: (await stat(path.join(dir, n)).catch(() => null))?.mtimeMs ?? 0 })));
+    const names = (await readdir(dir).catch(() => [] as string[])).filter(
+      (n) => n.endsWith('.md') && !n.endsWith('.notes.md'),
+    );
+    const files = await Promise.all(
+      names.map(async (n) => ({ n, t: (await stat(path.join(dir, n)).catch(() => null))?.mtimeMs ?? 0 })),
+    );
     const best = files.filter((f) => f.t >= since - 1000).sort((a, b) => b.t - a.t)[0];
     return best ? `.claude/specs/${best.n}` : null;
   }

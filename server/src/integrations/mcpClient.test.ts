@@ -58,21 +58,39 @@ describe('mcpClient', { timeout: 20_000 }, () => {
   });
 
   it('stops a server that floods stdout without a newline', async () => {
-    const flood = { command: process.execPath, args: ['-e', "process.stdin.once('data', () => { const c = 'x'.repeat(1 << 20); for (let i = 0; i < 10; i++) process.stdout.write(c); }); setInterval(() => {}, 1000)"] };
+    const flood = {
+      command: process.execPath,
+      args: [
+        '-e',
+        "process.stdin.once('data', () => { const c = 'x'.repeat(1 << 20); for (let i = 0; i < 10; i++) process.stdout.write(c); }); setInterval(() => {}, 1000)",
+      ],
+    };
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     await expect(listTools('flood', flood, 15000)).rejects.toThrow(/stopped/);
   });
 
   it('fails clearly when the command does not exist', async () => {
-    await expect(listTools('missing', { command: '/nonexistent/mcp-server' }, 2000)).rejects.toThrow(/failed to start|exited/);
+    await expect(listTools('missing', { command: '/nonexistent/mcp-server' }, 2000)).rejects.toThrow(
+      /failed to start|exited/,
+    );
   });
 });
 
 describe('expandDef', () => {
   it('expands ${VAR} and ${VAR:-default} from the environment and the server env', () => {
-    const def = { command: '${BIN:-npx}', args: ['--db', '${DB}', '${NOPE}'], env: { DB: '${HOME}/db', T: '${TOKEN}' }, url: 'https://${HOST:-x.io}/mcp', headers: { auth: 'Bearer ${TOKEN}' } };
+    const def = {
+      command: '${BIN:-npx}',
+      args: ['--db', '${DB}', '${NOPE}'],
+      env: { DB: '${HOME}/db', T: '${TOKEN}' },
+      url: 'https://${HOST:-x.io}/mcp',
+      headers: { auth: 'Bearer ${TOKEN}' },
+    };
     expect(expandDef(def, { HOME: '/h', TOKEN: 't', HOST: 'y.io' })).toEqual({
-      command: 'npx', args: ['--db', '/h/db', '${NOPE}'], env: { DB: '/h/db', T: 't' }, url: 'https://y.io/mcp', headers: { auth: 'Bearer t' },
+      command: 'npx',
+      args: ['--db', '/h/db', '${NOPE}'],
+      env: { DB: '/h/db', T: 't' },
+      url: 'https://y.io/mcp',
+      headers: { auth: 'Bearer t' },
     });
   });
 });
@@ -83,7 +101,8 @@ describe('http transport', () => {
     stopAll('web');
   });
 
-  const reply = (body: unknown, init: ResponseInit = {}) => new Response(typeof body === 'string' ? body : JSON.stringify(body), init);
+  const reply = (body: unknown, init: ResponseInit = {}) =>
+    new Response(typeof body === 'string' ? body : JSON.stringify(body), init);
 
   it('starts a new session after the server answers 404 to an expired one', async () => {
     let inits = 0;
@@ -92,7 +111,10 @@ describe('http transport', () => {
       const m = JSON.parse(init.body as string);
       if (m.method === 'initialize') {
         inits++;
-        return reply({ jsonrpc: '2.0', id: m.id, result: { serverInfo: { name: 'web' } } }, { headers: { 'mcp-session-id': `s${inits}`, 'content-type': 'application/json' } });
+        return reply(
+          { jsonrpc: '2.0', id: m.id, result: { serverInfo: { name: 'web' } } },
+          { headers: { 'mcp-session-id': `s${inits}`, 'content-type': 'application/json' } },
+        );
       }
       if (!m.id) return reply('', { status: 202 });
       if (!expired) {
@@ -112,7 +134,9 @@ describe('http transport', () => {
       const m = JSON.parse(init.body as string);
       if (!m.id) return reply('', { status: 202 });
       const result = m.method === 'initialize' ? {} : { tools: [{ name: 'b' }] };
-      return reply(`data: not json\ndata: ${JSON.stringify({ jsonrpc: '2.0', id: m.id, result })}\n`, { headers: { 'content-type': 'text/event-stream' } });
+      return reply(`data: not json\ndata: ${JSON.stringify({ jsonrpc: '2.0', id: m.id, result })}\n`, {
+        headers: { 'content-type': 'text/event-stream' },
+      });
     });
     expect(await listTools('web', { url: 'http://x.test/mcp' })).toEqual([{ name: 'b' }]);
   });

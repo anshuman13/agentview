@@ -3,11 +3,18 @@ import { isNumericColumn, parseCsv, sniffDelimiter, sortRows } from './csv';
 
 describe('csv', () => {
   test('parses quotes, escaped quotes, newlines in fields and CRLF', () => {
-    expect(parseCsv('a,b\r\n"x, y","say ""hi"""\n"two\nlines",3\n')).toEqual([['a', 'b'], ['x, y', 'say "hi"'], ['two\nlines', '3']]);
+    expect(parseCsv('a,b\r\n"x, y","say ""hi"""\n"two\nlines",3\n')).toEqual([
+      ['a', 'b'],
+      ['x, y', 'say "hi"'],
+      ['two\nlines', '3'],
+    ]);
   });
 
   test('keeps a last line without a newline and empty fields', () => {
-    expect(parseCsv('﻿a,,c\n1,2,')).toEqual([['a', '', 'c'], ['1', '2', '']]);
+    expect(parseCsv('﻿a,,c\n1,2,')).toEqual([
+      ['a', '', 'c'],
+      ['1', '2', ''],
+    ]);
   });
 
   test('sniffs the delimiter from the first line', () => {

@@ -3,8 +3,32 @@ import { agentCounts, agentSummary, buildAgents, reportText, turnMeter } from '.
 import { buildTranscript } from '../chat/transcript/rows/steps';
 import type { AgentEvent, ChatEvent } from '../../../shared/protocol';
 
-const use = (id: string, input: Record<string, unknown>, at: number, parent?: string): ChatEvent => ({ id, kind: 'tool_use', name: 'Agent', input, summary: '', at, ...(parent && { parent }) });
-const info = (toolUseId: string, patch: Partial<AgentEvent>): ChatEvent => ({ id: `${toolUseId}:agent`, kind: 'agent', toolUseId, description: '', subagentType: 'Explore', model: 'claude-opus-5-5', background: true, prompt: 'Find docs', status: 'running', startedAt: 1, endedAt: null, progress: null, usage: null, at: 1, ...patch });
+const use = (id: string, input: Record<string, unknown>, at: number, parent?: string): ChatEvent => ({
+  id,
+  kind: 'tool_use',
+  name: 'Agent',
+  input,
+  summary: '',
+  at,
+  ...(parent && { parent }),
+});
+const info = (toolUseId: string, patch: Partial<AgentEvent>): ChatEvent => ({
+  id: `${toolUseId}:agent`,
+  kind: 'agent',
+  toolUseId,
+  description: '',
+  subagentType: 'Explore',
+  model: 'claude-opus-5-5',
+  background: true,
+  prompt: 'Find docs',
+  status: 'running',
+  startedAt: 1,
+  endedAt: null,
+  progress: null,
+  usage: null,
+  at: 1,
+  ...patch,
+});
 
 describe('buildAgents', () => {
   it('lists agents with their steps, status and last step, nested ones included', () => {
@@ -18,8 +42,18 @@ describe('buildAgents', () => {
       use('a3', { description: 'Still going' }, 10),
     ];
     const agents = buildAgents(events);
-    expect(agents.map((a) => [a.id, a.description, a.status])).toEqual([['a1', 'Survey', 'done'], ['a2', 'Nested', 'running'], ['a3', 'Still going', 'running']]);
-    expect(agents[0]).toMatchObject({ type: 'Explore', model: 'claude-opus-5-5', prompt: 'Find docs', endedAt: 9, lastStep: 'Delegated Nested' });
+    expect(agents.map((a) => [a.id, a.description, a.status])).toEqual([
+      ['a1', 'Survey', 'done'],
+      ['a2', 'Nested', 'running'],
+      ['a3', 'Still going', 'running'],
+    ]);
+    expect(agents[0]).toMatchObject({
+      type: 'Explore',
+      model: 'claude-opus-5-5',
+      prompt: 'Find docs',
+      endedAt: 9,
+      lastStep: 'Delegated Nested',
+    });
     expect(agents[0].steps.map((s) => s.kind)).toEqual(['step', 'assistant', 'agent']);
     expect(agents[0].result?.text).toBe('Report');
     expect(agents[1].type).toBe('Plan');
@@ -35,7 +69,10 @@ describe('buildAgents', () => {
       { id: 's1', kind: 'tool_use', name: 'Read', input: { file_path: 'a.md' }, summary: '', at: 7, parent: 'a2' },
     ];
     const agents = buildAgents(events);
-    expect(agents.map((a) => [a.id, a.status, a.endedAt])).toEqual([['a1', 'stopped', 5], ['a2', 'running', null]]);
+    expect(agents.map((a) => [a.id, a.status, a.endedAt])).toEqual([
+      ['a1', 'stopped', 5],
+      ['a2', 'running', null],
+    ]);
     expect(agents[1].lastAt).toBe(7);
   });
 });
@@ -49,15 +86,37 @@ describe('reportText', () => {
 
 describe('workflow agents', () => {
   it('carries the group from the agent event', () => {
-    const agents = buildAgents([use('w:k', { description: 'impl:chat' }, 1), info('w:k', { group: 'build', description: 'impl:chat' }), use('a', { description: 'Plain' }, 2), info('a', {})]);
+    const agents = buildAgents([
+      use('w:k', { description: 'impl:chat' }, 1),
+      info('w:k', { group: 'build', description: 'impl:chat' }),
+      use('a', { description: 'Plain' }, 2),
+      info('a', {}),
+    ]);
     expect(agents.map((a) => a.group)).toEqual(['build', undefined]);
   });
 });
 
 describe('agentSummary', () => {
-  const read: ChatEvent = { id: 's1', kind: 'tool_use', name: 'Read', input: { file_path: 'steps.ts' }, summary: '', at: 2, parent: 'a1' };
-  const done = (text: string, extra: Partial<Extract<ChatEvent, { kind: 'tool_result' }>> = {}): ChatEvent => ({ id: 'r1', kind: 'tool_result', toolUseId: 'a1', text, isError: false, at: 9, ...extra });
-  const summary = (events: ChatEvent[]) => agentSummary(buildTranscript([use('a1', {}, 1), ...events])[0] as Parameters<typeof agentSummary>[0]);
+  const read: ChatEvent = {
+    id: 's1',
+    kind: 'tool_use',
+    name: 'Read',
+    input: { file_path: 'steps.ts' },
+    summary: '',
+    at: 2,
+    parent: 'a1',
+  };
+  const done = (text: string, extra: Partial<Extract<ChatEvent, { kind: 'tool_result' }>> = {}): ChatEvent => ({
+    id: 'r1',
+    kind: 'tool_result',
+    toolUseId: 'a1',
+    text,
+    isError: false,
+    at: 9,
+    ...extra,
+  });
+  const summary = (events: ChatEvent[]) =>
+    agentSummary(buildTranscript([use('a1', {}, 1), ...events])[0] as Parameters<typeof agentSummary>[0]);
 
   it('shows the progress, else the last step, else Starting while running', () => {
     expect(summary([read, info('a1', { progress: 'Reading the docs' })])).toBe('Reading the docs');
@@ -73,7 +132,9 @@ describe('agentSummary', () => {
   });
 
   it('shows the error, else the progress, when stopped or failed', () => {
-    expect(summary([info('a1', { progress: 'Checking tests' }), done('', { stopped: true, isError: true })])).toBe('Checking tests');
+    expect(summary([info('a1', { progress: 'Checking tests' }), done('', { stopped: true, isError: true })])).toBe(
+      'Checking tests',
+    );
     expect(summary([done('Boom\nstack', { isError: true })])).toBe('Boom');
     expect(summary([done('', { isError: true })])).toBe('Agent failed');
     expect(summary([done('', { stopped: true })])).toBe('Agent stopped');

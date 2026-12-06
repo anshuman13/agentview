@@ -16,7 +16,11 @@ const PLAN_APPROVE: Record<string, string> = { acceptEdits: 'Approve and allow e
 
 // The plan card's Approve menu (Android planApproveModes): approve and switch to each mode the provider has, not when the mode is unknown (the session list's cards).
 export const planApproveModes = (mode: string, provider?: Provider) =>
-  mode ? providerModes(provider).filter((m) => PLAN_APPROVE[m.value]).map((m) => ({ mode: m.value, label: PLAN_APPROVE[m.value] })) : [];
+  mode
+    ? providerModes(provider)
+        .filter((m) => PLAN_APPROVE[m.value])
+        .map((m) => ({ mode: m.value, label: PLAN_APPROVE[m.value] }))
+    : [];
 
 const QUOTE_MAX = 80;
 
@@ -52,5 +56,10 @@ export function planFeedback(paragraphs: string[], notes: Record<number, string>
 
 // The command of a blocked Bash rule, unescaped; any other rule as it is.
 export function blockedRule(rule: string) {
-  return rule.startsWith('Bash(') ? rule.slice(5).replace(/\)$/, '').replace(/\\([\\()])/g, '$1') : rule;
+  return rule.startsWith('Bash(')
+    ? rule
+        .slice(5)
+        .replace(/\)$/, '')
+        .replace(/\\([\\()])/g, '$1')
+    : rule;
 }

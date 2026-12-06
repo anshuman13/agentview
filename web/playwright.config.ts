@@ -16,17 +16,32 @@ function freePort(port: number) {
     if (!/e2e\/stub\.ts|\/vite /.test(cmd)) throw new Error(`port ${port} is taken by ${cmd.trim()}`);
     process.kill(Number(pid));
   }
-  for (let i = 0; i < 50 && execSync(`lsof -ti tcp:${port} -sTCP:LISTEN || true`).toString().trim(); i++) execSync('sleep 0.1');
+  for (let i = 0; i < 50 && execSync(`lsof -ti tcp:${port} -sTCP:LISTEN || true`).toString().trim(); i++)
+    execSync('sleep 0.1');
 }
 if (process.env.TEST_WORKER_INDEX === undefined) [STUB, WEB].forEach(freePort);
 
 // The last e2e build is reused while nothing it is built from changed since.
-const INPUTS = ['src', 'public', '../shared', 'index.html', 'diagram.html', 'codicons.ts', 'vite.config.ts', 'package.json'];
+const INPUTS = [
+  'src',
+  'public',
+  '../shared',
+  'index.html',
+  'diagram.html',
+  'codicons.ts',
+  'vite.config.ts',
+  'package.json',
+];
 function newest(path: string): number {
   if (!existsSync(path)) return 0;
   const s = statSync(path);
   if (!s.isDirectory()) return s.mtimeMs;
-  return Math.max(s.mtimeMs, ...readdirSync(path).filter((n) => n !== 'node_modules').map((n) => newest(join(path, n))));
+  return Math.max(
+    s.mtimeMs,
+    ...readdirSync(path)
+      .filter((n) => n !== 'node_modules')
+      .map((n) => newest(join(path, n))),
+  );
 }
 const built = join(OUT, 'index.html');
 const fresh = existsSync(built) && statSync(built).mtimeMs > Math.max(...INPUTS.map(newest));
@@ -49,14 +64,15 @@ export default defineConfig({
     headless: true,
     serviceWorkers: 'block',
   },
-  projects: [
-    { name: 'webkit', use: { browserName: 'webkit', viewport: { width: 1440, height: 900 } } },
-  ],
+  projects: [{ name: 'webkit', use: { browserName: 'webkit', viewport: { width: 1440, height: 900 } } }],
   webServer: [
     { command: 'bun e2e/stub.ts', port: STUB, reuseExistingServer: false, env: { STUB_PORT: String(STUB) } },
     {
       command: `${build}bunx vite preview --port ${WEB} --strictPort --outDir ${OUT}`,
-      port: WEB, timeout: 180_000, reuseExistingServer: false, env: { AV_PORT: String(STUB), E2E_PORT: String(WEB) },
+      port: WEB,
+      timeout: 180_000,
+      reuseExistingServer: false,
+      env: { AV_PORT: String(STUB), E2E_PORT: String(WEB) },
     },
   ],
 });

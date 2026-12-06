@@ -13,7 +13,10 @@ const react = createRequire(import.meta.url)('react') as typeof import('react');
 vi.mock('react', () => {
   const real = react;
   const { useSyncExternalStore } = real;
-  return { ...real, useSyncExternalStore: (subscribe: never, get: () => unknown) => useSyncExternalStore(subscribe, get, get) };
+  return {
+    ...real,
+    useSyncExternalStore: (subscribe: never, get: () => unknown) => useSyncExternalStore(subscribe, get, get),
+  };
 });
 vi.mock('./data', () => ({
   ...data,
@@ -22,9 +25,33 @@ vi.mock('./data', () => ({
   useCodex: () => ({ facts: [] }),
 }));
 vi.mock('./useActions', () => ({ useActions: () => ({}) }));
-vi.mock('../ui', () => ({ ...ui, toast: (text: string, o?: { undo?: () => void }) => (o ? mocks.snack(text, o.undo) : mocks.snack(text)) }));
-vi.mock('../ui/ListRow', () => ({ ListRow: ({ label, menu }: { label: string; menu?: React.ReactNode }) => <div>{label}{menu}</div>, RowList: ({ children }: { children?: React.ReactNode }) => <div>{children}</div> }));
-vi.mock('./meetings/ActionRow', () => ({ ActionRow: ({ row, extraItems }: { row: ItemRow; extraItems?: (c: (f: () => void) => () => void) => React.ReactNode }) => <div>{row.title}{extraItems?.((f) => f)}</div> }));
+vi.mock('../ui', () => ({
+  ...ui,
+  toast: (text: string, o?: { undo?: () => void }) => (o ? mocks.snack(text, o.undo) : mocks.snack(text)),
+}));
+vi.mock('../ui/ListRow', () => ({
+  ListRow: ({ label, menu }: { label: string; menu?: React.ReactNode }) => (
+    <div>
+      {label}
+      {menu}
+    </div>
+  ),
+  RowList: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
+}));
+vi.mock('./meetings/ActionRow', () => ({
+  ActionRow: ({
+    row,
+    extraItems,
+  }: {
+    row: ItemRow;
+    extraItems?: (c: (f: () => void) => () => void) => React.ReactNode;
+  }) => (
+    <div>
+      {row.title}
+      {extraItems?.((f) => f)}
+    </div>
+  ),
+}));
 
 const { NeedsYou, useNeedsYou } = await import('./NeedsYou');
 
@@ -33,7 +60,10 @@ const split = { overdue: [], today: [], later: [], review: [], asks: [], meeting
 
 const rendered = (s = split) => {
   let n!: ReturnType<typeof useNeedsYou>;
-  const Probe = () => { n = useNeedsYou(s as never, 0); return null; };
+  const Probe = () => {
+    n = useNeedsYou(s as never, 0);
+    return null;
+  };
   renderToStaticMarkup(<Probe />);
   return n;
 };
@@ -50,7 +80,8 @@ beforeEach(() => {
 
 describe('NeedsYou triage', () => {
   it('leaves overdue, at-risk and suggested tasks out, and keeps a waiting DM', () => {
-    const task = (id: string, extra: object) => ({ id, profile: 'work', title: id, status: 'open', ...extra }) as unknown as ItemRow;
+    const task = (id: string, extra: object) =>
+      ({ id, profile: 'work', title: id, status: 'open', ...extra }) as unknown as ItemRow;
     const overdue = task('late', { at: '2020-01-01T09:00' });
     const soon = task('soon', { at: new Date(60_000).toISOString() });
     const promise = task('said:gmail:1', { status: 'suggested', source: 'gmail' });
@@ -73,11 +104,21 @@ describe('NeedsYou triage', () => {
   it('titles a failed job row with the job name', () => {
     const job = { id: 'j', profile: 'work', name: 'Daily digest' };
     const run = { id: 'r', status: 'error', output: 'Timed out\nstack', finished_at: 1 };
-    expect(show([{ kind: 'failedJob', job, run, canRun: true, keys: ['job:work:j'] }])).toContain('Daily digest failed');
+    expect(show([{ kind: 'failedJob', job, run, canRun: true, keys: ['job:work:j'] }])).toContain(
+      'Daily digest failed',
+    );
   });
 
   it('reads Make task in the DM and Slack menus and Undo deletes the new task and brings the row back', async () => {
-    const html = show([{ kind: 'dm', chat: dm, keys: [] }, { kind: 'slack', x: { title: 'Reply to Bo', why: '', url: null }, brief: { profile: 'work', id: 'b' }, keys: ['s'] }]);
+    const html = show([
+      { kind: 'dm', chat: dm, keys: [] },
+      {
+        kind: 'slack',
+        x: { title: 'Reply to Bo', why: '', url: null },
+        brief: { profile: 'work', id: 'b' },
+        keys: ['s'],
+      },
+    ]);
     expect(html.match(/Make task/g)).toHaveLength(2);
     expect(html).not.toContain('Make a task');
     const made = { id: 't', profile: 'work' } as unknown as ItemRow;

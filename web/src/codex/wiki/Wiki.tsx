@@ -14,5 +14,11 @@ const ReviewList = lazy(() => import('./ReviewList').then((m) => ({ default: m.R
 
 export function Wiki({ onMenu }: { onMenu: () => void }) {
   const { open } = useView();
-  return <Guard key={open ?? ''} retry><Suspense fallback={null}>{open === REVIEW ? <ReviewList /> : open ? <WikiPage id={open} /> : <WikiIndex onMenu={onMenu} />}</Suspense></Guard>;
+  return (
+    <Guard key={open ?? ''} retry>
+      <Suspense fallback={null}>
+        {open === REVIEW ? <ReviewList /> : open ? <WikiPage id={open} /> : <WikiIndex onMenu={onMenu} />}
+      </Suspense>
+    </Guard>
+  );
 }

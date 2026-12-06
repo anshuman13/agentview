@@ -22,7 +22,9 @@ function open(): Promise<WebSocket> {
         ws.close();
       }, 60_000);
       ws.addEventListener('open', () => (clearTimeout(timer), resolve()), { once: true });
-      ws.addEventListener('error', (e) => (clearTimeout(timer), reject(new Error((e as ErrorEvent).message))), { once: true });
+      ws.addEventListener('error', (e) => (clearTimeout(timer), reject(new Error((e as ErrorEvent).message))), {
+        once: true,
+      });
     });
     ws.addEventListener('message', (e) => {
       const data = e.data as string | ArrayBuffer;
@@ -50,7 +52,9 @@ function open(): Promise<WebSocket> {
 
 function release() {
   let id = 1_000_000_000;
-  sessions.forEach((sessionId) => chrome?.send(JSON.stringify({ id: id++, method: 'Target.detachFromTarget', params: { sessionId } })));
+  sessions.forEach((sessionId) =>
+    chrome?.send(JSON.stringify({ id: id++, method: 'Target.detachFromTarget', params: { sessionId } })),
+  );
   sessions.clear();
   attaching.clear();
 }
@@ -87,7 +91,8 @@ Bun.serve({
   hostname: '127.0.0.1',
   async fetch(req, server) {
     const url = new URL(req.url);
-    if (req.headers.get('upgrade')?.toLowerCase() !== 'websocket') return new Response(chrome ? 'on' : 'off', { headers: { 'content-type': 'text/plain' } });
+    if (req.headers.get('upgrade')?.toLowerCase() !== 'websocket')
+      return new Response(chrome ? 'on' : 'off', { headers: { 'content-type': 'text/plain' } });
     if (req.headers.get('origin') || url.pathname !== `/${TOKEN}`) return new Response(null, { status: 401 });
     try {
       await open();

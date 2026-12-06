@@ -4,7 +4,9 @@ export const LINK_LIMIT = 8;
 const CONCURRENT = 3;
 
 export function linksIn(notes: string, limit = LINK_LIMIT): string[] {
-  const urls = (notes.match(/https?:\/\/[^\s<>"'[\]]+/g) ?? []).map((u) => u.replace(/[.,;:)]+$/, '')).filter((u) => /^https?:\/\/[^/?#]/.test(u));
+  const urls = (notes.match(/https?:\/\/[^\s<>"'[\]]+/g) ?? [])
+    .map((u) => u.replace(/[.,;:)]+$/, ''))
+    .filter((u) => /^https?:\/\/[^/?#]/.test(u));
   return [...new Set(urls)].slice(0, limit);
 }
 
@@ -41,10 +43,19 @@ const next = () => {
 export function linkTitle(url: string): Promise<string | null> {
   let p = titles.get(url);
   if (!p) {
-    p = new Promise<void>((go) => { waiting.push(go); next(); })
+    p = new Promise<void>((go) => {
+      waiting.push(go);
+      next();
+    })
       .then(() => fetchJson<{ title: string | null }>(apiUrl(`/api/link-title?url=${encodeURIComponent(url)}`)))
-      .then((r) => r.title || null, () => null)
-      .finally(() => { running--; next(); });
+      .then(
+        (r) => r.title || null,
+        () => null,
+      )
+      .finally(() => {
+        running--;
+        next();
+      });
     titles.set(url, p);
   }
   return p;

@@ -18,11 +18,20 @@ export function Person({ name }: { name: string }) {
   const back = () => setView({ person: null });
   useEscapeBack(back);
   useMarkRaised();
-  const { mine, shown, email, points, pins, commitments, claims, inbox, waiting, tasks, questions, pageTitle } = usePerson(name);
+  const { mine, shown, email, points, pins, commitments, claims, inbox, waiting, tasks, questions, pageTitle } =
+    usePerson(name);
   const now = Date.now();
   const resolved = useResolvedQuestions();
   const copy = () => {
-    const text = personMarkdown(name, { commitments, questions: questions.filter((q) => !resolved.includes(questionKey(q))), points, tasks, pins, meetings: mine, claims });
+    const text = personMarkdown(name, {
+      commitments,
+      questions: questions.filter((q) => !resolved.includes(questionKey(q))),
+      points,
+      tasks,
+      pins,
+      meetings: mine,
+      claims,
+    });
     copyText(text, `${firstName(shown)} copied`);
   };
   return (
@@ -33,8 +42,16 @@ export function Person({ name }: { name: string }) {
       </header>
       <div className="wk-scroll">
         <article className="mt-page">
-          <div className="mt-title"><SectionHeader label={shown} /></div>
-          <ListRow size="nav" className="mt-person" icon={<Avatars people={[shown]} />} label={email || plural(mine.length, 'meeting')} description={email ? plural(mine.length, 'meeting') : undefined} />
+          <div className="mt-title">
+            <SectionHeader label={shown} />
+          </div>
+          <ListRow
+            size="nav"
+            className="mt-person"
+            icon={<Avatars people={[shown]} />}
+            label={email || plural(mine.length, 'meeting')}
+            description={email ? plural(mine.length, 'meeting') : undefined}
+          />
 
           {inbox.dm && <SlackDm dm={inbox.dm} />}
           <Asks name={name} rows={waiting} />
@@ -61,7 +78,11 @@ export function Person({ name }: { name: string }) {
 
           <section className="mt-sec">
             <SectionHeader label="Meetings" count={sectionCount(mine.length)} />
-            {mine.length > 0 ? <Group rows={mine} name={name} row={(m) => <MeetingRow key={m.profile + m.id} m={m} now={now} />} /> : <EmptyState look="line" size="sm" icon="calendar" area="meetings" title="No meetings" />}
+            {mine.length > 0 ? (
+              <Group rows={mine} name={name} row={(m) => <MeetingRow key={m.profile + m.id} m={m} now={now} />} />
+            ) : (
+              <EmptyState look="line" size="sm" icon="calendar" area="meetings" title="No meetings" />
+            )}
           </section>
 
           <WikiClaims name={name} claims={claims} pageTitle={pageTitle} />

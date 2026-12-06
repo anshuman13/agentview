@@ -6,7 +6,13 @@ const require = createRequire(import.meta.url);
 const react = require('react') as typeof import('react');
 let view = { list: 'search', open: null, tag: null };
 const openSearch = vi.fn();
-vi.mock('react', () => ({ ...react, useEffect: (run: () => void) => { run(); }, useRef: (current: unknown) => ({ current }) }));
+vi.mock('react', () => ({
+  ...react,
+  useEffect: (run: () => void) => {
+    run();
+  },
+  useRef: (current: unknown) => ({ current }),
+}));
 vi.mock('../../store', () => ({ getState: () => ({ session: {} }), setUi: vi.fn() }));
 vi.mock('../../../chat/chatActions', () => ({ sideChat: vi.fn() }));
 vi.mock('../../../chat/transcript/FindBar', () => ({ requestFind: vi.fn() }));
@@ -16,11 +22,22 @@ vi.mock('./keys', () => ({ MAC: true }));
 
 let keys: ((e: object) => void)[] = [];
 const input = { focus: vi.fn() };
-stubGlobal('window', { addEventListener: (_: string, f: (e: object) => void) => keys.push(f), removeEventListener: () => {}, getSelection: () => ({ toString: () => 'picked' }) });
+stubGlobal('window', {
+  addEventListener: (_: string, f: (e: object) => void) => keys.push(f),
+  removeEventListener: () => {},
+  getSelection: () => ({ toString: () => 'picked' }),
+});
 stubGlobal('document', {
   body: {},
   activeElement: { closest: (s: string) => (s === '.assistant' ? {} : null) },
-  querySelector: (s: string) => (s === '.brief .tr' ? { offsetParent: null } : s === '.as-editor .assistant' ? { offsetParent: {} } : s === '.assistant input[aria-label="Search"]' ? input : null),
+  querySelector: (s: string) =>
+    s === '.brief .tr'
+      ? { offsetParent: null }
+      : s === '.as-editor .assistant'
+        ? { offsetParent: {} }
+        : s === '.assistant input[aria-label="Search"]'
+          ? input
+          : null,
 });
 
 const { useWorkbenchKeys } = await import('./useWorkbenchKeys');
@@ -32,7 +49,10 @@ const cmdF = () => {
 };
 
 describe('Cmd+F in Codex', () => {
-  beforeEach(() => { openSearch.mockClear(); input.focus.mockClear(); });
+  beforeEach(() => {
+    openSearch.mockClear();
+    input.focus.mockClear();
+  });
 
   it('focuses the open Search page instead of opening it again', () => {
     view = { list: 'search', open: null, tag: null };

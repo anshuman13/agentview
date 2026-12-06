@@ -23,6 +23,8 @@ window.render = async (src, dark) => {
     svg?.style.removeProperty('max-width');
     svg?.setAttribute('width', '100%');
   } else {
-    box.replaceChildren(Object.assign(document.createElement('div'), { className: 'dia-page-err', textContent: r.error }));
+    box.replaceChildren(
+      Object.assign(document.createElement('div'), { className: 'dia-page-err', textContent: r.error }),
+    );
   }
 };

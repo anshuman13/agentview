@@ -16,10 +16,18 @@ export function BuildBar({ sessionId, events }: { sessionId: string | null; even
   useEffect(() => {
     if (!sessionId) return setBuilds([]);
     let live = true;
-    const load = () => fetchSpawnedBuilds(sessionId).then((b) => { if (live) setBuilds(b); }).catch(() => {});
+    const load = () =>
+      fetchSpawnedBuilds(sessionId)
+        .then((b) => {
+          if (live) setBuilds(b);
+        })
+        .catch(() => {});
     load();
     const every = open ? setInterval(load, 30_000) : undefined;
-    return () => { live = false; clearInterval(every); };
+    return () => {
+      live = false;
+      clearInterval(every);
+    };
   }, [sessionId, started, open]);
   if (!open) return null;
   return (

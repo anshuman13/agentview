@@ -10,8 +10,12 @@ import { mergedPrNumber } from '../integrations/github.js';
 import { exec as run } from '../exec.js';
 import { cached } from '../cached.js';
 
-const paseoMissing = (err: unknown) => (err as { code?: string }).code === 'ENOENT' || /Executable not found|paseo is not installed/.test((err as Error)?.message ?? '');
-const notInstalled = (err: unknown): never => { throw paseoMissing(err) ? new Error('paseo is not installed') : err; };
+const paseoMissing = (err: unknown) =>
+  (err as { code?: string }).code === 'ENOENT' ||
+  /Executable not found|paseo is not installed/.test((err as Error)?.message ?? '');
+const notInstalled = (err: unknown): never => {
+  throw paseoMissing(err) ? new Error('paseo is not installed') : err;
+};
 const paseo = (args: string[], timeout: number) => run('paseo', args, { timeout });
 const git = async (cwd: string, ...args: string[]) => (await gitIn(cwd, args)).trim();
 
@@ -21,26 +25,46 @@ export function repoKind(names: string[], pkg = '', name = ''): RepoKind {
   const has = (n: string) => names.includes(n);
   if (has('src-tauri') || has('android') || has('ios') || (has('Cargo.toml') && has('app'))) return 'app';
   if (has('dbt_project.yml') || /dbt/.test(name)) return 'data';
-  if (names.some((n) => n.endsWith('.tf')) || has('Pulumi.yaml') || has('helm') || /terraform|infra/.test(name)) return 'infra';
+  if (names.some((n) => n.endsWith('.tf')) || has('Pulumi.yaml') || has('helm') || /terraform|infra/.test(name))
+    return 'infra';
   if (/"(react|vite|next|vue|svelte)"/.test(pkg)) return 'web';
-  if (has('pyproject.toml') || has('requirements.txt') || has('go.mod') || has('package.json') || has('Cargo.toml')) return 'service';
+  if (has('pyproject.toml') || has('requirements.txt') || has('go.mod') || has('package.json') || has('Cargo.toml'))
+    return 'service';
   const files = names.filter((n) => n.includes('.') && !n.startsWith('.'));
   if (files.length && files.filter((n) => n.endsWith('.md')).length * 2 >= files.length) return 'docs';
   return 'other';
 }
 
-const pkgOf = (dir: string, names: string[]) => (names.includes('package.json') ? readFile(path.join(dir, 'package.json'), 'utf8').catch(() => '') : Promise.resolve(''));
+const pkgOf = (dir: string, names: string[]) =>
+  names.includes('package.json')
+    ? readFile(path.join(dir, 'package.json'), 'utf8').catch(() => '')
+    : Promise.resolve('');
 
 const detectKind = async (cwd: string) => {
   const top = await readdir(cwd, { withFileTypes: true }).catch(() => []);
   const names = top.map((d) => d.name);
   if (!names.some((n) => !n.startsWith('.'))) return 'new';
   const kind = repoKind(names, await pkgOf(cwd, names), path.basename(cwd));
-  const weak = kind === 'docs' || kind === 'other' || (kind === 'service' && !['pyproject.toml', 'requirements.txt', 'go.mod', 'Cargo.toml'].some((n) => names.includes(n)));
+  const weak =
+    kind === 'docs' ||
+    kind === 'other' ||
+    (kind === 'service' &&
+      !['pyproject.toml', 'requirements.txt', 'go.mod', 'Cargo.toml'].some((n) => names.includes(n)));
   if (!weak) return kind;
-  const subs = top.filter((d) => d.isDirectory() && !d.name.startsWith('.') && d.name !== 'node_modules').slice(0, 12).map((d) => path.join(cwd, d.name));
-  const deep = await Promise.all(subs.map(async (d) => { const n = await readdir(d).catch(() => [] as string[]); return { n, pkg: await pkgOf(d, n) }; }));
-  const inner = repoKind(deep.flatMap((d) => d.n), deep.map((d) => d.pkg).join('\n'));
+  const subs = top
+    .filter((d) => d.isDirectory() && !d.name.startsWith('.') && d.name !== 'node_modules')
+    .slice(0, 12)
+    .map((d) => path.join(cwd, d.name));
+  const deep = await Promise.all(
+    subs.map(async (d) => {
+      const n = await readdir(d).catch(() => [] as string[]);
+      return { n, pkg: await pkgOf(d, n) };
+    }),
+  );
+  const inner = repoKind(
+    deep.flatMap((d) => d.n),
+    deep.map((d) => d.pkg).join('\n'),
+  );
   return inner === 'docs' || inner === 'other' ? kind : inner;
 };
 
@@ -49,16 +73,30 @@ const repos = cached(() => scanRepos(), 10_000);
 export const listRepos = () => repos();
 
 // A git checkout directly in one of the roots, as the repo list shows it, checked without scanning the roots.
-export const isWorkspaceRepo = (dir: string) => ROOTS.includes(path.dirname(dir)) && !path.basename(dir).startsWith('.') && existsSync(path.join(dir, '.git'));
+export const isWorkspaceRepo = (dir: string) =>
+  ROOTS.includes(path.dirname(dir)) && !path.basename(dir).startsWith('.') && existsSync(path.join(dir, '.git'));
 
 async function scanRepos(): Promise<Repo[]> {
   const paseo = (await paseoProjects().catch(() => [])).map((p) => p.path);
-  const dirs = await Promise.all(ROOTS.map(async (root) => (await readdir(root, { withFileTypes: true }).catch(() => [])).filter((d) => d.isDirectory() && !d.name.startsWith('.')).map((d) => path.join(root, d.name))));
+  const dirs = await Promise.all(
+    ROOTS.map(async (root) =>
+      (await readdir(root, { withFileTypes: true }).catch(() => []))
+        .filter((d) => d.isDirectory() && !d.name.startsWith('.'))
+        .map((d) => path.join(root, d.name)),
+    ),
+  );
   const repos = await Promise.all(
     dirs.flat().map(async (cwd) => {
       const status = await git(cwd, 'status', '--porcelain', '-b').catch(() => null);
-      const base = { name: path.basename(cwd), root: path.basename(path.dirname(cwd)), kind: await detectKind(cwd), cwd, paseo: paseo.includes(cwd) };
-      if (status === null) return { ...base, branch: '', dirty: 0, lastCommit: (await stat(cwd).catch(() => null))?.mtimeMs ?? 0 };
+      const base = {
+        name: path.basename(cwd),
+        root: path.basename(path.dirname(cwd)),
+        kind: await detectKind(cwd),
+        cwd,
+        paseo: paseo.includes(cwd),
+      };
+      if (status === null)
+        return { ...base, branch: '', dirty: 0, lastCommit: (await stat(cwd).catch(() => null))?.mtimeMs ?? 0 };
       const [head, ...files] = status.split('\n');
       const branch = parseBranch(head);
       const lastCommit = Number(await git(cwd, 'log', '-1', '--format=%ct').catch(() => '0')) * 1000;
@@ -73,7 +111,9 @@ export async function createFolder(root: string, name: string) {
   if (!base) throw new Error(`Unknown workspace: ${root}`);
   if (!/^[A-Za-z0-9][\w.-]*$/.test(name)) throw new Error('Use letters, numbers, dots, dashes and underscores');
   const dir = path.join(base, name);
-  await mkdir(dir).catch((err) => { throw new Error(err.code === 'EEXIST' ? `${name} already exists` : err.message); });
+  await mkdir(dir).catch((err) => {
+    throw new Error(err.code === 'EEXIST' ? `${name} already exists` : err.message);
+  });
   await git(dir, 'init', '-b', 'main');
   repos.clear();
   return dir;
@@ -104,22 +144,43 @@ async function mergedPr(cwd: string) {
 type Space = { id: string; project: string; repo: string; name: string; cwd: string };
 
 async function paseoSpaces(): Promise<Space[]> {
-  const listed = await Promise.all([paseo(['workspace', 'ls', '--json'], 30_000), paseoProjects()]).catch((err) => { if (paseoMissing(err)) return null; throw err; });
+  const listed = await Promise.all([paseo(['workspace', 'ls', '--json'], 30_000), paseoProjects()]).catch((err) => {
+    if (paseoMissing(err)) return null;
+    throw err;
+  });
   if (!listed) return [];
   const [{ stdout }, projects] = listed;
-  return (JSON.parse(stdout) as Array<{ workspaceId: string; project: string; name: string; isolation: string; cwd: string }>)
+  return (
+    JSON.parse(stdout) as Array<{ workspaceId: string; project: string; name: string; isolation: string; cwd: string }>
+  )
     .filter((w) => w.isolation === 'worktree')
-    .map((w) => ({ id: w.workspaceId, project: w.project, repo: projects.find((p) => p.name === w.project || p.projectId === w.project)?.path ?? '', name: w.name, cwd: w.cwd }));
+    .map((w) => ({
+      id: w.workspaceId,
+      project: w.project,
+      repo: projects.find((p) => p.name === w.project || p.projectId === w.project)?.path ?? '',
+      name: w.name,
+      cwd: w.cwd,
+    }));
 }
 
 // /tries without Paseo leaves plain git worktrees in a hidden .tries folder in each root; a clean one can go at once.
 async function triesSpaces(): Promise<Space[]> {
-  const dirs = await Promise.all(ROOTS.map(async (root) => (await readdir(path.join(root, '.tries'), { withFileTypes: true }).catch(() => [])).filter((d) => d.isDirectory()).map((d) => path.join(root, '.tries', d.name))));
-  const spaces = await Promise.all(dirs.flat().map(async (cwd) => {
-    const repo = await mainCheckout(cwd).catch(() => '');
-    const name = await git(cwd, 'rev-parse', '--abbrev-ref', 'HEAD').catch(() => '');
-    return repo && repo !== cwd ? { id: `git:${cwd}`, project: path.basename(repo), repo, name: name || path.basename(cwd), cwd } : null;
-  }));
+  const dirs = await Promise.all(
+    ROOTS.map(async (root) =>
+      (await readdir(path.join(root, '.tries'), { withFileTypes: true }).catch(() => []))
+        .filter((d) => d.isDirectory())
+        .map((d) => path.join(root, '.tries', d.name)),
+    ),
+  );
+  const spaces = await Promise.all(
+    dirs.flat().map(async (cwd) => {
+      const repo = await mainCheckout(cwd).catch(() => '');
+      const name = await git(cwd, 'rev-parse', '--abbrev-ref', 'HEAD').catch(() => '');
+      return repo && repo !== cwd
+        ? { id: `git:${cwd}`, project: path.basename(repo), repo, name: name || path.basename(cwd), cwd }
+        : null;
+    }),
+  );
   return spaces.filter((w): w is Space => w !== null);
 }
 
@@ -130,13 +191,30 @@ export async function listWorktrees(openCwds: string[]): Promise<Worktree[]> {
   return Promise.all(
     spaces.map(async (w) => {
       const lastCommit = Number(await git(w.cwd, 'log', '-1', '--format=%ct').catch(() => '0')) * 1000;
-      const dirty = (await git(w.cwd, 'status', '--porcelain').catch(() => '')).split('\n').filter(Boolean).map((l) => l.slice(3).split(' -> ').pop()!);
-      const edits = await Promise.all(dirty.map((f) => stat(path.join(w.cwd, f)).then((s) => s.mtimeMs).catch(() => 0)));
+      const dirty = (await git(w.cwd, 'status', '--porcelain').catch(() => ''))
+        .split('\n')
+        .filter(Boolean)
+        .map((l) => l.slice(3).split(' -> ').pop()!);
+      const edits = await Promise.all(
+        dirty.map((f) =>
+          stat(path.join(w.cwd, f))
+            .then((s) => s.mtimeMs)
+            .catch(() => 0),
+        ),
+      );
       const lastChat = chats.filter((c) => c.cwd && inside(c.cwd, w.cwd)).map((c) => c.lastModified);
       const lastActive = Math.max(lastCommit, ...lastChat, ...edits);
       const open = openCwds.some((c) => inside(c, w.cwd));
       const merged = dirty.length ? undefined : await mergedPr(w.cwd);
-      return { ...w, dirty: dirty.length, lastActive, merged, removable: canRemove({ open, dirty: dirty.length, lastActive, merged }) || (w.id.startsWith('git:') && !open && !dirty.length) };
+      return {
+        ...w,
+        dirty: dirty.length,
+        lastActive,
+        merged,
+        removable:
+          canRemove({ open, dirty: dirty.length, lastActive, merged }) ||
+          (w.id.startsWith('git:') && !open && !dirty.length),
+      };
     }),
   );
 }
@@ -144,7 +222,10 @@ export async function listWorktrees(openCwds: string[]): Promise<Worktree[]> {
 export async function removeWorktree(id: string, openCwds: string[]) {
   const w = (await listWorktrees(openCwds)).find((x) => x.id === id);
   if (!w) throw new Error('Worktree not found');
-  if (!w.removable) throw new Error('This worktree is open, has uncommitted changes, or was used in the last 12 hours and its PR has not merged');
+  if (!w.removable)
+    throw new Error(
+      'This worktree is open, has uncommitted changes, or was used in the last 12 hours and its PR has not merged',
+    );
   if (id.startsWith('git:')) await git(w.repo, 'worktree', 'remove', w.cwd);
   else await paseo(['workspace', 'archive', id], 60_000).catch(notInstalled);
 }
@@ -168,7 +249,10 @@ export async function removeHelperWorktree(w: { path: string; branch: string }) 
   if (repo === w.path || !existsSync(path.join(repo, '.git'))) return;
   if (existsSync(w.path)) await safeGit(repo, ['worktree', 'remove', '--force', w.path]).catch(() => {});
   else await safeGit(repo, ['worktree', 'prune']).catch(() => {});
-  const unmerged = await safeGit(repo, ['cherry', 'HEAD', w.branch]).then((out) => /^\+/m.test(out), () => true);
+  const unmerged = await safeGit(repo, ['cherry', 'HEAD', w.branch]).then(
+    (out) => /^\+/m.test(out),
+    () => true,
+  );
   if (!unmerged) await safeGit(repo, ['branch', '-D', w.branch]).catch(() => {});
 }
 
@@ -187,8 +271,27 @@ export async function worktreeBase(repo: string) {
 export async function createWorktree(repo: string, branch: string, base?: string) {
   if (branch.startsWith('-') || !/^[\w./-]+$/.test(branch)) throw new Error('Invalid branch name');
   base ??= await worktreeBase(repo);
-  await git(repo, 'check-ref-format', '--branch', branch).catch(() => { throw new Error(`Invalid branch name: ${branch}`); });
-  const { stdout } = await paseo(['workspace', 'create', '--isolation', 'worktree', '--path', repo, '--mode', 'branch-off', '--new-branch', branch, '--base', base, '--json'], 300_000).catch(notInstalled);
+  await git(repo, 'check-ref-format', '--branch', branch).catch(() => {
+    throw new Error(`Invalid branch name: ${branch}`);
+  });
+  const { stdout } = await paseo(
+    [
+      'workspace',
+      'create',
+      '--isolation',
+      'worktree',
+      '--path',
+      repo,
+      '--mode',
+      'branch-off',
+      '--new-branch',
+      branch,
+      '--base',
+      base,
+      '--json',
+    ],
+    300_000,
+  ).catch(notInstalled);
   const out = JSON.parse(stdout);
   const cwd: string | undefined = out.cwd ?? out.workspace?.cwd;
   if (cwd) return cwd;

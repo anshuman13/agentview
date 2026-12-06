@@ -8,20 +8,37 @@ vi.mock('node:fs/promises', () => ({ ...realFs, writeFile: vi.fn(async () => {})
 const { commitItem, deployItems, dismissAttention, fixCi, itemsFor, loadFixes, merge } = await import('./attention.js');
 
 const pr = (n: number, p: Partial<PullRequest> = {}): PullRequest => ({
-  number: n, title: `PR ${n}`, author: 'me', branch: `b${n}`, draft: false, review: '', checks: 'success',
-  updatedAt: '', url: `https://github.com/o/r/pull/${n}`, sha: `sha${n}`, additions: 0, deletions: 0, mine: true, reviewRequested: false, ...p,
+  number: n,
+  title: `PR ${n}`,
+  author: 'me',
+  branch: `b${n}`,
+  draft: false,
+  review: '',
+  checks: 'success',
+  updatedAt: '',
+  url: `https://github.com/o/r/pull/${n}`,
+  sha: `sha${n}`,
+  additions: 0,
+  deletions: 0,
+  mine: true,
+  reviewRequested: false,
+  ...p,
 });
 
 describe('itemsFor', () => {
   it('flags my failing, reviewed and approved PRs, review requests and assigned issues', () => {
-    const items = itemsFor('/w/r', [
-      pr(1, { checks: 'failure' }),
-      pr(2, { review: 'CHANGES_REQUESTED' }),
-      pr(3, { mine: false, reviewRequested: true }),
-      pr(4, { review: 'APPROVED' }),
-      pr(5, { review: 'APPROVED', draft: true }),
-      pr(6, { checks: 'pending' }),
-    ], [{ number: 9, title: 'Bug', url: 'https://github.com/o/r/issues/9', updatedAt: '' }]);
+    const items = itemsFor(
+      '/w/r',
+      [
+        pr(1, { checks: 'failure' }),
+        pr(2, { review: 'CHANGES_REQUESTED' }),
+        pr(3, { mine: false, reviewRequested: true }),
+        pr(4, { review: 'APPROVED' }),
+        pr(5, { review: 'APPROVED', draft: true }),
+        pr(6, { checks: 'pending' }),
+      ],
+      [{ number: 9, title: 'Bug', url: 'https://github.com/o/r/issues/9', updatedAt: '' }],
+    );
     expect(items.map((i) => `${i.kind}:${i.number}`)).toEqual(['ci:1', 'changes:2', 'review:3', 'ready:4', 'issue:9']);
     expect(items[0].repo).toBe('r');
     expect(items[0].prompt).toContain('gh pr checks 1');
@@ -48,7 +65,12 @@ describe('merge', () => {
 });
 
 describe('commitItem', () => {
-  const status = (n: number) => ({ branch: 'main', ahead: 0, behind: 0, files: Array.from({ length: n }, (_, i) => ({ path: `f${i}`, status: 'M' as const, staged: false })) });
+  const status = (n: number) => ({
+    branch: 'main',
+    ahead: 0,
+    behind: 0,
+    files: Array.from({ length: n }, (_, i) => ({ path: `f${i}`, status: 'M' as const, staged: false })),
+  });
   const edited = { cwd: '/w/r', chatId: 'c1', at: 0 };
 
   it('nudges about changes left by an idle chat', () => {
@@ -70,19 +92,48 @@ describe('stale and deploy items', () => {
 
   it('flags my unreviewed PRs with no activity for over two days', () => {
     const now = Date.parse('2026-10-23T12:00:00Z');
-    const items = itemsFor('/w/r', [
-      pr(1, { updatedAt: new Date(now - 3 * day).toISOString() }),
-      pr(2, { updatedAt: new Date(now - 1 * day).toISOString() }),
-      pr(3, { updatedAt: new Date(now - 3 * day).toISOString(), review: 'APPROVED' }),
-      pr(4, { updatedAt: new Date(now - 3 * day).toISOString(), draft: true }),
-    ], [], now);
+    const items = itemsFor(
+      '/w/r',
+      [
+        pr(1, { updatedAt: new Date(now - 3 * day).toISOString() }),
+        pr(2, { updatedAt: new Date(now - 1 * day).toISOString() }),
+        pr(3, { updatedAt: new Date(now - 3 * day).toISOString(), review: 'APPROVED' }),
+        pr(4, { updatedAt: new Date(now - 3 * day).toISOString(), draft: true }),
+      ],
+      [],
+      now,
+    );
     expect(items.filter((i) => i.kind === 'stale').map((i) => i.number)).toEqual([1]);
   });
 
   it('flags environments whose newest deployment failed', () => {
-    const rec = (id: number, state: string) => ({ id, sha: 'abcdef1234', ref: 'main', state, description: state === 'failure' ? 'Build failed' : '', at: '', by: 'me', url: `https://v/${id}` });
-    const env = (label: string, latest: ReturnType<typeof rec>) => ({ name: `app/${label}`, label, defaultBranchOnly: false, deployed: null, latest, rollbackTo: rec(1, 'success'), history: [latest] });
-    const status = { apps: ['app'], app: 'app', repo: 'o/r', serviceUrl: '', head: { sha: '', branch: '' }, envs: [env('prod', rec(3, 'failure')), env('staging', rec(4, 'pending')), env('dev', rec(5, 'success'))] };
+    const rec = (id: number, state: string) => ({
+      id,
+      sha: 'abcdef1234',
+      ref: 'main',
+      state,
+      description: state === 'failure' ? 'Build failed' : '',
+      at: '',
+      by: 'me',
+      url: `https://v/${id}`,
+    });
+    const env = (label: string, latest: ReturnType<typeof rec>) => ({
+      name: `app/${label}`,
+      label,
+      defaultBranchOnly: false,
+      deployed: null,
+      latest,
+      rollbackTo: rec(1, 'success'),
+      history: [latest],
+    });
+    const status = {
+      apps: ['app'],
+      app: 'app',
+      repo: 'o/r',
+      serviceUrl: '',
+      head: { sha: '', branch: '' },
+      envs: [env('prod', rec(3, 'failure')), env('staging', rec(4, 'pending')), env('dev', rec(5, 'success'))],
+    };
     const items = deployItems('/w/r', status, 0);
     expect(items.map((i) => i.title)).toEqual(['prod: Build failed (abcdef1)']);
     expect(items[0].prompt).toContain('roll back to abcdef1');
@@ -108,10 +159,14 @@ describe('fixCi', () => {
   it('starts one fix chat per failing head commit on listed repos', async () => {
     const fix = vi.fn(async (it: { number: number }) => `chat${it.number}`);
     const started = new Map<string, string>();
-    const items = () => itemsFor('/w/r', [pr(1, { checks: 'failure' }), pr(2, { checks: 'failure', review: 'CHANGES_REQUESTED' })], []);
+    const items = () =>
+      itemsFor('/w/r', [pr(1, { checks: 'failure' }), pr(2, { checks: 'failure', review: 'CHANGES_REQUESTED' })], []);
     const first = items();
     await fixCi(first, ['r'], fix, started);
-    expect(fix.mock.calls.map((c) => c[0].id)).toEqual(['ci:https://github.com/o/r/pull/1', 'ci:https://github.com/o/r/pull/2']);
+    expect(fix.mock.calls.map((c) => c[0].id)).toEqual([
+      'ci:https://github.com/o/r/pull/1',
+      'ci:https://github.com/o/r/pull/2',
+    ]);
     expect(first.map((i) => i.fixing)).toEqual(['chat1', 'chat2', undefined]);
     const again = items();
     await fixCi(again, ['r'], fix, started);
@@ -134,7 +189,9 @@ describe('fixCi', () => {
   });
 
   it('leaves other repos and failed starts alone', async () => {
-    const fix = vi.fn(async () => { throw new Error('no'); });
+    const fix = vi.fn(async () => {
+      throw new Error('no');
+    });
     const started = new Map<string, string>();
     const other = itemsFor('/w/r', [pr(3, { checks: 'failure' })], []);
     await fixCi(other, ['x'], fix, started);

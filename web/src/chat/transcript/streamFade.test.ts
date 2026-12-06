@@ -5,8 +5,14 @@ describe('stream fade', () => {
   it('adds a tail for new text and keeps the older one at its point in the fade', () => {
     const a = nextTails([], 0, 10, 1000);
     const b = nextTails(a, 10, 16, 1100);
-    expect(b).toEqual([{ start: 0, at: 1000 }, { start: 10, at: 1100 }]);
-    expect(fadeRanges(b, 16, 1100)).toEqual([{ start: 0, end: 10, delay: -100 }, { start: 10, end: 16, delay: 0 }]);
+    expect(b).toEqual([
+      { start: 0, at: 1000 },
+      { start: 10, at: 1100 },
+    ]);
+    expect(fadeRanges(b, 16, 1100)).toEqual([
+      { start: 0, end: 10, delay: -100 },
+      { start: 10, end: 16, delay: 0 },
+    ]);
   });
 
   it('drops tails that finished fading so finished text is not wrapped again', () => {

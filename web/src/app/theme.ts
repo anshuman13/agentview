@@ -17,7 +17,10 @@ export const isDark = (t: Theme) => t === 'dark';
 export function applyTheme(theme: Theme) {
   document.documentElement.dataset.theme = theme;
   const bg = getComputedStyle(document.documentElement).getPropertyValue('--surf-bg').trim();
-  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => { m.removeAttribute('media'); m.setAttribute('content', bg); });
+  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => {
+    m.removeAttribute('media');
+    m.setAttribute('content', bg);
+  });
   window.dispatchEvent(new Event('agentview:theme'));
 }
 

@@ -17,9 +17,18 @@ const MAX = 8 * 3600_000;
 const DELETE = 'mcp__claude_ai_Google_Calendar__delete_event';
 
 export const onlyEvent = (input: HookInput, id: string | null): HookJSONOutput => {
-  const args = (input.hook_event_name === 'PreToolUse' ? input.tool_input : {}) as { eventId?: unknown; calendarId?: unknown };
+  const args = (input.hook_event_name === 'PreToolUse' ? input.tool_input : {}) as {
+    eventId?: unknown;
+    calendarId?: unknown;
+  };
   const ok = id != null && args.eventId === id && (args.calendarId ?? 'primary') === 'primary';
-  return { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: ok ? 'allow' : 'deny', permissionDecisionReason: ok ? undefined : 'Only the old focus block may be deleted.' } };
+  return {
+    hookSpecificOutput: {
+      hookEventName: 'PreToolUse',
+      permissionDecision: ok ? 'allow' : 'deny',
+      permissionDecisionReason: ok ? undefined : 'Only the old focus block may be deleted.',
+    },
+  };
 };
 
 // The event id inside a Google Calendar event link: eid is base64url of the event id and the calendar id.
@@ -30,25 +39,37 @@ export function eventIdOf(url: string | null) {
 }
 
 function checkBlock(db: Database, b: Block) {
-  if (!Number.isFinite(b.start) || !Number.isFinite(b.end) || b.end <= b.start || b.end - b.start > MAX) return 'Invalid start or end';
+  if (!Number.isFinite(b.start) || !Number.isFinite(b.end) || b.end <= b.start || b.end - b.start > MAX)
+    return 'Invalid start or end';
   if (!b.title.trim() || b.title.length > 200) return 'Invalid title';
-  const item = db.prepare("SELECT 1 FROM items WHERE profile = ? AND id = ? AND deleted = 0 AND status = 'open'").get(b.profile, b.id);
+  const item = db
+    .prepare("SELECT 1 FROM items WHERE profile = ? AND id = ? AND deleted = 0 AND status = 'open'")
+    .get(b.profile, b.id);
   return item ? null : 'No such open task';
 }
 
 async function createEvent(b: Block, old: string | null): Promise<Created> {
   let made: Created | null = null;
-  const save = tool('event_created', 'Report the event you created.', { url: z.string().optional().describe('The event link in Google Calendar') }, async (a) => {
-    made = { url: a.url ?? null };
-    return { content: [{ type: 'text', text: 'saved' }] };
-  });
+  const save = tool(
+    'event_created',
+    'Report the event you created.',
+    { url: z.string().optional().describe('The event link in Google Calendar') },
+    async (a) => {
+      made = { url: a.url ?? null };
+      return { content: [{ type: 'text', text: 'saved' }] };
+    },
+  );
   const account = ACCOUNT_OF[b.profile];
   const prompt = [
-    old ? `Delete the event with id ${old} from my primary Google Calendar with no notifications; if it is already gone, go on.` : '',
+    old
+      ? `Delete the event with id ${old} from my primary Google Calendar with no notifications; if it is already gone, go on.`
+      : '',
     `Create one event on my primary Google Calendar titled ${JSON.stringify(b.title)},`,
     `from ${new Date(b.start).toISOString()} to ${new Date(b.end).toISOString()}, with no attendees, no description and no video call.`,
     'Then call event_created once with its link. Do not do anything else.',
-  ].filter(Boolean).join(' ');
+  ]
+    .filter(Boolean)
+    .join(' ');
   for await (const m of ask(account, prompt, {
     model: 'haiku',
     thinking: { type: 'disabled' },
@@ -56,7 +77,11 @@ async function createEvent(b: Block, old: string | null): Promise<Created> {
     cwd: os.tmpdir(),
     env: { ENABLE_TOOL_SEARCH: 'false' },
     mcpServers: { codex: createSdkMcpServer({ name: 'codex', tools: [save] }) },
-    allowedTools: ['mcp__claude_ai_Google_Calendar__create_event', 'mcp__codex__event_created', ...(old ? [DELETE] : [])],
+    allowedTools: [
+      'mcp__claude_ai_Google_Calendar__create_event',
+      'mcp__codex__event_created',
+      ...(old ? [DELETE] : []),
+    ],
     hooks: { PreToolUse: [{ matcher: DELETE, hooks: [async (input) => onlyEvent(input, old)] }] },
     permissionMode: 'dontAsk',
   })) {
@@ -72,12 +97,27 @@ export function addBlock(db: () => Database, b: Block, create = createEvent, now
   return once(`block:${b.profile}:${b.id}`, async () => {
     const bad = checkBlock(db(), b);
     if (bad) throw new BadRequest(bad);
-    const old = db().prepare('SELECT calendar_url FROM meetings WHERE profile = ? AND id = ? AND deleted = 0').get(b.profile, blockId(b.id)) as { calendar_url: string | null } | null;
+    const old = db()
+      .prepare('SELECT calendar_url FROM meetings WHERE profile = ? AND id = ? AND deleted = 0')
+      .get(b.profile, blockId(b.id)) as { calendar_url: string | null } | null;
     const { url } = await create(b, eventIdOf(old?.calendar_url ?? null));
     const t = now();
     applyChanges(db(), [
-      { table: 'items', id: b.id, profile: b.profile, updated_at: t, fields: { at: b.start, rolls: null, rolled_from: null } },
-      { table: 'meetings', id: blockId(b.id), profile: b.profile, updated_at: t, deleted: false, fields: { title: b.title, starts_at: b.start, ends_at: b.end, people: '[]', calendar_url: url } },
+      {
+        table: 'items',
+        id: b.id,
+        profile: b.profile,
+        updated_at: t,
+        fields: { at: b.start, rolls: null, rolled_from: null },
+      },
+      {
+        table: 'meetings',
+        id: blockId(b.id),
+        profile: b.profile,
+        updated_at: t,
+        deleted: false,
+        fields: { title: b.title, starts_at: b.start, ends_at: b.end, people: '[]', calendar_url: url },
+      },
     ]);
     return { id: blockId(b.id), url };
   });

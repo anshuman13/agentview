@@ -5,7 +5,16 @@ import { jsonFile, BadRequest, readBytes, type Body } from '../json.js';
 import { loadSettings } from '../settings.js';
 import { errText, ymd } from '../../../shared/util.js';
 import { HUB } from './assistant.js';
-import { cleanRows, emptyFinance, mergeImport, NOT_STATEMENT, parseActivityStatement, type FinanceData, type FinanceImport, type RowKind } from '../../../shared/finance/finance.js';
+import {
+  cleanRows,
+  emptyFinance,
+  mergeImport,
+  NOT_STATEMENT,
+  parseActivityStatement,
+  type FinanceData,
+  type FinanceImport,
+  type RowKind,
+} from '../../../shared/finance/finance.js';
 
 const DIR = path.join(os.homedir(), '.agentview', 'finance');
 const UPLOADS = path.join(DIR, 'uploads');
@@ -15,7 +24,11 @@ const TOO_BIG = 'Statements over 20 MB cannot be added';
 
 export type ImportResult = { added: number; holdings: number; skipped: number; message: string };
 
-const safeName = (name: string) => path.basename(name).replace(/[^\w.-]+/g, '-').slice(-80) || 'statement.csv';
+const safeName = (name: string) =>
+  path
+    .basename(name)
+    .replace(/[^\w.-]+/g, '-')
+    .slice(-80) || 'statement.csv';
 
 export const financeData = () => store.read();
 
@@ -32,7 +45,10 @@ export async function saveImports(imports: FinanceImport[], now = Date.now()): P
     }
     return d;
   });
-  return { ...r, message: `Added ${r.added} transaction${r.added === 1 ? '' : 's'}, ${r.holdings} holding${r.holdings === 1 ? '' : 's'} (${r.skipped} already there)` };
+  return {
+    ...r,
+    message: `Added ${r.added} transaction${r.added === 1 ? '' : 's'}, ${r.holdings} holding${r.holdings === 1 ? '' : 's'} (${r.skipped} already there)`,
+  };
 }
 
 // Parses an activity statement, keeps the original under uploads/<date>-<name> and merges it. Anything else is refused and not kept.
@@ -51,7 +67,8 @@ export async function uploadStatement(req: Body, name: string) {
 
 // The tool's import: a statement file path on this Mac or the file text.
 export async function importFile(body: Record<string, unknown>) {
-  if (typeof body.text === 'string' && body.text.trim()) return importStatement(Buffer.from(body.text), String(body.name || 'statement.csv'));
+  if (typeof body.text === 'string' && body.text.trim())
+    return importStatement(Buffer.from(body.text), String(body.name || 'statement.csv'));
   const file = typeof body.path === 'string' ? body.path.trim() : '';
   if (!file) throw new BadRequest('Give a statement path or text');
   const info = await stat(file).catch(() => null);
@@ -72,7 +89,10 @@ export async function addRows(kind: unknown, rows: unknown, now = Date.now()) {
 export async function recordSyncError(accountId: string, message: string, now = Date.now()) {
   await store.update((d) => {
     const old = d.accounts.find((a) => a.id === accountId);
-    const account = { ...(old ?? { id: accountId, name: accountId, baseCurrency: 'NOK', updatedAt: 0, source: 'IB sync' }), lastError: { message, at: now } };
+    const account = {
+      ...(old ?? { id: accountId, name: accountId, baseCurrency: 'NOK', updatedAt: 0, source: 'IB sync' }),
+      lastError: { message, at: now },
+    };
     return { ...d, accounts: old ? d.accounts.map((a) => (a === old ? account : a)) : [...d.accounts, account] };
   });
 }
@@ -99,7 +119,11 @@ export async function readMini<T>(remote: string, pathAndQuery: string): Promise
 }
 
 // The agent tool's adds: into the store on the mini, through the mini's import and rows routes on the laptop.
-export async function writeFinance(route: 'import' | 'rows', body: Record<string, unknown>, remote = financeRemote()): Promise<ImportResult> {
+export async function writeFinance(
+  route: 'import' | 'rows',
+  body: Record<string, unknown>,
+  remote = financeRemote(),
+): Promise<ImportResult> {
   if (!remote) return route === 'import' ? importFile(body) : addRows(body.kind, body.rows);
   return postMini(remote, `/api/finance/${route}`, body);
 }
@@ -107,14 +131,22 @@ export async function writeFinance(route: 'import' | 'rows', body: Record<string
 // A JSON POST on the mini's finance routes; its error message is thrown.
 export async function postMini<T>(remote: string, pathAndQuery: string, body: Record<string, unknown>): Promise<T> {
   const url = `${remote}${pathAndQuery}`;
-  const r = await forwardFinance(remote, new Request(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }), new URL(url));
+  const r = await forwardFinance(
+    remote,
+    new Request(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
+    new URL(url),
+  );
   const v = JSON.parse(r.text);
   if (r.status !== 200 || v.error) throw new Error(v.error ?? `Mini answered HTTP ${r.status}`);
   return v;
 }
 
 // Passes a finance request through to the mini, body included, and answers with its JSON.
-export async function forwardFinance(remote: string, req: Request, url: URL): Promise<{ status: number; text: string }> {
+export async function forwardFinance(
+  remote: string,
+  req: Request,
+  url: URL,
+): Promise<{ status: number; text: string }> {
   try {
     const post = req.method !== 'GET';
     const r = await fetch(`${remote}${url.pathname}${url.search}`, {
@@ -125,7 +157,10 @@ export async function forwardFinance(remote: string, req: Request, url: URL): Pr
     });
     const text = await r.text();
     const isJson = /\bjson\b/.test(r.headers.get('content-type') ?? '') && text.trim().length > 0;
-    return { status: r.status, text: isJson ? text : JSON.stringify({ error: `Mini not reachable: HTTP ${r.status}` }) };
+    return {
+      status: r.status,
+      text: isJson ? text : JSON.stringify({ error: `Mini not reachable: HTTP ${r.status}` }),
+    };
   } catch (err) {
     return { status: 502, text: JSON.stringify({ error: `Mini not reachable: ${errText(err)}` }) };
   }

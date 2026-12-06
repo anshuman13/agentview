@@ -4,7 +4,15 @@ import { chatAccount, liveUsage, loggedInAccounts, rememberAccount, verifyLimit 
 import { backfillOnce } from './sessions/backfill.js';
 import { claudeTranscript } from './sessions/chatMentions.js';
 import { claudeDriver } from './driver.js';
-import { allowedServers, claudeMcpCall, configDef, connectorGroups, connectorStatus, mcpConfig, mcpProbe } from './mcp/mcp.js';
+import {
+  allowedServers,
+  claudeMcpCall,
+  configDef,
+  connectorGroups,
+  connectorStatus,
+  mcpConfig,
+  mcpProbe,
+} from './mcp/mcp.js';
 import { chatMemory, memoryDirs } from './memory.js';
 import { firstCommit, savedEvents } from './sessions/savedChat.js';
 import { searchMessages } from './sessions/search.js';
@@ -36,26 +44,31 @@ export function claudeStrategy({ openrouter = false } = {}): ProviderStrategy {
   return {
     driver: openrouter
       ? (cwd, resume, fork, unattended) => claudeDriver(cwd, { resume, fork, openrouter: true, unattended })
-      : (cwd, resume, fork, unattended, account) => claudeDriver(cwd, { resume, fork, unattended, account, pinned: account != null }),
-    verifyLimits: openrouter ? () => Promise.resolve() : () => Promise.all(loggedInAccounts().map((a) => verifyLimit(a))),
+      : (cwd, resume, fork, unattended, account) =>
+          claudeDriver(cwd, { resume, fork, unattended, account, pinned: account != null }),
+    verifyLimits: openrouter
+      ? () => Promise.resolve()
+      : () => Promise.all(loggedInAccounts().map((a) => verifyLimit(a))),
     accounts: openrouter ? () => [] : () => loggedInAccounts(),
     rememberAccount: (id, a) => rememberAccount(id, a),
     usage: openrouter
       ? { keys: async () => [], sample: async () => null, chatKey: () => 'openrouter' }
       : {
-        keys: async () => loggedInAccounts(),
-        sample: (key) => liveUsage(key as Account) as Promise<RawUsage>,
-        chatKey: (id) => (id && chatAccount(id)) || loggedInAccounts()[0],
-        backfill: () => backfillOnce(),
-      },
+          keys: async () => loggedInAccounts(),
+          sample: (key) => liveUsage(key as Account) as Promise<RawUsage>,
+          chatKey: (id) => (id && chatAccount(id)) || loggedInAccounts()[0],
+          backfill: () => backfillOnce(),
+        },
     ...(openrouter && { settings: { view: () => openRouterView(), save: (body) => saveOpenRouter(body) } }),
     transcripts: claudeTranscripts(),
     // claude.ai connectors are switched on and signed in on claude.ai, so only the list is served here.
-    connectors: openrouter ? null : {
-      list: async (refresh) => connectorGroups(await connectorStatus(refresh), accountLabels()),
-      toggle: async () => false,
-      signIn: async () => null,
-    },
+    connectors: openrouter
+      ? null
+      : {
+          list: async (refresh) => connectorGroups(await connectorStatus(refresh), accountLabels()),
+          toggle: async () => false,
+          signIn: async () => null,
+        },
     memory: (cwd) => chatMemory(cwd),
     memoryDirs: (cwd) => memoryDirs(cwd),
     resume: openrouter ? () => null : claudeResume,

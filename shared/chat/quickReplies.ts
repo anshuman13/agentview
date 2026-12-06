@@ -7,11 +7,17 @@ const MAX = 48;
 const LEAD = /^(should i|shall i|do you want me to|want me to|would you like me to|can i|could i|or should i|or)\s+/i;
 
 const tidy = (s: string) => {
-  const t = s.replace(/\*\*|__|`/g, '').replace(/[?.!,;:\s]+$/, '').replace(/^[\s,]+/, '').replace(LEAD, '').trim();
+  const t = s
+    .replace(/\*\*|__|`/g, '')
+    .replace(/[?.!,;:\s]+$/, '')
+    .replace(/^[\s,]+/, '')
+    .replace(LEAD, '')
+    .trim();
   return t ? t[0].toUpperCase() + t.slice(1) : '';
 };
 
-const fits = (xs: string[]) => xs.length >= 2 && xs.length <= 4 && xs.every((x) => x && x.length <= MAX) && new Set(xs).size === xs.length;
+const fits = (xs: string[]) =>
+  xs.length >= 2 && xs.length <= 4 && xs.every((x) => x && x.length <= MAX) && new Set(xs).size === xs.length;
 
 // A list item's name: its bold lead, else the text before a colon or dash, else the whole item.
 function itemLabel(item: string) {

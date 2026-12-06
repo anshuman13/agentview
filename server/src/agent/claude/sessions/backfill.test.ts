@@ -24,7 +24,16 @@ const line = (sessionId: string, cwd: string, id: string, n: number, timestamp =
     sessionId,
     cwd,
     timestamp,
-    message: { id, model: 'claude-opus', usage: { input_tokens: n, output_tokens: n * 2, cache_creation_input_tokens: n * 3, cache_read_input_tokens: n * 4 } },
+    message: {
+      id,
+      model: 'claude-opus',
+      usage: {
+        input_tokens: n,
+        output_tokens: n * 2,
+        cache_creation_input_tokens: n * 3,
+        cache_read_input_tokens: n * 4,
+      },
+    },
   });
 
 const write = (file: string, lines: string[]) => {
@@ -52,14 +61,25 @@ describe('backfill', () => {
     closeStore();
 
     const db = new Database(path.join(STATE_DIR, 'usage.db'), { readonly: true });
-    const rows = db.query('SELECT id, account, chat, input, output, cache_write, cache_read, guessed FROM calls ORDER BY id').all();
+    const rows = db
+      .query('SELECT id, account, chat, input, output, cache_write, cache_read, guessed FROM calls ORDER BY id')
+      .all();
     db.close();
     expect(rows).toEqual([
       { id: 'msg_1', account: 'alt2', chat: 'known', input: 1, output: 2, cache_write: 3, cache_read: 4, guessed: 0 },
       { id: 'msg_2', account: 'alt2', chat: 'known', input: 2, output: 4, cache_write: 6, cache_read: 8, guessed: 0 },
       { id: 'msg_3', account: 'alt2', chat: 'known', input: 3, output: 6, cache_write: 9, cache_read: 12, guessed: 0 },
       { id: 'msg_4', account: 'main', chat: 'guess', input: 4, output: 8, cache_write: 12, cache_read: 16, guessed: 1 },
-      { id: 'msg_5', account: 'alt', chat: 'guess-work', input: 5, output: 10, cache_write: 15, cache_read: 20, guessed: 1 },
+      {
+        id: 'msg_5',
+        account: 'alt',
+        chat: 'guess-work',
+        input: 5,
+        output: 10,
+        cache_write: 15,
+        cache_read: 20,
+        guessed: 1,
+      },
     ]);
 
     expect(await backfill(root)).toBe(0);

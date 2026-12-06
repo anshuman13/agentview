@@ -13,7 +13,13 @@ function setup(running: boolean, steer: () => Promise<unknown>) {
   const calls: Array<{ method: string; params: any }> = [];
   const started: string[] = [];
   const results: unknown[] = [];
-  const host: any = { cwd: '/tmp', state: { session: { running, permissionMode: 'default' } }, turnStarted: (why: string) => void started.push(why), turnResult: (r: unknown) => void results.push(r), system: () => undefined };
+  const host: any = {
+    cwd: '/tmp',
+    state: { session: { running, permissionMode: 'default' } },
+    turnStarted: (why: string) => void started.push(why),
+    turnResult: (r: unknown) => void results.push(r),
+    system: () => undefined,
+  };
   const d: any = new CodexDriver(host);
   d.ready = Promise.resolve();
   d.threadId = 't1';
@@ -128,7 +134,14 @@ describe('loadContextUsage', () => {
     d.host.setSession = (p: any) => void set.push(p);
     d.rollout = path.join(import.meta.dir, 'fixtures', 'rollout-normal.jsonl');
     await d.loadContextUsage();
-    expect(set[0].contextUsage.rows.map((r: any) => r.name)).toEqual(['System prompt', 'System tools', 'Memory files', 'Messages', 'Free space', 'Autocompact buffer']);
+    expect(set[0].contextUsage.rows.map((r: any) => r.name)).toEqual([
+      'System prompt',
+      'System tools',
+      'Memory files',
+      'Messages',
+      'Free space',
+      'Autocompact buffer',
+    ]);
     d.rollout = '/nonexistent/rollout.jsonl';
     await d.loadContextUsage();
     expect(set[1].contextUsage.rows.map((r: any) => r.name)).toEqual(['Messages', 'Free space', 'Autocompact buffer']);
@@ -169,7 +182,12 @@ describe('start', () => {
   it('takes over the process that read the history instead of starting another', async () => {
     const calls: string[] = [];
     const sessions: any[] = [];
-    const host: any = { cwd: '/tmp', state: { session: { id: 'c1', running: false, permissionMode: 'default' } }, setSession: (s: unknown) => void sessions.push(s), system: () => undefined };
+    const host: any = {
+      cwd: '/tmp',
+      state: { session: { id: 'c1', running: false, permissionMode: 'default' } },
+      setSession: (s: unknown) => void sessions.push(s),
+      system: () => undefined,
+    };
     const d: any = new CodexDriver(host);
     d.threadId = 't1';
     const spare: any = {
@@ -227,8 +245,15 @@ describe('unattended', () => {
     await d.queue;
     await d.deliver('hi', false);
     const [start, turn] = calls;
-    expect(start.params).toMatchObject({ approvalPolicy: 'never', config: { default_permissions: 'avjob', 'mcp_servers.agentview': { default_tools_approval_mode: 'approve' } } });
-    expect(start.params.config['permissions.avjob'].filesystem).toMatchObject({ ':root': 'read', ':workspace_roots': 'write', ':tmpdir': 'write' });
+    expect(start.params).toMatchObject({
+      approvalPolicy: 'never',
+      config: { default_permissions: 'avjob', 'mcp_servers.agentview': { default_tools_approval_mode: 'approve' } },
+    });
+    expect(start.params.config['permissions.avjob'].filesystem).toMatchObject({
+      ':root': 'read',
+      ':workspace_roots': 'write',
+      ':tmpdir': 'write',
+    });
     expect(start.params.sandbox).toBeUndefined();
     expect(turn.method).toBe('turn/start');
     expect(turn.params.approvalPolicy).toBe('never');
@@ -243,7 +268,15 @@ describe('forkAt', () => {
     const rpc: any = {
       request: async (method: string, params: any) => {
         calls.push({ method, params });
-        if (method === 'thread/read') return { thread: { turns: [{ id: 'u1', items: [{ id: 'a1' }] }, { id: 'u2', items: [{ id: 'a2' }] }] } };
+        if (method === 'thread/read')
+          return {
+            thread: {
+              turns: [
+                { id: 'u1', items: [{ id: 'a1' }] },
+                { id: 'u2', items: [{ id: 'a2' }] },
+              ],
+            },
+          };
         return { thread: { id: 'f1', path: null } };
       },
       close: async () => void closed++,
@@ -269,7 +302,15 @@ describe('rewind', () => {
     writeFileSync(a, 'one\n');
     const { d } = setup(false, () => Promise.resolve());
     d.host.cwd = dir;
-    const change = (p: string) => d.onNotification('item/started', { item: { type: 'fileChange', id: p, status: 'inProgress', changes: [{ path: p, kind: { type: 'update', move_path: null }, diff: '' }] } });
+    const change = (p: string) =>
+      d.onNotification('item/started', {
+        item: {
+          type: 'fileChange',
+          id: p,
+          status: 'inProgress',
+          changes: [{ path: p, kind: { type: 'update', move_path: null }, diff: '' }],
+        },
+      });
     d.stream = { handle: () => undefined };
     await d.deliver('first', false, false, d.stops, 'p1');
     change('a.txt');
@@ -280,7 +321,12 @@ describe('rewind', () => {
     writeFileSync(a, 'three\n');
     writeFileSync(path.join(dir, 'b.txt'), 'new\n');
     const dry = await d.rewind('p1', true);
-    expect(dry).toMatchObject({ canRewind: true, filesChanged: [a, path.join(dir, 'b.txt')], insertions: 2, deletions: 1 });
+    expect(dry).toMatchObject({
+      canRewind: true,
+      filesChanged: [a, path.join(dir, 'b.txt')],
+      insertions: 2,
+      deletions: 1,
+    });
     expect(dry.note).toContain('shell');
     expect(readFileSync(a, 'utf8')).toBe('three\n');
     await d.rewind('p2');
@@ -300,16 +346,43 @@ describe('token usage', () => {
   };
   it('records one codex calls row per turn from the last usage, once per request', () => {
     resetDb();
-    const lines = readFileSync(new URL('./fixtures/turn.jsonl', import.meta.url), 'utf8').trim().split('\n').map((l) => JSON.parse(l) as { method: string; params: any });
+    const lines = readFileSync(new URL('./fixtures/turn.jsonl', import.meta.url), 'utf8')
+      .trim()
+      .split('\n')
+      .map((l) => JSON.parse(l) as { method: string; params: any });
     const noop = () => undefined;
-    const host: any = { cwd: '/tmp/proj', state: { session: { running: true, permissionMode: 'default', model: 'gpt-5.1-codex' } }, pushEvent: noop, emit: noop, system: noop, setSession: noop, turnResult: noop, compacted: noop, noteFile: noop, captureEdit: noop, limit: noop };
+    const host: any = {
+      cwd: '/tmp/proj',
+      state: { session: { running: true, permissionMode: 'default', model: 'gpt-5.1-codex' } },
+      pushEvent: noop,
+      emit: noop,
+      system: noop,
+      setSession: noop,
+      turnResult: noop,
+      compacted: noop,
+      noteFile: noop,
+      captureEdit: noop,
+      limit: noop,
+    };
     const d: any = new CodexDriver(host);
     for (const l of lines) {
       d.onNotification(l.method, l.params);
       if (l.method === 'thread/tokenUsage/updated') d.onNotification(l.method, l.params);
     }
     expect(callsSince('codex', 0)).toMatchObject([
-      { id: 'codex:turn1', account: 'codex', provider: 'codex', chat: 't1', model: 'gpt-5.1-codex', input: 400, cacheRead: 600, cacheWrite: 40, output: 234, reasoning: 120, guessed: false },
+      {
+        id: 'codex:turn1',
+        account: 'codex',
+        provider: 'codex',
+        chat: 't1',
+        model: 'gpt-5.1-codex',
+        input: 400,
+        cacheRead: 600,
+        cacheWrite: 40,
+        output: 234,
+        reasoning: 120,
+        guessed: false,
+      },
     ]);
     resetDb();
   });

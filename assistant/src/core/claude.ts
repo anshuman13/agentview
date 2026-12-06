@@ -4,7 +4,13 @@ import type { Account } from '../../../shared/protocol.js';
 import { getMeta, setMeta } from './db.js';
 import { ymd } from '../../../shared/util.js';
 import { DAY } from './time.js';
-import { configDir, guardLimit, limitedUntil, stopOnOverage, verifyLimit } from '../../../server/src/agent/claude/accounts.js';
+import {
+  configDir,
+  guardLimit,
+  limitedUntil,
+  stopOnOverage,
+  verifyLimit,
+} from '../../../server/src/agent/claude/accounts.js';
 
 // One run on the account, with no saved session or settings. It refuses at the usage limit and stops before extra usage.
 const ASK_TIMEOUT_MS = 10 * 60_000;
@@ -17,7 +23,13 @@ export const trackSpend = (db: Database) => ((ledger = db), db);
 const dayKey = (t: number) => `spend:${ymd(t)}`;
 const jobKey = (t: number) => `jobspend:${ymd(t)}`;
 type JobSpend = Record<string, { usd: number; runs: number }>;
-type ModelUse = { inputTokens: number; outputTokens: number; cacheReadInputTokens: number; cacheCreationInputTokens: number; costUSD: number };
+type ModelUse = {
+  inputTokens: number;
+  outputTokens: number;
+  cacheReadInputTokens: number;
+  cacheCreationInputTokens: number;
+  costUSD: number;
+};
 
 export function recordSpend(db: Database, models: Record<string, ModelUse>, now = Date.now(), jobId?: string) {
   const key = dayKey(now);
@@ -53,7 +65,9 @@ export function spendSummary(db: Database, now = Date.now()) {
         row.runs += r.runs;
       }
     }
-    const models = Object.entries(by).map(([model, r]) => ({ model, ...r })).sort((a, b) => b.usd - a.usd);
+    const models = Object.entries(by)
+      .map(([model, r]) => ({ model, ...r }))
+      .sort((a, b) => b.usd - a.usd);
     return { usd: models.reduce((n, m) => n + m.usd, 0), models };
   };
   const jobs: Record<string, number> = {};
@@ -72,7 +86,10 @@ function serversOf(account: Account, env: Record<string, string | undefined>) {
     p = (async () => {
       const abortController = new AbortController();
       try {
-        for await (const m of query({ prompt: 'init', options: { persistSession: false, settingSources: [], maxTurns: 1, abortController, env } })) {
+        for await (const m of query({
+          prompt: 'init',
+          options: { persistSession: false, settingSources: [], maxTurns: 1, abortController, env },
+        })) {
           if (m.type === 'system' && m.subtype === 'init') {
             abortController.abort();
             return [...new Set(m.tools.filter((t) => t.startsWith('mcp__')).map((t) => t.split('__')[1]))];
@@ -91,22 +108,40 @@ function serversOf(account: Account, env: Record<string, string | undefined>) {
 // definitions on every turn (Sentry alone is 73 tools). A run with canUseTool decides per call, so it keeps them all.
 async function unusedServers(account: Account, options: Options, env: Record<string, string | undefined>) {
   if (!options.allowedTools || options.canUseTool) return [];
-  const used = new Set([...options.allowedTools.map((t) => t.split('__')[1]), ...Object.keys(options.mcpServers ?? {})]);
+  const used = new Set([
+    ...options.allowedTools.map((t) => t.split('__')[1]),
+    ...Object.keys(options.mcpServers ?? {}),
+  ]);
   return (await serversOf(account, env)).filter((s) => !used.has(s)).map((s) => `mcp__${s}`);
 }
 
 // The MCP servers a run on the account loads, such as claude_ai_Slack.
 export function connectedServers(account: Account) {
   const dir = configDir(account);
-  return serversOf(account, { ...process.env, MCP_CONNECTION_NONBLOCKING: '0', ...(dir && { CLAUDE_CONFIG_DIR: dir }) });
+  return serversOf(account, {
+    ...process.env,
+    MCP_CONNECTION_NONBLOCKING: '0',
+    ...(dir && { CLAUDE_CONFIG_DIR: dir }),
+  });
 }
 
-export async function* ask(account: Account, prompt: string, options: Options, timeoutMs = ASK_TIMEOUT_MS, jobId?: string) {
+export async function* ask(
+  account: Account,
+  prompt: string,
+  options: Options,
+  timeoutMs = ASK_TIMEOUT_MS,
+  jobId?: string,
+) {
   await verifyLimit(account);
   guardLimit(account);
   const dir = configDir(account);
   // Scans need the claude.ai connectors from the first turn, so the run waits for them to connect.
-  const env = { ...process.env, MCP_CONNECTION_NONBLOCKING: '0', ...options.env, ...(dir && { CLAUDE_CONFIG_DIR: dir }) };
+  const env = {
+    ...process.env,
+    MCP_CONNECTION_NONBLOCKING: '0',
+    ...options.env,
+    ...(dir && { CLAUDE_CONFIG_DIR: dir }),
+  };
   const unused = await unusedServers(account, options, env);
   const abortController = new AbortController();
   let timedOut = false;
@@ -114,7 +149,17 @@ export async function* ask(account: Account, prompt: string, options: Options, t
     timedOut = true;
     abortController.abort();
   }, timeoutMs);
-  const q = query({ prompt, options: { persistSession: false, settingSources: [], ...options, disallowedTools: [...(options.disallowedTools ?? []), ...unused], abortController, env } });
+  const q = query({
+    prompt,
+    options: {
+      persistSession: false,
+      settingSources: [],
+      ...options,
+      disallowedTools: [...(options.disallowedTools ?? []), ...unused],
+      abortController,
+      env,
+    },
+  });
   let ended = false;
   const note = (m: { type: string }) => {
     if (m.type !== 'result') return;
@@ -172,7 +217,9 @@ export async function scanPaused(db: Database, account: Account, scan: string, n
   const key = `paused:${scan}:${account}`;
   if (noted.get(key) !== until) {
     noted.set(key, until);
-    console.log(`${scan}: paused, the ${account} Claude account is at its usage limit until ${new Date(until).toLocaleString()}`);
+    console.log(
+      `${scan}: paused, the ${account} Claude account is at its usage limit until ${new Date(until).toLocaleString()}`,
+    );
     const value: Paused = { scan, reason: 'Claude usage limit', until };
     setMeta(db, key, JSON.stringify(value));
   }
@@ -180,6 +227,12 @@ export async function scanPaused(db: Database, account: Account, scan: string, n
 }
 
 export function pausedScans(db: Database, now = Date.now()): Paused[] {
-  const rows = db.prepare("SELECT key, value FROM meta WHERE key LIKE 'paused:%' ORDER BY key DESC").all() as { key: string; value: string }[];
-  return rows.filter((r) => limitedUntil(r.key.split(':').at(-1) as Account) > now).map((r) => JSON.parse(r.value) as Paused).filter((p) => p.until > now);
+  const rows = db.prepare("SELECT key, value FROM meta WHERE key LIKE 'paused:%' ORDER BY key DESC").all() as {
+    key: string;
+    value: string;
+  }[];
+  return rows
+    .filter((r) => limitedUntil(r.key.split(':').at(-1) as Account) > now)
+    .map((r) => JSON.parse(r.value) as Paused)
+    .filter((p) => p.until > now);
 }

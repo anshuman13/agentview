@@ -17,11 +17,22 @@ export function useSketches(shown: boolean) {
     const mine = ++latest.current;
     setError(null);
     return fetchSketches().then(
-      (list) => { if (mine === latest.current) { setData(list); setError(null); } return list; },
-      (e) => { if (mine === latest.current) setError(errText(e)); return null; },
+      (list) => {
+        if (mine === latest.current) {
+          setData(list);
+          setError(null);
+        }
+        return list;
+      },
+      (e) => {
+        if (mine === latest.current) setError(errText(e));
+        return null;
+      },
     );
   }, []);
-  useEffect(() => { if (shown) void reload(); }, [shown, chat, changed, reload]);
+  useEffect(() => {
+    if (shown) void reload();
+  }, [shown, chat, changed, reload]);
   return { data, error, reload };
 }
 
@@ -42,7 +53,9 @@ export function useSketch(path: string) {
       },
       () => !stale && setProblem('failed'),
     );
-    return () => { stale = true; };
+    return () => {
+      stale = true;
+    };
   }, [path, changed, tick]);
   const reload = () => {
     setProblem(null);

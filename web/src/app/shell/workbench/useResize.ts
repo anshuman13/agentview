@@ -40,11 +40,30 @@ export function useResize() {
   const shownChatW = Math.max(360, Math.min(chatW, winW - 200 - ROOM));
   const shownSideW = Math.max(200, Math.min(sideW, winW - shownChatW - ROOM));
 
-  const startResize = (e: PointerEvent) => drag(e, (ev) => setChatW(Math.round(Math.min(Math.max(window.innerWidth - ev.clientX, 360), window.innerWidth - shownSideW - ROOM))), 'resizing');
-  const startTermResize = (e: PointerEvent) => drag(e, (ev) => setTermH(Math.round(Math.min(Math.max(window.innerHeight - 22 - ev.clientY, 100), window.innerHeight - 200))), 'resizing-v');
+  const startResize = (e: PointerEvent) =>
+    drag(
+      e,
+      (ev) =>
+        setChatW(
+          Math.round(Math.min(Math.max(window.innerWidth - ev.clientX, 360), window.innerWidth - shownSideW - ROOM)),
+        ),
+      'resizing',
+    );
+  const startTermResize = (e: PointerEvent) =>
+    drag(
+      e,
+      (ev) =>
+        setTermH(Math.round(Math.min(Math.max(window.innerHeight - 22 - ev.clientY, 100), window.innerHeight - 200))),
+      'resizing-v',
+    );
   const startSideResize = (e: PointerEvent) => {
     const left = (e.currentTarget.previousElementSibling as HTMLElement).getBoundingClientRect().left;
-    drag(e, (ev) => setSideW(Math.round(Math.min(Math.max(ev.clientX - left, 200), 640, window.innerWidth - shownChatW - ROOM))), 'resizing');
+    drag(
+      e,
+      (ev) =>
+        setSideW(Math.round(Math.min(Math.max(ev.clientX - left, 200), 640, window.innerWidth - shownChatW - ROOM))),
+      'resizing',
+    );
   };
   return { chatW: shownChatW, termH, sideW: shownSideW, startResize, startTermResize, startSideResize };
 }

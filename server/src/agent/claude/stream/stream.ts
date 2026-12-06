@@ -21,7 +21,8 @@ export class StreamText {
       this.count(ev.message.usage?.output_tokens);
     }
     if (ev.type === 'message_delta') this.count(ev.usage?.output_tokens);
-    if (ev.type === 'content_block_delta' && ev.delta.type === 'text_delta') this.text.delta(`${this.msgId}:${ev.index}`, ev.delta.text);
+    if (ev.type === 'content_block_delta' && ev.delta.type === 'text_delta')
+      this.text.delta(`${this.msgId}:${ev.index}`, ev.delta.text);
     if (ev.type === 'content_block_stop') this.text.finish(`${this.msgId}:${ev.index}`);
   }
 

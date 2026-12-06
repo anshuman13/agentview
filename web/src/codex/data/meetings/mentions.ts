@@ -32,10 +32,23 @@ const entry = (mention: Mention, ...parts: (string | null)[]) => {
   const text = parts.join(' ');
   return { mention, hay: text.toLowerCase(), words: keyWords(text) };
 };
-const taskEntries = (items: ItemRow[]) => items.filter((r) => r.status === 'open' && !r.deleted).sort(byDue)
-  .map((r) => entry({ kind: 'task', profile: r.profile, id: r.id, title: shownTitle(r), at: null }, r.title, r.text));
-const meetingEntries = (meetings: Meeting[]) => live(meetings).sort((a, b) => (b.starts_at ?? 0) - (a.starts_at ?? 0))
-  .map((m) => entry({ kind: 'meeting', profile: m.profile, id: m.id, title: meetingTitle(m), at: m.starts_at }, m.title, m.notes, m.summary, m.decisions));
+const taskEntries = (items: ItemRow[]) =>
+  items
+    .filter((r) => r.status === 'open' && !r.deleted)
+    .sort(byDue)
+    .map((r) => entry({ kind: 'task', profile: r.profile, id: r.id, title: shownTitle(r), at: null }, r.title, r.text));
+const meetingEntries = (meetings: Meeting[]) =>
+  live(meetings)
+    .sort((a, b) => (b.starts_at ?? 0) - (a.starts_at ?? 0))
+    .map((m) =>
+      entry(
+        { kind: 'meeting', profile: m.profile, id: m.id, title: meetingTitle(m), at: m.starts_at },
+        m.title,
+        m.notes,
+        m.summary,
+        m.decisions,
+      ),
+    );
 
 const isWord = (c: string | undefined) => !!c && /[\p{L}\p{N}]/u.test(c);
 function hasPhrase(hay: string, phrase: string) {
@@ -46,7 +59,11 @@ function hasPhrase(hay: string, phrase: string) {
 }
 
 // Open tasks (due time, undated last) then meetings (newest first) that name the page title as a whole phrase and share a key word of the claim that the title lacks.
-export function mentionsOf(data: { items: ItemRow[]; meetings: Meeting[] }, claim: { text: string | null; profile: string }, title: string | null | undefined): Mentions {
+export function mentionsOf(
+  data: { items: ItemRow[]; meetings: Meeting[] },
+  claim: { text: string | null; profile: string },
+  title: string | null | undefined,
+): Mentions {
   const phrase = (title ?? '').trim().toLowerCase();
   if (phrase.length < 3 || !claim.text) return { shown: [], rest: [] };
   const skip = keyWords(phrase);
@@ -54,7 +71,9 @@ export function mentionsOf(data: { items: ItemRow[]; meetings: Meeting[] }, clai
   const out: Mention[] = [];
   for (const idx of [indexOf(data.items, taskEntries), indexOf(data.meetings, meetingEntries)]) {
     const found = new Set<Entry>();
-    for (const w of words) for (const e of idx.get(w) ?? []) if (e.mention.profile === claim.profile && hasPhrase(e.hay, phrase)) found.add(e);
+    for (const w of words)
+      for (const e of idx.get(w) ?? [])
+        if (e.mention.profile === claim.profile && hasPhrase(e.hay, phrase)) found.add(e);
     out.push(...[...found].sort((a, b) => a.order - b.order).map((e) => e.mention));
   }
   return { shown: out.slice(0, MENTIONS_SHOWN), rest: out.slice(MENTIONS_SHOWN) };

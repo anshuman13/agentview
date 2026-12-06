@@ -9,7 +9,17 @@ import { useSelectionAt, type SelectionAt } from '../../ui/hooks/useSelectionAt'
 export const useSelectionAsk = (body: RefObject<HTMLElement | null>, scroller: RefObject<HTMLDivElement | null>) =>
   useSelectionAt(body, scroller, 320, (sel) => !body.current?.querySelector('.doc-b-edit')?.contains(sel.anchorNode));
 
-export function DocAsk({ path, at, onDone, open }: { path: string; at: SelectionAt; onDone: () => void; open: { current: boolean } }) {
+export function DocAsk({
+  path,
+  at,
+  onDone,
+  open,
+}: {
+  path: string;
+  at: SelectionAt;
+  onDone: () => void;
+  open: { current: boolean };
+}) {
   const [typing, setTyping] = useState(false);
   const [ask, setAsk] = useState('');
   useEffect(() => {
@@ -30,20 +40,47 @@ export function DocAsk({ path, at, onDone, open }: { path: string; at: Selection
     onDone();
   };
   return (
-    <div ref={self} className="doc-ask" style={cssVars({ '--x': `${at.x}px`, '--y': `${at.y}px` })} onMouseDown={(e) => !typing && e.preventDefault()}>
+    <div
+      ref={self}
+      className="doc-ask"
+      style={cssVars({ '--x': `${at.x}px`, '--y': `${at.y}px` })}
+      onMouseDown={(e) => !typing && e.preventDefault()}
+    >
       {typing ? (
         <>
-          <TextField bare autoFocus placeholder="What should change?" value={ask} onChange={(e) => setAsk(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') send(); if (e.key === 'Escape') onDone(); }} />
-          <Button small variant="primary" disabled={!ask.trim()} onClick={send}>Send</Button>
+          <TextField
+            bare
+            autoFocus
+            placeholder="What should change?"
+            value={ask}
+            onChange={(e) => setAsk(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') send();
+              if (e.key === 'Escape') onDone();
+            }}
+          />
+          <Button small variant="primary" disabled={!ask.trim()} onClick={send}>
+            Send
+          </Button>
         </>
       ) : (
-        <Button small variant="primary" icon="sparkle" onClick={() => setTyping(true)}>Ask Claude</Button>
+        <Button small variant="primary" icon="sparkle" onClick={() => setTyping(true)}>
+          Ask Claude
+        </Button>
       )}
     </div>
   );
 }
 
-export function BlockEditor({ raw, onSave, onCancel }: { raw: string; onSave: (text: string) => Promise<void> | void; onCancel: () => void }) {
+export function BlockEditor({
+  raw,
+  onSave,
+  onCancel,
+}: {
+  raw: string;
+  onSave: (text: string) => Promise<void> | void;
+  onCancel: () => void;
+}) {
   const [value, setValue] = useState(raw.replace(/\s+$/, ''));
   const [saving, setSaving] = useState(false);
   const area = useRef<HTMLTextAreaElement>(null);
@@ -63,10 +100,25 @@ export function BlockEditor({ raw, onSave, onCancel }: { raw: string; onSave: (t
   };
   return (
     <div className="doc-editor">
-      <TextField bare multiline ref={area} autoFocus value={value} onChange={(e) => setValue(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') onCancel(); if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) void save(); }} />
+      <TextField
+        bare
+        multiline
+        ref={area}
+        autoFocus
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') onCancel();
+          if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) void save();
+        }}
+      />
       <div className="doc-editor-bar">
-        <Button small variant="ghost" onClick={onCancel}>Cancel</Button>
-        <Button small variant="primary" disabled={saving} onClick={() => void save()}>{saving ? 'Saving…' : 'Save'}</Button>
+        <Button small variant="ghost" onClick={onCancel}>
+          Cancel
+        </Button>
+        <Button small variant="primary" disabled={saving} onClick={() => void save()}>
+          {saving ? 'Saving…' : 'Save'}
+        </Button>
       </div>
     </div>
   );

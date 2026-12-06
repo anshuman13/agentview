@@ -3,7 +3,18 @@ import { watch, type FSWatcher } from 'node:fs';
 import type { SessionMessage } from '@anthropic-ai/claude-agent-sdk';
 import type { AgentHost, History } from '../../types.js';
 import { JsonlTail } from './tail.js';
-import { countAll, lastUuid, projectDir, sessionMessages, subagentMessages, workflowAgents, workflowSize, type SubFile, type WorkflowFile, type WorkflowRun } from './history.js';
+import {
+  countAll,
+  lastUuid,
+  projectDir,
+  sessionMessages,
+  subagentMessages,
+  workflowAgents,
+  workflowSize,
+  type SubFile,
+  type WorkflowFile,
+  type WorkflowRun,
+} from './history.js';
 import { RUN_ID } from '../../transcriptText.js';
 import { endStopped, stoppedRuns, workflowEvents, workflowName, type historyFrom } from './transcript.js';
 
@@ -145,7 +156,8 @@ export class TranscriptWatch {
       const have = host.eventById(ev.id);
       if (!have) host.pushEvent(ev, { release: false });
       // An agent ended here (stopped, orphaned by a restart) stays ended; its journal may never close it.
-      else if (have.kind === 'agent' && have.status !== 'running' && ev.kind === 'agent' && ev.status === 'running') continue;
+      else if (have.kind === 'agent' && have.status !== 'running' && ev.kind === 'agent' && ev.status === 'running')
+        continue;
       else if (JSON.stringify(have) !== JSON.stringify(ev)) {
         Object.assign(have, ev);
         host.emit({ type: 'event', event: have });
@@ -187,9 +199,20 @@ export class TranscriptWatch {
       this.workflowFiles = new Map();
     }
     const log = this.log;
-    const [read, sub, wf] = await Promise.all([log.read(), subagentMessages(this.cwd, sessionId, this.subFiles), workflowAgents(this.cwd, sessionId, this.workflowFiles)]);
+    const [read, sub, wf] = await Promise.all([
+      log.read(),
+      subagentMessages(this.cwd, sessionId, this.subFiles),
+      workflowAgents(this.cwd, sessionId, this.workflowFiles),
+    ]);
     const { subs, changed } = sub;
-    return { read, entries: log.entries, subs, runs: wf.runs, size: countAll(subs) + workflowSize(wf.runs), changed: changed || wf.changed };
+    return {
+      read,
+      entries: log.entries,
+      subs,
+      runs: wf.runs,
+      size: countAll(subs) + workflowSize(wf.runs),
+      changed: changed || wf.changed,
+    };
   }
 
   // The conversation chain only changes when the transcript does; a subagent write alone reuses the last one.

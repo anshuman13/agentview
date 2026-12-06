@@ -16,14 +16,22 @@ export function useClaimEdits(fact: Fact, page: string) {
       const next = editedClaimText(fact.text, draft);
       if (next) edit({ text: next }, { text: fact.text }, 'Claim updated');
     },
-    contest: (note: string) => edit({ contested: JSON.stringify({ by: 'you', at: Date.now(), note: note.trim() }) }, { contested: null }, 'Claim contested'),
+    contest: (note: string) =>
+      edit(
+        { contested: JSON.stringify({ by: 'you', at: Date.now(), note: note.trim() }) },
+        { contested: null },
+        'Claim contested',
+      ),
     resolve: () => edit({ contested: null }, { contested: fact.contested }, 'Marked as resolved'),
     confirm: () => edit({ at: Date.now() }, { at: fact.at }, 'Claim confirmed'),
     retire: () => edit({ state: 'retired' }, { state: null }, 'Claim retired'),
     restore: () => edit({ state: null }, { state: 'retired' }, 'Claim restored'),
     cite: () => {
       const srcs = sourcesOf(fact).map((s) => s.label);
-      copyText(`${page}: ${fact.text}${srcs.length ? ` (${srcs.join(', ')}${fact.at ? `, ${shortDate(fact.at)}` : ''})` : ''}`, 'Claim copied');
+      copyText(
+        `${page}: ${fact.text}${srcs.length ? ` (${srcs.join(', ')}${fact.at ? `, ${shortDate(fact.at)}` : ''})` : ''}`,
+        'Claim copied',
+      );
     },
   };
 }

@@ -3,7 +3,10 @@ import { describe, expect, it } from 'bun:test';
 import { Avatar, initials, Progress, Spinner, Table, TabPanel, Tabs, tabId, tabPanelId } from './Data';
 
 const html = renderToStaticMarkup;
-const ITEMS = [{ id: 'open', label: 'Open' }, { id: 'done', label: 'Done', onClose: () => {}, closeLabel: 'Close done' }];
+const ITEMS = [
+  { id: 'open', label: 'Open' },
+  { id: 'done', label: 'Done', onClose: () => {}, closeLabel: 'Close done' },
+];
 
 describe('Tabs', () => {
   it('is a tablist of tabs with aria-selected and aria-controls, one in the tab order', () => {
@@ -11,13 +14,27 @@ describe('Tabs', () => {
     expect(s).toContain('class="ui-tabs ui-tabs-line ui-tabs-md"');
     expect(s).toContain('role="tablist" aria-label="Tasks"');
     expect(s.match(/role="tab"/g)).toHaveLength(2);
-    expect(s).toContain(`id="${tabId('t', 'open')}" data-tab="open" role="tab" aria-selected="false" aria-controls="${tabPanelId('t', 'open')}" tabindex="-1"`);
-    expect(s).toContain(`aria-selected="true" aria-controls="${tabPanelId('t', 'done')}" tabindex="0" class="ui-tab on"`);
+    expect(s).toContain(
+      `id="${tabId('t', 'open')}" data-tab="open" role="tab" aria-selected="false" aria-controls="${tabPanelId('t', 'open')}" tabindex="-1"`,
+    );
+    expect(s).toContain(
+      `aria-selected="true" aria-controls="${tabPanelId('t', 'done')}" tabindex="0" class="ui-tab on"`,
+    );
     expect(s).toContain('class="ui-tab-close" tabindex="-1" aria-label="Close done"');
   });
 
   it('has the bar variant, sizes, a trailing slot and a tooltip for titles', () => {
-    const s = html(<Tabs variant="bar" size="sm" label="Editor" items={[{ id: 'x', label: null, title: 'Explorer', icon: <i /> }]} value={null} onChange={() => {}} trailing={<b>tool</b>} />);
+    const s = html(
+      <Tabs
+        variant="bar"
+        size="sm"
+        label="Editor"
+        items={[{ id: 'x', label: null, title: 'Explorer', icon: <i /> }]}
+        value={null}
+        onChange={() => {}}
+        trailing={<b>tool</b>}
+      />,
+    );
     expect(s).toContain('ui-tabs-bar ui-tabs-sm');
     expect(s).toContain('aria-label="Explorer" tabindex="0"');
     expect(s).toContain('role="tooltip"');
@@ -25,12 +42,23 @@ describe('Tabs', () => {
   });
 
   it('labels its panel by the tab', () => {
-    expect(html(<TabPanel tabs="t" id="open">x</TabPanel>)).toBe(`<div role="tabpanel" id="${tabPanelId('t', 'open')}" aria-labelledby="${tabId('t', 'open')}" class="ui-tabpanel">x</div>`);
+    expect(
+      html(
+        <TabPanel tabs="t" id="open">
+          x
+        </TabPanel>,
+      ),
+    ).toBe(
+      `<div role="tabpanel" id="${tabPanelId('t', 'open')}" aria-labelledby="${tabId('t', 'open')}" class="ui-tabpanel">x</div>`,
+    );
   });
 });
 
 describe('Table', () => {
-  const columns = [{ key: 'name', header: 'Name' }, { key: 'sum', header: 'Sum', align: 'end' as const, width: 'fit' as const }];
+  const columns = [
+    { key: 'name', header: 'Name' },
+    { key: 'sum', header: 'Sum', align: 'end' as const, width: 'fit' as const },
+  ];
   it('renders a header row and cells with alignment and width classes', () => {
     const s = html(<Table label="Costs" columns={columns} rows={[{ name: 'Rent', sum: 100 }]} />);
     expect(s).toContain('<div class="ui-table-wrap"><table class="ui-table ui-table-md" aria-label="Costs">');
@@ -51,14 +79,18 @@ describe('Avatar', () => {
     const s = html(<Avatar name="Kari Nordmann" size="lg" />);
     expect(s).toContain('class="ui-avatar ui-avatar-lg" role="img" aria-label="Kari Nordmann"');
     expect(s).toContain('--h:var(--hue-');
-    expect(html(<Avatar name="Kari" src="k.png" size="sm" />)).toContain('<img class="ui-avatar ui-avatar-sm" src="k.png" alt="Kari"/>');
+    expect(html(<Avatar name="Kari" src="k.png" size="sm" />)).toContain(
+      '<img class="ui-avatar ui-avatar-sm" src="k.png" alt="Kari"/>',
+    );
   });
 });
 
 describe('Progress and Spinner', () => {
   it('is a determinate progressbar with aria-valuenow, or indeterminate without', () => {
     const s = html(<Progress label="Upload" value={3} max={4} size="sm" tone="ok" />);
-    expect(s).toContain('class="ui-progress ui-progress-sm ui-progress-ok" role="progressbar" aria-label="Upload" aria-valuemin="0" aria-valuemax="4" aria-valuenow="3"');
+    expect(s).toContain(
+      'class="ui-progress ui-progress-sm ui-progress-ok" role="progressbar" aria-label="Upload" aria-valuemin="0" aria-valuemax="4" aria-valuenow="3"',
+    );
     expect(s).toContain('inline-size:75%');
     const i = html(<Progress label="Sync" />);
     expect(i).toContain('ui-progress-indeterminate');
@@ -66,6 +98,8 @@ describe('Progress and Spinner', () => {
   });
   it('spins quietly as decoration, or as a status with a label', () => {
     expect(html(<Spinner size="sm" />)).toStartWith('<span class="ui-spinner ui-spinner-sm" aria-hidden="true">');
-    expect(html(<Spinner label="Loading" />)).toStartWith('<span class="ui-spinner ui-spinner-md" role="status" aria-label="Loading">');
+    expect(html(<Spinner label="Loading" />)).toStartWith(
+      '<span class="ui-spinner ui-spinner-md" role="status" aria-label="Loading">',
+    );
   });
 });

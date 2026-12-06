@@ -9,10 +9,24 @@ import { hitSnippet, matchHits, parseQuery } from '../../../../../shared/tasks/t
 import { newId, rowKey, type Profile } from '../sync';
 import type { AssistantStore } from '../store';
 
-type Common = { id: string; profile: Profile; version: number; updated_at: number; deleted: number; field_times: string; dirty: number };
+type Common = {
+  id: string;
+  profile: Profile;
+  version: number;
+  updated_at: number;
+  deleted: number;
+  field_times: string;
+  dirty: number;
+};
 
 // state is proposed, live, rejected or retired; null means live.
-export type Page = Common & { title: string | null; section: string | null; summary: string | null; sort: number | null; state: string | null };
+export type Page = Common & {
+  title: string | null;
+  section: string | null;
+  summary: string | null;
+  sort: number | null;
+  state: string | null;
+};
 
 export type Fact = Common & {
   text: string | null;
@@ -63,19 +77,65 @@ export type Action = Common & {
   result_url: string | null;
 };
 
-export type Job = Common & { name: string | null; schedule: string | null; prompt: string | null; enabled: number | null; next_run_at: number | null; tools: string | null; repo: string | null; quiet: number | null; account: string | null; provider: string | null };
-export type Run = Common & { job_id: string | null; started_at: number | null; finished_at: number | null; status: string | null; output: string | null; cost: number | null };
+export type Job = Common & {
+  name: string | null;
+  schedule: string | null;
+  prompt: string | null;
+  enabled: number | null;
+  next_run_at: number | null;
+  tools: string | null;
+  repo: string | null;
+  quiet: number | null;
+  account: string | null;
+  provider: string | null;
+};
+export type Run = Common & {
+  job_id: string | null;
+  started_at: number | null;
+  finished_at: number | null;
+  status: string | null;
+  output: string | null;
+  cost: number | null;
+};
 
-export type Chat = Common & { name: string | null; kind: string | null; url: string | null; summary: string | null; last_at: number | null; waiting?: number | null };
-export type Brief = Common & { kind: string | null; text: string | null; rows: string | null; from_at: number | null; to_at: number | null; dismissed?: string | null };
+export type Chat = Common & {
+  name: string | null;
+  kind: string | null;
+  url: string | null;
+  summary: string | null;
+  last_at: number | null;
+  waiting?: number | null;
+};
+export type Brief = Common & {
+  kind: string | null;
+  text: string | null;
+  rows: string | null;
+  from_at: number | null;
+  to_at: number | null;
+  dismissed?: string | null;
+};
 
-export type Tables = { pages: Page; facts: Fact; meetings: Meeting; actions: Action; jobs: Job; runs: Run; chats: Chat; briefs: Brief };
+export type Tables = {
+  pages: Page;
+  facts: Fact;
+  meetings: Meeting;
+  actions: Action;
+  jobs: Job;
+  runs: Run;
+  chats: Chat;
+  briefs: Brief;
+};
 export type Table = keyof Tables;
 
-export type Source = { kind: 'meeting' | 'slack' | 'linear' | 'pr' | 'doc' | 'chat'; label: string; url?: string; folder?: string };
+export type Source = {
+  kind: 'meeting' | 'slack' | 'linear' | 'pr' | 'doc' | 'chat';
+  label: string;
+  url?: string;
+  folder?: string;
+};
 export type Contest = { by: string; at: number; note: string };
 
-const json = <T,>(s: string | null, fallback: T): T => {
+const json = <T>(s: string | null, fallback: T): T => {
   if (!s) return fallback;
   try {
     return JSON.parse(s) ?? fallback;
@@ -98,18 +158,24 @@ export const listOf = (s: string | null) => {
 export const fieldsOf = (a: Action) => json<Record<string, string>>(a.fields, {});
 export const othersOf = (m: Meeting) => {
   const v = json<unknown>(m.others, []);
-  return (Array.isArray(v) ? v : []).filter((o): o is { who: string; what: string } => typeof o?.who === 'string' && typeof o?.what === 'string');
+  return (Array.isArray(v) ? v : []).filter(
+    (o): o is { who: string; what: string } => typeof o?.who === 'string' && typeof o?.what === 'string',
+  );
 };
 
 export const linksOf = (m: Meeting) => {
   const v = json<unknown>(m.links, []);
-  return (Array.isArray(v) ? v : []).filter((l): l is { title: string; url: string } => typeof l?.title === 'string' && typeof l?.url === 'string' && /^https?:\/\//.test(l.url));
+  return (Array.isArray(v) ? v : []).filter(
+    (l): l is { title: string; url: string } =>
+      typeof l?.title === 'string' && typeof l?.url === 'string' && /^https?:\/\//.test(l.url),
+  );
 };
 
-export const live = <T extends Common & { state?: string | null }>(rows: T[]) => rows.filter((r) => !r.deleted && (r.state ?? 'live') === 'live');
+export const live = <T extends Common & { state?: string | null }>(rows: T[]) =>
+  rows.filter((r) => !r.deleted && (r.state ?? 'live') === 'live');
 
-export const archivedPages = (pages: Page[]) => pages.filter((p) => !p.deleted && p.state === 'retired').sort((a, b) => b.updated_at - a.updated_at);
-
+export const archivedPages = (pages: Page[]) =>
+  pages.filter((p) => !p.deleted && p.state === 'retired').sort((a, b) => b.updated_at - a.updated_at);
 
 // A claim is current unless a live claim supersedes it.
 export function currentClaim(facts: Fact[]) {
@@ -121,9 +187,15 @@ export { isOld, RETIRE_AFTER };
 
 // The live, current, uncontested Memory claims on the page's main list that chats do not get (shared/workspace/preferences.ts), as profile:id keys.
 export function ungivenPreferences(facts: Fact[], now = Date.now()) {
-  const given = new Set([...new Set(facts.map((f) => f.profile))].flatMap((p) => givenPreferences(facts, p, now).map(rowKey)));
+  const given = new Set(
+    [...new Set(facts.map((f) => f.profile))].flatMap((p) => givenPreferences(facts, p, now).map(rowKey)),
+  );
   const current = currentClaim(facts);
-  return new Set(live(facts).filter((f) => !f.page_id && current(f) && !f.contested && !isOld(f, now) && !given.has(rowKey(f))).map(rowKey));
+  return new Set(
+    live(facts)
+      .filter((f) => !f.page_id && current(f) && !f.contested && !isOld(f, now) && !given.has(rowKey(f)))
+      .map(rowKey),
+  );
 }
 
 // The claims shown on a page: current claims newest first under each heading, headings with the newest claim first,
@@ -156,7 +228,11 @@ export function pageClaims(facts: Fact[], pageId: string | null, now = Date.now(
     if (!g) groups.push((g = { heading, claims: [] }));
     g.claims.push({ fact, old });
   };
-  for (const f of mine.filter((x) => current(x) && !isOld(x, now))) add(f, (replaced.get(rowKey(f)) ?? []).sort((a, b) => (b.at ?? 0) - (a.at ?? 0)));
+  for (const f of mine.filter((x) => current(x) && !isOld(x, now)))
+    add(
+      f,
+      (replaced.get(rowKey(f)) ?? []).sort((a, b) => (b.at ?? 0) - (a.at ?? 0)),
+    );
   // Proposed claims show in place, so a new page reads as a whole while it waits for review.
   for (const f of proposals(facts).filter((x) => (x.page_id ?? null) === pageId)) add(f, []);
   const newest = (g: (typeof groups)[number]) => Math.max(...g.claims.map((c) => c.fact.at ?? 0));
@@ -168,12 +244,19 @@ export function pageClaims(facts: Fact[], pageId: string | null, now = Date.now(
 export function olderClaims(facts: Fact[], pageId: string | null, now = Date.now()) {
   const current = currentClaim(facts);
   return facts
-    .filter((f) => !f.deleted && (f.page_id ?? null) === pageId && (f.state === 'retired' || ((f.state ?? 'live') === 'live' && current(f))) && isOld(f, now))
+    .filter(
+      (f) =>
+        !f.deleted &&
+        (f.page_id ?? null) === pageId &&
+        (f.state === 'retired' || ((f.state ?? 'live') === 'live' && current(f))) &&
+        isOld(f, now),
+    )
     .sort((a, b) => (b.at ?? 0) - (a.at ?? 0));
 }
 
 // Live claims in Older only because they are past RETIRE_AFTER: the ones to confirm.
-export const staleClaims = (facts: Fact[], pageId: string | null, now = Date.now()) => olderClaims(facts, pageId, now).filter((f) => f.state !== 'retired');
+export const staleClaims = (facts: Fact[], pageId: string | null, now = Date.now()) =>
+  olderClaims(facts, pageId, now).filter((f) => f.state !== 'retired');
 
 export const factTime = (f: Fact) => Math.max(f.at ?? 0, contestOf(f)?.at ?? 0, f.updated_at);
 
@@ -196,28 +279,65 @@ export function statsByPage(facts: Fact[]) {
 }
 
 // Pages with a proposed claim waiting, built once per render.
-export const proposedPageIds = (facts: Fact[]) => new Set(facts.filter((f) => !f.deleted && f.state === 'proposed' && f.page_id).map((f) => f.page_id));
+export const proposedPageIds = (facts: Fact[]) =>
+  new Set(facts.filter((f) => !f.deleted && f.state === 'proposed' && f.page_id).map((f) => f.page_id));
 
-export const needsReview = (page: Page, proposed: Set<string | null>) => page.state === 'proposed' || proposed.has(page.id);
+export const needsReview = (page: Page, proposed: Set<string | null>) =>
+  page.state === 'proposed' || proposed.has(page.id);
 
 export const pageStats = (facts: Fact[], pageId: string | null) => statsByPage(facts).get(pageId) ?? NO_STATS;
 
 import { queryWords, rowMatcher } from '../ask/match';
 export { matcher, queryWords, rowMatcher } from '../ask/match';
 
-export function newPage(title: string, section: string, sort: number, profile: Profile = 'work', now = Date.now()): Page {
+export function newPage(
+  title: string,
+  section: string,
+  sort: number,
+  profile: Profile = 'work',
+  now = Date.now(),
+): Page {
   return {
-    id: newId(), profile, version: 0, updated_at: now, deleted: 0, dirty: 1,
+    id: newId(),
+    profile,
+    version: 0,
+    updated_at: now,
+    deleted: 0,
+    dirty: 1,
     field_times: JSON.stringify({ title: now, section: now, summary: now, sort: now }),
-    title, section, summary: null, sort, state: null,
+    title,
+    section,
+    summary: null,
+    sort,
+    state: null,
   };
 }
 
 export function newFact(text: string, pageId: string | null, profile: Profile = 'work', now = Date.now()): Fact {
   return {
-    id: newId(), profile, version: 0, updated_at: now, deleted: 0, dirty: 1,
+    id: newId(),
+    profile,
+    version: 0,
+    updated_at: now,
+    deleted: 0,
+    dirty: 1,
     field_times: JSON.stringify({ text: now, page_id: now, at: now, state: now, added_by: now }),
-    text, item_id: null, superseded_by: null, page_id: pageId, heading: null, sources: null, at: now, contested: null, state: 'proposed', replaces: null, added_by: 'you', used_count: null, used_at: null, why: null, decided_at: null, reject_reason: null,
+    text,
+    item_id: null,
+    superseded_by: null,
+    page_id: pageId,
+    heading: null,
+    sources: null,
+    at: now,
+    contested: null,
+    state: 'proposed',
+    replaces: null,
+    added_by: 'you',
+    used_count: null,
+    used_at: null,
+    why: null,
+    decided_at: null,
+    reject_reason: null,
   };
 }
 
@@ -230,7 +350,12 @@ export function memoryClaim(text: string, profile: Profile, now = Date.now()): F
 // The current live Memory claim (no page) of the profile that the remembered text overlaps; android WikiLogic.kt restatedClaim says the same.
 export function restatedClaim(text: string, facts: Fact[], profile: Profile) {
   const current = currentClaim(facts);
-  return similarClaim(text, live(facts).filter((f) => f.profile === profile && !f.page_id && current(f)).map((f) => ({ text: f.text ?? '', fact: f })))?.fact;
+  return similarClaim(
+    text,
+    live(facts)
+      .filter((f) => f.profile === profile && !f.page_id && current(f))
+      .map((f) => ({ text: f.text ?? '', fact: f })),
+  )?.fact;
 }
 
 // Saves a live Memory claim, superseding the Memory claim it restates; its undo deletes it and clears that.
@@ -250,7 +375,12 @@ export function searchWiki(pages: Page[], facts: Fact[], query: string) {
   const words = queryWords(query);
   const hitPage = rowMatcher<Page>(words, 'page', (p) => [p.title, p.summary]);
   const hitFact = rowMatcher<Fact>(words, 'fact', (f) => [f.text, ...sourcesOf(f).map((s) => s.label)]);
-  const { pages: ranked, claims } = searchWikiJobs(live(pages).filter(hitPage), wikiClaims(facts).filter(hitFact), [], words);
+  const { pages: ranked, claims } = searchWikiJobs(
+    live(pages).filter(hitPage),
+    wikiClaims(facts).filter(hitFact),
+    [],
+    words,
+  );
   return { pages: ranked, claims };
 }
 
@@ -273,17 +403,25 @@ export function wikiClaims(facts: Fact[]) {
 // Current claims that a later decision (last `days` days) may change: the decision names the claim's page and shares at least two key words with the claim. Claims with a proposed replacement are left to Review. Newest decision first, one per claim.
 export function driftFacts(facts: Fact[], pages: Page[], meetings: Meeting[], now = Date.now(), days = 90) {
   const cutoff = now - days * 86_400_000;
-  const decisions = decisionLog(meetings).filter((d) => d.at > cutoff && d.at <= now).map((d) => ({ d, key: decisionKey(d.text, d.meeting.title) }));
+  const decisions = decisionLog(meetings)
+    .filter((d) => d.at > cutoff && d.at <= now)
+    .map((d) => ({ d, key: decisionKey(d.text, d.meeting.title) }));
   const pageWords = new Map(live(pages).map((p) => [`${p.profile}:${p.id}`, titleWords(p.title ?? '')]));
   const current = currentClaim(facts);
-  const pending = new Set(proposals(facts).filter((f) => f.replaces).map((f) => `${f.profile}:${f.replaces}`));
+  const pending = new Set(
+    proposals(facts)
+      .filter((f) => f.replaces)
+      .map((f) => `${f.profile}:${f.replaces}`),
+  );
   const out: { fact: Fact; decision: Decision }[] = [];
   for (const f of live(facts)) {
     if (!current(f) || !f.page_id || pending.has(`${f.profile}:${f.id}`)) continue;
     const title = pageWords.get(`${f.profile}:${f.page_id}`);
     if (!title?.length) continue;
     const words = keyWords(f.text ?? '');
-    const hit = decisions.find(({ d, key }) => d.meeting.profile === f.profile && d.at > factTime(f) && mayChange(key, words, title));
+    const hit = decisions.find(
+      ({ d, key }) => d.meeting.profile === f.profile && d.at > factTime(f) && mayChange(key, words, title),
+    );
     if (hit) out.push({ fact: f, decision: hit.d });
   }
   return out.sort((a, b) => b.decision.at - a.decision.at);
@@ -299,17 +437,29 @@ export function staleFacts(facts: Fact[], pages: Page[], meetings: Meeting[], no
   const mentioned = (key: string) => {
     let v = touched.get(key);
     if (v === undefined) {
-      const hit = rowMatcher<Meeting>(queryWords(title.get(key) ?? ''), 'stale', (m) => [m.title, m.summary, m.decisions]);
+      const hit = rowMatcher<Meeting>(queryWords(title.get(key) ?? ''), 'stale', (m) => [
+        m.title,
+        m.summary,
+        m.decisions,
+      ]);
       touched.set(key, (v = recent.some(hit)));
     }
     return v;
   };
   return live(facts)
-    .filter((f) => f.page_id && title.has(`${f.profile}:${f.page_id}`) && current(f) && isOld(f, now) && !mentioned(`${f.profile}:${f.page_id}`))
+    .filter(
+      (f) =>
+        f.page_id &&
+        title.has(`${f.profile}:${f.page_id}`) &&
+        current(f) &&
+        isOld(f, now) &&
+        !mentioned(`${f.profile}:${f.page_id}`),
+    )
     .sort((a, b) => (a.at ?? 0) - (b.at ?? 0));
 }
 
-export const proposals = (facts: Fact[]) => facts.filter((f) => !f.deleted && f.state === 'proposed').sort((a, b) => (b.at ?? 0) - (a.at ?? 0));
+export const proposals = (facts: Fact[]) =>
+  facts.filter((f) => !f.deleted && f.state === 'proposed').sort((a, b) => (b.at ?? 0) - (a.at ?? 0));
 
 export const REJECT_REASONS = ['Too narrow', 'Wrong', 'Already known', 'Not useful'];
 
@@ -336,19 +486,32 @@ export function reviewList(pages: Page[], facts: Fact[], filter: string) {
     if (c) c.count++;
     else filters.push({ key, label: proposalSource(f)!.label, count: 1 });
   }
-  filters.push({ key: 'memory', label: 'Memory', count: list.filter(isMemory).length }, { key: 'new', label: 'New pages', count: list.filter(isNew).length });
+  filters.push(
+    { key: 'memory', label: 'Memory', count: list.filter(isMemory).length },
+    { key: 'new', label: 'New pages', count: list.filter(isNew).length },
+  );
   const chips = filters.filter((c) => c.key === 'all' || c.count > 0);
   const shown = chips.some((c) => c.key === filter) ? filter : 'all';
-  const match = (f: Fact) => shown === 'all' || (shown === 'memory' ? isMemory(f) : shown === 'new' ? isNew(f) : sourceKey(f) === shown);
+  const match = (f: Fact) =>
+    shown === 'all' || (shown === 'memory' ? isMemory(f) : shown === 'new' ? isNew(f) : sourceKey(f) === shown);
   const sections = new Map<string, ReviewSection>();
   for (const f of list.filter(match)) {
     const page = pageOf(f);
     const key = page ? rowKey(page) : 'memory';
     const s = sections.get(key);
     if (s) s.claims.push(f);
-    else sections.set(key, { key, title: page ? `${pageTitle(page)}${page.state === 'proposed' ? ' (new page)' : ''}` : 'Memory', claims: [f] });
+    else
+      sections.set(key, {
+        key,
+        title: page ? `${pageTitle(page)}${page.state === 'proposed' ? ' (new page)' : ''}` : 'Memory',
+        claims: [f],
+      });
   }
-  return { filters: chips, filter: shown, sections: [...sections.values()].sort((a, b) => Number(a.key === 'memory') - Number(b.key === 'memory')) };
+  return {
+    filters: chips,
+    filter: shown,
+    sections: [...sections.values()].sort((a, b) => Number(a.key === 'memory') - Number(b.key === 'memory')),
+  };
 }
 
 // How many claims wait for a decision, so the badge says 75 for 75 claims and not 3 for 3 pages.
@@ -364,7 +527,11 @@ export function replacedClaim(fact: Fact, facts: Fact[]) {
 
 // A decided claim records when and, for a rejection, why; Undo clears both.
 const UNDECIDED = { state: 'proposed', decided_at: null, reject_reason: null };
-const decided = (state: string, at: number, reason: string | null = null) => ({ state, decided_at: at, reject_reason: reason });
+const decided = (state: string, at: number, reason: string | null = null) => ({
+  state,
+  decided_at: at,
+  reject_reason: reason,
+});
 
 // Approving sets the claim live, its proposed page live, and supersedes the claim it replaces.
 export function approveChanges(fact: Fact, pages: Page[], facts: Fact[], at = Date.now()) {
@@ -373,17 +540,26 @@ export function approveChanges(fact: Fact, pages: Page[], facts: Fact[], at = Da
   return [
     { table: 'facts' as const, row: fact, patch: decided('live', at), undo: UNDECIDED },
     ...(page ? [{ table: 'pages' as const, row: page, patch: { state: 'live' }, undo: { state: 'proposed' } }] : []),
-    ...(old ? [{ table: 'facts' as const, row: old, patch: { superseded_by: fact.id }, undo: { superseded_by: null } }] : []),
+    ...(old
+      ? [{ table: 'facts' as const, row: old, patch: { superseded_by: fact.id }, undo: { superseded_by: null } }]
+      : []),
   ];
 }
 
 // For each proposed claim with no replaces, the current live claim of its profile that it repeats, keyed by profile and id.
 export function similarLive(list: Fact[], facts: Fact[]) {
   const current = currentClaim(facts);
-  const claims = live(facts).filter(current).map((c) => ({ text: c.text ?? '', fact: c }));
+  const claims = live(facts)
+    .filter(current)
+    .map((c) => ({ text: c.text ?? '', fact: c }));
   const out = new Map<string, Fact>();
   for (const f of list) {
-    const match = f.replaces ? undefined : similarClaim(f.text ?? '', claims.filter((c) => c.fact.profile === f.profile))?.fact;
+    const match = f.replaces
+      ? undefined
+      : similarClaim(
+          f.text ?? '',
+          claims.filter((c) => c.fact.profile === f.profile),
+        )?.fact;
     if (match) out.set(rowKey(f), match);
   }
   return out;
@@ -413,14 +589,29 @@ export function approveAllChanges(list: Fact[], pages: Page[], facts: Fact[], at
 }
 
 // Rejecting sets the claims rejected with the reason, and every proposed page whose proposals are all in the list.
-export function rejectChanges(list: Fact[], pages: Page[], facts: Fact[], reason: string | null = null, at = Date.now()) {
+export function rejectChanges(
+  list: Fact[],
+  pages: Page[],
+  facts: Fact[],
+  reason: string | null = null,
+  at = Date.now(),
+) {
   const keys = new Set(list.map(rowKey));
-  const left = new Set(proposals(facts).filter((f) => !keys.has(rowKey(f))).map((f) => `${f.profile}:${f.page_id}`));
+  const left = new Set(
+    proposals(facts)
+      .filter((f) => !keys.has(rowKey(f)))
+      .map((f) => `${f.profile}:${f.page_id}`),
+  );
   const hit = new Set(list.map((f) => `${f.profile}:${f.page_id}`));
   const gone = pages.filter((p) => !p.deleted && p.state === 'proposed' && hit.has(rowKey(p)) && !left.has(rowKey(p)));
   return [
     ...list.map((f) => ({ table: 'facts' as const, row: f, patch: decided('rejected', at, reason), undo: UNDECIDED })),
-    ...gone.map((p) => ({ table: 'pages' as const, row: p, patch: { state: 'rejected' }, undo: { state: 'proposed' } })),
+    ...gone.map((p) => ({
+      table: 'pages' as const,
+      row: p,
+      patch: { state: 'rejected' },
+      undo: { state: 'proposed' },
+    })),
   ];
 }
 
@@ -433,7 +624,12 @@ export const decisionLog = (meetings: Meeting[]): Decision[] => {
   let log = decisionLogs.get(meetings);
   if (!log) {
     log = live(meetings)
-      .flatMap((meeting) => listOf(meeting.decisions).map((t) => t.trim()).filter(Boolean).map((text) => ({ meeting, text, at: meeting.starts_at ?? meeting.updated_at })))
+      .flatMap((meeting) =>
+        listOf(meeting.decisions)
+          .map((t) => t.trim())
+          .filter(Boolean)
+          .map((text) => ({ meeting, text, at: meeting.starts_at ?? meeting.updated_at })),
+      )
       .sort((a, b) => b.at - a.at);
     decisionLogs.set(meetings, log);
   }
@@ -444,5 +640,7 @@ export const decisionLog = (meetings: Meeting[]): Decision[] => {
 export const claimsMentioning = (facts: Fact[], person: string) => {
   const name = person.trim().toLowerCase();
   if (!name) return [];
-  return live(facts).filter((f) => !f.superseded_by && f.text?.toLowerCase().includes(name)).sort((a, b) => factTime(b) - factTime(a));
+  return live(facts)
+    .filter((f) => !f.superseded_by && f.text?.toLowerCase().includes(name))
+    .sort((a, b) => factTime(b) - factTime(a));
 };

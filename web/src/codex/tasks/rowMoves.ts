@@ -27,7 +27,9 @@ export function dropRow(act: Act, days: Day[], startOfDay: number, row: ItemRow,
 }
 
 const movedSnack = (act: Act, row: ItemRow, label: string) =>
-  toast(`Moved to ${label}`, { undo: () => act.edit(row, { at: row.at, rank: row.rank, rolls: row.rolls, rolled_from: row.rolled_from }) });
+  toast(`Moved to ${label}`, {
+    undo: () => act.edit(row, { at: row.at, rank: row.rank, rolls: row.rolls, rolled_from: row.rolled_from }),
+  });
 
 // A drop on a week strip day moves the task to that day and keeps its rank.
 export function dropOnDay(act: Act, row: ItemRow, day: number, label: string) {
@@ -39,7 +41,11 @@ export function dropOnDay(act: Act, row: ItemRow, day: number, label: string) {
 
 // Overdue tasks move to today at the same time of day, with one undo for all of them.
 export function moveOverdue(act: Act, overdue: ItemRow[], startOfDay: number) {
-  const moved = overdue.map((r) => ({ r, before: { at: r.at, rolls: r.rolls, rolled_from: r.rolled_from } as Patch, at: moveTo(r, startOfDay) }));
+  const moved = overdue.map((r) => ({
+    r,
+    before: { at: r.at, rolls: r.rolls, rolled_from: r.rolled_from } as Patch,
+    at: moveTo(r, startOfDay),
+  }));
   for (const m of moved) if (m.at !== undefined) act.edit(m.r, { at: m.at, ...UNROLL });
   toast(`Moved ${moved.length} to Today`, { undo: () => moved.forEach((m) => act.edit(m.r, m.before)) });
 }

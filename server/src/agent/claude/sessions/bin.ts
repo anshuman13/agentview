@@ -10,12 +10,13 @@ import { codexArchive, isCodexId } from '../../codex/transcripts.js';
 
 const store = jsonFile<BinnedSession[]>(path.join(os.homedir(), '.agentview', 'bin.json'), []);
 
-export const listBin = (now = Date.now()) => store.update(async (list) => {
-  const expired = list.filter((b) => now - b.deletedAt > BIN_MS);
-  if (!expired.length) return list;
-  for (const b of expired) await deleteSession(b.sessionId, { dir: b.cwd }).catch(() => undefined);
-  return list.filter((b) => !expired.includes(b));
-});
+export const listBin = (now = Date.now()) =>
+  store.update(async (list) => {
+    const expired = list.filter((b) => now - b.deletedAt > BIN_MS);
+    if (!expired.length) return list;
+    for (const b of expired) await deleteSession(b.sessionId, { dir: b.cwd }).catch(() => undefined);
+    return list.filter((b) => !expired.includes(b));
+  });
 
 export const removeSession = async (id: string, purge: boolean, archive = false) => {
   const ours = await forgetThread(id);
@@ -30,7 +31,13 @@ export const removeSession = async (id: string, purge: boolean, archive = false)
       return list.filter((b) => b.sessionId !== id);
     }
     purged = false;
-    const entry = { sessionId: id, title: info.summary, cwd: info.cwd ?? '', lastModified: info.lastModified, deletedAt: Date.now() };
+    const entry = {
+      sessionId: id,
+      title: info.summary,
+      cwd: info.cwd ?? '',
+      lastModified: info.lastModified,
+      deletedAt: Date.now(),
+    };
     return [...list.filter((b) => b.sessionId !== id), entry];
   });
   return { purged };
@@ -42,8 +49,12 @@ export const helperWorktrees = async (id: string) => {
   if (!info?.cwd) return [];
   const dir = path.join(projectDir(info.cwd), id, 'subagents');
   const metas = (await readdir(dir).catch(() => [] as string[])).filter((f) => f.endsWith('.meta.json'));
-  const all = await Promise.all(metas.map((f) => readJson<{ worktreePath?: string; worktreeBranch?: string } | null>(path.join(dir, f), null)));
-  return all.flatMap((m) => (m?.worktreePath && m.worktreeBranch ? [{ path: m.worktreePath, branch: m.worktreeBranch }] : []));
+  const all = await Promise.all(
+    metas.map((f) => readJson<{ worktreePath?: string; worktreeBranch?: string } | null>(path.join(dir, f), null)),
+  );
+  return all.flatMap((m) =>
+    m?.worktreePath && m.worktreeBranch ? [{ path: m.worktreePath, branch: m.worktreeBranch }] : [],
+  );
 };
 
 export const emptyBin = async () => {

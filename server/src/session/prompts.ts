@@ -4,7 +4,8 @@ import type { UserEvent } from './messageQueue.js';
 import type { AgentSession } from './session.js';
 
 // Added to the prompt of a scheduled coding job, which no one watches.
-export const UNATTENDED_INSTRUCTION = 'No one is watching this chat. Work only in this worktree, leave your changes uncommitted, and do not push or open a pull request. End with one line saying what changed, or "Nothing to do".';
+export const UNATTENDED_INSTRUCTION =
+  'No one is watching this chat. Work only in this worktree, leave your changes uncommitted, and do not push or open a pull request. End with one line saying what changed, or "Nothing to do".';
 
 export class Prompts {
   // Prompts wait for the connector check in turn, so two quick messages keep their order.
@@ -34,7 +35,8 @@ export class Prompts {
 
   async retryLast() {
     const last = this.s.state.events.filter((e): e is UserEvent => e.kind === 'user').at(-1);
-    if (!last || !last.text.trim() || last.text.trim().startsWith('/') || this.s.state.session.running) throw new Error('Nothing to retry');
+    if (!last || !last.text.trim() || last.text.trim().startsWith('/') || this.s.state.session.running)
+      throw new Error('Nothing to retry');
     return this.prompt(last.text);
   }
 
@@ -42,7 +44,8 @@ export class Prompts {
   async queueNext(text: string, id: string = randomUUID(), voice = false) {
     if (this.known(id)) return;
     const { running, compacting } = this.s.state.session;
-    if (!running || compacting || text.trim().startsWith('/') || !this.s.driver.attached) return this.prompt(text, id, voice);
+    if (!running || compacting || text.trim().startsWith('/') || !this.s.driver.attached)
+      return this.prompt(text, id, voice);
     this.s.waiting.holdMidTurn(text, id, voice);
     this.s.driver.send(expandChatMentions(text, this.s.transcriptPath), id, 'next');
   }

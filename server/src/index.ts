@@ -93,24 +93,29 @@ const host = new Host(PORT, PROJECT, {
     }
     broadcast(l.m, l.chat);
   },
-  up: () => host.call({ op: 'hello' }, (err, r) => {
-    if (err) return;
-    const hello = r as Hello;
-    const before = live.chats;
-    live.chats = new Map(hello.chats.map((c) => [c.id, c]));
-    live.runs = hello.runs ?? [];
-    live.restarting = hello.restarting;
-    live.waitingOn = hello.waitingOn;
-    live.lastViewed = live.chats.has(live.lastViewed) ? live.lastViewed : hello.last;
-    // After a host restart the chats come back under new ids; a client follows its chat by session id.
-    for (const c of clients) view(c, live.chats.has(c.view) ? c.view : (bySession(before.get(c.view)?.sessionId ?? null) ?? live.lastViewed));
-    broadcast({ type: 'live', chats: hello.chats });
-    broadcast(runsMessage());
-    // A new host starts with no viewers, an old one with counts from before; tell it who watches now.
-    reportViewers();
-    // A host still running older code restarts once its turns end.
-    if (!live.restarting) host.call({ op: 'restart', now: false, force: false });
-  }),
+  up: () =>
+    host.call({ op: 'hello' }, (err, r) => {
+      if (err) return;
+      const hello = r as Hello;
+      const before = live.chats;
+      live.chats = new Map(hello.chats.map((c) => [c.id, c]));
+      live.runs = hello.runs ?? [];
+      live.restarting = hello.restarting;
+      live.waitingOn = hello.waitingOn;
+      live.lastViewed = live.chats.has(live.lastViewed) ? live.lastViewed : hello.last;
+      // After a host restart the chats come back under new ids; a client follows its chat by session id.
+      for (const c of clients)
+        view(
+          c,
+          live.chats.has(c.view) ? c.view : (bySession(before.get(c.view)?.sessionId ?? null) ?? live.lastViewed),
+        );
+      broadcast({ type: 'live', chats: hello.chats });
+      broadcast(runsMessage());
+      // A new host starts with no viewers, an old one with counts from before; tell it who watches now.
+      reportViewers();
+      // A host still running older code restarts once its turns end.
+      if (!live.restarting) host.call({ op: 'restart', now: false, force: false });
+    }),
   down: () => {
     if (!live.restarting) broadcast({ type: 'restarting' });
     live.restarting = true;
@@ -118,7 +123,13 @@ const host = new Host(PORT, PROJECT, {
   },
 });
 
-const { clients, gate, runsMessage, broadcast, reportViewers, view, greet } = createClients(host, live, ring, BOOT, protocolHash());
+const { clients, gate, runsMessage, broadcast, reportViewers, view, greet } = createClients(
+  host,
+  live,
+  ring,
+  BOOT,
+  protocolHash(),
+);
 
 function sendAlarm(a: Extract<HostLine, { alarm: unknown }>['alarm']) {
   const phone = alarmPhone(clients);
@@ -146,25 +157,50 @@ function attentionSources(extra: string[] = []) {
     edited: idle.map((c) => ({ cwd: c.cwd, chatId: c.id, at: c.lastActive })).sort((a, b) => b.at - a.at),
   };
 }
-const fixChat = (item: AttentionItem) => host.req<string>({ op: 'ask', cwd: item.cwd, prompt: item.prompt, fresh: true });
+const fixChat = (item: AttentionItem) =>
+  host.req<string>({ op: 'ask', cwd: item.cwd, prompt: item.prompt, fresh: true });
 startAttention(attentionSources, fixChat);
 startBackupPull();
-startSelfUpdate(() => restart(false, false), () => peerMacs(String(PORT)));
+startSelfUpdate(
+  () => restart(false, false),
+  () => peerMacs(String(PORT)),
+);
 startFinanceSync();
 startSampler();
-const busySessions = () => new Set([...live.chats.values()].filter((c) => (c.running || c.pending > 0) && c.sessionId).map((c) => c.sessionId!));
-const closeSession = async (sessionId: string) => { const id = bySession(sessionId); if (id) await closeByUser(id); };
-startChatUpkeep(busySessions, () => new Set([...live.chats.values()].filter((c) => c.running && c.sessionId).map((c) => c.sessionId!)), closeSession);
+const busySessions = () =>
+  new Set([...live.chats.values()].filter((c) => (c.running || c.pending > 0) && c.sessionId).map((c) => c.sessionId!));
+const closeSession = async (sessionId: string) => {
+  const id = bySession(sessionId);
+  if (id) await closeByUser(id);
+};
+startChatUpkeep(
+  busySessions,
+  () => new Set([...live.chats.values()].filter((c) => c.running && c.sessionId).map((c) => c.sessionId!)),
+  closeSession,
+);
 onPrsChanged((cwd) => host.notify({ op: 'prs_changed', cwd }));
-const autoMerge = createAutoMerge({ gh, post, file: path.join(os.homedir(), '.agentview/automerge.json'), changed: forgetPrs, shipped: ({ cwd, ...pr }) => hubShipped({ ...pr, profile: profileOf(cwd) }).catch((err) => console.error('hub shipped:', errText(err))) });
+const autoMerge = createAutoMerge({
+  gh,
+  post,
+  file: path.join(os.homedir(), '.agentview/automerge.json'),
+  changed: forgetPrs,
+  shipped: ({ cwd, ...pr }) =>
+    hubShipped({ ...pr, profile: profileOf(cwd) }).catch((err) => console.error('hub shipped:', errText(err))),
+});
 useAutoMerge(autoMerge);
 autoMerge.start();
 const archiveOnClose = createArchiveOnClose({
   gh,
   file: path.join(os.homedir(), '.agentview/pr-archive.json'),
-  linked: (cwd, number) => [...live.chats.values()].filter((c) => c.pr === number && c.sessionId && repoKey(c.cwd) === repoKey(cwd)).map((c) => c.sessionId!),
+  linked: (cwd, number) =>
+    [...live.chats.values()]
+      .filter((c) => c.pr === number && c.sessionId && repoKey(c.cwd) === repoKey(cwd))
+      .map((c) => c.sessionId!),
   keep: async () => new Set([...busySessions(), ...(await listPins())]),
-  archive: async (sessionId) => { await closeSession(sessionId); await removeChat(sessionId, false, true); },
+  archive: async (sessionId) => {
+    await closeSession(sessionId);
+    await removeChat(sessionId, false, true);
+  },
 });
 useArchiveOnClose(archiveOnClose);
 archiveOnClose.start();
@@ -293,13 +329,27 @@ function openEvents(req: Request, url: URL, chat: string, found = true) {
     end();
     if (!was) out.close();
   };
-  const body = new ReadableStream<Uint8Array>({ start: (c) => void (out = c), pull: () => void (stalled = 0), cancel: end }, { highWaterMark: 256_000, size: (c) => c!.byteLength });
+  const body = new ReadableStream<Uint8Array>(
+    { start: (c) => void (out = c), pull: () => void (stalled = 0), cancel: end },
+    { highWaterMark: 256_000, size: (c) => c!.byteLength },
+  );
   req.signal.addEventListener('abort', end);
-  const client: Client = { send: (m) => client.sendRaw(JSON.stringify(m), ring.seq), sendRaw: (data, id) => write(frame(data, id)), view: chat, close, phone: isPhone(url.searchParams.get('client'), req.headers.get('user-agent') ?? undefined), app: url.searchParams.get('client') === 'phone', readOnly: url.searchParams.get('readonly') === '1', opened: Date.now() };
+  const client: Client = {
+    send: (m) => client.sendRaw(JSON.stringify(m), ring.seq),
+    sendRaw: (data, id) => write(frame(data, id)),
+    view: chat,
+    close,
+    phone: isPhone(url.searchParams.get('client'), req.headers.get('user-agent') ?? undefined),
+    app: url.searchParams.get('client') === 'phone',
+    readOnly: url.searchParams.get('readonly') === '1',
+    opened: Date.now(),
+  };
   clients.add(client);
   touchDesktop(client);
   streams.set(cid, client);
-  const missed = found ? ring.since(Number(req.headers.get('last-event-id') ?? url.searchParams.get('last')), chat) : null;
+  const missed = found
+    ? ring.since(Number(req.headers.get('last-event-id') ?? url.searchParams.get('last')), chat)
+    : null;
   if (missed) {
     client.view = chat;
     for (const e of missed) client.sendRaw(e.data, e.id);
@@ -308,8 +358,13 @@ function openEvents(req: Request, url: URL, chat: string, found = true) {
   gate.attach(chat);
   greet(client, chat, url.searchParams.get('session'));
   // A named event, not a comment: the client hears it and can tell a dead link from a quiet one.
-  const ping = setInterval(() => (stalled && Date.now() - stalled > STALL_MS ? close() : write('event: ping\ndata:\n\n')), 20_000);
-  return new Response(body, { headers: { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', 'x-accel-buffering': 'no' } });
+  const ping = setInterval(
+    () => (stalled && Date.now() - stalled > STALL_MS ? close() : write('event: ping\ndata:\n\n')),
+    20_000,
+  );
+  return new Response(body, {
+    headers: { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', 'x-accel-buffering': 'no' },
+  });
 }
 
 function handleCommand(client: Client, msg: ClientMessage, target?: string) {
@@ -329,7 +384,20 @@ function handleCommand(client: Client, msg: ClientMessage, target?: string) {
       break;
     case 'new_session':
       if (msg.profile) mkdirSync(ASK_FOLDER[msg.profile], { recursive: true });
-      host.req<string>({ op: 'new', cwd: msg.profile ? ASK_FOLDER[msg.profile] : (msg.cwd && expandHome(msg.cwd)) ?? live.chats.get(client.view)?.cwd ?? PROJECT, from: client.view, ...(typeof msg.fork === 'string' && { fork: msg.fork }), ...(typeof msg.upTo === 'string' && { upTo: msg.upTo }), ...(typeof msg.model === 'string' && { model: msg.model }), ...(typeof msg.provider === 'string' && { provider: msg.provider }), ...(typeof msg.text === 'string' && msg.text && { text: msg.text }) }).then((c) => view(client, c), fail);
+      host
+        .req<string>({
+          op: 'new',
+          cwd: msg.profile
+            ? ASK_FOLDER[msg.profile]
+            : ((msg.cwd && expandHome(msg.cwd)) ?? live.chats.get(client.view)?.cwd ?? PROJECT),
+          from: client.view,
+          ...(typeof msg.fork === 'string' && { fork: msg.fork }),
+          ...(typeof msg.upTo === 'string' && { upTo: msg.upTo }),
+          ...(typeof msg.model === 'string' && { model: msg.model }),
+          ...(typeof msg.provider === 'string' && { provider: msg.provider }),
+          ...(typeof msg.text === 'string' && msg.text && { text: msg.text }),
+        })
+        .then((c) => view(client, c), fail);
       break;
     case 'restart':
       restart(Boolean(msg.now), false);
@@ -380,7 +448,8 @@ try {
   process.exit(1);
 }
 console.log(`agentview on http://localhost:${PORT} for ${PROJECT}`);
-if (existsSync(BUILD_FAILED)) post('The AgentView web build failed', 'Serving the previous build', 'See ~/.agentview/logs/server.log');
+if (existsSync(BUILD_FAILED))
+  post('The AgentView web build failed', 'Serving the previous build', 'See ~/.agentview/logs/server.log');
 
 // The web app used to be on :5173; send old bookmarks and phone shells here.
 if (PORT === 7777 && !process.env.AGENTVIEW_DEV_WEB) {
@@ -390,11 +459,16 @@ if (PORT === 7777 && !process.env.AGENTVIEW_DEV_WEB) {
       hostname: '::',
       fetch: (req) => {
         const url = new URL(req.url);
-        return new Response(null, { status: 301, headers: { location: `http://${url.hostname}:${PORT}${url.pathname}${url.search}` } });
+        return new Response(null, {
+          status: 301,
+          headers: { location: `http://${url.hostname}:${PORT}${url.pathname}${url.search}` },
+        });
       },
     });
   } catch {}
 }
-void ntfyTopic().then((t) => console.log(t === 'off' ? 'push off' : 'push on, the ntfy topic is in ~/.agentview/observe.json'));
+void ntfyTopic().then((t) =>
+  console.log(t === 'off' ? 'push off' : 'push on, the ntfy topic is in ~/.agentview/observe.json'),
+);
 void connectChrome();
 void migrateSettings().then(applyAccountLabels);

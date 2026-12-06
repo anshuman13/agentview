@@ -2,7 +2,9 @@ import { expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { shellTokens } from './shellTokens';
 
-const cases: { input: string; spans: [string, string][] }[] = JSON.parse(readFileSync(new URL('../fixtures/shell-tokens.json', import.meta.url), 'utf8'));
+const cases: { input: string; spans: [string, string][] }[] = JSON.parse(
+  readFileSync(new URL('../fixtures/shell-tokens.json', import.meta.url), 'utf8'),
+);
 
 for (const c of cases) {
   it(JSON.stringify(c.input), () => {

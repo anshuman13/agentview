@@ -2,13 +2,36 @@ import { describe, expect, it, vi } from 'bun:test';
 import type { ItemRow } from '../data/sync';
 import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { ReplyQueue, adminList, askKey, askMenu, askPrimary, askStatus, queued, replyQueue, snoozeOptions, staleAsks } from './ReplyQueue';
+import {
+  ReplyQueue,
+  adminList,
+  askKey,
+  askMenu,
+  askPrimary,
+  askStatus,
+  queued,
+  replyQueue,
+  snoozeOptions,
+  staleAsks,
+} from './ReplyQueue';
 
 vi.mock('../data/tasks/engine', () => ({ reviewedSince: (r: { at?: number }) => r.at ?? 0, errorText: String }));
 vi.mock('../data', () => ({ useAssistantStore: () => ({}) }));
 vi.mock('../useActions', () => ({ useActions: () => ({}) }));
 
-const row = (id: string, tags: string, extra: Partial<ItemRow> = {}) => ({ id, profile: 'work', title: `Ask ${id}`, people: 'Ada', source: 'slack', status: 'suggested', tags, draft: 'Hello\nthere', source_url: 'https://x.test/t', ...extra }) as ItemRow;
+const row = (id: string, tags: string, extra: Partial<ItemRow> = {}) =>
+  ({
+    id,
+    profile: 'work',
+    title: `Ask ${id}`,
+    people: 'Ada',
+    source: 'slack',
+    status: 'suggested',
+    tags,
+    draft: 'Hello\nthere',
+    source_url: 'https://x.test/t',
+    ...extra,
+  }) as ItemRow;
 
 describe('adminList', () => {
   it('copies the shown title of access and limit asks', () => {
@@ -18,7 +41,9 @@ describe('adminList', () => {
       row('c', 'limit', { title: "Raise Ana's limit", people: 'Ana' }),
       row('d', 'faq'),
     ];
-    expect(adminList(rows)).toBe("- Kim: Add Kim to Linear\n- Slack: Untitled\n- Ana: Raise Ana's limit https://x.test/t");
+    expect(adminList(rows)).toBe(
+      "- Kim: Add Kim to Linear\n- Slack: Untitled\n- Ana: Raise Ana's limit https://x.test/t",
+    );
   });
 });
 
@@ -41,7 +66,15 @@ describe('staleAsks', () => {
 describe('snooze', () => {
   const now = new Date(2026, 10, 6, 10).getTime();
   it('leaves out asks snoozed into the future and keeps past, null and missing ones', () => {
-    const ids = replyQueue([row('a', '', { snoozed_until: now + 1 }), row('b', '', { snoozed_until: now - 1 }), row('c', '', { snoozed_until: null }), row('d', '')], now).map((r) => r.id);
+    const ids = replyQueue(
+      [
+        row('a', '', { snoozed_until: now + 1 }),
+        row('b', '', { snoozed_until: now - 1 }),
+        row('c', '', { snoozed_until: null }),
+        row('d', ''),
+      ],
+      now,
+    ).map((r) => r.id);
     expect(ids.sort()).toEqual(['b', 'c', 'd']);
   });
 
@@ -50,12 +83,22 @@ describe('snooze', () => {
     expect(new Date(snoozeOptions(fri, 'work').at(-1)!.at).getDay()).toBe(1);
     expect(new Date(snoozeOptions(fri, 'personal').at(-1)!.at).getDay()).toBe(6);
     expect(snoozeOptions(fri, 'work').map((o) => o.label)).toContain('Later today, 16:00');
-    expect(snoozeOptions(new Date(2026, 10, 6, 15).getTime(), 'work').map((o) => o.label)).not.toContain('Later today, 16:00');
+    expect(snoozeOptions(new Date(2026, 10, 6, 15).getTime(), 'work').map((o) => o.label)).not.toContain(
+      'Later today, 16:00',
+    );
   });
 });
 
 describe('askKey', () => {
-  const key = (k: string, extra = {}) => ({ key: k, metaKey: false, ctrlKey: false, altKey: false, preventDefault: vi.fn(), ...extra }) as unknown as React.KeyboardEvent<HTMLElement>;
+  const key = (k: string, extra = {}) =>
+    ({
+      key: k,
+      metaKey: false,
+      ctrlKey: false,
+      altKey: false,
+      preventDefault: vi.fn(),
+      ...extra,
+    }) as unknown as React.KeyboardEvent<HTMLElement>;
   const setup = (a: Partial<{ has: boolean; busy: boolean }> = {}) => {
     const send = vi.fn(async () => {});
     const skip = vi.fn(async () => {});
@@ -89,13 +132,25 @@ describe('askKey', () => {
 });
 
 describe('ask rows shared with the phone', () => {
-  type Case = { name: string; row: ItemRow; now: number; queued: boolean; inQueue: boolean; status?: string; primary?: string; menu?: string[] };
-  const cases: Case[] = JSON.parse(readFileSync(new URL('../../../../shared/fixtures/ask-rows.json', import.meta.url), 'utf8'));
+  type Case = {
+    name: string;
+    row: ItemRow;
+    now: number;
+    queued: boolean;
+    inQueue: boolean;
+    status?: string;
+    primary?: string;
+    menu?: string[];
+  };
+  const cases: Case[] = JSON.parse(
+    readFileSync(new URL('../../../../shared/fixtures/ask-rows.json', import.meta.url), 'utf8'),
+  );
   for (const c of cases) {
     it(c.name, () => {
       expect(queued(c.row)).toBe(c.queued);
       expect(replyQueue([c.row], c.now).length === 1).toBe(c.inQueue);
-      if (c.status) expect([askStatus(c.row), askPrimary(c.row), askMenu(c.row)]).toEqual([c.status, c.primary, c.menu]);
+      if (c.status)
+        expect([askStatus(c.row), askPrimary(c.row), askMenu(c.row)]).toEqual([c.status, c.primary, c.menu]);
     });
   }
 });

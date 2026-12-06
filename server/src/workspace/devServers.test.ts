@@ -1,9 +1,46 @@
 import { describe, expect, it } from 'bun:test';
 import { devServersFrom, etimeSeconds, inFolder, serverName } from './devServers';
 
-const lsof = ['p100', 'cnode', 'f20', 'n127.0.0.1:5173', 'f21', 'n[::1]:5173', 'p200', 'cpython3.13', 'f5', 'n*:8000', 'p300', 'cclaude', 'f9', 'n127.0.0.1:65256', 'p400', 'cbun', 'f9', 'n*:7790', ''].join('\n');
-const cwds = ['p100', 'fcwd', 'n/w/app/web', 'p200', 'fcwd', 'n/w/app', 'p300', 'fcwd', 'n/w/app', 'p400', 'fcwd', 'n/w/apple'].join('\n');
-const ps = ['  100    03:00 node /w/app/web/node_modules/.bin/vite --port 5173', '  200 01-02:00:05 /usr/bin/python3 -m http.server 8000', '  400    10:00 bun run server.ts'].join('\n');
+const lsof = [
+  'p100',
+  'cnode',
+  'f20',
+  'n127.0.0.1:5173',
+  'f21',
+  'n[::1]:5173',
+  'p200',
+  'cpython3.13',
+  'f5',
+  'n*:8000',
+  'p300',
+  'cclaude',
+  'f9',
+  'n127.0.0.1:65256',
+  'p400',
+  'cbun',
+  'f9',
+  'n*:7790',
+  '',
+].join('\n');
+const cwds = [
+  'p100',
+  'fcwd',
+  'n/w/app/web',
+  'p200',
+  'fcwd',
+  'n/w/app',
+  'p300',
+  'fcwd',
+  'n/w/app',
+  'p400',
+  'fcwd',
+  'n/w/apple',
+].join('\n');
+const ps = [
+  '  100    03:00 node /w/app/web/node_modules/.bin/vite --port 5173',
+  '  200 01-02:00:05 /usr/bin/python3 -m http.server 8000',
+  '  400    10:00 bun run server.ts',
+].join('\n');
 
 describe('dev servers', () => {
   it('lists the ports whose process runs inside the folder, named from the process or package script', () => {

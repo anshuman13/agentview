@@ -12,7 +12,10 @@ const NO_PHONE = 'No phone connected: tell the user to open AgentView on the pho
 
 const text = (r: Result) => {
   if (r.ok && r.notified) return 'Sent to the phone as a notification: the user taps it to set the alarm';
-  if (r.ok) return r.weekday ? `Set on the phone for ${r.weekday}; it repeats weekly until the user deletes it` : 'Set on the phone';
+  if (r.ok)
+    return r.weekday
+      ? `Set on the phone for ${r.weekday}; it repeats weekly until the user deletes it`
+      : 'Set on the phone';
   return r.error === 'no phone' ? NO_PHONE : `Not set on the phone: ${r.error}`;
 };
 

@@ -14,7 +14,12 @@ const { apis, hub, live } = await import('./state.js');
 const sent: unknown[] = [];
 const send = (v: unknown) => void sent.push((v as { m: unknown }).m);
 const chat = (id: string, running: boolean) =>
-  ({ id, title: `Chat ${id}`, state: { session: { running }, pending: [], events: [] }, driver: { runningTasks: () => [] } }) as any;
+  ({
+    id,
+    title: `Chat ${id}`,
+    state: { session: { running }, pending: [], events: [] },
+    driver: { runningTasks: () => [] },
+  }) as any;
 const post = vi.spyOn(notify, 'post').mockImplementation(() => {});
 
 beforeEach(() => {
@@ -34,14 +39,20 @@ afterEach(() => {
 });
 
 it('waits for a busy chat and restarts within a second of it going idle', async () => {
-  expect(restart(false, true)).toEqual({ restarting: true, waitingOn: [{ id: 'a', title: 'Chat a', why: 'turn running' }] });
+  expect(restart(false, true)).toEqual({
+    restarting: true,
+    waitingOn: [{ id: 'a', title: 'Chat a', why: 'turn running' }],
+  });
   const a = { id: 'a', title: 'Chat a', why: 'turn running' };
   expect(sent).toEqual([{ type: 'restarting', waitingOn: [a] }]);
   await advanceTimersByTimeAsync(2000);
   expect(sent).toHaveLength(1);
   live.set('b', { chat: chat('b', true), watcher: { close() {} } });
   await advanceTimersByTimeAsync(1000);
-  expect(sent).toEqual([{ type: 'restarting', waitingOn: [a] }, { type: 'restarting', waitingOn: [a, { id: 'b', title: 'Chat b', why: 'turn running' }] }]);
+  expect(sent).toEqual([
+    { type: 'restarting', waitingOn: [a] },
+    { type: 'restarting', waitingOn: [a, { id: 'b', title: 'Chat b', why: 'turn running' }] },
+  ]);
   live.get('b')!.chat.state.session.running = false;
   await advanceTimersByTimeAsync(2000);
   expect(saveAndExit).not.toHaveBeenCalled();

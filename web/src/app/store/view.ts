@@ -15,7 +15,9 @@ export const view = { boot: 0, shownId: '', settled: false, skew: '', atLatest: 
 
 export const RESUME_PAGE = 'agentview.resumePage';
 
-export const setAtLatest = (on: boolean) => { view.atLatest = on; };
+export const setAtLatest = (on: boolean) => {
+  view.atLatest = on;
+};
 
 export function cacheShown() {
   const { events, earlier } = getState();

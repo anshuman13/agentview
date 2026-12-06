@@ -4,7 +4,10 @@ import { fileChat, fileLinkUi } from './fileLink';
 describe('file links', () => {
   it('stores the transcript chat with the opened file', () => {
     expect(fileLinkUi('.claude/handoff/spec.md', 12, { id: 'c2', sessionId: 's2' })).toEqual({
-      openFile: '.claude/handoff/spec.md', openLine: 12, openFrom: { path: '.claude/handoff/spec.md', chat: 'c2', session: 's2' }, follow: false,
+      openFile: '.claude/handoff/spec.md',
+      openLine: 12,
+      openFrom: { path: '.claude/handoff/spec.md', chat: 'c2', session: 's2' },
+      follow: false,
     });
   });
 

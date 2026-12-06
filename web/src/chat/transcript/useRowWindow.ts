@@ -17,7 +17,13 @@ export function useSeenMark() {
 }
 
 // How many rows are shown, staged in over idle time, and loaded from earlier history on request.
-export function useRowWindow(count: number, replies: number, earlier: number, box: RefObject<HTMLDivElement | null>, stick: RefObject<boolean>) {
+export function useRowWindow(
+  count: number,
+  replies: number,
+  earlier: number,
+  box: RefObject<HTMLDivElement | null>,
+  stick: RefObject<boolean>,
+) {
   const [shown, setShown] = useState(ROW_WINDOW);
   const [staged, setStaged] = useState(FIRST_ROWS);
   const grew = useRef(0);
@@ -52,7 +58,9 @@ export function useRowWindow(count: number, replies: number, earlier: number, bo
   const showEarlier = async (auto = false) => {
     if (loading) return false;
     // A page loaded by itself leaves a reader at the bottom there.
-    const mark = () => { if (!(auto && stick.current)) grew.current = box.current?.scrollHeight ?? 0; };
+    const mark = () => {
+      if (!(auto && stick.current)) grew.current = box.current?.scrollHeight ?? 0;
+    };
     if (start > 0) {
       mark();
       const next = revealMore(shown, count);
@@ -64,7 +72,11 @@ export function useRowWindow(count: number, replies: number, earlier: number, bo
     const ok = await loadEarlier();
     setLoading(false);
     // Marked only now: rows streamed in at the bottom during the load would otherwise spend the mark.
-    if (ok) { mark(); setShown(shown + ROW_WINDOW); setStaged(shown + ROW_WINDOW); }
+    if (ok) {
+      mark();
+      setShown(shown + ROW_WINDOW);
+      setStaged(shown + ROW_WINDOW);
+    }
     return ok;
   };
 
@@ -72,7 +84,9 @@ export function useRowWindow(count: number, replies: number, earlier: number, bo
   useEffect(() => {
     if (loading || autoLoads.current.failed || !needsEarlier(replies, earlier, autoLoads.current.n)) return;
     autoLoads.current.n++;
-    showEarlier(true).then((ok) => { if (!ok) autoLoads.current.failed = true; });
+    showEarlier(true).then((ok) => {
+      if (!ok) autoLoads.current.failed = true;
+    });
   }, [replies, earlier, loading]);
 
   // Widens the window to the last `rows` rows.

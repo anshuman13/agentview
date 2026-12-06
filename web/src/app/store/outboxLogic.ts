@@ -6,8 +6,17 @@ export type Queued = { id: string; chat: string; text: string; steer: boolean; a
 export function parseOutbox(raw: unknown): Queued[] {
   if (!Array.isArray(raw)) return [];
   return raw
-    .filter((q): q is Queued => !!q && typeof q.id === 'string' && typeof q.chat === 'string' && typeof q.text === 'string')
-    .map((q) => ({ id: q.id, chat: q.chat, text: q.text, steer: q.steer === true, at: Number(q.at) || 0, ...(q.voice === true && { voice: true }) }))
+    .filter(
+      (q): q is Queued => !!q && typeof q.id === 'string' && typeof q.chat === 'string' && typeof q.text === 'string',
+    )
+    .map((q) => ({
+      id: q.id,
+      chat: q.chat,
+      text: q.text,
+      steer: q.steer === true,
+      at: Number(q.at) || 0,
+      ...(q.voice === true && { voice: true }),
+    }))
     .slice(0, MAX_OUTBOX);
 }
 
@@ -21,11 +30,20 @@ export const cancelQueued = (list: Queued[], id: string) => list.filter((q) => q
 export const queuedFor = (list: Queued[], chat: string) => list.filter((q) => q.chat === chat);
 
 export function queuedCommand(q: Queued, running: boolean) {
-  return { type: running ? (q.steer ? 'steer' : 'queue') : 'prompt', text: q.text, id: q.id, ...(q.voice && { voice: true }) } as const;
+  return {
+    type: running ? (q.steer ? 'steer' : 'queue') : 'prompt',
+    text: q.text,
+    id: q.id,
+    ...(q.voice && { voice: true }),
+  } as const;
 }
 
 // Sends the oldest first and stops at the first that fails, which stays queued; returns whether all went.
-export async function flushQueue(read: () => Queued[], send: (q: Queued) => Promise<boolean>, done: (id: string) => void) {
+export async function flushQueue(
+  read: () => Queued[],
+  send: (q: Queued) => Promise<boolean>,
+  done: (id: string) => void,
+) {
   for (let next = read()[0]; next; next = read()[0]) {
     if (!(await send(next))) return false;
     done(next.id);

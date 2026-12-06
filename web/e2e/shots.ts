@@ -4,7 +4,12 @@ import { fileURLToPath } from 'node:url';
 const DIR = fileURLToPath(new URL('./shots/', import.meta.url));
 
 // An interactive state shot after the screen opens: hover a target, press it (mouse down, not released) or open it (click).
-export type State = { name: string; hover?: (p: Page) => Locator; press?: (p: Page) => Locator; open?: (p: Page) => Locator };
+export type State = {
+  name: string;
+  hover?: (p: Page) => Locator;
+  press?: (p: Page) => Locator;
+  open?: (p: Page) => Locator;
+};
 
 async function settle(page: Page) {
   await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))));
@@ -21,7 +26,13 @@ async function enter(page: Page, state: State) {
 
 // Opens the screen and captures it in light and dark to e2e/shots/<engine>/<name>-<scheme>.png, then each state to
 // <name>-<state>-<scheme>.png.
-export async function shoot(page: Page, info: TestInfo, name: string, open: (p: Page) => Promise<void>, states: State[] = []) {
+export async function shoot(
+  page: Page,
+  info: TestInfo,
+  name: string,
+  open: (p: Page) => Promise<void>,
+  states: State[] = [],
+) {
   const engine = info.project.name === 'webkit' ? 'webkit' : 'chrome';
   for (const scheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });

@@ -2,8 +2,16 @@ export const AREAS = ['task', 'meeting', 'knowledge', 'job', 'travel', 'finance'
 export type Area = (typeof AREAS)[number];
 
 const BY_KEY: Record<string, Area> = {
-  today: 'task', overview: 'task', tasks: 'task', goals: 'task', summary: 'task',
-  meetings: 'meeting', wiki: 'knowledge', jobs: 'job', travel: 'travel', finance: 'finance',
+  today: 'task',
+  overview: 'task',
+  tasks: 'task',
+  goals: 'task',
+  summary: 'task',
+  meetings: 'meeting',
+  wiki: 'knowledge',
+  jobs: 'job',
+  travel: 'travel',
+  finance: 'finance',
 };
 
 export const areaOf = (key: string): Area | null => BY_KEY[key] ?? null;

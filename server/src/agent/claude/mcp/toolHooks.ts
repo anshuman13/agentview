@@ -8,7 +8,8 @@ import { bigBroRequest, bigBroVerdict } from './approval.js';
 import { BIG_BRO } from '../../../../../shared/protocol.js';
 
 const STATUS_EVERY = 8;
-export const SUBAGENT_STEPS = 'After each finished task call mcp__agentview__set_status with done: one plain sentence saying what you changed or found, not the process. Unless your instructions give a return format, keep your final report to 3 sentences.';
+export const SUBAGENT_STEPS =
+  'After each finished task call mcp__agentview__set_status with done: one plain sentence saying what you changed or found, not the process. Unless your instructions give a return format, keep your final report to 3 sentences.';
 // Fable answers one question, so it does not work in steps.
 const NO_STEPS = new Set([BIG_BRO]);
 
@@ -28,7 +29,13 @@ export class ToolHooks {
   // Marks a subagent's set_status call, so its steps stay out of the chat's status line.
   beforeStatus(input: HookInput): HookJSONOutput {
     if (input.hook_event_name !== 'PreToolUse' || !input.agent_id) return {};
-    return { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'allow', updatedInput: { ...(input.tool_input as Record<string, unknown>), agent: input.agent_id } } };
+    return {
+      hookSpecificOutput: {
+        hookEventName: 'PreToolUse',
+        permissionDecision: 'allow',
+        updatedInput: { ...(input.tool_input as Record<string, unknown>), agent: input.agent_id },
+      },
+    };
   }
 
   onSubagentStart(input: HookInput): HookJSONOutput {

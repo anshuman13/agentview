@@ -10,7 +10,9 @@ export function loadHistory(store: AssistantStore, who: string) {
   if (!p) {
     p = store.replyHistory(who);
     cache.set(key, p);
-    p.catch(() => { if (cache.get(key) === p) cache.delete(key); });
+    p.catch(() => {
+      if (cache.get(key) === p) cache.delete(key);
+    });
   }
   return p;
 }

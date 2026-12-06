@@ -13,7 +13,12 @@ async function isVisible(targetId: string) {
   let session = own;
   try {
     session ??= (await call('Target.attachToTarget', { targetId, flatten: true }, undefined, 3000)).sessionId as string;
-    const { result } = await call('Runtime.evaluate', { expression: 'document.visibilityState', returnByValue: true }, session, 3000);
+    const { result } = await call(
+      'Runtime.evaluate',
+      { expression: 'document.visibilityState', returnByValue: true },
+      session,
+      3000,
+    );
     return result?.value === 'visible';
   } catch {
     return false;

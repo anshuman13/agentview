@@ -40,14 +40,29 @@ export function WeekBoard({ tasks, meetings, now, drag, onOpen, start, onRest }:
           const t = cellText({ day: c.day, tasks: c.tasks.length, meetings: c.meetings.length }, i);
           const over = drag?.over?.section === STRIP + c.day;
           return (
-            <section key={c.day} className={`tk-col${over ? ' over' : ''}`} data-drop={STRIP + c.day} aria-label={`${t.weekday} ${t.date}`}>
+            <section
+              key={c.day}
+              className={`tk-col${over ? ' over' : ''}`}
+              data-drop={STRIP + c.day}
+              aria-label={`${t.weekday} ${t.date}`}
+            >
               <header className="tk-col-head">
                 <span className="tk-strip-day">{t.weekday}</span>
                 <span className="tk-strip-date">{t.date}</span>
                 <span className="tk-strip-counts">
-                  {c.tasks.length > 0 && <span aria-label={`${c.tasks.length} tasks`}><Icon name="check" small />{c.tasks.length}</span>}
+                  {c.tasks.length > 0 && (
+                    <span aria-label={`${c.tasks.length} tasks`}>
+                      <Icon name="check" small />
+                      {c.tasks.length}
+                    </span>
+                  )}
                   {c.tasks.length > 0 && c.meetings.length > 0 && ' · '}
-                  {c.meetings.length > 0 && <span aria-label={`${c.meetings.length} meetings`}><Icon name="calendar" small />{c.meetings.length}</span>}
+                  {c.meetings.length > 0 && (
+                    <span aria-label={`${c.meetings.length} meetings`}>
+                      <Icon name="calendar" small />
+                      {c.meetings.length}
+                    </span>
+                  )}
                 </span>
               </header>
               {c.meetings.map((k) => {
@@ -61,7 +76,17 @@ export function WeekBoard({ tasks, meetings, now, drag, onOpen, start, onRest }:
               {c.tasks.map((k) => {
                 const r = byKey.get(k) as ItemRow;
                 const late = (atTime(r.at) ?? startOfDay) < startOfDay;
-                return <TaskRow key={k} row={r} onOpen={() => onOpen(r)} onGrab={start(r, r.profile + r.id, shownTitle(r))} lifted={drag?.key === r.profile + r.id} inDay={!late} today={late ? { late } : undefined} />;
+                return (
+                  <TaskRow
+                    key={k}
+                    row={r}
+                    onOpen={() => onOpen(r)}
+                    onGrab={start(r, r.profile + r.id, shownTitle(r))}
+                    lifted={drag?.key === r.profile + r.id}
+                    inDay={!late}
+                    today={late ? { late } : undefined}
+                  />
+                );
               })}
               {!c.tasks.length && !c.meetings.length && <p className="tk-col-empty">Nothing planned</p>}
             </section>

@@ -9,8 +9,9 @@ export function findInChat(events: ChatEvent[], query: string, at: number | null
   const turns: { at: number; id: string }[] = [];
   for (const e of events) {
     if (e.kind === 'user') turns.push({ at: e.at, id: e.id });
-    else if (e.kind === 'assistant' && !e.parent) { if (turns.length) turns[turns.length - 1].id = e.id; }
-    else continue;
+    else if (e.kind === 'assistant' && !e.parent) {
+      if (turns.length) turns[turns.length - 1].id = e.id;
+    } else continue;
     if (has(e.text)) hits.push(e.id);
   }
   if (hits.length || at == null) return hits;

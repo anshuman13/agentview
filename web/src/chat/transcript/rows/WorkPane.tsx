@@ -13,22 +13,37 @@ export function WorkPane({ turn, onBack }: { turn: string; onBack: () => void })
   const running = useStore((s) => s.session.running);
   const [build] = useState(createTranscriptBuilder);
   const items = useMemo(() => build(events), [build, events]);
-  const fold = useMemo(() => foldTurns(items, events).find((r) => r.kind === 'fold' && r.id === turn), [items, events, turn]);
+  const fold = useMemo(
+    () => foldTurns(items, events).find((r) => r.kind === 'fold' && r.id === turn),
+    [items, events, turn],
+  );
   const prompt = items.find((it) => it.id === turn);
   const title = prompt?.kind === 'user' ? firstLine(prompt.text) : 'Tool calls';
   const hidden = fold?.kind === 'fold' ? fold.hidden : [];
   const waiting = useStore((s) => s.pending.length > 0);
   const last = items.filter((it) => it.kind === 'user').at(-1)?.id === turn;
-  const [word, cls] = last && waiting ? ['Needs input', 'input'] : last && running ? ['Working', 'working'] : ['Done', 'review'];
+  const [word, cls] =
+    last && waiting ? ['Needs input', 'input'] : last && running ? ['Working', 'working'] : ['Done', 'review'];
   return (
     <div className="page page-work">
-      <div className="work-head"><b>{title}</b><span className={`ov-word ${cls}`}>{word}</span><span>{plural(hidden.length, 'step')}</span></div>
+      <div className="work-head">
+        <b>{title}</b>
+        <span className={`ov-word ${cls}`}>{word}</span>
+        <span>{plural(hidden.length, 'step')}</span>
+      </div>
       <div className="work-label">{word === 'Done' ? 'What Claude did' : 'What Claude is doing'}</div>
       <div className="tr">
         <div className="tr-rows">
-          {hidden.length === 0
-            ? <EmptyState size="md" icon="list-tree" title="No tool calls" hint="This turn is not in the loaded chat, or it ran no tools" />
-            : hidden.map((it) => <Row key={it.id} it={it} cwd={cwd} settled={!running} />)}
+          {hidden.length === 0 ? (
+            <EmptyState
+              size="md"
+              icon="list-tree"
+              title="No tool calls"
+              hint="This turn is not in the loaded chat, or it ran no tools"
+            />
+          ) : (
+            hidden.map((it) => <Row key={it.id} it={it} cwd={cwd} settled={!running} />)
+          )}
         </div>
       </div>
     </div>

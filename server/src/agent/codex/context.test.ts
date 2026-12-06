@@ -2,7 +2,10 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'bun:test';
 import { codexContextUsage, postCompact, rolloutParts } from './context.js';
 
-const rollout = (name: string) => readFileSync(new URL(`./fixtures/rollout-${name}.jsonl`, import.meta.url), 'utf8').trim().split('\n');
+const rollout = (name: string) =>
+  readFileSync(new URL(`./fixtures/rollout-${name}.jsonl`, import.meta.url), 'utf8')
+    .trim()
+    .split('\n');
 const base = 'You are Codex, a coding agent. Be brief.'.length;
 const agentsMd = '# AGENTS.md instructions for /tmp/proj\n\nRun tests before committing.'.length;
 

@@ -22,7 +22,8 @@ export const Command = z.object({
   url: z.string().describe('Permalink of my message'),
 });
 
-export const COMMAND_STEP = 'In commands, add each new message I wrote in my DM with myself (a DM whose only member is me) that starts with the word "bot" (any case, then a space, colon or comma): the text after that word and its permalink. Never add a message someone else wrote, or one from any other DM or channel.';
+export const COMMAND_STEP =
+  'In commands, add each new message I wrote in my DM with myself (a DM whose only member is me) that starts with the word "bot" (any case, then a space, colon or comma): the text after that word and its permalink. Never add a message someone else wrote, or one from any other DM or channel.';
 
 const REPLY_PREFIX = 'Assistant: ';
 const urlKey = (jobId: string) => `cmd:${jobId}`;
@@ -48,7 +49,22 @@ export function queueCommands(db: Database, list: z.infer<typeof Command>[], now
     if (!url || !inDm(url) || !c.text.trim()) continue;
     const id = jobIdOf(url);
     if (db.prepare('SELECT 1 FROM jobs WHERE profile = ? AND id = ?').get(PROFILE, id)) continue;
-    applyChanges(db, [{ table: 'jobs', id, profile: PROFILE, updated_at: now, fields: { name: `Slack: ${c.text.trim().slice(0, 40)}`, schedule: null, prompt: commandPrompt(db, c.text), enabled: 0, next_run_at: now, tools: null } }]);
+    applyChanges(db, [
+      {
+        table: 'jobs',
+        id,
+        profile: PROFILE,
+        updated_at: now,
+        fields: {
+          name: `Slack: ${c.text.trim().slice(0, 40)}`,
+          schedule: null,
+          prompt: commandPrompt(db, c.text),
+          enabled: 0,
+          next_run_at: now,
+          tools: null,
+        },
+      },
+    ]);
     setMeta(db, urlKey(id), url);
     queued.push(id);
   }
@@ -56,14 +72,22 @@ export function queueCommands(db: Database, list: z.infer<typeof Command>[], now
 }
 
 // After a command's job ran, posts its output in the thread of my message, or pushes when that fails.
-export async function replyToCommand(db: Database, jobId: string, ok: boolean, output: string, post = postReply, notify = pushNtfy) {
+export async function replyToCommand(
+  db: Database,
+  jobId: string,
+  ok: boolean,
+  output: string,
+  post = postReply,
+  notify = pushNtfy,
+) {
   const url = getMeta(db, urlKey(jobId));
   if (!url) return;
   deleteMeta(db, urlKey(jobId));
   const text = `${REPLY_PREFIX}${ok ? output : `I could not do this: ${output}`}`.slice(0, 3500);
   try {
     const posted = await post(url, text);
-    if (posted === ANSWERED || posted === CHANGED) await notify('Slack command done', '', output.slice(0, 500), url).catch(() => {});
+    if (posted === ANSWERED || posted === CHANGED)
+      await notify('Slack command done', '', output.slice(0, 500), url).catch(() => {});
   } catch (err) {
     await notify('Slack command done, reply not posted', '', output.slice(0, 500), url).catch(() => {});
     console.error('command reply:', err);
@@ -77,10 +101,15 @@ async function pollCommands(db: Database, me: string, now = Date.now(), onUsage?
   const since = Math.max(Number(getMeta(db, 'cmd:last') ?? 0), now - DAY);
   const unix = Math.floor(since / 1000);
   let found: z.infer<typeof Command>[] | null = null;
-  const save = tool('save_commands', 'Save the commands you found. Call once.', { commands: z.array(Command) }, async (a) => {
-    found = a.commands;
-    return { content: [{ type: 'text' as const, text: 'saved' }] };
-  });
+  const save = tool(
+    'save_commands',
+    'Save the commands you found. Call once.',
+    { commands: z.array(Command) },
+    async (a) => {
+      found = a.commands;
+      return { content: [{ type: 'text' as const, text: 'saved' }] };
+    },
+  );
   const prompt = [
     `I am Slack user ${me}. Call slack_search_public_and_private once with keywords ["bot"], filters "is:dm", after="${unix}", sort "timestamp", include_context false. Do not send or change anything in Slack.`,
     COMMAND_STEP,

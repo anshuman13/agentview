@@ -6,17 +6,37 @@ export function TasksMenu({ onSearch, onSelect }: { onSearch: () => void; onSele
   const [open, setOpen] = useState(false);
   const layout = tasksLayout.use();
   const more = useRef<HTMLButtonElement>(null);
-  const pick = (act: () => void) => () => { setOpen(false); act(); };
+  const pick = (act: () => void) => () => {
+    setOpen(false);
+    act();
+  };
   return (
     <>
-      <IconButton ref={more} icon="kebab-horizontal" label="More" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} />
+      <IconButton
+        ref={more}
+        icon="kebab-horizontal"
+        label="More"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      />
       {open && (
         <Menu trigger={more} onClose={() => setOpen(false)}>
-          <MenuItem icon="search" onClick={pick(onSearch)}>Search tasks</MenuItem>
-          <MenuItem icon="tasklist" onClick={pick(onSelect)}>Select tasks</MenuItem>
-          {layout === 'board'
-            ? <MenuItem icon="list-unordered" onClick={pick(() => setTasksLayout('list'))}>List view</MenuItem>
-            : <MenuItem icon="project" onClick={pick(() => setTasksLayout('board'))}>Board view</MenuItem>}
+          <MenuItem icon="search" onClick={pick(onSearch)}>
+            Search tasks
+          </MenuItem>
+          <MenuItem icon="tasklist" onClick={pick(onSelect)}>
+            Select tasks
+          </MenuItem>
+          {layout === 'board' ? (
+            <MenuItem icon="list-unordered" onClick={pick(() => setTasksLayout('list'))}>
+              List view
+            </MenuItem>
+          ) : (
+            <MenuItem icon="project" onClick={pick(() => setTasksLayout('board'))}>
+              Board view
+            </MenuItem>
+          )}
         </Menu>
       )}
     </>

@@ -11,13 +11,23 @@ export function latestTodos(events: ChatEvent[]): TodoItem[] | null {
     if (e.kind !== 'tool_use' || e.name !== 'TodoWrite' || e.parent) continue;
     const list = Array.isArray(e.input.todos) ? e.input.todos : [];
     return list
-      .filter((t): t is Record<string, unknown> => !!t && typeof t === 'object' && typeof t.content === 'string' && STATUSES.has(String(t.status)))
-      .map((t) => ({ content: String(t.content), activeForm: typeof t.activeForm === 'string' ? t.activeForm : '', status: t.status as TodoItem['status'] }));
+      .filter(
+        (t): t is Record<string, unknown> =>
+          !!t && typeof t === 'object' && typeof t.content === 'string' && STATUSES.has(String(t.status)),
+      )
+      .map((t) => ({
+        content: String(t.content),
+        activeForm: typeof t.activeForm === 'string' ? t.activeForm : '',
+        status: t.status as TodoItem['status'],
+      }));
   }
   return null;
 }
 
-export const todoCount = (todos: TodoItem[]) => ({ done: todos.filter((t) => t.status === 'completed').length, total: todos.length });
+export const todoCount = (todos: TodoItem[]) => ({
+  done: todos.filter((t) => t.status === 'completed').length,
+  total: todos.length,
+});
 
 export const todoProgress = ({ done, total }: { done: number; total: number }) => `${done} of ${total}`;
 

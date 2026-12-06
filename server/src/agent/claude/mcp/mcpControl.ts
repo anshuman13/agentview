@@ -8,10 +8,16 @@ export class McpControl {
   servers: Record<string, McpServerConfig> = {};
   readonly added: Record<string, McpServerConfig> = {};
 
-  constructor(private cwd: () => string, private current: () => Query | null, private open: () => Query) {}
+  constructor(
+    private cwd: () => string,
+    private current: () => Query | null,
+    private open: () => Query,
+  ) {}
 
   async status() {
-    const list = await this.current()?.mcpServerStatus().catch(() => null);
+    const list = await this.current()
+      ?.mcpServerStatus()
+      .catch(() => null);
     return list ? mcpFrom(list) : null;
   }
 
@@ -25,7 +31,10 @@ export class McpControl {
     const list = q && (await q.mcpServerStatus().catch(() => null));
     const stale = mcpFrom(list ?? []).filter((m) => m.type === 'claudeai' && m.status === 'needs-auth');
     if (!stale.length) return false;
-    const known = await Promise.race([connectorStatus().catch(() => null), new Promise<null>((r) => setTimeout(r, 3000, null))]);
+    const known = await Promise.race([
+      connectorStatus().catch(() => null),
+      new Promise<null>((r) => setTimeout(r, 3000, null)),
+    ]);
     const ready = stale.filter((m) => known?.[account]?.some((c) => c.name === m.name && c.status === 'connected'));
     for (const m of ready) await q!.reconnectMcpServer(m.name).catch(() => undefined);
     return ready.length > 0;

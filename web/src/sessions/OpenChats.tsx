@@ -5,7 +5,25 @@ import type { LiveChat } from '../../../shared/protocol';
 import { plural, save, stored } from '../ui/util';
 import { Bin } from './Bin';
 import { chatOrder, nextUnread, stepChat } from './chatNav';
-import { byUrgency, findHere, flip, groupByRepo, rootLookup, rowsById, holdOrder, newChatGroups, orderGroups, waitingChats, repoName, usePins, useWorkspace, type ChatSession, type Folder, type HeldOrder, type RepoGroup } from './pickers/folders';
+import {
+  byUrgency,
+  findHere,
+  flip,
+  groupByRepo,
+  rootLookup,
+  rowsById,
+  holdOrder,
+  newChatGroups,
+  orderGroups,
+  waitingChats,
+  repoName,
+  usePins,
+  useWorkspace,
+  type ChatSession,
+  type Folder,
+  type HeldOrder,
+  type RepoGroup,
+} from './pickers/folders';
 import { FilterInput } from './FilterInput';
 import { LiveRow, SavedRow, chatActions } from './ChatRows';
 import { MessageHits, RepoGroupView, useMessageSearch, type ChatHit } from './OpenChatsParts';
@@ -25,7 +43,12 @@ function useChatKeys(order: string[], viewing: string, unread: string[]) {
   nav.current = { order, viewing, unread };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.shiftKey && (e.code === 'BracketRight' || e.code === 'BracketLeft') && (MAC ? e.metaKey : e.ctrlKey) && !e.altKey) {
+      if (
+        e.shiftKey &&
+        (e.code === 'BracketRight' || e.code === 'BracketLeft') &&
+        (MAC ? e.metaKey : e.ctrlKey) &&
+        !e.altKey
+      ) {
         e.preventDefault();
         const id = stepChat(nav.current.order, nav.current.viewing, e.code === 'BracketRight' ? 1 : -1);
         if (id) send({ type: 'view', id });
@@ -65,11 +88,17 @@ function usePeekedGroups(live: LiveChat[], folders: Folder[], collapsed: Record<
     setPeeking((p) => new Set([...p].filter((k) => k !== key)));
   };
   useEffect(() => {
-    const fresh = newChatGroups(liveIds.current, live.map((c) => [c.id, findHere(folders, c.cwd).folder?.cwd ?? c.cwd]));
+    const fresh = newChatGroups(
+      liveIds.current,
+      live.map((c) => [c.id, findHere(folders, c.cwd).folder?.cwd ?? c.cwd]),
+    );
     if (live.length) liveIds.current = new Set(live.map((c) => c.id));
     for (const key of fresh.filter((k) => collapsed[k])) {
       clearTimeout(peekTimers.current.get(key));
-      peekTimers.current.set(key, setTimeout(() => unpeek(key), PEEK_MS));
+      peekTimers.current.set(
+        key,
+        setTimeout(() => unpeek(key), PEEK_MS),
+      );
       setPeeking((p) => new Set(p).add(key));
     }
   }, [live]);
@@ -84,7 +113,10 @@ function useShownCount() {
     let hidden = document.hidden;
     const onChange = () => {
       if (document.hidden) hidden = true;
-      else if (hidden) { hidden = false; setShown((n) => n + 1); }
+      else if (hidden) {
+        hidden = false;
+        setShown((n) => n + 1);
+      }
     };
     document.addEventListener('visibilitychange', onChange);
     return () => document.removeEventListener('visibilitychange', onChange);
@@ -114,15 +146,27 @@ export function OpenChats() {
   const pinned = useMemo(() => new Set(pins.map(root)), [pins, root]);
   const sections = useMemo(() => sectionGroups(chats.filter((c) => !pinned.has(c.sessionId))), [chats, pinned]);
   // Rows shown above the folder groups (pinned and sectioned) stay out of them.
-  const pinSet = useMemo(() => new Set([...pinned, ...sections.flatMap((g) => g.chats.map((c) => c.sessionId))]), [pinned, sections]);
+  const pinSet = useMemo(
+    () => new Set([...pinned, ...sections.flatMap((g) => g.chats.map((c) => c.sessionId))]),
+    [pinned, sections],
+  );
   const allGroups = useMemo(() => groupByRepo(live, chats, folders, '', pinSet), [live, chats, folders, pinSet]);
   const shown = useShownCount();
   const snapshot = useRef<HeldOrder | null>(null);
   snapshot.current = holdOrder(snapshot.current, allGroups, chats.length > 0, shown);
   const held = snapshot.current;
-  const groups = useMemo(() => orderGroups(groupByRepo(live, chats, folders, filter, pinSet, held.chats), held.groups), [live, chats, folders, filter, pinSet, held]);
-  const pinnedRows = useMemo(() => pinnedRowsOf(pinned, { live, chats, folders, filter, root }), [live, chats, folders, filter, pinned, root]);
-  const sectionRows = useMemo(() => sectionRowsOf(sections, { live, chats, folders, filter, root }), [sections, live, chats, folders, filter, root]);
+  const groups = useMemo(
+    () => orderGroups(groupByRepo(live, chats, folders, filter, pinSet, held.chats), held.groups),
+    [live, chats, folders, filter, pinSet, held],
+  );
+  const pinnedRows = useMemo(
+    () => pinnedRowsOf(pinned, { live, chats, folders, filter, root }),
+    [live, chats, folders, filter, pinned, root],
+  );
+  const sectionRows = useMemo(
+    () => sectionRowsOf(sections, { live, chats, folders, filter, root }),
+    [sections, live, chats, folders, filter, root],
+  );
   const waiting = live.filter((c) => c.pending).sort(byUrgency);
   const shownWaiting = useMemo(() => waitingChats(live, chats, folders, filter), [live, chats, folders, filter]);
   const order = useMemo(() => {
@@ -130,7 +174,10 @@ export function OpenChats() {
     return chatOrder(waiting, top, orderGroups(groupByRepo(live, chats, folders, '', pinSet, held.chats), held.groups));
   }, [live, chats, folders, root, pinSet, held]);
   const seen = useStore((s) => s.seen);
-  const done = useMemo(() => listedDone(groups, pinnedRows, sectionRows, seen, savedById), [groups, pinnedRows, sectionRows, seen, savedById]);
+  const done = useMemo(
+    () => listedDone(groups, pinnedRows, sectionRows, seen, savedById),
+    [groups, pinnedRows, sectionRows, seen, savedById],
+  );
   const markAllRead = () => {
     done.forEach(markSeen);
     toast(`Marked ${plural(done.length, 'chat')} as read`, { undo: () => done.forEach(markUnread) });
@@ -145,16 +192,48 @@ export function OpenChats() {
     setCollapsed(next);
     save(KEY, next);
   };
-  const row = (c: LiveChat, repo?: string) => <LiveRow key={c.id} c={c} saved={savedById.get(c.sessionId ?? '')} repo={repo} branch={findHere(folders, c.cwd).folder?.repo?.branch} selected={c.id === viewing} actions={actions} ask={setAsk} nested={under.get(root(c.sessionId) ?? '')} pinned={pinned.has(root(c.sessionId) ?? '')} onPin={(on) => setPin(root(c.sessionId)!, on)} onBeside={c.id === viewing || embedded ? undefined : () => setUi({ beside: c.id })} />;
+  const row = (c: LiveChat, repo?: string) => (
+    <LiveRow
+      key={c.id}
+      c={c}
+      saved={savedById.get(c.sessionId ?? '')}
+      repo={repo}
+      branch={findHere(folders, c.cwd).folder?.repo?.branch}
+      selected={c.id === viewing}
+      actions={actions}
+      ask={setAsk}
+      nested={under.get(root(c.sessionId) ?? '')}
+      pinned={pinned.has(root(c.sessionId) ?? '')}
+      onPin={(on) => setPin(root(c.sessionId)!, on)}
+      onBeside={c.id === viewing || embedded ? undefined : () => setUi({ beside: c.id })}
+    />
+  );
 
   const savedRow = (s: ChatSession, repo?: string) => (
-    <SavedRow key={s.sessionId} s={s} repo={repo} branch={findHere(folders, s.cwd).folder?.repo?.branch} opening={opening === s.sessionId} pinned={pinned.has(s.sessionId)} onOpen={() => { setOpening(s.sessionId); send({ type: 'open_session', sessionId: s.sessionId }); }} actions={actions} nested={under.get(s.sessionId)} onPin={(on) => setPin(s.sessionId, on)} />
+    <SavedRow
+      key={s.sessionId}
+      s={s}
+      repo={repo}
+      branch={findHere(folders, s.cwd).folder?.repo?.branch}
+      opening={opening === s.sessionId}
+      pinned={pinned.has(s.sessionId)}
+      onOpen={() => {
+        setOpening(s.sessionId);
+        send({ type: 'open_session', sessionId: s.sessionId });
+      }}
+      actions={actions}
+      nested={under.get(s.sessionId)}
+      onPin={(on) => setPin(s.sessionId, on)}
+    />
   );
 
   // A hit in a sub-chat opens its chat (the latest session) with that sub-chat expanded at the hit.
   const openHit = (h: ChatHit) => {
     const here = h.session === root(current);
-    requestFind({ sessionId: h.session, query: filter.trim(), at: h.at ? Date.parse(h.at) : null, ...(h.sub && { sub: h.sub }) }, here);
+    requestFind(
+      { sessionId: h.session, query: filter.trim(), at: h.at ? Date.parse(h.at) : null, ...(h.sub && { sub: h.sub }) },
+      here,
+    );
     if (!here) {
       setOpening(h.session);
       send({ type: 'open_session', sessionId: h.session });
@@ -165,7 +244,10 @@ export function OpenChats() {
   // A failed or lost open never changes the current chat.
   useEffect(() => {
     if (!opening) return;
-    const t = setTimeout(() => { takeFind(opening); setOpening(null); }, 20_000);
+    const t = setTimeout(() => {
+      takeFind(opening);
+      setOpening(null);
+    }, 20_000);
     return () => clearTimeout(t);
   }, [opening]);
 
@@ -177,29 +259,53 @@ export function OpenChats() {
         <IconButton toolbar icon="add" label="New session in a repo" onClick={() => setNewIn({})} />
       </div>
       <RowList label="Sessions" className="sessions-list">
-      <NeedsYou n={shownWaiting.length} filter={filter}>
-        {shownWaiting.map((c) => row(c, repoName(folders, c.cwd)))}
-      </NeedsYou>
-      {pinnedRows.length > 0 && (
-        <div className="tree needs">
-          <SectionHeader label="Pinned" count={pinnedRows.length} />
-          {pinnedRows.map((p) => (p.c ? row(p.c, p.repo) : savedRow(p.s!, p.repo)))}
-        </div>
-      )}
-      {sectionRows.map((g) => (
-        <div key={`section:${g.name}`} className="tree needs">
-          <SectionHeader label={g.name} count={g.count} />
-          {g.rows.map((r) => (r.c ? row(r.c, r.repo) : savedRow(r.s, r.repo)))}
-        </div>
-      ))}
-      <div className="tree">
-        {groups.map((g) => (
-          <RepoGroupView key={g.key} g={g} open={isOpen(g)} full={full.has(g.key)} filter={filter} seen={seen} row={row} savedRow={savedRow} onToggle={() => toggle(g)} onFull={() => flip(setFull, g.key)} onNew={() => setNewIn({ repo: g.key })} />
+        <NeedsYou n={shownWaiting.length} filter={filter}>
+          {shownWaiting.map((c) => row(c, repoName(folders, c.cwd)))}
+        </NeedsYou>
+        {pinnedRows.length > 0 && (
+          <div className="tree needs">
+            <SectionHeader label="Pinned" count={pinnedRows.length} />
+            {pinnedRows.map((p) => (p.c ? row(p.c, p.repo) : savedRow(p.s!, p.repo)))}
+          </div>
+        )}
+        {sectionRows.map((g) => (
+          <div key={`section:${g.name}`} className="tree needs">
+            <SectionHeader label={g.name} count={g.count} />
+            {g.rows.map((r) => (r.c ? row(r.c, r.repo) : savedRow(r.s, r.repo)))}
+          </div>
         ))}
-        {!groups.length && !hits.length && <EmptyState look="line" title={filter ? 'No repo or chat matches' : 'No chats yet'} />}
-        <MessageHits hits={hits} filter={filter} titleOf={(id) => savedById.get(id)?.title} onOpen={openHit} />
-        <Bin folders={folders} filter={filter} ask={setAsk} onRestore={(b) => setChats((l) => [{ sessionId: b.sessionId, title: b.title, cwd: b.cwd, gitBranch: null, lastModified: b.lastModified }, ...l])} />
-      </div>
+        <div className="tree">
+          {groups.map((g) => (
+            <RepoGroupView
+              key={g.key}
+              g={g}
+              open={isOpen(g)}
+              full={full.has(g.key)}
+              filter={filter}
+              seen={seen}
+              row={row}
+              savedRow={savedRow}
+              onToggle={() => toggle(g)}
+              onFull={() => flip(setFull, g.key)}
+              onNew={() => setNewIn({ repo: g.key })}
+            />
+          ))}
+          {!groups.length && !hits.length && (
+            <EmptyState look="line" title={filter ? 'No repo or chat matches' : 'No chats yet'} />
+          )}
+          <MessageHits hits={hits} filter={filter} titleOf={(id) => savedById.get(id)?.title} onOpen={openHit} />
+          <Bin
+            folders={folders}
+            filter={filter}
+            ask={setAsk}
+            onRestore={(b) =>
+              setChats((l) => [
+                { sessionId: b.sessionId, title: b.title, cwd: b.cwd, gitBranch: null, lastModified: b.lastModified },
+                ...l,
+              ])
+            }
+          />
+        </div>
       </RowList>
       {ask && <Confirm {...ask} onClose={() => setAsk(null)} />}
       {newIn && <NewChatSheet repo={newIn.repo} onClose={() => setNewIn(null)} />}

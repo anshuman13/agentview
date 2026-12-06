@@ -56,15 +56,11 @@ function check(change: Change) {
   const validColumns = TABLES[change.table];
   for (const field of Object.keys(change.fields)) {
     if (!validColumns.includes(field)) {
-      throw new SyncError(
-        `Invalid field ${field} for table ${change.table}`
-      );
+      throw new SyncError(`Invalid field ${field} for table ${change.table}`);
     }
     const value = change.fields[field];
     if (value !== null && typeof value !== 'string' && typeof value !== 'number') {
-      throw new SyncError(
-        `Invalid value type for ${field}: must be string, number, or null`
-      );
+      throw new SyncError(`Invalid value type for ${field}: must be string, number, or null`);
     }
   }
   if (change.field_times) {
@@ -78,10 +74,7 @@ function check(change: Change) {
 
 export type Rejected = { table: string; id: string; reason: string };
 
-export function applyChanges(
-  db: Database,
-  changes: Change[]
-): { version: number; applied: number } {
+export function applyChanges(db: Database, changes: Change[]): { version: number; applied: number } {
   for (const change of changes) check(change);
   return write(db, changes);
 }
@@ -110,7 +103,12 @@ type Merge = {
 function mergeChange(change: Change, row: StoredRow | null): Merge {
   const { deleted, updated_at, fields, field_times } = change;
   const storedFieldTimes: Record<string, number> = row?.field_times ? JSON.parse(row.field_times) : {};
-  const merge: Merge = { valuesToSet: {}, fieldTimes: { ...storedFieldTimes }, deleted: row?.deleted ?? 0, hasChanges: false };
+  const merge: Merge = {
+    valuesToSet: {},
+    fieldTimes: { ...storedFieldTimes },
+    deleted: row?.deleted ?? 0,
+    hasChanges: false,
+  };
 
   for (const [field, value] of Object.entries(fields)) {
     const changeFieldTime = field_times?.[field] ?? updated_at;
@@ -130,8 +128,24 @@ function mergeChange(change: Change, row: StoredRow | null): Merge {
 }
 
 function insertRow(db: Database, change: Change, merge: Merge, version: number, updatedAt: number) {
-  const allColumns = ['id', 'profile', 'version', 'updated_at', 'deleted', 'field_times', ...Object.keys(merge.valuesToSet)];
-  const vals = [change.id, change.profile, version, updatedAt, merge.deleted, JSON.stringify(merge.fieldTimes), ...Object.values(merge.valuesToSet)];
+  const allColumns = [
+    'id',
+    'profile',
+    'version',
+    'updated_at',
+    'deleted',
+    'field_times',
+    ...Object.keys(merge.valuesToSet),
+  ];
+  const vals = [
+    change.id,
+    change.profile,
+    version,
+    updatedAt,
+    merge.deleted,
+    JSON.stringify(merge.fieldTimes),
+    ...Object.values(merge.valuesToSet),
+  ];
   const sql = `INSERT INTO ${change.table} (${allColumns.join(', ')}) VALUES (${allColumns.map(() => '?').join(', ')})`;
   stmt(db, sql).run(...(vals as any[]));
 }
@@ -150,7 +164,11 @@ function updateRow(db: Database, change: Change, merge: Merge, version: number, 
 // A brief's dismissed lines merge as a set, so a device's dismissal is never replaced by another's older list.
 function withMergedDismissed(db: Database, change: Change, row: StoredRow | null): Change {
   if (change.table !== 'briefs' || !row || !('dismissed' in change.fields)) return change;
-  const stored = (stmt(db, 'SELECT dismissed FROM briefs WHERE id = ? AND profile = ?').get(change.id, change.profile) as { dismissed: string | null }).dismissed;
+  const stored = (
+    stmt(db, 'SELECT dismissed FROM briefs WHERE id = ? AND profile = ?').get(change.id, change.profile) as {
+      dismissed: string | null;
+    }
+  ).dismissed;
   const merged = mergeDismissed(stored, change.fields.dismissed as string | null);
   const { dismissed: _, ...rest } = change.fields;
   if (merged === stored) return { ...change, fields: rest };
@@ -161,8 +179,10 @@ function withMergedDismissed(db: Database, change: Change, row: StoredRow | null
 
 // Returns the new row version, or null when every field of the change is older than what is stored.
 function applyChange(db: Database, change: Change): number | null {
-  const row = stmt(db, `SELECT version, updated_at, field_times, deleted FROM ${change.table} WHERE id = ? AND profile = ?`)
-    .get(change.id, change.profile) as StoredRow | null;
+  const row = stmt(
+    db,
+    `SELECT version, updated_at, field_times, deleted FROM ${change.table} WHERE id = ? AND profile = ?`,
+  ).get(change.id, change.profile) as StoredRow | null;
   const merge = mergeChange(withMergedDismissed(db, change, row), row);
   if (!merge.hasChanges) return null;
 
@@ -173,10 +193,7 @@ function applyChange(db: Database, change: Change): number | null {
   return version;
 }
 
-function write(
-  db: Database,
-  changes: Change[]
-): { version: number; applied: number } {
+function write(db: Database, changes: Change[]): { version: number; applied: number } {
   let maxVersion = 0;
   let applied = 0;
 
@@ -193,7 +210,6 @@ function write(
 
   return { version: maxVersion, applied };
 }
-
 
 // Pushes and pulls in one step. The since check runs before the push, which would otherwise raise the hub version past it.
 export function exchange(db: Database, since: number, changes: Change[]): PullResult & { rejected: Rejected[] } {
@@ -217,11 +233,7 @@ function pulledChange(table: string, row: any): PulledChange {
   };
 }
 
-export function pullChanges(
-  db: Database,
-  since: number,
-  limit = 1000
-): PullResult {
+export function pullChanges(db: Database, since: number, limit = 1000): PullResult {
   // A device ahead of the hub, as after a restore from backup, would never see the rows written since, so it gets them all.
   const head = currentVersion(db);
   if (since > head) since = 0;
@@ -230,7 +242,10 @@ export function pullChanges(
   // Versions are unique across tables, so the page ends at the limit-th version after since and each table reads only its part.
   const tables = Object.keys(TABLES);
   const versions = tables.map((t) => `SELECT version FROM ${t} WHERE version > ?`).join(' UNION ALL ');
-  const last = stmt(db, `SELECT version FROM (${versions}) ORDER BY version LIMIT 1 OFFSET ?`).get(...tables.map(() => since), limit) as { version: number } | null;
+  const last = stmt(db, `SELECT version FROM (${versions}) ORDER BY version LIMIT 1 OFFSET ?`).get(
+    ...tables.map(() => since),
+    limit,
+  ) as { version: number } | null;
   const cutoff = last ? last.version - 1 : head;
   const allRows: Array<{ table: string; row: any }> = [];
   for (const table of tables) {

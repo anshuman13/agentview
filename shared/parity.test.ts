@@ -8,7 +8,10 @@ type Entry = { id: string; side: 'web' | 'android'; reason: string };
 
 function parity(webIds: Set<string>, androidIds: Set<string>, entries: Entry[]): string[] {
   const out: string[] = [];
-  for (const [side, ids] of [['web', webIds], ['android', androidIds]] as const) {
+  for (const [side, ids] of [
+    ['web', webIds],
+    ['android', androidIds],
+  ] as const) {
     for (const id of ids) if (!FEATURE_IDS.has(id)) out.push(`${id} on ${side} is not in FEATURES`);
   }
   const listed = new Map(entries.map((e) => [e.id, e]));
@@ -33,8 +36,9 @@ function scan(dir: string, pattern: RegExp): Set<string> {
   const walk = (d: string) => {
     for (const f of readdirSync(d, { withFileTypes: true })) {
       const p = join(d, f.name);
-      if (f.isDirectory()) { if (f.name !== 'test') walk(p); }
-      else if (!/\.test\./.test(f.name)) for (const m of readFileSync(p, 'utf8').matchAll(pattern)) ids.add(m[1]);
+      if (f.isDirectory()) {
+        if (f.name !== 'test') walk(p);
+      } else if (!/\.test\./.test(f.name)) for (const m of readFileSync(p, 'utf8').matchAll(pattern)) ids.add(m[1]);
     }
   };
   walk(join(root, dir));
@@ -44,7 +48,9 @@ function scan(dir: string, pattern: RegExp): Set<string> {
 describe('parity', () => {
   const entry = { id: 'sheet:needsYou', side: 'web' as const, reason: 'x' };
   it('fails an id on one side that is not listed', () => {
-    expect(parity(new Set(['sheet:needsYou']), new Set(), [])).toEqual(['Add sheet:needsYou to Android, or to parity.json with a reason']);
+    expect(parity(new Set(['sheet:needsYou']), new Set(), [])).toEqual([
+      'Add sheet:needsYou to Android, or to parity.json with a reason',
+    ]);
     expect(parity(new Set(['sheet:needsYou']), new Set(), [entry])).toEqual([]);
   });
   it('fails a listed id that is on both sides, neither side or the other side', () => {

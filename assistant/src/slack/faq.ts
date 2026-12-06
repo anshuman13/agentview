@@ -12,16 +12,29 @@ import { examplesFor, proposalRun } from '../../../shared/build/proposalGate.js'
 export const FAQ_PAGE = 'Support FAQ';
 const MAX = 40;
 
-const dateOf = (t: number) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+const dateOf = (t: number) =>
+  new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 
 export type Faq = { question: string; answer: string; url: string; by: string; heading: string; at: string };
 
 // The Support FAQ page, created as proposed when there is none yet.
 function faqPage(db: Database, now: number) {
-  const row = db.prepare("SELECT id FROM pages WHERE profile = ? AND deleted = 0 AND lower(title) = lower(?) AND COALESCE(state, 'live') != 'rejected'").get(PROFILE, FAQ_PAGE) as { id: string } | null;
+  const row = db
+    .prepare(
+      "SELECT id FROM pages WHERE profile = ? AND deleted = 0 AND lower(title) = lower(?) AND COALESCE(state, 'live') != 'rejected'",
+    )
+    .get(PROFILE, FAQ_PAGE) as { id: string } | null;
   if (row) return row.id;
   const id = crypto.randomUUID();
-  applyChanges(db, [{ table: 'pages', id, profile: PROFILE, updated_at: now, fields: { title: FAQ_PAGE, section: 'Support', summary: null, sort: now, state: 'proposed' } }]);
+  applyChanges(db, [
+    {
+      table: 'pages',
+      id,
+      profile: PROFILE,
+      updated_at: now,
+      fields: { title: FAQ_PAGE, section: 'Support', summary: null, sort: now, state: 'proposed' },
+    },
+  ]);
   return id;
 }
 
@@ -38,8 +51,21 @@ export function saveFaqs(db: Database, channel: string, faqs: Faq[], now = Date.
     const text = `${f.question.trim().replace(/\?*$/, '?')} ${f.answer.trim()}`.slice(0, 400);
     if (gate.skip(text, true)) continue;
     changes.push({
-      table: 'facts', id, profile: PROFILE, updated_at: now,
-      fields: { text, page_id: page, heading: f.heading.trim() || 'General', sources: JSON.stringify([{ kind: 'slack', label: `#${channel}, ${f.by}, ${f.at}`, url }]), at: now, state: 'proposed', replaces: null, added_by: `faq:${channel}`, why: `A question answered in #${channel}.` },
+      table: 'facts',
+      id,
+      profile: PROFILE,
+      updated_at: now,
+      fields: {
+        text,
+        page_id: page,
+        heading: f.heading.trim() || 'General',
+        sources: JSON.stringify([{ kind: 'slack', label: `#${channel}, ${f.by}, ${f.at}`, url }]),
+        at: now,
+        state: 'proposed',
+        replaces: null,
+        added_by: `faq:${channel}`,
+        why: `A question answered in #${channel}.`,
+      },
     });
   }
   gate.log();
@@ -51,17 +77,27 @@ export async function mineFaq(db: Database, channel: string, days = 90, now = Da
   const c = slackConfig();
   if (!c) throw new Error('Slack is not set up');
   const faqs: Faq[] = [];
-  const save = tool('save_faq', 'Save one answered question for the FAQ.', {
-    question: z.string().max(200).describe('The question as a colleague would ask it, one sentence'),
-    answer: z.string().max(300).describe('The answer in one or two sentences, with the names, links, limits and steps it needs, as of its date'),
-    url: z.string().describe('Permalink of the message that answered it'),
-    by: z.string().describe('Who answered'),
-    heading: z.string().max(40).describe('Topic, such as Access, Billing, Limits, Setup, Policy, Tools'),
-    at: z.string().describe('Date of the answer, like 28 Oct 2026'),
-  }, async (a) => {
-    faqs.push(a);
-    return { content: [{ type: 'text', text: 'saved' }] };
-  });
+  const save = tool(
+    'save_faq',
+    'Save one answered question for the FAQ.',
+    {
+      question: z.string().max(200).describe('The question as a colleague would ask it, one sentence'),
+      answer: z
+        .string()
+        .max(300)
+        .describe(
+          'The answer in one or two sentences, with the names, links, limits and steps it needs, as of its date',
+        ),
+      url: z.string().describe('Permalink of the message that answered it'),
+      by: z.string().describe('Who answered'),
+      heading: z.string().max(40).describe('Topic, such as Access, Billing, Limits, Setup, Policy, Tools'),
+      at: z.string().describe('Date of the answer, like 28 Oct 2026'),
+    },
+    async (a) => {
+      faqs.push(a);
+      return { content: [{ type: 'text', text: 'saved' }] };
+    },
+  );
   const since = now - days * DAY;
   const unix = Math.floor(since / 1000);
   const id = channelIds(db)[channel];

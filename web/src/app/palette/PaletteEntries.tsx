@@ -16,7 +16,18 @@ const entryGroup = (e: Entry, blank: boolean) => {
   return e.row.cmd.pinned && blank ? 'pinned chats' : e.row.recent ? 'recently used' : 'other commands';
 };
 
-type Props = { list: RefObject<HTMLUListElement | null>; entries: Entry[]; idx: number; blank: boolean; q: string; run: (cmd: Command) => void; runItem: (i: PaletteItem) => void; runAll: () => void; fill: (query: string) => void; clear: () => void };
+type Props = {
+  list: RefObject<HTMLUListElement | null>;
+  entries: Entry[];
+  idx: number;
+  blank: boolean;
+  q: string;
+  run: (cmd: Command) => void;
+  runItem: (i: PaletteItem) => void;
+  runAll: () => void;
+  fill: (query: string) => void;
+  clear: () => void;
+};
 
 export function PaletteEntries({ list, entries, idx, blank, q, run, runItem, runAll, fill, clear }: Props) {
   return (
@@ -28,14 +39,45 @@ export function PaletteEntries({ list, entries, idx, blank, q, run, runItem, run
         if ('all' in e) {
           return (
             <li key="see-all" {...active} className={`${active.className} palette-item`} onClick={runAll}>
-              <Line icon="search" label={`See all ${e.all} results`} desc={`"${q.trim()}"`} trail={<Icon name="chevron-right" small />} />
+              <Line
+                icon="search"
+                label={`See all ${e.all} results`}
+                desc={`"${q.trim()}"`}
+                trail={<Icon name="chevron-right" small />}
+              />
             </li>
           );
         }
         if ('query' in e) {
           return (
-            <li key={`query:${e.query}`} {...active} className={`${active.className} palette-item`} onClick={() => fill(e.query)}>
-              <Line icon="history" label={queryTitle(e.query)} trail={group && <><span className="palette-group">{group}</span><Pressable className="palette-clear" tabIndex={-1} onMouseDown={(ev) => ev.preventDefault()} onClick={(ev) => { ev.stopPropagation(); clear(); }}>Clear</Pressable></>} />
+            <li
+              key={`query:${e.query}`}
+              {...active}
+              className={`${active.className} palette-item`}
+              onClick={() => fill(e.query)}
+            >
+              <Line
+                icon="history"
+                label={queryTitle(e.query)}
+                trail={
+                  group && (
+                    <>
+                      <span className="palette-group">{group}</span>
+                      <Pressable
+                        className="palette-clear"
+                        tabIndex={-1}
+                        onMouseDown={(ev) => ev.preventDefault()}
+                        onClick={(ev) => {
+                          ev.stopPropagation();
+                          clear();
+                        }}
+                      >
+                        Clear
+                      </Pressable>
+                    </>
+                  )
+                }
+              />
             </li>
           );
         }
@@ -43,15 +85,27 @@ export function PaletteEntries({ list, entries, idx, blank, q, run, runItem, run
           const { item, hits, snip } = e.item;
           const extra = item.said ?? snip;
           return (
-            <li key={itemKey(item)} {...active} className={`${active.className} palette-item`} onClick={() => runItem(item)}>
-              <Line label={<Hl text={item.title} hits={hits} />} desc={itemMeta(item)} detail={extra && <Hl text={extra.text} hits={extra.hits} />} trail={group && <span className="palette-group">{group}</span>} />
+            <li
+              key={itemKey(item)}
+              {...active}
+              className={`${active.className} palette-item`}
+              onClick={() => runItem(item)}
+            >
+              <Line
+                label={<Hl text={item.title} hits={hits} />}
+                desc={itemMeta(item)}
+                detail={extra && <Hl text={extra.text} hits={extra.hits} />}
+                trail={group && <span className="palette-group">{group}</span>}
+              />
             </li>
           );
         }
         const r = e.row;
         return (
           <li key={r.cmd.id} {...active} onClick={() => run(r.cmd)}>
-            <span className="palette-label"><Hl text={r.cmd.label} hits={r.hits} /></span>
+            <span className="palette-label">
+              <Hl text={r.cmd.label} hits={r.hits} />
+            </span>
             {r.cmd.key && <span className="palette-key">{keyText(r.cmd.key)}</span>}
             {group && <span className="palette-group">{group}</span>}
           </li>
@@ -62,7 +116,19 @@ export function PaletteEntries({ list, entries, idx, blank, q, run, runItem, run
 }
 
 // One palette row: icon, label and dimmed description on one 24px line, an optional detail line under it.
-function Line({ icon, label, desc, detail, trail }: { icon?: string; label: ReactNode; desc?: ReactNode; detail?: ReactNode; trail?: ReactNode }) {
+function Line({
+  icon,
+  label,
+  desc,
+  detail,
+  trail,
+}: {
+  icon?: string;
+  label: ReactNode;
+  desc?: ReactNode;
+  detail?: ReactNode;
+  trail?: ReactNode;
+}) {
   return (
     <>
       <span className="palette-main">

@@ -8,7 +8,9 @@ export function useClaimAnchor(id: string, older: Fact[], loaded: boolean) {
   const [allFor, setAllFor] = useState<string | null>(null);
   const [showOlder, setShowOlder] = useState(false);
   const [flash, setFlash] = useState<string | null>(null);
-  useEffect(() => { setShowOlder(false); }, [id]);
+  useEffect(() => {
+    setShowOlder(false);
+  }, [id]);
   // An anchor that arrives before the claims waits for them.
   useEffect(() => {
     if (!anchor || !loaded) return;

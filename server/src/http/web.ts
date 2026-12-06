@@ -30,7 +30,10 @@ async function compressed(file: string, body: Buffer, mtime: number) {
   const hit = packed.get(file);
   if (hit?.mtime === mtime) return hit.packing;
   // Requests that come while it compresses share the one compression.
-  const packing = Promise.all([brotli(body, { params: { [zlib.BROTLI_PARAM_QUALITY]: 11 } }), gz(body, { level: 9 })]).then(([br, gzip]) => ({ br, gzip }));
+  const packing = Promise.all([
+    brotli(body, { params: { [zlib.BROTLI_PARAM_QUALITY]: 11 } }),
+    gz(body, { level: 9 }),
+  ]).then(([br, gzip]) => ({ br, gzip }));
   packed.set(file, { mtime, packing });
   packing.catch(() => packed.get(file)?.packing === packing && packed.delete(file));
   return packing;
@@ -39,11 +42,18 @@ async function compressed(file: string, body: Buffer, mtime: number) {
 const bytes = (b: Buffer) => new Uint8Array(b.buffer as ArrayBuffer, b.byteOffset, b.length);
 
 // The build uses relative asset URLs (base './'), so /design/<slug> asks for /design/assets/...; those map to the root.
-export const webPath = (pathname: string) => (pathname === '/' ? 'index.html' : pathname.replace(/^\/design(?=\/(?:assets\/)?[^/]+\.[a-z0-9]+$)/i, ''));
+export const webPath = (pathname: string) =>
+  pathname === '/' ? 'index.html' : pathname.replace(/^\/design(?=\/(?:assets\/)?[^/]+\.[a-z0-9]+$)/i, '');
 
 // Serves web/dist, or redirects to the dev server; null when there is no build.
 export async function serveWeb(req: Request, url: URL) {
-  if (DEV_WEB) return new Response(null, { status: 302, headers: { location: `http://${new URL(`http://${req.headers.get('host') ?? 'localhost'}`).hostname}:${DEV_WEB}${url.pathname}${url.search}` } });
+  if (DEV_WEB)
+    return new Response(null, {
+      status: 302,
+      headers: {
+        location: `http://${new URL(`http://${req.headers.get('host') ?? 'localhost'}`).hostname}:${DEV_WEB}${url.pathname}${url.search}`,
+      },
+    });
   let file = path.join(WEB_DIST, webPath(url.pathname));
   let info = await stat(file).catch(() => null);
   if (!info?.isFile()) {
@@ -56,11 +66,20 @@ export async function serveWeb(req: Request, url: URL) {
   const headers: Record<string, string> = {
     'content-type': MIME[ext] ?? 'application/octet-stream',
     // Vite puts a content hash in every file name under assets/, so those never change.
-    'cache-control': file.startsWith(path.join(WEB_DIST, 'assets') + path.sep) ? 'public, max-age=31536000, immutable' : 'no-cache',
+    'cache-control': file.startsWith(path.join(WEB_DIST, 'assets') + path.sep)
+      ? 'public, max-age=31536000, immutable'
+      : 'no-cache',
     ...(COMPRESS.has(ext) && { vary: 'accept-encoding' }),
   };
   const accept = req.headers.get('accept-encoding') ?? '';
-  const encoding = !COMPRESS.has(ext) || body.length < 1024 ? null : /\bbr\b/.test(accept) ? 'br' : /\bgzip\b/.test(accept) ? 'gzip' : null;
+  const encoding =
+    !COMPRESS.has(ext) || body.length < 1024
+      ? null
+      : /\bbr\b/.test(accept)
+        ? 'br'
+        : /\bgzip\b/.test(accept)
+          ? 'gzip'
+          : null;
   if (!encoding) return new Response(bytes(body), { headers });
   const out = (await compressed(file, body, info.mtimeMs))[encoding];
   return new Response(bytes(out), { headers: { ...headers, 'content-encoding': encoding } });

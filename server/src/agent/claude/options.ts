@@ -2,7 +2,15 @@ import { readFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { EDIT_TOOLS } from '../steps.js';
-import { createSdkMcpServer, tool, type CanUseTool, type HookCallback, type McpServerConfig, type Options, type SDKUserMessage } from '@anthropic-ai/claude-agent-sdk';
+import {
+  createSdkMcpServer,
+  tool,
+  type CanUseTool,
+  type HookCallback,
+  type McpServerConfig,
+  type Options,
+  type SDKUserMessage,
+} from '@anthropic-ai/claude-agent-sdk';
 import { BIG_BRO, type Effort } from '../../../../shared/protocol.js';
 import { ASK_TOOLS, TOOLS, TOOL_INSTRUCTIONS } from '../tools/index.js';
 import { RUN_CODE_RULES } from '../tools/runCode.js';
@@ -12,18 +20,22 @@ import { sandboxOf } from './unattended.js';
 import type { Unattended } from '../unattended.js';
 import { openRouterEnv, type OpenRouterSettings } from './openrouter.js';
 
-export const STATUS_REMINDER = 'You have not called mcp__agentview__set_status for a while, so the user sees no progress. Call it now with what you are doing, what is done and the next steps.';
+export const STATUS_REMINDER =
+  'You have not called mcp__agentview__set_status for a while, so the user sees no progress. Call it now with what you are doing, what is done and the next steps.';
 
-const CHROME = "For anything in a web browser, use the Claude in Chrome tools. They drive the user's own Chrome, where the user is logged in to work sites, and the user watches that tab in AgentView.";
+const CHROME =
+  "For anything in a web browser, use the Claude in Chrome tools. They drive the user's own Chrome, where the user is logged in to work sites, and the user watches that tab in AgentView.";
 
 // A Mac with its own AgentView Chrome lets chats drive it too: the Browser tab shows it and it holds its own logins.
-const OWN_CHROME = "This Mac also runs AgentView's own Chrome, driven with the mcp__browser tools. Use it when the user asks for the AgentView browser, or when a site in Claude in Chrome is signed in to the wrong account.";
+const OWN_CHROME =
+  "This Mac also runs AgentView's own Chrome, driven with the mcp__browser tools. Use it when the user asks for the AgentView browser, or when a site in Claude in Chrome is signed in to the wrong account.";
 const ownChrome = (unattended?: Unattended): Record<string, McpServerConfig> =>
   !unattended && ownProfile() ? { browser: ownChromeMcp() } : {};
 
 // A build task gets the six coding tools, the repo's CLAUDE.md and set_status, so each fresh task starts near 10k tokens.
 const LEAN_TOOLS = ['Bash', 'Read', 'Edit', 'Write', 'Glob', 'Grep'];
-const LEAN_STATUS = 'Report progress with mcp__agentview__set_status: text is one short sentence on what you are doing now, done is one plain sentence on what changed once a task is finished.';
+const LEAN_STATUS =
+  'Report progress with mcp__agentview__set_status: text is one short sentence on what you are doing now, done is one plain sentence on what changed once a task is finished.';
 const readOr = (file: string) => {
   try {
     return readFileSync(file, 'utf8');
@@ -36,14 +48,39 @@ const readOr = (file: string) => {
 export const repoInstructions = (cwd: string, home = os.homedir()) => {
   const dirs = [path.resolve(cwd)];
   for (let d = path.dirname(dirs[0]); d.startsWith(home + path.sep); d = path.dirname(d)) dirs.unshift(d);
-  return [path.join(home, '.claude'), ...dirs].map((d) => readOr(path.join(d, 'CLAUDE.md'))).filter(Boolean).join('\n\n');
+  return [path.join(home, '.claude'), ...dirs]
+    .map((d) => readOr(path.join(d, 'CLAUDE.md')))
+    .filter(Boolean)
+    .join('\n\n');
 };
 
-function agentviewServer(o: { cwd: string; chat: () => string | null; host: ToolCtx['host']; openrouter?: OpenRouterSettings | null; unattended?: Unattended; lean?: boolean }) {
+function agentviewServer(o: {
+  cwd: string;
+  chat: () => string | null;
+  host: ToolCtx['host'];
+  openrouter?: OpenRouterSettings | null;
+  unattended?: Unattended;
+  lean?: boolean;
+}) {
   return createSdkMcpServer({
     name: 'agentview',
     alwaysLoad: true,
-    tools: TOOLS.filter((t) => !o.lean || t.name === 'set_status').map((t) => tool(t.name, t.description, t.schema, async (args) => ({ content: [{ type: 'text' as const, text: await t.handler(args, { cwd: o.cwd, chatId: o.chat(), provider: o.openrouter ? 'openrouter' : 'claude', host: o.host, unattended: Boolean(o.unattended) }) }] }))),
+    tools: TOOLS.filter((t) => !o.lean || t.name === 'set_status').map((t) =>
+      tool(t.name, t.description, t.schema, async (args) => ({
+        content: [
+          {
+            type: 'text' as const,
+            text: await t.handler(args, {
+              cwd: o.cwd,
+              chatId: o.chat(),
+              provider: o.openrouter ? 'openrouter' : 'claude',
+              host: o.host,
+              unattended: Boolean(o.unattended),
+            }),
+          },
+        ],
+      })),
+    ),
   });
 }
 
@@ -76,7 +113,11 @@ export function agentOptions(o: {
     ...full,
     env: { ...full.env, ENABLE_CLAUDEAI_MCP_SERVERS: 'false' },
     tools: LEAN_TOOLS,
-    systemPrompt: { type: 'preset', preset: 'claude_code', append: [LEAN_STATUS, repoInstructions(o.cwd)].join('\n\n') },
+    systemPrompt: {
+      type: 'preset',
+      preset: 'claude_code',
+      append: [LEAN_STATUS, repoInstructions(o.cwd)].join('\n\n'),
+    },
     settingSources: [],
     allowedTools: ['mcp__agentview__set_status'],
     extraArgs: {},
@@ -92,14 +133,35 @@ function agentFullOptions(o: Parameters<typeof agentOptions>[0]): Options {
     resume: o.resume,
     forkSession: o.fork,
     effort: o.effort,
-    env: { ...process.env, CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS: '1', ...(o.configDir && { CLAUDE_CONFIG_DIR: o.configDir }), ...(o.openrouter && openRouterEnv(o.openrouter)) },
-    systemPrompt: { type: 'preset', preset: 'claude_code', append: [TOOL_INSTRUCTIONS, ...(o.preferences ? [o.preferences] : []), ...(o.unattended ? [] : [RUN_CODE_RULES, CHROME, ...(ownProfile() ? [OWN_CHROME] : [])])].join(' ') },
+    env: {
+      ...process.env,
+      CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS: '1',
+      ...(o.configDir && { CLAUDE_CONFIG_DIR: o.configDir }),
+      ...(o.openrouter && openRouterEnv(o.openrouter)),
+    },
+    systemPrompt: {
+      type: 'preset',
+      preset: 'claude_code',
+      append: [
+        TOOL_INSTRUCTIONS,
+        ...(o.preferences ? [o.preferences] : []),
+        ...(o.unattended ? [] : [RUN_CODE_RULES, CHROME, ...(ownProfile() ? [OWN_CHROME] : [])]),
+      ].join(' '),
+    },
     settingSources: ['user', 'project', 'local'],
     includePartialMessages: true,
     includeHookEvents: true,
     enableFileCheckpointing: true,
     allowedTools: TOOLS.filter((t) => !ASK_TOOLS.includes(t.name)).map((t) => `mcp__agentview__${t.name}`),
-    disallowedTools: ['mcp__playwright', ...(o.unattended ? ['Bash(git push:*)', 'Bash(gh:*)', ...o.unattended.denyRead.map((d) => `Read(/${d}/**)`)] : []), ...(o.openrouter && Object.values(o.openrouter.models).some((m) => !m.startsWith('anthropic/')) ? ['WebSearch'] : [])],
+    disallowedTools: [
+      'mcp__playwright',
+      ...(o.unattended
+        ? ['Bash(git push:*)', 'Bash(gh:*)', ...o.unattended.denyRead.map((d) => `Read(/${d}/**)`)]
+        : []),
+      ...(o.openrouter && Object.values(o.openrouter.models).some((m) => !m.startsWith('anthropic/'))
+        ? ['WebSearch']
+        : []),
+    ],
     extraArgs: o.unattended ? {} : { chrome: null },
     ...(o.unattended && { sandbox: sandboxOf(o.unattended) }),
     permissionMode: 'auto',
@@ -108,17 +170,27 @@ function agentFullOptions(o: Parameters<typeof agentOptions>[0]): Options {
     canUseTool: o.canUseTool,
     perTaskStopAffordance: true,
     ...(!o.openrouter && { agentProgressSummaries: true }),
-    agents: o.openrouter ? {} : {
-      [BIG_BRO]: {
-        description:
-          'Fable, the most capable model. Only for a really hard problem you could not resolve yourself: a bug that survived several attempts, a risky design decision, or subtle correctness reasoning. The user approves every call, so put the full question and context in the prompt. If the call is declined, continue without it.',
-        prompt: 'You are Fable, consulted as a senior engineer on one hard problem. Investigate what you need, then answer with a clear recommendation and the reasoning behind it. Be concise.',
-        model: 'claude-fable-5-2',
-        tools: ['Read', 'Bash', 'WebSearch', 'WebFetch'],
-      },
-    },
+    agents: o.openrouter
+      ? {}
+      : {
+          [BIG_BRO]: {
+            description:
+              'Fable, the most capable model. Only for a really hard problem you could not resolve yourself: a bug that survived several attempts, a risky design decision, or subtle correctness reasoning. The user approves every call, so put the full question and context in the prompt. If the call is declined, continue without it.',
+            prompt:
+              'You are Fable, consulted as a senior engineer on one hard problem. Investigate what you need, then answer with a clear recommendation and the reasoning behind it. Be concise.',
+            model: 'claude-fable-5-2',
+            tools: ['Read', 'Bash', 'WebSearch', 'WebFetch'],
+          },
+        },
     hooks: {
-      PreToolUse: [{ matcher: 'Agent|Task', hooks: [o.beforeAgent] }, { matcher: EDIT_TOOLS.join('|'), hooks: [o.beforeEdit] }, { matcher: 'mcp__agentview__set_status', hooks: [o.beforeStatus] }, ...(o.unattended ? [{ matcher: 'WebFetch|ListMcpResourcesTool|ReadMcpResourceTool|mcp__.*', hooks: [o.beforeTool] }] : [])],
+      PreToolUse: [
+        { matcher: 'Agent|Task', hooks: [o.beforeAgent] },
+        { matcher: EDIT_TOOLS.join('|'), hooks: [o.beforeEdit] },
+        { matcher: 'mcp__agentview__set_status', hooks: [o.beforeStatus] },
+        ...(o.unattended
+          ? [{ matcher: 'WebFetch|ListMcpResourcesTool|ReadMcpResourceTool|mcp__.*', hooks: [o.beforeTool] }]
+          : []),
+      ],
       PostToolUse: [{ hooks: [o.afterTool] }],
       Stop: [{ hooks: [o.onStop] }],
       SubagentStart: [{ hooks: [o.onSubagentStart] }],

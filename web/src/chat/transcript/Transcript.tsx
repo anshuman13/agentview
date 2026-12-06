@@ -15,7 +15,26 @@ import { FindBar, findPending, markHit, takeFind, type FindRequest } from './Fin
 import { showTurn, turnPending } from '../../sessions/openChat';
 import { RewindLink } from './rows/Rewind';
 import { createFoldBuilder, type FoldRow } from './rows/workFold';
-import { ALARM_TOOL, BUILD_TOOL, OPEN_TOOL, createTranscriptBuilder, exploreRuns, dayDividers, newMarker, newReplies, openAtNew, replyBefore, rewindReplies, turnAnswers, docCards, isDocFile, fileMeta, sameItem, type Item, type Rewind } from './rows/steps';
+import {
+  ALARM_TOOL,
+  BUILD_TOOL,
+  OPEN_TOOL,
+  createTranscriptBuilder,
+  exploreRuns,
+  dayDividers,
+  newMarker,
+  newReplies,
+  openAtNew,
+  replyBefore,
+  rewindReplies,
+  turnAnswers,
+  docCards,
+  isDocFile,
+  fileMeta,
+  sameItem,
+  type Item,
+  type Rewind,
+} from './rows/steps';
 import { pressable, useTick } from '../../ui/util';
 import { turnMeter } from '../../sessions/agents';
 import { useCan } from '../useCan';
@@ -43,7 +62,21 @@ export const Transcript = memo(function Transcript() {
   const failed = useStore((s) => !!s.live.find((c) => c.id === s.session.id)?.failed);
   const stalled = useStore((s) => !!s.live.find((c) => c.id === s.session.id)?.stalled);
   const sessionId = useStore((s) => s.session.sessionId);
-  return <TranscriptView key={chat} loaded={!!chat} sessionId={sessionId} events={events} earlier={earlier} cwd={cwd} running={running} bill={billing(provider)} failed={failed} stalled={stalled} label={providerLabel(provider)} />;
+  return (
+    <TranscriptView
+      key={chat}
+      loaded={!!chat}
+      sessionId={sessionId}
+      events={events}
+      earlier={earlier}
+      cwd={cwd}
+      running={running}
+      bill={billing(provider)}
+      failed={failed}
+      stalled={stalled}
+      label={providerLabel(provider)}
+    />
+  );
 });
 
 // The working dots under a running turn (none when its task list already shows them), with how long it has run and the output tokens streamed so far.
@@ -52,16 +85,63 @@ function Working({ dots }: { dots: boolean }) {
   const now = useTick(1000, Boolean(turn));
   const meta = turnMeter(turn, now);
   if (!dots && !meta) return null;
-  return <div className="tr-working" role="status" aria-label="Working">{dots && <span className="tr-dots"><i /><i /></span>}{meta && <span className="tr-meter">{meta}</span>}</div>;
+  return (
+    <div className="tr-working" role="status" aria-label="Working">
+      {dots && (
+        <span className="tr-dots">
+          <i />
+          <i />
+        </span>
+      )}
+      {meta && <span className="tr-meter">{meta}</span>}
+    </div>
+  );
 }
 
 function EndLine({ text, label, onPress }: { text: string; label: string; onPress: () => void }) {
   const [sent, setSent] = useState(false);
-  return <div className="tr-failed"><span className="tr-failed-text">{text}</span>{!sent && <Button small onClick={() => { setSent(true); onPress(); }}>{label}</Button>}</div>;
+  return (
+    <div className="tr-failed">
+      <span className="tr-failed-text">{text}</span>
+      {!sent && (
+        <Button
+          small
+          onClick={() => {
+            setSent(true);
+            onPress();
+          }}
+        >
+          {label}
+        </Button>
+      )}
+    </div>
+  );
 }
 
 // The finished top-level reply a node lies in.
-function TranscriptView({ loaded, sessionId, events, earlier, cwd, running, bill, failed, stalled, label }: { loaded: boolean; sessionId: string | null; events: ChatEvent[]; earlier: number; cwd: string; running: boolean; bill: string; failed: boolean; stalled: boolean; label: string }) {
+function TranscriptView({
+  loaded,
+  sessionId,
+  events,
+  earlier,
+  cwd,
+  running,
+  bill,
+  failed,
+  stalled,
+  label,
+}: {
+  loaded: boolean;
+  sessionId: string | null;
+  events: ChatEvent[];
+  earlier: number;
+  cwd: string;
+  running: boolean;
+  bill: string;
+  failed: boolean;
+  stalled: boolean;
+  label: string;
+}) {
   const [build] = useState(createTranscriptBuilder);
   const items = useMemo(() => build(events), [build, events]);
   const last = events[events.length - 1];
@@ -69,13 +149,28 @@ function TranscriptView({ loaded, sessionId, events, earlier, cwd, running, bill
   const { box, rows, stuck, behind, onScroll, jump } = scroll;
   const canRewind = useCan('rewind');
   const canFork = useCan('forkAt');
-  const rewinds = useMemo(() => new Map([...rewindReplies(items)].map(([reply, r]) => [reply, { ...r, before: replyBefore(items, r.id) }])), [items]);
+  const rewinds = useMemo(
+    () => new Map([...rewindReplies(items)].map(([reply, r]) => [reply, { ...r, before: replyBefore(items, r.id) }])),
+    [items],
+  );
   const answers = useMemo(() => turnAnswers(items, running), [items, running]);
   const replyCount = useMemo(() => items.filter((it) => it.kind === 'assistant').length, [items]);
   const cards = useMemo(() => docCards(items), [items]);
   const [fold] = useState(createFoldBuilder);
-  const list = useMemo<FoldRow[]>(() => fold(items, events, cards).filter((r) => r.kind === 'item' || r.steps.length > 0 || r.work.tools > 0 || r.thought !== ''), [fold, items, events, cards]);
-  const { shown, start, from, staging, loading, showEarlier, reveal } = useRowWindow(list.length, replyCount, earlier, box, scroll.stick);
+  const list = useMemo<FoldRow[]>(
+    () =>
+      fold(items, events, cards).filter(
+        (r) => r.kind === 'item' || r.steps.length > 0 || r.work.tools > 0 || r.thought !== '',
+      ),
+    [fold, items, events, cards],
+  );
+  const { shown, start, from, staging, loading, showEarlier, reveal } = useRowWindow(
+    list.length,
+    replyCount,
+    earlier,
+    box,
+    scroll.stick,
+  );
   const [finding, setFinding] = useState(false);
   useEffect(() => {
     setAtLatest(stuck && !finding);
@@ -89,22 +184,33 @@ function TranscriptView({ loaded, sessionId, events, earlier, cwd, running, bill
   const [subFind, setSubFind] = useState<FindRequest | null>(null);
   const begin = () => {
     const request = takeFind(chatId.current);
-    if (request?.sub && request.sub !== chatId.current) { setSubFind(request); return 'sub'; }
+    if (request?.sub && request.sub !== chatId.current) {
+      setSubFind(request);
+      return 'sub';
+    }
     if (request) setBegun((b) => ({ n: b.n + 1, request }));
     return request;
   };
   useEffect(() => {
     const first = begin();
     if (first && first !== 'sub') setFinding(true);
-    const open = () => { if (begin() === 'sub') return; setFinding(true); document.querySelector<HTMLInputElement>('.tr-find input')?.focus(); };
+    const open = () => {
+      if (begin() === 'sub') return;
+      setFinding(true);
+      document.querySelector<HTMLInputElement>('.tr-find input')?.focus();
+    };
     window.addEventListener('agentview:find', open);
     return () => window.removeEventListener('agentview:find', open);
   }, []);
-  const rowAt = (id: string) => list.findIndex((r) => (r.kind === 'item' ? r.it.id === id : r.hidden.some((h) => h.id === id)));
+  const rowAt = (id: string) =>
+    list.findIndex((r) => (r.kind === 'item' ? r.it.id === id : r.hidden.some((h) => h.id === id)));
   const goToHit = (id: string) => {
     let at = rowAt(id);
     if (at < 0) {
-      const prompt = events.slice(0, events.findIndex((e) => e.id === id) + 1).reverse().find((e) => e.kind === 'user');
+      const prompt = events
+        .slice(0, events.findIndex((e) => e.id === id) + 1)
+        .reverse()
+        .find((e) => e.kind === 'user');
       at = prompt ? rowAt(prompt.id) : -1;
     }
     if (at < 0) return () => {};
@@ -116,15 +222,27 @@ function TranscriptView({ loaded, sessionId, events, earlier, cwd, running, bill
   const runs = useMemo(() => exploreRuns(items), [items]);
   const mark = useSeenMark();
   const days = useMemo(() => dayDividers(items, Date.now()), [items]);
-  const newId = useMemo(() => (mark.seen > 0 ? newMarker(items, new Map(events.map((e) => [e.id, e.at])), mark.seen, mark.openedAt) : null), [mark, events.length]);
-  const newRow = useMemo(() => list.find((r) => (r.kind === 'item' ? r.it.id === newId : r.hidden.some((h) => h.id === newId))), [list, newId]);
+  const newId = useMemo(
+    () => (mark.seen > 0 ? newMarker(items, new Map(events.map((e) => [e.id, e.at])), mark.seen, mark.openedAt) : null),
+    [mark, events.length],
+  );
+  const newRow = useMemo(
+    () => list.find((r) => (r.kind === 'item' ? r.it.id === newId : r.hidden.some((h) => h.id === newId))),
+    [list, newId],
+  );
   const openId = useMemo(() => openAtNew(items, newId), [items, newId]);
   const opened = useRef(false);
   useLayoutEffect(() => {
     if (opened.current || !list.length) return;
-    if (!openId || !newRow || finding || findPending(sessionId) || turnPending() || !scroll.stick.current) { opened.current = true; return; }
+    if (!openId || !newRow || finding || findPending(sessionId) || turnPending() || !scroll.stick.current) {
+      opened.current = true;
+      return;
+    }
     const at = list.indexOf(newRow);
-    if (at < from) { reveal(list.length - at); return; }
+    if (at < from) {
+      reveal(list.length - at);
+      return;
+    }
     opened.current = true;
     scroll.openAtLine();
   }, [openId, newRow, from, finding, list.length]);
@@ -135,60 +253,158 @@ function TranscriptView({ loaded, sessionId, events, earlier, cwd, running, bill
   const failText = failed && !running ? failedLine(events, label) : null;
   const known = useRef<Set<string> | null>(null);
   const fresh = freshReplies(known.current, items);
-  useEffect(() => { known.current = knownIds(known.current, items); }, [items]);
+  useEffect(() => {
+    known.current = knownIds(known.current, items);
+  }, [items]);
 
   const rowOf = (it: Item, first: boolean) => {
     if (!first && folded.has(it.id)) return null;
     const run = runs.get(it.id);
     if (run) return <Explored key={it.id} id={it.id} run={run} cwd={cwd} />;
-    return <Row key={it.id} it={it} cwd={cwd} settled={!running} card={cards.has(it.id)} answer={answers.has(it.id)} fork={canFork && !running && answers.has(it.id)} rewind={canRewind && !running ? rewinds.get(it.id) : undefined} fresh={fresh.has(it.id)} />;
+    return (
+      <Row
+        key={it.id}
+        it={it}
+        cwd={cwd}
+        settled={!running}
+        card={cards.has(it.id)}
+        answer={answers.has(it.id)}
+        fork={canFork && !running && answers.has(it.id)}
+        rewind={canRewind && !running ? rewinds.get(it.id) : undefined}
+        fresh={fresh.has(it.id)}
+      />
+    );
   };
 
   return (
     <div className="tr-host">
-    {items.length === 0 && !loaded && <LoadingBar label="Loading the chat" />}
-    <BuildBar sessionId={sessionId} events={events} />
-    {finding && <FindBar key={begun.n} events={events} earlier={earlier} start={begun.request} go={goToHit} onClose={() => setFinding(false)} />}
-    <div ref={box} className="tr" onScroll={onScroll}>
-      <div ref={rows} className="tr-rows">
-      <SubChatRows sessionId={sessionId} cwd={cwd} find={subFind} unstick={() => { scroll.stick.current = false; }} />
-      {items.length === 0 && loaded && <EmptyState look="line" title="No messages yet" />}
-      {!staging && (start > 0 || earlier > 0) && <div className="tr-more" {...pressable(() => showEarlier())}>{loading && <LoadingBar label="Loading earlier" />}{`Show earlier (${hiddenCount(earlier, list.length, shown)} hidden)`}</div>}
-      {list.slice(from).map((r, i) => {
-        const id = r.kind === 'item' ? r.it.id : `work:${r.id}`;
-        const day = r.kind === 'item' ? days.get(r.it.id) : undefined;
-        const row = r.kind === 'fold'
-          ? <Tasks key={id} row={r} live={running && r.last} />
-          : rowOf(r.it, i === 0);
-        return day || r === newRow ? <Fragment key={id}>{day && <div className="tr-day"><span>{day}</span></div>}{r === newRow && <div className="tr-new"><span>New</span></div>}{row}</Fragment> : row;
-      })}
-      {running && <Working dots={!(tail?.kind === 'fold' && foldSpins(tail, cwd))} />}
-      {failText && <EndLine key={events.length} text={failText} label="Retry" onPress={retry} />}
-      {stalled && !failed && <EndLine text="No activity for 10 min" label="Resume" onPress={resume} />}
-      <UnsentRows />
+      {items.length === 0 && !loaded && <LoadingBar label="Loading the chat" />}
+      <BuildBar sessionId={sessionId} events={events} />
+      {finding && (
+        <FindBar
+          key={begun.n}
+          events={events}
+          earlier={earlier}
+          start={begun.request}
+          go={goToHit}
+          onClose={() => setFinding(false)}
+        />
+      )}
+      <div ref={box} className="tr" onScroll={onScroll}>
+        <div ref={rows} className="tr-rows">
+          <SubChatRows
+            sessionId={sessionId}
+            cwd={cwd}
+            find={subFind}
+            unstick={() => {
+              scroll.stick.current = false;
+            }}
+          />
+          {items.length === 0 && loaded && <EmptyState look="line" title="No messages yet" />}
+          {!staging && (start > 0 || earlier > 0) && (
+            <div className="tr-more" {...pressable(() => showEarlier())}>
+              {loading && <LoadingBar label="Loading earlier" />}
+              {`Show earlier (${hiddenCount(earlier, list.length, shown)} hidden)`}
+            </div>
+          )}
+          {list.slice(from).map((r, i) => {
+            const id = r.kind === 'item' ? r.it.id : `work:${r.id}`;
+            const day = r.kind === 'item' ? days.get(r.it.id) : undefined;
+            const row = r.kind === 'fold' ? <Tasks key={id} row={r} live={running && r.last} /> : rowOf(r.it, i === 0);
+            return day || r === newRow ? (
+              <Fragment key={id}>
+                {day && (
+                  <div className="tr-day">
+                    <span>{day}</span>
+                  </div>
+                )}
+                {r === newRow && (
+                  <div className="tr-new">
+                    <span>New</span>
+                  </div>
+                )}
+                {row}
+              </Fragment>
+            ) : (
+              row
+            );
+          })}
+          {running && <Working dots={!(tail?.kind === 'fold' && foldSpins(tail, cwd))} />}
+          {failText && <EndLine key={events.length} text={failText} label="Retry" onPress={retry} />}
+          {stalled && !failed && <EndLine text="No activity for 10 min" label="Resume" onPress={resume} />}
+          <UnsentRows />
+        </div>
       </div>
-    </div>
-    {!stuck && (behind || running) && (
-      <Tooltip text={jumpLabel} describe={false}><Pressable className="tr-jump" aria-label={jumpLabel} onClick={jump}>
-        <Icon name="arrow-down" small />
-        {replies > 0 && <span className="badge quiet">{replies > 9 ? '9+' : replies}</span>}
-      </Pressable></Tooltip>
-    )}
+      {!stuck && (behind || running) && (
+        <Tooltip text={jumpLabel} describe={false}>
+          <Pressable className="tr-jump" aria-label={jumpLabel} onClick={jump}>
+            <Icon name="arrow-down" small />
+            {replies > 0 && <span className="badge quiet">{replies > 9 ? '9+' : replies}</span>}
+          </Pressable>
+        </Tooltip>
+      )}
     </div>
   );
 }
 
-export const Row = memo(RowImpl, (p, n) => p.cwd === n.cwd && p.settled === n.settled && p.card === n.card && p.answer === n.answer && p.fork === n.fork && p.rewind?.id === n.rewind?.id && p.readOnly === n.readOnly && sameItem(p.it, n.it));
+export const Row = memo(
+  RowImpl,
+  (p, n) =>
+    p.cwd === n.cwd &&
+    p.settled === n.settled &&
+    p.card === n.card &&
+    p.answer === n.answer &&
+    p.fork === n.fork &&
+    p.rewind?.id === n.rewind?.id &&
+    p.readOnly === n.readOnly &&
+    sameItem(p.it, n.it),
+);
 
-function RowImpl({ it, cwd, settled, card, answer, fork, rewind, readOnly, fresh }: { it: Item; cwd: string; settled?: boolean; card?: boolean; answer?: boolean; fork?: boolean; rewind?: Rewind; readOnly?: boolean; fresh?: boolean }) {
+function RowImpl({
+  it,
+  cwd,
+  settled,
+  card,
+  answer,
+  fork,
+  rewind,
+  readOnly,
+  fresh,
+}: {
+  it: Item;
+  cwd: string;
+  settled?: boolean;
+  card?: boolean;
+  answer?: boolean;
+  fork?: boolean;
+  rewind?: Rewind;
+  readOnly?: boolean;
+  fresh?: boolean;
+}) {
   const label = useStore((s) => providerLabel(s.session.provider));
   switch (it.kind) {
     case 'user':
       return <UserRow it={it} label={label} readOnly={readOnly} />;
     case 'assistant':
-      return <div id={`turn-${it.id}`} className={`tr-assistant ${it.streaming ? 'streaming' : ''}`}><Markdown text={it.text} id={it.streaming ? undefined : it.id} fade={it.streaming} fresh={fresh} />{!it.streaming && (answer || rewind) && <div className="tr-acts">{answer && <CopyButton text={it.text.trim()} label="Copy reply" />}{fork && <IconButton icon="repo-forked" label="Fork from here" onClick={() => forkReply(it.id)} />}{rewind && <RewindLink rewind={rewind} />}</div>}</div>;
+      return (
+        <div id={`turn-${it.id}`} className={`tr-assistant ${it.streaming ? 'streaming' : ''}`}>
+          <Markdown text={it.text} id={it.streaming ? undefined : it.id} fade={it.streaming} fresh={fresh} />
+          {!it.streaming && (answer || rewind) && (
+            <div className="tr-acts">
+              {answer && <CopyButton text={it.text.trim()} label="Copy reply" />}
+              {fork && <IconButton icon="repo-forked" label="Fork from here" onClick={() => forkReply(it.id)} />}
+              {rewind && <RewindLink rewind={rewind} />}
+            </div>
+          )}
+        </div>
+      );
     case 'system':
-      if (it.from) return <Pressable className="tr-system link" onClick={() => send({ type: 'open_session', sessionId: it.from! })}>{it.text}</Pressable>;
+      if (it.from)
+        return (
+          <Pressable className="tr-system link" onClick={() => send({ type: 'open_session', sessionId: it.from! })}>
+            {it.text}
+          </Pressable>
+        );
       return <div className={`tr-system${it.error ? ' err' : ''}`}>{it.text}</div>;
     case 'step':
       if (it.use.name === ALARM_TOOL) return <AlarmCard use={it.use} result={it.result} running={!settled} />;

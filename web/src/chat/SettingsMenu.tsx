@@ -15,28 +15,47 @@ export function SettingsMenu({ pick, setPick, close }: Props) {
   const sessionId = useStore((s) => s.session.sessionId);
   const account = useStore((s) => s.session.account) ?? 'main';
   const accounts = useStore((s) => s.session.accounts) ?? [];
-  const act = (fn: () => void) => { fn(); close(); };
+  const act = (fn: () => void) => {
+    fn();
+    close();
+  };
   const onPick = (v: string) => {
     if (v === 'find') return act(() => window.dispatchEvent(new Event('agentview:find')));
     if (v === 'side') return act(sideChat);
     if (v === 'terminal') return act(() => copyResumeCommand(resumeCommand!));
     setPick({ kind: v as Pick['kind'], at: pick.at });
   };
-  const picker = (value: string, label: string, detail: string, disabled = false) => ({ value, label, detail, picker: true, disabled });
+  const picker = (value: string, label: string, detail: string, disabled = false) => ({
+    value,
+    label,
+    detail,
+    picker: true,
+    disabled,
+  });
   const action = (value: string, label: string, detail: string) => ({ value, label, detail, picker: false });
   const groups = [
-    ['Run', [
-      picker('mode', 'Permission mode', menu.label),
-      picker('model', 'Model', modelName),
-      ...(canEffort ? [picker('effort', 'Effort', effortName)] : []),
-      ...(accounts.length > 1 || account !== 'main' ? [picker('account', 'Claude account', ACCOUNT_LABEL[account])] : []),
-    ]],
-    ['Chat', [
-      action('find', 'Find in chat', 'Search the prompts and replies'),
-      ...(sessionId ? [action('side', 'Side chat', `Ask in a fork beside this chat (${keyText('⌘;')})`)] : []),
-      ...(resumeCommand ? [action('terminal', 'Continue in terminal', 'Copy the command that resumes this chat')] : []),
-      picker('memory', 'Memory', 'Instruction and memory files'),
-    ]],
+    [
+      'Run',
+      [
+        picker('mode', 'Permission mode', menu.label),
+        picker('model', 'Model', modelName),
+        ...(canEffort ? [picker('effort', 'Effort', effortName)] : []),
+        ...(accounts.length > 1 || account !== 'main'
+          ? [picker('account', 'Claude account', ACCOUNT_LABEL[account])]
+          : []),
+      ],
+    ],
+    [
+      'Chat',
+      [
+        action('find', 'Find in chat', 'Search the prompts and replies'),
+        ...(sessionId ? [action('side', 'Side chat', `Ask in a fork beside this chat (${keyText('⌘;')})`)] : []),
+        ...(resumeCommand
+          ? [action('terminal', 'Continue in terminal', 'Copy the command that resumes this chat')]
+          : []),
+        picker('memory', 'Memory', 'Instruction and memory files'),
+      ],
+    ],
   ] as const;
   return (
     <QuickPick

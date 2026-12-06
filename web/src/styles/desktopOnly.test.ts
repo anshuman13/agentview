@@ -14,15 +14,22 @@ const PHONE = /(max-width:\s*(900|600|480)px|min-width:\s*901px|pointer:\s*(coar
 
 it('has no phone, pointer or hover media rules in CSS', () => {
   const hits = files(src, /\.css$/).flatMap((f) =>
-    readFileSync(f, 'utf8').split('\n').flatMap((line, i) => (/@media/.test(line) && PHONE.test(line) ? [`${relative(src, f)}:${i + 1}`] : [])),
+    readFileSync(f, 'utf8')
+      .split('\n')
+      .flatMap((line, i) => (/@media/.test(line) && PHONE.test(line) ? [`${relative(src, f)}:${i + 1}`] : [])),
   );
   expect(hits).toEqual([]);
 });
 
 it('has no phone media queries or touch helpers in code', () => {
-  const banned = /matchMedia\([^)]*(max-width:\s*(900|600|480)px|pointer:\s*coarse|hover:\s*none)|useNarrow|PhoneHeader|app\/touch\/|ui\/haptic|useLongPress|useSheetDrag|sheetLeave|--touch|--safe-|toast-offset-phone/;
-  const hits = files(src, /\.(ts|tsx|css)$/).filter((f) => !f.endsWith('desktopOnly.test.ts')).flatMap((f) =>
-    readFileSync(f, 'utf8').split('\n').flatMap((line, i) => (banned.test(line) ? [`${relative(src, f)}:${i + 1}`] : [])),
-  );
+  const banned =
+    /matchMedia\([^)]*(max-width:\s*(900|600|480)px|pointer:\s*coarse|hover:\s*none)|useNarrow|PhoneHeader|app\/touch\/|ui\/haptic|useLongPress|useSheetDrag|sheetLeave|--touch|--safe-|toast-offset-phone/;
+  const hits = files(src, /\.(ts|tsx|css)$/)
+    .filter((f) => !f.endsWith('desktopOnly.test.ts'))
+    .flatMap((f) =>
+      readFileSync(f, 'utf8')
+        .split('\n')
+        .flatMap((line, i) => (banned.test(line) ? [`${relative(src, f)}:${i + 1}`] : [])),
+    );
   expect(hits).toEqual([]);
 });

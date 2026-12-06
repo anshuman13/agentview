@@ -4,7 +4,18 @@ import { closeChange } from '../core/autoClose.js';
 import { applyChanges } from '../core/sync.js';
 import { notDonePatch } from '../../../shared/build/autoDone.js';
 import { DAY, HOUR } from '../core/time.js';
-import { checkPrompt, closeShipped, doneCheck, doneCheckScan, doneCheckTries, markChecked, pickTasks, rejectedOf, runDoneChecks, type Verdict } from './doneCheck.js';
+import {
+  checkPrompt,
+  closeShipped,
+  doneCheck,
+  doneCheckScan,
+  doneCheckTries,
+  markChecked,
+  pickTasks,
+  rejectedOf,
+  runDoneChecks,
+  type Verdict,
+} from './doneCheck.js';
 import { scanRoutes } from '../routes/scan.js';
 import { Reply } from '../routes/http.js';
 
@@ -12,8 +23,15 @@ const NOW = new Date(2026, 11, 2, 9, 30).getTime();
 const OLD = NOW - 3 * DAY;
 type Db = ReturnType<typeof openDb>;
 const item = (db: Db, id: string, fields: Record<string, unknown>, at = OLD, profile: 'work' | 'personal' = 'work') =>
-  applyChanges(db, [{ table: 'items', id, profile, updated_at: at, fields: { title: id, status: 'open', source: 'slack', ...fields } }]);
-const get = (db: Db, id: string) => db.prepare('SELECT status, text, tags FROM items WHERE id = ?').get(id) as { status: string; text: string | null; tags: string | null };
+  applyChanges(db, [
+    { table: 'items', id, profile, updated_at: at, fields: { title: id, status: 'open', source: 'slack', ...fields } },
+  ]);
+const get = (db: Db, id: string) =>
+  db.prepare('SELECT status, text, tags FROM items WHERE id = ?').get(id) as {
+    status: string;
+    text: string | null;
+    tags: string | null;
+  };
 
 test('picks open and suggested tasks untouched for a day, leaving calendar, points, closed and other profiles', () => {
   const db = openDb(':memory:');
@@ -26,9 +44,15 @@ test('picks open and suggested tasks untouched for a day, leaving calendar, poin
   item(db, 'points', { source: 'points' });
   item(db, 'fresh', {}, NOW - HOUR);
   item(db, 'edited', {});
-  applyChanges(db, [{ table: 'items', id: 'edited', profile: 'work', updated_at: NOW - 60_000, fields: { title: 'renamed' } }]);
+  applyChanges(db, [
+    { table: 'items', id: 'edited', profile: 'work', updated_at: NOW - 60_000, fields: { title: 'renamed' } },
+  ]);
   item(db, 'other', {}, OLD, 'personal');
-  expect(pickTasks(db, 'work', NOW).map((t) => t.id).sort()).toEqual(['hand', 'open', 'suggested']);
+  expect(
+    pickTasks(db, 'work', NOW)
+      .map((t) => t.id)
+      .sort(),
+  ).toEqual(['hand', 'open', 'suggested']);
 });
 
 test('picks a task touched yesterday at the morning check, not one touched after midnight', () => {
@@ -41,7 +65,15 @@ test('picks a task touched yesterday at the morning check, not one touched after
 test('a rollover move does not count as touching a task', () => {
   const db = openDb(':memory:');
   item(db, 'rolled', { at: OLD });
-  applyChanges(db, [{ table: 'items', id: 'rolled', profile: 'work', updated_at: NOW - 60_000, fields: { at: NOW, rolls: 1, rolled_from: OLD } }]);
+  applyChanges(db, [
+    {
+      table: 'items',
+      id: 'rolled',
+      profile: 'work',
+      updated_at: NOW - 60_000,
+      fields: { at: NOW, rolls: 1, rolled_from: OLD },
+    },
+  ]);
   expect(pickTasks(db, 'work', NOW).map((t) => t.id)).toEqual(['rolled']);
 });
 
@@ -49,18 +81,44 @@ test('a task the rollover sent back to review is picked, one the user then edite
   const db = openDb(':memory:');
   for (const id of ['demoted', 'edited']) {
     item(db, id, { at: OLD });
-    applyChanges(db, [{ table: 'items', id, profile: 'work', updated_at: NOW - 3_600_000, fields: { at: NOW, rolls: 3, rolled_from: OLD, status: 'suggested' } }]);
+    applyChanges(db, [
+      {
+        table: 'items',
+        id,
+        profile: 'work',
+        updated_at: NOW - 3_600_000,
+        fields: { at: NOW, rolls: 3, rolled_from: OLD, status: 'suggested' },
+      },
+    ]);
   }
-  applyChanges(db, [{ table: 'items', id: 'edited', profile: 'work', updated_at: NOW - 3_600_000, fields: { title: 'renamed' } }]);
+  applyChanges(db, [
+    { table: 'items', id: 'edited', profile: 'work', updated_at: NOW - 3_600_000, fields: { title: 'renamed' } },
+  ]);
   expect(pickTasks(db, 'work', NOW).map((t) => t.id)).toEqual(['demoted']);
 });
 
 test('leaves a task the user reopened after the check closed it for 14 days', () => {
   const db = openDb(':memory:');
   item(db, 'kept', { tags: 'work' }, NOW - 20 * DAY);
-  applyChanges(db, [{ table: 'items', id: 'kept', profile: 'work', updated_at: NOW - 10 * DAY, fields: { status: 'open', tags: 'work keep-open' } }]);
+  applyChanges(db, [
+    {
+      table: 'items',
+      id: 'kept',
+      profile: 'work',
+      updated_at: NOW - 10 * DAY,
+      fields: { status: 'open', tags: 'work keep-open' },
+    },
+  ]);
   item(db, 'expired', {}, NOW - 20 * DAY);
-  applyChanges(db, [{ table: 'items', id: 'expired', profile: 'work', updated_at: NOW - 15 * DAY, fields: { status: 'open', tags: 'keep-open' } }]);
+  applyChanges(db, [
+    {
+      table: 'items',
+      id: 'expired',
+      profile: 'work',
+      updated_at: NOW - 15 * DAY,
+      fields: { status: 'open', tags: 'keep-open' },
+    },
+  ]);
   expect(pickTasks(db, 'work', NOW).map((t) => t.id)).toEqual(['expired']);
   const [task] = pickTasks(db, 'work', NOW);
   applyChanges(db, [closeChange(task, 'Sent.', 'https://x/1', NOW)]);
@@ -68,9 +126,21 @@ test('leaves a task the user reopened after the check closed it for 14 days', ()
 });
 
 test('marks a closed meeting action nobody took as was-unassigned', () => {
-  const c = closeChange({ id: 'a', profile: 'work', status: 'unassigned', text: null, tags: null, field_times: null }, 'Done.', 'https://x/1', NOW);
+  const c = closeChange(
+    { id: 'a', profile: 'work', status: 'unassigned', text: null, tags: null, field_times: null },
+    'Done.',
+    'https://x/1',
+    NOW,
+  );
   expect(c.fields).toMatchObject({ status: 'dismissed', tags: 'auto-done was-unassigned' });
-  expect(closeChange({ id: 'b', profile: 'work', status: 'suggested', text: null, tags: null, field_times: null }, 'Done.', '', NOW).fields.tags).toBe('auto-done');
+  expect(
+    closeChange(
+      { id: 'b', profile: 'work', status: 'suggested', text: null, tags: null, field_times: null },
+      'Done.',
+      '',
+      NOW,
+    ).fields.tags,
+  ).toBe('auto-done');
 });
 
 test('sends unchecked tasks first, then the oldest check, at most the cap', () => {
@@ -84,15 +154,35 @@ test('sends unchecked tasks first, then the oldest check, at most the cap', () =
 
 test('closes a task whose source or text holds a shipped PR URL, with no model call', async () => {
   const db = openDb(':memory:');
-  db.prepare('INSERT INTO shipped_prs (profile, id, title, repo, url, at) VALUES (?, ?, ?, ?, ?, ?)').run('work', 'p1', 'Add the gateway', 'org/api', 'https://github.com/org/api/pull/41', NOW - DAY);
+  db.prepare('INSERT INTO shipped_prs (profile, id, title, repo, url, at) VALUES (?, ?, ?, ?, ?, ?)').run(
+    'work',
+    'p1',
+    'Add the gateway',
+    'org/api',
+    'https://github.com/org/api/pull/41',
+    NOW - DAY,
+  );
   item(db, 'by-url', { source_url: 'https://github.com/org/api/pull/41', tags: 'review' });
   item(db, 'by-text', { status: 'suggested', text: 'Look at https://github.com/org/api/pull/41 today' });
   item(db, 'longer', { text: 'https://github.com/org/api/pull/412' });
   item(db, 'other-profile', { source_url: 'https://github.com/org/api/pull/41' }, OLD, 'personal');
-  const rest = await closeShipped(db, [...pickTasks(db, 'work', NOW), ...pickTasks(db, 'personal', NOW)], NOW, async () => ({ state: 'OPEN', title: 'x' }));
+  const rest = await closeShipped(
+    db,
+    [...pickTasks(db, 'work', NOW), ...pickTasks(db, 'personal', NOW)],
+    NOW,
+    async () => ({ state: 'OPEN', title: 'x' }),
+  );
   expect(rest.map((t) => t.id).sort()).toEqual(['longer', 'other-profile']);
-  expect(get(db, 'by-url')).toEqual({ status: 'done', text: 'Closed by the done check: PR merged: Add the gateway https://github.com/org/api/pull/41', tags: 'review auto-done' });
-  expect(get(db, 'by-text')).toEqual({ status: 'dismissed', text: 'Look at https://github.com/org/api/pull/41 today\n\nClosed by the done check: PR merged: Add the gateway https://github.com/org/api/pull/41', tags: 'auto-done' });
+  expect(get(db, 'by-url')).toEqual({
+    status: 'done',
+    text: 'Closed by the done check: PR merged: Add the gateway https://github.com/org/api/pull/41',
+    tags: 'review auto-done',
+  });
+  expect(get(db, 'by-text')).toEqual({
+    status: 'dismissed',
+    text: 'Look at https://github.com/org/api/pull/41 today\n\nClosed by the done check: PR merged: Add the gateway https://github.com/org/api/pull/41',
+    tags: 'auto-done',
+  });
   expect(pickTasks(db, 'work', NOW).map((t) => t.id)).toEqual(['longer']);
 });
 
@@ -114,52 +204,90 @@ test('closes a task whose PR gh reports merged, leaving open PRs and failing cal
     return states[url];
   });
   expect(rest.map((t) => t.id).sort()).toEqual(['failing', 'open', 'plain']);
-  expect(calls.sort()).toEqual(['https://github.com/org/api/pull/7', 'https://github.com/org/web/pull/3', 'https://github.com/org/web/pull/9']);
-  expect(get(db, 'merged')).toEqual({ status: 'done', text: 'Closed by the done check: PR merged: Fix the importer https://github.com/org/api/pull/7', tags: 'auto-done' });
+  expect(calls.sort()).toEqual([
+    'https://github.com/org/api/pull/7',
+    'https://github.com/org/web/pull/3',
+    'https://github.com/org/web/pull/9',
+  ]);
+  expect(get(db, 'merged')).toEqual({
+    status: 'done',
+    text: 'Closed by the done check: PR merged: Fix the importer https://github.com/org/api/pull/7',
+    tags: 'auto-done',
+  });
   expect(get(db, 'merged-text').status).toBe('done');
   expect(get(db, 'open').status).toBe('open');
 });
 
 type Tools = { name: string; handler: (a: unknown, extra: unknown) => Promise<unknown> }[];
-const stub = (checks: Verdict[], calls: { prompt: string; names: string[] }[] = [], results = checks.map((c) => c.url ?? '')) => async (prompt: string, tools: unknown, _done: unknown, _profile: unknown, onResult: (text: string) => void) => {
-  const t = tools as Tools;
-  calls.push({ prompt, names: t.map((x) => x.name) });
-  for (const r of results) onResult(JSON.stringify([{ type: 'tool_result', content: [{ type: 'text', text: `found ${r}` }] }]));
-  await t.find((x) => x.name === 'save_checks')!.handler({ checks }, {});
-};
-const scanOf = (db: Db, p: string) => JSON.parse((db.prepare(`SELECT value FROM meta WHERE key = 'scan:donecheck:${p}'`).get() as { value: string }).value) as { counts?: Record<string, number>; error?: string };
-const seen = (db: Db) => JSON.parse((db.prepare("SELECT value FROM meta WHERE key = 'donecheck:seen'").get() as { value: string }).value) as Record<string, number>;
+const stub =
+  (checks: Verdict[], calls: { prompt: string; names: string[] }[] = [], results = checks.map((c) => c.url ?? '')) =>
+  async (prompt: string, tools: unknown, _done: unknown, _profile: unknown, onResult: (text: string) => void) => {
+    const t = tools as Tools;
+    calls.push({ prompt, names: t.map((x) => x.name) });
+    for (const r of results)
+      onResult(JSON.stringify([{ type: 'tool_result', content: [{ type: 'text', text: `found ${r}` }] }]));
+    await t.find((x) => x.name === 'save_checks')!.handler({ checks }, {});
+  };
+const scanOf = (db: Db, p: string) =>
+  JSON.parse(
+    (db.prepare(`SELECT value FROM meta WHERE key = 'scan:donecheck:${p}'`).get() as { value: string }).value,
+  ) as { counts?: Record<string, number>; error?: string };
+const seen = (db: Db) =>
+  JSON.parse(
+    (db.prepare("SELECT value FROM meta WHERE key = 'donecheck:seen'").get() as { value: string }).value,
+  ) as Record<string, number>;
 
 test('a done verdict with a URL closes open tasks as done and suggested ones as dismissed', async () => {
   const db = openDb(':memory:');
   item(db, 'open', { title: 'Reply to Kim' });
   item(db, 'sugg', { status: 'suggested', text: 'from mail' });
   const calls: { prompt: string; names: string[] }[] = [];
-  const r = await doneCheck(db, 'work', NOW, stub([
-    { id: 'open', verdict: 'done', url: 'https://x.slack.com/archives/C1/p1', reason: 'I replied in the thread' },
-    { id: 'sugg', verdict: 'done', url: 'https://mail.google.com/mail/u/0/#all/abc', reason: 'Sent the file' },
-  ], calls));
+  const r = await doneCheck(
+    db,
+    'work',
+    NOW,
+    stub(
+      [
+        { id: 'open', verdict: 'done', url: 'https://x.slack.com/archives/C1/p1', reason: 'I replied in the thread' },
+        { id: 'sugg', verdict: 'done', url: 'https://mail.google.com/mail/u/0/#all/abc', reason: 'Sent the file' },
+      ],
+      calls,
+    ),
+  );
   expect(r).toEqual({ checked: 2, closed: 2, saved: 2, unsaved: 0, rejected: 0 });
   expect(calls[0].names).toEqual(['save_checks', 'task_context']);
   expect(calls[0].prompt).toContain('- open [slack] Reply to Kim');
-  expect(get(db, 'open')).toEqual({ status: 'done', text: 'Closed by the done check: I replied in the thread https://x.slack.com/archives/C1/p1', tags: 'auto-done' });
-  expect(get(db, 'sugg')).toEqual({ status: 'dismissed', text: 'from mail\n\nClosed by the done check: Sent the file https://mail.google.com/mail/u/0/#all/abc', tags: 'auto-done' });
+  expect(get(db, 'open')).toEqual({
+    status: 'done',
+    text: 'Closed by the done check: I replied in the thread https://x.slack.com/archives/C1/p1',
+    tags: 'auto-done',
+  });
+  expect(get(db, 'sugg')).toEqual({
+    status: 'dismissed',
+    text: 'from mail\n\nClosed by the done check: Sent the file https://mail.google.com/mail/u/0/#all/abc',
+    tags: 'auto-done',
+  });
 });
 
 test('unsure and open change nothing but the checked time, done without a URL keeps its old one', async () => {
   const db = openDb(':memory:');
   for (const id of ['nourl', 'unsure', 'open']) item(db, id, {});
-  await doneCheck(db, 'work', NOW, stub([
-    { id: 'nourl', verdict: 'done', reason: 'probably' },
-    { id: 'unsure', verdict: 'unsure', url: 'https://example.com' },
-    { id: 'open', verdict: 'open' },
-  ]));
+  await doneCheck(
+    db,
+    'work',
+    NOW,
+    stub([
+      { id: 'nourl', verdict: 'done', reason: 'probably' },
+      { id: 'unsure', verdict: 'unsure', url: 'https://example.com' },
+      { id: 'open', verdict: 'open' },
+    ]),
+  );
   for (const id of ['unsure', 'open']) expect(get(db, id)).toEqual({ status: 'open', text: null, tags: null });
   expect(get(db, 'nourl')).toEqual({ status: 'open', text: 'Maybe done: probably', tags: 'maybe-done' });
   expect(seen(db)).toEqual({ unsure: NOW, open: NOW });
 });
 
-test('a done verdict closes only with a URL a tool result showed exactly, the task\'s own link included', async () => {
+test("a done verdict closes only with a URL a tool result showed exactly, the task's own link included", async () => {
   const db = openDb(':memory:');
   item(db, 'made-up', {});
   item(db, 'prefix', {});
@@ -169,18 +297,38 @@ test('a done verdict closes only with a URL a tool result showed exactly, the ta
   item(db, 'own-linear', { source: 'linear', source_url: 'https://linear.app/x/issue/AIE-7' });
   item(db, 'own-shown', { source: 'linear', source_url: 'https://linear.app/x/issue/AIE-8' });
   item(db, 'action', { source: 'action', source_url: 'https://docs.google.com/document/d/notes' });
-  const r = await doneCheck(db, 'work', NOW, stub([
-    { id: 'made-up', verdict: 'done', url: 'https://x.slack.com/archives/C1/p404', reason: 'replied' },
-    { id: 'prefix', verdict: 'done', url: 'https://github.com/org/web/pull/1', reason: 'merged' },
-    { id: 'seen', verdict: 'done', url: 'https://linear.app/x/issue/AIE-1.', reason: 'issue closed' },
-    { id: 'own-slack', verdict: 'done', url: 'https://x.slack.com/archives/C1/p9', reason: 'answered' },
-    { id: 'own-gmail', verdict: 'done', url: 'https://mail.google.com/mail/u/0/#all/t1', reason: 'sent' },
-    { id: 'own-linear', verdict: 'done', url: 'https://linear.app/x/issue/AIE-7', reason: 'closed' },
-    { id: 'own-shown', verdict: 'done', url: 'https://linear.app/x/issue/AIE-8', reason: 'closed' },
-    { id: 'action', verdict: 'done', url: 'https://docs.google.com/document/d/notes', reason: 'finished the message' },
-  ], [], ['https://linear.app/x/issue/AIE-1).', 'https://github.com/org/web/pull/12', 'https://linear.app/x/issue/AIE-8', 'https://docs.google.com/document/d/notes']));
+  const r = await doneCheck(
+    db,
+    'work',
+    NOW,
+    stub(
+      [
+        { id: 'made-up', verdict: 'done', url: 'https://x.slack.com/archives/C1/p404', reason: 'replied' },
+        { id: 'prefix', verdict: 'done', url: 'https://github.com/org/web/pull/1', reason: 'merged' },
+        { id: 'seen', verdict: 'done', url: 'https://linear.app/x/issue/AIE-1.', reason: 'issue closed' },
+        { id: 'own-slack', verdict: 'done', url: 'https://x.slack.com/archives/C1/p9', reason: 'answered' },
+        { id: 'own-gmail', verdict: 'done', url: 'https://mail.google.com/mail/u/0/#all/t1', reason: 'sent' },
+        { id: 'own-linear', verdict: 'done', url: 'https://linear.app/x/issue/AIE-7', reason: 'closed' },
+        { id: 'own-shown', verdict: 'done', url: 'https://linear.app/x/issue/AIE-8', reason: 'closed' },
+        {
+          id: 'action',
+          verdict: 'done',
+          url: 'https://docs.google.com/document/d/notes',
+          reason: 'finished the message',
+        },
+      ],
+      [],
+      [
+        'https://linear.app/x/issue/AIE-1).',
+        'https://github.com/org/web/pull/12',
+        'https://linear.app/x/issue/AIE-8',
+        'https://docs.google.com/document/d/notes',
+      ],
+    ),
+  );
   expect(r).toEqual({ checked: 8, closed: 2, saved: 8, unsaved: 0, rejected: 6 });
-  for (const id of ['made-up', 'prefix', 'own-slack', 'own-gmail', 'own-linear', 'action']) expect(get(db, id)).toMatchObject({ status: 'open', tags: 'maybe-done' });
+  for (const id of ['made-up', 'prefix', 'own-slack', 'own-gmail', 'own-linear', 'action'])
+    expect(get(db, id)).toMatchObject({ status: 'open', tags: 'maybe-done' });
   expect(get(db, 'seen').status).toBe('done');
   expect(get(db, 'own-shown').status).toBe('done');
   expect(seen(db)['made-up']).toBeUndefined();
@@ -194,18 +342,33 @@ test('a rejected done verdict is counted and logged, keeps its old checked time 
   const logged: string[] = [];
   const log = console.error;
   console.error = (...a: unknown[]) => logged.push(a.join(' '));
-  const r = await doneCheck(db, 'work', NOW, stub([
-    { id: 'rejected', verdict: 'done', url: 'https://x.slack.com/archives/C1/p404', reason: 'replied' },
-    { id: 'open', verdict: 'open' },
-    { id: 'later', verdict: 'unsure' },
-  ], [], [])).finally(() => (console.error = log));
+  const r = await doneCheck(
+    db,
+    'work',
+    NOW,
+    stub(
+      [
+        { id: 'rejected', verdict: 'done', url: 'https://x.slack.com/archives/C1/p404', reason: 'replied' },
+        { id: 'open', verdict: 'open' },
+        { id: 'later', verdict: 'unsure' },
+      ],
+      [],
+      [],
+    ),
+  ).finally(() => (console.error = log));
   expect(r).toEqual({ checked: 3, closed: 0, saved: 3, unsaved: 0, rejected: 1 });
   expect(logged).toEqual(['donecheck rejected rejected: https://x.slack.com/archives/C1/p404 (replied)']);
-  expect(get(db, 'rejected')).toEqual({ status: 'open', text: 'Maybe done: replied https://x.slack.com/archives/C1/p404', tags: 'maybe-done' });
+  expect(get(db, 'rejected')).toEqual({
+    status: 'open',
+    text: 'Maybe done: replied https://x.slack.com/archives/C1/p404',
+    tags: 'maybe-done',
+  });
   expect(pickTasks(db, 'work', NOW + 60_000).map((t) => t.id)).toEqual(['rejected', 'open', 'later']);
   expect(seen(db)).toEqual({ rejected: NOW - 2 * DAY, open: NOW, later: NOW });
   expect(pickTasks(db, 'work', NOW + DAY).map((t) => t.id)).toEqual(['rejected', 'open', 'later']);
-  expect(rejectedOf(db, 'work')).toEqual({ rejected: { url: 'https://x.slack.com/archives/C1/p404', reason: 'replied', at: NOW, count: 1 } });
+  expect(rejectedOf(db, 'work')).toEqual({
+    rejected: { url: 'https://x.slack.com/archives/C1/p404', reason: 'replied', at: NOW, count: 1 },
+  });
   expect(rejectedOf(db, 'personal')).toEqual({});
   await doneCheck(db, 'work', NOW + DAY, stub([{ id: 'rejected', verdict: 'open' }], [], []));
   expect(rejectedOf(db, 'work')).toEqual({});
@@ -219,18 +382,38 @@ test('a second rejection replaces the Maybe done line and keeps the task text', 
   const log = console.error;
   console.error = () => {};
   try {
-    await doneCheck(db, 'work', NOW, stub([{ id: 'notes', verdict: 'done', url: 'https://x.slack.com/archives/C1/p1', reason: 'called' }], [], []));
-    await doneCheck(db, 'work', NOW + DAY, stub([{ id: 'notes', verdict: 'done', url: 'https://x.slack.com/archives/C1/p2', reason: 'called back' }], [], []));
+    await doneCheck(
+      db,
+      'work',
+      NOW,
+      stub([{ id: 'notes', verdict: 'done', url: 'https://x.slack.com/archives/C1/p1', reason: 'called' }], [], []),
+    );
+    await doneCheck(
+      db,
+      'work',
+      NOW + DAY,
+      stub(
+        [{ id: 'notes', verdict: 'done', url: 'https://x.slack.com/archives/C1/p2', reason: 'called back' }],
+        [],
+        [],
+      ),
+    );
   } finally {
     console.error = log;
   }
-  expect(get(db, 'notes')).toEqual({ status: 'open', text: 'Call Ola\n\nMaybe done: called back https://x.slack.com/archives/C1/p2', tags: 'work maybe-done' });
+  expect(get(db, 'notes')).toEqual({
+    status: 'open',
+    text: 'Call Ola\n\nMaybe done: called back https://x.slack.com/archives/C1/p2',
+    tags: 'work maybe-done',
+  });
 });
 
 test('a task rejected three passes in a row is marked checked, and another verdict resets the count', async () => {
   const db = openDb(':memory:');
   item(db, 'stuck', {});
-  const reject = [{ id: 'stuck', verdict: 'done' as const, url: 'https://x.slack.com/archives/C1/p404', reason: 'replied' }];
+  const reject = [
+    { id: 'stuck', verdict: 'done' as const, url: 'https://x.slack.com/archives/C1/p404', reason: 'replied' },
+  ];
   const log = console.error;
   console.error = () => {};
   try {
@@ -255,14 +438,18 @@ test('Not done drops the rejected entry, and the kept-open task is not picked or
   const db = openDb(':memory:');
   item(db, 'said', { text: 'Call Ola', tags: 'work' });
   item(db, 'other', {});
-  const reject = (id: string) => [{ id, verdict: 'done' as const, url: 'https://x.slack.com/archives/C1/p404', reason: 'replied' }];
+  const reject = (id: string) => [
+    { id, verdict: 'done' as const, url: 'https://x.slack.com/archives/C1/p404', reason: 'replied' },
+  ];
   const log = console.error;
   console.error = () => {};
   try {
     await doneCheck(db, 'work', NOW, stub([...reject('said'), { id: 'other', verdict: 'open' }], [], []));
     expect(get(db, 'said').tags).toBe('work maybe-done');
     const row = get(db, 'said');
-    applyChanges(db, [{ table: 'items', id: 'said', profile: 'work', updated_at: NOW + HOUR, fields: notDonePatch(row.tags, row.text) }]);
+    applyChanges(db, [
+      { table: 'items', id: 'said', profile: 'work', updated_at: NOW + HOUR, fields: notDonePatch(row.tags, row.text) },
+    ]);
     expect(pickTasks(db, 'work', NOW + DAY).map((t) => t.id)).not.toContain('said');
     await doneCheck(db, 'work', NOW + DAY, stub(reject('other'), [], []));
     expect(Object.keys(rejectedOf(db, 'work'))).toEqual(['other']);
@@ -272,10 +459,30 @@ test('Not done drops the rejected entry, and the kept-open task is not picked or
   }
 });
 
-test('a meeting action closes with a later meeting\'s event link from task_context', async () => {
+test("a meeting action closes with a later meeting's event link from task_context", async () => {
   const db = openDb(':memory:');
-  item(db, 'act', { title: 'Send pricing deck to Acme', source: 'action', source_url: 'https://docs.google.com/document/d/notes' });
-  const r = await doneCheck(db, 'work', NOW, stub([{ id: 'act', verdict: 'done', url: 'https://calendar.google.com/event?eid=later', reason: 'reported sent in the next sync' }], [], ['Later meeting: Pricing deck sent to Acme (Acme sync, see https://calendar.google.com/event?eid=later)']));
+  item(db, 'act', {
+    title: 'Send pricing deck to Acme',
+    source: 'action',
+    source_url: 'https://docs.google.com/document/d/notes',
+  });
+  const r = await doneCheck(
+    db,
+    'work',
+    NOW,
+    stub(
+      [
+        {
+          id: 'act',
+          verdict: 'done',
+          url: 'https://calendar.google.com/event?eid=later',
+          reason: 'reported sent in the next sync',
+        },
+      ],
+      [],
+      ['Later meeting: Pricing deck sent to Acme (Acme sync, see https://calendar.google.com/event?eid=later)'],
+    ),
+  );
   expect(r.closed).toBe(1);
   expect(get(db, 'act').status).toBe('done');
 });
@@ -285,7 +492,23 @@ test('an unassigned action from the last 30 days closes to dismissed with a late
   item(db, 'unassigned', { title: 'Create the Slack channel for prompts', source: 'action', status: 'unassigned' });
   item(db, 'stale', { source: 'action', status: 'unassigned' }, NOW - 31 * DAY);
   expect(pickTasks(db, 'work', NOW).map((t) => t.id)).toEqual(['unassigned']);
-  const r = await doneCheck(db, 'work', NOW, stub([{ id: 'unassigned', verdict: 'done', url: 'https://calendar.google.com/event?eid=later', reason: 'channel made, per the next sync' }], [], ['Later meeting: Slack channel for prompts created (see https://calendar.google.com/event?eid=later)']));
+  const r = await doneCheck(
+    db,
+    'work',
+    NOW,
+    stub(
+      [
+        {
+          id: 'unassigned',
+          verdict: 'done',
+          url: 'https://calendar.google.com/event?eid=later',
+          reason: 'channel made, per the next sync',
+        },
+      ],
+      [],
+      ['Later meeting: Slack channel for prompts created (see https://calendar.google.com/event?eid=later)'],
+    ),
+  );
   expect(r.closed).toBe(1);
   expect(get(db, 'unassigned')).toMatchObject({ status: 'dismissed', tags: 'auto-done was-unassigned' });
   expect(get(db, 'stale').status).toBe('unassigned');
@@ -295,11 +518,27 @@ test('a Slack permalink closes when an escaped tool result showed that message, 
   const db = openDb(':memory:');
   for (const id of ['bare', 'query', 'parent']) item(db, id, {});
   const reply = 'https://x.slack.com/archives/C1/p1796209452406059';
-  const r = await doneCheck(db, 'work', NOW, stub([
-    { id: 'bare', verdict: 'done', url: reply, reason: 'I enabled it' },
-    { id: 'query', verdict: 'done', url: `${reply}?thread_ts=1796202550.837169&cid=C1`, reason: 'I enabled it' },
-    { id: 'parent', verdict: 'done', url: 'https://x.slack.com/archives/C1/p1796202550837169?thread_ts=1796202550.837169&cid=C1', reason: 'I enabled it' },
-  ], [], [`Permalink: [link](${reply.replaceAll('/', '\\\\/')}?thread_ts=1796202550.837169&cid=C1)\\nMessage TS: 1796202550.837169`]));
+  const r = await doneCheck(
+    db,
+    'work',
+    NOW,
+    stub(
+      [
+        { id: 'bare', verdict: 'done', url: reply, reason: 'I enabled it' },
+        { id: 'query', verdict: 'done', url: `${reply}?thread_ts=1796202550.837169&cid=C1`, reason: 'I enabled it' },
+        {
+          id: 'parent',
+          verdict: 'done',
+          url: 'https://x.slack.com/archives/C1/p1796202550837169?thread_ts=1796202550.837169&cid=C1',
+          reason: 'I enabled it',
+        },
+      ],
+      [],
+      [
+        `Permalink: [link](${reply.replaceAll('/', '\\\\/')}?thread_ts=1796202550.837169&cid=C1)\\nMessage TS: 1796202550.837169`,
+      ],
+    ),
+  );
   expect(r.closed).toBe(2);
   expect(get(db, 'bare').status).toBe('done');
   expect(get(db, 'query').status).toBe('done');
@@ -311,11 +550,20 @@ test('a Gmail thread link closes when a tool result named its thread id', async 
   item(db, 'sent', {});
   item(db, 'unseen', {});
   item(db, 'part', {});
-  const r = await doneCheck(db, 'work', NOW, stub([
-    { id: 'sent', verdict: 'done', url: 'https://mail.google.com/mail/u/0/#all/19abc', reason: 'sent the deck' },
-    { id: 'unseen', verdict: 'done', url: 'https://mail.google.com/mail/u/0/#all/19zzz', reason: 'replied' },
-    { id: 'part', verdict: 'done', url: 'https://mail.google.com/mail/u/0/#all/19ab', reason: 'replied' },
-  ], [], ['{"threadId":"19abc","subject":"Deck"}']));
+  const r = await doneCheck(
+    db,
+    'work',
+    NOW,
+    stub(
+      [
+        { id: 'sent', verdict: 'done', url: 'https://mail.google.com/mail/u/0/#all/19abc', reason: 'sent the deck' },
+        { id: 'unseen', verdict: 'done', url: 'https://mail.google.com/mail/u/0/#all/19zzz', reason: 'replied' },
+        { id: 'part', verdict: 'done', url: 'https://mail.google.com/mail/u/0/#all/19ab', reason: 'replied' },
+      ],
+      [],
+      ['{"threadId":"19abc","subject":"Deck"}'],
+    ),
+  );
   expect(r.closed).toBe(1);
   expect(get(db, 'sent').status).toBe('done');
   for (const id of ['unseen', 'part']) expect(get(db, id).status).toBe('open');
@@ -323,7 +571,14 @@ test('a Gmail thread link closes when a tool result named its thread id', async 
 
 test('shipped PR tasks close with no model call', async () => {
   const db = openDb(':memory:');
-  db.prepare('INSERT INTO shipped_prs (profile, id, title, repo, url, at) VALUES (?, ?, ?, ?, ?, ?)').run('work', 'p1', 'Add the gateway', 'org/api', 'https://github.com/org/api/pull/41', NOW - DAY);
+  db.prepare('INSERT INTO shipped_prs (profile, id, title, repo, url, at) VALUES (?, ?, ?, ?, ?, ?)').run(
+    'work',
+    'p1',
+    'Add the gateway',
+    'org/api',
+    'https://github.com/org/api/pull/41',
+    NOW - DAY,
+  );
   item(db, 'pr', { source_url: 'https://github.com/org/api/pull/41' });
   const calls: { prompt: string; names: string[] }[] = [];
   expect(await doneCheck(db, 'work', NOW, stub([], calls))).toEqual({ checked: 1, closed: 1, saved: 0, unsaved: 0 });
@@ -345,12 +600,29 @@ test('saves in batches merged by id and keeps what came in when the pass ends wi
   const db = openDb(':memory:');
   for (let i = 0; i < 25; i++) item(db, `t${i}`, {});
   const answers: string[] = [];
-  const model = async (_p: string, tools: unknown, done: () => boolean, _profile: unknown, onResult: (text: string) => void) => {
+  const model = async (
+    _p: string,
+    tools: unknown,
+    done: () => boolean,
+    _profile: unknown,
+    onResult: (text: string) => void,
+  ) => {
     const save = (tools as Tools).find((x) => x.name === 'save_checks')!;
     onResult('found https://x.slack.com/archives/C1/p1');
-    const batch = (from: number, to: number, verdict: Verdict['verdict']) => Array.from({ length: to - from }, (_, i) => ({ id: `t${from + i}`, verdict, url: 'https://x.slack.com/archives/C1/p1', reason: 'replied' }));
-    const r1 = await save.handler({ checks: [...batch(0, 5, 'open'), { id: 'stray', verdict: 'done', url: 'https://x.slack.com/archives/C1/p1' }] }, {}) as { content: { text: string }[] };
-    const r2 = await save.handler({ checks: [...batch(0, 2, 'done'), ...batch(5, 10, 'open')] }, {}) as { content: { text: string }[] };
+    const batch = (from: number, to: number, verdict: Verdict['verdict']) =>
+      Array.from({ length: to - from }, (_, i) => ({
+        id: `t${from + i}`,
+        verdict,
+        url: 'https://x.slack.com/archives/C1/p1',
+        reason: 'replied',
+      }));
+    const r1 = (await save.handler(
+      { checks: [...batch(0, 5, 'open'), { id: 'stray', verdict: 'done', url: 'https://x.slack.com/archives/C1/p1' }] },
+      {},
+    )) as { content: { text: string }[] };
+    const r2 = (await save.handler({ checks: [...batch(0, 2, 'done'), ...batch(5, 10, 'open')] }, {})) as {
+      content: { text: string }[];
+    };
     answers.push(r1.content[0].text, r2.content[0].text);
     expect(done()).toBe(false);
   };
@@ -369,7 +641,12 @@ test('a pass that throws saves what came in and rethrows', async () => {
   let err = '';
   await doneCheck(db, 'work', NOW, async (_p, tools, _d, _pr, onResult) => {
     onResult('https://x.slack.com/archives/C1/p1');
-    await (tools as unknown as Tools).find((x) => x.name === 'save_checks')!.handler({ checks: [{ id: 'a', verdict: 'done', url: 'https://x.slack.com/archives/C1/p1', reason: 'done' }] }, {});
+    await (tools as unknown as Tools)
+      .find((x) => x.name === 'save_checks')!
+      .handler(
+        { checks: [{ id: 'a', verdict: 'done', url: 'https://x.slack.com/archives/C1/p1', reason: 'done' }] },
+        {},
+      );
     throw new Error('max turns');
   }).catch((e: Error) => (err = e.message));
   expect(err).toBe('max turns');
@@ -406,7 +683,9 @@ test('a failed run is recorded and not retried within the hour', async () => {
   const db = openDb(':memory:');
   item(db, 'a', {});
   let runs = 0;
-  const fail = async () => { runs++; };
+  const fail = async () => {
+    runs++;
+  };
   await runDoneChecks(db, NOW, fail, async (_db, p) => p === 'personal');
   await runDoneChecks(db, NOW + 60_000, fail, async (_db, p) => p === 'personal');
   expect(runs).toBe(1);
@@ -417,7 +696,9 @@ test('a failed run is retried once, at least an hour later', async () => {
   const db = openDb(':memory:');
   item(db, 'a', {});
   let runs = 0;
-  const fail = async () => { runs++; };
+  const fail = async () => {
+    runs++;
+  };
   const ok = stub([{ id: 'a', verdict: 'open' }]);
   const onlyWork = async (_db: unknown, p: string) => p === 'personal';
   expect(await runDoneChecks(db, NOW, fail, onlyWork)).toEqual(['work']);
@@ -434,19 +715,34 @@ test('a pass cut off by a hub restart counts as failed at its start and is retri
   const key = 'donecheck:work:2026-12-02';
   const onlyWork = async (_db: unknown, p: string) => p === 'personal';
   db.prepare('INSERT INTO meta (key, value) VALUES (?, ?)').run(key, JSON.stringify({ tries: 1, started: NOW }));
-  expect(doneCheckTries(JSON.stringify({ tries: 1, started: NOW }), NOW + 10 * 60_000, NOW - HOUR)).toEqual({ tries: 1, started: NOW });
-  expect(doneCheckTries(JSON.stringify({ tries: 1, started: NOW }), NOW + 31 * 60_000, NOW - HOUR)).toEqual({ tries: 1, started: NOW, failed: NOW });
+  expect(doneCheckTries(JSON.stringify({ tries: 1, started: NOW }), NOW + 10 * 60_000, NOW - HOUR)).toEqual({
+    tries: 1,
+    started: NOW,
+  });
+  expect(doneCheckTries(JSON.stringify({ tries: 1, started: NOW }), NOW + 31 * 60_000, NOW - HOUR)).toEqual({
+    tries: 1,
+    started: NOW,
+    failed: NOW,
+  });
   expect(doneCheckTries(JSON.stringify({ tries: 1, started: NOW }), NOW + 60_000, NOW + 30_000)?.failed).toBe(NOW);
-  expect(await runDoneChecks(db, NOW + 30 * 60_000, stub([{ id: 'a', verdict: 'open' }]), onlyWork, NOW + 60_000)).toEqual([]);
-  expect(await runDoneChecks(db, NOW + HOUR, stub([{ id: 'a', verdict: 'open' }]), onlyWork, NOW + 60_000)).toEqual(['work']);
-  expect(JSON.parse((db.prepare('SELECT value FROM meta WHERE key = ?').get(key) as { value: string }).value)).toEqual({ tries: 2 });
+  expect(
+    await runDoneChecks(db, NOW + 30 * 60_000, stub([{ id: 'a', verdict: 'open' }]), onlyWork, NOW + 60_000),
+  ).toEqual([]);
+  expect(await runDoneChecks(db, NOW + HOUR, stub([{ id: 'a', verdict: 'open' }]), onlyWork, NOW + 60_000)).toEqual([
+    'work',
+  ]);
+  expect(JSON.parse((db.prepare('SELECT value FROM meta WHERE key = ?').get(key) as { value: string }).value)).toEqual({
+    tries: 2,
+  });
 });
 
 test('no more than two tries a day', async () => {
   const db = openDb(':memory:');
   item(db, 'a', {});
   let runs = 0;
-  const fail = async () => { runs++; };
+  const fail = async () => {
+    runs++;
+  };
   const onlyWork = async (_db: unknown, p: string) => p === 'personal';
   await runDoneChecks(db, NOW, fail, onlyWork);
   await runDoneChecks(db, NOW + 61 * 60_000, fail, onlyWork);
@@ -459,7 +755,10 @@ test('a failed pass that saved verdicts is not retried', async () => {
   item(db, 'a', {});
   item(db, 'b', {});
   const save = stub([{ id: 'a', verdict: 'open' }]);
-  const partial: typeof save = async (...args) => { await save(...args); throw new Error('limit'); };
+  const partial: typeof save = async (...args) => {
+    await save(...args);
+    throw new Error('limit');
+  };
   const onlyWork = async (_db: unknown, p: string) => p === 'personal';
   expect(await runDoneChecks(db, NOW, partial, onlyWork)).toEqual(['work']);
   expect(scanOf(db, 'work').error).toBe('limit');
@@ -471,7 +770,8 @@ test('one profile failing does not hide the other', async () => {
   item(db, 'a', {});
   item(db, 'b', {}, OLD, 'personal');
   const ok = stub([{ id: 'b', verdict: 'open' }]);
-  const model: typeof ok = (prompt, tools, done, profile, onResult) => (profile === 'work' ? Promise.reject(new Error('boom')) : ok(prompt, tools, done, profile, onResult));
+  const model: typeof ok = (prompt, tools, done, profile, onResult) =>
+    profile === 'work' ? Promise.reject(new Error('boom')) : ok(prompt, tools, done, profile, onResult);
   expect(await runDoneChecks(db, NOW, model, async () => false)).toEqual(['work', 'personal']);
   expect(scanOf(db, 'work').error).toBe('boom');
   expect(scanOf(db, 'personal').error).toBeUndefined();
@@ -519,25 +819,44 @@ test('a profile with no connected sources skips the model pass', async () => {
   item(db, 'a', {});
   let called = false;
   const model = Object.assign(async () => void (called = true), { servers: async () => ['claude_ai_Google_Calendar'] });
-  expect(await doneCheck(db, 'work', NOW, model)).toEqual({ checked: 1, closed: 0, saved: 0, unsaved: 1, connectors: 0 });
+  expect(await doneCheck(db, 'work', NOW, model)).toEqual({
+    checked: 1,
+    closed: 0,
+    saved: 0,
+    unsaved: 1,
+    connectors: 0,
+  });
   expect(called).toBe(false);
 });
 
-test('Check now runs one profile, records its scan, counts as the day\'s try and refuses at the usage limit', async () => {
+test("Check now runs one profile, records its scan, counts as the day's try and refuses at the usage limit", async () => {
   const db = openDb(':memory:');
   item(db, 'a', {});
   const calls: { prompt: string; names: string[] }[] = [];
   let limit = false;
-  const routes = scanRoutes({ 'donecheck:work': doneCheckScan('work', stub([{ id: 'a', verdict: 'open' }], calls), async () => limit) });
+  const routes = scanRoutes({
+    'donecheck:work': doneCheckScan('work', stub([{ id: 'a', verdict: 'open' }], calls), async () => limit),
+  });
   const call = async () => {
     const res = new Reply();
-    await routes['POST /scan']({ req: new Request('http://x'), res, url: new URL('http://x/scan?name=donecheck:work'), device: 'd', getDb: () => db });
+    await routes['POST /scan']({
+      req: new Request('http://x'),
+      res,
+      url: new URL('http://x/scan?name=donecheck:work'),
+      device: 'd',
+      getDb: () => db,
+    });
     const r = await res.response;
     return { status: r.status, body: await r.json() };
   };
-  expect(await call()).toEqual({ status: 200, body: { counts: { checked: 1, closed: 0, saved: 1, unsaved: 0, rejected: 0 } } });
+  expect(await call()).toEqual({
+    status: 200,
+    body: { counts: { checked: 1, closed: 0, saved: 1, unsaved: 0, rejected: 0 } },
+  });
   expect(scanOf(db, 'work').counts?.saved).toBe(1);
-  expect(db.prepare("SELECT value FROM meta WHERE key LIKE 'donecheck:work:%'").all()).toEqual([{ value: '{"tries":1}' }]);
+  expect(db.prepare("SELECT value FROM meta WHERE key LIKE 'donecheck:work:%'").all()).toEqual([
+    { value: '{"tries":1}' },
+  ]);
   limit = true;
   expect((await call()).status).toBe(409);
   expect(calls.length).toBe(1);
@@ -545,23 +864,51 @@ test('Check now runs one profile, records its scan, counts as the day\'s try and
 
 test('a dry run answers every verdict and leaves the db unchanged', async () => {
   const db = openDb(':memory:');
-  db.prepare('INSERT INTO shipped_prs (profile, id, title, repo, url, at) VALUES (?, ?, ?, ?, ?, ?)').run('work', 'p1', 'Add the gateway', 'org/api', 'https://github.com/org/api/pull/41', NOW - DAY);
+  db.prepare('INSERT INTO shipped_prs (profile, id, title, repo, url, at) VALUES (?, ?, ?, ?, ?, ?)').run(
+    'work',
+    'p1',
+    'Add the gateway',
+    'org/api',
+    'https://github.com/org/api/pull/41',
+    NOW - DAY,
+  );
   item(db, 'pr', { source_url: 'https://github.com/org/api/pull/41' });
   item(db, 'shown', {});
   item(db, 'madeup', {});
   item(db, 'silent', {});
-  const dump = () => JSON.stringify([db.prepare('SELECT * FROM items ORDER BY id').all(), db.prepare('SELECT * FROM meta ORDER BY key').all()]);
+  const dump = () =>
+    JSON.stringify([
+      db.prepare('SELECT * FROM items ORDER BY id').all(),
+      db.prepare('SELECT * FROM meta ORDER BY key').all(),
+    ]);
   const before = dump();
-  const model = stub([
-    { id: 'shown', verdict: 'done', url: 'https://x.slack.com/archives/C1/p1', reason: 'Replied' },
-    { id: 'madeup', verdict: 'done', url: 'https://x.slack.com/archives/C1/p9', reason: 'Guess' },
-  ], [], ['https://x.slack.com/archives/C1/p1']);
+  const model = stub(
+    [
+      { id: 'shown', verdict: 'done', url: 'https://x.slack.com/archives/C1/p1', reason: 'Replied' },
+      { id: 'madeup', verdict: 'done', url: 'https://x.slack.com/archives/C1/p9', reason: 'Guess' },
+    ],
+    [],
+    ['https://x.slack.com/archives/C1/p1'],
+  );
   const routes = scanRoutes({ 'donecheck:work': doneCheckScan('work', model, async () => false) });
   const res = new Reply();
-  await routes['POST /scan']({ req: new Request('http://x'), res, url: new URL('http://x/scan?name=donecheck:work&dry=1'), device: 'd', getDb: () => db });
+  await routes['POST /scan']({
+    req: new Request('http://x'),
+    res,
+    url: new URL('http://x/scan?name=donecheck:work&dry=1'),
+    device: 'd',
+    getDb: () => db,
+  });
   const r = await res.response;
-  const { dry } = (await r.json()) as { dry: { closed: number; rows: { id: string; verdict: string; kept: boolean }[] } };
+  const { dry } = (await r.json()) as {
+    dry: { closed: number; rows: { id: string; verdict: string; kept: boolean }[] };
+  };
   expect(dump()).toBe(before);
   expect(dry.closed).toBe(2);
-  expect(dry.rows.map((x) => [x.id, x.verdict, x.kept]).sort()).toEqual([['madeup', 'done', false], ['pr', 'done', true], ['shown', 'done', true], ['silent', 'unsaved', false]]);
+  expect(dry.rows.map((x) => [x.id, x.verdict, x.kept]).sort()).toEqual([
+    ['madeup', 'done', false],
+    ['pr', 'done', true],
+    ['shown', 'done', true],
+    ['silent', 'unsaved', false],
+  ]);
 });

@@ -2,7 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
 import { stubGlobal } from '../../../testing';
 
 const data = new Map<string, string>();
-stubGlobal('localStorage', { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v) });
+stubGlobal('localStorage', {
+  getItem: (k: string) => data.get(k) ?? null,
+  setItem: (k: string, v: string) => void data.set(k, v),
+});
 stubGlobal('document', { title: '', hidden: false, addEventListener: () => {} });
 const send = vi.fn();
 const prompt = vi.fn();
@@ -19,7 +22,10 @@ const options = [
 const models = (...values: string[]) => values.map((value) => ({ value, displayName: value }));
 
 describe('start model', () => {
-  beforeEach(() => { data.clear(); appSettings.patch({ providers: [...options], defaultProvider: 'claude' }); });
+  beforeEach(() => {
+    data.clear();
+    appSettings.patch({ providers: [...options], defaultProvider: 'claude' });
+  });
 
   it('shares one model set between Claude and OpenRouter', () => {
     expect(modelGroup('openrouter', [...options])).toBe('claude');
@@ -48,7 +54,9 @@ describe('start model', () => {
 
   it('starts on the default provider while it is enabled, else the first enabled one', () => {
     expect(startProvider('codex', [...options])).toBe('codex');
-    expect(startProvider('codex', [{ ...options[0], enabled: false }, options[1], { ...options[2], enabled: false }])).toBe('openrouter');
+    expect(
+      startProvider('codex', [{ ...options[0], enabled: false }, options[1], { ...options[2], enabled: false }]),
+    ).toBe('openrouter');
     expect(startProvider('codex', [])).toBe('codex');
   });
 });

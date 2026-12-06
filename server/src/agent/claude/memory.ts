@@ -8,9 +8,13 @@ const accountDirs = (dirs: Array<string | undefined>) => [...new Set(dirs.filter
 const ACCOUNTS = () => [CLAUDE_DIR, configDir('alt'), configDir('alt2')];
 
 // The files Claude reads as instructions: the repo's CLAUDE.md, then each account's own.
-export const claudeInstructionFiles = (cwd: string, dirs = ACCOUNTS()) => [path.join(cwd, 'CLAUDE.md'), ...accountDirs(dirs).map((d) => path.join(d, 'CLAUDE.md'))];
+export const claudeInstructionFiles = (cwd: string, dirs = ACCOUNTS()) => [
+  path.join(cwd, 'CLAUDE.md'),
+  ...accountDirs(dirs).map((d) => path.join(d, 'CLAUDE.md')),
+];
 
-const memoryDir = (account: string, cwd: string) => path.join(account, 'projects', cwd.replace(/[^a-zA-Z0-9]/g, '-'), 'memory');
+const memoryDir = (account: string, cwd: string) =>
+  path.join(account, 'projects', cwd.replace(/[^a-zA-Z0-9]/g, '-'), 'memory');
 
 // The folders chatMemory reads memory files from, where a removed memory file may be restored.
 export const memoryDirs = (cwd: string, dirs = ACCOUNTS()) => accountDirs(dirs).map((d) => memoryDir(d, cwd));
@@ -20,7 +24,9 @@ export async function chatMemory(cwd: string, dirs = ACCOUNTS()): Promise<Memory
   const files = [path.join(cwd, 'CLAUDE.md')];
   for (const dir of accountDirs(dirs)) {
     const mem = memoryDir(dir, cwd);
-    const names = (await readdir(mem).catch(() => [])).filter((n) => n.endsWith('.md')).sort((a, b) => Number(b === 'MEMORY.md') - Number(a === 'MEMORY.md') || a.localeCompare(b));
+    const names = (await readdir(mem).catch(() => []))
+      .filter((n) => n.endsWith('.md'))
+      .sort((a, b) => Number(b === 'MEMORY.md') - Number(a === 'MEMORY.md') || a.localeCompare(b));
     files.push(path.join(dir, 'CLAUDE.md'), ...names.map((n) => path.join(mem, n)));
   }
   return readMemory(files);

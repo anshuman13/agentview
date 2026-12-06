@@ -33,18 +33,31 @@ describe('data_write', () => {
   });
   test('refuses to change a job that has a repo, and still changes one without', async () => {
     const cwd = '/tmp';
-    hub.rows.mockResolvedValue([{ id: 'a', profile: profileOf(cwd), repo: '/r' }, { id: 'b', profile: profileOf(cwd), repo: null }]);
-    expect(await dataWriteTool.handler({ table: 'jobs', id: 'a', fields: { prompt: 'x' } }, { cwd } as never)).toBe('A job with a repo is changed on the job page only.');
-    expect(await dataWriteTool.handler({ table: 'jobs', id: 'b', fields: { prompt: 'x' } }, { cwd } as never)).toMatch(/Updated jobs/);
+    hub.rows.mockResolvedValue([
+      { id: 'a', profile: profileOf(cwd), repo: '/r' },
+      { id: 'b', profile: profileOf(cwd), repo: null },
+    ]);
+    expect(await dataWriteTool.handler({ table: 'jobs', id: 'a', fields: { prompt: 'x' } }, { cwd } as never)).toBe(
+      'A job with a repo is changed on the job page only.',
+    );
+    expect(await dataWriteTool.handler({ table: 'jobs', id: 'b', fields: { prompt: 'x' } }, { cwd } as never)).toMatch(
+      /Updated jobs/,
+    );
   });
   test('tags an item a chat creates with that chat, keeps a passed source and leaves updates alone', async () => {
     const cwd = '/tmp';
     const pushed = () => hub.push.mock.calls.at(-1)![0][0].fields;
     await dataWriteTool.handler({ table: 'items', fields: { title: 'a' } }, { cwd, chatId: 's1' } as never);
     expect(pushed()).toMatchObject({ source: 'chat', source_url: '/?session=s1' });
-    await dataWriteTool.handler({ table: 'items', fields: { title: 'b', source: 'slack' } }, { cwd, chatId: 's1' } as never);
+    await dataWriteTool.handler({ table: 'items', fields: { title: 'b', source: 'slack' } }, {
+      cwd,
+      chatId: 's1',
+    } as never);
     expect(pushed()).toEqual({ title: 'b', source: 'slack' });
-    await dataWriteTool.handler({ table: 'items', fields: { title: 'e', source_url: 'https://x.test' } }, { cwd, chatId: 's1' } as never);
+    await dataWriteTool.handler({ table: 'items', fields: { title: 'e', source_url: 'https://x.test' } }, {
+      cwd,
+      chatId: 's1',
+    } as never);
     expect(pushed()).toEqual({ title: 'e', source_url: 'https://x.test' });
     await dataWriteTool.handler({ table: 'items', fields: { title: 'c' } }, { cwd, chatId: null } as never);
     expect(pushed()).toEqual({ title: 'c' });
@@ -58,16 +71,41 @@ describe('data_write', () => {
     const p = profileOf(cwd);
     hub.rows.mockResolvedValue([
       { id: 'o', profile: p, status: 'open', title: 'Review the quarterly budget draft', updated_at: now },
-      { id: 'd', profile: p, status: 'dismissed', title: 'Book flights to Bergen conference', updated_at: now - 86_400_000 },
-      { id: 'x', profile: p, status: 'done', title: 'Renew passport application form', updated_at: now - 40 * 86_400_000 },
-      { id: 'u', profile: p, status: 'unassigned', title: 'Create the Slack channel for prompts', updated_at: now - 40 * 86_400_000 },
+      {
+        id: 'd',
+        profile: p,
+        status: 'dismissed',
+        title: 'Book flights to Bergen conference',
+        updated_at: now - 86_400_000,
+      },
+      {
+        id: 'x',
+        profile: p,
+        status: 'done',
+        title: 'Renew passport application form',
+        updated_at: now - 40 * 86_400_000,
+      },
+      {
+        id: 'u',
+        profile: p,
+        status: 'unassigned',
+        title: 'Create the Slack channel for prompts',
+        updated_at: now - 40 * 86_400_000,
+      },
       { id: 't', profile: p, status: 'open', title: null, text: 'Send the deck\nto Ada', updated_at: now },
     ]);
     hub.push.mockClear();
-    const write = (fields: Record<string, string>) => dataWriteTool.handler({ table: 'items', fields }, { cwd } as never);
-    expect(await write({ title: 'review quarterly budget draft' })).toBe('Already tracked: Review the quarterly budget draft [o] (open)');
-    expect(await write({ title: 'Book flights for the Bergen conference', status: 'suggested' })).toBe('Already tracked: Book flights to Bergen conference [d] (dismissed)');
-    expect(await write({ title: 'Create Slack channel for prompts' })).toBe('Already tracked: Create the Slack channel for prompts [u] (unassigned)');
+    const write = (fields: Record<string, string>) =>
+      dataWriteTool.handler({ table: 'items', fields }, { cwd } as never);
+    expect(await write({ title: 'review quarterly budget draft' })).toBe(
+      'Already tracked: Review the quarterly budget draft [o] (open)',
+    );
+    expect(await write({ title: 'Book flights for the Bergen conference', status: 'suggested' })).toBe(
+      'Already tracked: Book flights to Bergen conference [d] (dismissed)',
+    );
+    expect(await write({ title: 'Create Slack channel for prompts' })).toBe(
+      'Already tracked: Create the Slack channel for prompts [u] (unassigned)',
+    );
     expect(await write({ title: 'Send the deck' })).toBe('Already tracked: Send the deck [t] (open)');
     expect(hub.push).not.toHaveBeenCalled();
     expect(await write({ title: 'Renew passport application form' })).toMatch(/^Created items/);
@@ -75,6 +113,11 @@ describe('data_write', () => {
     expect(hub.push).toHaveBeenCalledTimes(2);
   });
   test('refuses job writes from an unattended chat', async () => {
-    expect(await dataWriteTool.handler({ table: 'jobs', fields: { prompt: 'x', tools: 'browser' } }, { cwd: '/tmp', unattended: true } as never)).toBe('An unattended chat cannot create or change jobs.');
+    expect(
+      await dataWriteTool.handler({ table: 'jobs', fields: { prompt: 'x', tools: 'browser' } }, {
+        cwd: '/tmp',
+        unattended: true,
+      } as never),
+    ).toBe('An unattended chat cannot create or change jobs.');
   });
 });

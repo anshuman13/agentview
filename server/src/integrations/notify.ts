@@ -12,8 +12,12 @@ const OBSERVE = path.join(os.homedir(), '.agentview/observe.json');
 export const APP = `http://localhost:${process.env.AGENTVIEW_PORT ?? process.env.PORT ?? 7777}`;
 
 function detail(m: ServerMessage) {
-  if (m.type === 'pending') return m.request.kind === 'question' ? m.request.questions[0]?.question ?? 'The agent has a question' : m.request.title;
-  if (m.type === 'event' && m.event.kind === 'result') return stripRound(m.event.text).trim().split('\n')[0] || 'Turn ended';
+  if (m.type === 'pending')
+    return m.request.kind === 'question'
+      ? (m.request.questions[0]?.question ?? 'The agent has a question')
+      : m.request.title;
+  if (m.type === 'event' && m.event.kind === 'result')
+    return stripRound(m.event.text).trim().split('\n')[0] || 'Turn ended';
   return null;
 }
 
@@ -55,10 +59,15 @@ export const STALL_MS = 10 * 60_000;
 export const BUILD_STALL_MS = 8 * 60_000;
 
 // A chat counts as running for the stall watch while its turn runs or a request waits for the user.
-export const watched = (s: { session: { running: boolean }; pending: unknown[] }) => s.session.running || s.pending.length > 0;
+export const watched = (s: { session: { running: boolean }; pending: unknown[] }) =>
+  s.session.running || s.pending.length > 0;
 
 // Running chats that send nothing for a while are reported once; the mark goes at their next message.
-export function stallWatch(onStall: (id: string) => void, every = 60_000, limit: (id: string) => number = () => STALL_MS) {
+export function stallWatch(
+  onStall: (id: string) => void,
+  every = 60_000,
+  limit: (id: string) => number = () => STALL_MS,
+) {
   const at = new Map<string, number>();
   const stalled = new Set<string>();
   setInterval(() => {
@@ -82,7 +91,11 @@ export function stallWatch(onStall: (id: string) => void, every = 60_000, limit:
 export type OpenTool = { name: string; since: number };
 
 // The alert body for a quiet chat: a pending request first, then an open tool call, else plain silence.
-export function stallReason(chat: Pick<LiveChat, 'ask'> & { openTool?: OpenTool }, lastEvent: number, now = Date.now()) {
+export function stallReason(
+  chat: Pick<LiveChat, 'ask'> & { openTool?: OpenTool },
+  lastEvent: number,
+  now = Date.now(),
+) {
   const minutes = (since: number) => Math.floor((now - since) / 60_000);
   if (chat.ask) return `Waiting for your approval: ${chat.ask}`;
   if (chat.openTool) return `Running ${chat.openTool.name} for ${minutes(chat.openTool.since)} minutes`;
@@ -90,16 +103,29 @@ export function stallReason(chat: Pick<LiveChat, 'ask'> & { openTool?: OpenTool 
 }
 
 // The push body for a quiet chat. A quiet build step is stopped and retried, unless it waits for the user's approval.
-export function stallBody(chat: Pick<LiveChat, 'ask' | 'lastActive'>, openTool: OpenTool | undefined, build?: { stalled(): void }) {
+export function stallBody(
+  chat: Pick<LiveChat, 'ask' | 'lastActive'>,
+  openTool: OpenTool | undefined,
+  build?: { stalled(): void },
+) {
   const retry = !!build && !chat.ask;
   if (retry) build.stalled();
-  return stallReason({ ask: chat.ask, openTool }, chat.lastActive) + (retry ? '; the build step was stopped and is retried' : '');
+  return (
+    stallReason({ ask: chat.ask, openTool }, chat.lastActive) +
+    (retry ? '; the build step was stopped and is retried' : '')
+  );
 }
 
 // Same rule as notifyAway: no alert while someone watches the chat, no ntfy push while the desktop is active.
 export function notifyStall(chat: LiveChat, body: string, viewers: number, desktopActive: boolean) {
   if (viewers > 0) return;
-  post(`${providerLabel(chat.provider)} is quiet in ${path.basename(chat.cwd)}`, chat.title, body, `${APP}/?chat=${chat.id}`, !desktopActive);
+  post(
+    `${providerLabel(chat.provider)} is quiet in ${path.basename(chat.cwd)}`,
+    chat.title,
+    body,
+    `${APP}/?chat=${chat.id}`,
+    !desktopActive,
+  );
 }
 
 // A topic name on ntfy.sh or a full URL, from the environment or the ntfy key in observe.json. Off without either.
@@ -121,7 +147,12 @@ const header = (s: string) => (/^[\x20-\x7e]*$/.test(s) ? s : `=?UTF-8?B?${Buffe
 export async function pushNtfy(title: string, subtitle: string, body: string, url: string, actions = '') {
   const to = await ntfyUrl();
   if (!to) return false;
-  return fetch(to, { method: 'POST', headers: { Title: header(title), ...(url ? { Click: url } : {}), ...(actions ? { Actions: header(actions) } : {}) }, body: [subtitle, body].filter(Boolean).join('\n'), signal: AbortSignal.timeout(10_000) })
+  return fetch(to, {
+    method: 'POST',
+    headers: { Title: header(title), ...(url ? { Click: url } : {}), ...(actions ? { Actions: header(actions) } : {}) },
+    body: [subtitle, body].filter(Boolean).join('\n'),
+    signal: AbortSignal.timeout(10_000),
+  })
     .then((r) => r.ok)
     .catch(() => false);
 }

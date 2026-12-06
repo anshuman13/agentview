@@ -9,7 +9,8 @@ const KEY = 'agentview.transcriptWidth';
 export const transcriptWidth = createStore<TranscriptWidth>(stored<TranscriptWidth>(KEY, 'narrow'));
 
 function apply(w: TranscriptWidth) {
-  if (typeof document !== 'undefined') document.documentElement?.style?.setProperty?.('--tr-width', w === 'wide' ? '140ch' : '90ch');
+  if (typeof document !== 'undefined')
+    document.documentElement?.style?.setProperty?.('--tr-width', w === 'wide' ? '140ch' : '90ch');
 }
 apply(transcriptWidth.get());
 

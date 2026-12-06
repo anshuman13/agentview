@@ -6,7 +6,14 @@ import { shortDate } from '../../codex/wiki/shared';
 import { MEMORY_FILE } from '../transcript/rows/steps';
 import { isMemoryIndex } from '../transcript/rows/workFold';
 
-export type MemoryFile = { path: string; name: string; description: string; text: string; editable?: boolean; at: number };
+export type MemoryFile = {
+  path: string;
+  name: string;
+  description: string;
+  text: string;
+  editable?: boolean;
+  at: number;
+};
 
 export type MemoryMark = { mark: 'Conflicts' | 'In wiki' | 'Stale'; claim: string };
 
@@ -15,7 +22,9 @@ export type MemoryMark = { mark: 'Conflicts' | 'In wiki' | 'Stale'; claim: strin
 export function memoryMark(file: MemoryFile, facts: Fact[], profile: Profile, now: number): MemoryMark | null {
   if (!MEMORY_FILE.test(file.path) || isMemoryIndex(file.path)) return null;
   const texts = [file.description, file.text].filter(Boolean);
-  const rejected = facts.filter((f) => !f.deleted && f.state === 'rejected' && f.profile === profile && !f.page_id).map((f) => ({ text: f.text ?? '' }));
+  const rejected = facts
+    .filter((f) => !f.deleted && f.state === 'rejected' && f.profile === profile && !f.page_id)
+    .map((f) => ({ text: f.text ?? '' }));
   for (const t of texts) {
     const hit = similarClaim(t, rejected);
     if (hit) return { mark: 'Conflicts', claim: hit.text };
@@ -26,7 +35,6 @@ export function memoryMark(file: MemoryFile, facts: Fact[], profile: Profile, no
   }
   return file.at > 0 && now - file.at > RETIRE_AFTER ? { mark: 'Stale', claim: '' } : null;
 }
-
 
 // The mark's long form under the file's source line.
 export function markLine(m: MemoryMark, at: number) {

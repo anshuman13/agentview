@@ -12,10 +12,13 @@ function load(force = false) {
   const base = apiBase();
   if (!force && loadedFor === base) return;
   loadedFor = base;
-  fetchMcpGroups().then((g) => {
-    if (base !== apiBase() || !g || typeof g !== 'object') return;
-    groups.set(g);
-  }, () => void (loadedFor === base && (loadedFor = null)));
+  fetchMcpGroups().then(
+    (g) => {
+      if (base !== apiBase() || !g || typeof g !== 'object') return;
+      groups.set(g);
+    },
+    () => void (loadedFor === base && (loadedFor = null)),
+  );
 }
 
 if (typeof window !== 'undefined') window.addEventListener('agentview:mcp-groups', () => load(true));
@@ -29,4 +32,8 @@ export function useMcpHidden() {
 }
 
 // The chat's MCP servers minus the ones hidden on the MCP page.
-export const useShownMcp = () => shownMcp(useStore((s) => s.session.mcp), useMcpHidden());
+export const useShownMcp = () =>
+  shownMcp(
+    useStore((s) => s.session.mcp),
+    useMcpHidden(),
+  );

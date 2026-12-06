@@ -25,7 +25,10 @@ describe('spawn links', () => {
     await spawned.linkSpawned('b', 'p', 1);
     await spawned.linkSpawned('b', 'q', 3);
     await spawned.linkSpawned('s', 's', 4);
-    expect(await spawned.listSpawned()).toEqual({ b: { parent: 'p', kind: 'build', at: 1 }, c: { parent: 'p', kind: 'build', at: 2 } });
+    expect(await spawned.listSpawned()).toEqual({
+      b: { parent: 'p', kind: 'build', at: 1 },
+      c: { parent: 'p', kind: 'build', at: 2 },
+    });
     expect(await spawned.spawnedOf('p')).toEqual(['b', 'c']);
     expect(await spawned.spawnedOf('q')).toEqual([]);
     expect(JSON.parse(fs.readFileSync(path.join(home, '.agentview', 'spawned.json'), 'utf8')).b.parent).toBe('p');

@@ -22,13 +22,29 @@ import { linkTitleRoute } from '../integrations/linkTitle.js';
 import { otherMacs } from './macs.js';
 import { desktopApp, selfUpdate } from '../integrations/selfUpdate.js';
 import { hideableIds } from '../../../shared/workspace/featureUse.js';
-import { ACCOUNT_LABEL, type Account, type BuildCardState, type ChatRun, type SavedSession, type SpawnedBuild } from '../../../shared/protocol.js';
+import {
+  ACCOUNT_LABEL,
+  type Account,
+  type BuildCardState,
+  type ChatRun,
+  type SavedSession,
+  type SpawnedBuild,
+} from '../../../shared/protocol.js';
 import { APPROVE } from '../../../shared/build/build.js';
 import { specTasks } from '../../../shared/build/specTasks.js';
 import { STOPPED_BY_YOU } from '../session/build/runs.js';
 import { clearFeatureUse, featureUseDays, recordRoute } from '../featureUse.js';
 import { loadSettings, publicSettings, saveSettings } from '../settings.js';
-import { createFolder, createWorktree, isWorkspaceRepo, listRepos, listWorktrees, removeHelperWorktree, removeRunWorktree, removeWorktree } from '../workspace/worktrees.js';
+import {
+  createFolder,
+  createWorktree,
+  isWorkspaceRepo,
+  listRepos,
+  listWorktrees,
+  removeHelperWorktree,
+  removeRunWorktree,
+  removeWorktree,
+} from '../workspace/worktrees.js';
 import { branchSlug, makeWorktree } from '../workspace/tries.js';
 import { savePaste } from './body.js';
 import { readBody, failed } from '../json.js';
@@ -46,7 +62,11 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
       const ids = await (url.searchParams.has('only') ? groupOf(row) : rowOf(row));
       // Deleting one build never ends a build that is still running.
       const chats = ids.map((id) => d.bySession(id)).filter(Boolean);
-      if (url.searchParams.has('only') && d.runs().some((r) => r.kind === 'build' && r.state === 'running' && chats.includes(r.chatId))) return failed(409, 'This build is running. Stop it first.');
+      if (
+        url.searchParams.has('only') &&
+        d.runs().some((r) => r.kind === 'build' && r.state === 'running' && chats.includes(r.chatId))
+      )
+        return failed(409, 'This build is running. Stop it first.');
       for (const id of ids) {
         const opened = d.bySession(id);
         if (opened) await d.closeByUser(opened);
@@ -65,7 +85,9 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
     }, true),
     'ANY /api/sessions/pins': entry(({ method, url }) => pinsRoute(method, url.searchParams.get('id'))),
     'ANY /api/questions/resolved': entry(({ method, url }) => resolvedRoute(method, url.searchParams.get('key'))),
-    'ANY /api/sessions/seen': entry(({ method, url }) => seenRoute(method, url.searchParams.get('id'), url.searchParams.get('unread') === '1')),
+    'ANY /api/sessions/seen': entry(({ method, url }) =>
+      seenRoute(method, url.searchParams.get('id'), url.searchParams.get('unread') === '1'),
+    ),
     'DELETE /api/sessions/bin': entry(async () => {
       await emptyBin();
       return { ok: true };
@@ -75,7 +97,9 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
     'POST /api/sessions/nest': entry(async ({ url }) => {
       const id = url.searchParams.get('id') ?? '';
       if (!id) return failed(400, 'Missing chat id');
-      return (await setNest(id, url.searchParams.get('parent') ?? '')) ? { ok: true } : failed(400, 'A chat cannot nest under itself or a chat nested under it');
+      return (await setNest(id, url.searchParams.get('parent') ?? ''))
+        ? { ok: true }
+        : failed(400, 'A chat cannot nest under itself or a chat nested under it');
     }),
     // Move to section: puts chat id in the named section; an empty name takes it out.
     'POST /api/sessions/section': entry(async ({ url }) => {
@@ -89,15 +113,35 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
       return { ok: true };
     }),
     'ANY /api/sessions': entry(async () => {
-      const [list, bin, summaries, links, spawned, nests, sections] = await Promise.all([listAll(), listBin(), readSummaries(), listLinks(), listSpawned(), listNests(), listSections()]);
+      const [list, bin, summaries, links, spawned, nests, sections] = await Promise.all([
+        listAll(),
+        listBin(),
+        readSummaries(),
+        listLinks(),
+        listSpawned(),
+        listNests(),
+        listSections(),
+      ]);
       const binned = new Set(bin.map((b) => b.sessionId));
       const linked = (s: SavedSession): SavedSession => {
         const l = links[s.sessionId];
         const by = spawned[s.sessionId]?.parent;
-        return { ...s, ...(l && { parentId: l.parent, via: l.via, startedAt: l.at }), ...(by && { spawnedBy: by }), ...(nests[s.sessionId] && { nestedIn: nests[s.sessionId] }), ...(sections[s.sessionId] && { section: sections[s.sessionId] }) };
+        return {
+          ...s,
+          ...(l && { parentId: l.parent, via: l.via, startedAt: l.at }),
+          ...(by && { spawnedBy: by }),
+          ...(nests[s.sessionId] && { nestedIn: nests[s.sessionId] }),
+          ...(sections[s.sessionId] && { section: sections[s.sessionId] }),
+        };
       };
-      const summed = (s: SavedSession): SavedSession => { const text = summaries[s.sessionId]?.text; return text ? { ...s, summary: text } : s; };
-      return list.filter((x) => !binned.has(x.sessionId)).map((x) => linked(summed(x))).sort((a, b) => b.lastModified - a.lastModified);
+      const summed = (s: SavedSession): SavedSession => {
+        const text = summaries[s.sessionId]?.text;
+        return text ? { ...s, summary: text } : s;
+      };
+      return list
+        .filter((x) => !binned.has(x.sessionId))
+        .map((x) => linked(summed(x)))
+        .sort((a, b) => b.lastModified - a.lastModified);
     }),
     // The earlier sessions of a chat, oldest first: each one's first prompt, the build round it ran and the first commit it made.
     'ANY /api/chat/subchats': entry(async ({ url }) => {
@@ -105,13 +149,25 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
       const [list, links] = await Promise.all([listAll(), listLinks()]);
       const byId = new Map(list.map((x) => [x.sessionId, x]));
       const members = ids.map((id) => ({ sessionId: id, startedAt: links[id]?.at ?? byId.get(id)?.createdAt ?? 0 }));
-      const rounds = d.runs().filter((r) => ids.includes(r.sessionId)).flatMap((r) => r.rounds).sort((a, b) => a.at - b.at);
-      return Promise.all(members.slice(0, -1).map(async ({ sessionId, startedAt }) => {
-        const saved = byId.get(sessionId);
-        const round = roundOf(sessionId, members, rounds);
-        const commit = await provider(providerOf(sessionId)).transcripts.firstCommit(sessionId);
-        return { sessionId, title: saved?.firstPrompt ?? saved?.title ?? '', startedAt, ...(round && { round }), ...(commit && { commit }) };
-      }));
+      const rounds = d
+        .runs()
+        .filter((r) => ids.includes(r.sessionId))
+        .flatMap((r) => r.rounds)
+        .sort((a, b) => a.at - b.at);
+      return Promise.all(
+        members.slice(0, -1).map(async ({ sessionId, startedAt }) => {
+          const saved = byId.get(sessionId);
+          const round = roundOf(sessionId, members, rounds);
+          const commit = await provider(providerOf(sessionId)).transcripts.firstCommit(sessionId);
+          return {
+            sessionId,
+            title: saved?.firstPrompt ?? saved?.title ?? '',
+            startedAt,
+            ...(round && { round }),
+            ...(commit && { commit }),
+          };
+        }),
+      );
     }),
     // The builds a chat started, for the build card: each with its run state, ticked tasks of its spec and last round.
     'ANY /api/chat/spawned': entry(async ({ url }) => {
@@ -121,19 +177,34 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
       const runs = [...d.runs(), ...saved.filter((r) => !d.runs().some((x) => x.id === r.id))];
       const byId = new Map(list.map((x) => [x.sessionId, x]));
       const binned = new Set(bin.map((b) => b.sessionId));
-      const children = Object.entries(spawned).filter(([child, l]) => ids.includes(l.parent) && !binned.has(child)).sort(([, a], [, b]) => a.at - b.at).map(([child]) => child);
-      const rows = await Promise.all(children.map(async (sessionId): Promise<SpawnedBuild | null> => {
-        const members = await groupOf(sessionId);
-        const run = runs.filter((r) => r.kind === 'build' && members.includes(r.sessionId)).at(-1);
-        const tasks = run?.spec ? specTasks(await readFile(path.resolve(run.cwd ?? '', run.spec), 'utf8').catch(() => '')) : [];
-        // The list holds only the newest chats, so an older build's chat is looked up by id.
-        const s = byId.get(sessionId) ?? (await savedChat(sessionId).catch(() => null)) ?? undefined;
-        const chatId = run && d.chats().has(run.chatId) ? run.chatId : undefined;
-        // A build whose chat is gone and that is not running has nothing left to open or delete.
-        if (!s && !chatId && (!run || run.state === 'done')) return null;
-        const round = run?.rounds.at(-1)?.line;
-        return { ...(chatId && { chatId }), sessionId, title: s?.title || run?.title || '', state: buildCardState(run), done: tasks.filter((t) => t.done).length, total: tasks.length, ...(round && { round }) };
-      }));
+      const children = Object.entries(spawned)
+        .filter(([child, l]) => ids.includes(l.parent) && !binned.has(child))
+        .sort(([, a], [, b]) => a.at - b.at)
+        .map(([child]) => child);
+      const rows = await Promise.all(
+        children.map(async (sessionId): Promise<SpawnedBuild | null> => {
+          const members = await groupOf(sessionId);
+          const run = runs.filter((r) => r.kind === 'build' && members.includes(r.sessionId)).at(-1);
+          const tasks = run?.spec
+            ? specTasks(await readFile(path.resolve(run.cwd ?? '', run.spec), 'utf8').catch(() => ''))
+            : [];
+          // The list holds only the newest chats, so an older build's chat is looked up by id.
+          const s = byId.get(sessionId) ?? (await savedChat(sessionId).catch(() => null)) ?? undefined;
+          const chatId = run && d.chats().has(run.chatId) ? run.chatId : undefined;
+          // A build whose chat is gone and that is not running has nothing left to open or delete.
+          if (!s && !chatId && (!run || run.state === 'done')) return null;
+          const round = run?.rounds.at(-1)?.line;
+          return {
+            ...(chatId && { chatId }),
+            sessionId,
+            title: s?.title || run?.title || '',
+            state: buildCardState(run),
+            done: tasks.filter((t) => t.done).length,
+            total: tasks.length,
+            ...(round && { round }),
+          };
+        }),
+      );
       return rows.filter((r): r is SpawnedBuild => r !== null);
     }),
     // A saved sub-chat's events, read-only and paged like /api/chat/events, without starting the agent.
@@ -155,17 +226,23 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
       const byId = new Map(list.map((x) => [x.sessionId, x]));
       return hits
         .filter((h) => byId.has(h.sessionId) && !binned.has(h.sessionId))
-        .map((h) => ({ ...h, title: byId.get(h.sessionId)!.title, cwd: byId.get(h.sessionId)!.cwd ?? '', ...(links[h.sessionId] && { parentId: links[h.sessionId].parent }) }));
+        .map((h) => ({
+          ...h,
+          title: byId.get(h.sessionId)!.title,
+          cwd: byId.get(h.sessionId)!.cwd ?? '',
+          ...(links[h.sessionId] && { parentId: links[h.sessionId].parent }),
+        }));
     }),
   };
 }
-
 
 // The state a build card shows for a build chat's run; no run reads as a spec still being written.
 const RUNS_FILE = path.join(os.homedir(), '.agentview', 'runs.json');
 const savedRuns = async (): Promise<ChatRun[]> => {
   const saved = JSON.parse(await readFile(RUNS_FILE, 'utf8').catch(() => '[]')) as unknown;
-  return Array.isArray(saved) ? saved.filter((r): r is ChatRun => typeof r?.id === 'string' && Array.isArray(r.rounds)) : [];
+  return Array.isArray(saved)
+    ? saved.filter((r): r is ChatRun => typeof r?.id === 'string' && Array.isArray(r.rounds))
+    : [];
 };
 
 export function buildCardState(run: ChatRun | undefined): BuildCardState {
@@ -181,24 +258,37 @@ export function workspaceRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
   // Open chats and open job runs, whose worktree a review still needs, are in use.
   // Jobs whose worktree is being made, so a second start in that time is refused.
   const starting = new Set<string>();
-  const liveCwds = () => [...[...d.chats().values()].map((c) => c.cwd), ...d.runs().flatMap((r) => (r.kind === 'job' && r.state !== 'done' && r.worktree ? [r.worktree] : []))];
+  const liveCwds = () => [
+    ...[...d.chats().values()].map((c) => c.cwd),
+    ...d.runs().flatMap((r) => (r.kind === 'job' && r.state !== 'done' && r.worktree ? [r.worktree] : [])),
+  ];
 
   return {
     'DELETE /api/worktrees': entry(async ({ url }) => {
       await removeWorktree(url.searchParams.get('id') ?? '', liveCwds());
       return { ok: true };
     }),
-    'POST /api/worktrees': entry(async ({ body }) => ({ cwd: await createWorktree(String(body.repo ?? ''), String(body.branch ?? '').trim()) }), true),
+    'POST /api/worktrees': entry(
+      async ({ body }) => ({ cwd: await createWorktree(String(body.repo ?? ''), String(body.branch ?? '').trim()) }),
+      true,
+    ),
     'POST /api/jobs/start': entry(async ({ req, body }) => {
       const [jobId, title, repo, prompt] = ['jobId', 'title', 'repo', 'prompt'].map((k) => String(body[k] ?? ''));
       if (!jobId || !prompt.trim()) return failed(400, 'jobId and prompt are required');
       const account = body.account == null ? undefined : String(body.account);
       if (account !== undefined && !Object.hasOwn(ACCOUNT_LABEL, account)) return failed(400, 'Unknown account');
-      if (account !== undefined && !provider('claude').accounts().includes(account as Account)) return failed(400, 'Account not logged in');
+      if (
+        account !== undefined &&
+        !provider('claude')
+          .accounts()
+          .includes(account as Account)
+      )
+        return failed(400, 'Account not logged in');
       const jobProvider = body.provider == null ? undefined : body.provider;
       if (jobProvider !== undefined && !isProvider(jobProvider)) return failed(400, 'Unknown provider');
       if (!isWorkspaceRepo(repo)) return failed(400, 'Not a workspace repo');
-      if (d.runs().some((r) => r.kind === 'job' && r.jobId === jobId && r.state !== 'done')) return failed(409, 'The last run is still open');
+      if (d.runs().some((r) => r.kind === 'job' && r.jobId === jobId && r.state !== 'done'))
+        return failed(409, 'The last run is still open');
       const branch = `jobs/${branchSlug(title)}`;
       if (starting.has(jobId)) return failed(409, 'The job is starting');
       starting.add(jobId);
@@ -210,21 +300,40 @@ export function workspaceRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
           await drop();
           return failed(499, 'The caller gave up');
         }
-        const chatId = await d.host.req<string>({ op: 'job', cwd: dir, title, prompt, jobId, branch, repo, paseo, ...(account && { account: account as Account }), ...(jobProvider && { provider: jobProvider }) }).catch(async (err) => {
-          await drop();
-          throw err;
-        });
+        const chatId = await d.host
+          .req<string>({
+            op: 'job',
+            cwd: dir,
+            title,
+            prompt,
+            jobId,
+            branch,
+            repo,
+            paseo,
+            ...(account && { account: account as Account }),
+            ...(jobProvider && { provider: jobProvider }),
+          })
+          .catch(async (err) => {
+            await drop();
+            throw err;
+          });
         return { chatId, branch };
       } finally {
         starting.delete(jobId);
       }
     }, true),
-    'POST /api/paste': entry(async ({ req, url }) => ({ path: await savePaste(req, url.searchParams.get('name') ?? '') })),
-    'POST /api/folders': entry(async ({ body }) => ({ cwd: await createFolder(String(body.root ?? ''), String(body.name ?? '').trim()) }), true),
+    'POST /api/paste': entry(async ({ req, url }) => ({
+      path: await savePaste(req, url.searchParams.get('name') ?? ''),
+    })),
+    'POST /api/folders': entry(
+      async ({ body }) => ({ cwd: await createFolder(String(body.root ?? ''), String(body.name ?? '').trim()) }),
+      true,
+    ),
     'POST /api/open': entry(({ body }) => {
       const target = String(body.url ?? '');
       if (!/^https?:\/\//.test(target)) return failed(400, 'Only http(s) links open');
-      if (body.browser === 'firefox' && process.platform === 'darwin') exec('open', ['-a', 'Firefox', target]).catch((err) => console.error('open in firefox:', err.message));
+      if (body.browser === 'firefox' && process.platform === 'darwin')
+        exec('open', ['-a', 'Firefox', target]).catch((err) => console.error('open in firefox:', err.message));
       else openInChrome(target);
       return { ok: true };
     }, true),
@@ -232,7 +341,6 @@ export function workspaceRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
     'ANY /api/repos': entry(() => listRepos()),
   };
 }
-
 
 const connectorProvider = (url: URL) => {
   const chat = url.searchParams.get('chat');
@@ -266,11 +374,23 @@ export function systemRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
     'ANY /api/mcp/groups': entry(() => mcpGroups()),
     'POST /api/settings': entry(async ({ body }) => {
       const { defaultProvider, featureUse, hiddenFeatures } = body;
-      if (defaultProvider === undefined && featureUse === undefined && hiddenFeatures === undefined) return failed(400, 'defaultProvider, featureUse or hiddenFeatures is required');
-      if (defaultProvider !== undefined && !isProvider(defaultProvider)) return failed(400, 'defaultProvider is not a provider');
-      if (featureUse !== undefined && typeof featureUse !== 'boolean') return failed(400, 'featureUse is not a boolean');
-      if (hiddenFeatures !== undefined && !(Array.isArray(hiddenFeatures) && hiddenFeatures.every((id) => typeof id === 'string'))) return failed(400, 'hiddenFeatures is not a list of strings');
-      await saveSettings({ ...loadSettings(), ...(defaultProvider !== undefined && { defaultProvider }), ...(featureUse !== undefined && { featureUse }), ...(hiddenFeatures !== undefined && { hiddenFeatures: hideableIds(hiddenFeatures) }) });
+      if (defaultProvider === undefined && featureUse === undefined && hiddenFeatures === undefined)
+        return failed(400, 'defaultProvider, featureUse or hiddenFeatures is required');
+      if (defaultProvider !== undefined && !isProvider(defaultProvider))
+        return failed(400, 'defaultProvider is not a provider');
+      if (featureUse !== undefined && typeof featureUse !== 'boolean')
+        return failed(400, 'featureUse is not a boolean');
+      if (
+        hiddenFeatures !== undefined &&
+        !(Array.isArray(hiddenFeatures) && hiddenFeatures.every((id) => typeof id === 'string'))
+      )
+        return failed(400, 'hiddenFeatures is not a list of strings');
+      await saveSettings({
+        ...loadSettings(),
+        ...(defaultProvider !== undefined && { defaultProvider }),
+        ...(featureUse !== undefined && { featureUse }),
+        ...(hiddenFeatures !== undefined && { hiddenFeatures: hideableIds(hiddenFeatures) }),
+      });
       if (featureUse === false) await clearFeatureUse();
       return { ...publicSettings(), providers: await providerOptions() };
     }, true),
@@ -281,12 +401,14 @@ export function systemRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
     'ANY /api/openrouter': entry(() => provider('openrouter').settings!.view()),
     'GET /api/usage': entry(({ url }) => {
       const days = Number(url.searchParams.get('days') ?? 30);
-      if (!Number.isInteger(days) || days < 1 || days > 366) return failed(400, 'days must be a whole number from 1 to 366');
+      if (!Number.isInteger(days) || days < 1 || days > 366)
+        return failed(400, 'days must be a whole number from 1 to 366');
       return usageReport(days);
     }),
     'GET /api/helpers': entry(({ url }) => {
       const agents = Number(url.searchParams.get('agents') ?? 1);
-      if (!Number.isInteger(agents) || agents < 1 || agents > 20) return failed(400, 'agents must be a whole number from 1 to 20');
+      if (!Number.isInteger(agents) || agents < 1 || agents > 20)
+        return failed(400, 'agents must be a whole number from 1 to 20');
       const chat = url.searchParams.get('chat') || undefined;
       const p = url.searchParams.get('provider') || undefined;
       if (p !== undefined && !isProvider(p)) return failed(400, 'provider must be claude, openrouter or codex');
@@ -295,7 +417,8 @@ export function systemRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
     'POST /api/restart': entry(({ url }) => {
       const q = url.searchParams;
       const minutes = q.has('timeout') ? Number(q.get('timeout')) : undefined;
-      if (minutes !== undefined && (!Number.isInteger(minutes) || minutes < 1 || minutes > 120)) return failed(400, 'timeout must be a whole number of minutes from 1 to 120');
+      if (minutes !== undefined && (!Number.isInteger(minutes) || minutes < 1 || minutes > 120))
+        return failed(400, 'timeout must be a whole number of minutes from 1 to 120');
       const now = q.has('force') || q.has('now');
       return d.restart(now, now || q.has('full'), minutes && minutes * 60_000);
     }),
@@ -308,9 +431,20 @@ export function systemRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
     'GET /api/update': entry(async () => ({ app: await desktopApp.state() })),
     'GET /api/restart': entry(() => d.host.req({ op: 'restart_status' })),
     'DELETE /api/restart': entry(() => d.host.req({ op: 'restart_cancel' })),
-    'ANY /api/app.apk': entry(async () => new Response(await readFile(d.APK), { headers: { 'content-type': 'application/vnd.android.package-archive', 'content-disposition': 'attachment; filename="AgentView.apk"' } })),
+    'ANY /api/app.apk': entry(
+      async () =>
+        new Response(await readFile(d.APK), {
+          headers: {
+            'content-type': 'application/vnd.android.package-archive',
+            'content-disposition': 'attachment; filename="AgentView.apk"',
+          },
+        }),
+    ),
     'ANY /api/connect': entry(async ({ req, ip, url }) => {
-      const port = [url.searchParams.get('port'), req.headers.get('host')?.match(/:(\d+)$/)?.[1]].find((p) => p && /^\d{1,5}$/.test(p)) ?? String(d.PORT);
+      const port =
+        [url.searchParams.get('port'), req.headers.get('host')?.match(/:(\d+)$/)?.[1]].find(
+          (p) => p && /^\d{1,5}$/.test(p),
+        ) ?? String(d.PORT);
       const ips = Object.values(d.networkInterfaces())
         .flat()
         .filter((a) => a && a.family === 'IPv4' && !a.internal && d.allowedPeer(a.address))
@@ -330,8 +464,9 @@ export function systemRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
   };
 }
 
-
 export const openPrefixes: Prefix<Ctx>[] = [
-    { prefix: '/api/assistant/', run: ({ method, url, req }) => assistantRoute(method, url, () => readBody(req, 5_000_000)) },
+  {
+    prefix: '/api/assistant/',
+    run: ({ method, url, req }) => assistantRoute(method, url, () => readBody(req, 5_000_000)),
+  },
 ];
-

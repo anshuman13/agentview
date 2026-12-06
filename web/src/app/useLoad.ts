@@ -12,11 +12,23 @@ export function useLoad<T>(load: (() => Promise<T>) | null, poll: (d: T) => bool
     if (!load) return Promise.resolve();
     const mine = ++latest.current;
     return load().then(
-      (d) => { if (mine === latest.current) { setData(d); setError(null); } },
-      (e) => { if (mine === latest.current) { setData(null); setError(errText(e)); } },
+      (d) => {
+        if (mine === latest.current) {
+          setData(d);
+          setError(null);
+        }
+      },
+      (e) => {
+        if (mine === latest.current) {
+          setData(null);
+          setError(errText(e));
+        }
+      },
     );
   }, [load]);
-  useEffect(() => { void reload(); }, [reload]);
+  useEffect(() => {
+    void reload();
+  }, [reload]);
   const polling = !!load && data !== null && poll(data);
   useEffect(() => {
     if (!polling) return;

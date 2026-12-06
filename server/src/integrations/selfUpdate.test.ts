@@ -4,16 +4,23 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { appStale, appUpdater, needsRestart, pullMain, type Run } from './selfUpdate';
 
-const git = (answers: Record<string, string>, calls: string[] = []): Run => async (cmd) => {
-  const key = cmd.slice(1, 3).join(' ');
-  calls.push(key);
-  return answers[key] ?? '';
-};
+const git =
+  (answers: Record<string, string>, calls: string[] = []): Run =>
+  async (cmd) => {
+    const key = cmd.slice(1, 3).join(' ');
+    calls.push(key);
+    return answers[key] ?? '';
+  };
 
 describe('pullMain', () => {
   it('fast-forwards a clean main and returns the changed files', async () => {
     const calls: string[] = [];
-    const files = await pullMain(git({ 'rev-parse --abbrev-ref': 'main\n', 'rev-list --count': '2\n', 'diff --name-only': 'web/a.ts\ndocs/b.md\n' }, calls));
+    const files = await pullMain(
+      git(
+        { 'rev-parse --abbrev-ref': 'main\n', 'rev-list --count': '2\n', 'diff --name-only': 'web/a.ts\ndocs/b.md\n' },
+        calls,
+      ),
+    );
     expect(files).toEqual(['web/a.ts', 'docs/b.md']);
     expect(calls).toContain('merge --ff-only');
   });
@@ -62,7 +69,12 @@ describe('appUpdater', () => {
         return new Promise<number>((r) => (finish = r));
       },
       notify: (t: string) => notes.push(t),
-      app, stamp: path.join(dir, 'built'), notified: path.join(dir, 'notified'), log: path.join(dir, 'log'), off: () => false, now: () => 0,
+      app,
+      stamp: path.join(dir, 'built'),
+      notified: path.join(dir, 'notified'),
+      log: path.join(dir, 'log'),
+      off: () => false,
+      now: () => 0,
     };
     return { deps, notes, spawns, finish: (c: number) => finish(c) };
   };

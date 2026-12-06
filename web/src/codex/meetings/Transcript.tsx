@@ -1,7 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useAssistantStore } from '../data';
 import { errorText } from '../data/tasks/engine';
-import { SUMMARY_TEMPLATES, rememberTemplate, summaryInstructions, templateFor, type SummaryTemplate } from '../data/meetings/summaryTemplates';
+import {
+  SUMMARY_TEMPLATES,
+  rememberTemplate,
+  summaryInstructions,
+  templateFor,
+  type SummaryTemplate,
+} from '../data/meetings/summaryTemplates';
 import { talkTime } from '../data/meetings/talkTime';
 import type { Meeting } from '../data/wiki/wiki';
 import { Icon } from '../../ui/Icon';
@@ -22,7 +28,10 @@ export function useTranscript(m: Meeting, on: boolean) {
   useEffect(() => {
     if (!on) return;
     let live = true;
-    store.transcript(m).then((text) => live && setGot({ key, text }), (err) => live && setGot({ key, text: null, error: errorText(err) }));
+    store.transcript(m).then(
+      (text) => live && setGot({ key, text }),
+      (err) => live && setGot({ key, text: null, error: errorText(err) }),
+    );
     return () => {
       live = false;
     };
@@ -45,26 +54,80 @@ export function TalkTime({ text, actions, decisions }: { text: string; actions: 
   const pct = (x: number) => `${Math.round(x * 100)}%`;
   return (
     <section className="mt-sec">
-      <h2>Talk time<span className="mt-of">{plural(actions, 'action')} · {plural(decisions, 'decision')}</span></h2>
+      <h2>
+        Talk time
+        <span className="mt-of">
+          {plural(actions, 'action')} · {plural(decisions, 'decision')}
+        </span>
+      </h2>
       <div className="mt-talk" role="img" aria-label={parts.map((p) => `${p.name} ${pct(p.share)}`).join(', ')}>
-        {parts.map((p, i) => <Tooltip key={p.name} text={`${p.name} ${pct(p.share)}`}><span className={`mt-talk-${i}`} style={cssVars({ '--share': pct(p.share) })} /></Tooltip>)}
+        {parts.map((p, i) => (
+          <Tooltip key={p.name} text={`${p.name} ${pct(p.share)}`}>
+            <span className={`mt-talk-${i}`} style={cssVars({ '--share': pct(p.share) })} />
+          </Tooltip>
+        ))}
       </div>
       <div className="mt-talk-keys">
-        {parts.map((p, i) => <span key={p.name}><i className={`mt-talk-${i}`} />{p.name} {pct(p.share)}</span>)}
+        {parts.map((p, i) => (
+          <span key={p.name}>
+            <i className={`mt-talk-${i}`} />
+            {p.name} {pct(p.share)}
+          </span>
+        ))}
       </div>
     </section>
   );
 }
 
-export function Transcript({ at, got }: { at: string; got: { text: string | null; error?: string; reload: () => void } | undefined }) {
+export function Transcript({
+  at,
+  got,
+}: {
+  at: string;
+  got: { text: string | null; error?: string; reload: () => void } | undefined;
+}) {
   const [jump] = useState(() => transcriptQueryFor(at));
   const [open, setOpen] = useState(!!jump);
   const [query, setQuery] = useState(jump);
-  const count = useMemo(() => got?.text && query.trim() ? markSegments(got.text, queryWords(query)).filter((s) => s.hit).length : -1, [got?.text, query]);
+  const count = useMemo(
+    () => (got?.text && query.trim() ? markSegments(got.text, queryWords(query)).filter((s) => s.hit).length : -1),
+    [got?.text, query],
+  );
   return (
     <section className="mt-sec mt-fold">
-      <SectionHeader label="Transcript" count={!open && count >= 0 ? matchLabel(count) : undefined} open={open} onToggle={() => setOpen((v) => !v)} />
-      {open && (!got ? <Loading /> : got.error ? <EmptyState look="line" size="sm" title="Could not load the transcript" hint={got.error} action={<Button small onClick={got.reload}>Retry</Button>} /> : got.text ? <SearchedOutput text={got.text} query={query} setQuery={setQuery} label="Search transcript" className="mt-transcript" jump={!!jump} /> : <EmptyState look="line" size="sm" title="No transcript kept for this meeting" />)}
+      <SectionHeader
+        label="Transcript"
+        count={!open && count >= 0 ? matchLabel(count) : undefined}
+        open={open}
+        onToggle={() => setOpen((v) => !v)}
+      />
+      {open &&
+        (!got ? (
+          <Loading />
+        ) : got.error ? (
+          <EmptyState
+            look="line"
+            size="sm"
+            title="Could not load the transcript"
+            hint={got.error}
+            action={
+              <Button small onClick={got.reload}>
+                Retry
+              </Button>
+            }
+          />
+        ) : got.text ? (
+          <SearchedOutput
+            text={got.text}
+            query={query}
+            setQuery={setQuery}
+            label="Search transcript"
+            className="mt-transcript"
+            jump={!!jump}
+          />
+        ) : (
+          <EmptyState look="line" size="sm" title="No transcript kept for this meeting" />
+        ))}
     </section>
   );
 }
@@ -76,26 +139,44 @@ export function SummaryFormat({ m, series }: { m: Meeting; series: Meeting[] }) 
   const store = useAssistantStore();
   const [busy, run] = useSnackTask();
   if (!readable(m)) return null;
-  const choose = (key: SummaryTemplate) => run(async () => {
-    await store.fetchTranscript(m, summaryInstructions(key));
-    rememberTemplate(m, key);
-    toast(`Summary rewritten as ${SUMMARY_TEMPLATES[key].label}`);
-  }, 'Summary failed');
+  const choose = (key: SummaryTemplate) =>
+    run(async () => {
+      await store.fetchTranscript(m, summaryInstructions(key));
+      rememberTemplate(m, key);
+      toast(`Summary rewritten as ${SUMMARY_TEMPLATES[key].label}`);
+    }, 'Summary failed');
   const suggested = templateFor(m, series);
   return (
-    <Tooltip text="Summary format" describe={false}><Select bare className="mt-sync" value="" disabled={busy} aria-label="Summary format" onChange={(e) => void choose(e.target.value as SummaryTemplate)}>
-      <option value="" disabled>{busy ? 'Rewriting' : 'Summary format'}</option>
-      {(Object.keys(SUMMARY_TEMPLATES) as SummaryTemplate[]).map((k) => <option key={k} value={k}>{SUMMARY_TEMPLATES[k].label}{k === suggested ? ' (suggested)' : ''}</option>)}
-    </Select></Tooltip>
+    <Tooltip text="Summary format" describe={false}>
+      <Select
+        bare
+        className="mt-sync"
+        value=""
+        disabled={busy}
+        aria-label="Summary format"
+        onChange={(e) => void choose(e.target.value as SummaryTemplate)}
+      >
+        <option value="" disabled>
+          {busy ? 'Rewriting' : 'Summary format'}
+        </option>
+        {(Object.keys(SUMMARY_TEMPLATES) as SummaryTemplate[]).map((k) => (
+          <option key={k} value={k}>
+            {SUMMARY_TEMPLATES[k].label}
+            {k === suggested ? ' (suggested)' : ''}
+          </option>
+        ))}
+      </Select>
+    </Tooltip>
   );
 }
 
 export function useRead(m: Meeting) {
   const store = useAssistantStore();
   const [busy, run] = useSnackTask();
-  const read = () => run(async () => {
-    toast((await store.fetchTranscript(m)) ? 'Read the transcript' : 'No transcript found yet');
-  }, 'Transcript sync failed');
+  const read = () =>
+    run(async () => {
+      toast((await store.fetchTranscript(m)) ? 'Read the transcript' : 'No transcript found yet');
+    }, 'Transcript sync failed');
   return { busy, read };
 }
 
@@ -133,9 +214,15 @@ export function RoomMic({ m }: { m: Meeting }) {
   return (
     <div className="mt-room">
       <Icon name="mic" />
-      <span>Were you on the room mic, <b>{m.room}</b>?</span>
-      <Button small disabled={busy} onClick={() => void store.editRow('meetings', m, { room_me: 0 })}>No</Button>
-      <Button variant="primary" small disabled={busy} onClick={yes}>{busy ? 'Reading' : 'Yes, me'}</Button>
+      <span>
+        Were you on the room mic, <b>{m.room}</b>?
+      </span>
+      <Button small disabled={busy} onClick={() => void store.editRow('meetings', m, { room_me: 0 })}>
+        No
+      </Button>
+      <Button variant="primary" small disabled={busy} onClick={yes}>
+        {busy ? 'Reading' : 'Yes, me'}
+      </Button>
     </div>
   );
 }

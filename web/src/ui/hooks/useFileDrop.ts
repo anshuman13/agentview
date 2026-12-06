@@ -5,10 +5,20 @@ export const dragsFiles = (types: ArrayLike<string> | undefined) => Array.from(t
 // Drop target for files. `over` is true only while files are dragged over it; an inner target
 // that took the drop (preventDefault) leaves the outer one to reset its hint only. `accept` keeps
 // the files the target takes; `onRefused` runs when it keeps none.
-export function useFileDrop(onFiles: (files: File[]) => void, { enabled = true, accept = (f: File[]) => f, onRefused }: { enabled?: boolean; accept?: (files: File[]) => File[]; onRefused?: () => void } = {}) {
+export function useFileDrop(
+  onFiles: (files: File[]) => void,
+  {
+    enabled = true,
+    accept = (f: File[]) => f,
+    onRefused,
+  }: { enabled?: boolean; accept?: (files: File[]) => File[]; onRefused?: () => void } = {},
+) {
   const [over, setOver] = useState(false);
   const depth = useRef(0);
-  const reset = () => { depth.current = 0; setOver(false); };
+  const reset = () => {
+    depth.current = 0;
+    setOver(false);
+  };
   if (!enabled) return { over: false, props: {} };
   return {
     over,
@@ -19,7 +29,9 @@ export function useFileDrop(onFiles: (files: File[]) => void, { enabled = true, 
         depth.current += 1;
         setOver(true);
       },
-      onDragOver: (e: DragEvent) => { if (dragsFiles(e.dataTransfer?.types)) e.preventDefault(); },
+      onDragOver: (e: DragEvent) => {
+        if (dragsFiles(e.dataTransfer?.types)) e.preventDefault();
+      },
       onDragLeave: (e: DragEvent) => {
         if (!dragsFiles(e.dataTransfer?.types)) return;
         depth.current -= 1;

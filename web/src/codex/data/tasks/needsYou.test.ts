@@ -4,9 +4,20 @@ import { collapse, endedMeetings, groupNeeds, rankNeeds, untracked } from './nee
 describe('rankNeeds', () => {
   it('keeps group order and shows an item once, from its earliest group', () => {
     const n = (id: string, ...keys: string[]) => ({ id, keys });
-    const out = rankNeeds([[n('a', 'task:1')], [n('b', 'task:1'), n('c', 'task:2', 'url:x')], [n('d', 'url:x'), n('e', 'chat:1')], [n('f', 'chat:1')]]);
+    const out = rankNeeds([
+      [n('a', 'task:1')],
+      [n('b', 'task:1'), n('c', 'task:2', 'url:x')],
+      [n('d', 'url:x'), n('e', 'chat:1')],
+      [n('f', 'chat:1')],
+    ]);
     expect(out.map((x) => x.id)).toEqual(['a', 'c', 'e']);
-    const asks = rankNeeds([[{ id: 'a', keys: ['task:1'], marks: ['url:x'] }, { id: 'b', keys: ['task:2'], marks: ['url:x'] }], [{ id: 'c', keys: ['url:x'] }]]);
+    const asks = rankNeeds([
+      [
+        { id: 'a', keys: ['task:1'], marks: ['url:x'] },
+        { id: 'b', keys: ['task:2'], marks: ['url:x'] },
+      ],
+      [{ id: 'c', keys: ['url:x'] }],
+    ]);
     expect(asks.map((x) => x.id)).toEqual(['a', 'b']);
   });
 });
@@ -14,7 +25,13 @@ describe('rankNeeds', () => {
 describe('rankNeeds count rows', () => {
   it('puts just-ended actions, stale asks and wiki claims last, once each, and skips empty groups', () => {
     const n = (id: string, ...keys: string[]) => ({ id, keys });
-    const out = rankNeeds([[n('overdue', 'task:1')], [n('dm', 'chat:1')], [n('ended1', 'task:1'), n('ended2', 'task:2')], [n('stale', 'stale-asks')], [n('wiki', 'wiki-claims')]]);
+    const out = rankNeeds([
+      [n('overdue', 'task:1')],
+      [n('dm', 'chat:1')],
+      [n('ended1', 'task:1'), n('ended2', 'task:2')],
+      [n('stale', 'stale-asks')],
+      [n('wiki', 'wiki-claims')],
+    ]);
     expect(out.map((x) => x.id)).toEqual(['overdue', 'dm', 'ended2', 'stale', 'wiki']);
     expect(rankNeeds([[n('dm', 'chat:1')], [], []]).map((x) => x.id)).toEqual(['dm']);
   });
@@ -59,8 +76,16 @@ describe('endedMeetings', () => {
 describe('untracked', () => {
   const b = (url: string | null) => ({ title: 't', url, why: '' });
   it('drops a bullet whose link is a live task of that profile, in any status', () => {
-    const items = [{ profile: 'work', source_url: 'https://s/1', status: 'dismissed', deleted: 0 }, { profile: 'personal', source_url: 'https://s/2', deleted: 0 }, { profile: 'work', source_url: 'https://s/3', deleted: 1 }];
+    const items = [
+      { profile: 'work', source_url: 'https://s/1', status: 'dismissed', deleted: 0 },
+      { profile: 'personal', source_url: 'https://s/2', deleted: 0 },
+      { profile: 'work', source_url: 'https://s/3', deleted: 1 },
+    ];
     expect(untracked([b('https://s/1')], items, 'work')).toEqual([]);
-    expect(untracked([b('https://s/2'), b('https://s/3'), b(null)], items, 'work').map((x) => x.url)).toEqual(['https://s/2', 'https://s/3', null]);
+    expect(untracked([b('https://s/2'), b('https://s/3'), b(null)], items, 'work').map((x) => x.url)).toEqual([
+      'https://s/2',
+      'https://s/3',
+      null,
+    ]);
   });
 });

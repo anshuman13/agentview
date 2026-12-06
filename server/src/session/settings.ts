@@ -35,7 +35,8 @@ export class SessionSettings {
 
   async setOutputStyle(style: string) {
     const { driver } = this.s;
-    if (!driver.setOutputStyle) return this.s.system(`${providerLabel(driver.provider)} chats have no output styles`, true);
+    if (!driver.setOutputStyle)
+      return this.s.system(`${providerLabel(driver.provider)} chats have no output styles`, true);
     if (!OUTPUT_STYLES.some((l) => outputStyleValue(l) === style)) return;
     await driver.setOutputStyle(style);
     this.s.setSession({ outputStyle: style });
@@ -45,7 +46,8 @@ export class SessionSettings {
   setAccount(a: string) {
     const { driver, state } = this.s;
     const accounts = driver.accounts();
-    if (!accounts.includes(a as Account)) return this.s.system('That Claude account is not logged in. Run ./claude-alt.sh first');
+    if (!accounts.includes(a as Account))
+      return this.s.system('That Claude account is not logged in. Run ./claude-alt.sh first');
     if (state.session.running) return this.s.system(`Stop ${providerLabel(driver.provider)} before switching account`);
     if (a === driver.account) return;
     driver.setAccount(a as Account);
@@ -65,8 +67,11 @@ export class SessionSettings {
   setDirs(asked: string[]) {
     const { driver, state } = this.s;
     if (!driver.setDirs) return this.s.system(`${providerLabel(driver.provider)} chats cannot add a folder`, true);
-    if (state.session.running) return this.s.system(`Stop ${providerLabel(driver.provider)} before changing its folders`);
-    const dirs = [...new Set(asked.map((d) => path.resolve(d.trim().replace(/^~(?=\/|$)/, os.homedir()))))].filter((d) => d !== path.resolve(this.s.cwd));
+    if (state.session.running)
+      return this.s.system(`Stop ${providerLabel(driver.provider)} before changing its folders`);
+    const dirs = [...new Set(asked.map((d) => path.resolve(d.trim().replace(/^~(?=\/|$)/, os.homedir()))))].filter(
+      (d) => d !== path.resolve(this.s.cwd),
+    );
     const missing = dirs.find((d) => !isDir(d));
     if (missing) return this.s.system(`${missing} is not a folder`, true);
     const before = state.session.dirs ?? [];
@@ -74,7 +79,10 @@ export class SessionSettings {
     this.s.setSession({ dirs });
     const added = dirs.filter((d) => !before.includes(d));
     const removed = before.filter((d) => !dirs.includes(d));
-    this.s.system([...added.map((d) => `Added folder ${d}`), ...removed.map((d) => `Removed folder ${d}`)].join('. ') || 'Folders unchanged');
+    this.s.system(
+      [...added.map((d) => `Added folder ${d}`), ...removed.map((d) => `Removed folder ${d}`)].join('. ') ||
+        'Folders unchanged',
+    );
   }
 
   setReview(on: boolean) {

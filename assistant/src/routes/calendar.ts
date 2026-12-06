@@ -13,7 +13,9 @@ export const calendarRoutes: Routes = {
       send(res, 400, { error: 'fresh must be a number of milliseconds' });
       return;
     }
-    const stale = (Object.keys(ACCOUNT_OF) as Profile[]).filter((p) => !fresh || Date.now() - lastAttempt(getDb(), p) > fresh);
+    const stale = (Object.keys(ACCOUNT_OF) as Profile[]).filter(
+      (p) => !fresh || Date.now() - lastAttempt(getDb(), p) > fresh,
+    );
     try {
       const { changed, errors } = stale.length ? await syncCalendar(getDb, stale) : { changed: 0, errors: [] };
       send(res, errors.length ? 502 : 200, errors.length ? { error: errors.join('; '), changed } : { changed });
@@ -23,10 +25,19 @@ export const calendarRoutes: Routes = {
   },
 
   'POST /calendar/block': async (c) => {
-    const data = await body<{ profile?: unknown; id?: unknown; start?: unknown; end?: unknown; title?: unknown }>(c, 10_000);
+    const data = await body<{ profile?: unknown; id?: unknown; start?: unknown; end?: unknown; title?: unknown }>(
+      c,
+      10_000,
+    );
     if (!data) return;
     const { profile, id, start, end, title } = data;
-    if (!isProfile(profile) || typeof id !== 'string' || typeof start !== 'number' || typeof end !== 'number' || typeof title !== 'string') {
+    if (
+      !isProfile(profile) ||
+      typeof id !== 'string' ||
+      typeof start !== 'number' ||
+      typeof end !== 'number' ||
+      typeof title !== 'string'
+    ) {
       send(c.res, 400, { error: 'Missing profile, id, start, end or title' });
       return;
     }

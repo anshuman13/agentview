@@ -30,7 +30,11 @@ afterEach(() => {
 function press(pointerType: string, onHold?: () => void) {
   const onDrop = vi.fn();
   const { start } = useDrag(onDrop, { current: null }, 'row', onHold);
-  start({ id: 1 }, 'k', 'T')({ button: 0, pointerType, clientX: 0, clientY: 0, target: { closest: () => null } } as never);
+  start(
+    { id: 1 },
+    'k',
+    'T',
+  )({ button: 0, pointerType, clientX: 0, clientY: 0, target: { closest: () => null } } as never);
   return onDrop;
 }
 

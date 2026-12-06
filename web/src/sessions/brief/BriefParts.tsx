@@ -11,35 +11,83 @@ import { ChatDetailsMenu } from './ChatDetailsMenu';
 import { RailHead } from './RailHead';
 
 /** The title row: chats button, title with rename, folder and PR, new chat and the details menu. Key it by chat so a rename ends on switch. */
-export function BriefHead({ title, cwd, live, savedId, running, hasChanges }: {
-  title: string; cwd?: string; live?: LiveChat; savedId?: string | null; running: boolean; hasChanges: boolean;
+export function BriefHead({
+  title,
+  cwd,
+  live,
+  savedId,
+  running,
+  hasChanges,
+}: {
+  title: string;
+  cwd?: string;
+  live?: LiveChat;
+  savedId?: string | null;
+  running: boolean;
+  hasChanges: boolean;
 }) {
   const [renaming, setRenaming] = useState(false);
   const startRename = savedId ? () => setRenaming(true) : undefined;
   return (
     <div className="timeline-head">
-      <Tooltip text={cwd ? `${title}\n${cwd}` : title}><span className="tl-name">
-        {renaming ? (
-          <RenameInput value={title} onSave={(t) => { setRenaming(false); void renameChat(savedId!, t); }} onCancel={() => setRenaming(false)} />
-        ) : (
-          <b className={startRename ? 'editable' : undefined} onDoubleClick={startRename}>{title}</b>
-        )}
-        {(cwd || live?.pr) && <small>{cwd?.split('/').pop()}{cwd && live?.pr && ' · '}{live?.pr && <ChatPr n={live.pr} checks={live.prChecks} cwd={cwd ?? ''} className="tl-pr" />}</small>}
-      </span></Tooltip>
+      <Tooltip text={cwd ? `${title}\n${cwd}` : title}>
+        <span className="tl-name">
+          {renaming ? (
+            <RenameInput
+              value={title}
+              onSave={(t) => {
+                setRenaming(false);
+                void renameChat(savedId!, t);
+              }}
+              onCancel={() => setRenaming(false)}
+            />
+          ) : (
+            <b className={startRename ? 'editable' : undefined} onDoubleClick={startRename}>
+              {title}
+            </b>
+          )}
+          {(cwd || live?.pr) && (
+            <small>
+              {cwd?.split('/').pop()}
+              {cwd && live?.pr && ' · '}
+              {live?.pr && <ChatPr n={live.pr} checks={live.prChecks} cwd={cwd ?? ''} className="tl-pr" />}
+            </small>
+          )}
+        </span>
+      </Tooltip>
       <span className="spacer" />
-      <ChatDetailsMenu running={running} hasChanges={hasChanges} review={() => askChat(REVIEW_LOCAL)} rename={startRename} />
+      <ChatDetailsMenu
+        running={running}
+        hasChanges={hasChanges}
+        review={() => askChat(REVIEW_LOCAL)}
+        rename={startRename}
+      />
     </div>
   );
 }
 
 /** The agents rail: its head with Back when an agent is open, and the agents list. */
-export function BriefRail({ agentCount, selected, onSelect, onClose, onBack }: {
-  agentCount: number; selected: string | null; onSelect: (id: string | null) => void; onClose: () => void; onBack?: () => void;
+export function BriefRail({
+  agentCount,
+  selected,
+  onSelect,
+  onClose,
+  onBack,
+}: {
+  agentCount: number;
+  selected: string | null;
+  onSelect: (id: string | null) => void;
+  onClose: () => void;
+  onBack?: () => void;
 }) {
   return (
     <>
       <RailHead onClose={onClose} onBack={onBack} />
-      {agentCount > 0 && <Suspense fallback={<Loading />}><AgentsPane stack selected={selected} onSelect={onSelect} /></Suspense>}
+      {agentCount > 0 && (
+        <Suspense fallback={<Loading />}>
+          <AgentsPane stack selected={selected} onSelect={onSelect} />
+        </Suspense>
+      )}
     </>
   );
 }

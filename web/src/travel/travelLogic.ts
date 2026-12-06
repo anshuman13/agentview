@@ -2,7 +2,13 @@ import { formatAmount, type PlanItem, type Receipt, type Trip, type TripCard } f
 import { plural } from '../ui/util';
 
 const MAX_SIDE = 2000;
-const fmt = (d: string, year: boolean, weekday = false) => new Date(`${d}T12:00:00`).toLocaleDateString(undefined, { ...(weekday && { weekday: 'short' }), day: 'numeric', month: 'short', ...(year && { year: 'numeric' }) });
+const fmt = (d: string, year: boolean, weekday = false) =>
+  new Date(`${d}T12:00:00`).toLocaleDateString(undefined, {
+    ...(weekday && { weekday: 'short' }),
+    day: 'numeric',
+    month: 'short',
+    ...(year && { year: 'numeric' }),
+  });
 
 export function tripDates(t: Trip) {
   if (!t.from) return '';
@@ -19,12 +25,24 @@ export const localNow = () => new Date().toLocaleString('sv-SE').slice(0, 16);
 
 // Trip card caption; the state shows as a chip beside it.
 export function tripMeta(t: Trip, card: TripCard) {
-  return [tripDates(t), card.receipts ? plural(card.receipts, 'receipt') : '', card.totals, t.calendar ? 'From calendar' : ''].filter(Boolean).join(' · ');
+  return [
+    tripDates(t),
+    card.receipts ? plural(card.receipts, 'receipt') : '',
+    card.totals,
+    t.calendar ? 'From calendar' : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
 }
 
 export function receiptMeta(r: Receipt) {
   if (r.read === 'pending') return 'Reading…';
-  const amount = r.amount == null ? (r.read === 'failed' ? 'Could not read, add the amount' : 'No amount') : `${formatAmount(r.amount)} ${r.currency}`;
+  const amount =
+    r.amount == null
+      ? r.read === 'failed'
+        ? 'Could not read, add the amount'
+        : 'No amount'
+      : `${formatAmount(r.amount)} ${r.currency}`;
   return [r.date ? fmt(r.date, false) : '', r.category, amount].filter(Boolean).join(' · ');
 }
 
@@ -49,4 +67,5 @@ export async function shrink(f: File): Promise<{ blob: Blob; name: string }> {
 }
 
 // Dropped files Travel keeps as receipts: images and PDFs, the same kinds Add files offers.
-export const receiptFiles = (files: File[]) => files.filter((f) => /^image\/|^application\/pdf$/.test(f.type) || /\.(pdf|heic)$/i.test(f.name));
+export const receiptFiles = (files: File[]) =>
+  files.filter((f) => /^image\/|^application\/pdf$/.test(f.type) || /\.(pdf|heic)$/i.test(f.name));

@@ -16,7 +16,11 @@ export function QuestionCard({ q, first }: { q: PendingQuestion; first: boolean 
   const total = q.questions.length;
   const multi = Boolean(qq?.multiSelect);
 
-  const go = (to: number) => { setStep(to); setPicked([]); setOther(null); };
+  const go = (to: number) => {
+    setStep(to);
+    setPicked([]);
+    setOther(null);
+  };
   const answer = (value: string) => {
     const next = { ...answers, [qq.question]: value };
     if (step + 1 >= total) return answerQuestion(q.id, next, chat);
@@ -43,15 +47,35 @@ export function QuestionCard({ q, first }: { q: PendingQuestion; first: boolean 
     <section ref={ref} className="pd" tabIndex={-1} role="group" aria-label={qq.question}>
       <div className="pd-head">
         <span className="pd-label">{qq.header || 'Question'}</span>
-        {total > 1 && <span className="pd-count">{step + 1} of {total}</span>}
+        {total > 1 && (
+          <span className="pd-count">
+            {step + 1} of {total}
+          </span>
+        )}
       </div>
       <div className="pd-ask">{qq.question}</div>
       <div className="pd-options" role={multi ? 'group' : 'radiogroup'}>
         {qq.options.map((o, n) => (
-          <Option key={o.label} n={n + 1} multi={multi} on={picked.includes(o.label) || answers[qq.question] === o.label} onPick={() => pick(o.label)} label={o.label} description={o.description} preview={o.preview} />
+          <Option
+            key={o.label}
+            n={n + 1}
+            multi={multi}
+            on={picked.includes(o.label) || answers[qq.question] === o.label}
+            onPick={() => pick(o.label)}
+            label={o.label}
+            description={o.description}
+            preview={o.preview}
+          />
         ))}
         {other === null ? (
-          <Option n={qq.options.length + 1} multi={multi} on={false} onPick={() => setOther('')} label="Other" className="pd-other" />
+          <Option
+            n={qq.options.length + 1}
+            multi={multi}
+            on={false}
+            onPick={() => setOther('')}
+            label="Other"
+            className="pd-other"
+          />
         ) : (
           <TextField
             bare
@@ -73,9 +97,15 @@ export function QuestionCard({ q, first }: { q: PendingQuestion; first: boolean 
       </div>
       {(step > 0 || multi || other !== null) && (
         <div className="pd-actions pd-nav">
-          {step > 0 && <Button small onClick={() => go(step - 1)}>Back</Button>}
+          {step > 0 && (
+            <Button small onClick={() => go(step - 1)}>
+              Back
+            </Button>
+          )}
           {(multi || other !== null) && (
-            <Button small disabled={!result} onClick={() => answer(result)}>{step + 1 < total ? 'Next' : 'Done'}</Button>
+            <Button small disabled={!result} onClick={() => answer(result)}>
+              {step + 1 < total ? 'Next' : 'Done'}
+            </Button>
           )}
         </div>
       )}
@@ -83,18 +113,42 @@ export function QuestionCard({ q, first }: { q: PendingQuestion; first: boolean 
   );
 }
 
-type OptionProps = { n: number; multi: boolean; on: boolean; label: string; description?: string; preview?: string; className?: string; onPick: () => void };
+type OptionProps = {
+  n: number;
+  multi: boolean;
+  on: boolean;
+  label: string;
+  description?: string;
+  preview?: string;
+  className?: string;
+  onPick: () => void;
+};
 
 function Option({ n, multi, on, label, description, preview, className, onPick }: OptionProps) {
   return (
-    <Pressable className={`pd-option${on ? ' on' : ''}${className ? ` ${className}` : ''}`} role={multi ? 'checkbox' : 'radio'} aria-checked={on} onClick={onPick}>
-      {multi ? <span className="pd-mark" aria-hidden>{on ? '[x]' : '[ ]'}</span> : <span className="pd-dot" aria-hidden />}
+    <Pressable
+      className={`pd-option${on ? ' on' : ''}${className ? ` ${className}` : ''}`}
+      role={multi ? 'checkbox' : 'radio'}
+      aria-checked={on}
+      onClick={onPick}
+    >
+      {multi ? (
+        <span className="pd-mark" aria-hidden>
+          {on ? '[x]' : '[ ]'}
+        </span>
+      ) : (
+        <span className="pd-dot" aria-hidden />
+      )}
       <span className="pd-opt">
         <span className="pd-opt-label">{label}</span>
         {description && <span className="pd-opt-desc">{description}</span>}
         {preview && <pre className="pd-preview">{preview}</pre>}
       </span>
-      {!multi && !className && <span className="pd-pick" aria-hidden>Pick</span>}
+      {!multi && !className && (
+        <span className="pd-pick" aria-hidden>
+          Pick
+        </span>
+      )}
       <kbd>{n}</kbd>
     </Pressable>
   );

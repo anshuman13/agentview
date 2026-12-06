@@ -107,7 +107,11 @@ export function MacsPopover({ onClose }: { onClose: () => void }) {
             <li key={m.url} className="clickable" onClick={() => void go(m)}>
               <span className={`dot ${m.running ? 'ok' : 'off'}`} />
               <span className="mac-name">{m.name}</span>
-              <span className="detail">{busy === m.url ? 'connecting' : [m.self && 'you are here', m.running ? `${m.running} working` : 'idle'].filter(Boolean).join(', ')}</span>
+              <span className="detail">
+                {busy === m.url
+                  ? 'connecting'
+                  : [m.self && 'you are here', m.running ? `${m.running} working` : 'idle'].filter(Boolean).join(', ')}
+              </span>
             </li>
           ))}
         </ul>
@@ -115,11 +119,28 @@ export function MacsPopover({ onClose }: { onClose: () => void }) {
         {!error && !macs && <div className="connect-body muted">Looking on NetBird…</div>}
         {netbird && <div className="connect-body warn">{netbird}</div>}
         {bundled && (
-          <form className="connect-body" onSubmit={(e) => { e.preventDefault(); void connectTo(); }}>
-            <TextField bare value={address} onChange={(e) => setAddress(e.target.value)} placeholder="my-mac.netbird.cloud:7777" autoCapitalize="off" autoCorrect="off" spellCheck={false} inputMode="url" />
+          <form
+            className="connect-body"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void connectTo();
+            }}
+          >
+            <TextField
+              bare
+              value={address}
+              onChange={(e) => setAddress(e.target.value)}
+              placeholder="my-mac.netbird.cloud:7777"
+              autoCapitalize="off"
+              autoCorrect="off"
+              spellCheck={false}
+              inputMode="url"
+            />
           </form>
         )}
-        {macs && macs.length === 0 && !netbird && <div className="connect-body muted">No other Mac on NetBird runs AgentView.</div>}
+        {macs && macs.length === 0 && !netbird && (
+          <div className="connect-body muted">No other Mac on NetBird runs AgentView.</div>
+        )}
         <div className="connect-note muted small">Macs on NetBird that run AgentView. Click one to switch to it.</div>
       </div>
     </div>

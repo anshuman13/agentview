@@ -7,7 +7,11 @@ const status = JSON.stringify({
   netbirdIpv6: 'fd71:58b7:cd10:35cc:8881:f43d:373d:8268/64',
   peers: {
     details: [
-      { fqdn: 'laptop.netbird.cloud', netbirdIp: '100.102.26.124', netbirdIpv6: 'fd71:58b7:cd10:35cc:b910:535d:54b3:3633' },
+      {
+        fqdn: 'laptop.netbird.cloud',
+        netbirdIp: '100.102.26.124',
+        netbirdIpv6: 'fd71:58b7:cd10:35cc:b910:535d:54b3:3633',
+      },
       { fqdn: 'phone.netbird.cloud', netbirdIp: '100.102.111.164' },
     ],
   },
@@ -19,7 +23,12 @@ let fresh = 0;
 async function freshAccess() {
   const answers: ((out: { stdout: string }) => void)[] = [];
   const exec = vi.fn(() => new Promise((ok) => answers.push(ok)));
-  vi.mock('../exec.js', () => ({ exec, execSync: () => { throw new Error('no netbird'); } }));
+  vi.mock('../exec.js', () => ({
+    exec,
+    execSync: () => {
+      throw new Error('no netbird');
+    },
+  }));
   const mod: typeof import('./access.js') = await import(`./access.js?${++fresh}`);
   return { ...mod, exec, answers };
 }
@@ -67,7 +76,12 @@ describe('failed status fetch', () => {
 
   it('drops a peer once a later fetch no longer lists it', () => {
     loadStatus(null);
-    loadStatus(JSON.stringify({ netbirdIp: '100.102.198.21', peers: { details: [{ fqdn: 'phone.netbird.cloud', netbirdIp: '100.102.111.164' }] } }));
+    loadStatus(
+      JSON.stringify({
+        netbirdIp: '100.102.198.21',
+        peers: { details: [{ fqdn: 'phone.netbird.cloud', netbirdIp: '100.102.111.164' }] },
+      }),
+    );
     expect(allowedPeer('100.102.111.164')).toBe(true);
     expect(allowedPeer('100.102.26.124')).toBe(false);
   });
@@ -117,7 +131,9 @@ describe('allowedRequest', () => {
     expect(allowedRequest(own('100.102.26.124:5173'))).toBe(true);
     expect(allowedRequest(own('[fd71:58b7:cd10:35cc:b910:535d:54b3:3633]:5173'))).toBe(true);
     expect(allowedRequest({ host: 'localhost:7777' })).toBe(true);
-    expect(allowedRequest({ host: 'localhost:7777', 'sec-fetch-site': 'same-origin', 'sec-fetch-mode': 'cors' })).toBe(true);
+    expect(allowedRequest({ host: 'localhost:7777', 'sec-fetch-site': 'same-origin', 'sec-fetch-mode': 'cors' })).toBe(
+      true,
+    );
   });
 
   it('refuses other hosts, including DNS rebinding names', () => {
@@ -132,20 +148,36 @@ describe('allowedRequest', () => {
     expect(allowedRequest({ host: 'localhost:7777', origin: 'http://localhost:3000' })).toBe(false);
     expect(allowedRequest({ host: 'localhost:7777', origin: 'http://evil.example' })).toBe(false);
     expect(allowedRequest({ host: 'localhost:7777', origin: 'null' })).toBe(false);
-    expect(allowedRequest({ host: 'desktop.netbird.cloud:5173', origin: 'http://laptop.netbird.cloud:5173' })).toBe(false);
+    expect(allowedRequest({ host: 'desktop.netbird.cloud:5173', origin: 'http://laptop.netbird.cloud:5173' })).toBe(
+      false,
+    );
     expect(allowedRequest({ host: 'localhost:7777', origin: 'https://localhost:7777' })).toBe(false);
   });
 
   it('refuses cross-site loads that carry no Origin, but lets navigations in', () => {
-    expect(allowedRequest({ host: 'localhost:7777', 'sec-fetch-site': 'cross-site', 'sec-fetch-mode': 'no-cors' })).toBe(false);
-    expect(allowedRequest({ host: 'localhost:7777', 'sec-fetch-site': 'same-site', 'sec-fetch-mode': 'no-cors' })).toBe(false);
-    expect(allowedRequest({ host: 'localhost:7777', 'sec-fetch-site': 'cross-site', 'sec-fetch-mode': 'navigate' })).toBe(true);
-    expect(allowedRequest({ host: 'localhost:7777', 'sec-fetch-site': 'none', 'sec-fetch-mode': 'navigate' })).toBe(true);
+    expect(
+      allowedRequest({ host: 'localhost:7777', 'sec-fetch-site': 'cross-site', 'sec-fetch-mode': 'no-cors' }),
+    ).toBe(false);
+    expect(allowedRequest({ host: 'localhost:7777', 'sec-fetch-site': 'same-site', 'sec-fetch-mode': 'no-cors' })).toBe(
+      false,
+    );
+    expect(
+      allowedRequest({ host: 'localhost:7777', 'sec-fetch-site': 'cross-site', 'sec-fetch-mode': 'navigate' }),
+    ).toBe(true);
+    expect(allowedRequest({ host: 'localhost:7777', 'sec-fetch-site': 'none', 'sec-fetch-mode': 'navigate' })).toBe(
+      true,
+    );
   });
 });
 
 describe('bundled app origin', () => {
-  const app = (origin: string, extra = {}) => ({ host: 'desktop.netbird.cloud:7777', origin, 'sec-fetch-site': 'cross-site', 'sec-fetch-mode': 'cors', ...extra });
+  const app = (origin: string, extra = {}) => ({
+    host: 'desktop.netbird.cloud:7777',
+    origin,
+    'sec-fetch-site': 'cross-site',
+    'sec-fetch-mode': 'cors',
+    ...extra,
+  });
 
   it('is accepted from loopback and NetBird peers', () => {
     for (const origin of ['http://tauri.localhost', 'tauri://localhost']) {
@@ -169,7 +201,6 @@ describe('bundled app origin', () => {
 });
 
 describe('requester', () => {
-
   it('trusts X-Forwarded-For only from the local proxy', () => {
     expect(requester('::ffff:127.0.0.1', '100.102.26.124')).toBe('100.102.26.124');
     expect(requester('127.0.0.1', '100.102.26.124, 10.0.0.1')).toBe('100.102.26.124');

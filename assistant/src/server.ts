@@ -23,7 +23,15 @@ import { taskRoutes } from './routes/tasks.js';
 import { scanRoutes } from './routes/scan.js';
 import { backupRoutes } from './routes/backups.js';
 
-const routes: Routes = { ...syncRoutes, ...calendarRoutes, ...transcriptRoutes, ...wikiRoutes,...taskRoutes, ...scanRoutes(), ...backupRoutes };
+const routes: Routes = {
+  ...syncRoutes,
+  ...calendarRoutes,
+  ...transcriptRoutes,
+  ...wikiRoutes,
+  ...taskRoutes,
+  ...scanRoutes(),
+  ...backupRoutes,
+};
 
 const ownHost = (host = '') => allowedHostHeader(host) || host === new URL(HUB_URL).host;
 
@@ -43,11 +51,21 @@ async function handle(req: Request, server: Bun.Server<undefined>): Promise<Resp
   const addr = server.requestIP(req)?.address ?? '';
   const device = allowedPeer(addr) ? peerName(addr) : undefined;
   const headers = Object.fromEntries(req.headers);
-  if (!device || !ownHost(headers.host) || !fromAllowedPage(headers)) return Response.json({ error: 'Forbidden' }, { status: 403 });
+  if (!device || !ownHost(headers.host) || !fromAllowedPage(headers))
+    return Response.json({ error: 'Forbidden' }, { status: 403 });
   // Scans and syncs may run up to 300 s, past the 255 s idle limit; their own timeouts end them.
   if (req.method === 'POST') server.timeout(req, 0);
   const origin = headers.origin ?? '';
-  const res = new Reply(APP_ORIGINS.has(origin) ? { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Allow-Methods': 'GET, POST', Vary: 'Origin' } : {});
+  const res = new Reply(
+    APP_ORIGINS.has(origin)
+      ? {
+          'Access-Control-Allow-Origin': origin,
+          'Access-Control-Allow-Headers': 'Content-Type',
+          'Access-Control-Allow-Methods': 'GET, POST',
+          Vary: 'Origin',
+        }
+      : {},
+  );
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: res.headers });
   const url = new URL(req.url);
   const route = routes[`${req.method} ${url.pathname}`];
@@ -93,7 +111,11 @@ async function start() {
     startSlack(getDb);
     startCommands(getDb);
     startGmail(getDb);
-    startStallWatch(getDb, { slack: slackScan.setUp, gmail: gmailScan.setUp, ...Object.fromEntries(Object.keys(ACCOUNT_OF).map((p) => [`calendar:${p}`, () => true])) });
+    startStallWatch(getDb, {
+      slack: slackScan.setUp,
+      gmail: gmailScan.setUp,
+      ...Object.fromEntries(Object.keys(ACCOUNT_OF).map((p) => [`calendar:${p}`, () => true])),
+    });
   }
   serve(port);
   console.log(`Assistant server listening on port ${port}`);

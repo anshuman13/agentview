@@ -7,7 +7,8 @@ import path from 'node:path';
 import { execText } from '../execText.js';
 import { MAX_BRANCH_DIFF, git } from '../workspace/git.js';
 
-const LIST = 'number,title,author,headRefName,isDraft,reviewDecision,statusCheckRollup,updatedAt,url,headRefOid,additions,deletions';
+const LIST =
+  'number,title,author,headRefName,isDraft,reviewDecision,statusCheckRollup,updatedAt,url,headRefOid,additions,deletions';
 const lists = new Map<string, { at: number; prs: PullRequest[] }>();
 const refreshing = new Map<string, Promise<PullRequest[]>>();
 const details = new Map<string, { updatedAt: string; detail: Promise<PullRequestDetail>; size?: number }>();
@@ -23,7 +24,9 @@ export function repoKey(cwd: string) {
   if (k !== undefined) return k;
   k = cwd;
   try {
-    const gitdir = readFileSync(path.join(cwd, '.git'), 'utf8').match(/^gitdir: (.+)$/m)?.[1].trim();
+    const gitdir = readFileSync(path.join(cwd, '.git'), 'utf8')
+      .match(/^gitdir: (.+)$/m)?.[1]
+      .trim();
     if (gitdir) {
       const dir = path.resolve(cwd, gitdir);
       k = path.dirname(path.resolve(dir, readFileSync(path.join(dir, 'commondir'), 'utf8').trim()));
@@ -40,19 +43,31 @@ export async function gh(cwd: string, ...args: string[]) {
     return await execText('gh', args, { cwd, maxBuffer: 64 * 1024 * 1024, env: ENV, timeout: 60_000 });
   } catch (err) {
     const text = (err as Error).message;
-    if (text === 'gh is not installed') throw new Error('The GitHub CLI is not installed. Install it with: brew install gh');
-    if (/gh auth login|not logged in/i.test(text)) throw new Error('The GitHub CLI is not logged in. Run: gh auth login');
-    if (/no git remotes|not a git repository|none of the git remotes/i.test(text)) throw new Error('This folder has no GitHub remote');
+    if (text === 'gh is not installed')
+      throw new Error('The GitHub CLI is not installed. Install it with: brew install gh');
+    if (/gh auth login|not logged in/i.test(text))
+      throw new Error('The GitHub CLI is not logged in. Run: gh auth login');
+    if (/no git remotes|not a git repository|none of the git remotes/i.test(text))
+      throw new Error('This folder has no GitHub remote');
     throw new Error(text);
   }
 }
 
-export type Check = { conclusion?: string; state?: string; status?: string; name?: string; context?: string; detailsUrl?: string; targetUrl?: string };
+export type Check = {
+  conclusion?: string;
+  state?: string;
+  status?: string;
+  name?: string;
+  context?: string;
+  detailsUrl?: string;
+  targetUrl?: string;
+};
 
 export const checkState = (c: Check): CheckState => {
   const v = (c.conclusion || c.state || c.status || '').toUpperCase();
   if (['SUCCESS', 'NEUTRAL', 'SKIPPED'].includes(v)) return 'success';
-  if (['FAILURE', 'ERROR', 'CANCELLED', 'TIMED_OUT', 'ACTION_REQUIRED', 'STARTUP_FAILURE'].includes(v)) return 'failure';
+  if (['FAILURE', 'ERROR', 'CANCELLED', 'TIMED_OUT', 'ACTION_REQUIRED', 'STARTUP_FAILURE'].includes(v))
+    return 'failure';
   return 'pending';
 };
 
@@ -62,7 +77,8 @@ function rollup(checks: Check[] = []): CheckState {
   return states.includes('failure') ? 'failure' : states.includes('pending') ? 'pending' : 'success';
 }
 
-const list = async (cwd: string, ...extra: string[]) => JSON.parse(await gh(cwd, 'pr', 'list', '--json', LIST, '--limit', '30', ...extra));
+const list = async (cwd: string, ...extra: string[]) =>
+  JSON.parse(await gh(cwd, 'pr', 'list', '--json', LIST, '--limit', '30', ...extra));
 
 // Bumped when a PR changes here, so a list fetched before it is not stored.
 const generation = new Map<string, number>();
@@ -80,7 +96,11 @@ const changedHere = (cwd: string) => {
 
 async function fetchList(cwd: string): Promise<PullRequest[]> {
   const gen = generation.get(repoKey(cwd));
-  const [all, mine, requested] = await Promise.all([list(cwd), list(cwd, '--author', '@me'), list(cwd, '--search', 'user-review-requested:@me')]);
+  const [all, mine, requested] = await Promise.all([
+    list(cwd),
+    list(cwd, '--author', '@me'),
+    list(cwd, '--search', 'user-review-requested:@me'),
+  ]);
   const byNumber = new Map<number, PullRequest>();
   for (const p of [...all, ...mine, ...requested]) {
     byNumber.set(p.number, {
@@ -103,14 +123,17 @@ async function fetchList(cwd: string): Promise<PullRequest[]> {
   const prs = [...byNumber.values()].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   if (gen !== generation.get(repoKey(cwd))) return prs;
   lists.set(repoKey(cwd), { at: Date.now(), prs });
-  for (const p of prs) if (details.get(key(cwd, p.number))?.updatedAt !== p.updatedAt) details.delete(key(cwd, p.number));
+  for (const p of prs)
+    if (details.get(key(cwd, p.number))?.updatedAt !== p.updatedAt) details.delete(key(cwd, p.number));
   return prs;
 }
 
 function refresh(cwd: string) {
   let p = refreshing.get(repoKey(cwd));
   if (!p) {
-    const mine: Promise<PullRequest[]> = fetchList(cwd).finally(() => refreshing.get(repoKey(cwd)) === mine && refreshing.delete(repoKey(cwd)));
+    const mine: Promise<PullRequest[]> = fetchList(cwd).finally(
+      () => refreshing.get(repoKey(cwd)) === mine && refreshing.delete(repoKey(cwd)),
+    );
     refreshing.set(repoKey(cwd), (p = mine));
   }
   return p;
@@ -158,12 +181,18 @@ function detail(cwd: string, pr: { number: number; updatedAt: string }) {
   const hit = details.get(k);
   if (hit && hit.updatedAt === pr.updatedAt) return hit.detail;
   const d = prDetail(cwd, String(pr.number));
-  const entry: { updatedAt: string; detail: Promise<PullRequestDetail>; size?: number } = { updatedAt: pr.updatedAt, detail: d };
+  const entry: { updatedAt: string; detail: Promise<PullRequestDetail>; size?: number } = {
+    updatedAt: pr.updatedAt,
+    detail: d,
+  };
   details.set(k, entry);
-  d.then((r) => {
-    entry.size = r.diff.length;
-    trimDetails();
-  }, () => details.get(k) === entry && details.delete(k));
+  d.then(
+    (r) => {
+      entry.size = r.diff.length;
+      trimDetails();
+    },
+    () => details.get(k) === entry && details.delete(k),
+  );
   trimDetails();
   return d;
 }
@@ -171,29 +200,62 @@ function detail(cwd: string, pr: { number: number; updatedAt: string }) {
 export type Issue = { number: number; title: string; url: string; updatedAt: string };
 
 export async function listIssues(cwd: string): Promise<Issue[]> {
-  return JSON.parse(await gh(cwd, 'issue', 'list', '--assignee', '@me', '--json', 'number,title,url,updatedAt', '--limit', '30'));
+  return JSON.parse(
+    await gh(cwd, 'issue', 'list', '--assignee', '@me', '--json', 'number,title,url,updatedAt', '--limit', '30'),
+  );
 }
 
 type Author = { login?: string; name?: string };
 
 async function prDetail(cwd: string, n: string): Promise<PullRequestDetail> {
-  const [view, diff] = await Promise.all([gh(cwd, 'pr', 'view', n, '--json', 'body,reviews,comments,files,commits,statusCheckRollup'), gh(cwd, 'pr', 'diff', n)]);
+  const [view, diff] = await Promise.all([
+    gh(cwd, 'pr', 'view', n, '--json', 'body,reviews,comments,files,commits,statusCheckRollup'),
+    gh(cwd, 'pr', 'diff', n),
+  ]);
   const d = JSON.parse(view);
   const reviews = [
-    ...d.reviews.filter((r: { state: string; body: string }) => r.body || r.state !== 'COMMENTED').map((r: { author: Author; state: string; body: string; submittedAt: string }) => ({ author: r.author?.login ?? '', state: r.state, body: r.body, at: r.submittedAt })),
-    ...d.comments.map((c: { author: Author; body: string; createdAt: string }) => ({ author: c.author?.login ?? '', state: 'COMMENTED', body: c.body, at: c.createdAt })),
+    ...d.reviews
+      .filter((r: { state: string; body: string }) => r.body || r.state !== 'COMMENTED')
+      .map((r: { author: Author; state: string; body: string; submittedAt: string }) => ({
+        author: r.author?.login ?? '',
+        state: r.state,
+        body: r.body,
+        at: r.submittedAt,
+      })),
+    ...d.comments.map((c: { author: Author; body: string; createdAt: string }) => ({
+      author: c.author?.login ?? '',
+      state: 'COMMENTED',
+      body: c.body,
+      at: c.createdAt,
+    })),
   ].sort((a, b) => a.at.localeCompare(b.at));
   return {
     body: d.body,
-    checks: (d.statusCheckRollup as Check[]).map((c) => ({ name: c.name || c.context || '', state: checkState(c), url: c.detailsUrl || c.targetUrl || '' })),
+    checks: (d.statusCheckRollup as Check[]).map((c) => ({
+      name: c.name || c.context || '',
+      state: checkState(c),
+      url: c.detailsUrl || c.targetUrl || '',
+    })),
     reviews,
-    files: d.files.map((f: { path: string; additions: number; deletions: number }) => ({ path: f.path, additions: f.additions, deletions: f.deletions })),
-    commits: d.commits.map((c: { oid: string; messageHeadline: string; authors: Author[] }) => ({ oid: c.oid, message: c.messageHeadline, author: c.authors[0]?.login || c.authors[0]?.name || '' })),
+    files: d.files.map((f: { path: string; additions: number; deletions: number }) => ({
+      path: f.path,
+      additions: f.additions,
+      deletions: f.deletions,
+    })),
+    commits: d.commits.map((c: { oid: string; messageHeadline: string; authors: Author[] }) => ({
+      oid: c.oid,
+      message: c.messageHeadline,
+      author: c.authors[0]?.login || c.authors[0]?.name || '',
+    })),
     diff: diff.length > MAX_BRANCH_DIFF ? diff.slice(0, MAX_BRANCH_DIFF) : diff,
   };
 }
 
-const REVIEW: Record<string, string> = { approve: '--approve', comment: '--comment', request_changes: '--request-changes' };
+const REVIEW: Record<string, string> = {
+  approve: '--approve',
+  comment: '--comment',
+  request_changes: '--request-changes',
+};
 const MERGE = { squash: '--squash', merge: '--merge', rebase: '--rebase' };
 export type Method = keyof typeof MERGE;
 const isMethod = (m: unknown): m is Method => typeof m === 'string' && Object.hasOwn(MERGE, m);
@@ -207,15 +269,31 @@ async function act(cwd: string, n: string, verb: string, ...flags: string[]) {
 
 const FIX_LOG_LINES = 80;
 
-export const logTail = (log: string) => log.split('\n').filter((l) => l.trim()).slice(-FIX_LOG_LINES).join('\n');
+export const logTail = (log: string) =>
+  log
+    .split('\n')
+    .filter((l) => l.trim())
+    .slice(-FIX_LOG_LINES)
+    .join('\n');
 
-export function fixPrompt(pr: { number: number; title: string; branch: string }, check: string, log: string, local: boolean) {
+export function fixPrompt(
+  pr: { number: number; title: string; branch: string },
+  check: string,
+  log: string,
+  local: boolean,
+) {
   return [
     `The check "${check}" failed on pull request #${pr.number} (${pr.title}, branch ${pr.branch}).`,
-    local ? '' : `There is no local checkout of ${pr.branch}, so this is the repo root: check the branch out first, for example with gh pr checkout ${pr.number}.`,
-    log ? `The last ${FIX_LOG_LINES} lines of its failed log:\n\n\`\`\`\n${logTail(log)}\n\`\`\`` : 'No log was available for this check.',
+    local
+      ? ''
+      : `There is no local checkout of ${pr.branch}, so this is the repo root: check the branch out first, for example with gh pr checkout ${pr.number}.`,
+    log
+      ? `The last ${FIX_LOG_LINES} lines of its failed log:\n\n\`\`\`\n${logTail(log)}\n\`\`\``
+      : 'No log was available for this check.',
     'Fix the failure and run the checks. Do not push.',
-  ].filter(Boolean).join('\n\n');
+  ]
+    .filter(Boolean)
+    .join('\n\n');
 }
 
 // The folder of the local checkout of a branch (the repo or one of its worktrees), or undefined when none has it.
@@ -231,7 +309,9 @@ async function fixChat(cwd: string, n: string, body: Record<string, unknown>) {
   if (!pr) throw new NotFound(`Pull request #${n} is not open`);
   const check = String(body.name ?? '');
   const [, run, job] = /\/actions\/runs\/(\d+)(?:\/job\/(\d+))?/.exec(String(body.url ?? '')) ?? [];
-  const log = run ? await gh(cwd, 'run', 'view', ...(job ? ['--job', job] : [run]), '--log-failed').catch(() => '') : '';
+  const log = run
+    ? await gh(cwd, 'run', 'view', ...(job ? ['--job', job] : [run]), '--log-failed').catch(() => '')
+    : '';
   const local = await checkoutOf(cwd, pr.branch).catch(() => undefined);
   return { cwd: local ?? repoKey(cwd), text: fixPrompt(pr, check, log, Boolean(local)) };
 }
@@ -245,7 +325,11 @@ export async function github(cwd: string, method: string, url: URL, readBody: ()
     for (const p of prs.filter((p) => p.reviewRequested).slice(0, PREFETCH)) detail(cwd, p).catch(() => {});
     const [armed, archive] = await Promise.all([auto?.state(cwd), archiver?.armed(cwd)]);
     if (!armed?.size && !archive?.size) return prs;
-    return prs.map((p) => ({ ...p, ...(armed?.has(p.number) && { autoMerge: armed.get(p.number) }), ...(archive?.has(p.number) && { archiveChat: true }) }));
+    return prs.map((p) => ({
+      ...p,
+      ...(armed?.has(p.number) && { autoMerge: armed.get(p.number) }),
+      ...(archive?.has(p.number) && { archiveChat: true }),
+    }));
   }
   if (what !== 'pr' || !/^\d+$/.test(n ?? '')) throw new NotFound(`Unknown GitHub route ${pathname}`);
   if (method === 'GET' && !action) {
@@ -279,7 +363,11 @@ export async function github(cwd: string, method: string, url: URL, readBody: ()
 
 // The number of the merged PR of a branch, or undefined when it has none.
 export async function mergedPrNumber(cwd: string, branch: string) {
-  return (JSON.parse(await gh(cwd, 'pr', 'list', '--head', branch, '--state', 'merged', '--json', 'number', '--limit', '1')) as Array<{ number: number }>)[0]?.number;
+  return (
+    JSON.parse(
+      await gh(cwd, 'pr', 'list', '--head', branch, '--state', 'merged', '--json', 'number', '--limit', '1'),
+    ) as Array<{ number: number }>
+  )[0]?.number;
 }
 
 // The URL of the PR of a branch, or undefined when it has none.

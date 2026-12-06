@@ -5,7 +5,9 @@ export function parseLog(raw: string | null | undefined): Session[] {
   try {
     const list: unknown = JSON.parse(raw ?? '[]');
     if (!Array.isArray(list)) return [];
-    return list.filter((s): s is Session => typeof s?.id === 'string' && Number.isFinite(s.at) && Number.isFinite(s.min) && s.min > 0);
+    return list.filter(
+      (s): s is Session => typeof s?.id === 'string' && Number.isFinite(s.at) && Number.isFinite(s.min) && s.min > 0,
+    );
   } catch {
     return [];
   }

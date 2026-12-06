@@ -9,26 +9,83 @@ let holdings: Holding[] = [];
 let market: MarketData = emptyMarket();
 const order: string[] = [];
 let ibFails = false;
-vi.mock('../agent/claude/sync/ibSync.js', () => ({ syncIb: async () => { order.push('ib'); if (ibFails) throw new Error('down'); } }));
-vi.mock('../agent/claude/sync/marketSync.js', () => ({ syncMarket: async () => { order.push('market'); }, syncQuotes: async () => undefined, backfill: async () => undefined, searchSymbols: async () => [], refreshOptions: async () => null }));
-vi.mock('./finance.js', () => ({ financeData: async () => ({ accounts, holdings }), financeRemote: () => '', readMini: async () => null, postMini: async () => null }));
-vi.mock('./personal.js', () => ({ snapshotNetWorth: async () => { order.push('snapshot'); } }));
-vi.mock('./market.js', () => ({ marketData: async () => market, addUserSymbol: async () => ({ added: [] }), readHistory: async () => [] }));
+vi.mock('../agent/claude/sync/ibSync.js', () => ({
+  syncIb: async () => {
+    order.push('ib');
+    if (ibFails) throw new Error('down');
+  },
+}));
+vi.mock('../agent/claude/sync/marketSync.js', () => ({
+  syncMarket: async () => {
+    order.push('market');
+  },
+  syncQuotes: async () => undefined,
+  backfill: async () => undefined,
+  searchSymbols: async () => [],
+  refreshOptions: async () => null,
+}));
+vi.mock('./finance.js', () => ({
+  financeData: async () => ({ accounts, holdings }),
+  financeRemote: () => '',
+  readMini: async () => null,
+  postMini: async () => null,
+}));
+vi.mock('./personal.js', () => ({
+  snapshotNetWorth: async () => {
+    order.push('snapshot');
+  },
+}));
+vi.mock('./market.js', () => ({
+  marketData: async () => market,
+  addUserSymbol: async () => ({ added: [] }),
+  readHistory: async () => [],
+}));
 let regions: Partial<Record<RegionId, RegionState>> = {};
 let hold: Promise<void> | null = null;
 const world: string[] = [];
-vi.mock('./world.js', () => ({ worldData: async () => ({ regions }), addOpened: async () => undefined, keyForConid: async () => null, instrumentView: async () => null, worldPayload: async () => null }));
+vi.mock('./world.js', () => ({
+  worldData: async () => ({ regions }),
+  addOpened: async () => undefined,
+  keyForConid: async () => null,
+  instrumentView: async () => null,
+  worldPayload: async () => null,
+}));
 vi.mock('../agent/claude/sync/worldSync.js', () => ({
-  resolveUniverse: async () => { world.push('resolve'); },
-  syncRegion: async (r: { id: string }) => { world.push(r.id); await hold; },
-  backfillTick: async () => { world.push('backfill'); },
+  resolveUniverse: async () => {
+    world.push('resolve');
+  },
+  syncRegion: async (r: { id: string }) => {
+    world.push(r.id);
+    await hold;
+  },
+  backfillTick: async () => {
+    world.push('backfill');
+  },
   openInstrument: async () => ({ key: '' }),
 }));
-const { dailyDue, dailyTick, marketDue, marketTick, optionsTick, quoteTick, startSync, syncAll, syncing, syncMarkets, worldTick } = await import('./financeSync.js');
+const {
+  dailyDue,
+  dailyTick,
+  marketDue,
+  marketTick,
+  optionsTick,
+  quoteTick,
+  startSync,
+  syncAll,
+  syncing,
+  syncMarkets,
+  worldTick,
+} = await import('./financeSync.js');
 
 const at = (day: number, h: number, m = 0) => new Date(2026, 10, day, h, m).getTime();
-const account = (source: string, updatedAt: number, errorAt?: number): Account =>
-  ({ id: 'U1', name: 'U1', baseCurrency: 'NOK', updatedAt, source, ...(errorAt ? { lastError: { message: 'x', at: errorAt } } : {}) });
+const account = (source: string, updatedAt: number, errorAt?: number): Account => ({
+  id: 'U1',
+  name: 'U1',
+  baseCurrency: 'NOK',
+  updatedAt,
+  source,
+  ...(errorAt ? { lastError: { message: 'x', at: errorAt } } : {}),
+});
 
 describe('dailyDue', () => {
   it('is due from 07:00 until a sync ran or failed today', () => {
@@ -45,7 +102,9 @@ describe('dailyDue', () => {
 describe('daily tick', () => {
   it('runs once a day after 07:00', async () => {
     let runs = 0;
-    const sync = async () => { runs++; };
+    const sync = async () => {
+      runs++;
+    };
     accounts = [];
     expect(await dailyTick(sync, at(3, 6, 55))).toBe(false);
     expect(await dailyTick(sync, at(3, 7, 2))).toBe(true);
@@ -60,7 +119,10 @@ describe('daily tick', () => {
 describe('startSync', () => {
   it('runs at most once per 10 minutes and says when one is running', async () => {
     let finish = () => {};
-    const sync = () => new Promise<void>((r) => { finish = r; });
+    const sync = () =>
+      new Promise<void>((r) => {
+        finish = r;
+      });
     expect(startSync(sync, at(10, 12))).toEqual({ syncing: true, message: 'Syncing' });
     expect(startSync(sync, at(10, 12, 1))).toEqual({ syncing: true, message: 'Already syncing' });
     finish();
@@ -72,8 +134,10 @@ describe('startSync', () => {
   });
 });
 
-const synced = (lastRun: number, errorAt?: number): MarketData =>
-  ({ ...emptyMarket(), sync: { lastRun, ...(errorAt ? { lastError: { message: 'x', at: errorAt } } : {}) } });
+const synced = (lastRun: number, errorAt?: number): MarketData => ({
+  ...emptyMarket(),
+  sync: { lastRun, ...(errorAt ? { lastError: { message: 'x', at: errorAt } } : {}) },
+});
 
 describe('marketDue', () => {
   // 2026-11-02 is a Monday, 11-07 a Saturday, 11-08 a Sunday.
@@ -98,11 +162,21 @@ describe('marketDue', () => {
 describe('market tick', () => {
   it('runs once a weekday evening and waits while another sync runs', async () => {
     let runs = 0;
-    const sync = async () => { runs++; };
+    const sync = async () => {
+      runs++;
+    };
     market = synced(0);
     expect(await marketTick(sync, at(16, 22, 25))).toBe(false);
     let finish = () => {};
-    expect(startSync(() => new Promise<void>((r) => { finish = r; }), at(16, 22, 20)).syncing).toBe(true);
+    expect(
+      startSync(
+        () =>
+          new Promise<void>((r) => {
+            finish = r;
+          }),
+        at(16, 22, 20),
+      ).syncing,
+    ).toBe(true);
     expect(await marketTick(sync, at(16, 22, 31))).toBe(false);
     finish();
     await waitFor(() => expect(syncing()).toBe(false));
@@ -138,19 +212,50 @@ describe('syncAll', () => {
   });
 });
 
-const entry = (symbol: string, conid: number, currency: string, secType = 'STK'): WatchEntry =>
-  ({ symbol, name: symbol, conid, exchange: currency === 'EUR' ? 'IBIS' : 'NASDAQ', secType, currency, added: '2026-11-01', source: 'holding' });
-const held = (symbol: string, conid?: number): Holding =>
-  ({ accountId: 'U1', symbol, name: symbol, currency: 'USD', quantity: 1, costLocal: 1, valueLocal: 1, valueNok: 1, day: '2026-11-01', ...(conid ? { conid } : {}) });
-const side = (iv: number | null): OptionSide => ({ bid: null, ask: null, iv, delta: null, theta: null, breakEven: null });
+const entry = (symbol: string, conid: number, currency: string, secType = 'STK'): WatchEntry => ({
+  symbol,
+  name: symbol,
+  conid,
+  exchange: currency === 'EUR' ? 'IBIS' : 'NASDAQ',
+  secType,
+  currency,
+  added: '2026-11-01',
+  source: 'holding',
+});
+const held = (symbol: string, conid?: number): Holding => ({
+  accountId: 'U1',
+  symbol,
+  name: symbol,
+  currency: 'USD',
+  quantity: 1,
+  costLocal: 1,
+  valueLocal: 1,
+  valueNok: 1,
+  day: '2026-11-01',
+  ...(conid ? { conid } : {}),
+});
+const side = (iv: number | null): OptionSide => ({
+  bid: null,
+  ask: null,
+  iv,
+  delta: null,
+  theta: null,
+  breakEven: null,
+});
 
 describe('quote tick', () => {
-  beforeAll(() => { process.env.TZ = 'Europe/Oslo'; });
-  afterAll(() => { process.env.TZ = 'UTC'; });
+  beforeAll(() => {
+    process.env.TZ = 'Europe/Oslo';
+  });
+  afterAll(() => {
+    process.env.TZ = 'UTC';
+  });
   const tick = async (time: number) => {
     setSystemTime(time);
     let runs = 0;
-    const started = quoteTick(async () => { runs++; });
+    const started = quoteTick(async () => {
+      runs++;
+    });
     await waitFor(() => expect(syncing()).toBe(false));
     setSystemTime();
     return started && runs === 1;
@@ -166,7 +271,13 @@ describe('quote tick', () => {
 
   it('is skipped while another sync runs', async () => {
     let finish = () => {};
-    startSync(() => new Promise<void>((r) => { finish = r; }), at(24, 16, 50));
+    startSync(
+      () =>
+        new Promise<void>((r) => {
+          finish = r;
+        }),
+      at(24, 16, 50),
+    );
     setSystemTime(at(24, 17, 0));
     expect(quoteTick(async () => {})).toBe(false);
     setSystemTime();
@@ -178,18 +289,27 @@ describe('quote tick', () => {
 
 describe('options tick', () => {
   // The mini runs on Oslo time. 2026-11-02 is a Monday; 21:00 Oslo is 15:00 in New York, 16:00 Oslo is 16:00 in Frankfurt.
-  beforeAll(() => { process.env.TZ = 'Europe/Oslo'; });
-  afterAll(() => { process.env.TZ = 'UTC'; });
+  beforeAll(() => {
+    process.env.TZ = 'Europe/Oslo';
+  });
+  afterAll(() => {
+    process.env.TZ = 'UTC';
+  });
   const tick = async (h: number, m = 0, day = 2) => {
     setSystemTime(at(day, h, m));
     const asked: string[] = [];
-    await optionsTick(async (s) => { asked.push(s); });
+    await optionsTick(async (s) => {
+      asked.push(s);
+    });
     setSystemTime();
     return asked;
   };
 
   it('refreshes a held US stock once from 21:00 while New York is open', async () => {
-    market = { ...emptyMarket(), watchlist: [entry('NVDA', 1, 'USD'), entry('MU', 2, 'USD'), entry('SPY', 3, 'USD', 'ETF')] };
+    market = {
+      ...emptyMarket(),
+      watchlist: [entry('NVDA', 1, 'USD'), entry('MU', 2, 'USD'), entry('SPY', 3, 'USD', 'ETF')],
+    };
     holdings = [held('NVIDIA CORP', 1), held('SPY')];
     expect(await tick(20, 55)).toEqual([]);
     expect(await tick(21, 0)).toEqual(['NVDA']);
@@ -210,7 +330,16 @@ describe('options tick', () => {
     holdings = [held('GOOGL', 5)];
     expect(await tick(21, 0, 7)).toEqual([]);
     expect(await tick(21, 0, 8)).toEqual([]);
-    market.options = { GOOGL: { symbol: 'GOOGL', expiry: '2026-12-18', strike: 300, call: side(0.31), put: side(null), at: at(9, 15, 40) } };
+    market.options = {
+      GOOGL: {
+        symbol: 'GOOGL',
+        expiry: '2026-12-18',
+        strike: 300,
+        call: side(0.31),
+        put: side(null),
+        at: at(9, 15, 40),
+      },
+    };
     expect(await tick(21, 0, 9)).toEqual([]);
     market.options.GOOGL!.at = at(6, 21);
     expect(await tick(21, 0, 9)).toEqual(['GOOGL']);
@@ -223,9 +352,13 @@ describe('options tick', () => {
     expect(await tick(21, 0, 26)).toEqual([]);
     setSystemTime(new Date(2026, 11, 25, 16).getTime());
     const asked: string[] = [];
-    await optionsTick(async (s) => { asked.push(s); });
+    await optionsTick(async (s) => {
+      asked.push(s);
+    });
     setSystemTime(new Date(2026, 11, 25, 21).getTime());
-    await optionsTick(async (s) => { asked.push(s); });
+    await optionsTick(async (s) => {
+      asked.push(s);
+    });
     setSystemTime();
     expect(asked).toEqual([]);
   });
@@ -234,13 +367,19 @@ describe('options tick', () => {
     market = { ...emptyMarket(), watchlist: [entry('MU', 2, 'USD'), entry('ECO', 6, 'EUR')] };
     holdings = [held('MU', 2), held('ECO', 6)];
     setSystemTime(at(10, 21));
-    expect(await optionsTick(async () => { throw new Error('not connected'); })).toEqual(['MU']);
+    expect(
+      await optionsTick(async () => {
+        throw new Error('not connected');
+      }),
+    ).toEqual(['MU']);
     setSystemTime();
     expect(await tick(21, 10, 10)).toEqual([]);
     expect(await tick(21, 30, 10)).toEqual(['MU']);
     expect(await tick(22, 0, 10)).toEqual([]);
     expect(await tick(21, 0, 11)).toEqual(['MU']);
-    market.options = { MU: { symbol: 'MU', expiry: '2026-12-18', strike: 100, call: side(null), put: side(0.4), at: at(11, 21, 1) } };
+    market.options = {
+      MU: { symbol: 'MU', expiry: '2026-12-18', strike: 100, call: side(null), put: side(0.4), at: at(11, 21, 1) },
+    };
     expect(await tick(21, 30, 11)).toEqual([]);
     expect(await tick(16, 0, 12)).toEqual(['ECO']);
     expect(await tick(16, 30, 12)).toEqual(['ECO']);
@@ -254,7 +393,9 @@ describe('options tick', () => {
     const run = async (h: number, m = 0) => {
       setSystemTime(new Date(2026, 10, 27, h, m).getTime());
       const asked: string[] = [];
-      await optionsTick(async (s) => { asked.push(s); });
+      await optionsTick(async (s) => {
+        asked.push(s);
+      });
       setSystemTime();
       return asked;
     };
@@ -269,7 +410,9 @@ describe('options tick', () => {
     const run = async (h: number) => {
       setSystemTime(new Date(2026, 11, 24, h).getTime());
       const asked: string[] = [];
-      await optionsTick(async (s) => { asked.push(s); });
+      await optionsTick(async (s) => {
+        asked.push(s);
+      });
       setSystemTime();
       return asked;
     };
@@ -314,7 +457,10 @@ describe('world tick', () => {
   });
 
   it('retries a failed region twice, 30 minutes apart', async () => {
-    const failed = (tries: number, lastTry: number) => ({ ...done('asia', 'americas'), europe: { tryDay: '2026-11-02', tries, lastTry, error: 'x' } });
+    const failed = (tries: number, lastTry: number) => ({
+      ...done('asia', 'americas'),
+      europe: { tryDay: '2026-11-02', tries, lastTry, error: 'x' },
+    });
     regions = failed(1, Date.UTC(2026, 10, 2, 17, 5));
     expect((await tick(Date.UTC(2026, 10, 2, 17, 30))).started).toEqual([]);
     expect((await tick(Date.UTC(2026, 10, 2, 17, 35))).started).toEqual(['europe']);
@@ -325,7 +471,9 @@ describe('world tick', () => {
   it('does nothing while a query runs', async () => {
     regions = {};
     let finish = () => {};
-    hold = new Promise<void>((r) => { finish = r; });
+    hold = new Promise<void>((r) => {
+      finish = r;
+    });
     setSystemTime(Date.UTC(2026, 10, 2, 10, 30));
     world.length = 0;
     expect(await worldTick()).toEqual(['asia']);

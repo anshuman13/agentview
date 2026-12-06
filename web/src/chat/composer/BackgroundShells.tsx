@@ -13,22 +13,33 @@ const NONE: never[] = [];
 // "Finished N" with their duration; every row opens to its command and output. Android: Composer.kt BackgroundShells.
 export function BackgroundShells() {
   const shells = useStore((s) => s.session.shells ?? NONE);
-  const now = useTick(1000, shells.some((t) => !t.endedAt));
+  const now = useTick(
+    1000,
+    shells.some((t) => !t.endedAt),
+  );
   const [open, setOpen] = useState<string | null>(null);
   if (!shells.length) return null;
   const { running, finished } = shellRows(shells, now);
   const row = (t: ShellRow, stop: boolean) => (
     <div key={t.toolUseId}>
       <div className="cp-bg-row">
-        <Pressable className="cp-bg-done" aria-expanded={open === t.toolUseId} onClick={() => setOpen(open === t.toolUseId ? null : t.toolUseId)}>
+        <Pressable
+          className="cp-bg-done"
+          aria-expanded={open === t.toolUseId}
+          onClick={() => setOpen(open === t.toolUseId ? null : t.toolUseId)}
+        >
           <Icon name={t.failed ? 'error' : 'terminal'} small color={t.failed ? 'var(--err)' : undefined} />
-          <Tooltip text={t.label}><span className="cp-bg-label">{t.label}</span></Tooltip>
+          <Tooltip text={t.label}>
+            <span className="cp-bg-label">{t.label}</span>
+          </Tooltip>
           <span className={t.failed ? 'cp-bg-time cp-bg-failed' : 'cp-bg-time'}>{t.time}</span>
           <Icon name={open === t.toolUseId ? 'chevron-down' : 'chevron-right'} small />
         </Pressable>
         {stop && <IconButton icon="debug-stop" label={`Stop ${t.label}`} onClick={() => stopTask(t.toolUseId)} />}
       </div>
-      {open === t.toolUseId && <ShellOutput text={t.detail} command={shells.find((x) => x.toolUseId === t.toolUseId)?.command} />}
+      {open === t.toolUseId && (
+        <ShellOutput text={t.detail} command={shells.find((x) => x.toolUseId === t.toolUseId)?.command} />
+      )}
     </div>
   );
   return (
@@ -42,7 +53,9 @@ export function BackgroundShells() {
       {finished.length > 0 && (
         <div className="cp-bg-row cp-bg-head">
           <span className="cp-bg-label">Finished {finished.length}</span>
-          <Button variant="ghost" small onClick={clearShells}>Clear</Button>
+          <Button variant="ghost" small onClick={clearShells}>
+            Clear
+          </Button>
         </div>
       )}
       {finished.map((t) => row(t, false))}
@@ -58,5 +71,17 @@ function ShellOutput({ text, command }: { text: string; command?: string }) {
   useLayoutEffect(() => {
     if (ref.current) ref.current.scrollTop = ref.current.scrollHeight;
   }, [text]);
-  return <pre ref={ref} className="cp-bg-out">{colored ? <><span className="sh-prompt">$ </span><Shell src={command!} />{text.slice(head.length)}</> : text}</pre>;
+  return (
+    <pre ref={ref} className="cp-bg-out">
+      {colored ? (
+        <>
+          <span className="sh-prompt">$ </span>
+          <Shell src={command!} />
+          {text.slice(head.length)}
+        </>
+      ) : (
+        text
+      )}
+    </pre>
+  );
 }

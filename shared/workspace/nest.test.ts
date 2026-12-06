@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'bun:test';
 import { nestLoops, nestTargets, nestedRows } from './nest';
 
-const chat = (sessionId: string, nestedIn?: string, lastModified = 0) => ({ sessionId, title: `Chat ${sessionId}`, cwd: `/r/${sessionId}`, lastModified, ...(nestedIn && { nestedIn }) });
+const chat = (sessionId: string, nestedIn?: string, lastModified = 0) => ({
+  sessionId,
+  title: `Chat ${sessionId}`,
+  cwd: `/r/${sessionId}`,
+  lastModified,
+  ...(nestedIn && { nestedIn }),
+});
 
 describe('nest', () => {
   it('finds loops through the parent chain', () => {

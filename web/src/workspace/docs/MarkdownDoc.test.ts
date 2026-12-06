@@ -8,7 +8,8 @@ vi.mock('../../ui/util', () => ({ ...util, copyText }));
 vi.mock('../../ui/Button', () => ({ ...button, flashCopied }));
 const { copyCode } = await import('./MarkdownDoc');
 
-const el = (closest: Record<string, unknown>, code?: string) => ({ closest: (s: string) => closest[s] ?? null, querySelector: () => ({ textContent: code }) }) as unknown as Element;
+const el = (closest: Record<string, unknown>, code?: string) =>
+  ({ closest: (s: string) => closest[s] ?? null, querySelector: () => ({ textContent: code }) }) as unknown as Element;
 
 describe('copyCode', () => {
   it('copies the code of the block whose Copy was clicked and flashes its check', async () => {

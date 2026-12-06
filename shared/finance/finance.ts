@@ -1,10 +1,27 @@
 // Interactive Brokers portfolio data, kept by the server on the mini in ~/.agentview/finance. Android mirrors the view logic in FinanceLogic.kt.
 
-export const TXN_TYPES = ['buy', 'sell', 'dividend', 'fee', 'interest', 'deposit', 'withdrawal', 'tax', 'other'] as const;
+export const TXN_TYPES = [
+  'buy',
+  'sell',
+  'dividend',
+  'fee',
+  'interest',
+  'deposit',
+  'withdrawal',
+  'tax',
+  'other',
+] as const;
 export type TxnType = (typeof TXN_TYPES)[number];
 
 // source: 'IB sync', the statement file name, or 'Claude' for rows the agent tool added. lastError: the last failed sync, kept with the old data.
-export type Account = { id: string; name: string; baseCurrency: string; updatedAt: number; source: string; lastError?: { message: string; at: number } };
+export type Account = {
+  id: string;
+  name: string;
+  baseCurrency: string;
+  updatedAt: number;
+  source: string;
+  lastError?: { message: string; at: number };
+};
 
 // day is YYYY-MM-DD. Local amounts are in currency; valueNok is null when no NOK value is known.
 export type Holding = {
@@ -56,7 +73,7 @@ export const parseAmount = (s: string): number => {
   const dot = t.lastIndexOf('.');
   const comma = t.lastIndexOf(',');
   if (dot >= 0 && comma >= 0) t = dot > comma ? t.replace(/,/g, '') : t.replace(/\./g, '').replace(',', '.');
-  else if (comma >= 0) t = (t.split(',').length > 2 || /,\d{3}$/.test(t)) ? t.replace(/,/g, '') : t.replace(',', '.');
+  else if (comma >= 0) t = t.split(',').length > 2 || /,\d{3}$/.test(t) ? t.replace(/,/g, '') : t.replace(',', '.');
   else if (t.split('.').length > 2) t = t.replace(/\./g, '');
   const n = Number(t);
   return Number.isFinite(n) ? n : 0;
@@ -71,12 +88,16 @@ const csvRows = (text: string): string[][] => {
   for (let i = 0; i < src.length; i++) {
     const c = src[i];
     if (quoted) {
-      if (c === '"' && src[i + 1] === '"') { cell += '"'; i++; }
-      else if (c === '"') quoted = false;
+      if (c === '"' && src[i + 1] === '"') {
+        cell += '"';
+        i++;
+      } else if (c === '"') quoted = false;
       else cell += c;
     } else if (c === '"') quoted = true;
-    else if (c === ',') { row.push(cell); cell = ''; }
-    else if (c === '\n' || c === '\r') {
+    else if (c === ',') {
+      row.push(cell);
+      cell = '';
+    } else if (c === '\n' || c === '\r') {
       if (c === '\r' && src[i + 1] === '\n') i++;
       row.push(cell);
       if (row.some((x) => x !== '')) rows.push(row);
@@ -89,7 +110,20 @@ const csvRows = (text: string): string[][] => {
   return rows;
 };
 
-const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+const MONTHS = [
+  'january',
+  'february',
+  'march',
+  'april',
+  'may',
+  'june',
+  'july',
+  'august',
+  'september',
+  'october',
+  'november',
+  'december',
+];
 
 // "January 1, 2025 - December 31, 2025" or "2025-12-31" gives the last day as YYYY-MM-DD.
 const periodEnd = (period: string): string => {
@@ -118,56 +152,143 @@ export const parseActivityStatement = (text: string, source: string): StatementI
   const data: { section: string; f: Record<string, string> }[] = [];
   for (const [section, kind, ...cells] of rows) {
     if (kind === 'Header') headers[section] = cells;
-    else if (kind === 'Data' && headers[section]) data.push({ section, f: Object.fromEntries(headers[section].map((h, i) => [h, cells[i] ?? ''])) });
+    else if (kind === 'Data' && headers[section])
+      data.push({ section, f: Object.fromEntries(headers[section].map((h, i) => [h, cells[i] ?? ''])) });
   }
-  const field = (section: string, name: string) => data.find((d) => d.section === section && d.f['Field Name'] === name)?.f['Field Value'] ?? '';
+  const field = (section: string, name: string) =>
+    data.find((d) => d.section === section && d.f['Field Name'] === name)?.f['Field Value'] ?? '';
   if (!/activity/i.test(field('Statement', 'Title'))) return null;
   const id = field('Account Information', 'Account');
   if (!id) return null;
   const baseCurrency = field('Account Information', 'Base Currency') || 'NOK';
   const day = periodEnd(field('Statement', 'Period'));
   const names: Record<string, string> = {};
-  for (const d of data) if (d.section === 'Financial Instrument Information' && d.f.Symbol) names[d.f.Symbol] = d.f.Description;
+  for (const d of data)
+    if (d.section === 'Financial Instrument Information' && d.f.Symbol) names[d.f.Symbol] = d.f.Description;
   const nok = (amount: number, currency: string) => (currency === 'NOK' ? amount : null);
-  const txn = (t: Omit<Txn, 'key' | 'accountId' | 'amountNok' | 'source'>): Txn => ({ key: '', accountId: id, ...t, amountNok: nok(t.amount, t.currency), source });
+  const txn = (t: Omit<Txn, 'key' | 'accountId' | 'amountNok' | 'source'>): Txn => ({
+    key: '',
+    accountId: id,
+    ...t,
+    amountNok: nok(t.amount, t.currency),
+    source,
+  });
   const holdings: Holding[] = [];
   const txns: Txn[] = [];
   for (const { section, f } of data) {
     const currency = f.Currency ?? '';
     if (section === 'Open Positions' && f.DataDiscriminator === 'Summary') {
       const valueLocal = parseAmount(f.Value);
-      holdings.push({ accountId: id, symbol: f.Symbol, name: names[f.Symbol] ?? f.Symbol, currency, quantity: parseAmount(f.Quantity), costLocal: parseAmount(f['Cost Basis']), valueLocal, valueNok: nok(valueLocal, currency), day });
+      holdings.push({
+        accountId: id,
+        symbol: f.Symbol,
+        name: names[f.Symbol] ?? f.Symbol,
+        currency,
+        quantity: parseAmount(f.Quantity),
+        costLocal: parseAmount(f['Cost Basis']),
+        valueLocal,
+        valueNok: nok(valueLocal, currency),
+        day,
+      });
     } else if (section === 'Trades' && (f.DataDiscriminator === 'Order' || f.DataDiscriminator === 'Trade')) {
       const quantity = parseAmount(f.Quantity);
       const type: TxnType = f['Asset Category'] === 'Forex' ? 'other' : quantity < 0 ? 'sell' : 'buy';
-      txns.push(txn({ date: (f['Date/Time'] ?? '').slice(0, 10), type, symbol: f.Symbol, name: names[f.Symbol] ?? f.Symbol, quantity: Math.abs(quantity), price: parseAmount(f['T. Price']), amount: parseAmount(f.Proceeds), fee: Math.abs(parseAmount(f['Comm/Fee'])), currency }));
+      txns.push(
+        txn({
+          date: (f['Date/Time'] ?? '').slice(0, 10),
+          type,
+          symbol: f.Symbol,
+          name: names[f.Symbol] ?? f.Symbol,
+          quantity: Math.abs(quantity),
+          price: parseAmount(f['T. Price']),
+          amount: parseAmount(f.Proceeds),
+          fee: Math.abs(parseAmount(f['Comm/Fee'])),
+          currency,
+        }),
+      );
     } else if (TXN_SECTIONS[section] && currency && !currency.startsWith('Total')) {
       const amount = parseAmount(f.Amount);
       const type = TXN_SECTIONS[section] === 'deposit' && amount < 0 ? 'withdrawal' : TXN_SECTIONS[section];
       const symbol = /^([^\s(]+)\(/.exec(f.Description ?? '')?.[1] ?? '';
-      txns.push(txn({ date: (f.Date || f['Settle Date'] || '').slice(0, 10), type, symbol, name: names[symbol] ?? f.Description ?? '', quantity: 0, price: 0, amount, fee: 0, currency }));
+      txns.push(
+        txn({
+          date: (f.Date || f['Settle Date'] || '').slice(0, 10),
+          type,
+          symbol,
+          name: names[symbol] ?? f.Description ?? '',
+          quantity: 0,
+          price: 0,
+          amount,
+          fee: 0,
+          currency,
+        }),
+      );
     }
   }
-  return { account: { id, name: field('Account Information', 'Name') || id, baseCurrency, updatedAt: 0, source }, holdings, txns };
+  return {
+    account: { id, name: field('Account Information', 'Name') || id, baseCurrency, updatedAt: 0, source },
+    holdings,
+    txns,
+  };
 };
 
 // The IB connector tools the daily sync may call; every other tool of the server is disallowed.
 export const IB_TOOL_PREFIX = 'mcp__claude_ai_Interactive_Brokers_IBKR__';
 export const IB_READ_TOOLS = [
-  'get_account_summary', 'get_account_balances', 'get_account_positions', 'get_account_trades', 'get_account_orders',
-  'get_pa_performance_all_periods', 'get_pa_allocation', 'get_price_snapshot', 'search_contracts',
+  'get_account_summary',
+  'get_account_balances',
+  'get_account_positions',
+  'get_account_trades',
+  'get_account_orders',
+  'get_pa_performance_all_periods',
+  'get_pa_allocation',
+  'get_price_snapshot',
+  'search_contracts',
 ] as const;
 
 // Every tool the IB connector serves, as recorded; a query disallows each one it does not allow.
 export const IB_TOOLS = [
   ...IB_READ_TOOLS,
-  'create_alert', 'create_order_instruction', 'create_saved_screener', 'create_watchlist', 'delete_alert', 'delete_order_instruction',
-  'delete_saved_screener', 'delete_watchlist', 'edit_watchlist', 'get_alert', 'get_alerts', 'get_combo_identifier', 'get_company_connections',
-  'get_company_themes', 'get_earnings_insight', 'get_flow_type', 'get_option_data', 'get_option_parameters', 'get_order_instructions',
-  'get_price_history', 'get_saved_screener', 'get_screener_asset_classes', 'get_screener_capabilities', 'get_screener_industries',
-  'get_screener_templates', 'get_screener_themes', 'get_theme_details', 'get_watchlist', 'get_watchlists', 'list_saved_screeners',
-  'preview_screener', 'provide_customer_feedback', 'run_saved_screener', 'search_earnings_insights', 'search_futures',
-  'search_investment_topics', 'set_alert_status', 'update_alert', 'update_saved_screener', 'whats_new',
+  'create_alert',
+  'create_order_instruction',
+  'create_saved_screener',
+  'create_watchlist',
+  'delete_alert',
+  'delete_order_instruction',
+  'delete_saved_screener',
+  'delete_watchlist',
+  'edit_watchlist',
+  'get_alert',
+  'get_alerts',
+  'get_combo_identifier',
+  'get_company_connections',
+  'get_company_themes',
+  'get_earnings_insight',
+  'get_flow_type',
+  'get_option_data',
+  'get_option_parameters',
+  'get_order_instructions',
+  'get_price_history',
+  'get_saved_screener',
+  'get_screener_asset_classes',
+  'get_screener_capabilities',
+  'get_screener_industries',
+  'get_screener_templates',
+  'get_screener_themes',
+  'get_theme_details',
+  'get_watchlist',
+  'get_watchlists',
+  'list_saved_screeners',
+  'preview_screener',
+  'provide_customer_feedback',
+  'run_saved_screener',
+  'search_earnings_insights',
+  'search_futures',
+  'search_investment_topics',
+  'set_alert_status',
+  'update_alert',
+  'update_saved_screener',
+  'whats_new',
 ] as const;
 
 // Full tool names for a query that may call only `names`: the rest of the connector is disallowed.
@@ -194,8 +315,14 @@ const num = (v: unknown): number | null => {
   return typeof n === 'number' && Number.isFinite(n) ? n : null;
 };
 const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
-const list = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? v.filter((x) => x && typeof x === 'object') : []);
-const ibDay = (s: string) => (/^\d{8}$/.test(s) ? `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6)}` : /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : '');
+const list = (v: unknown): Record<string, unknown>[] =>
+  Array.isArray(v) ? v.filter((x) => x && typeof x === 'object') : [];
+const ibDay = (s: string) =>
+  /^\d{8}$/.test(s)
+    ? `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6)}`
+    : /^\d{4}-\d{2}-\d{2}/.test(s)
+      ? s.slice(0, 10)
+      : '';
 
 // The sync answer (IB_SYNC_PROMPT) as rows for accountId on day (YYYY-MM-DD); null when it holds no JSON object. Malformed rows are dropped.
 export const parseIbSync = (text: string, accountId: string, day: string): IbSyncImport | null => {
@@ -206,7 +333,12 @@ export const parseIbSync = (text: string, accountId: string, day: string): IbSyn
   const holdings = list(raw.positions).flatMap((p) => ibHolding(p, rates, accountId, day) ?? []);
   const txns = list(raw.trades).flatMap((t) => ibTrade(t, accountId) ?? []);
   const snapshots = withTotal(navSnapshots(raw.nav, accountId), num(raw.net_liquidation), accountId, day);
-  return { account: { id: accountId, name: accountId, baseCurrency, updatedAt: 0, source: IB_SYNC }, holdings, txns, snapshots };
+  return {
+    account: { id: accountId, name: accountId, baseCurrency, updatedAt: 0, source: IB_SYNC },
+    holdings,
+    txns,
+    snapshots,
+  };
 };
 
 const IB_SYNC = 'IB sync';
@@ -233,7 +365,12 @@ const ibRates = (balances: unknown, baseCurrency: string): Record<string, number
   return rates;
 };
 
-const ibHolding = (p: Record<string, unknown>, rates: Record<string, number>, accountId: string, day: string): Holding | null => {
+const ibHolding = (
+  p: Record<string, unknown>,
+  rates: Record<string, number>,
+  accountId: string,
+  day: string,
+): Holding | null => {
   const desc = str(p.contract_description);
   const quantity = num(p.position);
   const valueLocal = num(p.market_value);
@@ -241,7 +378,18 @@ const ibHolding = (p: Record<string, unknown>, rates: Record<string, number>, ac
   if (!desc || quantity === null || valueLocal === null || !currency) return null;
   const rate = rates[currency];
   const conid = num(p.contract_id);
-  return { accountId, symbol: desc.split(/\s/)[0], name: desc, currency, quantity, costLocal: (num(p.average_price) ?? 0) * quantity, valueLocal, valueNok: rate ? valueLocal * rate : null, day, ...(conid ? { conid } : {}) };
+  return {
+    accountId,
+    symbol: desc.split(/\s/)[0],
+    name: desc,
+    currency,
+    quantity,
+    costLocal: (num(p.average_price) ?? 0) * quantity,
+    valueLocal,
+    valueNok: rate ? valueLocal * rate : null,
+    day,
+    ...(conid ? { conid } : {}),
+  };
 };
 
 const ibTrade = (t: Record<string, unknown>, accountId: string): Txn | null => {
@@ -251,12 +399,27 @@ const ibTrade = (t: Record<string, unknown>, accountId: string): Txn | null => {
   const quantity = num(t.size);
   const price = num(t.price);
   const currency = str(t.currency);
-  if (!key || !date || (side !== 'BUY' && side !== 'SELL') || quantity === null || price === null || !currency) return null;
+  if (!key || !date || (side !== 'BUY' && side !== 'SELL') || quantity === null || price === null || !currency)
+    return null;
   const size = Math.abs(num(t.net_amount) ?? quantity * price);
   const amount = side === 'BUY' ? -size : size;
   const type: TxnType = str(t.sec_type) === 'CASH' ? 'other' : side === 'BUY' ? 'buy' : 'sell';
   const symbol = str(t.symbol);
-  return { key, accountId, date, type, symbol, name: str(t.company_name) || symbol, quantity: Math.abs(quantity), price, amount, fee: Math.abs(num(t.commission) ?? 0), currency, amountNok: currency === 'NOK' ? amount : null, source: IB_SYNC };
+  return {
+    key,
+    accountId,
+    date,
+    type,
+    symbol,
+    name: str(t.company_name) || symbol,
+    quantity: Math.abs(quantity),
+    price,
+    amount,
+    fee: Math.abs(num(t.commission) ?? 0),
+    currency,
+    amountNok: currency === 'NOK' ? amount : null,
+    source: IB_SYNC,
+  };
 };
 
 const navSnapshots = (navField: unknown, accountId: string): Snapshot[] => {
@@ -266,7 +429,9 @@ const navSnapshots = (navField: unknown, accountId: string): Snapshot[] => {
   return (Array.isArray(nav.dates) ? nav.dates : []).flatMap((d, i) => {
     const valueNok = num(values[i]);
     const twr = num(cps[i]);
-    return ibDay(str(d)) && valueNok !== null ? [{ accountId, day: ibDay(str(d)), valueNok, ...(twr !== null ? { twr } : {}) }] : [];
+    return ibDay(str(d)) && valueNok !== null
+      ? [{ accountId, day: ibDay(str(d)), valueNok, ...(twr !== null ? { twr } : {}) }]
+      : [];
   });
 };
 
@@ -274,14 +439,25 @@ const navSnapshots = (navField: unknown, accountId: string): Snapshot[] => {
 const withTotal = (snapshots: Snapshot[], total: number | null, accountId: string, day: string): Snapshot[] => {
   if (total === null || !day) return snapshots;
   const twr = snapshots.find((s) => s.day === day)?.twr;
-  return [...snapshots.filter((s) => s.day !== day), { accountId, day, valueNok: total, ...(twr !== undefined ? { twr } : {}) }];
+  return [
+    ...snapshots.filter((s) => s.day !== day),
+    { accountId, day, valueNok: total, ...(twr !== undefined ? { twr } : {}) },
+  ];
 };
 
 // What one row tells apart. Buys and sells use the price, so a statement's proceeds and the sync's net amount (which may hold the fee) still match.
 const txnContent = (t: Txn) => {
   const r = (n: number, d: number) => String(Math.round(n * 10 ** d) / 10 ** d);
   const trade = t.type === 'buy' || t.type === 'sell';
-  return [t.accountId, t.date, t.type, t.symbol || t.name, r(t.quantity, 6), trade ? r(t.price, 4) : r(t.amount, 2), t.currency].join('|');
+  return [
+    t.accountId,
+    t.date,
+    t.type,
+    t.symbol || t.name,
+    r(t.quantity, 6),
+    trade ? r(t.price, 4) : r(t.amount, 2),
+    t.currency,
+  ].join('|');
 };
 
 const fnv = (s: string) => {
@@ -321,11 +497,20 @@ export const mergeImport = (data: FinanceData, imp: FinanceImport, now: number):
   const snapDays = new Set(snaps.map((s) => `${s.accountId}|${s.day}`));
   const snapshots = [...data.snapshots.filter((s) => !snapDays.has(`${s.accountId}|${s.day}`)), ...snaps];
   const old = data.accounts.find((a) => a.id === id);
-  const account: Account = { ...imp.account, name: old && imp.account.name === id ? old.name : imp.account.name, updatedAt: now };
+  const account: Account = {
+    ...imp.account,
+    name: old && imp.account.name === id ? old.name : imp.account.name,
+    updatedAt: now,
+  };
   if (old?.lastError && imp.account.source !== 'IB sync') account.lastError = old.lastError;
   else delete account.lastError;
   const accounts = old ? data.accounts.map((a) => (a.id === id ? account : a)) : [...data.accounts, account];
-  return { data: { accounts, holdings, txns, snapshots }, added: txns.length - data.txns.length, holdings: imp.holdings.length, skipped };
+  return {
+    data: { accounts, holdings, txns, snapshots },
+    added: txns.length - data.txns.length,
+    holdings: imp.holdings.length,
+    skipped,
+  };
 };
 
 export type RowKind = 'transactions' | 'holdings';
@@ -333,7 +518,11 @@ export type RowKind = 'transactions' | 'holdings';
 // Rows the agent tool adds (add_transactions, set_holdings), one import per account with source 'Claude'. Fields: account, date, type, symbol or name,
 // quantity, price, amount, fee, currency, nokRate; holdings take value (or price) and cost instead of type, amount and fee, and date defaults to day.
 // A bad row refuses the whole call with the row number and the field it lacks.
-export const cleanRows = (kind: RowKind, rows: unknown, day: string): { imports: FinanceImport[] } | { error: string } => {
+export const cleanRows = (
+  kind: RowKind,
+  rows: unknown,
+  day: string,
+): { imports: FinanceImport[] } | { error: string } => {
   if (!Array.isArray(rows) || !rows.length) return { error: 'No rows given' };
   const byAccount = new Map<string, FinanceImport>();
   for (const [i, row] of rows.entries()) {
@@ -343,7 +532,11 @@ export const cleanRows = (kind: RowKind, rows: unknown, day: string): { imports:
     if (typeof base === 'string') return bad(base);
     const out = kind === 'transactions' ? rowTxn(r, base) : rowHolding(r, base);
     if (typeof out === 'string') return bad(out);
-    const imp = byAccount.get(base.accountId) ?? { account: { id: base.accountId, name: base.accountId, baseCurrency: 'NOK', updatedAt: 0, source: 'Claude' }, holdings: [], txns: [] };
+    const imp = byAccount.get(base.accountId) ?? {
+      account: { id: base.accountId, name: base.accountId, baseCurrency: 'NOK', updatedAt: 0, source: 'Claude' },
+      holdings: [],
+      txns: [],
+    };
     byAccount.set(base.accountId, imp);
     if ('type' in out) imp.txns.push(out);
     else imp.holdings.push(out);
@@ -351,7 +544,16 @@ export const cleanRows = (kind: RowKind, rows: unknown, day: string): { imports:
   return { imports: [...byAccount.values()] };
 };
 
-type RowBase = { accountId: string; date: string; symbol: string; name: string; currency: string; quantity: number; price: number; rate: number | null };
+type RowBase = {
+  accountId: string;
+  date: string;
+  symbol: string;
+  name: string;
+  currency: string;
+  quantity: number;
+  price: number;
+  rate: number | null;
+};
 
 const blank = (v: unknown) => v === undefined || v === null || v === '';
 const opt = (v: unknown) => (blank(v) ? 0 : num(v));
@@ -384,7 +586,21 @@ const rowTxn = (r: Record<string, unknown>, b: RowBase): Txn | string => {
   const fee = opt(r.fee);
   if (fee === null) return 'fee';
   const { accountId, date, symbol, name, quantity, price, currency, rate } = b;
-  return { key: '', accountId, date, type, symbol, name, quantity: Math.abs(quantity), price, amount, fee: Math.abs(fee), currency, amountNok: rate === null ? null : amount * rate, source: 'Claude' };
+  return {
+    key: '',
+    accountId,
+    date,
+    type,
+    symbol,
+    name,
+    quantity: Math.abs(quantity),
+    price,
+    amount,
+    fee: Math.abs(fee),
+    currency,
+    amountNok: rate === null ? null : amount * rate,
+    source: 'Claude',
+  };
 };
 
 const rowHolding = (r: Record<string, unknown>, b: RowBase): Holding | string => {
@@ -394,7 +610,17 @@ const rowHolding = (r: Record<string, unknown>, b: RowBase): Holding | string =>
   if (valueLocal === null) return 'value';
   const costLocal = opt(r.cost);
   if (costLocal === null) return 'cost';
-  return { accountId, symbol: symbol || name, name, currency, quantity, costLocal, valueLocal, valueNok: rate === null ? null : valueLocal * rate, day: date };
+  return {
+    accountId,
+    symbol: symbol || name,
+    name,
+    currency,
+    quantity,
+    costLocal,
+    valueLocal,
+    valueNok: rate === null ? null : valueLocal * rate,
+    day: date,
+  };
 };
 
 // Each account's holdings from its latest day, the rows the page and the totals use.
@@ -423,14 +649,22 @@ export const summary = (data: FinanceData): Summary => {
   const split = (keyOf: (h: Holding) => string, labelOf: (key: string) => string): Share[] => {
     const sums = new Map<string, number>();
     for (const h of valued) sums.set(keyOf(h), (sums.get(keyOf(h)) ?? 0) + (h.valueNok as number));
-    return [...sums].map(([key, valueNok]) => ({ key, label: labelOf(key), valueNok, share: totalNok ? valueNok / totalNok : 0 })).sort((a, b) => b.valueNok - a.valueNok);
+    return [...sums]
+      .map(([key, valueNok]) => ({ key, label: labelOf(key), valueNok, share: totalNok ? valueNok / totalNok : 0 }))
+      .sort((a, b) => b.valueNok - a.valueNok);
   };
   const names = new Map(data.accounts.map((a) => [a.id, a.name]));
   const missingNok = held.length - valued.length;
   return {
     totalNok,
-    byAccount: split((h) => h.accountId, (id) => names.get(id) ?? id),
-    byCurrency: split((h) => h.currency, (c) => c),
+    byAccount: split(
+      (h) => h.accountId,
+      (id) => names.get(id) ?? id,
+    ),
+    byCurrency: split(
+      (h) => h.currency,
+      (c) => c,
+    ),
     missingNok,
     note: missingNok ? `${missingNok} holding${missingNok === 1 ? '' : 's'} without NOK value` : '',
   };
@@ -482,7 +716,8 @@ export const holdingRows = (data: FinanceData, sort: HoldingSort = 'value'): Hol
 export const IB_NOT_CONNECTED = 'IB connector not connected';
 
 // What to do about a failed sync, shown under the account's error.
-export const syncErrorHint = (message: string): string => (message === IB_NOT_CONNECTED ? 'Sign in to the IB connector in claude.ai' : '');
+export const syncErrorHint = (message: string): string =>
+  message === IB_NOT_CONNECTED ? 'Sign in to the IB connector in claude.ai' : '';
 
 const STALE_MS = 3 * 86_400_000;
 
@@ -490,7 +725,14 @@ const STALE_MS = 3 * 86_400_000;
 export const staleness = (account: Pick<Account, 'updatedAt'>, now: number): { text: string; stale: boolean } => {
   if (!account.updatedAt) return { text: 'Never updated', stale: true };
   const min = Math.max(0, Math.floor((now - account.updatedAt) / 60_000));
-  const ago = min < 1 ? 'just now' : min < 60 ? `${min} min ago` : min < 1440 ? `${Math.floor(min / 60)} h ago` : `${Math.floor(min / 1440)} d ago`;
+  const ago =
+    min < 1
+      ? 'just now'
+      : min < 60
+        ? `${min} min ago`
+        : min < 1440
+          ? `${Math.floor(min / 60)} h ago`
+          : `${Math.floor(min / 1440)} d ago`;
   return { text: `Updated ${ago}`, stale: now - account.updatedAt > STALE_MS };
 };
 
@@ -500,17 +742,35 @@ export type TxnFilter = { account?: string; type?: TxnType | ''; text?: string; 
 export const filterTxns = (txns: Txn[], f: TxnFilter = {}): Txn[] => {
   const text = (f.text ?? '').trim().toLowerCase();
   return txns
-    .filter((t) => (!f.account || t.accountId === f.account) && (!f.type || t.type === f.type) && (!f.from || t.date >= f.from) && (!f.to || t.date <= f.to))
+    .filter(
+      (t) =>
+        (!f.account || t.accountId === f.account) &&
+        (!f.type || t.type === f.type) &&
+        (!f.from || t.date >= f.from) &&
+        (!f.to || t.date <= f.to),
+    )
     .filter((t) => !text || t.symbol.toLowerCase().includes(text) || t.name.toLowerCase().includes(text))
     .sort((a, b) => b.date.localeCompare(a.date) || a.key.localeCompare(b.key));
 };
 
 // The transaction's NOK per unit of its currency, or null when unknown.
-const nokRate = (t: Txn): number | null => (t.currency === 'NOK' ? 1 : t.amountNok !== null && t.amount ? t.amountNok / t.amount : null);
+const nokRate = (t: Txn): number | null =>
+  t.currency === 'NOK' ? 1 : t.amountNok !== null && t.amount ? t.amountNok / t.amount : null;
 
 export type YearTotals = { year: string; dividendsNok: number; taxNok: number; feesNok: number; interestNok: number };
-export type InstrumentDividends = { symbol: string; name: string; dividendsNok: number; count: number; lastDate: string };
-export type DividendsAndFees = { years: YearTotals[]; byInstrument: InstrumentDividends[]; missingNok: number; note: string };
+export type InstrumentDividends = {
+  symbol: string;
+  name: string;
+  dividendsNok: number;
+  count: number;
+  lastDate: string;
+};
+export type DividendsAndFees = {
+  years: YearTotals[];
+  byInstrument: InstrumentDividends[];
+  missingNok: number;
+  note: string;
+};
 
 // Per year (newest first): dividends and interest as received, tax and fees (fee rows plus trade commissions) as positive amounts paid.
 // Dividends per instrument, largest first. Rows without a NOK rate are left out and counted in note.
@@ -522,7 +782,10 @@ export const dividendsAndFees = (data: FinanceData): DividendsAndFees => {
     const counts = t.type === 'dividend' || t.type === 'tax' || t.type === 'fee' || t.type === 'interest' || t.fee > 0;
     if (!counts) continue;
     const rate = nokRate(t);
-    if (rate === null) { missingNok++; continue; }
+    if (rate === null) {
+      missingNok++;
+      continue;
+    }
     const year = t.date.slice(0, 4);
     const y = years.get(year) ?? { year, dividendsNok: 0, taxNok: 0, feesNok: 0, interestNok: 0 };
     years.set(year, y);
@@ -531,7 +794,12 @@ export const dividendsAndFees = (data: FinanceData): DividendsAndFees => {
       y.dividendsNok += nok;
       const k = t.symbol || t.name;
       const d = inst.get(k) ?? { symbol: t.symbol, name: t.name, dividendsNok: 0, count: 0, lastDate: '' };
-      inst.set(k, { ...d, dividendsNok: d.dividendsNok + nok, count: d.count + 1, lastDate: t.date > d.lastDate ? t.date : d.lastDate });
+      inst.set(k, {
+        ...d,
+        dividendsNok: d.dividendsNok + nok,
+        count: d.count + 1,
+        lastDate: t.date > d.lastDate ? t.date : d.lastDate,
+      });
     } else if (t.type === 'interest') y.interestNok += nok;
     else if (t.type === 'tax') y.taxNok -= nok;
     else if (t.type === 'fee') y.feesNok -= nok;
@@ -550,7 +818,8 @@ export type SeriesRange = (typeof SERIES_RANGES)[number];
 export type SeriesPoint = { day: string; valueNok: number };
 const RANGE_DAYS: Record<SeriesRange, number> = { '1M': 30, '1Y': 365, All: 0 };
 
-const minusDays = (day: string, n: number): string => new Date(Date.parse(`${day}T00:00:00Z`) - n * 86_400_000).toISOString().slice(0, 10);
+const minusDays = (day: string, n: number): string =>
+  new Date(Date.parse(`${day}T00:00:00Z`) - n * 86_400_000).toISOString().slice(0, 10);
 
 // Total NOK value per snapshot day, oldest first: each account's latest snapshot on or before the day, summed.
 // 1M and 1Y keep the last 30 or 365 days up to today, starting with a carried-forward point on the first day when older snapshots exist.
@@ -579,7 +848,8 @@ const qty = (n: number) => String(Math.round(n * 10_000) / 10_000);
 export const holdingLine = (r: HoldingRow): string => {
   const head = `- ${r.accountId} ${r.symbol || r.name}${r.symbol && r.name ? ` ${r.name}` : ''}: ${qty(r.quantity)}`;
   if (r.valueNok === null) return `${head}, ${qty(r.valueLocal)} ${r.currency} (no NOK value)`;
-  const gain = r.gainNok === null ? '' : `, gain ${nok(r.gainNok)}${r.gainPct === null ? '' : ` (${Math.round(r.gainPct)}%)`}`;
+  const gain =
+    r.gainNok === null ? '' : `, gain ${nok(r.gainNok)}${r.gainPct === null ? '' : ` (${Math.round(r.gainPct)}%)`}`;
   return `${head}, ${nok(r.valueNok)} (${pct(r.weight ?? 0)}), ${r.currency}${r.costNok === null ? '' : `, cost ${nok(r.costNok)}`}${gain}`;
 };
 
@@ -602,9 +872,12 @@ export const financeText = (data: FinanceData, now: number): string => {
     const v = share.get(a.id);
     const name = a.name === a.id ? a.id : `${a.name} [${a.id}]`;
     const err = a.lastError ? `; last sync failed: ${a.lastError.message}` : '';
-    lines.push(`- ${name}: ${v ? `${nok(v.valueNok)}, ${pct(v.share)}` : 'no holdings'}; ${staleness(a, now).text} from ${a.source}${err}`);
+    lines.push(
+      `- ${name}: ${v ? `${nok(v.valueNok)}, ${pct(v.share)}` : 'no holdings'}; ${staleness(a, now).text} from ${a.source}${err}`,
+    );
   }
-  if (s.byCurrency.length) lines.push(`By currency: ${s.byCurrency.map((c) => `${c.label} ${nok(c.valueNok)} ${pct(c.share)}`).join(', ')}`);
+  if (s.byCurrency.length)
+    lines.push(`By currency: ${s.byCurrency.map((c) => `${c.label} ${nok(c.valueNok)} ${pct(c.share)}`).join(', ')}`);
   const rows = holdingRows(data);
   if (rows.length) {
     lines.push('Holdings:');
@@ -613,7 +886,10 @@ export const financeText = (data: FinanceData, now: number): string => {
   const df = dividendsAndFees(data);
   if (df.years.length) {
     lines.push(`Dividends and fees per year${df.note ? ` (${df.note})` : ''}:`);
-    for (const y of df.years) lines.push(`- ${y.year}: dividends ${nok(y.dividendsNok)}, tax ${nok(y.taxNok)}, fees ${nok(y.feesNok)}, interest ${nok(y.interestNok)}`);
+    for (const y of df.years)
+      lines.push(
+        `- ${y.year}: dividends ${nok(y.dividendsNok)}, tax ${nok(y.taxNok)}, fees ${nok(y.feesNok)}, interest ${nok(y.interestNok)}`,
+      );
   }
   if (data.txns.length) {
     const dates = data.txns.map((t) => t.date).sort();
@@ -624,7 +900,7 @@ export const financeText = (data: FinanceData, now: number): string => {
 
 // The Ask Claude prompt with the portfolio hidden: a read of world markets with no holdings, values or trades.
 export const MARKETS_ASK = [
-  'Give me a short read of world markets today. Check with mcp__agentview__finance (action markets), the IB connector\'s research tools and web search rather than guess.',
+  "Give me a short read of world markets today. Check with mcp__agentview__finance (action markets), the IB connector's research tools and web search rather than guess.",
   '1. What moved: the regions, indexes and biggest companies with the largest moves, and why.',
   '2. Macro: what rates, oil, gold, bitcoin, the dollar and VIX say about risk.',
   '3. What to watch next: earnings, central banks and data due this week.',
@@ -635,18 +911,20 @@ export const MARKETS_ASK = [
 // The Ask Claude prompt: research on the holdings, with the data appended. AgentView never trades, so the prompt leaves every order to the user.
 // Hidden, it is the markets prompt with nothing personal.
 export const financeAsk = (data: FinanceData, now: number, hidden = false): string =>
-  hidden ? MARKETS_ASK.join('\n') : [
-    'Research my portfolio and give me a short, practical read. Check with the IB connector\'s research tools and web search rather than guess, and use mcp__agentview__finance for my holdings and transactions.',
-    '1. Concentration: the largest positions and accounts, and how much of the total the top five hold.',
-    '2. Currency exposure: the split per currency and what it means for an investor who spends NOK.',
-    '3. Fees: what I paid per year in commissions and fees, and where they could be lower.',
-    '4. Dividend history per year and per instrument, and dividends coming up on what I hold.',
-    '5. Earnings and news on the largest positions: upcoming earnings dates and recent news that matters.',
-    'If history is missing (old dividends, fees or trades), say which IB activity statement to upload, or add rows you can read with mcp__agentview__finance.',
-    'Do not place, draft or change any order, alert or watchlist; leave every trade decision to me.',
-    '',
-    financeText(data, now),
-  ].join('\n');
+  hidden
+    ? MARKETS_ASK.join('\n')
+    : [
+        "Research my portfolio and give me a short, practical read. Check with the IB connector's research tools and web search rather than guess, and use mcp__agentview__finance for my holdings and transactions.",
+        '1. Concentration: the largest positions and accounts, and how much of the total the top five hold.',
+        '2. Currency exposure: the split per currency and what it means for an investor who spends NOK.',
+        '3. Fees: what I paid per year in commissions and fees, and where they could be lower.',
+        '4. Dividend history per year and per instrument, and dividends coming up on what I hold.',
+        '5. Earnings and news on the largest positions: upcoming earnings dates and recent news that matters.',
+        'If history is missing (old dividends, fees or trades), say which IB activity statement to upload, or add rows you can read with mcp__agentview__finance.',
+        'Do not place, draft or change any order, alert or watchlist; leave every trade decision to me.',
+        '',
+        financeText(data, now),
+      ].join('\n');
 
 // The value line's color for the selected period: a gain is ok, a loss err, no change accent.
 export type LineTone = 'ok' | 'err' | 'accent';

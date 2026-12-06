@@ -18,7 +18,9 @@ export function useTaskSelection(list: List, items: ItemRow[], resetKey: unknown
   // The n key and the palette open the add sheet, except during a drag or selection.
   useEffect(() => {
     if (list !== 'tasks') return;
-    const add = () => { if (!isDragging() && !picked) onAdd(); };
+    const add = () => {
+      if (!isDragging() && !picked) onAdd();
+    };
     window.addEventListener('tasks:add', add);
     return () => window.removeEventListener('tasks:add', add);
   }, [list, !!picked]);
@@ -26,6 +28,11 @@ export function useTaskSelection(list: List, items: ItemRow[], resetKey: unknown
     const live = new Set(items.filter(pickable).map((r) => r.profile + r.id));
     setPicked((p) => (p && [...p].some((k) => !live.has(k)) ? new Set([...p].filter((k) => live.has(k))) : p));
   }, [items]);
-  const toggle = (k: string) => setPicked((p) => { const n = new Set(p); n.has(k) ? n.delete(k) : n.add(k); return n; });
+  const toggle = (k: string) =>
+    setPicked((p) => {
+      const n = new Set(p);
+      n.has(k) ? n.delete(k) : n.add(k);
+      return n;
+    });
   return { picked, setPicked, toggle };
 }

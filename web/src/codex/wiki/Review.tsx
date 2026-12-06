@@ -1,6 +1,14 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { useAssistantStore, useCodex } from '../data';
-import { approveAllChanges, approveChanges, proposals, rejectChanges, staleFacts, driftFacts, type Fact } from '../data/wiki/wiki';
+import {
+  approveAllChanges,
+  approveChanges,
+  proposals,
+  rejectChanges,
+  staleFacts,
+  driftFacts,
+  type Fact,
+} from '../data/wiki/wiki';
 import { Button, ListRow, MenuItem, RowList, SectionHeader, sectionCount, ShowAll, toast } from '../../ui';
 import { plural } from '../../ui/util';
 import { Fold } from '../Fold';
@@ -12,7 +20,15 @@ import { meetingTitle, pageTitle } from '../../../../shared/util';
 // On phones the replaced claim is clamped to two lines; a tap shows all of it.
 export function Replaces({ old, similar }: { old: Fact; similar?: boolean }) {
   const [open, setOpen] = useState(false);
-  return <div className={`wk-old wk-replaces${similar ? ' wk-similar' : ''}${open ? ' open' : ''}`} onClick={() => setOpen(!open)}><s>{old.text}</s><span>{similar ? 'Similar to' : 'Replaces'}</span></div>;
+  return (
+    <div
+      className={`wk-old wk-replaces${similar ? ' wk-similar' : ''}${open ? ' open' : ''}`}
+      onClick={() => setOpen(!open)}
+    >
+      <s>{old.text}</s>
+      <span>{similar ? 'Similar to' : 'Replaces'}</span>
+    </div>
+  );
 }
 
 const BATCH = 5;
@@ -24,7 +40,11 @@ let run_: { undos: (() => void)[]; n: number; at: number } = { undos: [], n: 0, 
 // Reads pages and facts when a button is pressed, so a claim row does not re-render for every store change.
 export function useReview() {
   const store = useAssistantStore();
-  const run = (changes: { table: 'facts' | 'pages'; row: unknown; patch: unknown; undo: unknown }[], text: string, n: number) => {
+  const run = (
+    changes: { table: 'facts' | 'pages'; row: unknown; patch: unknown; undo: unknown }[],
+    text: string,
+    n: number,
+  ) => {
     changes.forEach((c) => void store.editRow(c.table, c.row as never, c.patch as never));
     const now = Date.now();
     if (now - run_.at > RUN_MS) run_ = { undos: [], n: 0, at: now };
@@ -33,22 +53,53 @@ export function useReview() {
     run_.at = now;
     const all = run_;
     const label = all.n > n ? `${text}, ${all.n} in a row` : text;
-    toast(label, { undo: () => { all.undos.reverse().forEach((u) => u()); run_ = { undos: [], n: 0, at: 0 }; }, ms: all.n >= BATCH ? BATCH_MS : undefined });
+    toast(label, {
+      undo: () => {
+        all.undos.reverse().forEach((u) => u());
+        run_ = { undos: [], n: 0, at: 0 };
+      },
+      ms: all.n >= BATCH ? BATCH_MS : undefined,
+    });
   };
   return {
-    approve: (list: Fact[]) => run(approveAllChanges(list, store.snapshot().pages, store.snapshot().facts), `Approved ${plural(list.length, 'claim')}`, list.length),
+    approve: (list: Fact[]) =>
+      run(
+        approveAllChanges(list, store.snapshot().pages, store.snapshot().facts),
+        `Approved ${plural(list.length, 'claim')}`,
+        list.length,
+      ),
     replace: (fact: Fact, old: Fact) => {
-      const [first, ...rest] = approveChanges({ ...fact, replaces: old.id }, store.snapshot().pages, store.snapshot().facts);
-      run([{ ...first, patch: { ...first.patch, replaces: old.id }, undo: { ...first.undo, replaces: null } }, ...rest], 'Approved 1 claim, replacing the old one', 1);
+      const [first, ...rest] = approveChanges(
+        { ...fact, replaces: old.id },
+        store.snapshot().pages,
+        store.snapshot().facts,
+      );
+      run(
+        [{ ...first, patch: { ...first.patch, replaces: old.id }, undo: { ...first.undo, replaces: null } }, ...rest],
+        'Approved 1 claim, replacing the old one',
+        1,
+      );
     },
-    reject: (list: Fact[], reason: string | null = null) => run(rejectChanges(list, store.snapshot().pages, store.snapshot().facts, reason), `Rejected ${plural(list.length, 'claim')}`, list.length),
+    reject: (list: Fact[], reason: string | null = null) =>
+      run(
+        rejectChanges(list, store.snapshot().pages, store.snapshot().facts, reason),
+        `Rejected ${plural(list.length, 'claim')}`,
+        list.length,
+      ),
   };
 }
 
 export function ToReview({ facts }: { facts: Fact[] }) {
   const n = proposals(facts).length;
   if (!n) return null;
-  return <ListRow size="nav" icon="checklist" label={`${plural(n, 'claim')} to review`} onClick={() => setView({ open: REVIEW, anchor: null })} />;
+  return (
+    <ListRow
+      size="nav"
+      icon="checklist"
+      label={`${plural(n, 'claim')} to review`}
+      onClick={() => setView({ open: REVIEW, anchor: null })}
+    />
+  );
 }
 
 const LOOK_CAP = 3;
@@ -59,7 +110,9 @@ function Rows<T>({ label, list, row }: { label: string; list: T[]; row: (t: T) =
   return (
     <div>
       <SectionHeader label={label} count={sectionCount(list.length)} />
-      <RowList label={label} className="wk-rows">{(all ? list : list.slice(0, LOOK_CAP)).map(row)}</RowList>
+      <RowList label={label} className="wk-rows">
+        {(all ? list : list.slice(0, LOOK_CAP)).map(row)}
+      </RowList>
       {!all && list.length > LOOK_CAP && <ShowAll count={list.length} onClick={() => setAll(true)} />}
     </div>
   );
@@ -83,13 +136,23 @@ function StaleRow({ fact: f, title }: { fact: Fact; title: Map<string, string | 
       label={f.text ?? ''}
       description={`${pageTitle} · ${months} ${months === 1 ? 'month' : 'months'}${f.used_count ? ` · Used on ${f.used_count} ${f.used_count === 1 ? 'day' : 'days'}` : ''}`}
       onClick={() => setView({ list: 'wiki', open: f.page_id, anchor: f.id })}
-      actions={<Button small variant="ghost" onClick={edits.confirm}>Confirm</Button>}
-      menu={<MenuItem icon="archive" danger onClick={edits.retire}>Retire</MenuItem>}
+      actions={
+        <Button small variant="ghost" onClick={edits.confirm}>
+          Confirm
+        </Button>
+      }
+      menu={
+        <MenuItem icon="archive" danger onClick={edits.retire}>
+          Retire
+        </MenuItem>
+      }
     />
   );
 }
 
-const staleRow = (title: Map<string, string | null>) => (f: Fact) => <StaleRow key={f.profile + f.id} fact={f} title={title} />;
+const staleRow = (title: Map<string, string | null>) => (f: Fact) => (
+  <StaleRow key={f.profile + f.id} fact={f} title={title} />
+);
 
 // Claims a later meeting decision may have changed; opening one goes to the claim to edit or replace it.
 function driftRow(title: Map<string, string | null>) {

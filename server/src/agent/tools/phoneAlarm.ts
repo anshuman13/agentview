@@ -2,7 +2,8 @@ import { z } from 'zod';
 import { ymd } from '../../../../shared/util.js';
 import { defineTool } from './tool.js';
 
-export const PHONE_ALARM_RULES = "To set an alarm on the user's phone, use mcp__agentview__phone_alarm; offer it when a wake-up or leave-home time is settled.";
+export const PHONE_ALARM_RULES =
+  "To set an alarm on the user's phone, use mcp__agentview__phone_alarm; offer it when a wake-up or leave-home time is settled.";
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -22,7 +23,8 @@ function invalidAlarm(time: string, day?: string) {
 
 export const phoneAlarmTool = defineTool({
   name: 'phone_alarm',
-  description: "Set an alarm in the clock app on the user's phone, through the AgentView app. Without day it rings the next time the time comes round; with day (within the next 7 days) it repeats weekly on that weekday until the user deletes it. The phone may only show a notification the user taps.",
+  description:
+    "Set an alarm in the clock app on the user's phone, through the AgentView app. Without day it rings the next time the time comes round; with day (within the next 7 days) it repeats weekly on that weekday until the user deletes it. The phone may only show a notification the user taps.",
   schema: {
     time: z.string().describe("HH:MM, 24 h, the phone's local time"),
     day: z.string().optional().describe('YYYY-MM-DD'),

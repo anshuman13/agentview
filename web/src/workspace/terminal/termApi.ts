@@ -6,4 +6,5 @@ export const listTerms = (chat: string) => fetch(url(chat));
 
 export const createTerm = (chat: string) => fetch(url(chat), { method: 'POST' });
 
-export const closeTerm = (chat: string, id: string) => fetch(url(chat, `&id=${encodeURIComponent(id)}`), { method: 'DELETE' });
+export const closeTerm = (chat: string, id: string) =>
+  fetch(url(chat, `&id=${encodeURIComponent(id)}`), { method: 'DELETE' });

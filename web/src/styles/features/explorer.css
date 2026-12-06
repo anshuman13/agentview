@@ -1,28 +1,115 @@
-.explorer { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+.explorer {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+}
 
-.ex { font-family: var(--font-ui); font-size: var(--text-body); }
-.ex > .sh { position: relative; flex: none; }
-.ex-kbd { margin-left: auto; color: var(--fg-muted); }
-.ex-folder { flex: none; }
-.ex-editors { flex: none; max-height: 30%; overflow: auto; border-bottom: 1px solid var(--border); padding-bottom: var(--space-2); }
-.ex-editors { padding: 0; outline: none; }
-.ex-editors .lr.changed .lr-label { color: var(--modified); }
+.ex {
+  font-family: var(--font-ui);
+  font-size: var(--text-body);
+}
+.ex > .sh {
+  position: relative;
+  flex: none;
+}
+.ex-kbd {
+  margin-left: auto;
+  color: var(--fg-muted);
+}
+.ex-folder {
+  flex: none;
+}
+.ex-editors {
+  flex: none;
+  max-height: 30%;
+  overflow: auto;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: var(--space-2);
+}
+.ex-editors {
+  padding: 0;
+  outline: none;
+}
+.ex-editors .lr.changed .lr-label {
+  color: var(--modified);
+}
 
-.ex-tree { flex: 1; overflow: auto; outline: none; padding-bottom: var(--space-8); }
-.ex-tree:focus .lr.selected { --row-bg: var(--list-focus-selected); }
-.ex-tree:focus-visible .lr.selected { outline: var(--focus-ring); outline-offset: -1px; }
+.ex-tree {
+  flex: 1;
+  overflow: auto;
+  outline: none;
+  padding-bottom: var(--space-8);
+}
+.ex-tree:focus .lr.selected {
+  --row-bg: var(--list-focus-selected);
+}
+.ex-tree:focus-visible .lr.selected {
+  outline: var(--focus-ring);
+  outline-offset: -1px;
+}
 /* Explorer tree rows: 22px, 8px indent per level, a 16px twistie column, the 16px icon 6px before the name. */
-.ex-tree .lr-icon { width: auto; margin-right: var(--space-6); }
-.ex-guides { position: absolute; left: var(--space-16); top: 0; bottom: 0; display: flex; pointer-events: none; }
-.ex-guides > span { width: var(--space-8); border-left: 1px solid transparent; }
-.ex-tree:is(:hover, :focus) .ex-guides > span { border-color: var(--border-strong); }
-.ex-twistie { width: var(--icon); flex: none; display: inline-flex; justify-content: center; color: var(--fg-muted); }
-.ex-twistie .icon { color: inherit; }
-.ex-name.changed { color: var(--modified); }
-.ex-m { color: var(--modified); font-size: var(--text-meta); flex: none; padding-left: var(--space-4); }
+.ex-tree .lr-icon {
+  width: auto;
+  margin-right: var(--space-6);
+}
+.ex-guides {
+  position: absolute;
+  left: var(--space-16);
+  top: 0;
+  bottom: 0;
+  display: flex;
+  pointer-events: none;
+}
+.ex-guides > span {
+  width: var(--space-8);
+  border-left: 1px solid transparent;
+}
+.ex-tree:is(:hover, :focus) .ex-guides > span {
+  border-color: var(--border-strong);
+}
+.ex-twistie {
+  width: var(--icon);
+  flex: none;
+  display: inline-flex;
+  justify-content: center;
+  color: var(--fg-muted);
+}
+.ex-twistie .icon {
+  color: inherit;
+}
+.ex-name.changed {
+  color: var(--modified);
+}
+.ex-m {
+  color: var(--modified);
+  font-size: var(--text-meta);
+  flex: none;
+  padding-left: var(--space-4);
+}
 
-.ex-search { flex: none; padding: var(--space-4) var(--space-8); }
-.ex-search .page-search { max-width: none; height: var(--h-nav); margin: 0; padding: 0 var(--space-8); }
-.ex-search .page-search input { font-size: var(--text-small); }
-.ex-hint { padding: var(--space-8) var(--space-12); color: var(--fg-muted); font-size: var(--text-small); }
-.ex-hit-text { font-family: var(--font-code); font-size: var(--text-small); white-space: pre; overflow: hidden; text-overflow: ellipsis; }
+.ex-search {
+  flex: none;
+  padding: var(--space-4) var(--space-8);
+}
+.ex-search .page-search {
+  max-width: none;
+  height: var(--h-nav);
+  margin: 0;
+  padding: 0 var(--space-8);
+}
+.ex-search .page-search input {
+  font-size: var(--text-small);
+}
+.ex-hint {
+  padding: var(--space-8) var(--space-12);
+  color: var(--fg-muted);
+  font-size: var(--text-small);
+}
+.ex-hit-text {
+  font-family: var(--font-code);
+  font-size: var(--text-small);
+  white-space: pre;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

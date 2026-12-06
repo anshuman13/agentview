@@ -50,5 +50,4 @@ describe('OutputBuffer', () => {
     b.flush();
     expect(b.buf).toBe('dddd\nee\n');
   });
-
 });

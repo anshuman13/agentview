@@ -44,7 +44,15 @@ export function Brief() {
   const [railClosed, setRailClosed] = useState(true);
   // An open agent replaces the list in the rail; Back returns to it.
   const agentsBack = agentBack(agentsOf(events), agentSel, () => setAgentSel(null));
-  const rail = side && <BriefRail agentCount={agentCount} selected={agentSel} onSelect={setAgentSel} onClose={() => setRailClosed(true)} onBack={agentsBack} />;
+  const rail = side && (
+    <BriefRail
+      agentCount={agentCount}
+      selected={agentSel}
+      onSelect={setAgentSel}
+      onClose={() => setRailClosed(true)}
+      onBack={agentsBack}
+    />
+  );
 
   useTick(30000);
 
@@ -57,29 +65,67 @@ export function Brief() {
     window.addEventListener('open-agent', open);
     return () => window.removeEventListener('open-agent', open);
   }, []);
-  useEffect(() => { setAgentSel(null); setRailClosed(true); }, [sessionId]);
+  useEffect(() => {
+    setAgentSel(null);
+    setRailClosed(true);
+  }, [sessionId]);
   const title = briefTitle(live?.title, turns);
   const head = run && buildHead(run);
 
   return (
     <div className="brief-row">
-    <div className="brief">
-      <div className="brief-status">
-        <BriefHead key={sessionId} title={title} cwd={cwd} live={live} savedId={savedId} running={running} hasChanges={briefHasChanges(uncommitted, turns)} />
-        {from && <Pressable className="tl-from" onClick={() => showChat({ sessionId: from.sessionId })}>{from.text}</Pressable>}
-        <div className="tl-line">
-          <HeadState state={briefState(waiting, stopping, running)} status={status} chat={live} pending={pending.length} lastReply={lastReplyOf(turns)} lastTool={lastTool} done={doneSteps} next={next} cwd={cwd ?? ''} />
-          {head && <Tooltip text={buildHead(run, true) ?? head}><span className="tl-build">{head}</span></Tooltip>}
-          {side && railClosed && <Pressable className="tl-agents" onClick={() => setRailClosed(false)}>{agentCount > 0 ? plural(agentCount, 'agent') : 'Run'}<Icon name="chevron-right" small /></Pressable>}
+      <div className="brief">
+        <div className="brief-status">
+          <BriefHead
+            key={sessionId}
+            title={title}
+            cwd={cwd}
+            live={live}
+            savedId={savedId}
+            running={running}
+            hasChanges={briefHasChanges(uncommitted, turns)}
+          />
+          {from && (
+            <Pressable className="tl-from" onClick={() => showChat({ sessionId: from.sessionId })}>
+              {from.text}
+            </Pressable>
+          )}
+          <div className="tl-line">
+            <HeadState
+              state={briefState(waiting, stopping, running)}
+              status={status}
+              chat={live}
+              pending={pending.length}
+              lastReply={lastReplyOf(turns)}
+              lastTool={lastTool}
+              done={doneSteps}
+              next={next}
+              cwd={cwd ?? ''}
+            />
+            {head && (
+              <Tooltip text={buildHead(run, true) ?? head}>
+                <span className="tl-build">{head}</span>
+              </Tooltip>
+            )}
+            {side && railClosed && (
+              <Pressable className="tl-agents" onClick={() => setRailClosed(false)}>
+                {agentCount > 0 ? plural(agentCount, 'agent') : 'Run'}
+                <Icon name="chevron-right" small />
+              </Pressable>
+            )}
+          </div>
+          <Transcript />
         </div>
-        <Transcript />
+        {waiting && (
+          <div className="brief-cards">
+            <Pending />
+          </div>
+        )}
+        <div className="brief-input">
+          <Composer />
+        </div>
       </div>
-      {waiting && <div className="brief-cards"><Pending /></div>}
-      <div className="brief-input">
-        <Composer />
-      </div>
-    </div>
-    {side && !railClosed && <aside className="brief-rail">{rail}</aside>}
+      {side && !railClosed && <aside className="brief-rail">{rail}</aside>}
     </div>
   );
 }

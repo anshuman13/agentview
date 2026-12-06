@@ -16,7 +16,8 @@ export function stubGlobal(key: string, value: unknown) {
 }
 
 export function unstubAllGlobals() {
-  for (const [key, d] of globals) d ? Object.defineProperty(globalThis, key, d) : delete (globalThis as Record<string, unknown>)[key];
+  for (const [key, d] of globals)
+    d ? Object.defineProperty(globalThis, key, d) : delete (globalThis as Record<string, unknown>)[key];
   globals.clear();
 }
 

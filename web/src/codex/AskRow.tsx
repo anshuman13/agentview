@@ -1,7 +1,10 @@
 import type { ComponentProps, ReactNode } from 'react';
 import { ListRow } from '../ui';
 
-type Props = Omit<ComponentProps<typeof ListRow>, 'size' | 'label' | 'description' | 'icon' | 'trailing' | 'title' | 'children'> & {
+type Props = Omit<
+  ComponentProps<typeof ListRow>,
+  'size' | 'label' | 'description' | 'icon' | 'trailing' | 'title' | 'children'
+> & {
   title: ReactNode;
   meta?: ReactNode;
   leading?: ReactNode;
@@ -13,8 +16,26 @@ type Props = Omit<ComponentProps<typeof ListRow>, 'size' | 'label' | 'descriptio
 };
 
 // A 28px ListRow with actions over its right end on hover or focus, and optional content under it (a draft, an answer field).
-export function AskRow({ actions, children, title, meta, leading, state, trailing, below, menu, onClick, ...rest }: Props) {
-  const end = state !== undefined || trailing ? <>{state}{trailing}</> : undefined;
+export function AskRow({
+  actions,
+  children,
+  title,
+  meta,
+  leading,
+  state,
+  trailing,
+  below,
+  menu,
+  onClick,
+  ...rest
+}: Props) {
+  const end =
+    state !== undefined || trailing ? (
+      <>
+        {state}
+        {trailing}
+      </>
+    ) : undefined;
   return (
     <div className="ov-ask">
       <ListRow
@@ -23,7 +44,17 @@ export function AskRow({ actions, children, title, meta, leading, state, trailin
         tabIndex={onClick ? 0 : -1}
         icon={leading ?? undefined}
         label={title}
-        description={below ? <>{meta}{meta && ' · '}{below}</> : meta}
+        description={
+          below ? (
+            <>
+              {meta}
+              {meta && ' · '}
+              {below}
+            </>
+          ) : (
+            meta
+          )
+        }
         trailing={end}
         menu={menu}
         onClick={onClick}

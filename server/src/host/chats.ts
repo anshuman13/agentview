@@ -2,7 +2,14 @@ import path from 'node:path';
 import { stat } from 'node:fs/promises';
 import type { Account, Provider, ServerMessage } from '../../../shared/protocol.js';
 import { savedChat } from '../agent/allChats.js';
-import { isProvider, provider, providerOf, providerOptions, rememberProvider, transcriptPath } from '../agent/registry.js';
+import {
+  isProvider,
+  provider,
+  providerOf,
+  providerOptions,
+  rememberProvider,
+  transcriptPath,
+} from '../agent/registry.js';
 import { removeChat } from '../agent/claude/sessions/pins.js';
 import { AgentSession } from '../session/session.js';
 import { phoneAlarm } from './phoneAlarm.js';
@@ -42,7 +49,8 @@ function onChatMessage(chat: AgentSession, m: ServerMessage) {
   if (m.type === 'session' && chat === hub.lastViewed) remember(chat);
   if (m.type === 'session') saveWhenNew(chat);
   const woke = seenRunning(chat, watched(chat.state));
-  const listed = m.type === 'event' ? m.event.kind === 'user' : m.type === 'session' ? listedChanged(chat) : m.type !== 'append';
+  const listed =
+    m.type === 'event' ? m.event.kind === 'user' : m.type === 'session' ? listedChanged(chat) : m.type !== 'append';
   if (woke || listed) broadcastLive();
 }
 
@@ -72,14 +80,27 @@ async function defaultChoice(): Promise<Provider> {
 // A chat is unattended while it has a job run that is not done, also after a restart.
 const unattendedSession = (sessionId?: string) => Boolean(runs.jobOfSession(sessionId));
 
-export async function createChat(cwd: string, resume?: string, title = '', fork = false, choice?: Provider, unattended = unattendedSession(resume), account?: Account) {
+export async function createChat(
+  cwd: string,
+  resume?: string,
+  title = '',
+  fork = false,
+  choice?: Provider,
+  unattended = unattendedSession(resume),
+  account?: Account,
+) {
   // The account a chat starts on depends on the limit marks, so a wrong one is cleared first.
   const p = provider(isProvider(choice) ? choice : resume ? providerOf(resume) : await defaultChoice());
   await p.verifyLimits();
   const chat = new AgentSession(cwd, p.driver(cwd, resume, fork, unattended, account), resume ?? null);
   chat.runs = runs;
   chat.transcriptPath = transcriptPath;
-  chat.onSubChat = (child, parent, via) => void linkSubChat(child, parent, via).then(async () => { chat.title ||= (await rootTitle(child)) ?? ''; }).catch(() => {});
+  chat.onSubChat = (child, parent, via) =>
+    void linkSubChat(child, parent, via)
+      .then(async () => {
+        chat.title ||= (await rootTitle(child)) ?? '';
+      })
+      .catch(() => {});
   chat.resumeLine = (id, dir, sessionId, account) => provider(id).resume(dir, sessionId, account);
   chat.title = title;
   chat.onIdle = () => learning.later(chat);
@@ -97,7 +118,8 @@ export async function createChat(cwd: string, resume?: string, title = '', fork 
   return chat;
 }
 
-const othersRunning = (chat: AgentSession) => [...live.values()].some((l) => l.chat !== chat && l.chat.cwd === chat.cwd && l.chat.state.session.running);
+const othersRunning = (chat: AgentSession) =>
+  [...live.values()].some((l) => l.chat !== chat && l.chat.cwd === chat.cwd && l.chat.state.session.running);
 
 export function closeChat(chat: AgentSession) {
   learning.forget(chat.id);
@@ -118,7 +140,10 @@ export async function closeByUser(chat: AgentSession, fallbackCwd = chat.cwd) {
   return next.id;
 }
 
-const isDir = (dir: string) => stat(dir).then((s) => s.isDirectory()).catch(() => false);
+const isDir = (dir: string) =>
+  stat(dir)
+    .then((s) => s.isDirectory())
+    .catch(() => false);
 
 // Two opens of one session at once (phone and desktop) share one chat.
 const opening = new Map<string, Promise<AgentSession>>();
@@ -161,7 +186,11 @@ export async function newChat(cwd: string, from: AgentSession | undefined, fork?
 }
 
 // Fork from here: a new chat holding the conversation up to and with one reply (all of it without one), with a line that opens the parent.
-export async function forkFrom(from: AgentSession, replyId: string | null, title = from.title ? `${from.title} (fork)` : '') {
+export async function forkFrom(
+  from: AgentSession,
+  replyId: string | null,
+  title = from.title ? `${from.title} (fork)` : '',
+) {
   const sessionId = await from.forkAt(replyId, title || undefined);
   const chat = await createChat(from.cwd, sessionId, title, false, from.driver.provider);
   chat.system(`Forked from ${from.title || 'this chat'}`, false, undefined, from.state.session.sessionId ?? undefined);
@@ -182,9 +211,25 @@ export function subtask(chat: AgentSession, text: string, task: string, id: stri
   );
 }
 
-export async function prompt(cwd: string, text: string, from?: string, fresh = false, choice: Provider = 'claude', model?: string) {
-  const reuse = fresh ? undefined : [...live.values()].map((l) => l.chat).filter((c) => c.cwd === cwd && c.driver.provider === choice && !c.state.session.running && !c.state.pending.length).sort((a, b) => lastActive(b) - lastActive(a))[0];
-  const chat = reuse ?? (from ? await newChat(cwd, get(from), undefined, choice) : await createChat(cwd, undefined, '', false, choice));
+export async function prompt(
+  cwd: string,
+  text: string,
+  from?: string,
+  fresh = false,
+  choice: Provider = 'claude',
+  model?: string,
+) {
+  const reuse = fresh
+    ? undefined
+    : [...live.values()]
+        .map((l) => l.chat)
+        .filter(
+          (c) => c.cwd === cwd && c.driver.provider === choice && !c.state.session.running && !c.state.pending.length,
+        )
+        .sort((a, b) => lastActive(b) - lastActive(a))[0];
+  const chat =
+    reuse ??
+    (from ? await newChat(cwd, get(from), undefined, choice) : await createChat(cwd, undefined, '', false, choice));
   if (!reuse) applyInitialModel(chat, model);
   chat.prompt(text).catch((err) => chat.system(`Not sent: ${errText(err)}`, true));
   return chat.id;
@@ -200,7 +245,9 @@ export async function buildChat(cwd: string, line: string, from?: string | null)
   if (!args || args === 'usage') throw new Error('Give a request or a spec');
   const chat = await newChat(cwd, undefined, undefined, from ? bySession(from)?.driver.provider : undefined);
   // A spec build over the weekly cap would end before its first task, so it is not started.
-  const week = args.spec ? latestSample(chat.driver.provider === 'claude' ? chat.driver.account : chat.driver.provider)?.week?.pct : undefined;
+  const week = args.spec
+    ? latestSample(chat.driver.provider === 'claude' ? chat.driver.account : chat.driver.provider)?.week?.pct
+    : undefined;
   if (week != null && week >= BUILD_CAP_PCT) {
     closeChat(chat);
     throw new Error(`weekly usage is ${week}%, and builds stop at ${BUILD_CAP_PCT}%`);
@@ -216,9 +263,31 @@ export async function buildChat(cwd: string, line: string, from?: string | null)
 // A scheduled coding job: a chat on the job's provider in a worktree the server made, on the job's account when it picked one (Claude only), with a run that holds the job's branch and worktree.
 export async function jobChat(job: Extract<HostRequest, { op: 'job' }>) {
   const p = job.provider ?? 'claude';
-  const chat = await createChat(job.cwd, undefined, job.title, false, p, true, p === 'claude' ? job.account : undefined);
-  const runId = runs.start({ kind: 'job', sessionId: '', chatId: chat.id, title: job.title, what: job.prompt, provider: p, jobId: job.jobId, branch: job.branch, repo: job.repo, worktree: job.cwd, paseo: job.paseo });
-  chat.prompt(`${job.prompt}\n\n${UNATTENDED_INSTRUCTION}`).catch((err) => runs.end(runId, errText(err).split('\n')[0]));
+  const chat = await createChat(
+    job.cwd,
+    undefined,
+    job.title,
+    false,
+    p,
+    true,
+    p === 'claude' ? job.account : undefined,
+  );
+  const runId = runs.start({
+    kind: 'job',
+    sessionId: '',
+    chatId: chat.id,
+    title: job.title,
+    what: job.prompt,
+    provider: p,
+    jobId: job.jobId,
+    branch: job.branch,
+    repo: job.repo,
+    worktree: job.cwd,
+    paseo: job.paseo,
+  });
+  chat
+    .prompt(`${job.prompt}\n\n${UNATTENDED_INSTRUCTION}`)
+    .catch((err) => runs.end(runId, errText(err).split('\n')[0]));
   return chat.id;
 }
 
@@ -270,4 +339,10 @@ export async function reviseRun(id: string, text: string) {
 
 // A call from the chat's stdio tool server runs with the chat's own context, so an unattended chat's refusals apply.
 export const chatTool = (chat: AgentSession, name: string, args: unknown) =>
-  callTool(name, args, { cwd: chat.cwd, chatId: chat.state.session.sessionId, provider: chat.driver.provider, host: chat, unattended: chat.driver.unattended });
+  callTool(name, args, {
+    cwd: chat.cwd,
+    chatId: chat.state.session.sessionId,
+    provider: chat.driver.provider,
+    host: chat,
+    unattended: chat.driver.unattended,
+  });

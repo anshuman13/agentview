@@ -26,7 +26,8 @@ export function WikiPage({ id }: { id: string }) {
   const [renaming, setRenaming] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<ConfirmRequest | null>(null);
   const pid = id === MEMORY ? null : id;
-  const page = id === MEMORY ? memoryPage(facts) : pages.find((p) => p.id === id && !p.deleted && p.state !== 'rejected');
+  const page =
+    id === MEMORY ? memoryPage(facts) : pages.find((p) => p.id === id && !p.deleted && p.state !== 'rejected');
   const review = useReview();
   const groups = useMemo(() => pageClaims(facts, pid), [facts, pid]);
   const older = useMemo(() => olderClaims(facts, pid), [facts, pid]);
@@ -38,12 +39,22 @@ export function WikiPage({ id }: { id: string }) {
   const visible = useMemo(() => capGroups(groups, showAll ? Infinity : shown, 'claims'), [groups, shown, showAll]);
   const mentions = useMemo(() => {
     const out = new Map<string, Mentions>();
-    if (pid && page?.title) for (const g of visible) for (const { fact } of g.claims) if (fact.state !== 'proposed') out.set(fact.profile + fact.id, mentionsOf({ items, meetings }, fact, page.title));
+    if (pid && page?.title)
+      for (const g of visible)
+        for (const { fact } of g.claims)
+          if (fact.state !== 'proposed')
+            out.set(fact.profile + fact.id, mentionsOf({ items, meetings }, fact, page.title));
     return out;
   }, [visible, items, meetings, pid, page?.title]);
   // After Approve all or Reject all the banner stays as a note, so the claims below do not jump up under the finger.
   const [decided, setDecided] = useState<string | null>(null);
-  useEffect(() => { setDecided(null); setMenu(false); setAsking(false); setClaimDraft(null); setRenaming(null); }, [id]);
+  useEffect(() => {
+    setDecided(null);
+    setMenu(false);
+    setAsking(false);
+    setClaimDraft(null);
+    setRenaming(null);
+  }, [id]);
   const pending = useMemo(() => proposals(facts).filter((f) => (f.page_id ?? null) === pid), [facts, pid]);
   const back = wikiBack;
   useEscapeBack(back);
@@ -64,32 +75,99 @@ export function WikiPage({ id }: { id: string }) {
       <header className="wk-head wk-page-head">
         <IconButton icon="arrow-left" label="Back" onClick={back} />
         {page && (
-          <WikiPageHead page={page} isMemory={!pid} groups={groups} pending={pending} renaming={renaming} setRenaming={setRenaming} cancelled={edits.cancelled} onRename={rename} onPropose={() => setClaimDraft((v) => v ?? '')}
-            menu={menu} setMenu={setMenu} moreBtn={moreBtn} onAsk={() => setAsking(true)} onArchive={edits.archive} />
+          <WikiPageHead
+            page={page}
+            isMemory={!pid}
+            groups={groups}
+            pending={pending}
+            renaming={renaming}
+            setRenaming={setRenaming}
+            cancelled={edits.cancelled}
+            onRename={rename}
+            onPropose={() => setClaimDraft((v) => v ?? '')}
+            menu={menu}
+            setMenu={setMenu}
+            moreBtn={moreBtn}
+            onAsk={() => setAsking(true)}
+            onArchive={edits.archive}
+          />
         )}
       </header>
       <div className="wk-scroll">
         {!page ? (
-          <EmptyState size="md" icon="book" area="wiki" title="This page is gone" action={<Button onClick={back}>Back</Button>} />
+          <EmptyState
+            size="md"
+            icon="book"
+            area="wiki"
+            title="This page is gone"
+            action={<Button onClick={back}>Back</Button>}
+          />
         ) : (
           <div className="wk-doc">
             <article className="wk-article">
-              {claimDraft !== null && <ProposeForm value={claimDraft} setValue={setClaimDraft} save={saveClaim} {...(!pid && { placeholder: 'What to remember', maxLength: 400 })} />}
+              {claimDraft !== null && (
+                <ProposeForm
+                  value={claimDraft}
+                  setValue={setClaimDraft}
+                  save={saveClaim}
+                  {...(!pid && { placeholder: 'What to remember', maxLength: 400 })}
+                />
+              )}
               {page.summary && <p className="wk-lede">{page.summary}</p>}
-              <PendingBanner pending={pending} page={page} decided={decided} setDecided={setDecided} review={review} setConfirm={setConfirm} />
-              <ClaimGroups groups={visible} page={pageTitle(page)} flash={flash} mentions={mentions} review={review} ungiven={ungiven} />
+              <PendingBanner
+                pending={pending}
+                page={page}
+                decided={decided}
+                setDecided={setDecided}
+                review={review}
+                setConfirm={setConfirm}
+              />
+              <ClaimGroups
+                groups={visible}
+                page={pageTitle(page)}
+                flash={flash}
+                mentions={mentions}
+                review={review}
+                ungiven={ungiven}
+              />
               <ShowMore shown={shown} total={total} onMore={more} />
-              <OlderClaims older={older} stale={stale} open={showOlder} toggle={() => setShowOlder((v) => !v)} page={pageTitle(page)} flash={flash} />
-              {!groups.length && !older.length && (pid ? <EmptyState look="line" title="No claims yet" />
-                : <EmptyState look="line" title="Nothing remembered yet. Use Remember to add one" />)}
+              <OlderClaims
+                older={older}
+                stale={stale}
+                open={showOlder}
+                toggle={() => setShowOlder((v) => !v)}
+                page={pageTitle(page)}
+                flash={flash}
+              />
+              {!groups.length &&
+                !older.length &&
+                (pid ? (
+                  <EmptyState look="line" title="No claims yet" />
+                ) : (
+                  <EmptyState look="line" title="Nothing remembered yet. Use Remember to add one" />
+                ))}
             </article>
           </div>
         )}
       </div>
       {confirm && <Confirm {...confirm} onClose={() => setConfirm(null)} />}
       {asking && page && (
-        <Dialog bare title="Ask" onClose={() => { setAsking(false); moreBtn.current?.focus(); }}>
-          <AskBar placeholder={`Ask about ${pageTitle(page)}`} onAsk={(q) => { const ok = ask(wikiAskText(q, pages, facts, id), page.profile); if (ok) setAsking(false); return ok; }} />
+        <Dialog
+          bare
+          title="Ask"
+          onClose={() => {
+            setAsking(false);
+            moreBtn.current?.focus();
+          }}
+        >
+          <AskBar
+            placeholder={`Ask about ${pageTitle(page)}`}
+            onAsk={(q) => {
+              const ok = ask(wikiAskText(q, pages, facts, id), page.profile);
+              if (ok) setAsking(false);
+              return ok;
+            }}
+          />
         </Dialog>
       )}
     </div>

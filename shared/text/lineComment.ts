@@ -11,6 +11,8 @@ export function commentPrompt(c: LineComment) {
 }
 
 // The prompt as sent: the text, then one line per comment.
-export const withComments = (text: string, comments: LineComment[]) => [text.trim(), ...comments.map(commentPrompt)].filter(Boolean).join('\n\n');
+export const withComments = (text: string, comments: LineComment[]) =>
+  [text.trim(), ...comments.map(commentPrompt)].filter(Boolean).join('\n\n');
 
-export const commentLabel = (line: number, staged: boolean) => (staged ? `Line ${line} · Added to prompt` : `Line ${line}`);
+export const commentLabel = (line: number, staged: boolean) =>
+  staged ? `Line ${line} · Added to prompt` : `Line ${line}`;

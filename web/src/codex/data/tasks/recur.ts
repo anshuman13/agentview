@@ -2,11 +2,12 @@ import { pad, WEEKDAYS } from '../dates';
 import { atTime } from './engine';
 import type { ItemRow } from '../sync';
 
-const RULE_RE = /\bevery\s+(day|weekday|week|month\s+on\s+the\s+(\d{1,2})(?:st|nd|rd|th)?|(mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)(?:day|sday|nesday|rsday|urday)?)\b(?:\s+(?:at\s+)?(\d{1,2})(?:[:.](\d{2}))?\s?(am|pm)?\b)?/i;
+const RULE_RE =
+  /\bevery\s+(day|weekday|week|month\s+on\s+the\s+(\d{1,2})(?:st|nd|rd|th)?|(mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)(?:day|sday|nesday|rsday|urday)?)\b(?:\s+(?:at\s+)?(\d{1,2})(?:[:.](\d{2}))?\s?(am|pm)?\b)?/i;
 
 type Rule = { kind: 'day' | 'weekday' | 'dow' | 'month'; dow: number; dom: number; h: number; m: number };
 
-const ord = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
+const ord = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')}`;
 
 function ruleLine(r: Rule) {
   const t = `${pad(r.h)}:${pad(r.m)}`;
@@ -25,9 +26,16 @@ function occursOn(r: Rule, d: Date) {
 function nextAfter(r: Rule, after: number) {
   const base = new Date(after);
   for (let k = 0; k < 400; k++) {
-    const t = r.kind === 'month'
-      ? new Date(base.getFullYear(), base.getMonth() + k, Math.min(r.dom, new Date(base.getFullYear(), base.getMonth() + k + 1, 0).getDate()), r.h, r.m)
-      : new Date(base.getFullYear(), base.getMonth(), base.getDate() + k, r.h, r.m);
+    const t =
+      r.kind === 'month'
+        ? new Date(
+            base.getFullYear(),
+            base.getMonth() + k,
+            Math.min(r.dom, new Date(base.getFullYear(), base.getMonth() + k + 1, 0).getDate()),
+            r.h,
+            r.m,
+          )
+        : new Date(base.getFullYear(), base.getMonth(), base.getDate() + k, r.h, r.m);
     if ((r.kind === 'month' || occursOn(r, t)) && t.getTime() > after) return t.getTime();
   }
   return null;
@@ -83,7 +91,13 @@ export function withRule(text: string, rule: string | null) {
 export function cadenceLine(c: Exclude<Cadence, 'never' | 'custom'>, at: number | null, now = Date.now()) {
   const d = new Date(at ?? now);
   const kind = { daily: 'day', weekdays: 'weekday', weekly: 'dow', monthly: 'month' }[c] as Rule['kind'];
-  return ruleLine({ kind, dow: d.getDay(), dom: d.getDate(), h: at == null ? 9 : d.getHours(), m: at == null ? 0 : d.getMinutes() });
+  return ruleLine({
+    kind,
+    dow: d.getDay(),
+    dom: d.getDate(),
+    h: at == null ? 9 : d.getHours(),
+    m: at == null ? 0 : d.getMinutes(),
+  });
 }
 
 // Which choice the text's rule is, given the due time; a rule that is none of them is custom.
@@ -98,7 +112,10 @@ export function cadenceOf(text: string | null, at: number | null): Cadence {
   const d = new Date(at);
   if (r.kind === 'dow') return r.dow === d.getDay() ? 'weekly' : 'custom';
   // A rule on the 31st reads as monthly on the clamped last day of a shorter month.
-  return r.dom === d.getDate() || (d.getDate() === new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate() && r.dom >= d.getDate()) ? 'monthly' : 'custom';
+  return r.dom === d.getDate() ||
+    (d.getDate() === new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate() && r.dom >= d.getDate())
+    ? 'monthly'
+    : 'custom';
 }
 
 // The text with its repeat rule moved to a new due time, or null when it has no simple rule or nothing changes.
@@ -118,9 +135,25 @@ export function skipTarget(row: ItemRow, now: number) {
 }
 
 // The row to create when a repeating task is done, or null. Skips a copy that already exists.
-export function nextRepeat(row: ItemRow, now: number, rows: ItemRow[] = []): { title: string; text: string; at: number } | null {
+export function nextRepeat(
+  row: ItemRow,
+  now: number,
+  rows: ItemRow[] = [],
+): { title: string; text: string; at: number } | null {
   const at = skipTarget(row, now);
   if (at == null) return null;
-  if (rows.some((x) => x.profile === row.profile && x.id !== row.id && !x.deleted && x.status === 'open' && x.title === row.title && x.text === row.text && atTime(x.at) === at)) return null;
+  if (
+    rows.some(
+      (x) =>
+        x.profile === row.profile &&
+        x.id !== row.id &&
+        !x.deleted &&
+        x.status === 'open' &&
+        x.title === row.title &&
+        x.text === row.text &&
+        atTime(x.at) === at,
+    )
+  )
+    return null;
   return { title: row.title ?? '', text: row.text!, at };
 }

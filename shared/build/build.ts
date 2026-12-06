@@ -1,8 +1,12 @@
 import { isSpecPath, specPrompt } from './specTasks.js';
 
-export const BUILD_COMMAND = { name: 'build', description: 'Build a request or spec task by task: [auto] [until HH:MM] <request or spec path>' };
+export const BUILD_COMMAND = {
+  name: 'build',
+  description: 'Build a request or spec task by task: [auto] [until HH:MM] <request or spec path>',
+};
 
-export const BUILD_USAGE = 'Usage: /build [auto] [until HH:MM] <request or .claude/specs/<slug>.md>. Without auto it waits for Build all after the spec and for you when a task is blocked; with until it finds more work for the goal until that time. /build until HH:MM alone moves the stop time of a running build.';
+export const BUILD_USAGE =
+  'Usage: /build [auto] [until HH:MM] <request or .claude/specs/<slug>.md>. Without auto it waits for Build all after the spec and for you when a task is blocked; with until it finds more work for the goal until that time. /build until HH:MM alone moves the stop time of a running build.';
 
 export const BUILD_CAP_PCT = 95;
 // Helpers are picked so the 5-hour pct projects to this at the reset: about 95%, less a margin for swings in the rate.
@@ -23,9 +27,13 @@ export function parseBuild(text: string): BuildArgs | 'usage' | null {
   for (;;) {
     const a = /^auto\b\s*/i.exec(rest);
     const u = /^until\s+(\d{1,2}):(\d{2})\b\s*/i.exec(rest);
-    if (a) { auto = true; rest = rest.slice(a[0].length); }
-    else if (u && +u[1] < 24 && +u[2] < 60) { until = `${u[1].padStart(2, '0')}:${u[2]}`; rest = rest.slice(u[0].length); }
-    else break;
+    if (a) {
+      auto = true;
+      rest = rest.slice(a[0].length);
+    } else if (u && +u[1] < 24 && +u[2] < 60) {
+      until = `${u[1].padStart(2, '0')}:${u[2]}`;
+      rest = rest.slice(u[0].length);
+    } else break;
   }
   if (!rest) return until && !auto ? { auto, until, spec: null, request: '' } : 'usage';
   const spec = !/\s/.test(rest) && isSpecPath(rest) ? rest : null;
@@ -45,7 +53,8 @@ export const hhmm = (t: number) => new Date(t).toTimeString().slice(0, 5);
 
 export const notesPath = (spec: string) => spec.replace(/\.(md|markdown|mdx)$/i, '.notes.md');
 
-export const buildSpecPrompt = (request: string) => `${specPrompt(request)}\n\nStart the spec with a "Goal:" line saying what done looks like. Merge like changes into one task: the same change on web and Android, or the same split, move or rename across several files, is one task, and code two places share goes into one shared module in the task that first needs it. Each task runs in a fresh context, so fewer, fuller tasks cost less than many tiny ones.`;
+export const buildSpecPrompt = (request: string) =>
+  `${specPrompt(request)}\n\nStart the spec with a "Goal:" line saying what done looks like. Merge like changes into one task: the same change on web and Android, or the same split, move or rename across several files, is one task, and code two places share goes into one shared module in the task that first needs it. Each task runs in a fresh context, so fewer, fuller tasks cost less than many tiny ones.`;
 
 // The 5-hour burn in points per minute from usage samples, oldest first; samples before the last reset are left out.
 // null when they span under 2 minutes.
@@ -62,7 +71,14 @@ export function burnRate(samples: { at: number; fiveHour?: number }[]) {
 // The 5-hour pct and reset, the measured points per minute per running agent (null without samples) and the weekly pct.
 // solo: the driver has no subagents, so the round works alone.
 // label: whose limits they are (limitLabel).
-export type BuildUsage = { pct: number; resetsAt: number | null; perAgent: number | null; weekPct: number | null; solo?: boolean; label?: string };
+export type BuildUsage = {
+  pct: number;
+  resetsAt: number | null;
+  perAgent: number | null;
+  weekPct: number | null;
+  solo?: boolean;
+  label?: string;
+};
 
 // How many helper agents a build round may start (0 to 3): the most for which the 5-hour pct projected to the reset,
 // with the build chat as one agent, stays at or under HELPER_TARGET_PCT. Without a measured rate it tries 1 at the default.
@@ -77,24 +93,42 @@ export function helperCount(o: { pct: number; mins: number | null; perAgent: num
 
 // Helper advice for any chat about to start subagents: the account's measured burn split over the agents running now
 // (the asking chat plus its helpers), sized by helperCount.
-export function helperAdvice(o: { pct: number; resetsAt: number | null; rate: number | null; weekPct: number | null; agents: number; label?: string }, now = Date.now()) {
+export function helperAdvice(
+  o: {
+    pct: number;
+    resetsAt: number | null;
+    rate: number | null;
+    weekPct: number | null;
+    agents: number;
+    label?: string;
+  },
+  now = Date.now(),
+) {
   const perAgent = o.rate === null ? null : o.rate / Math.max(1, o.agents);
   const mins = o.resetsAt === null ? null : Math.max(0, (o.resetsAt - now) / 60_000);
   const total = helperCount({ pct: o.pct, mins, perAgent, weekPct: o.weekPct });
   const helpers = Math.max(0, total - Math.max(0, o.agents - 1));
   const who = o.label ? `${o.label} ` : '';
-  const why = mins === null ? `no ${who}5-hour reset known` : `${who}5-hour ${o.pct}%, ${Math.round(mins)} min to reset, ${perAgent === null ? 'no measured rate' : `${perAgent.toFixed(2)} pts/min per agent`}`;
+  const why =
+    mins === null
+      ? `no ${who}5-hour reset known`
+      : `${who}5-hour ${o.pct}%, ${Math.round(mins)} min to reset, ${perAgent === null ? 'no measured rate' : `${perAgent.toFixed(2)} pts/min per agent`}`;
   return { helpers, perAgent, mins, why };
 }
 
 const minsTo = (u: BuildUsage, now: number) => (u.resetsAt === null ? null : Math.max(0, (u.resetsAt - now) / 60_000));
 
-export const buildHelpers = (u: BuildUsage | null | undefined, now = Date.now()) => (u && !u.solo ? helperCount({ ...u, mins: minsTo(u, now) }) : 0);
+export const buildHelpers = (u: BuildUsage | null | undefined, now = Date.now()) =>
+  u && !u.solo ? helperCount({ ...u, mins: minsTo(u, now) }) : 0;
 
 function usageBrief(u: BuildUsage, now: number) {
   const mins = minsTo(u, now);
   const reset = u.resetsAt === null || mins === null ? '' : `, resets ${hhmm(u.resetsAt)} (${Math.round(mins)} min)`;
-  const rate = u.solo ? 'no helper agents on this provider' : u.perAgent === null ? `no measured rate yet, assuming ${DEFAULT_AGENT_RATE} pts/min per agent` : `about ${u.perAgent.toFixed(1)} pts/min per agent`;
+  const rate = u.solo
+    ? 'no helper agents on this provider'
+    : u.perAgent === null
+      ? `no measured rate yet, assuming ${DEFAULT_AGENT_RATE} pts/min per agent`
+      : `about ${u.perAgent.toFixed(1)} pts/min per agent`;
   const week = u.weekPct === null ? '' : `, weekly ${u.weekPct}%`;
   const head = ` ${u.label ? `${u.label} ` : ''}5-hour usage ${u.pct}%${reset}, ${rate}${week}:`;
   const n = buildHelpers(u, now);
@@ -102,7 +136,14 @@ function usageBrief(u: BuildUsage, now: number) {
   return `${head} start up to ${n} helper${n > 1 ? 's' : ''}. For each of the next unchecked tasks that is independent of yours and of the others, start one subagent with the Agent tool and isolation "worktree", telling it to do only that task, run the checks and commit, without touching the spec. Keep tasks that touch the same files, need the emulator or need the browser for later rounds. Do your own task meanwhile, then cherry-pick each helper's commit onto this branch, run the checks again, and tick those tasks too with their lines in the notes.`;
 }
 
-export function taskBrief(spec: string, n: number, of: number, auto: boolean, usage?: BuildUsage | null, now = Date.now()) {
+export function taskBrief(
+  spec: string,
+  n: number,
+  of: number,
+  auto: boolean,
+  usage?: BuildUsage | null,
+  now = Date.now(),
+) {
   const notes = notesPath(spec);
   const stuck = auto
     ? 'If you cannot finish it, change its box to [~] with the reason after the task, add that to the notes, and finish with ROUND: blocked.'
@@ -130,15 +171,27 @@ export const STALLED = 'Needs you: the task stalled twice';
 // A task sent this many times in a row with its box still unticked pauses the run.
 export const MAX_SENDS = 3;
 export const REPEATED = `Needs you: a task was sent ${MAX_SENDS} times and is not done`;
-export const STALL_RETRY = 'Your last step showed no activity for 8 minutes and was stopped. Retry it with a time limit of 2 minutes or less on anything that can hang, or say the task is blocked and why.';
+export const STALL_RETRY =
+  'Your last step showed no activity for 8 minutes and was stopped. Retry it with a time limit of 2 minutes or less on anything that can hang, or say the task is blocked and why.';
 export const WAITING_RESET = 'Waiting for the 5-hour reset';
 
 // What a build run does after a turn of its task phase.
-export function nextStep(o: { pausing: boolean; asked: boolean; failed: boolean; auto: boolean; open: number; until: number | null; idle: number; weekPct: number | null; now: number }): BuildStep {
+export function nextStep(o: {
+  pausing: boolean;
+  asked: boolean;
+  failed: boolean;
+  auto: boolean;
+  open: number;
+  until: number | null;
+  idle: number;
+  weekPct: number | null;
+  now: number;
+}): BuildStep {
   if (o.pausing) return { kind: 'pause', why: PAUSED_BY_YOU };
   if (o.failed) return { kind: 'pause', why: FAILED };
   if (o.asked && !o.auto) return { kind: 'pause', why: BLOCKED };
-  if (o.weekPct !== null && o.weekPct >= BUILD_CAP_PCT) return { kind: 'recap', why: `weekly usage reached ${o.weekPct}%` };
+  if (o.weekPct !== null && o.weekPct >= BUILD_CAP_PCT)
+    return { kind: 'recap', why: `weekly usage reached ${o.weekPct}%` };
   if (o.until !== null && o.now >= o.until) return { kind: 'recap', why: `reached ${hhmm(o.until)}` };
   if (o.open > 0) return { kind: 'task' };
   if (o.until !== null && o.idle < 2) return { kind: 'more' };

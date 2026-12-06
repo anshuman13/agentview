@@ -19,7 +19,9 @@ export function AskHover({ c, children }: { c: LiveChat; children: ReactNode }) 
   };
   const hide = () => later(() => setTop(null), 200);
   const keep = () => clearTimeout(timer.current);
-  useEffect(() => { if (!c.request) setTop(null); }, [c.request]);
+  useEffect(() => {
+    if (!c.request) setTop(null);
+  }, [c.request]);
   useEffect(() => () => clearTimeout(timer.current), []);
   if (!c.request) return children;
   return (
@@ -31,15 +33,21 @@ export function AskHover({ c, children }: { c: LiveChat; children: ReactNode }) 
       onKeyDown={(e) => e.key === 'Escape' && setTop(null)}
     >
       {children}
-      {top && createPortal(
-        <div className="ask-hover" style={cssVars({ '--x': `${top.x}px`, '--y': `${top.y}px` })} onMouseEnter={keep} onMouseLeave={hide}>
-          <div className="ask-hover-title">{c.title}</div>
-          <CardChat.Provider value={c.id}>
-            <PendingCard p={c.request} mode="" first={false} />
-          </CardChat.Provider>
-        </div>,
-        document.body,
-      )}
+      {top &&
+        createPortal(
+          <div
+            className="ask-hover"
+            style={cssVars({ '--x': `${top.x}px`, '--y': `${top.y}px` })}
+            onMouseEnter={keep}
+            onMouseLeave={hide}
+          >
+            <div className="ask-hover-title">{c.title}</div>
+            <CardChat.Provider value={c.id}>
+              <PendingCard p={c.request} mode="" first={false} />
+            </CardChat.Provider>
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }

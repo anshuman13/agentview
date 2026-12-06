@@ -2,5 +2,9 @@
 export const chatSessionOf = (url: string | null | undefined) => {
   const id = /[?&]session=([^&#]+)/.exec(url ?? '')?.[1];
   if (!id) return null;
-  try { return decodeURIComponent(id); } catch { return id; }
+  try {
+    return decodeURIComponent(id);
+  } catch {
+    return id;
+  }
 };

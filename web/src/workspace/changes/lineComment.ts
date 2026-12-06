@@ -2,7 +2,6 @@ import { StateEffect, StateField, type EditorState } from '@codemirror/state';
 import { Decoration, EditorView, GutterMarker, WidgetType, gutter, type DecorationSet } from '@codemirror/view';
 import { commentLabel, type LineComment } from '../../../../shared/text/lineComment';
 
-
 export type OpenComment = { line: number; text: string; staged: boolean };
 
 export const setComment = StateEffect.define<OpenComment | null>();
@@ -19,8 +18,15 @@ export const stageComment = (path: string, state: EditorState, open: OpenComment
 };
 
 class CommentBox extends WidgetType {
-  constructor(readonly open: OpenComment, readonly path: string) { super(); }
-  eq(o: CommentBox) { return o.open.line === this.open.line && o.open.staged === this.open.staged && o.path === this.path; }
+  constructor(
+    readonly open: OpenComment,
+    readonly path: string,
+  ) {
+    super();
+  }
+  eq(o: CommentBox) {
+    return o.open.line === this.open.line && o.open.staged === this.open.staged && o.path === this.path;
+  }
   toDOM(view: EditorView) {
     const box = document.createElement('div');
     box.className = `cd-comment${this.open.staged ? ' staged' : ''}`;
@@ -48,7 +54,9 @@ class CommentBox extends WidgetType {
     setTimeout(() => input.focus());
     return box;
   }
-  ignoreEvent() { return true; }
+  ignoreEvent() {
+    return true;
+  }
 }
 
 class Plus extends GutterMarker {

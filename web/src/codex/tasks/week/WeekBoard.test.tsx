@@ -12,10 +12,20 @@ const { WeekBoard } = await import('./WeekBoard');
 
 const now = new Date(2026, 11, 3, 12).getTime();
 const day = (n: number, h = 10) => new Date(2026, 11, 3 + n, h).getTime();
-const row = (id: string, at: number | null) => ({ id, profile: 'work', title: `Task ${id}`, text: null, at, status: 'open', deleted: 0 }) as unknown as ItemRow;
-const render = (tasks: ItemRow[], title: string | null = 'Design review') => renderToStaticMarkup(
-  <WeekBoard tasks={tasks} meetings={[{ id: 'm1', profile: 'work', title, starts_at: day(2, 14) }]} now={now} drag={null} onOpen={() => {}} start={() => () => {}} onRest={() => {}} />,
-);
+const row = (id: string, at: number | null) =>
+  ({ id, profile: 'work', title: `Task ${id}`, text: null, at, status: 'open', deleted: 0 }) as unknown as ItemRow;
+const render = (tasks: ItemRow[], title: string | null = 'Design review') =>
+  renderToStaticMarkup(
+    <WeekBoard
+      tasks={tasks}
+      meetings={[{ id: 'm1', profile: 'work', title, starts_at: day(2, 14) }]}
+      now={now}
+      drag={null}
+      onOpen={() => {}}
+      start={() => () => {}}
+      onRest={() => {}}
+    />,
+  );
 
 it('shows 7 columns with the overdue task first in Today and Nothing planned on empty days', () => {
   const html = render([row('t', day(0, 15)), row('o', day(-2)), row('f', day(4)), row('l', day(20)), row('n', null)]);
@@ -44,6 +54,16 @@ it('labels the drag with the shown title', () => {
   const start = vi.fn(() => () => {});
   const blank = { ...row('a', day(0, 15)), title: null, text: 'Draft the Q3 memo\nfor Kim' } as ItemRow;
   const empty = { ...row('b', day(0, 16)), title: '  ' } as ItemRow;
-  renderToStaticMarkup(<WeekBoard tasks={[blank, empty]} meetings={[]} now={now} drag={null} onOpen={() => {}} start={start} onRest={() => {}} />);
+  renderToStaticMarkup(
+    <WeekBoard
+      tasks={[blank, empty]}
+      meetings={[]}
+      now={now}
+      drag={null}
+      onOpen={() => {}}
+      start={start}
+      onRest={() => {}}
+    />,
+  );
   expect(start.mock.calls.map((c) => (c as unknown[])[2])).toEqual(['Draft the Q3 memo', 'Untitled']);
 });

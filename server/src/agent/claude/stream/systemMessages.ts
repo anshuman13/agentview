@@ -7,7 +7,11 @@ type Init = Extract<SystemMessage, { subtype: 'init' }>;
 
 // The CLI's system messages; the session init stays with the driver, which owns the process.
 export class SystemMessages {
-  constructor(private host: AgentHost, private tasks: TaskTracker, private onInit: (msg: Init) => void) {}
+  constructor(
+    private host: AgentHost,
+    private tasks: TaskTracker,
+    private onInit: (msg: Init) => void,
+  ) {}
 
   handle(msg: SystemMessage) {
     switch (msg.subtype) {
@@ -24,7 +28,8 @@ export class SystemMessages {
         return;
       }
       case 'permission_denied':
-        if (msg.decision_reason_type !== 'rule') this.host.blocked(msg.tool_use_id, msg.tool_name, msg.decision_reason || msg.message);
+        if (msg.decision_reason_type !== 'rule')
+          this.host.blocked(msg.tool_use_id, msg.tool_name, msg.decision_reason || msg.message);
         return;
       case 'task_started':
         return this.tasks.started(msg);

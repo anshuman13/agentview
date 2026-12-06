@@ -11,22 +11,37 @@ export function useHubLifecycle(store: AssistantStore, ready: boolean, root: Ref
   const [calError, setCalError] = useState('');
   useEffect(() => {
     const shown = () => document.visibilityState === 'visible' && root.current?.offsetParent != null;
-    const retry = () => { if (shown()) store.unlock(); };
+    const retry = () => {
+      if (shown()) store.unlock();
+    };
     retry();
     document.addEventListener('visibilitychange', retry);
     window.addEventListener('assistant:shown', retry);
-    return () => { document.removeEventListener('visibilitychange', retry); window.removeEventListener('assistant:shown', retry); };
+    return () => {
+      document.removeEventListener('visibilitychange', retry);
+      window.removeEventListener('assistant:shown', retry);
+    };
   }, [store, root]);
   useEffect(() => {
     if (!ready) return;
     const run = () => {
       if (document.visibilityState !== 'visible' || Date.now() - lastCalendar < CALENDAR_FRESH) return;
-      store.syncCalendar(CALENDAR_FRESH).then(() => { lastCalendar = Date.now(); setCalError(''); }, (err) => setCalError(errorText(err)));
+      store.syncCalendar(CALENDAR_FRESH).then(
+        () => {
+          lastCalendar = Date.now();
+          setCalError('');
+        },
+        (err) => setCalError(errorText(err)),
+      );
     };
     run();
     document.addEventListener('visibilitychange', run);
     return () => document.removeEventListener('visibilitychange', run);
   }, [store, ready]);
-  const retryCalendar = () => store.syncCalendar().then(() => setCalError(''), (err) => setCalError(errorText(err)));
+  const retryCalendar = () =>
+    store.syncCalendar().then(
+      () => setCalError(''),
+      (err) => setCalError(errorText(err)),
+    );
   return { calError, retryCalendar };
 }

@@ -1,5 +1,12 @@
 import { expect, test } from 'bun:test';
-import { correctionLines, correctionsDue, correctionsPrompt, gatherPairs, learnCorrections, saveRules } from './corrections.js';
+import {
+  correctionLines,
+  correctionsDue,
+  correctionsPrompt,
+  gatherPairs,
+  learnCorrections,
+  saveRules,
+} from './corrections.js';
 import { openDb, setMeta } from '../core/db.js';
 import { DAY } from '../core/time.js';
 
@@ -7,9 +14,20 @@ const now = new Date(2026, 10, 4, 12).getTime();
 
 function withReplies() {
   const db = openDb(':memory:');
-  const add = db.prepare('INSERT INTO replies (profile, id, status, text, why, draft_text, skip_reason, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
+  const add = db.prepare(
+    'INSERT INTO replies (profile, id, status, text, why, draft_text, skip_reason, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+  );
   add.run('work', 'r1', 'sent', 'Yes.', null, 'Yes, that works for me, happy to help with it.', null, now - DAY);
-  add.run('work', 'r2', 'skipped', null, 'skipped from the push', 'Looking into it.', 'not mine to answer', now - 2 * DAY);
+  add.run(
+    'work',
+    'r2',
+    'skipped',
+    null,
+    'skipped from the push',
+    'Looking into it.',
+    'not mine to answer',
+    now - 2 * DAY,
+  );
   add.run('work', 'r3', 'skipped', null, 'skipped from the push', 'Will check.', null, now - 3 * DAY);
   add.run('work', 'r4', 'sent', 'Same text.', null, 'Same text.', null, now - DAY);
   add.run('work', 'r5', 'sent', 'No draft kept.', null, null, null, now - DAY);
@@ -40,8 +58,17 @@ test('learnCorrections does not call the model with fewer than 3 pairs', async (
 test('correctionLines is empty without rules and numbers them when there are some', () => {
   const db = openDb(':memory:');
   expect(correctionLines(db)).toEqual([]);
-  setMeta(db, 'draft:rules', JSON.stringify({ rules: ['Answer a yes or no question with one line.', 'Skip drafts for questions about billing.'], at: now }));
-  expect(correctionLines(db)).toEqual(['When drafting, also follow these corrections I made to earlier drafts: 1. Answer a yes or no question with one line. 2. Skip drafts for questions about billing.']);
+  setMeta(
+    db,
+    'draft:rules',
+    JSON.stringify({
+      rules: ['Answer a yes or no question with one line.', 'Skip drafts for questions about billing.'],
+      at: now,
+    }),
+  );
+  expect(correctionLines(db)).toEqual([
+    'When drafting, also follow these corrections I made to earlier drafts: 1. Answer a yes or no question with one line. 2. Skip drafts for questions about billing.',
+  ]);
 });
 
 test('saveRules proposes each rule once on the How I write page', () => {

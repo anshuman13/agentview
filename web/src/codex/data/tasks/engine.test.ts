@@ -1,5 +1,18 @@
 import { describe, expect, it, vi } from 'bun:test';
-import { edited, hasDay, isQuestion, latestDigest, moved, newCapture, nextNine, parseWhen, runSync, split, splitTitle, stripWhen } from './engine';
+import {
+  edited,
+  hasDay,
+  isQuestion,
+  latestDigest,
+  moved,
+  newCapture,
+  nextNine,
+  parseWhen,
+  runSync,
+  split,
+  splitTitle,
+  stripWhen,
+} from './engine';
 import { rowToChange, type ItemRow } from '../sync';
 import { reopenPatch } from '../../../../../shared/build/autoDone';
 
@@ -21,7 +34,10 @@ describe('splitTitle', () => {
 
 describe('parseWhen', () => {
   it('reads relative times', () => {
-    expect(read('add a task to get burger buns set a reminder 1 hour from now')).toEqual({ at: local(26, 18, 4), title: 'get burger buns' });
+    expect(read('add a task to get burger buns set a reminder 1 hour from now')).toEqual({
+      at: local(26, 18, 4),
+      title: 'get burger buns',
+    });
     expect(read('call mum in an hour').at).toBe(local(26, 18, 4));
     expect(read('tea in 30 min').at).toBe(local(26, 17, 34));
     expect(read('tea in 15m')).toEqual({ at: local(26, 17, 19), title: 'tea' });
@@ -64,7 +80,8 @@ describe('parseWhen', () => {
     expect(read('end of the week').at).toBe(local(30, 17));
     expect(read('end of week 3pm').at).toBe(local(30, 15));
     expect(read('end of week morning').at).toBe(local(30, 9));
-    for (const d of [new Date(2026, 9, 30, 18), new Date(2026, 9, 31, 12), new Date(2026, 10, 1, 12)]) expect(read('end of week', d).at).toBe(local(37, 17));
+    for (const d of [new Date(2026, 9, 30, 18), new Date(2026, 9, 31, 12), new Date(2026, 10, 1, 12)])
+      expect(read('end of week', d).at).toBe(local(37, 17));
     const fri16 = new Date(2026, 9, 30, 16);
     expect(read('end of week', fri16).at).toBe(local(30, 17));
     expect(read('end of week 3pm', fri16).at).toBe(local(37, 15));
@@ -88,7 +105,8 @@ describe('parseWhen', () => {
   });
 
   it('leaves other text alone', () => {
-    for (const s of ['next', 'end of the month', 'eowyn', 'buy 3 days of food']) expect(read(s)).toEqual({ at: undefined, title: s });
+    for (const s of ['next', 'end of the month', 'eowyn', 'buy 3 days of food'])
+      expect(read(s)).toEqual({ at: undefined, title: s });
   });
 
   it('reads parts of the day', () => {
@@ -120,16 +138,44 @@ describe('isQuestion', () => {
 
 describe('split', () => {
   const row = (id: string, status: string, at: number | null, extra: Partial<ItemRow> = {}): ItemRow => ({
-    id, profile: 'work', version: 1, updated_at: local(20, 9), deleted: 0, field_times: '{}', dirty: 0,
-    title: id, text: null, source: 'capture', source_url: null, people: null, at, status, meeting_id: null, rolls: null, rolled_from: null, rank: null, ...extra,
+    id,
+    profile: 'work',
+    version: 1,
+    updated_at: local(20, 9),
+    deleted: 0,
+    field_times: '{}',
+    dirty: 0,
+    title: id,
+    text: null,
+    source: 'capture',
+    source_url: null,
+    people: null,
+    at,
+    status,
+    meeting_id: null,
+    rolls: null,
+    rolled_from: null,
+    rank: null,
+    ...extra,
   });
   it('sorts tasks into overdue, today, later, review and done today', () => {
-    const s = split([
-      row('late', 'open', local(24, 9)), row('due', 'open', local(26, 9)), row('undated', 'open', null), row('soon', 'open', local(27, 9)),
-      row('old meeting task', 'open', null, { source: 'meeting' }), row('calendar', 'open', local(26, 18), { source: 'calendar' }),
-      row('yours?', 'suggested', null), row('nobody', 'unassigned', null), row('not mine', 'dismissed', null),
-      row('done now', 'done', null, { field_times: JSON.stringify({ status: local(26, 10) }) }), row('done before', 'done', null, { field_times: JSON.stringify({ status: local(25, 10) }) }),
-    ], 'all', now.getTime());
+    const s = split(
+      [
+        row('late', 'open', local(24, 9)),
+        row('due', 'open', local(26, 9)),
+        row('undated', 'open', null),
+        row('soon', 'open', local(27, 9)),
+        row('old meeting task', 'open', null, { source: 'meeting' }),
+        row('calendar', 'open', local(26, 18), { source: 'calendar' }),
+        row('yours?', 'suggested', null),
+        row('nobody', 'unassigned', null),
+        row('not mine', 'dismissed', null),
+        row('done now', 'done', null, { field_times: JSON.stringify({ status: local(26, 10) }) }),
+        row('done before', 'done', null, { field_times: JSON.stringify({ status: local(25, 10) }) }),
+      ],
+      'all',
+      now.getTime(),
+    );
     const ids = (rs: ItemRow[]) => rs.map((r) => r.id);
     expect(ids(s.overdue)).toEqual(['late']);
     expect(ids(s.today)).toEqual(['undated', 'old meeting task', 'due']);
@@ -141,38 +187,121 @@ describe('split', () => {
 
 describe('split done today', () => {
   it('keeps suggested tasks the done check dismissed today, with a Restore patch back to review', () => {
-    const base = { profile: 'work' as const, version: 1, updated_at: local(20, 9), deleted: 0, dirty: 0, text: null, source: 'slack', source_url: null, people: null, at: null, meeting_id: null, rolls: null, rolled_from: null, rank: null };
+    const base = {
+      profile: 'work' as const,
+      version: 1,
+      updated_at: local(20, 9),
+      deleted: 0,
+      dirty: 0,
+      text: null,
+      source: 'slack',
+      source_url: null,
+      people: null,
+      at: null,
+      meeting_id: null,
+      rolls: null,
+      rolled_from: null,
+      rank: null,
+    };
     const at = (d: number) => JSON.stringify({ status: local(d, 10) });
-    const s = split([
-      { ...base, id: 'codex', title: 'codex', status: 'dismissed', tags: 'slack auto-done', field_times: at(26) },
-      { ...base, id: 'mine', title: 'mine', status: 'dismissed', tags: null, field_times: at(26) },
-      { ...base, id: 'older', title: 'older', status: 'dismissed', tags: 'auto-done', field_times: at(25) },
-      { ...base, id: 'nobody', title: 'nobody', status: 'dismissed', tags: 'auto-done was-unassigned', field_times: at(26) },
-    ], 'all', now.getTime());
+    const s = split(
+      [
+        { ...base, id: 'codex', title: 'codex', status: 'dismissed', tags: 'slack auto-done', field_times: at(26) },
+        { ...base, id: 'mine', title: 'mine', status: 'dismissed', tags: null, field_times: at(26) },
+        { ...base, id: 'older', title: 'older', status: 'dismissed', tags: 'auto-done', field_times: at(25) },
+        {
+          ...base,
+          id: 'nobody',
+          title: 'nobody',
+          status: 'dismissed',
+          tags: 'auto-done was-unassigned',
+          field_times: at(26),
+        },
+      ],
+      'all',
+      now.getTime(),
+    );
     expect(s.doneToday.map((r) => r.id)).toEqual(['codex']);
     expect(reopenPatch('slack auto-done', 'suggested')).toEqual({ status: 'suggested', tags: 'slack keep-open' });
   });
 
   it('lists the rows the hub dropped this week as dropped, newest first', () => {
-    const base = { profile: 'work' as const, version: 1, updated_at: local(20, 9), deleted: 0, dirty: 0, text: null, source: 'meeting', source_url: null, people: null, at: null, meeting_id: null, rolls: null, rolled_from: null, rank: null };
+    const base = {
+      profile: 'work' as const,
+      version: 1,
+      updated_at: local(20, 9),
+      deleted: 0,
+      dirty: 0,
+      text: null,
+      source: 'meeting',
+      source_url: null,
+      people: null,
+      at: null,
+      meeting_id: null,
+      rolls: null,
+      rolled_from: null,
+      rank: null,
+    };
     const at = (d: number) => JSON.stringify({ status: local(d, 10) });
-    const s = split([
-      { ...base, id: 'old', title: 'old', status: 'dismissed', tags: 'auto-done was-unassigned aged-out', field_times: at(18) },
-      { ...base, id: 'a', title: 'a', status: 'dismissed', tags: 'auto-done was-unassigned aged-out', field_times: at(22) },
-      { ...base, id: 'b', title: 'b', status: 'dismissed', tags: 'auto-done was-unassigned aged-out', field_times: at(25) },
-      { ...base, id: 'mine', title: 'mine', status: 'dismissed', tags: null, field_times: at(25) },
-    ], 'all', now.getTime());
+    const s = split(
+      [
+        {
+          ...base,
+          id: 'old',
+          title: 'old',
+          status: 'dismissed',
+          tags: 'auto-done was-unassigned aged-out',
+          field_times: at(18),
+        },
+        {
+          ...base,
+          id: 'a',
+          title: 'a',
+          status: 'dismissed',
+          tags: 'auto-done was-unassigned aged-out',
+          field_times: at(22),
+        },
+        {
+          ...base,
+          id: 'b',
+          title: 'b',
+          status: 'dismissed',
+          tags: 'auto-done was-unassigned aged-out',
+          field_times: at(25),
+        },
+        { ...base, id: 'mine', title: 'mine', status: 'dismissed', tags: null, field_times: at(25) },
+      ],
+      'all',
+      now.getTime(),
+    );
     expect(s.dropped.map((r) => r.id)).toEqual(['b', 'a']);
     expect(s.doneToday).toEqual([]);
   });
 });
 
 describe('moved', () => {
-  const row = { ...newCapture('Call the bank\nAbout the loan', 'task', 'work', 1000, 5000), people: 'Ola', rank: 2, version: 7 };
+  const row = {
+    ...newCapture('Call the bank\nAbout the loan', 'task', 'work', 1000, 5000),
+    people: 'Ola',
+    rank: 2,
+    version: 7,
+  };
 
   it('keeps every field under the other profile and sends them all', () => {
     const m = moved(row, undefined, 'personal', 2000);
-    expect(m).toMatchObject({ id: row.id, profile: 'personal', version: 0, deleted: 0, dirty: 1, title: 'Call the bank', text: 'About the loan', at: 5000, people: 'Ola', rank: 2, status: 'open' });
+    expect(m).toMatchObject({
+      id: row.id,
+      profile: 'personal',
+      version: 0,
+      deleted: 0,
+      dirty: 1,
+      title: 'Call the bank',
+      text: 'About the loan',
+      at: 5000,
+      people: 'Ola',
+      rank: 2,
+      status: 'open',
+    });
     const change = rowToChange(m);
     expect(change).toMatchObject({ profile: 'personal', deleted: false, updated_at: 2000 });
     expect(change.fields).toMatchObject({ title: 'Call the bank', at: 5000, people: 'Ola', rank: 2, source_url: null });
@@ -192,8 +321,20 @@ describe('moved', () => {
 });
 
 describe('latestDigest', () => {
-  const note = (id: string, title: string, updated_at: number, extra: Partial<ItemRow> = {}): ItemRow => ({ ...newCapture(title, 'note', 'work', updated_at), id, title, updated_at, ...extra });
-  const items = [note('a', 'Weekly digest', 100), note('b', 'Weekly digest, week 43', 300), note('c', 'Shopping', 400), note('d', 'Weekly digest', 500, { deleted: 1 }), note('e', 'Weekly digest', 200, { profile: 'personal' })];
+  const note = (id: string, title: string, updated_at: number, extra: Partial<ItemRow> = {}): ItemRow => ({
+    ...newCapture(title, 'note', 'work', updated_at),
+    id,
+    title,
+    updated_at,
+    ...extra,
+  });
+  const items = [
+    note('a', 'Weekly digest', 100),
+    note('b', 'Weekly digest, week 43', 300),
+    note('c', 'Shopping', 400),
+    note('d', 'Weekly digest', 500, { deleted: 1 }),
+    note('e', 'Weekly digest', 200, { profile: 'personal' }),
+  ];
 
   it('picks the newest live digest note', () => {
     expect(latestDigest(items, 'all')?.id).toBe('b');
@@ -222,7 +363,9 @@ describe('runSync health fields', () => {
       since: async () => 0,
       saveSince: async () => {},
       dirty: async () => [],
-      post: async (_since: number, _changes: unknown[], full?: boolean) => (fulls.push(full), { version: 0, changes: [] }),
+      post: async (_since: number, _changes: unknown[], full?: boolean) => (
+        fulls.push(full), { version: 0, changes: [] }
+      ),
       clean: async () => {},
       apply: async () => {},
       paused,

@@ -11,8 +11,8 @@ const COMPACT_SUMMARY = 'This session is being continued from a previous convers
 export const ASYNC_LAUNCH = 'Async agent launched';
 export const AGENT_TOOLS = new Set(['Agent', 'Task']);
 const TRAILER = /\s*agentId: \w+[^\n]*\n<usage>[\s\S]*<\/usage>\s*$/;
-const HANDBACK = /^Another Claude session sent a message:\n<agent-message from="(\w+)">\n\[Subagent hand-back\][^\n]*\n([\s\S]*?)\n<\/agent-message>/;
-
+const HANDBACK =
+  /^Another Claude session sent a message:\n<agent-message from="(\w+)">\n\[Subagent hand-back\][^\n]*\n([\s\S]*?)\n<\/agent-message>/;
 
 export function noteLaunch(agents: AgentIds, toolUseId: string, text: string) {
   const id = text.match(/agentId: (\w+)/)?.[1];
@@ -39,7 +39,8 @@ type HistoryState = {
 };
 
 function endTurn(st: HistoryState) {
-  if (st.inTurn) st.events.push({ id: `${st.prev}:result`, kind: 'result', text: st.lastText, isError: false, at: st.lastAt });
+  if (st.inTurn)
+    st.events.push({ id: `${st.prev}:result`, kind: 'result', text: st.lastText, isError: false, at: st.lastAt });
   st.inTurn = false;
 }
 
@@ -66,7 +67,8 @@ function userTextBlock(st: HistoryState, text: string, at: number, id: string) {
   if (text.startsWith('<task-notification>')) taskNotificationBlock(st, text, at, id);
   else if (HANDBACK.test(text)) handbackBlock(st, text, at, id);
   else if (text.includes('<local-command-stdout>Compacted')) st.context = null;
-  else if (text.startsWith(COMPACT_SUMMARY)) st.events.push({ id, kind: 'system', text: 'Compacted the earlier conversation', at });
+  else if (text.startsWith(COMPACT_SUMMARY))
+    st.events.push({ id, kind: 'system', text: 'Compacted the earlier conversation', at });
   else if (text.startsWith('[Request interrupted')) st.events.push({ id, kind: 'system', text: 'Interrupted', at });
   else if (!text.trimStart().startsWith('<')) {
     endTurn(st);
@@ -80,10 +82,25 @@ function toolResultBlock(st: HistoryState, b: any, at: number, id: string) {
   const runId = st.workflowCalls.has(b.tool_use_id) ? text.match(RUN_ID)?.[1] : undefined;
   if (runId) st.runCalls.set(runId, b.tool_use_id);
   if (text.startsWith(ASYNC_LAUNCH)) return noteLaunch(st.agents, b.tool_use_id, text);
-  if (!st.agentUses.has(b.tool_use_id)) return st.events.push({ id, kind: 'tool_result', toolUseId: b.tool_use_id, text: clipResult(text), isError: Boolean(b.is_error), at });
+  if (!st.agentUses.has(b.tool_use_id))
+    return st.events.push({
+      id,
+      kind: 'tool_result',
+      toolUseId: b.tool_use_id,
+      text: clipResult(text),
+      isError: Boolean(b.is_error),
+      at,
+    });
   const usage = usageFrom(text);
   if (usage) st.usages.set(b.tool_use_id, usage);
-  st.events.push({ id, kind: 'tool_result', toolUseId: b.tool_use_id, text: agentReport(text, st.subagents[b.tool_use_id]), isError: Boolean(b.is_error), at });
+  st.events.push({
+    id,
+    kind: 'tool_result',
+    toolUseId: b.tool_use_id,
+    text: agentReport(text, st.subagents[b.tool_use_id]),
+    isError: Boolean(b.is_error),
+    at,
+  });
 }
 
 function assistantBlock(st: HistoryState, b: any, at: number, id: string) {
@@ -140,7 +157,9 @@ export function stoppedRuns(events: ChatEvent[]) {
 }
 
 export const endStopped = (run: WorkflowRun, stopped: Set<string>): WorkflowRun =>
-  stopped.has(run.runId) ? { ...run, agents: run.agents.map((a) => (a.status === 'running' ? { ...a, status: 'stopped' as const } : a)) } : run;
+  stopped.has(run.runId)
+    ? { ...run, agents: run.agents.map((a) => (a.status === 'running' ? { ...a, status: 'stopped' as const } : a)) }
+    : run;
 
 function withWorkflowRuns(st: HistoryState, events: ChatEvent[], runs: WorkflowRun[]) {
   const byCall = new Map<string, WorkflowRun[]>();
@@ -150,7 +169,11 @@ function withWorkflowRuns(st: HistoryState, events: ChatEvent[], runs: WorkflowR
     const call = st.runCalls.get(run.runId);
     if (call) byCall.set(call, [...(byCall.get(call) ?? []), run]);
   }
-  return events.flatMap((e) => (e.kind === 'tool_use' ? [e, ...(byCall.get(e.id) ?? []).flatMap((run) => workflowEvents(run, st.workflowCalls.get(e.id)!.name, e.at))] : [e]));
+  return events.flatMap((e) =>
+    e.kind === 'tool_use'
+      ? [e, ...(byCall.get(e.id) ?? []).flatMap((run) => workflowEvents(run, st.workflowCalls.get(e.id)!.name, e.at))]
+      : [e],
+  );
 }
 
 // Each sub-agent's steps go right after its Agent call, so a rebuilt chat pages like a live one.
@@ -164,8 +187,20 @@ function withSubagents(events: ChatEvent[], subagents: Subagents, placed: Set<st
 
 export function historyFrom(msgs: SessionMessage[], subagents: Subagents = {}, workflows: WorkflowRun[] = []) {
   const st: HistoryState = {
-    events: [], context: null, cache: null, lastText: '', lastAt: 0, inTurn: false, prev: '',
-    agents: new Map(), agentUses: new Set(), usages: new Map(), handedBack: new Set(), workflowCalls: new Map(), runCalls: new Map(), subagents,
+    events: [],
+    context: null,
+    cache: null,
+    lastText: '',
+    lastAt: 0,
+    inTurn: false,
+    prev: '',
+    agents: new Map(),
+    agentUses: new Set(),
+    usages: new Map(),
+    handedBack: new Set(),
+    workflowCalls: new Map(),
+    runCalls: new Map(),
+    subagents,
   };
   for (const m of msgs) {
     if (!m.parent_tool_use_id) readMessage(st, m);
@@ -173,9 +208,20 @@ export function historyFrom(msgs: SessionMessage[], subagents: Subagents = {}, w
   endTurn(st);
   const placed = new Set<string>();
   const events = withSubagents(st.events, subagents, placed);
-  const calls = new Set(Object.values(subagents).flat().flatMap((m) => (m.type === 'assistant' ? blocksOf(m).filter((b) => b.type === 'tool_use').map((b) => b.id) : [])));
+  const calls = new Set(
+    Object.values(subagents)
+      .flat()
+      .flatMap((m) =>
+        m.type === 'assistant'
+          ? blocksOf(m)
+              .filter((b) => b.type === 'tool_use')
+              .map((b) => b.id)
+          : [],
+      ),
+  );
   for (const [parent, sub] of Object.entries(subagents)) {
-    if (!placed.has(parent) && !calls.has(parent)) events.push(...withSubagents(subagentEvents(sub, parent, subagents), subagents, placed));
+    if (!placed.has(parent) && !calls.has(parent))
+      events.push(...withSubagents(subagentEvents(sub, parent, subagents), subagents, placed));
   }
   const all = withWorkflowRuns(st, withAgents(events, subagents, st.usages, st.agents), workflows);
   return { events: all, context: st.context, cache: st.cache, agents: st.agents };
@@ -184,11 +230,29 @@ export function historyFrom(msgs: SessionMessage[], subagents: Subagents = {}, w
 export function agentEvent(id: string, rawInput: unknown, at: number, parent?: string): AgentEvent {
   const input = clipInput(rawInput ?? {}) as Record<string, unknown>;
   const s = (k: string) => (typeof input[k] === 'string' ? (input[k] as string) : '');
-  return { id: `${id}:agent`, kind: 'agent', toolUseId: id, description: s('description'), subagentType: s('subagent_type') || 'general-purpose', model: s('model') || null, background: input.run_in_background === true, prompt: s('prompt'), status: 'running', startedAt: at, endedAt: null, progress: null, usage: null, at, ...(parent && { parent }) };
+  return {
+    id: `${id}:agent`,
+    kind: 'agent',
+    toolUseId: id,
+    description: s('description'),
+    subagentType: s('subagent_type') || 'general-purpose',
+    model: s('model') || null,
+    background: input.run_in_background === true,
+    prompt: s('prompt'),
+    status: 'running',
+    startedAt: at,
+    endedAt: null,
+    progress: null,
+    usage: null,
+    at,
+    ...(parent && { parent }),
+  };
 }
 
 export function usageFrom(text: string): AgentUsage | null {
-  const m = text.match(/<usage>(?:subagent_tokens|total_tokens): (\d+)\s+tool_uses: (\d+)\s+duration_ms: (\d+)\s*<\/usage>/);
+  const m = text.match(
+    /<usage>(?:subagent_tokens|total_tokens): (\d+)\s+tool_uses: (\d+)\s+duration_ms: (\d+)\s*<\/usage>/,
+  );
   return m ? { tokens: Number(m[1]), toolUses: Number(m[2]), durationMs: Number(m[3]) } : null;
 }
 
@@ -198,15 +262,30 @@ function derivedUsage(sub: SessionMessage[], startedAt: number, endedAt: number 
   if (!sub.length) return null;
   const last = [...sub].reverse().find((m) => m.type === 'assistant');
   const lastUsage = (last?.message as { usage?: any })?.usage;
-  const toolUses = sub.reduce((n, m) => n + (m.type === 'assistant' ? blocksOf(m).filter((b) => b.type === 'tool_use').length : 0), 0);
-  return { tokens: (contextFrom(lastUsage) ?? 0) + (lastUsage?.output_tokens ?? 0), toolUses, durationMs: (endedAt ?? (stamp(sub.at(-1)!) || startedAt)) - startedAt };
+  const toolUses = sub.reduce(
+    (n, m) => n + (m.type === 'assistant' ? blocksOf(m).filter((b) => b.type === 'tool_use').length : 0),
+    0,
+  );
+  return {
+    tokens: (contextFrom(lastUsage) ?? 0) + (lastUsage?.output_tokens ?? 0),
+    toolUses,
+    durationMs: (endedAt ?? (stamp(sub.at(-1)!) || startedAt)) - startedAt,
+  };
 }
 
 export const workflowName = (input: unknown) => {
   const i = (input ?? {}) as Record<string, unknown>;
   const meta = typeof i.script === 'string' ? i.script.match(/name:\s*['"]([^'"]+)['"]/)?.[1] : undefined;
-  const file = typeof i.scriptPath === 'string' ? i.scriptPath.split('/').pop()?.replace(/\.[cm]?js$/, '') : undefined;
-  return [i.name, i.workflow, meta, file].find((v): v is string => typeof v === 'string' && v.trim() !== '') ?? 'Workflow';
+  const file =
+    typeof i.scriptPath === 'string'
+      ? i.scriptPath
+          .split('/')
+          .pop()
+          ?.replace(/\.[cm]?js$/, '')
+      : undefined;
+  return (
+    [i.name, i.workflow, meta, file].find((v): v is string => typeof v === 'string' && v.trim() !== '') ?? 'Workflow'
+  );
 };
 
 export function workflowEvents(run: WorkflowRun, group: string, callAt: number): ChatEvent[] {
@@ -214,19 +293,46 @@ export function workflowEvents(run: WorkflowRun, group: string, callAt: number):
     const id = `${run.runId}:${a.key}`;
     const first = a.msgs.find((m) => m.type === 'user');
     const content = (first?.message as { content?: unknown })?.content;
-    const prompt = typeof content === 'string' ? content : blocksOf(first ?? ({} as SessionMessage)).map((b) => (b.type === 'text' ? b.text : '')).join('\n');
+    const prompt =
+      typeof content === 'string'
+        ? content
+        : blocksOf(first ?? ({} as SessionMessage))
+            .map((b) => (b.type === 'text' ? b.text : ''))
+            .join('\n');
     const startedAt = (a.msgs[0] && stamp(a.msgs[0])) || callAt;
     const running = a.status === 'running';
     const endedAt = running ? null : (a.msgs.length && stamp(a.msgs.at(-1)!)) || startedAt;
     const model = (a.msgs.find((m) => m.type === 'assistant')?.message as { model?: string })?.model;
     const ev = agentEvent(id, { description: a.label, subagent_type: a.phase, prompt, model }, startedAt);
     Object.assign(ev, { group, status: a.status, endedAt, usage: derivedUsage(a.msgs, startedAt, endedAt) });
-    const result: ChatEvent[] = running ? [] : [{ id: `${id}:result`, kind: 'tool_result', toolUseId: id, text: (a.result || finalText(a.msgs)).slice(0, 20_000), isError: a.status === 'failed', at: endedAt ?? startedAt, ...(a.status === 'stopped' && { stopped: true }) }];
-    return [toolUseEvent(id, 'Agent', { description: a.label, prompt }, startedAt), ev, ...result, ...subagentEvents(a.msgs, id, {})];
+    const result: ChatEvent[] = running
+      ? []
+      : [
+          {
+            id: `${id}:result`,
+            kind: 'tool_result',
+            toolUseId: id,
+            text: (a.result || finalText(a.msgs)).slice(0, 20_000),
+            isError: a.status === 'failed',
+            at: endedAt ?? startedAt,
+            ...(a.status === 'stopped' && { stopped: true }),
+          },
+        ];
+    return [
+      toolUseEvent(id, 'Agent', { description: a.label, prompt }, startedAt),
+      ev,
+      ...result,
+      ...subagentEvents(a.msgs, id, {}),
+    ];
   });
 }
 
-function withAgents(events: ChatEvent[], subagents: Record<string, SessionMessage[]>, usages: Map<string, AgentUsage>, agents: AgentIds) {
+function withAgents(
+  events: ChatEvent[],
+  subagents: Record<string, SessionMessage[]>,
+  usages: Map<string, AgentUsage>,
+  agents: AgentIds,
+) {
   const results = new Map<string, Extract<ChatEvent, { kind: 'tool_result' }>>();
   const resumed = new Map<string, number>();
   for (const e of events) {
@@ -261,7 +367,8 @@ function subagentEvents(msgs: SessionMessage[], parent: string, subagents: Recor
     const at = stamp(m);
     const base = m.uuid || randomUUID();
     for (const [i, b] of blocksOf(m).entries()) {
-      if (m.type === 'assistant' && b.type === 'text' && b.text.trim()) events.push({ id: `${base}:${i}`, kind: 'assistant', text: b.text, streaming: false, at, parent });
+      if (m.type === 'assistant' && b.type === 'text' && b.text.trim())
+        events.push({ id: `${base}:${i}`, kind: 'assistant', text: b.text, streaming: false, at, parent });
       else if (m.type === 'assistant' && b.type === 'tool_use') {
         // A forked sub-agent's transcript repeats the Agent call that started it.
         if (b.id === parent) continue;
@@ -269,7 +376,15 @@ function subagentEvents(msgs: SessionMessage[], parent: string, subagents: Recor
         events.push(toolUseEvent(b.id, b.name, b.input, at, parent));
       } else if (m.type === 'user' && b.type === 'tool_result') {
         const text = toolResultText(b);
-        events.push({ id: `${base}:${i}`, kind: 'tool_result', toolUseId: b.tool_use_id, text: agentUses.has(b.tool_use_id) ? agentReport(text, subagents[b.tool_use_id]) : clipResult(text), isError: Boolean(b.is_error), at, parent });
+        events.push({
+          id: `${base}:${i}`,
+          kind: 'tool_result',
+          toolUseId: b.tool_use_id,
+          text: agentUses.has(b.tool_use_id) ? agentReport(text, subagents[b.tool_use_id]) : clipResult(text),
+          isError: Boolean(b.is_error),
+          at,
+          parent,
+        });
       }
     }
   }
@@ -285,7 +400,15 @@ export function notificationResults(text: string, at: number, agents: AgentIds, 
   const ids = byTask.length ? byTask : direct ? [direct] : [];
   const status = tag(text, 'status');
   const result = tag(text, 'result') ?? tag(text, 'summary') ?? '';
-  return ids.map((toolUseId) => ({ id: base ? `${base}:${toolUseId}` : randomUUID(), kind: 'tool_result', toolUseId, text: result, isError: status === 'failed', at, ...(status === 'stopped' && { stopped: true }) }));
+  return ids.map((toolUseId) => ({
+    id: base ? `${base}:${toolUseId}` : randomUUID(),
+    kind: 'tool_result',
+    toolUseId,
+    text: result,
+    isError: status === 'failed',
+    at,
+    ...(status === 'stopped' && { stopped: true }),
+  }));
 }
 
 const blocksOf = (m: SessionMessage): any[] => {
@@ -295,14 +418,24 @@ const blocksOf = (m: SessionMessage): any[] => {
 
 export function handbackOf(msgs: SessionMessage[]): string | undefined {
   for (const m of [...msgs].reverse()) {
-    const b = blocksOf(m).find((x) => x.type === 'tool_use' && x.name === 'SubagentHandback' && typeof x.input?.message === 'string');
+    const b = blocksOf(m).find(
+      (x) => x.type === 'tool_use' && x.name === 'SubagentHandback' && typeof x.input?.message === 'string',
+    );
     if (b) return b.input.message;
   }
 }
 
 export function finalText(msgs: SessionMessage[]) {
-  const last = [...msgs].reverse().find((m) => m.type === 'assistant' && blocksOf(m).some((b) => b.type === 'text' && b.text.trim()));
-  return last ? blocksOf(last).filter((b) => b.type === 'text').map((b) => b.text).join('\n').trim() : '';
+  const last = [...msgs]
+    .reverse()
+    .find((m) => m.type === 'assistant' && blocksOf(m).some((b) => b.type === 'text' && b.text.trim()));
+  return last
+    ? blocksOf(last)
+        .filter((b) => b.type === 'text')
+        .map((b) => b.text)
+        .join('\n')
+        .trim()
+    : '';
 }
 
 const stripTrailer = (text: string) => text.replace(TRAILER, '').trim();
@@ -313,7 +446,11 @@ function agentReport(text: string, sub?: SessionMessage[]) {
 
 export function liveReport(text: string, output: any) {
   if (typeof output?.handbackReport?.text === 'string') return output.handbackReport.text as string;
-  if (output?.status === 'completed' && Array.isArray(output.content)) return output.content.map((c: any) => (c.type === 'text' ? c.text : '')).join('\n').trim();
+  if (output?.status === 'completed' && Array.isArray(output.content))
+    return output.content
+      .map((c: any) => (c.type === 'text' ? c.text : ''))
+      .join('\n')
+      .trim();
   return stripTrailer(text);
 }
 
@@ -323,21 +460,33 @@ export function advisorEvent(id: string, at: number): ChatEvent {
 
 // The first line of a thinking block, or null when it has no text (the API may send it redacted).
 export function thinkingEvent(id: string, block: { thinking?: unknown }, at: number): ChatEvent | null {
-  const line = typeof block.thinking === 'string' ? block.thinking.trim().split('\n')[0].replace(/\*\*/g, '').trim() : '';
+  const line =
+    typeof block.thinking === 'string' ? block.thinking.trim().split('\n')[0].replace(/\*\*/g, '').trim() : '';
   return line ? { id, kind: 'thinking', text: line.slice(0, 200), at } : null;
 }
 
 export function contextFrom(usage: any): number | null {
   if (!usage) return null;
-  const total = (usage.input_tokens ?? 0) + (usage.cache_read_input_tokens ?? 0) + (usage.cache_creation_input_tokens ?? 0);
+  const total =
+    (usage.input_tokens ?? 0) + (usage.cache_read_input_tokens ?? 0) + (usage.cache_creation_input_tokens ?? 0);
   return total > 0 ? total : null;
 }
 
 export function cacheFrom(usage: any, at: number, prev: CacheInfo | null): CacheInfo | null {
   if (!usage) return prev;
   const c = usage.cache_creation;
-  const ttlMs = c?.ephemeral_1h_input_tokens > 0 ? 3_600_000 : c?.ephemeral_5m_input_tokens > 0 ? 300_000 : prev?.ttlMs ?? 300_000;
-  return { at, ttlMs, readTokens: usage.cache_read_input_tokens ?? 0, writeTokens: usage.cache_creation_input_tokens ?? 0 };
+  const ttlMs =
+    c?.ephemeral_1h_input_tokens > 0
+      ? 3_600_000
+      : c?.ephemeral_5m_input_tokens > 0
+        ? 300_000
+        : (prev?.ttlMs ?? 300_000);
+  return {
+    at,
+    ttlMs,
+    readTokens: usage.cache_read_input_tokens ?? 0,
+    writeTokens: usage.cache_creation_input_tokens ?? 0,
+  };
 }
 
 export function toolResultText(block: { content?: unknown }): string {

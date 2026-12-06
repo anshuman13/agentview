@@ -15,11 +15,15 @@ const doneChecked = (db: ReturnType<typeof openDb>, profile: string, t: number, 
 function seed() {
   const db = openDb(':memory:');
   for (const profile of ['work', 'personal']) doneChecked(db, profile, at(MON, 7, 5));
-  const meeting = db.prepare("INSERT INTO meetings (id, profile, version, updated_at, title, starts_at, ends_at) VALUES (?, 'work', 1, 0, ?, ?, ?)");
+  const meeting = db.prepare(
+    "INSERT INTO meetings (id, profile, version, updated_at, title, starts_at, ends_at) VALUES (?, 'work', 1, 0, ?, ?, ?)",
+  );
   meeting.run('a', 'Standup', at(MON, 9), at(MON, 9, 30));
   meeting.run('b', 'Review', at(MON, 13), at(MON, 14));
   meeting.run('fri', 'Planning', at(MON - 3, 10), at(MON - 3, 11));
-  const item = db.prepare("INSERT INTO items (id, profile, version, updated_at, title, source, status, at, meeting_id) VALUES (?, 'work', 1, 0, ?, ?, ?, ?, ?)");
+  const item = db.prepare(
+    "INSERT INTO items (id, profile, version, updated_at, title, source, status, at, meeting_id) VALUES (?, 'work', 1, 0, ?, ?, ?, ?, ?)",
+  );
   item.run('t1', 'Send report', 'capture', 'open', at(MON, 7), null);
   item.run('t2', 'Call bank', 'capture', 'open', at(MON, 15), null);
   item.run('t3', 'Tomorrow', 'capture', 'open', at(MON + 1, 9), null);
@@ -59,7 +63,9 @@ it('lists meetings, free time, tasks, Slack asks, my promises and actions left f
 
 it('lists tasks without a due time after dated ones and never marks them overdue', () => {
   const db = seed();
-  const item = db.prepare("INSERT INTO items (id, profile, version, updated_at, title, source, status, at) VALUES (?, 'work', 1, 0, ?, 'capture', 'open', ?)");
+  const item = db.prepare(
+    "INSERT INTO items (id, profile, version, updated_at, title, source, status, at) VALUES (?, 'work', 1, 0, ?, 'capture', 'open', ?)",
+  );
   item.run('n1', 'No date', null);
   item.run('n2', 'Empty date', '');
   const b = buildBrief(db, 'work', at(MON, 8));
@@ -70,7 +76,9 @@ it('lists tasks without a due time after dated ones and never marks them overdue
 
 it('names a text-only task by the first line of its text', () => {
   const db = seed();
-  db.prepare("INSERT INTO items (id, profile, version, updated_at, title, text, source, status, at) VALUES ('n1', 'work', 1, 0, NULL, ?, 'capture', 'open', NULL)").run('Send the deck\nto Ada');
+  db.prepare(
+    "INSERT INTO items (id, profile, version, updated_at, title, text, source, status, at) VALUES ('n1', 'work', 1, 0, NULL, ?, 'capture', 'open', NULL)",
+  ).run('Send the deck\nto Ada');
   const b = buildBrief(db, 'work', at(MON, 8));
   expect(b.rows.find((r) => r.item === 'n1')).toMatchObject({ section: 'tasks', title: 'Send the deck' });
   expect(b.text).toContain('- Send the deck');
@@ -79,7 +87,9 @@ it('names a text-only task by the first line of its text', () => {
 
 it('counts only replies waiting on me as need you', () => {
   const db = openDb(':memory:');
-  const item = db.prepare("INSERT INTO items (id, profile, version, updated_at, title, source, status, at, rolls) VALUES (?, 'work', 1, 0, ?, ?, ?, ?, ?)");
+  const item = db.prepare(
+    "INSERT INTO items (id, profile, version, updated_at, title, source, status, at, rolls) VALUES (?, 'work', 1, 0, ?, ?, ?, ?, ?)",
+  );
   item.run('late', 'Overdue task', 'capture', 'open', at(MON, 7), 0);
   item.run('took', 'Taken Slack ask', 'slack', 'open', null, 0);
   item.run('said:p', 'My promise', 'gmail', 'suggested', null, 0);
@@ -91,11 +101,15 @@ it('counts only replies waiting on me as need you', () => {
 
 it('counts tasks this week that will not fit before they are due, leaving out blocked ones', () => {
   const db = seed();
-  const item = db.prepare("INSERT INTO items (id, profile, version, updated_at, title, source, status, at) VALUES (?, 'work', 1, 0, ?, 'capture', 'open', ?)");
+  const item = db.prepare(
+    "INSERT INTO items (id, profile, version, updated_at, title, source, status, at) VALUES (?, 'work', 1, 0, ?, 'capture', 'open', ?)",
+  );
   item.run('big', 'Write the plan ~8h', at(MON + 1, 10));
   item.run('held', 'Draft memo ~8h', at(MON, 12));
   item.run('blank', 'Blank date ~8h', '');
-  db.prepare("INSERT INTO meetings (id, profile, version, updated_at, title, starts_at, ends_at) VALUES ('block:held', 'work', 1, 0, 'Focus: Draft memo', ?, ?)").run(at(MON, 10), at(MON, 11));
+  db.prepare(
+    "INSERT INTO meetings (id, profile, version, updated_at, title, starts_at, ends_at) VALUES ('block:held', 'work', 1, 0, 'Focus: Draft memo', ?, ?)",
+  ).run(at(MON, 10), at(MON, 11));
   const lines = buildBrief(db, 'work', at(MON, 8)).text.split('\n');
   expect(lines).toContain('At risk: 1 task');
 });
@@ -108,12 +122,14 @@ it('stores and pushes once per profile and weekday morning', async () => {
   expect(await runBriefs(db, at(MON, 8), push)).toEqual(['work']);
   expect(await runBriefs(db, at(MON, 8, 1), push)).toEqual([]);
   expect(pushed).toEqual(['Morning. 2 meetings and 2 tasks today, 1 needs you']);
-  expect(db.prepare('SELECT profile, kind FROM briefs WHERE id = ?').all(briefId(at(MON, 8)))).toEqual([{ profile: 'work', kind: 'morning' }]);
+  expect(db.prepare('SELECT profile, kind FROM briefs WHERE id = ?').all(briefId(at(MON, 8)))).toEqual([
+    { profile: 'work', kind: 'morning' },
+  ]);
   expect(await runBriefs(seed(), at(MON + 1, 17), push)).toEqual([]);
   expect(await runBriefs(seed(), at(MON - 2, 8), push)).toEqual([]);
 });
 
-it('waits for the day\'s done check until 09:00', async () => {
+it("waits for the day's done check until 09:00", async () => {
   const push = async () => true;
   const db = seed();
   db.prepare("DELETE FROM meta WHERE key LIKE '%donecheck:%'").run();
@@ -142,9 +158,17 @@ it('stops waiting when the done check is paused at the usage limit', async () =>
   const push = async () => true;
   const db = seed();
   db.prepare("DELETE FROM meta WHERE key LIKE '%donecheck:%'").run();
-  setMeta(db, `paused:donecheck:${ACCOUNT_OF.work}`, JSON.stringify({ scan: 'donecheck', reason: 'Claude usage limit', until: at(MON, 8) }));
+  setMeta(
+    db,
+    `paused:donecheck:${ACCOUNT_OF.work}`,
+    JSON.stringify({ scan: 'donecheck', reason: 'Claude usage limit', until: at(MON, 8) }),
+  );
   expect(await runBriefs(db, at(MON, 8), push)).toEqual([]);
-  setMeta(db, `paused:donecheck:${ACCOUNT_OF.work}`, JSON.stringify({ scan: 'donecheck', reason: 'Claude usage limit', until: at(MON, 11) }));
+  setMeta(
+    db,
+    `paused:donecheck:${ACCOUNT_OF.work}`,
+    JSON.stringify({ scan: 'donecheck', reason: 'Claude usage limit', until: at(MON, 11) }),
+  );
   expect(await runBriefs(db, at(MON, 8, 5), push)).toEqual(['work']);
 });
 
@@ -158,7 +182,9 @@ it('retries a failed push without storing the brief twice', async () => {
 it('sends a brief that was empty at 08:00 once the calendar lands', async () => {
   const db = seed();
   expect(await runBriefs(db, at(MON, 8), async () => true)).toEqual(['work']);
-  db.prepare("INSERT INTO meetings (id, profile, version, updated_at, title, starts_at, ends_at) VALUES ('p', 'personal', 1, 0, 'Dentist', ?, ?)").run(at(MON, 16), at(MON, 17));
+  db.prepare(
+    "INSERT INTO meetings (id, profile, version, updated_at, title, starts_at, ends_at) VALUES ('p', 'personal', 1, 0, 'Dentist', ?, ?)",
+  ).run(at(MON, 16), at(MON, 17));
   expect(await runBriefs(db, at(MON, 9), async () => true)).toEqual(['personal']);
 });
 
@@ -186,13 +212,20 @@ it('sums up the next day with work only when nothing is due today, and again onl
   const write = async (p: string) => (prompts.push(p), 'You need to finish the move — then rest.');
   expect(await runAhead(db, at(MON, 18), write)).toBe('You need to finish the move, then rest.');
   expect(prompts[0]).toContain('- Tomorrow');
-  expect(db.prepare("SELECT kind, from_at FROM briefs WHERE id = 'ahead:2026-11-03'").get()).toEqual({ kind: 'ahead', from_at: at(MON + 1, 0) });
+  expect(db.prepare("SELECT kind, from_at FROM briefs WHERE id = 'ahead:2026-11-03'").get()).toEqual({
+    kind: 'ahead',
+    from_at: at(MON + 1, 0),
+  });
   expect(await runAhead(db, at(MON, 20), write)).toBeNull();
   expect(prompts).toHaveLength(1);
 });
 
 const note = (db: ReturnType<typeof openDb>, id: string, text: string, from: number, deleted = 0) =>
-  db.prepare("INSERT INTO briefs (id, profile, version, updated_at, deleted, kind, text, from_at, to_at) VALUES (?, 'work', 1, 0, ?, 'wrapup', ?, ?, ?)").run(id, deleted, text, from, from + 1000);
+  db
+    .prepare(
+      "INSERT INTO briefs (id, profile, version, updated_at, deleted, kind, text, from_at, to_at) VALUES (?, 'work', 1, 0, ?, 'wrapup', ?, ?, ?)",
+    )
+    .run(id, deleted, text, from, from + 1000);
 const FRI = MON - 3;
 
 it('starts the brief with the note from the last workday through Sunday', () => {
@@ -225,9 +258,16 @@ it('stores only the title line as text and the note as the first row, and keeps 
   let pushed = 0;
   const push = async () => (pushed++, true);
   await runBriefs(db, at(MON, 8), push);
-  const stored = () => db.prepare('SELECT text, rows FROM briefs WHERE id = ?').get(briefId(at(MON, 8))) as { text: string; rows: string };
+  const stored = () =>
+    db.prepare('SELECT text, rows FROM briefs WHERE id = ?').get(briefId(at(MON, 8))) as { text: string; rows: string };
   expect(stored().text).toBe('Morning. 2 meetings and 2 tasks today, 1 needs you');
-  expect(JSON.parse(stored().rows)[0]).toEqual({ section: 'note', title: 'start with the invoice', meta: 'Yesterday you noted', item: '', meeting: '' });
+  expect(JSON.parse(stored().rows)[0]).toEqual({
+    section: 'note',
+    title: 'start with the invoice',
+    meta: 'Yesterday you noted',
+    item: '',
+    meeting: '',
+  });
   const before = stored();
   note(db, 'wrapup:mon', 'later', at(MON, 0));
   await runBriefs(db, at(MON, 9), push);
@@ -239,21 +279,37 @@ it('returns rows per section with meta, targets and a 20 row cap, and keeps the 
   const db = seed();
   note(db, 'wrapup:fri', 'start with the invoice', at(FRI, 0));
   db.prepare("UPDATE items SET rolls = 3 WHERE id = 't2'").run();
-  db.prepare("INSERT INTO items (id, profile, version, updated_at, title, source, status, people) VALUES ('s9', 'work', 1, ?, 'Fresh ask', 'slack', 'suggested', 'Ann · #a')").run(at(MON, 7));
-  db.prepare("INSERT INTO items (id, profile, version, updated_at, title, source, status, meeting_id) VALUES ('x3', 'work', 1, 0, 'Maybe mine', 'action', 'suggested', 'fri')").run();
+  db.prepare(
+    "INSERT INTO items (id, profile, version, updated_at, title, source, status, people) VALUES ('s9', 'work', 1, ?, 'Fresh ask', 'slack', 'suggested', 'Ann · #a')",
+  ).run(at(MON, 7));
+  db.prepare(
+    "INSERT INTO items (id, profile, version, updated_at, title, source, status, meeting_id) VALUES ('x3', 'work', 1, 0, 'Maybe mine', 'action', 'suggested', 'fri')",
+  ).run();
   const b = buildBrief(db, 'work', at(MON, 8));
   const of = (name: string) => b.rows.filter((r) => r.section === name).map(({ section, ...r }) => r);
   const none = { item: '', meeting: '' };
   expect(of('note')).toEqual([{ title: 'start with the invoice', meta: 'Yesterday you noted', ...none }]);
-  expect(of('meetings')).toEqual([{ title: 'Standup', meta: '09:00-09:30', item: '', meeting: 'a' }, { title: 'Review', meta: '13:00-14:00', item: '', meeting: 'b' }]);
+  expect(of('meetings')).toEqual([
+    { title: 'Standup', meta: '09:00-09:30', item: '', meeting: 'a' },
+    { title: 'Review', meta: '13:00-14:00', item: '', meeting: 'b' },
+  ]);
   expect(of('plan')).toEqual([{ title: 'Free 7h30', meta: '08:00-09:00, 09:30-13:00, 14:00-17:00', ...none }]);
-  expect(of('tasks').map((r) => [r.item, r.meta])).toEqual([['t1', 'overdue'], ['t2', 'rolled 3x'], ['x1', '']]);
+  expect(of('tasks').map((r) => [r.item, r.meta])).toEqual([
+    ['t1', 'overdue'],
+    ['t2', 'rolled 3x'],
+    ['x1', ''],
+  ]);
   expect(of('waiting')).toEqual([{ title: 'Check the numbers', meta: 'Per, 2 days', item: 's1', meeting: '' }]);
   expect(of('asks')).toEqual([{ title: 'Fresh ask', meta: 'Ann, today', item: 's9', meeting: '' }]);
   expect(of('said')).toEqual([{ title: 'Send the slides', meta: '', item: 'said:s2', meeting: '' }]);
-  expect(of('left').map((r) => [r.item, r.meta])).toEqual([['x1', 'Planning'], ['x3', 'Planning, yours?']]);
+  expect(of('left').map((r) => [r.item, r.meta])).toEqual([
+    ['x1', 'Planning'],
+    ['x3', 'Planning, yours?'],
+  ]);
   expect(b.text).toBe(buildBrief(db, 'work', at(MON, 8)).text);
-  const many = db.prepare("INSERT INTO items (id, profile, version, updated_at, title, source, status, at) VALUES (?, 'work', 1, 0, ?, 'capture', 'open', ?)");
+  const many = db.prepare(
+    "INSERT INTO items (id, profile, version, updated_at, title, source, status, at) VALUES (?, 'work', 1, 0, ?, 'capture', 'open', ?)",
+  );
   for (let i = 0; i < 25; i++) many.run(`m${i}`, `Task ${i}`, at(MON, 10));
   expect(buildBrief(db, 'work', at(MON, 8)).rows.filter((r) => r.section === 'tasks')).toHaveLength(20);
 });
@@ -261,13 +317,17 @@ it('returns rows per section with meta, targets and a 20 row cap, and keeps the 
 it('adds a line for promises from others that are over 3 workdays old', () => {
   const db = seed();
   expect(buildBrief(db, 'work', at(MON, 8)).text).not.toContain('late');
-  const item = db.prepare("INSERT INTO items (id, profile, version, updated_at, title, source, status) VALUES (?, 'work', 1, ?, ?, 'capture', ?)");
+  const item = db.prepare(
+    "INSERT INTO items (id, profile, version, updated_at, title, source, status) VALUES (?, 'work', 1, ?, ?, 'capture', ?)",
+  );
   item.run('w1', at(MON - 6, 10), 'Waiting on Sara: contract', 'open');
   item.run('w2', at(MON - 1, 10), 'Waiting on Jon: pricing', 'open');
   item.run('w3', at(MON - 6, 10), 'Waiting on Eva: draft', 'done');
   const one = buildBrief(db, 'work', at(MON, 8));
   expect(one.text).toContain('\n\n1 promise from others is late');
-  db.prepare("INSERT INTO briefs (id, profile, version, updated_at, kind, text) VALUES ('waiting', 'work', 1, 0, 'waiting', ?)").run(JSON.stringify([{ thread: 't', url: 'u', to: 'Dee', subject: 'Quote', sent_at: at(MON - 7, 9) }]));
+  db.prepare(
+    "INSERT INTO briefs (id, profile, version, updated_at, kind, text) VALUES ('waiting', 'work', 1, 0, 'waiting', ?)",
+  ).run(JSON.stringify([{ thread: 't', url: 'u', to: 'Dee', subject: 'Quote', sent_at: at(MON - 7, 9) }]));
   const two = buildBrief(db, 'work', at(MON, 8));
   expect(two.text).toContain('2 promises from others are late');
   expect(two.rows.filter((r) => r.section === 'plan').map((r) => r.title)).toContain('2 promises from others are late');
@@ -285,9 +345,15 @@ it('writes no brief for an empty day and none twice', async () => {
 
 it('prunes the rows of an old morning brief with its text', async () => {
   const db = seed();
-  db.prepare("INSERT INTO briefs (id, profile, version, updated_at, kind, text, rows, from_at, to_at) VALUES ('morning:old', 'work', 1, 0, 'morning', 'x', '[{}]', ?, ?)").run(at(MON, 0) - 70 * 86400_000, at(MON, 0) - 70 * 86400_000);
+  db.prepare(
+    "INSERT INTO briefs (id, profile, version, updated_at, kind, text, rows, from_at, to_at) VALUES ('morning:old', 'work', 1, 0, 'morning', 'x', '[{}]', ?, ?)",
+  ).run(at(MON, 0) - 70 * 86400_000, at(MON, 0) - 70 * 86400_000);
   await runBriefs(db, at(MON, 8), async () => true);
-  expect(db.prepare("SELECT deleted, text, rows FROM briefs WHERE id = 'morning:old'").get()).toEqual({ deleted: 1, text: null, rows: null });
+  expect(db.prepare("SELECT deleted, text, rows FROM briefs WHERE id = 'morning:old'").get()).toEqual({
+    deleted: 1,
+    text: null,
+    rows: null,
+  });
 });
 
 it('prunes wrapup rows past 60 days only', async () => {
@@ -303,46 +369,102 @@ it('prunes wrapup rows past 60 days only', async () => {
 
 it('lists an event once, and leaves work events out of the personal brief', () => {
   const db = openDb(':memory:');
-  const add = db.prepare("INSERT INTO meetings (id, profile, version, updated_at, title, starts_at, ends_at) VALUES (?, ?, 1, 0, ?, ?, ?)");
+  const add = db.prepare(
+    'INSERT INTO meetings (id, profile, version, updated_at, title, starts_at, ends_at) VALUES (?, ?, 1, 0, ?, ?, ?)',
+  );
   add.run('w1', 'work', 'Training', at(MON, 12), at(MON, 16));
   add.run('w1', 'personal', 'Training', at(MON, 12), at(MON, 16));
   add.run('f1', 'personal', 'Flight to Stockholm Arlanda (D84102)', at(MON, 9), at(MON, 10));
   add.run('f2', 'personal', 'Flight to Stockholm (D8 4102)', at(MON, 9), at(MON, 10));
-  expect(buildBrief(db, 'personal', at(MON, 8)).rows.filter((r) => r.section === 'meetings').map((r) => r.meeting)).toEqual(['f1']);
-  expect(buildBrief(db, 'work', at(MON, 8)).rows.filter((r) => r.section === 'meetings').map((r) => r.meeting)).toEqual(['w1']);
+  expect(
+    buildBrief(db, 'personal', at(MON, 8))
+      .rows.filter((r) => r.section === 'meetings')
+      .map((r) => r.meeting),
+  ).toEqual(['f1']);
+  expect(
+    buildBrief(db, 'work', at(MON, 8))
+      .rows.filter((r) => r.section === 'meetings')
+      .map((r) => r.meeting),
+  ).toEqual(['w1']);
 });
 
 it('lists tasks Codex closed since the last brief, with their reason', () => {
   const db = seed();
-  db.prepare("INSERT INTO briefs (id, profile, version, updated_at, kind, text, from_at, to_at) VALUES (?, 'work', 1, 0, 'morning', 'x', ?, ?)").run(briefId(at(MON - 3, 8)), at(MON - 3, 0), at(MON - 3, 8));
-  const item = db.prepare("INSERT INTO items (id, profile, version, updated_at, title, source, status, tags, text, field_times) VALUES (?, 'work', 1, ?, ?, 'capture', ?, ?, ?, ?)");
+  db.prepare(
+    "INSERT INTO briefs (id, profile, version, updated_at, kind, text, from_at, to_at) VALUES (?, 'work', 1, 0, 'morning', 'x', ?, ?)",
+  ).run(briefId(at(MON - 3, 8)), at(MON - 3, 0), at(MON - 3, 8));
+  const item = db.prepare(
+    "INSERT INTO items (id, profile, version, updated_at, title, source, status, tags, text, field_times) VALUES (?, 'work', 1, ?, ?, 'capture', ?, ?, ?, ?)",
+  );
   const note = (r: string) => `Closed by the done check: ${r} https://x.slack.com/p1`;
-  item.run('c1', at(MON - 1, 9), 'Send invoice', 'done', 'auto-done', note('Sent on Slack'), JSON.stringify({ status: at(MON - 1, 9) }));
+  item.run(
+    'c1',
+    at(MON - 1, 9),
+    'Send invoice',
+    'done',
+    'auto-done',
+    note('Sent on Slack'),
+    JSON.stringify({ status: at(MON - 1, 9) }),
+  );
   item.run('c2', at(MON - 1, 10), 'Reply to Per', 'dismissed', 'auto-done', note('Answered'), '{}');
-  item.run('c3', at(MON - 4, 9), 'Old one', 'done', 'auto-done', note('Long ago'), JSON.stringify({ status: at(MON - 4, 9) }));
+  item.run(
+    'c3',
+    at(MON - 4, 9),
+    'Old one',
+    'done',
+    'auto-done',
+    note('Long ago'),
+    JSON.stringify({ status: at(MON - 4, 9) }),
+  );
   item.run('c4', at(MON - 1, 9), 'By hand', 'done', '', null, JSON.stringify({ status: at(MON - 1, 9) }));
-  item.run('c5', at(MON - 1, 11), 'Nobody took it', 'dismissed', 'auto-done was-unassigned', note('Done in the meeting'), '{}');
+  item.run(
+    'c5',
+    at(MON - 1, 11),
+    'Nobody took it',
+    'dismissed',
+    'auto-done was-unassigned',
+    note('Done in the meeting'),
+    '{}',
+  );
   const b = buildBrief(db, 'work', at(MON, 8));
   expect(b.text).toContain('Closed by Codex · 2\n- Send invoice (Sent on Slack)\n- Reply to Per (Answered)');
-  expect(b.rows.filter((r) => r.section === 'closed').map((r) => [r.item, r.meta])).toEqual([['c1', 'Sent on Slack'], ['c2', 'Answered']]);
+  expect(b.rows.filter((r) => r.section === 'closed').map((r) => [r.item, r.meta])).toEqual([
+    ['c1', 'Sent on Slack'],
+    ['c2', 'Answered'],
+  ]);
   expect(buildBrief(seed(), 'work', at(MON, 8)).text).not.toContain('Closed by Codex');
 });
 
 it('lists done verdicts the evidence rule turned down since the last brief while their task is still open and tagged', () => {
   const db = seed();
-  db.prepare("INSERT INTO briefs (id, profile, version, updated_at, kind, text, from_at, to_at) VALUES (?, 'work', 1, 0, 'morning', 'x', ?, ?)").run(briefId(at(MON - 3, 8)), at(MON - 3, 0), at(MON - 3, 8));
-  db.prepare("INSERT INTO items (id, profile, version, updated_at, title, source, status) VALUES ('u1', 'work', 1, 0, 'Book the room', 'action', 'unassigned')").run();
-  db.prepare("INSERT INTO items (id, profile, version, updated_at, title, source, status, tags) VALUES ('n1', 'work', 1, 0, 'Said not done', 'slack', 'open', 'keep-open')").run();
+  db.prepare(
+    "INSERT INTO briefs (id, profile, version, updated_at, kind, text, from_at, to_at) VALUES (?, 'work', 1, 0, 'morning', 'x', ?, ?)",
+  ).run(briefId(at(MON - 3, 8)), at(MON - 3, 0), at(MON - 3, 8));
+  db.prepare(
+    "INSERT INTO items (id, profile, version, updated_at, title, source, status) VALUES ('u1', 'work', 1, 0, 'Book the room', 'action', 'unassigned')",
+  ).run();
+  db.prepare(
+    "INSERT INTO items (id, profile, version, updated_at, title, source, status, tags) VALUES ('n1', 'work', 1, 0, 'Said not done', 'slack', 'open', 'keep-open')",
+  ).run();
   db.prepare("UPDATE items SET tags = 'maybe-done' WHERE id IN ('t2', 'u1', 't1', 'x2')").run();
-  setMeta(db, 'donecheck:rejected:work', JSON.stringify({
-    t2: { url: 'https://x.slack.com/archives/C1/p2', reason: 'Called on Friday', at: at(MON - 1, 9) },
-    u1: { url: '', reason: 'Booked', at: at(MON - 1, 10) },
-    t1: { url: 'https://x.slack.com/archives/C1/p1', reason: 'Too old', at: at(MON - 4, 9) },
-    x2: { url: 'https://x.slack.com/archives/C1/p3', reason: 'Closed since', at: at(MON - 1, 9) },
-    n1: { url: 'https://x.slack.com/archives/C1/p4', reason: 'Replied', at: at(MON - 1, 9) },
-  }));
+  setMeta(
+    db,
+    'donecheck:rejected:work',
+    JSON.stringify({
+      t2: { url: 'https://x.slack.com/archives/C1/p2', reason: 'Called on Friday', at: at(MON - 1, 9) },
+      u1: { url: '', reason: 'Booked', at: at(MON - 1, 10) },
+      t1: { url: 'https://x.slack.com/archives/C1/p1', reason: 'Too old', at: at(MON - 4, 9) },
+      x2: { url: 'https://x.slack.com/archives/C1/p3', reason: 'Closed since', at: at(MON - 1, 9) },
+      n1: { url: 'https://x.slack.com/archives/C1/p4', reason: 'Replied', at: at(MON - 1, 9) },
+    }),
+  );
   const b = buildBrief(db, 'work', at(MON, 8));
-  expect(b.text).toContain('Maybe done · 2\n- Call bank (Called on Friday · https://x.slack.com/archives/C1/p2)\n- Book the room (Booked)');
-  expect(b.rows.filter((r) => r.section === 'maybe').map((r) => [r.item, r.meta])).toEqual([['t2', 'Called on Friday · https://x.slack.com/archives/C1/p2'], ['u1', 'Booked']]);
+  expect(b.text).toContain(
+    'Maybe done · 2\n- Call bank (Called on Friday · https://x.slack.com/archives/C1/p2)\n- Book the room (Booked)',
+  );
+  expect(b.rows.filter((r) => r.section === 'maybe').map((r) => [r.item, r.meta])).toEqual([
+    ['t2', 'Called on Friday · https://x.slack.com/archives/C1/p2'],
+    ['u1', 'Booked'],
+  ]);
   expect(buildBrief(seed(), 'work', at(MON, 8)).text).not.toContain('Maybe done');
 });

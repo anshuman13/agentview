@@ -5,8 +5,17 @@ import { appendSession, parseLog, removeSession, type Session } from './timeLog'
 const a = { id: 'a', at: 1000, min: 25 };
 const b = { id: 'b', at: 2000, min: 10 };
 
-type LogCase = { name: string; log: string | null; sessions: Session[]; spent?: number; remove?: string; expected?: { time_log: string | null; spent: number | null } };
-const cases = JSON.parse(readFileSync(new URL('../../../../../shared/fixtures/time-log.json', import.meta.url), 'utf8')) as LogCase[];
+type LogCase = {
+  name: string;
+  log: string | null;
+  sessions: Session[];
+  spent?: number;
+  remove?: string;
+  expected?: { time_log: string | null; spent: number | null };
+};
+const cases = JSON.parse(
+  readFileSync(new URL('../../../../../shared/fixtures/time-log.json', import.meta.url), 'utf8'),
+) as LogCase[];
 
 describe('time log', () => {
   for (const c of cases) {

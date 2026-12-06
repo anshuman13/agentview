@@ -3,7 +3,16 @@ import { backfill, refreshOptions, searchSymbols, syncMarket, syncQuotes } from 
 import { backfillTick, openInstrument, resolveUniverse, syncRegion } from '../agent/claude/sync/worldSync.js';
 import { errText } from '../../../shared/util.js';
 import type { Account, Holding } from '../../../shared/finance/finance.js';
-import { eurexOpen, optionMarket, tradingDay, usEarlyClose, usMarketOpen, type MarketData, type OptionMarket, type WatchEntry } from '../../../shared/finance/market.js';
+import {
+  eurexOpen,
+  optionMarket,
+  tradingDay,
+  usEarlyClose,
+  usMarketOpen,
+  type MarketData,
+  type OptionMarket,
+  type WatchEntry,
+} from '../../../shared/finance/market.js';
 import { instrumentKey, REGIONS, regionDue, type Region, type WorldView } from '../../../shared/finance/world.js';
 import { financeData, financeRemote, postMini, readMini } from './finance.js';
 import { BadRequest } from '../json.js';
@@ -45,7 +54,11 @@ export function startSync(sync: () => Promise<unknown> = syncAll, now = Date.now
   if (running) return { syncing: true, message: 'Already syncing' };
   if (now - lastStart < GAP_MS) return { syncing: false, message: 'Synced less than 10 minutes ago' };
   lastStart = now;
-  running = sync().catch(() => undefined).finally(() => { running = null; });
+  running = sync()
+    .catch(() => undefined)
+    .finally(() => {
+      running = null;
+    });
   return { syncing: true, message: 'Syncing' };
 }
 
@@ -78,7 +91,7 @@ export async function dailyTick(sync: () => Promise<unknown> = syncAccounts, now
 }
 
 export async function marketTick(sync: () => Promise<unknown> = syncMarket, now = Date.now()) {
-  if (!marketDue(await marketData(now) as MarketData, now)) return false;
+  if (!marketDue((await marketData(now)) as MarketData, now)) return false;
   const started = startSync(sync, now).message === 'Syncing';
   if (started) lastMarket = localDay(now);
   return started;
@@ -88,7 +101,11 @@ export async function marketTick(sync: () => Promise<unknown> = syncMarket, now 
 export function quoteTick(sync: () => Promise<unknown> = syncQuotes, now = Date.now()) {
   if (running || !quotesDue(now)) return false;
   lastQuotes = localDay(now);
-  running = sync().catch((err) => console.error('quote sync:', errText(err))).finally(() => { running = null; });
+  running = sync()
+    .catch((err) => console.error('quote sync:', errText(err)))
+    .finally(() => {
+      running = null;
+    });
   return true;
 }
 
@@ -100,9 +117,14 @@ const optionsHour = (m: OptionMarket, now: number) => (m === 'eurex' ? 16 : usEa
 export function optionsDue(holdings: Holding[], market: MarketData, now: number): WatchEntry[] {
   const day = localDay(now);
   return market.watchlist.filter((e) => {
-    if (e.secType !== 'STK' || !holdings.some((h) => (h.conid && h.conid === e.conid) || h.symbol === e.symbol)) return false;
+    if (e.secType !== 'STK' || !holdings.some((h) => (h.conid && h.conid === e.conid) || h.symbol === e.symbol))
+      return false;
     const m = optionMarket(e);
-    if (now < new Date(now).setHours(optionsHour(m, now), 0, 0, 0) || !(m === 'eurex' ? eurexOpen(now) : usMarketOpen(now))) return false;
+    if (
+      now < new Date(now).setHours(optionsHour(m, now), 0, 0, 0) ||
+      !(m === 'eurex' ? eurexOpen(now) : usMarketOpen(now))
+    )
+      return false;
     const s = market.options[e.symbol];
     if (s && localDay(s.at) === day && (s.call.iv != null || s.put.iv != null)) return false;
     const t = optionsTried.get(e.symbol);
@@ -112,7 +134,7 @@ export function optionsDue(holdings: Holding[], market: MarketData, now: number)
 
 export async function optionsTick(refresh: (symbol: string) => Promise<unknown> = refreshOptions, now = Date.now()) {
   if (running) return [];
-  const due = optionsDue((await financeData()).holdings, await marketData(now) as MarketData, now);
+  const due = optionsDue((await financeData()).holdings, (await marketData(now)) as MarketData, now);
   const day = localDay(now);
   for (const e of due) {
     const t = optionsTried.get(e.symbol);
@@ -138,13 +160,22 @@ export async function worldTick(now = Date.now()) {
   const w = await worldData();
   const due = REGIONS.filter((r) => regionDue(r, now, w.regions[r.id]));
   if (running) return null;
-  running = worldJob(due, now).finally(() => { running = null; });
+  running = worldJob(due, now).finally(() => {
+    running = null;
+  });
   return due.map((r) => r.id);
 }
 
 // Sync now on Markets: every region whose close has passed today, synced or not, behind the 10-minute guard.
 export const syncMarkets = (now = Date.now()) =>
-  startSync(() => worldJob(REGIONS.filter((r) => regionDue(r, now)), now), now);
+  startSync(
+    () =>
+      worldJob(
+        REGIONS.filter((r) => regionDue(r, now)),
+        now,
+      ),
+    now,
+  );
 
 // Only on the mini, where the finance data lives.
 export function startFinanceSync() {
@@ -184,7 +215,8 @@ export async function openHit(body: Record<string, unknown>, wait = false) {
   if (!symbol || !Number.isInteger(conid) || conid <= 0) throw new BadRequest('symbol and conid are required');
   const exchange = str('exchange').toUpperCase();
   const secType = str('secType').toUpperCase() || 'STK';
-  const currency = str('currency').toUpperCase() || (str('country') === 'US' || US_EXCHANGES.has(exchange) ? 'USD' : '');
+  const currency =
+    str('currency').toUpperCase() || (str('country') === 'US' || US_EXCHANGES.has(exchange) ? 'USD' : '');
   const key = instrumentKey(symbol, exchange, secType, currency);
   const quote = secType === 'STK' || secType === 'CMDTY' ? 'SMART' : exchange;
   await addOpened({ key, conid, secType, quote, name: str('name'), exchange, currency });
@@ -194,13 +226,16 @@ export async function openHit(body: Record<string, unknown>, wait = false) {
   }
   if (!opening.has(key)) {
     opening.add(key);
-    void openInstrument({ symbol, conid, exchange, secType, currency }).catch(logged(`open ${key}`)).finally(() => opening.delete(key));
+    void openInstrument({ symbol, conid, exchange, secType, currency })
+      .catch(logged(`open ${key}`))
+      .finally(() => opening.delete(key));
   }
   return { key };
 }
 
 // The agent tool's Markets reads and opens: here on the mini, through the mini's routes on the laptop.
-export const readWorld = (remote = financeRemote()): Promise<WorldView> => (remote ? readMini(remote, '/api/finance/world') : worldPayload());
+export const readWorld = (remote = financeRemote()): Promise<WorldView> =>
+  remote ? readMini(remote, '/api/finance/world') : worldPayload();
 export const readSearch = (q: string, remote = financeRemote()): ReturnType<typeof searchSymbols> =>
   remote ? readMini(remote, `/api/finance/search?q=${encodeURIComponent(q)}`) : searchSymbols(q);
 export const readInstrument = (key: string, remote = financeRemote()): ReturnType<typeof instrumentView> =>

@@ -5,10 +5,41 @@ import { FINANCE_VIEWS, type FinanceView } from '../app/store/core';
 
 import { ask } from '../codex/data/ask/ask';
 import { loadErrorText } from '../../../shared/chat/loadError';
-import { Button, IconButton, EmptyState, ListRow, Menu, MenuItem, Pressable, SearchBox, SectionHeader, Select, Skeleton, TextField, toast, Tooltip, SegmentedControl } from '../ui';
+import {
+  Button,
+  IconButton,
+  EmptyState,
+  ListRow,
+  Menu,
+  MenuItem,
+  Pressable,
+  SearchBox,
+  SectionHeader,
+  Select,
+  Skeleton,
+  TextField,
+  toast,
+  Tooltip,
+  SegmentedControl,
+} from '../ui';
 import { Icon } from '../ui/Icon';
 import { cx, useSlot } from '../ui/util';
-import { HOLDING_SORTS, TXN_TYPES, dividendsAndFees, filterTxns, financeAsk, holdingRows, staleness, summary, syncErrorHint, type Account, type FinanceData, type HoldingSort, type Share, type TxnFilter } from '../../../shared/finance/finance';
+import {
+  HOLDING_SORTS,
+  TXN_TYPES,
+  dividendsAndFees,
+  filterTxns,
+  financeAsk,
+  holdingRows,
+  staleness,
+  summary,
+  syncErrorHint,
+  type Account,
+  type FinanceData,
+  type HoldingSort,
+  type Share,
+  type TxnFilter,
+} from '../../../shared/finance/finance';
 import { namedHoldings } from '../../../shared/finance/market';
 import { marketsAsk, watchMoverRows } from '../../../shared/finance/world';
 import { ShareBars } from './charts';
@@ -33,25 +64,79 @@ import { errText } from '../../../shared/util';
 const nok = (n: number) => `${Math.round(n).toLocaleString('nb-NO')} NOK`;
 const pct = (share: number) => `${Math.round(share * 100)}%`;
 
-function More({ data, world, mine, syncing, onSearch, onUpload, onSynced }: { data: FinanceData; world: WorldPage | null; mine: boolean; syncing: boolean; onSearch: () => void; onUpload: () => void; onSynced: () => void }) {
+function More({
+  data,
+  world,
+  mine,
+  syncing,
+  onSearch,
+  onUpload,
+  onSynced,
+}: {
+  data: FinanceData;
+  world: WorldPage | null;
+  mine: boolean;
+  syncing: boolean;
+  onSearch: () => void;
+  onUpload: () => void;
+  onSynced: () => void;
+}) {
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const sync = () => {
     setOpen(false);
-    syncFinance().then((r) => toast(r.message), (e) => toast(`Sync not started: ${loadErrorText(errText(e))}`)).finally(onSynced);
+    syncFinance()
+      .then(
+        (r) => toast(r.message),
+        (e) => toast(`Sync not started: ${loadErrorText(errText(e))}`),
+      )
+      .finally(onSynced);
   };
   const eye = mine ? 'Hide portfolio' : 'Show portfolio';
   return (
     <span className="fn-acts">
       <IconButton icon="search" label="Search" onClick={onSearch} />
       <IconButton icon={mine ? 'eye-closed' : 'eye'} label={eye} onClick={() => setPortfolioShown(!mine)} />
-      <IconButton ref={trigger} icon="kebab-horizontal" label="More" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} />
+      <IconButton
+        ref={trigger}
+        icon="kebab-horizontal"
+        label="More"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      />
       {open && (
         <Menu trigger={trigger} onClose={() => setOpen(false)}>
-          <MenuItem icon="sparkle" onClick={() => { setOpen(false); ask(mine || !world ? financeAsk(data, Date.now(), !mine) : marketsAsk(world), 'personal'); }}>Ask Claude</MenuItem>
-          <MenuItem icon="sync" spin={syncing} disabled={syncing} onClick={sync}>{syncing ? 'Syncing…' : 'Sync now'}</MenuItem>
-          <MenuItem icon="cloud-upload" onClick={() => { setOpen(false); onUpload(); }}>Upload statement</MenuItem>
-          <MenuItem icon={mine ? 'eye-closed' : 'eye'} onClick={() => { setOpen(false); setPortfolioShown(!mine); }}>{eye}</MenuItem>
+          <MenuItem
+            icon="sparkle"
+            onClick={() => {
+              setOpen(false);
+              ask(mine || !world ? financeAsk(data, Date.now(), !mine) : marketsAsk(world), 'personal');
+            }}
+          >
+            Ask Claude
+          </MenuItem>
+          <MenuItem icon="sync" spin={syncing} disabled={syncing} onClick={sync}>
+            {syncing ? 'Syncing…' : 'Sync now'}
+          </MenuItem>
+          <MenuItem
+            icon="cloud-upload"
+            onClick={() => {
+              setOpen(false);
+              onUpload();
+            }}
+          >
+            Upload statement
+          </MenuItem>
+          <MenuItem
+            icon={mine ? 'eye-closed' : 'eye'}
+            onClick={() => {
+              setOpen(false);
+              setPortfolioShown(!mine);
+            }}
+          >
+            {eye}
+          </MenuItem>
         </Menu>
       )}
     </span>
@@ -74,15 +159,31 @@ function Header({ data }: { data: FinanceData }) {
 function AccountRow({ account: a, share, mine, now }: { account: Account; share?: Share; mine: boolean; now: number }) {
   const st = staleness(a, now);
   const hint = a.lastError && syncErrorHint(a.lastError.message);
-  const failed = a.lastError && `Sync failed ${new Date(a.lastError.at).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}: ${a.lastError.message}${hint ? `. ${hint}` : ''}`;
+  const failed =
+    a.lastError &&
+    `Sync failed ${new Date(a.lastError.at).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}: ${a.lastError.message}${hint ? `. ${hint}` : ''}`;
   return (
     <div className="fn-account">
-      <ListRow size="nav" icon={<Icon name="graph-line" />} label={a.name === a.id ? a.id : `${a.name} · ${a.id}`} description={<><Tooltip text={a.updatedAt ? new Date(a.updatedAt).toLocaleString() : undefined}><span className={cx(st.stale && 'fn-stale')}>{st.text}</span></Tooltip> · {a.source}</>} trailing={mine ? <span className="fn-num">{share ? nok(share.valueNok) : 'No holdings'}</span> : undefined}
+      <ListRow
+        size="nav"
+        icon={<Icon name="graph-line" />}
+        label={a.name === a.id ? a.id : `${a.name} · ${a.id}`}
+        description={
+          <>
+            <Tooltip text={a.updatedAt ? new Date(a.updatedAt).toLocaleString() : undefined}>
+              <span className={cx(st.stale && 'fn-stale')}>{st.text}</span>
+            </Tooltip>{' '}
+            · {a.source}
+          </>
+        }
+        trailing={mine ? <span className="fn-num">{share ? nok(share.valueNok) : 'No holdings'}</span> : undefined}
       />
       {failed && (
         <div className="fn-error" role="alert">
           <Icon name="error" />
-          <Tooltip text={failed} whenTruncated><span className="fn-error-text">{failed}</span></Tooltip>
+          <Tooltip text={failed} whenTruncated>
+            <span className="fn-error-text">{failed}</span>
+          </Tooltip>
         </div>
       )}
     </div>
@@ -93,7 +194,16 @@ function AccountRow({ account: a, share, mine, now }: { account: Account; share?
 function PortfolioHidden() {
   return (
     <div className="ui-group">
-      <ListRow size="nav" icon={<Icon name="eye-closed" />} label="Portfolio hidden" trailing={<Button small onClick={() => setPortfolioShown(true)}>Show</Button>} />
+      <ListRow
+        size="nav"
+        icon={<Icon name="eye-closed" />}
+        label="Portfolio hidden"
+        trailing={
+          <Button small onClick={() => setPortfolioShown(true)}>
+            Show
+          </Button>
+        }
+      />
     </div>
   );
 }
@@ -101,7 +211,16 @@ function PortfolioHidden() {
 function PersonalHidden() {
   return (
     <div className="ui-group">
-      <ListRow size="nav" icon={<Icon name="eye-closed" />} label="My finances hidden" trailing={<Button small onClick={() => setPortfolioShown(true)}>Show</Button>} />
+      <ListRow
+        size="nav"
+        icon={<Icon name="eye-closed" />}
+        label="My finances hidden"
+        trailing={
+          <Button small onClick={() => setPortfolioShown(true)}>
+            Show
+          </Button>
+        }
+      />
     </div>
   );
 }
@@ -115,7 +234,20 @@ function Holdings({ data, onOpen }: { data: FinanceData; onOpen: (symbol: string
   const many = data.accounts.length > 1;
   return (
     <div>
-      <SectionHeader label="Holdings" count={rows.length} meta={<span className="fn-ranges"><SegmentedControl label="Sort holdings" options={HOLDING_SORTS.map((v) => ({ value: v, label: SORT_LABEL[v] }))} value={sort} onChange={setSort} /></span>} />
+      <SectionHeader
+        label="Holdings"
+        count={rows.length}
+        meta={
+          <span className="fn-ranges">
+            <SegmentedControl
+              label="Sort holdings"
+              options={HOLDING_SORTS.map((v) => ({ value: v, label: SORT_LABEL[v] }))}
+              value={sort}
+              onChange={setSort}
+            />
+          </span>
+        }
+      />
       {rows.length ? (
         <div className="fn-table-wrap fn-holdings">
           <table className="fn-table">
@@ -124,25 +256,59 @@ function Holdings({ data, onOpen }: { data: FinanceData; onOpen: (symbol: string
                 <th>Instrument</th>
                 <th className="num fn-opt">Quantity</th>
                 <th className="num fn-opt">Cost</th>
-                <th className="num" aria-sort={sort === 'value' ? 'descending' : undefined}>Value</th>
-                <th className="num" aria-sort={sort === 'gain' ? 'descending' : undefined}>Gain</th>
-                <th className="num" aria-sort={sort === 'weight' ? 'descending' : undefined}>Weight</th>
+                <th className="num" aria-sort={sort === 'value' ? 'descending' : undefined}>
+                  Value
+                </th>
+                <th className="num" aria-sort={sort === 'gain' ? 'descending' : undefined}>
+                  Gain
+                </th>
+                <th className="num" aria-sort={sort === 'weight' ? 'descending' : undefined}>
+                  Weight
+                </th>
               </tr>
             </thead>
             <tbody>
               {rows.map((r) => (
                 <tr key={`${r.accountId}:${r.symbol || r.name}`}>
                   <td className="fn-inst">
-                    {r.symbol
-                      ? <Pressable type="button" className="fn-open fn-inst-name" onClick={() => onOpen(r.symbol)}>{r.name || r.symbol}</Pressable>
-                      : <span className="fn-inst-name">{r.name}</span>}
-                    <span className="fn-note">{[r.name && r.symbol, many && r.accountId].filter(Boolean).join(' · ')}</span>
+                    {r.symbol ? (
+                      <Pressable type="button" className="fn-open fn-inst-name" onClick={() => onOpen(r.symbol)}>
+                        {r.name || r.symbol}
+                      </Pressable>
+                    ) : (
+                      <span className="fn-inst-name">{r.name}</span>
+                    )}
+                    <span className="fn-note">
+                      {[r.name && r.symbol, many && r.accountId].filter(Boolean).join(' · ')}
+                    </span>
                   </td>
                   <td className="num fn-num fn-opt">{qty(r.quantity)}</td>
                   <td className="num fn-num fn-opt">{r.costNok === null ? '-' : nok(r.costNok)}</td>
-                  <td className="num fn-num">{r.valueNok === null ? `${qty(r.valueLocal)} ${r.currency}` : nok(r.valueNok)}</td>
-                  <td className={cx('num fn-num', r.gainNok !== null && r.gainNok > 0 && 'fn-up', r.gainNok !== null && r.gainNok < 0 && 'fn-down')}>
-                    {r.gainNok === null ? '-' : <>{r.gainNok > 0 ? '+' : ''}{nok(r.gainNok)}{r.gainPct !== null && <span className="fn-gain-pct"> {r.gainPct > 0 ? '+' : ''}{Math.round(r.gainPct)}%</span>}</>}
+                  <td className="num fn-num">
+                    {r.valueNok === null ? `${qty(r.valueLocal)} ${r.currency}` : nok(r.valueNok)}
+                  </td>
+                  <td
+                    className={cx(
+                      'num fn-num',
+                      r.gainNok !== null && r.gainNok > 0 && 'fn-up',
+                      r.gainNok !== null && r.gainNok < 0 && 'fn-down',
+                    )}
+                  >
+                    {r.gainNok === null ? (
+                      '-'
+                    ) : (
+                      <>
+                        {r.gainNok > 0 ? '+' : ''}
+                        {nok(r.gainNok)}
+                        {r.gainPct !== null && (
+                          <span className="fn-gain-pct">
+                            {' '}
+                            {r.gainPct > 0 ? '+' : ''}
+                            {Math.round(r.gainPct)}%
+                          </span>
+                        )}
+                      </>
+                    )}
                   </td>
                   <td className="num fn-num">{r.weight === null ? '-' : pct(r.weight)}</td>
                 </tr>
@@ -150,7 +316,9 @@ function Holdings({ data, onOpen }: { data: FinanceData; onOpen: (symbol: string
             </tbody>
           </table>
         </div>
-      ) : <div className="fn-note fn-empty">No holdings</div>}
+      ) : (
+        <div className="fn-note fn-empty">No holdings</div>
+      )}
     </div>
   );
 }
@@ -162,29 +330,69 @@ const signed = (n: number) => cx('num fn-num', n > 0 && 'fn-up', n < 0 && 'fn-do
 function Transactions({ data }: { data: FinanceData }) {
   const [f, setF] = useState<TxnFilter>({});
   const [limit, setLimit] = useState(TXN_PAGE);
-  const set = (patch: TxnFilter) => { setF({ ...f, ...patch }); setLimit(TXN_PAGE); };
+  const set = (patch: TxnFilter) => {
+    setF({ ...f, ...patch });
+    setLimit(TXN_PAGE);
+  };
   const rows = filterTxns(data.txns, f);
   const many = data.accounts.length > 1;
   const filtered = !!(f.account || f.type || f.text?.trim() || f.from || f.to);
   return (
     <div>
-      <SectionHeader label="Transactions" count={rows.length} meta={filtered ? <Button small onClick={() => set({ account: '', type: '', text: '', from: '', to: '' })}>Clear</Button> : undefined} />
+      <SectionHeader
+        label="Transactions"
+        count={rows.length}
+        meta={
+          filtered ? (
+            <Button small onClick={() => set({ account: '', type: '', text: '', from: '', to: '' })}>
+              Clear
+            </Button>
+          ) : undefined
+        }
+      />
       <div className="fn-filters">
         <SearchBox label="Name or symbol" value={f.text ?? ''} onChange={(text) => set({ text })} />
         {many && (
           <Select bare aria-label="Account" value={f.account ?? ''} onChange={(e) => set({ account: e.target.value })}>
             <option value="">All accounts</option>
-            {data.accounts.map((a) => <option key={a.id} value={a.id}>{a.name === a.id ? a.id : `${a.name} · ${a.id}`}</option>)}
+            {data.accounts.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name === a.id ? a.id : `${a.name} · ${a.id}`}
+              </option>
+            ))}
           </Select>
         )}
-        <Select bare aria-label="Type" value={f.type ?? ''} onChange={(e) => set({ type: e.target.value as TxnFilter['type'] })}>
+        <Select
+          bare
+          aria-label="Type"
+          value={f.type ?? ''}
+          onChange={(e) => set({ type: e.target.value as TxnFilter['type'] })}
+        >
           <option value="">All types</option>
-          {TXN_TYPES.map((t) => <option key={t} value={t}>{t[0].toUpperCase() + t.slice(1)}</option>)}
+          {TXN_TYPES.map((t) => (
+            <option key={t} value={t}>
+              {t[0].toUpperCase() + t.slice(1)}
+            </option>
+          ))}
         </Select>
         <span className="fn-dates">
-          <TextField bare type="date" aria-label="From" value={f.from ?? ''} max={f.to || undefined} onChange={(e) => set({ from: e.target.value })} />
+          <TextField
+            bare
+            type="date"
+            aria-label="From"
+            value={f.from ?? ''}
+            max={f.to || undefined}
+            onChange={(e) => set({ from: e.target.value })}
+          />
           <span>to</span>
-          <TextField bare type="date" aria-label="To" value={f.to ?? ''} min={f.from || undefined} onChange={(e) => set({ to: e.target.value })} />
+          <TextField
+            bare
+            type="date"
+            aria-label="To"
+            value={f.to ?? ''}
+            min={f.from || undefined}
+            onChange={(e) => set({ to: e.target.value })}
+          />
         </span>
       </div>
       {rows.length ? (
@@ -207,7 +415,9 @@ function Transactions({ data }: { data: FinanceData }) {
                   <td className="fn-type">{t.type}</td>
                   <td className="fn-inst">
                     <span className="fn-inst-name">{t.name || t.symbol || '-'}</span>
-                    <span className="fn-note">{[t.name && t.symbol, many && t.accountId].filter(Boolean).join(' · ')}</span>
+                    <span className="fn-note">
+                      {[t.name && t.symbol, many && t.accountId].filter(Boolean).join(' · ')}
+                    </span>
                   </td>
                   <td className="num fn-num">{t.quantity ? qty(t.quantity) : ''}</td>
                   <td className="num fn-num">
@@ -219,9 +429,17 @@ function Transactions({ data }: { data: FinanceData }) {
               ))}
             </tbody>
           </table>
-          {rows.length > limit && <div className="fn-more"><Button small onClick={() => setLimit(limit + TXN_PAGE)}>Show {Math.min(TXN_PAGE, rows.length - limit)} more of {rows.length - limit}</Button></div>}
+          {rows.length > limit && (
+            <div className="fn-more">
+              <Button small onClick={() => setLimit(limit + TXN_PAGE)}>
+                Show {Math.min(TXN_PAGE, rows.length - limit)} more of {rows.length - limit}
+              </Button>
+            </div>
+          )}
         </div>
-      ) : <div className="fn-note fn-empty">{data.txns.length ? 'No transactions match' : 'No transactions'}</div>}
+      ) : (
+        <div className="fn-note fn-empty">{data.txns.length ? 'No transactions match' : 'No transactions'}</div>
+      )}
     </div>
   );
 }
@@ -288,7 +506,12 @@ function DividendsFees({ data }: { data: FinanceData }) {
   );
 }
 
-const VIEW_LABEL: Record<FinanceView, string> = { markets: 'Markets', portfolio: 'Portfolio', watchlist: 'Watchlist', personal: 'My finances' };
+const VIEW_LABEL: Record<FinanceView, string> = {
+  markets: 'Markets',
+  portfolio: 'Portfolio',
+  watchlist: 'Watchlist',
+  personal: 'My finances',
+};
 
 const VIEW_OPTIONS = FINANCE_VIEWS.map((v) => ({ value: v, label: VIEW_LABEL[v] }));
 
@@ -311,32 +534,83 @@ export function Finance({ shown }: { shown: boolean }) {
     setSymbol(link.symbol);
   }, [link]);
   const drop = useFileDrop(setUpload, { ...STATEMENT_DROP, enabled: !!raw && !upload });
-  const sheet = <>
-    {upload && <UploadSheet files={upload.length ? upload : undefined} onClose={() => setUpload(null)} onUploaded={() => void reload()} />}
-    {search && <SearchSheet onClose={() => setSearch(false)} onOpen={setSymbol} />}
-  </>;
-  if (error) return <EmptyState look="line" size="sm" icon="graph-line" title="Could not load finance" hint={error} action={<Button small onClick={() => void reload()}>Retry</Button>} />;
+  const sheet = (
+    <>
+      {upload && (
+        <UploadSheet
+          files={upload.length ? upload : undefined}
+          onClose={() => setUpload(null)}
+          onUploaded={() => void reload()}
+        />
+      )}
+      {search && <SearchSheet onClose={() => setSearch(false)} onOpen={setSymbol} />}
+    </>
+  );
+  if (error)
+    return (
+      <EmptyState
+        look="line"
+        size="sm"
+        icon="graph-line"
+        title="Could not load finance"
+        hint={error}
+        action={
+          <Button small onClick={() => void reload()}>
+            Retry
+          </Button>
+        }
+      />
+    );
   if (!raw) return <Skeleton />;
   const data = market.data ? namedHoldings(raw, market.data.watchlist) : raw;
   const shares = new Map(summary(data).byAccount.map((s) => [s.key, s]));
   const now = Date.now();
   // A stock page sits over the view it was opened from; Back returns to that view.
-  if (symbol) return (
-    <>
-      <div className="wk"><div className="wk-scroll"><div className="mt-page fn-page">
-        <DetailScreen key={symbol} symbol={symbol} data={data} mine={mine} market={market.data} onBack={() => setSymbol(null)} onUpload={() => setUpload([])} onWatched={() => void market.reload()} />
-      </div></div></div>
-      {sheet}
-    </>
+  if (symbol)
+    return (
+      <>
+        <div className="wk">
+          <div className="wk-scroll">
+            <div className="mt-page fn-page">
+              <DetailScreen
+                key={symbol}
+                symbol={symbol}
+                data={data}
+                mine={mine}
+                market={market.data}
+                onBack={() => setSymbol(null)}
+                onUpload={() => setUpload([])}
+                onWatched={() => void market.reload()}
+              />
+            </div>
+          </div>
+        </div>
+        {sheet}
+      </>
+    );
+  const more = (
+    <More
+      data={data}
+      world={world.data}
+      mine={mine}
+      syncing={data.syncing}
+      onSearch={() => setSearch(true)}
+      onUpload={() => setUpload([])}
+      onSynced={() => {
+        void reload();
+        void market.reload();
+      }}
+    />
   );
-  const more = <More data={data} world={world.data} mine={mine} syncing={data.syncing} onSearch={() => setSearch(true)} onUpload={() => setUpload([])} onSynced={() => { void reload(); void market.reload(); }} />;
   const portfolio = data.accounts.length ? (
     <>
       {mine && <Header data={data} />}
       <div>
         <SectionHeader label="Accounts" count={data.accounts.length} />
         <div className="ui-group">
-          {data.accounts.map((a) => <AccountRow key={a.id} account={a} share={shares.get(a.id)} mine={mine} now={now} />)}
+          {data.accounts.map((a) => (
+            <AccountRow key={a.id} account={a} share={shares.get(a.id)} mine={mine} now={now} />
+          ))}
         </div>
       </div>
       {mine ? (
@@ -347,19 +621,68 @@ export function Finance({ shown }: { shown: boolean }) {
           <Transactions data={data} />
           <DividendsFees data={data} />
         </>
-      ) : <PortfolioHidden />}
+      ) : (
+        <PortfolioHidden />
+      )}
     </>
-  ) : <EmptyState look="line" icon="graph-line" area="finance" title="No finance data yet" hint="The daily IB sync fills this page, or upload an activity statement" action={<Button small icon="cloud-upload" onClick={() => setUpload([])}>Upload statement</Button>} />;
+  ) : (
+    <EmptyState
+      look="line"
+      icon="graph-line"
+      area="finance"
+      title="No finance data yet"
+      hint="The daily IB sync fills this page, or upload an activity statement"
+      action={
+        <Button small icon="cloud-upload" onClick={() => setUpload([])}>
+          Upload statement
+        </Button>
+      }
+    />
+  );
   return (
-    <div className="wk"><div className="wk-scroll"><div className={cx('mt-page fn-page', drop.over && 'fn-drop')} {...drop.props}>
-      {drop.over && <div className="fn-drop-hint" role="status"><Icon name="cloud-upload" />Drop an IB activity statement CSV to upload it</div>}
-      {slot && createPortal(more, slot)}
-      <SegmentedControl label="Finance view" className="fn-views" options={VIEW_OPTIONS} value={view} onChange={setView} />
-      {view === 'markets' ? <Markets world={world.data} error={world.error} watchlist={market.data ? watchMoverRows(market.data) : []} onOpen={setSymbol} />
-        : view === 'watchlist' ? <WatchlistScreen market={market.data} mine={mine} onChanged={() => void market.reload()} onOpen={setSymbol} />
-        : view === 'personal' ? (mine ? <Personal page={personal.data} error={personal.error} reload={() => void personal.reload()} now={now} /> : <PersonalHidden />)
-        : portfolio}
-      {sheet}
-    </div></div></div>
+    <div className="wk">
+      <div className="wk-scroll">
+        <div className={cx('mt-page fn-page', drop.over && 'fn-drop')} {...drop.props}>
+          {drop.over && (
+            <div className="fn-drop-hint" role="status">
+              <Icon name="cloud-upload" />
+              Drop an IB activity statement CSV to upload it
+            </div>
+          )}
+          {slot && createPortal(more, slot)}
+          <SegmentedControl
+            label="Finance view"
+            className="fn-views"
+            options={VIEW_OPTIONS}
+            value={view}
+            onChange={setView}
+          />
+          {view === 'markets' ? (
+            <Markets
+              world={world.data}
+              error={world.error}
+              watchlist={market.data ? watchMoverRows(market.data) : []}
+              onOpen={setSymbol}
+            />
+          ) : view === 'watchlist' ? (
+            <WatchlistScreen
+              market={market.data}
+              mine={mine}
+              onChanged={() => void market.reload()}
+              onOpen={setSymbol}
+            />
+          ) : view === 'personal' ? (
+            mine ? (
+              <Personal page={personal.data} error={personal.error} reload={() => void personal.reload()} now={now} />
+            ) : (
+              <PersonalHidden />
+            )
+          ) : (
+            portfolio
+          )}
+          {sheet}
+        </div>
+      </div>
+    </div>
   );
 }

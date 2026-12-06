@@ -6,7 +6,11 @@ import { preferencesText } from '../tools/wiki.js';
 
 const STDIO = path.join(path.dirname(fileURLToPath(import.meta.url)), '../tools/stdio.ts');
 
-export const agentviewServer = (chatId: string) => ({ command: process.execPath, args: [STDIO], env: { AGENTVIEW_CHAT: chatId, AGENTVIEW_HOST_SOCK: SOCK } });
+export const agentviewServer = (chatId: string) => ({
+  command: process.execPath,
+  args: [STDIO],
+  env: { AGENTVIEW_CHAT: chatId, AGENTVIEW_HOST_SOCK: SOCK },
+});
 
 // What a thread gets besides its folder and policy. The dotted key adds our MCP server to the user's own [mcp_servers] table instead of replacing it.
 export const threadParams = (chatId: string, cwd: string) => ({

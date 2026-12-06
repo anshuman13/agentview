@@ -4,21 +4,91 @@ import { GROUP_CAP, openedHits, related, relatedToTask, searchAll, snippet } fro
 import type { ItemRow } from '../sync';
 import type { Fact, Job, Meeting, Page } from '../wiki/wiki';
 
-const common = (id: string) => ({ id, profile: 'work' as const, version: 0, updated_at: 0, deleted: 0, field_times: '{}', dirty: 0 });
+const common = (id: string) => ({
+  id,
+  profile: 'work' as const,
+  version: 0,
+  updated_at: 0,
+  deleted: 0,
+  field_times: '{}',
+  dirty: 0,
+});
 const item = (id: string, title: string, extra: Partial<ItemRow> = {}): ItemRow => ({
-  ...common(id), title, text: null, source: null, source_url: null, people: null, at: null, status: 'open', meeting_id: null, rolls: null, rolled_from: null, rank: null, ...extra,
+  ...common(id),
+  title,
+  text: null,
+  source: null,
+  source_url: null,
+  people: null,
+  at: null,
+  status: 'open',
+  meeting_id: null,
+  rolls: null,
+  rolled_from: null,
+  rank: null,
+  ...extra,
 });
 const meeting = (id: string, title: string, extra: Partial<Meeting> = {}): Meeting => ({
-  ...common(id), title, starts_at: 1, ends_at: 2, people: null, calendar_url: null, recorded_ms: null, notes: null, summary: null, decisions: null, transcript: null, tries: null, room: null, room_me: null, organizer_me: null, others: null, links: null, ...extra,
+  ...common(id),
+  title,
+  starts_at: 1,
+  ends_at: 2,
+  people: null,
+  calendar_url: null,
+  recorded_ms: null,
+  notes: null,
+  summary: null,
+  decisions: null,
+  transcript: null,
+  tries: null,
+  room: null,
+  room_me: null,
+  organizer_me: null,
+  others: null,
+  links: null,
+  ...extra,
 });
-const page = (id: string, title: string): Page => ({ ...common(id), title, section: 'Pages', summary: null, sort: 0, state: null });
+const page = (id: string, title: string): Page => ({
+  ...common(id),
+  title,
+  section: 'Pages',
+  summary: null,
+  sort: 0,
+  state: null,
+});
 const fact = (id: string, pageId: string | null, text: string, extra: Partial<Fact> = {}): Fact => ({
-  ...common(id), text, item_id: null, superseded_by: null, page_id: pageId, heading: 'One', sources: null, at: 0, contested: null, state: null, replaces: null, added_by: null, ...extra,
+  ...common(id),
+  text,
+  item_id: null,
+  superseded_by: null,
+  page_id: pageId,
+  heading: 'One',
+  sources: null,
+  at: 0,
+  contested: null,
+  state: null,
+  replaces: null,
+  added_by: null,
+  ...extra,
 });
-const job = (id: string, name: string, prompt: string): Job => ({ ...common(id), name, schedule: 'hourly', prompt, enabled: 1, next_run_at: null, tools: null, repo: null });
+const job = (id: string, name: string, prompt: string): Job => ({
+  ...common(id),
+  name,
+  schedule: 'hourly',
+  prompt,
+  enabled: 1,
+  next_run_at: null,
+  tools: null,
+  repo: null,
+});
 
 const data = {
-  items: [item('i1', 'Send budget'), item('i2', 'Budget gone', { status: 'dismissed' }), item('i4', 'Budget point', { status: 'point' }), item('i3', 'Other')],
+  items: [
+    item('i1', 'Send budget'),
+    item('i2', 'Budget gone', { status: 'dismissed' }),
+    item('i4', 'Budget point', { status: 'point' }),
+    item('i3', 'Other'),
+  ],
   meetings: [meeting('m1', 'Planning', { summary: 'We agreed the budget is fixed' })],
   facts: [fact('f1', 'p1', 'Budget owner is Sam'), fact('f2', 'p1', 'Budget old', { superseded_by: 'f1' })],
   pages: [page('p1', 'Budget page')],
@@ -37,7 +107,10 @@ describe('search', () => {
   });
 
   it('titles untitled meeting hits Untitled', () => {
-    const meetings = [meeting('n', null as unknown as string, { summary: 'budget review notes' }), meeting('b', '  ', { summary: 'budget again' })];
+    const meetings = [
+      meeting('n', null as unknown as string, { summary: 'budget review notes' }),
+      meeting('b', '  ', { summary: 'budget again' }),
+    ];
     const r = searchAll({ ...data, meetings }, 'budget');
     expect(r.meetings.hits.map((h) => h.title)).toEqual(['Untitled', 'Untitled']);
     const opened = openedHits(['meeting:work:n'], { items: [], meetings, pages: [], jobs: [] });
@@ -45,7 +118,10 @@ describe('search', () => {
   });
 
   it('finds meetings with an @person attendee', () => {
-    const meetings = [meeting('b', 'Budget review', { people: '["Mira Holm","Sam"]' }), meeting('h', 'Hiring sync', { people: '["Sam"]' })];
+    const meetings = [
+      meeting('b', 'Budget review', { people: '["Mira Holm","Sam"]' }),
+      meeting('h', 'Hiring sync', { people: '["Sam"]' }),
+    ];
     expect(searchAll({ ...data, meetings }, '@mira').meetings.hits.map((h) => h.id)).toEqual(['b']);
     expect(searchAll({ ...data, meetings }, '@sam hiring').meetings.hits.map((h) => h.id)).toEqual(['h']);
   });
@@ -63,7 +139,12 @@ describe('search', () => {
   });
 
   it('ranks task hits with the shared task search, tags included', () => {
-    const items = [item('d', 'Budget done', { status: 'done', updated_at: 9 }), item('n', 'Budget note', { status: 'note' }), item('o', 'Plan', { tags: '#budget' }), item('t', 'Budget open', { at: 5 })];
+    const items = [
+      item('d', 'Budget done', { status: 'done', updated_at: 9 }),
+      item('n', 'Budget note', { status: 'note' }),
+      item('o', 'Plan', { tags: '#budget' }),
+      item('t', 'Budget open', { at: 5 }),
+    ];
     expect(searchAll({ ...data, items }, 'budget').tasks.hits.map((h) => h.id)).toEqual(['t', 'o', 'n', 'd']);
   });
 
@@ -101,9 +182,19 @@ describe('search', () => {
   it('ranks related claims, meetings and Slack chats by shared key words', () => {
     const rel = {
       pages: [page('p1', 'Gateway')],
-      facts: [fact('f1', 'p1', 'Rate limit is 60 requests', { at: Date.now() }), fact('f2', 'p1', 'Lunch is at noon', { at: Date.now() })],
-      meetings: [meeting('m1', 'Gateway rate review', { starts_at: 5 }), meeting('m2', 'Rate chat', { notes: 'gateway limit requests' }), meeting('m3', 'Gateway rate', { starts_at: Date.now() + 1e9 })],
-      items: [item('s1', 'Gateway rate limit question', { source: 'slack', source_url: 'https://chat.example/s1' }), item('s2', 'Gateway rate', { source: 'slack', profile: 'personal' })],
+      facts: [
+        fact('f1', 'p1', 'Rate limit is 60 requests', { at: Date.now() }),
+        fact('f2', 'p1', 'Lunch is at noon', { at: Date.now() }),
+      ],
+      meetings: [
+        meeting('m1', 'Gateway rate review', { starts_at: 5 }),
+        meeting('m2', 'Rate chat', { notes: 'gateway limit requests' }),
+        meeting('m3', 'Gateway rate', { starts_at: Date.now() + 1e9 }),
+      ],
+      items: [
+        item('s1', 'Gateway rate limit question', { source: 'slack', source_url: 'https://chat.example/s1' }),
+        item('s2', 'Gateway rate', { source: 'slack', profile: 'personal' }),
+      ],
     };
     const got = related(rel, 'raise the gateway rate limit for requests', 'work');
     expect(got.map((h) => `${h.kind}:${h.id}`)).toEqual(['wiki:f1', 'meeting:m2', 'slack:s1']);
@@ -133,7 +224,10 @@ describe('search', () => {
     };
     expect(relatedToTask(data, task).map((h) => h.id)).toEqual(['m2', 'm1', 's3', 'm5', 's1']);
     expect(relatedToTask(data, { ...task, people: null }).map((h) => h.id)).toEqual(['m2', 'm1', 's3']);
-    const many = { meetings: Array.from({ length: 8 }, (_, i) => meeting(`x${i}`, 'Gateway migration', { starts_at: i + 1 })), items: [] };
+    const many = {
+      meetings: Array.from({ length: 8 }, (_, i) => meeting(`x${i}`, 'Gateway migration', { starts_at: i + 1 })),
+      items: [],
+    };
     expect(relatedToTask(many, task).map((h) => h.id)).toEqual(['x7', 'x6', 'x5', 'x4', 'x3']);
   });
 
@@ -145,14 +239,32 @@ describe('search', () => {
   });
 
   it('matches shared/fixtures/related-to-task.json', () => {
-    type Case = { name: string; now: number; task: Pick<ItemRow, 'id' | 'profile' | 'title' | 'text' | 'people'>; meetings: (Partial<Meeting> & { id: string; title: string })[]; items: (Partial<ItemRow> & { id: string; title: string })[]; expected: string[] };
-    for (const c of JSON.parse(readFileSync(new URL('../../../../../shared/fixtures/related-to-task.json', import.meta.url), 'utf8')) as Case[]) {
-      const data = { meetings: c.meetings.map((m) => meeting(m.id, m.title, m)), items: c.items.map((r) => item(r.id, r.title, r)) };
-      expect(relatedToTask(data, c.task, c.now).map((h) => h.id), c.name).toEqual(c.expected);
+    type Case = {
+      name: string;
+      now: number;
+      task: Pick<ItemRow, 'id' | 'profile' | 'title' | 'text' | 'people'>;
+      meetings: (Partial<Meeting> & { id: string; title: string })[];
+      items: (Partial<ItemRow> & { id: string; title: string })[];
+      expected: string[];
+    };
+    for (const c of JSON.parse(
+      readFileSync(new URL('../../../../../shared/fixtures/related-to-task.json', import.meta.url), 'utf8'),
+    ) as Case[]) {
+      const data = {
+        meetings: c.meetings.map((m) => meeting(m.id, m.title, m)),
+        items: c.items.map((r) => item(r.id, r.title, r)),
+      };
+      expect(
+        relatedToTask(data, c.task, c.now).map((h) => h.id),
+        c.name,
+      ).toEqual(c.expected);
     }
   });
   it('filter tokens narrow tasks and the other groups match plain words only', () => {
-    const items = [{ ...data.items[0], id: 'x', title: 'Budget', status: 'done' }, { ...data.items[0], id: 'y', title: 'Budget', status: 'open' }];
+    const items = [
+      { ...data.items[0], id: 'x', title: 'Budget', status: 'done' },
+      { ...data.items[0], id: 'y', title: 'Budget', status: 'open' },
+    ];
     const r = searchAll({ ...data, items }, 'is:done budget');
     expect(r.tasks.hits.map((h) => h.id)).toEqual(['x']);
     expect(r.total).toBe(r.tasks.total + r.meetings.total + r.wiki.total + r.jobs.total);

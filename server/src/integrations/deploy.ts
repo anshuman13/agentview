@@ -31,7 +31,8 @@ export function parseApp(text: string) {
   for (const line of block.split('\n')) {
     const name = line.match(/^\s*-\s*name:\s*["']?([^"'\s#]+)/)?.[1];
     if (name) envs.push({ name, defaultBranchOnly: false });
-    else if (/^\s*default_branch_only:\s*true/.test(line) && envs.length) envs[envs.length - 1].defaultBranchOnly = true;
+    else if (/^\s*default_branch_only:\s*true/.test(line) && envs.length)
+      envs[envs.length - 1].defaultBranchOnly = true;
   }
   return project ? { project, envs } : null;
 }
@@ -44,13 +45,15 @@ const subdirs = async (dir: string) =>
 async function findApps(root: string) {
   const level1 = await subdirs(root);
   const level2 = (await Promise.all(level1.map(subdirs))).flat();
-  const apps = await Promise.all([root, ...level1, ...level2].map(async (dir) => {
-    for (const f of ['app.yaml', 'app.yml']) {
-      const app = parseApp((await readFile(path.join(dir, '.deploy', f), 'utf8').catch(() => '')));
-      if (app) return { ...app, dir };
-    }
-    return null;
-  }));
+  const apps = await Promise.all(
+    [root, ...level1, ...level2].map(async (dir) => {
+      for (const f of ['app.yaml', 'app.yml']) {
+        const app = parseApp(await readFile(path.join(dir, '.deploy', f), 'utf8').catch(() => ''));
+        if (app) return { ...app, dir };
+      }
+      return null;
+    }),
+  );
   return apps.filter((a): a is App => a !== null);
 }
 
@@ -79,7 +82,8 @@ async function context(cwd: string, want: string | null) {
   return { apps, app, repo };
 }
 
-const deploymentUrl = (repo: string, project: string, id: number) => `${deployUrl()}/repo/${repo.split('/')[1]}/project/${project}/deployments/${id}`;
+const deploymentUrl = (repo: string, project: string, id: number) =>
+  `${deployUrl()}/repo/${repo.split('/')[1]}/project/${project}/deployments/${id}`;
 
 const record = (n: Node, repo: string, project: string): DeployRecord => ({
   id: n.databaseId,
@@ -92,19 +96,40 @@ const record = (n: Node, repo: string, project: string): DeployRecord => ({
   url: n.latestStatus?.logUrl || deploymentUrl(repo, project, n.databaseId),
 });
 
-export function summarize(name: string, project: string, defaultBranchOnly: boolean, history: DeployRecord[]): DeployEnv {
+export function summarize(
+  name: string,
+  project: string,
+  defaultBranchOnly: boolean,
+  history: DeployRecord[],
+): DeployEnv {
   const i = history.findIndex((d) => d.state === 'success');
   const deployed = history[i] ?? null;
-  const rollbackTo = deployed ? history.slice(i + 1).find((d) => d.sha !== deployed.sha && ['success', 'inactive'].includes(d.state)) ?? null : null;
-  return { name, label: name.replace(`${project}/`, ''), defaultBranchOnly, deployed, latest: history[0] ?? null, rollbackTo, history };
+  const rollbackTo = deployed
+    ? (history.slice(i + 1).find((d) => d.sha !== deployed.sha && ['success', 'inactive'].includes(d.state)) ?? null)
+    : null;
+  return {
+    name,
+    label: name.replace(`${project}/`, ''),
+    defaultBranchOnly,
+    deployed,
+    latest: history[0] ?? null,
+    rollbackTo,
+    history,
+  };
 }
 
 async function history(cwd: string, repo: string, envs: string[]) {
   const [owner, name] = repo.split('/');
-  const fields = 'databaseId commitOid ref { name } createdAt creator { login } latestStatus { state description logUrl }';
-  const parts = envs.map((e, i) => `e${i}: deployments(environments: [${JSON.stringify(e)}], first: 10, orderBy: { field: CREATED_AT, direction: DESC }) { nodes { ${fields} } }`);
+  const fields =
+    'databaseId commitOid ref { name } createdAt creator { login } latestStatus { state description logUrl }';
+  const parts = envs.map(
+    (e, i) =>
+      `e${i}: deployments(environments: [${JSON.stringify(e)}], first: 10, orderBy: { field: CREATED_AT, direction: DESC }) { nodes { ${fields} } }`,
+  );
   const query = `query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { ${parts.join(' ')} } }`;
-  const out = JSON.parse(await run('gh', ['api', 'graphql', '-f', `query=${query}`, '-f', `owner=${owner}`, '-f', `name=${name}`], cwd));
+  const out = JSON.parse(
+    await run('gh', ['api', 'graphql', '-f', `query=${query}`, '-f', `owner=${owner}`, '-f', `name=${name}`], cwd),
+  );
   return envs.map((_, i) => out.data.repository[`e${i}`].nodes as Node[]);
 }
 
@@ -113,7 +138,11 @@ async function deployStatus(cwd: string, want: string | null): Promise<DeploySta
   const [sha, branch, nodes] = await Promise.all([
     run('git', ['rev-parse', 'HEAD'], cwd),
     run('git', ['rev-parse', '--abbrev-ref', 'HEAD'], cwd),
-    history(cwd, repo, app.envs.map((e) => e.name)),
+    history(
+      cwd,
+      repo,
+      app.envs.map((e) => e.name),
+    ),
   ]);
   return {
     apps: apps.map((a) => a.project),
@@ -121,7 +150,14 @@ async function deployStatus(cwd: string, want: string | null): Promise<DeploySta
     repo,
     serviceUrl: `${deployUrl()}/repo/${repo.split('/')[1]}/project/${app.project}`,
     head: { sha, branch },
-    envs: app.envs.map((e, i) => summarize(e.name, app.project, e.defaultBranchOnly, nodes[i].map((n) => record(n, repo, app.project)))),
+    envs: app.envs.map((e, i) =>
+      summarize(
+        e.name,
+        app.project,
+        e.defaultBranchOnly,
+        nodes[i].map((n) => record(n, repo, app.project)),
+      ),
+    ),
   };
 }
 
@@ -163,24 +199,41 @@ export async function follow(cwd: string, repo: string, id: number, job: DeployJ
       for (const s of (statuses as Status[]).reverse()) {
         if (seen.has(s.id)) continue;
         seen.add(s.id);
-        job.lines.push(`${new Date(s.created_at).toLocaleTimeString()} ${s.state}${s.description ? `: ${s.description}` : ''}`);
+        job.lines.push(
+          `${new Date(s.created_at).toLocaleTimeString()} ${s.state}${s.description ? `: ${s.description}` : ''}`,
+        );
         if (s.log_url) job.url = s.log_url;
         if (FINAL.includes(s.state)) Object.assign(job, { done: true, ok: s.state === 'success' });
       }
     }
-    if (!job.done) Object.assign(job, { done: true, lines: [...job.lines, 'Stopped following after an hour, see the deploy service'] });
+    if (!job.done)
+      Object.assign(job, {
+        done: true,
+        lines: [...job.lines, 'Stopped following after an hour, see the deploy service'],
+      });
   } finally {
     setTimeout(() => jobs.delete(job.id), 60 * 60_000);
   }
 }
 
 async function start(cwd: string, repo: string, project: string, env: string, sha: string, label: string) {
-  const body = { ref: sha, environment: env, required_contexts: [], auto_merge: false, payload: { velo_project: project, branch: null } };
-  const created = JSON.parse(await run('gh', ['api', '-X', 'POST', `repos/${repo}/deployments`, '--input', '-'], cwd, JSON.stringify(body)));
+  const body = {
+    ref: sha,
+    environment: env,
+    required_contexts: [],
+    auto_merge: false,
+    payload: { velo_project: project, branch: null },
+  };
+  const created = JSON.parse(
+    await run('gh', ['api', '-X', 'POST', `repos/${repo}/deployments`, '--input', '-'], cwd, JSON.stringify(body)),
+  );
   if (!created.id) throw new Error(created.message ?? 'GitHub did not create the deployment');
   const job: DeployJob = {
     id: randomUUID(),
-    lines: [`Created deployment ${created.id}: ${created.sha.slice(0, 8)} (${label}) to ${env}`, 'Waiting for the deploy service...'],
+    lines: [
+      `Created deployment ${created.id}: ${created.sha.slice(0, 8)} (${label}) to ${env}`,
+      'Waiting for the deploy service...',
+    ],
     done: false,
     ok: false,
     url: deploymentUrl(repo, project, created.id),
@@ -209,7 +262,14 @@ async function rollback(cwd: string, body: Record<string, unknown>) {
   const env = status.envs.find((e) => e.name === body.env);
   if (!env?.deployed || !env.rollbackTo) throw new Error('No earlier successful deploy to roll back to');
   if (body.sha !== env.rollbackTo.sha) throw new Error('The deploy history changed, refresh and try again');
-  return start(cwd, status.repo, status.app, env.name, env.rollbackTo.sha, `rollback from ${env.deployed.sha.slice(0, 8)}`);
+  return start(
+    cwd,
+    status.repo,
+    status.app,
+    env.name,
+    env.rollbackTo.sha,
+    `rollback from ${env.deployed.sha.slice(0, 8)}`,
+  );
 }
 
 export async function deployRoute(cwd: string, method: string, url: URL, body: () => Promise<string>) {

@@ -4,7 +4,10 @@ import { readBox, saveBox } from './boxOpen';
 
 beforeEach(() => {
   const data = new Map<string, string>();
-  stubGlobal('localStorage', { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => data.set(k, v) });
+  stubGlobal('localStorage', {
+    getItem: (k: string) => data.get(k) ?? null,
+    setItem: (k: string, v: string) => data.set(k, v),
+  });
 });
 
 describe('boxOpen', () => {

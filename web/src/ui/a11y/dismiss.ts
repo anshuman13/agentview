@@ -17,7 +17,12 @@ export const pressedOutside = (target: Node, box: Node | null | undefined, trigg
 
 // Esc and a press outside `box` and `trigger` call onClose. A press on an element with `backdrop` class also swallows
 // the click that follows when it lands on the trigger, so tapping the trigger through a backdrop does not reopen.
-export function useDismiss({ box, trigger, onClose, backdrop }: {
+export function useDismiss({
+  box,
+  trigger,
+  onClose,
+  backdrop,
+}: {
   box: RefObject<HTMLElement | null>;
   trigger?: RefObject<HTMLElement | null>;
   onClose: () => void;

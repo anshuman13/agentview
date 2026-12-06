@@ -17,7 +17,10 @@ const transcript = (id: string, daysOld = 0) => {
   const dir = path.join(home, '.claude', 'projects', cwd.replace(/[^a-zA-Z0-9]/g, '-'));
   fs.mkdirSync(dir, { recursive: true });
   const file = path.join(dir, `${id}.jsonl`);
-  fs.writeFileSync(file, `${JSON.stringify({ type: 'user', uuid: id, sessionId: id, cwd, message: { role: 'user', content: 'first prompt' }, timestamp: new Date().toISOString() })}\n`);
+  fs.writeFileSync(
+    file,
+    `${JSON.stringify({ type: 'user', uuid: id, sessionId: id, cwd, message: { role: 'user', content: 'first prompt' }, timestamp: new Date().toISOString() })}\n`,
+  );
   const t = new Date(Date.now() - daysOld * 86_400_000);
   fs.utimesSync(file, t, t);
 };

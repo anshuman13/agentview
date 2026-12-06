@@ -4,9 +4,18 @@ import { stubGlobal, unstubAllGlobals } from '../../../../testing';
 import type { RunDiff } from '../sessionApi';
 import type { ChatRun } from '../../../../shared/protocol';
 
-const doc = { documentElement: { dataset: {}, style: {} }, visibilityState: 'visible', addEventListener: () => {}, removeEventListener: () => {} };
+const doc = {
+  documentElement: { dataset: {}, style: {} },
+  visibilityState: 'visible',
+  addEventListener: () => {},
+  removeEventListener: () => {},
+};
 stubGlobal('document', doc);
-stubGlobal('window', { matchMedia: () => ({ matches: false }), addEventListener: () => {}, removeEventListener: () => {} });
+stubGlobal('window', {
+  matchMedia: () => ({ matches: false }),
+  addEventListener: () => {},
+  removeEventListener: () => {},
+});
 stubGlobal('matchMedia', () => ({ matches: false }));
 stubGlobal('localStorage', { getItem: () => null, setItem: () => {}, removeItem: () => {} });
 stubGlobal('location', { search: '', hash: '' });
@@ -14,8 +23,30 @@ stubGlobal('location', { search: '', hash: '' });
 const { ReviewCard, ReviewFiles } = await import('./ReviewCard');
 const { postRunApprove, postRunDiscard, postRunRevise } = await import('../sessionApi');
 
-const run = { id: 'r1', kind: 'job', sessionId: 's', chatId: 'c', title: 'Fix the parser', what: '', startedAt: Date.now(), endedAt: null, state: 'paused', why: 'Ready for review', round: 1, max: 1, nextAt: null, needsYou: true, branch: 'job/fix-parser', review: 'pending', rounds: [{ n: 1, at: Date.now(), outcome: 'done', line: 'Patched the parser' }] } as ChatRun;
-const diff: RunDiff = { base: 'main', diff: '', files: [1, 2, 3, 4, 5].map((n) => ({ path: `src/f${n}.ts`, additions: n, deletions: 0 })) };
+const run = {
+  id: 'r1',
+  kind: 'job',
+  sessionId: 's',
+  chatId: 'c',
+  title: 'Fix the parser',
+  what: '',
+  startedAt: Date.now(),
+  endedAt: null,
+  state: 'paused',
+  why: 'Ready for review',
+  round: 1,
+  max: 1,
+  nextAt: null,
+  needsYou: true,
+  branch: 'job/fix-parser',
+  review: 'pending',
+  rounds: [{ n: 1, at: Date.now(), outcome: 'done', line: 'Patched the parser' }],
+} as ChatRun;
+const diff: RunDiff = {
+  base: 'main',
+  diff: '',
+  files: [1, 2, 3, 4, 5].map((n) => ({ path: `src/f${n}.ts`, additions: n, deletions: 0 })),
+};
 
 describe('review card', () => {
   it('shows the summary row, Approve and More, and a skeleton until the diff loads', () => {
@@ -51,7 +82,11 @@ describe('review requests', () => {
     await postRunRevise('r1', 'Rename it');
     await postRunDiscard('r1');
     const calls = fetch.mock.calls as unknown as [string, RequestInit][];
-    expect(calls.map(([url, init]) => `${init.method} ${url.replace(/&chat=.*/, '')}`)).toEqual(['POST /api/runs/approve?run=r%201', 'POST /api/runs/revise?run=r1', 'POST /api/runs/discard?run=r1']);
+    expect(calls.map(([url, init]) => `${init.method} ${url.replace(/&chat=.*/, '')}`)).toEqual([
+      'POST /api/runs/approve?run=r%201',
+      'POST /api/runs/revise?run=r1',
+      'POST /api/runs/discard?run=r1',
+    ]);
     expect(calls[1][1].body).toBe('{"text":"Rename it"}');
   });
 });
