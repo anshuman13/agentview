@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -131,5 +131,33 @@ test('both state tarballs hold every Sessions state file', () => {
     }
   } finally {
     rmSync(state, { recursive: true });
+  }
+});
+
+test('a failed transcripts tarball leaves no daily marker, so the next run retries the day', () => {
+  const home = mkdtempSync(join(tmpdir(), 'backup-retry-'));
+  const state = join(home, '.agentview');
+  const locked = join(home, '.claude', 'projects', '-repo', 'locked.jsonl');
+  try {
+    mkdirSync(join(state, 'assistant'), { recursive: true });
+    Bun.spawnSync(['sqlite3', join(state, 'assistant', 'assistant.db'), 'create table t(x)']);
+    mkdirSync(join(home, '.claude', 'projects', '-repo'), { recursive: true });
+    writeFileSync(locked, '{}');
+    chmodSync(locked, 0o000);
+    const env = { ...process.env, HOME: home, STATE_DIR: '', ASSISTANT_DIR: '', TRAVEL_DIR: '' };
+    const script = join(import.meta.dir, 'backup.sh');
+    const backups = join(state, 'assistant', 'backups');
+    const daily = (prefix: string) => readdirSync(backups).filter((f) => f.startsWith(prefix) && f.endsWith('.tgz'));
+    expect(Bun.spawnSync(['zsh', script], { env, timeout: 60_000 }).exitCode).not.toBe(0);
+    expect(daily('state-')).toEqual([]);
+    chmodSync(locked, 0o644);
+    const retry = Bun.spawnSync(['zsh', script], { env, timeout: 60_000 });
+    expect(retry.stderr.toString()).toBe('');
+    expect(retry.exitCode).toBe(0);
+    expect(daily('transcripts-')).toHaveLength(1);
+    expect(daily('state-')).toHaveLength(1);
+  } finally {
+    chmodSync(locked, 0o644);
+    rmSync(home, { recursive: true });
   }
 });

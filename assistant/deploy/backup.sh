@@ -45,7 +45,6 @@ if [ ! -f "$BACKUPS_DIR/state-$DAY.tgz" ]; then
     tar -czf "$BACKUPS_DIR/travel-$DAY.tgz.tmp" -C "$TRAVEL_DIR" .
     mv -f "$BACKUPS_DIR/travel-$DAY.tgz.tmp" "$BACKUPS_DIR/travel-$DAY.tgz"
   fi
-  state_tar "$BACKUPS_DIR/state-$DAY.tgz"
   # Claude and Codex transcripts, archived transcripts and the last-chat file, as they sit under $HOME.
   cd "$HOME"
   sources=(./.claude*/projects(N) ./.codex/sessions(N) ./.agentview-last.json(N) ./.agentview/transcripts(N))
@@ -53,5 +52,7 @@ if [ ! -f "$BACKUPS_DIR/state-$DAY.tgz" ]; then
     tar -czf "$BACKUPS_DIR/transcripts-$DAY.tgz.tmp" "$sources[@]"
     mv -f "$BACKUPS_DIR/transcripts-$DAY.tgz.tmp" "$BACKUPS_DIR/transcripts-$DAY.tgz"
   fi
+  # Written last: it marks the day as done, so a failure above leaves it out and the next hourly run retries.
+  state_tar "$BACKUPS_DIR/state-$DAY.tgz"
 fi
 find "$BACKUPS_DIR" -maxdepth 1 \( -name 'assistant-*.db' -o -name 'travel-*.tgz' -o -name 'state-*.tgz' -o -name 'transcripts-*.tgz' \) -mtime +2 -delete
