@@ -2,6 +2,15 @@
     "WaitingWidget.kt": {
         "old-space-token": 2
     },
+    "app/FeatureUseUi.kt": {
+        "server-call": 1
+    },
+    "chat/BuildBar.kt": {
+        "server-call": 1
+    },
+    "chat/BuildCard.kt": {
+        "server-call": 1
+    },
     "chat/ChatScreen.kt": {
         "old-space-token": 2
     },
@@ -23,11 +32,15 @@
     "chat/Pending.kt": {
         "old-space-token": 7
     },
+    "chat/SubChatRows.kt": {
+        "server-call": 2
+    },
     "chat/TaskLines.kt": {
         "old-space-token": 8
     },
     "chat/Transcript.kt": {
-        "old-space-token": 2
+        "old-space-token": 2,
+        "server-call": 1
     },
     "chat/TranscriptBox.kt": {
         "old-space-token": 5
@@ -68,17 +81,28 @@
     "codex/jobs/JobsUi.kt": {
         "old-space-token": 2
     },
+    "codex/meetings/MeetingPage.kt": {
+        "server-call": 1
+    },
     "codex/meetings/MeetingParts.kt": {
         "old-space-token": 6
+    },
+    "codex/meetings/MeetingsUi.kt": {
+        "server-call": 1
     },
     "finance/Charts.kt": {
         "old-space-token": 24
     },
+    "finance/FinanceSheets.kt": {
+        "server-call": 4
+    },
     "finance/FinanceUi.kt": {
-        "old-space-token": 2
+        "old-space-token": 2,
+        "server-call": 11
     },
     "finance/InstrumentUi.kt": {
-        "old-space-token": 2
+        "old-space-token": 2,
+        "server-call": 2
     },
     "finance/MarketUi.kt": {
         "old-space-token": 1
@@ -87,13 +111,19 @@
         "old-space-token": 9
     },
     "finance/PortfolioUi.kt": {
-        "old-space-token": 7
+        "old-space-token": 7,
+        "server-call": 4
+    },
+    "finance/SearchSheet.kt": {
+        "server-call": 10
     },
     "finance/StockUi.kt": {
-        "old-space-token": 6
+        "old-space-token": 6,
+        "server-call": 4
     },
     "finance/WatchlistUi.kt": {
-        "old-space-token": 1
+        "old-space-token": 1,
+        "server-call": 2
     },
     "ops/McpUi.kt": {
         "old-space-token": 1
@@ -101,11 +131,18 @@
     "ops/UsageUi.kt": {
         "old-space-token": 5
     },
+    "sessions/BuildRows.kt": {
+        "server-call": 1
+    },
     "sessions/Sessions.kt": {
         "old-space-token": 3
     },
+    "travel/TravelSheets.kt": {
+        "server-call": 5
+    },
     "travel/TravelUi.kt": {
-        "old-space-token": 2
+        "old-space-token": 2,
+        "server-call": 15
     },
     "ui/Badges.kt": {
         "old-space-token": 1
@@ -133,6 +170,9 @@
     },
     "ui/Sheets.kt": {
         "old-space-token": 1
+    },
+    "workspace/GitLogic.kt": {
+        "server-call": 1
     },
     "workspace/SketchesUi.kt": {
         "old-space-token": 1
