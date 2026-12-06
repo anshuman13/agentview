@@ -154,6 +154,8 @@ const KEY_SERVICE: &str = "no.pradhan.agentview";
 #[cfg(target_os = "macos")]
 const KEY_ACCOUNT: &str = "assistant-db";
 
+const TIMED_OUT: &str = "keychain call timed out";
+
 /// Runs one store call on its own thread and gives up after `limit`, so a Keychain prompt
 /// nobody answers never blocks the app. A call that times out is left to finish on its own.
 fn timed<T: Send + 'static>(
@@ -164,8 +166,7 @@ fn timed<T: Send + 'static>(
     std::thread::spawn(move || {
         let _ = tx.send(f());
     });
-    rx.recv_timeout(limit)
-        .map_err(|_| "keychain call timed out".to_string())?
+    rx.recv_timeout(limit).map_err(|_| TIMED_OUT.to_string())?
 }
 
 /// The hub database key. Prefers the store; moves a valid `dev-key` file from `dir` into the
@@ -190,9 +191,7 @@ pub fn hub_key(store: Arc<dyn KeyStore>, dir: &Path, limit: Duration) -> Result<
         }
         // Only a definite "not found" (or an unusable value) may lead to a write below. A failed or timed-out read
         // may hide the real key, and writing another would leave the database unopenable.
-        Err(e) => {
-            return file_key.ok_or_else(|| format!("could not read the hub key from the Keychain ({e})"));
-        }
+        Err(e) => return file_key.ok_or_else(|| unreadable(&e)),
         _ => {}
     }
     let key = match &file_key {
@@ -207,7 +206,23 @@ pub fn hub_key(store: Arc<dyn KeyStore>, dir: &Path, limit: Duration) -> Result<
     }
     match file_key {
         Some(k) => Ok(k),
-        None => Err("could not keep the hub key in the Keychain".to_string()),
+        None => Err(
+            "Could not save a new hub key in the Keychain. Press Retry and choose Always Allow when macOS asks."
+                .to_string(),
+        ),
+    }
+}
+
+/// What the locked page says when the Keychain did not give the key, with what to do next.
+fn unreadable(e: &str) -> String {
+    if e == TIMED_OUT {
+        "Could not read the hub key from the Keychain: macOS is asking for access. Choose Always Allow in the Keychain \
+         prompt, then press Retry."
+            .to_string()
+    } else {
+        format!(
+            "Could not read the hub key from the Keychain ({e}). Press Retry and choose Always Allow when macOS asks."
+        )
     }
 }
 
@@ -467,7 +482,7 @@ mod tests {
             assert_eq!(store.sets.load(std::sync::atomic::Ordering::SeqCst), 0, "{name}");
             let err = key.unwrap_err();
             assert!(
-                err.contains("could not read the hub key from the Keychain"),
+                err.starts_with("Could not read the hub key from the Keychain") && err.contains("Always Allow"),
                 "{name}: {err}"
             );
         }

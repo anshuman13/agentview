@@ -63,7 +63,8 @@ fn assistant_close(store: State<Store>) {
 }
 
 /// The hub key from the Keychain (moving an old `dev-key` file there). Async and off the main
-/// thread, as each Keychain call may wait up to 20 s on a prompt.
+/// thread. A Keychain call that waits on a prompt gives up after 3 s, so the locked page shows
+/// the reason and Retry instead of "Unlocking" while the prompt is open.
 #[tauri::command]
 async fn assistant_dev_key(app: tauri::AppHandle) -> Result<String, String> {
     let dir = data_dir(&app)?;
@@ -71,7 +72,7 @@ async fn assistant_dev_key(app: tauri::AppHandle) -> Result<String, String> {
         assistant::hub_key(
             std::sync::Arc::new(assistant::Keychain),
             &dir,
-            std::time::Duration::from_secs(20),
+            std::time::Duration::from_secs(3),
         )
     })
     .await
