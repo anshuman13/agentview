@@ -13,7 +13,7 @@ import { useWorkbenchCommands } from './useWorkbenchCommands';
 import { activeOf, type Editor, type View } from './workbenchLogic';
 import { setShownWork } from '../../../chat/chatActions';
 
-// Below 700px the sidebar folds away and only the activity bar stays.
+// Below 700px the sidebar starts folded away; useResize folds it whenever the page beside it gets too narrow.
 const NARROW = '(max-width: 699px)';
 
 // The workbench's navigation: the editor, the sidebar view and the panes that open and close.
@@ -76,13 +76,6 @@ export function useWorkbench() {
     const show = () => setTerminal(true);
     window.addEventListener('agentview:terminal', show);
     return () => window.removeEventListener('agentview:terminal', show);
-  }, []);
-
-  useEffect(() => {
-    const mq = matchMedia(NARROW);
-    const fit = () => setSidebar(!mq.matches);
-    mq.addEventListener('change', fit);
-    return () => mq.removeEventListener('change', fit);
   }, []);
 
   const base = useApiBase();

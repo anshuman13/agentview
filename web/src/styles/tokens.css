@@ -81,7 +81,8 @@
   --sidebar-min: 200px;
   --sidebar-max: 640px;
   --chat-min: 360px;
-  --page-min: 320px;
+  --page-min: 360px;
+  --page-fit: 440px;
   --page-w: 760px;
   --column-w: 420px;
   --field-w: 360px;

@@ -8,9 +8,13 @@
 - There is no phone layout; the window is at least 800px wide.
 
 ## Min sizes and overflow
-- Min sizes are tokens, read by the sash drags (`useResize.ts`): sidebar `--sidebar-min` 200px to `--sidebar-max`
-  640px, chat `--chat-min` 360px, the page beside them `--page-min` 320px. A wider saved width shrinks to fit the
-  window, chat first, then the sidebar; below 928px with a chat open the page takes what is left.
+- Min sizes are tokens, read by `useResize.ts`: sidebar `--sidebar-min` 200px to `--sidebar-max` 640px, chat
+  `--chat-min` 360px, the page beside them `--page-min` 360px.
+- The page is the last pane to give up width. As the window narrows, the chat shrinks to its minimum first, then the
+  sidebar to its minimum, until the page has `--page-fit` (440px). When the page would still be under `--page-min`
+  the sidebar folds away (below 968px with a chat open) and the chat stays at its minimum: 1100px shows 252, 360 and
+  440, 900px shows the chat at 360 and the page at 492. The saved widths stay as dragged and come back on a wider
+  window; a drag keeps `--page-fit` for the page and never saves a width under a minimum.
 - Panes respond to their own width, not the window: a Pane is a size container, and a fold is a `@container` query
   on it. No `@media` width query in feature CSS.
 - When a row or header runs out of room, the description cuts first, then the label, both with an ellipsis. Counts,

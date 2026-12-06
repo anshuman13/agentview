@@ -33,3 +33,5 @@ dialog does not come back.
 **CSP names Mac hosts, not IPs.** `connect-src` lists `localhost` and `*.netbird.cloud` on any port instead of `http: ws:`, so the page cannot call arbitrary hosts; a host source cannot name the NetBird IP range, so the address field refuses IPs. The desktop variant also lists the Mac hosts in `img-src`, since images load from the chosen Mac.
 
 **Hub key in the Keychain.** The desktop hub copy's key lives in the macOS Keychain through `security-framework`, not in a file next to the data or on a `security` command line; each Keychain call has a 20 second limit so a prompt never blocks the app, and an old key file is only deleted after a matching read-back.
+
+**The page gives up width last.** In a narrow window the chat shrinks to `--chat-min` first, then the sidebar to `--sidebar-min`, until the page beside them has `--page-fit` (440px); when the page would drop under `--page-min` (360px) the sidebar folds away (6 Dec 2026). A hub page at 320px read as broken; the chat and sidebar stay usable at their minimums.

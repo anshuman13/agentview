@@ -38,7 +38,6 @@ export function App() {
   const repoPicker = useStore((s) => s.ui.repoPicker);
   const cwd = useStore((s) => s.session.cwd);
   const macName = useMacName();
-  const { chatW, termH, sideW, startResize, startTermResize, startSideResize } = useResize();
   const beside = useSideChat();
   const {
     openFile,
@@ -70,6 +69,12 @@ export function App() {
     active,
     unreachable,
   } = useWorkbench();
+  const editorShown = active !== 'empty' || terminal || !chatOpen;
+  const { chatW, termH, sideW, startResize, startTermResize, startSideResize } = useResize({
+    sidebar,
+    chat: chatOpen && editorShown,
+    fit: setSidebar,
+  });
   const project = cwd ? cwd.split('/').pop() : 'AgentView';
 
   if (embedded) return <EmbeddedApp />;
@@ -79,7 +84,7 @@ export function App() {
       className="workbench"
       data-sidebar={sidebar}
       data-chat={chatOpen}
-      data-editor={active !== 'empty' || terminal || !chatOpen}
+      data-editor={editorShown}
       data-codex={active === 'assistant'}
       style={{ '--chat-w': `${chatW}px`, '--sidebar-w': `${sideW}px` } as React.CSSProperties}
     >

@@ -4,7 +4,18 @@ import type { Meeting } from '../wiki/data/wiki';
 import { countdown, isSolo, meetingBadge, meetingMeta } from '../meetings/data/meetings';
 import { atTime } from '../tasks/data/engine';
 import type { ItemRow } from '../data/sync';
-import { Badge, Button, ListRow, MenuItem, MoreMenu, Pressable, sectionCount, SectionHeader, toast } from '../../ui';
+import {
+  Badge,
+  Button,
+  ListRow,
+  MenuItem,
+  MoreMenu,
+  Pressable,
+  sectionCount,
+  SectionHeader,
+  toast,
+  Tooltip,
+} from '../../ui';
 import { AskRow } from '../AskRow';
 import { safeHref } from '../../ui/util';
 import { openMeeting, openMeetingNotes, openTask } from '../view';
@@ -106,6 +117,14 @@ export function UpNext({
       }
     />
   );
+  // The title is a button inside the row label, so it carries its own ellipsis and shows its full text when cut.
+  const title = task && (
+    <Tooltip text={taskTitle(task)} whenTruncated describe={false}>
+      <Pressable type="button" className="ov-hit" onClick={() => openTask(task)}>
+        {taskTitle(task)}
+      </Pressable>
+    </Tooltip>
+  );
   const taskRow =
     task &&
     (undated ? (
@@ -114,11 +133,7 @@ export function UpNext({
         key="task"
         className="ov-task"
         icon={<Check row={task} />}
-        label={
-          <Pressable type="button" className="ov-hit" onClick={() => openTask(task)}>
-            {taskTitle(task)}
-          </Pressable>
-        }
+        label={title}
         description={['No date', origin].filter(Boolean).join(' · ')}
         actions={
           <Button variant="ghost" small onClick={() => doToday(act, task, now)}>
@@ -132,11 +147,7 @@ export function UpNext({
         key="task"
         className="ov-task"
         icon={<Check row={task} />}
-        label={
-          <Pressable type="button" className="ov-hit" onClick={() => openTask(task)}>
-            {taskTitle(task)}
-          </Pressable>
-        }
+        label={title}
         description={due != null ? clock(due) : undefined}
         actions={
           <Button

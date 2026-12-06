@@ -32,6 +32,14 @@
 .ov-page :is(.ov-ask-under, .ov-confirm) {
   padding-left: calc(var(--space-8) + var(--space-24));
 }
+.ov-hit {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: top;
+}
 .ov-hit::after {
   content: '';
   position: absolute;

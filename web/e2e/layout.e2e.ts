@@ -231,12 +231,13 @@ test.describe('fixed cases at 1440x900', () => {
     await page.setViewportSize({ width: 1024, height: 700 });
     await page.addInitScript(() => localStorage.setItem('agentview.sideW', '640'));
     await page.goto('/');
-    expect((await page.locator('.sidebar').boundingBox())?.width).toBeLessThanOrEqual(1024 - 48 - 480 - 200);
+    // It leaves --page-fit (440px) for the pane beside it.
+    expect((await page.locator('.sidebar').boundingBox())?.width).toBeLessThanOrEqual(1024 - 48 - 440);
   });
 });
 
-// A 200px editor at 1024x700: the head search shrinks, then collapses to its icon, before a Codex title loses its first word.
-test.describe('Codex head in a 200px editor', () => {
+// The narrowest editor at 1024x700: the head search shrinks, then collapses to its icon, before a Codex title loses its first word.
+test.describe('Codex head in a narrow editor', () => {
   test.use({ viewport: { width: 1024, height: 700 } });
   for (const list of ['today', 'Tasks', 'Meetings', 'Jobs', 'Wiki']) {
     test(`${list} keeps its first word`, async ({ page }, _info) => {
@@ -613,9 +614,12 @@ test.describe('long code and terminal', () => {
           expect(await problems(page), scheme).toEqual([]);
         }
         if (screen === 'terminal') {
-          // In a 200px editor the tabs move into the menu; wider, a long tab name ends in an ellipsis.
+          // In an editor under 400px (900 wide with the sidebar opened by hand) the tabs move into the menu; wider, a
+          // long tab name ends in an ellipsis.
           const tab = page.locator('.term-tab').filter({ hasText: 'bun test' });
           if (size.width === 1024) {
+            await page.setViewportSize({ width: 900, height: size.height });
+            await page.locator('.activitybar [data-view="explorer"]').click();
             await expect(tab).toBeHidden();
             await page.getByRole('button', { name: 'Terminals and settings' }).click();
             await page.getByRole('menuitem', { name: /bun test/ }).click();

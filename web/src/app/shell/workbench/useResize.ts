@@ -20,26 +20,61 @@ function px(name: string, fallback: number) {
   return parseFloat(getComputedStyle(document.documentElement).getPropertyValue(name)) || fallback;
 }
 
-function limits() {
+export type Limits = {
+  bar: number;
+  sideMin: number;
+  sideMax: number;
+  chatMin: number;
+  pageMin: number;
+  pageFit: number;
+};
+
+function limits(): Limits {
   return {
+    bar: px('--activitybar-w', 48),
     sideMin: px('--sidebar-min', 200),
     sideMax: px('--sidebar-max', 640),
     chatMin: px('--chat-min', 360),
-    // Room the activity bar and a usable page keep when the sidebar or chat is dragged wider.
-    room: px('--activitybar-w', 48) + px('--page-min', 320),
+    pageMin: px('--page-min', 360),
+    pageFit: px('--page-fit', 440),
   };
 }
 
-export function useResize() {
+// Whether the sidebar fits beside the page (and the chat, when it is open beside it): below this it collapses.
+export const sidebarFits = (win: number, chat: boolean, l: Limits) =>
+  win >= 700 && win - l.bar - (chat ? l.chatMin : 0) - l.sideMin >= l.pageMin;
+
+// The widths the sidebar and chat show in a window: the page beside them gives up width last. Until the page has
+// --page-fit, the chat shrinks to its minimum first, then the sidebar to its minimum; the saved widths stay as they are.
+export function fitPanes(
+  win: number,
+  pref: { side: number; chat: number },
+  open: { side: boolean; chat: boolean },
+  l: Limits,
+) {
+  const avail = win - l.bar;
+  let side = open.side ? Math.min(Math.max(pref.side, l.sideMin), l.sideMax) : 0;
+  let chat = open.chat ? Math.max(pref.chat, l.chatMin) : 0;
+  const over = () => side + chat + l.pageFit - avail;
+  // Once the sidebar no longer fits, the chat stays at its minimum and the page takes the rest.
+  if (open.chat && !sidebarFits(win, true, l)) chat = l.chatMin;
+  if (open.chat && over() > 0) chat = Math.max(l.chatMin, chat - over());
+  if (open.side && over() > 0) side = Math.max(l.sideMin, side - over());
+  return { side: side || l.sideMin, chat: chat || Math.max(pref.chat, l.chatMin) };
+}
+
+// `sidebar` and `chat` say which panes are open beside the page; `fit` folds the sidebar away when the window gets
+// too narrow for it and brings it back when it fits again.
+export function useResize({ sidebar, chat, fit }: { sidebar: boolean; chat: boolean; fit: (fits: boolean) => void }) {
   const [chatW, setChatW] = useState(() => stored<number>('agentview.chatW', 480) || 480);
   const [termH, setTermH] = useState(() => stored<number>('agentview.termH', 240) || 240);
   const [sideW, setSideW] = useState(() => stored<number>('agentview.sideW', 300) || 300);
   const [winW, setWinW] = useState(() => window.innerWidth);
 
   useEffect(() => {
-    const fit = () => setWinW(window.innerWidth);
-    window.addEventListener('resize', fit);
-    return () => window.removeEventListener('resize', fit);
+    const resize = () => setWinW(window.innerWidth);
+    window.addEventListener('resize', resize);
+    return () => window.removeEventListener('resize', resize);
   }, []);
 
   useEffect(() => {
@@ -48,10 +83,12 @@ export function useResize() {
     save('agentview.sideW', sideW);
   }, [chatW, termH, sideW]);
 
-  const { sideMin, sideMax, chatMin, room } = limits();
-  // A width saved on a wider window (or before a page zoom) shrinks to what a drag allows now, chat first.
-  const shownChatW = Math.max(chatMin, Math.min(chatW, winW - sideMin - room));
-  const shownSideW = Math.max(sideMin, Math.min(sideW, winW - shownChatW - room));
+  const l = limits();
+  const fits = sidebarFits(winW, chat, l);
+  useEffect(() => fit(fits), [fit, fits]);
+  const shown = fitPanes(winW, { side: sideW, chat: chatW }, { side: sidebar, chat }, l);
+  // A drag keeps --page-fit for the page and never saves a width under a minimum, however narrow the window.
+  const avail = () => window.innerWidth - l.bar - l.pageFit;
 
   const startResize = (e: PointerEvent) =>
     drag(
@@ -59,7 +96,7 @@ export function useResize() {
       (ev) =>
         setChatW(
           Math.round(
-            Math.min(Math.max(window.innerWidth - ev.clientX, chatMin), window.innerWidth - shownSideW - room),
+            Math.max(l.chatMin, Math.min(window.innerWidth - ev.clientX, avail() - (sidebar ? shown.side : 0))),
           ),
         ),
       'resizing',
@@ -77,10 +114,10 @@ export function useResize() {
       e,
       (ev) =>
         setSideW(
-          Math.round(Math.min(Math.max(ev.clientX - left, sideMin), sideMax, window.innerWidth - shownChatW - room)),
+          Math.round(Math.max(l.sideMin, Math.min(ev.clientX - left, l.sideMax, avail() - (chat ? shown.chat : 0)))),
         ),
       'resizing',
     );
   };
-  return { chatW: shownChatW, termH, sideW: shownSideW, startResize, startTermResize, startSideResize };
+  return { chatW: shown.chat, termH, sideW: shown.side, startResize, startTermResize, startSideResize };
 }
