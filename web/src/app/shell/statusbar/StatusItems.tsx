@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { send, useStore } from '../../store';
-import { ACCOUNT_LABEL } from '../../../../../shared/protocol';
-import { billing, providerLabel } from '../../../../../shared/workspace/providers';
+import type { UsageReport } from '../../../../../shared/protocol';
+import { billing, providerIcon } from '../../../../../shared/workspace/providers';
+import { fetchUsage } from '../../../ops/usageApi';
+import { stripText } from '../../../ops/usageLogic';
 import { Icon } from '../../../ui/Icon';
 import { command, spendLines, weekPace } from '../../../ui/util';
 import { useCounts } from './counts';
-import { Banner, Button, Pressable, Tooltip } from '../../../ui';
+import { Banner, Button, Meter, Pressable, Tooltip } from '../../../ui';
 import { restartText } from './restartBanner';
 import { useAppUpdate } from './appUpdate';
 
@@ -54,62 +56,60 @@ export function RunsItem() {
   );
 }
 
-export function useUsage() {
-  const usage = useStore((s) => s.session.usage);
-  const running = useStore((s) => s.session.running);
-  const account = useStore((s) => s.session.account) ?? 'main';
-  const accounts = useStore((s) => s.session.accounts) ?? [];
+const STRIP_MS = 5 * 60_000;
+
+// The usage strip in the status bar: for each account its provider icon, a thin Meter (the closer of the two limits,
+// warning from 95%) and "42% 2h 48m · 59% 4d 6h"; a click opens Usage. The tooltip adds the even week pace and spend.
+export function UsageStrip() {
+  const [report, setReport] = useState<UsageReport | null>(null);
   const live = useStore((s) => s.live);
   const models = useStore((s) => s.session.models);
-  const provider = useStore((s) => s.session.provider);
-  if (!usage) return null;
-  const { fiveHour, week } = usage;
-  const at = (t: number | null) =>
-    t ? new Date(t).toLocaleString([], { weekday: 'short', hour: '2-digit', minute: '2-digit' }) : 'unknown';
-  const pace = week?.resetsAt ? weekPace(week.resetsAt) : null;
-  const ahead = week && pace !== null && week.pct > pace;
-  const other = accounts.find((a) => a !== account);
-  const advice =
-    ahead && accounts.length > 1 && other ? `Ahead of pace: switch this chat to ${ACCOUNT_LABEL[other]}` : null;
-  const title = [
-    `${providerLabel(provider)} plan usage${accounts.length > 1 ? ` on the ${ACCOUNT_LABEL[account]} account` : ''}`,
-    fiveHour && `5-hour: ${fiveHour.pct}% used, resets ${at(fiveHour.resetsAt)}`,
-    week && `Week: ${week.pct}% used, resets ${at(week.resetsAt)}`,
-    pace !== null && `Even pace (100/7 a day): ${pace}% by now`,
-    advice && (running ? `${advice} once ${providerLabel(provider)} stops` : `${advice}. Click to switch`),
-    !(ahead && other && !running) && `Click to read usage again (needs an open ${providerLabel(provider)} process)`,
+  useEffect(() => {
+    let on = true;
+    // A failed read keeps the last strip.
+    const load = () =>
+      void fetchUsage(1).then(
+        (r) => on && setReport(r),
+        () => null,
+      );
+    load();
+    const t = setInterval(() => !document.hidden && load(), STRIP_MS);
+    return () => {
+      on = false;
+      clearInterval(t);
+    };
+  }, []);
+  const now = Date.now();
+  const accounts = (report?.accounts ?? []).filter((a) => a.latest?.fiveHour || a.latest?.week);
+  if (!accounts.length) return null;
+  const week = accounts[0].latest?.week?.resetsAt;
+  const tip = [
+    ...accounts.map((a) => `${a.name}: ${stripText(a.latest, now)}`),
+    week ? `Even pace (100/7 a day): ${weekPace(week, now)}% by now` : '',
+    ...spendLines(
+      live.map((c) => c.spend),
+      models,
+      live.some((c) => billing(c.provider) !== 'usd'),
+    ),
+    'Click to open Usage',
   ]
     .filter(Boolean)
-    .concat(
-      spendLines(
-        live.map((c) => c.spend),
-        models,
-        live.some((c) => billing(c.provider) !== 'usd'),
-      ),
-    )
     .join('\n');
-  const warn = ahead || Math.max(fiveHour?.pct ?? 0, week?.pct ?? 0) >= 80;
-  const label = `${accounts.length > 1 ? `${ACCOUNT_LABEL[account]} ` : ''}${[week && `w${week.pct}`, fiveHour && `h${fiveHour.pct}`].filter(Boolean).join(' ')}`;
-  const onClick = () => send(ahead && other && !running ? { type: 'set_account', account: other } : { type: 'usage' });
-  return {
-    title,
-    warn,
-    label,
-    onClick,
-    week: week?.pct ?? null,
-    fiveHour: fiveHour?.pct ?? null,
-    account: accounts.length > 1 ? ACCOUNT_LABEL[account] : null,
-  };
-}
-
-export function UsageItem() {
-  const usage = useUsage();
-  if (!usage) return null;
   return (
-    <Tooltip text={usage.title}>
-      <Pressable className={`item${usage.warn ? ' warn' : ''}`} onClick={usage.onClick}>
-        <Icon name="pulse" small />
-        {usage.label}
+    <Tooltip text={tip}>
+      <Pressable className="item usage-strip" aria-label="Usage" onClick={() => command('page:usage')}>
+        {accounts.map((a) => (
+          <span key={a.account} className="us-account">
+            <Icon name={providerIcon(a.account === 'codex' ? 'codex' : 'claude')} small />
+            <Meter
+              className="mt-strip"
+              label={`${a.name} usage`}
+              value={Math.max(a.latest?.fiveHour?.pct ?? 0, a.latest?.week?.pct ?? 0)}
+              near={0.95}
+            />
+            {stripText(a.latest, now)}
+          </span>
+        ))}
       </Pressable>
     </Tooltip>
   );

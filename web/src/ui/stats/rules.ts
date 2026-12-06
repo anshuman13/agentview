@@ -19,10 +19,10 @@ export function statChange(value: number, base: number | null | undefined): Stat
 export type MeterLevel = 'ok' | 'near' | 'over';
 export const METER_NEAR = 0.9;
 
-// The filled share of the limit, 0 to 1, and the state: near from 90% of the limit, over at or past it.
-export function meterState(value: number, limit: number): { fraction: number; state: MeterLevel } {
+// The filled share of the limit, 0 to 1, and the state: near from 90% of the limit (or `near`), over at or past it.
+export function meterState(value: number, limit: number, near = METER_NEAR): { fraction: number; state: MeterLevel } {
   if (!(limit > 0) || !Number.isFinite(value)) return { fraction: 0, state: 'ok' };
   const raw = value / limit;
   const fraction = Math.max(0, Math.min(1, raw));
-  return { fraction, state: raw >= 1 ? 'over' : raw >= METER_NEAR ? 'near' : 'ok' };
+  return { fraction, state: raw >= 1 ? 'over' : raw >= near ? 'near' : 'ok' };
 }

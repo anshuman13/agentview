@@ -592,7 +592,27 @@ function personalPage() {
   };
 }
 
+const usageWindow = (pct: number, hours: number) => ({ pct, resetsAt: Date.now() + hours * 3_600_000 });
+
 const GET: Record<string, (u: URL) => unknown> = {
+  '/api/usage': () => ({
+    accounts: [
+      {
+        account: 'main',
+        name: 'Account 1',
+        latest: { at: Date.now(), fiveHour: usageWindow(42, 2.8), week: usageWindow(59, 102), models: [] },
+        series: [],
+        days: [],
+      },
+      {
+        account: 'codex',
+        name: 'Codex',
+        latest: { at: Date.now(), fiveHour: usageWindow(96, 0.5), models: [] },
+        series: [],
+        days: [],
+      },
+    ],
+  }),
   '/api/chat/events': () => ({ ...earlier, events: shift(earlier.events, Date.now() - 60_000) }),
   '/api/chat/spawned': (u) =>
     u.searchParams.get('session') === 's1'

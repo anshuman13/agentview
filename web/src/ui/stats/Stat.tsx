@@ -36,7 +36,8 @@ export function StatTile({
 }
 
 // A value against a limit: label and amount on one line, the bar, then one muted meta line (the reset time). The bar
-// turns --warn from 90% of the limit and --err at it; `mark` draws a thin line at that value (a pace or soft limit).
+// turns --warn from 90% of the limit (or `near`) and --err at it; `mark` draws a thin line at that value (a pace or soft
+// limit).
 export function Meter({
   label,
   value,
@@ -44,6 +45,7 @@ export function Meter({
   amount,
   meta,
   mark,
+  near,
   className,
 }: {
   label: string;
@@ -52,9 +54,10 @@ export function Meter({
   amount?: ReactNode;
   meta?: ReactNode;
   mark?: number;
+  near?: number;
   className?: string;
 }) {
-  const { fraction, state } = meterState(value, limit);
+  const { fraction, state } = meterState(value, limit, near);
   const markAt = mark == null ? null : meterState(mark, limit).fraction;
   return (
     <div className={cx('mt', `mt-${state}`, className)}>

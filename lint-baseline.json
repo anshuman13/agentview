@@ -136,7 +136,6 @@
  "complexity/noExcessiveCognitiveComplexity web/src/app/palette/PaletteEntries.tsx": 1,
  "complexity/noExcessiveCognitiveComplexity web/src/app/palette/paletteLogic.ts": 2,
  "complexity/noExcessiveCognitiveComplexity web/src/app/shell/App.tsx": 1,
- "complexity/noExcessiveCognitiveComplexity web/src/app/shell/statusbar/StatusItems.tsx": 1,
  "complexity/noExcessiveCognitiveComplexity web/src/app/shell/workbench/Shortcuts.tsx": 1,
  "complexity/noExcessiveCognitiveComplexity web/src/app/shell/workbench/useWorkbenchCommands.ts": 1,
  "complexity/noExcessiveCognitiveComplexity web/src/app/shell/workbench/useWorkbenchKeys.ts": 1,

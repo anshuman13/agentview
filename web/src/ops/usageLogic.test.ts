@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'bun:test';
 import type { UsageReport } from '../../../shared/protocol';
-import { dayBars, limitRows, resetText, dayPeaks, tokens, tokenTotals } from './usageLogic';
+import { dayBars, limitRows, resetText, dayPeaks, stripText, tokens, tokenTotals } from './usageLogic';
 
 const fixture = JSON.parse(readFileSync(new URL('../../../shared/fixtures/usage.json', import.meta.url), 'utf8')) as {
   now: number;
@@ -28,6 +28,19 @@ describe('usage logic', () => {
     expect(resetText(-1, 0)).toBe('resets in 0m');
     expect(tokens(999)).toBe('999');
     expect(tokens(1_250_000_000)).toBe('1.3B');
+  });
+
+  it('writes the usage strip line: 5-hour then week, unknown resets without a time', () => {
+    const at = (m: number) => m * 60_000;
+    const latest = {
+      at: 0,
+      fiveHour: { pct: 41.6, resetsAt: at(168) },
+      week: { pct: 59, resetsAt: at(6120) },
+      models: [],
+    };
+    expect(stripText(latest, 0)).toBe('42% 2h 48m · 59% 4d 6h');
+    expect(stripText({ at: 0, fiveHour: { pct: 12, resetsAt: null }, models: [] }, 0)).toBe('12%');
+    expect(stripText(null, 0)).toBe('');
   });
 
   it('shows extra usage that is turned off and a card with no sample', () => {

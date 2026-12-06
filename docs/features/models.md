@@ -55,10 +55,10 @@ Personal and any other folder on Work; a reopened chat goes back to the account 
 chat in its profile's own folder: work ones in `~/.agentview/codex-work`, so they get the Work account and the work wiki and data, and
 personal ones in `~/.agentview/codex-personal`, which counts as personal (`ASK_DIRS` in `shared/workspace/workspace.ts`). When a turn ends on a usage limit, the chat moves to the next
 logged-in account with usage left (the main account, then the second; the third is picked by hand only) and continues where it stopped, and new chats start
-there until the limit resets. The composer menu shows the account (Account 1 to 3 unless `accountLabels` in `~/.agentview/settings.json` names them) and switches it by hand. The status bar shows the account with
-its weekly and 5-hour usage as `w25 h15` (read when a turn ends, every 10 minutes while the chat is open, and on a click while a Claude process is open), and the even weekly pace (100/7 % a day, to the hour) on hover. When the
-week is ahead of that pace or either window passes 80%, it turns yellow and a click switches the chat to the other
-account. A switch restarts the Claude process, so Claude recreates the chat's scheduled jobs in the new one.
+there until the limit resets. The composer menu shows the account (Account 1 to 3 unless `accountLabels` in `~/.agentview/settings.json` names them) and switches it by hand. The status bar ends in a usage strip
+(`UsageStrip`, from `/api/usage` every 5 minutes): for each signed-in account its provider icon, a thin Meter (the
+closer of the two limits, warning colour from 95%) and "42% 2h 48m · 59% 4d 6h" (5-hour then week, percent and time to
+reset, `stripText`); the tooltip adds the even weekly pace (100/7 % a day) and the Spend block, and a click opens Usage. A switch restarts the Claude process, so Claude recreates the chat's scheduled jobs in the new one.
 Only the CLI's own usage-limit notice (session, weekly or model, with a time or a date) or the SDK's refused rate limit event counts as a limit, so a reply that mentions a rate limit does not switch. Hub runs mark the account from the same event.
 Before a new chat starts, a limit mark is checked against the account's live usage, at most every 5 minutes and
 without sending a prompt. The mark is cleared when the 5-hour and weekly windows are under 100% and no per-model

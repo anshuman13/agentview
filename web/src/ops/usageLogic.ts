@@ -22,15 +22,26 @@ const round = (n: number) => Math.round(n * 10000) / 10000;
 export type LimitRow = { label: string; pct: number; text: string };
 export type DayBar = { day: string; label: string; total: number; parts: number[] };
 
-// "resets in 2h 30m", "resets in 3d 20h"; empty when the reset time is unknown.
-export function resetText(resetsAt: number | null, now: number) {
+// "2h 30m", "3d 20h" to the reset; empty when the reset time is unknown.
+function timeLeft(resetsAt: number | null, now: number) {
   if (resetsAt == null) return '';
   const m = Math.max(0, Math.round((resetsAt - now) / 60_000));
   const d = Math.floor(m / 1440),
     h = Math.floor((m % 1440) / 60),
     min = m % 60;
-  const text = d ? `${d}d ${h}h` : h ? `${h}h ${min}m` : `${min}m`;
-  return `resets in ${text}`;
+  return d ? `${d}d ${h}h` : h ? `${h}h ${min}m` : `${min}m`;
+}
+
+// "resets in 2h 30m", "resets in 3d 20h"; empty when the reset time is unknown.
+export function resetText(resetsAt: number | null, now: number) {
+  const left = timeLeft(resetsAt, now);
+  return left && `resets in ${left}`;
+}
+
+// The usage strip's line for one account: 5-hour then week, each percent and time to reset, "42% 2h 48m · 59% 4d 6h".
+export function stripText(latest: UsageLatest | null, now: number) {
+  const part = (w?: UsageWindow) => w && [`${Math.round(w.pct)}%`, timeLeft(w.resetsAt, now)].filter(Boolean).join(' ');
+  return [part(latest?.fiveHour), part(latest?.week)].filter(Boolean).join(' · ');
 }
 
 const windowRow = (label: string, w: UsageWindow, now: number): LimitRow => ({

@@ -511,11 +511,12 @@ zero, nothing without a base (`shared/fixtures/stat-change.json`, run by `ui/sta
 `StatsTest`). `tone` colours the value itself for a number that is a gain or loss on its own (realised gains). Do: one tile beside one chart. Don't: a row of tiles, or a change shown by colour alone.
 
 ### Meter
-`<Meter label value limit amount meta mark>` (`ui/stats/Stat.tsx`, Android `Meter` in `ui/Data.kt`): how much of a
+`<Meter label value limit amount meta mark near>` (`ui/stats/Stat.tsx`, Android `Meter` in `ui/Data.kt`): how much of a
 limit is used (usage limits, a budget); progress through a task is Progress. Anatomy: label and amount (the percent by
 default) on one line, a 4px pill track, one muted meta line such as the reset time; `mark` draws a thin `--fg-muted`
 line at a value. `meterState(value, limit)` gives the filled fraction and the state: `--accent-fill` below 90% of the
-limit, `--warn` from there, `--err` at or past it (`shared/fixtures/meter-state.json`, run on both sides). The track
+limit (or `near`, the status bar usage strip uses 0.95), `--warn` from there, `--err` at or past it
+(`shared/fixtures/meter-state.json`, run on both sides). The strip hides the label line (`.mt-strip`). The track
 has `role="meter"` with its value and limit. Do: one Meter per limit with its reset time. Don't: a gauge or ring drawn
 by the feature, or the warn colour spread to the label.
 

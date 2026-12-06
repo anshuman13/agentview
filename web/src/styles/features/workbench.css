@@ -285,6 +285,23 @@ body.resizing-v .chrome-frame {
 .statusbar .item .warn {
   color: var(--warn);
 }
+/* The usage strip: per account a provider icon, a thin Meter without its label line, then the percents and resets. */
+.statusbar .usage-strip {
+  gap: var(--space-12);
+  max-width: none;
+}
+.us-account {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+  font-variant-numeric: tabular-nums;
+}
+.mt.mt-strip {
+  width: 40px;
+}
+.mt-strip .mt-line {
+  display: none;
+}
 
 .ui-tab.browser > .codicon:first-child {
   color: var(--hue-blue);
