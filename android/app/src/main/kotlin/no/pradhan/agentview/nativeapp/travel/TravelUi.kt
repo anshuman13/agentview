@@ -64,7 +64,6 @@ import no.pradhan.agentview.nativeapp.chat.Attach
 import no.pradhan.agentview.nativeapp.chat.rememberAttach
 import no.pradhan.agentview.nativeapp.net.READ_ONLY_SENT
 import no.pradhan.agentview.nativeapp.net.enc
-import no.pradhan.agentview.nativeapp.net.loadErrorText
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Button
@@ -89,6 +88,7 @@ import no.pradhan.agentview.nativeapp.ui.TextField
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
+import no.pradhan.agentview.nativeapp.ui.loadErrorText
 import no.pradhan.agentview.nativeapp.ui.motionOff
 import no.pradhan.agentview.nativeapp.ui.plural
 import no.pradhan.agentview.nativeapp.ui.pushTransition

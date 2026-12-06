@@ -2,6 +2,7 @@ package no.pradhan.agentview.nativeapp.net
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import no.pradhan.agentview.nativeapp.ui.loadErrorText
 
 const val READ_ONLY_SENT = "Read-only check, nothing was sent"
 const val READ_ONLY_OPEN = "Read-only check, saved chats are not opened"

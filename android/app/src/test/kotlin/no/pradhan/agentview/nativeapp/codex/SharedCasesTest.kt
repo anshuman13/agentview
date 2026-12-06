@@ -207,7 +207,6 @@ import no.pradhan.agentview.nativeapp.net.SavedSession
 import no.pradhan.agentview.nativeapp.net.SpawnedBuild
 import no.pradhan.agentview.nativeapp.net.Worktree
 import no.pradhan.agentview.nativeapp.net.billing
-import no.pradhan.agentview.nativeapp.net.loadErrorText
 import no.pradhan.agentview.nativeapp.net.menuModes
 import no.pradhan.agentview.nativeapp.net.modeSteps
 import no.pradhan.agentview.nativeapp.net.newestModels
@@ -247,6 +246,7 @@ import no.pradhan.agentview.nativeapp.sessions.since
 import no.pradhan.agentview.nativeapp.ui.FilePath
 import no.pradhan.agentview.nativeapp.ui.agoShort
 import no.pradhan.agentview.nativeapp.ui.filePath
+import no.pradhan.agentview.nativeapp.ui.loadErrorText
 import no.pradhan.agentview.nativeapp.workspace.Mark
 import no.pradhan.agentview.nativeapp.workspace.MarkOp
 import no.pradhan.agentview.nativeapp.workspace.PickedElement

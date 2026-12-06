@@ -98,6 +98,7 @@ import no.pradhan.agentview.nativeapp.ui.LocalCodeColors
 import no.pradhan.agentview.nativeapp.ui.LocalNotice
 import no.pradhan.agentview.nativeapp.ui.NavRail
 import no.pradhan.agentview.nativeapp.ui.RailItem
+import no.pradhan.agentview.nativeapp.ui.SNACK_MS
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.Sheet
 import no.pradhan.agentview.nativeapp.ui.StatusDot

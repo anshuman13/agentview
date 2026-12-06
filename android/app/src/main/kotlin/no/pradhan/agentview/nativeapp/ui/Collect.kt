@@ -18,7 +18,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import no.pradhan.agentview.nativeapp.net.loadErrorText
 import kotlin.coroutines.cancellation.CancellationException
 
 // One field of a state flow, so the screen recomposes only when that field changes. Pass `keys` when `pick` reads anything besides the state.

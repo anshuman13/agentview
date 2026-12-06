@@ -79,7 +79,6 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import no.pradhan.agentview.nativeapp.app.snackMillis
 
 // Bottom sheet (web Sheet): a card that rises over a scrim, with a drag handle and a title row. With `onBack`, a back arrow leads the title row and system Back calls it instead of closing the sheet.
 // With `motion`, it opens and closes with the shared sheet motion; the content keeps the app's motion.
@@ -328,6 +327,11 @@ fun SnackHost(state: SnackbarHostState, modifier: Modifier = Modifier) {
         }
     }
 }
+
+const val SNACK_MS = 5000L
+
+// How long a snack stays: the requested time, longer when the platform recommends it for accessibility.
+fun snackMillis(requested: Long, recommended: Long) = maxOf(requested, recommended, SNACK_MS)
 
 // Shows a snack for snackMillis, dismissing the one showing first (web showSnack).
 @Composable

@@ -181,8 +181,7 @@
         "swallowed-cancel": 1
     },
     "ui/Badges.kt": {
-        "old-space-token": 1,
-        "package-direction": 1
+        "old-space-token": 1
     },
     "ui/Buttons.kt": {
         "old-space-token": 2
@@ -206,8 +205,7 @@
         "old-space-token": 2
     },
     "ui/Sheets.kt": {
-        "old-space-token": 1,
-        "package-direction": 1
+        "old-space-token": 1
     },
     "workspace/GitLogic.kt": {
         "server-call": 1

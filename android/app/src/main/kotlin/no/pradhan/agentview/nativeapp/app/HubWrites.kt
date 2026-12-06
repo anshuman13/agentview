@@ -22,10 +22,10 @@ import no.pradhan.agentview.nativeapp.codex.meetings.parseNotesPicks
 import no.pradhan.agentview.nativeapp.net.ApiError
 import no.pradhan.agentview.nativeapp.net.READ_ONLY_SENT
 import no.pradhan.agentview.nativeapp.net.enc
-import no.pradhan.agentview.nativeapp.net.loadErrorText
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import no.pradhan.agentview.nativeapp.travel.Receipt
 import no.pradhan.agentview.nativeapp.travel.parseTravel
+import no.pradhan.agentview.nativeapp.ui.loadErrorText
 
 internal suspend fun Hub.attachUri(uri: String): String? {
     val r = app.contentResolver

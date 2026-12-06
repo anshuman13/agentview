@@ -1835,8 +1835,6 @@
     <ID>MaxLineLength:Layout.kt$// Text in a slot that sets its own style and colour (a PageHeader subtitle, a toolbar label); color overrides the slot's.</ID>
     <ID>MaxLineLength:Layout.kt$fontWeight = fontWeight</ID>
     <ID>MaxLineLength:Layout.kt$text</ID>
-    <ID>MaxLineLength:LoadError.kt$"^(failed to fetch|load failed|networkerror|failed to connect|unable to resolve host|unexpected end of stream|connection reset)"</ID>
-    <ID>MaxLineLength:LoadError.kt$// A load or write error in plain words (shared/chat/loadError.ts): a dropped link or a Mac that stopped answering; the server's own text is kept.</ID>
     <ID>MaxLineLength:MacsLogicTest.kt$MacsLogicTest$val body = """{"hostname":"Odas-Mac-mini","urls":["http://100.1.1.1:7777"],"running":1,"macs":[{"name":"Anshumans-MacBook-Pro","url":"http://mbp.netbird.cloud:7777","running":2,"self":false},{"name":"x"}]}"""</ID>
     <ID>MaxLineLength:MainActivity.kt$MainActivity$if</ID>
     <ID>MaxLineLength:Markdown.kt$// Parses off the main thread. While `streaming` the text is re-parsed at most every MARKDOWN_STREAM_MS; a finished message is parsed once.</ID>
@@ -2501,7 +2499,6 @@
     <ID>MaximumLineLength:JobsLogic.kt$fun</ID>
     <ID>MaximumLineLength:JobsUi.kt$ </ID>
     <ID>MaximumLineLength:Layout.kt$ </ID>
-    <ID>MaximumLineLength:LoadError.kt$ </ID>
     <ID>MaximumLineLength:MacsLogicTest.kt$MacsLogicTest$ </ID>
     <ID>MaximumLineLength:MainActivity.kt$MainActivity$ </ID>
     <ID>MaximumLineLength:Markdown.kt$ </ID>
