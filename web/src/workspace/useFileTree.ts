@@ -4,7 +4,18 @@ import { listDir } from './fileApi';
 import { save, stored } from '../ui/util';
 
 export type Entry = { name: string; dir: boolean; hidden: boolean };
-export type Row = Entry & { path: string; depth: number };
+export type Row = Entry & { path: string; depth: number; nest?: boolean };
+
+// Test files that fold under their source file, VS Code file nesting style: `foo.test.ts` under `foo.ts`.
+export function nestOf(list: Entry[]): Map<string, string> {
+  const files = new Set(list.filter((e) => !e.dir).map((e) => e.name));
+  const parent = new Map<string, string>();
+  for (const e of list) {
+    const m = e.dir ? null : /^(.+)\.(test|spec)\.([^.]+)$/.exec(e.name);
+    if (m && files.has(`${m[1]}.${m[3]}`)) parent.set(e.name, `${m[1]}.${m[3]}`);
+  }
+  return parent;
+}
 
 export const parentOf = (p: string) => p.slice(0, Math.max(p.lastIndexOf('/'), 0));
 const ancestors = (p: string) => p.split('/').slice(0, -1).map((_, i, a) => a.slice(0, i + 1).join('/'));
@@ -14,6 +25,7 @@ export function useFileTree(cwd: string, openFile: string | null, recent: string
   const [dirs, setDirs] = useState<Record<string, Entry[]>>({});
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set(stored(`explorer.expanded:${cwd}`, [])));
   const [showHidden, setShowHidden] = useState<boolean>(() => stored('explorer.hidden', false));
+  const [nest, setNest] = useState<boolean>(() => stored('explorer.nest', true));
   const [sel, setSel] = useState<string | null>(openFile);
   const loading = useRef(new Set<string>());
   const reveal = useRef<string | null>(openFile);
@@ -23,6 +35,7 @@ export function useFileTree(cwd: string, openFile: string | null, recent: string
 
   useEffect(() => save(`explorer.expanded:${cwd}`, [...expanded]), [expanded]);
   useEffect(() => save('explorer.hidden', showHidden), [showHidden]);
+  useEffect(() => save('explorer.nest', nest), [nest]);
 
   const fetchDir = (p: string) => {
     loading.current.add(p);
@@ -41,11 +54,16 @@ export function useFileTree(cwd: string, openFile: string | null, recent: string
   const walk = (p: string, depth: number) => {
     const list = dirs[p];
     if (!list) return void missing.push(p);
-    for (const e of list) {
-      if (e.hidden && !showHidden) continue;
-      const path = p ? `${p}/${e.name}` : e.name;
-      rows.push({ ...e, path, depth });
+    const shown = list.filter((e) => showHidden || !e.hidden);
+    const under = nest ? nestOf(shown) : new Map<string, string>();
+    const at = (name: string) => (p ? `${p}/${name}` : name);
+    for (const e of shown) {
+      if (under.has(e.name)) continue;
+      const path = at(e.name);
+      const kids = shown.filter((k) => under.get(k.name) === e.name);
+      rows.push({ ...e, path, depth, nest: kids.length > 0 || undefined });
       if (e.dir && expanded.has(path)) walk(path, depth + 1);
+      if (kids.length && expanded.has(path)) for (const k of kids) rows.push({ ...k, path: at(k.name), depth: depth + 1 });
     }
   };
   walk('', 0);
@@ -90,15 +108,15 @@ export function useFileTree(cwd: string, openFile: string | null, recent: string
   const onKey = (e: KeyboardEvent) => {
     const i = rows.findIndex((r) => r.path === sel);
     const r = rows[i];
-    const open = r?.dir && expanded.has(r.path);
+    const open = (r?.dir || r?.nest) && expanded.has(r.path);
     if (e.key === 'ArrowDown') go(rows[i + 1]);
     else if (e.key === 'ArrowUp') go(rows[Math.max(i - 1, 0)]);
-    else if (e.key === 'ArrowRight' && r?.dir) open ? (rows[i + 1]?.depth ?? 0) > r.depth && go(rows[i + 1]) : toggle(r.path);
-    else if (e.key === 'ArrowLeft' && r) open ? toggle(r.path) : go(rows.find((x) => x.path === parentOf(r.path)));
+    else if (e.key === 'ArrowRight' && (r?.dir || r?.nest)) open ? (rows[i + 1]?.depth ?? 0) > r.depth && go(rows[i + 1]) : toggle(r.path);
+    else if (e.key === 'ArrowLeft' && r) open ? toggle(r.path) : go(rows.slice(0, i).reverse().find((x) => x.depth < r.depth));
     else if (e.key === 'Enter' && r) activate(r);
     else return;
     e.preventDefault();
   };
 
-  return { rows, dirs, expanded, showHidden, setShowHidden, sel, setSel, selAt: rows.findIndex((r) => r.path === sel), tree, refresh, collapseAll: () => setExpanded(new Set()), activate, onKey };
+  return { rows, dirs, expanded, showHidden, setShowHidden, nest, setNest, toggle, sel, setSel, selAt: rows.findIndex((r) => r.path === sel), tree, refresh, collapseAll: () => setExpanded(new Set()), activate, onKey };
 }

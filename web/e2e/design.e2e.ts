@@ -79,6 +79,30 @@ async function openCode(page: Page) {
   await page.mouse.move(640, 790);
 }
 
+const d = (name: string) => ({ name, dir: true, hidden: false });
+const fl = (name: string) => ({ name, dir: false, hidden: false });
+const tree: Record<string, unknown[]> = {
+  '': [d('server'), d('web'), fl('.gitignore'), fl('package.json'), fl('README.md')],
+  server: [d('src'), fl('tsconfig.json')],
+  'server/src': [d('session'), fl('index.ts')],
+  'server/src/session': [fl('build.test.ts'), fl('build.ts'), fl('chatMentions.test.ts'), fl('chatMentions.ts'), fl('compaction.ts'), fl('a-rather-long-file-name-for-the-session-store-migration.ts'), fl('styles.css')],
+};
+
+async function openExplorer(page: Page) {
+  await page.route((u) => u.pathname === '/api/dir', (r) => r.fulfill({ json: tree[new URL(r.request().url()).searchParams.get('path') ?? ''] ?? [] }));
+  await page.goto('/');
+  await page.locator('.activitybar [data-view="explorer"]').click();
+  const files = page.getByRole('tree', { name: 'Files' });
+  for (const p of ['server', 'server/src', 'server/src/session']) {
+    const row = files.locator(`[data-path="${p}"]`);
+    if (await row.getAttribute('aria-expanded') !== 'true') await row.click();
+  }
+  const nested = files.locator('[data-path="server/src/session/build.ts"]');
+  if (await nested.getAttribute('aria-expanded') === 'true') await nested.locator('.ex-twistie').click();
+  await expect(files.locator('[data-path="server/src/session/compaction.ts"]')).toBeVisible();
+  await page.mouse.move(640, 790);
+}
+
 async function openTerminal(page: Page) {
   await page.route((u) => u.pathname === '/api/terms', (r) => r.fulfill({ json: [{ id: 'k1', name: 'zsh' }, { id: 'k2', name: 'bun test' }] }));
   await page.routeWebSocket((u) => u.pathname === '/ws' && u.searchParams.has('term'), () => {});
@@ -168,11 +192,7 @@ const screens: Record<string, (page: Page) => Promise<void>> = {
     await page.locator('.chat-row').filter({ hasText: 'Detached checkout' }).first().click({ button: 'right' });
     await expect(page.getByRole('menuitem', { name: 'Rename' })).toBeVisible();
   },
-  explorer: async (page) => {
-    await page.goto('/');
-    await page.locator('.activitybar [data-view="explorer"]').click();
-    await expect(page.getByRole('tree', { name: 'Files' })).toBeVisible();
-  },
+  explorer: openExplorer,
   github: async (page) => {
     await page.goto('/');
     await page.locator('.activitybar [data-view="github"]').click();
@@ -356,6 +376,10 @@ const states: Record<string, State[]> = {
     { name: 'reply-hover', hover: (p) => p.locator('.brief .tr-assistant').filter({ hasText: 'Fixed the session length' }) },
     { name: 'stop-press', press: (p) => p.locator('.brief-input').getByRole('button', { name: /^Stop/ }) },
     { name: 'state-open', open: (p) => p.locator('.brief .tl-state') },
+  ],
+  explorer: [
+    { name: 'tree-hover', hover: (p) => p.locator('[data-path="server/src/session/compaction.ts"]') },
+    { name: 'nest-open', open: (p) => p.locator('[data-path="server/src/session/build.ts"] .ex-twistie') },
   ],
   home: [
     { name: 'task-hover', hover: (p) => p.locator('.ov-task') },
@@ -609,4 +633,17 @@ test('menu items are 26px with labels on one edge', async ({ page }) => {
   expect(xs.length).toBeGreaterThan(3);
   expect(new Set(xs.map(([x]) => x)).size).toBe(1);
   expect(new Set(xs.map(([, h]) => h))).toEqual(new Set([26]));
+});
+
+test('Explorer rows are 22px, the icon sits 6px before the name and test files nest', async ({ page }) => {
+  await openExplorer(page);
+  const files = page.getByRole('tree', { name: 'Files' });
+  const row = files.locator('[data-path="server/src/session/compaction.ts"]');
+  expect((await row.boundingBox())!.height).toBe(22);
+  const icon = (await row.locator('.lr-icon > .codicon').boundingBox())!;
+  const name = (await row.locator('.lr-label').boundingBox())!;
+  expect(Math.round(name.x - icon.x - icon.width)).toBe(6);
+  await expect(files.locator('[data-path="server/src/session/build.test.ts"]')).toHaveCount(0);
+  await files.locator('[data-path="server/src/session/build.ts"] .ex-twistie').click();
+  await expect(files.locator('[data-path="server/src/session/build.test.ts"]')).toHaveAttribute('aria-level', '5');
 });

@@ -9,7 +9,8 @@
 .ex-editors .lr.changed .lr-label { color: var(--modified); }
 
 .ex-tree { flex: 1; overflow: auto; outline: none; padding-bottom: var(--space-8); }
-/* Explorer tree rows: square, 22px, the three solid list colours. */
+/* Explorer tree rows: 22px, 8px indent per level, a 16px twistie column, the 16px icon 6px before the name. */
+.ex-tree .lr-icon { width: auto; margin-right: var(--space-6); }
 .ex-guides { position: absolute; left: var(--space-16); top: 0; bottom: 0; display: flex; pointer-events: none; }
 .ex-guides > span { width: var(--space-8); border-left: 1px solid transparent; }
 .ex-tree:is(:hover, :focus) .ex-guides > span { border-color: var(--border-strong); }
