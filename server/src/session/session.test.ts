@@ -161,6 +161,25 @@ describe('AgentSession turns', () => {
     expect(s2.state.events.some((e) => e.id === 'q2')).toBe(false);
   });
 
+  it('Stop ends the process after 15 s when the interrupt request never answers', async () => {
+    vi.useFakeTimers();
+    try {
+      const { s, interrupt } = fakeSession();
+      interrupt.mockImplementation(() => new Promise<void>(() => undefined));
+      const kill = vi.fn();
+      Object.assign(s.driver, { kill });
+      s.sendPrompt('long task');
+      (s.driver as unknown as { input: { clear(): void } }).input.clear();
+      void s.interrupt();
+      await advanceTimersByTimeAsync(10);
+      expect(interrupt).toHaveBeenCalledOnce();
+      vi.advanceTimersByTime(15_000);
+      expect(kill).toHaveBeenCalledOnce();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('Send now sends the message again when the stop cancels it, with no error line', async () => {
     const { s, result } = fakeSession();
     const send = vi.spyOn(s.driver, 'send');

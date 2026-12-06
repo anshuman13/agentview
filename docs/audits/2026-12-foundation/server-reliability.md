@@ -70,8 +70,8 @@ repeated here. No measurement touched the live server or `~/.agentview`; the one
 
 ### SR-05: Stop arms its kill timer only after the interrupt request answers
 
-- Status: `suspicion`. The code path is read; that the SDK's `interrupt` control request can stay unanswered is not
-  proven.
+- Status: `confirmed` (unit test), fixed. A unit test in `server/src/session/session.test.ts` with a driver whose
+  `interrupt` never resolves and fake timers saw no `kill` after 15 s; the timer is now armed before the request.
 - Harm: `wrong result`. If `interrupt` never resolves, `stopping` stays true, the 15 s kill never arms, and both a second
   Stop (`stopper.ts:36`) and Send now (`prompts.ts:62`) return early, so the chat cannot be stopped short of closing it.
   Codex RPC requests have no timeout either (`server/src/agent/codex/rpc.ts:71`) and reject only when the process

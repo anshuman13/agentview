@@ -15,17 +15,19 @@ export class Stopper {
   async stop(cancelQueued = false) {
     const s = this.s;
     s.setSession({ stopping: true });
+    // A CLI stuck in a tool (such as a macOS privacy prompt) never ends the turn, and an interrupt request can stay
+    // unanswered, so arm the kill before asking.
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => {
+      if (s.closed || !s.state.session.stopping) return;
+      s.system(`${providerLabel(s.driver.provider)} did not stop, so its process was ended`);
+      s.driver.kill();
+    }, STOP_TIMEOUT);
+    this.timer.unref?.();
     try {
       await s.driver.interrupt(cancelQueued);
-      // A CLI stuck in a tool (such as a macOS privacy prompt) never ends the turn, so end the process.
-      clearTimeout(this.timer);
-      this.timer = setTimeout(() => {
-        if (s.closed || !s.state.session.stopping) return;
-        s.system(`${providerLabel(s.driver.provider)} did not stop, so its process was ended`);
-        s.driver.kill();
-      }, STOP_TIMEOUT);
-      this.timer.unref?.();
     } catch (err) {
+      clearTimeout(this.timer);
       s.setSession({ stopping: false });
       s.system(`Stop failed: ${String(err)}`);
     }
