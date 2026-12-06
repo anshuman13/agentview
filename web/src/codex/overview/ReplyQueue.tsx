@@ -5,7 +5,7 @@ import { useAssistantStore } from '../data';
 import { errorText, reviewedSince } from '../data/tasks/engine';
 import { isSaid, type ItemRow } from '../data/sync';
 import { tagList } from '../tasks/AddSheet';
-import { SectionHead } from '../Fold';
+import { SectionHead } from '../sections';
 import {
   Badge,
   Button,

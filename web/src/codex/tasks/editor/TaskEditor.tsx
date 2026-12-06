@@ -7,7 +7,7 @@ import { fitHeight, keepEndInView, reveal } from '../../../ui/util';
 import { useActions } from '../../useActions';
 import { estimateMin, minutesText, suggestEstimate } from '../../data/tasks/plan';
 import { historyOf, historyTime } from '../../data/history';
-import { Fold } from '../../Fold';
+import { useFold } from '../../sections';
 import { caretLine, RelatedStrip, RelatedToTask } from '../../Related';
 import { noteView } from './taskChecklist';
 import { md } from '../../../chat/transcript/md';
@@ -54,6 +54,7 @@ export function TaskEditor({ row, onClose, onAsk }: Props) {
   const spent = Number(row.spent) || 0;
   const who = row.people?.trim();
   const history = historyOf(row);
+  const historyFold = useFold('task-history', false);
   const closed = closedMeta(row);
   const addEstimate = (n: number) => putTitle(`${title.trim()} ~${minutesText(n)}`);
   const then = (f: () => void) => () => {
@@ -220,13 +221,20 @@ export function TaskEditor({ row, onClose, onAsk }: Props) {
               </div>
             )}
             <TaskTimeLog row={row} />
-            <Fold id="task-history" title="History" count={history.length} remember={false}>
-              <div className="as-tt-hist">
-                {history.map((h) => (
-                  <ListRow size="nav" key={h.field} disabled label={h.title} description={historyTime(h.at)} />
-                ))}
-              </div>
-            </Fold>
+            {history.length > 0 && (
+              <section>
+                <SectionHeader label="History" count={history.length} {...historyFold} />
+                {historyFold.open && (
+                  <div className="ov-fold">
+                    <div className="as-tt-hist">
+                      {history.map((h) => (
+                        <ListRow size="nav" key={h.field} disabled label={h.title} description={historyTime(h.at)} />
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </section>
+            )}
           </div>
         </div>
       </div>

@@ -1,14 +1,15 @@
 import { useAssistant } from '../../data';
 import type { ItemRow } from '../../data/sync';
-import { Button, toast } from '../../../ui';
+import { Button, SectionHeader, toast } from '../../../ui';
 
 import { clock } from '../week/time';
 import { minutesText } from '../../data/tasks/plan';
 import { parseLog, removeSession } from '../../data/tasks/timeLog';
-import { Fold } from '../../Fold';
+import { useFold } from '../../sections';
 
 export function TaskTimeLog({ row }: { row: ItemRow }) {
   const { store, snap } = useAssistant();
+  const fold = useFold('time-log');
   const spent = Number(row.spent) || 0;
   const sessions = parseLog(row.time_log).sort((a, b) => b.at - a.at);
   const byHand = spent - sessions.reduce((n, s) => n + s.min, 0);
@@ -20,32 +21,37 @@ export function TaskTimeLog({ row }: { row: ItemRow }) {
   };
   if (sessions.length === 0 && byHand <= 0) return null;
   return (
-    <Fold id="time-log" title="Time log" count={sessions.length || undefined}>
-      <div className="as-tt-log">
-        {sessions.map((s) => (
-          <div key={s.id}>
-            <span>
-              {new Date(s.at).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })}{' '}
-              {clock(s.at)}
-            </span>
-            <span>{minutesText(s.min)}</span>
-            <Button
-              variant="ghost"
-              small
-              icon="close"
-              aria-label={`Remove ${minutesText(s.min)}`}
-              onClick={() => removeTime(s.id, s.min)}
-            >
-              Remove
-            </Button>
+    <section>
+      <SectionHeader label="Time log" count={sessions.length || undefined} {...fold} />
+      {fold.open && (
+        <div className="ov-fold">
+          <div className="as-tt-log">
+            {sessions.map((s) => (
+              <div key={s.id}>
+                <span>
+                  {new Date(s.at).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })}{' '}
+                  {clock(s.at)}
+                </span>
+                <span>{minutesText(s.min)}</span>
+                <Button
+                  variant="ghost"
+                  small
+                  icon="close"
+                  aria-label={`Remove ${minutesText(s.min)}`}
+                  onClick={() => removeTime(s.id, s.min)}
+                >
+                  Remove
+                </Button>
+              </div>
+            ))}
+            {byHand > 0 && (
+              <div className="as-tt-log-rest">
+                <span>Earlier or added by hand: {minutesText(byHand)}</span>
+              </div>
+            )}
           </div>
-        ))}
-        {byHand > 0 && (
-          <div className="as-tt-log-rest">
-            <span>Earlier or added by hand: {minutesText(byHand)}</span>
-          </div>
-        )}
-      </div>
-    </Fold>
+        </div>
+      )}
+    </section>
   );
 }

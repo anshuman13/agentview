@@ -3,7 +3,7 @@ import type { ItemRow } from '../data/sync';
 import { Dialog, Button, IconButton, ListRow, sectionCount, SectionHeader, toast } from '../../ui';
 import { AskRow } from '../AskRow';
 import { safeHref } from '../../ui/util';
-import { Fold } from '../Fold';
+import { useFold } from '../sections';
 import { CAP } from '../data/tasks/needsYou';
 import type { Ignored } from '../data/tasks/review';
 import { NeedsYou, needLine, type Need, type useNeedsYou } from '../NeedsYou';
@@ -21,21 +21,28 @@ import { taskTitle } from '../tasks/taskMeta';
 // What the scan did not take as asks today, folded below Replies: the newest few, then Show all.
 function IgnoredToday({ list }: { list: Ignored[] }) {
   const [all, setAll] = useState(false);
+  const fold = useFold('ignored-today', false);
+  if (!list.length) return null;
   return (
-    <Fold id="ignored-today" title="Ignored today" count={list.length} remember={false}>
-      <div className="as-group ov-queue-group">
-        {(all ? list : list.slice(0, CAP)).map((e) => (
-          <ListRow
-            size="nav"
-            key={e.url}
-            label={e.from}
-            description={e.gist}
-            actions={<IconButton icon="link-external" label="Open" href={safeHref(e.url)} />}
-          />
-        ))}
-        {!all && list.length > CAP && <AskRow title={`Show all ${list.length}`} onClick={() => setAll(true)} />}
-      </div>
-    </Fold>
+    <section>
+      <SectionHeader label="Ignored today" count={list.length} {...fold} />
+      {fold.open && (
+        <div className="ov-fold">
+          <div className="as-group ov-queue-group">
+            {(all ? list : list.slice(0, CAP)).map((e) => (
+              <ListRow
+                size="nav"
+                key={e.url}
+                label={e.from}
+                description={e.gist}
+                actions={<IconButton icon="link-external" label="Open" href={safeHref(e.url)} />}
+              />
+            ))}
+            {!all && list.length > CAP && <AskRow title={`Show all ${list.length}`} onClick={() => setAll(true)} />}
+          </div>
+        </div>
+      )}
+    </section>
   );
 }
 

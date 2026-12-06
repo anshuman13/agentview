@@ -5,14 +5,24 @@ import { parseWhen, stripWhen } from '../data/tasks/engine';
 import type { ItemRow } from '../data/sync';
 import { displayName, meetingState } from '../data/meetings/meetings';
 import { when } from '../tasks/week/time';
-import { Button, IconButton, Menu, MenuItem, MenuSeparator, Pressable, TextField, toast } from '../../ui';
+import {
+  Button,
+  IconButton,
+  Menu,
+  MenuItem,
+  MenuSeparator,
+  Pressable,
+  SectionHeader,
+  TextField,
+  toast,
+} from '../../ui';
 import { Icon } from '../../ui/Icon';
 import { safeHref } from '../../ui/util';
 import { Voice, useDictation } from '../../chat/composer/Voice';
 import { unmadeActions } from '../../../../shared/wiki/noteActions';
 import { shownTitle } from '../../../../shared/util';
 import { clearNotesFocus, copyText, openSeries, setView } from '../view';
-import { Fold } from '../Fold';
+import { useFold } from '../sections';
 import { ActionRow } from './ActionRow';
 import { Series } from './Series';
 import { MeetingNotes } from './MeetingNotes';
@@ -246,6 +256,61 @@ type MoreProps = {
   talkers: number;
 };
 
+// The folded Context group of a meeting: talk time, the series, the whole-series button and who was there.
+function MeetingContext({
+  m,
+  all,
+  prior,
+  family,
+  people,
+  decisions,
+  transcript,
+  talkers,
+}: Pick<MoreProps, 'm' | 'all' | 'prior' | 'family' | 'people' | 'decisions' | 'transcript' | 'talkers'>) {
+  const ctx = useFold('meeting-context');
+  const ctxCount = (talkers ? 1 : 0) + (prior.length ? 1 : 0) + (family.length >= 2 ? 1 : 0) + (people.length ? 1 : 0);
+  if (!ctxCount) return null;
+  return (
+    <section>
+      <SectionHeader label="Context" count={ctxCount} {...ctx} />
+      {ctx.open && (
+        <div className="ov-fold">
+          {transcript?.text && (
+            <TalkTime
+              text={transcript.text}
+              actions={all.filter((r) => r.status !== 'dismissed').length}
+              decisions={decisions.length}
+            />
+          )}
+          <Series m={m} prior={prior} />
+          {family.length >= 2 && (
+            <div className="mt-chips">
+              <Button small title="Open the whole series" onClick={() => openSeries(m)}>
+                {family[0].title} · {family.length}
+              </Button>
+            </div>
+          )}
+          {people.length > 0 && (
+            <div className="mt-people">
+              <span>
+                {people.slice(0, 3).map((p, i) => (
+                  <span key={p}>
+                    {i > 0 && ', '}
+                    <Pressable className="mt-person" onClick={() => setView({ person: p })}>
+                      {displayName(p)}
+                    </Pressable>
+                  </span>
+                ))}
+                {people.length > 3 ? ` and ${people.length - 3} more` : ''}
+              </span>
+            </div>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
 export function MeetingMore({
   m,
   all,
@@ -260,69 +325,67 @@ export function MeetingMore({
   talkers,
 }: MoreProps) {
   const by = (st: string) => all.filter((r) => r.status === st);
+  const unassigned = useFold('meeting-unassigned', false);
+  const othersFold = useFold('meeting-others', false);
+  const notMine = useFold('meeting-not-mine', false);
   return (
     <>
       <AddAction m={m} />
-      <Fold
-        id="meeting-context"
-        title="Context"
-        count={(talkers ? 1 : 0) + (prior.length ? 1 : 0) + (family.length >= 2 ? 1 : 0) + (people.length ? 1 : 0)}
-      >
-        {transcript?.text && (
-          <TalkTime
-            text={transcript.text}
-            actions={all.filter((r) => r.status !== 'dismissed').length}
-            decisions={decisions.length}
-          />
-        )}
-        <Series m={m} prior={prior} />
-        {family.length >= 2 && (
-          <div className="mt-chips">
-            <Button small title="Open the whole series" onClick={() => openSeries(m)}>
-              {family[0].title} · {family.length}
-            </Button>
-          </div>
-        )}
-        {people.length > 0 && (
-          <div className="mt-people">
-            <span>
-              {people.slice(0, 3).map((p, i) => (
-                <span key={p}>
-                  {i > 0 && ', '}
-                  <Pressable className="mt-person" onClick={() => setView({ person: p })}>
-                    {displayName(p)}
-                  </Pressable>
-                </span>
-              ))}
-              {people.length > 3 ? ` and ${people.length - 3} more` : ''}
-            </span>
-          </div>
-        )}
-      </Fold>
+      <MeetingContext
+        m={m}
+        all={all}
+        prior={prior}
+        family={family}
+        people={people}
+        decisions={decisions}
+        transcript={transcript}
+        talkers={talkers}
+      />
 
-      <Fold id="meeting-unassigned" remember={false} title="Unassigned" count={count.unassigned}>
-        <div className="mt-tasks">
-          {by('unassigned').map((r) => (
-            <ActionRow key={r.profile + r.id} row={r} meeting={m} />
-          ))}
-        </div>
-      </Fold>
-      <Fold id="meeting-others" remember={false} title="Others took" count={others.length}>
-        <ul className="mt-others">
-          {others.map((o, i) => (
-            <li key={i}>
-              <b>{o.who}</b> {o.what}
-            </li>
-          ))}
-        </ul>
-      </Fold>
-      <Fold id="meeting-not-mine" remember={false} title="Not mine" count={count.dismissed}>
-        <div className="mt-tasks">
-          {by('dismissed').map((r) => (
-            <ActionRow key={r.profile + r.id} row={r} meeting={m} />
-          ))}
-        </div>
-      </Fold>
+      {count.unassigned > 0 && (
+        <section>
+          <SectionHeader label="Unassigned" count={count.unassigned} {...unassigned} />
+          {unassigned.open && (
+            <div className="ov-fold">
+              <div className="mt-tasks">
+                {by('unassigned').map((r) => (
+                  <ActionRow key={r.profile + r.id} row={r} meeting={m} />
+                ))}
+              </div>
+            </div>
+          )}
+        </section>
+      )}
+      {others.length > 0 && (
+        <section>
+          <SectionHeader label="Others took" count={others.length} {...othersFold} />
+          {othersFold.open && (
+            <div className="ov-fold">
+              <ul className="mt-others">
+                {others.map((o, i) => (
+                  <li key={i}>
+                    <b>{o.who}</b> {o.what}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </section>
+      )}
+      {count.dismissed > 0 && (
+        <section>
+          <SectionHeader label="Not mine" count={count.dismissed} {...notMine} />
+          {notMine.open && (
+            <div className="ov-fold">
+              <div className="mt-tasks">
+                {by('dismissed').map((r) => (
+                  <ActionRow key={r.profile + r.id} row={r} meeting={m} />
+                ))}
+              </div>
+            </div>
+          )}
+        </section>
+      )}
       {state === 'done' && <Transcript key={rowKey(m)} at={rowKey(m)} got={transcript} />}
       <AskBar placeholder="Ask about this meeting" onAsk={(q) => ask(meetingAskText(q, m, all), m.profile)} />
     </>

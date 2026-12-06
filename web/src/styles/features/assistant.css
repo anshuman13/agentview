@@ -276,18 +276,6 @@ button.as-check:hover {
 .ov-unassigned-day {
   flex: none;
 }
-.ov-unassigned-old {
-  border-top: 1px solid var(--border);
-}
-.ov-unassigned-old .sh-label {
-  display: flex;
-  flex-direction: column;
-  white-space: normal;
-}
-.ov-unassigned-meta {
-  font-size: var(--text-small);
-  font-weight: 400;
-}
 .as-ghost {
   position: fixed;
   left: 0;

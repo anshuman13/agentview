@@ -11,7 +11,7 @@ import {
 } from '../data/wiki/wiki';
 import { Button, ListRow, MenuItem, RowList, SectionHeader, sectionCount, ShowAll, toast } from '../../ui';
 import { plural } from '../../ui/util';
-import { Fold } from '../Fold';
+import { useFold } from '../sections';
 import { setView } from '../view';
 import { useClaimEdits } from './useClaimEdits';
 import { REVIEW, shortDate } from './shared';
@@ -169,11 +169,18 @@ function driftRow(title: Map<string, string | null>) {
 
 export function NeedsLook() {
   const { stale, drift, title } = useLook();
+  const fold = useFold('wiki-look');
+  if (!stale.length && !drift.length) return null;
   return (
-    <Fold id="wiki-look" title="Needs a look" count={stale.length + drift.length}>
-      <Rows label="Stale" list={stale} row={staleRow(title)} />
-      <Rows label="Maybe changed" list={drift} row={driftRow(title)} />
-    </Fold>
+    <section>
+      <SectionHeader label="Needs a look" count={stale.length + drift.length} {...fold} />
+      {fold.open && (
+        <div className="ov-fold">
+          <Rows label="Stale" list={stale} row={staleRow(title)} />
+          <Rows label="Maybe changed" list={drift} row={driftRow(title)} />
+        </div>
+      )}
+    </section>
   );
 }
 

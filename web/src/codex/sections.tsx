@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { save, stored } from '../ui/util';
-import { SectionHeader, ShowAll } from '../ui';
+import { ShowAll } from '../ui';
 
 // The header line of an overview card: title, count and an optional control on the right.
 export function SectionHead({
@@ -34,38 +34,15 @@ export function SectionHead({
   );
 }
 
-// A folded group: the header shows the title and count, and open or closed is remembered by id unless remember is false.
-export function Fold({
-  id,
-  title,
-  count,
-  remember = true,
-  action,
-  onOpen,
-  children,
-}: {
-  id: string;
-  title: ReactNode;
-  count?: number;
-  remember?: boolean;
-  action?: ReactNode;
-  onOpen?: () => void;
-  children: ReactNode;
-}) {
+// Open or closed for a folded SectionHeader group, remembered by id unless remember is false.
+export function useFold(id: string, remember = true) {
   const key = `codex.fold.${id}`;
   const [open, setOpen] = useState(() => remember && stored<boolean>(key, false));
-  if (count === 0) return null;
   const toggle = () => {
     if (remember) save(key, !open);
-    if (!open) onOpen?.();
     setOpen(!open);
   };
-  return (
-    <section>
-      <SectionHeader label={title} count={count} open={open} onToggle={toggle} meta={action} />
-      {open && <div className="ov-fold">{children}</div>}
-    </section>
-  );
+  return { open, onToggle: toggle };
 }
 
 const SHOWN = 5;

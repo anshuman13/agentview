@@ -33,7 +33,7 @@ import {
 import { plural, safeHref } from '../../ui/util';
 import { clock } from '../tasks/week/time';
 import { useMinute } from '../tasks/split';
-import { Capped } from '../Fold';
+import { Capped } from '../sections';
 import { openMeeting, setView, useEscapeBack } from '../view';
 import { ActionRow } from './ActionRow';
 import '../../styles/features/meetings.css';

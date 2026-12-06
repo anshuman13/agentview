@@ -4,8 +4,8 @@ import { atTime, statusTime } from '../data/tasks/engine';
 import { rowKey, type ItemRow } from '../data/sync';
 import { live } from '../data/wiki/wiki';
 import { openMeeting } from '../view';
-import { Fold } from '../Fold';
-import { Button, ListRow, Pressable, toast } from '../../ui';
+import { useFold } from '../sections';
+import { Button, ListRow, Pressable, SectionHeader, toast } from '../../ui';
 import { dayLabel } from './week/days';
 import { taskTitle } from './taskMeta';
 import { unassignedGroups, type UnassignedGroup } from '../../../../shared/tasks/unassigned';
@@ -112,6 +112,9 @@ export function UnassignedSection({
 }) {
   const snap = useAssistantData();
   const store = useAssistantStore();
+  const fold = useFold('tasks-unassigned');
+  const oldFold = useFold('tasks-unassigned-old', false);
+  const droppedFold = useFold('tasks-unassigned-dropped', false);
   if (!rows.length && !dropped.length) return null;
   const meetings = live(snap.meetings);
   const byKey = new Map(rows.map((r) => [rowKey(r), r]));
@@ -151,66 +154,66 @@ export function UnassignedSection({
   const old = groups.filter((g) => g.old);
   const oldRows = old.flatMap((g) => g.keys.map((k) => byKey.get(k)!));
   return (
-    <Fold id="tasks-unassigned" title="Unassigned" count={rows.length || undefined}>
-      <div className="mt-tasks" id="tasks-unassigned">
-        {groups.filter((g) => !g.old).map(group)}
-        {old.length > 0 && (
-          <div className="ov-unassigned-old">
-            <Fold
-              id="tasks-unassigned-old"
-              remember={false}
-              count={oldRows.length}
-              title={
-                <>
-                  Older than a week
-                  <span className="ov-unassigned-meta">
-                    {plural(oldRows.length, 'action')} from {plural(old.length, 'meeting')}
-                  </span>
-                </>
-              }
-              action={
-                <Button variant="ghost" small onClick={() => notMineAll(store, oldRows)}>
-                  Not mine for all
-                </Button>
-              }
-            >
-              {old.map(group)}
-            </Fold>
-          </div>
-        )}
-        {dropped.length > 0 && (
-          <div className="ov-unassigned-old">
-            <Fold
-              id="tasks-unassigned-dropped"
-              remember={false}
-              count={dropped.length}
-              title={
-                <>
-                  Dropped after 14 days<span className="ov-unassigned-meta">{dropped.length} this week</span>
-                </>
-              }
-              action={
-                <Button variant="ghost" small onClick={() => restoreAll(store, dropped)}>
-                  Restore all
-                </Button>
-              }
-            >
-              <div className="ov-unassigned">
-                {dropped.map((r) => (
-                  <DroppedRow
-                    key={rowKey(r)}
-                    row={r}
-                    now={now}
-                    meeting={
-                      r.meeting_id ? meetings.find((m) => m.profile === r.profile && m.id === r.meeting_id) : undefined
-                    }
-                  />
-                ))}
-              </div>
-            </Fold>
-          </div>
-        )}
-      </div>
-    </Fold>
+    <section>
+      <SectionHeader label="Unassigned" count={rows.length || undefined} {...fold} />
+      {fold.open && (
+        <div className="ov-fold" id="tasks-unassigned">
+          {groups.some((g) => !g.old) && <div className="mt-tasks">{groups.filter((g) => !g.old).map(group)}</div>}
+          {old.length > 0 && (
+            <section>
+              <SectionHeader
+                label="Older than a week"
+                count={oldRows.length}
+                meta={`${plural(oldRows.length, 'action')} from ${plural(old.length, 'meeting')}`}
+                actions={
+                  <Button variant="ghost" small onClick={() => notMineAll(store, oldRows)}>
+                    Not mine for all
+                  </Button>
+                }
+                {...oldFold}
+              />
+              {oldFold.open && (
+                <div className="ov-fold">
+                  <div className="mt-tasks">{old.map(group)}</div>
+                </div>
+              )}
+            </section>
+          )}
+          {dropped.length > 0 && (
+            <section>
+              <SectionHeader
+                label="Dropped after 14 days"
+                count={dropped.length}
+                meta={`${dropped.length} this week`}
+                actions={
+                  <Button variant="ghost" small onClick={() => restoreAll(store, dropped)}>
+                    Restore all
+                  </Button>
+                }
+                {...droppedFold}
+              />
+              {droppedFold.open && (
+                <div className="ov-fold">
+                  <div className="mt-tasks ov-unassigned">
+                    {dropped.map((r) => (
+                      <DroppedRow
+                        key={rowKey(r)}
+                        row={r}
+                        now={now}
+                        meeting={
+                          r.meeting_id
+                            ? meetings.find((m) => m.profile === r.profile && m.id === r.meeting_id)
+                            : undefined
+                        }
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
+            </section>
+          )}
+        </div>
+      )}
+    </section>
   );
 }
