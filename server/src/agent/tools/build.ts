@@ -30,7 +30,9 @@ export const buildTool = defineTool({
       .optional()
       .describe('Keep going and find more work for the goal until this local time, HH:MM.'),
   },
-  async handler({ request, spec, folder, auto, until }, { cwd, chatId, host }) {
+  async handler({ request, spec, folder, auto, until }, { cwd, chatId, host, unattended }) {
+    // A build chat is not sandboxed, so a job may not open one.
+    if (unattended) return 'An unattended chat cannot start builds.';
     if (!host.startBuild) return 'This chat cannot start builds.';
     const dir = path.resolve(folder ?? cwd);
     const rel = spec ? path.relative(dir, path.resolve(dir, spec)) : '';

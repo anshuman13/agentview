@@ -19,6 +19,22 @@ describe('start_build', () => {
     expect(calls).toEqual([['/repo', '/build auto until 6:30 add dark mode']]);
     expect(out).toContain('new chat (n1)');
   });
+  it('refuses an unattended chat', async () => {
+    let started = false;
+    const out = await callTool(
+      'start_build',
+      { request: 'x' },
+      {
+        ...ctx(async () => {
+          started = true;
+          return 'n';
+        }),
+        unattended: true,
+      },
+    );
+    expect(started).toBe(false);
+    expect(out).toContain('cannot start builds');
+  });
   it('passes the calling chat', async () => {
     let caller: string | null | undefined;
     await callTool(
