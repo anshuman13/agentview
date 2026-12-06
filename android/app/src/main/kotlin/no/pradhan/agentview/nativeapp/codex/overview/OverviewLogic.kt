@@ -51,9 +51,18 @@ data class TodayEntry(
 const val TODAY_SHOWN = 7
 const val OVERDUE_FOLD = 3
 
-// Home Today: the unopened morning brief first, then overdue (three or more fold into one row), then today's meetings not
-// yet ended and open timed tasks in time order, then open date-only tasks in input order, minus what pick names. Past 7
-// rows the last is "N more in Tasks"; undated tasks and recent unassigned meeting actions are only counted, in that order.
+// Meetings not yet ended and timed tasks, in time order.
+private fun timedRows(meetings: List<PlainRow>, tasks: List<PlainRow>, skip: String?, now: Long): List<TodayEntry> {
+    val shown = meetings.filter { it.at != null && it.key != skip && (it.endsAt ?: it.at) > now }
+        .map { Triple("meeting", it.key, it.at!!) }
+    val timed = tasks.filter { hasTime(it.at) }.map { Triple("task", it.key, it.at!!) }
+    return (shown + timed).sortedBy { it.third }.map { TodayEntry(it.first, it.second) }
+}
+
+// Home Today: the unopened morning brief first, then overdue (three or more fold into one row), then today's
+// meetings not yet ended and open timed tasks in time order, then open date-only tasks in input order, minus what
+// pick names. Past 7 rows the last is "N more in Tasks"; undated tasks and recent unassigned meeting actions are
+// only counted, in that order.
 fun todayRows(
     overdue: List<PlainRow>,
     meetings: List<PlainRow>,
@@ -72,19 +81,9 @@ fun todayRows(
     } else {
         late.map { TodayEntry("late", it.key) }
     }
-    val rest = (
-        meetings.filter {
-            it.at != null && it.key != pick.meeting && (it.endsAt ?: it.at) > now
-        }.map { Triple("meeting", it.key, it.at!!) } +
-            tasks.filter { open(it) && hasTime(it.at) && it.key != pick.task }.map { Triple("task", it.key, it.at!!) }
-        )
-        .sortedBy { it.third }.map { TodayEntry(it.first, it.second) }
-    val dateOnly = tasks.filter { open(it) && it.at != null && !hasTime(it.at) && it.key != pick.task }.map {
-        TodayEntry(
-            "task",
-            it.key
-        )
-    }
+    val rest = timedRows(meetings, tasks.filter { open(it) && it.key != pick.task }, pick.meeting, now)
+    val dateOnly = tasks.filter { open(it) && it.at != null && !hasTime(it.at) && it.key != pick.task }
+        .map { TodayEntry("task", it.key) }
     val rows = (if (brief) listOf(TodayEntry("brief")) else emptyList()) + head + rest + dateOnly
     val out = rows.take(TODAY_SHOWN).toMutableList()
     if (rows.size > TODAY_SHOWN) out += TodayEntry("more", count = rows.size - TODAY_SHOWN)
