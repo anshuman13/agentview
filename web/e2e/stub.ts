@@ -21,7 +21,7 @@ const empty = { ...chat, status: 'Idle', earlier: 0, recentFiles: [], events: []
 
 function initMessages(id: string | null, long = false) {
   const base = Date.now() - 60_000;
-  const state = id === 'c3' ? diagram : id === 'c4' ? empty : chat;
+  const state = id === 'c3' ? diagram : id === 'c4' ? empty : long && id === 'c5' ? longChat() : chat;
   return [
     { type: 'init', state: { ...state, events: shift(state.events, base) }, boot: 1 },
     { type: 'live', chats: (long ? longLive() : live).map((c) => ({ ...c, lastActive: Date.now() })) },
@@ -69,6 +69,17 @@ const longLive = () => [
   { ...live[0], id: 'cN', sessionId: 'sN', title: NON_LATIN, running: false, status: 'Idle', pr: 12345 },
   ...live,
 ];
+// ?chat=c5 with av-long: a finished chat of 2000 messages, some with a list and a code block, for the scrolling check.
+const longChat = () => ({
+  ...chat, status: 'Idle', earlier: 0, pending: [], session: { ...chat.session, id: 'c5', running: false },
+  events: Array.from({ length: 2000 }, (_, i) => i % 2
+    ? { id: `a${i}`, kind: 'assistant', streaming: false, at: i * 1000, text: i % 10 === 1
+      ? `Reply ${i}: the export reads the opening hours per store:\n\n- store ${1000 + i}\n- holiday table\n\n\`\`\`ts\nconst hours = await openingHours(store, day);\nif (!hours) return skip(store);\n\`\`\``
+      : `Reply ${i}: checked the warehouse rows for store ${1000 + i}, the counts match after the holiday fix.` }
+    : { id: `u${i}`, kind: 'user', at: i * 1000, text: `Question ${i}: does store ${1000 + i} still drop rows?` }),
+});
+// The Explorer root with av-long: 500 files.
+const longDir = (u: URL) => (u.searchParams.get('path') ? [] : Array.from({ length: 500 }, (_, i) => ({ name: `file-${String(i).padStart(3, '0')}.ts`, dir: false, hidden: false })));
 const longStatus = () => ({
   branch: 'fix-the-nightly-warehouse-export-on-public-holidays', ahead: 1234, behind: 5678, hashes: {},
   files: [
@@ -282,6 +293,7 @@ const GET: Record<string, (u: URL) => unknown> = {
 const LONG: Record<string, (u: URL) => unknown> = {
   '/api/sessions': () => longChats().map((c) => ({ ...c, lastModified: Date.now() - 3_600_000 })),
   '/api/git/status': longStatus,
+  '/api/dir': longDir,
   '/api/finance': () => longHoldings(financePage()),
 };
 

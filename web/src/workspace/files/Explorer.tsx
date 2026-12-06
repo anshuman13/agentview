@@ -9,6 +9,7 @@ import { CopyPathMenu, type MenuPoint } from './CopyPathItems';
 import { OpenEditors } from './OpenEditors';
 import { useFileTree, type Row } from './useFileTree';
 import { FileSearch, searching } from './FileSearch';
+import { RowGap, useRowSlice } from '../../ui/hooks/useRowSlice';
 
 const FolderPicker = lazy(() => import('../../sessions/pickers/FolderPicker').then((m) => ({ default: m.FolderPicker })));
 
@@ -64,6 +65,7 @@ function ExplorerView({ cwd }: { cwd: string }) {
   const here = findHere(useWorkspace(cwd).folders, cwd);
   const treeId = useId();
   const t = useFileTree(cwd, openFile, recent);
+  const slice = useRowSlice(t.tree, t.rows.length);
   const menu = <FilesMenu showHidden={t.showHidden} setShowHidden={t.setShowHidden} nest={t.nest} setNest={t.setNest} refresh={() => t.refresh()} collapseAll={t.collapseAll} />;
 
   return (
@@ -83,10 +85,13 @@ function ExplorerView({ cwd }: { cwd: string }) {
       {picking && <Suspense fallback={null}><FolderPicker onClose={() => setPicking(false)} /></Suspense>}
       <div className="ex-search"><SearchBox value={query} onChange={setQuery} label="Search in files" /></div>
       {searching(query) ? <FileSearch query={query} /> : <div className="ex-tree" ref={t.tree} tabIndex={0} role="tree" aria-label="Files" aria-activedescendant={t.selAt >= 0 ? `${treeId}-${t.selAt}` : undefined} onKeyDown={t.onKey}>
-        {t.rows.map((r, i) => {
+        <RowGap height={slice.before} />
+        {t.rows.slice(slice.from, slice.to).map((r, k) => {
+          const i = slice.from + k;
           const open = (r.dir || !!r.nest) && t.expanded.has(r.path);
           return <TreeRow key={r.path} r={r} id={`${treeId}-${i}`} open={open} loading={r.dir && open && !t.dirs[r.path]} changed={!r.dir && recent.includes(r.path)} selected={r.path === t.sel} onClick={() => { t.setSel(r.path); t.activate(r); t.tree.current?.focus({ preventScroll: true }); }} onToggle={() => t.toggle(r.path)} onMenu={(at) => setCopy({ path: r.path, ...at })} />;
         })}
+        <RowGap height={slice.after} />
       </div>}
       {copy && <CopyPathMenu path={copy.path} cwd={cwd} at={copy} onClose={() => { setCopy(null); t.tree.current?.focus(); }} />}
     </div>

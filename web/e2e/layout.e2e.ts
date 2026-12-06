@@ -468,3 +468,65 @@ test.describe('loading and empty states', () => {
     }
   });
 });
+
+// Long sessions (stub cookie av-long=1): a 2000-message chat and a 500-file Explorer root. Scrolling each to the end and
+// back has at most a few requestAnimationFrame gaps over 50ms, and row windowing keeps the rendered rows bounded.
+const JANK_MS = 50;
+const MAX_JANK = 3;
+const MAX_ROWS = { chat: 400, explorer: 150 };
+
+async function scrollJank(page: Page, selector: string) {
+  return page.evaluate(async (sel) => {
+    const box = document.querySelector(sel) as HTMLElement;
+    const frame = () => new Promise<number>((r) => requestAnimationFrame(r));
+    const gaps: number[] = [];
+    let last = await frame();
+    const tick = async () => { const t = await frame(); gaps.push(t - last); last = t; };
+    const step = Math.max(box.clientHeight / 2, 100);
+    const pass = async (down: boolean) => {
+      for (let i = 0; i < 200; i++) {
+        const before = box.scrollTop;
+        box.scrollTop += down ? step : -step;
+        await tick();
+        if (box.scrollTop === before) break;
+      }
+    };
+    await pass(false);
+    await pass(true);
+    await pass(false);
+    await pass(true);
+    return { jank: gaps.filter((g) => g > 50).map(Math.round), frames: gaps.length };
+  }, selector);
+}
+
+test.describe('long session scrolling', () => {
+  for (const size of [sizes[0], sizes[1], sizes[2]]) {
+    test(`long chat and tree ${size.width}x${size.height}`, async ({ page, context }, info) => {
+      test.skip(info.project.name !== 'webkit', 'WebKit renders what the desktop app shows');
+      await page.setViewportSize(size);
+      await context.addCookies([{ name: 'av-long', value: '1', domain: 'localhost', path: '/' }]);
+      await page.goto('/?chat=c5');
+      await expect(page.locator('.tr').getByText('Reply 1999:', { exact: false })).toBeVisible();
+      const chat = await scrollJank(page, '.tr');
+      const chatRows = await page.locator('.tr-rows > *').count();
+      expect(chatRows, 'chat rows in the DOM').toBeLessThanOrEqual(MAX_ROWS.chat);
+
+      await page.locator('.activitybar [data-view="explorer"]').click();
+      const files = page.getByRole('tree', { name: 'Files' });
+      await expect(files.locator('[data-path="file-000.ts"]')).toBeVisible();
+      const tree = await scrollJank(page, '.ex-tree');
+      await expect(files.locator('[data-path="file-499.ts"]')).toBeVisible();
+      expect(await files.locator('.lr').count(), 'tree rows in the DOM').toBeLessThanOrEqual(MAX_ROWS.explorer);
+      // A keyboard move to a row outside the rendered slice scrolls it back into view.
+      await files.locator('[data-path="file-499.ts"]').click();
+      await files.evaluate((el) => { el.scrollTop = 0; });
+      await expect(files.locator('[data-path="file-499.ts"]')).toHaveCount(0);
+      await page.keyboard.press('ArrowUp');
+      await expect(files.locator('[data-path="file-498.ts"]')).toBeInViewport();
+      if (size.width === 1440) {
+        expect(chat.jank.length, `chat frames over ${JANK_MS}ms: ${chat.jank.join(', ')} of ${chat.frames}`).toBeLessThanOrEqual(MAX_JANK);
+        expect(tree.jank.length, `tree frames over ${JANK_MS}ms: ${tree.jank.join(', ')} of ${tree.frames}`).toBeLessThanOrEqual(MAX_JANK);
+      }
+    });
+  }
+});

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { setUi } from '../../app/store';
 import { listDir } from '../fileApi';
 import { save, stored } from '../../ui/util';
+import { rowHeight } from '../../ui/hooks/useRowSlice';
 
 export type Entry = { name: string; dir: boolean; hidden: boolean };
 export type Row = Entry & { path: string; depth: number; nest?: boolean };
@@ -89,7 +90,12 @@ export function useFileTree(cwd: string, openFile: string | null, recent: string
     if (el) {
       el.scrollIntoView({ block: 'nearest' });
       reveal.current = null;
+      return;
     }
+    // A row outside the rendered slice: scroll it into the middle so the slice renders it, then reveal it next render.
+    const box = tree.current;
+    const i = rows.findIndex((r) => r.path === reveal.current);
+    if (box && i >= 0) box.scrollTop = i * rowHeight(box) - box.clientHeight / 2;
   });
 
   const toggle = (p: string) =>
