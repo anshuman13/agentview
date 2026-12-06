@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -81,7 +80,6 @@ import no.pradhan.agentview.nativeapp.sessions.newChatChoices
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.Chip
 import no.pradhan.agentview.nativeapp.ui.Fab
 import no.pradhan.agentview.nativeapp.ui.Group
 import no.pradhan.agentview.nativeapp.ui.IconBtn
@@ -288,7 +286,7 @@ fun CodexScreen(hub: Hub) {
 
     val titles = remember(st.meetings) { meetingTitles(st.meetings) }
     CompositionLocalProvider(LocalMeetingTitles provides titles) {
-        SideDrawer(drawerState, { ListsDrawer(hub, nav.page, filterKey, go) }, Modifier.clipToBounds()) {
+        SideDrawer(drawerState, { ListsDrawer(nav.page, go) }, Modifier.clipToBounds()) {
             Box(Modifier.fillMaxSize().background(av.bg)) {
                 Column(Modifier.align(Alignment.TopCenter).widthIn(max = Tokens.pageMax).fillMaxSize()) {
                     CodexHeader(hub, st, nav, profile, filterKey, now) { scope.launch { drawerState.openWithMotion() } }
@@ -349,33 +347,65 @@ private fun CodexHeader(
         back = if (nav.sub) nav::back else null,
         onMenu = if (nav.sub) null else onMenu,
         profileLabel = filterKey.takeIf { it != "all" && !nav.sub }?.let { profileLabel(it) },
-        onSearch = if (nav.route == null && page == Tasks) { { nav.searching = true } } else null,
+        onSearch = when {
+            nav.route == null && page == Tasks -> { { nav.searching = true } }
+            nav.route == null && page == Overview -> { { nav.go(Search) } }
+            else -> null
+        },
         onDisplay = if (nav.route == null && page == Board) { { nav.boardDisplay = true } } else null,
-        menu = if (nav.route == null && page is Extra && page.root == "meetings") {
-            { close ->
-                val toggle = { nav.decisions = !nav.decisions }
-                ExtraMenu(page.key, hub, profile, now, nav.decisions, toggle, nav::push, close)
-            }
-        } else if (nav.route == null && page == Tasks && !nav.searching) {
-            { close ->
-                if (nav.board) {
-                    MenuItem("List view", "list-unordered", {
-                        close()
-                        nav.setBoard(false)
-                    })
-                } else {
-                    MenuItem("Board view", "project", {
-                        close()
-                        nav.setBoard(true)
-                    })
-                }
-            }
-        } else {
-            null
+        menu = withShow(hub, filterKey, nav.route == null && !nav.sub && page != Search && !nav.searching) {
+            pageMenu(hub, nav, profile, now)
         },
         greeting = extra == null && page == Overview,
         area = page.key.takeIf { nav.route == null },
     )
+}
+
+// The page's own More items, then the Show filter as one item that moves to the next of All, Work, Personal.
+private fun withShow(
+    hub: Hub,
+    filterKey: String,
+    root: Boolean,
+    own: () -> (@Composable (() -> Unit) -> Unit)?
+): (@Composable (() -> Unit) -> Unit)? {
+    val items = own()
+    if (!root) return items
+    return { close ->
+        items?.invoke(close)
+        val next = SHOW_FILTERS[(SHOW_FILTERS.indexOf(filterKey) + 1) % SHOW_FILTERS.size]
+        MenuItem("Show: ${if (filterKey == "all") "All" else profileLabel(filterKey)}", "filter", {
+            close()
+            hub.setCodexFilter(next)
+        })
+    }
+}
+
+private val SHOW_FILTERS = listOf("all", WORK, PERSONAL)
+
+private fun pageMenu(hub: Hub, nav: CodexNav, profile: String?, now: Long): (@Composable (() -> Unit) -> Unit)? {
+    val page = nav.page
+    return if (nav.route == null && page is Extra && page.root == "meetings") {
+        { close ->
+            val toggle = { nav.decisions = !nav.decisions }
+            ExtraMenu(page.key, hub, profile, now, nav.decisions, toggle, nav::push, close)
+        }
+    } else if (nav.route == null && page == Tasks && !nav.searching) {
+        { close ->
+            if (nav.board) {
+                MenuItem("List view", "list-unordered", {
+                    close()
+                    nav.setBoard(false)
+                })
+            } else {
+                MenuItem("Board view", "project", {
+                    close()
+                    nav.setBoard(true)
+                })
+            }
+        }
+    } else {
+        null
+    }
 }
 
 private val DRAWER_ROWS = listOf(
@@ -389,12 +419,7 @@ private val DRAWER_ROWS = listOf(
 )
 
 @Composable
-private fun ListsDrawer(
-    hub: Hub,
-    page: CodexPage,
-    filterKey: String,
-    go: (CodexPage) -> Unit
-) {
+private fun ListsDrawer(page: CodexPage, go: (CodexPage) -> Unit) {
     Column(
         Modifier.fillMaxSize().padding(vertical = Tokens.sp8),
         verticalArrangement = Arrangement.spacedBy(Tokens.sp1)
@@ -405,7 +430,7 @@ private fun ListsDrawer(
             color = av.fg,
             modifier = Modifier.padding(horizontal = Tokens.sp4 + Tokens.listPad, vertical = Tokens.sp4)
         )
-        DRAWER_ROWS.forEach { (id, label, icon) ->
+        DRAWER_ROWS.filter { it.first != Search }.forEach { (id, label, icon) ->
             if (id == Board) {
                 Text(
                     "Planning",
@@ -428,14 +453,6 @@ private fun ListsDrawer(
                 modifier = Modifier.padding(horizontal = Tokens.sp4).clip(RoundedCornerShape(Tokens.radius)),
                 onClick = { go(id) },
             )
-        }
-        Spacer(Modifier.weight(1f))
-        Row(Modifier.padding(horizontal = Tokens.listPad), horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-            listOf(
-                "all" to "All",
-                WORK to "Work",
-                PERSONAL to "Personal"
-            ).forEach { (k, label) -> Chip(label, { hub.setCodexFilter(k) }, on = filterKey == k) }
         }
     }
 }
@@ -668,7 +685,7 @@ private fun CodexTopBar(
         icon = icon,
         hue = area?.let { areaHue(it, av) }
     ) {
-        if (onSearch != null) IconBtn("search", "Search tasks", onSearch)
+        if (onSearch != null) IconBtn("search", if (area == Tasks.key) "Search tasks" else "Search", onSearch)
         if (onDisplay != null) IconBtn("settings", "Display", onDisplay)
         if (menu != null) MoreButton { close -> menu(close) }
     }
