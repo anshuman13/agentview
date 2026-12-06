@@ -25,6 +25,7 @@ test('tooltips sit beside their trigger', async ({ page }) => {
     r.fulfill({ json: { hasKey: true, maskedKey: 'sk-...4f2a', default: 'sonnet', models: {} } }),
   );
   await page.goto('/?page=settings');
+  await page.getByRole('button', { name: 'Models', exact: true }).click();
   const row = page.getByText('OpenRouter', { exact: true }).first();
   await row.scrollIntoViewIfNeeded();
   expect(await row.getAttribute('title')).toBeNull();
@@ -40,8 +41,8 @@ test('tooltips sit beside their trigger', async ({ page }) => {
 // SegmentedControl, and the info tooltip sits beside its button.
 test('Settings > Models rows share one look and New chats is a SegmentedControl', async ({ page }) => {
   await screens['settings-models'](page);
-  const group = page.locator('.st-group').filter({ has: page.getByText('OpenRouter', { exact: true }) });
-  const look = await group.locator('.fr').evaluateAll((rows) =>
+  const group = page.getByRole('region', { name: 'Models' });
+  const look = await group.locator('.sr').evaluateAll((rows) =>
     rows.map((r) => {
       const c = getComputedStyle(r);
       return [c.backgroundColor, c.borderTopWidth, c.borderBottomWidth, c.boxShadow].join(' ');
@@ -52,7 +53,7 @@ test('Settings > Models rows share one look and New chats is a SegmentedControl'
   const chats = page.getByRole('radiogroup', { name: 'New chats' });
   await expect(chats.getByRole('radio')).toHaveCount(3);
   await expect(chats.getByRole('radio', { name: 'Claude' })).toHaveAttribute('aria-checked', 'true');
-  await group.locator('.sh').hover();
+  await group.locator('.st-back').hover();
   await besideTrigger(page, page.getByRole('button', { name: 'About models' }));
 });
 
@@ -272,23 +273,20 @@ test('Explorer rows are 22px, the icon sits 6px before the name and test files n
   await expect(files.locator('[data-path="server/src/session/build.test.ts"]')).toHaveAttribute('aria-level', '5');
 });
 
-// Settings and MCP put the title, section headers and row labels on one left edge. Usage puts its title and content on
+// Settings and MCP each put the title and row labels on one left edge. Usage puts its title and content on
 // Travel's and Finance's edge (--list-pad), and its axis names the month.
-test('Settings and MCP share one edge, Usage the page edge', async ({ page }) => {
+test('Settings and MCP keep one edge each, Usage the page edge', async ({ page }) => {
   const left = async (l: Locator) => Math.round((await l.first().boundingBox())?.x);
   await screens.travel(page);
   const pageEdge = await left(page.locator('.page .ph-title'));
   await screens.usage(page);
   expect(await left(page.locator('.page .ph-title'))).toBe(pageEdge);
   expect(await left(page.locator('.usage-pick'))).toBe(pageEdge);
-  expect(await left(page.locator('.usage-limit-label'))).toBe(pageEdge);
   await expect(page.locator('.usage-axis').first()).toHaveText(/\d+ [A-Z][a-z]{2}.*\d+ [A-Z][a-z]{2}/);
   await screens.settings(page);
-  const edge = await left(page.locator('.page .ph-title'));
-  expect(await left(page.locator('.st-group .sh-head'))).toBe(edge);
-  expect(await left(page.locator('.fr-label'))).toBe(edge);
+  expect(await left(page.locator('.sr-label'))).toBe(await left(page.locator('.page .ph-title')));
   await screens.mcp(page);
-  expect(await left(page.locator('.mcp-bar h2'))).toBe(edge);
+  const edge = await left(page.locator('.mcp-bar h2'));
   expect(await left(page.locator('.mcp-tr:not(.mcp-th) .c-name'))).toBe(edge);
 });
 

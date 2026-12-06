@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Dialog, Button, IconButton, FormRow, SectionHeader, SegmentedControl, TextField } from '../../../ui';
+import { Dialog, Button, IconButton, SegmentedControl, SettingsRow, TextField } from '../../../ui';
 import type { Provider } from '../../../../../shared/protocol';
 import {
   MODEL_SLOTS,
@@ -9,12 +9,13 @@ import {
 } from '../../../../../shared/workspace/openrouter';
 import { appSettings, loadAppSettings } from '../../appSettings';
 import { notice } from '../../store';
+import { GroupHead } from './GroupHead';
 import { fetchOpenRouter, saveDefaultProvider, saveOpenRouter } from './modelsApi';
 
 const NAME: Record<ModelSlot, string> = { opus: 'Opus', sonnet: 'Sonnet', haiku: 'Haiku', fable: 'Fable' };
 const SLOT_OPTIONS = MODEL_SLOTS.map((s) => ({ value: s, label: NAME[s] }));
 
-export function ModelsSettings() {
+export function ModelsSettings({ onBack }: { onBack: () => void }) {
   const [view, setView] = useState<OpenRouterView | null>(null);
   const [key, setKey] = useState('');
   const [models, setModels] = useState<OpenRouterModels>({});
@@ -79,9 +80,9 @@ export function ModelsSettings() {
           onChange={(e) => setModels({ ...models, [s]: e.target.value })}
         />
       ))}
-      <FormRow label="Default model">
+      <SettingsRow label="Default model">
         <SegmentedControl label="Default model" options={SLOT_OPTIONS} value={main} onChange={setMain} />
-      </FormRow>
+      </SettingsRow>
       <div className="st-actions">
         <Button onClick={close}>Cancel</Button>
         <Button variant="primary" loading={busy} onClick={save}>
@@ -92,12 +93,13 @@ export function ModelsSettings() {
   );
   const choices = enabled.map((p) => ({ value: p.id, label: p.label }));
   return (
-    <section className="st-group">
-      <SectionHeader
-        label="Models"
+    <section className="st-group" aria-label="Models">
+      <GroupHead
+        title="Models"
+        onBack={onBack}
         actions={<IconButton icon="info" label="About models" onClick={() => setInfo(true)} />}
       />
-      <FormRow label="OpenRouter" hint={value}>
+      <SettingsRow label="OpenRouter" hint={value}>
         <Button
           small
           aria-expanded={open}
@@ -106,15 +108,15 @@ export function ModelsSettings() {
         >
           {open ? 'Close' : 'Edit'}
         </Button>
-      </FormRow>
+      </SettingsRow>
       {open && form}
-      {codex && <FormRow label="Codex" hint={codex.enabled ? 'Logged in' : codex.note} />}
+      {codex && <SettingsRow label="Codex" hint={codex.enabled ? 'Logged in' : codex.note} />}
       {enabled.length > 1 && current ? (
-        <FormRow label="New chats">
+        <SettingsRow label="New chats">
           <SegmentedControl label="New chats" options={choices} value={current} onChange={(id) => void pick(id)} />
-        </FormRow>
+        </SettingsRow>
       ) : (
-        enabled[0] && <FormRow label="New chats" value={enabled[0].label} />
+        enabled[0] && <SettingsRow label="New chats" value={enabled[0].label} />
       )}
       {info && (
         <Dialog

@@ -39,7 +39,7 @@ const realStore = await import('./store');
 vi.mock('./store', () => ({ ...realStore, useStore: (select: (s: unknown) => unknown) => select(store) }));
 
 const { RailHead } = await import('../sessions/brief/RailHead');
-const { PrivacyGroup } = await import('./shell/settings/Settings');
+const { AboutGroup, PrivacyGroup } = await import('./shell/settings/Settings');
 const realSketches = await import('../workspace/docs/useSketches');
 vi.mock('../workspace/docs/useSketches', () => ({
   ...realSketches,
@@ -118,16 +118,16 @@ describe('page smoke', () => {
     expect(html).toContain('Content-Security-Policy');
   });
 
-  it('Settings shows Privacy with the Feature use row while analytics are on or a feature is hidden', () => {
-    const group = (on: boolean, anyHidden = false) =>
-      renderToStaticMarkup(
-        <PrivacyGroup on={on} anyHidden={anyHidden} onToggle={() => {}} onOpen={() => {}} onInfo={() => {}} />,
-      );
-    expect(group(false)).toContain('Privacy');
-    expect(group(false)).not.toContain('checked=""');
-    expect(group(false)).not.toContain('Feature use');
-    expect(group(true)).toContain('checked=""');
-    expect(group(true)).toContain('Feature use');
-    expect(group(false, true)).toContain('Feature use');
+  it('Settings Privacy holds the analytics switch, About the Feature use row while it has counts', () => {
+    const noop = () => undefined;
+    const privacy = (on: boolean) =>
+      renderToStaticMarkup(<PrivacyGroup on={on} onToggle={noop} onInfo={noop} onBack={noop} />);
+    expect(privacy(false)).toContain('Feature analytics');
+    expect(privacy(false)).not.toContain('checked=""');
+    expect(privacy(true)).toContain('checked=""');
+    const about = (featureUse: boolean) =>
+      renderToStaticMarkup(<AboutGroup featureUse={featureUse} onFeatureUse={noop} onBack={noop} />);
+    expect(about(false)).not.toContain('Feature use');
+    expect(about(true)).toContain('Feature use');
   });
 });

@@ -5,9 +5,8 @@ import {
   Dialog,
   Button,
   IconButton,
-  FormRow,
-  SectionHeader,
   SegmentedControl,
+  SettingsRow,
   Switch,
   TextField,
 } from '../../../ui';
@@ -20,6 +19,7 @@ import { notice } from '../../store';
 import { hubDebug } from '../../runtime/hubDebug';
 import { THEME_NAMES, useTheme, type Theme } from '../../theme';
 import { FeatureUseSheet } from './FeatureUseSheet';
+import { GroupHead } from './GroupHead';
 import { ModelsSettings } from './ModelsSettings';
 import { VIEWS } from '../ActivityBar';
 import { TRANSCRIPT_VIEWS } from '../../../chat/transcript/rows/steps';
@@ -38,44 +38,34 @@ const tauriAppVersion = async () => {
   return invoke ? String(await invoke('plugin:app|version')) : '';
 };
 
+const GROUPS = ['Appearance', 'Models', 'Activity bar', 'Privacy', 'Tools', 'About'] as const;
+type Group = (typeof GROUPS)[number];
+type Back = { onBack: () => void };
+
 export function PrivacyGroup({
   on,
-  anyHidden,
   onToggle,
-  onOpen,
   onInfo,
-}: {
-  on: boolean;
-  anyHidden: boolean;
-  onToggle: () => void;
-  onOpen: () => void;
-  onInfo: () => void;
-}) {
+  onBack,
+}: Back & { on: boolean; onToggle: () => void; onInfo: () => void }) {
   return (
-    <section className="st-group">
-      <SectionHeader
-        label="Privacy"
+    <section className="st-group" aria-label="Privacy">
+      <GroupHead
+        title="Privacy"
+        onBack={onBack}
         actions={<IconButton icon="info" label="About feature analytics" onClick={onInfo} />}
       />
-      <FormRow label="Feature analytics">
+      <SettingsRow label="Feature analytics" hint="Counts stay on this Mac">
         <Switch size="sm" aria-label="Feature analytics" checked={on} onChange={onToggle} />
-      </FormRow>
-      {(on || anyHidden) && (
-        <FormRow label="Feature use">
-          <Button small onClick={onOpen}>
-            Show
-          </Button>
-        </FormRow>
-      )}
+      </SettingsRow>
     </section>
   );
 }
 
-function PrivacySettings() {
+function PrivacySettings({ onBack }: Back) {
   const on = appSettings.use((s) => s.featureUse);
-  const anyHidden = appSettings.use((s) => s.hiddenFeatures.length > 0);
   const [ask, setAsk] = useState<ConfirmRequest | null>(null);
-  const [sheet, setSheet] = useState<'use' | 'info' | null>(null);
+  const [info, setInfo] = useState(false);
   const save = (featureUse: boolean) =>
     saveFeatureUse(featureUse).then(
       (r) => appSettings.patch({ featureUse: r.featureUse ?? false }),
@@ -92,21 +82,14 @@ function PrivacySettings() {
       : void save(true);
   return (
     <>
-      <PrivacyGroup
-        on={on}
-        anyHidden={anyHidden}
-        onToggle={toggle}
-        onOpen={() => setSheet('use')}
-        onInfo={() => setSheet('info')}
-      />
+      <PrivacyGroup on={on} onToggle={toggle} onInfo={() => setInfo(true)} onBack={onBack} />
       {ask && <Confirm {...ask} onClose={() => setAsk(null)} />}
-      {sheet === 'use' && <FeatureUseSheet onClose={() => setSheet(null)} />}
-      {sheet === 'info' && (
+      {info && (
         <Dialog
           size="sm"
           title="Feature analytics"
           detail="Counts per feature per day, kept on this Mac for 90 days, never sent anywhere."
-          onClose={() => setSheet(null)}
+          onClose={() => setInfo(false)}
           actions={(done) => <Button onClick={done}>Close</Button>}
         />
       )}
@@ -135,7 +118,7 @@ function MacNameRow() {
     );
   };
   return (
-    <FormRow label="Mac name" hint="Shown instead of the hostname">
+    <SettingsRow label="Mac name" hint="Shown instead of the hostname">
       <TextField
         size="sm"
         className="st-name"
@@ -147,24 +130,24 @@ function MacNameRow() {
         onBlur={save}
         onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
       />
-    </FormRow>
+    </SettingsRow>
   );
 }
 
-function ActivityBarSettings() {
+function ActivityBarSettings({ onBack }: Back) {
   const hidden = hiddenViews.use();
   return (
-    <section className="st-group">
-      <SectionHeader label="Activity bar" />
+    <section className="st-group" aria-label="Activity bar">
+      <GroupHead title="Activity bar" onBack={onBack} />
       {VIEWS.filter((v) => canHideView(v.id)).map((v) => (
-        <FormRow key={v.id} label={v.title}>
+        <SettingsRow key={v.id} label={v.title}>
           <Switch
             size="sm"
             aria-label={`Show ${v.title}`}
             checked={!hidden.includes(v.id)}
             onChange={() => toggleHiddenView(v.id)}
           />
-        </FormRow>
+        </SettingsRow>
       ))}
     </section>
   );
@@ -178,73 +161,105 @@ const WIDTH_OPTIONS = TRANSCRIPT_WIDTHS.map((w) => ({ value: w, label: w === 'wi
 const SIZE_OPTIONS = CODE_FONT_SIZES.map((px) => ({ value: String(px), label: String(px) }));
 const THEME_OPTIONS = (Object.keys(THEME_NAMES) as Theme[]).map((t) => ({ value: t, label: THEME_NAMES[t] }));
 
-function AppearanceSettings() {
+function AppearanceSettings({ onBack }: Back) {
   const [theme, toggleTheme] = useTheme();
   const view = transcriptView.use();
   const width = transcriptWidth.use();
   const size = codeFontSize.use();
   return (
-    <section className="st-group">
-      <SectionHeader label="Appearance" />
-      <FormRow label="Theme">
+    <section className="st-group" aria-label="Appearance">
+      <GroupHead title="Appearance" onBack={onBack} />
+      <SettingsRow label="Theme">
         <SegmentedControl
           label="Theme"
           options={THEME_OPTIONS}
           value={theme}
           onChange={(t) => t !== theme && toggleTheme()}
         />
-      </FormRow>
-      <FormRow label="Transcript view">
+      </SettingsRow>
+      <SettingsRow label="Transcript view">
         <SegmentedControl label="Transcript view" options={VIEW_OPTIONS} value={view} onChange={setTranscriptView} />
-      </FormRow>
-      <FormRow label="Transcript width">
+      </SettingsRow>
+      <SettingsRow label="Transcript width">
         <SegmentedControl
           label="Transcript width"
           options={WIDTH_OPTIONS}
           value={width}
           onChange={setTranscriptWidth}
         />
-      </FormRow>
-      <FormRow label="Code font size" hint="13 is the default">
+      </SettingsRow>
+      <SettingsRow label="Code font size" hint="13 is the default">
         <SegmentedControl
           label="Code font size"
           options={SIZE_OPTIONS}
           value={String(size)}
           onChange={(px) => setCodeFontSize(Number(px))}
         />
-      </FormRow>
+      </SettingsRow>
     </section>
   );
 }
 
+function ToolsSettings({ onBack }: Back) {
+  return (
+    <section className="st-group" aria-label="Tools">
+      <GroupHead title="Tools" onBack={onBack} />
+      <SettingsRow label="MCP servers" onClick={() => command('page:mcp')} />
+    </section>
+  );
+}
+
+// Things set once or only read: versions, the Mac's name, the design gallery and the feature use counts.
+export function AboutGroup({
+  showDesign,
+  phoneVersion,
+  featureUse,
+  onFeatureUse,
+  onBack,
+}: Back & { showDesign?: boolean; phoneVersion?: string; featureUse: boolean; onFeatureUse: () => void }) {
+  return (
+    <section className="st-group" aria-label="About">
+      <GroupHead title="About" onBack={onBack} />
+      <SettingsRow label="App version" value={versionText()} />
+      {phoneVersion && <SettingsRow label="Desktop app" value={phoneVersion} />}
+      <MacNameRow />
+      {featureUse && <SettingsRow label="Feature use" onClick={onFeatureUse} />}
+      {showDesign && (
+        <SettingsRow label="Design" hint="Primitives and states" onClick={() => location.assign('/design')} />
+      )}
+    </section>
+  );
+}
+
+function AboutSettings(props: Back & { showDesign?: boolean; phoneVersion?: string }) {
+  const featureUse = appSettings.use((s) => s.featureUse || s.hiddenFeatures.length > 0);
+  const [sheet, setSheet] = useState(false);
+  return (
+    <>
+      <AboutGroup {...props} featureUse={featureUse} onFeatureUse={() => setSheet(true)} />
+      {sheet && <FeatureUseSheet onClose={() => setSheet(false)} />}
+    </>
+  );
+}
+
 export function SettingsView({ showDesign, phoneVersion }: { showDesign?: boolean; phoneVersion?: string }) {
+  const [group, setGroup] = useState<Group | null>(null);
+  const onBack = () => setGroup(null);
   return (
     <div className="st-page">
-      <section className="st-group">
-        <SectionHeader label="About" />
-        <FormRow label="App version" value={versionText()} />
-        <MacNameRow />
-        {phoneVersion && <FormRow label="Desktop app" value={phoneVersion} />}
-        {showDesign && (
-          <FormRow label="Design" hint="Primitives and states">
-            <Button small onClick={() => location.assign('/design')}>
-              Open
-            </Button>
-          </FormRow>
-        )}
-      </section>
-      <AppearanceSettings />
-      <ActivityBarSettings />
-      <section className="st-group">
-        <SectionHeader label="Tools" />
-        <FormRow label="MCP servers">
-          <Button small onClick={() => command('page:mcp')}>
-            Open
-          </Button>
-        </FormRow>
-      </section>
-      <ModelsSettings />
-      <PrivacySettings />
+      {group === null && (
+        <section className="st-group" aria-label="Settings groups">
+          {GROUPS.map((g) => (
+            <SettingsRow key={g} label={g} onClick={() => setGroup(g)} />
+          ))}
+        </section>
+      )}
+      {group === 'Appearance' && <AppearanceSettings onBack={onBack} />}
+      {group === 'Models' && <ModelsSettings onBack={onBack} />}
+      {group === 'Activity bar' && <ActivityBarSettings onBack={onBack} />}
+      {group === 'Privacy' && <PrivacySettings onBack={onBack} />}
+      {group === 'Tools' && <ToolsSettings onBack={onBack} />}
+      {group === 'About' && <AboutSettings onBack={onBack} showDesign={showDesign} phoneVersion={phoneVersion} />}
     </div>
   );
 }

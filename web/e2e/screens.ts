@@ -474,11 +474,22 @@ export const screens: Record<string, (page: Page) => Promise<void>> = {
   settings: async (page) => {
     await settingsData(page);
     await page.goto('/?page=settings');
+    await expect(page.getByRole('button', { name: 'Appearance', exact: true })).toBeVisible();
+  },
+  'settings-appearance': async (page) => {
+    await screens.settings(page);
+    await page.getByRole('button', { name: 'Appearance', exact: true }).click();
     await expect(page.getByRole('radiogroup', { name: 'Theme' })).toBeVisible();
+  },
+  'settings-about': async (page) => {
+    await screens.settings(page);
+    await page.getByRole('button', { name: 'About', exact: true }).click();
+    await expect(page.getByRole('textbox', { name: 'Mac name' })).toBeVisible();
   },
   'settings-models': async (page) => {
     await settingsData(page);
     await page.goto('/?page=settings');
+    await page.getByRole('button', { name: 'Models', exact: true }).click();
     const models = page.getByText('OpenRouter', { exact: true }).first();
     await models.scrollIntoViewIfNeeded();
     await expect(page.getByRole('radiogroup', { name: 'New chats' })).toBeVisible();

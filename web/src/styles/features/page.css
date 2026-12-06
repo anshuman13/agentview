@@ -49,10 +49,21 @@
 :is(.page-finance, .page-travel, .page-deploy, .page-sketches) .mt-page .sh {
   --pane-inset: 0;
 }
+:is(.page-finance, .page-travel) .mt-page .ui-group {
+  --pane-inset: var(--list-pad);
+}
 :is(.page-finance, .page-travel) .mt-page .ui-group,
 .page-deploy .mt-page .as-group {
   margin-inline: calc(-1 * var(--pane-inset));
 }
+/* Settings rows sit on the 16px list edge (--list-pad), the title too. */
+.page-settings {
+  --pane-inset: var(--list-pad);
+}
+.page-settings .ph {
+  padding-inline: var(--list-pad);
+}
+
 /* Usage: the title and the body sit on the same 16px left edge (--list-pad) as Finance and Travel; section headers
    sit on that edge. */
 .page-usage {
@@ -72,7 +83,7 @@
   padding-left: var(--space-12);
   border-left: 1px solid var(--border);
 }
-.st-form .fr {
+.st-form .sr {
   --pane-inset: 0;
 }
 .st-actions {
@@ -245,6 +256,17 @@
   width: var(--w);
   height: var(--h);
   transform: scale(var(--scale));
+}
+.st-back {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-height: var(--h-nav);
+  padding: 0 var(--pane-inset);
+  font-weight: 600;
+}
+.st-back-title {
+  flex: 1;
 }
 .st-name {
   flex: none;

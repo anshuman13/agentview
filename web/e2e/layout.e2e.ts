@@ -218,7 +218,7 @@ test.describe('fixed cases at 1440x900', () => {
   });
   test('saving a Mac name renames the status bar', async ({ page }) => {
     let label = '';
-    await screens.settings(page);
+    await screens['settings-about'](page);
     await page.route('**/api/settings', async (r) => {
       if (r.request().method() === 'POST') label = (r.request().postDataJSON() as { macLabel: string }).macLabel;
       await r.fulfill({ json: { deploy: false, accountLabels: {}, macLabel: label } });
@@ -708,5 +708,21 @@ test.describe('screens', () => {
       await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
       expect(await lowContrast(page), 'dark').toEqual([]);
     });
+  }
+});
+
+// One row on Finance, Travel, Usage and Settings: an --h-nav row (48 at most), its label --list-pad in from the row's
+// edge and at most one meta line.
+test('Finance, Travel, Usage and Settings rows share one shape', async ({ page }) => {
+  for (const name of ['finance', 'travel', 'usage', 'settings'] as const) {
+    await screens[name](page);
+    const row = page.locator('.sr-nav').first();
+    const box = await row.boundingBox();
+    const label = await row.locator('.sr-label').boundingBox();
+    if (!box || !label) throw new Error(`${name}: no row`);
+    expect(box.height, name).toBeGreaterThanOrEqual(28);
+    expect(box.height, name).toBeLessThanOrEqual(48);
+    expect(Math.round(label.x - box.x), name).toBe(16);
+    expect(await row.locator('.sr-hint').count(), name).toBeLessThanOrEqual(1);
   }
 });
