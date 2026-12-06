@@ -115,7 +115,9 @@ export function appUpdater(over: Partial<AppDeps> = {}) {
   // Builds the desktop app at low priority and replaces the installed copy; one build at a time.
   function build() {
     building ??= (async () => {
-      const script = `bun run --cwd app build && rm -rf "${d.app}" && cp -R app/src-tauri/target/release/bundle/macos/AgentView.app "${d.app}"`;
+      // The new app is copied beside the installed one first, so a failed copy leaves the old app in place.
+      const next = `${d.app}.new`;
+      const script = `bun run --cwd app build && rm -rf "${next}" && cp -R app/src-tauri/target/release/bundle/macos/AgentView.app "${next}" && rm -rf "${d.app}" && mv "${next}" "${d.app}"`;
       const head = (await d.run(['git', 'rev-parse', 'HEAD'])).trim();
       const ok =
         (await d.spawn(['nice', '-n', '15', 'sh', '-c', script], {

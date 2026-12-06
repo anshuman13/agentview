@@ -128,4 +128,17 @@ describe('appUpdater', () => {
     expect(await done).toBe(false);
     expect(t.notes).toEqual(['Desktop app build failed, see ~/.agentview/app-update.log.']);
   });
+
+  it('copies the new app beside the installed one before it replaces it', async () => {
+    const t = setup('web/a.ts\n');
+    void appUpdater(t.deps).build();
+    await Bun.sleep(0);
+    const script = t.spawns[0].cmd[5];
+    expect(
+      script.indexOf(`cp -R app/src-tauri/target/release/bundle/macos/AgentView.app "${t.deps.app}.new"`),
+    ).toBeGreaterThan(0);
+    expect(script.indexOf(`cp -R`)).toBeLessThan(script.indexOf(`rm -rf "${t.deps.app}" `));
+    expect(script).toEndWith(`mv "${t.deps.app}.new" "${t.deps.app}"`);
+    t.finish(0);
+  });
 });
