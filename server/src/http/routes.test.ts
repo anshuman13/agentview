@@ -439,6 +439,19 @@ describe('routes', () => {
     logged.mockRestore();
   });
 
+  it('logs a client error as one line with its message and first stack line', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const body = JSON.stringify({
+      message: 'x is undefined',
+      stack: 'TypeError: x\n    at Foo (a.js:1:2)\n    at Bar',
+    });
+    expect((await call('POST', '/api/client-error', body)).code).toBe(200);
+    const lines = logged.mock.calls.map((c) => String(c[0]));
+    logged.mockRestore();
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatch(/\[client\] x is undefined at Foo \(a\.js:1:2\)$/);
+  });
+
   it('answers 400 with the field when a body fails its schema', async () => {
     const r = await call('POST', '/api/travel/check', '{"trip":"t","id":1,"done":true}');
     expect(r.code).toBe(400);

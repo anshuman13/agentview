@@ -1,5 +1,6 @@
 import { Component, type ReactNode } from 'react';
 import { view } from '../store/view';
+import { reportClientError } from '../api';
 import { Button, EmptyState } from '../../ui';
 
 // A crash shows a way back instead of a blank page, and stays inside the part that crashed. With retry, the part renders again
@@ -8,6 +9,9 @@ export class Guard extends Component<{ children: ReactNode; retry?: boolean }, {
   state = { error: null };
   static getDerivedStateFromError(err: unknown) {
     return { error: String(err) };
+  }
+  componentDidCatch(err: unknown) {
+    reportClientError(err);
   }
   render() {
     if (!this.state.error) return this.props.children;

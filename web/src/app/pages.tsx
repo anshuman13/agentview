@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import { Guard } from './shell/Guard';
 import { shownFeature } from '../../../shared/workspace/featureUse';
 import { Deploy, Finance, Loading, McpPage, Settings, Sketches, Travel, Usage } from './lazy';
 import { appSettings } from './appSettings';
@@ -41,23 +42,25 @@ export function PageView({ page, shown }: { page: Page; shown: boolean }) {
           />
         }
       >
-        <Suspense fallback={<Loading />}>
-          {page === 'mcp' ? (
-            <McpPage />
-          ) : page === 'sketches' ? (
-            <Sketches shown={shown} />
-          ) : page === 'travel' ? (
-            <Travel shown={shown} />
-          ) : page === 'finance' ? (
-            <Finance shown={shown} />
-          ) : page === 'usage' ? (
-            <Usage />
-          ) : page === 'settings' ? (
-            <Settings />
-          ) : (
-            <Deploy />
-          )}
-        </Suspense>
+        <Guard retry key={page}>
+          <Suspense fallback={<Loading />}>
+            {page === 'mcp' ? (
+              <McpPage />
+            ) : page === 'sketches' ? (
+              <Sketches shown={shown} />
+            ) : page === 'travel' ? (
+              <Travel shown={shown} />
+            ) : page === 'finance' ? (
+              <Finance shown={shown} />
+            ) : page === 'usage' ? (
+              <Usage />
+            ) : page === 'settings' ? (
+              <Settings />
+            ) : (
+              <Deploy />
+            )}
+          </Suspense>
+        </Guard>
       </Pane>
     </div>
   );

@@ -11,11 +11,14 @@ import { connect } from './store';
 import { DesignPage } from './lazy';
 import { watchStill } from './stillLoops';
 import { watchChrome } from './runtime/chrome';
+import { reportClientError } from './api';
 
 const App = lazy(() => import('./shell/App').then((m) => ({ default: m.App })));
 
 watchStill();
 watchChrome();
+window.addEventListener('error', (e) => reportClientError(e.error ?? e.message));
+window.addEventListener('unhandledrejection', (e) => reportClientError(e.reason));
 
 // A rebuild replaces the hashed chunks; a page from the previous build reloads instead of failing to open a pane. A chunk
 // cut off by leaving the page fails too, and reloading then would cancel the navigation.

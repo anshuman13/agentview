@@ -53,6 +53,7 @@ import { failed } from '../../../shared/node/json.js';
 import { readBody } from '../../../shared/node/http.js';
 import { entry, type Ctx, type Entry, type Prefix, type RouteDeps } from './routeTypes.js';
 import { exec } from '../../../shared/node/exec.js';
+import { log } from '../log.js';
 import { helperReport, usageKey, usageReport } from '../usage/report.js';
 
 export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
@@ -420,6 +421,17 @@ export function systemRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
         return { ...publicSettings(), providers: await providerOptions() };
       },
       z.object({ defaultProvider: z.unknown(), featureUse: z.unknown(), hiddenFeatures: z.unknown() }),
+    ),
+    'POST /api/client-error': entry(
+      ({ body }) => {
+        const at = body.stack
+          ?.split('\n')
+          .map((l) => l.trim())
+          .find((l) => /^at |@/.test(l));
+        log('client', `${body.message.slice(0, 300)}${at ? ` ${at.slice(0, 200)}` : ''}`);
+        return { ok: true };
+      },
+      z.object({ message: z.string(), stack: z.string().optional() }),
     ),
     'POST /api/feature-use': entry(({ body }) => recordRoute(body.id), z.object({ id: z.unknown() })),
     'ANY /api/feature-use': entry(async () => ({ on: loadSettings().featureUse, days: await featureUseDays() })),

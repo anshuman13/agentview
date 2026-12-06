@@ -86,3 +86,14 @@ export const useApiBase = () =>
     (l) => (listeners.add(l), () => void listeners.delete(l)),
     () => base,
   );
+
+const reported = new Map<string, number>();
+
+// Logs a client error in the server log, once per message per minute.
+export function reportClientError(err: unknown) {
+  const message = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
+  const now = Date.now();
+  if (now - (reported.get(message) ?? -Infinity) < 60_000) return;
+  reported.set(message, now);
+  postJson('/api/client-error', { message, stack: err instanceof Error ? err.stack : undefined }).catch(() => null);
+}

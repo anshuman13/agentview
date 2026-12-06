@@ -35,14 +35,17 @@ function SidebarBody({ view }: { view: View }) {
 const OWN_PANE = new Set<View>(['changes', 'chats', 'sessions']);
 
 export function SidebarPane({ view }: { view: View }) {
+  const body = (
+    <Guard retry key={view}>
+      <SidebarBody view={view} />
+    </Guard>
+  );
   return (
     <section className="sidebar side">
       {OWN_PANE.has(view) ? (
-        <SidebarBody view={view} />
+        body
       ) : (
-        <Pane header={<PageHeader title={VIEWS.find((v) => v.id === view)!.title} />}>
-          <SidebarBody view={view} />
-        </Pane>
+        <Pane header={<PageHeader title={VIEWS.find((v) => v.id === view)!.title} />}>{body}</Pane>
       )}
     </section>
   );

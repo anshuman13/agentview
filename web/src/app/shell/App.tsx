@@ -177,9 +177,11 @@ export function App() {
         <div className="sash" onPointerDown={startResize} />
 
         <section className="main pane center">
-          <Suspense fallback={<Loading />}>
-            <Brief />
-          </Suspense>
+          <Guard retry key={chatId}>
+            <Suspense fallback={<Loading />}>
+              <Brief />
+            </Suspense>
+          </Guard>
         </section>
         {beside && <SideChat beside={beside} />}
       </div>
