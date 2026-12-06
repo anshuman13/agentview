@@ -123,14 +123,30 @@ Machine: Mac16,8, Apple M4 Pro (14 cores), 48 GB, macOS 27.0.1, Bun 1.4.5.
 
 ### DEP-05: the agent SDK is pinned 12 releases behind
 
-- Status: `suspicion`: the gap is measured (`0.3.325` pinned exact, `0.3.337` latest), but whether any of the
-  provider findings (PROV-01 limits, PROV-06) is fixed upstream was not checked.
-- Harm: `wrong result` if a limit or resume fix landed upstream; otherwise none.
+- Status: `suspicion`, closed without a bump. The gap is measured (`0.3.325` pinned exact, `0.3.337` latest). The
+  upstream `CHANGELOG.md` (anthropics/claude-agent-sdk-typescript, read 2026-12-06) for 0.3.326 to 0.3.337 has no
+  fix for the code behind PROV-01, PROV-06, PROV-09, SR-05 or SR-06. Entries touching rate limits, usage, resume or
+  interrupt:
+  - 0.3.326: `resumeSessionAt` no longer fails on an empty reply, and a resumed session keeps recent turns after a
+    crash when the last turn ended with one. AgentView resumes by session id and never passes `resumeSessionAt`;
+    no finding names lost turns after a crash.
+  - 0.3.328: the model no longer says background agents are still running after an SDK interrupt stopped them. SR-05
+    is Stop's own kill timer (fixed here), not the model's account of agents.
+  - 0.3.334: `resume_target_not_found` added to `startup_failure_reason` (new field, no fix).
+  - 0.3.335: `utilization_precise` added to the `get_usage` rate-limit windows, and an `Interrupt` hook event (new
+    fields, no fix). The usage method PROV-09 guards is unchanged in name.
+  - 0.3.337: `--replay-user-messages` now echoes a message whose turn a follow-up interrupted; AgentView does not
+    use that flag.
+  None touches limit notices (PROV-01), the limits file (PROV-06), an `interrupt` or `mcpServerStatus` request that
+  never answers (SR-05, SR-06).
+- Harm: none found; a bump today buys no fix for a finding.
 - Frozen: no (`server/package.json:10`).
 - Where: `server/package.json:10`
-- Reproduce: `cd server && bun outdated`.
-- Fix: bump in its own commit after the provider fixes, and run the provider unit tests and one sandbox chat; the pin
-  itself is right, since the SDK's message shapes change between releases.
+- Reproduce: `cd server && bun outdated`; the changelog lives in the SDK's GitHub repo, not in the npm package.
+- Fix: none in this run. A later bump crosses three breaking changes: hook options must be arrays (0.3.327; ours
+  already are), `mcpServersDelivery` defaults to `'initialize'` (0.3.333; we use the bundled Claude Code), and
+  `setPermissionMode()` resolves with `{ mode }` (0.3.332; our callers ignore the value). Run the provider unit
+  tests, the PROV-09 guard and one sandbox turn against `scripts/audit/stall.ts`'s fake API.
 
 ### DEP-06: build tools are one or two majors behind
 
