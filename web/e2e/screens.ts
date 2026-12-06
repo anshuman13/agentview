@@ -205,7 +205,7 @@ export const screens: Record<string, (page: Page) => Promise<void>> = {
   'home-search': async (page) => {
     await codexList(page, 'today');
     const field = page.getByRole('searchbox', { name: 'Search everything' });
-    await field.click();
+    await page.locator('.codex-head .hs-field').click();
     await page.locator('.hs-layer').getByRole('button', { name: 'Due today' }).click();
     await field.pressSequentially('ship');
     await expect(page.locator('.hs-layer .sr-hits .lr').first()).toBeVisible();
@@ -319,7 +319,11 @@ export const screens: Record<string, (page: Page) => Promise<void>> = {
     await page.route((u) => u.pathname === '/api/files', (r) => r.fulfill({ json: ['src/login.ts', 'src/session/store.ts', 'src/users.ts', 'README.md'] }));
     await page.goto('/');
     await expect(page.locator('.sidebar')).toBeVisible();
-    await page.keyboard.press('Meta+p');
+    // The sidebar paints before the shortcut listener's effect runs, so a press can land with nothing listening.
+    await expect(async () => {
+      await page.keyboard.press('Meta+p');
+      await expect(page.getByRole('dialog', { name: 'Go to file' })).toBeVisible({ timeout: 1000 });
+    }).toPass();
     await expect(page.getByRole('dialog').getByText('store.ts')).toBeVisible();
   },
   'design-site': async (page) => {

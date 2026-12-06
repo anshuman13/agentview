@@ -17,6 +17,7 @@ export function CodexHead({ title, onMenu, search, action, menu }: Props) {
   const searchable = !search && list !== 'search';
   const hs = { state, send, field, layer };
   const asked = headQuery.use();
+  const [first, ...rest] = title.split(' ');
   useEffect(() => (searchable ? showHeadSearch() : undefined), [searchable]);
   useEffect(() => {
     if (!asked || !searchable) return;
@@ -28,7 +29,7 @@ export function CodexHead({ title, onMenu, search, action, menu }: Props) {
     <>
       <header className="codex-head" ref={head}>
         <IconButton icon="menu" label="Lists" className="as-menu" onClick={onMenu} />
-        <span role="heading" aria-level={1}>{title}</span>
+        <span role="heading" aria-level={1}><span>{first}</span>{rest.length > 0 && <span className="ch-rest">{` ${rest.join(' ')}`}</span>}</span>
         {filter !== 'all' && <span className="muted">{FILTER_LABEL[filter]}</span>}
         <div className="codex-head-end">{searchable && <HeadSearch {...hs} />}{search}{action}{menu}</div>
       </header>

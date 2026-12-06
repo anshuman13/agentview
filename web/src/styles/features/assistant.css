@@ -12,7 +12,7 @@
 .tasks-head > .sh { flex: 1; min-width: 0; padding-right: 0; }
 .tasks-head .sh-head { padding-left: 0; }
 .tasks-head [role='heading'] { font-family: var(--font-ui); font-size: var(--text-title); font-weight: 600; letter-spacing: 0; color: var(--fg); }
-.codex-head { position: relative; flex: none; display: flex; align-items: center; gap: var(--space-8); width: 100%; padding: var(--space-16) var(--space-16) var(--space-12); }
+.codex-head { container: chead / inline-size; position: relative; flex: none; display: flex; align-items: center; gap: var(--space-8); width: 100%; padding: var(--space-16) var(--space-16) var(--space-12); }
 .tasks .codex-head { padding: var(--space-16) var(--tk-pad) var(--space-12); }
 /* Home lines up with Tasks: same side padding and width. */
 .assistant.home { --tk-pad: calc(var(--space-16) * 2); max-width: calc(calc(var(--page-w) - var(--h-nav)) + 2 * var(--tk-pad)); }
@@ -20,12 +20,16 @@
 .home .as-scroll { padding: 0 var(--tk-pad) var(--space-16); }
 .home .as-composer { padding: var(--space-8) var(--tk-pad) var(--space-16); }
 .wk .codex-head { max-width: calc(var(--wk-max) + 2 * var(--wk-pad)); margin: 0 auto; padding: var(--space-16) var(--wk-pad) var(--space-12); }
-.codex-head [role='heading'] { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-ui); font-size: var(--text-title); font-weight: 600; line-height: var(--h-control); color: var(--fg); }
+/* The title keeps its first word; past that the search shrinks first, then collapses to its icon, then the title cuts. */
+.codex-head [role='heading'] { display: grid; grid-template-columns: auto minmax(0, max-content); white-space: nowrap; font-family: var(--font-ui); font-size: var(--text-title); font-weight: 600; line-height: var(--h-control); color: var(--fg); }
+.codex-head [role='heading'] > .ch-rest { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: pre; }
 .codex-head > .muted { flex: none; }
-.codex-head-end { flex: 1; display: flex; align-items: center; justify-content: flex-end; gap: var(--space-6); }
+.codex-head-end { flex: 1 1000 auto; display: flex; align-items: center; justify-content: flex-end; gap: var(--space-6); }
 .codex-head-end .as-search { flex: 1; margin: 0; }
-.hs-field { flex: 0 1 calc(10 * var(--space-24)); transition: flex-basis var(--t-open) var(--curve); }
+.hs-field { container-type: inline-size; flex: 0 1 calc(10 * var(--space-24)); min-width: calc(var(--h-control) + var(--space-2)); transition: flex-basis var(--t-open) var(--curve); }
 .hs-field:focus-within { flex-basis: calc(20 * var(--space-16)); }
+@container (max-width: 72px) { .hs-field > .tf-token { display: none; } .hs-field.tf > .tf-input { flex: 0 0 0; min-width: 0; } }
+@container chead (max-width: 400px) { .codex-head:has(.hs-field:focus-within) > :is([role='heading'], .muted) { display: none; } }
 .as-menu { display: none; }
 @keyframes as-pulse { to { opacity: 0.3; } }
 .as-error { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); margin: 0 var(--space-16) var(--space-8); padding: var(--space-8) var(--space-12); border: 0; border-radius: var(--r-control); font: inherit; font-size: var(--text-small); text-align: left; color: var(--err); background: color-mix(in srgb, var(--err) var(--tint), transparent); overflow-wrap: anywhere; }

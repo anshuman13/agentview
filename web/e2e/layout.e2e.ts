@@ -1,5 +1,5 @@
 import { expect, test, type Page } from './test';
-import { codexList, row, screens, tasks, wiki } from './screens';
+import { codexList, jobs, meetings, row, screens, tasks, wiki } from './screens';
 
 // Every design screen at three window sizes, in Chrome and WebKit: no text cropped vertically, list rows at their row
 // token, no overlapping siblings in a row and no horizontal page scroll.
@@ -164,6 +164,34 @@ test.describe('fixed cases at 1440x900', () => {
     await page.goto('/');
     expect((await page.locator('.sidebar').boundingBox())!.width).toBeLessThanOrEqual(1024 - 48 - 480 - 200);
   });
+});
+
+// A 200px editor at 1024x700: the head search shrinks, then collapses to its icon, before a Codex title loses its first word.
+test.describe('Codex head in a 200px editor', () => {
+  test.use({ viewport: { width: 1024, height: 700 } });
+  for (const list of ['today', 'Tasks', 'Meetings', 'Jobs', 'Wiki']) {
+    test(`${list} keeps its first word`, async ({ page }, info) => {
+      await page.addInitScript(() => localStorage.setItem('agentview.sideW', '640'));
+      await codexList(page, list, [...wiki, ...tasks, ...meetings, ...jobs]);
+      const head = page.locator('.codex-head').first();
+      await expect(head.getByRole('heading')).toBeVisible();
+      const cut = await head.evaluate((el) => {
+        const h = el.querySelector<HTMLElement>('[role="heading"]')!;
+        const word = h.textContent!.split(' ')[0];
+        const node = document.createTreeWalker(h, NodeFilter.SHOW_TEXT).nextNode()!;
+        const range = document.createRange();
+        range.setStart(node, 0);
+        range.setEnd(node, word.length);
+        const end = el.querySelector('.codex-head-end')!.getBoundingClientRect();
+        const right = Math.min(h.getBoundingClientRect().right, end.left);
+        return range.getBoundingClientRect().right - right;
+      });
+      expect(cut).toBeLessThanOrEqual(0.5);
+      await expect(head.locator('.hs-field .codicon')).toBeInViewport({ ratio: 1 });
+      await head.screenshot({ path: `e2e/shots/${info.project.name}/head-${list}.png` });
+      expect(await problems(page)).toEqual([]);
+    });
+  }
 });
 
 // Title bar, activity bar and status bar against VS Code: 35px header with the traffic-light inset, 48px activity cells
