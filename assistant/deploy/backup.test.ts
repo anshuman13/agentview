@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -89,5 +89,47 @@ test('a daily transcripts tarball holds every transcript store', () => {
     }
   } finally {
     rmSync(home, { recursive: true });
+  }
+});
+
+// Every ~/.agentview file the Sessions code keeps (pins, bin, nesting, sections and the rest), from its source.
+const sessionStateFiles = () => {
+  const root = join(import.meta.dir, '../../server/src');
+  const names = new Set<string>();
+  for (const dir of ['agent/claude/sessions', 'session'])
+    for (const f of readdirSync(join(root, dir), { recursive: true, encoding: 'utf8' }))
+      if (f.endsWith('.ts') && !f.endsWith('.test.ts'))
+        for (const m of readFileSync(join(root, dir, f), 'utf8').matchAll(/'\.agentview', '([\w.-]+\.json)'/g))
+          names.add(m[1]);
+  return [...names].sort();
+};
+
+test('both state tarballs hold every Sessions state file', () => {
+  const files = sessionStateFiles();
+  expect(files).toEqual(expect.arrayContaining(['bin.json', 'nested.json', 'pins.json', 'sections.json']));
+  const state = mkdtempSync(join(tmpdir(), 'backup-sessions-'));
+  try {
+    mkdirSync(join(state, 'assistant'));
+    Bun.spawnSync(['sqlite3', join(state, 'assistant', 'assistant.db'), 'create table t(x)']);
+    for (const f of files) writeFileSync(join(state, f), '{}');
+    const run = Bun.spawnSync(['zsh', join(import.meta.dir, 'backup.sh')], {
+      env: { ...process.env, HOME: state, STATE_DIR: state, ASSISTANT_DIR: '', TRAVEL_DIR: '' },
+      timeout: 60_000,
+    });
+    expect(run.exitCode).toBe(0);
+    const backups = join(state, 'assistant', 'backups');
+    const tgzs = [
+      ...readdirSync(join(backups, 'quarter')).map((f) => join(backups, 'quarter', f)),
+      ...readdirSync(backups)
+        .filter((f) => f.startsWith('state-'))
+        .map((f) => join(backups, f)),
+    ];
+    expect(tgzs).toHaveLength(2);
+    for (const tgz of tgzs) {
+      const list = Bun.spawnSync(['tar', '-tzf', tgz]).stdout.toString().split('\n');
+      expect(files.filter((f) => !list.includes(`./${f}`))).toEqual([]);
+    }
+  } finally {
+    rmSync(state, { recursive: true });
   }
 });
