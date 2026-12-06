@@ -113,6 +113,31 @@
           }
         }
       }
+    },
+    {
+      "includes": ["assistant/src/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": [
+                      "**/server/src/**",
+                      "!**/server/src/agent/claude/accounts.js",
+                      "!**/server/src/settings.js",
+                      "!**/server/src/chrome/launch.js"
+                    ],
+                    "message": "The hub imports shared code from shared/ (shared/node/ for Node-only helpers), not server internals."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
     }
   ]
 }

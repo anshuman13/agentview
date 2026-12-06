@@ -123,6 +123,8 @@ longer reach the app, and `generateTokens` regenerates `Tokens.kt` from that fil
 - Layers call downward only. Web: components call hooks and `*Logic.ts` files, which call the API module
   (`web/src/app/api.ts`) or the Codex data store (`web/src/codex/data/`); components never call `fetch` themselves.
   Server: `http/` routes call `session/`, `workspace/` and `integrations/`; only `agent/` talks to the Claude SDK.
+  The hub imports Node helpers from `shared/node/`; from `server/src` only the Claude accounts, settings and Chrome
+  launch modules (a `noRestrictedImports` override in `biome.json`).
   Android mirrors web: screens read state holders, which call `net/`.
 - Server calls on web live in a feature API file (`chat/chatApi.ts`, `workspace/fileApi.ts`, `ops/opsApi.ts`,
   `sessions/sessionApi.ts`, `sessions/pickers/folders.ts`) built on `fetchJson` or `apiUrl`/`api()` from `app/api.ts`. A new call
