@@ -2,7 +2,8 @@ use rusqlite::types::{Value as Sql, ValueRef};
 use rusqlite::{params_from_iter, Connection};
 use serde_json::{Map, Value};
 use std::path::Path;
-use std::sync::Mutex;
+use std::sync::{mpsc, Arc, Mutex};
+use std::time::Duration;
 
 pub struct Store(Mutex<Option<Connection>>);
 
@@ -114,6 +115,12 @@ impl Store {
     }
 }
 
+fn new_key() -> Result<String, String> {
+    let mut raw = [0u8; 32];
+    getrandom::getrandom(&mut raw).map_err(|e| e.to_string())?;
+    Ok(raw.iter().map(|b| format!("{b:02x}")).collect())
+}
+
 pub fn dev_key(dir: &Path) -> Result<String, String> {
     let file = dir.join("dev-key");
     if let Ok(k) = std::fs::read_to_string(&file) {
@@ -121,12 +128,98 @@ pub fn dev_key(dir: &Path) -> Result<String, String> {
             return Ok(k.trim().to_string());
         }
     }
-    let mut raw = [0u8; 32];
-    getrandom::getrandom(&mut raw).map_err(|e| e.to_string())?;
-    let key: String = raw.iter().map(|b| format!("{b:02x}")).collect();
+    let key = new_key()?;
     std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     std::fs::write(&file, &key).map_err(|e| e.to_string())?;
     Ok(key)
+}
+
+/// Where the hub key is kept. The app uses the macOS Keychain; tests use a fake.
+pub trait KeyStore: Send + Sync {
+    fn get(&self) -> Result<Option<String>, String>;
+    fn set(&self, key: &str) -> Result<(), String>;
+}
+
+/// Generic password `no.pradhan.agentview` / `assistant-db` in the login Keychain.
+#[cfg(target_os = "macos")]
+#[allow(dead_code)] // wired into the Tauri command in the next commit
+pub struct Keychain;
+
+#[cfg(target_os = "macos")]
+impl KeyStore for Keychain {
+    fn get(&self) -> Result<Option<String>, String> {
+        use security_framework::passwords::get_generic_password;
+        const NOT_FOUND: i32 = -25300;
+        match get_generic_password(KEY_SERVICE, KEY_ACCOUNT) {
+            Ok(raw) => String::from_utf8(raw).map(Some).map_err(|e| e.to_string()),
+            Err(e) if e.code() == NOT_FOUND => Ok(None),
+            Err(e) => Err(e.to_string()),
+        }
+    }
+
+    fn set(&self, key: &str) -> Result<(), String> {
+        security_framework::passwords::set_generic_password(KEY_SERVICE, KEY_ACCOUNT, key.as_bytes())
+            .map_err(|e| e.to_string())
+    }
+}
+
+#[cfg(target_os = "macos")]
+#[allow(dead_code)] // wired into the Tauri command in the next commit
+const KEY_SERVICE: &str = "no.pradhan.agentview";
+#[cfg(target_os = "macos")]
+#[allow(dead_code)] // wired into the Tauri command in the next commit
+const KEY_ACCOUNT: &str = "assistant-db";
+
+/// Runs one store call on its own thread and gives up after `limit`, so a Keychain prompt
+/// nobody answers never blocks the app. A call that times out is left to finish on its own.
+fn timed<T: Send + 'static>(
+    limit: Duration,
+    f: impl FnOnce() -> Result<T, String> + Send + 'static,
+) -> Result<T, String> {
+    let (tx, rx) = mpsc::channel();
+    std::thread::spawn(move || {
+        let _ = tx.send(f());
+    });
+    rx.recv_timeout(limit)
+        .map_err(|_| "keychain call timed out".to_string())?
+}
+
+/// The hub database key. Prefers the store; moves a valid `dev-key` file from `dir` into the
+/// store and deletes the file only after the store gives the same key back. If the store fails
+/// or times out, the file stays and its key is used.
+#[allow(dead_code)] // wired into the Tauri command in the next commit
+pub fn hub_key(store: Arc<dyn KeyStore>, dir: &Path, limit: Duration) -> Result<String, String> {
+    let file = dir.join("dev-key");
+    let file_key = std::fs::read_to_string(&file)
+        .ok()
+        .map(|k| k.trim().to_string())
+        .filter(|k| valid_key(k));
+    let get = |s: &Arc<dyn KeyStore>| {
+        let s = s.clone();
+        timed(limit, move || s.get())
+    };
+    if let Ok(Some(k)) = get(&store) {
+        if valid_key(&k) {
+            if file_key.as_deref() == Some(k.as_str()) {
+                let _ = std::fs::remove_file(&file);
+            }
+            return Ok(k);
+        }
+    }
+    let key = match &file_key {
+        Some(k) => k.clone(),
+        None => new_key()?,
+    };
+    let (s, k) = (store.clone(), key.clone());
+    let stored = timed(limit, move || s.set(&k)).and_then(|_| get(&store));
+    if stored.as_ref().ok().and_then(|k| k.as_deref()) == Some(key.as_str()) {
+        let _ = std::fs::remove_file(&file);
+        return Ok(key);
+    }
+    match file_key {
+        Some(k) => Ok(k),
+        None => Err("could not keep the hub key in the Keychain".to_string()),
+    }
 }
 
 #[cfg(test)]
@@ -212,5 +305,147 @@ mod tests {
         let a = dev_key(&d).unwrap();
         assert_eq!(a.len(), 64);
         assert_eq!(a, dev_key(&d).unwrap());
+    }
+
+    #[derive(Default)]
+    struct FakeStore {
+        key: Mutex<Option<String>>,
+        fail_set: bool,
+        wrong_read_back: bool,
+        hang: bool,
+    }
+
+    impl FakeStore {
+        fn with(key: Option<&str>) -> Self {
+            FakeStore {
+                key: Mutex::new(key.map(str::to_string)),
+                ..Default::default()
+            }
+        }
+        fn nap(&self) {
+            if self.hang {
+                std::thread::sleep(Duration::from_millis(500));
+            }
+        }
+    }
+
+    impl KeyStore for FakeStore {
+        fn get(&self) -> Result<Option<String>, String> {
+            self.nap();
+            let k = self.key.lock().unwrap().clone();
+            Ok(if self.wrong_read_back && k.is_some() {
+                Some(OTHER.to_string())
+            } else {
+                k
+            })
+        }
+        fn set(&self, key: &str) -> Result<(), String> {
+            self.nap();
+            if self.fail_set {
+                return Err("denied".into());
+            }
+            *self.key.lock().unwrap() = Some(key.to_string());
+            Ok(())
+        }
+    }
+
+    const LIMIT: Duration = Duration::from_millis(50);
+
+    fn run(name: &str, file: Option<&str>, store: FakeStore) -> (Result<String, String>, Arc<FakeStore>, bool) {
+        let d = tmp(name);
+        if let Some(k) = file {
+            std::fs::write(d.join("dev-key"), k).unwrap();
+        }
+        let store = Arc::new(store);
+        let key = hub_key(store.clone(), &d, LIMIT);
+        (key, store, d.join("dev-key").exists())
+    }
+
+    fn stored(s: &FakeStore) -> Option<String> {
+        s.key.lock().unwrap().clone()
+    }
+
+    #[test]
+    fn file_key_moves_into_the_store() {
+        let (key, store, file) = run("hk-file", Some(KEY), FakeStore::default());
+        assert_eq!(key.unwrap(), KEY);
+        assert_eq!(stored(&store).as_deref(), Some(KEY));
+        assert!(!file);
+    }
+
+    #[test]
+    fn store_key_is_used() {
+        let (key, _, file) = run("hk-store", None, FakeStore::with(Some(KEY)));
+        assert_eq!(key.unwrap(), KEY);
+        assert!(!file);
+    }
+
+    #[test]
+    fn new_key_is_stored_when_there_is_none() {
+        let (key, store, file) = run("hk-none", None, FakeStore::default());
+        let key = key.unwrap();
+        assert!(valid_key(&key));
+        assert_eq!(stored(&store), Some(key));
+        assert!(!file);
+    }
+
+    #[test]
+    fn equal_file_is_deleted() {
+        let (key, _, file) = run("hk-eq", Some(KEY), FakeStore::with(Some(KEY)));
+        assert_eq!(key.unwrap(), KEY);
+        assert!(!file);
+    }
+
+    #[test]
+    fn different_file_is_kept_and_store_wins() {
+        let (key, _, file) = run("hk-diff", Some(OTHER), FakeStore::with(Some(KEY)));
+        assert_eq!(key.unwrap(), KEY);
+        assert!(file);
+    }
+
+    #[test]
+    fn failed_write_keeps_the_file() {
+        let store = FakeStore {
+            fail_set: true,
+            ..Default::default()
+        };
+        let (key, store, file) = run("hk-fail", Some(KEY), store);
+        assert_eq!(key.unwrap(), KEY);
+        assert_eq!(stored(&store), None);
+        assert!(file);
+    }
+
+    #[test]
+    fn wrong_read_back_keeps_the_file() {
+        let store = FakeStore {
+            wrong_read_back: true,
+            ..Default::default()
+        };
+        let (key, _, file) = run("hk-rb", Some(KEY), store);
+        assert_eq!(key.unwrap(), KEY);
+        assert!(file);
+    }
+
+    #[test]
+    fn hanging_store_times_out_and_keeps_the_file() {
+        let store = FakeStore {
+            hang: true,
+            ..Default::default()
+        };
+        let start = std::time::Instant::now();
+        let (key, _, file) = run("hk-hang", Some(KEY), store);
+        assert!(start.elapsed() < Duration::from_millis(400));
+        assert_eq!(key.unwrap(), KEY);
+        assert!(file);
+    }
+
+    #[test]
+    fn failed_write_without_a_file_is_an_error() {
+        let store = FakeStore {
+            fail_set: true,
+            ..Default::default()
+        };
+        let (key, _, _) = run("hk-err", None, store);
+        assert!(key.is_err());
     }
 }
