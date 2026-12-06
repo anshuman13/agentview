@@ -30,10 +30,10 @@ function claudeTranscripts(): Transcripts {
   shared ??= {
     path: claudeTranscript,
     list: async () => (await listSessions({ limit: 1000 })).map((x) => savedSession(x)),
-    read: savedEvents,
+    read: (id) => savedEvents(id),
     tail: (id) => fileTail(claudeTranscript(id)),
     search: (words, max) => searchMessages(words.join(' '), undefined, max),
-    firstCommit,
+    firstCommit: (id) => firstCommit(id),
     info: (id) => sessionInfo(id),
     rename: (id, title) => renameClaude(id, title),
   };

@@ -28,7 +28,6 @@ const mocks = {
 };
 
 // Bun keeps a module mock for every later test file, so the real modules go back after this one.
-// The saved chat mock goes in before the other real modules load: the Claude strategy copies its functions when it loads.
 const realSavedChat = { ...(await import('../agent/claude/sessions/savedChat.js')) };
 vi.mock('../agent/claude/sessions/savedChat.js', () => ({
   savedEvents: mocks.savedEvents,
