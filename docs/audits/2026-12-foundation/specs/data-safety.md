@@ -9,7 +9,7 @@ than one commit.
 The API server and the agent host both rewrite `codex-chats.json`, pins, seen marks and `limits.json` with a lock that
 only holds inside one process, so one side can drop the other's update (DS-04, PROV-06). Deleting a Codex chat skips
 the bin and drops the thread entry even when the archive fails (DS-05). A Mac without the hub backs up nothing of its
-own (DS-11), and on the hub a failed transcripts tarball is not retried that day (DS-10).
+own (DS-11). DS-10 (a failed transcripts tarball not retried that day) is fixed in 6ed01b1e7.
 
 ## Behaviour
 
@@ -20,7 +20,6 @@ own (DS-11), and on the hub a failed transcripts tarball is not retried that day
   thread entry and shows the error.
 - Every Mac writes a daily state and transcripts backup into `~/.agentview/backups`, kept by the same rules as pulled
   backups.
-- The hub's backup job marks each daily file done on its own, so a failed tarball is retried on the next run.
 
 ## Acceptance criteria
 

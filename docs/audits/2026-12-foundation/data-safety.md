@@ -153,7 +153,9 @@ Mac pulls the hub Mac's dated copies.
 
 ### DS-10: a failed transcripts tarball is not retried that day
 
-- Status: `suspicion`. The order was read; a tar failure on a live transcript was not reproduced.
+- Status: `fixed 6ed01b1e7`. Reproduced in a sandbox `HOME` with one unreadable file under `.claude/projects`: the
+  first run failed in the transcripts tar with `state-<date>.tgz` already written, so the next run skipped the day. The
+  state tarball is now written last as the day's marker; `backup.test.ts` covers the retry and failed before the fix.
 - Harm: `data loss`. The daily copy is written only when `state-<date>.tgz` is missing; it is written before the
   transcripts tarball, so if that tar fails, later hourly runs skip the whole daily block and the day has no transcripts
   copy.

@@ -53,7 +53,7 @@ this run). A row marked "spec" is confirmed but needs more than one commit, so i
 | 13 | [SEC-02](security.md#sec-02-push-notifications-send-chat-text-to-a-public-ntfysh-topic-guarded-only-by-its-name) | data loss | ntfy pushes send chat text to a public topic guarded by its name | only with ntfy on | fixed c02749a64 |
 | 14 | [DS-11](data-safety.md#ds-11-nothing-on-a-mac-without-the-hub-is-backed-up) | data loss | nothing on a Mac without the hub is backed up | every laptop, rare loss | open (spec) |
 | 15 | [SEC-04](security.md#sec-04-every-netbird-peer-this-mac-can-see-gets-full-control-with-no-per-device-allow-list) | data loss | every NetBird peer gets full control | depends on the NetBird network | suspicion |
-| 16 | [DS-10](data-safety.md#ds-10-a-failed-transcripts-tarball-is-not-retried-that-day) | data loss | a failed transcripts tarball is not retried that day | rare | suspicion |
+| 16 | [DS-10](data-safety.md#ds-10-a-failed-transcripts-tarball-is-not-retried-that-day) | data loss | a failed transcripts tarball is not retried that day | rare | fixed 6ed01b1e7 |
 | 17 | [DEP-01](dependencies.md#dep-01-the-hub-imports-the-agent-sdk-and-zod-without-declaring-them) | crash | the hub imports the agent SDK and zod without declaring them | any install outside the workspace | fixed 4273e23da |
 | 18 | [DESK-08](desktop.md#desk-08-the-app-bundle-is-replaced-underneath-the-running-window) | crash | the app bundle is replaced underneath the running window | each desktop update | suspicion |
 | 19 | [PROV-01](providers.md#prov-01-a-weekly-or-model-limit-on-claude-neither-marks-the-account-nor-moves-the-chat) | wrong result | a weekly or model limit on Claude neither marks the account nor moves the chat | each weekly limit | fixed 70e086448 |
