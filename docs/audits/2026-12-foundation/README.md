@@ -100,6 +100,8 @@ one commit with a test, or gets an open reason here.
 - TEST-06 (new, wrong result) fixed: the hooks tests no longer start the real Claude CLI; a guard fails any test that
   does.
 - DEP-03 (cosmetic) fixed: six dead exports outside frozen paths deleted; the two finance ones are frozen.
+- HUB-07 (new, wrong result) fixed: the server's hub mirror starts over instead of looping when a restored hub
+  answers below its version.
 - DEP-07 (cosmetic) fixed: the three `audit-*` helper worktrees removed (54 MB); the live `agent-*` one stays.
 - Frozen, in the specs only: PERF-01, PERF-02, HUB-05, AND-04, parts of AND-06 and TEST-04.
 - Suspicions not fixed in this run: SR-05, SR-06, SR-07, SR-08, DESK-04, DESK-10, PROV-06, PROV-09, TEST-04, DEP-05.

@@ -40,6 +40,49 @@ describe('hubRows', () => {
     expect((await hubRows('items')).map((r) => r.id).sort()).toEqual(['early', 'late']);
     unstubAllGlobals();
   });
+  it('starts the mirror over when the same hub comes back with a lower version', async () => {
+    let restored = false;
+    let calls = 0;
+    const page = (since: string | null) => {
+      if (!restored) return { hub: 'B', version: 5000, hasMore: false, changes: [change('gone')] };
+      // A restored hub answers a since above its head from 0, one page of 1000 versions at a time.
+      if (since === '5000' || since === '0') return { hub: 'B', version: 1000, hasMore: true, changes: [change('a')] };
+      if (since === '1000') return { hub: 'B', version: 2000, hasMore: false, changes: [change('b')] };
+      return { hub: 'B', version: 2000, hasMore: false, changes: [] };
+    };
+    stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (++calls > 20) return new Response('loop', { status: 500 });
+        return Response.json(page(new URL(url).searchParams.get('since')));
+      }),
+    );
+    await hubRows('items');
+    restored = true;
+    calls = 0;
+    const ids = (await hubRows('items')).map((r) => r.id).sort();
+    unstubAllGlobals();
+    expect(ids).toEqual(['a', 'b']);
+  });
+
+  it('stops when a page with more to come does not advance', async () => {
+    let calls = 0;
+    stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (++calls > 20) return new Response('loop', { status: 500 });
+        return Response.json({
+          hub: 'B',
+          version: Number(new URL(url).searchParams.get('since')),
+          hasMore: true,
+          changes: [],
+        });
+      }),
+    );
+    const result = await hubRows('items').catch((err: Error) => err.message);
+    unstubAllGlobals();
+    expect(result).toBe('Hub did not advance the sync version');
+  });
 });
 
 describe('assistantRoute', () => {

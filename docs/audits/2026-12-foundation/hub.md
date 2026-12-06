@@ -91,6 +91,18 @@ in-memory database from `/tmp`; nothing touched the live hub, its database or `~
 - Reproduce: start the sandbox hub (`scripts/audit/sandbox.sh --hub`) and `GET /backups`.
 - Fix: return an empty list when the folder is missing.
 
+### HUB-07: the server's hub mirror loops forever after a restore that lowers the hub's head
+
+- Status: `confirmed`, unit test (`server/src/integrations/assistant.test.ts`, failed first).
+- Harm: `wrong result`. The mirror kept `since = Math.max(since, r.version)`. A hub restored from backup with the same
+  hub id (DS-07) and a lower head answers a `since` above its head from 0, one page of 1000 versions at a time; the
+  mirror kept its old `since`, asked for the same first page again and never finished, and every `hubRows` caller
+  waited on the shared `syncing` promise.
+- Frozen: no.
+- Where: `server/src/integrations/assistant.ts` (`applyPage`, `pull`)
+- Fix: fixed. A reply below the asked version clears the mirror and takes the reply's version, and a page with
+  `hasMore` that does not advance throws, as `web/src/hub/tasks/data/engine.ts` does.
+
 ## Checked and found sound
 
 - Paging: versions are unique across tables and each page ends at exactly the limit-th version after `since`, so a
