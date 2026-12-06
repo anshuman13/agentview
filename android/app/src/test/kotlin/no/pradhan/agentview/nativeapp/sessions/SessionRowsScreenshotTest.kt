@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import no.pradhan.agentview.nativeapp.codex.autopilot.RunBadge
+import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.LiveRun
 import no.pradhan.agentview.nativeapp.net.SavedSession
 import no.pradhan.agentview.nativeapp.net.SpawnedBuild
@@ -33,6 +34,7 @@ class SessionRowsScreenshotTest {
         var theme by mutableStateOf("light")
         val now = System.currentTimeMillis() - 7_200_000
         val g = RepoGroup("/repo", "agentview").apply {
+            open += LiveChat("l", "Working chat", "/repo", running = true)
             recent += SavedSession("a", "Unread chat", "/repo", lastModified = now)
             recent += SavedSession("b", "Seen chat", "/repo", lastModified = now - 1_000)
             last = now
