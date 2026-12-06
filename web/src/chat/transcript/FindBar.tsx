@@ -96,7 +96,7 @@ export function FindBar({
     if (!seeking || loading || !start) return;
     if (!failed.current && earlier > 0 && hitBeforeLoaded(events, start.query, start.at)) {
       setLoading(true);
-      loadEarlier()
+      void loadEarlier()
         .then((ok) => {
           failed.current = !ok;
         })
@@ -152,7 +152,7 @@ export function FindBar({
           disabled={loading}
           onClick={() => {
             setLoading(true);
-            loadEarlier().finally(() => setLoading(false));
+            void loadEarlier().finally(() => setLoading(false));
           }}
         >
           Load earlier

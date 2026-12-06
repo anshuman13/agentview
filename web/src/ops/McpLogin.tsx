@@ -52,7 +52,7 @@ export function ClaudeAiLogin({ name, live, account }: { name: string; live: boo
           variant="primary"
           icon="link-external"
           onClick={() => {
-            openConnectors(account);
+            void openConnectors(account);
             setOpened(true);
           }}
         >

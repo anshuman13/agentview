@@ -25,7 +25,7 @@ export function BuildBar({ sessionId, events }: { sessionId: string | null; even
         .catch(() => {
           // The last list stays; the next poll asks again.
         });
-    load();
+    void load();
     const every = open ? setInterval(load, 30_000) : undefined;
     return () => {
       live = false;

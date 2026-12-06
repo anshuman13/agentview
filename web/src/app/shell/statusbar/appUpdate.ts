@@ -35,7 +35,7 @@ export function useAppUpdate() {
             // The Mac is unreachable; the next poll in 30 s reads the state again.
           },
         );
-    read();
+    void read();
     const t = setInterval(read, 30_000);
     return () => clearInterval(t);
   }, []);

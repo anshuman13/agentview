@@ -45,7 +45,7 @@ export function useFileTree(cwd: string, openFile: string | null, recent: string
 
   const fetchDir = (p: string) => {
     loading.current.add(p);
-    listDir(p)
+    void listDir(p)
       .then((r) => (r.ok ? r.json() : null))
       .catch(() => null)
       .then((list: TreeEntry[] | null) => {

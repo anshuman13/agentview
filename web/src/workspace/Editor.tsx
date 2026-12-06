@@ -169,7 +169,7 @@ export function Editor({
     let scroller: HTMLElement | null = null;
     const drop = () => setPick(null);
     setPick(null);
-    languageFor(file.path).then((language) => {
+    void languageFor(file.path).then((language) => {
       if (cancelled) return;
       const collapse = changesOnly ? { margin: 3, minSize: 4 } : undefined;
       const extensions = [

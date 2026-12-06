@@ -52,7 +52,7 @@ passes 3 s. `bun run e2e` is bound by `layout.e2e.ts`, a screenshot and contrast
 | `suspicious/noExplicitAny` | 102 | rarely | |
 | `suspicious/noImportCycles` | 77 | no | |
 | `suspicious/noConsole` | 72 | no | |
-| `nursery/noFloatingPromises` | 24 | yes: an unhandled rejection | `store/seen.ts:10`, `statusbar/appUpdate.ts:28`, `files/useFileTree.ts:47`: all already end in a catch, false positives |
+| `nursery/noFloatingPromises` | 24 (13 after the review, all frozen) | yes: an unhandled rejection | all 11 outside frozen paths read: each ends in a catch or calls a function that never rejects (`loadEarlier`, `languageFor`, `openConnectors`), marked `void` |
 | `correctness/noUnusedImports` | 24 (19 after TEST-04, all frozen) | no, dead code | `biome lint --write` fixes them |
 | `custom/duplicateType` | 23 (9 after the review below, each with a frozen side) | yes: two copies of a wire type drift | all 22 names read, below |
 
@@ -231,4 +231,4 @@ transcript turn that frozen `web/src/sessions/brief` imports).
 - No flaky test in 5 unit runs per suite and 3 e2e runs.
 - e2e skips are deliberate (`BOARD_SHOTS` unset, non-WebKit cases), not hidden failures.
 - The e2e build is reused while its inputs are unchanged (`web/playwright.config.ts:23`), worth about 10 s per run.
-- `noFloatingPromises` is off only in tests and e2e (`biome.json:140`); the 3 production entries sampled were handled.
+- `noFloatingPromises` is off only in tests and e2e (`biome.json:140`); the 11 production entries outside frozen paths were all handled and now say `void`.

@@ -36,7 +36,7 @@ export function useMcpProbe(account: string, id: string, connectors: boolean) {
     setBusy(true);
     setError('');
     send({ type: 'mcp_status' });
-    if (connectors) loadConnectors(refresh, () => n === seq.current);
+    if (connectors) void loadConnectors(refresh, () => n === seq.current);
     fetchMcpProbe(refresh)
       .then(
         (p) => {

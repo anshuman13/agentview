@@ -85,7 +85,7 @@ export function MacsPopover({ onClose }: { onClose: () => void }) {
           setNetbird(d.netbird ?? '');
         })
         .catch((e) => (bundled ? setMacs(others([])) : setError(String(e))));
-    load();
+    void load();
     const t = setInterval(() => document.visibilityState === 'visible' && load(), 10_000);
     return () => clearInterval(t);
   }, [base, name]);

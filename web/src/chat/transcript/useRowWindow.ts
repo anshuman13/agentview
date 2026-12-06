@@ -88,7 +88,7 @@ export function useRowWindow(
   useEffect(() => {
     if (loading || autoLoads.current.failed || !needsEarlier(replies, earlier, autoLoads.current.n)) return;
     autoLoads.current.n++;
-    showEarlier(true).then((ok) => {
+    void showEarlier(true).then((ok) => {
       if (!ok) autoLoads.current.failed = true;
     });
   }, [replies, earlier, loading]);

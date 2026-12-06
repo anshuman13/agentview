@@ -7,7 +7,7 @@ import { rootOf } from './roots';
 const marks: Record<string, SeenMark> = {};
 
 function post(m: SeenMark) {
-  postSeen(m.id, m.value === 0).then((ok) => {
+  void postSeen(m.id, m.value === 0).then((ok) => {
     if (ok && marks[m.id] === m) marks[m.id] = { ...m, sent: true };
   });
 }
