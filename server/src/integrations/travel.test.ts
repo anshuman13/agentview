@@ -123,3 +123,14 @@ describe('setHome', () => {
     expect(await travel.setHome(5)).toEqual({ home: '' });
   });
 });
+
+describe('deleteTrip', () => {
+  it('moves the trip receipts to the travel trash instead of deleting them', async () => {
+    const trip = await newTrip({ name: 'Bergen', from: '2026-11-01', to: '2026-11-03' });
+    await upload(trip.id);
+    const [file] = leftovers();
+    await travel.deleteTrip(trip.id);
+    expect(leftovers()).toEqual([]);
+    expect(fs.readdirSync(path.join(home, '.agentview', 'travel', 'trash'))).toContain(file);
+  });
+});

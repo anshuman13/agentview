@@ -2,7 +2,7 @@ import { DAY } from '../../../shared/time.js';
 import os from 'node:os';
 import path from 'node:path';
 import { shortId } from '../../../shared/node/ids.js';
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rename, rm, stat, utimes, writeFile } from 'node:fs/promises';
 import { findTrips, readable, readReceipt } from '../agent/claude/stream/receipts.js';
 import { hubRows } from './assistant.js';
 import { jsonFile } from '../../../shared/node/json.js';
@@ -21,6 +21,22 @@ import {
 
 const DIR = path.join(os.homedir(), '.agentview', 'travel');
 const FILES = path.join(DIR, 'files');
+const TRASH = path.join(DIR, 'trash');
+
+// A deleted trip's or receipt's file moves to travel/trash, kept 7 days, since travel is backed up only once a day.
+async function toTrash(file: string) {
+  await mkdir(TRASH, { recursive: true });
+  for (const old of await readdir(TRASH)) {
+    const at = (await stat(path.join(TRASH, old)).catch(() => null))?.mtimeMs ?? Date.now();
+    if (Date.now() - at > 7 * DAY) await rm(path.join(TRASH, old), { force: true });
+  }
+  const now = new Date();
+  await rename(path.join(FILES, file), path.join(TRASH, file))
+    .then(() => utimes(path.join(TRASH, file), now, now))
+    .catch((err: NodeJS.ErrnoException) => {
+      if (err.code !== 'ENOENT') throw err;
+    });
+}
 const store = jsonFile<TravelData>(path.join(DIR, 'travel.json'), { trips: [], receipts: [] });
 const MAX_FILE = 30_000_000;
 // The currency the receipt sheet shows as its placeholder, saved when an amount is typed without one.
@@ -115,7 +131,7 @@ export async function deleteTrip(id: string) {
       dismissed,
     };
   });
-  for (const r of gone) await rm(path.join(FILES, r.file), { force: true });
+  for (const r of gone) await toTrash(r.file);
   return { ok: true };
 }
 
@@ -249,7 +265,7 @@ export async function deleteReceipt(id: string) {
     file = d.receipts.find((r) => r.id === id)?.file ?? '';
     return { ...d, receipts: d.receipts.filter((r) => r.id !== id) };
   });
-  if (file) await rm(path.join(FILES, file), { force: true });
+  if (file) await toTrash(file);
   return { ok: true };
 }
 
