@@ -5,7 +5,7 @@ import { hoursText, meetingLoad } from '../data/load';
 import { dayLabel } from '../data/dates';
 import { seriesAudit } from './data/seriesAudit';
 import { openMeeting } from '../view';
-import type { Meeting } from '../data/wiki/wiki';
+import type { Meeting } from '../wiki/data/wiki';
 
 export function Load({ meetings, now }: { meetings: Meeting[]; now: number }) {
   const items = useAssistantTable('items');

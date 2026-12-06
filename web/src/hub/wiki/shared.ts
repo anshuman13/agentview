@@ -1,4 +1,4 @@
-import { contestOf, factTime, live, type Fact, type Page, type Source } from '../data/wiki/wiki';
+import { contestOf, factTime, live, type Fact, type Page, type Source } from './data/wiki';
 import { ago } from '../../ui/util';
 import { claimActions, type ClaimButton, type ClaimMenuItem } from '../../../../shared/wiki/claimActions';
 

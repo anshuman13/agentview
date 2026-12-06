@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import type { Meeting } from '../../data/wiki/wiki';
+import type { Meeting } from '../../wiki/data/wiki';
 import { notesTemplateChips } from './notesTemplates';
 import { seriesKey } from './summaryTemplates';
 

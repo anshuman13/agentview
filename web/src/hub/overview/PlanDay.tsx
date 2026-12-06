@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Meeting } from '../data/wiki/wiki';
+import type { Meeting } from '../wiki/data/wiki';
 import { atTime } from '../tasks/data/engine';
 import { estimateMin, planToday, timedMeetings, type Span } from '../tasks/data/plan';
 import type { ItemRow } from '../data/sync';

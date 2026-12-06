@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useAssistantStore, useCodex } from './data';
-import type { Meeting } from './data/wiki/wiki';
-import { ask, askText, guessProfile } from './data/ask/ask';
+import type { Meeting } from './wiki/data/wiki';
+import { ask, askText, guessProfile } from './ask/data/ask';
 import { SNOOZES, isQuestion, parseWhen } from './tasks/data/engine';
 import { captureChips, parseCapture } from './tasks/data/quickAdd';
 import { ParsedChips } from './tasks/AddSheet';

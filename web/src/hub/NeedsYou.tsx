@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { useAssistantStore, useAssistantData, useCodex } from './data';
-import { live, proposals, type Brief, type Chat, type Job, type Meeting, type Run } from './data/wiki/wiki';
+import { live, proposals, type Brief, type Chat, type Job, type Meeting, type Run } from './wiki/data/wiki';
 import { errorText, reviewedSince } from './tasks/data/engine';
 import { actionsOf } from './meetings/data/meetings';
 import { followUpText } from './meetings/data/meetingMarkdown';

@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { live, type Meeting } from '../../data/wiki/wiki';
+import { live, type Meeting } from '../../wiki/data/wiki';
 import { dayEnd, dayLabel, dayStart } from '../../data/dates';
 import { EmptyState, sectionCount, SectionHeader } from '../../../ui';
 import { MeetingRow } from './MeetingRow';

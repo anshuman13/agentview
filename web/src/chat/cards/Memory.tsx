@@ -23,7 +23,7 @@ import { setView } from '../../hub/view';
 import { useAssistantTable } from '../../hub/data';
 import { MEMORY } from '../../hub/wiki/shared';
 import { useClaimEdits } from '../../hub/wiki/useClaimEdits';
-import type { Fact } from '../../hub/data/wiki/wiki';
+import type { Fact } from '../../hub/wiki/data/wiki';
 import { since } from '../../sessions/pickers/folders';
 import { profileOfPath } from '../../../../shared/workspace/workspace';
 import { loadErrorText } from '../../../../shared/chat/loadError';

@@ -6,8 +6,8 @@ import { proposalSource } from '../../../../../shared/build/proposalSource';
 import { pageTitle } from '../../../../../shared/util';
 import { searchWikiJobs } from '../../../../../shared/wiki/wikiJobSearch';
 import { hitSnippet, matchHits, parseQuery } from '../../../../../shared/tasks/taskSearch';
-import { newId, rowKey, type Profile } from '../sync';
-import type { AssistantStore } from '../store';
+import { newId, rowKey, type Profile } from '../../data/sync';
+import type { AssistantStore } from '../../data/store';
 
 type Common = {
   id: string;
@@ -287,8 +287,8 @@ export const needsReview = (page: Page, proposed: Set<string | null>) =>
 
 export const pageStats = (facts: Fact[], pageId: string | null) => statsByPage(facts).get(pageId) ?? NO_STATS;
 
-import { queryWords, rowMatcher } from '../ask/match';
-export { matcher, queryWords, rowMatcher } from '../ask/match';
+import { queryWords, rowMatcher } from '../../ask/data/match';
+export { matcher, queryWords, rowMatcher } from '../../ask/data/match';
 
 export function newPage(
   title: string,

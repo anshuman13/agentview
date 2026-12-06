@@ -2,7 +2,7 @@ import { useAssistantData, useAssistantStore } from '../data';
 import type { AssistantStore } from '../data/store';
 import { atTime, statusTime } from './data/engine';
 import { rowKey, type ItemRow } from '../data/sync';
-import { live } from '../data/wiki/wiki';
+import { live } from '../wiki/data/wiki';
 import { openMeeting } from '../view';
 import { useFold } from '../sections';
 import { Button, ListRow, Pressable, SectionHeader, toast } from '../../ui';

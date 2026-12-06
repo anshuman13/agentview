@@ -1,5 +1,5 @@
 import { useAssistantStore } from '../data';
-import { sourcesOf, type Fact } from '../data/wiki/wiki';
+import { sourcesOf, type Fact } from './data/wiki';
 import { copyText } from '../view';
 import { editedClaimText } from '../../../../shared/wiki/claimEdit';
 import { shortDate } from './shared';

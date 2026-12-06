@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAssistantTable, useCodex } from '../data';
-import { ask, wikiAskText } from '../data/ask/ask';
-import { olderClaims, pageClaims, staleClaims, proposals, ungivenPreferences } from '../data/wiki/wiki';
+import { ask, wikiAskText } from '../ask/data/ask';
+import { olderClaims, pageClaims, staleClaims, proposals, ungivenPreferences } from './data/wiki';
 import { mentionsOf, type Mentions } from '../meetings/data/mentions';
 import { Confirm, type ConfirmRequest, Dialog, Button, IconButton, EmptyState, PageHeader } from '../../ui';
 import { ShowMore, capGroups, useWindow } from '../../ui/hooks/useWindow';

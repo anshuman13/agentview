@@ -17,7 +17,7 @@ import {
   type OptionSnap,
   type StockRange,
 } from '../../../shared/finance/market';
-import { ask } from '../hub/data/ask/ask';
+import { ask } from '../hub/ask/data/ask';
 import { EmptyState, Button, IconButton, Loading, Pressable, SectionHeader, toast, SegmentedControl } from '../ui';
 import { cx, readText, saveText } from '../ui/util';
 import { LineChart, chartColor } from './charts';

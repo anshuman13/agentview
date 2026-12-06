@@ -18,7 +18,7 @@ import {
   type PaletteItem,
 } from './paletteLogic';
 import { openItem, perform } from './paletteActions';
-import { clearQueries, rememberPicked } from '../../hub/data/ask/recent';
+import { clearQueries, rememberPicked } from '../../hub/ask/data/recent';
 import { PaletteEntries, type Entry } from './PaletteEntries';
 import { Kbd, Overlay, SegmentedControl, TextField } from '../../ui';
 import { useCommandRows, useItemRows, usePaletteOpen } from './usePalette';

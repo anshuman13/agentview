@@ -16,8 +16,8 @@ import {
   type TokenFieldProps,
 } from '../../ui';
 import { useAssistantData } from '../data';
-import { changeRecent, clearQueries, loadRecent, watchRecent } from '../data/ask/recent';
-import { isTask } from '../data/ask/search';
+import { changeRecent, clearQueries, loadRecent, watchRecent } from '../ask/data/recent';
+import { isTask } from '../ask/data/search';
 import type { ItemRow } from '../data/sync';
 import { Icon } from '../../ui/Icon';
 import { openSearch, useView, type List } from '../view';

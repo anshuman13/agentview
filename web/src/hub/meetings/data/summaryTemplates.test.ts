@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { templateFor } from './summaryTemplates';
-import type { Meeting } from '../../data/wiki/wiki';
+import type { Meeting } from '../../wiki/data/wiki';
 
 const meeting = (title: string, people: string[] = []) =>
   ({ id: 'm1', profile: 'work', title, starts_at: 1, people: JSON.stringify(people) }) as unknown as Meeting;

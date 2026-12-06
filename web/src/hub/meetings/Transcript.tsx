@@ -9,12 +9,12 @@ import {
   type SummaryTemplate,
 } from './data/summaryTemplates';
 import { talkTime } from './data/talkTime';
-import type { Meeting } from '../data/wiki/wiki';
+import type { Meeting } from '../wiki/data/wiki';
 import { Icon } from '../../ui/Icon';
 import { cssVars, Button, EmptyState, Loading, SectionHeader, Select, toast, Tooltip } from '../../ui';
 import { SearchedOutput } from '../../ui/code/SearchedOutput';
 import { markSegments, matchLabel, plural } from '../../ui/util';
-import { queryWords } from '../data/ask/match';
+import { queryWords } from '../ask/data/match';
 import { transcriptQueryFor } from '../view';
 import { rowKey } from '../data/sync';
 import { useSnackTask } from '../tasks/useSnackTask';

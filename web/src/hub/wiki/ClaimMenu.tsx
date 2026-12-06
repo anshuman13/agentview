@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { chatOf, sourcesOf, type Fact } from '../data/wiki/wiki';
+import { chatOf, sourcesOf, type Fact } from './data/wiki';
 import type { Mentions } from '../meetings/data/mentions';
 import { dayLabel } from '../data/dates';
 import { MenuItem, MenuSeparator, MoreMenu } from '../../ui';

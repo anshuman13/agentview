@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Job } from '../data/wiki/wiki';
+import type { Job } from '../wiki/data/wiki';
 import { Button, IconButton, ListRow, SectionHeader, Switch, TextField, useReturnFocus, PageHeader } from '../../ui';
 import { useOnUnmount } from '../../ui/util';
 import { setView, useEscapeBack } from '../view';

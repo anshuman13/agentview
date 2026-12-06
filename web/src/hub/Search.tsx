@@ -9,10 +9,10 @@ import {
   type Hit,
   type Opened,
   type OpenedKind,
-} from './data/ask/search';
+} from './ask/data/search';
 import { Button, EmptyState, FilterBar, ListRow, SectionHeader, ShowAll, ShowToggle } from '../ui';
 import { rememberOpen, rememberQuery, type SearchRecent } from '../../../shared/text/searchRecent';
-import { changeRecent, loadRecent, watchRecent } from './data/ask/recent';
+import { changeRecent, loadRecent, watchRecent } from './ask/data/recent';
 import { filterChipsShown, parseQuery, SEARCH_SCOPES, type SearchScope } from '../../../shared/tasks/taskSearch';
 import { cx, Hl } from '../ui/util';
 import { meetingWhen, when } from './tasks/week/time';

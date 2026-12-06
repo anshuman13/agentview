@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { endedPoints, pointMeeting, pointsFor } from './points';
 import type { ItemRow } from '../../data/sync';
-import type { Meeting } from '../../data/wiki/wiki';
+import type { Meeting } from '../../wiki/data/wiki';
 import { displayName, nameOf, sameName } from './meetings';
 
 const H = 3600_000;

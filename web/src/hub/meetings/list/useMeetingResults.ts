@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useAssistantData } from '../../data';
-import type { Meeting } from '../../data/wiki/wiki';
+import type { Meeting } from '../../wiki/data/wiki';
 import { filterMeetings, groupMeetings, searchMeetings, trackedTopics, type MeetingChip } from '../data/meetings';
 import { capGroups, useWindow } from '../../../ui/hooks/useWindow';
 import { useView } from '../../view';

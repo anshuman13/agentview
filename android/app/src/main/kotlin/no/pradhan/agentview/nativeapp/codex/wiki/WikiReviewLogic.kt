@@ -6,7 +6,7 @@ import no.pradhan.agentview.nativeapp.codex.pageTitle
 import no.pradhan.agentview.nativeapp.codex.toJson
 import no.pradhan.agentview.nativeapp.ui.plural
 
-// web/src/hub/data/wiki/wiki.ts approveChanges and rejectChanges and wiki/ReviewList.tsx: deciding proposed claims.
+// web/src/hub/wiki/data/wiki.ts approveChanges and rejectChanges and wiki/ReviewList.tsx: deciding proposed claims.
 class Change(val row: Row, val patch: Map<String, Any?>, val undo: Map<String, Any?>)
 
 private fun pageOf(pages: List<Row>, fact: Row) = pages.firstOrNull {
@@ -97,7 +97,7 @@ fun rejectChanges(
 
 private val CHAT_ADDED_BY = Regex("^(?:claude|openrouter|codex):(.+)$")
 
-// The chat a claim was proposed from, by id; web/src/hub/data/wiki/wiki.ts chatOf says the same.
+// The chat a claim was proposed from, by id; web/src/hub/wiki/data/wiki.ts chatOf says the same.
 fun chatOf(f: Row): String? = f.str("added_by")?.let { CHAT_ADDED_BY.find(it)?.groupValues?.get(1) }
 
 data class ProposalSource(val key: String, val label: String)
@@ -130,7 +130,7 @@ data class ReviewFilter(val key: String, val label: String, val count: Int)
 class ReviewSection(val key: String, val title: String, val claims: List<Row>)
 class ReviewList(val filters: List<ReviewFilter>, val filter: String, val sections: List<ReviewSection>)
 
-// The Review claims list, checked by shared/fixtures/review-batch.json; web/src/hub/data/wiki/wiki.ts reviewList says the same.
+// The Review claims list, checked by shared/fixtures/review-batch.json; web/src/hub/wiki/data/wiki.ts reviewList says the same.
 fun reviewList(pages: List<Row>, facts: List<Row>, filter: String): ReviewList {
     val list = proposals(facts)
     val alive = pages.filter { !it.deleted }.associateBy { it.key }

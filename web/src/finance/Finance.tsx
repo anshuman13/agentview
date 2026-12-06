@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { setUi, useStore } from '../app/store';
 import { FINANCE_VIEWS, type FinanceView } from '../app/store/core';
 
-import { ask } from '../hub/data/ask/ask';
+import { ask } from '../hub/ask/data/ask';
 import { loadErrorText } from '../../../shared/chat/loadError';
 import {
   Button,

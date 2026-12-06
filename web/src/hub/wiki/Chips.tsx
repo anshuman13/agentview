@@ -1,7 +1,7 @@
 import { Icon } from '../../ui/Icon';
 import { Button, Tooltip } from '../../ui';
 import { safeHref } from '../../ui/util';
-import type { Source } from '../data/wiki/wiki';
+import type { Source } from './data/wiki';
 import { SOURCE_ICON } from './shared';
 
 export const KIND: Record<Source['kind'], string> = {

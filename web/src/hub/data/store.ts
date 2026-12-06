@@ -2,7 +2,7 @@ import { edited, errorText } from '../tasks/data/engine';
 import { hubRetry } from './hubFetch';
 import type { ItemFields, ItemRow, Paused, Profile } from './sync';
 import type { AutopilotConfig, ScanHealth } from '../../../../shared/hub/types';
-import type { Table, Tables } from './wiki/wiki';
+import type { Table, Tables } from '../wiki/data/wiki';
 
 export const WIKI_TABLES: Table[] = ['pages', 'facts', 'meetings', 'actions', 'jobs', 'runs', 'chats', 'briefs'];
 

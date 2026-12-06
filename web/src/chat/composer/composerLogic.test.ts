@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { stampedNotes } from '../../hub/meetings/data/meetings';
-import type { Meeting } from '../../hub/data/wiki/wiki';
+import type { Meeting } from '../../hub/wiki/data/wiki';
 import {
   accept,
   append,

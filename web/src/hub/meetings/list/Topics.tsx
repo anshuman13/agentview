@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { queryWords, rowMatcher, type Fact, type Meeting } from '../../data/wiki/wiki';
+import { queryWords, rowMatcher, type Fact, type Meeting } from '../../wiki/data/wiki';
 import { openQuestions, topicTimeline, type Question } from '../data/meetings';
 import { when } from '../../tasks/week/time';
 import { Icon } from '../../../ui/Icon';

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useAssistantStore, useAssistantData } from '../data';
 import type { ItemRow } from '../data/sync';
 import { errorText, splitTitle } from '../tasks/data/engine';
-import { queryWords, rowMatcher } from '../data/wiki/wiki';
+import { queryWords, rowMatcher } from './data/wiki';
 import { Button, IconButton, ListRow, RowList, SectionHeader, TextField, toast } from '../../ui';
 import { ago } from '../../ui/util';
 import { ShowMore, useWindow } from '../../ui/hooks/useWindow';

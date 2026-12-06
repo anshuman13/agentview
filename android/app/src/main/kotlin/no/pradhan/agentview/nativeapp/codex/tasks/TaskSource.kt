@@ -33,7 +33,7 @@ private val URL_RE = Regex("https?://[^\\s<>\"'\\[\\]]+")
 private val TRAILING_RE = Regex("[.,;:)]+$")
 private val HOST_RE = Regex("^https?://[^/?#]")
 
-// linksIn, linkDomain and linkPath of web/src/hub/data/ask/links.ts; shared/fixtures/links-in.json holds the cases.
+// linksIn, linkDomain and linkPath of web/src/hub/ask/data/links.ts; shared/fixtures/links-in.json holds the cases.
 fun linksIn(notes: String, limit: Int = LINK_LIMIT) =
     URL_RE.findAll(notes).map {
         it.value.replace(TRAILING_RE, "")

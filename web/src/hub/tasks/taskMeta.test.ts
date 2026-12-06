@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import type { ItemRow } from '../data/sync';
-import type { Meeting } from '../data/wiki/wiki';
+import type { Meeting } from '../wiki/data/wiki';
 import { dueText, meetingTitles, taskMetaParts, taskRowState } from './taskMeta';
 
 const meeting = (id: string, title: string | null) =>

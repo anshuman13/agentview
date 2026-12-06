@@ -1,7 +1,7 @@
 import { goalAtRisk, goalNext, goalProgress, goalsLine, goalsOf } from '../tasks/data/goals';
 import { timedMeetings, weekFreeMinutes, type Span } from '../tasks/data/plan';
 import type { ItemRow } from '../data/sync';
-import { live, type Meeting } from '../data/wiki/wiki';
+import { live, type Meeting } from '../wiki/data/wiki';
 import { openWeekGoals, type Filter } from '../view';
 import { Icon } from '../../ui/Icon';
 import { ListRow } from '../../ui';

@@ -6,7 +6,7 @@ import * as data from '../../hub/data';
 import * as rowModule from '../../ui/ListRow';
 import * as buttonModule from '../../ui/Button';
 import * as chatApi from '../chatApi';
-import type { Fact } from '../../hub/data/wiki/wiki';
+import type { Fact } from '../../hub/wiki/data/wiki';
 import type { MemoryFile } from './memoryLogic';
 
 const RealRow = rowModule.ListRow;

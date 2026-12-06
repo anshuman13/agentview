@@ -17,7 +17,7 @@ import { UpNext } from './overview/UpNext';
 import { needsCap, upNext, upNextRows } from '../../../shared/workspace/overview';
 import { unassignedGroups } from '../../../shared/tasks/unassigned';
 import { riskNotes, TodayList, todayDone } from './overview/TodayList';
-import { live } from './data/wiki/wiki';
+import { live } from './wiki/data/wiki';
 import { PlanDay } from './overview/PlanDay';
 import { GoalsBlock } from './overview/GoalsBlock';
 import { CLOSED, NeedsYouSheet, askKey, confirmOps, needRow, type Confirm } from './overview/NeedsYouSheet';

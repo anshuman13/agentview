@@ -3,7 +3,7 @@ import { Icon } from '../../../ui/Icon';
 import { Menu, MenuItem, Pressable, Select, TextField, Tooltip } from '../../../ui';
 import { dayLabel, pad, ymd } from '../../data/dates';
 import { clock, meetingTitle } from '../../../../../shared/util';
-import type { Meeting } from '../../data/wiki/wiki';
+import type { Meeting } from '../../wiki/data/wiki';
 
 import { EVENING, MORNING } from '../data/dateSheet';
 

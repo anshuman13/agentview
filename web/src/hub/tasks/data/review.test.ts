@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'bun:test';
 import type { ItemRow } from '../../data/sync';
-import type { Meeting } from '../../data/wiki/wiki';
+import type { Meeting } from '../../wiki/data/wiki';
 import { betweenRows, openTasksOf, nextMonday, nudgeText, unanswered, waitingByPerson, weeklyReview } from './review';
-import type { Brief } from '../../data/wiki/wiki';
+import type { Brief } from '../../wiki/data/wiki';
 import { weekStart } from '../../data/dates';
 
 const row = (o: Partial<ItemRow>): ItemRow => ({

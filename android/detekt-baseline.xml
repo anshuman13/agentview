@@ -1496,8 +1496,8 @@
     <ID>MaxLineLength:CodexAsk.kt$"\\b(slack|linear|jira|pr|pull request|oncall|on-call|standup|sprint|deploy|incident|ticket|review|roadmap|okr|team|colleague|1:1)\\b"</ID>
     <ID>MaxLineLength:CodexAsk.kt$"\\b(trip|travel|train|flight|fly|eurostar|hotel|airbnb|holiday|vacation|ferie|reise|museum|tickets?|restaurant|dinner|birthday|family|kids|weekend|booking|upgrade)\\b"</ID>
     <ID>MaxLineLength:CodexAsk.kt$"\nUse my Slack, Calendar, Gmail and Linear connectors when the question needs them. They are my work accounts: if the question is about my private life (travel, family, personal bookings), do not search them and reply in one line that it belongs in Personal."</ID>
-    <ID>MaxLineLength:CodexAsk.kt$// web/src/hub/data/ask/ask.ts meetingAsk: Ask Claude about a meeting; shared/fixtures/meeting-ask.json holds the texts.</ID>
-    <ID>MaxLineLength:CodexAsk.kt$// web/src/hub/data/ask/ask.ts meetingAskText: a typed question about a meeting; shared/fixtures/meeting-ask-text.json holds the texts.</ID>
+    <ID>MaxLineLength:CodexAsk.kt$// web/src/hub/ask/data/ask.ts meetingAsk: Ask Claude about a meeting; shared/fixtures/meeting-ask.json holds the texts.</ID>
+    <ID>MaxLineLength:CodexAsk.kt$// web/src/hub/ask/data/ask.ts meetingAskText: a typed question about a meeting; shared/fixtures/meeting-ask-text.json holds the texts.</ID>
     <ID>MaxLineLength:CodexAsk.kt$fun</ID>
     <ID>MaxLineLength:CodexAsk.kt$if (!id.isNullOrEmpty() &amp;&amp; status != "note" &amp;&amp; sameProfile) "AgentView task [$id]. When the work is done, set its status to done with mcp__agentview__data_write." else null</ID>
     <ID>MaxLineLength:CodexAsk.kt$if (personal) "\nRead these events in Calendar for location and notes. Then use Calendar, Gmail and web search to suggest concrete alternatives near where I am, each with opening hours and travel time. Change the calendar only after I confirm." else null</ID>
@@ -1783,7 +1783,7 @@
     <ID>MaxLineLength:HubCommands.kt$val running = store.state.value.let { s -&gt; s.session?.running ?: s.live.firstOrNull { it.id == chat }?.running } == true</ID>
     <ID>MaxLineLength:HubFixture.kt$// Readonly checks only: shows a chat from files pushed to the app's external files folder, then feeds the stream file every chunkMs.</ID>
     <ID>MaxLineLength:HubFixture.kt$fixtureChat = LiveChat(init.chatId, "Fixture chat", init.session?.cwd.orEmpty(), running = true, sessionId = init.chatId)</ID>
-    <ID>MaxLineLength:HubReads.kt$// linkTitle of web/src/hub/data/ask/links.ts: one request per URL per app run, at most 3 at once; a failed request stays null.</ID>
+    <ID>MaxLineLength:HubReads.kt$// linkTitle of web/src/hub/ask/data/links.ts: one request per URL per app run, at most 3 at once; a failed request stays null.</ID>
     <ID>MaxLineLength:HubSettings.kt$fun</ID>
     <ID>MaxLineLength:HubWorkspace.kt$// web shared/chat/seen.ts: the server's seen times with each local mark applied that its POST has not confirmed, or that was made once the load began.</ID>
     <ID>MaxLineLength:HubWrites.kt$// Files each shared image or PDF as a trip receipt (the server picks the trip by date) and opens Travel; no chat needed.</ID>
@@ -1808,7 +1808,7 @@
     <ID>MaxLineLength:JobsLogic.kt$// PROFILE_ACCOUNT of shared/protocol.ts, and pickedAccount, jobAccount and jobScan of shared/tasks/jobRuns.ts: the account picked on the job's page (null for Auto), the one it runs on, and the pause it waits under.</ID>
     <ID>MaxLineLength:JobsLogic.kt$// failedJobs of shared/tasks/jobRuns.ts; shared/fixtures/failed-jobs.json holds the cases. The enabled jobs whose newest run ended in error in the last 24 h and that are not queued.</ID>
     <ID>MaxLineLength:JobsLogic.kt$// parseSchedule and scheduleOf of web/src/hub/jobs/schedule.tsx; shared/fixtures/job-schedule.json holds the cases. A cron line or a one-off is "custom".</ID>
-    <ID>MaxLineLength:JobsLogic.kt$// runAsk of web/src/hub/data/ask/ask.ts; shared/fixtures/run-ask.json holds the cases. The prompt Ask Claude on a job run sends.</ID>
+    <ID>MaxLineLength:JobsLogic.kt$// runAsk of web/src/hub/ask/data/ask.ts; shared/fixtures/run-ask.json holds the cases. The prompt Ask Claude on a job run sends.</ID>
     <ID>MaxLineLength:JobsLogic.kt$// toggleConnector of web/src/ops/mcpHelpers.ts; shared/fixtures/toggle-connector.json holds the cases. Adds or removes one entry of a job's tools.</ID>
     <ID>MaxLineLength:JobsLogic.kt$JobFields$// Which settings rows a job page shows: Provider only for coding jobs, Account unless a coding job runs off Claude, Quiet and Tools only for plain jobs.</ID>
     <ID>MaxLineLength:JobsLogic.kt$fun canRunNow(j: Row, own: List&lt;Row&gt;, now: Long)</ID>
@@ -2295,7 +2295,7 @@
     <ID>MaxLineLength:WikiLogic.kt$// The current live Memory claim (no page) of the profile that the remembered text overlaps; web wiki.ts restatedClaim says the same, checked by shared/fixtures/remember.json.</ID>
     <ID>MaxLineLength:WikiLogic.kt$// The mentionables of the claim's profile that name the page title as a whole phrase and share a key word of the claim that the title lacks: web data/meetings/mentions.ts mentionsOf, checked by shared/fixtures/claim-mentions.json.</ID>
     <ID>MaxLineLength:WikiLogic.kt$// The profile's Memory claims that chats get; mirrors shared/workspace/preferences.ts givenPreferences, checked by shared/fixtures/preferences.json.</ID>
-    <ID>MaxLineLength:WikiLogic.kt$// The prompt Ask on a wiki page sends: web/src/hub/data/ask/ask.ts wikiAskText, checked by shared/fixtures/wiki-ask.json.</ID>
+    <ID>MaxLineLength:WikiLogic.kt$// The prompt Ask on a wiki page sends: web/src/hub/ask/data/ask.ts wikiAskText, checked by shared/fixtures/wiki-ask.json.</ID>
     <ID>MaxLineLength:WikiLogic.kt$// The text an edited claim saves: trimmed, null when blank or unchanged (shared/wiki/claimEdit.ts, checked by shared/fixtures/claim-edit.json).</ID>
     <ID>MaxLineLength:WikiLogic.kt$WikiCardSummary$// web wikiCardSearch: under a page title without a plain word, the summary snippet (marked); else the summary's first line.</ID>
     <ID>MaxLineLength:WikiLogic.kt$decisions.firstOrNull { (d, key) -&gt; d.meeting.profile == f.profile &amp;&amp; d.at &gt; factTime(f) &amp;&amp; mayChange(key, words, title) }</ID>
@@ -2309,7 +2309,7 @@
     <ID>MaxLineLength:WikiLogic.kt$while (top != null &amp;&amp; !current(top) &amp;&amp; seen.add(top.key)) top = byKey["${top.profile}:${top.str("superseded_by")}"]</ID>
     <ID>MaxLineLength:WikiReview.kt$// Every proposed claim of the profile filter, by page, with source chips and a selection to decide many at once (web ReviewList).</ID>
     <ID>MaxLineLength:WikiReview.kt$// The bar over a claim selection (tasks SelectionBar): the count, Select all, Approve, Reject with its reasons, and an X that clears it.</ID>
-    <ID>MaxLineLength:WikiReviewLogic.kt$// The Review claims list, checked by shared/fixtures/review-batch.json; web/src/hub/data/wiki/wiki.ts reviewList says the same.</ID>
+    <ID>MaxLineLength:WikiReviewLogic.kt$// The Review claims list, checked by shared/fixtures/review-batch.json; web/src/hub/wiki/data/wiki.ts reviewList says the same.</ID>
     <ID>MaxLineLength:WikiReviewLogic.kt$// Where a proposed claim came from, checked by shared/fixtures/proposal-source.json; shared/build/proposalSource.ts says the same.</ID>
     <ID>MaxLineLength:WikiReviewLogic.kt$// shared/wiki/claimActions.ts replaceTarget, checked by shared/fixtures/replace-target.json: the current claim at the end of id's superseded_by chain.</ID>
     <ID>MaxLineLength:WikiReviewLogic.kt$ReviewFilter("memory", "Memory", list.count(::isMemory))</ID>

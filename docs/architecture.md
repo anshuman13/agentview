@@ -120,7 +120,7 @@ longer reach the app, and `generateTokens` regenerates `Tokens.kt` from that fil
 ## Code shape
 
 - Layers call downward only. Web: components call hooks and `*Logic.ts` files, which call the API module
-  (`web/src/app/api.ts`) or the Codex data store (`web/src/hub/data/`); components never call `fetch` themselves.
+  (`web/src/app/api.ts`) or the Codex data store (`web/src/hub/data/` and each feature's `data/` folder); components never call `fetch` themselves.
   Server: `http/` routes call `session/`, `workspace/` and `integrations/`; only `agent/` talks to the Claude SDK.
   The hub imports Node helpers from `shared/node/`; from `server/src` only the Claude accounts, settings and Chrome
   launch modules (a `noRestrictedImports` override in `biome.json`).
@@ -152,7 +152,7 @@ longer reach the app, and `generateTokens` regenerates `Tokens.kt` from that fil
   - Store (web): shared client state is a `createStore` (`web/src/ui/hooks/createStore.ts`).
   - Loading (web): a component loads server data with `useLoad` (`web/src/app/useLoad.ts`) or a store, not an ad hoc
     `useEffect(() => fetchX().then(...))`.
-  - API calls (web): only the feature API files (`*Api.ts`) and `hub/data/` call `fetchJson`/`postJson`
+  - API calls (web): only the feature API files (`*Api.ts`) and `hub/data/` or `hub/<feature>/data/` call `fetchJson`/`postJson`
     (`web/src/app/api.ts`); `app/api.test.ts` fails otherwise.
   - Validation: a route that takes a body passes a zod schema to `entry()` (`server/src/http/routeTypes.ts`), or
     `objectBody` when its handler checks the fields; `Ctx.body` is `unknown`, so `tsc` rejects an unchecked read, and a

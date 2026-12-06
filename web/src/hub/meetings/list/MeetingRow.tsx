@@ -1,6 +1,6 @@
 import { memo, type CSSProperties } from 'react';
 import { nameHueVar } from '../../../../../shared/text/nameHue';
-import type { Meeting } from '../../data/wiki/wiki';
+import type { Meeting } from '../../wiki/data/wiki';
 import { meetingBadge, meetingMeta, meetingRowSearch } from '../data/meetings';
 import { Badge, ListRow, MenuItem, Tooltip } from '../../../ui';
 import { Hl, safeHref } from '../../../ui/util';

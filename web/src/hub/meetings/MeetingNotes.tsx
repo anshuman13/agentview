@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAssistantStore } from '../data';
-import type { Meeting } from '../data/wiki/wiki';
+import type { Meeting } from '../wiki/data/wiki';
 import { fitHeight } from '../../ui/util';
 import { FilterChip, TextField } from '../../ui';
 import {

@@ -6,7 +6,7 @@ import { goalsOf } from './goals';
 import { packDay, workGaps, type Span } from './plan';
 import { isSaid, parseTimes, type ItemRow } from '../../data/sync';
 import { sameName } from '../../meetings/data/meetings';
-import { listOf, live as liveRows, type Brief, type Chat, type Meeting } from '../../data/wiki/wiki';
+import { listOf, live as liveRows, type Brief, type Chat, type Meeting } from '../../wiki/data/wiki';
 
 const DAY = 86400000;
 const STUCK_ROLLS = 3;

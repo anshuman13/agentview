@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useState, type KeyboardEvent } from 'react';
-import { allRecipes, matchRecipes, type Recipe } from '../data/ask/recipes';
+import { allRecipes, matchRecipes, type Recipe } from '../ask/data/recipes';
 import { Listbox } from '../../ui';
 
 export function useRecipes(q: string, fill: (text: string) => void) {

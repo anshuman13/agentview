@@ -5,7 +5,7 @@ import { checkItems } from './editor/taskChecklist';
 import { closedByCodex, maybeDone } from '../../../../shared/build/autoDone';
 import { taskOrigin } from '../../../../shared/tasks/taskOrigin';
 import { useAssistantTable } from '../data';
-import { live, type Meeting } from '../data/wiki/wiki';
+import { live, type Meeting } from '../wiki/data/wiki';
 import { meetingTitle, shownTitle } from '../../../../shared/util';
 import { hasTime } from '../../../../shared/workspace/overview';
 import { atTime, nextNine } from './data/engine';

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { renderToStaticMarkup } from 'react-dom/server';
-import type { Run } from '../data/wiki/wiki';
+import type { Run } from '../wiki/data/wiki';
 import { stubGlobal } from '../../../../testing';
 
 stubGlobal('window', {});

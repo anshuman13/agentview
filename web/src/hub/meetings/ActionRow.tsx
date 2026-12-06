@@ -7,7 +7,7 @@ import { draftFor, linearIssue } from './data/meetingMarkdown';
 import { actionBadge, assignChoices, displayName, peopleOf, reviewKey } from './data/meetings';
 import { firstName } from './data/points';
 import type { ItemRow } from '../data/sync';
-import type { Meeting } from '../data/wiki/wiki';
+import type { Meeting } from '../wiki/data/wiki';
 import { PickTime, when } from '../tasks/week/time';
 import { taskTitle } from '../tasks/taskMeta';
 import { snoozeText, snoozes } from '../AskBar';

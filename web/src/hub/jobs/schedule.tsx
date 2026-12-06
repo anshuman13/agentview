@@ -1,5 +1,5 @@
 import { useAssistantStore, useAssistantData, useSyncStatus } from '../data';
-import type { Job, Run } from '../data/wiki/wiki';
+import type { Job, Run } from '../wiki/data/wiki';
 import { madeAt, newId, type ItemRow, type Paused, type Profile } from '../data/sync';
 import type { JobPreset } from '../tasks/data/presets';
 import { clock } from '../tasks/week/time';

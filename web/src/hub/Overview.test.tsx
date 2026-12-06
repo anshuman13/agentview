@@ -7,7 +7,7 @@ import * as actions from './useActions';
 import * as replies from './overview/ReplyQueue';
 import type { ReactElement } from 'react';
 import type { ItemRow } from './data/sync';
-import type { Meeting } from './data/wiki/wiki';
+import type { Meeting } from './wiki/data/wiki';
 
 const mocks = {
   needs: [] as unknown[],

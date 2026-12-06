@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { GROUP_CAP, openedHits, related, relatedToTask, searchAll, snippet } from './search';
-import type { ItemRow } from '../sync';
-import type { Fact, Job, Meeting, Page } from '../wiki/wiki';
+import type { ItemRow } from '../../data/sync';
+import type { Fact, Job, Meeting, Page } from '../../wiki/data/wiki';
 
 const common = (id: string) => ({
   id,

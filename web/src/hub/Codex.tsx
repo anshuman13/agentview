@@ -2,7 +2,7 @@ import { Suspense, useCallback, useLayoutEffect, useRef, useState } from 'react'
 import '@fontsource-variable/geist';
 import '@fontsource-variable/geist-mono';
 import { codexMeetings, useAssistant, useSyncGate } from './data';
-import { ask, askText } from './data/ask/ask';
+import { ask, askText } from './ask/data/ask';
 import { reviewedSince } from './tasks/data/engine';
 import { queued } from './overview/ReplyQueue';
 import { greeting } from './tasks/week/days';

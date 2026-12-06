@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'bun:test';
 import { renderToStaticMarkup } from 'react-dom/server';
-import type { Meeting } from '../data/wiki/wiki';
+import type { Meeting } from '../wiki/data/wiki';
 import * as data from '../data';
 import * as ui from '../../ui';
 import { stubGlobal } from '../../../../testing';

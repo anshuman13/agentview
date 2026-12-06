@@ -5,7 +5,7 @@ import { dayLabel } from '../data/dates';
 import { cadenceOf, meetingState, nextInSeries, parseSeriesKey, seriesMeetings, seriesPeople } from './data/meetings';
 import { NOTES_TEMPLATES, notesTemplateChips, rememberNotesTemplate, type NotesTemplate } from './data/notesTemplates';
 import type { ItemRow } from '../data/sync';
-import { listOf, type Meeting } from '../data/wiki/wiki';
+import { listOf, type Meeting } from '../wiki/data/wiki';
 import {
   Button,
   IconButton,

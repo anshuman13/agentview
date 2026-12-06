@@ -1,6 +1,6 @@
 import { useState, type MouseEvent, type ReactNode } from 'react';
 import type { UpNextRow } from '../../../../shared/workspace/overview';
-import type { Meeting } from '../data/wiki/wiki';
+import type { Meeting } from '../wiki/data/wiki';
 import { countdown, isSolo, meetingBadge, meetingMeta } from '../meetings/data/meetings';
 import { atTime } from '../tasks/data/engine';
 import type { ItemRow } from '../data/sync';

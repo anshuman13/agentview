@@ -1,15 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { useCodex } from '../data';
 import { rowKey } from '../data/sync';
-import {
-  chatOf,
-  proposals,
-  REJECT_REASONS,
-  replacedClaim,
-  reviewList,
-  similarLive,
-  type Fact,
-} from '../data/wiki/wiki';
+import { chatOf, proposals, REJECT_REASONS, replacedClaim, reviewList, similarLive, type Fact } from './data/wiki';
 import { proposalSource } from '../../../../shared/build/proposalSource';
 import { Icon } from '../../ui/Icon';
 import {

@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { useStore } from '../app/store';
 import { IconButton, ListRow, SectionHeader, Tooltip } from '../ui';
 import { ago, markSegments } from '../ui/util';
-import { queryWords } from '../hub/data/ask/match';
+import { queryWords } from '../hub/ask/data/match';
 import { folderBadge, groupGlance, type ChatSession, type RepoGroup } from './pickers/folders';
 import { metaLine } from './ChatRows';
 import { searchMessages } from './sessionApi';

@@ -27,11 +27,11 @@ import { ActionRow } from './ActionRow';
 import { Series } from './Series';
 import { MeetingNotes } from './MeetingNotes';
 import { AskBar } from '../wiki/Wiki';
-import { ask, meetingAsk, meetingAskText } from '../data/ask/ask';
+import { ask, meetingAsk, meetingAskText } from '../ask/data/ask';
 import { rowKey } from '../data/sync';
 import { hasContent } from './data/meetingMarkdown';
 import { Transcript, TalkTime, TranscriptButton, readable, useRead, type useTranscript } from './Transcript';
-import type { Meeting } from '../data/wiki/wiki';
+import type { Meeting } from '../wiki/data/wiki';
 
 const titleOf = (t: string) => stripWhen(t, parseWhen(t)) || t;
 

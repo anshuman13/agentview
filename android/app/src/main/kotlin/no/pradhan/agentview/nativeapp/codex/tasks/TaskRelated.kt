@@ -16,7 +16,7 @@ fun relatedSlackTitle(r: Row) = if (r.title.isNullOrBlank() && r.text.isNullOrBl
 
 private fun relatedAt(r: Row) = if (r.table == "meetings") r.startsAt ?: 0 else r.updatedAt
 
-// Mirrors relatedToTask of web/src/hub/data/ask/search.ts, checked by shared/fixtures/related-to-task.json.
+// Mirrors relatedToTask of web/src/hub/ask/data/search.ts, checked by shared/fixtures/related-to-task.json.
 // Past meetings and Slack chats of the saved task's profile: two shared shown title key words, or one plus a shared person. Most shared first, then newest (meeting start, Slack updated_at).
 fun relatedToTask(items: List<Row>, meetings: List<Row>, task: Row, now: Long, max: Int = 5): List<Row> {
     val words = keyWords(shownTitle(task))

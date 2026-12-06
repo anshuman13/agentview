@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { useAssistantStore } from '../data';
-import { memoryClaim, newFact, saveMemoryClaim, type Page } from '../data/wiki/wiki';
+import { memoryClaim, newFact, saveMemoryClaim, type Page } from './data/wiki';
 import { pageTitle } from '../../../../shared/util';
 import { toast } from '../../ui';
 

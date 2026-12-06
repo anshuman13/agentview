@@ -3,7 +3,7 @@ import type { ComponentProps, ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import * as chats from '../../sessions/openChat';
 import * as menu from '../../ui/overlays/Menu';
-import type { Fact } from '../data/wiki/wiki';
+import type { Fact } from './data/wiki';
 
 const RealItem = menu.MenuItem;
 const items: ComponentProps<typeof RealItem>[] = [];

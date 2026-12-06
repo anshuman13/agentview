@@ -3,7 +3,7 @@ import { useAssistantData } from '../data';
 import { dayLabel } from '../data/dates';
 import { seriesRepeats } from './data/meetings';
 import type { ItemRow } from '../data/sync';
-import { listOf, type Meeting } from '../data/wiki/wiki';
+import { listOf, type Meeting } from '../wiki/data/wiki';
 import { ListRow, sectionCount, SectionHeader } from '../../ui';
 import { openMeeting } from '../view';
 import { shownTitle } from '../../../../shared/util';

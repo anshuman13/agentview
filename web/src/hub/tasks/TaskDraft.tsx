@@ -6,7 +6,7 @@ import { Button, ListRow, SectionHeader, ShowAll, TextField, toast } from '../..
 import { reveal } from '../../ui/util';
 import { clearHistory } from '../replyHistory';
 
-import { LINK_LIMIT, linkDomain, linkPath, linksIn, linkTitle } from '../data/ask/links';
+import { LINK_LIMIT, linkDomain, linkPath, linksIn, linkTitle } from '../ask/data/links';
 import { tagList } from './AddSheet';
 
 // The reply draft of a Slack ask: Send posts it in the thread as me, Edit changes it first, Skip drops it.

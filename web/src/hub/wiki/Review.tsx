@@ -8,7 +8,7 @@ import {
   staleFacts,
   driftFacts,
   type Fact,
-} from '../data/wiki/wiki';
+} from './data/wiki';
 import { Button, ListRow, MenuItem, RowList, SectionHeader, sectionCount, ShowAll, toast } from '../../ui';
 import { plural } from '../../ui/util';
 import { useFold } from '../sections';

@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import type { Job, Run } from '../data/wiki/wiki';
-import { ask, runAsk } from '../data/ask/ask';
+import type { Job, Run } from '../wiki/data/wiki';
+import { ask, runAsk } from '../ask/data/ask';
 import { Badge, Dialog, Button, ListRow, sectionCount, SectionHeader } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import { Markdown } from '../../chat/Chat';

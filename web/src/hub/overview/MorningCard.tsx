@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { live, type Brief } from '../data/wiki/wiki';
+import { live, type Brief } from '../wiki/data/wiki';
 import { openTask, type Filter } from '../view';
 import {
   liveMorning,

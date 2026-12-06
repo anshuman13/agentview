@@ -1,5 +1,5 @@
 import { useRef, useState, type RefObject } from 'react';
-import type { Job } from '../data/wiki/wiki';
+import type { Job } from '../wiki/data/wiki';
 import {
   Badge,
   Button,

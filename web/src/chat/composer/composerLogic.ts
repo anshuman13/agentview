@@ -5,7 +5,7 @@ import { compactAt, type ChatEvent, type ContextUsage, type SavedSession } from 
 import { tokens } from '../../ops/usageLogic';
 import { isBlock } from '../../../../shared/util';
 import { timedMeetings } from '../../../../shared/tasks/plan';
-import { live, type Meeting } from '../../hub/data/wiki/wiki';
+import { live, type Meeting } from '../../hub/wiki/data/wiki';
 
 type Trigger = { kind: 'command' | 'file'; start: number; query: string } | { kind: 'shell' } | null;
 

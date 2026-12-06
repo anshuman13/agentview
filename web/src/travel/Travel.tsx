@@ -21,7 +21,7 @@ import {
   toast,
 } from '../ui';
 import { Icon } from '../ui/Icon';
-import { ask } from '../hub/data/ask/ask';
+import { ask } from '../hub/ask/data/ask';
 import { copyText, cx, plural, zoom } from '../ui/util';
 import {
   groupPlan,

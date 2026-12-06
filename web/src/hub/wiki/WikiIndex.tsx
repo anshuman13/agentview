@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAssistantStore, useCodex } from '../data';
-import { ask, wikiAskText } from '../data/ask/ask';
+import { ask, wikiAskText } from '../ask/data/ask';
 import {
   archivedPages,
   live,
@@ -14,7 +14,7 @@ import {
   type Fact,
   type Page,
   type PageStats,
-} from '../data/wiki/wiki';
+} from './data/wiki';
 import { Icon } from '../../ui/Icon';
 import {
   Dialog,

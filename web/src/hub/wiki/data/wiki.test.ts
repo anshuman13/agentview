@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'bun:test';
-import type { ItemRow } from '../sync';
-import { dayLabel, dayStart } from '../dates';
+import type { ItemRow } from '../../data/sync';
+import { dayLabel, dayStart } from '../../data/dates';
 import { givenPreferences } from '../../../../../shared/workspace/preferences';
 import { clock } from '../../../../../shared/util';
 import {

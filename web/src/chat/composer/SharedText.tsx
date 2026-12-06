@@ -5,7 +5,7 @@ import { assistantStore } from '../../hub/data';
 import { stampedNotes } from '../../hub/meetings/data/meetings';
 import { clock } from '../../hub/tasks/week/time';
 import { readFlag } from '../../ui/util';
-import type { Meeting } from '../../hub/data/wiki/wiki';
+import type { Meeting } from '../../hub/wiki/data/wiki';
 import { errText, meetingTitle } from '../../../../shared/util';
 import { append, currentMeeting, sharedTask } from './composerLogic';
 

@@ -13,7 +13,7 @@ import {
   nextInSeries,
   seriesPeople,
 } from './meetings';
-import type { Meeting } from '../../data/wiki/wiki';
+import type { Meeting } from '../../wiki/data/wiki';
 import type { ItemRow } from '../../data/sync';
 
 const DAY = 86400000;

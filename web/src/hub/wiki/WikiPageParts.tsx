@@ -10,7 +10,7 @@ import {
   TextField,
 } from '../../ui';
 import { plural } from '../../ui/util';
-import type { Fact, Page, pageClaims } from '../data/wiki/wiki';
+import type { Fact, Page, pageClaims } from './data/wiki';
 import { rowKey } from '../data/sync';
 import { pageTitle } from '../../../../shared/util';
 import type { Mentions } from '../meetings/data/mentions';

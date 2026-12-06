@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { queryWords } from '../../hub/data/ask/match';
+import { queryWords } from '../../hub/ask/data/match';
 import { Icon } from '../Icon';
 import { IconButton } from '../Button';
 import { markSegments, matchLabel, stepMatch } from '../util';

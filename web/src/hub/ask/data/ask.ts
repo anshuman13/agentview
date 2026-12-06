@@ -1,9 +1,9 @@
 import { getState, notice, prompt, queueNext, send } from '../../../app/store';
 import { atTime } from '../../tasks/data/engine';
 import { meetingTitle, shownTitle } from '../../../../../shared/util';
-import { ymd } from '../dates';
+import { ymd } from '../../data/dates';
 import { toMarkdown } from '../../meetings/data/meetingMarkdown';
-import type { ItemRow, Profile } from '../sync';
+import type { ItemRow, Profile } from '../../data/sync';
 import {
   currentClaim,
   factTime,
@@ -15,7 +15,7 @@ import {
   type Fact,
   type Meeting,
   type Page,
-} from '../wiki/wiki';
+} from '../../wiki/data/wiki';
 
 const line = (r: ItemRow) => {
   const at = atTime(r.at);

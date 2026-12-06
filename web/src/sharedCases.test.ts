@@ -135,7 +135,7 @@ import { composeDue, monthCells, quickDays, remindLabel, repeatLabel } from './h
 import { needsYou } from './hub/summary/needsYou';
 import { ignoredToday } from './hub/tasks/data/review';
 import { HubError, hubRetry } from './hub/data/hubFetch';
-import type { Brief } from './hub/data/wiki/wiki';
+import type { Brief } from './hub/wiki/data/wiki';
 import { addCheck, toggleCheck } from './hub/tasks/editor/taskChecklist';
 import { revertBlock } from './workspace/changes/revertBlock';
 import { splitDiff } from './ui/code/DiffFiles';
@@ -148,10 +148,10 @@ import {
   type NotesTemplate,
 } from './hub/meetings/data/notesTemplates';
 import { setSystemTime } from '../../testing';
-import { guessProfile, meetingAsk, runAsk, wikiAskText } from './hub/data/ask/ask';
+import { guessProfile, meetingAsk, runAsk, wikiAskText } from './hub/ask/data/ask';
 import { prepText } from './hub/AskBar';
 import { syncLine } from './hub/nav';
-import { linkDomain, linkPath, linksIn } from './hub/data/ask/links';
+import { linkDomain, linkPath, linksIn } from './hub/ask/data/links';
 import type { Profile } from './hub/data/sync';
 import {
   approveAllChanges,
@@ -166,8 +166,8 @@ import {
   type Meeting,
   type Page,
   type Run,
-} from './hub/data/wiki/wiki';
-import { hasLiveClaims, wikiMarkdown } from './hub/data/wiki/wikiMarkdown';
+} from './hub/wiki/data/wiki';
+import { hasLiveClaims, wikiMarkdown } from './hub/wiki/data/wikiMarkdown';
 import { heldUntil, jobEdits, newJob, tasksOf } from './hub/jobs/schedule';
 import { JOB_PRESETS } from './hub/tasks/data/presets';
 import { sourceLink } from './hub/tasks/taskSource';

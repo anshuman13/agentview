@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { Fact } from '../data/wiki/wiki';
+import type { Fact } from './data/wiki';
 import { setView, useView } from '../view';
 
 // A cited claim may sit past the window or in Older, so a page opened at an anchor shows every claim, opens Older and flashes the claim.

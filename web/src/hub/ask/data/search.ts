@@ -1,4 +1,4 @@
-import type { ItemRow } from '../sync';
+import type { ItemRow } from '../../data/sync';
 import { snippet } from '../../../../../shared/text/snippet';
 import { POINT, RAISED } from '../../meetings/data/points';
 import { keyWords } from '../../../../../shared/wiki/claimMatch';
@@ -13,7 +13,7 @@ import {
   type Job,
   type Meeting,
   type Page,
-} from '../wiki/wiki';
+} from '../../wiki/data/wiki';
 import { peopleOf, sameName } from '../../meetings/data/meetings';
 import { attends, searchMeetings } from '../../../../../shared/tasks/meetingSearch';
 import { jobName, meetingTitle, pageTitle, shownTitle } from '../../../../../shared/util';
@@ -25,7 +25,7 @@ import {
   searchMarks,
   searchTasks,
 } from '../../../../../shared/tasks/taskSearch';
-import { dayLabel } from '../dates';
+import { dayLabel } from '../../data/dates';
 import { searchWikiJobs } from '../../../../../shared/wiki/wikiJobSearch';
 
 export { snippet };

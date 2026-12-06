@@ -236,7 +236,7 @@ fun runMeta(r: Row): String {
 
 private const val RUN_OUTPUT_MAX = 6000
 
-// runAsk of web/src/hub/data/ask/ask.ts; shared/fixtures/run-ask.json holds the cases. The prompt Ask Claude on a job run sends.
+// runAsk of web/src/hub/ask/data/ask.ts; shared/fixtures/run-ask.json holds the cases. The prompt Ask Claude on a job run sends.
 fun runAsk(name: String, startedAt: Long, output: String): String {
     val cut = if (output.length > RUN_OUTPUT_MAX) {
         "${output.take(

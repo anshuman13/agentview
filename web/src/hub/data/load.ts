@@ -1,4 +1,4 @@
-import { decisionLog, factTime, live, type Chat, type Fact, type Meeting } from './wiki/wiki';
+import { decisionLog, factTime, live, type Chat, type Fact, type Meeting } from '../wiki/data/wiki';
 import { createdAt } from '../tasks/data/review';
 import { peopleOf, seriesTitle } from '../meetings/data/meetings';
 import { statusTime } from '../tasks/data/engine';

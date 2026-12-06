@@ -20,7 +20,7 @@ import { sourceLink } from '../taskSource';
 import { afterNextMeeting, minutesText, nextFreeSlot, timedMeetings, type Span } from '../data/plan';
 import { isFocused, startFocus, stopFocus, useFocus } from '../../focus';
 import { GoalPick } from '../goals/Goals';
-import { live } from '../../data/wiki/wiki';
+import { live } from '../../wiki/data/wiki';
 import { dayEnd, dayStart } from '../../data/dates';
 import { REMINDS } from '../AddSheet';
 import type { useTaskDraft } from './draft';

@@ -17,7 +17,7 @@ import {
   type Decision,
   type Fact,
   type Meeting,
-} from '../../data/wiki/wiki';
+} from '../../wiki/data/wiki';
 
 // Meetings that have started, newest day first and in time order within a day. The future lives in Today and Upcoming.
 export function groupMeetings(meetings: Meeting[], now = Date.now()) {

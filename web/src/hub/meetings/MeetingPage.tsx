@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAssistantStore, useAssistantData, useCodex } from '../data';
 import { rowKey } from '../data/sync';
-import { listOf, othersOf, type Meeting } from '../data/wiki/wiki';
+import { listOf, othersOf, type Meeting } from '../wiki/data/wiki';
 import {
   actionCount,
   actionsOf,

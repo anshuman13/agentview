@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, expect, it, vi } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { askText, guessProfile, meetingAskText } from './ask';
-import type { ItemRow } from '../sync';
-import type { Meeting } from '../wiki/wiki';
+import type { ItemRow } from '../../data/sync';
+import type { Meeting } from '../../wiki/data/wiki';
 import { setSystemTime } from '../../../../../testing';
 
 const PARAGRAPH =

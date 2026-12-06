@@ -19,7 +19,7 @@ import { edited, errorText, moved, newCapture, runSync, toRow, type Dirty } from
 import { TABLE_FIELDS, mergeIncoming } from './sync';
 import { captureParams, doneCutoff, patchSQL, swapSQL, type SqlValue } from './localRows';
 import type { Change, ItemRow, Profile, PulledChange, Reply, SyncRow } from './sync';
-import type { Table, Tables } from './wiki/wiki';
+import type { Table, Tables } from '../wiki/data/wiki';
 import { apiUrl } from '../../app/api';
 import { hub, LONG_TIMEOUT, QUICK_TIMEOUT, REPLY_TIMEOUT, SYNC_TIMEOUT } from './hubFetch';
 import { snackParked } from '../view';

@@ -1,5 +1,5 @@
 import { memo, useState, type ReactNode } from 'react';
-import { contestOf, sourcesOf, type Fact } from '../data/wiki/wiki';
+import { contestOf, sourcesOf, type Fact } from './data/wiki';
 import type { Mentions } from '../meetings/data/mentions';
 import { Button, IconButton, ListRow, TextField } from '../../ui';
 import { ago } from '../../ui/util';

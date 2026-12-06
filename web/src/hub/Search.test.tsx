@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it } from 'bun:test';
 import { stubGlobal, unstubAllGlobals } from '../../../testing';
-import { RECENT, loadRecent, rememberPicked, watchRecent } from './data/ask/recent';
+import { RECENT, loadRecent, rememberPicked, watchRecent } from './ask/data/recent';
 import type { SearchRecent } from '../../../shared/text/searchRecent';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { ReactElement } from 'react';
 import { Hits, nextHit, SearchResults, SearchStart, SCOPE_PAGE, type ScopeGroup } from './Search';
-import { openedHits, searchAll } from './data/ask/search';
+import { openedHits, searchAll } from './ask/data/search';
 import { meetingWhen } from './tasks/week/time';
 import type { ItemRow } from './data/sync';
 

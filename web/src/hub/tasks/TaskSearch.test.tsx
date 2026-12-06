@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import type { ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { blankQueries, queryTitle, RecentQueries, rememberFound, slashSearch, TaskChips } from './TaskSearch';
-import { clearQueries, loadRecent, RECENT } from '../data/ask/recent';
+import { clearQueries, loadRecent, RECENT } from '../ask/data/recent';
 import type { ItemRow } from '../data/sync';
 import { stubGlobal, unstubAllGlobals } from '../../../../testing';
 

@@ -3,7 +3,7 @@ import { providerModes, type ModeOption } from '../../../../shared/workspace/pro
 import { paletteFeature, shownFeature } from '../../../../shared/workspace/featureUse';
 import { isBlock, jobName, meetingTitle, pageTitle, shownTitle } from '../../../../shared/util';
 import { codexMeetings } from '../../hub/data';
-import { isTask, searchAll, type Hit } from '../../hub/data/ask/search';
+import { isTask, searchAll, type Hit } from '../../hub/ask/data/search';
 import { dayLabel } from '../../hub/data/dates';
 import { meetingWhen, when } from '../../hub/tasks/week/time';
 import {
@@ -16,7 +16,7 @@ import {
   type SearchRow,
 } from '../../../../shared/tasks/taskSearch';
 import { searchMeetings, type MeetingRow } from '../../../../shared/tasks/meetingSearch';
-import { live, wikiClaims, type Fact, type Job, type Page } from '../../hub/data/wiki/wiki';
+import { live, wikiClaims, type Fact, type Job, type Page } from '../../hub/wiki/data/wiki';
 import { searchWikiJobs } from '../../../../shared/wiki/wikiJobSearch';
 import type { Snapshot } from '../../hub/data/store';
 import { rowKey } from '../../hub/data/sync';

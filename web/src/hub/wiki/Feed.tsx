@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { contestOf, currentClaim, factTime, live, sourcesOf, type Fact, type Page } from '../data/wiki/wiki';
+import { contestOf, currentClaim, factTime, live, sourcesOf, type Fact, type Page } from './data/wiki';
 import { Badge, EmptyState, ListRow, RowList, SectionHeader, sectionCount } from '../../ui';
 import { ago } from '../../ui/util';
 import { setView } from '../view';

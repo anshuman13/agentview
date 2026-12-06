@@ -20,7 +20,7 @@ import { doneCutoff } from './localRows';
 import { mergeIncoming, rowKey } from './sync';
 import { COLUMNS, LEGACY_KEY, META_KEY, cacheOp, cacheWrite, rowId, rowRange, tableKey, type Cached } from './cache';
 import type { Change, ItemRow, Profile, PulledChange, Reply, SyncRow } from './sync';
-import type { Table, Tables } from './wiki/wiki';
+import type { Table, Tables } from '../wiki/data/wiki';
 import { hub, LONG_TIMEOUT, QUICK_TIMEOUT, REPLY_TIMEOUT, SYNC_TIMEOUT } from './hubFetch';
 
 const SYNC_EVERY = 30000;

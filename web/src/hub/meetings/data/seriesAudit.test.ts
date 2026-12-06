@@ -4,7 +4,7 @@ import { expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { seriesAudit } from './seriesAudit';
 import type { ItemRow } from '../../data/sync';
-import type { Meeting } from '../../data/wiki/wiki';
+import type { Meeting } from '../../wiki/data/wiki';
 
 const now = new Date(2026, 9, 29, 12).getTime();
 const day = (n: number) => new Date(2026, 9, 29 - n, 9).getTime();

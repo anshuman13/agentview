@@ -4,7 +4,7 @@ import { track } from '../app/featureUse';
 import { rowKey, type Profile } from './data/sync';
 import { errorText } from './tasks/data/engine';
 import { seriesKey, seriesTitleOf } from './meetings/data/meetings';
-import type { Meeting } from './data/wiki/wiki';
+import type { Meeting } from './wiki/data/wiki';
 import { clearScroll, takeScroll } from './scrollStore';
 import { toast } from '../ui';
 import { copyText as copyToClipboard, readText, saveText } from '../ui/util';
