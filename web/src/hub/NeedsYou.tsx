@@ -1,13 +1,13 @@
 import { useMemo, useRef, useState } from 'react';
 import { useAssistantStore, useAssistantData, useCodex } from './data';
 import { live, proposals, type Brief, type Chat, type Job, type Meeting, type Run } from './data/wiki/wiki';
-import { errorText, reviewedSince } from './data/tasks/engine';
+import { errorText, reviewedSince } from './tasks/data/engine';
 import { actionsOf } from './data/meetings/meetings';
 import { followUpText } from './data/meetings/meetingMarkdown';
 import { rowKey, type ItemRow } from './data/sync';
 import { canRunNow, runNow } from './jobs/schedule';
 import { failedJobs } from '../../../shared/tasks/jobRuns';
-import { CAP, endedMeetings, groupNeeds, rankNeeds, untracked } from './data/tasks/needsYou';
+import { CAP, endedMeetings, groupNeeds, rankNeeds, untracked } from './tasks/data/needsYou';
 import { needsYou } from './summary/needsYou';
 import { ago, firstLine, plural, safeHref } from '../ui/util';
 import { MenuItem, sectionCount, SectionHeader, toast } from '../ui';

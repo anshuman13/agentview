@@ -1,5 +1,5 @@
-import { goalAtRisk, goalNext, goalProgress, goalsLine, goalsOf } from '../data/tasks/goals';
-import { timedMeetings, weekFreeMinutes, type Span } from '../data/tasks/plan';
+import { goalAtRisk, goalNext, goalProgress, goalsLine, goalsOf } from '../tasks/data/goals';
+import { timedMeetings, weekFreeMinutes, type Span } from '../tasks/data/plan';
 import type { ItemRow } from '../data/sync';
 import { live, type Meeting } from '../data/wiki/wiki';
 import { openWeekGoals, type Filter } from '../view';

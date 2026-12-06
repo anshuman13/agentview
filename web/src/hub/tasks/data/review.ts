@@ -1,12 +1,12 @@
 import { blockId, isBlock, shownTitle } from '../../../../../shared/util';
 import { isLate, nameRe, waitingOn } from '../../../../../shared/chat/waiting';
-import { dayEnd, dayStart, pad, weekStart, ymd } from '../dates';
+import { dayEnd, dayStart, pad, weekStart, ymd } from '../../data/dates';
 import { atTime, statusTime } from './engine';
 import { goalsOf } from './goals';
 import { packDay, workGaps, type Span } from './plan';
-import { isSaid, parseTimes, type ItemRow } from '../sync';
-import { sameName } from '../meetings/meetings';
-import { listOf, live as liveRows, type Brief, type Chat, type Meeting } from '../wiki/wiki';
+import { isSaid, parseTimes, type ItemRow } from '../../data/sync';
+import { sameName } from '../../data/meetings/meetings';
+import { listOf, live as liveRows, type Brief, type Chat, type Meeting } from '../../data/wiki/wiki';
 
 const DAY = 86400000;
 const STUCK_ROLLS = 3;

@@ -2,7 +2,7 @@ import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { ReplyHistory } from '../data/store';
 import { clearHistory, loadHistory } from '../replyHistory';
 import { useAssistantStore } from '../data';
-import { errorText, reviewedSince } from '../data/tasks/engine';
+import { errorText, reviewedSince } from '../tasks/data/engine';
 import { isSaid, type ItemRow } from '../data/sync';
 import { tagList } from '../tasks/AddSheet';
 import { SectionHead } from '../sections';
@@ -22,7 +22,7 @@ import {
 import { AskRow } from '../AskRow';
 import { ago } from '../../ui/util';
 import { ymd } from '../data/dates';
-import { nextNine, SNOOZES } from '../data/tasks/when';
+import { nextNine, SNOOZES } from '../tasks/data/when';
 import { copyText, openTask } from '../view';
 import { useActions } from '../useActions';
 import { Icon } from '../../ui/Icon';

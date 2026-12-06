@@ -53,7 +53,7 @@ import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-// The date sheet's choices (web data/tasks/dateSheet.ts), checked by shared/fixtures/date-sheet.json.
+// The date sheet's choices (web hub/tasks/data/dateSheet.ts), checked by shared/fixtures/date-sheet.json.
 val REMINDS: List<Pair<Int?, String>> =
     listOf(
         null to "On time",

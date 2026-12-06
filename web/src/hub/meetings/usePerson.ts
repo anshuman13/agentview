@@ -10,7 +10,7 @@ import {
   pinsOf,
   sameName,
 } from '../data/meetings/meetings';
-import { openTasksOf, personInbox, unanswered } from '../data/tasks/review';
+import { openTasksOf, personInbox, unanswered } from '../tasks/data/review';
 import { pointsOf } from '../data/meetings/points';
 
 export function usePerson(name: string) {

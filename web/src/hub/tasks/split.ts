@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { isBlock } from '../../../../shared/util';
 import { useAssistantData } from '../data';
 import { live } from '../data/wiki/wiki';
-import { split } from '../data/tasks/engine';
+import { split } from './data/engine';
 import { useView } from '../view';
 import { dayEnd, dayStart } from '../data/dates';
 import { uniqueEvents } from '../../../../shared/tasks/sameEvent';

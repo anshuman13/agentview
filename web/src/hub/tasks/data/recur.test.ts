@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { cadenceLine, cadenceOf, nextRepeat, parseRepeat, skipTarget, withRule } from './recur';
-import type { ItemRow } from '../sync';
+import type { ItemRow } from '../../data/sync';
 
 const d = (y: number, mo: number, day: number, h = 9, mi = 0) => new Date(y, mo, day, h, mi).getTime();
 const row = (text: string, at: number | null, extra: Partial<ItemRow> = {}) =>

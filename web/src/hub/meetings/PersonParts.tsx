@@ -11,7 +11,7 @@ import type { ItemRow } from '../data/sync';
 import type { commitmentsOf } from '../data/meetings/meetings';
 import type { Fact } from '../data/wiki/wiki';
 import { MEMORY } from '../wiki/shared';
-import type { personInbox } from '../data/tasks/review';
+import type { personInbox } from '../tasks/data/review';
 import { meetingTitle, shownTitle } from '../../../../shared/util';
 
 const FIRST = 5;

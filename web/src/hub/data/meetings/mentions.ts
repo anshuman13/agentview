@@ -1,6 +1,6 @@
 import { keyWords } from '../../../../../shared/wiki/claimMatch';
 import type { ItemRow } from '../sync';
-import { byDue } from '../tasks/tagTasks';
+import { byDue } from '../../tasks/data/tagTasks';
 import { live, type Meeting } from '../wiki/wiki';
 import { meetingTitle, shownTitle } from '../../../../../shared/util';
 

@@ -19,7 +19,7 @@ import {
 import { parseWhen, stripWhen } from './engine';
 import { parseRepeat } from './recur';
 import { goalNext, goalProgress, goalsOf } from './goals';
-import type { ItemRow } from '../sync';
+import type { ItemRow } from '../../data/sync';
 
 const at = (h: number, m = 0) => new Date(2026, 9, 30, h, m).getTime();
 

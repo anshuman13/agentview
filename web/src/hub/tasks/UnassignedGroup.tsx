@@ -1,6 +1,6 @@
 import { useAssistantData, useAssistantStore } from '../data';
 import type { AssistantStore } from '../data/store';
-import { atTime, statusTime } from '../data/tasks/engine';
+import { atTime, statusTime } from './data/engine';
 import { rowKey, type ItemRow } from '../data/sync';
 import { live } from '../data/wiki/wiki';
 import { openMeeting } from '../view';

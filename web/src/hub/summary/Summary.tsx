@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useAssistantStore, useAssistantData } from '../data';
-import { errorText } from '../data/tasks/engine';
+import { errorText } from '../tasks/data/engine';
 import { Markdown } from '../../chat/Chat';
 import { Icon } from '../../ui/Icon';
 import { Button, EmptyState, ListRow, Pressable, SectionHeader, Select, toast, Tooltip } from '../../ui';

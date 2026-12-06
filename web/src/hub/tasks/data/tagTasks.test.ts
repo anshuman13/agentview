@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { tagTasks } from './tagTasks';
-import type { ItemRow } from '../sync';
+import type { ItemRow } from '../../data/sync';
 
 const row = (id: string, extra: Partial<ItemRow>) =>
   ({

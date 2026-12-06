@@ -1,5 +1,5 @@
 import { atTime, nextNine } from './engine';
-import type { Profile } from '../sync';
+import type { Profile } from '../../data/sync';
 
 // Snooze target for a task: the next 09:00 after its due time or now, whichever is later, skipping the weekend for work.
 export const snoozeLaterAt = (at: string | number | null, now: number, profile?: Profile) =>

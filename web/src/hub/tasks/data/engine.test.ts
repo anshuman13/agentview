@@ -13,7 +13,7 @@ import {
   splitTitle,
   stripWhen,
 } from './engine';
-import { rowToChange, type ItemRow } from '../sync';
+import { rowToChange, type ItemRow } from '../../data/sync';
 import { reopenPatch } from '../../../../../shared/build/autoDone';
 
 const now = new Date(2026, 9, 26, 17, 3, 20);

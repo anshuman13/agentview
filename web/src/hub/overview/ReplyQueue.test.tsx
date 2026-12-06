@@ -15,7 +15,7 @@ import {
   staleAsks,
 } from './ReplyQueue';
 
-vi.mock('../data/tasks/engine', () => ({ reviewedSince: (r: { at?: number }) => r.at ?? 0, errorText: String }));
+vi.mock('../tasks/data/engine', () => ({ reviewedSince: (r: { at?: number }) => r.at ?? 0, errorText: String }));
 vi.mock('../data', () => ({ useAssistantStore: () => ({}) }));
 vi.mock('../useActions', () => ({ useActions: () => ({}) }));
 

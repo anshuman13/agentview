@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useAssistantTable, useAssistantStore } from '../../data';
-import { GOAL, MAX_GOALS, goalsOf } from '../../data/tasks/goals';
+import { GOAL, MAX_GOALS, goalsOf } from '../data/goals';
 import { weekStart } from '../../data/dates';
 import type { ItemRow, Profile } from '../../data/sync';
 import { attempt, openWeekGoals, useView } from '../../view';

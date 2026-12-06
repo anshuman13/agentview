@@ -15,7 +15,7 @@ import {
   type TranscriptHit,
   type ScanNowName,
 } from './store';
-import { edited, errorText, moved, newCapture, runSync, toRow, type Dirty } from './tasks/engine';
+import { edited, errorText, moved, newCapture, runSync, toRow, type Dirty } from '../tasks/data/engine';
 import { TABLE_FIELDS, mergeIncoming } from './sync';
 import { captureParams, doneCutoff, patchSQL, swapSQL, type SqlValue } from './localRows';
 import type { Change, ItemRow, Profile, PulledChange, Reply, SyncRow } from './sync';

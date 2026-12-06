@@ -3,7 +3,7 @@ import { meetingTitle, shownTitle } from '../../../../shared/util';
 import { useAssistantData, useCodex } from '../data';
 import { dayLabel } from '../data/dates';
 import { agendaMarkdown } from '../data/meetings/meetingMarkdown';
-import { betweenRows, personInbox, unanswered } from '../data/tasks/review';
+import { betweenRows, personInbox, unanswered } from '../tasks/data/review';
 import { firstName, pointsFor, theirActions } from '../data/meetings/points';
 import type { Meeting } from '../data/wiki/wiki';
 import { briefFor, displayName, openQuestions, peopleOf, priorWith, questionKey } from '../data/meetings/meetings';

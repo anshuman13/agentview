@@ -1,8 +1,8 @@
 import { shownTitle } from '../../../../../shared/util';
-import { weekStart } from '../dates';
+import { weekStart } from '../../data/dates';
 import { atTime } from './engine';
 import { taskMin } from './plan';
-import { madeAt, type ItemRow, type Profile } from '../sync';
+import { madeAt, type ItemRow, type Profile } from '../../data/sync';
 
 // A weekly goal is an item with status 'goal' whose at is a time in its week, stored as that week's Monday 00:00; a task links to one by its goal field.
 export const GOAL = 'goal';

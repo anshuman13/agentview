@@ -725,7 +725,7 @@ fun meetingMeta(m: Row, now: Long, noDay: Boolean = false): String {
     ).joinToString(" · ")
 }
 
-// web/src/hub/data/tasks/review.ts: what waits on a person, from open tasks that name them and from sent mail with no reply.
+// web/src/hub/tasks/data/review.ts: what waits on a person, from open tasks that name them and from sent mail with no reply.
 @Serializable class Unanswered(
     val thread: String = "",
     val url: String = "",
@@ -822,7 +822,7 @@ fun waitingByPerson(items: List<Row>, briefs: List<Row>, profile: String?, now: 
     )
 }
 
-// web/src/hub/data/tasks/review.ts personInbox: the person a Slack or Gmail item names ("Ada · DM" or "Ada"), which of these items are asks to me.
+// web/src/hub/tasks/data/review.ts personInbox: the person a Slack or Gmail item names ("Ada · DM" or "Ada"), which of these items are asks to me.
 private fun personOf(people: String?) = (people ?: "").substringBefore(" · ").replace(Regex("<[^>]*>"), "").trim()
 private fun isAsk(
     r: Row

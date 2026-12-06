@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { goalAtRisk, goalHistory, goalSummary, goalsLine, moveBlock, reopenBlock } from './goals';
-import type { ItemRow } from '../sync';
+import type { ItemRow } from '../../data/sync';
 
 const row = (o: Partial<ItemRow>) => ({ profile: 'work', deleted: 0, ...o }) as ItemRow;
 

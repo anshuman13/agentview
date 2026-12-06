@@ -15,7 +15,7 @@ import {
   type TranscriptHit,
   type ScanNowName,
 } from './store';
-import { edited, moved, newCapture, runSync, toRow, type Dirty } from './tasks/engine';
+import { edited, moved, newCapture, runSync, toRow, type Dirty } from '../tasks/data/engine';
 import { doneCutoff } from './localRows';
 import { mergeIncoming, rowKey } from './sync';
 import { COLUMNS, LEGACY_KEY, META_KEY, cacheOp, cacheWrite, rowId, rowRange, tableKey, type Cached } from './cache';

@@ -1,7 +1,7 @@
 import { Fragment, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useAssistantTable, useAssistantStore } from '../data';
 import { Badge, IconButton, EmptyState, ListRow, Menu, MenuItem, SectionHeader, toast } from '../../ui';
-import { nextMonday, nudgeText, unanswered, waitingByPerson, weeklyReview } from '../data/tasks/review';
+import { nextMonday, nudgeText, unanswered, waitingByPerson, weeklyReview } from '../tasks/data/review';
 import type { ItemRow } from '../data/sync';
 import type { Patch } from '../data/store';
 import { PickTime, when } from '../tasks/week/time';

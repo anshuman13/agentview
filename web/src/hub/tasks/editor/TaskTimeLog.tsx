@@ -3,8 +3,8 @@ import type { ItemRow } from '../../data/sync';
 import { Button, SectionHeader, toast } from '../../../ui';
 
 import { clock } from '../week/time';
-import { minutesText } from '../../data/tasks/plan';
-import { parseLog, removeSession } from '../../data/tasks/timeLog';
+import { minutesText } from '../data/plan';
+import { parseLog, removeSession } from '../data/timeLog';
 import { useFold } from '../../sections';
 
 export function TaskTimeLog({ row }: { row: ItemRow }) {

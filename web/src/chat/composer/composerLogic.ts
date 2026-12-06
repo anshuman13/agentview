@@ -1,4 +1,4 @@
-import { parseWhen, stripWhen } from '../../hub/data/tasks/engine';
+import { parseWhen, stripWhen } from '../../hub/tasks/data/engine';
 import { match } from '../../workspace/files/FileSwitcher';
 import { firstLine, readText, saveText } from '../../ui/util';
 import { compactAt, type ChatEvent, type ContextUsage, type SavedSession } from '../../../../shared/protocol';

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useAssistantStore } from '../data';
 import { followUpText, toMarkdown } from '../data/meetings/meetingMarkdown';
-import { parseWhen, stripWhen } from '../data/tasks/engine';
+import { parseWhen, stripWhen } from '../tasks/data/engine';
 import type { ItemRow } from '../data/sync';
 import { displayName, meetingState } from '../data/meetings/meetings';
 import { when } from '../tasks/week/time';

@@ -1,5 +1,5 @@
-import { WEEKDAYS } from '../dates';
-import type { Profile } from '../sync';
+import { WEEKDAYS } from '../../data/dates';
+import type { Profile } from '../../data/sync';
 
 // Snooze targets and the dates, times and relative spans written inside a task's text.
 const at = (base: Date, days: number, hour: number, minute = 0) =>

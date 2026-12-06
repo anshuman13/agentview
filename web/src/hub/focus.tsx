@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { assistantStore, useAssistantTable } from './data';
 import type { ItemRow, Profile } from './data/sync';
-import { estimateMin, focusTitle, minutesText } from './data/tasks/plan';
-import { appendSession } from './data/tasks/timeLog';
+import { estimateMin, focusTitle, minutesText } from './tasks/data/plan';
+import { appendSession } from './tasks/data/timeLog';
 import { deleteFocus, postFocus } from './hubApi';
 import { Icon } from '../ui/Icon';
 import { cssVars, Button, toast } from '../ui';

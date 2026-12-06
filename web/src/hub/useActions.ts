@@ -1,10 +1,10 @@
 import { useAssistantStore } from './data';
 import type { AssistantStore } from './data/store';
 import { plural } from '../ui/util';
-import { atTime, errorText, nextNine } from './data/tasks/engine';
+import { atTime, errorText, nextNine } from './tasks/data/engine';
 import { dayEnd } from './data/dates';
-import { nextRepeat } from './data/tasks/recur';
-import { snoozeLaterAt, todayAt } from './data/tasks/reschedule';
+import { nextRepeat } from './tasks/data/recur';
+import { snoozeLaterAt, todayAt } from './tasks/data/reschedule';
 import type { Patch } from './data/store';
 import type { ItemRow, Profile } from './data/sync';
 import { stopFocusFor } from './focus';

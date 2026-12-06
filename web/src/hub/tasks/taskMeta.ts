@@ -1,4 +1,4 @@
-import { isRepeat } from '../data/tasks/recur';
+import { isRepeat } from './data/recur';
 import type { ItemRow } from '../data/sync';
 import { firstLine } from '../../ui/util';
 import { checkItems } from './editor/taskChecklist';
@@ -8,7 +8,7 @@ import { useAssistantTable } from '../data';
 import { live, type Meeting } from '../data/wiki/wiki';
 import { meetingTitle, shownTitle } from '../../../../shared/util';
 import { hasTime } from '../../../../shared/workspace/overview';
-import { atTime, nextNine } from '../data/tasks/engine';
+import { atTime, nextNine } from './data/engine';
 import { clock, EVENING, MORNING, when } from './week/time';
 import { lateDays } from './TaskMenu';
 

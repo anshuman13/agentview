@@ -1,4 +1,4 @@
-import { withRule } from '../../data/tasks/recur';
+import { withRule } from '../data/recur';
 
 const CHECK_RE = /^\s*[-*] \[([ xX])\](.*)$/gm;
 

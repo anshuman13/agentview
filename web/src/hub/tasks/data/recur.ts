@@ -1,6 +1,6 @@
-import { pad, WEEKDAYS } from '../dates';
+import { pad, WEEKDAYS } from '../../data/dates';
 import { atTime } from './engine';
-import type { ItemRow } from '../sync';
+import type { ItemRow } from '../../data/sync';
 
 const RULE_RE =
   /\bevery\s+(day|weekday|week|month\s+on\s+the\s+(\d{1,2})(?:st|nd|rd|th)?|(mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)(?:day|sday|nesday|rsday|urday)?)\b(?:\s+(?:at\s+)?(\d{1,2})(?:[:.](\d{2}))?\s?(am|pm)?\b)?/i;

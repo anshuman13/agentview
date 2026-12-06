@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Meeting } from '../data/wiki/wiki';
-import { atTime } from '../data/tasks/engine';
-import { estimateMin, planToday, timedMeetings, type Span } from '../data/tasks/plan';
+import { atTime } from '../tasks/data/engine';
+import { estimateMin, planToday, timedMeetings, type Span } from '../tasks/data/plan';
 import type { ItemRow } from '../data/sync';
 import { Button, ListRow, SectionHeader, toast } from '../../ui';
 import { plural } from '../../ui/util';

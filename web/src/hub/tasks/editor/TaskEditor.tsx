@@ -5,7 +5,7 @@ import type { ItemRow } from '../../data/sync';
 import { Button, IconButton, ListRow, SectionHeader, TextField, PageHeader } from '../../../ui';
 import { fitHeight, keepEndInView, reveal } from '../../../ui/util';
 import { useActions } from '../../useActions';
-import { estimateMin, minutesText, suggestEstimate } from '../../data/tasks/plan';
+import { estimateMin, minutesText, suggestEstimate } from '../data/plan';
 import { historyOf, historyTime } from '../../data/history';
 import { useFold } from '../../sections';
 import { caretLine, RelatedStrip, RelatedToTask } from '../../Related';

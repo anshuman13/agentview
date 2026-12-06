@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'bun:test';
 import { FIELDS, rowToChange, mergeIncoming, type Change, type ItemRow, type PulledChange } from './sync';
-import { runSync } from './tasks/engine';
+import { runSync } from '../tasks/data/engine';
 
 const empty = Object.fromEntries(FIELDS.map((f) => [f, null]));
 

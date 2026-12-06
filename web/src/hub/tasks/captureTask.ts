@@ -1,5 +1,5 @@
 import type { AssistantStore } from '../data/store';
-import { errorText } from '../data/tasks/engine';
+import { errorText } from './data/engine';
 import type { ItemRow, Profile } from '../data/sync';
 import { saveFlag } from '../../ui/util';
 import { when } from './week/time';

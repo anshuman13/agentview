@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useAssistantStore } from '../data';
-import { errorText } from '../data/tasks/engine';
+import { errorText } from '../tasks/data/engine';
 import {
   SUMMARY_TEMPLATES,
   rememberTemplate,

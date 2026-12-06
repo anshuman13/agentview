@@ -1,17 +1,8 @@
 import { useMemo, useRef, useState } from 'react';
 import { useAssistantStore, useAssistantTable, useSyncGate } from '../../data';
-import {
-  GOAL,
-  MAX_GOALS,
-  goalHistory,
-  goalSummary,
-  goalsOf,
-  moveBlock,
-  reopenBlock,
-  titleKey,
-} from '../../data/tasks/goals';
+import { GOAL, MAX_GOALS, goalHistory, goalSummary, goalsOf, moveBlock, reopenBlock, titleKey } from '../data/goals';
 import { weekStart } from '../../data/dates';
-import { atTime } from '../../data/tasks/engine';
+import { atTime } from '../data/engine';
 import type { ItemRow } from '../../data/sync';
 import { attempt, openTask, useView } from '../../view';
 import { useScrolledHeader } from '../../scrolledHeader';

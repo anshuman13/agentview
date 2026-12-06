@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'bun:test';
-import type { ItemRow } from '../sync';
-import type { Meeting } from '../wiki/wiki';
+import type { ItemRow } from '../../data/sync';
+import type { Meeting } from '../../data/wiki/wiki';
 import { betweenRows, openTasksOf, nextMonday, nudgeText, unanswered, waitingByPerson, weeklyReview } from './review';
-import type { Brief } from '../wiki/wiki';
-import { weekStart } from '../dates';
+import type { Brief } from '../../data/wiki/wiki';
+import { weekStart } from '../../data/dates';
 
 const row = (o: Partial<ItemRow>): ItemRow => ({
   id: 'x',

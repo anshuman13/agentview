@@ -240,7 +240,7 @@ class ReplyOps(
 
 fun ymd(t: Long): String = DateTimeFormatter.ISO_LOCAL_DATE.format(Instant.ofEpochMilli(t).atZone(codexZone))
 
-// web/src/hub/data/tasks/review.ts: what the Slack scan read today and did not take as asks, newest first.
+// web/src/hub/tasks/data/review.ts: what the Slack scan read today and did not take as asks, newest first.
 @Serializable class Ignored(val url: String = "", val from: String = "", val gist: String = "", val at: Long = 0)
 
 fun ignoredToday(briefs: List<Row>, profile: String?, now: Long): List<Ignored> {

@@ -4,8 +4,8 @@ import { Dialog, Button, IconButton, ListRow, sectionCount, SectionHeader, toast
 import { AskRow } from '../AskRow';
 import { safeHref } from '../../ui/util';
 import { useFold } from '../sections';
-import { CAP } from '../data/tasks/needsYou';
-import type { Ignored } from '../data/tasks/review';
+import { CAP } from '../tasks/data/needsYou';
+import type { Ignored } from '../tasks/data/review';
 import { NeedsYou, needLine, type Need, type useNeedsYou } from '../NeedsYou';
 import { askAction, needAction, sentText } from '../../../../shared/workspace/overview';
 import { replyTo } from '../../../../shared/util';
@@ -14,7 +14,7 @@ import type { SentReply } from '../data/store';
 import { followUpText } from '../data/meetings/meetingMarkdown';
 import { copyText, openTask } from '../view';
 import { ago } from '../../ui/util';
-import { reviewedSince } from '../data/tasks/engine';
+import { reviewedSince } from '../tasks/data/engine';
 import { ReplyQueue, staleAsks } from './ReplyQueue';
 import { taskTitle } from '../tasks/taskMeta';
 

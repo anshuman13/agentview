@@ -1,7 +1,7 @@
 import { clock, meetingTitle } from '../../../../../shared/util';
 import { dayEnd, dayLabel, dayStart } from '../dates';
 import type { ItemRow, Profile } from '../sync';
-import { atTime } from '../tasks/engine';
+import { atTime } from '../../tasks/data/engine';
 import { attends, searchMeetings as rankMeetings } from '../../../../../shared/tasks/meetingSearch';
 import { matchHits, parseQuery } from '../../../../../shared/tasks/taskSearch';
 import {

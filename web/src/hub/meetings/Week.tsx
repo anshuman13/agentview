@@ -3,7 +3,7 @@ import { useAssistantTable } from '../data';
 import { Button, EmptyState, ListRow, SectionHeader } from '../../ui';
 import { dayLabel } from '../data/dates';
 import { hoursText, weekReview } from '../data/load';
-import { unanswered, waitingByPerson } from '../data/tasks/review';
+import { unanswered, waitingByPerson } from '../tasks/data/review';
 import type { Fact, Meeting } from '../data/wiki/wiki';
 import { when } from '../tasks/week/time';
 import { copyText, openMeeting, setView, useView } from '../view';

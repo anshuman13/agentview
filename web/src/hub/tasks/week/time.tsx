@@ -5,7 +5,7 @@ import { dayLabel, pad, ymd } from '../../data/dates';
 import { clock, meetingTitle } from '../../../../../shared/util';
 import type { Meeting } from '../../data/wiki/wiki';
 
-import { EVENING, MORNING } from '../../data/tasks/dateSheet';
+import { EVENING, MORNING } from '../data/dateSheet';
 
 // Times are picked as a part of the day, not a minute.
 export { EVENING, MORNING };

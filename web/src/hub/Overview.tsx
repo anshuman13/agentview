@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSyncGate, useAssistantData, useAssistantStore } from './data';
-import { atTime } from './data/tasks/engine';
-import { ignoredToday } from './data/tasks/review';
+import { atTime } from './tasks/data/engine';
+import { ignoredToday } from './tasks/data/review';
 import { rowKey, type ItemRow } from './data/sync';
 import { Button, EmptyState, Skeleton } from '../ui';
 import { replyQueue } from './overview/ReplyQueue';

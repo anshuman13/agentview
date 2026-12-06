@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react';
 import { useAssistantStore, useAssistantTable } from '../data';
-import { goalToLink } from '../data/tasks/goals';
-import { captureChips, parseCapture } from '../data/tasks/quickAdd';
+import { goalToLink } from './data/goals';
+import { captureChips, parseCapture } from './data/quickAdd';
 import { captureTask } from './captureTask';
-import { cadenceLine, withRule, type Cadence } from '../data/tasks/recur';
+import { cadenceLine, withRule, type Cadence } from './data/recur';
 import { pad } from '../data/dates';
 import type { Profile } from '../data/sync';
 import { Icon } from '../../ui/Icon';
@@ -14,7 +14,7 @@ import { FILTER_LABEL, type Filter } from '../view';
 import { ProfileDot } from '../ProfileDot';
 import { Voice, useDictation } from '../../chat/composer/Voice';
 import { hasTime, when } from './week/time';
-import { REMINDS, REPEATS, composeDue, monthCells, quickDays, remindLabel, repeatLabel } from '../data/tasks/dateSheet';
+import { REMINDS, REPEATS, composeDue, monthCells, quickDays, remindLabel, repeatLabel } from './data/dateSheet';
 
 type Pick = { at: number | null; cadence: Cadence; remind?: number | null };
 

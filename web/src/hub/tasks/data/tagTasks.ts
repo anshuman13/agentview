@@ -1,6 +1,6 @@
-import { tagList } from '../../tasks/AddSheet';
+import { tagList } from '../AddSheet';
 import { atTime } from './engine';
-import type { ItemRow } from '../sync';
+import type { ItemRow } from '../../data/sync';
 
 export const byDue = (a: ItemRow, b: ItemRow) =>
   (atTime(a.at) ?? Infinity) - (atTime(b.at) ?? Infinity) || (a.rank ?? 1e15) - (b.rank ?? 1e15);

@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { useAssistantData } from '../data';
-import { JOB_PRESETS, type JobPreset } from '../data/tasks/presets';
+import { JOB_PRESETS, type JobPreset } from '../tasks/data/presets';
 import { rowKey } from '../data/sync';
 import type { Job, Run } from '../data/wiki/wiki';
 import { Badge, Button, IconButton, EmptyState, ListRow, MenuItem, MenuSeparator, RowList } from '../../ui';

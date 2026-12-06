@@ -14,7 +14,7 @@ import no.pradhan.agentview.nativeapp.codex.weekday
 import no.pradhan.agentview.nativeapp.codex.weekdayDate
 import no.pradhan.agentview.nativeapp.net.protocolJson
 
-// web/src/hub/data/tasks/timeLog.ts: a task's focus sessions; shared/fixtures/time-log.json holds the cases.
+// web/src/hub/tasks/data/timeLog.ts: a task's focus sessions; shared/fixtures/time-log.json holds the cases.
 class Session(val id: String, val at: Long, val min: Long, val json: JsonObject)
 
 private fun num(o: JsonObject, k: String) = (o[k] as? JsonPrimitive)?.takeIf {
