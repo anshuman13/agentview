@@ -292,8 +292,8 @@ restart wait and the Mac switch use it; a feature never builds its own banner bo
 
 ### Kbd
 `<Kbd>` (`.kbd`, `ui/Kbd.tsx`): a key in text, a button or a list; 11px `--fg-muted` text in a 1px `--border` with
-`--r-control` and `0 4px` padding. Pass shortcuts through `keyText`. A raw `<kbd>` outside `ui/` fails the `raw-input`
-enforce rule; Menu items show their shortcut with the `shortcut` prop.
+`--r-control` and `0 4px` padding. Pass shortcuts through `keyText`. A raw `<kbd>` outside `ui/` fails Biome's
+`noRestrictedElements`; Menu items show their shortcut with the `shortcut` prop.
 
 ### Field
 The look of native inputs, textareas and selects outside the components: `--field` fill, no border at rest,
@@ -648,8 +648,9 @@ The Wiki page keeps 16dp side margins and 16dp above the title. In the hero, tit
 ## Enforcement
 
 Three web tests and one Android test hold the line. A baseline only shrinks, so any new violation fails.
-- `web/src/ui/enforce.test.ts` (baseline `ui/enforce.baseline.json`), outside `web/src/ui`: `raw-button`
-  (`<button>`), `raw-input` (`<input>`, `<select>`, `<textarea>`, `<kbd>`), `ad-hoc-header` (a class ending in
+- Biome `noRestrictedElements` (`biome.json`), in `web/src` `.tsx` outside `ui/` and tests: `<button>`, `<input>`,
+  `<select>`, `<textarea>` and `<kbd>`; use the ui components.
+- `web/src/ui/enforce.test.ts` (baseline `ui/enforce.baseline.json`), outside `web/src/ui`: `ad-hoc-header` (a class ending in
   `-head`, `-header` or `-title`; use PageHeader or SectionHeader; the baseline holds the count after the Pane move), `inline-style` (a `style={{…}}` literal; runtime
   values go through `cssVars`), `title-attr` (`title=` on an intrinsic element; use Tooltip), `aria-role` (a literal
   `dialog`, `tab`, `listbox` or `menu` role), `old-class` (a deleted component class such as `.btn`, `.icon-btn`,

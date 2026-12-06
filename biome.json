@@ -68,6 +68,27 @@
       "linter": { "domains": { "react": "recommended" } }
     },
     {
+      "includes": ["web/src/**/*.tsx", "!web/src/ui/**", "!**/*.test.tsx"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noRestrictedElements": {
+              "level": "error",
+              "options": {
+                "elements": {
+                  "button": "Use Button, IconButton or FilterChip from ui/.",
+                  "input": "Use TextField, Checkbox, Switch or RadioGroup from ui/.",
+                  "select": "Use Select from ui/.",
+                  "textarea": "Use TextField from ui/.",
+                  "kbd": "Use Kbd from ui/."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
       "includes": ["server/src/**", "assistant/src/**", "!**/*.test.ts", "!server/src/log.ts"],
       "linter": { "rules": { "suspicious": { "noConsole": "error" } } }
     },
