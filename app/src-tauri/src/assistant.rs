@@ -10,7 +10,11 @@ fn to_sql(v: &Value) -> Result<Sql, String> {
     Ok(match v {
         Value::Null => Sql::Null,
         Value::Bool(b) => Sql::Integer(*b as i64),
-        Value::Number(n) => n.as_i64().map(Sql::Integer).or_else(|| n.as_f64().map(Sql::Real)).ok_or("bad number")?,
+        Value::Number(n) => n
+            .as_i64()
+            .map(Sql::Integer)
+            .or_else(|| n.as_f64().map(Sql::Real))
+            .ok_or("bad number")?,
         Value::String(s) => Sql::Text(s.clone()),
         _ => return Err("params must be null, number or string".into()),
     })
@@ -19,7 +23,9 @@ fn to_sql(v: &Value) -> Result<Sql, String> {
 fn from_sql(v: ValueRef) -> Value {
     match v {
         ValueRef::Integer(i) => i.into(),
-        ValueRef::Real(f) => serde_json::Number::from_f64(f).map(Value::Number).unwrap_or(Value::Null),
+        ValueRef::Real(f) => serde_json::Number::from_f64(f)
+            .map(Value::Number)
+            .unwrap_or(Value::Null),
         ValueRef::Text(t) => Value::String(String::from_utf8_lossy(t).into_owned()),
         _ => Value::Null,
     }
@@ -39,23 +45,29 @@ impl Store {
             return Err("invalid key".into());
         }
         let conn = Connection::open(path).map_err(|e| e.to_string())?;
-        conn.execute_batch(&format!("PRAGMA key = \"x'{key}'\";")).map_err(|e| e.to_string())?;
-        conn.query_row("select count(*) from sqlite_master", [], |r| r.get::<_, i64>(0)).map_err(|_| "wrong key or damaged database".to_string())?;
-        let mode: String = conn.query_row("PRAGMA journal_mode", [], |r| r.get(0)).map_err(|e| e.to_string())?;
+        conn.execute_batch(&format!("PRAGMA key = \"x'{key}'\";"))
+            .map_err(|e| e.to_string())?;
+        conn.query_row("select count(*) from sqlite_master", [], |r| r.get::<_, i64>(0))
+            .map_err(|_| "wrong key or damaged database".to_string())?;
+        let mode: String = conn
+            .query_row("PRAGMA journal_mode", [], |r| r.get(0))
+            .map_err(|e| e.to_string())?;
         if !mode.eq_ignore_ascii_case("wal") {
-            conn.pragma_update(None, "journal_mode", "WAL").map_err(|e| e.to_string())?;
+            conn.pragma_update(None, "journal_mode", "WAL")
+                .map_err(|e| e.to_string())?;
         }
-        conn.pragma_update(None, "synchronous", "NORMAL").map_err(|e| e.to_string())?;
-        *self.0.lock().unwrap() = Some(conn);
+        conn.pragma_update(None, "synchronous", "NORMAL")
+            .map_err(|e| e.to_string())?;
+        *self.0.lock().unwrap_or_else(|e| e.into_inner()) = Some(conn);
         Ok(())
     }
 
     pub fn close(&self) {
-        *self.0.lock().unwrap() = None;
+        *self.0.lock().unwrap_or_else(|e| e.into_inner()) = None;
     }
 
     fn with<T>(&self, f: impl FnOnce(&Connection) -> rusqlite::Result<T>) -> Result<T, String> {
-        let guard = self.0.lock().unwrap();
+        let guard = self.0.lock().unwrap_or_else(|e| e.into_inner());
         let conn = guard.as_ref().ok_or("locked")?;
         f(conn).map_err(|e| e.to_string())
     }
@@ -139,8 +151,12 @@ mod tests {
         let s = Store::new();
         s.open(&file, KEY).unwrap();
         s.batch("create table t(a, b)").unwrap();
-        assert_eq!(s.exec("insert into t values (?, ?)", &[json!("x"), json!(7)]).unwrap(), 1);
-        s.exec("insert into t values (?, ?)", &[json!(null), json!(1.5)]).unwrap();
+        assert_eq!(
+            s.exec("insert into t values (?, ?)", &[json!("x"), json!(7)]).unwrap(),
+            1
+        );
+        s.exec("insert into t values (?, ?)", &[json!(null), json!(1.5)])
+            .unwrap();
         let rows = s.query("select a, b from t order by b desc", &[]).unwrap();
         assert_eq!(rows[1]["a"], Value::Null);
         assert_eq!(rows[0]["a"], json!("x"));

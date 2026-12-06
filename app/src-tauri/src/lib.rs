@@ -19,7 +19,8 @@ fn trusted(url: &tauri::Url) -> bool {
                 || h == "localhost"
                 || h == "127.0.0.1"
                 || h.ends_with(".netbird.cloud")
-                || h.parse::<Ipv4Addr>().is_ok_and(|ip| ip.octets()[0] == 100 && (64..128).contains(&ip.octets()[1]))
+                || h.parse::<Ipv4Addr>()
+                    .is_ok_and(|ip| ip.octets()[0] == 100 && (64..128).contains(&ip.octets()[1]))
         }
         None => matches!(url.scheme(), "tauri" | "about"),
     }
@@ -89,8 +90,20 @@ fn assistant_query(store: State<Store>, sql: String, params: Vec<Value>) -> Resu
 pub fn run() {
     tauri::Builder::default()
         .manage(Store::new())
-        .invoke_handler(tauri::generate_handler![assistant_open, assistant_close, assistant_dev_key, assistant_batch, assistant_exec, assistant_exec_many, assistant_query])
-        .plugin(tauri::plugin::Builder::<tauri::Wry>::new("agentview-nav").on_navigation(navigate).build())
+        .invoke_handler(tauri::generate_handler![
+            assistant_open,
+            assistant_close,
+            assistant_dev_key,
+            assistant_batch,
+            assistant_exec,
+            assistant_exec_many,
+            assistant_query
+        ])
+        .plugin(
+            tauri::plugin::Builder::<tauri::Wry>::new("agentview-nav")
+                .on_navigation(navigate)
+                .build(),
+        )
         .setup(|app| {
             let builder = tauri::WebviewWindowBuilder::from_config(app.handle(), &app.config().app.windows[0])?;
             // The traffic lights sit inside the web app's 35px title bar (web/src/app/shell/TitleBar.tsx).
@@ -113,11 +126,15 @@ pub fn run() {
                         if event.state() != ShortcutState::Pressed {
                             return;
                         }
-                        let Some(window) = app.get_webview_window("main") else { return };
+                        let Some(window) = app.get_webview_window("main") else {
+                            return;
+                        };
                         let _ = window.unminimize();
                         let _ = window.show();
                         let _ = window.set_focus();
-                        let _ = window.eval("window.dispatchEvent(new CustomEvent('agentview:command',{detail:{id:'tab:chat'}}))");
+                        let _ = window.eval(
+                            "window.dispatchEvent(new CustomEvent('agentview:command',{detail:{id:'tab:chat'}}))",
+                        );
                     })
                     .build();
                 match app.handle().plugin(plugin) {
