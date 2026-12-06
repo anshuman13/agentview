@@ -533,7 +533,7 @@ fun peopleOf(m: Row): List<String> {
     return list.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
 }
 
-// Mirrors hasContent, toMarkdown and followUpText of web/src/hub/data/meetings/meetingMarkdown.ts; shared/fixtures/meeting-copy.json holds the texts.
+// Mirrors hasContent, toMarkdown and followUpText of web/src/hub/meetings/data/meetingMarkdown.ts; shared/fixtures/meeting-copy.json holds the texts.
 fun hasContent(m: Row, actions: List<Row>) =
     !m.str("summary").isNullOrBlank() || jsonList(m.str("decisions")).isNotEmpty() || actions.any { it.status == "open" }
 
@@ -550,7 +550,7 @@ fun meetingMarkdown(m: Row, actions: List<Row>): String {
     return out.joinToString("\n\n") + "\n"
 }
 
-// Mirrors personMarkdown of web/src/hub/data/meetings/meetingMarkdown.ts; shared/fixtures/person-copy.json holds the texts.
+// Mirrors personMarkdown of web/src/hub/meetings/data/meetingMarkdown.ts; shared/fixtures/person-copy.json holds the texts.
 fun personMarkdown(
     name: String,
     commitments: List<Commitment>,
@@ -639,7 +639,7 @@ fun followUpText(m: Row, actions: List<Row>): String {
     return out.joinToString("\n\n") + "\n"
 }
 
-// Mirrors draftFor of web/src/hub/data/meetings/meetingMarkdown.ts; shared/fixtures/action-draft.json holds the texts.
+// Mirrors draftFor of web/src/hub/meetings/data/meetingMarkdown.ts; shared/fixtures/action-draft.json holds the texts.
 fun draftFor(a: Row, m: Row): String {
     val date = m.startsAt?.let(::ymd)
     val out = mutableListOf(shownTitle(a))
@@ -649,13 +649,13 @@ fun draftFor(a: Row, m: Row): String {
     return out.joinToString("\n")
 }
 
-// Mirrors linearIssue of web/src/hub/data/meetings/meetingMarkdown.ts; shared/fixtures/linear-issue.json holds the URLs.
+// Mirrors linearIssue of web/src/hub/meetings/data/meetingMarkdown.ts; shared/fixtures/linear-issue.json holds the URLs.
 fun linearIssue(a: Row, m: Row): String =
     "https://linear.app/new?title=${enc(
         shownTitle(a)
     )}&description=${enc(draftFor(a, m).split("\n").drop(1).joinToString("\n"))}"
 
-// Mirrors agendaMarkdown of web/src/hub/data/meetings/meetingMarkdown.ts; shared/fixtures/agenda.json holds the texts.
+// Mirrors agendaMarkdown of web/src/hub/meetings/data/meetingMarkdown.ts; shared/fixtures/agenda.json holds the texts.
 fun agendaMarkdown(m: Row, points: List<Row>, actions: List<String>, questions: List<String>): String {
     val date = m.startsAt?.let(::ymd)
     val people = peopleOf(m)

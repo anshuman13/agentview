@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { useCodex } from '../../data';
 import { rowKey } from '../../data/sync';
-import { MEETING_CHIPS, type MeetingChip } from '../../data/meetings/meetings';
+import { MEETING_CHIPS, type MeetingChip } from '../data/meetings';
 import { newNotes } from './newNotes';
 import { IconButton, Menu, MenuItem, MenuSeparator, toast } from '../../../ui';
 import { setView, useView } from '../../view';

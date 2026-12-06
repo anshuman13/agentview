@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useAssistantData, useAssistantStore, useCodex } from '../data';
-import { POINT, RAISED, endedPoints, firstName, pointMeeting, pointsOf } from '../data/meetings/points';
+import { POINT, RAISED, endedPoints, firstName, pointMeeting, pointsOf } from './data/points';
 import { splitTitle } from '../tasks/data/engine';
 import { meetingTitle, shownTitle } from '../../../../shared/util';
 import type { AssistantStore } from '../data/store';

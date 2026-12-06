@@ -5,7 +5,7 @@ import { atTime, statusTime } from './engine';
 import { goalsOf } from './goals';
 import { packDay, workGaps, type Span } from './plan';
 import { isSaid, parseTimes, type ItemRow } from '../../data/sync';
-import { sameName } from '../../data/meetings/meetings';
+import { sameName } from '../../meetings/data/meetings';
 import { listOf, live as liveRows, type Brief, type Chat, type Meeting } from '../../data/wiki/wiki';
 
 const DAY = 86400000;

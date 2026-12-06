@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateActio
 import { notice } from '../../app/store';
 import { Confirm, toast } from '../../ui';
 import { assistantStore } from '../../hub/data';
-import { stampedNotes } from '../../hub/data/meetings/meetings';
+import { stampedNotes } from '../../hub/meetings/data/meetings';
 import { clock } from '../../hub/tasks/week/time';
 import { readFlag } from '../../ui/util';
 import type { Meeting } from '../../hub/data/wiki/wiki';

@@ -14,7 +14,7 @@ import { copyText, FILTER_LABEL, setView } from '../../view';
 import { useActions } from '../../useActions';
 import { clock, PickTime } from '../week/time';
 import { snoozeText, snoozes } from '../../AskBar';
-import { recentPeople } from '../../data/meetings/points';
+import { recentPeople } from '../../meetings/data/points';
 import { RaiseWith } from '../../meetings/Raise';
 import { sourceLink } from '../taskSource';
 import { afterNextMeeting, minutesText, nextFreeSlot, timedMeetings, type Span } from '../data/plan';

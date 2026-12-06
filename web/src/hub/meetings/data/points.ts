@@ -1,5 +1,5 @@
-import { madeAt, type ItemRow, type Profile } from '../sync';
-import { live, othersOf, type Meeting } from '../wiki/wiki';
+import { madeAt, type ItemRow, type Profile } from '../../data/sync';
+import { live, othersOf, type Meeting } from '../../data/wiki/wiki';
 import { peopleOf, sameName } from './meetings';
 
 // A point to raise is an item with status 'point' naming one person; ticked off or past its meeting it becomes 'raised'.

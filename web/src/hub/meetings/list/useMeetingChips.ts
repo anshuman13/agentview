@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { MEETING_CHIPS, type MeetingChip } from '../../data/meetings/meetings';
+import { MEETING_CHIPS, type MeetingChip } from '../data/meetings';
 import { save, storedStrings } from '../../../ui/util';
 
 const CHIPS_KEY = 'agentview.meetingFilters';

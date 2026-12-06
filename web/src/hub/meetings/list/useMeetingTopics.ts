@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { Fact, Meeting } from '../../data/wiki/wiki';
-import { topicTimeline } from '../../data/meetings/meetings';
+import { topicTimeline } from '../data/meetings';
 import { save, stored } from '../../../ui/util';
 
 const TOPICS_KEY = 'agentview.meetingTopics';

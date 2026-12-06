@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { mentionsOf } from './mentions';
-import type { ItemRow } from '../sync';
-import type { Meeting } from '../wiki/wiki';
+import type { ItemRow } from '../../data/sync';
+import type { Meeting } from '../../data/wiki/wiki';
 
 const task = (id: string, extra: Partial<ItemRow>) =>
   ({

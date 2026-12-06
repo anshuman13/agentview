@@ -1,6 +1,6 @@
 import { todayRows, type TodayEntry, type UpNextPick } from '../../../../shared/workspace/overview';
 import type { Meeting } from '../data/wiki/wiki';
-import { joinMinutes, meetingBadge } from '../data/meetings/meetings';
+import { joinMinutes, meetingBadge } from '../meetings/data/meetings';
 import { atTime } from '../tasks/data/engine';
 import { atRisk, minutesText, type Span } from '../tasks/data/plan';
 import type { ItemRow } from '../data/sync';

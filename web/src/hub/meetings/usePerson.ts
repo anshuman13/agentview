@@ -1,17 +1,9 @@
 import { useMemo } from 'react';
 import { useAssistantData, useCodex } from '../data';
 import { claimsMentioning } from '../data/wiki/wiki';
-import {
-  commitmentsOf,
-  meetingsOf,
-  nameOf,
-  openQuestions,
-  peopleOf,
-  pinsOf,
-  sameName,
-} from '../data/meetings/meetings';
+import { commitmentsOf, meetingsOf, nameOf, openQuestions, peopleOf, pinsOf, sameName } from './data/meetings';
 import { openTasksOf, personInbox, unanswered } from '../tasks/data/review';
-import { pointsOf } from '../data/meetings/points';
+import { pointsOf } from './data/points';
 
 export function usePerson(name: string) {
   const { meetings, facts, pages } = useCodex();

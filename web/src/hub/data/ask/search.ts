@@ -1,6 +1,6 @@
 import type { ItemRow } from '../sync';
 import { snippet } from '../../../../../shared/text/snippet';
-import { POINT, RAISED } from '../meetings/points';
+import { POINT, RAISED } from '../../meetings/data/points';
 import { keyWords } from '../../../../../shared/wiki/claimMatch';
 import { GOAL } from '../../tasks/data/goals';
 import {
@@ -14,7 +14,7 @@ import {
   type Meeting,
   type Page,
 } from '../wiki/wiki';
-import { peopleOf, sameName } from '../meetings/meetings';
+import { peopleOf, sameName } from '../../meetings/data/meetings';
 import { attends, searchMeetings } from '../../../../../shared/tasks/meetingSearch';
 import { jobName, meetingTitle, pageTitle, shownTitle } from '../../../../../shared/util';
 import {

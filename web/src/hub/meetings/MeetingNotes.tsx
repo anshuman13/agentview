@@ -10,7 +10,7 @@ import {
   notesTemplateText,
   rememberNotesTemplate,
   type NotesTemplate,
-} from '../data/meetings/notesTemplates';
+} from './data/notesTemplates';
 import { caretLine, RelatedStrip } from '../Related';
 
 const SAVE_AFTER = 800;

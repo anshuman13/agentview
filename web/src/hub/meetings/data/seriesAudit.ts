@@ -1,7 +1,7 @@
-import { isAllDay } from '../load';
-import { listOf, live, type Meeting } from '../wiki/wiki';
+import { isAllDay } from '../../data/load';
+import { listOf, live, type Meeting } from '../../data/wiki/wiki';
 import { seriesTitle } from './meetings';
-import type { ItemRow } from '../sync';
+import type { ItemRow } from '../../data/sync';
 import { meetingTitle } from '../../../../../shared/util';
 
 const HOUR = 3600_000;

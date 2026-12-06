@@ -11,7 +11,7 @@ import { askAction, needAction, sentText } from '../../../../shared/workspace/ov
 import { replyTo } from '../../../../shared/util';
 import { clearHistory } from '../replyHistory';
 import type { SentReply } from '../data/store';
-import { followUpText } from '../data/meetings/meetingMarkdown';
+import { followUpText } from '../meetings/data/meetingMarkdown';
 import { copyText, openTask } from '../view';
 import { ago } from '../../ui/util';
 import { reviewedSince } from '../tasks/data/engine';

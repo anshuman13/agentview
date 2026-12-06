@@ -13,7 +13,7 @@ import { plural } from '../../ui/util';
 import type { Fact, Page, pageClaims } from '../data/wiki/wiki';
 import { rowKey } from '../data/sync';
 import { pageTitle } from '../../../../shared/util';
-import type { Mentions } from '../data/meetings/mentions';
+import type { Mentions } from '../meetings/data/mentions';
 import { Claim } from './Claim';
 import type { useReview } from './Review';
 

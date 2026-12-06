@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAssistantTable, useCodex } from '../data';
 import { ask, wikiAskText } from '../data/ask/ask';
 import { olderClaims, pageClaims, staleClaims, proposals, ungivenPreferences } from '../data/wiki/wiki';
-import { mentionsOf, type Mentions } from '../data/meetings/mentions';
+import { mentionsOf, type Mentions } from '../meetings/data/mentions';
 import { Confirm, type ConfirmRequest, Dialog, Button, IconButton, EmptyState, PageHeader } from '../../ui';
 import { ShowMore, capGroups, useWindow } from '../../ui/hooks/useWindow';
 import { useEscapeBack, useView, wikiBack } from '../view';

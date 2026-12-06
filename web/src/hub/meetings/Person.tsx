@@ -1,8 +1,8 @@
 import { IconButton, EmptyState, ListRow, sectionCount, SectionHeader, PageHeader } from '../../ui';
 import { copyText, openMeeting, setView, useEscapeBack } from '../view';
 import { plural } from '../../ui/util';
-import { questionKey } from '../data/meetings/meetings';
-import { personMarkdown } from '../data/meetings/meetingMarkdown';
+import { questionKey } from './data/meetings';
+import { personMarkdown } from './data/meetingMarkdown';
 import { Avatars, MeetingRow } from './list/MeetingRow';
 import { PinList } from './Pins';
 import { OpenQuestions } from './OpenQuestions';
@@ -10,7 +10,7 @@ import { useResolvedQuestions } from './resolvedQuestions';
 import { AddPoint, PointList, useMarkRaised } from './Raise';
 import { Asks, Commitments, Group, OpenTasks, SlackDm, UnansweredMail, WikiClaims } from './PersonParts';
 import { usePerson } from './usePerson';
-import { firstName } from '../data/meetings/points';
+import { firstName } from './data/points';
 import '../../styles/features/wiki.css';
 import '../../styles/features/meetings.css';
 

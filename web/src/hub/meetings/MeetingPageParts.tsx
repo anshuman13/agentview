@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { useAssistantStore } from '../data';
-import { followUpText, toMarkdown } from '../data/meetings/meetingMarkdown';
+import { followUpText, toMarkdown } from './data/meetingMarkdown';
 import { parseWhen, stripWhen } from '../tasks/data/engine';
 import type { ItemRow } from '../data/sync';
-import { displayName, meetingState } from '../data/meetings/meetings';
+import { displayName, meetingState } from './data/meetings';
 import { when } from '../tasks/week/time';
 import {
   Button,
@@ -29,7 +29,7 @@ import { MeetingNotes } from './MeetingNotes';
 import { AskBar } from '../wiki/Wiki';
 import { ask, meetingAsk, meetingAskText } from '../data/ask/ask';
 import { rowKey } from '../data/sync';
-import { hasContent } from '../data/meetings/meetingMarkdown';
+import { hasContent } from './data/meetingMarkdown';
 import { Transcript, TalkTime, TranscriptButton, readable, useRead, type useTranscript } from './Transcript';
 import type { Meeting } from '../data/wiki/wiki';
 

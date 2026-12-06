@@ -2,7 +2,7 @@ import { useAssistantStore } from '../data';
 import type { ItemRow } from '../data/sync';
 import { linksOf, type Meeting } from '../data/wiki/wiki';
 import { linkDomain } from '../data/ask/links';
-import { meetingEmpty, type MeetingState } from '../data/meetings/meetings';
+import { meetingEmpty, type MeetingState } from './data/meetings';
 import { Button, EmptyState, ListRow, sectionCount, SectionHeader } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import { ActionRow, confirmAll } from './ActionRow';

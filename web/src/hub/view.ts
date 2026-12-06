@@ -3,7 +3,7 @@ import { createStore } from '../ui/hooks/createStore';
 import { track } from '../app/featureUse';
 import { rowKey, type Profile } from './data/sync';
 import { errorText } from './tasks/data/engine';
-import { seriesKey, seriesTitleOf } from './data/meetings/meetings';
+import { seriesKey, seriesTitleOf } from './meetings/data/meetings';
 import type { Meeting } from './data/wiki/wiki';
 import { clearScroll, takeScroll } from './scrollStore';
 import { toast } from '../ui';

@@ -3,7 +3,7 @@ import { Badge, cssVars, EmptyState, ListRow, SectionHeader } from '../../ui';
 import { useAssistantTable } from '../data';
 import { hoursText, meetingLoad } from '../data/load';
 import { dayLabel } from '../data/dates';
-import { seriesAudit } from '../data/meetings/seriesAudit';
+import { seriesAudit } from './data/seriesAudit';
 import { openMeeting } from '../view';
 import type { Meeting } from '../data/wiki/wiki';
 

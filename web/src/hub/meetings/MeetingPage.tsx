@@ -15,7 +15,7 @@ import {
   seriesMeetings,
   seriesOf,
   seriesTitleOf,
-} from '../data/meetings/meetings';
+} from './data/meetings';
 import { useMinute } from '../tasks/split';
 import { Button, IconButton, SectionHeader, toast, PageHeader } from '../../ui';
 import { safeHref } from '../../ui/util';
@@ -23,8 +23,8 @@ import { clearTranscriptQuery, notesFocusFor, setView, transcriptQueryFor, useEs
 import { Prep } from './Prep';
 import { MeetingMenu, MeetingMore, NoteActions, Notes, StateLine } from './MeetingPageParts';
 import { DecisionsSection, LinksSection, MyActions, SummarySections, ToReview } from './MeetingSections';
-import { recentPeople } from '../data/meetings/points';
-import { talkTime } from '../data/meetings/talkTime';
+import { recentPeople } from './data/points';
+import { talkTime } from './data/talkTime';
 import { RoomMic, useTranscript } from './Transcript';
 import { meetingTitle } from '../../../../shared/util';
 

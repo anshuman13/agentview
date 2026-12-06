@@ -146,7 +146,7 @@ import {
   notesTemplateChips,
   notesTemplateText,
   type NotesTemplate,
-} from './hub/data/meetings/notesTemplates';
+} from './hub/meetings/data/notesTemplates';
 import { setSystemTime } from '../../testing';
 import { guessProfile, meetingAsk, runAsk, wikiAskText } from './hub/data/ask/ask';
 import { prepText } from './hub/AskBar';
@@ -181,7 +181,7 @@ import {
   linearIssue,
   personMarkdown,
   toMarkdown,
-} from './hub/data/meetings/meetingMarkdown';
+} from './hub/meetings/data/meetingMarkdown';
 import {
   filterCounts,
   mcpList,
@@ -212,7 +212,7 @@ import {
   type MeetingChip,
   type MeetingState,
   type Question,
-} from './hub/data/meetings/meetings';
+} from './hub/meetings/data/meetings';
 import { dismissedKeys, mergeDismissed } from '../../shared/chat/dismissed';
 import {
   closedByCodex,
@@ -230,7 +230,7 @@ import { actionGroups, actionMenu, meetingGroupTitle, taskMenu } from '../../sha
 import { isLate } from '../../shared/chat/waiting';
 import { goalAtRisk, goalToLink } from './hub/tasks/data/goals';
 import { afterNextMeeting, nextFreeSlot, suggestEstimate, weekFreeMinutes, type Span } from './hub/tasks/data/plan';
-import { SUMMARY_TEMPLATES, templateFor, type SummaryTemplate } from './hub/data/meetings/summaryTemplates';
+import { SUMMARY_TEMPLATES, templateFor, type SummaryTemplate } from './hub/meetings/data/summaryTemplates';
 import { heldOrder } from '../../shared/util';
 import { loadErrorText } from '../../shared/chat/loadError';
 import { syncedAt } from '../../shared/text/syncText';

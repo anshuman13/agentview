@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'bun:test';
 import { agendaMarkdown, decisionsMarkdown, followUpText, hasContent, toMarkdown } from './meetingMarkdown';
 import { decisionsWith } from './meetings';
-import type { ItemRow } from '../sync';
-import { decisionLog, type Decision, type Meeting } from '../wiki/wiki';
+import type { ItemRow } from '../../data/sync';
+import { decisionLog, type Decision, type Meeting } from '../../data/wiki/wiki';
 
 const meeting = (over: Partial<Meeting> = {}) =>
   ({

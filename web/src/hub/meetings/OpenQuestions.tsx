@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { questionKey, type Question } from '../data/meetings/meetings';
+import { questionKey, type Question } from './data/meetings';
 import { meetingTitle } from '../../../../shared/util';
 import { when } from '../tasks/week/time';
 import { Button, Pressable, sectionCount, SectionHeader } from '../../ui';

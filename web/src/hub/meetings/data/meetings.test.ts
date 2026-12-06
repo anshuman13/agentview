@@ -13,8 +13,8 @@ import {
   nextInSeries,
   seriesPeople,
 } from './meetings';
-import type { Meeting } from '../wiki/wiki';
-import type { ItemRow } from '../sync';
+import type { Meeting } from '../../data/wiki/wiki';
+import type { ItemRow } from '../../data/sync';
 
 const DAY = 86400000;
 const now = Date.UTC(2026, 9, 29, 12);

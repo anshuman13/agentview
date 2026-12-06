@@ -7,8 +7,8 @@ import {
   summaryInstructions,
   templateFor,
   type SummaryTemplate,
-} from '../data/meetings/summaryTemplates';
-import { talkTime } from '../data/meetings/talkTime';
+} from './data/summaryTemplates';
+import { talkTime } from './data/talkTime';
 import type { Meeting } from '../data/wiki/wiki';
 import { Icon } from '../../ui/Icon';
 import { cssVars, Button, EmptyState, Loading, SectionHeader, Select, toast, Tooltip } from '../../ui';

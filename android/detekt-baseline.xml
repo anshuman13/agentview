@@ -1881,11 +1881,11 @@
     <ID>MaxLineLength:MeetingsLogic.kt$!it.deleted &amp;&amp; it.status == "open" &amp;&amp; it.source != "calendar" &amp;&amp; !(it.meetingId == meeting.id &amp;&amp; it.profile == meeting.profile)</ID>
     <ID>MaxLineLength:MeetingsLogic.kt$!m.str("summary").isNullOrBlank() || jsonList(m.str("decisions")).isNotEmpty() || actions.any { it.status == "open" }</ID>
     <ID>MaxLineLength:MeetingsLogic.kt$)</ID>
-    <ID>MaxLineLength:MeetingsLogic.kt$// Mirrors agendaMarkdown of web/src/hub/data/meetings/meetingMarkdown.ts; shared/fixtures/agenda.json holds the texts.</ID>
-    <ID>MaxLineLength:MeetingsLogic.kt$// Mirrors draftFor of web/src/hub/data/meetings/meetingMarkdown.ts; shared/fixtures/action-draft.json holds the texts.</ID>
-    <ID>MaxLineLength:MeetingsLogic.kt$// Mirrors hasContent, toMarkdown and followUpText of web/src/hub/data/meetings/meetingMarkdown.ts; shared/fixtures/meeting-copy.json holds the texts.</ID>
-    <ID>MaxLineLength:MeetingsLogic.kt$// Mirrors linearIssue of web/src/hub/data/meetings/meetingMarkdown.ts; shared/fixtures/linear-issue.json holds the URLs.</ID>
-    <ID>MaxLineLength:MeetingsLogic.kt$// Mirrors personMarkdown of web/src/hub/data/meetings/meetingMarkdown.ts; shared/fixtures/person-copy.json holds the texts.</ID>
+    <ID>MaxLineLength:MeetingsLogic.kt$// Mirrors agendaMarkdown of web/src/hub/meetings/data/meetingMarkdown.ts; shared/fixtures/agenda.json holds the texts.</ID>
+    <ID>MaxLineLength:MeetingsLogic.kt$// Mirrors draftFor of web/src/hub/meetings/data/meetingMarkdown.ts; shared/fixtures/action-draft.json holds the texts.</ID>
+    <ID>MaxLineLength:MeetingsLogic.kt$// Mirrors hasContent, toMarkdown and followUpText of web/src/hub/meetings/data/meetingMarkdown.ts; shared/fixtures/meeting-copy.json holds the texts.</ID>
+    <ID>MaxLineLength:MeetingsLogic.kt$// Mirrors linearIssue of web/src/hub/meetings/data/meetingMarkdown.ts; shared/fixtures/linear-issue.json holds the URLs.</ID>
+    <ID>MaxLineLength:MeetingsLogic.kt$// Mirrors personMarkdown of web/src/hub/meetings/data/meetingMarkdown.ts; shared/fixtures/person-copy.json holds the texts.</ID>
     <ID>MaxLineLength:MeetingsLogic.kt$// Mirrors shared/chat/waiting.ts, checked by shared/fixtures/late-promise.json: waiting over 3 workdays (Monday to Friday) is late.</ID>
     <ID>MaxLineLength:MeetingsLogic.kt$// Mirrors shared/wiki/noteActions.ts: the unticked "- [ ] text" lines of the notes that no title matches yet, once strip has taken the due date out.</ID>
     <ID>MaxLineLength:MeetingsLogic.kt$// Suggested actions grouped by meeting, else by source with said promises apart (shared/chat/actionMenu.ts, checked by shared/fixtures/action-groups.json).</ID>
@@ -2082,7 +2082,7 @@
     <ID>MaxLineLength:SeriesLogic.kt$)</ID>
     <ID>MaxLineLength:SeriesLogic.kt$// Earlier meetings of the same recurring series: equal series title and at least half of the smaller guest list in common. Newest first.</ID>
     <ID>MaxLineLength:SeriesLogic.kt$// Sentences ending in "?" and bullets under a "Questions" heading, from summaries and notes. Identical text keeps the newest meeting.</ID>
-    <ID>MaxLineLength:SeriesLogic.kt$NotesTemplate$// web/src/hub/data/meetings/notesTemplates.ts: headings a tap puts in empty notes, and the pick remembered per series.</ID>
+    <ID>MaxLineLength:SeriesLogic.kt$NotesTemplate$// web/src/hub/meetings/data/notesTemplates.ts: headings a tap puts in empty notes, and the pick remembered per series.</ID>
     <ID>MaxLineLength:SeriesLogic.kt$for</ID>
     <ID>MaxLineLength:SeriesValue.kt$// A series is quiet when its meetings of the last 4 weeks brought no decision and no action of mine; quiet ones come first, most recent hours first.</ID>
     <ID>MaxLineLength:SeriesValue.kt$// isAllDay and seriesAudit mirror web/src/hub/data/load.ts and meetings/seriesAudit.ts, checked by shared/fixtures/series-audit.json.</ID>

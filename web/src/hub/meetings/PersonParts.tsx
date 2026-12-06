@@ -8,7 +8,7 @@ import { isLateRow, TaskMenuItems } from '../tasks/TaskMenu';
 import { openMeeting, openTask, openWikiFrom } from '../view';
 import { ago, safeHref } from '../../ui/util';
 import type { ItemRow } from '../data/sync';
-import type { commitmentsOf } from '../data/meetings/meetings';
+import type { commitmentsOf } from './data/meetings';
 import type { Fact } from '../data/wiki/wiki';
 import { MEMORY } from '../wiki/shared';
 import type { personInbox } from '../tasks/data/review';

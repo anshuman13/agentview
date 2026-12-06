@@ -1,6 +1,6 @@
 import { clock, meetingTitle } from '../../../../../shared/util';
-import { dayEnd, dayLabel, dayStart } from '../dates';
-import type { ItemRow, Profile } from '../sync';
+import { dayEnd, dayLabel, dayStart } from '../../data/dates';
+import type { ItemRow, Profile } from '../../data/sync';
 import { atTime } from '../../tasks/data/engine';
 import { attends, searchMeetings as rankMeetings } from '../../../../../shared/tasks/meetingSearch';
 import { matchHits, parseQuery } from '../../../../../shared/tasks/taskSearch';
@@ -17,7 +17,7 @@ import {
   type Decision,
   type Fact,
   type Meeting,
-} from '../wiki/wiki';
+} from '../../data/wiki/wiki';
 
 // Meetings that have started, newest day first and in time order within a day. The future lives in Today and Upcoming.
 export function groupMeetings(meetings: Meeting[], now = Date.now()) {

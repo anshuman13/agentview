@@ -2,7 +2,7 @@ import { getState, notice, prompt, queueNext, send } from '../../../app/store';
 import { atTime } from '../../tasks/data/engine';
 import { meetingTitle, shownTitle } from '../../../../../shared/util';
 import { ymd } from '../dates';
-import { toMarkdown } from '../meetings/meetingMarkdown';
+import { toMarkdown } from '../../meetings/data/meetingMarkdown';
 import type { ItemRow, Profile } from '../sync';
 import {
   currentClaim,

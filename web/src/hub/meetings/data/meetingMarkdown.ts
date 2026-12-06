@@ -1,8 +1,8 @@
 import { meetingTitle, pinText, shownTitle } from '../../../../../shared/util';
-import { ymd } from '../dates';
+import { ymd } from '../../data/dates';
 import { atTime } from '../../tasks/data/engine';
-import type { ItemRow } from '../sync';
-import { listOf, othersOf, type Decision, type Meeting } from '../wiki/wiki';
+import type { ItemRow } from '../../data/sync';
+import { listOf, othersOf, type Decision, type Meeting } from '../../data/wiki/wiki';
 import { peopleOf, type Question } from './meetings';
 
 const mine = (actions: ItemRow[]) => actions.filter((a) => a.status === 'open' || a.status === 'done');

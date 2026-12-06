@@ -45,7 +45,7 @@ import {
   searchMeetings,
   topicTimeline,
   trackedTopics,
-} from '../meetings/meetings';
+} from '../../meetings/data/meetings';
 
 const common = (id: string) => ({
   id,

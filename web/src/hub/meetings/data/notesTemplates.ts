@@ -1,4 +1,4 @@
-import type { Meeting } from '../wiki/wiki';
+import type { Meeting } from '../../data/wiki/wiki';
 import { seriesKey } from './summaryTemplates';
 import { save, stored } from '../../../ui/util';
 

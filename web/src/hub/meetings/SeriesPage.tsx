@@ -2,20 +2,8 @@ import { useMemo, useRef, useState } from 'react';
 import { meetingTitle } from '../../../../shared/util';
 import { useAssistantData, useCodex } from '../data';
 import { dayLabel } from '../data/dates';
-import {
-  cadenceOf,
-  meetingState,
-  nextInSeries,
-  parseSeriesKey,
-  seriesMeetings,
-  seriesPeople,
-} from '../data/meetings/meetings';
-import {
-  NOTES_TEMPLATES,
-  notesTemplateChips,
-  rememberNotesTemplate,
-  type NotesTemplate,
-} from '../data/meetings/notesTemplates';
+import { cadenceOf, meetingState, nextInSeries, parseSeriesKey, seriesMeetings, seriesPeople } from './data/meetings';
+import { NOTES_TEMPLATES, notesTemplateChips, rememberNotesTemplate, type NotesTemplate } from './data/notesTemplates';
 import type { ItemRow } from '../data/sync';
 import { listOf, type Meeting } from '../data/wiki/wiki';
 import {

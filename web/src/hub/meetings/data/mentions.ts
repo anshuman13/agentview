@@ -1,7 +1,7 @@
 import { keyWords } from '../../../../../shared/wiki/claimMatch';
-import type { ItemRow } from '../sync';
+import type { ItemRow } from '../../data/sync';
 import { byDue } from '../../tasks/data/tagTasks';
-import { live, type Meeting } from '../wiki/wiki';
+import { live, type Meeting } from '../../data/wiki/wiki';
 import { meetingTitle, shownTitle } from '../../../../../shared/util';
 
 const MENTIONS_SHOWN = 3;
