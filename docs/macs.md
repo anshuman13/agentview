@@ -90,6 +90,24 @@ localhost and shows "Desktop update ready"; clicking it sends `POST /api/update?
 (`nice -n 15`, `CARGO_BUILD_JOBS=2`, log in `~/.agentview/app-update.log`), and the item reads "Building desktop app"
 until it finishes. The build replaces the installed app, writes `app-built.sha` and notifies you to reopen AgentView.
 
+### Signing the desktop app once
+
+The desktop app keeps Codex's hub key in the Keychain, and the Keychain lets in only the app that saved it. Without a
+certificate every build is signed ad hoc, so each rebuild looks like a new app: macOS asks again ("AgentView wants to
+use your confidential information stored in no.pradhan.agentview") and Codex stays locked until you choose Always
+Allow. `app/env.sh` signs with a certificate named `AgentView Local` when the login Keychain has one, and every build
+then keeps the same signature. Make it once per Mac, by hand (Claude does not create certificates):
+
+1. Open Keychain Access, choose Keychain Access > Certificate Assistant > Create a Certificate.
+2. Name `AgentView Local`, Identity Type Self Signed Root, Certificate Type Code Signing. Click Create, then Done.
+3. Check it in Terminal: `security find-identity -p codesigning` lists `"AgentView Local"`.
+4. Build once in Terminal, not from the status bar: `bun run --cwd app build`. When macOS asks to let codesign use
+   the key, enter your login password and choose Always Allow, so later builds started by the server do not wait on it.
+5. Copy `app/src-tauri/target/release/bundle/macos/AgentView.app` to `/Applications` and open it. Codex asks for the
+   hub key one last time: choose Always Allow. Later rebuilds read it with no prompt.
+
+`codesign -dv /Applications/AgentView.app` then shows `Authority=AgentView Local` instead of `Signature=adhoc`.
+
 ## Another Mac
 
 To run AgentView on a second Mac, such as an always-on Mac mini, first do the parts that need you at the keyboard:
