@@ -3,10 +3,8 @@ package no.pradhan.agentview.nativeapp.codex.overview
 import kotlinx.serialization.Serializable
 import no.pradhan.agentview.nativeapp.app.claimRoute
 import no.pradhan.agentview.nativeapp.codex.CodexState
-import no.pradhan.agentview.nativeapp.codex.DAY_MS
 import no.pradhan.agentview.nativeapp.codex.MINUTE_MS
 import no.pradhan.agentview.nativeapp.codex.Row
-import no.pradhan.agentview.nativeapp.codex.STALE_DAYS
 import no.pradhan.agentview.nativeapp.codex.TaskMetaParts
 import no.pradhan.agentview.nativeapp.codex.attends
 import no.pradhan.agentview.nativeapp.codex.clock
@@ -17,7 +15,6 @@ import no.pradhan.agentview.nativeapp.codex.dueText
 import no.pradhan.agentview.nativeapp.codex.hitSnippet
 import no.pradhan.agentview.nativeapp.codex.hitState
 import no.pradhan.agentview.nativeapp.codex.jobName
-import no.pradhan.agentview.nativeapp.codex.jobs.failedJobs
 import no.pradhan.agentview.nativeapp.codex.jobs.jobsOf
 import no.pradhan.agentview.nativeapp.codex.liveRows
 import no.pradhan.agentview.nativeapp.codex.meetingTitle
@@ -26,12 +23,10 @@ import no.pradhan.agentview.nativeapp.codex.meetings.isBlock
 import no.pradhan.agentview.nativeapp.codex.overdue
 import no.pradhan.agentview.nativeapp.codex.pageTitle
 import no.pradhan.agentview.nativeapp.codex.parseQuery
-import no.pradhan.agentview.nativeapp.codex.replyQueue
 import no.pradhan.agentview.nativeapp.codex.searchMarks
 import no.pradhan.agentview.nativeapp.codex.searchMeetings
 import no.pradhan.agentview.nativeapp.codex.searchWikiJobs
 import no.pradhan.agentview.nativeapp.codex.shownTitle
-import no.pradhan.agentview.nativeapp.codex.staleAsks
 import no.pradhan.agentview.nativeapp.codex.taskSearchRows
 import no.pradhan.agentview.nativeapp.codex.tasks.Split
 import no.pradhan.agentview.nativeapp.codex.tasks.dueToday
@@ -40,7 +35,6 @@ import no.pradhan.agentview.nativeapp.codex.tasks.ranked
 import no.pradhan.agentview.nativeapp.codex.tasks.split
 import no.pradhan.agentview.nativeapp.codex.uniqueEvents
 import no.pradhan.agentview.nativeapp.codex.whenText
-import no.pradhan.agentview.nativeapp.codex.wiki.proposals
 import no.pradhan.agentview.nativeapp.codex.wiki.searchWiki
 
 // The pieces of the Codex Overview (web/src/hub Overview.tsx, split.ts, NeedsYou.tsx, data/meetings.ts).
@@ -98,36 +92,6 @@ fun actionsOf(items: List<Row>, m: Row) = items.filter {
     !it.deleted && it.meetingId == m.id && it.profile == m.profile
 }
 
-const val NEEDS_CAP = 5
-const val JUST_ENDED_MS = 2 * 3_600_000L
-
-sealed class Need(val keys: List<String>, val marks: List<String> = emptyList()) {
-    class Slack(val bullet: Bullet, val brief: Row) : Need(
-        listOf(
-            bullet.url?.let {
-                "url:$it"
-            } ?: "slack:${bullet.title}"
-        )
-    ) { val profile get() = brief.profile }
-    class Dm(val chat: Row) : Need(listOf("chat:${chat.key}") + listOfNotNull(chat.str("url")?.let { "url:$it" }))
-    class FailedJobRow(val job: Row, val run: Row) : Need(listOf("job:${job.key}"))
-    class JustEnded(val meeting: Row, val actions: List<Row>) : Need(listOf("meeting:${meeting.key}"))
-    class StaleAsks(val count: Int, val oldest: Long) : Need(listOf("stale-asks"))
-    class Wiki(val count: Int) : Need(listOf("wiki-claims"))
-}
-
-// web needsYou.ts groupNeeds: Asks first (stale asks, DMs, Slack bullets, failed jobs, wiki claims), then one row per
-// just-ended meeting with open actions.
-fun groupNeeds(needs: List<Need>) = listOf(
-    "Asks" to needs.filter {
-        it !is Need.JustEnded
-    },
-    "Meetings" to needs.filter { it is Need.JustEnded }
-).filter { it.second.isNotEmpty() }
-
-// Dismissed bullets are stored on the brief row, so every device hides them.
-fun dismissedOf(brief: Row) = dismissedKeys(brief.str("dismissed"))
-
 // shared/chat/dismissed.ts: one line per dismissal ("+key\tat") or undo ("-key\tat"), merged as a set; the latest line
 // per key decides.
 private const val DISMISSED_KEEP = 100
@@ -159,80 +123,6 @@ fun withDismissal(v: String?, key: String, on: Boolean, at: Long) = mergeDismiss
     v,
     "${if (on) "+" else "-"}$key\t$at"
 )
-
-// web needsYou.ts untracked: a Slack summary bullet whose link is the source of a live item of that profile is already
-// tracked in Tasks.
-fun untracked(bullets: List<Bullet>, items: List<Row>, profile: String): List<Bullet> {
-    val tracked = items.filter { !it.deleted && it.profile == profile }.mapNotNull { it.str("source_url") }.toSet()
-    return bullets.filter { it.url == null || it.url !in tracked }
-}
-
-fun needsYou(
-    items: List<Row>,
-    meetings: List<Row>,
-    chats: List<Row>,
-    profile: String?,
-    now: Long,
-    facts: List<Row> = emptyList(),
-    briefs: List<Row> = emptyList(),
-    jobs: List<Row> = emptyList(),
-    runs: List<Row> = emptyList(),
-    s: Split = split(
-        items,
-        profile,
-        now
-    )
-): List<Need> {
-    val mt = meetingsOf(meetings, profile, now)
-    val ended = mt.today.filter { it.endsAt != null && it.endsAt!! <= now && now - it.endsAt!! < JUST_ENDED_MS }
-    val dms = chats.filter {
-        !it.deleted && it.str("kind") == "dm" && it.long("waiting") == 1L && matchesProfile(profile, it)
-    }.sortedByDescending { it.long("last_at") ?: 0L }
-    // A Slack summary older than the stale-ask age is out of date; its bullets are not shown.
-    val brief = briefs.filter {
-        !it.deleted && it.str("kind") == "slack" && matchesProfile(profile, it) &&
-            now - (it.long("to_at") ?: 0L) <= STALE_DAYS * DAY_MS
-    }.maxByOrNull { it.long("to_at") ?: 0L }
-    val bullets = brief?.str("text")?.let(::briefBullets)?.filter {
-        it.key !in dismissedOf(brief)
-    }?.let { untracked(it, items, brief.profile) } ?: emptyList()
-    val old = staleAsks(replyQueue(s.asks, null, now), now)
-    val claims = proposals(facts.filter { matchesProfile(profile, it) }).size
-    val groups = listOf<List<Need>>(
-        if (old.isNotEmpty()) listOf(Need.StaleAsks(old.size, old.minOf { it.statusTime })) else emptyList(),
-        dms.map { Need.Dm(it) },
-        bullets.map { Need.Slack(it, brief!!) },
-        failedJobs(jobs.filter { matchesProfile(profile, it) }, runs, now).map { Need.FailedJobRow(it.job, it.run) },
-        ended.mapNotNull { m ->
-            actionsOf(items, m).filter {
-                it.status == "open"
-            }.takeIf { it.isNotEmpty() }?.let { Need.JustEnded(m, it) }
-        },
-        if (claims > 0) listOf(Need.Wiki(claims)) else emptyList(),
-    )
-    val seen = HashSet<String>()
-    return groups.flatten().filter { n ->
-        if (n.keys.any { it in seen }) {
-            false
-        } else {
-            seen.addAll(n.keys + n.marks)
-            true
-        }
-    }
-}
-
-fun needsList(st: CodexState, profile: String?, now: Long) =
-    needsYou(st.items, st.meetings, st.chats, profile, now, st.facts, st.briefs, st.jobs, st.runs)
-
-class NeedsView(val list: List<Need>, val queue: List<Row>) { val total get() = list.size + queue.size }
-
-fun needsView(st: CodexState, profile: String?, now: Long): NeedsView {
-    val s = split(st.items, profile, now)
-    return NeedsView(
-        needsYou(st.items, st.meetings, st.chats, profile, now, st.facts, st.briefs, st.jobs, st.runs, s),
-        replyQueue(s.asks, profile, now)
-    )
-}
 
 fun doneCount(done: Int, open: Int) = if (done > 0) "$done of ${done + open} done" else null
 

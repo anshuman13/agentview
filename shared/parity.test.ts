@@ -75,6 +75,12 @@ const WEB_ONLY_FIXTURES: Record<string, string> = {
   'handoff-text': 'handing a chat off to a new one is a web chat menu action',
   'ib-connector': 'connector answers are parsed in shared/finance on the hub; Android gets parsed rows',
   'proposal-gate': 'the gate runs on the hub when a claim is proposed; no client logic',
+  'ask-parts': 'Android dropped the Reply queue (thread tasks); web keeps it until its Tasks half lands',
+  'ask-rows': 'Android dropped the Reply queue (thread tasks); web keeps it until its Tasks half lands',
+  'brief-bullets': 'Android dropped Needs you; web keeps the brief bullet parser until its Tasks half lands',
+  'ignored-today': 'Android dropped the Needs you sheet; web keeps it until its Tasks half lands',
+  'unassigned-dropped': 'Android Tasks has no Unassigned section; web keeps it until its Tasks half lands',
+  'unassigned-groups': 'Android Tasks has no Unassigned section; web keeps it until its Tasks half lands',
 };
 
 function fixtureParity(names: string[], web: string, android: string, webOnly: Record<string, string>): string[] {

@@ -8,10 +8,5 @@
     "id": "palette:open",
     "side": "web",
     "reason": "The phone has no command palette"
-  },
-  {
-    "id": "sheet:needsYou",
-    "side": "android",
-    "reason": "Android Autopilot still opens the Needs you sheet until Tasks takes the asks over"
   }
 ]

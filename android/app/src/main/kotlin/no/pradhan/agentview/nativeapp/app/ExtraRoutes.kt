@@ -91,7 +91,6 @@ fun ExtraContent(
     onChip: (String) -> Unit,
     push: (String) -> Unit,
     pop: () -> Unit,
-    onReplies: () -> Unit,
     onTask: (Row) -> Unit,
 ) {
     val key = keyOf(route)
@@ -144,7 +143,7 @@ fun ExtraContent(
             { f -> push(claimRoute(f)) },
             openChat
         )
-        route == "autopilot" -> AutopilotPage(hub, st, now, onReplies, onTask)
+        route == "autopilot" -> AutopilotPage(hub, st, now, onTask)
         route.startsWith(
             "person:"
         ) -> PersonPage(hub, st, key, now, actions, ops, openMeeting, { f -> push(claimRoute(f)) }, onTask) {

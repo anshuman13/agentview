@@ -32,7 +32,6 @@ import no.pradhan.agentview.nativeapp.codex.WORK
 import no.pradhan.agentview.nativeapp.codex.autopilot.AutopilotRow
 import no.pradhan.agentview.nativeapp.codex.jobName
 import no.pradhan.agentview.nativeapp.codex.profileLabel
-import no.pradhan.agentview.nativeapp.codex.replyQueue
 import no.pradhan.agentview.nativeapp.codex.tasks.split
 import no.pradhan.agentview.nativeapp.net.McpServer
 import no.pradhan.agentview.nativeapp.net.Queued
@@ -369,7 +368,7 @@ fun JobsListPage(
         st.items,
         profile,
         now / MINUTE_MS
-    ) { replyQueue(split(st.items, profile, now).asks, profile, now).size }
+    ) { split(st.items, profile, now).today.count { !it.groupName.isNullOrEmpty() } }
     LazyColumn(Modifier.fillMaxWidth()) {
         if (!hub.readOnly) {
             item {

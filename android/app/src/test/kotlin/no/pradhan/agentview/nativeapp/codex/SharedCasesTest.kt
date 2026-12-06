@@ -173,10 +173,8 @@ import no.pradhan.agentview.nativeapp.codex.meetings.seriesTitle
 import no.pradhan.agentview.nativeapp.codex.meetings.stepMatch
 import no.pradhan.agentview.nativeapp.codex.overview.SyncPaused
 import no.pradhan.agentview.nativeapp.codex.overview.afterNextMeeting
-import no.pradhan.agentview.nativeapp.codex.overview.briefBullets
 import no.pradhan.agentview.nativeapp.codex.overview.dismissedKeys
 import no.pradhan.agentview.nativeapp.codex.overview.mergeDismissed
-import no.pradhan.agentview.nativeapp.codex.overview.needsYou
 import no.pradhan.agentview.nativeapp.codex.overview.nextFreeSlot
 import no.pradhan.agentview.nativeapp.codex.overview.statusFacts
 import no.pradhan.agentview.nativeapp.codex.sheets.composeDue
@@ -1552,21 +1550,6 @@ class SharedCasesTest {
                 e.getValue("archived").jsonPrimitive.booleanOrNull!!
             )
             assertEquals(c.str("name"), expected, tryColumn(ChatRun("r", rounds = rounds, tries = listOf(t)), t, live))
-        }
-    }
-
-    @Test fun briefBullets() {
-        for (c in cases("brief-bullets")) {
-            val expected = c.getValue(
-                "expected"
-            ).jsonArray.map {
-                listOf(
-                    it.jsonObject.str("title"),
-                    it.jsonObject.nullable("url")?.jsonPrimitive?.content,
-                    it.jsonObject.str("why")
-                )
-            }
-            assertEquals(c.str("name"), expected, briefBullets(c.str("text")).map { listOf(it.title, it.url, it.why) })
         }
     }
 
@@ -3096,84 +3079,6 @@ class SharedCasesTest {
                 e.nullable("repeat")?.jsonPrimitive?.content
             )
             assertEquals(c.str("name"), expected, actual)
-        }
-    }
-
-    @Test fun ignoredToday() {
-        for (c in cases("ignored-today")) {
-            val briefs = c.getValue("briefs").jsonArray.map { it.jsonObject }.map { b ->
-                Row(
-                    "briefs",
-                    b.str("id"),
-                    b.str("profile"),
-                    deleted = b.getValue("deleted").jsonPrimitive.long == 1L,
-                    f = mapOf("kind" to b.getValue("kind"), "rows" to b.getValue("rows"))
-                )
-            }
-            val expected = c.getValue(
-                "expected"
-            ).jsonArray.map { it.jsonObject }.map { listOf(it.str("url"), it.str("from"), it.str("gist")) }
-            val profile = c.str("profile").takeIf { it != "all" }
-            assertEquals(
-                c.str("name"),
-                expected,
-                ignoredToday(
-                    briefs,
-                    profile,
-                    c.getValue("now").jsonPrimitive.long
-                ).map { listOf(it.url, it.from, it.gist) }
-            )
-        }
-    }
-
-    @Test fun askRows() {
-        for (c in cases("ask-rows")) {
-            val r = c.getValue("row").jsonObject
-            val row = Row(
-                "items",
-                r.str("id"),
-                "work",
-                deleted = r.getValue("deleted").jsonPrimitive.boolean,
-                f = r.filterKeys { it !in setOf("id", "deleted") }
-            )
-            val name = c.str("name")
-            val now = c.getValue("now").jsonPrimitive.long
-            assertEquals(name, c.getValue("queued").jsonPrimitive.boolean, queued(row))
-            assertEquals(
-                name,
-                c.getValue("inQueue").jsonPrimitive.boolean,
-                replyQueue(listOf(row), null, now).size == 1
-            )
-            if (c.containsKey(
-                    "status"
-                )
-            ) {
-                assertEquals(
-                    name,
-                    listOf(
-                        c.str("status"),
-                        c.str("primary"),
-                        c.getValue("menu").jsonArray.map { it.jsonPrimitive.content }
-                    ),
-                    listOf(askStatus(row), askPrimary(row), askMenu(row))
-                )
-            }
-        }
-    }
-
-    @Test fun askParts() {
-        for (c in cases("ask-parts")) {
-            val steps = c.getValue(
-                "steps"
-            ).jsonArray.map {
-                it.jsonObject.let { o ->
-                    Check(
-                        o.getValue("done").jsonPrimitive.boolean,
-                        o.str("label")
-                    )
-                }
-            }
-            assertEquals(c.str("name"), AskParts(c.str("quote"), steps), askParts(c.str("text")))
         }
     }
 

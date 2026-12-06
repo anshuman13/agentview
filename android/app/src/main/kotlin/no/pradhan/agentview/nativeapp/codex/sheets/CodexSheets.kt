@@ -2,7 +2,6 @@ package no.pradhan.agentview.nativeapp.codex.sheets
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -33,55 +32,36 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.codexProfile
-import no.pradhan.agentview.nativeapp.app.hub.hideNeed
 import no.pradhan.agentview.nativeapp.app.hub.linkTitle
 import no.pradhan.agentview.nativeapp.app.hub.parseTask
-import no.pradhan.agentview.nativeapp.app.hub.restoreNeed
 import no.pradhan.agentview.nativeapp.codex.CheckCircle
-import no.pradhan.agentview.nativeapp.codex.Ignored
-import no.pradhan.agentview.nativeapp.codex.NOTED
-import no.pradhan.agentview.nativeapp.codex.NOTE_FAILED
 import no.pradhan.agentview.nativeapp.codex.PERSONAL
-import no.pradhan.agentview.nativeapp.codex.ReplyOps
-import no.pradhan.agentview.nativeapp.codex.ReplySection
 import no.pradhan.agentview.nativeapp.codex.Row
-import no.pradhan.agentview.nativeapp.codex.STALE_DAYS
 import no.pradhan.agentview.nativeapp.codex.TaskActions
 import no.pradhan.agentview.nativeapp.codex.WORK
 import no.pradhan.agentview.nativeapp.codex.addCheck
 import no.pradhan.agentview.nativeapp.codex.canMarkNotDone
-import no.pradhan.agentview.nativeapp.codex.chatName
 import no.pradhan.agentview.nativeapp.codex.chatSessionOf
 import no.pradhan.agentview.nativeapp.codex.checkItems
 import no.pradhan.agentview.nativeapp.codex.clock
 import no.pradhan.agentview.nativeapp.codex.closedMeta
 import no.pradhan.agentview.nativeapp.codex.dueLabel
 import no.pradhan.agentview.nativeapp.codex.editorPatch
-import no.pradhan.agentview.nativeapp.codex.jobName
-import no.pradhan.agentview.nativeapp.codex.jobs.canRunNow
-import no.pradhan.agentview.nativeapp.codex.jobs.runJobNow
-import no.pradhan.agentview.nativeapp.codex.meetingTitle
-import no.pradhan.agentview.nativeapp.codex.meetings.followUpText
 import no.pradhan.agentview.nativeapp.codex.meetings.safeHref
 import no.pradhan.agentview.nativeapp.codex.moved
 import no.pradhan.agentview.nativeapp.codex.notDonePatch
 import no.pradhan.agentview.nativeapp.codex.otherProfile
-import no.pradhan.agentview.nativeapp.codex.overview.NEEDS_CAP
-import no.pradhan.agentview.nativeapp.codex.overview.Need
 import no.pradhan.agentview.nativeapp.codex.overview.estimateMinutes
-import no.pradhan.agentview.nativeapp.codex.overview.groupNeeds
 import no.pradhan.agentview.nativeapp.codex.overview.minutesText
 import no.pradhan.agentview.nativeapp.codex.overview.withEstimate
 import no.pradhan.agentview.nativeapp.codex.parseWhen
 import no.pradhan.agentview.nativeapp.codex.priorityLabel
 import no.pradhan.agentview.nativeapp.codex.profileLabel
-import no.pradhan.agentview.nativeapp.codex.staleAsks
 import no.pradhan.agentview.nativeapp.codex.stripWhen
 import no.pradhan.agentview.nativeapp.codex.taskChatPrompt
 import no.pradhan.agentview.nativeapp.codex.tasks.LINK_LIMIT
 import no.pradhan.agentview.nativeapp.codex.tasks.Suggestion
 import no.pradhan.agentview.nativeapp.codex.tasks.cadenceLine
-import no.pradhan.agentview.nativeapp.codex.tasks.firstLine
 import no.pradhan.agentview.nativeapp.codex.tasks.historyOf
 import no.pradhan.agentview.nativeapp.codex.tasks.historyTime
 import no.pradhan.agentview.nativeapp.codex.tasks.linkDomain
@@ -98,12 +78,10 @@ import no.pradhan.agentview.nativeapp.codex.tidyInput
 import no.pradhan.agentview.nativeapp.codex.toggleCheck
 import no.pradhan.agentview.nativeapp.codex.weekdayDate
 import no.pradhan.agentview.nativeapp.codex.whenText
-import no.pradhan.agentview.nativeapp.codex.wiki.agoText
 import no.pradhan.agentview.nativeapp.codex.withRule
 import no.pradhan.agentview.nativeapp.sessions.segmentOf
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.Chip
 import no.pradhan.agentview.nativeapp.ui.ChipTone
@@ -113,21 +91,14 @@ import no.pradhan.agentview.nativeapp.ui.Group
 import no.pradhan.agentview.nativeapp.ui.Hairline
 import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ListRow
-import no.pradhan.agentview.nativeapp.ui.MenuItem
-import no.pradhan.agentview.nativeapp.ui.MoreButton
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.Sheet
 import no.pradhan.agentview.nativeapp.ui.ShowAll
-import no.pradhan.agentview.nativeapp.ui.SwipeLabel
-import no.pradhan.agentview.nativeapp.ui.SwipeRow
-import no.pradhan.agentview.nativeapp.ui.SwipeSide
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.TextField
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.agoShort
 import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.plural
 import no.pradhan.agentview.nativeapp.ui.rememberCopyText
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -647,68 +618,6 @@ fun parseCapture(typed: String, pickedAt: Long?, picked: Boolean, now: Long): Ca
     return Capture(if (t.isEmpty()) "" else withEstimate(name.ifEmpty { t }), at, tags, rep?.text)
 }
 
-@Composable
-fun NeedsSheet(
-    needs: List<Need>,
-    queue: List<Row>,
-    ignored: List<Ignored>,
-    now: Long,
-    actions: TaskActions,
-    replies: ReplyOps,
-    hub: Hub,
-    onOpen: (Row) -> Unit,
-    onAsk: (Row) -> Unit,
-    onReview: () -> Unit,
-    onPerson: (String) -> Unit,
-    onMeeting: (Row) -> Unit,
-    onJob: (Row) -> Unit,
-    onDismiss: () -> Unit
-) {
-    var all by remember { mutableStateOf(setOf<String>()) }
-    var onlyStale by remember { mutableStateOf(false) }
-    val old = staleAsks(queue, now)
-    val filtered = onlyStale && old.isNotEmpty()
-    LaunchedEffect(onlyStale, old.size) { if (onlyStale && old.isEmpty()) onlyStale = false }
-    LaunchedEffect(needs.size, queue.size) { if (needs.isEmpty() && queue.isEmpty()) onDismiss() }
-    Sheet(onDismiss, "Needs you", padded = false) {
-        groupNeeds(needs).forEach { (label, rows) ->
-            SectionHeader(label, rows.size.toString())
-            val shown = if (label in all) rows else rows.take(NEEDS_CAP)
-            Group {
-                shown.forEachIndexed { i, n ->
-                    if (i > 0) Hairline()
-                    key(n.keys.joinToString()) {
-                        NeedRow(
-                            n,
-                            now,
-                            actions,
-                            hub,
-                            onOpen,
-                            { onlyStale = true },
-                            onReview,
-                            onPerson,
-                            onMeeting,
-                            onJob
-                        )
-                    }
-                }
-            }
-            if (shown.size < rows.size) ShowAll(rows.size, { all = all + label })
-        }
-        ReplySection(
-            if (filtered) old else queue,
-            filtered,
-            { onlyStale = false },
-            now,
-            actions,
-            replies,
-            onOpen,
-            onAsk
-        )
-        if (!filtered && ignored.isNotEmpty()) IgnoredSection(ignored)
-    }
-}
-
 // web TaskTimeLog: each focus session newest first with a Remove that takes its minutes off spent, then the time added
 // by hand.
 @Composable
@@ -770,242 +679,5 @@ private fun HistorySection(row: Row, now: Long) {
             if (i > 0) Hairline()
             ListRow(h.title, historyTime(h.at, now))
         }
-    }
-}
-
-@Composable
-private fun IgnoredSection(list: List<Ignored>) {
-    val uri = LocalUriHandler.current
-    var open by remember { mutableStateOf(false) }
-    var all by remember { mutableStateOf(false) }
-    SectionHeader("Ignored today", list.size.toString(), open, { open = !open })
-    if (!open) return
-    Group {
-        (if (all) list else list.take(NEEDS_CAP)).forEachIndexed { i, e ->
-            if (i > 0) Hairline()
-            ListRow(
-                e.from,
-                e.gist,
-                lines = 1,
-                metaLines = 1,
-                trailing = { safeHref(e.url)?.let { href -> IconBtn("link-external", "Open", { uri.openUri(href) }) } }
-            )
-        }
-    }
-    if (!all && list.size > NEEDS_CAP) ShowAll(list.size, { all = true })
-}
-
-@Composable
-private fun NeedRow(
-    n: Need,
-    now: Long,
-    actions: TaskActions,
-    hub: Hub,
-    onOpen: (Row) -> Unit,
-    onStale: () -> Unit,
-    onReview: () -> Unit,
-    onPerson: (String) -> Unit,
-    onMeeting: (Row) -> Unit,
-    onJob: (Row) -> Unit
-) {
-    when (n) {
-        is Need.FailedJobRow -> ListRow(
-            "${jobName(n.job)} failed",
-            listOfNotNull(
-                firstLine(n.run.str("output")).ifEmpty { null },
-                n.run.long("finished_at")?.let { agoText(it, now) }
-            ).joinToString(" · "),
-            onClick = { onJob(n.job) },
-            trailing = {
-                Button(
-                    "Run again",
-                    { runJobNow(hub, actions, n.job) },
-                    variant = ButtonVariant.Tinted,
-                    size = ButtonSize.Sm,
-                    enabled = canRunNow(n.job, listOf(n.run), now)
-                )
-            }
-        )
-        is Need.StaleAsks -> ListRow(
-            "${plural(n.count, "ask")} older than $STALE_DAYS days",
-            "oldest ${agoShort(n.oldest, now)}",
-            onClick = onStale
-        )
-        is Need.Wiki -> ListRow(
-            "${n.count} wiki ${if (n.count == 1) "claim waits" else "claims wait"} for you",
-            "Review all",
-            onClick = onReview,
-            trailing = { Button("Review", onReview, variant = ButtonVariant.Tinted, size = ButtonSize.Sm) }
-        )
-        is Need.JustEnded -> {
-            val copyText = rememberCopyText()
-            ListRow(
-                meetingTitle(n.meeting),
-                "Just ended · ${plural(n.actions.size, "action")} for you",
-                onClick = { onMeeting(n.meeting) },
-                trailing = {
-                    MoreButton { close ->
-                        MenuItem(
-                            "Copy follow-up",
-                            "mail",
-                            {
-                                close()
-                                copyText(followUpText(n.meeting, n.actions), "Follow-up")
-                            }
-                        )
-                    }
-                }
-            )
-        }
-        is Need.Slack -> NeedCard(
-            n.bullet.title,
-            "Slack" + (n.bullet.why.takeIf { it.isNotEmpty() }?.let { " · $it" } ?: ""),
-            n.bullet.url,
-            { dismissNeed(hub, actions, n) },
-            null,
-            !hub.readOnly,
-            {
-                noteNeed(
-                    hub,
-                    actions,
-                    listOf(n.bullet.title, n.bullet.why).filter { it.isNotEmpty() }.joinToString(": "),
-                    n.bullet.url,
-                    n.profile,
-                    n
-                )
-            }
-        ) {
-            taskNeed(
-                hub,
-                actions,
-                listOf(n.bullet.title, n.bullet.why).filter { it.isNotEmpty() }.joinToString(": "),
-                n.profile,
-                mapOf("text" to n.bullet.url),
-                n
-            )
-        }
-        is Need.Dm -> NeedCard(
-            chatName(n.chat),
-            listOfNotNull(
-                listOfNotNull("DM", n.chat.long("last_at")?.let { agoText(it, now) }).joinToString(" · "),
-                n.chat.str("summary")?.ifEmpty { null }
-            ).joinToString("\n"),
-            n.chat.str("url"),
-            { dismissNeed(hub, actions, n) },
-            n.chat.str("name")?.trim()?.ifEmpty { null }?.let { name -> { onPerson(name) } },
-            !hub.readOnly,
-            {
-                noteNeed(
-                    hub,
-                    actions,
-                    listOfNotNull(chatName(n.chat), n.chat.str("summary")?.ifEmpty { null }).joinToString(": "),
-                    n.chat.str("url"),
-                    n.chat.profile,
-                    n
-                )
-            }
-        ) {
-            taskNeed(
-                hub,
-                actions,
-                "Reply to ${chatName(n.chat)}",
-                n.chat.profile,
-                mapOf(
-                    "text" to listOfNotNull(n.chat.str("summary"), n.chat.str("url")).joinToString("\n\n")
-                        .ifEmpty { null },
-                    "source" to "slack",
-                    "people" to "${chatName(n.chat)} · DM"
-                ),
-                n
-            )
-        }
-    }
-}
-
-internal fun dismissNeed(hub: Hub, actions: TaskActions, n: Need) {
-    if (hub.hideNeed(n)) actions.undoable("Dismissed") { hub.restoreNeed(n) }
-}
-
-private fun taskNeed(
-    hub: Hub,
-    actions: TaskActions,
-    title: String,
-    profile: String,
-    fields: Map<String, Any?>,
-    n: Need
-) {
-    val made = hub.codex.capture(title, "open", profile, null, fields) ?: return
-    hub.hideNeed(n)
-    actions.undoable("Added to Tasks") {
-        hub.codex.update(made, mapOf("deleted" to true))
-        hub.restoreNeed(n)
-    }
-}
-
-private fun noteNeed(hub: Hub, actions: TaskActions, title: String, text: String?, profile: String, n: Need) {
-    val made = hub.codex.capture(title, "note", profile, null, mapOf("text" to text))
-    if (made == null) {
-        actions.say(NOTE_FAILED)
-        return
-    }
-    hub.hideNeed(n)
-    actions.undoable(NOTED) {
-        hub.codex.update(made, mapOf("deleted" to true))
-        hub.restoreNeed(n)
-    }
-}
-
-// A left swipe dismisses; the row leaves with the data, so the box never settles open.
-@Composable
-private fun DismissSwipe(onDismiss: () -> Unit, content: @Composable () -> Unit) = SwipeRow(
-    onStart = null,
-    onEnd = onDismiss,
-    background = { side ->
-        if (side == SwipeSide.End) {
-            SwipeLabel(
-                av.warnContainer,
-                "close",
-                "Dismiss",
-                av.onWarnContainer
-            )
-        } else {
-            SwipeLabel(av.groupCard)
-        }
-    },
-) { Box(Modifier.background(av.groupCard)) { content() } }
-
-@Composable
-private fun NeedCard(
-    title: String,
-    meta: String,
-    url: String?,
-    onDismiss: () -> Unit,
-    onOpen: (() -> Unit)?,
-    canNote: Boolean,
-    onNote: () -> Unit,
-    onTask: () -> Unit
-) {
-    val uri = LocalUriHandler.current
-    DismissSwipe(onDismiss) {
-        ListRow(title, meta, metaLines = 5, onClick = onOpen, menu = { close ->
-            MenuItem("Make task", "add", {
-                close()
-                onTask()
-            })
-            safeHref(url)?.let { href ->
-                MenuItem("Open in Slack", "link", {
-                    close()
-                    uri.openUri(href)
-                })
-            }
-            MenuItem("Nothing asked", "note", {
-                close()
-                onNote()
-            }, enabled = canNote)
-            MenuItem("Dismiss", "close", {
-                close()
-                onDismiss()
-            })
-        })
     }
 }

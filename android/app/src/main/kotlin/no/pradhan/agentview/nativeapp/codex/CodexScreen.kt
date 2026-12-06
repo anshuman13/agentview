@@ -69,7 +69,6 @@ import no.pradhan.agentview.nativeapp.codex.overview.StatusLine
 import no.pradhan.agentview.nativeapp.codex.overview.TASKS_SEEN
 import no.pradhan.agentview.nativeapp.codex.sheets.AddSheet
 import no.pradhan.agentview.nativeapp.codex.sheets.EditorSheet
-import no.pradhan.agentview.nativeapp.codex.sheets.NeedsSheet
 import no.pradhan.agentview.nativeapp.codex.tasks.meetingTitles
 import no.pradhan.agentview.nativeapp.codex.tasks.setTasksBoard
 import no.pradhan.agentview.nativeapp.codex.tasks.setTasksWeek
@@ -123,12 +122,11 @@ private fun greeting(now: Long) = when (
 // Overview has none: its Ask bar adds tasks, and a + there covered a row's menu.
 private fun fabShown(page: CodexPage) = page == Tasks || page is Tag
 
-private class CodexNav(private val pageS: MutableState<CodexPage>, private val routeS: MutableState<String>, private val editS: MutableState<String?>, private val addingS: MutableState<Boolean>, private val needsS: MutableState<Boolean>, private val chipS: MutableState<String>, private val decisionsS: MutableState<Boolean>, private val searchingS: MutableState<Boolean>, private val queryS: MutableState<String>, private val pickS: MutableState<Set<String>?>, private val kv: KeyValue, private val boardS: MutableState<Boolean>) {
+private class CodexNav(private val pageS: MutableState<CodexPage>, private val routeS: MutableState<String>, private val editS: MutableState<String?>, private val addingS: MutableState<Boolean>, private val chipS: MutableState<String>, private val decisionsS: MutableState<Boolean>, private val searchingS: MutableState<Boolean>, private val queryS: MutableState<String>, private val pickS: MutableState<Set<String>?>, private val kv: KeyValue, private val boardS: MutableState<Boolean>) {
     var page by pageS
     var routeText by routeS
     var editKey by editS
     var adding by addingS
-    var needsOpen by needsS
     var decisions by decisionsS
     var searching by searchingS
     var query by queryS
@@ -184,7 +182,6 @@ private fun rememberCodexNav(kv: KeyValue) = CodexNav(
     rememberSaveable(stateSaver = CodexPageSaver) { mutableStateOf(Overview) },
     rememberSaveable { mutableStateOf("") },
     rememberSaveable { mutableStateOf<String?>(null) },
-    rememberSaveable { mutableStateOf(false) },
     rememberSaveable { mutableStateOf(false) },
     rememberSaveable { mutableStateOf("") },
     rememberSaveable { mutableStateOf(false) },
@@ -498,10 +495,6 @@ private fun CodexBody(
     val page = nav.page
     val extra = nav.extra
     val meeting = { r: Row -> nav.push("meeting:${r.key}") }
-    val openNeeds = {
-        hub.track("sheet:needsYou")
-        nav.needsOpen = true
-    }
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var searchScope by rememberSaveable { mutableStateOf("all") }
     var searchRecent by remember { mutableStateOf(hub.searchRecent()) }
@@ -546,10 +539,6 @@ private fun CodexBody(
                 nav::toggleChip,
                 nav::push,
                 nav::pop,
-                {
-                    nav.pop()
-                    openNeeds()
-                },
                 nav::openRow
             )
         }
@@ -671,39 +660,6 @@ private fun CodexSheetsHost(
         }) { added ->
             scope.launch { show("Task · $added", null, SNACK_MS) }
         }
-    }
-    if (nav.needsOpen) {
-        val view by hub.needed.collectAsStateWithLifecycle()
-        NeedsSheet(
-            view.list, view.queue,
-            ignoredToday(
-                st.briefs,
-                profile,
-                now
-            ),
-            now, actions, ops.replies, hub, {
-                nav.needsOpen = false
-                nav.editKey = it.key
-            }, askAbout, {
-                nav.needsOpen = false
-                nav.push(
-                    "review"
-                )
-            }, {
-                nav.needsOpen = false
-                nav.push(
-                    "person:$it"
-                )
-            }, {
-                nav.needsOpen = false
-                nav.push(
-                    "meeting:${it.key}"
-                )
-            }, {
-                nav.needsOpen = false
-                nav.push("job:${it.key}")
-            }
-        ) { nav.needsOpen = false }
     }
 }
 

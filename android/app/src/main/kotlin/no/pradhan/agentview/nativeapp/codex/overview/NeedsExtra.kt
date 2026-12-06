@@ -7,11 +7,9 @@ import no.pradhan.agentview.nativeapp.codex.atHour
 import no.pradhan.agentview.nativeapp.codex.codexZone
 import no.pradhan.agentview.nativeapp.codex.dayEnd
 import no.pradhan.agentview.nativeapp.codex.dayStart
-import no.pradhan.agentview.nativeapp.codex.meetings.safeHref
 import no.pradhan.agentview.nativeapp.codex.shownTitle
 import no.pradhan.agentview.nativeapp.codex.tasks.SLOT_MS
 import no.pradhan.agentview.nativeapp.codex.tasks.matchesProfile
-import no.pradhan.agentview.nativeapp.codex.tasks.split
 import no.pradhan.agentview.nativeapp.codex.tasks.toSlot
 import java.time.Instant
 
@@ -185,41 +183,6 @@ fun atRisk(
         need += taskMinutes(shownTitle(task.first))
         val short = need - freeBy(by)
         if (short > 0) out.add(task.first to short)
-    }
-    return out
-}
-
-class Bullet(val title: String, val url: String?, val why: String) { val key get() = url ?: title }
-
-private val BULLET = Regex("^[-*]\\s+(.*)$")
-private val BULLET_HEAD = Regex("^(?:\\[([^\\]]+)]\\(((?:[^()]|\\([^()]*\\))+)\\)|\\*\\*([^*]+)\\*\\*)\\s*:?\\s*(.*)$")
-private val HEADING = Regex("^#{1,6}\\s|^\\*\\*[^*]+\\*\\*:?\\s*$")
-
-// BULLET_HEAD groups: the bold title and the text after the title.
-private const val BOLD_GROUP = 3
-private const val REST_GROUP = 4
-
-// Top-level bullets under the brief's "Needs you" heading: the linked or bold title and the first sentence after it.
-fun briefBullets(text: String): List<Bullet> {
-    val out = ArrayList<Bullet>()
-    var inside = false
-    for (line in text.split('\n')) {
-        if (line.isBlank()) continue
-        val bullet = BULLET.find(line)
-        if (bullet == null) {
-            if (line[0].isWhitespace()) continue
-            if (Regex("needs you", RegexOption.IGNORE_CASE).containsMatchIn(line)) {
-                inside = true
-            } else if (HEADING.containsMatchIn(line)) inside = false
-            continue
-        }
-        if (!inside) continue
-        val body = bullet.groupValues[1]
-        val m = BULLET_HEAD.find(body)
-        val title = if (m != null) m.groupValues[1].ifEmpty { m.groupValues[BOLD_GROUP] } else body.split(':')[0]
-        val rest = if (m != null) m.groupValues[REST_GROUP] else body.drop(title.length + 1)
-        val url = safeHref(m?.groupValues?.get(2))
-        out.add(Bullet(title.trim(), url, rest.trim().split(Regex("(?<=[.!?])\\s"))[0]))
     }
     return out
 }

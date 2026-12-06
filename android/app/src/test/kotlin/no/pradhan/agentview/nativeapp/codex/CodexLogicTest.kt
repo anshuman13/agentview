@@ -7,7 +7,6 @@ import no.pradhan.agentview.nativeapp.codex.meetings.countdown
 import no.pradhan.agentview.nativeapp.codex.meetings.joinMinutes
 import no.pradhan.agentview.nativeapp.codex.meetings.meetingMeta
 import no.pradhan.agentview.nativeapp.codex.overview.GOAL
-import no.pradhan.agentview.nativeapp.codex.overview.Need
 import no.pradhan.agentview.nativeapp.codex.overview.SyncScan
 import no.pradhan.agentview.nativeapp.codex.overview.TranscriptHit
 import no.pradhan.agentview.nativeapp.codex.overview.bad
@@ -15,9 +14,7 @@ import no.pradhan.agentview.nativeapp.codex.overview.calendarAccount
 import no.pradhan.agentview.nativeapp.codex.overview.calendarFailText
 import no.pradhan.agentview.nativeapp.codex.overview.doneCount
 import no.pradhan.agentview.nativeapp.codex.overview.failedCalendars
-import no.pradhan.agentview.nativeapp.codex.overview.groupNeeds
 import no.pradhan.agentview.nativeapp.codex.overview.meetingsOf
-import no.pradhan.agentview.nativeapp.codex.overview.needsYou
 import no.pradhan.agentview.nativeapp.codex.overview.overviewToday
 import no.pradhan.agentview.nativeapp.codex.overview.saidOf
 import no.pradhan.agentview.nativeapp.codex.overview.saidRoute
@@ -470,38 +467,6 @@ class CodexLogicTest {
         )
     }
 
-    @Test fun needsYouLeavesTasksOutAndRanksOnce() {
-        val overdue = (1..3).map { item("o$it", at = ms(2026, 11, 5, 9)) }
-        val ask = item("ask", "suggested")
-        assertEquals(emptyList<Need>(), needsYou(overdue + ask, emptyList(), emptyList(), null, NOW))
-        val chat =
-            Row(
-                "chats",
-                "c",
-                WORK,
-                f = mapOf(
-                    "name" to JsonPrimitive("Kim"),
-                    "kind" to JsonPrimitive("dm"),
-                    "waiting" to JsonPrimitive(1),
-                    "last_at" to JsonPrimitive(NOW)
-                )
-            )
-        assertEquals(
-            listOf(
-                "Dm"
-            ),
-            needsYou(
-                listOf(ask),
-                emptyList(),
-                listOf(chat, chat.copy(f = chat.f + ("waiting" to JsonNull))),
-                null,
-                NOW
-            ).map {
-                it::class.simpleName
-            }
-        )
-    }
-
     @Test fun overdueFoldsAtThreeInTheTodayList() {
         val late = (1..3).map { item("o$it", at = ms(2026, 11, 5, 9)) }
         val today = item("a", at = ms(2026, 11, 7, 15))
@@ -514,32 +479,6 @@ class CodexLogicTest {
             NOW
         ).entries
         assertEquals(listOf("late", "late", "meeting", "task", "task"), two.map { it.kind })
-    }
-
-    @Test fun aJustEndedMeetingIsOneRowWithItsOpenActions() {
-        val m =
-            Row(
-                "meetings",
-                "m",
-                WORK,
-                f = SYNCED_FIELDS.getValue("meetings").associateWith {
-                    JsonNull as kotlinx.serialization.json.JsonElement
-                } + ("title" to JsonPrimitive("Sync")) + ("starts_at" to JsonPrimitive(ms(2026, 11, 7, 8))) +
-                    ("ends_at" to JsonPrimitive(ms(2026, 11, 7, 9)))
-            )
-        val items =
-            listOf(
-                item("a", "open", null, WORK, "meeting_id" to "m"),
-                item("b", "open", null, WORK, "meeting_id" to "m"),
-                item("d", "open", null, WORK, "meeting_id" to "m"),
-                item("c", "done", null, WORK, "meeting_id" to "m")
-            )
-        val needs = needsYou(items, listOf(m), emptyList(), null, NOW)
-        val ended = needs.filterIsInstance<Need.JustEnded>()
-        assertEquals(1, needs.size)
-        assertEquals(listOf("a", "b", "d"), ended.single().actions.map { it.id })
-        assertTrue(needsYou(items.filter { it.id == "c" }, listOf(m), emptyList(), null, NOW).isEmpty())
-        assertEquals(listOf("Asks", "Meetings"), groupNeeds(listOf(Need.Wiki(1)) + ended).map { it.first })
     }
 
     private fun titled(id: String, start: Long, title: String?) = Row(

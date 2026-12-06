@@ -100,14 +100,7 @@
         "old-space-token": 6
     },
     "codex/overview/OverviewPage.kt": {
-        "old-space-token": 7
-    },
-    "codex/ReplyUi.kt": {
-        "local-part": 1,
         "old-space-token": 2
-    },
-    "codex/sheets/CodexSheets.kt": {
-        "local-part": 1
     },
     "codex/tasks/WeekStrip.kt": {
         "old-space-token": 2
