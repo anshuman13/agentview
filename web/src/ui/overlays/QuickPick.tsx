@@ -56,7 +56,8 @@ export function QuickPick({ title, note, items, current, anchor, extra, onPick, 
   );
 }
 
-// A panel over a dimmed page that a press outside, Back or Esc (owned by the caller) closes: the shell of QuickPick,
+// A panel over a dimmed page that a press outside, Back or Esc closes (Esc inside the panel is the caller's, Esc before
+// focus reaches it closes it here): the shell of QuickPick,
 // the command palette and the shortcuts sheet. Focus goes back to its opener when it closes.
 export function Overlay({ label, className, anchored, position, onClose, children }: {
   label: string;
@@ -67,9 +68,19 @@ export function Overlay({ label, className, anchored, position, onClose, childre
   children?: ReactNode;
 }) {
   useReturnFocus();
+  const box = useRef<HTMLDivElement>(null);
+  const close = useRef(onClose);
+  close.current = onClose;
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !box.current?.contains(e.target as Node)) close.current();
+    };
+    window.addEventListener('keydown', esc);
+    return () => window.removeEventListener('keydown', esc);
+  }, []);
   return (
     <div className={`overlay ${anchored ? 'anchored' : ''}`} onClick={onClose}>
-      <div className={className} role="dialog" aria-modal="true" aria-label={label} style={position} onClick={(e) => e.stopPropagation()}>
+      <div ref={box} className={className} role="dialog" aria-modal="true" aria-label={label} style={position} onClick={(e) => e.stopPropagation()}>
         {children}
       </div>
     </div>

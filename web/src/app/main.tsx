@@ -18,8 +18,12 @@ const App = lazy(() => import('./shell/App').then((m) => ({ default: m.App })));
 watchStill();
 watchChrome();
 
-// A rebuild replaces the hashed chunks; a page from the previous build reloads instead of failing to open a pane.
-window.addEventListener('vite:preloadError', () => location.reload());
+// A rebuild replaces the hashed chunks; a page from the previous build reloads instead of failing to open a pane. A chunk
+// cut off by leaving the page fails too, and reloading then would cancel the navigation.
+let leaving = false;
+window.addEventListener('beforeunload', () => (leaving = true));
+window.addEventListener('pageshow', () => (leaving = false));
+window.addEventListener('vite:preloadError', () => !leaving && location.reload());
 
 // The Mac app's WKWebView drops target=_blank links, so the server opens them in Chrome.
 if (/Macintosh/.test(navigator.userAgent) && !/Safari\//.test(navigator.userAgent)) {

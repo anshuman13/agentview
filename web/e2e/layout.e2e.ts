@@ -206,6 +206,7 @@ for (const size of [sizes[0], sizes[2]]) {
       await page.addInitScript(fakeTauri);
       await page.goto('/');
       await expect(page.locator('.statusbar')).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
     });
 
     test('title bar', async ({ page }, info) => {

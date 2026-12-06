@@ -1,14 +1,31 @@
 import { defineConfig } from '@playwright/test';
+import { execSync } from 'node:child_process';
 
 const WEB = Number(process.env.E2E_PORT ?? 5199);
 const STUB = Number(process.env.STUB_PORT ?? 7788);
+const OUT = 'node_modules/.e2e-dist';
 if (WEB === 7777 || STUB === 7777) throw new Error('e2e must not use port 7777, the live server');
 
-// Web e2e suite: Vite on :5199 proxies /api to the stub server on :7788 (E2E_PORT, STUB_PORT), never to a live server or the hub.
+// A run cut short (a tool time limit, Ctrl-C twice) leaves its stub and Vite listening; the next run stops them first.
+function freePort(port: number) {
+  const pids = execSync(`lsof -ti tcp:${port} -sTCP:LISTEN || true`).toString().split('\n').filter(Boolean);
+  for (const pid of pids) {
+    const cmd = execSync(`ps -o command= -p ${pid} || true`).toString();
+    if (!/e2e\/stub\.ts|\/vite /.test(cmd)) throw new Error(`port ${port} is taken by ${cmd.trim()}`);
+    process.kill(Number(pid));
+  }
+  for (let i = 0; i < 50 && execSync(`lsof -ti tcp:${port} -sTCP:LISTEN || true`).toString().trim(); i++) execSync('sleep 0.1');
+}
+if (process.env.TEST_WORKER_INDEX === undefined) [STUB, WEB].forEach(freePort);
+
+// Web e2e suite: a Vite build previewed on :5199 proxies /api to the stub server on :7788 (E2E_PORT, STUB_PORT), never to
+// a live server or the hub. The build loads a page in a few files; the dev server's hundreds of modules made screens time
+// out under load.
 export default defineConfig({
   testDir: 'e2e',
   testMatch: '*.e2e.ts',
-  workers: 2,
+  workers: 6,
+  fullyParallel: true,
   forbidOnly: true,
   timeout: 15_000,
   expect: { timeout: 5_000 },
@@ -24,6 +41,9 @@ export default defineConfig({
   ],
   webServer: [
     { command: 'bun e2e/stub.ts', port: STUB, reuseExistingServer: false, env: { STUB_PORT: String(STUB) } },
-    { command: `bun run dev --port ${WEB}`, port: WEB, reuseExistingServer: false, env: { AV_PORT: String(STUB), E2E_PORT: String(WEB) } },
+    {
+      command: `bunx vite build --base / --outDir ${OUT} --emptyOutDir --logLevel warn && bunx vite preview --port ${WEB} --strictPort --outDir ${OUT}`,
+      port: WEB, timeout: 180_000, reuseExistingServer: false, env: { AV_PORT: String(STUB), E2E_PORT: String(WEB) },
+    },
   ],
 });

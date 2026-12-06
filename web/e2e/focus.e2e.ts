@@ -115,14 +115,14 @@ test('Esc in a menu, popover, dialog or QuickPick returns focus to its trigger',
 // Focuses `first`, presses Down then Up, and checks focus moved to a different row of the same kind and back.
 async function arrows(page: Page, first: ReturnType<Page['locator']>, kind: string) {
   await first.focus();
-  const start = (await focused(page)).label;
+  await expect(first).toBeFocused();
   await page.keyboard.press('ArrowDown');
+  await expect(first).not.toBeFocused();
   const next = await focused(page);
-  expect(next.label).not.toBe(start);
   expect(await page.evaluate((k) => !!document.activeElement?.matches(k), kind)).toBe(true);
   expect(next.visible).toBe(true);
   await page.keyboard.press('ArrowUp');
-  expect((await focused(page)).label).toBe(start);
+  await expect(first).toBeFocused();
 }
 
 test('Up and Down move through the chat list', async ({ page }) => {

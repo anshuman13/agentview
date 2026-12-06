@@ -85,8 +85,11 @@ test('list rows move with arrows, Home, End and type-ahead', async ({ page }) =>
   await screens['source-control'](page);
   const tree = page.getByRole('tree', { name: 'Source control' });
   const first = tree.locator('.lr').first();
-  await first.focus();
-  await expect(first).toBeFocused();
+  // A row focused while the list is still filling in can be replaced, which drops the focus; focus again until it holds.
+  await expect(async () => {
+    await first.focus();
+    await expect(first).toBeFocused({ timeout: 500 });
+  }).toPass();
   await page.keyboard.press('ArrowDown');
   await expect(tree.locator('.lr').nth(1)).toBeFocused();
   await page.keyboard.press('End');
