@@ -22,7 +22,8 @@ const CHATS = path.join(STATE_DIR, 'chat-accounts.json');
 
 type Limits = Partial<Record<Account, number>>;
 
-// Until when each account is out of usage, kept across restarts. The hub marks limits in the same file, so it is read each time.
+// Until when each account is out of usage, kept across restarts. The hub marks limits in the same file, so it is read
+// each time. The in-memory copy holds only marks whose write failed, so a limit the other process clears stays cleared.
 const limited: Limits = {};
 const limits = (): Limits => readJsonSync<Limits | null>(LIMITS, null) ?? {};
 export const limitedUntil = (a: Account) => Math.max(limits()[a] ?? 0, limited[a] ?? 0);
@@ -59,22 +60,28 @@ const usable = (a: Account, now: number) => loggedIn(a) && limitedUntil(a) <= no
 const save = (file: string, data: unknown) => {
   try {
     writeJsonSync(file, data);
+    return true;
   } catch {
-    // A failed write keeps the mark in memory only.
+    return false;
   }
 };
 
+// Each write rereads the file and changes one key, so a mark the other process wrote in between survives.
+const saveLimit = (a: Account, until: number | undefined) => {
+  const { [a]: _, ...rest } = limits();
+  return save(LIMITS, until === undefined ? rest : { ...rest, [a]: until });
+};
+
 export function markLimited(a: Account, until: number) {
-  limited[a] = until;
-  save(LIMITS, { ...limits(), [a]: until });
+  if (saveLimit(a, until)) delete limited[a];
+  else limited[a] = until;
 }
 
 export const isLimited = (a: Account, now = Date.now()) => limitedUntil(a) > now;
 
 function clearLimit(a: Account) {
   delete limited[a];
-  const { [a]: _, ...rest } = limits();
-  save(LIMITS, rest);
+  saveLimit(a, undefined);
 }
 
 type Window = { utilization: number | null } | null | undefined;

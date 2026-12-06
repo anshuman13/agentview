@@ -93,7 +93,8 @@ time. OpenRouter has no plan limits. Usage is sampled every 5 minutes per logged
 
 ### PROV-06: limits.json is rewritten by two processes without a lock, and each keeps its own copy
 
-- Status: `suspicion` (read, not reproduced).
+- Status: `confirmed` (two module instances on one limits folder: a mark cleared in one stayed in the other), stale
+  copy half fixed. The lock half stays open in [specs/data-safety.md](specs/data-safety.md).
 - Harm: `wrong result`. `markLimited` reads the file and writes it back; a mark the hub writes between the server's
   read and write is lost. The in-memory `limited` map in each process is the max with the file, so a mark the server
   clears stays in the hub until the hub runs its own `verifyLimit` (only `ask` calls it; `learn.ts` and
@@ -101,7 +102,8 @@ time. OpenRouter has no plan limits. Usage is sampled every 5 minutes per logged
 - Frozen: no.
 - Where: `server/src/agent/claude/accounts.ts:66`, `:73`, `:27`. Same shape as DS-04.
 - Fix: write single keys with a file lock (or keep marks in the hub database), and drop the per-process map in favour
-  of the file.
+  of the file. Done without the lock: the in-memory mark is kept only when the file write failed, and each write
+  rereads the file and changes one key, which narrows the lost mark to the moment between read and write.
 
 ### PROV-07: usage samples are never pruned
 

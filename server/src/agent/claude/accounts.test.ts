@@ -126,3 +126,16 @@ describe('accounts', () => {
     setSystemTime();
   });
 });
+
+describe('limits shared by two processes', () => {
+  it('a limit one process clears is cleared for the other', async () => {
+    // A query string gives a second module instance, as the hub has its own copy beside the server's.
+    const other = './accounts.js?other';
+    const b = (await import(other)) as typeof import('./accounts.js');
+    markLimited('alt2', Date.now() + 7 * 86_400_000);
+    expect(b.isLimited('alt2')).toBe(true);
+    const rate_limits = { five_hour: { utilization: 10 }, seven_day: { utilization: 20 } };
+    expect(await b.verifyLimit('alt2', async () => ({ rate_limits }))).toBe(false);
+    expect(isLimited('alt2')).toBe(false);
+  });
+});
