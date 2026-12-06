@@ -627,7 +627,7 @@ private fun LazyListScope.dividendsFees(data: FinanceData) {
         )
     }
     if (df.byInstrument.isEmpty()) return
-    item(key = "df-inst-h") { SectionHeader("Dividends per instrument", df.byInstrument.size.toString()) }
+    item(key = "df-inst-h") { SectionHeader("Dividends per holding", df.byInstrument.size.toString()) }
     lazyGroup(df.byInstrument, { "div:${it.symbol.ifEmpty { it.name }}" }) { d ->
         val meta = listOfNotNull(
             d.symbol.takeIf { d.name.isNotEmpty() && it.isNotEmpty() },

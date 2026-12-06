@@ -208,13 +208,13 @@ test.describe('fixed cases at 1440x900', () => {
     // Polled: the head moves a few pixels while the list's styles load.
     await expect.poll(async () => (await heading.boundingBox())?.x).toBe(home);
   });
-  test('Holdings show Weight in a 612px pane', async ({ page }) => {
+  test('Holdings show value and gain in a 612px pane', async ({ page }) => {
     await screens.finance(page);
     await page.getByRole('button', { name: /^Holdings/ }).click();
-    const wrap = page.locator('.fn-holdings');
-    await wrap.scrollIntoViewIfNeeded();
-    expect(await wrap.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
-    await expect(wrap.getByRole('columnheader', { name: 'Weight' })).toBeInViewport({ ratio: 1 });
+    const list = page.getByRole('tree', { name: 'Holdings' });
+    await list.scrollIntoViewIfNeeded();
+    expect(await list.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    await expect(list.locator('.lr-rest').first()).toBeInViewport({ ratio: 1 });
   });
   test('saving a Mac name renames the status bar', async ({ page }) => {
     let label = '';

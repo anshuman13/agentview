@@ -123,7 +123,7 @@ export function SearchSheet({ onClose, onOpen }: { onClose: () => void; onOpen: 
           key={h.conid}
           label={
             <>
-              <span className="fn-inst-name">{h.symbol}</span> {h.name}
+              {h.symbol} {h.name}
             </>
           }
           description={meta(h.exchange, h.secType)}
@@ -143,7 +143,7 @@ export function SearchSheet({ onClose, onOpen }: { onClose: () => void; onOpen: 
               key={o.key}
               label={
                 <>
-                  <span className="fn-inst-name">{o.key}</span> {o.name}
+                  {o.key} {o.name}
                 </>
               }
               description={meta(o.exchange, o.secType)}
@@ -197,7 +197,7 @@ export function AddSymbolSheet({
             key={h.conid}
             label={
               <>
-                <span className="fn-inst-name">{h.symbol}</span> {h.name}
+                {h.symbol} {h.name}
               </>
             }
             description={meta(h.exchange, h.secType)}

@@ -168,25 +168,16 @@ function OptionsBlock({ symbol, cached, market }: { symbol: string; cached: Opti
             Expiry {longDay(snap.expiry)} · strike {num(snap.strike)} · as of {asOf(snap.at)}
           </div>
           {ivNote(snap, market) && <div className="fn-note">{ivNote(snap, market)}</div>}
-          <div className="fn-table-wrap">
-            <table className="fn-table">
-              <thead>
-                <tr>
-                  <th />
-                  <th className="num">Call</th>
-                  <th className="num">Put</th>
-                </tr>
-              </thead>
-              <tbody>
-                {OPTION_ROWS.map(([label, f]) => (
-                  <tr key={label}>
-                    <td>{label}</td>
-                    <td className="num fn-num">{f(snap.call)}</td>
-                    <td className="num fn-num">{f(snap.put)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="fn-option-sides">
+            {(['call', 'put'] as const).map((side) => (
+              <div key={side}>
+                <SectionHeader label={side === 'call' ? 'Call' : 'Put'} />
+                <KeyValueList
+                  label={side === 'call' ? 'Call' : 'Put'}
+                  items={OPTION_ROWS.map(([label, f]) => ({ label, value: f(snap[side]) }))}
+                />
+              </div>
+            ))}
           </div>
         </>
       ) : state.busy ? (

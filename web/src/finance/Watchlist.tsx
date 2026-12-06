@@ -9,16 +9,15 @@ import {
 } from '../../../shared/finance/market';
 
 import { loadErrorText } from '../../../shared/chat/loadError';
-import { EmptyState, Button, IconButton, Pressable, SectionHeader, toast, Tooltip } from '../ui';
-import { cx } from '../ui/util';
+import { EmptyState, Button, IconButton, SectionHeader, SegmentedControl, toast } from '../ui';
 import { Sparkline } from '../ui';
 import { removeWatch, type MarketPage } from './marketApi';
 import { AddSymbolSheet } from './SearchSheet';
 import { errText, ymd } from '../../../shared/util';
+import { Rows, ValueRow } from './Rows';
 
 const num = (n: number) => n.toLocaleString('nb-NO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const sign = (n: number) => `${n > 0 ? '+' : ''}${num(n)}`;
-const tone = (n: number | null) => cx('num fn-num', n !== null && n > 0 && 'fn-up', n !== null && n < 0 && 'fn-down');
 const time = (t: number) =>
   new Date(t).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
@@ -39,96 +38,50 @@ const HEAD: Record<WatchSort, string> = {
   fromHigh: 'From high',
 };
 
-function WatchTable({
+function WatchRows({
   market,
   rows,
   mine,
-  sort,
-  onSort,
   onRemove,
   onOpen,
 }: {
   market: MarketPage;
   rows: WatchRow[];
   mine: boolean;
-  sort?: WatchSort;
-  onSort?: (s: WatchSort) => void;
-  onRemove?: (r: WatchRow) => void;
+  onRemove: (r: WatchRow) => void;
   onOpen: (symbol: string) => void;
 }) {
   const today = ymd(Date.now());
-  const head = (s: WatchSort) => (
-    <th
-      key={s}
-      className={cx(s !== 'symbol' && 'num')}
-      aria-sort={sort === s ? (s === 'symbol' ? 'ascending' : 'descending') : undefined}
-    >
-      {onSort ? (
-        <Pressable type="button" className="fn-sort" onClick={() => onSort(s)}>
-          {HEAD[s]}
-        </Pressable>
-      ) : (
-        HEAD[s]
-      )}
-    </th>
-  );
+  const pctText = (n: number | null) => (n === null ? '-' : `${sign(n)}%`);
   return (
-    <div className="fn-table-wrap">
-      <table className="fn-table fn-watch">
-        <thead>
-          <tr>
-            {WATCH_SORTS.map(head)}
-            <th className="num">3 months</th>
-            {onRemove && (
-              <th>
-                <span className="sr-only">Remove</span>
-              </th>
-            )}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => {
-            const sp = sparkline(market.closes[r.symbol] ?? [], today);
-            return (
-              <tr key={r.symbol}>
-                <td className="fn-inst">
-                  <Pressable type="button" className="fn-open fn-inst-name" onClick={() => onOpen(r.symbol)}>
-                    {r.symbol}
-                  </Pressable>
-                  {r.name && r.name !== r.symbol && (
-                    <Tooltip text={r.name} whenTruncated describe={false}>
-                      <span className="fn-note fn-watch-name">{r.name}</span>
-                    </Tooltip>
-                  )}
-                </td>
-                <td className="num fn-num">{r.last !== null ? num(r.last) : '-'}</td>
-                <td className={cx(tone(r.dayAbs), 'fn-watch-day')}>
-                  {r.dayAbs !== null ? sign(r.dayAbs) : '-'}
-                  {r.dayPct !== null && <span className="fn-gain-pct">{sign(r.dayPct)}%</span>}
-                </td>
-                <td className={tone(r.ytdPct)}>{r.ytdPct !== null ? `${sign(r.ytdPct)}%` : '-'}</td>
-                <td className={tone(r.fromHighPct)}>{r.fromHighPct !== null ? `${sign(r.fromHighPct)}%` : '-'}</td>
-                <td className="num">
-                  <Sparkline closes={sp.closes} up={sp.up} />
-                </td>
-                {onRemove && (
-                  <td className="num">
-                    {(mine || r.source !== 'holding') && (
-                      <IconButton
-                        icon="trash"
-                        label={r.source === 'holding' ? 'Held in your portfolio' : `Remove ${r.symbol}`}
-                        disabled={r.source === 'holding'}
-                        onClick={() => onRemove(r)}
-                      />
-                    )}
-                  </td>
-                )}
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
+    <Rows label="Watchlist">
+      {rows.map((r) => {
+        const sp = sparkline(market.closes[r.symbol] ?? [], today);
+        return (
+          <ValueRow
+            key={r.symbol}
+            label={r.symbol}
+            meta={r.name && r.name !== r.symbol ? r.name : undefined}
+            tip={[r.name || r.symbol, `YTD ${pctText(r.ytdPct)}`, `from high ${pctText(r.fromHighPct)}`].join(' · ')}
+            chart={<Sparkline closes={sp.closes} up={sp.up} />}
+            value={r.last !== null ? num(r.last) : '-'}
+            change={r.dayAbs === null ? '-' : `${sign(r.dayAbs)}${r.dayPct === null ? '' : ` ${sign(r.dayPct)}%`}`}
+            tone={r.dayAbs}
+            actions={
+              mine || r.source !== 'holding' ? (
+                <IconButton
+                  icon="trash"
+                  label={r.source === 'holding' ? 'Held in your portfolio' : `Remove ${r.symbol}`}
+                  disabled={r.source === 'holding'}
+                  onClick={() => onRemove(r)}
+                />
+              ) : undefined
+            }
+            onClick={() => onOpen(r.symbol)}
+          />
+        );
+      })}
+    </Rows>
   );
 }
 
@@ -180,17 +133,18 @@ export function WatchlistScreen({
         />
       )}
       {market && <QuotesAsOf market={market} />}
+      {market && rows.length > 1 && (
+        <SegmentedControl
+          label="Sort watchlist"
+          className="fn-region"
+          options={WATCH_SORTS.map((v) => ({ value: v, label: HEAD[v] }))}
+          value={sort}
+          onChange={setSort}
+        />
+      )}
       {market ? (
         rows.length ? (
-          <WatchTable
-            market={market}
-            rows={rows}
-            mine={mine}
-            sort={sort}
-            onSort={setSort}
-            onRemove={remove}
-            onOpen={onOpen}
-          />
+          <WatchRows market={market} rows={rows} mine={mine} onRemove={remove} onOpen={onOpen} />
         ) : (
           <EmptyState look="line" title="No symbols on the watchlist" />
         )

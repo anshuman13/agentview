@@ -13,12 +13,13 @@ import {
   type PersonalData,
   type WorthRange,
 } from '../../../shared/finance/personal';
-import { Button, IconButton, EmptyState, Pressable, SectionHeader, Skeleton, SegmentedControl } from '../ui';
+import { Button, IconButton, EmptyState, SectionHeader, Skeleton, SegmentedControl } from '../ui';
 import { LineChart, PairBars, StatTile, chartColor } from '../ui';
 import { ymd } from '../../../shared/util';
 import { PersonalSheet } from './FinanceSheets';
 import type { PersonalPage } from './personalApi';
 import type { PersonalEdit } from './personalForm';
+import { Rows, ValueRow } from './Rows';
 
 const nok = (n: number | null) => (n === null ? '-' : `${Math.round(n).toLocaleString('nb-NO')} NOK`);
 const amount = (n: number | null) => (n === null ? '-' : Math.round(n).toLocaleString('nb-NO'));
@@ -71,73 +72,32 @@ function Income({ data, year, onEdit }: { data: PersonalData; year: number; onEd
         label="Gross and net pay per month, last 12 months"
       />
       <SectionHeader label="Per year" />
-      <div className="fn-table-wrap">
-        <table className="fn-table">
-          <thead>
-            <tr>
-              <th>Year</th>
-              <th className="num">Gross</th>
-              <th className="num">Tax</th>
-              <th className="num">Net</th>
-              <th>Source</th>
-            </tr>
-          </thead>
-          <tbody>
-            {years.map((y) => (
-              <tr key={y.year}>
-                <td className="fn-num">{y.year}</td>
-                <td className="num fn-num">{amount(y.gross)}</td>
-                <td className="num fn-num">{amount(y.tax)}</td>
-                <td className="num fn-num">{amount(y.net)}</td>
-                <td className="fn-note">
-                  {y.fromPayslips
-                    ? `from payslips, ${y.months} ${y.months === 1 ? 'month' : 'months'}`
-                    : 'annual statement'}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <Rows label="Income per year">
+        {years.map((y) => (
+          <ValueRow
+            key={y.year}
+            label={String(y.year)}
+            meta={`Net ${amount(y.net)} · ${
+              y.fromPayslips ? `from payslips, ${y.months} ${y.months === 1 ? 'month' : 'months'}` : 'annual statement'
+            }`}
+            tip={`Gross ${amount(y.gross)} · Tax ${amount(y.tax)} · Net ${amount(y.net)}`}
+            value={amount(y.gross)}
+          />
+        ))}
+      </Rows>
       <SectionHeader label="Months" />
-      <div className="fn-table-wrap">
-        <table className="fn-table">
-          <thead>
-            <tr>
-              <th>Month</th>
-              <th>Paid</th>
-              <th className="num">Gross</th>
-              <th className="num">Tax</th>
-              <th className="num">Net</th>
-              <th className="num">Base</th>
-              <th>Extras</th>
-            </tr>
-          </thead>
-          <tbody>
-            {months.map((p) => (
-              <tr key={p.month}>
-                <td>
-                  <Pressable
-                    type="button"
-                    className="fn-link"
-                    aria-label={`Edit payslip ${p.month}`}
-                    onClick={() => onEdit({ kind: 'payslip', payslip: p })}
-                  >
-                    {monthLabel(p.month)}
-                  </Pressable>
-                  {p.edited && <span className="fn-note"> · edited</span>}
-                </td>
-                <td className="fn-num">{p.payDate ?? '-'}</td>
-                <td className="num fn-num">{amount(p.gross)}</td>
-                <td className="num fn-num">{amount(p.tax)}</td>
-                <td className="num fn-num">{amount(p.net)}</td>
-                <td className="num fn-num">{amount(p.base)}</td>
-                <td className="fn-note">{extrasText(p)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <Rows label="Payslip months">
+        {months.map((p) => (
+          <ValueRow
+            key={p.month}
+            label={p.edited ? `${monthLabel(p.month)} · edited` : monthLabel(p.month)}
+            meta={[p.payDate && `paid ${p.payDate}`, `net ${amount(p.net)}`].filter(Boolean).join(' · ')}
+            tip={`Gross ${amount(p.gross)} · Tax ${amount(p.tax)} · Net ${amount(p.net)} · Base ${amount(p.base)} · Extras ${extrasText(p)}`}
+            value={amount(p.gross)}
+            onClick={() => onEdit({ kind: 'payslip', payslip: p })}
+          />
+        ))}
+      </Rows>
     </div>
   );
 }
@@ -159,37 +119,17 @@ function Cash({ data, onEdit }: { data: PersonalData; onEdit: OnEdit }) {
         />
       </div>
       {data.cash.length ? (
-        <div className="fn-table-wrap">
-          <table className="fn-table">
-            <thead>
-              <tr>
-                <th>Account</th>
-                <th>Bank</th>
-                <th className="num">Balance</th>
-                <th>As of</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.cash.map((a) => (
-                <tr key={a.id}>
-                  <td>
-                    <Pressable
-                      type="button"
-                      className="fn-link"
-                      aria-label={`Edit ${a.name}`}
-                      onClick={() => onEdit({ kind: 'cash', account: a })}
-                    >
-                      {a.name}
-                    </Pressable>
-                  </td>
-                  <td className="fn-note">{a.bank || '-'}</td>
-                  <td className="num fn-num">{amount(a.balance)}</td>
-                  <td className="fn-num">{a.asOf || '-'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <Rows label="Cash accounts">
+          {data.cash.map((a) => (
+            <ValueRow
+              key={a.id}
+              label={a.name}
+              meta={[a.bank, a.asOf && `as of ${a.asOf}`].filter(Boolean).join(' · ')}
+              value={amount(a.balance)}
+              onClick={() => onEdit({ kind: 'cash', account: a })}
+            />
+          ))}
+        </Rows>
       ) : (
         <span className="fn-note">No cash accounts yet.</span>
       )}
@@ -241,27 +181,16 @@ function Budget({ data, onEdit }: { data: PersonalData; onEdit: OnEdit }) {
         />
       </div>
       {b.lines.length ? (
-        <div className="fn-table-wrap">
-          <table className="fn-table">
-            <thead>
-              <tr>
-                <th>Outgoing</th>
-                <th className="num">Per month</th>
-              </tr>
-            </thead>
-            <tbody>
-              {b.lines.map((l) => (
-                <tr key={l.id}>
-                  <td>
-                    {l.name}
-                    {l.id === MORTGAGE_LINE_ID && <span className="fn-note"> · from the mortgage</span>}
-                  </td>
-                  <td className="num fn-num">{amount(l.amount)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <Rows label="Outgoings">
+          {b.lines.map((l) => (
+            <ValueRow
+              key={l.id}
+              label={l.name}
+              meta={l.id === MORTGAGE_LINE_ID ? 'from the mortgage' : undefined}
+              value={amount(l.amount)}
+            />
+          ))}
+        </Rows>
       ) : (
         <span className="fn-note">No budget lines yet.</span>
       )}

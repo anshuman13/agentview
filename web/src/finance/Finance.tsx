@@ -12,7 +12,6 @@ import {
   ListRow,
   Menu,
   MenuItem,
-  Pressable,
   SearchBox,
   SectionHeader,
   Select,
@@ -58,6 +57,7 @@ import { SearchSheet } from './SearchSheet';
 import { setPortfolioShown, usePortfolioShown } from './usePortfolioShown';
 import { usePersonal } from './usePersonal';
 import { Personal } from './Personal';
+import { Rows, ValueRow } from './Rows';
 import '../styles/features/finance.css';
 import { errText } from '../../../shared/util';
 
@@ -239,73 +239,35 @@ function Holdings({ data, onOpen }: { data: FinanceData; onOpen: (symbol: string
         }
       />
       {rows.length ? (
-        <div className="fn-table-wrap fn-holdings">
-          <table className="fn-table">
-            <thead>
-              <tr>
-                <th>Instrument</th>
-                <th className="num fn-opt">Quantity</th>
-                <th className="num fn-opt">Cost</th>
-                <th className="num" aria-sort={sort === 'value' ? 'descending' : undefined}>
-                  Value
-                </th>
-                <th className="num" aria-sort={sort === 'gain' ? 'descending' : undefined}>
-                  Gain
-                </th>
-                <th className="num" aria-sort={sort === 'weight' ? 'descending' : undefined}>
-                  Weight
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={`${r.accountId}:${r.symbol || r.name}`}>
-                  <td className="fn-inst">
-                    {r.symbol ? (
-                      <Pressable type="button" className="fn-open fn-inst-name" onClick={() => onOpen(r.symbol)}>
-                        {r.name || r.symbol}
-                      </Pressable>
-                    ) : (
-                      <span className="fn-inst-name">{r.name}</span>
-                    )}
-                    <span className="fn-note">
-                      {[r.name && r.symbol, many && r.accountId].filter(Boolean).join(' · ')}
-                    </span>
-                  </td>
-                  <td className="num fn-num fn-opt">{qty(r.quantity)}</td>
-                  <td className="num fn-num fn-opt">{r.costNok === null ? '-' : nok(r.costNok)}</td>
-                  <td className="num fn-num">
-                    {r.valueNok === null ? `${qty(r.valueLocal)} ${r.currency}` : nok(r.valueNok)}
-                  </td>
-                  <td
-                    className={cx(
-                      'num fn-num',
-                      r.gainNok !== null && r.gainNok > 0 && 'fn-up',
-                      r.gainNok !== null && r.gainNok < 0 && 'fn-down',
-                    )}
-                  >
-                    {r.gainNok === null ? (
-                      '-'
-                    ) : (
-                      <>
-                        {r.gainNok > 0 ? '+' : ''}
-                        {nok(r.gainNok)}
-                        {r.gainPct !== null && (
-                          <span className="fn-gain-pct">
-                            {' '}
-                            {r.gainPct > 0 ? '+' : ''}
-                            {Math.round(r.gainPct)}%
-                          </span>
-                        )}
-                      </>
-                    )}
-                  </td>
-                  <td className="num fn-num">{r.weight === null ? '-' : pct(r.weight)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <Rows label="Holdings">
+          {rows.map((r) => (
+            <ValueRow
+              key={`${r.accountId}:${r.symbol || r.name}`}
+              label={r.name || r.symbol}
+              meta={[r.name && r.symbol, many ? r.accountId : `${qty(r.quantity)} held`].filter(Boolean).join(' · ')}
+              tip={[
+                r.name || r.symbol,
+                `${qty(r.quantity)} held`,
+                r.costNok !== null && `cost ${nok(r.costNok)}`,
+                r.weight !== null && `weight ${pct(r.weight)}`,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+              value={r.valueNok === null ? `${qty(r.valueLocal)} ${r.currency}` : nok(r.valueNok)}
+              change={
+                sort === 'weight'
+                  ? r.weight === null
+                    ? '-'
+                    : pct(r.weight)
+                  : r.gainNok === null
+                    ? '-'
+                    : `${r.gainNok > 0 ? '+' : ''}${nok(r.gainNok)}${r.gainPct === null ? '' : ` ${r.gainPct > 0 ? '+' : ''}${Math.round(r.gainPct)}%`}`
+              }
+              tone={sort === 'weight' ? null : r.gainNok}
+              onClick={r.symbol ? () => onOpen(r.symbol) : undefined}
+            />
+          ))}
+        </Rows>
       ) : (
         <EmptyState look="line" title="No holdings" />
       )}
@@ -315,7 +277,6 @@ function Holdings({ data, onOpen }: { data: FinanceData; onOpen: (symbol: string
 
 const TXN_PAGE = 100;
 const money = (n: number, currency: string) => `${n.toLocaleString('nb-NO', { maximumFractionDigits: 2 })} ${currency}`;
-const signed = (n: number) => cx('num fn-num', n > 0 && 'fn-up', n < 0 && 'fn-down');
 
 function Transactions({ data }: { data: FinanceData }) {
   const [f, setF] = useState<TxnFilter>({});
@@ -386,39 +347,28 @@ function Transactions({ data }: { data: FinanceData }) {
         </span>
       </div>
       {rows.length ? (
-        <div className="fn-table-wrap">
-          <table className="fn-table">
-            <thead>
-              <tr>
-                <th aria-sort="descending">Date</th>
-                <th>Type</th>
-                <th>Instrument</th>
-                <th className="num">Quantity</th>
-                <th className="num">Amount</th>
-                <th className="num">NOK</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.slice(0, limit).map((t) => (
-                <tr key={t.key}>
-                  <td className="fn-num">{t.date}</td>
-                  <td className="fn-type">{t.type}</td>
-                  <td className="fn-inst">
-                    <span className="fn-inst-name">{t.name || t.symbol || '-'}</span>
-                    <span className="fn-note">
-                      {[t.name && t.symbol, many && t.accountId].filter(Boolean).join(' · ')}
-                    </span>
-                  </td>
-                  <td className="num fn-num">{t.quantity ? qty(t.quantity) : ''}</td>
-                  <td className="num fn-num">
-                    {money(t.amount, t.currency)}
-                    {t.fee > 0 && <span className="fn-note fn-fee">fee {money(t.fee, t.currency)}</span>}
-                  </td>
-                  <td className={signed(t.amountNok ?? 0)}>{t.amountNok === null ? '-' : nok(t.amountNok)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div>
+          <Rows label="Transactions">
+            {rows.slice(0, limit).map((t) => (
+              <ValueRow
+                key={t.key}
+                label={t.name || t.symbol || '-'}
+                meta={`${t.date} · ${t.type}`}
+                tip={[
+                  t.name || t.symbol,
+                  t.name && t.symbol,
+                  t.quantity && `${qty(t.quantity)} units`,
+                  t.fee > 0 && `fee ${money(t.fee, t.currency)}`,
+                  many && t.accountId,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+                value={money(t.amount, t.currency)}
+                change={t.currency !== 'NOK' && t.amountNok !== null ? nok(t.amountNok) : undefined}
+                tone={t.amountNok}
+              />
+            ))}
+          </Rows>
           {rows.length > limit && (
             <div className="fn-more">
               <Button small onClick={() => setLimit(limit + TXN_PAGE)}>
@@ -441,56 +391,32 @@ function DividendsFees({ data }: { data: FinanceData }) {
     <div>
       <SectionHeader label="Dividends and fees" />
       {df.note && <div className="fn-note">{df.note}</div>}
-      <div className="fn-table-wrap">
-        <table className="fn-table">
-          <thead>
-            <tr>
-              <th>Year</th>
-              <th className="num">Dividends</th>
-              <th className="num">Tax</th>
-              <th className="num">Fees</th>
-              <th className="num">Interest</th>
-            </tr>
-          </thead>
-          <tbody>
-            {df.years.map((y) => (
-              <tr key={y.year}>
-                <td className="fn-num">{y.year}</td>
-                <td className="num fn-num">{nok(y.dividendsNok)}</td>
-                <td className="num fn-num">{nok(y.taxNok)}</td>
-                <td className="num fn-num">{nok(y.feesNok)}</td>
-                <td className="num fn-num">{nok(y.interestNok)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <Rows label="Dividends and fees per year">
+        {df.years.map((y) => (
+          <ValueRow
+            key={y.year}
+            label={y.year}
+            meta={`Tax ${nok(y.taxNok)} · Fees ${nok(y.feesNok)}`}
+            tip={`Dividends ${nok(y.dividendsNok)} · Tax ${nok(y.taxNok)} · Fees ${nok(y.feesNok)} · Interest ${nok(y.interestNok)}`}
+            value={nok(y.dividendsNok)}
+          />
+        ))}
+      </Rows>
       {df.byInstrument.length > 0 && (
-        <div className="fn-table-wrap fn-sub">
-          <table className="fn-table">
-            <thead>
-              <tr>
-                <th>Dividends per instrument</th>
-                <th className="num">Payments</th>
-                <th className="num">Last</th>
-                <th className="num">Total</th>
-              </tr>
-            </thead>
-            <tbody>
-              {df.byInstrument.map((d) => (
-                <tr key={d.symbol || d.name}>
-                  <td className="fn-inst">
-                    <span className="fn-inst-name">{d.name || d.symbol}</span>
-                    {d.name && d.symbol && <span className="fn-note">{d.symbol}</span>}
-                  </td>
-                  <td className="num fn-num">{d.count}</td>
-                  <td className="num fn-num">{d.lastDate}</td>
-                  <td className="num fn-num">{nok(d.dividendsNok)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <>
+          <SectionHeader label="Dividends per holding" count={df.byInstrument.length} />
+          <Rows label="Dividends per holding">
+            {df.byInstrument.map((d) => (
+              <ValueRow
+                key={d.symbol || d.name}
+                label={d.name || d.symbol}
+                meta={`${d.count} ${d.count === 1 ? 'payment' : 'payments'} · last ${d.lastDate}`}
+                tip={[d.name || d.symbol, d.name && d.symbol].filter(Boolean).join(' · ')}
+                value={nok(d.dividendsNok)}
+              />
+            ))}
+          </Rows>
+        </>
       )}
     </div>
   );

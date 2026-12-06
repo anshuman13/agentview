@@ -110,72 +110,6 @@
 .fn-tenor:last-child {
   align-items: flex-end;
 }
-.fn-table-wrap {
-  overflow-x: auto;
-}
-/* Holdings drop Quantity and Cost first when the pane is too narrow for all six columns. */
-.fn-holdings {
-  container: holdings / inline-size;
-}
-@container holdings (width < 640px) {
-  .fn-opt {
-    display: none;
-  }
-}
-.fn-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-.fn-table :is(th, td) {
-  padding: var(--space-6) var(--space-8);
-  border-bottom: 1px solid var(--border);
-  text-align: left;
-  vertical-align: baseline;
-}
-.fn-table th {
-  color: var(--fg-muted);
-  font-size: var(--text-small);
-  font-weight: 500;
-  white-space: nowrap;
-}
-.fn-table th[aria-sort] {
-  color: var(--fg-strong);
-}
-.fn-table .num {
-  text-align: right;
-}
-.fn-table :is(th, td):first-child {
-  padding-left: 0;
-}
-.fn-table :is(th, td):last-child {
-  padding-right: 0;
-}
-.fn-inst {
-  min-width: calc(3.5 * calc(var(--space-24) + var(--space-16)));
-}
-/* Index table: every region shares one set of fixed numeric columns, so US, Europe and Asia line up. Beside a chat
-   the 3-month sparkline goes first, so Last, Day and YTD stay in view without scrolling. */
-.fn-regions {
-  table-layout: fixed;
-  min-width: calc(3.5 * calc(var(--space-24) + var(--space-16)) + 3 * 9 * var(--space-8));
-}
-.fn-regions-wrap {
-  container: regions / inline-size;
-}
-@container regions (width < 480px) {
-  .fn-col-spark {
-    display: none;
-  }
-}
-.fn-regions th.num {
-  width: calc(9 * var(--space-8));
-}
-.fn-inst > span:not(.ui-tooltip) {
-  display: block;
-}
-.fn-inst-name {
-  overflow-wrap: anywhere;
-}
 .fn-gain-pct {
   font-size: var(--text-small);
 }
@@ -202,18 +136,8 @@
   flex: 1 1 0;
   min-width: 0;
 }
-.fn-type {
-  text-transform: capitalize;
-  white-space: nowrap;
-}
-.fn-fee {
-  display: block;
-}
 .fn-more {
   padding: var(--space-8) 0;
-}
-.fn-sub {
-  margin-top: var(--space-12);
 }
 .fn-drop {
   outline: var(--space-2) dashed var(--accent);
@@ -339,36 +263,6 @@
   outline-offset: var(--space-2);
   border-radius: var(--space-2);
 }
-.fn-open {
-  all: unset;
-  display: block;
-  cursor: pointer;
-}
-.fn-open:hover {
-  text-decoration: underline;
-}
-.fn-sort:focus-visible,
-.fn-open:focus-visible {
-  outline: var(--space-2) solid var(--accent);
-  outline-offset: var(--space-2);
-  border-radius: var(--space-2);
-}
-.fn-watch td {
-  vertical-align: middle;
-}
-/* One line per name and one per day change, so every row has the same height. */
-.fn-watch .fn-watch-name {
-  max-width: calc(3.5 * calc(var(--space-24) + var(--space-16)));
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.fn-watch-day {
-  white-space: nowrap;
-}
-.fn-watch-day .fn-gain-pct {
-  margin-left: var(--space-6);
-}
 .fn-watch-top {
   justify-content: flex-start;
   flex-wrap: wrap;
@@ -434,8 +328,11 @@
   flex-direction: column;
   gap: var(--space-8);
 }
-.fn-options .fn-table {
-  max-width: 32rem;
+.fn-option-sides {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(calc(24 * var(--space-8)), 1fr));
+  gap: var(--space-8) var(--space-24);
+  max-width: calc(64 * var(--space-8));
 }
 .fn-asof {
   padding: 0 var(--space-8) var(--space-4);
@@ -487,12 +384,6 @@
 .fn-region {
   margin-bottom: var(--space-6);
 }
-.fn-indexes td {
-  vertical-align: middle;
-}
-.fn-indexes td.fn-note {
-  white-space: normal;
-}
 .fn-heat-views {
   max-width: calc(6 * calc(var(--space-24) + var(--space-16)));
   margin-bottom: var(--space-6);
@@ -516,17 +407,6 @@
 .fn-opened {
   display: flex;
   flex-direction: column;
-}
-.fn-link {
-  all: unset;
-  cursor: pointer;
-}
-.fn-link:hover {
-  color: var(--accent);
-}
-.fn-link:focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: var(--focus-offset);
 }
 .fn-form {
   display: flex;
@@ -567,4 +447,11 @@
   gap: var(--space-6);
   align-items: center;
   width: 100%;
+}
+.fn-rows .fn-value {
+  color: var(--fg);
+}
+.fn-rows .fn-value + .fn-num {
+  min-width: calc(9 * var(--space-8));
+  text-align: end;
 }

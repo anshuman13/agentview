@@ -16,6 +16,7 @@ import { cx, readFlag, readText, saveFlag, saveText } from '../ui/util';
 import { BarChart, HeatLegend, Sparkline, Treemap, type HeatTile } from '../ui';
 import { newestAsOf, ownAsOf, pct } from './financeLogic';
 import type { WorldPage } from './worldApi';
+import { Rows, ValueRow, toneOf } from './Rows';
 
 const digits = (n: number) => (Math.abs(n) < 10 ? 4 : 2);
 const num = (n: number) =>
@@ -137,21 +138,20 @@ function IndexRow({ row: r, onOpen }: { row: WorldRow; onOpen: (key: string) => 
   const c = r.changes;
   const tip = [`1M ${pct(c.m1)} · 1Y ${pct(c.y1)}`, tags(r)].filter(Boolean).join(' · ');
   return (
-    <tr>
-      <td className="fn-inst">
-        <Tooltip text={tip}>
-          <Pressable type="button" className="fn-open fn-inst-name" onClick={() => onOpen(r.key)}>
-            {r.name}
-          </Pressable>
-        </Tooltip>
-      </td>
-      <td className="num fn-num">{lastText(r)}</td>
-      <td className={cx('num', tone(c.day))}>{pct(c.day)}</td>
-      <td className={cx('num', tone(c.ytd))}>{pct(c.ytd)}</td>
-      <td className="num fn-col-spark">
-        <Sparkline closes={r.spark.closes} up={r.spark.up} />
-      </td>
-    </tr>
+    <ValueRow
+      label={r.name}
+      meta={
+        <>
+          YTD <span className={toneOf(c.ytd)}>{pct(c.ytd)}</span>
+        </>
+      }
+      tip={`${r.name} · ${tip}`}
+      chart={<Sparkline closes={r.spark.closes} up={r.spark.up} />}
+      value={lastText(r)}
+      change={pct(c.day)}
+      tone={c.day}
+      onClick={() => onOpen(r.key)}
+    />
   );
 }
 
@@ -187,24 +187,11 @@ export function IndexesSection({
         onChange={choose}
       />
       {rows.length > 0 && (
-        <div className="fn-table-wrap fn-regions-wrap">
-          <table className="fn-table fn-indexes fn-regions">
-            <thead>
-              <tr>
-                <th>Index</th>
-                <th className="num">Last</th>
-                <th className="num">Day</th>
-                <th className="num">YTD</th>
-                <th className="num fn-col-spark">3 months</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <IndexRow key={r.key} row={r} onOpen={onOpen} />
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <Rows label={`${region.name} indexes`}>
+          {rows.map((r) => (
+            <IndexRow key={r.key} row={r} onOpen={onOpen} />
+          ))}
+        </Rows>
       )}
       <NoDataLine rows={region.rows.filter((r) => !hasData(r))} />
     </div>
@@ -237,40 +224,25 @@ const heatTile = (r: WorldRow): HeatTile => ({
 
 function CompanyTable({ rows, onOpen }: { rows: WorldRow[]; onOpen: (key: string) => void }) {
   return (
-    <div className="fn-table-wrap">
-      <table className="fn-table fn-indexes fn-companies">
-        <thead>
-          <tr>
-            <th>Company</th>
-            <th>Country</th>
-            <th className="num">Market cap</th>
-            <th className="num">Last</th>
-            <th className="num">Day</th>
-            <th className="num">YTD</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.key}>
-              <td className="fn-inst">
-                <Tooltip text={tags(r) || undefined}>
-                  <Pressable type="button" className="fn-open fn-inst-name" onClick={() => onOpen(r.key)}>
-                    {r.name}
-                  </Pressable>
-                </Tooltip>
-              </td>
-              <td>{r.country}</td>
-              <td className="num fn-num">{capText(r.cap)}</td>
-              <td className="num fn-num">
-                {r.last === null ? '-' : num(r.last)} <span className="fn-note">{r.currency}</span>
-              </td>
-              <td className={cx('num', tone(r.changes.day))}>{pct(r.changes.day)}</td>
-              <td className={cx('num', tone(r.changes.ytd))}>{pct(r.changes.ytd)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <Rows label="Biggest companies">
+      {rows.map((r) => (
+        <ValueRow
+          key={r.key}
+          label={r.name}
+          meta={
+            <>
+              {[r.country, capText(r.cap)].filter(Boolean).join(' · ')} · YTD{' '}
+              <span className={toneOf(r.changes.ytd)}>{pct(r.changes.ytd)}</span>
+            </>
+          }
+          tip={[r.name, tags(r)].filter(Boolean).join(' · ')}
+          value={`${r.last === null ? '-' : num(r.last)} ${r.currency}`}
+          change={pct(r.changes.day)}
+          tone={r.changes.day}
+          onClick={() => onOpen(r.key)}
+        />
+      ))}
+    </Rows>
   );
 }
 
@@ -375,25 +347,19 @@ function MoverList({ label, rows, onOpen }: { label: string; rows: WorldRow[]; o
     <div className="fn-movers-col">
       <span className="fn-note">{label}</span>
       {rows.length ? (
-        <table className="fn-table fn-indexes">
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.key}>
-                <td className="fn-inst">
-                  <Tooltip text={r.name}>
-                    <Pressable type="button" className="fn-open fn-inst-name" onClick={() => onOpen(r.key)}>
-                      {r.symbol}
-                    </Pressable>
-                  </Tooltip>
-                </td>
-                <td className="num fn-num">
-                  {r.last === null ? '-' : num(r.last)} <span className="fn-note">{r.currency}</span>
-                </td>
-                <td className={cx('num', tone(r.changes.day))}>{pct(r.changes.day)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <Rows label={label}>
+          {rows.map((r) => (
+            <ValueRow
+              key={r.key}
+              label={r.symbol}
+              meta={r.name}
+              value={`${r.last === null ? '-' : num(r.last)} ${r.currency}`}
+              change={pct(r.changes.day)}
+              tone={r.changes.day}
+              onClick={() => onOpen(r.key)}
+            />
+          ))}
+        </Rows>
       ) : (
         <span className="fn-note">None</span>
       )}
