@@ -12,7 +12,9 @@ const changed = () => state.set(active());
 function ask() {
   if (on && canNotify && Notification.permission === 'default')
     Promise.resolve(Notification.requestPermission())
-      .catch(() => {})
+      .catch(() => {
+        // A refused or failed prompt leaves the permission as it was; changed() reads it either way.
+      })
       .finally(changed);
 }
 
@@ -36,5 +38,7 @@ export function notify(title: string, body: string, onClick: () => void) {
       onClick();
       n.close();
     };
-  } catch {}
+  } catch {
+    // Some browsers only notify from a service worker; the unread mark in the list still shows the reply.
+  }
 }

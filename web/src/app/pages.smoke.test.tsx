@@ -2,6 +2,10 @@ import { describe, expect, it, vi } from 'bun:test';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { stubGlobal } from '../../../testing';
 
+const noop = () => {
+  // A stub: the code under test may call it, and the test has nothing to check there.
+};
+
 const store = {
   runs: [] as unknown[],
   live: [] as unknown[],
@@ -22,17 +26,17 @@ vi.mock('../hub/data', () => ({
 const doc = {
   documentElement: { dataset: {}, style: {} },
   visibilityState: 'visible',
-  addEventListener: () => {},
-  removeEventListener: () => {},
+  addEventListener: noop,
+  removeEventListener: noop,
 };
 stubGlobal('document', doc);
 stubGlobal('window', {
   matchMedia: () => ({ matches: false }),
-  addEventListener: () => {},
-  removeEventListener: () => {},
+  addEventListener: noop,
+  removeEventListener: noop,
 });
 stubGlobal('matchMedia', () => ({ matches: false }));
-stubGlobal('localStorage', { getItem: () => null, setItem: () => {}, removeItem: () => {} });
+stubGlobal('localStorage', { getItem: () => null, setItem: noop, removeItem: noop });
 stubGlobal('location', { search: '', hash: '' });
 
 const realStore = await import('./store');
@@ -43,7 +47,7 @@ const { PrivacyGroup } = await import('./shell/settings/Settings');
 const realSketches = await import('../workspace/docs/useSketches');
 vi.mock('../workspace/docs/useSketches', () => ({
   ...realSketches,
-  useSketch: () => ({ html: "<h1>Login</h1><script>fetch('/api/state')</script>", problem: null, reload: () => {} }),
+  useSketch: () => ({ html: "<h1>Login</h1><script>fetch('/api/state')</script>", problem: null, reload: noop }),
 }));
 const { SketchFrame, SketchList, Sketches, ThumbFrame } = await import('../workspace/docs/Sketches');
 
@@ -84,7 +88,7 @@ describe('page smoke', () => {
       path: `.claude/sketches/s${n}.html`,
       mtime: Date.now(),
     }));
-    const html = renderToStaticMarkup(<SketchList sketches={list} onOpen={() => {}} />);
+    const html = renderToStaticMarkup(<SketchList sketches={list} onOpen={noop} />);
     expect(html.match(/class="ui-pressable tile sk-card"/g)).toHaveLength(5);
     expect(html).toContain('class="sk-thumb"');
     expect(html).toContain('Show all 6');
@@ -120,9 +124,7 @@ describe('page smoke', () => {
 
   it('Settings shows Privacy with the Feature use row while analytics are on or a feature is hidden', () => {
     const group = (on: boolean, anyHidden = false) =>
-      renderToStaticMarkup(
-        <PrivacyGroup on={on} anyHidden={anyHidden} onToggle={() => {}} onOpen={() => {}} onInfo={() => {}} />,
-      );
+      renderToStaticMarkup(<PrivacyGroup on={on} anyHidden={anyHidden} onToggle={noop} onOpen={noop} onInfo={noop} />);
     expect(group(false)).toContain('Privacy');
     expect(group(false)).not.toContain('checked=""');
     expect(group(false)).not.toContain('Feature use');

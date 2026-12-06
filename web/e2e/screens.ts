@@ -1,5 +1,9 @@
 import { expect, type Page } from './test';
 
+const noop = () => {
+  // A stub: the code under test may call it, and the test has nothing to check there.
+};
+
 // The design screens: each opens one screen on the stub. design.e2e.ts shoots them, layout.e2e.ts checks their layout.
 
 const morning = new Date();
@@ -324,10 +328,7 @@ async function openTerminal(page: Page) {
         ],
       }),
   );
-  await page.routeWebSocket(
-    (u) => u.pathname === '/ws' && u.searchParams.has('term'),
-    () => {},
-  );
+  await page.routeWebSocket((u) => u.pathname === '/ws' && u.searchParams.has('term'), noop);
   await openCode(page);
   await page.evaluate(() => window.dispatchEvent(new Event('agentview:terminal')));
   await expect(page.locator('.term-tab').filter({ hasText: 'bun test' })).toHaveCount(1);
@@ -337,7 +338,7 @@ async function openBrowser(page: Page) {
   await page.routeWebSocket(
     (u) => u.pathname === '/ws' && u.search.includes('chrome'),
     (ws) => {
-      ws.onMessage(() => {});
+      ws.onMessage(noop);
       ws.send(JSON.stringify({ t: 'state', state: 'on' }));
       ws.send(
         JSON.stringify({

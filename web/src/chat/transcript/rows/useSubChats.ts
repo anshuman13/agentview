@@ -26,7 +26,9 @@ export function useSubChats(sessionId: string | null) {
         const md = await fetchTextFile(spec).catch(() => '');
         if (live && md) setTasks(specTasks(md));
       })
-      .catch(() => {});
+      .catch(() => {
+        // The row shows no sub chats until the chat changes; they are a summary, the chats are in the list.
+      });
     return () => {
       live = false;
     };

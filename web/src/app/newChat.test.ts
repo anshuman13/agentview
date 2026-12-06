@@ -1,12 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
 import { stubGlobal } from '../../../testing';
 
+const noop = () => {
+  // A stub: the code under test may call it, and the test has nothing to check there.
+};
+
 const data = new Map<string, string>();
 stubGlobal('localStorage', {
   getItem: (k: string) => data.get(k) ?? null,
   setItem: (k: string, v: string) => void data.set(k, v),
 });
-stubGlobal('document', { title: '', hidden: false, addEventListener: () => {} });
+stubGlobal('document', { title: '', hidden: false, addEventListener: noop });
 const send = vi.fn();
 const prompt = vi.fn();
 vi.mock('./store/send', () => ({ send, prompt }));

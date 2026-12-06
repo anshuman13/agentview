@@ -3,10 +3,14 @@ import { ROW_WINDOW, type ChatEvent, type LiveChat, type ServerMessage } from '.
 
 import { stubGlobal } from '../../../testing';
 
+const noop = () => {
+  // A stub: the code under test may call it, and the test has nothing to check there.
+};
+
 type Source = { onmessage?: (e: { data: string; lastEventId: string }) => void };
 const es = { last: null as Source | null };
-stubGlobal('window', { addEventListener() {}, location: {} });
-stubGlobal('document', { hidden: false, title: '', visibilityState: 'visible', addEventListener() {} });
+stubGlobal('window', { addEventListener: noop, location: {} });
+stubGlobal('document', { hidden: false, title: '', visibilityState: 'visible', addEventListener: noop });
 stubGlobal(
   'EventSource',
   class implements Source {
@@ -16,8 +20,8 @@ stubGlobal(
     constructor() {
       es.last = this;
     }
-    addEventListener() {}
-    close() {}
+    addEventListener = noop;
+    close = noop;
   },
 );
 

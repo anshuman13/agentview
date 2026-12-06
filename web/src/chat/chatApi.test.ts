@@ -1,11 +1,15 @@
 import { describe, expect, it, vi } from 'bun:test';
 import { stubGlobal } from '../../../testing';
 
+const noop = () => {
+  // A stub: the code under test may call it, and the test has nothing to check there.
+};
+
 vi.mock('../app/store', () => ({
   api: (path: string) => path,
   chatPath: (path: string) => path,
   getState: () => ({ session: { id: 'c1' } }),
-  notice: () => {},
+  notice: noop,
 }));
 stubGlobal('fetch', () => Promise.resolve(new Response(JSON.stringify({ error: 'Memory is off' }), { status: 500 })));
 

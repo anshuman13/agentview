@@ -104,6 +104,9 @@ one commit with a test, or gets an open reason here.
 - Cosmetic: TEST-05 fixed a3142f93f (the session tests no longer print 44 `loadUsage failed` lines per check).
 - TEST-06 (new, wrong result) fixed d2ec7fac5: the hooks tests no longer start the real Claude CLI; a guard fails any test that
   does.
+- TEST-07 (new, wrong result) fixed ddb5f518f: the Changes view clears a stale git status and shows the error when the
+  status request throws. Found in the TEST-04 pass, which removed every `noEmptyBlockStatements` and
+  `noUnusedImports` baseline entry outside frozen paths (9fd2f1716 and the commit after ddb5f518f).
 - DEP-03 (cosmetic) fixed 501e42b4e: six dead exports outside frozen paths deleted; the two finance ones are frozen.
 - HUB-07 (new, wrong result) fixed 3d6319edf: the server's hub mirror starts over instead of looping when a restored hub
   answers below its version.

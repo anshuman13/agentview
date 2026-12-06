@@ -30,7 +30,9 @@ function reloadOnlyOnChange(): Plugin {
         let ok = false;
         try {
           ok = allowedPeer(socket.remoteAddress);
-        } catch {}
+        } catch {
+          // An address that cannot be judged is refused below.
+        }
         if (!ok) socket.destroy();
       });
       server.watcher.on('all', () => (changed = Date.now()));

@@ -68,7 +68,9 @@ export function FindBar({
   const at = Math.min(cur, Math.max(hits.length - 1, 0));
   const label = findLabel(at, hits.length, earlier);
   useEffect(() => input.current?.focus(), []);
-  const stop = useRef(() => {});
+  const stop = useRef(() => {
+    // Nothing is highlighted before the first jump.
+  });
   const show = (to: number) => {
     stop.current();
     stop.current = go(hits[to]);

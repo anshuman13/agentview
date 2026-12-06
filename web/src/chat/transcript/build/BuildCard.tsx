@@ -31,7 +31,9 @@ export function BuildCard({ use, result }: { use: ToolUse; result?: ToolResult }
         .then((b) => {
           if (live) setBuilds(b);
         })
-        .catch(() => {});
+        .catch(() => {
+          // The last list stays; the next poll asks again.
+        });
     const soon = setTimeout(load, 500);
     const every = active ? setInterval(load, 30_000) : undefined;
     return () => {

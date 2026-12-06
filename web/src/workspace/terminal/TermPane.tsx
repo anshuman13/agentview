@@ -79,7 +79,9 @@ export function Pane({
     const offSettings = onTermSettings(() => (xt.options.scrollback = termSettings().scrollback));
     const copySelection = () => {
       if (termSettings().copyOnSelect && xt.hasSelection())
-        navigator.clipboard?.writeText(xt.getSelection()).catch(() => {});
+        navigator.clipboard?.writeText(xt.getSelection()).catch(() => {
+          // Copy on select is a convenience; the selection is still there for Cmd+C.
+        });
     };
     el.addEventListener('mouseup', copySelection);
     const fit = new FitAddon();

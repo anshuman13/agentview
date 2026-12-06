@@ -9,6 +9,10 @@ import * as chatApi from '../chatApi';
 import type { Fact } from '../../hub/wiki/data/wiki';
 import type { MemoryFile } from './memoryLogic';
 
+const noop = () => {
+  // A stub: the code under test may call it, and the test has nothing to check there.
+};
+
 const RealRow = rowModule.ListRow;
 const RealButton = buttonModule.Button;
 const rows: ComponentProps<typeof RealRow>[] = [];
@@ -66,7 +70,7 @@ describe('GivenClaims', () => {
       fact({ id: 'd', text: 'Personal rule', profile: 'personal' }),
       fact({ id: 'e', text: 'Page rule', page_id: 'pg' }),
     ];
-    const html = renderToStaticMarkup(<GivenClaims facts={facts} cwd="/w/repo" onClose={() => {}} />);
+    const html = renderToStaticMarkup(<GivenClaims facts={facts} cwd="/w/repo" onClose={noop} />);
     expect(html).toContain('From the wiki');
     expect(html).toContain('New chats get these');
     expect(html).not.toContain('Remember</span></button>');
@@ -83,17 +87,17 @@ describe('GivenClaims', () => {
     const many = Array.from({ length: 17 }, (_, i) =>
       fact({ id: `p${i}`, text: `Preference ${i}`, at: now - i * 1000 }),
     );
-    const html = renderToStaticMarkup(<GivenClaims facts={many} cwd="/w/repo" onClose={() => {}} />);
+    const html = renderToStaticMarkup(<GivenClaims facts={many} cwd="/w/repo" onClose={noop} />);
     expect(html.match(/class="lr lr-nav[ "]/g)).toHaveLength(15);
     expect(html).toContain('2 more not given: new chats get the 15 newest, up to 1500 characters');
     expect(html).toContain('Open Memory</span></button>');
-    expect(
-      renderToStaticMarkup(<GivenClaims facts={many.slice(0, 3)} cwd="/w/repo" onClose={() => {}} />),
-    ).not.toContain('more not given');
+    expect(renderToStaticMarkup(<GivenClaims facts={many.slice(0, 3)} cwd="/w/repo" onClose={noop} />)).not.toContain(
+      'more not given',
+    );
   });
 
   it('says the wiki can feed chats with no given claims', () => {
-    const html = renderToStaticMarkup(<GivenClaims facts={[]} cwd="/w/repo" onClose={() => {}} />);
+    const html = renderToStaticMarkup(<GivenClaims facts={[]} cwd="/w/repo" onClose={noop} />);
     expect(html).toContain('From the wiki');
     expect(html).toContain('Nothing from the wiki yet');
     expect(html).not.toContain('Remember</span></button>');
@@ -102,7 +106,7 @@ describe('GivenClaims', () => {
   it('retires a claim from its More menu', () => {
     facts = [fact({ id: 'a', text: 'Ship small diffs' }), fact({ id: 'b', text: 'Ask before pushing' })];
     rows.length = 0;
-    renderToStaticMarkup(<GivenClaims facts={facts} cwd="/w/repo" onClose={() => {}} />);
+    renderToStaticMarkup(<GivenClaims facts={facts} cwd="/w/repo" onClose={noop} />);
     const items = (
       rows.find((r) => r.label === 'Ship small diffs')!.menu as ReactElement<{
         children: ReactElement<{ icon: string; children: string; onClick: () => void }>[];
@@ -114,7 +118,7 @@ describe('GivenClaims', () => {
     ]);
     items[1].props.onClick();
     expect(facts.find((f) => f.id === 'a')?.state).toBe('retired');
-    const html = renderToStaticMarkup(<GivenClaims facts={facts} cwd="/w/repo" onClose={() => {}} />);
+    const html = renderToStaticMarkup(<GivenClaims facts={facts} cwd="/w/repo" onClose={noop} />);
     expect(html).not.toContain('Ship small diffs');
     expect(html).toContain('Ask before pushing');
   });
@@ -131,7 +135,7 @@ describe('MemoryPick', () => {
       at: now - 100 * 86_400_000,
     };
     states.push([file]);
-    const html = renderToStaticMarkup(<MemoryPick cwd="/w/repo" onClose={() => {}} />);
+    const html = renderToStaticMarkup(<MemoryPick cwd="/w/repo" onClose={noop} />);
     expect(html).toContain('Prefers short replies · Memory · .claude<');
     expect(html).toContain('Stale</span>14w ago');
     expect(html).toContain('>Stale<');
@@ -141,7 +145,7 @@ describe('MemoryPick', () => {
     states.push([file], file, '', null, null, 0, false);
     buttons.length = 0;
     sets.length = 0;
-    renderToStaticMarkup(<MemoryPick cwd="/w/repo" onClose={() => {}} />);
+    renderToStaticMarkup(<MemoryPick cwd="/w/repo" onClose={noop} />);
     return buttons.find((b) => b.children === 'Forget');
   };
 

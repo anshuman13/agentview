@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { send, setFindings, setUi, useStore } from '../app/store';
+import { notice, send, setFindings, setUi, useStore } from '../app/store';
 import { Icon } from '../ui/Icon';
 import { Button, IconButton, EmptyState, ListRow, Menu, MenuItem, SectionHeader, Tooltip } from '../ui';
 import { since } from '../sessions/pickers/folders';
@@ -91,7 +91,8 @@ export function Findings({ target }: { target: string }) {
   const open = (f: Finding) => setUi({ openFile: f.file, openLine: f.line, follow: false });
   const fix = (f: Finding) => send({ type: 'prompt', text: findingFixPrompt(f) });
   const showFixAll = review.findings.length > 1;
-  const dismiss = (f: Finding) => dismissFinding(target, findingKey(f)).then(setFindings, () => {});
+  const dismiss = (f: Finding) =>
+    dismissFinding(target, findingKey(f)).then(setFindings, () => notice('Could not dismiss the finding'));
   return (
     <>
       <SectionHeader

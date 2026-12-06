@@ -1,7 +1,10 @@
 import { Toolbar } from '../../ui';
 import { Story } from '../parts';
 
-const noop = () => {};
+const noop = () => {
+  // The story only shows the component; the event has nothing to do here.
+};
+
 const actions = [
   { icon: 'add', label: 'New file', onClick: noop },
   { icon: 'new-folder', label: 'New folder', onClick: noop },

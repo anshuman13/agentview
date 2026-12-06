@@ -1,7 +1,9 @@
 import { PageHeader, SearchBox, Toolbar } from '../../ui';
 import { Story } from '../parts';
 
-const noop = () => {};
+const noop = () => {
+  // The story only shows the component; the event has nothing to do here.
+};
 
 export default function PageHeaderDemo() {
   return (

@@ -288,7 +288,9 @@ export function useBranchDiff(cwd: string, id: string) {
     const n = ++seq.current;
     fetchBranchDiff(base, hideWs, scope).then(
       (b) => n === seq.current && setBranch(b),
-      () => {},
+      () => {
+        // The diff was cleared before this load, and refresh() above shows the request error.
+      },
     );
   };
   useEffect(() => {

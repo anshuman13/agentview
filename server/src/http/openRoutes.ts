@@ -330,7 +330,10 @@ export function workspaceRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
       try {
         const { dir, paseo } = await makeWorktree(repo, branch);
         // No chat took the worktree, so it goes. The hub gives up after 2 minutes and records the run as failed.
-        const drop = () => removeRunWorktree({ repo, worktree: dir, branch, paseo }).catch(() => {});
+        const drop = () =>
+          removeRunWorktree({ repo, worktree: dir, branch, paseo }).catch((err) =>
+            log('jobs', 'worktree cleanup failed', err),
+          );
         if (req.signal.aborted) {
           await drop();
           return failed(499, 'The caller gave up');

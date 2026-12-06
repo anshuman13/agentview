@@ -31,7 +31,9 @@ export function loadSeen() {
       set({ seen: mergeSeen(seen, Object.values(marks), startedAt) });
       for (const id in marks) if (marks[id].sent && marks[id].at < startedAt) delete marks[id];
     })
-    .catch(() => {});
+    .catch(() => {
+      // Marks stay local and unsent ones are posted again; loadSeen runs again on the next connect.
+    });
 }
 
 // The seen time a chat had before this page last opened it, for the transcript's New line; -1 until the server's times load.

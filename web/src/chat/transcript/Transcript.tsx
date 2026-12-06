@@ -214,7 +214,10 @@ function TranscriptView({
         .find((e) => e.kind === 'user');
       at = prompt ? rowAt(prompt.id) : -1;
     }
-    if (at < 0) return () => {};
+    if (at < 0)
+      return () => {
+        // Nothing was scheduled, so nothing to undo.
+      };
     const r = list[at];
     scroll.stick.current = false;
     reveal(list.length - at);

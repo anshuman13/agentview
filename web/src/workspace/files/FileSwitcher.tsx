@@ -32,7 +32,9 @@ export function FileSwitcher() {
         cache.set(cwd, f);
         if (live) setFiles(f);
       })
-      .catch(() => {});
+      .catch(() => {
+        // The switcher keeps the cached list for this folder.
+      });
     setTimeout(() => input.current?.focus(), 0);
     return () => void (live = false);
   }, [open, cwd]);

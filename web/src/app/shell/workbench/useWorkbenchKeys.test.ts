@@ -2,6 +2,10 @@ import { beforeEach, describe, expect, it, vi } from 'bun:test';
 import { createRequire } from 'node:module';
 import { stubGlobal } from '../../../../../testing';
 
+const noop = () => {
+  // A stub: the code under test may call it, and the test has nothing to check there.
+};
+
 const require = createRequire(import.meta.url);
 const react = require('react') as typeof import('react');
 let view = { list: 'search', open: null, tag: null };
@@ -24,7 +28,7 @@ let keys: ((e: object) => void)[] = [];
 const input = { focus: vi.fn() };
 stubGlobal('window', {
   addEventListener: (_: string, f: (e: object) => void) => keys.push(f),
-  removeEventListener: () => {},
+  removeEventListener: noop,
   getSelection: () => ({ toString: () => 'picked' }),
 });
 stubGlobal('document', {

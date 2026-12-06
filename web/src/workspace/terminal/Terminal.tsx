@@ -180,7 +180,7 @@ function useTermTabs(chat: string, open: boolean, onToggle: () => void) {
     if (tabs?.length) return;
     starting.current = true;
     (tabs ? add() : load().then((l) => (l.length ? undefined : add())))
-      .catch(() => {})
+      .catch(() => notice('Terminal unavailable'))
       .finally(() => (starting.current = false));
   }, [open, chat]);
 

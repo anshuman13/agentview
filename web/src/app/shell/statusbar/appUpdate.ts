@@ -32,7 +32,9 @@ export function useAppUpdate() {
             if (b.app) setState(b.app);
             setBuilt(b.built ?? '');
           },
-          () => {},
+          () => {
+            // The Mac is unreachable; the next poll in 30 s reads the state again.
+          },
         );
     read();
     const t = setInterval(read, 30_000);
@@ -44,7 +46,9 @@ export function useAppUpdate() {
       .then((r) => r.json())
       .then(
         (b: { app?: AppState }) => b.app && setState(b.app),
-        () => {},
+        () => {
+          // The next poll replaces 'building' with the state the Mac really has.
+        },
       );
   };
   return { item: appUpdateItem(state, bundled, built), build };

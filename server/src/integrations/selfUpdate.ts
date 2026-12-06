@@ -79,8 +79,10 @@ const alive = (pid: number) => {
 
 const notifyMac = (text: string) =>
   sh(['osascript', '-e', `display notification "${text}" with title "AgentView"`]).then(
-    () => {},
-    () => {},
+    () => undefined,
+    () => {
+      // The notification only echoes what the log says; a Mac with osascript blocked still updates.
+    },
   );
 
 const off = () => Boolean(process.env.AGENTVIEW_NO_SELF_UPDATE);
@@ -233,7 +235,9 @@ function announcePushes(peers: () => Promise<string[]>) {
     last = Promise.resolve(now || was);
     if (!now || !was || now === was) return;
     for (const url of await peers())
-      fetch(`${url}/api/update`, { method: 'POST', signal: AbortSignal.timeout(10_000) }).catch(() => {});
+      fetch(`${url}/api/update`, { method: 'POST', signal: AbortSignal.timeout(10_000) }).catch(() => {
+        // A Mac that is asleep or offline pulls the update itself when its own check runs.
+      });
   }, 60_000);
 }
 

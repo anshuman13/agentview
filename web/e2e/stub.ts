@@ -20,6 +20,10 @@ import {
   type WorldState,
 } from '../../shared/finance/world';
 
+const noop = () => {
+  // A stub: the code under test may call it, and the test has nothing to check there.
+};
+
 const PORT = Number(process.env.STUB_PORT ?? 7788);
 const enc = new TextEncoder();
 
@@ -706,7 +710,7 @@ Bun.serve({
   },
   websocket: {
     open: (ws) => ws.send(longScrollback()),
-    message: () => {},
+    message: noop,
   },
 });
 

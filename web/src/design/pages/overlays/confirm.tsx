@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { Button, Confirm, type ConfirmRequest } from '../../../ui';
 import { Story } from '../../parts';
 
-const done = async () => {};
+const done = async () => {
+  // The story only shows the dialog; confirming has nothing to run.
+};
 const cases: Record<string, ConfirmRequest> = {
   destructive: { title: 'Delete this list?', detail: 'Its 4 tasks move to Inbox', action: 'Delete', run: done },
   neutral: {

@@ -9,6 +9,8 @@ export function track(id: string) {
     (r) => {
       if (!r.recorded) appSettings.patch({ featureUse: false });
     },
-    () => {},
+    () => {
+      // Counting is optional: a lost POST only undercounts, and the next action tries again.
+    },
   );
 }

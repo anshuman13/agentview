@@ -47,13 +47,13 @@ passes 3 s. `bun run e2e` is bound by `layout.e2e.ts`, a screenshot and contrast
 | --- | --- | --- | --- |
 | `style/noNonNullAssertion` | 404 | rarely (a `!` on a value that can be missing throws) | not sampled |
 | `correctness/useExhaustiveDependencies` | 238 | yes: a missing dependency is a stale value | `useSubmit.ts:58`, `Deploy.tsx:174/180`: deliberate trigger lists, no bug |
-| `suspicious/noEmptyBlockStatements` | 231 | yes: a swallowed error | most are in test files (stub callbacks); `server/src/integrations/selfUpdate.ts` has 3 |
+| `suspicious/noEmptyBlockStatements` | 231 (154 after TEST-04, all frozen) | yes: a swallowed error | all 77 outside frozen paths read: one bug (TEST-07), the rest commented or reporting |
 | `complexity/noExcessiveCognitiveComplexity` | 168 | no | |
 | `suspicious/noExplicitAny` | 102 | rarely | |
 | `suspicious/noImportCycles` | 77 | no | |
 | `suspicious/noConsole` | 72 | no | |
 | `nursery/noFloatingPromises` | 24 | yes: an unhandled rejection | `store/seen.ts:10`, `statusbar/appUpdate.ts:28`, `files/useFileTree.ts:47`: all already end in a catch, false positives |
-| `correctness/noUnusedImports` | 24 | no, dead code | `biome lint --write` fixes them |
+| `correctness/noUnusedImports` | 24 (19 after TEST-04, all frozen) | no, dead code | `biome lint --write` fixes them |
 | `custom/duplicateType` | 23 | yes: two copies of a wire type drift | listed by `scripts/lint.ts` |
 
 ## Findings
@@ -114,15 +114,22 @@ passes 3 s. `bun run e2e` is bound by `layout.e2e.ts`, a screenshot and contrast
 
 ### TEST-04: `useExhaustiveDependencies` and `noEmptyBlockStatements` baseline entries may hide real bugs
 
-- Status: `suspicion`: 6 entries sampled, none was a bug.
+- Status: `fixed in part`: every `noEmptyBlockStatements` and `noUnusedImports` entry outside the frozen paths is gone.
+  The 5 unused imports were removed (9fd2f1716). Each of the 77 empty blocks was read: 1 hid a wrong result and is
+  fixed with a test (TEST-07, ddb5f518f); 2 now report the error (`ops/Findings.tsx` dismiss and the first terminal
+  in `workspace/terminal/Terminal.tsx` show a notice, `http/openRoutes.ts` logs a failed job worktree cleanup); the
+  rest are stub and story callbacks, now one commented `noop` per file, or best effort calls that got a one-line
+  comment saying why ignoring is right. Baseline before and after: `noEmptyBlockStatements` 231 entries in 86 keys
+  (77 in 41 keys outside frozen paths) to 154 in 45 keys, `noUnusedImports` 24 in 17 keys to 19 in 13, all findings
+  1838 in 926 keys to 1756 in 881. What is left is under frozen paths. `useExhaustiveDependencies` is not reviewed.
 - Harm: `wrong result` if any is a stale closure or a swallowed error.
 - Frozen: partly (entries under `web/src/hub`, `web/src/ui`, `web/src/sessions`, `web/src/finance`, `web/src/travel`).
-- Where: `lint-baseline.json`, 238 and 231 entries; production files outside the frozen paths with the most:
-  `chat/transcript/FindBar.tsx` (11), `workspace/changes/Committed.tsx` (10),
+- Where: `lint-baseline.json`; for `useExhaustiveDependencies` the production files outside the frozen paths with the
+  most are `chat/transcript/FindBar.tsx` (11), `workspace/changes/Committed.tsx` (10),
   `app/shell/workbench/useWorkbenchCommands.ts` (10), `chat/transcript/Transcript.tsx` (9).
 - Reproduce: `bunx biome lint --only=correctness/useExhaustiveDependencies <file>`.
 - Fix: review those four files and mark deliberate trigger lists with a `biome-ignore` reason, so the baseline holds
-  only what nobody has looked at; fix the 24 `noUnusedImports` with `biome lint --write` and shrink the baseline.
+  only what nobody has looked at.
 
 ### TEST-05: the session tests print 39 `loadUsage failed` errors per run
 

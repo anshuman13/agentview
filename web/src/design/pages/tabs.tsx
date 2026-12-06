@@ -2,6 +2,10 @@ import { useState } from 'react';
 import { EmptyState, ListRow, TabPanel, Tabs, Text } from '../../ui';
 import { Story } from '../parts';
 
+const noop = () => {
+  // The story only shows the component; the event has nothing to do here.
+};
+
 const ITEMS = [
   { id: 'open', label: 'Open' },
   { id: 'done', label: 'Done' },
@@ -10,8 +14,7 @@ const ITEMS = [
 
 function Live({ size, variant }: { size?: 'sm'; variant?: 'bar' }) {
   const [value, setValue] = useState('open');
-  const items =
-    variant === 'bar' ? ITEMS.map((t) => ({ ...t, onClose: () => {}, closeLabel: `Close ${t.label}` })) : ITEMS;
+  const items = variant === 'bar' ? ITEMS.map((t) => ({ ...t, onClose: noop, closeLabel: `Close ${t.label}` })) : ITEMS;
   return <Tabs label="Tasks" items={items} value={value} onChange={setValue} size={size} variant={variant} />;
 }
 

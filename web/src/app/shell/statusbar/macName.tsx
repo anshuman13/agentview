@@ -20,7 +20,9 @@ export function loadMacName() {
       shell()?.remember?.(macOrigin(), hostname);
       listeners.forEach((f) => f(hostname));
     })
-    .catch(() => {});
+    .catch(() => {
+      // The status bar keeps the last known name; the next load asks again.
+    });
 }
 
 loadMacName();

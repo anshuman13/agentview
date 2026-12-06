@@ -39,7 +39,9 @@ export function useAutocomplete(text: string, caret: number) {
         fileCache.set(cwd, f);
         if (live) setFiles(f);
       })
-      .catch(() => {});
+      .catch(() => {
+        // The picker keeps the cached list; typing the path by hand still works.
+      });
     return () => void (live = false);
   }, [trigger?.kind, cwd]);
 
@@ -51,7 +53,9 @@ export function useAutocomplete(text: string, caret: number) {
       .then((l: SavedSession[]) => {
         if (live && Array.isArray(l)) setChats(l);
       })
-      .catch(() => {});
+      .catch(() => {
+        // The picker offers no chats this time; the mention is optional.
+      });
     return () => void (live = false);
   }, [wantChats]);
 

@@ -87,7 +87,12 @@ export function Login({ name, live }: { name: string; live: boolean }) {
   const start = () => {
     setBusy(true);
     setError('');
-    (live ? Promise.resolve() : addMcp(name).catch(() => {}))
+    (live
+      ? Promise.resolve()
+      : addMcp(name).catch(() => {
+          // Already added elsewhere is fine; if it is really missing, loginMcp fails and shows its error.
+        })
+    )
       .then(() => loginMcp(name))
       .then((r) => {
         if (r.authUrl) setOpened(true);
