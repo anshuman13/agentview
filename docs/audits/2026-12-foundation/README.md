@@ -106,11 +106,14 @@ one commit with a test, or gets an open reason here.
   does.
 - TEST-07 (new, wrong result) fixed ddb5f518f: the Changes view clears a stale git status and shows the error when the
   status request throws. Found in the TEST-04 pass, which removed every `noEmptyBlockStatements` and
-  `noUnusedImports` baseline entry outside frozen paths (9fd2f1716 and the commit after ddb5f518f).
-  The `useExhaustiveDependencies` entries outside frozen paths were all read too (940c51777 and the commit after it):
+  `noUnusedImports` baseline entry outside frozen paths (9fd2f1716, a8915a597).
+  The `useExhaustiveDependencies` entries outside frozen paths were all read too (940c51777, 8be0908d0):
   none hides a stale value, so each is marked with a `biome-ignore` reason.
 - `custom/duplicateType` reviewed (2abc332ab, 48a32c466): 23 findings to 9, no drifted wire field; five wire types moved
   to `shared/protocol.ts`, eight same-name types renamed; the 9 left each have a frozen side (`tests.md`).
+- `noFloatingPromises` reviewed (60cc5680a): 24 findings to 13, all frozen; the 11 read each end in a catch or call a
+  function that never rejects, now marked `void`. `noArrayIndexKey` reviewed (facc5889b): 60 to 33, all frozen; none
+  of the 27 read moves row state, each got a `biome-ignore` reason. No new finding in either.
 - DEP-03 (cosmetic) fixed 501e42b4e: six dead exports outside frozen paths deleted; the two finance ones are frozen.
 - HUB-07 (new, wrong result) fixed 3d6319edf: the server's hub mirror starts over instead of looping when a restored hub
   answers below its version.
