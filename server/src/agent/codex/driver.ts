@@ -284,6 +284,7 @@ export class CodexDriver implements AgentDriver {
     return this.loadUsage();
   }
 
+  // biome-ignore lint/suspicious/noExplicitAny: JSON-RPC params differ per method; each handler reads its method's own fields with optional chaining
   private onNotification(method: string, params: any) {
     if (method === 'turn/started' && (!params.threadId || params.threadId === this.threadId))
       this.turnId = params.turn.id;
@@ -299,6 +300,7 @@ export class CodexDriver implements AgentDriver {
     }
   }
 
+  // biome-ignore lint/suspicious/noExplicitAny: JSON-RPC params differ per method; each handler reads its method's own fields with optional chaining
   private async onRequest(method: string, params: any): Promise<unknown> {
     switch (method) {
       case 'item/commandExecution/requestApproval':
@@ -331,6 +333,7 @@ export class CodexDriver implements AgentDriver {
     }
   }
 
+  // biome-ignore lint/suspicious/noExplicitAny: JSON-RPC params differ per method; each handler reads its method's own fields with optional chaining
   private async approve(method: ApprovalMethod, params: any) {
     if (
       method === 'item/commandExecution/requestApproval' &&

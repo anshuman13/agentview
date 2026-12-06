@@ -50,6 +50,7 @@ const BRENT = MACRO.find((e) => e.secType === 'FUT')!;
 const BRENT_CHECK = 20 * 3_600_000;
 
 type Call = { tool: string; input: Record<string, unknown> };
+// biome-ignore lint/suspicious/noExplicitAny: IB tool results; every field read is checked with num() or typeof before it is kept
 type Obj = Record<string, any>;
 type Ask = { key: string; conid: number; secType: string; quote: string; period?: string | null };
 

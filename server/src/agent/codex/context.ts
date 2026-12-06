@@ -39,7 +39,10 @@ export function rolloutParts(lines: string[]): RolloutParts {
   };
 
   for (const line of lines) {
-    let row: { type?: string; payload?: any };
+    let row: {
+      type?: string;
+      payload?: Item & { base_instructions?: { text?: string }; replacement_history?: Item[] };
+    };
     try {
       row = JSON.parse(line);
     } catch {
@@ -53,7 +56,7 @@ export function rolloutParts(lines: string[]): RolloutParts {
       developer = new Set();
       memory = new Set();
       compacted = 0;
-      for (const item of (p.replacement_history ?? []) as Item[]) {
+      for (const item of p.replacement_history ?? []) {
         if (take(item)) continue;
         compacted +=
           (item.content ?? []).reduce((n, c) => n + (c.text?.length ?? 0), 0) + (item.encrypted_content?.length ?? 0);

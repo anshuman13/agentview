@@ -34,7 +34,7 @@ export function RunForm({ server, tool }: { server: string; tool: McpTool }) {
     setBusy(true);
     callMcp(server, tool.name, args)
       .then(
-        (r: Out) => setOut({ text: r.text, isError: r.isError, args }),
+        (r) => setOut({ text: r.text, isError: r.isError, args }),
         (err) => setError(loadErrorText(err.message)),
       )
       .finally(() => setBusy(false));

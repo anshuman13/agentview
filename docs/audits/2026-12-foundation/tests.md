@@ -17,7 +17,7 @@ Machine: Mac16,8, Apple M4 Pro (14 cores), 48 GB, macOS 27.0.1, Bun 1.4.5, Playw
 | --- | --- | --- | --- |
 | `bun run check`, whole | 10.6 s | `time bun run check` | warm caches, green |
 | Biome format | 0.1 s | `bunx biome format .` | 1367 files in 60 ms |
-| Lint against the baseline | 0.4 s | `bun scripts/lint.ts` | 1839 findings, none new, 1 entry can shrink |
+| Lint against the baseline | 0.4 s | `bun scripts/lint.ts` | 1503 findings, none new (1541 before the `noExplicitAny` review) |
 | `tsc` server / shared / web / assistant | 1.7 / 0.6 / 3.7 / 0.8 s | `bunx --bun tsc --noEmit -p .` in each | web is the largest step |
 | Hub tests | 1.3 s | `cd assistant && bun test` | 319 tests, 28 files |
 | Server, shared and web tests | 1.9 s | `bun test --parallel ./server ./shared ./web` | 4488 tests, 341 files, 11.7 s of test time over 14 workers |
@@ -49,7 +49,7 @@ passes 3 s. `bun run e2e` is bound by `layout.e2e.ts`, a screenshot and contrast
 | `correctness/useExhaustiveDependencies` | 238 (75 after TEST-04, all frozen) | yes: a missing dependency is a stale value | all 163 outside frozen paths read: all deliberate, marked `biome-ignore` |
 | `suspicious/noEmptyBlockStatements` | 231 (154 after TEST-04, all frozen) | yes: a swallowed error | all 77 outside frozen paths read: one bug (TEST-07), the rest commented or reporting |
 | `complexity/noExcessiveCognitiveComplexity` | 168 | no | |
-| `suspicious/noExplicitAny` | 102 | rarely | |
+| `suspicious/noExplicitAny` | 102 (64 after the review: 30 in tests, 34 frozen) | rarely | all 38 non-test entries outside frozen paths read: none lets a missing or renamed field into a shown or saved value; 21 typed, 17 JSON-RPC, CDP, IB and hub reads marked `biome-ignore` |
 | `suspicious/noImportCycles` | 77 | no | |
 | `suspicious/noConsole` | 72 | no | |
 | `nursery/noFloatingPromises` | 24 (13 after the review, all frozen) | yes: an unhandled rejection | all 11 outside frozen paths read: each ends in a catch or calls a function that never rejects (`loadEarlier`, `languageFor`, `openConnectors`), marked `void` |
@@ -234,3 +234,4 @@ transcript turn that frozen `web/src/sessions/brief` imports).
 - The e2e build is reused while its inputs are unchanged (`web/playwright.config.ts:23`), worth about 10 s per run.
 - `noFloatingPromises` is off only in tests and e2e (`biome.json:140`); the 11 production entries outside frozen paths were all handled and now say `void`.
 - `noArrayIndexKey`: the lists that change under an index key (composer chips on removal, CSV rows on sort, markup undo) render rows with no state of their own, so no row state can land on the wrong item.
+- `noExplicitAny`: every non-test `any` outside frozen paths that holds wire, file or child process data either checks each field it keeps (`num()`, `typeof`, `?? 0`) or now has a type: the Claude MCP config reads, the Agent tool result, the Codex rollout payload, saved chats, Chrome input and socket messages, and the web MCP calls.

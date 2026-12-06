@@ -62,11 +62,23 @@ export function mcpFrom(list: Status[], toolNames: string[] = []): McpServer[] {
     }));
 }
 
+type Servers = Record<string, McpServerDef>;
+type Approval = {
+  enableAllProjectMcpServers?: unknown;
+  enabledMcpjsonServers?: unknown;
+  disabledMcpjsonServers?: unknown;
+};
+// The parts of ~/.claude.json (and of a repo's .mcp.json, which has only mcpServers) read here.
+type ClaudeJson = {
+  mcpServers?: Servers;
+  projects?: Record<string, Approval & { mcpServers?: Servers; hasTrustDialogAccepted?: unknown }>;
+};
+
 // ~/.claude.json and the repo's .mcp.json
 const readConfigs = (cwd: string) =>
   Promise.all([
-    readJson<any>(path.join(os.homedir(), '.claude.json'), {}),
-    readJson<any>(path.join(cwd, '.mcp.json'), {}),
+    readJson<ClaudeJson>(path.join(os.homedir(), '.claude.json'), {}),
+    readJson<ClaudeJson>(path.join(cwd, '.mcp.json'), {}),
   ]);
 
 export function configEntries(
@@ -93,15 +105,14 @@ export async function mcpConfig(cwd: string): Promise<McpConfigEntry[]> {
 
 type Def = { name: string; scope: McpConfigEntry['scope']; def: McpServerDef };
 
-export function configDefs(user: any, repo: any, cwd: string): Def[] {
+export function configDefs(user: ClaudeJson, repo: ClaudeJson, cwd: string): Def[] {
   const by = new Map<string, Def>();
   for (const [scope, servers] of [
     ['user', user.mcpServers],
     ['project', repo.mcpServers],
     ['local', user.projects?.[cwd]?.mcpServers],
   ] as const) {
-    for (const [name, def] of Object.entries((servers ?? {}) as Record<string, McpServerDef>))
-      by.set(name, { name, scope, def });
+    for (const [name, def] of Object.entries(servers ?? {})) by.set(name, { name, scope, def });
   }
   return [...by.values()];
 }
@@ -111,11 +122,6 @@ export async function configDef(cwd: string, name: string) {
   return configDefs(user, repo, cwd).find((d) => d.name === name)?.def;
 }
 
-type Approval = {
-  enableAllProjectMcpServers?: unknown;
-  enabledMcpjsonServers?: unknown;
-  disabledMcpjsonServers?: unknown;
-};
 const has = (list: unknown, name: string) => Array.isArray(list) && list.includes(name);
 
 export function approved(name: string, sources: Approval[]) {
@@ -124,11 +130,11 @@ export function approved(name: string, sources: Approval[]) {
 }
 
 // The repo's own .claude/settings.json counts only once Claude Code's trust dialog was accepted for that folder.
-const readApprovals = async (cwd: string, user: any): Promise<Approval[]> => {
+const readApprovals = async (cwd: string, user: ClaudeJson): Promise<Approval[]> => {
   const project = user.projects?.[cwd] ?? {};
   const files = [path.join(os.homedir(), '.claude', 'settings.json'), path.join(cwd, '.claude', 'settings.local.json')];
   if (project.hasTrustDialogAccepted === true) files.push(path.join(cwd, '.claude', 'settings.json'));
-  return [...(await Promise.all(files.map((f) => readJson<any>(f, {})))), project];
+  return [...(await Promise.all(files.map((f) => readJson<Approval>(f, {})))), project];
 };
 
 // Servers Claude Code would start in this folder: user and local scope, plus approved project servers.

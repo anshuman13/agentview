@@ -4,6 +4,13 @@ import { showChat } from '../ui/util';
 
 export type Tab = { id: string; title: string; url: string };
 export type ChromeState = { state: 'off' | 'connecting' | 'on'; reason: string; retry?: boolean; own?: boolean };
+// What server/src/chrome sends over the socket.
+type ChromeMsg =
+  | ({ t: 'state' } & ChromeState)
+  | { t: 'tabs'; tabs: Tab[]; current: string | null; pinned: string | null }
+  | { t: 'picked'; el: unknown }
+  | { t: 'editable'; on: boolean }
+  | { t: 'frame'; data: string; w: number; h: number };
 
 type Refs = {
   img: RefObject<HTMLImageElement | null>;
@@ -40,9 +47,9 @@ export function useChromeSocket({ img, kbd, host }: Refs, onEmpty?: () => void) 
     });
   };
 
-  const onMessage = (m: { t: string; [k: string]: any }) => {
+  const onMessage = (m: ChromeMsg) => {
     if (m.t === 'state') {
-      setState(m as unknown as ChromeState);
+      setState(m);
       if (m.state !== 'on') setHasFrame(false);
     }
     if (m.t === 'tabs') {

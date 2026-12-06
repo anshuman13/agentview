@@ -52,6 +52,7 @@ const CLOSED_MS = 30 * 86_400_000;
 
 // A new task whose title matches an open, suggested or unassigned task, or one done or dismissed in the last 30 days, so a scheduled
 // or unattended chat does not add it again.
+// biome-ignore lint/suspicious/noExplicitAny: hub rows from our own hub; status, title and updated_at are compared, never stored
 export function trackedAs(rows: Record<string, any>[], fields: Record<string, unknown>, now = Date.now()) {
   if (!['open', 'suggested', undefined, null].includes(fields.status as string) || typeof fields.title !== 'string')
     return undefined;

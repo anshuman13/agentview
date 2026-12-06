@@ -1,3 +1,4 @@
+// biome-ignore lint/suspicious/noExplicitAny: one map holds calls of every answer type; start<T> types each answer
 type Call = { resolve: (v: any) => void; reject: (e: Error) => void; timer?: ReturnType<typeof setTimeout> };
 
 // The calls of one JSON-RPC connection still waiting for their answer.
@@ -6,7 +7,10 @@ export class RpcCalls {
   private calls = new Map<number, Call>();
 
   // A new call: its id, and its answer, which fails with timedOut() after ms when ms is given.
-  start<T = any>(ms?: number, timedOut = () => new Error('The request timed out')): { id: number; answer: Promise<T> } {
+  start<T = unknown>(
+    ms?: number,
+    timedOut = () => new Error('The request timed out'),
+  ): { id: number; answer: Promise<T> } {
     const id = this.next++;
     const answer = new Promise<T>((resolve, reject) => {
       const timer = ms === undefined ? undefined : setTimeout(() => this.fail(id, timedOut()), ms);

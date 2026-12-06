@@ -65,20 +65,20 @@ const wellFormed = (s: unknown): s is Stopped => {
 };
 
 export function parseSaved(raw: string): { view?: string; chats: PersistedChat[] } | null {
-  let saved: any;
+  let saved: { view?: unknown; chats?: unknown } | null;
   try {
     saved = JSON.parse(raw);
   } catch {
     return null;
   }
   if (!Array.isArray(saved?.chats)) return null;
-  const chats = saved.chats
-    .filter((c: any) => typeof c?.sessionId === 'string')
-    .map(({ stopped, ...c }: any) => ({
+  const chats = (saved.chats as Record<string, unknown>[])
+    .filter((c) => typeof c?.sessionId === 'string')
+    .map(({ stopped, ...c }) => ({
       ...c,
       crons: Array.isArray(c.crons) ? c.crons : [],
       ...(wellFormed(stopped) && { stopped }),
-    }));
+    })) as PersistedChat[];
   return { view: typeof saved.view === 'string' ? saved.view : undefined, chats };
 }
 

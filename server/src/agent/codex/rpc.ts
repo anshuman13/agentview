@@ -5,8 +5,10 @@ import { codexBin } from './binary.js';
 import { RpcCalls } from '../../rpcCalls.js';
 
 export type RpcHandlers = {
+  // biome-ignore lint/suspicious/noExplicitAny: JSON-RPC params differ per method; each handler reads its method's own fields with optional chaining
   notification(method: string, params: any): void;
   // Answers a request the app-server makes of us (an approval); a throw becomes a JSON-RPC error.
+  // biome-ignore lint/suspicious/noExplicitAny: JSON-RPC params differ per method; each handler reads its method's own fields with optional chaining
   request(method: string, params: any): Promise<unknown>;
   exit(): void;
 };
@@ -67,6 +69,7 @@ export class CodexRpc {
     this.send({ method: 'initialized' });
   }
 
+  // biome-ignore lint/suspicious/noExplicitAny: callers name the answer type; the default keeps untyped one-off reads short
   request<T = any>(method: string, params?: unknown): Promise<T> {
     if (this.closed) return Promise.reject(new Error('The codex process ended'));
     const { id, answer } = this.calls.start<T>();

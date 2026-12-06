@@ -23,7 +23,7 @@ export function patchAgent(host: AgentHost, toolUseId: string, patch: (a: AgentE
   host.emit({ type: 'event', event: a });
 }
 
-export function agentResult(host: AgentHost, toolUseId: string, text: string, isError: boolean, output: any) {
+export function agentResult(host: AgentHost, toolUseId: string, text: string, isError: boolean, output: unknown) {
   patchAgent(host, toolUseId, agentResultPatch(text, isError, output, Date.now()));
 }
 

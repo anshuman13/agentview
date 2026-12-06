@@ -114,6 +114,9 @@ one commit with a test, or gets an open reason here.
 - `noFloatingPromises` reviewed (60cc5680a): 24 findings to 13, all frozen; the 11 read each end in a catch or call a
   function that never rejects, now marked `void`. `noArrayIndexKey` reviewed (facc5889b): 60 to 33, all frozen; none
   of the 27 read moves row state, each got a `biome-ignore` reason. No new finding in either.
+- `noExplicitAny` reviewed (the commit "Type wire data in place of explicit any"): 102 findings to 64 (tests and frozen
+  paths); of the 38 non-test entries read, 21 are typed and 17 per-method protocol reads got a `biome-ignore` reason.
+  No new finding.
 - DEP-03 (cosmetic) fixed 501e42b4e: six dead exports outside frozen paths deleted; the two finance ones are frozen.
 - HUB-07 (new, wrong result) fixed 3d6319edf: the server's hub mirror starts over instead of looping when a restored hub
   answers below its version.

@@ -166,6 +166,7 @@ export type ParsedCalls = {
 export type Expiration = { id: string; date: string; trading_class?: string; regular: boolean };
 export type ChainRow = { strike: string; call_contract_id?: number; put_contract_id?: number };
 
+// biome-ignore lint/suspicious/noExplicitAny: IB tool results; every field read is checked with num() or typeof before it is kept
 type Obj = Record<string, any>;
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 const pct = (v: unknown): number | null => (num(v) == null ? null : Math.round((v as number) * 10000) / 100);
