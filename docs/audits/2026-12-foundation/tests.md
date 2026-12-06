@@ -54,7 +54,18 @@ passes 3 s. `bun run e2e` is bound by `layout.e2e.ts`, a screenshot and contrast
 | `suspicious/noConsole` | 72 | no | |
 | `nursery/noFloatingPromises` | 24 | yes: an unhandled rejection | `store/seen.ts:10`, `statusbar/appUpdate.ts:28`, `files/useFileTree.ts:47`: all already end in a catch, false positives |
 | `correctness/noUnusedImports` | 24 (19 after TEST-04, all frozen) | no, dead code | `biome lint --write` fixes them |
-| `custom/duplicateType` | 23 | yes: two copies of a wire type drift | listed by `scripts/lint.ts` |
+| `custom/duplicateType` | 23 (9 after the review below, each with a frozen side) | yes: two copies of a wire type drift | all 22 names read, below |
+
+`custom/duplicateType` review: 23 findings in 22 names before, 9 in 9 after; no pair differed in a way that gives a wrong
+result. Five wire types now have one copy in `shared/protocol.ts` (2abc332ab): `AppState`, `DevServer` and `SearchHit`
+were identical; `Mac` and `MemoryFile` differed only in an optional `self` and `editable` on the web side, which the
+server always sends (the two Macs the web app builds itself now say `self: false`). Eight names only shared a word
+and were renamed on the side outside frozen paths (48a32c466): `MarkdownBlock`, `TreeEntry` (and the palette's `Entry`
+alias dropped for `PaletteEntry`), `PermissionDecision`, `LearnedDecision`, `HubCtx`, `RunCommand`, `PersistedChat`,
+`RouteReply`, `LearnChat`. Left, each with a frozen side: `Change`, `PulledChange`, `Paused`, `Parsed` and `Profile`
+(identical, web copy in `web/src/hub`), `ImportResult` and `PayslipImport` (identical, web copy in `web/src/finance`),
+`Unanswered` (identical, both sides frozen), `Turn` (different concepts: the Codex app-server turn and the web
+transcript turn that frozen `web/src/sessions/brief` imports).
 
 ## Findings
 

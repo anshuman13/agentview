@@ -109,6 +109,8 @@ one commit with a test, or gets an open reason here.
   `noUnusedImports` baseline entry outside frozen paths (9fd2f1716 and the commit after ddb5f518f).
   The `useExhaustiveDependencies` entries outside frozen paths were all read too (940c51777 and the commit after it):
   none hides a stale value, so each is marked with a `biome-ignore` reason.
+- `custom/duplicateType` reviewed (2abc332ab, 48a32c466): 23 findings to 9, no drifted wire field; five wire types moved
+  to `shared/protocol.ts`, eight same-name types renamed; the 9 left each have a frozen side (`tests.md`).
 - DEP-03 (cosmetic) fixed 501e42b4e: six dead exports outside frozen paths deleted; the two finance ones are frozen.
 - HUB-07 (new, wrong result) fixed 3d6319edf: the server's hub mirror starts over instead of looping when a restored hub
   answers below its version.
