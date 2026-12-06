@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'bun:test';
 import os from 'node:os';
-import { applyHubChanges, assistantRoute, learnEvents, type HubRow } from './assistant.js';
+import { applyHubChanges, assistantRoute, hubRows, learnEvents, type HubRow } from './assistant.js';
 import { expandHome, homeRelative } from '../settings.js';
 import { stubGlobal, unstubAllGlobals } from '../../../testing.js';
 
@@ -20,6 +20,25 @@ describe('applyHubChanges', () => {
     expect(rows.get('items')?.size).toBe(2);
     applyHubChanges(rows, [change('a', true)]);
     expect([...(rows.get('items')?.keys() ?? [])]).toEqual(['work:b']);
+  });
+});
+
+describe('hubRows', () => {
+  it('starts the mirror over when a different hub answers', async () => {
+    const pages: Record<string, object> = {
+      'A 0': { hub: 'A', version: 50, hasMore: false, changes: [change('old')] },
+      'B 50': { hub: 'B', version: 80, hasMore: false, changes: [change('late')] },
+      'B 0': { hub: 'B', version: 80, hasMore: false, changes: [change('early'), change('late')] },
+    };
+    let hub = 'A';
+    stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => Response.json(pages[`${hub} ${new URL(url).searchParams.get('since')}`])),
+    );
+    expect((await hubRows('items')).map((r) => r.id)).toEqual(['old']);
+    hub = 'B';
+    expect((await hubRows('items')).map((r) => r.id).sort()).toEqual(['early', 'late']);
+    unstubAllGlobals();
   });
 });
 

@@ -130,11 +130,23 @@ export function applyHubChanges(
   }
 }
 
-type Page = { version: number; hasMore: boolean; changes: Parameters<typeof applyHubChanges>[1] };
+type Page = { version: number; hasMore: boolean; changes: Parameters<typeof applyHubChanges>[1]; hub?: string | null };
 
+let hubId: string | null = null;
+
+// A different hub (a restore from backup, a move to another Mac) has other rows and versions, so the mirror drops its
+// rows and pulls again from 0; returns false then.
 function applyPage(r: Page) {
+  if (r.hub && hubId && r.hub !== hubId) {
+    hubId = r.hub;
+    rows.clear();
+    since = 0;
+    return false;
+  }
+  hubId = r.hub ?? hubId;
   applyHubChanges(rows, r.changes);
   since = Math.max(since, r.version);
+  return true;
 }
 
 async function pull() {
@@ -142,8 +154,7 @@ async function pull() {
     const resp = await fetch(`${HUB}/changes?since=${since}`, { signal: AbortSignal.timeout(15_000) });
     if (!resp.ok) throw new Error(`Hub returned HTTP ${resp.status}`);
     const r = (await resp.json()) as Page;
-    applyPage(r);
-    if (!r.hasMore) break;
+    if (applyPage(r) && !r.hasMore) break;
   }
 }
 
