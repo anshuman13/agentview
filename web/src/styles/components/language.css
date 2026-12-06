@@ -98,6 +98,14 @@
   font-size: var(--text-small);
   font-variant-numeric: tabular-nums;
 }
+/* The age at the end of a row (Sessions, Routines), muted mono: "now", "49m", "3h". */
+.row-age {
+  min-width: 3ch;
+  text-align: right;
+  font-family: var(--font-code);
+  font-size: var(--text-meta);
+  color: var(--fg-muted);
+}
 .lr-acts {
   position: absolute;
   top: 0;

@@ -405,14 +405,6 @@
 .lr.show-more .lr-label {
   color: var(--fg-muted);
 }
-/* The age at the end of a Sessions row, muted mono. */
-.row-age {
-  min-width: 3ch;
-  text-align: right;
-  font-family: var(--font-code);
-  font-size: var(--text-meta);
-  color: var(--fg-muted);
-}
 /* A build row's provider icon before its title. */
 .chat-build .lr-label > .codicon.icon {
   margin-right: var(--space-6);

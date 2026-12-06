@@ -5,7 +5,9 @@ import { rowKey, type ItemRow } from '../data/sync';
 import { statusTime } from '../tasks/data/engine';
 import { FILTER_LABEL, setView, useView } from '../view';
 import { FILTERS, pausedText, ScanLines, syncLine } from '../nav';
-import { Button, Dialog, ListRow, Pressable, RowList, SectionHeader, SegmentedControl } from '../../ui';
+import { Button, Dialog, ListRow, Pressable, RowList, SectionHeader, SegmentedControl, StateIcon } from '../../ui';
+import { describe, ROUTINE_GROUP_LABEL, routineGroups } from '../jobs/schedule';
+import { rowAge } from '../../../../shared/chat/sessionRow';
 import { readText, saveText } from '../../ui/util';
 import { statusFacts } from '../../../../shared/workspace/statusLine';
 import { clock, jobName } from '../../../../shared/util';
@@ -110,22 +112,68 @@ function Activity() {
   ));
 }
 
+const ROUTINES_SHOWN = 5;
+
+// Routines by state (Running, Planned, Done), each a folding group of rows: state icon, name, the last result muted,
+// then the schedule and the age; "Show N more" after 5.
 function Routines({ onPick }: { onPick: () => void }) {
   const snap = useAssistantData();
   const { filter } = useView();
+  const [shut, setShut] = useState<Set<string>>(new Set());
+  const [more, setMore] = useState<Set<string>>(new Set());
   const jobs = snap.jobs
     .filter((j) => !j.deleted && (filter === 'all' || j.profile === filter))
     .sort((a, b) => (a.name ?? '').localeCompare(b.name ?? ''));
+  const groups = routineGroups(jobs, snap.runs);
   const go = (open: string) => {
     setView({ list: 'jobs', open });
     onPick();
   };
+  const flip = (set: typeof setShut, key: string) =>
+    set((s) => (s.has(key) ? new Set([...s].filter((k) => k !== key)) : new Set(s).add(key)));
   return (
-    <RowList label="Routines">
-      <ListRow size="nav" label="Autopilot" onClick={() => go('autopilot')} />
-      {jobs.map((j) => (
-        <ListRow key={rowKey(j)} size="nav" label={jobName(j)} onClick={() => go(rowKey(j))} />
-      ))}
+    <RowList label="Routines" className="ov-routines">
+      <ListRow size="nav" icon="blank" label="Autopilot" onClick={() => go('autopilot')} />
+      {groups.map(({ group, rows }) => {
+        const open = !shut.has(group);
+        const shown = more.has(group) ? rows : rows.slice(0, ROUTINES_SHOWN);
+        return (
+          <section key={group}>
+            <SectionHeader
+              className="ov-routine-head"
+              label={ROUTINE_GROUP_LABEL[group]}
+              open={open}
+              onToggle={() => flip(setShut, group)}
+            />
+            {open &&
+              shown.map((r) => (
+                <ListRow
+                  key={rowKey(r.job)}
+                  size="nav"
+                  icon={<StateIcon state={r.state} />}
+                  label={jobName(r.job)}
+                  description={r.result || undefined}
+                  trailing={
+                    <>
+                      {describe(r.job.schedule)}
+                      {r.at != null && <span className="row-age">{rowAge(r.at, Date.now())}</span>}
+                    </>
+                  }
+                  onClick={() => go(rowKey(r.job))}
+                />
+              ))}
+            {open && rows.length > shown.length && (
+              <ListRow
+                size="nav"
+                className="show-more"
+                icon="blank"
+                label={`Show ${rows.length - shown.length} more`}
+                onClick={() => flip(setMore, group)}
+              />
+            )}
+          </section>
+        );
+      })}
     </RowList>
   );
 }

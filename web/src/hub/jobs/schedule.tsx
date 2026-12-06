@@ -8,6 +8,7 @@ import { useView } from '../view';
 import { type BadgeSpec, toast } from '../../ui';
 import { jobScan, queued, runMeta, runsOf } from '../../../../shared/tasks/jobRuns';
 import { jobName } from '../../../../shared/util';
+import type { RowState } from '../../../../shared/chat/sessionRow';
 
 export const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 export const DAY_NAMES = ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'];
@@ -117,6 +118,44 @@ export const jobState = (j: Job, runs: Run[], now: number, paused: Paused[]): Ba
 // The line under a job's schedule: why it is held, or when it runs next; the badge already says Queued and Off.
 export const rowNote = (j: Job, runs: Run[], now: number, paused: Paused[]) =>
   queued(j, runs, now) ? heldText(j, paused, now) : j.enabled && j.next_run_at ? `Next ${at(j.next_run_at)}` : null;
+
+export type RoutineGroup = 'running' | 'planned' | 'done';
+export const ROUTINE_GROUP_LABEL: Record<RoutineGroup, string> = {
+  running: 'Running',
+  planned: 'Planned',
+  done: 'Done',
+};
+export type RoutineRow = {
+  job: Job;
+  state: RowState | null;
+  result: string;
+  at: number | null;
+};
+
+// A run's result in one line: Failed, Nothing new, or the first line of its output without Markdown marks.
+const resultOf = (r?: Run) => {
+  if (!r) return '';
+  if (r.status === 'running') return 'Running';
+  if (r.status === 'error') return 'Failed';
+  const first = (r.output ?? '').split('\n').find((l) => l.trim()) ?? '';
+  if (/^NOTHING NEW/i.test(first)) return 'Nothing new';
+  return first.replace(/^[#>*\-\s]+/, '').replace(/[*_`]/g, '') || 'Done';
+};
+
+// The Routines list by state: Running (a run going now), Planned (on, waiting for its next run), Done (off); each row
+// with the state icon of its newest run, that run's result and when it ended.
+export function routineGroups(jobs: Job[], runs: Run[]): { group: RoutineGroup; rows: RoutineRow[] }[] {
+  const rows = jobs.map((job) => {
+    const last = runsOf(runs, job)[0];
+    const state: RowState | null =
+      last?.status === 'running' ? 'running' : last?.status === 'error' ? 'failed' : last ? 'done' : null;
+    const row: RoutineRow = { job, state, result: resultOf(last), at: last?.finished_at ?? last?.started_at ?? null };
+    return { group: (state === 'running' ? 'running' : job.enabled ? 'planned' : 'done') as RoutineGroup, row };
+  });
+  return (['running', 'planned', 'done'] as const)
+    .map((group) => ({ group, rows: rows.filter((r) => r.group === group).map((r) => r.row) }))
+    .filter((g) => g.rows.length);
+}
 
 export const canRunNow = (j: Job, runs: Run[], now: number) =>
   !!j.prompt?.trim() && runsOf(runs, j)[0]?.status !== 'running' && !queued(j, runs, now);

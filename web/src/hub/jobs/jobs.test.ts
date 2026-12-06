@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import type { Job, Run } from '../wiki/data/wiki';
 import { describe as group, expect, test } from 'bun:test';
 import { clock } from '../tasks/week/time';
-import { canRunNow, describe, jobState, queued, rowNote, parseSchedule, scheduleOf } from './schedule';
+import { canRunNow, describe, jobState, queued, rowNote, parseSchedule, routineGroups, scheduleOf } from './schedule';
 
 group('job schedules', () => {
   test('read back what the form writes', () => {
@@ -89,5 +89,30 @@ group('jobState', () => {
     expect(jobState({ ...job, next_run_at: 5 }, [], 10, held)).toEqual({ status: 'waiting', reason });
     expect(rowNote({ ...job, next_run_at: 5 }, [], 10, held)).toBe(reason);
     expect(jobState(job, [run('error')], 10, held)).toEqual({ status: 'failed' });
+  });
+});
+
+group('routine groups', () => {
+  const job = (id: string, enabled: number) => ({ id, profile: 'work', name: id, enabled }) as Job;
+  const run = (job_id: string, status: string, output = '', started_at = 1) =>
+    ({ id: `${job_id}${started_at}`, profile: 'work', job_id, status, output, started_at, finished_at: 9 }) as Run;
+  test('sort routines into Running, Planned and Done with the newest run as icon and result', () => {
+    const groups = routineGroups(
+      [job('a', 1), job('b', 1), job('c', 0), job('d', 1)],
+      [run('a', 'running'), run('b', 'ok', '## Two new tasks\n- one'), run('c', 'error'), run('b', 'error', '', 0)],
+    );
+    expect(groups.map((g) => [g.group, g.rows.map((r) => [r.job.id, r.state, r.result])])).toEqual([
+      ['running', [['a', 'running', 'Running']]],
+      [
+        'planned',
+        [
+          ['b', 'done', 'Two new tasks'],
+          ['d', null, ''],
+        ],
+      ],
+      ['done', [['c', 'failed', 'Failed']]],
+    ]);
+    expect(routineGroups([job('q', 1)], [run('q', 'ok', 'NOTHING NEW today')])[0].rows[0].result).toBe('Nothing new');
+    expect(routineGroups([], [])).toEqual([]);
   });
 });

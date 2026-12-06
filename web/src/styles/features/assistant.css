@@ -1393,6 +1393,13 @@ button.as-check:hover {
 .ov-status-sheet .seg {
   margin-bottom: var(--space-16);
 }
+/* Routines: a twistie and the state in sentence case over its rows. */
+.ov-routine-head .sh-head {
+  font-size: var(--text-body);
+  font-weight: 400;
+  text-transform: none;
+  color: var(--fg-muted);
+}
 .ov-status-empty {
   color: var(--fg-muted);
 }
