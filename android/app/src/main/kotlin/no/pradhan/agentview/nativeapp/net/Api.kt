@@ -93,6 +93,7 @@ class Api(private val origin: () -> String, private val http: OkHttpClient = sha
             url("/api/feature-use").post(
                 buildJsonObject {
                     put("id", id)
+                    put("client", "phone")
                 }.toString().toRequestBody(json)
             )
         ).decodeToString()

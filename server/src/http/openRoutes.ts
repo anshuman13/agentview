@@ -35,7 +35,7 @@ import {
 import { APPROVE } from '../../../shared/build/build.js';
 import { specTasks } from '../../../shared/build/specTasks.js';
 import { STOPPED_BY_YOU } from '../session/build/runs.js';
-import { clearFeatureUse, featureUseDays, recordRoute } from '../featureUse.js';
+import { clearFeatureUse, featureUse, recordRoute } from '../featureUse.js';
 import { loadSettings, publicSettings, saveSettings } from '../settings.js';
 import {
   createFolder,
@@ -441,8 +441,11 @@ export function systemRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
       },
       z.object({ message: z.string(), stack: z.string().optional() }),
     ),
-    'POST /api/feature-use': entry(({ body }) => recordRoute(body.id), z.object({ id: z.unknown() })),
-    'ANY /api/feature-use': entry(async () => ({ on: loadSettings().featureUse, days: await featureUseDays() })),
+    'POST /api/feature-use': entry(
+      ({ body }) => recordRoute(body.id, body.client),
+      z.object({ id: z.unknown(), client: z.unknown() }),
+    ),
+    'ANY /api/feature-use': entry(async () => ({ on: loadSettings().featureUse, ...(await featureUse()) })),
     'ANY /api/settings': entry(async () => ({ ...publicSettings(), providers: await providerOptions() })),
     'POST /api/openrouter': entry(
       ({ body }) => provider('openrouter').settings!.save(body),

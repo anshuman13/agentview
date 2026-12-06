@@ -100,9 +100,13 @@ data class AppSettings(
 @Serializable
 data class TrackReply(val recorded: Boolean = false)
 
-// GET /api/feature-use: the counts per day and feature, empty while the setting is off.
+// GET /api/feature-use: the totals per day and feature, and the same counts split by device
+// (phone, web, desktop, unknown); both empty while the setting is off.
 @Serializable
-data class FeatureUseReply(val days: Map<String, Map<String, Int>> = emptyMap())
+data class FeatureUseReply(
+    val days: Map<String, Map<String, Int>> = emptyMap(),
+    val clients: Map<String, Map<String, Map<String, Int>>> = emptyMap()
+)
 
 // shared/protocol.ts ProviderOption: what a new chat can run on; a disabled one says what is missing.
 @Serializable

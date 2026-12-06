@@ -2,6 +2,17 @@ export type FeatureKind = 'page' | 'tab' | 'list' | 'palette' | 'sheet' | 'more'
 export type Feature = { id: string; label: string; kind: FeatureKind; hideable: boolean };
 export type UseDays = Record<string, Record<string, number>>;
 export type UsedFeature = Feature & { n7: number; n30: number; last: string };
+// The device a count came from; counts saved before devices were recorded read as unknown.
+export type UseClient = 'phone' | 'web' | 'desktop';
+export const CLIENTS: readonly UseClient[] = ['phone', 'web', 'desktop'];
+export type ClientCounts = Partial<Record<UseClient | 'unknown', number>>;
+// feature-use.json per day and feature: a plain number is an old count without a device.
+export type StoredDays = Record<string, Record<string, number | ClientCounts>>;
+export type UseClients = Record<string, Record<string, ClientCounts>>;
+
+export const isClient = (v: unknown): v is UseClient => CLIENTS.includes(v as UseClient);
+export const clientCounts = (v: number | ClientCounts): ClientCounts => (typeof v === 'number' ? { unknown: v } : v);
+export const countTotal = (c: ClientCounts) => Object.values(c).reduce((a, n) => a + (n ?? 0), 0);
 
 const make = (
   kind: FeatureKind,
