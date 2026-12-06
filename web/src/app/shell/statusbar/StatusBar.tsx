@@ -5,21 +5,18 @@ import { Pressable, Tooltip } from '../../../ui';
 import { AppUpdateItem, CacheItem, RunsItem, UsageStrip } from './StatusItems';
 import { canNotify, toggleNotify, useNotify } from '../../runtime/notify';
 import { headerState } from '../../../sessions/runs/runLogic';
-import { THEME_NAMES, type Theme } from '../../theme';
 import { ariaKeys, keyText } from '../workbench/keys';
 
 const ICON = { running: 'loading', needs: 'bell', failed: 'error', warn: 'debug-pause', idle: 'check' } as const;
 
 type Props = {
   project?: string;
-  theme: Theme;
-  toggleTheme: () => void;
   macName: string;
   onPhone: () => void;
   onMacs: () => void;
 };
 
-export function StatusBar({ project, theme, toggleTheme, macName, onPhone, onMacs }: Props) {
+export function StatusBar({ project, macName, onPhone, onMacs }: Props) {
   const connected = useStore((s) => s.ui.connected);
   const running = useStore((s) => s.session.running);
   const cwd = useStore((s) => s.session.cwd);
@@ -94,17 +91,6 @@ export function StatusBar({ project, theme, toggleTheme, macName, onPhone, onMac
           </Tooltip>
         </span>
       )}
-      <span data-drop="4">
-        <Tooltip text={`Theme: ${THEME_NAMES[theme]}. Click to switch`} describe={false}>
-          <Pressable
-            className="item"
-            aria-label={`Theme: ${THEME_NAMES[theme]}. Click to switch`}
-            onClick={toggleTheme}
-          >
-            <Icon name="color-mode" small />
-          </Pressable>
-        </Tooltip>
-      </span>
       <span data-drop="3">
         <Tooltip text="Open on phone" describe={false}>
           <Pressable className="item" aria-label="Open on phone" onClick={onPhone}>

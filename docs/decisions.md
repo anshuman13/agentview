@@ -54,3 +54,4 @@ dialog does not come back.
 - 6 Dec 2026: The web Sessions sidebar follows Orca (search, a Projects label with icon actions, the groups, a footer of Settings and Help icons); the activity bar stays the list of places, so the sidebar repeats none of them.
 - 6 Dec 2026: The status bar usage strip shows every signed-in account and opens Usage on a click; switching a chat to another account is done from the composer menu only.
 - 6 Dec 2026: Web Settings follows Orca: a search field on top (⌘,), the group list on the left and the picked group on the right from 520px wide; the first screen therefore shows the first group's controls (Android keeps the groups-only first screen).
+- 6 Dec 2026: A setting has one home on web: the theme lives in Settings > Appearance (and the palette) with no status bar item, and hiding activity bar views lives in Settings > Activity bar with no right-click menu.

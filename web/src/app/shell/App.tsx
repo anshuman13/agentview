@@ -60,8 +60,6 @@ export function App() {
     setMacs,
     terminal,
     setTerminal,
-    theme,
-    toggleTheme,
     showView,
     openPage,
     closePage,
@@ -191,8 +189,6 @@ export function App() {
 
       <StatusBar
         project={project}
-        theme={theme}
-        toggleTheme={toggleTheme}
         macName={macName}
         onPhone={() => setPhone((v) => !v)}
         onMacs={() => setMacs((v) => !v)}
