@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { afterAll, describe, expect, it, vi } from 'bun:test';
+import { afterAll, afterEach, describe, expect, it, vi } from 'bun:test';
 import { claudeSession } from '../agent/claude/testSession.js';
 import { globMatch, Hooks, parseHooks } from './hooks.js';
 
@@ -16,10 +16,20 @@ const config = {
   ],
 };
 
+// The driver starts the real Claude CLI when it has no query, so every session gets a fake one. loadMeta runs right
+// after a real query() starts, so each test checks it never ran.
+let started: ReturnType<typeof vi.fn> | null = null;
+afterEach(() => {
+  if (started) expect(started).not.toHaveBeenCalled();
+  started = null;
+});
+
 async function loaded(file = 'hooks.json') {
   writeFileSync(path.join(dir, 'hooks.json'), JSON.stringify(config));
   const s = claudeSession('/tmp/project');
-  const send = vi.spyOn(s.driver, 'send');
+  started = vi.spyOn(s.driver as unknown as { loadMeta: () => Promise<void> }, 'loadMeta') as never;
+  Object.assign(s.driver, { q: { interrupt: async () => undefined } });
+  const send = vi.spyOn(s.driver, 'send').mockImplementation(() => undefined);
   Object.assign(s, { hooks: new Hooks(s, path.join(dir, file)) });
   await s.hooks.load();
   const handle = (s.driver as unknown as { handle: (m: unknown) => void }).handle.bind(s.driver);
