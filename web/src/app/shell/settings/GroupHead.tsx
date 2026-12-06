@@ -6,7 +6,7 @@ export function GroupHead({ title, onBack, actions }: { title: string; onBack: (
   return (
     <div className="st-back">
       <IconButton icon="arrow-left" label="Back to Settings" onClick={onBack} />
-      <span className="st-back-title">{title}</span>
+      <span className="st-back-name">{title}</span>
       {actions}
     </div>
   );
