@@ -272,3 +272,49 @@
   flex: none;
   width: calc(var(--field-w) / 2);
 }
+/* Settings: search on top, then the group list and the picked group side by side from 520px; narrower, they take
+   turns and the group page has Back. */
+.st-page {
+  container: st / inline-size;
+}
+.st-search {
+  margin: 0 var(--pane-inset) var(--space-8);
+  max-width: var(--field-w);
+}
+.st-panes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.st-page:not(.st-picked) .st-pane,
+.st-picked .st-list {
+  display: none;
+}
+.sr.st-on {
+  --row-bg: var(--list-selected);
+  background: var(--list-selected);
+}
+@container st (min-width: 520px) {
+  .st-panes {
+    grid-template-columns: var(--sidebar-min) minmax(0, 1fr);
+    align-items: start;
+  }
+  .st-page:not(.st-picked) .st-pane,
+  .st-picked .st-list {
+    display: block;
+  }
+  .st-list .sr-nav > .codicon,
+  .st-pane [aria-label='Back to Settings'] {
+    display: none;
+  }
+}
+.st-hits .st-group:not(:has(.sr)) {
+  display: none;
+}
+.st-none {
+  display: none;
+  padding: 0 var(--pane-inset);
+  color: var(--fg-muted);
+}
+.st-hits:not(:has(.sr)) .st-none {
+  display: block;
+}

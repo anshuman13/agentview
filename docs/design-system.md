@@ -256,9 +256,9 @@ one-line dimmed hint on the left, a value and the control (children) at the end.
 `<SettingsRow label hint value onClick>` (`ui/Pane.tsx`, `.sr`; Android `SettingsRow` in `ui/Structure.kt`): one
 setting on an `--h-nav` row (Android 56dp, 72dp with a hint). Use it for every line of Settings; FormRow stays for
 forms. Anatomy: label, a one-line muted hint that cuts when narrow, then one trailing control (children: a Switch or a
-Select) or a muted value. With `onClick` the whole row is one button ending in the value and a chevron: a group on the
-first Settings screen, or a choice on its own page. Do: a first screen of group rows with chevrons. Don't: two
-controls on one row, or a Switch on the screen that lists the groups.
+Select) or a muted value. With `onClick` the whole row is one button ending in the value and a chevron: a group in
+the Settings list, or a choice on its own page. Do: group rows with chevrons, beside the picked group on a wide page.
+Don't: two controls on one row, or a control repeated on another page (link to its row).
 
 ### Button
 `<Button variant small icon loading href target>` (`ui/Button.tsx`, `.bt`): `primary` (`--accent-fill`), `secondary`

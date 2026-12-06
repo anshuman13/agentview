@@ -16,6 +16,7 @@ or a page puts focus back on what opened it.
 | ⌥⌘B | Toggle the task box |
 | ⌘J | Toggle the terminal |
 | ⌘E | Switch between file and browser |
+| ⌘, | Open Settings with the search focused |
 | ⌘I | Focus the assistant |
 | ? | Show the keyboard shortcuts (outside text fields) |
 | ⌘K | Clear the terminal |

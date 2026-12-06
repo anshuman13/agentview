@@ -27,6 +27,7 @@ export const SHORTCUTS: { group: string; rows: { key: string; label: string }[] 
       { key: '⇧⌘P or F1', label: 'Command palette' },
       { key: '⌘I', label: 'Focus the assistant' },
       { key: '⌘E', label: 'Switch between file and browser' },
+      { key: '⌘,', label: 'Open Settings with the search focused' },
       { key: 'j / k or arrows', label: 'Move between chats in Sessions; Enter opens' },
       { key: '⇧⌘] / ⇧⌘[', label: 'Next or previous open chat in Sessions, wraps' },
       { key: '⌥⇧↓ / ⌥⇧↑', label: 'Next or previous unread open chat (Done or Needs you)' },

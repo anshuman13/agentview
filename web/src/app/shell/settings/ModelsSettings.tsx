@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Dialog, Button, IconButton, SegmentedControl, SettingsRow, TextField } from '../../../ui';
+import { Dialog, Button, IconButton, SegmentedControl, TextField } from '../../../ui';
 import type { Provider } from '../../../../../shared/protocol';
 import {
   MODEL_SLOTS,
@@ -10,6 +10,7 @@ import {
 import { appSettings, loadAppSettings } from '../../appSettings';
 import { notice } from '../../store';
 import { GroupHead } from './GroupHead';
+import { Setting } from './settingsSearch';
 import { fetchOpenRouter, saveDefaultProvider, saveOpenRouter } from './modelsApi';
 
 const NAME: Record<ModelSlot, string> = { opus: 'Opus', sonnet: 'Sonnet', haiku: 'Haiku', fable: 'Fable' };
@@ -80,9 +81,9 @@ export function ModelsSettings({ onBack }: { onBack: () => void }) {
           onChange={(e) => setModels({ ...models, [s]: e.target.value })}
         />
       ))}
-      <SettingsRow label="Default model">
+      <Setting label="Default model">
         <SegmentedControl label="Default model" options={SLOT_OPTIONS} value={main} onChange={setMain} />
-      </SettingsRow>
+      </Setting>
       <div className="st-actions">
         <Button onClick={close}>Cancel</Button>
         <Button variant="primary" loading={busy} onClick={save}>
@@ -99,7 +100,7 @@ export function ModelsSettings({ onBack }: { onBack: () => void }) {
         onBack={onBack}
         actions={<IconButton icon="info" label="About models" onClick={() => setInfo(true)} />}
       />
-      <SettingsRow label="OpenRouter" hint={value}>
+      <Setting label="OpenRouter" hint={value}>
         <Button
           small
           aria-expanded={open}
@@ -108,15 +109,15 @@ export function ModelsSettings({ onBack }: { onBack: () => void }) {
         >
           {open ? 'Close' : 'Edit'}
         </Button>
-      </SettingsRow>
+      </Setting>
       {open && form}
-      {codex && <SettingsRow label="Codex" hint={codex.enabled ? 'Logged in' : codex.note} />}
+      {codex && <Setting label="Codex" hint={codex.enabled ? 'Logged in' : codex.note} />}
       {enabled.length > 1 && current ? (
-        <SettingsRow label="New chats">
+        <Setting label="New chats">
           <SegmentedControl label="New chats" options={choices} value={current} onChange={(id) => void pick(id)} />
-        </SettingsRow>
+        </Setting>
       ) : (
-        enabled[0] && <SettingsRow label="New chats" value={enabled[0].label} />
+        enabled[0] && <Setting label="New chats" value={enabled[0].label} />
       )}
       {info && (
         <Dialog

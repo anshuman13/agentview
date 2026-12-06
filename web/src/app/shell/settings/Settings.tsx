@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Confirm,
   type ConfirmRequest,
@@ -20,6 +20,7 @@ import { hubDebug } from '../../runtime/hubDebug';
 import { THEME_NAMES, useTheme, type Theme } from '../../theme';
 import { FeatureUseSheet } from './FeatureUseSheet';
 import { GroupHead } from './GroupHead';
+import { Setting, SettingsSearch } from './settingsSearch';
 import { ModelsSettings } from './ModelsSettings';
 import { VIEWS } from '../ActivityBar';
 import { TRANSCRIPT_VIEWS } from '../../../chat/transcript/rows/steps';
@@ -27,7 +28,7 @@ import { setTranscriptView, transcriptView } from '../../../chat/transcript/tran
 import { setTranscriptWidth, TRANSCRIPT_WIDTHS, transcriptWidth } from '../../../chat/transcript/transcriptWidth';
 import { CODE_FONT_SIZES, codeFontSize, setCodeFontSize } from '../../../ui/code/codeFont';
 import { canHideView, hiddenViews, toggleHiddenView } from './hiddenViews';
-import { command } from '../../../ui/util';
+import { command, cx } from '../../../ui/util';
 
 const webSha = typeof __APP_SHA__ === 'string' ? __APP_SHA__ : '';
 
@@ -55,9 +56,9 @@ export function PrivacyGroup({
         onBack={onBack}
         actions={<IconButton icon="info" label="About feature analytics" onClick={onInfo} />}
       />
-      <SettingsRow label="Feature analytics" hint="Counts stay on this Mac">
+      <Setting label="Feature analytics" hint="Counts stay on this Mac">
         <Switch size="sm" aria-label="Feature analytics" checked={on} onChange={onToggle} />
-      </SettingsRow>
+      </Setting>
     </section>
   );
 }
@@ -118,7 +119,7 @@ function MacNameRow() {
     );
   };
   return (
-    <SettingsRow label="Mac name" hint="Shown instead of the hostname">
+    <Setting label="Mac name" hint="Shown instead of the hostname">
       <TextField
         size="sm"
         className="st-name"
@@ -130,7 +131,7 @@ function MacNameRow() {
         onBlur={save}
         onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
       />
-    </SettingsRow>
+    </Setting>
   );
 }
 
@@ -140,14 +141,14 @@ function ActivityBarSettings({ onBack }: Back) {
     <section className="st-group" aria-label="Activity bar">
       <GroupHead title="Activity bar" onBack={onBack} />
       {VIEWS.filter((v) => canHideView(v.id)).map((v) => (
-        <SettingsRow key={v.id} label={v.title}>
+        <Setting key={v.id} label={v.title}>
           <Switch
             size="sm"
             aria-label={`Show ${v.title}`}
             checked={!hidden.includes(v.id)}
             onChange={() => toggleHiddenView(v.id)}
           />
-        </SettingsRow>
+        </Setting>
       ))}
     </section>
   );
@@ -169,33 +170,33 @@ function AppearanceSettings({ onBack }: Back) {
   return (
     <section className="st-group" aria-label="Appearance">
       <GroupHead title="Appearance" onBack={onBack} />
-      <SettingsRow label="Theme">
+      <Setting label="Theme">
         <SegmentedControl
           label="Theme"
           options={THEME_OPTIONS}
           value={theme}
           onChange={(t) => t !== theme && toggleTheme()}
         />
-      </SettingsRow>
-      <SettingsRow label="Transcript view">
+      </Setting>
+      <Setting label="Transcript view">
         <SegmentedControl label="Transcript view" options={VIEW_OPTIONS} value={view} onChange={setTranscriptView} />
-      </SettingsRow>
-      <SettingsRow label="Transcript width">
+      </Setting>
+      <Setting label="Transcript width">
         <SegmentedControl
           label="Transcript width"
           options={WIDTH_OPTIONS}
           value={width}
           onChange={setTranscriptWidth}
         />
-      </SettingsRow>
-      <SettingsRow label="Code font size" hint="13 is the default">
+      </Setting>
+      <Setting label="Code font size" hint="13 is the default">
         <SegmentedControl
           label="Code font size"
           options={SIZE_OPTIONS}
           value={String(size)}
           onChange={(px) => setCodeFontSize(Number(px))}
         />
-      </SettingsRow>
+      </Setting>
     </section>
   );
 }
@@ -204,7 +205,7 @@ function ToolsSettings({ onBack }: Back) {
   return (
     <section className="st-group" aria-label="Tools">
       <GroupHead title="Tools" onBack={onBack} />
-      <SettingsRow label="MCP servers" onClick={() => command('page:mcp')} />
+      <Setting label="MCP servers" onClick={() => command('page:mcp')} />
     </section>
   );
 }
@@ -220,13 +221,11 @@ export function AboutGroup({
   return (
     <section className="st-group" aria-label="About">
       <GroupHead title="About" onBack={onBack} />
-      <SettingsRow label="App version" value={versionText()} />
-      {phoneVersion && <SettingsRow label="Desktop app" value={phoneVersion} />}
+      <Setting label="App version" value={versionText()} />
+      {phoneVersion && <Setting label="Desktop app" value={phoneVersion} />}
       <MacNameRow />
-      {featureUse && <SettingsRow label="Feature use" onClick={onFeatureUse} />}
-      {showDesign && (
-        <SettingsRow label="Design" hint="Primitives and states" onClick={() => location.assign('/design')} />
-      )}
+      {featureUse && <Setting label="Feature use" onClick={onFeatureUse} />}
+      {showDesign && <Setting label="Design" hint="Primitives and states" onClick={() => location.assign('/design')} />}
     </section>
   );
 }
@@ -242,24 +241,67 @@ function AboutSettings(props: Back & { showDesign?: boolean; phoneVersion?: stri
   );
 }
 
+type PageProps = Back & { showDesign?: boolean; phoneVersion?: string };
+const PAGES: Record<Group, (p: PageProps) => ReactNode> = {
+  Appearance: AppearanceSettings,
+  Models: ModelsSettings,
+  'Activity bar': ActivityBarSettings,
+  Privacy: PrivacySettings,
+  Tools: ToolsSettings,
+  About: AboutSettings,
+};
+
+// Settings: the search field, then the groups as a plain list on the left and the picked group's rows on the right
+// (the first group until one is picked). Under 520px the list and a group take turns, with Back. Typing filters the
+// rows of every group, each under its group's name.
 export function SettingsView({ showDesign, phoneVersion }: { showDesign?: boolean; phoneVersion?: string }) {
   const [group, setGroup] = useState<Group | null>(null);
+  const [query, setQuery] = useState('');
+  const field = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const focus = () => field.current?.focus();
+    window.addEventListener('settings:search', focus);
+    return () => window.removeEventListener('settings:search', focus);
+  }, []);
   const onBack = () => setGroup(null);
+  const shown = group ?? GROUPS[0];
+  const page = (g: Group) => {
+    const Page = PAGES[g];
+    return <Page onBack={onBack} showDesign={showDesign} phoneVersion={phoneVersion} />;
+  };
+  const q = query.trim();
   return (
-    <div className="st-page">
-      {group === null && (
-        <section className="st-group" aria-label="Settings groups">
+    <div className={cx('st-page', group !== null && 'st-picked')}>
+      <TextField
+        ref={field}
+        size="sm"
+        className="st-search"
+        aria-label="Search settings"
+        placeholder="Search settings"
+        autoFocus
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        onKeyDown={(e) => e.key === 'Escape' && setQuery('')}
+      />
+      {q ? (
+        <div className="st-hits">
           {GROUPS.map((g) => (
-            <SettingsRow key={g} label={g} onClick={() => setGroup(g)} />
+            <SettingsSearch key={g} value={{ query: q, group: g }}>
+              {page(g)}
+            </SettingsSearch>
           ))}
-        </section>
+          <p className="st-none">No setting matches</p>
+        </div>
+      ) : (
+        <div className="st-panes">
+          <section className="st-group st-list" aria-label="Settings groups">
+            {GROUPS.map((g) => (
+              <SettingsRow key={g} className={cx(g === shown && 'st-on')} label={g} onClick={() => setGroup(g)} />
+            ))}
+          </section>
+          <div className="st-pane">{page(shown)}</div>
+        </div>
       )}
-      {group === 'Appearance' && <AppearanceSettings onBack={onBack} />}
-      {group === 'Models' && <ModelsSettings onBack={onBack} />}
-      {group === 'Activity bar' && <ActivityBarSettings onBack={onBack} />}
-      {group === 'Privacy' && <PrivacySettings onBack={onBack} />}
-      {group === 'Tools' && <ToolsSettings onBack={onBack} />}
-      {group === 'About' && <AboutSettings onBack={onBack} showDesign={showDesign} phoneVersion={phoneVersion} />}
     </div>
   );
 }

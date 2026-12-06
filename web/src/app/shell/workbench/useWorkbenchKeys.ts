@@ -65,6 +65,13 @@ export function useWorkbenchKeys({ toggleChat, toggleSidebar, toggleTerminal, sw
       { match: (e) => e.key.toLowerCase() === 'j', run: () => toggleTerminal() },
       { match: plain('e'), run: () => switchEditor() },
       {
+        match: (e) => e.key === ',',
+        run: () => {
+          command('page:settings');
+          setTimeout(() => window.dispatchEvent(new Event('settings:search')), 50);
+        },
+      },
+      {
         match: plain('i'),
         run: () => {
           command('assistant');
