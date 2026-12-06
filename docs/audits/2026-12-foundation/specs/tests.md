@@ -8,8 +8,7 @@ under frozen paths, and finding every leaking test file is more than one commit.
 A plain `bun test` in `server/` fails 195 tests because test files leak module state into each other; only
 `--parallel` passes, and Bun 1.4.5 ignores the bunfig `isolate` setting (TEST-01). The `useExhaustiveDependencies` and
 `noEmptyBlockStatements` baseline groups (238 and 231 entries) may hide stale closures and swallowed errors nobody has
-looked at (TEST-04). The session tests print 39 `loadUsage failed` errors per run, so real errors drown in the output
-(TEST-05).
+looked at (TEST-04). The session tests printed 39 `loadUsage failed` errors per run (TEST-05, now fixed).
 
 Done so far: `server/` and `web/` have a `test` script of `bun test --parallel` and `AGENTS.md` says `bun run test`,
 so agents no longer see the 195 false failures. What is left is the leak itself, so a plain `bun test` passes too.
@@ -27,7 +26,7 @@ so agents no longer see the 195 false failures. What is left is the leak itself,
 3. The `useExhaustiveDependencies` and `noEmptyBlockStatements` groups in `lint-baseline.json` shrink to zero, each
    entry fixed or marked with a reasoned `biome-ignore`.
 4. The 24 `noUnusedImports` entries are gone from the baseline.
-5. `bun test server/src/session/session.test.ts` prints no `loadUsage failed` line (grep the output).
+5. `bun test server/src/session/session.test.ts` prints no `loadUsage failed` line (grep the output). Met by TEST-05.
 6. `docs/architecture.md` tests section says plain `bun test` works in each root.
 
 ## Non-goals

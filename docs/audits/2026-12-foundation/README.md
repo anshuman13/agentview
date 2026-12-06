@@ -96,5 +96,6 @@ one commit with a test, or gets an open reason here.
   fee640b73, DESK-07 (cosmetic) fixed 8d74aa8a6, DESK-02 fixed in part by cdfe99734 (the build is its own process
   group; the Swift watchdog half stays open with DESK-18). DESK-09, DESK-11, DESK-13 and DESK-19 stay open as
   cosmetic.
+- Cosmetic: TEST-05 fixed (the session tests no longer print 44 `loadUsage failed` lines per check).
 - Frozen, in the specs only: PERF-01, PERF-02, HUB-05, AND-04, parts of AND-06 and TEST-04.
 - Suspicions not fixed in this run: SR-05, SR-06, SR-07, SR-08, DESK-04, DESK-10, PROV-06, PROV-09, TEST-04, DEP-05.

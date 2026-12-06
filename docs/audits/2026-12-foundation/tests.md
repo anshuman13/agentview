@@ -112,7 +112,10 @@ passes 3 s. `bun run e2e` is bound by `layout.e2e.ts`, a screenshot and contrast
 
 ### TEST-05: the session tests print 39 `loadUsage failed` errors per run
 
-- Status: `confirmed`, measured.
+- Status: `fixed`: `claudeSession` (`server/src/agent/claude/testSession.ts`) gives its driver a `loadUsage` that does
+  nothing, so the fake queries are never asked for plan usage; `queryInfo.test.ts` still covers `loadUsage`. Lines per
+  `bun run check`: 44 before (39 from `session.test.ts`, 5 from `hooks.test.ts`, which reached the real CLI binary),
+  0 after.
 - Harm: `cosmetic`: real errors in the test output are harder to spot.
 - Frozen: no.
 - Where: `server/src/session/session.test.ts` (its stub query has no
