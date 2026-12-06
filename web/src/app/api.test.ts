@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'bun:test';
 import { stubGlobal } from '../../../testing';
-import { macUrl, postJson } from './api';
+import { macUrl, postJson, trusted } from './api';
 
 describe('macUrl', () => {
   const macbook = 'http://laptop.netbird.cloud:7777';
@@ -15,6 +15,20 @@ describe('macUrl', () => {
   it('opens another Mac on its NetBird address', () => {
     expect(macUrl({ url: macbook, self: false }, '7777')).toBe(macbook);
     expect(macUrl({ url: macbook }, '7777')).toBe(macbook);
+  });
+});
+
+describe('trusted', () => {
+  it('accepts the names the content security policy allows', () => {
+    expect(trusted('http://laptop.netbird.cloud:7777')).toBe(true);
+    expect(trusted('http://localhost:7778')).toBe(true);
+  });
+
+  it('refuses IP addresses and other hosts, which the policy would block', () => {
+    expect(trusted('http://100.64.1.2:7777')).toBe(false);
+    expect(trusted('http://127.0.0.1:7777')).toBe(false);
+    expect(trusted('https://laptop.netbird.cloud')).toBe(false);
+    expect(trusted('http://example.com')).toBe(false);
   });
 });
 

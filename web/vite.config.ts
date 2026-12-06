@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { codiconSubset } from './codicons';
+import { csp } from './csp';
 import { allowedPeer, allowedRequest } from '../shared/node/access.js';
 import { protocolHash } from '../server/src/http/protocolHash.js';
 
@@ -78,13 +79,32 @@ async function reloadWhenChanged(since) {
   };
 }
 
+// The web policy as a meta tag in built pages. Dev skips it, as Vite injects an inline React refresh preamble; the
+// desktop build skips it, as Tauri injects its own policy and two policies would intersect.
+function cspMeta(): Plugin {
+  return {
+    name: 'csp-meta',
+    apply: 'build',
+    transformIndexHtml: () =>
+      process.env.AGENTVIEW_TARGET === 'desktop'
+        ? []
+        : [
+            {
+              tag: 'meta',
+              attrs: { 'http-equiv': 'Content-Security-Policy', content: csp('web') },
+              injectTo: 'head-prepend',
+            },
+          ],
+  };
+}
+
 if (process.env.E2E_PORT && (!process.env.AV_PORT || process.env.AV_PORT === '7777'))
   throw new Error('Vite under Playwright needs AV_PORT (the stub), never the live server on 7777');
 
 export default defineConfig({
   base: './',
   define: { __APP_SHA__: JSON.stringify(buildSha()), __PROTOCOL__: JSON.stringify(protocolHash()) },
-  plugins: [react(), codiconSubset(), reloadOnlyOnChange()],
+  plugins: [react(), codiconSubset(), reloadOnlyOnChange(), cspMeta()],
   build: {
     rollupOptions: {
       input: {

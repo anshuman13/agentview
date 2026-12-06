@@ -50,7 +50,7 @@ export function MacsPopover({ onClose }: { onClose: () => void }) {
     let u = address.trim().replace(/\/+$/, '');
     if (!u || busy) return;
     if (!/^https?:\/\//.test(u)) u = `http://${u}`;
-    if (!trusted(u)) return setError("Use your Mac's NetBird address.");
+    if (!trusted(u)) return setError("Use your Mac's NetBird name, like name.netbird.cloud.");
     await go({ name: u, url: u, running: 0 });
   };
 

@@ -5,8 +5,8 @@ type Known = { url: string; name?: string };
 type Shell = { macs?: () => string; remember?: (url: string, name: string) => void };
 
 const KEY = 'agentview.url';
-const TRUSTED =
-  /^http:\/\/([a-z0-9-]+\.netbird\.cloud|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d+\.\d+|localhost)(:\d{1,5})?$/i;
+// Only names the content security policy allows (web/csp.ts): a CSP host source cannot name an IP range.
+const TRUSTED = /^http:\/\/([a-z0-9-]+\.netbird\.cloud|localhost)(:\d{1,5})?$/i;
 
 export const shell = () => (window as { AgentViewShell?: Shell }).AgentViewShell;
 
