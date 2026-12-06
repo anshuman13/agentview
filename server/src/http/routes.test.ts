@@ -406,6 +406,12 @@ describe('routes', () => {
     for (const body of ['{bad', 'null', '[1]']) expect((await call('POST', '/api/focus', body)).code).toBe(400);
   });
 
+  it('answers 400 with the field when a body fails its schema', async () => {
+    const r = await call('POST', '/api/travel/check', '{"trip":"t","id":1,"done":true}');
+    expect(r.code).toBe(400);
+    expect((r.json as { error: string }).error).toContain('id');
+  });
+
   describe('POST /api/jobs/start', () => {
     const start = (deps: Partial<RouteDeps> = {}, repo = '/tmp/none') =>
       call(

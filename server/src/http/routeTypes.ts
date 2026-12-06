@@ -1,3 +1,4 @@
+import type { z } from 'zod';
 import type os from 'node:os';
 import type { ChatRun, ClientMessage, LiveChat } from '../../../shared/protocol.js';
 import type { Host } from '../host/client.js';
@@ -28,9 +29,14 @@ export type RouteDeps = {
 export type Ctx = { req: Request; ip: string; url: URL; method: string; body: any };
 export type ChatCtx = Ctx & { chat: LiveChat };
 export type Reply = { status: number; body: unknown } | { status: number; text: string };
-export type Entry<C> = { run: (c: C) => unknown; body?: boolean | string };
+// body: true or a method reads a JSON object body; a zod schema also validates it, and a body that fails is a 400.
+export type Entry<C> = { run: (c: C) => unknown; body?: boolean | string | z.ZodType };
 export type Prefix<C> = Entry<C> & { prefix: string };
-export const entry = <C>(run: Entry<C>['run'], body?: Entry<C>['body']): Entry<C> => ({ run, body });
+export function entry<C, S extends z.ZodType>(run: (c: C & { body: z.output<S> }) => unknown, body: S): Entry<C>;
+export function entry<C>(run: Entry<C>['run'], body?: boolean | string): Entry<C>;
+export function entry<C>(run: Entry<C>['run'], body?: Entry<C>['body']): Entry<C> {
+  return { run, body };
+}
 
 // The chat a request names with ?chat, or the one last viewed.
 export const currentChat = (d: Pick<RouteDeps, 'chats' | 'lastViewed'>, url: URL) =>

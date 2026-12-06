@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { gz } from './web.js';
 import { BadRequest, parseObject, readBody, NotFound } from '../../../shared/node/http.js';
 import { chatFileRoutes, chatMcpRoutes, chatPrefixes, chatSessionRoutes, streamRoutes } from './chatRoutes.js';
@@ -11,6 +12,18 @@ export type { RouteDeps };
 
 const isReply = (v: unknown): v is Reply =>
   typeof v === 'object' && v !== null && 'status' in v && ('body' in v || 'text' in v);
+
+function parseWith(schema: z.ZodType, raw: string) {
+  const r = schema.safeParse(parseObject(raw));
+  if (!r.success) throw new BadRequest(z.prettifyError(r.error));
+  return r.data;
+}
+
+async function bodyOf(body: Entry<Ctx>['body'], req: Request) {
+  if (body instanceof z.ZodType) return parseWith(body, await readBody(req));
+  if (body === true || body === req.method) return parseObject(await readBody(req));
+  return null;
+}
 
 export function writers(req: Request) {
   const jsonText = async (text: string, code = 200) => {
@@ -47,7 +60,7 @@ export function createRoutes(d: RouteDeps) {
     try {
       const ctx: Ctx = { req, ip, url, method, body: null };
       const run = async <C extends Ctx>(e: Entry<C>, c: C) => {
-        if (e.body === true || e.body === method) c.body = parseObject(await readBody(req));
+        c.body = await bodyOf(e.body, req);
         const out = await e.run(c);
         if (out instanceof Response) return out;
         if (!isReply(out)) return json(out);

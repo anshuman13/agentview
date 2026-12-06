@@ -10,23 +10,32 @@ import {
   travelData,
   updateReceipt,
 } from '../integrations/travel.js';
+import { z } from 'zod';
 import { receiptsCsv } from '../../../shared/finance/travel.js';
 import { entry, type Ctx, type Entry } from './routeTypes.js';
+
+const idBody = z.object({ id: z.string() });
 
 // Work trips and receipts (Travel page on web and phone).
 export function travelRoutes(): Record<string, Entry<Ctx>> {
   return {
     'GET /api/travel': entry(() => travelData()),
-    'POST /api/travel/trip': entry(({ body }) => saveTrip(body), true),
-    'POST /api/travel/check': entry(({ body }) => setCheck(body), true),
-    'POST /api/travel/home': entry(({ body }) => setHome(body.home), true),
+    'POST /api/travel/trip': entry(
+      ({ body }) => saveTrip(body),
+      z.looseObject({ id: z.string().optional(), name: z.string() }),
+    ),
+    'POST /api/travel/check': entry(
+      ({ body }) => setCheck(body),
+      z.object({ trip: z.string(), id: z.string(), done: z.boolean() }),
+    ),
+    'POST /api/travel/home': entry(({ body }) => setHome(body.home), z.object({ home: z.string() })),
     'POST /api/travel/scan': entry(() => scanCalendar(), true),
-    'POST /api/travel/trip/delete': entry(({ body }) => deleteTrip(String(body.id ?? '')), true),
+    'POST /api/travel/trip/delete': entry(({ body }) => deleteTrip(body.id), idBody),
     'POST /api/travel/receipt': entry(({ req, url }) =>
       addReceipt(req, url.searchParams.get('trip') ?? '', url.searchParams.get('name') ?? ''),
     ),
-    'POST /api/travel/receipt/update': entry(({ body }) => updateReceipt(body), true),
-    'POST /api/travel/receipt/delete': entry(({ body }) => deleteReceipt(String(body.id ?? '')), true),
+    'POST /api/travel/receipt/update': entry(({ body }) => updateReceipt(body), z.looseObject({ id: z.string() })),
+    'POST /api/travel/receipt/delete': entry(({ body }) => deleteReceipt(body.id), idBody),
     'GET /api/travel/file': entry(async ({ url }) => {
       const f = await receiptFile(url.searchParams.get('id') ?? '');
       return new Response(f.body, {
