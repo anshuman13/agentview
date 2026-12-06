@@ -183,14 +183,19 @@ stopped with `scripts/audit/sandbox.sh stop <dir>` afterwards.
 
 ### AND-13: every stream reconnect refetches settings, the workspace and the MCP groups
 
-- Status: `suspicion`. The code is read; the cost on a flapping link was not measured.
-- Harm: `slow`. `onConnected(true)` runs on every reconnect, and the backoff is 1 to 15 s, so a link that keeps
-  dropping refetches three routes every few seconds on top of the stream's own `init`.
+- Status: `confirmed`, fixed 7c635c9e8.
+- Harm: `slow`. `onConnected(true)` ran on every reconnect, and the backoff is 1 to 15 s, so a link that keeps
+  dropping refetched three routes every few seconds on top of the stream's own `init`.
 - Frozen: no.
 - Where: `app/hub/Hub.kt:322` to `:330`, `net/EventStream.kt:13`.
-- Reproduce: toggle airplane mode ten times against the sandbox server and count the requests in its log.
-- Fix: skip the three refreshes when the last one was under 30 s ago, as `workspaceAt` already guards build retries.
-  Open: a `slow` suspicion, not measured; in [specs/android-writes.md](specs/android-writes.md).
+- Reproduce: on the emulator in read-only mode, `adb reverse` to a counting proxy in front of
+  `scripts/audit/sandbox.sh`, then kill and restart the proxy ten times 6 s apart, which drops the stream each time.
+- Measured: before, the ten reconnects made 80 refetch requests (10 each of `/api/settings`, `/api/mcp/groups` and
+  the six workspace routes `/api/sessions`, `/api/sessions/pins`, `/api/sessions/seen`, `/api/repos`,
+  `/api/worktrees`, `/api/questions/resolved`) beside the 10 `/api/events`; after, 16 (2 of each, about 32 s apart).
+- Fix: `ReconnectRefresh` (`app/hub/ReconnectRefresh.kt`, injected clock, `ReconnectRefreshTest`) skips the three
+  refreshes when the last one ran under 30 s ago; the first connect, Retry and a new server address always run them,
+  and the outbox flushes on every connect.
 
 ## Checked and found sound
 

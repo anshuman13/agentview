@@ -124,12 +124,12 @@ one commit with a test, or gets an open reason here.
 - HUB-08 (new, wrong result) fixed 3c627cddc: the server reads `hubUrl` per call and no longer picks localhost because an old
   hub database is left; the hub Mac is told by its installed launch agent.
 - Helper drafts folded in (task 27): AND-12 (new, data loss) fixed e664878ee, the offline chat copy is written via a
-  temp file and rename. AND-07 and AND-13 (slow) stay open and are in the Android writes spec; AND-08, AND-09,
-  AND-10 (frozen) and AND-11 (a product choice) are in the Android spec.
+  temp file and rename. AND-07 (slow) stays open and is in the Android writes spec, AND-13 is fixed (below); AND-08,
+  AND-09, AND-10 (frozen) and AND-11 (a product choice) are in the Android spec.
 - AND-07 open: the per-keystroke cost was never measured on a device, and a debounce changes when a typed draft is
   saved, so it waits for the gfxinfo numbers the spec asks for.
-- AND-13 open: a suspicion whose request count on a flapping link was not measured, and the fix only trims traffic
-  on a link that is already failing.
+- AND-13 (suspicion, slow) confirmed and fixed 7c635c9e8: ten stream drops on the emulator made 80 refetch requests
+  before and 16 after; a reconnect refetches settings, the workspace and the MCP groups at most every 30 s.
 - HUB-09 (slow) fixed eacefe159: a locked hub database answers 503, which the clients retry quietly, instead of 500.
 - HUB-10 (new, wrong result) fixed 000c440f8: the server's own hub calls (task tools, build-to-card link, Find in calendar)
   retry a 503 three times with a short backoff instead of failing.
@@ -169,6 +169,6 @@ one commit with a test, or gets an open reason here.
 - SEC-04 (suspicion, data loss) fixed 7b1517d0c: an optional `~/.agentview/peers.json` list of NetBird names limits
   which peers reach the server and the hub; without it every NetBird peer may connect, as before.
 - Suspicions not fixed in this run: SEC-01 (Vite's own gate refuses LAN sockets), DESK-08 (the effect on a running
-  window was not observed), PERF-04 (the cause), AND-08, AND-10 and AND-13; HUB-05 and PERF-02 are confirmed with only
+  window was not observed), PERF-04 (the cause), AND-08 and AND-10; HUB-05 and PERF-02 are confirmed with only
   their cost or cause a suspicion, and are frozen. SR-08 was not reproduced, DEP-05 closed and PROV-09 guarded (above);
   TEST-04 is left only under frozen paths.
