@@ -193,7 +193,7 @@ Mac pulls the hub Mac's dated copies.
 
 ### DS-13: two takers of one stale lock can both win
 
-- Status: `fixed a0a792e3c`, remainder `fixed f3e5f6b39`. The first race test in `shared/node/pidLock.test.ts` failed
+- Status: `fixed a0a792e3c`, remainder `fixed f3e5f6b39`, guard stall `fixed 03be84040`. The first race test in `shared/node/pidLock.test.ts` failed
   first: a hook ran B's whole takeover after A read the dead pid, and both `lock()` calls returned true. a0a792e3c
   renamed the lock aside and linked a fresh one back; the three-taker test (C links a lock the moment A moves the file)
   then failed with two winners. f3e5f6b39 drops the rename: only the taker holding the O_EXCL `<file>.takeover` guard
@@ -204,8 +204,13 @@ Mac pulls the hub Mac's dated copies.
 - Where: `shared/node/pidLock.ts` `lock()`.
 - Reproduce: the two- and three-taker race tests (the `afterRead` hook and a `renameSync`/`unlinkSync` spy).
 - Fix: the takeover guard, above. Under the guard nobody else removes the lock, so the file removed is the one judged
-  stale, and any taker may link a new lock once it is gone: the link decides the single winner. Left: a taker stalled
-  over 5 s inside the guard can lose it to a second guard holder, and both may then remove locks they judged.
+  stale, and any taker may link a new lock once it is gone: the link decides the single winner. A taker stalled over
+  5 s inside the guard (laptop sleep) could lose it to C, then unlink C's fresh lock and take too; 03be84040 makes it
+  recheck, just before the unlink, that the guard still holds its token and the lock its content and inode, and give
+  up otherwise. The test ages A's guard in the `afterRead` hook and runs C's whole `lock()`; it failed first with two
+  winners. `unlock()` now also drops this taker's `held` entry when the lock was taken over (`held` maps the file to
+  the token, so a lock with our pid but another token is judged stale). Left: the recheck and the unlink are still two
+  calls, so a stall in that gap alone could still race; no caller has shown it.
 
 ### DS-14: a holder that outlives the stale age deletes its successor's lock
 

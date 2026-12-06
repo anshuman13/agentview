@@ -139,8 +139,9 @@ one commit with a test, or gets an open reason here.
   lock.
 - DS-12 (new, wrong result) fixed 405bf65ee: a lock file left by a crash is stale after 30 s or when it holds this process's own
   pid, so a pid reused after a reboot no longer blocks every update of that store.
-- DS-13 (new, wrong result) fixed a0a792e3c and f3e5f6b39: only the taker holding a `<file>.takeover` guard removes a
-  stale lock, so two or three processes taking over the same dead lock no longer both hold it.
+- DS-13 (new, wrong result) fixed a0a792e3c, f3e5f6b39 and 03be84040: only the taker holding a `<file>.takeover`
+  guard removes a stale lock, and it rechecks the guard and the lock before the unlink, so two or three processes
+  taking over the same dead lock no longer both hold it, even when one sleeps inside the guard.
 - DS-14 (new, wrong result) fixed 202f535b6: `unlock()` removes the lock only if it still holds this taker's token, so a
   holder that ran past 30 s no longer deletes the lock that replaced its own.
 - DEP-07 (cosmetic) fixed 7974e6bdb: the three `audit-*` helper worktrees removed (54 MB); the live `agent-*` one stays.
