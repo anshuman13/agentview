@@ -145,7 +145,7 @@ export function Assistant() {
     requestAnimationFrame(() => scroller.current?.querySelector(`#tasks-${key}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   };
   return (
-    <div className={`assistant${list === 'tasks' ? ' tasks' : ''}${board ? ' board' : ''}`} ref={root}>
+    <div className={`assistant${list === 'tasks' ? ' tasks' : list === 'today' ? ' home' : ''}${board ? ' board' : ''}`} ref={root}>
       <CodexHead title={heading} onMenu={() => setDrawer('open')}
         search={list === 'tasks' && query != null && <SearchBar query={query} setQuery={setQuery} />}
         action={list === 'tasks' && query == null && !picked && <IconButton icon="add" label="Add task" onClick={() => setAdding(true)} />}

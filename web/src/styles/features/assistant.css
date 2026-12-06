@@ -14,6 +14,11 @@
 .tasks-head [role='heading'] { font-family: var(--font-ui); font-size: var(--text-title); font-weight: 600; letter-spacing: 0; color: var(--fg); }
 .codex-head { position: relative; flex: none; display: flex; align-items: center; gap: var(--space-8); width: 100%; padding: var(--space-16) var(--space-16) var(--space-12); }
 .tasks .codex-head { padding: var(--space-16) var(--tk-pad) var(--space-12); }
+/* Home lines up with Tasks: same side padding and width. */
+.assistant.home { --tk-pad: calc(var(--space-16) * 2); max-width: calc(calc(var(--page-w) - var(--h-nav)) + 2 * var(--tk-pad)); }
+.home .codex-head { padding: var(--space-16) var(--tk-pad) var(--space-12); }
+.home .as-scroll { padding: 0 var(--tk-pad) var(--space-16); }
+.home .as-composer { padding: var(--space-8) var(--tk-pad) var(--space-16); }
 .wk .codex-head { max-width: calc(var(--wk-max) + 2 * var(--wk-pad)); margin: 0 auto; padding: var(--space-16) var(--wk-pad) var(--space-12); }
 .codex-head [role='heading'] { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-ui); font-size: var(--text-title); font-weight: 600; line-height: var(--h-control); color: var(--fg); }
 .codex-head > .muted { flex: none; }
