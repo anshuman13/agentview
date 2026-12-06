@@ -300,6 +300,9 @@ describe('cases shared with the Android app', () => {
     billing: Billing;
     rows: string[];
     titles: { text: string; failed: string; detail: string }[];
+    steps?: unknown[];
+    now?: unknown[];
+    proposed?: unknown[];
     claims?: object[];
     edits?: { add: number; del: number }[];
   }>('work-fold')) {
@@ -310,10 +313,10 @@ describe('cases shared with the Android app', () => {
       expect(rows.flatMap((r) => (r.kind === 'fold' ? [workTitle(r.work, false, c.billing, true)] : []))).toEqual(
         c.titles,
       );
-      if (c.steps) expect(rows.flatMap((r) => (r.kind === 'fold' ? [r.steps] : []))).toEqual(c.steps);
-      if (c.now) expect(rows.flatMap((r) => (r.kind === 'fold' ? [r.now] : []))).toEqual(c.now);
-      if (c.proposed) expect(rows.flatMap((r) => (r.kind === 'fold' ? [r.proposed] : []))).toEqual(c.proposed);
-      if (c.claims) expect(rows.flatMap((r) => (r.kind === 'fold' ? [r.claims] : []))).toEqual(c.claims);
+      if (c.steps) expect(rows.flatMap((r) => (r.kind === 'fold' ? [r.steps] : []))).toEqual(c.steps as never);
+      if (c.now) expect(rows.flatMap((r) => (r.kind === 'fold' ? [r.now] : []))).toEqual(c.now as never);
+      if (c.proposed) expect(rows.flatMap((r) => (r.kind === 'fold' ? [r.proposed] : []))).toEqual(c.proposed as never);
+      if (c.claims) expect(rows.flatMap((r) => (r.kind === 'fold' ? [r.claims] : []))).toEqual(c.claims as never);
       if (c.edits)
         expect(rows.flatMap((r) => (r.kind === 'fold' ? [{ add: r.work.add, del: r.work.del }] : []))).toEqual(c.edits);
     });
@@ -340,7 +343,7 @@ describe('cases shared with the Android app', () => {
         c.result === null
           ? undefined
           : ({ id: 'r', kind: 'tool_result', toolUseId: 'u', text: c.result, isError: false, at: 1 } as never);
-      expect(alarmCard(use, result, c.running)).toEqual(c.expected);
+      expect(alarmCard(use, result, c.running)).toEqual(c.expected as never);
     });
   }
 
@@ -352,11 +355,12 @@ describe('cases shared with the Android app', () => {
     builds: SpawnedBuild[];
     expected: object;
   }>('build-card')) {
-    it(`buildCard: ${c.name}`, () => expect(buildCard(c.input, c.result, c.index, c.builds)).toEqual(c.expected));
+    it(`buildCard: ${c.name}`, () =>
+      expect(buildCard(c.input, c.result, c.index, c.builds)).toEqual(c.expected as never));
   }
 
   for (const c of cases<{ name: string; builds: SpawnedBuild[]; expected: object[] }>('build-rows')) {
-    it(`buildRows: ${c.name}`, () => expect(buildRows(c.builds)).toEqual(c.expected));
+    it(`buildRows: ${c.name}`, () => expect(buildRows(c.builds)).toEqual(c.expected as never));
   }
 
   for (const c of cases<{ name: string; events: ChatEvent[]; expected: string[] }>('remembered')) {
@@ -713,15 +717,16 @@ describe('cases shared with the Android app', () => {
     expected: Record<string, string>;
     toast?: string;
   }>('reopen-patch')) {
-    it(`reopenPatch: ${c.name}`, () => expect(reopenPatch(c.tags, c.status)).toEqual(c.expected));
+    it(`reopenPatch: ${c.name}`, () => expect(reopenPatch(c.tags, c.status)).toEqual(c.expected as never));
     if (c.toast)
-      it(`restoreToast: ${c.name}`, () => expect(restoreToast(reopenPatch(c.tags, c.status).status)).toBe(c.toast));
+      it(`restoreToast: ${c.name}`, () =>
+        expect(restoreToast(reopenPatch(c.tags, c.status).status)).toBe(c.toast as never));
   }
 
   for (const c of cases<{ name: string; tags: string | null; text: string | null; expected: unknown }>(
     'closed-by-codex',
   )) {
-    it(`closedByCodex: ${c.name}`, () => expect(closedByCodex(c.tags, c.text)).toEqual(c.expected));
+    it(`closedByCodex: ${c.name}`, () => expect(closedByCodex(c.tags, c.text)).toEqual(c.expected as never));
   }
   it('closedMeta: Closed by Codex and the reason on a done row, nothing on an open one', () => {
     const row = (status: string, tags: string) =>
@@ -754,7 +759,7 @@ describe('cases shared with the Android app', () => {
     expect(closedMeta(maybe('done'))).toBeNull();
   });
   for (const c of cases<{ name: string; tags: string | null; text: string | null; expected: unknown }>('maybe-done')) {
-    it(`maybeDone: ${c.name}`, () => expect(maybeDone(c.tags, c.text)).toEqual(c.expected));
+    it(`maybeDone: ${c.name}`, () => expect(maybeDone(c.tags, c.text)).toEqual(c.expected as never));
   }
   it('maybeDonePatch sets one Maybe done line and drops it with the tag', () => {
     const set = maybeDonePatch('work', 'Call Ola\n\nMaybe done: old https://a.com/1', {
@@ -766,7 +771,7 @@ describe('cases shared with the Android app', () => {
     expect(maybeDonePatch(set.tags, set.text, null)).toEqual({ tags: 'work', text: 'Call Ola' });
   });
   for (const c of cases<{ name: string; tags: string | null; text: string | null; expected: unknown }>('not-done')) {
-    it(`notDonePatch: ${c.name}`, () => expect(notDonePatch(c.tags, c.text)).toEqual(c.expected));
+    it(`notDonePatch: ${c.name}`, () => expect(notDonePatch(c.tags, c.text)).toEqual(c.expected as never));
   }
 
   for (const c of cases<{
@@ -816,7 +821,7 @@ describe('cases shared with the Android app', () => {
           at: fact.at,
           added_by: fact.added_by,
         },
-      ).toEqual(c.expected);
+      ).toEqual(c.expected as never);
     });
   }
 
@@ -881,7 +886,7 @@ describe('cases shared with the Android app', () => {
     };
     const time = (s: string | null) => (s === null ? null : new Date(s).getTime());
     for (const l of c.lines) expect(cadenceLine(l.cadence, time(l.at), time(l.now) as number), l.name).toBe(l.expected);
-    for (const r of c.reads) expect(cadenceOf(r.text, time(r.at)), r.name).toBe(r.expected);
+    for (const r of c.reads) expect(cadenceOf(r.text, time(r.at)), r.name).toBe(r.expected as never);
     for (const m of c.moves) expect(moveRule(m.text, time(m.from), time(m.to)), m.name).toBe(m.expected);
   });
 
@@ -918,7 +923,10 @@ describe('cases shared with the Android app', () => {
     menu: string[];
   }>('claim-actions')) {
     it(`claimActions: ${c.name}`, () =>
-      expect(claimActions(c.state, c.contested, { stale: c.stale })).toEqual({ buttons: c.buttons, menu: c.menu }));
+      expect(claimActions(c.state, c.contested, { stale: c.stale })).toEqual({
+        buttons: c.buttons,
+        menu: c.menu,
+      } as never));
   }
 
   for (const c of cases<{
@@ -1101,7 +1109,7 @@ describe('cases shared with the Android app', () => {
         c.profile,
         c.preset ? JOB_PRESETS[c.preset] : undefined,
       );
-      expect({ name, schedule, prompt, enabled, profile }).toEqual(c.expected);
+      expect({ name, schedule, prompt, enabled, profile }).toEqual(c.expected as never);
     });
   }
 
@@ -1192,7 +1200,7 @@ describe('cases shared with the Android app', () => {
     };
   };
   for (const c of meetingCases.state)
-    it(`meetingState: ${c.name}`, () => expect(meetingState(meetingOf(c.meeting), NOW)).toBe(c.expected));
+    it(`meetingState: ${c.name}`, () => expect(meetingState(meetingOf(c.meeting), NOW)).toBe(c.expected as never));
   for (const c of cases<{
     name: string;
     state: MeetingState;
@@ -1226,7 +1234,7 @@ describe('cases shared with the Android app', () => {
   }
   for (const c of meetingCases.actionCount)
     it(`actionCount: ${c.name}`, () =>
-      expect(actionCount(c.items.map(itemOf), { profile: 'work', id: 'cal:a' })).toEqual(c.expected));
+      expect(actionCount(c.items.map(itemOf), { profile: 'work', id: 'cal:a' })).toEqual(c.expected as never));
   for (const c of meetingCases.filter.cases) {
     it(`filterMeetings: ${c.name}`, () => {
       const meetings = meetingCases.filter.meetings.map(meetingOf);
@@ -1401,8 +1409,8 @@ describe('cases shared with the Android app', () => {
     const menu = filterCounts(rows, c.filter ?? { show: 'all', where: 'all' }, isHidden);
     const filter = validFilter(c.filter ?? { show: 'all', where: 'all' }, menu);
     it(`mcpList: ${c.name}`, () => expect(mcpList(rows, filter, isHidden).map((r) => r.name)).toEqual(c.expected));
-    if (c.counts) it(`statusCounts: ${c.name}`, () => expect(statusCounts(rows)).toEqual(c.counts));
-    if (c.menu) it(`filterCounts: ${c.name}`, () => expect(menu).toEqual(c.menu));
+    if (c.counts) it(`statusCounts: ${c.name}`, () => expect(statusCounts(rows)).toEqual(c.counts as never));
+    if (c.menu) it(`filterCounts: ${c.name}`, () => expect(menu).toEqual(c.menu as never));
   }
 
   type McpDetailCase = {
@@ -1420,7 +1428,7 @@ describe('cases shared with the Android app', () => {
         : undefined,
     };
     it(`mcpDetailState: ${c.name}`, () =>
-      expect(mcpDetailState(row, { edit: c.canEdit, connectors: c.connectors })).toEqual(c.expected));
+      expect(mcpDetailState(row, { edit: c.canEdit, connectors: c.connectors })).toEqual(c.expected as never));
   }
 
   for (const c of cases<{ name: string; groups: ConnectorGroup[]; expected: object[] }>('connector-rows')) {
@@ -1433,7 +1441,7 @@ describe('cases shared with the Android app', () => {
           type: typeOf(r),
           state: stateOf(r)[1],
         })),
-      ).toEqual(c.expected));
+      ).toEqual(c.expected as never));
   }
 
   type AgendaCase = {
@@ -1497,14 +1505,14 @@ describe('cases shared with the Android app', () => {
   )) {
     it(`splitMarks: ${c.name}`, () => {
       const s = splitMarks(c.text);
-      expect(s).toEqual({ body: c.body, marks: c.marks });
+      expect(s).toEqual({ body: c.body, marks: c.marks } as never);
       expect(s.marks.map((m) => `${markChip(m).kind} ${markChip(m).name}`)).toEqual(c.names);
       expect(joinMarks(s.body, s.marks)).toBe(c.joined);
     });
   }
 
   for (const c of cases<{ name: string; text: string; parts: unknown[] }>('user-parts')) {
-    it(`userParts: ${c.name}`, () => expect(userParts(c.text)).toEqual(c.parts));
+    it(`userParts: ${c.name}`, () => expect(userParts(c.text)).toEqual(c.parts as never));
   }
 
   for (const c of cases<{ name: string; chat: string; sessionId: string | null; expected: string }>('draft-key')) {
@@ -1603,7 +1611,7 @@ describe('cases shared with the Android app', () => {
             nextAt: run.nextAtLocal ? new Date(run.nextAtLocal).getTime() : null,
           },
         }),
-      ).toEqual(c.expected);
+      ).toEqual(c.expected as never);
     });
   }
 
@@ -1650,7 +1658,7 @@ describe('cases shared with the Android app', () => {
           needsYouRows: c.needsYouRows ?? 0,
           replyRows: c.replyRows ?? 0,
         }),
-      ).toEqual(c.expected);
+      ).toEqual(c.expected as never);
     });
   }
 
@@ -1729,7 +1737,8 @@ describe('cases shared with the Android app', () => {
   for (const c of cases<{ name: string; picks: Record<string, string>; chat: string; fallback: string; view: string }>(
     'transcript-view-chat',
   )) {
-    it(`chatTranscriptView: ${c.name}`, () => expect(chatTranscriptView(c.picks, c.chat, c.fallback)).toBe(c.view));
+    it(`chatTranscriptView: ${c.name}`, () =>
+      expect(chatTranscriptView(c.picks, c.chat, c.fallback)).toBe(c.view as never));
   }
 
   for (const c of cases<{ name: string; lang: string; run: boolean }>('run-in-terminal')) {
@@ -1986,7 +1995,7 @@ describe('cases shared with the Android app', () => {
           filters: v.filters,
           filter: v.filter,
           sections: v.sections.map((s) => ({ title: s.title, claims: s.claims.map((f) => f.id) })),
-        }).toEqual(c.expected);
+        }).toEqual(c.expected as never);
       }
       if (c.decide) {
         const { action, ids, reason, now } = c.decide;
@@ -1996,7 +2005,7 @@ describe('cases shared with the Android app', () => {
             ? approveAllChanges(list, pages, facts, now)
             : rejectChanges(list, pages, facts, reason, now);
         expect(changes.map((x) => ({ table: x.table, id: x.row.id, patch: x.patch, undo: x.undo }))).toEqual(
-          c.changes!,
+          c.changes as never,
         );
       }
     });
@@ -2048,7 +2057,7 @@ describe('cases shared with the Android app', () => {
     it(`startTexts: ${c.name}`, () => {
       const m = START_MODES.find((x) => x.label === c.start)!;
       expect(m.mode).toBe(c.mode);
-      expect(startTexts(m, c.text)).toEqual({ draft: c.draft, first: c.first });
+      expect(startTexts(m, c.text)).toEqual({ draft: c.draft, first: c.first } as never);
     });
   }
 
@@ -2178,7 +2187,7 @@ describe('cases shared with the Android app', () => {
     it(`notesTemplateChips: ${c.name}`, () =>
       expect(
         notesTemplateChips({ profile: c.profile, title: c.title, id: c.id } as unknown as Meeting, c.picks),
-      ).toEqual(c.expected));
+      ).toEqual(c.expected as never));
 
   const summary = JSON.parse(
     readFileSync(new URL('../../shared/fixtures/summary-template.json', import.meta.url), 'utf8'),

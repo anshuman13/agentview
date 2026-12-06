@@ -99,9 +99,11 @@ describe('server of another version', () => {
     expect(reload).toHaveBeenCalledTimes(1);
     initFrom('theirs');
     expect(reload).toHaveBeenCalledTimes(1);
-    expect(getState().events.at(-1)?.text).toContain('another AgentView version');
+    expect((getState().events.at(-1) as { text?: string } | undefined)?.text).toContain('another AgentView version');
     initFrom('mine');
-    expect(getState().events.at(-1)?.text ?? '').not.toContain('another AgentView version');
+    expect((getState().events.at(-1) as { text?: string } | undefined)?.text ?? '').not.toContain(
+      'another AgentView version',
+    );
     for (const k of ['location', 'sessionStorage', '__PROTOCOL__']) delete (globalThis as Record<string, unknown>)[k];
   });
 });

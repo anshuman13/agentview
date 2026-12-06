@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { activeOf, type Editor } from './workbenchLogic';
 
 describe('activeOf', () => {
-  const cases: [Editor, boolean, string | null, string][] = [
+  const cases: [Editor, boolean, string | null, ReturnType<typeof activeOf>][] = [
     ['assistant', true, null, 'assistant'],
     ['browser', true, 'a.ts', 'offline'],
     ['file', true, 'a.ts', 'offline'],

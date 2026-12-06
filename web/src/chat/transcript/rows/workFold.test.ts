@@ -7,7 +7,13 @@ import type { ChatEvent } from '../../../../../shared/protocol';
 let n = 0;
 const at = () => (n += 1000);
 const user = (text: string): ChatEvent => ({ id: `u${at()}`, kind: 'user', text, at: n });
-const say = (text: string): ChatEvent => ({ id: `a${at()}`, kind: 'assistant', text, streaming: false, at: n });
+const say = (text: string): Extract<ChatEvent, { kind: 'assistant' }> => ({
+  id: `a${at()}`,
+  kind: 'assistant',
+  text,
+  streaming: false,
+  at: n,
+});
 const tool = (name: string, input: Record<string, unknown> = {}): ChatEvent => ({
   id: `t${at()}`,
   kind: 'tool_use',
@@ -34,7 +40,7 @@ const done = (usd: number): ChatEvent => ({
 });
 const fold = (events: ChatEvent[]): FoldRow[] => foldTurns(buildTranscript(events), events);
 const kinds = (rows: FoldRow[]) => rows.map((r) => (r.kind === 'fold' ? 'fold' : r.it.kind));
-const work = { tools: 12, files: 3, agents: 1, failed: 0, ms: 120_000, cost: 0.4 };
+const work = { tools: 12, files: 3, agents: 1, failed: 0, ms: 120_000, cost: 0.4, add: 0, del: 0 };
 
 describe('workTitle', () => {
   it('lists tools, files, agents, duration and cost', () => {

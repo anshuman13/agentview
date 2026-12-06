@@ -102,7 +102,9 @@ describe('page smoke', () => {
 
   it('the goal field shows the profile chips under All and hides at the goal limit', () => {
     const state = (goals: unknown[], pick?: () => void) =>
-      ({ goals, profile: 'work', pick, text: '', setText: () => {}, add: async () => {} }) as never;
+      ({ goals, profile: 'work', pick, text: '', setText: () => {}, add: async () => {} }) as Parameters<
+        typeof GoalField
+      >[0];
     const open = renderToStaticMarkup(<GoalField {...state([], () => {})} />);
     expect(open).toContain('Add a goal for this week');
     expect(open).toContain('Personal');

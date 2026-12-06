@@ -41,7 +41,7 @@ describe('hidden count', () => {
 describe('hitBeforeLoaded', () => {
   const events: ChatEvent[] = [
     { id: 'u1', kind: 'user', text: 'phone install', at: 100 },
-    { id: 'a1', kind: 'assistant', text: 'done', at: 110 },
+    { id: 'a1', kind: 'assistant', text: 'done', streaming: false, at: 110 },
   ];
   it('is before the loaded events when older than the first one', () => {
     expect(hitBeforeLoaded(events, 'phone', 50)).toBe(true);

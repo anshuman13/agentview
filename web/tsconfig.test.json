@@ -1,4 +1,5 @@
 {
   "extends": "./tsconfig.json",
-  "exclude": ["src/design/storyMocks.ts"]
+  "compilerOptions": { "types": ["node", "bun"] },
+  "exclude": ["src/design/storyMocks.ts", "../shared/**/*.test.ts", "../shared/node"]
 }

@@ -37,7 +37,7 @@ const result = (toolUseId: string, text = 'ok', isError = false): ChatEvent => (
   at: n,
 });
 const say = (text: string): ChatEvent => ({ id: `a${at()}`, kind: 'assistant', text, streaming: false, at: n });
-const user = (text: string): ChatEvent => ({ id: `u${at()}`, kind: 'user', text, at: n });
+const user = (text: string): Extract<ChatEvent, { kind: 'user' }> => ({ id: `u${at()}`, kind: 'user', text, at: n });
 const edit = (file: string, oldText: string, newText: string) =>
   tool('Edit', { file_path: file, old_string: oldText, new_string: newText });
 const cwd = '/w/app';

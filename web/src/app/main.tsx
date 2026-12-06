@@ -60,8 +60,8 @@ if (import.meta.hot) {
   log('load');
   Object.assign(window, { avlog: log });
   document.addEventListener('visibilitychange', () => log(document.visibilityState));
-  addEventListener('pagehide', (e) => log(`pagehide persisted=${e.persisted}`));
-  addEventListener('pageshow', (e) => e.persisted && log('pageshow bfcache'));
+  addEventListener('pagehide', (e: PageTransitionEvent) => log(`pagehide persisted=${e.persisted}`));
+  addEventListener('pageshow', (e: PageTransitionEvent) => e.persisted && log('pageshow bfcache'));
   import.meta.hot.on('vite:beforeFullReload', () => log('vite full-reload'));
   import.meta.hot.on('vite:ws:disconnect', () => log('vite ws lost'));
 }

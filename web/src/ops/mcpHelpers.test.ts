@@ -160,7 +160,7 @@ describe('moreMcpCounts', () => {
 
 describe('toolGroups', () => {
   it('splits read-only tools out like Claude, else keeps one list', () => {
-    const a = { name: 'a' },
+    const a: { name: string; readOnly?: boolean } = { name: 'a' },
       b = { name: 'b', readOnly: true };
     expect(toolGroups([a, b])).toEqual([
       ['Interactive tools', [a]],
