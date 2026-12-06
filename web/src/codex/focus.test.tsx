@@ -13,7 +13,11 @@ vi.mock('react', () => ({
   ...react,
   useSyncExternalStore: (subscribe: never, get: () => unknown) => react.useSyncExternalStore(subscribe, get, get),
 }));
-vi.mock('./data', () => ({ ...data, useAssistantTable: () => items }));
+vi.mock('./data', () => ({
+  ...data,
+  useAssistantTable: () => items,
+  assistantStore: () => ({ snapshot: () => ({ phase: 'locked' }) }),
+}));
 vi.mock('../app/api', () => ({
   ...api,
   fetchJson: (_url: string, init?: RequestInit) => {
@@ -52,7 +56,6 @@ describe('focus timer', () => {
     expect(html).toContain('Draft the Q3 memo');
     expect(html).not.toContain('Untitled');
     expect(html).toContain('/ 30m');
-    localStorage.removeItem('codex-focus');
     startFocus(row, 25);
     expect(pushes.at(-1)).toMatchObject({ title: 'Draft the Q3 memo ~30m' });
   });

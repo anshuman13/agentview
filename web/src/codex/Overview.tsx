@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSyncGate, useAssistantData, useAssistantStore } from './data';
 import { atTime } from './data/tasks/engine';
 import { ignoredToday } from './data/tasks/review';
@@ -26,24 +26,17 @@ import { CalendarSyncNotice } from './overview/CalendarSyncNotice';
 import { MorningCard } from './overview/MorningCard';
 import { IdeasBlock, ideasShown } from './overview/IdeasBlock';
 import { meetingTitle } from '../../../shared/util';
+import { createStore } from '../ui/hooks/createStore';
 
 export { Review } from './overview/Review';
 
 type Split = ReturnType<typeof useSplit>;
 
-// Now first: Up next with what needs me (more in a sheet) then the next meeting or task, what runs and what is left today; the morning brief folds below.
-const onResize = (cb: () => void) => {
-  addEventListener('resize', cb);
-  return () => removeEventListener('resize', cb);
-};
-const width = () => (typeof innerWidth === 'number' ? innerWidth : 1280);
-const useNeedsCap = () =>
-  useSyncExternalStore(
-    onResize,
-    () => needsCap(width()),
-    () => needsCap(1280),
-  );
+const width = createStore(typeof innerWidth === 'number' ? innerWidth : 1280);
+globalThis.addEventListener?.('resize', () => width.set(innerWidth));
+const useNeedsCap = () => width.use(needsCap);
 
+// Now first: Up next with what needs me (more in a sheet) then the next meeting or task, what runs and what is left today; the morning brief folds below.
 export function Overview({
   s,
   dueToday,

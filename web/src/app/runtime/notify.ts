@@ -1,13 +1,13 @@
-import { useSyncExternalStore } from 'react';
 import { readText, saveText } from '../../ui/util';
+import { createStore } from '../../ui/hooks/createStore';
 
 const KEY = 'agentview.notify';
 export const canNotify = typeof Notification !== 'undefined';
-const subs = new Set<() => void>();
 let on = readText(KEY) !== 'off';
 
-const changed = () => subs.forEach((f) => f());
 const active = () => on && canNotify && Notification.permission === 'granted';
+const state = createStore(active());
+const changed = () => state.set(active());
 
 function ask() {
   if (on && canNotify && Notification.permission === 'default')
@@ -25,7 +25,7 @@ export function toggleNotify() {
   changed();
 }
 
-export const useNotify = () => useSyncExternalStore((f) => (subs.add(f), () => subs.delete(f)), active);
+export const useNotify = () => state.use();
 
 export function notify(title: string, body: string, onClick: () => void) {
   if (!active() || document.visibilityState === 'visible') return;

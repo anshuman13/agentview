@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useState } from 'react';
 import { assistantStore, useAssistantTable } from './data';
 import type { ItemRow, Profile } from './data/sync';
 import { estimateMin, focusTitle, minutesText } from './data/tasks/plan';
@@ -6,7 +6,8 @@ import { appendSession } from './data/tasks/timeLog';
 import { apiUrl, fetchJson } from '../app/api';
 import { Icon } from '../ui/Icon';
 import { cssVars, Button, toast } from '../ui';
-import { readText, save, saveText, stored } from '../ui/util';
+import { save, saveText, stored } from '../ui/util';
+import { createStore } from '../ui/hooks/createStore';
 
 import { shownTitle, UNTITLED } from '../../../shared/util';
 
@@ -14,29 +15,20 @@ import { shownTitle, UNTITLED } from '../../../shared/util';
 type Focus = { profile: Profile; id: string; title: string | null; start: number; end?: number };
 const LENGTH = 25;
 const KEY = 'codex-focus';
-const subs = new Set<() => void>();
-let cached: { raw: string | null; value: Focus | null } = { raw: null, value: null };
+const store = createStore<Focus | null>(stored<Focus | null>(KEY, null));
+globalThis.addEventListener?.(
+  'storage',
+  (e: StorageEvent) => e.key === KEY && store.set(stored<Focus | null>(KEY, null)),
+);
 
-const read = () => {
-  const raw = readText(KEY);
-  if (raw !== cached.raw) cached = { raw, value: stored<Focus | null>(KEY, null) };
-  return cached.value;
-};
+const read = store.get;
 const write = (f: Focus | null) => {
   if (f) save(KEY, f);
   else saveText(KEY, null);
-  subs.forEach((s) => s());
-};
-const subscribe = (f: () => void) => {
-  subs.add(f);
-  window.addEventListener('storage', f);
-  return () => {
-    subs.delete(f);
-    window.removeEventListener('storage', f);
-  };
+  store.set(f);
 };
 
-export const useFocus = () => useSyncExternalStore(subscribe, read);
+export const useFocus = () => store.use();
 export const isFocused = (f: Focus | null, r: ItemRow) => f?.profile === r.profile && f.id === r.id;
 
 // The server sends one push when a timed focus ends. Offline, the timer still works without it.

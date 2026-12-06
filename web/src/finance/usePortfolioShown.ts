@@ -1,24 +1,16 @@
-import { useSyncExternalStore } from 'react';
 import { PORTFOLIO_PREF, portfolioShown } from '../../../shared/finance/world';
 import { readText, saveText } from '../ui/util';
+import { createStore } from '../ui/hooks/createStore';
 
 // The per-device hide switch for everything personal on Finance; a new browser starts hidden.
-const listeners = new Set<() => void>();
+const shown = createStore(portfolioShown(readText(PORTFOLIO_PREF)));
+globalThis.addEventListener?.('storage', () => shown.set(portfolioShown(readText(PORTFOLIO_PREF))));
 
-export const isPortfolioShown = () => portfolioShown(readText(PORTFOLIO_PREF));
+export const isPortfolioShown = shown.get;
 
 export function setPortfolioShown(on: boolean) {
   saveText(PORTFOLIO_PREF, on ? 'shown' : null);
-  listeners.forEach((l) => l());
+  shown.set(on);
 }
 
-const subscribe = (l: () => void) => {
-  listeners.add(l);
-  addEventListener('storage', l);
-  return () => {
-    listeners.delete(l);
-    removeEventListener('storage', l);
-  };
-};
-
-export const usePortfolioShown = () => useSyncExternalStore(subscribe, isPortfolioShown);
+export const usePortfolioShown = () => shown.use();
