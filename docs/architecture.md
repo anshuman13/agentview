@@ -126,7 +126,9 @@ longer reach the app, and `generateTokens` regenerates `Tokens.kt` from that fil
   `sessions/sessionApi.ts`, `sessions/folders.ts`) built on `fetchJson` or `apiUrl`/`api()` from `app/api.ts`. A new call
   goes in the API file of its feature.
 - Files by role: `Foo.tsx` renders, `useFoo.ts` holds its state and effects, `fooLogic.ts` (Android `FooLogic.kt`) holds
-  pure logic with its tests. Folders are features (`chat`, `sessions`, `workspace`, `ops`, `codex`), not kinds of file.
+  pure logic with its tests. Folders are features (`chat`, `sessions`, `workspace`, `ops`, `codex`), then sub-features,
+  not kinds of file. A folder over 25 non-test source files splits by sub-feature, not by kind of file;
+  `shared/folderSize.test.ts` fails otherwise (its allowlist holds the folders not yet split).
 - Logic that web and Android both carry (prompts, parsers, queue order, labels) changes on both sides in the same commit.
   Where a `shared/fixtures/*.json` case list exists, both test suites run it; add a case there when you change that logic.
 - UI comes from the design system ([design-system.md](design-system.md)): web features import components only from
