@@ -1,5 +1,5 @@
 // Design system enforcement: features build UI from `ui` components (ListRow, Button, IconButton, SectionHeader) and
-// the design language tokens (docs/design-system.md). The baseline is empty; violations sit in enforce.baseline.json
+// the design language tokens (docs/design-system.md). Violations sit in enforce.baseline.json
 // (file -> rule -> count) only while a migration is under way. The test fails when a count rises,
 // a new file or rule appears, or a count falls without the baseline being lowered, so the baseline only shrinks.
 // After a migration, lower the numbers by hand or run `ENFORCE_SHRINK=1 bun test src/ui/enforce.test.ts` in web/,
@@ -31,6 +31,7 @@ export const RULES = [
   'css-z', // numeric z-index: use --z-*
   'css-part-padding', // horizontal padding on a ListRow, SectionHeader or SegmentedControl: they apply --pane-inset
   'css-opacity', // a raw opacity on a disabled state: use var(--disabled)
+  'ad-hoc-header', // a feature class ending in -head, -header or -title: use PageHeader or SectionHeader
 ] as const;
 
 const walk = (dir: string, keep: (name: string) => boolean, skipDir = (_: string) => false): string[] =>
@@ -69,7 +70,10 @@ export function scanTsx(code: string, name = 'x.tsx'): Record<string, number> {
       if (tag === 'button') add('raw-button');
       for (const a of node.attributes.properties) {
         if (!ts.isJsxAttribute(a) || a.name.getText(sf) !== 'className' || !a.initializer) continue;
-        for (const lit of literals(a.initializer)) for (const _ of lit.matchAll(OLD_CLASS)) add('old-class');
+        for (const lit of literals(a.initializer)) {
+          for (const _ of lit.matchAll(OLD_CLASS)) add('old-class');
+          for (const c of lit.split(/\s+/)) if (/^[a-z][\w-]*-(?:head|header|title)$/.test(c)) add('ad-hoc-header');
+        }
       }
       if (tag === 'input' || tag === 'select' || tag === 'textarea' || tag === 'kbd') add('raw-input');
       for (const a of node.attributes.properties) {
@@ -239,9 +243,10 @@ it('uses Button, not hand-made link or wk-act buttons, anywhere outside ui/', ()
 
 it('every rule id fires on a sample', () => {
   const tsx = scanTsx(
-    `const A = () => <div role="dialog" title="x" style={{ color: 'red' }} className="ui-row lr"><button className={cx('btn', on && 'icon-btn-sm')} /><input /><select /><textarea /><kbd>K</kbd><Foo title="ok" role="tab" style={s} className={"bt " + x} /></div>;`,
+    `const A = () => <div role="dialog" title="x" style={{ color: 'red' }} className="ui-row lr x-head"><button className={cx('btn', on && 'icon-btn-sm')} /><input /><select /><textarea /><kbd>K</kbd><Foo title="ok" role="tab" style={s} className={"bt " + x} /></div>;`,
   );
   expect(tsx).toEqual({
+    'ad-hoc-header': 1,
     'aria-role': 2,
     'inline-style': 1,
     'old-class': 3,

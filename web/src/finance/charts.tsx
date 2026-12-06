@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import type { Share } from '../../../shared/finance/finance';
 import { treemap, type Rect } from '../../../shared/finance/world';
 import { cx } from '../ui/util';
-import { cssVars, Pressable, Tooltip } from '../ui';
+import { EmptyState, cssVars, Pressable, Tooltip } from '../ui';
 
 export const chartColor = (i: number) => (i < 6 ? `var(--chart-${i + 1})` : 'var(--fg-muted)');
 
@@ -89,7 +89,7 @@ export function LineChart({
   const [hover, setHover] = useState<string | null>(null);
   const shown = series.filter((s) => s.points.length);
   const { days, lo, hi, x, y } = linePlot(shown, baseline, log);
-  if (!days.length) return <div className="fn-note fn-empty">No values in this range</div>;
+  if (!days.length) return <EmptyState look="line" title="No values in this range" />;
   const named = shown.filter((s) => s.label);
   const legend = named.length > 3;
   const first = shown[0].points;
@@ -179,7 +179,7 @@ export function LineChart({
 export type BarRow = { key: string; label: string; value: number };
 
 export function BarChart({ rows, format, label }: { rows: BarRow[]; format: (n: number) => string; label: string }) {
-  if (!rows.length) return <div className="fn-note fn-empty">Nothing to show</div>;
+  if (!rows.length) return <EmptyState look="line" title="Nothing to show" />;
   const lo = Math.min(0, ...rows.map((r) => r.value)),
     hi = Math.max(0, ...rows.map((r) => r.value)),
     span = hi - lo || 1;
@@ -223,7 +223,7 @@ export function PairBars({
   format: (n: number) => string;
   label: string;
 }) {
-  if (!rows.length) return <div className="fn-note fn-empty">Nothing to show</div>;
+  if (!rows.length) return <EmptyState look="line" title="Nothing to show" />;
   const hi = Math.max(0, ...rows.flatMap((r) => r.values.map((v) => v ?? 0))) || 1;
   const text = (v: number | null) => (v === null ? '-' : format(v));
   return (
@@ -330,7 +330,7 @@ export function CurveChart({
   label: string;
 }) {
   const all = points.flatMap((p) => p.values).filter((v): v is number => v !== null);
-  if (!all.length) return <div className="fn-note fn-empty">No values yet</div>;
+  if (!all.length) return <EmptyState look="line" title="No values yet" />;
   const lo = Math.min(...all),
     hi = Math.max(...all),
     span = hi - lo || 1;

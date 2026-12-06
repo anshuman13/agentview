@@ -313,7 +313,7 @@
 .csv-sort {
   color: var(--accent);
 }
-.cd-empty img {
+.cd-image img {
   max-width: 100%;
   max-height: 100%;
 }

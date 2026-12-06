@@ -9,7 +9,7 @@ import {
 } from '../../../shared/finance/market';
 
 import { loadErrorText } from '../../../shared/chat/loadError';
-import { Button, IconButton, Pressable, SectionHeader, toast } from '../ui';
+import { EmptyState, Button, IconButton, Pressable, SectionHeader, toast } from '../ui';
 import { cx } from '../ui/util';
 import { Sparkline } from './charts';
 import { removeWatch, type MarketPage } from './marketApi';
@@ -188,10 +188,10 @@ export function WatchlistScreen({
             onOpen={onOpen}
           />
         ) : (
-          <div className="fn-note fn-empty">No symbols on the watchlist</div>
+          <EmptyState look="line" title="No symbols on the watchlist" />
         )
       ) : (
-        <div className="fn-note fn-empty">Loading watchlist</div>
+        <EmptyState look="line" title="Loading watchlist" />
       )}
     </div>
   );

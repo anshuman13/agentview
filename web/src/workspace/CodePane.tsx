@@ -286,7 +286,7 @@ export function CodePane() {
         />
       )}
       {file?.image && (
-        <div className="cd-empty">
+        <div className="cd-image">
           <img src={imageUrl(file.path, readChat)} alt={file.path} />
         </div>
       )}

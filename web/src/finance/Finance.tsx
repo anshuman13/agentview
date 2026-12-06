@@ -317,7 +317,7 @@ function Holdings({ data, onOpen }: { data: FinanceData; onOpen: (symbol: string
           </table>
         </div>
       ) : (
-        <div className="fn-note fn-empty">No holdings</div>
+        <EmptyState look="line" title="No holdings" />
       )}
     </div>
   );
@@ -438,7 +438,7 @@ function Transactions({ data }: { data: FinanceData }) {
           )}
         </div>
       ) : (
-        <div className="fn-note fn-empty">{data.txns.length ? 'No transactions match' : 'No transactions'}</div>
+        <EmptyState look="line" title={data.txns.length ? 'No transactions match' : 'No transactions'} />
       )}
     </div>
   );

@@ -1,7 +1,7 @@
 import type { FinanceData } from '../../../shared/finance/finance';
 import { priceSeries } from '../../../shared/finance/market';
 import { detailPage, instrumentNumbers } from '../../../shared/finance/world';
-import { Button, IconButton, Loading, SectionHeader } from '../ui';
+import { EmptyState, Button, IconButton, Loading, SectionHeader } from '../ui';
 import { cx } from '../ui/util';
 import { LineChart, chartColor } from './charts';
 import { pct } from './financeLogic';
@@ -61,13 +61,16 @@ function InstrumentScreen({
     return (
       <div className="fn-stock">
         {top}
-        <div className="fn-note fn-empty">
-          {page.status === 'unavailable'
-            ? `No data from IB${page.reason ? ` (${page.reason})` : ''}`
-            : page.loading
-              ? 'Loading history'
-              : 'Not synced yet'}
-        </div>
+        <EmptyState
+          look="line"
+          title={
+            page.status === 'unavailable'
+              ? `No data from IB${page.reason ? ` (${page.reason})` : ''}`
+              : page.loading
+                ? 'Loading history'
+                : 'Not synced yet'
+          }
+        />
       </div>
     );
   const n = instrumentNumbers(page, Date.now());
@@ -106,9 +109,10 @@ function InstrumentScreen({
               label={`${title} closes, ${range}${log ? ', log scale' : ''}`}
             />
           ) : (
-            <div className="fn-note fn-empty">
-              {page.loading ? <Loading text="Loading history" /> : 'No closes stored yet'}
-            </div>
+            <EmptyState
+              look="line"
+              title={page.loading ? <Loading text="Loading history" /> : 'No closes stored yet'}
+            />
           )}
           {n.historyFrom && <span className="fn-note">History from {longDay(n.historyFrom)}</span>}
         </figure>
@@ -184,7 +188,7 @@ export function DetailScreen({
     return (
       <div className="fn-stock">
         <Top title={symbol} onBack={onBack} />
-        <div className="fn-note fn-empty">Loading {symbol}</div>
+        <EmptyState look="line" title={`Loading ${symbol}`} />
       </div>
     );
   return <InstrumentScreen page={inst.data} market={market} onBack={onBack} />;

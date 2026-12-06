@@ -647,13 +647,14 @@ The Wiki page keeps 16dp side margins and 16dp above the title. In the hero, tit
 
 ## Enforcement
 
-Three web tests and one Android test hold the line. Each baseline is empty, so any new violation fails.
-- `web/src/ui/enforce.test.ts` (baseline `ui/enforce.baseline.json`, `{}`), outside `web/src/ui`: `raw-button`
-  (`<button>`), `raw-input` (`<input>`, `<select>`, `<textarea>`), `inline-style` (a `style={{…}}` literal; runtime
+Three web tests and one Android test hold the line. A baseline only shrinks, so any new violation fails.
+- `web/src/ui/enforce.test.ts` (baseline `ui/enforce.baseline.json`), outside `web/src/ui`: `raw-button`
+  (`<button>`), `raw-input` (`<input>`, `<select>`, `<textarea>`, `<kbd>`), `ad-hoc-header` (a class ending in
+  `-head`, `-header` or `-title`; use PageHeader or SectionHeader; the baseline holds the count after the Pane move), `inline-style` (a `style={{…}}` literal; runtime
   values go through `cssVars`), `title-attr` (`title=` on an intrinsic element; use Tooltip), `aria-role` (a literal
   `dialog`, `tab`, `listbox` or `menu` role), `old-class` (a deleted component class such as `.btn`, `.icon-btn`,
   `.chip-btn`, `ui-row` or `ui-card`). In `styles/features/*.css`: `css-px` (px other than `1px`), `css-radius`,
-  `css-shadow`, `css-colour`, `css-duration`, `css-z`, `css-old-class` and `css-old-token` (a deleted token such as
+  `css-shadow`, `css-colour`, `css-duration`, `css-z`, `css-part-padding`, `css-opacity`, `css-old-class` and `css-old-token` (a deleted token such as
   `--sp-*`, `--fs-*`, `--radius*`, `--bg` or `--dur*`). `ENFORCE_SHRINK=1` lowers a baseline after a fix.
 - `web/src/ui/index.test.ts`: a file outside `ui/` that imports `ui/<File>` for a name the index exports fails.
 - `web/src/styles/typeLadder.test.ts`, `contrast.test.ts`, `tokens.test.ts`, `desktopOnly.test.ts` (no phone media

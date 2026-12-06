@@ -18,7 +18,7 @@ import {
   type StockRange,
 } from '../../../shared/finance/market';
 import { ask } from '../codex/data/ask/ask';
-import { Button, IconButton, Loading, Pressable, SectionHeader, toast, SegmentedControl } from '../ui';
+import { EmptyState, Button, IconButton, Loading, Pressable, SectionHeader, toast, SegmentedControl } from '../ui';
 import { cx } from '../ui/util';
 import { LineChart, chartColor } from './charts';
 import { addWatch, refreshOptions } from './marketApi';
@@ -301,7 +301,7 @@ export function StockScreen({
     return (
       <div className="fn-stock">
         {top}
-        <div className="fn-note fn-empty">Loading {symbol}</div>
+        <EmptyState look="line" title={`Loading ${symbol}`} />
       </div>
     );
   const { entry, quote, bars, earnings } = stock.data;
@@ -348,9 +348,7 @@ export function StockScreen({
               label={`${symbol} closes, ${range}${log ? ', log scale' : ''}`}
             />
           ) : (
-            <div className="fn-note fn-empty">
-              <Loading text="Loading prices" />
-            </div>
+            <EmptyState look="line" title={<Loading text="Loading prices" />} />
           )}
           {gap && <TradeGapNote day={gap} onUpload={onUpload} />}
         </figure>

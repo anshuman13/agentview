@@ -354,10 +354,6 @@
   stroke-linecap: round;
   vector-effect: non-scaling-stroke;
 }
-.fn-empty {
-  position: relative;
-  padding: var(--space-8) 0;
-}
 .fn-table-wrap {
   overflow-x: auto;
 }

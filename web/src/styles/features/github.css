@@ -184,14 +184,6 @@
   padding-bottom: var(--space-8);
   outline: none;
 }
-.gh-empty {
-  margin: 0;
-  padding: 0 var(--space-8) 0 calc(var(--space-8) * 3);
-  height: var(--h-nav);
-  line-height: var(--h-nav);
-  color: var(--fg-muted);
-  font-size: var(--text-small);
-}
 .gh-draft {
   color: var(--fg-muted);
   font-size: var(--text-small);

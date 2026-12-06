@@ -258,7 +258,7 @@ export function BrowserPane({ onEmpty }: { onEmpty?: () => void }) {
         />
         {marking && hasFrame && <Markup img={img} onClose={() => setMarkingNow(false)} />}
         {!hasFrame && (
-          <div className="browser-empty">
+          <div className="browser-idle">
             <EmptyState
               look="line"
               title={
@@ -308,7 +308,7 @@ function Connect({ state, onSetup }: { state: ChromeState; onSetup: () => void }
     return (
       <div className="browser-pane">
         <LoadingBar label="Connecting to Chrome" />
-        <div className="browser-empty">
+        <div className="browser-idle">
           <EmptyState
             look="line"
             title={
@@ -324,7 +324,7 @@ function Connect({ state, onSetup }: { state: ChromeState; onSetup: () => void }
   const fda = state.reason === 'nofda';
   return (
     <div className="browser-pane">
-      <div className="browser-empty">
+      <div className="browser-idle">
         <EmptyState
           look="line"
           title={

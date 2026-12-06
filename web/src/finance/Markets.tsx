@@ -10,7 +10,7 @@ import {
   type WorldView,
 } from '../../../shared/finance/world';
 import { Icon } from '../ui/Icon';
-import { Pressable, SectionHeader, Tooltip } from '../ui';
+import { EmptyState, Pressable, SectionHeader, Tooltip } from '../ui';
 import { cx } from '../ui/util';
 import { HeatLegend, Sparkline, Treemap, type HeatTile } from './charts';
 import { pct } from './financeLogic';
@@ -286,7 +286,7 @@ export function CompaniesSection({
               onOpen={onOpen}
             />
           ) : (
-            <div className="fn-note fn-empty">No market caps yet</div>
+            <EmptyState look="line" title="No market caps yet" />
           )}
           <span className="fn-note">
             Size: shares outstanding as of {shortDate(section.sharesAsOf)}

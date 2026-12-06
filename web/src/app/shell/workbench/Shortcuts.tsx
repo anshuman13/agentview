@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { embedded } from '../../store';
-import { Kbd, Overlay, TextField } from '../../../ui';
+import { EmptyState, Kbd, Overlay, TextField } from '../../../ui';
 import { keyText, MAC } from './keys';
 import '../../../styles/features/palette.css';
 
@@ -151,7 +151,7 @@ function ShortcutsOverlay({
         />
       </div>
       <div className="shortcuts-list">
-        {!groups.length && <p className="palette-empty">No shortcuts match</p>}
+        {!groups.length && <EmptyState look="line" title="No shortcuts match" />}
         {groups.map((g) => (
           <section key={g.group}>
             <h3>{g.group}</h3>

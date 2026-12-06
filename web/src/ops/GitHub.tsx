@@ -54,7 +54,7 @@ function PrGroup({
         (prs.length ? (
           prs.map((p) => <PrRow key={p.number} pr={p} onOpen={() => onOpen(p)} />)
         ) : (
-          <p className="gh-empty">{empty}</p>
+          <EmptyState look="line" title={empty} />
         ))}
     </section>
   );

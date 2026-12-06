@@ -61,7 +61,7 @@
   overflow: hidden;
   background: var(--surf-panel);
 }
-.browser-empty {
+.browser-idle {
   align-self: stretch;
   flex: 1;
   display: flex;

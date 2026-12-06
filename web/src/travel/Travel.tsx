@@ -762,10 +762,10 @@ export function Travel({ shown }: { shown: boolean }) {
       {list}
     </>
   ) : data ? (
-    <div className="tv-empty">
+    <div className="tv-start">
       {cap.inputs}
       <EmptyState look="line" title="No trips yet. Add one, or start with a receipt" />
-      <span className="tv-empty-actions">
+      <span className="tv-start-actions">
         <Button small icon="add" onClick={() => setAdding(true)}>
           New trip
         </Button>

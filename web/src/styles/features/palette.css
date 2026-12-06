@@ -169,11 +169,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.palette-empty {
-  padding: var(--space-4) var(--space-12) var(--space-8);
-  color: var(--fg-muted);
-}
-
 .switcher li .fs-name {
   flex: 0 1 auto;
   min-width: 0;
