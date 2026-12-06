@@ -13,8 +13,9 @@ own (DS-11). DS-10 (a failed transcripts tarball not retried that day) is fixed 
 
 ## Behaviour
 
-- Each shared JSON store has one writer at a time across processes: an `O_EXCL` lock file next to the store, taken in
-  `jsonFile.update`, with a stale lock timeout.
+- Each shared JSON store has one writer at a time across processes: a lock file next to the store, taken in
+  `jsonFile.update` and `clear`, stale when its pid is dead, waited on up to 5 s (DS-04, done; the test runs two
+  module instances in one process, not two processes).
 - `limits.json` marks go through the same locked update. The per-process copy now holds only marks whose write failed,
   and each write changes one key (PROV-06, 6ed1362d2); the lock is what remains.
 - A deleted Codex chat goes to the bin like a Claude chat and is archived when it expires; a failed archive keeps the

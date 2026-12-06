@@ -46,6 +46,20 @@ describe('jsonFile', () => {
     expect(JSON.parse(await readFile(file, 'utf8')).sort()).toEqual(['a', 'b']);
   });
 
+  it('keeps every key when two loaded copies update one file', async () => {
+    // A second module instance stands in for the other process (API server and agent host).
+    const other = (await import('./json.js?other' as string)) as typeof import('./json.js');
+    const a = jsonFile<Record<string, number>>(file, {});
+    const b = other.jsonFile<Record<string, number>>(file, {});
+    const slow = (k: string) => async (cur: Record<string, number>) => {
+      await new Promise((r) => setTimeout(r, 5));
+      return { ...cur, [k]: 1 };
+    };
+    await Promise.all(Array.from({ length: 10 }, (_, i) => (i % 2 ? a : b).update(slow(`k${i}`))));
+    expect(Object.keys(JSON.parse(await readFile(file, 'utf8'))).length).toBe(10);
+    expect((await readdir(dir)).filter((f) => f.includes('.lock'))).toEqual([]);
+  });
+
   it('leaves the file alone when fn throws and runs the next update', async () => {
     const store = jsonFile<string[]>(file, []);
     await store.update(() => ['a']);

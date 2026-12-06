@@ -3,7 +3,8 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { existsSync, mkdtempSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
-import { pidLock, takeOver } from './takeover.js';
+import { pidLock } from '../../../shared/node/pidLock.js';
+import { takeOver } from './takeover.js';
 
 const dirs: string[] = [];
 const servers: net.Server[] = [];

@@ -68,7 +68,7 @@ this run). A row marked "spec" is confirmed but needs more than one commit, so i
 | 26 | [HUB-01](hub.md#hub-01-a-device-clock-that-runs-ahead-wins-every-field-it-touches-and-any-future-time-is-accepted) | wrong result | a device clock that runs ahead wins every field, any future time is accepted | one device with a fast clock | fixed 445a628ce (hub side; client frozen) |
 | 27 | [DESK-05](desktop.md#desk-05-building-the-desktop-app-wipes-webdist-the-folder-the-live-server-is-serving) | wrong result | building the desktop app wipes the `web/dist` the live server serves | each desktop update | fixed 6240d6e79 |
 | 28 | [SR-03](server-reliability.md#sr-03-a-hello-that-fails-leaves-the-api-server-stuck-on-restarting-with-a-stale-chat-list) | wrong result | a failed hello leaves the API server stuck on "restarting" | slow restores over 60 s | fixed 9e530e26c |
-| 29 | [DS-04](data-safety.md#ds-04-two-processes-rewrite-the-same-json-files-with-only-an-in-process-lock) | wrong result | server and host rewrite the same JSON files with per-process locks | rare lost update | open (spec) |
+| 29 | [DS-04](data-safety.md#ds-04-two-processes-rewrite-the-same-json-files-with-only-an-in-process-lock) | wrong result | server and host rewrite the same JSON files with per-process locks | rare lost update | fixed (this commit) |
 | 30 | [TEST-01](tests.md#test-01-plain-bun-test-fails-195-server-tests-only---parallel-passes) | wrong result | plain `bun test` in `server/` fails 195 tests; only `--parallel` passes | each agent following `AGENTS.md` | fixed in part (leak hunt in spec) |
 
 Notes on the data loss fixes: PERF-06 covers every SDK query outside the frozen paths; the summaries query in
@@ -131,6 +131,9 @@ one commit with a test, or gets an open reason here.
   usage method that limit checks and usage samples call.
 - PROV-06 (wrong result) half fixed 6ed1362d2: a limit the server clears is no longer kept in the hub's own copy, so
   `learn.ts` and `wikiUpdates.ts` stop skipping work until the old reset. The file lock is in the data safety spec.
+- DS-04 (wrong result) fixed: a `jsonFile` update holds a pid lock file beside the store across processes, so the
+  server and host no longer drop each other's Codex chat, pin or seen updates. `limits.json` (PROV-06) still writes
+  without it.
 - DEP-07 (cosmetic) fixed 7974e6bdb: the three `audit-*` helper worktrees removed (54 MB); the live `agent-*` one stays.
 - Frozen, in the specs only: PERF-01, PERF-02, HUB-05, AND-04, parts of AND-06 and TEST-04.
 - SR-08 (suspicion) not reproduced: with the API server stopped for 60 s during a 100 KB/s turn from a fake API
