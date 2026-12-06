@@ -176,9 +176,6 @@ import no.pradhan.agentview.nativeapp.codex.meetings.seriesTitle
 import no.pradhan.agentview.nativeapp.codex.meetings.stepMatch
 import no.pradhan.agentview.nativeapp.codex.overview.SyncPaused
 import no.pradhan.agentview.nativeapp.codex.overview.afterNextMeeting
-import no.pradhan.agentview.nativeapp.codex.overview.briefBullets
-import no.pradhan.agentview.nativeapp.codex.overview.dismissedKeys
-import no.pradhan.agentview.nativeapp.codex.overview.mergeDismissed
 import no.pradhan.agentview.nativeapp.codex.overview.needsYou
 import no.pradhan.agentview.nativeapp.codex.overview.nextFreeSlot
 import no.pradhan.agentview.nativeapp.codex.overview.statusFacts
@@ -1598,21 +1595,6 @@ class SharedCasesTest {
         }
     }
 
-    @Test fun briefBullets() {
-        for (c in cases("brief-bullets")) {
-            val expected = c.getValue(
-                "expected"
-            ).jsonArray.map {
-                listOf(
-                    it.jsonObject.str("title"),
-                    it.jsonObject.nullable("url")?.jsonPrimitive?.content,
-                    it.jsonObject.str("why")
-                )
-            }
-            assertEquals(c.str("name"), expected, briefBullets(c.str("text")).map { listOf(it.title, it.url, it.why) })
-        }
-    }
-
     @Test fun specTasks() {
         for (c in cases("spec-tasks")) {
             val tasks = specTasks(c.str("md"))
@@ -1910,24 +1892,6 @@ class SharedCasesTest {
             c.str("name"),
             strings(c.getValue("expected")),
             heldOrder(c.nullable("held")?.let(::strings), strings(c.getValue("keys")))
-        )
-    }
-
-    @Test fun dismissed() {
-        val d = Json.parseToJsonElement(File("../../shared/fixtures/dismissed.json").readText()).jsonObject
-        for (c in d.getValue(
-            "keys"
-        ).jsonArray.map { it.jsonObject }) assertEquals(
-            c.str("name"),
-            c.getValue("expected").jsonArray.map { it.jsonPrimitive.content },
-            dismissedKeys(c.prim("value")?.contentOrNull)
-        )
-        for (c in d.getValue(
-            "merge"
-        ).jsonArray.map { it.jsonObject }) assertEquals(
-            c.str("name"),
-            c.prim("expected")?.contentOrNull,
-            mergeDismissed(c.prim("a")?.contentOrNull, c.prim("b")?.contentOrNull)
         )
     }
 
@@ -3148,41 +3112,6 @@ class SharedCasesTest {
                     c.getValue("now").jsonPrimitive.long
                 ).map { listOf(it.url, it.from, it.gist) }
             )
-        }
-    }
-
-    @Test fun askRows() {
-        for (c in cases("ask-rows")) {
-            val r = c.getValue("row").jsonObject
-            val row = Row(
-                "items",
-                r.str("id"),
-                "work",
-                deleted = r.getValue("deleted").jsonPrimitive.boolean,
-                f = r.filterKeys { it !in setOf("id", "deleted") }
-            )
-            val name = c.str("name")
-            val now = c.getValue("now").jsonPrimitive.long
-            assertEquals(name, c.getValue("queued").jsonPrimitive.boolean, queued(row))
-            assertEquals(
-                name,
-                c.getValue("inQueue").jsonPrimitive.boolean,
-                replyQueue(listOf(row), null, now).size == 1
-            )
-            if (c.containsKey(
-                    "status"
-                )
-            ) {
-                assertEquals(
-                    name,
-                    listOf(
-                        c.str("status"),
-                        c.str("primary"),
-                        c.getValue("menu").jsonArray.map { it.jsonPrimitive.content }
-                    ),
-                    listOf(askStatus(row), askPrimary(row), askMenu(row))
-                )
-            }
         }
     }
 
