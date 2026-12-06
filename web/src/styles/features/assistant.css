@@ -1394,7 +1394,7 @@ button.as-check:hover {
   margin-bottom: var(--space-16);
 }
 /* Routines: a twistie and the state in sentence case over its rows. */
-.ov-routine-head .sh-head {
+.ov-routine-group .sh-head {
   font-size: var(--text-body);
   font-weight: 400;
   text-transform: none;

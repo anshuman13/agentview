@@ -140,7 +140,7 @@ function Routines({ onPick }: { onPick: () => void }) {
         return (
           <section key={group}>
             <SectionHeader
-              className="ov-routine-head"
+              className="ov-routine-group"
               label={ROUTINE_GROUP_LABEL[group]}
               open={open}
               onToggle={() => flip(setShut, group)}

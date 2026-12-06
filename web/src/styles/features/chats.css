@@ -7,14 +7,14 @@
   line-height: var(--h-tree);
 }
 /* Sessions: the search alone across the top, then the Projects label with its icon actions always shown. */
-.sessions-head .ph-end {
+.sessions-top .ph-end {
   flex: 1;
   min-width: 0;
 }
-.sessions-head .ph-end > * {
+.sessions-top .ph-end > * {
   flex: 1;
 }
-.projects-head .sh-meta {
+.projects-label .sh-meta {
   overflow: visible;
 }
 .sessions .hint {
@@ -410,7 +410,7 @@
   margin-right: var(--space-6);
   font-size: var(--icon-sm);
   color: var(--fg-muted);
-  vertical-align: -2px;
+  vertical-align: text-bottom;
 }
 /* The open chat and its children: one rounded filled card with a hairline border, the only border in the list. */
 .chat-card {
@@ -420,9 +420,8 @@
   background: var(--list-selected);
   overflow: hidden;
 }
-.chat-card .lr {
-  padding-left: calc(var(--pane-inset) - var(--space-6) - 1px + var(--lr-indent, 0) * var(--indent));
-  padding-right: calc(var(--pane-inset) - var(--space-6) - 1px);
+.chat-card {
+  --pane-inset: calc(var(--space-12) - var(--space-6) - 1px);
 }
 .chat-card .lr.selected,
 .lr-list:focus-within .chat-card .lr.selected {

@@ -281,7 +281,7 @@ export function OpenChats() {
     <Pane
       className="sessions chats"
       aria-label="Sessions"
-      header={<PageHeader className="sessions-head" search={<FilterInput value={filter} set={setFilter} />} />}
+      header={<PageHeader className="sessions-top" search={<FilterInput value={filter} set={setFilter} />} />}
       footer={
         <>
           <IconButton icon="settings-gear" label="Settings" onClick={() => command('page:settings')} />
@@ -294,7 +294,7 @@ export function OpenChats() {
       }
     >
       <SectionHeader
-        className="projects-head"
+        className="projects-label"
         label="Projects"
         meta={
           <>
