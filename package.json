@@ -2,7 +2,12 @@
   "name": "agentview",
   "license": "MIT",
   "private": true,
-  "workspaces": ["server", "web", "app", "assistant"],
+  "workspaces": [
+    "server",
+    "web",
+    "app",
+    "assistant"
+  ],
   "scripts": {
     "dev": "concurrently -n server,web -c blue,green \"bun run --cwd server dev\" \"bun run --cwd web dev\"",
     "serve": "concurrently -n server,web -c blue,green \"bun run --cwd server serve\" \"bun run --cwd web dev\"",
@@ -13,7 +18,11 @@
     "e2e": "bun run --cwd web e2e",
     "e2e:full": "E2E_FULL=1 bun run --cwd web e2e",
     "app": "bun run --cwd app dev",
-    "native": "./android/build.sh"
+    "native": "./android/build.sh",
+    "format": "biome format --write .",
+    "lint": "biome format . && bun scripts/lint.ts",
+    "check": "bun run lint && (cd server && bunx --bun tsc --noEmit -p .) && (cd web && bunx --bun tsc --noEmit -p .) && (cd assistant && bunx --bun tsc --noEmit -p . && bun test) && bun run test",
+    "hooks": "cp scripts/pre-commit .git/hooks/pre-commit && chmod +x .git/hooks/pre-commit"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",

@@ -6,7 +6,7 @@ import { blockId } from '../../../shared/util.js';
 import { BadRequest } from '../../../server/src/json.js';
 import { ACCOUNT_OF } from './calendar.js';
 import { ask } from '../core/claude.js';
-import { type Profile } from '../core/db.js';
+import type { Profile } from '../core/db.js';
 import { once } from '../core/once.js';
 import { applyChanges } from '../core/sync.js';
 

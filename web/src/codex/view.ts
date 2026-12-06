@@ -104,7 +104,7 @@ export function wikiBack() {
 }
 // The query handed to Search by openSearch; seq changes on every call so a mounted Search restarts with it.
 let searchQuery = '';
-let searchSeq = 0;
+const searchSeq = 0;
 // On desktop the header field takes the query: the current page's when it shows one (heads counts them), else Overview's.
 export const headQuery = createStore<{ query: string } | null>(null);
 let heads = 0;

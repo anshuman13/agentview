@@ -5,7 +5,7 @@ import { dayLabel } from '../data/dates';
 import { agendaMarkdown } from '../data/meetings/meetingMarkdown';
 import { betweenRows, personInbox, unanswered } from '../data/tasks/review';
 import { firstName, pointsFor, theirActions } from '../data/meetings/points';
-import { type Meeting } from '../data/wiki/wiki';
+import type { Meeting } from '../data/wiki/wiki';
 import { briefFor, displayName, openQuestions, peopleOf, priorWith, questionKey } from '../data/meetings/meetings';
 import { IconButton, ListRow, SectionHeader } from '../../ui';
 import { safeHref } from '../../ui/util';

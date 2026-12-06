@@ -1,4 +1,4 @@
-import { type Dispatch, type SetStateAction } from 'react';
+import type { Dispatch, SetStateAction } from 'react';
 import { Icon } from '../../ui/Icon';
 import { type ConfirmRequest, Button, SectionHeader, sectionCount, TextField } from '../../ui';
 import { plural } from '../../ui/util';

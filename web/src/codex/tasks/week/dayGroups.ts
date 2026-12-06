@@ -1,7 +1,7 @@
 import { atTime } from '../../data/tasks/engine';
 import type { ItemRow } from '../../data/sync';
 import { dayLabel } from './days';
-import { useSplit } from '../split';
+import type { useSplit } from '../split';
 import type { Day } from '../TaskGroup';
 import { taskDay } from '../../../../../shared/tasks/taskDays';
 

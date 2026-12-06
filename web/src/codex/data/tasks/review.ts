@@ -105,7 +105,7 @@ export function waitingByPerson(items: ItemRow[], now: number, mail: Unanswered[
     const title =
       shown
         .replace(nameRe, '')
-        .replace(/^[\s:,\-]+/, '')
+        .replace(/^[\s:,-]+/, '')
         .trim() || shown;
     add(name, { key: row.profile + row.id, title, days: ageDays(row, now), late: isLate(createdAt(row), now), row });
   }

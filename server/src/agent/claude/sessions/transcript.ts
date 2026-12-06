@@ -5,7 +5,7 @@ import type { WorkflowRun } from './history.js';
 import { clipInput, clipResult, toolUseEvent, type AgentIds } from '../../steps.js';
 
 export type { AgentIds };
-import { type AgentEvent, type AgentUsage, type CacheInfo, type ChatEvent } from '../../../../../shared/protocol.js';
+import type { AgentEvent, AgentUsage, CacheInfo, ChatEvent } from '../../../../../shared/protocol.js';
 
 const COMPACT_SUMMARY = 'This session is being continued from a previous conversation';
 export const ASYNC_LAUNCH = 'Async agent launched';
@@ -60,7 +60,14 @@ function handbackBlock(st: HistoryState, text: string, at: number, id: string) {
   const toolUseId = st.agents.get(agentId);
   if (!toolUseId) return;
   st.handedBack.add(toolUseId);
-  st.events.push({ id, kind: 'tool_result', toolUseId, text: report.replace(/^  /gm, '').trim(), isError: false, at });
+  st.events.push({
+    id,
+    kind: 'tool_result',
+    toolUseId,
+    text: report.replace(/^ {2}/gm, '').trim(),
+    isError: false,
+    at,
+  });
 }
 
 function userTextBlock(st: HistoryState, text: string, at: number, id: string) {

@@ -1,4 +1,4 @@
-import { type Meeting } from '../wiki/wiki';
+import type { Meeting } from '../wiki/wiki';
 import { peopleOf, seriesTitle } from './meetings';
 import { save, stored } from '../../../ui/util';
 

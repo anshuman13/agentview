@@ -3,7 +3,7 @@ import type { ItemRow } from '../data/sync';
 import type { Drop } from '../gestures/drag';
 import { moveTo } from './week/days';
 
-import { UNROLL, useActions } from './Task';
+import { UNROLL, type useActions } from './Task';
 import type { Day } from './TaskGroup';
 import { toast } from '../../ui';
 

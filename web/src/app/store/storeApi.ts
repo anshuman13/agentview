@@ -1,4 +1,4 @@
-import { type ClientMessage } from '../../../../shared/protocol';
+import type { ClientMessage } from '../../../../shared/protocol';
 import { apiUrl } from '../api';
 import { api } from './core';
 

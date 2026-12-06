@@ -1,11 +1,11 @@
 import { useSyncExternalStore } from 'react';
-import {
-  type AttentionItem,
-  type ChatRun,
-  type LiveChat,
-  type RestartWait,
-  type ReviewFindings,
-  type ServerState,
+import type {
+  AttentionItem,
+  ChatRun,
+  LiveChat,
+  RestartWait,
+  ReviewFindings,
+  ServerState,
 } from '../../../../shared/protocol';
 import { apiUrl } from '../api';
 import type { OpenFrom } from '../../chat/fileLink';

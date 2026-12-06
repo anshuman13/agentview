@@ -1,0 +1,4 @@
+#!/bin/sh
+# Installed by `bun run hooks`: a commit fails on unformatted staged files or a lint finding above the baseline.
+bunx biome format --staged --no-errors-on-unmatched . || { echo "Run: bun run format"; exit 1; }
+exec bun scripts/lint.ts

@@ -3,7 +3,7 @@ import { embedded, markUnread, notice, rootOf, send, useStore } from '../app/sto
 import { tauriInvoke } from '../app/runtime/tauri';
 import { Icon } from '../ui/Icon';
 import { type ConfirmRequest, ListRow, MenuItem, MenuSeparator, QuickPick, toast, Tooltip } from '../ui';
-import { type ChatRun, type LiveChat, type SavedSession } from '../../../shared/protocol';
+import type { ChatRun, LiveChat, SavedSession } from '../../../shared/protocol';
 import { providerMark, shortModel } from '../../../shared/workspace/providers';
 import { save } from '../ui/util';
 import { RenameInput } from './RenameInput';

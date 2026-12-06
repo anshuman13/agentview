@@ -20,7 +20,7 @@ import { AskBar } from '../wiki/Wiki';
 import { ask, meetingAsk, meetingAskText } from '../data/ask/ask';
 import { rowKey } from '../data/sync';
 import { hasContent } from '../data/meetings/meetingMarkdown';
-import { Transcript, TalkTime, TranscriptButton, readable, useRead, useTranscript } from './Transcript';
+import { Transcript, TalkTime, TranscriptButton, readable, useRead, type useTranscript } from './Transcript';
 import type { Meeting } from '../data/wiki/wiki';
 
 const titleOf = (t: string) => stripWhen(t, parseWhen(t)) || t;

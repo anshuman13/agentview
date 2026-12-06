@@ -39,7 +39,7 @@ const unquote = (s: string) =>
 function readNode(s: string): { id: string; label?: string; rest: string } | null {
   const m = ID.exec(s);
   if (!m) return null;
-  let rest = s.slice(m[0].length);
+  const rest = s.slice(m[0].length);
   for (const [open, close] of SHAPES) {
     if (!rest.startsWith(open)) continue;
     const end = rest.indexOf(close, open.length);

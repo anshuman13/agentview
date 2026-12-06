@@ -1,4 +1,4 @@
-import { type ClientMessage } from '../../../../shared/protocol';
+import type { ClientMessage } from '../../../../shared/protocol';
 import { apiUrl } from '../api';
 import { cid, getState, notice, OUTBOX_KEY, set, uid } from './core';
 import { addQueued, cancelQueued, flushQueue, queuedCommand, type Queued } from './outboxLogic';

@@ -14,7 +14,8 @@ Read the doc for the area before searching the code: `docs/architecture.md` (ove
 
 ## Checks
 - Run `bun test` only from the root or `server/`, `web/`, `shared/`, `assistant/`: elsewhere tests delete live state in `~/.agentview`.
-- Always: `bun run test` from the root, `cd assistant && bun test`, and `bunx --bun tsc --noEmit -p .` in `server/`, `web/`, `assistant/`.
+- Always: `bun run check` from the root (format, lint against `lint-baseline.json`, type checks, all unit tests). `bun run format` fixes formatting.
+- A lint finding above the baseline is fixed in the code; the baseline only shrinks (`bun scripts/lint.ts --update` after a fix). New and changed functions stay at a complexity of 15 or less.
 - `bun run e2e` (layout and screenshots, WebKit) only when web layout, CSS or components change; Android tests only when `android/` changes.
 - Checks never leave chats on the live server: use the e2e stub or the emulator's readonly mode.
 

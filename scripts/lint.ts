@@ -1,0 +1,43 @@
+// Runs Biome lint and compares the findings per rule and file with lint-baseline.json: a count may fall, never rise.
+// `bun scripts/lint.ts --update` rewrites the baseline after fixes.
+import { readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+
+const root = path.join(import.meta.dir, '..');
+const file = path.join(root, 'lint-baseline.json');
+const run = Bun.spawnSync(['bunx', 'biome', 'lint', '--max-diagnostics=none', '--reporter=json', '.'], { cwd: root });
+const report = JSON.parse(run.stdout.toString()) as {
+  diagnostics: { category: string; message: string; location: { path: string; start?: { line: number } } }[];
+};
+
+const counts: Record<string, number> = {};
+for (const d of report.diagnostics) {
+  const key = `${d.category.replace('lint/', '')} ${d.location.path}`;
+  counts[key] = (counts[key] ?? 0) + 1;
+}
+const sorted = Object.fromEntries(Object.entries(counts).sort(([a], [b]) => a.localeCompare(b)));
+
+if (process.argv.includes('--update')) {
+  writeFileSync(file, `${JSON.stringify(sorted, null, 1)}\n`);
+  console.log(`lint baseline: ${report.diagnostics.length} findings in ${Object.keys(sorted).length} entries`);
+  process.exit(0);
+}
+
+const baseline = JSON.parse(readFileSync(file, 'utf8')) as Record<string, number>;
+const worse = Object.entries(counts).filter(([key, n]) => n > (baseline[key] ?? 0));
+for (const [key, n] of worse) {
+  const [rule, where] = key.split(' ');
+  console.error(`${where}: ${rule} ${baseline[key] ?? 0} -> ${n}`);
+  for (const d of report.diagnostics) {
+    if (d.location.path === where && d.category.endsWith(rule))
+      console.error(`  line ${d.location.start?.line}: ${d.message}`);
+  }
+}
+if (worse.length) {
+  console.error(`\n${worse.length} lint findings above the baseline. Fix them; do not raise the baseline.`);
+  process.exit(1);
+}
+const fixed = Object.entries(baseline).filter(([key, n]) => (counts[key] ?? 0) < n).length;
+console.log(
+  `lint ok: ${report.diagnostics.length} findings, none new${fixed ? `; ${fixed} entries can shrink (bun scripts/lint.ts --update)` : ''}`,
+);

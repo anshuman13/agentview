@@ -140,6 +140,11 @@ longer reach the app, and `generateTokens` regenerates `Tokens.kt` from that fil
   `web/src/ui/enforce.test.ts` and Android `ui/EnforceTest.kt` fail on raw controls, inline styles, `title=`, ARIA roles,
   raw CSS values, material3 imports and raw dp/sp outside `ui/`; their baselines are empty.
 - Styles: `styles/index.css` holds only what the first screen needs; a feature's CSS is imported by the views that use it. The build keeps only the codicon rules for icon names that appear as string literals in `web/src` (`web/codicons.ts`), so name an icon as a literal, never from a template; a test fails otherwise.
+- Format and lint are Biome's job (`biome.json`: 120 columns, the recommended rules, cognitive complexity at most 15), for
+  TypeScript and CSS. `bun run check` runs the format check, `scripts/lint.ts`, the type checks and the unit tests;
+  `scripts/lint.ts` compares the findings per rule and file with `lint-baseline.json` and fails when a count rises, so
+  old findings stay until their code is touched and new ones cannot land. `bun run hooks` installs the same format and
+  lint check as a git pre-commit hook.
 - No abstraction with one caller, no generic frameworks, no new dependency for something a few lines do.
 - Size is a hint, not a rule: aim for functions under about 50 lines, components under about 80 and files under about
   350. A file or function that does one coherent thing (a switch over message types, a route table) may stay longer.

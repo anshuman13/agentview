@@ -104,7 +104,7 @@ export const askAction = (row: {
   draft?: string | null;
   tags?: string | null;
 }): 'send' | null =>
-  row.source === 'slack' && !!row.draft?.trim() && !(row.tags ?? '').split(/\s+/).includes('needs-you') ? 'send' : null;
+  row.source === 'slack' && row.draft?.trim() && !(row.tags ?? '').split(/\s+/).includes('needs-you') ? 'send' : null;
 
 // The snack after a send, from the hub's result status.
 export const sentText = (status: string) =>

@@ -273,7 +273,7 @@ export const mortgageSplit = (m: Mortgage): MortgageSplit => {
   if (balance !== null && ratePct !== null && termYears !== null && termYears > 0) {
     const r = ratePct / 100 / 12,
       n = termYears * 12;
-    payment = r === 0 ? balance / n : (balance * r) / (1 - Math.pow(1 + r, -n));
+    payment = r === 0 ? balance / n : (balance * r) / (1 - (1 + r) ** -n);
   }
   return {
     payment: payment === null ? null : Math.round(payment),

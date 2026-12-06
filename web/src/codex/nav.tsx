@@ -7,7 +7,7 @@ import { ListRow, Pressable, RowList, SectionHeader, SegmentedControl, Tooltip }
 import { areaVar } from '../../../shared/workspace/area';
 import { ago } from '../ui/util';
 import { FILTER_LABEL, openSearch, setView, useView, type Filter, type List } from './view';
-import { sharedSplit, useMinute, useSplit } from './tasks/split';
+import { type sharedSplit, useMinute, useSplit } from './tasks/split';
 import { rowCounts } from '../app/shell/statusbar/counts';
 import { useNeedsYou } from './NeedsYou';
 import { queued, replyQueue } from './overview/ReplyQueue';

@@ -1,4 +1,4 @@
-import { pageClaims, sourcesOf } from './wiki';
+import { type pageClaims, sourcesOf } from './wiki';
 import { UNTITLED } from '../../../../../shared/util';
 
 type Groups = ReturnType<typeof pageClaims>;

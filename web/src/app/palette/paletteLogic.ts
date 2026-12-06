@@ -204,19 +204,17 @@ export function paletteItems(
   now = Date.now(),
 ): PaletteItem[] {
   const all: PaletteItem[] = [
-    ...data.items
-      .filter(isTask)
-      .map(
-        (r): PaletteItem => ({
-          kind: 'task',
-          profile: r.profile,
-          id: r.id,
-          title: shownTitle(r),
-          at: null,
-          state: hitState(r, now, { due: (at) => when(at, now), day: dayLabel }) ?? undefined,
-          row: r,
-        }),
-      ),
+    ...data.items.filter(isTask).map(
+      (r): PaletteItem => ({
+        kind: 'task',
+        profile: r.profile,
+        id: r.id,
+        title: shownTitle(r),
+        at: null,
+        state: hitState(r, now, { due: (at) => when(at, now), day: dayLabel }) ?? undefined,
+        row: r,
+      }),
+    ),
     ...live(data.meetings)
       .filter((m) => !isBlock(m.id))
       .map(

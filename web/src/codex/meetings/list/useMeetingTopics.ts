@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { type Fact, type Meeting } from '../../data/wiki/wiki';
+import type { Fact, Meeting } from '../../data/wiki/wiki';
 import { topicTimeline } from '../../data/meetings/meetings';
 import { save, stored } from '../../../ui/util';
 

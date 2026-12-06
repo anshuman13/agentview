@@ -1,5 +1,5 @@
 import { newId } from '../../data/sync';
-import { type Meeting } from '../../data/wiki/wiki';
+import type { Meeting } from '../../data/wiki/wiki';
 
 export function newNotes(profile: 'personal' | 'work'): Meeting {
   const t = Date.now();
