@@ -137,7 +137,7 @@ tag `auto-done`); `open` and `unsure` change only the checked time. Haiku calls 
 (verdicts merge by id); whatever came in is saved when the pass ends, even without a final save or on an error, and every
 sent task gets its checked time either way, except a `done` verdict the evidence rule turns down: it is logged with its task id, link and reason, keeps its old checked time so the next pass picks it first (until its third rejection in a row, which marks it checked as usual), and counts as `rejected`. Its link, reason, time and run of rejections (`count`) are kept per task in meta `donecheck:rejected:<profile>` (dropped when a later pass gives the task another verdict, or after 30 days), and the morning brief lists those since the last brief whose task is still open, suggested or unassigned under "Maybe done · N", after "Closed by Codex"; each row opens its task in the web and phone morning cards, with the reason and link as its meta. While the entry exists the task carries the `maybe-done` tag and one "Maybe done: <reason> <url>" line in its text (shared `maybeDone`/`maybeDonePatch` in `shared/build/autoDone.ts`); both go when the entry does. Task rows, the web task editor and the Android task sheet show "Maybe done · <reason>" with the link, Done closes the task as usual, and Not done beside it drops the tag and line and adds `keep-open` (shared `notDonePatch`), so the check leaves it alone for 14 days. The next pass deletes the entry of a task that lost the tag, never tags a kept-open task, and the brief lists only tasks still tagged. These text and tag writes, stamped at the task's checked time or its entry's time, do not count as a touch in `pickTasks`. The scan counts are `checked`, `closed`, `saved`, `unsaved` and `rejected`. `POST /scan?name=donecheck:<profile>&dry=1` (`dryCheck`) runs the same pick, PR lookup and Haiku pass but writes nothing (no closes, checked times, day key or scan row) and answers each task's verdict, url, reason and `kept` (whether the evidence rule would close it). When I reopen an auto-closed task the apps swap
 `auto-done` for `keep-open`, and the check skips it for 14 days; closing it again drops `keep-open`. The apps show such a task as "Closed by Codex" (see
-[codex-flows.md](codex-flows.md)). The Slack and Gmail scans close the same way (`autoClose` in `core/autoClose.ts`, always
+[history/codex-flows.md](history/codex-flows.md)). The Slack and Gmail scans close the same way (`autoClose` in `core/autoClose.ts`, always
 to done): "Answered in Slack", "Replied in the DM", "Done in Slack", "Answered by mail" or "Done by mail" with the message,
 DM or thread link, and they leave a `keep-open` task younger than 14 days open. An answer the autopilot sent itself closes the
 same way with "Autopilot replied" and the reply link (its note stays); my own Send is a plain done, unless someone else answered
@@ -171,15 +171,3 @@ Chats and Code. The editor connects to the Mac picked in the Macs switcher and s
 the Assistant is the same everywhere: on the phone it reads the encrypted local copy and syncs with the hub, on a Mac
 it goes through the AgentView server to the hub. Its lists are Overview, Tasks, Meetings, Jobs and Wiki (see
 [features/hub.md](features/hub.md)); a share target and a widget come later.
-
-## Build order
-
-1. Mini hub: database schema, sync API, launchd services, nightly backup (done)
-2. NetBird identity instead of device keys (done)
-3. Web UI bundled into the phone app; AgentView accepts the app's requests from NetBird peers (done)
-4. Assistant pane in the web app on one data layer (local copy on the phone, the server on a Mac); remove the separate page (done)
-5. Device list and reset of a lost phone copy
-6. Scheduler on the mini: work Slack, Gmail and Calendar feeding Tasks (done); Linear not yet
-7. Meeting notes and action items, facts and search (done, see [codex-wiki.md](codex-wiki.md))
-8. Share target and widget (pushes with Done and Snooze are done)
-9. Personal profile collection

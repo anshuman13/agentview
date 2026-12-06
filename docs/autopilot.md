@@ -125,36 +125,6 @@ A post that fails is retried on the next away scans, three tries in all, then pu
 replies row). Every sent reply starts with a short marker: "(auto-reply from <owner>'s assistant)" in away mode, the owner being the `owner` setting, nothing in
 assist mode since I pressed Send myself.
 
-## Build order
-
-1. **Send path and log.** A `replies` table (ask item id, channel, thread, text, tier, confidence, mode, sent_at,
-   result url, approved_by: me or hub). A `send_reply` tool in the hub that posts through the work account's Slack
-   connector as a thread reply, with `dry_run` in config so the first week only logs. Verify first that the connector
-   exposes a send tool on the work account; if it does not, the fallback is a Slack app token in `slack.json` and a
-   plain `chat.postMessage` call.
-2. **Policy in the draft step.** Add tier, confidence and why to the draft prompt, pass the away window and backup
-   name in, and store them on the item. The scan prompt already lists recent asks, so the no-second-reply rule is a
-   lookup on `replies`.
-3. **Approve from the phone.** The push for a new ask grows Send and Skip actions, and the ask card in Tasks under
-   "Is this yours?" shows the draft with Send, Edit and Skip. Send calls `send_reply`; Skip clears the draft. Edit
-   opens the draft in the composer and sends on save.
-4. **FAQ.** `POST /slack/faq?channel=ai-help&days=90` reads the channel's threads and proposes one claim per answered
-   question on a "Support FAQ" page for Review, keyed by permalink so a rerun adds nothing twice (`assistant/src/slack/faq.ts`).
-   I approve them before the trip. `ask_context` already feeds live claims into drafts, so nothing else changes.
-5. **Away mode.** The scan sends tier A and B as above, at most 10 replies an hour and 40 a day, and at the first
-   scan from 17:00 writes the day's digest to `briefs` (kind `away`, `awayDigest`): what it answered, held, escalated
-   and skipped, as the same JSON `rows`. One push a day with the counts. `POST /slack/people` proposes "who owns what" claims on a
-   "Who does what" page from the hub's chat summaries and decisions of the last 30 days (`assistant/src/slack/people.ts`). Meetings in the window get a decline with the note only if I enable `"decline": true`.
-6. **Dry run.** Run assist mode for a week before the trip. The run log shows how many drafts I sent unchanged, edited
-   or skipped per tier. Tier A goes live in away mode only if 80% of its drafts went out unchanged.
-7. **Day-to-day offload** (after the trip, same machinery):
-   - Linear: a weekday 08:30 job that reads my assigned and mentioned issues, adds tasks for anything blocked on me,
-     and drafts a comment per question asked of me, approved like a Slack draft
-   - `ai-help`: tier A answers go out with one tap all year, so the FAQ keeps growing from what I send
-   - Weekly update and standup already exist as presets; the digest from step 5 becomes the daily "while you were in
-     meetings" card
-   - PR review requests: a job that lists PRs waiting on me and adds a task with the diff summary, no auto-comment
-
 ## Checks it runs for me
 
 Scheduled jobs that read a source, write the numbers to a wiki page as dated claims, and push only on a threshold.
@@ -187,10 +157,3 @@ report writes itself.
 - Hub: a scan with `dry_run` logs a reply row and sends nothing; with the flag off it calls the send tool once per ask
 - Manual: a DM from my personal Slack account to my work account in assist mode produces a push with Send, and Send
   posts in the thread with the marker
-
-## Open points for me
-
-- Vacation dates and the backup person's name
-- Whether replies go out as me with a marker, or whether a Slack app user for the assistant is worth the admin ask
-- The tier C list: manager and named people
-- Which channels count as public enough to answer in (default: the watched list minus `temp-*` and `tmp-*`)

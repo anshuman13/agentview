@@ -52,5 +52,6 @@ Restarting the server keeps running chats alive; see [architecture](docs/archite
 - [Features](docs/features.md): an index of one file per area (layout, Codex, chats, models, workspace, runs, tools, keyboard)
 - [Integrations](docs/integrations.md): Chrome and MCP servers
 - [Phone and other Macs](docs/macs.md), including the [native Android app](docs/macs.md#native-android-app)
-- [Assistant plan](docs/assistant.md), [Codex flows](docs/codex-flows.md) and [Codex wiki and meetings](docs/codex-wiki.md)
+- [Assistant plan](docs/assistant.md) and [Codex wiki and meetings](docs/codex-wiki.md)
 - [Architecture](docs/architecture.md), including [providers](docs/architecture.md#providers), and [decisions](docs/decisions.md)
+- [History](docs/history/): earlier designs ([assistant](docs/history/assistant-design.md), [Codex flows](docs/history/codex-flows.md)) and [build plans](docs/history/build-plans.md)

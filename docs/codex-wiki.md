@@ -1,7 +1,7 @@
 # Codex Wiki and Meetings
 
 Codex (the Assistant pane, `web/src/hub/Codex.tsx`) gets a Wiki and Meetings, modelled on Stilla (see
-"Stilla walkthrough" and "Meetings in Codex" in `assistant-design.md`). The wiki is the priority and has to look
+"Stilla walkthrough" and "Meetings in Codex" in [history/assistant-design.md](history/assistant-design.md)). The wiki is the priority and has to look
 good: calm typography, generous spacing, one accent colour, no boxed clutter.
 
 ## Navigation
@@ -120,27 +120,6 @@ the snapshot gains `pages`, `facts`, `meetings`, `actions`; the phone's local SQ
 
 No data goes in the code: this repo is public, so there is no sample data or fixture of real content.
 
-## Work plan
-
-ALL DONE
-
-Progress checklist:
-
-- [x] 1. Write this design doc
-- [x] 2. (removed) Preview page
-- [x] 3. Data model: hub tables and column migration, client types
-- [x] 4. Nav entries for Meetings and Wiki, view state module, routing in Codex
-- [x] 5. Wiki index: overview card, sections of page cards (New page card moved to 9)
-- [x] 6. Wiki index: Recently updated feed with contested filter, Ask the wiki composer
-- [x] 7. Wiki page: header, headings, claim rows with sources, dates and anchors, On this page rail
-- [x] 8. Contest and resolve, superseded claims, feed links to claims
-- [x] 9. Wiki search and New page placeholder
-- [x] 10. Meetings list
-- [x] 11. Meeting page with notes, summary, decisions and action approve cards
-- [x] 12. Client sync of pages, facts, meetings and actions (remote and phone local store)
-- [x] 13. Polish: light theme, phone spacing, empty states, keyboard focus
-- [x] 14. Update assistant.md and features.md
-
 ## Claude proposes claims
 
 Any chat can propose memory and wiki claims on its own judgement; nothing goes live until I approve it in Codex.
@@ -234,11 +213,3 @@ When the new messages name a ticket id (`ABC-123`) or a pull request (`#123` or 
 ### Proposal gate
 
 Every proposer (chat learning, `wiki_propose`, decision updates, and the Slack FAQ, draft corrections, voice and people runs) checks each claim with `gateProposal` in `shared/build/proposalGate.ts` before it writes it, against the profile's decision history: every rejected claim and every live claim that came from a proposal (`proposalSource`), with no age or count cap. Key words skip a leading "As of <date>," and four-digit years. The first match skips it: the closest decided claim is rejected and shares 60% of key words, "Like a rejected claim" (an approved claim as close wins); a source other than chat, agent and corrections with 5 or more decisions of which 85% or more were rejected, "Source mostly rejected"; a chat or agent claim with no page that names a file (not a conventional one like package.json or an upper-case .md), a path starting with /, ./ or ~/, a ticket or PR id, a URL, "this deck|slide|PR|branch|commit|chat|task|ticket|chapter" or "as they asked for", "Too narrow"; of the 5 decided claims that share at least 40% of key words, at least 3 found and rejected at least twice as often as approved, "Like rejected claims" (`shared/fixtures/proposal-gate.json`). Each run logs one hub line, "<source>: skipped <n> proposals (<reason>: <n>, ...)". Each proposer's prompt lists the newest 15 approved and 20 rejected claims of its source (`examplesFor`, a rejection's reason in brackets) as "Approved before, propose claims like these:" and "Rejected before, do not propose claims like these:". Every proposal carries `why`: the learner's words, the agent's optional one, "A later decision: <decision>" for an update, and a fixed sentence naming the Slack source for the others.
-
-### Steps
-
-- [x] 15. Columns `state`, `replaces`, `added_by` and pages `state`; client types; proposed and rejected rows hidden from pages, feed and search
-- [x] 16. Server hub helper and `wiki_search`, `wiki_page`
-- [x] 17. `wiki_propose` with profile from the chat folder, and the prompt rules
-- [x] 18. To review section with approve cards, nav count, Memory card, Claude chip
-- [ ] 19. Check in Chrome: a chat proposes, I approve on desktop and on the phone
