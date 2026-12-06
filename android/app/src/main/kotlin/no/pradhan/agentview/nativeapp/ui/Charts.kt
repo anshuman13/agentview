@@ -387,10 +387,51 @@ fun LineChart(
     }
 }
 
+// One bar from x0, rounded only on the end away from the zero line.
+private fun barPath(x0: Float, w: Float, h: Float, rad: Float, neg: Boolean): Path {
+    val r = androidx.compose.ui.geometry.CornerRadius(rad)
+    val z = androidx.compose.ui.geometry.CornerRadius.Zero
+    return Path().apply {
+        addRoundRect(
+            androidx.compose.ui.geometry.RoundRect(
+                androidx.compose.ui.geometry.Rect(x0, 0f, x0 + w, h),
+                topLeft = if (neg) r else z,
+                bottomLeft = if (neg) r else z,
+                topRight = if (neg) z else r,
+                bottomRight = if (neg) z else r
+            )
+        )
+    }
+}
+
+// One signed bar from the zero line at `zero` (0 to 1 of the width) and the zero line itself.
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawBar(
+    v: Double,
+    zero: Float,
+    span: Double,
+    color: Color,
+    base: Color
+) {
+    val zx = zero * size.width
+    val bw = (kotlin.math.abs(v) / span).toFloat() * size.width
+    if (bw > 0f) {
+        val rad = Tokens.sp2.toPx().coerceAtMost(bw / 2)
+        drawPath(barPath(if (v < 0) zx - bw else zx, bw, size.height, rad, v < 0), color)
+    }
+    drawLine(base, Offset(zx, 0f), Offset(zx, size.height), 1.dp.toPx())
+}
+
 // Signed horizontal bars around one zero line, gains in ok and losses in err, each with its signed value. With
-// onSelect each row is a 48dp target that opens its key.
+// onSelect each row is a 48dp target that opens its key. plain drops the sign and gain or loss colour (one accent
+// fill).
 @Composable
-fun BarChart(rows: List<BarRow>, format: (Double) -> String, label: String, onSelect: ((String) -> Unit)? = null) {
+fun BarChart(
+    rows: List<BarRow>,
+    format: (Double) -> String,
+    label: String,
+    onSelect: ((String) -> Unit)? = null,
+    plain: Boolean = false
+) {
     if (rows.isEmpty()) {
         ChartEmpty()
         return
@@ -399,72 +440,35 @@ fun BarChart(rows: List<BarRow>, format: (Double) -> String, label: String, onSe
     val hi = maxOf(0.0, rows.maxOf { it.value })
     val span = if (hi - lo == 0.0) 1.0 else hi - lo
     val zero = (-lo / span).toFloat()
-    val ok = av.gain
-    val err = av.loss
-    val base = av.chartGrid
     Column(Modifier.semantics { contentDescription = label }, verticalArrangement = Arrangement.spacedBy(Tokens.sp2)) {
-        rows.forEach { r ->
-            val text = "${if (r.value > 0) "+" else ""}${format(r.value)}"
-            Row(
-                modifier = pickRow(onSelect, r.key),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Tokens.sp3)
-            ) {
-                Text(r.label, Modifier.width(Tokens.leadWidth * 3), style = Type.caption, color = av.fg, maxLines = 1)
-                Canvas(Modifier.weight(1f).height(BAR_H)) {
-                    val zx = zero * size.width
-                    val bw = (kotlin.math.abs(r.value) / span).toFloat() * size.width
-                    val x0 = if (r.value < 0) zx - bw else zx
-                    val rad = Tokens.sp2.toPx().coerceAtMost(bw / 2)
-                    if (bw > 0f) {
-                        val p = Path().apply {
-                            addRoundRect(
-                                androidx.compose.ui.geometry.RoundRect(
-                                    androidx.compose.ui.geometry.Rect(x0, 0f, x0 + bw, size.height),
-                                    topLeft = if (r.value < 0) {
-                                        androidx.compose.ui.geometry.CornerRadius(
-                                            rad
-                                        )
-                                    } else {
-                                        androidx.compose.ui.geometry.CornerRadius.Zero
-                                    },
-                                    bottomLeft = if (r.value < 0) {
-                                        androidx.compose.ui.geometry.CornerRadius(
-                                            rad
-                                        )
-                                    } else {
-                                        androidx.compose.ui.geometry.CornerRadius.Zero
-                                    },
-                                    topRight = if (r.value > 0) {
-                                        androidx.compose.ui.geometry.CornerRadius(
-                                            rad
-                                        )
-                                    } else {
-                                        androidx.compose.ui.geometry.CornerRadius.Zero
-                                    },
-                                    bottomRight = if (r.value > 0) {
-                                        androidx.compose.ui.geometry.CornerRadius(
-                                            rad
-                                        )
-                                    } else {
-                                        androidx.compose.ui.geometry.CornerRadius.Zero
-                                    },
-                                )
-                            )
-                        }
-                        drawPath(p, if (r.value < 0) err else ok)
-                    }
-                    drawLine(base, Offset(zx, 0f), Offset(zx, size.height), 1.dp.toPx())
-                }
-                Text(
-                    text,
-                    style = Type.caption.merge(tnum),
-                    color = when { r.value > 0 -> ok
-                        r.value < 0 -> err
-                        else -> av.fg }
-                )
-            }
-        }
+        rows.forEach { r -> BarLine(r, format(r.value), zero, span, plain, onSelect) }
+    }
+}
+
+@Composable
+private fun BarLine(
+    r: BarRow,
+    value: String,
+    zero: Float,
+    span: Double,
+    plain: Boolean,
+    onSelect: ((String) -> Unit)?
+) {
+    val tone = if (plain) 0.0 else Math.signum(r.value)
+    val bar = if (plain) av.accentFill else if (r.value < 0) av.loss else av.gain
+    val base = av.chartGrid
+    Row(
+        modifier = pickRow(onSelect, r.key),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Tokens.sp3)
+    ) {
+        Text(r.label, Modifier.width(Tokens.leadWidth * 3), style = Type.caption, color = av.fg, maxLines = 1)
+        Canvas(Modifier.weight(1f).height(BAR_H)) { drawBar(r.value, zero, span, bar, base) }
+        Text(
+            if (tone > 0) "+$value" else value,
+            style = Type.caption.merge(tnum),
+            color = if (tone == 0.0) av.fg else bar
+        )
     }
 }
 

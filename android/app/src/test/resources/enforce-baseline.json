@@ -127,11 +127,6 @@
     "ops/McpUi.kt": {
         "old-space-token": 1
     },
-    "ops/UsageUi.kt": {
-        "local-part": 4,
-        "old-space-token": 5,
-        "raw-canvas": 5
-    },
     "sessions/Sessions.kt": {
         "old-space-token": 3
     },

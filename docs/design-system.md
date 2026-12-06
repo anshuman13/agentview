@@ -478,8 +478,9 @@ change over time, with `CurveChart` for evenly spaced categories. `area` fills u
 Rules in [Charts](#charts).
 
 ### BarChart
-`<BarChart rows format label onSelect>` (`ui/charts/BarChart.tsx`): signed horizontal bars from one zero line; with
-`onSelect` each row is a button (48dp on Android) that opens its key, as the Finance sector bars do. `PairBars` puts
+`<BarChart rows format label onSelect plain>` (`ui/charts/BarChart.tsx`): signed horizontal bars from one zero line; with
+`onSelect` each row is a button (48dp on Android) that opens its key, as the Finance sector bars do. `plain` drops the
+sign and gain or loss colour for amounts such as tokens per day (one accent-fill bar). `PairBars` puts
 one thin bar per series in each row. Rules in [Charts](#charts).
 
 ### ShareBar

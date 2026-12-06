@@ -1,12 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'bun:test';
 import type { UsageReport } from '../../../shared/protocol';
-import { dayBars, limitRows, resetText, seriesLines, tokens, tokenTotals } from './usageLogic';
+import { dayBars, limitRows, resetText, dayPeaks, tokens, tokenTotals } from './usageLogic';
 
 const fixture = JSON.parse(readFileSync(new URL('../../../shared/fixtures/usage.json', import.meta.url), 'utf8')) as {
   now: number;
   report: UsageReport;
-  expected: { account: string; limits: unknown; lines: unknown; bars: unknown; totals: Record<string, string> }[];
+  expected: { account: string; limits: unknown; peaks: unknown; bars: unknown; totals: Record<string, string> }[];
 };
 
 describe('usage logic', () => {
@@ -16,7 +16,7 @@ describe('usage logic', () => {
     report.accounts.forEach((a, i) => {
       const e = expected[i];
       expect(limitRows(a.latest, now)).toEqual(e.limits as never);
-      expect(seriesLines(a.series, now)).toEqual(e.lines as never);
+      expect(dayPeaks(a.series, now)).toEqual(e.peaks as never);
       expect(dayBars(a.days)).toEqual(e.bars as never);
       expect(Object.fromEntries(Object.entries(tokenTotals(a.days)).map(([k, v]) => [k, tokens(v)]))).toEqual(e.totals);
     });

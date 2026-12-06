@@ -342,7 +342,9 @@
   width: 1px;
   background: var(--fg-muted);
 }
-.mt-meta {
+.mt > .mt-meta {
+  margin: 0;
+  padding: 0;
   color: var(--fg-muted);
   font-size: var(--text-small);
 }

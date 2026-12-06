@@ -495,6 +495,11 @@ export const screens: Record<string, (page: Page) => Promise<void>> = {
     await page.goto('/?page=usage');
     await expect(page.getByRole('meter', { name: '5-hour' }).first()).toBeVisible();
   },
+  'usage-tokens': async (page) => {
+    await screens.usage(page);
+    await page.locator('.sr-nav', { hasText: 'Tokens per day' }).click();
+    await expect(page.locator('.usage-tokens .chart-bars')).toBeVisible();
+  },
   mcp: async (page) => {
     await mcpData(page);
     await page.goto('/?page=mcp');

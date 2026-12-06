@@ -20,7 +20,6 @@ const MODEL_LABEL: Record<string, string> = {
 const round = (n: number) => Math.round(n * 10000) / 10000;
 
 export type LimitRow = { label: string; pct: number; text: string };
-export type Point = { x: number; y: number };
 export type DayBar = { day: string; label: string; total: number; parts: number[] };
 
 // "resets in 2h 30m", "resets in 3d 20h"; empty when the reset time is unknown.
@@ -59,12 +58,18 @@ export function limitRows(latest: UsageLatest | null, now: number): LimitRow[] {
   return rows;
 }
 
-// 7-day line points: x from 0 (a week ago) to 1 (now), y in percent; samples without the window are skipped.
-export function seriesLines(series: UsageAccount['series'], now: number) {
-  const line = (key: 'fiveHour' | 'week'): Point[] =>
-    series
-      .filter((p) => p[key] != null && p.at >= now - WEEK)
-      .map((p) => ({ x: round((p.at - (now - WEEK)) / WEEK), y: p[key]! }));
+// The 7-day line: each local day's highest 5-hour and weekly percent, oldest first; samples without the window are skipped.
+export function dayPeaks(series: UsageAccount['series'], now: number) {
+  const line = (key: 'fiveHour' | 'week') => {
+    const peak = new Map<string, number>();
+    for (const p of series) {
+      const v = p[key];
+      if (v == null || p.at < now - WEEK) continue;
+      const day = new Date(p.at).toLocaleDateString('sv-SE');
+      peak.set(day, Math.max(peak.get(day) ?? 0, v));
+    }
+    return [...peak].sort(([a], [b]) => a.localeCompare(b)).map(([day, value]) => ({ day, value }));
+  };
   return { fiveHour: line('fiveHour'), week: line('week') };
 }
 

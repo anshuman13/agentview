@@ -2,7 +2,10 @@ package no.pradhan.agentview.nativeapp.ops
 
 import kotlinx.serialization.Serializable
 import no.pradhan.agentview.nativeapp.net.protocolJson
+import no.pradhan.agentview.nativeapp.ui.ChartPoint
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -73,9 +76,8 @@ private fun round4(n: Double) = Math.round(n * ROUND4_SCALE) / ROUND4_SCALE_D
 private fun num(n: Double) = if (n == Math.floor(n) && !n.isInfinite()) n.toLong().toString() else n.toString()
 
 data class LimitRow(val label: String, val pct: Int, val text: String)
-data class UsagePt(val x: Double, val y: Double)
 data class DayBar(val day: String, val label: String, val total: Long, val parts: List<Double>)
-data class UsageLines(val fiveHour: List<UsagePt>, val week: List<UsagePt>)
+data class UsagePeaks(val fiveHour: List<ChartPoint>, val week: List<ChartPoint>)
 
 fun UsageDay.kind(k: String): Long = when (k) { "input" -> input
     "output" -> output
@@ -123,16 +125,15 @@ fun limitRows(latest: UsageLatest?, now: Long): List<LimitRow> {
     return rows
 }
 
-// 7-day line points: x from 0 (a week ago) to 1 (now), y in percent; samples without the window are skipped.
-fun seriesLines(series: List<UsagePoint>, now: Long): UsageLines {
-    val start = now - WEEK
-    fun line(pick: (UsagePoint) -> Double?) = series.filter { pick(it) != null && it.at >= start }.map {
-        UsagePt(
-            round4((it.at - start).toDouble() / WEEK),
-            pick(it)!!
-        )
-    }
-    return UsageLines(line { it.fiveHour }, line { it.week })
+// The 7-day line: each local day's highest 5-hour and weekly percent, oldest first; samples without the window are
+// skipped (web dayPeaks).
+fun dayPeaks(series: List<UsagePoint>, now: Long, zone: ZoneId = ZoneId.systemDefault()): UsagePeaks {
+    fun line(pick: (UsagePoint) -> Double?): List<ChartPoint> = series
+        .filter { pick(it) != null && it.at >= now - WEEK }
+        .groupBy { Instant.ofEpochMilli(it.at).atZone(zone).toLocalDate().toString() }
+        .map { (day, pts) -> ChartPoint(day, pts.maxOf { pick(it)!! }) }
+        .sortedBy { it.day }
+    return UsagePeaks(line { it.fiveHour }, line { it.week })
 }
 
 private fun dayTotal(d: UsageDay) = TOKEN_KINDS.sumOf { d.kind(it) }
@@ -162,34 +163,12 @@ fun tokens(n: Long): String {
     } else if (n >= MILLION) short(n / MILLION, "M") else if (n >= THOUSAND) short(n / THOUSAND, "k") else n.toString()
 }
 
-// Heights of one stacked day bar's parts: each part keeps its share of the bar, but a part that is not zero is at least
-// `min` tall, taken from the tallest part, so the bar's total height stays the day's total.
-fun segmentHeights(parts: List<Double>, min: Double): List<Double> {
-    val raised = parts.map { if (it > 0 && it < min) min else it }
-    val extra = raised.sum() - parts.sum()
-    val top = raised.indices.maxByOrNull { raised[it] }
-    return if (top == null || extra <= 0 || raised[top] - extra < min) {
-        parts
-    } else {
-        raised.mapIndexed { i, h -> if (i == top) h - extra else h }
-    }
-}
-
 // An end of the day bars' axis, "7 Nov", from the day's ISO date.
 fun axisDay(day: String?): String = day?.let {
     runCatching {
         LocalDate.parse(it).format(DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH))
     }.getOrDefault(it)
 }.orEmpty()
-
-// What TalkBack reads for the 7-day line chart: the newest 5-hour and weekly values.
-fun linesSummary(lines: UsageLines): String {
-    val now = listOfNotNull(
-        lines.fiveHour.lastOrNull()?.let { "5-hour ${Math.round(it.y)}%" },
-        lines.week.lastOrNull()?.let { "weekly ${Math.round(it.y)}%" }
-    )
-    return "5-hour and weekly use over the last 7 days, now ${now.joinToString(", ")}"
-}
 
 // What TalkBack reads for the day bars: the period, then each kind's total, as the legend under them shows.
 fun barsSummary(days: List<UsageDay>): String {

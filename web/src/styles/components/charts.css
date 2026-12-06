@@ -211,6 +211,10 @@
   background: var(--gain);
   border-radius: 0 var(--space-4) var(--space-4) 0;
 }
+.chart-bars-bar.plain {
+  background: var(--accent-fill);
+  border-radius: 0 var(--space-4) var(--space-4) 0;
+}
 .chart-bars-bar.neg {
   background: var(--loss);
   border-radius: var(--space-4) 0 0 var(--space-4);

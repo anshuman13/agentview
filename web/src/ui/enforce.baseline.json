@@ -118,10 +118,6 @@
   "ops/McpDetailSections.tsx": {
     "ad-hoc-header": 2
   },
-  "ops/Usage.tsx": {
-    "local-part": 1,
-    "raw-svg": 2
-  },
   "sessions/AskHover.tsx": {
     "ad-hoc-header": 1
   },
