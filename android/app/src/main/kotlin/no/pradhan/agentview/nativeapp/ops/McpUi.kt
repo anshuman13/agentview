@@ -63,6 +63,7 @@ import no.pradhan.agentview.nativeapp.codex.firstLine
 import no.pradhan.agentview.nativeapp.net.Capabilities
 import no.pradhan.agentview.nativeapp.net.Connector
 import no.pradhan.agentview.nativeapp.net.ConnectorGroup
+import no.pradhan.agentview.nativeapp.net.McpTool
 import no.pradhan.agentview.nativeapp.net.providerLabel
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Badge

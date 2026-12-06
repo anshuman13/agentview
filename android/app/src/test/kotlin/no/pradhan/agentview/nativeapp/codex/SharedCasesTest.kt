@@ -194,13 +194,18 @@ import no.pradhan.agentview.nativeapp.net.ChatRun
 import no.pradhan.agentview.nativeapp.net.Connector
 import no.pradhan.agentview.nativeapp.net.ConnectorGroup
 import no.pradhan.agentview.nativeapp.net.Edits
+import no.pradhan.agentview.nativeapp.net.Finding
 import no.pradhan.agentview.nativeapp.net.LiveAgent
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.LiveRun
+import no.pradhan.agentview.nativeapp.net.McpServer
 import no.pradhan.agentview.nativeapp.net.ModelInfo
+import no.pradhan.agentview.nativeapp.net.Repo
 import no.pradhan.agentview.nativeapp.net.Round
 import no.pradhan.agentview.nativeapp.net.RunTry
+import no.pradhan.agentview.nativeapp.net.SavedSession
 import no.pradhan.agentview.nativeapp.net.SpawnedBuild
+import no.pradhan.agentview.nativeapp.net.Worktree
 import no.pradhan.agentview.nativeapp.net.billing
 import no.pradhan.agentview.nativeapp.net.loadErrorText
 import no.pradhan.agentview.nativeapp.net.menuModes
@@ -215,7 +220,6 @@ import no.pradhan.agentview.nativeapp.ops.McpFilter
 import no.pradhan.agentview.nativeapp.ops.McpLogin
 import no.pradhan.agentview.nativeapp.ops.McpMenu
 import no.pradhan.agentview.nativeapp.ops.McpRow
-import no.pradhan.agentview.nativeapp.ops.McpServer
 import no.pradhan.agentview.nativeapp.ops.connectorRows
 import no.pradhan.agentview.nativeapp.ops.mcpDetailState
 import no.pradhan.agentview.nativeapp.ops.mcpFilterCounts
@@ -230,10 +234,7 @@ import no.pradhan.agentview.nativeapp.ops.mcpWhere
 import no.pradhan.agentview.nativeapp.ops.setupPrompt
 import no.pradhan.agentview.nativeapp.sessions.FolderBadge
 import no.pradhan.agentview.nativeapp.sessions.Glance
-import no.pradhan.agentview.nativeapp.sessions.Repo
-import no.pradhan.agentview.nativeapp.sessions.SavedSession
 import no.pradhan.agentview.nativeapp.sessions.Workspace
-import no.pradhan.agentview.nativeapp.sessions.Worktree
 import no.pradhan.agentview.nativeapp.sessions.binLeft
 import no.pradhan.agentview.nativeapp.sessions.chatBranch
 import no.pradhan.agentview.nativeapp.sessions.chatMatches
@@ -246,7 +247,6 @@ import no.pradhan.agentview.nativeapp.sessions.since
 import no.pradhan.agentview.nativeapp.ui.FilePath
 import no.pradhan.agentview.nativeapp.ui.agoShort
 import no.pradhan.agentview.nativeapp.ui.filePath
-import no.pradhan.agentview.nativeapp.workspace.Finding
 import no.pradhan.agentview.nativeapp.workspace.Mark
 import no.pradhan.agentview.nativeapp.workspace.MarkOp
 import no.pradhan.agentview.nativeapp.workspace.PickedElement

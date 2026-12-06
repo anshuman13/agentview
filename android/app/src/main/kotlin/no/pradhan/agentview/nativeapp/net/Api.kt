@@ -20,10 +20,6 @@ import no.pradhan.agentview.nativeapp.app.NoticeRemote
 import no.pradhan.agentview.nativeapp.chat.ROW_WINDOW
 import no.pradhan.agentview.nativeapp.codex.AssistantRemote
 import no.pradhan.agentview.nativeapp.codex.TranscriptHit
-import no.pradhan.agentview.nativeapp.sessions.BinnedSession
-import no.pradhan.agentview.nativeapp.sessions.Repo
-import no.pradhan.agentview.nativeapp.sessions.SavedSession
-import no.pradhan.agentview.nativeapp.sessions.Worktree
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request

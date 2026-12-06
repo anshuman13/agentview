@@ -2,7 +2,11 @@ package no.pradhan.agentview.nativeapp.sessions
 
 import no.pradhan.agentview.nativeapp.chat.RepoChoice
 import no.pradhan.agentview.nativeapp.chat.shortModel
+import no.pradhan.agentview.nativeapp.net.BinnedSession
 import no.pradhan.agentview.nativeapp.net.LiveChat
+import no.pradhan.agentview.nativeapp.net.Repo
+import no.pradhan.agentview.nativeapp.net.SavedSession
+import no.pradhan.agentview.nativeapp.net.Worktree
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

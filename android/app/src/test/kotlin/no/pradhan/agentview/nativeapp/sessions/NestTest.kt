@@ -1,5 +1,6 @@
 package no.pradhan.agentview.nativeapp.sessions
 
+import no.pradhan.agentview.nativeapp.net.SavedSession
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

@@ -1,26 +1,10 @@
 package no.pradhan.agentview.nativeapp.workspace
 
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import no.pradhan.agentview.nativeapp.net.Finding
+import no.pradhan.agentview.nativeapp.net.ReviewFindings
 import no.pradhan.agentview.nativeapp.net.protocolJson
-
-// What /code-review reported for a PR number or the working tree ("local") of one repo (shared/protocol.ts ReviewFindings).
-@Serializable data class Finding(
-    val file: String = "",
-    val line: Int = 0,
-    val summary: String = "",
-    val failure: String? = null,
-    val category: String? = null,
-    val verdict: String? = null
-)
-
-@Serializable data class ReviewFindings(
-    val repo: String = "",
-    val target: String = "",
-    val at: Long = 0,
-    val findings: List<Finding> = emptyList()
-)
 
 // Web ops/Findings.tsx prompts.
 const val REVIEW_LOCAL = "/code-review"

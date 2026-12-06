@@ -12,6 +12,7 @@ import androidx.compose.ui.text.AnnotatedString
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import no.pradhan.agentview.nativeapp.codex.autopilot.RunBadge
 import no.pradhan.agentview.nativeapp.net.LiveRun
+import no.pradhan.agentview.nativeapp.net.SavedSession
 import no.pradhan.agentview.nativeapp.ui.AgentViewTheme
 import no.pradhan.agentview.nativeapp.ui.av
 import org.junit.Rule

@@ -1,34 +1,16 @@
 package no.pradhan.agentview.nativeapp.sessions
 
-import kotlinx.serialization.Serializable
 import no.pradhan.agentview.nativeapp.chat.RepoChoice
 import no.pradhan.agentview.nativeapp.codex.PERSONAL
 import no.pradhan.agentview.nativeapp.codex.WORK
+import no.pradhan.agentview.nativeapp.net.BinnedSession
 import no.pradhan.agentview.nativeapp.net.LiveChat
+import no.pradhan.agentview.nativeapp.net.Repo
+import no.pradhan.agentview.nativeapp.net.SavedSession
+import no.pradhan.agentview.nativeapp.net.Worktree
 import java.util.Calendar
 
 // web/src/sessions/pickers/folders.ts: the grouping, state and search logic of the sessions list.
-
-@Serializable
-data class SavedSession(
-    val sessionId: String,
-    val title: String = "",
-    val cwd: String = "",
-    val gitBranch: String? = null,
-    val lastModified: Long = 0,
-    val firstPrompt: String? = null,
-    val summary: String? = null,
-    val provider: String? = null,
-    val parentId: String? = null,
-    val via: String? = null,
-    val startedAt: Long? = null,
-    val spawnedBy: String? = null,
-    val nestedIn: String? = null,
-    val section: String? = null,
-    val subs: String? = null,
-    val members: List<String>? = null,
-    val buildMembers: List<String>? = null,
-)
 
 // web groupChats: one row per chat, the root session with the group's last activity, the count label and every member id when it has sub-chats
 // or builds. buildMembers are the sessions of the builds started from the chat; the row never opens them.
@@ -121,31 +103,7 @@ fun startedFrom(saved: List<SavedSession>, sessionId: String?): StartedFrom? {
     return StartedFrom("Started from ${row?.title?.ifBlank { null } ?: "another chat"}", row?.sessionId ?: parent)
 }
 
-@Serializable
-data class Repo(
-    val name: String,
-    val cwd: String,
-    val root: String = "",
-    val kind: String = "other",
-    val branch: String = "",
-    val dirty: Int = 0,
-    val lastCommit: Double = 0.0
-)
-
-@Serializable
-data class Worktree(val id: String = "", val repo: String = "", val cwd: String, val name: String = "")
-
 data class Workspace(val repos: List<Repo> = emptyList(), val trees: List<Worktree> = emptyList(), val saved: List<SavedSession> = emptyList(), val pins: List<String> = emptyList(), val seen: Map<String, Long> = emptyMap())
-
-// An archived chat in the bin (shared/protocol.ts BinnedSession); the server deletes it BIN_MS after deletedAt.
-@Serializable
-data class BinnedSession(
-    val sessionId: String,
-    val title: String = "",
-    val cwd: String = "",
-    val lastModified: Long = 0,
-    val deletedAt: Long = 0
-)
 
 const val BIN_MS = 7 * 24 * 60 * 60 * 1000L
 

@@ -151,16 +151,13 @@
         "swallowed-cancel": 1
     },
     "net/Api.kt": {
-        "package-direction": 8
+        "package-direction": 4
     },
     "net/LiveSocket.kt": {
         "package-direction": 2
     },
     "net/Offline.kt": {
         "package-direction": 3
-    },
-    "net/Protocol.kt": {
-        "package-direction": 4
     },
     "ops/McpUi.kt": {
         "old-space-token": 1

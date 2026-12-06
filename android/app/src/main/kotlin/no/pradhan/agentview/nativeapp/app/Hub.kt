@@ -44,6 +44,7 @@ import no.pradhan.agentview.nativeapp.codex.WORK
 import no.pradhan.agentview.nativeapp.codex.meetings.parseResolved
 import no.pradhan.agentview.nativeapp.codex.needsView
 import no.pradhan.agentview.nativeapp.net.Api
+import no.pradhan.agentview.nativeapp.net.BinnedSession
 import no.pradhan.agentview.nativeapp.net.ChatTitles
 import no.pradhan.agentview.nativeapp.net.Drafts
 import no.pradhan.agentview.nativeapp.net.EventStream
@@ -53,6 +54,7 @@ import no.pradhan.agentview.nativeapp.net.Outbox
 import no.pradhan.agentview.nativeapp.net.PrefsKeyValue
 import no.pradhan.agentview.nativeapp.net.ProviderOption
 import no.pradhan.agentview.nativeapp.net.READ_ONLY_OPEN
+import no.pradhan.agentview.nativeapp.net.ReviewFindings
 import no.pradhan.agentview.nativeapp.net.SavedPrompts
 import no.pradhan.agentview.nativeapp.net.ServerMessage
 import no.pradhan.agentview.nativeapp.net.TranscriptDisk
@@ -66,7 +68,6 @@ import no.pradhan.agentview.nativeapp.net.protocolJson
 import no.pradhan.agentview.nativeapp.net.sharedHttp
 import no.pradhan.agentview.nativeapp.net.steerCmd
 import no.pradhan.agentview.nativeapp.net.viewCmd
-import no.pradhan.agentview.nativeapp.sessions.BinnedSession
 import no.pradhan.agentview.nativeapp.sessions.Workspace
 import no.pradhan.agentview.nativeapp.sessions.mutedIds
 import no.pradhan.agentview.nativeapp.sessions.rowId
@@ -75,7 +76,6 @@ import no.pradhan.agentview.nativeapp.sessions.state
 import no.pradhan.agentview.nativeapp.sessions.unlistedBuild
 import no.pradhan.agentview.nativeapp.ui.codeFontSize
 import no.pradhan.agentview.nativeapp.workspace.Findings
-import no.pradhan.agentview.nativeapp.workspace.ReviewFindings
 import no.pradhan.agentview.nativeapp.workspace.appendPrompt
 import java.io.File
 import java.time.LocalTime

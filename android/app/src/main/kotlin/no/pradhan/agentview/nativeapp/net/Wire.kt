@@ -1,0 +1,94 @@
+package no.pradhan.agentview.nativeapp.net
+
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
+
+// Rows the server sends that several features read (shared/protocol.ts).
+
+// A saved chat on the Mac (shared/protocol.ts SavedSession).
+@Serializable
+data class SavedSession(
+    val sessionId: String,
+    val title: String = "",
+    val cwd: String = "",
+    val gitBranch: String? = null,
+    val lastModified: Long = 0,
+    val firstPrompt: String? = null,
+    val summary: String? = null,
+    val provider: String? = null,
+    val parentId: String? = null,
+    val via: String? = null,
+    val startedAt: Long? = null,
+    val spawnedBy: String? = null,
+    val nestedIn: String? = null,
+    val section: String? = null,
+    val subs: String? = null,
+    val members: List<String>? = null,
+    val buildMembers: List<String>? = null,
+)
+
+@Serializable
+data class Repo(
+    val name: String,
+    val cwd: String,
+    val root: String = "",
+    val kind: String = "other",
+    val branch: String = "",
+    val dirty: Int = 0,
+    val lastCommit: Double = 0.0
+)
+
+@Serializable
+data class Worktree(val id: String = "", val repo: String = "", val cwd: String, val name: String = "")
+
+// An archived chat in the bin (shared/protocol.ts BinnedSession); the server deletes it BIN_MS after deletedAt.
+@Serializable
+data class BinnedSession(
+    val sessionId: String,
+    val title: String = "",
+    val cwd: String = "",
+    val lastModified: Long = 0,
+    val deletedAt: Long = 0
+)
+
+// What /code-review reported for a PR number or the working tree ("local") of one repo
+// (shared/protocol.ts ReviewFindings).
+@Serializable data class Finding(
+    val file: String = "",
+    val line: Int = 0,
+    val summary: String = "",
+    val failure: String? = null,
+    val category: String? = null,
+    val verdict: String? = null
+)
+
+@Serializable data class ReviewFindings(
+    val repo: String = "",
+    val target: String = "",
+    val at: Long = 0,
+    val findings: List<Finding> = emptyList()
+)
+
+// shared/protocol.ts McpServer.
+@Serializable data class McpTool(
+    val name: String,
+    val title: String? = null,
+    val description: String = "",
+    val readOnly: Boolean = false,
+    val destructive: Boolean = false,
+    val inputSchema: JsonObject? = null
+)
+
+@Serializable
+data class McpServer(
+    val name: String,
+    val status: String = "",
+    val scope: String? = null,
+    val type: String? = null,
+    val command: String? = null,
+    val env: List<String>? = null,
+    val version: String? = null,
+    val ms: Long? = null,
+    val error: String? = null,
+    val tools: List<McpTool>? = null,
+)

@@ -2,7 +2,7 @@ package no.pradhan.agentview.nativeapp.chat
 
 import no.pradhan.agentview.nativeapp.net.CommandInfo
 import no.pradhan.agentview.nativeapp.net.ModelInfo
-import no.pradhan.agentview.nativeapp.sessions.SavedSession
+import no.pradhan.agentview.nativeapp.net.SavedSession
 import no.pradhan.agentview.nativeapp.workspace.appendPrompt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

@@ -13,6 +13,8 @@ import no.pradhan.agentview.nativeapp.chat.ACCOUNT_LABEL
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.Connector
 import no.pradhan.agentview.nativeapp.net.ConnectorGroup
+import no.pradhan.agentview.nativeapp.net.McpServer
+import no.pradhan.agentview.nativeapp.net.McpTool
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import no.pradhan.agentview.nativeapp.ui.BadgeTone
 import no.pradhan.agentview.nativeapp.ui.DotState
@@ -84,30 +86,6 @@ fun rollbackBody(app: String, env: String, sha: String) = buildJsonObject {
     put("env", env)
     put("sha", sha)
 }.toString()
-
-// shared/protocol.ts McpServer and web/src/ops/mcpHelpers.ts.
-@Serializable data class McpTool(
-    val name: String,
-    val title: String? = null,
-    val description: String = "",
-    val readOnly: Boolean = false,
-    val destructive: Boolean = false,
-    val inputSchema: JsonObject? = null
-)
-
-@Serializable
-data class McpServer(
-    val name: String,
-    val status: String = "",
-    val scope: String? = null,
-    val type: String? = null,
-    val command: String? = null,
-    val env: List<String>? = null,
-    val version: String? = null,
-    val ms: Long? = null,
-    val error: String? = null,
-    val tools: List<McpTool>? = null,
-)
 
 // connector and source: a provider's own app (Codex's ChatGPT apps) and the group it is listed under.
 data class McpRow(

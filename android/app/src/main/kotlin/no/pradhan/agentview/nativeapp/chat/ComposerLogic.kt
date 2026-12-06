@@ -3,14 +3,14 @@ package no.pradhan.agentview.nativeapp.chat
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.CommandInfo
 import no.pradhan.agentview.nativeapp.net.ContextUsage
+import no.pradhan.agentview.nativeapp.net.McpServer
 import no.pradhan.agentview.nativeapp.net.ModelInfo
 import no.pradhan.agentview.nativeapp.net.PlanUsage
+import no.pradhan.agentview.nativeapp.net.SavedSession
 import no.pradhan.agentview.nativeapp.net.SessionInfo
 import no.pradhan.agentview.nativeapp.net.menuModes
-import no.pradhan.agentview.nativeapp.ops.McpServer
 import no.pradhan.agentview.nativeapp.ops.mcpSlug
 import no.pradhan.agentview.nativeapp.ops.tokens
-import no.pradhan.agentview.nativeapp.sessions.SavedSession
 
 // web/src/chat/composerLogic.ts and ChatSettings.tsx, the parts the phone composer uses.
 

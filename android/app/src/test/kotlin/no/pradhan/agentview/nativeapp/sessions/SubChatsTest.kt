@@ -12,6 +12,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
 import kotlinx.serialization.json.longOrNull
 import no.pradhan.agentview.nativeapp.chat.MessageHit
+import no.pradhan.agentview.nativeapp.net.SavedSession
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.io.File

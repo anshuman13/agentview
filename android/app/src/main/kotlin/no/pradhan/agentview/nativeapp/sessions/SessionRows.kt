@@ -57,6 +57,7 @@ import no.pradhan.agentview.nativeapp.codex.autopilot.askLine
 import no.pradhan.agentview.nativeapp.codex.autopilot.runBadge
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.LiveRun
+import no.pradhan.agentview.nativeapp.net.SavedSession
 import no.pradhan.agentview.nativeapp.net.asked
 import no.pradhan.agentview.nativeapp.net.draftSnippet
 import no.pradhan.agentview.nativeapp.net.providerMark

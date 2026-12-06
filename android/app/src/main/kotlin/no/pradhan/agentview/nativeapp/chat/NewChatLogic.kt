@@ -3,9 +3,9 @@ package no.pradhan.agentview.nativeapp.chat
 import kotlinx.serialization.builtins.ListSerializer
 import no.pradhan.agentview.nativeapp.net.ModelInfo
 import no.pradhan.agentview.nativeapp.net.ProviderOption
+import no.pradhan.agentview.nativeapp.net.SavedSession
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import no.pradhan.agentview.nativeapp.net.providerModes
-import no.pradhan.agentview.nativeapp.sessions.SavedSession
 
 private val modelList = ListSerializer(ModelInfo.serializer())
 

@@ -1734,7 +1734,6 @@
     <ID>MaxLineLength:FindInChat.kt$// web shared/chat/findInChat.ts: the index in hits of the hit whose event time is nearest `at`, the earliest on a tie; the last hit when `at` or every hit's time is missing.</ID>
     <ID>MaxLineLength:FindInChat.kt$FindRequest$// A sidebar message hit waiting for its chat: the find bar opens on it once that chat shows. `at` is the hit's time, null when unknown.</ID>
     <ID>MaxLineLength:FindInChat.kt$FindRequest$// `sessionId` is the chat's root; `sub` the sub-chat the hit is in, which opens among the earlier sub-chats unless it is the live one.</ID>
-    <ID>MaxLineLength:Findings.kt$Finding$// What /code-review reported for a PR number or the working tree ("local") of one repo (shared/protocol.ts ReviewFindings).</ID>
     <ID>MaxLineLength:Findings.kt$const val DRAFT_PROMPT = "Propose a commit subject for the staged changes in this repo. Read them with `git diff --cached`. Reply with one imperative subject line under 50 characters, no trailing period, no body and nothing else."</ID>
     <ID>MaxLineLength:Findings.kt$listOf("Fix these ${findings.size} review findings:") + findings.mapIndexed { i, f -&gt; "${i + 1}. ${f.file}:${f.line}: ${f.summary}${failureOf(f)}" }</ID>
     <ID>MaxLineLength:Folders.kt$(ids != null &amp;&amp; (it.sessionId in ids || it.firstSession in ids)) || (it.spawnedBy != null &amp;&amp; it.spawnedBy in all)</ID>

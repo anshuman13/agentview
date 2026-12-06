@@ -10,6 +10,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import no.pradhan.agentview.nativeapp.app.Hub
 import no.pradhan.agentview.nativeapp.app.dismissFinding
 import no.pradhan.agentview.nativeapp.app.reviewFindings
+import no.pradhan.agentview.nativeapp.net.Finding
 import no.pradhan.agentview.nativeapp.sessions.since
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
