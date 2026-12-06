@@ -1,4 +1,5 @@
 import { ROW_STATE_LABEL, type RowState } from '../../../shared/chat/sessionRow';
+import { Icon } from './Icon';
 import { Tooltip } from './overlays/Tooltip';
 
 export type BadgeSpec = {
@@ -42,15 +43,28 @@ export function Badge({ status, label, reason, count }: BadgeSpec & { count?: nu
   );
 }
 
-const STATE_DOT: Record<RowState, string> = { needs: 'warn', failed: 'bad', running: 'running', done: 'ok' };
-
-// The state icon on a Sessions row, chats and builds alike: a dot with its word as tooltip and accessible name.
+// The state icon on a Sessions row, chats and builds alike, one glyph each: an amber arc while working, an amber
+// question mark when it needs a yes, a green dot for done and unread, a red dot for failed; idle has none. The word is
+// the tooltip and the accessible name.
 export function StateIcon({ state }: { state: RowState | null }) {
-  if (!state) return <span className="dot idle" />;
+  if (!state) return <span className="si si-idle" />;
   const label = ROW_STATE_LABEL[state];
   return (
     <Tooltip text={label}>
-      <span className={`dot ${STATE_DOT[state]}`} role="img" aria-label={label} />
+      <span className={`si si-${state}`} role="img" aria-label={label}>
+        {state === 'needs' && <Icon name="question" small />}
+      </span>
     </Tooltip>
+  );
+}
+
+// The count of chats working or waiting as a pill with the working arc: on a collapsed project or a Mac.
+export function StateCount({ n, label }: { n: number; label: string }) {
+  if (!n) return null;
+  return (
+    <span className="si-count" role="img" aria-label={label}>
+      <span className="si si-running" />
+      {n}
+    </span>
   );
 }

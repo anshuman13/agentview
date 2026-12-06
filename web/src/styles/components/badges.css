@@ -162,6 +162,59 @@
   }
 }
 
+/* StateIcon (ui/Badge.tsx): one glyph per row state in a 12px box; idle keeps the box empty. Base.css stops the arc
+   under reduced motion. */
+.si {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 12px;
+  height: 12px;
+  color: var(--warn);
+}
+.si-done::before,
+.si-failed::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: var(--r-round);
+  background: var(--ok);
+}
+.si-failed::before {
+  background: var(--err);
+}
+.si-running::before {
+  content: '';
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid var(--warn);
+  border-left-color: transparent;
+  border-radius: var(--r-round);
+  animation: si-spin var(--motion-spin) linear infinite;
+}
+.si-needs > .codicon.icon {
+  font-size: var(--icon-sm);
+}
+@keyframes si-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+/* StateCount: the working arc and a number in a muted pill. */
+.si-count {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: 0 var(--space-6);
+  border-radius: var(--r-round);
+  background: var(--warn-soft);
+  color: var(--fg-muted);
+  font-family: var(--font-code);
+  font-size: var(--text-meta);
+  font-variant-numeric: tabular-nums;
+}
+
 .skeleton-list {
   display: flex;
   flex-direction: column;

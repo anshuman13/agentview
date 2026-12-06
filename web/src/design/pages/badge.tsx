@@ -1,4 +1,4 @@
-import { Badge, StateIcon } from '../../ui';
+import { Badge, StateCount, StateIcon } from '../../ui';
 import { Story } from '../parts';
 
 export default function BadgeDemo() {
@@ -32,6 +32,9 @@ export default function BadgeDemo() {
           <StateIcon state={s} />
         </Story>
       ))}
+      <Story label="state count">
+        <StateCount n={3} label="3 working or waiting" />
+      </Story>
     </>
   );
 }

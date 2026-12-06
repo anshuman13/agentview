@@ -28,7 +28,7 @@ import type { Button, CopyButton, IconButton, Pressable, ShowAll, ShowToggle, Sp
 import type { SegmentedControl } from './SegmentedControl';
 import type { FilterBar, FilterChip, TokenField } from './FilterBar';
 
-export { Badge, LABEL_ON, StateIcon, type BadgeSpec } from './Badge';
+export { Badge, LABEL_ON, StateCount, StateIcon, type BadgeSpec } from './Badge';
 export { Confirm, type ConfirmRequest } from './overlays/Confirm';
 export { Menu, MenuItem, MenuSeparator, MoreMenu } from './overlays/Menu';
 export { EmptyState, SearchBox } from './EmptyState';
