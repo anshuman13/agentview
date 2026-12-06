@@ -130,3 +130,18 @@ it('saves every chat with an open run for a crash, not only job chats', () => {
   chats.push({ id: 'new', sessionId: null as unknown as string });
   expect(crashSaved(chats, runs).map((c) => c.sessionId)).toEqual(['s-b', 's-j']);
 });
+
+it('saves the queued messages of every chat for a crash, with or without a run', () => {
+  const runs = new Runs();
+  runs.start({ kind: 'build', sessionId: 's-b', chatId: 'b', title: 't', what: 'w', provider: 'claude' });
+  const queued = [{ id: 'm1', text: 'after this, push' }];
+  const chats = [
+    { id: 'b', sessionId: 's-b', queued },
+    { id: 'q', sessionId: 's-q', queued },
+    { id: 'idle', sessionId: 's-idle', queued: [] },
+  ];
+  expect(crashSaved(chats, runs)).toEqual([
+    { sessionId: 's-b', crons: [], queued },
+    { sessionId: 's-q', crons: [], queued },
+  ]);
+});

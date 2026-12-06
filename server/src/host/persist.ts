@@ -43,8 +43,8 @@ export function saveAndExit() {
   process.exit(0);
 }
 
-// A crash or kill skips saveAndExit, so the chats with an open run are also written a second after a change.
-// Queued messages and running work stay out: they would be stale by the time of a crash.
+// A crash or kill skips saveAndExit, so the chats with an open run or queued messages are also written a second after
+// a change (queuedChanged calls this when a queue changes). Running work stays out: it would be stale by then.
 const persisted = new WeakSet<AgentSession>();
 let saveTimer: NodeJS.Timeout | null = null;
 export function saveSoon() {
@@ -53,7 +53,11 @@ export function saveSoon() {
     saveTimer = null;
     if (!hub.serving || hub.restarting) return;
     const chats = crashSaved(
-      [...live.values()].map(({ chat }) => ({ id: chat.id, sessionId: chat.state.session.sessionId })),
+      [...live.values()].map(({ chat }) => ({
+        id: chat.id,
+        sessionId: chat.state.session.sessionId,
+        queued: chat.queuedMessages,
+      })),
       runs,
     );
     const kept = hub.unrestored.filter((u) => !chats.some((c) => c.sessionId === u.sessionId));
@@ -68,5 +72,14 @@ hub.runsChanged = saveSoon;
 export function saveWhenNew(chat: AgentSession) {
   if (persisted.has(chat)) return;
   persisted.add(chat);
+  saveSoon();
+}
+
+// Saves soon when a chat's queued messages differ from the last ones seen, so a crash keeps what was typed.
+const queuedSeen = new WeakMap<AgentSession, string>();
+export function queuedChanged(chat: AgentSession) {
+  const key = chat.queuedMessages.map((m) => m.id).join(' ');
+  if ((queuedSeen.get(chat) ?? '') === key) return;
+  queuedSeen.set(chat, key);
   saveSoon();
 }

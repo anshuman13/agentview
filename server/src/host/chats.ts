@@ -31,7 +31,7 @@ import { applyInitialModel } from './initialModel.js';
 import { watchFiles } from './watchFiles.js';
 import { lastActive } from './summary.js';
 import { broadcastLive, learning, runs, seenRunning, summaryOf } from './listing.js';
-import { remember, saveSoon, saveWhenNew } from './persist.js';
+import { queuedChanged, remember, saveSoon, saveWhenNew } from './persist.js';
 import type { HostRequest } from './protocol.js';
 import { callTool } from '../agent/tools/index.js';
 import { PROJECT, broadcast, bySession, get, hub, live, push, viewers } from './state.js';
@@ -50,6 +50,7 @@ function onChatMessage(chat: AgentSession, m: ServerMessage) {
   }
   if (m.type === 'session' && chat === hub.lastViewed) remember(chat);
   if (m.type === 'session') saveWhenNew(chat);
+  if (m.type !== 'append') queuedChanged(chat);
   const woke = seenRunning(chat, watched(chat.state));
   const listed =
     m.type === 'event' ? m.event.kind === 'user' : m.type === 'session' ? listedChanged(chat) : m.type !== 'append';
