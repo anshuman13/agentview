@@ -1,4 +1,4 @@
-import { errText } from '../../../shared/util.js';
+import { chatTitle, errText } from '../../../shared/util.js';
 import { z } from 'zod';
 import { readFile } from 'node:fs/promises';
 import { mcpIconRoute } from '../integrations/mcpIcons.js';
@@ -13,7 +13,7 @@ import { pinsRoute, removeChat } from '../agent/claude/sessions/pins.js';
 import { resolvedRoute } from '../agent/claude/sessions/resolved.js';
 import { listAll, markMissing, renameChat, savedChat, searchAll } from '../agent/allChats.js';
 import { seenRoute } from '../agent/claude/sessions/seen.js';
-import { listSpawned, rowOf, spawnedOf } from '../session/build/spawned.js';
+import { continuations, firstUserAfter, listSpawned, rowOf, spawnedOf } from '../session/build/spawned.js';
 import { boardInfo, listSpecs } from '../board/board.js';
 import { tokensByChat } from '../usage/store.js';
 import { listNests, setNest } from '../session/build/nested.js';
@@ -32,6 +32,7 @@ import {
   type BuildCardState,
   type ChatRun,
   type SavedSession,
+  type Continuation,
   type SpawnedBuild,
 } from '../../../shared/protocol.js';
 import { APPROVE } from '../../../shared/build/build.js';
@@ -57,6 +58,8 @@ import { entry, type Ctx, type Entry, type Prefix, type RouteDeps } from './rout
 import { exec } from '../../../shared/node/exec.js';
 import { log } from '../log.js';
 import { helperReport, usageKey, usageReport } from '../usage/report.js';
+
+const agentOf = (id: string) => provider(providerOf(id));
 
 export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
   return {
@@ -198,7 +201,13 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
     // The builds a chat started, for the build card: each with its run state, ticked tasks of its spec and last round.
     'ANY /api/chat/spawned': entry(async ({ url }) => {
       const ids = await groupOf(url.searchParams.get('session') ?? '');
-      const [spawned, list, bin, saved] = await Promise.all([listSpawned(), listAll(), listBin(), savedRuns()]);
+      const [spawned, list, bin, saved, links] = await Promise.all([
+        listSpawned(),
+        listAll(),
+        listBin(),
+        savedRuns(),
+        listLinks(),
+      ]);
       // Clients get only the last day's ended runs; an older build still needs its own to show Done.
       const runs = [...d.runs(), ...saved.filter((r) => !d.runs().some((x) => x.id === r.id))];
       const byId = new Map(list.map((x) => [x.sessionId, x]));
@@ -223,6 +232,22 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
           const live = chatId ? d.chats().get(chatId) : undefined;
           const provider = live?.provider ?? s?.provider;
           const lastActive = Math.max(live?.lastActive ?? 0, s?.lastModified ?? 0, run?.startedAt ?? 0);
+          const chain = members.flatMap((id) => {
+            const m = byId.get(id);
+            return m && !binned.has(id) ? [{ sessionId: id, via: links[id]?.via, lastModified: m.lastModified }] : [];
+          });
+          const after = run?.state === 'done' ? (run.endedAt ?? null) : null;
+          const conts = (
+            await Promise.all(
+              continuations(chain, after).map(async ({ sessionId: id, resumed }): Promise<Continuation | null> => {
+                const m = byId.get(id);
+                const text = resumed
+                  ? firstUserAfter((await agentOf(id).transcripts.read(id)) ?? [], after ?? 0)
+                  : (m?.firstPrompt ?? m?.title);
+                return m && text ? { sessionId: id, title: chatTitle(text), lastActive: m.lastModified } : null;
+              }),
+            )
+          ).filter((c): c is Continuation => c !== null);
           return {
             ...(chatId && { chatId }),
             sessionId,
@@ -234,6 +259,7 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
             ...(provider && { provider }),
             ...(live?.model && { model: live.model }),
             ...(lastActive && { lastActive }),
+            ...(conts.length > 0 && { continuations: conts }),
           };
         }),
       );

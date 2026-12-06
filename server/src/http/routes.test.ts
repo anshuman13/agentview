@@ -56,6 +56,7 @@ vi.mock('../agent/claude/sessions/bin.js', () => ({
   helperWorktrees: mocks.helperWorktrees,
 }));
 const realSub = await import('../session/build/subChats.js');
+const realSpawned = await import('../session/build/spawned.js');
 vi.mock('../session/build/subChats.js', () => ({
   listLinks: mocks.listLinks,
   groupOf: mocks.groupOf,
@@ -66,6 +67,8 @@ vi.mock('../session/build/spawned.js', () => ({
   listSpawned: mocks.listSpawned,
   rowOf: (id: string) => mocks.groupOf(id),
   spawnedOf: async () => [],
+  continuations: realSpawned.continuations,
+  firstUserAfter: realSpawned.firstUserAfter,
 }));
 vi.mock('../session/build/nested.js', () => ({ listNests: async () => ({}), setNest: async () => true }));
 vi.mock('../session/sections.js', () => ({ listSections: async () => ({}), setSection: async () => ({}) }));

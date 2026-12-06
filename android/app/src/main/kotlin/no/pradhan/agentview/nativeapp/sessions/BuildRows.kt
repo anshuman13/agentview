@@ -14,10 +14,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.archiveBuild
 import no.pradhan.agentview.nativeapp.chat.composer.shortModel
+import no.pradhan.agentview.nativeapp.net.Continuation
 import no.pradhan.agentview.nativeapp.net.SpawnedBuild
 import no.pradhan.agentview.nativeapp.net.pollBuilds
 import no.pradhan.agentview.nativeapp.net.providerIcon
@@ -48,7 +50,7 @@ fun rememberChatBuilds(hub: Hub, sessionId: String?, members: List<String>?, liv
 }
 
 // web BuildRows.tsx: the builds under an open chat row: a state icon, the provider icon, the title, while running
-// "3 of 18", then the short model while its chat is open and the age.
+// "3 of 18", then the short model while its chat is open and the age; after each build the chats typed in after it.
 @Composable
 fun BuildRows(hub: Hub, builds: ChatBuilds, onOpen: () -> Unit) {
     val scope = rememberCoroutineScope()
@@ -94,18 +96,34 @@ fun BuildRows(hub: Hub, builds: ChatBuilds, onOpen: () -> Unit) {
                     )
                 }
             },
-            onClick = {
-                val chat = b.chatId?.takeIf { id -> hub.store.state.value.live.any { it.id == id } }
-                if (chat != null) {
-                    hub.open(chat)
-                    onOpen()
-                } else {
-                    scope.launch { if (hub.openSaved(b.sessionId)) onOpen() }
-                }
-            },
+            onClick = { openBuild(hub, b, scope, onOpen) },
         )
+        for (c in b.continuations) ContinuationRow(c, { scope.launch { if (hub.openSaved(c.sessionId)) onOpen() } })
     }
 }
+
+// Opens a build in its live chat while that is open, else from its saved session.
+private fun openBuild(hub: Hub, b: SpawnedBuild, scope: CoroutineScope, onOpen: () -> Unit) {
+    val chat = b.chatId?.takeIf { id -> hub.store.state.value.live.any { it.id == id } }
+    if (chat != null) {
+        hub.open(chat)
+        onOpen()
+    } else {
+        scope.launch { if (hub.openSaved(b.sessionId)) onOpen() }
+    }
+}
+
+// A chat typed in after its build, titled from its first message.
+@Composable
+fun ContinuationRow(c: Continuation, onClick: () -> Unit, modifier: Modifier = Modifier) = ListRow(
+    c.title,
+    lines = 1,
+    leading = { StateIcon(null) },
+    leadMin = Tokens.sp4,
+    trailing = { RowAge(c.lastActive) },
+    modifier = modifier.background(av.groupCard).padding(start = Tokens.leadWidth),
+    onClick = onClick,
+)
 
 // A chat row's builds and whether its twistie shows them.
 class Fold(val builds: ChatBuilds, val open: Boolean, val onTwistie: () -> Unit)

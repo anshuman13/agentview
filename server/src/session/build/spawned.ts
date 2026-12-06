@@ -1,6 +1,6 @@
 import os from 'node:os';
 import path from 'node:path';
-import type { SpawnLink } from '../../../../shared/protocol.js';
+import type { ChatEvent, SpawnLink, SubVia } from '../../../../shared/protocol.js';
 import { jsonFile } from '../../../../shared/node/json.js';
 import { groupOf } from './subChats.js';
 
@@ -40,3 +40,18 @@ export async function rowOf(id: string) {
   const rest = await Promise.all(builds.map(([child]) => groupOf(child)));
   return [...new Set([...own, ...rest.flat()])];
 }
+
+type ChainMember = { sessionId: string; via?: SubVia; lastModified: number };
+
+// The sessions of a build chat the user typed in after the build: each /clear sub-chat, and the session the build
+// left off in once it was written to more than a minute after the run ended. Build task sessions stay folded.
+export function continuations(chain: ChainMember[], endedAt: number | null) {
+  const cleared = chain.filter((m) => m.via === 'clear').map((m) => ({ sessionId: m.sessionId, resumed: false }));
+  const last = chain.filter((m) => m.via !== 'clear').at(-1);
+  const resumed = endedAt != null && last && last.lastModified > endedAt + 60_000;
+  return [...(resumed ? [{ sessionId: last.sessionId, resumed: true }] : []), ...cleared];
+}
+
+// The text of the first message the user sent after at.
+export const firstUserAfter = (events: ChatEvent[], at: number) =>
+  events.find((e): e is Extract<ChatEvent, { kind: 'user' }> => e.kind === 'user' && e.at > at)?.text;

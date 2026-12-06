@@ -233,8 +233,13 @@ data class SpawnedBuild(
     val provider: String? = null,
     // The short model while the build's chat is open.
     val model: String? = null,
-    val lastActive: Long? = null
+    val lastActive: Long? = null,
+    // Chats the user typed in after the build, each titled from its first message.
+    val continuations: List<Continuation> = emptyList()
 )
+
+@Serializable
+data class Continuation(val sessionId: String = "", val title: String = "", val lastActive: Long = 0)
 
 // shared/protocol.ts Try: one chat of a /tries run.
 @Serializable

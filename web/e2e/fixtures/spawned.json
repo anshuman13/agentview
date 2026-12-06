@@ -1,2 +1,3 @@
 [{ "chatId": "c2", "sessionId": "s2", "title": "e2e suite", "state": "running", "done": 2, "total": 5, "round": "round 3", "provider": "claude", "model": "claude-opus-4-5" },
- { "sessionId": "s8", "title": "Polish the sidebar build rows", "state": "spec", "done": 0, "total": 0, "round": "", "provider": "codex" }]
+ { "sessionId": "s8", "title": "Polish the sidebar build rows", "state": "spec", "done": 0, "total": 0, "round": "", "provider": "codex" },
+ { "sessionId": "s9", "title": "Usage strip build", "state": "done", "done": 4, "total": 4, "round": "", "provider": "claude", "continuations": [{ "sessionId": "s10", "title": "Make the usage strip a bit shorter", "lastActive": 0 }] }]

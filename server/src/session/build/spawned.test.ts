@@ -49,3 +49,32 @@ describe('spawn links', () => {
     expect((await spawned.listSpawned()).g.parent).toBe('p');
   });
 });
+
+describe('build continuations', () => {
+  const chain = [
+    { sessionId: 'b', lastModified: 10 },
+    { sessionId: 't1', via: 'build' as const, lastModified: 20 },
+    { sessionId: 't2', via: 'build' as const, lastModified: 30 },
+  ];
+
+  it('keeps task sessions folded while the build runs or right after it ends', () => {
+    expect(spawned.continuations(chain, null)).toEqual([]);
+    expect(spawned.continuations(chain, 25)).toEqual([]);
+  });
+
+  it('lists the last task session typed in after the end and each /clear sub-chat', () => {
+    const later = [...chain, { sessionId: 'c1', via: 'clear' as const, lastModified: 200_000 }];
+    expect(spawned.continuations(later, -100_000)).toEqual([
+      { sessionId: 't2', resumed: true },
+      { sessionId: 'c1', resumed: false },
+    ]);
+  });
+
+  it('titles a resumed session from the first message after the end', () => {
+    const events = [
+      { id: '1', kind: 'user' as const, text: 'Build run, task 2', at: 5 },
+      { id: '2', kind: 'user' as const, text: 'now fix the header', at: 50 },
+    ];
+    expect(spawned.firstUserAfter(events, 40)).toBe('now fix the header');
+  });
+});

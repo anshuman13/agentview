@@ -558,7 +558,11 @@ export type SpawnedBuild = {
   // The short model while the build's chat is open.
   model?: string;
   lastActive?: number;
+  // Chats the user typed in after the build, each titled from its first message.
+  continuations?: Continuation[];
 };
+
+export type Continuation = { sessionId: string; title: string; lastActive: number };
 
 export const COMPACT_AT = 200_000;
 

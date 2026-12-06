@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import no.pradhan.agentview.nativeapp.codex.autopilot.RunBadge
+import no.pradhan.agentview.nativeapp.net.Continuation
 import no.pradhan.agentview.nativeapp.net.LiveRun
 import no.pradhan.agentview.nativeapp.net.SpawnedBuild
 import no.pradhan.agentview.nativeapp.ops.UsageAccount
@@ -43,6 +44,7 @@ class SessionRowsScreenshotTest {
                     SectionHeader("Account usage", caps = true)
                     UsageLine(usage(), 0)
                     looks().forEach { ChatListRow(it, actions, {}, null, null) }
+                    ContinuationRow(Continuation(title = "Make the usage strip a bit shorter", lastActive = now), {})
                 }
             }
         }
