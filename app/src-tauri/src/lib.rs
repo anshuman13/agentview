@@ -62,9 +62,20 @@ fn assistant_close(store: State<Store>) {
     store.close();
 }
 
+/// The hub key from the Keychain (moving an old `dev-key` file there). Async and off the main
+/// thread, as each Keychain call may wait up to 20 s on a prompt.
 #[tauri::command]
-fn assistant_dev_key(app: tauri::AppHandle) -> Result<String, String> {
-    assistant::dev_key(&data_dir(&app)?)
+async fn assistant_dev_key(app: tauri::AppHandle) -> Result<String, String> {
+    let dir = data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        assistant::hub_key(
+            std::sync::Arc::new(assistant::Keychain),
+            &dir,
+            std::time::Duration::from_secs(20),
+        )
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]

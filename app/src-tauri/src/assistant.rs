@@ -121,19 +121,6 @@ fn new_key() -> Result<String, String> {
     Ok(raw.iter().map(|b| format!("{b:02x}")).collect())
 }
 
-pub fn dev_key(dir: &Path) -> Result<String, String> {
-    let file = dir.join("dev-key");
-    if let Ok(k) = std::fs::read_to_string(&file) {
-        if valid_key(k.trim()) {
-            return Ok(k.trim().to_string());
-        }
-    }
-    let key = new_key()?;
-    std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
-    std::fs::write(&file, &key).map_err(|e| e.to_string())?;
-    Ok(key)
-}
-
 /// Where the hub key is kept. The app uses the macOS Keychain; tests use a fake.
 pub trait KeyStore: Send + Sync {
     fn get(&self) -> Result<Option<String>, String>;
@@ -142,7 +129,6 @@ pub trait KeyStore: Send + Sync {
 
 /// Generic password `no.pradhan.agentview` / `assistant-db` in the login Keychain.
 #[cfg(target_os = "macos")]
-#[allow(dead_code)] // wired into the Tauri command in the next commit
 pub struct Keychain;
 
 #[cfg(target_os = "macos")]
@@ -164,10 +150,8 @@ impl KeyStore for Keychain {
 }
 
 #[cfg(target_os = "macos")]
-#[allow(dead_code)] // wired into the Tauri command in the next commit
 const KEY_SERVICE: &str = "no.pradhan.agentview";
 #[cfg(target_os = "macos")]
-#[allow(dead_code)] // wired into the Tauri command in the next commit
 const KEY_ACCOUNT: &str = "assistant-db";
 
 /// Runs one store call on its own thread and gives up after `limit`, so a Keychain prompt
@@ -187,7 +171,6 @@ fn timed<T: Send + 'static>(
 /// The hub database key. Prefers the store; moves a valid `dev-key` file from `dir` into the
 /// store and deletes the file only after the store gives the same key back. If the store fails
 /// or times out, the file stays and its key is used.
-#[allow(dead_code)] // wired into the Tauri command in the next commit
 pub fn hub_key(store: Arc<dyn KeyStore>, dir: &Path, limit: Duration) -> Result<String, String> {
     let file = dir.join("dev-key");
     let file_key = std::fs::read_to_string(&file)
@@ -297,14 +280,6 @@ mod tests {
         assert_eq!(s.query("select 1", &[]).unwrap_err(), "locked");
         s.open(&d.join("a.db"), KEY).unwrap();
         assert!(s.query("select * from t", &[]).is_ok());
-    }
-
-    #[test]
-    fn dev_key_is_stable() {
-        let d = tmp("dk");
-        let a = dev_key(&d).unwrap();
-        assert_eq!(a.len(), 64);
-        assert_eq!(a, dev_key(&d).unwrap());
     }
 
     #[derive(Default)]
