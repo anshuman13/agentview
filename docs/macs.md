@@ -38,6 +38,10 @@ against live data.
 
 ### Android checks
 
+- `android/check.sh` runs the format check, lint and unit tests: detekt 1.23.8 with its ktlint formatting rules and the
+  Compose rules (`android/detekt.yml`: 120 columns, cognitive complexity 15), then `testDebugUnitTest`. Findings in
+  `android/detekt-baseline.xml` are recorded; a new one fails. `./gradlew :app:detekt -Pformat` fixes formatting (run
+  it until it changes nothing), and `./gradlew :app:detektBaseline` rewrites the baseline after fixing old findings.
 - `ANDROID_HOME=/opt/homebrew/share/android-commandlinetools android/build.sh` runs the unit tests and builds the minified
   release APK; test that build, since R8 can strip classes the debug build keeps. `build.sh --fast` builds the debug APK
   in seconds; `build.sh <serial>` also installs it and compiles it with speed-profile.

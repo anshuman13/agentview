@@ -54,7 +54,6 @@ detekt {
     baseline = rootProject.file("detekt-baseline.xml")
     source.setFrom("src/main/kotlin", "src/test/kotlin", "../buildSrc/src/main/kotlin")
     autoCorrect = providers.gradleProperty("format").isPresent
-    ignoreFailures = true
 }
 
 tasks.withType<io.gitlab.arturbosch.detekt.Detekt>().configureEach {
