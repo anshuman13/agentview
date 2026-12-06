@@ -165,7 +165,7 @@ async function newInFolder(req: Extract<HostRequest, { op: 'new' }>) {
   const from = live.get(req.from)?.chat;
   const chat = req.upTo && from ? await forkFrom(from, req.upTo) : await newChat(req.cwd, from, req.fork, req.provider);
   applyInitialModel(chat, req.model);
-  if (req.text) void chat.prompt(req.text);
+  if (req.text) chat.prompt(req.text).catch((err) => chat.system(`Not sent: ${errText(err)}`, true));
   return chat.id;
 }
 

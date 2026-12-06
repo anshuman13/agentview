@@ -27,7 +27,8 @@ export async function restoreChats() {
       if (build) runs.update(build.id, { chatId: chat.id });
       if (s.crons.length) chat.wakeups.restore(s.crons);
       if (s.stopped) chat.resumeStopped(s.stopped);
-      for (const q of s.queued ?? []) void chat.prompt(q.text, q.id);
+      for (const q of s.queued ?? [])
+        chat.prompt(q.text, q.id).catch((err) => chat.system(`Not sent: ${errText(err)}`, true));
     }),
   );
   await rm(RESTORE, { force: true });

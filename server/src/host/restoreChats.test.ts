@@ -1,16 +1,19 @@
 import { describe, expect, it, vi } from 'bun:test';
 import { Runs } from '../session/build/runs.js';
 
-const mocks = { runs: new Runs(), open: vi.fn() };
+const mocks = {
+  runs: new Runs(),
+  open: vi.fn(),
+  saved: {
+    chats: [
+      { sessionId: 'A', crons: [] },
+      { sessionId: 'B', crons: [] },
+    ],
+  } as { chats: object[] },
+};
 
 vi.mock('node:fs/promises', () => ({
-  readFile: async () =>
-    JSON.stringify({
-      chats: [
-        { sessionId: 'A', crons: [] },
-        { sessionId: 'B', crons: [] },
-      ],
-    }),
+  readFile: async () => JSON.stringify(mocks.saved),
   rm: async () => undefined,
 }));
 vi.mock('./listing.js', () => ({ runs: mocks.runs }));
@@ -62,5 +65,19 @@ describe('restoreChats', () => {
     mocks.runs.update(id, { state: 'paused', why: 'Ready for review', review: 'pending' });
     await restoreChats();
     expect(mocks.runs.get(id)).toMatchObject({ state: 'paused', review: 'pending', needsYou: true });
+  });
+
+  it('says a restored queued message was not sent when its prompt fails', async () => {
+    mocks.saved = { chats: [{ sessionId: 'Q', crons: [], queued: [{ id: 'm1', text: 'push it' }] }] };
+    const system = vi.fn();
+    mocks.open.mockImplementation(async (sessionId: string) => ({
+      id: 'q',
+      state: { session: { sessionId } },
+      prompt: async () => Promise.reject(new Error('No OpenRouter key')),
+      system,
+    }));
+    await restoreChats();
+    await Promise.resolve();
+    expect(system).toHaveBeenCalledWith('Not sent: No OpenRouter key', true);
   });
 });
