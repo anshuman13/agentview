@@ -20,8 +20,9 @@ binary (DESK-17).
 - The menu bar watchdog skips its health probe while a build runs.
 - After the swap, the running window is told to restart itself through the event stream.
 - When the stream has been down for 5 s, a panel says the server is not running and that the menu bar app starts it,
-  with Retry, and hides when the stream is back. Done (first slice of DESK-12, every client, `Unreachable.tsx`);
-  starting the server from the window is still open.
+  with Retry, and hides when the stream is back. Done (first slice of DESK-12, every client, `Unreachable.tsx`). In
+  the desktop window it also offers "Start server", which kickstarts the menu bar app's launchd job or says to run
+  `scripts/start.sh` when the job is not loaded. Done (second slice, `server_start` in `app/src-tauri/src/lib.rs`).
 - Quit asks the server to shut down the host cleanly (so `restore.json` is written), then waits for the pids with a
   deadline before killing them. Done: `stopGroup` in `app/menubar/Health.swift` for the server and relay, and
   `stopHost` sends the host's pid from `host-<port>.sock.pid` SIGTERM first, then its group.

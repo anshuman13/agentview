@@ -249,7 +249,7 @@ live Mac.
 
 ### DESK-12: with the server not running the desktop window shows "Reconnecting" forever and cannot start it
 
-- Status: `confirmed`, code read end to end. First slice fixed (see the end of this finding).
+- Status: `confirmed`, code read end to end. Fixed in two slices: ceaf4c20f and 0d6e0299e (see the end of this finding).
 - Harm: `wrong result`. The window loads its UI from the bundle (`frontendDist: "../www"`, so `tauri://localhost`), not
   from the server, so it always opens and always renders a full shell: an empty chat list, an empty workspace, a status
   bar. The only sign that nothing is behind it is the status bar's spinning "Reconnecting", whose tooltip says
@@ -269,8 +269,13 @@ live Mac.
 - First slice: `useUnreachable` already showed an editor-area panel after 4 s, but only when `bundled` and with a
   NetBird hint. It now shows in every client after 5 s without the event stream, and for a server on this Mac reads
   "The AgentView server is not running", names the menu bar app and `scripts/start.sh`, and offers Retry; it hides when
-  the stream is back (`web/src/app/shell/Unreachable.tsx`, e2e `web/e2e/offline.e2e.ts`). Starting the server from the
-  window is still open.
+  the stream is back (`web/src/app/shell/Unreachable.tsx`, e2e `web/e2e/offline.e2e.ts`).
+- Second slice (0d6e0299e): the Tauri command `server_start` (`app/src-tauri/src/lib.rs`) runs `launchctl kickstart
+  gui/<uid>/no.pradhan.agentview.bar` and answers whether the job exists. The panel shows "Start server" before Retry
+  when the Tauri bridge is there (only the desktop window has it) and the server is on this Mac; a job that is not
+  loaded says to run `scripts/start.sh`. The gate is the bridge, not `bundled`, so the e2e can stub it; a page a Mac
+  serves cannot be open on this Mac while its server is down except as a stale tab, where the call fails and the
+  hint shows the error.
 
 ### DESK-13: "Open AgentView" and a clicked notification open a browser, not the installed desktop app
 
