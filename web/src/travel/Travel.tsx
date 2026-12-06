@@ -343,8 +343,13 @@ export function Travel({ shown }: { shown: boolean }) {
   ) : data ? (
     <div className="tv-empty">
       {cap.inputs}
-      <EmptyState look="line" icon="briefcase" area="travel" title="No trips yet. Add one, or start with a receipt" action={<span className="tv-empty-actions">{find}<Button small icon="add" onClick={() => setAdding(true)}>New trip</Button></span>} />
-      <CaptureRow cap={cap} />
+      <EmptyState look="line" title="No trips yet. Add one, or start with a receipt" />
+      <span className="tv-empty-actions">
+        <Button small icon="add" onClick={() => setAdding(true)}>New trip</Button>
+        {find}
+        <Button small icon="device-camera" onClick={cap.takePhoto}>Take photo</Button>
+        <Button small icon="add" onClick={cap.addFiles}>Add files</Button>
+      </span>
     </div>
   ) : error ? (
     <EmptyState look="line" size="sm" icon="briefcase" title="Could not load trips" hint={error} action={<Button small onClick={() => void reload()}>Retry</Button>} />

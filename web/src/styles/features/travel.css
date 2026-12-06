@@ -14,9 +14,8 @@
 .tv-tile:hover { border-color: var(--border-strong); }
 .tv-tile:focus-visible { outline: var(--space-2) solid var(--accent); outline-offset: var(--space-2); }
 .tv-tile-icon { --h: var(--c-travel); flex: none; width: calc(var(--space-24) + var(--space-16)); height: calc(var(--space-24) + var(--space-16)); border-radius: var(--r-pill); display: inline-flex; align-items: center; justify-content: center; }
-.tv-empty { display: flex; flex-direction: column; align-items: center; }
-.tv-empty .tv-add { width: 100%; max-width: var(--field-w); }
-.tv-empty-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-8); margin-top: var(--space-8); }
+.tv-empty { display: flex; flex-direction: column; align-items: flex-start; }
+.tv-empty-actions { display: flex; flex-wrap: wrap; gap: var(--space-8); }
 .tv-thumb { width: calc(var(--space-24) + var(--space-16)); height: calc(var(--space-24) + var(--space-16)); border-radius: var(--r-control); object-fit: cover; background: var(--surf-panel); display: inline-flex; align-items: center; justify-content: center; color: var(--fg-muted); }
 .tv-total { padding: var(--space-8) var(--space-16); text-align: right; font-weight: 600; }
 .tv-item { --lead-w: calc(calc(var(--space-24) * 2) + var(--space-8) + var(--space-24)); }

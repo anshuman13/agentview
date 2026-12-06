@@ -42,16 +42,24 @@ for (const scheme of ['light', 'dark'] as const) {
     const p = await box(page.locator('.fn-page'));
     expect(p.x).toBeGreaterThanOrEqual(0);
     expect(p.x + p.width).toBeLessThanOrEqual(v.width);
-    for (const sel of ['.fn-views', '.fn-account', '.fn-chart', '.fn-error', '.fn-portfolio', '.fn-bars', '.fn-stats', '.fn-sub-head .fn-ranges']) await inPage(page.locator(sel).first());
+    for (const sel of ['.fn-views', '.fn-account .lr-icon', '.fn-chart', '.fn-error .codicon', '.fn-portfolio', '.fn-bars', '.fn-stats', '.fn-sub-head .fn-ranges']) await inPage(page.locator(sel).first());
+    // One left edge: the page title, the view control, section headers, row icons and the sync error share it, and the
+    // error stays on one line.
+    const edge = (await box(page.locator('.fn-head'))).x;
+    for (const sel of ['.page-finance .page-hero h1', '.fn-views', '.fn-page .sh-label', '.fn-account .lr-icon', '.fn-error .codicon']) {
+      expect(Math.abs((await box(page.locator(sel).first())).x - edge), sel).toBeLessThanOrEqual(1);
+    }
+    expect((await box(page.locator('.fn-error'))).height).toBe(28);
     await expect(page.getByRole('radio', { name: 'Portfolio' })).toBeChecked();
     for (const ctl of await page.locator('.fn-filters :is(input, select, button)').all()) await inPage(ctl);
     // Wide tables scroll inside their wrapper, never the page.
     for (const wrap of await page.locator('.fn-table-wrap').all()) await inPage(wrap);
-    // The menu button sits on the title row, at its right end.
-    const top = await box(page.locator('.fn-head-top').first());
-    const more = await box(page.locator('.fn-head-top').getByRole('button', { name: 'More' }));
+    // The menu button sits on the page title row, at the right edge of the content column.
+    const top = await box(page.locator('.page-finance .page-hero'));
+    const more = await box(page.locator('.fn-acts').getByRole('button', { name: 'More' }));
     expect(more.y + more.height).toBeLessThanOrEqual(top.y + top.height + 1);
-    expect(Math.abs(more.x + more.width - (top.x + top.width))).toBeLessThanOrEqual(2);
+    const col = await box(page.locator('.fn-head'));
+    expect(Math.abs(more.x + more.width - (col.x + col.width))).toBeLessThanOrEqual(2);
     // Each share list has an allocation bar with one segment and one swatch per row, in the chart colors.
     for (const split of await page.locator('.fn-split').all()) {
       await inPage(split.locator('.fn-bar'));
@@ -76,7 +84,7 @@ for (const scheme of ['light', 'dark'] as const) {
 }
 
 test('the More menu opens inside the viewport', async () => {
-  await page.locator('.fn-head-top').getByRole('button', { name: 'More' }).click();
+  await page.locator('.fn-acts').getByRole('button', { name: 'More' }).click();
   const menu = page.getByRole('menu');
   await expect(menu).toBeVisible();
   await menu.evaluate((n) => Promise.all(n.getAnimations().map((a) => a.finished)));
@@ -186,8 +194,8 @@ for (const scheme of ['light', 'dark'] as const) {
     await p.goto('/?page=finance&view=portfolio');
     await expect(p.getByText('Portfolio hidden')).toBeVisible();
     for (const sel of ['.fn-total', '.fn-portfolio', '.fn-bars', '.fn-stats', '.fn-table-wrap']) await expect(p.locator(sel), sel).toHaveCount(0);
-    await inColumn(p, ['.fn-views', '.fn-head-top']);
-    await p.locator('.fn-head-top').getByRole('button', { name: 'Show portfolio' }).click();
+    await inColumn(p, ['.fn-views', '.fn-acts']);
+    await p.locator('.fn-acts').getByRole('button', { name: 'Show portfolio' }).click();
     await expect(p.locator('.fn-total')).toBeVisible();
     await expect(p.getByText('Portfolio hidden')).toHaveCount(0);
     await p.close();
@@ -212,7 +220,7 @@ for (const scheme of ['light', 'dark'] as const) {
     const p = await shownPage(browser, info.project.use);
     await p.emulateMedia({ colorScheme: scheme });
     await p.goto('/?page=finance');
-    await p.locator('.fn-head-top').getByRole('button', { name: 'Search' }).click();
+    await p.locator('.fn-acts').getByRole('button', { name: 'Search' }).click();
     // The last opened instruments sit under the box until a search runs.
     await expect(p.locator('.fn-opened')).toContainText('ROG.EBS');
     await p.locator('.fn-search input').fill('amd');
@@ -299,7 +307,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await expect(p.getByText('My finances hidden')).toBeVisible();
     await expect(p.locator('.fn-personal')).toHaveCount(0);
     await expect(p.locator('.fn-stat')).toHaveCount(0);
-    await inColumn(p, ['.fn-views', '.fn-head-top']);
+    await inColumn(p, ['.fn-views', '.fn-acts']);
     await p.screenshot({ path: info.outputPath(`personal-hidden-${scheme}.png`) });
     expect(asked).toEqual([]);
     await p.getByRole('button', { name: 'Show', exact: true }).click();

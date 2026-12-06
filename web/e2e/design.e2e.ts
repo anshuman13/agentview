@@ -281,9 +281,19 @@ const screens: Record<string, (page: Page) => Promise<void>> = {
     await page.goto('/?page=finance&view=portfolio');
     await expect(page.locator('.fn-total')).toBeVisible();
   },
+  'finance-markets': async (page) => {
+    await page.goto('/?page=finance');
+    await expect(page.locator('.fn-macro')).toBeVisible();
+  },
+  'finance-watchlist': async (page) => {
+    await page.addInitScript(() => localStorage.setItem('av.finance.portfolio', 'shown'));
+    await page.goto('/?page=finance&view=watchlist');
+    await expect(page.locator('.fn-watch-add')).toBeVisible();
+  },
   'finance-personal': async (page) => {
+    await page.addInitScript(() => localStorage.setItem('av.finance.portfolio', 'shown'));
     await page.goto('/?page=finance&view=personal');
-    await expect(page.locator('.page-body')).toBeVisible();
+    await expect(page.locator('.fn-personal .fn-stat').first()).toBeVisible();
   },
   travel: async (page) => {
     await page.goto('/?page=travel');

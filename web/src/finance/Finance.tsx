@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { setUi, useStore } from '../app/store';
 import { FINANCE_VIEWS, type FinanceView } from '../app/store/core';
 
@@ -6,7 +7,7 @@ import { ask } from '../codex/data/ask/ask';
 import { loadErrorText } from '../../../shared/loadError';
 import { Button, IconButton, EmptyState, ListRow, Menu, MenuItem, Pressable, SearchBox, SectionHeader, Select, Skeleton, TextField, toast, Tooltip, SegmentedControl } from '../ui';
 import { Icon } from '../ui/Icon';
-import { cx } from '../ui/util';
+import { cx, useSlot } from '../ui/util';
 import { HOLDING_SORTS, TXN_TYPES, dividendsAndFees, filterTxns, financeAsk, holdingRows, staleness, summary, syncErrorHint, type Account, type FinanceData, type HoldingSort, type Share, type TxnFilter } from '../../../shared/finance';
 import { namedHoldings } from '../../../shared/market';
 import { marketsAsk, watchMoverRows } from '../../../shared/world';
@@ -41,7 +42,7 @@ function More({ data, world, mine, syncing, onSearch, onUpload, onSynced }: { da
   };
   const eye = mine ? 'Hide portfolio' : 'Show portfolio';
   return (
-    <span className="ov-more fn-more-menu">
+    <span className="fn-acts">
       <IconButton icon="search" label="Search" onClick={onSearch} />
       <IconButton icon={mine ? 'eye-closed' : 'eye'} label={eye} onClick={() => setPortfolioShown(!mine)} />
       <IconButton ref={trigger} icon="kebab-vertical" label="More" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} />
@@ -73,14 +74,15 @@ function Header({ data }: { data: FinanceData }) {
 function AccountRow({ account: a, share, mine, now }: { account: Account; share?: Share; mine: boolean; now: number }) {
   const st = staleness(a, now);
   const hint = a.lastError && syncErrorHint(a.lastError.message);
+  const failed = a.lastError && `Sync failed ${new Date(a.lastError.at).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}: ${a.lastError.message}${hint ? `. ${hint}` : ''}`;
   return (
     <div className="fn-account">
       <ListRow size="nav" icon={<Icon name="graph-line" />} label={a.name === a.id ? a.id : `${a.name} · ${a.id}`} description={<><Tooltip text={a.updatedAt ? new Date(a.updatedAt).toLocaleString() : undefined}><span className={cx(st.stale && 'fn-stale')}>{st.text}</span></Tooltip> · {a.source}</>} trailing={mine ? <span className="fn-num">{share ? nok(share.valueNok) : 'No holdings'}</span> : undefined}
       />
-      {a.lastError && (
+      {failed && (
         <div className="fn-error" role="alert">
           <Icon name="error" />
-          <span>Sync failed {new Date(a.lastError.at).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}: {a.lastError.message}{hint && <>. {hint}</>}</span>
+          <Tooltip text={failed} whenTruncated><span className="fn-error-text">{failed}</span></Tooltip>
         </div>
       )}
     </div>
@@ -288,13 +290,7 @@ function DividendsFees({ data }: { data: FinanceData }) {
 
 const VIEW_LABEL: Record<FinanceView, string> = { markets: 'Markets', portfolio: 'Portfolio', watchlist: 'Watchlist', personal: 'My finances' };
 
-function ViewControl({ view, onView }: { view: FinanceView; onView: (v: FinanceView) => void }) {
-  return (
-    <div className="view-seg fn-views" role="radiogroup" aria-label="Finance view">
-      {FINANCE_VIEWS.map((v) => <Pressable key={v} type="button" role="radio" aria-checked={view === v} className={view === v ? 'on' : ''} onClick={() => onView(v)}>{VIEW_LABEL[v]}</Pressable>)}
-    </div>
-  );
-}
+const VIEW_OPTIONS = FINANCE_VIEWS.map((v) => ({ value: v, label: VIEW_LABEL[v] }));
 
 export function Finance({ shown }: { shown: boolean }) {
   const { data: raw, error, reload } = useFinance(shown);
@@ -307,6 +303,7 @@ export function Finance({ shown }: { shown: boolean }) {
   const world = useWorld(shown && view === 'markets' && !symbol);
   const personal = usePersonal(shown && mine && view === 'personal');
   const link = useStore((s) => s.ui.finance);
+  const slot = useSlot('page-finance-extra');
   useEffect(() => {
     if (!link) return;
     setUi({ finance: null });
@@ -356,10 +353,8 @@ export function Finance({ shown }: { shown: boolean }) {
   return (
     <div className="wk"><div className="wk-scroll"><div className={cx('mt-page fn-page', drop.over && 'fn-drop')} {...drop.props}>
       {drop.over && <div className="fn-drop-hint" role="status"><Icon name="cloud-upload" />Drop an IB activity statement CSV to upload it</div>}
-      <div className="fn-top">
-        <span className="fn-head-top"><span className="fn-title">Finance</span>{more}</span>
-        <ViewControl view={view} onView={setView} />
-      </div>
+      {slot && createPortal(more, slot)}
+      <SegmentedControl label="Finance view" className="fn-views" options={VIEW_OPTIONS} value={view} onChange={setView} />
       {view === 'markets' ? <Markets world={world.data} error={world.error} watchlist={market.data ? watchMoverRows(market.data) : []} onOpen={setSymbol} />
         : view === 'watchlist' ? <WatchlistScreen market={market.data} mine={mine} onChanged={() => void market.reload()} onOpen={setSymbol} />
         : view === 'personal' ? (mine ? <Personal page={personal.data} error={personal.error} reload={() => void personal.reload()} now={now} /> : <PersonalHidden />)

@@ -10,6 +10,15 @@
 .page .page-hero h1 { font-family: var(--font-ui); font-size: var(--text-title); font-weight: 600; line-height: var(--h-control); }
 .page-settings :is(.page-hero, .page-body) { width: 100%; max-width: calc(40 * var(--space-16) + 2 * var(--space-16)); margin: 0 auto; box-sizing: border-box; }
 .page-settings .page-body { padding: 0 var(--space-16) var(--space-24); }
+/* Finance and Travel: the title and the body share one centred column and one 16px left edge; section headers and
+   row icons sit on that edge. */
+:is(.page-finance, .page-travel) { --page-col: calc(28 * calc(var(--space-24) + var(--space-16)) + 2 * var(--space-16)); }
+:is(.page-finance, .page-travel) :is(.page-hero, .mt-page) { width: 100%; max-width: var(--page-col); margin-inline: auto; box-sizing: border-box; }
+:is(.page-finance, .page-travel) .page-hero { align-items: center; min-height: calc(var(--h-control) + var(--space-24)); }
+:is(.page-finance, .page-travel) .mt-page { display: flex; flex-direction: column; padding: var(--space-8) var(--space-16) calc(var(--space-24) * 2); }
+:is(.page-finance, .page-travel) .mt-page .sh { padding-right: 0; }
+:is(.page-finance, .page-travel) .mt-page .sh-head { padding-left: 0; }
+:is(.page-finance, .page-travel) .mt-page .ui-group { margin-inline: calc(-1 * var(--space-8)); }
 .st-group { display: flex; flex-direction: column; margin-bottom: var(--space-16); }
 .st-group > .sh { margin-bottom: var(--space-4); }
 .st-row { display: flex; align-items: center; gap: var(--space-12); min-height: calc(var(--h-control) + var(--space-8)); padding: 0 var(--space-4); font-family: var(--font-ui); font-size: var(--text-body); color: var(--fg); }
