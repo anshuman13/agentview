@@ -702,7 +702,6 @@
  "suspicious/noConsole assistant/src/slack/post.ts": 1,
  "suspicious/noConsole assistant/src/slack/slack.ts": 1,
  "suspicious/noConsole assistant/src/wiki/wikiUpdates.ts": 1,
- "suspicious/noConsole server/src/agent/claude/sessions/autoArchive.ts": 1,
  "suspicious/noConsole server/src/agent/claude/sessions/backfill.ts": 3,
  "suspicious/noConsole server/src/agent/claude/sessions/subChatScan.ts": 1,
  "suspicious/noConsole server/src/agent/claude/sessions/transcriptWatch.ts": 1,

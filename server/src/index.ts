@@ -177,9 +177,7 @@ const closeSession = async (sessionId: string) => {
   if (id) await closeByUser(id);
 };
 startChatUpkeep(
-  busySessions,
   () => new Set([...live.chats.values()].flatMap((c) => (c.running && c.sessionId ? [c.sessionId] : []))),
-  closeSession,
 );
 onPrsChanged((cwd) => host.notify({ op: 'prs_changed', cwd }));
 const autoMerge = createAutoMerge({

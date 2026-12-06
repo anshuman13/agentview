@@ -254,8 +254,7 @@ Every list shows one row per chat: Sessions (Pinned, Needs you, repo groups, Rec
 `sessions/SubChats.kt`, both tested on `shared/fixtures/sub-chats.json`). The row has the root's title, the group's last
 activity and the count label after the repo and branch ("62 tasks" when every sub-chat came from a build run, else
 "12 sub-chats", "1 sub-chat"); its dot and bold come from the latest sub-chat. Pin, Mute, Mark as unread, Rename, Copy
-link and Archive act on the root, Archive and Restore move the whole group, and auto-archive goes by the group's last
-activity. A sub-chat whose root is missing or in the bin shows on its own.
+link and Archive act on the root, Archive and Restore move the whole group. A sub-chat whose root is missing or in the bin shows on its own.
 
 A build chat whose root has `spawnedBy` folds into the row of the chat that started it (one level only): the row keeps
 the parent's title and opens the parent's latest sub-chat, the count label adds "1 build" or "2 builds" ("12 sub-chats
