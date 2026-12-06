@@ -26,6 +26,10 @@ final class Child {
   func start() {
     stopping = false
     let path = logs.appendingPathComponent("\(name).log").path
+    // Over 20 MB the log moves to <name>.log.1, replacing the older copy, so it stays bounded (as host.log does).
+    if let size = (try? FileManager.default.attributesOfItem(atPath: path))?[.size] as? Int, size > 20 << 20 {
+      rename(path, path + ".1")
+    }
     let fd = open(path, O_WRONLY | O_CREAT | O_APPEND, 0o600)
     var attr: posix_spawnattr_t?
     posix_spawnattr_init(&attr)

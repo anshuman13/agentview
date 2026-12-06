@@ -1,7 +1,7 @@
 import os from 'node:os';
 import path from 'node:path';
 import net from 'node:net';
-import { closeSync, mkdirSync, openSync } from 'node:fs';
+import { closeSync, mkdirSync, openSync, renameSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { errText } from '../../../shared/util.js';
 import { lines, socketPath, type HostLine } from '../socket.js';
@@ -10,6 +10,14 @@ import type { HostRequest } from './protocol.js';
 const MAIN = path.join(path.dirname(fileURLToPath(import.meta.url)), 'main.ts');
 type Reply = (error: string | null, r?: unknown) => void;
 type Push = Exclude<HostLine, { n: number }>;
+
+const LOG_CAP = 20 * 1024 * 1024;
+
+// Opens a log for appending; one over the cap first moves to <file>.1 (replacing the older copy), so it stays bounded.
+export function openLog(file: string, cap = LOG_CAP) {
+  if ((statSync(file, { throwIfNoEntry: false })?.size ?? 0) > cap) renameSync(file, `${file}.1`);
+  return openSync(file, 'a');
+}
 
 // The API server's link to the agent host. Starts the host when none answers, and reconnects when it restarts.
 export class Host {
@@ -103,7 +111,7 @@ export class Host {
     try {
       const logs = path.join(os.homedir(), '.agentview', 'logs');
       mkdirSync(logs, { recursive: true });
-      const log = openSync(path.join(logs, 'host.log'), 'a');
+      const log = openLog(path.join(logs, 'host.log'));
       try {
         Bun.spawn([process.execPath, MAIN, this.project], {
           detached: true,
