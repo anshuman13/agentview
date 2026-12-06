@@ -181,8 +181,8 @@ longer reach the app, and `generateTokens` regenerates `Tokens.kt` from that fil
     `<file>.bad-<time>` first, and one over a file it cannot read throws instead of writing the default. `update` and `clear` also hold
     `<file>.lock` (`pidLock` in `shared/node/pidLock.ts`), so the API server and the host never interleave a read and
     write of one store. A lock left by a crash is taken over when its pid is dead, holds this process's pid, or is
-    older than 30 s, so a pid reused after a reboot does not block the store. The takeover renames the stale lock aside and
-    deletes it only if it is still the file judged stale, so two takers cannot both win.
+    older than 30 s, so a pid reused after a reboot does not block the store. Only the taker holding the O_EXCL
+    `<file>.takeover` guard (abandoned after 5 s) judges and removes a stale lock, so two or more takers cannot both win.
   - Storage (web): `localStorage`/`sessionStorage` only through `readText`/`saveText`/`stored`/`save`/`readFlag`/`saveFlag` in `web/src/ui/util.tsx` (Biome `noRestrictedGlobals`).
   - Node helpers the server and hub share live in `shared/node/` (not type-checked by web); `plural`, `sleep`,
     `errText` in `shared/util.ts`.

@@ -1,4 +1,5 @@
-import { afterEach, describe, expect, test } from 'bun:test';
+import { afterEach, describe, expect, spyOn, test } from 'bun:test';
+import * as fs from 'node:fs';
 import { existsSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -50,9 +51,61 @@ describe('pidLock stale takeover race', () => {
       bWon = b.lock();
     });
     const aWon = a.lock();
-    expect(bWon).toBe(true);
-    expect(aWon).toBe(false);
+    expect([aWon, bWon].filter(Boolean)).toHaveLength(1);
+    a.unlock();
     b.unlock();
+  });
+
+  test('three takers on one stale lock: only one wins', () => {
+    const file = lockFile(999_999_9);
+    const isAlive = (pid: number) => pid !== 999_999_9;
+    const b = pidLock(file, isAlive);
+    const c = pidLock(file, isAlive);
+    let bWon = false;
+    let armed = false;
+    let cWon: boolean | undefined;
+    // B runs its takeover after A's read; C then tries the moment A moves or removes the lock file, the window
+    // where a fresh lock could be linked in.
+    const rename = fs.renameSync;
+    const unlink = fs.unlinkSync;
+    const cJumpsIn = (at: fs.PathLike) => {
+      if (armed && at === file && cWon === undefined) cWon = c.lock();
+    };
+    const renames = spyOn(fs, 'renameSync').mockImplementation((from, to) => {
+      rename(from, to);
+      cJumpsIn(from);
+    });
+    const unlinks = spyOn(fs, 'unlinkSync').mockImplementation((at) => {
+      unlink(at);
+      cJumpsIn(at);
+    });
+    const a = pidLock(file, isAlive, () => {
+      bWon = b.lock();
+      armed = true;
+    });
+    let aWon = false;
+    try {
+      aWon = a.lock();
+    } finally {
+      renames.mockRestore();
+      unlinks.mockRestore();
+    }
+    expect([aWon, bWon, cWon].filter(Boolean)).toHaveLength(1);
+  });
+});
+
+describe('pidLock takeover guard', () => {
+  test('a fresh guard blocks a takeover and an abandoned one does not', () => {
+    const file = lockFile(999_999_9);
+    const isAlive = (pid: number) => pid !== 999_999_9;
+    writeFileSync(`${file}.takeover`, 'other');
+    expect(pidLock(file, isAlive).lock()).toBe(false);
+    const old = (Date.now() - 10_000) / 1000;
+    utimesSync(`${file}.takeover`, old, old);
+    const lock = pidLock(file, isAlive);
+    expect(lock.lock()).toBe(true);
+    expect(existsSync(`${file}.takeover`)).toBe(false);
+    lock.unlock();
   });
 });
 
