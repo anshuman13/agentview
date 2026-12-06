@@ -173,7 +173,8 @@ export function Editor({
       const collapse = changesOnly ? { margin: 3, minSize: 4 } : undefined;
       const extensions = [
         lineNumbers(),
-        EditorView.editable.of(edit),
+        // A diff keeps a caret while read-only, so the keyboard can reach a line to comment on (lineComment.ts).
+        EditorView.editable.of(edit || diff),
         EditorState.readOnly.of(!edit),
         edit
           ? [

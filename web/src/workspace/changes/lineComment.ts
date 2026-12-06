@@ -1,5 +1,5 @@
 import { StateEffect, StateField, type EditorState } from '@codemirror/state';
-import { Decoration, EditorView, GutterMarker, WidgetType, gutter, type DecorationSet } from '@codemirror/view';
+import { Decoration, EditorView, GutterMarker, WidgetType, gutter, keymap, type DecorationSet } from '@codemirror/view';
 import { commentLabel, type LineComment } from '../../../../shared/text/lineComment';
 
 export type OpenComment = { line: number; text: string; staged: boolean };
@@ -42,7 +42,10 @@ class CommentBox extends WidgetType {
     input.setAttribute('aria-label', `Comment on line ${this.open.line}`);
     input.addEventListener('keydown', (e) => {
       e.stopPropagation();
-      if (e.key === 'Escape') view.dispatch({ effects: setComment.of(null) });
+      if (e.key === 'Escape') {
+        view.dispatch({ effects: setComment.of(null) });
+        view.focus();
+      }
       if (e.key !== 'Enter' || e.isComposing) return;
       e.preventDefault();
       const open = { ...this.open, text: input.value };
@@ -50,6 +53,7 @@ class CommentBox extends WidgetType {
       if (!c) return;
       window.dispatchEvent(new CustomEvent('agentview:comment', { detail: c }));
       view.dispatch({ effects: setComment.of({ ...open, staged: true }) });
+      view.focus();
     });
     setTimeout(() => input.focus());
     return box;
@@ -70,7 +74,14 @@ class Plus extends GutterMarker {
 }
 const plus = new Plus();
 
-// The + gutter and the inline comment box under its line, for the current side of a diff.
+// Opens the comment box on the caret's line: the keyboard path to the + gutter, which assistive tech does not see.
+const commentAtCaret = (view: EditorView) => {
+  const line = view.state.doc.lineAt(view.state.selection.main.head).number;
+  view.dispatch({ effects: setComment.of({ line, text: '', staged: false }) });
+  return true;
+};
+
+// The + gutter, ⌥Enter on the caret's line and the inline comment box under its line, for the current side of a diff.
 export function lineComments(path: string) {
   const boxes = EditorView.decorations.compute([commentField], (state): DecorationSet => {
     const open = state.field(commentField);
@@ -81,6 +92,7 @@ export function lineComments(path: string) {
   return [
     commentField,
     boxes,
+    keymap.of([{ key: 'Alt-Enter', run: commentAtCaret }]),
     gutter({
       class: 'cd-comment-gutter',
       lineMarker: () => plus,

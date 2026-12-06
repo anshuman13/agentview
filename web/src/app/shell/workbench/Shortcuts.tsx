@@ -41,6 +41,7 @@ export const SHORTCUTS: { group: string; rows: { key: string; label: string }[] 
       { key: '⌘K', label: 'Clear the terminal' },
       { key: '⇧⌘Space', label: 'Show the desktop window app with the composer focused (desktop window app only)' },
       { key: '⌘Enter', label: 'Commit in Source Control' },
+      { key: '⌥Enter', label: "Comment on the caret's line in a diff" },
     ],
   },
   {

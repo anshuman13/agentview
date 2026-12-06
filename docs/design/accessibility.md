@@ -26,6 +26,8 @@ example: contrast-faint
 - Every list is a RowList: one tab stop (the selected row, else the first), arrows, Home, End and type-ahead. Menus,
   tabs, SegmentedControls and radio groups move the same way.
 - A row's actions show on keyboard focus as well as hover, and its More menu also opens on right-click.
+- A pointer-only target gets a key: the diff comment gutter (a `+` CodeMirror hides from assistive tech) is ⌥Enter on
+  the caret's line, and its field returns focus to the diff on Enter or Esc.
 
 ## Targets
 - The web app is for a pointer and keyboard: rows are 22 or 28px and controls 26px, and every row is one click target

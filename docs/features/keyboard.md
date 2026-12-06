@@ -31,6 +31,7 @@ or a page puts focus back on what opened it.
 | y / n / a | Allow, deny or always allow the top permission card |
 | 1-9 | Pick an answer on the top question card |
 | ⌘Enter | Commit in Source Control |
+| ⌥Enter | Comment on the caret's line in a diff (unified, or the changed side in split view); Enter stages it, Esc closes it, focus goes back to the diff |
 | j / k or arrows | Move between chat rows in Sessions (stops at the ends; with nothing focused j or k focuses the first row unless Tasks or a Reply queue ask is showing); Enter opens |
 | ⇧⌘] / ⇧⌘[ | Next or previous open chat (Sessions view), wraps |
 | ⌥⇧↓ / ⌥⇧↑ | Next or previous unread open chat (Done or Needs you) |
@@ -49,6 +50,9 @@ The palette's Keyboard shortcuts command shows the same list. A search field at 
 - The composer is labeled and its suggestion list is a listbox. The command palette, the file picker and the other
   pickers (repo, model) list results as listboxes; closing a picker or a confirm dialog returns focus
   to where it was
+- A diff is read-only but keeps a caret, so Tab reaches it and the arrows move by line; ⌥Enter opens the line comment
+  that the + gutter opens with the mouse (the gutter is hidden from assistive tech). Its field is named "Comment on
+  line N"
 - Transcript steps, open editors, Source Control rows, terminal tabs and the collapsible sections in the ops panes open
   with Enter or Space. The file tree is a tree: arrow keys move, Right and Left open and close folders, Enter opens
 - Errors and deploy progress in the Deploy, GitHub and MCP panes are announced; closing a detail there
