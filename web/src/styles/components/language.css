@@ -131,7 +131,7 @@ input.ui-textfield.ui-text { height: var(--h-control); }
 
 /* TokenField: a 26px search field with the active filters as tokens before the text. */
 .tf {
-  display: flex; align-items: center; gap: var(--space-4); min-width: 0; height: var(--h-control); padding: 0 var(--space-6); border: 1px solid var(--border); border-radius: var(--r-control);
+  display: flex; align-items: center; gap: var(--space-4); min-width: min-content; height: var(--h-control); padding: 0 var(--space-6); border: 1px solid var(--border); border-radius: var(--r-control);
   background: var(--field); color: var(--fg-muted); font-family: var(--font-ui); font-size: var(--text-body); cursor: text;
 }
 .tf:focus-within { outline: var(--focus-ring); outline-offset: -1px; border-color: var(--focus); }
