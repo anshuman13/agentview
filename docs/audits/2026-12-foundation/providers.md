@@ -113,6 +113,10 @@ time. OpenRouter has no plan limits. Usage is sampled every 5 minutes per logged
 - Reproduce: `grep -n "DELETE\|prune" server/src/usage/store.ts` finds nothing;
   `sqlite3 -readonly ~/.agentview/usage.db "select count(*), avg(length(raw)) from samples"` gave `130|2746.8`.
 - Fix: keep raw JSON for a week and windows rows for a year, pruned on start.
+- Fixed f579d8d94: the sampler prunes once a day (raw JSON after 7 days, samples after a year, then `VACUUM`).
+  Before and after, one account's year of 5-minute samples with 2.7 KB raw each, fresh `AGENTVIEW_LIMITS_DIR`, this
+  Mac: 442.1 MB before, 20.3 MB after; the one-week usage query stays at 0.9 ms; the daily prune takes 61 ms. Command:
+  `bun scripts/audit/usageYear.ts $PWD/server/src/usage/store.ts`, with and without `PRUNE=1` (run line in the file).
 
 ### PROV-08: failed Claude turns show the SDK's internal subtype
 

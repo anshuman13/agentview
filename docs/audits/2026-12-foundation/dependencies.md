@@ -116,6 +116,7 @@ Machine: Mac16,8, Apple M4 Pro (14 cores), 48 GB, macOS 27.0.1, Bun 1.4.5.
 - Reproduce: build into a temp dir, then `grep -l 'input parameter is undefined or null' <tmp>/assets/*.js`.
 - Fix: none worth a commit now: forcing mermaid onto marked 18 with an override risks its label rendering for about
   40 KB on a lazy chunk. Recheck when mermaid moves to marked 18.
+- Open, no fix in this run (as the fix line says): recheck when mermaid moves to marked 18.
 
 ### DEP-05: the agent SDK is pinned 12 releases behind
 

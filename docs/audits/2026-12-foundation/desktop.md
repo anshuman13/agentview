@@ -313,6 +313,10 @@ live Mac.
 - Reproduce: `ls -l ~/.agentview/logs` on a Mac that has been running for a few weeks.
 - Fix: in `Child.start()`, rename the log to `<name>.log.1` and start a new one when it is over a few tens of
   megabytes, keeping one old copy; do the same at `host/client.ts:98`.
+- Fixed b7e114054: `openLog` in `server/src/host/client.ts` and `Child.start()` move a log over 20 MB to `<name>.log.1`
+  at start, keeping one old copy. Before: unbounded (312 KB on the live Mac, growing each start); after: at most 20 MB
+  plus one 20 MB copy per log, shown by the unit test in `client.test.ts` (the Swift side was type checked with
+  `swiftc -typecheck`; it has no test harness).
 
 ### DESK-16: signing falls back to ad hoc without a word, and nothing notarises either app
 
