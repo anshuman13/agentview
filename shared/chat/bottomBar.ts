@@ -1,3 +1,4 @@
+import { assertNever } from '../util';
 export type BarState = { focused: boolean; dismissed: boolean; text: boolean };
 export type BarEvent = 'focus' | 'blur' | 'keyboardUp' | 'keyboardDown' | 'textEmpty' | 'textFilled';
 
@@ -17,6 +18,8 @@ export function barState(state: BarState, event: BarEvent): BarState {
       return { ...state, text: false };
     case 'textFilled':
       return { ...state, text: true };
+    default:
+      return assertNever(event);
   }
 }
 

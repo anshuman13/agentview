@@ -1,3 +1,4 @@
+import { assertNever } from '../../../shared/util.js';
 import os from 'node:os';
 import path from 'node:path';
 import {
@@ -41,6 +42,8 @@ function promptFor(
       return `My PR ${ref} has had no activity for days. Check \`gh pr view ${n}\` for requested reviewers and comments, check \`gh pr view ${n} --json mergeable,mergeStateStatus\` for conflicts, and tell me who to ping or what to do. Do not post anything to GitHub.`;
     case 'issue':
       return `Issue ${ref} is assigned to me. Read it with \`gh issue view ${n} --comments\`, find the relevant code and propose a plan to fix it. Wait for my go before changing files.`;
+    default:
+      return assertNever(kind);
   }
 }
 

@@ -63,3 +63,8 @@ export const chatName = (c: { name?: string | null }) => c.name?.trim() || 'DM';
 export const replyTo = (r: { people?: string | null; source?: string | null }) =>
   r.people?.trim() || (r.source === 'gmail' ? 'Gmail' : 'Slack');
 export const jobName = (j: { name?: string | null }) => j.name?.trim() || 'Untitled job';
+
+// Ends a switch that handles every member of a union: adding a member without a case fails the type check.
+export function assertNever(x: never): never {
+  throw new Error(`Unhandled case: ${JSON.stringify(x)}`);
+}

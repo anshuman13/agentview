@@ -1,3 +1,4 @@
+import { assertNever } from '../../../../shared/util';
 import { Fragment, memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { send, setAtLatest, useStore } from '../../app/store';
 import { Icon } from '../../ui/Icon';
@@ -421,5 +422,7 @@ function RowImpl({
       return <BlockedCard ev={it.ev} />;
     case 'review':
       return <ReviewCard ev={it.ev} />;
+    default:
+      return assertNever(it);
   }
 }

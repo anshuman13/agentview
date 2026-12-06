@@ -1,3 +1,4 @@
+import { assertNever } from '../../../shared/util';
 import { useStore } from '../app/store';
 import { MemoryPick } from './cards/Memory';
 import { EFFORT_LABEL } from '../../../shared/protocol';
@@ -54,6 +55,6 @@ export function ChatSettings({ pick, setPick }: { pick: Pick | null; setPick: (p
     case 'mode':
       return <ModePick pick={pick} close={close} />;
     default:
-      return null;
+      return assertNever(pick.kind);
   }
 }

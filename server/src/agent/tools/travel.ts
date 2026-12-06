@@ -1,3 +1,4 @@
+import { assertNever } from '../../../../shared/util.js';
 import { z } from 'zod';
 import { setHome, travelData, updateTrip } from '../../integrations/travel.js';
 import { tripRange, tripText, type Trip, type TripFields } from '../../../../shared/finance/travel.js';
@@ -80,6 +81,8 @@ function change(
       );
     case 'check_remove':
       return known(checklist) ?? { checklist: checklist.filter((c) => c.id !== a.item) };
+    default:
+      return assertNever(action);
   }
 }
 

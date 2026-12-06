@@ -1,3 +1,4 @@
+import { assertNever } from '../util';
 export type PlaceholderState = 'waiting' | 'compacting' | 'running' | 'idle';
 export type PlaceholderDevice = 'desktop' | 'touch' | 'narrow' | 'phone';
 
@@ -16,6 +17,8 @@ export function composerPlaceholder(label: string, state: PlaceholderState, devi
         return `${label} reads this next`;
       case 'idle':
         return 'Ask · / commands · @ files';
+      default:
+        return assertNever(state);
     }
   }
   switch (state) {
@@ -28,5 +31,7 @@ export function composerPlaceholder(label: string, state: PlaceholderState, devi
       return `${label} reads this at its next step${device === 'desktop' ? ' · ⌘Enter stops and sends' : ''}`;
     case 'idle':
       return 'Ask anything · / commands · @ files · @chat: chats';
+    default:
+      return assertNever(state);
   }
 }

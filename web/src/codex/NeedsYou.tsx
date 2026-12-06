@@ -17,7 +17,7 @@ import { replyQueue, staleAsks, STALE_DAYS } from './overview/ReplyQueue';
 import { copyText, openMeeting, setView, useView } from './view';
 import type { useSplit } from './tasks/split';
 import { dismissedKeys, withDismissal } from '../../../shared/chat/dismissed';
-import { chatName, jobName, meetingTitle } from '../../../shared/util';
+import { chatName, jobName, meetingTitle, assertNever } from '../../../shared/util';
 
 const waitKey = (c: Chat) => `${c.profile}:${c.id}:${c.last_at ?? ''}`;
 const urlKey = (u: string | null | undefined) => (safeHref(u) ? [`url:${safeHref(u)}`] : []);
@@ -250,6 +250,8 @@ export function needLine(x: Need, onShowOld: () => void): { title: string | null
         meta: `Slack${x.x.why ? ` · ${x.x.why}` : ''}`,
         open: () => setView({ list: 'summary', open: null }),
       };
+    default:
+      return assertNever(x);
   }
 }
 
@@ -377,6 +379,8 @@ export function NeedsYou({
             }
           />
         );
+      default:
+        return assertNever(x);
     }
   };
   return (
