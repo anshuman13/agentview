@@ -55,7 +55,16 @@
       },
       "suspicious": {
         "noImportCycles": "error"
+      },
+      "nursery": {
+        "noFloatingPromises": "error"
       }
     }
-  }
+  },
+  "overrides": [
+    {
+      "includes": ["**/*.test.ts", "**/*.test.tsx", "**/e2e/**"],
+      "linter": { "rules": { "nursery": { "noFloatingPromises": "off" } } }
+    }
+  ]
 }
