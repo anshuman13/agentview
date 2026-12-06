@@ -275,11 +275,12 @@
   white-space: nowrap;
 }
 
-/* Tool calls: var(--h-tree) rows (icon, verb and object, duration, twistie); the open one shows its input and output below. */
+/* Tool calls: var(--h-tree) rows (twistie, icon, verb and object, duration) on the same edges as a ListRow fold;
+   the open one shows its input and output below. */
 .tr-step {
   display: grid;
-  grid-template-columns: var(--space-16) minmax(0, 1fr) auto auto;
-  column-gap: var(--space-8);
+  grid-template-columns: var(--twistie) calc(var(--icon) + var(--icon-gap)) minmax(0, 1fr) auto;
+  padding-left: calc(var(--pane-inset) - var(--space-8));
   align-items: center;
   min-height: var(--h-tree);
   line-height: var(--h-tree);
@@ -304,7 +305,8 @@
 .tr-chev {
   display: flex;
   align-items: center;
-  color: var(--fg-faint);
+  justify-content: center;
+  color: var(--fg-muted);
 }
 .tr-step {
   --tone: var(--fg-faint);
@@ -354,6 +356,7 @@ a.tr-obj:hover {
   color: var(--err);
 }
 .tr-note {
+  padding-left: var(--space-8);
   color: var(--fg-faint);
   font-size: var(--text-small);
   white-space: nowrap;
@@ -363,7 +366,7 @@ a.tr-obj:hover {
   font-size: var(--text-small);
 }
 .tr-cmd {
-  grid-column: 2 / -1;
+  grid-column: 3 / -1;
   margin-top: calc(-1 * var(--space-2) - 1px);
   padding-bottom: var(--space-2);
   line-height: calc(var(--space-16) + 1px);
@@ -397,13 +400,14 @@ a.tr-obj:hover {
   font-style: italic;
 }
 .tr-dur {
+  padding-left: var(--space-8);
   font-size: var(--text-small);
   color: var(--fg-muted);
   font-variant-numeric: tabular-nums;
   padding-right: var(--space-2);
 }
 .tr-step > .tr-err {
-  grid-column: 2 / -1;
+  grid-column: 3 / -1;
   font-size: var(--text-small);
   line-height: var(--space-16);
   color: var(--err);
@@ -414,7 +418,7 @@ a.tr-obj:hover {
 }
 /* Tool input, output and reports sit on the panel colour, with no border or card. */
 .tr-detail {
-  grid-column: 2 / -1;
+  grid-column: 3 / -1;
   display: flex;
   flex-direction: column;
   gap: var(--space-4);

@@ -86,6 +86,9 @@ export function Step({
   const tone = stepTone(use.name);
   return (
     <div className={`tr-step tr-act t-${tone} ${state} ${open ? 'open' : ''}`} onClick={() => setOpen((v) => !v)}>
+      <span className="tr-chev">
+        <Icon name={open ? 'chevron-down' : 'chevron-right'} small />
+      </span>
       <span className="tr-mark">
         {state === 'pending' ? <Icon name="loading" small spin /> : <Icon name={STEP_ICONS[tone]} small />}
       </span>
@@ -102,9 +105,6 @@ export function Step({
         </span>
       </Tooltip>
       {note ? <span className="tr-note">{note}</span> : <span className="tr-dur">{dur}</span>}
-      <span className="tr-chev">
-        <Icon name={open ? 'chevron-down' : 'chevron-right'} small />
-      </span>
       {cmd && !open && (
         <Tooltip text={cmd}>
           <span className="tr-cmd">
