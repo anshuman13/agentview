@@ -1,1 +1,140 @@
-{}
+{
+    "WaitingWidget.kt": {
+        "old-space-token": 2
+    },
+    "chat/ChatScreen.kt": {
+        "old-space-token": 2
+    },
+    "chat/Composer.kt": {
+        "old-space-token": 5
+    },
+    "chat/ComposerSheets.kt": {
+        "old-space-token": 3
+    },
+    "chat/DiagramCard.kt": {
+        "old-space-token": 1
+    },
+    "chat/MemoryUi.kt": {
+        "old-space-token": 4
+    },
+    "chat/NewChatUi.kt": {
+        "old-space-token": 1
+    },
+    "chat/Pending.kt": {
+        "old-space-token": 7
+    },
+    "chat/TaskLines.kt": {
+        "old-space-token": 8
+    },
+    "chat/Transcript.kt": {
+        "old-space-token": 2
+    },
+    "chat/TranscriptBox.kt": {
+        "old-space-token": 5
+    },
+    "chat/TranscriptSteps.kt": {
+        "old-space-token": 11
+    },
+    "chat/UserRow.kt": {
+        "old-space-token": 5
+    },
+    "chat/VoiceMode.kt": {
+        "old-space-token": 1
+    },
+    "chat/WorkScreen.kt": {
+        "old-space-token": 1
+    },
+    "codex/CodexPages.kt": {
+        "old-space-token": 4
+    },
+    "codex/CodexScreen.kt": {
+        "old-space-token": 1
+    },
+    "codex/OverviewPage.kt": {
+        "old-space-token": 7
+    },
+    "codex/ReplyUi.kt": {
+        "old-space-token": 2
+    },
+    "codex/WeekStrip.kt": {
+        "old-space-token": 2
+    },
+    "codex/autopilot/RunsUi.kt": {
+        "old-space-token": 2
+    },
+    "codex/jobs/JobPageUi.kt": {
+        "old-space-token": 1
+    },
+    "codex/jobs/JobsUi.kt": {
+        "old-space-token": 2
+    },
+    "codex/meetings/MeetingParts.kt": {
+        "old-space-token": 6
+    },
+    "finance/Charts.kt": {
+        "old-space-token": 24
+    },
+    "finance/FinanceUi.kt": {
+        "old-space-token": 2
+    },
+    "finance/InstrumentUi.kt": {
+        "old-space-token": 2
+    },
+    "finance/MarketUi.kt": {
+        "old-space-token": 1
+    },
+    "finance/MarketsUi.kt": {
+        "old-space-token": 9
+    },
+    "finance/PortfolioUi.kt": {
+        "old-space-token": 7
+    },
+    "finance/StockUi.kt": {
+        "old-space-token": 6
+    },
+    "finance/WatchlistUi.kt": {
+        "old-space-token": 1
+    },
+    "ops/McpUi.kt": {
+        "old-space-token": 1
+    },
+    "ops/UsageUi.kt": {
+        "old-space-token": 5
+    },
+    "sessions/Sessions.kt": {
+        "old-space-token": 3
+    },
+    "travel/TravelUi.kt": {
+        "old-space-token": 2
+    },
+    "ui/Badges.kt": {
+        "old-space-token": 1
+    },
+    "ui/Buttons.kt": {
+        "old-space-token": 2
+    },
+    "ui/Cards.kt": {
+        "old-space-token": 2
+    },
+    "ui/Components.kt": {
+        "old-space-token": 5
+    },
+    "ui/Data.kt": {
+        "old-space-token": 3
+    },
+    "ui/Fields.kt": {
+        "old-space-token": 4
+    },
+    "ui/Layout.kt": {
+        "old-space-token": 4
+    },
+    "ui/Markdown.kt": {
+        "old-space-token": 2
+    },
+    "ui/Sheets.kt": {
+        "old-space-token": 1
+    },
+    "workspace/SketchesUi.kt": {
+        "old-space-token": 1
+    }
+}

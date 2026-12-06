@@ -11,8 +11,10 @@ import org.junit.Test
 import java.io.File
 
 /**
- * Feature packages (everything outside ui/) build UI from ui/ composables and Tokens: no material3 imports and no
- * numeric .dp / .sp literals other than 0.dp and 1.dp. Existing violations sit in
+ * Structure rules for the app source, each applied to the files its scope matches (path relative to nativeapp/):
+ * feature packages (everything outside ui/) build UI from ui/ composables and Tokens, so no material3 imports and no
+ * numeric .dp / .sp literals other than 0.dp and 1.dp; the old spacing tokens sp1/sp3/sp5/sp7 are not used outside
+ * the generated ui/Tokens.kt. Existing violations sit in
  * src/test/resources/enforce-baseline.json (file -> rule -> count); the test fails when a count rises, a new file or
  * rule appears, or a count falls without the baseline being lowered, so the baseline only shrinks.
  */
@@ -22,25 +24,40 @@ class EnforceTest {
     private val baselineFile = File(module, "src/test/resources/enforce-baseline.json")
 
     private val unit = Regex("""(?<![\w.])(\d+(?:\.\d+)?)f?\.(dp|sp)\b""")
+    private val oldSpace = Regex("""\bTokens\.sp[1357]\b""")
 
-    /** Rule counts for one Kotlin source; line comments are ignored. */
-    fun scan(code: String): Map<String, Int> {
-        val out = sortedMapOf<String, Int>()
-        fun add(rule: String) { out[rule] = (out[rule] ?: 0) + 1 }
-        code.lines().forEach { raw ->
-            val line = raw.substringBefore("//")
-            if (line.trimStart().startsWith("import androidx.compose.material3")) add("material3-import")
-            unit.findAll(line).forEach { m ->
-                val n = m.groupValues[1].toDouble()
-                if (m.groupValues[2] == "sp") add("raw-sp") else if (n != 0.0 && n != 1.0) add("raw-dp")
-            }
-        }
-        return out
+    /** One rule: the files it applies to (path relative to nativeapp/) and its violations in one line. */
+    private class Rule(val name: String, val applies: (String) -> Boolean, val count: (String) -> Int)
+
+    private val feature = { path: String -> !path.startsWith("ui/") }
+    private val notTokens = { path: String -> path != "ui/Tokens.kt" }
+
+    private fun rawUnits(line: String, sp: Boolean) = unit.findAll(line).count { m ->
+        val (n, u) = m.destructured
+        if (sp) u == "sp" else u == "dp" && n.toDouble() !in setOf(0.0, 1.0)
+    }
+
+    private fun lineHas(found: Boolean) = if (found) 1 else 0
+
+    private val rules = listOf(
+        Rule("material3-import", feature) { lineHas(it.trimStart().startsWith("import androidx.compose.material3")) },
+        Rule("raw-dp", feature) { rawUnits(it, sp = false) },
+        Rule("raw-sp", feature) { rawUnits(it, sp = true) },
+        Rule("old-space-token", notTokens) { oldSpace.findAll(it).count() },
+    )
+
+    /** Rule counts for one Kotlin source at [path]; line comments are ignored. */
+    fun scan(path: String, code: String): Map<String, Int> {
+        val lines = code.lines().map { it.substringBefore("//") }
+        return rules.filter { it.applies(path) }
+            .associate { r -> r.name to lines.sumOf(r.count) }
+            .filterValues { it > 0 }
+            .toSortedMap()
     }
 
     private fun scanAll(): Map<String, Map<String, Int>> = root.walkTopDown()
-        .filter { it.isFile && it.extension == "kt" && !it.relativeTo(root).path.startsWith("ui${File.separator}") }
-        .map { it.relativeTo(root).invariantSeparatorsPath to scan(it.readText()) }
+        .filter { it.isFile && it.extension == "kt" }
+        .map { it.relativeTo(root).invariantSeparatorsPath.let { p -> p to scan(p, it.readText()) } }
         .filter { it.second.isNotEmpty() }
         .toMap(sortedMapOf())
 
@@ -77,8 +94,13 @@ class EnforceTest {
             import androidx.compose.material3.Text
             import androidx.compose.foundation.layout.padding
             val a = Modifier.padding(12.dp).size(0.dp).border(1.dp, c).offset(2.5.dp) // 40.dp in a comment
-            val b = 14.sp; val c = Tokens.sp4; val d = x.dp
+            val b = 14.sp; val c = Tokens.sp4; val d = x.dp; val e = Tokens.sp3; val f = Tokens.sp12
         """.trimIndent()
-        assertEquals(mapOf("material3-import" to 1, "raw-dp" to 2, "raw-sp" to 1), scan(code))
+        assertEquals(
+            mapOf("material3-import" to 1, "old-space-token" to 1, "raw-dp" to 2, "raw-sp" to 1),
+            scan("chat/Sample.kt", code)
+        )
+        assertEquals(mapOf("old-space-token" to 1), scan("ui/Sample.kt", code))
+        assertEquals(emptyMap<String, Int>(), scan("ui/Tokens.kt", code))
     }
 }
