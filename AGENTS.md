@@ -68,7 +68,7 @@ Time matters as much as quality.
 
 ## Commits
 - Subject only: imperative, 50 characters or fewer, no trailing period, no body, no trailers. The `commit-msg` hook
-  checks it (`bun run hooks` installs the hooks).
+  checks it, and the pre-push hook runs `bun run check` (`bun run hooks` installs the hooks).
 - Small commits, one change each. No ticket ids in branches or titles.
 - The repo is public: no employer or client names, colleagues, channels, internal systems, private addresses or work
   data in code, fixtures, docs or commits. The pre-commit hook checks added lines against a private list of names.
