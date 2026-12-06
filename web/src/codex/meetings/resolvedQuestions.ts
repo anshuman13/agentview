@@ -1,12 +1,11 @@
 import { useEffect } from 'react';
-import { apiUrl, fetchJson } from '../../app/api';
 import { useStore } from '../../app/store';
 import { createStore } from '../../ui/hooks/createStore';
 import { save, storedStrings } from '../../ui/util';
 import { toast } from '../../ui';
+import { fetchResolvedQuestions, postResolvedQuestion as post } from '../codexApi';
 
 const RESOLVED = 'agentview.questionsResolved';
-const RESOLVED_URL = '/api/questions/resolved';
 const KEEP = 500;
 
 const store = createStore<string[]>(storedStrings(RESOLVED));
@@ -16,12 +15,10 @@ const hold = (keys: string[]) => {
   store.set(keys);
 };
 
-const post = (key: string) => fetchJson(apiUrl(`${RESOLVED_URL}?key=${encodeURIComponent(key)}`), { method: 'POST' });
-
 // The Mac holds the resolved keys so every device hides the same questions; localStorage is the offline copy.
 // A load posts the keys held here that the Mac lacks, then holds both lists.
 async function load() {
-  const server = await fetchJson<string[]>(apiUrl(RESOLVED_URL)).catch(() => null);
+  const server = await fetchResolvedQuestions().catch(() => null);
   if (!server) return;
   const posted = store.get().filter((k) => !server.includes(k));
   await Promise.all(posted.map((k) => post(k).catch(() => null)));

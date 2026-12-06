@@ -3,7 +3,7 @@ import { assistantStore, useAssistantTable } from './data';
 import type { ItemRow, Profile } from './data/sync';
 import { estimateMin, focusTitle, minutesText } from './data/tasks/plan';
 import { appendSession } from './data/tasks/timeLog';
-import { apiUrl, fetchJson } from '../app/api';
+import { deleteFocus, postFocus } from './codexApi';
 import { Icon } from '../ui/Icon';
 import { cssVars, Button, toast } from '../ui';
 import { save, saveText, stored } from '../ui/util';
@@ -32,11 +32,8 @@ export const useFocus = () => store.use();
 export const isFocused = (f: Focus | null, r: ItemRow) => f?.profile === r.profile && f.id === r.id;
 
 // The server sends one push when a timed focus ends. Offline, the timer still works without it.
-const push = (method: 'POST' | 'DELETE', body?: { title: string | null; end: number }) =>
-  void fetchJson(apiUrl('/api/focus'), {
-    method,
-    ...(body ? { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {}),
-  }).catch(() => {});
+const push = (body?: { title: string | null; end: number }) =>
+  void (body ? postFocus(body) : deleteFocus()).catch(() => {});
 
 // Stopping adds the whole elapsed minutes to the task's spent minutes, at most 25 for a timed focus. False when the hub is locked.
 function finish() {
@@ -58,12 +55,12 @@ function finish() {
 }
 
 export function stopFocus() {
-  if (finish()) push('DELETE');
+  if (finish()) push();
 }
 
 function discardFocus() {
   write(null);
-  push('DELETE');
+  push();
 }
 
 export const stopFocusFor = (r: ItemRow) => {
@@ -76,8 +73,8 @@ export function startFocus(r: ItemRow, minutes?: number) {
   const end = minutes ? start + minutes * 60_000 : undefined;
   const title = shownTitle(r);
   write({ profile: r.profile, id: r.id, title, start, ...(end ? { end } : {}) });
-  if (end) push('POST', { title, end });
-  else push('DELETE');
+  if (end) push({ title, end });
+  else push();
 }
 
 function useNow(on: boolean) {

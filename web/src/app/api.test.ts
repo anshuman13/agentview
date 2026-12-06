@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'bun:test';
 import { stubGlobal } from '../../../testing';
 import { macUrl, postJson } from './api';
@@ -36,4 +38,14 @@ describe('postJson', () => {
     await postJson('/api/y');
     expect(sent).toEqual([['/api/y', { method: 'POST' }]]);
   });
+});
+
+// Server calls live in the feature API files and codex/data (docs/architecture.md, Code shape).
+it('calls fetchJson and postJson only from API files', () => {
+  const src = path.join(__dirname, '..');
+  const allowed = (f: string) => /Api\.ts$|^app\/api\.ts$|^codex\/data\/|\.test\.tsx?$/.test(f);
+  const callers = readdirSync(src, { recursive: true, encoding: 'utf8' })
+    .filter((f) => /\.tsx?$/.test(f) && !allowed(f))
+    .filter((f) => /\b(fetchJson|postJson)\b/.test(readFileSync(path.join(src, f), 'utf8')));
+  expect(callers).toEqual([]);
 });

@@ -1,7 +1,7 @@
-import { ACCOUNT_LABEL, type Provider, type ProviderOption, type PublicSettings } from '../../../shared/protocol';
+import { ACCOUNT_LABEL, type Provider, type ProviderOption } from '../../../shared/protocol';
 import { WORKSPACE } from '../../../shared/workspace/workspace';
 import { createStore } from '../ui/hooks/createStore';
-import { apiUrl, fetchJson } from './api';
+import { fetchSettings } from './settingsApi';
 
 export const appSettings = createStore<{
   deploy: boolean;
@@ -23,7 +23,7 @@ export const appSettings = createStore<{
 
 // The server's settings file decides which integrations show and what the Claude accounts are called.
 export async function loadAppSettings() {
-  const s = await fetchJson<PublicSettings>(apiUrl('/api/settings')).catch(() => null);
+  const s = await fetchSettings().catch(() => null);
   if (!s) return;
   Object.assign(ACCOUNT_LABEL, s.accountLabels);
   WORKSPACE.personalRoot = s.personalRoot ?? '';

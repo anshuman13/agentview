@@ -152,7 +152,8 @@ longer reach the app, and `generateTokens` regenerates `Tokens.kt` from that fil
   - Store (web): shared client state is a `createStore` (`web/src/ui/hooks/createStore.ts`).
   - Loading (web): a component loads server data with `useLoad` (`web/src/app/useLoad.ts`) or a store, not an ad hoc
     `useEffect(() => fetchX().then(...))`.
-  - API calls (web): only the feature API files and `codex/data/` call `fetchJson`/`postJson` (`web/src/app/api.ts`).
+  - API calls (web): only the feature API files (`*Api.ts`) and `codex/data/` call `fetchJson`/`postJson`
+    (`web/src/app/api.ts`); `app/api.test.ts` fails otherwise.
   - Validation: a route that takes a body passes a zod schema to `entry()` (`server/src/http/routeTypes.ts`), or
     `objectBody` when its handler checks the fields; `Ctx.body` is `unknown`, so `tsc` rejects an unchecked read, and a
     bad body is a 400. `/api/cmd` checks the type against every `ClientMessage` type.
