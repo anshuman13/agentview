@@ -38,19 +38,19 @@ this run). A row marked "spec" is confirmed but needs more than one commit, so i
 
 | # | Id | Harm | Finding | How often | Status |
 | --- | --- | --- | --- | --- | --- |
-| 1 | [PERF-06](performance.md#perf-06-claude-code-deletes-transcripts-older-than-30-days-when-the-agent-host-starts-the-sdk) | data loss | Claude Code deletes transcripts older than 30 days, pinned and binned ones too | every Mac, every day | open |
-| 2 | [HUB-02](hub.md#hub-02-an-auto-close-replaces-the-tasks-whole-text-so-a-note-typed-offline-is-lost) | data loss | an auto close replaces the task text, losing a note typed offline | weekly with offline edits | open |
-| 3 | [DS-09](data-safety.md#ds-09-queued-messages-are-lost-when-the-host-crashes) | data loss | queued messages are lost when the agent host crashes | each host crash | open |
-| 4 | [SEC-01](security.md#sec-01-the-vite-dev-server-opens-the-whole-api-terminals-included-to-the-local-network) | data loss | the Vite dev server opens the API and terminals to the local network | while `bun run dev` runs | open |
+| 1 | [PERF-06](performance.md#perf-06-claude-code-deletes-transcripts-older-than-30-days-when-the-agent-host-starts-the-sdk) | data loss | Claude Code deletes transcripts older than 30 days, pinned and binned ones too | every Mac, every day | fixed 318fe3041 |
+| 2 | [HUB-02](hub.md#hub-02-an-auto-close-replaces-the-tasks-whole-text-so-a-note-typed-offline-is-lost) | data loss | an auto close replaces the task text, losing a note typed offline | weekly with offline edits | fixed 837558a13 |
+| 3 | [DS-09](data-safety.md#ds-09-queued-messages-are-lost-when-the-host-crashes) | data loss | queued messages are lost when the agent host crashes | each host crash | fixed a515d87dd |
+| 4 | [SEC-01](security.md#sec-01-the-vite-dev-server-opens-the-whole-api-terminals-included-to-the-local-network) | data loss | the Vite dev server opens the API and terminals to the local network | while `bun run dev` runs | suspicion |
 | 5 | [AND-01](android.md#and-01-hub-edits-made-offline-are-lost-when-android-kills-the-app-before-they-are-sent) | data loss | offline hub edits on Android are lost on process death | phone offline, app killed | frozen |
-| 6 | [TEST-02](tests.md#test-02-tests-run-from-any-other-folder-use-the-real-home-folder) | data loss | tests started outside the four test roots use the real home folder | any agent running one test file | open |
-| 7 | [DS-03](data-safety.md#ds-03-a-laptop-deletes-every-pulled-backup-once-the-hub-stops-making-new-ones-for-8-weeks) | data loss | a laptop deletes every pulled backup once the hub stops for 8 weeks | hub down for 8 weeks | open |
-| 8 | [DS-01](data-safety.md#ds-01-a-json-store-it-cannot-read-or-parse-is-overwritten-with-its-empty-default) | data loss | an unreadable JSON store is overwritten with its empty default | after a torn write or bad edit | open |
-| 9 | [DS-02](data-safety.md#ds-02-an-unreadable-settings-file-is-replaced-by-defaults-on-the-next-settings-save) | data loss | an unreadable settings file is replaced by defaults on the next save | after a torn write or bad edit | open |
-| 10 | [AND-03](android.md#and-03-an-unreadable-outbox-drafts-or-prompts-preference-is-replaced-with-an-empty-list-on-the-next-write) | data loss | an unreadable Android outbox or drafts preference is replaced with an empty list | after a format change | open |
-| 11 | [DS-08](data-safety.md#ds-08-deleting-a-trip-deletes-its-receipt-files-at-once) | data loss | deleting a trip deletes its receipt files with no trash | each trip delete | open |
-| 12 | [DS-06](data-safety.md#ds-06-the-hub-database-ignores-assistant_dir-while-the-backup-job-and-backup-routes-honour-it) | data loss | the hub database ignores `ASSISTANT_DIR`, so the backup job copies an empty file | only with `ASSISTANT_DIR` set | open |
-| 13 | [SEC-02](security.md#sec-02-push-notifications-send-chat-text-to-a-public-ntfysh-topic-guarded-only-by-its-name) | data loss | ntfy pushes send chat text to a public topic guarded by its name | only with ntfy on | open |
+| 6 | [TEST-02](tests.md#test-02-tests-run-from-any-other-folder-use-the-real-home-folder) | data loss | tests started outside the four test roots use the real home folder | any agent running one test file | fixed b680e8a4b |
+| 7 | [DS-03](data-safety.md#ds-03-a-laptop-deletes-every-pulled-backup-once-the-hub-stops-making-new-ones-for-8-weeks) | data loss | a laptop deletes every pulled backup once the hub stops for 8 weeks | hub down for 8 weeks | fixed e597c24c1 |
+| 8 | [DS-01](data-safety.md#ds-01-a-json-store-it-cannot-read-or-parse-is-overwritten-with-its-empty-default) | data loss | an unreadable JSON store is overwritten with its empty default | after a torn write or bad edit | fixed fa49e8ba4 |
+| 9 | [DS-02](data-safety.md#ds-02-an-unreadable-settings-file-is-replaced-by-defaults-on-the-next-settings-save) | data loss | an unreadable settings file is replaced by defaults on the next save | after a torn write or bad edit | fixed 2d9ad0c73 |
+| 10 | [AND-03](android.md#and-03-an-unreadable-outbox-drafts-or-prompts-preference-is-replaced-with-an-empty-list-on-the-next-write) | data loss | an unreadable Android outbox or drafts preference is replaced with an empty list | after a format change | fixed b3bfec5fa |
+| 11 | [DS-08](data-safety.md#ds-08-deleting-a-trip-deletes-its-receipt-files-at-once) | data loss | deleting a trip deletes its receipt files with no trash | each trip delete | fixed 7569add67 |
+| 12 | [DS-06](data-safety.md#ds-06-the-hub-database-ignores-assistant_dir-while-the-backup-job-and-backup-routes-honour-it) | data loss | the hub database ignores `ASSISTANT_DIR`, so the backup job copies an empty file | only with `ASSISTANT_DIR` set | fixed 7539d2272 |
+| 13 | [SEC-02](security.md#sec-02-push-notifications-send-chat-text-to-a-public-ntfysh-topic-guarded-only-by-its-name) | data loss | ntfy pushes send chat text to a public topic guarded by its name | only with ntfy on | fixed c02749a64 |
 | 14 | [DS-11](data-safety.md#ds-11-nothing-on-a-mac-without-the-hub-is-backed-up) | data loss | nothing on a Mac without the hub is backed up | every laptop, rare loss | open (spec) |
 | 15 | [SEC-04](security.md#sec-04-every-netbird-peer-this-mac-can-see-gets-full-control-with-no-per-device-allow-list) | data loss | every NetBird peer gets full control | depends on the NetBird network | suspicion |
 | 16 | [DS-10](data-safety.md#ds-10-a-failed-transcripts-tarball-is-not-retried-that-day) | data loss | a failed transcripts tarball is not retried that day | rare | suspicion |
@@ -68,6 +68,11 @@ this run). A row marked "spec" is confirmed but needs more than one commit, so i
 | 28 | [SR-03](server-reliability.md#sr-03-a-hello-that-fails-leaves-the-api-server-stuck-on-restarting-with-a-stale-chat-list) | wrong result | a failed hello leaves the API server stuck on "restarting" | slow restores over 60 s | open |
 | 29 | [DS-04](data-safety.md#ds-04-two-processes-rewrite-the-same-json-files-with-only-an-in-process-lock) | wrong result | server and host rewrite the same JSON files with per-process locks | rare lost update | open (spec) |
 | 30 | [TEST-01](tests.md#test-01-plain-bun-test-fails-195-server-tests-only---parallel-passes) | wrong result | plain `bun test` in `server/` fails 195 tests; only `--parallel` passes | each agent following `AGENTS.md` | open |
+
+Notes on the data loss fixes: PERF-06 covers every SDK query outside the frozen paths; the summaries query in
+`server/src/agent/claude/sessions/summaries.ts` (frozen) still starts without `KEEP_TRANSCRIPTS` and goes to the data
+safety spec. SEC-01 was downgraded to `suspicion`: Vite's own connection gate refuses LAN sockets (see the finding).
+SEC-02 leaves out the short-topic warning; DS-03 leaves out the stale-backup notification.
 
 ## Below the top 30, still in the fix tasks
 

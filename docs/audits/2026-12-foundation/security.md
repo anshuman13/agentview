@@ -21,7 +21,10 @@ it does.
 
 ### SEC-01: the Vite dev server opens the whole API, terminals included, to the local network
 
-- Status: `confirmed` (code path read end to end; the server side of the gate was run with the real functions).
+- Status: `suspicion`, downgraded in the data loss fix task: the Vite plugin `reloadOnlyOnChange` destroys every
+  socket whose address is not an allowed peer on `connection` (`web/vite.config.ts:29`), before a request is read, so
+  a LAN device never reaches the proxy. What remains is that a NetBird peer reaching Vite is seen as this Mac on `/ws`
+  (no forwarded address), which SEC-04 already covers. The original reading follows.
 - Harm: `data loss`. Anyone on the same Wi-Fi can run commands on this Mac (`POST /api/terms`, prompts over `/ws`) and
   read every chat while `bun run dev` is running.
 - Frozen: no.
