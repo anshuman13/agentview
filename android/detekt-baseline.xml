@@ -134,7 +134,7 @@
     <ID>CognitiveComplexMethod:SeriesValue.kt$fun seriesAudit(meetings: List&lt;Row&gt;, items: List&lt;Row&gt;, now: Long): List&lt;SeriesValue&gt;</ID>
     <ID>CognitiveComplexMethod:SessionRows.kt$@Composable internal fun ChatListRow( row: ChatRowLook, actions: RowActions, onClick: () -&gt; Unit, onResume: (() -&gt; Unit)?, onAnswer: (() -&gt; Unit)? )</ID>
     <ID>CognitiveComplexMethod:Sessions.kt$@Composable private fun AllSessions( rows: ChatRows, filters: SessionsFilters, hits: List&lt;MessageHit&gt;, held: HeldOrder, onNewChat: (RepoChoice) -&gt; Unit )</ID>
-    <ID>CognitiveComplexMethod:Sessions.kt$@Composable private fun SessionsList( rows: ChatRows, filters: SessionsFilters, groups: List&lt;RepoGroup&gt;, pinned: List&lt;ChatItem&gt;, sections: List&lt;Pair&lt;String, List&lt;ChatItem&gt;&gt;&gt;, waiting: List&lt;LiveChat&gt;, hits: List&lt;MessageHit&gt;, held: HeldOrder, empty: String? )</ID>
+    <ID>CognitiveComplexMethod:Sessions.kt$@Composable private fun SessionsList( rows: ChatRows, filters: SessionsFilters, projects: List&lt;Pair&lt;RepoGroup, List&lt;ChatItem&gt;&gt;&gt;, pinned: List&lt;ChatItem&gt;, sections: List&lt;Pair&lt;String, List&lt;ChatItem&gt;&gt;&gt;, waiting: List&lt;LiveChat&gt;, hits: List&lt;MessageHit&gt;, empty: String?, onNewChat: (RepoChoice) -&gt; Unit )</ID>
     <ID>CognitiveComplexMethod:Sessions.kt$private fun LazyListScope.binRows( rows: ChatRows, bin: List&lt;BinnedSession&gt;, filter: String, open: Boolean, onToggle: () -&gt; Unit, onEmpty: () -&gt; Unit, onDelete: (BinnedSession) -&gt; Unit )</ID>
     <ID>CognitiveComplexMethod:SettingsUi.kt$@Composable fun SettingsScreen(hub: Hub, onBack: () -&gt; Unit, onOrigin: () -&gt; Unit)</ID>
     <ID>CognitiveComplexMethod:ShareUi.kt$@Composable fun ShareSheet(hub: Hub, item: SharedItem)</ID>
@@ -357,7 +357,7 @@
     <ID>CyclomaticComplexMethod:SessionRows.kt$@Composable internal fun ChatListRow( row: ChatRowLook, actions: RowActions, onClick: () -&gt; Unit, onResume: (() -&gt; Unit)?, onAnswer: (() -&gt; Unit)? )</ID>
     <ID>CyclomaticComplexMethod:SessionRows.kt$ChatRows$private fun actions(sessionId: String?, title: String, liveChat: LiveChat?, state: ChatState? = null): RowActions</ID>
     <ID>CyclomaticComplexMethod:Sessions.kt$@Composable private fun AllSessions( rows: ChatRows, filters: SessionsFilters, hits: List&lt;MessageHit&gt;, held: HeldOrder, onNewChat: (RepoChoice) -&gt; Unit )</ID>
-    <ID>CyclomaticComplexMethod:Sessions.kt$@Composable private fun SessionsList( rows: ChatRows, filters: SessionsFilters, groups: List&lt;RepoGroup&gt;, pinned: List&lt;ChatItem&gt;, sections: List&lt;Pair&lt;String, List&lt;ChatItem&gt;&gt;&gt;, waiting: List&lt;LiveChat&gt;, hits: List&lt;MessageHit&gt;, held: HeldOrder, empty: String? )</ID>
+    <ID>CyclomaticComplexMethod:Sessions.kt$@Composable private fun SessionsList( rows: ChatRows, filters: SessionsFilters, projects: List&lt;Pair&lt;RepoGroup, List&lt;ChatItem&gt;&gt;&gt;, pinned: List&lt;ChatItem&gt;, sections: List&lt;Pair&lt;String, List&lt;ChatItem&gt;&gt;&gt;, waiting: List&lt;LiveChat&gt;, hits: List&lt;MessageHit&gt;, empty: String?, onNewChat: (RepoChoice) -&gt; Unit )</ID>
     <ID>CyclomaticComplexMethod:SettingsUi.kt$@Composable fun SettingsScreen(hub: Hub, onBack: () -&gt; Unit, onOrigin: () -&gt; Unit)</ID>
     <ID>CyclomaticComplexMethod:SharedCasesTest.kt$SharedCasesTest$@Test fun reviewBatch()</ID>
     <ID>CyclomaticComplexMethod:Shell.kt$@Composable private fun AppEffects(hub: Hub, nav: NavHostController, snack: ToastState)</ID>
@@ -462,7 +462,6 @@
     <ID>LongMethod:SeriesUi.kt$@Composable fun SeriesPage(hub: Hub, st: CodexState, key: String, now: Long, actions: TaskActions, onMeeting: (Row) -&gt; Unit)</ID>
     <ID>LongMethod:SessionRows.kt$@Composable internal fun ChatListRow( row: ChatRowLook, actions: RowActions, onClick: () -&gt; Unit, onResume: (() -&gt; Unit)?, onAnswer: (() -&gt; Unit)? )</ID>
     <ID>LongMethod:Sessions.kt$@Composable private fun AllSessions( rows: ChatRows, filters: SessionsFilters, hits: List&lt;MessageHit&gt;, held: HeldOrder, onNewChat: (RepoChoice) -&gt; Unit )</ID>
-    <ID>LongMethod:Sessions.kt$@Composable private fun SessionsList( rows: ChatRows, filters: SessionsFilters, groups: List&lt;RepoGroup&gt;, pinned: List&lt;ChatItem&gt;, sections: List&lt;Pair&lt;String, List&lt;ChatItem&gt;&gt;&gt;, waiting: List&lt;LiveChat&gt;, hits: List&lt;MessageHit&gt;, held: HeldOrder, empty: String? )</ID>
     <ID>LongMethod:SettingsUi.kt$@Composable fun SettingsScreen(hub: Hub, onBack: () -&gt; Unit, onOrigin: () -&gt; Unit)</ID>
     <ID>LongMethod:SharedCasesTest.kt$SharedCasesTest$@Test fun workFold()</ID>
     <ID>LongMethod:SketchesUi.kt$@Composable private fun SketchList( hub: Hub, sketches: List&lt;SketchFile&gt;?, scroll: ScrollState, error: String, reload: () -&gt; Unit, all: Boolean, showAll: () -&gt; Unit, query: String, onQuery: (String) -&gt; Unit, onBack: () -&gt; Unit, onOpen: (String) -&gt; Unit )</ID>
@@ -516,7 +515,7 @@
     <ID>LongParameterList:Pickers.kt$( title: String, hour: Int, minute: Int, confirm: String, dismiss: String, onConfirm: (Int, Int) -&gt; Unit, onDismissButton: () -&gt; Unit, onDismiss: () -&gt; Unit )</ID>
     <ID>LongParameterList:SeriesValue.kt$SeriesValue$(val title: String, val latest: Row, val count: Int, val hours: Double, val decisions: Int, val actions: Int, val recentHours: Double, val quiet: Boolean)</ID>
     <ID>LongParameterList:SessionRows.kt$ChatRows$( val hub: Hub, val onOpen: () -&gt; Unit, val live: List&lt;LiveChat&gt;, val ws: Workspace, val saved: Map&lt;String, SavedSession&gt;, private val pins: Set&lt;String&gt;, private val muted: Set&lt;String&gt;, private val shownId: String?, private val dialogs: SessionDialogs, private val scope: CoroutineScope, private val copyText: CopyText, private val opening: MutableState&lt;String?&gt;, )</ID>
-    <ID>LongParameterList:Sessions.kt$( rows: ChatRows, filters: SessionsFilters, groups: List&lt;RepoGroup&gt;, pinned: List&lt;ChatItem&gt;, sections: List&lt;Pair&lt;String, List&lt;ChatItem&gt;&gt;&gt;, waiting: List&lt;LiveChat&gt;, hits: List&lt;MessageHit&gt;, held: HeldOrder, empty: String? )</ID>
+    <ID>LongParameterList:Sessions.kt$( rows: ChatRows, filters: SessionsFilters, projects: List&lt;Pair&lt;RepoGroup, List&lt;ChatItem&gt;&gt;&gt;, pinned: List&lt;ChatItem&gt;, sections: List&lt;Pair&lt;String, List&lt;ChatItem&gt;&gt;&gt;, waiting: List&lt;LiveChat&gt;, hits: List&lt;MessageHit&gt;, empty: String?, onNewChat: (RepoChoice) -&gt; Unit )</ID>
     <ID>LongParameterList:Sheets.kt$( onDismiss: () -&gt; Unit, title: String, padded: Boolean, full: Boolean, count: String?, action: (@Composable () -&gt; Unit)?, onBack: (() -&gt; Unit)?, scroll: ScrollState, content: @Composable ColumnScope.() -&gt; Unit )</ID>
     <ID>LongParameterList:SketchesUi.kt$( hub: Hub, sketches: List&lt;SketchFile&gt;?, scroll: ScrollState, error: String, reload: () -&gt; Unit, all: Boolean, showAll: () -&gt; Unit, query: String, onQuery: (String) -&gt; Unit, onBack: () -&gt; Unit, onOpen: (String) -&gt; Unit )</ID>
     <ID>LongParameterList:StickyScroll.kt$( hub: Hub, view: ChatView, list: List&lt;FoldRow&gt;, listState: LazyListState, stick: MutableState&lt;Boolean&gt;, pin: MutableState&lt;Boolean&gt;, atBottom: Boolean, chatId: String, open: String?, lead: Int )</ID>
@@ -1031,7 +1030,6 @@
     <ID>ModifierMissing:SeriesValue.kt$SeriesValuePage</ID>
     <ID>ModifierMissing:SessionRows.kt$ChatRows$LiveRow</ID>
     <ID>ModifierMissing:SessionRows.kt$ChatRows$SavedRow</ID>
-    <ID>ModifierMissing:SessionRows.kt$RepoRow</ID>
     <ID>ModifierMissing:SettingsUi.kt$SettingsScreen</ID>
     <ID>ModifierMissing:SetupUi.kt$SetupButton</ID>
     <ID>ModifierMissing:Sheets.kt$Menu</ID>

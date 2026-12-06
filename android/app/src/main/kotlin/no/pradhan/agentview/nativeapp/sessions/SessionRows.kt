@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
@@ -17,11 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -54,9 +48,6 @@ import no.pradhan.agentview.nativeapp.net.LiveRun
 import no.pradhan.agentview.nativeapp.net.SavedSession
 import no.pradhan.agentview.nativeapp.net.asked
 import no.pradhan.agentview.nativeapp.ui.AvIcon
-import no.pradhan.agentview.nativeapp.ui.Badge
-import no.pradhan.agentview.nativeapp.ui.BadgeTone
-import no.pradhan.agentview.nativeapp.ui.Chevron
 import no.pradhan.agentview.nativeapp.ui.ConfirmDialog
 import no.pradhan.agentview.nativeapp.ui.CopyText
 import no.pradhan.agentview.nativeapp.ui.IconBtn
@@ -69,15 +60,10 @@ import no.pradhan.agentview.nativeapp.ui.StateIcon
 import no.pradhan.agentview.nativeapp.ui.SwipeLabel
 import no.pradhan.agentview.nativeapp.ui.SwipeRow
 import no.pradhan.agentview.nativeapp.ui.SwipeSide
-import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.nameHue
-import no.pradhan.agentview.nativeapp.ui.plural
 import no.pradhan.agentview.nativeapp.ui.rememberCopyText
 import no.pradhan.agentview.nativeapp.ui.select
-import no.pradhan.agentview.nativeapp.ui.tinted
 
 @Composable
 fun rememberChatRows(hub: Hub, dialogs: SessionDialogs, onOpen: () -> Unit): ChatRows {
@@ -389,35 +375,6 @@ class RowActions(
     val onSection: () -> Unit = {},
     val onUnsection: (() -> Unit)? = null
 )
-
-@Composable
-fun RepoRow(g: RepoGroup, seen: Map<String, Long>, live: List<LiveChat>, onClick: () -> Unit) {
-    val glance = groupGlance(g, seen, live)
-    val chats = g.open.size + g.recent.size
-    val meta = when {
-        chats == 0 -> "No chats"
-        g.open.isNotEmpty() -> metaLine("${g.open.size} open", since(g.last))
-        else -> metaLine(plural(chats, "chat"), since(g.last))
-    }
-    ListRow(g.name, meta, leading = { RepoMark(g.name) }, onClick = onClick, trailing = {
-        folderBadge(
-            glance
-        )?.let { Badge("${it.count}", BadgeTone.New, Modifier.semantics { contentDescription = it.label }) }
-        Chevron()
-    })
-}
-
-// A coloured tile with the repo's first letter, the colour fixed by the name.
-@Composable
-private fun RepoMark(name: String) {
-    val hue = nameHue(name, av)
-    Box(
-        Modifier.size(Tokens.leadWidth + Tokens.sp2).clip(RoundedCornerShape(Tokens.radiusSm)).background(hue.tinted()),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(name.trimStart('.', '_', '-').take(1).uppercase(), style = Type.label, color = hue)
-    }
-}
 
 internal fun boldIf(on: Boolean, title: String): CharSequence = if (on) {
     buildAnnotatedString {

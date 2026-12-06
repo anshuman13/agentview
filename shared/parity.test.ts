@@ -79,6 +79,7 @@ const WEB_ONLY_FIXTURES: Record<string, string> = {
   'ask-rows': 'Android dropped the Reply queue (thread tasks); web keeps it until its Tasks half lands',
   'brief-bullets': 'Android dropped Needs you; web keeps the brief bullet parser until its Tasks half lands',
   'ignored-today': 'Android dropped the Needs you sheet; web keeps it until its Tasks half lands',
+  'folder-badge': 'Android Sessions shows project groups without repo rows (S2); web keeps the badge until its rows go',
   'unassigned-dropped': 'Android Tasks has no Unassigned section; web keeps it until its Tasks half lands',
   'unassigned-groups': 'Android Tasks has no Unassigned section; web keeps it until its Tasks half lands',
 };
