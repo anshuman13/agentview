@@ -50,6 +50,7 @@ import no.pradhan.agentview.nativeapp.codex.profileLabel
 import no.pradhan.agentview.nativeapp.net.BinnedSession
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.ops.AccountUsageRow
+import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.Chevron
@@ -321,7 +322,10 @@ private fun AllSessions(
                             null
                         }
                         SessionsList(rows, filters, groups, pinned, sections, waiting, hits, held, empty) {
-                            if (filter.isBlank()) AccountUsageRow(hub, onUsage)
+                            if (filter.isBlank()) {
+                                AccountUsageRow(hub, onUsage)
+                                ResumeRow(rows)
+                            }
                         }
                     }
                 }
@@ -346,7 +350,7 @@ private fun OfflineSessions(rows: ChatRows) {
         EmptyState("Waiting for the server", "Check the Mac address", icon = "plug", small = false)
     } else {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = Tokens.fabClear)) {
-            item(key = "saved-head") { SectionHeader("Saved on this phone", offline.size.toString()) }
+            item(key = "saved-head") { SectionHeader("Saved on this phone", offline.size.toString(), caps = true) }
             lazyGroup(offline, { "sv-${it.first}" }) { c ->
                 ListRow(c.second.ifBlank { "Untitled" }, "Offline", onClick = {
                     hub.open(c.first)
@@ -407,22 +411,24 @@ private fun SessionsList(
             }
         }
         if (waiting.isNotEmpty()) {
-            item(key = "needs-head") { SectionHeader("Needs you", waiting.size.toString(), color = av.warn) }
+            item(key = "needs-head") {
+                SectionHeader("Needs you", waiting.size.toString(), color = av.warn, caps = true)
+            }
             lazyGroup(
                 waiting,
                 { "needs-${it.id}" }
             ) { rows.LiveRow(it) }
         }
         if (pinned.isNotEmpty()) {
-            item(key = "pinned-head") { SectionHeader("Pinned", pinned.size.toString()) }
+            item(key = "pinned-head") { SectionHeader("Pinned", pinned.size.toString(), caps = true) }
             lazyGroup(pinned, { "pin-${it.key}" }) { rows.Row(it) }
         }
         for ((name, items) in sections) {
-            item(key = "sec-head-$name") { SectionHeader(name, items.size.toString()) }
+            item(key = "sec-head-$name") { SectionHeader(name, items.size.toString(), caps = true) }
             lazyGroup(items, { "sec-$name-${it.key}" }) { rows.Row(it) }
         }
         if (recentRows.isNotEmpty()) {
-            item(key = "recent-head") { SectionHeader(if (filter.isBlank()) "Recent" else "Chats") }
+            item(key = "recent-head") { SectionHeader(if (filter.isBlank()) "Recent" else "Chats", caps = true) }
             lazyGroup(recentRows, { "rc-${it.key}" }) { rows.Row(it) }
         }
         val repoRows = if (filters.showIdle || filter.isNotBlank()) {
@@ -433,7 +439,7 @@ private fun SessionsList(
         if ((repoRows.isNotEmpty() || idle.isNotEmpty())) {
             item(
                 key = "repos-head"
-            ) { SectionHeader("Repos", (busy.size + idle.size).toString()) }
+            ) { SectionHeader("Repos", (busy.size + idle.size).toString(), caps = true) }
         }
         lazyGroup(
             repoRows,
@@ -512,6 +518,7 @@ private fun LazyListScope.binRows(
                 null,
                 open = open,
                 onToggle = onToggle,
+                caps = true,
                 action = if (hub.readOnly) null else ({ IconBtn("trash", "Empty bin", onEmpty) })
             )
         }
@@ -559,7 +566,7 @@ private fun LazyListScope.binRows(
 // One row per chat; a hit in a sub-chat opens its parent with that sub-chat expanded at the hit.
 private fun LazyListScope.messageHits(rows: ChatRows, hits: List<MessageHit>, filter: String) {
     val chats = searchHitRows(hits)
-    item(key = "msg-head") { SectionHeader("Messages", chats.size.toString()) }
+    item(key = "msg-head") { SectionHeader("Messages", chats.size.toString(), caps = true) }
     val now = System.currentTimeMillis()
     lazyGroup(chats, { "msg-${it.session}" }) { r ->
         val h = r.hit
@@ -578,3 +585,28 @@ private fun LazyListScope.messageHits(rows: ChatRows, hits: List<MessageHit>, fi
 }
 
 private const val SEARCH_DEBOUNCE_MS = 400L
+
+// The chat touched last, above the groups: title, project and age; a tap opens it.
+@Composable
+private fun ResumeRow(rows: ChatRows) {
+    val chat = remember(rows.live, rows.ws.saved) { resumeChat(rows.live, rows.ws.saved) } ?: return
+    val ws = rows.ws
+    SectionHeader("Resume", caps = true)
+    ListRow(
+        chat.title.ifBlank { UNTITLED },
+        folderName(folderKey(chat.cwd, ws.repos, ws.trees)),
+        lines = 1,
+        metaLines = 1,
+        leading = { AvIcon("history", tint = av.fgMuted) },
+        trailing = { RowAge(chat.at) },
+        onClick = {
+            val id = chat.liveId
+            if (id != null) {
+                rows.hub.open(id)
+                rows.onOpen()
+            } else {
+                chat.sessionId?.let { rows.openSaved(it) }
+            }
+        }
+    )
+}

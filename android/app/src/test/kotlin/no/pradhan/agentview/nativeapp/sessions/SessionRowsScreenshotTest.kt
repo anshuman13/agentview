@@ -50,7 +50,7 @@ class SessionRowsScreenshotTest {
         rule.setContent {
             AgentViewTheme(theme) {
                 Column(Modifier.fillMaxSize().background(av.groupCard)) {
-                    SectionHeader("Account usage")
+                    SectionHeader("Account usage", caps = true)
                     UsageLine(usage(), 0)
                     RepoRow(g, seen, emptyList()) {}
                     looks().forEach { ChatListRow(it, actions, {}, null, null) }

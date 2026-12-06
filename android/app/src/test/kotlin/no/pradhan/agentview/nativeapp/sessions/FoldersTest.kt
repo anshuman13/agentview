@@ -43,6 +43,12 @@ class FoldersTest {
         first
     )
 
+    @Test fun resumeIsTheChatTouchedLast() {
+        assertEquals("b", resumeChat(listOf(live("a", "/w/shop", active = 5)), listOf(saved("b", "/w/shop", at = 9)))?.sessionId)
+        assertEquals("a", resumeChat(listOf(live("a", "/w/shop", active = 9)), listOf(saved("b", "/w/shop", at = 5)))?.liveId)
+        assertEquals(null, resumeChat(emptyList(), emptyList()))
+    }
+
     @Test
     fun foldersResolveWorktreesAndNestedDirectories() {
         assertEquals("/w/shop", folderKey("/wt/shop-x/sub", repos, trees))

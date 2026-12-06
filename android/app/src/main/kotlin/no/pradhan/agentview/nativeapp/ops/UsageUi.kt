@@ -198,7 +198,7 @@ fun AccountUsageRow(hub: Hub, onClick: () -> Unit) {
     val accounts = load.data?.accounts.orEmpty()
     if (accounts.none { it.latest?.fiveHour != null || it.latest?.week != null }) return
     Column(Modifier.clickable(onClickLabel = "Open Usage", onClick = onClick)) {
-        SectionHeader("Account usage")
+        SectionHeader("Account usage", caps = true)
         UsageLine(accounts, remember(load.data) { System.currentTimeMillis() })
     }
 }

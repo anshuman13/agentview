@@ -236,7 +236,8 @@ handler.
 ### SectionHeader
 `<SectionHeader label count meta actions open onToggle>` (`.sh`): 22px, uppercase `--text-meta` 600, a twistie when
 it folds (instantly), `meta` always on the right (a branch, a base picker, a total), a count badge (`sectionCount`),
-and `actions` on hover or focus. It is the only group separator: no boxes, no dividers.
+and `actions` on hover or focus. It is the only group separator: no boxes, no dividers. Android `SectionHeader` uses
+the callout style; `caps = true` gives the uppercase `Type.label` the Sessions tab uses.
 
 ### Pane
 `<Pane header bodyRef>` (`ui/Pane.tsx`, `.pane`): every sidebar pane and page. The header (a PageHeader) sits outside

@@ -1,5 +1,7 @@
 package no.pradhan.agentview.nativeapp.sessions
 
+import no.pradhan.agentview.nativeapp.net.LiveChat
+import no.pradhan.agentview.nativeapp.net.SavedSession
 import no.pradhan.agentview.nativeapp.ui.RowState
 
 // shared/chat/sessionRow.ts: a Sessions row is a state icon, a title and one muted fact.
@@ -49,3 +51,16 @@ fun rowAge(t: Long, now: Long): String {
 
 private const val DAYS_PER_WEEK = 7
 private const val DAYS_PER_YEAR = 365
+
+// The Resume row on the Sessions tab: the chat touched last, open or saved.
+data class ResumeChat(val title: String, val cwd: String, val at: Long, val liveId: String?, val sessionId: String?)
+
+fun resumeChat(live: List<LiveChat>, saved: List<SavedSession>): ResumeChat? {
+    val l = live.maxByOrNull { it.lastActive }
+    val s = saved.maxByOrNull { it.lastModified }
+    return when {
+        l != null && l.lastActive >= (s?.lastModified ?: 0) -> ResumeChat(l.title, l.cwd, l.lastActive, l.id, l.sessionId)
+        s != null -> ResumeChat(s.title, s.cwd, s.lastModified, null, s.sessionId)
+        else -> null
+    }
+}

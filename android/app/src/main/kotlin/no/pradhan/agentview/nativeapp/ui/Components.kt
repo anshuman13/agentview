@@ -149,6 +149,7 @@ fun SectionHeader(
     onToggle: (() -> Unit)? = null,
     color: Color = av.fgMuted,
     serif: Boolean = false,
+    caps: Boolean = false,
     action: (@Composable RowScope.() -> Unit)? = null
 ) {
     val inset = if (LocalSheetPadded.current) 0.dp else Tokens.listPad
@@ -178,8 +179,8 @@ fun SectionHeader(
                 )
             }
             Text(
-                label,
-                style = if (serif) SerifHeading else Type.callout,
+                if (caps) label.uppercase() else label,
+                style = if (serif) SerifHeading else if (caps) Type.label else Type.callout,
                 color = if (serif) av.fg else color,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
