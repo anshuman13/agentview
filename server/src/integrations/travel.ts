@@ -19,25 +19,26 @@ import {
   type TravelData,
 } from '../../../shared/finance/travel.js';
 
-const DIR = path.join(os.homedir(), '.agentview', 'travel');
-const FILES = path.join(DIR, 'files');
-const TRASH = path.join(DIR, 'trash');
+// Read per call: tests stub HOME after another file may have loaded this module.
+const travelDir = () => path.join(os.homedir(), '.agentview', 'travel');
+const filesDir = () => path.join(travelDir(), 'files');
+const trashDir = () => path.join(travelDir(), 'trash');
 
 // A deleted trip's or receipt's file moves to travel/trash, kept 7 days, since travel is backed up only once a day.
 async function toTrash(file: string) {
-  await mkdir(TRASH, { recursive: true });
-  for (const old of await readdir(TRASH)) {
-    const at = (await stat(path.join(TRASH, old)).catch(() => null))?.mtimeMs ?? Date.now();
-    if (Date.now() - at > 7 * DAY) await rm(path.join(TRASH, old), { force: true });
+  await mkdir(trashDir(), { recursive: true });
+  for (const old of await readdir(trashDir())) {
+    const at = (await stat(path.join(trashDir(), old)).catch(() => null))?.mtimeMs ?? Date.now();
+    if (Date.now() - at > 7 * DAY) await rm(path.join(trashDir(), old), { force: true });
   }
   const now = new Date();
-  await rename(path.join(FILES, file), path.join(TRASH, file))
-    .then(() => utimes(path.join(TRASH, file), now, now))
+  await rename(path.join(filesDir(), file), path.join(trashDir(), file))
+    .then(() => utimes(path.join(trashDir(), file), now, now))
     .catch((err: NodeJS.ErrnoException) => {
       if (err.code !== 'ENOENT') throw err;
     });
 }
-const store = jsonFile<TravelData>(path.join(DIR, 'travel.json'), { trips: [], receipts: [] });
+const store = jsonFile<TravelData>(() => path.join(travelDir(), 'travel.json'), { trips: [], receipts: [] });
 const MAX_FILE = 30_000_000;
 // The currency the receipt sheet shows as its placeholder, saved when an amount is typed without one.
 const DEFAULT_CURRENCY = 'NOK';
@@ -149,8 +150,8 @@ export async function addReceipt(req: Body, tripId: string, name: string) {
       .slice(-80) || 'receipt';
   const id = shortId();
   const file = `${id}-${safe}`;
-  await mkdir(FILES, { recursive: true });
-  await writeFile(path.join(FILES, file), bytes);
+  await mkdir(filesDir(), { recursive: true });
+  await writeFile(path.join(filesDir(), file), bytes);
   const mime = mimeOf(safe);
   const receipt: Receipt = {
     id,
@@ -183,7 +184,7 @@ export async function addReceipt(req: Body, tripId: string, name: string) {
     if (!stored) throw new BadRequest('Add a trip first');
     return stored;
   } finally {
-    if (!stored) await rm(path.join(FILES, file), { force: true });
+    if (!stored) await rm(path.join(filesDir(), file), { force: true });
   }
 }
 
@@ -198,14 +199,14 @@ async function fileUnderTrip(receipt: Receipt) {
 async function readFirst(receipt: Receipt): Promise<Receipt> {
   const found =
     receipt.read === 'pending'
-      ? await readReceipt(path.join(FILES, receipt.file), receipt.mime).catch(() => null)
+      ? await readReceipt(path.join(filesDir(), receipt.file), receipt.mime).catch(() => null)
       : null;
   const read = found ? 'done' : receipt.read === 'pending' ? 'failed' : 'skipped';
   return { ...receipt, ...(found && fill(receipt, found)), read };
 }
 
 async function fillIn(r: Receipt) {
-  const found = await readReceipt(path.join(FILES, r.file), r.mime).catch(() => null);
+  const found = await readReceipt(path.join(filesDir(), r.file), r.mime).catch(() => null);
   await store.update((d) => ({
     ...d,
     receipts: d.receipts.map((x) =>
@@ -272,7 +273,7 @@ export async function deleteReceipt(id: string) {
 export async function receiptFile(id: string) {
   const r = (await store.read()).receipts.find((x) => x.id === id);
   if (!r) throw new NotFound('Receipt not found');
-  return { body: await readFile(path.join(FILES, r.file)), mime: r.mime, name: r.name };
+  return { body: await readFile(path.join(filesDir(), r.file)), mime: r.mime, name: r.name };
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');
