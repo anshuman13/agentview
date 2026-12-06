@@ -22,7 +22,7 @@
     "format": "biome format --write .",
     "lint": "biome format . && bun scripts/lint.ts",
     "check": "bun run lint && (cd server && bunx --bun tsc --noEmit -p .) && (cd web && bunx --bun tsc --noEmit -p .) && (cd assistant && bunx --bun tsc --noEmit -p . && bun test) && bun run test",
-    "hooks": "cp scripts/pre-commit .git/hooks/pre-commit && chmod +x .git/hooks/pre-commit",
+    "hooks": "cp scripts/pre-commit scripts/commit-msg \"$(git rev-parse --git-path hooks)\" && chmod +x \"$(git rev-parse --git-path hooks)\"/pre-commit \"$(git rev-parse --git-path hooks)\"/commit-msg",
     "check:rust": "cd app && ./env.sh cargo fmt --check --manifest-path src-tauri/Cargo.toml && ./env.sh cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings && ./env.sh cargo test --manifest-path src-tauri/Cargo.toml"
   },
   "devDependencies": {

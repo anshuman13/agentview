@@ -1,4 +1,10 @@
 #!/bin/sh
-# Installed by `bun run hooks`: a commit fails on unformatted staged files or a lint finding above the baseline.
+# Installed by `bun run hooks`: a commit fails on unformatted staged files, a lint finding above the baseline,
+# or an added line holding a word from the private list in ~/.agentview/denylist.txt (one word or phrase per line).
+deny="$HOME/.agentview/denylist.txt"
+if [ -s "$deny" ] && git diff --cached -U0 | grep '^+[^+]' | grep -inwFf "$deny"; then
+  echo "Public repo: remove the names above"
+  exit 1
+fi
 bunx biome format --staged --no-errors-on-unmatched . || { echo "Run: bun run format"; exit 1; }
 exec bun scripts/lint.ts

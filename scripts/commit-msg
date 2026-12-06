@@ -1,0 +1,13 @@
+#!/bin/sh
+# Installed by `bun run hooks`: a commit message is one subject line of 50 characters or fewer.
+fail() {
+  echo "commit-msg: $1" >&2
+  exit 1
+}
+subject=$(grep -v '^#' "$1" | grep -m1 '[^[:space:]]')
+case "$subject" in Merge\ * | Revert\ *) exit 0 ;; esac
+[ "$(grep -v '^#' "$1" | grep -c '[^[:space:]]')" -eq 1 ] || fail 'subject line only, no body and no trailers'
+[ "${#subject}" -le 50 ] || fail "the subject is ${#subject} characters, the limit is 50"
+case "$subject" in *.) fail 'no trailing period' ;; esac
+case "$subject" in *—*) fail 'no em dash' ;; esac
+exit 0
