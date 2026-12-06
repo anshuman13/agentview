@@ -530,3 +530,66 @@ test.describe('long session scrolling', () => {
     });
   }
 });
+
+// Long code and terminal (stub cookie av-long=1): the changed file has 5000 lines, 300-character lines and a long path,
+// the terminal 3000 lines of scrollback with lines wider than the window. No cropping or overlap, light and dark.
+async function openLongCode(page: Page) {
+  await page.goto('/');
+  await page.locator('.activitybar [data-view="changes"]').click();
+  await page.locator('.scm-file').filter({ hasText: 'the-session-store-migration' }).first().click();
+  await expect(page.locator('.cd-pane .cm-editor').first()).toBeVisible();
+  await expect(page.locator('.cd-pane .cm-content').first()).toContainText('row0');
+  await page.mouse.move(5, 5);
+}
+
+const longWork: Record<string, (page: Page) => Promise<void>> = {
+  code: openLongCode,
+  terminal: async (page) => {
+    await openLongCode(page);
+    await page.evaluate(() => window.dispatchEvent(new Event('agentview:terminal')));
+    await expect(page.locator('.xterm-rows:visible').filter({ hasText: '~/agentview' })).toBeVisible();
+  },
+};
+
+test.describe('long code and terminal', () => {
+  for (const size of [sizes[0], sizes[2]]) {
+    for (const [screen, open] of Object.entries(longWork)) {
+      test(`${screen} ${size.width}x${size.height}`, async ({ page, context }, info) => {
+        test.setTimeout(45_000);
+        test.skip(info.project.name !== 'webkit', 'WebKit renders what the desktop app shows');
+        await page.setViewportSize(size);
+        await context.addCookies([{ name: 'av-long', value: '1', domain: 'localhost', path: '/' }]);
+        await open(page);
+        for (const scheme of ['light', 'dark'] as const) {
+          await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+          await page.waitForTimeout(200);
+          expect(await problems(page), scheme).toEqual([]);
+          await page.screenshot({ path: `e2e/shots/webkit/long-${screen}-${size.width}-${scheme}.png`, animations: 'disabled', caret: 'hide' });
+        }
+        if (screen === 'terminal') {
+          // In a 200px editor the tabs move into the menu; wider, a long tab name ends in an ellipsis.
+          const tab = page.locator('.term-tab').filter({ hasText: 'bun test' });
+          if (size.width === 1024) {
+            await expect(tab).toBeHidden();
+            await page.getByRole('button', { name: 'Terminals and settings' }).click();
+            await page.getByRole('menuitem', { name: /bun test/ }).click();
+          } else {
+            await expect(tab).toBeVisible();
+            expect(await tab.locator('.term-tab-name').evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+          }
+        }
+        if (screen === 'code') {
+          // The diff finds the changed lines; the merge default gave up on a long file and showed it all deleted.
+          expect(await page.locator('.cd-pane .cm-deletedChunk .cm-deletedLine').count()).toBeLessThan(100);
+          // Idle it has 0 to 2 slow frames; next to 5 other WebKit workers up to 7 of 124, so the limit is a share, at 1024 only
+          // (at 2560 under load up to 19 of 55, idle 1).
+          if (size.width === 1024) {
+            await page.waitForTimeout(500);
+            const code = await scrollJank(page, '.cd-pane .cm-scroller');
+            expect(code.jank.length, `code frames over ${JANK_MS}ms: ${code.jank.join(', ')} of ${code.frames}`).toBeLessThanOrEqual(code.frames / 10);
+          }
+        }
+      });
+    }
+  }
+});

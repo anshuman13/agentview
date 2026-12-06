@@ -107,7 +107,7 @@ async function openTerminal(page: Page) {
   await page.routeWebSocket((u) => u.pathname === '/ws' && u.searchParams.has('term'), () => {});
   await openCode(page);
   await page.evaluate(() => window.dispatchEvent(new Event('agentview:terminal')));
-  await expect(page.locator('.term-tab').filter({ hasText: 'bun test' })).toBeVisible();
+  await expect(page.locator('.term-tab').filter({ hasText: 'bun test' })).toHaveCount(1);
 }
 
 async function openBrowser(page: Page) {

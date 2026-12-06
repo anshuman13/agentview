@@ -87,6 +87,14 @@ const longStatus = () => ({
     ...Array.from({ length: 120 }, (_, i) => ({ path: `src/stores/store-${1000 + i}/hours.ts`, status: i % 3 ? 'M' : 'A', staged: i % 2 === 0 })),
   ],
 });
+// The changed file with av-long: 5000 lines, every seventh a 300-character line, one changed line in ten.
+const longLine = (i: number) => `  const row${i} = await warehouse.export({ store: ${1000 + i}, day: holidays.next(day), columns: ['opening_hours', 'closing_hours', 'store_name', 'region', 'updated_at'], retry: 3 });`;
+const longFileText = (changed: boolean) => Array.from({ length: 5000 }, (_, i) => i % 7 === 0 ? longLine(i) + (changed && i % 10 === 0 ? ' // fixed' : '') : `  rows.push(${i}); // store ${1000 + i}`).join('\n') + '\n';
+const longFile = () => ({ content: longFileText(true), original: longFileText(false) });
+// A terminal with av-long: 3000 lines of test output, some longer than any window, coloured, ending at a prompt.
+const longScrollback = () => Array.from({ length: 3000 }, (_, i) => i % 50 === 0
+  ? `\x1b[31m✗\x1b[0m server/src/stores/store-${1000 + i}/hours.test.ts > exports the opening hours on a national holiday > ${'expected 24 rows, received 23 '.repeat(8)}`
+  : `\x1b[32m✓\x1b[0m server/src/stores/store-${1000 + i}/hours.test.ts > row ${i} [${i % 97}ms]`).join('\r\n') + '\r\n\x1b[1m~/agentview\x1b[0m % ';
 const longHoldings = (page: ReturnType<typeof financePage>) => ({
   ...page,
   holdings: [
@@ -294,6 +302,8 @@ const LONG: Record<string, (u: URL) => unknown> = {
   '/api/sessions': () => longChats().map((c) => ({ ...c, lastModified: Date.now() - 3_600_000 })),
   '/api/git/status': longStatus,
   '/api/dir': longDir,
+  '/api/file': longFile,
+  '/api/terms': () => [{ id: 'k1', name: 'zsh' }, { id: 'k2', name: 'bun test --watch server/src/stores/store-1000/hours.test.ts' }],
   '/api/finance': () => longHoldings(financePage()),
 };
 
@@ -304,9 +314,14 @@ Bun.serve({
   port: PORT,
   hostname: '127.0.0.1',
   idleTimeout: 0,
-  fetch(req) {
+  fetch(req, server) {
+    if (isLong(req) && new URL(req.url).searchParams.has('term') && server.upgrade(req)) return;
     const res = answer(req);
     return isSlow(req) && !req.url.includes('/api/events') ? Bun.sleep(700).then(() => res) : res;
+  },
+  websocket: {
+    open: (ws) => ws.send(longScrollback()),
+    message: () => {},
   },
 });
 

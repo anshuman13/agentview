@@ -16,22 +16,25 @@ type BarProps = { tabs: Tab[]; active: string; pick: (id: string) => void; close
 function TermBar({ tabs, active, pick, close, add, clear, max, toggleMax }: BarProps) {
   return (
     <span className="term-bar" onClick={(e) => e.stopPropagation()}>
-      {tabs.map((t) => (
-        <Tooltip key={t.id} text={t.name}><span className={`term-tab${t.id === active ? ' on' : ''}`} onClick={() => pick(t.id)}>
-          <Icon name="terminal" small />
-          <Pressable className="term-tab-name" aria-pressed={t.id === active}>{t.name}</Pressable>
-          <IconButton icon="close" label={`Kill ${t.name}`} onClick={(e) => { e.stopPropagation(); close(t.id).catch(() => notice('Could not close the terminal')); }} />
-        </span></Tooltip>
-      ))}
+      <span className="term-tabs">
+        {tabs.map((t) => (
+          <Tooltip key={t.id} text={t.name}><span className={`term-tab${t.id === active ? ' on' : ''}`} onClick={() => pick(t.id)}>
+            <Icon name="terminal" small />
+            <Pressable className="term-tab-name" aria-pressed={t.id === active}>{t.name}</Pressable>
+            <IconButton icon="close" label={`Kill ${t.name}`} onClick={(e) => { e.stopPropagation(); close(t.id).catch(() => notice('Could not close the terminal')); }} />
+          </span></Tooltip>
+        ))}
+      </span>
       <IconButton toolbar icon="add" label="New terminal" onClick={() => add().catch(() => notice('Terminal unavailable'))} />
-      <IconButton toolbar icon="clear-all" label={MAC ? 'Clear (⌘K)' : 'Clear'} aria-keyshortcuts={MAC ? 'Meta+K' : undefined} onClick={clear} />
-      <TermMenu />
-      <IconButton toolbar icon={max ? 'screen-normal' : 'screen-full'} label={max ? 'Restore panel size' : 'Maximize panel size'} onClick={toggleMax} />
+      <IconButton toolbar icon="clear-all" className="term-wide" label={MAC ? 'Clear (⌘K)' : 'Clear'} aria-keyshortcuts={MAC ? 'Meta+K' : undefined} onClick={clear} />
+      <TermMenu tabs={tabs} active={active} pick={pick} />
+      <IconButton toolbar icon={max ? 'screen-normal' : 'screen-full'} className="term-wide" label={max ? 'Restore panel size' : 'Maximize panel size'} onClick={toggleMax} />
     </span>
   );
 }
 
-function TermMenu() {
+// The terminal list comes first, as in VS Code's terminal dropdown; a narrow panel hides the tabs and switches here.
+function TermMenu({ tabs, active, pick }: { tabs: Tab[]; active: string; pick: (id: string) => void }) {
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLSpanElement>(null);
   const { copyOnSelect, scrollback } = termSettings();
@@ -41,9 +44,13 @@ function TermMenu() {
   };
   return (
     <span className="term-menu" ref={trigger}>
-      <IconButton toolbar icon="ellipsis" label="Terminal settings" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)} />
+      <IconButton toolbar icon="ellipsis" label="Terminals and settings" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)} />
       {open && (
         <Menu trigger={trigger} onClose={() => setOpen(false)}>
+          {tabs.map((t) => (
+            <MenuItem key={t.id} icon={t.id === active ? 'check' : 'blank'} aria-checked={t.id === active} onClick={() => { pick(t.id); setOpen(false); }}>{t.name}</MenuItem>
+          ))}
+          {tabs.length > 0 && <MenuSeparator />}
           <MenuItem icon={copyOnSelect ? 'check' : 'blank'} aria-checked={copyOnSelect} onClick={() => set({ copyOnSelect: !copyOnSelect })}>Copy on select</MenuItem>
           <MenuSeparator />
           {SCROLLBACKS.map((n) => (

@@ -1,4 +1,4 @@
-.panel { position: relative; flex: none; display: flex; flex-direction: column; min-height: 0; border-top: 1px solid var(--border); background: var(--surf-panel); font-family: var(--font-ui); }
+.panel { position: relative; container: panel / inline-size; flex: none; display: flex; flex-direction: column; min-height: 0; border-top: 1px solid var(--border); background: var(--surf-panel); font-family: var(--font-ui); }
 .panel-sash { position: absolute; left: 0; right: 0; top: calc(-1 * var(--space-2)); height: var(--space-4); transition: background-color var(--t-open) var(--curve); cursor: ns-resize; z-index: var(--z-raised); }
 .panel-sash:hover { background: var(--focus); transition-delay: var(--t-hover-delay); }
 /* Panel header: 35px, uppercase 11px title like a SectionHeader, the terminal tabs and tools on the right. */
@@ -6,6 +6,7 @@
 .panel-head:hover { color: var(--fg); }
 .panel-head > .codicon:first-child { color: var(--fg-muted); }
 .panel-title { text-transform: uppercase; font-size: var(--text-meta); font-weight: 600; color: var(--fg); }
+.panel-head > .muted { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .panel-body { flex: 1; min-height: 0; display: flex; padding: var(--space-4) 0 0 var(--space-16); }
 .panel-body[hidden] { display: none; }
 .editor-group:has(.term-max) > :not(.panel) { display: none !important; }
@@ -19,12 +20,19 @@
 .term-pane { position: absolute; inset: 0; }
 .term-pane:not(.on) { visibility: hidden; }
 /* Terminal tabs: 22px, square-cornered controls; the shown one on the selected list colour, its close button always there. */
-.term-bar { display: flex; align-items: center; gap: var(--space-2); min-width: 0; overflow-x: auto; scrollbar-width: none; }
-.term-tab { display: flex; align-items: center; gap: var(--space-4); height: var(--h-control-sm); padding: 0 var(--space-2) 0 var(--space-6); border-radius: var(--r-control); color: var(--fg-muted); white-space: nowrap; cursor: default; }
+.term-bar { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.term-bar > :not(.term-tabs) { flex: none; }
+.term-tabs { display: flex; gap: var(--space-2); min-width: 0; overflow: hidden; }
+.term-tab { flex: 0 1 auto; min-width: 0; max-width: 32ch; display: flex; align-items: center; gap: var(--space-4); height: var(--h-control-sm); padding: 0 var(--space-2) 0 var(--space-6); border-radius: var(--r-control); color: var(--fg-muted); white-space: nowrap; cursor: default; }
 .term-tab:hover { background: var(--list-hover); color: var(--fg); }
 .term-tab.on { background: var(--list-selected); color: var(--fg); }
 .term-tab .ib { visibility: hidden; }
 .term-tab:hover .ib, .term-tab.on .ib, .term-tab:focus-within .ib { visibility: visible; }
-.term-tab .term-tab-name { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: default; }
+.term-tab .term-tab-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: default; }
 
 .term-menu { display: inline-flex; position: relative; }
+
+/* A narrow panel (a 200px editor) keeps the title, New terminal, the menu that lists the terminals, and the toggle. */
+@container panel (max-width: 400px) {
+  .panel-head > .muted, .panel-head .term-tabs, .panel-head .term-wide { display: none; }
+}

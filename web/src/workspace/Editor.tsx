@@ -18,6 +18,8 @@ export type FileData = { path: string; content: string; original: string; image?
 type EditorProps = { file: FileData; diff: boolean; split?: boolean; wrap: boolean; changesOnly: boolean; line?: number | null; viewRef: MutableRefObject<EditorView | null>; edit?: boolean; onDirty?: (dirty: boolean) => void; onSave?: (text: string) => void };
 
 const PRESS_MS = 500;
+// The merge default (scanLimit 500) marks a whole long file changed; a full diff of 5000 lines takes about 50ms.
+const diffConfig = { timeout: 500 };
 
 function toComposer(text: string) {
   showChat();
@@ -132,11 +134,11 @@ export function Editor({ file, diff, split = false, wrap, changesOnly, line, vie
         syntaxHighlighting(classHighlighter),
         language ?? [],
         wrap ? EditorView.lineWrapping : [],
-        diff && !split ? [unifiedMergeView({ original: file.original, mergeControls: false, collapseUnchanged: collapse }), edit ? [] : lineComments(file.path)] : [],
+        diff && !split ? [unifiedMergeView({ original: file.original, mergeControls: false, collapseUnchanged: collapse, diffConfig }), edit ? [] : lineComments(file.path)] : [],
         EditorState.phrases.of({ '$ unchanged lines': '⋯ $ unchanged lines' }),
       ];
       if (diff && split) {
-        merge.current = new MergeView({ a: { doc: file.original, extensions }, b: { doc: file.content, extensions: [extensions, lineComments(file.path)] }, parent, collapseUnchanged: collapse });
+        merge.current = new MergeView({ a: { doc: file.original, extensions }, b: { doc: file.content, extensions: [extensions, lineComments(file.path)] }, parent, collapseUnchanged: collapse, diffConfig });
         view = merge.current.b;
         scroller = merge.current.dom;
       } else {
