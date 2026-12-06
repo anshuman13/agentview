@@ -17,16 +17,32 @@ async function ntfyUrl() {
   return /^https?:\/\//.test(topic) ? topic : `https://ntfy.sh/${encodeURIComponent(topic)}`;
 }
 
+// An access token for the topic (the ntfyToken key in observe.json), sent as a bearer header.
+async function ntfyToken() {
+  const cfg = await readJson<{ ntfyToken?: unknown } | null>(OBSERVE, {});
+  return typeof cfg?.ntfyToken === 'string' && cfg.ntfyToken ? cfg.ntfyToken : '';
+}
+
+// Anyone who subscribes to the same name can read a public ntfy.sh topic, so without a token only the title goes there.
+const isPublic = (url: string) => /^https?:\/\/ntfy\.sh(\/|$)/.test(url);
+
 // HTTP header values must be ASCII; ntfy accepts RFC 2047 for the rest.
 const header = (s: string) => (/^[\x20-\x7e]*$/.test(s) ? s : `=?UTF-8?B?${Buffer.from(s).toString('base64')}?=`);
 
 export async function pushNtfy(title: string, subtitle: string, body: string, url: string, actions = '') {
   const to = await ntfyUrl();
   if (!to) return false;
+  const token = await ntfyToken();
+  const text = token || !isPublic(to) ? [subtitle, body].filter(Boolean).join('\n') : '';
   return fetch(to, {
     method: 'POST',
-    headers: { Title: header(title), ...(url ? { Click: url } : {}), ...(actions ? { Actions: header(actions) } : {}) },
-    body: [subtitle, body].filter(Boolean).join('\n'),
+    headers: {
+      Title: header(title),
+      ...(url ? { Click: url } : {}),
+      ...(actions ? { Actions: header(actions) } : {}),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: text,
     signal: AbortSignal.timeout(10_000),
   })
     .then((r) => r.ok)

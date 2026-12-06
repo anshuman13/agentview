@@ -24,7 +24,7 @@ describe('pushNtfy', () => {
     sent.mockClear();
   });
 
-  it('posts title, body and a click link to the topic from the environment', async () => {
+  it('posts only the title and click link to a public ntfy.sh topic without a token', async () => {
     process.env.AGENTVIEW_NTFY = 'my topic';
     expect(await pushNtfy('Claude finished in repo', 'Fix the thing', 'Done', 'http://localhost:5173/?chat=c1')).toBe(
       true,
@@ -32,9 +32,18 @@ describe('pushNtfy', () => {
     expect(sent).toHaveBeenCalledWith('https://ntfy.sh/my%20topic', {
       method: 'POST',
       headers: { Title: 'Claude finished in repo', Click: 'http://localhost:5173/?chat=c1' },
-      body: 'Fix the thing\nDone',
+      body: '',
       signal: expect.any(AbortSignal),
     });
+  });
+
+  it('sends the chat text with a bearer token from observe.json', async () => {
+    files.observe = JSON.stringify({ ntfy: 'my-topic', ntfyToken: 'tk_x' });
+    await pushNtfy('Claude finished in repo', 'Fix the thing', 'Done', '');
+    const [url, init] = sent.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe('https://ntfy.sh/my-topic');
+    expect((init.headers as Record<string, string>).Authorization).toBe('Bearer tk_x');
+    expect(init.body).toBe('Fix the thing\nDone');
   });
 
   it('takes a full URL from observe.json and encodes non-ASCII titles', async () => {
