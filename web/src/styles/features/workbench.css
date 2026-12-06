@@ -126,10 +126,6 @@
 .workbench[data-sidebar='false'] :is(.sidebar, .side-sash) {
   display: none;
 }
-.sidebar-title.sh {
-  flex: none;
-  height: var(--h-header);
-}
 .sidebar .ui-empty-line {
   padding-inline: var(--space-8);
 }

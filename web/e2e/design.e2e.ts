@@ -350,7 +350,7 @@ test('Source control puts the message, title and section chevrons on one edge an
 }) => {
   await screens['source-control'](page);
   const x = (l: Locator) => l.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().x)));
-  const title = (await x(page.locator('.scm-head .sh-label')))[0];
+  const title = (await x(page.locator('.scm-head .ph-title')))[0];
   expect(await x(page.locator('.scm-commit textarea'))).toEqual([title]);
   expect(new Set(await x(page.locator('.scm-commit .ui-split, .scm-commit button').first()))).toEqual(new Set([title]));
   expect(new Set(await x(page.locator('.scm .sh:not(.scm-head) .codicon').first()))).toEqual(new Set([title]));

@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
 import { AssistantNav, Changes, Explorer, GitHub, OpenChats, Sessions } from '../lazy';
 import { Guard } from './Guard';
-import { SectionHeader } from '../../ui';
+import { PageHeader, Pane } from '../../ui';
 import { VIEWS } from './ActivityBar';
 import type { View } from './workbench/workbenchLogic';
 
@@ -31,13 +31,19 @@ function SidebarBody({ view }: { view: View }) {
   );
 }
 
+// Source control and the two chat lists render their own Pane with the title in their PageHeader.
+const OWN_PANE = new Set<View>(['changes', 'chats', 'sessions']);
+
 export function SidebarPane({ view }: { view: View }) {
   return (
-    <section className="sidebar pane side">
-      {view !== 'changes' && (
-        <SectionHeader className="sidebar-title" label={VIEWS.find((v) => v.id === view)!.title} />
+    <section className="sidebar side">
+      {OWN_PANE.has(view) ? (
+        <SidebarBody view={view} />
+      ) : (
+        <Pane header={<PageHeader title={VIEWS.find((v) => v.id === view)!.title} />}>
+          <SidebarBody view={view} />
+        </Pane>
       )}
-      <SidebarBody view={view} />
     </section>
   );
 }

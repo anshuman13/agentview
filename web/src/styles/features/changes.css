@@ -1,16 +1,16 @@
 /* Source control (workspace/changes/Changes.tsx, Committed.tsx) on the design language: one header, the message and one
    split button, then sections of 22px ListRows with one highlight style. */
 .scm {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-height: 0;
   font-family: var(--font-ui);
   font-size: var(--text-body);
 }
-.scm-head.sh {
-  flex: none;
-  height: var(--h-header);
+.scm-branch {
+  flex: 0 1 auto;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
+  color: var(--fg-muted);
 }
 .scm-branch-name {
   min-width: 0;
@@ -32,7 +32,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
-  padding: 0 var(--space-8) var(--space-8) var(--space-4);
+  padding: 0 var(--pane-inset) var(--space-8);
 }
 .scm-commit textarea {
   width: 100%;
@@ -57,10 +57,7 @@
   color: var(--fg-muted);
 }
 
-.scm-scroll {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
+.scm > .pane-body {
   padding-bottom: var(--space-8);
 }
 .scm-file {

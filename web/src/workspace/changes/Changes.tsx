@@ -11,6 +11,8 @@ import {
   ListRow,
   MenuItem,
   MenuSeparator,
+  PageHeader,
+  Pane,
   RowList,
   SectionHeader,
   SplitButton,
@@ -40,33 +42,32 @@ const DRAFT_PROMPT =
 // The panel's header: the branch and how far it is ahead or behind, with refresh.
 function Head({ status, onRefresh }: { status: GitStatus | null; onRefresh: () => void }) {
   return (
-    <SectionHeader
+    <PageHeader
       className="scm-head"
-      label="Source control"
+      title="Source control"
       actions={<IconButton icon="refresh" label="Refresh" onClick={onRefresh} />}
-      meta={
-        <>
-          <Icon name="git-branch" />
-          <span className="scm-branch-name">{status?.branch || 'No branch'}</span>
-          {status && status.behind > 0 && (
-            <Tooltip text={`${status.behind} behind`}>
-              <span className="scm-ab">
-                {status.behind}
-                <Icon name="arrow-down" small />
-              </span>
-            </Tooltip>
-          )}
-          {status && status.ahead > 0 && (
-            <Tooltip text={`${status.ahead} ahead`}>
-              <span className="scm-ab">
-                {status.ahead}
-                <Icon name="arrow-up" small />
-              </span>
-            </Tooltip>
-          )}
-        </>
-      }
-    />
+    >
+      <span className="scm-branch">
+        <Icon name="git-branch" />
+        <span className="scm-branch-name">{status?.branch || 'No branch'}</span>
+        {status && status.behind > 0 && (
+          <Tooltip text={`${status.behind} behind`}>
+            <span className="scm-ab">
+              {status.behind}
+              <Icon name="arrow-down" small />
+            </span>
+          </Tooltip>
+        )}
+        {status && status.ahead > 0 && (
+          <Tooltip text={`${status.ahead} ahead`}>
+            <span className="scm-ab">
+              {status.ahead}
+              <Icon name="arrow-up" small />
+            </span>
+          </Tooltip>
+        )}
+      </span>
+    </PageHeader>
   );
 }
 
@@ -342,8 +343,12 @@ export function Changes() {
   const discard = (list: GitFile[]) => setAsk({ ...discardAsk(list), run: () => run('discard', paths(list)) });
 
   return (
-    <div className="scm" ref={root} onKeyDown={(e) => e.key === 'Escape' && picked.size > 0 && setPicked(new Set())}>
-      <Head status={status} onRefresh={reload} />
+    <Pane
+      className="scm"
+      bodyRef={root}
+      header={<Head status={status} onRefresh={reload} />}
+      onKeyDown={(e) => e.key === 'Escape' && picked.size > 0 && setPicked(new Set())}
+    >
       {files.length > 0 && (
         <CommitBox
           branch={status?.branch ?? ''}
@@ -359,59 +364,57 @@ export function Changes() {
             {failed || error}
           </div>
         ))}
-      <div className="scm-scroll">
-        <RowList label="Source control" className="scm-tree">
-          <Section
-            label="Staged changes"
-            files={staged}
-            isSelected={isSelected}
-            viewed={viewed}
-            onRowClick={clickRow(staged)}
-            actions={
-              <IconButton icon="remove" label="Unstage All Changes" onClick={() => run('unstage', paths(staged))} />
-            }
-            rowActions={(f) => (
-              <IconButton
-                icon="remove"
-                label="Unstage Changes"
-                onClick={() => run('unstage', paths(targets(f, staged)))}
-              />
-            )}
-            rowMenu={(f) => <RowMenuItems file={f} cwd={cwd} onOpen={() => open(f)} viewed={viewedItem(f)} />}
-          />
-          <Section
-            label="Changes"
-            files={changes}
-            isSelected={isSelected}
-            viewed={viewed}
-            onRowClick={clickRow(changes)}
-            actions={
-              <>
-                <IconButton icon="discard" label="Discard All Changes" onClick={() => discard(changes)} />
-                <IconButton icon="add" label="Stage All Changes" onClick={() => run('stage', paths(changes))} />
-              </>
-            }
-            rowActions={(f) => (
-              <IconButton icon="add" label="Stage Changes" onClick={() => run('stage', paths(targets(f, changes)))} />
-            )}
-            rowMenu={(f) => (
-              <RowMenuItems
-                file={f}
-                cwd={cwd}
-                onOpen={() => open(f)}
-                onDiscard={() => discard(targets(f, changes))}
-                viewed={viewedItem(f)}
-              />
-            )}
-          />
-          {status && !files.length && <div className="scm-note">No changes</div>}
-          {diff.branch && diff.shown && (
-            <Committed branch={diff.branch} current={status?.branch} onBase={diff.pickBase} {...diff.opts} />
+      <RowList label="Source control" className="scm-tree">
+        <Section
+          label="Staged changes"
+          files={staged}
+          isSelected={isSelected}
+          viewed={viewed}
+          onRowClick={clickRow(staged)}
+          actions={
+            <IconButton icon="remove" label="Unstage All Changes" onClick={() => run('unstage', paths(staged))} />
+          }
+          rowActions={(f) => (
+            <IconButton
+              icon="remove"
+              label="Unstage Changes"
+              onClick={() => run('unstage', paths(targets(f, staged)))}
+            />
           )}
-        </RowList>
-        <Findings target="local" />
-      </div>
+          rowMenu={(f) => <RowMenuItems file={f} cwd={cwd} onOpen={() => open(f)} viewed={viewedItem(f)} />}
+        />
+        <Section
+          label="Changes"
+          files={changes}
+          isSelected={isSelected}
+          viewed={viewed}
+          onRowClick={clickRow(changes)}
+          actions={
+            <>
+              <IconButton icon="discard" label="Discard All Changes" onClick={() => discard(changes)} />
+              <IconButton icon="add" label="Stage All Changes" onClick={() => run('stage', paths(changes))} />
+            </>
+          }
+          rowActions={(f) => (
+            <IconButton icon="add" label="Stage Changes" onClick={() => run('stage', paths(targets(f, changes)))} />
+          )}
+          rowMenu={(f) => (
+            <RowMenuItems
+              file={f}
+              cwd={cwd}
+              onOpen={() => open(f)}
+              onDiscard={() => discard(targets(f, changes))}
+              viewed={viewedItem(f)}
+            />
+          )}
+        />
+        {status && !files.length && <div className="scm-note">No changes</div>}
+        {diff.branch && diff.shown && (
+          <Committed branch={diff.branch} current={status?.branch} onBase={diff.pickBase} {...diff.opts} />
+        )}
+      </RowList>
+      <Findings target="local" />
       {ask && <Confirm {...ask} onClose={() => setAsk(null)} />}
-    </div>
+    </Pane>
   );
 }

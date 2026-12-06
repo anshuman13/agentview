@@ -266,6 +266,7 @@ export function OpenChats() {
       className="sessions chats"
       header={
         <PageHeader
+          title="Sessions"
           search={<FilterInput value={filter} set={setFilter} />}
           actions={
             <>

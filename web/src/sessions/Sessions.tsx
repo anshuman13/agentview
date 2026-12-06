@@ -193,6 +193,7 @@ export function Sessions() {
       className="sessions workspace"
       header={
         <PageHeader
+          title="Workspace"
           search={<FilterInput value={filter} set={setFilter} />}
           actions={
             <>
