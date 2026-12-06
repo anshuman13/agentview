@@ -10,6 +10,11 @@ any that exit:
 | API server (`server/src/index.ts`) | :7777 | Web app (the `web/dist` build), event stream, files, git, terminals, GitHub, Deploy |
 | Chrome relay (`server/src/chrome/relay.ts`) | :7779 | Holds the Chrome DevTools connection across server restarts |
 
+Its watchdog probes `GET /api/health` every 30 seconds and restarts the API server after four failed probes in a row;
+a probe passes only on a 2xx answer (`app/menubar/Health.swift`), so a server stuck answering 500 or 503 is restarted
+too. `app/menubar/check.sh` tests that verdict with a small `swiftc` main and checks that the bar app still builds; run
+it when `app/menubar` changes.
+
 The API server starts a fourth process, the agent host (`server/src/host/main.ts`), in its own process group. The
 host owns every chat and its Claude CLI process and listens on `~/.agentview/host-<port>.sock`; its log is
 `~/.agentview/logs/host.log`, moved to `host.log.1` at start once it passes 20 MB (the menu bar app does the same for its server and relay logs). Requests and broadcasts travel as newline-delimited JSON (`server/src/host/protocol.ts`, framing in `server/src/socket.ts`).

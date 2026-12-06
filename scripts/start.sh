@@ -22,13 +22,13 @@ INFO='<?xml version="1.0" encoding="UTF-8"?>
 </dict>
 </plist>'
 # A rebuild makes macOS forget Full Disk Access, so it happens only when the app's code or Info.plist changes.
-STAMP=$({ cat app/menubar/AgentViewBar.swift; echo "$INFO"; } | shasum | cut -d' ' -f1)
+STAMP=$({ cat app/menubar/AgentViewBar.swift app/menubar/Health.swift; echo "$INFO"; } | shasum | cut -d' ' -f1)
 BUILT=
 if [ ! -x "$BIN" ] || [ "$(cat dist/.bar-stamp 2>/dev/null)" != "$STAMP" ]; then
   mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
   echo "$INFO" > "$APP/Contents/Info.plist"
   cp app/src-tauri/icons/icon.icns "$APP/Contents/Resources/"
-  swiftc -O app/menubar/AgentViewBar.swift -o "$BIN"
+  swiftc -O app/menubar/AgentViewBar.swift app/menubar/Health.swift -o "$BIN"
   codesign --force --sign - --identifier $LABEL "$APP"
   echo "$STAMP" > dist/.bar-stamp
   BUILT=1

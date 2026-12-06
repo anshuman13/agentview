@@ -387,6 +387,8 @@ const connectorProvider = (url: URL) => {
 
 export function systemRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
   return {
+    // The menu bar watchdog's probe: answers without touching the host, the disk or the web build.
+    'GET /api/health': entry(() => ({ ok: true })),
     'ANY /api/link-title': entry(({ url }) => linkTitleRoute(url)),
     'ANY /api/mcp/icon': entry(({ url }) => mcpIconRoute(url)),
     // The chat's (or provider's) ConnectorGroup[]; Claude when neither is given.

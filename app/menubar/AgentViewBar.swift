@@ -204,9 +204,9 @@ final class Bar: NSObject, NSApplicationDelegate {
       let started = self.server.started
       let age = Date().timeIntervalSince(started)
       guard age > 120 else { failures = 0; return }
-      URLSession.shared.dataTask(with: URLRequest(url: URL(string: "http://127.0.0.1:7777/")!, timeoutInterval: 10)) { _, res, _ in
+      URLSession.shared.dataTask(with: URLRequest(url: URL(string: "http://127.0.0.1:7777/api/health")!, timeoutInterval: 10)) { _, res, _ in
         DispatchQueue.main.async {
-          if res != nil {
+          if healthy(res) {
             answered = started
             failures = 0
           } else if answered == started || age > 900 {
@@ -280,8 +280,14 @@ final class Bar: NSObject, NSApplicationDelegate {
   }
 }
 
-let app = NSApplication.shared
-let bar = Bar()
-app.delegate = bar
-app.setActivationPolicy(.accessory)
-app.run()
+@main
+enum Main {
+  static let bar = Bar()
+
+  static func main() {
+    let app = NSApplication.shared
+    app.delegate = bar
+    app.setActivationPolicy(.accessory)
+    app.run()
+  }
+}

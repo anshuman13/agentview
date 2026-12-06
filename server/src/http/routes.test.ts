@@ -135,6 +135,14 @@ describe('routes', () => {
     });
   });
 
+  it('answers the health probe with 200, also while the agent host starts', async () => {
+    const starting = { chats: () => new Map(), lastViewed: () => undefined } as unknown as Partial<RouteDeps>;
+    const r = await call('GET', '/api/health', undefined, starting);
+    expect(r.code).toBe(200);
+    expect(r.json).toEqual({ ok: true });
+    expect(r.serveWeb).not.toHaveBeenCalled();
+  });
+
   it('picks the method key before the ANY key', async () => {
     mocks.removeChat.mockResolvedValue({ removed: true });
     mocks.listSessions.mockResolvedValue([{ sessionId: 's' }]);

@@ -370,7 +370,10 @@ live Mac.
 
 ### DESK-18: the server health watchdog counts any HTTP answer, including a 500, as healthy
 
-- Status: `confirmed`, code read end to end. The draft's worry that URLSession could answer from its cache does not
+- Status: `fixed` in the close-out. The verdict moved to `healthy(_:)` in `app/menubar/Health.swift` (2xx only), the
+  probe asks the new `GET /api/health` (open route, answers while the host starts), and `app/menubar/check.sh`
+  compiles a small Swift main against it; its 500, 503, 404 and non-HTTP cases failed on the old `res != nil` rule.
+  Found as `confirmed`, code read end to end. The draft's worry that URLSession could answer from its cache does not
   hold: `GET /` serves `index.html` with `cache-control: no-cache` (`server/src/http/web.ts:79`), so URLSession must
   revalidate with the server and gets an error when it is down.
 - Harm: `wrong result`. The check is only `res != nil`, so a server that answers every request with a 500 or a 503
