@@ -13,6 +13,7 @@ import {
   saveCalls,
   saveSample,
   setMeta,
+  tokensByChat,
   tokensByDay,
   type CallRow,
 } from './store.js';
@@ -121,6 +122,20 @@ describe('usage store', () => {
     expect(tokensByDay('alt', 0)).toEqual([
       { day: '2026-11-26', input: 1000, output: 2000, cacheWrite: 3000, cacheRead: 4000 },
     ]);
+  });
+
+  it('sums tokens per session across accounts for the sessions asked', () => {
+    saveCalls([
+      call('m1', '2026-11-25T10:00:00', 1),
+      call('m2', '2026-11-26T10:00:00', 10, { account: 'codex', provider: 'codex' }),
+      call('m3', '2026-11-26T11:00:00', 100, { chat: 's2' }),
+      call('m4', '2026-11-26T12:00:00', 1000, { chat: 's3' }),
+    ]);
+    const got = tokensByChat(['s1', 's2', 'none']);
+    expect([...got.keys()].sort()).toEqual(['s1', 's2']);
+    expect(got.get('s1')).toEqual({ input: 11, output: 22, cacheWrite: 33, cacheRead: 44 });
+    expect(got.get('s2')).toEqual({ input: 100, output: 200, cacheWrite: 300, cacheRead: 400 });
+    expect(tokensByChat([]).size).toBe(0);
   });
 
   it('keeps meta values', () => {

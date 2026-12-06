@@ -204,3 +204,13 @@ export const hiddenText = (n: number) => `${n} ${n === 1 ? 'card' : 'cards'} hid
 
 export const movedText = (col: Column, count: number, limit: number | undefined) =>
   `Moved to ${COLUMN_LABEL[col]}${limit ? `, ${count} of ${limit}` : ''}`;
+
+// What the server answers for a card (POST /api/board): its linked chats' tokens and its spec's task boxes.
+export type CardTokens = { input: number; output: number; cacheWrite: number; cacheRead: number };
+export type CardSpec = { done: number; total: number } | { missing: true };
+export type CardInfo = { tokens: CardTokens; spec?: CardSpec };
+export type CardAsk = { id: string; chats: string[]; repo?: string | null; spec?: string | null };
+
+// One total, as the Usage page sums the four kinds.
+export const tokenTotal = (t: CardTokens | null | undefined) =>
+  t ? t.input + t.output + t.cacheWrite + t.cacheRead : 0;

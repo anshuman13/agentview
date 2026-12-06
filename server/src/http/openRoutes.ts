@@ -13,7 +13,9 @@ import { pinsRoute, removeChat } from '../agent/claude/sessions/pins.js';
 import { resolvedRoute } from '../agent/claude/sessions/resolved.js';
 import { listAll, renameChat, savedChat, searchAll } from '../agent/allChats.js';
 import { seenRoute } from '../agent/claude/sessions/seen.js';
-import { listSpawned, rowOf } from '../session/build/spawned.js';
+import { listSpawned, rowOf, spawnedOf } from '../session/build/spawned.js';
+import { boardInfo, listSpecs } from '../board/board.js';
+import { tokensByChat } from '../usage/store.js';
 import { listNests, setNest } from '../session/build/nested.js';
 import { listSections, setSection } from '../session/sections.js';
 import { groupOf, listLinks, roundOf } from '../session/build/subChats.js';
@@ -176,6 +178,23 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
         }),
       );
     }),
+    // The planning board's cards: the tokens of their linked chats (with sub-chats and builds) and their spec's boxes.
+    'POST /api/board': entry(
+      ({ body }) => boardInfo(body.cards, { groupOf, spawnedOf, tokensByChat }),
+      z.object({
+        cards: z
+          .array(
+            z.object({
+              id: z.string(),
+              chats: z.array(z.string()).max(100),
+              repo: z.string().nullish(),
+              spec: z.string().nullish(),
+            }),
+          )
+          .max(1000),
+      }),
+    ),
+    'GET /api/board/specs': entry(({ url }) => listSpecs(url.searchParams.get('cwd') ?? '')),
     // The builds a chat started, for the build card: each with its run state, ticked tasks of its spec and last round.
     'ANY /api/chat/spawned': entry(async ({ url }) => {
       const ids = await groupOf(url.searchParams.get('session') ?? '');

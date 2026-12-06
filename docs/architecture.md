@@ -53,6 +53,7 @@ host owns every chat and its Claude CLI process and listens on `~/.agentview/hos
 | `integrations/` | GitHub, attention inbox, notifications, Deploy, MCP client, the assistant hub proxy (`/api/assistant/*`) |
 | `chrome/` | Chrome connection and relay |
 | `usage/` | Claude usage store (`~/.agentview/usage.db`, SQLite): the 5-minute limit sampler, per-call token recording from the Claude driver, the one-time transcript backfill and the `GET /api/usage` report |
+| `board/` | The planning board's server side: `POST /api/board` sums each card's tokens from `usage.db` calls over its linked chats, their later sessions and the build chats they started, and counts its spec's task boxes; `GET /api/board/specs` lists a repo's specs |
 
 `shared/` holds the wire protocol, the hub table list (`tables.ts`), the shapes the hub returns to web (`hub/types.ts`) and helpers used by server, web and the hub.
 

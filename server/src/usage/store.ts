@@ -57,6 +57,7 @@ function store() {
     CREATE TABLE IF NOT EXISTS extra(sample INTEGER, enabled INTEGER, monthly_limit REAL, used REAL, pct REAL, currency TEXT);
     CREATE TABLE IF NOT EXISTS calls(id TEXT PRIMARY KEY, at INTEGER, account TEXT, chat TEXT, model TEXT, input INTEGER, output INTEGER, cache_write INTEGER, cache_read INTEGER, guessed INTEGER);
     CREATE INDEX IF NOT EXISTS calls_account_at ON calls(account, at);
+    CREATE INDEX IF NOT EXISTS calls_chat ON calls(chat);
     CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value TEXT);
     DROP TABLE IF EXISTS steps;
     DROP TABLE IF EXISTS turns;
@@ -212,6 +213,22 @@ export function tokensByDay(account: UsageKey, since: number): UsageDay[] {
        FROM calls WHERE account = ? AND at >= ? GROUP BY day ORDER BY day`,
     )
     .all(account, since) as UsageDay[];
+}
+
+// Token totals of each of these sessions that made calls, for the planning board's cards.
+export function tokensByChat(chats: string[]): Map<string, Omit<UsageDay, 'day'>> {
+  const out = new Map<string, Omit<UsageDay, 'day'>>();
+  for (let i = 0; i < chats.length; i += 500) {
+    const part = chats.slice(i, i + 500);
+    const rows = store()
+      .query(
+        `SELECT chat, SUM(input) AS input, SUM(output) AS output, SUM(cache_write) AS cacheWrite, SUM(cache_read) AS cacheRead
+         FROM calls WHERE chat IN (${part.map(() => '?').join(', ')}) GROUP BY chat`,
+      )
+      .all(...part) as (Omit<UsageDay, 'day'> & { chat: string })[];
+    for (const { chat, ...t } of rows) out.set(chat, t);
+  }
+  return out;
 }
 
 export function getMeta(key: string) {

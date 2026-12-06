@@ -65,6 +65,7 @@ vi.mock('../session/build/subChats.js', () => ({
 vi.mock('../session/build/spawned.js', () => ({
   listSpawned: mocks.listSpawned,
   rowOf: (id: string) => mocks.groupOf(id),
+  spawnedOf: async () => [],
 }));
 vi.mock('../session/build/nested.js', () => ({ listNests: async () => ({}), setNest: async () => true }));
 vi.mock('../session/sections.js', () => ({ listSections: async () => ({}), setSection: async () => ({}) }));
@@ -428,6 +429,12 @@ describe('routes', () => {
     const thrown = await call('GET', '/api/repos');
     expect([thrown.code, thrown.json]).toEqual([500, { error: 'boom' }]);
     for (const body of ['{bad', 'null', '[1]']) expect((await call('POST', '/api/focus', body)).code).toBe(400);
+  });
+
+  it('answers board cards with zero tokens for chats with no calls and refuses a bad card list', async () => {
+    const r = await call('POST', '/api/board', JSON.stringify({ cards: [{ id: 'k', chats: ['nothing-yet'] }] }));
+    expect([r.code, r.json]).toEqual([200, { k: { tokens: { input: 0, output: 0, cacheWrite: 0, cacheRead: 0 } } }]);
+    expect((await call('POST', '/api/board', JSON.stringify({ cards: [{ id: 1 }] }))).code).toBe(400);
   });
 
   it('logs a 500 with the route and the error', async () => {
