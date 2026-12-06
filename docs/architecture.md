@@ -284,7 +284,8 @@ reports a CSP violation or a "Refused to" console message.
 
 Nothing is specific to one person or company until `~/.agentview/settings.json` says so. The server creates it on the first
 start and fills in what applied on that Mac (a hub there, a deploy service reachable, extra Claude accounts logged in);
-anywhere else it is empty. Keys, all optional:
+anywhere else it is empty. A settings save refuses (500) while the file exists but does not parse, so a bad edit is not
+replaced by the defaults. Keys, all optional:
 
 | Key | Default | Effect |
 |---|---|---|

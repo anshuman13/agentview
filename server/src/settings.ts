@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
@@ -95,7 +96,24 @@ export const loadSettings = (): Settings => ({
   ...readJsonSync<Partial<Settings>>(SETTINGS_FILE, {}),
 });
 
-export const saveSettings = (s: Settings) => writeJson(SETTINGS_FILE, s, { pretty: true });
+// loadSettings falls back to the defaults when the file does not parse, so a save then would replace every setting:
+// refuse instead and leave the file for the user to fix.
+export async function saveSettings(s: Settings) {
+  let raw: string | null = null;
+  try {
+    raw = readFileSync(SETTINGS_FILE, 'utf8');
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err;
+  }
+  if (raw !== null) {
+    try {
+      JSON.parse(raw);
+    } catch {
+      throw new Error(`${SETTINGS_FILE} does not parse; fix or remove it before saving settings`);
+    }
+  }
+  await writeJson(SETTINGS_FILE, s, { pretty: true });
+}
 
 export const ownerName = () => loadSettings().owner || 'the owner';
 

@@ -35,6 +35,16 @@ describe('Mac label', () => {
     writeFileSync(SETTINGS_FILE, saved);
   });
 
+  it('refuses to save over a settings file that does not parse', async () => {
+    const saved = readFileSync(SETTINGS_FILE, 'utf8');
+    writeFileSync(SETTINGS_FILE, '{"owner": "x", "hubUrl"');
+    const reply = await post('Studio').catch((err: Error) => ({ status: 500, error: err.message }));
+    const after = readFileSync(SETTINGS_FILE, 'utf8');
+    writeFileSync(SETTINGS_FILE, saved);
+    expect(after).toBe('{"owner": "x", "hubUrl"');
+    expect(reply.status).toBe(500);
+  });
+
   it('connect answers the trimmed label, read on each request, and the hostname once cleared', async () => {
     await saveSettings({ ...loadSettings(), macLabel: '  Studio  ' });
     expect(await connect()).toBe('Studio');
