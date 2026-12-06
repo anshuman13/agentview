@@ -165,3 +165,88 @@ test.describe('fixed cases at 1440x900', () => {
     expect((await page.locator('.sidebar').boundingBox())!.width).toBeLessThanOrEqual(1024 - 48 - 480 - 200);
   });
 });
+
+// Title bar, activity bar and status bar against VS Code: 35px header with the traffic-light inset, 48px activity cells
+// with 24px icons and a 2px active bar, a 22px status bar that hides low-priority items instead of wrapping or cutting.
+const fakeTauri = () => { (window as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__ = { invoke: async () => null }; };
+const chromeShot = (page: Page, engine: string, name: string) => page.screenshot({ path: `e2e/shots/${engine}/chrome-${name}.png` });
+for (const size of [sizes[0], sizes[2]]) {
+  test.describe(`chrome ${size.width}x${size.height}`, () => {
+    test.use({ viewport: size });
+    test.beforeEach(async ({ page, context }) => {
+      await context.addCookies([{ name: 'av-long', value: '1', domain: 'localhost', path: '/' }]);
+      await page.addInitScript(fakeTauri);
+      await page.goto('/');
+      await expect(page.locator('.statusbar')).toBeVisible();
+    });
+
+    test('title bar', async ({ page }, info) => {
+      const bar = page.locator('.titlebar');
+      await expect(bar).toHaveAttribute('data-tauri-drag-region');
+      const box = (await bar.boundingBox())!;
+      expect(box).toMatchObject({ x: 0, y: 0, width: size.width, height: 35 });
+      const title = (await page.locator('.titlebar-title').boundingBox())!;
+      expect(title.x).toBeGreaterThanOrEqual(80);
+      expect(title.x + title.width).toBeLessThanOrEqual(size.width - 80);
+      expect(await problems(page)).toEqual([]);
+      await chromeShot(page, info.project.name, `title-${size.width}`);
+    });
+
+    test('activity bar', async ({ page }, info) => {
+      const bar = (await page.locator('.activitybar').boundingBox())!;
+      const cells = page.locator('.activitybar > button');
+      const boxes = await cells.evaluateAll((els) => els.map((el) => { const r = el.getBoundingClientRect(); return { w: r.width, h: r.height, bottom: r.bottom, icon: el.querySelector('.codicon')!.getBoundingClientRect().width }; }));
+      for (const b of boxes) {
+        expect(b.icon).toBe(24);
+        expect(b.bottom).toBeLessThanOrEqual(bar.y + bar.height + 0.5);
+        expect(b.h).toBeGreaterThanOrEqual(32);
+        if (size.height >= 900) expect(b).toMatchObject({ w: 47, h: 48 }); // 48px bar less its 1px border
+      }
+      const view = page.locator('.activitybar [data-view="changes"]');
+      await view.click();
+      await expect(view).toHaveClass(/active/);
+      expect(await view.evaluate((el) => getComputedStyle(el, '::before').width)).toBe('2px');
+      await chromeShot(page, info.project.name, `activity-active-${size.width}`);
+      const other = page.locator('.activitybar [data-view="explorer"]');
+      const rest = await other.evaluate((el) => getComputedStyle(el).color);
+      await other.hover();
+      await expect.poll(() => other.evaluate((el) => getComputedStyle(el).color)).not.toBe(rest);
+      await chromeShot(page, info.project.name, `activity-hover-${size.width}`);
+    });
+
+
+    test('status bar', async ({ page }, info) => {
+      const bar = page.locator('.statusbar');
+      // The desktop app's "Desktop update ready" item, which a browser never renders (appUpdate.ts).
+      await bar.evaluate((el) => {
+        const item = document.createElement('span');
+        item.className = 'item update';
+        item.textContent = 'Desktop update ready';
+        el.querySelector('.spacer')!.after(item);
+      });
+      const check = async () => {
+        await page.waitForTimeout(100);
+        expect((await bar.boundingBox())!.height).toBe(22);
+        expect(await bar.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+        const shown = await bar.evaluate((el) => [...el.querySelectorAll<HTMLElement>('.item')].filter((i) => i.offsetParent).map((i) => ({ text: i.textContent!.trim(), top: i.getBoundingClientRect().top, right: i.getBoundingClientRect().right, cut: i.scrollWidth > i.clientWidth, drop: i.closest('[data-drop]')?.getAttribute('data-drop') ?? null })));
+        expect(new Set(shown.map((i) => i.top)).size).toBe(1);
+        const update = shown.find((i) => i.text === 'Desktop update ready')!;
+        expect(update.cut).toBe(false);
+        expect(update.right).toBeLessThanOrEqual(page.viewportSize()!.width);
+        const dropped = await bar.evaluate((el) => [...el.querySelectorAll('[data-dropped]')].map((d) => Number(d.getAttribute('data-drop'))));
+        const kept = shown.filter((i) => i.drop).map((i) => Number(i.drop));
+        if (dropped.length && kept.length) expect(Math.max(...dropped)).toBeLessThan(Math.min(...kept));
+        return dropped;
+      };
+      expect(await check()).toEqual([]);
+      await chromeShot(page, info.project.name, `status-${size.width}`);
+      await bar.locator('button.item').first().hover();
+      await chromeShot(page, info.project.name, `status-hover-${size.width}`);
+      // Narrower than the layout allows, so the bar must drop items: lowest priority first, the update item stays whole.
+      await page.setViewportSize({ width: 420, height: size.height });
+      expect((await check()).length).toBeGreaterThan(0);
+      await page.setViewportSize(size);
+      expect(await check()).toEqual([]);
+    });
+  });
+}
