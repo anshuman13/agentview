@@ -57,7 +57,7 @@ import no.pradhan.agentview.nativeapp.codex.wiki.searchWiki
 )
 
 // The hub's scans and jobs held at a Claude usage limit from a sync reply (web Paused).
-@Serializable class SyncPaused(val scan: String = "", val until: Long = 0)
+@Serializable class SyncPaused(val scan: String = "", val until: Long = 0, val reason: String = "")
 
 // web/src/hub/nav.tsx scanText: a scan that failed at least as recently as it succeeded, or has stalled since its
 // last success.

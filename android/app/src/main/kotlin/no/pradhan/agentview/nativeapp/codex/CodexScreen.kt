@@ -65,6 +65,8 @@ import no.pradhan.agentview.nativeapp.codex.board.rememberCardInfo
 import no.pradhan.agentview.nativeapp.codex.meetings.meetings
 import no.pradhan.agentview.nativeapp.codex.overview.AskBar
 import no.pradhan.agentview.nativeapp.codex.overview.OverviewPage
+import no.pradhan.agentview.nativeapp.codex.overview.StatusLine
+import no.pradhan.agentview.nativeapp.codex.overview.TASKS_SEEN
 import no.pradhan.agentview.nativeapp.codex.sheets.AddSheet
 import no.pradhan.agentview.nativeapp.codex.sheets.EditorSheet
 import no.pradhan.agentview.nativeapp.codex.sheets.NeedsSheet
@@ -500,6 +502,10 @@ private fun CodexBody(
         kept.remove(it)
     }
     extra?.let { kept += it }
+    // Opening Tasks marks the thread tasks seen, so the status line stops counting them as new.
+    LaunchedEffect(page) {
+        if (page == Tasks) hub.prefs.edit().putLong(TASKS_SEEN, System.currentTimeMillis()).apply()
+    }
     when {
         !st.loaded -> Loading("Loading Codex…")
         extra == "search" -> SearchPage(st, profile, searchQuery, {
@@ -531,21 +537,24 @@ private fun CodexBody(
                 nav::openRow
             )
         }
-        page == Overview -> OverviewPage(
-            hub,
-            st,
-            profile,
-            now,
-            actions,
-            nav.planning,
-            { nav.planning = false },
-            nav::openRow,
-            {
-                tasksAt = it
-                nav.page = Tasks
-            },
-            meeting
-        )
+        page == Overview -> Column(Modifier.fillMaxSize()) {
+            StatusLine(hub, st, now, { nav.go(Tasks) }, nav::push)
+            OverviewPage(
+                hub,
+                st,
+                profile,
+                now,
+                actions,
+                nav.planning,
+                { nav.planning = false },
+                nav::openRow,
+                {
+                    tasksAt = it
+                    nav.page = Tasks
+                },
+                meeting
+            )
+        }
         page == Tasks -> TasksPage(st, profile, now, actions, nav.searching, nav.query, searchRecent, setRecent, {
             nav.query = it
         }, nav::openRow, {
