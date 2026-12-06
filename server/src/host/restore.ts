@@ -77,14 +77,11 @@ export function parseSaved(raw: string): { view?: string; chats: Saved[] } | nul
   return { view: typeof saved.view === 'string' ? saved.view : undefined, chats };
 }
 
-// The chats written a second after a change, for a crash that skips saveAndExit: those with an open run or with
-// messages queued behind a turn, which would otherwise exist only in memory.
+// The chats written a second after a change, for a crash that skips saveAndExit: every open chat with its scheduled
+// jobs and queued messages, as the clean exit saves them. Stopped work stays out: it would be stale by then.
 export const crashSaved = (
-  chats: { id: string; sessionId: string | null; queued?: { id: string; text: string }[] }[],
-  runs: { activeFor: (chatId: string) => unknown },
+  chats: { sessionId: string | null; crons?: Cron[]; queued?: { id: string; text: string }[] }[],
 ): Saved[] =>
-  chats.flatMap(({ id, sessionId, queued }) =>
-    sessionId && (runs.activeFor(id) || queued?.length)
-      ? [{ sessionId, crons: [], ...(queued?.length && { queued }) }]
-      : [],
+  chats.flatMap(({ sessionId, crons, queued }) =>
+    sessionId ? [{ sessionId, crons: crons ?? [], ...(queued?.length && { queued }) }] : [],
   );

@@ -2,7 +2,6 @@ import { expect, it } from 'bun:test';
 import type { ChatEvent } from '../../../shared/protocol.js';
 import type { AgentSession } from '../session/session.js';
 import { resumePrompt } from '../session/resume.js';
-import { Runs } from '../session/build/runs.js';
 import { busyWhy, crashSaved, parseSaved, runningAgents, stoppedOf } from './restore.js';
 
 const events: ChatEvent[] = [
@@ -119,29 +118,29 @@ it('says why a busy chat holds a restart', () => {
   expect(busyWhy(chat({ pending: [{}] }), false)).toBeUndefined();
 });
 
-it('saves every chat with an open run for a crash, not only job chats', () => {
-  const runs = new Runs();
-  const start = (kind: 'job' | 'build' | 'tries', chatId: string) =>
-    runs.start({ kind, sessionId: `s-${chatId}`, chatId, title: 't', what: 'w', provider: 'claude' });
-  start('build', 'b');
-  start('job', 'j');
-  runs.update(start('tries', 'd'), { state: 'done' });
-  const chats = ['b', 'j', 'd', 'idle'].map((id) => ({ id, sessionId: `s-${id}` }));
-  chats.push({ id: 'new', sessionId: null as unknown as string });
-  expect(crashSaved(chats, runs).map((c) => c.sessionId)).toEqual(['s-b', 's-j']);
+it('saves every open chat for a crash with its scheduled jobs, like a clean exit', () => {
+  const crons = [{ schedule: '*/5 * * * *', prompt: 'check the build', recurring: true }];
+  const chats = [
+    { id: 'idle', sessionId: 's-idle' },
+    { id: 'cron', sessionId: 's-cron', crons },
+    { id: 'new', sessionId: null as unknown as string },
+  ];
+  expect(crashSaved(chats)).toEqual([
+    { sessionId: 's-idle', crons: [] },
+    { sessionId: 's-cron', crons },
+  ]);
 });
 
 it('saves the queued messages of every chat for a crash, with or without a run', () => {
-  const runs = new Runs();
-  runs.start({ kind: 'build', sessionId: 's-b', chatId: 'b', title: 't', what: 'w', provider: 'claude' });
   const queued = [{ id: 'm1', text: 'after this, push' }];
   const chats = [
     { id: 'b', sessionId: 's-b', queued },
     { id: 'q', sessionId: 's-q', queued },
     { id: 'idle', sessionId: 's-idle', queued: [] },
   ];
-  expect(crashSaved(chats, runs)).toEqual([
+  expect(crashSaved(chats)).toEqual([
     { sessionId: 's-b', crons: [], queued },
     { sessionId: 's-q', crons: [], queued },
+    { sessionId: 's-idle', crons: [] },
   ]);
 });

@@ -43,8 +43,8 @@ export function saveAndExit() {
   process.exit(0);
 }
 
-// A crash or kill skips saveAndExit, so the chats with an open run or queued messages are also written a second after
-// a change (queuedChanged calls this when a queue changes). Running work stays out: it would be stale by then.
+// A crash or kill skips saveAndExit, so the open chats with their scheduled jobs and queued messages are also written a
+// second after a change (savedChanged calls this when a queue or the jobs change).
 const persisted = new WeakSet<AgentSession>();
 let saveTimer: NodeJS.Timeout | null = null;
 export function saveSoon() {
@@ -54,11 +54,10 @@ export function saveSoon() {
     if (!hub.serving || hub.restarting) return;
     const chats = crashSaved(
       [...live.values()].map(({ chat }) => ({
-        id: chat.id,
         sessionId: chat.state.session.sessionId,
+        crons: chat.crons,
         queued: chat.queuedMessages,
       })),
-      runs,
     );
     const kept = hub.unrestored.filter((u) => !chats.some((c) => c.sessionId === u.sessionId));
     writeJson(RESTORE, { view: hub.lastViewed?.state.session.sessionId, chats: [...chats, ...kept] }).catch(() => {
@@ -75,11 +74,11 @@ export function saveWhenNew(chat: AgentSession) {
   saveSoon();
 }
 
-// Saves soon when a chat's queued messages differ from the last ones seen, so a crash keeps what was typed.
-const queuedSeen = new WeakMap<AgentSession, string>();
-export function queuedChanged(chat: AgentSession) {
-  const key = chat.queuedMessages.map((m) => m.id).join(' ');
-  if ((queuedSeen.get(chat) ?? '') === key) return;
-  queuedSeen.set(chat, key);
+// Saves soon when a chat's queued messages or scheduled jobs differ from the last ones seen, so a crash keeps them.
+const seen = new WeakMap<AgentSession, string>();
+export function savedChanged(chat: AgentSession) {
+  const key = JSON.stringify([chat.queuedMessages.map((m) => m.id), chat.crons]);
+  if ((seen.get(chat) ?? '') === key) return;
+  seen.set(chat, key);
   saveSoon();
 }
