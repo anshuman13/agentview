@@ -1,7 +1,7 @@
 import type { ClientMessage } from '../../../../shared/protocol';
 import { apiUrl } from '../api';
 import { cid, getState, notice, OUTBOX_KEY, set, uid } from './core';
-import { addQueued, cancelQueued, flushQueue, queuedCommand, sendTarget, type Queued } from './outboxLogic';
+import { addQueued, afterPost, cancelQueued, flushQueue, queuedCommand, sendTarget, type Queued } from './outboxLogic';
 import { markSeen } from './seen';
 import { showCached, view } from './view';
 import { connect } from './stream';
@@ -42,10 +42,15 @@ export function send(m: ClientMessage, chat?: string) {
   return true;
 }
 
+let saveWarned = false;
+
 function setOutbox(outbox: Queued[]) {
   try {
     localStorage.setItem(OUTBOX_KEY, JSON.stringify(outbox));
-  } catch {}
+  } catch {
+    if (!saveWarned) notice('Unsent messages are not saved');
+    saveWarned = true;
+  }
   set({ outbox });
 }
 
@@ -84,42 +89,44 @@ export async function flushOutbox() {
 }
 
 // Messages carry an id so a retry after a lost reply does not run twice; the server ignores repeats.
-// A lost message goes back in the box only if its chat is still shown, so it never lands in another chat's draft.
-function deliver(
-  msg: { type: 'prompt' | 'steer' | 'queue'; text: string; id: string; voice?: boolean },
-  onLost: () => void,
-) {
+// A refused message goes back in the box only if its chat is still shown, so it never lands in another chat's draft.
+function enqueue(msg: Msg, chat: string, onLost: () => void) {
+  const { ui, outbox } = getState();
+  const next = addQueued(outbox, {
+    id: msg.id,
+    chat,
+    text: msg.text,
+    steer: msg.type === 'steer',
+    at: Date.now(),
+    voice: msg.voice,
+  });
+  if (!next) {
+    notice('Too many unsent messages');
+    // After the caller has emptied the composer, so the text lands back in it.
+    queueMicrotask(onLost);
+    return;
+  }
+  setOutbox(next);
+  if (ui.connected) void flushOutbox();
+}
+
+type Msg = { type: 'prompt' | 'steer' | 'queue'; text: string; id: string; voice?: boolean };
+
+function deliver(msg: Msg, onLost: () => void) {
   const { session, ui, outbox } = getState();
   const { chat, queue } = sendTarget(session.id, view.shownId);
   // While the stream is down, older messages wait, or the shown chat has not settled, the message joins the outbox so order holds.
-  if (queue || !ui.connected || outbox.length > 0) {
-    const next = addQueued(outbox, {
-      id: msg.id,
-      chat,
-      text: msg.text,
-      steer: msg.type === 'steer',
-      at: Date.now(),
-      voice: msg.voice,
-    });
-    if (!next) {
-      notice('Too many unsent messages');
-      // After the caller has emptied the composer, so the text lands back in it.
-      queueMicrotask(onLost);
-    } else {
-      setOutbox(next);
-      if (ui.connected) void flushOutbox();
-    }
-    return;
-  }
+  if (queue || !ui.connected || outbox.length > 0) return enqueue(msg, chat, onLost);
   if (msg.type === 'steer')
     set((s) => ({
       events: [...s.events, { id: msg.id, kind: 'user', text: msg.text, at: Date.now(), stopping: true }],
     }));
   void post(msg, 2).then((ok) => {
-    if (ok) return;
+    const next = afterPost(ok);
+    if (next === 'sent') return;
     if (msg.type === 'steer') set((s) => ({ events: s.events.filter((e) => e.id !== msg.id) }));
-    if (getState().session.id !== chat) return notice('A message to another chat may not have reached the server');
-    notice('Message may not have reached the server. It is back in the composer.');
+    if (next === 'queue') return enqueue(msg, chat, onLost);
+    if (getState().session.id !== chat) return notice('A message to another chat did not reach the server');
     onLost();
   });
 }

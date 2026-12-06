@@ -55,3 +55,6 @@ export async function flushQueue(
 export function sendTarget(sessionId: string, shownId: string) {
   return shownId && shownId !== sessionId ? { chat: shownId, queue: true } : { chat: sessionId, queue: false };
 }
+
+// A network failure or timeout may have reached the server, so the message is queued with its id (repeats are ignored); a refusal goes back to the composer.
+export const afterPost = (ok: boolean | null) => (ok ? 'sent' : ok === false ? 'queue' : 'lost');

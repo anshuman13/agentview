@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import {
   addQueued,
+  afterPost,
   cancelQueued,
   flushQueue,
   MAX_OUTBOX,
@@ -90,5 +91,13 @@ describe('sendTarget', () => {
   it('posts to the session when it is the chat on screen or none is shown yet', () => {
     expect(sendTarget('a', 'a')).toEqual({ chat: 'a', queue: false });
     expect(sendTarget('a', '')).toEqual({ chat: 'a', queue: false });
+  });
+});
+
+describe('afterPost', () => {
+  it('queues a message whose post failed on the network, returns a refused one to the composer', () => {
+    expect(afterPost(true)).toBe('sent');
+    expect(afterPost(false)).toBe('queue');
+    expect(afterPost(null)).toBe('lost');
   });
 });
