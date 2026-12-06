@@ -85,3 +85,4 @@ Time matters as much as quality.
 - `docs/design-system.md` and `docs/design/`: components, patterns, layout, voice. Read before UI work.
 - `docs/assistant.md`: the hub. `docs/macs.md`: phone app, Android checks, other Macs.
 - `docs/decisions.md`: lasting choices. Add a line when you make one.
+- `docs/drift.md`: the weekly docs drift check, for any model.
