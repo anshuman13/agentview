@@ -115,7 +115,7 @@ one commit with a test, or gets an open reason here.
 - `noFloatingPromises` reviewed (60cc5680a): 24 findings to 13, all frozen; the 11 read each end in a catch or call a
   function that never rejects, now marked `void`. `noArrayIndexKey` reviewed (facc5889b): 60 to 33, all frozen; none
   of the 27 read moves row state, each got a `biome-ignore` reason. No new finding in either.
-- `noExplicitAny` reviewed (the commit "Type wire data in place of explicit any"): 102 findings to 64 (tests and frozen
+- `noExplicitAny` reviewed (6a320a013): 102 findings to 64 (tests and frozen
   paths); of the 38 non-test entries read, 21 are typed and 17 per-method protocol reads got a `biome-ignore` reason.
   No new finding.
 - DEP-03 (cosmetic) fixed 501e42b4e: six dead exports outside frozen paths deleted; the two finance ones are frozen.
@@ -168,4 +168,7 @@ one commit with a test, or gets an open reason here.
   cursor and its writes failed with "database is locked"; it now raises the first window and exits.
 - SEC-04 (suspicion, data loss) fixed 7b1517d0c: an optional `~/.agentview/peers.json` list of NetBird names limits
   which peers reach the server and the hub; without it every NetBird peer may connect, as before.
-- Suspicions not fixed in this run: AND-08, AND-10, AND-13; TEST-04 is left only under frozen paths.
+- Suspicions not fixed in this run: SEC-01 (Vite's own gate refuses LAN sockets), DESK-08 (the effect on a running
+  window was not observed), PERF-04 (the cause), AND-08, AND-10 and AND-13; HUB-05 and PERF-02 are confirmed with only
+  their cost or cause a suspicion, and are frozen. SR-08 was not reproduced, DEP-05 closed and PROV-09 guarded (above);
+  TEST-04 is left only under frozen paths.
