@@ -2,19 +2,41 @@ import os from 'node:os';
 import path from 'node:path';
 import { deleteSession, getSessionInfo } from '@anthropic-ai/claude-agent-sdk';
 import { BIN_MS, type BinnedSession } from '../../../../../shared/protocol.js';
-import { readdir } from 'node:fs/promises';
+import { cp, mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import { jsonFile, readJson } from '../../../../../shared/node/json.js';
 import { projectDir } from './history.js';
+import { claudeTranscript } from './chatMentions.js';
 import { forgetThread } from '../../codex/threads.js';
 import { codexArchive, isCodexId } from '../../codex/transcripts.js';
 
 const store = jsonFile<BinnedSession[]>(path.join(os.homedir(), '.agentview', 'bin.json'), []);
 
+// Moves the transcript, gzipped, and its subagent folder to ~/.agentview/transcripts/<cwd-slug>/.
+export const archiveTranscript = async (id: string) => {
+  const file = claudeTranscript(id);
+  if (!file) return false;
+  const src = path.dirname(file);
+  const dest = path.join(os.homedir(), '.agentview', 'transcripts', path.basename(src));
+  await mkdir(dest, { recursive: true });
+  await writeFile(path.join(dest, `${id}.jsonl.gz`), Bun.gzipSync(await readFile(file)));
+  const folder = path.join(src, id);
+  if (existsSync(folder)) {
+    const to = path.join(dest, id);
+    await rename(folder, to).catch(async () => {
+      await cp(folder, to, { recursive: true });
+      await rm(folder, { recursive: true, force: true });
+    });
+  }
+  await rm(file);
+  return true;
+};
+
 export const listBin = (now = Date.now()) =>
   store.update(async (list) => {
     const expired = list.filter((b) => now - b.deletedAt > BIN_MS);
     if (!expired.length) return list;
-    for (const b of expired) await deleteSession(b.sessionId, { dir: b.cwd }).catch(() => undefined);
+    for (const b of expired) await archiveTranscript(b.sessionId).catch(() => undefined);
     return list.filter((b) => !expired.includes(b));
   });
 
@@ -27,7 +49,8 @@ export const removeSession = async (id: string, purge: boolean, archive = false)
     const info = await getSessionInfo(id);
     if (!info) return list.filter((b) => b.sessionId !== id);
     if (purge || (!archive && Date.now() - info.lastModified > BIN_MS)) {
-      await deleteSession(id, { dir: info.cwd });
+      if (purge) await deleteSession(id, { dir: info.cwd });
+      else await archiveTranscript(id);
       return list.filter((b) => b.sessionId !== id);
     }
     purged = false;

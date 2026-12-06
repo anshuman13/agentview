@@ -19,3 +19,5 @@ dialog does not come back.
 **ntfy for phone pushes.** No app of our own to publish. Off until a topic is set, since a public ntfy server would get chat text without the user choosing it.
 
 **Servers bind loopback plus NetBird.** Not a wildcard, so the LAN and other interfaces cannot reach :7777, :5173 or :7790 even before the per-request peer check.
+
+**Expired transcripts are archived, not deleted.** Bin expiry and old-chat deletes gzip the Claude transcript into `~/.agentview/transcripts/`, so a chat can be read again later; only Delete for good and Empty bin remove it.
