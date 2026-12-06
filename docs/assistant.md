@@ -168,7 +168,8 @@ The desktop window's copy is encrypted with a key kept in the macOS Keychain (ge
 `no.pradhan.agentview`, account `assistant-db`; `hub_key` in `app/src-tauri/src/assistant.rs`). A key file left by an
 older build (`dev-key` in the app data folder) is moved into the Keychain on first run and deleted only after the
 Keychain reads it back unchanged; if the Keychain fails or takes longer than 20 seconds, the file stays and its key is
-used, so existing data still opens.
+used, so existing data still opens. Only a definite "not found" creates a new key: a read that fails or times out (a
+Keychain prompt still open) with no key file is an error, so the real key is never replaced.
 
 ## One app
 

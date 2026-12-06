@@ -170,7 +170,7 @@ fn timed<T: Send + 'static>(
 
 /// The hub database key. Prefers the store; moves a valid `dev-key` file from `dir` into the
 /// store and deletes the file only after the store gives the same key back. If the store fails
-/// or times out, the file stays and its key is used.
+/// or times out, the file stays and its key is used; with no file that is an error, never a new key.
 pub fn hub_key(store: Arc<dyn KeyStore>, dir: &Path, limit: Duration) -> Result<String, String> {
     let file = dir.join("dev-key");
     let file_key = std::fs::read_to_string(&file)
@@ -181,13 +181,19 @@ pub fn hub_key(store: Arc<dyn KeyStore>, dir: &Path, limit: Duration) -> Result<
         let s = s.clone();
         timed(limit, move || s.get())
     };
-    if let Ok(Some(k)) = get(&store) {
-        if valid_key(&k) {
+    match get(&store) {
+        Ok(Some(k)) if valid_key(&k) => {
             if file_key.as_deref() == Some(k.as_str()) {
                 let _ = std::fs::remove_file(&file);
             }
             return Ok(k);
         }
+        // Only a definite "not found" (or an unusable value) may lead to a write below. A failed or timed-out read
+        // may hide the real key, and writing another would leave the database unopenable.
+        Err(e) => {
+            return file_key.ok_or_else(|| format!("could not read the hub key from the Keychain ({e})"));
+        }
+        _ => {}
     }
     let key = match &file_key {
         Some(k) => k.clone(),
@@ -288,6 +294,9 @@ mod tests {
         fail_set: bool,
         wrong_read_back: bool,
         hang: bool,
+        fail_get: bool,
+        hang_get: bool,
+        sets: std::sync::atomic::AtomicUsize,
     }
 
     impl FakeStore {
@@ -307,6 +316,12 @@ mod tests {
     impl KeyStore for FakeStore {
         fn get(&self) -> Result<Option<String>, String> {
             self.nap();
+            if self.hang_get {
+                std::thread::sleep(Duration::from_millis(500));
+            }
+            if self.fail_get {
+                return Err("User interaction is not allowed.".into());
+            }
             let k = self.key.lock().unwrap().clone();
             Ok(if self.wrong_read_back && k.is_some() {
                 Some(OTHER.to_string())
@@ -315,6 +330,7 @@ mod tests {
             })
         }
         fn set(&self, key: &str) -> Result<(), String> {
+            self.sets.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
             self.nap();
             if self.fail_set {
                 return Err("denied".into());
@@ -422,5 +438,38 @@ mod tests {
         };
         let (key, _, _) = run("hk-err", None, store);
         assert!(key.is_err());
+    }
+
+    // A get that fails or times out (a Keychain prompt is open) is not "no key": with a database already on disk, a
+    // new key would replace the real one and the database would no longer open.
+    #[test]
+    fn unreadable_store_never_writes_a_new_key() {
+        for (name, store) in [
+            (
+                "hk-getfail",
+                FakeStore {
+                    fail_get: true,
+                    ..Default::default()
+                },
+            ),
+            (
+                "hk-gethang",
+                FakeStore {
+                    hang_get: true,
+                    ..Default::default()
+                },
+            ),
+        ] {
+            let d = tmp(name);
+            std::fs::write(d.join("assistant.db"), b"existing").unwrap();
+            let store = Arc::new(store);
+            let key = hub_key(store.clone(), &d, LIMIT);
+            assert_eq!(store.sets.load(std::sync::atomic::Ordering::SeqCst), 0, "{name}");
+            let err = key.unwrap_err();
+            assert!(
+                err.contains("could not read the hub key from the Keychain"),
+                "{name}: {err}"
+            );
+        }
     }
 }
