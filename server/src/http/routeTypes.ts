@@ -1,4 +1,4 @@
-import type { z } from 'zod';
+import { z } from 'zod';
 import type os from 'node:os';
 import type { ChatRun, ClientMessage, LiveChat } from '../../../shared/protocol.js';
 import type { Host } from '../host/client.js';
@@ -30,6 +30,9 @@ export type Ctx = { req: Request; ip: string; url: URL; method: string; body: an
 export type ChatCtx = Ctx & { chat: LiveChat };
 export type Reply = { status: number; body: unknown } | { status: number; text: string };
 // body: true or a method reads a JSON object body; a zod schema also validates it, and a body that fails is a 400.
+// A JSON object body whose handler checks the fields itself.
+export const objectBody = z.record(z.string(), z.unknown());
+
 export type Entry<C> = { run: (c: C) => unknown; body?: boolean | string | z.ZodType };
 export type Prefix<C> = Entry<C> & { prefix: string };
 export function entry<C, S extends z.ZodType>(run: (c: C & { body: z.output<S> }) => unknown, body: S): Entry<C>;

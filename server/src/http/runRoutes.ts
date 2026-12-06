@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { existsSync } from 'node:fs';
 import { errText } from '../../../shared/util.js';
 import type { ChatRun } from '../../../shared/protocol.js';
@@ -11,21 +12,27 @@ export function runRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
   const working = new Set<string>();
   const chatWorking = (run: ChatRun) => Boolean(d.chats().get(run.chatId)?.running);
 
-  const onRun = (fn: (run: ChatRun, ctx: Ctx) => unknown, pending = true, body = false) =>
-    entry<Ctx>(async (ctx) => {
+  const onRun = <B = unknown>(
+    fn: (run: ChatRun, ctx: Ctx & { body: B }) => unknown,
+    pending = true,
+    body?: z.ZodType<B>,
+  ) => ({
+    ...entry<Ctx>(async (ctx) => {
       const run = d.runs().find((r) => r.kind === 'job' && r.id === ctx.url.searchParams.get('run'));
       if (!run) return failed(404, 'Run not found');
       if (working.has(run.id)) return failed(409, 'The run is busy');
       if (pending && run.review !== 'pending') return failed(409, 'The run is not waiting for review');
       working.add(run.id);
       try {
-        return await fn(run, ctx);
+        return await fn(run, ctx as Ctx & { body: B });
       } catch (err) {
         return err instanceof ReviewError ? failed(err.status, err.message) : failed(500, errText(err).split('\n')[0]);
       } finally {
         working.delete(run.id);
       }
-    }, body);
+    }),
+    body,
+  });
 
   return {
     'GET /api/runs/diff': onRun(async (run) => {
@@ -40,13 +47,13 @@ export function runRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
     }),
     'POST /api/runs/revise': onRun(
       async (run, { body }) => {
-        const text = String(body.text ?? '').trim();
+        const text = (body.text ?? '').trim();
         if (!text) return failed(400, 'Write a note first');
         await d.host.req({ op: 'run_revise', id: run.id, text });
         return { ok: true };
       },
       true,
-      true,
+      z.object({ text: z.string().optional() }),
     ),
     'POST /api/runs/discard': onRun(async (run) => {
       const left = Boolean(run.worktree && existsSync(run.worktree));

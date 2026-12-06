@@ -20,7 +20,9 @@ import { changePersonal, importPayslips, investmentsNok, personalData } from '..
 import { marketView, removeFromWatchlist } from '../integrations/market.js';
 import { instrumentView, openedList, stockFor, worldPayload } from '../integrations/world.js';
 import { BadRequest } from '../../../shared/node/http.js';
-import { entry, type Ctx, type Entry } from './routeTypes.js';
+import { z } from 'zod';
+import type { PersonalChange } from '../../../shared/finance/personal.js';
+import { entry, objectBody, type Ctx, type Entry } from './routeTypes.js';
 
 function symbolParam(url: URL, name = 'symbol') {
   const s = url.searchParams.get(name)?.trim().toUpperCase();
@@ -44,16 +46,19 @@ export function financeRoutes(remote = financeRemote()): Record<string, Entry<Ct
     'POST /api/finance/sync': entry(({ url }) =>
       url.searchParams.get('view') === 'markets' ? syncMarkets() : startSync(),
     ),
-    'POST /api/finance/import': entry(({ body }) => importFile(body), true),
-    'POST /api/finance/rows': entry(({ body }) => addRows(body.kind, body.rows), true),
+    'POST /api/finance/import': entry(({ body }) => importFile(body), objectBody),
+    'POST /api/finance/rows': entry(
+      ({ body }) => addRows(body.kind, body.rows),
+      z.object({ kind: z.unknown(), rows: z.unknown() }),
+    ),
     'GET /api/finance/market': entry(async () => ({ ...(await marketView()), syncing: syncing() })),
     'GET /api/finance/stock': entry(({ url }) => stockFor(symbolParam(url))),
     'GET /api/finance/world': entry(async () => ({ ...(await worldPayload()), syncing: syncing() })),
     'GET /api/finance/instrument': entry(({ url }) => instrument(symbolParam(url, 'key'))),
-    'POST /api/finance/open': entry(({ body, url }) => openHit(body, url.searchParams.get('wait') === '1'), true),
+    'POST /api/finance/open': entry(({ body, url }) => openHit(body, url.searchParams.get('wait') === '1'), objectBody),
     'GET /api/finance/opened': entry(() => openedList()),
     'GET /api/finance/search': entry(({ url }) => searchSymbols(url.searchParams.get('q') ?? '')),
-    'POST /api/finance/watchlist': entry(({ body }) => addSymbol(body), true),
+    'POST /api/finance/watchlist': entry(({ body }) => addSymbol(body), objectBody),
     'DELETE /api/finance/watchlist': entry(async ({ url }) => {
       const symbol = symbolParam(url);
       await removeFromWatchlist(symbol);
@@ -63,8 +68,14 @@ export function financeRoutes(remote = financeRemote()): Record<string, Entry<Ct
       data: await personalData(),
       investments: await investmentsNok(),
     })),
-    'POST /api/finance/personal': entry(({ body }) => changePersonal(body), true),
-    'POST /api/finance/personal/import': entry(({ body }) => importPayslips(body), true),
+    'POST /api/finance/personal': entry(
+      ({ body }) => changePersonal(body as PersonalChange),
+      z.looseObject({ kind: z.string() }),
+    ),
+    'POST /api/finance/personal/import': entry(
+      ({ body }) => importPayslips(body),
+      z.object({ path: z.string().optional(), password: z.string().optional() }),
+    ),
     'POST /api/finance/options': entry(async ({ url }) => ({ options: await refreshOptions(symbolParam(url)) })),
   };
   if (!remote) return local;

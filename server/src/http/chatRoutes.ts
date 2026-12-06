@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { closeTerminal, createTerminal, listTerminals } from '../workspace/terminal.js';
 import { openInChrome } from '../chrome/chrome.js';
 import { provider } from '../agent/registry.js';
@@ -99,40 +100,42 @@ export function chatSessionRoutes(d: RouteDeps): Record<string, Entry<ChatCtx>> 
       url.searchParams.has('fresh') ? refreshAttention(d.attentionSources([chat.cwd])) : attention(),
     ),
     'ANY /api/memory': entry(({ chat }) => provider(chat.provider ?? 'claude').memory(chat.cwd)),
-    'POST /api/memory/save': entry(async ({ body, chat }) => {
-      if (typeof body.path !== 'string' || typeof body.text !== 'string')
-        return failed(400, 'path and text are required');
-      return saveMemory(await provider(chat.provider ?? 'claude').memory(chat.cwd), body.path, body.text).catch(
-        refused,
-      );
-    }, true),
-    'POST /api/memory/remove': entry(async ({ body, chat }) => {
-      if (typeof body.path !== 'string') return failed(400, 'path is required');
-      return removeMemory(await provider(chat.provider ?? 'claude').memory(chat.cwd), body.path).catch(refused);
-    }, true),
-    'POST /api/memory/restore': entry(({ body, chat }) => {
-      const { path: file, raw, lines } = body;
-      if (
-        typeof file !== 'string' ||
-        typeof raw !== 'string' ||
-        !Array.isArray(lines) ||
-        !lines.every((l) => typeof l === 'string')
-      )
-        return failed(400, 'path, raw and lines are required');
-      return restoreMemory(provider(chat.provider ?? 'claude').memoryDirs(chat.cwd), file, raw, lines).catch(refused);
-    }, true),
+    'POST /api/memory/save': entry(
+      async ({ body, chat }) => {
+        return saveMemory(await provider(chat.provider ?? 'claude').memory(chat.cwd), body.path, body.text).catch(
+          refused,
+        );
+      },
+      z.object({ path: z.string(), text: z.string() }),
+    ),
+    'POST /api/memory/remove': entry(
+      async ({ body, chat }) => {
+        return removeMemory(await provider(chat.provider ?? 'claude').memory(chat.cwd), body.path).catch(refused);
+      },
+      z.object({ path: z.string() }),
+    ),
+    'POST /api/memory/restore': entry(
+      ({ body, chat }) => {
+        const { path: file, raw, lines } = body;
+        return restoreMemory(provider(chat.provider ?? 'claude').memoryDirs(chat.cwd), file, raw, lines).catch(refused);
+      },
+      z.object({ path: z.string(), raw: z.string(), lines: z.array(z.string()) }),
+    ),
     'ANY /api/dev-servers': entry(({ chat }) => listDevServers(chat.cwd)),
     'ANY /api/findings': entry(({ url, chat }) => getFindings(chat.cwd, url.searchParams.get('target') ?? 'local')),
     'POST /api/findings/dismiss': entry(
-      ({ body, chat }) => dismissFinding(chat.cwd, String(body.target ?? 'local'), String(body.key ?? '')),
-      true,
+      ({ body, chat }) => dismissFinding(chat.cwd, body.target ?? 'local', body.key ?? ''),
+      z.object({ target: z.string().optional(), key: z.string().optional() }),
     ),
-    'POST /api/attention/dismiss': entry(({ body }) => dismissAttention(String(body.id ?? '')), true),
-    'POST /api/attention/ask': entry(async ({ body, chat }) => {
-      const item = attention().find((it) => it.id === body.id);
-      if (!item) throw new Error('That item is gone');
-      return { id: await d.host.req<string>({ op: 'ask', cwd: item.cwd, prompt: item.prompt, from: chat.id }) };
-    }, true),
+    'POST /api/attention/dismiss': entry(({ body }) => dismissAttention(body.id), z.object({ id: z.string() })),
+    'POST /api/attention/ask': entry(
+      async ({ body, chat }) => {
+        const item = attention().find((it) => it.id === body.id);
+        if (!item) throw new Error('That item is gone');
+        return { id: await d.host.req<string>({ op: 'ask', cwd: item.cwd, prompt: item.prompt, from: chat.id }) };
+      },
+      z.object({ id: z.string() }),
+    ),
   };
 }
 
@@ -187,11 +190,14 @@ export function chatMcpRoutes(d: RouteDeps): Record<string, Entry<ChatCtx>> {
       return r;
     }),
     'ANY /api/mcp/probe': entry(({ url, chat }) => mcpOf(chat).probe(chat.cwd, url.searchParams.has('refresh'))),
-    'POST /api/mcp/call': entry(async ({ body, chat }) => {
-      const r = await mcpOf(chat).call(chat.cwd, String(body.server ?? ''), String(body.tool ?? ''), body.args ?? {});
-      if ('error' in r && r.status) return failed(r.status, r.error);
-      return { status: 'error' in r ? 400 : 200, body: r };
-    }, true),
+    'POST /api/mcp/call': entry(
+      async ({ body, chat }) => {
+        const r = await mcpOf(chat).call(chat.cwd, body.server, body.tool, body.args ?? {});
+        if ('error' in r && r.status) return failed(r.status, r.error);
+        return { status: 'error' in r ? 400 : 200, body: r };
+      },
+      z.object({ server: z.string(), tool: z.string(), args: z.record(z.string(), z.unknown()).optional() }),
+    ),
   };
 }
 
