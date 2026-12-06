@@ -9,9 +9,9 @@ import { hubBase } from './assistant.js';
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const APP = '/Applications/AgentView.app';
 
-export type Run = (cmd: string[]) => Promise<string>;
+export type RunCommand = (cmd: string[]) => Promise<string>;
 
-const sh: Run = async (cmd) => {
+const sh: RunCommand = async (cmd) => {
   const p = Bun.spawn(cmd, { cwd: REPO, stdout: 'pipe', stderr: 'pipe' });
   const [out, err, code] = await Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text(), p.exited]);
   if (code !== 0) throw new Error(`${cmd.join(' ')}: ${err.trim() || code}`);
@@ -20,7 +20,7 @@ const sh: Run = async (cmd) => {
 
 // Fast-forwards a clean main to origin/main and returns the changed files; [] when there is nothing to take.
 // Local commits or edits are left alone: the merge would not be a fast-forward, or the tree is dirty.
-export async function pullMain(run: Run = sh) {
+export async function pullMain(run: RunCommand = sh) {
   if ((await run(['git', 'rev-parse', '--abbrev-ref', 'HEAD'])).trim() !== 'main') return [];
   if ((await run(['git', 'status', '--porcelain', '--untracked-files=no'])).trim()) return [];
   await run(['git', 'fetch', '-q', 'origin', 'main']);
@@ -39,7 +39,7 @@ const STAMP = path.join(os.homedir(), '.agentview/app-built.sha');
 
 // Whether the installed desktop app is older than the UI code: never built here, or web, shared or app changed since the
 // commit it was built from.
-export async function appStale(run: Run = sh, stamp = STAMP) {
+export async function appStale(run: RunCommand = sh, stamp = STAMP) {
   const built = existsSync(stamp) ? readFileSync(stamp, 'utf8').trim() : '';
   if (!built) return true;
   return Boolean(
@@ -88,7 +88,7 @@ const notifyMac = (text: string) =>
 const off = () => Boolean(process.env.AGENTVIEW_NO_SELF_UPDATE);
 
 type AppDeps = {
-  run: Run;
+  run: RunCommand;
   spawn: Spawn;
   notify: (text: string) => unknown;
   app: string;

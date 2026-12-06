@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import type { PendingRequest, ServerMessage, ServerState } from '../../../shared/protocol.js';
-import type { AskOptions, Decision } from '../agent/types.js';
+import type { AskOptions, PermissionDecision } from '../agent/types.js';
 
 type QuestionList = Extract<PendingRequest, { kind: 'question' }>['questions'];
-type Waiting = { resolve: (r: Decision) => void; input: Record<string, unknown>; suggestions?: unknown[] };
+type Waiting = { resolve: (r: PermissionDecision) => void; input: Record<string, unknown>; suggestions?: unknown[] };
 
 export function permissionTitle(toolName: string, input: Record<string, unknown>) {
   const s = (k: string) => (typeof input[k] === 'string' ? (input[k] as string).trim() : '');
@@ -45,7 +45,7 @@ export class Approvals {
     private emit: (m: ServerMessage) => void,
   ) {}
 
-  ask(toolName: string, input: Record<string, unknown>, opts: AskOptions): Promise<Decision> {
+  ask(toolName: string, input: Record<string, unknown>, opts: AskOptions): Promise<PermissionDecision> {
     // A turn stopped just before this call never fires 'abort' again, so the card would stay up.
     if (opts.signal.aborted) return Promise.resolve({ behavior: 'deny', message: 'aborted' });
     const id = randomUUID();
@@ -66,7 +66,7 @@ export class Approvals {
     this.state.pending.push(req);
     this.emit({ type: 'pending', request: req });
 
-    return new Promise<Decision>((resolve) => {
+    return new Promise<PermissionDecision>((resolve) => {
       this.waiting.set(id, { resolve, input, suggestions: opts.suggestions });
       opts.signal.addEventListener(
         'abort',

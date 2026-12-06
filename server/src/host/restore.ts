@@ -4,7 +4,12 @@ import { RUN_ID } from '../agent/transcriptText.js';
 import type { Stopped } from '../session/resume.js';
 import type { AgentSession } from '../session/session.js';
 
-export type Saved = { sessionId: string; crons: Cron[]; queued?: { id: string; text: string }[]; stopped?: Stopped };
+export type PersistedChat = {
+  sessionId: string;
+  crons: Cron[];
+  queued?: { id: string; text: string }[];
+  stopped?: Stopped;
+};
 
 export const runningAgents = (chat: AgentSession) => liveAgents(chat.state.events);
 
@@ -59,7 +64,7 @@ const wellFormed = (s: unknown): s is Stopped => {
   );
 };
 
-export function parseSaved(raw: string): { view?: string; chats: Saved[] } | null {
+export function parseSaved(raw: string): { view?: string; chats: PersistedChat[] } | null {
   let saved: any;
   try {
     saved = JSON.parse(raw);
@@ -81,7 +86,7 @@ export function parseSaved(raw: string): { view?: string; chats: Saved[] } | nul
 // jobs and queued messages, as the clean exit saves them. Stopped work stays out: it would be stale by then.
 export const crashSaved = (
   chats: { sessionId: string | null; crons?: Cron[]; queued?: { id: string; text: string }[] }[],
-): Saved[] =>
+): PersistedChat[] =>
   chats.flatMap(({ sessionId, crons, queued }) =>
     sessionId ? [{ sessionId, crons: crons ?? [], ...(queued?.length && { queued }) }] : [],
   );

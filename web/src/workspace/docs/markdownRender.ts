@@ -50,7 +50,7 @@ export function frontmatter(text: string) {
   return { meta, body: text.slice(m[0].length) };
 }
 
-export type Block = { start: number; raw: string };
+export type MarkdownBlock = { start: number; raw: string };
 
 // Each top-level block renders in its own wrapper with its place in the file, so it can be edited on its own.
 export function toHtml(text: string) {
@@ -81,7 +81,7 @@ export function toHtml(text: string) {
   const { meta, body } = frontmatter(text);
   const offset = text.length - body.length;
   const tokens = md.lexer(body);
-  const blocks: Block[] = [];
+  const blocks: MarkdownBlock[] = [];
   let at = 0;
   let html = meta;
   for (const t of tokens) {

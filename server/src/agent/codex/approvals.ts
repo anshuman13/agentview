@@ -1,4 +1,4 @@
-import type { Decision } from '../types.js';
+import type { PermissionDecision } from '../types.js';
 import { changeText } from './events.js';
 import type {
   ApprovalDecision,
@@ -182,7 +182,7 @@ export function questionsAsk(questions: UserInputQuestion[]): Ask {
   };
 }
 
-export function answersFor(questions: UserInputQuestion[], d: Decision) {
+export function answersFor(questions: UserInputQuestion[], d: PermissionDecision) {
   const given = d.behavior === 'allow' ? ((d.updatedInput.answers ?? {}) as Record<string, string>) : {};
   return {
     answers: Object.fromEntries(
@@ -207,7 +207,11 @@ export function permissionsAsk(params: { reason?: string | null; permissions: Pe
 }
 
 // There is no decline in the protocol: Deny grants nothing, Allow grants for the turn and Always for the session.
-export function permissionsFor(requested: PermissionProfile, d: Decision, cancelled: boolean): PermissionsResponse {
+export function permissionsFor(
+  requested: PermissionProfile,
+  d: PermissionDecision,
+  cancelled: boolean,
+): PermissionsResponse {
   if (cancelled || d.behavior === 'deny') return { permissions: {}, scope: 'turn' };
   return { permissions: granted(requested), scope: d.updatedPermissions?.length ? 'session' : 'turn' };
 }
@@ -229,13 +233,13 @@ export function elicitationAsk(p: ElicitationParams): Ask {
   };
 }
 
-export function elicitationFor(d: Decision | null, cancelled: boolean): ElicitationResponse {
+export function elicitationFor(d: PermissionDecision | null, cancelled: boolean): ElicitationResponse {
   const action = cancelled ? 'cancel' : d?.behavior === 'allow' ? 'accept' : 'decline';
   return { action, content: null, _meta: null };
 }
 
 // Allow is accept, Always allow is accept for the session, and a cancelled card cancels the request.
-export function decisionFor(d: Decision, cancelled: boolean): ApprovalDecision {
+export function decisionFor(d: PermissionDecision, cancelled: boolean): ApprovalDecision {
   if (cancelled) return 'cancel';
   if (d.behavior === 'deny') return 'decline';
   return d.updatedPermissions?.length ? 'acceptForSession' : 'accept';

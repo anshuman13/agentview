@@ -31,7 +31,7 @@ export class Reply {
   }
 }
 
-export type Ctx = {
+export type HubCtx = {
   req: Request;
   res: Reply;
   url: URL;
@@ -39,7 +39,7 @@ export type Ctx = {
   getDb: () => ReturnType<typeof openDb>;
 };
 
-export type Routes = Record<string, (c: Ctx) => unknown>;
+export type Routes = Record<string, (c: HubCtx) => unknown>;
 
 export const readJson = async (req: Request, max: number) => parseObject(await readBody(req, max));
 
@@ -57,7 +57,7 @@ export function fail(res: Reply, err: unknown) {
 }
 
 // The JSON body, or null once the error response is sent.
-export async function body<T>({ req, res }: Ctx, max: number): Promise<T | null> {
+export async function body<T>({ req, res }: HubCtx, max: number): Promise<T | null> {
   try {
     return (await readJson(req, max)) as T;
   } catch (err) {

@@ -15,11 +15,12 @@ import {
   type PaletteTab,
   remember,
   type Command,
+  type PaletteEntry,
   type PaletteItem,
 } from './paletteLogic';
 import { openItem, perform } from './paletteActions';
 import { clearQueries, rememberPicked } from '../../hub/ask/data/recent';
-import { PaletteEntries, type Entry } from './PaletteEntries';
+import { PaletteEntries } from './PaletteEntries';
 import { Kbd, Overlay, SegmentedControl, TextField } from '../../ui';
 import { useCommandRows, useItemRows, usePaletteOpen } from './usePalette';
 import '../../styles/features/palette.css';
@@ -41,8 +42,8 @@ export function Palette() {
   const rows = useCommandRows(open, q, recent);
   const { itemRows, queries, total } = useItemRows(open, q, tabKinds(tab), cleared);
   const blank = !q.trim();
-  const all: Entry[] = total > 0 ? [{ all: total }] : [];
-  const entries: Entry[] = tabEntries(
+  const all: PaletteEntry[] = total > 0 ? [{ all: total }] : [];
+  const entries: PaletteEntry[] = tabEntries(
     blank
       ? blankEntries(queries, itemRows, rows)
       : [...rows.map((r) => ({ row: r })), ...itemRows.map((h) => ({ item: h })), ...all],
@@ -93,7 +94,7 @@ export function Palette() {
     setQ(query);
     setSel(null);
   };
-  const enter = (e?: Entry) =>
+  const enter = (e?: PaletteEntry) =>
     e && ('row' in e ? run(e.row.cmd) : 'all' in e ? runAll() : 'query' in e ? fill(e.query) : runItem(e.item.item));
 
   return (

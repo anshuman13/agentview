@@ -7,9 +7,7 @@ import { queryTitle } from '../../hub/tasks/TaskSearch';
 import { itemMeta } from './paletteActions';
 import { keyText } from '../shell/workbench/keys';
 
-export type Entry = PaletteEntry;
-
-const entryGroup = (e: Entry, blank: boolean) => {
+const entryGroup = (e: PaletteEntry, blank: boolean) => {
   if ('all' in e) return '';
   if ('query' in e) return 'Recent searches';
   if ('item' in e) return blank ? 'Recently opened' : 'Items';
@@ -18,7 +16,7 @@ const entryGroup = (e: Entry, blank: boolean) => {
 
 type Props = {
   list: RefObject<HTMLUListElement | null>;
-  entries: Entry[];
+  entries: PaletteEntry[];
   idx: number;
   blank: boolean;
   q: string;

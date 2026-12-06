@@ -2,10 +2,10 @@ import { describe, expect, it } from 'bun:test';
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { appStale, appUpdater, needsRestart, pullMain, type Run } from './selfUpdate.js';
+import { appStale, appUpdater, needsRestart, pullMain, type RunCommand } from './selfUpdate.js';
 
 const git =
-  (answers: Record<string, string>, calls: string[] = []): Run =>
+  (answers: Record<string, string>, calls: string[] = []): RunCommand =>
   async (cmd) => {
     const key = cmd.slice(1, 3).join(' ');
     calls.push(key);

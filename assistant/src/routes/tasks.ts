@@ -13,10 +13,10 @@ import { learnVoice } from '../slack/voice.js';
 import { acceptAsk, skipAsk } from '../slack/slackSave.js';
 import { autopilotConfig, autopilotState, replyHistory, replyNow, saveAutopilot } from '../slack/autopilot.js';
 import { errText } from '../../../shared/util.js';
-import { body, readJson, send, type Ctx, type Routes } from './http.js';
+import { body, readJson, send, type HubCtx, type Routes } from './http.js';
 
 function taskAction(act: typeof finishTask) {
-  return ({ res, url, getDb }: Ctx) => {
+  return ({ res, url, getDb }: HubCtx) => {
     const profile = url.searchParams.get('profile') ?? '';
     const ok = isProfile(profile) && act(getDb(), profile, url.searchParams.get('id') ?? '');
     send(res, ok ? 200 : 404, ok ? { ok } : { error: 'No such task' });
@@ -24,7 +24,7 @@ function taskAction(act: typeof finishTask) {
 }
 
 function accept(source: 'slack' | 'gmail', name: string) {
-  return ({ res, url, getDb }: Ctx) => {
+  return ({ res, url, getDb }: HubCtx) => {
     const ok = acceptAsk(getDb(), url.searchParams.get('id') ?? '', source);
     send(res, ok ? 200 : 404, ok ? { ok } : { error: `No such ${name} task` });
   };

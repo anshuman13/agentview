@@ -10,7 +10,7 @@ import { DocAsk, BlockEditor, useSelectionAsk } from './DocEdit';
 import { replaceBlock } from '../../../../shared/wiki/docEdit';
 import { copyText } from '../../ui/util';
 import { flashCopied } from '../../ui/Button';
-import { headingsOf, renderDoc, toHtml, type Block, type Heading } from './markdownRender';
+import { headingsOf, renderDoc, toHtml, type MarkdownBlock, type Heading } from './markdownRender';
 import '../../styles/features/doc.css';
 
 export function copyCode(t: Element) {
@@ -47,7 +47,7 @@ function useActiveHeading(scroller: RefObject<HTMLDivElement | null>, headings: 
 }
 
 // One block at a time is edited in place: the block hides and a host element after it holds the editor.
-function useBlockEdit(text: string, blocks: Block[], onSave?: (text: string) => Promise<boolean>) {
+function useBlockEdit(text: string, blocks: MarkdownBlock[], onSave?: (text: string) => Promise<boolean>) {
   const [edit, setEdit] = useState<{ i: number; host: HTMLElement } | null>(null);
   const open = (pen: HTMLElement) => {
     const block = pen.parentElement!;

@@ -4,11 +4,11 @@ import { listDir } from '../fileApi';
 import { save, stored } from '../../ui/util';
 import { rowHeight } from '../../ui/hooks/useRowSlice';
 
-export type Entry = { name: string; dir: boolean; hidden: boolean };
-export type Row = Entry & { path: string; depth: number; nest?: boolean };
+export type TreeEntry = { name: string; dir: boolean; hidden: boolean };
+export type Row = TreeEntry & { path: string; depth: number; nest?: boolean };
 
 // Test files that fold under their source file, VS Code file nesting style: `foo.test.ts` under `foo.ts`.
-export function nestOf(list: Entry[]): Map<string, string> {
+export function nestOf(list: TreeEntry[]): Map<string, string> {
   const files = new Set(list.filter((e) => !e.dir).map((e) => e.name));
   const parent = new Map<string, string>();
   for (const e of list) {
@@ -27,7 +27,7 @@ const ancestors = (p: string) =>
 
 // The folders loaded so far, which are expanded, and the keyboard selection in the visible rows.
 export function useFileTree(cwd: string, openFile: string | null, recent: string[]) {
-  const [dirs, setDirs] = useState<Record<string, Entry[]>>({});
+  const [dirs, setDirs] = useState<Record<string, TreeEntry[]>>({});
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set(stored(`explorer.expanded:${cwd}`, [])));
   const [showHidden, setShowHidden] = useState<boolean>(() => stored('explorer.hidden', false));
   const [nest, setNest] = useState<boolean>(() => stored('explorer.nest', true));
@@ -48,7 +48,7 @@ export function useFileTree(cwd: string, openFile: string | null, recent: string
     listDir(p)
       .then((r) => (r.ok ? r.json() : null))
       .catch(() => null)
-      .then((list: Entry[] | null) => {
+      .then((list: TreeEntry[] | null) => {
         loading.current.delete(p);
         if (list) setDirs((d) => ({ ...d, [p]: list }));
       });

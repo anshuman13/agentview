@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'bun:test';
 import { openDb } from '../core/db.js';
-import { alreadyKnown, learnFromChat, type Chat } from './learn.js';
+import { alreadyKnown, learnFromChat, type LearnChat } from './learn.js';
 import { applyChanges } from '../core/sync.js';
 
-const chat = (events: Chat['events'], title = 'Setup'): Chat => ({ chat: 'c1', title, profile: 'work', events });
+const chat = (events: LearnChat['events'], title = 'Setup'): LearnChat => ({
+  chat: 'c1',
+  title,
+  profile: 'work',
+  events,
+});
 const user = (id: string, at: number, text = 'use bun, not npm') => ({ id, kind: 'user', text, at });
 const tool = (id: string, at: number) => ({ id, kind: 'tool_use', text: 'ls', at });
 const reply = { id: 'a1', kind: 'assistant', text: 'ok', at: 12 };
@@ -13,7 +18,7 @@ describe('learn from chats', () => {
   it('saves proposed memory claims with the chat as source and moves the cursor', async () => {
     const db = openDb(':memory:');
     const seen: string[][] = [];
-    const run = async (_c: Chat, events: Chat['events']) => {
+    const run = async (_c: LearnChat, events: LearnChat['events']) => {
       seen.push(events.map((e) => e.id));
       return { claims: taught('Use bun, not npm.', 'b', 'c', 'd'), decisions: [] };
     };
@@ -113,7 +118,7 @@ describe('learn from chats', () => {
       { text: 'As of 20 Nov 2026, a third decision (OPS-2).', page: 'p1' },
       { text: 'As of 20 Nov 2026, deploys run on merge (OPS-1).', page: 'p1' },
     ];
-    const run = async (_c: Chat, _e: Chat['events'], _m: string[], pages: { id: string }[] | null) => {
+    const run = async (_c: LearnChat, _e: LearnChat['events'], _m: string[], pages: { id: string }[] | null) => {
       offered.push(pages ? pages.map((p) => p.id) : null);
       return { claims: [], decisions };
     };
@@ -138,7 +143,7 @@ describe('learn from chats', () => {
   it('does not take encodings, versions or colours for tickets, and ignores assistant text', async () => {
     const db = openDb(':memory:');
     const offered: (unknown[] | null)[] = [];
-    const run = async (_c: Chat, _e: Chat['events'], _m: string[], pages: unknown[] | null) => {
+    const run = async (_c: LearnChat, _e: LearnChat['events'], _m: string[], pages: unknown[] | null) => {
       offered.push(pages);
       return { claims: [], decisions: [] };
     };
@@ -216,7 +221,14 @@ describe('learn from chats', () => {
       'Keep the intro short in this deck.',
       'Run tests before commits.',
     );
-    const run = async (_c: Chat, _e: Chat['events'], _m: string[], _p: unknown, _n: number, x: string[] = []) => {
+    const run = async (
+      _c: LearnChat,
+      _e: LearnChat['events'],
+      _m: string[],
+      _p: unknown,
+      _n: number,
+      x: string[] = [],
+    ) => {
       examples = x;
       return { claims, decisions: [] };
     };
