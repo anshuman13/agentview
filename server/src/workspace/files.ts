@@ -128,9 +128,33 @@ export async function listDir(cwd: string, rel: string) {
     );
 }
 
-const DENIED = ['.ssh', '.gnupg', '.aws', '.netrc', '.config/gcloud'];
+// Folders and files that hold keys or login tokens, matched anywhere in the resolved path.
+const DENIED = [
+  '.ssh',
+  '.gnupg',
+  '.aws',
+  '.netrc',
+  '.config/gcloud',
+  '.config/gh',
+  '.codex/auth.json',
+  '.claude/.credentials.json',
+  '.agentview/openrouter.json',
+  '.docker/config.json',
+  '.kube',
+  '.npmrc',
+  '.pypirc',
+  '.git-credentials',
+];
 
 const real = (p: string) => realpath(p).catch(() => path.resolve(p));
+
+// Whether a resolved path is in the project, so a relative path through a link cannot write elsewhere. A new file
+// resolves through its folder.
+async function insideReal(cwd: string, abs: string) {
+  const root = await real(cwd);
+  const at = path.join(await real(path.dirname(abs)), path.basename(abs));
+  return at.startsWith(`${root}${path.sep}`);
+}
 
 // Files the viewer shows: project-relative paths, or absolute paths anywhere. The path is resolved through
 // symlinks first and refused if the resolved path passes through a credential folder, so a link into one fails too.
@@ -190,8 +214,10 @@ export async function writeFileText(
   opts: { mtime?: number; force?: boolean } = {},
 ) {
   const abs = await viewPath(cwd, rel);
-  if (path.isAbsolute(expandHome(rel)) && !(/\.(md|markdown|mdx)$/i.test(abs) && allowedFolder(path.dirname(abs))))
-    throw new Error('path outside project');
+  const outside = path.isAbsolute(expandHome(rel))
+    ? !(/\.(md|markdown|mdx)$/i.test(abs) && allowedFolder(path.dirname(abs)))
+    : !(await insideReal(cwd, abs));
+  if (outside) throw new Error('path outside project');
   if (content.length > MAX_FILE) throw new Error('File too large to save');
   const onDisk = () =>
     stat(abs).then(

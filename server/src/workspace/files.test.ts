@@ -12,7 +12,15 @@ import {
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'bun:test';
-import { deleteSketch, listSketches, readFileWithOriginal, renameSketch, safeResolve, searchFiles } from './files.js';
+import {
+  deleteSketch,
+  listSketches,
+  readFileWithOriginal,
+  renameSketch,
+  safeResolve,
+  searchFiles,
+  writeFileText,
+} from './files.js';
 import { execFileSync } from 'node:child_process';
 
 describe('readFileWithOriginal access', () => {
@@ -44,6 +52,27 @@ describe('readFileWithOriginal access', () => {
 
   it('refuses a symlink that resolves into a denied folder', async () => {
     await expect(readFileWithOriginal(cwd, 'link.txt')).rejects.toThrow('path is not viewable');
+  });
+
+  it('refuses the login files of other tools, not only key folders', async () => {
+    for (const f of [
+      '.codex/auth.json',
+      '.agentview/openrouter.json',
+      '.docker/config.json',
+      '.kube/config',
+      '.npmrc',
+      '.config/gh/hosts.yml',
+    ]) {
+      mkdirSync(path.dirname(path.join(tmp, f)), { recursive: true });
+      writeFileSync(path.join(tmp, f), 'token');
+      await expect(readFileWithOriginal(cwd, path.join(tmp, f))).rejects.toThrow('path is not viewable');
+    }
+  });
+
+  it('refuses a relative write through a link that leaves the project', async () => {
+    mkdirSync(path.join(tmp, 'outside'));
+    symlinkSync(path.join(tmp, 'outside'), path.join(cwd, 'out'));
+    await expect(writeFileText(cwd, 'out/x.txt', 'hi')).rejects.toThrow('path outside project');
   });
 
   it('refuses denied folders even inside the cwd', async () => {
