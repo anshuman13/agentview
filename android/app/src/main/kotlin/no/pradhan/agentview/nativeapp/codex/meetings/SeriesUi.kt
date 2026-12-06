@@ -15,9 +15,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
-import no.pradhan.agentview.nativeapp.app.Hub
-import no.pradhan.agentview.nativeapp.app.notesTemplatePicks
-import no.pradhan.agentview.nativeapp.app.rememberNotesTemplate
+import no.pradhan.agentview.nativeapp.app.hub.Hub
+import no.pradhan.agentview.nativeapp.app.hub.notesTemplatePicks
+import no.pradhan.agentview.nativeapp.app.hub.rememberNotesTemplate
 import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.TaskActions

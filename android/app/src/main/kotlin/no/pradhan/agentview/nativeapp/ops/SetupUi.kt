@@ -2,7 +2,7 @@ package no.pradhan.agentview.nativeapp.ops
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import no.pradhan.agentview.nativeapp.app.Hub
+import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.net.providerLabel
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize

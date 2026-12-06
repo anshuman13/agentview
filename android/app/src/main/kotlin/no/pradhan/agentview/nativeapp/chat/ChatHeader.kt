@@ -30,11 +30,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
-import no.pradhan.agentview.nativeapp.app.Hub
-import no.pradhan.agentview.nativeapp.app.chatView
-import no.pradhan.agentview.nativeapp.app.closeChat
-import no.pradhan.agentview.nativeapp.app.setChatTranscriptView
-import no.pradhan.agentview.nativeapp.app.setOutputStyle
+import no.pradhan.agentview.nativeapp.app.hub.Hub
+import no.pradhan.agentview.nativeapp.app.hub.chatView
+import no.pradhan.agentview.nativeapp.app.hub.closeChat
+import no.pradhan.agentview.nativeapp.app.hub.setChatTranscriptView
+import no.pradhan.agentview.nativeapp.app.hub.setOutputStyle
 import no.pradhan.agentview.nativeapp.chat.composer.OUTPUT_STYLES
 import no.pradhan.agentview.nativeapp.chat.composer.outputStyleLabel
 import no.pradhan.agentview.nativeapp.chat.composer.outputStyleValue

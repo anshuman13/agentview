@@ -1,4 +1,4 @@
-package no.pradhan.agentview.nativeapp.app
+package no.pradhan.agentview.nativeapp.app.hub
 
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
@@ -10,6 +10,13 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import no.pradhan.agentview.nativeapp.app.Notice
+import no.pradhan.agentview.nativeapp.app.NoticeKind
+import no.pradhan.agentview.nativeapp.app.RUNNING_TIMEOUT_MS
+import no.pradhan.agentview.nativeapp.app.noticeAsk
+import no.pradhan.agentview.nativeapp.app.quietWindow
+import no.pradhan.agentview.nativeapp.app.silentNotice
+import no.pradhan.agentview.nativeapp.app.text
 import no.pradhan.agentview.nativeapp.chat.runningText
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.ui.UNTITLED

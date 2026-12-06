@@ -5,12 +5,12 @@ import no.pradhan.agentview.nativeapp.chat.composer.ACCOUNT_LABEL
 import no.pradhan.agentview.nativeapp.chat.composer.toolId
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.SYNCED_FIELDS
-import no.pradhan.agentview.nativeapp.codex.SyncPaused
 import no.pradhan.agentview.nativeapp.codex.clock
 import no.pradhan.agentview.nativeapp.codex.codexZone
 import no.pradhan.agentview.nativeapp.codex.daysFrom
 import no.pradhan.agentview.nativeapp.codex.edited
-import no.pradhan.agentview.nativeapp.codex.matchesProfile
+import no.pradhan.agentview.nativeapp.codex.overview.SyncPaused
+import no.pradhan.agentview.nativeapp.codex.tasks.matchesProfile
 import no.pradhan.agentview.nativeapp.codex.weekdayDate
 import no.pradhan.agentview.nativeapp.codex.ymd
 import no.pradhan.agentview.nativeapp.net.Queued

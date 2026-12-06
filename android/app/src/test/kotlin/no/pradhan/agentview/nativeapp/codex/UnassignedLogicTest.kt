@@ -8,6 +8,15 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
+import no.pradhan.agentview.nativeapp.codex.tasks.DroppedRow
+import no.pradhan.agentview.nativeapp.codex.tasks.UnassignedGroup
+import no.pradhan.agentview.nativeapp.codex.tasks.UnassignedMeeting
+import no.pradhan.agentview.nativeapp.codex.tasks.UnassignedRow
+import no.pradhan.agentview.nativeapp.codex.tasks.droppedMeta
+import no.pradhan.agentview.nativeapp.codex.tasks.isDropped
+import no.pradhan.agentview.nativeapp.codex.tasks.recentDrops
+import no.pradhan.agentview.nativeapp.codex.tasks.split
+import no.pradhan.agentview.nativeapp.codex.tasks.unassignedGroups
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.io.File

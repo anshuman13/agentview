@@ -14,8 +14,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import no.pradhan.agentview.nativeapp.app.Hub
-import no.pradhan.agentview.nativeapp.app.loadEarlier
+import no.pradhan.agentview.nativeapp.app.hub.Hub
+import no.pradhan.agentview.nativeapp.app.hub.loadEarlier
 import no.pradhan.agentview.nativeapp.chat.transcript.gap
 import no.pradhan.agentview.nativeapp.chat.voice.best
 import no.pradhan.agentview.nativeapp.codex.meetings.stepMatch

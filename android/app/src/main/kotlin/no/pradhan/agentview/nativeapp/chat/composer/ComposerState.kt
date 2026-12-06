@@ -5,9 +5,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
-import no.pradhan.agentview.nativeapp.app.Hub
-import no.pradhan.agentview.nativeapp.app.runInTerminal
-import no.pradhan.agentview.nativeapp.app.submit
+import no.pradhan.agentview.nativeapp.app.hub.Hub
+import no.pradhan.agentview.nativeapp.app.hub.runInTerminal
+import no.pradhan.agentview.nativeapp.app.hub.submit
 import no.pradhan.agentview.nativeapp.workspace.withElements
 
 internal class ComposerState(val hub: Hub, val chatId: String) {

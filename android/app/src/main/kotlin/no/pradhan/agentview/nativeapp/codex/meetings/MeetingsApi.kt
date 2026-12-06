@@ -6,8 +6,8 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import no.pradhan.agentview.nativeapp.app.Hub
-import no.pradhan.agentview.nativeapp.codex.TranscriptHit
+import no.pradhan.agentview.nativeapp.app.hub.Hub
+import no.pradhan.agentview.nativeapp.codex.overview.TranscriptHit
 import no.pradhan.agentview.nativeapp.net.Api
 import no.pradhan.agentview.nativeapp.net.ApiError
 import no.pradhan.agentview.nativeapp.net.attempt

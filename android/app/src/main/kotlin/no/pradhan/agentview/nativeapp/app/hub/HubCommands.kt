@@ -1,8 +1,10 @@
-package no.pradhan.agentview.nativeapp.app
+package no.pradhan.agentview.nativeapp.app.hub
 
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import no.pradhan.agentview.nativeapp.app.DeepLink
+import no.pradhan.agentview.nativeapp.app.text
 import no.pradhan.agentview.nativeapp.chat.lastModelKey
 import no.pradhan.agentview.nativeapp.chat.modelGroup
 import no.pradhan.agentview.nativeapp.chat.modelsKey

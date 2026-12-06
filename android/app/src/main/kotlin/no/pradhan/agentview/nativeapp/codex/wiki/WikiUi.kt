@@ -20,9 +20,9 @@ import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.TaskActions
 import no.pradhan.agentview.nativeapp.codex.liveRows
-import no.pradhan.agentview.nativeapp.codex.matchesProfile
 import no.pradhan.agentview.nativeapp.codex.pageTitle
-import no.pradhan.agentview.nativeapp.codex.split
+import no.pradhan.agentview.nativeapp.codex.tasks.matchesProfile
+import no.pradhan.agentview.nativeapp.codex.tasks.split
 import no.pradhan.agentview.nativeapp.sessions.matchesWords
 import no.pradhan.agentview.nativeapp.sessions.queryWords
 import no.pradhan.agentview.nativeapp.ui.Button

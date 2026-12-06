@@ -27,8 +27,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextOverflow
-import no.pradhan.agentview.nativeapp.app.Hub
-import no.pradhan.agentview.nativeapp.app.sendNow
+import no.pradhan.agentview.nativeapp.app.hub.Hub
+import no.pradhan.agentview.nativeapp.app.hub.sendNow
 import no.pradhan.agentview.nativeapp.chat.composer.Part
 import no.pradhan.agentview.nativeapp.chat.composer.userParts
 import no.pradhan.agentview.nativeapp.net.Queued

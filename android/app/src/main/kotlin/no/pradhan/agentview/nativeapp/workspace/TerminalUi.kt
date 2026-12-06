@@ -34,10 +34,10 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.ImeAction
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import no.pradhan.agentview.nativeapp.app.Hub
-import no.pradhan.agentview.nativeapp.app.newTerminal
-import no.pradhan.agentview.nativeapp.app.terminals
-import no.pradhan.agentview.nativeapp.app.write
+import no.pradhan.agentview.nativeapp.app.hub.Hub
+import no.pradhan.agentview.nativeapp.app.hub.newTerminal
+import no.pradhan.agentview.nativeapp.app.hub.terminals
+import no.pradhan.agentview.nativeapp.app.hub.write
 import no.pradhan.agentview.nativeapp.net.LiveSocket
 import no.pradhan.agentview.nativeapp.net.enc
 import no.pradhan.agentview.nativeapp.ui.Button

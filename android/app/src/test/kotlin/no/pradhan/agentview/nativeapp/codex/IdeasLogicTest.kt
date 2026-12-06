@@ -1,6 +1,8 @@
 package no.pradhan.agentview.nativeapp.codex
 
 import kotlinx.serialization.json.JsonPrimitive
+import no.pradhan.agentview.nativeapp.codex.tasks.Split
+import no.pradhan.agentview.nativeapp.codex.tasks.split
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

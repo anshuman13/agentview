@@ -7,6 +7,11 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
+import no.pradhan.agentview.nativeapp.codex.tasks.HistoryEntry
+import no.pradhan.agentview.nativeapp.codex.tasks.historyOf
+import no.pradhan.agentview.nativeapp.codex.tasks.historyTime
+import no.pradhan.agentview.nativeapp.codex.tasks.parseLog
+import no.pradhan.agentview.nativeapp.codex.tasks.removeSession
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test

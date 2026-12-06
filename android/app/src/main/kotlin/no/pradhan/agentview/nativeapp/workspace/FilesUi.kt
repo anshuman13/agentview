@@ -32,11 +32,11 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import no.pradhan.agentview.nativeapp.app.Hub
-import no.pradhan.agentview.nativeapp.app.readDir
-import no.pradhan.agentview.nativeapp.app.readFile
-import no.pradhan.agentview.nativeapp.app.searchFiles
-import no.pradhan.agentview.nativeapp.app.track
+import no.pradhan.agentview.nativeapp.app.hub.Hub
+import no.pradhan.agentview.nativeapp.app.hub.readDir
+import no.pradhan.agentview.nativeapp.app.hub.readFile
+import no.pradhan.agentview.nativeapp.app.hub.searchFiles
+import no.pradhan.agentview.nativeapp.app.hub.track
 import no.pradhan.agentview.nativeapp.chat.transcript.ChatImage
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Badge

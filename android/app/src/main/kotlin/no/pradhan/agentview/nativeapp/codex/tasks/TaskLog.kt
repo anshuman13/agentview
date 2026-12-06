@@ -1,9 +1,17 @@
-package no.pradhan.agentview.nativeapp.codex
+package no.pradhan.agentview.nativeapp.codex.tasks
 
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.doubleOrNull
+import no.pradhan.agentview.nativeapp.codex.Row
+import no.pradhan.agentview.nativeapp.codex.clock
+import no.pradhan.agentview.nativeapp.codex.dayLabel
+import no.pradhan.agentview.nativeapp.codex.daysFrom
+import no.pradhan.agentview.nativeapp.codex.hourOf
+import no.pradhan.agentview.nativeapp.codex.minuteOf
+import no.pradhan.agentview.nativeapp.codex.weekday
+import no.pradhan.agentview.nativeapp.codex.weekdayDate
 import no.pradhan.agentview.nativeapp.net.protocolJson
 
 // web/src/codex/data/tasks/timeLog.ts: a task's focus sessions; shared/fixtures/time-log.json holds the cases.

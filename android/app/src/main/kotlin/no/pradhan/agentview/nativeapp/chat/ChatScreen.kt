@@ -18,11 +18,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import no.pradhan.agentview.nativeapp.app.Hub
-import no.pradhan.agentview.nativeapp.app.gitStatus
-import no.pradhan.agentview.nativeapp.app.pulls
-import no.pradhan.agentview.nativeapp.app.runInTerminal
-import no.pradhan.agentview.nativeapp.app.submit
+import no.pradhan.agentview.nativeapp.app.hub.Hub
+import no.pradhan.agentview.nativeapp.app.hub.gitStatus
+import no.pradhan.agentview.nativeapp.app.hub.pulls
+import no.pradhan.agentview.nativeapp.app.hub.runInTerminal
+import no.pradhan.agentview.nativeapp.app.hub.submit
 import no.pradhan.agentview.nativeapp.chat.build.BuildBar
 import no.pradhan.agentview.nativeapp.chat.build.ReviewCard
 import no.pradhan.agentview.nativeapp.chat.composer.Composer

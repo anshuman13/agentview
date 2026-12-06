@@ -1,5 +1,8 @@
 package no.pradhan.agentview.nativeapp.app
 
+import no.pradhan.agentview.nativeapp.app.hub.answer
+import no.pradhan.agentview.nativeapp.app.hub.permission
+import no.pradhan.agentview.nativeapp.app.hub.send
 import no.pradhan.agentview.nativeapp.chat.transcript.editPairs
 import no.pradhan.agentview.nativeapp.chat.transcript.s
 import no.pradhan.agentview.nativeapp.net.Pending

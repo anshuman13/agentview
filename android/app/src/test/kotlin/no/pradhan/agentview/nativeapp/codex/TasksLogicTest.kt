@@ -1,5 +1,7 @@
 package no.pradhan.agentview.nativeapp.codex
 
+import no.pradhan.agentview.nativeapp.codex.tasks.Day
+import no.pradhan.agentview.nativeapp.codex.tasks.Split
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull

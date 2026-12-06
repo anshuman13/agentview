@@ -7,7 +7,7 @@ import no.pradhan.agentview.nativeapp.chat.transcript.firstLine
 import no.pradhan.agentview.nativeapp.chat.transcript.isDenied
 import no.pradhan.agentview.nativeapp.chat.transcript.s
 import no.pradhan.agentview.nativeapp.chat.transcript.stepLabel
-import no.pradhan.agentview.nativeapp.codex.firstLine
+import no.pradhan.agentview.nativeapp.codex.tasks.firstLine
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.TurnMeter
 import no.pradhan.agentview.nativeapp.ui.DotState

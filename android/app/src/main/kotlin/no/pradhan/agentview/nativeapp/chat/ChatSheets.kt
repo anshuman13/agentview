@@ -12,11 +12,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import no.pradhan.agentview.nativeapp.app.Hub
-import no.pradhan.agentview.nativeapp.app.archive
-import no.pradhan.agentview.nativeapp.app.closeChat
-import no.pradhan.agentview.nativeapp.app.rename
-import no.pradhan.agentview.nativeapp.app.stopTask
+import no.pradhan.agentview.nativeapp.app.hub.Hub
+import no.pradhan.agentview.nativeapp.app.hub.archive
+import no.pradhan.agentview.nativeapp.app.hub.closeChat
+import no.pradhan.agentview.nativeapp.app.hub.rename
+import no.pradhan.agentview.nativeapp.app.hub.stopTask
 import no.pradhan.agentview.nativeapp.codex.autopilot.RunActions
 import no.pradhan.agentview.nativeapp.codex.autopilot.RunRows
 import no.pradhan.agentview.nativeapp.codex.autopilot.loopNow

@@ -9,6 +9,9 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
 import kotlinx.serialization.json.put
+import no.pradhan.agentview.nativeapp.codex.tasks.relatedSlackTitle
+import no.pradhan.agentview.nativeapp.codex.tasks.relatedTitle
+import no.pradhan.agentview.nativeapp.codex.tasks.relatedToTask
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.io.File

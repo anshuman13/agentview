@@ -9,6 +9,8 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
 import kotlinx.serialization.json.longOrNull
+import no.pradhan.agentview.nativeapp.codex.overview.Hit
+import no.pradhan.agentview.nativeapp.codex.overview.snippet
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.io.File

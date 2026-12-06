@@ -5,22 +5,22 @@
     "app/FeatureUseUi.kt": {
         "server-call": 1
     },
-    "app/Hub.kt": {
+    "app/hub/Hub.kt": {
         "swallowed-cancel": 1
     },
-    "app/HubCodex.kt": {
+    "app/hub/HubCodex.kt": {
         "swallowed-cancel": 2
     },
-    "app/HubOps.kt": {
+    "app/hub/HubOps.kt": {
         "swallowed-cancel": 1
     },
-    "app/HubSettings.kt": {
+    "app/hub/HubSettings.kt": {
         "swallowed-cancel": 5
     },
-    "app/HubWorkspace.kt": {
+    "app/hub/HubWorkspace.kt": {
         "swallowed-cancel": 9
     },
-    "app/HubWrites.kt": {
+    "app/hub/HubWrites.kt": {
         "swallowed-cancel": 3
     },
     "chat/ChatScreen.kt": {
@@ -77,13 +77,13 @@
     "codex/CodexScreen.kt": {
         "old-space-token": 1
     },
-    "codex/OverviewPage.kt": {
+    "codex/overview/OverviewPage.kt": {
         "old-space-token": 7
     },
     "codex/ReplyUi.kt": {
         "old-space-token": 2
     },
-    "codex/WeekStrip.kt": {
+    "codex/tasks/WeekStrip.kt": {
         "old-space-token": 2
     },
     "codex/autopilot/RunsUi.kt": {

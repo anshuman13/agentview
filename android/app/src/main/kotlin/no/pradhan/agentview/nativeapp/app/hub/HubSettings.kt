@@ -1,9 +1,11 @@
-package no.pradhan.agentview.nativeapp.app
+package no.pradhan.agentview.nativeapp.app.hub
 
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
+import no.pradhan.agentview.nativeapp.app.shouldTrack
+import no.pradhan.agentview.nativeapp.app.text
 import no.pradhan.agentview.nativeapp.chat.composer.ACCOUNT_LABEL
 import no.pradhan.agentview.nativeapp.chat.transcript.chatTranscriptView
 import no.pradhan.agentview.nativeapp.net.protocolJson

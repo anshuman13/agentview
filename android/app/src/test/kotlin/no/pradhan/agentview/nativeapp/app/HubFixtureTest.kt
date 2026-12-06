@@ -1,5 +1,7 @@
 package no.pradhan.agentview.nativeapp.app
 
+import no.pradhan.agentview.nativeapp.app.hub.fixtureMessages
+import no.pradhan.agentview.nativeapp.app.hub.withFixture
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.ServerMessage
 import org.junit.Assert.assertEquals

@@ -18,10 +18,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import kotlinx.coroutines.launch
-import no.pradhan.agentview.nativeapp.app.Hub
-import no.pradhan.agentview.nativeapp.app.runControl
-import no.pradhan.agentview.nativeapp.app.triesKeep
-import no.pradhan.agentview.nativeapp.app.triesSend
+import no.pradhan.agentview.nativeapp.app.hub.Hub
+import no.pradhan.agentview.nativeapp.app.hub.runControl
+import no.pradhan.agentview.nativeapp.app.hub.triesKeep
+import no.pradhan.agentview.nativeapp.app.hub.triesSend
 import no.pradhan.agentview.nativeapp.codex.clock
 import no.pradhan.agentview.nativeapp.codex.jobs.money
 import no.pradhan.agentview.nativeapp.net.ChatRun

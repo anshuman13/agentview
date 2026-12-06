@@ -1,5 +1,7 @@
-package no.pradhan.agentview.nativeapp.codex
+package no.pradhan.agentview.nativeapp.codex.tasks
 
+import no.pradhan.agentview.nativeapp.codex.Row
+import no.pradhan.agentview.nativeapp.codex.isSaid
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 class SourceLink(val icon: String, val label: String)

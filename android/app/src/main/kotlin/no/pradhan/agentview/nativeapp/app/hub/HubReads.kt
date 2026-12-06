@@ -1,4 +1,4 @@
-package no.pradhan.agentview.nativeapp.app
+package no.pradhan.agentview.nativeapp.app.hub
 
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Deferred
@@ -8,6 +8,7 @@ import kotlinx.coroutines.sync.withPermit
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import no.pradhan.agentview.nativeapp.app.parseMacs
 import no.pradhan.agentview.nativeapp.chat.MemoryFile
 import no.pradhan.agentview.nativeapp.chat.MessageHit
 import no.pradhan.agentview.nativeapp.codex.autopilot.parseGitLog

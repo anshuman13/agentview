@@ -18,6 +18,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import no.pradhan.agentview.nativeapp.app.hub.Hub
+import no.pradhan.agentview.nativeapp.app.hub.notify
+import no.pradhan.agentview.nativeapp.app.hub.setCodeFont
+import no.pradhan.agentview.nativeapp.app.hub.setDefaultProvider
+import no.pradhan.agentview.nativeapp.app.hub.setFeatureUse
+import no.pradhan.agentview.nativeapp.app.hub.setNotify
+import no.pradhan.agentview.nativeapp.app.hub.setQuietHours
+import no.pradhan.agentview.nativeapp.app.hub.setTheme
+import no.pradhan.agentview.nativeapp.app.hub.setTranscriptView
+import no.pradhan.agentview.nativeapp.app.hub.setTranscriptWidth
 import no.pradhan.agentview.nativeapp.chat.transcript.TRANSCRIPT_VIEWS
 import no.pradhan.agentview.nativeapp.codex.syncLine
 import no.pradhan.agentview.nativeapp.ui.CODE_FONT_SIZES

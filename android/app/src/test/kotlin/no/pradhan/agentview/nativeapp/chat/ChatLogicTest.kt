@@ -1,6 +1,6 @@
 package no.pradhan.agentview.nativeapp.chat
 
-import no.pradhan.agentview.nativeapp.app.fileRoute
+import no.pradhan.agentview.nativeapp.app.hub.fileRoute
 import no.pradhan.agentview.nativeapp.chat.transcript.Item
 import no.pradhan.agentview.nativeapp.chat.transcript.lastReplyAt
 import no.pradhan.agentview.nativeapp.codex.codexZone

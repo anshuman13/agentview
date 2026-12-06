@@ -1,4 +1,4 @@
-package no.pradhan.agentview.nativeapp.codex
+package no.pradhan.agentview.nativeapp.codex.tasks
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -11,9 +11,24 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalUriHandler
+import no.pradhan.agentview.nativeapp.codex.Row
+import no.pradhan.agentview.nativeapp.codex.RowPick
+import no.pradhan.agentview.nativeapp.codex.SearchRecent
+import no.pradhan.agentview.nativeapp.codex.TaskActions
+import no.pradhan.agentview.nativeapp.codex.TaskChips
+import no.pradhan.agentview.nativeapp.codex.TaskRowView
+import no.pradhan.agentview.nativeapp.codex.blankQueries
+import no.pradhan.agentview.nativeapp.codex.clearQueries
+import no.pradhan.agentview.nativeapp.codex.dayHeading
+import no.pradhan.agentview.nativeapp.codex.meetingTitle
 import no.pradhan.agentview.nativeapp.codex.meetings.actionGroups
 import no.pradhan.agentview.nativeapp.codex.meetings.actionMeta
 import no.pradhan.agentview.nativeapp.codex.meetings.safeHref
+import no.pradhan.agentview.nativeapp.codex.profileLabel
+import no.pradhan.agentview.nativeapp.codex.queryTitle
+import no.pradhan.agentview.nativeapp.codex.reviewHeader
+import no.pradhan.agentview.nativeapp.codex.shownTitle
+import no.pradhan.agentview.nativeapp.codex.taskMeeting
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Badge
 import no.pradhan.agentview.nativeapp.ui.BadgeTone

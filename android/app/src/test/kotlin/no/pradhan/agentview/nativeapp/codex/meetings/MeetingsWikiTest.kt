@@ -13,8 +13,6 @@ import no.pradhan.agentview.nativeapp.codex.NOW
 import no.pradhan.agentview.nativeapp.codex.PERSONAL
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.SYNCED_FIELDS
-import no.pradhan.agentview.nativeapp.codex.SyncPaused
-import no.pradhan.agentview.nativeapp.codex.TranscriptHit
 import no.pradhan.agentview.nativeapp.codex.WORK
 import no.pradhan.agentview.nativeapp.codex.clock
 import no.pradhan.agentview.nativeapp.codex.codexZone
@@ -32,6 +30,8 @@ import no.pradhan.agentview.nativeapp.codex.jobs.runMeta
 import no.pradhan.agentview.nativeapp.codex.jobs.runTime
 import no.pradhan.agentview.nativeapp.codex.jobs.runsByJob
 import no.pradhan.agentview.nativeapp.codex.jobs.runsOf
+import no.pradhan.agentview.nativeapp.codex.overview.SyncPaused
+import no.pradhan.agentview.nativeapp.codex.overview.TranscriptHit
 import no.pradhan.agentview.nativeapp.codex.parseRow
 import no.pradhan.agentview.nativeapp.codex.rowToChange
 import no.pradhan.agentview.nativeapp.codex.toJson

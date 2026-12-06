@@ -1,4 +1,12 @@
-package no.pradhan.agentview.nativeapp.codex
+package no.pradhan.agentview.nativeapp.codex.tasks
+
+import no.pradhan.agentview.nativeapp.codex.Row
+import no.pradhan.agentview.nativeapp.codex.overview.EST_RE
+import no.pradhan.agentview.nativeapp.codex.overview.Span
+import no.pradhan.agentview.nativeapp.codex.overview.estimateMinutes
+import no.pradhan.agentview.nativeapp.codex.overview.taskMinutes
+import no.pradhan.agentview.nativeapp.codex.overview.workGaps
+import no.pradhan.agentview.nativeapp.codex.shownTitle
 
 // shared/build/plan.ts packDay and planToday: slots for today's estimated tasks in the free work gaps.
 internal const val SLOT_MS = 5 * 60_000L

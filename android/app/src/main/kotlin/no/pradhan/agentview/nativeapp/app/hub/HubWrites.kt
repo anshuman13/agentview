@@ -1,4 +1,4 @@
-package no.pradhan.agentview.nativeapp.app
+package no.pradhan.agentview.nativeapp.app.hub
 
 import android.net.Uri
 import androidx.lifecycle.viewModelScope
@@ -13,6 +13,10 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import no.pradhan.agentview.nativeapp.app.DeepLink
+import no.pradhan.agentview.nativeapp.app.SharedItem
+import no.pradhan.agentview.nativeapp.app.shareChatText
+import no.pradhan.agentview.nativeapp.app.text
 import no.pradhan.agentview.nativeapp.chat.MemoryFile
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.meetings.SUMMARY_TEMPLATES

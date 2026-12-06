@@ -1,5 +1,10 @@
 package no.pradhan.agentview.nativeapp.app
 
+import no.pradhan.agentview.nativeapp.app.hub.RunningNote
+import no.pradhan.agentview.nativeapp.app.hub.keptAsks
+import no.pradhan.agentview.nativeapp.app.hub.knownAsk
+import no.pradhan.agentview.nativeapp.app.hub.repostRunning
+import no.pradhan.agentview.nativeapp.app.hub.runningNotes
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

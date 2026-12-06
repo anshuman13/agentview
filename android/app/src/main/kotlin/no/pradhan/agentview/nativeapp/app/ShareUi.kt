@@ -2,6 +2,11 @@ package no.pradhan.agentview.nativeapp.app
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import no.pradhan.agentview.nativeapp.app.hub.Hub
+import no.pradhan.agentview.nativeapp.app.hub.codexProfile
+import no.pradhan.agentview.nativeapp.app.hub.shareToChat
+import no.pradhan.agentview.nativeapp.app.hub.shareToTask
+import no.pradhan.agentview.nativeapp.app.hub.shareToTravel
 import no.pradhan.agentview.nativeapp.codex.profileLabel
 import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.Group

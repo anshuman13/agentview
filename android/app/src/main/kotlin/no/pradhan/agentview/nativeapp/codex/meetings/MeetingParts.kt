@@ -27,10 +27,10 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import kotlinx.coroutines.delay
-import no.pradhan.agentview.nativeapp.app.Hub
-import no.pradhan.agentview.nativeapp.app.notesTemplatePicks
-import no.pradhan.agentview.nativeapp.app.readWithRoomMic
-import no.pradhan.agentview.nativeapp.app.rememberNotesTemplate
+import no.pradhan.agentview.nativeapp.app.hub.Hub
+import no.pradhan.agentview.nativeapp.app.hub.notesTemplatePicks
+import no.pradhan.agentview.nativeapp.app.hub.readWithRoomMic
+import no.pradhan.agentview.nativeapp.app.hub.rememberNotesTemplate
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize

@@ -46,11 +46,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.builtins.ListSerializer
 import no.pradhan.agentview.nativeapp.app.DeepLink
-import no.pradhan.agentview.nativeapp.app.Hub
-import no.pradhan.agentview.nativeapp.app.deleteSketch
-import no.pradhan.agentview.nativeapp.app.readFile
-import no.pradhan.agentview.nativeapp.app.renameSketch
-import no.pradhan.agentview.nativeapp.app.sketches
+import no.pradhan.agentview.nativeapp.app.hub.Hub
+import no.pradhan.agentview.nativeapp.app.hub.deleteSketch
+import no.pradhan.agentview.nativeapp.app.hub.readFile
+import no.pradhan.agentview.nativeapp.app.hub.renameSketch
+import no.pradhan.agentview.nativeapp.app.hub.sketches
 import no.pradhan.agentview.nativeapp.net.READ_ONLY_SENT
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import no.pradhan.agentview.nativeapp.ui.Button

@@ -63,6 +63,10 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import no.pradhan.agentview.nativeapp.app.hub.Hub
+import no.pradhan.agentview.nativeapp.app.hub.newChat
+import no.pradhan.agentview.nativeapp.app.hub.notify
+import no.pradhan.agentview.nativeapp.app.hub.track
 import no.pradhan.agentview.nativeapp.chat.ChatScreen
 import no.pradhan.agentview.nativeapp.chat.WorkScreen
 import no.pradhan.agentview.nativeapp.chat.transcript.codeColors

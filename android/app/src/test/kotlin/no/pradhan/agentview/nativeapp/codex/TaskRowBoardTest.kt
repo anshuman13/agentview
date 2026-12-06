@@ -9,6 +9,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
+import no.pradhan.agentview.nativeapp.codex.overview.TodayRowText
 import no.pradhan.agentview.nativeapp.ui.AgentViewTheme
 import org.junit.Assert.assertTrue
 import org.junit.Rule

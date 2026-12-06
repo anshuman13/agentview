@@ -15,7 +15,7 @@ import java.io.File
  * - feature packages (everything outside ui/) build UI from ui/ composables and Tokens: no material3 imports and no
  *   numeric .dp / .sp literals other than 0.dp and 1.dp;
  * - the old spacing tokens sp1/sp3/sp5/sp7 appear only in the generated ui/Tokens.kt;
- * - server calls (hub.api. or "/api/) live in net/, app/Hub*.kt and *Api.kt files;
+ * - server calls (hub.api. or "/api/) live in net/, app/hub/ and *Api.kt files;
  * - suspend calls use attempt, not runCatching, which would swallow cancellation;
  * - net/ and ui/ sit below the features and import none of them;
  * - flows are collected with collectAsStateWithLifecycle, which stops when the app is in the background.
@@ -43,7 +43,7 @@ class EnforceTest {
     private val notTokens = { path: String -> path != "ui/Tokens.kt" }
     private val netOrUi = { path: String -> path.startsWith("net/") || path.startsWith("ui/") }
     private val notApi = { path: String ->
-        !path.startsWith("net/") && !path.startsWith("app/Hub") && !path.substringAfterLast('/').endsWith("Api.kt")
+        !path.startsWith("net/") && !path.startsWith("app/hub/") && !path.substringAfterLast('/').endsWith("Api.kt")
     }
 
     private fun rawUnits(line: String, sp: Boolean) = unit.findAll(line).count { m ->
@@ -146,7 +146,7 @@ class EnforceTest {
             scan("ui/Tokens.kt", code)
         )
         assertEquals(1, scan("net/Sample.kt", code)["package-direction"])
-        listOf("net/Sample.kt", "app/HubSample.kt", "finance/FinanceApi.kt").forEach {
+        listOf("net/Sample.kt", "app/hub/Sample.kt", "finance/FinanceApi.kt").forEach {
             assertEquals(null, scan(it, code)["server-call"])
         }
     }

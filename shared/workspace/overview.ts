@@ -1,4 +1,4 @@
-// Overview rules shared by web and Android (codex/OverviewLogic.kt), over plain rows; tested from shared/fixtures.
+// Overview rules shared by web and Android (codex/overview/OverviewLogic.kt), over plain rows; tested from shared/fixtures.
 export type PlainRow = {
   key: string;
   at: number | null;

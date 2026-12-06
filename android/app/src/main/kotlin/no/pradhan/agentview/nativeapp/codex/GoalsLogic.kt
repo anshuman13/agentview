@@ -1,5 +1,10 @@
 package no.pradhan.agentview.nativeapp.codex
 
+import no.pradhan.agentview.nativeapp.codex.overview.GOAL
+import no.pradhan.agentview.nativeapp.codex.overview.MAX_GOALS
+import no.pradhan.agentview.nativeapp.codex.overview.goalsOf
+import no.pradhan.agentview.nativeapp.codex.overview.titleKey
+
 // web/src/codex/GoalsPage.tsx and Goals.tsx: adding, renaming, reopening and removing weekly goals.
 fun reopenBlock(items: List<Row>, goal: Row, now: Long): String? {
     val mine = goalsOf(items, now, goal.profile)

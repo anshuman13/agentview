@@ -9,7 +9,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.AppState
-import no.pradhan.agentview.nativeapp.app.DEFAULT_ORIGIN
 import no.pradhan.agentview.nativeapp.app.EXTRA_ANSWER
 import no.pradhan.agentview.nativeapp.app.EXTRA_CHANNEL
 import no.pradhan.agentview.nativeapp.app.EXTRA_CHAT
@@ -19,6 +18,7 @@ import no.pradhan.agentview.nativeapp.app.EXTRA_REQUEST
 import no.pradhan.agentview.nativeapp.app.KEY_REPLY
 import no.pradhan.agentview.nativeapp.app.NoticeKind
 import no.pradhan.agentview.nativeapp.app.Notifier
+import no.pradhan.agentview.nativeapp.app.hub.DEFAULT_ORIGIN
 import no.pradhan.agentview.nativeapp.app.runNoticeAction
 import no.pradhan.agentview.nativeapp.net.Api
 import no.pradhan.agentview.nativeapp.net.sharedHttp
