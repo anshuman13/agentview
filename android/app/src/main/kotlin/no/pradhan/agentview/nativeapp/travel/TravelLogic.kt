@@ -6,6 +6,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import no.pradhan.agentview.nativeapp.net.protocolJson
+import no.pradhan.agentview.nativeapp.ui.plural
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -158,6 +159,10 @@ fun splitTrips(trips: List<Trip>, today: String): TripSplit {
     return TripSplit(active, archived)
 }
 
+// The trip Travel opens on (web travelLogic.ts nextTrip): the current trip, else the next dated upcoming one.
+fun nextTrip(trips: List<Trip>, today: String): Trip? =
+    splitTrips(trips, today).active.firstOrNull { tripState(it, today).isNotEmpty() }
+
 private val BY_TIME = compareBy<PlanItem>({ it.day }, { it.start })
 
 class PlanDay(val day: String, val items: List<PlanItem>)
@@ -218,12 +223,11 @@ fun tripDates(t: Trip): String = when {
     else -> "${short(t.from)} to ${short(t.to)}"
 }
 
-// Trip card caption; the state shows as a chip below it.
+// A trip row's meta line (web tripMeta): the dates and the receipts total, or the receipt count before any amount
+// is read.
 fun tripMeta(t: Trip, card: TripCard): String = listOf(
     tripDates(t),
-    if (card.receipts == 0) "" else "${card.receipts} receipt${if (card.receipts == 1) "" else "s"}",
-    card.totals,
-    if (t.calendar) "From calendar" else "",
+    card.totals.ifEmpty { if (card.receipts == 0) "" else plural(card.receipts, "receipt") },
 ).filter { it.isNotEmpty() }.joinToString(" · ")
 
 fun receiptMeta(r: Receipt): String {
