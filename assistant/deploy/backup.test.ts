@@ -21,7 +21,7 @@ test('both state tarballs hold finance/', () => {
     writeFileSync(join(state, 'finance', 'payslips', 'text', '2026-01.txt'), 'Bruto');
     writeFileSync(join(state, 'finance', 'uploads', '2026-11-28-statement.csv'), 'Statement,Header');
     const run = Bun.spawnSync(['zsh', join(import.meta.dir, 'backup.sh')], {
-      env: { ...process.env, STATE_DIR: state, ASSISTANT_DIR: '', TRAVEL_DIR: '' },
+      env: { ...process.env, HOME: state, STATE_DIR: state, ASSISTANT_DIR: '', TRAVEL_DIR: '' },
       timeout: 60_000,
     });
     expect(run.stderr.toString()).toBe('');
@@ -46,5 +46,48 @@ test('both state tarballs hold finance/', () => {
     }
   } finally {
     rmSync(state, { recursive: true });
+  }
+});
+
+test('a daily transcripts tarball holds every transcript store', () => {
+  const home = mkdtempSync(join(tmpdir(), 'backup-home-'));
+  const state = join(home, '.agentview');
+  try {
+    mkdirSync(join(state, 'assistant'), { recursive: true });
+    Bun.spawnSync(['sqlite3', join(state, 'assistant', 'assistant.db'), 'create table t(x)']);
+    mkdirSync(join(state, 'transcripts', '-repo'), { recursive: true });
+    writeFileSync(join(state, 'transcripts', '-repo', 'old.jsonl.gz'), 'x');
+    mkdirSync(join(home, '.claude', 'projects', '-repo'), { recursive: true });
+    writeFileSync(join(home, '.claude', 'projects', '-repo', 'a.jsonl'), '{}');
+    mkdirSync(join(home, '.claude-alt', 'projects', '-repo'), { recursive: true });
+    writeFileSync(join(home, '.claude-alt', 'projects', '-repo', 'b.jsonl'), '{}');
+    mkdirSync(join(home, '.codex', 'sessions', '2026'), { recursive: true });
+    writeFileSync(join(home, '.codex', 'sessions', '2026', 'c.jsonl'), '{}');
+    writeFileSync(join(home, '.agentview-last.json'), '{}');
+    const run = Bun.spawnSync(['zsh', join(import.meta.dir, 'backup.sh')], {
+      env: { ...process.env, HOME: home, STATE_DIR: '', ASSISTANT_DIR: '', TRAVEL_DIR: '' },
+      timeout: 60_000,
+    });
+    expect(run.stderr.toString()).toBe('');
+    expect(run.exitCode).toBe(0);
+    const backups = join(state, 'assistant', 'backups');
+    const daily = readdirSync(backups).filter((f) => f.startsWith('transcripts-'));
+    expect(daily).toHaveLength(1);
+    const list = Bun.spawnSync(['tar', '-tzf', join(backups, daily[0] ?? '')])
+      .stdout.toString()
+      .split('\n');
+    expect(list).toContain('./.claude/projects/-repo/a.jsonl');
+    expect(list).toContain('./.claude-alt/projects/-repo/b.jsonl');
+    expect(list).toContain('./.codex/sessions/2026/c.jsonl');
+    expect(list).toContain('./.agentview-last.json');
+    expect(list).toContain('./.agentview/transcripts/-repo/old.jsonl.gz');
+    for (const dir of ['quarter', '']) {
+      for (const f of readdirSync(join(backups, dir)).filter((n) => n.startsWith('state-'))) {
+        const state = Bun.spawnSync(['tar', '-tzf', join(backups, dir, f)]).stdout.toString();
+        expect(state).not.toContain('transcripts/');
+      }
+    }
+  } finally {
+    rmSync(home, { recursive: true });
   }
 });

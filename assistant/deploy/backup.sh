@@ -1,6 +1,6 @@
 #!/bin/zsh
 # Runs every hour: a snapshot of all AgentView data kept 24 hours,
-# and on the first run of each day the dated copies kept 3 days.
+# and on the first run of each day the dated copies (with all transcripts) kept 3 days.
 set -euo pipefail
 
 STATE_DIR="${STATE_DIR:-$HOME/.agentview}"
@@ -27,7 +27,7 @@ done
 state_tar() {
   local target=$1; shift
   tar -czf "$target.tmp" -C "$STATE_DIR" \
-    --exclude ./chrome --exclude ./logs --exclude ./assistant --exclude ./travel --exclude ./mini-backups \
+    --exclude ./chrome --exclude ./logs --exclude ./assistant --exclude ./travel --exclude ./mini-backups --exclude ./transcripts \
     --exclude './*.db' --exclude './*.db-wal' --exclude './*.db-shm' --exclude './*.sock' --exclude ./notify.fifo --exclude './*.log' \
     "$@" . -C "$SNAP" databases
   mv -f "$target.tmp" "$target"
@@ -44,5 +44,12 @@ if [ ! -f "$BACKUPS_DIR/state-$DAY.tgz" ]; then
     mv -f "$BACKUPS_DIR/travel-$DAY.tgz.tmp" "$BACKUPS_DIR/travel-$DAY.tgz"
   fi
   state_tar "$BACKUPS_DIR/state-$DAY.tgz"
+  # Claude and Codex transcripts, archived transcripts and the last-chat file, as they sit under $HOME.
+  cd "$HOME"
+  sources=(./.claude*/projects(N) ./.codex/sessions(N) ./.agentview-last.json(N) ./.agentview/transcripts(N))
+  if (( $#sources )); then
+    tar -czf "$BACKUPS_DIR/transcripts-$DAY.tgz.tmp" "$sources[@]"
+    mv -f "$BACKUPS_DIR/transcripts-$DAY.tgz.tmp" "$BACKUPS_DIR/transcripts-$DAY.tgz"
+  fi
 fi
-find "$BACKUPS_DIR" -maxdepth 1 \( -name 'assistant-*.db' -o -name 'travel-*.tgz' -o -name 'state-*.tgz' \) -mtime +2 -delete
+find "$BACKUPS_DIR" -maxdepth 1 \( -name 'assistant-*.db' -o -name 'travel-*.tgz' -o -name 'state-*.tgz' -o -name 'transcripts-*.tgz' \) -mtime +2 -delete
