@@ -23,6 +23,11 @@ fun providerLabel(p: String?) = when (p) { "openrouter" -> "OpenRouter"
     "codex" -> "Codex"
     else -> "Claude" }
 
+// The codicon for a provider on build rows and the usage line; a chat with no provider runs on Claude.
+fun providerIcon(p: String?) = when (p) { "openrouter" -> "globe"
+    "codex" -> "code"
+    else -> "sparkle" }
+
 fun billing(p: String?) = when (p) { "openrouter" -> "none"
     "codex" -> "plan"
     else -> "usd" }

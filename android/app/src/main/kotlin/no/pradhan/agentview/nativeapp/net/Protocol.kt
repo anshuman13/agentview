@@ -229,7 +229,11 @@ data class SpawnedBuild(
     val state: String = "spec",
     val done: Int = 0,
     val total: Int = 0,
-    val round: String? = null
+    val round: String? = null,
+    val provider: String? = null,
+    // The short model while the build's chat is open.
+    val model: String? = null,
+    val lastActive: Long? = null
 )
 
 // shared/protocol.ts Try: one chat of a /tries run.

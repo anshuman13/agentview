@@ -1,6 +1,8 @@
 package no.pradhan.agentview.nativeapp.sessions
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -10,16 +12,22 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.archiveBuild
+import no.pradhan.agentview.nativeapp.chat.composer.shortModel
 import no.pradhan.agentview.nativeapp.net.SpawnedBuild
 import no.pradhan.agentview.nativeapp.net.pollBuilds
+import no.pradhan.agentview.nativeapp.net.providerIcon
+import no.pradhan.agentview.nativeapp.net.providerLabel
+import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.ConfirmDialog
 import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.StateIcon
+import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.av
 
@@ -39,7 +47,8 @@ fun rememberChatBuilds(hub: Hub, sessionId: String?, members: List<String>?, liv
     return ChatBuilds(if (has) builds else emptyList()) { removed++ }
 }
 
-// web BuildRows.tsx: the builds under an open chat row: a state icon, the title and, while running, "3 of 18".
+// web BuildRows.tsx: the builds under an open chat row: a state icon, the provider icon, the title, while running
+// "3 of 18", then the short model while its chat is open and the age.
 @Composable
 fun BuildRows(hub: Hub, builds: ChatBuilds, onOpen: () -> Unit) {
     val scope = rememberCoroutineScope()
@@ -56,7 +65,20 @@ fun BuildRows(hub: Hub, builds: ChatBuilds, onOpen: () -> Unit) {
         ListRow(
             b.title.ifBlank { "Build" }, buildFact(b.state, b.done, b.total).ifEmpty { null },
             lines = 1, metaLines = 1,
-            leading = { StateIcon(buildState(b.state)) }, leadMin = Tokens.sp4,
+            leading = {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(Tokens.sp3),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    StateIcon(buildState(b.state))
+                    AvIcon(providerIcon(b.provider), providerLabel(b.provider), Tokens.iconSm, tint = av.fgMuted)
+                }
+            },
+            leadMin = Tokens.sp4,
+            trailing = {
+                b.model?.let { Text(shortModel(it), style = rowAgeStyle(), color = av.fgMuted) }
+                b.lastActive?.let { RowAge(it) }
+            },
             modifier = Modifier.background(av.groupCard).padding(start = Tokens.leadWidth),
             menu = if (hub.readOnly) {
                 null
