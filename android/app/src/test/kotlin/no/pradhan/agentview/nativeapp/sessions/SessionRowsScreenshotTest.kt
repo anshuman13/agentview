@@ -14,7 +14,12 @@ import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.LiveRun
 import no.pradhan.agentview.nativeapp.net.SavedSession
 import no.pradhan.agentview.nativeapp.net.SpawnedBuild
+import no.pradhan.agentview.nativeapp.ops.UsageAccount
+import no.pradhan.agentview.nativeapp.ops.UsageLatest
+import no.pradhan.agentview.nativeapp.ops.UsageLine
+import no.pradhan.agentview.nativeapp.ops.UsageWindow
 import no.pradhan.agentview.nativeapp.ui.AgentViewTheme
+import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.av
 import org.junit.Rule
 import org.junit.Test
@@ -45,6 +50,8 @@ class SessionRowsScreenshotTest {
         rule.setContent {
             AgentViewTheme(theme) {
                 Column(Modifier.fillMaxSize().background(av.groupCard)) {
+                    SectionHeader("Account usage")
+                    UsageLine(usage(), 0)
                     RepoRow(g, seen, emptyList()) {}
                     looks().forEach { ChatListRow(it, actions, {}, null, null) }
                 }
@@ -69,6 +76,15 @@ class SessionRowsScreenshotTest {
             run?.let { RunBadge.Next },
             Fold(ChatBuilds(builds) {}, false) {}
         )
+
+    private fun usage() = listOf(
+        UsageAccount(
+            "work",
+            "Claude Work",
+            UsageLatest(fiveHour = UsageWindow(42.0, 10_080_000), week = UsageWindow(59.0, 367_200_000))
+        ),
+        UsageAccount("codex", "Codex", UsageLatest(fiveHour = UsageWindow(96.0, 1_800_000)))
+    )
 
     private fun looks() = listOf(
         look("Chat view review", ChatState.Running, run = LiveRun("r")),

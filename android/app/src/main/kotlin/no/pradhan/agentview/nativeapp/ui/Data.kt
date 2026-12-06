@@ -205,12 +205,12 @@ const val METER_NEAR = 0.9
 private const val PERCENT = 100
 
 // The filled share of the limit, 0 to 1, and the level: near from 90% of the limit, over at or past it.
-fun meterState(value: Double, limit: Double): MeterState {
+fun meterState(value: Double, limit: Double, near: Double = METER_NEAR): MeterState {
     if (!(limit > 0.0) || !value.isFinite()) return MeterState(0f, MeterLevel.Ok)
     val raw = value / limit
     val level = when {
         raw >= 1.0 -> MeterLevel.Over
-        raw >= METER_NEAR -> MeterLevel.Near
+        raw >= near -> MeterLevel.Near
         else -> MeterLevel.Ok
     }
     return MeterState(raw.coerceIn(0.0, 1.0).toFloat(), level)
@@ -248,8 +248,8 @@ fun StatTile(
     }
 }
 
-// A value against a limit: label and amount, a pill track, one muted meta line. --warn near the limit, --err at it;
-// mark draws a thin line at that value.
+// A value against a limit: label and amount, a pill track, one muted meta line. --warn from 90% of the limit (or near),
+// --err at it; mark draws a thin line at that value.
 @Composable
 fun Meter(
     label: String,
@@ -258,10 +258,11 @@ fun Meter(
     limit: Double = 100.0,
     amount: String? = null,
     meta: String? = null,
-    mark: Double? = null
+    mark: Double? = null,
+    near: Double = METER_NEAR
 ) {
     val c = av
-    val s = meterState(value, limit)
+    val s = meterState(value, limit, near)
     val fill = when (s.level) {
         MeterLevel.Ok -> c.accentFill
         MeterLevel.Near -> c.warn

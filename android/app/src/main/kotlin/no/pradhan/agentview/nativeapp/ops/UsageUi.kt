@@ -1,6 +1,7 @@
 package no.pradhan.agentview.nativeapp.ops
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,6 +18,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.usage
+import no.pradhan.agentview.nativeapp.net.providerIcon
+import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.BarChart
 import no.pradhan.agentview.nativeapp.ui.BarRow
 import no.pradhan.agentview.nativeapp.ui.ChartSeries
@@ -77,6 +80,7 @@ fun UsageScreen(hub: Hub, onBack: () -> Unit) {
                         )
                     }
                 }
+                item { UsageLine(accounts, now) }
                 if (shown != null) {
                     item(key = shown.account) {
                         ShownAccount(accounts, shown, now) {
@@ -158,3 +162,45 @@ private fun TokensPage(days: List<UsageDay>, onBack: () -> Unit) {
         plain = true
     )
 }
+
+// The usage line (web UsageStrip): for each account its provider icon and a Meter of the closer limit, warning from
+// 95%, with "42% 2h 48m · 59% 4d 6h" as its amount.
+@Composable
+fun UsageLine(accounts: List<UsageAccount>, now: Long, modifier: Modifier = Modifier) {
+    val shown = accounts.filter { it.latest?.fiveHour != null || it.latest?.week != null }
+    if (shown.isEmpty()) return
+    Column(
+        modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
+        verticalArrangement = Arrangement.spacedBy(Tokens.sp8)
+    ) {
+        shown.forEach { a ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Tokens.sp6)
+            ) {
+                AvIcon(providerIcon(if (a.account == "codex") "codex" else "claude"), tint = av.fgMuted)
+                Meter(
+                    a.name,
+                    maxOf(a.latest?.fiveHour?.pct ?: 0.0, a.latest?.week?.pct ?: 0.0),
+                    Modifier.weight(1f),
+                    amount = stripText(a.latest, now),
+                    near = USAGE_NEAR
+                )
+            }
+        }
+    }
+}
+
+// "Account usage" on the Sessions tab: the usage line, read once per visit; a tap opens Usage.
+@Composable
+fun AccountUsageRow(hub: Hub, onClick: () -> Unit) {
+    val (load, _) = rememberLoad("usage-line") { hub.usage(1) }
+    val accounts = load.data?.accounts.orEmpty()
+    if (accounts.none { it.latest?.fiveHour != null || it.latest?.week != null }) return
+    Column(Modifier.clickable(onClickLabel = "Open Usage", onClick = onClick)) {
+        SectionHeader("Account usage")
+        UsageLine(accounts, remember(load.data) { System.currentTimeMillis() })
+    }
+}
+
+private const val USAGE_NEAR = 0.95

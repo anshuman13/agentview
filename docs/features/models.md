@@ -58,7 +58,7 @@ logged-in account with usage left (the main account, then the second; the third 
 there until the limit resets. The composer menu shows the account (Account 1 to 3 unless `accountLabels` in `~/.agentview/settings.json` names them) and switches it by hand. The status bar ends in a usage strip
 (`UsageStrip`, from `/api/usage` every 5 minutes): for each signed-in account its provider icon, a thin Meter (the
 closer of the two limits, warning colour from 95%) and "42% 2h 48m · 59% 4d 6h" (5-hour then week, percent and time to
-reset, `stripText`); the tooltip adds the even weekly pace (100/7 % a day) and the Spend block, and a click opens Usage. A switch restarts the Claude process, so Claude recreates the chat's scheduled jobs in the new one.
+reset, `stripText`); the tooltip adds the even weekly pace (100/7 % a day) and the Spend block, and a click opens Usage. On Android the same line (`UsageLine` in `ops/UsageUi.kt`, account name as the Meter label) is the first row of Usage and sits at the top of the Sessions tab as "Account usage", read once per visit; a tap opens Usage. A switch restarts the Claude process, so Claude recreates the chat's scheduled jobs in the new one.
 Only the CLI's own usage-limit notice (session, weekly or model, with a time or a date) or the SDK's refused rate limit event counts as a limit, so a reply that mentions a rate limit does not switch. Hub runs mark the account from the same event.
 Before a new chat starts, a limit mark is checked against the account's live usage, at most every 5 minutes and
 without sending a prompt. The mark is cleared when the 5-hour and weekly windows are under 100% and no per-model

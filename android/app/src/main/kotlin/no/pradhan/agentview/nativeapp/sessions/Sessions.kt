@@ -49,6 +49,7 @@ import no.pradhan.agentview.nativeapp.codex.WORK
 import no.pradhan.agentview.nativeapp.codex.profileLabel
 import no.pradhan.agentview.nativeapp.net.BinnedSession
 import no.pradhan.agentview.nativeapp.net.LiveChat
+import no.pradhan.agentview.nativeapp.ops.AccountUsageRow
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.Chevron
@@ -76,7 +77,7 @@ import no.pradhan.agentview.nativeapp.ui.plural
 import no.pradhan.agentview.nativeapp.ui.select
 
 @Composable
-fun SessionsScreen(hub: Hub, onOpen: () -> Unit) {
+fun SessionsScreen(hub: Hub, onOpen: () -> Unit, onUsage: () -> Unit) {
     val live by hub.store.state.select { it.live }
     val sessionCwd by hub.store.state.select { it.session?.cwd }
     val ws by hub.workspace.collectAsStateWithLifecycle()
@@ -114,7 +115,7 @@ fun SessionsScreen(hub: Hub, onOpen: () -> Unit) {
     if (repo != null) {
         RepoSessions(repo, rows, filters) { newChat = it }
     } else {
-        AllSessions(rows, filters, hits, held) { newChat = it }
+        AllSessions(rows, filters, hits, held, onUsage) { newChat = it }
     }
 
     newChat?.let { choice ->
@@ -244,6 +245,7 @@ private fun AllSessions(
     filters: SessionsFilters,
     hits: List<MessageHit>,
     held: HeldOrder,
+    onUsage: () -> Unit,
     onNewChat: (RepoChoice) -> Unit
 ) {
     val hub = rows.hub
@@ -318,7 +320,9 @@ private fun AllSessions(
                         } else {
                             null
                         }
-                        SessionsList(rows, filters, groups, pinned, sections, waiting, hits, held, empty)
+                        SessionsList(rows, filters, groups, pinned, sections, waiting, hits, held, empty) {
+                            if (filter.isBlank()) AccountUsageRow(hub, onUsage)
+                        }
                     }
                 }
             }
@@ -363,7 +367,8 @@ private fun SessionsList(
     waiting: List<LiveChat>,
     hits: List<MessageHit>,
     held: HeldOrder,
-    empty: String?
+    empty: String?,
+    head: @Composable () -> Unit
 ) {
     val ws = rows.ws
     val filter = filters.filter
@@ -391,6 +396,7 @@ private fun SessionsList(
     val searching = filter.isNotBlank()
     LaunchedEffect(searching) { binOpen = false }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = Tokens.fabClear)) {
+        item(key = "head") { head() }
         if (empty != null) {
             item(key = "empty") {
                 if (filter.isNotBlank()) {

@@ -320,11 +320,7 @@ private fun AppNavHost(hub: Hub, nav: NavHostController, twoPane: Boolean, modif
             Tab.Chat.route
         ) {
             if (twoPane) {
-                TwoPane(
-                    hub,
-                    openAgent,
-                    openWork
-                )
+                TwoPane(hub, openAgent, openWork) { nav.openMore("usage") }
             } else {
                 ChatScreen(hub, openAgent, openWork) { nav.goTab(Tab.Sessions.route) }
             }
@@ -333,13 +329,9 @@ private fun AppNavHost(hub: Hub, nav: NavHostController, twoPane: Boolean, modif
             Tab.Sessions.route
         ) {
             if (twoPane) {
-                TwoPane(
-                    hub,
-                    openAgent,
-                    openWork
-                )
+                TwoPane(hub, openAgent, openWork) { nav.openMore("usage") }
             } else {
-                SessionsScreen(hub, onOpen = { nav.goTab(Tab.Chat.route) })
+                SessionsScreen(hub, onOpen = { nav.goTab(Tab.Chat.route) }, onUsage = { nav.openMore("usage") })
             }
         }
         composable("agent/{id}", arguments = listOf(navArgument("id") { type = NavType.StringType })) { e ->
@@ -504,9 +496,9 @@ fun App(hub: Hub) {
 
 // The Sessions list beside the open chat on wide windows.
 @Composable
-private fun TwoPane(hub: Hub, onOpenAgent: (String) -> Unit, onOpenWork: (String) -> Unit) {
+private fun TwoPane(hub: Hub, onOpenAgent: (String) -> Unit, onOpenWork: (String) -> Unit, onUsage: () -> Unit) {
     Row(Modifier.fillMaxSize()) {
-        Box(Modifier.weight(2f).fillMaxHeight()) { SessionsScreen(hub, onOpen = {}) }
+        Box(Modifier.weight(2f).fillMaxHeight()) { SessionsScreen(hub, onOpen = {}, onUsage = onUsage) }
         Box(Modifier.width(Tokens.hairline).fillMaxHeight().background(av.border))
         Box(Modifier.weight(CHAT_PANE_WEIGHT).fillMaxHeight()) { ChatScreen(hub, onOpenAgent, onOpenWork) }
     }

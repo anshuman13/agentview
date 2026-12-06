@@ -84,15 +84,28 @@ fun UsageDay.kind(k: String): Long = when (k) { "input" -> input
     "cacheWrite" -> cacheWrite
     else -> cacheRead }
 
-// "resets in 2h 30m", "resets in 3d 20h"; empty when the reset time is unknown.
-fun resetText(resetsAt: Long?, now: Long): String {
+// "2h 30m", "3d 20h" to the reset; empty when the reset time is unknown.
+private fun timeLeft(resetsAt: Long?, now: Long): String {
     if (resetsAt == null) return ""
     val m = maxOf(0L, Math.round((resetsAt - now) / MINUTE_MS_D))
     val d = m / MINUTES_PER_DAY
     val h = (m % MINUTES_PER_DAY) / MINUTES_PER_HOUR
     val min = m % MINUTES_PER_HOUR
-    val text = if (d > 0) "${d}d ${h}h" else if (h > 0) "${h}h ${min}m" else "${min}m"
-    return "resets in $text"
+    return if (d > 0) "${d}d ${h}h" else if (h > 0) "${h}h ${min}m" else "${min}m"
+}
+
+// "resets in 2h 30m", "resets in 3d 20h"; empty when the reset time is unknown.
+fun resetText(resetsAt: Long?, now: Long): String =
+    timeLeft(resetsAt, now).let { if (it.isEmpty()) it else "resets in $it" }
+
+// The usage line for one account: 5-hour then week, each percent and time to reset, "42% 2h 48m · 59% 4d 6h".
+fun stripText(latest: UsageLatest?, now: Long): String {
+    fun part(pct: Double, resetsAt: Long?) =
+        listOf("${Math.round(pct)}%", timeLeft(resetsAt, now)).filter { it.isNotEmpty() }.joinToString(" ")
+    return listOfNotNull(
+        latest?.fiveHour?.let { part(it.pct, it.resetsAt) },
+        latest?.week?.let { part(it.pct, it.resetsAt) }
+    ).joinToString(" · ")
 }
 
 private fun windowRow(label: String, pct: Double, resetsAt: Long?, now: Long) = LimitRow(

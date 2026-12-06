@@ -85,5 +85,13 @@ class UsageLogicTest {
         assertEquals("", resetText(null, 0))
     }
 
+    @Test fun stripTextIsFiveHourThenWeek() {
+        val at = { m: Long -> m * 60_000L }
+        val latest = UsageLatest(fiveHour = UsageWindow(41.6, at(168)), week = UsageWindow(59.0, at(6120)))
+        assertEquals("42% 2h 48m · 59% 4d 6h", stripText(latest, 0))
+        assertEquals("12%", stripText(UsageLatest(fiveHour = UsageWindow(12.0)), 0))
+        assertEquals("", stripText(null, 0))
+    }
+
     private fun JsonObject.str(k: String) = getValue(k).jsonPrimitive.content
 }
