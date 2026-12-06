@@ -5,7 +5,7 @@ import { atTime } from '../tasks/data/engine';
 import { atRisk, minutesText, type Span } from '../tasks/data/plan';
 import type { ItemRow } from '../data/sync';
 import { Badge, Button, ListRow, Pressable, SectionHeader } from '../../ui';
-import { safeHref, save } from '../../ui/util';
+import { safeHref } from '../../ui/util';
 import { openMeeting, openTask, setView } from '../view';
 import { useActions } from '../useActions';
 import { clock, when } from '../tasks/week/time';
@@ -140,10 +140,8 @@ export function TodayList({
     </>
   );
   const toTasks = (k: string) => {
-    if (k === 'unassigned') save('codex.fold.tasks-unassigned', true);
     setView({ list: 'tasks', open: null });
     if (k === 'undated') showSection('tasks-nodate');
-    if (k === 'unassigned') showSection('tasks-unassigned');
   };
   const countText = (x: { kind: 'more' | 'undated' | 'unassigned'; count: number }) =>
     x.kind === 'more'

@@ -1,6 +1,5 @@
 import { isAutoDone, wasUnassigned } from '../../../../../shared/build/autoDone';
-import { recentDrops } from '../../../../../shared/tasks/unassigned';
-import { FIELDS, TABLE_FIELDS, newId, parseTimes, rowKey, rowToChange } from '../../data/sync';
+import { FIELDS, TABLE_FIELDS, newId, parseTimes, rowToChange } from '../../data/sync';
 import type { Change, ItemRow, Merged, Paused, Profile, PulledChange, Reply, SyncRow } from '../../data/sync';
 import type { ScanHealth } from '../../../../../shared/hub/types';
 
@@ -132,15 +131,6 @@ export const statusTime = (r: ItemRow) => {
   return t;
 };
 
-// Rows the hub dropped from Unassigned in the last 7 days, newest drop first.
-function dropped(rows: ItemRow[], now: number) {
-  const byKey = new Map(rows.map((r) => [rowKey(r), r]));
-  return recentDrops(
-    rows.map((r) => ({ key: rowKey(r), meeting: null, status: r.status, tags: r.tags, since: statusTime(r) })),
-    now,
-  ).map((k) => byKey.get(k)!);
-}
-
 export function split(items: ItemRow[], profile: 'all' | Profile, now: number) {
   const today = new Date(now).setHours(0, 0, 0, 0);
   const due = new Map<ItemRow, number | null>();
@@ -149,8 +139,7 @@ export function split(items: ItemRow[], profile: 'all' | Profile, now: number) {
     review: ItemRow[] = [],
     notes: ItemRow[] = [],
     doneToday: ItemRow[] = [],
-    unassigned: ItemRow[] = [],
-    dismissed: ItemRow[] = [];
+    unassigned: ItemRow[] = [];
   for (const r of items) {
     if (r.deleted || (profile !== 'all' && r.profile !== profile)) continue;
     if (r.status === 'open' && !isCalendar(r)) {
@@ -167,7 +156,7 @@ export function split(items: ItemRow[], profile: 'all' | Profile, now: number) {
         doneToday.push(r);
         changed.set(r, t);
       }
-    } else if (r.status === 'dismissed') dismissed.push(r);
+    }
   }
   const at = (r: ItemRow) => due.get(r)!;
   const newest = (a: ItemRow, b: ItemRow) => changed.get(b)! - changed.get(a)!;
@@ -181,7 +170,6 @@ export function split(items: ItemRow[], profile: 'all' | Profile, now: number) {
     notes: notes.sort((a, b) => b.updated_at - a.updated_at),
     doneToday: doneToday.sort(newest),
     unassigned,
-    dropped: dropped(dismissed, now),
   };
 }
 

@@ -189,7 +189,7 @@ describe('split', () => {
       row('done card', 'card', local(26, 9), { board: 'done', field_times: JSON.stringify({ status: local(26, 10) }) }),
     ];
     const s = split(cards, 'all', now.getTime());
-    for (const group of [s.overdue, s.today, s.later, s.review, s.notes, s.doneToday, s.unassigned, s.dropped])
+    for (const group of [s.overdue, s.today, s.later, s.review, s.notes, s.doneToday, s.unassigned])
       expect(group).toEqual([]);
   });
 });
@@ -232,59 +232,6 @@ describe('split done today', () => {
     );
     expect(s.doneToday.map((r) => r.id)).toEqual(['codex']);
     expect(reopenPatch('slack auto-done', 'suggested')).toEqual({ status: 'suggested', tags: 'slack keep-open' });
-  });
-
-  it('lists the rows the hub dropped this week as dropped, newest first', () => {
-    const base = {
-      profile: 'work' as const,
-      version: 1,
-      updated_at: local(20, 9),
-      deleted: 0,
-      dirty: 0,
-      text: null,
-      source: 'meeting',
-      source_url: null,
-      people: null,
-      at: null,
-      meeting_id: null,
-      rolls: null,
-      rolled_from: null,
-      rank: null,
-    };
-    const at = (d: number) => JSON.stringify({ status: local(d, 10) });
-    const s = split(
-      [
-        {
-          ...base,
-          id: 'old',
-          title: 'old',
-          status: 'dismissed',
-          tags: 'auto-done was-unassigned aged-out',
-          field_times: at(18),
-        },
-        {
-          ...base,
-          id: 'a',
-          title: 'a',
-          status: 'dismissed',
-          tags: 'auto-done was-unassigned aged-out',
-          field_times: at(22),
-        },
-        {
-          ...base,
-          id: 'b',
-          title: 'b',
-          status: 'dismissed',
-          tags: 'auto-done was-unassigned aged-out',
-          field_times: at(25),
-        },
-        { ...base, id: 'mine', title: 'mine', status: 'dismissed', tags: null, field_times: at(25) },
-      ],
-      'all',
-      now.getTime(),
-    );
-    expect(s.dropped.map((r) => r.id)).toEqual(['b', 'a']);
-    expect(s.doneToday).toEqual([]);
   });
 });
 

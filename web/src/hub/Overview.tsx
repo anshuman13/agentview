@@ -1,12 +1,11 @@
 import { useState } from 'react';
 import { useSyncGate, useAssistantData } from './data';
 import { atTime } from './tasks/data/engine';
-import { rowKey, type ItemRow } from './data/sync';
+import type { ItemRow } from './data/sync';
 import { EmptyState, Skeleton } from '../ui';
 import { useView } from './view';
 import type { useSplit } from './tasks/split';
 import { todayRows } from '../../../shared/workspace/overview';
-import { unassignedGroups } from '../../../shared/tasks/unassigned';
 import { riskNotes, TodayList, todayDone } from './overview/TodayList';
 import { live, type Brief } from './wiki/data/wiki';
 import { PlanDay } from './overview/PlanDay';
@@ -56,17 +55,6 @@ export function Overview({
     live(snap.meetings).filter((m) => filter === 'all' || m.profile === filter),
     minute * 60000,
   );
-  const recent = unassignedGroups(
-    s.unassigned.map((r) => ({
-      key: rowKey(r),
-      meeting: r.meeting_id ? `${r.profile}:${r.meeting_id}` : null,
-      status: r.status,
-    })),
-    live(snap.meetings).map((m) => ({ key: rowKey(m), title: m.title, starts_at: m.starts_at })),
-    now,
-  )
-    .filter((g) => !g.old)
-    .reduce((n, g) => n + g.keys.length, 0);
   const plain = (r: ItemRow) => ({ key: key(r), at: atTime(r.at), status: r.status });
   const entries = todayRows(
     openLate.map(plain),
@@ -74,7 +62,7 @@ export function Overview({
     todo.map(plain),
     NO_PICK,
     now,
-    recent,
+    0,
     unread.length > 0,
   );
   const empty = !entries.some((x) => !('count' in x));

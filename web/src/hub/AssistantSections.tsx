@@ -8,10 +8,9 @@ import type { useActions } from './tasks/Task';
 import type { Day } from './tasks/TaskGroup';
 import { moveOverdue } from './tasks/rowMoves';
 import { WeekBoard } from './tasks/week/WeekBoard';
-import { UnassignedSection } from './tasks/UnassignedGroup';
 import { allClearText } from './tasks/week/time';
 import { Review } from './Overview';
-import { Banner, Button, EmptyState, sectionCount, SectionHeader, Skeleton } from '../ui';
+import { Banner, Button, EmptyState, SectionHeader, Skeleton } from '../ui';
 import { syncedAt } from '../../../shared/text/syncText';
 
 export function SyncNotices({
@@ -70,7 +69,6 @@ export function TaskSections({
   loading,
   empty,
   fresh,
-  older,
   picked,
   drag,
   act,
@@ -79,7 +77,6 @@ export function TaskSections({
   openRow,
   start,
   onRest,
-  olderToggle,
   doneToggle,
 }: {
   s: ReturnType<typeof useSplit>;
@@ -90,7 +87,6 @@ export function TaskSections({
   loading: boolean;
   empty: boolean;
   fresh: ItemRow[];
-  older: ItemRow[];
   picked: Set<string> | null;
   drag: Drag<ItemRow> | null;
   act: ReturnType<typeof useActions>;
@@ -99,7 +95,6 @@ export function TaskSections({
   openRow: (r: ItemRow) => void;
   start: React.ComponentProps<typeof WeekBoard>['start'];
   onRest: React.ComponentProps<typeof WeekBoard>['onRest'];
-  olderToggle: Toggle;
   doneToggle: Toggle;
 }) {
   return (
@@ -119,7 +114,6 @@ export function TaskSections({
         <section>
           <SectionHeader
             label="Overdue"
-            count={sectionCount(s.overdue.length)}
             meta={
               !picked && (
                 <Button variant="ghost" small onClick={() => moveOverdue(act, s.overdue, startOfDay)}>
@@ -133,20 +127,8 @@ export function TaskSections({
       )}
       {!board && section(days[0])}
       <Review rows={fresh} />
-      {older.length > 0 && (
-        <section>
-          <SectionHeader
-            label="Older to review"
-            count={sectionCount(older.length)}
-            open={olderToggle.open}
-            onToggle={olderToggle.onToggle}
-          />
-          {olderToggle.open && <Review rows={older} />}
-        </section>
-      )}
       {!board && days.slice(1).map(section)}
       {loading ? <Skeleton /> : empty && <EmptyState look="line" title={allClearText(s.meetings, now)} />}
-      <UnassignedSection rows={s.unassigned} dropped={s.dropped} now={now} />
       {s.doneToday.length > 0 && (
         <section>
           <SectionHeader

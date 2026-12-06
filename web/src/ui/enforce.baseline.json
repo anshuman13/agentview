@@ -99,9 +99,6 @@
   "hub/tasks/editor/TaskEditor.tsx": {
     "ad-hoc-header": 1
   },
-  "hub/tasks/UnassignedGroup.tsx": {
-    "ad-hoc-header": 3
-  },
   "hub/tasks/week/WeekBoard.tsx": {
     "ad-hoc-header": 1
   },

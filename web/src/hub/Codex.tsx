@@ -3,7 +3,6 @@ import '@fontsource-variable/geist';
 import '@fontsource-variable/geist-mono';
 import { codexMeetings, useAssistant, useSyncGate } from './data';
 import { ask, askText } from './ask/data/ask';
-import { reviewedSince } from './tasks/data/engine';
 import { queued } from './overview/ReplyQueue';
 import { greeting } from './tasks/week/days';
 import { dropOnDay, dropRow as dropRowTo } from './tasks/rowMoves';
@@ -62,8 +61,6 @@ const BoardPage = prefetch(() => import('./board/Board').then((m) => m.BoardPage
 const Search = prefetch(() => import('./Search').then((m) => m.Search));
 const Meetings = prefetch(() => import('./meetings/Meetings').then((m) => m.Meetings));
 
-const DAY = 86400_000;
-
 function SpotBack({ scroller }: { scroller: React.RefObject<HTMLElement | null> }) {
   useSpotBack(scroller, 'tasks');
   return null;
@@ -82,7 +79,6 @@ export function Assistant() {
   const root = useRef<HTMLDivElement>(null);
   const [drawer, setDrawer] = useState<false | 'open' | 'leaving'>(false);
   const [adding, setAdding] = useState<boolean | number>(false);
-  const [olderOpen, setOlderOpen] = useState(false);
   const [doneOpen, setDoneOpen] = useState(false);
   const [planning, setPlanning] = useState(false);
   const endPlan = useCallback(() => setPlanning(false), []);
@@ -214,8 +210,6 @@ export function Assistant() {
     />
   );
   const review = s.review.filter((r) => !queued(r));
-  const fresh = review.filter((r) => now - reviewedSince(r) < DAY);
-  const older = review.filter((r) => now - reviewedSince(r) >= DAY);
   const board = list === 'tasks' && layout === 'board' && query == null && !picked;
   const empty = !board && !s.overdue.length && days.every((d) => !d.rows.length) && !review.length;
   const showRest = (key: 'later' | 'nodate') => {
@@ -282,8 +276,7 @@ export function Assistant() {
             board={board}
             loading={loading}
             empty={empty}
-            fresh={fresh}
-            older={older}
+            fresh={review}
             picked={picked}
             drag={drag}
             act={act}
@@ -292,7 +285,6 @@ export function Assistant() {
             openRow={openRow}
             start={start}
             onRest={showRest}
-            olderToggle={{ open: olderOpen, onToggle: () => setOlderOpen((v) => !v) }}
             doneToggle={{ open: doneOpen, onToggle: () => setDoneOpen((v) => !v) }}
           />
         )}

@@ -46,7 +46,6 @@ vi.mock('./view', () => ({
 const { Overview } = await import('./Overview');
 const { doneCount, riskNotes, TodayList } = await import('./overview/TodayList');
 const { todayTaskText } = await import('./tasks/taskMeta');
-const { todayRows } = await import('../../../shared/workspace/overview');
 const { MorningSheet } = await import('./overview/MorningCard');
 const { setSystemTime, stubGlobal, unstubAllGlobals } = await import('../../../testing');
 
@@ -268,49 +267,6 @@ describe('Home', () => {
       '4 more in Tasks',
     ).onClick();
     expect(view.calls).toEqual([{ list: 'tasks', open: null }]);
-  });
-
-  it('says how many actions recent meetings left and opens Tasks at the open Unassigned section', () => {
-    const day = 86400000;
-    const act = (id: string, m: string) =>
-      ({
-        id,
-        profile: 'work',
-        title: id,
-        at: null,
-        status: 'unassigned',
-        meeting_id: `cal:${m}`,
-      }) as unknown as ItemRow;
-    mocks.meetings = [meeting('new', 'Sync', now - 2 * day), meeting('old', 'Kickoff', now - 10 * day)];
-    try {
-      const html = render({ unassigned: [act('a1', 'new'), act('a2', 'new'), act('a3', 'old')] });
-      expect(html).toContain('2 from recent meetings');
-      expect(render({ unassigned: [act('a3', 'old')] })).not.toContain('from recent meetings');
-    } finally {
-      mocks.meetings = [];
-    }
-    const saved: Record<string, string> = {};
-    const scrolled: string[] = [];
-    stubGlobal('localStorage', {
-      getItem: (k: string) => saved[k] ?? null,
-      setItem: (k: string, v: string) => {
-        saved[k] = v;
-      },
-    });
-    stubGlobal('document', { getElementById: (id: string) => ({ scrollIntoView: () => scrolled.push(id) }) });
-    try {
-      view.calls.length = 0;
-      const entries = todayRows([], [], [], { meeting: null, task: null, lead: null }, now, 6);
-      countLink(
-        TodayList({ entries, meetings: [], overdue: [], tasks: [], risk: new Map(), now }),
-        '6 from recent meetings',
-      ).onClick();
-      expect(view.calls).toEqual([{ list: 'tasks', open: null }]);
-      expect(saved['codex.fold.tasks-unassigned']).toBe('true');
-      expect(scrolled).toEqual(['tasks-unassigned']);
-    } finally {
-      unstubAllGlobals();
-    }
   });
 
   it('lists a date-only task in Today with no 09:00', () => {
