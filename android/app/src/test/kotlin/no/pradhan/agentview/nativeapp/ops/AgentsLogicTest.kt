@@ -3,7 +3,7 @@ package no.pradhan.agentview.nativeapp.ops
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import no.pradhan.agentview.nativeapp.chat.Item
+import no.pradhan.agentview.nativeapp.chat.transcript.Item
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.TurnMeter
 import org.junit.Assert.assertEquals

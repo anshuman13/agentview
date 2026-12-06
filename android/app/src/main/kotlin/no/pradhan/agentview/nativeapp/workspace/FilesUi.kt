@@ -37,7 +37,7 @@ import no.pradhan.agentview.nativeapp.app.readDir
 import no.pradhan.agentview.nativeapp.app.readFile
 import no.pradhan.agentview.nativeapp.app.searchFiles
 import no.pradhan.agentview.nativeapp.app.track
-import no.pradhan.agentview.nativeapp.chat.ChatImage
+import no.pradhan.agentview.nativeapp.chat.transcript.ChatImage
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Badge
 import no.pradhan.agentview.nativeapp.ui.BadgeTone

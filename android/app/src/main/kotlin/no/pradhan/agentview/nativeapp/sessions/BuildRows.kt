@@ -13,7 +13,7 @@ import androidx.compose.ui.Modifier
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.Hub
 import no.pradhan.agentview.nativeapp.app.archiveBuild
-import no.pradhan.agentview.nativeapp.chat.buildRows
+import no.pradhan.agentview.nativeapp.chat.build.buildRows
 import no.pradhan.agentview.nativeapp.net.SpawnedBuild
 import no.pradhan.agentview.nativeapp.net.pollBuilds
 import no.pradhan.agentview.nativeapp.ui.AvIcon

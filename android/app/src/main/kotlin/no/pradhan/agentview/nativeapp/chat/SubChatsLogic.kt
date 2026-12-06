@@ -1,5 +1,6 @@
 package no.pradhan.agentview.nativeapp.chat
 
+import no.pradhan.agentview.nativeapp.chat.transcript.s
 import no.pradhan.agentview.nativeapp.net.Round
 import no.pradhan.agentview.nativeapp.net.SubChat
 import no.pradhan.agentview.nativeapp.net.SubChatCommit

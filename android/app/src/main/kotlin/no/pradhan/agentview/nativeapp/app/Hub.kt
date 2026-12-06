@@ -30,11 +30,11 @@ import no.pradhan.agentview.nativeapp.WaitingWidget
 import no.pradhan.agentview.nativeapp.chat.ChatStore
 import no.pradhan.agentview.nativeapp.chat.FindRequest
 import no.pradhan.agentview.nativeapp.chat.RecentChats
-import no.pradhan.agentview.nativeapp.chat.TranscriptFeed
-import no.pradhan.agentview.nativeapp.chat.draftKey
+import no.pradhan.agentview.nativeapp.chat.composer.draftKey
 import no.pradhan.agentview.nativeapp.chat.encodeModels
 import no.pradhan.agentview.nativeapp.chat.modelGroup
 import no.pradhan.agentview.nativeapp.chat.modelsKey
+import no.pradhan.agentview.nativeapp.chat.transcript.TranscriptFeed
 import no.pradhan.agentview.nativeapp.codex.CodexStore
 import no.pradhan.agentview.nativeapp.codex.NeedsView
 import no.pradhan.agentview.nativeapp.codex.WORK
@@ -598,8 +598,8 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
 
     // Adds an uploaded file's [Image: path] marker to a chat's draft, as an attachment chip (web agentview:attach).
     fun attachToDraft(chat: String, mark: String) {
-        val s = no.pradhan.agentview.nativeapp.chat.splitMarks(draft(chat))
-        setDraft(chat, no.pradhan.agentview.nativeapp.chat.joinMarks(s.body, s.marks + mark))
+        val s = no.pradhan.agentview.nativeapp.chat.composer.splitMarks(draft(chat))
+        setDraft(chat, no.pradhan.agentview.nativeapp.chat.composer.joinMarks(s.body, s.marks + mark))
         draftChanged.tryEmit(chat)
     }
 

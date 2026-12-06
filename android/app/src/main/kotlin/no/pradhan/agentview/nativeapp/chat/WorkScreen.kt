@@ -15,6 +15,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.pradhan.agentview.nativeapp.app.Hub
+import no.pradhan.agentview.nativeapp.chat.transcript.FoldRow
+import no.pradhan.agentview.nativeapp.chat.transcript.Item
+import no.pradhan.agentview.nativeapp.chat.transcript.ItemRow
+import no.pradhan.agentview.nativeapp.chat.transcript.firstLine
+import no.pradhan.agentview.nativeapp.chat.transcript.s
 import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.PageHeader
 import no.pradhan.agentview.nativeapp.ui.SlotText

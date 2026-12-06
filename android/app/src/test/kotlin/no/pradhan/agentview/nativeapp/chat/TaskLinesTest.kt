@@ -1,6 +1,18 @@
 package no.pradhan.agentview.nativeapp.chat
 
 import kotlinx.serialization.json.JsonPrimitive
+import no.pradhan.agentview.nativeapp.chat.transcript.Claim
+import no.pradhan.agentview.nativeapp.chat.transcript.FoldRow
+import no.pradhan.agentview.nativeapp.chat.transcript.Proposal
+import no.pradhan.agentview.nativeapp.chat.transcript.StatusStep
+import no.pradhan.agentview.nativeapp.chat.transcript.UsedClaim
+import no.pradhan.agentview.nativeapp.chat.transcript.Work
+import no.pradhan.agentview.nativeapp.chat.transcript.proposalLine
+import no.pradhan.agentview.nativeapp.chat.transcript.shownSteps
+import no.pradhan.agentview.nativeapp.chat.transcript.stepsLabel
+import no.pradhan.agentview.nativeapp.chat.transcript.stepsToolsDot
+import no.pradhan.agentview.nativeapp.chat.transcript.taskLinesEmpty
+import no.pradhan.agentview.nativeapp.chat.transcript.usedClaim
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.WORK
 import org.junit.Assert.assertEquals

@@ -58,8 +58,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import no.pradhan.agentview.nativeapp.app.Hub
 import no.pradhan.agentview.nativeapp.app.askCodex
-import no.pradhan.agentview.nativeapp.chat.Attach
-import no.pradhan.agentview.nativeapp.chat.rememberAttach
+import no.pradhan.agentview.nativeapp.chat.composer.Attach
+import no.pradhan.agentview.nativeapp.chat.composer.rememberAttach
 import no.pradhan.agentview.nativeapp.net.READ_ONLY_SENT
 import no.pradhan.agentview.nativeapp.net.attempt
 import no.pradhan.agentview.nativeapp.net.protocolJson

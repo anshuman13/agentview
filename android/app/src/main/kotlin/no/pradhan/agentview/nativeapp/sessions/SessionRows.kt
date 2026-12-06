@@ -44,11 +44,11 @@ import no.pradhan.agentview.nativeapp.app.retryTurn
 import no.pradhan.agentview.nativeapp.app.section
 import no.pradhan.agentview.nativeapp.app.setMuted
 import no.pradhan.agentview.nativeapp.chat.FindRequest
-import no.pradhan.agentview.nativeapp.chat.LocalCardChat
-import no.pradhan.agentview.nativeapp.chat.PendingCard
 import no.pradhan.agentview.nativeapp.chat.RenameDialog
-import no.pradhan.agentview.nativeapp.chat.s
-import no.pradhan.agentview.nativeapp.chat.shortModel
+import no.pradhan.agentview.nativeapp.chat.composer.LocalCardChat
+import no.pradhan.agentview.nativeapp.chat.composer.PendingCard
+import no.pradhan.agentview.nativeapp.chat.composer.shortModel
+import no.pradhan.agentview.nativeapp.chat.transcript.s
 import no.pradhan.agentview.nativeapp.codex.autopilot.RunBadge
 import no.pradhan.agentview.nativeapp.codex.autopilot.RunBadgeView
 import no.pradhan.agentview.nativeapp.codex.autopilot.askLine

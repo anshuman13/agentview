@@ -55,10 +55,10 @@ import no.pradhan.agentview.nativeapp.app.quietCommand
 import no.pradhan.agentview.nativeapp.app.refreshMcpGroups
 import no.pradhan.agentview.nativeapp.app.saveMcpGroup
 import no.pradhan.agentview.nativeapp.app.setMcpConnector
-import no.pradhan.agentview.nativeapp.chat.ACCOUNT_LABEL
 import no.pradhan.agentview.nativeapp.chat.can
-import no.pradhan.agentview.nativeapp.chat.firstLine
-import no.pradhan.agentview.nativeapp.chat.useText
+import no.pradhan.agentview.nativeapp.chat.composer.ACCOUNT_LABEL
+import no.pradhan.agentview.nativeapp.chat.composer.useText
+import no.pradhan.agentview.nativeapp.chat.transcript.firstLine
 import no.pradhan.agentview.nativeapp.codex.firstLine
 import no.pradhan.agentview.nativeapp.net.Capabilities
 import no.pradhan.agentview.nativeapp.net.Connector

@@ -1,6 +1,6 @@
 package no.pradhan.agentview.nativeapp.app
 
-import no.pradhan.agentview.nativeapp.chat.Item
+import no.pradhan.agentview.nativeapp.chat.transcript.Item
 import no.pradhan.agentview.nativeapp.codex.meetings.Pending
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.OfflineEvent

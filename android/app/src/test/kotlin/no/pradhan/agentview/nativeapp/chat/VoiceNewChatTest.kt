@@ -1,5 +1,12 @@
 package no.pradhan.agentview.nativeapp.chat
 
+import no.pradhan.agentview.nativeapp.chat.voice.Heard
+import no.pradhan.agentview.nativeapp.chat.voice.rmsLevel
+import no.pradhan.agentview.nativeapp.chat.voice.speechChunks
+import no.pradhan.agentview.nativeapp.chat.voice.speechError
+import no.pradhan.agentview.nativeapp.chat.voice.spokenText
+import no.pradhan.agentview.nativeapp.chat.voice.voiceAnswer
+import no.pradhan.agentview.nativeapp.chat.voice.voicePrompt
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.ModelInfo

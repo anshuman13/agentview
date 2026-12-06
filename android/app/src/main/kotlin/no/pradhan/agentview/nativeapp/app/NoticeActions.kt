@@ -1,7 +1,7 @@
 package no.pradhan.agentview.nativeapp.app
 
-import no.pradhan.agentview.nativeapp.chat.editPairs
-import no.pradhan.agentview.nativeapp.chat.s
+import no.pradhan.agentview.nativeapp.chat.transcript.editPairs
+import no.pradhan.agentview.nativeapp.chat.transcript.s
 import no.pradhan.agentview.nativeapp.net.Pending
 import no.pradhan.agentview.nativeapp.net.answerCmd
 import no.pradhan.agentview.nativeapp.net.interruptCmd

@@ -4,6 +4,12 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import no.pradhan.agentview.nativeapp.chat.composer.checklistCurrent
+import no.pradhan.agentview.nativeapp.chat.composer.checklistProgress
+import no.pradhan.agentview.nativeapp.chat.composer.latestChecklist
+import no.pradhan.agentview.nativeapp.chat.composer.visibleChecklist
+import no.pradhan.agentview.nativeapp.chat.transcript.Item
+import no.pradhan.agentview.nativeapp.chat.transcript.buildTranscript
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

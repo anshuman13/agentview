@@ -30,7 +30,7 @@ import no.pradhan.agentview.nativeapp.app.newChat
 import no.pradhan.agentview.nativeapp.app.pullDetail
 import no.pradhan.agentview.nativeapp.app.pulls
 import no.pradhan.agentview.nativeapp.app.text
-import no.pradhan.agentview.nativeapp.chat.firstLine
+import no.pradhan.agentview.nativeapp.chat.transcript.firstLine
 import no.pradhan.agentview.nativeapp.codex.firstLine
 import no.pradhan.agentview.nativeapp.net.providerLabel
 import no.pradhan.agentview.nativeapp.ui.Button

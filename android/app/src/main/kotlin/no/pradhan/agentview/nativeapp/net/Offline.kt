@@ -10,7 +10,7 @@ import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import no.pradhan.agentview.nativeapp.chat.CACHED_CHATS
 import no.pradhan.agentview.nativeapp.chat.RecentChats
-import no.pradhan.agentview.nativeapp.chat.rememberPrompt
+import no.pradhan.agentview.nativeapp.chat.composer.rememberPrompt
 import java.io.File
 
 const val MAX_DRAFTS = 30

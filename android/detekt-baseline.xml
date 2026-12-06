@@ -2938,7 +2938,7 @@
     <ID>TooManyFunctions:CodexActions.kt$TaskActions</ID>
     <ID>TooManyFunctions:CodexOverview.kt$no.pradhan.agentview.nativeapp.codex.CodexOverview.kt</ID>
     <ID>TooManyFunctions:CodexTasks.kt$no.pradhan.agentview.nativeapp.codex.CodexTasks.kt</ID>
-    <ID>TooManyFunctions:ComposerLogic.kt$no.pradhan.agentview.nativeapp.chat.ComposerLogic.kt</ID>
+    <ID>TooManyFunctions:ComposerLogic.kt$no.pradhan.agentview.nativeapp.chat.composer.ComposerLogic.kt</ID>
     <ID>TooManyFunctions:Folders.kt$no.pradhan.agentview.nativeapp.sessions.Folders.kt</ID>
     <ID>TooManyFunctions:GitLogic.kt$no.pradhan.agentview.nativeapp.workspace.GitLogic.kt</ID>
     <ID>TooManyFunctions:Hub.kt$Hub : AndroidViewModel</ID>
@@ -2950,7 +2950,7 @@
     <ID>TooManyFunctions:Protocol.kt$no.pradhan.agentview.nativeapp.net.Protocol.kt</ID>
     <ID>TooManyFunctions:ReplyLogic.kt$no.pradhan.agentview.nativeapp.codex.ReplyLogic.kt</ID>
     <ID>TooManyFunctions:SearchLogic.kt$no.pradhan.agentview.nativeapp.codex.SearchLogic.kt</ID>
-    <ID>TooManyFunctions:Steps.kt$no.pradhan.agentview.nativeapp.chat.Steps.kt</ID>
+    <ID>TooManyFunctions:Steps.kt$no.pradhan.agentview.nativeapp.chat.transcript.Steps.kt</ID>
     <ID>TooManyFunctions:TravelLogic.kt$no.pradhan.agentview.nativeapp.travel.TravelLogic.kt</ID>
     <ID>TooManyFunctions:WikiLogic.kt$no.pradhan.agentview.nativeapp.codex.wiki.WikiLogic.kt</ID>
     <ID>TopLevelPropertyNaming:ExtrasLogic.kt$const val sessionsLink = "agentview://open?view=sessions"</ID>

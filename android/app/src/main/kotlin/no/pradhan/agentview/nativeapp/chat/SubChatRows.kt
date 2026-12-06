@@ -24,6 +24,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.Hub
 import no.pradhan.agentview.nativeapp.app.readFile
+import no.pradhan.agentview.nativeapp.chat.transcript.Item
+import no.pradhan.agentview.nativeapp.chat.transcript.ItemRow
+import no.pradhan.agentview.nativeapp.chat.transcript.TranscriptBox
+import no.pradhan.agentview.nativeapp.chat.transcript.buildTranscript
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.SubChat
 import no.pradhan.agentview.nativeapp.ui.Text

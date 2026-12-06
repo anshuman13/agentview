@@ -1,5 +1,6 @@
 package no.pradhan.agentview.nativeapp.chat
 
+import no.pradhan.agentview.nativeapp.chat.transcript.diagramRenderJs
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

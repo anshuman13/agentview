@@ -1,5 +1,7 @@
 package no.pradhan.agentview.nativeapp.chat
 
+import no.pradhan.agentview.nativeapp.chat.transcript.MEMORY_FILE
+import no.pradhan.agentview.nativeapp.chat.transcript.isMemoryIndex
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.wiki.RETIRE_AFTER
 import no.pradhan.agentview.nativeapp.codex.wiki.givenPreferences

@@ -1,12 +1,12 @@
 package no.pradhan.agentview.nativeapp.ops
 
 import androidx.compose.runtime.Immutable
-import no.pradhan.agentview.nativeapp.chat.Item
-import no.pradhan.agentview.nativeapp.chat.buildTranscript
-import no.pradhan.agentview.nativeapp.chat.firstLine
-import no.pradhan.agentview.nativeapp.chat.isDenied
-import no.pradhan.agentview.nativeapp.chat.s
-import no.pradhan.agentview.nativeapp.chat.stepLabel
+import no.pradhan.agentview.nativeapp.chat.transcript.Item
+import no.pradhan.agentview.nativeapp.chat.transcript.buildTranscript
+import no.pradhan.agentview.nativeapp.chat.transcript.firstLine
+import no.pradhan.agentview.nativeapp.chat.transcript.isDenied
+import no.pradhan.agentview.nativeapp.chat.transcript.s
+import no.pradhan.agentview.nativeapp.chat.transcript.stepLabel
 import no.pradhan.agentview.nativeapp.codex.firstLine
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.TurnMeter

@@ -4,8 +4,8 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
-import no.pradhan.agentview.nativeapp.chat.ACCOUNT_LABEL
-import no.pradhan.agentview.nativeapp.chat.chatTranscriptView
+import no.pradhan.agentview.nativeapp.chat.composer.ACCOUNT_LABEL
+import no.pradhan.agentview.nativeapp.chat.transcript.chatTranscriptView
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import no.pradhan.agentview.nativeapp.sessions.Workspace
 import no.pradhan.agentview.nativeapp.sessions.personalRoot

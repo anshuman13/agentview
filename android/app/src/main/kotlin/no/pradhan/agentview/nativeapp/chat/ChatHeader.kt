@@ -35,6 +35,13 @@ import no.pradhan.agentview.nativeapp.app.chatView
 import no.pradhan.agentview.nativeapp.app.closeChat
 import no.pradhan.agentview.nativeapp.app.setChatTranscriptView
 import no.pradhan.agentview.nativeapp.app.setOutputStyle
+import no.pradhan.agentview.nativeapp.chat.composer.OUTPUT_STYLES
+import no.pradhan.agentview.nativeapp.chat.composer.outputStyleLabel
+import no.pradhan.agentview.nativeapp.chat.composer.outputStyleValue
+import no.pradhan.agentview.nativeapp.chat.composer.reviewLabel
+import no.pradhan.agentview.nativeapp.chat.composer.usageHigh
+import no.pradhan.agentview.nativeapp.chat.composer.usageText
+import no.pradhan.agentview.nativeapp.chat.transcript.TRANSCRIPT_VIEWS
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.SessionInfo
 import no.pradhan.agentview.nativeapp.net.billing

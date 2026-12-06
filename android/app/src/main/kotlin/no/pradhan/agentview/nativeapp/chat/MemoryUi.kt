@@ -29,6 +29,7 @@ import no.pradhan.agentview.nativeapp.app.memoryFiles
 import no.pradhan.agentview.nativeapp.app.readFile
 import no.pradhan.agentview.nativeapp.app.saveFile
 import no.pradhan.agentview.nativeapp.app.saveMemory
+import no.pradhan.agentview.nativeapp.chat.transcript.isMemoryIndex
 import no.pradhan.agentview.nativeapp.codex.wiki.MEMORY
 import no.pradhan.agentview.nativeapp.codex.wiki.PREFERENCES
 import no.pradhan.agentview.nativeapp.codex.wiki.PREFERENCE_CHARS

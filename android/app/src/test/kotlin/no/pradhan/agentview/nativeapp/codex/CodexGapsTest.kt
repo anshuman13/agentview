@@ -6,7 +6,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
-import no.pradhan.agentview.nativeapp.chat.s
+import no.pradhan.agentview.nativeapp.chat.transcript.s
 import no.pradhan.agentview.nativeapp.codex.autopilot.AutopilotForm
 import no.pradhan.agentview.nativeapp.codex.autopilot.AutopilotOps
 import no.pradhan.agentview.nativeapp.codex.autopilot.AutopilotReply

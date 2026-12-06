@@ -7,7 +7,7 @@ const LIMIT = 25;
 const roots = ['server/src', 'web/src', 'assistant/src', 'shared', 'android/app/src/main/kotlin'];
 const android = 'android/app/src/main/kotlin/no/pradhan/agentview/nativeapp';
 // Folders over the limit today; each split removes its entry.
-const allowed = new Set<string>([`${android}/app`, `${android}/chat`, `${android}/codex`]);
+const allowed = new Set<string>([`${android}/app`, `${android}/codex`]);
 
 // Kotlin tests live under src/test, outside the Android root, so every .kt file there is source.
 const isSource = (name: string) =>

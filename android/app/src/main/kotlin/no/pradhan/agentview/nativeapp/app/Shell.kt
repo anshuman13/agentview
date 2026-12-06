@@ -64,9 +64,9 @@ import androidx.navigation.navArgument
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import no.pradhan.agentview.nativeapp.chat.ChatScreen
-import no.pradhan.agentview.nativeapp.chat.VoiceHost
 import no.pradhan.agentview.nativeapp.chat.WorkScreen
-import no.pradhan.agentview.nativeapp.chat.codeColors
+import no.pradhan.agentview.nativeapp.chat.transcript.codeColors
+import no.pradhan.agentview.nativeapp.chat.voice.VoiceHost
 import no.pradhan.agentview.nativeapp.chat.workToggle
 import no.pradhan.agentview.nativeapp.codex.CodexScreen
 import no.pradhan.agentview.nativeapp.finance.FinanceScreen

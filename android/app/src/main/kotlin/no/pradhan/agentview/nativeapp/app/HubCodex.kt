@@ -8,8 +8,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import no.pradhan.agentview.nativeapp.chat.voiceAnswer
-import no.pradhan.agentview.nativeapp.chat.voicePrompt
+import no.pradhan.agentview.nativeapp.chat.voice.voiceAnswer
+import no.pradhan.agentview.nativeapp.chat.voice.voicePrompt
 import no.pradhan.agentview.nativeapp.codex.Need
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.WORK

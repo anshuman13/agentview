@@ -1,8 +1,8 @@
 package no.pradhan.agentview.nativeapp.codex
 
 import no.pradhan.agentview.nativeapp.chat.ChatStore
-import no.pradhan.agentview.nativeapp.chat.Dictation
-import no.pradhan.agentview.nativeapp.chat.restoreUnsent
+import no.pradhan.agentview.nativeapp.chat.composer.restoreUnsent
+import no.pradhan.agentview.nativeapp.chat.voice.Dictation
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.ServerMessage
 import org.junit.Assert.assertEquals

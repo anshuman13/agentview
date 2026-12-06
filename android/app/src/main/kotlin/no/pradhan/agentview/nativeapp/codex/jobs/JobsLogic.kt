@@ -1,8 +1,8 @@
 package no.pradhan.agentview.nativeapp.codex.jobs
 
 import kotlinx.serialization.json.JsonNull
-import no.pradhan.agentview.nativeapp.chat.ACCOUNT_LABEL
-import no.pradhan.agentview.nativeapp.chat.toolId
+import no.pradhan.agentview.nativeapp.chat.composer.ACCOUNT_LABEL
+import no.pradhan.agentview.nativeapp.chat.composer.toolId
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.SYNCED_FIELDS
 import no.pradhan.agentview.nativeapp.codex.SyncPaused

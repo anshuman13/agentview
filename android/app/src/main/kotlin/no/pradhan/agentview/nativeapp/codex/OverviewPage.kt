@@ -40,10 +40,10 @@ import no.pradhan.agentview.nativeapp.app.askCodex
 import no.pradhan.agentview.nativeapp.app.codexProfile
 import no.pradhan.agentview.nativeapp.app.countChat
 import no.pradhan.agentview.nativeapp.app.openConnectors
-import no.pradhan.agentview.nativeapp.chat.AttachButton
-import no.pradhan.agentview.nativeapp.chat.Dictation
-import no.pradhan.agentview.nativeapp.chat.VoiceButton
-import no.pradhan.agentview.nativeapp.chat.appendWord
+import no.pradhan.agentview.nativeapp.chat.composer.AttachButton
+import no.pradhan.agentview.nativeapp.chat.composer.appendWord
+import no.pradhan.agentview.nativeapp.chat.voice.Dictation
+import no.pradhan.agentview.nativeapp.chat.voice.VoiceButton
 import no.pradhan.agentview.nativeapp.codex.jobs.canRunNow
 import no.pradhan.agentview.nativeapp.codex.jobs.runJobNow
 import no.pradhan.agentview.nativeapp.codex.meetings.countdown

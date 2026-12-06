@@ -26,13 +26,13 @@
     "chat/ChatScreen.kt": {
         "old-space-token": 2
     },
-    "chat/Composer.kt": {
+    "chat/composer/Composer.kt": {
         "old-space-token": 5
     },
-    "chat/ComposerSheets.kt": {
+    "chat/composer/ComposerSheets.kt": {
         "old-space-token": 3
     },
-    "chat/DiagramCard.kt": {
+    "chat/transcript/DiagramCard.kt": {
         "old-space-token": 1
     },
     "chat/MemoryUi.kt": {
@@ -41,31 +41,31 @@
     "chat/NewChatUi.kt": {
         "old-space-token": 1
     },
-    "chat/Pending.kt": {
+    "chat/composer/Pending.kt": {
         "old-space-token": 7
     },
     "chat/SubChatRows.kt": {
         "server-call": 2,
         "swallowed-cancel": 2
     },
-    "chat/TaskLines.kt": {
+    "chat/transcript/TaskLines.kt": {
         "old-space-token": 8
     },
-    "chat/Transcript.kt": {
+    "chat/transcript/Transcript.kt": {
         "old-space-token": 2,
         "server-call": 1,
         "swallowed-cancel": 1
     },
-    "chat/TranscriptBox.kt": {
+    "chat/transcript/TranscriptBox.kt": {
         "old-space-token": 5
     },
-    "chat/TranscriptSteps.kt": {
+    "chat/transcript/TranscriptSteps.kt": {
         "old-space-token": 11
     },
-    "chat/UserRow.kt": {
+    "chat/transcript/UserRow.kt": {
         "old-space-token": 5
     },
-    "chat/VoiceMode.kt": {
+    "chat/voice/VoiceMode.kt": {
         "old-space-token": 1
     },
     "chat/WorkScreen.kt": {

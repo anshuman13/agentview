@@ -1,7 +1,7 @@
 package no.pradhan.agentview.nativeapp.codex.meetings
 
-import no.pradhan.agentview.nativeapp.chat.CMD_PREVIEW
-import no.pradhan.agentview.nativeapp.chat.cmdPreview
+import no.pradhan.agentview.nativeapp.chat.transcript.CMD_PREVIEW
+import no.pradhan.agentview.nativeapp.chat.transcript.cmdPreview
 import no.pradhan.agentview.nativeapp.codex.SYNCED_FIELDS
 import no.pradhan.agentview.nativeapp.codex.jobs.repoLabel
 import no.pradhan.agentview.nativeapp.codex.jobs.toolLabels

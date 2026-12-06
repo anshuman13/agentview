@@ -1,6 +1,7 @@
 package no.pradhan.agentview.nativeapp.chat
 
 import kotlinx.serialization.builtins.ListSerializer
+import no.pradhan.agentview.nativeapp.chat.transcript.s
 import no.pradhan.agentview.nativeapp.net.ModelInfo
 import no.pradhan.agentview.nativeapp.net.ProviderOption
 import no.pradhan.agentview.nativeapp.net.SavedSession

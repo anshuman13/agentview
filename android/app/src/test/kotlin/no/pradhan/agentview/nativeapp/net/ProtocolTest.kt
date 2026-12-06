@@ -1,6 +1,6 @@
 package no.pradhan.agentview.nativeapp.net
 
-import no.pradhan.agentview.nativeapp.chat.s
+import no.pradhan.agentview.nativeapp.chat.transcript.s
 import no.pradhan.agentview.nativeapp.codex.meetings.Pending
 import no.pradhan.agentview.nativeapp.codex.meetings.Question
 import org.junit.Assert.assertEquals
