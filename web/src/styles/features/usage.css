@@ -183,3 +183,6 @@
   font-variant-numeric: tabular-nums;
   color: var(--fg-muted);
 }
+.usage-pick {
+  align-self: flex-start;
+}

@@ -1,5 +1,7 @@
 import type { UsageAccount } from '../../../shared/protocol';
-import { cssVars, EmptyState, LoadingBar, SectionHeader } from '../ui';
+import { useState } from 'react';
+import { cssVars, EmptyState, LoadingBar, SectionHeader, SegmentedControl } from '../ui';
+import { save, stored } from '../ui/util';
 import { useLoad } from '../ui/hooks/useLoad';
 import {
   dayBars,
@@ -120,8 +122,13 @@ function Bars({ a }: { a: UsageAccount }) {
   );
 }
 
+const ACCOUNT_KEY = 'agentview.usage.account';
+
+// One account at a time: a segmented control picks it (remembered, the first by default); with one account there is
+// no control and its name heads the page.
 export function Usage() {
   const [load] = useLoad(() => fetchUsage(30), 'usage');
+  const [pick, setPick] = useState(() => stored(ACCOUNT_KEY, ''));
   if (load.busy) return <LoadingBar label="Loading usage" />;
   if (load.error)
     return (
@@ -137,18 +144,30 @@ export function Usage() {
       </div>
     );
   const now = Date.now();
+  const a = accounts.find((x) => x.account === pick) ?? accounts[0];
+  const choose = (v: string) => {
+    setPick(v);
+    save(ACCOUNT_KEY, v);
+  };
   return (
     <div className="usage">
-      {accounts.map((a) => (
-        <section key={a.account} className="usage-account" aria-label={a.name}>
-          <SectionHeader label={a.name} />
-          <div className="usage-body">
-            <Limits a={a} now={now} />
-            <Lines a={a} now={now} />
-            <Bars a={a} />
-          </div>
-        </section>
-      ))}
+      {accounts.length > 1 && (
+        <SegmentedControl
+          label="Account"
+          className="usage-pick"
+          options={accounts.map((x) => ({ value: x.account, label: x.name }))}
+          value={a.account}
+          onChange={choose}
+        />
+      )}
+      <section key={a.account} className="usage-account" aria-label={a.name}>
+        {accounts.length === 1 && <SectionHeader label={a.name} />}
+        <div className="usage-body">
+          <Limits a={a} now={now} />
+          <Lines a={a} now={now} />
+          <Bars a={a} />
+        </div>
+      </section>
     </div>
   );
 }

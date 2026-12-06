@@ -296,12 +296,24 @@ test('Settings, Usage and MCP share one left edge', async ({ page }) => {
   expect(await left(page.locator('.fr-label'))).toBe(edge);
   await screens.usage(page);
   expect(await left(page.locator('.page .ph-title'))).toBe(edge);
-  expect(await left(page.locator('.usage .sh-head'))).toBe(edge);
+  expect(await left(page.locator('.usage-pick'))).toBe(edge);
   expect(await left(page.locator('.usage-limit-label'))).toBe(edge);
   await expect(page.locator('.usage-axis').first()).toHaveText(/\d+ [A-Z][a-z]{2}.*\d+ [A-Z][a-z]{2}/);
   await screens.mcp(page);
   expect(await left(page.locator('.mcp-bar h2'))).toBe(edge);
   expect(await left(page.locator('.mcp-tr:not(.mcp-th) .c-name'))).toBe(edge);
+});
+
+// Usage shows one account at a time; the pick is remembered when the page is opened again.
+test('Usage picks one account and remembers it', async ({ page }) => {
+  await screens.usage(page);
+  await expect(page.locator('.usage-account')).toHaveCount(1);
+  await expect(page.getByRole('radio', { name: 'Account 1' })).toBeChecked();
+  await page.getByRole('radio', { name: 'Codex' }).click();
+  await expect(page.getByRole('region', { name: 'Codex' })).toBeVisible();
+  await screens.usage(page);
+  await expect(page.getByRole('radio', { name: 'Codex' })).toBeChecked();
+  await expect(page.getByRole('region', { name: 'Codex' })).toBeVisible();
 });
 
 test('wiki shows a search field and claim rows show More only on hover', async ({ page }) => {
