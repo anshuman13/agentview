@@ -411,8 +411,8 @@ internal fun SearchPage(
         ScopeGroup("tasks", "Tasks and notes", hits.tasks),
         ScopeGroup("meetings", "Meetings", hits.meetings),
         ScopeGroup("transcripts", "Transcripts", transcripts),
-        ScopeGroup("wiki", "Wiki", hits.wiki),
-        ScopeGroup("jobs", "Jobs", hits.jobs),
+        ScopeGroup("wiki", "Library", hits.wiki),
+        ScopeGroup("jobs", "Routines", hits.jobs),
     )
 
     // Opening a hit remembers the query and the hit (a wiki claim its page); a query with hits also after 2 s idle.

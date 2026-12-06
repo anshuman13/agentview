@@ -80,7 +80,7 @@ export function dueText(row: ItemRow, now: number, inDay?: boolean) {
   return late > 0 ? `${late}d late` : !inDay ? when(at, now) : slot ? null : clock(at);
 }
 
-// A Today task row's title and meta: Untitled for a blank title; an overdue row shows its due text ("3d late"), others the risk note or clock and origin.
+// A Today task row's title and meta: Untitled for a blank title; an overdue row shows its due text ("3d late"), others the risk note or clock and origin (else the extra).
 export function todayTaskText(
   r: ItemRow,
   late: boolean,
@@ -89,7 +89,7 @@ export function todayTaskText(
   now: number,
 ) {
   const due = atTime(r.at);
-  const meta = [due != null && hasTime(due) ? clock(due) : '', parts.extra, parts.origin].filter(Boolean).join(' · ');
+  const meta = [due != null && hasTime(due) ? clock(due) : '', parts.origin || parts.extra].filter(Boolean).join(' · ');
   return {
     title: taskTitle(r),
     due: late ? dueText(r, now) : null,

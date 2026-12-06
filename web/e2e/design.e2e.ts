@@ -147,7 +147,7 @@ test('Meetings sections start at the title edge', async ({ page }) => {
 });
 
 test('Jobs rows start at the title edge and keep More in the row', async ({ page }) => {
-  await codexList(page, 'Jobs', jobs);
+  await codexList(page, 'Routines', jobs);
   const job = page.locator('.jb-row').filter({ hasText: 'Morning briefing' });
   await titleEdge(page, job.locator('.lr-label'));
   await expect(job.getByRole('button', { name: 'More' })).toBeHidden();

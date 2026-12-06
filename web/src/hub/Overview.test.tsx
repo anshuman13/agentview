@@ -201,7 +201,7 @@ describe('Overview', () => {
     const html = render({ next: a, meetingsToday: [a, b] });
     expect(html).toContain('Up next');
     expect(html).toContain('Standup');
-    expect(html).toContain('2 people');
+    expect(html).not.toContain('2 people');
     expect(html).toContain('Starts in 30 min');
     expect(html).not.toContain('Live');
     expect(html).not.toContain('>Prep<');

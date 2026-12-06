@@ -144,8 +144,8 @@ fun taskMetaParts(row: Row, titles: ((String) -> String?)? = null): TaskMetaPart
 
 private val BARE_URL = Regex("^https?://\\S+$")
 
-// The meta line of a task: due text (red when late), then repeat, checklist or priority and the origin, else a note's
-// preview.
+// The meta line of a task: due text (red when late), then the origin (else repeat, checklist or priority),
+// else a note's preview.
 @Composable
 fun taskMeta(
     row: Row,
@@ -156,7 +156,7 @@ fun taskMeta(
     val due = dueText(row, now, inDay)
     val at = row.at
     val (more, preview, origin) = taskMetaParts(row, LocalMeetingTitles.current)
-    val extra = listOf(more, origin).filter { it.isNotEmpty() }.joinToString(" · ")
+    val extra = origin.ifEmpty { more }
     val closed = closedMeta(row)
     return buildAnnotatedString {
         if (closed != null) {

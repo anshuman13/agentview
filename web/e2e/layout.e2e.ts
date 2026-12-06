@@ -243,7 +243,7 @@ test.describe('fixed cases at 1440x900', () => {
 // The narrowest editor at 1024x700: the head search shrinks, then collapses to its icon, before a Codex title loses its first word.
 test.describe('Codex head in a narrow editor', () => {
   test.use({ viewport: { width: 1024, height: 700 } });
-  for (const list of ['today', 'Tasks', 'Meetings', 'Jobs', 'Wiki']) {
+  for (const list of ['today', 'Tasks', 'Meetings', 'Routines', 'Library']) {
     test(`${list} keeps its first word`, async ({ page }, _info) => {
       await page.addInitScript(() => localStorage.setItem('agentview.sideW', '640'));
       await codexList(page, list, [...wiki, ...tasks, ...meetings, ...jobs]);

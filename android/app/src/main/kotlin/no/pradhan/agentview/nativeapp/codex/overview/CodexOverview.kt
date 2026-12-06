@@ -456,8 +456,7 @@ fun todayTaskText(r: Row, late: Boolean, risk: String?, parts: TaskMetaParts, no
         r.at?.takeIf {
             hasTime(it)
         }?.let { clock(it) },
-        parts.extra.ifEmpty { null },
-        parts.origin.ifEmpty { null }
+        parts.origin.ifEmpty { parts.extra }.ifEmpty { null }
     ).joinToString(" · ")
     return TodayTaskText(
         shownTitle(r),

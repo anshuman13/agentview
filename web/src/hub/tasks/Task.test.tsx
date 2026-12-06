@@ -31,7 +31,7 @@ const meta = (r: ItemRow) => renderToStaticMarkup(<TaskRow row={r} onOpen={() =>
 it('shows where a No date task came from', () => {
   expect(meta(row({ meeting_id: 'm1' }))).toContain('AI training next steps');
   expect(meta(row({ source: 'slack', people: 'Jorinde Stavseng · DM', priority: 3 }))).toContain(
-    'High · Slack · Jorinde Stavseng',
+    '>Slack · Jorinde Stavseng<',
   );
   expect(meta(row({ meeting_id: 'gone', source: 'action' }))).not.toContain('·');
 });

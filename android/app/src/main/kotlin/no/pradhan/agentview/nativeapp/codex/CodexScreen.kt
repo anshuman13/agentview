@@ -69,20 +69,16 @@ import no.pradhan.agentview.nativeapp.codex.overview.OverviewPage
 import no.pradhan.agentview.nativeapp.codex.sheets.AddSheet
 import no.pradhan.agentview.nativeapp.codex.sheets.EditorSheet
 import no.pradhan.agentview.nativeapp.codex.sheets.NeedsSheet
-import no.pradhan.agentview.nativeapp.codex.tasks.matchesProfile
 import no.pradhan.agentview.nativeapp.codex.tasks.meetingTitles
 import no.pradhan.agentview.nativeapp.codex.tasks.setTasksBoard
 import no.pradhan.agentview.nativeapp.codex.tasks.split
 import no.pradhan.agentview.nativeapp.codex.tasks.tasksBoard
 import no.pradhan.agentview.nativeapp.codex.wiki.ReviewOps
-import no.pradhan.agentview.nativeapp.codex.wiki.proposals
 import no.pradhan.agentview.nativeapp.net.KeyValue
 import no.pradhan.agentview.nativeapp.net.PrefsKeyValue
 import no.pradhan.agentview.nativeapp.sessions.groupByRepo
 import no.pradhan.agentview.nativeapp.sessions.newChatChoices
 import no.pradhan.agentview.nativeapp.ui.AvIcon
-import no.pradhan.agentview.nativeapp.ui.Badge
-import no.pradhan.agentview.nativeapp.ui.BadgeTone
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.Chip
@@ -292,7 +288,7 @@ fun CodexScreen(hub: Hub) {
 
     val titles = remember(st.meetings) { meetingTitles(st.meetings) }
     CompositionLocalProvider(LocalMeetingTitles provides titles) {
-        SideDrawer(drawerState, { ListsDrawer(hub, st, nav.page, profile, filterKey, go) }, Modifier.clipToBounds()) {
+        SideDrawer(drawerState, { ListsDrawer(hub, nav.page, filterKey, go) }, Modifier.clipToBounds()) {
             Box(Modifier.fillMaxSize().background(av.bg)) {
                 Column(Modifier.align(Alignment.TopCenter).widthIn(max = Tokens.pageMax).fillMaxSize()) {
                     CodexHeader(hub, st, nav, profile, filterKey, now) { scope.launch { drawerState.openWithMotion() } }
@@ -384,24 +380,21 @@ private fun CodexHeader(
 
 private val DRAWER_ROWS = listOf(
     Triple(Search, "Search", "search"),
-    Triple(Overview, "Overview", "home"),
+    Triple(Overview, "Home", "home"),
     Triple(Tasks, "Tasks", "checklist"),
     Triple(Extra("meetings"), "Meetings", "record"),
-    Triple(Extra("wiki"), "Wiki", "book"),
-    Triple(Extra("jobs"), "Jobs", "history"),
+    Triple(Extra("wiki"), "Library", "book"),
+    Triple(Extra("jobs"), "Routines", "history"),
     Triple(Board, "Board", "project"),
 )
 
 @Composable
 private fun ListsDrawer(
     hub: Hub,
-    st: CodexState,
     page: CodexPage,
-    profile: String?,
     filterKey: String,
     go: (CodexPage) -> Unit
 ) {
-    val claims = remember(st.facts, profile) { proposals(st.facts.filter { matchesProfile(profile, it) }).size }
     Column(
         Modifier.fillMaxSize().padding(vertical = Tokens.sp8),
         verticalArrangement = Arrangement.spacedBy(Tokens.sp1)
@@ -430,11 +423,6 @@ private fun ListsDrawer(
                 leading = { AvIcon(icon, tint = areaHue(id.key, av) ?: currentContentColor) },
                 // The icon box is as wide as the glyph, so icon, title and Planning all start 24dp in.
                 leadMin = Tokens.icon,
-                trailing = if (id.key == "wiki" && claims > 0) {
-                    { Badge(claims.toString(), BadgeTone.Quiet) }
-                } else {
-                    null
-                },
                 selected = page == id,
                 compact = true,
                 modifier = Modifier.padding(horizontal = Tokens.sp4).clip(RoundedCornerShape(Tokens.radius)),

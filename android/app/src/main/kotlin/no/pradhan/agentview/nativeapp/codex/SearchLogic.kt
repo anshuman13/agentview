@@ -317,8 +317,8 @@ val SEARCH_SCOPES = listOf(
     "tasks" to "Tasks",
     "meetings" to "Meetings",
     "transcripts" to "Transcripts",
-    "wiki" to "Wiki",
-    "jobs" to "Jobs"
+    "wiki" to "Library",
+    "jobs" to "Routines"
 )
 const val SCOPE_PAGE = 50
 
@@ -448,7 +448,7 @@ fun openedHits(
                 listOfNotNull("Meeting", m.startsAt?.let(::dayLabel)).joinToString(" · ")
             )
         }
-        "wiki" -> find(liveRows(st.pages))?.let { Hit(it, pageTitle(it), "Wiki", "wiki:${it.key}") }
+        "wiki" -> find(liveRows(st.pages))?.let { Hit(it, pageTitle(it), "Library", "wiki:${it.key}") }
         "job" -> find(st.jobs.filter { !it.deleted })?.let { Hit(it, jobName(it), "Job", "job:${it.key}") }
         else -> null
     }?.let { kind to it }

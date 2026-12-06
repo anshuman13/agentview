@@ -78,7 +78,7 @@ function JobsList({ onMenu }: { onMenu: () => void }) {
   return (
     <div className="wk narrow">
       <CodexHead
-        title="Jobs"
+        title="Routines"
         onMenu={onMenu}
         action={<IconButton icon="add" label="New job" onClick={() => add()} />}
       />
@@ -86,7 +86,7 @@ function JobsList({ onMenu }: { onMenu: () => void }) {
         <div className="mt-page jb-page">
           <Autopilot />
           {jobs.length > 0 && (
-            <RowList label="Jobs" className="ui-group">
+            <RowList label="Routines" className="ui-group">
               {jobs.map((j) => (
                 <JobRow key={rowKey(j)} j={j} runs={runs} paused={paused} now={now} store={store} enable={enable} />
               ))}

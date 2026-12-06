@@ -275,7 +275,7 @@ export function WikiIndex({ onMenu }: { onMenu: () => void }) {
   return (
     <div className="wk">
       <CodexHead
-        title="Wiki"
+        title="Library"
         onMenu={onMenu}
         search={
           <TokenField
@@ -334,7 +334,7 @@ export function WikiIndex({ onMenu }: { onMenu: () => void }) {
               </>
             ) : (
               <>
-                <RowList label="Wiki" className="wk-rows">
+                <RowList label="Library" className="wk-rows">
                   <ToReview facts={facts} />
                   {overview && <Overview page={overview} />}
                   <ListRow

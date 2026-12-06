@@ -91,7 +91,7 @@ export function TaskRow({
         </span>
       )}
       {due && (extra || origin) && ' · '}
-      {[extra, origin].filter(Boolean).join(' · ')}
+      {origin || extra}
       {tail && (due || extra || origin) && ' · '}
       {tail}
     </>

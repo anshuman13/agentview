@@ -14,7 +14,7 @@ import type { PaletteItem } from './paletteLogic';
 import { newChat, rememberModel } from '../newChat';
 import { isPortfolioShown, setPortfolioShown } from '../../finance/usePortfolioShown';
 
-const KIND_LABEL = { task: 'Task', meeting: 'Meeting', wiki: 'Wiki', claim: 'Claim', job: 'Job' };
+const KIND_LABEL = { task: 'Task', meeting: 'Meeting', wiki: 'Library', claim: 'Claim', job: 'Routine' };
 
 export function itemMeta(i: PaletteItem) {
   const when =

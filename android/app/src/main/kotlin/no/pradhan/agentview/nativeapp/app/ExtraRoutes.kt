@@ -60,8 +60,8 @@ fun routeTitle(route: String, st: CodexState): String = when {
     route == "series-value" -> "Series value"
     route == "review" -> "Review claims"
     route == "autopilot" -> "Reply for me in Slack"
-    route == "wiki" || route.startsWith("wiki:") -> "Wiki"
-    route == "jobs" -> "Jobs"
+    route == "wiki" || route.startsWith("wiki:") -> "Library"
+    route == "jobs" -> "Routines"
     route == "search" -> "Search"
     else -> jobTitle(route, st)
 }

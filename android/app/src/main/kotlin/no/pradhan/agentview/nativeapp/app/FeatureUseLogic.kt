@@ -45,7 +45,7 @@ val FEATURES: List<Feature> =
         make("tab", { false }, "codex" to "Codex", "chat" to "Chat", "sessions" to "Sessions") +
         make("list", {
             false
-        }, "overview" to "Overview", "tasks" to "Tasks", "meetings" to "Meetings", "jobs" to "Jobs", "wiki" to "Wiki") +
+        }, "overview" to "Home", "tasks" to "Tasks", "meetings" to "Meetings", "jobs" to "Routines", "wiki" to "Library") +
         PALETTE +
         make("sheet", { false }, "needsYou" to "Needs you", "more" to "More") +
         make("more", {

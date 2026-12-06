@@ -1,16 +1,14 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
-import { useAssistantStore, useAssistantData, useCodex, useSyncStatus } from './data';
-import { reviewCount } from './wiki/data/wiki';
-import { atTime } from './tasks/data/engine';
+import { useAssistantStore, useAssistantData, useSyncStatus } from './data';
 import { Icon } from '../ui/Icon';
 import { ListRow, Pressable, RowList, SectionHeader, SegmentedControl, Tooltip } from '../ui';
 import { areaVar } from '../../../shared/workspace/area';
 import { ago } from '../ui/util';
 import { FILTER_LABEL, openSearch, setView, useView, type Filter, type List } from './view';
-import { type sharedSplit, useMinute, useSplit } from './tasks/split';
+import { useMinute, useSplit } from './tasks/split';
 import { rowCounts } from '../app/shell/statusbar/counts';
 import { useNeedsYou } from './NeedsYou';
-import { queued, replyQueue } from './overview/ReplyQueue';
+import { replyQueue } from './overview/ReplyQueue';
 import { clock } from './tasks/week/time';
 import type { Paused } from './data/sync';
 import type { ScanHealth } from '../../../shared/hub/types';
@@ -18,24 +16,19 @@ import type { ScanNowName } from './data/store';
 
 export const LISTS: { id: List; icon: string; label: string; hidden?: boolean }[] = [
   { id: 'search', icon: 'search', label: 'Search' },
-  { id: 'today', icon: 'home', label: 'Overview' },
+  { id: 'today', icon: 'home', label: 'Home' },
   { id: 'tasks', icon: 'checklist', label: 'Tasks' },
   { id: 'meetings', icon: 'record', label: 'Meetings' },
-  { id: 'wiki', icon: 'book', label: 'Wiki' },
-  { id: 'jobs', icon: 'history', label: 'Jobs' },
+  { id: 'wiki', icon: 'book', label: 'Library' },
+  { id: 'jobs', icon: 'history', label: 'Routines' },
   { id: 'summary', icon: 'comment-discussion', label: 'Slack summary', hidden: true },
   { id: 'board', icon: 'project', label: 'Board' },
 ];
-const taskCount = (s: ReturnType<typeof sharedSplit>, endOfDay: number) =>
-  s.overdue.length +
-  s.today.length +
-  s.later.filter((r) => atTime(r.at)! < endOfDay).length +
-  s.review.filter((r) => !queued(r)).length;
 const FILTERS: Filter[] = ['all', 'work', 'personal'];
 
 const SCAN_NAME: Record<string, string> = {
-  'jobs:work': 'Jobs',
-  'jobs:personal': 'Jobs',
+  'jobs:work': 'Routines',
+  'jobs:personal': 'Routines',
   slack: 'Slack',
   gmail: 'Gmail',
   donecheck: 'Done check',
@@ -148,18 +141,6 @@ export function AssistantNav({ onPick }: { onPick?: () => void }) {
   const { list, filter } = useView();
   const store = useAssistantStore();
   const snap = useAssistantData();
-  const s = useSplit();
-  const { facts, pages } = useCodex();
-  const count: Record<List, number> = {
-    today: 0,
-    tasks: taskCount(s, s.endOfDay),
-    summary: 0,
-    board: 0,
-    search: 0,
-    meetings: 0,
-    jobs: 0,
-    wiki: reviewCount(pages, facts),
-  };
   const sync = useSyncStatus();
   const status = syncLine(sync);
   const paused = pausedText(sync.paused);
@@ -179,7 +160,6 @@ export function AssistantNav({ onPick }: { onPick?: () => void }) {
               aria-current={list === l.id ? 'page' : undefined}
               icon={<Icon name={l.icon} color={areaVar(l.id) ?? undefined} />}
               label={l.label}
-              trailing={count[l.id] > 0 ? <span className="dl-badge">{count[l.id]}</span> : undefined}
               onClick={() => {
                 if (l.id === 'search') openSearch('');
                 else setView({ list: l.id, open: null, anchor: null, person: null, tag: null });

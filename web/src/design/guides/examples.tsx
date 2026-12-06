@@ -327,7 +327,7 @@ export const EXAMPLES: Record<string, ComponentType> = {
   ),
   'two-sizes': () => (
     <div className="ds-list">
-      <ListRow size="nav" label="Planning meeting" description="10:00 · Room 4 · 6 people" />
+      <ListRow size="nav" label="Planning meeting" description="10:00 · Room 4" />
       <ListRow size="nav" label="Reply to Kari" description="14:20" />
     </div>
   ),

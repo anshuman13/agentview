@@ -48,3 +48,4 @@ dialog does not come back.
 
 **Data display parts live in `ui/stats/`.** StatTile, Meter, KeyValueList and TimelineRow are in `web/src/ui/stats/` (a `ui/data/` folder would clash with `ui/Data.tsx` on a case-insensitive disk) and in Android `ui/Data.kt` (`ui/` is at the 25-file limit); SettingsRow sits beside FormRow in `ui/Pane.tsx` and Android `ui/Structure.kt`. Their change and limit rules are tied across platforms by `shared/fixtures/stat-change.json` and `meter-state.json` (6 Dec 2026).
 - 6 Dec 2026: Settings opens on a list of groups, one page per group; settings that are set once or only read (versions, Mac name, Design, Feature use) live in About.
+- 6 Dec 2026: Codex speaks plain words: Overview is Home, Wiki is Library, Jobs is Routines; the navigation has no counts and a Codex row meta holds at most two facts (a task: when, then where it came from).

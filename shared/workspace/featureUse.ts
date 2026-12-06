@@ -94,11 +94,11 @@ export const FEATURES: Feature[] = [
     ['sessions', 'Sessions'],
   ]),
   ...make('list', [
-    ['overview', 'Overview'],
+    ['overview', 'Home'],
     ['tasks', 'Tasks'],
     ['meetings', 'Meetings'],
-    ['jobs', 'Jobs'],
-    ['wiki', 'Wiki'],
+    ['jobs', 'Routines'],
+    ['wiki', 'Library'],
   ]),
   ...PALETTE,
   ...make('sheet', [

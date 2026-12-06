@@ -738,7 +738,6 @@ fun joinMinutes(m: Row, now: Long): Long? {
 }
 
 fun meetingMeta(m: Row, now: Long, noDay: Boolean = false): String {
-    val n = peopleOf(m).size
     val day = if (!noDay && (m.startsAt!! >= dayEnd(now) || m.startsAt!! < dayStart(now))) {
         "${DateTimeFormatter.ofPattern(
             "EEE, d MMM",
@@ -751,7 +750,6 @@ fun meetingMeta(m: Row, now: Long, noDay: Boolean = false): String {
     return listOfNotNull(
         time,
         m.str("room")?.takeIf { it.isNotEmpty() },
-        if (n > 0) plural(n, "person", "people") else null
     ).joinToString(" · ")
 }
 

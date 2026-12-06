@@ -473,9 +473,9 @@ describe('palette wiki and jobs', () => {
   });
 
   it('opens claims under Wiki and jobs under Jobs', () => {
-    const wiki = items.filter((i) => tabKinds('Wiki')!.includes(i.kind)).map((i) => i.id);
+    const wiki = items.filter((i) => tabKinds('Library')!.includes(i.kind)).map((i) => i.id);
     expect(wiki).toEqual(['p1', 'p2', 'f1', 'f2']);
-    expect(items.filter((i) => tabKinds('Jobs')!.includes(i.kind)).map((i) => i.id)).toEqual(['j1', 'j2']);
+    expect(items.filter((i) => tabKinds('Routines')!.includes(i.kind)).map((i) => i.id)).toEqual(['j1', 'j2']);
   });
 });
 
@@ -494,8 +494,8 @@ describe('palette tabs', () => {
     expect(tabEntries(entries, 'Commands')).toEqual([cmd]);
     expect(tabEntries(entries, 'Tasks')).toEqual([item('task')]);
     expect(tabEntries(entries, 'Meetings')).toEqual([item('meeting')]);
-    expect(tabEntries(entries, 'Wiki')).toEqual([item('wiki'), item('claim')]);
-    expect(tabEntries(entries, 'Jobs')).toEqual([item('job')]);
+    expect(tabEntries(entries, 'Library')).toEqual([item('wiki'), item('claim')]);
+    expect(tabEntries(entries, 'Routines')).toEqual([item('job')]);
   });
 
   it('lists up to 5 stored queries first in a blank field, only under All', () => {

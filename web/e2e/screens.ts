@@ -527,7 +527,7 @@ export const screens: Record<string, (page: Page) => Promise<void>> = {
     await expect(page.locator('.connect-qr')).toBeVisible();
   },
   wiki: async (page) => {
-    await codexList(page, 'Wiki');
+    await codexList(page, 'Library');
     await expect(page.getByText('Release process').first()).toBeVisible();
   },
   'wiki-hover': async (page) => {
@@ -604,8 +604,8 @@ export const screens: Record<string, (page: Page) => Promise<void>> = {
   'tasks-empty': (page) => codexList(page, 'Tasks', wiki),
   meetings: (page) => codexList(page, 'Meetings'),
   'meetings-list': (page) => codexList(page, 'Meetings', [...wiki, ...tasks, ...meetings]),
-  jobs: (page) => codexList(page, 'Jobs'),
-  'jobs-list': (page) => codexList(page, 'Jobs', [...wiki, ...tasks, ...jobs]),
+  jobs: (page) => codexList(page, 'Routines'),
+  'jobs-list': (page) => codexList(page, 'Routines', [...wiki, ...tasks, ...jobs]),
   board: async (page) => {
     await boardPage(page);
     await expect(page.locator('[data-card]').first()).toBeVisible();

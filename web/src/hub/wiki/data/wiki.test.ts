@@ -403,8 +403,8 @@ describe('meetings', () => {
     const m = (patch: Partial<Meeting>) => ({ ...meeting('cal:x', at(0, 9)), ends_at: at(0, 10), ...patch });
     const time = `${clock(at(0, 9))} - ${clock(at(0, 10))}`;
     expect(meetingMeta(m({}), now)).toBe(time);
-    expect(meetingMeta(m({ room: 'Room 4', people: 'Ada, Bo' }), now)).toBe(`${time} · Room 4 · 2 people`);
-    expect(meetingMeta(m({ people: 'Ada' }), now)).toBe(`${time} · 1 person`);
+    expect(meetingMeta(m({ room: 'Room 4', people: 'Ada, Bo' }), now)).toBe(`${time} · Room 4`);
+    expect(meetingMeta(m({ people: 'Ada' }), now)).toBe(time);
     const next = m({ starts_at: at(1, 9), ends_at: at(1, 10) });
     expect(meetingMeta(next, now)).toContain(dayLabel(at(1, 9), true));
     expect(meetingMeta(next, now, true)).toBe(time);

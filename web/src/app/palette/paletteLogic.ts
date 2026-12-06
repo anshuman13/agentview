@@ -359,13 +359,13 @@ function firstRecent(rows: ItemHit[], recent: string[], max: number): ItemHit[] 
   return [...first, ...rows.filter((h) => !isFinite(at(h)))].slice(0, max);
 }
 
-export const PALETTE_TABS = ['All', 'Chats', 'Tasks', 'Meetings', 'Wiki', 'Jobs', 'Commands'] as const;
+export const PALETTE_TABS = ['All', 'Chats', 'Tasks', 'Meetings', 'Library', 'Routines', 'Commands'] as const;
 export type PaletteTab = (typeof PALETTE_TABS)[number];
 const TAB_KINDS: Partial<Record<PaletteTab, PaletteItem['kind'][]>> = {
   Tasks: ['task'],
   Meetings: ['meeting'],
-  Wiki: ['wiki', 'claim'],
-  Jobs: ['job'],
+  Library: ['wiki', 'claim'],
+  Routines: ['job'],
 };
 export const tabKinds = (tab: PaletteTab) => TAB_KINDS[tab];
 

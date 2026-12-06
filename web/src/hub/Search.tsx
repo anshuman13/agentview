@@ -341,7 +341,7 @@ export function SearchPanel({ query, setQuery, field, onEscape, onPick }: PanelP
     },
     {
       key: 'wiki',
-      label: 'Wiki',
+      label: 'Library',
       group: r.wiki,
       open: pick(
         (h: Hit) => (
@@ -351,7 +351,7 @@ export function SearchPanel({ query, setQuery, field, onEscape, onPick }: PanelP
     },
     {
       key: 'jobs',
-      label: 'Jobs',
+      label: 'Routines',
       group: r.jobs,
       open: pick((h: Hit) => (remember('job', h), setView({ list: 'jobs', open: key(h) }))),
     },
