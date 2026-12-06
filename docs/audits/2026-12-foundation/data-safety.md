@@ -177,6 +177,20 @@ Mac pulls the hub Mac's dated copies.
 - Fix: run the state and transcripts part of `backup.sh` on every Mac into `~/.agentview/backups`, or send them to the
   hub. Goes to the data safety theme spec.
 
+### DS-12: a lock file left by a crash blocks its store when the pid is reused
+
+- Status: `fixed SHA`. `shared/node/pidLock.test.ts` failed first: an old lock whose pid answered alive, and a lock
+  holding this process's own pid that nothing here held, were both refused. A lock is now also stale when it is older
+  than 30 s by mtime (no caller holds one longer) or holds our own pid while this process does not hold it.
+- Harm: `wrong result`. A `<store>.lock` left by a SIGKILL or power loss was stale only when its pid was dead. After a
+  reboot launchd starts the same jobs in the same order, so the server or host can get that very pid back; then every
+  `jsonFile` update of that store (pins, bin, seen, threads) and every `limits.json` mark waited and failed with
+  `is locked by another process` until someone deleted the file.
+- Frozen: no.
+- Where: `shared/node/pidLock.ts`, used by `shared/node/json.ts:74` and `server/src/agent/claude/accounts.ts:77`.
+- Reproduce: write a lock file holding a live pid with an mtime a minute old, then run any update of that store.
+- Fix: the mtime bound and the own-pid check above. The read, unlink, take race between two takers is DS-13.
+
 ## Checked and fine
 
 - Atomic writes: `writeJson` and `writeJsonSync` write a temp file and rename; memory files and backup pulls do the
