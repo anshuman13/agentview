@@ -104,19 +104,8 @@ fun TripSheet(hub: Hub, trip: Trip?, onDismiss: () -> Unit, onSaved: (String) ->
         scope.launch {
             var id = ""
             val ok = hub.travelWrite(onError = { error = it }) {
-                val body = api.post(
-                    "/api/travel/trip",
-                    tripJson(
-                        (trip ?: Trip("", "")).copy(
-                            name = name.trim(),
-                            from = from,
-                            to = to.ifEmpty {
-                                from
-                            }
-                        )
-                    )
-                )
-                id = protocolJson.decodeFromString(Trip.serializer(), body).id
+                val edited = (trip ?: Trip("", "")).copy(name = name.trim(), from = from, to = to.ifEmpty { from })
+                id = travel.saveTrip(edited).id
             }
             busy = false
             if (ok) onSaved(id)
@@ -170,7 +159,7 @@ fun HomeSheet(hub: Hub, home: String, onDismiss: () -> Unit, onSaved: () -> Unit
         scope.launch {
             val ok = hub.travelWrite(onError = {
                 error = it
-            }) { api.post("/api/travel/home", buildJsonObject { put("home", value) }.toString()) }
+            }) { travel.setHome(value) }
             busy = false
             if (ok) {
                 hub.notice.value = "Home address saved"
@@ -223,7 +212,7 @@ fun PlanItemSheet(hub: Hub, trip: Trip, item: PlanItem?, today: String, onDismis
         scope.launch {
             val ok = hub.travelWrite("Could not save the item. Your text is still here.", {
                 error = it
-            }) { api.post("/api/travel/trip", tripJson(trip, plan = plan)) }
+            }) { travel.saveTrip(trip, plan = plan) }
             busy = false
             if (ok) {
                 done()
@@ -358,7 +347,7 @@ fun ReceiptSheet(hub: Hub, r: Receipt, onOpen: () -> Unit, onDismiss: () -> Unit
             error = null
             if (hub.travelWrite(onError = {
                     error = it
-                }) { api.post("/api/travel/receipt/update", body) }
+                }) { travel.updateReceipt(body) }
             ) {
                 onSaved()
                 onDismiss()
@@ -371,7 +360,7 @@ fun ReceiptSheet(hub: Hub, r: Receipt, onOpen: () -> Unit, onDismiss: () -> Unit
             if (hub.travelWrite(onError = {
                     error = it
                 }) {
-                    api.post("/api/travel/receipt/delete", idJson(r.id))
+                    travel.deleteReceipt(r.id)
                 }
             ) {
                 hub.notice.value = "Receipt deleted"

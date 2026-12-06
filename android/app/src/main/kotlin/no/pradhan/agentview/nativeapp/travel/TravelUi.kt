@@ -63,7 +63,7 @@ import no.pradhan.agentview.nativeapp.app.askCodex
 import no.pradhan.agentview.nativeapp.chat.Attach
 import no.pradhan.agentview.nativeapp.chat.rememberAttach
 import no.pradhan.agentview.nativeapp.net.READ_ONLY_SENT
-import no.pradhan.agentview.nativeapp.net.enc
+import no.pradhan.agentview.nativeapp.net.attempt
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Button
@@ -113,7 +113,7 @@ internal suspend fun Hub.travelWrite(
         notice.value = READ_ONLY_SENT
         false
     } else {
-        runCatching { block() }.onFailure {
+        attempt { block() }.onFailure {
             val text = failure ?: (lead?.let { l -> "$l: " } ?: "") + loadErrorText(it.message ?: "Request failed")
             notice.value = text
             onError(text)
@@ -165,7 +165,7 @@ private fun CaptureTile(label: String, icon: String, onClick: () -> Unit, modifi
 @Composable
 fun TravelScreen(hub: Hub, onBack: () -> Unit) {
     var tick by remember { mutableIntStateOf(0) }
-    val (load, reload) = rememberLoad(tick) { parseTravel(hub.api.get("/api/travel")) }
+    val (load, reload) = rememberLoad(tick) { hub.travel.travel() }
     val data = load.data
     val reading = data?.receipts?.any { it.read == "pending" } == true
     LaunchedEffect(reading) {
@@ -184,7 +184,7 @@ fun TravelScreen(hub: Hub, onBack: () -> Unit) {
         scope.launch {
             var found: ScanResult? = null
             if (hub.travelWrite {
-                    found = parseScan(api.post("/api/travel/scan", "{}"))
+                    found = travel.scan()
                 }
             ) {
                 found?.let { hub.notice.value = scanText(it.added, it.updated) }
@@ -202,14 +202,7 @@ fun TravelScreen(hub: Hub, onBack: () -> Unit) {
     // With no trips the server refuses a receipt, so a picked file waits here until New trip is saved.
     var held by remember { mutableStateOf(emptyList<Triple<String, String, ByteArray>>()) }
     val post: suspend (String, String, String, ByteArray) -> String? = { tripId, name, mime, bytes ->
-        runCatching {
-            hub.api.postBytes(
-                "/api/travel/receipt?${if (tripId.isEmpty()) "" else "trip=${enc(tripId)}&"}name=${enc(name)}",
-                mime,
-                bytes,
-                slow = true
-            )
-        }
+        hub.travel.addReceipt(tripId, name, mime, bytes, slow = true)
             .onFailure { hub.notice.value = "Receipt not added: ${it.message}" }.getOrNull()
     }
     val added = { body: String ->
@@ -396,13 +389,13 @@ private fun TripView(
             hub.notice.value = READ_ONLY_SENT
             null
         } else {
-            runCatching { hub.api.postBytes("/api/travel/receipt?trip=${enc(trip.id)}&name=${enc(name)}", mime, bytes) }
+            hub.travel.addReceipt(trip.id, name, mime, bytes)
                 .onFailure { hub.notice.value = "Could not add $name: ${it.message}" }.getOrNull()
         }
     }, scan = true) { reload() }
-    val view = { path: String ->
+    val view = { url: String ->
         runCatching {
-            ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(hub.api.link(path))))
+            ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
         }.onFailure { hub.notice.value = "No app to open it" }
     }
     val summary = {
@@ -442,7 +435,7 @@ private fun TripView(
                 })
                 MenuItem("Export receipts (CSV)", "cloud-download", {
                     close()
-                    view("/api/travel/export?trip=${enc(trip.id)}")
+                    view(hub.travel.exportLink(trip.id))
                 })
                 MenuItem("Copy summary", "copy", {
                     close()
@@ -500,7 +493,7 @@ private fun TripView(
     }
     sorted.firstOrNull { it.id == openId }?.let { r ->
         ReceiptSheet(hub, r, onOpen = {
-            view("/api/travel/file?id=${enc(r.id)}")
+            view(hub.travel.fileLink(r.id))
         }, onDismiss = { openId = null }, onSaved = reload)
     }
     if (addingItem) PlanItemSheet(hub, trip, null, today(), onDismiss = { addingItem = false }, onSaved = reload)
@@ -516,7 +509,7 @@ private fun TripView(
         ConfirmDialog("Delete ${trip.name}?", "Its receipts and their files are deleted too.", "Delete", {
             deleting = false
             scope.launch {
-                if (hub.travelWrite { api.post("/api/travel/trip/delete", idJson(trip.id)) }) {
+                if (hub.travelWrite { travel.deleteTrip(trip.id) }) {
                     onBack()
                     reload()
                 }
@@ -638,7 +631,7 @@ private fun Checklist(hub: Hub, trip: Trip) {
                             flipped = flipped + (c.id to !c.done)
                             scope.launch {
                                 if (!hub.travelWrite("Could not save the checklist") {
-                                        api.post("/api/travel/check", checkJson(trip.id, c.id, !c.done))
+                                        travel.check(trip.id, c.id, !c.done)
                                     }
                                 ) {
                                     flipped = flipped + (c.id to c.done)
@@ -661,7 +654,7 @@ private fun Notes(hub: Hub, trip: Trip, reload: () -> Unit) {
     val write =
         suspend {
             if (hub.travelWrite(lead = "Notes not saved") {
-                    api.post("/api/travel/trip", tripJson(trip, notes = text))
+                    travel.saveTrip(trip, notes = text)
                 }
             ) {
                 hub.notice.value = "Notes saved"
@@ -748,8 +741,8 @@ private fun Thumb(hub: Hub, r: Receipt) {
 }
 
 internal suspend fun receiptImage(hub: Hub, id: String, maxPx: Int): ImageBitmap? = withContext(Dispatchers.IO) {
-    runCatching {
-        val bytes = hub.api.bytes("/api/travel/file?id=${enc(id)}")
+    attempt {
+        val bytes = hub.travel.file(id)
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
         var sample = 1

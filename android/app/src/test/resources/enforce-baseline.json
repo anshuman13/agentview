@@ -159,13 +159,8 @@
     "sessions/Sessions.kt": {
         "old-space-token": 3
     },
-    "travel/TravelSheets.kt": {
-        "server-call": 5
-    },
     "travel/TravelUi.kt": {
-        "old-space-token": 2,
-        "server-call": 15,
-        "swallowed-cancel": 1
+        "old-space-token": 2
     },
     "ui/Badges.kt": {
         "old-space-token": 1
