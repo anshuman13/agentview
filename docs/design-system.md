@@ -427,9 +427,9 @@ status word in sentence case, or "N word" with `count` ("2 failed").
 `<StateIcon state>` (`ui/Badge.tsx`, Android `StateIcon` in `ui/Badges.kt`): the one state icon set for Sessions chats and
 builds, one glyph each: an amber (`--warn`) arc spinner for working, an amber question mark for needs a yes, a green
 (`--ok`) dot for done and unread, a red (`--err`) dot for failed, with the word as tooltip and accessible name; `null`
-(idle) keeps the 12px box empty. States come from `shared/chat/sessionRow.ts` (`RowState`).
-`<StateCount n label>` is the count pill of chats working or waiting (the arc and a mono number on `--warn-soft`), on a
-collapsed project header.
+(idle) keeps the box empty (12px on web, 16dp on Android). States come from `shared/chat/sessionRow.ts` (`RowState`).
+`<StateCount n label>` (Android `StateCount`) is the count pill of chats working or waiting (the arc and a mono
+number on `--warn-soft`, Android `warnContainer`), on a collapsed project header.
 - State shows by the icon, never by a word in the row.
 
 ### EmptyState

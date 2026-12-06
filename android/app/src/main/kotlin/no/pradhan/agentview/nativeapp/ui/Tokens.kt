@@ -393,6 +393,8 @@ object Tokens {
     val fab = 56.dp
     val leadWidth = 24.dp
     val dot = 8.dp
+    val stateIcon = 16.dp
+    val arc = 12.dp
     val handleWidth = 36.dp
     val handleHeight = 4.dp
     val scrollShort = 160.dp

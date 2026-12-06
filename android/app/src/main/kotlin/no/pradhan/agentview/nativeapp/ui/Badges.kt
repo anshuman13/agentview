@@ -1,14 +1,18 @@
 package no.pradhan.agentview.nativeapp.ui
 
 import android.provider.Settings
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -22,7 +26,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -175,14 +183,73 @@ fun StatusDot(state: DotState, modifier: Modifier = Modifier, desc: String? = do
 }
 
 // web StateIcon (shared/chat/sessionRow.ts): the one state icon set for Sessions chats and builds.
-enum class RowState(val label: String, val dot: DotState) {
-    Needs("Needs you", DotState.Warn),
-    Failed("Failed", DotState.Bad),
-    Running("Running", DotState.Running),
-    Done("Done", DotState.Ok),
+enum class RowState(val label: String) {
+    Needs("Needs you"),
+    Failed("Failed"),
+    Running("Running"),
+    Done("Done"),
 }
 
-// A dot whose word is its accessible name; an idle row (null) keeps the empty ring's place.
+// One glyph per state in a 12dp box, as on web: an amber arc while working, an amber question mark when it needs a
+// yes, a green dot for done and unread, a red dot for failed; idle (null) keeps the box empty.
 @Composable
-fun StateIcon(state: RowState?, modifier: Modifier = Modifier) =
-    StatusDot(state?.dot ?: DotState.Idle, modifier, desc = state?.label)
+fun StateIcon(state: RowState?, modifier: Modifier = Modifier) {
+    val named = if (state != null) Modifier.semantics { contentDescription = state.label } else Modifier
+    Box(modifier.then(named).size(Tokens.stateIcon), contentAlignment = Alignment.Center) {
+        when (state) {
+            RowState.Running -> StateArc()
+            RowState.Needs -> AvIcon("question", null, Tokens.stateIcon, tint = av.warn)
+            RowState.Done, RowState.Failed -> Box(
+                Modifier.size(Tokens.dot).clip(CircleShape).background(if (state == RowState.Done) av.ok else av.err)
+            )
+            null -> Unit
+        }
+    }
+}
+
+// The working arc: three quarters of a ring that turns unless Remove animations sets the animator scale to 0.
+@Composable
+private fun StateArc() {
+    val color = av.warn
+    val resolver = LocalContext.current.contentResolver
+    val scale = remember(resolver) { Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) }
+    val turn = if (scale > 0f) {
+        val t = rememberInfiniteTransition(label = "arc")
+        t.animateFloat(0f, FULL_TURN, infiniteRepeatable(tween(ARC_MS, easing = LinearEasing)), label = "turn").value
+    } else {
+        0f
+    }
+    Canvas(Modifier.size(Tokens.arc).rotate(turn)) {
+        val w = Tokens.stroke.toPx()
+        drawArc(
+            color,
+            ARC_START,
+            ARC_SWEEP,
+            false,
+            topLeft = Offset(w / 2, w / 2),
+            size = Size(size.width - w, size.height - w),
+            style = Stroke(w)
+        )
+    }
+}
+
+// The count of chats working or waiting as a pill with the working arc: on a project row.
+@Composable
+fun StateCount(n: Int, label: String, modifier: Modifier = Modifier) {
+    if (n == 0) return
+    Row(
+        modifier.semantics(mergeDescendants = true) { contentDescription = label }
+            .clip(RoundedCornerShape(Tokens.radiusPill)).background(av.warnContainer)
+            .padding(horizontal = Tokens.sp3),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Tokens.sp2)
+    ) {
+        StateArc()
+        Text("$n", style = Mono.copy(fontSize = Type.label.fontSize), color = av.fgMuted)
+    }
+}
+
+private const val FULL_TURN = 360f
+private const val ARC_START = 0f
+private const val ARC_SWEEP = 270f
+private const val ARC_MS = 900
