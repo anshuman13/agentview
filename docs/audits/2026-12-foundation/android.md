@@ -126,7 +126,7 @@ stopped with `scripts/audit/sandbox.sh stop <dir>` afterwards.
 - Reproduce: `dumpsys gfxinfo <pkg> reset`, type 100 characters with `input text`, read gfxinfo; once with 30 long
   drafts held and once with one.
 - Fix: write the draft on a short debounce and on leaving the composer, or keep one preference key per chat. Open:
-  `slow` and not measured, so not fixed in this run.
+  `slow` and not measured, so not fixed in this run; in [specs/android-writes.md](specs/android-writes.md).
 
 ### AND-08: the `rememberLoad` baseline entry can freeze a fetch lambda
 
@@ -190,6 +190,7 @@ stopped with `scripts/audit/sandbox.sh stop <dir>` afterwards.
 - Where: `app/hub/Hub.kt:322` to `:330`, `net/EventStream.kt:13`.
 - Reproduce: toggle airplane mode ten times against the sandbox server and count the requests in its log.
 - Fix: skip the three refreshes when the last one was under 30 s ago, as `workspaceAt` already guards build retries.
+  Open: a `slow` suspicion, not measured; in [specs/android-writes.md](specs/android-writes.md).
 
 ## Checked and found sound
 

@@ -29,6 +29,7 @@ sized for one build run.
 - [specs/hub-sync.md](specs/hub-sync.md): client clocks, batched pushes, restore from backup, one hub writer.
 - [specs/android.md](specs/android.md): offline hub edits across process death, hub UI errors, detekt baseline,
   main thread merges, background notifications.
+- [specs/android-writes.md](specs/android-writes.md): draft writes per keystroke, refetches per stream reconnect.
 - [specs/tests.md](specs/tests.md): server tests that leak state, lint baseline review, noisy test output.
 
 ## Top 30
@@ -107,8 +108,12 @@ one commit with a test, or gets an open reason here.
 - HUB-08 (new, wrong result) fixed 3c627cddc: the server reads `hubUrl` per call and no longer picks localhost because an old
   hub database is left; the hub Mac is told by its installed launch agent.
 - Helper drafts folded in (task 27): AND-12 (new, data loss) fixed e664878ee, the offline chat copy is written via a
-  temp file and rename. AND-07 and AND-13 (slow) stay open; AND-08, AND-09, AND-10 (frozen) and AND-11 (a
-  product choice) are in the Android spec.
+  temp file and rename. AND-07 and AND-13 (slow) stay open and are in the Android writes spec; AND-08, AND-09,
+  AND-10 (frozen) and AND-11 (a product choice) are in the Android spec.
+- AND-07 open: the per-keystroke cost was never measured on a device, and a debounce changes when a typed draft is
+  saved, so it waits for the gfxinfo numbers the spec asks for.
+- AND-13 open: a suspicion whose request count on a flapping link was not measured, and the fix only trims traffic
+  on a link that is already failing.
 - HUB-09 (slow) fixed eacefe159: a locked hub database answers 503, which the clients retry quietly, instead of 500.
 - HUB-10 (new, wrong result) fixed 000c440f8: the server's own hub calls (task tools, build-to-card link, Find in calendar)
   retry a 503 three times with a short backoff instead of failing.
