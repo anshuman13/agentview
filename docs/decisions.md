@@ -31,3 +31,5 @@ dialog does not come back.
 **CSP allows inline styles.** `style-src` keeps `'unsafe-inline'` because React style props, CodeMirror, mermaid and xterm set inline styles and a nonce cannot cover style attributes; scripts stay `'self'` only.
 
 **CSP names Mac hosts, not IPs.** `connect-src` lists `localhost` and `*.netbird.cloud` on any port instead of `http: ws:`, so the page cannot call arbitrary hosts; a host source cannot name the NetBird IP range, so the address field refuses IPs. The desktop variant also lists the Mac hosts in `img-src`, since images load from the chosen Mac.
+
+**Hub key in the Keychain.** The desktop hub copy's key lives in the macOS Keychain through `security-framework`, not in a file next to the data or on a `security` command line; each Keychain call has a 20 second limit so a prompt never blocks the app, and an old key file is only deleted after a matching read-back.

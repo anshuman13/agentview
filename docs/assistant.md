@@ -164,6 +164,12 @@ browser on a peer cannot write to it. A Host header that names neither this Mac 
 The phone's copy is encrypted with an Android Keystore key behind fingerprint unlock. If that key is lost, the app
 resets the copy and downloads it again from the hub.
 
+The desktop window's copy is encrypted with a key kept in the macOS Keychain (generic password, service
+`no.pradhan.agentview`, account `assistant-db`; `hub_key` in `app/src-tauri/src/assistant.rs`). A key file left by an
+older build (`dev-key` in the app data folder) is moved into the Keychain on first run and deleted only after the
+Keychain reads it back unchanged; if the Keychain fails or takes longer than 20 seconds, the file stays and its key is
+used, so existing data still opens.
+
 ## One app
 
 The web UI is bundled into the phone app, so it opens without a Mac. The Assistant is an activity bar entry next to
