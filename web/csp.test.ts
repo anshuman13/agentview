@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import tauri from '../app/src-tauri/tauri.conf.json';
 import { csp, cspDirectives } from './csp';
 
 describe('csp', () => {
@@ -18,5 +19,9 @@ describe('csp', () => {
       expect(csp(target)).not.toMatch(/unsafe-eval/);
       expect(csp(target)).toContain("object-src 'none'");
     }
+  });
+
+  test('tauri.conf.json carries the desktop policy', () => {
+    expect(tauri.app.security.csp).toEqual(cspDirectives('desktop'));
   });
 });
