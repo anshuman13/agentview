@@ -140,7 +140,6 @@ button.rail-s {
   min-width: 0;
   padding-bottom: var(--space-6);
   margin-bottom: var(--space-4);
-  border-bottom: 1px solid var(--border);
 }
 .tl-line > .tl-more:has(> .tl-state) {
   position: static;

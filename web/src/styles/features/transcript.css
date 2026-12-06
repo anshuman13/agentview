@@ -846,7 +846,7 @@ a.tr-obj:hover {
 /* The build bar: full-width var(--h-nav) rows under the chat header. */
 .tr-buildbar {
   flex: none;
-  border-bottom: 1px solid var(--border);
+  padding-bottom: var(--space-8);
 }
 .tr-buildbar .lr {
   --pane-inset: var(--space-16);

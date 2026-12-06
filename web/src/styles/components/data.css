@@ -88,7 +88,6 @@
 .ui-tabs-bar {
   height: var(--h-header);
   background: var(--surf-sidebar);
-  border-bottom: 1px solid var(--border);
 }
 .ui-tabs-bar .ui-tab {
   height: 100%;

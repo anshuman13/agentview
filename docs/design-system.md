@@ -115,6 +115,11 @@ Rows have no radius.
 | `--list-focus-selected` | #112d50 | #dde8f9 | selected row in the focused list, a chip that is on |
 | `--overlay-hover` | #333333 | #f0f0f0 | hovered or keyboard-focused menu item |
 
+Borders (Orca O11): in the window only the activity bar and sidebar edges, the edge between the content and the chat
+column and the status bar top carry a hairline; the editor tab strip and the terminal stand apart by their fill, the
+chat header and build bar by space. Inside a list only the open chat's card has a border; controls (text fields, the
+composer) keep theirs. Hover is a fill, never an outline.
+
 `--selection` and `--selection-inactive` (VS Code's) colour selected text; the inactive one applies while the window is
 blurred. `styles/tokens.test.ts` keeps surfaces and list colours solid 6-digit hex and checks `--fg` and `--fg-muted`
 reach 4.5:1 on each. Three levels (6 Dec 2026): the sidebar is at least 1.10:1 from the page, chrome at least 1.08:1
