@@ -54,7 +54,8 @@
         "noDescendingSpecificity": "off"
       },
       "suspicious": {
-        "noImportCycles": "error"
+        "noImportCycles": "error",
+        "noEmptyBlockStatements": "error"
       },
       "nursery": {
         "noFloatingPromises": "error"
