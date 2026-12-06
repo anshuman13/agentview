@@ -11,10 +11,8 @@ import {
   exploreRuns,
   stepLabel,
   stepTone,
-  type Item,
 } from './rows/steps';
 import { replyLine, sumEdits } from '../../../../shared/workspace/edits';
-import { buildTurns } from './turns';
 import { chatLine } from '../../sessions/pickers/folders';
 import type { ChatEvent, LiveChat } from '../../../../shared/protocol';
 

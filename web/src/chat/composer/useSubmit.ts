@@ -1,5 +1,5 @@
 import { useEffect, useRef, type Dispatch, type SetStateAction } from 'react';
-import { api, notice, prompt, queueNext, steer, useStore } from '../../app/store';
+import { notice, prompt, queueNext, steer, useStore } from '../../app/store';
 import { save } from '../../ui/util';
 import { remember, STORED_KEY } from './composerLogic';
 import { runInTerminal } from '../chatApi';

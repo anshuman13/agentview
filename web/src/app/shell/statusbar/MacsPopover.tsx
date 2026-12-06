@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { IconButton, TextField } from '../../../ui';
-import { Icon } from '../../../ui/Icon';
 import { stored, useEscape } from '../../../ui/util';
 import { bundled, knownMacs, macPort, macUrl, setApiBase, trusted, useApiBase } from '../../api';
 import { switchedMac } from '../../store';

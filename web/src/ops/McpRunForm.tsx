@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import type { McpTool } from '../../../shared/protocol';
-import { Icon } from '../ui/Icon';
 import { Checkbox, Button, Select, TextField, Tooltip } from '../ui';
 import { share } from './mcpActions';
 import { callMcp } from './opsApi';
