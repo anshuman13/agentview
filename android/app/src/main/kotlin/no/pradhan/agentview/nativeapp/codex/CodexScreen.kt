@@ -51,12 +51,19 @@ import no.pradhan.agentview.nativeapp.app.pushRoute
 import no.pradhan.agentview.nativeapp.app.routeTitle
 import no.pradhan.agentview.nativeapp.app.routesOf
 import no.pradhan.agentview.nativeapp.chat.NewChatSheet
+import no.pradhan.agentview.nativeapp.codex.CodexPage.Board
 import no.pradhan.agentview.nativeapp.codex.CodexPage.Extra
 import no.pradhan.agentview.nativeapp.codex.CodexPage.Goals
 import no.pradhan.agentview.nativeapp.codex.CodexPage.Overview
 import no.pradhan.agentview.nativeapp.codex.CodexPage.Search
 import no.pradhan.agentview.nativeapp.codex.CodexPage.Tag
 import no.pradhan.agentview.nativeapp.codex.CodexPage.Tasks
+import no.pradhan.agentview.nativeapp.codex.board.BoardActions
+import no.pradhan.agentview.nativeapp.codex.board.BoardApi
+import no.pradhan.agentview.nativeapp.codex.board.BoardData
+import no.pradhan.agentview.nativeapp.codex.board.BoardPage
+import no.pradhan.agentview.nativeapp.codex.board.boardCards
+import no.pradhan.agentview.nativeapp.codex.board.rememberCardInfo
 import no.pradhan.agentview.nativeapp.codex.meetings.meetings
 import no.pradhan.agentview.nativeapp.codex.overview.AskBar
 import no.pradhan.agentview.nativeapp.codex.overview.OverviewPage
@@ -131,6 +138,9 @@ private class CodexNav(private val pageS: MutableState<CodexPage>, private val r
     var query by queryS
     var picked by pickS
     val board get() = boardS.value
+
+    // The Board page's Display sheet, opened from the header.
+    var boardDisplay by mutableStateOf(false)
     val route get() = routesOf(routeText).lastOrNull()
     val extra get() = route ?: (page as? Extra)?.root
     val sub get() = route != null || page is Tag
@@ -348,6 +358,7 @@ private fun CodexHeader(
         onMenu = if (nav.sub) null else onMenu,
         profileLabel = filterKey.takeIf { it != "all" && !nav.sub }?.let { profileLabel(it) },
         onSearch = if (nav.route == null && page == Tasks) { { nav.searching = true } } else null,
+        onDisplay = if (nav.route == null && page == Board) { { nav.boardDisplay = true } } else null,
         menu = if (nav.route == null && page is Extra && page.root == "meetings") {
             { close ->
                 val toggle = { nav.decisions = !nav.decisions }
@@ -383,6 +394,7 @@ private val DRAWER_ROWS = listOf(
     Triple(Extra("wiki"), "Wiki", "book"),
     Triple(Extra("jobs"), "Jobs", "history"),
     Triple(Goals, "Goals", "target"),
+    Triple(Board, "Board", "project"),
 )
 
 @Composable
@@ -549,7 +561,20 @@ private fun CodexBody(
         }, searchScope, {
             searchScope = it
         }, nav::openRow, meeting, nav::push, hub.meetings::searchTranscripts, searchRecent, setRecent)
-        else -> TagPage(st, (page as? Tag)?.name.orEmpty(), now, actions, nav::openRow)
+        else -> BoardOrTag(hub, st, nav, profile, now, actions)
+    }
+}
+
+// The Board page, or a tag page: the pages that are neither a list nor an extra route.
+@Composable
+private fun BoardOrTag(hub: Hub, st: CodexState, nav: CodexNav, profile: String?, now: Long, actions: TaskActions) {
+    val page = nav.page
+    if (page != Board) return TagPage(st, (page as? Tag)?.name.orEmpty(), now, actions, nav::openRow)
+    val act = remember(hub) { BoardActions(hub.codex, { text, undo -> hub.notify(text, undo) }) }
+    val cards = remember(st.items, profile) { boardCards(st.items, profile) }
+    val info = rememberCardInfo(cards, remember(hub) { BoardApi(hub.api) })
+    BoardPage(BoardData(st.items, st.briefs, profile, now, hub.readOnly, info), act, nav.boardDisplay) {
+        nav.boardDisplay = it
     }
 }
 
@@ -659,6 +684,7 @@ private fun CodexTopBar(
     onMenu: (() -> Unit)?,
     profileLabel: String?,
     onSearch: (() -> Unit)?,
+    onDisplay: (() -> Unit)?,
     menu: (@Composable (() -> Unit) -> Unit)?,
     greeting: Boolean = false,
     area: String? = null
@@ -674,6 +700,7 @@ private fun CodexTopBar(
         hue = area?.let { areaHue(it, av) }
     ) {
         if (onSearch != null) IconBtn("search", "Search tasks", onSearch)
+        if (onDisplay != null) IconBtn("settings", "Display", onDisplay)
         if (menu != null) MoreButton { close -> menu(close) }
     }
 }
