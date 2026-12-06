@@ -88,6 +88,7 @@ data class Row(
     val meetingId get() = str("meeting_id")
     val rank get() = long("rank")
     val draft get() = str("draft")
+    val groupName get() = str("group_name")
     val goal get() = str("goal")
     val priority get() = long("priority")?.toInt() ?: 0
     val tags get() = str("tags")

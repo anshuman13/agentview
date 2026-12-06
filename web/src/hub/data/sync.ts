@@ -72,6 +72,9 @@ export type ItemFields = {
   spec?: string | null;
   // Space-separated session ids.
   chats?: string | null;
+  // Where the hub found a thread task: a channel name, Direct messages or Mail; JSON list of up to 3 {label, draft}.
+  group_name?: string | null;
+  solutions?: string | null;
 };
 
 export type ItemRow = ItemFields & {

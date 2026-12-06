@@ -1,9 +1,10 @@
-import { atTime } from '../data/engine';
+import { atTime, statusTime } from '../data/engine';
 import type { ItemRow } from '../../data/sync';
 import { dayLabel } from './days';
 import type { useSplit } from '../split';
 import type { Day } from '../TaskGroup';
 import { taskDay } from '../../../../../shared/tasks/taskDays';
+import { groupOrder } from '../../../../../shared/tasks/taskGroups';
 
 // Rows keep the order they were dragged into; the rest follow by due time.
 const ranked = (rs: ItemRow[]) =>
@@ -16,15 +17,19 @@ const partOf = (r: ItemRow) => {
   return h < 12 ? 1 : h < 17 ? 2 : 3;
 };
 
-// Today holds what is due before midnight, later tasks follow by day, then Later, then No date for undated tasks.
+// Today holds what is due before midnight, then one group per source for undated tasks the hub added from a thread
+// (shared/tasks/taskGroups.ts), later tasks by day, then Later, then No date for the other undated tasks.
 export function dayGroups(s: ReturnType<typeof useSplit>, now: number, dragging: boolean) {
   const startOfDay = new Date(now).setHours(0, 0, 0, 0);
   const days: Day[] = [{ key: 'today', label: 'Today', day: startOfDay, rows: [] }];
   const nodate: Day = { key: 'nodate', label: 'No date', day: null, rows: [] };
+  const sources = new Map<string, ItemRow[]>();
   for (const r of [...s.today, ...s.later]) {
     const at = atTime(r.at);
     const g = taskDay(at, now);
-    if (g === 'nodate') {
+    const source = r.group_name?.trim();
+    if (g === 'nodate' && source) sources.set(source, [...(sources.get(source) ?? []), r]);
+    else if (g === 'nodate') {
       nodate.rows.push(r);
       continue;
     }
@@ -45,6 +50,13 @@ export function dayGroups(s: ReturnType<typeof useSplit>, now: number, dragging:
   const tomorrow = new Date(now).setHours(24, 0, 0, 0);
   if (dragging && !days.some((d) => d.day === tomorrow))
     days.splice(1, 0, { key: String(tomorrow), label: 'Tomorrow', day: tomorrow, rows: [] });
+  const bySource = groupOrder([...sources.keys()]).map((name) => ({
+    key: `src:${name}`,
+    label: name,
+    day: null,
+    rows: (sources.get(name) ?? []).sort((a, b) => statusTime(b) - statusTime(a)),
+  }));
+  days.splice(1, 0, ...bySource);
   days.push(nodate);
   return { days, dueToday: days[0].rows, nodate: nodate.rows, startOfDay };
 }

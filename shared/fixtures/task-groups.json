@@ -1,0 +1,13 @@
+[
+  { "name": "overdue task is Today", "endOfToday": 1796601600000, "task": { "status": "open", "at": 1796428800000 }, "expected": "Today" },
+  { "name": "task due later today is Today", "endOfToday": 1796601600000, "task": { "status": "open", "at": 1796590000000 }, "expected": "Today" },
+  { "name": "task due tomorrow is Later", "endOfToday": 1796601600000, "task": { "status": "open", "at": 1796601600000 }, "expected": "Later" },
+  { "name": "undated Slack thread sits in its channel", "endOfToday": 1796601600000, "task": { "status": "open", "at": null, "group_name": "#support" }, "expected": "#support" },
+  { "name": "undated DM sits in Direct messages", "endOfToday": 1796601600000, "task": { "status": "open", "at": null, "group_name": "Direct messages" }, "expected": "Direct messages" },
+  { "name": "dated thread task follows its date", "endOfToday": 1796601600000, "task": { "status": "open", "at": 1796500000000, "group_name": "Mail" }, "expected": "Today" },
+  { "name": "undated task without a source is No date", "endOfToday": 1796601600000, "task": { "status": "open", "at": null, "group_name": null }, "expected": "No date" },
+  { "name": "blank source is No date", "endOfToday": 1796601600000, "task": { "status": "open", "at": null, "group_name": " " }, "expected": "No date" },
+  { "name": "done task is Done", "endOfToday": 1796601600000, "task": { "status": "done", "at": null, "group_name": "Mail" }, "expected": "Done" },
+  { "name": "dismissed task is not listed", "endOfToday": 1796601600000, "task": { "status": "dismissed", "at": null, "group_name": "Mail" }, "expected": null },
+  { "name": "group order", "groups": ["Done", "Mail", "Later", "#support", "No date", "Direct messages", "Today", "#general"], "expected": ["Today", "#general", "#support", "Direct messages", "Mail", "Later", "No date", "Done"] }
+]

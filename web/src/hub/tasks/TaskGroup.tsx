@@ -1,7 +1,8 @@
-import { Fragment } from 'react';
+import { Fragment, useState } from 'react';
 import type { ItemRow } from '../data/sync';
 import type { Drag } from '../gestures/drag';
-import { sectionCount, SectionHeader } from '../../ui';
+import { Button, sectionCount, SectionHeader } from '../../ui';
+import { SOURCE_MORE } from '../../../../shared/tasks/taskGroups';
 import { TaskRow } from './Task';
 import { shownTitle } from '../../../../shared/util';
 
@@ -64,16 +65,24 @@ export function DayGroup({
   action,
   ...list
 }: Omit<ListProps, 'rows' | 'sectionKey' | 'droppable' | 'inDay'> & { d: Day; action?: React.ReactNode }) {
+  const [all, setAll] = useState(false);
   if (!d.rows.length && !list.drag) return null;
   const droppable = d.day != null || d.key === 'nodate';
+  const cut = d.key.startsWith('src:') && !all && d.rows.length > SOURCE_MORE;
+  const rows = cut ? d.rows.slice(0, SOURCE_MORE) : d.rows;
   return (
     <section
       id={`tasks-${d.key}`}
       data-day={d.key}
       className={list.drag?.over?.section === d.key && droppable ? 'as-target' : undefined}
     >
-      <SectionHeader label={d.label} count={sectionCount(d.rows.length)} meta={action} />
-      <TaskList {...list} rows={d.rows} sectionKey={d.key} droppable={droppable} inDay={d.day != null} />
+      <SectionHeader label={d.label} count={cut ? d.rows.length : sectionCount(d.rows.length)} meta={action} />
+      <TaskList {...list} rows={rows} sectionKey={d.key} droppable={droppable} inDay={d.day != null} />
+      {cut && (
+        <Button variant="ghost" small onClick={() => setAll(true)}>
+          {`${d.rows.length - SOURCE_MORE} more`}
+        </Button>
+      )}
     </section>
   );
 }

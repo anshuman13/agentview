@@ -2,6 +2,7 @@ package no.pradhan.agentview.nativeapp.codex
 
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -19,6 +20,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
+import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 import no.pradhan.agentview.nativeapp.app.BarEvent
 import no.pradhan.agentview.nativeapp.app.BarState
@@ -184,6 +186,8 @@ import no.pradhan.agentview.nativeapp.codex.sheets.remindLabel
 import no.pradhan.agentview.nativeapp.codex.sheets.repeatLabel
 import no.pradhan.agentview.nativeapp.codex.tasks.Session
 import no.pradhan.agentview.nativeapp.codex.tasks.cadenceLine
+import no.pradhan.agentview.nativeapp.codex.tasks.groupOrder
+import no.pradhan.agentview.nativeapp.codex.tasks.taskGroup
 import no.pradhan.agentview.nativeapp.codex.tasks.cadenceOf
 import no.pradhan.agentview.nativeapp.codex.tasks.linkDomain
 import no.pradhan.agentview.nativeapp.codex.tasks.linkPath
@@ -781,6 +785,25 @@ class SharedCasesTest {
                 ),
                 listOf(got.title, got.status, got.tasks, got.round, got.open, got.found)
             )
+        }
+    }
+
+    @Test fun taskGroupCases() {
+        for (c in cases("task-groups")) {
+            val task = c["task"]?.jsonObject
+            val got: Any? = if (task != null) {
+                taskGroup(
+                    task.nullable("status")?.jsonPrimitive?.contentOrNull,
+                    task.nullable("at")?.jsonPrimitive?.longOrNull,
+                    task.nullable("group_name")?.jsonPrimitive?.contentOrNull,
+                    c.getValue("endOfToday").jsonPrimitive.long
+                )
+            } else {
+                groupOrder(c.getValue("groups").jsonArray.map { it.jsonPrimitive.content })
+            }
+            val e = c.getValue("expected")
+            val want: Any? = if (e is JsonArray) e.map { it.jsonPrimitive.content } else e.jsonPrimitive.contentOrNull
+            assertEquals(c.str("name"), want, got)
         }
     }
 
