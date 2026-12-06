@@ -149,6 +149,19 @@ passes 3 s. `bun run e2e` is bound by `layout.e2e.ts`, a screenshot and contrast
 - Reproduce: `cd server && bun test src/session/hooks.test.ts 2>&1 | grep -c 'failed to launch'` gave 2, now 0.
 - Fix: done as above.
 
+### TEST-07: the Changes view keeps the last chat's git status when the status request throws
+
+- Status: `fixed`: `refresh()` in `web/src/workspace/changes/gitStatus.tsx` now clears the status and shows the error
+  when the request throws, as it already did for a non-2xx answer. Found while reading the `noEmptyBlockStatements`
+  baseline (TEST-04).
+- Harm: `wrong result`: switching chats while the server is unreachable (or a fetch that fails) left the previous
+  chat's changed files and badge count on screen with no error.
+- Frozen: no.
+- Where: the empty `catch {}` at the end of `refresh()`.
+- Reproduce: `cd web && bun test src/workspace/changes/gitStatus.test.ts` failed before the fix (status still held
+  one file).
+- Fix: done as above.
+
 ## Rules with no test
 
 | Rule (source) | Test or guard | Gap |

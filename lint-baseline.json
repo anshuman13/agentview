@@ -805,7 +805,6 @@
  "suspicious/noEmptyBlockStatements web/src/ui/Overlays.test.tsx": 8,
  "suspicious/noEmptyBlockStatements web/src/ui/util.tsx": 1,
  "suspicious/noEmptyBlockStatements web/src/workspace/changes/Committed.tsx": 1,
- "suspicious/noEmptyBlockStatements web/src/workspace/changes/gitStatus.tsx": 1,
  "suspicious/noEmptyBlockStatements web/src/workspace/files/FileSwitcher.tsx": 1,
  "suspicious/noEmptyBlockStatements web/src/workspace/terminal/Terminal.tsx": 1,
  "suspicious/noEmptyBlockStatements web/src/workspace/terminal/TermPane.tsx": 1,
