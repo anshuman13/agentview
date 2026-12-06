@@ -47,9 +47,9 @@ describe('start_build', () => {
   it('takes a spec relative to the folder or absolute', async () => {
     const lines: string[] = [];
     const host = ctx(async (_, line) => (lines.push(line), 'n'));
-    await callTool('start_build', { spec: '/p/.claude/specs/x.md', folder: '/p' }, host);
+    await callTool('start_build', { spec: '/p/.agentview/specs/x.md', folder: '/p' }, host);
     await callTool('start_build', { spec: 'notes.txt' }, host);
-    expect(lines).toEqual(['/build .claude/specs/x.md']);
+    expect(lines).toEqual(['/build .agentview/specs/x.md']);
   });
   it('says so when the build was not started', async () => {
     expect(

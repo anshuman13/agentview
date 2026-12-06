@@ -33,6 +33,23 @@ test('a failed spec turn with no spec waits for you', async () => {
   expect(run.why).toBe('The last turn failed');
 });
 
+test('the spec turn takes the newest spec in .agentview/specs, then in .claude/specs', async () => {
+  const { mkdtemp, mkdir, writeFile } = await import('node:fs/promises');
+  const dir = await mkdtemp('/tmp/build-spec-');
+  const { loop, run, s } = fake(null);
+  s.cwd = dir;
+  Object.assign(run, { phase: 'spec', startedAt: Date.now() - 5000, auto: false });
+  await mkdir(`${dir}/.claude/specs`, { recursive: true });
+  await writeFile(`${dir}/.claude/specs/old.md`, '- [ ] One\n');
+  await loop.record('progress', false);
+  expect(run.spec).toBe('.claude/specs/old.md');
+  Object.assign(run, { phase: 'spec', state: 'running', spec: undefined });
+  await mkdir(`${dir}/.agentview/specs`, { recursive: true });
+  await writeFile(`${dir}/.agentview/specs/new.md`, '- [ ] One\n');
+  await loop.record('progress', false);
+  expect(run.spec).toBe('.agentview/specs/new.md');
+});
+
 describe('build at the 5-hour limit', () => {
   test('pauses until a minute after the reset, then resumes', async () => {
     vi.useFakeTimers({ now: T0 });
