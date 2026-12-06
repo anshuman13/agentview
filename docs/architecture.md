@@ -149,6 +149,27 @@ longer reach the app, and `generateTokens` regenerates `Tokens.kt` from that fil
   declared in two of `server/src`, `web/src` and `assistant/src` (`custom/duplicateType`): such a type goes in `shared/`.
   `bun run hooks` installs the same format and
   lint check as a git pre-commit hook, plus a commit-msg hook for the subject rule. The rules for agents are in `AGENTS.md`.
+- Patterns: one way each. Older code that differs is in the lint baseline or not yet moved; new code uses these.
+  - Store (web): shared client state is a `createStore` (`web/src/ui/hooks/createStore.ts`).
+  - Loading (web): a component loads server data with `useLoad` (`web/src/app/useLoad.ts`) or a store, not an ad hoc
+    `useEffect(() => fetchX().then(...))`.
+  - API calls (web): only the feature API files and `codex/data/` call `fetchJson`/`postJson` (`web/src/app/api.ts`).
+  - Validation: a route that takes a body passes a zod schema to `entry()` (`server/src/http/routeTypes.ts`), or
+    `objectBody` when its handler checks the fields; `Ctx.body` is `unknown`, so `tsc` rejects an unchecked read, and a
+    bad body is a 400. `/api/cmd` checks the type against every `ClientMessage` type.
+  - Errors: a route throws `BadRequest`/`NotFound` (`shared/node/http.ts`) or returns `failed(status, message)` for
+    other statuses; the dispatcher logs every 500. An empty
+    block needs a comment saying why (`noEmptyBlockStatements`).
+  - Logging (server): `log(area, message, err?)` from `server/src/log.ts`; `noConsole` covers server and hub source.
+  - Config: env variables are read in `server/src/config.ts` (`noProcessEnv` elsewhere, old reads baselined).
+  - State folder: `STATE_DIR` from `server/src/config.ts`.
+  - Time: epoch milliseconds, `now` as a parameter; `MIN`, `HOUR`, `DAY`, `WEEK`, `dayStart` from `shared/time.ts`.
+  - Ids: `newId`, `shortId`, `hashId` from `shared/node/ids.ts`.
+  - Persistence: state files are written with `writeJson`/`writeJsonSync`/`jsonFile` (`shared/node/json.ts`, temp
+    file and rename) and read back through a parse that drops bad rows (`parseSaved` in `host/restore.ts`, `Runs`).
+  - Storage (web): `localStorage` only through `stored`/`save`/`readFlag`/`saveFlag` in `web/src/ui/util.tsx`.
+  - Node helpers the server and hub share live in `shared/node/` (not type-checked by web); `plural`, `sleep`,
+    `errText` in `shared/util.ts`.
 - No abstraction with one caller, no generic frameworks, no new dependency for something a few lines do.
 - Size is a hint, not a rule: aim for functions under about 50 lines, components under about 80 and files under about
   350. A file or function that does one coherent thing (a switch over message types, a route table) may stay longer.
