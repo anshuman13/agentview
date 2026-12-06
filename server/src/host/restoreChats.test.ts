@@ -21,6 +21,7 @@ const real = {
 };
 afterAll(() => {
   for (const [name, mod] of Object.entries(real)) vi.mock(name, () => mod);
+  live.clear();
 });
 vi.mock('node:fs/promises', () => ({
   readFile: async () => JSON.stringify(mocks.saved),
