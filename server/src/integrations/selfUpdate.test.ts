@@ -40,6 +40,12 @@ describe('needsRestart', () => {
     expect(needsRestart(['server/src/x.ts'])).toBe(true);
     expect(needsRestart(['web/src/x.tsx'])).toBe(true);
   });
+
+  it('restarts for the start script the menu bar app runs', () => {
+    expect(needsRestart(['scripts/serve.sh'])).toBe(true);
+    expect(needsRestart(['serve.sh'])).toBe(true);
+    expect(needsRestart(['scripts/lint.ts'])).toBe(false);
+  });
 });
 
 describe('appStale', () => {
