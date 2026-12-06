@@ -1,0 +1,226 @@
+{
+  "chat/cards/Memory.tsx": {
+    "hub": 5,
+    "sessions": 1
+  },
+  "chat/cards/memoryLogic.ts": {
+    "hub": 3
+  },
+  "chat/cards/MemoryPick.test.tsx": {
+    "hub": 2
+  },
+  "chat/Chat.tsx": {
+    "workspace": 1
+  },
+  "chat/chatActions.ts": {
+    "hub": 1
+  },
+  "chat/chatApi.ts": {
+    "workspace": 2
+  },
+  "chat/composer/AddFolder.tsx": {
+    "sessions": 1
+  },
+  "chat/composer/composerLogic.test.ts": {
+    "hub": 2
+  },
+  "chat/composer/composerLogic.ts": {
+    "hub": 2,
+    "workspace": 1,
+    "ops": 1
+  },
+  "chat/composer/ComposerPop.tsx": {
+    "workspace": 1,
+    "sessions": 1
+  },
+  "chat/composer/SharedText.tsx": {
+    "hub": 4
+  },
+  "chat/composer/useAutocomplete.ts": {
+    "workspace": 1
+  },
+  "chat/transcript/build/BuildBar.tsx": {
+    "sessions": 1
+  },
+  "chat/transcript/build/BuildCard.tsx": {
+    "sessions": 1
+  },
+  "chat/transcript/build/TaskLines.tsx": {
+    "hub": 3
+  },
+  "chat/transcript/rows/DocCard.tsx": {
+    "workspace": 1
+  },
+  "chat/transcript/rows/StepRows.tsx": {
+    "workspace": 2,
+    "sessions": 1
+  },
+  "chat/transcript/rows/SubChatRows.tsx": {
+    "sessions": 1
+  },
+  "chat/transcript/Transcript.test.ts": {
+    "sessions": 1
+  },
+  "chat/transcript/Transcript.tsx": {
+    "sessions": 2
+  },
+  "design/guides/GuidePage.tsx": {
+    "workspace": 1
+  },
+  "design/Site.tsx": {
+    "hub": 1
+  },
+  "finance/Finance.tsx": {
+    "hub": 1
+  },
+  "finance/Stock.tsx": {
+    "hub": 1
+  },
+  "hub/AskBar.tsx": {
+    "chat": 1
+  },
+  "hub/jobs/JobParts.tsx": {
+    "ops": 2,
+    "sessions": 1
+  },
+  "hub/jobs/RunsSheet.test.tsx": {
+    "chat": 1
+  },
+  "hub/jobs/RunsSheet.tsx": {
+    "chat": 1
+  },
+  "hub/meetings/MeetingPageParts.tsx": {
+    "chat": 1
+  },
+  "hub/overview/CalendarSyncNotice.tsx": {
+    "ops": 1
+  },
+  "hub/overview/RunningChats.tsx": {
+    "sessions": 1
+  },
+  "hub/summary/Summary.tsx": {
+    "chat": 1
+  },
+  "hub/tasks/AddSheet.tsx": {
+    "chat": 1
+  },
+  "hub/tasks/editor/TaskEditor.tsx": {
+    "chat": 2
+  },
+  "hub/tasks/editor/TaskMoreMenu.tsx": {
+    "sessions": 1
+  },
+  "hub/wiki/ClaimMenu.test.tsx": {
+    "sessions": 1
+  },
+  "hub/wiki/ClaimMenu.tsx": {
+    "sessions": 1
+  },
+  "ops/Findings.tsx": {
+    "sessions": 1
+  },
+  "ops/McpDetail.tsx": {
+    "chat": 1
+  },
+  "ops/McpStatus.tsx": {
+    "chat": 2
+  },
+  "ops/PullDetail.tsx": {
+    "chat": 2
+  },
+  "ops/SetupButton.tsx": {
+    "chat": 1
+  },
+  "sessions/agents.test.ts": {
+    "chat": 1
+  },
+  "sessions/agents.ts": {
+    "chat": 1
+  },
+  "sessions/AgentsPane.tsx": {
+    "chat": 3,
+    "hub": 1
+  },
+  "sessions/AskHover.tsx": {
+    "chat": 2
+  },
+  "sessions/brief/Brief.tsx": {
+    "chat": 4,
+    "workspace": 1
+  },
+  "sessions/brief/briefLogic.test.ts": {
+    "chat": 1
+  },
+  "sessions/brief/briefLogic.ts": {
+    "chat": 1
+  },
+  "sessions/brief/BriefParts.tsx": {
+    "ops": 2,
+    "chat": 1
+  },
+  "sessions/brief/ChatDetailsMenu.tsx": {
+    "chat": 3
+  },
+  "sessions/brief/HeadState.tsx": {
+    "chat": 1
+  },
+  "sessions/brief/RailHead.tsx": {
+    "chat": 1
+  },
+  "sessions/ChatRows.tsx": {
+    "ops": 1,
+    "hub": 1,
+    "chat": 1
+  },
+  "sessions/NeedsYou.tsx": {
+    "hub": 1,
+    "ops": 1
+  },
+  "sessions/OpenChats.tsx": {
+    "chat": 1
+  },
+  "sessions/OpenChatsParts.tsx": {
+    "hub": 1
+  },
+  "sessions/pickers/folders.ts": {
+    "hub": 1
+  },
+  "sessions/runs/BuildRows.tsx": {
+    "chat": 2
+  },
+  "sessions/runs/ReviewCard.tsx": {
+    "hub": 1
+  },
+  "travel/Travel.tsx": {
+    "hub": 1
+  },
+  "ui/code/DiffFiles.tsx": {
+    "workspace": 2,
+    "styles": 1
+  },
+  "ui/code/SearchedOutput.tsx": {
+    "hub": 1
+  },
+  "workspace/changes/Changes.tsx": {
+    "ops": 1,
+    "chat": 1
+  },
+  "workspace/CodePane.tsx": {
+    "chat": 2
+  },
+  "workspace/docs/MarkdownDoc.tsx": {
+    "chat": 1
+  },
+  "workspace/docs/markdownRender.ts": {
+    "chat": 2
+  },
+  "workspace/files/copyPathLogic.ts": {
+    "chat": 1
+  },
+  "workspace/files/Explorer.tsx": {
+    "sessions": 2
+  },
+  "workspace/files/FileSwitcher.tsx": {
+    "chat": 1
+  }
+}

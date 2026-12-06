@@ -132,6 +132,8 @@ longer reach the app, and `generateTokens` regenerates `Tokens.kt` from that fil
   pure logic with its tests. Folders are features (`chat`, `sessions`, `workspace`, `ops`, `hub`), then sub-features,
   not kinds of file. A folder over 25 non-test source files splits by sub-feature, not by kind of file;
   `shared/folderSize.test.ts` fails otherwise (its allowlist holds the folders not yet split).
+- A web feature folder imports `ui/`, `styles/`, `app/` and `shared/`, not another feature; `ui/` imports no feature.
+  `web/src/importGuard.test.ts` holds today's crossings in `importGuard.baseline.json`, which only shrinks.
 - Logic that web and Android both carry (prompts, parsers, queue order, labels) changes on both sides in the same commit.
   Where a `shared/fixtures/*.json` case list exists, both test suites run it; add a case there when you change that logic.
 - UI comes from the design system ([design-system.md](design-system.md)): web features import components only from
