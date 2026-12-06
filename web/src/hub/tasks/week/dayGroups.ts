@@ -28,8 +28,11 @@ export function dayGroups(s: ReturnType<typeof useSplit>, now: number, dragging:
     const at = atTime(r.at);
     const g = taskDay(at, now);
     const source = r.group_name?.trim();
-    if (g === 'nodate' && source) sources.set(source, [...(sources.get(source) ?? []), r]);
-    else if (g === 'nodate') {
+    if (g === 'nodate' && source) {
+      sources.set(source, [...(sources.get(source) ?? []), r]);
+      continue;
+    }
+    if (g === 'nodate') {
       nodate.rows.push(r);
       continue;
     }

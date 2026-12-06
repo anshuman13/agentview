@@ -19,3 +19,11 @@ it('puts undated tasks in No date and leaves them out of the Today badge', () =>
   expect(nodate.map((r) => r.id)).toEqual(undated.map((r) => r.id));
   expect(todayDone(done, [...dueToday, ...nodate], [])).toBe('13 of 14 done');
 });
+
+it('puts an undated thread task in its source group only', () => {
+  const ask = { ...row('a', null), group_name: '#general' } as ItemRow;
+  const s = { today: [ask], later: [], overdue: [], doneToday: [] } as never;
+  const { days } = dayGroups(s, now, false);
+  expect(days.map((d) => d.key)).toEqual(['today', 'src:#general', 'nodate']);
+  expect(days.flatMap((d) => d.rows.map((r) => r.id))).toEqual(['a']);
+});

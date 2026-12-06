@@ -271,7 +271,7 @@ test('Explorer rows are 22px, the icon sits 6px before the name and test files n
 });
 
 // Settings and MCP each put the title and row labels on one left edge. Usage puts its title and content on
-// Travel's and Finance's edge (--list-pad), and its axis names the month.
+// Travel's and Finance's edge (--list-pad), and its date axis names the first and last day.
 test('Settings and MCP keep one edge each, Usage the page edge', async ({ page }) => {
   const left = async (l: Locator) => Math.round((await l.first().boundingBox())?.x);
   await screens.travel(page);
@@ -279,7 +279,7 @@ test('Settings and MCP keep one edge each, Usage the page edge', async ({ page }
   await screens.usage(page);
   expect(await left(page.locator('.page .ph-title'))).toBe(pageEdge);
   expect(await left(page.locator('.usage-pick'))).toBe(pageEdge);
-  await expect(page.locator('.usage-axis').first()).toHaveText(/\d+ [A-Z][a-z]{2}.*\d+ [A-Z][a-z]{2}/);
+  await expect(page.locator('.page .chart-axis.x > span')).toHaveText([/[A-Z][a-z]{2}.*\d{4}/, /[A-Z][a-z]{2}.*\d{4}/]);
   await screens.settings(page);
   expect(await left(page.locator('.sr-label'))).toBe(await left(page.locator('.page .ph-title')));
   await screens.mcp(page);
