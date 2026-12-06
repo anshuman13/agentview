@@ -84,7 +84,7 @@ button.as-check:hover { color: var(--accent-text); }
 .as-mirror { position: absolute; inset: 0 0 auto 0; pointer-events: none; color: transparent; }
 .as-mirror mark { color: transparent; background: var(--accent-soft); border-radius: var(--r-control); outline: var(--space-2) solid var(--accent-soft); }
 
-.as-snack { position: fixed; left: 50%; bottom: var(--toast-offset); transform: translateX(-50%); z-index: calc(var(--z-sheet) + 1); display: flex; align-items: center; gap: var(--space-16); padding: var(--space-8) var(--space-8) var(--space-8) var(--space-16); width: max-content; max-width: calc(100% - calc(var(--space-16) * 2)); border-radius: var(--r-dialog); background: var(--fg); color: var(--surf-bg); font-size: var(--text-body); box-shadow: var(--shadow-md); animation: as-up var(--t-quick) var(--curve); }
+.as-snack { position: fixed; right: var(--space-16); bottom: var(--toast-offset); z-index: calc(var(--z-sheet) + 1); display: flex; align-items: center; gap: var(--space-16); padding: var(--space-8) var(--space-8) var(--space-8) var(--space-16); width: max-content; max-width: calc(100% - calc(var(--space-16) * 2)); border: 1px solid var(--border); border-radius: var(--r-menu); background: var(--surf-overlay); color: var(--fg); font-size: var(--text-body); box-shadow: var(--shadow-md); animation: as-up var(--t-quick) var(--curve); }
 .as-snack button { border: 0; background: transparent; color: var(--accent-text); font-weight: 600; font-size: var(--text-body); padding: var(--space-4) var(--space-8); filter: brightness(0.8); }
 @keyframes as-up { from { opacity: 0; transform: translate(-50%, var(--space-8)); } }
 

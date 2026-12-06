@@ -79,7 +79,7 @@
   --avatar-sm: 20px;
   --avatar-md: 28px;
   --avatar-lg: 40px;
-  --toast-offset: 170px;
+  --toast-offset: calc(var(--h-tree) + var(--space-16));
 
   --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(255, 255, 255, 0.03);
   --shadow-md: 0 12px 28px rgba(0, 0, 0, 0.35);

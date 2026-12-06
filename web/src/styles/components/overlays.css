@@ -68,7 +68,7 @@
 
 /* Toast: on the overlay surface; the region holds placement so a new toast replaces the last in place. */
 .ui-toast-region {
-  position: fixed; left: 50%; bottom: var(--toast-offset); transform: translateX(-50%); z-index: calc(var(--z-sheet) + 1);
+  position: fixed; right: var(--space-16); bottom: var(--toast-offset); z-index: calc(var(--z-sheet) + 1);
   width: max-content; max-width: calc(100% - calc(var(--space-16) * 2)); pointer-events: none;
 }
 .ui-toast-inline { position: static; transform: none; max-width: 100%; }
