@@ -24,9 +24,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -38,14 +36,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import no.pradhan.agentview.nativeapp.app.DeepLink
-import no.pradhan.agentview.nativeapp.app.claimRoute
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.chatView
-import no.pradhan.agentview.nativeapp.chat.MemorySheet
 import no.pradhan.agentview.nativeapp.ops.turnMeter
 import no.pradhan.agentview.nativeapp.ui.AvIcon
-import no.pradhan.agentview.nativeapp.ui.Chip
 import no.pradhan.agentview.nativeapp.ui.Divider
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
@@ -65,26 +59,8 @@ internal fun TaskLines(hub: Hub, fold: FoldRow.Fold, cwd: String, live: Boolean,
     val view = hub.chatView()
     val thinking = if (live || foldOpen(view, "thinking")) fold.thought else ""
     if (taskLinesEmpty(fold, steps, thinking)) return
-    var reading by remember { mutableStateOf(false) }
-    var proposing by remember { mutableStateOf(false) }
-    var memory by remember { mutableStateOf(false) }
-    if (memory) {
-        val files by hub.store.state.select { it.session?.instructionFiles.orEmpty() }
-        MemorySheet(hub, cwd, files, fold.remembered.singleOrNull()) { memory = false }
-    }
     Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp1)) {
-        TaskChips(
-            fold, steps,
-            if (live) {
-                runningStep(
-                    fold.hidden,
-                    cwd
-                )
-            } else {
-                ""
-            },
-            reading, proposing, { reading = !reading }, { proposing = !proposing }, { memory = true }, onOpenWork
-        )
+        TaskChips(fold, steps, if (live) runningStep(fold.hidden, cwd) else "", onOpenWork)
         if (thinking.isNotEmpty()) {
             Text(
                 thinking,
@@ -95,24 +71,17 @@ internal fun TaskLines(hub: Hub, fold: FoldRow.Fold, cwd: String, live: Boolean,
                 overflow = TextOverflow.Ellipsis
             )
         }
-        if (reading) UsedClaims(hub, fold.claims)
-        if (proposing) ProposedClaims(hub, fold.proposed)
         if (steps.isNotEmpty()) StepList(fold, steps, live)
     }
 }
 
-// The task count, the claim and memory chips, and the tools link with the edit marks.
+// The task count and the tools link with the edit marks.
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TaskChips(
     fold: FoldRow.Fold,
     steps: List<StatusStep>,
     doing: String,
-    reading: Boolean,
-    proposing: Boolean,
-    onReading: () -> Unit,
-    onProposing: () -> Unit,
-    onMemory: () -> Unit,
     onOpenWork: (String) -> Unit
 ) {
     FlowRow(
@@ -122,20 +91,6 @@ private fun TaskChips(
     ) {
         if (steps.isNotEmpty()) Text(stepsLabel(steps), style = Type.footnote, color = av.fgMuted)
         if (stepsToolsDot(fold, steps)) Text("·", style = Type.footnote, color = av.fgMuted)
-        if (fold.claims.isNotEmpty()) Chip("Used ${plural(fold.claims.size, "claim")}", onReading, on = reading)
-        if (fold.proposed.isNotEmpty()) {
-            Chip(
-                "Proposed ${plural(fold.proposed.size, "claim")}",
-                onProposing,
-                on = proposing
-            )
-        }
-        if (fold.remembered.isNotEmpty()) {
-            Chip(
-                "Remembered ${plural(fold.remembered.size, "memory", "memories")}",
-                onMemory
-            )
-        }
         if (fold.work.tools > 0) {
             Row(
                 Modifier.weight(1f, fill = false).heightIn(min = Tokens.touchSm).clickable { onOpenWork(fold.id) },
@@ -168,37 +123,6 @@ private fun RowScope.ToolsLink(tools: Int, doing: String) {
         )
     }
     AvIcon("chevron-right", null, Tokens.sp5, tint = av.fgMuted)
-}
-
-// The claims the turn read; a tap opens the claim (or what replaced it).
-@Composable
-private fun UsedClaims(hub: Hub, claims: List<Claim>) {
-    val facts by hub.codex.state.select { it.facts }
-    claims.forEach { c ->
-        val used = usedClaim(facts, c)
-        val fact = used.open
-        val tap = if (fact == null) {
-            Modifier
-        } else {
-            Modifier.heightIn(
-                min = Tokens.touchSm
-            ).clickable { hub.link.value = DeepLink(codexRoute = claimRoute(fact)) }
-        }
-        Text(used.text, tap.padding(start = Tokens.sp8), style = Type.footnote, color = av.fgMuted)
-    }
-}
-
-@Composable
-private fun ProposedClaims(hub: Hub, proposed: List<Proposal>) {
-    val facts by hub.codex.state.select { it.facts }
-    proposed.forEach { p ->
-        Text(
-            proposalLine(facts, p),
-            Modifier.padding(start = Tokens.sp8),
-            style = Type.footnote,
-            color = av.fgMuted
-        )
-    }
 }
 
 // The task checklist sits in a framed list with a line between rows, as the Claude apps show a step's details.

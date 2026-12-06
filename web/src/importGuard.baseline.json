@@ -45,9 +45,6 @@
   "chat/transcript/build/BuildCard.tsx": {
     "sessions": 1
   },
-  "chat/transcript/build/TaskLines.tsx": {
-    "hub": 3
-  },
   "chat/transcript/rows/DocCard.tsx": {
     "workspace": 1
   },

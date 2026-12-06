@@ -107,7 +107,6 @@ import no.pradhan.agentview.nativeapp.chat.transcript.newMarker
 import no.pradhan.agentview.nativeapp.chat.transcript.newReplies
 import no.pradhan.agentview.nativeapp.chat.transcript.openAtNew
 import no.pradhan.agentview.nativeapp.chat.transcript.planStep
-import no.pradhan.agentview.nativeapp.chat.transcript.proposalState
 import no.pradhan.agentview.nativeapp.chat.transcript.rememberedOf
 import no.pradhan.agentview.nativeapp.chat.transcript.replyBefore
 import no.pradhan.agentview.nativeapp.chat.transcript.restorePlan
@@ -120,7 +119,6 @@ import no.pradhan.agentview.nativeapp.chat.transcript.stepLabel
 import no.pradhan.agentview.nativeapp.chat.transcript.stepTone
 import no.pradhan.agentview.nativeapp.chat.transcript.stripRound
 import no.pradhan.agentview.nativeapp.chat.transcript.turnAnswers
-import no.pradhan.agentview.nativeapp.chat.transcript.usedClaimState
 import no.pradhan.agentview.nativeapp.chat.transcript.workTitle
 import no.pradhan.agentview.nativeapp.chat.trimHeld
 import no.pradhan.agentview.nativeapp.chat.turnEnd
@@ -1476,32 +1474,6 @@ class SharedCasesTest {
         for (c in cases(
             "attach-mark"
         )) assertEquals(c.str("name"), c.str("expected"), attachMark(c.str("mime"), c.str("path")))
-    }
-
-    @Test fun proposalState() {
-        for (c in cases("proposal-state")) {
-            val fact = (c["fact"] as? JsonObject)?.let { f ->
-                Row(
-                    "facts",
-                    "f",
-                    "work",
-                    deleted = f["deleted"]?.jsonPrimitive?.booleanOrNull == true,
-                    f = mapOf("state" to f.getValue("state"))
-                )
-            }
-            assertEquals(c.str("name"), c.str("expected"), proposalState(fact))
-        }
-    }
-
-    @Test fun usedClaimState() {
-        for (c in cases("used-claim-state")) {
-            val facts = c.getValue("facts").jsonArray.map { it.jsonObject }.map { o ->
-                val f = SYNCED_FIELDS.getValue("facts").associateWith { JsonNull as JsonElement }.toMutableMap()
-                for (k in listOf("state", "superseded_by", "contested")) o[k]?.let { f[k] = it }
-                Row("facts", o.str("id"), "work", deleted = o["deleted"]?.jsonPrimitive?.booleanOrNull == true, f = f)
-            }
-            assertEquals(c.str("name"), c.str("expected"), usedClaimState(facts, c.str("id")))
-        }
     }
 
     @Test fun agentChipCounts() {

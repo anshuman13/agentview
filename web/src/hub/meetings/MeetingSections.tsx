@@ -50,6 +50,7 @@ export function MyActions({
   state: MeetingState;
   event: boolean;
 }) {
+  if (!event && !mine.length && review.length) return null;
   return (
     <section className="mt-sec">
       <SectionHeader label="My actions" count={count.total > 0 ? `${count.done} of ${count.total} done` : undefined} />

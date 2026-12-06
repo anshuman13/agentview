@@ -121,7 +121,7 @@ import { groupOrder, taskGroup, type GroupTask } from '../../shared/tasks/taskGr
 import { statusFacts, type StatusFact, type StatusInput } from '../../shared/workspace/statusLine';
 import { suggestionsOf, type Suggestion } from './hub/tasks/taskSource';
 import { foldMeetings, type FoldFacts } from '../../shared/tasks/meetingFold';
-import { foldTurns, proposalState, rememberedOf, usedClaimState, workTitle } from './chat/transcript/rows/workFold';
+import { foldTurns, rememberedOf, workTitle } from './chat/transcript/rows/workFold';
 import { memoryMark, type MemoryFile, type MemoryMark } from './chat/cards/memoryLogic';
 import { leftOutPreferences, type Preference } from '../../shared/workspace/preferences';
 import { countChat } from './app/shell/statusbar/counts';
@@ -1854,27 +1854,6 @@ describe('cases shared with the Android app', () => {
 
   for (const c of cases<{ name: string; mime: string; path: string; expected: string }>('attach-mark')) {
     it(`attachMark: ${c.name}`, () => expect(attachMark(c.mime, c.path)).toBe(c.expected));
-  }
-
-  for (const c of cases<{ name: string; fact: { state: string | null; deleted?: boolean } | null; expected: string }>(
-    'proposal-state',
-  )) {
-    it(`proposalState: ${c.name}`, () => expect(proposalState(c.fact ?? undefined)).toBe(c.expected));
-  }
-
-  for (const c of cases<{
-    name: string;
-    facts: { id: string; deleted?: boolean; state?: string; superseded_by?: string; contested?: string }[];
-    id: string;
-    expected: string;
-  }>('used-claim-state')) {
-    it(`usedClaimState: ${c.name}`, () =>
-      expect(
-        usedClaimState(
-          c.facts.map((f) => ({ ...f, profile: 'work' })),
-          c.id,
-        ),
-      ).toBe(c.expected));
   }
 
   const menu = JSON.parse(readFileSync(new URL('../../shared/fixtures/chat-menu.json', import.meta.url), 'utf8'));
