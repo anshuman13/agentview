@@ -75,8 +75,11 @@ it does.
 
 ### SEC-04: every NetBird peer this Mac can see gets full control, with no per-device allow list
 
-- Status: `suspicion`. The code path is read end to end; whether anyone other than the owner's own devices is listed
-  depends on the NetBird account's access rules, which were not inspected (they are outside the repo and private).
+- Status: `fixed 7b1517d0c` (the fix narrows access; whether the network is shared stays unchecked). The code path is
+  read end to end; whether anyone other than the owner's own devices is listed depends on the NetBird account's access
+  rules, which were not inspected (they are outside the repo and private). `~/.agentview/peers.json`, a list of
+  NetBird names read on every request by the server and the hub, now limits non-loopback peers to those names
+  (missing: today's behaviour; not a list: only this Mac). `shared/node/access.test.ts` failed first.
 - Harm: `data loss`. A peer can open terminals, start agents in any workspace repo, read every chat and the whole hub
   database (tasks, meetings, wiki, mail and Slack summaries) through `/changes`.
 - Frozen: no.
