@@ -118,7 +118,18 @@ fn assistant_query(store: State<Store>, sql: String, params: Vec<Value>) -> Resu
 }
 
 pub fn run() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    // A second copy (`open -n`, the binary run directly, a bundle elsewhere) would open the same assistant.db with its
+    // own Store and share the sync cursor; it raises the first window and exits instead. Registered before any other.
+    #[cfg(desktop)]
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _, _| {
+        if let Some(window) = app.get_webview_window("main") {
+            let _ = window.unminimize();
+            let _ = window.show();
+            let _ = window.set_focus();
+        }
+    }));
+    builder
         .manage(Store::new())
         .invoke_handler(tauri::generate_handler![
             assistant_open,
