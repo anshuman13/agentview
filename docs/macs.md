@@ -65,6 +65,9 @@ address field is left.
 The desktop window app bundles the web UI and calls the chosen Mac (the server accepts the origins
 `http://tauri.localhost` and `tauri://localhost` only from this Mac and NetBird peers); the web UI shows an offline state
 with Retry and the Mac list when that Mac cannot be reached.
+An address typed into the Macs popover must be a NetBird name (`name.netbird.cloud`) or `localhost`: the content
+security policy cannot name an IP range, so IP addresses are refused with "Use your Mac's NetBird name, like
+name.netbird.cloud." The phone app is native and still takes NetBird IPs.
 The desktop window app registers ⇧⌘Space system-wide: it raises the window and focuses the composer. The key is the
 constant `QUICK_ENTRY_KEY` in `app/src-tauri/src/lib.rs`, picked to avoid the macOS Input Sources key Ctrl+Option+Space.
 A Mac cannot reach its own NetBird address, so the Mac you are viewing from is marked "you are here" and opens on

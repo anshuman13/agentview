@@ -27,3 +27,7 @@ dialog does not come back.
 
 **Working files in `.agentview/`.** Specs, sketches and plans that agents write live in `.agentview/` (git-ignored), not in
 `.claude/`, which keeps only agents, skills, workflows and settings. Older `.claude/specs` and `.claude/sketches` stay readable.
+
+**CSP allows inline styles.** `style-src` keeps `'unsafe-inline'` because React style props, CodeMirror, mermaid and xterm set inline styles and a nonce cannot cover style attributes; scripts stay `'self'` only.
+
+**CSP names Mac hosts, not IPs.** `connect-src` lists `localhost` and `*.netbird.cloud` on any port instead of `http: ws:`, so the page cannot call arbitrary hosts; a host source cannot name the NetBird IP range, so the address field refuses IPs. The desktop variant also lists the Mac hosts in `img-src`, since images load from the chosen Mac.

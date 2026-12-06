@@ -269,6 +269,14 @@ server (:7777 and the :5173 redirect) and the hub (:7790) listen only on `127.0.
 addresses (`listenOn`); when NetBird is down at start they listen on loopback and add its addresses within a minute of
 it coming up.
 
+The web page and the desktop window run under a content security policy (CSP) from one source, `csp(target)` in
+`web/csp.ts`: scripts only from the app itself (no inline script; the theme boot script is `web/public/theme.js`),
+inline styles allowed, and `connect-src` limited to the same origin, `localhost` and `*.netbird.cloud` on any port
+(the desktop variant adds the `ws:` forms, Tauri IPC and Mac hosts for images). The build adds the web variant as a
+meta tag (`cspMeta()` in `web/vite.config.ts`, skipped for the desktop build and the dev server); `tauri.conf.json`
+holds the desktop variant, and `web/csp.test.ts` fails if the two drift. The e2e fixture fails any test whose page
+reports a CSP violation or a "Refused to" console message.
+
 ## Setup for a new user
 
 Nothing is specific to one person or company until `~/.agentview/settings.json` says so. The server creates it on the first
