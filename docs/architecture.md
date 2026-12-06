@@ -105,8 +105,8 @@ on cropped text, list rows off their row token, overlapping siblings, a control 
 and low text contrast in light and dark; `design.e2e.ts` checks fixed measurements (row heights, shared edges, keyboard
 moves). Neither takes screenshots. `bun run e2e` starts the stub server (`web/e2e/stub.ts`, :7788, standing in for the API
 server and the hub) and a Vite build (`node_modules/.e2e-dist`, about 10s, reused while `web/src`, `shared/` and the build
-inputs are unchanged) previewed on :5199 proxying `/api` to it, then runs the tests with one worker per core, in about
-20 seconds. Nothing reaches :7777 or the hub. `E2E_PORT` and `STUB_PORT` move the ports.
+inputs are unchanged) previewed on :5199 proxying `/api` to it, then runs the tests with one worker per two cores, in 20
+to 60 seconds depending on the Mac. Nothing reaches :7777 or the hub. `E2E_PORT` and `STUB_PORT` move the ports.
 
 Tests use `bun:test`. Helpers for what its `vi` lacks (`setSystemTime`, `stubGlobal`, `stubEnv`, `waitFor`,
 `advanceTimersByTimeAsync`) are in `testing.ts`. `vi.mock` is not hoisted: mock first, then `await import` the module

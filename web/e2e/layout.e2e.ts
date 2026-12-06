@@ -197,11 +197,13 @@ for (const size of [sizes[0]]) {
 test.describe('fixed cases at 1440x900', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
   test('Home lines up with Tasks', async ({ page }) => {
-    const left = async (list: string) => {
-      await codexList(page, list);
-      return (await page.locator('.codex-head [role="heading"]').first().boundingBox())?.x;
-    };
-    expect(await left('today')).toBe(await left('Tasks'));
+    const heading = page.locator('.codex-head [role="heading"]').first();
+    await codexList(page, 'today');
+    const home = (await heading.boundingBox())?.x;
+    await codexList(page, 'Tasks');
+    await expect(heading).toHaveText('Tasks');
+    // Polled: the head moves a few pixels while the list's styles load.
+    await expect.poll(async () => (await heading.boundingBox())?.x).toBe(home);
   });
   test('Holdings show Weight in a 612px pane', async ({ page }) => {
     await screens.finance(page);
