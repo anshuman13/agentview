@@ -157,25 +157,37 @@ export function verifyLimit(a: Account, check: (a: Account) => Promise<LiveUsage
   return run;
 }
 
-// Extra usage is never used: a rate limit event that reports it counts as hitting the limit, until the window resets.
-export function overageUntil(
-  m: { type: string; rate_limit_info?: { isUsingOverage?: boolean; overageInUse?: boolean; resetsAt?: number } },
-  now = Date.now(),
-) {
+type RateLimitMessage = {
+  type: string;
+  rate_limit_info?: { status?: string; isUsingOverage?: boolean; overageInUse?: boolean; resetsAt?: number };
+};
+
+const usingOverage = (m: RateLimitMessage) => !!(m.rate_limit_info?.isUsingOverage || m.rate_limit_info?.overageInUse);
+
+// A refused request (session, weekly or model limit) counts as hitting the limit until the window resets. Extra usage
+// is never used, so an event that reports it counts too.
+export function limitEventUntil(m: RateLimitMessage, now = Date.now()) {
   const r = m.type === 'rate_limit_event' ? m.rate_limit_info : undefined;
-  if (!r?.isUsingOverage && !r?.overageInUse) return null;
+  if (!r || (r.status !== 'rejected' && !usingOverage(m))) return null;
   return r.resetsAt ? r.resetsAt * 1000 : now + 5 * 3600_000;
 }
+
+// The note a chat shows when a rate limit event stops it.
+export const limitEventText = (m: RateLimitMessage, label: string) =>
+  usingOverage(m)
+    ? `Stopped before using extra usage on the ${label} account`
+    : `The ${label} account hit its usage limit`;
 
 export function guardLimit(a: Account) {
   if (isLimited(a)) throw new Error('The Claude account is at its usage limit');
 }
 
-export function stopOnOverage(a: Account, m: Parameters<typeof overageUntil>[0]) {
-  const until = overageUntil(m);
+// Marks the account and stops the run on a refused request or extra usage. The name predates plain limits; a frozen caller keeps it.
+export function stopOnOverage(a: Account, m: RateLimitMessage) {
+  const until = limitEventUntil(m);
   if (!until) return;
   markLimited(a, until);
-  throw new Error('Stopped before using extra usage');
+  throw new Error(usingOverage(m) ? 'Stopped before using extra usage' : 'The Claude account is at its usage limit');
 }
 
 // The account to switch to when this one hits its limit: the next one after it with usage left, skipping hand-picked ones.

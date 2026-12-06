@@ -27,7 +27,15 @@ import { mcpFrom } from './mcp/mcp.js';
 import { loadOpenRouter, openRouterModels, openRouterValue } from './openrouter.js';
 import { McpControl } from './mcp/mcpControl.js';
 import { loadContextUsage, loadMeta, loadUsage } from './stream/queryInfo.js';
-import { configDir, loggedInAccounts, markLimited, otherAccount, overageUntil, reopenAccount } from './accounts.js';
+import {
+  configDir,
+  limitEventText,
+  limitEventUntil,
+  loggedInAccounts,
+  markLimited,
+  otherAccount,
+  reopenAccount,
+} from './accounts.js';
 import { claudeRules } from './unattended.js';
 import { loadSettings, unattendedLimits } from '../../settings.js';
 import { ToolHooks } from './mcp/toolHooks.js';
@@ -514,13 +522,12 @@ export class ClaudeDriver implements AgentDriver {
   }
 
   private onRateLimit(msg: Extract<SDKMessage, { type: 'rate_limit_event' }>) {
-    const until = overageUntil(msg);
+    const until = limitEventUntil(msg);
     if (!until) return;
     // An idle chat moves to the other account at once; the new CLI must not be interrupted.
     const q = this.q;
     const running = this.host.state.session.running;
-    if (this.host.limit(until) && running)
-      this.host.system(`Stopped before using extra usage on the ${ACCOUNT_LABEL[this.account]} account`);
+    if (this.host.limit(until) && running) this.host.system(limitEventText(msg, ACCOUNT_LABEL[this.account]));
     if (this.q === q) this.interrupt().catch(() => undefined);
   }
 

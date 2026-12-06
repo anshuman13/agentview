@@ -16,9 +16,10 @@ const {
   loggedInAccounts,
   markLimited,
   otherAccount,
-  overageUntil,
+  limitEventUntil,
   rememberAccount,
   reopenAccount,
+  stopOnOverage,
   verifyLimit,
 } = await import('./accounts.js');
 
@@ -68,14 +69,28 @@ describe('accounts', () => {
   });
 
   it('counts extra usage as hitting the limit', () => {
-    expect(overageUntil({ type: 'rate_limit_event', rate_limit_info: { isUsingOverage: false } })).toBe(null);
-    expect(overageUntil({ type: 'assistant' })).toBe(null);
+    expect(limitEventUntil({ type: 'rate_limit_event', rate_limit_info: { isUsingOverage: false } })).toBe(null);
+    expect(limitEventUntil({ type: 'assistant' })).toBe(null);
     expect(
-      overageUntil({ type: 'rate_limit_event', rate_limit_info: { isUsingOverage: true, resetsAt: 1_900_000_000 } }),
+      limitEventUntil({ type: 'rate_limit_event', rate_limit_info: { isUsingOverage: true, resetsAt: 1_900_000_000 } }),
     ).toBe(1_900_000_000_000);
-    expect(overageUntil({ type: 'rate_limit_event', rate_limit_info: { overageInUse: true } }, 1000)).toBe(
+    expect(limitEventUntil({ type: 'rate_limit_event', rate_limit_info: { overageInUse: true } }, 1000)).toBe(
       1000 + 5 * 3600_000,
     );
+  });
+
+  it('counts a refused request as hitting the limit, weekly and model limits too', () => {
+    expect(
+      limitEventUntil({
+        type: 'rate_limit_event',
+        rate_limit_info: { status: 'rejected', resetsAt: 1_900_000_000 },
+      }),
+    ).toBe(1_900_000_000_000);
+    expect(limitEventUntil({ type: 'rate_limit_event', rate_limit_info: { status: 'allowed_warning' } })).toBe(null);
+    expect(() =>
+      stopOnOverage('alt', { type: 'rate_limit_event', rate_limit_info: { status: 'rejected', resetsAt: 10 } }),
+    ).toThrow('The Claude account is at its usage limit');
+    expect(isLimited('alt', 9000)).toBe(true);
   });
 
   it('keeps limits another process wrote', () => {
