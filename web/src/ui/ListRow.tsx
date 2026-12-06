@@ -136,7 +136,12 @@ export function ListRow({
       >
         <span className="lr-label">{label}</span>
       </Tooltip>
-      {description != null && description !== false && <span className="lr-desc">{description}</span>}
+      {description != null && description !== false && (
+        // A row with its own tip (a file's full path) shows it from a cut description too.
+        <Tooltip text={tip} whenTruncated describe={false}>
+          <span className="lr-desc">{description}</span>
+        </Tooltip>
+      )}
       {(trailing != null || acts != null) && (
         <span className="lr-trail">
           {trailing != null && <span className="lr-rest">{trailing}</span>}

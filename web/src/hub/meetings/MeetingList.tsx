@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { useCodex } from '../data';
 import { rowKey } from '../data/sync';
-import { Button, EmptyState, FilterChip, RowList, SectionHeader, TokenField } from '../../ui';
+import { Button, EmptyState, FilterChip, RowList, sectionCount, SectionHeader, TokenField } from '../../ui';
 import { ShowMore } from '../../ui/hooks/useWindow';
 import { setView, takeWeekReturn, useSpotBack, useView } from '../view';
 import { Decisions } from './Decisions';
@@ -40,7 +40,7 @@ export function MeetingsList({ onMenu }: { onMenu: () => void }) {
   const { topics, active, fresh, addTopic, removeTopic, toggleTopic } = useMeetingTopics(mine, myFacts);
   const { chips, setFilters, toggleChip } = useMeetingChips();
   const now = useMinute();
-  const { said, groups, total, shown, more, visible } = useMeetingResults(mine, query, chips, active, now);
+  const { said, groups, total, shown, more, visible, counts } = useMeetingResults(mine, query, chips, active, now);
   const trackTopic = () => {
     if (topicBar && !active.length) return setTopicBar(false);
     setTopicBar(true);
@@ -99,7 +99,7 @@ export function MeetingsList({ onMenu }: { onMenu: () => void }) {
               {!query && !chips.length && <ComingDays meetings={mine} now={now} />}
               {visible.map((g) => (
                 <section key={g.label}>
-                  <SectionHeader label={g.label} />
+                  <SectionHeader label={g.label} count={sectionCount(counts.get(g.label) ?? g.rows.length)} />
                   <div className="as-group">
                     {g.rows.map((m) => (
                       <MeetingRow

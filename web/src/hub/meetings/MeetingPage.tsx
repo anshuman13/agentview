@@ -69,7 +69,7 @@ export function MeetingPage({ m }: { m: Meeting }) {
   const meta = pageMeta(m, event);
   const notes = (
     <section className="mt-sec" ref={notesBox}>
-      <h2>My notes</h2>
+      <SectionHeader label="My notes" />
       <Notes m={m} editing={editing} setEditing={setEditing} />
       <NoteActions m={m} all={all} />
     </section>
@@ -83,7 +83,7 @@ export function MeetingPage({ m }: { m: Meeting }) {
         </Button>
       </PageHeader>
       <div className="wk-scroll">
-        <article className="mt-page">
+        <article className="mt-page mt-detail">
           <div className="mt-title">
             <SectionHeader
               label={meetingTitle(m)}

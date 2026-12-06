@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'bun:test';
 import { stubEnv, unstubAllEnvs } from '../../../../../testing.js';
-import { REGIONS, WORLD_UNIVERSE } from '../../../../../shared/finance/world.js';
+import { NO_PRICES, REGIONS, WORLD_UNIVERSE } from '../../../../../shared/finance/world.js';
 
 type Call = { name: string; input: Record<string, unknown>; result: string };
 const prompts: string[] = [];
@@ -288,6 +288,6 @@ describe('empty syncs', () => {
     for (let i = 0; i < 2; i++) await sync.syncRegion(EUROPE, NOW + i * 86_400_000);
     expect((await world.worldData()).resolved['SAP.IBIS']?.status).toBe('ok');
     const w = await sync.syncRegion(EUROPE, NOW + 2 * 86_400_000);
-    expect(w.resolved['SAP.IBIS']).toEqual({ status: 'unavailable', reason: world.NO_PRICES });
+    expect(w.resolved['SAP.IBIS']).toEqual({ status: 'unavailable', reason: NO_PRICES });
   });
 });

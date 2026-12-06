@@ -620,7 +620,7 @@ button.as-check:hover {
   margin-top: var(--space-8);
 }
 .as-nav-show .seg {
-  margin: 0 var(--space-8);
+  margin: 0 var(--pane-inset);
 }
 .as-nav-show .seg-item {
   flex: 1;

@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { IconButton, Menu, MenuItem, Pressable, Tooltip } from '../ui';
 import { Icon } from '../ui/Icon';
+import { cx } from '../ui/util';
 import { mcpIconUrl } from './opsApi';
 import {
   rowKey,
@@ -37,9 +38,13 @@ export function StatusCell({ row }: { row: Row }) {
         </span>
       </Tooltip>
     );
+  // A failed status always shows its error; any other status shows its full text once the column cuts it.
+  const failed = row.status === 'failed';
   return (
-    <Tooltip text={row.status === 'failed' ? row.error : undefined}>
-      <span className={status === 'failed' ? 'bad' : status === 'waiting' ? 'warn' : 'muted'}>{reason}</span>
+    <Tooltip text={failed ? row.error : reason} whenTruncated={!failed} describe={failed}>
+      <span className={cx('mcp-st-text', status === 'failed' ? 'bad' : status === 'waiting' ? 'warn' : 'muted')}>
+        {reason}
+      </span>
     </Tooltip>
   );
 }
@@ -107,7 +112,10 @@ export function ServiceRow({
         {!row.account && group === 'personal' && <span className="mcp-tag">Personal</span>}
       </span>
       <span role="cell" className="c-st">
-        <StatusCell row={row} />
+        {/* Above the row's click overlay, so the status tooltips show on hover; it opens the row too. One tab stop per row. */}
+        <Pressable type="button" className="mcp-st" tabIndex={-1} onClick={onPick}>
+          <StatusCell row={row} />
+        </Pressable>
       </span>
       <span role="cell" className="c-more">
         <IconButton

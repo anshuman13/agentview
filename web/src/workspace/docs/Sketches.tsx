@@ -35,6 +35,8 @@ import {
 import { CopyPathItems } from '../files/CopyPathItems';
 import { deleteSketch, downloadSketch, renameSketch, type SketchFile } from '../fileApi';
 import { useSketch, useSketches } from './useSketches';
+import '../../styles/features/wiki.css';
+import '../../styles/features/meetings.css';
 
 export type Device = 'desktop' | 'phone';
 

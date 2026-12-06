@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'bun:test';
 import { stubEnv, unstubAllEnvs } from '../../../testing.js';
-import { WORLD_UNIVERSE, type WorldQuote } from '../../../shared/finance/world.js';
+import { NO_PRICES, WORLD_UNIVERSE, type WorldQuote } from '../../../shared/finance/world.js';
 
 let home: string;
 let world: typeof import('./world.js');
@@ -91,7 +91,7 @@ describe('world store', () => {
     expect(w.resolved.XLK.status).toBe('ok');
     await world.saveQuotes({ XLK: null, 'EQNR.OSE': null }, NOW + 3);
     w = await world.worldData();
-    expect(w.resolved.XLK).toEqual({ status: 'unavailable', reason: world.NO_PRICES });
+    expect(w.resolved.XLK).toEqual({ status: 'unavailable', reason: NO_PRICES });
     expect(w.resolvedAt.XLK).toBe(NOW + 3);
     expect(w.resolved['EQNR.OSE'].status).toBe('ok');
     await world.saveQuotes({ 'EQNR.OSE': quote(281) }, NOW + 4);

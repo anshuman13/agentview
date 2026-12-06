@@ -9,7 +9,7 @@ import {
 } from '../../../shared/finance/market';
 
 import { loadErrorText } from '../../../shared/chat/loadError';
-import { EmptyState, Button, IconButton, Pressable, SectionHeader, toast } from '../ui';
+import { EmptyState, Button, IconButton, Pressable, SectionHeader, toast, Tooltip } from '../ui';
 import { cx } from '../ui/util';
 import { Sparkline } from './charts';
 import { removeWatch, type MarketPage } from './marketApi';
@@ -95,12 +95,16 @@ function WatchTable({
                   <Pressable type="button" className="fn-open fn-inst-name" onClick={() => onOpen(r.symbol)}>
                     {r.symbol}
                   </Pressable>
-                  {r.name && r.name !== r.symbol && <span className="fn-note">{r.name}</span>}
+                  {r.name && r.name !== r.symbol && (
+                    <Tooltip text={r.name} whenTruncated describe={false}>
+                      <span className="fn-note fn-watch-name">{r.name}</span>
+                    </Tooltip>
+                  )}
                 </td>
                 <td className="num fn-num">{r.last !== null ? num(r.last) : '-'}</td>
-                <td className={tone(r.dayAbs)}>
+                <td className={cx(tone(r.dayAbs), 'fn-watch-day')}>
                   {r.dayAbs !== null ? sign(r.dayAbs) : '-'}
-                  {r.dayPct !== null && <span className="fn-gain-pct"> {sign(r.dayPct)}%</span>}
+                  {r.dayPct !== null && <span className="fn-gain-pct">{sign(r.dayPct)}%</span>}
                 </td>
                 <td className={tone(r.ytdPct)}>{r.ytdPct !== null ? `${sign(r.ytdPct)}%` : '-'}</td>
                 <td className={tone(r.fromHighPct)}>{r.fromHighPct !== null ? `${sign(r.fromHighPct)}%` : '-'}</td>

@@ -1,6 +1,6 @@
 import type { FinanceData } from '../../../shared/finance/finance';
 import { priceSeries } from '../../../shared/finance/market';
-import { detailPage, instrumentNumbers } from '../../../shared/finance/world';
+import { detailPage, instrumentNumbers, noDataText } from '../../../shared/finance/world';
 import { EmptyState, Button, IconButton, Loading, SectionHeader } from '../ui';
 import { cx } from '../ui/util';
 import { LineChart, chartColor } from './charts';
@@ -65,7 +65,7 @@ function InstrumentScreen({
           look="line"
           title={
             page.status === 'unavailable'
-              ? `No data from IB${page.reason ? ` (${page.reason})` : ''}`
+              ? noDataText(page.status, page.reason)
               : page.loading
                 ? 'Loading history'
                 : 'Not synced yet'

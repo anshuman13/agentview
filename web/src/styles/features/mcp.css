@@ -157,6 +157,24 @@
   color: var(--fg-muted);
   font-size: var(--text-small);
 }
+.mcp-tr .mcp-st {
+  position: relative;
+  z-index: var(--z-base);
+  display: flex;
+  max-width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+.mcp-tr .c-st .mcp-st-text {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .mcp-tr .c-st .bad {
   color: var(--err);
 }

@@ -7,7 +7,7 @@ import { useView } from '../../view';
 import { useTranscriptHits } from './useTranscriptHits';
 import { parseQuery } from '../../../../../shared/tasks/taskSearch';
 
-// The meetings matching the filters, grouped by day and cut to the rows shown so far.
+// The meetings matching the filters, grouped by day and cut to the rows shown so far, with each day's full count.
 export function useMeetingResults(mine: Meeting[], query: string, chips: MeetingChip[], active: string[], now: number) {
   const snap = useAssistantData();
   const { filter } = useView();
@@ -21,5 +21,7 @@ export function useMeetingResults(mine: Meeting[], query: string, chips: Meeting
   const total = useMemo(() => groups.reduce((n, g) => n + g.rows.length, 0), [groups]);
   const [shown, more] = useWindow(`${filter}|${query}|${active.join(',')}|${chips.join(',')}`);
   const visible = useMemo(() => capGroups(groups, shown, 'rows'), [groups, shown]);
-  return { said, groups, total, shown, more, visible };
+  // Each day's count is its whole group, not the rows shown so far.
+  const counts = useMemo(() => new Map(groups.map((g) => [g.label, g.rows.length])), [groups]);
+  return { said, groups, total, shown, more, visible, counts };
 }

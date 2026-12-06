@@ -72,7 +72,8 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  padding: var(--space-2) var(--space-4) var(--space-4);
+  /* The small buttons' own 6px padding puts the model label on the field text's 8px inset. */
+  padding: var(--space-2) var(--space-4) var(--space-4) var(--space-2);
 }
 .cp-mode {
   flex: 0 1 auto;
@@ -141,19 +142,19 @@
   color: var(--fg-muted);
 }
 .cp-stop {
-  background: var(--fg);
-  color: var(--surf-bg);
+  background: var(--list-selected);
+  color: var(--fg);
 }
 .cp-stop:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--fg) 85%, var(--surf-bg));
-  color: var(--surf-bg);
+  background: color-mix(in srgb, var(--list-selected) 88%, var(--fg));
+  color: var(--fg);
 }
 
 .cp-under {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2) var(--space-12);
-  padding: 0 var(--space-4);
+  padding: 0;
   font-size: var(--text-meta);
   line-height: var(--space-16);
   color: var(--fg-muted);
@@ -296,12 +297,13 @@
   flex-direction: column;
   padding: 0 0 var(--space-4);
 }
+/* Headers and rows share the composer's left and right edges; a row's hover reaches 4px past them. */
 .cp-bg-row {
   display: flex;
   align-items: center;
   gap: var(--space-6);
   min-height: var(--h-tree);
-  padding: 0 var(--space-2) 0 var(--space-8);
+  padding: 0;
   color: var(--fg-muted);
   font-size: var(--text-small);
 }
@@ -322,8 +324,13 @@
 .cp-bg-head .cp-bg-label {
   color: var(--fg-muted);
 }
-.cp-bg-row:has(> .cp-bg-done) {
-  padding: 0 var(--space-4) 0 0;
+.cp-bg-head .bt {
+  margin-right: calc(-1 * var(--space-6));
+}
+.cp-bg-slot {
+  flex: none;
+  display: inline-flex;
+  width: calc(var(--space-16) + var(--space-4));
 }
 .cp-bg-done {
   flex: 1;
@@ -332,7 +339,8 @@
   align-items: center;
   gap: var(--space-6);
   min-height: var(--h-tree);
-  padding: 0 var(--space-4) 0 var(--space-8);
+  margin: 0 calc(-1 * var(--space-4));
+  padding: 0 var(--space-4);
   border: 0;
   background: none;
   color: inherit;
@@ -344,7 +352,7 @@
   background: var(--list-hover);
 }
 .cp-bg-out {
-  margin: 0 var(--space-4) var(--space-4) var(--space-8);
+  margin: 0 0 var(--space-4);
   padding: var(--space-6);
   max-height: calc(4.5 * calc(var(--space-24) + var(--space-16)));
   overflow: auto;

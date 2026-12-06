@@ -59,7 +59,8 @@
   opacity: 0;
 }
 .lr:is(:hover, :focus-within) .mt-more,
-.mt-more:focus-within {
+.mt-more:focus-within,
+.mt-title .mt-more {
   opacity: 1;
 }
 
@@ -698,4 +699,14 @@
 }
 .mt-page-list section > .sh {
   --pane-inset: 0;
+}
+/* Meeting detail: headers, meta, body text and row text share the page's left edge; row colour bleeds past it. */
+.mt-detail .sh {
+  --pane-inset: 0;
+}
+.mt-detail .as-group {
+  margin: 0 calc(-1 * var(--pane-inset));
+}
+.mt-detail :is(.mt-meta, .mt-people, .mt-chips) {
+  padding-inline: 0;
 }

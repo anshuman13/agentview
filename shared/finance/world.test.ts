@@ -4,6 +4,7 @@ import {
   backfillQueue,
   changes,
   detailPage,
+  noDataText,
   heatStep,
   instrumentNumbers,
   instrumentKey,
@@ -274,4 +275,8 @@ describe('detailPage', () => {
 
 describe('instrumentNumbers', () => {
   for (const c of fx.instrumentNumbers) it(c.name, () => expect(instrumentNumbers(c.input, c.now)).toEqual(c.expected));
+});
+
+describe('noDataText', () => {
+  for (const c of fx.noDataText) it(c.name, () => expect(noDataText(c.status, c.reason)).toBe(c.expected));
 });

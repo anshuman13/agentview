@@ -214,8 +214,8 @@ a doc record, a demo page and a section here; `design/stories.test.tsx` checks a
 `<ListRow size indent expanded icon label description trailing actions menu selected tip href disabled onClick>`
 (`ui/ListRow.tsx`, `.lr`): one line, square and full width, 22px (`tree`) or 28px (`nav`). Indent in 8px steps, a
 twistie when `expanded` is set, a bare 16px icon 8px before the label, the label, then the description dimmed on the
-same line; the description truncates before the label, and a cut-off label shows its full text (or `tip`) as a
-Tooltip. The trailing slot is at least `--w-trail`: `trailing` (badge, status letter, +/- counts) at rest and
+same line; the description truncates before the label, and a cut-off label or description shows its full text (or
+`tip`) as a Tooltip. The trailing slot is at least `--w-trail`: `trailing` (badge, status letter, +/- counts) at rest and
 `actions` (IconButtons) on hover or keyboard focus in the same place over the row colour, so nothing reflows; an
 action slot holding an open menu stays shown. `menu` adds a More button and the same menu on right-click at the
 pointer. The whole row is one hover and click target; Enter and Space click it. Hover is instant (`--list-hover`);

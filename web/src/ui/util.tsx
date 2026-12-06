@@ -14,10 +14,11 @@ export function pressable(onClick: (e: MouseEvent<HTMLElement>) => void) {
   return { role: 'button' as const, tabIndex: 0, onClick, onKeyDown: clickOnKey };
 }
 
+// Grows a textarea to its text; the border is added back, as a border-box field's height includes it.
 export const fitHeight = (el: HTMLTextAreaElement | null) => {
   if (!el) return;
   el.style.height = 'auto';
-  el.style.height = `${el.scrollHeight}px`;
+  el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
 };
 
 export const escapeHtml = (t: string) =>

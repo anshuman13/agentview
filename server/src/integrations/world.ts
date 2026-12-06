@@ -6,6 +6,7 @@ import { readHistory, saveBars, stockView } from './market.js';
 import { zoneTime, type Bar, type Quote, type WatchEntry } from '../../../shared/finance/market.js';
 import {
   NO_CONTRACT,
+  NO_PRICES,
   REGIONS,
   WORLD_UNIVERSE,
   worldRow,
@@ -38,7 +39,6 @@ const empty = (): WorldFile => ({
 });
 const store = jsonFile<WorldFile | null>(path.join(DIR, 'world.json'), null);
 
-export const NO_PRICES = 'IB returns no prices (market data subscription?)';
 const EMPTY_SYNCS = 3;
 const RERESOLVE = 7 * 86_400_000;
 const OPENED_SHOWN = 10;

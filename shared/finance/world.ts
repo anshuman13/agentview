@@ -332,6 +332,17 @@ function matchRow(rows: ContractRow[], e: WorldEntry): (ContractRow & { underlyi
 
 // Resolves an entry from the search rows for it and its proxy: its own contract, else the proxy ETF's, else unavailable.
 export const NO_CONTRACT = 'IB has no contract';
+export const NO_PRICES = 'IB returns no prices';
+
+// The plain sentence a row without numbers shows. Stored reasons stay as written, so older wording (such as the
+// bracketed subscription hint) still maps to the same sentence.
+export function noDataText(status: string, reason: string | null): string {
+  if (status !== 'unavailable') return 'Not synced yet';
+  const r = (reason ?? '').toLowerCase();
+  if (r.includes('no contract')) return 'IB has no contract for this.';
+  if (r.includes('no prices')) return 'IB sends no prices, the market data subscription may be missing.';
+  return 'No data from IB.';
+}
 
 export function resolveWorld(rows: ContractRow[], e: WorldEntry, proxy?: WorldEntry): Resolved {
   if (e.conid != null) return { status: 'ok', conid: e.conid, exchange: e.exchange };

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import {
   heatStep,
   movers,
+  noDataText,
   sectorRows,
   type SectorRange,
   type WorldRow,
@@ -25,7 +26,9 @@ const when = (t: number) =>
   new Date(t).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const fix2 = (n: number) => n.toLocaleString('nb-NO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const lastText = (r: WorldRow) => (r.last === null ? '-' : r.kind === 'rate' ? `${fix2(r.last)}%` : num(r.last));
+// A tile has room for the short label; rows and tooltips give the plain sentence (shared with the phone).
 const noData = (r: WorldRow) => (r.status === 'unavailable' ? 'No data from IB' : 'Not synced yet');
+const noDataLine = (r: WorldRow) => noDataText(r.status, r.reason);
 const tags = (r: WorldRow) => [r.via, r.label, r.stale && r.day && `quote from ${r.day}`].filter(Boolean).join(' · ');
 
 function Head({ label, section: s }: { label: string; section: WorldSection }) {
@@ -59,7 +62,7 @@ function MacroTile({ row: r, onOpen }: { row: WorldRow; onOpen: (key: string) =>
   const ok = r.status === 'ok' && r.last !== null;
   const extra = tags(r);
   return (
-    <Tooltip text={r.reason ?? (extra || undefined)}>
+    <Tooltip text={ok ? extra || undefined : noDataLine(r)}>
       <Pressable type="button" className="fn-macro-tile" onClick={() => onOpen(r.key)}>
         <span className="fn-note">{r.name}</span>
         {ok ? (
@@ -115,8 +118,7 @@ function IndexRow({ row: r, onOpen }: { row: WorldRow; onOpen: (key: string) => 
         </>
       ) : (
         <td colSpan={6} className="fn-note">
-          {noData(r)}
-          {r.reason && <span className="fn-gain-pct"> ({r.reason})</span>}
+          {noDataLine(r)}
         </td>
       )}
     </tr>
@@ -137,7 +139,7 @@ export function RegionSection({
     <div>
       <Head label={name} section={section} />
       <div className="fn-table-wrap">
-        <table className="fn-table fn-indexes">
+        <table className="fn-table fn-indexes fn-regions">
           <thead>
             <tr>
               <th>Index</th>
@@ -221,8 +223,7 @@ function CompanyTable({ rows, onOpen }: { rows: WorldRow[]; onOpen: (key: string
                   </>
                 ) : (
                   <td colSpan={4} className="fn-note">
-                    {noData(r)}
-                    {r.reason && <span className="fn-gain-pct"> ({r.reason})</span>}
+                    {noDataLine(r)}
                   </td>
                 )}
               </tr>

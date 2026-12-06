@@ -321,5 +321,13 @@
   ],
   "watchMoverRows": [
     {"name":"keeps watchlist stocks and drops the universe ETFs and indexes","market":{"watchlist":[{"symbol":"ZZZ","name":"ZZZ","conid":1,"exchange":"SMART","secType":"STK","currency":"USD","added":"2026-01-01","source":"user"},{"symbol":"XLK","name":"XLK","conid":1,"exchange":"SMART","secType":"STK","currency":"USD","added":"2026-01-01","source":"user"},{"symbol":"VIX","name":"VIX","conid":1,"exchange":"SMART","secType":"IND","currency":"USD","added":"2026-01-01","source":"user"},{"symbol":"NEW","name":"NEW","conid":1,"exchange":"SMART","secType":"STK","currency":"USD","added":"2026-01-01","source":"user"}],"quotes":{"ZZZ":{"symbol":"ZZZ","last":10,"at":1,"dayAbs":0.1,"dayPct":6,"ytdPct":2,"high52":null,"low52":null,"divYield":null,"hv":null,"iv":null},"XLK":{"symbol":"XLK","last":10,"at":1,"dayAbs":0.1,"dayPct":9,"ytdPct":2,"high52":null,"low52":null,"divYield":null,"hv":null,"iv":null}}},"expected":[{"key":"ZZZ","name":"ZZZ","symbol":"ZZZ","kind":"stock","country":"","currency":"USD","status":"ok","reason":null,"via":null,"label":null,"last":10,"dayAbs":0.1,"changes":{"day":6,"m1":null,"ytd":2,"y1":null,"y5":null,"y10":null},"day":null,"stale":false,"at":1,"spark":{"closes":[],"up":null},"cap":null},{"key":"NEW","name":"NEW","symbol":"NEW","kind":"stock","country":"","currency":"USD","status":"pending","reason":null,"via":null,"label":null,"last":null,"dayAbs":null,"changes":{"day":null,"m1":null,"ytd":null,"y1":null,"y5":null,"y10":null},"day":null,"stale":false,"at":null,"spark":{"closes":[],"up":null},"cap":null}]}
+  ],
+  "noDataText": [
+    { "name": "a row not synced yet", "status": "pending", "reason": null, "expected": "Not synced yet" },
+    { "name": "no contract", "status": "unavailable", "reason": "IB has no contract", "expected": "IB has no contract for this." },
+    { "name": "no prices", "status": "unavailable", "reason": "IB returns no prices", "expected": "IB sends no prices, the market data subscription may be missing." },
+    { "name": "an older stored reason with brackets", "status": "unavailable", "reason": "IB returns no prices (market data subscription?)", "expected": "IB sends no prices, the market data subscription may be missing." },
+    { "name": "an unknown reason", "status": "unavailable", "reason": "something else (code 7)", "expected": "No data from IB." },
+    { "name": "no reason", "status": "unavailable", "reason": null, "expected": "No data from IB." }
   ]
 }

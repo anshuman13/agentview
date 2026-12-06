@@ -661,6 +661,7 @@ a.tr-obj:hover {
 .tr-tasks > li > .tr-dots {
   width: var(--space-16);
   height: calc(var(--space-16) + var(--space-4));
+  justify-content: center;
 }
 .tr-tasks > li.done {
   color: var(--fg);
@@ -815,6 +816,17 @@ a.tr-obj:hover {
 .tr-steps-head > span + .tr-tools::before {
   content: '\00b7';
   margin-right: var(--space-6);
+}
+/* With the dot, the tools button stays on the tasks line and shortens, so no line starts with the dot. */
+.tr-steps-head:has(> span + .tr-tools) {
+  flex-wrap: nowrap;
+}
+.tr-steps-head > span:has(+ .tr-tools) {
+  flex: none;
+}
+.tr-steps-head > span + .tr-tools {
+  overflow: hidden;
+  white-space: nowrap;
 }
 .tr-steps-head .tr-count {
   font-size: inherit;

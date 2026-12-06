@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Job } from '../wiki/data/wiki';
 import { Button, IconButton, ListRow, SectionHeader, Switch, TextField, useReturnFocus, PageHeader } from '../../ui';
-import { useOnUnmount } from '../../ui/util';
+import { fitHeight, useOnUnmount } from '../../ui/util';
 import { setView, useEscapeBack } from '../view';
 import { useMinute } from '../tasks/split';
 import { nextRun } from '../../../../shared/tasks/schedule';
@@ -83,6 +83,8 @@ export function JobPage({ j }: { j: Job }) {
             <TextField
               bare
               multiline
+              // Grows with its text from four rows after every render, so the last line never sits on the border.
+              ref={(el: HTMLTextAreaElement | null) => fitHeight(el)}
               className="jb-prompt"
               rows={4}
               value={prompt}

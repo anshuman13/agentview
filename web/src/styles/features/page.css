@@ -24,26 +24,33 @@
   max-width: calc(40 * var(--space-16) + 2 * var(--space-12));
   margin-inline: auto;
 }
-/* Finance and Travel: the title and the body share one centred column and one 16px left edge; section headers and
-   row icons sit on that edge. */
-:is(.page-finance, .page-travel) {
+/* Finance, Travel and Deploy: the title and the body share one centred column and one 16px left edge (--list-pad);
+   section headers and row icons sit on that edge. Sketches keeps the full width on the same edge. */
+:is(.page-finance, .page-travel, .page-deploy) {
   --page-col: calc(28 * calc(var(--space-24) + var(--space-16)) + 2 * var(--space-16));
 }
-:is(.page-finance, .page-travel) :is(.ph, .mt-page) {
+:is(.page-finance, .page-travel, .page-deploy) :is(.ph, .mt-page) {
   width: 100%;
   max-width: var(--page-col);
   margin-inline: auto;
   box-sizing: border-box;
 }
-:is(.page-finance, .page-travel) .mt-page {
+:is(.page-finance, .page-travel, .page-deploy, .page-sketches) .ph {
+  padding-inline: var(--list-pad);
+}
+:is(.page-finance, .page-travel, .page-deploy, .page-sketches) .mt-page {
   display: flex;
   flex-direction: column;
-  padding: var(--space-8) var(--space-16) calc(var(--space-24) * 2);
+  padding: var(--space-8) var(--list-pad) calc(var(--space-24) * 2);
 }
-:is(.page-finance, .page-travel) .mt-page .sh {
+.page-sketches .mt-page {
+  max-width: none;
+}
+:is(.page-finance, .page-travel, .page-deploy, .page-sketches) .mt-page .sh {
   --pane-inset: 0;
 }
-:is(.page-finance, .page-travel) .mt-page .ui-group {
+:is(.page-finance, .page-travel) .mt-page .ui-group,
+.page-deploy .mt-page .as-group {
   margin-inline: calc(-1 * var(--pane-inset));
 }
 /* Usage: section headers sit on the title edge. */

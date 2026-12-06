@@ -42,7 +42,8 @@ function RelatedList({ hits }: { hits: Hit[] }) {
               {h.title}
             </>
           ),
-          description: h.kind === 'meeting' && h.at > 0 ? dayLabel(h.at) : KIND[h.kind],
+          // The source sits in the trailing slot, so a long title truncates and the source stays readable.
+          trailing: h.kind === 'meeting' && h.at > 0 ? dayLabel(h.at) : KIND[h.kind],
           onMouseDown: keep,
         };
         return h.kind === 'slack' ? (

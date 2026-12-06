@@ -20,6 +20,8 @@ export function BackgroundShells() {
   const [open, setOpen] = useState<string | null>(null);
   if (!shells.length) return null;
   const { running, finished } = shellRows(shells, now);
+  // While any shell runs, every row keeps the Stop slot, so times and chevrons line up across both groups.
+  const slot = running.length > 0;
   const row = (t: ShellRow, stop: boolean) => (
     <div key={t.toolUseId}>
       <div className="cp-bg-row">
@@ -35,7 +37,11 @@ export function BackgroundShells() {
           <span className={t.failed ? 'cp-bg-time cp-bg-failed' : 'cp-bg-time'}>{t.time}</span>
           <Icon name={open === t.toolUseId ? 'chevron-down' : 'chevron-right'} small />
         </Pressable>
-        {stop && <IconButton icon="debug-stop" label={`Stop ${t.label}`} onClick={() => stopTask(t.toolUseId)} />}
+        {slot && (
+          <span className="cp-bg-slot">
+            {stop && <IconButton icon="debug-stop" label={`Stop ${t.label}`} onClick={() => stopTask(t.toolUseId)} />}
+          </span>
+        )}
       </div>
       {open === t.toolUseId && (
         <ShellOutput text={t.detail} command={shells.find((x) => x.toolUseId === t.toolUseId)?.command} />

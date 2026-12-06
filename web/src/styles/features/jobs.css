@@ -102,6 +102,8 @@
   border-radius: var(--r-dialog);
   font-size: var(--text-body);
   line-height: 1.5;
+  overflow: hidden;
+  resize: none;
 }
 .jb-run .lr-trail {
   display: inline-flex;
