@@ -1,4 +1,4 @@
-import { apiUrl, bundled } from '../api';
+import { apiUrl } from '../api';
 import { backoffDelay } from '../runtime/backoff';
 import { cid, getState, set, setUi } from './core';
 import { handle } from './handlers';
@@ -98,18 +98,9 @@ if (typeof document !== 'undefined') {
       connect();
     }
   }, 10_000);
-  let park: ReturnType<typeof setTimeout> | undefined;
   document.addEventListener('visibilitychange', () => {
-    clearTimeout(park);
     if (document.visibilityState !== 'visible') {
       hiddenAt = Date.now();
-      // The phone app closes the stream in the background so pings and chat events stop waking it; it resumes from lastId.
-      if (bundled)
-        park = setTimeout(() => {
-          clearTimeout(retry);
-          es?.close();
-          es = null;
-        }, 10_000);
       return;
     }
     attempt = 0;
