@@ -28,8 +28,11 @@
 .tr-user:hover .tr-acts,.tr-user .tr-acts:focus-within { visibility: visible; }
 .tr-user .tr-sent { align-self: center; padding-inline: var(--space-2); font-size: var(--text-meta); color: var(--fg-muted); }
 .tr-user.unsent .tr-user-text { color: var(--fg-muted); }
-.tr-user:is(.stopping, .queued, .unsent) .tr-stop { position: static; justify-content: flex-end; margin-top: var(--space-4); }
-.tr-user .tr-stop { position: absolute; right: var(--space-16); top: var(--space-12); display: flex; align-items: center; gap: var(--space-6); color: var(--fg-faint); }
+.tr-user .tr-stop { display: flex; align-items: center; gap: var(--space-6); margin-top: var(--space-4); font-size: var(--text-small); line-height: var(--line-sm); color: var(--fg-muted); white-space: nowrap; }
+/* The ghost button's label ends on the bubble's text edge. */
+.tr-user .tr-stop .bt { margin-left: auto; margin-right: calc(-1 * var(--space-6)); }
+/* The bubble is --list-hover, so the ghost hover uses --list-selected. */
+.tr-user .tr-stop .bt:hover:not(:disabled) { background: var(--list-selected); }
 .tr-assistant { padding: 0; }
 /* FADE_MS in streamFade.ts matches --motion-duration. */
 .tr-assistant .md-new { animation: md-new var(--motion-duration) var(--curve) both; }

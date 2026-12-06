@@ -74,7 +74,6 @@ a.tl-pr:hover { color: var(--fg); text-decoration: underline; }
 
 .tl-now .mark { position: relative; flex: none; width: var(--icon-md); height: var(--icon-md); display: flex; align-items: center; justify-content: center; color: var(--fg-muted); }
 
-.tl-send-now { font-size: var(--text-meta); white-space: nowrap; }
 .tl-now {
   position: relative; display: grid; grid-template-columns: var(--icon-md) minmax(0, 1fr) auto; column-gap: var(--space-8); align-items: start;
   padding: var(--space-4) 0; font-size: var(--text-small); line-height: var(--line-sm); color: var(--fg);

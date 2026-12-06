@@ -67,7 +67,7 @@ export function UserRow({ it, label, readOnly }: { it: Extract<Item, { kind: 'us
       {it.voice && <Tooltip text="Spoken"><span className="tr-mic" aria-label="Spoken"><Icon name="mic" small /></span></Tooltip>}
       <UserText id={it.id} text={it.text} />
       {it.stopping && <span className="tr-stop"><Icon name="loading" small spin />{`Stopping ${label} to send this`}</span>}
-      {it.queued && <span className="tr-stop"><Icon name="clock" small />{`Waiting for ${label}'s next step`}<Button variant="ghost" small className="tl-send-now" aria-description={`Stop ${label}'s current step and send this now`} onClick={() => sendNow(it.id)}>Send now</Button></span>}
+      {it.queued && <span className="tr-stop"><Icon name="clock" small />{`Waiting for ${label}'s next step`}<Button variant="ghost" small aria-description={`Stop ${label}'s current step and send this now`} onClick={() => sendNow(it.id)}>Send now</Button></span>}
       {!it.stopping && !it.queued && !readOnly && <span className="tr-acts">{it.at > 0 && <Tooltip text={new Date(it.at).toLocaleString()}><span className="tr-sent">{sentAt(it.at, Date.now())}</span></Tooltip>}<IconButton icon="reply" label="Use again" onClick={() => insertText(it.text)} /></span>}
     </div>
   );
