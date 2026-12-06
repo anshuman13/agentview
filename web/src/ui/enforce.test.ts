@@ -30,7 +30,11 @@ export const RULES = [
   'css-part-padding', // horizontal padding on a ListRow, SectionHeader or SegmentedControl: they apply --pane-inset
   'css-opacity', // a raw opacity on a disabled state: use var(--disabled)
   'ad-hoc-header', // a feature class ending in -head, -header or -title: use PageHeader or SectionHeader
+  'raw-svg', // an intrinsic <svg>: use Icon or a ui chart
+  'local-part', // a component named like a design-system part (…Chart, …Tile, …Meter): use the ui one
 ] as const;
+
+const LOCAL_PART = /^(?:[A-Z]\w*)?(?:Chart|Plot|Bars|Sparkline|Legend|Axis|Tile|Card|Meter|Gauge|Timeline)$/;
 
 const walk = (dir: string, keep: (name: string) => boolean, skipDir = (_: string) => false): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
@@ -62,8 +66,19 @@ export function scanTsx(code: string, name = 'x.tsx'): Record<string, number> {
   const add = (rule: string) => (out[rule] = (out[rule] ?? 0) + 1);
   const sf = ts.createSourceFile(name, code, ts.ScriptTarget.Latest, false, ts.ScriptKind.TSX);
   const visit = (node: ts.Node) => {
+    const fn = (n?: ts.Node) =>
+      !!n && (ts.isArrowFunction(n) || ts.isFunctionExpression(n) || (ts.isCallExpression(n) && n.arguments.some(fn)));
+    if (
+      (ts.isFunctionDeclaration(node) && node.name && LOCAL_PART.test(node.name.text)) ||
+      (ts.isVariableDeclaration(node) &&
+        ts.isIdentifier(node.name) &&
+        LOCAL_PART.test(node.name.text) &&
+        fn(node.initializer))
+    )
+      add('local-part');
     if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
       const tag = node.tagName.getText(sf);
+      if (tag === 'svg') add('raw-svg');
       const intrinsic = /^[a-z]/.test(tag) && !tag.includes('.');
       for (const a of node.attributes.properties) {
         if (!ts.isJsxAttribute(a) || a.name.getText(sf) !== 'className' || !a.initializer) continue;
@@ -248,6 +263,17 @@ it('every rule id fires on a sample', () => {
     'old-class': 3,
     'title-attr': 1,
   });
+  const parts = scanTsx(`
+    function ValueChart() { return <svg><path /></svg>; }
+    const TripCard = () => <div />;
+    const UsageMeter = memo(function M() { return null; });
+    const ChartCard = 3;
+    const Page = () => <LineChart points={p} />;
+  `);
+  expect(parts).toEqual({ 'local-part': 3, 'raw-svg': 1 });
+  expect(
+    scanTsx(`import { LineChart, StatTile } from '../ui'; const P = () => <><LineChart /><StatTile /></>;`),
+  ).toEqual({});
   const css = scanCss(`
     /* 9px #fff in a comment */
     @media (max-width: 700px) { .a:hover { padding: 4px 1px; margin: 0 -1px; } }
@@ -270,5 +296,5 @@ it('every rule id fires on a sample', () => {
     'css-shadow': 1,
     'css-z': 1,
   });
-  expect(Object.keys({ ...tsx, ...css }).sort()).toEqual([...RULES].sort());
+  expect(Object.keys({ ...tsx, ...parts, ...css }).sort()).toEqual([...RULES].sort());
 });

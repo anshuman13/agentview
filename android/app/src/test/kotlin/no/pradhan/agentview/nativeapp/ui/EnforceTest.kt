@@ -36,6 +36,11 @@ class EnforceTest {
     private val swallowedCancel = Regex("""\brunCatching \{ (?:hub\.api|api|writes)\.""")
     private val collectAsState = Regex("""\bcollectAsState\(""")
     private val material3Name = Regex("""\bandroidx\.compose\.material3\.""")
+    private val rawCanvas = Regex("""\bCanvas\(|\b(?:drawPath|drawLine|drawRect)\b""")
+    private val localPart = Regex(
+        """\bfun\s+(?:[\w.]+\.)?(?:[A-Z]\w*)?""" +
+            """(?:Chart|Plot|Bars|Sparkline|Legend|Axis|Tile|Card|Meter|Gauge|Timeline)\s*\("""
+    )
 
     /** One rule: the files it applies to (path relative to nativeapp/) and its violations in one line. */
     private class Rule(val name: String, val applies: (String) -> Boolean, val count: (String) -> Int)
@@ -66,6 +71,8 @@ class EnforceTest {
         Rule("swallowed-cancel", { true }) { swallowedCancel.findAll(it).count() },
         Rule("package-direction", netOrUi) { lineHas(featureImport.containsMatchIn(it)) },
         Rule("collect-as-state", { true }) { collectAsState.findAll(it).count() },
+        Rule("raw-canvas", feature) { rawCanvas.findAll(it).count() },
+        Rule("local-part", feature) { localPart.findAll(it).count() },
     )
 
     /** Rule counts for one Kotlin source at [path]; line comments are ignored. */
@@ -151,6 +158,16 @@ class EnforceTest {
             mapOf("collect-as-state" to 1, "package-direction" to 1, "server-call" to 2, "swallowed-cancel" to 1),
             scan("ui/Tokens.kt", code)
         )
+        val parts = """
+            @Composable fun ValueChart(points: List<Float>) { Canvas(Modifier) { drawPath(p, c); drawLine(c, a, b) } }
+            @Composable
+            private fun RowScope.UsageMeter(f: Float) { Canvas(Modifier) { drawRect(c); drawRoundRect(c) } }
+            @Composable fun TripCard() {}
+            fun drawChart() {}
+            @Composable fun Page() { LineChart(points); StatTile("Total", "1") }
+        """.trimIndent()
+        assertEquals(mapOf("local-part" to 3, "raw-canvas" to 5), scan("finance/Sample.kt", parts))
+        assertEquals(emptyMap<String, Int>(), scan("ui/Charts.kt", parts))
         assertEquals(1, scan("net/Sample.kt", code)["package-direction"])
         listOf("net/Sample.kt", "app/hub/Sample.kt", "finance/FinanceApi.kt").forEach {
             assertEquals(null, scan(it, code)["server-call"])

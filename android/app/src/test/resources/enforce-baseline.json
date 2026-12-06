@@ -1,7 +1,4 @@
 {
-    "WaitingWidget.kt": {
-        "old-space-token": 2
-    },
     "app/FeatureUseUi.kt": {
         "server-call": 1
     },
@@ -23,6 +20,12 @@
     "app/hub/HubWrites.kt": {
         "swallowed-cancel": 3
     },
+    "chat/build/BuildCard.kt": {
+        "local-part": 1
+    },
+    "chat/build/ReviewCard.kt": {
+        "local-part": 1
+    },
     "chat/ChatScreen.kt": {
         "old-space-token": 2
     },
@@ -32,8 +35,9 @@
     "chat/composer/ComposerSheets.kt": {
         "old-space-token": 3
     },
-    "chat/transcript/DiagramCard.kt": {
-        "old-space-token": 1
+    "chat/composer/Pending.kt": {
+        "local-part": 5,
+        "old-space-token": 7
     },
     "chat/MemoryUi.kt": {
         "old-space-token": 4
@@ -41,18 +45,20 @@
     "chat/NewChatUi.kt": {
         "old-space-token": 1
     },
-    "chat/composer/Pending.kt": {
-        "old-space-token": 7
-    },
     "chat/SubChatRows.kt": {
         "server-call": 2,
         "swallowed-cancel": 2
+    },
+    "chat/transcript/DiagramCard.kt": {
+        "local-part": 1,
+        "old-space-token": 1
     },
     "chat/transcript/TaskLines.kt": {
         "old-space-token": 8
     },
     "chat/transcript/Transcript.kt": {
         "old-space-token": 2,
+        "raw-canvas": 1,
         "server-call": 1,
         "swallowed-cancel": 1
     },
@@ -60,6 +66,7 @@
         "old-space-token": 5
     },
     "chat/transcript/TranscriptSteps.kt": {
+        "local-part": 5,
         "old-space-token": 11
     },
     "chat/transcript/UserRow.kt": {
@@ -71,20 +78,17 @@
     "chat/WorkScreen.kt": {
         "old-space-token": 1
     },
-    "codex/CodexScreen.kt": {
-        "old-space-token": 1
-    },
-    "codex/overview/OverviewPage.kt": {
-        "old-space-token": 7
-    },
-    "codex/ReplyUi.kt": {
-        "old-space-token": 2
-    },
-    "codex/tasks/WeekStrip.kt": {
-        "old-space-token": 2
+    "codex/autopilot/ReviewCard.kt": {
+        "local-part": 1
     },
     "codex/autopilot/RunsUi.kt": {
         "old-space-token": 2
+    },
+    "codex/board/BoardCard.kt": {
+        "local-part": 1
+    },
+    "codex/CodexScreen.kt": {
+        "old-space-token": 1
     },
     "codex/jobs/JobPageUi.kt": {
         "old-space-token": 1
@@ -95,19 +99,38 @@
     "codex/meetings/MeetingParts.kt": {
         "old-space-token": 6
     },
+    "codex/overview/OverviewPage.kt": {
+        "old-space-token": 7
+    },
+    "codex/ReplyUi.kt": {
+        "local-part": 1,
+        "old-space-token": 2
+    },
+    "codex/sheets/CodexSheets.kt": {
+        "local-part": 1
+    },
+    "codex/tasks/WeekStrip.kt": {
+        "old-space-token": 2
+    },
+    "codex/wiki/WikiSheets.kt": {
+        "local-part": 2
+    },
     "finance/FinanceUi.kt": {
         "old-space-token": 2
     },
     "finance/InstrumentUi.kt": {
         "old-space-token": 2
     },
+    "finance/MarketsUi.kt": {
+        "local-part": 1,
+        "old-space-token": 5,
+        "raw-canvas": 3
+    },
     "finance/MarketUi.kt": {
         "old-space-token": 1
     },
-    "finance/MarketsUi.kt": {
-        "old-space-token": 5
-    },
     "finance/PortfolioUi.kt": {
+        "local-part": 1,
         "old-space-token": 7
     },
     "finance/StockUi.kt": {
@@ -129,12 +152,15 @@
         "old-space-token": 1
     },
     "ops/UsageUi.kt": {
-        "old-space-token": 5
+        "local-part": 4,
+        "old-space-token": 5,
+        "raw-canvas": 5
     },
     "sessions/Sessions.kt": {
         "old-space-token": 3
     },
     "travel/TravelUi.kt": {
+        "local-part": 1,
         "old-space-token": 2
     },
     "ui/Badges.kt": {
@@ -143,11 +169,11 @@
     "ui/Buttons.kt": {
         "old-space-token": 2
     },
-    "ui/Charts.kt": {
-        "old-space-token": 24
-    },
     "ui/Cards.kt": {
         "old-space-token": 2
+    },
+    "ui/Charts.kt": {
+        "old-space-token": 24
     },
     "ui/Components.kt": {
         "old-space-token": 5
@@ -164,8 +190,14 @@
     "ui/Sheets.kt": {
         "old-space-token": 1
     },
+    "WaitingWidget.kt": {
+        "old-space-token": 2
+    },
     "workspace/GitLogic.kt": {
         "server-call": 1
+    },
+    "workspace/MarkupUi.kt": {
+        "raw-canvas": 3
     },
     "workspace/SketchesUi.kt": {
         "old-space-token": 1

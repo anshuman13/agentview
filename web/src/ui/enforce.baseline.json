@@ -15,13 +15,16 @@
     "ad-hoc-header": 1
   },
   "chat/cards/Pending.tsx": {
-    "ad-hoc-header": 6
+    "ad-hoc-header": 6,
+    "local-part": 4
   },
   "chat/cards/QuestionCard.tsx": {
-    "ad-hoc-header": 1
+    "ad-hoc-header": 1,
+    "local-part": 1
   },
   "chat/cards/ReviewCard.tsx": {
-    "ad-hoc-header": 5
+    "ad-hoc-header": 5,
+    "local-part": 1
   },
   "chat/composer/BackgroundShells.tsx": {
     "ad-hoc-header": 2
@@ -29,49 +32,25 @@
   "chat/composer/ContextPanel.tsx": {
     "ad-hoc-header": 1
   },
+  "chat/transcript/build/BuildCard.tsx": {
+    "local-part": 1
+  },
   "chat/transcript/build/TaskLines.tsx": {
     "ad-hoc-header": 1
   },
+  "chat/transcript/diagram/SketchCard.tsx": {
+    "local-part": 1
+  },
+  "chat/transcript/rows/AlarmCard.tsx": {
+    "local-part": 1
+  },
+  "chat/transcript/rows/DocCard.tsx": {
+    "local-part": 2
+  },
+  "chat/transcript/rows/StepRows.tsx": {
+    "local-part": 1
+  },
   "chat/transcript/rows/WorkPane.tsx": {
-    "ad-hoc-header": 1
-  },
-  "hub/CodexChrome.tsx": {
-    "ad-hoc-header": 2
-  },
-  "hub/CodexHead.tsx": {
-    "ad-hoc-header": 1
-  },
-  "hub/focus.tsx": {
-    "ad-hoc-header": 2
-  },
-  "hub/jobs/JobPage.tsx": {
-    "ad-hoc-header": 1
-  },
-  "hub/meetings/MeetingPage.tsx": {
-    "ad-hoc-header": 1
-  },
-  "hub/meetings/Person.tsx": {
-    "ad-hoc-header": 1
-  },
-  "hub/meetings/SeriesPage.tsx": {
-    "ad-hoc-header": 1
-  },
-  "hub/overview/MorningCard.tsx": {
-    "ad-hoc-header": 1
-  },
-  "hub/tasks/AddSheet.tsx": {
-    "ad-hoc-header": 2
-  },
-  "hub/tasks/editor/TaskEditor.tsx": {
-    "ad-hoc-header": 1
-  },
-  "hub/tasks/UnassignedGroup.tsx": {
-    "ad-hoc-header": 3
-  },
-  "hub/tasks/week/WeekBoard.tsx": {
-    "ad-hoc-header": 1
-  },
-  "hub/wiki/WikiPageHead.tsx": {
     "ad-hoc-header": 1
   },
   "design/guides/GuidePage.tsx": {
@@ -92,17 +71,75 @@
   "finance/FinanceSheets.tsx": {
     "ad-hoc-header": 2
   },
+  "finance/Markets.tsx": {
+    "local-part": 1
+  },
   "finance/Personal.tsx": {
     "ad-hoc-header": 3
   },
   "finance/Portfolio.tsx": {
-    "ad-hoc-header": 3
+    "ad-hoc-header": 3,
+    "local-part": 1
   },
   "finance/SearchSheet.tsx": {
     "ad-hoc-header": 1
   },
+  "hub/board/BoardCard.tsx": {
+    "local-part": 1
+  },
+  "hub/CodexChrome.tsx": {
+    "ad-hoc-header": 2
+  },
+  "hub/CodexHead.tsx": {
+    "ad-hoc-header": 1
+  },
+  "hub/focus.tsx": {
+    "ad-hoc-header": 2
+  },
+  "hub/jobs/JobPage.tsx": {
+    "ad-hoc-header": 1
+  },
+  "hub/meetings/list/Topics.tsx": {
+    "local-part": 1
+  },
+  "hub/meetings/MeetingPage.tsx": {
+    "ad-hoc-header": 1
+  },
+  "hub/meetings/Person.tsx": {
+    "ad-hoc-header": 1
+  },
+  "hub/meetings/SeriesPage.tsx": {
+    "ad-hoc-header": 1
+  },
+  "hub/overview/MorningCard.tsx": {
+    "ad-hoc-header": 1,
+    "local-part": 1
+  },
+  "hub/tasks/AddSheet.tsx": {
+    "ad-hoc-header": 2,
+    "raw-svg": 1
+  },
+  "hub/tasks/editor/TaskEditor.tsx": {
+    "ad-hoc-header": 1
+  },
+  "hub/tasks/UnassignedGroup.tsx": {
+    "ad-hoc-header": 3
+  },
+  "hub/tasks/week/WeekBoard.tsx": {
+    "ad-hoc-header": 1
+  },
+  "hub/wiki/Notes.tsx": {
+    "local-part": 2
+  },
+  "hub/wiki/WikiPageHead.tsx": {
+    "ad-hoc-header": 1
+  },
   "ops/McpDetailSections.tsx": {
     "ad-hoc-header": 2
+  },
+  "ops/Usage.tsx": {
+    "local-part": 1,
+    "raw-svg": 2
   },
   "sessions/AskHover.tsx": {
     "ad-hoc-header": 1
@@ -119,6 +156,9 @@
   "sessions/OpenChatsParts.tsx": {
     "ad-hoc-header": 1
   },
+  "sessions/runs/ReviewCard.tsx": {
+    "local-part": 1
+  },
   "sessions/runs/TriesBoard.tsx": {
     "ad-hoc-header": 1
   },
@@ -126,7 +166,8 @@
     "ad-hoc-header": 1
   },
   "travel/Travel.tsx": {
-    "ad-hoc-header": 3
+    "ad-hoc-header": 3,
+    "local-part": 2
   },
   "travel/TravelSheets.tsx": {
     "ad-hoc-header": 4
@@ -136,6 +177,9 @@
   },
   "workspace/docs/MarkdownDoc.tsx": {
     "ad-hoc-header": 1
+  },
+  "workspace/docs/Markup.tsx": {
+    "raw-svg": 1
   },
   "workspace/docs/Sketches.tsx": {
     "ad-hoc-header": 4

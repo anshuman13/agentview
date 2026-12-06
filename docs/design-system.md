@@ -746,13 +746,17 @@ Three web tests and one Android test hold the line. A baseline only shrinks, so 
   `.chip-btn`, `ui-row` or `ui-card`). In `styles/features/*.css`: `css-px` (px other than `1px`), `css-radius`,
   `css-shadow`, `css-colour`, `css-duration`, `css-z`, `css-part-padding`, `css-opacity`, `css-old-class` and `css-old-token` (a deleted token such as
   `--sp-*`, `--fs-*`, `--radius*`, `--bg` or `--dur*`). `ENFORCE_SHRINK=1` lowers a baseline after a fix.
+  In `.tsx` outside `ui/`: `raw-svg` (an intrinsic `<svg>`; icons go through `Icon`, plots through `ui/charts`) and
+  `local-part` (a component whose name ends in Chart, Plot, Bars, Sparkline, Legend, Axis, Tile, Card, Meter, Gauge or
+  Timeline; use the `ui` part). Their baseline entries are the counts of 6 Dec 2026 and go to zero page by page.
 - Biome `noRestrictedImports` (`biome.json`), in `web/src` outside `ui/` and tests: importing a name the index exports
   from `ui/<File>`. Its `importNamePattern` lists the names; `web/src/ui/index.test.ts` fails when it drifts from the index.
 - `web/src/styles/typeLadder.test.ts`, `contrast.test.ts`, `tokens.test.ts`, `desktopOnly.test.ts` (no phone media
   rules, touch tokens or sheets) and `motion.test.ts` (the reduced-motion override).
-- Android, `nativeapp/ui/EnforceTest.kt` (baseline `android/app/src/test/resources/enforce-baseline.json`, `{}`),
+- Android, `nativeapp/ui/EnforceTest.kt` (baseline `android/app/src/test/resources/enforce-baseline.json`),
   outside `ui/`: `material3-import`, `material3-qualified` (a call such as `androidx.compose.material3.Text(...)`),
-  `raw-dp` and `raw-sp`. Write sizes as `Tokens` values or multiples.
+  `raw-dp` and `raw-sp` (write sizes as `Tokens` values or multiples), `raw-canvas` (`Canvas(`, `drawPath`, `drawLine`,
+  `drawRect`; use `ui/Charts.kt`) and `local-part` (a capitalised `fun` named like a part above; use the `ui` one).
 
 `web/e2e/screens.ts` is the list of design screens: `bun run e2e` runs the layout
 and contrast checks of `layout.e2e.ts` over each one in WebKit. There are no screenshot tests.
