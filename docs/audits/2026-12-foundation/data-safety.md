@@ -1,0 +1,191 @@
+# Data safety findings
+
+Scope: every delete, overwrite and migration of user data that the server, agent host, hub and backup job do. Read end
+to end: the JSON state store (`shared/node/json.ts`) and every `jsonFile` user, the chat bin and transcript archive
+(`server/src/agent/claude/sessions/bin.ts`, `pins.ts`), Codex thread bookkeeping (`server/src/agent/codex/threads.ts`),
+the restore file (`server/src/host/persist.ts`, `restoreChats.ts`), settings (`server/src/settings.ts`,
+`migrateSettings.ts`), the hub database schema and migrations (`assistant/src/core/db.ts`), sync merge
+(`assistant/src/core/sync.ts`), the backup job (`assistant/deploy/backup.sh`), the backup routes and the laptop's backup
+pull (`assistant/src/routes/backups.ts`, `server/src/integrations/backupPull.ts`, `shared/workspace/backups.ts`), travel
+receipts, memory files, sketches, the usage database and file saves from the code pane. Left out: the Android and web
+local caches (areas 5 and 4), build run state under `server/src/session/build` (frozen, read only for its stores), and
+security of the file routes (area 8). Measurements used throwaway files in `/tmp`, never `~/.agentview`.
+
+## What is backed up
+
+The backup job runs only on the hub Mac (`assistant/deploy/README.md` installs its launchd plist there). Every other
+Mac pulls the hub Mac's dated copies.
+
+| Data | Where it lives | Backed up | Kept | Can be lost |
+| --- | --- | --- | --- | --- |
+| Hub database (tasks, meetings, wiki, jobs) | hub Mac `~/.agentview/assistant/assistant.db` | hourly `VACUUM INTO` in `state-*.tgz`, daily `assistant-<date>.db`, pulled to laptops | hourly 24 h, daily 3 days on the hub; laptop 3 days plus one per ISO week for 8 weeks | up to 1 hour; all laptop copies after 56 days without a new backup (DS-03) |
+| Other `*.db` (usage) | `~/.agentview/*.db` | hourly and daily, inside `state-*.tgz` | as above | up to 1 hour |
+| JSON state (pins, bin, sections, summaries, settings, runs, codex chat list) | `~/.agentview/*.json` | hub Mac only, in `state-*.tgz` | as above | everything on a laptop (DS-11); on any Mac a file overwritten by DS-01 |
+| Finance (`finance.json`, uploads, payslips, personal) | hub Mac `~/.agentview/finance` | in `state-*.tgz` | as above | up to 1 hour; whole file by DS-01 |
+| Travel (`travel.json`, receipt files) | hub Mac `~/.agentview/travel` | daily `travel-<date>.tgz` only, not hourly | 3 days on the hub, 8 weeks on laptops | receipts added since the last daily copy when a trip is deleted (DS-08) |
+| Claude and Codex transcripts, archived transcripts | `~/.claude*/projects`, `~/.codex/sessions`, `~/.agentview/transcripts` | daily `transcripts-<date>.tgz`, hub Mac only | 3 days on the hub, 8 weeks on laptops | every laptop transcript (DS-11); a day's copy when its tarball fails (DS-10) |
+| Binned chats | transcript stays in place for 7 days, then gzipped to `~/.agentview/transcripts` | as transcripts | archive kept forever | Empty bin and purge delete at once, by design |
+| Queued messages | in memory, `restore.json` on a clean exit | no | until the next start | all queued messages on a crash (DS-09) |
+| Memory files, sketches, project files | the project folder | not by AgentView (git, if committed) | n/a | n/a |
+| Browser profile, logs | `~/.agentview/chrome`, `logs` | excluded on purpose | n/a | n/a |
+
+## Findings
+
+### DS-01: a JSON store it cannot read or parse is overwritten with its empty default
+
+- Status: `confirmed`, measured. A throwaway `pins.json` holding `["a","b","c"` (truncated) became `["d"]` after one
+  `update`; the same happened when the file was readable but not readable by the process (mode 0200), and `update` did
+  not throw.
+- Harm: `data loss`. Every `jsonFile` store goes through this: pins, bin, seen, sections, summaries, codex chat list,
+  added folders, finance, personal, travel, market, world, feature use, nested and spawned runs. Any read error counts
+  (EACCES, EMFILE under many open watchers, EIO), not only a bad file.
+- Frozen: no.
+- Where: `shared/node/json.ts:35` (`readJson` returns the fallback on every error) and `shared/node/json.ts:50`
+  (`update` writes `fn(fallback)` over the file).
+- Reproduce: `writeFileSync(f, '["a","b","c"'); await jsonFile(f, []).update((l) => [...l, 'd'])`, then read `f`.
+- Fix: return the fallback only for `ENOENT`; for any other read or parse error make `update` throw and leave the file,
+  copying an unparseable file aside to `<file>.bad-<time>` so it can be recovered.
+
+### DS-02: an unreadable settings file is replaced by defaults on the next settings save
+
+- Status: `confirmed`, code read end to end.
+- Harm: `data loss`. Owner, hub URL, account labels, allowWrite and domains reset to empty; `migrateSettings` does not
+  run again because the file exists.
+- Frozen: no.
+- Where: `server/src/settings.ts:93` (`loadSettings` reads through `readJsonSync` with `{}` as fallback),
+  `server/src/http/openRoutes.ts:435` (`saveSettings({ ...loadSettings(), ... })`).
+- Reproduce: truncate `settings.json` in the sandbox, then `PUT` any setting from the settings page: the file is
+  rewritten with only `EMPTY_SETTINGS` and the one field.
+- Fix: same rule as DS-01 in `readJsonSync` for writers: refuse to save when the file exists but does not parse, and
+  say so in the reply.
+
+### DS-03: a laptop deletes every pulled backup once the hub stops making new ones for 8 weeks
+
+- Status: `confirmed`, measured. `keepBackups` on three `assistant-2026-10-0[5-7].db` copies at 2026-12-06 keeps 0 of
+  3, and `pullBackups` unlinks everything not kept.
+- Harm: `data loss`. The case that matters is the one backups are for: the hub's backup job broke (it exits on the
+  first failing command under `set -e`) or the hub Mac died while still answering `/backups` with old files. The hub
+  keeps its last copies (its `find -delete` runs only after a successful backup), but each laptop wipes its own.
+- Frozen: no.
+- Where: `shared/workspace/backups.ts:28` (anything older than 56 days is skipped before the weekly pick),
+  `server/src/integrations/backupPull.ts:39`.
+- Reproduce: `keepBackups([{ name: 'assistant-2026-10-05.db', size: 1, mtime: Date.parse('2026-10-05') }], Date.parse('2026-12-06'))`
+  returns `[]`.
+- Fix: always keep the newest copy of each kind whatever its age, and notify when the newest copy is over 2 days old.
+
+### DS-04: two processes rewrite the same JSON files with only an in-process lock
+
+- Status: `confirmed`, code read end to end (the race window was not measured).
+- Harm: `wrong result`. A lost update: a Codex chat noted by the host while the API server deletes another can drop the
+  new entry or bring the deleted one back; the same holds for pins and seen, which `removeChat` changes from both
+  processes.
+- Frozen: no for the store; the callers in `server/src/agent/claude/sessions` are frozen.
+- Where: `shared/node/json.ts:40` (the `serial` lock is per `jsonFile` call, per process);
+  `server/src/agent/codex/threads.ts:17` (`noteThread`, called by the Codex driver in the host) and `:23`
+  (`forgetThread`, called by `removeSession` from `server/src/http/openRoutes.ts:12` in the API server and from
+  `server/src/host/chats.ts:13` in the host). `archiveOnClose.ts:26` and `automerge.ts:53` make a new store, so a new
+  lock, on every call.
+- Reproduce: in the sandbox, start a Codex chat and delete another Codex chat in the same second; the import graphs of
+  `server/src/index.ts` and `server/src/host/main.ts` both reach `threads.ts`, `pins.ts` and `seen.ts`.
+- Fix: make one process own each file (route API server writes through the host), or take an `O_EXCL` lock file next
+  to the JSON file in `update`.
+
+### DS-05: deleting a Codex chat skips the bin and ignores a failed archive
+
+- Status: `confirmed`, code read end to end.
+- Harm: `wrong result`. The chat leaves the list at once with no bin entry and no Restore; when the Codex
+  `thread/archive` call fails the result is the same and nothing is shown. The rollout file stays in `~/.codex/sessions`.
+- Frozen: yes.
+- Where: `server/src/agent/claude/sessions/bin.ts:44` (`forgetThread` first, `codexArchive` result unused, then
+  `{ purged: true }`); `server/src/agent/codex/transcripts.ts:78` maps any error to `false`.
+- Reproduce: delete a Codex chat with `codex` not on `PATH` in the sandbox; the chat is gone and the bin is empty.
+- Fix: put Codex chats in the bin like Claude chats and archive on expiry; keep the thread entry when archiving fails.
+  Goes to the data safety theme spec.
+
+### DS-06: the hub database ignores ASSISTANT_DIR while the backup job and backup routes honour it
+
+- Status: `confirmed`, code read end to end. Latent: the hub's plist does not set `ASSISTANT_DIR` today.
+- Harm: `data loss`. With `ASSISTANT_DIR` set, `backup.sh` runs `sqlite3 "$ASSISTANT_DIR/assistant.db" "VACUUM INTO ..."`,
+  and the sqlite3 shell creates a missing database, so every backup would silently be an empty database while the hub
+  writes to `~/.agentview/assistant`.
+- Frozen: no.
+- Where: `assistant/src/core/db.ts:7`, against `assistant/deploy/backup.sh:7` and `:19` and
+  `assistant/src/routes/backups.ts:7`. Task 1 found the same split.
+- Reproduce: read the three lines; `sqlite3 /tmp/none.db "VACUUM INTO '/tmp/out.db'"` exits 0, creating an empty `none.db` and a 4096 byte `out.db` (checked).
+- Fix: derive `DB_DIR` from `ASSISTANT_DIR` like the routes, and make `backup.sh` fail when the database file is
+  missing.
+
+### DS-07: restoring the hub database from a backup can leave devices missing rows
+
+- Status: `confirmed`, code read end to end.
+- Harm: `wrong result`. A restore keeps the backup's `meta.hub` id and rolls `meta.version` back. A device whose saved
+  version is still at or below the restored hub's new head after new writes is not reset, so it never pulls rows
+  written in the new timeline between the backup's head and its saved version, and the hub never sees the device's
+  rows it already pushed. There is no written restore procedure.
+- Frozen: no.
+- Where: `assistant/src/core/sync.ts:252` (reset only when `since > head`), `assistant/src/core/db.ts:204` (hub id kept
+  in the database itself).
+- Reproduce: hub at version 1000, restore a backup at 900, write 60 rows (head 960); a device saved at 950 asks for
+  `since=950` and receives only 951 to 960.
+- Fix: give the hub a new `meta.hub` id whenever it opens a database restored from backup (a restore script that
+  deletes the key, documented in `docs/assistant.md`), so every device drops its cache and pulls everything.
+
+### DS-08: deleting a trip deletes its receipt files at once
+
+- Status: `confirmed`, code read end to end.
+- Harm: `data loss`. Receipt files are removed with no undo; travel is backed up once a day, so receipts added since
+  the last daily copy are gone.
+- Frozen: no for the server code; the travel page that calls it is frozen.
+- Where: `server/src/integrations/travel.ts:105` and `:118`.
+- Reproduce: in the sandbox, add a trip and a receipt, `DELETE` the trip, list `travel/files`.
+- Fix: move the files to a `travel/trash` folder kept 7 days, as the chat bin does.
+
+### DS-09: queued messages are lost when the host crashes
+
+- Status: `confirmed`, code read end to end. The comment at the save says this is deliberate.
+- Harm: `data loss`. Messages typed while a turn runs exist only in memory until a clean exit writes `restore.json`;
+  the crash save drops them.
+- Frozen: no.
+- Where: `server/src/host/persist.ts:46` (`saveSoon` writes `crashSaved` chats without `queued`), against `:32`.
+- Reproduce: in the sandbox, queue a message behind a running turn, `kill -9` the host, start again: the message is
+  gone.
+- Fix: write queued messages in the crash save too and show them back as drafts rather than sending them.
+
+### DS-10: a failed transcripts tarball is not retried that day
+
+- Status: `suspicion`. The order was read; a tar failure on a live transcript was not reproduced.
+- Harm: `data loss`. The daily copy is written only when `state-<date>.tgz` is missing; it is written before the
+  transcripts tarball, so if that tar fails, later hourly runs skip the whole daily block and the day has no transcripts
+  copy.
+- Frozen: no.
+- Where: `assistant/deploy/backup.sh:39`, `:46` and `:51`.
+- Reproduce: make one file under `~/.claude/projects` unreadable in a sandbox `HOME` and run `backup.sh` twice.
+- Fix: key the daily block on each file of the day separately, or write the state tarball last.
+
+### DS-11: nothing on a Mac without the hub is backed up
+
+- Status: `confirmed`, code read (`assistant/deploy/README.md` installs the backup plist on the hub Mac only;
+  `backupPull.ts` only copies down).
+- Harm: `data loss`. A laptop's own transcripts, pins, bin, sections, settings and Codex chat list have no copy.
+- Frozen: no.
+- Where: `assistant/deploy/backup.sh:1`, `server/src/integrations/backupPull.ts:65`.
+- Reproduce: on a laptop, list `~/.agentview/mini-backups`: only the hub Mac's files.
+- Fix: run the state and transcripts part of `backup.sh` on every Mac into `~/.agentview/backups`, or send them to the
+  hub. Goes to the data safety theme spec.
+
+## Checked and fine
+
+- Atomic writes: `writeJson` and `writeJsonSync` write a temp file and rename; memory files and backup pulls do the
+  same.
+- Hub migrations only add tables, columns and indexes; the FTS tables they drop are external-content indexes rebuilt
+  from their tables. The usage database drops only the retired `steps` and `turns` tables.
+- Sync deletes are soft (`deleted` with its own field time); nothing purges rows.
+- Bin expiry archives transcripts (gzip written before the original is removed) rather than deleting them.
+- Code pane saves refuse a file changed on disk since it was read unless forced.
+- The restore file keeps chats that failed to reopen (`hub.unrestored`) for the next start.
+
+## Rules for every finding
+
+- Ids run `DS-01`, `DS-02` and are never reused.
+- No secret values, work names, channels, addresses or private data. A secret found in a file is named by its key and
+  path only.
