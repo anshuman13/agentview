@@ -15,6 +15,7 @@ import { setTranscriptView, transcriptView } from '../../../chat/transcript/tran
 import { setTranscriptWidth, TRANSCRIPT_WIDTHS, transcriptWidth } from '../../../chat/transcript/transcriptWidth';
 import { CODE_FONT_SIZES, codeFontSize, setCodeFontSize } from '../../../ui/code/codeFont';
 import { canHideView, hiddenViews, toggleHiddenView } from './hiddenViews';
+import { command } from '../../../ui/util';
 
 const webSha = typeof __APP_SHA__ === 'string' ? __APP_SHA__ : '';
 
@@ -98,6 +99,10 @@ export function SettingsView({ showDesign, phoneVersion }: { showDesign?: boolea
       </section>
       <AppearanceSettings />
       <ActivityBarSettings />
+      <section className="st-group">
+        <SectionHeader label="Tools" />
+        <SettingRow label="MCP servers"><Button small onClick={() => command('page:mcp')}>Open</Button></SettingRow>
+      </section>
       <ModelsSettings />
       <PrivacySettings />
     </div>

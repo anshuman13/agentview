@@ -1,13 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { getState, useStore } from '../app/store';
 import { Button, IconButton, EmptyState, LoadingBar, Menu, MenuItem, MenuSeparator, SearchBox } from '../ui';
 import { Icon } from '../ui/Icon';
 import { useCan } from '../chat/useCan';
 import { ago, save, stored, useTick } from '../ui/util';
-import { accountGroup, filterCounts, groupKey, hideKey, mcpCalls, mcpList, mcpMatches, rowKey, noMatchText, SHOWS, slug, statusCounts, validFilter, whereLabel, type Group, type McpFilter, type Row } from './mcpHelpers';
+import { accountGroup, filterCounts, groupKey, hideKey, mcpCalls, mcpList, mcpMatches, rowKey, noMatchText, SHOWS, slug, validFilter, whereLabel, type Group, type McpFilter, type Row } from './mcpHelpers';
 import { mcpRows } from './mcpRows';
-import { mcpPageCounts } from '../app/shell/statusbar/counts';
 import { useMcpGroups, useMcpProbe } from './useMcpPage';
 import { Detail } from './McpDetail';
 import { SetupButton } from './SetupButton';
@@ -88,8 +87,6 @@ export function McpPage() {
   const hidden = (r: Row) => groups[hideKey({ name: groupKey(r) })] === 'hidden';
   const [saved, setSaved] = useState<McpFilter>(() => ({ ...ALL, ...stored<Partial<McpFilter>>(FILTER, {}) }));
   const setFilter = (f: McpFilter) => { setSaved(f); save(FILTER, f); };
-  const shownCounts = useMemo(() => statusCounts(rows.filter((r) => !hidden(r))), [rows, groups]);
-  useEffect(() => { if (probed !== null) mcpPageCounts.set(shownCounts); }, [probed, shownCounts]);
   const searched = useMemo(() => rows.filter((r) => mcpMatches(r, query)), [rows, query]);
   const counts = useMemo(() => filterCounts(searched, saved, hidden), [searched, saved, groups]);
   const filter = validFilter(saved, counts);

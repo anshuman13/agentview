@@ -9,8 +9,6 @@ import { useStore } from '../../store';
 
 // The Codex chunk fills this from its Needs you and Reply queue rows; the counts only add them.
 export const rowCounts = createStore({ needsYouRows: 0, replyRows: 0 });
-// The MCP page fills this from its sections so the phone header subtitle matches them.
-export const mcpPageCounts = createStore<{ connected: number; total: number; needsYou: number } | null>(null);
 
 export const countChat = (c: LiveChat, seen: Record<string, number>): CountChat => ({
   id: c.id,
@@ -19,8 +17,6 @@ export const countChat = (c: LiveChat, seen: Record<string, number>): CountChat 
   runNeeds: c.run?.needsYou ?? false,
   agents: c.agentList?.length ?? 0,
 });
-
-export const mcpDot = ({ needsYou, connected }: { needsYou: number; connected: number }) => (needsYou > 0 ? 'bad' : connected ? 'ok' : 'off');
 
 export function useCounts() {
   const live = useStore((s) => s.live);

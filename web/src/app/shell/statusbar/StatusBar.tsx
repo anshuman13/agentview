@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, type RefObject } from 'react';
 import { setUi, useStore } from '../../store';
 import { Icon } from '../../../ui/Icon';
 import { Pressable, Tooltip } from '../../../ui';
-import { AppUpdateItem, CacheItem, McpItem, RunsItem, UsageItem } from './StatusItems';
+import { AppUpdateItem, CacheItem, RunsItem, UsageItem } from './StatusItems';
 import { canNotify, toggleNotify, useNotify } from '../../runtime/notify';
 import { headerState } from '../../../sessions/runs/runLogic';
 import { THEME_NAMES, type Theme } from '../../theme';
@@ -31,7 +31,6 @@ export function StatusBar({ project, theme, toggleTheme, macName, onPhone, onMac
       <span className="spacer" />
       <AppUpdateItem />
       <span data-drop="6"><RunsItem /></span>
-      <span data-drop="5"><McpItem /></span>
       <span data-drop="7"><UsageItem /></span>
       <span data-drop="1"><CacheItem /></span>
       {canNotify && <span data-drop="2">

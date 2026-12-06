@@ -4,7 +4,7 @@ import { ACCOUNT_LABEL } from '../../../../../shared/protocol';
 import { billing, providerLabel } from '../../../../../shared/workspace/providers';
 import { Icon } from '../../../ui/Icon';
 import { command, spendLines, weekPace } from '../../../ui/util';
-import { mcpDot, useCounts } from './counts';
+import { useCounts } from './counts';
 import { Pressable, Tooltip } from '../../../ui';
 import { restartText } from './restartBanner';
 import { useAppUpdate } from './appUpdate';
@@ -25,15 +25,6 @@ export function Restarting() {
         send({ type: 'restart', now: true });
       }}>Restart now</a>
     </div>
-  );
-}
-
-export function McpItem() {
-  const { mcp } = useCounts();
-  return (
-    <Tooltip text="MCP servers"><Pressable className="item" onClick={() => command('page:mcp')}>
-      <span className={`dot ${mcpDot(mcp)}`} /> MCP {mcp.total ? `${mcp.connected}/${mcp.total}` : ''}
-    </Pressable></Tooltip>
   );
 }
 
