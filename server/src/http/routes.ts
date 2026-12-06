@@ -1,3 +1,4 @@
+import { log } from '../log.js';
 import { z } from 'zod';
 import { gz } from './web.js';
 import { BadRequest, parseObject, readBody, NotFound } from '../../../shared/node/http.js';
@@ -82,6 +83,7 @@ export function createRoutes(d: RouteDeps) {
       return await json({ error: 'Not found' }, 404);
     } catch (err) {
       const status = err instanceof BadRequest || err instanceof NotFound ? err.status : 500;
+      if (status === 500) log('http', `${method} ${url.pathname} failed`, err);
       return json({ error: err instanceof Error ? err.message : String(err) }, status);
     }
   }

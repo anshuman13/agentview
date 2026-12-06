@@ -406,6 +406,16 @@ describe('routes', () => {
     for (const body of ['{bad', 'null', '[1]']) expect((await call('POST', '/api/focus', body)).code).toBe(400);
   });
 
+  it('logs a 500 with the route and the error', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {});
+    mocks.listRepos.mockRejectedValueOnce(new Error('disk gone'));
+    await call('GET', '/api/repos');
+    expect(
+      logged.mock.calls.map((c) => String(c[0])).some((l) => /\[http\] GET \/api\/repos failed: disk gone$/.test(l)),
+    ).toBe(true);
+    logged.mockRestore();
+  });
+
   it('answers 400 with the field when a body fails its schema', async () => {
     const r = await call('POST', '/api/travel/check', '{"trip":"t","id":1,"done":true}');
     expect(r.code).toBe(400);
