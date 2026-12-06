@@ -95,6 +95,25 @@ describe('pidLock stale takeover race', () => {
 });
 
 describe('pidLock takeover guard', () => {
+  test('a taker stalled inside the guard past its stale age does not remove the next holder', () => {
+    const file = lockFile(999_999_9);
+    const isAlive = (pid: number) => pid !== 999_999_9;
+    const c = pidLock(file, isAlive);
+    let cWon = false;
+    // A stalls (laptop sleep) after reading the dead pid; its guard ages out and C runs its whole takeover.
+    const a = pidLock(file, isAlive, () => {
+      const old = (Date.now() - 10_000) / 1000;
+      utimesSync(`${file}.takeover`, old, old);
+      cWon = c.lock();
+    });
+    const aWon = a.lock();
+    expect([aWon, cWon]).toEqual([false, true]);
+    a.unlock();
+    expect(existsSync(file)).toBe(true);
+    c.unlock();
+    expect(existsSync(file)).toBe(false);
+  });
+
   test('a fresh guard blocks a takeover and an abandoned one does not', () => {
     const file = lockFile(999_999_9);
     const isAlive = (pid: number) => pid !== 999_999_9;

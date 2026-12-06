@@ -13,8 +13,9 @@ export function alive(pid: number) {
 // No caller holds a lock longer than this, so an older lock was left by a crash even if its pid is alive again.
 export const STALE_LOCK_MS = 30_000;
 
-// Lock files this process holds now, so a lock holding our own pid that we do not hold is known to be stale.
-const held = new Set<string>();
+// Lock files this process holds now, with the token held, so a lock holding our own pid but another token (or one we
+// no longer hold) is known to be stale.
+const held = new Map<string, string>();
 
 // Takeover guards older than this were left by a taker that crashed or stalled mid takeover.
 const STALE_GUARD_MS = 5_000;
@@ -25,7 +26,8 @@ const STALE_GUARD_MS = 5_000;
 // O_EXCL `<file>.takeover` guard may judge and remove a stale lock, so the lock it removes is the one it judged
 // (nobody else removes it, and nobody can link a new one while it exists); any taker can still link a fresh lock
 // once the file is gone, and the link decides who wins. A guard older than STALE_GUARD_MS is removed as abandoned.
-// afterRead is a test hook between the read and the removal. The pid and a token are written to a temp file that is
+// A taker stalled past STALE_GUARD_MS (laptop sleep) can lose its guard, so before the unlink it rechecks that the
+// guard still holds its token and the lock its content and inode; afterRead is a test hook between the read and that. The pid and a token are written to a temp file that is
 // then hard linked into place, so a reader never sees an empty lock. unlock() removes the file only if it still holds
 // this taker's token: a holder that ran past STALE_LOCK_MS and lost the lock must not delete its successor's.
 export function pidLock(file: string, isAlive = alive, afterRead?: () => void) {
@@ -37,7 +39,7 @@ export function pidLock(file: string, isAlive = alive, afterRead?: () => void) {
     writeFileSync(tmp, content);
     try {
       linkSync(tmp, file);
-      held.add(file);
+      held.set(file, content);
       mine = content;
       return true;
     } catch (err) {
@@ -66,17 +68,28 @@ export function pidLock(file: string, isAlive = alive, afterRead?: () => void) {
   };
   // Judges the lock under the guard and removes it if stale; false when a live holder has it.
   const removeStale = () => {
-    let pid = 0;
+    let content = '';
+    let ino = 0;
     let age = 0;
     try {
-      pid = Number.parseInt(readFileSync(file, 'utf8'), 10);
-      age = Date.now() - statSync(file).mtimeMs;
+      content = readFileSync(file, 'utf8');
+      const st = statSync(file);
+      ino = st.ino;
+      age = Date.now() - st.mtimeMs;
     } catch {
       return true; // removed meanwhile, so take() decides
     }
     afterRead?.();
-    const ours = pid === process.pid && !held.has(file);
+    const pid = Number.parseInt(content, 10);
+    const ours = pid === process.pid && held.get(file) !== content;
     if (pid > 0 && !ours && age < STALE_LOCK_MS && isAlive(pid)) return false;
+    try {
+      // Lost the guard while stalled, or the lock is no longer the one judged: leave it to its holder.
+      if (readFileSync(guard, 'utf8') !== guardToken) return false;
+      if (readFileSync(file, 'utf8') !== content || statSync(file).ino !== ino) return false;
+    } catch {
+      return false; // guard taken from us, or the lock removed meanwhile; this round is lost either way
+    }
     try {
       unlinkSync(file);
     } catch {
@@ -101,12 +114,11 @@ export function pidLock(file: string, isAlive = alive, afterRead?: () => void) {
     unlock() {
       const token = mine;
       mine = '';
+      if (token && held.get(file) === token) held.delete(file); // ours is gone either way, taken over or removed
       try {
-        if (!token || readFileSync(file, 'utf8') !== token) return; // taken over: the file is someone else's now
-        held.delete(file);
-        unlinkSync(file);
+        if (token && readFileSync(file, 'utf8') === token) unlinkSync(file); // taken over: someone else's now
       } catch {
-        held.delete(file); // already gone, so nobody holds it
+        /* already gone */
       }
     },
   };
