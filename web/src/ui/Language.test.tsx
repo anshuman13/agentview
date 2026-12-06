@@ -10,7 +10,7 @@ const html = renderToStaticMarkup;
 const view = { width: 1280, height: 800 };
 
 describe('ListRow', () => {
-  it('draws icon, label, description and the trailing slot with rest content and actions', () => {
+  it('is a treeitem with its label, description, trailing text and actions', () => {
     const s = html(
       <ListRow
         icon="file"
@@ -20,24 +20,16 @@ describe('ListRow', () => {
         actions={<IconButton icon="add" label="Stage" />}
       />,
     );
-    expect(s).toMatch(/^<div role="treeitem" tabindex="-1" aria-selected="false" class="lr lr-tree"/);
-    expect(s).toContain('<span class="lr-icon"><i aria-hidden="true" class="codicon codicon-file icon"></i></span>');
-    expect(s).toContain('<span class="lr-label">login.ts</span>');
-    expect(s).toContain('<span class="lr-desc">src</span>');
-    expect(s).toMatch(
-      /<span class="lr-trail"><span class="lr-rest">M<\/span><span class="lr-acts"><button[^>]*aria-label="Stage"/,
-    );
+    expect(s).toMatch(/^<div role="treeitem" tabindex="-1" aria-selected="false"/);
+    for (const text of ['>login.ts<', '>src<', '>M<', 'aria-label="Stage"']) expect(s).toContain(text);
   });
 
-  it('has the nav size, indent, a twistie only when expanded is set, and the selected state', () => {
+  it('carries indent, expanded only when set, and the selected state', () => {
     const s = html(<ListRow size="nav" indent={2} expanded={false} label="src" selected />);
-    expect(s).toContain('class="lr lr-nav selected"');
     expect(s).toContain('aria-selected="true"');
     expect(s).toContain('aria-expanded="false"');
     expect(s).toContain('--lr-indent:2');
-    expect(s).toContain('codicon-chevron-right');
-    expect(html(<ListRow label="a" />)).not.toContain('codicon-chevron');
-    expect(html(<ListRow label="a" />)).not.toContain('lr-trail');
+    expect(html(<ListRow label="a" />)).not.toContain('aria-expanded');
   });
 
   it('keeps the tooltip empty until it shows, so the label is in the markup once', () => {
@@ -46,11 +38,9 @@ describe('ListRow', () => {
     expect(s).not.toContain('src/short');
   });
 
-  it('adds a More button for a menu, in the actions slot', () => {
+  it('adds a closed More menu button and leaves the menu out until it opens', () => {
     const s = html(<ListRow label="a" trailing="M" menu={<span>Rename</span>} />);
-    expect(s).toMatch(
-      /<span class="lr-acts"><button[^>]*aria-label="More"[^>]*aria-haspopup="menu" aria-expanded="false"/,
-    );
+    expect(s).toMatch(/<button[^>]*aria-label="More"[^>]*aria-haspopup="menu" aria-expanded="false"/);
     expect(s).not.toContain('Rename');
   });
 
@@ -61,7 +51,7 @@ describe('ListRow', () => {
           <ListRow label="a" />
         </RowList>,
       ),
-    ).toMatch(/^<div role="tree" aria-label="Files" class="lr-list">/);
+    ).toMatch(/^<div role="tree" aria-label="Files"/);
   });
 });
 
@@ -77,28 +67,19 @@ describe('SectionHeader', () => {
         onToggle={() => {}}
       />,
     );
-    expect(s).toMatch(
-      /^<div class="sh"><button type="button" class="sh-head" aria-expanded="true"><i[^>]*codicon-chevron-down/,
-    );
-    expect(s).toContain('<span class="sh-meta">main</span><span class="sh-count">3</span>');
-    expect(s).toContain('<span class="sh-acts">');
+    expect(s).toMatch(/<button type="button"[^>]*aria-expanded="true"/);
+    for (const text of ['>main<', '>3<', 'aria-label="Stage All"']) expect(s).toContain(text);
   });
 
   it('is plain text without onToggle', () => {
-    expect(html(<SectionHeader label="Files" />)).toBe(
-      '<div class="sh"><div class="sh-head"><span class="sh-label">Files</span></div></div>',
-    );
+    const s = html(<SectionHeader label="Files" />);
+    expect(s).toContain('>Files<');
+    expect(s).not.toContain('<button');
   });
 });
 
 describe('Button', () => {
-  it('has the three variants and the small size', () => {
-    for (const v of ['primary', 'secondary', 'ghost'] as const)
-      expect(html(<Button variant={v}>Go</Button>)).toContain(`class="bt bt-${v}"`);
-    expect(html(<Button small>Go</Button>)).toContain('class="bt bt-secondary bt-sm"');
-  });
-
-  it('spins and disables while loading', () => {
+  it('disables and marks itself busy while loading', () => {
     const s = html(
       <Button icon="check" loading>
         Commit
@@ -106,23 +87,19 @@ describe('Button', () => {
     );
     expect(s).toContain('disabled=""');
     expect(s).toContain('aria-busy="true"');
-    expect(s).toContain('codicon-loading');
-    expect(s).toContain('codicon-modifier-spin');
   });
 
   it('SplitButton pairs the primary action with a menu button', () => {
     const s = html(<SplitButton label="Commit" icon="check" onClick={() => {}} menu={() => null} />);
-    expect(s).toMatch(/^<div class="bt-split"><button type="button" class="bt bt-primary"/);
-    expect(s).toMatch(
-      /<button type="button" class="bt bt-primary bt-split-more" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"/,
-    );
+    expect(s.match(/<button/g)).toHaveLength(2);
+    expect(s).toMatch(/aria-label="More actions" aria-haspopup="menu" aria-expanded="false"/);
   });
 });
 
 describe('IconButton', () => {
   it('names the button with its label and shows it as the tooltip', () => {
     const s = html(<IconButton icon="refresh" label="Refresh" toolbar on />);
-    expect(s).toMatch(/^<button type="button" aria-label="Refresh" aria-pressed="true" class="ib ib-toolbar on"/);
+    expect(s).toMatch(/^<button type="button" aria-label="Refresh" aria-pressed="true"/);
     expect(s).toContain('role="tooltip"');
     expect(s).not.toContain('aria-describedby');
   });

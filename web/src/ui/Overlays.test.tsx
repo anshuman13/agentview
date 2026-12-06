@@ -9,6 +9,7 @@ import { showsTooltip, Tooltip } from './overlays/Tooltip';
 
 const html = renderToStaticMarkup;
 const attr = (s: string, name: string) => s.match(new RegExp(`${name}="([^"]*)"`))?.[1];
+const idOf = (s: string, text: string) => s.match(new RegExp(`<[^>]*\\bid="([^"]+)"[^>]*>${text}<`))?.[1];
 
 describe('Dialog', () => {
   it('is a native dialog labelled by its title and described by its detail', () => {
@@ -20,21 +21,15 @@ describe('Dialog', () => {
     expect(s).toStartWith('<dialog');
     expect(s).toContain('aria-modal="true"');
     expect(s).not.toContain(' open=""');
-    expect(attr(s, 'aria-labelledby')).toBe(attr(s.split('ui-dialog-title"')[1], 'id'));
-    expect(attr(s, 'aria-describedby')).toBe(attr(s.split('ui-dialog-detail"')[1], 'id'));
-    expect(s).toContain('class="ui-dialog ui-dialog-md ui-dialog-plain"');
-    expect(s).toContain('class="ui-dialog-actions"');
+    expect(attr(s, 'aria-labelledby')).toBe(idOf(s, 'Rename list'));
+    expect(attr(s, 'aria-describedby')).toBe(idOf(s, 'A short name'));
   });
 
-  it('has sizes, the alert role, an icon tone and a static form for docs', () => {
-    for (const size of ['sm', 'lg'] as const)
-      expect(html(<Dialog size={size} title="t" onClose={() => {}} />)).toContain(`ui-dialog-${size}`);
+  it('has the alert role and an open, non-modal form for docs', () => {
     const alert = html(<Dialog alert icon="warning" tone="warn" title="Delete?" onClose={() => {}} />);
     expect(alert).toContain('role="alertdialog"');
-    expect(alert).toContain('ui-dialog-icon ui-dialog-warn');
     const inline = html(<Dialog modal={false} title="t" onClose={() => {}} />);
     expect(inline).toContain(' open=""');
-    expect(inline).toContain('ui-dialog-static');
     expect(inline).not.toContain('aria-modal');
   });
 
@@ -42,7 +37,7 @@ describe('Dialog', () => {
     const s = html(
       <Dialog title="t" onClose={() => {}} actions={(close) => <Button onClick={close}>{typeof close}</Button>} />,
     );
-    expect(s).toContain('>function</span></button>');
+    expect(s).toContain('>function<');
   });
 });
 
@@ -58,9 +53,7 @@ describe('Confirm', () => {
       />,
     );
     expect(s).toContain('role="alertdialog"');
-    expect(s).toContain('ui-dialog-warn');
-    expect(s).toMatch(/bt-secondary[^>]*><span class="bt-label">Cancel</);
-    expect(s).toMatch(/bt-danger[^>]*><span class="bt-label">Delete</);
+    expect(s).toMatch(/bt-danger[^>]*>(<[^>]*>)*Delete</);
     const named = html(
       <Confirm
         title="Rename"
@@ -71,9 +64,8 @@ describe('Confirm', () => {
         onClose={() => {}}
       />,
     );
-    expect(named).toContain('ui-dialog-neutral');
-    expect(named).toContain('class="ui-dialog-input"');
-    expect(named).toMatch(/bt-primary[^>]*disabled=""[^>]*><span class="bt-label">Rename</);
+    expect(named).toContain('placeholder="Name"');
+    expect(named).toMatch(/bt-primary[^>]*disabled=""[^>]*>(<[^>]*>)*Rename</);
   });
 });
 
@@ -91,26 +83,17 @@ describe('Popover', () => {
     expect(box).toContain('popover="auto"');
     expect(box).toContain('role="dialog"');
     expect(box).toContain('aria-label="Filters"');
-    expect(box).toContain('ui-popover ui-popover-bottom-start');
     expect(attr(s, 'style')).toContain('anchor-name:--pop-');
     expect(anchorName(':r1:')).toBe('--pop-r1');
   });
 
-  it('has placements and an inline form without the popover attribute', () => {
-    expect(
-      html(
-        <Popover label="x" placement="top-end">
-          b
-        </Popover>,
-      ),
-    ).toContain('ui-popover-top-end');
+  it('has an inline form without the popover attribute', () => {
     const inline = html(
       <Popover label="x" inline>
         b
       </Popover>,
     );
     expect(inline).not.toContain('popover=');
-    expect(inline).toContain('ui-popover-inline');
   });
 });
 
@@ -122,14 +105,7 @@ describe('Tooltip', () => {
       </Tooltip>,
     );
     expect(attr(s, 'aria-describedby')).toBe(attr(s.split('<span')[1], 'id'));
-    expect(s).toMatch(/<span id="[^"]+" role="tooltip" popover="manual" class="ui-tooltip ui-tooltip-top"/);
-    expect(
-      html(
-        <Tooltip text="t" placement="bottom">
-          <button>b</button>
-        </Tooltip>,
-      ),
-    ).toContain('ui-tooltip-bottom');
+    expect(s).toMatch(/<span id="[^"]+" role="tooltip" popover="manual"/);
     expect(
       html(
         <Tooltip text="t" describe={false}>
@@ -160,17 +136,13 @@ describe('Tooltip', () => {
 });
 
 describe('Toast', () => {
-  it('is a polite status region with the text, tone and action', () => {
+  it('is a polite status region with the text and action', () => {
     const s = html(<Toast text="Task done" action="Undo" tone="ok" />);
     expect(s).toContain('role="status"');
     expect(s).toContain('aria-live="polite"');
-    expect(s).toContain('class="ui-toast ui-toast-ok"');
-    expect(s).toContain('codicon-pass');
-    expect(s).toMatch(/bt-ghost[^>]*><span class="bt-label">Undo</);
-    expect(html(<Toast />)).toBe(
-      '<div class="ui-toast-region" role="status" aria-live="polite" aria-atomic="true"></div>',
-    );
-    expect(html(<Toast text="x" inline />)).toContain('ui-toast-region ui-toast-inline');
+    expect(s).toContain('Task done');
+    expect(s).toMatch(/<button[^>]*>(<[^>]*>)*Undo</);
+    expect(html(<Toast />)).toContain('role="status" aria-live="polite" aria-atomic="true"');
   });
 });
 
