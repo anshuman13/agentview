@@ -25,6 +25,7 @@ export const LISTS: { id: List; icon: string; label: string; hidden?: boolean }[
   { id: 'jobs', icon: 'history', label: 'Jobs' },
   { id: 'summary', icon: 'comment-discussion', label: 'Slack summary', hidden: true },
   { id: 'goals', icon: 'target', label: 'Goals' },
+  { id: 'board', icon: 'project', label: 'Board' },
 ];
 const taskCount = (s: ReturnType<typeof sharedSplit>, endOfDay: number) =>
   s.overdue.length +
@@ -155,6 +156,7 @@ export function AssistantNav({ onPick }: { onPick?: () => void }) {
     tasks: taskCount(s, s.endOfDay),
     summary: 0,
     goals: 0,
+    board: 0,
     search: 0,
     meetings: 0,
     jobs: 0,

@@ -92,6 +92,55 @@ export const jobs = [
   }),
 ];
 
+// Planning board cards: a long title, one card with every field, one with none, Building over its limit of 2, a
+// Done card from last month the period hides, and Dropped (hidden by default) for the rail.
+const card = (id: string, board: string, order: number, title: string, fields: Record<string, unknown> = {}) =>
+  row('items', id, { title, text: '', status: 'card', board, board_order: order, at: null, ...fields });
+const APP = '/code/notes-app';
+export const board = [
+  card('c1', 'ideas', 0, 'Offline mode for the phone app', {
+    repo: APP,
+    priority: 3,
+    spec: '.agentview/specs/offline.md',
+    est_tokens: 400_000,
+    chats: 's1',
+    tags: 'mobile sync',
+  }),
+  card('c2', 'ideas', 1, 'Print styles'),
+  card(
+    'c3',
+    'planned',
+    0,
+    'Stream large archive imports in chunks instead of loading the whole file into memory at once, with progress',
+    { repo: APP, est_tokens: 2_000_000 },
+  ),
+  card('c4', 'building', 0, 'Search inside attachments', { repo: '/code/search', chats: 's2', est_tokens: 400_000 }),
+  card('c5', 'building', 1, 'Faster cold start', { repo: APP, chats: 's3', est_tokens: 200_000 }),
+  card('c6', 'building', 2, 'Share sheet', { repo: APP }),
+  card('c7', 'check', 0, 'Billing page copy', { repo: '/code/site', spec: '.agentview/specs/billing.md' }),
+  card('c8', 'done', 0, 'Export to PDF', { repo: APP }),
+  { ...card('c9', 'done', 1, 'Old export'), updated_at: day - 40 * 86_400_000 },
+  card('c10', 'dropped', 0, 'Old sync protocol'),
+];
+const t = (n: number) => ({ input: n / 4, output: n / 4, cacheWrite: n / 4, cacheRead: n / 4 });
+export const boardInfo = {
+  c1: { tokens: t(120_000), spec: { done: 4, total: 7 } },
+  c4: { tokens: t(320_000) },
+  c5: { tokens: t(260_000) },
+  c7: { tokens: t(0), spec: { missing: true } },
+};
+
+export async function boardPage(page: Page, rows: unknown[] = board) {
+  await page.route('**/api/board/specs*', (r) => r.fulfill({ json: ['.agentview/specs/offline.md'] }));
+  await page.route('**/api/board', (r) => r.fulfill({ json: boardInfo }));
+  await codexList(page, 'today', rows);
+  // A narrow window hides the Lists nav behind its menu button.
+  const menu = page.getByRole('button', { name: 'Lists' }).first();
+  if (await menu.isVisible()) await menu.click();
+  await page.getByRole('treeitem', { name: 'Board', exact: true }).first().click();
+  await expect(page.locator('.wk.bd')).toBeVisible();
+}
+
 export async function codexList(page: Page, list: string, rows: unknown[] = [...wiki, ...tasks]) {
   await page.clock.setFixedTime(morning);
   await page.route('**/api/assistant/changes*', (r) => r.fulfill({ json: { version: 5, changes: rows } }));
@@ -530,6 +579,11 @@ export const screens: Record<string, (page: Page) => Promise<void>> = {
   jobs: (page) => codexList(page, 'Jobs'),
   'jobs-list': (page) => codexList(page, 'Jobs', [...wiki, ...tasks, ...jobs]),
   goals: (page) => codexList(page, 'Goals'),
+  board: async (page) => {
+    await boardPage(page);
+    await expect(page.locator('.bd-card').first()).toBeVisible();
+  },
+  'board-empty': (page) => boardPage(page, wiki),
   finance: async (page) => {
     await page.addInitScript(() => localStorage.setItem('av.finance.portfolio', 'shown'));
     await page.goto('/?page=finance&view=portfolio');

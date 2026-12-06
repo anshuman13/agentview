@@ -211,7 +211,7 @@ export function splitTitle(text: string): { title: string; text: string | null }
 // A task added from a meeting is an action of that meeting, labelled with its title.
 export function newCapture(
   text: string,
-  type: 'task' | 'note' | 'goal',
+  type: 'task' | 'note' | 'goal' | 'card',
   profile: Profile,
   now: number,
   at: number | null = null,

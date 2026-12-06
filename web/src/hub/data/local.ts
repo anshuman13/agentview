@@ -306,7 +306,7 @@ export class LocalStore extends BaseStore implements AssistantStore {
 
   async capture(
     text: string,
-    type: 'task' | 'note' | 'goal',
+    type: 'task' | 'note' | 'goal' | 'card',
     profile: Profile,
     at: number | null = null,
     meeting: MeetingRef = null,

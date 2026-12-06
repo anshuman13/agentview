@@ -46,6 +46,9 @@ function problems(page: Page) {
       if (!clip || clip === document.body || !shown(clip)) continue;
       const oy = getComputedStyle(clip).overflowY;
       if (oy === 'auto' || oy === 'scroll') continue;
+      // A line clamp cuts its last line with an ellipsis on purpose (board card titles).
+      const clamp = getComputedStyle(clip).getPropertyValue('-webkit-line-clamp');
+      if (clamp && clamp !== 'none') continue;
       const range = document.createRange();
       range.selectNodeContents(node);
       const t = range.getBoundingClientRect();

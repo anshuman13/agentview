@@ -65,7 +65,7 @@ export interface AssistantStore {
   unlock(): Promise<void>;
   capture(
     text: string,
-    type: 'task' | 'note' | 'goal',
+    type: 'task' | 'note' | 'goal' | 'card',
     profile: Profile,
     at?: number | null,
     meeting?: MeetingRef,

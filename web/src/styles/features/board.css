@@ -1,0 +1,233 @@
+/* The planning board (hub/board): columns of card tiles on the page colour, separated by space only. */
+
+.wk.bd > .ph {
+  --pane-inset: var(--list-pad);
+  max-width: none;
+}
+
+.bd-scroll {
+  /* Its columns never widen the pane: they scroll sideways inside it. */
+  contain: inline-size;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: var(--space-16);
+  padding: 0 var(--list-pad);
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+/* A column shares the width with the others, between --board-col-w and 320px. Its cards scroll on their own. */
+.bd-col {
+  --pane-inset: var(--space-12);
+  flex: 1 0 var(--board-col-w);
+  max-width: calc(var(--board-col-w) + 2 * var(--space-24) + var(--space-12));
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.bd-col-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--icon-gap);
+}
+.bd-sum {
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+.bd-sum + .bd-sum {
+  margin-left: var(--space-8);
+}
+.bd-warn,
+.bd-sum.bd-warn {
+  color: var(--warn);
+}
+
+.bd-cards {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+  padding: var(--space-4) 0 var(--space-16);
+  overflow-y: auto;
+}
+
+/* A card: the sidebar fill, the dialog radius, no border and no shadow; hover and focus change the fill at once. */
+.bd-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-12);
+  border-radius: var(--r-dialog);
+  background: var(--surf-sidebar);
+  color: var(--fg);
+  cursor: default;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.bd-card:hover {
+  background: var(--list-hover);
+}
+.bd-card:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: -1px;
+  background: var(--list-focus-selected);
+}
+.bd-context {
+  margin-bottom: var(--space-4);
+  overflow: hidden;
+  color: var(--fg-muted);
+  font-size: var(--text-meta);
+  line-height: var(--lh-snug);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bd-created {
+  margin: var(--space-8) 0 0;
+}
+.bd-name {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--icon-gap);
+  font-size: var(--text-body);
+  line-height: var(--lh);
+}
+/* The state icon is centred on the title's first line. */
+.bd-name > .icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  height: calc(var(--text-body) * var(--lh));
+}
+.bd-text {
+  min-width: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+/* The meta row: plain muted items on one baseline, two rows at most. */
+.bd-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-4) var(--space-12);
+  max-height: calc(2 * var(--text-small) * var(--lh) + var(--space-4));
+  margin-top: var(--space-8);
+  overflow: hidden;
+  color: var(--fg-muted);
+  font-size: var(--text-small);
+  line-height: var(--lh);
+  font-variant-numeric: tabular-nums;
+}
+.bd-meta-item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-4);
+  white-space: nowrap;
+}
+.bd-meta-item > .icon {
+  align-self: center;
+}
+.bd-meta-item.bd-warn {
+  color: var(--warn);
+}
+.bd-progress {
+  align-self: center;
+  width: calc(var(--space-24) + var(--space-8));
+}
+
+/* More sits over the top right corner on the card's own fill, so showing it moves nothing. */
+.bd-more {
+  position: absolute;
+  top: var(--space-6);
+  right: var(--space-6);
+  visibility: hidden;
+  background: inherit;
+}
+.bd-card:is(:hover, :focus-visible, :focus-within) > .bd-more,
+.bd-more[aria-expanded='true'] {
+  visibility: visible;
+}
+
+/* Drag: the slot keeps the card's height, the drop place is a 2px focus line, the card itself is an overlay. */
+.bd-slot,
+.bd-slot:hover {
+  background: var(--list-hover);
+}
+.bd-slot > * {
+  visibility: hidden;
+}
+.bd-line-before::before,
+.bd-line-after::after,
+.bd-line-empty::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: var(--space-2);
+  background: var(--focus);
+}
+.bd-line-before::before {
+  top: calc(-1 * var(--space-4) - 1px);
+}
+.bd-line-after::after {
+  bottom: calc(-1 * var(--space-4) - 1px);
+}
+.bd-line-empty::before {
+  top: var(--space-2);
+}
+.bd-ghost {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: var(--z-overlay);
+  width: var(--board-col-w);
+  margin: calc(-1 * var(--space-16)) 0 0 calc(-1 * var(--space-24));
+  transform: translate(var(--x), var(--y));
+  border: var(--hairline);
+  background: var(--surf-overlay);
+  box-shadow: var(--shadow-md);
+  pointer-events: none;
+}
+
+/* Hidden columns: a narrow rail at the right whose rows take drops. */
+.bd-rail {
+  flex: none;
+  width: calc(7 * var(--space-24));
+  padding-top: 0;
+}
+.bd-rail > div {
+  position: relative;
+}
+.bd-rail-over::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--space-2);
+  background: var(--focus);
+}
+
+.bd-hidden {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  padding: var(--space-8) var(--list-pad);
+  color: var(--fg-muted);
+  font-size: var(--text-small);
+}
+.bd-empty {
+  flex: 1;
+  display: grid;
+  place-items: center;
+}
+.bd-add {
+  flex: none;
+}

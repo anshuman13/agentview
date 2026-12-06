@@ -23,7 +23,7 @@ const RULES: [TokenGroup, RegExp][] = [
   ['type', /^--(text-|lh|line-|font|tracking|code-fs)/],
   [
     'spacing',
-    /^--(space-|h-|w-trail$|icon|avatar-|page-w|column-w|field-w|toast-offset|md-|list-pad|row-h|row-state-w|activitybar-w|sidebar-w)/,
+    /^--(space-|h-|w-trail$|icon|avatar-|page-w|column-w|board-col-w|field-w|toast-offset|md-|list-pad|row-h|row-state-w|activitybar-w|sidebar-w)/,
   ],
 ];
 

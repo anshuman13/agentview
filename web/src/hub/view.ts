@@ -9,7 +9,7 @@ import { clearScroll, takeScroll } from './scrollStore';
 import { toast } from '../ui';
 import { copyText as copyToClipboard, readText, saveText } from '../ui/util';
 
-export type List = 'today' | 'tasks' | 'summary' | 'meetings' | 'jobs' | 'wiki' | 'goals' | 'search';
+export type List = 'today' | 'tasks' | 'summary' | 'meetings' | 'jobs' | 'wiki' | 'goals' | 'board' | 'search';
 export type Filter = 'all' | Profile;
 export const FILTER_LABEL: Record<Filter, string> = { all: 'All', work: 'Work', personal: 'Personal' };
 

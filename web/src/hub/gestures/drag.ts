@@ -7,6 +7,10 @@ const HOLD = 350;
 const SLOP = 8;
 const EDGE = 64;
 
+// How far to scroll this frame when the point is within EDGE of either end, faster nearer the end.
+const edge = (p: number, start: number, end: number) =>
+  p < start + EDGE ? -(start + EDGE - p) / 4 : p > end - EDGE ? (p - end + EDGE) / 4 : 0;
+
 let active = false;
 export const isDragging = () => active;
 
@@ -74,11 +78,16 @@ class DragGesture<T> {
     const scroller = this.h.scroller.current;
     const box = scroller?.getBoundingClientRect();
     if (scroller && box) {
-      const y = this.pos.y;
-      const by =
-        y < box.top + EDGE ? -(box.top + EDGE - y) / 4 : y > box.bottom - EDGE ? (y - box.bottom + EDGE) / 4 : 0;
-      if (by) {
-        scroller.scrollTop += by;
+      // A list that scrolls on its own (a board column) scrolls up and down under the point, the scroller sideways.
+      const own = document.elementFromPoint(this.pos.x, this.pos.y)?.closest<HTMLElement>('[data-scroll-y]');
+      const vbox = own?.getBoundingClientRect() ?? box;
+      const by = edge(this.pos.y, vbox.top, vbox.bottom);
+      if (own) own.scrollTop += by;
+      else scroller.scrollTop += by;
+      // Only a scroller wider than its box (the planning board) scrolls sideways.
+      const bx = scroller.scrollWidth > scroller.clientWidth ? edge(this.pos.x, box.left, box.right) : 0;
+      if (by || bx) {
+        scroller.scrollLeft += bx;
         this.show();
       }
     }

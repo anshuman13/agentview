@@ -56,6 +56,7 @@ const Wiki = prefetch(() => import('./wiki/Wiki').then((m) => m.Wiki));
 const Jobs = prefetch(() => import('./jobs/Jobs').then((m) => m.Jobs));
 const Summary = prefetch(() => import('./summary/Summary').then((m) => m.Summary));
 const GoalsPage = prefetch(() => import('./tasks/goals/GoalsPage').then((m) => m.GoalsPage));
+const BoardPage = prefetch(() => import('./board/Board').then((m) => m.BoardPage));
 const Search = prefetch(() => import('./Search').then((m) => m.Search));
 const Meetings = prefetch(() => import('./meetings/Meetings').then((m) => m.Meetings));
 
@@ -140,9 +141,15 @@ export function Assistant() {
   if (page.kind === 'tag') return <TagPage tag={page.tag} />;
 
   if (page.kind === 'page') {
-    const Page = { wiki: Wiki, meetings: Meetings, jobs: Jobs, summary: Summary, goals: GoalsPage, search: Search }[
-      page.list
-    ];
+    const Page = {
+      wiki: Wiki,
+      meetings: Meetings,
+      jobs: Jobs,
+      summary: Summary,
+      goals: GoalsPage,
+      board: BoardPage,
+      search: Search,
+    }[page.list];
     return (
       <div className="assistant wide" ref={root}>
         <Suspense fallback={<Skeleton />}>
