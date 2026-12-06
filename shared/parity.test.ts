@@ -67,3 +67,64 @@ describe('parity', () => {
     expect(parity(web, android, list as Entry[])).toEqual([]);
   });
 });
+
+// Fixtures only the web suite reads, each with why Android has no matching logic.
+const WEB_ONLY_FIXTURES: Record<string, string> = {
+  'diagram-changes': 'Android only renders diagrams; the change summary between versions is a web view',
+  'diagram-prompt': 'the "draw a diagram" prompt is sent from the web composer only',
+  'handoff-text': 'handing a chat off to a new one is a web chat menu action',
+  'ib-connector': 'connector answers are parsed in shared/finance on the hub; Android gets parsed rows',
+  'proposal-gate': 'the gate runs on the hub when a claim is proposed; no client logic',
+};
+
+function fixtureParity(names: string[], web: string, android: string, webOnly: Record<string, string>): string[] {
+  const used = (text: string, name: string) =>
+    text.includes(`'${name}'`) || text.includes(`"${name}"`) || text.includes(`${name}.json`);
+  const out: string[] = [];
+  for (const name of names) {
+    const w = used(web, name);
+    const a = used(android, name);
+    if (!w) out.push(`${name} is not read by any web or shared test`);
+    if (name in webOnly) {
+      if (a) out.push(`${name} has an Android test, remove it from WEB_ONLY_FIXTURES`);
+    } else if (!a) out.push(`${name} is not read by any Android test; add one or list it in WEB_ONLY_FIXTURES`);
+  }
+  for (const name of Object.keys(webOnly)) if (!names.includes(name)) out.push(`${name} is not a fixture`);
+  return out;
+}
+
+function readAll(dir: string, keep: (name: string) => boolean): string {
+  const parts: string[] = [];
+  const walk = (d: string) => {
+    for (const f of readdirSync(d, { withFileTypes: true })) {
+      const p = join(d, f.name);
+      if (f.isDirectory()) {
+        if (f.name !== 'node_modules') walk(p);
+      } else if (keep(f.name)) parts.push(readFileSync(p, 'utf8'));
+    }
+  };
+  walk(join(root, dir));
+  return parts.join('\n');
+}
+
+describe('fixture parity', () => {
+  it('fails a fixture missing from either suite, unless listed as web only', () => {
+    expect(fixtureParity(['a'], "cases('a')", 'fixture("a")', {})).toEqual([]);
+    expect(fixtureParity(['a'], "cases('a')", '', {})).toHaveLength(1);
+    expect(fixtureParity(['a'], '', 'File("x/a.json")', {})).toHaveLength(1);
+    expect(fixtureParity(['a'], "cases('a')", '', { a: 'x' })).toEqual([]);
+  });
+  it('fails a web-only entry that gained an Android test or is not a fixture', () => {
+    expect(fixtureParity(['a'], "cases('a')", 'fixture("a")', { a: 'x' })).toHaveLength(1);
+    expect(fixtureParity([], '', '', { a: 'x' })).toHaveLength(1);
+  });
+  it('holds for the real fixtures', () => {
+    const names = readdirSync(join(root, 'shared/fixtures'))
+      .filter((f) => f.endsWith('.json'))
+      .map((f) => f.slice(0, -5));
+    const isTest = (f: string) => /\.test\.tsx?$/.test(f);
+    const web = readAll('web/src', isTest) + readAll('shared', isTest);
+    const android = readAll('android/app/src/test', (f) => f.endsWith('.kt'));
+    expect(fixtureParity(names, web, android, WEB_ONLY_FIXTURES)).toEqual([]);
+  });
+});
