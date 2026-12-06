@@ -35,6 +35,9 @@ import { ROUND_INSTRUCTION, STOPPED_BY_YOU, firstSentence } from './runs.js';
 import type { AgentSession } from '../session.js';
 
 // A spec run in one chat: each task in a fresh context (/clear, then a brief), until the list is done, the stop time, or the usage cap.
+// A build starts no new task at this much of the 5-hour window.
+const STOP_PCT = 95;
+
 export class BuildLoop {
   private waitTimer: NodeJS.Timeout | null = null;
   private stopped = false;
@@ -114,7 +117,7 @@ export class BuildLoop {
     if (run.phase === 'recap') return runs.end(run.id, run.why || 'done');
     if (this.stopped) return this.retryStall(run);
     this.stalls = 0;
-    const reset = this.s.usage.reset;
+    const reset = this.s.usage.reset ?? this.nearLimit();
     if (reset && run.state === 'running') return this.waitForReset(run, reset);
     return this.afterTurn(run, outcome, failed, interrupted);
   }
@@ -148,6 +151,12 @@ export class BuildLoop {
     this.stopped = false;
     if (this.stalls > 1) return this.s.runs.update(run.id, { state: 'paused', why: STALLED });
     return this.send(STALL_RETRY);
+  }
+
+  // The reset time when the 5-hour window is at STOP_PCT or more, so the next task starts in a fresh window.
+  private nearLimit() {
+    const five = this.s.state.session.usage?.fiveHour;
+    return five?.resetsAt && five.pct >= STOP_PCT && five.resetsAt > Date.now() ? five.resetsAt : null;
   }
 
   // At the 5-hour limit the run pauses on its own account and resumes a minute after the reset.

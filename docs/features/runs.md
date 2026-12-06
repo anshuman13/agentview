@@ -28,7 +28,8 @@ spec answers "Build not started" and opens no chat when the weekly usage of the 
 Each task brief gives the 5-hour usage, its reset and the points per minute per agent (`burnRate` over the last 15
 minutes of usage samples, split over the build chat and the helpers the last brief allowed), and `helperCount` allows
 0 to 3 helpers so the projected pct at the reset stays near 90%: the agent then takes that many independent open tasks
-at once, one Agent subagent per task in its own worktree, and cherry-picks their commits; none at 95% weekly usage.
+at once, one Agent subagent per task in its own worktree, and cherry-picks their commits; none at 95% weekly usage. A build starts no new task at 95% of the 5-hour window: it pauses and
+resumes a minute after the reset.
 
 A build started with `start_build` belongs to the chat that called it. The host keeps the calling chat's session id
 with the new build chat and, when the build chat gets its first session id, writes `{ child: { parent, kind, at } }` to

@@ -66,6 +66,15 @@ describe('build at the 5-hour limit', () => {
     expect(run.nextAt).toBeNull();
   });
 
+  test('pauses between tasks at 95% of the window', async () => {
+    vi.useFakeTimers({ now: T0 });
+    const { loop, run, s } = fake(null);
+    Object.assign(s.state.session, { usage: { fiveHour: { pct: 95, resetsAt: RESET } } });
+    await loop.record('done', false);
+    expect(run.state).toBe('paused');
+    expect(run.nextAt).toBe(RESET + 60_000);
+  });
+
   test('a restart arms the wait again', () => {
     vi.useFakeTimers({ now: T0 });
     const { loop, run } = fake(null);
