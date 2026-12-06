@@ -251,6 +251,7 @@ test('editor tabs are underline tabs and the code toolbar buttons carry their na
   expect(line).toEqual({ height: '2px', bottom: '0px', radius: '0px' });
   await expect(page.getByRole('button', { name: 'Show the change side by side' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Word wrap' })).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByRole('button', { name: 'Open in VS Code' })).toHaveCount(0);
   await expect(page.locator('.ui-spinner')).toHaveCount(0);
 });
 

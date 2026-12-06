@@ -126,7 +126,6 @@ export function CodePane() {
   const openEdit = useStore((s) => s.ui.openEdit);
   const recent = useStore((s) => s.recentFiles);
   const chat = useStore((s) => s.session.id);
-  const cwd = useStore((s) => s.session.cwd);
   const [mode, setMode] = useState<'diff' | 'file'>('diff');
   const [wrap, setWrap] = useState(false);
   const [preview, setPreview] = useState(true);
@@ -211,12 +210,6 @@ export function CodePane() {
     setDirty(false);
     setEdit(false);
     reload();
-  };
-
-  const openInVsCode = () => {
-    const view = viewRef.current;
-    const line = view ? view.state.doc.lineAt(view.state.selection.main.head).number : 1;
-    window.location.href = `vscode://file/${encodeURI(openFile.startsWith('/') ? openFile : `${cwd}/${openFile}`)}:${line}`;
   };
 
   return (
@@ -311,7 +304,6 @@ export function CodePane() {
               setUi({ follow: !follow });
             }}
           />
-          <Toggle icon="vscode" title="Open in VS Code" onClick={openInVsCode} />
         </div>
       </div>
       {conflict !== null && (
