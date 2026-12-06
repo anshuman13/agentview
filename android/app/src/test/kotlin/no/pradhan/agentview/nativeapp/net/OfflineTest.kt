@@ -157,6 +157,22 @@ class OfflineTest {
     }
 
     @Test
+    fun diskKeepsTheLastCopyWhenAWriteStopsPartway() {
+        var cut = false
+        val d = TranscriptDisk(tmp.newFolder("t"), write = { f, text ->
+            if (cut) {
+                f.writeText(text.take(text.length / 2))
+                error("killed")
+            }
+            f.writeText(text)
+        })
+        d.save("a", "A", RecentChats.Entry(listOf(ev("e1")), 0))
+        cut = true
+        runCatching { d.save("a", "A", RecentChats.Entry(listOf(ev("e1"), ev("e2")), 0)) }
+        assertEquals(listOf("e1"), d.load("a")?.events?.map { it.id })
+    }
+
+    @Test
     fun diskCapsSizePerChatKeepingNewestRows() {
         val d = TranscriptDisk(tmp.newFolder("t"), maxBytes = 5000)
         d.save("a", "A", RecentChats.Entry((1..100).map { ev("e$it", "x".repeat(100)) }, 2))

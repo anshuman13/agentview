@@ -168,7 +168,8 @@ data class SavedChat(
 class TranscriptDisk(
     private val dir: File,
     private val keep: Int = CACHED_CHATS,
-    private val maxBytes: Int = MAX_CHAT_BYTES
+    private val maxBytes: Int = MAX_CHAT_BYTES,
+    private val write: (File, String) -> Unit = { f, text -> f.writeText(text) }
 ) {
     private var stamp = 0L
 
@@ -191,7 +192,10 @@ class TranscriptDisk(
         if (json.length > maxBytes) return false
         dir.mkdirs()
         val f = file(id)
-        f.writeText(json)
+        // Write a temp file and rename it over the chat, so a kill partway leaves the last whole copy.
+        val tmp = File(dir, f.name + ".tmp")
+        write(tmp, json)
+        if (!tmp.renameTo(f)) return false
         stamp = maxOf(System.currentTimeMillis(), stamp + 1)
         f.setLastModified(stamp)
         (dir.listFiles() ?: emptyArray()).sortedByDescending { it.lastModified() }.drop(keep).forEach { it.delete() }

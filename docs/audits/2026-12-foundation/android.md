@@ -116,6 +116,17 @@ stopped with `scripts/audit/sandbox.sh stop <dir>` afterwards.
 - Fix: fix the entries above in their own files and shrink the baseline with `./gradlew :app:detektBaseline`; leave
   the style groups for the Android theme spec.
 
+### AND-12: the offline copy of a chat was written without a temp file and rename
+
+- Status: `confirmed`, unit test (`OfflineTest.diskKeepsTheLastCopyWhenAWriteStopsPartway`, failed first).
+- Harm: `data loss`, bounded to the offline copy of one chat. `TranscriptDisk.save` wrote straight onto the chat's
+  file, so a kill partway left truncated JSON; `load` then returned null and the chat opened empty without a server,
+  the one case the file exists for.
+- Frozen: no.
+- Where: `net/Offline.kt` (`TranscriptDisk.save`).
+- Fix: fixed. The copy is written to `<chat>.json.tmp` and renamed over the chat's file, as `CodexStore` does for the
+  hub cache (frozen, so the helper is not shared).
+
 ## Checked and found sound
 
 - Rotation and process death keep the open page and list position (measured above).
