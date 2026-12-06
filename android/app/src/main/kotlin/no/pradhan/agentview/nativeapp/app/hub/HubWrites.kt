@@ -134,7 +134,8 @@ fun Hub.saveFile(
     api.put("/api/file?path=${enc(path)}", content, pageChat)
 }, done)
 
-// web fileApi.ts renameSketch and deleteSketch: change a file in the chat's .agentview/sketches; the notice carries the server's reason.
+// web fileApi.ts renameSketch and deleteSketch: change a file in the chat's .agentview/sketches;
+// the notice carries the server's reason.
 private fun Hub.sketchWrite(failure: String, done: (Boolean) -> Unit, call: suspend () -> String) =
     writes.run(failure, {
         try { call() } catch (e: ApiError) {
