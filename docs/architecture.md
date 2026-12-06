@@ -148,7 +148,7 @@ longer reach the app, and `generateTokens` regenerates `Tokens.kt` from that fil
   `scripts/lint.ts` compares the findings per rule and file with `lint-baseline.json` and fails when a count rises, so
   old findings stay until their code is touched and new ones cannot land. It also counts an exported type name
   declared in two of `server/src`, `web/src` and `assistant/src` (`custom/duplicateType`): such a type goes in `shared/`.
-  `bun run hooks` installs the same format and
+  `bun run hooks` (run by `bun install` as `prepare`) installs the same format and
   lint check as a git pre-commit hook, a commit-msg hook for the subject rule, and a pre-push hook that runs `bun run check`. The rules for agents are in `AGENTS.md`.
 - Patterns: one way each. Older code that differs is in the lint baseline or not yet moved; new code uses these.
   - Store (web): shared client state is a `createStore` (`web/src/ui/hooks/createStore.ts`).

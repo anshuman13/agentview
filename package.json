@@ -22,6 +22,7 @@
     "lint": "biome format . && bun scripts/lint.ts",
     "check": "bun run lint && (cd server && bunx --bun tsc --noEmit -p .) && (cd shared && bunx --bun tsc --noEmit -p .) && (cd web && bunx --bun tsc --noEmit -p .) && (cd assistant && bunx --bun tsc --noEmit -p . && bun test) && bun run test",
     "hooks": "h=\"$(git rev-parse --git-path hooks)\" && cp scripts/pre-commit scripts/commit-msg scripts/pre-push \"$h\" && chmod +x \"$h\"/pre-commit \"$h\"/commit-msg \"$h\"/pre-push",
+    "prepare": "bun run hooks",
     "check:rust": "cd app && ./env.sh cargo fmt --check --manifest-path src-tauri/Cargo.toml && ./env.sh cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings && ./env.sh cargo test --manifest-path src-tauri/Cargo.toml"
   },
   "devDependencies": {
