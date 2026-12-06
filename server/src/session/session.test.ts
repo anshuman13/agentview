@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'bun:test';
 import type { AgentSession } from './session.js';
 import { prFrom } from './build/pr.js';
+import * as findingsStore from './build/findings.js';
 import { busy } from '../host/restore.js';
 import { fireTime } from './wakeups.js';
 import { Runs, WAITING } from './build/runs.js';
@@ -1425,6 +1426,23 @@ describe('review findings', () => {
     expect(got.find((m) => m.type === 'findings')).toMatchObject({
       review: { repo: '/tmp/project', target: '42', findings: [{ file: 'x.ts', line: 9, summary: 'Leak' }] },
     });
+  });
+
+  it('says so when the findings cannot be saved', async () => {
+    const { s } = fakeSession();
+    const save = vi.spyOn(findingsStore, 'saveFindings').mockRejectedValueOnce(new Error('disk full'));
+    s.sendPrompt('/code-review 42');
+    (s.driver as unknown as { messages: { toolUse: (b: unknown) => void } }).messages.toolUse({
+      id: 't1',
+      name: 'ReportFindings',
+      input: { findings: [{ file: 'x.ts', line: 9, summary: 'Leak' }] },
+    });
+    await waitFor(() =>
+      expect(
+        s.state.events.some((e) => e.kind === 'system' && /Could not save the review findings: disk full/.test(e.text)),
+      ).toBe(true),
+    );
+    save.mockRestore();
   });
 });
 

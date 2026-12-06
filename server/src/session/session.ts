@@ -25,6 +25,7 @@ import { parseFindings, reviewTarget, saveFindings } from './build/findings.js';
 import { Review } from './build/review.js';
 import { Prompts } from './prompts.js';
 import { PR_URL, createsPr } from './build/pr.js';
+import { errText } from '../../../shared/util.js';
 import { SKETCH_COMMAND, sketchPrompt } from '../../../shared/text/sketches.js';
 import { DIAGRAM_COMMAND, diagramPrompt } from '../../../shared/text/diagram.js';
 import { SPEC_REVIEW_COMMAND, specReviewPrompt } from '../../../shared/build/specTasks.js';
@@ -372,7 +373,7 @@ export class AgentSession implements AgentHost {
   private reportFindings(input: unknown) {
     void saveFindings(this.cwd, this.reviewTarget ?? 'local', parseFindings(input)).then(
       (review) => this.emit({ type: 'findings', review }),
-      () => undefined,
+      (err) => this.system(`Could not save the review findings: ${errText(err)}`, true),
     );
   }
 
