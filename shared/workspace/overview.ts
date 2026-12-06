@@ -33,14 +33,15 @@ export function upNext(meetings: PlainRow[], tasks: PlainRow[], now: number): Up
 export type TodayEntry =
   | { kind: 'late' | 'meeting' | 'task'; key: string }
   | { kind: 'fold'; keys: string[] }
+  | { kind: 'brief' }
   | { kind: 'more' | 'undated' | 'unassigned'; count: number };
 
-export const TODAY_SHOWN = 5;
+export const TODAY_SHOWN = 7;
 export const OVERDUE_FOLD = 3;
 
-// Overview Today: overdue first (three or more fold into one row), then today's meetings not yet ended and open timed
-// tasks in time order, then open date-only tasks in input order, minus what Up next shows. Past 5 rows the last is
-// "N more in Tasks"; undated tasks and recent unassigned meeting actions are only counted, in that order.
+// Home Today: the unopened morning brief first, then overdue (three or more fold into one row), then today's meetings not
+// yet ended and open timed tasks in time order, then open date-only tasks in input order, minus what pick names. Past 7
+// rows the last is "N more in Tasks"; undated tasks and recent unassigned meeting actions are only counted, in that order.
 export function todayRows(
   overdue: PlainRow[],
   meetings: PlainRow[],
@@ -48,6 +49,7 @@ export function todayRows(
   pick: UpNextPick,
   now: number,
   unassigned = 0,
+  brief = false,
 ): TodayEntry[] {
   const open = (r: PlainRow) => (r.status ?? 'open') === 'open';
   const late = overdue.filter(open);
@@ -68,7 +70,7 @@ export function todayRows(
   const dateOnly = tasks
     .filter((t) => open(t) && t.at != null && !hasTime(t.at) && t.key !== pick.task)
     .map((t): TodayEntry => ({ kind: 'task', key: t.key }));
-  const rows = [...head, ...rest, ...dateOnly];
+  const rows: TodayEntry[] = [...(brief ? [{ kind: 'brief' as const }] : []), ...head, ...rest, ...dateOnly];
   const out = rows.slice(0, TODAY_SHOWN);
   if (rows.length > TODAY_SHOWN) out.push({ kind: 'more', count: rows.length - TODAY_SHOWN });
   const undated = tasks.filter((t) => open(t) && t.at == null).length;

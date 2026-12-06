@@ -48,19 +48,20 @@ data class TodayEntry(
     val count: Int = 0
 )
 
-const val TODAY_SHOWN = 5
+const val TODAY_SHOWN = 7
 const val OVERDUE_FOLD = 3
 
-// Overview Today: overdue first (three or more fold into one row), then today's meetings not yet ended and open timed
-// tasks in time order, then open date-only tasks in input order, minus what Up next shows. Past 5 rows the last is
-// "N more in Tasks"; undated tasks and recent unassigned meeting actions are only counted, in that order.
+// Home Today: the unopened morning brief first, then overdue (three or more fold into one row), then today's meetings not
+// yet ended and open timed tasks in time order, then open date-only tasks in input order, minus what pick names. Past 7
+// rows the last is "N more in Tasks"; undated tasks and recent unassigned meeting actions are only counted, in that order.
 fun todayRows(
     overdue: List<PlainRow>,
     meetings: List<PlainRow>,
     tasks: List<PlainRow>,
     pick: UpNextPick,
     now: Long,
-    unassigned: Int = 0
+    unassigned: Int = 0,
+    brief: Boolean = false
 ): List<TodayEntry> {
     val open = { r: PlainRow -> (r.status ?: "open") == "open" }
     val late = overdue.filter(open)
@@ -84,7 +85,7 @@ fun todayRows(
             it.key
         )
     }
-    val rows = head + rest + dateOnly
+    val rows = (if (brief) listOf(TodayEntry("brief")) else emptyList()) + head + rest + dateOnly
     val out = rows.take(TODAY_SHOWN).toMutableList()
     if (rows.size > TODAY_SHOWN) out += TodayEntry("more", count = rows.size - TODAY_SHOWN)
     val undated = tasks.count { open(it) && it.at == null }

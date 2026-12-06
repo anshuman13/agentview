@@ -95,9 +95,6 @@
   "hub/overview/CalendarSyncNotice.tsx": {
     "ops": 1
   },
-  "hub/overview/RunningChats.tsx": {
-    "sessions": 1
-  },
   "hub/summary/Summary.tsx": {
     "chat": 1
   },

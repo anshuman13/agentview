@@ -166,7 +166,8 @@ class OverviewLogicTest {
                     rows(c, "tasks"),
                     pick,
                     time(c, "now")!!,
-                    c["unassigned"]?.jsonPrimitive?.content?.toInt() ?: 0
+                    c["unassigned"]?.jsonPrimitive?.content?.toInt() ?: 0,
+                    c["brief"]?.jsonPrimitive?.content?.toBoolean() ?: false
                 )
             )
         }

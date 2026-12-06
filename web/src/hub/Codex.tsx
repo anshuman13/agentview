@@ -27,7 +27,8 @@ import {
   useSpotBack,
   useView,
 } from './view';
-import { Composer, prepText } from './AskBar';
+import { Composer } from './AskBar';
+import { HomeMenu } from './overview/HomeMenu';
 import { AddSheet } from './tasks/AddSheet';
 import { TagPage } from './tasks/TagPage';
 import { useActions } from './tasks/Task';
@@ -80,6 +81,8 @@ export function Assistant() {
   const [adding, setAdding] = useState<boolean | number>(false);
   const [olderOpen, setOlderOpen] = useState(false);
   const [doneOpen, setDoneOpen] = useState(false);
+  const [planning, setPlanning] = useState(false);
+  const endPlan = useCallback(() => setPlanning(false), []);
   const [query, setQuery] = useTaskSearch(list, root);
   const { picked, setPicked, toggle } = useTaskSelection(list, snap.items, [list, filter, query != null], () =>
     setAdding(true),
@@ -230,9 +233,13 @@ export function Assistant() {
           !picked && <IconButton icon="add" label="Add task" onClick={() => setAdding(true)} />
         }
         menu={
-          list === 'tasks' &&
-          query == null &&
-          !picked && <TasksMenu onSearch={() => setQuery('')} onSelect={() => setPicked(new Set())} />
+          list === 'today' ? (
+            <HomeMenu onPlan={() => setPlanning(true)} />
+          ) : (
+            list === 'tasks' &&
+            query == null &&
+            !picked && <TasksMenu onSearch={() => setQuery('')} onSelect={() => setPicked(new Set())} />
+          )
         }
       />
       <SyncNotices gate={gate} store={store} calError={calError} retryCalendar={retryCalendar} now={now} />
@@ -246,12 +253,8 @@ export function Assistant() {
             s={s}
             dueToday={[...dueToday, ...nodate]}
             onAsk={askAbout}
-            onPrep={() =>
-              ask(
-                askText(prepText(s.next!), s.next!.profile, snap.items, undefined, codexMeetings(snap.meetings)),
-                s.next!.profile,
-              )
-            }
+            planning={planning}
+            onPlanned={endPlan}
           />
         )}
         {list === 'tasks' && query != null && <TaskChips query={query} onChange={setQuery} />}

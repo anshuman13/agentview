@@ -12,7 +12,7 @@ const undated = [...wiki, row('items', 'tU', { title: longTitle, text: '', statu
 const open: Record<string, (page: Page) => Promise<void>> = {
   overview: async (page) => {
     await codexList(page, 'today', undated);
-    await expect(page.locator('.ov-task')).toBeVisible();
+    await expect(page.locator('.ov-today')).toBeVisible();
   },
   tasks: async (page) => {
     await codexList(page, 'Tasks', [...undated, ...tasks]);
@@ -84,33 +84,6 @@ for (const [name, show] of Object.entries(open)) {
     });
   });
 }
-
-test.describe('Up next in a narrow window', () => {
-  test.use({ viewport: { width: 1100, height: 760 } });
-  test('a long undated title ends in an ellipsis and keeps its full text', async ({ page }) => {
-    await open.overview(page);
-    const task = page.locator('.ov-task');
-    const title = task.getByRole('button', { name: longTitle });
-    await expect(title).toBeVisible();
-    const cut = await title.evaluate((el) => ({
-      cut: el.scrollWidth > el.clientWidth,
-      ellipsis: getComputedStyle(el).textOverflow,
-      right: el.getBoundingClientRect().right,
-      label: el.closest('.lr-label')?.getBoundingClientRect().right ?? 0,
-    }));
-    expect(cut).toMatchObject({ cut: true, ellipsis: 'ellipsis' });
-    expect(cut.right).toBeLessThanOrEqual(cut.label + 0.5);
-    // "No date" gives way first; the action slot stays in the row.
-    const desc = await task
-      .locator('.lr-desc')
-      .evaluate((el) => el.clientWidth - parseFloat(getComputedStyle(el).paddingLeft));
-    expect(desc).toBeLessThan(1);
-    await task.hover();
-    await expect(task.getByRole('button', { name: 'Do today' })).toBeInViewport({ ratio: 1 });
-    await title.hover();
-    await expect(page.getByRole('tooltip').filter({ hasText: longTitle })).toBeVisible();
-  });
-});
 
 // At 900 with the sidebar opened again by hand the page is under --page-min and the search shrinks to its narrowest.
 for (const [width, compact] of [

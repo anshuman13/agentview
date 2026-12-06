@@ -81,7 +81,7 @@
     min-width: 0;
   }
 }
-@container ph (max-width: 400px) {
+@container ph (max-width: 640px) {
   .ph:has(.hs-field:focus-within) > :is(.ph-title, .muted) {
     display: none;
   }

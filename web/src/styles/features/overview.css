@@ -1,9 +1,4 @@
 /* Overview rows, groups, reply queue. */
-.ov-page .ov-morning {
-  border: var(--hairline);
-  border-radius: var(--r-dialog);
-  background: var(--surf-sidebar);
-}
 /* Sections are a SectionHeader over flat rows, no card: the header label and the row text share the page's left edge,
    the row colour bleeds the pane inset past it, hover is instant and rows have no dividers. */
 .ov-page section > .sh {
@@ -215,17 +210,8 @@
 }
 .ov-morning {
   margin: 0 0 var(--space-16);
-  padding: var(--space-12) var(--space-16);
-  border-radius: var(--r-dialog);
-  background: var(--surf-panel);
 }
-.ov-morning-head {
-  display: flex;
-  align-items: center;
-  gap: var(--space-8);
-}
-.ov-morning-head strong {
-  flex: 1;
+.ov-morning strong {
   font-size: var(--text-body);
 }
 .ov-morning-at {

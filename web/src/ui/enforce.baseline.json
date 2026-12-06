@@ -92,10 +92,6 @@
   "hub/meetings/SeriesPage.tsx": {
     "ad-hoc-header": 1
   },
-  "hub/overview/MorningCard.tsx": {
-    "ad-hoc-header": 1,
-    "local-part": 1
-  },
   "hub/tasks/AddSheet.tsx": {
     "ad-hoc-header": 2,
     "raw-svg": 1

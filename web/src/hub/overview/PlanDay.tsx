@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Meeting } from '../wiki/data/wiki';
 import { atTime } from '../tasks/data/engine';
-import { estimateMin, planToday, timedMeetings, type Span } from '../tasks/data/plan';
+import { planToday, timedMeetings, type Span } from '../tasks/data/plan';
 import type { ItemRow } from '../data/sync';
 import { Button, ListRow, SectionHeader, toast } from '../../ui';
 import { plural } from '../../ui/util';
@@ -13,42 +13,49 @@ import { shownTitle } from '../../../../shared/util';
 
 type Slot = { task: ItemRow; span: Span };
 
-// Proposes slots for today's estimated tasks in the free work gaps; Accept sets each task's due time, with one undo.
-export function PlanDay({ meetings, tasks, now }: { meetings: Meeting[]; tasks: ItemRow[]; now: number }) {
+const propose = (meetings: Meeting[], tasks: ItemRow[], now: number): Slot[] =>
+  planToday(
+    tasks.map((task) => ({ task, title: shownTitle(task), due: atTime(task.at), timed: hasTime(atTime(task.at)) })),
+    timedMeetings(meetings).map((m) => [m.starts_at!, m.ends_at!] as Span),
+    now,
+  ).map((p) => ({ task: p.task.task, span: p.span }));
+
+// Plan your day, from the Home More menu: slots for today's estimated tasks in the free work gaps; Accept sets each
+// task's due time, with one undo.
+export function PlanDay({
+  meetings,
+  tasks,
+  now,
+  onClose,
+}: {
+  meetings: Meeting[];
+  tasks: ItemRow[];
+  now: number;
+  onClose: () => void;
+}) {
   const act = useActions();
-  const [plan, setPlan] = useState<Slot[] | null>(null);
+  const [plan, setPlan] = useState<Slot[]>(() => propose(meetings, tasks, now));
+  useEffect(() => {
+    if (!plan.length) {
+      toast('No estimated task fits the free time today');
+      onClose();
+    }
+  }, [plan, onClose]);
   const accept = (slots: Slot[]) => {
     for (const { task, span } of slots) act.edit(task, { at: span[0] });
-    const left = plan?.filter((x) => !slots.includes(x));
-    setPlan(left?.length ? left : null);
+    const left = plan.filter((x) => !slots.includes(x));
+    setPlan(left);
     toast(`Planned ${plural(slots.length, 'task')}`, {
       undo: () => slots.forEach(({ task }) => act.edit(task, { at: task.at })),
     });
   };
-  const propose = () => {
-    const busy = timedMeetings(meetings).map((m) => [m.starts_at!, m.ends_at!] as Span);
-    const slots = planToday(
-      tasks.map((task) => ({ task, title: shownTitle(task), due: atTime(task.at), timed: hasTime(atTime(task.at)) })),
-      busy,
-      now,
-    ).map((p) => ({ task: p.task.task, span: p.span }));
-    if (slots.length) setPlan(slots);
-    else toast('No estimated task fits the free time today');
-  };
-  // The offer shows in the morning only; later the day is already planned or gone.
-  if (!plan)
-    return new Date(now).getHours() < 12 &&
-      tasks.some((r) => !hasTime(atTime(r.at)) && estimateMin(shownTitle(r)) != null) ? (
-      <Button variant="ghost" small onClick={propose}>
-        Plan my day
-      </Button>
-    ) : null;
+  if (!plan.length) return null;
   return (
     <section>
       <SectionHeader
-        label="Plan my day"
+        label="Plan your day"
         meta={
-          <Button small variant="ghost" onClick={() => setPlan(null)}>
+          <Button small variant="ghost" onClick={onClose}>
             Close
           </Button>
         }

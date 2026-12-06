@@ -8,5 +8,10 @@
     "id": "palette:open",
     "side": "web",
     "reason": "The phone has no command palette"
+  },
+  {
+    "id": "sheet:needsYou",
+    "side": "android",
+    "reason": "Web Home dropped Up next and the Needs you sheet; Android keeps them until its Home follows"
   }
 ]

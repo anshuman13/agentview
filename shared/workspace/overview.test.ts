@@ -23,7 +23,15 @@ for (const c of load('up-next.json').cases)
 for (const c of load('today-rows.json').cases)
   it(`todayRows: ${c.name}`, () =>
     expect(
-      todayRows(rows(c.overdue), rows(c.meetings), rows(c.tasks), c.pick, Date.parse(c.now), c.unassigned ?? 0),
+      todayRows(
+        rows(c.overdue),
+        rows(c.meetings),
+        rows(c.tasks),
+        c.pick,
+        Date.parse(c.now),
+        c.unassigned ?? 0,
+        c.brief ?? false,
+      ),
     ).toEqual(c.out));
 
 for (const c of load('needs-preview.json').cases)

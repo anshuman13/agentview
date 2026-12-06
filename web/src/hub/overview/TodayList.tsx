@@ -1,4 +1,4 @@
-import { todayRows, type TodayEntry, type UpNextPick } from '../../../../shared/workspace/overview';
+import type { TodayEntry } from '../../../../shared/workspace/overview';
 import type { Meeting } from '../wiki/data/wiki';
 import { joinMinutes, meetingBadge } from '../meetings/data/meetings';
 import { atTime } from '../tasks/data/engine';
@@ -94,41 +94,32 @@ function MeetingRow({ m, now }: { m: Meeting; now: number }) {
   );
 }
 
-// Overview Today from todayRows: overdue first (three or more fold into one row opening Tasks, with Move N overdue to today in
-// the header), then the rest of today in time order; 5 rows, then a dimmed line of links on the section edge: "N more in
-// Tasks", "N without a date" and "N from recent meetings", all opening Tasks at their section.
+// Home Today from todayRows: the morning brief row until opened, overdue first (three or more fold into one row opening
+// Tasks, with Move N overdue to today in the header), then the rest of today in time order; 7 rows, then a dimmed line of
+// links on the section edge: "N more in Tasks", "N without a date" and "N from recent meetings", all opening Tasks there.
 export function TodayList({
+  entries,
   meetings,
   overdue,
   tasks,
-  pick,
   risk,
   now,
   doneText,
-  unassigned = 0,
+  brief,
 }: {
+  entries: TodayEntry[];
   meetings: Meeting[];
   overdue: ItemRow[];
   tasks: ItemRow[];
-  pick: UpNextPick;
   risk: Map<string, string>;
   now: number;
   doneText?: string;
-  unassigned?: number;
+  brief?: { meta: string; onOpen: () => void };
 }) {
   const act = useActions();
   const key = (r: { profile: string; id: string }) => `${r.profile}:${r.id}`;
   const byKey = new Map<string, ItemRow>([...overdue, ...tasks].map((r) => [key(r), r]));
   const meetingByKey = new Map(meetings.map((m) => [key(m), m]));
-  const plain = (r: ItemRow) => ({ key: key(r), at: atTime(r.at), status: r.status });
-  const entries = todayRows(
-    overdue.map(plain),
-    meetings.map((m) => ({ key: key(m), at: m.starts_at ?? null, ends_at: m.ends_at })),
-    tasks.map(plain),
-    pick,
-    now,
-    unassigned,
-  );
   if (!entries.length) return null;
   const fold = entries.find((x) => x.kind === 'fold');
   const folded = fold?.kind === 'fold' ? fold.keys.map((k) => byKey.get(k)!) : undefined;
@@ -174,6 +165,21 @@ export function TodayList({
           trailing={<Badge status="late" label="Overdue" />}
           onClick={() => toTasks('overdue')}
         />
+      );
+    if (x.kind === 'brief')
+      return (
+        brief && (
+          <ListRow
+            size="nav"
+            key="brief"
+            role="button"
+            tabIndex={0}
+            icon="note"
+            label="Morning brief"
+            description={brief.meta || undefined}
+            onClick={brief.onOpen}
+          />
+        )
       );
     if (x.kind === 'meeting') return <MeetingRow key={x.key} m={meetingByKey.get(x.key)!} now={now} />;
     if ('count' in x) return null;
