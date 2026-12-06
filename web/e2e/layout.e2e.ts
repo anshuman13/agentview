@@ -9,6 +9,11 @@ const sizes = [
   { width: 2560, height: 1440 },
 ];
 
+// After a resize, two painted frames: resize observers run, React commits and the new layout is drawn.
+function painted(page: Page) {
+  return page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+}
+
 function problems(page: Page) {
   return page.evaluate(() => {
     const out: string[] = [];
@@ -658,7 +663,7 @@ test.describe('screens', () => {
       await open(page);
       for (const size of [sizes[1], sizes[0], sizes[2]]) {
         await page.setViewportSize(size);
-        await page.waitForTimeout(200);
+        await painted(page);
         expect(await problems(page), `${size.width}x${size.height}`).toEqual([]);
       }
       await page.setViewportSize(sizes[1]);

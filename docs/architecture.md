@@ -104,9 +104,9 @@ browser is two Playwright files in `web/e2e/`, run in WebKit (standing in for th
 on cropped text, list rows off their row token, overlapping siblings, a control outside its pane, sideways page scroll
 and low text contrast in light and dark; `design.e2e.ts` checks fixed measurements (row heights, shared edges, keyboard
 moves). Neither takes screenshots. `bun run e2e` starts the stub server (`web/e2e/stub.ts`, :7788, standing in for the API
-server and the hub) and a Vite build (`node_modules/.e2e-dist`, about 20s, reused while `web/src`, `shared/` and the build
-inputs are unchanged) previewed on :5199 proxying `/api` to it, then runs the tests with one worker per core, in about a
-minute. Nothing reaches :7777 or the hub. `E2E_PORT` and `STUB_PORT` move the ports.
+server and the hub) and a Vite build (`node_modules/.e2e-dist`, about 10s, reused while `web/src`, `shared/` and the build
+inputs are unchanged) previewed on :5199 proxying `/api` to it, then runs the tests with one worker per core, in about
+20 seconds. Nothing reaches :7777 or the hub. `E2E_PORT` and `STUB_PORT` move the ports.
 
 Tests use `bun:test`. Helpers for what its `vi` lacks (`setSystemTime`, `stubGlobal`, `stubEnv`, `waitFor`,
 `advanceTimersByTimeAsync`) are in `testing.ts`. `vi.mock` is not hoisted: mock first, then `await import` the module
