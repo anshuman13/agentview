@@ -7,7 +7,7 @@ import { fileRequest, isDocPath } from './fileApi';
 import { markDirty } from './dirtyEditors';
 import { fileChat } from '../chat/fileLink';
 import { Icon } from '../ui/Icon';
-import { Button, IconButton, EmptyState, toast, Tooltip } from '../ui';
+import { Banner, Button, IconButton, EmptyState, toast, Tooltip } from '../ui';
 import { readFlag, saveFlag } from '../ui/util';
 import { FileIcon } from './files/FileIcon';
 import { isTablePath } from './docs/csv';
@@ -21,9 +21,19 @@ const SPLIT_KEY = 'diff-split';
 const CsvTable = lazy(() => import('./docs/CsvTable').then((m) => ({ default: m.CsvTable })));
 const MarkdownDoc = lazy(() => import('./docs/MarkdownDoc').then((m) => ({ default: m.MarkdownDoc })));
 
+type FileReply = {
+  content?: string;
+  original?: string;
+  mtime?: number;
+  image?: boolean;
+  binary?: boolean;
+  error?: string;
+};
+
 function useFile(path: string | null, bump: unknown, paused = false, chat?: string) {
   const [file, setFile] = useState<FileData | null>(null);
   const [tick, setTick] = useState(0);
+  const mtime = useRef<number | undefined>(undefined);
   const hold = useRef(paused);
   hold.current = paused;
   useEffect(() => {
@@ -42,8 +52,9 @@ function useFile(path: string | null, bump: unknown, paused = false, chat?: stri
     let cancelled = false;
     fileRequest(path, undefined, chat)
       .then((r) => r.json())
-      .then((d: { content?: string; original?: string; image?: boolean; binary?: boolean; error?: string }) => {
+      .then((d: FileReply) => {
         if (cancelled) return;
+        mtime.current = d.mtime;
         const next: FileData = {
           path,
           content: d.content ?? '',
@@ -71,7 +82,7 @@ function useFile(path: string | null, bump: unknown, paused = false, chat?: stri
       cancelled = true;
     };
   }, [path, chat, bump, tick]);
-  return [file?.path === path ? file : null, () => setTick((n) => n + 1)] as const;
+  return [file?.path === path ? file : null, () => setTick((n) => n + 1), mtime] as const;
 }
 
 class Guard extends Component<{ children: ReactNode }, { error: boolean }> {
@@ -124,16 +135,18 @@ export function CodePane() {
   const [edit, setEdit] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState<'' | 'saving' | 'saved' | 'failed'>('');
+  const [conflict, setConflict] = useState<string | null>(null);
   const viewRef = useRef<EditorView | null>(null);
   const unsaved = edit && dirty;
   const readChat = useStore((s) => fileChat(s.ui.openFile, s.ui.openFrom, s.live));
-  const [file, reload] = useFile(openFile, recent[0] === openFile ? recent : null, unsaved, readChat);
+  const [file, reload, mtime] = useFile(openFile, recent[0] === openFile ? recent : null, unsaved, readChat);
   useEffect(() => (unsaved ? markDirty() : undefined), [unsaved]);
 
   useEffect(() => {
     setEdit(false);
     setDirty(false);
     setSaving('');
+    setConflict(null);
   }, [openFile]);
 
   useEffect(() => {
@@ -158,11 +171,23 @@ export function CodePane() {
   const diff = canDiff && mode === 'diff' && !showDoc && !edit;
   const canEdit = Boolean(file) && !file?.error && !file?.image && !file?.binary && !showDoc;
 
-  const saveText = async (text: string) => {
+  const saveText = async (text: string, force = false) => {
     if (!openFile) return false;
     setSaving('saving');
     try {
-      const r = await fileRequest(openFile, { method: 'PUT', body: text }, readChat);
+      const r = await fileRequest(openFile, { method: 'PUT', body: text }, readChat, { mtime: mtime.current, force });
+      if (r.status === 409) {
+        setSaving('');
+        setConflict(text);
+        return false;
+      }
+      setConflict(null);
+      mtime.current = (
+        (await r
+          .clone()
+          .json()
+          .catch(() => null)) as { mtime?: number } | null
+      )?.mtime;
       if (!r.ok)
         throw new Error(((await r.json().catch(() => null)) as { error?: string } | null)?.error ?? 'Save failed');
       setDirty(false);
@@ -179,6 +204,13 @@ export function CodePane() {
   const saveNow = () => {
     const view = viewRef.current;
     if (view) void saveText(view.state.doc.toString());
+  };
+
+  const reloadFromDisk = () => {
+    setConflict(null);
+    setDirty(false);
+    setEdit(false);
+    reload();
   };
 
   const openInVsCode = () => {
@@ -282,6 +314,23 @@ export function CodePane() {
           <Toggle icon="vscode" title="Open in VS Code" onClick={openInVsCode} />
         </div>
       </div>
+      {conflict !== null && (
+        <Banner
+          look="warn"
+          action={
+            <>
+              <Button small onClick={reloadFromDisk}>
+                Reload
+              </Button>
+              <Button small onClick={() => void saveText(conflict, true)}>
+                Overwrite
+              </Button>
+            </>
+          }
+        >
+          Changed on disk
+        </Banner>
+      )}
       {file?.error && (
         <EmptyState
           look="line"

@@ -3,8 +3,14 @@ import { api } from '../app/store';
 import { apiUrl, fetchJson } from '../app/api';
 import { diffPath, type DiffScope } from './changes/diffView';
 
-export const fileRequest = (path: string, init?: RequestInit, chat?: string) => {
-  const url = `/api/file?path=${encodeURIComponent(path)}`;
+// A PUT with the mtime of its read answers 409 when the file changed on disk since; force writes anyway.
+export const fileRequest = (
+  path: string,
+  init?: RequestInit,
+  chat?: string,
+  check: { mtime?: number; force?: boolean } = {},
+) => {
+  const url = `/api/file?path=${encodeURIComponent(path)}${check.mtime ? `&mtime=${check.mtime}` : ''}${check.force ? '&force=1' : ''}`;
   return fetch(chat ? apiUrl(`${url}&chat=${encodeURIComponent(chat)}`) : api(url), init);
 };
 

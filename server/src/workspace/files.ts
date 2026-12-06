@@ -165,9 +165,7 @@ export async function readImage(cwd: string, rel: string) {
 export async function readFileWithOriginal(cwd: string, rel: string) {
   const abs = await viewPath(cwd, rel);
   if (IMAGES[path.extname(rel).slice(1).toLowerCase()]) return { path: rel, content: '', original: '', image: true };
-  const size = await stat(abs)
-    .then((s) => s.size)
-    .catch(() => 0);
+  const { size, mtimeMs: mtime } = await stat(abs).catch(() => ({ size: 0, mtimeMs: 0 }));
   if (size > MAX_FILE) throw new Error(`File is ${Math.round(size / 1e6)} MB, too large to show`);
   const head = Buffer.alloc(8192);
   const bytesRead = await open(abs)
@@ -179,17 +177,30 @@ export async function readFileWithOriginal(cwd: string, rel: string) {
   if (head.subarray(0, bytesRead).includes(0)) return { path: rel, content: '', original: '', binary: true };
   const content = await readFile(abs, 'utf8').catch(() => '');
   const original = await git(path.dirname(abs), ['show', `HEAD:./${path.basename(abs)}`]).catch(() => '');
-  return { path: rel, content, original };
+  return { path: rel, content, original, mtime };
 }
 
 // Saves an edit from the code pane: project files, or Markdown files in a work folder, never through a credential folder.
-export async function writeFileText(cwd: string, rel: string, content: string) {
+// With an mtime and no force, a file changed on disk since that read is not written: the result says so.
+export async function writeFileText(
+  cwd: string,
+  rel: string,
+  content: string,
+  opts: { mtime?: number; force?: boolean } = {},
+) {
   const abs = await viewPath(cwd, rel);
   if (path.isAbsolute(expandHome(rel)) && !(/\.(md|markdown|mdx)$/i.test(abs) && allowedFolder(path.dirname(abs))))
     throw new Error('path outside project');
   if (content.length > MAX_FILE) throw new Error('File too large to save');
+  const onDisk = () =>
+    stat(abs).then(
+      (s) => s.mtimeMs,
+      () => 0,
+    );
+  const now = opts.mtime && !opts.force ? await onDisk() : 0;
+  if (now && now !== opts.mtime) return { conflict: true as const, mtime: now };
   await writeFile(abs, content, 'utf8');
-  return { path: rel, size: content.length };
+  return { path: rel, size: content.length, mtime: await onDisk() };
 }
 
 const MAX_HITS = 200;

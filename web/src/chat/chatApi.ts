@@ -55,23 +55,26 @@ export const removeMemory = (path: string) =>
 export const restoreMemory = (path: string, removed: RemovedMemory) =>
   fetchJson(api('/api/memory/restore'), { method: 'POST', body: JSON.stringify({ path, ...removed }) });
 
-async function readRepoFile(file: string, chat?: string): Promise<string> {
+async function readRepoFile(file: string, chat?: string): Promise<{ text: string; mtime?: number }> {
   const r = await fileRequest(file, undefined, chat);
   if (!r.ok) throw new Error(await r.text());
-  return (await r.json()).content ?? '';
+  const d = (await r.json()) as { content?: string; mtime?: number };
+  return { text: d.content ?? '', mtime: d.mtime };
 }
 
-async function writeRepoFile(file: string, text: string, chat?: string) {
-  const r = await fileRequest(file, { method: 'PUT', body: text }, chat);
+async function writeRepoFile(file: string, text: string, mtime?: number, chat?: string) {
+  const r = await fileRequest(file, { method: 'PUT', body: text }, chat, { mtime });
   if (!r.ok) throw new Error(await r.text());
 }
 
 // Appends a bullet to the instruction file and returns an undo that reads the file again and removes only that bullet.
 export async function addRepoRule(file: string, text: string, chat?: string) {
-  await writeRepoFile(file, appendRule(await readRepoFile(file, chat), text)!, chat);
+  const before = await readRepoFile(file, chat);
+  await writeRepoFile(file, appendRule(before.text, text)!, before.mtime, chat);
   return async () => {
-    const left = removeRule(await readRepoFile(file, chat), text);
-    if (left !== null) await writeRepoFile(file, left, chat);
+    const now = await readRepoFile(file, chat);
+    const left = removeRule(now.text, text);
+    if (left !== null) await writeRepoFile(file, left, now.mtime, chat);
   };
 }
 

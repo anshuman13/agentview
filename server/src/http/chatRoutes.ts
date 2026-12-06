@@ -193,9 +193,14 @@ export function chatFileRoutes(): Record<string, Entry<ChatCtx>> {
     'ANY /api/files': entry(({ chat }) => listFiles(chat.cwd)),
     'ANY /api/search': entry(({ url, chat }) => searchFiles(chat.cwd, url.searchParams.get('q') ?? '')),
     'ANY /api/dir': entry(({ url, chat }) => listDir(chat.cwd, url.searchParams.get('path') ?? '')),
-    'PUT /api/file': entry(async ({ req, url, chat }) =>
-      writeFileText(chat.cwd, url.searchParams.get('path') ?? '', await readBody(req, MAX_FILE_BODY)),
-    ),
+    'PUT /api/file': entry(async ({ req, url, chat }) => {
+      const q = url.searchParams;
+      const r = await writeFileText(chat.cwd, q.get('path') ?? '', await readBody(req, MAX_FILE_BODY), {
+        mtime: Number(q.get('mtime')) || undefined,
+        force: q.has('force'),
+      });
+      return 'conflict' in r ? failed(409, 'Changed on disk') : r;
+    }),
     'ANY /api/file': entry(({ url, chat }) => readFileWithOriginal(chat.cwd, url.searchParams.get('path') ?? '')),
     'ANY /api/image': entry(async ({ url, chat }) => {
       const img = await readImage(chat.cwd, url.searchParams.get('path') ?? '');

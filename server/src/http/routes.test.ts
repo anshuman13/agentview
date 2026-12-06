@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, utimesSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'bun:test';
@@ -158,6 +158,29 @@ describe('routes', () => {
       } as Partial<RouteDeps>);
       expect(r.code).toBe(200);
       expect(r.json).toMatchObject({ path: '.claude/handoff/spec.md', content: '# Spec\n' });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('refuses a file save whose mtime is older than the file on disk', async () => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'file-'));
+    try {
+      await Bun.write(path.join(dir, 'a.txt'), 'one');
+      const chats = () => new Map([['c1', { id: 'c1', cwd: dir } as LiveChat]]);
+      const read = await call('GET', '/api/file?path=a.txt', undefined, { chats } as Partial<RouteDeps>);
+      const { mtime } = read.json as { mtime: number };
+      expect(mtime).toBeGreaterThan(0);
+      utimesSync(path.join(dir, 'a.txt'), new Date(), new Date(mtime + 5000));
+      const stale = await call('PUT', `/api/file?path=a.txt&mtime=${mtime}`, 'two', { chats } as Partial<RouteDeps>);
+      expect(stale.code).toBe(409);
+      expect(readFileSync(path.join(dir, 'a.txt'), 'utf8')).toBe('one');
+      const forced = await call('PUT', `/api/file?path=a.txt&mtime=${mtime}&force=1`, 'two', {
+        chats,
+      } as Partial<RouteDeps>);
+      expect(forced.code).toBe(200);
+      expect((forced.json as { mtime: number }).mtime).toBeGreaterThan(0);
+      expect(readFileSync(path.join(dir, 'a.txt'), 'utf8')).toBe('two');
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
