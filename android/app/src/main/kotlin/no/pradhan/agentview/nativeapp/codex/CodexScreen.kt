@@ -63,7 +63,6 @@ import no.pradhan.agentview.nativeapp.codex.overview.OverviewPage
 import no.pradhan.agentview.nativeapp.codex.sheets.AddSheet
 import no.pradhan.agentview.nativeapp.codex.sheets.EditorSheet
 import no.pradhan.agentview.nativeapp.codex.sheets.NeedsSheet
-import no.pradhan.agentview.nativeapp.codex.tasks.hasOpenTasks
 import no.pradhan.agentview.nativeapp.codex.tasks.matchesProfile
 import no.pradhan.agentview.nativeapp.codex.tasks.meetingTitles
 import no.pradhan.agentview.nativeapp.codex.tasks.setTasksBoard
@@ -117,8 +116,8 @@ private fun greeting(now: Long) = when (
     in 12..16 -> "Good afternoon"
     else -> "Good evening" }
 
-private fun fabShown(page: CodexPage, openTasks: Boolean) =
-    page == Tasks || page is Tag || (page == Overview && openTasks)
+// Overview has none: its Ask bar adds tasks, and a + there covered a row's menu.
+private fun fabShown(page: CodexPage) = page == Tasks || page is Tag
 
 private class CodexNav(private val pageS: MutableState<CodexPage>, private val routeS: MutableState<String>, private val editS: MutableState<String?>, private val addingS: MutableState<Boolean>, private val addingGoalS: MutableState<String?>, private val needsS: MutableState<Boolean>, private val chipS: MutableState<String>, private val decisionsS: MutableState<Boolean>, private val searchingS: MutableState<Boolean>, private val queryS: MutableState<String>, private val pickS: MutableState<Set<String>?>, private val kv: KeyValue, private val boardS: MutableState<Boolean>) {
     var page by pageS
@@ -311,17 +310,12 @@ fun CodexScreen(hub: Hub) {
                     ) { CodexBody(hub, st, nav, profile, now, actions, ops) }
                     if (nav.page == Overview && nav.route == null && st.loaded) AskBar(hub, st, profile)
                 }
-                if (nav.route == null && nav.picked == null && fabShown(nav.page, hasOpenTasks(st.items, profile))) {
+                if (nav.route == null && nav.picked == null && fabShown(nav.page)) {
                     Fab(
                         "add",
                         "Add task",
                         { nav.adding = true },
-                        Modifier.align(
-                            Alignment.BottomEnd
-                        ).padding(
-                            end = Tokens.sp8,
-                            bottom = if (nav.page == Overview) Tokens.fab + Tokens.sp16 else Tokens.sp8
-                        ),
+                        Modifier.align(Alignment.BottomEnd).padding(end = Tokens.sp8, bottom = Tokens.sp8),
                     )
                 }
                 SnackHost(snack, Modifier.align(Alignment.BottomCenter))

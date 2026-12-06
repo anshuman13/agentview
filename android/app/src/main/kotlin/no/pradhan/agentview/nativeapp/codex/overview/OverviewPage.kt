@@ -281,7 +281,7 @@ fun OverviewPage(
             if (goals.isNotEmpty()) goalsSection(st, profile, goals, free, onGoals)
             item(
                 key = "end"
-            ) { androidx.compose.foundation.layout.Spacer(Modifier.padding(bottom = Tokens.fab + Tokens.sp20)) }
+            ) { androidx.compose.foundation.layout.Spacer(Modifier.padding(bottom = Tokens.sp20)) }
         }
     }
 }
