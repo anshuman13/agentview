@@ -16,6 +16,7 @@ import { phoneAlarm } from './phoneAlarm.js';
 import { READY, firstSentence } from '../session/build/runs.js';
 import { latestOf, linkSubChat, rootOf } from '../session/build/subChats.js';
 import { linkSpawned } from '../session/build/spawned.js';
+import { linkBuild } from '../board/link.js';
 import { UNATTENDED_INSTRUCTION } from '../session/prompts.js';
 import { hasWork } from '../workspace/git.js';
 import { runWorktree } from '../workspace/review.js';
@@ -45,6 +46,8 @@ function onChatMessage(chat: AgentSession, m: ServerMessage) {
     rememberProvider(chat.state.session.sessionId, chat.driver.provider);
     linkPendingSpawn(chat.id, chat.state.session.sessionId);
     chat.firstSession ??= chat.state.session.sessionId;
+    const spec = runs.buildFor(chat.id)?.spec;
+    if (spec) void linkBuild(chat.cwd, spec, chat.state.session.sessionId);
   }
   if (m.type === 'session' && chat === hub.lastViewed) remember(chat);
   if (m.type === 'session') saveWhenNew(chat);

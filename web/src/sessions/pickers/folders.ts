@@ -370,6 +370,7 @@ export const chatMenuItems = ({
     nested && 'unnest',
     canPin && 'section',
     inSection && 'unsection',
+    canPin && 'card',
     beside && 'beside',
     ownWindow && 'window',
     closable && 'close',
@@ -387,6 +388,7 @@ export const chatMenuItems = ({
     | 'unnest'
     | 'section'
     | 'unsection'
+    | 'card'
     | 'beside'
     | 'window'
     | 'close'

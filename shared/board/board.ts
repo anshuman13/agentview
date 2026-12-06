@@ -214,3 +214,43 @@ export type CardAsk = { id: string; chats: string[]; repo?: string | null; spec?
 // One total, as the Usage page sums the four kinds.
 export const tokenTotal = (t: CardTokens | null | undefined) =>
   t ? t.input + t.output + t.cacheWrite + t.cacheRead : 0;
+
+// The chats field with chat added at the end; null when the card already has it.
+export function linkChat(chats: string | null | undefined, chat: string): string | null {
+  const ids = cardChats(chats);
+  return ids.includes(chat) ? null : [...ids, chat].join(' ');
+}
+
+export const unlinkChat = (chats: string | null | undefined, chat: string) =>
+  cardChats(chats)
+    .filter((c) => c !== chat)
+    .join(' ') || null;
+
+const specKey = (spec: string) => spec.trim().replace(/^\.\//, '');
+const repoKey = (repo: string) => repo.replace(/\/+$/, '');
+
+export type LinkableCard = {
+  id: string;
+  profile: string;
+  status?: unknown;
+  deleted?: unknown;
+  spec?: unknown;
+  repo?: unknown;
+  chats?: unknown;
+};
+
+// A build chat started on a card's spec in the card's repo links itself to that card (the board's one automatic step:
+// it attaches the chat and moves nothing). build.chat is the build chat's first session, build.repo the main checkout
+// of its folder and build.spec its spec path from there. Answers the cards to change with their new chats field.
+export function linkBuildToCard<C extends LinkableCard>(
+  cards: C[],
+  build: { chat: string; spec: string; repo: string },
+): { card: C; chats: string }[] {
+  return cards.flatMap((card) => {
+    const { status, deleted, spec, repo, chats } = card;
+    if (status !== CARD || deleted || typeof spec !== 'string' || typeof repo !== 'string') return [];
+    if (specKey(spec) !== specKey(build.spec) || repoKey(repo) !== repoKey(build.repo)) return [];
+    const next = linkChat(typeof chats === 'string' ? chats : null, build.chat);
+    return next ? [{ card, chats: next }] : [];
+  });
+}

@@ -682,6 +682,13 @@ describe('chatMenuItems', () => {
     expect(items(false, false)).not.toContain('window');
     expect(chatWindowUrl('a b')).toBe('/?chat=a%20b&alone=1');
   });
+
+  it('offers Add to card for a saved chat only', () => {
+    expect(items(false, false)).toContain('card');
+    expect(
+      chatMenuItems({ failed: false, stalled: false, canPin: false, beside: false, closable: false }),
+    ).not.toContain('card');
+  });
 });
 
 describe('RepoRow', () => {

@@ -16,12 +16,14 @@ import { CodexHead } from '../CodexHead';
 import { useMinute } from '../tasks/split';
 import { useView } from '../view';
 import { CardFace, stateIcon } from './BoardCard';
+import { PrChip } from '../../app/boardChats';
 import { BoardColumn, type BoardCtx, type CardHandlers } from './BoardColumn';
 import { BoardLanes, LANE_SEP } from './BoardLanes';
 import { BoardList } from './BoardList';
 import { Display, RepoFilter } from './Display';
 import { cx } from '../../ui/util';
-import { useBoardActions, useBoardView, useCardInfo, useCards, type Card } from './boardData';
+import { cardPrs, useBoardActions, useBoardView, useCardInfo, useCards, type Card } from './boardData';
+import { useStore } from '../../app/store';
 import { CardSheet } from './CardSheet';
 import { boardKey } from './boardKeys';
 import '../../styles/features/board.css';
@@ -178,6 +180,7 @@ export function BoardPage({ onMenu }: { onMenu: () => void }) {
   const scroller = useRef<HTMLDivElement>(null);
   const pane = useRef<HTMLDivElement>(null);
   const narrow = usePaneUnder(pane, NARROW);
+  const live = useStore((s) => s.live);
   const [sheet, setSheet] = useState<string | null>(null);
   const [adding, setAdding] = useState<Column | null>(null);
   const [limitFor, setLimitFor] = useState<Column | null>(null);
@@ -208,7 +211,7 @@ export function BoardPage({ onMenu }: { onMenu: () => void }) {
     // The repo is the context line, left out when the lanes already say it.
     context: (card) =>
       view.fields.includes('repo') && view.rows !== 'repo' && card.repo ? repoName(card.repo) : undefined,
-    pr: () => null,
+    pr: (card) => <PrChip prs={cardPrs(card.chats, live)} />,
   };
 
   const x: BoardCtx = {

@@ -35,6 +35,7 @@ import {
 } from './pickers/folders';
 import { askLine } from './runs/runLogic';
 import { copyText } from '../hub/view';
+import { CardPick } from '../app/boardChats';
 import { isMuted, setMuted } from '../app/runtime/mute';
 import { draftKey, draftLine, readDraft } from '../chat/composer/composerLogic';
 import { clock } from '../../../shared/util';
@@ -216,8 +217,7 @@ function ChatRow({
   section,
 }: ChatRowProps) {
   const [renaming, setRenaming] = useState(false);
-  const [nesting, setNesting] = useState(false);
-  const [sectioning, setSectioning] = useState(false);
+  const [pick, setPick] = useState<'nest' | 'section' | 'card' | null>(null);
   const [retrying, setRetrying] = useState(false);
   const [muted, setMute] = useState(() => isMuted(sessionId));
   const run = useChatRun(live?.id);
@@ -371,7 +371,7 @@ function ChatRow({
             );
           case 'nest':
             return (
-              <MenuItem key={key} icon="indent" onClick={() => setNesting(true)}>
+              <MenuItem key={key} icon="indent" onClick={() => setPick('nest')}>
                 Nest under…
               </MenuItem>
             );
@@ -383,7 +383,7 @@ function ChatRow({
             );
           case 'section':
             return (
-              <MenuItem key={key} icon="list-tree" onClick={() => setSectioning(true)}>
+              <MenuItem key={key} icon="list-tree" onClick={() => setPick('section')}>
                 Move to section…
               </MenuItem>
             );
@@ -391,6 +391,12 @@ function ChatRow({
             return (
               <MenuItem key={key} icon="close" onClick={() => void sectionChat(sessionId!, '')}>
                 Remove from section
+              </MenuItem>
+            );
+          case 'card':
+            return (
+              <MenuItem key={key} icon="project" onClick={() => setPick('card')}>
+                Add to card…
               </MenuItem>
             );
           case 'beside':
@@ -430,10 +436,13 @@ function ChatRow({
       })}
     />
   );
-  const picked = !sessionId ? null : nesting ? (
-    <NestPick id={sessionId} onClose={() => setNesting(false)} />
-  ) : sectioning ? (
-    <SectionPick id={sessionId} onClose={() => setSectioning(false)} />
+  const close = () => setPick(null);
+  const picked = !sessionId ? null : pick === 'nest' ? (
+    <NestPick id={sessionId} onClose={close} />
+  ) : pick === 'section' ? (
+    <SectionPick id={sessionId} onClose={close} />
+  ) : pick === 'card' ? (
+    <CardPick session={sessionId} cwd={cwd} onClose={close} />
   ) : null;
   return (
     <>

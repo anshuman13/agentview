@@ -179,3 +179,32 @@ test.describe('board layouts', () => {
     await expect(page.locator('.bd-col')).toHaveCount(0);
   });
 });
+
+test.describe('board links', () => {
+  test.use({ viewport: WIDE });
+
+  // c1 links the live chat s1, whose pull request is #6.
+  test('a card shows the pull request of its linked chat', async ({ page }) => {
+    await boardPage(page);
+    await expect(page.locator('[data-card="c1"] .bd-pr')).toHaveText(/#6/);
+    await expect(page.locator('[data-card="c2"] .bd-pr')).toHaveCount(0);
+  });
+
+  test('the card sheet lists the linked chats and adds one', async ({ page }) => {
+    await boardPage(page);
+    await page.locator('[data-card="c1"]').click();
+    const sheet = page.getByRole('dialog', { name: 'Card' });
+    await expect(sheet.getByText('Fix the login bug')).toBeVisible();
+    await sheet.getByRole('button', { name: 'Add chat' }).click();
+    await expect(page.getByRole('dialog', { name: 'Add chat' })).toBeVisible();
+  });
+
+  test('Add to card in a chat menu links the chat', async ({ page }) => {
+    await boardPage(page);
+    await page.locator('.activitybar [data-view="chats"]').click();
+    await page.locator('.chat-row').filter({ hasText: 'Detached checkout' }).first().click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'Add to card…' }).click();
+    await page.getByRole('dialog', { name: 'Add to card' }).getByText('Print styles').click();
+    await expect(page.getByText('Added to Print styles')).toBeVisible();
+  });
+});

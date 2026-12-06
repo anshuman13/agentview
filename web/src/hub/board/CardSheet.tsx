@@ -13,6 +13,7 @@ import {
 import { fetchRepos, fetchSpecs } from './boardApi';
 import { Button, Dialog, FormRow, Select, TextField } from '../../ui';
 import type { Card, CardPatch } from './boardData';
+import { CardChats } from '../../app/boardChats';
 
 const PRIORITIES = ['None', 'Low', 'Medium', 'High'];
 
@@ -76,6 +77,7 @@ export function CardSheet({
   const [priority, setPriority] = useState(String(card.priority ?? 0));
   const [tags, setTags] = useState(card.row.tags ?? '');
   const [notes, setNotes] = useState(card.row.text ?? '');
+  const [chats, setChats] = useState(card.chats);
   const specs = useSpecs(repo, repo === card.repo ? card.spec : null);
   const listId = useId();
   const estimate = parseTokens(est);
@@ -93,6 +95,7 @@ export function CardSheet({
       priority: Number(priority) || null,
       tags: tags.trim().replace(/#/g, '') || null,
       text: notes.trim() || null,
+      chats: chats.join(' ') || null,
     });
     done();
   };
@@ -183,6 +186,7 @@ export function CardSheet({
         />
       </FormRow>
       <FormRow label="Used" hint={used(info)} />
+      <CardChats repo={repo} chats={chats} setChats={setChats} onOpen={onClose} />
       <FormRow label="Tags">
         <TextField aria-label="Tags" value={tags} placeholder="ui sync" onChange={(e) => setTags(e.target.value)} />
       </FormRow>

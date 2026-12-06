@@ -21,6 +21,7 @@ import { useAssistantStore, useAssistantTable } from '../data';
 import { parseTimes, type ItemRow, type Profile } from '../data/sync';
 import type { Brief } from '../wiki/data/wiki';
 import type { Filter } from '../view';
+import type { LiveChat } from '../../../../shared/protocol';
 
 // A card as the board reads it: the row and the fields the shared rules order and filter by.
 export type Card = BoardCard & {
@@ -115,6 +116,19 @@ export function useCardInfo(cards: Card[]): Record<string, CardInfo> {
     };
   }, [key]);
   return info;
+}
+
+export type CardPr = { n: number; cwd: string };
+
+// The pull requests of a card's linked chats and of the builds they started, from the live chat list (nothing is
+// fetched for them); one per repo and number.
+export function cardPrs(chats: string[], live: LiveChat[]): CardPr[] {
+  const found = new Map<string, CardPr>();
+  for (const c of live) {
+    const linked = [c.firstSession, c.sessionId, c.spawnedBy].some((s) => s && chats.includes(s));
+    if (linked && c.pr) found.set(`${c.prRepo ?? c.cwd} ${c.pr}`, { n: c.pr, cwd: c.cwd });
+  }
+  return [...found.values()];
 }
 
 export type CardPatch = Partial<

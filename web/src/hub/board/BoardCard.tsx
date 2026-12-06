@@ -23,7 +23,7 @@ export const PRIORITY = ['None', 'Low', 'Medium', 'High'];
 const PRIORITY_ICON = ['circle-slash', 'arrow-down', 'dash', 'arrow-up'];
 const META_ORDER: Field[] = ['priority', 'spec', 'tokens', 'pr', 'tags'];
 
-function MetaItem({ icon, children, warn }: { icon: string; children: ReactNode; warn?: boolean }) {
+export function MetaItem({ icon, children, warn }: { icon: string; children: ReactNode; warn?: boolean }) {
   return (
     <span className={cx('bd-meta-item', warn && 'bd-warn')}>
       <Icon name={icon} small />
