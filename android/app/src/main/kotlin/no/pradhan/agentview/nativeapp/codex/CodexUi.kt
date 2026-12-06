@@ -180,7 +180,7 @@ fun taskMeta(
     }
 }
 
-// A swipe acts past SWIPE (web/src/codex/gestures/Swipe.tsx); a left swipe past SWIPE_DELETE of the row deletes instead of snoozing.
+// A swipe acts past SWIPE (web/src/hub/gestures/Swipe.tsx); a left swipe past SWIPE_DELETE of the row deletes instead of snoozing.
 private val SWIPE = Tokens.sp20 * 2
 private const val SWIPE_DELETE = 0.55f
 fun deletesOnSwipe(dx: Float, width: Float) = -dx > width * SWIPE_DELETE

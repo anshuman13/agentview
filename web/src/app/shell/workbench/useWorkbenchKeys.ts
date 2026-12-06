@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { getState, setUi } from '../../store';
 import { sideChat } from '../../../chat/chatActions';
 import { requestFind } from '../../../chat/transcript/FindBar';
-import { openSearch, useView, type View } from '../../../codex/view';
+import { openSearch, useView, type View } from '../../../hub/view';
 import { command } from '../../../ui/util';
 import { findFocus, findScope } from './findScope';
 import { MAC } from './keys';

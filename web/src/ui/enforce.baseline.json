@@ -35,43 +35,43 @@
   "chat/transcript/rows/WorkPane.tsx": {
     "ad-hoc-header": 1
   },
-  "codex/CodexChrome.tsx": {
+  "hub/CodexChrome.tsx": {
     "ad-hoc-header": 2
   },
-  "codex/CodexHead.tsx": {
+  "hub/CodexHead.tsx": {
     "ad-hoc-header": 1
   },
-  "codex/focus.tsx": {
+  "hub/focus.tsx": {
     "ad-hoc-header": 2
   },
-  "codex/jobs/JobPage.tsx": {
+  "hub/jobs/JobPage.tsx": {
     "ad-hoc-header": 1
   },
-  "codex/meetings/MeetingPage.tsx": {
+  "hub/meetings/MeetingPage.tsx": {
     "ad-hoc-header": 1
   },
-  "codex/meetings/Person.tsx": {
+  "hub/meetings/Person.tsx": {
     "ad-hoc-header": 1
   },
-  "codex/meetings/SeriesPage.tsx": {
+  "hub/meetings/SeriesPage.tsx": {
     "ad-hoc-header": 1
   },
-  "codex/overview/MorningCard.tsx": {
+  "hub/overview/MorningCard.tsx": {
     "ad-hoc-header": 1
   },
-  "codex/tasks/AddSheet.tsx": {
+  "hub/tasks/AddSheet.tsx": {
     "ad-hoc-header": 2
   },
-  "codex/tasks/editor/TaskEditor.tsx": {
+  "hub/tasks/editor/TaskEditor.tsx": {
     "ad-hoc-header": 1
   },
-  "codex/tasks/UnassignedGroup.tsx": {
+  "hub/tasks/UnassignedGroup.tsx": {
     "ad-hoc-header": 3
   },
-  "codex/tasks/week/WeekBoard.tsx": {
+  "hub/tasks/week/WeekBoard.tsx": {
     "ad-hoc-header": 1
   },
-  "codex/wiki/WikiPageHead.tsx": {
+  "hub/wiki/WikiPageHead.tsx": {
     "ad-hoc-header": 1
   },
   "design/guides/GuidePage.tsx": {

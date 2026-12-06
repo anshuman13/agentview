@@ -1,4 +1,4 @@
-import type { List } from '../../../codex/view';
+import type { List } from '../../../hub/view';
 
 export type FindFocus = 'modal' | 'terminal' | 'editor' | 'codex' | 'sidebar' | 'chat' | 'none';
 export type FindScope = 'chat' | 'tasks' | 'wiki' | 'search' | null;

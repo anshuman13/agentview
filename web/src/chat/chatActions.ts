@@ -2,7 +2,7 @@ import { embedded, getState, notice, prompt, send, setUi, subscribe } from '../a
 import { showChat } from '../ui/util';
 import { createStore } from '../ui/hooks/createStore';
 import { handoffText } from './composer/composerLogic';
-import { copyText } from '../codex/view';
+import { copyText } from '../hub/view';
 import { removeMemory, restoreMemory, type RemovedMemory } from './chatApi';
 import type { MemoryFile } from './cards/memoryLogic';
 import { toast } from '../ui';

@@ -1,11 +1,11 @@
-import { parseWhen, stripWhen } from '../../codex/data/tasks/engine';
+import { parseWhen, stripWhen } from '../../hub/data/tasks/engine';
 import { match } from '../../workspace/files/FileSwitcher';
 import { firstLine, readText, saveText } from '../../ui/util';
 import { compactAt, type ChatEvent, type ContextUsage, type SavedSession } from '../../../../shared/protocol';
 import { tokens } from '../../ops/usageLogic';
 import { isBlock } from '../../../../shared/util';
 import { timedMeetings } from '../../../../shared/tasks/plan';
-import { live, type Meeting } from '../../codex/data/wiki/wiki';
+import { live, type Meeting } from '../../hub/data/wiki/wiki';
 
 type Trigger = { kind: 'command' | 'file'; start: number; query: string } | { kind: 'shell' } | null;
 

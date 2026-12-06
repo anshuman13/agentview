@@ -9,7 +9,7 @@ import java.time.Instant
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-// web/src/codex/data/ask.ts askText: the question with the open items and, by profile, the meetings the chat needs.
+// web/src/hub/data/ask.ts askText: the question with the open items and, by profile, the meetings the chat needs.
 private fun fmt(
     t: Long,
     pattern: String
@@ -64,7 +64,7 @@ private val WORK_WORDS = Regex(
 private val NON_WORD = Regex("[^\\p{L}\\p{N}]+")
 private fun words(t: String) = t.lowercase().split(NON_WORD).filter { it.length >= 4 }.toSet()
 
-// web/src/codex/data/ask.ts guessProfile: work or personal for a question asked with the All filter.
+// web/src/hub/data/ask.ts guessProfile: work or personal for a question asked with the All filter.
 fun guessProfile(
     question: String,
     meetings: List<Row>,
@@ -106,14 +106,14 @@ fun askText(question: String, profile: String, items: List<Row>, about: Row? = n
 fun askIn(st: CodexState, q: String, p: String, about: Row? = null) =
     askText(q, p, st.items.filter { it.profile == p }, about, st.meetings.filter { it.profile == p })
 
-// web/src/codex/data/ask/ask.ts meetingAsk: Ask Claude about a meeting; shared/fixtures/meeting-ask.json holds the texts.
+// web/src/hub/data/ask/ask.ts meetingAsk: Ask Claude about a meeting; shared/fixtures/meeting-ask.json holds the texts.
 fun meetingAsk(m: Row, actions: List<Row>, now: Long) =
     "${if (m.startsAt?.let { it > now } == true) "Help me prepare for this meeting." else "Help me with this meeting."}\n\nAbout this meeting:\n${meetingMarkdown(
         m,
         actions
     )}"
 
-// web/src/codex/data/ask/ask.ts meetingAskText: a typed question about a meeting; shared/fixtures/meeting-ask-text.json holds the texts.
+// web/src/hub/data/ask/ask.ts meetingAskText: a typed question about a meeting; shared/fixtures/meeting-ask-text.json holds the texts.
 fun meetingAskText(question: String, m: Row, actions: List<Row>): String {
     val people = m.people
     val names = (

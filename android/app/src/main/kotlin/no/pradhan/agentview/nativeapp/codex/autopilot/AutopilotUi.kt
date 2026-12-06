@@ -45,7 +45,7 @@ import no.pradhan.agentview.nativeapp.ui.av
 import java.time.Instant
 import java.time.LocalDate
 
-// The settings of replying on my behalf in Slack (web/src/codex/jobs/Autopilot.tsx and AutopilotPage.tsx).
+// The settings of replying on my behalf in Slack (web/src/hub/jobs/Autopilot.tsx and AutopilotPage.tsx).
 private class Autopilot(val ops: AutopilotOps) {
     var state by mutableStateOf<AutopilotState?>(null)
     var error by mutableStateOf("")

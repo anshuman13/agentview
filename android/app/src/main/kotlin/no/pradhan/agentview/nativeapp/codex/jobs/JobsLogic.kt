@@ -18,7 +18,7 @@ import no.pradhan.agentview.nativeapp.net.providerLabel
 import no.pradhan.agentview.nativeapp.net.unbilledText
 import java.util.UUID
 
-// Jobs of web/src/codex/jobs/schedule.tsx: how a schedule reads, and the state a job shows.
+// Jobs of web/src/hub/jobs/schedule.tsx: how a schedule reads, and the state a job shows.
 
 val DAY_NAMES = listOf("Sundays", "Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays")
 val DAYS = listOf("sun", "mon", "tue", "wed", "thu", "fri", "sat")
@@ -28,7 +28,7 @@ private val SCHEDULE = Regex(
 
 class Schedule(val kind: String, val day: String, val time: String)
 
-// parseSchedule and scheduleOf of web/src/codex/jobs/schedule.tsx; shared/fixtures/job-schedule.json holds the cases. A cron line or a one-off is "custom".
+// parseSchedule and scheduleOf of web/src/hub/jobs/schedule.tsx; shared/fixtures/job-schedule.json holds the cases. A cron line or a one-off is "custom".
 fun parseSchedule(s: String?): Schedule {
     val t = (s ?: "").trim().lowercase()
     val m = SCHEDULE.find(t)
@@ -72,7 +72,7 @@ fun describeSchedule(s: String?): String {
 
 class JobPreset(val name: String, val schedule: String, val prompt: String)
 
-// web/src/codex/data/tasks/presets.ts; shared/fixtures/new-job.json holds the text.
+// web/src/hub/data/tasks/presets.ts; shared/fixtures/new-job.json holds the text.
 val WEEKLY_DIGEST = JobPreset(
     "Weekly digest",
     "weekly fri 16:00",
@@ -104,7 +104,7 @@ val JOB_PRESETS = mapOf(
     "dependency-check" to DEPENDENCY_CHECK
 )
 
-// newJob of web/src/codex/jobs/schedule.tsx: the preset's name, schedule and prompt, else a blank weekday 08:00 job.
+// newJob of web/src/hub/jobs/schedule.tsx: the preset's name, schedule and prompt, else a blank weekday 08:00 job.
 fun newJob(profile: String, preset: JobPreset?, now: Long, id: String = UUID.randomUUID().toString()): Row {
     val blank = Row("jobs", id, profile, updatedAt = now, f = SYNCED_FIELDS.getValue("jobs").associateWith { JsonNull })
     return edited(
@@ -236,7 +236,7 @@ fun runMeta(r: Row): String {
 
 private const val RUN_OUTPUT_MAX = 6000
 
-// runAsk of web/src/codex/data/ask/ask.ts; shared/fixtures/run-ask.json holds the cases. The prompt Ask Claude on a job run sends.
+// runAsk of web/src/hub/data/ask/ask.ts; shared/fixtures/run-ask.json holds the cases. The prompt Ask Claude on a job run sends.
 fun runAsk(name: String, startedAt: Long, output: String): String {
     val cut = if (output.length > RUN_OUTPUT_MAX) {
         "${output.take(

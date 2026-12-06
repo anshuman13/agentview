@@ -102,7 +102,7 @@ fun hubRetry(failures: Int, error: Throwable): Long? {
 private fun syncErrorText(error: Throwable) =
     if (error is IOException || (error as? ApiError)?.code in listOf(502, 503, 504)) "Can't reach the hub" else error.message ?: "Sync failed"
 
-// The hub's items, meetings and chats (web/src/codex/data/remote.ts RemoteStore without the on-device cache): pulled over
+// The hub's items, meetings and chats (web/src/hub/data/remote.ts RemoteStore without the on-device cache): pulled over
 // /api/assistant/changes, edited here with per-column times and pushed over /api/assistant/sync.
 private const val DONE_KEEP_MS = 60 * 86_400_000L
 private val DONE_STATES = setOf("done", "raised")

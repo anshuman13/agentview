@@ -45,7 +45,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import no.pradhan.agentview.nativeapp.codex.searchMeetings as rankMeetings
 
-// The Meetings list and page, person page and wiki lookups of web/src/codex (data/meetings.ts, data/wiki.ts).
+// The Meetings list and page, person page and wiki lookups of web/src/hub (data/meetings.ts, data/wiki.ts).
 
 fun jsonList(s: String?): List<String> {
     if (s.isNullOrBlank()) return emptyList()
@@ -533,7 +533,7 @@ fun peopleOf(m: Row): List<String> {
     return list.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
 }
 
-// Mirrors hasContent, toMarkdown and followUpText of web/src/codex/data/meetings/meetingMarkdown.ts; shared/fixtures/meeting-copy.json holds the texts.
+// Mirrors hasContent, toMarkdown and followUpText of web/src/hub/data/meetings/meetingMarkdown.ts; shared/fixtures/meeting-copy.json holds the texts.
 fun hasContent(m: Row, actions: List<Row>) =
     !m.str("summary").isNullOrBlank() || jsonList(m.str("decisions")).isNotEmpty() || actions.any { it.status == "open" }
 
@@ -550,7 +550,7 @@ fun meetingMarkdown(m: Row, actions: List<Row>): String {
     return out.joinToString("\n\n") + "\n"
 }
 
-// Mirrors personMarkdown of web/src/codex/data/meetings/meetingMarkdown.ts; shared/fixtures/person-copy.json holds the texts.
+// Mirrors personMarkdown of web/src/hub/data/meetings/meetingMarkdown.ts; shared/fixtures/person-copy.json holds the texts.
 fun personMarkdown(
     name: String,
     commitments: List<Commitment>,
@@ -639,7 +639,7 @@ fun followUpText(m: Row, actions: List<Row>): String {
     return out.joinToString("\n\n") + "\n"
 }
 
-// Mirrors draftFor of web/src/codex/data/meetings/meetingMarkdown.ts; shared/fixtures/action-draft.json holds the texts.
+// Mirrors draftFor of web/src/hub/data/meetings/meetingMarkdown.ts; shared/fixtures/action-draft.json holds the texts.
 fun draftFor(a: Row, m: Row): String {
     val date = m.startsAt?.let(::ymd)
     val out = mutableListOf(shownTitle(a))
@@ -649,13 +649,13 @@ fun draftFor(a: Row, m: Row): String {
     return out.joinToString("\n")
 }
 
-// Mirrors linearIssue of web/src/codex/data/meetings/meetingMarkdown.ts; shared/fixtures/linear-issue.json holds the URLs.
+// Mirrors linearIssue of web/src/hub/data/meetings/meetingMarkdown.ts; shared/fixtures/linear-issue.json holds the URLs.
 fun linearIssue(a: Row, m: Row): String =
     "https://linear.app/new?title=${enc(
         shownTitle(a)
     )}&description=${enc(draftFor(a, m).split("\n").drop(1).joinToString("\n"))}"
 
-// Mirrors agendaMarkdown of web/src/codex/data/meetings/meetingMarkdown.ts; shared/fixtures/agenda.json holds the texts.
+// Mirrors agendaMarkdown of web/src/hub/data/meetings/meetingMarkdown.ts; shared/fixtures/agenda.json holds the texts.
 fun agendaMarkdown(m: Row, points: List<Row>, actions: List<String>, questions: List<String>): String {
     val date = m.startsAt?.let(::ymd)
     val people = peopleOf(m)
@@ -725,7 +725,7 @@ fun meetingMeta(m: Row, now: Long, noDay: Boolean = false): String {
     ).joinToString(" · ")
 }
 
-// web/src/codex/data/tasks/review.ts: what waits on a person, from open tasks that name them and from sent mail with no reply.
+// web/src/hub/data/tasks/review.ts: what waits on a person, from open tasks that name them and from sent mail with no reply.
 @Serializable class Unanswered(
     val thread: String = "",
     val url: String = "",
@@ -822,7 +822,7 @@ fun waitingByPerson(items: List<Row>, briefs: List<Row>, profile: String?, now: 
     )
 }
 
-// web/src/codex/data/tasks/review.ts personInbox: the person a Slack or Gmail item names ("Ada · DM" or "Ada"), which of these items are asks to me.
+// web/src/hub/data/tasks/review.ts personInbox: the person a Slack or Gmail item names ("Ada · DM" or "Ada"), which of these items are asks to me.
 private fun personOf(people: String?) = (people ?: "").substringBefore(" · ").replace(Regex("<[^>]*>"), "").trim()
 private fun isAsk(
     r: Row

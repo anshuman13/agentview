@@ -8,7 +8,7 @@ import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.liveRows
 import no.pradhan.agentview.nativeapp.net.protocolJson
 
-// web/src/codex/data/meetings.ts: a recurring series, and the questions the meetings left open.
+// web/src/hub/data/meetings.ts: a recurring series, and the questions the meetings left open.
 fun seriesKey(profile: String, title: String) = "$profile\n$title"
 
 fun parseSeriesKey(key: String): Pair<String, String> {
@@ -146,7 +146,7 @@ fun seriesRepeats(m: Row, prev: Row, now: Long): Repeats {
     )
 }
 
-// web/src/codex/data/meetings/notesTemplates.ts: headings a tap puts in empty notes, and the pick remembered per series.
+// web/src/hub/data/meetings/notesTemplates.ts: headings a tap puts in empty notes, and the pick remembered per series.
 class NotesTemplate(val label: String, val headings: List<String>)
 
 val NOTES_TEMPLATES = linkedMapOf(

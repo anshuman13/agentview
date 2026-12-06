@@ -8,9 +8,9 @@ import { shownWork, toggleWork } from '../../chatActions';
 import { foldOpen, runningStep } from '../rows/steps';
 import { useChatTranscriptView } from '../transcriptView';
 import { EditMarks } from '../rows/StepRows';
-import { useAssistantTable } from '../../../codex/data';
-import { setView } from '../../../codex/view';
-import { MEMORY } from '../../../codex/wiki/shared';
+import { useAssistantTable } from '../../../hub/data';
+import { setView } from '../../../hub/view';
+import { MEMORY } from '../../../hub/wiki/shared';
 import { replaceTarget } from '../../../../../shared/wiki/claimActions';
 import { command, plural, pressable } from '../../../ui/util';
 

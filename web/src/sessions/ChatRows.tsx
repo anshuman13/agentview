@@ -34,7 +34,7 @@ import {
   type Folder,
 } from './pickers/folders';
 import { askLine } from './runs/runLogic';
-import { copyText } from '../codex/view';
+import { copyText } from '../hub/view';
 import { isMuted, setMuted } from '../app/runtime/mute';
 import { draftKey, draftLine, readDraft } from '../chat/composer/composerLogic';
 import { clock } from '../../../shared/util';

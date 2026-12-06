@@ -1,4 +1,4 @@
-import { hubUrl, tauriInvoke } from '../../codex/data/local';
+import { hubUrl, tauriInvoke } from '../../hub/data/local';
 
 export async function hubDebug(fetcher: typeof fetch = fetch): Promise<boolean> {
   try {

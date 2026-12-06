@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it } from 'bun:test';
 import { stubGlobal, unstubAllGlobals } from '../../../../testing';
-import { searchAll, transcriptHits } from '../../codex/data/ask/search';
+import { searchAll, transcriptHits } from '../../hub/data/ask/search';
 import { rememberOpen } from '../../../../shared/text/searchRecent';
-import { carryOver, clearQueries, loadRecent, rememberPicked } from '../../codex/data/ask/recent';
+import { carryOver, clearQueries, loadRecent, rememberPicked } from '../../hub/data/ask/recent';
 import {
   buildCommands,
   entryKey,

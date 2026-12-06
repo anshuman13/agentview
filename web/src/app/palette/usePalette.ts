@@ -4,13 +4,13 @@ import type { SavedSession } from '../../../../shared/protocol';
 import { providerModes } from '../../../../shared/workspace/providers';
 import { effortsFor } from '../../chat/capabilitiesLogic';
 import { useCan } from '../../chat/useCan';
-import { useView } from '../../codex/view';
-import { assistantStore, codexMeetings } from '../../codex/data';
-import { transcriptHits } from '../../codex/data/ask/search';
-import { useTranscriptHits } from '../../codex/meetings/list/useTranscriptHits';
+import { useView } from '../../hub/view';
+import { assistantStore, codexMeetings } from '../../hub/data';
+import { transcriptHits } from '../../hub/data/ask/search';
+import { useTranscriptHits } from '../../hub/meetings/list/useTranscriptHits';
 import { parseQuery } from '../../../../shared/tasks/taskSearch';
 import { PINS_URL, get } from '../../sessions/pickers/folders';
-import { loadRecent } from '../../codex/data/ask/recent';
+import { loadRecent } from '../../hub/data/ask/recent';
 import { appSettings } from '../appSettings';
 import { usePortfolioShown } from '../../finance/usePortfolioShown';
 import {

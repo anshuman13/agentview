@@ -17,7 +17,7 @@ import {
   Skeleton,
   TextField,
 } from '../../ui';
-import { AskRow } from '../../codex/AskRow';
+import { AskRow } from '../../hub/AskRow';
 import { Counts, Files, splitDiff } from '../../ui/code/DiffFiles';
 import { ago } from '../../ui/util';
 import type { ChatRun } from '../../../../shared/protocol';

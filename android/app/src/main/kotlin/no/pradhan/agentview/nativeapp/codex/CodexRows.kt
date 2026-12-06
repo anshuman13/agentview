@@ -29,7 +29,7 @@ val SYNCED_FIELDS = mapOf(
     "briefs" to listOf("kind", "text", "rows", "from_at", "to_at", "dismissed"),
 )
 
-// A synced row of the hub (web/src/codex/data/sync.ts): the values by column and the time each column was last written.
+// A synced row of the hub (web/src/hub/data/sync.ts): the values by column and the time each column was last written.
 data class Row(
     val table: String,
     val id: String,
@@ -102,7 +102,7 @@ fun parseRow(c: JsonObject): Row? {
     )
 }
 
-// web/src/codex/data/sync.ts mergeIncoming: each column keeps the newer write; a tie takes the hub's value.
+// web/src/hub/data/sync.ts mergeIncoming: each column keeps the newer write; a tie takes the hub's value.
 // Rows not deleted whose state is live or unset (facts and meetings share the state column).
 fun liveRows(rows: List<Row>) = rows.filter { !it.deleted && (it.str("state") ?: "live") == "live" }
 
@@ -141,7 +141,7 @@ fun mergeIncoming(local: Row?, inc: Row): Row {
     )
 }
 
-// web/src/codex/data/engine.ts edited: an edit always outdates the value it replaces, even when this clock is behind.
+// web/src/hub/data/engine.ts edited: an edit always outdates the value it replaces, even when this clock is behind.
 fun edited(row: Row, patch: Map<String, Any?>, now: Long): Row {
     val times = row.times.toMutableMap()
     val f = row.f.toMutableMap()
@@ -186,7 +186,7 @@ fun newCapture(
     return edited(blank, values, now).let { r -> r.copy(times = r.times.mapValues { now }) }
 }
 
-// web/src/codex/data/sync.ts rowToChange: only the columns that have a time go to the hub.
+// web/src/hub/data/sync.ts rowToChange: only the columns that have a time go to the hub.
 fun rowToChange(row: Row): JsonObject {
     val fields = SYNCED_FIELDS.getValue(row.table).filter { row.times.containsKey(it) }
     val deletedAt = row.times["deleted"]

@@ -209,7 +209,7 @@ private fun rememberCodexNow(hub: Hub, st: CodexState): Long {
     return now
 }
 
-// The Codex tab (web/src/codex): Overview and Tasks of the work profile, the personal profile or both, with Goals, Search and tag pages.
+// The Codex tab (web/src/hub): Overview and Tasks of the work profile, the personal profile or both, with Goals, Search and tag pages.
 @Composable
 fun CodexScreen(hub: Hub) {
     val st by hub.codex.state.collectAsStateWithLifecycle()

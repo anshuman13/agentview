@@ -8,7 +8,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-// Day arithmetic and labels of web/src/codex (days.ts, time.tsx, data/when.ts, data/dates.ts) in the device time zone.
+// Day arithmetic and labels of web/src/hub (days.ts, time.tsx, data/when.ts, data/dates.ts) in the device time zone.
 var codexZone: ZoneId = ZoneId.systemDefault()
 
 const val MORNING = 9
@@ -114,7 +114,7 @@ val SNOOZES = listOf(
 // web snoozes() (AskBar.tsx): Tonight is hidden from 19:00.
 fun snoozeChoices(now: Long) = SNOOZES.filter { it.label != "Tonight" || hourOf(now) < EVENING }
 
-// web/src/codex/time.tsx when: "this morning", "tomorrow 14:30", "Fri 09:00", else the date.
+// web/src/hub/time.tsx when: "this morning", "tomorrow 14:30", "Fri 09:00", else the date.
 // clockOnly always shows the clock time, never "morning" or "evening".
 fun whenText(at: Long, now: Long, withTime: Boolean = false, clockOnly: Boolean = false): String {
     val days = daysFrom(at, now)

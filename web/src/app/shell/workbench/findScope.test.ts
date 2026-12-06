@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { findFocus, findScope, focusOf, type FindFocus, type FindScope } from './findScope';
-import type { List } from '../../../codex/view';
+import type { List } from '../../../hub/view';
 import { stubGlobal } from '../../../../../testing';
 
 describe('findScope', () => {

@@ -3,7 +3,7 @@ import { useStore } from '../../app/store';
 import { createStore } from '../../ui/hooks/createStore';
 import { save, storedStrings } from '../../ui/util';
 import { toast } from '../../ui';
-import { fetchResolvedQuestions, postResolvedQuestion as post } from '../codexApi';
+import { fetchResolvedQuestions, postResolvedQuestion as post } from '../hubApi';
 
 const RESOLVED = 'agentview.questionsResolved';
 const KEEP = 500;

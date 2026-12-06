@@ -1,8 +1,8 @@
 import { RETIRE_AFTER } from '../../../../shared/wiki/claimAge';
 import { similarClaim } from '../../../../shared/wiki/claimMatch';
-import type { Profile } from '../../codex/data/sync';
-import { restatedClaim, type Fact } from '../../codex/data/wiki/wiki';
-import { shortDate } from '../../codex/wiki/shared';
+import type { Profile } from '../../hub/data/sync';
+import { restatedClaim, type Fact } from '../../hub/data/wiki/wiki';
+import { shortDate } from '../../hub/wiki/shared';
 import { MEMORY_FILE } from '../transcript/rows/steps';
 import { isMemoryIndex } from '../transcript/rows/workFold';
 

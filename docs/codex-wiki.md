@@ -1,13 +1,13 @@
 # Codex Wiki and Meetings
 
-Codex (the Assistant pane, `web/src/codex/Codex.tsx`) gets a Wiki and Meetings, modelled on Stilla (see
+Codex (the Assistant pane, `web/src/hub/Codex.tsx`) gets a Wiki and Meetings, modelled on Stilla (see
 "Stilla walkthrough" and "Meetings in Codex" in `assistant-design.md`). The wiki is the priority and has to look
 good: calm typography, generous spacing, one accent colour, no boxed clutter.
 
 ## Navigation
 
 The Codex sidebar (desktop) and drawer (phone) list Overview, Tasks, Meetings, Jobs and Wiki. Opening a wiki page or a meeting keeps the list selected and shows a back arrow in the
-header. The view state (`list`, `open` id) lives in `web/src/codex/view.ts`, shared by the nav and the pane.
+header. The view state (`list`, `open` id) lives in `web/src/hub/view.ts`, shared by the nav and the pane.
 
 ## Wiki index
 
@@ -81,7 +81,7 @@ Desktop (main column ≥ 880px wide)
 
 - List: search (titles, people, notes, summaries, decisions, and transcript text on the hub with a snippet of the hit),
   an Upcoming strip that steps through days with meetings, then past meetings grouped by day.
-- Meeting page (`web/src/codex/meetings/MeetingPage.tsx`): back, a Section header with the title, one button (Join
+- Meeting page (`web/src/hub/meetings/MeetingPage.tsx`): back, a Section header with the title, one button (Join
   while live with a calendar link, else Notes) and a More menu (Open calendar, Copy follow-up, Copy as Markdown, Read
   again, Delete notes with Undo), then chips for time, room, "Recorded 46 min", N people and the series, and the
   people as links. The Android page has the same More menu, and a Read now or Retry button on the state line (the
@@ -89,7 +89,7 @@ Desktop (main column ≥ 880px wide)
   card for an upcoming meeting, Talk time, earlier meetings of the series, My notes, then folded Unassigned, Others
   took, Not mine and the Transcript. Talk time is a bar of the top five speakers' share of words ("Name: text" lines
   or a name line before its text), with the action and decision counts.
-- Series page (`web/src/codex/meetings/SeriesPage.tsx`): a Section header with the series title, Open next (the soonest
+- Series page (`web/src/hub/meetings/SeriesPage.tsx`): a Section header with the series title, Open next (the soonest
   upcoming meeting, hidden when none) and a More menu (Open calendar, Notes template cycles the series' pick), then
   chips for the cadence (median gap of past occurrences, none when irregular) and N people, open actions and occurrences.
 - Meeting actions are tasks (`items` rows with `meeting_id`). A row has a date chip, Copy as message and a New Linear
@@ -115,7 +115,7 @@ next restart.
 | meetings | title, starts_at, ends_at, people, calendar_url, recorded_ms, notes, summary, decisions, transcript, tries, room, room_me, others | `notes` are mine; `summary`, `decisions` (JSON list), `room` and `others` come from the transcript import; `transcript` is the pipeline state and `tries` its count |
 | actions | meeting_id, kind, target, title, body, fields, status, result_url | Synced, but nothing in the hub writes it; meeting actions are `items` |
 
-Client (`web/src/codex/data`): the sync engine is generalised from `items` to a table list with per-table fields;
+Client (`web/src/hub/data`): the sync engine is generalised from `items` to a table list with per-table fields;
 the snapshot gains `pages`, `facts`, `meetings`, `actions`; the phone's local SQLite gets the same tables.
 
 No data goes in the code: this repo is public, so there is no sample data or fixture of real content.

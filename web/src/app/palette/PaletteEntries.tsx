@@ -3,7 +3,7 @@ import { Icon } from '../../ui/Icon';
 import { Listbox, Pressable } from '../../ui';
 import { Hl } from '../../ui/util';
 import { itemKey, type Command, type PaletteEntry, type PaletteItem } from './paletteLogic';
-import { queryTitle } from '../../codex/tasks/TaskSearch';
+import { queryTitle } from '../../hub/tasks/TaskSearch';
 import { itemMeta } from './paletteActions';
 import { keyText } from '../shell/workbench/keys';
 

@@ -20,7 +20,7 @@ private val SOURCES = mapOf(
     "chat" to SourceLink("sparkle", "Chat"),
 )
 
-// channelOf, sourceOf and sourceLink of web/src/codex/tasks/taskSource.ts; shared/fixtures/task-source.json holds the cases.
+// channelOf, sourceOf and sourceLink of web/src/hub/tasks/taskSource.ts; shared/fixtures/task-source.json holds the cases.
 fun channelOf(r: Row) = SOURCES[r.source ?: "capture"] ?: SourceLink("circle-small", r.source ?: "")
 
 fun sourceOf(r: Row) = if (isSaid(r)) SourceLink("reply", "You said") else channelOf(r)
@@ -33,7 +33,7 @@ private val URL_RE = Regex("https?://[^\\s<>\"'\\[\\]]+")
 private val TRAILING_RE = Regex("[.,;:)]+$")
 private val HOST_RE = Regex("^https?://[^/?#]")
 
-// linksIn, linkDomain and linkPath of web/src/codex/data/ask/links.ts; shared/fixtures/links-in.json holds the cases.
+// linksIn, linkDomain and linkPath of web/src/hub/data/ask/links.ts; shared/fixtures/links-in.json holds the cases.
 fun linksIn(notes: String, limit: Int = LINK_LIMIT) =
     URL_RE.findAll(notes).map {
         it.value.replace(TRAILING_RE, "")

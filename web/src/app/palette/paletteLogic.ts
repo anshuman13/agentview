@@ -2,10 +2,10 @@ import { EFFORT_LABEL, EFFORT_LEVELS, type Effort, type ProviderOption } from '.
 import { providerModes, type ModeOption } from '../../../../shared/workspace/providers';
 import { paletteFeature, shownFeature } from '../../../../shared/workspace/featureUse';
 import { isBlock, jobName, meetingTitle, pageTitle, shownTitle } from '../../../../shared/util';
-import { codexMeetings } from '../../codex/data';
-import { isTask, searchAll, type Hit } from '../../codex/data/ask/search';
-import { dayLabel } from '../../codex/data/dates';
-import { meetingWhen, when } from '../../codex/tasks/week/time';
+import { codexMeetings } from '../../hub/data';
+import { isTask, searchAll, type Hit } from '../../hub/data/ask/search';
+import { dayLabel } from '../../hub/data/dates';
+import { meetingWhen, when } from '../../hub/tasks/week/time';
 import {
   hitSnippet,
   hitState,
@@ -16,12 +16,12 @@ import {
   type SearchRow,
 } from '../../../../shared/tasks/taskSearch';
 import { searchMeetings, type MeetingRow } from '../../../../shared/tasks/meetingSearch';
-import { live, wikiClaims, type Fact, type Job, type Page } from '../../codex/data/wiki/wiki';
+import { live, wikiClaims, type Fact, type Job, type Page } from '../../hub/data/wiki/wiki';
 import { searchWikiJobs } from '../../../../shared/wiki/wikiJobSearch';
-import type { Snapshot } from '../../codex/data/store';
-import { rowKey } from '../../codex/data/sync';
-import type { Filter } from '../../codex/view';
-import { LISTS } from '../../codex/nav';
+import type { Snapshot } from '../../hub/data/store';
+import { rowKey } from '../../hub/data/sync';
+import type { Filter } from '../../hub/view';
+import { LISTS } from '../../hub/nav';
 
 export type Command = { id: string; label: string; key?: string; pinned?: boolean };
 export type Match = { score: number; hits: number[] };

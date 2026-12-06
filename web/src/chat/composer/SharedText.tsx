@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { notice } from '../../app/store';
 import { Confirm, toast } from '../../ui';
-import { assistantStore } from '../../codex/data';
-import { stampedNotes } from '../../codex/data/meetings/meetings';
-import { clock } from '../../codex/tasks/week/time';
+import { assistantStore } from '../../hub/data';
+import { stampedNotes } from '../../hub/data/meetings/meetings';
+import { clock } from '../../hub/tasks/week/time';
 import { readFlag } from '../../ui/util';
-import type { Meeting } from '../../codex/data/wiki/wiki';
+import type { Meeting } from '../../hub/data/wiki/wiki';
 import { errText, meetingTitle } from '../../../../shared/util';
 import { append, currentMeeting, sharedTask } from './composerLogic';
 

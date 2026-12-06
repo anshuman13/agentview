@@ -5,7 +5,7 @@ import no.pradhan.agentview.nativeapp.codex.meetings.peopleOf
 import no.pradhan.agentview.nativeapp.codex.meetings.sameName
 import no.pradhan.agentview.nativeapp.codex.tasks.split
 
-// web/src/codex/data/points.ts and meetings.ts pinsOf: points to raise with one person, and pinned text of a meeting.
+// web/src/hub/data/points.ts and meetings.ts pinsOf: points to raise with one person, and pinned text of a meeting.
 const val POINT = "point"
 const val RAISED = "raised"
 
@@ -102,7 +102,7 @@ class PointActions(private val store: CodexStore, private val snack: (String, ((
     }
 }
 
-// web/src/codex/overview/digest.ts and meetings/Prep.tsx: one group per kind, the first 3 rows of a folded group and Show all.
+// web/src/hub/overview/digest.ts and meetings/Prep.tsx: one group per kind, the first 3 rows of a folded group and Show all.
 class DigestLine(val title: String, val meta: String? = null, val open: (() -> Unit)? = null)
 class DigestGroup(val outcome: String, val label: String, val rows: List<DigestLine>, val open: Boolean)
 

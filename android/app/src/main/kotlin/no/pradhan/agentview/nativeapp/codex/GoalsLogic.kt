@@ -5,7 +5,7 @@ import no.pradhan.agentview.nativeapp.codex.overview.MAX_GOALS
 import no.pradhan.agentview.nativeapp.codex.overview.goalsOf
 import no.pradhan.agentview.nativeapp.codex.overview.titleKey
 
-// web/src/codex/GoalsPage.tsx and Goals.tsx: adding, renaming, reopening and removing weekly goals.
+// web/src/hub/GoalsPage.tsx and Goals.tsx: adding, renaming, reopening and removing weekly goals.
 fun reopenBlock(items: List<Row>, goal: Row, now: Long): String? {
     val mine = goalsOf(items, now, goal.profile)
     if (mine.size >= MAX_GOALS) return "This week is full ($MAX_GOALS goals)"

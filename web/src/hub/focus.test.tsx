@@ -6,7 +6,7 @@ const pushes: unknown[] = [];
 const updates: unknown[] = [];
 const hub = { phase: 'ready', items: [] as ItemRow[] };
 
-vi.mock('./codexApi', () => ({
+vi.mock('./hubApi', () => ({
   postFocus: (body: unknown) => {
     pushes.push(body);
     return Promise.resolve({});

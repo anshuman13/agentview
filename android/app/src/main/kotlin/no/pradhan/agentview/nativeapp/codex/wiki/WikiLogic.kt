@@ -30,7 +30,7 @@ import no.pradhan.agentview.nativeapp.ui.agoShort
 import java.time.Instant
 import java.util.UUID
 
-// The wiki index and page of web/src/codex/data/wiki.ts and wiki/WikiIndex.tsx.
+// The wiki index and page of web/src/hub/data/wiki.ts and wiki/WikiIndex.tsx.
 
 val SECTION_ORDER = listOf("Teams", "Projects", "People", "Practices")
 
@@ -165,7 +165,7 @@ fun restatedClaim(text: String, facts: List<Row>, profile: String): Row? {
 
 const val MEMORY = "memory"
 
-// The Memory page of web/src/codex/wiki/shared.ts memoryPage: it holds the claims with no page.
+// The Memory page of web/src/hub/wiki/shared.ts memoryPage: it holds the claims with no page.
 fun memoryPage(facts: List<Row>): Row = Row(
     "pages",
     MEMORY,
@@ -214,7 +214,7 @@ fun sourcesOf(f: Row): List<Source> = runCatching {
     }
 }.getOrDefault(emptyList())
 
-// A new claim of web/src/codex/data/wiki/wiki.ts newFact; null for blank text, so nothing is saved.
+// A new claim of web/src/hub/data/wiki/wiki.ts newFact; null for blank text, so nothing is saved.
 fun newFact(
     text: String,
     pageId: String?,
@@ -243,7 +243,7 @@ fun newFact(
     return edited(blank, values, now).let { r -> r.copy(times = r.times.mapValues { now }) }
 }
 
-// A new wiki page of web/src/codex/data/wiki/wiki.ts newPage; null for a blank title, so nothing is saved.
+// A new wiki page of web/src/hub/data/wiki/wiki.ts newPage; null for a blank title, so nothing is saved.
 fun newPage(
     title: String,
     section: String,
@@ -418,7 +418,7 @@ fun pageClaims(facts: List<Row>, pageId: String?, now: Long): List<ClaimGroup> {
 
 fun hasLiveClaims(groups: List<ClaimGroup>) = groups.any { g -> g.claims.any { it.fact.str("state") != "proposed" } }
 
-// The page as Markdown: web/src/codex/data/wiki/wikiMarkdown.ts, checked by shared/fixtures/wiki-markdown.json.
+// The page as Markdown: web/src/hub/data/wiki/wikiMarkdown.ts, checked by shared/fixtures/wiki-markdown.json.
 fun wikiMarkdown(title: String?, groups: List<ClaimGroup>): String {
     val out = mutableListOf("# ${title?.trim()?.ifEmpty { null } ?: UNTITLED}")
     for (g in groups) {
@@ -433,7 +433,7 @@ fun wikiMarkdown(title: String?, groups: List<ClaimGroup>): String {
     return out.joinToString("\n\n") + "\n"
 }
 
-// The prompt Ask on a wiki page sends: web/src/codex/data/ask/ask.ts wikiAskText, checked by shared/fixtures/wiki-ask.json.
+// The prompt Ask on a wiki page sends: web/src/hub/data/ask/ask.ts wikiAskText, checked by shared/fixtures/wiki-ask.json.
 fun wikiAskText(question: String, pages: List<Row>, facts: List<Row>, pageId: String?, now: Long): String {
     val title = pages.associate { it.id to (it.str("title") ?: "") }
     val current = currentClaims(facts)

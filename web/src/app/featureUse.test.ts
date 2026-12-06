@@ -17,7 +17,7 @@ vi.mock('./store', () => ({
 vi.mock('./newChat', () => ({ newChat: vi.fn(), rememberModel: vi.fn() }));
 vi.mock('./runtime/notify', () => ({ toggleNotify: vi.fn() }));
 vi.mock('../chat/chatActions', () => ({ forkChat: vi.fn() }));
-vi.mock('../codex/view', () => ({ openMeeting: vi.fn(), openMeetingAt: vi.fn(), openTask: vi.fn(), setView: vi.fn() }));
+vi.mock('../hub/view', () => ({ openMeeting: vi.fn(), openMeetingAt: vi.fn(), openTask: vi.fn(), setView: vi.fn() }));
 vi.mock('../ui/util', () => ({
   copyText: vi.fn(),
   cx: vi.fn(),
@@ -33,7 +33,7 @@ vi.mock('../ui/util', () => ({
   saveText: vi.fn(),
   stored: (_: string, fallback: unknown) => fallback,
 }));
-vi.mock('../codex/tasks/week/time', () => ({ clock: vi.fn() }));
+vi.mock('../hub/tasks/week/time', () => ({ clock: vi.fn() }));
 
 const { appSettings } = await import('./appSettings');
 const { PAGES } = await import('./pages');

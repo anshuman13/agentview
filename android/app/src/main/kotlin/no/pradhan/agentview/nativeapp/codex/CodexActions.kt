@@ -7,7 +7,7 @@ import no.pradhan.agentview.nativeapp.codex.tasks.nextRepeat
 import no.pradhan.agentview.nativeapp.codex.tasks.split
 import no.pradhan.agentview.nativeapp.ui.plural
 
-// web/src/codex/useActions.ts: each action edits through the store and offers one undo.
+// web/src/hub/useActions.ts: each action edits through the store and offers one undo.
 private val UNROLL = mapOf("rolls" to null, "rolled_from" to null)
 
 // A reschedule to a future day starts over, so it clears the rollover history.

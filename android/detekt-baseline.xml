@@ -1496,8 +1496,8 @@
     <ID>MaxLineLength:CodexAsk.kt$"\\b(slack|linear|jira|pr|pull request|oncall|on-call|standup|sprint|deploy|incident|ticket|review|roadmap|okr|team|colleague|1:1)\\b"</ID>
     <ID>MaxLineLength:CodexAsk.kt$"\\b(trip|travel|train|flight|fly|eurostar|hotel|airbnb|holiday|vacation|ferie|reise|museum|tickets?|restaurant|dinner|birthday|family|kids|weekend|booking|upgrade)\\b"</ID>
     <ID>MaxLineLength:CodexAsk.kt$"\nUse my Slack, Calendar, Gmail and Linear connectors when the question needs them. They are my work accounts: if the question is about my private life (travel, family, personal bookings), do not search them and reply in one line that it belongs in Personal."</ID>
-    <ID>MaxLineLength:CodexAsk.kt$// web/src/codex/data/ask/ask.ts meetingAsk: Ask Claude about a meeting; shared/fixtures/meeting-ask.json holds the texts.</ID>
-    <ID>MaxLineLength:CodexAsk.kt$// web/src/codex/data/ask/ask.ts meetingAskText: a typed question about a meeting; shared/fixtures/meeting-ask-text.json holds the texts.</ID>
+    <ID>MaxLineLength:CodexAsk.kt$// web/src/hub/data/ask/ask.ts meetingAsk: Ask Claude about a meeting; shared/fixtures/meeting-ask.json holds the texts.</ID>
+    <ID>MaxLineLength:CodexAsk.kt$// web/src/hub/data/ask/ask.ts meetingAskText: a typed question about a meeting; shared/fixtures/meeting-ask-text.json holds the texts.</ID>
     <ID>MaxLineLength:CodexAsk.kt$fun</ID>
     <ID>MaxLineLength:CodexAsk.kt$if (!id.isNullOrEmpty() &amp;&amp; status != "note" &amp;&amp; sameProfile) "AgentView task [$id]. When the work is done, set its status to done with mcp__agentview__data_write." else null</ID>
     <ID>MaxLineLength:CodexAsk.kt$if (personal) "\nRead these events in Calendar for location and notes. Then use Calendar, Gmail and web search to suggest concrete alternatives near where I am, each with opening hours and travel time. Change the calendar only after I confirm." else null</ID>
@@ -1515,12 +1515,12 @@
     <ID>MaxLineLength:CodexOverview.kt$.</ID>
     <ID>MaxLineLength:CodexOverview.kt$// The Overview's "Nothing today. Next:" hint: the earlier of the next dated task and the next meeting, a meeting by its clock time.</ID>
     <ID>MaxLineLength:CodexOverview.kt$// The hub's transcript hits as meeting hits, in the hub's order, for live meetings of the profile that have every @person (web search.ts).</ID>
-    <ID>MaxLineLength:CodexOverview.kt$// The pieces of the Codex Overview (web/src/codex Overview.tsx, split.ts, NeedsYou.tsx, data/meetings.ts, data/goals.ts).</ID>
+    <ID>MaxLineLength:CodexOverview.kt$// The pieces of the Codex Overview (web/src/hub Overview.tsx, split.ts, NeedsYou.tsx, data/meetings.ts, data/goals.ts).</ID>
     <ID>MaxLineLength:CodexOverview.kt$// shared/chat/dismissed.ts: one line per dismissal ("+key\tat") or undo ("-key\tat"), merged as a set; the latest line per key decides.</ID>
     <ID>MaxLineLength:CodexOverview.kt$// web TodayList riskNotes: "At risk · due ... · N short" for each dated task the free time before its due time cannot cover,</ID>
     <ID>MaxLineLength:CodexOverview.kt$// web needsYou.ts groupNeeds: Asks first (stale asks, DMs, Slack bullets, failed jobs, wiki claims), then one row per just-ended meeting with open actions.</ID>
     <ID>MaxLineLength:CodexOverview.kt$// web needsYou.ts untracked: a Slack summary bullet whose link is the source of a live item of that profile is already tracked in Tasks.</ID>
-    <ID>MaxLineLength:CodexOverview.kt$// web/src/codex/nav.tsx scanText: a scan that failed at least as recently as it succeeded, or has stalled since its last success.</ID>
+    <ID>MaxLineLength:CodexOverview.kt$// web/src/hub/nav.tsx scanText: a scan that failed at least as recently as it succeeded, or has stalled since its last success.</ID>
     <ID>MaxLineLength:CodexOverview.kt$Hit$// Item, meeting, wiki and job hits of the search (web codex/data/ask/search.ts): every word of the query must appear in the row. route is the Codex route a wiki or job hit opens.</ID>
     <ID>MaxLineLength:CodexOverview.kt$Today$// Up next and the Today list for the Overview from upNext and todayRows (shared/workspace/overview.ts), with each entry's row by key;</ID>
     <ID>MaxLineLength:CodexOverview.kt$TodayTaskText$// web todayTaskText: an Overview Today task's title, an overdue row's due text, else its risk note or time, extra and origin; an overdue row has the Overdue badge.</ID>
@@ -1532,7 +1532,7 @@
     <ID>MaxLineLength:CodexPages.kt$unassignedSection</ID>
     <ID>MaxLineLength:CodexRepeat.kt$"\\bevery\\s+(day|weekday|week|month\\s+on\\s+the\\s+(\\d{1,2})(?:st|nd|rd|th)?|(mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)(?:day|sday|nesday|rsday|urday)?)\\b(?:\\s+(?:at\\s+)?(\\d{1,2})(?:[:.](\\d{2}))?\\s?(am|pm)?\\b)?"</ID>
     <ID>MaxLineLength:CodexRepeat.kt$// cadenceLine and cadenceOf mirror web recur.ts, checked by shared/fixtures/cadence.json. Cadences: never, daily, weekdays, weekly, monthly, custom.</ID>
-    <ID>MaxLineLength:CodexRepeat.kt$// web/src/codex/data/recur.ts: a "Repeats: every monday 09:00" first line in the notes makes a done task create its next copy.</ID>
+    <ID>MaxLineLength:CodexRepeat.kt$// web/src/hub/data/recur.ts: a "Repeats: every monday 09:00" first line in the notes makes a done task create its next copy.</ID>
     <ID>MaxLineLength:CodexRepeat.kt$it.profile == row.profile &amp;&amp; it.id != row.id &amp;&amp; !it.deleted &amp;&amp; it.status == "open" &amp;&amp; it.title == row.title &amp;&amp; it.text == row.text &amp;&amp; it.at == at</ID>
     <ID>MaxLineLength:CodexRepeat.kt$return if (r.dom == d.dayOfMonth || (d.dayOfMonth == d.lengthOfMonth() &amp;&amp; r.dom &gt;= d.dayOfMonth)) "monthly" else "custom"</ID>
     <ID>MaxLineLength:CodexRows.kt$"facts" to listOf("text", "item_id", "superseded_by", "page_id", "heading", "sources", "at", "contested", "state", "replaces", "added_by", "used_count", "used_at", "why", "decided_at", "reject_reason")</ID>
@@ -1541,7 +1541,7 @@
     <ID>MaxLineLength:CodexRows.kt$(o as? JsonObject)?.mapNotNull { (k, v) -&gt; (v as? JsonPrimitive)?.longOrNull?.let { k to it } }?.toMap() ?: emptyMap()</ID>
     <ID>MaxLineLength:CodexRows.kt$listOf("title", "text", "source", "source_url", "people", "at", "status", "meeting_id", "rolls", "rolled_from", "rank", "draft", "spent", "time_log", "goal", "priority", "tags", "remind", "assignee", "snoozed_until")</ID>
     <ID>MaxLineLength:CodexScreen.kt$// Back, a row pick and the scrim tap all close through DrawerState.close(), which DrawerMotion makes the token tween.</ID>
-    <ID>MaxLineLength:CodexScreen.kt$// The Codex tab (web/src/codex): Overview and Tasks of the work profile, the personal profile or both, with Goals, Search and tag pages.</ID>
+    <ID>MaxLineLength:CodexScreen.kt$// The Codex tab (web/src/hub): Overview and Tasks of the work profile, the personal profile or both, with Goals, Search and tag pages.</ID>
     <ID>MaxLineLength:CodexScreen.kt$CodexNav$private</ID>
     <ID>MaxLineLength:CodexScreen.kt$ExtraContent</ID>
     <ID>MaxLineLength:CodexScreen.kt$if</ID>
@@ -1556,7 +1556,7 @@
     <ID>MaxLineLength:CodexSheets.kt$if</ID>
     <ID>MaxLineLength:CodexSheets.kt$private</ID>
     <ID>MaxLineLength:CodexSheets.kt$}</ID>
-    <ID>MaxLineLength:CodexStore.kt$// The hub's items, meetings and chats (web/src/codex/data/remote.ts RemoteStore without the on-device cache): pulled over</ID>
+    <ID>MaxLineLength:CodexStore.kt$// The hub's items, meetings and chats (web/src/hub/data/remote.ts RemoteStore without the on-device cache): pulled over</ID>
     <ID>MaxLineLength:CodexStore.kt$// The wait before the next retry of a sync that failed because the hub could not be reached, null when the error shows (web hubRetry).</ID>
     <ID>MaxLineLength:CodexStore.kt$// When the shown data last synced (shared/text/syncText.ts): the time today, "yesterday", the weekday within a week, else the date.</ID>
     <ID>MaxLineLength:CodexStore.kt$CodexStore$!r.dirty &amp;&amp; ((r.deleted &amp;&amp; r.version &gt; 0) || (table == "items" &amp;&amp; r.str("status") in DONE_STATES &amp;&amp; r.updatedAt &lt;= cutoff))</ID>
@@ -1581,7 +1581,7 @@
     <ID>MaxLineLength:CodexTasks.kt$// shared/tasks/taskDays.ts: "nodate" without a due, "overdue" before today, "today", the day start for the next 7 days, then "later".</ID>
     <ID>MaxLineLength:CodexTasks.kt$// shared/tasks/taskOrigin.ts: the meeting's title when the meeting is known, "Slack · &lt;person&gt;" for a Slack task, where the person is people up to the first " · "; otherwise "".</ID>
     <ID>MaxLineLength:CodexTasks.kt$// web stripTarget: the shown group a week strip tap scrolls to, the day's own, else the next one after it, ending at No date.</ID>
-    <ID>MaxLineLength:CodexUi.kt$// A swipe acts past SWIPE (web/src/codex/gestures/Swipe.tsx); a left swipe past SWIPE_DELETE of the row deletes instead of snoozing.</ID>
+    <ID>MaxLineLength:CodexUi.kt$// A swipe acts past SWIPE (web/src/hub/gestures/Swipe.tsx); a left swipe past SWIPE_DELETE of the row deletes instead of snoozing.</ID>
     <ID>MaxLineLength:CodexUi.kt$// An open task (today: an Overview Today row, with its own meta and Overdue badge): tap opens it, the circle checks it off, a right swipe marks it done, a left swipe snoozes it, a long left swipe deletes it, a long press opens the menu, or with pick starts selecting.</ID>
     <ID>MaxLineLength:CodexUi.kt$// The bar over a task selection: the count, done, tomorrow, snooze and delete on all chosen rows, the row menu when one is chosen, and an X that exits.</ID>
     <ID>MaxLineLength:CodexUi.kt$// The meta line of a task: due text (red when late), then repeat, checklist or priority and the origin, else a note's preview.</ID>
@@ -1783,12 +1783,12 @@
     <ID>MaxLineLength:HubCommands.kt$val running = store.state.value.let { s -&gt; s.session?.running ?: s.live.firstOrNull { it.id == chat }?.running } == true</ID>
     <ID>MaxLineLength:HubFixture.kt$// Readonly checks only: shows a chat from files pushed to the app's external files folder, then feeds the stream file every chunkMs.</ID>
     <ID>MaxLineLength:HubFixture.kt$fixtureChat = LiveChat(init.chatId, "Fixture chat", init.session?.cwd.orEmpty(), running = true, sessionId = init.chatId)</ID>
-    <ID>MaxLineLength:HubReads.kt$// linkTitle of web/src/codex/data/ask/links.ts: one request per URL per app run, at most 3 at once; a failed request stays null.</ID>
+    <ID>MaxLineLength:HubReads.kt$// linkTitle of web/src/hub/data/ask/links.ts: one request per URL per app run, at most 3 at once; a failed request stays null.</ID>
     <ID>MaxLineLength:HubSettings.kt$fun</ID>
     <ID>MaxLineLength:HubWorkspace.kt$// web shared/chat/seen.ts: the server's seen times with each local mark applied that its POST has not confirmed, or that was made once the load began.</ID>
     <ID>MaxLineLength:HubWrites.kt$// Files each shared image or PDF as a trip receipt (the server picks the trip by date) and opens Travel; no chat needed.</ID>
     <ID>MaxLineLength:HubWrites.kt$// web chatActions.ts forgetMemory: deletes a memory file and its MEMORY.md lines; Undo puts them back, then runs `restored`. `done` gets true once the file is gone.</ID>
-    <ID>MaxLineLength:HubWrites.kt$// web fileApi.ts renameSketch and deleteSketch: change a file in the chat's .agentview/sketches; the notice carries the server's reason.</ID>
+    <ID>MaxLineLength:HubWrites.kt$// web fileApi.ts renameSketch and deleteSketch: change a file in the chat's .claude/sketches; the notice carries the server's reason.</ID>
     <ID>MaxLineLength:HubWrites.kt$private</ID>
     <ID>MaxLineLength:IconGen.kt$IconGen$" // Thin outline glyphs (shared/text/lineIcons.ts) that replace the codicon of the same name: SVG path data in a 20 x 20 box, and whether it is filled."</ID>
     <ID>MaxLineLength:IconGen.kt$IconGen$" val codepoints: Map&lt;String, Int&gt; = TABLE.trim().lines().associate { l -&gt; l.substringBefore(' ') to l.substringAfter(' ').toInt(16) }"</ID>
@@ -1807,16 +1807,16 @@
     <ID>MaxLineLength:JobsLogic.kt$"Use mcp__agentview__data_find to read today's meetings and my open tasks that are due today or overdue. Write a short briefing with these sections: Meetings today (time and title), Due today, Overdue. Skip a section that has nothing. Send it to me with notify."</ID>
     <ID>MaxLineLength:JobsLogic.kt$// PROFILE_ACCOUNT of shared/protocol.ts, and pickedAccount, jobAccount and jobScan of shared/tasks/jobRuns.ts: the account picked on the job's page (null for Auto), the one it runs on, and the pause it waits under.</ID>
     <ID>MaxLineLength:JobsLogic.kt$// failedJobs of shared/tasks/jobRuns.ts; shared/fixtures/failed-jobs.json holds the cases. The enabled jobs whose newest run ended in error in the last 24 h and that are not queued.</ID>
-    <ID>MaxLineLength:JobsLogic.kt$// parseSchedule and scheduleOf of web/src/codex/jobs/schedule.tsx; shared/fixtures/job-schedule.json holds the cases. A cron line or a one-off is "custom".</ID>
-    <ID>MaxLineLength:JobsLogic.kt$// runAsk of web/src/codex/data/ask/ask.ts; shared/fixtures/run-ask.json holds the cases. The prompt Ask Claude on a job run sends.</ID>
+    <ID>MaxLineLength:JobsLogic.kt$// parseSchedule and scheduleOf of web/src/hub/jobs/schedule.tsx; shared/fixtures/job-schedule.json holds the cases. A cron line or a one-off is "custom".</ID>
+    <ID>MaxLineLength:JobsLogic.kt$// runAsk of web/src/hub/data/ask/ask.ts; shared/fixtures/run-ask.json holds the cases. The prompt Ask Claude on a job run sends.</ID>
     <ID>MaxLineLength:JobsLogic.kt$// toggleConnector of web/src/ops/mcpHelpers.ts; shared/fixtures/toggle-connector.json holds the cases. Adds or removes one entry of a job's tools.</ID>
     <ID>MaxLineLength:JobsLogic.kt$JobFields$// Which settings rows a job page shows: Provider only for coding jobs, Account unless a coding job runs off Claude, Quiet and Tools only for plain jobs.</ID>
     <ID>MaxLineLength:JobsLogic.kt$fun canRunNow(j: Row, own: List&lt;Row&gt;, now: Long)</ID>
     <ID>MaxLineLength:JobsLogic.kt$fun money(n: Double, billing: String = "usd")</ID>
     <ID>MaxLineLength:JobsLogic.kt$val codex = "Codex can write only in the worktree and reach only the allowed domains, but it can read every folder, including the secret ones Claude blocks."</ID>
     <ID>MaxLineLength:JobsUi.kt$"Connectors it may use beyond reading, with no one watching. Chrome is AgentView's own browser; a server lets it use every tool that server has."</ID>
-    <ID>MaxLineLength:JobsUi.kt$// JobProvider of web/src/codex/jobs/JobParts.tsx: the enabled providers (and the current one); a tap sets the job's provider, Claude saved as null.</ID>
-    <ID>MaxLineLength:JobsUi.kt$// JobTools of web/src/codex/jobs/JobParts.tsx: Chrome, each MCP server, then any other saved entry; a tap adds or removes it.</ID>
+    <ID>MaxLineLength:JobsUi.kt$// JobProvider of web/src/hub/jobs/JobParts.tsx: the enabled providers (and the current one); a tap sets the job's provider, Claude saved as null.</ID>
+    <ID>MaxLineLength:JobsUi.kt$// JobTools of web/src/hub/jobs/JobParts.tsx: Chrome, each MCP server, then any other saved entry; a tap adds or removes it.</ID>
     <ID>MaxLineLength:Layout.kt$// Text in a slot that sets its own style and colour (a PageHeader subtitle, a toolbar label); color overrides the slot's.</ID>
     <ID>MaxLineLength:Layout.kt$fontWeight = fontWeight</ID>
     <ID>MaxLineLength:Layout.kt$text</ID>
@@ -1881,11 +1881,11 @@
     <ID>MaxLineLength:MeetingsLogic.kt$!it.deleted &amp;&amp; it.status == "open" &amp;&amp; it.source != "calendar" &amp;&amp; !(it.meetingId == meeting.id &amp;&amp; it.profile == meeting.profile)</ID>
     <ID>MaxLineLength:MeetingsLogic.kt$!m.str("summary").isNullOrBlank() || jsonList(m.str("decisions")).isNotEmpty() || actions.any { it.status == "open" }</ID>
     <ID>MaxLineLength:MeetingsLogic.kt$)</ID>
-    <ID>MaxLineLength:MeetingsLogic.kt$// Mirrors agendaMarkdown of web/src/codex/data/meetings/meetingMarkdown.ts; shared/fixtures/agenda.json holds the texts.</ID>
-    <ID>MaxLineLength:MeetingsLogic.kt$// Mirrors draftFor of web/src/codex/data/meetings/meetingMarkdown.ts; shared/fixtures/action-draft.json holds the texts.</ID>
-    <ID>MaxLineLength:MeetingsLogic.kt$// Mirrors hasContent, toMarkdown and followUpText of web/src/codex/data/meetings/meetingMarkdown.ts; shared/fixtures/meeting-copy.json holds the texts.</ID>
-    <ID>MaxLineLength:MeetingsLogic.kt$// Mirrors linearIssue of web/src/codex/data/meetings/meetingMarkdown.ts; shared/fixtures/linear-issue.json holds the URLs.</ID>
-    <ID>MaxLineLength:MeetingsLogic.kt$// Mirrors personMarkdown of web/src/codex/data/meetings/meetingMarkdown.ts; shared/fixtures/person-copy.json holds the texts.</ID>
+    <ID>MaxLineLength:MeetingsLogic.kt$// Mirrors agendaMarkdown of web/src/hub/data/meetings/meetingMarkdown.ts; shared/fixtures/agenda.json holds the texts.</ID>
+    <ID>MaxLineLength:MeetingsLogic.kt$// Mirrors draftFor of web/src/hub/data/meetings/meetingMarkdown.ts; shared/fixtures/action-draft.json holds the texts.</ID>
+    <ID>MaxLineLength:MeetingsLogic.kt$// Mirrors hasContent, toMarkdown and followUpText of web/src/hub/data/meetings/meetingMarkdown.ts; shared/fixtures/meeting-copy.json holds the texts.</ID>
+    <ID>MaxLineLength:MeetingsLogic.kt$// Mirrors linearIssue of web/src/hub/data/meetings/meetingMarkdown.ts; shared/fixtures/linear-issue.json holds the URLs.</ID>
+    <ID>MaxLineLength:MeetingsLogic.kt$// Mirrors personMarkdown of web/src/hub/data/meetings/meetingMarkdown.ts; shared/fixtures/person-copy.json holds the texts.</ID>
     <ID>MaxLineLength:MeetingsLogic.kt$// Mirrors shared/chat/waiting.ts, checked by shared/fixtures/late-promise.json: waiting over 3 workdays (Monday to Friday) is late.</ID>
     <ID>MaxLineLength:MeetingsLogic.kt$// Mirrors shared/wiki/noteActions.ts: the unticked "- [ ] text" lines of the notes that no title matches yet, once strip has taken the due date out.</ID>
     <ID>MaxLineLength:MeetingsLogic.kt$// Suggested actions grouped by meeting, else by source with said promises apart (shared/chat/actionMenu.ts, checked by shared/fixtures/action-groups.json).</ID>
@@ -1896,9 +1896,9 @@
     <ID>MaxLineLength:MeetingsLogic.kt$// Up to 5 rows of what is open between me and a person: my promises, their asks, my mail they have not answered, then the DM thread.</ID>
     <ID>MaxLineLength:MeetingsLogic.kt$// Which menu items a meeting action shows for its status (shared/chat/actionMenu.ts, checked by shared/fixtures/action-menu.json). Delete shows for every status.</ID>
     <ID>MaxLineLength:MeetingsLogic.kt$// web searchMeetings in meetings.ts: the shared ranking, then the meetings whose transcript the hub found (said holds profile:id).</ID>
-    <ID>MaxLineLength:MeetingsLogic.kt$// web/src/codex/data/tasks/review.ts personInbox: the person a Slack or Gmail item names ("Ada · DM" or "Ada"), which of these items are asks to me.</ID>
+    <ID>MaxLineLength:MeetingsLogic.kt$// web/src/hub/data/tasks/review.ts personInbox: the person a Slack or Gmail item names ("Ada · DM" or "Ada"), which of these items are asks to me.</ID>
     <ID>MaxLineLength:MeetingsLogic.kt$// web/src/ui/util.tsx: splits text into plain and matched pieces for the words of a query, ignoring case. Overlapping or touching matches merge into one piece.</ID>
-    <ID>MaxLineLength:MeetingsLogic.kt$Unanswered$// web/src/codex/data/tasks/review.ts: what waits on a person, from open tasks that name them and from sent mail with no reply.</ID>
+    <ID>MaxLineLength:MeetingsLogic.kt$Unanswered$// web/src/hub/data/tasks/review.ts: what waits on a person, from open tasks that name them and from sent mail with no reply.</ID>
     <ID>MaxLineLength:MeetingsLogic.kt$part == "summary" -&gt; if (state == MState.Missing) "No summary" to "There is no transcript to write it from" else "No summary yet" to "Written from the transcript after the meeting"</ID>
     <ID>MaxLineLength:MeetingsLogic.kt$return if (dm == null) rows else rows + Between("Slack DM", (dm.str("summary") ?: "").substringBefore("\n"), url = dm.str("url"))</ID>
     <ID>MaxLineLength:MeetingsLogic.kt$val key = "${r.profile}:${r.meetingId.takeUnless { it.isNullOrEmpty() } ?: "source:${r.source ?: ""}${if (isSaid(r)) ":said" else ""}"}"</ID>
@@ -1927,7 +1927,7 @@
     <ID>MaxLineLength:NeedsExtra.kt$// Tasks due by the end of this week's Friday whose estimates, summed in due order, exceed the free work time before their due</ID>
     <ID>MaxLineLength:NeedsExtra.kt$// Work gaps for each remaining workday from now through Friday, and the days left after today; null on Saturday and Sunday.</ID>
     <ID>MaxLineLength:NeedsExtra.kt$// shared/tasks/plan.ts afterNextMeeting: the end of the meeting running now (or the next one today), extended through meetings starting</ID>
-    <ID>MaxLineLength:NeedsExtra.kt$// shared/tasks/plan.ts atRisk and web/src/codex/summary/needsYou.ts: the two sources of the Needs you list the tasks and asks do not cover.</ID>
+    <ID>MaxLineLength:NeedsExtra.kt$// shared/tasks/plan.ts atRisk and web/src/hub/summary/needsYou.ts: the two sources of the Needs you list the tasks and asks do not cover.</ID>
     <ID>MaxLineLength:NeedsExtra.kt$// shared/tasks/plan.ts nextFreeSlot: the start of the first work gap with 15 minutes left after now + 5 minutes, rounded up to 5 minutes.</ID>
     <ID>MaxLineLength:NeedsExtra.kt$// shared/tasks/plan.ts takeEstimate: moves a typed duration like "30m" or "1.5h" out of a title. Only the last token counts.</ID>
     <ID>MaxLineLength:NeedsExtra.kt$if (minutes &lt;= 0 || BEFORE_DUR_RE.containsMatchIn(before) || AFTER_DUR_RE.containsMatchIn(after)) return title to null</ID>
@@ -2018,7 +2018,7 @@
     <ID>MaxLineLength:PlanLogic.kt$// gap start (rounded up to 5 minutes) with room for its whole estimate or 30 minutes; tasks that fit nowhere are left out.</ID>
     <ID>MaxLineLength:PlanLogic.kt$// shared/tasks/plan.ts suggestEstimate: the average actual minutes of done tasks whose shown titles share at least half their words with</ID>
     <ID>MaxLineLength:PlanLogic.kt$PlanTask$class</ID>
-    <ID>MaxLineLength:PointsLogic.kt$DigestLine$// web/src/codex/overview/digest.ts and meetings/Prep.tsx: one group per kind, the first 3 rows of a folded group and Show all.</ID>
+    <ID>MaxLineLength:PointsLogic.kt$DigestLine$// web/src/hub/overview/digest.ts and meetings/Prep.tsx: one group per kind, the first 3 rows of a folded group and Show all.</ID>
     <ID>MaxLineLength:PointsLogic.kt$PointActions$val row = store.capture(text, "note", profile, null, mapOf("status" to POINT, "source" to "raise", "people" to person)) ?: return false</ID>
     <ID>MaxLineLength:PortfolioPref.kt$// The per-device Heatmap / Table choice for Biggest companies (web's av.finance.companies), heatmap unless "table" was picked.</ID>
     <ID>MaxLineLength:Protocol.kt$BackgroundShell$// shared/protocol.ts BackgroundShell: a shell command the agent left running in the background; endedAt, command and output once it has finished.</ID>
@@ -2082,10 +2082,10 @@
     <ID>MaxLineLength:SeriesLogic.kt$)</ID>
     <ID>MaxLineLength:SeriesLogic.kt$// Earlier meetings of the same recurring series: equal series title and at least half of the smaller guest list in common. Newest first.</ID>
     <ID>MaxLineLength:SeriesLogic.kt$// Sentences ending in "?" and bullets under a "Questions" heading, from summaries and notes. Identical text keeps the newest meeting.</ID>
-    <ID>MaxLineLength:SeriesLogic.kt$NotesTemplate$// web/src/codex/data/meetings/notesTemplates.ts: headings a tap puts in empty notes, and the pick remembered per series.</ID>
+    <ID>MaxLineLength:SeriesLogic.kt$NotesTemplate$// web/src/hub/data/meetings/notesTemplates.ts: headings a tap puts in empty notes, and the pick remembered per series.</ID>
     <ID>MaxLineLength:SeriesLogic.kt$for</ID>
     <ID>MaxLineLength:SeriesValue.kt$// A series is quiet when its meetings of the last 4 weeks brought no decision and no action of mine; quiet ones come first, most recent hours first.</ID>
-    <ID>MaxLineLength:SeriesValue.kt$// isAllDay and seriesAudit mirror web/src/codex/data/load.ts and meetings/seriesAudit.ts, checked by shared/fixtures/series-audit.json.</ID>
+    <ID>MaxLineLength:SeriesValue.kt$// isAllDay and seriesAudit mirror web/src/hub/data/load.ts and meetings/seriesAudit.ts, checked by shared/fixtures/series-audit.json.</ID>
     <ID>MaxLineLength:SeriesValue.kt$SeriesValue</ID>
     <ID>MaxLineLength:SeriesValue.kt$compareByDescending&lt;SeriesValue&gt; { it.quiet }.thenByDescending { if (it.quiet) it.recentHours else it.hours }</ID>
     <ID>MaxLineLength:SeriesValue.kt$val</ID>
@@ -2183,7 +2183,7 @@
     <ID>MaxLineLength:TaskRelated.kt$// Past meetings and Slack chats of the saved task's profile: two shared shown title key words, or one plus a shared person. Most shared first, then newest (meeting start, Slack updated_at).</ID>
     <ID>MaxLineLength:TaskRelated.kt$for (w in words) for ((r, ws) in indexed) if (w in ws) n[r.table + r.key] = r to (n[r.table + r.key]?.second ?: 0) + 1</ID>
     <ID>MaxLineLength:TaskRowBoardTest.kt$TaskRowBoardTest$return Rect(t.left.value, t.top.value, t.right.value, t.bottom.value) to Rect(b.left.value, b.top.value, b.right.value, b.bottom.value)</ID>
-    <ID>MaxLineLength:TaskSource.kt$// channelOf, sourceOf and sourceLink of web/src/codex/tasks/taskSource.ts; shared/fixtures/task-source.json holds the cases.</ID>
+    <ID>MaxLineLength:TaskSource.kt$// channelOf, sourceOf and sourceLink of web/src/hub/tasks/taskSource.ts; shared/fixtures/task-source.json holds the cases.</ID>
     <ID>MaxLineLength:TaskSource.kt$val path = if (u.encodedPath == "/") "" else u.encodedPath + (u.encodedQuery?.ifEmpty { null }?.let { "?$it" } ?: "")</ID>
     <ID>MaxLineLength:TasksSections.kt$// Groups from meetings over a week old sit in a closed "Older than a week" fold, then rows the hub dropped this week in a "Dropped after 14 days" fold.</ID>
     <ID>MaxLineLength:TasksSections.kt$// Search mode: the field, filter chips, recent searches, then results. True when results showed, so the page stops there.</ID>
@@ -2295,7 +2295,7 @@
     <ID>MaxLineLength:WikiLogic.kt$// The current live Memory claim (no page) of the profile that the remembered text overlaps; web wiki.ts restatedClaim says the same, checked by shared/fixtures/remember.json.</ID>
     <ID>MaxLineLength:WikiLogic.kt$// The mentionables of the claim's profile that name the page title as a whole phrase and share a key word of the claim that the title lacks: web data/meetings/mentions.ts mentionsOf, checked by shared/fixtures/claim-mentions.json.</ID>
     <ID>MaxLineLength:WikiLogic.kt$// The profile's Memory claims that chats get; mirrors shared/workspace/preferences.ts givenPreferences, checked by shared/fixtures/preferences.json.</ID>
-    <ID>MaxLineLength:WikiLogic.kt$// The prompt Ask on a wiki page sends: web/src/codex/data/ask/ask.ts wikiAskText, checked by shared/fixtures/wiki-ask.json.</ID>
+    <ID>MaxLineLength:WikiLogic.kt$// The prompt Ask on a wiki page sends: web/src/hub/data/ask/ask.ts wikiAskText, checked by shared/fixtures/wiki-ask.json.</ID>
     <ID>MaxLineLength:WikiLogic.kt$// The text an edited claim saves: trimmed, null when blank or unchanged (shared/wiki/claimEdit.ts, checked by shared/fixtures/claim-edit.json).</ID>
     <ID>MaxLineLength:WikiLogic.kt$WikiCardSummary$// web wikiCardSearch: under a page title without a plain word, the summary snippet (marked); else the summary's first line.</ID>
     <ID>MaxLineLength:WikiLogic.kt$decisions.firstOrNull { (d, key) -&gt; d.meeting.profile == f.profile &amp;&amp; d.at &gt; factTime(f) &amp;&amp; mayChange(key, words, title) }</ID>
@@ -2309,7 +2309,7 @@
     <ID>MaxLineLength:WikiLogic.kt$while (top != null &amp;&amp; !current(top) &amp;&amp; seen.add(top.key)) top = byKey["${top.profile}:${top.str("superseded_by")}"]</ID>
     <ID>MaxLineLength:WikiReview.kt$// Every proposed claim of the profile filter, by page, with source chips and a selection to decide many at once (web ReviewList).</ID>
     <ID>MaxLineLength:WikiReview.kt$// The bar over a claim selection (tasks SelectionBar): the count, Select all, Approve, Reject with its reasons, and an X that clears it.</ID>
-    <ID>MaxLineLength:WikiReviewLogic.kt$// The Review claims list, checked by shared/fixtures/review-batch.json; web/src/codex/data/wiki/wiki.ts reviewList says the same.</ID>
+    <ID>MaxLineLength:WikiReviewLogic.kt$// The Review claims list, checked by shared/fixtures/review-batch.json; web/src/hub/data/wiki/wiki.ts reviewList says the same.</ID>
     <ID>MaxLineLength:WikiReviewLogic.kt$// Where a proposed claim came from, checked by shared/fixtures/proposal-source.json; shared/build/proposalSource.ts says the same.</ID>
     <ID>MaxLineLength:WikiReviewLogic.kt$// shared/wiki/claimActions.ts replaceTarget, checked by shared/fixtures/replace-target.json: the current claim at the end of id's superseded_by chain.</ID>
     <ID>MaxLineLength:WikiReviewLogic.kt$ReviewFilter("memory", "Memory", list.count(::isMemory))</ID>

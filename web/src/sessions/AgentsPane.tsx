@@ -5,7 +5,7 @@ import { Icon } from '../ui/Icon';
 import { AgentRow, STATUS_ICON } from './AgentRow';
 import { Markdown } from '../chat/Chat';
 import { Row } from '../chat/transcript/Transcript';
-import { copyText } from '../codex/view';
+import { copyText } from '../hub/view';
 import { agentCounts, agentsOf, elapsed, openAgent, reportText, tokens, type Agent } from './agents';
 import { plural, useTick } from '../ui/util';
 import { useCan } from '../chat/useCan';

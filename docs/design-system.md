@@ -357,7 +357,7 @@ the title, detail and actions so the children fill one scrolling box that takes 
 
 ### Confirm
 `<Confirm title detail action run onClose input? neutral? extra?>` (`ui/overlays/Confirm.tsx`), raised through `confirm()` in
-`codex/view`: a Dialog with `alert`, icon, title, one detail line, an optional input, Cancel and one action named by
+`hub/view`: a Dialog with `alert`, icon, title, one detail line, an optional input, Cancel and one action named by
 its verb. Destructive by default (Button danger), `neutral` for a primary action. Focus on the action (or the input).
 
 ### QuickPick

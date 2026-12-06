@@ -26,7 +26,7 @@ private const val HOUR = 3_600_000.0
 private const val WEEK = 7 * DAY_MS
 private const val MAX_HOURS = 8.0
 
-// isAllDay and seriesAudit mirror web/src/codex/data/load.ts and meetings/seriesAudit.ts, checked by shared/fixtures/series-audit.json.
+// isAllDay and seriesAudit mirror web/src/hub/data/load.ts and meetings/seriesAudit.ts, checked by shared/fixtures/series-audit.json.
 // All-day calendar events start and end at local midnight.
 private fun midnight(t: Long) = hourOf(t) == 0 && minuteOf(t) == 0
 fun isAllDay(m: Row): Boolean {

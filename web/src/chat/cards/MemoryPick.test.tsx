@@ -2,11 +2,11 @@ import { describe, expect, it, vi } from 'bun:test';
 import { createRequire } from 'node:module';
 import type { ComponentProps, ReactElement, ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import * as data from '../../codex/data';
+import * as data from '../../hub/data';
 import * as rowModule from '../../ui/ListRow';
 import * as buttonModule from '../../ui/Button';
 import * as chatApi from '../chatApi';
-import type { Fact } from '../../codex/data/wiki/wiki';
+import type { Fact } from '../../hub/data/wiki/wiki';
 import type { MemoryFile } from './memoryLogic';
 
 const RealRow = rowModule.ListRow;
@@ -29,7 +29,7 @@ vi.mock('react', () => ({
   useState: (init: unknown) => (states.length ? [states.shift(), (v: unknown) => sets.push(v)] : react.useState(init)),
   useSyncExternalStore: (subscribe: never, get: () => unknown) => react.useSyncExternalStore(subscribe, get, get),
 }));
-vi.mock('../../codex/data', () => ({ ...data, useAssistantStore: () => store, useAssistantTable: () => [] }));
+vi.mock('../../hub/data', () => ({ ...data, useAssistantStore: () => store, useAssistantTable: () => [] }));
 vi.mock('../../ui/overlays/Dialog', () => ({ Dialog: ({ children }: { children: ReactNode }) => <>{children}</> }));
 vi.mock('../../ui/ListRow', () => ({
   ...rowModule,

@@ -2,7 +2,7 @@ package no.pradhan.agentview.nativeapp.codex
 
 import no.pradhan.agentview.nativeapp.codex.tasks.split
 
-// web/src/codex/data/recipes.ts: "/" in the Ask bar lists canned questions that fill the field.
+// web/src/hub/data/recipes.ts: "/" in the Ask bar lists canned questions that fill the field.
 class Recipe(val id: String, val title: String, val text: String)
 
 val DEFAULT_RECIPES = listOf(

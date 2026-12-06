@@ -11,7 +11,7 @@ const store = {
   recentFiles: [] as string[],
   ui: { sketch: null },
 };
-vi.mock('../codex/data', () => ({
+vi.mock('../hub/data', () => ({
   useAssistantStore: vi.fn(),
   assistantStore: vi.fn(),
   useAssistant: vi.fn(),
@@ -39,9 +39,9 @@ const realStore = await import('./store');
 vi.mock('./store', () => ({ ...realStore, useStore: (select: (s: unknown) => unknown) => select(store) }));
 
 const { RailHead } = await import('../sessions/brief/RailHead');
-const { GoalsBlock } = await import('../codex/overview/GoalsBlock');
-const { GoalField } = await import('../codex/tasks/goals/Goals');
-const { weekStart } = await import('../codex/data/dates');
+const { GoalsBlock } = await import('../hub/overview/GoalsBlock');
+const { GoalField } = await import('../hub/tasks/goals/Goals');
+const { weekStart } = await import('../hub/data/dates');
 const { PrivacyGroup } = await import('./shell/settings/Settings');
 const realSketches = await import('../workspace/docs/useSketches');
 vi.mock('../workspace/docs/useSketches', () => ({

@@ -2,7 +2,7 @@ package no.pradhan.agentview.nativeapp.codex.meetings
 
 import no.pradhan.agentview.nativeapp.codex.Row
 
-// web/src/codex/data/meetings/summaryTemplates.ts; shared/fixtures/summary-template.json holds the texts and cases.
+// web/src/hub/data/meetings/summaryTemplates.ts; shared/fixtures/summary-template.json holds the texts and cases.
 class SummaryTemplate(val label: String, val instructions: String)
 
 val SUMMARY_TEMPLATES = linkedMapOf(

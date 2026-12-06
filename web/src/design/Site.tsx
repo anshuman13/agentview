@@ -1,7 +1,7 @@
 import { useEffect, useState, type MouseEvent } from 'react';
 import { Guard } from '../app/shell/Guard';
 import { THEME_NAMES, applyTheme, useTheme, useThemeName, type Theme } from '../app/theme';
-import { copyText } from '../codex/view';
+import { copyText } from '../hub/view';
 import { IconButton, SegmentedControl, Toaster } from '../ui';
 import { COMPONENTS, docBySlug } from './docs';
 import { GUIDES, guideBySlug } from './guides';

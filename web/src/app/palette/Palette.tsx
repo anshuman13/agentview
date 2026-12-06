@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyEvent } from 'react';
-import { openSearch } from '../../codex/view';
+import { openSearch } from '../../hub/view';
 import { command, listKeys, save, storedStrings } from '../../ui/util';
 import {
   KEY,
@@ -18,7 +18,7 @@ import {
   type PaletteItem,
 } from './paletteLogic';
 import { openItem, perform } from './paletteActions';
-import { clearQueries, rememberPicked } from '../../codex/data/ask/recent';
+import { clearQueries, rememberPicked } from '../../hub/data/ask/recent';
 import { PaletteEntries, type Entry } from './PaletteEntries';
 import { Kbd, Overlay, SegmentedControl, TextField } from '../../ui';
 import { useCommandRows, useItemRows, usePaletteOpen } from './usePalette';

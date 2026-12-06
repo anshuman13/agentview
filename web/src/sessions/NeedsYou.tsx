@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { matcher, queryWords } from '../codex/data/ask/match';
+import { matcher, queryWords } from '../hub/data/ask/match';
 import { notice, send, useStore } from '../app/store';
 import { attentionPost } from './sessionApi';
 import { IconButton, ListRow, SectionHeader } from '../ui';

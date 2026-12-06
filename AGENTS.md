@@ -8,7 +8,7 @@ model. Read the doc for the area before searching the code (Docs, at the end).
 - `server/src`: Bun/TS server on :7777. `http/` routes, `host/` the agent host, `session/` chat sessions and build
   runs, `agent/` one folder per provider plus `tools/`.
 - `web/src`: React web app (Vite). `app/` shell and store, `ui/` shared components, `styles/tokens.css` tokens, one
-  folder per feature. `web/src/codex` is the hub UI (tasks, meetings, wiki, jobs), not the Codex provider.
+  folder per feature. `web/src/hub` is the hub UI (tasks, meetings, wiki, jobs), not the Codex provider.
 - `assistant/src`: the hub on :7790, entry `server.ts`.
 - `shared/`: code all three use; `protocol.ts` is the wire protocol. A new column in `tables.ts` also goes in
   `shared/fixtures/tables.json` and `SYNCED_FIELDS` in Android `CodexRows.kt`.

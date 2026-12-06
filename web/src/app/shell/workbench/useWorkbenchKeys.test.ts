@@ -16,7 +16,7 @@ vi.mock('react', () => ({
 vi.mock('../../store', () => ({ getState: () => ({ session: {} }), setUi: vi.fn() }));
 vi.mock('../../../chat/chatActions', () => ({ sideChat: vi.fn() }));
 vi.mock('../../../chat/transcript/FindBar', () => ({ requestFind: vi.fn() }));
-vi.mock('../../../codex/view', () => ({ openSearch, useView: () => view }));
+vi.mock('../../../hub/view', () => ({ openSearch, useView: () => view }));
 vi.mock('../../../ui/util', () => ({ command: vi.fn() }));
 vi.mock('./keys', () => ({ MAC: true }));
 

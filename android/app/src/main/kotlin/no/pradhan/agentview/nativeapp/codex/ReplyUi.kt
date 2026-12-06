@@ -51,7 +51,7 @@ import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.rememberCopyText
 import androidx.compose.foundation.layout.Row as LRow
 
-// The Replies group of the Needs you sheet (web/src/codex/overview/ReplyQueue.tsx).
+// The Replies group of the Needs you sheet (web/src/hub/overview/ReplyQueue.tsx).
 @Composable
 fun ReplySection(
     rows: List<Row>,

@@ -128,15 +128,15 @@ import {
 import { composerPlaceholder, type PlaceholderDevice, type PlaceholderState } from '../../shared/chat/composerText';
 import { agentChipCount, buildHead, headerState, nowMeta, runLine, stoppedText } from './sessions/runs/runLogic';
 import { tryColumn } from './sessions/runs/triesLogic';
-import { parseWhen, stripWhen } from './codex/data/tasks/when';
-import { cadenceLine, cadenceOf, moveRule } from './codex/data/tasks/recur';
-import { parseCapture } from './codex/data/tasks/quickAdd';
-import { composeDue, monthCells, quickDays, remindLabel, repeatLabel } from './codex/data/tasks/dateSheet';
-import { needsYou } from './codex/summary/needsYou';
-import { ignoredToday } from './codex/data/tasks/review';
-import { HubError, hubRetry } from './codex/data/hubFetch';
-import type { Brief } from './codex/data/wiki/wiki';
-import { addCheck, toggleCheck } from './codex/tasks/editor/taskChecklist';
+import { parseWhen, stripWhen } from './hub/data/tasks/when';
+import { cadenceLine, cadenceOf, moveRule } from './hub/data/tasks/recur';
+import { parseCapture } from './hub/data/tasks/quickAdd';
+import { composeDue, monthCells, quickDays, remindLabel, repeatLabel } from './hub/data/tasks/dateSheet';
+import { needsYou } from './hub/summary/needsYou';
+import { ignoredToday } from './hub/data/tasks/review';
+import { HubError, hubRetry } from './hub/data/hubFetch';
+import type { Brief } from './hub/data/wiki/wiki';
+import { addCheck, toggleCheck } from './hub/tasks/editor/taskChecklist';
 import { revertBlock } from './workspace/changes/revertBlock';
 import { splitDiff } from './ui/code/DiffFiles';
 import { ago, markSegments, matchLabel, money, stepMatch } from './ui/util';
@@ -146,13 +146,13 @@ import {
   notesTemplateChips,
   notesTemplateText,
   type NotesTemplate,
-} from './codex/data/meetings/notesTemplates';
+} from './hub/data/meetings/notesTemplates';
 import { setSystemTime } from '../../testing';
-import { guessProfile, meetingAsk, runAsk, wikiAskText } from './codex/data/ask/ask';
-import { prepText } from './codex/AskBar';
-import { syncLine } from './codex/nav';
-import { linkDomain, linkPath, linksIn } from './codex/data/ask/links';
-import type { Profile } from './codex/data/sync';
+import { guessProfile, meetingAsk, runAsk, wikiAskText } from './hub/data/ask/ask';
+import { prepText } from './hub/AskBar';
+import { syncLine } from './hub/nav';
+import { linkDomain, linkPath, linksIn } from './hub/data/ask/links';
+import type { Profile } from './hub/data/sync';
 import {
   approveAllChanges,
   memoryClaim,
@@ -166,13 +166,13 @@ import {
   type Meeting,
   type Page,
   type Run,
-} from './codex/data/wiki/wiki';
-import { hasLiveClaims, wikiMarkdown } from './codex/data/wiki/wikiMarkdown';
-import { heldUntil, jobEdits, newJob, tasksOf } from './codex/jobs/schedule';
-import { JOB_PRESETS } from './codex/data/tasks/presets';
-import { sourceLink } from './codex/tasks/taskSource';
-import { closedMeta, taskMetaParts } from './codex/tasks/taskMeta';
-import type { ItemRow } from './codex/data/sync';
+} from './hub/data/wiki/wiki';
+import { hasLiveClaims, wikiMarkdown } from './hub/data/wiki/wikiMarkdown';
+import { heldUntil, jobEdits, newJob, tasksOf } from './hub/jobs/schedule';
+import { JOB_PRESETS } from './hub/data/tasks/presets';
+import { sourceLink } from './hub/tasks/taskSource';
+import { closedMeta, taskMetaParts } from './hub/tasks/taskMeta';
+import type { ItemRow } from './hub/data/sync';
 import {
   agendaMarkdown,
   draftFor,
@@ -181,7 +181,7 @@ import {
   linearIssue,
   personMarkdown,
   toMarkdown,
-} from './codex/data/meetings/meetingMarkdown';
+} from './hub/data/meetings/meetingMarkdown';
 import {
   filterCounts,
   mcpList,
@@ -212,7 +212,7 @@ import {
   type MeetingChip,
   type MeetingState,
   type Question,
-} from './codex/data/meetings/meetings';
+} from './hub/data/meetings/meetings';
 import { dismissedKeys, mergeDismissed } from '../../shared/chat/dismissed';
 import {
   closedByCodex,
@@ -228,9 +228,9 @@ import { editedClaimText } from '../../shared/wiki/claimEdit';
 import { claimActions, replaceTarget } from '../../shared/wiki/claimActions';
 import { actionGroups, actionMenu, meetingGroupTitle, taskMenu } from '../../shared/chat/actionMenu';
 import { isLate } from '../../shared/chat/waiting';
-import { goalAtRisk, goalToLink } from './codex/data/tasks/goals';
-import { afterNextMeeting, nextFreeSlot, suggestEstimate, weekFreeMinutes, type Span } from './codex/data/tasks/plan';
-import { SUMMARY_TEMPLATES, templateFor, type SummaryTemplate } from './codex/data/meetings/summaryTemplates';
+import { goalAtRisk, goalToLink } from './hub/data/tasks/goals';
+import { afterNextMeeting, nextFreeSlot, suggestEstimate, weekFreeMinutes, type Span } from './hub/data/tasks/plan';
+import { SUMMARY_TEMPLATES, templateFor, type SummaryTemplate } from './hub/data/meetings/summaryTemplates';
 import { heldOrder } from '../../shared/util';
 import { loadErrorText } from '../../shared/chat/loadError';
 import { syncedAt } from '../../shared/text/syncText';

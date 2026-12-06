@@ -16,7 +16,7 @@ import no.pradhan.agentview.nativeapp.net.protocolJson
 import java.time.LocalDate
 import no.pradhan.agentview.nativeapp.codex.jobs.money as usd
 
-// web/src/codex/jobs/autopilotRows.ts and data/store.ts: the settings of replying on my behalf in Slack.
+// web/src/hub/jobs/autopilotRows.ts and data/store.ts: the settings of replying on my behalf in Slack.
 @Serializable class AutopilotAway(
     val from: String = "",
     val to: String = "",

@@ -13,7 +13,7 @@ import no.pradhan.agentview.nativeapp.codex.tasks.split
 import no.pradhan.agentview.nativeapp.codex.tasks.toSlot
 import java.time.Instant
 
-// shared/tasks/plan.ts atRisk and web/src/codex/summary/needsYou.ts: the two sources of the Needs you list the tasks and asks do not cover.
+// shared/tasks/plan.ts atRisk and web/src/hub/summary/needsYou.ts: the two sources of the Needs you list the tasks and asks do not cover.
 typealias Span = Pair<Long, Long>
 
 internal val EST_RE = Regex(

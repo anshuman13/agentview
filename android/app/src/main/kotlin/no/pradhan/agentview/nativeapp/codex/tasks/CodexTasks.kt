@@ -16,7 +16,7 @@ import no.pradhan.agentview.nativeapp.codex.weekday
 import no.pradhan.agentview.nativeapp.codex.whenText
 import no.pradhan.agentview.nativeapp.net.KeyValue
 
-// web/src/codex/data/engine.ts split, Codex.tsx day groups and the item helpers around them.
+// web/src/hub/data/engine.ts split, Codex.tsx day groups and the item helpers around them.
 class Split(
     val overdue: List<Row>,
     val today: List<Row>,

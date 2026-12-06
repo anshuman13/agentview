@@ -15,7 +15,7 @@ import { replyLine, sumEdits } from '../../../../shared/workspace/edits';
 import { heldOrder, inside } from '../../../../shared/util';
 import { profileOfPath } from '../../../../shared/workspace/workspace';
 import { chatMatches } from '../../../../shared/chat/chatSearch';
-import { queryWords } from '../../codex/data/ask/match';
+import { queryWords } from '../../hub/data/ask/match';
 import { newChat } from '../../app/newChat';
 import { groupSessions } from '../../../../shared/chat/subChats';
 

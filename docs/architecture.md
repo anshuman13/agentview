@@ -90,7 +90,7 @@ default-branch tip in `session/builds.ts`, and the claude.ai connector status, w
 while one refresh runs in the background.
 
 `web/src` is grouped by feature: `app` (shell, store, API, palette), `ui` (shared widgets and helpers), `chat`,
-`sessions`, `workspace` (files, code, terminal, browser), `ops` (Deploy, GitHub, MCP), `codex` (with `data`, `jobs`,
+`sessions`, `workspace` (files, code, terminal, browser), `ops` (Deploy, GitHub, MCP), `hub` (with `data`, `jobs`,
 `meetings`, `summary`, `wiki`) and `styles`.
 
 Views, panes, pages and popovers load as their own chunks (`web/src/app/lazy.tsx`), and so does the markdown
@@ -120,7 +120,7 @@ longer reach the app, and `generateTokens` regenerates `Tokens.kt` from that fil
 ## Code shape
 
 - Layers call downward only. Web: components call hooks and `*Logic.ts` files, which call the API module
-  (`web/src/app/api.ts`) or the Codex data store (`web/src/codex/data/`); components never call `fetch` themselves.
+  (`web/src/app/api.ts`) or the Codex data store (`web/src/hub/data/`); components never call `fetch` themselves.
   Server: `http/` routes call `session/`, `workspace/` and `integrations/`; only `agent/` talks to the Claude SDK.
   The hub imports Node helpers from `shared/node/`; from `server/src` only the Claude accounts, settings and Chrome
   launch modules (a `noRestrictedImports` override in `biome.json`).
@@ -129,7 +129,7 @@ longer reach the app, and `generateTokens` regenerates `Tokens.kt` from that fil
   `sessions/sessionApi.ts`, `sessions/pickers/folders.ts`) built on `fetchJson` or `apiUrl`/`api()` from `app/api.ts`. A new call
   goes in the API file of its feature.
 - Files by role: `Foo.tsx` renders, `useFoo.ts` holds its state and effects, `fooLogic.ts` (Android `FooLogic.kt`) holds
-  pure logic with its tests. Folders are features (`chat`, `sessions`, `workspace`, `ops`, `codex`), then sub-features,
+  pure logic with its tests. Folders are features (`chat`, `sessions`, `workspace`, `ops`, `hub`), then sub-features,
   not kinds of file. A folder over 25 non-test source files splits by sub-feature, not by kind of file;
   `shared/folderSize.test.ts` fails otherwise (its allowlist holds the folders not yet split).
 - Logic that web and Android both carry (prompts, parsers, queue order, labels) changes on both sides in the same commit.
@@ -152,7 +152,7 @@ longer reach the app, and `generateTokens` regenerates `Tokens.kt` from that fil
   - Store (web): shared client state is a `createStore` (`web/src/ui/hooks/createStore.ts`).
   - Loading (web): a component loads server data with `useLoad` (`web/src/app/useLoad.ts`) or a store, not an ad hoc
     `useEffect(() => fetchX().then(...))`.
-  - API calls (web): only the feature API files (`*Api.ts`) and `codex/data/` call `fetchJson`/`postJson`
+  - API calls (web): only the feature API files (`*Api.ts`) and `hub/data/` call `fetchJson`/`postJson`
     (`web/src/app/api.ts`); `app/api.test.ts` fails otherwise.
   - Validation: a route that takes a body passes a zod schema to `entry()` (`server/src/http/routeTypes.ts`), or
     `objectBody` when its handler checks the fields; `Ctx.body` is `unknown`, so `tsc` rejects an unchecked read, and a

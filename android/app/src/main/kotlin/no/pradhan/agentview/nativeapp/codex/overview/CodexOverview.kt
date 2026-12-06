@@ -49,7 +49,7 @@ import java.time.Instant
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-// The pieces of the Codex Overview (web/src/codex Overview.tsx, split.ts, NeedsYou.tsx, data/meetings.ts, data/goals.ts).
+// The pieces of the Codex Overview (web/src/hub Overview.tsx, split.ts, NeedsYou.tsx, data/meetings.ts, data/goals.ts).
 
 // The hub's scan health from a sync reply (web ScanHealth).
 @Serializable class SyncScan(
@@ -64,7 +64,7 @@ import java.util.Locale
 // The hub's scans and jobs held at a Claude usage limit from a sync reply (web Paused).
 @Serializable class SyncPaused(val scan: String = "", val until: Long = 0)
 
-// web/src/codex/nav.tsx scanText: a scan that failed at least as recently as it succeeded, or has stalled since its last success.
+// web/src/hub/nav.tsx scanText: a scan that failed at least as recently as it succeeded, or has stalled since its last success.
 val SyncScan.bad get() = !missing && ((error != null && (failed ?: 0) >= (ok ?: 0)) || ((stalled ?: 0) > (ok ?: 0)))
 
 fun failedCalendars(scans: List<SyncScan>) = scans.filter { it.scan.startsWith("calendar:") && it.bad }

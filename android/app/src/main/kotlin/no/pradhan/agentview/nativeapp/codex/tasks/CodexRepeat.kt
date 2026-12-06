@@ -8,7 +8,7 @@ import no.pradhan.agentview.nativeapp.codex.withRule
 import java.time.Instant
 import java.time.LocalDate
 
-// web/src/codex/data/recur.ts: a "Repeats: every monday 09:00" first line in the notes makes a done task create its next copy.
+// web/src/hub/data/recur.ts: a "Repeats: every monday 09:00" first line in the notes makes a done task create its next copy.
 private val RULE_RE = Regex(
     "\\bevery\\s+(day|weekday|week|month\\s+on\\s+the\\s+(\\d{1,2})(?:st|nd|rd|th)?|(mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)(?:day|sday|nesday|rsday|urday)?)\\b(?:\\s+(?:at\\s+)?(\\d{1,2})(?:[:.](\\d{2}))?\\s?(am|pm)?\\b)?",
     RegexOption.IGNORE_CASE

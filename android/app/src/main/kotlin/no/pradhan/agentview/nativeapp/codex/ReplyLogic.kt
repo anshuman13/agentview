@@ -12,7 +12,7 @@ import java.time.Instant
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-// web/src/codex/overview/ReplyQueue.tsx: Slack and Gmail asks, and what sending, skipping and snoozing them does.
+// web/src/hub/overview/ReplyQueue.tsx: Slack and Gmail asks, and what sending, skipping and snoozing them does.
 const val STALE_DAYS = 3
 
 fun isSaid(r: Row) = r.id.startsWith("said:")
@@ -33,7 +33,7 @@ data class AskParts(val quote: String, val steps: List<Check>)
 
 private val CHECK_RE = Regex("^\\s*[-*] \\[([ xX])\\](.*)$", RegexOption.MULTILINE)
 
-// web/src/codex/tasks/editor/taskChecklist.ts: the checklist lines of a text.
+// web/src/hub/tasks/editor/taskChecklist.ts: the checklist lines of a text.
 fun checkItems(
     text: String?
 ): List<Check> = CHECK_RE.findAll(
@@ -240,7 +240,7 @@ class ReplyOps(
 
 fun ymd(t: Long): String = DateTimeFormatter.ISO_LOCAL_DATE.format(Instant.ofEpochMilli(t).atZone(codexZone))
 
-// web/src/codex/data/tasks/review.ts: what the Slack scan read today and did not take as asks, newest first.
+// web/src/hub/data/tasks/review.ts: what the Slack scan read today and did not take as asks, newest first.
 @Serializable class Ignored(val url: String = "", val from: String = "", val gist: String = "", val at: Long = 0)
 
 fun ignoredToday(briefs: List<Row>, profile: String?, now: Long): List<Ignored> {

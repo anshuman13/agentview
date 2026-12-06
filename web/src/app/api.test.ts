@@ -40,10 +40,10 @@ describe('postJson', () => {
   });
 });
 
-// Server calls live in the feature API files and codex/data (docs/architecture.md, Code shape).
+// Server calls live in the feature API files and hub/data (docs/architecture.md, Code shape).
 it('calls fetchJson and postJson only from API files', () => {
   const src = path.join(__dirname, '..');
-  const allowed = (f: string) => /Api\.ts$|^app\/api\.ts$|^codex\/data\/|\.test\.tsx?$/.test(f);
+  const allowed = (f: string) => /Api\.ts$|^app\/api\.ts$|^hub\/data\/|\.test\.tsx?$/.test(f);
   const callers = readdirSync(src, { recursive: true, encoding: 'utf8' })
     .filter((f) => /\.tsx?$/.test(f) && !allowed(f))
     .filter((f) => /\b(fetchJson|postJson)\b/.test(readFileSync(path.join(src, f), 'utf8')));
