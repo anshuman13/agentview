@@ -2,12 +2,12 @@ import { Suspense } from 'react';
 import { Toaster } from '../../ui';
 import { Brief, Loading, Terminal } from '../lazy';
 import { Restarting } from './statusbar/StatusItems';
-import { SwitchedBanner } from './statusbar/macName';
+import { SwitchedNotice } from './statusbar/macName';
 
 export function EmbeddedApp() {
   return (
     <div className="workbench embed" data-sidebar="false" data-chat="true" data-editor="false">
-      <SwitchedBanner />
+      <SwitchedNotice />
       <Restarting />
       <div className="body">
         <section className="main pane center">

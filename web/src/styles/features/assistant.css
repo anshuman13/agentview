@@ -94,23 +94,6 @@
     opacity: 0.3;
   }
 }
-.as-error {
-  flex: none;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-4);
-  margin: 0 var(--space-16) var(--space-8);
-  padding: var(--space-8) var(--space-12);
-  border: 0;
-  border-radius: var(--r-control);
-  font: inherit;
-  font-size: var(--text-small);
-  text-align: left;
-  color: var(--err);
-  background: color-mix(in srgb, var(--err) var(--tint), transparent);
-  overflow-wrap: anywhere;
-}
 
 .as-scroll {
   flex: 1;
@@ -812,13 +795,6 @@ button.as-check:hover {
   max-width: calc(calc(var(--page-w) - var(--h-nav)) + 2 * var(--tk-pad));
   container: tasks / inline-size;
 }
-.as-error.muted {
-  color: var(--fg-muted);
-  background: var(--surf-overlay);
-}
-.tasks .as-error {
-  margin: 0 var(--tk-pad) var(--space-8);
-}
 /* Tasks week strip: 7 equal day cells under the header; a tap scrolls to the day, a dragged task drops on it. */
 .tk-strip {
   flex: none;
@@ -953,13 +929,6 @@ button.as-check:hover {
 .tk-board-rest button:hover {
   color: var(--fg);
   text-decoration: underline;
-}
-.as-error > span {
-  display: inline-flex;
-}
-.as-error > .as-synced {
-  flex-basis: 100%;
-  color: var(--fg-muted);
 }
 .tasks .as-scroll {
   padding: var(--space-8) var(--tk-pad) calc(var(--space-16) * 2);

@@ -22,7 +22,7 @@ import { PlanDay } from './overview/PlanDay';
 import { GoalsBlock } from './overview/GoalsBlock';
 import { CLOSED, NeedsYouSheet, askKey, confirmOps, needRow, type Confirm } from './overview/NeedsYouSheet';
 import { RunningChats } from './overview/RunningChats';
-import { CalendarSyncBanner } from './overview/CalendarSyncBanner';
+import { CalendarSyncNotice } from './overview/CalendarSyncNotice';
 import { MorningCard } from './overview/MorningCard';
 import { IdeasBlock, ideasShown } from './overview/IdeasBlock';
 import { meetingTitle } from '../../../shared/util';
@@ -132,7 +132,7 @@ export function Overview({
   };
   return (
     <>
-      <CalendarSyncBanner />
+      <CalendarSyncNotice />
       {up.rows.length ? (
         <div ref={needsRow}>
           <UpNext

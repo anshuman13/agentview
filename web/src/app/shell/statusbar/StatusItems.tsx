@@ -5,7 +5,7 @@ import { billing, providerLabel } from '../../../../../shared/workspace/provider
 import { Icon } from '../../../ui/Icon';
 import { command, spendLines, weekPace } from '../../../ui/util';
 import { useCounts } from './counts';
-import { Pressable, Tooltip } from '../../../ui';
+import { Banner, Button, Pressable, Tooltip } from '../../../ui';
 import { restartText } from './restartBanner';
 import { useAppUpdate } from './appUpdate';
 
@@ -16,26 +16,29 @@ export function Restarting() {
   const waits = useStore((s) => s.ui.restartWaits);
   if (!restarting) return null;
   return (
-    <div className="app-update">
-      <Icon name="debug-restart" small />
-      <span>{restartText(waits, busy)}</span>
-      <a
-        href="#"
-        onClick={(e) => {
-          e.preventDefault();
-          if (
-            busy &&
-            !confirm(
-              `Restart now? This stops ${agents ? `${agents} background agent${agents > 1 ? 's' : ''} and ` : ''}any running turn.`,
+    <Banner
+      icon="debug-restart"
+      action={
+        <Button
+          variant="ghost"
+          small
+          onClick={() => {
+            if (
+              busy &&
+              !confirm(
+                `Restart now? This stops ${agents ? `${agents} background agent${agents > 1 ? 's' : ''} and ` : ''}any running turn.`,
+              )
             )
-          )
-            return;
-          send({ type: 'restart', now: true });
-        }}
-      >
-        Restart now
-      </a>
-    </div>
+              return;
+            send({ type: 'restart', now: true });
+          }}
+        >
+          Restart now
+        </Button>
+      }
+    >
+      {restartText(waits, busy)}
+    </Banner>
   );
 }
 

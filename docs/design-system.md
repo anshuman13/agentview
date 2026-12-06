@@ -162,6 +162,7 @@ time the status dots, skeletons and the indeterminate Progress. How motion is us
 | `--field` | #2a2a2a | #f3f3f3 | field fill |
 | `--scrim` | rgba(0,0,0,.6) | rgba(0,0,0,.5) | behind dialogs |
 | `--ok` / `--warn` / `--err` | #3fb950 / #e49c06 / #f87f7f | #0a7218 / #855703 / #a42629 | status |
+| `--accent-soft` / `--warn-soft` / `--err-soft` | 14% of the role | 14% of the role | Banner and Badge washes |
 | `--accent-text` / `--accent-fill` | #7aa7f0 / #2f6bd8 | #2b59a8 / #2f6bd8 | links and text / primary fill |
 | `--diff-add-bg` / `--diff-del-bg` | #9ccc2c33 / #ff000033 | #9ccc2c40 / #ff000033 | diff line backgrounds (VS Code) |
 
@@ -281,6 +282,13 @@ before the typed text, never as `due:today is:open`; Backspace at the start remo
 leading icon, 4px gaps, a label cut at the end with the full text in a Tooltip, and a 16px close icon in a 20px
 IconButton; 4px left and 2px right padding. Composer attachments and TokenField filters use it; `keepFocus` keeps the
 close button out of the tab order inside a field.
+
+### Banner
+`<Banner look icon action onClose>` (`.bn`, `ui/Banner.tsx`): one 28px line at the top of a pane body, on
+`--accent-soft` (info), `--warn-soft` (warn) or `--err-soft` (err), from the pane inset. A 16px icon in the role
+colour, `--fg` text cut at the end with a Tooltip, at most one action (a small Button or SplitButton) and an optional
+close. Info and warn are `role="status"`, err is `role="alert"`. Hub sync, calendar sync, wiki pending claims, the
+restart wait and the Mac switch use it; a feature never builds its own banner box.
 
 ### Field
 The look of native inputs, textareas and selects outside the components: `--field` fill, no border at rest,

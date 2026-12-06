@@ -1,6 +1,14 @@
 import type { Dispatch, SetStateAction } from 'react';
-import { Icon } from '../../ui/Icon';
-import { type ConfirmRequest, Button, SectionHeader, sectionCount, TextField } from '../../ui';
+import {
+  type ConfirmRequest,
+  Banner,
+  Button,
+  MenuItem,
+  SectionHeader,
+  sectionCount,
+  SplitButton,
+  TextField,
+} from '../../ui';
 import { plural } from '../../ui/util';
 import type { Fact, Page, pageClaims } from '../data/wiki/wiki';
 import { rowKey } from '../data/sync';
@@ -66,46 +74,51 @@ type BannerProps = {
   setConfirm: Dispatch<SetStateAction<ConfirmRequest | null>>;
 };
 
-export function PendingBanner({ pending, page, decided, setDecided, review, setConfirm }: BannerProps) {
+export function PendingClaims({ pending, page, decided, setDecided, review, setConfirm }: BannerProps) {
   if (pending.length === 0)
     return decided ? (
-      <div className="wk-pending wk-decided">
-        <Icon name="check" small /> {decided}
-      </div>
+      <Banner icon="check" className="wk-pending">
+        {decided}
+      </Banner>
     ) : null;
+  const rejectAll = () =>
+    setConfirm({
+      title: `Reject ${plural(pending.length, 'claim')}?`,
+      detail: pageTitle(page),
+      action: 'Reject all',
+      run: async () => {
+        review.reject(pending);
+        setDecided(`Rejected ${plural(pending.length, 'claim')}`);
+      },
+    });
   return (
-    <div className="wk-pending">
-      <span>
-        {page.state === 'proposed' ? 'New page with ' : ''}
-        {pending.length} proposed {pending.length === 1 ? 'claim' : 'claims'}
-      </span>
-      <span className="spacer" />
-      <Button
-        onClick={() =>
-          setConfirm({
-            title: `Reject ${plural(pending.length, 'claim')}?`,
-            detail: pageTitle(page),
-            action: 'Reject all',
-            run: async () => {
-              review.reject(pending);
-              setDecided(`Rejected ${plural(pending.length, 'claim')}`);
-            },
-          })
-        }
-      >
-        Reject all
-      </Button>
-      <Button
-        variant="primary"
-        icon="check"
-        onClick={() => {
-          review.approve(pending);
-          setDecided(`Approved ${plural(pending.length, 'claim')}`);
-        }}
-      >
-        Approve all
-      </Button>
-    </div>
+    <Banner
+      className="wk-pending"
+      action={
+        <SplitButton
+          label="Approve all"
+          icon="check"
+          menuLabel="More review actions"
+          onClick={() => {
+            review.approve(pending);
+            setDecided(`Approved ${plural(pending.length, 'claim')}`);
+          }}
+          menu={(close) => (
+            <MenuItem
+              icon="close"
+              onClick={() => {
+                close();
+                rejectAll();
+              }}
+            >
+              Reject all
+            </MenuItem>
+          )}
+        />
+      }
+    >
+      {`${page.state === 'proposed' ? 'New page with ' : ''}${pending.length} proposed ${pending.length === 1 ? 'claim' : 'claims'}`}
+    </Banner>
   );
 }
 

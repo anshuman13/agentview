@@ -31,26 +31,6 @@
   font-size: var(--text-small);
   color: var(--fg-muted);
 }
-.app-update {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: var(--space-8);
-  padding: var(--space-6) var(--space-12);
-  border-bottom: 1px solid var(--border);
-  background: var(--surf-overlay);
-  font-size: var(--text-body);
-}
-.app-update span {
-  flex: 1;
-  min-width: 0;
-}
-.app-update a {
-  color: var(--link);
-  font-weight: 600;
-  text-decoration: none;
-  padding: var(--space-6) var(--space-4);
-}
 
 /* Activity bar: 48px square cells with 24px icons (VS Code); the active view has a 2px bar on its left edge.
    When the window is too short for every cell, the cells shrink evenly down to 32px. */

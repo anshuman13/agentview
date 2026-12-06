@@ -20,7 +20,7 @@ example: many-primaries
 ## Status
 - `--ok` done, `--warn` at risk, `--err` failed, late or destructive. A status colour always appears next to a word
   or an icon, never alone.
-- Soft tints are the role colour at 14% (`--warn-soft`) and hold a Badge or banner.
+- Soft tints are the role colour at 14% (`--accent-soft`, `--warn-soft`, `--err-soft`) and hold a Badge or Banner.
 - Never: red for emphasis, green for a primary action.
 
 ```do

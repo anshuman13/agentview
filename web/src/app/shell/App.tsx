@@ -7,7 +7,7 @@ import { SideChat, useSideChat } from './SideChat';
 import { SidebarPane } from './SidebarPane';
 import { useResize } from './workbench/useResize';
 import { Unreachable } from './Unreachable';
-import { SwitchedBanner, useMacName } from './statusbar/macName';
+import { SwitchedNotice, useMacName } from './statusbar/macName';
 import { Guard } from './Guard';
 import { PageView } from '../pages';
 import {
@@ -85,7 +85,7 @@ export function App() {
     >
       {tauriInvoke() && <BadgeMount />}
       <TitleBar tauri={!!tauriInvoke()} title={project ?? 'AgentView'} />
-      <SwitchedBanner />
+      <SwitchedNotice />
       <Restarting />
       <div className="body">
         <ActivityBar

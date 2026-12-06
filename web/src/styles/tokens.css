@@ -328,6 +328,7 @@
   --personal: var(--hue-magenta);
   --tint: 14%;
   --warn-soft: color-mix(in srgb, var(--warn) var(--tint), transparent);
+  --err-soft: color-mix(in srgb, var(--err) var(--tint), transparent);
   --c-task: var(--hue-blue);
   --c-meeting: var(--hue-violet);
   --c-knowledge: var(--hue-brown);

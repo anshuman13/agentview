@@ -420,13 +420,6 @@ a.wk-src:hover {
 .wk-item .as-check.picked {
   color: var(--accent);
 }
-.wk-decided {
-  display: flex;
-  align-items: center;
-  gap: var(--space-6);
-  color: var(--fg-muted);
-  font-size: var(--text-small);
-}
 
 /* Jobs */
 
@@ -450,12 +443,7 @@ a.wk-src:hover {
 }
 
 .wk-pending {
-  display: flex;
-  align-items: center;
-  gap: var(--space-8);
-  margin: var(--space-16) 0 0;
-  font-size: var(--text-small);
-  color: var(--fg-muted);
+  margin-top: var(--space-16);
 }
 
 /* Older: retired and aged claims, folded under a rule, in muted text. */

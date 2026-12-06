@@ -791,3 +791,48 @@ input.ui-textfield.ui-text {
 .fr > .ui-choice {
   flex: none;
 }
+
+/* Banner (ui/Banner.tsx): one line at the top of a pane body on a soft status wash. */
+.bn {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  min-width: 0;
+  height: var(--h-nav);
+  padding: 0 var(--space-4) 0 var(--pane-inset);
+  color: var(--fg);
+  font-size: var(--text-body);
+  white-space: nowrap;
+}
+.bn-info {
+  background: var(--accent-soft);
+}
+.bn-warn {
+  background: var(--warn-soft);
+}
+.bn-err {
+  background: var(--err-soft);
+}
+.bn > .codicon.icon {
+  flex: none;
+  font-size: var(--icon);
+}
+.bn-info > .codicon.icon {
+  color: var(--accent);
+}
+.bn-warn > .codicon.icon {
+  color: var(--warn);
+}
+.bn-err > .codicon.icon {
+  color: var(--err);
+}
+.bn-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bn > :not(.codicon, .bn-text) {
+  flex: none;
+}

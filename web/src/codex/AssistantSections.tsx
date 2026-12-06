@@ -11,11 +11,10 @@ import { WeekBoard } from './tasks/week/WeekBoard';
 import { UnassignedSection } from './tasks/UnassignedGroup';
 import { allClearText } from './tasks/week/time';
 import { Review } from './Overview';
-import { Icon } from '../ui/Icon';
-import { Button, EmptyState, Pressable, sectionCount, SectionHeader, Skeleton, Tooltip } from '../ui';
+import { Banner, Button, EmptyState, sectionCount, SectionHeader, Skeleton } from '../ui';
 import { syncedAt } from '../../../shared/text/syncText';
 
-export function SyncBanners({
+export function SyncNotices({
   gate,
   store,
   calError,
@@ -28,32 +27,33 @@ export function SyncBanners({
   retryCalendar: () => Promise<unknown>;
   now: number;
 }) {
-  const synced = <span className="as-synced">{syncedAt(gate.last, now)}</span>;
+  const synced = syncedAt(gate.last, now);
   return (
     <>
-      {gate.reconnecting && (
-        <div className="as-error muted">
-          <Icon name="sync" small /> Reconnecting to the hub…{synced}
-        </div>
-      )}
+      {gate.reconnecting && <Banner icon="sync">{`Reconnecting to the hub… ${synced}`}</Banner>}
       {gate.error && !gate.reconnecting && (
-        <Pressable className="as-error" onClick={() => store.syncNow()}>
-          <Icon name="warning" small /> Sync failed: {gate.error}. Your changes are kept on this device.{synced}
-        </Pressable>
+        <Banner
+          look="err"
+          action={
+            <Button variant="ghost" small onClick={() => store.syncNow()}>
+              Retry
+            </Button>
+          }
+        >
+          {`Sync failed: ${gate.error}. Your changes are kept on this device. ${synced}`}
+        </Banner>
       )}
       {calError && (
-        <div className="as-error">
-          <Icon name="warning" small /> Calendar not updated{' '}
-          <Tooltip text={calError}>
-            <span aria-label={calError}>
-              <Icon name="info" small />
-            </span>
-          </Tooltip>{' '}
-          ·{' '}
-          <Button variant="ghost" small onClick={() => void retryCalendar()}>
-            Retry
-          </Button>
-        </div>
+        <Banner
+          look="warn"
+          action={
+            <Button variant="ghost" small onClick={() => void retryCalendar()}>
+              Retry
+            </Button>
+          }
+        >
+          {`Calendar not updated: ${calError}`}
+        </Banner>
       )}
     </>
   );

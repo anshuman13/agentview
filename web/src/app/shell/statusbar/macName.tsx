@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-import { IconButton } from '../../../ui';
-import { Icon } from '../../../ui/Icon';
+import { Banner } from '../../../ui';
 import { apiBase, macOrigin, shell } from '../../api';
 import { connectInfo } from './macApi';
 
@@ -37,7 +36,7 @@ export function useMacName() {
 
 const switched = typeof location !== 'undefined' && new URLSearchParams(location.search).has('switched');
 
-export function SwitchedBanner() {
+export function SwitchedNotice() {
   const name = useMacName();
   const [shown, setShown] = useState(switched);
   useEffect(() => {
@@ -47,10 +46,8 @@ export function SwitchedBanner() {
   }, [shown, name]);
   if (!shown || !name) return null;
   return (
-    <div className="app-update">
-      <Icon name="vm" small />
-      <span>Switched to {name}</span>
-      <IconButton icon="close" label="Close" onClick={() => setShown(false)} />
-    </div>
+    <Banner icon="vm" onClose={() => setShown(false)}>
+      {`Switched to ${name}`}
+    </Banner>
   );
 }

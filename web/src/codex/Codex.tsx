@@ -33,7 +33,7 @@ import { TagPage } from './tasks/goals/TagPage';
 import { useActions } from './tasks/Task';
 import { DayGroup, TaskList, type Day } from './tasks/TaskGroup';
 import { Overview } from './Overview';
-import { SyncBanners, TaskSections } from './AssistantSections';
+import { SyncNotices, TaskSections } from './AssistantSections';
 import { useSplit } from './tasks/split';
 import { dayGroups } from './tasks/week/dayGroups';
 import { DoneBadge, todayDone } from './overview/TodayList';
@@ -230,7 +230,7 @@ export function Assistant() {
           !picked && <TasksMenu onSearch={() => setQuery('')} onSelect={() => setPicked(new Set())} />
         }
       />
-      <SyncBanners gate={gate} store={store} calError={calError} retryCalendar={retryCalendar} now={now} />
+      <SyncNotices gate={gate} store={store} calError={calError} retryCalendar={retryCalendar} now={now} />
 
       {list === 'tasks' && query == null && !picked && !board && (
         <WeekStrip cells={cells} days={days} drag={drag} scroller={scroller} />

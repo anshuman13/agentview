@@ -10,7 +10,7 @@ import { AskBar } from './AskBar';
 import { usePageEdits } from './usePageEdits';
 import { useClaimAnchor } from './useClaimAnchor';
 import { WikiPageHead } from './WikiPageHead';
-import { ClaimGroups, OlderClaims, PendingBanner, ProposeForm } from './WikiPageParts';
+import { ClaimGroups, OlderClaims, PendingClaims, ProposeForm } from './WikiPageParts';
 import { useReview } from './Review';
 import { MEMORY, memoryPage } from './shared';
 import { pageTitle } from '../../../../shared/util';
@@ -114,7 +114,7 @@ export function WikiPage({ id }: { id: string }) {
                 />
               )}
               {page.summary && <p className="wk-lede">{page.summary}</p>}
-              <PendingBanner
+              <PendingClaims
                 pending={pending}
                 page={page}
                 decided={decided}

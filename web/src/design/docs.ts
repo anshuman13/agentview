@@ -10,6 +10,7 @@ import type {
   SectionHeaderProps,
   PaneProps,
   TokenProps,
+  BannerProps,
   PageHeaderProps,
   ToolbarProps,
   FormRowProps,
@@ -907,6 +908,26 @@ export const COMPONENTS: ComponentDoc[] = [
     variants: ['attachments', 'long name'],
     do: 'One Token per attachment or filter, the path in its Tooltip',
     dont: 'A feature chip with its own height, padding or close button',
+  },
+  {
+    name: 'Banner',
+    slug: 'banner',
+    exports: ['Banner'],
+    summary:
+      'One line at the top of a pane body on a soft status wash: a 16px icon, the text cut at the end with a Tooltip, at most one action and an optional close.',
+    props: [
+      p('look', "'info' | 'warn' | 'err'", 'Wash and icon colour', "'info'"),
+      p('icon', 'string', 'Codicon instead of the look default (info, warning, error)'),
+      p('children', 'ReactNode', 'The one line of text'),
+      p('action', 'ReactNode', 'One small Button or SplitButton'),
+      p('onClose', '() => void', 'Shows the close button'),
+      p('closeLabel', 'string', 'Accessible name of the close button', "'Close'"),
+      p('className', 'string', 'Extra class on the banner'),
+    ],
+    keys: keysOf<BannerProps>()('look', 'icon', 'children', 'action', 'onClose', 'closeLabel', 'className'),
+    variants: ['looks', 'action and close', 'long text'],
+    do: '"Sync failed. Your changes are kept on this device." with one Retry',
+    dont: 'A feature box with its own colour, two lines, or three buttons',
   },
 ];
 
