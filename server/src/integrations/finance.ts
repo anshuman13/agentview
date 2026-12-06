@@ -1,7 +1,8 @@
 import os from 'node:os';
 import path from 'node:path';
 import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
-import { jsonFile, BadRequest, readBytes, type Body } from '../json.js';
+import { jsonFile } from '../json.js';
+import { BadRequest, readBytes, type Body } from '../../../shared/node/http.js';
 import { loadSettings } from '../settings.js';
 import { errText, ymd } from '../../../shared/util.js';
 import { HUB } from './assistant.js';

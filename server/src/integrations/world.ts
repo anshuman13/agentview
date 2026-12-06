@@ -1,6 +1,7 @@
 import os from 'node:os';
 import path from 'node:path';
-import { jsonFile, NotFound } from '../json.js';
+import { jsonFile } from '../json.js';
+import { NotFound } from '../../../shared/node/http.js';
 import { readHistory, saveBars, stockView } from './market.js';
 import { zoneTime, type Bar, type Quote, type WatchEntry } from '../../../shared/finance/market.js';
 import {

@@ -12,5 +12,5 @@
     "types": ["node"]
   },
   "include": ["src", "../shared"],
-  "exclude": ["src/**/*.test.ts", "src/**/*.test.tsx", "src/design/storyMocks.ts", "../shared/**/*.test.ts"]
+  "exclude": ["src/**/*.test.ts", "src/**/*.test.tsx", "src/design/storyMocks.ts", "../shared/**/*.test.ts", "../shared/node"]
 }

@@ -1,4 +1,4 @@
-import { NotFound, parseObject } from '../json.js';
+import { NotFound, parseObject } from '../../../shared/node/http.js';
 import type { AutoMerge } from './automerge.js';
 import type { ArchiveOnClose } from './archiveOnClose.js';
 import type { CheckState, PullRequest, PullRequestDetail } from '../../../shared/protocol.js';

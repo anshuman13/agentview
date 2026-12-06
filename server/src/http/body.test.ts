@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
 import { savePaste } from './body.js';
-import { BadRequest, parseObject } from '../json.js';
+import { BadRequest, parseObject } from '../../../shared/node/http.js';
 import { waitFor } from '../../../testing.js';
 
 let dir: string;

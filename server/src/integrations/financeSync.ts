@@ -15,7 +15,7 @@ import {
 } from '../../../shared/finance/market.js';
 import { instrumentKey, REGIONS, regionDue, type Region, type WorldView } from '../../../shared/finance/world.js';
 import { financeData, financeRemote, postMini, readMini } from './finance.js';
-import { BadRequest } from '../json.js';
+import { BadRequest } from '../../../shared/node/http.js';
 import { addUserSymbol, marketData, readHistory } from './market.js';
 import { snapshotNetWorth } from './personal.js';
 import { addOpened, instrumentView, keyForConid, worldData, worldPayload } from './world.js';

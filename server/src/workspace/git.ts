@@ -5,7 +5,7 @@ import { safeResolve } from './files.js';
 import type { GitCommit, GitFile, GitStatus } from '../../../shared/protocol.js';
 import { exec } from '../exec.js';
 import { execText } from '../execText.js';
-import { NotFound } from '../json.js';
+import { NotFound } from '../../../shared/node/http.js';
 
 export async function git(cwd: string, args: string[], ok = [0], env?: Record<string, string>) {
   // Long enough for a signing prompt or a slow hook, short enough that a request never hangs for good.

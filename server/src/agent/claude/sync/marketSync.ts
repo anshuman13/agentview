@@ -1,5 +1,5 @@
 import { runIbQuery, TIMING, type Timing } from './ibQuery.js';
-import { BadRequest, NotFound } from '../../../json.js';
+import { BadRequest, NotFound } from '../../../../../shared/node/http.js';
 import { financeData } from '../../../integrations/finance.js';
 import {
   addToWatchlist,

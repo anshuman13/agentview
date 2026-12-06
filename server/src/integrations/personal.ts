@@ -1,7 +1,8 @@
 import { readdir, readFile, stat } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { jsonFile, BadRequest } from '../json.js';
+import { jsonFile } from '../json.js';
+import { BadRequest } from '../../../shared/node/http.js';
 import { financeData, financeRemote, postMini, readMini } from './finance.js';
 import { pdfText } from './pdfText.js';
 import { summary } from '../../../shared/finance/finance.js';

@@ -1,4 +1,4 @@
-import { BadRequest, parseObject, readBody } from '../../../server/src/json.js';
+import { BadRequest, parseObject, readBody } from '../../../shared/node/http.js';
 import { errText } from '../../../shared/util.js';
 import type { openDb } from '../core/db.js';
 import { SyncError } from '../core/sync.js';

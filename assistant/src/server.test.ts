@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { BadRequest } from '../../server/src/json.js';
+import { BadRequest } from '../../shared/node/http.js';
 import { fromAllowedPage, serve } from './server.js';
 import { readJson } from './routes/http.js';
 

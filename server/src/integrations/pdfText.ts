@@ -1,4 +1,4 @@
-import { BadRequest } from '../json.js';
+import { BadRequest } from '../../../shared/node/http.js';
 
 // Opens a PDF in memory with the given password and joins its text items into lines the way pdf.js marks line ends.
 export async function pdfText(data: Uint8Array, password: string): Promise<string> {

@@ -1,5 +1,5 @@
 import { gz } from './web.js';
-import { BadRequest, parseObject, readBody, NotFound } from '../json.js';
+import { BadRequest, parseObject, readBody, NotFound } from '../../../shared/node/http.js';
 import { chatFileRoutes, chatMcpRoutes, chatPrefixes, chatSessionRoutes, streamRoutes } from './chatRoutes.js';
 import { openPrefixes, sessionRoutes, systemRoutes, workspaceRoutes } from './openRoutes.js';
 import { runRoutes } from './runRoutes.js';

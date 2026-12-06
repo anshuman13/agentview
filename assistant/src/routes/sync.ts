@@ -1,4 +1,4 @@
-import { BadRequest } from '../../../server/src/json.js';
+import { BadRequest } from '../../../shared/node/http.js';
 import { pausedScans } from '../core/claude.js';
 import { currentVersion, getMeta } from '../core/db.js';
 import { scanHealth } from '../core/scan.js';

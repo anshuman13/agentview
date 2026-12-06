@@ -19,7 +19,7 @@ import {
 import { changePersonal, importPayslips, investmentsNok, personalData } from '../integrations/personal.js';
 import { marketView, removeFromWatchlist } from '../integrations/market.js';
 import { instrumentView, openedList, stockFor, worldPayload } from '../integrations/world.js';
-import { BadRequest } from '../json.js';
+import { BadRequest } from '../../../shared/node/http.js';
 import { entry, type Ctx, type Entry } from './routeTypes.js';
 
 function symbolParam(url: URL, name = 'symbol') {
