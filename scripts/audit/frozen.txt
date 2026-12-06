@@ -1,0 +1,32 @@
+# Paths no commit may change during the 2026-12 foundation audit. One prefix per line; a trailing slash marks a folder.
+# scripts/audit/frozen.sh fails when a changed file starts with one of these.
+web/src/finance/
+web/src/travel/
+web/src/ops/Usage.tsx
+web/src/app/shell/settings/
+web/src/sessions/
+web/src/hub/
+web/src/ui/
+server/src/agent/claude/sessions/
+server/src/session/build/
+assistant/src/slack/
+assistant/src/calendar/gmail.ts
+assistant/src/jobs/
+shared/tables.ts
+docs/design-system.md
+# Android twins: finance, travel, sessions, the hub UI (codex), shared UI, usage and settings screens, with their tests.
+android/app/src/main/kotlin/no/pradhan/agentview/nativeapp/finance/
+android/app/src/main/kotlin/no/pradhan/agentview/nativeapp/travel/
+android/app/src/main/kotlin/no/pradhan/agentview/nativeapp/sessions/
+android/app/src/main/kotlin/no/pradhan/agentview/nativeapp/codex/
+android/app/src/main/kotlin/no/pradhan/agentview/nativeapp/ui/
+android/app/src/main/kotlin/no/pradhan/agentview/nativeapp/ops/UsageLogic.kt
+android/app/src/main/kotlin/no/pradhan/agentview/nativeapp/ops/UsageUi.kt
+android/app/src/main/kotlin/no/pradhan/agentview/nativeapp/app/SettingsUi.kt
+android/app/src/main/kotlin/no/pradhan/agentview/nativeapp/app/hub/HubSettings.kt
+android/app/src/test/kotlin/no/pradhan/agentview/nativeapp/finance/
+android/app/src/test/kotlin/no/pradhan/agentview/nativeapp/travel/
+android/app/src/test/kotlin/no/pradhan/agentview/nativeapp/sessions/
+android/app/src/test/kotlin/no/pradhan/agentview/nativeapp/codex/
+android/app/src/test/kotlin/no/pradhan/agentview/nativeapp/ui/
+android/app/src/test/kotlin/no/pradhan/agentview/nativeapp/ops/UsageLogicTest.kt
