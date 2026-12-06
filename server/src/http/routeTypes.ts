@@ -26,7 +26,7 @@ export type RouteDeps = {
 };
 
 // ip: the address the request comes from, as requester() works it out.
-export type Ctx = { req: Request; ip: string; url: URL; method: string; body: any };
+export type Ctx = { req: Request; ip: string; url: URL; method: string; body: unknown };
 export type ChatCtx = Ctx & { chat: LiveChat };
 export type Reply = { status: number; body: unknown } | { status: number; text: string };
 // body: true or a method reads a JSON object body; a zod schema also validates it, and a body that fails is a 400.

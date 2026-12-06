@@ -7,7 +7,7 @@ export class NotFound extends Error {
   status = 404;
 }
 
-export function parseObject(raw: string): Record<string, any> {
+export function parseObject(raw: string): Record<string, unknown> {
   if (!raw.trim()) return {};
   let v: unknown;
   try {
@@ -16,7 +16,7 @@ export function parseObject(raw: string): Record<string, any> {
     throw new BadRequest('Request body is not valid JSON');
   }
   if (!v || typeof v !== 'object' || Array.isArray(v)) throw new BadRequest('Request body must be a JSON object');
-  return v as Record<string, any>;
+  return v as Record<string, unknown>;
 }
 
 // A fetch Request, or a Node request stream (the hub still serves with node:http).

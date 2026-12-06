@@ -339,7 +339,7 @@ export async function github(cwd: string, method: string, url: URL, readBody: ()
   if (method !== 'POST') throw new NotFound(`Unknown GitHub route ${pathname}`);
   const body = parseObject(await readBody());
   if (action === 'review') {
-    const flag = REVIEW[body.event];
+    const flag = REVIEW[String(body.event)];
     const text = String(body.body ?? '').trim();
     if (!flag) throw new Error('Review event must be approve, comment or request_changes');
     if (!text && body.event !== 'approve') throw new Error('Write a comment first');

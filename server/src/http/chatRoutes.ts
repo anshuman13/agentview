@@ -244,7 +244,8 @@ export function chatMcpRoutes(d: RouteDeps): Record<string, Entry<ChatCtx>> {
 export const chatPrefixes: Prefix<ChatCtx>[] = [
   {
     prefix: '/api/git/',
-    run: ({ url, chat, body }) => gitRoute(chat.cwd, url.pathname.slice(9), url.searchParams, body),
+    run: ({ url, chat, body }) =>
+      gitRoute(chat.cwd, url.pathname.slice(9), url.searchParams, body as Record<string, unknown> | null),
     body: 'POST',
   },
   { prefix: '/api/gh/', run: ({ req, method, url, chat }) => github(chat.cwd, method, url, () => readBody(req)) },
