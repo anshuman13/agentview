@@ -11,10 +11,10 @@ import {
   type WorldView,
 } from '../../../shared/finance/world';
 import { Icon } from '../ui/Icon';
-import { EmptyState, Pressable, SectionHeader, Tooltip } from '../ui';
-import { cx, readText, saveText } from '../ui/util';
+import { EmptyState, Pressable, SectionHeader, SegmentedControl, Tooltip } from '../ui';
+import { cx, readFlag, readText, saveFlag, saveText } from '../ui/util';
 import { HeatLegend, Sparkline, Treemap, type HeatTile } from './charts';
-import { pct } from './financeLogic';
+import { newestAsOf, ownAsOf, pct } from './financeLogic';
 import type { WorldPage } from './worldApi';
 
 const digits = (n: number) => (Math.abs(n) < 10 ? 4 : 2);
@@ -22,29 +22,56 @@ const num = (n: number) =>
   n.toLocaleString('nb-NO', { minimumFractionDigits: digits(n), maximumFractionDigits: digits(n) });
 const sign = (n: number) => `${n > 0 ? '+' : ''}${num(n)}`;
 const tone = (n: number | null) => cx('fn-num', n !== null && n > 0 && 'fn-up', n !== null && n < 0 && 'fn-down');
-const when = (t: number) =>
+export const when = (t: number) =>
   new Date(t).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const fix2 = (n: number) => n.toLocaleString('nb-NO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const lastText = (r: WorldRow) => (r.last === null ? '-' : r.kind === 'rate' ? `${fix2(r.last)}%` : num(r.last));
-// A tile has room for the short label; rows and tooltips give the plain sentence (shared with the phone).
-const noData = (r: WorldRow) => (r.status === 'unavailable' ? 'No data from IB' : 'Not synced yet');
 const noDataLine = (r: WorldRow) => noDataText(r.status, r.reason);
 const tags = (r: WorldRow) => [r.via, r.label, r.stale && r.day && `quote from ${r.day}`].filter(Boolean).join(' · ');
 
-function Head({ label, section: s }: { label: string; section: WorldSection }) {
+// The page header's "as of": the newest of the sections' times.
+export const marketsAsOf = (w: WorldView) =>
+  newestAsOf([w.macro, ...w.regions, w.companies, w.sectors].map((s) => s.asOf));
+
+const hasData = (r: WorldRow) => r.status === 'ok' && r.last !== null;
+
+type Fold = { open: boolean; onToggle: () => void };
+
+// A section folded closed by default, its state remembered per device.
+function useFold(key: string): Fold {
+  const [open, setOpen] = useState(() => readFlag(key, false));
+  return {
+    open,
+    onToggle: () => {
+      saveFlag(key, !open);
+      setOpen(!open);
+    },
+  };
+}
+
+// at is the page header's "as of"; a section names its own time only when it is more than an hour from it.
+function Head({
+  label,
+  section: s,
+  at,
+  count,
+  fold,
+}: {
+  label: string;
+  section: WorldSection;
+  at: number | null;
+  count?: number;
+  fold?: Fold;
+}) {
   const hint = s.error && syncErrorHint(s.error);
+  const meta = !s.asOf ? (
+    <span className="fn-note">not synced yet</span>
+  ) : ownAsOf(s.asOf, at) ? (
+    <span className="fn-note">as of {when(s.asOf)}</span>
+  ) : undefined;
   return (
     <>
-      <SectionHeader
-        label={label}
-        meta={
-          s.asOf ? (
-            <span className="fn-note">as of {when(s.asOf)}</span>
-          ) : (
-            <span className="fn-note">not synced yet</span>
-          )
-        }
-      />
+      <SectionHeader label={label} count={count} meta={meta} open={fold?.open} onToggle={fold?.onToggle} />
       {s.error && (
         <div className="fn-error" role="alert">
           <Icon name="error" />
@@ -58,106 +85,128 @@ function Head({ label, section: s }: { label: string; section: WorldSection }) {
   );
 }
 
-function MacroTile({ row: r, onOpen }: { row: WorldRow; onOpen: (key: string) => void }) {
-  const ok = r.status === 'ok' && r.last !== null;
-  const extra = tags(r);
+// Rows with no data stay out of a table and are named in one muted line; the tooltip gives each reason.
+function NoDataLine({ rows }: { rows: WorldRow[] }) {
+  if (!rows.length) return null;
   return (
-    <Tooltip text={ok ? extra || undefined : noDataLine(r)}>
-      <Pressable type="button" className="fn-macro-tile" onClick={() => onOpen(r.key)}>
-        <span className="fn-note">{r.name}</span>
-        {ok ? (
-          <>
-            <span className="fn-num fn-macro-last">{lastText(r)}</span>
-            <Tooltip text={r.dayAbs !== null ? sign(r.dayAbs) : undefined}>
-              <span className={tone(r.changes.day)}>{pct(r.changes.day)}</span>
-            </Tooltip>
-          </>
-        ) : (
-          <span className="fn-note">{noData(r)}</span>
-        )}
-        {ok && extra && <span className="fn-note fn-macro-tag">{extra}</span>}
+    <Tooltip text={rows.map((r) => `${r.name}: ${noDataLine(r)}`).join(' · ')}>
+      <Pressable type="button" className="fn-note fn-nodata">
+        No data: {rows.map((r) => r.name).join(', ')}
       </Pressable>
     </Tooltip>
   );
 }
 
-export function MacroStrip({ section, onOpen }: { section: WorldSection; onOpen: (key: string) => void }) {
+function MacroRow({ row: r, onOpen }: { row: WorldRow; onOpen: (key: string) => void }) {
+  const tip = [tags(r), r.dayAbs !== null && `Day ${sign(r.dayAbs)}`].filter(Boolean).join(' · ');
+  return (
+    <Tooltip text={tip || undefined}>
+      <Pressable type="button" className="fn-macro-row" onClick={() => onOpen(r.key)}>
+        <span className="fn-macro-name">{r.name}</span>
+        <span className="fn-num fn-macro-last">{lastText(r)}</span>
+        <span className={cx('num', tone(r.changes.day))}>{pct(r.changes.day)}</span>
+      </Pressable>
+    </Tooltip>
+  );
+}
+
+export function MacroStrip({
+  section,
+  at,
+  onOpen,
+}: {
+  section: WorldSection;
+  at: number | null;
+  onOpen: (key: string) => void;
+}) {
   return (
     <div>
-      <Head label="Macro" section={section} />
+      <Head label="Macro" section={section} at={at} />
       <div className="fn-macro">
-        {section.rows.map((r) => (
-          <MacroTile key={r.key} row={r} onOpen={onOpen} />
+        {section.rows.filter(hasData).map((r) => (
+          <MacroRow key={r.key} row={r} onOpen={onOpen} />
         ))}
       </div>
+      <NoDataLine rows={section.rows.filter((r) => !hasData(r))} />
     </div>
   );
 }
 
+// 1M and 1Y are left out of the table; the name's tooltip carries them with the source tags.
 function IndexRow({ row: r, onOpen }: { row: WorldRow; onOpen: (key: string) => void }) {
-  const extra = tags(r);
   const c = r.changes;
+  const tip = [`1M ${pct(c.m1)} · 1Y ${pct(c.y1)}`, tags(r)].filter(Boolean).join(' · ');
   return (
     <tr>
       <td className="fn-inst">
-        <Pressable type="button" className="fn-open fn-inst-name" onClick={() => onOpen(r.key)}>
-          {r.name}
-        </Pressable>
-        {extra && <span className="fn-note">{extra}</span>}
+        <Tooltip text={tip}>
+          <Pressable type="button" className="fn-open fn-inst-name" onClick={() => onOpen(r.key)}>
+            {r.name}
+          </Pressable>
+        </Tooltip>
       </td>
-      {r.status === 'ok' && r.last !== null ? (
-        <>
-          <td className="num fn-num">{lastText(r)}</td>
-          <td className={cx('num', tone(c.day))}>{pct(c.day)}</td>
-          <td className={cx('num', tone(c.m1))}>{pct(c.m1)}</td>
-          <td className={cx('num', tone(c.ytd))}>{pct(c.ytd)}</td>
-          <td className={cx('num', tone(c.y1))}>{pct(c.y1)}</td>
-          <td className="num">
-            <Sparkline closes={r.spark.closes} up={r.spark.up} />
-          </td>
-        </>
-      ) : (
-        <td colSpan={6} className="fn-note">
-          {noDataLine(r)}
-        </td>
-      )}
+      <td className="num fn-num">{lastText(r)}</td>
+      <td className={cx('num', tone(c.day))}>{pct(c.day)}</td>
+      <td className={cx('num', tone(c.ytd))}>{pct(c.ytd)}</td>
+      <td className="num fn-col-spark">
+        <Sparkline closes={r.spark.closes} up={r.spark.up} />
+      </td>
     </tr>
   );
 }
 
-export function RegionSection({
-  name,
-  section,
+const REGION_PREF = 'av.finance.region';
+
+// Indexes: one table, the region picked in a segmented control (remembered per device).
+export function IndexesSection({
+  regions,
+  at,
   onOpen,
 }: {
-  name: string;
-  section: WorldSection;
+  regions: WorldView['regions'];
+  at: number | null;
   onOpen: (key: string) => void;
 }) {
-  if (!section.rows.length) return null;
+  const shown = regions.filter((r) => r.rows.length);
+  const [pick, setPick] = useState(() => readText(REGION_PREF) ?? '');
+  const region = shown.find((r) => r.name === pick) ?? shown[0];
+  if (!region) return null;
+  const choose = (v: string) => {
+    setPick(v);
+    saveText(REGION_PREF, v);
+  };
+  const rows = region.rows.filter(hasData);
   return (
     <div>
-      <Head label={name} section={section} />
-      <div className="fn-table-wrap">
-        <table className="fn-table fn-indexes fn-regions">
-          <thead>
-            <tr>
-              <th>Index</th>
-              <th className="num">Last</th>
-              <th className="num">Day</th>
-              <th className="num">1M</th>
-              <th className="num">YTD</th>
-              <th className="num">1Y</th>
-              <th className="num">3 months</th>
-            </tr>
-          </thead>
-          <tbody>
-            {section.rows.map((r) => (
-              <IndexRow key={r.key} row={r} onOpen={onOpen} />
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <Head label="Indexes" section={region} at={at} />
+      <SegmentedControl
+        label="Region"
+        className="fn-region"
+        options={shown.map((r) => ({ value: r.name, label: r.name }))}
+        value={region.name}
+        onChange={choose}
+      />
+      {rows.length > 0 && (
+        <div className="fn-table-wrap fn-regions-wrap">
+          <table className="fn-table fn-indexes fn-regions">
+            <thead>
+              <tr>
+                <th>Index</th>
+                <th className="num">Last</th>
+                <th className="num">Day</th>
+                <th className="num">YTD</th>
+                <th className="num fn-col-spark">3 months</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <IndexRow key={r.key} row={r} onOpen={onOpen} />
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <NoDataLine rows={region.rows.filter((r) => !hasData(r))} />
     </div>
   );
 }
@@ -201,34 +250,24 @@ function CompanyTable({ rows, onOpen }: { rows: WorldRow[]; onOpen: (key: string
           </tr>
         </thead>
         <tbody>
-          {rows.map((r) => {
-            const extra = tags(r);
-            return (
-              <tr key={r.key}>
-                <td className="fn-inst">
+          {rows.map((r) => (
+            <tr key={r.key}>
+              <td className="fn-inst">
+                <Tooltip text={tags(r) || undefined}>
                   <Pressable type="button" className="fn-open fn-inst-name" onClick={() => onOpen(r.key)}>
                     {r.name}
                   </Pressable>
-                  {extra && <span className="fn-note">{extra}</span>}
-                </td>
-                <td>{r.country}</td>
-                {r.status === 'ok' && r.last !== null ? (
-                  <>
-                    <td className="num fn-num">{capText(r.cap)}</td>
-                    <td className="num fn-num">
-                      {num(r.last)} <span className="fn-note">{r.currency}</span>
-                    </td>
-                    <td className={cx('num', tone(r.changes.day))}>{pct(r.changes.day)}</td>
-                    <td className={cx('num', tone(r.changes.ytd))}>{pct(r.changes.ytd)}</td>
-                  </>
-                ) : (
-                  <td colSpan={4} className="fn-note">
-                    {noDataLine(r)}
-                  </td>
-                )}
-              </tr>
-            );
-          })}
+                </Tooltip>
+              </td>
+              <td>{r.country}</td>
+              <td className="num fn-num">{capText(r.cap)}</td>
+              <td className="num fn-num">
+                {r.last === null ? '-' : num(r.last)} <span className="fn-note">{r.currency}</span>
+              </td>
+              <td className={cx('num', tone(r.changes.day))}>{pct(r.changes.day)}</td>
+              <td className={cx('num', tone(r.changes.ytd))}>{pct(r.changes.ytd)}</td>
+            </tr>
+          ))}
         </tbody>
       </table>
     </div>
@@ -237,11 +276,14 @@ function CompanyTable({ rows, onOpen }: { rows: WorldRow[]; onOpen: (key: string
 
 export function CompaniesSection({
   section,
+  at,
   onOpen,
 }: {
   section: WorldView['companies'];
+  at: number | null;
   onOpen: (key: string) => void;
 }) {
+  const fold = useFold('av.finance.open.companies');
   const [view, setView] = useState(readCompaniesView);
   const pick = (v: CompaniesView) => {
     setView(v);
@@ -252,7 +294,41 @@ export function CompaniesSection({
   const notSized = rows.length - sized.length;
   return (
     <div>
-      <Head label="Biggest companies" section={section} />
+      <Head label="Biggest companies" section={section} at={at} count={rows.length} fold={fold} />
+      {fold.open && (
+        <CompaniesBody
+          rows={rows}
+          sized={sized}
+          notSized={notSized}
+          sharesAsOf={section.sharesAsOf}
+          view={view}
+          pick={pick}
+          onOpen={onOpen}
+        />
+      )}
+    </div>
+  );
+}
+
+function CompaniesBody({
+  rows,
+  sized,
+  notSized,
+  sharesAsOf,
+  view,
+  pick,
+  onOpen,
+}: {
+  rows: WorldRow[];
+  sized: WorldRow[];
+  notSized: number;
+  sharesAsOf: string;
+  view: CompaniesView;
+  pick: (v: CompaniesView) => void;
+  onOpen: (key: string) => void;
+}) {
+  return (
+    <>
       <div className="view-seg fn-heat-views" role="radiogroup" aria-label="Biggest companies view">
         {(['heatmap', 'table'] as const).map((v) => (
           <Pressable
@@ -268,7 +344,10 @@ export function CompaniesSection({
         ))}
       </div>
       {view === 'table' ? (
-        <CompanyTable rows={rows} onOpen={onOpen} />
+        <>
+          <CompanyTable rows={rows.filter(hasData)} onOpen={onOpen} />
+          <NoDataLine rows={rows.filter((r) => !hasData(r))} />
+        </>
       ) : (
         <div className="fn-heat">
           <HeatLegend />
@@ -282,12 +361,12 @@ export function CompaniesSection({
             <EmptyState look="line" title="No market caps yet" />
           )}
           <span className="fn-note">
-            Size: shares outstanding as of {shortDate(section.sharesAsOf)}
+            Size: shares outstanding as of {shortDate(sharesAsOf)}
             {notSized > 0 && ` · ${notSized} not sized`}
           </span>
         </div>
       )}
-    </div>
+    </>
   );
 }
 
@@ -325,20 +404,25 @@ function MoverList({ label, rows, onOpen }: { label: string; rows: WorldRow[]; o
 export function MoversSection({
   section,
   watchlist,
+  at,
   onOpen,
 }: {
   section: WorldView['companies'];
   watchlist: WorldRow[];
+  at: number | null;
   onOpen: (key: string) => void;
 }) {
+  const fold = useFold('av.finance.open.movers');
   const m = movers({ companies: section }, 5, watchlist);
   return (
     <div>
-      <Head label="Movers" section={section} />
-      <div className="fn-movers">
-        <MoverList label="Top gainers" rows={m.gainers} onOpen={onOpen} />
-        <MoverList label="Top losers" rows={m.losers} onOpen={onOpen} />
-      </div>
+      <Head label="Movers" section={section} at={at} count={m.gainers.length + m.losers.length} fold={fold} />
+      {fold.open && (
+        <div className="fn-movers">
+          <MoverList label="Top gainers" rows={m.gainers} onOpen={onOpen} />
+          <MoverList label="Top losers" rows={m.losers} onOpen={onOpen} />
+        </div>
+      )}
     </div>
   );
 }
@@ -349,13 +433,40 @@ const SECTOR_RANGES: [SectorRange, string][] = [
   ['ytd', 'YTD'],
 ];
 
-export function SectorsSection({ section, onOpen }: { section: WorldSection; onOpen: (key: string) => void }) {
+export function SectorsSection({
+  section,
+  at,
+  onOpen,
+}: {
+  section: WorldSection;
+  at: number | null;
+  onOpen: (key: string) => void;
+}) {
+  const fold = useFold('av.finance.open.sectors');
   const [range, setRange] = useState<SectorRange>('day');
   const rows = sectorRows({ sectors: section }, range);
-  const max = Math.max(...rows.map((r) => Math.abs(r.value ?? 0)), 0.01);
   return (
     <div>
-      <Head label="US sectors" section={section} />
+      <Head label="US sectors" section={section} at={at} count={rows.length} fold={fold} />
+      {fold.open && <SectorBars rows={rows} range={range} setRange={setRange} onOpen={onOpen} />}
+    </div>
+  );
+}
+
+function SectorBars({
+  rows,
+  range,
+  setRange,
+  onOpen,
+}: {
+  rows: ReturnType<typeof sectorRows>;
+  range: SectorRange;
+  setRange: (r: SectorRange) => void;
+  onOpen: (key: string) => void;
+}) {
+  const max = Math.max(...rows.map((r) => Math.abs(r.value ?? 0)), 0.01);
+  return (
+    <>
       <div className="view-seg fn-heat-views" role="radiogroup" aria-label="Sector change range">
         {SECTOR_RANGES.map(([v, label]) => (
           <Pressable
@@ -391,7 +502,7 @@ export function SectorsSection({ section, onOpen }: { section: WorldSection; onO
           );
         })}
       </div>
-    </div>
+    </>
   );
 }
 
@@ -416,15 +527,14 @@ export function Markets({
         </div>
       </div>
     ) : null;
+  const at = marketsAsOf(world);
   return (
     <>
-      <MacroStrip section={world.macro} onOpen={onOpen} />
-      {world.regions.map((r) => (
-        <RegionSection key={r.name} name={r.name} section={r} onOpen={onOpen} />
-      ))}
-      <CompaniesSection section={world.companies} onOpen={onOpen} />
-      <MoversSection section={world.companies} watchlist={watchlist} onOpen={onOpen} />
-      <SectorsSection section={world.sectors} onOpen={onOpen} />
+      <MacroStrip section={world.macro} at={at} onOpen={onOpen} />
+      <IndexesSection regions={world.regions} at={at} onOpen={onOpen} />
+      <CompaniesSection section={world.companies} at={at} onOpen={onOpen} />
+      <MoversSection section={world.companies} watchlist={watchlist} at={at} onOpen={onOpen} />
+      <SectorsSection section={world.sectors} at={at} onOpen={onOpen} />
     </>
   );
 }

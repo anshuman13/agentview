@@ -48,7 +48,7 @@ import { STATEMENT_DROP, UploadSheet } from './FinanceSheets';
 import { syncFinance } from './financeApi';
 import { useFinance } from './useFinance';
 import { useMarket } from './useMarket';
-import { Markets } from './Markets';
+import { Markets, marketsAsOf, when } from './Markets';
 import { useWorld } from './useWorld';
 import type { WorldPage } from './worldApi';
 import { Portfolio, ValueChart } from './Portfolio';
@@ -69,6 +69,7 @@ function More({
   world,
   mine,
   syncing,
+  asOf,
   onSearch,
   onUpload,
   onSynced,
@@ -77,6 +78,7 @@ function More({
   world: WorldPage | null;
   mine: boolean;
   syncing: boolean;
+  asOf: number | null;
   onSearch: () => void;
   onUpload: () => void;
   onSynced: () => void;
@@ -95,6 +97,7 @@ function More({
   const eye = mine ? 'Hide portfolio' : 'Show portfolio';
   return (
     <span className="fn-acts">
+      {asOf !== null && <span className="fn-note fn-asof-page">as of {when(asOf)}</span>}
       <IconButton icon="search" label="Search" onClick={onSearch} />
       <IconButton icon={mine ? 'eye-closed' : 'eye'} label={eye} onClick={() => setPortfolioShown(!mine)} />
       <IconButton
@@ -594,6 +597,7 @@ export function Finance({ shown }: { shown: boolean }) {
       world={world.data}
       mine={mine}
       syncing={data.syncing}
+      asOf={view === 'markets' && !symbol && world.data ? marketsAsOf(world.data) : null}
       onSearch={() => setSearch(true)}
       onUpload={() => setUpload([])}
       onSynced={() => {
