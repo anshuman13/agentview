@@ -146,13 +146,6 @@
   "sessions/Sessions.tsx": {
     "ad-hoc-header": 1
   },
-  "travel/Travel.tsx": {
-    "ad-hoc-header": 3,
-    "local-part": 2
-  },
-  "travel/TravelSheets.tsx": {
-    "ad-hoc-header": 4
-  },
   "workspace/changes/Changes.tsx": {
     "ad-hoc-header": 1
   },

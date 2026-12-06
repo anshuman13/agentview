@@ -1,4 +1,12 @@
-import { formatAmount, type PlanItem, type Receipt, type Trip, type TripCard } from '../../../shared/finance/travel';
+import {
+  formatAmount,
+  splitTrips,
+  tripState,
+  type PlanItem,
+  type Receipt,
+  type Trip,
+  type TripCard,
+} from '../../../shared/finance/travel';
 import { plural } from '../ui/util';
 
 const MAX_SIDE = 2000;
@@ -18,22 +26,18 @@ export function tripDates(t: Trip) {
 
 export const dayLabel = (day: string, today: string) => `${fmt(day, false, true)}${day === today ? ' · Today' : ''}`;
 
+// The trip under way, else the next upcoming one; undated and past trips never open on their own.
+export const nextTrip = (trips: Trip[], today: string) =>
+  splitTrips(trips, today).active.find((t) => tripState(t, today));
+
 export const itemMeta = (i: PlanItem) => [i.ref, i.place].filter(Boolean).join(' · ');
 
 // The client's local time as "YYYY-MM-DD HH:MM", to compare with the plan's wall-clock times.
 export const localNow = () => new Date().toLocaleString('sv-SE').slice(0, 16);
 
-// Trip card caption; the state shows as a chip beside it.
-export function tripMeta(t: Trip, card: TripCard) {
-  return [
-    tripDates(t),
-    card.receipts ? plural(card.receipts, 'receipt') : '',
-    card.totals,
-    t.calendar ? 'From calendar' : '',
-  ]
-    .filter(Boolean)
-    .join(' · ');
-}
+// A trip row's meta line: the dates and the receipts total, or the receipt count before any amount is read.
+export const tripMeta = (t: Trip, card: TripCard) =>
+  [tripDates(t), card.totals || (card.receipts ? plural(card.receipts, 'receipt') : '')].filter(Boolean).join(' · ');
 
 export function receiptMeta(r: Receipt) {
   if (r.read === 'pending') return 'Reading…';

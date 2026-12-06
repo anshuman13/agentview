@@ -629,12 +629,12 @@ export const screens: Record<string, (page: Page) => Promise<void>> = {
   },
   travel: async (page) => {
     await page.goto('/?page=travel');
-    await expect(page.locator('.tv-card').first()).toBeVisible();
+    await expect(page.locator('.tv-page .tl').first()).toBeVisible();
   },
   'travel-empty': async (page) => {
     await page.route('**/api/travel', (r) => r.fulfill({ json: { trips: [], receipts: [] } }));
     await page.goto('/?page=travel');
-    await expect(page.locator('.tv-start-actions')).toBeVisible();
+    await expect(page.getByText('No trips yet', { exact: false })).toBeVisible();
   },
   'travel-archived': async (page) => {
     const past = (d: number) => new Date(Date.now() - d * 86_400_000).toISOString().slice(0, 10);
@@ -643,10 +643,15 @@ export const screens: Record<string, (page: Page) => Promise<void>> = {
     await page.goto('/?page=travel');
     await expect(page.getByText('No upcoming trips')).toBeVisible();
   },
-  'travel-trip': async (page) => {
+  'travel-list': async (page) => {
     await screens.travel(page);
-    await page.locator('.tv-card').first().click();
-    await expect(page.locator('.tv-page h2')).toBeVisible();
+    await page.getByRole('button', { name: 'Back' }).click();
+    await expect(page.locator('.tv-row').first()).toBeVisible();
+  },
+  'travel-receipts': async (page) => {
+    await screens.travel(page);
+    await page.locator('.sr-nav', { hasText: 'Receipts' }).click();
+    await expect(page.locator('.tv-total')).toBeVisible();
   },
   sketches: async (page) => {
     await page.goto('/?page=sketches');

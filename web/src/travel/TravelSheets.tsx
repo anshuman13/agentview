@@ -39,8 +39,7 @@ export function TripSheet({
     });
   };
   return (
-    <Dialog bare title={trip ? 'Edit trip' : 'New trip'} onClose={onClose}>
-      <h2 className="tv-sheet-title">{trip ? 'Edit trip' : 'New trip'}</h2>
+    <Dialog bare title={trip ? 'Edit trip' : 'New trip'} heading onClose={onClose}>
       <div className="ui-fields">
         <TextField
           bare
@@ -99,8 +98,7 @@ export function HomeSheet({ home, onClose, onSaved }: { home: string; onClose: (
     );
   };
   return (
-    <Dialog bare title="Home address" onClose={onClose}>
-      <h2 className="tv-sheet-title">Home address</h2>
+    <Dialog bare title="Home address" heading onClose={onClose}>
       <div className="ui-fields">
         <TextField
           bare
@@ -176,8 +174,7 @@ export function PlanItemSheet({
       },
     );
   return (
-    <Dialog bare title={item ? 'Edit item' : 'Add item'} onClose={onClose}>
-      <h2 className="tv-sheet-title">{item ? 'Edit item' : 'Add item'}</h2>
+    <Dialog bare title={item ? 'Edit item' : 'Add item'} heading onClose={onClose}>
       <div className="ui-fields">
         <div className="tv-chips" role="group" aria-label="Kind">
           {PLAN_KINDS.map((k) => (
@@ -272,10 +269,13 @@ export function ReceiptSheet({
       (e) => toast(loadError(e)),
     );
   return (
-    <Dialog bare title="Receipt" onClose={onClose} className="tv-receipt">
-      <h2 className="tv-sheet-title">
-        {r.read === 'pending' ? 'Claude is reading this receipt…' : r.merchant || r.name}
-      </h2>
+    <Dialog
+      bare
+      heading
+      title={r.read === 'pending' ? 'Claude is reading this receipt…' : r.merchant || r.name}
+      onClose={onClose}
+      className="tv-receipt"
+    >
       <a className="tv-preview" href={receiptUrl(r.id)} target="_blank" rel="noreferrer">
         {isImage(r) ? (
           <img src={receiptUrl(r.id)} alt={r.name} />
