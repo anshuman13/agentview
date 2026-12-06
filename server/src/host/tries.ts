@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { errText } from '../../../shared/util.js';
 import type { AgentSession } from '../session/session.js';
-import { openTries, firstSentence } from '../session/runs.js';
-import { ROUND_INSTRUCTION } from '../session/runs.js';
-import { removeChat } from '../agent/claude/pins.js';
+import { openTries, firstSentence } from '../session/build/runs.js';
+import { ROUND_INSTRUCTION } from '../session/build/runs.js';
+import { removeChat } from '../agent/claude/sessions/pins.js';
 import { startTries, TRIES_USAGE, type parseTries } from '../workspace/tries.js';
 import { closeByUser, openSaved, prompt } from './chats.js';
 import { runs } from './listing.js';

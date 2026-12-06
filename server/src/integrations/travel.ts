@@ -2,7 +2,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { findTrips, readable, readReceipt } from '../agent/claude/receipts.js';
+import { findTrips, readable, readReceipt } from '../agent/claude/stream/receipts.js';
 import { hubRows } from './assistant.js';
 import { jsonFile, NotFound, BadRequest, readBytes, type Body } from '../json.js';
 import { applyTripSave, CATEGORIES, fileTrip, mergeTrips, mimeOf, type Receipt, type Trip, type TripFields, type TravelData } from '../../../shared/finance/travel.js';

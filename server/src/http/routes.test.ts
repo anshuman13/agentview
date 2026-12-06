@@ -28,16 +28,16 @@ const mocks = {
 
 vi.mock('../integrations/focus.js', () => ({ scheduleFocus: mocks.scheduleFocus, cancelFocus: mocks.cancelFocus }));
 vi.mock('../workspace/worktrees.js', () => ({ listRepos: mocks.listRepos, isWorkspaceRepo: mocks.isWorkspaceRepo, listWorktrees: vi.fn(), createWorktree: mocks.createWorktree, createFolder: vi.fn(), removeWorktree: vi.fn(), removeRunWorktree: vi.fn(), removeHelperWorktree: mocks.removeHelperWorktree, worktreeBase: async () => { throw new Error('paseo is not installed'); } }));
-vi.mock('../agent/claude/sessions.js', () => ({ listSessions: mocks.listSessions, savedSession: (x: unknown) => x, sessionInfo: vi.fn(async () => null), renameClaude: vi.fn(async () => false), fileTail: vi.fn() }));
-vi.mock('../agent/claude/pins.js', () => ({ removeChat: mocks.removeChat, pinsRoute: vi.fn() }));
-vi.mock('../agent/claude/bin.js', () => ({ listBin: mocks.listBin, emptyBin: vi.fn(), restoreSession: mocks.restoreSession, helperWorktrees: mocks.helperWorktrees }));
-const realSub = await import('../session/subChats.js');
-vi.mock('../session/subChats.js', () => ({ listLinks: mocks.listLinks, groupOf: mocks.groupOf, latestOf: async (id: string) => (await mocks.groupOf(id)).at(-1), roundOf: realSub.roundOf }));
-vi.mock('../session/spawned.js', () => ({ listSpawned: mocks.listSpawned, rowOf: (id: string) => mocks.groupOf(id) }));
-vi.mock('../session/nested.js', () => ({ listNests: async () => ({}), setNest: async () => true }));
+vi.mock('../agent/claude/sessions/sessions.js', () => ({ listSessions: mocks.listSessions, savedSession: (x: unknown) => x, sessionInfo: vi.fn(async () => null), renameClaude: vi.fn(async () => false), fileTail: vi.fn() }));
+vi.mock('../agent/claude/sessions/pins.js', () => ({ removeChat: mocks.removeChat, pinsRoute: vi.fn() }));
+vi.mock('../agent/claude/sessions/bin.js', () => ({ listBin: mocks.listBin, emptyBin: vi.fn(), restoreSession: mocks.restoreSession, helperWorktrees: mocks.helperWorktrees }));
+const realSub = await import('../session/build/subChats.js');
+vi.mock('../session/build/subChats.js', () => ({ listLinks: mocks.listLinks, groupOf: mocks.groupOf, latestOf: async (id: string) => (await mocks.groupOf(id)).at(-1), roundOf: realSub.roundOf }));
+vi.mock('../session/build/spawned.js', () => ({ listSpawned: mocks.listSpawned, rowOf: (id: string) => mocks.groupOf(id) }));
+vi.mock('../session/build/nested.js', () => ({ listNests: async () => ({}), setNest: async () => true }));
 vi.mock('../session/sections.js', () => ({ listSections: async () => ({}), setSection: async () => ({}) }));
-vi.mock('../agent/claude/savedChat.js', () => ({ savedEvents: mocks.savedEvents, firstCommit: mocks.firstCommit }));
-vi.mock('../agent/claude/search.js', () => ({ searchMessages: mocks.searchMessages }));
+vi.mock('../agent/claude/sessions/savedChat.js', () => ({ savedEvents: mocks.savedEvents, firstCommit: mocks.firstCommit }));
+vi.mock('../agent/claude/sessions/search.js', () => ({ searchMessages: mocks.searchMessages }));
 vi.mock('../agent/allChats.js', () => ({ searchAll: (words: string[]) => mocks.searchMessages(words), listAll: async () => (await mocks.listSessions()).map((s: { summary: string }) => ({ title: s.summary, ...s })), otherChats: async () => [], renameChat: vi.fn(async () => false), savedChat: vi.fn(async () => null), searchChats: vi.fn() }));
 vi.mock('../workspace/terminal.js', () => ({ listTerminals: mocks.listTerminals, createTerminal: vi.fn(), closeTerminal: vi.fn() }));
 

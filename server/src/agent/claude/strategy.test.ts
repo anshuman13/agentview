@@ -45,7 +45,7 @@ describe('claude unattended', () => {
 
 describe('claude connectors', () => {
   it('maps claude mcp list output into one group per account', async () => {
-    const { connectorGroups, parseConnectors } = await import('./mcp.js');
+    const { connectorGroups, parseConnectors } = await import('./mcp/mcp.js');
     const stdout = [
       'Checking MCP server health...',
       '',

@@ -7,9 +7,9 @@ import type { CanUseTool, HookCallback } from '@anthropic-ai/claude-agent-sdk';
 import { claudeSession } from './testSession.js';
 import { agentOptions, repoInstructions } from './options.js';
 import { unattendedRules, type Unattended } from '../unattended.js';
-import { workflowAgents } from './history.js';
-import { JsonlTail } from './tail.js';
-import { contextFrom, historyFrom } from './transcript.js';
+import { workflowAgents } from './sessions/history.js';
+import { JsonlTail } from './sessions/tail.js';
+import { contextFrom, historyFrom } from './sessions/transcript.js';
 import type { ServerMessage } from '../../../../shared/protocol.js';
 
 const CLAUDE_DIR = process.env.CLAUDE_CONFIG_DIR!;

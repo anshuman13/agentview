@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { readdir } from 'node:fs/promises';
-import { CLAUDE_DIR } from './history.js';
+import { CLAUDE_DIR } from './sessions/history.js';
 import { configDir } from './accounts.js';
 import { readMemory, type MemoryFile } from '../memory.js';
 

@@ -35,7 +35,7 @@ host owns every chat and its Claude CLI process and listens on `~/.agentview/hos
 - Before exiting, the host writes `~/.agentview/restore.json` (open chats, crons, queued messages and any stopped work: the
   tasks that were running and whether a turn was in progress); the next host reopens them from there and asks
   each chat with stopped work to resume it.
-- Tries and jobs are runs (`session/runs.ts`) in `~/.agentview/runs.json`. The host broadcasts them as `runs` messages, the API
+- Tries and jobs are runs (`session/build/runs.ts`) in `~/.agentview/runs.json`. The host broadcasts them as `runs` messages, the API
   server caches them like the chats and sends them to clients (last 10 rounds each).
 - Claude usage lives in `~/.agentview/usage.db` (SQLite, WAL): limit samples every 5 minutes per logged-in account and the
   tokens of every model call, read by the Usage page through `GET /api/usage` (see [features.md](features.md#usage)).

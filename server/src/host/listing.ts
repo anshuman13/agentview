@@ -2,7 +2,7 @@ import os from 'node:os';
 import path from 'node:path';
 import type { ChatRun, LiveChat } from '../../../shared/protocol.js';
 import type { AgentSession } from '../session/session.js';
-import { Runs, STOPPED_BY_YOU } from '../session/runs.js';
+import { Runs, STOPPED_BY_YOU } from '../session/build/runs.js';
 import { desktopActive } from '../presence.js';
 import { BUILD_STALL_MS, STALL_MS, notifyRunEnded, notifyStall, stallBody, stallWatch } from '../integrations/notify.js';
 import { sendWhenChanged } from './changed.js';

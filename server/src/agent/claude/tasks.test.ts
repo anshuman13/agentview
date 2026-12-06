@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { bigBroRequest } from './approval.js';
+import { bigBroRequest } from './mcp/approval.js';
 import { usageWindow } from './usage.js';
 
 describe('big bro approval', () => {

@@ -2,8 +2,8 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync } from 'node:
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it, vi } from 'bun:test';
-import type { HookInput } from './sdkTypes.js';
-import { ToolHooks } from './toolHooks.js';
+import type { HookInput } from './stream/sdkTypes.js';
+import { ToolHooks } from './mcp/toolHooks.js';
 import { UNATTENDED_DOMAINS, unattendedLimits } from '../../settings.js';
 import { unattendedRules } from '../unattended.js';
 

@@ -31,8 +31,8 @@ function claudeImports(file: string, text: string): string[] {
 
 test('the import parser flags Claude modules and lets neutral state through', () => {
   const file = path.join(SRC, 'http/x.ts');
-  const text = ["import { pinned } from '../agent/claude/pins.js';", "import { profileOf, STATE_DIR } from '../agent/claude/accounts.js';", "import { loggedInAccounts } from '../agent/claude/accounts.js';", "import {\n  searchChats,\n} from '../agent/claude/search.js';"].join('\n');
-  expect(claudeImports(file, text)).toEqual(['http/x.ts: ../agent/claude/accounts.js', 'http/x.ts: ../agent/claude/search.js']);
+  const text = ["import { pinned } from '../agent/claude/sessions/pins.js';", "import { profileOf, STATE_DIR } from '../agent/claude/accounts.js';", "import { loggedInAccounts } from '../agent/claude/accounts.js';", "import {\n  searchChats,\n} from '../agent/claude/sessions/search.js';"].join('\n');
+  expect(claudeImports(file, text)).toEqual(['http/x.ts: ../agent/claude/accounts.js', 'http/x.ts: ../agent/claude/sessions/search.js']);
 });
 
 test('feature code imports nothing provider specific from agent/claude/', () => {

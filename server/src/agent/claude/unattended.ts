@@ -1,7 +1,7 @@
 import { realpathSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import type { HookJSONOutput } from './sdkTypes.js';
+import type { HookJSONOutput } from './stream/sdkTypes.js';
 import { ACCOUNT_LABEL, type Account } from '../../../../shared/protocol.js';
 import type { UnattendedLimits } from '../../settings.js';
 import { inside } from '../../../../shared/util.js';

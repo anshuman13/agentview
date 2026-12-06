@@ -1,5 +1,5 @@
 import type { AgentEvent, AgentStatus } from '../../../../shared/protocol.js';
-import { ASYNC_LAUNCH, usageFrom } from './transcript.js';
+import { ASYNC_LAUNCH, usageFrom } from './sessions/transcript.js';
 
 export const ENDED: Record<string, AgentStatus> = { completed: 'done', failed: 'failed', stopped: 'stopped', killed: 'stopped' };
 

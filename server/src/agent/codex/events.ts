@@ -1,6 +1,6 @@
 import type { AgentEvent, ChatEvent } from '../../../../shared/protocol.js';
 import { clipResult, toolUseEvent } from '../steps.js';
-import { thinkingEvent } from '../claude/transcript.js';
+import { thinkingEvent } from '../claude/sessions/transcript.js';
 import { CodexCollab } from './collab.js';
 import type { FileUpdateChange, Thread, ThreadItem, Turn, TurnPlanStepStatus, TurnPlanUpdatedNotification } from './protocol.js';
 

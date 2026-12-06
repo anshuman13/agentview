@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from 'bun:test';
 import type { AgentSession } from './session.js';
-import { prFrom } from './pr.js';
+import { prFrom } from './build/pr.js';
 import { busy } from '../host/restore.js';
 import { fireTime } from './wakeups.js';
-import { Runs, WAITING } from './runs.js';
+import { Runs, WAITING } from './build/runs.js';
 import type { ClaudeDriver } from '../agent/claude/driver.js';
 import { claudeSession } from '../agent/claude/testSession.js';
-import { historyFrom } from '../agent/claude/transcript.js';
+import { historyFrom } from '../agent/claude/sessions/transcript.js';
 import type { History } from '../agent/types.js';
 import { appendTo, BIG_BRO, ROW_WINDOW, type ChatEvent, type ServerMessage } from '../../../shared/protocol.js';
 import { sketchPrompt } from '../../../shared/text/sketches.js';

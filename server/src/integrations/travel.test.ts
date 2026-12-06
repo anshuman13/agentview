@@ -9,7 +9,7 @@ let home: string;
 let travel: typeof import('./travel.js');
 let reading: () => Promise<ReceiptFields> = async () => ({});
 
-vi.mock('../agent/claude/receipts.js', () => ({
+vi.mock('../agent/claude/stream/receipts.js', () => ({
   findTrips: async () => [],
   readable: (mime: string) => mime.startsWith('image/') || mime === 'application/pdf',
   readReceipt: () => reading(),

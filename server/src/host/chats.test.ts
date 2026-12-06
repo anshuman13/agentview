@@ -3,18 +3,18 @@ import { existsSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { waitFor } from '../../../testing.js';
 import * as registry from '../agent/registry.js';
-import { Runs } from '../session/runs.js';
+import { Runs } from '../session/build/runs.js';
 
 const mocks = { runs: new Runs() };
 const realRegistry = { ...registry };
 
 vi.mock('./listing.js', () => ({ runs: mocks.runs, broadcastLive: vi.fn(), learning: { later: vi.fn(), forget: vi.fn() }, seenRunning: () => false, summaryOf: vi.fn() }));
-vi.mock('../agent/claude/pins.js', () => ({ removeChat: vi.fn() }));
+vi.mock('../agent/claude/sessions/pins.js', () => ({ removeChat: vi.fn() }));
 const linkSubChat = vi.fn(async () => ({}));
 const latest: Record<string, string> = {};
-vi.mock('../session/subChats.js', () => ({ linkSubChat, latestOf: async (id: string) => latest[id] ?? id, rootOf: async (id: string) => id }));
+vi.mock('../session/build/subChats.js', () => ({ linkSubChat, latestOf: async (id: string) => latest[id] ?? id, rootOf: async (id: string) => id }));
 const linkSpawned = vi.fn(async () => ({}));
-vi.mock('../session/spawned.js', () => ({ linkSpawned }));
+vi.mock('../session/build/spawned.js', () => ({ linkSpawned }));
 vi.mock('./watchFiles.js', () => ({ watchFiles: () => ({ close() {} }) }));
 vi.mock('../agent/registry.js', () => {
   const real = realRegistry;
@@ -23,7 +23,7 @@ vi.mock('../agent/registry.js', () => {
 
 const { ClaudeDriver } = await import('../agent/claude/driver.js');
 const { CodexDriver } = await import('../agent/codex/driver.js');
-const { removeChat } = await import('../agent/claude/pins.js');
+const { removeChat } = await import('../agent/claude/sessions/pins.js');
 const { markLimited } = await import('../agent/claude/accounts.js');
 const { UNATTENDED_INSTRUCTION } = await import('../session/prompts.js');
 const { jobRepo } = await import('../workspace/testRepo.js');

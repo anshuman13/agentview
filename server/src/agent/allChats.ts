@@ -1,6 +1,6 @@
 import type { SavedSession } from '../../../shared/protocol.js';
 import { provider, providerIds } from './registry.js';
-import type { OtherChat } from './claude/search.js';
+import type { OtherChat } from './claude/sessions/search.js';
 import type { MessageHit, Transcripts } from './types.js';
 
 // Each transcript store once: Claude and OpenRouter share one.
@@ -53,6 +53,6 @@ export async function renameChat(id: string, title: string, stores = transcriptS
 
 // Past chats of every provider for the chat_search tool, as a text block for the agent.
 export async function searchChats(query: string, cwd: string, self: string | null) {
-  const { searchChats: rank } = await import('./claude/search.js');
+  const { searchChats: rank } = await import('./claude/sessions/search.js');
   return rank(query, cwd, self, { others: otherChats });
 }

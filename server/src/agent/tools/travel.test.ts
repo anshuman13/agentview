@@ -8,7 +8,7 @@ let home: string;
 let integrations: typeof import('../../integrations/travel.js');
 let travelTool: typeof import('./travel.js').travelTool;
 
-vi.mock('../claude/receipts.js', () => ({ findTrips: async () => [], readable: () => false, readReceipt: async () => ({}) }));
+vi.mock('../claude/stream/receipts.js', () => ({ findTrips: async () => [], readable: () => false, readReceipt: async () => ({}) }));
 
 const ctx = { cwd: '/tmp', chatId: null, provider: 'claude' as const, host: { setStatus: () => undefined, goal: () => false, startChat: () => undefined } };
 const run = (args: Record<string, unknown>) => travelTool.handler(args as never, ctx as never);

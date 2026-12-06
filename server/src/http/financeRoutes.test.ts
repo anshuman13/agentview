@@ -12,12 +12,12 @@ const FULL = c.lines.join(c.crlf ? '\r\n' : '\n');
 
 let release = () => {};
 const syncIb = vi.fn(() => new Promise<void>((r) => (release = r)));
-vi.mock('../agent/claude/ibSync.js', () => ({ syncIb }));
+vi.mock('../agent/claude/sync/ibSync.js', () => ({ syncIb }));
 const syncMarket = vi.fn(async () => undefined);
 const backfill = vi.fn(async (_s: string) => undefined);
 const searchSymbols = vi.fn(async (q: string) => (q ? [{ symbol: 'TSM', conid: 6223250, exchange: 'NYSE', secType: 'STK', name: 'TAIWAN SEMI' }] : []));
 const refreshOptions = vi.fn(async (_s: string) => null);
-vi.mock('../agent/claude/marketSync.js', () => ({ syncMarket, backfill, searchSymbols, refreshOptions, syncQuotes: async () => undefined }));
+vi.mock('../agent/claude/sync/marketSync.js', () => ({ syncMarket, backfill, searchSymbols, refreshOptions, syncQuotes: async () => undefined }));
 let opened = () => {};
 const openInstrument = vi.fn(async (c: { symbol: string; exchange: string }) => {
   await new Promise<void>((r) => (opened = r));
@@ -25,7 +25,7 @@ const openInstrument = vi.fn(async (c: { symbol: string; exchange: string }) => 
   await saveBackfill(`${c.symbol}.${c.exchange}`, [{ day: '2026-11-26', close: 300 }, { day: '2026-11-27', close: 301 }]);
 });
 const resolveUniverse = vi.fn(async () => undefined);
-vi.mock('../agent/claude/worldSync.js', () => ({ openInstrument, resolveUniverse, syncRegion: async () => undefined, backfillTick: async () => undefined }));
+vi.mock('../agent/claude/sync/worldSync.js', () => ({ openInstrument, resolveUniverse, syncRegion: async () => undefined, backfillTick: async () => undefined }));
 
 let home: string;
 let dispatch: (req: Request, url: URL, ip: string) => Promise<Response>;

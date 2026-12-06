@@ -5,7 +5,7 @@ import { removeMemory, restoreMemory, saveMemory } from '../agent/memory.js';
 import { deleteSketch, listDir, listFiles, listSketches, renameSketch, readFileWithOriginal, readImage, searchFiles, writeFileText } from '../workspace/files.js';
 import { github } from '../integrations/github.js';
 import { attention, dismissAttention, refreshAttention } from '../integrations/attention.js';
-import { dismissFinding, getFindings } from '../session/findings.js';
+import { dismissFinding, getFindings } from '../session/build/findings.js';
 import { deployRoute } from '../integrations/deploy.js';
 import { deployUrl } from '../settings.js';
 import { gitRoute } from '../workspace/git.js';
@@ -13,7 +13,7 @@ import { listDevServers } from '../workspace/devServers.js';
 import type { ClientMessage } from '../../../shared/protocol.js';
 import { readBody, failed } from '../json.js';
 import { isPhone } from '../presence.js';
-import { latestOf } from '../session/subChats.js';
+import { latestOf } from '../session/build/subChats.js';
 import { currentChat, entry, type ChatCtx, type Ctx, type Entry, type Prefix, type RouteDeps } from './routeTypes.js';
 
 const MAX_FILE_BODY = 5_000_000;

@@ -13,7 +13,7 @@ import { ASK_FOLDER } from './workspace/files.js';
 import { createAutoMerge } from './integrations/automerge.js';
 import { forgetPrs, gh, onPrsChanged, repoKey, useArchiveOnClose, useAutoMerge } from './integrations/github.js';
 import { createArchiveOnClose } from './integrations/archiveOnClose.js';
-import { listPins, removeChat } from './agent/claude/pins.js';
+import { listPins, removeChat } from './agent/claude/sessions/pins.js';
 import { onAttention, startAttention } from './integrations/attention.js';
 import { startChatUpkeep } from './agent/upkeep.js';
 import { startBackupPull } from './integrations/backupPull.js';

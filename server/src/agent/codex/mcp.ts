@@ -1,6 +1,6 @@
 import type { McpConfigEntry, McpServer } from '../../../../shared/protocol.js';
 import type { McpServerDef } from '../../integrations/mcpClient.js';
-import { mcpCall, probeCached } from '../claude/mcp.js';
+import { mcpCall, probeCached } from '../claude/mcp/mcp.js';
 import { agentviewServer } from './options.js';
 import { CodexRpc } from './rpc.js';
 

@@ -2,7 +2,7 @@ import type { ChatEvent, ServerMessage, ServerState } from '../../../shared/prot
 import { ROW_WINDOW } from '../../../shared/protocol.js';
 import type { History } from '../agent/types.js';
 import { EventIndex, MAX_EVENTS, stopAgents, trimHistory } from './events.js';
-import { prFrom } from './pr.js';
+import { prFrom } from './build/pr.js';
 
 // The page of events right before the one with id (the last page when id is empty), oldest first, and how many are left before it.
 export function pageBefore(events: ChatEvent[], id: string, limit = ROW_WINDOW) {

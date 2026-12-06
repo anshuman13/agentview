@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'bun:test';
-import { Runs } from '../session/runs.js';
+import { Runs } from '../session/build/runs.js';
 
 const mocks = { runs: new Runs(), open: vi.fn() };
 
