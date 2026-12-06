@@ -148,7 +148,8 @@ longer reach the app, and `generateTokens` regenerates `Tokens.kt` from that fil
 - Format and lint are Biome's job (`biome.json`: 120 columns, the recommended rules, cognitive complexity at most 15), for
   TypeScript and CSS. `bun run check` runs the format check, `scripts/lint.ts`, the type checks and the unit tests;
   `scripts/lint.ts` compares the findings per rule and file with `lint-baseline.json` and fails when a count rises, so
-  old findings stay until their code is touched and new ones cannot land. It also counts an exported type name
+  old findings stay until their code is touched and new ones cannot land. It also fails when a count fell until
+  `bun scripts/lint.ts --update` lowers the baseline, so freed slack cannot let a new finding in. It also counts an exported type name
   declared in two of `server/src`, `web/src` and `assistant/src` (`custom/duplicateType`): such a type goes in `shared/`.
   `bun run hooks` (run by `bun install` as `prepare`) installs the same format and
   lint check as a git pre-commit hook, a commit-msg hook for the subject rule, and a pre-push hook that runs `bun run check`. The rules for agents are in `AGENTS.md`.

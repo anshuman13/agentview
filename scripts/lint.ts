@@ -1,7 +1,9 @@
 // Runs Biome lint plus the duplicate-type check and compares the findings per rule and file with lint-baseline.json:
-// a count may fall, never rise. `bun scripts/lint.ts --update` rewrites the baseline after fixes.
+// a count may never rise, and a count that fell must come down in the baseline too (`bun scripts/lint.ts --update`),
+// so the freed slack does not let a new finding in later.
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { compareBaseline } from './lintBaseline.js';
 
 const root = path.join(import.meta.dir, '..');
 const file = path.join(root, 'lint-baseline.json');
@@ -47,7 +49,7 @@ if (process.argv.includes('--update')) {
 }
 
 const baseline = JSON.parse(readFileSync(file, 'utf8')) as Record<string, number>;
-const worse = Object.entries(counts).filter(([key, n]) => n > (baseline[key] ?? 0));
+const { worse, shrink } = compareBaseline(counts, baseline);
 for (const [key, n] of worse) {
   const [rule, where] = key.split(' ');
   console.error(`${where}: ${rule} ${baseline[key] ?? 0} -> ${n}`);
@@ -60,7 +62,11 @@ if (worse.length) {
   console.error(`\n${worse.length} lint findings above the baseline. Fix them; do not raise the baseline.`);
   process.exit(1);
 }
-const fixed = Object.entries(baseline).filter(([key, n]) => (counts[key] ?? 0) < n).length;
-console.log(
-  `lint ok: ${report.diagnostics.length} findings, none new${fixed ? `; ${fixed} entries can shrink (bun scripts/lint.ts --update)` : ''}`,
-);
+if (shrink.length) {
+  for (const [key, n] of shrink) console.error(`${key.split(' ')[1]}: ${key.split(' ')[0]} ${baseline[key]} -> ${n}`);
+  console.error(
+    `\n${shrink.length} baseline entries can shrink. Run bun scripts/lint.ts --update and commit the baseline.`,
+  );
+  process.exit(1);
+}
+console.log(`lint ok: ${report.diagnostics.length} findings, none new`);

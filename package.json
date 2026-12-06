@@ -14,7 +14,7 @@
     "build": "bun run --cwd web build && bun run --cwd server build",
     "start": "bun run --cwd server start",
     "up": "scripts/start.sh",
-    "test": "bun test --parallel ./server ./shared ./web",
+    "test": "bun test --parallel ./server ./shared ./web ./scripts",
     "e2e": "bun run --cwd web e2e",
     "app": "bun run --cwd app dev",
     "native": "./android/build.sh",
