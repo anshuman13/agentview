@@ -69,6 +69,10 @@ The desktop window app registers ⇧⌘Space system-wide: it raises the window a
 constant `QUICK_ENTRY_KEY` in `app/src-tauri/src/lib.rs`, picked to avoid the macOS Input Sources key Ctrl+Option+Space.
 A Mac cannot reach its own NetBird address, so the Mac you are viewing from is marked "you are here" and opens on
 localhost.
+Each Mac can carry a label, set in web Settings > About > Mac name on that Mac (`macLabel` in its settings.json, at
+most 64 characters, no control characters; empty goes back to the hostname). `/api/connect` answers the label as
+`hostname`, read on each request, so the status bar renames at once and the other Macs' lists (web and phone) show it
+within their 5 s probe cache.
 
 Other Macs follow the main Mac (the one running the hub). When the main Mac's `origin/main` moves after a push, it sends
 `POST /api/update` to every other Mac on NetBird; each Mac also checks once when its server starts. The update

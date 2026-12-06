@@ -212,6 +212,21 @@ test.describe('fixed cases at 1440x900', () => {
     expect(await wrap.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
     await expect(wrap.getByRole('columnheader', { name: 'Weight' })).toBeInViewport({ ratio: 1 });
   });
+  test('saving a Mac name renames the status bar', async ({ page }) => {
+    let label = '';
+    await screens.settings(page);
+    await page.route('**/api/settings', async (r) => {
+      if (r.request().method() === 'POST') label = (r.request().postDataJSON() as { macLabel: string }).macLabel;
+      await r.fulfill({ json: { deploy: false, accountLabels: {}, macLabel: label } });
+    });
+    await page.route('**/api/connect*', (r) => r.fulfill({ json: { hostname: label || 'mini', macs: [] } }));
+    const field = page.getByRole('textbox', { name: 'Mac name' });
+    await field.fill('Studio');
+    await field.press('Enter');
+    await expect(page.locator('.statusbar')).toContainText('Studio');
+    await field.scrollIntoViewIfNeeded();
+    await page.locator('.st-group').first().screenshot({ path: 'e2e/shots/settings-mac-name.png' });
+  });
   test('a sidebar saved wider than the window allows shrinks to fit', async ({ page }) => {
     await page.setViewportSize({ width: 1024, height: 700 });
     await page.addInitScript(() => localStorage.setItem('agentview.sideW', '640'));

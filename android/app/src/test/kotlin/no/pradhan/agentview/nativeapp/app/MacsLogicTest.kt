@@ -14,4 +14,16 @@ class MacsLogicTest {
             parseMacs(body, "http://100.1.1.1:7777"),
         )
     }
+
+    @Test fun showsMacLabelsUnchanged() {
+        val peer = """{"name":"Kitchen Mac","url":"http://kitchen.netbird.cloud:7777","running":1}"""
+        val body = """{"hostname":"Studio desk","running":0,"macs":[$peer]}"""
+        assertEquals(
+            listOf(
+                MacOption("Studio desk", "http://localhost:7777", 0, true),
+                MacOption("Kitchen Mac", "http://kitchen.netbird.cloud:7777", 1, false)
+            ),
+            parseMacs(body, "http://localhost:7777"),
+        )
+    }
 }

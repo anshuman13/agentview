@@ -9,9 +9,12 @@ import {
   SectionHeader,
   SegmentedControl,
   Switch,
+  TextField,
 } from '../../../ui';
 import { tauriInvoke } from '../../runtime/tauri';
 import { appSettings } from '../../appSettings';
+import { saveMacLabel } from '../../settingsApi';
+import { loadMacName, useMacName } from '../statusbar/macName';
 import { saveFeatureUse } from '../../featureUseApi';
 import { notice } from '../../store';
 import { hubDebug } from '../../runtime/hubDebug';
@@ -111,6 +114,43 @@ function PrivacySettings() {
   );
 }
 
+// The label this Mac shows in the status bar and in every Macs list, saved on blur or Enter.
+function MacNameRow() {
+  const saved = appSettings.use((s) => s.macLabel);
+  const name = useMacName();
+  const [draft, setDraft] = useState(saved);
+  useEffect(() => setDraft(saved), [saved]);
+  const save = () => {
+    const label = draft.trim();
+    if (label === saved) return setDraft(saved);
+    saveMacLabel(label).then(
+      (s) => {
+        appSettings.patch({ macLabel: s.macLabel ?? '' });
+        loadMacName();
+      },
+      (err) => {
+        setDraft(saved);
+        notice(err instanceof Error ? err.message : 'Could not save');
+      },
+    );
+  };
+  return (
+    <FormRow label="Mac name" hint="Shown instead of the hostname">
+      <TextField
+        size="sm"
+        className="st-name"
+        aria-label="Mac name"
+        maxLength={64}
+        placeholder={name || 'Hostname'}
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={save}
+        onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+      />
+    </FormRow>
+  );
+}
+
 function ActivityBarSettings() {
   const hidden = hiddenViews.use();
   return (
@@ -183,6 +223,7 @@ export function SettingsView({ showDesign, phoneVersion }: { showDesign?: boolea
       <section className="st-group">
         <SectionHeader label="About" />
         <FormRow label="App version" value={versionText()} />
+        <MacNameRow />
         {phoneVersion && <FormRow label="Desktop app" value={phoneVersion} />}
         {showDesign && (
           <FormRow label="Design" hint="Primitives and states">

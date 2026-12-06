@@ -11,6 +11,7 @@ export const appSettings = createStore<{
   personalRoot: string;
   featureUse: boolean;
   hiddenFeatures: string[];
+  macLabel: string;
 }>({
   deploy: false,
   providers: [],
@@ -19,6 +20,7 @@ export const appSettings = createStore<{
   personalRoot: '',
   featureUse: false,
   hiddenFeatures: [],
+  macLabel: '',
 });
 
 // The server's settings file decides which integrations show and what the Claude accounts are called.
@@ -35,5 +37,6 @@ export async function loadAppSettings() {
     personalRoot: WORKSPACE.personalRoot,
     featureUse: s.featureUse ?? false,
     hiddenFeatures: s.hiddenFeatures ?? [],
+    macLabel: s.macLabel ?? '',
   });
 }

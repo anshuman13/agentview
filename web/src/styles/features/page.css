@@ -232,3 +232,7 @@
   height: var(--h);
   transform: scale(var(--scale));
 }
+.st-name {
+  flex: none;
+  width: calc(var(--field-w) / 2);
+}
