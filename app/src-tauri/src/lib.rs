@@ -52,6 +52,38 @@ fn data_dir(app: &tauri::AppHandle) -> Result<std::path::PathBuf, String> {
     Ok(dir)
 }
 
+// The launchd job `scripts/start.sh` installs for the menu bar app, which runs the server.
+#[cfg(target_os = "macos")]
+const BAR_LABEL: &str = "no.pradhan.agentview.bar";
+
+/// Starts the menu bar app (and so the server) through its launchd job: `true` when the job
+/// exists, `false` when it is not loaded and `scripts/start.sh` has to install it first.
+#[tauri::command]
+async fn server_start() -> Result<bool, String> {
+    #[cfg(target_os = "macos")]
+    {
+        tauri::async_runtime::spawn_blocking(|| {
+            let uid = std::process::Command::new("id")
+                .arg("-u")
+                .output()
+                .map_err(|e| e.to_string())?;
+            let uid = String::from_utf8_lossy(&uid.stdout).trim().to_string();
+            let job = format!("gui/{uid}/{BAR_LABEL}");
+            let status = std::process::Command::new("launchctl")
+                .args(["kickstart", &job])
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null())
+                .status()
+                .map_err(|e| e.to_string())?;
+            Ok(status.success())
+        })
+        .await
+        .map_err(|e| e.to_string())?
+    }
+    #[cfg(not(target_os = "macos"))]
+    Ok(false)
+}
+
 /// Opens the local hub copy; answers the name an unreadable old copy was kept under, if any.
 #[tauri::command]
 fn assistant_open(app: tauri::AppHandle, store: State<Store>, key: String) -> Result<Option<String>, String> {
@@ -138,7 +170,8 @@ pub fn run() {
             assistant_batch,
             assistant_exec,
             assistant_exec_many,
-            assistant_query
+            assistant_query,
+            server_start
         ])
         .plugin(
             tauri::plugin::Builder::<tauri::Wry>::new("agentview-nav")
