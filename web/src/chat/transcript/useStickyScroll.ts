@@ -50,6 +50,7 @@ export function useStickyScroll(items: Item[], last: ChatEvent | undefined, runn
     place();
   };
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: follows new rows and turns; items and behind are read from that render
   useEffect(() => {
     const el = box.current;
     if (!el) return;
@@ -68,6 +69,7 @@ export function useStickyScroll(items: Item[], last: ChatEvent | undefined, runn
   }, [items.length, last, running]);
 
   // Rows grow after they render (Markdown loads late, images decode), so a chat that sticks to the bottom follows them.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: observes once per mount; place reads refs only
   useEffect(() => {
     const el = box.current;
     if (!el || !rows.current) return;

@@ -171,12 +171,14 @@ export function Deploy() {
   };
 
   // Another repo has other apps; its status replaces this one's.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: cwd is the trigger: another repo clears the status
   useEffect(() => {
     setApp('');
     setStatus(null);
     setError('');
   }, [cwd]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reloads on repo, app and finished deploys; load reads app from that render
   useEffect(() => {
     if (cwd) load();
   }, [cwd, app, job?.done]);

@@ -50,8 +50,10 @@ export function useMcpProbe(account: string, id: string, connectors: boolean) {
       )
       .finally(() => n === seq.current && setBusy(false));
   };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: id is the trigger: another chat probes again
   useEffect(() => load(), [id]);
   // After Connect opens claude.ai, ClaudeAiLogin asks for fresh connector lists until the login shows up.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: listens again when the account or chat changes
   useEffect(() => {
     if (!connectors) return;
     const recheck = () => void loadConnectors(true);

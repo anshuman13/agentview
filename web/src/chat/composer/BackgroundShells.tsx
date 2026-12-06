@@ -74,6 +74,7 @@ function ShellOutput({ text, command }: { text: string; command?: string }) {
   const head = command ? `$ ${command}` : '';
   const colored = head && text.startsWith(head);
   const ref = useRef<HTMLPreElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: text is the trigger: new output scrolls to the end
   useLayoutEffect(() => {
     if (ref.current) ref.current.scrollTop = ref.current.scrollHeight;
   }, [text]);

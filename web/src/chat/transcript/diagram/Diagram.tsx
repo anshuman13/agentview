@@ -21,6 +21,7 @@ export function useDiagram(src: string) {
 
 export function DiagramSvg({ svg }: { svg: string }) {
   const box = useRef<HTMLDivElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: svg is the trigger: new markup is sized again
   useLayoutEffect(() => {
     const el = box.current?.querySelector('svg');
     if (el?.style.maxWidth) {

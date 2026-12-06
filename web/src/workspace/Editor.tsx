@@ -160,6 +160,7 @@ export function Editor({
     openLine(e.clientX, e.clientY);
   };
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: viewRef is a ref passed in
   useEffect(() => {
     if (!host.current) return;
     const parent = host.current;

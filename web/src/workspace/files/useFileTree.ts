@@ -38,6 +38,7 @@ export function useFileTree(cwd: string, openFile: string | null, recent: string
   const dirsRef = useRef(dirs);
   dirsRef.current = dirs;
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the explorer is keyed by cwd, so cwd never changes here
   useEffect(() => save(`explorer.expanded:${cwd}`, [...expanded]), [expanded]);
   useEffect(() => save('explorer.hidden', showHidden), [showHidden]);
   useEffect(() => save('explorer.nest', nest), [nest]);
@@ -74,10 +75,12 @@ export function useFileTree(cwd: string, openFile: string | null, recent: string
   };
   walk('', 0);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: fetches when the missing folders change; fetchDir reads refs and setters
   useEffect(() => {
     if (cwd) missing.filter((p) => !loading.current.has(p)).forEach(fetchDir);
   }, [cwd, missing.join('\n')]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: recent[0] is the trigger: a file edit refreshes its folders
   useEffect(() => {
     if (recent[0]) refresh(['', ...ancestors(recent[0])].filter((p) => dirsRef.current[p]));
   }, [recent[0]]);

@@ -11,7 +11,9 @@ export function CsvTable({ path, text }: { path: string; text: string }) {
   const [sort, setSort] = useState<{ col: number; desc: boolean } | null>(null);
   const [query, setQuery] = useState('');
   const q = useDeferredValue(query.trim().toLowerCase());
+  // biome-ignore lint/correctness/useExhaustiveDependencies: all is the trigger: body is derived from it each render
   const numeric = useMemo(() => Array.from({ length: cols }, (_, c) => isNumericColumn(body, c)), [all, cols]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: all is the trigger: body is derived from it each render
   const rows = useMemo(() => {
     const numbered = body.map((r, i) => [String(i + 1), ...r]);
     const hit = q ? numbered.filter((r) => r.some((v, c) => c > 0 && v.toLowerCase().includes(q))) : numbered;

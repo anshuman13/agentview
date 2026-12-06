@@ -27,6 +27,7 @@ if (typeof window !== 'undefined') window.addEventListener('agentview:mcp-groups
 export function useMcpHidden() {
   const base = useApiBase();
   const hidden = groups.use();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: base is the trigger: a new API base reloads the list
   useEffect(() => load(), [base]);
   return hidden;
 }

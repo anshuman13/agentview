@@ -64,6 +64,7 @@ export function Pane({
   const gone = useRef(onGone);
   gone.current = onGone;
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: creates the terminal once per pane; the maps are refs owned by the parent
   useEffect(() => {
     const el = host.current!;
     const mono = getComputedStyle(document.documentElement).getPropertyValue('--font-code').trim();

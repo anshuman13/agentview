@@ -10,6 +10,7 @@ export function useDraft(chat: string, sessionId: string | null, onChatChange: (
   const key = draftKey(chat, sessionId);
   const [text, setText] = useState(() => readDraft(key, chat));
   const draftFor = useRef({ chat, key });
+  // biome-ignore lint/correctness/useExhaustiveDependencies: saves on each change; onChatChange runs only when the chat changes
   useEffect(() => {
     const was = draftFor.current;
     draftFor.current = { chat, key };
@@ -32,6 +33,7 @@ export function usePromptHistory(chat: string) {
   const lastPrompt = useStore((s) => lastPromptId(s.events));
   const [sentHistory, setSentHistory] = useState(() => storedStrings(STORED_KEY));
   const [hist, setHist] = useState<Hist | null>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: chat and lastPrompt are the triggers that rebuild the history
   const history = useMemo(() => buildHistory(getState().events, sentHistory), [chat, lastPrompt, sentHistory]);
 
   const step = (dir: 1 | -1, full: string, apply: (next: string) => void) => {

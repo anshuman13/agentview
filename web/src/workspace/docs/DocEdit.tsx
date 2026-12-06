@@ -84,6 +84,7 @@ export function BlockEditor({
   const [value, setValue] = useState(raw.replace(/\s+$/, ''));
   const [saving, setSaving] = useState(false);
   const area = useRef<HTMLTextAreaElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: value is the trigger: new text resizes the box
   useEffect(() => {
     const el = area.current;
     if (!el) return;

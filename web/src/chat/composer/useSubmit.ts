@@ -55,6 +55,7 @@ export function useSubmit(i: Input) {
     i.clear();
   };
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: sends once uploads finish, with the submit from that render
   useEffect(() => {
     if (i.uploading === 0 && sendAfter.current !== null) submit(sendAfter.current);
   }, [i.uploading]);

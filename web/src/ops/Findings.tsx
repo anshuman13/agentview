@@ -77,6 +77,7 @@ export function Findings({ target }: { target: string }) {
   const review = useStore((s) => s.findings[target]);
   const cwd = useStore((s) => s.session.cwd);
   // A chat in another repo clears the findings, so fetch that repo's.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: cwd is the trigger: another repo fetches its findings
   useEffect(() => {
     let live = true;
     fetchFindings(target).then(

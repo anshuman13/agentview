@@ -171,6 +171,7 @@ function usePullDetail(pr: PullRequest) {
   const [busy, setBusy] = useState('');
 
   const fetchDetail = () => fetchPull(pr.number).then(setD, (e) => setError(errText(e)));
+  // biome-ignore lint/correctness/useExhaustiveDependencies: fetches once; the parent keys this view by pull request number
   useEffect(() => void fetchDetail(), []);
 
   const run = async (label: string, work: () => Promise<unknown>) => {

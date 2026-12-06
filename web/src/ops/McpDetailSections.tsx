@@ -260,6 +260,7 @@ export function DetailTools({ row, st, label }: { row: Row; st: McpDetailState; 
   const [shut, setShut] = useState<Set<string>>(() => new Set());
   const [run, setRun] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  // biome-ignore lint/correctness/useExhaustiveDependencies: row.name is the trigger: another server clears the search
   useEffect(() => {
     setQ('');
     setRun(null);

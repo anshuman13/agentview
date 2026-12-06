@@ -27,6 +27,7 @@ export function useAutoHeight(
       setCaret(wantCaret.current);
       wantCaret.current = null;
     }
+    // biome-ignore lint/correctness/useExhaustiveDependencies: the caller passes the values that change the height
   }, deps);
   return multi;
 }

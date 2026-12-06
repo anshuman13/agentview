@@ -35,6 +35,7 @@ export function usePaletteOpen(reset: () => void) {
   useEffect(() => {
     if (other) setOpen(false);
   }, [other]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: listens once per mount; reset only calls setters
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const combo = (e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'p';
@@ -98,6 +99,7 @@ export function useCommandRows(open: boolean, q: string, recent: string[]) {
 export function useItemRows(open: boolean, q: string, kinds: ReturnType<typeof tabKinds>, cleared: number) {
   const { filter } = useView();
   const items = useMemo(() => (open ? paletteItems(assistantStore().snapshot(), filter) : []), [open, filter]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: cleared is the trigger that rereads recent searches after Clear
   const stored = useMemo(() => (open ? loadRecent() : { queries: [], opened: [] }), [open, cleared]);
   const recentOpened = stored.opened;
   const blank = !q.trim();

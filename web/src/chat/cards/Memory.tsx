@@ -203,6 +203,7 @@ export function MemoryPick({ cwd, initial, onClose }: { cwd: string; initial?: s
   const now = Date.now();
   const markOf = (f: MemoryFile) => memoryMark(f, facts, profileOfPath(cwd), now);
   const reload = () => setReloads((n) => n + 1);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reloads on request; files and initial are read from that render
   useEffect(() => {
     fetchMemory()
       .then((list) => {

@@ -30,6 +30,7 @@ export function useSketches(shown: boolean) {
       },
     );
   }, []);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: chat and changed are the triggers for a reload
   useEffect(() => {
     if (shown) void reload();
   }, [shown, chat, changed, reload]);
@@ -43,6 +44,7 @@ export function useSketch(path: string) {
   const [html, setHtml] = useState<string | null>(null);
   const [problem, setProblem] = useState<'failed' | 'large' | null>(null);
   const [tick, setTick] = useState(0);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: changed and tick are the triggers for a reread
   useEffect(() => {
     let stale = false;
     readSketch(path).then(

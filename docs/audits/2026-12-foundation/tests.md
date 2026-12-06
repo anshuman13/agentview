@@ -46,7 +46,7 @@ passes 3 s. `bun run e2e` is bound by `layout.e2e.ts`, a screenshot and contrast
 | Rule | Count | Can it hide a bug? | Sample read |
 | --- | --- | --- | --- |
 | `style/noNonNullAssertion` | 404 | rarely (a `!` on a value that can be missing throws) | not sampled |
-| `correctness/useExhaustiveDependencies` | 238 (171 after TEST-04) | yes: a missing dependency is a stale value | 67 in the eight largest files read: all deliberate, marked `biome-ignore` |
+| `correctness/useExhaustiveDependencies` | 238 (75 after TEST-04, all frozen) | yes: a missing dependency is a stale value | all 163 outside frozen paths read: all deliberate, marked `biome-ignore` |
 | `suspicious/noEmptyBlockStatements` | 231 (154 after TEST-04, all frozen) | yes: a swallowed error | all 77 outside frozen paths read: one bug (TEST-07), the rest commented or reporting |
 | `complexity/noExcessiveCognitiveComplexity` | 168 | no | |
 | `suspicious/noExplicitAny` | 102 | rarely | |
@@ -134,7 +134,8 @@ passes 3 s. `bun run e2e` is bound by `layout.e2e.ts`, a screenshot and contrast
 
 ### TEST-04: `useExhaustiveDependencies` and `noEmptyBlockStatements` baseline entries may hide real bugs
 
-- Status: `fixed in part`: every `noEmptyBlockStatements` and `noUnusedImports` entry outside the frozen paths is gone.
+- Status: `fixed`: every `noEmptyBlockStatements`, `noUnusedImports` and `useExhaustiveDependencies` entry outside the
+  frozen paths is gone.
   The 5 unused imports were removed (9fd2f1716). Each of the 77 empty blocks was read: 1 hid a wrong result and is
   fixed with a test (TEST-07, ddb5f518f); 2 now report the error (`ops/Findings.tsx` dismiss and the first terminal
   in `workspace/terminal/Terminal.tsx` show a notice, `http/openRoutes.ts` logs a failed job worktree cleanup); the
@@ -147,9 +148,13 @@ passes 3 s. `bun run e2e` is bound by `layout.e2e.ts`, a screenshot and contrast
   stale value: each is a deliberate trigger list (run on a query, a click counter or new events only), a mount-once
   window listener that uses refs and setters, or a handler that only calls setters. Each of the 20 hooks got a
   one-line `biome-ignore` reason. Baseline: `useExhaustiveDependencies` 238 entries in 88 keys to 171 in 80, all
-  findings 1756 in 881 keys to 1689 in 873; 97 entries in 43 keys outside frozen paths are still unreviewed (most:
-  `chat/transcript/useRowWindow.ts` 6, `useStickyScroll.ts` 5, `workspace/files/useFileTree.ts` 5,
-  `workspace/useChromeSocket.ts` 5).
+  findings 1756 in 881 keys to 1689 in 873. Second slice: the other 96 entries in 42 keys outside frozen paths were
+  read (75 hooks). None shows a stale value either: the extra dependencies are triggers (a new API base, another
+  repo or server, new text to measure), the missing ones are read from the render that runs the effect, or are refs,
+  setters or helpers that only use those, and the two views that fetch once on mount (`PullDetail`, the file tree)
+  are keyed by pull request number and cwd. Each hook got a one-line `biome-ignore` reason. Baseline:
+  `useExhaustiveDependencies` 171 entries in 80 keys to 75 in 38, all findings 1689 in 873 keys to 1593 in 831.
+  What is left is under frozen paths.
 - Harm: `wrong result` if any is a stale closure or a swallowed error.
 - Frozen: partly (entries under `web/src/hub`, `web/src/ui`, `web/src/sessions`, `web/src/finance`, `web/src/travel`).
 - Where: `lint-baseline.json`, the `useExhaustiveDependencies` keys outside the frozen paths.

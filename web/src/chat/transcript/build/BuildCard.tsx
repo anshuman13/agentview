@@ -23,6 +23,7 @@ export function BuildCard({ use, result }: { use: ToolUse; result?: ToolResult }
   );
   const active = card.status !== 'Done' && card.status !== 'Stopped';
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: tick is the trigger for a reload
   useEffect(() => {
     if (!sessionId) return;
     let live = true;

@@ -29,6 +29,7 @@ export function ChangesBadge() {
   const id = useStore((s) => s.session.id);
   const recent = useStore((s) => s.recentFiles);
   // An agent edits files in bursts; one status after the burst is enough.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: id and recent are the triggers: edits ask for status after a burst
   useEffect(() => {
     const t = setTimeout(() => void refresh(), 300);
     return () => clearTimeout(t);

@@ -59,12 +59,14 @@ export function useAutocomplete(text: string, caret: number) {
     return () => void (live = false);
   }, [wantChats]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: popKey is the trigger: a new popup starts at its first row
   useEffect(() => setSel(0), [popKey]);
 
   useEffect(() => {
     pop.current?.children[sel]?.scrollIntoView({ block: 'nearest' });
   }, [sel]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: items is the trigger: a new list can change the popup height
   useLayoutEffect(() => {
     const el = pop.current;
     const anchor = card.current;

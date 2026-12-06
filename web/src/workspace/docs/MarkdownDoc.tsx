@@ -26,6 +26,7 @@ export function copyCode(t: Element) {
 // The heading whose top has scrolled past the top of the box, for the outline highlight.
 function useActiveHeading(scroller: RefObject<HTMLDivElement | null>, headings: Heading[]) {
   const [active, setActive] = useState('');
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the scroller is a ref that stays the same element
   useEffect(() => {
     const box = scroller.current;
     if (!box || headings.length < 2) return;
@@ -116,6 +117,7 @@ export function MarkdownDoc({
   const edit = useBlockEdit(text, rendered.blocks, onSave);
   const ask = useSelectionAsk(body, scroller);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: renders on new html; onSave matters only as present or not
   useEffect(() => {
     const el = body.current;
     const box = scroller.current;

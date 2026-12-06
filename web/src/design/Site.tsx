@@ -56,6 +56,7 @@ export function DesignPage({ path }: { path?: string } = {}) {
   const [theme, toggle] = useTheme();
   const themeName = useThemeName();
   const [slug, setSlug] = useState(() => designSlug(path ?? location.pathname ?? '/design'));
+  // biome-ignore lint/correctness/useExhaustiveDependencies: applies the theme in the URL once, on open
   useEffect(() => {
     if (query.theme) applyTheme(query.theme);
   }, []);

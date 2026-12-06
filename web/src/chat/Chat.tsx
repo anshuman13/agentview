@@ -58,7 +58,9 @@ const Block = memo(
     const html = m.md.parser([token]);
     const ref = useRef<HTMLDivElement>(null);
     const tails = useRef<{ tails: Tail[]; len: number | null }>({ tails: [], len: fresh ? 0 : null });
+    // biome-ignore lint/correctness/useExhaustiveDependencies: html is the trigger: new markdown needs enhancing again
     useLayoutEffect(() => (ref.current ? enhance(ref.current) : undefined), [html]);
+    // biome-ignore lint/correctness/useExhaustiveDependencies: html is the trigger: a streamed chunk starts its fade
     useLayoutEffect(() => {
       const el = ref.current;
       if (!el || !fade || reduceMotion?.matches) return;
@@ -114,6 +116,7 @@ export function Markdown({
   const seen = useRef<number | null>(null);
   if (blocks && seen.current === null) seen.current = born.current ? 0 : blocks.length;
   const box = useRef<HTMLDivElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reenhances whenever the rendered markdown changes
   useLayoutEffect(() => (box.current && !blocks ? enhance(box.current) : undefined), [m, files, html, blocks, text]);
   if (!m) return <div className="md md-plain">{text}</div>;
   if (!files)

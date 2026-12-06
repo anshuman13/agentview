@@ -12,6 +12,7 @@ function SourceField({ initial, onChange }: { initial: string; onChange: (text: 
   const dark = isDark(useThemeName());
   const change = useRef(onChange);
   change.current = onChange;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: initial is the first text only; later edits come from the editor
   useEffect(() => {
     const view = new EditorView({
       parent: parent.current!,

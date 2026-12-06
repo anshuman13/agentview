@@ -201,6 +201,7 @@ export function BrowserPane({ onEmpty }: { onEmpty?: () => void }) {
   const [servers] = useLoad(on && !hasFrame ? fetchDevServers : null, `${on}-${hasFrame}`);
 
   // Pick mode: the pointer outlines the element under it in Chrome, a click or tap adds it to the prompt, Esc ends it.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: restarts pick mode on a new tab; send and setPicking are stable
   useEffect(() => {
     if (!picking || !on) return;
     send({ t: 'pick', on: true });

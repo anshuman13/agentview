@@ -13,6 +13,7 @@ export function BuildBar({ sessionId, events }: { sessionId: string | null; even
   const started = events.filter((e) => e.kind === 'tool_use' && e.name === BUILD_TOOL).length;
   const rows = buildRows(openBuilds(builds));
   const open = rows.length > 0;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: started is the trigger: a new build reloads the list
   useEffect(() => {
     if (!sessionId) return setBuilds([]);
     let live = true;

@@ -107,6 +107,8 @@ one commit with a test, or gets an open reason here.
 - TEST-07 (new, wrong result) fixed ddb5f518f: the Changes view clears a stale git status and shows the error when the
   status request throws. Found in the TEST-04 pass, which removed every `noEmptyBlockStatements` and
   `noUnusedImports` baseline entry outside frozen paths (9fd2f1716 and the commit after ddb5f518f).
+  The `useExhaustiveDependencies` entries outside frozen paths were all read too (940c51777 and the commit after it):
+  none hides a stale value, so each is marked with a `biome-ignore` reason.
 - DEP-03 (cosmetic) fixed 501e42b4e: six dead exports outside frozen paths deleted; the two finance ones are frozen.
 - HUB-07 (new, wrong result) fixed 3d6319edf: the server's hub mirror starts over instead of looping when a restored hub
   answers below its version.
@@ -153,4 +155,4 @@ one commit with a test, or gets an open reason here.
   (`scripts/audit/stall.ts`), host RSS levelled off at 223 MB and stayed at 258 MB after; no cap added.
 - DEP-05 (suspicion) closed: the SDK changelog for 0.3.326 to 0.3.337 has no fix for PROV-01, PROV-06, PROV-09, SR-05
   or SR-06, so the pin stays at 0.3.325 (entries in the finding).
-- Suspicions not fixed in this run: AND-08, AND-10, AND-13, DESK-10, TEST-04.
+- Suspicions not fixed in this run: AND-08, AND-10, AND-13, DESK-10; TEST-04 is left only under frozen paths.

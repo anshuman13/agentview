@@ -13,6 +13,7 @@ type SetText = Dispatch<SetStateAction<string>>;
 
 export function useSharedIntake(attach: (list: File[]) => Promise<void>) {
   const [shared, setShared] = useState<string | null>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: listens once per mount; attach only calls setters and refs
   useEffect(() => {
     const shell = (window as { AgentViewShell?: { takeShared?: () => string } }).AgentViewShell;
     if (!shell?.takeShared) return;

@@ -64,6 +64,7 @@ export function useChromeSocket({ img, kbd, host }: Refs, onEmpty?: () => void) 
     }
   };
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: connects once per mount; onMessage and sendSize use refs and setters
   useEffect(() => {
     let delay = 1000;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -110,6 +111,7 @@ export function useChromeSocket({ img, kbd, host }: Refs, onEmpty?: () => void) 
     };
   }, []);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: observes again when Chrome turns on; sendSize reads refs
   useEffect(() => {
     const el = host.current;
     if (!el) return;

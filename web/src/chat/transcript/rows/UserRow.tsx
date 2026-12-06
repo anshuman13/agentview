@@ -15,6 +15,7 @@ function Folded({ id, className, children }: { id: string; className: string; ch
   const ref = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(() => readBox(id, false));
   const [long, setLong] = useState(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: children is the trigger: new text is measured again
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;

@@ -7,6 +7,7 @@ export function useSeenMark() {
   const seenTimes = useStore((s) => s.seen);
   const [mark, setMark] = useState(() => ({ seen: -1, openedAt: Date.now() }));
   // After a reload the seen times arrive after mount, so the mark waits for them.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: seenTimes is the trigger: the mark waits for them after a reload
   useEffect(() => {
     const id = getState().session.sessionId;
     if (mark.seen >= 0 || !id || seenBefore(id) < 0) return;
@@ -32,6 +33,7 @@ export function useRowWindow(
   const from = windowStart(count, Math.min(staged, shown));
   const staging = staged < Math.min(shown, count);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs after the rows change; the box is a ref
   useLayoutEffect(() => {
     const el = box.current;
     const delta = el ? el.scrollHeight - grew.current : 0;
@@ -41,6 +43,7 @@ export function useRowWindow(
     }
   }, [shown, staged, count]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reads the scroll position from refs when the idle step runs
   useEffect(() => {
     if (!staging) return;
     const step = () => {
@@ -81,6 +84,7 @@ export function useRowWindow(
   };
 
   const autoLoads = useRef({ n: 0, failed: false });
+  // biome-ignore lint/correctness/useExhaustiveDependencies: loads once per change; showEarlier is read from that render
   useEffect(() => {
     if (loading || autoLoads.current.failed || !needsEarlier(replies, earlier, autoLoads.current.n)) return;
     autoLoads.current.n++;

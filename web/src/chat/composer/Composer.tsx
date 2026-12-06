@@ -124,6 +124,7 @@ export const Composer = memo(function Composer() {
   });
 
   const [quick, setQuick] = useState(0);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a quick reply sends once, with the submit from the render that has its text
   useEffect(() => {
     if (quick) submit();
   }, [quick]);
