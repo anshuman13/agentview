@@ -192,6 +192,13 @@ fun tasksBoard(kv: KeyValue) = kv.get(TASKS_LAYOUT) == "board"
 
 fun setTasksBoard(kv: KeyValue, board: Boolean) = kv.put(TASKS_LAYOUT, if (board) "board" else "list")
 
+const val TASKS_WEEK = "tasks_week"
+
+// The week strip above the list is off until Week is picked in the Tasks More menu on this device.
+fun tasksWeek(kv: KeyValue) = kv.get(TASKS_WEEK) == "on"
+
+fun setTasksWeek(kv: KeyValue, on: Boolean) = kv.put(TASKS_WEEK, if (on) "on" else "off")
+
 // shared/tasks/taskDays.ts weekStrip: the board's columns as counts, overdue left out.
 fun weekStrip(tasks: List<PlainRow>, meetings: List<PlainRow>, now: Long): List<WeekCell> =
     weekBoard(

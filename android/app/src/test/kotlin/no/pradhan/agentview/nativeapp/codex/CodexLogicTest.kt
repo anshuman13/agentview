@@ -247,6 +247,9 @@ class CodexLogicTest {
         assertEquals("board", kv.map[TASKS_LAYOUT])
         setTasksBoard(kv, false)
         assertFalse(tasksBoard(kv))
+        assertFalse(no.pradhan.agentview.nativeapp.codex.tasks.tasksWeek(kv))
+        no.pradhan.agentview.nativeapp.codex.tasks.setTasksWeek(kv, true)
+        assertTrue(no.pradhan.agentview.nativeapp.codex.tasks.tasksWeek(kv))
     }
 
     @Test fun boardColumnsHoldTheirRowsWithOverdueFirstInToday() {

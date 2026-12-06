@@ -72,8 +72,10 @@ import no.pradhan.agentview.nativeapp.codex.sheets.EditorSheet
 import no.pradhan.agentview.nativeapp.codex.sheets.NeedsSheet
 import no.pradhan.agentview.nativeapp.codex.tasks.meetingTitles
 import no.pradhan.agentview.nativeapp.codex.tasks.setTasksBoard
+import no.pradhan.agentview.nativeapp.codex.tasks.setTasksWeek
 import no.pradhan.agentview.nativeapp.codex.tasks.split
 import no.pradhan.agentview.nativeapp.codex.tasks.tasksBoard
+import no.pradhan.agentview.nativeapp.codex.tasks.tasksWeek
 import no.pradhan.agentview.nativeapp.codex.wiki.ReviewOps
 import no.pradhan.agentview.nativeapp.net.KeyValue
 import no.pradhan.agentview.nativeapp.net.PrefsKeyValue
@@ -154,6 +156,14 @@ private class CodexNav(private val pageS: MutableState<CodexPage>, private val r
     fun setBoard(on: Boolean) {
         boardS.value = on
         setTasksBoard(kv, on)
+    }
+
+    // The Tasks week strip, off until Week is picked in the More menu.
+    var week by mutableStateOf(tasksWeek(kv))
+        private set
+    fun toggleWeek() {
+        week = !week
+        setTasksWeek(kv, week)
     }
     fun back() {
         if (picked != null) {
@@ -414,6 +424,12 @@ private fun pageMenu(hub: Hub, nav: CodexNav, profile: String?, now: Long): (@Co
                     nav.setBoard(true)
                 })
             }
+            if (!nav.board) {
+                MenuItem("Week", "calendar", {
+                    close()
+                    nav.toggleWeek()
+                }, checked = nav.week)
+            }
         }
     } else {
         null
@@ -563,7 +579,7 @@ private fun CodexBody(
             setRecent(
                 foundTask(searchRecent, nav.query, it.key)
             )
-        }, nav.board, nav::setBoard) {
+        }, nav.board, nav.week, nav::setBoard) {
             searchQuery = it
             searchScope = "all"
             nav.push("search")

@@ -88,6 +88,7 @@ internal fun TasksPage(
     onFocused: () -> Unit,
     onFound: (Row) -> Unit,
     board: Boolean,
+    week: Boolean,
     setBoard: (Boolean) -> Unit,
     onSearchAll: (String) -> Unit
 ) {
@@ -171,7 +172,7 @@ internal fun TasksPage(
                         }
                     }
                 }
-                if (!searching && boardRows == null) {
+                if (week && !searching && boardRows == null) {
                     item(key = "tasks-strip") {
                         WeekStrip(cells, picked?.let { chosen.size }) { i ->
                             val c = cells[i]
