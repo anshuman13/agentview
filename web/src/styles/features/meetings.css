@@ -710,6 +710,7 @@
 .mt-detail .sh {
   --pane-inset: 0;
 }
+.mt-page-list .as-group,
 .mt-detail .as-group {
   margin: 0 calc(-1 * var(--pane-inset));
 }

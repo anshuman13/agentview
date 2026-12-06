@@ -726,3 +726,25 @@ test('Finance, Travel, Usage and Settings rows share one shape', async ({ page }
     expect(await row.locator('.sr-hint').count(), name).toBeLessThanOrEqual(1);
   }
 });
+
+// One row on Home, Tasks and Meetings: the same --h-nav height, its first glyph (check circle or title) on the page
+// title's edge, and one meta line.
+test('Home, Tasks and Meetings rows share one shape', async ({ page }) => {
+  const heading = page.locator('.codex-head [role="heading"]').first();
+  for (const [list, title] of [
+    ['today', 'Ship the release notes'],
+    ['Tasks', 'Ship the release notes'],
+    ['Meetings', 'Payments sync'],
+  ] as const) {
+    await codexList(page, list, [...tasks, ...meetings]);
+    const row = page.locator('.lr-nav', { hasText: title }).first();
+    await expect(row).toBeVisible();
+    const box = await row.boundingBox();
+    const first = await row.locator('> :is(.lr-icon, .lr-label)').first().boundingBox();
+    const edge = (await heading.boundingBox())?.x;
+    if (!box || !first || edge === undefined) throw new Error(`${list}: no row`);
+    expect(box.height, list).toBe(28);
+    expect(Math.round(first.x - edge), list).toBe(0);
+    expect(await row.locator('.lr-desc').count(), list).toBe(1);
+  }
+});
