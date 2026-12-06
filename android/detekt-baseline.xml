@@ -828,7 +828,6 @@
     <ID>MagicNumber:EventStream.kt$EventStream$45</ID>
     <ID>MagicNumber:EventStream.kt$SseParser$3</ID>
     <ID>MagicNumber:EventStream.kt$SseParser$5</ID>
-    <ID>MagicNumber:ExtrasLogic.kt$3</ID>
     <ID>MagicNumber:ExtrasLogic.kt$60</ID>
     <ID>MagicNumber:FeatureUseLogic.kt$30</ID>
     <ID>MagicNumber:FeatureUseLogic.kt$7</ID>
@@ -876,7 +875,6 @@
     <ID>MagicNumber:Hub.kt$Hub$13</ID>
     <ID>MagicNumber:Hub.kt$Hub$15_000</ID>
     <ID>MagicNumber:Hub.kt$Hub$25_000</ID>
-    <ID>MagicNumber:Hub.kt$Hub$60</ID>
     <ID>MagicNumber:Hub.kt$Hub$60_000</ID>
     <ID>MagicNumber:HubCodex.kt$120_000</ID>
     <ID>MagicNumber:HubCommands.kt$&lt;no name provided&gt;$1000</ID>
@@ -1665,7 +1663,6 @@
     <ID>MaxLineLength:ExtrasLogic.kt$// The waiting notification and its badge: the waiting chats plus the Needs-you rows; badge &lt; 0 means notifications are off.</ID>
     <ID>MaxLineLength:ExtrasLogic.kt$// shared/chat/notices.ts chatNotices, cases in shared/fixtures/chat-notices.json: the one notice a chat's live-list change earns.</ID>
     <ID>MaxLineLength:ExtrasLogic.kt$Notice</ID>
-    <ID>MaxLineLength:ExtrasLogic.kt$RunningNote</ID>
     <ID>MaxLineLength:ExtrasLogic.kt$fun</ID>
     <ID>MaxLineLength:FeatureUseLogic.kt$"codex:today" to "Codex: Overview"</ID>
     <ID>MaxLineLength:FeatureUseLogic.kt$"forkChat" to "Fork Chat"</ID>
@@ -1768,7 +1765,6 @@
     <ID>MaxLineLength:Highlight.kt$setOf("if", "then", "else", "elif", "fi", "for", "in", "do", "done", "while", "until", "case", "esac", "function", "return", "export", "local")</ID>
     <ID>MaxLineLength:Hub.kt$Hub$"${origin.value}/api/events?cid=$cid&amp;client=phone" + (if (readOnly) "&amp;readonly=1" else "") + (if (chat.isNotEmpty()) "&amp;chat=${enc(chat)}" else "") + (if (last.isNotEmpty()) "&amp;last=$last" else "")</ID>
     <ID>MaxLineLength:Hub.kt$Hub$// A pending server restart (its waitingOn list, null from an older server); cleared when the link drops or it is cancelled.</ID>
-    <ID>MaxLineLength:Hub.kt$Hub$// A permission notification gets Allow and Deny, a question one Reply; the kind of request is read from the chat first.</ID>
     <ID>MaxLineLength:Hub.kt$Hub$// Elements picked in the Browser screen, shown as chips in the composer and added to the next prompt (web agentview:element).</ID>
     <ID>MaxLineLength:Hub.kt$Hub$// In the background the stream still carries the open chat's tokens; the transcript is rebuilt only while the app shows.</ID>
     <ID>MaxLineLength:Hub.kt$Hub$// Keeps a stream that had a ping in the last 25 s when the app comes back, so it does not download everything again.</ID>
@@ -1777,7 +1773,6 @@
     <ID>MaxLineLength:Hub.kt$Hub$if</ID>
     <ID>MaxLineLength:Hub.kt$Hub$if (outbox.items.value.isNotEmpty() &amp;&amp; System.currentTimeMillis() - flushFailedAt &gt; FLUSH_RETRY_MS) flushOutbox()</ID>
     <ID>MaxLineLength:Hub.kt$Hub$val chat = live.firstOrNull { it.sessionId == sessionId } ?: live.firstOrNull { rows.rowId(it.sessionId) == sessionId }</ID>
-    <ID>MaxLineLength:Hub.kt$Hub$val id = knownAsk(asks, n) ?: n.permissionId().also { asks = asks + (n.chatId to (n.pending to it)) }</ID>
     <ID>MaxLineLength:HubCodex.kt$"dismissed" to withDismissal(codex.current(n.brief).str("dismissed"), n.bullet.key, false, System.currentTimeMillis())</ID>
     <ID>MaxLineLength:HubCodex.kt$"dismissed" to withDismissal(codex.current(n.brief).str("dismissed"), n.bullet.key, true, System.currentTimeMillis())</ID>
     <ID>MaxLineLength:HubCodex.kt$if (s.shownId != id) return@mapNotNull Result.failure&lt;String&gt;(Exception("The answer is in the Ask chat"))</ID>
@@ -2447,7 +2442,6 @@
     <ID>MaximumLineLength:DocEditTest.kt$DocEditTest$ </ID>
     <ID>MaximumLineLength:EventStream.kt$EventStream$ </ID>
     <ID>MaximumLineLength:ExtrasLogic.kt$Notice$data</ID>
-    <ID>MaximumLineLength:ExtrasLogic.kt$RunningNote$data</ID>
     <ID>MaximumLineLength:ExtrasLogic.kt$fun</ID>
     <ID>MaximumLineLength:FeatureUseLogic.kt$ </ID>
     <ID>MaximumLineLength:FeatureUseLogic.kt$private</ID>

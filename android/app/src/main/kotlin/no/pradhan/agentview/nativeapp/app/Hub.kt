@@ -15,7 +15,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
@@ -24,9 +23,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
-import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import no.pradhan.agentview.nativeapp.WaitingStore
 import no.pradhan.agentview.nativeapp.WaitingWidget
@@ -79,7 +76,6 @@ import no.pradhan.agentview.nativeapp.ui.codeFontSize
 import no.pradhan.agentview.nativeapp.workspace.Findings
 import no.pradhan.agentview.nativeapp.workspace.appendPrompt
 import java.io.File
-import java.time.LocalTime
 import java.time.ZonedDateTime
 import java.util.UUID
 
@@ -399,48 +395,7 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
         }
     }
 
-    init {
-        viewModelScope.launch(Dispatchers.Default) {
-            var since = emptyMap<String, Long>()
-            // Null until the first pass, which also clears notes a killed process left behind.
-            var shown: List<RunningNote>? = null
-            var postedAt = 0L
-            // The open permission id per chat, fetched again only when its request count changes.
-            var asks = emptyMap<String, Pair<Int, String>>()
-            // A link down for a minute clears the notes, so they do not claim a chat runs when nothing is known.
-            val linkUp = _connected.transformLatest { up ->
-                if (!up) delay(60_000)
-                emit(up)
-            }.distinctUntilChanged()
-            combine(
-                store.state.map { it.live }.distinctUntilChanged(),
-                liveLoaded,
-                notifyOn,
-                granted,
-                linkUp
-            ) { live, loaded, on, ok, up -> if (loaded && on && ok && up) live else null }.collectLatest { live ->
-                val notes = if (live == null) emptyList() else runningNotes(live, since, System.currentTimeMillis())
-                since = notes.associate { it.chatId to it.since }
-                val now = System.currentTimeMillis()
-                // Notes time out so a dead process cannot leave them up; re-posting re-arms the timeout.
-                if (!repostRunning(notes, shown, postedAt, now)) return@collectLatest
-                asks = keptAsks(asks, notes)
-                notifier.running(
-                    notes.map { n ->
-                        if (n.pending == 0) return@map n
-                        val id = knownAsk(asks, n) ?: n.permissionId().also { asks = asks + (n.chatId to (n.pending to it)) }
-                        n.copy(permissionId = id)
-                    }
-                )
-                shown = notes
-                postedAt = now
-            }
-        }
-    }
-
-    private suspend fun RunningNote.permissionId() = withContext(
-        Dispatchers.IO
-    ) { noticeAsk(api, Notice(NoticeKind.Approval, chatId, title, text)) }.permissionId
+    init { watchRunning() }
 
     fun refreshGranted() { granted.value = notifier.granted() }
 
@@ -448,24 +403,13 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
 
     fun wantsStream() = notifyOn.value && notifier.granted()
 
-    // A permission notification gets Allow and Deny, a question one Reply; the kind of request is read from the chat first.
-    internal fun notify(n: Notice) {
-        if (n.kind != NoticeKind.Approval) {
-            return notifier.post(
-                n,
-                silentNotice(n.kind, LocalTime.now().let { it.hour * 60 + it.minute }, quietWindow(quietHours.value))
-            )
-        }
-        viewModelScope.launch { notifier.post(withContext(Dispatchers.IO) { noticeAsk(api, n) }) }
-    }
-
     private fun handle(m: ServerMessage) {
         if (m is ServerMessage.Live && !foreground && notifyOn.value) {
             notices(
                 store.state.value.live,
                 m.chats,
                 mutedIds(muted.value, workspace.value.saved)
-            ).forEach(::notify)
+            ).forEach { notify(it) }
         }
         if (m is ServerMessage.Error) notify(m.text)
         if (m is ServerMessage.PhoneAlarm) setPhoneAlarm(m)
