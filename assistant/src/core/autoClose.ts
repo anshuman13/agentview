@@ -20,6 +20,8 @@ export function keptOpen(r: Pick<Closable, 'tags' | 'field_times'>, now: number)
 }
 
 // Closes with the reason and evidence on the task and the auto-done tag, so the app shows "Closed by Codex" and Undo.
+// The note is stamped just after the text's last change, not now, so a text edit typed offline before the close but
+// synced after it still wins: the user loses the close note, never their own words.
 export function closeChange(
   task: Closable,
   reason: string,
@@ -41,8 +43,11 @@ export function closeChange(
     profile: task.profile,
     updated_at: now,
     fields: { status, text: task.text?.trim() ? `${task.text.trim()}\n\n${note}` : note, tags },
+    field_times: { text: Math.min(now, textTime(task) + 1) },
   };
 }
+
+const textTime = (task: Closable) => (JSON.parse(task.field_times ?? '{}') as Record<string, number>).text ?? 0;
 
 export const closableRow = (db: Database) => {
   const q = db.prepare(
