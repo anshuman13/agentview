@@ -88,7 +88,9 @@ The desktop app is rebuilt only when you ask. `GET /api/update` answers `{ app: 
 ('none' without `/Applications/AgentView.app` or with self-update off). In the desktop window app the status bar asks
 localhost and shows "Desktop update ready"; clicking it sends `POST /api/update?app=1`, which starts one build
 (`nice -n 15`, `CARGO_BUILD_JOBS=2`, log in `~/.agentview/app-update.log`), and the item reads "Building desktop app"
-until it finishes. The build replaces the installed app, writes `app-built.sha` and notifies you to reopen AgentView.
+until it finishes, or for at most 30 minutes, after which the build is stopped. The build (into `web/dist-desktop`, never
+the `web/dist` the server serves) copies the new app beside the installed one as `AgentView.app.new`, then swaps it
+in, writes `app-built.sha` and notifies you to reopen AgentView.
 
 ### Signing the desktop app once
 
