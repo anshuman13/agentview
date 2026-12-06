@@ -41,7 +41,6 @@ import no.pradhan.agentview.nativeapp.codex.tasks.boardRows
 import no.pradhan.agentview.nativeapp.codex.tasks.daySection
 import no.pradhan.agentview.nativeapp.codex.tasks.doneSection
 import no.pradhan.agentview.nativeapp.codex.tasks.matchesProfile
-import no.pradhan.agentview.nativeapp.codex.tasks.olderReviewSection
 import no.pradhan.agentview.nativeapp.codex.tasks.overdueSection
 import no.pradhan.agentview.nativeapp.codex.tasks.reviewSection
 import no.pradhan.agentview.nativeapp.codex.tasks.split
@@ -50,7 +49,6 @@ import no.pradhan.agentview.nativeapp.codex.tasks.tagTasks
 import no.pradhan.agentview.nativeapp.codex.tasks.tagsRow
 import no.pradhan.agentview.nativeapp.codex.tasks.taskDays
 import no.pradhan.agentview.nativeapp.codex.tasks.taskSearchSection
-import no.pradhan.agentview.nativeapp.codex.tasks.unassignedSection
 import no.pradhan.agentview.nativeapp.codex.tasks.weekStrip
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Button
@@ -90,16 +88,15 @@ internal fun TasksPage(
     onFocused: () -> Unit,
     onFound: (Row) -> Unit,
     board: Boolean,
+    week: Boolean,
     setBoard: (Boolean) -> Unit,
     onSearchAll: (String) -> Unit
 ) {
     val s = remember(st.items, profile, now / MINUTE_MS) { split(st.items, profile, now) }
     val days = remember(s) { taskDays(s, now) }
     val list = androidx.compose.foundation.lazy.rememberLazyListState()
-    var unassignedOpen by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(focus) {
         if (focus == null) return@LaunchedEffect
-        if (focus == "unassigned") unassignedOpen = true
         scrollToKey(list, "tasks-$focus")
         onFocused()
     }
@@ -132,12 +129,8 @@ internal fun TasksPage(
     val boardRows = remember(s, meetings, showBoard) { if (showBoard) boardRows(s, meetings, now) else null }
     val tags = remember(st.items, profile) { allTags(st.items, profile).take(TAGS_SHOWN) }
     var doneOpen by rememberSaveable { mutableStateOf(false) }
-    var olderOpen by rememberSaveable { mutableStateOf(false) }
-    var unassignedOldOpen by rememberSaveable { mutableStateOf(false) }
-    var droppedOpen by remember { mutableStateOf(false) }
     val showProfile = profile == null
     val hit = remember(st.items, profile, query) { taskSearchRows(st.items, profile, query) }
-    val review = reviewSplit(s.review, now)
     val pickable = remember(s, days) { s.overdue + days.flatMap { it.rows } }
     val chosen = chosenRows(pickable, picked)
     LaunchedEffect(
@@ -179,7 +172,7 @@ internal fun TasksPage(
                         }
                     }
                 }
-                if (!searching && boardRows == null) {
+                if (week && !searching && boardRows == null) {
                     item(key = "tasks-strip") {
                         WeekStrip(cells, picked?.let { chosen.size }) { i ->
                             val c = cells[i]
@@ -210,43 +203,15 @@ internal fun TasksPage(
                         )
                     }
                 }
-                reviewSection(null, review.fresh, st.meetings, now, actions, showProfile, onOpen, onMeeting)
-                olderReviewSection(review.older, olderOpen, {
-                    olderOpen = !olderOpen
-                }, st.meetings, now, actions, showProfile, onOpen, onMeeting)
+                reviewSection(null, s.review, st.meetings, now, actions, showProfile, onOpen, onMeeting)
                 if (boardRows == null) {
                     days.drop(
                         1
                     ).filter { it.rows.isNotEmpty() }.forEach { d -> daySection(d, now, actions, pick, onOpen) }
                 }
-                if (boardRows == null && tasksAllClear(s, days, review.all)) {
+                if (boardRows == null && tasksAllClear(s, days, s.review)) {
                     item {
                         EmptyState(allClearText(meetings, now), icon = "pass", small = false)
-                    }
-                }
-                if (s.unassigned.isNotEmpty() || s.dropped.isNotEmpty()) {
-                    item(
-                        key = "tasks-unassigned"
-                    ) {
-                        SectionHeader(
-                            "Unassigned",
-                            s.unassigned.size.takeIf { it > 0 }?.toString(),
-                            open = unassignedOpen,
-                            onToggle = { unassignedOpen = !unassignedOpen }
-                        )
-                    }
-                    if (unassignedOpen) {
-                        unassignedSection(
-                            s.unassigned,
-                            s.dropped,
-                            st.meetings,
-                            now,
-                            actions,
-                            onMeeting,
-                            unassignedOldOpen,
-                            { unassignedOldOpen = !unassignedOldOpen },
-                            droppedOpen
-                        ) { droppedOpen = !droppedOpen }
                     }
                 }
                 doneSection(s.doneToday, doneOpen, { doneOpen = !doneOpen }, now, actions, onOpen)

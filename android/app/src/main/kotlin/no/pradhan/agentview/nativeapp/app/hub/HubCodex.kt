@@ -20,47 +20,10 @@ import no.pradhan.agentview.nativeapp.codex.meetings.Question
 import no.pradhan.agentview.nativeapp.codex.meetings.encodeResolved
 import no.pradhan.agentview.nativeapp.codex.meetings.questionKey
 import no.pradhan.agentview.nativeapp.codex.meetings.withResolved
-import no.pradhan.agentview.nativeapp.codex.overview.Need
-import no.pradhan.agentview.nativeapp.codex.overview.withDismissal
 import no.pradhan.agentview.nativeapp.codex.wiki.memoryClaim
 import no.pradhan.agentview.nativeapp.codex.wiki.restatedClaim
 import no.pradhan.agentview.nativeapp.net.newSessionCmd
 import no.pradhan.agentview.nativeapp.net.protocolJson
-
-// A dismissed DM stops waiting and a dismissed bullet is stored on its brief, so every device hides them.
-fun Hub.hideNeed(n: Need): Boolean = when (n) {
-    is Need.Dm -> codex.update(n.chat, mapOf("waiting" to 0))
-    is Need.Slack -> codex.update(
-        n.brief,
-        mapOf(
-            "dismissed" to withDismissal(
-                codex.current(n.brief).str("dismissed"),
-                n.bullet.key,
-                true,
-                System.currentTimeMillis()
-            )
-        )
-    )
-    else -> false
-}
-
-fun Hub.restoreNeed(n: Need) {
-    when (n) {
-        is Need.Dm -> codex.update(n.chat, mapOf("waiting" to 1))
-        is Need.Slack -> codex.update(
-            n.brief,
-            mapOf(
-                "dismissed" to withDismissal(
-                    codex.current(n.brief).str("dismissed"),
-                    n.bullet.key,
-                    false,
-                    System.currentTimeMillis()
-                )
-            )
-        )
-        else -> {}
-    }
-}
 
 private const val RESOLVED_KEEP = 500
 private const val ASK_TIMEOUT_MS = 120_000L

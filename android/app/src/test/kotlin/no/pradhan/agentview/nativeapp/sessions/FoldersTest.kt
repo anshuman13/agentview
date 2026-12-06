@@ -133,7 +133,7 @@ class FoldersTest {
     }
 
     @Test
-    fun recentRowsMergeOpenAndSavedNewestFirst() {
+    fun projectGroupsListActiveProjectsFirstWithoutPendingChats() {
         val ws = Workspace(
             repos,
             trees,
@@ -141,8 +141,10 @@ class FoldersTest {
         )
         val l = listOf(live("l1", "/w/shop", active = 9), live("l2", "/w/shop", active = 8, pending = 1))
         val groups = groupByRepo(l, ws)
-        assertEquals(listOf("l1", "s1", "s2"), recentRows(groups, "").map { it.key })
-        assertEquals(listOf("shop", "agentview", "agentview"), recentRows(groups, "").map { it.repo })
+        val shown = projectGroups(groups, emptySet(), emptyMap(), null)
+        assertEquals(listOf("shop", "agentview"), shown.map { it.first.name })
+        assertEquals(listOf(listOf("l1"), listOf("s1", "s2")), shown.map { g -> g.second.map { it.key } })
+        assertEquals(listOf("s2"), groupItems(shown[1].first, setOf("s1"), emptyMap(), null).map { it.key })
     }
 
     @Test
@@ -175,7 +177,10 @@ class FoldersTest {
         )
         val groups = groupByRepo(l, ws, held = held)
         assertEquals(listOf("n", "a", "b"), groups.first { it.name == "shop" }.open.map { it.id })
-        assertEquals(listOf("n", "a", "b"), recentRows(groups, "", held = held).map { it.key })
+        assertEquals(
+            listOf("n", "a", "b"),
+            groupItems(groups.first { it.name == "shop" }, emptySet(), emptyMap(), held).map { it.key }
+        )
     }
 
     @Test
@@ -250,17 +255,6 @@ class FoldersTest {
     }
 
     @Test
-    fun glanceCountsStatesOfAClosedGroup() {
-        val g = RepoGroup("k", "k").apply {
-            open += live("a", "/", running = true)
-            open += live("b", "/", pending = 1)
-            recent += saved("s", "/", at = 10)
-            last = 10
-        }
-        assertEquals(Glance(1, 1, 1), groupGlance(g, mapOf("s" to 1L)))
-    }
-
-    @Test
     fun sinceReadsLikeTheWeb() {
         val now = System.currentTimeMillis()
         assertEquals("just now", since(now - 10_000, now))
@@ -282,7 +276,7 @@ class FoldersTest {
     }
 
     @Test
-    fun statusFilterNarrowsRecentAndCounts() {
+    fun statusCountCountsDoneChats() {
         val ws = Workspace(repos, trees, listOf(saved("s1", "/w/agentview", 50)), seen = mapOf("s1" to 10L))
         val groups = groupByRepo(
             listOf(
@@ -292,10 +286,6 @@ class FoldersTest {
             ws
         )
         val bySession = ws.saved.associateBy { it.sessionId }
-        fun ids(f: StatusFilter) = recentRows(groups, "", emptySet(), f, bySession, ws.seen).map { it.key }
-        assertEquals(listOf("r"), ids(StatusFilter.Running))
-        assertEquals(listOf("n"), ids(StatusFilter.Needs))
-        assertEquals(listOf("s1"), ids(StatusFilter.Done))
         assertEquals(1, statusCount(groups, StatusFilter.Done, bySession, ws.seen))
     }
 
@@ -344,7 +334,6 @@ class FoldersTest {
         assertEquals(ChatState.Running, chatState(live("p", "/w/shop"), p, emptyMap(), ChatState.Running))
         assertNull(chatState(null, p, mapOf("p" to 5L, "b1" to 40L)))
         assertEquals(ChatState.Done, chatState(null, p, mapOf("p" to 5L)))
-        assertEquals(Glance(0, 1, 0), groupGlance(g, mapOf("p" to 40L), listOf(live("b1", "/w/shop", pending = 1))))
     }
 
     @Test

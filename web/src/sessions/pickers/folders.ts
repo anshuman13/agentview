@@ -12,7 +12,7 @@ import {
   type Worktree,
 } from '../../../../shared/protocol';
 import { replyLine, sumEdits } from '../../../../shared/workspace/edits';
-import { heldOrder, inside } from '../../../../shared/util';
+import { heldOrder, inside, withNew } from '../../../../shared/util';
 import { profileOfPath } from '../../../../shared/workspace/workspace';
 import { chatMatches } from '../../../../shared/chat/chatSearch';
 import { queryWords } from '../../hub/ask/data/match';
@@ -633,11 +633,6 @@ export function holdOrder(prev: HeldOrder | null, groups: RepoGroup[], loaded: b
   const chats = ordered.flatMap((g) => [...g.open.map(liveKey), ...g.recent.map(savedKey)]);
   if (!prev?.groups.length || prev.loaded !== loaded || prev.shown !== shown)
     return { groups: keys, chats, loaded, shown };
-  const withNew = (held: string[], now: string[]) => {
-    const known = new Set(held);
-    const added = now.filter((k) => !known.has(k));
-    return added.length ? [...added, ...held] : held;
-  };
   const next = { groups: withNew(prev.groups, keys), chats: withNew(prev.chats, chats) };
   return next.groups === prev.groups && next.chats === prev.chats ? prev : { ...prev, ...next };
 }

@@ -227,7 +227,9 @@ fun holdOrder(groups: List<RepoGroup>) = HeldOrder(
     }.sortedByDescending { it.second }.map { it.first },
 )
 
-private fun List<String>.withNew(keys: List<String>): List<String> {
+// shared/util.ts withNew: the held order with keys that appeared since put first, once; the same list when nothing is
+// new.
+fun List<String>.withNew(keys: List<String>): List<String> {
     val known = toSet()
     val added = keys.filter { it !in known }
     return if (added.isEmpty()) this else added + this
@@ -367,35 +369,9 @@ fun groupByRepo(live: List<LiveChat>, ws: Workspace, filter: String = "", held: 
     return waiting + rest.heldBy(held?.groups) { it.key }
 }
 
-const val RECENT = 6
-
 data class ChatItem(val live: LiveChat?, val saved: SavedSession?, val repo: String? = null) {
     val key get() = live?.id ?: saved!!.sessionId
     val heldKey get() = live?.heldKey ?: saved!!.sessionId
-}
-
-fun recentRows(
-    groups: List<RepoGroup>,
-    filter: String,
-    pins: Set<String> = emptySet(),
-    status: StatusFilter = StatusFilter.All,
-    saved: Map<String, SavedSession> = emptyMap(),
-    seen: Map<String, Long> = emptyMap(),
-    held: HeldOrder? = null,
-    live: List<LiveChat> = emptyList()
-): List<ChatItem> {
-    val every = status != StatusFilter.All
-    return groups.flatMap { g ->
-        g.open.filter {
-            every || (it.pending == 0 && saved.rowId(it.sessionId) !in pins)
-        }.map {
-            ChatItem(it, null, g.name) to it.lastActive
-        } + g.recent.filter { every || it.sessionId !in pins }.map { ChatItem(null, it, g.name) to it.lastModified }
-    }
-        .sortedByDescending { it.second }.map { it.first }
-        .heldBy(held?.recent) { it.heldKey }
-        .filter { status.matches(it.state(saved, seen, live)) }
-        .let { if (filter.isBlank() && !every) it.take(RECENT) else it }
 }
 
 enum class StatusFilter(val label: String) {
@@ -421,6 +397,28 @@ fun ChatItem.state(
 fun ChatItem.stalled() = live?.stalled == true
 
 fun RepoGroup.items() = open.map { ChatItem(it, null, name) } + recent.map { ChatItem(null, it, name) }
+
+// Rows a project group shows before "Show all N" (S2: the 5 newest).
+const val GROUP_SHOWN = 5
+
+// A project group's chats, newest first: open ones and saved ones, without pinned, sectioned or pending chats (they
+// sit in their own lists); held keeps each row in place while its state changes (web RepoGroupView).
+fun groupItems(g: RepoGroup, pins: Set<String>, saved: Map<String, SavedSession>, held: HeldOrder?): List<ChatItem> =
+    (
+        g.open.filter { it.pending == 0 && saved.rowId(it.sessionId) !in pins }.map {
+            ChatItem(it, null, g.name) to it.lastActive
+        } + g.recent.filter { it.sessionId !in pins }.map { ChatItem(null, it, g.name) to it.lastModified }
+        ).sortedByDescending { it.second }.map { it.first }.heldBy(held?.recent) { it.heldKey }
+
+// Sessions S2: every project with chats as a group, the most recently active first.
+fun projectGroups(
+    groups: List<RepoGroup>,
+    pins: Set<String>,
+    saved: Map<String, SavedSession>,
+    held: HeldOrder?
+): List<Pair<RepoGroup, List<ChatItem>>> =
+    groups.map { it to groupItems(it, pins, saved, held) }.filter { it.second.isNotEmpty() }
+        .sortedByDescending { it.first.last }
 
 fun statusCount(
     groups: List<RepoGroup>,
@@ -503,25 +501,6 @@ fun waitingRows(live: List<LiveChat>, ws: Workspace, filter: String): List<LiveC
         c.pending > 0 &&
             (words.isEmpty() || chatMatches(words, c.title, s, folderName(folderKey(c.cwd, ws.repos, ws.trees))))
     }.sortedWith(byUrgency)
-}
-
-data class Glance(val running: Int, val needs: Int, val unread: Int)
-
-fun groupGlance(g: RepoGroup, seen: Map<String, Long>, live: List<LiveChat> = emptyList()): Glance {
-    var running = 0
-    var needs = 0
-    var unread = 0
-    fun count(s: ChatState?) {
-        when (s) {
-            ChatState.Running -> running++
-            ChatState.Needs -> needs++
-            ChatState.Done -> unread++
-            else -> {}
-        }
-    }
-    g.open.forEach { count(chatState(it, null, seen)) }
-    g.recent.forEach { count(chatState(null, it, seen, buildsState(live, it.buildMembers, it.ownIds()))) }
-    return Glance(running, needs, unread)
 }
 
 // The row ids of the listed chats that are Done.

@@ -25,7 +25,6 @@ import no.pradhan.agentview.nativeapp.codex.meetings.safeHref
 import no.pradhan.agentview.nativeapp.ui.Badge
 import no.pradhan.agentview.nativeapp.ui.BadgeTone
 import no.pradhan.agentview.nativeapp.ui.Button
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.Chevron
 import no.pradhan.agentview.nativeapp.ui.Chip
 import no.pradhan.agentview.nativeapp.ui.DateDialog
@@ -100,7 +99,7 @@ private fun SettingRow(
 ) = ListRow(title, meta, onClick = onClick, trailing = { Chevron() })
 
 @Composable
-fun AutopilotPage(hub: Hub, st: CodexState, now: Long, onReplies: () -> Unit, onTask: (Row) -> Unit) {
+fun AutopilotPage(hub: Hub, st: CodexState, now: Long, onTask: (Row) -> Unit) {
     val ap = rememberAutopilot(hub)
     var sheet by rememberSaveable { mutableStateOf<String?>(null) }
     val s = ap.state
@@ -158,7 +157,7 @@ fun AutopilotPage(hub: Hub, st: CodexState, now: Long, onReplies: () -> Unit, on
     if (which == null) return
     val close = { sheet = null }
     if (which == Which.Info) {
-        InfoSheet(s, onReplies, close)
+        InfoSheet(s, close)
         return
     }
     if (s == null) return
@@ -187,7 +186,7 @@ fun AutopilotPage(hub: Hub, st: CodexState, now: Long, onReplies: () -> Unit, on
 }
 
 @Composable
-private fun InfoSheet(s: AutopilotState?, onReplies: () -> Unit, close: () -> Unit) {
+private fun InfoSheet(s: AutopilotState?, close: () -> Unit) {
     val a = s?.config?.away
     Sheet(close, "How it works", padded = false) {
         val text = if (a != null && s.config.auto_send && a.from.isNotEmpty() && a.to.isNotEmpty()) {
@@ -196,7 +195,7 @@ private fun InfoSheet(s: AutopilotState?, onReplies: () -> Unit, close: () -> Un
                 "thread or your wiki has the answer, and sends one holding note$naming.\nUrgent asks and people " +
                 "on the never-answer list always come to you."
         } else {
-            "Each ask gets a draft. Send, Edit or Skip it from the Reply queue or the push.\n" +
+            "Each ask becomes a task with suggested replies. Send one from the task page or the push.\n" +
                 "Nothing goes out on its own."
         }
         Text(
@@ -204,15 +203,6 @@ private fun InfoSheet(s: AutopilotState?, onReplies: () -> Unit, close: () -> Un
             Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp2),
             style = Type.body,
             color = av.fgMuted
-        )
-        Button(
-            "Open the Reply queue",
-            {
-                close()
-                onReplies()
-            },
-            Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
-            variant = ButtonVariant.Tinted
         )
     }
 }

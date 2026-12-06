@@ -10,9 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import no.pradhan.agentview.nativeapp.codex.autopilot.RunBadge
-import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.LiveRun
-import no.pradhan.agentview.nativeapp.net.SavedSession
 import no.pradhan.agentview.nativeapp.net.SpawnedBuild
 import no.pradhan.agentview.nativeapp.ops.UsageAccount
 import no.pradhan.agentview.nativeapp.ops.UsageLatest
@@ -37,14 +35,6 @@ class SessionRowsScreenshotTest {
 
     @Test fun rows() {
         var theme by mutableStateOf("light")
-        val now = System.currentTimeMillis() - 7_200_000
-        val g = RepoGroup("/repo", "agentview").apply {
-            open += LiveChat("l", "Working chat", "/repo", running = true)
-            recent += SavedSession("a", "Unread chat", "/repo", lastModified = now)
-            recent += SavedSession("b", "Seen chat", "/repo", lastModified = now - 1_000)
-            last = now
-        }
-        val seen = mapOf("a" to now - 1_000, "b" to now - 1_000)
         val actions =
             RowActions(pinned = false, canPin = true, onPin = {}, onRename = {}, onClose = null, onArchive = {})
         rule.setContent {
@@ -52,7 +42,6 @@ class SessionRowsScreenshotTest {
                 Column(Modifier.fillMaxSize().background(av.groupCard)) {
                     SectionHeader("Account usage", caps = true)
                     UsageLine(usage(), 0)
-                    RepoRow(g, seen, emptyList()) {}
                     looks().forEach { ChatListRow(it, actions, {}, null, null) }
                 }
             }

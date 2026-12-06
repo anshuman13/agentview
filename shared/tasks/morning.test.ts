@@ -1,11 +1,6 @@
 import { expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { taskRows, morningLines, morningOpen, parseMorningRows, liveMorning } from './morning';
-
-const fx = JSON.parse(readFileSync(new URL('../fixtures/morning-open.json', import.meta.url), 'utf8'));
-
-for (const c of fx.cases)
-  it(`morningOpen: ${c.name}`, () => expect(morningOpen(new Date(c.now), c.choice)).toBe(c.open));
+import { taskRows, morningLines, parseMorningRows, liveMorning } from './morning';
 
 it('turns brief rows into one line per topic, first item and how many more', () => {
   const rows = parseMorningRows(

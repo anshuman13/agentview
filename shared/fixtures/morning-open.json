@@ -1,9 +1,0 @@
-{
-  "cases": [
-    { "name": "open before noon", "now": "2026-12-03T11:59:00", "choice": null, "open": true },
-    { "name": "folded from noon", "now": "2026-12-03T12:00:00", "choice": null, "open": false },
-    { "name": "open at the start of the day", "now": "2026-12-03T00:00:00", "choice": null, "open": true },
-    { "name": "stored open wins after noon", "now": "2026-12-03T16:20:00", "choice": true, "open": true },
-    { "name": "stored fold wins in the morning", "now": "2026-12-03T08:00:00", "choice": false, "open": false }
-  ]
-}

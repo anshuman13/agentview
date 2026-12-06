@@ -39,14 +39,11 @@ import no.pradhan.agentview.nativeapp.codex.meetings.seriesRepeats
 import no.pradhan.agentview.nativeapp.codex.meetings.summaryLines
 import no.pradhan.agentview.nativeapp.codex.meetings.visibleQuestions
 import no.pradhan.agentview.nativeapp.codex.meetings.withResolved
-import no.pradhan.agentview.nativeapp.codex.overview.Need
-import no.pradhan.agentview.nativeapp.codex.overview.needsYou
 import no.pradhan.agentview.nativeapp.codex.tasks.cadenceOf
 import no.pradhan.agentview.nativeapp.codex.wiki.ReviewOps
 import no.pradhan.agentview.nativeapp.codex.wiki.approveAllChanges
 import no.pradhan.agentview.nativeapp.codex.wiki.rejectChanges
 import no.pradhan.agentview.nativeapp.net.ApiError
-import no.pradhan.agentview.nativeapp.net.READ_ONLY_SENT
 import no.pradhan.agentview.nativeapp.net.Writes
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -142,92 +139,6 @@ private class FakeRemote : AssistantRemote {
 class CodexGapsTest {
     @Before fun zone() { codexZone = ZoneId.of("UTC") }
 
-    @Test fun replyQueueOrdersNeedsYouThenFaqThenOldest() {
-        val faq = ask("faq", "yes", "tags" to "faq")
-        val plain = ask("plain")
-        val mine = ask("mine", null, "tags" to "needs-you")
-        val old = ask("old", "x").copy(times = mapOf("status" to NOW - 5 * DAY_MS))
-        val q =
-            replyQueue(
-                listOf(
-                    plain,
-                    faq,
-                    mine,
-                    old,
-                    ask("snoozed", "x", "snoozed_until" to NOW + 1000),
-                    ask("said:1"),
-                    item("t", "open", null, WORK, "source" to "slack")
-                ),
-                null,
-                NOW
-            )
-        assertEquals(listOf("faq", "old", "plain", "mine"), q.map { it.id }.let { ids -> ids })
-    }
-
-    @Test fun aSnoozedAskReturnsWhenItsTimePasses() {
-        val a = ask("a", "x", "snoozed_until" to NOW - 1)
-        assertEquals(1, replyQueue(listOf(a), null, NOW).size)
-        assertEquals(1, replyQueue(listOf(a), WORK, NOW).size)
-        assertEquals(0, replyQueue(listOf(a), PERSONAL, NOW).size)
-    }
-
-    @Test fun asksOlderThanThreeDaysAreStale() {
-        val old = ask("old").copy(times = mapOf("status" to NOW - 4 * DAY_MS))
-        assertEquals(listOf("old"), staleAsks(listOf(old, ask("new")), NOW).map { it.id })
-    }
-
-    @Test fun snoozeOptionsDropLaterTodayAfterThree() {
-        assertEquals(
-            listOf("In 1 hour", "Later today, 16:00", "Next workday, Mon 9 Nov 09:00"),
-            snoozeOptions(NOW, WORK).map { it.label }
-        )
-        assertEquals(at(7, 16), snoozeOptions(NOW, WORK)[1].at)
-        assertEquals(2, snoozeOptions(at(7, 16), WORK).size)
-    }
-
-    @Test fun adminRequestsCopyAsOneList() {
-        val rows =
-            listOf(
-                ask("a", "x", "tags" to "access", "title" to "Seat", "source_url" to "https://s/1"),
-                ask("b", "x", "tags" to "limit", "title" to "Limit"),
-                ask("c")
-            )
-        assertEquals(2, adminCount(rows))
-        assertEquals("- Ada Lovelace: Seat https://s/1\n- Ada Lovelace: Limit", adminList(rows))
-    }
-
-    @Test fun adminListCopiesTheShownTitle() {
-        val rows =
-            listOf(
-                ask("a", "x", "tags" to "access", "title" to null, "text" to "Add Kim to Linear\nplease"),
-                ask("b", "x", "tags" to "access", "title" to "  ", "people" to null)
-            )
-        assertEquals("- Ada Lovelace: Add Kim to Linear\n- Slack: Untitled", adminList(rows))
-    }
-
-    @Test fun sendingPostsTheTextAndSyncsAndAReadOnlyRunSendsNothing() = runTest {
-        val remote = FakeRemote()
-        val snacks = mutableListOf<String>()
-        val notices = mutableListOf<String>()
-        var readOnly = false
-        val ops =
-            ReplyOps(remote, Writes(this, { readOnly }, { notices.add(it) }), store(this), { t, _ -> snacks.add(t) })
-        var result: Pair<Boolean, String?>? = null
-        ops.send(ask("a"), " hello ", true) { ok, f -> result = ok to f }
-        advanceUntilIdle()
-        assertEquals(listOf("send:a:true:hello"), remote.calls)
-        assertEquals(listOf("Reply sent"), snacks)
-        assertEquals(true to null, result)
-        readOnly = true
-        ops.send(ask("a"), "again", false) { ok, _ -> result = ok to null }
-        ops.skip(ask("a"))
-        ops.sendAllFaq(listOf(ask("a")))
-        advanceUntilIdle()
-        assertEquals(1, remote.calls.size)
-        assertEquals(false, result?.first)
-        assertEquals(listOf(READ_ONLY_SENT, READ_ONLY_SENT, READ_ONLY_SENT), notices)
-    }
-
     // Up next's confirmed Send passes the ask's own draft, unedited, and posts it once.
     @Test fun aConfirmedUpNextSendPostsTheDraftOnce() = runTest {
         val remote = FakeRemote()
@@ -256,23 +167,6 @@ class CodexGapsTest {
         ops.send(ask("a"), "x", false)
         advanceUntilIdle()
         assertEquals(listOf("Not sent: someone already answered in the thread"), snacks)
-    }
-
-    @Test fun faqAnswersGoOutOneByOneAndHistoryIsCachedUntilAReplyGoesOut() = runTest {
-        val remote = FakeRemote()
-        val snacks = mutableListOf<String>()
-        val ops = ReplyOps(remote, Writes(this, { false }, {}), store(this), { t, _ -> snacks.add(t) })
-        ops.sendAllFaq(listOf(ask("a", "one"), ask("b", "two")))
-        advanceUntilIdle()
-        assertEquals(listOf("send:a:false:one", "send:b:false:two"), remote.calls)
-        assertEquals(listOf("Sent 2 FAQ answers"), snacks)
-        ops.history("Ada Lovelace")
-        ops.history(" ada lovelace ")
-        assertEquals(1, remote.calls.count { it.startsWith("history") })
-        ops.send(ask("c"), "x", false)
-        advanceUntilIdle()
-        ops.history("Ada Lovelace")
-        assertEquals(2, remote.calls.count { it.startsWith("history") })
     }
 
     @Test fun autopilotStateReadsTheHubAndPatchesGoThroughWrites() = runTest {
@@ -481,18 +375,6 @@ class CodexGapsTest {
         assertEquals(3, matchRecipes(DEFAULT_RECIPES, "/").size)
         assertEquals(listOf("decisions"), matchRecipes(DEFAULT_RECIPES, "/open dec").map { it.id })
         assertEquals(listOf("week"), matchRecipes(DEFAULT_RECIPES, "/WEEK").map { it.id })
-    }
-
-    @Test fun needsYouKeepsDraftedSlackAsksForTheReplyQueueAndAddsStaleAndWikiRows() {
-        val drafted = ask("d")
-        val old = ask("o", "x").copy(times = mapOf("status" to NOW - 4 * DAY_MS))
-        val plain = item("p", "suggested", null, WORK, "source" to "email")
-        val claim = r("facts", "f", WORK, "state" to "proposed")
-        val needs = needsYou(listOf(drafted, old, plain), emptyList(), emptyList(), null, NOW, listOf(claim))
-        assertEquals(listOf("StaleAsks", "Wiki"), needs.map { it::class.simpleName })
-        assertEquals(1, (needs[0] as Need.StaleAsks).count)
-        assertEquals(1, (needs[1] as Need.Wiki).count)
-        assertEquals(0, needsYou(listOf(drafted), emptyList(), emptyList(), null, NOW).size)
     }
 
     @Test fun prepGroupsShowThreeRowsWhenFoldedOrCapped() {

@@ -391,22 +391,6 @@ class SearchLogicTest {
         }
     }
 
-    @Test fun titlelessAskRowReadsFirstTextLine() {
-        val ask =
-            Row(
-                "items",
-                "a",
-                WORK,
-                f = mapOf(
-                    "source" to JsonPrimitive("slack"),
-                    "status" to JsonPrimitive("suggested"),
-                    "text" to JsonPrimitive("\nCan you check the invoice?\nMore detail")
-                )
-            )
-        assertEquals("Can you check the invoice?", shownTitle(ask))
-        assertEquals(listOf("To" to "Slack", "Re" to "Can you check the invoice?"), mailLines(ask))
-    }
-
     @Test fun searchMarksSharedCases() {
         val cases = Json.parseToJsonElement(
             File("../../shared/fixtures/search-marks.json").readText()

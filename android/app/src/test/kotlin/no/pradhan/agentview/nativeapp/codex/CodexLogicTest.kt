@@ -7,18 +7,14 @@ import no.pradhan.agentview.nativeapp.codex.meetings.countdown
 import no.pradhan.agentview.nativeapp.codex.meetings.joinMinutes
 import no.pradhan.agentview.nativeapp.codex.meetings.meetingMeta
 import no.pradhan.agentview.nativeapp.codex.overview.GOAL
-import no.pradhan.agentview.nativeapp.codex.overview.Need
 import no.pradhan.agentview.nativeapp.codex.overview.SyncScan
 import no.pradhan.agentview.nativeapp.codex.overview.TranscriptHit
-import no.pradhan.agentview.nativeapp.codex.overview.agentGroups
 import no.pradhan.agentview.nativeapp.codex.overview.bad
 import no.pradhan.agentview.nativeapp.codex.overview.calendarAccount
 import no.pradhan.agentview.nativeapp.codex.overview.calendarFailText
 import no.pradhan.agentview.nativeapp.codex.overview.doneCount
 import no.pradhan.agentview.nativeapp.codex.overview.failedCalendars
-import no.pradhan.agentview.nativeapp.codex.overview.groupNeeds
 import no.pradhan.agentview.nativeapp.codex.overview.meetingsOf
-import no.pradhan.agentview.nativeapp.codex.overview.needsYou
 import no.pradhan.agentview.nativeapp.codex.overview.overviewToday
 import no.pradhan.agentview.nativeapp.codex.overview.saidOf
 import no.pradhan.agentview.nativeapp.codex.overview.saidRoute
@@ -47,7 +43,6 @@ import no.pradhan.agentview.nativeapp.codex.tasks.taskDays
 import no.pradhan.agentview.nativeapp.codex.tasks.taskOrigin
 import no.pradhan.agentview.nativeapp.codex.tasks.tasksBoard
 import no.pradhan.agentview.nativeapp.codex.wiki.newPage
-import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -249,6 +244,9 @@ class CodexLogicTest {
         assertEquals("board", kv.map[TASKS_LAYOUT])
         setTasksBoard(kv, false)
         assertFalse(tasksBoard(kv))
+        assertFalse(no.pradhan.agentview.nativeapp.codex.tasks.tasksWeek(kv))
+        no.pradhan.agentview.nativeapp.codex.tasks.setTasksWeek(kv, true)
+        assertTrue(no.pradhan.agentview.nativeapp.codex.tasks.tasksWeek(kv))
     }
 
     @Test fun boardColumnsHoldTheirRowsWithOverdueFirstInToday() {
@@ -469,76 +467,18 @@ class CodexLogicTest {
         )
     }
 
-    @Test fun needsYouLeavesTasksOutAndRanksOnce() {
-        val overdue = (1..3).map { item("o$it", at = ms(2026, 11, 5, 9)) }
-        val ask = item("ask", "suggested")
-        assertEquals(emptyList<Need>(), needsYou(overdue + ask, emptyList(), emptyList(), null, NOW))
-        val chat =
-            Row(
-                "chats",
-                "c",
-                WORK,
-                f = mapOf(
-                    "name" to JsonPrimitive("Kim"),
-                    "kind" to JsonPrimitive("dm"),
-                    "waiting" to JsonPrimitive(1),
-                    "last_at" to JsonPrimitive(NOW)
-                )
-            )
-        assertEquals(
-            listOf(
-                "Dm"
-            ),
-            needsYou(
-                listOf(ask),
-                emptyList(),
-                listOf(chat, chat.copy(f = chat.f + ("waiting" to JsonNull))),
-                null,
-                NOW
-            ).map {
-                it::class.simpleName
-            }
-        )
-    }
-
     @Test fun overdueFoldsAtThreeInTheTodayList() {
         val late = (1..3).map { item("o$it", at = ms(2026, 11, 5, 9)) }
         val today = item("a", at = ms(2026, 11, 7, 15))
         val three = overviewToday(split(late + today, null, NOW), emptyList(), NOW).entries
         assertEquals(3, three[0].keys.size)
-        assertEquals(1, three.size)
+        assertEquals(listOf("fold", "task"), three.map { it.kind })
         val two = overviewToday(
             split(late.take(2) + today + item("c", at = ms(2026, 11, 7, 16)), null, NOW),
             listOf(meeting(ms(2026, 11, 7, 11), ms(2026, 11, 7, 12))),
             NOW
         ).entries
-        assertEquals(listOf("late", "late", "task"), two.map { it.kind })
-    }
-
-    @Test fun aJustEndedMeetingIsOneRowWithItsOpenActions() {
-        val m =
-            Row(
-                "meetings",
-                "m",
-                WORK,
-                f = SYNCED_FIELDS.getValue("meetings").associateWith {
-                    JsonNull as kotlinx.serialization.json.JsonElement
-                } + ("title" to JsonPrimitive("Sync")) + ("starts_at" to JsonPrimitive(ms(2026, 11, 7, 8))) +
-                    ("ends_at" to JsonPrimitive(ms(2026, 11, 7, 9)))
-            )
-        val items =
-            listOf(
-                item("a", "open", null, WORK, "meeting_id" to "m"),
-                item("b", "open", null, WORK, "meeting_id" to "m"),
-                item("d", "open", null, WORK, "meeting_id" to "m"),
-                item("c", "done", null, WORK, "meeting_id" to "m")
-            )
-        val needs = needsYou(items, listOf(m), emptyList(), null, NOW)
-        val ended = needs.filterIsInstance<Need.JustEnded>()
-        assertEquals(1, needs.size)
-        assertEquals(listOf("a", "b", "d"), ended.single().actions.map { it.id })
-        assertTrue(needsYou(items.filter { it.id == "c" }, listOf(m), emptyList(), null, NOW).isEmpty())
-        assertEquals(listOf("Asks", "Meetings"), groupNeeds(listOf(Need.Wiki(1)) + ended).map { it.first })
+        assertEquals(listOf("late", "late", "meeting", "task", "task"), two.map { it.kind })
     }
 
     private fun titled(id: String, start: Long, title: String?) = Row(
@@ -608,7 +548,7 @@ class CodexLogicTest {
             ("ends_at" to JsonPrimitive(end))
     )
 
-    @Test fun upNextTaskIsTheNextTimedTaskAndLeadsUnlessAMeetingIsSoon() {
+    @Test fun todayTodoIsTodaysOpenTasksInTimeOrder() {
         val items =
             listOf(
                 item("a", at = ms(2026, 11, 7, 9)),
@@ -617,25 +557,16 @@ class CodexLogicTest {
             )
         val s = split(items, null, NOW)
         val t = overviewToday(s, emptyList(), NOW)
-        assertEquals("b", t.upNextTask!!.id)
-        assertTrue(t.taskFirst)
-        assertEquals(listOf("a"), t.todo.map { it.id })
+        assertEquals(listOf("a", "b"), t.todo.map { it.id })
         assertEquals("1 of 4 done", todayDone(split(items + item("d", "done"), null, NOW), NOW))
-        val soon = overviewToday(s, listOf(meeting(ms(2026, 11, 7, 11), ms(2026, 11, 7, 12))), NOW)
-        assertEquals("b", soon.upNextTask!!.id)
-        assertFalse(soon.taskFirst)
-        assertTrue(overviewToday(s, listOf(meeting(ms(2026, 11, 7, 13), ms(2026, 11, 7, 14))), NOW).taskFirst)
         assertEquals("2 of 5 done", doneCount(2, 3))
         assertNull(doneCount(0, 3))
     }
 
-    @Test fun upNextLeadsWithAnUndatedTaskWhenNoTimedTaskIsLeft() {
+    @Test fun todayTodoPutsUndatedTasksFirst() {
         val s = split(listOf(item("a", at = ms(2026, 11, 7, 9)), item("u1"), item("u2")), null, NOW)
         val t = overviewToday(s, emptyList(), NOW)
-        assertEquals("u1", t.upNextTask!!.id)
-        assertTrue(t.taskFirst)
-        assertEquals(listOf("u2", "a"), t.todo.map { it.id })
-        assertFalse(overviewToday(s, listOf(meeting(ms(2026, 11, 7, 11), ms(2026, 11, 7, 12))), NOW).taskFirst)
+        assertEquals(listOf("u1", "u2", "a"), t.todo.map { it.id })
         assertEquals(ms(2026, 11, 7, 9), nineToday(NOW))
     }
 
@@ -882,29 +813,6 @@ class CodexLogicTest {
         assertTrue(p.dirty)
         assertEquals(listOf(p), liveRows(listOf(p)))
         assertNull(newPage("  ", "Pages", 1, WORK, NOW))
-    }
-
-    @Test fun agentGroupsPutInputBeforeWorkingAndSkipStalledAndShown() {
-        val live =
-            listOf(
-                LiveChat("a", running = true),
-                LiveChat("b", pending = 1),
-                LiveChat("c", running = true, stalled = true),
-                LiveChat("d"),
-                LiveChat("e", failed = true),
-                LiveChat("f", running = true)
-            )
-        assertEquals(
-            listOf(
-                "Needs input" to listOf("b"),
-                "Working" to listOf("a")
-            ),
-            agentGroups(live, emptyMap(), "f").map { (g, c) ->
-                g.label to c.map {
-                    it.id
-                }
-            }
-        )
     }
 
     @Test fun deletesOnSwipePastTheThreshold() {

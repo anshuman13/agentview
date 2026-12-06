@@ -69,6 +69,7 @@ import no.pradhan.agentview.nativeapp.ui.PageHeader
 import no.pradhan.agentview.nativeapp.ui.PullToRefresh
 import no.pradhan.agentview.nativeapp.ui.SearchField
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
+import no.pradhan.agentview.nativeapp.ui.ShowAll
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.UNTITLED
 import no.pradhan.agentview.nativeapp.ui.av
@@ -129,12 +130,10 @@ fun SessionsScreen(hub: Hub, onOpen: () -> Unit, onUsage: () -> Unit) {
 private class SessionsFilters(
     private val text: MutableState<String>,
     private val statusState: MutableState<StatusFilter>,
-    private val idle: MutableState<Boolean>,
     private val repo: MutableState<String?>
 ) {
     var filter by text
     var status by statusState
-    var showIdle by idle
     var repoKey by repo
     val byStatus get() = status != StatusFilter.All
 }
@@ -143,7 +142,6 @@ private class SessionsFilters(
 private fun rememberSessionsFilters() = SessionsFilters(
     rememberSaveable { mutableStateOf("") },
     rememberSaveable { mutableStateOf(StatusFilter.All) },
-    rememberSaveable { mutableStateOf(false) },
     rememberSaveable { mutableStateOf<String?>(null) },
 )
 
@@ -260,6 +258,10 @@ private fun AllSessions(
     val pinned = remember(live, ws, filter) { pinnedRows(live, ws, filter) }
     val sections = remember(live, ws, filter) { sectionRows(live, ws, filter) }
     val waiting = remember(live, ws, filter) { waitingRows(live, ws, filter) }
+    val pins = remember(ws.pins, ws.saved) {
+        rowPins(ws, rows.saved).toSet() + ws.saved.filter { it.section != null }.map { it.sessionId }
+    }
+    val projects = remember(groups, pins, held, rows.saved) { projectGroups(groups, pins, rows.saved, held) }
     val waitingForServer = !connected && live.isEmpty() && ws.saved.isEmpty() && ws.repos.isEmpty()
     val done = remember(live, ws, segment) {
         val mine = groupByRepo(live, ws).filter { segmentOf(it.key) == segment }
@@ -310,7 +312,7 @@ private fun AllSessions(
                 when {
                     waitingForServer -> OfflineSessions(rows)
                     else -> {
-                        SessionsList(rows, filters, groups, pinned, sections, waiting, hits, held) {
+                        SessionsList(rows, filters, projects, pinned, sections, waiting, hits, onNewChat) {
                             if (filter.isBlank()) {
                                 AccountUsageRow(hub, onUsage)
                                 ResumeRow(rows)
@@ -354,35 +356,21 @@ private fun OfflineSessions(rows: ChatRows) {
 private fun SessionsList(
     rows: ChatRows,
     filters: SessionsFilters,
-    groups: List<RepoGroup>,
+    projects: List<Pair<RepoGroup, List<ChatItem>>>,
     pinned: List<ChatItem>,
     sections: List<Pair<String, List<ChatItem>>>,
     waiting: List<LiveChat>,
     hits: List<MessageHit>,
-    held: HeldOrder,
+    onNewChat: (RepoChoice) -> Unit,
     head: @Composable () -> Unit
 ) {
-    val ws = rows.ws
     val filter = filters.filter
     val segment by rows.hub.chatSegment.collectAsStateWithLifecycle()
-    val empty = emptyText(groups.isEmpty() && pinned.isEmpty() && waiting.isEmpty() && hits.isEmpty(), filter, segment)
-    val (busy, idle) = remember(groups) { groups.partition { it.open.isNotEmpty() || it.recent.isNotEmpty() } }
-    val recentRows = remember(
-        groups,
-        filter,
-        ws.pins,
-        ws.saved,
-        held
-    ) {
-        recentRows(
-            groups,
-            filter,
-            rowPins(ws, rows.saved).toSet() + ws.saved.filter { it.section != null }.map { it.sessionId },
-            saved = rows.saved,
-            held = held,
-            live = rows.live
-        )
-    }
+    val none = projects.isEmpty() && pinned.isEmpty() && waiting.isEmpty() && hits.isEmpty()
+    val empty = emptyText(none, filter, segment)
+    // Groups the user opened or closed against their default (open unless idle for 2 days).
+    var flipped by rememberSaveable { mutableStateOf(listOf<String>()) }
+    val now = System.currentTimeMillis()
     val bin by rows.hub.bin.collectAsStateWithLifecycle()
     var binOpen by remember { mutableStateOf(false) }
     var emptying by remember { mutableStateOf(false) }
@@ -417,35 +405,12 @@ private fun SessionsList(
             item(key = "sec-head-$name") { SectionHeader(name, items.size.toString(), caps = true) }
             lazyGroup(items, { "sec-$name-${it.key}" }) { rows.Row(it) }
         }
-        if (recentRows.isNotEmpty()) {
-            item(key = "recent-head") { SectionHeader(if (filter.isBlank()) "Recent" else "Chats", caps = true) }
-            lazyGroup(recentRows, { "rc-${it.key}" }) { rows.Row(it) }
-        }
-        val repoRows = if (filters.showIdle || filter.isNotBlank()) {
-            busy + idle.sortedBy { it.name.lowercase() }
-        } else {
-            busy
-        }
-        if ((repoRows.isNotEmpty() || idle.isNotEmpty())) {
-            item(
-                key = "repos-head"
-            ) { SectionHeader("Repos", (busy.size + idle.size).toString(), caps = true) }
-        }
-        lazyGroup(
-            repoRows,
-            { "g-${it.key}" },
-            lead = true
-        ) { g -> RepoRow(g, rows.seen, rows.live) { filters.repoKey = g.key } }
-        if (idle.isNotEmpty() && filter.isBlank()) {
-            item(key = "idle") {
-                Group {
-                    ListRow(
-                        if (filters.showIdle) "Show fewer repos" else "More repos",
-                        trailing = { Chevron(if (!filters.showIdle) "${idle.size}" else null) },
-                        onClick = { filters.showIdle = !filters.showIdle }
-                    )
-                }
-            }
+        for ((g, items) in projects) {
+            val open = searching || groupIdle(g.open.size, g.last, now) == (g.key in flipped)
+            val shown = if (!open) emptyList() else if (searching) items else items.take(GROUP_SHOWN)
+            projectGroup(rows, ProjectView(g, open, shown, items.size), {
+                flipped = if (g.key in flipped) flipped - g.key else flipped + g.key
+            }, { filters.repoKey = g.key }) { onNewChat(RepoChoice(g.key, g.name)) }
         }
         if (hits.isNotEmpty()) messageHits(rows, hits, filter)
         binRows(rows, bin, filter, binOpen, { binOpen = !binOpen }, { emptying = true }) { deleting = it }
@@ -474,6 +439,25 @@ private fun SessionsList(
             onDismiss = { deleting = null }
         )
     }
+}
+
+// One project (web RepoGroupView): its name with New chat, then while open its 5 newest chats and "Show all N",
+// which opens the project's page; while searching every match shows.
+private class ProjectView(val g: RepoGroup, val open: Boolean, val shown: List<ChatItem>, val total: Int)
+
+private fun LazyListScope.projectGroup(
+    rows: ChatRows,
+    p: ProjectView,
+    onToggle: () -> Unit,
+    onAll: () -> Unit,
+    onNew: () -> Unit
+) {
+    val g = p.g
+    item(key = "g-${g.key}") {
+        SectionHeader(g.name, null, p.open, onToggle, action = { IconBtn("add", "New chat in ${g.name}", onNew) })
+    }
+    lazyGroup(p.shown, { "g-${g.key}-${it.key}" }) { rows.Row(it.copy(repo = null)) }
+    if (p.open && p.shown.size < p.total) item(key = "g-${g.key}-all") { ShowAll(p.total, onAll) }
 }
 
 // The archived chats (web Bin.tsx), folded on every open of the page; while searching, only the matching ones behind

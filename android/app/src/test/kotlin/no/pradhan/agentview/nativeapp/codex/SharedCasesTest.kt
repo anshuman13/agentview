@@ -176,7 +176,6 @@ import no.pradhan.agentview.nativeapp.codex.meetings.seriesTitle
 import no.pradhan.agentview.nativeapp.codex.meetings.stepMatch
 import no.pradhan.agentview.nativeapp.codex.overview.SyncPaused
 import no.pradhan.agentview.nativeapp.codex.overview.afterNextMeeting
-import no.pradhan.agentview.nativeapp.codex.overview.needsYou
 import no.pradhan.agentview.nativeapp.codex.overview.nextFreeSlot
 import no.pradhan.agentview.nativeapp.codex.overview.statusFacts
 import no.pradhan.agentview.nativeapp.codex.sheets.composeDue
@@ -273,6 +272,7 @@ import no.pradhan.agentview.nativeapp.sessions.items
 import no.pradhan.agentview.nativeapp.sessions.queryWords
 import no.pradhan.agentview.nativeapp.sessions.rowAge
 import no.pradhan.agentview.nativeapp.sessions.since
+import no.pradhan.agentview.nativeapp.sessions.withNew
 import no.pradhan.agentview.nativeapp.ui.FilePath
 import no.pradhan.agentview.nativeapp.ui.agoShort
 import no.pradhan.agentview.nativeapp.ui.filePath
@@ -1895,6 +1895,19 @@ class SharedCasesTest {
         )
     }
 
+    // Sessions S7 rule 4: across refreshes a listed chat keeps its place; new chats go first once.
+    @Test fun sessionOrder() {
+        fun strings(e: JsonElement) = e.jsonArray.map { it.jsonPrimitive.content }
+        for (c in cases("session-order")) {
+            var held = strings(c.getValue("held"))
+            for (s in c.getValue("steps").jsonArray.map { it.jsonObject }) {
+                val now = strings(s.getValue("now"))
+                held = held.withNew(now)
+                assertEquals(c.str("name"), strings(s.getValue("expected")), heldOrder(held, now))
+            }
+        }
+    }
+
     @Test fun reopenPatch() {
         for (c in cases("reopen-patch")) {
             val expected = c.getValue("expected").jsonObject.mapValues { it.value.jsonPrimitive.content }
@@ -3085,49 +3098,6 @@ class SharedCasesTest {
                 e.nullable("repeat")?.jsonPrimitive?.content
             )
             assertEquals(c.str("name"), expected, actual)
-        }
-    }
-
-    @Test fun ignoredToday() {
-        for (c in cases("ignored-today")) {
-            val briefs = c.getValue("briefs").jsonArray.map { it.jsonObject }.map { b ->
-                Row(
-                    "briefs",
-                    b.str("id"),
-                    b.str("profile"),
-                    deleted = b.getValue("deleted").jsonPrimitive.long == 1L,
-                    f = mapOf("kind" to b.getValue("kind"), "rows" to b.getValue("rows"))
-                )
-            }
-            val expected = c.getValue(
-                "expected"
-            ).jsonArray.map { it.jsonObject }.map { listOf(it.str("url"), it.str("from"), it.str("gist")) }
-            val profile = c.str("profile").takeIf { it != "all" }
-            assertEquals(
-                c.str("name"),
-                expected,
-                ignoredToday(
-                    briefs,
-                    profile,
-                    c.getValue("now").jsonPrimitive.long
-                ).map { listOf(it.url, it.from, it.gist) }
-            )
-        }
-    }
-
-    @Test fun askParts() {
-        for (c in cases("ask-parts")) {
-            val steps = c.getValue(
-                "steps"
-            ).jsonArray.map {
-                it.jsonObject.let { o ->
-                    Check(
-                        o.getValue("done").jsonPrimitive.boolean,
-                        o.str("label")
-                    )
-                }
-            }
-            assertEquals(c.str("name"), AskParts(c.str("quote"), steps), askParts(c.str("text")))
         }
     }
 

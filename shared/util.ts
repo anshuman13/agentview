@@ -9,6 +9,12 @@ export function heldOrder(held: readonly string[] | null, keys: readonly string[
     ...keys.filter((k) => slot.has(k)).sort((a, b) => (slot.get(a) ?? 0) - (slot.get(b) ?? 0)),
   ];
 }
+// The held order with keys that appeared since put first, once; the same array when nothing is new.
+export function withNew(held: string[], keys: readonly string[]) {
+  const known = new Set(held);
+  const added = keys.filter((k) => !known.has(k));
+  return added.length ? [...added, ...held] : held;
+}
 export const blockId = (itemId: string) => `block:${itemId}`;
 export const isBlock = (meetingId: string) => meetingId.startsWith('block:');
 const pad = (n: number) => String(n).padStart(2, '0');

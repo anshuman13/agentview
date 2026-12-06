@@ -38,11 +38,6 @@ export function morningLines(rows: MorningRow[]) {
   });
 }
 
-// The Morning brief section starts open before 12:00 local and folded from 12:00; the user's stored choice for today wins.
-export function morningOpen(now: Date, choice: boolean | null | undefined) {
-  return choice ?? now.getHours() < 12;
-}
-
 export function parseMorningRows(json: string | null | undefined): MorningRow[] {
   try {
     const list = JSON.parse(json || '[]');

@@ -48,7 +48,6 @@ import no.pradhan.agentview.nativeapp.net.LiveRun
 import no.pradhan.agentview.nativeapp.net.SavedSession
 import no.pradhan.agentview.nativeapp.net.asked
 import no.pradhan.agentview.nativeapp.ui.AvIcon
-import no.pradhan.agentview.nativeapp.ui.Chevron
 import no.pradhan.agentview.nativeapp.ui.ConfirmDialog
 import no.pradhan.agentview.nativeapp.ui.CopyText
 import no.pradhan.agentview.nativeapp.ui.IconBtn
@@ -58,7 +57,6 @@ import no.pradhan.agentview.nativeapp.ui.MenuSeparator
 import no.pradhan.agentview.nativeapp.ui.Mono
 import no.pradhan.agentview.nativeapp.ui.SearchField
 import no.pradhan.agentview.nativeapp.ui.Sheet
-import no.pradhan.agentview.nativeapp.ui.StateCount
 import no.pradhan.agentview.nativeapp.ui.StateIcon
 import no.pradhan.agentview.nativeapp.ui.SwipeLabel
 import no.pradhan.agentview.nativeapp.ui.SwipeRow
@@ -379,22 +377,6 @@ class RowActions(
     val onSection: () -> Unit = {},
     val onUnsection: (() -> Unit)? = null
 )
-
-@Composable
-fun RepoRow(g: RepoGroup, seen: Map<String, Long>, live: List<LiveChat>, onClick: () -> Unit) {
-    val glance = groupGlance(g, seen, live)
-    val busy = glance.running + glance.needs
-    ListRow(
-        boldIf(true, g.name),
-        lines = 1,
-        leading = { AvIcon("folder", tint = av.fgMuted) },
-        onClick = onClick,
-        trailing = {
-            StateCount(busy, "$busy working or waiting")
-            Chevron()
-        }
-    )
-}
 
 internal fun boldIf(on: Boolean, title: String): CharSequence = if (on) {
     buildAnnotatedString {

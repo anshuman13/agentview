@@ -11,7 +11,6 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -20,9 +19,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import no.pradhan.agentview.nativeapp.WaitingStore
@@ -55,8 +52,6 @@ import no.pradhan.agentview.nativeapp.chat.transcript.TranscriptFeed
 import no.pradhan.agentview.nativeapp.codex.CodexStore
 import no.pradhan.agentview.nativeapp.codex.WORK
 import no.pradhan.agentview.nativeapp.codex.meetings.parseResolved
-import no.pradhan.agentview.nativeapp.codex.overview.NeedsView
-import no.pradhan.agentview.nativeapp.codex.overview.needsView
 import no.pradhan.agentview.nativeapp.net.Api
 import no.pradhan.agentview.nativeapp.net.BinnedSession
 import no.pradhan.agentview.nativeapp.net.ChatTitles
@@ -102,7 +97,6 @@ const val BUILD_RETRY_MS = 3_000L
 const val DEFAULT_CODE_FONT = 13
 private const val CHAT_KEY = "chat"
 private const val FLUSH_RETRY_MS = 15_000L
-private const val MINUTE_TICK_MS = 60_000L
 private const val LIVE_WAIT_MS = 10_000L
 private const val SWITCH_WAIT_MS = 15_000L
 private const val STALE_STREAM_MS = 25_000L
@@ -219,7 +213,6 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
     val counts = MutableStateFlow(AppCounts())
 
     // The Needs you list of the Codex filter, worked out once off the main thread for the badge and the screens.
-    val needed = MutableStateFlow(NeedsView(emptyList(), emptyList()))
 
     val loadingEarlier = MutableStateFlow(false)
 
@@ -361,32 +354,6 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
 
     init {
         viewModelScope.launch(Dispatchers.Default) {
-            val minute = foregroundNow.flatMapLatest { up ->
-                if (up) {
-                    flow {
-                        while (true) {
-                            emit(
-                                Unit
-                            )
-                            delay(MINUTE_TICK_MS)
-                        }
-                    }
-                } else {
-                    emptyFlow()
-                }
-            }.onStart { emit(Unit) }
-            val rows = combine(
-                codex.state,
-                minute,
-                codexFilter
-            ) { s, _, filter ->
-                needsView(
-                    s,
-                    filter.takeIf { it != "all" },
-                    System.currentTimeMillis()
-                ).also { needed.value = it }.let { it.list.size to it.queue.size }
-            }.distinctUntilChanged()
-            val needs = rows.map { it.first }.distinctUntilChanged()
             launch {
                 val chats = store.state.map {
                     Triple(
@@ -398,22 +365,20 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
                 combine(
                     chats,
                     workspace.map { it.seen }.distinctUntilChanged(),
-                    mcpGroups,
-                    rows
-                ) { (live, shownId, mcp), seen, groups, (needsRows, replyRows) ->
-                    appCounts(live.map { countChat(it, seen) }, shownId, 0, mcp, groups, needsRows, replyRows)
+                    mcpGroups
+                ) { (live, shownId, mcp), seen, groups ->
+                    appCounts(live.map { countChat(it, seen) }, shownId, 0, mcp, groups, 0, 0)
                 }.collect { counts.value = it }
             }
             combine(
                 store.state.map { waitingSnapshot(it.live) }.distinctUntilChanged(),
                 liveLoaded,
-                notifyOn,
-                needs
-            ) { snap, loaded, on, badge ->
+                notifyOn
+            ) { snap, loaded, on ->
                 Triple(
                     snap,
                     loaded,
-                    if (on) badge else -1
+                    if (on) 0 else -1
                 )
             }.collect { (snap, loaded, badge) ->
                 if (!loaded) return@collect

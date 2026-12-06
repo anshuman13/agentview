@@ -65,13 +65,16 @@ import no.pradhan.agentview.nativeapp.codex.board.rememberCardInfo
 import no.pradhan.agentview.nativeapp.codex.meetings.meetings
 import no.pradhan.agentview.nativeapp.codex.overview.AskBar
 import no.pradhan.agentview.nativeapp.codex.overview.OverviewPage
+import no.pradhan.agentview.nativeapp.codex.overview.StatusLine
+import no.pradhan.agentview.nativeapp.codex.overview.TASKS_SEEN
 import no.pradhan.agentview.nativeapp.codex.sheets.AddSheet
 import no.pradhan.agentview.nativeapp.codex.sheets.EditorSheet
-import no.pradhan.agentview.nativeapp.codex.sheets.NeedsSheet
 import no.pradhan.agentview.nativeapp.codex.tasks.meetingTitles
 import no.pradhan.agentview.nativeapp.codex.tasks.setTasksBoard
+import no.pradhan.agentview.nativeapp.codex.tasks.setTasksWeek
 import no.pradhan.agentview.nativeapp.codex.tasks.split
 import no.pradhan.agentview.nativeapp.codex.tasks.tasksBoard
+import no.pradhan.agentview.nativeapp.codex.tasks.tasksWeek
 import no.pradhan.agentview.nativeapp.codex.wiki.ReviewOps
 import no.pradhan.agentview.nativeapp.net.KeyValue
 import no.pradhan.agentview.nativeapp.net.PrefsKeyValue
@@ -119,12 +122,11 @@ private fun greeting(now: Long) = when (
 // Overview has none: its Ask bar adds tasks, and a + there covered a row's menu.
 private fun fabShown(page: CodexPage) = page == Tasks || page is Tag
 
-private class CodexNav(private val pageS: MutableState<CodexPage>, private val routeS: MutableState<String>, private val editS: MutableState<String?>, private val addingS: MutableState<Boolean>, private val needsS: MutableState<Boolean>, private val chipS: MutableState<String>, private val decisionsS: MutableState<Boolean>, private val searchingS: MutableState<Boolean>, private val queryS: MutableState<String>, private val pickS: MutableState<Set<String>?>, private val kv: KeyValue, private val boardS: MutableState<Boolean>) {
+private class CodexNav(private val pageS: MutableState<CodexPage>, private val routeS: MutableState<String>, private val editS: MutableState<String?>, private val addingS: MutableState<Boolean>, private val chipS: MutableState<String>, private val decisionsS: MutableState<Boolean>, private val searchingS: MutableState<Boolean>, private val queryS: MutableState<String>, private val pickS: MutableState<Set<String>?>, private val kv: KeyValue, private val boardS: MutableState<Boolean>) {
     var page by pageS
     var routeText by routeS
     var editKey by editS
     var adding by addingS
-    var needsOpen by needsS
     var decisions by decisionsS
     var searching by searchingS
     var query by queryS
@@ -133,6 +135,9 @@ private class CodexNav(private val pageS: MutableState<CodexPage>, private val r
 
     // The Board page's Display sheet, opened from the header.
     var boardDisplay by mutableStateOf(false)
+
+    // Home's Plan your day, started from the header More menu.
+    var planning by mutableStateOf(false)
     val route get() = routesOf(routeText).lastOrNull()
     val extra get() = route ?: (page as? Extra)?.root
     val sub get() = route != null || page is Tag
@@ -149,6 +154,14 @@ private class CodexNav(private val pageS: MutableState<CodexPage>, private val r
     fun setBoard(on: Boolean) {
         boardS.value = on
         setTasksBoard(kv, on)
+    }
+
+    // The Tasks week strip, off until Week is picked in the More menu.
+    var week by mutableStateOf(tasksWeek(kv))
+        private set
+    fun toggleWeek() {
+        week = !week
+        setTasksWeek(kv, week)
     }
     fun back() {
         if (picked != null) {
@@ -169,7 +182,6 @@ private fun rememberCodexNav(kv: KeyValue) = CodexNav(
     rememberSaveable(stateSaver = CodexPageSaver) { mutableStateOf(Overview) },
     rememberSaveable { mutableStateOf("") },
     rememberSaveable { mutableStateOf<String?>(null) },
-    rememberSaveable { mutableStateOf(false) },
     rememberSaveable { mutableStateOf(false) },
     rememberSaveable { mutableStateOf("") },
     rememberSaveable { mutableStateOf(false) },
@@ -389,6 +401,13 @@ private fun pageMenu(hub: Hub, nav: CodexNav, profile: String?, now: Long): (@Co
             val toggle = { nav.decisions = !nav.decisions }
             ExtraMenu(page.key, hub, profile, now, nav.decisions, toggle, nav::push, close)
         }
+    } else if (nav.route == null && page == Overview) {
+        { close ->
+            MenuItem("Plan your day", "calendar", {
+                close()
+                nav.planning = true
+            })
+        }
     } else if (nav.route == null && page == Tasks && !nav.searching) {
         { close ->
             if (nav.board) {
@@ -401,6 +420,12 @@ private fun pageMenu(hub: Hub, nav: CodexNav, profile: String?, now: Long): (@Co
                     close()
                     nav.setBoard(true)
                 })
+            }
+            if (!nav.board) {
+                MenuItem("Week", "calendar", {
+                    close()
+                    nav.toggleWeek()
+                }, checked = nav.week)
             }
         }
     } else {
@@ -430,7 +455,7 @@ private fun ListsDrawer(page: CodexPage, go: (CodexPage) -> Unit) {
             color = av.fg,
             modifier = Modifier.padding(horizontal = Tokens.sp4 + Tokens.listPad, vertical = Tokens.sp4)
         )
-        DRAWER_ROWS.filter { it.first != Search }.forEach { (id, label, icon) ->
+        DRAWER_ROWS.filter { it.first != Search && it.first != Extra("jobs") }.forEach { (id, label, icon) ->
             if (id == Board) {
                 Text(
                     "Planning",
@@ -470,10 +495,6 @@ private fun CodexBody(
     val page = nav.page
     val extra = nav.extra
     val meeting = { r: Row -> nav.push("meeting:${r.key}") }
-    val openNeeds = {
-        hub.track("sheet:needsYou")
-        nav.needsOpen = true
-    }
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var searchScope by rememberSaveable { mutableStateOf("all") }
     var searchRecent by remember { mutableStateOf(hub.searchRecent()) }
@@ -490,6 +511,10 @@ private fun CodexBody(
         kept.remove(it)
     }
     extra?.let { kept += it }
+    // Opening Tasks marks the thread tasks seen, so the status line stops counting them as new.
+    LaunchedEffect(page) {
+        if (page == Tasks) hub.prefs.edit().putLong(TASKS_SEEN, System.currentTimeMillis()).apply()
+    }
     when {
         !st.loaded -> Loading("Loading Codex…")
         extra == "search" -> SearchPage(st, profile, searchQuery, {
@@ -514,21 +539,27 @@ private fun CodexBody(
                 nav::toggleChip,
                 nav::push,
                 nav::pop,
-                {
-                    nav.pop()
-                    openNeeds()
-                },
                 nav::openRow
             )
         }
-        page == Overview -> OverviewPage(hub, st, profile, now, actions, ops.replies, nav::openRow, openNeeds, {
-            tasksAt = it
-            nav.page = Tasks
-        }, { nav.adding = true }, meeting, {
-            nav.push(
-                "job:${it.key}"
+        page == Overview -> Column(Modifier.fillMaxSize()) {
+            StatusLine(hub, st, now, { nav.go(Tasks) }, nav::push)
+            OverviewPage(
+                hub,
+                st,
+                profile,
+                now,
+                actions,
+                nav.planning,
+                { nav.planning = false },
+                nav::openRow,
+                {
+                    tasksAt = it
+                    nav.page = Tasks
+                },
+                meeting
             )
-        }) { nav.push("meeting:${it.key}#notes") }
+        }
         page == Tasks -> TasksPage(st, profile, now, actions, nav.searching, nav.query, searchRecent, setRecent, {
             nav.query = it
         }, nav::openRow, {
@@ -537,7 +568,7 @@ private fun CodexBody(
             setRecent(
                 foundTask(searchRecent, nav.query, it.key)
             )
-        }, nav.board, nav::setBoard) {
+        }, nav.board, nav.week, nav::setBoard) {
             searchQuery = it
             searchScope = "all"
             nav.push("search")
@@ -627,39 +658,6 @@ private fun CodexSheetsHost(
         }) { added ->
             scope.launch { show("Task · $added", null, SNACK_MS) }
         }
-    }
-    if (nav.needsOpen) {
-        val view by hub.needed.collectAsStateWithLifecycle()
-        NeedsSheet(
-            view.list, view.queue,
-            ignoredToday(
-                st.briefs,
-                profile,
-                now
-            ),
-            now, actions, ops.replies, hub, {
-                nav.needsOpen = false
-                nav.editKey = it.key
-            }, askAbout, {
-                nav.needsOpen = false
-                nav.push(
-                    "review"
-                )
-            }, {
-                nav.needsOpen = false
-                nav.push(
-                    "person:$it"
-                )
-            }, {
-                nav.needsOpen = false
-                nav.push(
-                    "meeting:${it.key}"
-                )
-            }, {
-                nav.needsOpen = false
-                nav.push("job:${it.key}")
-            }
-        ) { nav.needsOpen = false }
     }
 }
 

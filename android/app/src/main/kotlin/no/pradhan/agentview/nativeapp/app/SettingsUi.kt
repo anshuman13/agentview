@@ -31,7 +31,6 @@ import no.pradhan.agentview.nativeapp.app.hub.setTheme
 import no.pradhan.agentview.nativeapp.app.hub.setTranscriptView
 import no.pradhan.agentview.nativeapp.app.hub.setTranscriptWidth
 import no.pradhan.agentview.nativeapp.chat.transcript.TRANSCRIPT_VIEWS
-import no.pradhan.agentview.nativeapp.codex.syncLine
 import no.pradhan.agentview.nativeapp.ui.CODE_FONT_SIZES
 import no.pradhan.agentview.nativeapp.ui.Chevron
 import no.pradhan.agentview.nativeapp.ui.ChoiceRow
@@ -48,7 +47,6 @@ import no.pradhan.agentview.nativeapp.ui.Sheet
 import no.pradhan.agentview.nativeapp.ui.Toggle
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.rememberNow
 import no.pradhan.agentview.nativeapp.workspace.PageBody
 
 private val SETTINGS_GROUPS = listOf("Appearance", "Models", "Phone", "Privacy", "About")
@@ -250,7 +248,6 @@ fun SettingsScreen(hub: Hub, onBack: () -> Unit, onOrigin: () -> Unit) {
                 }
                 if (group == "About") {
                     SettingsRow("Installed version", value = version)
-                    CodexSyncRow(hub)
                     if (analytics || anyHidden) SettingsRow("Feature use", onClick = { dialog = "use" })
                 }
             }
@@ -277,11 +274,4 @@ fun SettingsScreen(hub: Hub, onBack: () -> Unit, onOrigin: () -> Unit) {
             }
         }
     }
-}
-
-@Composable
-private fun CodexSyncRow(hub: Hub) {
-    val st by hub.codex.state.collectAsStateWithLifecycle()
-    val now by rememberNow(true)
-    ListRow("Codex", syncLine(st, now))
 }

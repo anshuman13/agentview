@@ -335,6 +335,7 @@ fun TimelineRow(
     title: String,
     modifier: Modifier = Modifier,
     meta: String? = null,
+    icon: String? = null,
     last: Boolean = false,
     selected: Boolean = false,
     onClick: (() -> Unit)? = null
@@ -356,17 +357,31 @@ fun TimelineRow(
             color = c.fgMuted,
             maxLines = 1
         )
-        Column(Modifier.width(Tokens.sp8).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(
-                Modifier.padding(top = Tokens.sp6 + Tokens.sp4).size(Tokens.sp4).clip(CircleShape).background(c.fgMuted)
-            )
-            if (!last) Box(Modifier.weight(1f).width(Tokens.hairline).background(c.border))
-        }
+        TimelineRail(icon, last)
         Column(Modifier.weight(1f).padding(vertical = Tokens.sp6)) {
             Text(title, style = Type.body, color = c.fg, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (meta != null) {
                 Text(meta, style = Type.meta, color = c.metaFg, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
+    }
+}
+
+// The rail of a TimelineRow: a kind icon or a dot, then the line down to the next row.
+@Composable
+private fun TimelineRail(icon: String?, last: Boolean) {
+    val c = av
+    Column(
+        Modifier.width(if (icon != null) Tokens.iconSm else Tokens.sp8).fillMaxHeight(),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        if (icon != null) {
+            AvIcon(icon, null, Tokens.iconSm, Modifier.padding(top = Tokens.sp6), tint = c.fgMuted)
+        } else {
+            Box(
+                Modifier.padding(top = Tokens.sp6 + Tokens.sp4).size(Tokens.sp4).clip(CircleShape).background(c.fgMuted)
+            )
+        }
+        if (!last) Box(Modifier.weight(1f).width(Tokens.hairline).background(c.border))
     }
 }

@@ -78,15 +78,6 @@ fun canMarkNotDone(row: Row) =
 
 fun tidyInput(title: String, text: String) = listOf(title, text).filter { it.isNotBlank() }.joinToString("\n")
 
-// Tasks page: rows to review (queued replies left out), split at a day old.
-class ReviewSplit(val all: List<Row>, val fresh: List<Row>, val older: List<Row>)
-
-fun reviewSplit(review: List<Row>, now: Long): ReviewSplit {
-    val all = review.filter { !queued(it) }
-    val (fresh, older) = all.partition { now - it.statusTime < DAY_MS }
-    return ReviewSplit(all, fresh, older)
-}
-
 // Tapping a row in select mode adds it to the picked keys or takes it out.
 fun togglePick(
     picked: Set<String>?,
