@@ -224,6 +224,11 @@ fun <T> LazyListScope.lazyGroup(rows: List<T>, key: (T) -> Any, lead: Boolean = 
     }
 }
 
+// The "Show all N" button under a folded list.
+@Composable
+fun ShowAll(n: Int, onClick: () -> Unit, modifier: Modifier = Modifier.padding(start = Tokens.listPad)) =
+    Button("Show all $n", onClick, modifier, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
+
 @Composable
 fun Hairline(lead: Boolean = false) = HorizontalDivider(
     Modifier.padding(start = Tokens.listPad + if (lead) Tokens.leadWidth + Tokens.sp8 else 0.dp),

@@ -51,6 +51,7 @@ import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.SerifTitle
+import no.pradhan.agentview.nativeapp.ui.ShowAll
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
@@ -267,16 +268,6 @@ private fun <T> LazyListScope.foldedRows(rows: List<T>, all: Boolean, onAll: () 
     }
     if (!all && rows.size > 5) ShowAll(rows.size, onAll)
 }
-
-@Composable
-internal fun ShowAll(n: Int, onClick: () -> Unit) =
-    Button(
-        "Show all $n",
-        onClick,
-        Modifier.padding(start = Tokens.listPad),
-        variant = ButtonVariant.Plain,
-        size = ButtonSize.Sm
-    )
 
 internal fun LazyListScope.seriesRows(prior: List<Row>, repeats: Repeats?, decisions: List<Pair<Row, String>>, undone: List<Pair<Row, Row>>, onMeeting: (Row) -> Unit) {
     val last = prior[0]

@@ -27,6 +27,7 @@ import no.pradhan.agentview.nativeapp.ui.Menu
 import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.Sheet
+import no.pradhan.agentview.nativeapp.ui.ShowAll
 import no.pradhan.agentview.nativeapp.ui.TextField
 import no.pradhan.agentview.nativeapp.ui.Tokens
 
@@ -186,12 +187,6 @@ fun GroupList(foldKey: String, group: DigestGroup, capOpen: Boolean = false, pla
         }
     }
     if (!all && rows.size < group.rows.size) {
-        Button(
-            "Show all ${group.rows.size}",
-            { all = true },
-            Modifier.padding(start = Tokens.listPad),
-            variant = ButtonVariant.Plain,
-            size = ButtonSize.Sm
-        )
+        ShowAll(group.rows.size, { all = true })
     }
 }

@@ -82,6 +82,7 @@ import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.MoreButton
 import no.pradhan.agentview.nativeapp.ui.PageHeader
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
+import no.pradhan.agentview.nativeapp.ui.ShowAll
 import no.pradhan.agentview.nativeapp.ui.SlotText
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.TextField
@@ -320,17 +321,7 @@ fun TravelScreen(hub: Hub, onBack: () -> Unit) {
                                     card = card
                                 )
                                 if (!all && active.size > FOLD) {
-                                    Button(
-                                        "Show all ${active.size}",
-                                        {
-                                            all = true
-                                        },
-                                        Modifier.padding(
-                                            horizontal = Tokens.listPad
-                                        ),
-                                        variant = ButtonVariant.Plain,
-                                        size = ButtonSize.Sm
-                                    )
+                                    ShowAll(active.size, { all = true }, Modifier.padding(horizontal = Tokens.listPad))
                                 }
                             }
                             if (archived.isNotEmpty()) {
@@ -476,9 +467,7 @@ private fun TripView(
                 }
             }
             if (!all && sorted.size > FOLD) {
-                Button("Show all ${sorted.size}", {
-                    all = true
-                }, Modifier.padding(horizontal = Tokens.listPad), variant = ButtonVariant.Plain, size = ButtonSize.Sm)
+                ShowAll(sorted.size, { all = true }, Modifier.padding(horizontal = Tokens.listPad))
             }
             if (receipts.isNotEmpty()) {
                 Text(

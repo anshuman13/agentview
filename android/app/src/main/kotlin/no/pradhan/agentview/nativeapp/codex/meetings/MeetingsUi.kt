@@ -60,6 +60,7 @@ import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.MoreButton
 import no.pradhan.agentview.nativeapp.ui.SearchField
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
+import no.pradhan.agentview.nativeapp.ui.ShowAll
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.rememberSettled
@@ -247,7 +248,7 @@ fun MeetingsListPage(
                         now,
                         onOpen
                     ) { hub.resolveQuestion(it, st.meetings, now) }
-                    if (!allQuestions && questions.size > 3) ShowAll(questions.size) { allQuestions = true }
+                    if (!allQuestions && questions.size > 3) ShowAll(questions.size, { allQuestions = true })
                 }
             }
             comingSections(coming, now, showProfile, onNotes, onOpen)

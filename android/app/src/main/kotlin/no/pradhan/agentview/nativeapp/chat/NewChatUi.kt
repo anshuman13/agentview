@@ -30,6 +30,7 @@ import no.pradhan.agentview.nativeapp.ui.Hairline
 import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.Sheet
+import no.pradhan.agentview.nativeapp.ui.ShowAll
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.UNTITLED
 import no.pradhan.agentview.nativeapp.ui.select
@@ -119,13 +120,7 @@ fun NewChatSheet(
                 }
             }
             if (rows.size < repos.size) {
-                Button(
-                    "Show all ${repos.size}",
-                    { allRepos = true },
-                    Modifier.padding(start = Tokens.listPad),
-                    variant = ButtonVariant.Plain,
-                    size = ButtonSize.Sm
-                )
+                ShowAll(repos.size, { allRepos = true })
             }
         }
         val recent = remember(ws.saved, live, repo) { recentInRepo(ws.saved, live.map { it.sessionId }, repo) }

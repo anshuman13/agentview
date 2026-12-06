@@ -1,6 +1,5 @@
 package no.pradhan.agentview.nativeapp.codex.autopilot
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -29,6 +28,7 @@ import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.MoreButton
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.Sheet
+import no.pradhan.agentview.nativeapp.ui.ShowAll
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.TextField
 import no.pradhan.agentview.nativeapp.ui.Tokens
@@ -65,14 +65,7 @@ fun ReviewCard(hub: Hub, run: ChatRun) {
             diff != null -> {
                 DiffFiles(if (all) diff.files else diff.files.take(SHOWN_FILES), diff.diff, openFile) { openFile = it }
                 if (!all && diff.files.size > SHOWN_FILES) {
-                    Box(Modifier.padding(horizontal = Tokens.listPad)) {
-                        Button(
-                            "Show all ${diff.files.size}",
-                            { all = true },
-                            variant = ButtonVariant.Plain,
-                            size = ButtonSize.Sm
-                        )
-                    }
+                    ShowAll(diff.files.size, { all = true })
                 }
             }
             load.error.isNotEmpty() -> ListRow(

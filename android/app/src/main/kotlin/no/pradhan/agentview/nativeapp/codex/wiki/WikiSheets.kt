@@ -33,6 +33,7 @@ import no.pradhan.agentview.nativeapp.ui.Hairline
 import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.Sheet
+import no.pradhan.agentview.nativeapp.ui.ShowAll
 import no.pradhan.agentview.nativeapp.ui.TextField
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.agoShort
@@ -133,9 +134,7 @@ internal fun NotesSheet(
             }
         }
         if (!all && notes.size > NOTES_SHOWN) {
-            Button("Show all ${notes.size}", {
-                all = true
-            }, Modifier.padding(start = Tokens.listPad), variant = ButtonVariant.Plain, size = ButtonSize.Sm)
+            ShowAll(notes.size, { all = true })
         }
     }
     if (adding) {

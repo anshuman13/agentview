@@ -57,6 +57,7 @@ import no.pradhan.agentview.nativeapp.ui.MoreButton
 import no.pradhan.agentview.nativeapp.ui.SearchField
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.Sheet
+import no.pradhan.agentview.nativeapp.ui.ShowAll
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Toggle
 import no.pradhan.agentview.nativeapp.ui.Tokens
@@ -238,9 +239,7 @@ private fun LazyListScope.jobTasksSection(job: Row, tasks: List<Row>, now: Long,
             }
         }
         if (!allTasks && tasks.size > TASKS_SHOWN) {
-            Button("Show all ${tasks.size}", {
-                allTasks = true
-            }, Modifier.padding(start = Tokens.listPad), variant = ButtonVariant.Plain, size = ButtonSize.Sm)
+            ShowAll(tasks.size, { allTasks = true })
         }
     }
 }

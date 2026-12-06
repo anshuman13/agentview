@@ -47,6 +47,7 @@ import no.pradhan.agentview.nativeapp.ui.MenuSeparator
 import no.pradhan.agentview.nativeapp.ui.MoreButton
 import no.pradhan.agentview.nativeapp.ui.SearchField
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
+import no.pradhan.agentview.nativeapp.ui.ShowAll
 import no.pradhan.agentview.nativeapp.ui.TextDialog
 import no.pradhan.agentview.nativeapp.ui.TextField
 import no.pradhan.agentview.nativeapp.ui.Tokens
@@ -695,14 +696,17 @@ internal fun SearchPage(
             val left = g.hits.size - rows.size
             if (left > 0) {
                 item {
-                    val label = if (scope == "all") "Show all ${g.hits.size}" else "Show more ($left)"
-                    Button(
-                        label,
-                        { if (scope == "all") onScope(g.key) else shown += SCOPE_PAGE },
-                        Modifier.padding(start = Tokens.listPad),
-                        variant = ButtonVariant.Plain,
-                        size = ButtonSize.Sm
-                    )
+                    if (scope == "all") {
+                        ShowAll(g.hits.size, { onScope(g.key) })
+                    } else {
+                        Button(
+                            "Show more ($left)",
+                            { shown += SCOPE_PAGE },
+                            Modifier.padding(start = Tokens.listPad),
+                            variant = ButtonVariant.Plain,
+                            size = ButtonSize.Sm
+                        )
+                    }
                 }
             }
         }

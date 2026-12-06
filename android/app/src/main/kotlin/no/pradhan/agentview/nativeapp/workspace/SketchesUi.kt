@@ -55,7 +55,6 @@ import no.pradhan.agentview.nativeapp.net.READ_ONLY_SENT
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.Card
 import no.pradhan.agentview.nativeapp.ui.CardGrid
 import no.pradhan.agentview.nativeapp.ui.Chip
@@ -67,6 +66,7 @@ import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.MoreButton
 import no.pradhan.agentview.nativeapp.ui.SearchField
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
+import no.pradhan.agentview.nativeapp.ui.ShowAll
 import no.pradhan.agentview.nativeapp.ui.TextDialog
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.agoShort
@@ -223,13 +223,7 @@ private fun SketchList(
                         )
                     }
                     if (!all && query.isBlank() && shown.size > FOLD) {
-                        Button(
-                            "Show all ${shown.size}",
-                            showAll,
-                            Modifier.padding(horizontal = Tokens.listPad),
-                            variant = ButtonVariant.Plain,
-                            size = ButtonSize.Sm
-                        )
+                        ShowAll(shown.size, showAll, Modifier.padding(horizontal = Tokens.listPad))
                     }
                     Spacer(Modifier.padding(bottom = Tokens.sp16))
                 }

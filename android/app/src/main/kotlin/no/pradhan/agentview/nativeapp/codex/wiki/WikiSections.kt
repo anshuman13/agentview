@@ -36,6 +36,7 @@ import no.pradhan.agentview.nativeapp.ui.MenuSeparator
 import no.pradhan.agentview.nativeapp.ui.MoreButton
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.SerifTitle
+import no.pradhan.agentview.nativeapp.ui.ShowAll
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
@@ -170,13 +171,7 @@ internal fun LazyListScope.needsLookSection(
         }
         if (!look.allStale && stale.size > 3) {
             item {
-                Button(
-                    "Show all ${stale.size}",
-                    onAllStale,
-                    Modifier.padding(start = Tokens.listPad),
-                    variant = ButtonVariant.Plain,
-                    size = ButtonSize.Sm
-                )
+                ShowAll(stale.size, onAllStale)
             }
         }
     }
@@ -191,13 +186,7 @@ internal fun LazyListScope.needsLookSection(
         }
         if (!look.allDrift && drift.size > 3) {
             item {
-                Button(
-                    "Show all ${drift.size}",
-                    onAllDrift,
-                    Modifier.padding(start = Tokens.listPad),
-                    variant = ButtonVariant.Plain,
-                    size = ButtonSize.Sm
-                )
+                ShowAll(drift.size, onAllDrift)
             }
         }
     }

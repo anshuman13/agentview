@@ -35,6 +35,7 @@ import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.MoreButton
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.SerifTitle
+import no.pradhan.agentview.nativeapp.ui.ShowAll
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
@@ -136,13 +137,7 @@ fun SeriesPage(hub: Hub, st: CodexState, key: String, now: Long, actions: TaskAc
                     }
                 }
                 if (!allOpen && open.size > 5) {
-                    Button(
-                        "Show all ${open.size}",
-                        { allOpen = true },
-                        Modifier.padding(start = Tokens.listPad),
-                        variant = ButtonVariant.Plain,
-                        size = ButtonSize.Sm
-                    )
+                    ShowAll(open.size, { allOpen = true })
                 }
             }
         }
@@ -166,13 +161,7 @@ fun SeriesPage(hub: Hub, st: CodexState, key: String, now: Long, actions: TaskAc
                 }
             }
             if (!allOcc && members.size > 5) {
-                Button(
-                    "Show all ${members.size}",
-                    { allOcc = true },
-                    Modifier.padding(start = Tokens.listPad),
-                    variant = ButtonVariant.Plain,
-                    size = ButtonSize.Sm
-                )
+                ShowAll(members.size, { allOcc = true })
             }
             Spacer(Modifier.padding(bottom = Tokens.sp16))
         }

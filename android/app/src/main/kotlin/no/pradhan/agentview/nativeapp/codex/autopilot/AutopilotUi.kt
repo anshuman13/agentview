@@ -35,6 +35,7 @@ import no.pradhan.agentview.nativeapp.ui.Hairline
 import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.Sheet
+import no.pradhan.agentview.nativeapp.ui.ShowAll
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.TextField
 import no.pradhan.agentview.nativeapp.ui.Toggle
@@ -344,14 +345,8 @@ private fun ActivitySheet(s: AutopilotState, items: List<Row>, now: Long, onTask
                         }
                     )
                 }
-                if (!all && s.replies.size > 5) {
-                    Hairline()
-                    ListRow(
-                        "Show all ${s.replies.size}",
-                        onClick = { all = true }
-                    )
-                }
             }
+            if (!all && s.replies.size > 5) ShowAll(s.replies.size, { all = true })
         }
         if (spend.isNotEmpty()) {
             SectionHeader(

@@ -60,6 +60,7 @@ import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.MoreButton
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.Sheet
+import no.pradhan.agentview.nativeapp.ui.ShowAll
 import no.pradhan.agentview.nativeapp.ui.SwipeLabel
 import no.pradhan.agentview.nativeapp.ui.SwipeRow
 import no.pradhan.agentview.nativeapp.ui.SwipeSide
@@ -371,12 +372,7 @@ private fun NoteLinks(hub: Hub, text: String) {
             }
         }
         if (!all && urls.size > LINK_LIMIT) {
-            Button(
-                "Show all ${urls.size}",
-                { all = true },
-                variant = ButtonVariant.Plain,
-                size = ButtonSize.Sm
-            )
+            ShowAll(urls.size, { all = true }, Modifier)
         }
     }
 }
@@ -609,14 +605,8 @@ fun NeedsSheet(
                         n.keys.joinToString()
                     ) { NeedRow(n, now, actions, hub, onOpen, { onlyStale = true }, onReview, onPerson, onMeeting, onJob) }
                 }
-                if (shown.size < rows.size) {
-                    Hairline()
-                    ListRow(
-                        "Show all ${rows.size}",
-                        onClick = { all = all + label }
-                    )
-                }
             }
+            if (shown.size < rows.size) ShowAll(rows.size, { all = all + label })
         }
         ReplySection(
             if (filtered) old else queue,
@@ -713,11 +703,8 @@ private fun IgnoredSection(list: List<Ignored>) {
                 trailing = { safeHref(e.url)?.let { href -> IconBtn("link-external", "Open", { uri.openUri(href) }) } }
             )
         }
-        if (!all && list.size > NEEDS_CAP) {
-            Hairline()
-            ListRow("Show all ${list.size}", onClick = { all = true })
-        }
     }
+    if (!all && list.size > NEEDS_CAP) ShowAll(list.size, { all = true })
 }
 
 @Composable
