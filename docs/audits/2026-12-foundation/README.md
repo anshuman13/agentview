@@ -1,0 +1,82 @@
+# Foundation audit, December 2026
+
+Ten areas of AgentView were read and measured in December 2026: data safety, server reliability, performance, the
+hub, Android, desktop, tests, security, providers and dependencies. Every measurement ran in the audit sandbox
+(`scripts/audit/sandbox.sh`), the e2e stub or the emulator in read-only mode, never against the live server or hub.
+Each area file follows [findings-template.md](findings-template.md).
+
+## Area files
+
+1. [data-safety.md](data-safety.md): deletes, overwrites, migrations and backups (DS).
+2. [server-reliability.md](server-reliability.md): restarts, resume, queue, sockets, leaks (SR).
+3. [performance.md](performance.md): cold start, first paint, bundles, routes, memory (PERF).
+4. [hub.md](hub.md): sync, conflicts, keys, scans, hub down (HUB).
+5. [android.md](android.md): start, scroll, offline, lifecycle, detekt baseline (AND).
+6. [desktop.md](desktop.md): Tauri app and menu bar app (DESK).
+7. [tests.md](tests.md): check durations, flakes, rules with no test, lint baseline (TEST).
+8. [security.md](security.md): unauthenticated routes, file paths, commands, secrets (SEC).
+9. [providers.md](providers.md): limits, accounts, usage, user-facing errors (PROV).
+10. [dependencies.md](dependencies.md): outdated and duplicate packages, build time, dead code (DEP).
+
+## Theme specs
+
+Findings under a frozen path (`scripts/audit/frozen.txt`) and fixes too large for one commit go to these specs, each
+sized for one build run.
+
+- [specs/data-safety.md](specs/data-safety.md): cross-process stores, Codex bin, backups on every Mac.
+- [specs/reliability.md](specs/reliability.md): desktop update and menu bar process lifecycle.
+- [specs/performance.md](specs/performance.md): chat search from an index, server memory, highlighter chunk.
+- [specs/hub-sync.md](specs/hub-sync.md): client clocks, batched pushes, restore from backup, one hub writer.
+- [specs/android.md](specs/android.md): offline hub edits across process death, hub UI errors, detekt baseline.
+- [specs/tests.md](specs/tests.md): server tests that leak state, lint baseline review, noisy test output.
+
+## Top 30
+
+Ranked by harm (data loss, crash, wrong result, slow, cosmetic), then by how often a user hits it. Status is `open`,
+`fixed <sha>`, `frozen` (the code is under a frozen path; see the theme spec) or `suspicion` (not proven; not fixed in
+this run). A row marked "spec" is confirmed but needs more than one commit, so its theme spec carries it.
+
+| # | Id | Harm | Finding | How often | Status |
+| --- | --- | --- | --- | --- | --- |
+| 1 | [PERF-06](performance.md#perf-06-claude-code-deletes-transcripts-older-than-30-days-when-the-agent-host-starts-the-sdk) | data loss | Claude Code deletes transcripts older than 30 days, pinned and binned ones too | every Mac, every day | open |
+| 2 | [HUB-02](hub.md#hub-02-an-auto-close-replaces-the-tasks-whole-text-so-a-note-typed-offline-is-lost) | data loss | an auto close replaces the task text, losing a note typed offline | weekly with offline edits | open |
+| 3 | [DS-09](data-safety.md#ds-09-queued-messages-are-lost-when-the-host-crashes) | data loss | queued messages are lost when the agent host crashes | each host crash | open |
+| 4 | [SEC-01](security.md#sec-01-the-vite-dev-server-opens-the-whole-api-terminals-included-to-the-local-network) | data loss | the Vite dev server opens the API and terminals to the local network | while `bun run dev` runs | open |
+| 5 | [AND-01](android.md#and-01-hub-edits-made-offline-are-lost-when-android-kills-the-app-before-they-are-sent) | data loss | offline hub edits on Android are lost on process death | phone offline, app killed | frozen |
+| 6 | [TEST-02](tests.md#test-02-tests-run-from-any-other-folder-use-the-real-home-folder) | data loss | tests started outside the four test roots use the real home folder | any agent running one test file | open |
+| 7 | [DS-03](data-safety.md#ds-03-a-laptop-deletes-every-pulled-backup-once-the-hub-stops-making-new-ones-for-8-weeks) | data loss | a laptop deletes every pulled backup once the hub stops for 8 weeks | hub down for 8 weeks | open |
+| 8 | [DS-01](data-safety.md#ds-01-a-json-store-it-cannot-read-or-parse-is-overwritten-with-its-empty-default) | data loss | an unreadable JSON store is overwritten with its empty default | after a torn write or bad edit | open |
+| 9 | [DS-02](data-safety.md#ds-02-an-unreadable-settings-file-is-replaced-by-defaults-on-the-next-settings-save) | data loss | an unreadable settings file is replaced by defaults on the next save | after a torn write or bad edit | open |
+| 10 | [AND-03](android.md#and-03-an-unreadable-outbox-drafts-or-prompts-preference-is-replaced-with-an-empty-list-on-the-next-write) | data loss | an unreadable Android outbox or drafts preference is replaced with an empty list | after a format change | open |
+| 11 | [DS-08](data-safety.md#ds-08-deleting-a-trip-deletes-its-receipt-files-at-once) | data loss | deleting a trip deletes its receipt files with no trash | each trip delete | open |
+| 12 | [DS-06](data-safety.md#ds-06-the-hub-database-ignores-assistant_dir-while-the-backup-job-and-backup-routes-honour-it) | data loss | the hub database ignores `ASSISTANT_DIR`, so the backup job copies an empty file | only with `ASSISTANT_DIR` set | open |
+| 13 | [SEC-02](security.md#sec-02-push-notifications-send-chat-text-to-a-public-ntfysh-topic-guarded-only-by-its-name) | data loss | ntfy pushes send chat text to a public topic guarded by its name | only with ntfy on | open |
+| 14 | [DS-11](data-safety.md#ds-11-nothing-on-a-mac-without-the-hub-is-backed-up) | data loss | nothing on a Mac without the hub is backed up | every laptop, rare loss | open (spec) |
+| 15 | [SEC-04](security.md#sec-04-every-netbird-peer-this-mac-can-see-gets-full-control-with-no-per-device-allow-list) | data loss | every NetBird peer gets full control | depends on the NetBird network | suspicion |
+| 16 | [DS-10](data-safety.md#ds-10-a-failed-transcripts-tarball-is-not-retried-that-day) | data loss | a failed transcripts tarball is not retried that day | rare | suspicion |
+| 17 | [DEP-01](dependencies.md#dep-01-the-hub-imports-the-agent-sdk-and-zod-without-declaring-them) | crash | the hub imports the agent SDK and zod without declaring them | any install outside the workspace | open |
+| 18 | [DESK-08](desktop.md#desk-08-the-app-bundle-is-replaced-underneath-the-running-window) | crash | the app bundle is replaced underneath the running window | each desktop update | suspicion |
+| 19 | [PROV-01](providers.md#prov-01-a-weekly-or-model-limit-on-claude-neither-marks-the-account-nor-moves-the-chat) | wrong result | a weekly or model limit on Claude neither marks the account nor moves the chat | each weekly limit | open |
+| 20 | [SR-01](server-reliability.md#sr-01-after-a-host-crash-only-chats-with-an-open-run-come-back-without-their-scheduled-jobs) | wrong result | after a host crash only chats with an open run come back, without their jobs | each host crash | open |
+| 21 | [AND-02](android.md#and-02-one-refused-queued-prompt-blocks-every-later-prompt-in-every-chat) | wrong result | one refused queued prompt blocks every later prompt on Android | each refused prompt offline | open |
+| 22 | [PROV-03](providers.md#prov-03-a-codex-limit-names-the-5-hour-reset-when-the-weekly-window-is-the-one-that-is-full) | wrong result | a Codex limit names the 5-hour reset when the weekly window is full | each weekly Codex limit | open |
+| 23 | [PROV-02](providers.md#prov-02-hub-runs-never-mark-a-plain-claude-usage-limit) | wrong result | hub runs never mark a plain Claude usage limit | each limit during hub jobs | open |
+| 24 | [SR-04](server-reliability.md#sr-04-restored-queued-messages-and-a-new-chats-first-message-fail-without-a-word) | wrong result | restored queued messages and a new chat's first message fail silently | after restarts, new chats | open |
+| 25 | [DS-05](data-safety.md#ds-05-deleting-a-codex-chat-skips-the-bin-and-ignores-a-failed-archive) | wrong result | deleting a Codex chat skips the bin and ignores a failed archive | each Codex chat delete | frozen |
+| 26 | [HUB-01](hub.md#hub-01-a-device-clock-that-runs-ahead-wins-every-field-it-touches-and-any-future-time-is-accepted) | wrong result | a device clock that runs ahead wins every field, any future time is accepted | one device with a fast clock | open (hub side; client frozen) |
+| 27 | [DESK-05](desktop.md#desk-05-building-the-desktop-app-wipes-webdist-the-folder-the-live-server-is-serving) | wrong result | building the desktop app wipes the `web/dist` the live server serves | each desktop update | open |
+| 28 | [SR-03](server-reliability.md#sr-03-a-hello-that-fails-leaves-the-api-server-stuck-on-restarting-with-a-stale-chat-list) | wrong result | a failed hello leaves the API server stuck on "restarting" | slow restores over 60 s | open |
+| 29 | [DS-04](data-safety.md#ds-04-two-processes-rewrite-the-same-json-files-with-only-an-in-process-lock) | wrong result | server and host rewrite the same JSON files with per-process locks | rare lost update | open (spec) |
+| 30 | [TEST-01](tests.md#test-01-plain-bun-test-fails-195-server-tests-only---parallel-passes) | wrong result | plain `bun test` in `server/` fails 195 tests; only `--parallel` passes | each agent following `AGENTS.md` | open |
+
+## Below the top 30, still in the fix tasks
+
+The fix tasks walk the table above and then these confirmed findings outside frozen paths, worst harm first. Each is
+one commit with a test, or gets an open reason here.
+
+- Wrong result: SR-02, SR-10, HUB-03, DESK-01, DESK-03, DESK-06, DESK-12, DESK-14, DESK-16, DESK-17, DESK-18, SEC-03,
+  TEST-03, DS-07. DESK-12, DESK-14 and DESK-17 are spec-sized (reliability spec), DESK-16 stays open until a signing account is chosen, DS-07 goes to the hub sync
+  spec, and DESK-18 is Swift with no test harness.
+- Slow: PERF-03 (non-frozen importers), PERF-04 (suspicion about the cause), PERF-05, PROV-07, DESK-15, DEP-04.
+- Frozen, in the specs only: PERF-01, PERF-02, HUB-05, AND-04, parts of AND-06 and TEST-04.
+- Suspicions not fixed in this run: SR-05, SR-06, SR-07, SR-08, DESK-04, DESK-10, PROV-06, PROV-09, TEST-04, DEP-05.

@@ -1,0 +1,48 @@
+# Reliability: desktop update and menu bar process lifecycle
+
+Covers DESK-02, DESK-04, DESK-08, DESK-12, DESK-14 and DESK-17 from [../desktop.md](../desktop.md). Each needs more
+than one commit, or Swift and server changes together.
+
+## Problem
+
+The desktop app build runs in the API server's process group, so a server restart kills it halfway through replacing
+the app (DESK-02), and the one-build guard lives in memory, so a restart during a build allows a second one (DESK-04).
+The bundle is swapped under the running window (DESK-08). With no server running, the desktop window shows
+"Reconnecting" forever and offers no way out (DESK-12). Quitting the menu bar app leaves the agent host and its CLIs
+running, and its own kill fallback never fires (DESK-14). Moving the repo leaves launchd pointing at the old menu bar
+binary (DESK-17).
+
+## Behaviour
+
+- The desktop build runs detached, with its pid in a file next to `app-built.sha`; a live pid there means "building"
+  across server restarts.
+- The menu bar watchdog skips its health probe while a build runs.
+- After the swap, the running window is told to restart itself through the event stream.
+- When the stream has been down for a few seconds in the bundled app, a panel says the server is not running and
+  offers starting it from the menu bar app or switching Macs.
+- Quit asks the server to shut down the host cleanly (so `restore.json` is written), then waits for the pids with a
+  deadline before killing them.
+- `scripts/start.sh` reloads the launchd job when its `Program` is not the current repo's binary.
+
+## Acceptance criteria
+
+1. A unit test on `selfUpdate` shows the build spawned with `detached: true` and a pid file written.
+2. A unit test shows `state()` answers `building` when the pid file names a live process and clears it when not.
+3. A server restart during a sandbox build leaves the build running to the end (named check: build log ends with the
+   copy line).
+4. The desktop window shows the no-server panel within 10 seconds of the sandbox server stopping (e2e stub test).
+5. After Quit, `pgrep -f agent-host` finds nothing within 10 seconds and `restore.json` has a fresh mtime (named check
+   in the sandbox).
+6. Running `scripts/start.sh` from a second clone repoints the launchd job (named check with `launchctl print`).
+7. `docs/features/` desktop page describes the update and quit behaviour.
+
+## Non-goals
+
+- Notarisation and signing (DESK-16), which needs a developer account decision.
+- Window state memory (DESK-09).
+- The server host suspicions SR-05 to SR-08.
+
+## Touches
+
+`server/src/integrations/selfUpdate.ts`, `app/menubar/AgentViewBar.swift`, `scripts/start.sh`, and the desktop
+reconnect view in `web/src/app`.

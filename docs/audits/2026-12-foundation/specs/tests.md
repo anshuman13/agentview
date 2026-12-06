@@ -1,0 +1,37 @@
+# Tests: server tests that leak state, baseline review, noisy output
+
+Covers TEST-01 (the leak behind it), TEST-04 and TEST-05 from [../tests.md](../tests.md). TEST-04's entries partly sit
+under frozen paths, and finding every leaking test file is more than one commit.
+
+## Problem
+
+A plain `bun test` in `server/` fails 195 tests because test files leak module state into each other; only
+`--parallel` passes, and Bun 1.4.5 ignores the bunfig `isolate` setting (TEST-01). The `useExhaustiveDependencies` and
+`noEmptyBlockStatements` baseline groups (238 and 231 entries) may hide stale closures and swallowed errors nobody has
+looked at (TEST-04). The session tests print 39 `loadUsage failed` errors per run, so real errors drown in the output
+(TEST-05).
+
+## Behaviour
+
+- Every test file in `server/` resets the module state it changes, so a plain `bun test` passes in each test root.
+- Baseline entries that were reviewed and are deliberate carry a `biome-ignore` with the reason; the rest are fixed.
+- Test output holds no expected error lines.
+
+## Acceptance criteria
+
+1. `cd server && bun test` (no flags) passes, run three times in a row.
+2. `bun run check` time stays within 10 percent of 10.6 s.
+3. The `useExhaustiveDependencies` and `noEmptyBlockStatements` groups in `lint-baseline.json` shrink to zero, each
+   entry fixed or marked with a reasoned `biome-ignore`.
+4. The 24 `noUnusedImports` entries are gone from the baseline.
+5. `bun test server/src/session/session.test.ts` prints no `loadUsage failed` line (grep the output).
+6. `docs/architecture.md` tests section says plain `bun test` works in each root.
+
+## Non-goals
+
+- Moving off Bun's test runner.
+- E2E and Android test speed.
+
+## Touches
+
+Test files under `server/src`, `lint-baseline.json` and the files its two groups name.
