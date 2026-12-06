@@ -54,7 +54,8 @@ Compose:
   CompositionLocalAllowlist:
     active: true
     # LocalRowEnd tells a trailing icon box it sits at a ListRow's end, so it can reach into the row's margin.
-    allowedCompositionLocals: ['LocalRowEnd']
+    # LocalSheetPadded tells a SectionHeader it sits in a sheet's padded content, so it drops its own start inset.
+    allowedCompositionLocals: ['LocalRowEnd', 'LocalSheetPadded']
   ContentEmitterReturningValues:
     active: true
   DefaultsVisibility:

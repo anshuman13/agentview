@@ -31,6 +31,7 @@ import no.pradhan.agentview.nativeapp.codex.overview.goalsOf
 import no.pradhan.agentview.nativeapp.codex.overview.minutesText
 import no.pradhan.agentview.nativeapp.codex.removeTagPatch
 import no.pradhan.agentview.nativeapp.codex.repeatChoices
+import no.pradhan.agentview.nativeapp.codex.snoozeWhen
 import no.pradhan.agentview.nativeapp.codex.tasks.cadenceLine
 import no.pradhan.agentview.nativeapp.codex.tasks.cadenceOf
 import no.pradhan.agentview.nativeapp.codex.tasks.relatedSlackTitle
@@ -124,10 +125,10 @@ internal fun SnoozeField(row: Row, meetings: List<Row>, now: Long, actions: Task
     FieldLabel("Snooze")
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
         val free = remember(meetings, row.profile, now / MINUTE_MS) { freeTimes(meetings, row.profile, now) }
-        free.forEach { (label, at) -> Chip("$label · ${whenText(at, now)}", { actions.snooze(row, at) }) }
+        free.forEach { (label, at) -> Chip("$label · ${snoozeWhen(label, at, now)}", { actions.snooze(row, at) }) }
         SNOOZES.forEach { s ->
             val at = s.at(now, row.profile)
-            Chip("${s.label} · ${whenText(at, now)}", { actions.snooze(row, at) })
+            Chip("${s.label} · ${snoozeWhen(s.label, at, now)}", { actions.snooze(row, at) })
         }
     }
 }

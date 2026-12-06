@@ -271,11 +271,8 @@ fun MeetingsListPage(
         val folded = plain && !showPast
         val page = pastPage(groups, folded, shown)
         if (folded && page.older > 0) {
-            item {
-                Group(
-                    Modifier.padding(top = Tokens.sp8)
-                ) { ListRow("Past meetings", trailing = { Chevron("${page.older}") }, onClick = { showPast = true }) }
-            }
+            // A folded section header, so the gap above it is the one above each date group.
+            item { SectionHeader("Past meetings", "${page.older}", open = false, onToggle = { showPast = true }) }
         }
         for (g in page.groups) {
             item { SectionHeader(g.label) }

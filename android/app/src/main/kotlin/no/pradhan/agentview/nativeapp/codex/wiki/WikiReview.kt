@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import no.pradhan.agentview.nativeapp.codex.CheckCircle
 import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.codex.Row
@@ -260,7 +261,8 @@ fun ReviewListPage(
                     }, onClaim, onOpenChat)
                 }
             }
-            if (chosen.isNotEmpty()) item { Spacer(Modifier.padding(bottom = Tokens.fab)) }
+            // Always clear the page's end, as the other Codex lists do, and the selection bar while it shows.
+            item { Spacer(Modifier.padding(bottom = Tokens.sp16 + if (chosen.isNotEmpty()) Tokens.fab else 0.dp)) }
         }
         if (!readOnly && chosen.isNotEmpty()) {
             ReviewSelectionBar(

@@ -109,6 +109,18 @@ val SNOOZES = listOf(
     },
 )
 
+// The time beside a snooze chip's label ("Tonight · 19:00", "Next week · Mon 09:00"): only the clock when the label
+// already names the day, else the day word and the clock, so the chip never says the same thing twice.
+fun snoozeWhen(label: String, at: Long, now: Long): String {
+    val days = daysFrom(at, now)
+    return when {
+        days == 0L || (days == 1L && label == "Tomorrow") -> clock(at)
+        days == 1L -> "tomorrow ${clock(at)}"
+        days in 2..DAYS_PER_WEEK -> "${weekday(at)} ${clock(at)}"
+        else -> "${dayLabel(at)} ${clock(at)}"
+    }
+}
+
 // web snoozes() (AskBar.tsx): Tonight is hidden from 19:00.
 fun snoozeChoices(now: Long) = SNOOZES.filter { it.label != "Tonight" || hourOf(now) < EVENING }
 

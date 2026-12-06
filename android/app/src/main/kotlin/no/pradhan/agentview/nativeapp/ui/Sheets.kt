@@ -181,10 +181,12 @@ private fun SheetBody(
                     action?.invoke()
                 }
                 SelectionContainer {
-                    Column(
-                        Modifier.padding(horizontal = if (padded) Tokens.sp8 else 0.dp),
-                        content = content
-                    )
+                    CompositionLocalProvider(LocalSheetPadded provides padded) {
+                        Column(
+                            Modifier.padding(horizontal = if (padded) Tokens.sp8 else 0.dp),
+                            content = content
+                        )
+                    }
                 }
             }
         }

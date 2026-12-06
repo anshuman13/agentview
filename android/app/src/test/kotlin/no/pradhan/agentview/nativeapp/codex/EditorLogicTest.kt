@@ -75,4 +75,22 @@ class EditorLogicTest {
         assertEquals("title", tidyInput("title", "  "))
         assertFalse(canMarkNotDone(item("a")))
     }
+
+    @Test fun snoozeChipsNameTheClockOrTheWeekdayNotTheLabelAgain() {
+        // Monday 9 Nov 2026, 10:00 UTC.
+        val now = java.time.ZonedDateTime.of(2026, 11, 9, 10, 0, 0, 0, ZoneId.of("UTC")).toInstant().toEpochMilli()
+        val chips = SNOOZES.map { "${it.label} · ${snoozeWhen(it.label, it.at(now, null), now)}" }
+        assertEquals(
+            listOf(
+                "In 1 hour · 11:00",
+                "In 3 hours · 13:00",
+                "Tonight · 19:00",
+                "Tomorrow · 09:00",
+                "Next week · Mon 09:00"
+            ),
+            chips
+        )
+        val later = now + 28 * 3_600_000L
+        assertEquals("tomorrow 14:00", snoozeWhen("After next meeting", later, now))
+    }
 }

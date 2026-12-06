@@ -14,6 +14,7 @@ import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.TaskActions
 import no.pradhan.agentview.nativeapp.codex.WORK
 import no.pradhan.agentview.nativeapp.codex.autopilot.AutopilotPage
+import no.pradhan.agentview.nativeapp.codex.jobName
 import no.pradhan.agentview.nativeapp.codex.jobs.JobPageView
 import no.pradhan.agentview.nativeapp.codex.jobs.JobsListPage
 import no.pradhan.agentview.nativeapp.codex.meetings.MeetingPage
@@ -62,8 +63,12 @@ fun routeTitle(route: String, st: CodexState): String = when {
     route == "wiki" || route.startsWith("wiki:") -> "Wiki"
     route == "jobs" -> "Jobs"
     route == "search" -> "Search"
-    else -> "Job"
+    else -> jobTitle(route, st)
 }
+
+// A job page has one heading: the job's name is the header title.
+private fun jobTitle(route: String, st: CodexState) =
+    st.jobs.firstOrNull { it.key == keyOf(route) && !it.deleted }?.let(::jobName) ?: "Job"
 
 // The wiki page a claim sits on, as a route ending in #<claim id>; a claim with no page opens Memory.
 fun claimRoute(f: Row): String = (

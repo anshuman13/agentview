@@ -130,12 +130,11 @@ fun JobPageView(
     if (runsOpen) RunsSheet(runs, now, ask) { runsOpen = false }
 }
 
-// The name, the account header with the state badge, Run now and the More menu.
+// The account header with the state badge, Run now and the More menu; the job's name is the page header's title.
 @Composable
 private fun JobHead(hub: Hub, actions: TaskActions, job: Row, runs: List<Row>, now: Long, onEdit: () -> Unit) {
     val state = jobState(job, runs, now)
     val canRun = canRunNow(job, runs, now)
-    Text(jobName(job), Modifier.padding(start = Tokens.sp8, end = Tokens.sp4, top = Tokens.sp4), style = Type.title)
     SectionHeader("${profileLabel(job.profile)} account", action = {
         if (state != null) StateBadge(state)
         Button("Run now", {

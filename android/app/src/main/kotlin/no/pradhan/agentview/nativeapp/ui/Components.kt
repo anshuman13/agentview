@@ -136,6 +136,10 @@ fun PageHeader(
     }
 }
 
+// True inside a padded Sheet, whose content already sits 16dp in: a SectionHeader there starts and ends at that edge,
+// with the field labels, instead of adding the list inset again.
+val LocalSheetPadded = staticCompositionLocalOf { false }
+
 // Section header (web Section): muted label, a quiet count badge, a chevron when it folds, actions at the end.
 @Composable
 fun SectionHeader(
@@ -147,8 +151,9 @@ fun SectionHeader(
     serif: Boolean = false,
     action: (@Composable RowScope.() -> Unit)? = null
 ) {
+    val inset = if (LocalSheetPadded.current) 0.dp else Tokens.listPad
     Row(
-        Modifier.fillMaxWidth().padding(top = Tokens.sp3, end = Tokens.listPad),
+        Modifier.fillMaxWidth().padding(top = Tokens.sp3, end = inset),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
     ) {
@@ -159,7 +164,7 @@ fun SectionHeader(
                 min = Tokens.touchMd
             ).then(
                 if (onToggle != null) Modifier.clickable(onClick = onToggle) else Modifier
-            ).padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
+            ).padding(start = inset, end = Tokens.listPad, top = Tokens.sp4, bottom = Tokens.sp4),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
         ) {

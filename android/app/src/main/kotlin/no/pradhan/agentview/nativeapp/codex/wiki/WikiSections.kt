@@ -2,11 +2,13 @@ package no.pradhan.agentview.nativeapp.codex.wiki
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -29,6 +31,7 @@ import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.Group
 import no.pradhan.agentview.nativeapp.ui.Hairline
 import no.pradhan.agentview.nativeapp.ui.ListRow
+import no.pradhan.agentview.nativeapp.ui.LocalRowEnd
 import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.MenuSeparator
 import no.pradhan.agentview.nativeapp.ui.MoreButton
@@ -335,7 +338,13 @@ internal fun WikiPageHead(
     ) {
         LayoutRow(verticalAlignment = Alignment.CenterVertically) {
             Text(pageTitle(page), Modifier.weight(1f), style = SerifTitle)
-            PageMenu(page, groups, memory, proposed.isNotEmpty(), actions, onAsk, onRename, onReview, onBack)
+            // The claim cards below sit inside the page margin, so the More glyph takes a card row's end inset
+            // to line up with the rows' More buttons.
+            Box(Modifier.padding(end = Tokens.listPad)) {
+                CompositionLocalProvider(LocalRowEnd provides true) {
+                    PageMenu(page, groups, memory, proposed.isNotEmpty(), actions, onAsk, onRename, onReview, onBack)
+                }
+            }
         }
         Text(pageMeta(stat, page, now), style = Type.subheadline, color = av.fgMuted, maxLines = 1)
         page.str("summary")?.takeIf { it.isNotEmpty() }?.let {

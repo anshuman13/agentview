@@ -52,6 +52,11 @@ class LeftoversTest {
             listOf("Chrome", "linear", "claude.ai Slack", "mcp__x__*"),
             toolLabels("browser, mcp__linear__*,mcp__claude_ai_Slack__*,mcp__x__*", listOf("linear", "claude.ai Slack"))
         )
+        // The phone's probe knows only the Mac's servers: a claude.ai connector is still named, not shown as its id.
+        assertEquals(
+            listOf("claude.ai Google Calendar", "mcp__x__*"),
+            toolLabels("mcp__claude_ai_Google_Calendar__*,mcp__x__*", listOf("playwright"))
+        )
     }
 
     @Test fun jobRepoRow() {

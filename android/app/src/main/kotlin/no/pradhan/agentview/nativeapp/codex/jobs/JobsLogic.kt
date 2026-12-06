@@ -299,7 +299,17 @@ fun toggleConnector(tools: String, id: String): String {
 fun mcpToolId(server: String) = toolId(server, "*")
 
 fun toolLabels(tools: String, servers: List<String> = emptyList()): List<String> = toolIds(tools).map { id ->
-    if (id == "browser") "Chrome" else servers.firstOrNull { mcpToolId(it) == id } ?: id
+    if (id == "browser") "Chrome" else servers.firstOrNull { mcpToolId(it) == id } ?: serverName(id)
+}
+
+// The phone's probe lists only the Mac's own servers, so a claude.ai connector the desktop names from the chat
+// ("claude.ai Slack") is named here from its id, mcp__claude_ai_Slack__*; any other entry keeps its text.
+private val MCP_ALL = Regex("""^mcp__(.+)__\*$""")
+private const val CLAUDE_AI = "claude_ai_"
+
+fun serverName(id: String): String {
+    val slug = MCP_ALL.find(id)?.groupValues?.get(1) ?: return id
+    return if (slug.startsWith(CLAUDE_AI)) "claude.ai ${slug.removePrefix(CLAUDE_AI).replace('_', ' ')}" else id
 }
 
 // Which settings rows a job page shows: Provider only for coding jobs, Account unless a coding job runs off Claude,
