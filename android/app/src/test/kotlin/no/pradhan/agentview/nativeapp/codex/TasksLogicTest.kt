@@ -1,12 +1,12 @@
 package no.pradhan.agentview.nativeapp.codex
 
-import java.time.ZoneId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.time.ZoneId
 
 // CodexLogic.kt: what the Tasks page works out. NOW is Saturday 7 November 2026, 10:30 UTC.
 class TasksLogicTest {
@@ -53,7 +53,13 @@ class TasksLogicTest {
         val fromMeeting = item("a", "suggested", null, WORK, "meeting_id" to "m1", "people" to "Kim")
         assertEquals("Is this yours? · Standup", reviewHeader(fromMeeting, meeting("m1", "Standup")))
         assertEquals("Is this yours? · Kim", reviewHeader(fromMeeting, null))
-        assertEquals("You said · Slack", reviewHeader(item("said:1", "suggested", null, WORK, "source" to "slack"), null))
-        assertEquals("Is this yours? · Slack", reviewHeader(item("b", "suggested", null, WORK, "source" to "slack"), null))
+        assertEquals(
+            "You said · Slack",
+            reviewHeader(item("said:1", "suggested", null, WORK, "source" to "slack"), null)
+        )
+        assertEquals(
+            "Is this yours? · Slack",
+            reviewHeader(item("b", "suggested", null, WORK, "source" to "slack"), null)
+        )
     }
 }

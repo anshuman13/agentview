@@ -9,9 +9,9 @@ import android.graphics.Matrix
 import android.media.ExifInterface
 import android.net.Uri
 import android.os.Build
+import android.provider.OpenableColumns
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
-import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.PickVisualMediaRequest
@@ -33,8 +33,6 @@ import androidx.lifecycle.viewModelScope
 import com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions
 import com.google.mlkit.vision.documentscanner.GmsDocumentScanning
 import com.google.mlkit.vision.documentscanner.GmsDocumentScanningResult
-import java.io.ByteArrayOutputStream
-import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -43,6 +41,8 @@ import no.pradhan.agentview.nativeapp.app.attach
 import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.Menu
 import no.pradhan.agentview.nativeapp.ui.MenuItem
+import java.io.ByteArrayOutputStream
+import java.io.File
 
 private const val PHOTO_MAX_PX = 2048
 private const val MAX_FILE_BYTES = 50_000_000L
@@ -55,13 +55,31 @@ private fun shrunkJpeg(file: File): ByteArray? {
     var sample = 1
     while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= PHOTO_MAX_PX) sample *= 2
     val raw = BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample }) ?: return null
-    val turn = when (ExifInterface(file.path).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
+    val turn = when (
+        ExifInterface(
+            file.path
+        ).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
+    ) {
         ExifInterface.ORIENTATION_ROTATE_90 -> 90f
         ExifInterface.ORIENTATION_ROTATE_180 -> 180f
         ExifInterface.ORIENTATION_ROTATE_270 -> 270f
         else -> 0f
     }
-    val bmp = if (turn == 0f) raw else Bitmap.createBitmap(raw, 0, 0, raw.width, raw.height, Matrix().apply { postRotate(turn) }, true)
+    val bmp = if (turn == 0f) {
+        raw
+    } else {
+        Bitmap.createBitmap(
+            raw,
+            0,
+            0,
+            raw.width,
+            raw.height,
+            Matrix().apply {
+                postRotate(turn)
+            },
+            true
+        )
+    }
     return ByteArrayOutputStream().also { bmp.compress(Bitmap.CompressFormat.JPEG, 85, it) }.toByteArray()
 }
 
@@ -90,9 +108,18 @@ fun AttachButton(hub: Hub, onUploading: (Int) -> Unit, choose: Boolean = true, o
     Box {
         IconBtn("add", "Attach image", { open = true })
         Menu(open, { open = false }) {
-            MenuItem("Take photo", "device-camera", { open = false; attach.takePhoto() })
-            MenuItem("Choose photo", "file-media", { open = false; attach.choosePhoto() })
-            MenuItem("Choose file", "file", { open = false; attach.chooseFile() })
+            MenuItem("Take photo", "device-camera", {
+                open = false
+                attach.takePhoto()
+            })
+            MenuItem("Choose photo", "file-media", {
+                open = false
+                attach.choosePhoto()
+            })
+            MenuItem("Choose file", "file", {
+                open = false
+                attach.chooseFile()
+            })
         }
     }
 }
@@ -123,12 +150,16 @@ fun KeyboardImages(onImage: (Uri, String) -> Unit, content: @Composable () -> Un
 
 private tailrec fun Context.activity(): Activity? = this as? Activity ?: (this as? ContextWrapper)?.baseContext?.activity()
 
-@Composable
 // send uploads the bytes and returns what onPath gets, by default the chat's [Image: path] or [File: path] marker.
+@Composable
 fun rememberAttach(
     hub: Hub,
     onUploading: (Int) -> Unit,
-    send: suspend (name: String, mime: String, bytes: ByteArray) -> String? = { n, m, b -> hub.attach(n, m, b)?.let { attachMark(m, it) } },
+    send: suspend (name: String, mime: String, bytes: ByteArray) -> String? = { n, m, b ->
+        hub.attach(n, m, b)?.let {
+            attachMark(m, it)
+        }
+    },
     scan: Boolean = false,
     onPath: (String) -> Unit,
 ): Attach {
@@ -143,14 +174,25 @@ fun rememberAttach(
                 val got = withContext(Dispatchers.IO) { runCatching(read) }
                 val bytes = got.getOrNull()
                 val out = bytes?.let { send(name, mime, it) }
-                if (out != null) onPath(out) else if (bytes == null) hub.notice.value = if (got.exceptionOrNull() is FileTooBig) TOO_BIG else "Could not read the file"
+                if (out != null) {
+                    onPath(
+                        out
+                    )
+                } else if (bytes == null) hub.notice.value = if (got.exceptionOrNull() is FileTooBig) TOO_BIG else "Could not read the file"
             } finally {
                 onUploading(-1)
             }
         }
     }
 
-    val image = { uri: Uri, mime: String -> upload("photo.${mime.substringAfter('/', "jpg").substringBefore('+')}", mime) { readUri(ctx, uri) } }
+    val image = { uri: Uri, mime: String ->
+        upload(
+            "photo.${mime.substringAfter('/', "jpg").substringBefore('+')}",
+            mime
+        ) {
+            readUri(ctx, uri)
+        }
+    }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
         if (uri != null) image(uri, ctx.contentResolver.getType(uri) ?: "image/jpeg")
     }
@@ -177,19 +219,22 @@ fun rememberAttach(
     }
     val takePhoto = {
         val act = ctx.activity()
-        if (!scan || act == null) camShot()
-        else runCatching {
-            GmsDocumentScanning.getClient(
-                GmsDocumentScannerOptions.Builder()
-                    .setScannerMode(GmsDocumentScannerOptions.SCANNER_MODE_FULL)
-                    .setResultFormats(GmsDocumentScannerOptions.RESULT_FORMAT_JPEG)
-                    .setPageLimit(1)
-                    .setGalleryImportAllowed(true)
-                    .build(),
-            ).getStartScanIntent(act)
-                .addOnSuccessListener { scanner.launch(IntentSenderRequest.Builder(it).build()) }
-                .addOnFailureListener { camShot() }
-        }.onFailure { camShot() }
+        if (!scan || act == null) {
+            camShot()
+        } else {
+            runCatching {
+                GmsDocumentScanning.getClient(
+                    GmsDocumentScannerOptions.Builder()
+                        .setScannerMode(GmsDocumentScannerOptions.SCANNER_MODE_FULL)
+                        .setResultFormats(GmsDocumentScannerOptions.RESULT_FORMAT_JPEG)
+                        .setPageLimit(1)
+                        .setGalleryImportAllowed(true)
+                        .build(),
+                ).getStartScanIntent(act)
+                    .addOnSuccessListener { scanner.launch(IntentSenderRequest.Builder(it).build()) }
+                    .addOnFailureListener { camShot() }
+            }.onFailure { camShot() }
+        }
         Unit
     }
 
@@ -200,9 +245,16 @@ fun rememberAttach(
             c.getColumnIndex(OpenableColumns.DISPLAY_NAME).let { if (it >= 0) c.getString(it) else null } to
                 c.getColumnIndex(OpenableColumns.SIZE).let { if (it >= 0 && !c.isNull(it)) c.getLong(it) else 0L }
         } ?: (null to 0L)
-        if (size > MAX_FILE_BYTES) { hub.notice.value = TOO_BIG; return@rememberLauncherForActivityResult }
-        upload(name ?: uri.lastPathSegment ?: "file", ctx.contentResolver.getType(uri) ?: "application/octet-stream") { readUri(ctx, uri) }
+        if (size > MAX_FILE_BYTES) {
+            hub.notice.value = TOO_BIG
+            return@rememberLauncherForActivityResult
+        }
+        upload(name ?: uri.lastPathSegment ?: "file", ctx.contentResolver.getType(uri) ?: "application/octet-stream") {
+            readUri(ctx, uri)
+        }
     }
 
-    return Attach(takePhoto, { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, { document.launch(arrayOf("*/*")) }, image)
+    return Attach(takePhoto, {
+        picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+    }, { document.launch(arrayOf("*/*")) }, image)
 }

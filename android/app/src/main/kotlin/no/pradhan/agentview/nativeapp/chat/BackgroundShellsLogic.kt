@@ -22,7 +22,12 @@ fun shellRows(shells: List<BackgroundShell>, now: Long): ShellRows {
         t.label.ifEmpty { t.command ?: "" }.ifEmpty { "Shell command" },
         if (t.failed) "Failed" else if (t.stopped) "Stopped" else shellDuration((t.endedAt ?: now) - t.startedAt),
         t.failed,
-        listOfNotNull(t.command?.takeIf { it.isNotEmpty() }?.let { "$ $it" }, t.output?.takeIf { it.isNotEmpty() } ?: if (t.endedAt != null) "No output" else "No output yet", t.exitCode?.takeIf { t.failed }?.let { "[exited with code $it]" }, "[killed]".takeIf { t.stopped }).joinToString("\n"),
+        listOfNotNull(
+            t.command?.takeIf { it.isNotEmpty() }?.let { "$ $it" },
+            t.output?.takeIf { it.isNotEmpty() } ?: if (t.endedAt != null) "No output" else "No output yet",
+            t.exitCode?.takeIf { t.failed }?.let { "[exited with code $it]" },
+            "[killed]".takeIf { t.stopped }
+        ).joinToString("\n"),
     )
     return ShellRows(shells.filter { it.endedAt == null }.map(::row), shells.filter { it.endedAt != null }.map(::row))
 }

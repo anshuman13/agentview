@@ -1,41 +1,49 @@
 package no.pradhan.agentview.nativeapp.app
 
-import no.pradhan.agentview.nativeapp.net.newSessionCmd
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import no.pradhan.agentview.nativeapp.net.protocolJson
 import no.pradhan.agentview.nativeapp.chat.voiceAnswer
 import no.pradhan.agentview.nativeapp.chat.voicePrompt
+import no.pradhan.agentview.nativeapp.codex.Need
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.WORK
 import no.pradhan.agentview.nativeapp.codex.meetings.Question
 import no.pradhan.agentview.nativeapp.codex.meetings.encodeResolved
 import no.pradhan.agentview.nativeapp.codex.meetings.questionKey
 import no.pradhan.agentview.nativeapp.codex.meetings.withResolved
-import no.pradhan.agentview.nativeapp.codex.Need
-import no.pradhan.agentview.nativeapp.codex.withDismissal
 import no.pradhan.agentview.nativeapp.codex.wiki.memoryClaim
-import no.pradhan.agentview.nativeapp.codex.wiki.newFact
 import no.pradhan.agentview.nativeapp.codex.wiki.restatedClaim
+import no.pradhan.agentview.nativeapp.codex.withDismissal
+import no.pradhan.agentview.nativeapp.net.newSessionCmd
+import no.pradhan.agentview.nativeapp.net.protocolJson
 
 // A dismissed DM stops waiting and a dismissed bullet is stored on its brief, so every device hides them.
 fun Hub.hideNeed(n: Need): Boolean = when (n) {
     is Need.Dm -> codex.update(n.chat, mapOf("waiting" to 0))
-    is Need.Slack -> codex.update(n.brief, mapOf("dismissed" to withDismissal(codex.current(n.brief).str("dismissed"), n.bullet.key, true, System.currentTimeMillis())))
+    is Need.Slack -> codex.update(
+        n.brief,
+        mapOf(
+            "dismissed" to withDismissal(codex.current(n.brief).str("dismissed"), n.bullet.key, true, System.currentTimeMillis())
+        )
+    )
     else -> false
 }
 
 fun Hub.restoreNeed(n: Need) {
     when (n) {
         is Need.Dm -> codex.update(n.chat, mapOf("waiting" to 1))
-        is Need.Slack -> codex.update(n.brief, mapOf("dismissed" to withDismissal(codex.current(n.brief).str("dismissed"), n.bullet.key, false, System.currentTimeMillis())))
+        is Need.Slack -> codex.update(
+            n.brief,
+            mapOf(
+                "dismissed" to withDismissal(codex.current(n.brief).str("dismissed"), n.bullet.key, false, System.currentTimeMillis())
+            )
+        )
         else -> {}
     }
 }
@@ -49,7 +57,15 @@ private fun Hub.holdResolved(keys: List<String>) {
 
 fun Hub.resolveQuestion(q: Question, meetings: List<Row>, now: Long) {
     holdResolved(withResolved(resolvedQuestions.value, q, meetings, now))
-    if (!readOnly) viewModelScope.launch { runCatching { api.resolveQuestion(questionKey(q)) }.onFailure { notice.value = "Could not save. It may show again on other devices." } }
+    if (!readOnly) {
+        viewModelScope.launch {
+            runCatching {
+                api.resolveQuestion(
+                    questionKey(q)
+                )
+            }.onFailure { notice.value = "Could not save. It may show again on other devices." }
+        }
+    }
 }
 
 // The Mac holds the resolved question keys so every device hides the same questions; prefs are the offline copy.
@@ -68,7 +84,10 @@ var Hub.codexProfile: String
 
 // Sends the question to a new Ask chat for the profile, in the profile's own Ask folder. False when nothing was sent.
 fun Hub.askCodex(question: String, profile: String): Boolean {
-    if (readOnly) { notice.value = "Read-only check, nothing was sent"; return false }
+    if (readOnly) {
+        notice.value = "Read-only check, nothing was sent"
+        return false
+    }
     if (asking) return false
     asking = true
     notice.value = "Opening a new Ask chat"
@@ -85,7 +104,12 @@ fun Hub.askCodex(question: String, profile: String): Boolean {
 
 // The finished answer to a question put to a new Ask chat, or a failure that says why there is none.
 suspend fun Hub.askAnswer(question: String, profile: String): Result<String> {
-    if (readOnly) { notice.value = "Read-only check, nothing was sent"; return Result.failure(Exception("Read-only check, nothing was sent")) }
+    if (readOnly) {
+        notice.value = "Read-only check, nothing was sent"
+        return Result.failure(
+            Exception("Read-only check, nothing was sent")
+        )
+    }
     if (asking) return Result.failure(Exception("A Codex question is already running"))
     asking = true
     try {
@@ -94,7 +118,9 @@ suspend fun Hub.askAnswer(question: String, profile: String): Result<String> {
             store.state.mapNotNull { s ->
                 if (s.shownId != id) return@mapNotNull Result.failure<String>(Exception("The answer is in the Ask chat"))
                 val chat = s.live.firstOrNull { it.id == id }
-                voiceAnswer(s.events, question, before, busy = chat != null && (chat.running || chat.pending > 0))?.let { Result.success(it) }
+                voiceAnswer(s.events, question, before, busy = chat != null && (chat.running || chat.pending > 0))?.let {
+                    Result.success(it)
+                }
             }.first()
         } ?: Result.failure(Exception("No answer yet, it may be in the Ask chat"))
     } finally {
@@ -111,7 +137,10 @@ internal suspend fun Hub.sendCodex(question: String, profile: String): Pair<Stri
 // Adds shared text as an open Codex task; true once it is saved.
 fun Hub.shareToTask(item: SharedItem, profile: String): Boolean {
     val t = shareTask(item.subject, item.text)
-    val extra = buildMap<String, Any?> { if (t.url != null) put("source_url", t.url); put("source", "share") }
+    val extra = buildMap<String, Any?> {
+        if (t.url != null) put("source_url", t.url)
+        put("source", "share")
+    }
     return codex.capture(if (t.body.isNotEmpty()) "${t.title}\n${t.body}" else t.title, "open", profile, null, extra) != null
 }
 
@@ -133,11 +162,15 @@ private fun Hub.saveMemoryClaim(fact: Row?): RememberedClaim? {
 }
 
 // The Memory page's Remember: a live Memory claim in the profile with no source.
-fun Hub.rememberInMemory(text: String, profile: String) = savedToMemory(saveMemoryClaim(memoryClaim(text, profile, System.currentTimeMillis())))
+fun Hub.rememberInMemory(text: String, profile: String) = savedToMemory(
+    saveMemoryClaim(memoryClaim(text, profile, System.currentTimeMillis()))
+)
 
 private fun Hub.savedToMemory(claim: RememberedClaim?) {
     if (claim == null) return
-    undoable.tryEmit(Undoable(if (claim.replaced) "Saved to Memory, replacing a similar claim" else "Saved to Memory", claim.undo))
+    undoable.tryEmit(
+        Undoable(if (claim.replaced) "Saved to Memory, replacing a similar claim" else "Saved to Memory", claim.undo)
+    )
 }
 
 // web Parsed (codex/data/store.ts): the hub's /parse reply.
@@ -145,5 +178,11 @@ private fun Hub.savedToMemory(claim: RememberedClaim?) {
 
 // Haiku turns a quick or dictated task into a clear title, notes and the time the text names.
 suspend fun Hub.parseTask(text: String, profile: String): ParsedTask =
-    protocolJson.decodeFromString(api.parseTask(buildJsonObject { put("profile", profile); put("text", text) }.toString()))
-
+    protocolJson.decodeFromString(
+        api.parseTask(
+            buildJsonObject {
+                put("profile", profile)
+                put("text", text)
+            }.toString()
+        )
+    )

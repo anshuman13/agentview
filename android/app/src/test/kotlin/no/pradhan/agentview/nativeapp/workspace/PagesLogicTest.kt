@@ -1,17 +1,5 @@
 package no.pradhan.agentview.nativeapp.workspace
 
-import no.pradhan.agentview.nativeapp.ops.archiveBody
-import no.pradhan.agentview.nativeapp.ops.autoMergeBody
-import no.pradhan.agentview.nativeapp.ops.mcpNoMatchText
-import no.pradhan.agentview.nativeapp.ops.autoMergeMeta
-import no.pradhan.agentview.nativeapp.ops.autoMergeOn
-import no.pradhan.agentview.nativeapp.ops.checkDot
-import no.pradhan.agentview.nativeapp.ops.ghProblem
-import no.pradhan.agentview.nativeapp.ops.parsePulls
-import no.pradhan.agentview.nativeapp.ops.prGroups
-import no.pradhan.agentview.nativeapp.ops.reviewBody
-import no.pradhan.agentview.nativeapp.ops.reviewLabel
-import no.pradhan.agentview.nativeapp.ui.DiffLine
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -25,61 +13,72 @@ import no.pradhan.agentview.nativeapp.net.ServerMessage
 import no.pradhan.agentview.nativeapp.net.Writes
 import no.pradhan.agentview.nativeapp.net.parseMessage
 import no.pradhan.agentview.nativeapp.ops.DeployJob
+import no.pradhan.agentview.nativeapp.ops.McpLogin
 import no.pradhan.agentview.nativeapp.ops.McpRow
 import no.pradhan.agentview.nativeapp.ops.McpServer
+import no.pradhan.agentview.nativeapp.ops.McpTool
 import no.pradhan.agentview.nativeapp.ops.agentGroups
 import no.pradhan.agentview.nativeapp.ops.agentMeta
 import no.pradhan.agentview.nativeapp.ops.agentRowMeta
 import no.pradhan.agentview.nativeapp.ops.agentTrailing
+import no.pradhan.agentview.nativeapp.ops.archiveBody
+import no.pradhan.agentview.nativeapp.ops.autoMergeBody
+import no.pradhan.agentview.nativeapp.ops.autoMergeMeta
+import no.pradhan.agentview.nativeapp.ops.autoMergeOn
 import no.pradhan.agentview.nativeapp.ops.buildAgents
+import no.pradhan.agentview.nativeapp.ops.checkDot
+import no.pradhan.agentview.nativeapp.ops.connectorToggleBody
+import no.pradhan.agentview.nativeapp.ops.connectorToggled
 import no.pradhan.agentview.nativeapp.ops.deployBody
 import no.pradhan.agentview.nativeapp.ops.deployWarning
 import no.pradhan.agentview.nativeapp.ops.elapsed
 import no.pradhan.agentview.nativeapp.ops.envBadge
 import no.pradhan.agentview.nativeapp.ops.envMeta
+import no.pradhan.agentview.nativeapp.ops.ghProblem
+import no.pradhan.agentview.nativeapp.ops.mcpAuthUrl
 import no.pradhan.agentview.nativeapp.ops.mcpCalls
+import no.pradhan.agentview.nativeapp.ops.mcpCanManage
+import no.pradhan.agentview.nativeapp.ops.mcpCanUse
+import no.pradhan.agentview.nativeapp.ops.mcpDot
 import no.pradhan.agentview.nativeapp.ops.mcpGroupBody
 import no.pradhan.agentview.nativeapp.ops.mcpKey
 import no.pradhan.agentview.nativeapp.ops.mcpLoggedInSince
-import no.pradhan.agentview.nativeapp.ops.mcpMeta
-import no.pradhan.agentview.nativeapp.ops.mcpUsage
-import no.pradhan.agentview.nativeapp.ops.mcpToolGroups
-import no.pradhan.agentview.nativeapp.ops.mcpToolInputs
-import no.pradhan.agentview.nativeapp.ops.McpTool
-import no.pradhan.agentview.nativeapp.ops.mcpDot
-import no.pradhan.agentview.nativeapp.ops.mcpNote
-import no.pradhan.agentview.nativeapp.ops.McpLogin
 import no.pradhan.agentview.nativeapp.ops.mcpLogin
-import no.pradhan.agentview.nativeapp.ops.mcpCanManage
-import no.pradhan.agentview.nativeapp.ops.mcpCanUse
+import no.pradhan.agentview.nativeapp.ops.mcpMeta
+import no.pradhan.agentview.nativeapp.ops.mcpNoMatchText
 import no.pradhan.agentview.nativeapp.ops.mcpNoTools
-import no.pradhan.agentview.nativeapp.ops.parseMcp
-import no.pradhan.agentview.nativeapp.ops.mcpAuthUrl
-import no.pradhan.agentview.nativeapp.ops.openConnectorsBody
-import no.pradhan.agentview.nativeapp.ops.mcpToolCount
+import no.pradhan.agentview.nativeapp.ops.mcpNote
 import no.pradhan.agentview.nativeapp.ops.mcpSections
 import no.pradhan.agentview.nativeapp.ops.mcpShortName
 import no.pradhan.agentview.nativeapp.ops.mcpState
+import no.pradhan.agentview.nativeapp.ops.mcpToolCount
+import no.pradhan.agentview.nativeapp.ops.mcpToolGroups
+import no.pradhan.agentview.nativeapp.ops.mcpToolInputs
+import no.pradhan.agentview.nativeapp.ops.mcpUsage
 import no.pradhan.agentview.nativeapp.ops.mcpWithGroups
 import no.pradhan.agentview.nativeapp.ops.mergeMcp
+import no.pradhan.agentview.nativeapp.ops.openConnectorsBody
 import no.pradhan.agentview.nativeapp.ops.parseConnectorGroups
-import no.pradhan.agentview.nativeapp.ops.connectorToggleBody
-import no.pradhan.agentview.nativeapp.ops.connectorToggled
 import no.pradhan.agentview.nativeapp.ops.parseDeploy
 import no.pradhan.agentview.nativeapp.ops.parseDeployJob
 import no.pradhan.agentview.nativeapp.ops.parseMcp
+import no.pradhan.agentview.nativeapp.ops.parsePulls
+import no.pradhan.agentview.nativeapp.ops.prGroups
 import no.pradhan.agentview.nativeapp.ops.reportText
+import no.pradhan.agentview.nativeapp.ops.reviewBody
+import no.pradhan.agentview.nativeapp.ops.reviewLabel
 import no.pradhan.agentview.nativeapp.ops.tokensText
 import no.pradhan.agentview.nativeapp.ui.BadgeTone
+import no.pradhan.agentview.nativeapp.ui.DiffLine
 import no.pradhan.agentview.nativeapp.ui.DotState
 import no.pradhan.agentview.nativeapp.ui.Status
+import no.pradhan.agentview.nativeapp.ui.agoShort
+import no.pradhan.agentview.nativeapp.ui.isoMillis
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import no.pradhan.agentview.nativeapp.ui.agoShort
-import no.pradhan.agentview.nativeapp.ui.isoMillis
 
 class PagesLogicTest {
     @Test fun treeWalksExpandedFoldersAndHidesIgnored() {
@@ -107,9 +106,11 @@ class PagesLogicTest {
         assertEquals("git", fileTag(".gitignore"))
         assertEquals("make", fileTag("Makefile"))
         assertEquals("json", fileTag("package.json"))
-        val tags = mapOf("a.swift" to "swift", "a.svelte" to "svelte", "a.astro" to "astro", "a.proto" to "proto", "a.graphql" to "graphql", "a.plist" to "plist",
+        val tags = mapOf(
+            "a.swift" to "swift", "a.svelte" to "svelte", "a.astro" to "astro", "a.proto" to "proto", "a.graphql" to "graphql", "a.plist" to "plist",
             ".env.local" to "env", "README" to "readme", "README.md" to "readme", "CHANGELOG" to "log", "Procfile" to "proc", "LICENSE" to "lic", "Dockerfile" to "docker",
-            "a.tsx" to "tsx", "notes" to "file", "a.verylongext" to "file")
+            "a.tsx" to "tsx", "notes" to "file", "a.verylongext" to "file"
+        )
         tags.forEach { (n, t) -> assertEquals(n, t, fileTag(n)) }
         assertEquals(FileHue.Gray, fileHue(".env.local"))
         assertEquals(FileHue.Yellow, fileHue("LICENSE"))
@@ -126,7 +127,12 @@ class PagesLogicTest {
         assertEquals(Syn.Keyword, block[1][1].syn)
         assertEquals(listOf(Syn.Property, Syn.Num), highlightLine("""  "port": 80,""", Lang.Json).first.map { it.syn })
         assertEquals(listOf(Syn.Definition, Syn.Str), highlightLine("name: 'x'", Lang.Yaml).first.map { it.syn })
-        assertEquals(listOf(Syn.Keyword, Syn.Keyword), highlightLine("SELECT 1 x FROM t", Lang.Sql).first.filter { it.syn == Syn.Keyword }.map { it.syn })
+        assertEquals(
+            listOf(Syn.Keyword, Syn.Keyword),
+            highlightLine("SELECT 1 x FROM t", Lang.Sql).first.filter {
+                it.syn == Syn.Keyword
+            }.map { it.syn }
+        )
         assertEquals(Lang.CLike, langOf("a/b.tsx"))
         assertEquals(Lang.Plain, langOf("notes.txt"))
     }
@@ -145,7 +151,10 @@ class PagesLogicTest {
     }
 
     @Test fun gitStatusAndBodies() {
-        val s = parseGitStatus("""{"branch":"main","ahead":1,"behind":0,"files":[{"path":"a/b.kt","status":"M","staged":true},{"path":"new.txt","status":"?","staged":false}]}""")
+        val s =
+            parseGitStatus(
+                """{"branch":"main","ahead":1,"behind":0,"files":[{"path":"a/b.kt","status":"M","staged":true},{"path":"new.txt","status":"?","staged":false}]}"""
+            )
         assertEquals("U", letterOf(s.files[1]))
         assertEquals("""{"paths":["a/b.kt","new.txt"]}""", pathsBody(s.files))
         assertEquals("""{"message":"Fix it"}""", commitBody("Fix it"))
@@ -154,12 +163,21 @@ class PagesLogicTest {
     }
 
     @Test fun pullRequestsGroupAndSplitTheirDiff() {
-        val prs = parsePulls("""[{"number":1,"title":"A","mine":true,"review":"APPROVED","checks":"success","updatedAt":"2026-11-07T10:00:00Z"},{"number":2,"title":"B","reviewRequested":true}]""")
+        val prs =
+            parsePulls(
+                """[{"number":1,"title":"A","mine":true,"review":"APPROVED","checks":"success","updatedAt":"2026-11-07T10:00:00Z"},{"number":2,"title":"B","reviewRequested":true}]"""
+            )
         assertEquals(listOf(1, 1, 2), prGroups(prs).map { it.prs.size })
         assertEquals("Approved" to Status.Ok, reviewLabel("APPROVED"))
-        val armed = parsePulls("""[{"number":3,"autoMerge":{"note":"Waiting for checks"}},{"number":4,"autoMerge":{"note":"x","error":"boom"}},{"number":5}]""")
+        val armed =
+            parsePulls(
+                """[{"number":3,"autoMerge":{"note":"Waiting for checks"}},{"number":4,"autoMerge":{"note":"x","error":"boom"}},{"number":5}]"""
+            )
         assertEquals(listOf(true, false, false), armed.map { it.autoMergeOn })
-        assertEquals(listOf("Waiting for checks", "Merge failed · boom"), armed.take(2).map { it.autoMerge!!.autoMergeMeta() })
+        assertEquals(
+            listOf("Waiting for checks", "Merge failed · boom"),
+            armed.take(2).map { it.autoMerge!!.autoMergeMeta() }
+        )
         assertEquals("""{"on":true,"method":"squash"}""", autoMergeBody(true, "squash"))
         assertEquals("""{"on":false}""", archiveBody(false))
         assertNull(reviewLabel("WHATEVER"))
@@ -169,7 +187,16 @@ class PagesLogicTest {
         assertEquals(listOf("x.kt", "y.md"), files.keys.toList())
         assertEquals("@@ -1 +1 @@\n-a\n+b\n", files["x.kt"])
         assertEquals(listOf('@', '-', '+', ' '), listOf("@@ x", "-a", "+b", " c").map { diffMark(it) })
-        assertEquals(listOf(DiffLine('@', "@@ -1 +1 @@"), DiffLine('-', "a"), DiffLine('+', "b"), DiffLine(' ', ""), DiffLine(' ', "c")), patchLines("@@ -1 +1 @@\n-a\n+b\n\n c\n\n"))
+        assertEquals(
+            listOf(
+                DiffLine('@', "@@ -1 +1 @@"),
+                DiffLine('-', "a"),
+                DiffLine('+', "b"),
+                DiffLine(' ', ""),
+                DiffLine(' ', "c")
+            ),
+            patchLines("@@ -1 +1 @@\n-a\n+b\n\n c\n\n")
+        )
         assertEquals("Not signed in to GitHub", ghProblem("gh: not logged in to any hosts")?.title)
         assertEquals("""{"event":"approve","body":"ok"}""", reviewBody("approve", "ok"))
         val t = isoMillis("2026-11-07T10:00:00Z")
@@ -180,9 +207,11 @@ class PagesLogicTest {
     }
 
     @Test fun deployRowsShowWhatRunsWhere() {
-        val s = parseDeploy("""{"apps":["a"],"app":"a","repo":"o/r","serviceUrl":"v","head":{"sha":"abcdef123","branch":"main"},"envs":[
+        val s = parseDeploy(
+            """{"apps":["a"],"app":"a","repo":"o/r","serviceUrl":"v","head":{"sha":"abcdef123","branch":"main"},"envs":[
             {"name":"prod","label":"Production","deployed":{"id":1,"sha":"abcdef123","ref":"main","state":"success","at":"2026-11-07T10:00:00Z","by":"ann"},"latest":{"id":2,"state":"in_progress"}},
-            {"name":"staging","label":"Staging","defaultBranchOnly":true}]}""")
+            {"name":"staging","label":"Staging","defaultBranchOnly":true}]}"""
+        )
         val now = isoMillis("2026-11-07T12:00:00Z")
         assertEquals("main · 2h ago by ann · HEAD", envMeta(s.envs[0], s, now))
         assertEquals("Nothing deployed", envMeta(s.envs[1], s, now))
@@ -191,26 +220,58 @@ class PagesLogicTest {
         assertEquals("This is a production environment.", deployWarning(s.envs[0]))
         assertEquals("Only the default branch deploys here.", deployWarning(s.envs[1]))
         assertEquals("""{"app":"a","env":"prod","ref":"main"}""", deployBody("a", "prod", "main"))
-        assertEquals(DeployJob("j", listOf("x"), done = true, ok = true), parseDeployJob("""{"id":"j","lines":["x"],"done":true,"ok":true,"url":""}"""))
+        assertEquals(
+            DeployJob("j", listOf("x"), done = true, ok = true),
+            parseDeployJob("""{"id":"j","lines":["x"],"done":true,"ok":true,"url":""}""")
+        )
     }
 
     @Test fun mcpAddsOtherAccountsConnectors() {
-        val accounts = parseConnectorGroups("""[{"label":"Personal","account":"main","connectors":[{"id":"claude.ai Slack","name":"Slack","status":"connected","enabled":true},{"id":"claude.ai Notion","name":"Notion","status":"needs-auth","enabled":true}]},{"label":"Work","account":"work","connectors":[{"id":"claude.ai Linear","name":"Linear","status":"connected","enabled":true},{"id":"claude.ai Slack","name":"Slack","status":"connected","enabled":true}]}]""")
-        val rows = mergeMcp(emptyList(), listOf(McpServer("claude.ai Linear", "needs-auth", type = "claudeai"), McpServer("grafana", "connected")))
+        val accounts =
+            parseConnectorGroups(
+                """[{"label":"Personal","account":"main","connectors":[{"id":"claude.ai Slack","name":"Slack","status":"connected","enabled":true},{"id":"claude.ai Notion","name":"Notion","status":"needs-auth","enabled":true}]},{"label":"Work","account":"work","connectors":[{"id":"claude.ai Linear","name":"Linear","status":"connected","enabled":true},{"id":"claude.ai Slack","name":"Slack","status":"connected","enabled":true}]}]"""
+            )
+        val rows =
+            mergeMcp(
+                emptyList(),
+                listOf(
+                    McpServer("claude.ai Linear", "needs-auth", type = "claudeai"),
+                    McpServer("grafana", "connected")
+                )
+            )
         val all = mcpWithGroups(rows, "work", accounts)
-        assertEquals(listOf("claude.ai Linear/work", "grafana/null", "claude.ai Slack/main", "claude.ai Notion/main"), all.map { "${it.name}/${it.account}" })
+        assertEquals(
+            listOf(
+                "claude.ai Linear/work",
+                "grafana/null",
+                "claude.ai Slack/main",
+                "claude.ai Notion/main"
+            ),
+            all.map {
+                "${it.name}/${it.account}"
+            }
+        )
         assertFalse(all[2].live)
         assertEquals("needs-auth", all[3].status)
         val s = mcpSections(all, emptyMap())
         assertEquals(listOf("claude.ai Linear", "grafana"), s.work.map { it.name })
         assertEquals(listOf("claude.ai Notion", "claude.ai Slack"), s.personal.map { it.name })
-        assertEquals(listOf("claude.ai Linear"), mcpLoggedInSince(listOf(McpServer("claude.ai Linear", "needs-auth", type = "claudeai")), "work", accounts))
-        assertEquals(emptyList<String>(), mcpLoggedInSince(listOf(McpServer("claude.ai Linear", "needs-auth", type = "claudeai")), "main", accounts))
+        assertEquals(
+            listOf("claude.ai Linear"),
+            mcpLoggedInSince(listOf(McpServer("claude.ai Linear", "needs-auth", type = "claudeai")), "work", accounts)
+        )
+        assertEquals(
+            emptyList<String>(),
+            mcpLoggedInSince(listOf(McpServer("claude.ai Linear", "needs-auth", type = "claudeai")), "main", accounts)
+        )
         assertTrue(mcpKey(all[0]) != mcpKey(McpRow(McpServer("claude.ai Linear"), account = "main")))
     }
 
     @Test fun mcpAddsProviderApps() {
-        val groups = parseConnectorGroups("""[{"label":"ChatGPT apps","connectors":[{"id":"drive","name":"Google Drive","status":"needs-auth","enabled":true,"signInUrl":"https://chatgpt.com/apps/drive"}]}]""")
+        val groups =
+            parseConnectorGroups(
+                """[{"label":"ChatGPT apps","connectors":[{"id":"drive","name":"Google Drive","status":"needs-auth","enabled":true,"signInUrl":"https://chatgpt.com/apps/drive"}]}]"""
+            )
         val all = mcpWithGroups(mergeMcp(emptyList(), listOf(McpServer("grafana", "connected"))), null, groups)
         assertEquals(listOf("grafana", "Google Drive"), all.map { it.name })
         assertEquals("https://chatgpt.com/apps/drive", all[1].connector?.signInUrl)
@@ -224,7 +285,9 @@ class PagesLogicTest {
 
     @Test fun findingsParseAndPrompt() {
         assertNull(parseFindings("null"))
-        val r = parseFindings("""{"repo":"/r","target":"12","at":1,"findings":[{"file":"a.kt","line":4,"summary":"Off by one","failure":"x=0 crashes","verdict":"CONFIRMED"}]}""")!!
+        val r = parseFindings(
+            """{"repo":"/r","target":"12","at":1,"findings":[{"file":"a.kt","line":4,"summary":"Off by one","failure":"x=0 crashes","verdict":"CONFIRMED"}]}"""
+        )!!
         val f = r.findings.single()
         assertEquals("a.kt:4:Off by one", findingKey(f))
         assertEquals("Fix this review finding in a.kt:4: Off by one (x=0 crashes)", findingFixPrompt(f))
@@ -235,8 +298,15 @@ class PagesLogicTest {
     }
 
     @Test fun mcpMergesLiveStateAndGroups() {
-        val probed = parseMcp("""[{"name":"grafana_prod","status":"connected","scope":"user","ms":40,"tools":[{"name":"q","description":"query"}]},{"name":"slack","status":"needs-auth","scope":"user"}]""")
-        val live = listOf(McpServer("grafana_prod", "failed", error = "boom"), McpServer("claude.ai Linear", "connected", type = "claudeai"))
+        val probed =
+            parseMcp(
+                """[{"name":"grafana_prod","status":"connected","scope":"user","ms":40,"tools":[{"name":"q","description":"query"}]},{"name":"slack","status":"needs-auth","scope":"user"}]"""
+            )
+        val live =
+            listOf(
+                McpServer("grafana_prod", "failed", error = "boom"),
+                McpServer("claude.ai Linear", "connected", type = "claudeai")
+            )
         val rows = mergeMcp(probed, live)
         assertEquals(listOf("grafana_prod", "slack", "claude.ai Linear"), rows.map { it.name })
         assertEquals("user", rows[0].server.scope)
@@ -244,22 +314,43 @@ class PagesLogicTest {
         assertTrue(rows[0].live)
         assertEquals("OAuth via Claude" to BadgeTone.Quiet, mcpState(rows[1]))
         assertEquals("Failed" to BadgeTone.Failed, mcpState(rows[0]))
-        val sections = mcpSections(rows.map { if (it.server.type == "claudeai") it.copy(account = "main") else it }, mapOf("slack" to "personal", "hide:grafana" to "hidden"))
+        val sections = mcpSections(
+            rows.map {
+                if (it.server.type == "claudeai") it.copy(account = "main") else it
+            },
+            mapOf("slack" to "personal", "hide:grafana" to "hidden")
+        )
         assertEquals(listOf<String>(), sections.work.map { it.name })
         assertEquals(listOf("claude.ai Linear", "slack"), sections.personal.map { it.name })
         assertEquals(listOf("grafana_prod"), sections.hidden.map { it.name })
         val events = listOf(
-            ChatEvent("t1", "tool_use", name = "mcp__grafana_prod__q"), ChatEvent("r1", "tool_result", toolUseId = "t1", isError = true),
-            ChatEvent("t2", "tool_use", name = "mcp__grafana_prod__q"), ChatEvent("t3", "tool_use", name = "Read"),
+            ChatEvent("t1", "tool_use", name = "mcp__grafana_prod__q"),
+            ChatEvent("r1", "tool_result", toolUseId = "t1", isError = true),
+            ChatEvent("t2", "tool_use", name = "mcp__grafana_prod__q"),
+            ChatEvent("t3", "tool_use", name = "Read"),
         )
         assertEquals(mapOf("grafana_prod" to (2 to 1)), mcpCalls(events))
         assertEquals("40 ms · 2 calls · 1 error", mcpUsage(McpRow(probed[0]), 2 to 1))
         assertEquals("Local · Your servers · Personal", mcpMeta(rows[0], personal = true))
         assertEquals("Web · Claude.ai", mcpMeta(rows[2]))
-        val ta = McpTool("a"); val tb = McpTool("b", readOnly = true)
-        assertEquals(listOf("Interactive tools" to listOf(ta), "Read-only tools" to listOf(tb)), mcpToolGroups(listOf(ta, tb)))
+        val ta = McpTool("a")
+        val tb = McpTool("b", readOnly = true)
+        assertEquals(
+            listOf("Interactive tools" to listOf(ta), "Read-only tools" to listOf(tb)),
+            mcpToolGroups(listOf(ta, tb))
+        )
         assertEquals(listOf("Tools" to listOf(ta)), mcpToolGroups(listOf(ta)))
-        val schema = { n: List<String> -> kotlinx.serialization.json.JsonObject(mapOf("properties" to kotlinx.serialization.json.JsonObject(n.associateWith { kotlinx.serialization.json.JsonObject(emptyMap()) }))) }
+        val schema = { n: List<String> ->
+            kotlinx.serialization.json.JsonObject(
+                mapOf(
+                    "properties" to kotlinx.serialization.json.JsonObject(
+                        n.associateWith {
+                            kotlinx.serialization.json.JsonObject(emptyMap())
+                        }
+                    )
+                )
+            )
+        }
         assertNull(mcpToolInputs(null))
         assertEquals("Takes 1 input: a", mcpToolInputs(schema(listOf("a"))))
         assertEquals("Takes 2 inputs: a and b", mcpToolInputs(schema(listOf("a", "b"))))
@@ -269,15 +360,33 @@ class PagesLogicTest {
         assertNull(mcpToolCount(rows[1]))
         assertNull(mcpNote(rows[2]))
         assertEquals("Disabled", mcpNote(McpRow(McpServer("x", "disabled"))))
-        assertEquals(listOf(DotState.Bad, DotState.Faint, DotState.Ok, DotState.Busy, DotState.Warn), listOf(rows[0], rows[1], rows[2], McpRow(McpServer("x", "pending")), McpRow(McpServer("x", "needs-auth"), live = true)).map(::mcpDot))
+        assertEquals(
+            listOf(DotState.Bad, DotState.Faint, DotState.Ok, DotState.Busy, DotState.Warn),
+            listOf(
+                rows[0],
+                rows[1],
+                rows[2],
+                McpRow(McpServer("x", "pending")),
+                McpRow(McpServer("x", "needs-auth"), live = true)
+            ).map(::mcpDot)
+        )
         assertEquals("Linear", mcpShortName("claude.ai Linear"))
         assertEquals("""{"service":"slack","group":"personal"}""", mcpGroupBody("slack", "personal"))
 
-        assertEquals(McpLogin.ClaudeAi, mcpLogin(McpRow(McpServer("claude.ai Slack", "needs-auth", type = "claudeai"), account = "alt")))
+        assertEquals(
+            McpLogin.ClaudeAi,
+            mcpLogin(McpRow(McpServer("claude.ai Slack", "needs-auth", type = "claudeai"), account = "alt"))
+        )
         assertEquals(McpLogin.OAuth, mcpLogin(McpRow(McpServer("grafana", "needs-auth", type = "http"))))
         assertNull(mcpLogin(rows[2]))
-        assertEquals("""{"url":"https://claude.ai/customize/connectors","browser":"chrome"}""", openConnectorsBody("alt"))
-        assertEquals("""{"url":"https://claude.ai/customize/connectors","browser":"firefox"}""", openConnectorsBody("main"))
+        assertEquals(
+            """{"url":"https://claude.ai/customize/connectors","browser":"chrome"}""",
+            openConnectorsBody("alt")
+        )
+        assertEquals(
+            """{"url":"https://claude.ai/customize/connectors","browser":"firefox"}""",
+            openConnectorsBody("main")
+        )
         assertEquals("https://x/auth", mcpAuthUrl("""{"authUrl":"https://x/auth"}"""))
         assertNull(mcpAuthUrl("{}"))
     }
@@ -292,8 +401,13 @@ class PagesLogicTest {
         assertFalse(mcpCanManage(McpRow(McpServer("grafana", "connected", type = "http"))))
         assertEquals("No tools reported" to null, mcpNoTools(McpRow(slack)))
         assertEquals("No tools yet" to "Connect to load them", mcpNoTools(McpRow(slack.copy(status = "needs-auth"))))
-        assertEquals("No tools yet" to "They load once the server connects", mcpNoTools(McpRow(slack.copy(status = "pending"))))
-        val tool = parseMcp("""[{"name":"s","tools":[{"name":"read","readOnly":true},{"name":"drop","destructive":true}]}]""")[0].tools!!
+        assertEquals(
+            "No tools yet" to "They load once the server connects",
+            mcpNoTools(McpRow(slack.copy(status = "pending")))
+        )
+        val tool = parseMcp(
+            """[{"name":"s","tools":[{"name":"read","readOnly":true},{"name":"drop","destructive":true}]}]"""
+        )[0].tools!!
         assertTrue(tool[0].readOnly && !tool[0].destructive)
         assertTrue(tool[1].destructive && !tool[1].readOnly)
     }
@@ -302,8 +416,24 @@ class PagesLogicTest {
         val input = JsonObject(mapOf("description" to JsonPrimitive("Find bugs"), "prompt" to JsonPrimitive("look")))
         val events = listOf(
             ChatEvent("a1", "tool_use", name = "Agent", input = input, at = 1000),
-            ChatEvent("s1", "tool_use", name = "Read", input = JsonObject(mapOf("file_path" to JsonPrimitive("x.kt"))), parent = "a1", at = 2000),
-            ChatEvent("i1", "agent", toolUseId = "a1", status = "running", subagentType = "Explore", startedAt = 1000, progress = "Reading", usage = AgentUsage(12_345, 3)),
+            ChatEvent(
+                "s1",
+                "tool_use",
+                name = "Read",
+                input = JsonObject(mapOf("file_path" to JsonPrimitive("x.kt"))),
+                parent = "a1",
+                at = 2000
+            ),
+            ChatEvent(
+                "i1",
+                "agent",
+                toolUseId = "a1",
+                status = "running",
+                subagentType = "Explore",
+                startedAt = 1000,
+                progress = "Reading",
+                usage = AgentUsage(12_345, 3)
+            ),
         )
         val a = buildAgents(events).single()
         assertEquals("Find bugs", a.description)
@@ -313,7 +443,9 @@ class PagesLogicTest {
         assertEquals(2000, a.lastAt)
         assertEquals("running · 1 step · Reading", agentRowMeta(a))
         assertEquals("Explore · 4s · 12k tokens · 3 tool uses", agentMeta(a, 5000))
-        val done = buildAgents(events + ChatEvent("r", "tool_result", toolUseId = "a1", text = "All good", at = 9000) + ChatEvent("i2", "agent", toolUseId = "a1", status = "done", endedAt = 9000)).single()
+        val done = buildAgents(
+            events + ChatEvent("r", "tool_result", toolUseId = "a1", text = "All good", at = 9000) + ChatEvent("i2", "agent", toolUseId = "a1", status = "done", endedAt = 9000)
+        ).single()
         assertEquals("done", done.status)
         assertEquals("All good", reportText(done))
         assertEquals("1m 5s", elapsed(65_000))
@@ -321,9 +453,27 @@ class PagesLogicTest {
     }
 
     @Test fun workflowAgentsGroupAfterThePlainOnes() {
-        fun use(id: String, at: Long) = ChatEvent(id, "tool_use", name = "Agent", input = JsonObject(mapOf("description" to JsonPrimitive(id))), at = at)
+        fun use(
+            id: String,
+            at: Long
+        ) = ChatEvent(
+            id,
+            "tool_use",
+            name = "Agent",
+            input = JsonObject(mapOf("description" to JsonPrimitive(id))),
+            at = at
+        )
         val events = listOf(
-            use("w1", 1000), ChatEvent("i1", "agent", toolUseId = "w1", status = "running", startedAt = 1000, group = "build", usage = AgentUsage(1500, 1)),
+            use("w1", 1000),
+            ChatEvent(
+                "i1",
+                "agent",
+                toolUseId = "w1",
+                status = "running",
+                startedAt = 1000,
+                group = "build",
+                usage = AgentUsage(1500, 1)
+            ),
             use("p1", 2000),
         )
         val groups = agentGroups(buildAgents(events))
@@ -356,8 +506,16 @@ class PagesLogicTest {
     }
 
     @Test fun chromeMessagesParse() {
-        assertEquals(ChromeMsg.State("off", "nochrome", true), parseChrome("""{"t":"state","state":"off","reason":"nochrome","own":true}"""))
-        assertEquals(ChromeMsg.Tabs(listOf(ChromeTab("1", "Home", "https://x")), "1"), parseChrome("""{"t":"tabs","tabs":[{"id":"1","title":"Home","url":"https://x"}],"current":"1","pinned":null}"""))
+        assertEquals(
+            ChromeMsg.State("off", "nochrome", true),
+            parseChrome("""{"t":"state","state":"off","reason":"nochrome","own":true}""")
+        )
+        assertEquals(
+            ChromeMsg.Tabs(listOf(ChromeTab("1", "Home", "https://x")), "1"),
+            parseChrome(
+                """{"t":"tabs","tabs":[{"id":"1","title":"Home","url":"https://x"}],"current":"1","pinned":null}"""
+            )
+        )
         assertEquals(ChromeMsg.Frame("AAA", 390, 844), parseChrome("""{"t":"frame","data":"AAA","w":390,"h":844}"""))
         assertEquals(ChromeMsg.Editable(true), parseChrome("""{"t":"editable","on":true}"""))
         assertNull(parseChrome("not json"))
@@ -414,7 +572,10 @@ class ReviewDiffTest {
     }
 
     @Test fun commentQuotesTheLine() {
-        assertEquals("a/b.kt:3\n> val x = 1\n\nwhy?", commentPrompt("a/b.kt", DiffRow(DiffLine('+', "val x = 1"), 3), " why? "))
+        assertEquals(
+            "a/b.kt:3\n> val x = 1\n\nwhy?",
+            commentPrompt("a/b.kt", DiffRow(DiffLine('+', "val x = 1"), 3), " why? ")
+        )
         assertTrue(commentPrompt("f", DiffRow(DiffLine('-', "q"), 2), "c").startsWith("f:2 (removed line)"))
         assertEquals("one\n\ntwo", appendPrompt("one\n", "two"))
         assertEquals("two", appendPrompt(" ", "two"))

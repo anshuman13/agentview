@@ -65,12 +65,23 @@ fun groupSessions(saved: List<SavedSession>, open: List<OpenSession> = emptyList
     return groups.filterNot { it in folded }.map { g ->
         val bs = folded.filter { hostOf(it) === g }
         val last = (listOf(g.lastModified) + bs.map { it.lastModified }).max()
-        ParentRow(g.root, g.members.last(), g.count, subChatLabel(g.count, g.allBuild, bs.size), last, g.members, bs.size, bs.flatMap { it.members })
+        ParentRow(
+            g.root,
+            g.members.last(),
+            g.count,
+            subChatLabel(g.count, g.allBuild, bs.size),
+            last,
+            g.members,
+            bs.size,
+            bs.flatMap { it.members }
+        )
     }.sortedByDescending { it.lastModified }
 }
 
 // Where a message search hit opens: the root chat, with the sub-chat to expand when the hit is in one.
-fun searchHitRow(hit: MessageHit) = hit.parentId?.let { HitRow(hit, it, hit.sessionId) } ?: HitRow(hit, hit.sessionId, null)
+fun searchHitRow(hit: MessageHit) = hit.parentId?.let {
+    HitRow(hit, it, hit.sessionId)
+} ?: HitRow(hit, hit.sessionId, null)
 
 // One row per chat for a list of hits, best (first) hit kept.
 fun searchHitRows(hits: List<MessageHit>): List<HitRow> = hits.map(::searchHitRow).distinctBy { it.session }

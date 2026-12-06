@@ -9,31 +9,31 @@ import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.node.DelegatableNode
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.sun.net.httpserver.HttpServer
-import java.net.InetSocketAddress
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import no.pradhan.agentview.nativeapp.app.AppState
 import no.pradhan.agentview.nativeapp.app.Hub
 import no.pradhan.agentview.nativeapp.net.ChatEvent
-import no.pradhan.agentview.nativeapp.net.TurnTokens
 import no.pradhan.agentview.nativeapp.net.ChatRun
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.ServerMessage
 import no.pradhan.agentview.nativeapp.net.SessionInfo
+import no.pradhan.agentview.nativeapp.net.TurnTokens
 import no.pradhan.agentview.nativeapp.ui.AgentViewTheme
 import org.robolectric.RuntimeEnvironment
+import java.net.InetSocketAddress
 
 const val CHAT = "fx"
 const val CWD = "/repo"
@@ -44,7 +44,13 @@ const val FILE_TEXT = "fun greet(name: String) = \"Hello, \$name!\""
 class ChatFixture {
     private val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
         createContext("/") { ex ->
-            val body = if (ex.requestURI.path == "/api/file") """{"content":${JsonPrimitive(FILE_TEXT)},"original":${JsonPrimitive("fun greet() = \"Hello\"")}}""" else "{}"
+            val body = if (ex.requestURI.path == "/api/file") {
+                """{"content":${JsonPrimitive(
+                    FILE_TEXT
+                )},"original":${JsonPrimitive("fun greet() = \"Hello\"")}}"""
+            } else {
+                "{}"
+            }
             val bytes = body.toByteArray()
             ex.sendResponseHeaders(if (ex.requestURI.path == "/api/file") 200 else 404, bytes.size.toLong())
             ex.responseBody.use { it.write(bytes) }
@@ -56,7 +62,10 @@ class ChatFixture {
 
     init {
         val app = RuntimeEnvironment.getApplication() as Application
-        app.getSharedPreferences("agentview", 0).edit().putString("origin", "http://127.0.0.1:${server.address.port}").commit()
+        app.getSharedPreferences(
+            "agentview",
+            0
+        ).edit().putString("origin", "http://127.0.0.1:${server.address.port}").commit()
         AppState.readOnly = true
         hub = ViewModelProvider.create(models, viewModelFactory { initializer { Hub(app, SavedStateHandle()) } })[Hub::class]
         hub.foreground = true
@@ -66,10 +75,23 @@ class ChatFixture {
     fun show(events: List<ChatEvent>, running: Boolean = false, run: ChatRun? = null, draft: String = "") {
         if (draft.isNotEmpty()) hub.drafts.set(CHAT, draft)
         val store = hub.store
-        store.handle(ServerMessage.Live(listOf(LiveChat(CHAT, "Add screen tests", CWD, running = running, sessionId = CHAT, provider = "claude"))))
+        store.handle(
+            ServerMessage.Live(
+                listOf(
+                    LiveChat(CHAT, "Add screen tests", CWD, running = running, sessionId = CHAT, provider = "claude")
+                )
+            )
+        )
         if (run != null) store.handle(ServerMessage.Runs(listOf(run)))
         store.show(CHAT)
-        store.handle(ServerMessage.Init(CHAT, events, 0, SessionInfo(CHAT, CHAT, cwd = CWD, running = running, provider = "claude")))
+        store.handle(
+            ServerMessage.Init(
+                CHAT,
+                events,
+                0,
+                SessionInfo(CHAT, CHAT, cwd = CWD, running = running, provider = "claude")
+            )
+        )
     }
 
     fun close() {
@@ -111,13 +133,37 @@ class Events {
 
     fun user(text: String) = ChatEvent("u$n", "user", text = text, at = at())
     fun say(text: String) = ChatEvent("a$n", "assistant", text = text, at = at())
-    fun use(name: String, vararg input: Pair<String, Any>) = ChatEvent("t$n", "tool_use", name = name, input = obj(*input), at = at())
-    fun result(of: ChatEvent, text: String = "ok") = ChatEvent("r$n", "tool_result", toolUseId = of.id, text = text, at = at())
-    fun done(cost: Double) = ChatEvent("d$n", "result", tokens = TurnTokens("gpt-6-luna", output = Math.round(cost * 2e6)), at = at())
+    fun use(name: String, vararg input: Pair<String, Any>) = ChatEvent(
+        "t$n",
+        "tool_use",
+        name = name,
+        input = obj(*input),
+        at = at()
+    )
+    fun result(of: ChatEvent, text: String = "ok") = ChatEvent(
+        "r$n",
+        "tool_result",
+        toolUseId = of.id,
+        text = text,
+        at = at()
+    )
+    fun done(cost: Double) = ChatEvent(
+        "d$n",
+        "result",
+        tokens = TurnTokens("gpt-6-luna", output = Math.round(cost * 2e6)),
+        at = at()
+    )
     fun status(done: String, next: List<String>, text: String) =
-        use("mcp__agentview__set_status", "done" to done, "next" to JsonArray(next.map(::JsonPrimitive)), "text" to text)
+        use(
+            "mcp__agentview__set_status",
+            "done" to done,
+            "next" to JsonArray(next.map(::JsonPrimitive)),
+            "text" to text
+        )
 
-    private fun obj(vararg kv: Pair<String, Any>) = JsonObject(kv.associate { (k, v) -> k to (v as? JsonArray ?: JsonPrimitive(v.toString())) })
+    private fun obj(vararg kv: Pair<String, Any>) = JsonObject(
+        kv.associate { (k, v) -> k to (v as? JsonArray ?: JsonPrimitive(v.toString())) }
+    )
 }
 
 private val CODE_REPLY = """
@@ -131,7 +177,12 @@ private val CODE_REPLY = """
 """.trimIndent()
 
 // An edit of two lines added and one removed.
-private fun Events.edit() = use("Edit", "file_path" to "$CWD/$EDITED", "old_string" to "fun greet() = \"Hello\"", "new_string" to "// Greets by name.\nfun greet(name: String) = \"Hello, \$name!\"")
+private fun Events.edit() = use(
+    "Edit",
+    "file_path" to "$CWD/$EDITED",
+    "old_string" to "fun greet() = \"Hello\"",
+    "new_string" to "// Greets by name.\nfun greet(name: String) = \"Hello, \$name!\""
+)
 
 // One finished turn: a reply with code after a read, an edit and a test run.
 fun finishedTurn(e: Events = Events()): List<ChatEvent> {
@@ -151,7 +202,11 @@ fun finishedTurn(e: Events = Events()): List<ChatEvent> {
 fun runningTurn(e: Events = Events(), pattern: String = "greet"): List<ChatEvent> {
     val first = finishedTurn(e)
     val prompt = e.user("Now add screen tests")
-    val s1 = e.status("Read the chat screen", listOf("Write the fixture", "Record the images"), "Reading the chat screen")
+    val s1 = e.status(
+        "Read the chat screen",
+        listOf("Write the fixture", "Record the images"),
+        "Reading the chat screen"
+    )
     val read = e.use("Read", "file_path" to "$CWD/$EDITED")
     val readDone = e.result(read)
     val edit = e.edit()
@@ -161,4 +216,12 @@ fun runningTurn(e: Events = Events(), pattern: String = "greet"): List<ChatEvent
     return first + listOf(prompt, s1, read, readDone, edit, editDone, s2, grep)
 }
 
-val BUILD_RUN = ChatRun("run1", kind = "build", chatId = CHAT, sessionId = CHAT, state = "running", progress = "1 of 3", task = "Add screen tests")
+val BUILD_RUN = ChatRun(
+    "run1",
+    kind = "build",
+    chatId = CHAT,
+    sessionId = CHAT,
+    state = "running",
+    progress = "1 of 3",
+    task = "Add screen tests"
+)

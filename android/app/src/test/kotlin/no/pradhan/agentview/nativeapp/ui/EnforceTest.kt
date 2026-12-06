@@ -1,6 +1,5 @@
 package no.pradhan.agentview.nativeapp.ui
 
-import java.io.File
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -9,6 +8,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.io.File
 
 /**
  * Feature packages (everything outside ui/) build UI from ui/ composables and Tokens: no material3 imports and no
@@ -44,12 +44,20 @@ class EnforceTest {
         .filter { it.second.isNotEmpty() }
         .toMap(sortedMapOf())
 
-    private fun json(counts: Map<String, Map<String, Int>>) = JsonObject(counts.mapValues { (_, r) -> JsonObject(r.mapValues { JsonPrimitive(it.value) }) })
+    private fun json(counts: Map<String, Map<String, Int>>) = JsonObject(
+        counts.mapValues { (_, r) -> JsonObject(r.mapValues { JsonPrimitive(it.value) }) }
+    )
 
     @Test fun featurePackagesOnlyShrinkTheirBaseline() {
         val actual = scanAll()
-        if (!baselineFile.exists()) baselineFile.writeText(Json { prettyPrint = true }.encodeToString(JsonObject.serializer(), json(actual)) + "\n")
-        val baseline = Json.parseToJsonElement(baselineFile.readText()).jsonObject.mapValues { (_, r) -> r.jsonObject.mapValues { it.value.jsonPrimitive.int } }
+        if (!baselineFile.exists()) {
+            baselineFile.writeText(
+                Json { prettyPrint = true }.encodeToString(JsonObject.serializer(), json(actual)) + "\n"
+            )
+        }
+        val baseline = Json.parseToJsonElement(
+            baselineFile.readText()
+        ).jsonObject.mapValues { (_, r) -> r.jsonObject.mapValues { it.value.jsonPrimitive.int } }
         val problems = (actual.keys + baseline.keys).sorted().flatMap { file ->
             ((actual[file]?.keys ?: emptySet()) + (baseline[file]?.keys ?: emptySet())).sorted().mapNotNull { rule ->
                 val now = actual[file]?.get(rule) ?: 0

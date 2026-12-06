@@ -1,6 +1,5 @@
 package no.pradhan.agentview.nativeapp.codex.meetings
 
-
 class Speaker(val name: String, val words: Int, val share: Double)
 
 private val STAMP = Regex("""^\[?\(?\d{1,2}:\d{2}(:\d{2})?\)?]?$""")
@@ -33,7 +32,11 @@ fun talkTime(text: String): List<Speaker> {
     val all = text.split('\n').map(::clean)
     val start = all.indexOfLast { HEADING.matches(it) }
     val lines = all.drop(start + 1).filter { it.isNotEmpty() && !STAMP.matches(it) }
-    val labels = lines.map { l -> LABEL.find(l)?.takeIf { NAME.matches(it.groupValues[1].trim()) }?.let { Turn(it.groupValues[1].trim(), it.groupValues[2]) } }
+    val labels = lines.map { l ->
+        LABEL.find(
+            l
+        )?.takeIf { NAME.matches(it.groupValues[1].trim()) }?.let { Turn(it.groupValues[1].trim(), it.groupValues[2]) }
+    }
     val said = HashMap<String, Int>()
     labels.forEach { l -> if (l != null) said[l.name] = (said[l.name] ?: 0) + 1 }
     val colon = tally(lines) { i -> labels[i]?.takeIf { start >= 0 || said.getValue(it.name) > 1 } }

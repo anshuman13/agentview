@@ -1,6 +1,5 @@
 package no.pradhan.agentview.nativeapp.codex.autopilot
 
-import java.time.LocalDate
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
@@ -12,14 +11,18 @@ import no.pradhan.agentview.nativeapp.codex.atHour
 import no.pradhan.agentview.nativeapp.codex.clock
 import no.pradhan.agentview.nativeapp.codex.dayLabel
 import no.pradhan.agentview.nativeapp.codex.dayStart
-import no.pradhan.agentview.nativeapp.codex.jobs.money as usd
-import no.pradhan.agentview.nativeapp.net.Drafts
-import no.pradhan.agentview.nativeapp.app.Hub
 import no.pradhan.agentview.nativeapp.net.Writes
 import no.pradhan.agentview.nativeapp.net.protocolJson
+import java.time.LocalDate
+import no.pradhan.agentview.nativeapp.codex.jobs.money as usd
 
 // web/src/codex/jobs/autopilotRows.ts and data/store.ts: the settings of replying on my behalf in Slack.
-@Serializable class AutopilotAway(val from: String = "", val to: String = "", val backup: String = "", val note: String = "")
+@Serializable class AutopilotAway(
+    val from: String = "",
+    val to: String = "",
+    val backup: String = "",
+    val note: String = ""
+)
 
 @Serializable class AutopilotConfig(
     val enabled: Boolean = false,
@@ -33,10 +36,26 @@ import no.pradhan.agentview.nativeapp.net.protocolJson
 )
 
 @Serializable class ScanHealth(val ok: Long? = null, val failed: Long? = null, val error: String? = null)
+
 @Serializable class ModelSpend(val model: String = "", val usd: Double = 0.0)
-@Serializable class HubSpend(val usd: Double = 0.0, val models: List<ModelSpend> = emptyList(), val jobs: Map<String, Double> = emptyMap())
+
+@Serializable class HubSpend(
+    val usd: Double = 0.0,
+    val models: List<ModelSpend> = emptyList(),
+    val jobs: Map<String, Double> = emptyMap()
+)
+
 @Serializable class AutopilotSpend(val today: HubSpend = HubSpend(), val week: HubSpend = HubSpend())
-@Serializable class AutopilotReply(val id: String = "", val who: String? = null, val chat: String? = null, val status: String = "", val text: String? = null, val url: String? = null, val at: Long = 0)
+
+@Serializable class AutopilotReply(
+    val id: String = "",
+    val who: String? = null,
+    val chat: String? = null,
+    val status: String = "",
+    val text: String? = null,
+    val url: String? = null,
+    val at: Long = 0
+)
 
 @Serializable class AutopilotState(
     val config: AutopilotConfig = AutopilotConfig(),
@@ -57,9 +76,24 @@ fun modeLine(s: AutopilotState, waiting: Int): String {
     val a = s.config.away
     if (!s.config.enabled) return "Off"
     val auto = s.config.auto_send
-    val line = if (s.mode == "away") "Away until ${autopilotDay(a.to)}" else if (auto && a.from.isNotEmpty() && a.to.isNotEmpty()) "Drafts only until ${autopilotDay(a.from)}" else "Drafts only"
+    val line = if (s.mode == "away") {
+        "Away until ${autopilotDay(
+            a.to
+        )}"
+    } else if (auto && a.from.isNotEmpty() && a.to.isNotEmpty()) {
+        "Drafts only until ${autopilotDay(
+            a.from
+        )}"
+    } else {
+        "Drafts only"
+    }
     val failed = s.replies.count { it.status == "error" }
-    return listOf(line, if (waiting > 0) "$waiting waiting for you" else "", if (failed > 0) "$failed failed" else "", if (auto && s.config.dry_run) "Dry run" else "").filter { it.isNotEmpty() }.joinToString(" · ")
+    return listOf(
+        line,
+        if (waiting > 0) "$waiting waiting for you" else "",
+        if (failed > 0) "$failed failed" else "",
+        if (auto && s.config.dry_run) "Dry run" else ""
+    ).filter { it.isNotEmpty() }.joinToString(" · ")
 }
 
 private fun modelName(m: String) = m.replace(Regex("^claude-"), "").replace(Regex("-\\d{8}$"), "")
@@ -73,8 +107,18 @@ fun spendLine(s: AutopilotState): String {
     return "Hub Claude use: today ${usd(sp.today.usd)} · 7 days ${usd(w.usd)} ($by)" + if (jobs > 0) " · jobs ${usd(jobs)}" else ""
 }
 
-fun awayValue(s: AutopilotState) = s.config.away.let { if (it.from.isNotEmpty() && it.to.isNotEmpty()) "${autopilotDay(it.from)} to ${autopilotDay(it.to)}" else "Off" }
-fun coversValue(s: AutopilotState) = "${if (s.config.dms) "DMs and " else ""}${s.covered.size} of ${s.watched.size} channels"
+fun awayValue(s: AutopilotState) = s.config.away.let {
+    if (it.from.isNotEmpty() && it.to.isNotEmpty()) {
+        "${autopilotDay(
+            it.from
+        )} to ${autopilotDay(it.to)}"
+    } else {
+        "Off"
+    }
+}
+fun coversValue(
+    s: AutopilotState
+) = "${if (s.config.dms) "DMs and " else ""}${s.covered.size} of ${s.watched.size} channels"
 
 fun neverValue(s: AutopilotState): String {
     val people = listOfNotNull(s.config.manager?.takeIf { it.isNotEmpty() }) + s.config.escalate
@@ -87,11 +131,17 @@ fun activityValue(s: AutopilotState, now: Long): String {
     val h = s.scan
     val week = s.spend?.week?.usd?.takeIf { it > 0 }
     val scan = when {
-        h?.error != null && (h.failed ?: 0L) >= (h.ok ?: 0L) && h.failed != null -> "Scan failed ${autopilotWhen(h.failed, now)}"
+        h?.error != null && (h.failed ?: 0L) >= (h.ok ?: 0L) && h.failed != null -> "Scan failed ${autopilotWhen(
+            h.failed,
+            now
+        )}"
         h?.ok != null && h.ok > 0 -> "Scan ${autopilotWhen(h.ok, now)}"
         else -> ""
     }
-    return listOf(scan, if (week != null) "${usd(week)} in 7 days" else "").filter { it.isNotEmpty() }.joinToString(" · ").ifEmpty { "No scan yet" }
+    return listOf(
+        scan,
+        if (week != null) "${usd(week)} in 7 days" else ""
+    ).filter { it.isNotEmpty() }.joinToString(" · ").ifEmpty { "No scan yet" }
 }
 
 // A held reply whose ask I closed or dismissed is no longer waiting on me.
@@ -109,15 +159,43 @@ fun replyBadge(r: AutopilotReply, items: List<Row>): Pair<String, String> {
 }
 
 // The form of the Away, Never answers sheets as one config patch; null when nothing changed.
-data class AutopilotForm(val from: String = "", val to: String = "", val backup: String = "", val note: String = "", val escalate: String = "", val manager: String = "")
+data class AutopilotForm(
+    val from: String = "",
+    val to: String = "",
+    val backup: String = "",
+    val note: String = "",
+    val escalate: String = "",
+    val manager: String = ""
+)
 
-fun formOf(s: AutopilotState) = AutopilotForm(s.config.away.from, s.config.away.to, s.config.away.backup, s.config.away.note, s.config.escalate.joinToString(", "), s.config.manager ?: "")
+fun formOf(s: AutopilotState) = AutopilotForm(
+    s.config.away.from,
+    s.config.away.to,
+    s.config.away.backup,
+    s.config.away.note,
+    s.config.escalate.joinToString(", "),
+    s.config.manager ?: ""
+)
 
 fun formPatch(form: AutopilotForm, s: AutopilotState): String? {
     if (form == formOf(s)) return null
     return buildJsonObject {
-        put("away", buildJsonObject { put("from", form.from); put("to", form.to); put("backup", form.backup); put("note", form.note) })
-        put("escalate", JsonArray(form.escalate.split(',').map { it.trim() }.filter { it.isNotEmpty() }.map(::JsonPrimitive)))
+        put(
+            "away",
+            buildJsonObject {
+                put(
+                    "from",
+                    form.from
+                )
+                put("to", form.to)
+                put("backup", form.backup)
+                put("note", form.note)
+            }
+        )
+        put(
+            "escalate",
+            JsonArray(form.escalate.split(',').map { it.trim() }.filter { it.isNotEmpty() }.map(::JsonPrimitive))
+        )
         put("manager", form.manager)
     }.toString()
 }

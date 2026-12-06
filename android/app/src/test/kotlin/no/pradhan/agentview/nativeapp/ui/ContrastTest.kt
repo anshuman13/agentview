@@ -1,9 +1,9 @@
 package no.pradhan.agentview.nativeapp.ui
 
 import androidx.compose.ui.graphics.Color
-import kotlin.math.pow
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.pow
 
 class ContrastTest {
     private fun lum(c: Color): Double {
@@ -24,11 +24,22 @@ class ContrastTest {
             val surfaces = listOf(c.bg, c.containerLow, c.surface, c.raised, c.sunken)
             val text = listOf(c.fg, c.fgMuted, c.accent, c.ok, c.warn, c.err, c.agent, c.info)
             check(name, 4.5, text.flatMap { t -> surfaces.map { t to it } })
-            check(name, 3.0, listOf(c.fgFaint, c.borderStrong, c.work, c.personal).flatMap { t -> listOf(c.bg, c.surface).map { t to it } })
+            check(
+                name,
+                3.0,
+                listOf(
+                    c.fgFaint,
+                    c.borderStrong,
+                    c.work,
+                    c.personal
+                ).flatMap { t -> listOf(c.bg, c.surface).map { t to it } }
+            )
             val areas = listOf(c.cTask, c.cMeeting, c.cKnowledge, c.cJob, c.cTravel, c.cFinance)
             check("$name area", 3.0, areas.flatMap { t -> listOf(c.bg, c.surface, c.groupCard).map { t to it } })
             check(
-                name, 4.5, listOf(
+                name,
+                4.5,
+                listOf(
                     c.onAccent to c.accent, c.onPrimaryContainer to c.primaryContainer, c.onSecondaryContainer to c.accentSoft,
                     c.inverseOnSurface to c.inverseSurface, c.inversePrimary to c.inverseSurface,
                     c.onOkContainer to c.okContainer, c.onWarnContainer to c.warnContainer, c.onErrContainer to c.errContainer,
@@ -41,7 +52,8 @@ class ContrastTest {
 
     @Test fun syntaxMeetsContrastOnCode() {
         for ((name, c) in listOf("dark" to DarkColors, "light" to LightColors)) {
-            val syn = listOf(c.synKeyword, c.synString, c.synOperator, c.synNumber, c.synComment, c.synType, c.synProperty, c.synDefinition, c.synInvalid)
+            val syn =
+                listOf(c.synKeyword, c.synString, c.synOperator, c.synNumber, c.synComment, c.synType, c.synProperty, c.synDefinition, c.synInvalid)
             check("$name syn", 4.5, syn.flatMap { t -> listOf(c.bg, c.containerLowest, c.surface).map { t to it } })
         }
     }

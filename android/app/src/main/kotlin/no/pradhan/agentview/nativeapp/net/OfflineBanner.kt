@@ -1,6 +1,5 @@
 package no.pradhan.agentview.nativeapp.net
 
-
 enum class OfflineState { Hidden, Pending, Shown }
 enum class OfflineEvent { Down, Up, Elapsed }
 

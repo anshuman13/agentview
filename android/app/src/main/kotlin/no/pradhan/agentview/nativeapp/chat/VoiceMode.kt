@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import no.pradhan.agentview.nativeapp.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -43,6 +42,7 @@ import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.Panel
+import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
@@ -54,27 +54,46 @@ class VoiceMode(private val ctx: Context, private val hub: Hub, private val scop
     private val _level = MutableStateFlow(0f)
     val level: StateFlow<Float> = _level
     private val main = Handler(Looper.getMainLooper())
+
     // One recognizer for voice mode's lifetime: destroying one while the next binds drops the new session with no callback.
     private var rec: SpeechRecognizer? = null
     private var session = 0
     private var tts: TextToSpeech? = null
     private var chunks = emptyList<String>()
+
     @Volatile private var at = 0
     private var job: Job? = null
 
     fun start() {
         cancel()
-        if (!SpeechRecognizer.isRecognitionAvailable(ctx)) { fail("Speech recognition is not available on this device"); return }
-        if (hub.readOnly) { fail("Read-only mode, nothing was asked"); return }
+        if (!SpeechRecognizer.isRecognitionAvailable(ctx)) {
+            fail("Speech recognition is not available on this device")
+            return
+        }
+        if (hub.readOnly) {
+            fail("Read-only mode, nothing was asked")
+            return
+        }
         _state.value = VoiceState(VoicePhase.Listening)
         val r = rec ?: SpeechRecognizer.createSpeechRecognizer(ctx).also { rec = it }
         val id = ++session
-        r.setRecognitionListener(listener(
-            onPartial = { if (session == id) _state.value = VoiceState(VoicePhase.Listening, it) },
-            onResult = { if (session == id) heard(it) },
-            onError = { if (session == id) { if (heardSoFar().isNotEmpty()) heard("") else { session++; fail(speechError(it) ?: "Voice input stopped. Try again") } } },
-            onLevel = { if (session == id) _level.value = it },
-        ))
+        r.setRecognitionListener(
+            listener(
+                onPartial = { if (session == id) _state.value = VoiceState(VoicePhase.Listening, it) },
+                onResult = { if (session == id) heard(it) },
+                onError = {
+                    if (session == id) {
+                        if (heardSoFar().isNotEmpty()) {
+                            heard("")
+                        } else {
+                            session++
+                            fail(speechError(it) ?: "Voice input stopped. Try again")
+                        }
+                    }
+                },
+                onLevel = { if (session == id) _level.value = it },
+            )
+        )
         r.startListening(dictationIntent())
     }
 
@@ -91,7 +110,9 @@ class VoiceMode(private val ctx: Context, private val hub: Hub, private val scop
         if (q.isEmpty()) fail("No speech heard") else ask(q)
     }
 
-    private fun fail(message: String) { _state.value = VoiceState(VoicePhase.Failed, _state.value?.heard.orEmpty(), error = message) }
+    private fun fail(message: String) {
+        _state.value = VoiceState(VoicePhase.Failed, _state.value?.heard.orEmpty(), error = message)
+    }
 
     private fun ask(question: String) {
         _state.value = VoiceState(VoicePhase.Thinking, question)
@@ -105,25 +126,52 @@ class VoiceMode(private val ctx: Context, private val hub: Hub, private val scop
         at = 0
         _state.value = VoiceState(VoicePhase.Speaking, question, answer)
         val engine = tts
-        if (engine != null) { engine.setOnUtteranceProgressListener(progress(question, answer)); say(engine, 0) }
-        else tts = TextToSpeech(ctx) { status ->
-            main.post {
-                val e = tts
-                if (status != TextToSpeech.SUCCESS || e == null) { _state.value = VoiceState(VoicePhase.Done, question, answer); hub.notice.value = "Speech output is not available" }
-                else if (_state.value?.phase == VoicePhase.Speaking) { e.setOnUtteranceProgressListener(progress(question, answer)); say(e, 0) }
+        if (engine != null) {
+            engine.setOnUtteranceProgressListener(progress(question, answer))
+            say(engine, 0)
+        } else {
+            tts = TextToSpeech(ctx) { status ->
+                main.post {
+                    val e = tts
+                    if (status != TextToSpeech.SUCCESS || e == null) {
+                        _state.value = VoiceState(VoicePhase.Done, question, answer)
+                        hub.notice.value = "Speech output is not available"
+                    } else if (_state.value?.phase == VoicePhase.Speaking) {
+                        e.setOnUtteranceProgressListener(progress(question, answer))
+                        say(e, 0)
+                    }
+                }
             }
         }
     }
 
     private fun progress(question: String, answer: String) = object : UtteranceProgressListener() {
         override fun onStart(id: String?) { id?.toIntOrNull()?.let { at = it } }
-        override fun onDone(id: String?) { if (id?.toIntOrNull() == chunks.lastIndex) main.post { if (_state.value?.phase == VoicePhase.Speaking) _state.value = VoiceState(VoicePhase.Done, question, answer) } }
-        @Deprecated("Deprecated in Java") override fun onError(id: String?) { main.post { _state.value = VoiceState(VoicePhase.Done, question, answer) } }
+        override fun onDone(id: String?) {
+            if (id?.toIntOrNull() == chunks.lastIndex) {
+                main.post {
+                    if (_state.value?.phase == VoicePhase.Speaking) _state.value = VoiceState(VoicePhase.Done, question, answer)
+                }
+            }
+        }
+
+        @Deprecated("Deprecated in Java")
+        override fun onError(id: String?) {
+            main.post { _state.value = VoiceState(VoicePhase.Done, question, answer) }
+        }
     }
 
     private fun say(engine: TextToSpeech, from: Int) {
-        if (chunks.isEmpty()) { _state.value = _state.value?.copy(phase = VoicePhase.Done); return }
-        for (i in from until chunks.size) engine.speak(chunks[i], if (i == from) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, null, "$i")
+        if (chunks.isEmpty()) {
+            _state.value = _state.value?.copy(phase = VoicePhase.Done)
+            return
+        }
+        for (i in from until chunks.size) engine.speak(
+            chunks[i],
+            if (i == from) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD,
+            null,
+            "$i"
+        )
     }
 
     fun pause() {
@@ -174,19 +222,32 @@ fun VoiceHost(hub: Hub, modifier: Modifier = Modifier) {
     DisposableEffect(Unit) { onDispose { voice.release() } }
     LaunchedEffect(Unit) {
         hub.voiceRequest.collect {
-            if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) voice.start()
-            else permission.launch(Manifest.permission.RECORD_AUDIO)
+            if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                voice.start()
+            } else {
+                permission.launch(Manifest.permission.RECORD_AUDIO)
+            }
         }
     }
     state?.let { s ->
-        Box(modifier.fillMaxSize().navigationBarsPadding().padding(bottom = Tokens.fabClear), contentAlignment = Alignment.BottomCenter) {
+        Box(
+            modifier.fillMaxSize().navigationBarsPadding().padding(bottom = Tokens.fabClear),
+            contentAlignment = Alignment.BottomCenter
+        ) {
             VoicePanel(s, level, voice::finish, voice::pause, voice::resume, voice::cancel)
         }
     }
 }
 
 @Composable
-fun VoicePanel(s: VoiceState, level: Float, onFinish: () -> Unit, onPause: () -> Unit, onResume: () -> Unit, onCancel: () -> Unit) {
+fun VoicePanel(
+    s: VoiceState,
+    level: Float,
+    onFinish: () -> Unit,
+    onPause: () -> Unit,
+    onResume: () -> Unit,
+    onCancel: () -> Unit
+) {
     val title = when (s.phase) {
         VoicePhase.Listening -> "Listening"
         VoicePhase.Thinking -> "Thinking"
@@ -199,18 +260,47 @@ fun VoicePanel(s: VoiceState, level: Float, onFinish: () -> Unit, onPause: () ->
         Row(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4), verticalAlignment = Alignment.CenterVertically) {
             Box(contentAlignment = Alignment.Center) {
                 if (s.phase == VoicePhase.Listening) ListeningRing(level, Tokens.touch)
-                AvIcon(if (s.phase == VoicePhase.Listening) "mic-filled" else "sparkle", null, Tokens.iconMd, tint = av.accentText)
+                AvIcon(
+                    if (s.phase == VoicePhase.Listening) "mic-filled" else "sparkle",
+                    null,
+                    Tokens.iconMd,
+                    tint = av.accentText
+                )
             }
-            Text(if (s.phase == VoicePhase.Listening && s.heard.isEmpty()) "Listening, speak now" else title, style = Type.headline, color = av.fg)
+            Text(
+                if (s.phase == VoicePhase.Listening && s.heard.isEmpty()) "Listening, speak now" else title,
+                style = Type.headline,
+                color = av.fg
+            )
         }
-        if (s.heard.isNotEmpty()) Text(s.heard, style = Type.subheadline, color = av.fgMuted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        if (s.heard.isNotEmpty()) {
+            Text(
+                s.heard,
+                style = Type.subheadline,
+                color = av.fgMuted,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
         if (s.error.isNotEmpty()) Text(s.error, style = Type.body, color = av.err)
-        if (s.answer.isNotEmpty()) Text(s.answer, style = Type.body, color = av.fg, maxLines = 6, overflow = TextOverflow.Ellipsis)
+        if (s.answer.isNotEmpty()) {
+            Text(
+                s.answer,
+                style = Type.body,
+                color = av.fg,
+                maxLines = 6,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(Tokens.sp3)) {
             if (s.phase == VoicePhase.Listening) Button("Done", onFinish, icon = "check")
             if (s.phase == VoicePhase.Speaking) Button("Pause", onPause, icon = "debug-pause")
             if (s.phase == VoicePhase.Paused) Button("Resume", onResume, icon = "play")
-            Button(if (s.phase == VoicePhase.Done || s.phase == VoicePhase.Failed) "Close" else "Cancel", onCancel, variant = ButtonVariant.Tinted)
+            Button(
+                if (s.phase == VoicePhase.Done || s.phase == VoicePhase.Failed) "Close" else "Cancel",
+                onCancel,
+                variant = ButtonVariant.Tinted
+            )
         }
     }
 }

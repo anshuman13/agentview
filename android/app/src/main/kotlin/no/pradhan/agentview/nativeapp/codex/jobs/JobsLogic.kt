@@ -3,7 +3,6 @@ package no.pradhan.agentview.nativeapp.codex.jobs
 import kotlinx.serialization.json.JsonNull
 import no.pradhan.agentview.nativeapp.chat.ACCOUNT_LABEL
 import no.pradhan.agentview.nativeapp.chat.toolId
-import no.pradhan.agentview.nativeapp.net.providerLabel
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.SYNCED_FIELDS
 import no.pradhan.agentview.nativeapp.codex.SyncPaused
@@ -15,6 +14,7 @@ import no.pradhan.agentview.nativeapp.codex.matchesProfile
 import no.pradhan.agentview.nativeapp.codex.weekdayDate
 import no.pradhan.agentview.nativeapp.codex.ymd
 import no.pradhan.agentview.nativeapp.net.Queued
+import no.pradhan.agentview.nativeapp.net.providerLabel
 import no.pradhan.agentview.nativeapp.net.unbilledText
 import java.util.UUID
 
@@ -22,7 +22,9 @@ import java.util.UUID
 
 val DAY_NAMES = listOf("Sundays", "Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays")
 val DAYS = listOf("sun", "mon", "tue", "wed", "thu", "fri", "sat")
-private val SCHEDULE = Regex("^(hourly|daily|weekdays|weekly)(?: (sun|mon|tue|wed|thu|fri|sat))?(?: (\\d{1,2}:\\d{2}))?$")
+private val SCHEDULE = Regex(
+    "^(hourly|daily|weekdays|weekly)(?: (sun|mon|tue|wed|thu|fri|sat))?(?: (\\d{1,2}:\\d{2}))?$"
+)
 
 class Schedule(val kind: String, val day: String, val time: String)
 
@@ -30,7 +32,11 @@ class Schedule(val kind: String, val day: String, val time: String)
 fun parseSchedule(s: String?): Schedule {
     val t = (s ?: "").trim().lowercase()
     val m = SCHEDULE.find(t)
-    return Schedule(m?.groupValues?.get(1) ?: if (t.isNotEmpty()) "custom" else "weekdays", m?.groupValues?.get(2)?.ifEmpty { null } ?: "mon", m?.groupValues?.get(3)?.ifEmpty { null }?.padStart(5, '0') ?: "08:00")
+    return Schedule(
+        m?.groupValues?.get(1) ?: if (t.isNotEmpty()) "custom" else "weekdays",
+        m?.groupValues?.get(2)?.ifEmpty { null } ?: "mon",
+        m?.groupValues?.get(3)?.ifEmpty { null }?.padStart(5, '0') ?: "08:00"
+    )
 }
 
 fun scheduleOf(kind: String, day: String, time: String) = when (kind) {
@@ -45,7 +51,11 @@ fun describeSchedule(s: String?): String {
     if (m == null) {
         val once = Regex("^once (\\S+) (\\S+)$", RegexOption.IGNORE_CASE).find((s ?: "").trim())
         if (once != null) {
-            val day = runCatching { java.time.LocalDate.parse(once.groupValues[1]).atStartOfDay(codexZone).toInstant().toEpochMilli() }.getOrNull()
+            val day = runCatching {
+                java.time.LocalDate.parse(
+                    once.groupValues[1]
+                ).atStartOfDay(codexZone).toInstant().toEpochMilli()
+            }.getOrNull()
             return "Once, ${day?.let { weekdayDate(it) } ?: once.groupValues[1]} at ${once.groupValues[2]}"
         }
         return if (t.isEmpty()) "Weekdays at 08:00" else "Cron ${(s ?: "").trim()}"
@@ -87,15 +97,31 @@ val DEPENDENCY_CHECK = JobPreset(
     "Check the repo for outdated and vulnerable dependencies with its package manager's own commands (for example bun outdated, npm audit or pip list --outdated). List the security fixes first, then major version updates, each with the current and latest version. Do not change any files. Reply NOTHING NEW when everything is up to date.",
 )
 
-val JOB_PRESETS = mapOf("weekly-digest" to WEEKLY_DIGEST, "morning-briefing" to MORNING_BRIEFING, "pr-review-digest" to PR_REVIEW_DIGEST, "dependency-check" to DEPENDENCY_CHECK)
+val JOB_PRESETS = mapOf(
+    "weekly-digest" to WEEKLY_DIGEST,
+    "morning-briefing" to MORNING_BRIEFING,
+    "pr-review-digest" to PR_REVIEW_DIGEST,
+    "dependency-check" to DEPENDENCY_CHECK
+)
 
 // newJob of web/src/codex/jobs/schedule.tsx: the preset's name, schedule and prompt, else a blank weekday 08:00 job.
 fun newJob(profile: String, preset: JobPreset?, now: Long, id: String = UUID.randomUUID().toString()): Row {
     val blank = Row("jobs", id, profile, updatedAt = now, f = SYNCED_FIELDS.getValue("jobs").associateWith { JsonNull })
-    return edited(blank, mapOf("name" to (preset?.name ?: "New job"), "schedule" to (preset?.schedule ?: "weekdays 08:00"), "prompt" to (preset?.prompt ?: ""), "enabled" to 1), now)
+    return edited(
+        blank,
+        mapOf(
+            "name" to (preset?.name ?: "New job"),
+            "schedule" to (preset?.schedule ?: "weekdays 08:00"),
+            "prompt" to (preset?.prompt ?: ""),
+            "enabled" to 1
+        ),
+        now
+    )
 }
 
-fun runsOf(runs: List<Row>, j: Row) = runs.filter { !it.deleted && it.profile == j.profile && it.str("job_id") == j.id }.sortedByDescending { it.long("started_at") ?: 0L }
+fun runsOf(runs: List<Row>, j: Row) = runs.filter {
+    !it.deleted && it.profile == j.profile && it.str("job_id") == j.id
+}.sortedByDescending { it.long("started_at") ?: 0L }
 
 // The tasks a job's add_task wrote (source job, people the job name): open first, then done, newest first.
 fun tasksOf(items: List<Row>, j: Row) = items
@@ -104,7 +130,9 @@ fun tasksOf(items: List<Row>, j: Row) = items
 
 // Each job's runs, newest first, keyed by profile and job id: one pass for the whole list.
 fun runsByJob(runs: List<Row>): Map<Pair<String, String?>, List<Row>> =
-    runs.filter { !it.deleted }.sortedByDescending { it.long("started_at") ?: 0L }.groupBy { it.profile to it.str("job_id") }
+    runs.filter {
+        !it.deleted
+    }.sortedByDescending { it.long("started_at") ?: 0L }.groupBy { it.profile to it.str("job_id") }
 
 fun Map<Pair<String, String?>, List<Row>>.of(j: Row) = this[j.profile to j.id].orEmpty()
 
@@ -148,7 +176,10 @@ fun jobState(j: Row, own: List<Row>, now: Long): JobState? {
 
 fun nextText(t: Long, now: Long): String {
     val days = daysFrom(t, now)
-    val day = when (days) { 0L -> "today"; 1L -> "tomorrow"; -1L -> "yesterday"; else -> weekdayDate(t) }
+    val day = when (days) { 0L -> "today"
+        1L -> "tomorrow"
+        -1L -> "yesterday"
+        else -> weekdayDate(t) }
     return "$day ${clock(t)}"
 }
 
@@ -162,12 +193,15 @@ fun jobEdits(j: Row, name: String, prompt: String): Map<String, Any?> = buildMap
 fun profileAccount(profile: String) = if (profile == "work") "alt" else "main"
 fun pickedAccount(j: Row) = j.str("account")?.takeIf { it in ACCOUNT_LABEL }
 fun jobAccount(j: Row) = pickedAccount(j) ?: profileAccount(j.profile)
+
 // jobProvider of shared/tasks/jobRuns.ts: the provider a coding job's chat runs on, Claude unless another is picked.
 fun jobProvider(j: Row) = j.str("provider")?.takeIf { it in listOf("claude", "openrouter", "codex") } ?: "claude"
 fun jobScan(j: Row) = pickedAccount(j)?.let { "jobs:${j.profile}:$it" } ?: "jobs:${j.profile}"
 
 // Until when the hub holds the job's runs for its account's usage limit (the `jobScan` pause), or null.
-fun heldUntil(j: Row, paused: List<SyncPaused>, now: Long) = paused.firstOrNull { it.scan == jobScan(j) && it.until > now }?.until
+fun heldUntil(j: Row, paused: List<SyncPaused>, now: Long) = paused.firstOrNull {
+    it.scan == jobScan(j) && it.until > now
+}?.until
 
 // The row's second line: the schedule, then why the job is queued or when it runs next.
 fun jobMeta(j: Row, own: List<Row>, paused: List<SyncPaused>, now: Long): String {
@@ -189,9 +223,12 @@ fun runTime(r: Row, now: Long): String? = r.long("started_at")?.let { nextText(i
 // A run's second line: "Nothing new" for a quiet run that found nothing, then the duration and cost.
 fun runMeta(r: Row): String {
     if (r.str("status") == "running") return "Running"
-    val start = r.long("started_at"); val end = r.long("finished_at")
+    val start = r.long("started_at")
+    val end = r.long("finished_at")
     val secs = if (start != null && end != null) maxOf(1L, Math.round((end - start) / 1000.0)) else 0L
-    val dur = when { secs == 0L -> ""; secs < 60 -> "$secs s"; else -> "${secs / 60} min ${secs % 60} s" }
+    val dur = when { secs == 0L -> ""
+        secs < 60 -> "$secs s"
+        else -> "${secs / 60} min ${secs % 60} s" }
     val cost = r.str("cost")?.toDoubleOrNull()?.takeIf { it > 0 }?.let { money(it) }
     val quiet = r.str("status") == "ok" && r.str("output")?.startsWith("NOTHING NEW", ignoreCase = true) == true
     return listOfNotNull(if (quiet) "Nothing new" else null, dur.ifEmpty { null }, cost).joinToString(" · ")
@@ -201,11 +238,19 @@ private const val RUN_OUTPUT_MAX = 6000
 
 // runAsk of web/src/codex/data/ask/ask.ts; shared/fixtures/run-ask.json holds the cases. The prompt Ask Claude on a job run sends.
 fun runAsk(name: String, startedAt: Long, output: String): String {
-    val cut = if (output.length > RUN_OUTPUT_MAX) "${output.take(RUN_OUTPUT_MAX)}\n(output cut at $RUN_OUTPUT_MAX characters)" else output
+    val cut = if (output.length > RUN_OUTPUT_MAX) {
+        "${output.take(
+            RUN_OUTPUT_MAX
+        )}\n(output cut at $RUN_OUTPUT_MAX characters)"
+    } else {
+        output
+    }
     return "Help me with this job run.\n\nAbout the job run \"$name\" at ${ymd(startedAt)} ${clock(startedAt)}:\n$cut"
 }
 
-fun jobsOf(jobs: List<Row>, profile: String?) = jobs.filter { !it.deleted && matchesProfile(profile, it) }.sortedBy { (it.str("name") ?: "").lowercase() }
+fun jobsOf(jobs: List<Row>, profile: String?) = jobs.filter {
+    !it.deleted && matchesProfile(profile, it)
+}.sortedBy { (it.str("name") ?: "").lowercase() }
 
 // The folder name of a job's repo, or null for a job that only reads.
 fun repoLabel(repo: String?): String? = repo?.trimEnd('/')?.substringAfterLast('/')?.ifEmpty { null }
@@ -228,20 +273,39 @@ fun toolLabels(tools: String, servers: List<String> = emptyList()): List<String>
 data class JobFields(val provider: Boolean, val account: Boolean, val quiet: Boolean, val tools: Boolean)
 fun jobFields(j: Row): JobFields {
     val coding = j.str("repo") != null
-    return JobFields(provider = coding, account = !coding || jobProvider(j) == "claude", quiet = !coding, tools = !coding)
+    return JobFields(
+        provider = coding,
+        account = !coding || jobProvider(j) == "claude",
+        quiet = !coding,
+        tools = !coding
+    )
 }
 
 // The Account row: the picked account, else Auto (with the profile's account for plain jobs).
-fun accountLine(j: Row) = pickedAccount(j)?.let { ACCOUNT_LABEL[it] } ?: if (j.str("repo") != null) "Auto" else "Auto, ${ACCOUNT_LABEL[jobAccount(j)]}"
+fun accountLine(j: Row) = pickedAccount(j)?.let {
+    ACCOUNT_LABEL[it]
+} ?: if (j.str("repo") != null) "Auto" else "Auto, ${ACCOUNT_LABEL[jobAccount(j)]}"
 
 // The Allowed tools row: their labels, or None.
-fun toolsLine(j: Row, servers: List<String>) = j.str("tools")?.takeIf { it.isNotBlank() }?.let { toolLabels(it, servers).joinToString(", ") } ?: "None"
+fun toolsLine(j: Row, servers: List<String>) = j.str("tools")?.takeIf {
+    it.isNotBlank()
+}?.let { toolLabels(it, servers).joinToString(", ") } ?: "None"
 
 // The notes under the settings of a coding job: where it runs, and for Codex what it can read.
 fun jobFootnotes(j: Row): List<String> {
     if (j.str("repo") == null) return emptyList()
     val provider = jobProvider(j)
-    val where = repoLabel(j.str("repo"))?.let { repo -> "Runs in a new worktree of $repo on the hub's Mac${if (provider == "claude") "" else " on ${providerLabel(provider)}"}. Nothing is pushed until you approve it." }
+    val where = repoLabel(
+        j.str("repo")
+    )?.let { repo ->
+        "Runs in a new worktree of $repo on the hub's Mac${if (provider == "claude") {
+            ""
+        } else {
+            " on ${providerLabel(
+                provider
+            )}"
+        }}. Nothing is pushed until you approve it."
+    }
     val codex = "Codex can write only in the worktree and reach only the allowed domains, but it can read every folder, including the secret ones Claude blocks."
     return listOfNotNull(where, codex.takeIf { provider == "codex" })
 }

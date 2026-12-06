@@ -1,9 +1,7 @@
 package no.pradhan.agentview.nativeapp.codex.autopilot
 
-import no.pradhan.agentview.nativeapp.ui.UNTITLED
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
-import no.pradhan.agentview.nativeapp.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -13,12 +11,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import no.pradhan.agentview.nativeapp.net.ChatRun
 import no.pradhan.agentview.nativeapp.app.Hub
 import no.pradhan.agentview.nativeapp.app.runDiff
 import no.pradhan.agentview.nativeapp.app.runReview
 import no.pradhan.agentview.nativeapp.app.track
-import no.pradhan.agentview.nativeapp.workspace.DiffFiles
+import no.pradhan.agentview.nativeapp.net.ChatRun
 import no.pradhan.agentview.nativeapp.ui.Badge
 import no.pradhan.agentview.nativeapp.ui.BadgeTone
 import no.pradhan.agentview.nativeapp.ui.Button
@@ -32,11 +29,14 @@ import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.MoreButton
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.Sheet
+import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.TextField
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
+import no.pradhan.agentview.nativeapp.ui.UNTITLED
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
+import no.pradhan.agentview.nativeapp.workspace.DiffFiles
 
 private const val SHOWN_FILES = 3
 
@@ -55,29 +55,55 @@ fun ReviewCard(hub: Hub, run: ChatRun) {
     SectionHeader(run.title.ifBlank { UNTITLED })
     Group {
         ListRow(
-            run.rounds.lastOrNull()?.line?.ifEmpty { null } ?: run.title, reviewMeta(run, diff, now),
-            state = { Badge("Needs you", BadgeTone.Waiting) }, onLongClick = if (hub.readOnly) null else ({ menu.value = true }),
+            run.rounds.lastOrNull()?.line?.ifEmpty { null } ?: run.title,
+            reviewMeta(run, diff, now),
+            state = { Badge("Needs you", BadgeTone.Waiting) },
+            onLongClick = if (hub.readOnly) null else ({ menu.value = true }),
         )
         Hairline()
         when {
             diff != null -> {
                 DiffFiles(if (all) diff.files else diff.files.take(SHOWN_FILES), diff.diff, openFile) { openFile = it }
-                if (!all && diff.files.size > SHOWN_FILES) Box(Modifier.padding(horizontal = Tokens.listPad)) {
-                    Button("Show all ${diff.files.size}", { all = true }, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
+                if (!all && diff.files.size > SHOWN_FILES) {
+                    Box(Modifier.padding(horizontal = Tokens.listPad)) {
+                        Button(
+                            "Show all ${diff.files.size}",
+                            { all = true },
+                            variant = ButtonVariant.Plain,
+                            size = ButtonSize.Sm
+                        )
+                    }
                 }
             }
-            load.error.isNotEmpty() -> ListRow("Could not load the diff", stateSlot = false, trailing = { Button("Retry", reload, size = ButtonSize.Sm) })
+            load.error.isNotEmpty() -> ListRow(
+                "Could not load the diff",
+                stateSlot = false,
+                trailing = { Button("Retry", reload, size = ButtonSize.Sm) }
+            )
             else -> ListRow("Loading the diff", stateSlot = false)
         }
         if (!hub.readOnly) {
             Hairline()
             ListRow(
-                "Commit, push and open a PR", stateSlot = false,
+                "Commit, push and open a PR",
+                stateSlot = false,
                 trailing = {
-                    Button(if (approving) "Approving…" else "Approve", { asking = "approve" }, variant = ButtonVariant.Filled, size = ButtonSize.Sm, enabled = !approving)
+                    Button(
+                        if (approving) "Approving…" else "Approve",
+                        { asking = "approve" },
+                        variant = ButtonVariant.Filled,
+                        size = ButtonSize.Sm,
+                        enabled = !approving
+                    )
                     MoreButton(expanded = menu) { dismiss ->
-                        MenuItem("Revise…", "comment", { dismiss(); revising = true })
-                        MenuItem("Discard", "trash", { dismiss(); asking = "discard" }, danger = true)
+                        MenuItem("Revise…", "comment", {
+                            dismiss()
+                            revising = true
+                        })
+                        MenuItem("Discard", "trash", {
+                            dismiss()
+                            asking = "discard"
+                        }, danger = true)
                     }
                 },
             )
@@ -85,15 +111,38 @@ fun ReviewCard(hub: Hub, run: ChatRun) {
     }
     when (asking) {
         "approve" -> ConfirmDialog(
-            "Push ${run.branch} and open a PR?", "Nothing is merged.", "Approve",
-            { approving = true; hub.track("action:approveRun"); hub.runReview("approve", run.id, "Could not open the PR") { approving = false } }, danger = false,
+            "Push ${run.branch} and open a PR?",
+            "Nothing is merged.",
+            "Approve",
+            {
+                approving = true
+                hub.track(
+                    "action:approveRun"
+                )
+                hub.runReview("approve", run.id, "Could not open the PR") { approving = false }
+            },
+            danger = false,
         ) { asking = null }
         "discard" -> ConfirmDialog(
-            "Discard this run?", "The worktree and its branch are deleted.", "Discard",
+            "Discard this run?",
+            "The worktree and its branch are deleted.",
+            "Discard",
             { hub.runReview("discard", run.id, "Could not discard the run") },
         ) { asking = null }
     }
-    if (revising) ReviseSheet({ note, done -> hub.runReview("revise", run.id, "Could not send the note", buildJsonObject { put("text", note) }.toString(), done) }) { revising = false }
+    if (revising) {
+        ReviseSheet(
+            { note, done ->
+                hub.runReview(
+                    "revise",
+                    run.id,
+                    "Could not send the note",
+                    buildJsonObject { put("text", note) }.toString(),
+                    done
+                )
+            }
+        ) { revising = false }
+    }
 }
 
 @Composable
@@ -101,8 +150,25 @@ private fun ReviseSheet(send: (String, (Boolean) -> Unit) -> Unit, onDismiss: ()
     var note by remember { mutableStateOf("") }
     var failed by remember { mutableStateOf(false) }
     Sheet(onDismiss, "Revise") {
-        TextField(note, { note = it; failed = false }, placeholder = "What should change?", minLines = 4)
-        if (failed) Text("Could not send the note. Your note is still here.", Modifier.padding(top = Tokens.sp4), style = Type.meta, color = av.err)
-        Button("Send", { send(note.trim()) { ok -> if (ok) onDismiss() else failed = true } }, Modifier.padding(top = Tokens.sp6, bottom = Tokens.sp4), variant = ButtonVariant.Filled, size = ButtonSize.Sm, enabled = note.isNotBlank())
+        TextField(note, {
+            note = it
+            failed = false
+        }, placeholder = "What should change?", minLines = 4)
+        if (failed) {
+            Text(
+                "Could not send the note. Your note is still here.",
+                Modifier.padding(top = Tokens.sp4),
+                style = Type.meta,
+                color = av.err
+            )
+        }
+        Button(
+            "Send",
+            { send(note.trim()) { ok -> if (ok) onDismiss() else failed = true } },
+            Modifier.padding(top = Tokens.sp6, bottom = Tokens.sp4),
+            variant = ButtonVariant.Filled,
+            size = ButtonSize.Sm,
+            enabled = note.isNotBlank()
+        )
     }
 }

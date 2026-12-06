@@ -1,13 +1,18 @@
 package no.pradhan.agentview.nativeapp.finance
 
-import java.time.LocalDate
 import kotlinx.serialization.Serializable
 import no.pradhan.agentview.nativeapp.net.protocolJson
+import java.time.LocalDate
 
 // shared/finance/finance.ts: the Interactive Brokers portfolio the mini keeps in ~/.agentview/finance. Parsing runs on the server, so only the view logic is mirrored here.
 // Finance views in control order; the first is the default (web FINANCE_VIEWS).
 val FINANCE_VIEWS = listOf("markets", "portfolio", "watchlist", "personal")
-val FINANCE_VIEW_LABEL = mapOf("markets" to "Markets", "portfolio" to "Portfolio", "watchlist" to "Watchlist", "personal" to "My finances")
+val FINANCE_VIEW_LABEL = mapOf(
+    "markets" to "Markets",
+    "portfolio" to "Portfolio",
+    "watchlist" to "Watchlist",
+    "personal" to "My finances"
+)
 val TXN_TYPES = listOf("buy", "sell", "dividend", "fee", "interest", "deposit", "withdrawal", "tax", "other")
 
 @Serializable
@@ -86,7 +91,13 @@ fun tradeGap(data: FinanceData, symbol: String): String? {
 
 @Serializable
 data class Share(val key: String, val label: String, val valueNok: Double, val share: Double)
-data class Summary(val totalNok: Double, val byAccount: List<Share>, val byCurrency: List<Share>, val missingNok: Int, val note: String)
+data class Summary(
+    val totalNok: Double,
+    val byAccount: List<Share>,
+    val byCurrency: List<Share>,
+    val missingNok: Int,
+    val note: String
+)
 
 private fun plural(n: Int, word: String) = "$n $word${if (n == 1) "" else "s"}"
 
@@ -98,11 +109,26 @@ fun summary(data: FinanceData): Summary {
     fun split(keyOf: (Holding) -> String, labelOf: (String) -> String): List<Share> {
         val sums = linkedMapOf<String, Double>()
         valued.forEach { sums[keyOf(it)] = (sums[keyOf(it)] ?: 0.0) + it.valueNok!! }
-        return sums.map { (k, v) -> Share(k, labelOf(k), v, if (total != 0.0) v / total else 0.0) }.sortedByDescending { it.valueNok }
+        return sums.map { (k, v) -> Share(k, labelOf(k), v, if (total != 0.0) v / total else 0.0) }.sortedByDescending {
+            it.valueNok
+        }
     }
     val names = data.accounts.associate { it.id to it.name }
     val missing = held.size - valued.size
-    return Summary(total, split({ it.accountId }, { names[it] ?: it }), split({ it.currency }, { it }), missing, if (missing > 0) "${plural(missing, "holding")} without NOK value" else "")
+    return Summary(
+        total,
+        split({
+            it.accountId
+        }, {
+            names[it] ?: it
+        }),
+        split(
+            { it.currency },
+            { it }
+        ),
+        missing,
+        if (missing > 0) "${plural(missing, "holding")} without NOK value" else ""
+    )
 }
 
 val HOLDING_SORTS = listOf("value", "gain", "weight")
@@ -174,8 +200,19 @@ fun filterTxns(txns: List<Txn>, f: TxnFilter = TxnFilter()): List<Txn> {
 private fun nokRate(t: Txn): Double? = if (t.currency == "NOK") 1.0 else if (t.amountNok != null && t.amount != 0.0) t.amountNok / t.amount else null
 
 data class YearTotals(val year: String, val dividendsNok: Double = 0.0, val taxNok: Double = 0.0, val feesNok: Double = 0.0, val interestNok: Double = 0.0)
-data class InstrumentDividends(val symbol: String, val name: String, val dividendsNok: Double, val count: Int, val lastDate: String)
-data class DividendsAndFees(val years: List<YearTotals>, val byInstrument: List<InstrumentDividends>, val missingNok: Int, val note: String)
+data class InstrumentDividends(
+    val symbol: String,
+    val name: String,
+    val dividendsNok: Double,
+    val count: Int,
+    val lastDate: String
+)
+data class DividendsAndFees(
+    val years: List<YearTotals>,
+    val byInstrument: List<InstrumentDividends>,
+    val missingNok: Int,
+    val note: String
+)
 
 // Per year (newest first): dividends and interest received, tax and fees (fee rows plus trade commissions) paid. Dividends per instrument, largest first.
 fun dividendsAndFees(data: FinanceData): DividendsAndFees {
@@ -185,7 +222,10 @@ fun dividendsAndFees(data: FinanceData): DividendsAndFees {
     for (t in data.txns) {
         if (t.type !in listOf("dividend", "tax", "fee", "interest") && t.fee <= 0) continue
         val rate = nokRate(t)
-        if (rate == null) { missing++; continue }
+        if (rate == null) {
+            missing++
+            continue
+        }
         val year = t.date.take(4)
         var y = years[year] ?: YearTotals(year)
         val nok = t.amount * rate
@@ -226,23 +266,38 @@ fun valueSeries(snapshots: List<Snapshot>, range: String, today: String): List<S
     val points = mutableListOf<SeriesPoint>()
     var i = 0
     for (day in days) {
-        while (i < sorted.size && sorted[i].day <= day) { latest[sorted[i].accountId] = sorted[i].valueNok; i++ }
+        while (i < sorted.size && sorted[i].day <= day) {
+            latest[sorted[i].accountId] = sorted[i].valueNok
+            i++
+        }
         if (day >= from && day <= today) points += SeriesPoint(day, latest.values.sum())
     }
     return points
 }
 
 // Numbers as JS prints them: whole numbers without a decimal point.
-private fun jsNum(n: Double): String = if (n == Math.floor(n) && Math.abs(n) < 1e15) n.toLong().toString() else n.toString()
+private fun jsNum(
+    n: Double
+): String = if (n == Math.floor(n) && Math.abs(n) < 1e15) n.toLong().toString() else n.toString()
 private fun nok(n: Double) = "${Math.round(n)} NOK"
 private fun pct(share: Double) = "${Math.round(share * 100)}%"
 private fun qty(n: Double) = jsNum(Math.round(n * 10_000) / 10_000.0)
 
 fun holdingLine(r: HoldingRow): String {
-    val head = "- ${r.accountId} ${r.symbol.ifEmpty { r.name }}${if (r.symbol.isNotEmpty() && r.name.isNotEmpty()) " ${r.name}" else ""}: ${qty(r.quantity)}"
+    val head = "- ${r.accountId} ${r.symbol.ifEmpty { r.name }}${if (r.symbol.isNotEmpty() && r.name.isNotEmpty()) " ${r.name}" else ""}: ${qty(
+        r.quantity
+    )}"
     if (r.valueNok == null) return "$head, ${qty(r.valueLocal)} ${r.currency} (no NOK value)"
-    val gain = if (r.gainNok == null) "" else ", gain ${nok(r.gainNok)}${if (r.gainPct == null) "" else " (${Math.round(r.gainPct)}%)"}"
-    return "$head, ${nok(r.valueNok)} (${pct(r.weight ?: 0.0)}), ${r.currency}${if (r.costNok == null) "" else ", cost ${nok(r.costNok)}"}$gain"
+    val gain = if (r.gainNok == null) {
+        ""
+    } else {
+        ", gain ${nok(
+            r.gainNok
+        )}${if (r.gainPct == null) "" else " (${Math.round(r.gainPct)}%)"}"
+    }
+    return "$head, ${nok(
+        r.valueNok
+    )} (${pct(r.weight ?: 0.0)}), ${r.currency}${if (r.costNok == null) "" else ", cost ${nok(r.costNok)}"}$gain"
 }
 
 // The portfolio as plain text for Claude, the same as financeText on the server.
@@ -250,7 +305,10 @@ fun financeText(data: FinanceData, now: Long): String {
     if (data.accounts.isEmpty()) return "No finance data yet."
     val s = summary(data)
     val share = s.byAccount.associateBy { it.key }
-    val lines = mutableListOf("Total: ${nok(s.totalNok)}${if (s.note.isNotEmpty()) " (${s.note})" else ""}", "Accounts:")
+    val lines = mutableListOf(
+        "Total: ${nok(s.totalNok)}${if (s.note.isNotEmpty()) " (${s.note})" else ""}",
+        "Accounts:"
+    )
     for (a in data.accounts) {
         val v = share[a.id]
         val name = if (a.name == a.id) a.id else "${a.name} [${a.id}]"
@@ -266,7 +324,9 @@ fun financeText(data: FinanceData, now: Long): String {
     val df = dividendsAndFees(data)
     if (df.years.isNotEmpty()) {
         lines += "Dividends and fees per year${if (df.note.isNotEmpty()) " (${df.note})" else ""}:"
-        df.years.forEach { lines += "- ${it.year}: dividends ${nok(it.dividendsNok)}, tax ${nok(it.taxNok)}, fees ${nok(it.feesNok)}, interest ${nok(it.interestNok)}" }
+        df.years.forEach {
+            lines += "- ${it.year}: dividends ${nok(it.dividendsNok)}, tax ${nok(it.taxNok)}, fees ${nok(it.feesNok)}, interest ${nok(it.interestNok)}"
+        }
     }
     if (data.txns.isNotEmpty()) {
         val dates = data.txns.map { it.date }.sorted()
@@ -286,18 +346,24 @@ val MARKETS_ASK = listOf(
 )
 
 // The Ask Claude prompt, the same text as web's financeAsk; hidden, the markets prompt.
-fun financeAsk(data: FinanceData, now: Long, hidden: Boolean = false): String = if (hidden) MARKETS_ASK.joinToString("\n") else listOf(
-    "Research my portfolio and give me a short, practical read. Check with the IB connector's research tools and web search rather than guess, and use mcp__agentview__finance for my holdings and transactions.",
-    "1. Concentration: the largest positions and accounts, and how much of the total the top five hold.",
-    "2. Currency exposure: the split per currency and what it means for an investor who spends NOK.",
-    "3. Fees: what I paid per year in commissions and fees, and where they could be lower.",
-    "4. Dividend history per year and per instrument, and dividends coming up on what I hold.",
-    "5. Earnings and news on the largest positions: upcoming earnings dates and recent news that matters.",
-    "If history is missing (old dividends, fees or trades), say which IB activity statement to upload, or add rows you can read with mcp__agentview__finance.",
-    "Do not place, draft or change any order, alert or watchlist; leave every trade decision to me.",
-    "",
-    financeText(data, now),
-).joinToString("\n")
+fun financeAsk(data: FinanceData, now: Long, hidden: Boolean = false): String = if (hidden) {
+    MARKETS_ASK.joinToString(
+        "\n"
+    )
+} else {
+    listOf(
+        "Research my portfolio and give me a short, practical read. Check with the IB connector's research tools and web search rather than guess, and use mcp__agentview__finance for my holdings and transactions.",
+        "1. Concentration: the largest positions and accounts, and how much of the total the top five hold.",
+        "2. Currency exposure: the split per currency and what it means for an investor who spends NOK.",
+        "3. Fees: what I paid per year in commissions and fees, and where they could be lower.",
+        "4. Dividend history per year and per instrument, and dividends coming up on what I hold.",
+        "5. Earnings and news on the largest positions: upcoming earnings dates and recent news that matters.",
+        "If history is missing (old dividends, fees or trades), say which IB activity statement to upload, or add rows you can read with mcp__agentview__finance.",
+        "Do not place, draft or change any order, alert or watchlist; leave every trade decision to me.",
+        "",
+        financeText(data, now),
+    ).joinToString("\n")
+}
 
 // The value line's color for the selected period, the same as web's lineTone: "ok", "err" or "accent".
 fun lineTone(change: Double): String = when {

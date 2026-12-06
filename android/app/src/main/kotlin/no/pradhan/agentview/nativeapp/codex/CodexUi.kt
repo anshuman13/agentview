@@ -1,14 +1,7 @@
 package no.pradhan.agentview.nativeapp.codex
 
-import no.pradhan.agentview.nativeapp.ui.SwipeSide
-import no.pradhan.agentview.nativeapp.ui.DragSwipeRow
-import no.pradhan.agentview.nativeapp.codex.meetings.taskMenu
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -16,15 +9,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import no.pradhan.agentview.nativeapp.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -32,30 +23,32 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import kotlinx.coroutines.launch
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.font.FontWeight
+import no.pradhan.agentview.nativeapp.codex.meetings.taskMenu
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Badge
 import no.pradhan.agentview.nativeapp.ui.BadgeTone
+import no.pradhan.agentview.nativeapp.ui.DragSwipeRow
 import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.MoreButton
 import no.pradhan.agentview.nativeapp.ui.SwipeLabel
+import no.pradhan.agentview.nativeapp.ui.SwipeSide
+import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
@@ -66,8 +59,38 @@ import no.pradhan.agentview.nativeapp.ui.av
 fun CheckCircle(done: Boolean, label: String, ring: Color? = null, onClick: () -> Unit) {
     val haptic = LocalHapticFeedback.current
     Box(Modifier.size(Tokens.leadWidth), contentAlignment = Alignment.Center) {
-        Box(Modifier.requiredSize(Tokens.touch).clip(CircleShape).toggleable(done, role = Role.Checkbox) { haptic.performHapticFeedback(HapticFeedbackType.Confirm); onClick() }.semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
-            Box(Modifier.size(Tokens.sizeRow).clip(CircleShape).then(if (done) Modifier.background(av.okContainer) else Modifier.border(Tokens.stroke, ring ?: av.fgFaint, CircleShape)), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier.requiredSize(
+                Tokens.touch
+            ).clip(
+                CircleShape
+            ).toggleable(
+                done,
+                role = Role.Checkbox
+            ) {
+                haptic.performHapticFeedback(
+                    HapticFeedbackType.Confirm
+                )
+                onClick()
+            }.semantics { contentDescription = label },
+            contentAlignment = Alignment.Center
+        ) {
+            Box(
+                Modifier.size(
+                    Tokens.sizeRow
+                ).clip(
+                    CircleShape
+                ).then(
+                    if (done) {
+                        Modifier.background(
+                            av.okContainer
+                        )
+                    } else {
+                        Modifier.border(Tokens.stroke, ring ?: av.fgFaint, CircleShape)
+                    }
+                ),
+                contentAlignment = Alignment.Center
+            ) {
                 if (done) AvIcon("check", null, Tokens.size2xs, tint = av.onOkContainer)
             }
         }
@@ -75,7 +98,10 @@ fun CheckCircle(done: Boolean, label: String, ring: Color? = null, onClick: () -
 }
 
 fun profileLabel(p: String) = if (p == WORK) "Work" else "Personal"
-fun priorityLabel(p: Int) = when (p) { 3 -> "High"; 2 -> "Medium"; 1 -> "Low"; else -> "None" }
+fun priorityLabel(p: Int) = when (p) { 3 -> "High"
+    2 -> "Medium"
+    1 -> "Low"
+    else -> "None" }
 
 data class TaskMetaParts(val extra: String, val preview: String, val origin: String = "")
 
@@ -96,7 +122,16 @@ fun taskMetaParts(row: Row, titles: ((String) -> String?)? = null): TaskMetaPart
         else -> ""
     }
     val preview = if (row.status == "note" && checks.isEmpty() && row.people.isNullOrBlank() && !BARE_URL.matches(first)) first else ""
-    val origin = if (titles != null && (row.status == "open" || row.status == "suggested")) taskOrigin(row.meetingId?.ifEmpty { null }?.let { "${row.profile}:$it" }, row.source, row.people, titles) else ""
+    val origin = if (titles != null && (row.status == "open" || row.status == "suggested")) {
+        taskOrigin(
+            row.meetingId?.ifEmpty { null }?.let { "${row.profile}:$it" },
+            row.source,
+            row.people,
+            titles
+        )
+    } else {
+        ""
+    }
     return TaskMetaParts(extra, preview, origin)
 }
 
@@ -104,7 +139,12 @@ private val BARE_URL = Regex("^https?://\\S+$")
 
 // The meta line of a task: due text (red when late), then repeat, checklist or priority and the origin, else a note's preview.
 @Composable
-fun taskMeta(row: Row, now: Long, inDay: Boolean, snip: AnnotatedString? = null): androidx.compose.ui.text.AnnotatedString {
+fun taskMeta(
+    row: Row,
+    now: Long,
+    inDay: Boolean,
+    snip: AnnotatedString? = null
+): androidx.compose.ui.text.AnnotatedString {
     val due = dueText(row, now, inDay)
     val at = row.at
     val (more, preview, origin) = taskMetaParts(row, LocalMeetingTitles.current)
@@ -113,14 +153,25 @@ fun taskMeta(row: Row, now: Long, inDay: Boolean, snip: AnnotatedString? = null)
     return buildAnnotatedString {
         if (closed != null) {
             append(closed.text)
-            closed.url?.let { u -> append(" · "); withLink(LinkAnnotation.Url(u, TextLinkStyles(SpanStyle(color = av.link)))) { append("Evidence") } }
+            closed.url?.let { u ->
+                append(
+                    " · "
+                )
+                withLink(LinkAnnotation.Url(u, TextLinkStyles(SpanStyle(color = av.link)))) { append("Evidence") }
+            }
             return@buildAnnotatedString
         }
-        if (due != null) withStyle(SpanStyle(color = if (at != null && at < now) av.err else av.fgMuted)) { append(due) }
+        if (due != null) {
+            withStyle(
+                SpanStyle(color = if (at != null && at < now) av.err else av.fgMuted)
+            ) { append(due) }
+        }
         if (due != null && extra.isNotEmpty()) append(" · ")
         append(extra)
-        if (snip != null) { if (due != null || extra.isNotEmpty()) append(" · "); append(snip) }
-        else if (due == null && extra.isEmpty()) append(preview)
+        if (snip != null) {
+            if (due != null || extra.isNotEmpty()) append(" · ")
+            append(snip)
+        } else if (due == null && extra.isEmpty()) append(preview)
     }
 }
 
@@ -133,7 +184,17 @@ fun deletesOnSwipe(dx: Float, width: Float) = -dx > width * SWIPE_DELETE
 fun bolded(text: String, query: String): AnnotatedString {
     val hits = matchHits(text, query).toSet()
     if (hits.isEmpty()) return AnnotatedString(text)
-    return buildAnnotatedString { text.forEachIndexed { i, c -> if (i in hits) withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(c) } else append(c) } }
+    return buildAnnotatedString {
+        text.forEachIndexed { i, c ->
+            if (i in hits) {
+                withStyle(
+                    SpanStyle(fontWeight = FontWeight.Bold)
+                ) { append(c) }
+            } else {
+                append(c)
+            }
+        }
+    }
 }
 
 // Selection on a row: picking is on once any row is chosen, toggle chooses or drops this row. A long press toggles.
@@ -141,7 +202,17 @@ class RowPick(val picking: Boolean, val selected: Boolean, val toggle: () -> Uni
 
 // An open task (today: an Overview Today row, with its own meta and Overdue badge): tap opens it, the circle checks it off, a right swipe marks it done, a left swipe snoozes it, a long left swipe deletes it, a long press opens the menu, or with pick starts selecting.
 @Composable
-fun TaskRowView(row: Row, now: Long, actions: TaskActions, inDay: Boolean = false, pick: RowPick? = null, mark: String? = null, today: TodayRowText? = null, stacked: Boolean = false, onOpen: () -> Unit) {
+fun TaskRowView(
+    row: Row,
+    now: Long,
+    actions: TaskActions,
+    inDay: Boolean = false,
+    pick: RowPick? = null,
+    mark: String? = null,
+    today: TodayRowText? = null,
+    stacked: Boolean = false,
+    onOpen: () -> Unit
+) {
     val isDone = row.status == "done" || row.status == "dismissed"
     val picking = pick?.picking == true
     val swipeable = row.status == "open" && !picking
@@ -151,16 +222,52 @@ fun TaskRowView(row: Row, now: Long, actions: TaskActions, inDay: Boolean = fals
     val ring = if (isDone) null else if (row.profile == WORK) av.work else av.personal
     val titles = LocalMeetingTitles.current
     val day = today?.let { todayTaskText(row, it.late, it.risk, taskMetaParts(row, titles), now) }
-    val meta: CharSequence? = if (day == null) taskMeta(row, now, inDay, snip)
-        else day.due?.let { buildAnnotatedString { withStyle(SpanStyle(color = av.err)) { append(it) } } } ?: day.meta
+    val meta: CharSequence? = if (day == null) {
+        taskMeta(row, now, inDay, snip)
+    } else {
+        day.due?.let { buildAnnotatedString { withStyle(SpanStyle(color = av.err)) { append(it) } } } ?: day.meta
+    }
     // On a board column the badge goes under the title so the title keeps the column width.
-    val badge: (@Composable () -> Unit)? = if (day?.badge != null) ({ Badge(day.badge, BadgeTone.Failed) }) else if (row.status == "suggested") ({ Badge("To review", BadgeTone.Waiting) }) else null
+    val badge: (@Composable () -> Unit)? = if (day?.badge != null) {
+        (
+            {
+                Badge(
+                    day.badge,
+                    BadgeTone.Failed
+                )
+            }
+            )
+    } else if (row.status == "suggested") ({ Badge("To review", BadgeTone.Waiting) }) else null
     val body = @Composable {
         Box(Modifier.background(av.groupCard)) {
             ListRow(
                 title = shownTitle(row).let { if (plain.isBlank()) it else bolded(it, plain) },
                 meta = meta,
-                leading = if (row.status == "note") null else if (picking) { { CheckCircle(pick!!.selected, checkLabel(row, isDone, true, pick.selected), ring) { pick.toggle() } } } else { { CheckCircle(isDone, checkLabel(row, isDone, false, false), ring) { if (row.status == "dismissed") actions.restore(row) else if (isDone) actions.reopen(row) else actions.done(row) } } },
+                leading = if (row.status == "note") {
+                    null
+                } else if (picking) {
+                    {
+                        CheckCircle(
+                            pick!!.selected,
+                            checkLabel(row, isDone, true, pick.selected),
+                            ring
+                        ) { pick.toggle() }
+                    }
+                } else {
+                    {
+                        CheckCircle(
+                            isDone,
+                            checkLabel(row, isDone, false, false),
+                            ring
+                        ) {
+                            if (row.status == "dismissed") {
+                                actions.restore(
+                                    row
+                                )
+                            } else if (isDone) actions.reopen(row) else actions.done(row)
+                        }
+                    }
+                },
                 state = if (stacked || badge == null) null else ({ badge() }),
                 stateSlot = !stacked,
                 below = if (stacked && badge != null) ({ badge() }) else null,
@@ -179,7 +286,10 @@ fun TaskRowView(row: Row, now: Long, actions: TaskActions, inDay: Boolean = fals
 // A right swipe marks the task done, a left swipe snoozes it to the next 09:00, a long left swipe deletes it.
 @Composable
 fun TaskSwipe(row: Row, now: Long, actions: TaskActions, enabled: Boolean, body: @Composable () -> Unit) {
-    if (!enabled) { body(); return }
+    if (!enabled) {
+        body()
+        return
+    }
     val haptic = LocalHapticFeedback.current
     val current by rememberUpdatedState(row)
     var width by remember { mutableFloatStateOf(1f) }
@@ -188,16 +298,37 @@ fun TaskSwipe(row: Row, now: Long, actions: TaskActions, enabled: Boolean, body:
     DragSwipeRow(
         onRelease = { dx ->
             when {
-                dx >= swipeAt -> { haptic.performHapticFeedback(HapticFeedbackType.Confirm); actions.done(current) }
-                dx <= -swipeAt -> if (deletesOnSwipe(dx, width)) actions.delete(current) else actions.snooze(current, nextNine(now, current.profile))
+                dx >= swipeAt -> {
+                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                    actions.done(current)
+                }
+                dx <= -swipeAt -> if (deletesOnSwipe(
+                        dx,
+                        width
+                    )
+                ) {
+                    actions.delete(current)
+                } else {
+                    actions.snooze(current, nextNine(now, current.profile))
+                }
             }
         },
         modifier = Modifier.onSizeChanged { width = it.width.toFloat() },
         background = { side, dx ->
             when {
                 side == SwipeSide.Start -> SwipeLabel(av.okContainer, "check", "Done", av.onOkContainer, start = true)
-                side == SwipeSide.End && deletesOnSwipe(dx, width) -> SwipeLabel(av.errContainer, "trash", "Delete", av.onErrContainer)
-                side == SwipeSide.End -> SwipeLabel(av.warnContainer, "calendar", whenText(later, now), av.onWarnContainer)
+                side == SwipeSide.End && deletesOnSwipe(dx, width) -> SwipeLabel(
+                    av.errContainer,
+                    "trash",
+                    "Delete",
+                    av.onErrContainer
+                )
+                side == SwipeSide.End -> SwipeLabel(
+                    av.warnContainer,
+                    "calendar",
+                    whenText(later, now),
+                    av.onWarnContainer
+                )
                 else -> SwipeLabel(av.groupCard)
             }
         },
@@ -209,14 +340,38 @@ fun TaskSwipe(row: Row, now: Long, actions: TaskActions, enabled: Boolean, body:
 fun ColumnScope.TaskMenu(row: Row, late: Boolean, dismiss: () -> Unit, actions: TaskActions, onOpen: () -> Unit) {
     val other = if (row.profile == WORK) PERSONAL else WORK
     for (k in taskMenu(row.status ?: "", late)) when (k) {
-        "open" -> MenuItem("Open", "arrow-right", { dismiss(); onOpen() })
-        "moveToday" -> MenuItem("Move to today", "arrow-up", { dismiss(); actions.moveToToday(listOf(row)) })
-        "snooze" -> MenuItem("Snooze", "clock", { dismiss(); actions.snoozeLater(row) })
-        "tomorrow" -> MenuItem("Tomorrow", "calendar", { dismiss(); actions.tomorrow(row) })
-        "notDone" -> MenuItem("Not done", "discard", { dismiss(); actions.reopen(row) })
-        "restore" -> MenuItem("Restore", "discard", { dismiss(); actions.restore(row) })
-        "move" -> MenuItem("Move to ${profileLabel(other)}", "arrow-swap", { dismiss(); actions.move(row, other) })
-        "delete" -> MenuItem("Delete", "trash", { dismiss(); actions.delete(row) }, danger = true)
+        "open" -> MenuItem("Open", "arrow-right", {
+            dismiss()
+            onOpen()
+        })
+        "moveToday" -> MenuItem("Move to today", "arrow-up", {
+            dismiss()
+            actions.moveToToday(listOf(row))
+        })
+        "snooze" -> MenuItem("Snooze", "clock", {
+            dismiss()
+            actions.snoozeLater(row)
+        })
+        "tomorrow" -> MenuItem("Tomorrow", "calendar", {
+            dismiss()
+            actions.tomorrow(row)
+        })
+        "notDone" -> MenuItem("Not done", "discard", {
+            dismiss()
+            actions.reopen(row)
+        })
+        "restore" -> MenuItem("Restore", "discard", {
+            dismiss()
+            actions.restore(row)
+        })
+        "move" -> MenuItem("Move to ${profileLabel(other)}", "arrow-swap", {
+            dismiss()
+            actions.move(row, other)
+        })
+        "delete" -> MenuItem("Delete", "trash", {
+            dismiss()
+            actions.delete(row)
+        }, danger = true)
     }
 }
 
@@ -225,9 +380,18 @@ fun isLateRow(row: Row, now: Long) = row.at?.let { daysFrom(it, now) < 0 } == tr
 
 // The bar over a task selection: the count, done, tomorrow, snooze and delete on all chosen rows, the row menu when one is chosen, and an X that exits.
 @Composable
-fun SelectionBar(count: Int, bulk: (BulkKind) -> Unit, exit: () -> Unit, modifier: Modifier = Modifier, menu: (@Composable ColumnScope.(dismiss: () -> Unit) -> Unit)? = null) {
+fun SelectionBar(
+    count: Int,
+    bulk: (BulkKind) -> Unit,
+    exit: () -> Unit,
+    modifier: Modifier = Modifier,
+    menu: (@Composable ColumnScope.(dismiss: () -> Unit) -> Unit)? = null
+) {
     val on = count > 0
-    Row(modifier.fillMaxWidth().background(av.groupCard).padding(horizontal = Tokens.sp4), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        modifier.fillMaxWidth().background(av.groupCard).padding(horizontal = Tokens.sp4),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
         IconBtn("close", "Exit selection", exit)
         Text("$count selected", Modifier.weight(1f), color = av.fg, style = Type.callout)
         IconBtn("check", "Done", { bulk(BulkKind.Done) }, enabled = on)

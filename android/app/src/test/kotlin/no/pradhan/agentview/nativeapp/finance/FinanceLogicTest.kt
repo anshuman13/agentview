@@ -1,6 +1,5 @@
 package no.pradhan.agentview.nativeapp.finance
 
-import java.io.File
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -14,6 +13,7 @@ import kotlinx.serialization.json.long
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.io.File
 
 class FinanceLogicTest {
     private val fx = Json.parseToJsonElement(File("../../shared/fixtures/finance.json").readText()).jsonObject
@@ -37,7 +37,16 @@ class FinanceLogicTest {
         val want = views["summary"]!!.jsonObject
         val s = summary(data(views["data"]!!))
         near("total", num(want["totalNok"]), s.totalNok)
-        fun shares(e: JsonElement?) = e!!.jsonArray.map { it.jsonObject.let { o -> Share(str(o["key"]), str(o["label"]), o["valueNok"]!!.jsonPrimitive.double, o["share"]!!.jsonPrimitive.double) } }
+        fun shares(e: JsonElement?) = e!!.jsonArray.map {
+            it.jsonObject.let { o ->
+                Share(
+                    str(o["key"]),
+                    str(o["label"]),
+                    o["valueNok"]!!.jsonPrimitive.double,
+                    o["share"]!!.jsonPrimitive.double
+                )
+            }
+        }
         assertEquals(shares(want["byAccount"]), s.byAccount)
         assertEquals(shares(want["byCurrency"]), s.byCurrency)
         assertEquals(want["missingNok"]!!.jsonPrimitive.int, s.missingNok)
@@ -68,16 +77,27 @@ class FinanceLogicTest {
         val d = data(g["data"]!!)
         g["cases"]!!.jsonArray.forEach { c ->
             val o = c.jsonObject
-            assertEquals(str(o["name"]), o["expected"].let { if (it is JsonNull) null else str(it) }, tradeGap(d, str(o["symbol"])))
+            assertEquals(
+                str(o["name"]),
+                o["expected"].let { if (it is JsonNull) null else str(it) },
+                tradeGap(d, str(o["symbol"]))
+            )
         }
-        assertEquals(str(g["noTxns"]!!.jsonObject["expected"]), tradeGap(d.copy(txns = emptyList()), str(g["noTxns"]!!.jsonObject["symbol"])))
+        assertEquals(
+            str(g["noTxns"]!!.jsonObject["expected"]),
+            tradeGap(d.copy(txns = emptyList()), str(g["noTxns"]!!.jsonObject["symbol"]))
+        )
     }
 
     @Test fun stalenessMatchesTheSharedCases() {
         fx["staleness"]!!.jsonArray.forEach { c ->
             val o = c.jsonObject
             val want = o["expected"]!!.jsonObject
-            assertEquals(str(o["name"]), Staleness(str(want["text"]), want["stale"]!!.jsonPrimitive.boolean), staleness(o["updatedAt"]!!.jsonPrimitive.long, o["now"]!!.jsonPrimitive.long))
+            assertEquals(
+                str(o["name"]),
+                Staleness(str(want["text"]), want["stale"]!!.jsonPrimitive.boolean),
+                staleness(o["updatedAt"]!!.jsonPrimitive.long, o["now"]!!.jsonPrimitive.long)
+            )
         }
     }
 
@@ -87,7 +107,14 @@ class FinanceLogicTest {
             val o = c.jsonObject
             val f = o["filter"]!!.jsonObject
             fun field(k: String) = f[k]?.jsonPrimitive?.content ?: ""
-            assertEquals(str(o["name"]), strs(o["keys"]), filterTxns(txns, TxnFilter(field("account"), field("type"), field("text"), field("from"), field("to"))).map { it.key })
+            assertEquals(
+                str(o["name"]),
+                strs(o["keys"]),
+                filterTxns(
+                    txns,
+                    TxnFilter(field("account"), field("type"), field("text"), field("from"), field("to"))
+                ).map { it.key }
+            )
         }
     }
 
@@ -103,7 +130,10 @@ class FinanceLogicTest {
             near("${y.year} interest", num(w["interestNok"]), y.interestNok)
         }
         val inst = want["byInstrument"]!!.jsonArray.map { it.jsonObject }
-        assertEquals(inst.map { listOf(str(it["symbol"]), str(it["name"]), str(it["count"]), str(it["lastDate"])) }, got.byInstrument.map { listOf(it.symbol, it.name, "${it.count}", it.lastDate) })
+        assertEquals(
+            inst.map { listOf(str(it["symbol"]), str(it["name"]), str(it["count"]), str(it["lastDate"])) },
+            got.byInstrument.map { listOf(it.symbol, it.name, "${it.count}", it.lastDate) }
+        )
         inst.zip(got.byInstrument).forEach { (w, i) -> near(i.symbol, num(w["dividendsNok"]), i.dividendsNok) }
         assertEquals(want["missingNok"]!!.jsonPrimitive.int, got.missingNok)
         assertEquals(str(want["note"]), got.note)
@@ -111,10 +141,22 @@ class FinanceLogicTest {
 
     @Test fun valueSeriesMatchesTheSharedCases() {
         val vs = fx["valueSeries"]!!.jsonObject
-        val snapshots = vs["snapshots"]!!.jsonArray.map { protocolJson.decodeFromJsonElement(Snapshot.serializer(), it) }
+        val snapshots = vs["snapshots"]!!.jsonArray.map {
+            protocolJson.decodeFromJsonElement(
+                Snapshot.serializer(),
+                it
+            )
+        }
         vs["cases"]!!.jsonArray.forEach { c ->
             val o = c.jsonObject
-            val want = o["points"]!!.jsonArray.map { it.jsonObject.let { p -> SeriesPoint(str(p["day"]), p["valueNok"]!!.jsonPrimitive.double) } }
+            val want = o["points"]!!.jsonArray.map {
+                it.jsonObject.let { p ->
+                    SeriesPoint(
+                        str(p["day"]),
+                        p["valueNok"]!!.jsonPrimitive.double
+                    )
+                }
+            }
             assertEquals(str(o["name"]), want, valueSeries(snapshots, str(o["range"]), str(vs["today"])))
         }
         assertEquals(emptyList<SeriesPoint>(), valueSeries(emptyList(), "1M", str(vs["today"])))
@@ -130,7 +172,15 @@ class FinanceLogicTest {
     @Test fun financeAskMatchesWeb() {
         fx["financeAsk"]!!.jsonArray.forEach { c ->
             val o = c.jsonObject
-            assertEquals(str(o["name"]), str(o["expected"]), financeAsk(data(o["data"]!!), o["now"]!!.jsonPrimitive.long, o["hidden"]?.jsonPrimitive?.boolean ?: false))
+            assertEquals(
+                str(o["name"]),
+                str(o["expected"]),
+                financeAsk(
+                    data(o["data"]!!),
+                    o["now"]!!.jsonPrimitive.long,
+                    o["hidden"]?.jsonPrimitive?.boolean ?: false
+                )
+            )
         }
         assertEquals("No finance data yet.", financeText(FinanceData(), 0))
     }

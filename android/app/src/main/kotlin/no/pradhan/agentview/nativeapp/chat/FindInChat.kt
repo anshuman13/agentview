@@ -2,7 +2,6 @@ package no.pradhan.agentview.nativeapp.chat
 
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import no.pradhan.agentview.nativeapp.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -25,6 +24,7 @@ import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.SearchField
+import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
@@ -36,9 +36,13 @@ fun findInChat(events: List<ChatEvent>, query: String, at: Long? = null): List<S
     val hits = mutableListOf<String>()
     val turns = mutableListOf<Pair<Long, String>>()
     for (e in events) {
-        if (e.kind == "user") turns.add(e.at to e.id)
-        else if (e.kind == "assistant" && e.parent == null) { if (turns.isNotEmpty()) turns[turns.size - 1] = turns.last().first to e.id }
-        else continue
+        if (e.kind == "user") {
+            turns.add(e.at to e.id)
+        } else if (e.kind == "assistant" && e.parent == null) {
+            if (turns.isNotEmpty()) turns[turns.size - 1] = turns.last().first to e.id
+        } else {
+            continue
+        }
         if (matchesWords(words, e.text)) hits.add(e.id)
     }
     if (hits.isNotEmpty() || at == null) return hits
@@ -62,7 +66,10 @@ fun findStart(events: List<ChatEvent>, hits: List<String>, at: Long?): Int {
     var gap = Long.MAX_VALUE
     hits.forEachIndexed { i, id ->
         val t = times[id] ?: 0L
-        if (t != 0L && Math.abs(t - at) < gap) { best = i; gap = Math.abs(t - at) }
+        if (t != 0L && Math.abs(t - at) < gap) {
+            best = i
+            gap = Math.abs(t - at)
+        }
     }
     return if (best < 0) last else best
 }
@@ -90,14 +97,31 @@ fun FindBar(hub: Hub, events: List<ChatEvent>, earlier: Int, request: FindReques
         hub.findRequest.value = null
     }
     LaunchedEffect(hits.firstOrNull(), query) { hits.getOrNull(at)?.let { hub.showTurn.value = it } }
-    val go = { to: Int -> cur = to; hits.getOrNull(to)?.let { hub.showTurn.value = it }; Unit }
+    val go = { to: Int ->
+        cur = to
+        hits.getOrNull(to)?.let { hub.showTurn.value = it }
+        Unit
+    }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
-    SearchField(query, { query = it; cur = 0 }, "Find in chat", Modifier.focusRequester(focus))
+    SearchField(query, {
+        query = it
+        cur = 0
+    }, "Find in chat", Modifier.focusRequester(focus))
     Row(Modifier.padding(start = Tokens.listPad, end = Tokens.sp2), verticalAlignment = Alignment.CenterVertically) {
-        Text(if (query.trim().length >= 2) findLabel(at, hits.size, earlier) else "", Modifier.weight(1f), style = Type.footnote, color = av.fgMuted)
+        Text(
+            if (query.trim().length >= 2) findLabel(at, hits.size, earlier) else "",
+            Modifier.weight(1f),
+            style = Type.footnote,
+            color = av.fgMuted
+        )
         if (query.trim().length >= 2 && hits.isEmpty() && earlier > 0) {
-            Button(if (loading) "Loading…" else "Load earlier", { hub.loadEarlier() }, size = ButtonSize.Sm, enabled = !loading)
+            Button(
+                if (loading) "Loading…" else "Load earlier",
+                { hub.loadEarlier() },
+                size = ButtonSize.Sm,
+                enabled = !loading
+            )
         } else if (query.trim().length >= 2) {
             IconBtn("arrow-up", "Previous", { go(stepMatch(at, -1, hits.size)) }, enabled = hits.isNotEmpty())
             IconBtn("arrow-down", "Next", { go(stepMatch(at, 1, hits.size)) }, enabled = hits.isNotEmpty())

@@ -3,22 +3,21 @@ package no.pradhan.agentview.nativeapp.codex.autopilot
 import kotlinx.serialization.Serializable
 import no.pradhan.agentview.nativeapp.codex.clock
 import no.pradhan.agentview.nativeapp.codex.jobs.money
-import no.pradhan.agentview.nativeapp.net.billing
 import no.pradhan.agentview.nativeapp.net.ChatRun
 import no.pradhan.agentview.nativeapp.net.Edits
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.LiveNow
 import no.pradhan.agentview.nativeapp.net.LiveRun
-import no.pradhan.agentview.nativeapp.net.Queued
 import no.pradhan.agentview.nativeapp.net.Round
 import no.pradhan.agentview.nativeapp.net.RunTry
+import no.pradhan.agentview.nativeapp.net.billing
 import no.pradhan.agentview.nativeapp.net.dollars
 import no.pradhan.agentview.nativeapp.net.protocolJson
-import no.pradhan.agentview.nativeapp.ui.plural
 import no.pradhan.agentview.nativeapp.sessions.state
 import no.pradhan.agentview.nativeapp.ui.DotState
-import no.pradhan.agentview.nativeapp.workspace.PrFile
 import no.pradhan.agentview.nativeapp.ui.agoShort
+import no.pradhan.agentview.nativeapp.ui.plural
+import no.pradhan.agentview.nativeapp.workspace.PrFile
 
 // Tries and jobs (web/src/chat/composerLogic.ts runLine).
 
@@ -28,7 +27,9 @@ private val KIND = mapOf("tries" to "Tries", "job" to "Job", "build" to "Build")
 fun activeRun(runs: List<ChatRun>, chatId: String?) = runs.lastOrNull { it.chatId == chatId && it.state != "done" }
 
 // What a waiting run asked in its last round: the row's meta line carries it after the age (web sessions/runs/runLogic.ts askLine).
-fun askLine(run: LiveRun?): String? = run?.line?.takeIf { run.needsYou && (run.outcome == "question" || run.outcome == "blocked") }
+fun askLine(
+    run: LiveRun?
+): String? = run?.line?.takeIf { run.needsYou && (run.outcome == "question" || run.outcome == "blocked") }
 
 fun runLine(run: ChatRun): String = when {
     run.state == "paused" -> if (run.why.isNotEmpty()) "Paused · ${run.why}" else "Paused"
@@ -65,7 +66,12 @@ fun buildHead(run: ChatRun, full: Boolean = false): String? {
         else -> when {
             total == 0 -> "Starting"
             done >= total -> "All $total tasks done"
-            else -> listOfNotNull("Task ${done + 1} of $total", run.task?.ifEmpty { null }?.let { if (full) it else taskTitle(it) }).joinToString(" · ")
+            else -> listOfNotNull(
+                "Task ${done + 1} of $total",
+                run.task?.ifEmpty {
+                    null
+                }?.let { if (full) it else taskTitle(it) }
+            ).joinToString(" · ")
         }
     }
     return step + (run.until?.let { " · until ${clock(it)}" } ?: "")
@@ -79,7 +85,15 @@ fun firstRoundText(at: Long?) = "First round" + (at?.let { " ${clock(it)}" } ?: 
 fun nextRoundText(at: Long?) = "Next round" + (at?.let { " ${clock(it)}" } ?: "")
 
 // One column of the tries board (web/src/sessions/runs/TriesBoard.tsx tryColumn): the try's state, last report, diff size and cost.
-data class TryColumn(val n: Int, val branch: String, val state: String, val line: String, val edits: Edits?, val cost: Double, val archived: Boolean)
+data class TryColumn(
+    val n: Int,
+    val branch: String,
+    val state: String,
+    val line: String,
+    val edits: Edits?,
+    val cost: Double,
+    val archived: Boolean
+)
 
 // A run's cost as the run card shows it: its summed tokens priced, or the provider's billing word.
 fun runCost(run: ChatRun) = money(dollars(run.tokens), billing(run.provider))
@@ -95,7 +109,17 @@ fun tryColumn(run: ChatRun, t: RunTry, live: List<LiveChat>): TryColumn {
         last.outcome == "failed" -> "Failed"
         else -> "Done"
     }
-    return TryColumn(t.n, t.branch, state, last?.line?.replace(Regex("^Try \\d+: "), "") ?: chat?.last ?: "", chat?.edits, chat?.cost ?: rounds.sumOf { dollars(it.tokens) }, t.dropped)
+    return TryColumn(
+        t.n,
+        t.branch,
+        state,
+        last?.line?.replace(Regex("^Try \\d+: "), "") ?: chat?.last ?: "",
+        chat?.edits,
+        chat?.cost ?: rounds.sumOf {
+            dollars(it.tokens)
+        },
+        t.dropped
+    )
 }
 
 private fun roundOutcome(r: Round) = when {
@@ -107,7 +131,13 @@ private fun roundOutcome(r: Round) = when {
 private fun roundSummary(r: Round) = "Round ${r.n} · ${clock(r.at)} · " + roundOutcome(r)
 
 // The run card's first row (web composerLogic loopNow): the agent's status or the last round, whichever is newer.
-data class LoopNow(val title: String, val at: Long?, val source: String, val next: String? = null, val stepsLeft: Int = 0)
+data class LoopNow(
+    val title: String,
+    val at: Long?,
+    val source: String,
+    val next: String? = null,
+    val stepsLeft: Int = 0
+)
 
 fun loopNow(run: ChatRun, now: LiveNow?): LoopNow {
     val last = run.rounds.lastOrNull()
@@ -162,5 +192,7 @@ fun parseGitLog(body: String): List<GitCommit> = protocolJson.decodeFromString(G
 // The review summary row's meta (web ReviewCard): "<branch> · +A -D · N files · <ago>".
 fun reviewMeta(run: ChatRun, diff: RunDiff?, now: Long): String {
     val size = diff?.let { d -> listOf("+${d.files.sumOf { it.additions }} -${d.files.sumOf { it.deletions }}", plural(d.files.size, "file")) } ?: emptyList()
-    return (listOf(run.branch) + size + agoShort(run.rounds.lastOrNull()?.at ?: run.startedAt, now, " ago")).joinToString(" · ")
+    return (listOf(run.branch) + size + agoShort(run.rounds.lastOrNull()?.at ?: run.startedAt, now, " ago")).joinToString(
+        " · "
+    )
 }

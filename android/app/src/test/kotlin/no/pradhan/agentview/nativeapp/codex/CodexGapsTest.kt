@@ -1,8 +1,5 @@
 package no.pradhan.agentview.nativeapp.codex
 
-import java.time.ZoneId
-import java.time.ZonedDateTime
-import kotlin.coroutines.EmptyCoroutineContext
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -42,21 +39,32 @@ import no.pradhan.agentview.nativeapp.codex.meetings.seriesRepeats
 import no.pradhan.agentview.nativeapp.codex.meetings.summaryLines
 import no.pradhan.agentview.nativeapp.codex.meetings.visibleQuestions
 import no.pradhan.agentview.nativeapp.codex.meetings.withResolved
-import no.pradhan.agentview.nativeapp.net.ApiError
-import no.pradhan.agentview.nativeapp.app.Hub
-import no.pradhan.agentview.nativeapp.net.READ_ONLY_SENT
-import no.pradhan.agentview.nativeapp.net.Writes
 import no.pradhan.agentview.nativeapp.codex.wiki.ReviewOps
 import no.pradhan.agentview.nativeapp.codex.wiki.approveAllChanges
 import no.pradhan.agentview.nativeapp.codex.wiki.rejectChanges
+import no.pradhan.agentview.nativeapp.net.ApiError
+import no.pradhan.agentview.nativeapp.net.READ_ONLY_SENT
+import no.pradhan.agentview.nativeapp.net.Writes
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.time.ZoneId
+import java.time.ZonedDateTime
+import kotlin.coroutines.EmptyCoroutineContext
 
-private fun at(d: Int, h: Int, mi: Int = 0, m: Int = 11) = ZonedDateTime.of(2026, m, d, h, mi, 0, 0, ZoneId.of("UTC")).toInstant().toEpochMilli()
+private fun at(d: Int, h: Int, mi: Int = 0, m: Int = 11) = ZonedDateTime.of(
+    2026,
+    m,
+    d,
+    h,
+    mi,
+    0,
+    0,
+    ZoneId.of("UTC")
+).toInstant().toEpochMilli()
 
 private fun r(table: String, id: String, profile: String = WORK, vararg v: Pair<String, Any?>): Row {
     val f = SYNCED_FIELDS.getValue(table).associateWith { JsonNull as JsonElement }.toMutableMap()
@@ -64,19 +72,66 @@ private fun r(table: String, id: String, profile: String = WORK, vararg v: Pair<
     return Row(table, id, profile, updatedAt = NOW - 1000, f = f)
 }
 
-private fun ask(id: String, draft: String? = "ok", vararg v: Pair<String, Any?>) = item(id, "suggested", null, WORK, "source" to "slack", "draft" to draft, "people" to "Ada Lovelace", *v)
+private fun ask(id: String, draft: String? = "ok", vararg v: Pair<String, Any?>) = item(
+    id,
+    "suggested",
+    null,
+    WORK,
+    "source" to "slack",
+    "draft" to draft,
+    "people" to "Ada Lovelace",
+    *v
+)
 
-private fun mtg(id: String, title: String, start: Long, vararg v: Pair<String, Any?>) = r("meetings", id, WORK, "title" to title, "starts_at" to start, "ends_at" to start + 3_600_000, *v)
+private fun mtg(id: String, title: String, start: Long, vararg v: Pair<String, Any?>) = r(
+    "meetings",
+    id,
+    WORK,
+    "title" to title,
+    "starts_at" to start,
+    "ends_at" to start + 3_600_000,
+    *v
+)
 
-private fun store(scope: TestScope, writable: () -> Boolean = { true }, notices: MutableList<String> = mutableListOf()) = CodexStore(scope, { _, _ -> "{}" }, { "{}" }, writable, { notices.add(it) }, { 5000L }, EmptyCoroutineContext)
+private fun store(
+    scope: TestScope,
+    writable: () -> Boolean = {
+        true
+    },
+    notices: MutableList<String> = mutableListOf()
+) = CodexStore(
+    scope,
+    { _, _ -> "{}" },
+    { "{}" },
+    writable,
+    { notices.add(it) },
+    { 5000L },
+    EmptyCoroutineContext
+)
 
 private class FakeRemote : AssistantRemote {
     val calls = mutableListOf<String>()
     var reply = """{"status":"sent","url":null}"""
     var fail: String? = null
-    override suspend fun autopilot(patch: String?): String { calls.add("autopilot:$patch"); return """{"config":{"enabled":true,"dry_run":false},"mode":"assist"}""" }
-    override suspend fun replyHistory(who: String): String { calls.add("history:$who"); return """{"replies":[{"at":1000,"line":"hi"}]}""" }
-    override suspend fun sendReply(id: String, edited: Boolean, text: String?): String { calls.add("send:$id:$edited:$text"); fail?.let { throw ApiError(it) }; return reply }
+    override suspend fun autopilot(patch: String?): String {
+        calls.add(
+            "autopilot:$patch"
+        )
+        return """{"config":{"enabled":true,"dry_run":false},"mode":"assist"}"""
+    }
+    override suspend fun replyHistory(who: String): String {
+        calls.add(
+            "history:$who"
+        )
+        return """{"replies":[{"at":1000,"line":"hi"}]}"""
+    }
+    override suspend fun sendReply(id: String, edited: Boolean, text: String?): String {
+        calls.add(
+            "send:$id:$edited:$text"
+        )
+        fail?.let { throw ApiError(it) }
+        return reply
+    }
     override suspend fun skipAsk(id: String) { calls.add("skip:$id") }
 }
 
@@ -89,7 +144,20 @@ class CodexGapsTest {
         val plain = ask("plain")
         val mine = ask("mine", null, "tags" to "needs-you")
         val old = ask("old", "x").copy(times = mapOf("status" to NOW - 5 * DAY_MS))
-        val q = replyQueue(listOf(plain, faq, mine, old, ask("snoozed", "x", "snoozed_until" to NOW + 1000), ask("said:1"), item("t", "open", null, WORK, "source" to "slack")), null, NOW)
+        val q =
+            replyQueue(
+                listOf(
+                    plain,
+                    faq,
+                    mine,
+                    old,
+                    ask("snoozed", "x", "snoozed_until" to NOW + 1000),
+                    ask("said:1"),
+                    item("t", "open", null, WORK, "source" to "slack")
+                ),
+                null,
+                NOW
+            )
         assertEquals(listOf("faq", "old", "plain", "mine"), q.map { it.id }.let { ids -> ids })
     }
 
@@ -106,19 +174,31 @@ class CodexGapsTest {
     }
 
     @Test fun snoozeOptionsDropLaterTodayAfterThree() {
-        assertEquals(listOf("In 1 hour", "Later today, 16:00", "Next workday, Mon 9 Nov 09:00"), snoozeOptions(NOW, WORK).map { it.label })
+        assertEquals(
+            listOf("In 1 hour", "Later today, 16:00", "Next workday, Mon 9 Nov 09:00"),
+            snoozeOptions(NOW, WORK).map { it.label }
+        )
         assertEquals(at(7, 16), snoozeOptions(NOW, WORK)[1].at)
         assertEquals(2, snoozeOptions(at(7, 16), WORK).size)
     }
 
     @Test fun adminRequestsCopyAsOneList() {
-        val rows = listOf(ask("a", "x", "tags" to "access", "title" to "Seat", "source_url" to "https://s/1"), ask("b", "x", "tags" to "limit", "title" to "Limit"), ask("c"))
+        val rows =
+            listOf(
+                ask("a", "x", "tags" to "access", "title" to "Seat", "source_url" to "https://s/1"),
+                ask("b", "x", "tags" to "limit", "title" to "Limit"),
+                ask("c")
+            )
         assertEquals(2, adminCount(rows))
         assertEquals("- Ada Lovelace: Seat https://s/1\n- Ada Lovelace: Limit", adminList(rows))
     }
 
     @Test fun adminListCopiesTheShownTitle() {
-        val rows = listOf(ask("a", "x", "tags" to "access", "title" to null, "text" to "Add Kim to Linear\nplease"), ask("b", "x", "tags" to "access", "title" to "  ", "people" to null))
+        val rows =
+            listOf(
+                ask("a", "x", "tags" to "access", "title" to null, "text" to "Add Kim to Linear\nplease"),
+                ask("b", "x", "tags" to "access", "title" to "  ", "people" to null)
+            )
         assertEquals("- Ada Lovelace: Add Kim to Linear\n- Slack: Untitled", adminList(rows))
     }
 
@@ -127,7 +207,8 @@ class CodexGapsTest {
         val snacks = mutableListOf<String>()
         val notices = mutableListOf<String>()
         var readOnly = false
-        val ops = ReplyOps(remote, Writes(this, { readOnly }, { notices.add(it) }), store(this), { t, _ -> snacks.add(t) })
+        val ops =
+            ReplyOps(remote, Writes(this, { readOnly }, { notices.add(it) }), store(this), { t, _ -> snacks.add(t) })
         var result: Pair<Boolean, String?>? = null
         ops.send(ask("a"), " hello ", true) { ok, f -> result = ok to f }
         advanceUntilIdle()
@@ -182,7 +263,8 @@ class CodexGapsTest {
         advanceUntilIdle()
         assertEquals(listOf("send:a:false:one", "send:b:false:two"), remote.calls)
         assertEquals(listOf("Sent 2 FAQ answers"), snacks)
-        ops.history("Ada Lovelace"); ops.history(" ada lovelace ")
+        ops.history("Ada Lovelace")
+        ops.history(" ada lovelace ")
         assertEquals(1, remote.calls.count { it.startsWith("history") })
         ops.send(ask("c"), "x", false)
         advanceUntilIdle()
@@ -191,8 +273,20 @@ class CodexGapsTest {
     }
 
     @Test fun autopilotStateReadsTheHubAndPatchesGoThroughWrites() = runTest {
-        val s = parseAutopilot("""{"config":{"dms":true,"enabled":true,"auto_send":true,"dry_run":true,"away":{"from":"2026-11-10","to":"2026-11-14","backup":"Bo","note":""},"escalate":["Cy"],"manager":"Di","channels":["a"]},"mode":"away","watched":["a","b"],"covered":["a"],"scan":{"ok":${at(7, 9)},"error":"x","failed":${at(7, 8)}},"spend":{"today":{"usd":1.5,"models":[]},"week":{"usd":12.4,"models":[{"model":"claude-sonnet-5-5-20260101","usd":10.0}],"jobs":{"j":2.0}}},"replies":[{"id":"1","who":"Ada","status":"held","at":1}],"extra":1}""")
-        assertEquals("Away until 14 Nov · 1 waiting for you · Dry run".replace("1 waiting", "2 waiting"), modeLine(s, 2))
+        val s =
+            parseAutopilot(
+                """{"config":{"dms":true,"enabled":true,"auto_send":true,"dry_run":true,"away":{"from":"2026-11-10","to":"2026-11-14","backup":"Bo","note":""},"escalate":["Cy"],"manager":"Di","channels":["a"]},"mode":"away","watched":["a","b"],"covered":["a"],"scan":{"ok":${at(
+                    7,
+                    9
+                )},"error":"x","failed":${at(
+                    7,
+                    8
+                )}},"spend":{"today":{"usd":1.5,"models":[]},"week":{"usd":12.4,"models":[{"model":"claude-sonnet-5-5-20260101","usd":10.0}],"jobs":{"j":2.0}}},"replies":[{"id":"1","who":"Ada","status":"held","at":1}],"extra":1}"""
+            )
+        assertEquals(
+            "Away until 14 Nov · 1 waiting for you · Dry run".replace("1 waiting", "2 waiting"),
+            modeLine(s, 2)
+        )
         assertEquals("10 Nov to 14 Nov", awayValue(s))
         assertEquals("DMs and 1 of 2 channels", coversValue(s))
         assertEquals("2 people", neverValue(s))
@@ -218,14 +312,28 @@ class CodexGapsTest {
         advanceUntilIdle()
         assertNull(saved)
         assertEquals(listOf("autopilot:{\"enabled\":true}"), remote.calls)
-        assertEquals("Held" to "waiting", replyBadge(s.replies[0], listOf(item("1", "suggested", null, WORK, "source" to "slack"))))
-        assertEquals("Skipped" to "skipped", replyBadge(s.replies[0], listOf(item("1", "dismissed", null, WORK, "source" to "slack"))))
+        assertEquals(
+            "Held" to "waiting",
+            replyBadge(s.replies[0], listOf(item("1", "suggested", null, WORK, "source" to "slack")))
+        )
+        assertEquals(
+            "Skipped" to "skipped",
+            replyBadge(s.replies[0], listOf(item("1", "dismissed", null, WORK, "source" to "slack")))
+        )
         assertEquals("Skipped" to "skipped", replyBadge(AutopilotReply(id = "2", status = "dry"), emptyList()))
     }
 
     @Test fun seriesOfNeedsSharedGuestsAndListsNewestFirst() {
-        val a = mtg("cal:a", "Sync #1", at(25, 9, 0, 10), "people" to """["x@o.com","y@o.com"]""", "decisions" to """["Ship it"]""")
-        val b = mtg("cal:b", "Sync #2", at(1, 9), "people" to """["x@o.com","y@o.com"]""", "decisions" to """["ship it"]""")
+        val a =
+            mtg(
+                "cal:a",
+                "Sync #1",
+                at(25, 9, 0, 10),
+                "people" to """["x@o.com","y@o.com"]""",
+                "decisions" to """["Ship it"]"""
+            )
+        val b =
+            mtg("cal:b", "Sync #2", at(1, 9), "people" to """["x@o.com","y@o.com"]""", "decisions" to """["ship it"]""")
         val c = mtg("cal:c", "Sync #3", at(14, 9), "people" to """["x@o.com","y@o.com"]""")
         val stranger = mtg("cal:s", "Sync #4", at(2, 9), "people" to """["p@o.com","q@o.com"]""")
         assertEquals(listOf("cal:b", "cal:a"), seriesOf(listOf(a, b, c, stranger), c).map { it.id })
@@ -245,12 +353,27 @@ class CodexGapsTest {
         assertEquals("Weekly", cadenceOf(listOf(b, a)))
         assertNull(cadenceOf(listOf(a)))
         assertEquals(listOf("x@o.com", "y@o.com"), seriesPeople(listOf(b, a)))
-        val open = openAcrossSeries(listOf(item("t1", "open", null, WORK, "meeting_id" to "cal:b"), item("t2", "open", null, WORK, "meeting_id" to "cal:a"), item("t3", "done", null, WORK, "meeting_id" to "cal:a")), listOf(b, a))
+        val open =
+            openAcrossSeries(
+                listOf(
+                    item("t1", "open", null, WORK, "meeting_id" to "cal:b"),
+                    item("t2", "open", null, WORK, "meeting_id" to "cal:a"),
+                    item("t3", "done", null, WORK, "meeting_id" to "cal:a")
+                ),
+                listOf(b, a)
+            )
         assertEquals(listOf("t2", "t1"), open.map { it.second.id })
     }
 
     @Test fun openQuestionsComeFromSummariesAndNotesAndResolveForGood() {
-        val m1 = mtg("cal:1", "A", at(2, 9), "summary" to "We met. Who owns billing? Fine.\n## Questions\n- When is launch\n- [x] ok", "notes" to "- Who owns billing?")
+        val m1 =
+            mtg(
+                "cal:1",
+                "A",
+                at(2, 9),
+                "summary" to "We met. Who owns billing? Fine.\n## Questions\n- When is launch\n- [x] ok",
+                "notes" to "- Who owns billing?"
+            )
         val m2 = mtg("cal:2", "B", at(5, 9), "summary" to "Who owns billing?")
         val future = mtg("cal:3", "C", at(20, 9), "summary" to "Why later?")
         val qs = openQuestions(listOf(m1, m2, future), NOW)
@@ -272,7 +395,10 @@ class CodexGapsTest {
         assertEquals(listOf("p"), pointsOf(listOf(p, item("q", POINT)), " ada lovelace").map { it.id })
         assertEquals(0, endedPoints(listOf(p), listOf(m), NOW).size)
         assertEquals(1, endedPoints(listOf(p), listOf(m), at(9, 11)).size)
-        assertEquals(listOf("Bo", "Ada Lovelace"), recentPeople(listOf(m, past, mtg("cal:2", "x", at(2, 9), "people" to """["Bo"]""")), WORK, null, NOW))
+        assertEquals(
+            listOf("Bo", "Ada Lovelace"),
+            recentPeople(listOf(m, past, mtg("cal:2", "x", at(2, 9), "people" to """["Bo"]""")), WORK, null, NOW)
+        )
         assertEquals("Ada", firstName("Ada Lovelace"))
 
         val snacks = mutableListOf<String>()
@@ -295,7 +421,10 @@ class CodexGapsTest {
         assertEquals("note", pin.status)
         acts.unpin(pin)
         assertTrue(pinsOf(st.state.value.items, listOf(m)).isEmpty())
-        assertEquals(listOf("Raise with Ada next time", "Already raised with Ada", "Raised", "Pinned", "Unpinned"), snacks)
+        assertEquals(
+            listOf("Raise with Ada next time", "Already raised with Ada", "Raised", "Pinned", "Unpinned"),
+            snacks
+        )
         writable = false
         assertFalse(acts.raise("x", "Ada", WORK))
         assertFalse(acts.pin("x", m))
@@ -305,17 +434,32 @@ class CodexGapsTest {
     @Test fun reviewApprovesClaimsWithTheirPageAndRejectsThemAsOne() = runTest {
         val page = r("pages", "pg", WORK, "title" to "Billing", "state" to "proposed")
         val old = r("facts", "old", WORK, "text" to "old", "state" to "live", "page_id" to "pg")
-        val f1 = r("facts", "f1", WORK, "text" to "one", "state" to "proposed", "page_id" to "pg", "replaces" to "old", "at" to 2)
+        val f1 =
+            r(
+                "facts",
+                "f1",
+                WORK,
+                "text" to "one",
+                "state" to "proposed",
+                "page_id" to "pg",
+                "replaces" to "old",
+                "at" to 2
+            )
         val f2 = r("facts", "f2", WORK, "text" to "two", "state" to "proposed", "page_id" to "pg", "at" to 1)
         val changes = approveAllChanges(listOf(f1, f2), listOf(page), listOf(old, f1, f2))
         assertEquals(listOf("f1", "pg", "old", "f2"), changes.map { it.row.id })
         assertEquals("f1", changes[2].patch["superseded_by"])
-        assertEquals(listOf("f1", "f2", "pg"), rejectChanges(listOf(f1, f2), listOf(page), listOf(old, f1, f2)).map { it.row.id })
+        assertEquals(
+            listOf("f1", "f2", "pg"),
+            rejectChanges(listOf(f1, f2), listOf(page), listOf(old, f1, f2)).map { it.row.id }
+        )
         assertEquals(listOf("f1"), rejectChanges(listOf(f1), listOf(page), listOf(old, f1, f2)).map { it.row.id })
 
         val snacks = mutableListOf<Pair<String, (() -> Unit)?>>()
         val st = store(this)
-        st.add(f1); st.add(f2); st.add(page)
+        st.add(f1)
+        st.add(f2)
+        st.add(page)
         val ops = ReviewOps(st, { t, u -> snacks.add(t to u) })
         ops.approve(listOf(f1))
         assertEquals("live", st.current(f1).str("state"))
@@ -356,7 +500,10 @@ class CodexGapsTest {
         assertEquals("This week is full ($MAX_GOALS goals)", reopenBlock(st.state.value.items + last, last, NOW))
         goals.remove(g[2])
         assertNull(reopenBlock(st.state.value.items, last, NOW))
-        assertEquals("Already this week", reopenBlock(st.state.value.items, item("o2", "goal", at(2, 0), WORK, "title" to "hire"), NOW))
+        assertEquals(
+            "Already this week",
+            reopenBlock(st.state.value.items, item("o2", "goal", at(2, 0), WORK, "title" to "hire"), NOW)
+        )
         goals.reopen(last)
         assertEquals("Goal reopened", snacks.last())
     }
@@ -388,7 +535,13 @@ class CodexGapsTest {
         assertEquals(3, visibleRows(DigestGroup("a", "A", rows, false), false).size)
         assertEquals(5, visibleRows(DigestGroup("a", "A", rows, false), true).size)
         val m = mtg("cal:1", "x", at(9, 9), "people" to """["Ada Lovelace"]""")
-        val earlier = mtg("cal:0", "x", at(2, 9), "others" to """[{"who":"Ada Lovelace","what":"send deck"},{"who":"Zed","what":"no"}]""")
+        val earlier =
+            mtg(
+                "cal:0",
+                "x",
+                at(2, 9),
+                "others" to """[{"who":"Ada Lovelace","what":"send deck"},{"who":"Zed","what":"no"}]"""
+            )
         assertEquals(listOf("Ada: send deck"), theirActions(m, listOf(earlier)))
     }
 }

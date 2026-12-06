@@ -1,12 +1,12 @@
 package no.pradhan.agentview.nativeapp.codex
 
-import java.time.ZoneId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.time.ZoneId
 
 // CodexLogic.kt: what the task editor sheet works out. NOW is Saturday 7 November 2026, 10:30 UTC.
 class EditorLogicTest {
@@ -19,7 +19,10 @@ class EditorLogicTest {
         assertEquals("No due", dueChipLabel(item("a"), NOW))
         assertEquals("Today 10:30", dueChipLabel(item("a", at = NOW), NOW))
         assertEquals("Tomorrow", dueChipLabel(item("a", at = midnight + day), NOW))
-        assertEquals("Today 10:30 · ${remindLabel(15)}", dueChipLabel(item("a", "open", NOW, WORK, "remind" to 15), NOW))
+        assertEquals(
+            "Today 10:30 · ${remindLabel(15)}",
+            dueChipLabel(item("a", "open", NOW, WORK, "remind" to 15), NOW)
+        )
         assertEquals("No due", dueChipLabel(item("a", "open", null, WORK, "remind" to 15), NOW))
     }
 
@@ -55,7 +58,9 @@ class EditorLogicTest {
     }
 
     @Test fun aLinkedOldGoalStaysFirstInTheMenu() {
-        val g1 = item("g1", "goal"); val g2 = item("g2", "goal"); val old = item("g0", "goal")
+        val g1 = item("g1", "goal")
+        val g2 = item("g2", "goal")
+        val old = item("g0", "goal")
         assertEquals(listOf(g1, g2), goalChoices(null, listOf(g1, g2)))
         assertEquals(listOf(g1, g2), goalChoices(g2, listOf(g1, g2)))
         assertEquals(listOf(old, g1, g2), goalChoices(old, listOf(g1, g2)))

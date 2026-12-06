@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import no.pradhan.agentview.nativeapp.ui.Divider
-import no.pradhan.agentview.nativeapp.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,9 +23,11 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import no.pradhan.agentview.nativeapp.ui.AvIcon
+import no.pradhan.agentview.nativeapp.ui.Divider
 import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.LocalNotice
 import no.pradhan.agentview.nativeapp.ui.Mono
+import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
@@ -42,7 +42,9 @@ fun DiagramCard(src: String, onOpen: (() -> Unit)? = null) {
     val shape = RoundedCornerShape(Tokens.radiusLg)
     Column(Modifier.fillMaxWidth().clip(shape).border(BorderStroke(Tokens.hairline, av.border), shape)) {
         Row(
-            Modifier.fillMaxWidth().then(if (onOpen != null) Modifier.clickable(onClickLabel = "Open diagram", onClick = onOpen) else Modifier)
+            Modifier.fillMaxWidth().then(
+                if (onOpen != null) Modifier.clickable(onClickLabel = "Open diagram", onClick = onOpen) else Modifier
+            )
                 .padding(start = Tokens.sp6, end = Tokens.sp2),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -51,12 +53,21 @@ fun DiagramCard(src: String, onOpen: (() -> Unit)? = null) {
                 Text("Diagram", style = Type.subheadline, color = av.fg)
                 Text(summary, style = Type.caption, color = av.fgMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            IconBtn("copy", "Copy diagram source", { clip.setText(AnnotatedString(src)); notice?.invoke("Diagram copied") })
+            IconBtn("copy", "Copy diagram source", {
+                clip.setText(AnnotatedString(src))
+                notice?.invoke("Diagram copied")
+            })
             IconBtn("code", if (source) "Hide source" else "Show source", { source = !source }, on = source)
         }
         if (source) {
             Divider(color = av.border, thickness = Tokens.hairline)
-            Text(src, style = Mono, color = av.fg, softWrap = false, modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(Tokens.sp6))
+            Text(
+                src,
+                style = Mono,
+                color = av.fg,
+                softWrap = false,
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(Tokens.sp6)
+            )
         }
     }
 }

@@ -1,20 +1,33 @@
 package no.pradhan.agentview.nativeapp.chat
 
-import java.time.Instant
-import java.time.ZoneId
 import no.pradhan.agentview.nativeapp.app.fileRoute
 import no.pradhan.agentview.nativeapp.codex.codexZone
-import no.pradhan.agentview.nativeapp.net.chatScoped
-import no.pradhan.agentview.nativeapp.ui.FilePath
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.LiveAgent
 import no.pradhan.agentview.nativeapp.net.LiveChat
+import no.pradhan.agentview.nativeapp.net.chatScoped
 import no.pradhan.agentview.nativeapp.ops.Agent
+import no.pradhan.agentview.nativeapp.ui.FilePath
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.time.Instant
+import java.time.ZoneId
 
 class ChatLogicTest {
-    private fun loaded(id: String) = Agent(id, Item.Agent(id, ChatEvent(id, "tool_use", name = "Agent"), null, true, null, emptyList()), null, "Loaded", "", null, "", "running", 0, null, "", 0)
+    private fun loaded(
+        id: String
+    ) = Agent(
+        id,
+        Item.Agent(
+            id,
+            ChatEvent(id, "tool_use", name = "Agent"),
+            null,
+            true,
+            null,
+            emptyList()
+        ),
+        null, "Loaded", "", null, "", "running", 0, null, "", 0
+    )
 
     @Test fun unseenAgentsAreTheRunningOnesNotLoaded() {
         val a = LiveAgent("a", "Search the docs", startedAt = 1000)
@@ -54,8 +67,14 @@ class ChatLogicTest {
         val panels = ChatPanels()
         panels.openFile("a.md", null, "c2", "s2")
         val f = panels.file!!
-        assertEquals("c2", fileChat(f, listOf(LiveChat("c1", sessionId = "s1"), LiveChat("c2", sessionId = "s2")), "c1"))
-        assertEquals("c7", fileChat(f, listOf(LiveChat("c6", sessionId = "s1"), LiveChat("c7", sessionId = "s2")), "c6"))
+        assertEquals(
+            "c2",
+            fileChat(f, listOf(LiveChat("c1", sessionId = "s1"), LiveChat("c2", sessionId = "s2")), "c1")
+        )
+        assertEquals(
+            "c7",
+            fileChat(f, listOf(LiveChat("c6", sessionId = "s1"), LiveChat("c7", sessionId = "s2")), "c6")
+        )
         assertEquals("c2", fileChat(f, listOf(LiveChat("c6", sessionId = "s1")), "c6"))
         assertEquals("c6", fileChat(FilePath("a.md"), emptyList(), "c6"))
     }

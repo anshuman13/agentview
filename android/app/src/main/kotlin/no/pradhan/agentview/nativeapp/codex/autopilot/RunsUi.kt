@@ -3,7 +3,9 @@ package no.pradhan.agentview.nativeapp.codex.autopilot
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import no.pradhan.agentview.nativeapp.ui.Text
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -12,20 +14,21 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import kotlinx.coroutines.launch
+import no.pradhan.agentview.nativeapp.app.Hub
+import no.pradhan.agentview.nativeapp.app.runControl
+import no.pradhan.agentview.nativeapp.app.triesKeep
+import no.pradhan.agentview.nativeapp.app.triesSend
 import no.pradhan.agentview.nativeapp.codex.clock
 import no.pradhan.agentview.nativeapp.codex.jobs.money
-import no.pradhan.agentview.nativeapp.net.billing
 import no.pradhan.agentview.nativeapp.net.ChatRun
-import no.pradhan.agentview.nativeapp.app.Hub
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.LiveRun
 import no.pradhan.agentview.nativeapp.net.RunTry
-import no.pradhan.agentview.nativeapp.app.runControl
-import no.pradhan.agentview.nativeapp.app.triesKeep
+import no.pradhan.agentview.nativeapp.net.billing
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Badge
 import no.pradhan.agentview.nativeapp.ui.BadgeTone
@@ -37,19 +40,16 @@ import no.pradhan.agentview.nativeapp.ui.DotState
 import no.pradhan.agentview.nativeapp.ui.Group
 import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ListRow
+import no.pradhan.agentview.nativeapp.ui.Panel
 import no.pradhan.agentview.nativeapp.ui.RowLabel
 import no.pradhan.agentview.nativeapp.ui.Sheet
 import no.pradhan.agentview.nativeapp.ui.StatusDot
-import no.pradhan.agentview.nativeapp.ui.Panel
+import no.pradhan.agentview.nativeapp.ui.Text
+import no.pradhan.agentview.nativeapp.ui.TextField
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.select
-import no.pradhan.agentview.nativeapp.app.triesSend
-import no.pradhan.agentview.nativeapp.ui.TextField
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.KeyboardActions
 
 // The run's head in a chat's Agents sheet (web sessions/brief/RailHead.tsx): Open board on tries, and Stop.
 @Composable
@@ -60,13 +60,25 @@ fun RunActions(hub: Hub, run: ChatRun) {
     if (run.kind == "build") {
         val resume = { hub.runControl(run, "resume") }
         val pause = { hub.runControl(run, "pause") }
-        if (run.state == "paused") IconBtn("debug-continue", if (run.why == BUILD_APPROVE) "Build all" else "Resume", resume, enabled = !hub.readOnly)
-        else if (!run.pausing) IconBtn("debug-pause", "Pause after this task", pause, enabled = !hub.readOnly)
+        if (run.state == "paused") {
+            IconBtn(
+                "debug-continue",
+                if (run.why == BUILD_APPROVE) "Build all" else "Resume",
+                resume,
+                enabled = !hub.readOnly
+            )
+        } else if (!run.pausing) IconBtn("debug-pause", "Pause after this task", pause, enabled = !hub.readOnly)
     }
     IconBtn("debug-stop", "Stop", { hub.runControl(run, "stop") }, enabled = !hub.readOnly)
     if (board) {
         val chats by hub.store.state.select { it.live }
-        TriesSheet(hub, run, chats, { board = false }, { t -> scope.launch { if (hub.openSaved(t.sessionId)) board = false } })
+        TriesSheet(
+            hub,
+            run,
+            chats,
+            { board = false },
+            { t -> scope.launch { if (hub.openSaved(t.sessionId)) board = false } }
+        )
     }
 }
 
@@ -77,8 +89,15 @@ fun RunRows(hub: Hub, run: ChatRun, live: LiveChat) {
     val working = live.running || live.agentList.isNotEmpty()
     Group {
         ListRow(
-            state.title, nowMeta(state).ifEmpty { null }, lines = 2, compact = true,
-            leading = { StatusDot(if (working) DotState.Running else outcomeDot(run.rounds.lastOrNull()?.outcome ?: "quiet")) },
+            state.title,
+            nowMeta(state).ifEmpty { null },
+            lines = 2,
+            compact = true,
+            leading = {
+                StatusDot(
+                    if (working) DotState.Running else outcomeDot(run.rounds.lastOrNull()?.outcome ?: "quiet")
+                )
+            },
         )
         ListRow(run.what, runCost(run), compact = true, stateSlot = false)
     }
@@ -101,7 +120,10 @@ suspend fun Hub.openRun(run: ChatRun, report: String?): Boolean {
 }
 
 suspend fun Hub.openChatOf(chatId: String, sessionId: String): Boolean {
-    if (store.state.value.live.any { it.id == chatId }) { open(chatId); return true }
+    if (store.state.value.live.any { it.id == chatId }) {
+        open(chatId)
+        return true
+    }
     return openSaved(sessionId)
 }
 
@@ -112,31 +134,82 @@ private fun TriesSheet(hub: Hub, run: ChatRun, live: List<LiveChat>, onDismiss: 
     var keep by remember { mutableStateOf<Int?>(null) }
     var text by rememberSaveable { mutableStateOf("") }
     val open = run.tries.count { !it.dropped }
-    val sendAll = { if (text.isNotBlank()) { hub.triesSend(run, text.trim()); text = "" } }
+    val sendAll = {
+        if (text.isNotBlank()) {
+            hub.triesSend(run, text.trim())
+            text = ""
+        }
+    }
     keep?.let { n ->
-        ConfirmDialog("Keep try $n?", "Archive the other ${open - 1} chats? Their worktrees stay on disk.", "Keep try $n", { hub.triesKeep(run, n) }, onDismiss = { keep = null })
+        ConfirmDialog("Keep try $n?", "Archive the other ${open - 1} chats? Their worktrees stay on disk.", "Keep try $n", {
+            hub.triesKeep(run, n)
+        }, onDismiss = { keep = null })
     }
     Sheet(onDismiss, run.title.ifBlank { "Tries" }, count = run.tries.size.toString()) {
         Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp5)) {
             run.tries.forEach { t ->
                 val c = tryColumn(run, t, live)
                 Panel {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-                        Text(c.branch, Modifier.weight(1f), style = Type.callout, color = av.fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Badge(c.state, when (c.state) { "Needs you" -> BadgeTone.Waiting; "Running" -> BadgeTone.Running; "Failed" -> BadgeTone.Failed; "Done" -> BadgeTone.Done; else -> BadgeTone.Quiet })
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
+                    ) {
+                        Text(
+                            c.branch,
+                            Modifier.weight(1f),
+                            style = Type.callout,
+                            color = av.fg,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Badge(
+                            c.state,
+                            when (c.state) { "Needs you" -> BadgeTone.Waiting
+                                "Running" -> BadgeTone.Running
+                                "Failed" -> BadgeTone.Failed
+                                "Done" -> BadgeTone.Done
+                                else -> BadgeTone.Quiet }
+                        )
                     }
                     Text(c.line.ifEmpty { "No report yet" }, style = Type.subheadline, color = av.fg)
-                    Text((c.edits?.let { "+${it.add} -${it.del}" } ?: "No edits") + " · " + money(c.cost, billing(run.provider)), style = Type.footnote, color = av.fgMuted)
-                    if (!c.archived) Row(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-                        Button("Open", { onOpen(t) }, size = ButtonSize.Sm)
-                        Button("Keep try ${t.n}", { keep = t.n }, variant = ButtonVariant.Tinted, size = ButtonSize.Sm)
+                    Text(
+                        (
+                            c.edits?.let {
+                                "+${it.add} -${it.del}"
+                            } ?: "No edits"
+                            ) + " · " + money(c.cost, billing(run.provider)),
+                        style = Type.footnote,
+                        color = av.fgMuted
+                    )
+                    if (!c.archived) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
+                            Button("Open", { onOpen(t) }, size = ButtonSize.Sm)
+                            Button(
+                                "Keep try ${t.n}",
+                                { keep = t.n },
+                                variant = ButtonVariant.Tinted,
+                                size = ButtonSize.Sm
+                            )
+                        }
                     }
                 }
             }
-            if (open > 0) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-                TextField(text, { text = it }, Modifier.weight(1f), placeholder = "Message to every open try", singleLine = true,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send), keyboardActions = KeyboardActions(onSend = { sendAll() }))
-                Button("Send to all", { sendAll() }, size = ButtonSize.Sm, enabled = text.isNotBlank())
+            if (open > 0) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
+                ) {
+                    TextField(
+                        text,
+                        { text = it },
+                        Modifier.weight(1f),
+                        placeholder = "Message to every open try",
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                        keyboardActions = KeyboardActions(onSend = { sendAll() })
+                    )
+                    Button("Send to all", { sendAll() }, size = ButtonSize.Sm, enabled = text.isNotBlank())
+                }
             }
         }
     }

@@ -22,13 +22,22 @@ private val DASHES = Regex("[-_]+")
 // A sketch matches when every word of the query is in its title, with dashes and underscores read as spaces.
 fun sketchMatches(name: String, query: String): Boolean {
     val title = sketchTitle(name).lowercase().replace(DASHES, " ")
-    return query.lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() }.all { title.contains(it.replace(DASHES, " ")) }
+    return query.lowercase().split(
+        Regex("\\s+")
+    ).filter { it.isNotEmpty() }.all { title.contains(it.replace(DASHES, " ")) }
 }
 
 // The file name a rename asks for: the typed title plus .html, or null when it is empty, hidden or names a folder.
 fun sketchRename(input: String): String? {
     val title = sketchTitle(input.trim()).trim()
-    return if (title.isEmpty() || title.startsWith('.') || title.any { it == '/' || it == '\\' || it == '\u0000' }) null else "$title.html"
+    return if (title.isEmpty() || title.startsWith('.') || title.any {
+            it == '/' || it == '\\' || it == '\u0000'
+        }
+    ) {
+        null
+    } else {
+        "$title.html"
+    }
 }
 
 const val MAX_SKETCH = 1_000_000
@@ -49,7 +58,9 @@ private val DOCTYPE = Regex("^\\s*<!doctype[^>]*>", RegexOption.IGNORE_CASE)
 // The page a sketch frame shows: our own html and head come first, so the policy applies to everything the file adds. http-equiv metas
 // (refresh) are removed and target attributes renamed, so no link or form can navigate the frame.
 fun sketchDoc(html: String, theme: String): String {
-    val clean = html.replace(META) { if (HTTP_EQUIV.containsMatchIn(it.value)) "" else it.value }.replace(TARGET, "$1data-target=")
+    val clean = html.replace(META) {
+        if (HTTP_EQUIV.containsMatchIn(it.value)) "" else it.value
+    }.replace(TARGET, "$1data-target=")
     val doctype = DOCTYPE.find(clean)?.value ?: ""
     return "$doctype<html data-theme=\"$theme\"><head>$GUARD</head>${clean.substring(doctype.length)}"
 }
@@ -59,7 +70,10 @@ fun sketchDoc(html: String, theme: String): String {
 fun sketchPage(html: String, theme: String, desktop: Boolean): String {
     if (!desktop) return sketchDoc(html, theme)
     val own = html.replace(META) { if (VIEWPORT.containsMatchIn(it.value)) "" else it.value }
-    return sketchDoc(own, theme).replaceFirst("</head>", "<meta name=\"viewport\" content=\"width=$SKETCH_WIDE\"></head>")
+    return sketchDoc(
+        own,
+        theme
+    ).replaceFirst("</head>", "<meta name=\"viewport\" content=\"width=$SKETCH_WIDE\"></head>")
 }
 
 // The WebView settings a sketch frame needs off, so tests can check them without a WebView.

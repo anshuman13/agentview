@@ -27,5 +27,7 @@ fun effortsFor(models: List<ModelInfo>, model: String?): List<String> {
 // The effort picker rows; the model's own default is tagged Recommended.
 internal fun effortChoices(models: List<ModelInfo>, model: String?): List<Choice> {
     val recommended = models.firstOrNull { it.value == modelRow(models, model) }?.defaultEffort
-    return effortsFor(models, model).map { Choice(it, EFFORT_LABEL[it] ?: it, if (it == recommended) "Recommended" else "") }
+    return effortsFor(models, model).map {
+        Choice(it, EFFORT_LABEL[it] ?: it, if (it == recommended) "Recommended" else "")
+    }
 }

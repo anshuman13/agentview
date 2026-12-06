@@ -1,11 +1,11 @@
 package no.pradhan.agentview.nativeapp.ui
 
-import java.io.File
 import no.pradhan.agentview.tokens.TokenGen
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 class TokenGenTest {
     private val css = """
@@ -63,7 +63,10 @@ class TokenGenTest {
         assertEquals("val shadowSm = 8.dp", TokenGen.scale("shadow-sm", "0 4px 16px rgba(0, 0, 0, 0.45)"))
         assertEquals("val stateHover = 0.08f", TokenGen.scale("state-hover", "8%"))
         assertEquals("const val dur = 120", TokenGen.scale("dur", "120ms"))
-        assertEquals("val motionEaseIn = CubicBezierEasing(0.2f, 0f, 0f, 1f)", TokenGen.scale("motion-ease-in", "cubic-bezier(0.2, 0, 0, 1)"))
+        assertEquals(
+            "val motionEaseIn = CubicBezierEasing(0.2f, 0f, 0f, 1f)",
+            TokenGen.scale("motion-ease-in", "cubic-bezier(0.2, 0, 0, 1)")
+        )
         assertEquals("val lhSnug = 1.4f", TokenGen.scale("lh-snug", "1.4"))
         assertNull(TokenGen.scale("z-sheet", "50"))
         assertNull(TokenGen.scale("safe-top", "0px"))
@@ -79,12 +82,23 @@ class TokenGenTest {
         assertTrue(!out.contains("hover2"))
         assertTrue(out.contains("    val listPad = 8.dp"))
         assertTrue(out.contains("    val pageMax = 760.dp"))
-        assertTrue(out.contains("    val body = TextStyle(fontFamily = AppFont, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight(400))"))
-        assertTrue(out.contains("    val reading = TextStyle(fontFamily = AppFont, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight(400))"))
+        assertTrue(
+            out.contains(
+                "    val body = TextStyle(fontFamily = AppFont, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight(400))"
+            )
+        )
+        assertTrue(
+            out.contains(
+                "    val reading = TextStyle(fontFamily = AppFont, fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight(400))"
+            )
+        )
     }
 
     @Test fun nativeColorsOverrideBaseTokensAndFollowVar() {
-        val out = TokenGen.generate(":root { --bg: #000000; --accent-text: #409cff; --link: var(--accent-text); --border: #123456; }", "x")
+        val out = TokenGen.generate(
+            ":root { --bg: #000000; --accent-text: #409cff; --link: var(--accent-text); --border: #123456; }",
+            "x"
+        )
         val dark = out.substringAfter("val DarkColors").substringBefore("val LightColors")
         val light = out.substringAfter("val LightColors")
         assertTrue(dark.contains("    accentText = Color(0xFF7AA7F0),"))
@@ -94,7 +108,10 @@ class TokenGenTest {
     }
 
     @Test fun addsDiffTints() {
-        val out = TokenGen.generate(":root { --tint: 14%; --diff-add: #30d158; } :root[data-theme='light'] { --diff-add: #248a3d; }", "x")
+        val out = TokenGen.generate(
+            ":root { --tint: 14%; --diff-add: #30d158; } :root[data-theme='light'] { --diff-add: #248a3d; }",
+            "x"
+        )
         assertTrue(out.contains("    diffAddSoft = Color(0x2430D158),"))
         assertTrue(out.contains("    diffAddSoft = Color(0x24248A3D),"))
         assertTrue(!out.contains("diffDelSoft"))
@@ -104,6 +121,10 @@ class TokenGenTest {
         val web = File("../../agentview/web/src/styles/tokens.css")
         if (!web.exists()) return
         val committed = File("src/main/kotlin/no/pradhan/agentview/nativeapp/ui/Tokens.kt").readText()
-        assertEquals("Run ./gradlew generateTokens", TokenGen.generate(web.readText(), "no.pradhan.agentview.nativeapp.ui"), committed)
+        assertEquals(
+            "Run ./gradlew generateTokens",
+            TokenGen.generate(web.readText(), "no.pradhan.agentview.nativeapp.ui"),
+            committed
+        )
     }
 }

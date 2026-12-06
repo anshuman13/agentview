@@ -1,7 +1,5 @@
 package no.pradhan.agentview.nativeapp.codex
 
-import java.io.File
-import kotlin.coroutines.EmptyCoroutineContext
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -20,6 +18,8 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
+import kotlin.coroutines.EmptyCoroutineContext
 
 private fun change(id: String, title: String, status: String, t: Long, version: Int, table: String = "items") =
     """{"table":"$table","id":"$id","profile":"work","deleted":false,"updated_at":$t,"version":$version,"fields":{"title":"$title","status":"$status","at":null},"field_times":{"title":$t,"status":$t,"at":$t}}"""
@@ -34,15 +34,43 @@ class CodexStoreTest {
         var pushReply = reply(9)
     }
 
-    private fun store(scope: TestScope, fake: Fake, writable: () -> Boolean = { true }, notices: MutableList<String> = mutableListOf(), cache: File? = null) = CodexStore(
-        scope, { since, full -> fake.pulled.add(since to full); fake.pulls.removeAt(0) }, { body -> fake.pushes.add(body); fake.pushReply }, writable, { notices.add(it) }, { 5000L }, EmptyCoroutineContext, cache,
+    private fun store(
+        scope: TestScope,
+        fake: Fake,
+        writable: () -> Boolean = {
+            true
+        },
+        notices: MutableList<String> = mutableListOf(),
+        cache: File? = null
+    ) = CodexStore(
+        scope,
+        { since, full ->
+            fake.pulled.add(since to full)
+            fake.pulls.removeAt(0)
+        },
+        { body ->
+            fake.pushes.add(body)
+            fake.pushReply
+        },
+        writable,
+        { notices.add(it) },
+        { 5000L },
+        EmptyCoroutineContext,
+        cache,
     )
 
     @Test fun pullsEveryPageAndKeepsOnlyTheSyncedTables() = runTest {
-        val fake = Fake(mutableListOf(
-            reply(5, change("a", "one", "open", 100, 1), change("x", "wiki", "live", 100, 1, "people"), more = true),
-            reply(7, change("b", "two", "done", 200, 2), change("m", "Standup", "live", 100, 1, "meetings")),
-        ))
+        val fake = Fake(
+            mutableListOf(
+                reply(
+                    5,
+                    change("a", "one", "open", 100, 1),
+                    change("x", "wiki", "live", 100, 1, "people"),
+                    more = true
+                ),
+                reply(7, change("b", "two", "done", 200, 2), change("m", "Standup", "live", 100, 1, "meetings")),
+            )
+        )
         val s = store(this, fake)
         s.sync()
         assertEquals(listOf(0L to true, 5L to false), fake.pulled)
@@ -106,7 +134,13 @@ class CodexStoreTest {
     }
 
     @Test fun theErrorNamesOnlyTheRowsNotParked() = runTest {
-        val fake = Fake(mutableListOf(reply(5, change("a", "one", "open", 100, 1), change("b", "two", "open", 100, 1)), reply(9)))
+        val fake =
+            Fake(
+                mutableListOf(
+                    reply(5, change("a", "one", "open", 100, 1), change("b", "two", "open", 100, 1)),
+                    reply(9)
+                )
+            )
         val notices = mutableListOf<String>()
         val s = store(this, fake, notices = notices)
         s.sync()
@@ -176,7 +210,16 @@ class CodexStoreTest {
 
     @Test fun anUnreachableHubIsRetriedInsideOneSyncThatAnotherSyncWakes() = runTest {
         var calls = 0
-        val s = flaky(this) { if (++calls < 3) throw ApiError("Assistant hub unreachable", 502) else reply(5, change("a", "one", "open", 100, 1)) }
+        val s = flaky(this) {
+            if (++calls < 3) {
+                throw ApiError(
+                    "Assistant hub unreachable",
+                    502
+                )
+            } else {
+                reply(5, change("a", "one", "open", 100, 1))
+            }
+        }
         launch { s.sync() }
         runCurrent()
         assertEquals(1, calls)
@@ -194,7 +237,16 @@ class CodexStoreTest {
 
     @Test fun aSyncCancelledDuringTheRetryWaitLeavesTheNextSyncFree() = runTest {
         var calls = 0
-        val s = flaky(this) { if (++calls < 2) throw ApiError("Assistant hub unreachable", 502) else reply(5, change("a", "one", "open", 100, 1)) }
+        val s = flaky(this) {
+            if (++calls < 2) {
+                throw ApiError(
+                    "Assistant hub unreachable",
+                    502
+                )
+            } else {
+                reply(5, change("a", "one", "open", 100, 1))
+            }
+        }
         val job = launch { s.sync() }
         runCurrent()
         assertTrue(s.state.value.reconnecting)
@@ -209,7 +261,14 @@ class CodexStoreTest {
     @Test fun aSyncStartedDuringAnAttemptRunsOnceMoreInsteadOfItsOwnLoop() = runTest {
         var calls = 0
         val gate = CompletableDeferred<Unit>()
-        val s = flaky(this) { if (++calls == 1) { gate.await(); throw ApiError("Assistant hub unreachable", 502) } else reply(5, change("a", "one", "open", 100, 1)) }
+        val s = flaky(this) {
+            if (++calls == 1) {
+                gate.await()
+                throw ApiError("Assistant hub unreachable", 502)
+            } else {
+                reply(5, change("a", "one", "open", 100, 1))
+            }
+        }
         launch { s.sync() }
         runCurrent()
         launch { s.sync() }
@@ -241,7 +300,10 @@ class CodexStoreTest {
 
     @Test fun theErrorShowsAfterTheLastRetryFails() = runTest {
         var calls = 0
-        val s = flaky(this) { calls++; throw ApiError("Assistant hub unreachable", 502) }
+        val s = flaky(this) {
+            calls++
+            throw ApiError("Assistant hub unreachable", 502)
+        }
         s.sync()
         assertEquals(4, calls)
         assertFalse(s.state.value.reconnecting)
@@ -286,9 +348,23 @@ class CodexStoreTest {
 
     @Test fun anotherHubAheadOfTheCacheIsPulledInFull() = runTest {
         val file = File.createTempFile("codex", ".json").also { it.delete() }
-        fun hubReply(hub: String, version: Int, vararg changes: String) = reply(version, *changes).replaceFirst("{", """{"hub":"$hub",""")
-        store(this, Fake(mutableListOf(hubReply("scratch", 3, change("a", "scratch", "open", 100, 3)))), cache = file).sync()
-        val fake = Fake(mutableListOf(hubReply("live", 500, change("b", "late", "open", 200, 500)), hubReply("live", 500, change("c", "live", "open", 200, 4), change("b", "late", "open", 200, 500))))
+        fun hubReply(
+            hub: String,
+            version: Int,
+            vararg changes: String
+        ) = reply(version, *changes).replaceFirst("{", """{"hub":"$hub",""")
+        store(
+            this,
+            Fake(mutableListOf(hubReply("scratch", 3, change("a", "scratch", "open", 100, 3)))),
+            cache = file
+        ).sync()
+        val fake =
+            Fake(
+                mutableListOf(
+                    hubReply("live", 500, change("b", "late", "open", 200, 500)),
+                    hubReply("live", 500, change("c", "live", "open", 200, 4), change("b", "late", "open", 200, 500))
+                )
+            )
         val s = store(this, fake, cache = file)
         s.restore()
         s.sync()
@@ -370,14 +446,24 @@ class CodexStoreTest {
         val actions = TaskActions(s, { t, u -> snacks.add(t to u) }, { 5000L })
         val day = dayStart(5000L + 3 * DAY_MS)
         actions.moveToDay(s.state.value.items, day, "Sat")
-        assertEquals(listOf(atHour(java.time.Instant.ofEpochMilli(day).atZone(codexZone).toLocalDate(), MORNING)).let { it + it }, s.state.value.items.map { it.at })
+        assertEquals(
+            listOf(atHour(java.time.Instant.ofEpochMilli(day).atZone(codexZone).toLocalDate(), MORNING)).let {
+                it + it
+            },
+            s.state.value.items.map { it.at }
+        )
         assertEquals("Moved 2 to Sat", snacks.single().first)
         snacks[0].second!!()
         assertEquals(listOf(null, null), s.state.value.items.map { it.at })
     }
 
     @Test fun restoreAllBringsDroppedRowsBackWithOneUndo() = runTest {
-        val fake = Fake(mutableListOf(reply(5, change("a", "one", "dismissed", 100, 1), change("b", "two", "dismissed", 100, 1))))
+        val fake =
+            Fake(
+                mutableListOf(
+                    reply(5, change("a", "one", "dismissed", 100, 1), change("b", "two", "dismissed", 100, 1))
+                )
+            )
         val s = store(this, fake)
         s.sync()
         s.state.value.items.forEach { s.update(it, mapOf("tags" to "auto-done was-unassigned aged-out")) }

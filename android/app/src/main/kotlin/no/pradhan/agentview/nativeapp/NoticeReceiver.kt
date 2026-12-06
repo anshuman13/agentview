@@ -9,18 +9,18 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.AppState
+import no.pradhan.agentview.nativeapp.app.DEFAULT_ORIGIN
 import no.pradhan.agentview.nativeapp.app.EXTRA_ANSWER
 import no.pradhan.agentview.nativeapp.app.EXTRA_CHANNEL
 import no.pradhan.agentview.nativeapp.app.EXTRA_CHAT
 import no.pradhan.agentview.nativeapp.app.EXTRA_NOTICE_ID
-import no.pradhan.agentview.nativeapp.app.EXTRA_REQUEST
 import no.pradhan.agentview.nativeapp.app.EXTRA_READONLY
+import no.pradhan.agentview.nativeapp.app.EXTRA_REQUEST
 import no.pradhan.agentview.nativeapp.app.KEY_REPLY
 import no.pradhan.agentview.nativeapp.app.NoticeKind
 import no.pradhan.agentview.nativeapp.app.Notifier
 import no.pradhan.agentview.nativeapp.app.runNoticeAction
 import no.pradhan.agentview.nativeapp.net.Api
-import no.pradhan.agentview.nativeapp.app.DEFAULT_ORIGIN
 import no.pradhan.agentview.nativeapp.net.sharedHttp
 
 // Allow, Deny and Reply on a notification; they send the same commands as the buttons in the chat.
@@ -37,7 +37,15 @@ class NoticeReceiver : BroadcastReceiver() {
         val pending = goAsync()
         CoroutineScope(Dispatchers.IO).launch {
             try {
-                val result = runNoticeAction(Api({ origin }, sharedHttp), readOnly, intent.action.orEmpty(), chat, text, requestId)
+                val result =
+                    runNoticeAction(
+                        Api({ origin }, sharedHttp),
+                        readOnly,
+                        intent.action.orEmpty(),
+                        chat,
+                        text,
+                        requestId
+                    )
                 Notifier(app).settle(id, channel, chat, result)
             } finally {
                 pending.finish()

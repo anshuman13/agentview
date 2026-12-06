@@ -23,7 +23,12 @@ fun codeColors(text: String, lang: String): AnnotatedString {
     val lines = remember(text) { text.split('\n') }
     val spans = remember(text, kind) { highlight(text, kind) }
     val parts = lines.mapIndexed { i, line -> highlighted(line, spans.getOrNull(i).orEmpty()) }
-    return buildAnnotatedString { parts.forEachIndexed { i, p -> if (i > 0) append('\n'); append(p) } }
+    return buildAnnotatedString {
+        parts.forEachIndexed { i, p ->
+            if (i > 0) append('\n')
+            append(p)
+        }
+    }
 }
 
 // Tool output that starts like JSON gets the JSON colours and a unified diff the diff colours (web Output in codeHighlight.tsx).

@@ -9,12 +9,17 @@ import no.pradhan.agentview.nativeapp.sessions.SavedSession
 
 private val modelList = ListSerializer(ModelInfo.serializer())
 
-fun parseModels(s: String?): List<ModelInfo> = s?.let { runCatching { protocolJson.decodeFromString(modelList, it) }.getOrNull() } ?: emptyList()
+fun parseModels(s: String?): List<ModelInfo> = s?.let {
+    runCatching { protocolJson.decodeFromString(modelList, it) }.getOrNull()
+} ?: emptyList()
 
 fun encodeModels(models: List<ModelInfo>): String = protocolJson.encodeToString(modelList, models)
 
 // The server's model set of a provider (Claude and OpenRouter share one), so each set keeps its own models and last model.
-fun modelGroup(provider: String?, options: List<ProviderOption>) = options.firstOrNull { it.id == provider }?.modelSet ?: provider ?: "claude"
+fun modelGroup(
+    provider: String?,
+    options: List<ProviderOption>
+) = options.firstOrNull { it.id == provider }?.modelSet ?: provider ?: "claude"
 
 // The claude set keeps the keys from before there were sets.
 fun modelsKey(group: String) = if (group == "claude") "models" else "models:$group"
@@ -32,10 +37,17 @@ fun checkedModel(shown: List<ModelInfo>, model: String?): String? =
 // The "Start as" choices of the new chat sheet (web START_MODES and startTexts in shared/workspace/providers.ts): no mode keeps the chat's default; the others are set once the chat opens, and Build puts /build and the request in the composer.
 class StartMode(val label: String, val mode: String?, val draft: ((String) -> String)? = null)
 
-val START_MODES = listOf(StartMode("Auto", null), StartMode("Plan first", "plan"), StartMode("Build", null) { "/build $it" })
+val START_MODES = listOf(
+    StartMode("Auto", null),
+    StartMode("Plan first", "plan"),
+    StartMode("Build", null) { "/build $it" }
+)
 
 // What the new chat gets: Build puts /build and the request in the composer and sends nothing, the others send it as the first message.
-fun startTexts(m: StartMode, text: String?): Pair<String?, String?> = m.draft?.let { it(text.orEmpty()) to null } ?: (null to text)
+fun startTexts(
+    m: StartMode,
+    text: String?
+): Pair<String?, String?> = m.draft?.let { it(text.orEmpty()) to null } ?: (null to text)
 
 // The saved chats of a repo that are not open, newest first, for the Continue section of the new chat sheet (web recentInRepo).
 fun recentInRepo(saved: List<SavedSession>, openIds: Collection<String?>, cwd: String?, n: Int = 3) =

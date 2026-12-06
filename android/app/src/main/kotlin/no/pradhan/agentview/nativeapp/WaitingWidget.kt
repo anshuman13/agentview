@@ -42,7 +42,9 @@ object WaitingStore {
     }
 
     fun read(context: Context): WaitingSnapshot =
-        context.getSharedPreferences("agentview", 0).getString(KEY, null)?.let { runCatching { protocolJson.decodeFromString<WaitingSnapshot>(it) }.getOrNull() } ?: WaitingSnapshot()
+        context.getSharedPreferences("agentview", 0).getString(KEY, null)?.let {
+            runCatching { protocolJson.decodeFromString<WaitingSnapshot>(it) }.getOrNull()
+        } ?: WaitingSnapshot()
 }
 
 private fun pick(pair: (AvColors) -> Color) = ColorProvider(day = pair(LightColors), night = pair(DarkColors))
@@ -58,7 +60,13 @@ class WaitingWidget : GlanceAppWidget() {
 @Composable
 private fun WaitingContent(context: Context, snap: WaitingSnapshot) {
     val open = Intent(Intent.ACTION_VIEW, Uri.parse(sessionsLink), context, MainActivity::class.java)
-    Column(GlanceModifier.fillMaxSize().background(pick { it.surface }).cornerRadius(Tokens.radiusSheet).padding(Tokens.sp5).clickable(actionStartActivity(open))) {
+    Column(
+        GlanceModifier.fillMaxSize().background(
+            pick {
+                it.surface
+            }
+        ).cornerRadius(Tokens.radiusSheet).padding(Tokens.sp5).clickable(actionStartActivity(open))
+    ) {
         Text(
             if (snap.total == 0) "Nothing waiting" else "Needs you · ${snap.total}",
             style = TextStyle(color = pick { it.fg }, fontSize = Tokens.fsHeadline, fontWeight = FontWeight.Bold),

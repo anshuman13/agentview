@@ -14,12 +14,16 @@ data class MemoryMark(val mark: String, val claim: String)
 fun memoryMark(file: MemoryFile, facts: List<Row>, profile: String, now: Long): MemoryMark? {
     if (!MEMORY_FILE.containsMatchIn(file.path) || isMemoryIndex(file.path)) return null
     val texts = listOf(file.description, file.text).filter { it.isNotEmpty() }
-    val rejected = facts.filter { !it.deleted && it.str("state") == "rejected" && it.profile == profile && it.str("page_id").isNullOrEmpty() }
-    for (t in texts) similarClaim(t, rejected) { it.str("text") ?: "" }?.let { return MemoryMark("Conflicts", it.str("text") ?: "") }
+    val rejected = facts.filter {
+        !it.deleted && it.str("state") == "rejected" && it.profile == profile && it.str("page_id").isNullOrEmpty()
+    }
+    for (t in texts) similarClaim(
+        t,
+        rejected
+    ) { it.str("text") ?: "" }?.let { return MemoryMark("Conflicts", it.str("text") ?: "") }
     for (t in texts) restatedClaim(t, facts, profile)?.let { return MemoryMark("In wiki", it.str("text") ?: "") }
     return if (file.at > 0 && now - file.at > RETIRE_AFTER) MemoryMark("Stale", "") else null
 }
-
 
 // shared/workspace/preferences.ts leftOutPreferences: how many of the profile's claims chats would get on their own that the 15 or 1500 character limit leaves out.
 fun leftOutPreferences(facts: List<Row>, profile: String, now: Long) =

@@ -1,9 +1,8 @@
 package no.pradhan.agentview.nativeapp.codex.meetings
 
-import no.pradhan.agentview.nativeapp.ui.UNTITLED
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row as LRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -13,7 +12,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import no.pradhan.agentview.nativeapp.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -28,21 +26,23 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import kotlinx.coroutines.flow.first
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.withStyle
-import kotlinx.coroutines.launch
-import no.pradhan.agentview.nativeapp.sessions.queryWords
-import no.pradhan.agentview.nativeapp.ui.SearchField
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.withStyle
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import no.pradhan.agentview.nativeapp.app.Hub
+import no.pradhan.agentview.nativeapp.app.askCodex
+import no.pradhan.agentview.nativeapp.app.readNow
+import no.pradhan.agentview.nativeapp.app.rewriteSummary
+import no.pradhan.agentview.nativeapp.app.summaryPicks
 import no.pradhan.agentview.nativeapp.codex.CodexOps
 import no.pradhan.agentview.nativeapp.codex.CodexState
 import no.pradhan.agentview.nativeapp.codex.DigestGroup
-import no.pradhan.agentview.nativeapp.codex.firstName
 import no.pradhan.agentview.nativeapp.codex.DigestLine
 import no.pradhan.agentview.nativeapp.codex.ExpandRow
 import no.pradhan.agentview.nativeapp.codex.GroupList
@@ -52,53 +52,63 @@ import no.pradhan.agentview.nativeapp.codex.PointList
 import no.pradhan.agentview.nativeapp.codex.RaiseButton
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.TaskActions
-import no.pradhan.agentview.nativeapp.codex.Today
 import no.pradhan.agentview.nativeapp.codex.actionsOf
 import no.pradhan.agentview.nativeapp.codex.dayLabel
-
-import no.pradhan.agentview.nativeapp.codex.parseWhen
-
-import no.pradhan.agentview.nativeapp.codex.pinsOf
-import no.pradhan.agentview.nativeapp.codex.meetingTitle
-import no.pradhan.agentview.nativeapp.codex.shownTitle
-import no.pradhan.agentview.nativeapp.codex.pointsFor
-import no.pradhan.agentview.nativeapp.codex.recentPeople
-import no.pradhan.agentview.nativeapp.codex.stripWhen
-import no.pradhan.agentview.nativeapp.codex.theirActions
-import no.pradhan.agentview.nativeapp.app.Hub
-import no.pradhan.agentview.nativeapp.app.askCodex
+import no.pradhan.agentview.nativeapp.codex.firstName
 import no.pradhan.agentview.nativeapp.codex.meetingAsk
 import no.pradhan.agentview.nativeapp.codex.meetingAskText
+import no.pradhan.agentview.nativeapp.codex.meetingTitle
+import no.pradhan.agentview.nativeapp.codex.parseWhen
+import no.pradhan.agentview.nativeapp.codex.pinsOf
+import no.pradhan.agentview.nativeapp.codex.pointsFor
+import no.pradhan.agentview.nativeapp.codex.recentPeople
+import no.pradhan.agentview.nativeapp.codex.shownTitle
+import no.pradhan.agentview.nativeapp.codex.stripWhen
+import no.pradhan.agentview.nativeapp.codex.theirActions
+import no.pradhan.agentview.nativeapp.sessions.queryWords
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.EmptyState
-import no.pradhan.agentview.nativeapp.ui.Loading
 import no.pradhan.agentview.nativeapp.ui.Group
 import no.pradhan.agentview.nativeapp.ui.Hairline
 import no.pradhan.agentview.nativeapp.ui.IconBtn
+import no.pradhan.agentview.nativeapp.ui.ListRow
+import no.pradhan.agentview.nativeapp.ui.Loading
+import no.pradhan.agentview.nativeapp.ui.Markdown
 import no.pradhan.agentview.nativeapp.ui.Menu
 import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.MenuSeparator
-import androidx.compose.foundation.layout.Box
-import no.pradhan.agentview.nativeapp.app.rewriteSummary
-import no.pradhan.agentview.nativeapp.app.summaryPicks
 import no.pradhan.agentview.nativeapp.ui.MoreButton
-import no.pradhan.agentview.nativeapp.app.readNow
-import no.pradhan.agentview.nativeapp.ui.ListRow
-import no.pradhan.agentview.nativeapp.ui.Markdown
+import no.pradhan.agentview.nativeapp.ui.SearchField
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
+import no.pradhan.agentview.nativeapp.ui.SerifTitle
+import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.TextField
 import no.pradhan.agentview.nativeapp.ui.Tokens
-import no.pradhan.agentview.nativeapp.ui.SerifTitle
 import no.pradhan.agentview.nativeapp.ui.Type
+import no.pradhan.agentview.nativeapp.ui.UNTITLED
 import no.pradhan.agentview.nativeapp.ui.av
+import androidx.compose.foundation.layout.Row as LRow
 
 private fun LazyListScope.actionGroup(rows: List<Row>, c: MeetingCtx) {
-    item { Group { rows.forEachIndexed { i, r -> if (i > 0) Hairline(); ActionLine(r, c.m, c.now, c.actions, c.hub.readOnly, onTask = c.onTask) } } }
+    item {
+        Group {
+            rows.forEachIndexed { i, r ->
+                if (i > 0) Hairline()
+                ActionLine(
+                    r,
+                    c.m,
+                    c.now,
+                    c.actions,
+                    c.hub.readOnly,
+                    onTask = c.onTask
+                )
+            }
+        }
+    }
 }
-
 
 private class PrepData(val prior: List<Prior>, val brief: Brief, val points: List<Row>, val theirs: List<String>, val questions: List<Question>, val person: String?, val between: List<Between>)
 
@@ -129,10 +139,24 @@ private fun rememberPrep(c: MeetingCtx, state: MState): PrepData? {
         if ((state == MState.Upcoming || state == MState.Live) && !isSolo(m)) {
             val prior = priorWith(m, st.meetings, st.items)
             val person = peopleOf(m).singleOrNull()
-            val between = person?.let { betweenRows(personInbox(it, st.items, st.chats, unanswered(st.briefs)), firstName(displayName(it))) } ?: emptyList()
-            PrepData(prior, briefFor(m, st.items, st.facts), pointsFor(m, st.items, st.meetings), theirActions(m, prior.map { it.meeting }),
-                visibleQuestions(openQuestions(st.meetings, c.now), resolved).filter { q -> prior.any { it.meeting.id == q.meeting.id && it.meeting.profile == q.profile } }, person, between)
-        } else null
+            val between = person?.let {
+                betweenRows(personInbox(it, st.items, st.chats, unanswered(st.briefs)), firstName(displayName(it)))
+            } ?: emptyList()
+            PrepData(
+                prior,
+                briefFor(m, st.items, st.facts),
+                pointsFor(m, st.items, st.meetings),
+                theirActions(m, prior.map { it.meeting }),
+                visibleQuestions(
+                    openQuestions(st.meetings, c.now),
+                    resolved
+                ).filter { q -> prior.any { it.meeting.id == q.meeting.id && it.meeting.profile == q.profile } },
+                person,
+                between
+            )
+        } else {
+            null
+        }
     }
 }
 
@@ -143,11 +167,27 @@ private fun rememberTranscript(hub: Hub, m: Row, done: Boolean): Pair<Result<Str
     LaunchedEffect(m.key, done, m.str("summary"), tries) {
         if (done) transcript = runCatching { hub.api.transcript(m.profile, m.id) }
     }
-    return transcript to { transcript = null; tries++ }
+    return transcript to {
+        transcript = null
+        tries++
+    }
 }
 
 @Composable
-fun MeetingPage(hub: Hub, st: CodexState, m: Row, now: Long, actions: TaskActions, ops: CodexOps, onMeeting: (Row) -> Unit, onPerson: (String) -> Unit, onSeries: (String) -> Unit, onTask: (Row) -> Unit, onFocusNotes: (() -> Unit)?, said: String? = null) {
+fun MeetingPage(
+    hub: Hub,
+    st: CodexState,
+    m: Row,
+    now: Long,
+    actions: TaskActions,
+    ops: CodexOps,
+    onMeeting: (Row) -> Unit,
+    onPerson: (String) -> Unit,
+    onSeries: (String) -> Unit,
+    onTask: (Row) -> Unit,
+    onFocusNotes: (() -> Unit)?,
+    said: String? = null
+) {
     val c = MeetingCtx(hub, st, m, now, actions, ops, onMeeting, onPerson, onSeries, onTask)
     val state = meetingState(m, now)
     val all = remember(st.items, m.key) { actionsOf(st.items, m) }
@@ -158,9 +198,19 @@ fun MeetingPage(hub: Hub, st: CodexState, m: Row, now: Long, actions: TaskAction
     val talk = remember(transcript) { transcript?.getOrNull()?.let(::talkTime).orEmpty() }
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
-    val scrollFromEnd = { k: Int -> scope.launch { list.animateScrollToItem(list.layoutInfo.totalItemsCount - 1 - k) }; Unit }
+    val scrollFromEnd = { k: Int ->
+        scope.launch {
+            list.animateScrollToItem(
+                list.layoutInfo.totalItemsCount - 1 - k
+            )
+        }
+        Unit
+    }
     val notesFocus = remember { FocusRequester() }
-    val toNotes = { scope.launch { if (list.scrollToKey(NOTES_KEY)) notesFocus.requestFocus() }; Unit }
+    val toNotes = {
+        scope.launch { if (list.scrollToKey(NOTES_KEY)) notesFocus.requestFocus() }
+        Unit
+    }
     LaunchedEffect(m.key) {
         if (onFocusNotes != null) {
             onFocusNotes()
@@ -206,7 +256,10 @@ private const val NOTES_KEY = "my-notes"
 // Steps down the list until the item with this key is laid out, then scrolls it to the top; false when the list has no such item.
 private suspend fun LazyListState.scrollToKey(key: Any): Boolean {
     while (true) {
-        layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }?.let { animateScrollToItem(it.index); return true }
+        layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }?.let {
+            animateScrollToItem(it.index)
+            return true
+        }
         val last = layoutInfo.visibleItemsInfo.lastOrNull() ?: return false
         if (last.index >= layoutInfo.totalItemsCount - 1) return false
         scrollToItem(maxOf(last.index, firstVisibleItemIndex + 1))
@@ -224,7 +277,17 @@ private fun LazyListScope.meetingHeader(c: MeetingCtx, state: MState, all: List<
         item { SectionHeader("Links", links.size.toString()) }
         item {
             val uri = LocalUriHandler.current
-            Group { links.forEachIndexed { i, l -> if (i > 0) Hairline(); ListRow(l.title, l.domain, onClick = { uri.openUri(l.url) }, trailing = { AvIcon("link-external", tint = av.fgMuted) }) } }
+            Group {
+                links.forEachIndexed { i, l ->
+                    if (i > 0) Hairline()
+                    ListRow(
+                        l.title,
+                        l.domain,
+                        onClick = { uri.openUri(l.url) },
+                        trailing = { AvIcon("link-external", tint = av.fgMuted) }
+                    )
+                }
+            }
         }
     }
 }
@@ -237,32 +300,128 @@ private fun MeetingTitle(c: MeetingCtx, state: MState, all: List<Row>, onNotes: 
     val uri = LocalUriHandler.current
     val clip = LocalClipboardManager.current
     var reading by remember(m.key) { mutableStateOf(false) }
-    val read = { reading = true; c.hub.readNow(m) { reading = false } }
+    val read = {
+        reading = true
+        c.hub.readNow(m) { reading = false }
+    }
     val canRead = state == MState.Done && readable(m, c.now) && !c.hub.readOnly
     val hasNotes = !m.str("notes").isNullOrEmpty()
     val readText = readLabel(state)
-    Column(Modifier.padding(start = Tokens.listPad, end = Tokens.listPad, top = Tokens.sp8, bottom = Tokens.sp8), verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
+    Column(
+        Modifier.padding(start = Tokens.listPad, end = Tokens.listPad, top = Tokens.sp8, bottom = Tokens.sp8),
+        verticalArrangement = Arrangement.spacedBy(Tokens.sp4)
+    ) {
         if (isEvent(m)) Text("Event", style = Type.footnote, color = av.fgMuted)
         LRow(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
             Text(meetingTitle(m), Modifier.weight(1f), style = SerifTitle)
-            if (state == MState.Live && link != null && !isEvent(m)) Button("Join", { uri.openUri(link) }, icon = "device-camera-video", variant = ButtonVariant.Filled, size = ButtonSize.Sm)
-            else Button("Notes", onNotes, icon = "edit", variant = ButtonVariant.Filled, size = ButtonSize.Sm)
-            if (link != null || copyable || canRead || hasNotes || !c.hub.readOnly) MoreButton { close ->
-                if (link != null) MenuItem("Open calendar", "calendar", { close(); uri.openUri(link) })
-                if (copyable) MenuItem("Copy follow-up", "mail", { close(); clip.setText(AnnotatedString(followUpText(m, all))); c.actions.say("Follow-up copied") })
-                if (copyable) MenuItem("Copy as Markdown", "copy", { close(); clip.setText(AnnotatedString(meetingMarkdown(m, all))); c.actions.say("Meeting copied") })
-                if (!c.hub.readOnly) MenuItem("Ask Claude", "sparkle", { close(); c.hub.askCodex(meetingAsk(m, all, c.now), m.profile) })
-                if (canRead) MenuItem(if (reading) "Reading" else "Read again", "sync", { close(); read() }, enabled = !reading)
-                if (hasNotes) MenuSeparator()
-                if (hasNotes) MenuItem("Delete notes", "trash", { close(); c.actions.change(m, mapOf("notes" to ""), "Notes deleted") }, danger = true)
+            if (state == MState.Live && link != null && !isEvent(m)) {
+                Button(
+                    "Join",
+                    { uri.openUri(link) },
+                    icon = "device-camera-video",
+                    variant = ButtonVariant.Filled,
+                    size = ButtonSize.Sm
+                )
+            } else {
+                Button("Notes", onNotes, icon = "edit", variant = ButtonVariant.Filled, size = ButtonSize.Sm)
+            }
+            if (link != null || copyable || canRead || hasNotes || !c.hub.readOnly) {
+                MoreButton { close ->
+                    if (link != null) {
+                        MenuItem("Open calendar", "calendar", {
+                            close()
+                            uri.openUri(link)
+                        })
+                    }
+                    if (copyable) {
+                        MenuItem(
+                            "Copy follow-up",
+                            "mail",
+                            {
+                                close()
+                                clip.setText(
+                                    AnnotatedString(followUpText(m, all))
+                                )
+                                c.actions.say("Follow-up copied")
+                            }
+                        )
+                    }
+                    if (copyable) {
+                        MenuItem(
+                            "Copy as Markdown",
+                            "copy",
+                            {
+                                close()
+                                clip.setText(
+                                    AnnotatedString(meetingMarkdown(m, all))
+                                )
+                                c.actions.say("Meeting copied")
+                            }
+                        )
+                    }
+                    if (!c.hub.readOnly) {
+                        MenuItem(
+                            "Ask Claude",
+                            "sparkle",
+                            {
+                                close()
+                                c.hub.askCodex(meetingAsk(m, all, c.now), m.profile)
+                            }
+                        )
+                    }
+                    if (canRead) {
+                        MenuItem(
+                            if (reading) "Reading" else "Read again",
+                            "sync",
+                            {
+                                close()
+                                read()
+                            },
+                            enabled = !reading
+                        )
+                    }
+                    if (hasNotes) MenuSeparator()
+                    if (hasNotes) {
+                        MenuItem(
+                            "Delete notes",
+                            "trash",
+                            {
+                                close()
+                                c.actions.change(m, mapOf("notes" to ""), "Notes deleted")
+                            },
+                            danger = true
+                        )
+                    }
+                }
             }
         }
         pageMeta(m).takeIf { it.isNotEmpty() }?.let { Text(it, style = Type.subheadline, color = av.fgMuted) }
         stateLine(m, c.now)?.let { line ->
-            LRow(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Tokens.sp8)) {
-                Text(line, Modifier.weight(1f, fill = false), style = Type.callout, color = if (state == MState.Missing) av.warn else av.info)
-                if (readText != null) Button(if (reading) "Reading" else readText, { read() }, size = ButtonSize.Sm, enabled = !reading && !c.hub.readOnly)
-                if (state == MState.Missing && !c.hub.readOnly) Button("Dismiss", { c.actions.change(m, mapOf("transcript" to "done"), "Transcript dismissed") }, size = ButtonSize.Sm)
+            LRow(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Tokens.sp8)
+            ) {
+                Text(
+                    line,
+                    Modifier.weight(1f, fill = false),
+                    style = Type.callout,
+                    color = if (state == MState.Missing) av.warn else av.info
+                )
+                if (readText != null) {
+                    Button(
+                        if (reading) "Reading" else readText,
+                        { read() },
+                        size = ButtonSize.Sm,
+                        enabled = !reading && !c.hub.readOnly
+                    )
+                }
+                if (state == MState.Missing && !c.hub.readOnly) {
+                    Button(
+                        "Dismiss",
+                        { c.actions.change(m, mapOf("transcript" to "done"), "Transcript dismissed") },
+                        size = ButtonSize.Sm
+                    )
+                }
             }
         }
     }
@@ -275,10 +434,41 @@ private fun LazyListScope.meetingActions(c: MeetingCtx, all: List<Row>, state: M
     val review = all.filter { it.status == "suggested" }
     val count = actionCount(c.st.items, c.m)
     item { SectionHeader("My actions", if (count.total > 0) "${count.done} of ${count.total} done" else null) }
-    if (mine.isNotEmpty()) actionGroup(mine, c)
-    else if (state != null && review.isEmpty()) meetingEmpty(state, "actions").let { (title, hint) -> item { EmptyState(title, hint) } }
+    if (mine.isNotEmpty()) {
+        actionGroup(mine, c)
+    } else if (state != null && review.isEmpty()) {
+        meetingEmpty(
+            state,
+            "actions"
+        ).let { (title, hint) -> item { EmptyState(title, hint) } }
+    }
     if (review.isNotEmpty()) {
-        item { SectionHeader("To review", review.size.toString(), action = { if (review.size > 1) Button("Confirm all", { review.forEach { actions.edit(it, mapOf("status" to "open")) }; actions.undoable("${review.size} added to Today") { review.forEach { r -> actions.edit(r, mapOf("status" to "suggested")) } } }, variant = ButtonVariant.Plain, size = ButtonSize.Sm) }) }
+        item {
+            SectionHeader(
+                "To review",
+                review.size.toString(),
+                action = {
+                    if (review.size > 1) {
+                        Button(
+                            "Confirm all",
+                            {
+                                review.forEach {
+                                    actions.edit(
+                                        it,
+                                        mapOf("status" to "open")
+                                    )
+                                }
+                                actions.undoable(
+                                    "${review.size} added to Today"
+                                ) { review.forEach { r -> actions.edit(r, mapOf("status" to "suggested")) } }
+                            },
+                            variant = ButtonVariant.Plain,
+                            size = ButtonSize.Sm
+                        )
+                    }
+                }
+            )
+        }
         actionGroup(review, c)
     }
 }
@@ -287,12 +477,25 @@ private fun LazyListScope.meetingSummary(c: MeetingCtx, state: MState, folds: Me
     val m = c.m
     val pins = pinsOf(c.st.items, listOf(m))
     item {
-        SectionHeader("Summary", action = if (!m.str("summary").isNullOrEmpty()) { {
-            if (readable(m, c.now) && !c.hub.readOnly) SummaryFormatButton(c)
-            Button("Pin", { folds.pinning.value = true }, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
-        } } else null)
+        SectionHeader(
+            "Summary",
+            action = if (!m.str("summary").isNullOrEmpty()) {
+                {
+                    if (readable(m, c.now) && !c.hub.readOnly) SummaryFormatButton(c)
+                    Button("Pin", { folds.pinning.value = true }, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
+                }
+            } else {
+                null
+            }
+        )
     }
-    m.str("summary")?.takeIf { it.isNotEmpty() }?.let { item { Markdown(it, Modifier.padding(horizontal = Tokens.listPad)) } } ?: meetingEmpty(state, "summary").let { (title, hint) -> item { EmptyState(title, hint) } }
+    m.str("summary")?.takeIf {
+        it.isNotEmpty()
+    }?.let {
+        item {
+            Markdown(it, Modifier.padding(horizontal = Tokens.listPad))
+        }
+    } ?: meetingEmpty(state, "summary").let { (title, hint) -> item { EmptyState(title, hint) } }
     if (pins.isNotEmpty()) {
         item { SectionHeader("Pinned", pins.size.toString()) }
         item { PinList(pins, c.ops) }
@@ -305,11 +508,26 @@ private fun SummaryFormatButton(c: MeetingCtx) {
     var open by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     Box {
-        Button(if (busy) "Rewriting" else "Format", { open = true }, variant = ButtonVariant.Plain, size = ButtonSize.Sm, icon = "chevron-down", enabled = !busy)
+        Button(
+            if (busy) "Rewriting" else "Format",
+            { open = true },
+            variant = ButtonVariant.Plain,
+            size = ButtonSize.Sm,
+            icon = "chevron-down",
+            enabled = !busy
+        )
         Menu(open, { open = false }) {
             val suggested = templateFor(c.m, seriesOf(c.st.meetings, c.m), c.hub.summaryPicks())
             SUMMARY_TEMPLATES.forEach { (key, t) ->
-                MenuItem(t.label + if (key == suggested) " (suggested)" else "", "list-unordered", { open = false; busy = true; c.hub.rewriteSummary(c.m, key) { busy = false } })
+                MenuItem(
+                    t.label + if (key == suggested) " (suggested)" else "",
+                    "list-unordered",
+                    {
+                        open = false
+                        busy = true
+                        c.hub.rewriteSummary(c.m, key) { busy = false }
+                    }
+                )
             }
         }
     }
@@ -320,16 +538,67 @@ private fun LazyListScope.meetingDecisions(c: MeetingCtx) {
     if (decisions.isEmpty()) return
     val raiseTo = recentPeople(c.st.meetings, c.m.profile, c.m, c.now)
     item { SectionHeader("Decisions") }
-    item { Group { decisions.forEachIndexed { i, d -> if (i > 0) Hairline(); ExpandRow(d, trailing = { RaiseButton(d, raiseTo) { p -> c.ops.points.raise(d, p, c.m.profile) } }) } } }
+    item {
+        Group {
+            decisions.forEachIndexed { i, d ->
+                if (i > 0) Hairline()
+                ExpandRow(
+                    d,
+                    trailing = { RaiseButton(d, raiseTo) { p -> c.ops.points.raise(d, p, c.m.profile) } }
+                )
+            }
+        }
+    }
 }
 
 private fun prepGroups(c: MeetingCtx, pr: PrepData): List<DigestGroup> {
     val meta = { x: Row -> "${meetingTitle(x)} · ${dayLabel(x.startsAt!!)}" }
     return listOf(
-        DigestGroup("actions", "Open actions", pr.prior.flatMap { p -> p.open.map { DigestLine(shownTitle(it), meta(p.meeting)) { c.onMeeting(p.meeting) } } }, true),
-        DigestGroup("decisions", "Decisions", pr.prior.flatMap { p -> p.decisions.map { DigestLine(it.lineSequence().first(), meta(p.meeting)) { c.onMeeting(p.meeting) } } }, false),
-        DigestGroup("questions", "Open questions", pr.questions.map { q -> DigestLine(q.text, meta(q.meeting)) { c.onMeeting(q.meeting) } }, true),
-        DigestGroup("tasks", "Tasks", pr.brief.tasks.flatMap { (person, rows) -> rows.map { r -> DigestLine(shownTitle(r), person) { c.onTask(r) } } }, true),
+        DigestGroup(
+            "actions",
+            "Open actions",
+            pr.prior.flatMap { p ->
+                p.open.map {
+                    DigestLine(
+                        shownTitle(it),
+                        meta(p.meeting)
+                    ) { c.onMeeting(p.meeting) }
+                }
+            },
+            true
+        ),
+        DigestGroup(
+            "decisions",
+            "Decisions",
+            pr.prior.flatMap { p ->
+                p.decisions.map {
+                    DigestLine(
+                        it.lineSequence().first(),
+                        meta(p.meeting)
+                    ) { c.onMeeting(p.meeting) }
+                }
+            },
+            false
+        ),
+        DigestGroup(
+            "questions",
+            "Open questions",
+            pr.questions.map { q -> DigestLine(q.text, meta(q.meeting)) { c.onMeeting(q.meeting) } },
+            true
+        ),
+        DigestGroup(
+            "tasks",
+            "Tasks",
+            pr.brief.tasks.flatMap { (person, rows) ->
+                rows.map { r ->
+                    DigestLine(
+                        shownTitle(r),
+                        person
+                    ) { c.onTask(r) }
+                }
+            },
+            true
+        ),
         DigestGroup("theirs", "They took on", pr.theirs.map { DigestLine(it) }, true),
         DigestGroup("claims", "Related claims", pr.brief.claims.map { DigestLine(it.str("text") ?: "") }, true),
     ).filter { it.rows.isNotEmpty() }
@@ -343,12 +612,27 @@ private fun LazyListScope.meetingPrep(c: MeetingCtx, pr: PrepData) {
         SectionHeader("Prep", action = {
             IconBtn("copy", "Copy agenda", {
                 val mine = (pr.prior.flatMap { it.open } + pr.brief.tasks.flatMap { it.second }).map { shownTitle(it) }
-                clip.setText(AnnotatedString(agendaMarkdown(c.m, pr.points, (pr.theirs + mine).distinct(), pr.questions.map { it.text })))
+                clip.setText(
+                    AnnotatedString(
+                        agendaMarkdown(c.m, pr.points, (pr.theirs + mine).distinct(), pr.questions.map { it.text })
+                    )
+                )
                 c.actions.say("Agenda copied")
             })
         })
     }
-    groups.forEach { g -> item(key = "prep-${g.outcome}") { GroupList("prep:${c.m.key}:${g.outcome}", g, capOpen = true, plain = g.outcome == "theirs" || g.outcome == "claims") } }
+    groups.forEach { g ->
+        item(
+            key = "prep-${g.outcome}"
+        ) {
+            GroupList(
+                "prep:${c.m.key}:${g.outcome}",
+                g,
+                capOpen = true,
+                plain = g.outcome == "theirs" || g.outcome == "claims"
+            )
+        }
+    }
     if (pr.person != null && pr.between.isNotEmpty()) {
         item { SectionHeader("Between you and ${firstName(displayName(pr.person))}", pr.between.size.toString()) }
         item {
@@ -357,7 +641,11 @@ private fun LazyListScope.meetingPrep(c: MeetingCtx, pr: PrepData) {
                 pr.between.forEachIndexed { i, b ->
                     if (i > 0) Hairline()
                     val href = safeHref(b.url)
-                    ListRow(b.title.ifEmpty { UNTITLED }, b.meta.ifEmpty { null }, onClick = (b.task?.let { t -> { c.onTask(t) } }) ?: href?.let { h -> { uri.openUri(h) } })
+                    ListRow(
+                        b.title.ifEmpty { UNTITLED },
+                        b.meta.ifEmpty { null },
+                        onClick = (b.task?.let { t -> { c.onTask(t) } }) ?: href?.let { h -> { uri.openUri(h) } }
+                    )
                 }
                 Hairline()
                 ListRow("Open person", onClick = { c.onPerson(pr.person) })
@@ -380,22 +668,41 @@ private fun NotesHeader(c: MeetingCtx, all: List<Row>) {
     val titles = all.filter { it.status == "open" || it.status == "done" }.map { shownTitle(it) }
     val lines = unmadeActions(c.m.str("notes") ?: "", titles) { t -> stripWhen(t, parseWhen(t, c.now)) }
     val label = if (lines.size == 1) "Add 1 action" else "Add ${lines.size} actions"
-    SectionHeader("My notes", action = if (lines.isEmpty()) null else { {
-        Button(label, {
-            val made = lines.mapNotNull { makeAction(c, it) }
-            if (made.isNotEmpty()) c.actions.undoable("Added ${made.size} ${if (made.size == 1) "action" else "actions"}") { made.forEach { c.hub.codex.update(it, mapOf("deleted" to true)) } }
-        }, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
-    } })
+    SectionHeader(
+        "My notes",
+        action = if (lines.isEmpty()) {
+            null
+        } else {
+            {
+                Button(label, {
+                    val made = lines.mapNotNull { makeAction(c, it) }
+                    if (made.isNotEmpty()) {
+                        c.actions.undoable(
+                            "Added ${made.size} ${if (made.size == 1) "action" else "actions"}"
+                        ) { made.forEach { c.hub.codex.update(it, mapOf("deleted" to true)) } }
+                    }
+                }, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
+            }
+        }
+    )
 }
 
 @Composable
 private fun NewActionField(c: MeetingCtx, newAction: MutableState<String>) {
-    TextField(newAction.value, { newAction.value = it }, Modifier.padding(horizontal = Tokens.listPad), singleLine = true, placeholder = "Add an action",
-        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done),
+    TextField(
+        newAction.value,
+        { newAction.value = it },
+        Modifier.padding(horizontal = Tokens.listPad),
+        singleLine = true,
+        placeholder = "Add an action",
+        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+            imeAction = androidx.compose.ui.text.input.ImeAction.Done
+        ),
         keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = {
             val t = newAction.value.trim()
             if (t.isNotEmpty() && makeAction(c, t) != null) newAction.value = ""
-        }))
+        })
+    )
 }
 
 private fun LazyListScope.meetingMore(c: MeetingCtx, state: MState, all: List<Row>, folds: MeetingFolds, transcript: Result<String?>?, reloadTranscript: () -> Unit, talk: List<Speaker>, scrollFromEnd: (Int) -> Unit) {
@@ -403,30 +710,57 @@ private fun LazyListScope.meetingMore(c: MeetingCtx, state: MState, all: List<Ro
     item { NewActionField(c, folds.newAction) }
     meetingContext(c, all, folds, talk)
     val unassigned = all.filter { it.status == "unassigned" }
-    item { Fold("Unassigned", unassigned.size, folds.unassigned.value) { folds.unassigned.value = !folds.unassigned.value } }
+    item {
+        Fold(
+            "Unassigned",
+            unassigned.size,
+            folds.unassigned.value
+        ) { folds.unassigned.value = !folds.unassigned.value }
+    }
     if (folds.unassigned.value) actionGroup(unassigned, c)
     val others = othersOf(m)
     if (others.isNotEmpty()) {
         item { SectionHeader("Others took", others.size.toString()) }
-        item { Group { others.forEachIndexed { i, o -> if (i > 0) Hairline(); ListRow(o.what, o.who) } } }
+        item {
+            Group {
+                others.forEachIndexed { i, o ->
+                    if (i > 0) Hairline()
+                    ListRow(o.what, o.who)
+                }
+            }
+        }
     }
     val dismissed = all.filter { it.status == "dismissed" }
     item { Fold("Not mine", dismissed.size, folds.notMine.value) { folds.notMine.value = !folds.notMine.value } }
     if (folds.notMine.value) actionGroup(dismissed, c)
     val ask = !c.hub.readOnly
-    if (state == MState.Done) meetingTranscript(folds, transcript, reloadTranscript) { k -> scrollFromEnd(if (ask) k + 1 else k) }
+    if (state == MState.Done) {
+        meetingTranscript(
+            folds,
+            transcript,
+            reloadTranscript
+        ) { k -> scrollFromEnd(if (ask) k + 1 else k) }
+    }
     if (ask) item { AskField(c, all) }
 }
 
 @Composable
 private fun AskField(c: MeetingCtx, all: List<Row>) {
     var q by rememberSaveable(c.m.id) { mutableStateOf("") }
-    TextField(q, { q = it }, Modifier.padding(horizontal = Tokens.listPad), singleLine = true, placeholder = "Ask about this meeting",
-        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Send),
+    TextField(
+        q,
+        { q = it },
+        Modifier.padding(horizontal = Tokens.listPad),
+        singleLine = true,
+        placeholder = "Ask about this meeting",
+        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+            imeAction = androidx.compose.ui.text.input.ImeAction.Send
+        ),
         keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSend = {
             val t = q.trim()
             if (t.isNotEmpty() && c.hub.askCodex(meetingAskText(t, c.m, all), c.m.profile)) q = ""
-        }))
+        })
+    )
 }
 
 private fun LazyListScope.meetingContext(c: MeetingCtx, all: List<Row>, folds: MeetingFolds, speakers: List<Speaker>) {
@@ -439,12 +773,52 @@ private fun LazyListScope.meetingContext(c: MeetingCtx, all: List<Row>, folds: M
     val family = seriesMeetings(st.meetings, m.profile, seriesTitle(m.title), now)
     val people = peopleOf(m)
     val decisions = jsonList(m.str("decisions"))
-    item { Fold("Context", listOf(speakers.isNotEmpty(), prior.isNotEmpty(), family.size >= 2, people.isNotEmpty()).count { it }, folds.context.value) { folds.context.value = !folds.context.value } }
+    item {
+        Fold(
+            "Context",
+            listOf(speakers.isNotEmpty(), prior.isNotEmpty(), family.size >= 2, people.isNotEmpty()).count { it },
+            folds.context.value
+        ) { folds.context.value = !folds.context.value }
+    }
     if (!folds.context.value) return
     if (speakers.isNotEmpty()) item { TalkTimeBar(speakers, all.count { it.status != "dismissed" }, decisions.size) }
-    if (prior.isNotEmpty()) seriesRows(prior, repeats, decisions = prior.take(3).flatMap { x -> jsonList(x.str("decisions")).map { it.trim() }.filter { it.isNotEmpty() }.map { x to it } }, undone = undone, onMeeting = c.onMeeting)
-    if (family.size >= 2) item { Group(Modifier.padding(top = Tokens.sp4)) { ListRow("Series · ${family.size}", family[0].title, onClick = { c.onSeries(seriesKeyOf(m)) }) } }
-    if (people.isNotEmpty()) item { Group(Modifier.padding(top = Tokens.sp4)) { people.forEachIndexed { i, p -> if (i > 0) Hairline(); ListRow(displayName(p), onClick = { c.onPerson(p) }) } } }
+    if (prior.isNotEmpty()) {
+        seriesRows(
+            prior,
+            repeats,
+            decisions = prior.take(
+                3
+            ).flatMap { x ->
+                jsonList(
+                    x.str("decisions")
+                ).map { it.trim() }.filter { it.isNotEmpty() }.map { x to it }
+            },
+            undone = undone,
+            onMeeting = c.onMeeting
+        )
+    }
+    if (family.size >= 2) {
+        item {
+            Group(
+                Modifier.padding(top = Tokens.sp4)
+            ) { ListRow("Series · ${family.size}", family[0].title, onClick = { c.onSeries(seriesKeyOf(m)) }) }
+        }
+    }
+    if (people.isNotEmpty()) {
+        item {
+            Group(
+                Modifier.padding(top = Tokens.sp4)
+            ) {
+                people.forEachIndexed { i, p ->
+                    if (i > 0) Hairline()
+                    ListRow(
+                        displayName(p),
+                        onClick = { c.onPerson(p) }
+                    )
+                }
+            }
+        }
+    }
 }
 
 // The last transcript's marked lines and match starts, so recompositions and other folds do not re-scan it; only a new text or query does.
@@ -460,7 +834,12 @@ private fun markedTranscript(text: String?, words: List<String>): Pair<List<List
 
 // Only the Ask field follows the transcript, so a line is counted from the end of the list: k = 1 is the last line, in front
 // of the closing spacer (meetingMore adds one when the Ask field shows).
-private fun LazyListScope.meetingTranscript(folds: MeetingFolds, transcript: Result<String?>?, reload: () -> Unit, scrollFromEnd: (Int) -> Unit) {
+private fun LazyListScope.meetingTranscript(
+    folds: MeetingFolds,
+    transcript: Result<String?>?,
+    reload: () -> Unit,
+    scrollFromEnd: (Int) -> Unit
+) {
     val text = transcript?.getOrNull()?.takeIf { it.isNotEmpty() }
     val query = folds.transcriptQuery.value
     val words = queryWords(query)
@@ -468,11 +847,24 @@ private fun LazyListScope.meetingTranscript(folds: MeetingFolds, transcript: Res
     val count = starts.last()
     val cur = folds.transcriptCur.value
     val open = folds.transcriptOpen.value
-    item { SectionHeader("Transcript", count = if (!open && text != null && words.isNotEmpty()) matchLabel(count) else null, open = open, onToggle = { folds.transcriptOpen.value = !open }) }
+    item {
+        SectionHeader(
+            "Transcript",
+            count = if (!open && text != null && words.isNotEmpty()) matchLabel(count) else null,
+            open = open,
+            onToggle = { folds.transcriptOpen.value = !open }
+        )
+    }
     if (!open) return
     when {
         transcript == null -> item { Loading("Loading the transcript…") }
-        transcript.isFailure -> item { EmptyState("Could not load the transcript", transcript.exceptionOrNull()?.message, action = { Button("Retry", reload, size = ButtonSize.Sm) }) }
+        transcript.isFailure -> item {
+            EmptyState(
+                "Could not load the transcript",
+                transcript.exceptionOrNull()?.message,
+                action = { Button("Retry", reload, size = ButtonSize.Sm) }
+            )
+        }
         text == null -> item { EmptyState("No transcript kept for this meeting") }
         else -> {
             val step = { dir: Int ->
@@ -481,11 +873,23 @@ private fun LazyListScope.meetingTranscript(folds: MeetingFolds, transcript: Res
                 scrollFromEnd(segments.size - starts.indexOfLast { it <= n })
             }
             item {
-                SearchField(query, { folds.transcriptQuery.value = it; folds.transcriptCur.value = -1 }, "Search transcript")
-                if (query.isNotBlank()) LRow(Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad), verticalAlignment = Alignment.CenterVertically) {
-                    Text(matchLabel(count), Modifier.weight(1f), style = Type.subheadline, color = av.fgMuted)
-                    IconBtn("arrow-up", "Previous match", { step(-1) }, enabled = count > 0)
-                    IconBtn("arrow-down", "Next match", { step(1) }, enabled = count > 0)
+                SearchField(
+                    query,
+                    {
+                        folds.transcriptQuery.value = it
+                        folds.transcriptCur.value = -1
+                    },
+                    "Search transcript"
+                )
+                if (query.isNotBlank()) {
+                    LRow(
+                        Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(matchLabel(count), Modifier.weight(1f), style = Type.subheadline, color = av.fgMuted)
+                        IconBtn("arrow-up", "Previous match", { step(-1) }, enabled = count > 0)
+                        IconBtn("arrow-down", "Next match", { step(1) }, enabled = count > 0)
+                    }
                 }
             }
             itemsIndexed(segments) { i, line ->
@@ -493,9 +897,20 @@ private fun LazyListScope.meetingTranscript(folds: MeetingFolds, transcript: Res
                 val strong = SpanStyle(background = av.primaryContainer, color = av.onPrimaryContainer)
                 var k = 0
                 val shown = buildAnnotatedString {
-                    for (s in line) if (s.hit) withStyle(if (starts[i] + k++ == cur) strong else soft) { append(s.text) } else append(s.text)
+                    for (s in line) if (s.hit) {
+                        withStyle(
+                            if (starts[i] + k++ == cur) strong else soft
+                        ) { append(s.text) }
+                    } else {
+                        append(s.text)
+                    }
                 }
-                Text(shown, Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp2), style = Type.subheadline.copy(fontFamily = FontFamily.Default), color = av.fgMuted)
+                Text(
+                    shown,
+                    Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp2),
+                    style = Type.subheadline.copy(fontFamily = FontFamily.Default),
+                    color = av.fgMuted
+                )
             }
         }
     }

@@ -21,8 +21,9 @@ fun docBlocks(text: String): List<DocBlock> {
         } else {
             if (start < 0) start = at
             end = nl
-            if (fence == null && open != null) fence = open
-            else if (fence != null && open == fence && line.trim() == fence) fence = null
+            if (fence == null && open != null) {
+                fence = open
+            } else if (fence != null && open == fence && line.trim() == fence) fence = null
         }
         if (nl >= text.length) break
         at = nl + 1

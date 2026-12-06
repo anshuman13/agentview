@@ -1,37 +1,44 @@
 package no.pradhan.agentview.nativeapp.workspace
 
-import no.pradhan.agentview.nativeapp.codex.autopilot.GitCommit
-import no.pradhan.agentview.nativeapp.ui.DiffLine
-import no.pradhan.agentview.nativeapp.ui.lineDiff
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import no.pradhan.agentview.nativeapp.codex.autopilot.GitCommit
 import no.pradhan.agentview.nativeapp.net.protocolJson
-import no.pradhan.agentview.nativeapp.sessions.metaLine
-import no.pradhan.agentview.nativeapp.ui.DotState
-import no.pradhan.agentview.nativeapp.ui.Status
+import no.pradhan.agentview.nativeapp.ui.DiffLine
+import no.pradhan.agentview.nativeapp.ui.lineDiff
 
 // shared/protocol.ts GitStatus, read by web/src/workspace/changes/Changes.tsx.
 @Serializable
 data class GitFile(val path: String, val status: String = "M", val staged: Boolean = false)
 
 @Serializable
-data class GitStatus(val branch: String = "", val ahead: Int = 0, val behind: Int = 0, val files: List<GitFile> = emptyList(), val hashes: Map<String, String> = emptyMap())
+data class GitStatus(
+    val branch: String = "",
+    val ahead: Int = 0,
+    val behind: Int = 0,
+    val files: List<GitFile> = emptyList(),
+    val hashes: Map<String, String> = emptyMap()
+)
 
 fun parseGitStatus(body: String): GitStatus = protocolJson.decodeFromString(GitStatus.serializer(), body)
 
 fun letterOf(f: GitFile) = if (f.status == "?") "U" else f.status
 
-fun pathsBody(files: List<GitFile>) = buildJsonObject { put("paths", JsonArray(files.map { JsonPrimitive(it.path) })) }.toString()
+fun pathsBody(files: List<GitFile>) = buildJsonObject {
+    put("paths", JsonArray(files.map { JsonPrimitive(it.path) }))
+}.toString()
 fun commitBody(message: String) = buildJsonObject { put("message", message) }.toString()
 
 fun discardTitle(files: List<GitFile>) = if (files.size == 1) "Discard changes in ${files[0].path}?" else "Discard changes in ${files.size} files?"
-fun discardDetail(files: List<GitFile>) = if (files.any { it.status == "?" }) "Untracked files are deleted, other files go back to their last staged or committed version. This cannot be undone."
-else "The files go back to their last staged or committed version. This cannot be undone."
+fun discardDetail(files: List<GitFile>) = if (files.any { it.status == "?" }) {
+    "Untracked files are deleted, other files go back to their last staged or committed version. This cannot be undone."
+} else {
+    "The files go back to their last staged or committed version. This cannot be undone."
+}
 
 // The diff of a file against HEAD: the common head and tail are kept as is, only the middle is compared line by line.
 fun fileDiff(original: String, content: String): List<DiffLine> {
@@ -41,7 +48,10 @@ fun fileDiff(original: String, content: String): List<DiffLine> {
     while (head < a.size && head < b.size && a[head] == b[head]) head++
     var tail = 0
     while (tail < a.size - head && tail < b.size - head && a[a.size - 1 - tail] == b[b.size - 1 - tail]) tail++
-    val mid = lineDiff(a.subList(head, a.size - tail).joinToString("\n"), b.subList(head, b.size - tail).joinToString("\n"))
+    val mid = lineDiff(
+        a.subList(head, a.size - tail).joinToString("\n"),
+        b.subList(head, b.size - tail).joinToString("\n")
+    )
         .let { if (head < a.size - tail || head < b.size - tail) it else emptyList() }
     return a.subList(0, head).map { DiffLine(' ', it) } + mid + a.subList(a.size - tail, a.size).map { DiffLine(' ', it) }
 }
@@ -57,13 +67,16 @@ fun changesOnly(lines: List<DiffLine>, context: Int = 3): List<DiffLine> {
             if (hidden > 0) out += DiffLine('@', "$hidden unchanged lines")
             hidden = 0
             out += l
-        } else hidden++
+        } else {
+            hidden++
+        }
     }
     if (hidden > 0) out += DiffLine('@', "$hidden unchanged lines")
     return out
 }
 
 @Serializable data class PrFile(val path: String, val additions: Int = 0, val deletions: Int = 0)
+
 // The file diffs of a PR's unified diff, by path, each starting at its first hunk.
 fun splitDiff(diff: String): Map<String, String> {
     val out = LinkedHashMap<String, String>()
@@ -96,17 +109,38 @@ fun diffRows(lines: List<DiffLine>, onlyChanges: Boolean, context: Int = 3): Lis
     var old = 0
     var new = 0
     val numbered = lines.map { l ->
-        DiffRow(l, when (l.mark) { '-' -> ++old; '+' -> ++new; else -> { old++; ++new } })
+        DiffRow(
+            l,
+            when (l.mark) { '-' -> ++old
+                '+' -> ++new
+                else -> {
+                    old++
+                    ++new
+                } }
+        )
     }
     if (!onlyChanges) return numbered
     val folded = changesOnly(lines, context)
     var i = 0
-    return folded.map { f -> if (f.mark == '@') DiffRow(f, 0) else { while (numbered[i].line !== f) i++; numbered[i++] } }
+    return folded.map { f ->
+        if (f.mark == '@') {
+            DiffRow(f, 0)
+        } else {
+            while (numbered[i].line !== f) i++
+            numbered[i++]
+        }
+    }
 }
 
 // A file against HEAD as a diff; a file with no committed version is all additions.
 fun fileDiffLines(original: String, content: String): List<DiffLine> =
-    if (original.isEmpty()) content.removeSuffix("\n").split('\n').filter { content.isNotEmpty() }.map { DiffLine('+', it) } else fileDiff(original, content)
+    if (original.isEmpty()) {
+        content.removeSuffix("\n").split('\n').filter {
+            content.isNotEmpty()
+        }.map { DiffLine('+', it) }
+    } else {
+        fileDiff(original, content)
+    }
 
 fun diffCounts(lines: List<DiffLine>) = lines.count { it.mark == '+' } to lines.count { it.mark == '-' }
 
@@ -115,7 +149,12 @@ fun blockOf(lines: List<DiffLine>, line: DiffLine): Int {
     var block = -1
     var inBlock = false
     for (l in lines) {
-        if (l.mark == ' ') inBlock = false else if (!inBlock) { block++; inBlock = true }
+        if (l.mark == ' ') {
+            inBlock = false
+        } else if (!inBlock) {
+            block++
+            inBlock = true
+        }
         if (l === line) return if (l.mark == ' ') -1 else block
     }
     return -1
@@ -127,8 +166,15 @@ fun revertBlock(lines: List<DiffLine>, k: Int): String {
     var block = -1
     var inBlock = false
     for (l in lines) {
-        if (l.mark == ' ') { inBlock = false; out += l.text; continue }
-        if (!inBlock) { block++; inBlock = true }
+        if (l.mark == ' ') {
+            inBlock = false
+            out += l.text
+            continue
+        }
+        if (!inBlock) {
+            block++
+            inBlock = true
+        }
         if (l.mark == (if (block == k) '-' else '+')) out += l.text
     }
     return out.joinToString("\n")
@@ -146,7 +192,13 @@ fun commentPrompt(path: String, row: DiffRow, comment: String): String {
 fun appendPrompt(draft: String, prompt: String) = if (draft.isBlank()) prompt else draft.trimEnd() + "\n\n" + prompt
 
 // shared: server/src/workspace/git.ts branchDiff, the commits this branch made since the default branch.
-@Serializable data class BranchDiff(val base: String = "", val scope: String = "", val files: List<PrFile> = emptyList(), val diff: String = "", val commits: List<GitCommit> = emptyList())
+@Serializable data class BranchDiff(
+    val base: String = "",
+    val scope: String = "",
+    val files: List<PrFile> = emptyList(),
+    val diff: String = "",
+    val commits: List<GitCommit> = emptyList()
+)
 
 fun parseBranchDiff(body: String): BranchDiff = protocolJson.decodeFromString(BranchDiff.serializer(), body)
 
@@ -170,7 +222,9 @@ fun viewedAfter(saved: Map<String, String>, hashes: Map<String, String>, toggle:
 
 fun viewedKey(cwd: String) = "viewedFiles:$cwd"
 private val viewedSerializer = kotlinx.serialization.builtins.MapSerializer(String.serializer(), String.serializer())
-fun decodeViewed(s: String?): Map<String, String> = s?.let { runCatching { protocolJson.decodeFromString(viewedSerializer, it) }.getOrNull() } ?: emptyMap()
+fun decodeViewed(s: String?): Map<String, String> = s?.let {
+    runCatching { protocolJson.decodeFromString(viewedSerializer, it) }.getOrNull()
+} ?: emptyMap()
 fun encodeViewed(m: Map<String, String>): String = protocolJson.encodeToString(viewedSerializer, m)
 
 // One commit's files and patch, from /api/git/show; base and commits stay empty.
@@ -180,10 +234,13 @@ fun parseCommitDiff(body: String): BranchDiff = parseBranchDiff(body)
 // The Changes ⋯ menu, as web/src/workspace/changes/diffView.ts: unfolded diffs, and ws=0 to hide whitespace-only changes.
 fun toggledOpen(open: List<String>, path: String) = if (path in open) open - path else open + path
 fun diffPath(route: String, params: Map<String, String?>, hideWs: Boolean): String {
-    val q = (params + ("ws" to if (hideWs) "0" else null)).filterValues { !it.isNullOrEmpty() }.map { (k, v) -> "$k=${java.net.URLEncoder.encode(v, "UTF-8").replace("+", "%20")}" }
+    val q = (params + ("ws" to if (hideWs) "0" else null)).filterValues {
+        !it.isNullOrEmpty()
+    }.map { (k, v) -> "$k=${java.net.URLEncoder.encode(v, "UTF-8").replace("+", "%20")}" }
     return "/api/git/$route" + if (q.isEmpty()) "" else "?" + q.joinToString("&")
 }
 const val HIDE_WS_KEY = "hideWhitespace"
+
 // All changes is the branch against its base, "uncommitted" the working tree against HEAD.
 const val SCOPE_KEY = "diffScope"
 const val UNCOMMITTED = "uncommitted"

@@ -51,7 +51,9 @@ sealed interface MdBlock {
     data class Table(val header: List<List<Inline>>, val rows: List<List<List<Inline>>>) : MdBlock
 }
 
-private val parser: Parser = Parser.builder().extensions(listOf(TablesExtension.create(), StrikethroughExtension.create())).build()
+private val parser: Parser = Parser.builder().extensions(
+    listOf(TablesExtension.create(), StrikethroughExtension.create())
+).build()
 
 private val SAFE = Regex("^(https?:|mailto:)", RegexOption.IGNORE_CASE)
 
@@ -64,7 +66,11 @@ private fun blocks(parent: Node): List<MdBlock> = children(parent).mapNotNull { 
 private fun block(n: Node): MdBlock? = when (n) {
     is Paragraph -> MdBlock.Para(inlines(n))
     is Heading -> MdBlock.Heading(n.level, inlines(n))
-    is FencedCodeBlock -> MdBlock.Code(n.info.orEmpty().trim().substringBefore(' '), n.literal.orEmpty().trimEnd('\n'), n.closingFenceLength != null)
+    is FencedCodeBlock -> MdBlock.Code(
+        n.info.orEmpty().trim().substringBefore(' '),
+        n.literal.orEmpty().trimEnd('\n'),
+        n.closingFenceLength != null
+    )
     is IndentedCodeBlock -> MdBlock.Code("", n.literal.orEmpty().trimEnd('\n'))
     is BlockQuote -> MdBlock.Quote(blocks(n))
     is BulletList -> MdBlock.Items(false, 1, children(n).map { blocks(it) })
@@ -72,7 +78,9 @@ private fun block(n: Node): MdBlock? = when (n) {
     is ThematicBreak -> MdBlock.Rule
     is HtmlBlock -> MdBlock.Para(listOf(Inline.Text(n.literal.orEmpty().trim())))
     is TableBlock -> {
-        val head = children(n).filterIsInstance<TableHead>().flatMap { children(it) }.filterIsInstance<TableRow>().firstOrNull()
+        val head = children(
+            n
+        ).filterIsInstance<TableHead>().flatMap { children(it) }.filterIsInstance<TableRow>().firstOrNull()
         val body = children(n).filterIsInstance<TableBody>().flatMap { children(it) }.filterIsInstance<TableRow>()
         fun cells(r: TableRow) = children(r).filterIsInstance<TableCell>().map { inlines(it) }
         MdBlock.Table(head?.let(::cells) ?: emptyList(), body.map(::cells))

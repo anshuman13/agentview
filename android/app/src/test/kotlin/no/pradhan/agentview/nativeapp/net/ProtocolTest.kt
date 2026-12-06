@@ -1,9 +1,5 @@
 package no.pradhan.agentview.nativeapp.net
 
-import no.pradhan.agentview.nativeapp.app.answer
-import no.pradhan.agentview.nativeapp.app.command
-import no.pradhan.agentview.nativeapp.app.interrupt
-import no.pradhan.agentview.nativeapp.app.permission
 import no.pradhan.agentview.nativeapp.chat.s
 import no.pradhan.agentview.nativeapp.codex.meetings.Pending
 import no.pradhan.agentview.nativeapp.codex.meetings.Question
@@ -40,7 +36,9 @@ class ProtocolTest {
 
     @Test
     fun parsesLiveList() {
-        val m = parseMessage("""{"type":"live","chats":[{"id":"a","title":"T","running":true,"pending":0,"status":"Working","lastActive":5,"last":"done","cwd":"/x/y","other":1}]}""") as ServerMessage.Live
+        val m = parseMessage(
+            """{"type":"live","chats":[{"id":"a","title":"T","running":true,"pending":0,"status":"Working","lastActive":5,"last":"done","cwd":"/x/y","other":1}]}"""
+        ) as ServerMessage.Live
         assertEquals("T", m.chats[0].title)
         assertTrue(m.chats[0].running)
         assertEquals("done", m.chats[0].last)
@@ -48,7 +46,9 @@ class ProtocolTest {
 
     @Test
     fun parsesEventAppendAndOther() {
-        val e = parseMessage("""{"type":"event","event":{"id":"e","kind":"assistant","text":"a","streaming":true,"at":1}}""") as ServerMessage.Event
+        val e = parseMessage(
+            """{"type":"event","event":{"id":"e","kind":"assistant","text":"a","streaming":true,"at":1}}"""
+        ) as ServerMessage.Event
         assertTrue(e.event.streaming)
         val a = parseMessage("""{"type":"append","id":"e","offset":1,"text":"bc"}""") as ServerMessage.Append
         assertEquals(1, a.offset)
@@ -57,18 +57,24 @@ class ProtocolTest {
 
     @Test
     fun parsesRunsAndTheRunOnALiveChat() {
-        val m = parseMessage("""{"type":"runs","runs":[{"id":"r","kind":"job","chatId":"c","state":"paused","why":"usage limit until 18:00","nextAt":null,"extra":1,"rounds":[{"n":1,"at":5,"outcome":"quiet","line":"ok","tokens":{"model":"gpt-5","input":10,"output":2}}]}]}""") as ServerMessage.Runs
+        val m = parseMessage(
+            """{"type":"runs","runs":[{"id":"r","kind":"job","chatId":"c","state":"paused","why":"usage limit until 18:00","nextAt":null,"extra":1,"rounds":[{"n":1,"at":5,"outcome":"quiet","line":"ok","tokens":{"model":"gpt-5","input":10,"output":2}}]}]}"""
+        ) as ServerMessage.Runs
         assertEquals("paused", m.runs[0].state)
         assertEquals("ok", m.runs[0].rounds[0].line)
         assertEquals(10L, m.runs[0].rounds[0].tokens?.input)
-        val live = parseMessage("""{"type":"live","chats":[{"id":"a","run":{"id":"r","kind":"job","state":"running","nextAt":9,"round":2,"outcome":"blocked"}}]}""") as ServerMessage.Live
+        val live = parseMessage(
+            """{"type":"live","chats":[{"id":"a","run":{"id":"r","kind":"job","state":"running","nextAt":9,"round":2,"outcome":"blocked"}}]}"""
+        ) as ServerMessage.Live
         assertEquals("blocked", live.chats[0].run?.outcome)
         assertEquals("""{"type":"run","run":"r","op":"stop"}""", runCmd("r", "stop"))
     }
 
     @Test
     fun readsTheFirstPendingRequestOfALiveChat() {
-        val live = parseMessage("""{"type":"live","chats":[{"id":"a","pending":1,"ask":"Permission: Edit","request":{"id":"p","kind":"permission","toolName":"Edit","title":"Allow Claude to edit calc.py?","input":{"file_path":"/x/calc.py"},"canAlwaysAllow":true}},{"id":"b"}]}""") as ServerMessage.Live
+        val live = parseMessage(
+            """{"type":"live","chats":[{"id":"a","pending":1,"ask":"Permission: Edit","request":{"id":"p","kind":"permission","toolName":"Edit","title":"Allow Claude to edit calc.py?","input":{"file_path":"/x/calc.py"},"canAlwaysAllow":true}},{"id":"b"}]}"""
+        ) as ServerMessage.Live
         val p = live.chats[0].asked as Pending.Permission
         assertEquals("Edit", p.toolName)
         assertEquals(null, live.chats[1].asked)
@@ -97,7 +103,9 @@ class ProtocolTest {
         val ids = mutableListOf<String>()
         val got = mutableListOf<String>()
         val p = SseParser({ ids += it }, { got += it })
-        listOf("event: ping", "data:", "", "id: 7", "data: {\"a\":1}", "", "id: 8", "data: x", "data: y", "").forEach(p::line)
+        listOf("event: ping", "data:", "", "id: 7", "data: {\"a\":1}", "", "id: 8", "data: x", "data: y", "").forEach(
+            p::line
+        )
         assertEquals(listOf("{\"a\":1}", "x\ny"), got)
         assertEquals(listOf("7", "8"), ids)
     }
@@ -148,19 +156,28 @@ class ProtocolTest {
 
     @Test
     fun parsesPendingResolvedAndSessionMessages() {
-        val p = parseMessage("""{"type":"pending","request":{"id":"p","kind":"permission","toolName":"Edit","title":"t","input":{}}}""") as ServerMessage.PendingAdded
+        val p = parseMessage(
+            """{"type":"pending","request":{"id":"p","kind":"permission","toolName":"Edit","title":"t","input":{}}}"""
+        ) as ServerMessage.PendingAdded
         assertEquals("p", p.request.id)
         assertEquals("p", (parseMessage("""{"type":"resolved","id":"p"}""") as ServerMessage.Resolved).id)
-        assertEquals("s", (parseMessage("""{"type":"session","session":{"id":"s"}}""") as ServerMessage.SessionUpdate).session.id)
+        assertEquals(
+            "s",
+            (parseMessage("""{"type":"session","session":{"id":"s"}}""") as ServerMessage.SessionUpdate).session.id
+        )
         assertEquals("boom", (parseMessage("""{"type":"error","text":"boom"}""") as ServerMessage.Error).text)
     }
 
     @Test
     fun parsesToolEventsWithInputsAndParents() {
-        val m = parseMessage("""{"type":"event","event":{"id":"t","kind":"tool_use","name":"Edit","input":{"file_path":"/a","n":3},"summary":"s","at":1,"parent":"ag"}}""") as ServerMessage.Event
+        val m = parseMessage(
+            """{"type":"event","event":{"id":"t","kind":"tool_use","name":"Edit","input":{"file_path":"/a","n":3},"summary":"s","at":1,"parent":"ag"}}"""
+        ) as ServerMessage.Event
         assertEquals("/a", m.event.input.s("file_path"))
         assertEquals("ag", m.event.parent)
-        val r = parseMessage("""{"type":"event","event":{"id":"r","kind":"result","text":"ok","tokens":{"model":"gpt-5","input":100,"cachedInput":50,"cacheWrite":0,"output":20,"reasoning":5},"isError":false,"at":1}}""") as ServerMessage.Event
+        val r = parseMessage(
+            """{"type":"event","event":{"id":"r","kind":"result","text":"ok","tokens":{"model":"gpt-5","input":100,"cachedInput":50,"cacheWrite":0,"output":20,"reasoning":5},"isError":false,"at":1}}"""
+        ) as ServerMessage.Event
         assertEquals(TurnTokens("gpt-5", 100, 50, 0, 20, 5), r.event.tokens)
     }
 
@@ -176,7 +193,10 @@ class ProtocolTest {
         assertEquals("""{"type":"steer","text":"go","id":"i"}""", steerCmd("go", "i"))
         assertEquals("""{"type":"permission","id":"p","allow":true,"always":true}""", permissionCmd("p", true, true))
         assertEquals("""{"type":"permission","id":"p","allow":false}""", permissionCmd("p", false))
-        assertEquals("""{"type":"answer","id":"q","answers":{"Which?":"A, B"}}""", answerCmd("q", mapOf("Which?" to "A, B")))
+        assertEquals(
+            """{"type":"answer","id":"q","answers":{"Which?":"A, B"}}""",
+            answerCmd("q", mapOf("Which?" to "A, B"))
+        )
         assertEquals("""{"type":"interrupt"}""", interruptCmd())
         assertEquals("""{"type":"set_permission_mode","mode":"plan"}""", setModeCmd("plan"))
         assertEquals("""{"type":"open_session","sessionId":"s"}""", openSessionCmd("s"))
@@ -186,7 +206,9 @@ class ProtocolTest {
 class LiveSampleTest {
     @org.junit.Test
     fun parsesRealLiveMessage() {
-        val m = parseMessage("""{"type":"live","chats":[{"id":"19b","sessionId":"d52","cwd":"/a","title":"T","running":true,"agents":0,"pending":0,"status":"s","lastActive":1794050304965,"mcpFailed":16,"cost":263.5148876000001,"spend":{"today":{"x":1.0},"week":{"x":1.0}},"stalled":false,"last":"It","edits":{"add":44,"del":0}}]}""") as ServerMessage.Live
+        val m = parseMessage(
+            """{"type":"live","chats":[{"id":"19b","sessionId":"d52","cwd":"/a","title":"T","running":true,"agents":0,"pending":0,"status":"s","lastActive":1794050304965,"mcpFailed":16,"cost":263.5148876000001,"spend":{"today":{"x":1.0},"week":{"x":1.0}},"stalled":false,"last":"It","edits":{"add":44,"del":0}}]}"""
+        ) as ServerMessage.Live
         org.junit.Assert.assertEquals(44, m.chats[0].edits?.add)
     }
 }

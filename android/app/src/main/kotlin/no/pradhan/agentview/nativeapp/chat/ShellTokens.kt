@@ -19,8 +19,11 @@ fun shellTokens(src: String): List<ShellSpan> {
     fun push(kind: ShellKind, text: String) {
         if (text.isEmpty()) return
         val last = out.lastOrNull()
-        if (last != null && last.kind == kind) out[out.size - 1] = ShellSpan(kind, last.text + text)
-        else out.add(ShellSpan(kind, text))
+        if (last != null && last.kind == kind) {
+            out[out.size - 1] = ShellSpan(kind, last.text + text)
+        } else {
+            out.add(ShellSpan(kind, text))
+        }
     }
     var i = 0
     var expectCommand = true

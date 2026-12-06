@@ -1,7 +1,6 @@
 package no.pradhan.agentview.nativeapp.app
 
 import androidx.lifecycle.viewModelScope
-import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -11,6 +10,7 @@ import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.ServerMessage
 import no.pradhan.agentview.nativeapp.net.parseMessage
 import no.pradhan.agentview.nativeapp.net.protocolJson
+import java.io.File
 
 // A file holds one server message or a JSON array of them.
 fun fixtureMessages(text: String): List<ServerMessage> {
@@ -31,10 +31,17 @@ fun withFixture(m: ServerMessage, chat: LiveChat?, shown: String?): ServerMessag
 internal fun Hub.loadFixture(chat: String, stream: String?, chunkMs: Long) {
     if (!readOnly) return
     val dir = app.getExternalFilesDir(null) ?: return
-    fun read(name: String) = runCatching { fixtureMessages(File(dir, File(name).name).readText()) }.getOrDefault(emptyList())
+    fun read(name: String) = runCatching {
+        fixtureMessages(
+            File(dir, File(name).name).readText()
+        )
+    }.getOrDefault(emptyList())
     viewModelScope.launch {
         val init = withContext(Dispatchers.IO) { read(chat) }.firstOrNull() as? ServerMessage.Init
-        if (init == null) { notice.value = "No fixture chat in $chat"; return@launch }
+        if (init == null) {
+            notice.value = "No fixture chat in $chat"
+            return@launch
+        }
         fixtureChat = LiveChat(init.chatId, "Fixture chat", init.session?.cwd.orEmpty(), running = true, sessionId = init.chatId)
         store.handle(ServerMessage.Live(store.state.value.live + fixtureChat!!))
         store.show(init.chatId)

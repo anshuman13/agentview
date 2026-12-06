@@ -31,9 +31,16 @@ class OverlaysScreenshotTest {
                 Stack(Modifier.fillMaxSize().background(av.bg).padding(Tokens.listPad), gap = Gap.S6) {
                     ToastCard("Task done", "Undo")
                     ToastCard("Copied")
-                    Box { Button("Filters", {}); Popover(true, {}) { Text("Show", role = TextRole.Label); Checkbox(true, {}, "Done tasks") } }
+                    Box {
+                        Button("Filters", {})
+                        Popover(true, {}) {
+                            Text("Show", role = TextRole.Label)
+                            Checkbox(true, {}, "Done tasks")
+                        }
+                    }
                 }
-                Dialog("Delete this list?", {}, detail = "Its 4 tasks move to Inbox", icon = "warning", tone = DialogTone.Warn, actions = {
+                Dialog("Delete this list?", {
+                }, detail = "Its 4 tasks move to Inbox", icon = "warning", tone = DialogTone.Warn, actions = {
                     Button("Cancel", {}, variant = ButtonVariant.Plain)
                     Button("Delete", {}, variant = ButtonVariant.Danger)
                 })

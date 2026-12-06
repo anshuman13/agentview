@@ -1,5 +1,6 @@
 package no.pradhan.agentview.nativeapp.ui
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -35,7 +36,6 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.vector.PathParser
-import androidx.compose.foundation.Canvas
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -78,10 +78,14 @@ fun Button(
         ButtonSize.Md -> Triple(Tokens.buttonMd, Tokens.sp8, Type.body.copy(fontWeight = FontWeight.Medium))
         ButtonSize.Lg -> Triple(Tokens.buttonLg, Tokens.sp12, Type.body.copy(fontWeight = FontWeight.SemiBold))
     }
-    val gap = when (size) { ButtonSize.Sm -> Tokens.sp2; ButtonSize.Md -> Tokens.sp3; ButtonSize.Lg -> Tokens.sp4 }
+    val gap = when (size) { ButtonSize.Sm -> Tokens.sp2
+        ButtonSize.Md -> Tokens.sp3
+        ButtonSize.Lg -> Tokens.sp4 }
     val shape = if (size == ButtonSize.Lg) RoundedCornerShape(Tokens.radiusLg) else RoundedCornerShape(Tokens.radius)
     Row(
-        modifier.minimumInteractiveComponentSize().then(if (fill) Modifier.fillMaxWidth() else Modifier).height(h).alpha(if (enabled) 1f else 0.38f).clip(shape).background(bg)
+        modifier.minimumInteractiveComponentSize().then(
+            if (fill) Modifier.fillMaxWidth() else Modifier
+        ).height(h).alpha(if (enabled) 1f else 0.38f).clip(shape).background(bg)
             .clickable(enabled = enabled, onClick = onClick).padding(horizontal = pad),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(gap, Alignment.CenterHorizontally),
@@ -93,15 +97,30 @@ fun Button(
 
 // A codicon glyph (web Icon): drawn from the bundled font at a fixed size that ignores the font scale.
 @Composable
-fun AvIcon(name: String, desc: String? = null, size: Dp = Tokens.icon, modifier: Modifier = Modifier, tint: Color = LocalContentColor.current) {
+fun AvIcon(
+    name: String,
+    desc: String? = null,
+    size: Dp = Tokens.icon,
+    modifier: Modifier = Modifier,
+    tint: Color = LocalContentColor.current
+) {
     Codicons.lines[name]?.let { (d, fill) -> return LineIcon(d, fill, desc, size, modifier, tint) }
     val code = Codicons.codepoints[name] ?: return
     val px = with(LocalDensity.current) { size.toSp() }
     Box(
-        modifier.size(size).then(if (desc != null) Modifier.semantics { contentDescription = desc } else Modifier.clearAndSetSemantics {}),
+        modifier.size(
+            size
+        ).then(
+            if (desc != null) Modifier.semantics { contentDescription = desc } else Modifier.clearAndSetSemantics {}
+        ),
         contentAlignment = Alignment.Center,
     ) {
-        Text(String(Character.toChars(code)), style = TextStyle(fontFamily = CodiconFont, fontSize = px, lineHeight = px, color = tint), maxLines = 1, softWrap = false)
+        Text(
+            String(Character.toChars(code)),
+            style = TextStyle(fontFamily = CodiconFont, fontSize = px, lineHeight = px, color = tint),
+            maxLines = 1,
+            softWrap = false
+        )
     }
 }
 
@@ -112,20 +131,48 @@ private val CodiconFont = FontFamily(Font(R.font.codicon))
 private fun LineIcon(d: String, fill: Boolean, desc: String?, size: Dp, modifier: Modifier, tint: Color) {
     val path = remember(d) { PathParser().parsePathString(d).toPath() }
     val stroke = with(LocalDensity.current) { 1.5.dp.toPx() }
-    Canvas(modifier.size(size).then(if (desc != null) Modifier.semantics { contentDescription = desc } else Modifier.clearAndSetSemantics {})) {
+    Canvas(
+        modifier.size(
+            size
+        ).then(if (desc != null) Modifier.semantics { contentDescription = desc } else Modifier.clearAndSetSemantics {})
+    ) {
         val k = this.size.minDimension / 20f
         scale(k, pivot = Offset.Zero) {
-            if (fill) drawPath(path, tint)
-            else drawPath(path, tint, style = Stroke(width = stroke / k, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            if (fill) {
+                drawPath(path, tint)
+            } else {
+                drawPath(
+                    path,
+                    tint,
+                    style = Stroke(width = stroke / k, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                )
+            }
         }
     }
 }
 
 // Icon button (web IconButton): a muted glyph with a touch-sized target, accent when on.
 @Composable
-fun IconBtn(icon: String, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, on: Boolean = false, enabled: Boolean = true, tint: Color? = null, iconSize: Dp = Tokens.iconLg) {
+fun IconBtn(
+    icon: String,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    on: Boolean = false,
+    enabled: Boolean = true,
+    tint: Color? = null,
+    iconSize: Dp = Tokens.iconLg
+) {
     Box(
-        modifier.size(Tokens.touch).clickable(interactionSource = remember { MutableInteractionSource() }, indication = ripple(bounded = false, radius = Tokens.controlMd / 2), enabled = enabled, onClickLabel = label, onClick = onClick).alpha(if (enabled) 1f else 0.38f),
+        modifier.size(
+            Tokens.touch
+        ).clickable(
+            interactionSource = remember { MutableInteractionSource() },
+            indication = ripple(bounded = false, radius = Tokens.controlMd / 2),
+            enabled = enabled,
+            onClickLabel = label,
+            onClick = onClick
+        ).alpha(if (enabled) 1f else 0.38f),
         contentAlignment = Alignment.Center,
     ) { AvIcon(icon, label, iconSize, tint = tint ?: if (on) av.accentText else av.fgMuted) }
 }
@@ -155,7 +202,9 @@ fun Chip(
         else -> c.fgMuted
     }
     val bg = if (on) c.selected else Color.Transparent
-    val dot = when (tone) { ChipTone.Work -> c.work; ChipTone.Personal -> c.personal; ChipTone.Default -> null }
+    val dot = when (tone) { ChipTone.Work -> c.work
+        ChipTone.Personal -> c.personal
+        ChipTone.Default -> null }
     val shape = RoundedCornerShape(Tokens.radius)
     val outline = when {
         quiet -> Modifier.dashedBorder(Tokens.hairline, c.borderStrong, Tokens.radius)
@@ -164,7 +213,9 @@ fun Chip(
     }
     Row(
         modifier.minimumInteractiveComponentSize().height(Tokens.size2xl).clip(shape).background(bg).then(outline)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(horizontal = Tokens.sp6),
+            .then(
+                if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier
+            ).padding(horizontal = Tokens.sp6),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Tokens.sp3),
     ) {
@@ -178,13 +229,26 @@ fun Chip(
 fun Modifier.dashedBorder(width: Dp, color: Color, radius: Dp) = drawBehind {
     val w = width.toPx()
     val r = radius.toPx()
-    drawRoundRect(color, Offset(w / 2, w / 2), Size(size.width - w, size.height - w), CornerRadius(r, r), Stroke(w, pathEffect = PathEffect.dashPathEffect(floatArrayOf(w * 3, w * 3))))
+    drawRoundRect(
+        color,
+        Offset(w / 2, w / 2),
+        Size(size.width - w, size.height - w),
+        CornerRadius(r, r),
+        Stroke(w, pathEffect = PathEffect.dashPathEffect(floatArrayOf(w * 3, w * 3)))
+    )
 }
 
 // Floating add button (web .as-fab): primary container circle with a medium shadow.
 @Composable
 fun Fab(icon: String, label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    androidx.compose.material3.Surface(onClick, modifier.size(Tokens.fab), shape = CircleShape, color = av.primaryContainer, contentColor = av.onPrimaryContainer, shadowElevation = Tokens.shadowMd) {
+    androidx.compose.material3.Surface(
+        onClick,
+        modifier.size(Tokens.fab),
+        shape = CircleShape,
+        color = av.primaryContainer,
+        contentColor = av.onPrimaryContainer,
+        shadowElevation = Tokens.shadowMd
+    ) {
         Box(contentAlignment = Alignment.Center) { AvIcon(icon, label, Tokens.iconXl) }
     }
 }

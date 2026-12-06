@@ -1,6 +1,5 @@
 package no.pradhan.agentview.nativeapp.codex
 
-
 // web/src/codex/GoalsPage.tsx and Goals.tsx: adding, renaming, reopening and removing weekly goals.
 fun reopenBlock(items: List<Row>, goal: Row, now: Long): String? {
     val mine = goalsOf(items, now, goal.profile)
@@ -21,7 +20,10 @@ class GoalActions(private val store: CodexStore, private val snack: (String, (()
     fun rename(g: Row, title: String) {
         val t = title.trim().take(120)
         if (t.isEmpty() || t == g.title) return
-        if (renameBlocked(store.state.value.items, g, t, now())) { snack("Already a goal that week", null); return }
+        if (renameBlocked(store.state.value.items, g, t, now())) {
+            snack("Already a goal that week", null)
+            return
+        }
         store.update(g, mapOf("title" to t))
     }
 
@@ -34,6 +36,12 @@ class GoalActions(private val store: CodexStore, private val snack: (String, (()
     }
 
     fun remove(g: Row) {
-        if (store.update(g, mapOf("deleted" to true))) snack("Goal deleted") { store.update(g, mapOf("deleted" to false)) }
+        if (store.update(
+                g,
+                mapOf("deleted" to true)
+            )
+        ) {
+            snack("Goal deleted") { store.update(g, mapOf("deleted" to false)) }
+        }
     }
 }

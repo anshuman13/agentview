@@ -8,7 +8,9 @@ fun restartText(waitingOn: List<RestartWait>?, busy: Int): String {
     if (waitingOn == null) return "Restarting AgentView when ${if (busy > 1) "$busy chats finish" else "the agent finishes"}"
     if (waitingOn.isEmpty()) return "Restarting AgentView"
     val n = waitingOn.size
-    return "Restart waits for $n chat${if (n > 1) "s" else ""}: ${waitingOn.joinToString(", ") { "${it.title} (${it.why})" }}"
+    return "Restart waits for $n chat${if (n > 1) "s" else ""}: ${waitingOn.joinToString(
+        ", "
+    ) { "${it.title} (${it.why})" }}"
 }
 
 fun busyChats(live: List<LiveChat>): Int = live.count { it.running || it.agentList.isNotEmpty() }

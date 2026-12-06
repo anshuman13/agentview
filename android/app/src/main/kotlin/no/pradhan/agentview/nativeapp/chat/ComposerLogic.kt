@@ -1,7 +1,5 @@
 package no.pradhan.agentview.nativeapp.chat
 
-import no.pradhan.agentview.nativeapp.codex.Week
-import no.pradhan.agentview.nativeapp.codex.meetings.Repeats
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.CommandInfo
 import no.pradhan.agentview.nativeapp.net.ContextUsage
@@ -25,11 +23,16 @@ fun rememberPrompt(text: String, stored: List<String>, max: Int = MAX_SAVED_PROM
 const val COMPACT_AT = 200_000
 
 val EFFORT_LEVELS = listOf("low", "medium", "high", "xhigh", "max")
+
 // The labels are replaced by the ones in the server's settings file (Hub.refreshSettings).
 val ACCOUNT_LABEL = mutableMapOf("main" to "Account 1", "alt" to "Account 2", "alt2" to "Account 3")
 val ACCOUNT_NOTE = mapOf("alt2" to "Only picked by hand")
+
 // The plan usage of the chat's account, as "Week 45% · 5-hour 12%".
-fun usageText(u: PlanUsage?) = listOfNotNull(u?.week?.let { "Week ${it.pct.toInt()}%" }, u?.fiveHour?.let { "5-hour ${it.pct.toInt()}%" }).joinToString(" · ")
+fun usageText(u: PlanUsage?) = listOfNotNull(
+    u?.week?.let { "Week ${it.pct.toInt()}%" },
+    u?.fiveHour?.let { "5-hour ${it.pct.toInt()}%" }
+).joinToString(" · ")
 
 fun reviewLabel(running: Boolean, hasChanges: Boolean) =
     if (running) "Review changes · Agent is working" else if (hasChanges) "Review changes" else "Review changes · No changes"
@@ -41,7 +44,13 @@ fun outputStyleLabel(value: String?) = OUTPUT_STYLES.find { outputStyleValue(it)
 
 fun usageHigh(u: PlanUsage?) = maxOf(u?.week?.pct ?: 0.0, u?.fiveHour?.pct ?: 0.0) >= 80
 
-val EFFORT_LABEL = mapOf("low" to "Low", "medium" to "Medium", "high" to "High", "xhigh" to "Extra high", "max" to "Max")
+val EFFORT_LABEL = mapOf(
+    "low" to "Low",
+    "medium" to "Medium",
+    "high" to "High",
+    "xhigh" to "Extra high",
+    "max" to "Max"
+)
 
 // shared/protocol.ts EFFORT_NOTE
 const val EFFORT_NOTE = "Higher effort means more thorough answers, but takes longer and uses your limits faster."
@@ -90,16 +99,33 @@ fun matchScore(name: String, query: String): Double? {
 }
 
 fun rankCommands(commands: List<CommandInfo>, query: String, limit: Int = MAX_ROWS): List<CommandInfo> =
-    commands.mapNotNull { c -> matchScore(c.name, query)?.let { c to it } }.sortedByDescending { it.second }.take(limit).map { it.first }
+    commands.mapNotNull { c ->
+        matchScore(
+            c.name,
+            query
+        )?.let { c to it }
+    }.sortedByDescending { it.second }.take(limit).map { it.first }
 
 fun rankFiles(files: List<String>, query: String, limit: Int = MAX_ROWS): List<String> =
-    files.mapNotNull { f -> matchScore(f, query)?.let { f to it } }.sortedByDescending { it.second }.take(limit).map { it.first }
+    files.mapNotNull { f ->
+        matchScore(
+            f,
+            query
+        )?.let { f to it }
+    }.sortedByDescending { it.second }.take(limit).map { it.first }
 
 // "@chat:" lists other chats by title; picking one inserts @chat:<session id>, which the server expands to its transcript.
-fun chatQuery(t: Trigger?): String? = t?.takeIf { it.file && it.query.startsWith("chat:") }?.query?.removePrefix("chat:")
+fun chatQuery(t: Trigger?): String? = t?.takeIf { it.file && it.query.startsWith("chat:") }?.query?.removePrefix(
+    "chat:"
+)
 
 fun rankChats(chats: List<SavedSession>, query: String, limit: Int = MAX_ROWS): List<SavedSession> =
-    chats.filter { it.title.isNotEmpty() }.mapNotNull { c -> matchScore(c.title, query)?.let { c to it } }.sortedByDescending { it.second }.take(limit).map { it.first }
+    chats.filter { it.title.isNotEmpty() }.mapNotNull { c ->
+        matchScore(
+            c.title,
+            query
+        )?.let { c to it }
+    }.sortedByDescending { it.second }.take(limit).map { it.first }
 
 fun acceptSuggestion(text: String, start: Int, caret: Int, insert: String): Pair<String, Int> =
     Pair("${text.substring(0, start)}$insert ${text.substring(caret)}", start + insert.length + 1)
@@ -110,7 +136,9 @@ fun restoreUnsent(current: String, sent: String) = if (current.isBlank()) sent e
 fun appendWord(text: String, add: String) = "$text${if (text.isNotEmpty() && !text.last().isWhitespace()) " " else ""}$add"
 
 // 80% of the model's window, or COMPACT_AT when the agent does not report it (shared/protocol.ts compactAt).
-fun compactAt(contextWindow: Long?): Long = contextWindow?.takeIf { it > 0 }?.let { Math.round(it * 0.8) } ?: COMPACT_AT.toLong()
+fun compactAt(
+    contextWindow: Long?
+): Long = contextWindow?.takeIf { it > 0 }?.let { Math.round(it * 0.8) } ?: COMPACT_AT.toLong()
 
 data class ContextRow(val name: String, val tokens: String, val share: String, val part: Double, val kind: String, val tone: Int?, val gap: Boolean)
 data class ContextPanel(val used: String, val amount: String, val fill: Double, val rows: List<ContextRow>)
@@ -118,20 +146,44 @@ data class ContextPanel(val used: String, val amount: String, val fill: Double, 
 // web composerLogic contextPanel: the meter's percent (share of the auto-compact point), then the total against the window, then the agent's rows; part is the row's share of the bar, tone numbers the rows in the window, gap opens the reserve and free rows.
 fun contextPanel(usage: ContextUsage?, context: Long?, contextWindow: Long?): ContextPanel? {
     val total = usage?.total ?: context ?: return null
-    val max = usage?.max?.takeIf { it > 0 } ?: contextWindow?.takeIf { it > 0 } ?: return ContextPanel("", "${tokens(total)} tokens", 0.0, emptyList())
+    val max = usage?.max?.takeIf {
+        it > 0
+    } ?: contextWindow?.takeIf { it > 0 } ?: return ContextPanel("", "${tokens(total)} tokens", 0.0, emptyList())
     var tone = 0
     val list = usage?.rows.orEmpty()
     val rows = list.mapIndexed { i, r ->
-        ContextRow(r.name, tokens(r.tokens), String.format(java.util.Locale.US, "%.1f%%", r.tokens * 100.0 / max), Math.round(r.tokens * 10000.0 / max) / 10000.0, r.kind, if (r.kind == "used") tone++ else null, r.kind != "used" && (i == 0 || list[i - 1].kind == "used"))
+        ContextRow(
+            r.name,
+            tokens(r.tokens),
+            String.format(java.util.Locale.US, "%.1f%%", r.tokens * 100.0 / max),
+            Math.round(r.tokens * 10000.0 / max) / 10000.0,
+            r.kind,
+            if (r.kind == "used") tone++ else null,
+            r.kind != "used" && (i == 0 || list[i - 1].kind == "used")
+        )
     }
-    return ContextPanel("${contextPercent(context ?: total, contextWindow?.takeIf { it > 0 } ?: max)}% context", "${tokens(total)} / ${tokens(max)}", minOf(1.0, total.toDouble() / max), rows)
+    return ContextPanel(
+        "${contextPercent(context ?: total, contextWindow?.takeIf { it > 0 } ?: max)}% context",
+        "${tokens(total)} / ${tokens(max)}",
+        minOf(1.0, total.toDouble() / max),
+        rows
+    )
 }
 
-fun contextPercent(context: Long?, contextWindow: Long?): Int? = context?.let { minOf(100, Math.round(it.toDouble() / compactAt(contextWindow) * 100).toInt()) }
+fun contextPercent(context: Long?, contextWindow: Long?): Int? = context?.let {
+    minOf(
+        100,
+        Math.round(it.toDouble() / compactAt(contextWindow) * 100).toInt()
+    )
+}
 
 fun shortModel(name: String): String {
     val plain = name.replace(Regex("\\s*\\(.*\\)$"), "")
-    return Regex("^claude-([a-z]+)-(\\d+)-(\\d+).*$").replace(plain) { m -> "${m.groupValues[1].replaceFirstChar { it.uppercase() }} ${m.groupValues[2]}.${m.groupValues[3]}" }
+    return Regex(
+        "^claude-([a-z]+)-(\\d+)-(\\d+).*$"
+    ).replace(
+        plain
+    ) { m -> "${m.groupValues[1].replaceFirstChar { it.uppercase() }} ${m.groupValues[2]}.${m.groupValues[3]}" }
 }
 
 // shared/workspace/providers.ts modelRow: the list row of the chat's model, which reports a full id ("claude-opus-5-5") where the list has its alias ("opus", "Opus 5.5").
@@ -142,8 +194,21 @@ fun modelRow(shown: List<ModelInfo>, model: String?): String? {
 }
 
 // shared/workspace/providers.ts settingsLabel: "Opus 5.5 · Medium · Auto"; the effort only when set and the provider offers it.
-fun settingsLabel(model: String, effort: String?, canEffort: Boolean, provider: String?, mode: String, review: Boolean) =
-    "${shortModel(model)}${if (effort != null && canEffort) " · ${EFFORT_LABEL[effort] ?: effort}" else ""} · ${menuModes(provider, mode, review).label}"
+fun settingsLabel(
+    model: String,
+    effort: String?,
+    canEffort: Boolean,
+    provider: String?,
+    mode: String,
+    review: Boolean
+) =
+    "${shortModel(
+        model
+    )}${if (effort != null && canEffort) " · ${EFFORT_LABEL[effort] ?: effort}" else ""} · ${menuModes(
+        provider,
+        mode,
+        review
+    ).label}"
 
 fun modelName(s: SessionInfo?): String {
     if (s == null) return "Model"
@@ -183,7 +248,9 @@ fun splitMarks(text: String) = Marks(
     Regex(MARK).findAll(text).map { it.value }.toList(),
 )
 
-fun joinMarks(body: String, marks: List<String>) = "$body${if (body.isNotEmpty() && marks.isNotEmpty()) " " else ""}${marks.joinToString("") { "$it " }}"
+fun joinMarks(body: String, marks: List<String>) = "$body${if (body.isNotEmpty() && marks.isNotEmpty()) " " else ""}${marks.joinToString(
+    ""
+) { "$it " }}"
 
 // web shared/chat/attachMark.ts: the marker an upload adds to a prompt, by its mime type.
 fun attachMark(mime: String, path: String) = "[${if (mime.startsWith("image/")) "Image" else "File"}: $path]"
@@ -198,16 +265,31 @@ fun markLabel(mark: String): String {
 fun toolId(server: String, tool: String) = "mcp__${mcpSlug(server)}__$tool"
 
 // Add to chat on the MCP page: a line asking the agent to use the server or one of its tools (web mcpHelpers.ts useText).
-fun useText(server: String, tool: String? = null) = "Use ${if (tool != null) "the ${toolId(server, tool)} tool" else "the $server MCP server"} for this."
+fun useText(server: String, tool: String? = null) = "Use ${if (tool != null) {
+    "the ${toolId(
+        server,
+        tool
+    )} tool"
+} else {
+    "the $server MCP server"
+}} for this."
 
 // This chat's sent prompts newest first, then the saved ones newest first, without repeats (web buildHistory).
 fun buildHistory(events: List<ChatEvent>, stored: List<String>) =
-    (events.filter { it.kind == "user" }.map { it.text.trim() }.reversed() + stored.reversed()).filter { it.isNotEmpty() }.distinct()
+    (
+        events.filter {
+            it.kind == "user"
+        }.map { it.text.trim() }.reversed() + stored.reversed()
+        ).filter { it.isNotEmpty() }.distinct()
 
 // The rest of the first earlier prompt that starts with the typed text, or "" (web ghostFor).
 fun ghostFor(text: String, history: List<String>): String {
     if (text.length < 3) return ""
-    return history.firstNotNullOfOrNull { h -> splitMarks(h).body.takeIf { it.length > text.length && it.startsWith(text) } }?.substring(text.length) ?: ""
+    return history.firstNotNullOfOrNull { h ->
+        splitMarks(h).body.takeIf {
+            it.length > text.length && it.startsWith(text)
+        }
+    }?.substring(text.length) ?: ""
 }
 
 // shared/chat/composerText.ts composerPlaceholder for the phone; state is waiting, compacting, running or idle.
@@ -224,8 +306,6 @@ fun shellCommand(text: String): String? = text.trim().takeIf { it.startsWith("!"
 // web composerLogic.ts draftKey: a draft lives under the chat's Claude session id, which outlives the live chat id, and under the live id until the chat has one.
 fun draftKey(chat: String, sessionId: String?) = sessionId?.ifEmpty { null } ?: chat
 
-
-
 // shared/chat/quickReplies.ts: Duet's tap-to-answer replies, offered while the chat's last word is a finished question from the agent.
 val QUICK_REPLIES = listOf("Yes, do that", "No, leave it", "Tell me more")
 
@@ -238,14 +318,22 @@ private val CHOICE_SPLIT = Regex(":\\s|\\s[-–]\\s")
 private val CHOICE_ITEM = Regex("^\\s*(?:[-*•]|\\d+[.)])\\s+(.+)$")
 private val SENTENCE_END = Regex("(?<=[.!?])\\s+")
 private val CHOICE_OR = Regex(",?\\s+or\\s+", RegexOption.IGNORE_CASE)
-private val CHOICE_LEAD = Regex("^(should i|shall i|do you want me to|want me to|would you like me to|can i|could i|or should i|or)\\s+", RegexOption.IGNORE_CASE)
+private val CHOICE_LEAD = Regex(
+    "^(should i|shall i|do you want me to|want me to|would you like me to|can i|could i|or should i|or)\\s+",
+    RegexOption.IGNORE_CASE
+)
 
 private fun tidyChoice(s: String): String {
-    val t = s.replace(CHOICE_MARKS, "").replace(CHOICE_TAIL, "").replace(CHOICE_HEAD, "").replace(CHOICE_LEAD, "").trim()
+    val t = s.replace(
+        CHOICE_MARKS,
+        ""
+    ).replace(CHOICE_TAIL, "").replace(CHOICE_HEAD, "").replace(CHOICE_LEAD, "").trim()
     return t.replaceFirstChar { it.uppercase() }
 }
 
-private fun fitsChoices(xs: List<String>) = xs.size in 2..4 && xs.all { it.isNotEmpty() && it.length <= CHOICE_MAX } && xs.toSet().size == xs.size
+private fun fitsChoices(xs: List<String>) = xs.size in 2..4 && xs.all {
+    it.isNotEmpty() && it.length <= CHOICE_MAX
+} && xs.toSet().size == xs.size
 
 private fun itemLabel(item: String): String {
     val bold = CHOICE_BOLD.find(item)
@@ -260,8 +348,9 @@ fun questionChoices(text: String): List<String> {
     val items = mutableListOf<String>()
     for (i in lines.size - 2 downTo 0) {
         val m = CHOICE_ITEM.find(lines[i])
-        if (m != null) items.add(0, m.groupValues[1])
-        else if (lines[i].isNotBlank() || items.isNotEmpty()) break
+        if (m != null) {
+            items.add(0, m.groupValues[1])
+        } else if (lines[i].isNotBlank() || items.isNotEmpty()) break
     }
     if (items.isNotEmpty()) {
         val labels = items.map(::itemLabel)
@@ -293,7 +382,13 @@ internal fun placeholderState(waiting: Boolean, compacting: Boolean, running: Bo
 // shared/chat/composerConnectors.ts: the live chat's servers for the composer's Connectors sheet, sorted by name.
 data class ConnectorRow(val name: String, val label: String, val tone: String, val note: String, val on: Boolean)
 
-private val CONNECTOR_STATE = mapOf("connected" to ("ok" to ""), "failed" to ("bad" to "Failed"), "needs-auth" to ("warn" to "Needs login"), "pending" to ("wait" to "Connecting"), "disabled" to ("off" to "Off"))
+private val CONNECTOR_STATE = mapOf(
+    "connected" to ("ok" to ""),
+    "failed" to ("bad" to "Failed"),
+    "needs-auth" to ("warn" to "Needs login"),
+    "pending" to ("wait" to "Connecting"),
+    "disabled" to ("off" to "Off")
+)
 
 fun composerConnectors(mcp: List<McpServer>): List<ConnectorRow> = mcp.map { s ->
     val (tone, note) = CONNECTOR_STATE[s.status] ?: ("off" to s.status)

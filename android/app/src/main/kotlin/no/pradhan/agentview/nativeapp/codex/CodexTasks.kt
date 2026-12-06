@@ -2,11 +2,14 @@ package no.pradhan.agentview.nativeapp.codex
 
 import no.pradhan.agentview.nativeapp.net.KeyValue
 
-
 // web/src/codex/data/engine.ts split, Codex.tsx day groups and the item helpers around them.
 class Split(
-    val overdue: List<Row>, val today: List<Row>, val later: List<Row>,
-    val review: List<Row>, val notes: List<Row>, val doneToday: List<Row>,
+    val overdue: List<Row>,
+    val today: List<Row>,
+    val later: List<Row>,
+    val review: List<Row>,
+    val notes: List<Row>,
+    val doneToday: List<Row>,
     val unassigned: List<Row> = emptyList(),
     val dropped: List<Row> = emptyList(),
 ) {
@@ -35,11 +38,18 @@ fun allClearText(meetings: List<Row>, now: Long): String {
 fun matchesProfile(profile: String?, r: Row) = profile == null || r.profile == profile
 
 // An Overview with no open task shows only its New task pill, no + FAB.
-fun hasOpenTasks(items: List<Row>, profile: String?) = items.any { !it.deleted && it.status == "open" && it.source != "calendar" && matchesProfile(profile, it) }
+fun hasOpenTasks(items: List<Row>, profile: String?) = items.any {
+    !it.deleted && it.status == "open" && it.source != "calendar" && matchesProfile(profile, it)
+}
 
 fun split(items: List<Row>, profile: String?, now: Long): Split {
     val today = dayStart(now)
-    val open = ArrayList<Row>(); val review = ArrayList<Row>(); val notes = ArrayList<Row>(); val done = ArrayList<Row>(); val unassigned = ArrayList<Row>(); val dismissed = ArrayList<Row>()
+    val open = ArrayList<Row>()
+    val review = ArrayList<Row>()
+    val notes = ArrayList<Row>()
+    val done = ArrayList<Row>()
+    val unassigned = ArrayList<Row>()
+    val dismissed = ArrayList<Row>()
     for (r in items) {
         if (r.deleted || !matchesProfile(profile, r)) continue
         when (r.status) {
@@ -48,7 +58,10 @@ fun split(items: List<Row>, profile: String?, now: Long): Split {
             "note" -> notes.add(r)
             "unassigned" -> unassigned.add(r)
             "done" -> if (r.statusTime >= today) done.add(r)
-            "dismissed" -> { dismissed.add(r); if (isAutoDone(r.str("tags")) && !wasUnassigned(r.str("tags")) && r.statusTime >= today) done.add(r) }
+            "dismissed" -> {
+                dismissed.add(r)
+                if (isAutoDone(r.str("tags")) && !wasUnassigned(r.str("tags")) && r.statusTime >= today) done.add(r)
+            }
         }
     }
     open.sortWith(compareBy<Row> { it.at ?: 0L }.thenBy { it.updatedAt })
@@ -60,7 +73,16 @@ fun split(items: List<Row>, profile: String?, now: Long): Split {
         notes = notes.sortedByDescending { it.updatedAt },
         doneToday = done.sortedByDescending { it.statusTime },
         unassigned = unassigned,
-        dropped = dismissed.associateBy { it.key }.let { byKey -> recentDrops(dismissed.map { DroppedRow(it.key, it.status, it.str("tags"), it.statusTime) }, now).mapNotNull { byKey[it] } },
+        dropped = dismissed.associateBy {
+            it.key
+        }.let { byKey ->
+            recentDrops(
+                dismissed.map {
+                    DroppedRow(it.key, it.status, it.str("tags"), it.statusTime)
+                },
+                now
+            ).mapNotNull { byKey[it] }
+        },
     )
 }
 
@@ -69,7 +91,11 @@ class Day(val key: String, val label: String, val day: Long?, val rows: List<Row
 const val UPCOMING_DAYS = 7
 
 // Rows keep the order they were dragged into; the rest follow by due time.
-fun ranked(rows: List<Row>) = rows.sortedWith(compareBy<Row> { it.rank ?: 1_000_000_000_000_000L }.thenBy { it.at ?: 0L })
+fun ranked(rows: List<Row>) = rows.sortedWith(
+    compareBy<Row> {
+        it.rank ?: 1_000_000_000_000_000L
+    }.thenBy { it.at ?: 0L }
+)
 
 // A day's tasks sort by part of the day; tasks without a time come first.
 fun partOf(r: Row): Int {
@@ -99,7 +125,8 @@ fun weekBoard(tasks: List<PlainRow>, meetings: List<PlainRow>, now: Long): WeekB
     val days = (0L until 7L).map { dayPlus(now, it) }
     val late = mutableListOf<PlainRow>()
     val due = days.map { mutableListOf<PlainRow>() }
-    var later = 0; var nodate = 0
+    var later = 0
+    var nodate = 0
     for (r in tasks) {
         if ((r.status ?: "open") != "open") continue
         when (val d = taskDay(r.at, now)) {
@@ -116,7 +143,13 @@ fun weekBoard(tasks: List<PlainRow>, meetings: List<PlainRow>, now: Long): WeekB
         if (at >= days[0]) met.getOrNull(days.indexOf(dayStart(at)))?.add(r)
     }
     val columns = days.mapIndexed { i, d ->
-        BoardColumn(d, ((if (i == 0) late.sortedWith(byRank) else emptyList()) + due[i].sortedWith(byRank)).map { it.key }, met[i].sortedBy { it.at }.map { it.key })
+        BoardColumn(
+            d,
+            ((if (i == 0) late.sortedWith(byRank) else emptyList()) + due[i].sortedWith(byRank)).map {
+                it.key
+            },
+            met[i].sortedBy { it.at }.map { it.key }
+        )
     }
     return WeekBoard(columns, later, nodate)
 }
@@ -131,8 +164,20 @@ fun boardRows(s: Split, meetings: List<Row>, now: Long): BoardRows {
     val tasks = s.overdue + s.today + s.later
     val taskBy = tasks.associateBy { it.key }
     val meetingBy = meetings.associateBy { it.key }
-    val b = weekBoard(tasks.map { PlainRow(it.key, it.at, status = it.status, rank = it.rank) }, meetings.map { PlainRow(it.key, it.startsAt) }, now)
-    val days = b.columns.map { c -> BoardDay(WeekCell(c.day, c.tasks.size, c.meetings.size), c.tasks.mapNotNull(taskBy::get), c.meetings.mapNotNull(meetingBy::get)) }
+    val b = weekBoard(
+        tasks.map {
+            PlainRow(it.key, it.at, status = it.status, rank = it.rank)
+        },
+        meetings.map { PlainRow(it.key, it.startsAt) },
+        now
+    )
+    val days = b.columns.map { c ->
+        BoardDay(
+            WeekCell(c.day, c.tasks.size, c.meetings.size),
+            c.tasks.mapNotNull(taskBy::get),
+            c.meetings.mapNotNull(meetingBy::get)
+        )
+    }
     return BoardRows(days, b.later, b.nodate)
 }
 
@@ -145,10 +190,18 @@ fun setTasksBoard(kv: KeyValue, board: Boolean) = kv.put(TASKS_LAYOUT, if (board
 
 // shared/tasks/taskDays.ts weekStrip: the board's columns as counts, overdue left out.
 fun weekStrip(tasks: List<PlainRow>, meetings: List<PlainRow>, now: Long): List<WeekCell> =
-    weekBoard(tasks.filter { taskDay(it.at, now) != "overdue" }, meetings, now).columns.map { WeekCell(it.day, it.tasks.size, it.meetings.size) }
+    weekBoard(
+        tasks.filter {
+            taskDay(it.at, now) != "overdue"
+        },
+        meetings,
+        now
+    ).columns.map { WeekCell(it.day, it.tasks.size, it.meetings.size) }
 
 // web stripTarget: the shown group a week strip tap scrolls to, the day's own, else the next one after it, ending at No date.
-fun stripTarget(days: List<Day>, day: Long): String? = days.firstOrNull { it.rows.isNotEmpty() && (it.day ?: Long.MAX_VALUE) >= day }?.key
+fun stripTarget(days: List<Day>, day: Long): String? = days.firstOrNull {
+    it.rows.isNotEmpty() && (it.day ?: Long.MAX_VALUE) >= day
+}?.key
 
 fun stripWeekday(c: WeekCell, i: Int) = if (i == 0) "Today" else weekday(c.day)
 
@@ -161,9 +214,14 @@ fun taskDays(s: Split, now: Long): List<Day> {
     val nodate = ArrayList<Row>()
     for (r in s.today + s.later) {
         val g = taskDay(r.at, now)
-        if (g == "nodate") { nodate.add(r); continue }
+        if (g == "nodate") {
+            nodate.add(r)
+            continue
+        }
         val key = if (g == "today" || g == "overdue") "today" else g
-        groups.getOrPut(key) { ((if (g == "later") "Later" else dayHeading(r.at!!, now)) to (if (g == "later") null else g.toLong())) to ArrayList() }.second.add(r)
+        groups.getOrPut(key) {
+            ((if (g == "later") "Later" else dayHeading(r.at!!, now)) to (if (g == "later") null else g.toLong())) to ArrayList()
+        }.second.add(r)
     }
     val days = groups.map { (key, g) ->
         val rows = if (g.first.second == null) ranked(g.second) else ranked(g.second).sortedBy(::partOf)
@@ -178,18 +236,26 @@ private val TAG_RE = Regex("(^|\\s)#([\\p{L}\\d_-]+)")
 
 // "#home call mum #errands" is the title "call mum" with the tags home and errands.
 fun takeTags(typed: String): Pair<String, List<String>> =
-    typed.replace(TAG_RE, "").replace(Regex("\\s+"), " ").trim() to TAG_RE.findAll(typed).map { it.groupValues[2].lowercase() }.toList()
+    typed.replace(TAG_RE, "").replace(Regex("\\s+"), " ").trim() to TAG_RE.findAll(typed).map {
+        it.groupValues[2].lowercase()
+    }.toList()
 
 // Due time, undated last, then rank.
 val byDue = compareBy<Row> { it.at ?: Long.MAX_VALUE }.thenBy { it.rank ?: 1_000_000_000_000_000L }
 
 fun tagTasks(items: List<Row>, tag: String): List<Row> {
     val t = tag.lowercase()
-    return items.filter { it.status == "open" && !it.deleted && tagList(it.tags).any { x -> x.lowercase() == t } }.sortedWith(byDue)
+    return items.filter {
+        it.status == "open" && !it.deleted && tagList(it.tags).any { x -> x.lowercase() == t }
+    }.sortedWith(byDue)
 }
 
-fun allTags(items: List<Row>, profile: String?) = items.filter { !it.deleted && it.status == "open" && matchesProfile(profile, it) }
-    .flatMap { tagList(it.tags).map(String::lowercase) }.groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.map { it.key }
+fun allTags(items: List<Row>, profile: String?) = items.filter {
+    !it.deleted && it.status == "open" && matchesProfile(profile, it)
+}
+    .flatMap {
+        tagList(it.tags).map(String::lowercase)
+    }.groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.map { it.key }
 
 fun isRepeat(text: String?) = text != null && Regex("^\\s*Repeats:").containsMatchIn(text)
 

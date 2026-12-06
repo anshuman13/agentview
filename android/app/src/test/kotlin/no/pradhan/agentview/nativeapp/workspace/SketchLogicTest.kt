@@ -6,7 +6,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SketchLogicTest {
-    private class Fake(override var javaScript: Boolean = true, override var blockNetwork: Boolean = false, override var fileAccess: Boolean = true, override var contentAccess: Boolean = true) : SketchSettings
+    private class Fake(
+        override var javaScript: Boolean = true,
+        override var blockNetwork: Boolean = false,
+        override var fileAccess: Boolean = true,
+        override var contentAccess: Boolean = true
+    ) : SketchSettings
 
     @Test fun lockSketchTurnsEverythingOff() {
         val s = Fake()

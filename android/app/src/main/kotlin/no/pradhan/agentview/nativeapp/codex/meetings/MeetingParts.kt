@@ -5,14 +5,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row as LRow
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import no.pradhan.agentview.nativeapp.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -29,23 +27,25 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import kotlinx.coroutines.delay
-import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.app.Hub
 import no.pradhan.agentview.nativeapp.app.notesTemplatePicks
 import no.pradhan.agentview.nativeapp.app.readWithRoomMic
 import no.pradhan.agentview.nativeapp.app.rememberNotesTemplate
-import no.pradhan.agentview.nativeapp.ui.Chip
+import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
+import no.pradhan.agentview.nativeapp.ui.Chip
 import no.pradhan.agentview.nativeapp.ui.Group
 import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
+import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.TextField
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.plural
+import androidx.compose.foundation.layout.Row as LRow
 
 @Composable
 internal fun NotesField(hub: Hub, m: Row, templates: Boolean, focus: FocusRequester) {
@@ -63,20 +63,42 @@ internal fun NotesField(hub: Hub, m: Row, templates: Boolean, focus: FocusReques
     }
     val flush by rememberUpdatedState(save)
     LaunchedEffect(remote) { if (!dirty) field = TextFieldValue(remote) }
-    LaunchedEffect(text) { if (dirty) { delay(NOTES_SAVE_MS); flush() } }
+    LaunchedEffect(text) {
+        if (dirty) {
+            delay(NOTES_SAVE_MS)
+            flush()
+        }
+    }
     DisposableEffect(m.key) { onDispose { flush() } }
-    TextField(field, { if (it.text != text) dirty = true; field = it }, Modifier.padding(horizontal = Tokens.listPad).focusRequester(focus), minLines = 3,
-        placeholder = "Write your notes. They stay yours; the summary is written separately.")
+    TextField(
+        field,
+        {
+            if (it.text != text) dirty = true
+            field = it
+        },
+        Modifier.padding(horizontal = Tokens.listPad).focusRequester(focus),
+        minLines = 3,
+        placeholder = "Write your notes. They stay yours; the summary is written separately."
+    )
     if (templates && text.isEmpty()) {
         val chips = remember(m.key) { notesTemplateChips(m, hub.notesTemplatePicks()) }
-        LRow(Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp3), horizontalArrangement = Arrangement.spacedBy(Tokens.sp3)) {
-            for (c in chips) Chip(NOTES_TEMPLATES.getValue(c.key).label, { field = TextFieldValue(notesTemplateText(c.key), TextRange(notesTemplateCaret(c.key))); dirty = true; hub.rememberNotesTemplate(m, c.key) }, on = c.selected)
+        LRow(
+            Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp3),
+            horizontalArrangement = Arrangement.spacedBy(Tokens.sp3)
+        ) {
+            for (c in chips) Chip(NOTES_TEMPLATES.getValue(c.key).label, {
+                field = TextFieldValue(notesTemplateText(c.key), TextRange(notesTemplateCaret(c.key)))
+                dirty = true
+                hub.rememberNotesTemplate(m, c.key)
+            }, on = c.selected)
         }
     }
 }
 
 @Composable
-internal fun Pending(text: String) = Text(text, Modifier.padding(horizontal = Tokens.sp8, vertical = Tokens.sp2), style = Type.body, color = av.fgMuted)
+internal fun Pending(
+    text: String
+) = Text(text, Modifier.padding(horizontal = Tokens.sp8, vertical = Tokens.sp2), style = Type.body, color = av.fgMuted)
 
 @Composable
 internal fun Fold(label: String, count: Int, open: Boolean, onToggle: () -> Unit) {
@@ -90,7 +112,9 @@ internal fun RoomMic(hub: Hub, m: Row) {
     var busy by remember(m.key) { mutableStateOf(false) }
     Group {
         ListRow("On the room mic?", room, trailing = {
-            Button("No", { hub.codex.update(m, mapOf("room_me" to 0)) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm, enabled = !busy)
+            Button("No", {
+                hub.codex.update(m, mapOf("room_me" to 0))
+            }, variant = ButtonVariant.Plain, size = ButtonSize.Sm, enabled = !busy)
             Button(if (busy) "Reading" else "Yes", {
                 busy = true
                 hub.readWithRoomMic(m) { busy = false }
@@ -108,12 +132,27 @@ internal fun TalkTimeBar(speakers: List<Speaker>, actions: Int, decisions: Int) 
     val c = av
     val color = { i: Int -> if (i >= TALK_TOP) c.borderStrong else c.cMeeting.copy(alpha = TALK_ALPHA[i]) }
     SectionHeader("Talk time", "${plural(actions, "action")} · ${plural(decisions, "decision")}")
-    LRow(Modifier.padding(horizontal = Tokens.sp8).fillMaxWidth().height(Tokens.sp5).clip(RoundedCornerShape(Tokens.radiusPill))) {
-        parts.forEachIndexed { i, p -> Box(Modifier.weight(p.second.toFloat().coerceAtLeast(0.001f)).fillMaxHeight().background(color(i))) }
-    }
-    FlowRow(Modifier.padding(horizontal = Tokens.sp8, vertical = Tokens.sp4), horizontalArrangement = Arrangement.spacedBy(Tokens.sp7), verticalArrangement = Arrangement.spacedBy(Tokens.sp3)) {
+    LRow(
+        Modifier.padding(
+            horizontal = Tokens.sp8
+        ).fillMaxWidth().height(Tokens.sp5).clip(RoundedCornerShape(Tokens.radiusPill))
+    ) {
         parts.forEachIndexed { i, p ->
-            LRow(horizontalArrangement = Arrangement.spacedBy(Tokens.sp3), verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.weight(p.second.toFloat().coerceAtLeast(0.001f)).fillMaxHeight().background(color(i))
+            )
+        }
+    }
+    FlowRow(
+        Modifier.padding(horizontal = Tokens.sp8, vertical = Tokens.sp4),
+        horizontalArrangement = Arrangement.spacedBy(Tokens.sp7),
+        verticalArrangement = Arrangement.spacedBy(Tokens.sp3)
+    ) {
+        parts.forEachIndexed { i, p ->
+            LRow(
+                horizontalArrangement = Arrangement.spacedBy(Tokens.sp3),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Box(Modifier.size(Tokens.dot).clip(RoundedCornerShape(Tokens.radiusSm)).background(color(i)))
                 Text("${p.first} ${Math.round(p.second * 100)}%", style = Type.footnote, color = av.fgMuted)
             }

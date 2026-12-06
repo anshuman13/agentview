@@ -11,7 +11,10 @@ class BrowserLogicTest {
     @Test fun tapsScaleToThePage() {
         val view = IntSize(390, 844)
         val page = IntSize(780, 1688)
-        assertEquals("""{"t":"touch","type":"touchStart","x":20.0,"y":40.0}""", touchMessage("touchStart", 10f, 20f, view, page).toString())
+        assertEquals(
+            """{"t":"touch","type":"touchStart","x":20.0,"y":40.0}""",
+            touchMessage("touchStart", 10f, 20f, view, page).toString()
+        )
         assertEquals("""{"t":"pickAt","x":390.0,"y":844.0}""", pickAtMessage(195f, 422f, view, page).toString())
         assertEquals("""{"t":"pick","on":true}""", pickMessage(true).toString())
         assertEquals("""{"t":"tab","id":"7"}""", chromeMessage("tab", mapOf("id" to "7")).toString())

@@ -8,7 +8,12 @@ import org.junit.Test
 
 class WikiFeedTest {
     private fun fact(id: String, at: Long, vararg fields: Pair<String, String>) =
-        Row("facts", id, WORK, f = (mapOf("at" to JsonPrimitive(at)) + fields.associate { (k, v) -> k to JsonPrimitive(v) }))
+        Row(
+            "facts",
+            id,
+            WORK,
+            f = (mapOf("at" to JsonPrimitive(at)) + fields.associate { (k, v) -> k to JsonPrimitive(v) })
+        )
 
     @Test fun feedKindsAndOrder() {
         val facts = listOf(

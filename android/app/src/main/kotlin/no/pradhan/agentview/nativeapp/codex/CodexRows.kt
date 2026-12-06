@@ -1,7 +1,5 @@
 package no.pradhan.agentview.nativeapp.codex
 
-import java.time.Instant
-import java.util.UUID
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -11,12 +9,15 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
+import java.time.Instant
+import java.util.UUID
 
 const val WORK = "work"
 const val PERSONAL = "personal"
 
 // shared/tables.ts: the synced columns of the tables the Codex screens read.
-val ITEM_FIELDS = listOf("title", "text", "source", "source_url", "people", "at", "status", "meeting_id", "rolls", "rolled_from", "rank", "draft", "spent", "time_log", "goal", "priority", "tags", "remind", "assignee", "snoozed_until")
+val ITEM_FIELDS =
+    listOf("title", "text", "source", "source_url", "people", "at", "status", "meeting_id", "rolls", "rolled_from", "rank", "draft", "spent", "time_log", "goal", "priority", "tags", "remind", "assignee", "snoozed_until")
 val SYNCED_FIELDS = mapOf(
     "items" to ITEM_FIELDS,
     "meetings" to listOf("title", "starts_at", "ends_at", "people", "calendar_url", "recorded_ms", "notes", "summary", "decisions", "transcript", "tries", "room", "room_me", "organizer_me", "others", "links"),
@@ -44,7 +45,9 @@ data class Row(
 
     fun str(k: String): String? = (f[k] as? JsonPrimitive)?.takeIf { it !is JsonNull }?.content
     fun long(k: String): Long? = (f[k] as? JsonPrimitive)?.takeIf { it !is JsonNull }?.let { p ->
-        p.longOrNull ?: p.content.toDoubleOrNull()?.toLong() ?: runCatching { Instant.parse(p.content).toEpochMilli() }.getOrNull()
+        p.longOrNull ?: p.content.toDoubleOrNull()?.toLong() ?: runCatching {
+            Instant.parse(p.content).toEpochMilli()
+        }.getOrNull()
     }
 
     val title get() = str("title")
@@ -88,7 +91,9 @@ fun parseRow(c: JsonObject): Row? {
     val id = c["id"]?.jsonPrimitive?.contentOrNull ?: return null
     val values = c["fields"] as? JsonObject
     return Row(
-        table, id, profile,
+        table,
+        id,
+        profile,
         updatedAt = c["updated_at"]?.jsonPrimitive?.longOrNull ?: 0,
         version = c["version"]?.jsonPrimitive?.longOrNull ?: 0,
         deleted = (c["deleted"] as? JsonPrimitive)?.content == "true",
@@ -126,7 +131,14 @@ fun mergeIncoming(local: Row?, inc: Row): Row {
         if (ldt > idt) localNewer = true
         local.deleted
     }
-    return Row(inc.table, inc.id, inc.profile, maxOf(local?.updatedAt ?: 0, inc.updatedAt), inc.version, deleted, times, merged, local?.dirty == true || localNewer)
+    return Row(
+        inc.table, inc.id, inc.profile,
+        maxOf(
+            local?.updatedAt ?: 0,
+            inc.updatedAt
+        ),
+        inc.version, deleted, times, merged, local?.dirty == true || localNewer
+    )
 }
 
 // web/src/codex/data/engine.ts edited: an edit always outdates the value it replaces, even when this clock is behind.
@@ -151,9 +163,23 @@ fun splitTitle(text: String): Pair<String, String?> {
 }
 
 // A new task, note or goal; extra columns are timed with the rest.
-fun newCapture(text: String, status: String, profile: String, now: Long, at: Long? = null, extra: Map<String, Any?> = emptyMap(), id: String = UUID.randomUUID().toString()): Row {
+fun newCapture(
+    text: String,
+    status: String,
+    profile: String,
+    now: Long,
+    at: Long? = null,
+    extra: Map<String, Any?> = emptyMap(),
+    id: String = UUID.randomUUID().toString()
+): Row {
     val (title, body) = splitTitle(text)
-    val values = mutableMapOf<String, Any?>("title" to title, "text" to body, "source" to if (status == "goal") "goal" else "capture", "status" to status)
+    val values =
+        mutableMapOf<String, Any?>(
+            "title" to title,
+            "text" to body,
+            "source" to if (status == "goal") "goal" else "capture",
+            "status" to status
+        )
     if (at != null) values["at"] = at
     values.putAll(extra)
     val blank = Row("items", id, profile, updatedAt = now, f = ITEM_FIELDS.associateWith { JsonNull })

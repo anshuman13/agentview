@@ -27,13 +27,22 @@ private val newChat = Regex("new chat \\(([^)]+)\\)")
 private fun taskText(b: SpawnedBuild) = when {
     b.total == 0 -> ""
     b.state == "done" || b.state == "stopped" -> "${b.done} of ${b.total} tasks"
-    b.state == "running" || b.state == "needs" || b.state == "paused" -> "Task ${minOf(b.done + 1, b.total)} of ${b.total}"
+    b.state == "running" || b.state == "needs" || b.state == "paused" -> "Task ${minOf(
+        b.done + 1,
+        b.total
+    )} of ${b.total}"
     else -> "${b.total} tasks"
 }
 
 // web buildCardLogic.ts buildCard: the card for the index-th start_build call, matched by the chat id its result names, else by order.
 fun buildCard(spec: String, request: String, result: String?, index: Int, builds: List<SpawnedBuild>): BuildCardText {
-    val title = if (spec.isNotEmpty()) specSlug(spec) else request.split(Regex("\\s+")).filter { it.isNotEmpty() }.take(6).joinToString(" ")
+    val title = if (spec.isNotEmpty()) {
+        specSlug(spec)
+    } else {
+        request.split(Regex("\\s+")).filter {
+            it.isNotEmpty()
+        }.take(6).joinToString(" ")
+    }
     val chat = result?.let { newChat.find(it)?.groupValues?.get(1) }
     val build = chat?.let { c -> builds.find { it.chatId == c } } ?: builds.getOrNull(index)
         ?: return BuildCardText(title, result ?: "Starting", "", "", chat?.let { BuildCardOpen.Chat(it) }, false)
@@ -53,5 +62,19 @@ fun openBuilds(builds: List<SpawnedBuild>) = builds.filter { it.state != "done" 
 
 // web buildCardLogic.ts buildRows: every build a chat started, finished ones too, as indented rows under its Sessions row.
 fun buildRows(builds: List<SpawnedBuild>) = builds.map { b ->
-    BuildRow(b.sessionId, b.chatId, b.title.ifEmpty { "Build" }, STATUS[b.state] ?: b.state, b.state == "needs" || b.state == "approval", listOf(taskText(b), b.round.orEmpty()).filter { it.isNotEmpty() }.joinToString(" · "))
+    BuildRow(
+        b.sessionId,
+        b.chatId,
+        b.title.ifEmpty {
+            "Build"
+        },
+        STATUS[b.state] ?: b.state,
+        b.state == "needs" || b.state == "approval",
+        listOf(
+            taskText(b),
+            b.round.orEmpty()
+        ).filter {
+            it.isNotEmpty()
+        }.joinToString(" · ")
+    )
 }

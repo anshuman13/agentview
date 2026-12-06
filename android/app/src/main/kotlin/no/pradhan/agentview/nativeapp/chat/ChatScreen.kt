@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.selection.SelectionContainer
-import no.pradhan.agentview.nativeapp.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -19,43 +18,45 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import no.pradhan.agentview.nativeapp.app.Hub
+import no.pradhan.agentview.nativeapp.app.gitStatus
+import no.pradhan.agentview.nativeapp.app.pulls
+import no.pradhan.agentview.nativeapp.app.runInTerminal
+import no.pradhan.agentview.nativeapp.app.submit
 import no.pradhan.agentview.nativeapp.codex.autopilot.ReviewCard
 import no.pradhan.agentview.nativeapp.codex.autopilot.activeRun
 import no.pradhan.agentview.nativeapp.codex.autopilot.buildHead
-import no.pradhan.agentview.nativeapp.app.Hub
-import no.pradhan.agentview.nativeapp.sessions.rowId
-import no.pradhan.agentview.nativeapp.sessions.rowsById
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.providerLabel
-import no.pradhan.agentview.nativeapp.app.gitStatus
-import no.pradhan.agentview.nativeapp.app.pulls
-import no.pradhan.agentview.nativeapp.app.submit
 import no.pradhan.agentview.nativeapp.ops.Agent
 import no.pradhan.agentview.nativeapp.ops.PullsScreen
+import no.pradhan.agentview.nativeapp.ops.branchPr
+import no.pradhan.agentview.nativeapp.ops.checkDot
+import no.pradhan.agentview.nativeapp.ops.prStripMeta
+import no.pradhan.agentview.nativeapp.sessions.rowId
+import no.pradhan.agentview.nativeapp.sessions.rowsById
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.EmptyState
+import no.pradhan.agentview.nativeapp.ui.FilePath
 import no.pradhan.agentview.nativeapp.ui.Hairline
 import no.pradhan.agentview.nativeapp.ui.ListRow
-import no.pradhan.agentview.nativeapp.ui.PageHeader
-import no.pradhan.agentview.nativeapp.ui.FilePath
 import no.pradhan.agentview.nativeapp.ui.LocalOpenFile
 import no.pradhan.agentview.nativeapp.ui.LocalRunShell
-import no.pradhan.agentview.nativeapp.app.runInTerminal
+import no.pradhan.agentview.nativeapp.ui.PageHeader
 import no.pradhan.agentview.nativeapp.ui.StatusDot
+import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
+import no.pradhan.agentview.nativeapp.ui.rememberLoad
 import no.pradhan.agentview.nativeapp.ui.select
 import no.pradhan.agentview.nativeapp.workspace.ChangesPager
-import no.pradhan.agentview.nativeapp.ops.branchPr
-import no.pradhan.agentview.nativeapp.ops.checkDot
-import no.pradhan.agentview.nativeapp.ops.prStripMeta
-import no.pradhan.agentview.nativeapp.ui.rememberLoad
 
 class ChatPanels {
     var agents by mutableStateOf(false)
+
     // The agent open in the Agents sheet; null shows the list.
     var agent by mutableStateOf<String?>(null)
     var memory by mutableStateOf(false)
@@ -66,8 +67,16 @@ class ChatPanels {
 
     // The open agent while it is still in the chat; the sheet's back arrow shows only then.
     fun shownAgent(list: List<Agent>): Agent? = agent?.let { id -> list.firstOrNull { it.id == id } }
-    fun closeAgents() { agents = false; agent = null }
-    fun openFile(path: String, line: Int?, chat: String, session: String? = null) { file = FilePath(path, line, chat, session) }
+    fun closeAgents() {
+        agents = false
+        agent = null
+    }
+    fun openFile(
+        path: String,
+        line: Int?,
+        chat: String,
+        session: String? = null
+    ) { file = FilePath(path, line, chat, session) }
 }
 
 // The live chat to read an opened file through: the one now holding the link's session, else the id it had.
@@ -99,7 +108,9 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onOpenWork: (String) -> 
     val panels = remember { ChatPanels() }
     val ws by hub.workspace.collectAsState()
     val root = remember(ws.saved, live.sessionId) { rowsById(ws.saved).rowId(live.sessionId) }
-    val request = hub.findRequest.collectAsState().value?.takeIf { settled && view.events.isNotEmpty() && (it.sessionId == live.sessionId || it.sessionId == root) }
+    val request = hub.findRequest.collectAsState().value?.takeIf {
+        settled && view.events.isNotEmpty() && (it.sessionId == live.sessionId || it.sessionId == root)
+    }
     val subFind = request?.takeIf { it.sub != null && it.sub != live.sessionId }
     val findRequest = request?.takeIf { subFind == null }
     LaunchedEffect(findRequest) { if (findRequest != null) panels.find = true }
@@ -113,16 +124,40 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onOpenWork: (String) -> 
     var reverted by rememberSaveable(live.id) { mutableStateOf(listOf<String>()) }
     val left = remember(changed, reverted) { changed.filter { p -> "$p\t${edits.count { it == p }}" !in reverted } }
     review?.let { start ->
-        ChangesPager(hub, left, start, reviewed.toSet(), { reviewed = reviewed + it }, { p -> reverted = reverted + "$p\t${edits.count { it == p }}" }, onBack = { review = null })
+        ChangesPager(
+            hub,
+            left,
+            start,
+            reviewed.toSet(),
+            { reviewed = reviewed + it },
+            { p -> reverted = reverted + "$p\t${edits.count { it == p }}" },
+            onBack = { review = null }
+        )
         return
     }
     val (prLoad) = rememberLoad(live.id, cwd, live.pr) { branchPr(hub.pulls(false), hub.gitStatus().branch, live.pr) }
     var prOpen by rememberSaveable(live.id) { mutableStateOf<Int?>(null) }
-    prOpen?.let { PullsScreen(hub, onBack = { prOpen = null }, initial = it); return }
+    prOpen?.let {
+        PullsScreen(hub, onBack = { prOpen = null }, initial = it)
+        return
+    }
 
     Column(Modifier.fillMaxSize()) {
         ChatHeader(hub, live, session, view.cost, panels, left.isNotEmpty(), running, cwd, onChats) { review = 0 }
-        ChatStatus(live, session, view.cost, remember(view.events) { lastReplyAt(view.events) }, if (view.agents.isNotEmpty() || live.agentList.isNotEmpty() || run != null) agentChipCount(view.agents.size, live.agentList.size) else null) { panels.agents = true }
+        ChatStatus(
+            live,
+            session,
+            view.cost,
+            remember(view.events) { lastReplyAt(view.events) },
+            if (view.agents.isNotEmpty() || live.agentList.isNotEmpty() || run != null) {
+                agentChipCount(
+                    view.agents.size,
+                    live.agentList.size
+                )
+            } else {
+                null
+            }
+        ) { panels.agents = true }
         run?.let { r -> buildHead(r)?.let { BuildHead(it, buildHead(r, true) ?: it) } }
         Hairline()
         BuildBar(hub, session?.sessionId, view.events)
@@ -131,21 +166,73 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onOpenWork: (String) -> 
             FindBar(hub, view.events, earlier, findRequest) { panels.find = false }
         }
         prLoad.data?.let { pr ->
-            ListRow(pr.title, prStripMeta(pr), leading = { StatusDot(checkDot(pr.checks)) }, trailing = { AvIcon("chevron-right", tint = av.fgMuted) }, onClick = { prOpen = pr.number })
+            ListRow(
+                pr.title,
+                prStripMeta(pr),
+                leading = { StatusDot(checkDot(pr.checks)) },
+                trailing = { AvIcon("chevron-right", tint = av.fgMuted) },
+                onClick = { prOpen = pr.number }
+            )
             Hairline()
         }
-        if (!connected && hasEvents) Text("Offline. Showing the saved transcript.", Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad, vertical = Tokens.sp3), style = Type.footnote, color = av.fgMuted)
-        val runShell = if (hub.readOnly) null else remember(hub) { { cmd: String -> hub.runInTerminal(cmd); Unit } }
-        SelectionContainer(Modifier.weight(1f).fillMaxWidth()) {
-            val openFile = remember(panels, live.id, live.sessionId) { { path: String, line: Int? -> panels.openFile(path, line, live.id, live.sessionId) } }
-            CompositionLocalProvider(LocalOpenFile provides openFile, LocalRunShell provides runShell) {
-                val failed = if (live.failed && !running && !hub.readOnly) failedLine(view.events, providerLabel(live.provider)) else null
-                Transcript(hub, view, earlier, settled, live.id, cwd, running, panels.find, onOpenAgent, onOpenWork, Modifier.fillMaxSize(), remember(queued, live.id) { queued.filter { it.chat == live.id } }, failed, live.sessionId, subFind)
+        if (!connected && hasEvents) {
+            Text(
+                "Offline. Showing the saved transcript.",
+                Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad, vertical = Tokens.sp3),
+                style = Type.footnote,
+                color = av.fgMuted
+            )
+        }
+        val runShell = if (hub.readOnly) {
+            null
+        } else {
+            remember(hub) { {
+                    cmd: String ->
+                hub.runInTerminal(cmd)
+                Unit
+            }
             }
         }
-        CompositionLocalProvider(LocalRunShell provides runShell) { PendingList(pending, session?.permissionMode ?: "default", hub, live.provider) }
-        if (live.stalled) Row(Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad, vertical = Tokens.sp3), horizontalArrangement = Arrangement.End) {
-            Button("Resume", { hub.submit("continue", true) {} }, variant = ButtonVariant.Tinted, icon = "debug-continue")
+        SelectionContainer(Modifier.weight(1f).fillMaxWidth()) {
+            val openFile = remember(
+                panels,
+                live.id,
+                live.sessionId
+            ) { { path: String, line: Int? -> panels.openFile(path, line, live.id, live.sessionId) } }
+            CompositionLocalProvider(LocalOpenFile provides openFile, LocalRunShell provides runShell) {
+                val failed = if (live.failed && !running && !hub.readOnly) {
+                    failedLine(
+                        view.events,
+                        providerLabel(live.provider)
+                    )
+                } else {
+                    null
+                }
+                Transcript(
+                    hub, view, earlier, settled, live.id, cwd, running, panels.find, onOpenAgent, onOpenWork, Modifier.fillMaxSize(),
+                    remember(
+                        queued,
+                        live.id
+                    ) { queued.filter { it.chat == live.id } },
+                    failed, live.sessionId, subFind
+                )
+            }
+        }
+        CompositionLocalProvider(
+            LocalRunShell provides runShell
+        ) { PendingList(pending, session?.permissionMode ?: "default", hub, live.provider) }
+        if (live.stalled) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad, vertical = Tokens.sp3),
+                horizontalArrangement = Arrangement.End
+            ) {
+                Button(
+                    "Resume",
+                    { hub.submit("continue", true) {} },
+                    variant = ButtonVariant.Tinted,
+                    icon = "debug-continue"
+                )
+            }
         }
         run?.let { if (it.kind == "job" && it.review == "pending") ReviewCard(hub, it) }
         Composer(hub, live.id, live.sessionId, session, running, pending.isNotEmpty())

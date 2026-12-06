@@ -43,14 +43,37 @@ fun BuildRows(hub: Hub, sessionId: String?, members: List<String>?, state: ChatS
             b.title, b.meta.ifEmpty { null }, lines = 1, metaLines = 1, compact = true,
             leading = { AvIcon("tools", null, Tokens.iconSm) },
             state = {
-                if (b.needs) Badge(b.status, BadgeTone.Waiting)
-                else BUILD_STATE_ICON[b.status]?.let { AvIcon(it, b.status, Tokens.iconSm, tint = av.fgMuted) } ?: RowLabel(b.status)
+                if (b.needs) {
+                    Badge(b.status, BadgeTone.Waiting)
+                } else {
+                    BUILD_STATE_ICON[b.status]?.let { AvIcon(it, b.status, Tokens.iconSm, tint = av.fgMuted) } ?: RowLabel(b.status)
+                }
             },
             modifier = Modifier.background(av.groupCard).padding(start = Tokens.leadWidth + Tokens.sp8),
-            menu = if (hub.readOnly) null else { close -> MenuItem("Delete build", "trash", { close(); hub.archiveBuild(b.sessionId) { removed++ } }) },
+            menu = if (hub.readOnly) {
+                null
+            } else {
+                { close ->
+                    MenuItem(
+                        "Delete build",
+                        "trash",
+                        {
+                            close()
+                            hub.archiveBuild(b.sessionId) { removed++ }
+                        }
+                    )
+                }
+            },
             onClick = {
                 val chat = b.chatId?.takeIf { id -> hub.store.state.value.live.any { it.id == id } }
-                if (chat != null) { hub.open(chat); onOpen() } else scope.launch { if (hub.openSaved(b.sessionId)) onOpen() }
+                if (chat != null) {
+                    hub.open(
+                        chat
+                    )
+                    onOpen()
+                } else {
+                    scope.launch { if (hub.openSaved(b.sessionId)) onOpen() }
+                }
             },
         )
     }

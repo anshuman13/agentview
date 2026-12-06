@@ -17,16 +17,25 @@ class NoteActionsTest {
     }
 
     @Test fun skipsLinesWhoseNormalizedTitleIsAlreadyAnAction() {
-        assertEquals(listOf("book room"), unmadeActions("- [ ] Send the deck!\n- [ ] book room", listOf("send  the DECK"), same))
+        assertEquals(
+            listOf("book room"),
+            unmadeActions("- [ ] Send the deck!\n- [ ] book room", listOf("send  the DECK"), same)
+        )
     }
 
     @Test fun matchesAfterTheDueDateIsStrippedAndOffersARepeatedLineOnce() {
         val strip = { t: String -> t.removeSuffix(" friday") }
-        assertEquals(listOf("ping Bo friday"), unmadeActions("- [ ] send deck friday\n- [ ] ping Bo friday\n- [ ] ping Bo", listOf("send deck"), strip))
+        assertEquals(
+            listOf("ping Bo friday"),
+            unmadeActions("- [ ] send deck friday\n- [ ] ping Bo friday\n- [ ] ping Bo", listOf("send deck"), strip)
+        )
     }
 
     @Test fun matchesATextOnlyActionByItsShownTitle() {
         val r = Row("items", "a1", WORK, f = buildJsonObject { put("text", "Send the deck\nto Ada") })
-        assertEquals(listOf("book room"), unmadeActions("- [ ] Send the deck\n- [ ] book room", listOf(shownTitle(r)), same))
+        assertEquals(
+            listOf("book room"),
+            unmadeActions("- [ ] Send the deck\n- [ ] book room", listOf(shownTitle(r)), same)
+        )
     }
 }

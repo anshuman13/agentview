@@ -42,22 +42,55 @@ class Notifier(private val app: Application) {
             val importance = if (k == NoticeKind.Approval) NotificationManager.IMPORTANCE_HIGH else NotificationManager.IMPORTANCE_DEFAULT
             manager.createNotificationChannel(NotificationChannel(k.channel, k.label, importance))
         }
-        manager.createNotificationChannel(NotificationChannel(WAITING_CHANNEL, "Needs you", NotificationManager.IMPORTANCE_MIN).apply { setShowBadge(true) })
-        manager.createNotificationChannel(NotificationChannel(RUNNING_CHANNEL, "Running chats", NotificationManager.IMPORTANCE_LOW).apply { setSound(null, null) })
+        manager.createNotificationChannel(
+            NotificationChannel(
+                WAITING_CHANNEL,
+                "Needs you",
+                NotificationManager.IMPORTANCE_MIN
+            ).apply { setShowBadge(true) }
+        )
+        manager.createNotificationChannel(
+            NotificationChannel(
+                RUNNING_CHANNEL,
+                "Running chats",
+                NotificationManager.IMPORTANCE_LOW
+            ).apply { setSound(null, null) }
+        )
     }
 
     fun granted() = Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(app, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
     private fun open(link: String, code: Int): PendingIntent {
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(link), app, MainActivity::class.java)
-        return PendingIntent.getActivity(app, code, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        return PendingIntent.getActivity(
+            app,
+            code,
+            intent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
     }
 
     private fun action(op: String, chat: String, id: Int, channel: String, label: String, requestId: String = "", reply: Boolean = false, answer: String = ""): NotificationCompat.Action {
         val intent = Intent(op).setClass(app, NoticeReceiver::class.java)
-            .putExtra(EXTRA_ANSWER, answer).putExtra(EXTRA_CHAT, chat).putExtra(EXTRA_NOTICE_ID, id).putExtra(EXTRA_CHANNEL, channel).putExtra(EXTRA_REQUEST, requestId).putExtra(EXTRA_READONLY, AppState.readOnly)
+            .putExtra(
+                EXTRA_ANSWER,
+                answer
+            ).putExtra(
+                EXTRA_CHAT,
+                chat
+            ).putExtra(
+                EXTRA_NOTICE_ID,
+                id
+            ).putExtra(
+                EXTRA_CHANNEL,
+                channel
+            ).putExtra(EXTRA_REQUEST, requestId).putExtra(EXTRA_READONLY, AppState.readOnly)
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or if (reply) PendingIntent.FLAG_MUTABLE else PendingIntent.FLAG_IMMUTABLE
-        val builder = NotificationCompat.Action.Builder(0, label, PendingIntent.getBroadcast(app, (op + id + answer).hashCode(), intent, flags))
+        val builder = NotificationCompat.Action.Builder(
+            0,
+            label,
+            PendingIntent.getBroadcast(app, (op + id + answer).hashCode(), intent, flags)
+        )
         if (reply) builder.addRemoteInput(RemoteInput.Builder(KEY_REPLY).setLabel("Reply").build())
         return builder.build()
     }
@@ -81,7 +114,21 @@ class Notifier(private val app: Application) {
             builder.addAction(action(NoticeOp.ALLOW, n.chatId, id, n.kind.channel, "Allow", n.permissionId))
             builder.addAction(action(NoticeOp.DENY, n.chatId, id, n.kind.channel, "Deny", n.permissionId))
         }
-        if (n.options.size == 2) n.options.forEach { builder.addAction(action(NoticeOp.ANSWER, n.chatId, id, n.kind.channel, it.take(ANSWER_LABEL_MAX), n.questionId, answer = it)) }
+        if (n.options.size == 2) {
+            n.options.forEach {
+                builder.addAction(
+                    action(
+                        NoticeOp.ANSWER,
+                        n.chatId,
+                        id,
+                        n.kind.channel,
+                        it.take(ANSWER_LABEL_MAX),
+                        n.questionId,
+                        answer = it
+                    )
+                )
+            }
+        }
         if (replies) builder.addAction(action(NoticeOp.REPLY, n.chatId, id, n.kind.channel, "Reply", reply = true))
         manager.notify(id, builder.build())
     }
@@ -94,7 +141,15 @@ class Notifier(private val app: Application) {
             else -> {
                 if (!granted()) return
                 val text = if (result is ActionResult.Failed) result.text else READ_ONLY_SENT
-                manager.notify(id, NotificationCompat.Builder(app, channel).setSmallIcon(R.drawable.ic_notify).setContentTitle(text).setContentIntent(open(chatLink(chat), id)).setAutoCancel(true).build())
+                manager.notify(
+                    id,
+                    NotificationCompat.Builder(
+                        app,
+                        channel
+                    ).setSmallIcon(
+                        R.drawable.ic_notify
+                    ).setContentTitle(text).setContentIntent(open(chatLink(chat), id)).setAutoCancel(true).build()
+                )
             }
         }
     }
@@ -104,7 +159,12 @@ class Notifier(private val app: Application) {
     fun alarm(id: String, time: String, label: String, intent: Intent) {
         if (!granted()) return
         val id = (ALARM_ID + id).hashCode()
-        val tap = PendingIntent.getActivity(app, id, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val tap = PendingIntent.getActivity(
+            app,
+            id,
+            intent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
         val builder = NotificationCompat.Builder(app, NoticeKind.Approval.channel)
             .setSmallIcon(R.drawable.ic_notify)
             .setContentTitle("Set alarm $time")
@@ -115,7 +175,13 @@ class Notifier(private val app: Application) {
         manager.notify(id, builder.build())
     }
 
-    fun clearChats() = manager.activeNotifications.filter { it.id != WAITING_ID && !(it.notification.channelId == RUNNING_CHANNEL && it.isOngoing) }.forEach { manager.cancel(it.id) }
+    fun clearChats() = manager.activeNotifications.filter {
+        it.id != WAITING_ID && !(it.notification.channelId == RUNNING_CHANNEL && it.isOngoing)
+    }.forEach {
+        manager.cancel(
+            it.id
+        )
+    }
 
     private fun runningId(chat: String) = (RUNNING_CHANNEL + chat).hashCode()
 
@@ -125,7 +191,13 @@ class Notifier(private val app: Application) {
     fun running(notes: List<RunningNote>) {
         val active = if (granted()) notes else emptyList()
         val keep = active.map { runningId(it.chatId) }.toSet()
-        manager.activeNotifications.filter { it.notification.channelId == RUNNING_CHANNEL && it.isOngoing && it.id !in keep }.forEach { manager.cancel(it.id) }
+        manager.activeNotifications.filter {
+            it.notification.channelId == RUNNING_CHANNEL && it.isOngoing && it.id !in keep
+        }.forEach {
+            manager.cancel(
+                it.id
+            )
+        }
         active.forEach { n ->
             val id = runningId(n.chatId)
             val builder = NotificationCompat.Builder(app, RUNNING_CHANNEL)
@@ -144,8 +216,12 @@ class Notifier(private val app: Application) {
                 val reply = id + 1
                 when {
                     n.permissionId.isNotEmpty() -> {
-                        builder.addAction(action(NoticeOp.ALLOW, n.chatId, reply, RUNNING_CHANNEL, "Allow", n.permissionId))
-                        builder.addAction(action(NoticeOp.DENY, n.chatId, reply, RUNNING_CHANNEL, "Deny", n.permissionId))
+                        builder.addAction(
+                            action(NoticeOp.ALLOW, n.chatId, reply, RUNNING_CHANNEL, "Allow", n.permissionId)
+                        )
+                        builder.addAction(
+                            action(NoticeOp.DENY, n.chatId, reply, RUNNING_CHANNEL, "Deny", n.permissionId)
+                        )
                     }
                     n.pending == 0 -> builder.addAction(action(NoticeOp.STOP, n.chatId, reply, RUNNING_CHANNEL, "Stop"))
                 }
@@ -157,8 +233,18 @@ class Notifier(private val app: Application) {
     // One ongoing, silent list of the chats that wait for you; the launcher shows its count on the app icon.
     @android.annotation.SuppressLint("MissingPermission")
     fun waiting(snap: WaitingSnapshot, badge: Int = snap.total) {
-        if (badge == 0 || !granted()) { manager.cancel(WAITING_ID); return }
-        val text = if (snap.total > 0) "${plural(snap.total, "chat")} waiting" else "${plural(badge, "item")} in Needs you"
+        if (badge == 0 || !granted()) {
+            manager.cancel(WAITING_ID)
+            return
+        }
+        val text = if (snap.total > 0) {
+            "${plural(
+                snap.total,
+                "chat"
+            )} waiting"
+        } else {
+            "${plural(badge, "item")} in Needs you"
+        }
         val style = NotificationCompat.InboxStyle().setBigContentTitle("Needs you").setSummaryText(text)
         snap.lines.forEach { style.addLine(it.text()) }
         val built = NotificationCompat.Builder(app, WAITING_CHANNEL)

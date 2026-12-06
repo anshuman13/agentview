@@ -12,8 +12,31 @@ import org.junit.Test
 class TaskLinesTest {
     private val none = Work(0, 0, 0, 0, 0, 0.0)
     private val steps = listOf(StatusStep("a", "Read", true), StatusStep("b", "Write", false))
-    private fun fold(work: Work = none, steps: List<StatusStep> = emptyList(), claims: List<Claim> = emptyList()) = FoldRow.Fold("f", emptyList(), work, true, steps, claims = claims)
-    private fun fact(id: String, vararg f: Pair<String, String>, deleted: Boolean = false) = Row("facts", id, WORK, deleted = deleted, f = f.associate { it.first to JsonPrimitive(it.second) })
+    private fun fold(
+        work: Work = none,
+        steps: List<StatusStep> = emptyList(),
+        claims: List<Claim> = emptyList()
+    ) = FoldRow.Fold(
+        "f",
+        emptyList(),
+        work,
+        true,
+        steps,
+        claims = claims
+    )
+    private fun fact(
+        id: String,
+        vararg f: Pair<String, String>,
+        deleted: Boolean = false
+    ) = Row(
+        "facts",
+        id,
+        WORK,
+        deleted = deleted,
+        f = f.associate {
+            it.first to JsonPrimitive(it.second)
+        }
+    )
 
     @Test fun finishedTurnsShowOnlyDoneStepsAndCountThem() {
         assertEquals(steps, shownSteps(fold(steps = steps), true))

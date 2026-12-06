@@ -3,12 +3,26 @@ package no.pradhan.agentview.nativeapp.codex
 import java.time.Instant
 
 // web/src/codex/data/when.ts: the date, time and relative span written inside a task's text.
-private val DATE_RE = Regex("\\b(today|tomorrow|tmrw|next week|end of (?:the )?week|eow|(?:on )?next (?:mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)(?:day|sday|nesday|rsday|urday)?|(?:on )?(?:mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)(?:day|sday|nesday|rsday|urday)?)\\b", RegexOption.IGNORE_CASE)
-private val PART_RE = Regex("\\b(?:this |in the )?(morning|noon|lunch|afternoon|evening|tonight)\\b", RegexOption.IGNORE_CASE)
-private val TIME_RE = Regex("\\b(?:at |kl\\.? )?(\\d{1,2})(?:[:.](\\d{2}))?\\s?(am|pm)?\\b(?!\\s*(?:min|hour|hr|h\\b|day|week|%))", RegexOption.IGNORE_CASE)
-private val REL_RE = Regex("\\b(?:in\\s+(an?|one|half an?|\\d+)\\s*(minutes?|mins?|m|hours?|hrs?|h|days?|weeks?)\\b(?:\\s+from now)?|(an?|one|\\d+)\\s*(minutes?|mins?|hours?|hrs?|days?|weeks?)\\s+(?:from now|later)\\b)", RegexOption.IGNORE_CASE)
+private val DATE_RE =
+    Regex(
+        "\\b(today|tomorrow|tmrw|next week|end of (?:the )?week|eow|(?:on )?next (?:mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)(?:day|sday|nesday|rsday|urday)?|(?:on )?(?:mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)(?:day|sday|nesday|rsday|urday)?)\\b",
+        RegexOption.IGNORE_CASE
+    )
+private val PART_RE =
+    Regex("\\b(?:this |in the )?(morning|noon|lunch|afternoon|evening|tonight)\\b", RegexOption.IGNORE_CASE)
+private val TIME_RE =
+    Regex(
+        "\\b(?:at |kl\\.? )?(\\d{1,2})(?:[:.](\\d{2}))?\\s?(am|pm)?\\b(?!\\s*(?:min|hour|hr|h\\b|day|week|%))",
+        RegexOption.IGNORE_CASE
+    )
+private val REL_RE =
+    Regex(
+        "\\b(?:in\\s+(an?|one|half an?|\\d+)\\s*(minutes?|mins?|m|hours?|hrs?|h|days?|weeks?)\\b(?:\\s+from now)?|(an?|one|\\d+)\\s*(minutes?|mins?|hours?|hrs?|days?|weeks?)\\s+(?:from now|later)\\b)",
+        RegexOption.IGNORE_CASE
+    )
 private val AT_RE = Regex("^(at|kl)", RegexOption.IGNORE_CASE)
-private val PARTS = mapOf("morning" to 9, "noon" to 12, "lunch" to 12, "afternoon" to 14, "evening" to 19, "tonight" to 19)
+private val PARTS =
+    mapOf("morning" to 9, "noon" to 12, "lunch" to 12, "afternoon" to 14, "evening" to 19, "tonight" to 19)
 
 class When(val at: Long?, val spans: List<IntRange>)
 
@@ -28,7 +42,11 @@ private fun today(now: Long) = Instant.ofEpochMilli(now).atZone(codexZone).toLoc
 private fun dow(now: Long) = today(now).dayOfWeek.value % 7
 private fun nz7(n: Int) = if (n == 0) 7 else n
 
-private fun at(now: Long, days: Int, hour: Int, minute: Int = 0) = atHour(today(now).plusDays(days.toLong()), hour, minute)
+private fun at(now: Long, days: Int, hour: Int, minute: Int = 0) = atHour(
+    today(now).plusDays(days.toLong()),
+    hour,
+    minute
+)
 
 private fun roundUp(ms: Long) = (ms + 59_999) / 60_000 * 60_000
 private fun explicit(t: MatchResult) = t.groups[2] != null || t.groups[3] != null || AT_RE.containsMatchIn(t.value)
@@ -44,7 +62,13 @@ private fun timeAfterDays(text: String, end: Int): MatchResult? {
 private fun parseRelative(text: String, r: MatchResult, now: Long): When? {
     val n = r.groups[1]?.value ?: r.groupValues[3]
     val unit = (r.groups[2]?.value ?: r.groupValues[4]).lowercase()
-    val amount = if (n.startsWith("half", true)) 0.5 else if (Regex("^(an?|one)$", RegexOption.IGNORE_CASE).matches(n)) 1.0 else n.toDouble()
+    val amount = if (n.startsWith(
+            "half",
+            true
+        )
+    ) {
+        0.5
+    } else if (Regex("^(an?|one)$", RegexOption.IGNORE_CASE).matches(n)) 1.0 else n.toDouble()
     val key = if (unit == "m" || unit.startsWith("min")) 'm' else unit[0]
     val spans = mutableListOf(span(r))
     val perDay = if (key == 'd') 1 else if (key == 'w') 7 else 0
@@ -133,7 +157,9 @@ fun parseWhen(text: String, now: Long): When? {
 
 fun stripWhen(text: String, w: When?): String {
     var out = text
-    for (s in (w?.spans ?: emptyList()).sortedByDescending { it.first }) out = out.substring(0, s.first) + out.substring(s.last + 1)
+    for (s in (w?.spans ?: emptyList()).sortedByDescending {
+        it.first
+    }) out = out.substring(0, s.first) + out.substring(s.last + 1)
     return out
         .replace(Regex("^\\s*(?:add a task to|add a task|remind me to|reminder to)\\s+", RegexOption.IGNORE_CASE), "")
         .replace(Regex("[\\s,]*(?:and )?(?:set|add) a reminder\\s*$", RegexOption.IGNORE_CASE), "")

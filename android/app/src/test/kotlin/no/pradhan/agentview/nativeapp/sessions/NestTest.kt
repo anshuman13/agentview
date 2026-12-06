@@ -4,7 +4,11 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class NestTest {
-    private fun chat(id: String, nestedIn: String? = null, last: Long = 0) = SavedSession(id, "Chat $id", "/r/$id", lastModified = last, nestedIn = nestedIn)
+    private fun chat(
+        id: String,
+        nestedIn: String? = null,
+        last: Long = 0
+    ) = SavedSession(id, "Chat $id", "/r/$id", lastModified = last, nestedIn = nestedIn)
 
     @Test fun findsLoops() {
         assertEquals(true, nestLoops(mapOf("b" to "a"), "a", "b"))

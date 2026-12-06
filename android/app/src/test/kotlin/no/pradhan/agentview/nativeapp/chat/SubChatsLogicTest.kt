@@ -14,7 +14,10 @@ import org.junit.Test
 class SubChatsLogicTest {
     private val spec = ".claude/specs/x.md"
     private val md = "Goal: x\n\n## Requirements\n\n- [ ] not a task\n\n## Tasks\n\n- [x] Add the store\n- [~] Wire it up (blocked)\n- [ ] Write docs\n\n## After\n- [ ] no"
-    private fun brief(n: Int, of: Int) = "Build run, task $n of $of. Read $spec and .claude/specs/x.notes.md if it exists, then do only the first unchecked task."
+    private fun brief(
+        n: Int,
+        of: Int
+    ) = "Build run, task $n of $of. Read $spec and .claude/specs/x.notes.md if it exists, then do only the first unchecked task."
 
     @Test fun titleReadsTheBuildBrief() {
         assertEquals(Brief(2, 3, spec), parseBrief(brief(2, 3)))
@@ -34,8 +37,18 @@ class SubChatsLogicTest {
     }
 
     @Test fun rowJoinsTitleRoundAndCommit() {
-        val sub = SubChat("s1", brief(1, 3), 1, Round(1, 2, "done", "added the store"), SubChatCommit("a1b2c3d4e5f6", "Add the store"))
-        assertEquals(listOf("Task 1 of 3: Add the store", "done: added the store", "a1b2c3d Add the store"), subChatRow(sub, specTasks(md)))
+        val sub =
+            SubChat(
+                "s1",
+                brief(1, 3),
+                1,
+                Round(1, 2, "done", "added the store"),
+                SubChatCommit("a1b2c3d4e5f6", "Add the store")
+            )
+        assertEquals(
+            listOf("Task 1 of 3: Add the store", "done: added the store", "a1b2c3d Add the store"),
+            subChatRow(sub, specTasks(md))
+        )
         assertEquals(listOf("hi"), subChatRow(SubChat("s2", "hi", 1)))
         assertEquals(spec, chainSpec(listOf(SubChat("r", "/build x"), sub)))
         assertNull(chainSpec(listOf(SubChat("r", "hi"))))
@@ -50,7 +63,8 @@ class SubChatsLogicTest {
 
     // web chat/transcript/window.test.ts hitBeforeLoaded
     @Test fun hitBeforeLoadedComparesTheFirstEventTime() {
-        val events = listOf(ChatEvent("u1", "user", "phone install", at = 100), ChatEvent("a1", "assistant", "done", at = 110))
+        val events =
+            listOf(ChatEvent("u1", "user", "phone install", at = 100), ChatEvent("a1", "assistant", "done", at = 110))
         assertTrue(hitBeforeLoaded(events, "phone", 50))
         assertFalse(hitBeforeLoaded(events, "phone", 100))
         assertTrue(hitBeforeLoaded(emptyList(), "phone", 100))

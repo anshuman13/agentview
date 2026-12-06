@@ -1,19 +1,29 @@
 package no.pradhan.agentview.nativeapp.finance
 
+import kotlinx.serialization.Serializable
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import kotlinx.serialization.Serializable
 
 // shared/finance/world.ts: the view logic of the Markets page, tested on shared/fixtures/world.json.
 @Serializable
 data class ChangeQuote(val last: Double? = null, val dayPct: Double? = null, val day: String? = null)
 
 @Serializable
-data class Changes(val day: Double? = null, val m1: Double? = null, val ytd: Double? = null, val y1: Double? = null, val y5: Double? = null, val y10: Double? = null)
+data class Changes(
+    val day: Double? = null,
+    val m1: Double? = null,
+    val ytd: Double? = null,
+    val y1: Double? = null,
+    val y5: Double? = null,
+    val y10: Double? = null
+)
 
 private fun plusDays(day: String, n: Long) = LocalDate.parse(day).plusDays(n).toString()
-private fun pct(last: Double, ref: Double?) = if (ref == null || ref == 0.0) null else Math.round((last - ref) / ref * 10000) / 100.0
+private fun pct(
+    last: Double,
+    ref: Double?
+) = if (ref == null || ref == 0.0) null else Math.round((last - ref) / ref * 10000) / 100.0
 
 // Day, 1M, YTD, 1Y, 5Y and 10Y change in percent, counted back from the newest price day; null before the first stored day.
 fun changes(bars: List<Bar>, quote: ChangeQuote?, today: String): Changes {
@@ -48,19 +58,49 @@ fun weeklyPoints(bars: List<Bar>): List<Bar> {
 
 @Serializable
 data class WorldRow(
-    val key: String, val name: String = "", val symbol: String = "", val kind: String = "", val country: String = "", val currency: String = "",
-    val status: String = "pending", val reason: String? = null, val via: String? = null, val label: String? = null,
-    val last: Double? = null, val dayAbs: Double? = null, val changes: Changes = Changes(), val day: String? = null, val stale: Boolean = false,
-    val at: Long? = null, val spark: Sparkline = Sparkline(emptyList(), null), val cap: Double? = null,
+    val key: String,
+    val name: String = "",
+    val symbol: String = "",
+    val kind: String = "",
+    val country: String = "",
+    val currency: String = "",
+    val status: String = "pending",
+    val reason: String? = null,
+    val via: String? = null,
+    val label: String? = null,
+    val last: Double? = null,
+    val dayAbs: Double? = null,
+    val changes: Changes = Changes(),
+    val day: String? = null,
+    val stale: Boolean = false,
+    val at: Long? = null,
+    val spark: Sparkline = Sparkline(emptyList(), null),
+    val cap: Double? = null,
 )
 
 @Serializable
-data class WorldSection(val rows: List<WorldRow> = emptyList(), val asOf: Long? = null, val error: String? = null, val name: String? = null, val sharesAsOf: String? = null, val notSized: Int = 0)
+data class WorldSection(
+    val rows: List<WorldRow> = emptyList(),
+    val asOf: Long? = null,
+    val error: String? = null,
+    val name: String? = null,
+    val sharesAsOf: String? = null,
+    val notSized: Int = 0
+)
 
 @Serializable
-data class WorldView(val macro: WorldSection = WorldSection(), val regions: List<WorldSection> = emptyList(), val companies: WorldSection = WorldSection(), val sectors: WorldSection = WorldSection(), val syncing: Boolean = false)
+data class WorldView(
+    val macro: WorldSection = WorldSection(),
+    val regions: List<WorldSection> = emptyList(),
+    val companies: WorldSection = WorldSection(),
+    val sectors: WorldSection = WorldSection(),
+    val syncing: Boolean = false
+)
 
-fun parseWorld(body: String): WorldView = no.pradhan.agentview.nativeapp.net.protocolJson.decodeFromString(WorldView.serializer(), body)
+fun parseWorld(body: String): WorldView = no.pradhan.agentview.nativeapp.net.protocolJson.decodeFromString(
+    WorldView.serializer(),
+    body
+)
 
 data class WorldMeta(val secType: String, val kind: String, val region: String, val scale: Double)
 
@@ -92,7 +132,8 @@ val WORLD_META: Map<String, WorldMeta> = listOf(
     "XLRE|STK|etf|americas|1", "XLC|STK|etf|americas|1",
 ).associate { line -> line.split("|").let { it[0] to WorldMeta(it[1], it[2], it[3], it[4].toDouble()) } }
 
-private val REGION_ZONES = mapOf("asia" to "Asia/Kolkata", "europe" to "Europe/Berlin", "americas" to "America/New_York")
+private val REGION_ZONES =
+    mapOf("asia" to "Asia/Kolkata", "europe" to "Europe/Berlin", "americas" to "America/New_York")
 private fun dayIn(at: Long, zone: String) = Instant.ofEpochMilli(at).atZone(ZoneId.of(zone)).toLocalDate().toString()
 private fun r6(n: Double) = Math.round(n * 1e6) / 1e6
 
@@ -104,15 +145,34 @@ fun detailPage(key: String, watchlist: List<String>): String? {
 }
 
 @Serializable
-data class WorldQuote(val last: Double? = null, val change: Double? = null, val priorClose: Double? = null, val at: Long = 0)
+data class WorldQuote(
+    val last: Double? = null,
+    val change: Double? = null,
+    val priorClose: Double? = null,
+    val at: Long = 0
+)
 
 @Serializable
-data class InstrumentInput(val key: String, val row: WorldRow? = null, val quote: WorldQuote? = null, val bars: List<Bar> = emptyList(), val historyFrom: String? = null)
+data class InstrumentInput(
+    val key: String,
+    val row: WorldRow? = null,
+    val quote: WorldQuote? = null,
+    val bars: List<Bar> = emptyList(),
+    val historyFrom: String? = null
+)
 
 @Serializable
 data class InstrumentNumbers(
-    val last: Double?, val at: Long?, val dayAbs: Double?, val changes: Changes, val bars: List<Bar>,
-    val high52: Double?, val low52: Double?, val fromHighPct: Double?, val fromLowPct: Double?, val historyFrom: String?,
+    val last: Double?,
+    val at: Long?,
+    val dayAbs: Double?,
+    val changes: Changes,
+    val bars: List<Bar>,
+    val high52: Double?,
+    val low52: Double?,
+    val fromHighPct: Double?,
+    val fromLowPct: Double?,
+    val historyFrom: String?,
 )
 
 // The instrument page's numbers: closes in display units (TNX as a yield), day to 10Y change, the 52-week range from the
@@ -127,13 +187,27 @@ fun instrumentNumbers(p: InstrumentInput, now: Long): InstrumentNumbers {
     val last = if (p.row != null) p.row.last else q?.last?.let { r6(it * scale) }
     val dayAbs = if (p.row != null) p.row.dayAbs else q?.change?.let { r6(it * scale) }
     val prior = q?.priorClose ?: if (q?.last != null && q.change != null) q.last - q.change else null
-    val ch = if (p.row?.status == "ok") p.row.changes else changes(bars, q?.let {
-        ChangeQuote(last, if (it.change != null && prior != null && prior != 0.0) Math.round(it.change / prior * 10000) / 100.0 else null, dayIn(it.at, zone))
-    }, today)
+    val ch = if (p.row?.status == "ok") {
+        p.row.changes
+    } else {
+        changes(
+            bars,
+            q?.let {
+                ChangeQuote(
+                    last,
+                    if (it.change != null && prior != null && prior != 0.0) Math.round(it.change / prior * 10000) / 100.0 else null,
+                    dayIn(it.at, zone)
+                )
+            },
+            today
+        )
+    }
     val year = bars.filter { it.day > plusDays(today, -365) }.map { it.close } + listOfNotNull(last)
     val high52 = year.maxOrNull()
     val low52 = year.minOrNull()
-    fun from(ref: Double?) = if (last != null && ref != null && ref != 0.0) Math.round((last - ref) / ref * 10000) / 100.0 else null
+    fun from(
+        ref: Double?
+    ) = if (last != null && ref != null && ref != 0.0) Math.round((last - ref) / ref * 10000) / 100.0 else null
     return InstrumentNumbers(
         last, p.row?.at ?: q?.at, dayAbs, ch, bars, high52, low52, from(high52), from(low52),
         p.historyFrom?.takeIf { it > plusDays(today, -3652) },
@@ -152,8 +226,12 @@ data class Movers(val gainers: List<WorldRow>, val losers: List<WorldRow>)
 
 // Top gainers and losers by day % among the biggest companies plus watchlist stocks, from each listing's latest session.
 fun movers(view: WorldView, n: Int, watchlist: List<WorldRow> = emptyList()): Movers {
-    val rows = (view.companies.rows + watchlist).filter { it.kind == "stock" && it.status == "ok" && !it.stale && it.changes.day != null }.distinctBy { it.key }
-    fun by(sign: Int) = rows.filter { sign * it.changes.day!! > 0 }.sortedByDescending { sign * it.changes.day!! }.take(n)
+    val rows = (view.companies.rows + watchlist).filter {
+        it.kind == "stock" && it.status == "ok" && !it.stale && it.changes.day != null
+    }.distinctBy { it.key }
+    fun by(
+        sign: Int
+    ) = rows.filter { sign * it.changes.day!! > 0 }.sortedByDescending { sign * it.changes.day!! }.take(n)
     return Movers(by(1), by(-1))
 }
 
@@ -173,7 +251,14 @@ data class SectorBar(val key: String, val symbol: String, val name: String, val 
 
 // The sector ETFs as signed bars for one range (day, m1 or ytd), biggest gain first, entries without a number last.
 fun sectorRows(view: WorldView, range: String): List<SectorBar> = view.sectors.rows.filter { it.status == "ok" }.map {
-    SectorBar(it.key, it.symbol, it.name, when (range) { "m1" -> it.changes.m1; "ytd" -> it.changes.ytd; else -> it.changes.day })
+    SectorBar(
+        it.key,
+        it.symbol,
+        it.name,
+        when (range) { "m1" -> it.changes.m1
+            "ytd" -> it.changes.ytd
+            else -> it.changes.day }
+    )
 }.sortedWith(compareBy<SectorBar> { it.value == null }.thenByDescending { it.value ?: 0.0 })
 
 @Serializable
@@ -196,7 +281,11 @@ fun treemap(tiles: List<Tile>, width: Double, height: Double): List<Rect> {
     if (total == 0.0 || width <= 0 || height <= 0) return emptyList()
     val areas = items.map { it.value * width * height / total }
     val out = mutableListOf<Rect>()
-    var x = 0.0; var y = 0.0; var w = width; var h = height; var i = 0
+    var x = 0.0
+    var y = 0.0
+    var w = width
+    var h = height
+    var i = 0
     while (i < items.size) {
         val side = minOf(w, h)
         val row = mutableListOf(areas[i])
@@ -208,10 +297,28 @@ fun treemap(tiles: List<Tile>, width: Double, height: Double): List<Rect> {
         row.forEachIndexed { k, area ->
             val len = area / thick
             val key = items[i + k].key
-            out.add(if (across) Rect(key, r2(x), r2(at), r2(thick), r2(len)) else Rect(key, r2(at), r2(y), r2(len), r2(thick)))
+            out.add(
+                if (across) {
+                    Rect(
+                        key,
+                        r2(x),
+                        r2(at),
+                        r2(thick),
+                        r2(len)
+                    )
+                } else {
+                    Rect(key, r2(at), r2(y), r2(len), r2(thick))
+                }
+            )
             at += len
         }
-        if (across) { x += thick; w -= thick } else { y += thick; h -= thick }
+        if (across) {
+            x += thick
+            w -= thick
+        } else {
+            y += thick
+            h -= thick
+        }
         i = j
     }
     return out
@@ -225,13 +332,19 @@ fun portfolioShown(pref: String?): Boolean = pref == "shown"
 fun marketsAsk(view: WorldView?): String {
     val lines = MARKETS_ASK.toMutableList()
     if (view == null) return lines.joinToString("\n")
-    val sections = listOf("Macro" to view.macro) + view.regions.map { "Indexes ${it.name}" to it } + listOf("Biggest companies" to view.companies, "US sectors" to view.sectors)
+    val sections = listOf("Macro" to view.macro) + view.regions.map {
+        "Indexes ${it.name}" to it
+    } + listOf("Biggest companies" to view.companies, "US sectors" to view.sectors)
     for ((title, s) in sections) {
         val rows = s.rows.filter { it.status == "ok" && it.last != null }
         if (rows.isEmpty()) continue
         lines += listOf("", "$title:")
         rows.forEach { r ->
-            lines += "- ${r.name}: ${fix2(r.last!!)}" + (r.changes.day?.let { ", day ${signed(it)}%" } ?: "") + (r.changes.ytd?.let { ", YTD ${signed(it)}%" } ?: "")
+            lines += "- ${r.name}: ${fix2(r.last!!)}" + (
+                r.changes.day?.let {
+                    ", day ${signed(it)}%"
+                } ?: ""
+                ) + (r.changes.ytd?.let { ", YTD ${signed(it)}%" } ?: "")
         }
     }
     return lines.joinToString("\n")

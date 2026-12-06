@@ -28,16 +28,31 @@ class DataScreenshotTest {
         rule.setContent {
             AgentViewTheme(theme) {
                 Stack(Modifier.fillMaxSize().background(av.bg).padding(vertical = Tokens.listPad), gap = Gap.S8) {
-                    Tabs(listOf(TabItem("open", "Open"), TabItem("done", "Done"), TabItem("snoozed", "Snoozed")), "open", {})
+                    Tabs(
+                        listOf(TabItem("open", "Open"), TabItem("done", "Done"), TabItem("snoozed", "Snoozed")),
+                        "open",
+                        {}
+                    )
                     Stack(Modifier.padding(horizontal = Tokens.listPad), gap = Gap.S8) {
                         Table(
-                            listOf(TableColumn("Month", 2f), TableColumn("Rent", align = ColumnAlign.End), TableColumn("Food", align = ColumnAlign.End)),
+                            listOf(
+                                TableColumn("Month", 2f),
+                                TableColumn("Rent", align = ColumnAlign.End),
+                                TableColumn("Food", align = ColumnAlign.End)
+                            ),
                             listOf(listOf("October", "14 500", "5 210"), listOf("November", "14 500", "4 980")),
                         )
-                        Inline(gap = Gap.S4) { for (s in AvatarSize.entries) Avatar("Kari Nordmann", s); Avatar("Ola Hansen"); Avatar("Ingrid Berg") }
+                        Inline(gap = Gap.S4) {
+                            for (s in AvatarSize.entries) Avatar("Kari Nordmann", s)
+                            Avatar("Ola Hansen")
+                            Avatar("Ingrid Berg")
+                        }
                         Progress(0.75f)
                         Progress(1f, small = true, tone = ProgressTone.Ok)
-                        Inline(gap = Gap.S4) { Spinner(); Spinner(small = true) }
+                        Inline(gap = Gap.S4) {
+                            Spinner()
+                            Spinner(small = true)
+                        }
                     }
                 }
             }

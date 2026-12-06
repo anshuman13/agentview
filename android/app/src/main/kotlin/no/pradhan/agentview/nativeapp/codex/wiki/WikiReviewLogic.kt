@@ -9,11 +9,15 @@ import no.pradhan.agentview.nativeapp.ui.plural
 // web/src/codex/data/wiki/wiki.ts approveChanges and rejectChanges and wiki/ReviewList.tsx: deciding proposed claims.
 class Change(val row: Row, val patch: Map<String, Any?>, val undo: Map<String, Any?>)
 
-private fun pageOf(pages: List<Row>, fact: Row) = pages.firstOrNull { it.id == fact.str("page_id") && it.profile == fact.profile }
+private fun pageOf(pages: List<Row>, fact: Row) = pages.firstOrNull {
+    it.id == fact.str("page_id") && it.profile == fact.profile
+}
 
 // shared/wiki/claimActions.ts replaceTarget, checked by shared/fixtures/replace-target.json: the current claim at the end of id's superseded_by chain.
 fun replaceTarget(facts: List<Row>, id: String, profile: String): Row? {
-    fun alive(at: String) = facts.firstOrNull { it.id == at && it.profile == profile }?.takeIf { !it.deleted && (it.str("state") ?: "live") == "live" }
+    fun alive(at: String) = facts.firstOrNull {
+        it.id == at && it.profile == profile
+    }?.takeIf { !it.deleted && (it.str("state") ?: "live") == "live" }
     val seen = HashSet<String>()
     var f = alive(id)
     while (f != null && seen.add(f.id)) {
@@ -22,14 +26,32 @@ fun replaceTarget(facts: List<Row>, id: String, profile: String): Row? {
     return null
 }
 
-fun replacedClaim(fact: Row, facts: List<Row>, replaces: String? = fact.str("replaces")) = replaces?.let { replaceTarget(facts, it, fact.profile) }
+fun replacedClaim(
+    fact: Row,
+    facts: List<Row>,
+    replaces: String? = fact.str(
+        "replaces"
+    )
+) = replaces?.let { replaceTarget(facts, it, fact.profile) }
 
 // A decided claim records when and, for a rejection, why; Undo clears both.
 private val UNDECIDED = mapOf("state" to "proposed", "decided_at" to null, "reject_reason" to null)
-private fun decided(state: String, at: Long, reason: String? = null) = mapOf("state" to state, "decided_at" to at, "reject_reason" to reason)
+private fun decided(state: String, at: Long, reason: String? = null) = mapOf(
+    "state" to state,
+    "decided_at" to at,
+    "reject_reason" to reason
+)
 
 // Approving sets the claim live, its proposed page live, and supersedes the claim it replaces.
-fun approveChanges(fact: Row, pages: List<Row>, facts: List<Row>, replaces: String? = fact.str("replaces"), at: Long = System.currentTimeMillis()): List<Change> {
+fun approveChanges(
+    fact: Row,
+    pages: List<Row>,
+    facts: List<Row>,
+    replaces: String? = fact.str(
+        "replaces"
+    ),
+    at: Long = System.currentTimeMillis()
+): List<Change> {
     val page = pageOf(pages, fact)?.takeIf { it.str("state") == "proposed" }
     val old = replacedClaim(fact, facts, replaces)
     return listOfNotNull(
@@ -47,18 +69,30 @@ fun approveAllChanges(list: List<Row>, pages: List<Row>, facts: List<Row>, at: L
     var now = facts
     return list.flatMap { fact ->
         val changes = approveChanges(fact, pages, now, at = at)
-        now = now.map { r -> changes.firstOrNull { it.row.table == "facts" && it.row.key == r.key }?.let { c -> r.copy(f = r.f + c.patch.mapValues { toJson(it.value) }) } ?: r }
+        now = now.map { r ->
+            changes.firstOrNull {
+                it.row.table == "facts" && it.row.key == r.key
+            }?.let { c -> r.copy(f = r.f + c.patch.mapValues { toJson(it.value) }) } ?: r
+        }
         changes.filter { it.row.table != "pages" || seen.add(it.row.key) }
     }
 }
 
 // Rejecting sets the claims rejected with the reason, and every proposed page whose proposals are all in the list.
-fun rejectChanges(list: List<Row>, pages: List<Row>, facts: List<Row>, reason: String? = null, at: Long = System.currentTimeMillis()): List<Change> {
+fun rejectChanges(
+    list: List<Row>,
+    pages: List<Row>,
+    facts: List<Row>,
+    reason: String? = null,
+    at: Long = System.currentTimeMillis()
+): List<Change> {
     val keys = list.map { it.key }.toSet()
     val left = proposals(facts).filter { it.key !in keys }.map { "${it.profile}:${it.str("page_id")}" }.toSet()
     val hit = list.map { "${it.profile}:${it.str("page_id")}" }.toSet()
     val gone = pages.filter { !it.deleted && it.str("state") == "proposed" && it.key in hit && it.key !in left }
-    return list.map { Change(it, decided("rejected", at, reason), UNDECIDED) } + gone.map { Change(it, mapOf("state" to "rejected"), mapOf("state" to "proposed")) }
+    return list.map {
+        Change(it, decided("rejected", at, reason), UNDECIDED)
+    } + gone.map { Change(it, mapOf("state" to "rejected"), mapOf("state" to "proposed")) }
 }
 
 private val CHAT_ADDED_BY = Regex("^(?:claude|openrouter|codex):(.+)$")
@@ -68,7 +102,12 @@ fun chatOf(f: Row): String? = f.str("added_by")?.let { CHAT_ADDED_BY.find(it)?.g
 
 data class ProposalSource(val key: String, val label: String)
 
-private val NAMED_SOURCES = mapOf("corrections" to "Draft edits", "voice" to "Your voice", "people" to "People", "you" to "You")
+private val NAMED_SOURCES = mapOf(
+    "corrections" to "Draft edits",
+    "voice" to "Your voice",
+    "people" to "People",
+    "you" to "You"
+)
 
 // Where a proposed claim came from, checked by shared/fixtures/proposal-source.json; shared/build/proposalSource.ts says the same.
 fun proposalSource(id: String, addedBy: String?): ProposalSource? {
@@ -101,19 +140,34 @@ fun reviewList(pages: List<Row>, facts: List<Row>, filter: String): ReviewList {
     fun isNew(f: Row) = pageOf(f)?.str("state") == "proposed"
     val bySource = LinkedHashMap<String, Int>()
     for (f in list) sourceKey(f)?.let { bySource[it] = (bySource[it] ?: 0) + 1 }
-    val chips = (listOf(ReviewFilter("all", "All", list.size)) + bySource.map { (key, n) -> ReviewFilter(key, key.removePrefix("source:"), n) } +
-        ReviewFilter("memory", "Memory", list.count(::isMemory)) + ReviewFilter("new", "New pages", list.count(::isNew)))
+    val chips = (
+        listOf(ReviewFilter("all", "All", list.size)) + bySource.map { (key, n) -> ReviewFilter(key, key.removePrefix("source:"), n) } +
+            ReviewFilter("memory", "Memory", list.count(::isMemory)) + ReviewFilter("new", "New pages", list.count(::isNew))
+        )
         .filter { it.key == "all" || it.count > 0 }
     val shown = if (chips.any { it.key == filter }) filter else "all"
     val sections = LinkedHashMap<String, Pair<Row?, MutableList<Row>>>()
     for (f in list) {
         val page = pageOf(f)
-        val keep = when (shown) { "all" -> true; "memory" -> isMemory(f); "new" -> isNew(f); else -> sourceKey(f) == shown }
+        val keep = when (shown) { "all" -> true
+            "memory" -> isMemory(
+                f
+            )
+            "new" -> isNew(f)
+            else -> sourceKey(f) == shown }
         if (keep) sections.getOrPut(page?.key ?: "memory") { page to ArrayList() }.second.add(f)
     }
-    return ReviewList(chips, shown, sections.map { (key, v) ->
-        ReviewSection(key, v.first?.let { p -> pageTitle(p) + if (p.str("state") == "proposed") " (new page)" else "" } ?: "Memory", v.second)
-    }.sortedBy { it.key == "memory" })
+    return ReviewList(
+        chips,
+        shown,
+        sections.map { (key, v) ->
+            ReviewSection(
+                key,
+                v.first?.let { p -> pageTitle(p) + if (p.str("state") == "proposed") " (new page)" else "" } ?: "Memory",
+                v.second
+            )
+        }.sortedBy { it.key == "memory" }
+    )
 }
 
 class ReviewOps(private val store: CodexStore, private val snack: (String, (() -> Unit)?) -> Unit) {
@@ -124,11 +178,29 @@ class ReviewOps(private val store: CodexStore, private val snack: (String, (() -
     }
 
     private fun noun(n: Int) = plural(n, "claim")
-    fun approve(list: List<Row>) { val s = store.state.value; run(approveAllChanges(list, s.pages, s.facts), "Approved ${noun(list.size)}") }
-    fun replace(fact: Row, old: Row) { val s = store.state.value; run(replaceChanges(fact, old, s.pages, s.facts), "Approved 1 claim, replacing the old one") }
+    fun approve(list: List<Row>) {
+        val s = store.state.value
+        run(
+            approveAllChanges(list, s.pages, s.facts),
+            "Approved ${noun(list.size)}"
+        )
+    }
+    fun replace(fact: Row, old: Row) {
+        val s = store.state.value
+        run(
+            replaceChanges(fact, old, s.pages, s.facts),
+            "Approved 1 claim, replacing the old one"
+        )
+    }
     fun edit(fact: Row, text: String) {
         val next = editedClaimText(fact.str("text"), text) ?: return
         run(listOf(Change(fact, mapOf("text" to next), mapOf("text" to fact.str("text")))), "Claim updated")
     }
-    fun reject(list: List<Row>, reason: String? = null) { val s = store.state.value; run(rejectChanges(list, s.pages, s.facts, reason), "Rejected ${noun(list.size)}") }
+    fun reject(list: List<Row>, reason: String? = null) {
+        val s = store.state.value
+        run(
+            rejectChanges(list, s.pages, s.facts, reason),
+            "Rejected ${noun(list.size)}"
+        )
+    }
 }

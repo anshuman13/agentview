@@ -6,12 +6,23 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class ExtrasLogicTest {
-    private fun chat(id: String, running: Boolean = false, pending: Int = 0, provider: String? = null) = LiveChat(id = id, title = "Fix tests", cwd = "/Users/me/agentview/", running = running, pending = pending, provider = provider)
+    private fun chat(id: String, running: Boolean = false, pending: Int = 0, provider: String? = null) = LiveChat(
+        id = id,
+        title = "Fix tests",
+        cwd = "/Users/me/agentview/",
+        running = running,
+        pending = pending,
+        provider = provider
+    )
 
     @Test fun runningNotesKeepRunningChatsAndTheirStart() {
-        val live = listOf(chat("a", running = true), chat("b"), chat("c", running = true, pending = 1).copy(status = "Idle"))
+        val live =
+            listOf(chat("a", running = true), chat("b"), chat("c", running = true, pending = 1).copy(status = "Idle"))
         val notes = runningNotes(live, mapOf("a" to 5L), 100L)
-        assertEquals(listOf(RunningNote("a", "Fix tests", "Working", 5L, 0), RunningNote("c", "Fix tests", "Working", 100L, 1)), notes)
+        assertEquals(
+            listOf(RunningNote("a", "Fix tests", "Working", 5L, 0), RunningNote("c", "Fix tests", "Working", 100L, 1)),
+            notes
+        )
     }
 
     @Test fun waitingBadgeCountsChatsWithNoNeedsRows() {
@@ -61,12 +72,29 @@ class ExtrasLogicTest {
 
     @Test fun mutedChatSkipsFinishedButNotApproval() {
         val muted = setOf("s1")
-        assertEquals(emptyList<Notice>(), notices(listOf(chat("a", running = true).copy(sessionId = "s1")), listOf(chat("a").copy(sessionId = "s1")), muted = muted))
-        assertEquals(NoticeKind.Approval, notices(listOf(chat("a").copy(sessionId = "s1")), listOf(chat("a", pending = 1).copy(sessionId = "s1")), muted = muted).single().kind)
+        assertEquals(
+            emptyList<Notice>(),
+            notices(
+                listOf(chat("a", running = true).copy(sessionId = "s1")),
+                listOf(chat("a").copy(sessionId = "s1")),
+                muted = muted
+            )
+        )
+        assertEquals(
+            NoticeKind.Approval,
+            notices(
+                listOf(chat("a").copy(sessionId = "s1")),
+                listOf(chat("a", pending = 1).copy(sessionId = "s1")),
+                muted = muted
+            ).single().kind
+        )
     }
 
     @Test fun approvalWinsOverFinished() {
-        assertEquals(NoticeKind.Approval, notices(listOf(chat("a", running = true)), listOf(chat("a", pending = 1))).single().kind)
+        assertEquals(
+            NoticeKind.Approval,
+            notices(listOf(chat("a", running = true)), listOf(chat("a", pending = 1))).single().kind
+        )
     }
 
     @Test fun newChatsAndUnchangedChatsAreSilent() {
@@ -78,7 +106,6 @@ class ExtrasLogicTest {
     @Test fun chatLinkRoundTrips() {
         assertEquals("a b/1", parseDeepLink(chatLink("a b/1"))?.chat)
     }
-
 
     @Test fun sketchesLinkCarriesTheSlugAndBuildsPageIsIgnored() {
         assertEquals("login.html", parseDeepLink("agentview://open?page=sketches&slug=login.html")?.slug)
@@ -98,7 +125,10 @@ class ExtrasLogicTest {
     }
 
     @Test fun subjectIsTheTitleAndTextTheBody() {
-        assertEquals(ShareTask("Great post", "Read this\n", "https://a.dev/x").copy(body = "Read this"), shareTask("Great post", "Read this https://a.dev/x"))
+        assertEquals(
+            ShareTask("Great post", "Read this\n", "https://a.dev/x").copy(body = "Read this"),
+            shareTask("Great post", "Read this https://a.dev/x")
+        )
     }
 
     @Test fun firstLineIsTheTitleWithoutSubject() {

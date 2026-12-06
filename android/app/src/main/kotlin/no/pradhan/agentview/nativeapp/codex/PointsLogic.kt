@@ -16,10 +16,16 @@ fun pointMeeting(point: Row, meetings: List<Row>): Row? = firstMeeting(point, li
 
 private fun firstMeeting(point: Row, live: List<Row>): Row? {
     val since = point.madeAt
-    return live.filter { m -> m.profile == point.profile && m.startsAt != null && m.startsAt!! >= since && peopleOf(m).any { sameName(it, point.people!!) } }.minByOrNull { it.startsAt!! }
+    return live.filter { m ->
+        m.profile == point.profile && m.startsAt != null && m.startsAt!! >= since && peopleOf(m).any {
+            sameName(it, point.people!!)
+        }
+    }.minByOrNull { it.startsAt!! }
 }
 
-fun pointsOf(items: List<Row>, person: String) = items.filter { isPoint(it) && sameName(it.people!!, person) }.sortedBy { it.madeAt }
+fun pointsOf(items: List<Row>, person: String) = items.filter {
+    isPoint(it) && sameName(it.people!!, person)
+}.sortedBy { it.madeAt }
 fun pointsFor(m: Row, items: List<Row>, meetings: List<Row>): List<Row> {
     val live = liveRows(meetings)
     return items.filter { isPoint(it) && firstMeeting(it, live)?.key == m.key }.sortedBy { it.madeAt }
@@ -35,7 +41,9 @@ fun endedPoints(items: List<Row>, meetings: List<Row>, now: Long): List<Row> {
 
 // Attendees of the given meeting first, then of the latest meetings of the profile that have started.
 fun recentPeople(meetings: List<Row>, profile: String, first: Row?, now: Long, max: Int = 6): List<String> {
-    val recent = liveRows(meetings).filter { it.profile == profile && it.startsAt != null && it.startsAt!! <= now }.sortedByDescending { it.startsAt }
+    val recent = liveRows(meetings).filter {
+        it.profile == profile && it.startsAt != null && it.startsAt!! <= now
+    }.sortedByDescending { it.startsAt }
     val out = ArrayList<String>()
     for (m in (if (first != null) listOf(first) + recent else recent)) {
         for (p in peopleOf(m)) {
@@ -48,14 +56,20 @@ fun recentPeople(meetings: List<Row>, profile: String, first: Row?, now: Long, m
 
 fun pinsOf(items: List<Row>, meetings: List<Row>): List<Row> {
     val ids = meetings.map { it.key }.toSet()
-    return items.filter { !it.deleted && it.status == "note" && it.meetingId != null && "${it.profile}:${it.meetingId}" in ids }.sortedByDescending { it.updatedAt }
+    return items.filter {
+        !it.deleted && it.status == "note" && it.meetingId != null && "${it.profile}:${it.meetingId}" in ids
+    }.sortedByDescending { it.updatedAt }
 }
 
 // Raise and pin save a row through the store, each with one undo.
 class PointActions(private val store: CodexStore, private val snack: (String, (() -> Unit)?) -> Unit) {
     fun raise(text: String, person: String, profile: String): Boolean {
         val (title, body) = splitTitle(text)
-        if (pointsOf(store.state.value.items, person).any { it.profile == profile && it.title == title && it.text == body }) {
+        if (pointsOf(
+                store.state.value.items,
+                person
+            ).any { it.profile == profile && it.title == title && it.text == body }
+        ) {
             snack("Already raised with ${firstName(person)}", null)
             return true
         }
@@ -71,7 +85,13 @@ class PointActions(private val store: CodexStore, private val snack: (String, ((
     fun pin(text: String, m: Row): Boolean {
         val t = text.trim()
         if (t.isEmpty()) return false
-        val row = store.capture(t, "note", m.profile, null, mapOf("source" to "action", "people" to m.title, "meeting_id" to m.id, "title" to t.take(120), "text" to t))
+        val row = store.capture(
+            t,
+            "note",
+            m.profile,
+            null,
+            mapOf("source" to "action", "people" to m.title, "meeting_id" to m.id, "title" to t.take(120), "text" to t)
+        )
         snack(if (row != null) "Pinned" else "Not pinned", null)
         return row != null
     }
@@ -87,8 +107,20 @@ class DigestGroup(val outcome: String, val label: String, val rows: List<DigestL
 
 const val FOLDED_ROWS = 3
 
-fun visibleRows(g: DigestGroup, all: Boolean, capOpen: Boolean = false) = if ((g.open && !capOpen) || all) g.rows else g.rows.take(FOLDED_ROWS)
+fun visibleRows(g: DigestGroup, all: Boolean, capOpen: Boolean = false) = if ((g.open && !capOpen) || all) {
+    g.rows
+} else {
+    g.rows.take(
+        FOLDED_ROWS
+    )
+}
 
 // What the meeting's attendees took on in the given earlier meetings, as "Name: what".
 fun theirActions(m: Row, earlier: List<Row>): List<String> =
-    earlier.flatMap { x -> othersOf(x).filter { o -> peopleOf(m).any { sameName(it, o.who) } }.map { "${firstName(it.who)}: ${it.what}" } }.distinct()
+    earlier.flatMap { x ->
+        othersOf(x).filter { o ->
+            peopleOf(m).any {
+                sameName(it, o.who)
+            }
+        }.map { "${firstName(it.who)}: ${it.what}" }
+    }.distinct()

@@ -29,14 +29,23 @@ import no.pradhan.agentview.nativeapp.ui.av
 @Composable
 fun DiagramViewer(hub: Hub, src: String, onClose: () -> Unit) {
     val origin by hub.origin.collectAsState()
-    val dark = when (hub.theme.collectAsState().value) { "dark" -> true; "light" -> false; else -> isSystemInDarkTheme() }
+    val dark = when (hub.theme.collectAsState().value) { "dark" -> true
+        "light" -> false
+        else -> isSystemInDarkTheme() }
     val clip = LocalClipboardManager.current
     val notice = LocalNotice.current
     val summary = remember(src) { diagramSummary(src) }
     Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Column(Modifier.fillMaxSize().background(av.bg).systemBarsPadding()) {
             PageHeader("Diagram", onClose, subtitle = { androidx.compose.material3.Text(summary, maxLines = 1) }) {
-                IconBtn("copy", "Copy diagram source", { clip.setText(AnnotatedString(src)); notice?.invoke("Diagram copied") })
+                IconBtn(
+                    "copy",
+                    "Copy diagram source",
+                    {
+                        clip.setText(AnnotatedString(src))
+                        notice?.invoke("Diagram copied")
+                    }
+                )
             }
             DiagramFrame("${origin.trimEnd('/')}/diagram.html", src, dark, Modifier.fillMaxWidth().weight(1f))
         }

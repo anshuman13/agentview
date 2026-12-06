@@ -25,7 +25,14 @@ class PricesTest {
             val name = c.getValue("name").jsonPrimitive.content
             val got = costOf(Json.decodeFromJsonElement<TurnTokens>(c.getValue("tokens")))
             val expected = c.getValue("expected")
-            if (expected is JsonNull) assertNull(name, got) else assertEquals(name, expected.jsonPrimitive.double, got!!, 1e-9)
+            if (expected is JsonNull) {
+                assertNull(
+                    name,
+                    got
+                )
+            } else {
+                assertEquals(name, expected.jsonPrimitive.double, got!!, 1e-9)
+            }
         }
     }
 }

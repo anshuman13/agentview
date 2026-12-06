@@ -2,7 +2,9 @@ package no.pradhan.agentview.nativeapp.ops
 
 // web McpDetail: how a Needs login row logs in. claude.ai connectors on claude.ai for their account, a local server through its own OAuth page.
 enum class McpLogin { ClaudeAi, OAuth }
-fun mcpLogin(r: McpRow): McpLogin? = if (r.status != "needs-auth" || r.connector != null) null else if (r.server.type == "claudeai") McpLogin.ClaudeAi else McpLogin.OAuth
+fun mcpLogin(
+    r: McpRow
+): McpLogin? = if (r.status != "needs-auth" || r.connector != null) null else if (r.server.type == "claudeai") McpLogin.ClaudeAi else McpLogin.OAuth
 
 // web McpDetail: Add to chat needs the server loaded and connected in this chat; Manage on claude.ai a signed-in connector.
 fun mcpCanUse(r: McpRow) = r.live && r.status == "connected"

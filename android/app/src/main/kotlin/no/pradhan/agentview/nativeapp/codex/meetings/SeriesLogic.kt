@@ -6,7 +6,6 @@ import kotlinx.serialization.builtins.serializer
 import no.pradhan.agentview.nativeapp.codex.DAY_MS
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.liveRows
-
 import no.pradhan.agentview.nativeapp.net.protocolJson
 
 // web/src/codex/data/meetings.ts: a recurring series, and the questions the meetings left open.
@@ -22,15 +21,20 @@ fun seriesKeyOf(m: Row) = seriesKey(m.profile, seriesTitle(m.title))
 // Live meetings of the series that have started, newest first.
 fun seriesMeetings(meetings: List<Row>, profile: String, title: String, now: Long): List<Row> {
     val inside = inSeries(meetings)
-    return liveRows(meetings).filter { it.profile == profile && it.key in inside && it.startsAt!! <= now && seriesTitle(it.title) == title }.sortedByDescending { it.startsAt }
+    return liveRows(meetings).filter {
+        it.profile == profile && it.key in inside && it.startsAt!! <= now && seriesTitle(it.title) == title
+    }.sortedByDescending { it.startsAt }
 }
 
 fun nextInSeries(meetings: List<Row>, profile: String, title: String, now: Long): Row? {
     val inside = inSeries(meetings)
-    return liveRows(meetings).filter { it.profile == profile && it.key in inside && it.startsAt!! > now && seriesTitle(it.title) == title }.minByOrNull { it.startsAt!! }
+    return liveRows(meetings).filter {
+        it.profile == profile && it.key in inside && it.startsAt!! > now && seriesTitle(it.title) == title
+    }.minByOrNull { it.startsAt!! }
 }
 
-private val CADENCES = listOf(Triple(0, 2, "Daily"), Triple(5, 9, "Weekly"), Triple(12, 16, "Every 2 weeks"), Triple(26, 35, "Monthly"))
+private val CADENCES =
+    listOf(Triple(0, 2, "Daily"), Triple(5, 9, "Weekly"), Triple(12, 16, "Every 2 weeks"), Triple(26, 35, "Monthly"))
 
 // The usual gap between consecutive occurrences, or null when it is irregular or there is only one.
 fun cadenceOf(members: List<Row>): String? {
@@ -42,12 +46,18 @@ fun cadenceOf(members: List<Row>): String? {
     return CADENCES.firstOrNull { days >= it.first && days <= it.second }?.third
 }
 
-fun seriesPeople(members: List<Row>): List<String> = members.flatMap { peopleOf(it) }.fold(emptyList()) { all, p -> if (all.any { sameName(p, it) }) all else all + p }
+fun seriesPeople(members: List<Row>): List<String> = members.flatMap {
+    peopleOf(it)
+}.fold(emptyList()) { all, p -> if (all.any { sameName(p, it) }) all else all + p }
 
 // Open actions of every occurrence, oldest meeting first, each with the meeting it came from.
 fun openAcrossSeries(items: List<Row>, members: List<Row>): List<Pair<Row, Row>> {
     val by = members.associate { it.id to ArrayList<Row>() }
-    for (r in items) if (!r.deleted && r.status == "open" && r.profile == members.firstOrNull()?.profile && r.meetingId != null) by[r.meetingId]?.add(r)
+    for (r in items) if (!r.deleted && r.status == "open" && r.profile == members.firstOrNull()?.profile && r.meetingId != null) {
+        by[r.meetingId]?.add(
+            r
+        )
+    }
     return members.reversed().flatMap { m -> by.getValue(m.id).sortedBy { it.updatedAt }.map { m to it } }
 }
 
@@ -89,7 +99,9 @@ fun openQuestions(meetings: List<Row>, now: Long): List<Question> {
 }
 
 private val keysSer = ListSerializer(String.serializer())
-fun parseResolved(text: String?): List<String> = runCatching { protocolJson.decodeFromString(keysSer, text ?: "[]") }.getOrDefault(emptyList())
+fun parseResolved(text: String?): List<String> = runCatching {
+    protocolJson.decodeFromString(keysSer, text ?: "[]")
+}.getOrDefault(emptyList())
 fun encodeResolved(keys: List<String>): String = protocolJson.encodeToString(keysSer, keys)
 
 // Resolve hides a question for good and forgets keys whose question is gone.
@@ -98,10 +110,14 @@ fun withResolved(resolved: List<String>, q: Question, meetings: List<Row>, now: 
     return (resolved + questionKey(q)).distinct().filter { it in live }
 }
 
-fun visibleQuestions(questions: List<Question>, resolved: List<String>) = questions.filter { questionKey(it) !in resolved }
+fun visibleQuestions(questions: List<Question>, resolved: List<String>) = questions.filter {
+    questionKey(it) !in resolved
+}
 
 // The lines of a summary that can be pinned, list markers and emphasis removed.
-fun summaryLines(summary: String?): List<String> = (summary ?: "").lines().map { it.trim().replace(LEAD, "").replace(STARS, "").trim() }.filter { it.isNotEmpty() }
+fun summaryLines(summary: String?): List<String> = (summary ?: "").lines().map {
+    it.trim().replace(LEAD, "").replace(STARS, "").trim()
+}.filter { it.isNotEmpty() }
 
 // Earlier meetings of the same recurring series: equal series title and at least half of the smaller guest list in common. Newest first.
 fun seriesOf(meetings: List<Row>, m: Row): List<Row> {
@@ -109,7 +125,11 @@ fun seriesOf(meetings: List<Row>, m: Row): List<Row> {
     val start = m.startsAt
     if (title.isEmpty() || start == null) return emptyList()
     val people = peopleOf(m)
-    return liveRows(meetings).filter { x -> x.profile == m.profile && x.id != m.id && (x.startsAt ?: Long.MAX_VALUE) < start && seriesTitle(x.title) == title && sharesGuests(people, peopleOf(x)) }.sortedByDescending { it.startsAt }
+    return liveRows(
+        meetings
+    ).filter { x -> x.profile == m.profile && x.id != m.id && (x.startsAt ?: Long.MAX_VALUE) < start && seriesTitle(x.title) == title && sharesGuests(people, peopleOf(x)) }.sortedByDescending {
+        it.startsAt
+    }
 }
 
 class Repeats(val decisions: List<String>, val questions: List<String>)
@@ -120,7 +140,9 @@ fun seriesRepeats(m: Row, prev: Row, now: Long): Repeats {
     val asked = openQuestions(listOf(prev), now).map { it.text.lowercase() }
     return Repeats(
         jsonList(m.str("decisions")).filter { it.isNotBlank() && it.trim().lowercase() in before },
-        openQuestions(listOf(m), now).map { it.text }.filter { t -> asked.any { a -> t.lowercase().contains(a) || a.contains(t.lowercase()) } },
+        openQuestions(listOf(m), now).map {
+            it.text
+        }.filter { t -> asked.any { a -> t.lowercase().contains(a) || a.contains(t.lowercase()) } },
     )
 }
 
@@ -146,7 +168,13 @@ class NotesChip(val key: String, val selected: Boolean)
 // The series' remembered template first and selected, then the rest in default order.
 fun notesTemplateChips(m: Row, picks: Map<String, String>): List<NotesChip> {
     val picked = NOTES_TEMPLATES.keys.firstOrNull { it == picks[notesPickKey(m)] }
-    val order = if (picked == null) NOTES_TEMPLATES.keys.toList() else listOf(picked) + NOTES_TEMPLATES.keys.filter { it != picked }
+    val order = if (picked == null) {
+        NOTES_TEMPLATES.keys.toList()
+    } else {
+        listOf(picked) + NOTES_TEMPLATES.keys.filter {
+            it != picked
+        }
+    }
     return order.map { NotesChip(it, it == picked) }
 }
 
@@ -158,5 +186,7 @@ fun nextNotesTemplate(chips: List<NotesChip>): String {
 }
 
 private val picksSer = MapSerializer(String.serializer(), String.serializer())
-fun parseNotesPicks(text: String?): Map<String, String> = runCatching { protocolJson.decodeFromString(picksSer, text ?: "{}") }.getOrDefault(emptyMap())
+fun parseNotesPicks(text: String?): Map<String, String> = runCatching {
+    protocolJson.decodeFromString(picksSer, text ?: "{}")
+}.getOrDefault(emptyMap())
 fun encodeNotesPicks(picks: Map<String, String>): String = protocolJson.encodeToString(picksSer, picks)

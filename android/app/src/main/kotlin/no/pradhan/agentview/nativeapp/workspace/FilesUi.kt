@@ -1,15 +1,10 @@
 package no.pradhan.agentview.nativeapp.workspace
 
-import no.pradhan.agentview.nativeapp.ui.DiffLine
 import androidx.activity.compose.BackHandler
-import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.IconBtn
-import no.pradhan.agentview.nativeapp.ui.Text
-import androidx.compose.ui.Alignment
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,45 +21,49 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.AnnotatedString
-import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import no.pradhan.agentview.nativeapp.chat.ChatImage
 import no.pradhan.agentview.nativeapp.app.Hub
 import no.pradhan.agentview.nativeapp.app.readDir
-import no.pradhan.agentview.nativeapp.app.searchFiles
-import no.pradhan.agentview.nativeapp.ui.SearchField
 import no.pradhan.agentview.nativeapp.app.readFile
+import no.pradhan.agentview.nativeapp.app.searchFiles
 import no.pradhan.agentview.nativeapp.app.track
+import no.pradhan.agentview.nativeapp.chat.ChatImage
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Badge
 import no.pradhan.agentview.nativeapp.ui.BadgeTone
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
+import no.pradhan.agentview.nativeapp.ui.DiffLine
 import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.Group
 import no.pradhan.agentview.nativeapp.ui.Hairline
+import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ListRow
-import no.pradhan.agentview.nativeapp.ui.Markdown
 import no.pradhan.agentview.nativeapp.ui.Menu
 import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.MoreButton
+import no.pradhan.agentview.nativeapp.ui.SearchField
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
+import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
+import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.lazyGroup
-import no.pradhan.agentview.nativeapp.ui.select
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
+import no.pradhan.agentview.nativeapp.ui.select
+import kotlin.coroutines.cancellation.CancellationException
 
 // Files (web/src/workspace/files/Explorer.tsx and CodePane.tsx): the repo tree of the chat's folder and a file view.
 @Composable
@@ -90,7 +89,10 @@ fun FilesScreen(hub: Hub, onBack: () -> Unit) {
             loading[p] = true
             try {
                 runCatching { hub.readDir(p) }
-                    .onSuccess { dirs[p] = it; error = "" }
+                    .onSuccess {
+                        dirs[p] = it
+                        error = ""
+                    }
                     .onFailure { if (it !is CancellationException && p.isEmpty()) error = it.message ?: "Could not list the files" }
             } finally { loading[p] = false }
         }
@@ -107,13 +109,32 @@ fun FilesScreen(hub: Hub, onBack: () -> Unit) {
     }
 
     val o = open
-    if (o != null) { FileScreen(hub, o, onBack = { open = null; openLine = null }, line = openLine); return }
+    if (o != null) {
+        FileScreen(hub, o, onBack = {
+            open = null
+            openLine = null
+        }, line = openLine)
+        return
+    }
     Column(Modifier.fillMaxSize()) {
         WorkspaceHeader(hub, "Files", onBack) {
             MoreButton { close ->
-                MenuItem(if (showHidden) "Hide ignored files" else "Show ignored files", if (showHidden) "eye" else "eye-closed", { close(); showHidden = !showHidden })
-                MenuItem("Refresh Explorer", "refresh", { close(); refresh++ })
-                MenuItem("Collapse Folders", "collapse-all", { close(); expanded = emptyList() })
+                MenuItem(
+                    if (showHidden) "Hide ignored files" else "Show ignored files",
+                    if (showHidden) "eye" else "eye-closed",
+                    {
+                        close()
+                        showHidden = !showHidden
+                    }
+                )
+                MenuItem("Refresh Explorer", "refresh", {
+                    close()
+                    refresh++
+                })
+                MenuItem("Collapse Folders", "collapse-all", {
+                    close()
+                    expanded = emptyList()
+                })
             }
         }
         PageBody {
@@ -128,15 +149,27 @@ fun FilesScreen(hub: Hub, onBack: () -> Unit) {
                         hits.hits.isEmpty() -> item { Hint("No results") }
                     }
                     lazyGroup(hits?.hits.orEmpty(), key = { hitPlace(it) }) { h ->
-                        ListRow(h.text, meta = hitPlace(h), lines = 1, metaLines = 1, leading = { AvIcon("file", null, Tokens.iconMd, tint = av.fgMuted) }, onClick = { openLine = h.line; open = h.path })
+                        ListRow(
+                            h.text,
+                            meta = hitPlace(h),
+                            lines = 1,
+                            metaLines = 1,
+                            leading = { AvIcon("file", null, Tokens.iconMd, tint = av.fgMuted) },
+                            onClick = {
+                                openLine = h.line
+                                open = h.path
+                            }
+                        )
                     }
                     if (hits?.more == true) item { Hint("First 200 results") }
                     item { Spacer(Modifier.padding(bottom = Tokens.sp16)) }
                     return@LazyColumn
                 }
-                if (error.isNotEmpty()) item { ErrorHint(error) }
-                else if (dirs[""] == null) item { Hint("Loading…") }
-                else if (rows.isEmpty()) item { EmptyState("No files", icon = "files", small = false) }
+                if (error.isNotEmpty()) {
+                    item { ErrorHint(error) }
+                } else if (dirs[""] == null) {
+                    item { Hint("Loading…") }
+                } else if (rows.isEmpty()) item { EmptyState("No files", icon = "files", small = false) }
                 item { Spacer(Modifier.padding(top = Tokens.sp4)) }
                 lazyGroup(rows, key = { it.path }) { r ->
                     val isOpen = r.dir && r.path in expanded
@@ -146,15 +179,26 @@ fun FilesScreen(hub: Hub, onBack: () -> Unit) {
                             modifier = Modifier.padding(start = Tokens.sp6 * minOf(r.depth, 6)),
                             muted = r.hidden,
                             leading = {
-                                AvIcon(if (!r.dir) "file" else if (isOpen) "folder-opened" else "folder", null, Tokens.iconMd, tint = av.fgMuted)
+                                AvIcon(
+                                    if (!r.dir) "file" else if (isOpen) "folder-opened" else "folder",
+                                    null,
+                                    Tokens.iconMd,
+                                    tint = av.fgMuted
+                                )
                             },
                             onClick = {
-                                if (r.dir) expanded = if (isOpen) expanded - r.path else expanded + r.path
-                                else open = r.path
+                                if (r.dir) {
+                                    expanded = if (isOpen) expanded - r.path else expanded + r.path
+                                } else {
+                                    open = r.path
+                                }
                             },
                             onLongClick = { copying = r.path },
                         )
-                        Menu(copying == r.path, { copying = null }) { CopyPathItems(hub, r.path, cwd) { copying = null } }
+                        Menu(
+                            copying == r.path,
+                            { copying = null }
+                        ) { CopyPathItems(hub, r.path, cwd) { copying = null } }
                     }
                 }
                 item { Spacer(Modifier.padding(bottom = Tokens.sp16)) }
@@ -168,7 +212,11 @@ fun FilesScreen(hub: Hub, onBack: () -> Unit) {
 fun CopyPathItems(hub: Hub, path: String, cwd: String, close: () -> Unit) {
     val clip = LocalClipboardManager.current
     val copies = pathCopies(path, cwd)
-    fun copy(text: String, done: String) { close(); clip.setText(AnnotatedString(text)); hub.notice.value = done }
+    fun copy(text: String, done: String) {
+        close()
+        clip.setText(AnnotatedString(text))
+        hub.notice.value = done
+    }
     MenuItem("Copy path", "copy", { copy(copies.absolute, "Path copied") })
     copies.relative?.let { MenuItem("Copy relative path", "copy", { copy(it, "Relative path copied") }) }
     MenuItem("Copy name", "copy", { copy(copies.name, "Name copied") })
@@ -177,7 +225,14 @@ fun CopyPathItems(hub: Hub, path: String, cwd: String, close: () -> Unit) {
 // A file of the chat's folder: syntax highlighted, as a diff against HEAD when it changed, Markdown rendered.
 // With a line (a review finding) it opens as plain file text scrolled to that line.
 @Composable
-fun FileScreen(hub: Hub, path: String, onBack: () -> Unit, diffFirst: Boolean = true, line: Int? = null, chat: String = hub.pageChat) {
+fun FileScreen(
+    hub: Hub,
+    path: String,
+    onBack: () -> Unit,
+    diffFirst: Boolean = true,
+    line: Int? = null,
+    chat: String = hub.pageChat
+) {
     BackHandler(onBack = onBack)
     val (load, reload) = rememberLoad(path, chat) { hub.readFile(path, chat) }
     val file = load.data
@@ -195,11 +250,45 @@ fun FileScreen(hub: Hub, path: String, onBack: () -> Unit, diffFirst: Boolean = 
     Column(Modifier.fillMaxSize()) {
         WorkspaceHeader(hub, path.substringAfterLast('/'), onBack, sub = parentOf(path).ifEmpty { pageFolder(hub) }) {
             MoreButton { close ->
-                if (isDoc) MenuItem("Rendered document", "open-preview", { close(); preview = !showDoc }, checked = showDoc)
-                if (canDiff) MenuItem("Change against the last commit", "diff", { close(); preview = false; mode = if (diff) "file" else "diff" }, checked = diff)
-                if (diff) MenuItem("Changes only", "fold", { close(); changes = !changes }, checked = changes)
-                if (!showDoc) MenuItem("Word wrap", "word-wrap", { close(); wrap = !wrap }, checked = wrap)
-                MenuItem("Reload", "refresh", { close(); reload() })
+                if (isDoc) {
+                    MenuItem(
+                        "Rendered document",
+                        "open-preview",
+                        {
+                            close()
+                            preview = !showDoc
+                        },
+                        checked = showDoc
+                    )
+                }
+                if (canDiff) {
+                    MenuItem(
+                        "Change against the last commit",
+                        "diff",
+                        {
+                            close()
+                            preview = false
+                            mode = if (diff) "file" else "diff"
+                        },
+                        checked = diff
+                    )
+                }
+                if (diff) {
+                    MenuItem("Changes only", "fold", {
+                        close()
+                        changes = !changes
+                    }, checked = changes)
+                }
+                if (!showDoc) {
+                    MenuItem("Word wrap", "word-wrap", {
+                        close()
+                        wrap = !wrap
+                    }, checked = wrap)
+                }
+                MenuItem("Reload", "refresh", {
+                    close()
+                    reload()
+                })
             }
         }
         Box(Modifier.fillMaxSize()) {
@@ -210,7 +299,10 @@ fun FileScreen(hub: Hub, path: String, onBack: () -> Unit, diffFirst: Boolean = 
                 file.image -> Column(Modifier.padding(Tokens.sp8)) { ChatImage(hub, chat, path) }
                 file.binary -> EmptyState("Binary file")
                 showDoc -> {
-                    val tasks = remember(path, file.content) { if (isSpecPath(path)) specTasks(file.content) else emptyList() }
+                    val tasks = remember(
+                        path,
+                        file.content
+                    ) { if (isSpecPath(path)) specTasks(file.content) else emptyList() }
                     val blocks = remember(file.content) { docBlocks(file.content) }
                     LazyColumn(Modifier.fillMaxSize()) {
                         if (tasks.isNotEmpty()) item { SpecTasks(hub, path, tasks) }
@@ -220,8 +312,21 @@ fun FileScreen(hub: Hub, path: String, onBack: () -> Unit, diffFirst: Boolean = 
                     }
                     DocAskSheet(hub, path, docEdit)
                 }
-                diff -> DiffLinesView(remember(file, changes) { fileDiff(file.original, file.content).let { if (changes) changesOnly(it) else it } }, langOf(path), wrap)
-                else -> CodeView(file.content, langOf(path), wrap, line, onQuote = { a, b, t -> hub.draftPrompt(linesQuote(path, a, b, t)) })
+                diff -> DiffLinesView(
+                    remember(
+                        file,
+                        changes
+                    ) { fileDiff(file.original, file.content).let { if (changes) changesOnly(it) else it } },
+                    langOf(path),
+                    wrap
+                )
+                else -> CodeView(
+                    file.content,
+                    langOf(path),
+                    wrap,
+                    line,
+                    onQuote = { a, b, t -> hub.draftPrompt(linesQuote(path, a, b, t)) }
+                )
             }
         }
     }
@@ -230,17 +335,54 @@ fun FileScreen(hub: Hub, path: String, onBack: () -> Unit, diffFirst: Boolean = 
 // The checkbox lines of a spec file: progress and a Start per open task, sent to the chat.
 @Composable
 private fun SpecTasks(hub: Hub, path: String, tasks: List<SpecTask>) {
-    SectionHeader("Tasks", specProgress(tasks), action = if (tasks.any { !it.done }) ({
-        Button("Build all", { hub.track("action:buildAll"); hub.askChat("/build $path") }, variant = ButtonVariant.Plain, size = ButtonSize.Sm, enabled = !hub.readOnly)
-    }) else null)
+    SectionHeader(
+        "Tasks",
+        specProgress(tasks),
+        action = if (tasks.any { !it.done }) {
+            (
+                {
+                    Button(
+                        "Build all",
+                        {
+                            hub.track("action:buildAll")
+                            hub.askChat("/build $path")
+                        },
+                        variant = ButtonVariant.Plain,
+                        size = ButtonSize.Sm,
+                        enabled = !hub.readOnly
+                    )
+                }
+                )
+        } else {
+            null
+        }
+    )
     Group {
         tasks.forEachIndexed { i, t ->
             if (i > 0) Hairline()
-            ListRow(t.text, strike = t.done, muted = t.done, trailing = if (t.done) null else if (t.doing) {
-                { Badge("In progress", BadgeTone.Running) }
-            } else {
-                { Button("Start", { hub.track("action:startTask"); hub.askChat(startTaskPrompt(t, path)) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm, enabled = !hub.readOnly) }
-            })
+            ListRow(
+                t.text,
+                strike = t.done,
+                muted = t.done,
+                trailing = if (t.done) {
+                    null
+                } else if (t.doing) {
+                    { Badge("In progress", BadgeTone.Running) }
+                } else {
+                    {
+                        Button(
+                            "Start",
+                            {
+                                hub.track("action:startTask")
+                                hub.askChat(startTaskPrompt(t, path))
+                            },
+                            variant = ButtonVariant.Plain,
+                            size = ButtonSize.Sm,
+                            enabled = !hub.readOnly
+                        )
+                    }
+                }
+            )
         }
     }
 }
@@ -250,7 +392,13 @@ private const val FLASH_MS = 1600L
 
 // A long press picks a line and taps then stretch the pick to other lines; the bar puts them into the chat's composer.
 @Composable
-fun CodeView(text: String, lang: Lang, wrap: Boolean, line: Int? = null, onQuote: ((start: Int, end: Int, text: String) -> Unit)? = null) {
+fun CodeView(
+    text: String,
+    lang: Lang,
+    wrap: Boolean,
+    line: Int? = null,
+    onQuote: ((start: Int, end: Int, text: String) -> Unit)? = null
+) {
     val lines = remember(text) { text.split('\n') }
     val spans by androidx.compose.runtime.produceState<List<List<SynSpan>>?>(null, text, lang) {
         value = if (text.length > HIGHLIGHT_LIMIT) null else withContext(Dispatchers.Default) { highlight(text, lang) }
@@ -259,28 +407,69 @@ fun CodeView(text: String, lang: Lang, wrap: Boolean, line: Int? = null, onQuote
     val target = findingScroll(line ?: 0, lines.size)
     val list = rememberLazyListState(initialFirstVisibleItemIndex = target ?: 0)
     var flash by remember(line) { mutableStateOf(target) }
-    LaunchedEffect(line) { delay(FLASH_MS); flash = null }
+    LaunchedEffect(line) {
+        delay(FLASH_MS)
+        flash = null
+    }
     val haptic = LocalHapticFeedback.current
     var anchor by remember(text) { mutableStateOf<Int?>(null) }
     var pick by remember(text) { mutableStateOf<IntRange?>(null) }
-    val clear = { anchor = null; pick = null }
+    val clear = {
+        anchor = null
+        pick = null
+    }
     BackHandler(pick != null, clear)
     Column(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.weight(1f).padding(vertical = Tokens.sp4), list) {
             itemsIndexed(lines, key = { i, _ -> i }, contentType = { _, _ -> "line" }) { i, l ->
                 val picked = pick?.contains(i) == true
                 Box(Modifier.background(if (picked || i == flash) av.accentSoft else Color.Transparent)) {
-                    CodeLine("${i + 1}", spans?.getOrNull(i)?.let { highlighted(l, it) } ?: AnnotatedString(l), wrap = wrap, scroll = scroll,
-                        onLongClick = onQuote?.let { { haptic.performHapticFeedback(HapticFeedbackType.LongPress); anchor = i; pick = i..i } },
-                        onClick = { anchor?.let { a -> pick = minOf(a, i)..maxOf(a, i) } })
+                    CodeLine(
+                        "${i + 1}",
+                        spans?.getOrNull(i)?.let { highlighted(l, it) } ?: AnnotatedString(l),
+                        wrap = wrap,
+                        scroll = scroll,
+                        onLongClick = onQuote?.let { {
+                            haptic.performHapticFeedback(
+                                HapticFeedbackType.LongPress
+                            )
+                            anchor = i
+                            pick = i..i
+                        }
+                        },
+                        onClick = { anchor?.let { a -> pick = minOf(a, i)..maxOf(a, i) } }
+                    )
                 }
             }
         }
         pick?.let { p ->
-            Row(Modifier.fillMaxWidth().background(av.groupCard).padding(horizontal = Tokens.sp4, vertical = Tokens.sp4), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.fillMaxWidth().background(
+                    av.groupCard
+                ).padding(horizontal = Tokens.sp4, vertical = Tokens.sp4),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 IconBtn("close", "Clear the pick", clear)
-                Text(if (p.first == p.last) "Line ${p.first + 1}" else "Lines ${p.first + 1}-${p.last + 1}", Modifier.weight(1f), color = av.fg, style = Type.callout)
-                Button("Add to chat", { onQuote?.invoke(p.first + 1, p.last + 1, lines.subList(p.first, p.last + 1).joinToString("\n")); clear() }, variant = ButtonVariant.Filled, size = ButtonSize.Sm, icon = "comment")
+                Text(
+                    if (p.first == p.last) "Line ${p.first + 1}" else "Lines ${p.first + 1}-${p.last + 1}",
+                    Modifier.weight(1f),
+                    color = av.fg,
+                    style = Type.callout
+                )
+                Button(
+                    "Add to chat",
+                    {
+                        onQuote?.invoke(
+                            p.first + 1,
+                            p.last + 1,
+                            lines.subList(p.first, p.last + 1).joinToString("\n")
+                        )
+                        clear()
+                    },
+                    variant = ButtonVariant.Filled,
+                    size = ButtonSize.Sm,
+                    icon = "comment"
+                )
             }
         }
     }
@@ -289,9 +478,16 @@ fun CodeView(text: String, lang: Lang, wrap: Boolean, line: Int? = null, onQuote
 @Composable
 fun DiffLinesView(lines: List<DiffLine>, lang: Lang, wrap: Boolean) {
     val scroll = rememberScrollState()
-    if (lines.isEmpty()) { EmptyState("No changes"); return }
+    if (lines.isEmpty()) {
+        EmptyState("No changes")
+        return
+    }
     LazyColumn(Modifier.fillMaxSize().padding(vertical = Tokens.sp4)) {
-        itemsIndexed(lines, key = { i, _ -> i }, contentType = { _, _ -> "line" }) { _, l -> DiffCodeLine(l, lang, wrap, scroll) }
+        itemsIndexed(
+            lines,
+            key = { i, _ -> i },
+            contentType = { _, _ -> "line" }
+        ) { _, l -> DiffCodeLine(l, lang, wrap, scroll) }
     }
 }
 
@@ -300,12 +496,31 @@ fun DiffLinesView(lines: List<DiffLine>, lang: Lang, wrap: Boolean) {
 fun NumberedDiffView(rows: List<DiffRow>, lang: Lang, wrap: Boolean, onComment: (DiffRow) -> Unit) {
     val scroll = rememberScrollState()
     val haptic = LocalHapticFeedback.current
-    if (rows.isEmpty()) { EmptyState("No changes"); return }
+    if (rows.isEmpty()) {
+        EmptyState("No changes")
+        return
+    }
     val digits = (rows.maxOfOrNull { it.no } ?: 0).toString().length
     LazyColumn(Modifier.fillMaxSize().padding(vertical = Tokens.sp4)) {
         itemsIndexed(rows, key = { i, _ -> i }, contentType = { _, _ -> "row" }) { _, r ->
-            val long = if (r.line.mark == '@') null else { { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onComment(r) } }
-            DiffCodeLine(r.line, lang, wrap, scroll, onLongClick = long, number = if (r.line.mark == '@') "" else "${r.no.toString().padStart(digits)} ${r.line.mark}")
+            val long = if (r.line.mark == '@') {
+                null
+            } else {
+                {
+                    haptic.performHapticFeedback(
+                        HapticFeedbackType.LongPress
+                    )
+                    onComment(r)
+                }
+            }
+            DiffCodeLine(
+                r.line,
+                lang,
+                wrap,
+                scroll,
+                onLongClick = long,
+                number = if (r.line.mark == '@') "" else "${r.no.toString().padStart(digits)} ${r.line.mark}"
+            )
         }
     }
 }

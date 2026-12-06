@@ -1,18 +1,14 @@
 package no.pradhan.agentview.nativeapp.ops
 
-import no.pradhan.agentview.nativeapp.workspace.PrFile
-import no.pradhan.agentview.nativeapp.ui.DiffLine
-import no.pradhan.agentview.nativeapp.ui.lineDiff
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import no.pradhan.agentview.nativeapp.sessions.metaLine
 import no.pradhan.agentview.nativeapp.ui.DotState
 import no.pradhan.agentview.nativeapp.ui.Status
+import no.pradhan.agentview.nativeapp.workspace.PrFile
 
 @Serializable data class PrAutoMerge(val note: String = "", val error: String = "")
 
@@ -43,7 +39,9 @@ val PullRequest.autoMergeOn get() = autoMerge != null && autoMerge.error.isEmpty
 fun PrAutoMerge.autoMergeMeta() = if (error.isNotEmpty()) "Merge failed · $error" else note
 
 @Serializable data class PrCheck(val name: String, val state: String = "none", val url: String = "")
+
 @Serializable data class PrReview(val author: String, val state: String = "", val body: String = "", val at: String = "")
+
 @Serializable data class PrCommit(val oid: String, val message: String = "", val author: String = "")
 
 @Serializable
@@ -56,8 +54,14 @@ data class PullRequestDetail(
     val diff: String = "",
 )
 
-fun parsePulls(body: String): List<PullRequest> = protocolJson.decodeFromString(ListSerializer(PullRequest.serializer()), body)
-fun parsePullDetail(body: String): PullRequestDetail = protocolJson.decodeFromString(PullRequestDetail.serializer(), body)
+fun parsePulls(body: String): List<PullRequest> = protocolJson.decodeFromString(
+    ListSerializer(PullRequest.serializer()),
+    body
+)
+fun parsePullDetail(body: String): PullRequestDetail = protocolJson.decodeFromString(
+    PullRequestDetail.serializer(),
+    body
+)
 
 data class PrGroup(val title: String, val prs: List<PullRequest>)
 
@@ -88,18 +92,40 @@ fun checkDot(state: String) = when (state) {
 data class GhProblem(val title: String, val text: String, val cmd: String?)
 
 fun ghProblem(error: String): GhProblem? = when {
-    Regex("not installed", RegexOption.IGNORE_CASE).containsMatchIn(error) -> GhProblem("GitHub CLI not installed", "Install it, then refresh.", "brew install gh")
-    Regex("not logged in", RegexOption.IGNORE_CASE).containsMatchIn(error) -> GhProblem("Not signed in to GitHub", "Sign in with the GitHub CLI, then refresh.", "gh auth login")
-    Regex("no GitHub remote", RegexOption.IGNORE_CASE).containsMatchIn(error) -> GhProblem("No GitHub remote", "Open a chat in a folder whose repository lives on GitHub.", null)
+    Regex(
+        "not installed",
+        RegexOption.IGNORE_CASE
+    ).containsMatchIn(error) -> GhProblem("GitHub CLI not installed", "Install it, then refresh.", "brew install gh")
+    Regex(
+        "not logged in",
+        RegexOption.IGNORE_CASE
+    ).containsMatchIn(
+        error
+    ) -> GhProblem("Not signed in to GitHub", "Sign in with the GitHub CLI, then refresh.", "gh auth login")
+    Regex(
+        "no GitHub remote",
+        RegexOption.IGNORE_CASE
+    ).containsMatchIn(
+        error
+    ) -> GhProblem("No GitHub remote", "Open a chat in a folder whose repository lives on GitHub.", null)
     else -> null
 }
 
-fun reviewBody(event: String, text: String) = buildJsonObject { put("event", event); put("body", text) }.toString()
+fun reviewBody(event: String, text: String) = buildJsonObject {
+    put("event", event)
+    put("body", text)
+}.toString()
 fun mergeBody(method: String) = buildJsonObject { put("method", method) }.toString()
 fun archiveBody(on: Boolean) = buildJsonObject { put("on", on) }.toString()
 
-fun autoMergeBody(on: Boolean, method: String) = buildJsonObject { put("on", on); put("method", method) }.toString()
-fun fixBody(check: PrCheck) = buildJsonObject { put("name", check.name); put("url", check.url) }.toString()
+fun autoMergeBody(on: Boolean, method: String) = buildJsonObject {
+    put("on", on)
+    put("method", method)
+}.toString()
+fun fixBody(check: PrCheck) = buildJsonObject {
+    put("name", check.name)
+    put("url", check.url)
+}.toString()
 
 // The folder and prompt of a chat that fixes one failed check (POST /api/gh/pr/:n/fix).
 @Serializable data class PullFix(val cwd: String, val text: String)
@@ -129,7 +155,14 @@ fun prChip(number: Int, pr: PullRequest?, checks: String? = null): PrChip {
     return PrChip(metaLine("#$number", state), dot, pr?.url.orEmpty())
 }
 
-fun prStripMeta(pr: PullRequest) = listOfNotNull("#${pr.number}", "Draft".takeIf { pr.draft }, checksLabel(pr.checks), reviewLabel(pr.review)?.first).joinToString(" · ")
+fun prStripMeta(pr: PullRequest) = listOfNotNull(
+    "#${pr.number}",
+    "Draft".takeIf {
+        pr.draft
+    },
+    checksLabel(pr.checks),
+    reviewLabel(pr.review)?.first
+).joinToString(" · ")
 
 // A draft asking the chat to fix its PR's failing checks and requested changes; null when nothing needs fixing.
 fun fixPrPrompt(number: Int, d: PullRequestDetail): String? {
@@ -140,5 +173,7 @@ fun fixPrPrompt(number: Int, d: PullRequestDetail): String? {
         failed.takeIf { it.isNotEmpty() }?.let { "the failing checks (${it.joinToString(", ")})" },
         asked.takeIf { it.isNotEmpty() }?.let { "the changes ${it.joinToString(", ")} requested" },
     )
-    return "PR #$number: fix ${parts.joinToString(" and ")}. Read the logs and review comments with gh, push the fix, and tell me what changed."
+    return "PR #$number: fix ${parts.joinToString(
+        " and "
+    )}. Read the logs and review comments with gh, push the fix, and tell me what changed."
 }

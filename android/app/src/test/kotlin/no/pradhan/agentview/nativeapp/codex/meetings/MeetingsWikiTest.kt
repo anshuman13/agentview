@@ -1,10 +1,9 @@
 package no.pradhan.agentview.nativeapp.codex.meetings
 
-import java.time.ZoneId
-import java.time.ZonedDateTime
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
+import no.pradhan.agentview.nativeapp.app.claimRoute
 import no.pradhan.agentview.nativeapp.app.popRoute
 import no.pradhan.agentview.nativeapp.app.pushRoute
 import no.pradhan.agentview.nativeapp.app.routesOf
@@ -28,29 +27,28 @@ import no.pradhan.agentview.nativeapp.codex.jobs.isEnabled
 import no.pradhan.agentview.nativeapp.codex.jobs.jobMeta
 import no.pradhan.agentview.nativeapp.codex.jobs.jobState
 import no.pradhan.agentview.nativeapp.codex.jobs.jobsOf
+import no.pradhan.agentview.nativeapp.codex.jobs.of
 import no.pradhan.agentview.nativeapp.codex.jobs.runMeta
 import no.pradhan.agentview.nativeapp.codex.jobs.runTime
-import no.pradhan.agentview.nativeapp.codex.jobs.of
 import no.pradhan.agentview.nativeapp.codex.jobs.runsByJob
 import no.pradhan.agentview.nativeapp.codex.jobs.runsOf
 import no.pradhan.agentview.nativeapp.codex.parseRow
 import no.pradhan.agentview.nativeapp.codex.rowToChange
 import no.pradhan.agentview.nativeapp.codex.toJson
-import no.pradhan.agentview.nativeapp.app.claimRoute
-import no.pradhan.agentview.nativeapp.codex.wiki.memoryPage
+import no.pradhan.agentview.nativeapp.codex.wiki.WikiCardSummary
+import no.pradhan.agentview.nativeapp.codex.wiki.archivedPages
 import no.pradhan.agentview.nativeapp.codex.wiki.contestOf
+import no.pradhan.agentview.nativeapp.codex.wiki.memoryPage
 import no.pradhan.agentview.nativeapp.codex.wiki.newFact
-import no.pradhan.agentview.nativeapp.codex.wiki.proposalProfile
 import no.pradhan.agentview.nativeapp.codex.wiki.olderClaims
 import no.pradhan.agentview.nativeapp.codex.wiki.pageClaims
 import no.pradhan.agentview.nativeapp.codex.wiki.pageNeedsReview
+import no.pradhan.agentview.nativeapp.codex.wiki.proposalProfile
 import no.pradhan.agentview.nativeapp.codex.wiki.searchWiki
-import no.pradhan.agentview.nativeapp.codex.wiki.wikiCardSummary
-import no.pradhan.agentview.nativeapp.codex.wiki.WikiCardSummary
 import no.pradhan.agentview.nativeapp.codex.wiki.sourcesOf
 import no.pradhan.agentview.nativeapp.codex.wiki.statsByPage
+import no.pradhan.agentview.nativeapp.codex.wiki.wikiCardSummary
 import no.pradhan.agentview.nativeapp.codex.wiki.wikiSections
-import no.pradhan.agentview.nativeapp.codex.wiki.archivedPages
 import no.pradhan.agentview.nativeapp.net.Queued
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -58,8 +56,19 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.time.ZoneId
+import java.time.ZonedDateTime
 
-private fun at(d: Int, h: Int, mi: Int = 0, m: Int = 11) = ZonedDateTime.of(2026, m, d, h, mi, 0, 0, ZoneId.of("UTC")).toInstant().toEpochMilli()
+private fun at(d: Int, h: Int, mi: Int = 0, m: Int = 11) = ZonedDateTime.of(
+    2026,
+    m,
+    d,
+    h,
+    mi,
+    0,
+    0,
+    ZoneId.of("UTC")
+).toInstant().toEpochMilli()
 
 private fun row(table: String, id: String, profile: String = WORK, vararg v: Pair<String, Any?>): Row {
     val f = SYNCED_FIELDS.getValue(table).associateWith { JsonNull as JsonElement }.toMutableMap()
@@ -67,7 +76,14 @@ private fun row(table: String, id: String, profile: String = WORK, vararg v: Pai
     return Row(table, id, profile, updatedAt = NOW - 1000, f = f)
 }
 
-private fun act(id: String, status: String, meeting: String, vararg v: Pair<String, Any?>) = item(id, status, null, WORK, "meeting_id" to meeting, *v)
+private fun act(id: String, status: String, meeting: String, vararg v: Pair<String, Any?>) = item(
+    id,
+    status,
+    null,
+    WORK,
+    "meeting_id" to meeting,
+    *v
+)
 
 private fun meeting(id: String, title: String, start: Long, end: Long = start + 3_600_000, vararg v: Pair<String, Any?>) =
     row("meetings", id, WORK, "title" to title, "starts_at" to start, "ends_at" to end, *v)
@@ -79,7 +95,13 @@ class MeetingsWikiTest {
     @Before fun zone() { codexZone = ZoneId.of("UTC") }
 
     @Test fun pastMeetingsGroupByDayNewestDayFirst() {
-        val a = meeting("cal:a", "Standup", at(7, 8)); val b = meeting("cal:b", "Review", at(7, 9)); val c = meeting("cal:c", "Retro", at(5, 14))
+        val a = meeting(
+            "cal:a",
+            "Standup",
+            at(7, 8)
+        )
+        val b = meeting("cal:b", "Review", at(7, 9))
+        val c = meeting("cal:c", "Retro", at(5, 14))
         val future = meeting("cal:f", "Later", at(8, 9))
         val g = groupMeetings(listOf(c, b, a, future), NOW)
         assertEquals(listOf("Today", "Thu, 5 Nov"), g.map { it.label })
@@ -87,7 +109,13 @@ class MeetingsWikiTest {
     }
 
     @Test fun comingDaysStartWithTodayAndSkipEndedMeetings() {
-        val ended = meeting("cal:e", "Done", at(7, 8)); val running = meeting("cal:r", "Now", at(7, 10)); val tomorrow = meeting("cal:t", "Tomorrow", at(8, 9))
+        val ended = meeting(
+            "cal:e",
+            "Done",
+            at(7, 8)
+        )
+        val running = meeting("cal:r", "Now", at(7, 10))
+        val tomorrow = meeting("cal:t", "Tomorrow", at(8, 9))
         val far = meeting("cal:z", "Far", at(20, 9))
         val g = comingDays(listOf(ended, running, tomorrow, far), NOW)
         assertEquals(listOf("Today", "Tomorrow"), g.map { it.label })
@@ -112,13 +140,31 @@ class MeetingsWikiTest {
         assertEquals(MState.Waiting, meetingState(meeting("cal:a", "x", past, past + 1, "people" to "[\"A\"]"), NOW))
         assertEquals(MState.Done, meetingState(meeting("cal:a", "x", past, past + 1, "transcript" to "done"), NOW))
         assertEquals(MState.Done, meetingState(meeting("cal:a", "x", past, past + 1, "summary" to "ok"), NOW))
-        assertEquals(MState.Missing, meetingState(meeting("cal:a", "x", past, past + 1, "transcript" to "missing"), NOW))
+        assertEquals(
+            MState.Missing,
+            meetingState(meeting("cal:a", "x", past, past + 1, "transcript" to "missing"), NOW)
+        )
         assertEquals(MState.Manual, meetingState(meeting("cal:a", "x", past, past + 1, "people" to "[]"), NOW))
     }
 
     @Test fun chipsNarrowThePastMeetings() {
-        val mine = meeting("cal:a", "Weekly sync 12", at(2, 9), at(2, 10), "organizer_me" to 1, "people" to "[\"Ann\",\"Bob\"]", "transcript" to "done")
-        val other = meeting("cal:b", "Weekly sync 13", at(3, 9), at(3, 10), "people" to "[\"Ann\",\"Bob\"]", "transcript" to "missing")
+        val mine = meeting(
+            "cal:a",
+            "Weekly sync 12",
+            at(2, 9),
+            at(2, 10),
+            "organizer_me" to 1,
+            "people" to "[\"Ann\",\"Bob\"]",
+            "transcript" to "done"
+        )
+        val other = meeting(
+            "cal:b",
+            "Weekly sync 13",
+            at(3, 9),
+            at(3, 10),
+            "people" to "[\"Ann\",\"Bob\"]",
+            "transcript" to "missing"
+        )
         val single = meeting("cal:c", "One off", at(4, 9), at(4, 10), "people" to "[\"Zed\"]", "transcript" to "done")
         val all = listOf(mine, other, single)
         val task = act("t1", "open", "cal:c")
@@ -131,7 +177,12 @@ class MeetingsWikiTest {
     }
 
     @Test fun searchCoversTitlePeopleSummaryAndDecisions() {
-        val a = meeting("cal:a", "Budget", at(2, 9), v = arrayOf("summary" to "We agreed on hiring", "people" to "[\"Ann Lee\"]"))
+        val a = meeting(
+            "cal:a",
+            "Budget",
+            at(2, 9),
+            v = arrayOf("summary" to "We agreed on hiring", "people" to "[\"Ann Lee\"]")
+        )
         val b = meeting("cal:b", "Other", at(2, 9), v = arrayOf("decisions" to "[\"Ship friday\"]"))
         assertEquals(listOf("cal:a"), searchMeetings(listOf(a, b), "hiring agreed").map { it.id })
         assertEquals(listOf("cal:b"), searchMeetings(listOf(a, b), "friday").map { it.id })
@@ -177,11 +228,23 @@ class MeetingsWikiTest {
     }
 
     @Test fun pageMetaAndActionCounts() {
-        val m = meeting("cal:a", "Sync", at(7, 9), at(7, 9, 30), "room" to "Big room", "people" to "[\"A\",\"B\"]", "recorded_ms" to 1_800_000)
+        val m = meeting(
+            "cal:a",
+            "Sync",
+            at(7, 9),
+            at(7, 9, 30),
+            "room" to "Big room",
+            "people" to "[\"A\",\"B\"]",
+            "recorded_ms" to 1_800_000
+        )
         assertEquals("Sat 09:00-09:30 · Big room · 2 people · Recorded 30 min", pageMeta(m))
         val items = listOf(
-            act("1", "open", "cal:a"), act("2", "done", "cal:a"), act("3", "suggested", "cal:a"),
-            act("4", "dismissed", "cal:a"), act("5", "open", "cal:other"), act("6", "open", "cal:a", "assignee" to "Bob"),
+            act("1", "open", "cal:a"),
+            act("2", "done", "cal:a"),
+            act("3", "suggested", "cal:a"),
+            act("4", "dismissed", "cal:a"),
+            act("5", "open", "cal:other"),
+            act("6", "open", "cal:a", "assignee" to "Bob"),
         )
         val c = actionCount(items, m)
         assertEquals(listOf(2, 1, 1, 0, 1), listOf(c.total, c.done, c.review, c.unassigned, c.dismissed))
@@ -196,33 +259,82 @@ class MeetingsWikiTest {
     }
 
     @Test fun waitingGroupsByPersonAndNudges() {
-        val a = item("a", "open", null, WORK, "title" to "Waiting on Anna Berg: the contract").copy(updatedAt = NOW - 5 * DAY_MS)
-        val b = item("b", "open", null, WORK, "title" to "Review budget", "people" to "anna berg, Bo", "text" to "waiting for numbers").copy(updatedAt = NOW - 2 * DAY_MS)
+        val a = item(
+            "a",
+            "open",
+            null,
+            WORK,
+            "title" to "Waiting on Anna Berg: the contract"
+        ).copy(updatedAt = NOW - 5 * DAY_MS)
+        val b = item(
+            "b",
+            "open",
+            null,
+            WORK,
+            "title" to "Review budget",
+            "people" to "anna berg, Bo",
+            "text" to "waiting for numbers"
+        ).copy(updatedAt = NOW - 2 * DAY_MS)
         val done = item("c", "done", null, WORK, "title" to "Waiting on Carl: x")
-        val mail = Row("briefs", "m", WORK, f = mapOf("kind" to JsonPrimitive("waiting"), "text" to JsonPrimitive("[{\"thread\":\"t\",\"url\":\"https://x.test\",\"to\":\"Dee\",\"subject\":\"Quote\",\"sent_at\":${NOW - DAY_MS}}]")))
+        val mail = Row(
+            "briefs",
+            "m",
+            WORK,
+            f = mapOf(
+                "kind" to JsonPrimitive("waiting"),
+                "text" to JsonPrimitive("[{\"thread\":\"t\",\"url\":\"https://x.test\",\"to\":\"Dee\",\"subject\":\"Quote\",\"sent_at\":${NOW - DAY_MS}}]")
+            )
+        )
         val g = waitingByPerson(listOf(a, b, done), listOf(mail), null, NOW)
         assertEquals(listOf("Anna Berg", "Dee"), g.map { it.name })
         assertEquals(listOf("the contract" to 5, "Review budget" to 2), g[0].rows.map { it.title to it.days })
         assertEquals(listOf(true, false), g[0].rows.map { it.late })
         assertEquals("https://x.test", g[1].rows[0].url)
-        assertEquals("Hi Anna, a quick nudge on the contract; Review budget. Any update when you have a moment? Thanks!", nudgeText(g[0]))
+        assertEquals(
+            "Hi Anna, a quick nudge on the contract; Review budget. Any update when you have a moment? Thanks!",
+            nudgeText(g[0])
+        )
     }
 
     @Test fun unansweredTrimsSubjectsAndDropsBlankOnes() {
-        val mail = Row("briefs", "m", WORK, f = mapOf("kind" to JsonPrimitive("waiting"), "text" to JsonPrimitive("[{\"thread\":\"t1\",\"to\":\"ana\",\"subject\":\" Budget Q1 \"},{\"thread\":\"t2\",\"to\":\"ana\",\"subject\":\"  \"}]")))
+        val mail = Row(
+            "briefs",
+            "m",
+            WORK,
+            f = mapOf(
+                "kind" to JsonPrimitive("waiting"),
+                "text" to JsonPrimitive("[{\"thread\":\"t1\",\"to\":\"ana\",\"subject\":\" Budget Q1 \"},{\"thread\":\"t2\",\"to\":\"ana\",\"subject\":\"  \"}]")
+            )
+        )
         assertEquals(listOf("Budget Q1"), unanswered(listOf(mail)).map { it.subject })
     }
 
     @Test fun unansweredTrimsRecipientSoMailGroupsWithTasks() {
         val a = item("a", "open", null, WORK, "title" to "waiting on Ana: contract").copy(updatedAt = NOW)
-        val mail = Row("briefs", "m", WORK, f = mapOf("kind" to JsonPrimitive("waiting"), "text" to JsonPrimitive("[{\"thread\":\"t\",\"to\":\" Ana \",\"subject\":\"Budget\",\"sent_at\":${NOW - DAY_MS}}]")))
+        val mail = Row(
+            "briefs",
+            "m",
+            WORK,
+            f = mapOf(
+                "kind" to JsonPrimitive("waiting"),
+                "text" to JsonPrimitive("[{\"thread\":\"t\",\"to\":\" Ana \",\"subject\":\"Budget\",\"sent_at\":${NOW - DAY_MS}}]")
+            )
+        )
         val g = waitingByPerson(listOf(a), listOf(mail), null, NOW)
         assertEquals(listOf("Ana"), g.map { it.name })
         assertTrue(nudgeText(g[0]).startsWith("Hi Ana,"))
     }
 
     @Test fun waitingStripsTheShownFirstLineOfATextOnlyTask() {
-        val a = item("a", "open", null, WORK, "title" to null, "text" to "Waiting on Ada: the deck\nsent Monday", "people" to "Ada")
+        val a = item(
+            "a",
+            "open",
+            null,
+            WORK,
+            "title" to null,
+            "text" to "Waiting on Ada: the deck\nsent Monday",
+            "people" to "Ada"
+        )
         val g = waitingByPerson(listOf(a), emptyList(), null, NOW)
         assertEquals(listOf("Ada" to listOf("the deck")), g.map { it.name to it.rows.map { r -> r.title } })
         assertEquals("Hi Ada, a quick nudge on the deck. Any update when you have a moment? Thanks!", nudgeText(g[0]))
@@ -235,16 +347,33 @@ class MeetingsWikiTest {
     }
 
     private fun mail(n: Int) = List(n) { Unanswered("t$it", "u$it", "Ada", "m$it") }
-    private fun inbox(dm: Row? = null, asks: List<Row> = emptyList(), promises: List<Row> = emptyList(), mail: List<Unanswered> = emptyList()) = PersonInbox(dm, asks, promises, mail)
+    private fun inbox(
+        dm: Row? = null,
+        asks: List<Row> = emptyList(),
+        promises: List<Row> = emptyList(),
+        mail: List<Unanswered> = emptyList()
+    ) = PersonInbox(dm, asks, promises, mail)
 
     @Test fun betweenOrdersPromisesAsksAndMailCappedAtFive() {
-        val rows = betweenRows(inbox(promises = listOf(item("said:1", extra = arrayOf("title" to "p"))), asks = listOf(item("a", extra = arrayOf("title" to "a"))), mail = mail(5)), "Ada")
+        val rows = betweenRows(
+            inbox(
+                promises = listOf(item("said:1", extra = arrayOf("title" to "p"))),
+                asks = listOf(item("a", extra = arrayOf("title" to "a"))),
+                mail = mail(5)
+            ),
+            "Ada"
+        )
         assertEquals(listOf("p", "a", "m0", "m1", "m2"), rows.map { it.title })
         assertEquals(listOf("You told Ada", "Ada asked you", "Waiting on Ada"), rows.take(3).map { it.meta })
     }
 
     @Test fun betweenKeepsTheDmThreadAsTheFifthRow() {
-        val dm = Row("chats", "d", WORK, f = mapOf("summary" to JsonPrimitive("line one\nline two"), "url" to JsonPrimitive("https://slack/x")))
+        val dm = Row(
+            "chats",
+            "d",
+            WORK,
+            f = mapOf("summary" to JsonPrimitive("line one\nline two"), "url" to JsonPrimitive("https://slack/x"))
+        )
         val rows = betweenRows(inbox(dm = dm, mail = mail(6)), "Ada")
         assertEquals(listOf("m0", "m1", "m2", "m3", "Slack DM"), rows.map { it.title })
         assertEquals("line one" to "https://slack/x", rows[4].meta to rows[4].url)
@@ -252,7 +381,12 @@ class MeetingsWikiTest {
     }
 
     @Test fun betweenNamesATextOnlyPromiseByItsFirstLine() {
-        val rows = betweenRows(inbox(promises = listOf(item("said:1", extra = arrayOf("title" to null, "text" to "Send the deck\nto Ada")))), "Ada")
+        val rows = betweenRows(
+            inbox(
+                promises = listOf(item("said:1", extra = arrayOf("title" to null, "text" to "Send the deck\nto Ada")))
+            ),
+            "Ada"
+        )
         assertEquals("Send the deck", rows[0].title)
     }
 
@@ -269,7 +403,15 @@ class MeetingsWikiTest {
     @Test fun peopleNamesMatchByEmailOrName() {
         assertEquals("Anna Berg", displayName("anna.berg@example.com"))
         assertTrue(sameName("Anna Berg", "anna.berg@example.com"))
-        val a = meeting("cal:a", "A", at(2, 9), v = arrayOf("people" to "[\"anna.berg@example.com\",\"Bob\"]", "others" to "[{\"who\":\"Anna Berg\",\"what\":\"Send slides\"}]"))
+        val a = meeting(
+            "cal:a",
+            "A",
+            at(2, 9),
+            v = arrayOf(
+                "people" to "[\"anna.berg@example.com\",\"Bob\"]",
+                "others" to "[{\"who\":\"Anna Berg\",\"what\":\"Send slides\"}]"
+            )
+        )
         val b = meeting("cal:b", "B", at(4, 9), v = arrayOf("people" to "[\"Anna Berg\"]"))
         assertEquals(listOf("B", "A"), meetingsWith(listOf(a, b), "anna.berg@example.com").map { it.title })
         assertEquals("Anna Berg", nameOf(listOf(a, b), "anna.berg@example.com"))
@@ -277,9 +419,17 @@ class MeetingsWikiTest {
     }
 
     @Test fun prepFindsEarlierMeetingsAndClaims() {
-        val earlier = meeting("cal:old", "Planning", at(2, 9), v = arrayOf("people" to "[\"Ann\"]", "decisions" to "[\"Use Kotlin\"]"))
+        val earlier = meeting(
+            "cal:old",
+            "Planning",
+            at(2, 9),
+            v = arrayOf("people" to "[\"Ann\"]", "decisions" to "[\"Use Kotlin\"]")
+        )
         val next = meeting("cal:new", "Planning", at(9, 9), v = arrayOf("people" to "[\"Ann\"]"))
-        val items = listOf(act("1", "open", "cal:old"), item("2", "open", null, WORK, "title" to "Ping Ann about budget"))
+        val items = listOf(
+            act("1", "open", "cal:old"),
+            item("2", "open", null, WORK, "title" to "Ping Ann about budget")
+        )
         val prior = priorWith(next, listOf(earlier, next), items)
         assertEquals(listOf("cal:old"), prior.map { it.meeting.id })
         assertEquals(listOf("Use Kotlin"), prior[0].decisions)
@@ -287,7 +437,10 @@ class MeetingsWikiTest {
         val brief = briefFor(next, items, listOf(fact("f1", "Ann owns the budget"), fact("f2", "Unrelated")))
         assertEquals(listOf("Ann"), brief.tasks.map { it.first })
         assertEquals(listOf("f1"), brief.claims.map { it.id })
-        assertEquals(listOf("f1"), claimsMentioning(listOf(fact("f1", "Ann owns the budget"), fact("f2", "Unrelated")), "ann").map { it.id })
+        assertEquals(
+            listOf("f1"),
+            claimsMentioning(listOf(fact("f1", "Ann owns the budget"), fact("f2", "Unrelated")), "ann").map { it.id }
+        )
     }
 
     @Test fun takeNotesBuildsAManualMeeting() {
@@ -296,14 +449,20 @@ class MeetingsWikiTest {
         assertEquals("Notes", n.title)
         assertEquals(NOW, n.startsAt)
         assertTrue(n.dirty)
-        assertEquals(setOf("title", "starts_at", "notes"), rowToChange(n)["field_times"]!!.let { (it as kotlinx.serialization.json.JsonObject).keys })
+        assertEquals(
+            setOf("title", "starts_at", "notes"),
+            rowToChange(n)["field_times"]!!.let { (it as kotlinx.serialization.json.JsonObject).keys }
+        )
     }
 
     @Test fun wikiSectionsFollowTheFixedOrder() {
         val pages = listOf(
-            row("pages", "a", WORK, "title" to "Zed", "section" to "Domain"), row("pages", "b", WORK, "title" to "Orca", "section" to "Teams", "sort" to 2),
-            row("pages", "c", WORK, "title" to "First", "section" to "Teams", "sort" to 1), row("pages", "o", WORK, "title" to "Over", "section" to "overview"),
-            row("pages", "r", WORK, "title" to "Gone", "section" to "Teams", "state" to "retired"), row("pages", "n", WORK, "title" to "Loose"),
+            row("pages", "a", WORK, "title" to "Zed", "section" to "Domain"),
+            row("pages", "b", WORK, "title" to "Orca", "section" to "Teams", "sort" to 2),
+            row("pages", "c", WORK, "title" to "First", "section" to "Teams", "sort" to 1),
+            row("pages", "o", WORK, "title" to "Over", "section" to "overview"),
+            row("pages", "r", WORK, "title" to "Gone", "section" to "Teams", "state" to "retired"),
+            row("pages", "n", WORK, "title" to "Loose"),
         )
         val s = wikiSections(pages)
         assertEquals(listOf("Teams", "Domain", "Pages"), s.map { it.name })
@@ -312,8 +471,11 @@ class MeetingsWikiTest {
 
     @Test fun archivedPagesAreRetiredNotDeletedNewestFirst() {
         val pages = listOf(
-            row("pages", "a", WORK, "state" to "retired").copy(updatedAt = 1), row("pages", "b", WORK, "state" to "retired").copy(updatedAt = 3),
-            row("pages", "c", WORK, "state" to "retired").copy(deleted = true), row("pages", "d", WORK), row("pages", "e", WORK, "state" to "proposed"),
+            row("pages", "a", WORK, "state" to "retired").copy(updatedAt = 1),
+            row("pages", "b", WORK, "state" to "retired").copy(updatedAt = 3),
+            row("pages", "c", WORK, "state" to "retired").copy(deleted = true),
+            row("pages", "d", WORK),
+            row("pages", "e", WORK, "state" to "proposed"),
         )
         assertEquals(listOf("b", "a"), archivedPages(pages).map { it.id })
     }
@@ -341,7 +503,10 @@ class MeetingsWikiTest {
         assertEquals(1, statsByPage(facts)[null]!!.claims)
         assertEquals(NOW - 500, memoryPage(facts).updatedAt)
         assertEquals("Memory", memoryPage(facts).title)
-        assertEquals(listOf("f1", "f3"), pageClaims(facts, null, NOW).flatMap { g -> g.claims.map { it.fact.id } }.sorted())
+        assertEquals(
+            listOf("f1", "f3"),
+            pageClaims(facts, null, NOW).flatMap { g -> g.claims.map { it.fact.id } }.sorted()
+        )
         assertEquals("wiki:memory#f1", claimRoute(loose))
         assertEquals("wiki:work:p1#f4", claimRoute(paged))
     }
@@ -356,7 +521,14 @@ class MeetingsWikiTest {
     }
 
     @Test fun claimsReadSourcesAndContests() {
-        val f = fact("f1", "x", v = arrayOf("sources" to "[{\"kind\":\"slack\",\"label\":\"#team\",\"url\":\"https://s\"}]", "contested" to "{\"by\":\"you\",\"at\":123,\"note\":\"stale\"}"))
+        val f = fact(
+            "f1",
+            "x",
+            v = arrayOf(
+                "sources" to "[{\"kind\":\"slack\",\"label\":\"#team\",\"url\":\"https://s\"}]",
+                "contested" to "{\"by\":\"you\",\"at\":123,\"note\":\"stale\"}"
+            )
+        )
         assertEquals(listOf("#team"), sourcesOf(f).map { it.label })
         assertEquals("stale", contestOf(f)!!.note)
         assertEquals(123L, contestOf(f)!!.at)
@@ -367,9 +539,19 @@ class MeetingsWikiTest {
     }
 
     @Test fun wikiSearchRanksTitleHitsFirstAndMarksPlainWords() {
-        val summaryHit = row("pages", "s", WORK, "title" to "Payments", "summary" to "The rollout plan for cards").copy(updatedAt = NOW)
+        val summaryHit = row(
+            "pages",
+            "s",
+            WORK,
+            "title" to "Payments",
+            "summary" to "The rollout plan for cards"
+        ).copy(updatedAt = NOW)
         val titleHit = row("pages", "t", WORK, "title" to "Rollout", "summary" to "Steps").copy(updatedAt = NOW - 5000)
-        val labelHit = fact("n", "Cards ship", v = arrayOf("sources" to "[{\"kind\":\"linear\",\"label\":\"rollout\"}]", "at" to NOW))
+        val labelHit = fact(
+            "n",
+            "Cards ship",
+            v = arrayOf("sources" to "[{\"kind\":\"linear\",\"label\":\"rollout\"}]", "at" to NOW)
+        )
         val textHit = fact("o", "The rollout is done", v = arrayOf("at" to NOW - 5000))
         val r = searchWiki(listOf(summaryHit, titleHit), listOf(labelHit, textHit), "rollout")
         assertEquals(listOf("t", "s"), r.pages.map { it.id })
@@ -389,7 +571,20 @@ class MeetingsWikiTest {
 
     @Test fun jobStatesAndRuns() {
         val job = row("jobs", "j1", WORK, "name" to "Digest", "enabled" to 1, "schedule" to "hourly")
-        fun run(id: String, status: String, start: Long) = row("runs", id, WORK, "job_id" to "j1", "status" to status, "started_at" to start, "finished_at" to start + 65_000, "cost" to 0.5)
+        fun run(
+            id: String,
+            status: String,
+            start: Long
+        ) = row(
+            "runs",
+            id,
+            WORK,
+            "job_id" to "j1",
+            "status" to status,
+            "started_at" to start,
+            "finished_at" to start + 65_000,
+            "cost" to 0.5
+        )
         assertNull(jobState(job, emptyList(), NOW))
         assertEquals(JobState.Running, jobState(job, listOf(run("r", "running", NOW)), NOW))
         assertEquals(JobState.Failed, jobState(job, listOf(run("r", "error", NOW - 5000)), NOW))
@@ -397,12 +592,23 @@ class MeetingsWikiTest {
         val queued = row("jobs", "j3", WORK, "enabled" to 1, "next_run_at" to NOW - 1)
         assertEquals(JobState.Queued, jobState(queued, emptyList(), NOW))
         assertEquals(listOf("new", "old"), runsOf(listOf(run("old", "ok", 1), run("new", "ok", 2)), job).map { it.id })
-        assertEquals(listOf("new", "old"), runsByJob(listOf(run("old", "ok", 1), run("new", "ok", 2))).of(job).map { it.id })
+        assertEquals(
+            listOf("new", "old"),
+            runsByJob(listOf(run("old", "ok", 1), run("new", "ok", 2))).of(job).map { it.id }
+        )
         assertEquals("1 min 5 s · $0.50", runMeta(run("r", "ok", NOW)))
         assertEquals("today ${clock(NOW)}", runTime(run("r", "ok", NOW), NOW))
         assertEquals("Every hour", jobMeta(job, emptyList(), emptyList(), NOW))
         val held = listOf(SyncPaused("jobs:work", NOW + 60_000))
-        assertEquals("Every hour · Usage limit until ${clock(NOW + 60_000)}", jobMeta(row("jobs", "j4", WORK, "enabled" to 1, "schedule" to "hourly", "next_run_at" to NOW - 1), emptyList(), held, NOW))
+        assertEquals(
+            "Every hour · Usage limit until ${clock(NOW + 60_000)}",
+            jobMeta(
+                row("jobs", "j4", WORK, "enabled" to 1, "schedule" to "hourly", "next_run_at" to NOW - 1),
+                emptyList(),
+                held,
+                NOW
+            )
+        )
         assertEquals("Every hour", jobMeta(job, emptyList(), held, NOW))
     }
 
@@ -412,20 +618,35 @@ class MeetingsWikiTest {
         assertTrue(canRunNow(job, emptyList(), NOW))
         assertTrue(canRunNow(job, listOf(run("ok")), NOW))
         assertFalse(canRunNow(job, listOf(run("running")), NOW))
-        assertFalse(canRunNow(row("jobs", "j4", WORK, "prompt" to "Digest", "next_run_at" to NOW - 1), emptyList(), NOW))
+        assertFalse(
+            canRunNow(row("jobs", "j4", WORK, "prompt" to "Digest", "next_run_at" to NOW - 1), emptyList(), NOW)
+        )
         assertFalse(canRunNow(row("jobs", "j2", WORK, "prompt" to "  "), emptyList(), NOW))
         assertFalse(canRunNow(row("jobs", "j3", WORK), emptyList(), NOW))
     }
 
     @Test fun jobsListSortsByNameAndFiltersProfile() {
-        val a = row("jobs", "a", WORK, "name" to "Beta"); val b = row("jobs", "b", PERSONAL, "name" to "alpha"); val gone = row("jobs", "c", WORK, "name" to "x").copy(deleted = true)
+        val a = row(
+            "jobs",
+            "a",
+            WORK,
+            "name" to "Beta"
+        )
+        val b = row(
+            "jobs",
+            "b",
+            PERSONAL,
+            "name" to "alpha"
+        )
+        val gone = row("jobs", "c", WORK, "name" to "x").copy(deleted = true)
         assertEquals(listOf("alpha", "Beta"), jobsOf(listOf(a, b, gone), null).map { it.str("name") })
         assertEquals(listOf("Beta"), jobsOf(listOf(a, b), WORK).map { it.str("name") })
     }
 
     @Test fun routesNestAndPop() {
         var t = ""
-        t = pushRoute(t, "meetings"); t = pushRoute(t, "meeting:work:cal:x")
+        t = pushRoute(t, "meetings")
+        t = pushRoute(t, "meeting:work:cal:x")
         assertEquals(listOf("meetings", "meeting:work:cal:x"), routesOf(t))
         t = popRoute(t)
         assertEquals(listOf("meetings"), routesOf(t))
@@ -455,7 +676,9 @@ class MeetingsWikiTest {
 
     @Test fun theStoreKeepsWikiAndJobRows() {
         val body = """{"table":"jobs","id":"j","profile":"work","deleted":false,"updated_at":5,"version":1,"fields":{"name":"Digest","enabled":1},"field_times":{"name":5,"enabled":5}}"""
-        val r = parseRow(kotlinx.serialization.json.Json.parseToJsonElement(body) as kotlinx.serialization.json.JsonObject)!!
+        val r = parseRow(
+            kotlinx.serialization.json.Json.parseToJsonElement(body) as kotlinx.serialization.json.JsonObject
+        )!!
         assertTrue(isEnabled(r))
         val off = edited(r, mapOf("enabled" to 0, "next_run_at" to null), NOW)
         assertFalse(isEnabled(off))

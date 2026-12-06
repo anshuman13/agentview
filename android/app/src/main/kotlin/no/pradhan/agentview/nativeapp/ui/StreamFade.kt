@@ -37,7 +37,8 @@ val LocalStreamFade = staticCompositionLocalOf { false }
 // True for a block that appeared after its message was on screen: its first chunk fades too. Set per block index by Markdown.
 val LocalFreshBlock = staticCompositionLocalOf { false }
 
-private class FadeState { var tails = emptyList<Tail>(); var len: Int? = null }
+private class FadeState { var tails = emptyList<Tail>()
+    var len: Int? = null }
 
 private fun nowMs() = System.nanoTime() / 1_000_000
 

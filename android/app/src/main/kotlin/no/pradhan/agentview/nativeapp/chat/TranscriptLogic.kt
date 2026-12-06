@@ -24,7 +24,11 @@ internal fun gapAbove(older: FoldRow?, row: FoldRow): Dp? = when {
 }
 
 // Web chat/transcript/window.ts: a chat that opens on too few replies loads earlier pages by itself, a few times.
-internal fun needsEarlier(replies: Int, earlier: Int, autoLoads: Int) = replies < EARLIER_REPLIES && earlier > 0 && autoLoads < EARLIER_AUTO_PAGES
+internal fun needsEarlier(
+    replies: Int,
+    earlier: Int,
+    autoLoads: Int
+) = replies < EARLIER_REPLIES && earlier > 0 && autoLoads < EARLIER_AUTO_PAGES
 
 private const val EARLIER_REPLIES = 3
 private const val EARLIER_AUTO_PAGES = 3

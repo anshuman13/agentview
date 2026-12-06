@@ -1,15 +1,20 @@
 package no.pradhan.agentview.nativeapp.app
 
+import org.junit.Assert.assertEquals
+import org.junit.Test
 import java.time.ZoneId
 import java.time.ZonedDateTime
-import org.junit.Test
-import org.junit.Assert.assertEquals
 
 class AlarmLogicTest {
     // Monday 23 November 2026, 10:00 in the phone's zone.
     private val now = ZonedDateTime.of(2026, 11, 23, 10, 0, 0, 0, ZoneId.systemDefault())
 
-    private fun set(hour: Int, minute: Int, days: List<Int> = emptyList(), weekday: String? = null) = AlarmPlan.Set(hour, minute, days, weekday)
+    private fun set(hour: Int, minute: Int, days: List<Int> = emptyList(), weekday: String? = null) = AlarmPlan.Set(
+        hour,
+        minute,
+        days,
+        weekday
+    )
 
     @Test fun noDayIsAnAlarmWithoutDayExtras() {
         assertEquals(set(7, 30), alarmPlan("07:30", null, now))

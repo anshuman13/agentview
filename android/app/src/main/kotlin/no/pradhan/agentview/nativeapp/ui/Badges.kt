@@ -65,8 +65,12 @@ fun Status.onContainer(): Color = when (this) {
 fun Tag(text: String, status: Status = Status.Neutral, modifier: Modifier = Modifier) {
     Text(
         text,
-        modifier.clip(RoundedCornerShape(Tokens.radiusSm)).background(status.container()).padding(horizontal = Tokens.sp3),
-        style = Type.footnote.copy(lineHeight = Tokens.lineSm), color = status.onContainer(), maxLines = 1,
+        modifier.clip(
+            RoundedCornerShape(Tokens.radiusSm)
+        ).background(status.container()).padding(horizontal = Tokens.sp3),
+        style = Type.footnote.copy(lineHeight = Tokens.lineSm),
+        color = status.onContainer(),
+        maxLines = 1,
     )
 }
 
@@ -91,8 +95,19 @@ fun Badge(text: String, tone: BadgeTone = BadgeTone.Default, modifier: Modifier 
         BadgeTone.New -> c.infoContainer to c.onInfoContainer
         BadgeTone.Running -> c.accentFill to c.onAccent
     }
-    Box(modifier.defaultMinSize(minWidth = Tokens.size2xs, minHeight = Tokens.size2xs).clip(RoundedCornerShape(Tokens.radiusPill)).background(bg).padding(horizontal = Tokens.sp2), contentAlignment = Alignment.Center) {
-        Text(text, style = Type.label.copy(fontWeight = FontWeight.SemiBold, lineHeight = Tokens.lineXs), color = fg, maxLines = 1)
+    Box(
+        modifier.defaultMinSize(
+            minWidth = Tokens.size2xs,
+            minHeight = Tokens.size2xs
+        ).clip(RoundedCornerShape(Tokens.radiusPill)).background(bg).padding(horizontal = Tokens.sp2),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text,
+            style = Type.label.copy(fontWeight = FontWeight.SemiBold, lineHeight = Tokens.lineXs),
+            color = fg,
+            maxLines = 1
+        )
     }
 }
 
@@ -132,8 +147,22 @@ fun StatusDot(state: DotState, modifier: Modifier = Modifier, desc: String? = do
     val pulse = if (pulses(state, scale)) {
         val t = rememberInfiniteTransition(label = "dot")
         t.animateFloat(1f, 0.6f, infiniteRepeatable(tween(Tokens.dur * 6), RepeatMode.Reverse), label = "pulse").value
-    } else 1f
-    val ring = when (state) { DotState.Agent -> c.agent; DotState.Idle -> c.fgFaint; else -> null }
+    } else {
+        1f
+    }
+    val ring = when (state) { DotState.Agent -> c.agent
+        DotState.Idle -> c.fgFaint
+        else -> null }
     val named = if (desc != null) Modifier.semantics { contentDescription = desc } else Modifier
-    Box(modifier.then(named).size(Tokens.dot).alpha(pulse).clip(CircleShape).background(color).then(if (ring != null) Modifier.border(Tokens.stroke, ring, CircleShape) else Modifier))
+    Box(
+        modifier.then(
+            named
+        ).size(
+            Tokens.dot
+        ).alpha(
+            pulse
+        ).clip(
+            CircleShape
+        ).background(color).then(if (ring != null) Modifier.border(Tokens.stroke, ring, CircleShape) else Modifier)
+    )
 }

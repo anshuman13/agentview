@@ -1,6 +1,5 @@
 package no.pradhan.agentview.nativeapp.net
 
-
 // shared/workspace/providers.ts: what each provider fixes, its name, how its use is billed and its permission modes.
 // The cases in shared/fixtures/providers.json run against both.
 class ModeOption(val value: String, val label: String, val detail: String)
@@ -20,12 +19,18 @@ private val CODEX_MODES = listOf(
 )
 
 // A chat with no provider runs on Claude.
-fun providerLabel(p: String?) = when (p) { "openrouter" -> "OpenRouter"; "codex" -> "Codex"; else -> "Claude" }
+fun providerLabel(p: String?) = when (p) { "openrouter" -> "OpenRouter"
+    "codex" -> "Codex"
+    else -> "Claude" }
 
-fun billing(p: String?) = when (p) { "openrouter" -> "none"; "codex" -> "plan"; else -> "usd" }
+fun billing(p: String?) = when (p) { "openrouter" -> "none"
+    "codex" -> "plan"
+    else -> "usd" }
 
 // What a cost shows for a provider that is not billed in dollars; null for one that is.
-fun unbilledText(billing: String) = when (billing) { "plan" -> "Plan"; "none" -> "-"; else -> null }
+fun unbilledText(billing: String) = when (billing) { "plan" -> "Plan"
+    "none" -> "-"
+    else -> null }
 
 // The mark a row shows before its time for a chat that is not on Claude.
 fun providerMark(p: String?) = if (p == null || p == "claude") null else providerLabel(p)
@@ -42,7 +47,11 @@ fun menuModes(p: String?, mode: String, review: Boolean): MenuModes {
     val at = modes.indexOfFirst { it.value == "auto" } + 1
     val supervised = mode == "auto" && review
     val name = modes.firstOrNull { it.value == mode }?.label ?: mode
-    return MenuModes(modes.take(at) + SUPERVISED + modes.drop(at), if (supervised) SUPERVISED.value else mode, if (supervised) SUPERVISED.label else if (review) "$name · Review" else name)
+    return MenuModes(
+        modes.take(at) + SUPERVISED + modes.drop(at),
+        if (supervised) SUPERVISED.value else mode,
+        if (supervised) SUPERVISED.label else if (review) "$name · Review" else name
+    )
 }
 
 // What picking a row of the menu sends: a permission mode and a review switch, each null when it already holds.
@@ -58,7 +67,12 @@ private fun versionParts(v: String) = v.split('.').map { it.toInt() }
 
 private fun newerVersion(a: String, b: String): Boolean {
     val (x, y) = versionParts(a) to versionParts(b)
-    for (i in 0 until maxOf(x.size, y.size)) if (x.getOrElse(i) { 0 } != y.getOrElse(i) { 0 }) return x.getOrElse(i) { 0 } > y.getOrElse(i) { 0 }
+    for (i in 0 until maxOf(x.size, y.size)) if (x.getOrElse(i) {
+            0
+        } != y.getOrElse(i) { 0 }
+    ) {
+        return x.getOrElse(i) { 0 } > y.getOrElse(i) { 0 }
+    }
     return false
 }
 

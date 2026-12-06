@@ -1,12 +1,12 @@
 package no.pradhan.agentview.nativeapp.chat
 
-import java.io.File
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.io.File
 
 class ShellTokensTest {
     @Test fun spansMatchTheSharedFixture() {
@@ -33,6 +33,9 @@ class ShellTokensTest {
     }
 
     @Test fun readRowsSplitTheLineNumber() {
-        assertEquals(listOf("     1\t" to "val x = 1", null to "tail", "2\u2192" to "y"), readRows("     1\tval x = 1\ntail\n2\u2192y"))
+        assertEquals(
+            listOf("     1\t" to "val x = 1", null to "tail", "2\u2192" to "y"),
+            readRows("     1\tval x = 1\ntail\n2\u2192y")
+        )
     }
 }

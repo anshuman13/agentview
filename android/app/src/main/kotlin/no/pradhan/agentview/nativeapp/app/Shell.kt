@@ -7,11 +7,10 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,10 +29,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import no.pradhan.agentview.nativeapp.ui.Text
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -49,11 +46,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -64,59 +63,57 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.chat.ChatScreen
-import no.pradhan.agentview.nativeapp.chat.codeColors
 import no.pradhan.agentview.nativeapp.chat.VoiceHost
+import no.pradhan.agentview.nativeapp.chat.WorkScreen
+import no.pradhan.agentview.nativeapp.chat.codeColors
+import no.pradhan.agentview.nativeapp.chat.workToggle
 import no.pradhan.agentview.nativeapp.codex.CodexScreen
-
+import no.pradhan.agentview.nativeapp.finance.FinanceScreen
 import no.pradhan.agentview.nativeapp.net.OFFLINE_DELAY_MS
 import no.pradhan.agentview.nativeapp.net.OfflineEvent
 import no.pradhan.agentview.nativeapp.net.OfflineState
-
 import no.pradhan.agentview.nativeapp.net.offlineBanner
 import no.pradhan.agentview.nativeapp.ops.AgentScreen
-import no.pradhan.agentview.nativeapp.chat.WorkScreen
-import no.pradhan.agentview.nativeapp.chat.workToggle
 import no.pradhan.agentview.nativeapp.ops.DeployScreen
 import no.pradhan.agentview.nativeapp.ops.McpScreen
 import no.pradhan.agentview.nativeapp.ops.PullsScreen
 import no.pradhan.agentview.nativeapp.ops.UsageScreen
 import no.pradhan.agentview.nativeapp.sessions.SessionsScreen
+import no.pradhan.agentview.nativeapp.travel.TravelScreen
+import no.pradhan.agentview.nativeapp.ui.AppScaffold
 import no.pradhan.agentview.nativeapp.ui.AvIcon
-import no.pradhan.agentview.nativeapp.ui.areaHue
 import no.pradhan.agentview.nativeapp.ui.Badge
 import no.pradhan.agentview.nativeapp.ui.BadgeTone
-import no.pradhan.agentview.nativeapp.ui.DotState
-import no.pradhan.agentview.nativeapp.ui.StatusDot
+import no.pradhan.agentview.nativeapp.ui.BadgedIcon
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
+import no.pradhan.agentview.nativeapp.ui.ContentColor
+import no.pradhan.agentview.nativeapp.ui.DotState
 import no.pradhan.agentview.nativeapp.ui.Group
 import no.pradhan.agentview.nativeapp.ui.Hairline
-import no.pradhan.agentview.nativeapp.ui.LocalNotice
-import no.pradhan.agentview.nativeapp.ui.LocalCodeColors
 import no.pradhan.agentview.nativeapp.ui.ListRow
-import no.pradhan.agentview.nativeapp.ui.SectionHeader
-import no.pradhan.agentview.nativeapp.ui.Sheet
-import no.pradhan.agentview.nativeapp.ui.AppScaffold
-import no.pradhan.agentview.nativeapp.ui.BadgedIcon
-import no.pradhan.agentview.nativeapp.ui.ContentColor
+import no.pradhan.agentview.nativeapp.ui.LocalCodeColors
+import no.pradhan.agentview.nativeapp.ui.LocalNotice
 import no.pradhan.agentview.nativeapp.ui.NavRail
 import no.pradhan.agentview.nativeapp.ui.RailItem
+import no.pradhan.agentview.nativeapp.ui.SectionHeader
+import no.pradhan.agentview.nativeapp.ui.Sheet
+import no.pradhan.agentview.nativeapp.ui.StatusDot
+import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.ToastResult
 import no.pradhan.agentview.nativeapp.ui.ToastState
-import no.pradhan.agentview.nativeapp.ui.rememberShowSnack
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
+import no.pradhan.agentview.nativeapp.ui.areaHue
 import no.pradhan.agentview.nativeapp.ui.av
+import no.pradhan.agentview.nativeapp.ui.rememberShowSnack
 import no.pradhan.agentview.nativeapp.ui.select
 import no.pradhan.agentview.nativeapp.workspace.BrowserScreen
 import no.pradhan.agentview.nativeapp.workspace.ChangesScreen
 import no.pradhan.agentview.nativeapp.workspace.FilesScreen
 import no.pradhan.agentview.nativeapp.workspace.SketchesScreen
-import no.pradhan.agentview.nativeapp.travel.TravelScreen
-import no.pradhan.agentview.nativeapp.finance.FinanceScreen
 import no.pradhan.agentview.nativeapp.workspace.TerminalScreen
 
 private const val ORIGIN_ROUTE = "origin"
@@ -128,6 +125,7 @@ internal fun icon(t: Tab): String = when (t) {
 }
 
 private const val RAIL_MIN_DP = 600
+
 // Material window size class: two panes from 840dp.
 private const val EXPANDED_MIN_DP = 840
 
@@ -136,7 +134,9 @@ fun isExpanded(widthDp: Int) = widthDp >= EXPANDED_MIN_DP
 private class Dest(val label: String, val icon: String, val selected: Boolean, val badge: Int, val dot: Boolean = false, val onClick: () -> Unit)
 
 @Composable
-private fun DestIcon(d: Dest) = BadgedIcon(badge = { if (d.badge > 0) Badge("${d.badge}", BadgeTone.Waiting) else if (d.dot) StatusDot(DotState.Warn) }) { AvIcon(d.icon, null, Tokens.iconLg) }
+private fun DestIcon(d: Dest) = BadgedIcon(
+    badge = { if (d.badge > 0) Badge("${d.badge}", BadgeTone.Waiting) else if (d.dot) StatusDot(DotState.Warn) }
+) { AvIcon(d.icon, null, Tokens.iconLg) }
 
 @Composable
 private fun DestLabel(d: Dest) = Text(d.label, style = Type.label, color = Color.Unspecified)
@@ -171,7 +171,12 @@ private fun AppEffects(hub: Hub, nav: NavHostController, snack: ToastState) {
     val link by hub.link.collectAsState()
     val scope = rememberCoroutineScope()
     val show = rememberShowSnack(snack)
-    LaunchedEffect(notice) { notice?.let { show(it, null, SNACK_MS); hub.notice.value = null } }
+    LaunchedEffect(notice) {
+        notice?.let {
+            show(it, null, SNACK_MS)
+            hub.notice.value = null
+        }
+    }
     LaunchedEffect(Unit) {
         hub.undoable.collectLatest { u ->
             if (show(u.text, if (u.undo != null) "Undo" else null, u.ms) == ToastResult.ActionPerformed) u.undo?.invoke()
@@ -195,7 +200,10 @@ private fun AppEffects(hub: Hub, nav: NavHostController, snack: ToastState) {
 private fun rememberOfflineBanner(connected: Boolean): OfflineState {
     var banner by remember { mutableStateOf(OfflineState.Hidden) }
     LaunchedEffect(connected) {
-        if (connected) { banner = offlineBanner(banner, OfflineEvent.Up); return@LaunchedEffect }
+        if (connected) {
+            banner = offlineBanner(banner, OfflineEvent.Up)
+            return@LaunchedEffect
+        }
         banner = offlineBanner(banner, OfflineEvent.Down)
         delay(OFFLINE_DELAY_MS)
         banner = offlineBanner(banner, OfflineEvent.Elapsed)
@@ -204,7 +212,13 @@ private fun rememberOfflineBanner(connected: Boolean): OfflineState {
 }
 
 @Composable
-private fun rememberDests(hub: Hub, nav: NavHostController, route: String?, more: Boolean, onMore: (Boolean) -> Unit): List<Dest> {
+private fun rememberDests(
+    hub: Hub,
+    nav: NavHostController,
+    route: String?,
+    more: Boolean,
+    onMore: (Boolean) -> Unit
+): List<Dest> {
     val shownPending by hub.store.state.select { s -> s.live.firstOrNull { it.id == s.shownId }?.pending ?: 0 }
     val counts by hub.counts.collectAsState()
     val inAgent = isAgent(route)
@@ -214,24 +228,54 @@ private fun rememberDests(hub: Hub, nav: NavHostController, route: String?, more
             Tab.Sessions -> counts.chats
             else -> 0
         }
-        Dest(t.label, icon(t), (route == t.route || (t == Tab.Chat && inAgent)) && !more, badge, dot = t == Tab.Codex && counts.needsYou > 0) { onMore(false); hub.track("tab:${t.name.lowercase()}"); nav.goTab(t.route) }
-    } + Dest("More", "ellipsis", more || isMore(route), 0) { if (!more) hub.track("sheet:more"); onMore(true) }
+        Dest(t.label, icon(t), (route == t.route || (t == Tab.Chat && inAgent)) && !more, badge, dot = t == Tab.Codex && counts.needsYou > 0) {
+            onMore(false)
+            hub.track("tab:${t.name.lowercase()}")
+            nav.goTab(t.route)
+        }
+    } + Dest("More", "ellipsis", more || isMore(route), 0) {
+        if (!more) hub.track("sheet:more")
+        onMore(true)
+    }
 }
 
 @Composable
 private fun PillTabBar(dests: List<Dest>) {
     val shape = RoundedCornerShape(Tokens.radiusPill)
-    Box(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars).padding(start = Tokens.sp4, end = Tokens.sp4, top = Tokens.sp2, bottom = Tokens.sp2)) {
-        Row(Modifier.fillMaxWidth().shadow(Tokens.elev2, shape).clip(shape).background(av.surface).border(BorderStroke(Tokens.hairline, av.border), shape).padding(Tokens.sp2), horizontalArrangement = Arrangement.SpaceEvenly) {
+    Box(
+        Modifier.fillMaxWidth().windowInsetsPadding(
+            WindowInsets.navigationBars
+        ).padding(start = Tokens.sp4, end = Tokens.sp4, top = Tokens.sp2, bottom = Tokens.sp2)
+    ) {
+        Row(
+            Modifier.fillMaxWidth().shadow(
+                Tokens.elev2,
+                shape
+            ).clip(
+                shape
+            ).background(av.surface).border(BorderStroke(Tokens.hairline, av.border), shape).padding(Tokens.sp2),
+            horizontalArrangement = Arrangement.SpaceEvenly
+        ) {
             dests.forEach { d ->
                 val tint = if (d.selected) av.fg else av.fgMuted
                 Column(
-                    Modifier.weight(1f).heightIn(min = Tokens.touch).clip(shape).background(if (d.selected) av.selected else Color.Transparent)
-                        .semantics(mergeDescendants = true) { role = Role.Tab; selected = d.selected }
+                    Modifier.weight(
+                        1f
+                    ).heightIn(
+                        min = Tokens.touch
+                    ).clip(shape).background(if (d.selected) av.selected else Color.Transparent)
+                        .semantics(mergeDescendants = true) {
+                            role = Role.Tab
+                            selected = d.selected
+                        }
                         .clickable(onClick = d.onClick).padding(vertical = Tokens.sp2),
-                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
                 ) {
-                    ContentColor(tint) { DestIcon(d); DestLabel(d) }
+                    ContentColor(tint) {
+                        DestIcon(d)
+                        DestLabel(d)
+                    }
                 }
             }
         }
@@ -247,29 +291,78 @@ private fun SideRail(dests: List<Dest>) {
 private fun AppNavHost(hub: Hub, nav: NavHostController, twoPane: Boolean, modifier: Modifier) {
     val openAgent = { id: String -> nav.navigate("agent/${Uri.encode(id)}") }
     val openWork = { id: String ->
-        val shown = nav.currentBackStackEntry?.takeIf { it.destination.route == "work/{id}" }?.arguments?.getString("id")
+        val shown = nav.currentBackStackEntry?.takeIf { it.destination.route == "work/{id}" }?.arguments?.getString(
+            "id"
+        )
         when (val next = workToggle(shown, id)) {
             null -> nav.popBackStack()
-            else -> nav.navigate("work/${Uri.encode(next)}") { if (shown != null) popUpTo("work/{id}") { inclusive = true } }
+            else -> nav.navigate(
+                "work/${Uri.encode(next)}"
+            ) { if (shown != null) popUpTo("work/{id}") { inclusive = true } }
         }
         Unit
     }
     NavHost(nav, startDestination = Tab.Codex.route, modifier = modifier) {
         composable(Tab.Codex.route) { CodexScreen(hub) }
-        composable(Tab.Chat.route) { if (twoPane) TwoPane(hub, openAgent, openWork) else ChatScreen(hub, openAgent, openWork) { nav.goTab(Tab.Sessions.route) } }
-        composable(Tab.Sessions.route) { if (twoPane) TwoPane(hub, openAgent, openWork) else SessionsScreen(hub, onOpen = { nav.goTab(Tab.Chat.route) }) }
+        composable(
+            Tab.Chat.route
+        ) {
+            if (twoPane) {
+                TwoPane(
+                    hub,
+                    openAgent,
+                    openWork
+                )
+            } else {
+                ChatScreen(hub, openAgent, openWork) { nav.goTab(Tab.Sessions.route) }
+            }
+        }
+        composable(
+            Tab.Sessions.route
+        ) {
+            if (twoPane) {
+                TwoPane(
+                    hub,
+                    openAgent,
+                    openWork
+                )
+            } else {
+                SessionsScreen(hub, onOpen = { nav.goTab(Tab.Chat.route) })
+            }
+        }
         composable("agent/{id}", arguments = listOf(navArgument("id") { type = NavType.StringType })) { e ->
-            AgentScreen(hub, e.arguments?.getString("id") ?: "", onBack = { nav.popBackStack() }, onOpenAgent = openAgent)
+            AgentScreen(
+                hub,
+                e.arguments?.getString("id") ?: "",
+                onBack = { nav.popBackStack() },
+                onOpenAgent = openAgent
+            )
         }
         composable("work/{id}", arguments = listOf(navArgument("id") { type = NavType.StringType })) { e ->
-            WorkScreen(hub, e.arguments?.getString("id") ?: "", onBack = { nav.popBackStack() }, onOpenAgent = openAgent)
+            WorkScreen(
+                hub,
+                e.arguments?.getString("id") ?: "",
+                onBack = { nav.popBackStack() },
+                onOpenAgent = openAgent
+            )
         }
         (MORE_TOOLS + MORE_PAGES).forEach { m ->
             composable("more/${m.route}") {
-                ReadingWidth(m.route) { MorePage(m, hub, onBack = { nav.popBackStack() }, onOrigin = { nav.navigate(ORIGIN_ROUTE) { launchSingleTop = true } }) }
+                ReadingWidth(
+                    m.route
+                ) {
+                    MorePage(
+                        m,
+                        hub,
+                        onBack = { nav.popBackStack() },
+                        onOrigin = { nav.navigate(ORIGIN_ROUTE) { launchSingleTop = true } }
+                    )
+                }
             }
         }
-        composable(ORIGIN_ROUTE) { Column(Modifier.fillMaxSize()) { OriginScreen(hub, onDone = { nav.popBackStack() }) } }
+        composable(
+            ORIGIN_ROUTE
+        ) { Column(Modifier.fillMaxSize()) { OriginScreen(hub, onDone = { nav.popBackStack() }) } }
     }
 }
 
@@ -284,7 +377,16 @@ private fun ReadingWidth(route: String, content: @Composable () -> Unit) {
 @Composable
 private fun MoreSheet(deploy: Boolean, hidden: List<String>, onDismiss: () -> Unit, go: (String) -> Unit) {
     Sheet(onDismiss = onDismiss, title = "More", padded = false) {
-        val icon = { name: String, key: String -> @Composable { AvIcon(name, null, Tokens.iconMd, tint = areaHue(key, av) ?: av.fgMuted) } }
+        val icon = { name: String, key: String ->
+            @Composable {
+                AvIcon(
+                    name,
+                    null,
+                    Tokens.iconMd,
+                    tint = areaHue(key, av) ?: av.fgMuted
+                )
+            }
+        }
         SectionHeader("Workspace")
         Group {
             moreTools(hidden).forEachIndexed { i, it ->
@@ -294,7 +396,17 @@ private fun MoreSheet(deploy: Boolean, hidden: List<String>, onDismiss: () -> Un
         }
         SectionHeader("Tools")
         Group {
-            morePages(deploy, hidden).forEach { ListRow(it.label, leading = icon(it.icon, it.route), onClick = { go("more/${it.route}") }); Hairline(lead = true) }
+            morePages(
+                deploy,
+                hidden
+            ).forEach {
+                ListRow(
+                    it.label,
+                    leading = icon(it.icon, it.route),
+                    onClick = { go("more/${it.route}") }
+                )
+                Hairline(lead = true)
+            }
             ListRow("Mac address", leading = icon("device-desktop", ""), onClick = { go(ORIGIN_ROUTE) })
         }
     }
@@ -330,20 +442,29 @@ fun App(hub: Hub) {
             bottomBar = {
                 // While writing in a chat the bar goes without animating once the keyboard covers it, and comes back the same way,
                 // so the chat's bottom edge follows the keyboard alone instead of the bar and the keyboard moving it in turn.
-                if (!rail && !barUnderKeyboard) AnimatedVisibility(
-                    visible = !navHidden && !isAgent(route),
-                    modifier = Modifier.onSizeChanged { barHeight = it.height },
-                    enter = slideInVertically(tween(Tokens.dur * 2)) { it } + expandVertically(tween(Tokens.dur * 2)),
-                    exit = slideOutVertically(tween(Tokens.dur * 2)) { it } + shrinkVertically(tween(Tokens.dur * 2)),
-                ) { PillTabBar(dests) }
+                if (!rail && !barUnderKeyboard) {
+                    AnimatedVisibility(
+                        visible = !navHidden && !isAgent(route),
+                        modifier = Modifier.onSizeChanged { barHeight = it.height },
+                        enter = slideInVertically(tween(Tokens.dur * 2)) { it } + expandVertically(tween(Tokens.dur * 2)),
+                        exit = slideOutVertically(tween(Tokens.dur * 2)) { it } + shrinkVertically(tween(Tokens.dur * 2)),
+                    ) { PillTabBar(dests) }
+                }
             },
         ) { pad ->
-            Row(Modifier.fillMaxSize().padding(pad).consumeWindowInsets(pad).imePadding().windowInsetsPadding(WindowInsets.navigationBars)) {
+            Row(
+                Modifier.fillMaxSize().padding(
+                    pad
+                ).consumeWindowInsets(pad).imePadding().windowInsetsPadding(WindowInsets.navigationBars)
+            ) {
                 if (rail) SideRail(dests)
                 Column(Modifier.weight(1f).fillMaxHeight()) {
                     if (banner == OfflineState.Shown) OfflineBanner(onRetry = hub::retry)
                     if (connected) RestartBanner(hub)
-                    CompositionLocalProvider(LocalNotice provides notify, LocalCodeColors provides { t, l -> codeColors(t, l) }) { AppNavHost(hub, nav, isExpanded(width), Modifier.weight(1f)) }
+                    CompositionLocalProvider(
+                        LocalNotice provides notify,
+                        LocalCodeColors provides { t, l -> codeColors(t, l) }
+                    ) { AppNavHost(hub, nav, isExpanded(width), Modifier.weight(1f)) }
                 }
             }
         }
@@ -351,11 +472,17 @@ fun App(hub: Hub) {
     }
 
     shared?.let { ShareSheet(hub, it) }
-    if (more) MoreSheet(hub.deploy.collectAsState().value, hub.hiddenFeatures.collectAsState().value, { more = false }) { r ->
-        more = false
-        val id = r.removePrefix("more/")
-        hub.track(if (MORE_TOOLS.any { it.route == id }) "more:$id" else "page:$id")
-        nav.openMore(r)
+    if (more) {
+        MoreSheet(
+            hub.deploy.collectAsState().value,
+            hub.hiddenFeatures.collectAsState().value,
+            { more = false }
+        ) { r ->
+            more = false
+            val id = r.removePrefix("more/")
+            hub.track(if (MORE_TOOLS.any { it.route == id }) "more:$id" else "page:$id")
+            nav.openMore(r)
+        }
     }
 }
 
@@ -371,7 +498,11 @@ private fun TwoPane(hub: Hub, onOpenAgent: (String) -> Unit, onOpenWork: (String
 
 @Composable
 private fun OfflineBanner(onRetry: () -> Unit) {
-    Row(Modifier.fillMaxWidth().background(av.warnContainer).padding(start = Tokens.listPad, end = Tokens.sp4), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+    Row(
+        Modifier.fillMaxWidth().background(av.warnContainer).padding(start = Tokens.listPad, end = Tokens.sp4),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
         Text("Offline. Trying to reconnect…", color = av.onWarnContainer, style = Type.subheadline)
         Button("Retry", onRetry, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
     }
@@ -382,7 +513,12 @@ private fun RestartBanner(hub: Hub) {
     val restart by hub.restart.collectAsState()
     val busy by hub.store.state.select { busyChats(it.live) }
     val r = restart ?: return
-    Row(Modifier.fillMaxWidth().background(av.warnContainer).padding(horizontal = Tokens.listPad, vertical = Tokens.sp4), verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        Modifier.fillMaxWidth().background(
+            av.warnContainer
+        ).padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
         Text(restartText(r.waitingOn, busy), color = av.onWarnContainer, style = Type.subheadline)
     }
 }

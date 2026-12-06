@@ -1,6 +1,5 @@
 package no.pradhan.agentview.nativeapp.finance
 
-import java.io.File
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
@@ -16,6 +15,7 @@ import no.pradhan.agentview.nativeapp.net.protocolJson
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.io.File
 
 class PersonalLogicTest {
     private val fx = Json.parseToJsonElement(File("../../shared/fixtures/personal.json").readText()).jsonObject
@@ -34,22 +34,45 @@ class PersonalLogicTest {
     @Test fun payslipCases() {
         for (c in cases("payslips")) {
             val file = str(c["file"])
-            assertEquals(str(c["name"]), dec(Payslip.serializer(), c["expected"]), parsePayslip(slip(file), "/some/dir/$file"))
+            assertEquals(
+                str(c["name"]),
+                dec(Payslip.serializer(), c["expected"]),
+                parsePayslip(slip(file), "/some/dir/$file")
+            )
         }
     }
 
     @Test fun annualCases() {
-        for (c in cases("annual")) assertEquals(str(c["name"]), dec(AnnualStatement.serializer(), c["expected"]), parseAnnual(slip(str(c["file"])), str(c["file"])))
+        for (c in cases(
+            "annual"
+        )) assertEquals(
+            str(c["name"]),
+            dec(AnnualStatement.serializer(), c["expected"]),
+            parseAnnual(slip(str(c["file"])), str(c["file"]))
+        )
     }
 
     private fun parse(c: JsonObject): Any? {
         val text = c["text"]?.let { str(it) } ?: slip(str(c["file"]))
-        return if (str(c["parser"]) == "annual") parseAnnual(text, str(c["fileName"])) else parsePayslip(text, str(c["fileName"]))
+        return if (str(c["parser"]) == "annual") {
+            parseAnnual(
+                text,
+                str(c["fileName"])
+            )
+        } else {
+            parsePayslip(text, str(c["fileName"]))
+        }
     }
 
     @Test fun monthFromTextCases() {
         for (c in cases("monthFromText")) {
-            val got = when (val p = parse(c)) { is Payslip -> p.month; is AnnualStatement -> p.year.toString(); else -> null }
+            val got = when (
+                val p = parse(
+                    c
+                )
+            ) { is Payslip -> p.month
+                is AnnualStatement -> p.year.toString()
+                else -> null }
             assertEquals(str(c["name"]), str(c["expected"]), got)
         }
     }
@@ -61,36 +84,74 @@ class PersonalLogicTest {
     @Test fun mergePayslipsCases() {
         val list = ListSerializer(Payslip.serializer())
         for (c in cases("mergePayslips")) {
-            assertEquals(str(c["name"]), dec(PayslipMerge.serializer(), c["expected"]), mergePayslips(dec(list, c["stored"]), dec(list, c["incoming"])))
+            assertEquals(
+                str(c["name"]),
+                dec(PayslipMerge.serializer(), c["expected"]),
+                mergePayslips(dec(list, c["stored"]), dec(list, c["incoming"]))
+            )
         }
     }
 
     @Test fun incomeTotalsCases() {
         for (c in cases("incomeTotals")) {
-            assertEquals(str(c["name"]), dec(IncomeTotals.serializer(), c["expected"]), incomeTotals(dec(PersonalData.serializer(), c["data"]), c["year"]!!.jsonPrimitive.int))
+            assertEquals(
+                str(c["name"]),
+                dec(IncomeTotals.serializer(), c["expected"]),
+                incomeTotals(dec(PersonalData.serializer(), c["data"]), c["year"]!!.jsonPrimitive.int)
+            )
         }
     }
 
     @Test fun mortgageSplitCases() {
-        for (c in cases("mortgageSplit")) assertEquals(str(c["name"]), dec(MortgageSplit.serializer(), c["expected"]), mortgageSplit(dec(Mortgage.serializer(), c["mortgage"])))
+        for (c in cases(
+            "mortgageSplit"
+        )) assertEquals(
+            str(c["name"]),
+            dec(MortgageSplit.serializer(), c["expected"]),
+            mortgageSplit(dec(Mortgage.serializer(), c["mortgage"]))
+        )
     }
 
     @Test fun budgetSummaryCases() {
-        for (c in cases("budgetSummary")) assertEquals(str(c["name"]), dec(BudgetSummary.serializer(), c["expected"]), budgetSummary(dec(PersonalData.serializer(), c["data"])))
+        for (c in cases(
+            "budgetSummary"
+        )) assertEquals(
+            str(c["name"]),
+            dec(BudgetSummary.serializer(), c["expected"]),
+            budgetSummary(dec(PersonalData.serializer(), c["data"]))
+        )
     }
 
     @Test fun cashSummaryCases() {
-        for (c in cases("cashSummary")) assertEquals(str(c["name"]), dec(CashSummary.serializer(), c["expected"]), cashSummary(dec(PersonalData.serializer(), c["data"])))
+        for (c in cases(
+            "cashSummary"
+        )) assertEquals(
+            str(c["name"]),
+            dec(CashSummary.serializer(), c["expected"]),
+            cashSummary(dec(PersonalData.serializer(), c["data"]))
+        )
     }
 
     @Test fun netWorthCases() {
-        for (c in cases("netWorth")) assertEquals(str(c["name"]), dec(NetWorth.serializer(), c["expected"]), netWorth(data(str(c["data"])), num(c["investments"])))
+        for (c in cases(
+            "netWorth"
+        )) assertEquals(
+            str(c["name"]),
+            dec(NetWorth.serializer(), c["expected"]),
+            netWorth(data(str(c["data"])), num(c["investments"]))
+        )
     }
 
     @Test fun addSnapshotCases() {
         for (c in cases("addSnapshot")) {
-            val out = c["values"]!!.jsonArray.fold(base) { d, v -> addSnapshot(d, str(c["day"]), dec(NetWorth.serializer(), v)) }
-            assertEquals(str(c["name"]), dec(ListSerializer(NetWorthSnapshot.serializer()), c["expected"]), out.snapshots)
+            val out = c["values"]!!.jsonArray.fold(
+                base
+            ) { d, v -> addSnapshot(d, str(c["day"]), dec(NetWorth.serializer(), v)) }
+            assertEquals(
+                str(c["name"]),
+                dec(ListSerializer(NetWorthSnapshot.serializer()), c["expected"]),
+                out.snapshots
+            )
         }
     }
 
@@ -100,8 +161,13 @@ class PersonalLogicTest {
             val name = str(c["name"])
             val before = base
             val out = applyChange(before, c["change"]!!.jsonObject, today)
-            val want = if (c.containsKey("error")) ChangeResult(error = str(c["error"]))
-            else ChangeResult(dec(PersonalData.serializer(), JsonObject(fx["base"]!!.jsonObject + c["expect"]!!.jsonObject)))
+            val want = if (c.containsKey("error")) {
+                ChangeResult(error = str(c["error"]))
+            } else {
+                ChangeResult(
+                    dec(PersonalData.serializer(), JsonObject(fx["base"]!!.jsonObject + c["expect"]!!.jsonObject))
+                )
+            }
             assertEquals(name, want, out)
             assertEquals(name, base, before)
         }
@@ -114,13 +180,24 @@ class PersonalLogicTest {
     }
 
     @Test fun worthSeriesFiltersByRange() {
-        val snaps = listOf("2025-06-01", "2024-01-01", "2025-12-31", "2026-01-02").map { NetWorthSnapshot(it, 1.0, 2.0, 3.0, 4.0, 10.0) }
+        val snaps = listOf(
+            "2025-06-01",
+            "2024-01-01",
+            "2025-12-31",
+            "2026-01-02"
+        ).map { NetWorthSnapshot(it, 1.0, 2.0, 3.0, 4.0, 10.0) }
         assertEquals(listOf("2025-06-01", "2025-12-31"), worthSeries(snaps, "1Y", "2026-01-01").map { it.day })
-        assertEquals(listOf("2024-01-01", "2025-06-01", "2025-12-31"), worthSeries(snaps, "All", "2026-01-01").map { it.day })
+        assertEquals(
+            listOf("2024-01-01", "2025-06-01", "2025-12-31"),
+            worthSeries(snaps, "All", "2026-01-01").map { it.day }
+        )
     }
 
     @Test fun parsePersonalReadsThePage() {
-        val page = parsePersonal("""{"data":{"cash":[{"id":"c1","name":"Spare","balance":1000}],"extra":1},"investments":null}""")
+        val page =
+            parsePersonal(
+                """{"data":{"cash":[{"id":"c1","name":"Spare","balance":1000}],"extra":1},"investments":null}"""
+            )
         assertEquals(1000.0, page.data.cash.single().balance, 0.0)
         assertNull(page.investments)
         assertEquals(5.5, parsePersonal("""{"data":{},"investments":5.5}""").investments)

@@ -9,7 +9,9 @@ import no.pradhan.agentview.nativeapp.net.protocolJson
 // web/src/codex/data/tasks/timeLog.ts: a task's focus sessions; shared/fixtures/time-log.json holds the cases.
 class Session(val id: String, val at: Long, val min: Long, val json: JsonObject)
 
-private fun num(o: JsonObject, k: String) = (o[k] as? JsonPrimitive)?.takeIf { !it.isString }?.doubleOrNull?.takeIf { it.isFinite() }
+private fun num(o: JsonObject, k: String) = (o[k] as? JsonPrimitive)?.takeIf {
+    !it.isString
+}?.doubleOrNull?.takeIf { it.isFinite() }
 
 // Anything that is not a list of sessions reads as empty.
 fun parseLog(raw: String?): List<Session> = runCatching {
@@ -29,7 +31,10 @@ fun removeSession(raw: String?, spent: Long?, id: String): Map<String, Any?> {
     val gone = list.firstOrNull { it.id == id }
     val left = list.filter { it.id != id }
     val total = maxOf(0L, (spent ?: 0L) - (gone?.min ?: 0L))
-    return mapOf("time_log" to if (left.isEmpty()) null else JsonArray(left.map { it.json }).toString(), "spent" to total.takeIf { it > 0 })
+    return mapOf(
+        "time_log" to if (left.isEmpty()) null else JsonArray(left.map { it.json }).toString(),
+        "spent" to total.takeIf { it > 0 }
+    )
 }
 
 // web/src/codex/data/history.ts: when the status, due date and assignee last changed, newest first.
@@ -38,7 +43,9 @@ class HistoryEntry(val field: String, val title: String, val at: Long)
 private fun historyTitle(r: Row, field: String) = when (field) {
     "status" -> "Status: ${(r.status ?: "").replaceFirstChar { it.uppercase() }}"
     "assignee" -> r.str("assignee")?.takeIf { it.isNotEmpty() }?.let { "Assigned to $it" } ?: "Unassigned"
-    else -> r.at?.let { "Due: ${weekdayDate(it)}${if (hourOf(it) != 0 || minuteOf(it) != 0) " ${clock(it)}" else ""}" } ?: "Due date cleared"
+    else -> r.at?.let {
+        "Due: ${weekdayDate(it)}${if (hourOf(it) != 0 || minuteOf(it) != 0) " ${clock(it)}" else ""}"
+    } ?: "Due date cleared"
 }
 
 fun historyOf(r: Row): List<HistoryEntry> = listOf("status", "at", "assignee")

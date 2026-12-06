@@ -1,8 +1,5 @@
 package no.pradhan.agentview.nativeapp.finance
 
-import java.time.LocalDate
-import kotlin.math.abs
-import kotlin.math.pow
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -12,6 +9,9 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.doubleOrNull
 import no.pradhan.agentview.nativeapp.net.protocolJson
+import java.time.LocalDate
+import kotlin.math.abs
+import kotlin.math.pow
 
 // shared/finance/personal.ts: the personal money snapshot (payslips, cash, mortgage, budget, pension, net worth) the server keeps in
 // ~/.agentview/finance/personal.json. Amounts are NOK; missing values are null.
@@ -44,7 +44,13 @@ data class AnnualStatement(
 )
 
 @Serializable
-data class CashAccount(val id: String, val name: String = "", val bank: String = "", val balance: Double = 0.0, val asOf: String = "")
+data class CashAccount(
+    val id: String,
+    val name: String = "",
+    val bank: String = "",
+    val balance: Double = 0.0,
+    val asOf: String = ""
+)
 
 @Serializable
 data class Mortgage(
@@ -67,7 +73,14 @@ data class Budget(val income: Double? = null, val lines: List<BudgetLine> = empt
 data class Pension(val ratePct: Double? = null, val balance: Double? = null, val asOf: String? = null)
 
 @Serializable
-data class NetWorthSnapshot(val day: String, val cash: Double, val investments: Double, val equity: Double, val pension: Double, val total: Double)
+data class NetWorthSnapshot(
+    val day: String,
+    val cash: Double,
+    val investments: Double,
+    val equity: Double,
+    val pension: Double,
+    val total: Double
+)
 
 @Serializable
 data class PersonalData(
@@ -95,7 +108,13 @@ fun parseNok(text: String?): Double? {
 const val NOT_PAYSLIP = "Not an SD Worx payslip"
 
 private val AMOUNT = Regex("-?\\d{1,3}(?: \\d{3})*,\\d{2}")
-private fun amounts(line: String?): List<Double> = if (line == null) emptyList() else AMOUNT.findAll(line).map { parseNok(it.value)!! }.toList()
+private fun amounts(line: String?): List<Double> = if (line == null) {
+    emptyList()
+} else {
+    AMOUNT.findAll(
+        line
+    ).map { parseNok(it.value)!! }.toList()
+}
 private fun baseName(file: String) = file.split('/', '\\').last()
 
 // SD Worx payslip text, one PDF text item per line. See parsePayslip in shared/finance/personal.ts for where each amount is read.
@@ -117,7 +136,14 @@ fun parsePayslip(text: String, file: String): Payslip? {
     val trekk = lines.indexOfFirst { it.startsWith("Tab. -") }
     val holidayMonth = lines.any { Regex("^Lønn .* - Feriepenger$").matches(it) } && trekk >= 0
     val brutoAt = lines.indexOf(bruto)
-    val holiday = if (holidayMonth && trekk + 1 < brutoAt) lines.subList(trekk + 1, brutoAt).flatMap { amounts(it) }.find { it > 0 } else null
+    val holiday = if (holidayMonth && trekk + 1 < brutoAt) {
+        lines.subList(
+            trekk + 1,
+            brutoAt
+        ).flatMap { amounts(it) }.find { it > 0 }
+    } else {
+        null
+    }
     val netAfter = netLine.split("hittil i år").getOrNull(1)
     return Payslip(
         month = month,
@@ -172,7 +198,10 @@ fun mergePayslips(stored: List<Payslip>, incoming: List<Payslip>): PayslipMerge 
     var skipped = 0
     for (p in incoming) {
         val old = byMonth[p.month]
-        if (old?.edited == true) { skipped++; continue }
+        if (old?.edited == true) {
+            skipped++
+            continue
+        }
         if (old != null) replaced++ else added++
         byMonth[p.month] = p
     }
@@ -186,7 +215,9 @@ data class PersonalPage(val data: PersonalData = PersonalData(), val investments
 fun parsePersonal(body: String): PersonalPage = protocolJson.decodeFromString(PersonalPage.serializer(), body)
 
 // The last count months, oldest first.
-fun recentPayslips(payslips: List<Payslip>, count: Int = 12): List<Payslip> = payslips.sortedBy { it.month }.takeLast(count)
+fun recentPayslips(payslips: List<Payslip>, count: Int = 12): List<Payslip> = payslips.sortedBy { it.month }.takeLast(
+    count
+)
 
 val WORTH_RANGES = listOf("1Y", "All")
 
@@ -197,7 +228,14 @@ fun worthSeries(snapshots: List<NetWorthSnapshot>, range: String, today: String)
 }
 
 @Serializable
-data class IncomeTotal(val year: Int, val gross: Double?, val tax: Double?, val net: Double?, val months: Int, val fromPayslips: Boolean)
+data class IncomeTotal(
+    val year: Int,
+    val gross: Double?,
+    val tax: Double?,
+    val net: Double?,
+    val months: Int,
+    val fromPayslips: Boolean
+)
 
 @Serializable
 data class IncomeTotals(val ytd: IncomeTotal, val years: List<IncomeTotal>)
@@ -205,7 +243,14 @@ data class IncomeTotals(val ytd: IncomeTotal, val years: List<IncomeTotal>)
 private fun sumKnown(values: List<Double?>): Double? = values.filterNotNull().takeIf { it.isNotEmpty() }?.sum()
 
 private fun monthsTotal(year: Int, slips: List<Payslip>) =
-    IncomeTotal(year, sumKnown(slips.map { it.gross }), sumKnown(slips.map { it.tax }), sumKnown(slips.map { it.net }), slips.size, true)
+    IncomeTotal(
+        year,
+        sumKnown(slips.map { it.gross }),
+        sumKnown(slips.map { it.tax }),
+        sumKnown(slips.map { it.net }),
+        slips.size,
+        true
+    )
 
 // ytd sums this year's payslips. Each year in years comes from its annual statement when there is one (gross is the sum
 // of its pay lines, tax its tax line, net still the payslips' sum), else from the months. years is newest first.
@@ -215,7 +260,11 @@ fun incomeTotals(data: PersonalData, year: Int): IncomeTotals {
     val years = all.sortedDescending().map { y ->
         val months = monthsTotal(y, slipsOf(y))
         val a = data.annual.find { it.year == y } ?: return@map months
-        months.copy(gross = sumKnown(listOf(a.base, a.holidayPay, a.overtime, a.hourly)), tax = a.tax ?: months.tax, fromPayslips = false)
+        months.copy(
+            gross = sumKnown(listOf(a.base, a.holidayPay, a.overtime, a.hourly)),
+            tax = a.tax ?: months.tax,
+            fromPayslips = false
+        )
     }
     return IncomeTotals(monthsTotal(year, slipsOf(year)), years)
 }
@@ -224,7 +273,13 @@ private fun round0(n: Double) = Math.round(n).toDouble()
 private fun round1(n: Double) = Math.round(n * 10) / 10.0
 
 @Serializable
-data class MortgageSplit(val payment: Double?, val interest: Double?, val principal: Double?, val ltvPct: Double?, val equity: Double?)
+data class MortgageSplit(
+    val payment: Double?,
+    val interest: Double?,
+    val principal: Double?,
+    val ltvPct: Double?,
+    val equity: Double?
+)
 
 // Monthly annuity payment on the balance over the remaining term, this month's interest (balance x rate / 12) and the
 // principal part, in whole kroner. Loan to value is a percent with one decimal.
@@ -238,7 +293,9 @@ fun mortgageSplit(m: Mortgage): MortgageSplit {
         val r = rate / 100 / 12
         val n = term * 12
         if (r == 0.0) balance / n else balance * r / (1 - (1 + r).pow(-n))
-    } else null
+    } else {
+        null
+    }
     return MortgageSplit(
         payment = payment?.let { round0(it) },
         interest = interest?.let { round0(it) },
@@ -287,7 +344,13 @@ fun cashSummary(data: PersonalData): CashSummary {
 }
 
 @Serializable
-data class NetWorth(val cash: Double, val investments: Double, val equity: Double, val pension: Double, val total: Double)
+data class NetWorth(
+    val cash: Double,
+    val investments: Double,
+    val equity: Double,
+    val pension: Double,
+    val total: Double
+)
 
 // Cash plus investments (the portfolio total in NOK) plus home equity plus pension. A missing part counts as 0.
 fun netWorth(data: PersonalData, investments: Double?): NetWorth {
@@ -300,7 +363,11 @@ fun netWorth(data: PersonalData, investments: Double?): NetWorth {
 
 // At most one snapshot per day: a later one replaces that day's. Sorted oldest first.
 fun addSnapshot(data: PersonalData, day: String, v: NetWorth): PersonalData = data.copy(
-    snapshots = (data.snapshots.filter { it.day != day } + NetWorthSnapshot(day, v.cash, v.investments, v.equity, v.pension, v.total)).sortedBy { it.day },
+    snapshots = (
+        data.snapshots.filter {
+            it.day != day
+        } + NetWorthSnapshot(day, v.cash, v.investments, v.equity, v.pension, v.total)
+        ).sortedBy { it.day },
 )
 
 // One of data or error.
@@ -308,11 +375,21 @@ data class ChangeResult(val data: PersonalData? = null, val error: String? = nul
 
 private val DAY = Regex("^\\d{4}-\\d{2}-\\d{2}$")
 
-private fun numOf(e: JsonElement?): Double? = (e as? JsonPrimitive)?.takeIf { !it.isString }?.doubleOrNull?.takeIf { it.isFinite() }
+private fun numOf(e: JsonElement?): Double? = (e as? JsonPrimitive)?.takeIf {
+    !it.isString
+}?.doubleOrNull?.takeIf { it.isFinite() }
 private fun strOf(e: JsonElement?): String? = (e as? JsonPrimitive)?.takeIf { it.isString }?.content
 private fun truthy(e: JsonElement?): Boolean = when (e) {
     null, JsonNull -> false
-    is JsonPrimitive -> if (e.isString) e.content.isNotEmpty() else e.booleanOrNull ?: (e.doubleOrNull.let { it != null && it != 0.0 && !it.isNaN() })
+    is JsonPrimitive -> if (e.isString) {
+        e.content.isNotEmpty()
+    } else {
+        e.booleanOrNull ?: (
+            e.doubleOrNull.let {
+                it != null && it != 0.0 && !it.isNaN()
+            }
+            )
+    }
     else -> true
 }
 
@@ -342,17 +419,25 @@ private fun nextId(prefix: String, ids: List<String>): String {
 }
 
 private fun changeCash(data: PersonalData, c: JsonObject, today: String): ChangeResult {
-    (badNumber(c, listOf("balance", "add"), false) ?: badDay(c, listOf("asOf")))?.let { return ChangeResult(error = it) }
+    (badNumber(c, listOf("balance", "add"), false) ?: badDay(c, listOf("asOf")))?.let {
+        return ChangeResult(
+            error = it
+        )
+    }
     val id = strOf(c["id"])?.takeIf { it.isNotEmpty() }
     val name = strOf(c["name"])?.trim()?.takeIf { it.isNotEmpty() }
     val remove = truthy(c["remove"])
     val add = numOf(c["add"])
     val setBalance = numOf(c["balance"])
-    val at = data.cash.indexOfFirst { if (id != null) it.id == id else name != null && it.name.lowercase() == name.lowercase() }
+    val at = data.cash.indexOfFirst {
+        if (id != null) it.id == id else name != null && it.name.lowercase() == name.lowercase()
+    }
     if (at < 0 && (id != null || remove || add != null || setBalance == null || name == null)) {
         if (id == null && name == null) return ChangeResult(error = "Cash account needs a name")
         val list = data.cash.joinToString(", ") { it.name }.ifEmpty { "none" }
-        return ChangeResult(error = "No cash account ${if (id != null) "with id $id" else "named $name"}. Accounts: $list")
+        return ChangeResult(
+            error = "No cash account ${if (id != null) "with id $id" else "named $name"}. Accounts: $list"
+        )
     }
     if (remove) return ChangeResult(data.copy(cash = data.cash.filterIndexed { i, _ -> i != at }))
     val old = if (at < 0) CashAccount(nextId("c", data.cash.map { it.id }), name!!, "", 0.0, today) else data.cash[at]
@@ -364,7 +449,11 @@ private fun changeCash(data: PersonalData, c: JsonObject, today: String): Change
         balance = balance,
         asOf = strOf(c["asOf"]) ?: if (moved) today else old.asOf,
     )
-    return ChangeResult(data.copy(cash = if (at < 0) data.cash + account else data.cash.mapIndexed { i, a -> if (i == at) account else a }))
+    return ChangeResult(
+        data.copy(
+            cash = if (at < 0) data.cash + account else data.cash.mapIndexed { i, a -> if (i == at) account else a }
+        )
+    )
 }
 
 private fun changeBudget(data: PersonalData, c: JsonObject): ChangeResult {
@@ -377,11 +466,22 @@ private fun changeBudget(data: PersonalData, c: JsonObject): ChangeResult {
         for (e in given) {
             val l = e as? JsonObject
             val name = strOf(l?.get("name"))
-            if (l == null || name == null || name.isBlank()) return ChangeResult(error = "Each budget line needs a name")
+            if (l == null || name == null || name.isBlank()) {
+                return ChangeResult(
+                    error = "Each budget line needs a name"
+                )
+            }
             val amount = numOf(l["amount"]) ?: return ChangeResult(error = "amount of $name must be a number")
             val lineId = strOf(l["id"])?.takeIf { it.isNotEmpty() }
             if (lineId == MORTGAGE_LINE_ID) continue
-            val newId = if (lineId != null && lineId !in ids) lineId else nextId("b", data.budget.lines.map { it.id } + ids)
+            val newId = if (lineId != null && lineId !in ids) {
+                lineId
+            } else {
+                nextId(
+                    "b",
+                    data.budget.lines.map { it.id } + ids
+                )
+            }
             ids += newId
             out += BudgetLine(newId, name.trim(), amount)
         }
@@ -401,16 +501,36 @@ private fun extraOf(e: JsonElement): Extra? {
 
 private fun changePayslip(data: PersonalData, c: JsonObject): ChangeResult {
     val month = strOf(c["month"])
-    if (month == null || !Regex("^\\d{4}-(0[1-9]|1[0-2])$").matches(month)) return ChangeResult(error = "month must be YYYY-MM")
-    (badNumber(c, listOf("gross", "tax", "net", "base"), true) ?: badDay(c, listOf("payDate")))?.let { return ChangeResult(error = it) }
-    val extras = if (!c.containsKey("extras")) null else {
+    if (month == null || !Regex("^\\d{4}-(0[1-9]|1[0-2])$").matches(month)) {
+        return ChangeResult(
+            error = "month must be YYYY-MM"
+        )
+    }
+    (badNumber(c, listOf("gross", "tax", "net", "base"), true) ?: badDay(c, listOf("payDate")))?.let {
+        return ChangeResult(
+            error = it
+        )
+    }
+    val extras = if (!c.containsKey("extras")) {
+        null
+    } else {
         val list = (c["extras"] as? JsonArray)?.map { extraOf(it) }
-        if (list == null || list.any { it == null }) return ChangeResult(error = "Each extra needs a label and a number or null")
+        if (list == null || list.any { it == null }) {
+            return ChangeResult(
+                error = "Each extra needs a label and a number or null"
+            )
+        }
         list.filterNotNull()
     }
     val old = data.payslips.find { it.month == month }
     if (truthy(c["remove"])) {
-        return if (old != null) ChangeResult(data.copy(payslips = data.payslips.filter { it !== old })) else ChangeResult(error = "No payslip for $month")
+        return if (old != null) {
+            ChangeResult(
+                data.copy(payslips = data.payslips.filter { it !== old })
+            )
+        } else {
+            ChangeResult(error = "No payslip for $month")
+        }
     }
     fun num(k: String, was: Double?) = if (c.containsKey(k)) numOf(c[k]) else was
     val start = old ?: Payslip(month = month, source = "manual")
@@ -426,7 +546,9 @@ private fun changePayslip(data: PersonalData, c: JsonObject): ChangeResult {
     return ChangeResult(data.copy(payslips = mergePayslips(data.payslips.filter { it !== old }, listOf(slip)).payslips))
 }
 
-private fun badRate(c: JsonObject): String? = numOf(c["ratePct"])?.takeIf { it < 0 || it > 100 }?.let { "ratePct must be between 0 and 100" }
+private fun badRate(c: JsonObject): String? = numOf(
+    c["ratePct"]
+)?.takeIf { it < 0 || it > 100 }?.let { "ratePct must be between 0 and 100" }
 
 // Validates one change (the same JSON object the server takes: kind cash, mortgage, budget, pension or payslip) and
 // returns the new data, or an error message for the user. today (YYYY-MM-DD) dates a new or changed cash balance when the
@@ -439,21 +561,33 @@ fun applyChange(data: PersonalData, change: JsonObject, today: String): ChangeRe
         "budget" -> changeBudget(data, change)
         "payslip" -> changePayslip(data, change)
         "mortgage" -> {
-            (badNumber(change, listOf("propertyValue", "balance", "ratePct", "termYears"), true) ?: badDay(change, listOf("valueAsOf", "asOf"))
-                ?: badRate(change)
-                ?: numOf(change["termYears"])?.takeIf { it < 0 }?.let { "termYears must not be negative" })
+            (
+                badNumber(change, listOf("propertyValue", "balance", "ratePct", "termYears"), true) ?: badDay(change, listOf("valueAsOf", "asOf"))
+                    ?: badRate(change)
+                    ?: numOf(change["termYears"])?.takeIf { it < 0 }?.let { "termYears must not be negative" }
+                )
                 ?.let { return ChangeResult(error = it) }
             val m = data.mortgage
-            ChangeResult(data.copy(mortgage = Mortgage(
-                num("propertyValue", m.propertyValue), day("valueAsOf", m.valueAsOf), num("balance", m.balance),
-                num("ratePct", m.ratePct), num("termYears", m.termYears), day("asOf", m.asOf),
-            )))
+            ChangeResult(
+                data.copy(
+                    mortgage = Mortgage(
+                        num("propertyValue", m.propertyValue),
+                        day("valueAsOf", m.valueAsOf),
+                        num("balance", m.balance),
+                        num("ratePct", m.ratePct),
+                        num("termYears", m.termYears),
+                        day("asOf", m.asOf),
+                    )
+                )
+            )
         }
         "pension" -> {
             (badNumber(change, listOf("ratePct", "balance"), true) ?: badDay(change, listOf("asOf")) ?: badRate(change))
                 ?.let { return ChangeResult(error = it) }
             val p = data.pension
-            ChangeResult(data.copy(pension = Pension(num("ratePct", p.ratePct), num("balance", p.balance), day("asOf", p.asOf))))
+            ChangeResult(
+                data.copy(pension = Pension(num("ratePct", p.ratePct), num("balance", p.balance), day("asOf", p.asOf)))
+            )
         }
         else -> ChangeResult(error = "Unknown change kind: ${kind ?: "undefined"}")
     }

@@ -37,14 +37,36 @@ class SessionRowsScreenshotTest {
             last = now
         }
         val seen = mapOf("a" to now - 1_000, "b" to now - 1_000)
-        val actions = RowActions(pinned = false, canPin = true, onPin = {}, onRename = {}, onClose = null, onArchive = {})
+        val actions =
+            RowActions(pinned = false, canPin = true, onPin = {}, onRename = {}, onClose = null, onArchive = {})
         rule.setContent {
             AgentViewTheme(theme) {
                 Column(Modifier.fillMaxSize().background(av.groupCard)) {
                     RepoRow(g, seen, emptyList()) {}
-                    ChatListRow("Chat view review against Claude", AnnotatedString("feat/rows · Opus 5.5 · Working"), ChatState.Running, false, false, actions, {}, LiveRun("r"), RunBadge.Next, null)
-                    ChatListRow("Unread chat", AnnotatedString("2h ago · Replied with the plan"), ChatState.Done, true, false, actions, {}, null, null, null)
-                    ChatListRow("Seen chat with a title long enough to be cut at the end", AnnotatedString("Claude · 3h ago"), null, false, false, actions, {}, null, null, null)
+                    ChatListRow(
+                        "Chat view review against Claude",
+                        AnnotatedString(
+                            "feat/rows · Opus 5.5 · Working"
+                        ),
+                        ChatState.Running, false, false, actions, {
+                        }, LiveRun("r"), RunBadge.Next, null
+                    )
+                    ChatListRow(
+                        "Unread chat",
+                        AnnotatedString(
+                            "2h ago · Replied with the plan"
+                        ),
+                        ChatState.Done, true, false, actions, {
+                        }, null, null, null
+                    )
+                    ChatListRow(
+                        "Seen chat with a title long enough to be cut at the end",
+                        AnnotatedString(
+                            "Claude · 3h ago"
+                        ),
+                        null, false, false, actions, {
+                        }, null, null, null
+                    )
                 }
             }
         }

@@ -12,9 +12,32 @@ import org.junit.Test
 class FoldersTest {
     private val repos = listOf(Repo("agentview", "/w/agentview"), Repo("shop", "/w/shop"))
     private val trees = listOf(Worktree("t1", "/w/shop", "/wt/shop-x", "x"))
-    private fun live(id: String, cwd: String, sid: String? = id, running: Boolean = false, pending: Int = 0, active: Long = 1, title: String = id) =
-        LiveChat(id, title = title, cwd = cwd, running = running, pending = pending, lastActive = active, sessionId = sid)
-    private fun saved(id: String, cwd: String, at: Long = 1, title: String = id, first: String? = null) = SavedSession(id, title, cwd, null, at, first)
+    private fun live(
+        id: String,
+        cwd: String,
+        sid: String? = id,
+        running: Boolean = false,
+        pending: Int = 0,
+        active: Long = 1,
+        title: String = id
+    ) =
+        LiveChat(
+            id,
+            title = title,
+            cwd = cwd,
+            running = running,
+            pending = pending,
+            lastActive = active,
+            sessionId = sid
+        )
+    private fun saved(id: String, cwd: String, at: Long = 1, title: String = id, first: String? = null) = SavedSession(
+        id,
+        title,
+        cwd,
+        null,
+        at,
+        first
+    )
 
     @Test
     fun foldersResolveWorktreesAndNestedDirectories() {
@@ -36,8 +59,15 @@ class FoldersTest {
 
     @Test
     fun groupsLiveAndSavedByRepoWithNeedsFirst() {
-        val ws = Workspace(repos, trees, listOf(saved("s1", "/w/agentview", 50), saved("s2", "/w/shop", 10), saved("l1", "/w/agentview", 5)))
-        val groups = groupByRepo(listOf(live("l1", "/w/agentview/server", active = 100), live("l2", "/wt/shop-x", pending = 1, active = 20)), ws)
+        val ws = Workspace(
+            repos,
+            trees,
+            listOf(saved("s1", "/w/agentview", 50), saved("s2", "/w/shop", 10), saved("l1", "/w/agentview", 5))
+        )
+        val groups = groupByRepo(
+            listOf(live("l1", "/w/agentview/server", active = 100), live("l2", "/wt/shop-x", pending = 1, active = 20)),
+            ws
+        )
         assertEquals(listOf("shop", "agentview"), groups.map { it.name })
         assertEquals(listOf("l1"), groups[1].open.map { it.id })
         assertEquals(listOf("s1"), groups[1].recent.map { it.sessionId })
@@ -46,7 +76,11 @@ class FoldersTest {
 
     @Test
     fun searchMatchesTitleRepoAndSavedFirstPrompt() {
-        val ws = Workspace(repos, trees, listOf(saved("s1", "/w/agentview", title = "Fix", first = "migrate the database")))
+        val ws = Workspace(
+            repos,
+            trees,
+            listOf(saved("s1", "/w/agentview", title = "Fix", first = "migrate the database"))
+        )
         val l = listOf(live("l1", "/w/shop", title = "Checkout flow", sid = null))
         assertEquals(listOf("shop"), groupByRepo(l, ws, "checkout").map { it.name })
         assertEquals(listOf("agentview"), groupByRepo(l, ws, "database migrate").map { it.name })
@@ -66,14 +100,21 @@ class FoldersTest {
     @Test
     fun repoDetailNamesRootAndBranch() {
         assertEquals("workspace · main", repoDetail(Repo("shop", "/w/shop", "workspace", branch = "main")))
-        assertEquals("workspace · empty", repoDetail(Repo("shop", "/w/shop", "workspace", kind = "new", branch = "main")))
+        assertEquals(
+            "workspace · empty",
+            repoDetail(Repo("shop", "/w/shop", "workspace", kind = "new", branch = "main"))
+        )
         assertEquals("workspace · no git", repoDetail(Repo("shop", "/w/shop", "workspace")))
     }
 
     @Test
     fun waitingRowsFollowTheSearch() {
         val ws = Workspace(repos, trees)
-        val l = listOf(live("a", "/w/shop", pending = 1, active = 1), live("b", "/w/agentview", pending = 1, active = 2), live("c", "/w/shop"))
+        val l = listOf(
+            live("a", "/w/shop", pending = 1, active = 1),
+            live("b", "/w/agentview", pending = 1, active = 2),
+            live("c", "/w/shop")
+        )
         assertEquals(listOf("b", "a"), waitingRows(l, ws, "").map { it.id })
         assertEquals(listOf("a"), waitingRows(l, ws, "shop").map { it.id })
         assertEquals(emptyList<String>(), waitingRows(l, ws, "nothing").map { it.id })
@@ -81,7 +122,11 @@ class FoldersTest {
 
     @Test
     fun recentRowsMergeOpenAndSavedNewestFirst() {
-        val ws = Workspace(repos, trees, listOf(saved("s1", "/w/agentview", at = 5), saved("s2", "/w/agentview", at = 1)))
+        val ws = Workspace(
+            repos,
+            trees,
+            listOf(saved("s1", "/w/agentview", at = 5), saved("s2", "/w/agentview", at = 1))
+        )
         val l = listOf(live("l1", "/w/shop", active = 9), live("l2", "/w/shop", active = 8, pending = 1))
         val groups = groupByRepo(l, ws)
         assertEquals(listOf("l1", "s1", "s2"), recentRows(groups, "").map { it.key })
@@ -102,8 +147,20 @@ class FoldersTest {
     @Test
     fun heldOrderKeepsRowsInPlaceAndShowsNewChatsFirst() {
         val ws = Workspace(repos, trees)
-        val held = holdOrder(groupByRepo(listOf(live("a", "/w/shop", active = 2, running = true), live("b", "/w/shop", active = 1, running = true)), ws))
-        val l = listOf(live("a", "/w/shop", active = 3, running = true), live("b", "/w/shop", active = 9, running = true), live("n", "/w/shop", active = 0))
+        val held = holdOrder(
+            groupByRepo(
+                listOf(
+                    live("a", "/w/shop", active = 2, running = true),
+                    live("b", "/w/shop", active = 1, running = true)
+                ),
+                ws
+            )
+        )
+        val l = listOf(
+            live("a", "/w/shop", active = 3, running = true),
+            live("b", "/w/shop", active = 9, running = true),
+            live("n", "/w/shop", active = 0)
+        )
         val groups = groupByRepo(l, ws, held = held)
         assertEquals(listOf("n", "a", "b"), groups.first { it.name == "shop" }.open.map { it.id })
         assertEquals(listOf("n", "a", "b"), recentRows(groups, "", held = held).map { it.key })
@@ -112,21 +169,41 @@ class FoldersTest {
     @Test
     fun doneChatsListLiveAndSavedChatsNewerThanTheirSeenTime() {
         val seen = mapOf("a" to 0L, "b" to 0L, "c" to 0L, "e" to 5L, "f" to 50L)
-        val lives = listOf(live("a", "/w", active = 10), live("b", "/w", active = 10, running = true), live("c", "/w", active = 10, pending = 1))
-        assertEquals(listOf("a", "e"), doneChats(lives, listOf(saved("e", "/w", at = 10), saved("f", "/w", at = 10), saved("g", "/w", at = 10)), seen, emptyMap()))
+        val lives = listOf(
+            live("a", "/w", active = 10),
+            live("b", "/w", active = 10, running = true),
+            live("c", "/w", active = 10, pending = 1)
+        )
+        assertEquals(
+            listOf("a", "e"),
+            doneChats(
+                lives,
+                listOf(saved("e", "/w", at = 10), saved("f", "/w", at = 10), saved("g", "/w", at = 10)),
+                seen,
+                emptyMap()
+            )
+        )
     }
 
     @Test
     fun subChatsFoldIntoTheirRootRowEverywhere() {
         val sub = SavedSession("k2", "task", "/w/agentview", null, 30, parentId = "k1", via = "build")
-        val ws = Workspace(repos, trees, groupChats(listOf(saved("k1", "/w/agentview", 10, "build chat"), sub)), listOf("k2"))
+        val ws = Workspace(
+            repos,
+            trees,
+            groupChats(listOf(saved("k1", "/w/agentview", 10, "build chat"), sub)),
+            listOf("k2")
+        )
         assertEquals(listOf("k1"), ws.saved.map { it.sessionId })
         assertEquals("1 task", ws.saved[0].subs)
         assertEquals(30L, ws.saved[0].lastModified)
         val open = live("c", "/w/agentview", sid = "k2", active = 40, pending = 1)
         val groups = groupByRepo(listOf(open), ws)
         assertEquals(listOf("c"), groups[0].open.map { it.id })
-        assertEquals(listOf("c"), groupByRepo(listOf(live("old", "/w/agentview", sid = "k1", active = 50), open), ws)[0].open.map { it.id })
+        assertEquals(
+            listOf("c"),
+            groupByRepo(listOf(live("old", "/w/agentview", sid = "k1", active = 50), open), ws)[0].open.map { it.id }
+        )
         assertEquals(emptyList<String>(), groups[0].recent.map { it.sessionId })
         assertEquals(listOf("k1"), rowPins(ws))
         assertEquals("c", pinnedRows(listOf(open), ws, "").single().live?.id)
@@ -135,7 +212,10 @@ class FoldersTest {
         assertEquals(ChatState.Done, chatState(null, row, mapOf("k2" to 5L)))
         assertNull(chatState(null, row, mapOf("k1" to 5L, "k2" to 35L)))
         assertEquals(ChatState.Done, chatState(null, row, mapOf("k1" to 0L, "k2" to 35L)))
-        assertEquals(listOf("k1"), doneChats(listOf(open.copy(pending = 0)), emptyList(), mapOf("k1" to 0L), rowsById(ws.saved)))
+        assertEquals(
+            listOf("k1"),
+            doneChats(listOf(open.copy(pending = 0)), emptyList(), mapOf("k1" to 0L), rowsById(ws.saved))
+        )
     }
 
     @Test
@@ -192,7 +272,13 @@ class FoldersTest {
     @Test
     fun statusFilterNarrowsRecentAndCounts() {
         val ws = Workspace(repos, trees, listOf(saved("s1", "/w/agentview", 50)), seen = mapOf("s1" to 10L))
-        val groups = groupByRepo(listOf(live("r", "/w/agentview", running = true, active = 9), live("n", "/w/shop", pending = 1, active = 8)), ws)
+        val groups = groupByRepo(
+            listOf(
+                live("r", "/w/agentview", running = true, active = 9),
+                live("n", "/w/shop", pending = 1, active = 8)
+            ),
+            ws
+        )
         val bySession = ws.saved.associateBy { it.sessionId }
         fun ids(f: StatusFilter) = recentRows(groups, "", emptySet(), f, bySession, ws.seen).map { it.key }
         assertEquals(listOf("r"), ids(StatusFilter.Running))
@@ -209,18 +295,26 @@ class FoldersTest {
 
     @Test
     fun openBuildChatFoldsIntoItsParentRowWithItsState() {
-        val rows = groupChats(listOf(
-            saved("p", "/w/shop", at = 10),
-            saved("b", "/w/shop", at = 20).copy(spawnedBy = "p", startedAt = 15),
-            saved("b1", "/w/shop", at = 30).copy(parentId = "b", via = "build", startedAt = 25),
-        ))
-        assertEquals(listOf(listOf("p", "1 build", listOf("p"), listOf("b", "b1"))), rows.map { listOf(it.sessionId, it.subs, it.members, it.buildMembers) })
+        val rows = groupChats(
+            listOf(
+                saved("p", "/w/shop", at = 10),
+                saved("b", "/w/shop", at = 20).copy(spawnedBy = "p", startedAt = 15),
+                saved("b1", "/w/shop", at = 30).copy(parentId = "b", via = "build", startedAt = 25),
+            )
+        )
+        assertEquals(
+            listOf(listOf("p", "1 build", listOf("p"), listOf("b", "b1"))),
+            rows.map { listOf(it.sessionId, it.subs, it.members, it.buildMembers) }
+        )
         val ws = Workspace(repos, trees, rows)
         val g = groupByRepo(listOf(live("b1", "/w/shop", pending = 1)), ws).first { it.name == "shop" }
         assertEquals(emptyList<String>(), g.open.map { it.id })
         assertEquals(listOf("p"), g.recent.map { it.sessionId })
         assertEquals(1, g.waiting)
-        val both = groupByRepo(listOf(live("p", "/w/shop"), live("b1", "/w/shop", running = true)), ws).first { it.name == "shop" }
+        val both = groupByRepo(
+            listOf(live("p", "/w/shop"), live("b1", "/w/shop", running = true)),
+            ws
+        ).first { it.name == "shop" }
         assertEquals(listOf("p"), both.open.map { it.id })
         val p = rows[0]
         assertEquals(ChatState.Needs, buildsState(listOf(live("b1", "/w/shop", pending = 1)), p.buildMembers))
@@ -243,10 +337,12 @@ class FoldersTest {
 
     @Test
     fun keepsABuildChatFoldedBetweenTasks() {
-        val rows = groupChats(listOf(
-            saved("p", "/w/shop", at = 10),
-            saved("b", "/w/shop", at = 20).copy(spawnedBy = "p", startedAt = 15),
-        ))
+        val rows = groupChats(
+            listOf(
+                saved("p", "/w/shop", at = 10),
+                saved("b", "/w/shop", at = 20).copy(spawnedBy = "p", startedAt = 15),
+            )
+        )
         val ws = Workspace(repos, trees, rows)
         for (sid in listOf(null, "b2")) {
             val c = live("b2", "/w/shop", running = true).copy(sessionId = sid, firstSession = "b")
@@ -267,19 +363,24 @@ class FoldersTest {
 
     @Test
     fun startedFromLinksABuildToTheChatThatStartedIt() {
-        val rows = groupChats(listOf(
-            SavedSession("p", "Plan the trip", "/w"),
-            SavedSession("p1", "Plan the trip", "/w", parentId = "p"),
-            SavedSession("b", "Build: trip", "/w", spawnedBy = "p1"),
-            SavedSession("b1", "Build: trip", "/w", parentId = "b"),
-            SavedSession("x", "Other", "/w"),
-        ))
+        val rows = groupChats(
+            listOf(
+                SavedSession("p", "Plan the trip", "/w"),
+                SavedSession("p1", "Plan the trip", "/w", parentId = "p"),
+                SavedSession("b", "Build: trip", "/w", spawnedBy = "p1"),
+                SavedSession("b1", "Build: trip", "/w", parentId = "b"),
+                SavedSession("x", "Other", "/w"),
+            )
+        )
         assertEquals(StartedFrom("Started from Plan the trip", "p"), startedFrom(rows, "b"))
         assertEquals(StartedFrom("Started from Plan the trip", "p"), startedFrom(rows, "b1"))
         assertNull(startedFrom(rows, "x"))
         assertNull(startedFrom(rows, "p1"))
         assertNull(startedFrom(rows, null))
-        assertEquals(StartedFrom("Started from another chat", "gone"), startedFrom(listOf(SavedSession("b", "B", "/w", spawnedBy = "gone")), "b"))
+        assertEquals(
+            StartedFrom("Started from another chat", "gone"),
+            startedFrom(listOf(SavedSession("b", "B", "/w", spawnedBy = "gone")), "b")
+        )
     }
 
     @Test

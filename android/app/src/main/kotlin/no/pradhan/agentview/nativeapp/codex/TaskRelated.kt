@@ -19,8 +19,12 @@ fun relatedToTask(items: List<Row>, meetings: List<Row>, task: Row, now: Long, m
     val words = keyWords(shownTitle(task))
     if (words.isEmpty()) return emptyList()
     val sources = listOf(
-        liveRows(meetings).filter { it.profile == task.profile }.map { it to listOf(it.title, it.str("notes"), it.str("summary"), it.str("decisions")) },
-        items.filter { !it.deleted && it.profile == task.profile && it.source == "slack" && !it.sourceUrl.isNullOrEmpty() }.map { it to listOf(it.title, it.text, it.people) },
+        liveRows(meetings).filter {
+            it.profile == task.profile
+        }.map { it to listOf(it.title, it.str("notes"), it.str("summary"), it.str("decisions")) },
+        items.filter {
+            !it.deleted && it.profile == task.profile && it.source == "slack" && !it.sourceUrl.isNullOrEmpty()
+        }.map { it to listOf(it.title, it.text, it.people) },
     )
     val n = LinkedHashMap<String, Pair<Row, Int>>()
     for (source in sources) {
@@ -32,5 +36,9 @@ fun relatedToTask(items: List<Row>, meetings: List<Row>, task: Row, now: Long, m
         val meeting = r.table == "meetings"
         val skip = if (meeting) relatedAt(r) > now else r.id == task.id || !r.str("meeting_id").isNullOrEmpty()
         !skip && (c >= 2 || mine.any { p -> (if (meeting) peopleOf(r) else peopleList(r.people)).any { sameName(p, it) } })
-    }.sortedWith(compareByDescending<Pair<Row, Int>> { it.second }.thenByDescending { relatedAt(it.first) }).take(max).map { it.first }
+    }.sortedWith(
+        compareByDescending<Pair<Row, Int>> {
+            it.second
+        }.thenByDescending { relatedAt(it.first) }
+    ).take(max).map { it.first }
 }

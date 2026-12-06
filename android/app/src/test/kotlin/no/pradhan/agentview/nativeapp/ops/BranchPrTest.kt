@@ -1,15 +1,18 @@
 package no.pradhan.agentview.nativeapp.ops
 
+import no.pradhan.agentview.nativeapp.ui.DotState
 import no.pradhan.agentview.nativeapp.workspace.parseBranchDiff
 import no.pradhan.agentview.nativeapp.workspace.parseBranchList
 import no.pradhan.agentview.nativeapp.workspace.splitDiff
-import no.pradhan.agentview.nativeapp.ui.DotState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
 class BranchPrTest {
-    private val prs = listOf(PullRequest(1, branch = "a"), PullRequest(2, branch = "feat", checks = "failure", review = "APPROVED"))
+    private val prs = listOf(
+        PullRequest(1, branch = "a"),
+        PullRequest(2, branch = "feat", checks = "failure", review = "APPROVED")
+    )
 
     @Test fun findsThePrOfTheBranch() {
         assertEquals(2, branchPr(prs, "feat")?.number)
@@ -29,13 +32,20 @@ class BranchPrTest {
             checks = listOf(PrCheck("lint", "failure"), PrCheck("test", "success"), PrCheck("build", "failure")),
             reviews = listOf(PrReview("ana", "CHANGES_REQUESTED"), PrReview("bo", "APPROVED")),
         )
-        assertEquals("PR #7: fix the failing checks (lint, build) and the changes ana requested. Read the logs and review comments with gh, push the fix, and tell me what changed.", fixPrPrompt(7, d))
+        assertEquals(
+            "PR #7: fix the failing checks (lint, build) and the changes ana requested. Read the logs and review comments with gh, push the fix, and tell me what changed.",
+            fixPrPrompt(7, d)
+        )
         assertNull(fixPrPrompt(7, PullRequestDetail(checks = listOf(PrCheck("test", "success")))))
     }
 
     @Test fun readsTheBranchDiff() {
         val diff = "diff --git a/README.md b/README.md\n--- a/README.md\n+++ b/README.md\n@@ -1 +1,2 @@\n x\n+y\n"
-        val b = parseBranchDiff("""{"base":"main","files":[{"path":"README.md","additions":1,"deletions":0}],"diff":${kotlinx.serialization.json.JsonPrimitive(diff)}}""")
+        val b = parseBranchDiff(
+            """{"base":"main","files":[{"path":"README.md","additions":1,"deletions":0}],"diff":${kotlinx.serialization.json.JsonPrimitive(
+                diff
+            )}}"""
+        )
         assertEquals("main", b.base)
         assertEquals(1, b.files.single().additions)
         assertEquals(true, splitDiff(b.diff)["README.md"]?.contains("+y"))
@@ -49,7 +59,9 @@ class BranchPrTest {
     }
 
     @Test fun readsTheBranchCommits() {
-        val b = parseBranchDiff("""{"base":"main","files":[],"diff":"","commits":[{"hash":"abc1234","subject":"Add one","at":1700000000000}]}""")
+        val b = parseBranchDiff(
+            """{"base":"main","files":[],"diff":"","commits":[{"hash":"abc1234","subject":"Add one","at":1700000000000}]}"""
+        )
         assertEquals("abc1234", b.commits.single().hash)
         assertEquals(1700000000000, b.commits.single().at)
     }
@@ -58,6 +70,9 @@ class BranchPrTest {
         assertEquals(PrChip("#7", null, ""), prChip(7, null))
         assertEquals(PrChip("#7", DotState.Bad, ""), prChip(7, null, "failure"))
         assertEquals(PrChip("#2 · Approved", DotState.Bad, ""), prChip(2, prs[1]))
-        assertEquals(PrChip("#9 · Draft", null, "u"), prChip(9, PullRequest(9, draft = true, checks = "none", url = "u")))
+        assertEquals(
+            PrChip("#9 · Draft", null, "u"),
+            prChip(9, PullRequest(9, draft = true, checks = "none", url = "u"))
+        )
     }
 }

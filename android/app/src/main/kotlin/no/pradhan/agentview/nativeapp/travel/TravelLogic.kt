@@ -1,20 +1,29 @@
 package no.pradhan.agentview.nativeapp.travel
 
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import no.pradhan.agentview.nativeapp.net.protocolJson
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 // shared/finance/travel.ts: work trips and their receipts, kept by the Mac in ~/.agentview/travel.
 val CATEGORIES = listOf("Flight", "Train", "Taxi", "Hotel", "Meal", "Other")
 
 val PLAN_KINDS = listOf("flight", "train", "taxi", "hotel", "meal", "event", "other")
-val KIND_ICONS = mapOf("flight" to "send", "train" to "arrow-right", "taxi" to "location", "hotel" to "home", "event" to "calendar", "meal" to "coffee", "other" to "circle-filled")
+val KIND_ICONS =
+    mapOf(
+        "flight" to "send",
+        "train" to "arrow-right",
+        "taxi" to "location",
+        "hotel" to "home",
+        "event" to "calendar",
+        "meal" to "coffee",
+        "other" to "circle-filled"
+    )
 
 // day is YYYY-MM-DD; start and end are HH:MM wall-clock times, or empty.
 @Serializable
@@ -64,7 +73,11 @@ data class Receipt(
 )
 
 @Serializable
-data class TravelData(val trips: List<Trip> = emptyList(), val receipts: List<Receipt> = emptyList(), val home: String = "")
+data class TravelData(
+    val trips: List<Trip> = emptyList(),
+    val receipts: List<Receipt> = emptyList(),
+    val home: String = ""
+)
 
 fun parseTravel(body: String): TravelData = protocolJson.decodeFromString(TravelData.serializer(), body)
 
@@ -78,7 +91,9 @@ fun totals(receipts: List<Receipt>): List<Total> = receipts.filter { it.amount !
     .map { (cur, rs) -> Total(cur, Math.round(rs.sumOf { it.amount!! } * 100) / 100.0) }
     .sortedByDescending { it.sum }
 
-fun totalsText(receipts: List<Receipt>) = totals(receipts).joinToString(" + ") { "${formatAmount(it.sum)} ${it.currency}" }
+fun totalsText(receipts: List<Receipt>) = totals(receipts).joinToString(" + ") {
+    "${formatAmount(it.sum)} ${it.currency}"
+}
 
 private fun end(t: Trip) = t.to.ifEmpty { t.from }
 
@@ -93,7 +108,9 @@ fun tripState(t: Trip, today: String) = when {
 fun tripStateText(t: Trip, today: String): String = when (val s = tripState(t, today)) {
     "now" -> "Now"
     "past" -> "Past"
-    "upcoming" -> LocalDate.parse(t.from).toEpochDay().minus(LocalDate.parse(today).toEpochDay()).let { if (it == 1L) "In 1 day" else "In $it days" }
+    "upcoming" -> LocalDate.parse(t.from).toEpochDay().minus(LocalDate.parse(today).toEpochDay()).let {
+        if (it == 1L) "In 1 day" else "In $it days"
+    }
     else -> s
 }
 
@@ -113,7 +130,13 @@ fun sortTrips(trips: List<Trip>, today: String): List<Trip> {
     fun rank(t: Trip) = listOf("now", "upcoming", "past", "").indexOf(tripState(t, today))
     return trips.sortedWith { a, b ->
         val r = rank(a) - rank(b)
-        if (r != 0) r else if (rank(a) == 2) end(b).compareTo(end(a)) else if (rank(a) == 3) 0 else a.from.compareTo(b.from)
+        if (r != 0) {
+            r
+        } else if (rank(a) == 2) {
+            end(
+                b
+            ).compareTo(end(a))
+        } else if (rank(a) == 3) 0 else a.from.compareTo(b.from)
     }
 }
 
@@ -130,7 +153,9 @@ private val BY_TIME = compareBy<PlanItem>({ it.day }, { it.start })
 class PlanDay(val day: String, val items: List<PlanItem>)
 
 // One entry per day with items, in day order.
-fun groupPlan(plan: List<PlanItem>): List<PlanDay> = plan.sortedWith(BY_TIME).groupBy { it.day }.map { (day, items) -> PlanDay(day, items) }
+fun groupPlan(
+    plan: List<PlanItem>
+): List<PlanDay> = plan.sortedWith(BY_TIME).groupBy { it.day }.map { (day, items) -> PlanDay(day, items) }
 
 // The first timed item still to come at now ("YYYY-MM-DD HH:MM", local): its end, or its start without one, is after now.
 fun nextItem(plan: List<PlanItem>, now: String): PlanItem? = plan.sortedWith(BY_TIME).firstOrNull {
@@ -152,7 +177,9 @@ private val SHORT = DateTimeFormatter.ofPattern("d MMM", Locale.getDefault())
 private val SHORT_DAY = DateTimeFormatter.ofPattern("EEE d MMM", Locale.getDefault())
 private fun short(d: String) = runCatching { LocalDate.parse(d).format(SHORT) }.getOrDefault(d)
 
-fun dayLabel(day: String, today: String) = runCatching { LocalDate.parse(day).format(SHORT_DAY) }.getOrDefault(day) + if (day == today) " · Today" else ""
+fun dayLabel(day: String, today: String) = runCatching {
+    LocalDate.parse(day).format(SHORT_DAY)
+}.getOrDefault(day) + if (day == today) " · Today" else ""
 
 // A typed item time as HH:MM: the number keyboard has no colon, so "930" and "0930" mean 09:30 and "9" means 09:00.
 fun clockTime(s: String): String {
@@ -187,8 +214,12 @@ fun tripMeta(t: Trip, card: TripCard): String = listOf(
 
 fun receiptMeta(r: Receipt): String {
     if (r.read == "pending") return "Reading…"
-    val amount = r.amount?.let { "${formatAmount(it)} ${r.currency}" } ?: if (r.read == "failed") "Could not read, add the amount" else "No amount"
-    return listOf(if (r.date.isEmpty()) "" else short(r.date), r.category, amount).filter { it.isNotEmpty() }.joinToString(" · ")
+    val amount = r.amount?.let {
+        "${formatAmount(it)} ${r.currency}"
+    } ?: if (r.read == "failed") "Could not read, add the amount" else "No amount"
+    return listOf(if (r.date.isEmpty()) "" else short(r.date), r.category, amount).filter {
+        it.isNotEmpty()
+    }.joinToString(" · ")
 }
 
 fun isImage(r: Receipt) = r.mime.startsWith("image/") && r.mime != "image/heic"
@@ -215,7 +246,9 @@ fun cleanChecklist(raw: JsonElement?, newId: () -> String): List<CheckItem> {
     val seen = mutableSetOf<String>()
     return raw.mapNotNull { r ->
         val o = r as? JsonObject
-        val text = (o?.get("text") as? JsonPrimitive)?.takeIf { it.isString }?.content?.replace(Regex("\\s*[\\r\\n]+\\s*"), " ")?.trim()?.take(200)
+        val text = (o?.get("text") as? JsonPrimitive)?.takeIf {
+            it.isString
+        }?.content?.replace(Regex("\\s*[\\r\\n]+\\s*"), " ")?.trim()?.take(200)
         if (text.isNullOrEmpty()) return@mapNotNull null
         val given = (o?.get("id") as? JsonPrimitive)?.takeIf { it.isString }?.content
         val id = if (!given.isNullOrEmpty() && given !in seen) given else newId()
@@ -225,12 +258,22 @@ fun cleanChecklist(raw: JsonElement?, newId: () -> String): List<CheckItem> {
     }.take(100)
 }
 
-val WORK_WORDS = listOf("conference", "meeting", "offsite", "workshop", "training", "summit", "talk", "keynote", "customer", "client")
+val WORK_WORDS =
+    listOf("conference", "meeting", "offsite", "workshop", "training", "summit", "talk", "keynote", "customer", "client")
 
 // "work" when the trip name or an event title holds a whole work word, else "leisure".
 fun tripKind(t: Trip): String {
     val titles = listOf(t.name) + t.plan.filter { it.kind == "event" }.map { it.title }
-    return if (titles.any { title -> title.lowercase().split(Regex("[^\\p{L}]+")).any { it in WORK_WORDS } }) "work" else "leisure"
+    return if (titles.any { title ->
+            title.lowercase().split(Regex("[^\\p{L}]+")).any {
+                it in WORK_WORDS
+            }
+        }
+    ) {
+        "work"
+    } else {
+        "leisure"
+    }
 }
 
 private fun tripRange(t: Trip) = when {

@@ -1,16 +1,23 @@
 package no.pradhan.agentview.nativeapp.codex
 
-import java.time.ZoneId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.time.ZoneId
 
 class AskRowLogicTest {
     @Before fun zone() { codexZone = ZoneId.of("UTC") }
 
-    private fun ask(vararg extra: Pair<String, Any?>) = item("a", "suggested", null, WORK, "source" to "slack", *extra).copy(updatedAt = NOW - 2 * 3_600_000L)
+    private fun ask(vararg extra: Pair<String, Any?>) = item(
+        "a",
+        "suggested",
+        null,
+        WORK,
+        "source" to "slack",
+        *extra
+    ).copy(updatedAt = NOW - 2 * 3_600_000L)
 
     @Test fun metaNamesWhoAgeSnoozeAndFaq() {
         assertEquals("Kari · 2h", askMeta(ask("people" to "Kari"), NOW))
@@ -35,7 +42,13 @@ class AskRowLogicTest {
         val r = ask("people" to "Kari")
         assertEquals(AskHistoryView.Loading, askHistoryView(r, null))
         assertEquals(AskHistoryView.Failed, askHistoryView(r, Result.failure(Exception("x"))))
-        assertEquals(AskHistoryView.Empty("No replies sent to Kari yet"), askHistoryView(r, Result.success(ReplyHistory())))
-        assertEquals(AskHistoryView.Lines(listOf("${ymd(NOW)} · thanks")), askHistoryView(r, Result.success(ReplyHistory(listOf(HistoryLine(NOW, "thanks"))))))
+        assertEquals(
+            AskHistoryView.Empty("No replies sent to Kari yet"),
+            askHistoryView(r, Result.success(ReplyHistory()))
+        )
+        assertEquals(
+            AskHistoryView.Lines(listOf("${ymd(NOW)} · thanks")),
+            askHistoryView(r, Result.success(ReplyHistory(listOf(HistoryLine(NOW, "thanks")))))
+        )
     }
 }

@@ -33,7 +33,9 @@ private val HOST_RE = Regex("^https?://[^/?#]")
 
 // linksIn, linkDomain and linkPath of web/src/codex/data/ask/links.ts; shared/fixtures/links-in.json holds the cases.
 fun linksIn(notes: String, limit: Int = LINK_LIMIT) =
-    URL_RE.findAll(notes).map { it.value.replace(TRAILING_RE, "") }.filter { HOST_RE.containsMatchIn(it) }.distinct().take(limit).toList()
+    URL_RE.findAll(notes).map {
+        it.value.replace(TRAILING_RE, "")
+    }.filter { HOST_RE.containsMatchIn(it) }.distinct().take(limit).toList()
 
 fun linkDomain(url: String) = url.toHttpUrlOrNull()?.host?.removePrefix("www.") ?: url
 

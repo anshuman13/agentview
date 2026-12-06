@@ -4,7 +4,6 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
-import kotlin.coroutines.EmptyCoroutineContext
 import kotlinx.coroutines.CoroutineScope
 import no.pradhan.agentview.nativeapp.codex.CodexStore
 import no.pradhan.agentview.nativeapp.codex.Row
@@ -19,6 +18,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import kotlin.coroutines.EmptyCoroutineContext
 
 // An overdue open meeting action shows the Overdue badge under its meta and no Late prefix.
 @RunWith(RobolectricTestRunner::class)
@@ -29,10 +29,27 @@ class ActionLineTest {
 
     private val now = System.currentTimeMillis()
     private val meeting = Row("meetings", "m1", WORK, f = mapOf("title" to toJson("Weekly sync")))
-    private val actions = TaskActions(CodexStore(CoroutineScope(EmptyCoroutineContext), { _, _ -> "" }, { "" }, { false }, {}, { now }, EmptyCoroutineContext, null), { _, _ -> })
+    private val actions = TaskActions(
+        CodexStore(
+            CoroutineScope(EmptyCoroutineContext),
+            { _, _ -> "" },
+            { "" },
+            { false },
+            {},
+            { now },
+            EmptyCoroutineContext,
+            null
+        ),
+        { _, _ -> }
+    )
 
     private fun show(at: Long) {
-        val r = Row("items", "a1", WORK, f = mapOf("title" to toJson("Send the notes"), "status" to toJson("open"), "at" to toJson(at)))
+        val r = Row(
+            "items",
+            "a1",
+            WORK,
+            f = mapOf("title" to toJson("Send the notes"), "status" to toJson("open"), "at" to toJson(at))
+        )
         rule.setContent { AgentViewTheme("light") { ActionLine(r, meeting, now, actions, readOnly = true) } }
     }
 

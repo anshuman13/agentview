@@ -3,11 +3,10 @@ package no.pradhan.agentview.nativeapp.finance
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.lazy.LazyListScope
-import no.pradhan.agentview.nativeapp.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,10 +17,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
-import java.text.NumberFormat
-import java.time.YearMonth
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.Chip
@@ -32,12 +27,17 @@ import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.Loaded
 import no.pradhan.agentview.nativeapp.ui.Loading
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
+import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.lazyGroup
 import no.pradhan.agentview.nativeapp.workspace.ErrorHint
 import no.pradhan.agentview.nativeapp.workspace.Hint
+import java.text.NumberFormat
+import java.time.YearMonth
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 // My finances (web/src/finance/Personal.tsx): income, cash, mortgage, budget, pension and net worth.
 private val NB = Locale.forLanguageTag("nb-NO")
@@ -81,8 +81,13 @@ fun LazyListScope.personal(load: Loaded<PersonalPage?>, now: Long, onRetry: () -
     val page = load.data
     if (page == null) {
         item(key = "personal-wait") {
-            if (load.error.isNotEmpty()) EmptyState("Could not load My finances", load.error, icon = "graph-line", action = { Button("Retry", onRetry, size = ButtonSize.Sm) })
-            else Loading("Loading My finances…")
+            if (load.error.isNotEmpty()) {
+                EmptyState("Could not load My finances", load.error, icon = "graph-line", action = {
+                    Button("Retry", onRetry, size = ButtonSize.Sm)
+                })
+            } else {
+                Loading("Loading My finances…")
+            }
         }
         return
     }
@@ -92,27 +97,48 @@ fun LazyListScope.personal(load: Loaded<PersonalPage?>, now: Long, onRetry: () -
     cash(data, onEdit)
     mortgage(data, onEdit)
     budget(data, onEdit)
-    item(key = "pension-h") { SectionHeader("Pension", action = edits(onEdit, "edit", "Edit pension", PersonalEdit.PensionEdit)) }
-    item(key = "pension") { Stats(StatItem("Balance", nok(data.pension.balance), asOf(data.pension.asOf)), StatItem("Employer rate", pct(data.pension.ratePct))) }
+    item(key = "pension-h") {
+        SectionHeader("Pension", action = edits(onEdit, "edit", "Edit pension", PersonalEdit.PensionEdit))
+    }
+    item(key = "pension") {
+        Stats(
+            StatItem("Balance", nok(data.pension.balance), asOf(data.pension.asOf)),
+            StatItem("Employer rate", pct(data.pension.ratePct))
+        )
+    }
     item(key = "worth") { NetWorthSection(page, localDay(now)) }
 }
 
 private fun LazyListScope.income(data: PersonalData, year: Int, onEdit: OnEdit) {
     val totals = incomeTotals(data, year)
     val slips = data.payslips.sortedByDescending { it.month }
-    item(key = "income-h") { SectionHeader("Income", action = edits(onEdit, "add", "Add payslip month", PersonalEdit.Slip())) }
-    if (slips.isEmpty() && totals.years.isEmpty()) { item(key = "income-none") { Hint("No payslips yet. Import them with the finance tool's import_payslips.") }; return }
+    item(key = "income-h") {
+        SectionHeader("Income", action = edits(onEdit, "add", "Add payslip month", PersonalEdit.Slip()))
+    }
+    if (slips.isEmpty() && totals.years.isEmpty()) {
+        item(key = "income-none") { Hint("No payslips yet. Import them with the finance tool's import_payslips.") }
+        return
+    }
     val ytd = totals.ytd
-    item(key = "income-ytd") { Stats(StatItem("Gross $year", nok(ytd.gross), months(ytd.months)), StatItem("Tax $year", nok(ytd.tax)), StatItem("Net $year", nok(ytd.net))) }
+    item(key = "income-ytd") {
+        Stats(
+            StatItem("Gross $year", nok(ytd.gross), months(ytd.months)),
+            StatItem("Tax $year", nok(ytd.tax)),
+            StatItem("Net $year", nok(ytd.net))
+        )
+    }
     item(key = "income-chart") {
         Column {
             SectionHeader("Last 12 months")
             Group {
                 Column(Modifier.padding(Tokens.sp6)) {
                     PairBars(
-                        recentPayslips(data.payslips).map { PairRow(it.month, monthLabel(it.month), listOf(it.gross, it.net)) },
+                        recentPayslips(
+                            data.payslips
+                        ).map { PairRow(it.month, monthLabel(it.month), listOf(it.gross, it.net)) },
                         listOf(CurveLine("Gross", chartColor(0)), CurveLine("Net", chartColor(1))),
-                        ::nok, "Gross and net pay per month, last 12 months",
+                        ::nok,
+                        "Gross and net pay per month, last 12 months",
                     )
                 }
             }
@@ -121,38 +147,94 @@ private fun LazyListScope.income(data: PersonalData, year: Int, onEdit: OnEdit) 
     item(key = "income-years-h") { SectionHeader("Per year") }
     lazyGroup(totals.years, { "income-year:${it.year}" }) { y ->
         val source = if (y.fromPayslips) "from payslips, ${months(y.months)}" else "annual statement"
-        ListRow(y.year.toString(), "Tax ${amount(y.tax)} · Net ${amount(y.net)} · $source", fitState = true, state = { Value(amount(y.gross)) })
+        ListRow(y.year.toString(), "Tax ${amount(y.tax)} · Net ${amount(y.net)} · $source", fitState = true, state = {
+            Value(amount(y.gross))
+        })
     }
     if (slips.isEmpty()) return
     item(key = "income-months-h") { SectionHeader("Months", slips.size.toString()) }
     lazyGroup(slips, { "payslip:${it.month}" }) { p ->
         val meta = listOfNotNull(
-            p.payDate?.let { "paid $it" }, "gross ${amount(p.gross)}", "tax ${amount(p.tax)}", "base ${amount(p.base)}", extrasText(p).ifEmpty { null },
+            p.payDate?.let {
+                "paid $it"
+            },
+            "gross ${amount(p.gross)}",
+            "tax ${amount(p.tax)}",
+            "base ${amount(p.base)}",
+            extrasText(p).ifEmpty { null },
         ).joinToString(" · ")
-        ListRow(if (p.edited) "${monthLabel(p.month)} · edited" else monthLabel(p.month), meta, fitState = true, state = { Value(amount(p.net)) }, onClick = onEdit?.let { { it(PersonalEdit.Slip(p)) } })
+        ListRow(
+            if (p.edited) {
+                "${monthLabel(
+                    p.month
+                )} · edited"
+            } else {
+                monthLabel(p.month)
+            },
+            meta,
+            fitState = true,
+            state = {
+                Value(amount(p.net))
+            },
+            onClick = onEdit?.let { { it(PersonalEdit.Slip(p)) } }
+        )
     }
 }
 
 private fun LazyListScope.cash(data: PersonalData, onEdit: OnEdit) {
     val c = cashSummary(data)
-    item(key = "cash-h") { SectionHeader("Cash", action = edits(onEdit, "add", "Add cash account", PersonalEdit.Cash())) }
-    item(key = "cash-total") { Stats(StatItem("Total cash", nok(c.total), "covers ${c.monthsCovered?.let { one(it) } ?: "-"} months of outgoings")) }
-    if (data.cash.isEmpty()) { item(key = "cash-none") { Hint("No cash accounts yet.") }; return }
+    item(
+        key = "cash-h"
+    ) { SectionHeader("Cash", action = edits(onEdit, "add", "Add cash account", PersonalEdit.Cash())) }
+    item(key = "cash-total") {
+        Stats(
+            StatItem(
+                "Total cash",
+                nok(c.total),
+                "covers ${c.monthsCovered?.let { one(it) } ?: "-"} months of outgoings"
+            )
+        )
+    }
+    if (data.cash.isEmpty()) {
+        item(key = "cash-none") { Hint("No cash accounts yet.") }
+        return
+    }
     lazyGroup(data.cash, { "cash:${it.id}" }) { a ->
-        ListRow(a.name, listOf(a.bank.ifEmpty { "-" }, asOf(a.asOf).ifEmpty { "-" }).joinToString(" · "), fitState = true, state = { Value(amount(a.balance)) }, onClick = onEdit?.let { { it(PersonalEdit.Cash(a)) } })
+        ListRow(
+            a.name,
+            listOf(
+                a.bank.ifEmpty {
+                    "-"
+                },
+                asOf(a.asOf).ifEmpty {
+                    "-"
+                }
+            ).joinToString(" · "),
+            fitState = true,
+            state = {
+                Value(amount(a.balance))
+            },
+            onClick = onEdit?.let { { it(PersonalEdit.Cash(a)) } }
+        )
     }
 }
 
 private fun LazyListScope.mortgage(data: PersonalData, onEdit: OnEdit) {
     val m = data.mortgage
     val s = mortgageSplit(m)
-    item(key = "mortgage-h") { SectionHeader("Mortgage", action = edits(onEdit, "edit", "Edit mortgage", PersonalEdit.MortgageEdit)) }
+    item(key = "mortgage-h") {
+        SectionHeader("Mortgage", action = edits(onEdit, "edit", "Edit mortgage", PersonalEdit.MortgageEdit))
+    }
     item(key = "mortgage") {
         Stats(
             StatItem("Property value", nok(m.propertyValue), asOf(m.valueAsOf)),
             StatItem("Balance", nok(m.balance), asOf(m.asOf)),
             StatItem("Equity", nok(s.equity), "loan to value ${pct(s.ltvPct)}"),
-            StatItem("Monthly payment", nok(s.payment), "${pct(m.ratePct)} rate, ${m.termYears?.let { one(it) } ?: "-"} years left"),
+            StatItem(
+                "Monthly payment",
+                nok(s.payment),
+                "${pct(m.ratePct)} rate, ${m.termYears?.let { one(it) } ?: "-"} years left"
+            ),
             StatItem("Interest this month", nok(s.interest)),
             StatItem("Principal this month", nok(s.principal)),
         )
@@ -161,17 +243,33 @@ private fun LazyListScope.mortgage(data: PersonalData, onEdit: OnEdit) {
 
 private fun LazyListScope.budget(data: PersonalData, onEdit: OnEdit) {
     val b = budgetSummary(data)
-    item(key = "budget-h") { SectionHeader("Budget", action = edits(onEdit, "edit", "Edit budget", PersonalEdit.BudgetEdit)) }
+    item(key = "budget-h") {
+        SectionHeader("Budget", action = edits(onEdit, "edit", "Edit budget", PersonalEdit.BudgetEdit))
+    }
     item(key = "budget") {
         Stats(
-            StatItem("Monthly income", nok(b.income), if (data.budget.income == null) "average net of the last 3 payslips" else ""),
+            StatItem(
+                "Monthly income",
+                nok(b.income),
+                if (data.budget.income == null) "average net of the last 3 payslips" else ""
+            ),
             StatItem("Outgoings", nok(b.outgoings)),
-            StatItem("Surplus", nok(b.surplus), "savings rate ${pct(b.savingsRatePct)}", if (b.surplus != null && b.surplus < 0) av.loss else null),
+            StatItem(
+                "Surplus",
+                nok(b.surplus),
+                "savings rate ${pct(b.savingsRatePct)}",
+                if (b.surplus != null && b.surplus < 0) av.loss else null
+            ),
         )
     }
-    if (b.lines.isEmpty()) { item(key = "budget-none") { Hint("No budget lines yet.") }; return }
+    if (b.lines.isEmpty()) {
+        item(key = "budget-none") { Hint("No budget lines yet.") }
+        return
+    }
     lazyGroup(b.lines, { "budget:${it.id}" }) { l ->
-        ListRow(l.name, if (l.id == MORTGAGE_LINE_ID) "from the mortgage" else null, fitState = true, state = { Value(amount(l.amount)) }, onClick = if (l.id == MORTGAGE_LINE_ID) null else onEdit?.let { { it(PersonalEdit.BudgetEdit) } })
+        ListRow(l.name, if (l.id == MORTGAGE_LINE_ID) "from the mortgage" else null, fitState = true, state = {
+            Value(amount(l.amount))
+        }, onClick = if (l.id == MORTGAGE_LINE_ID) null else onEdit?.let { { it(PersonalEdit.BudgetEdit) } })
     }
 }
 
@@ -180,7 +278,9 @@ private fun NetWorthSection(page: PersonalPage, today: String) {
     var range by rememberSaveable { mutableStateOf("1Y") }
     val data = page.data
     val w = netWorth(data, page.investments)
-    val points = remember(data.snapshots, range, today) { worthSeries(data.snapshots, range, today).map { ChartPoint(it.day, it.total) } }
+    val points = remember(data.snapshots, range, today) {
+        worthSeries(data.snapshots, range, today).map { ChartPoint(it.day, it.total) }
+    }
     Column {
         SectionHeader("Net worth", action = { WORTH_RANGES.forEach { r -> Chip(r, { range = r }, on = r == range) } })
         Stats(
@@ -192,7 +292,11 @@ private fun NetWorthSection(page: PersonalPage, today: String) {
         )
         Group {
             Column(Modifier.padding(Tokens.sp6), horizontalAlignment = Alignment.Start) {
-                LineChart(listOf(ChartSeries("worth", color = chartColor(0), points = points)), ::nok, "Net worth in NOK, $range")
+                LineChart(
+                    listOf(ChartSeries("worth", color = chartColor(0), points = points)),
+                    ::nok,
+                    "Net worth in NOK, $range"
+                )
             }
         }
     }

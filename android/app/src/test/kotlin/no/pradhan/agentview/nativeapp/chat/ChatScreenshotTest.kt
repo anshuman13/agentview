@@ -1,6 +1,7 @@
 package no.pradhan.agentview.nativeapp.chat
 
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -8,7 +9,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
-import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -62,7 +62,10 @@ class ChatScreenshotTest {
     }
 
     @Test fun longRunningStepStaysOnTheTaskLine() {
-        fx.show(runningTurn(pattern = "a very long search pattern that cannot fit beside the task count"), running = true)
+        fx.show(
+            runningTurn(pattern = "a very long search pattern that cannot fit beside the task count"),
+            running = true
+        )
         start()
         rule.waitUntilAtLeastOneExists(hasText("Tasks · 2 of 3"))
         val tasks = rule.onNodeWithText("Tasks · 2 of 3").getUnclippedBoundsInRoot()

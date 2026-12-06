@@ -13,9 +13,16 @@ data class DirEntry(val name: String, val dir: Boolean = false, val hidden: Bool
 data class TreeRow(val name: String, val path: String, val dir: Boolean, val hidden: Boolean, val depth: Int)
 
 @Serializable
-data class FileData(val content: String = "", val original: String = "", val image: Boolean = false, val binary: Boolean = false, val error: String? = null)
+data class FileData(
+    val content: String = "",
+    val original: String = "",
+    val image: Boolean = false,
+    val binary: Boolean = false,
+    val error: String? = null
+)
 
 fun parseDir(body: String): List<DirEntry> = protocolJson.decodeFromString(ListSerializer(DirEntry.serializer()), body)
+
 // web/src/workspace/files/FileSearch.tsx: the Files search runs from 2 characters; hits are path:line rows.
 @Serializable
 data class SearchHit(val path: String, val line: Int, val text: String = "")
@@ -29,7 +36,9 @@ fun hitPlace(h: SearchHit) = "${h.path}:${h.line}"
 
 fun parseFile(body: String): FileData = protocolJson.decodeFromString(FileData.serializer(), body)
 
-fun shownCwd(st: StoreState): String? = st.session?.cwd?.ifEmpty { null } ?: st.live.firstOrNull { it.id == st.shownId }?.cwd
+fun shownCwd(st: StoreState): String? = st.session?.cwd?.ifEmpty {
+    null
+} ?: st.live.firstOrNull { it.id == st.shownId }?.cwd
 
 fun parentOf(path: String) = path.substringBeforeLast('/', "")
 
@@ -37,7 +46,13 @@ data class PathCopies(val absolute: String, val relative: String?, val name: Str
 
 // web/src/workspace/files/copyPathLogic.ts: a path in full, relative to the chat's folder (null outside it) and as a name.
 fun pathCopies(path: String, cwd: String): PathCopies {
-    if (path.startsWith("~/") || (cwd.isEmpty() && !path.startsWith("/"))) return PathCopies(path, null, path.substringAfterLast('/'))
+    if (path.startsWith("~/") || (cwd.isEmpty() && !path.startsWith("/"))) {
+        return PathCopies(
+            path,
+            null,
+            path.substringAfterLast('/')
+        )
+    }
     val out = mutableListOf<String>()
     for (seg in (if (path.startsWith("/")) path else "$cwd/$path").split('/')) {
         if (seg == "..") out.removeLastOrNull() else if (seg.isNotEmpty() && seg != ".") out += seg
@@ -48,11 +63,18 @@ fun pathCopies(path: String, cwd: String): PathCopies {
 }
 
 // The visible rows and the folders that are open but not listed yet.
-fun treeRows(dirs: Map<String, List<DirEntry>>, expanded: Set<String>, showHidden: Boolean): Pair<List<TreeRow>, List<String>> {
+fun treeRows(
+    dirs: Map<String, List<DirEntry>>,
+    expanded: Set<String>,
+    showHidden: Boolean
+): Pair<List<TreeRow>, List<String>> {
     val rows = mutableListOf<TreeRow>()
     val missing = mutableListOf<String>()
     fun walk(p: String, depth: Int) {
-        val list = dirs[p] ?: run { missing += p; return }
+        val list = dirs[p] ?: run {
+            missing += p
+            return
+        }
         for (e in list) {
             if (e.hidden && !showHidden) continue
             val path = if (p.isEmpty()) e.name else "$p/${e.name}"
@@ -115,7 +137,9 @@ private val BY_EXT = listOf(
 
 private fun fileKind(name: String): Pair<Kind?, String> {
     val base = name.substringAfterLast('/').lowercase()
-    val kind = BY_NAME[base] ?: BY_NAME[base.substringBefore('.')] ?: BY_EXT.firstOrNull { it.first.containsMatchIn(base) }?.second ?: BARE[base]
+    val kind = BY_NAME[base] ?: BY_NAME[base.substringBefore('.')] ?: BY_EXT.firstOrNull {
+        it.first.containsMatchIn(base)
+    }?.second ?: BARE[base]
     return kind to base
 }
 
@@ -166,7 +190,9 @@ fun specTasks(markdown: String): List<SpecTask> {
     return tasks
 }
 
-fun withoutOpenTasks(markdown: String) = taskLines(markdown).filter { (_, m) -> m == null || m.groupValues[1] != " " }.joinToString("\n") { it.first }
+fun withoutOpenTasks(markdown: String) = taskLines(
+    markdown
+).filter { (_, m) -> m == null || m.groupValues[1] != " " }.joinToString("\n") { it.first }
 
 fun specProgress(tasks: List<SpecTask>): String {
     val doing = tasks.count { it.doing }
@@ -176,7 +202,6 @@ fun specProgress(tasks: List<SpecTask>): String {
 fun startTaskPrompt(t: SpecTask, path: String) = "Do task ${t.n} in $path: ${t.text}. While you work, append \" (in progress)\" to its line. When done, tick its box and remove that suffix in one edit before moving on."
 
 fun specPrompt(request: String) = "Write a spec for the request below in .claude/specs/<slug>.md with three sections: Requirements (numbered, each with testable acceptance criteria), Design, and Tasks (`- [ ]` lines, each one small step). When the change has a process or flow of three or more steps, put one Mermaid flowchart of it (at most about 15 nodes, labels of a few words) at the top of Design. Do not change any code; stop for review when the spec is written. When the tasks are done later, tick each box right after finishing it (one edit per task) and mark the one you are on with \" (in progress)\".\n\nRequest: $request"
-
 
 // shared/text/linesQuote.ts: the composer text for lines picked in a file, `path:start-end` and the lines as a quote.
 fun linesQuote(path: String, start: Int, end: Int, text: String): String {

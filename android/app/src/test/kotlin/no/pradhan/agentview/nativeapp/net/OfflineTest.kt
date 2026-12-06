@@ -70,9 +70,14 @@ class OfflineTest {
     @Test
     fun flushSendsInOrderAndEmpties() = runBlocking {
         val o = Outbox(FakeKv())
-        o.add(q("1")); o.add(q("2", "c2")); o.add(q("3"))
+        o.add(q("1"))
+        o.add(q("2", "c2"))
+        o.add(q("3"))
         val sent = ArrayList<String>()
-        o.flush { sent += it.id; null }
+        o.flush {
+            sent += it.id
+            null
+        }
         assertEquals(listOf("1", "2", "3"), sent)
         assertTrue(o.items.value.isEmpty())
     }
@@ -81,18 +86,25 @@ class OfflineTest {
     fun failureKeepsTheFailedAndLaterOnes() = runBlocking {
         val kv = FakeKv()
         val o = Outbox(kv)
-        o.add(q("1")); o.add(q("2")); o.add(q("3"))
+        o.add(q("1"))
+        o.add(q("2"))
+        o.add(q("3"))
         assertEquals("boom", o.flush { if (it.id == "2") "boom" else null })
         assertEquals(listOf("2", "3"), Outbox(kv).items.value.map { it.id })
         val sent = ArrayList<String>()
-        o.flush { sent += it.id; null }
+        o.flush {
+            sent += it.id
+            null
+        }
         assertEquals(listOf("2", "3"), sent)
     }
 
     @Test
     fun cancelRemovesOne() {
         val o = Outbox(FakeKv())
-        o.add(q("1")); o.add(q("2", "c2")); o.add(q("3"))
+        o.add(q("1"))
+        o.add(q("2", "c2"))
+        o.add(q("3"))
         o.cancel("3")
         assertEquals(listOf("1", "2"), o.items.value.map { it.id })
     }
@@ -148,7 +160,10 @@ class TranscriptListTest {
         val d = TranscriptDisk(tmp.newFolder("t"))
         val e = RecentChats.Entry(listOf(ChatEvent("e", "assistant", text = "x")), 0)
         val t = ChatTitles(FakeKv(), keep = 2)
-        t.set("a", "First"); t.set("b", "Second"); t.set("c", "Third"); t.set("b", "Second")
+        t.set("a", "First")
+        t.set("b", "Second")
+        t.set("c", "Third")
+        t.set("b", "Second")
         assertEquals(listOf("b" to "Second", "c" to "Third"), t.list())
         assertEquals("", t.get("a"))
         assertTrue(d.save("a", "First", e))

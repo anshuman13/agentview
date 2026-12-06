@@ -29,7 +29,11 @@ val av: AvColors @Composable get() = LocalAv.current
 fun Color.tinted() = copy(alpha = Tokens.tint)
 
 @OptIn(ExperimentalTextApi::class)
-private fun variable(res: Int, vararg weights: Int) = FontFamily(weights.map { Font(res, FontWeight(it), variationSettings = FontVariation.Settings(FontVariation.weight(it))) })
+private fun variable(res: Int, vararg weights: Int) = FontFamily(
+    weights.map {
+        Font(res, FontWeight(it), variationSettings = FontVariation.Settings(FontVariation.weight(it)))
+    }
+)
 val AppFont = variable(R.font.space_grotesk, 300, 400, 500, 600, 700)
 val MonoFont = variable(R.font.jetbrains_mono, 400, 500, 700)
 val ReadingFont = FontFamily.Serif
@@ -46,7 +50,9 @@ private val typography = Typography(
 
 @Composable
 fun AgentViewTheme(theme: String = "", content: @Composable () -> Unit) {
-    val dark = when (theme) { "dark" -> true; "light" -> false; else -> isSystemInDarkTheme() }
+    val dark = when (theme) { "dark" -> true
+        "light" -> false
+        else -> isSystemInDarkTheme() }
     val c = if (dark) DarkColors else LightColors
     val base = if (dark) darkColorScheme() else lightColorScheme()
     val scheme = base.copy(
@@ -61,9 +67,14 @@ fun AgentViewTheme(theme: String = "", content: @Composable () -> Unit) {
         outline = c.borderStrong, outlineVariant = c.border, scrim = c.scrim, surfaceTint = Color.Transparent,
     )
     val view = LocalView.current
-    if (!view.isInEditMode) SideEffect {
-        val window = (view.context as Activity).window
-        WindowCompat.getInsetsController(window, view).run { isAppearanceLightStatusBars = !dark; isAppearanceLightNavigationBars = !dark }
+    if (!view.isInEditMode) {
+        SideEffect {
+            val window = (view.context as Activity).window
+            WindowCompat.getInsetsController(window, view).run {
+                isAppearanceLightStatusBars = !dark
+                isAppearanceLightNavigationBars = !dark
+            }
+        }
     }
     val selection = TextSelectionColors(handleColor = c.accent, backgroundColor = c.accentSoft)
     CompositionLocalProvider(LocalAv provides c, LocalTextSelectionColors provides selection) {

@@ -107,7 +107,15 @@ class ChatStoreTest {
         assertEquals(listOf("b"), s.state.value.live.map { it.id })
     }
 
-    private fun perm(id: String) = Pending.Permission(id, "Bash", "Run", "", kotlinx.serialization.json.JsonObject(emptyMap()), false, false)
+    private fun perm(id: String) = Pending.Permission(
+        id,
+        "Bash",
+        "Run",
+        "",
+        kotlinx.serialization.json.JsonObject(emptyMap()),
+        false,
+        false
+    )
 
     @Test
     fun pendingRequestsArriveAndResolve() {
@@ -213,7 +221,10 @@ class ChatStoreTest {
         val n = 500
         val streamed = Thread { for (i in 1..n) s.handle(ServerMessage.Event(ev("s$i"))) }
         val local = Thread { for (i in 1..n) s.addLocal("a", ev("l$i")) }
-        streamed.start(); local.start(); streamed.join(); local.join()
+        streamed.start()
+        local.start()
+        streamed.join()
+        local.join()
         assertEquals(2 * n + 1, s.state.value.events.size)
     }
 }

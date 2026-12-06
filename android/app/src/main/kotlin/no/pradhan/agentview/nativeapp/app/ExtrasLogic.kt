@@ -1,11 +1,11 @@
 package no.pradhan.agentview.nativeapp.app
 
-import no.pradhan.agentview.nativeapp.ui.UNTITLED
-import no.pradhan.agentview.nativeapp.chat.runningText
-import java.net.URLEncoder
 import kotlinx.serialization.Serializable
+import no.pradhan.agentview.nativeapp.chat.runningText
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.providerLabel
+import no.pradhan.agentview.nativeapp.ui.UNTITLED
+import java.net.URLEncoder
 
 enum class NoticeKind(val channel: String, val label: String) {
     Approval("approvals", "Approvals"),
@@ -31,7 +31,16 @@ fun chatNotice(before: LiveChat, c: LiveChat, muted: Boolean): Notice? {
     if (muted) return null
     if (c.run != null || !before.running || c.running || c.failed) return null
     val title = "$who finished in $repo"
-    return if (c.last.isNullOrEmpty()) Notice(NoticeKind.Finished, c.id, title, c.title) else Notice(NoticeKind.Finished, c.id, title, c.last, sub = c.title)
+    return if (c.last.isNullOrEmpty()) {
+        Notice(
+            NoticeKind.Finished,
+            c.id,
+            title,
+            c.title
+        )
+    } else {
+        Notice(NoticeKind.Finished, c.id, title, c.last, sub = c.title)
+    }
 }
 
 fun notices(was: List<LiveChat>, now: List<LiveChat>, muted: Set<String> = emptySet()): List<Notice> = now.mapNotNull { c ->
@@ -68,27 +77,46 @@ data class WaitingSnapshot(val total: Int = 0, val lines: List<WaitingLine> = em
 // Chats with a request open, the longest idle first; the ongoing notification and the home screen widget list the first five.
 fun waitingSnapshot(live: List<LiveChat>): WaitingSnapshot {
     val waiting = live.filter { it.pending > 0 }.sortedBy { it.lastActive }
-    return WaitingSnapshot(waiting.size, waiting.take(WAITING_MAX).map { WaitingLine(it.id, it.title.ifBlank { UNTITLED }, repoName(it)) })
+    return WaitingSnapshot(
+        waiting.size,
+        waiting.take(WAITING_MAX).map { WaitingLine(it.id, it.title.ifBlank { UNTITLED }, repoName(it)) }
+    )
 }
 
 data class RunningNote(val chatId: String, val title: String, val text: String, val since: Long, val pending: Int, val permissionId: String = "")
 
 // The ongoing notification per running chat; a chat counts from the first list that showed it running.
-fun runningNotes(live: List<LiveChat>, was: Map<String, Long>, now: Long): List<RunningNote> = live.filter { it.running }.map {
+fun runningNotes(live: List<LiveChat>, was: Map<String, Long>, now: Long): List<RunningNote> = live.filter {
+    it.running
+}.map {
     RunningNote(it.id, it.title.ifBlank { UNTITLED }, runningText(it), was[it.id] ?: now, it.pending)
 }
 
 // The waiting notification and its badge: the waiting chats plus the Needs-you rows; badge < 0 means notifications are off.
-fun waitingBadge(snap: WaitingSnapshot, badge: Int): Pair<WaitingSnapshot, Int> = if (badge >= 0) snap to snap.total + badge else WaitingSnapshot() to 0
+fun waitingBadge(
+    snap: WaitingSnapshot,
+    badge: Int
+): Pair<WaitingSnapshot, Int> = if (badge >= 0) snap to snap.total + badge else WaitingSnapshot() to 0
 
 // Running notes post again when they change, or before the notification timeout clears an unchanged set.
-fun repostRunning(notes: List<RunningNote>, shown: List<RunningNote>?, postedAt: Long, now: Long) = notes != shown || now - postedAt >= RUNNING_TIMEOUT_MS / 3
+fun repostRunning(
+    notes: List<RunningNote>,
+    shown: List<RunningNote>?,
+    postedAt: Long,
+    now: Long
+) = notes != shown || now - postedAt >= RUNNING_TIMEOUT_MS / 3
 
 // The known permission id of a waiting chat, while its request count is the one it was fetched for.
-fun knownAsk(asks: Map<String, Pair<Int, String>>, n: RunningNote): String? = asks[n.chatId]?.takeIf { it.first == n.pending }?.second
+fun knownAsk(asks: Map<String, Pair<Int, String>>, n: RunningNote): String? = asks[n.chatId]?.takeIf {
+    it.first == n.pending
+}?.second
 
 // Drops the permission ids of chats no longer waiting.
-fun keptAsks(asks: Map<String, Pair<Int, String>>, notes: List<RunningNote>) = asks.filterKeys { id -> notes.any { it.chatId == id && it.pending > 0 } }
+fun keptAsks(asks: Map<String, Pair<Int, String>>, notes: List<RunningNote>) = asks.filterKeys { id ->
+    notes.any {
+        it.chatId == id && it.pending > 0
+    }
+}
 
 fun WaitingLine.text() = if (repo.isEmpty()) title else "$title · $repo"
 
@@ -113,7 +141,10 @@ fun shareTask(subject: String?, text: String?): ShareTask {
 }
 
 fun shareChatText(subject: String?, text: String?): String =
-    listOfNotNull(subject?.trim()?.takeIf { it.isNotEmpty() && it != text?.trim() }, text?.trim()?.takeIf { it.isNotEmpty() }).joinToString("\n")
+    listOfNotNull(
+        subject?.trim()?.takeIf { it.isNotEmpty() && it != text?.trim() },
+        text?.trim()?.takeIf { it.isNotEmpty() }
+    ).joinToString("\n")
 
 object Shortcut {
     const val NEW_CHAT = "new-chat"

@@ -7,12 +7,23 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class JobPageLogicTest {
-    private fun job(vararg f: Pair<String, String>) = Row("jobs", "j", WORK, f = f.associate { it.first to JsonPrimitive(it.second) })
+    private fun job(vararg f: Pair<String, String>) = Row(
+        "jobs",
+        "j",
+        WORK,
+        f = f.associate { it.first to JsonPrimitive(it.second) }
+    )
 
     @Test fun fieldsDependOnRepoAndProvider() {
         assertEquals(JobFields(provider = false, account = true, quiet = true, tools = true), jobFields(job()))
-        assertEquals(JobFields(provider = true, account = true, quiet = false, tools = false), jobFields(job("repo" to "/r/app")))
-        assertEquals(JobFields(provider = true, account = false, quiet = false, tools = false), jobFields(job("repo" to "/r/app", "provider" to "codex")))
+        assertEquals(
+            JobFields(provider = true, account = true, quiet = false, tools = false),
+            jobFields(job("repo" to "/r/app"))
+        )
+        assertEquals(
+            JobFields(provider = true, account = false, quiet = false, tools = false),
+            jobFields(job("repo" to "/r/app", "provider" to "codex"))
+        )
     }
 
     @Test fun accountAndToolsLines() {
@@ -25,9 +36,15 @@ class JobPageLogicTest {
 
     @Test fun footnotesOnlyForCodingJobs() {
         assertEquals(emptyList<String>(), jobFootnotes(job()))
-        assertEquals(listOf("Runs in a new worktree of app on the hub's Mac. Nothing is pushed until you approve it."), jobFootnotes(job("repo" to "/r/app/")))
+        assertEquals(
+            listOf("Runs in a new worktree of app on the hub's Mac. Nothing is pushed until you approve it."),
+            jobFootnotes(job("repo" to "/r/app/"))
+        )
         val codex = jobFootnotes(job("repo" to "/r/app", "provider" to "codex"))
-        assertEquals("Runs in a new worktree of app on the hub's Mac on Codex. Nothing is pushed until you approve it.", codex[0])
+        assertEquals(
+            "Runs in a new worktree of app on the hub's Mac on Codex. Nothing is pushed until you approve it.",
+            codex[0]
+        )
         assertEquals(2, codex.size)
     }
 }

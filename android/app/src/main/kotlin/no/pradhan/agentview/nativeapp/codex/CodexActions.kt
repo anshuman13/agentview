@@ -33,7 +33,12 @@ fun reopenPatch(tags: String?, status: String = "open"): Map<String, Any?> {
     val list = tags.orEmpty().split(" ").filter { it.isNotEmpty() }
     if ("auto-done" !in list) return mapOf("status" to status)
     val back = status == "suggested" && "was-unassigned" in list
-    return mapOf("status" to if (back) "unassigned" else status, "tags" to list.filter { it != "was-unassigned" && it != "aged-out" }.map { if (it == "auto-done") "keep-open" else it }.distinct().joinToString(" "))
+    return mapOf(
+        "status" to if (back) "unassigned" else status,
+        "tags" to list.filter {
+            it != "was-unassigned" && it != "aged-out"
+        }.map { if (it == "auto-done") "keep-open" else it }.distinct().joinToString(" ")
+    )
 }
 
 // shared/build/autoDone.ts restoreToast: the Restore toast names where the row went.
@@ -80,7 +85,7 @@ fun closedMeta(row: Row): ClosedMeta? {
 
 fun movedToTodayText(n: Int) = if (n == 1) "Moved to Today" else "Moved $n to Today"
 
-const val NOTED ="Saved as a note"
+const val NOTED = "Saved as a note"
 const val NOTE_FAILED = "Could not save the note. The item is still here."
 
 class TaskActions(private val store: CodexStore, private val snack: (String, (() -> Unit)?) -> Unit, private val now: () -> Long = System::currentTimeMillis) {
@@ -96,7 +101,13 @@ class TaskActions(private val store: CodexStore, private val snack: (String, (()
     fun done(r: Row) {
         val next = nextRepeat(r, now(), store.state.value.items)
         if (next == null) {
-            if (store.update(r, mapOf("status" to "done"))) snack("Done") { store.update(r, mapOf("status" to r.status)) }
+            if (store.update(
+                    r,
+                    mapOf("status" to "done")
+                )
+            ) {
+                snack("Done") { store.update(r, mapOf("status" to r.status)) }
+            }
             return
         }
         val made = store.capture("${next.title}\n${next.text}", "open", r.profile, next.at)
@@ -110,14 +121,35 @@ class TaskActions(private val store: CodexStore, private val snack: (String, (()
     fun toTask(r: Row) = change(r, mapOf("status" to "open") + unrollFor(r.at, now()), "Moved to Today")
     fun reopen(r: Row) = change(r, reopenPatch(r.str("tags")), "Moved back to Today")
     fun notDone(r: Row, text: String? = r.str("text")) = change(r, notDonePatch(r.str("tags"), text), "Kept open")
-    fun logTime(r: Row, minutes: Long) = change(r, mapOf("spent" to (r.long("spent") ?: 0L) + minutes), "Logged ${minutesText(minutes)}")
-    fun snooze(r: Row, at: Long) = change(r, mapOf("at" to at) + unrollFor(at, now()), "Snoozed to ${whenText(at, now())}")
-    fun tomorrow(r: Row) { val at = nextNine(now(), r.profile); change(r, mapOf("at" to at, "rolls" to null, "rolled_from" to null), "Moved to ${whenText(at, now())}") }
+    fun logTime(
+        r: Row,
+        minutes: Long
+    ) = change(r, mapOf("spent" to (r.long("spent") ?: 0L) + minutes), "Logged ${minutesText(minutes)}")
+    fun snooze(
+        r: Row,
+        at: Long
+    ) = change(r, mapOf("at" to at) + unrollFor(at, now()), "Snoozed to ${whenText(at, now())}")
+    fun tomorrow(r: Row) {
+        val at = nextNine(now(), r.profile)
+        change(r, mapOf("at" to at, "rolls" to null, "rolled_from" to null), "Moved to ${whenText(at, now())}")
+    }
     fun snoozeLater(r: Row) = snooze(r, snoozeLaterAt(r.at, now(), r.profile))
-    fun due(r: Row, at: Long?, text: String? = null) = change(r, mapOf("at" to at) + unrollFor(at, now()) + (if (text != null) mapOf("text" to text) else emptyMap()), if (at == null) "Due time cleared" else "Due ${whenText(at, now())}")
+    fun due(
+        r: Row,
+        at: Long?,
+        text: String? = null
+    ) = change(
+        r,
+        mapOf("at" to at) + unrollFor(at, now()) + (if (text != null) mapOf("text" to text) else emptyMap()),
+        if (at == null) "Due time cleared" else "Due ${whenText(at, now())}"
+    )
     fun clear(rows: List<Row>) {
         val done = rows.filter { store.update(it, mapOf("deleted" to true)) }
-        if (done.isNotEmpty()) snack("Cleared ${done.size}") { done.forEach { store.update(it, mapOf("deleted" to false)) } }
+        if (done.isNotEmpty()) {
+            snack(
+                "Cleared ${done.size}"
+            ) { done.forEach { store.update(it, mapOf("deleted" to false)) } }
+        }
     }
 
     // One action on every selected task with one snack and one undo; undo skips a row edited since.
@@ -133,11 +165,21 @@ class TaskActions(private val store: CodexStore, private val snack: (String, (()
                     mapOf("status" to "done")
                 }
                 BulkKind.Tomorrow -> mapOf<String, Any?>("at" to nextNine(t, r.profile)) + UNROLL
-                BulkKind.Snooze -> snoozeLaterAt(r.at, t, r.profile).let { mapOf<String, Any?>("at" to it) + unrollFor(it, t) }
+                BulkKind.Snooze -> snoozeLaterAt(
+                    r.at,
+                    t,
+                    r.profile
+                ).let { mapOf<String, Any?>("at" to it) + unrollFor(it, t) }
                 BulkKind.Delete -> mapOf("deleted" to true)
             }
             val before = patch.keys.associateWith { r.col(it) }
-            if (store.update(r, patch)) applied.add(Applied(r, patch, before, made)) else made?.let { store.update(it, mapOf("deleted" to true)) }
+            if (store.update(r, patch)) {
+                applied.add(Applied(r, patch, before, made))
+            } else {
+                made?.let {
+                    store.update(it, mapOf("deleted" to true))
+                }
+            }
         }
         val n = applied.size
         if (n == 0) return
@@ -162,7 +204,13 @@ class TaskActions(private val store: CodexStore, private val snack: (String, (()
     fun restore(r: Row) = reopenPatch(r.str("tags"), "suggested").let { change(r, it, restoreToast(it["status"])) }
     fun dismiss(r: Row, text: String = "Dismissed") = change(r, mapOf("status" to "dismissed"), text)
     fun toNote(r: Row) {
-        if (store.update(r, mapOf("status" to "note"))) snack(NOTED) { store.update(r, mapOf("status" to "suggested")) } else say(NOTE_FAILED)
+        if (store.update(r, mapOf("status" to "note"))) {
+            snack(NOTED) {
+                store.update(r, mapOf("status" to "suggested"))
+            }
+        } else {
+            say(NOTE_FAILED)
+        }
     }
     fun addNote(text: String, profile: String) {
         store.capture(text.trim(), "note", profile)
@@ -170,37 +218,54 @@ class TaskActions(private val store: CodexStore, private val snack: (String, (()
     fun deleteNote(r: Row) = change(r, mapOf("deleted" to true), "Note deleted")
     fun undoable(text: String, undo: () -> Unit) = snack(text, undo)
     fun say(text: String) = snack(text, null)
-    fun snoozeAsk(r: Row, until: Long) = change(r, mapOf("snoozed_until" to until), "Snoozed to ${whenText(until, now())}")
+    fun snoozeAsk(
+        r: Row,
+        until: Long
+    ) = change(r, mapOf("snoozed_until" to until), "Snoozed to ${whenText(until, now())}")
 
     // Dismissing keeps the drafts and sends nothing; one undo restores each row whose status has not changed since.
     fun dismissAll(rows: List<Row>) {
         val done = rows.filter { store.update(it, mapOf("status" to "dismissed")) }
         if (done.isEmpty()) return
         snack("${done.size} dismissed") {
-            done.forEach { r -> val cur = store.current(r); if (cur.status == "dismissed") store.update(cur, mapOf("status" to r.status)) }
+            done.forEach { r ->
+                val cur = store.current(r)
+                if (cur.status == "dismissed") store.update(cur, mapOf("status" to r.status))
+            }
         }
     }
+
     // A meeting's unassigned rows go to Not mine with one snack; undo puts back each row still dismissed.
     fun notMineAll(rows: List<Row>) {
         val done = rows.filter { store.update(it, mapOf("status" to "dismissed")) }
         if (done.isEmpty()) return
         snack(if (done.size == 1) "Moved to Not mine" else "Moved ${done.size} to Not mine") {
-            done.forEach { r -> val cur = store.current(r); if (cur.status == "dismissed") store.update(cur, mapOf("status" to "unassigned")) }
+            done.forEach { r ->
+                val cur = store.current(r)
+                if (cur.status == "dismissed") store.update(cur, mapOf("status" to "unassigned"))
+            }
         }
     }
+
     // Rows the hub dropped go back to Unassigned with one snack; undo puts back status and tags of each row still unassigned.
     fun restoreAll(rows: List<Row>) {
         val done = rows.filter { store.update(it, reopenPatch(it.str("tags"), "suggested")) }
         if (done.isEmpty()) return
         snack(if (done.size == 1) "Back to unassigned" else "${done.size} back to unassigned") {
-            done.forEach { r -> val cur = store.current(r); if (cur.status == "unassigned") store.update(cur, mapOf("status" to r.status, "tags" to r.str("tags"))) }
+            done.forEach { r ->
+                val cur = store.current(r)
+                if (cur.status == "unassigned") store.update(cur, mapOf("status" to r.status, "tags" to r.str("tags")))
+            }
         }
     }
     fun acceptAll(rows: List<Row>) {
         val done = rows.filter { store.update(it, acceptPatch(it)) }
         if (done.isEmpty()) return
         snack("${done.size} added to Today") {
-            done.forEach { r -> val cur = store.current(r); if (cur.status == "open") store.update(cur, acceptPatch(r).keys.associateWith { r.col(it) }) }
+            done.forEach { r ->
+                val cur = store.current(r)
+                if (cur.status == "open") store.update(cur, acceptPatch(r).keys.associateWith { r.col(it) })
+            }
         }
     }
     fun edit(r: Row, patch: Map<String, Any?>) { store.update(r, patch) }
@@ -212,7 +277,11 @@ class TaskActions(private val store: CodexStore, private val snack: (String, (()
         val before = moved.map { (r, _) -> r to mapOf("at" to r.at, "rolls" to r.rolls, "rolled_from" to r.f["rolled_from"]) }
         var any = false
         for ((r, at) in moved) any = store.update(r, mapOf("at" to at) + UNROLL) || any
-        if (any) snack(if (moved.size == 1) "Moved to $label" else "Moved ${moved.size} to $label") { before.forEach { (r, prev) -> store.update(r, prev) } }
+        if (any) {
+            snack(if (moved.size == 1) "Moved to $label" else "Moved ${moved.size} to $label") {
+                before.forEach { (r, prev) -> store.update(r, prev) }
+            }
+        }
     }
 
     fun moveToToday(rows: List<Row>) {

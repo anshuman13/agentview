@@ -40,10 +40,26 @@ class LayoutScreenshotTest {
                         Text("Room 4", tone = TextTone.Muted)
                         Text("Failed to send", tone = TextTone.Danger)
                         Text("Sent", tone = TextTone.Ok)
-                        Text("Share the outline of the two planning sessions with the team before Friday", truncate = true)
+                        Text(
+                            "Share the outline of the two planning sessions with the team before Friday",
+                            truncate = true
+                        )
                     }
-                    Inline(Modifier.fillMaxWidth(), justify = Justify.Between) { Heading("Tasks"); Link("Open the spec", onClick = {}) }
-                    Inline(gap = Gap.S4, wrap = true) { listOf("Today", "Week", "Month", "All", "Done", "Later", "Someday").forEach { Text(it, role = TextRole.Label) } }
+                    Inline(Modifier.fillMaxWidth(), justify = Justify.Between) {
+                        Heading("Tasks")
+                        Link("Open the spec", onClick = {})
+                    }
+                    Inline(gap = Gap.S4, wrap = true) {
+                        listOf(
+                            "Today",
+                            "Week",
+                            "Month",
+                            "All",
+                            "Done",
+                            "Later",
+                            "Someday"
+                        ).forEach { Text(it, role = TextRole.Label) }
+                    }
                 }
             }
         }

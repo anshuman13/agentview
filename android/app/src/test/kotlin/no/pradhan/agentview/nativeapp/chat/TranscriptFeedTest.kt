@@ -17,7 +17,11 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class TranscriptFeedTest {
     private fun user(id: String) = ChatEvent(id, "user", text = "hi $id")
-    private fun reply(id: String, text: String, streaming: Boolean = true) = ChatEvent(id, "assistant", text = text, streaming = streaming)
+    private fun reply(
+        id: String,
+        text: String,
+        streaming: Boolean = true
+    ) = ChatEvent(id, "assistant", text = text, streaming = streaming)
 
     @Test
     fun aStreamedTokenPatchesOnlyTheStreamingItem() {
@@ -41,7 +45,13 @@ class TranscriptFeedTest {
         assertSame(first.answers, token.answers)
         assertSame(first.openAnswer, token.openAnswer)
         assertEquals(setOf("2"), token.answers)
-        val ended = nextView(token, "a", events.toMutableList().also { it[3] = events[3].copy(text = "hello", streaming = false) }, 0L)
+        val ended =
+            nextView(
+                token,
+                "a",
+                events.toMutableList().also { it[3] = events[3].copy(text = "hello", streaming = false) },
+                0L
+            )
         assertEquals(setOf("2", "4"), ended.answers)
         assertEquals("4", ended.openAnswer)
         assertEquals(setOf("2"), ended.answers - ended.openAnswer)

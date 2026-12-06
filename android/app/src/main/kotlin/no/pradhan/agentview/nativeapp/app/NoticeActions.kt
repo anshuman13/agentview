@@ -1,6 +1,5 @@
 package no.pradhan.agentview.nativeapp.app
 
-import java.util.UUID
 import no.pradhan.agentview.nativeapp.chat.editPairs
 import no.pradhan.agentview.nativeapp.chat.s
 import no.pradhan.agentview.nativeapp.net.Pending
@@ -9,6 +8,7 @@ import no.pradhan.agentview.nativeapp.net.interruptCmd
 import no.pradhan.agentview.nativeapp.net.permissionCmd
 import no.pradhan.agentview.nativeapp.net.promptCmd
 import no.pradhan.agentview.nativeapp.ui.lineDiff
+import java.util.UUID
 
 object NoticeOp {
     const val ALLOW = "no.pradhan.agentview.native.ALLOW"
@@ -31,10 +31,16 @@ sealed interface ActionResult {
 }
 
 // Never plan approvals: those need the plan on screen.
-private fun List<Pending>.permission() = filterIsInstance<Pending.Permission>().firstOrNull { it.toolName != "ExitPlanMode" }
+private fun List<Pending>.permission() = filterIsInstance<Pending.Permission>().firstOrNull {
+    it.toolName != "ExitPlanMode"
+}
 
 // The one single-select question a notification can answer with a pick.
-private fun List<Pending>.pick() = filterIsInstance<Pending.Question>().firstOrNull()?.let { q -> q.questions.singleOrNull()?.takeIf { !it.multiSelect && it.options.isNotEmpty() }?.let { q.id to it } }
+private fun List<Pending>.pick() = filterIsInstance<Pending.Question>().firstOrNull()?.let { q ->
+    q.questions.singleOrNull()?.takeIf {
+        !it.multiSelect && it.options.isNotEmpty()
+    }?.let { q.id to it }
+}
 
 private const val PREVIEW_LINES = 8
 private const val PREVIEW_WIDTH = 100
@@ -55,11 +61,23 @@ suspend fun noticeAsk(remote: NoticeRemote, n: Notice): Notice {
     return when {
         permission != null -> {
             val preview = editPreview(permission)
-            n.copy(ask = NoticeAsk.Permission, permissionId = permission.id, title = preview?.first ?: n.title, body = "${permission.toolName}: ${n.body}", detail = preview?.second.orEmpty())
+            n.copy(
+                ask = NoticeAsk.Permission,
+                permissionId = permission.id,
+                title = preview?.first ?: n.title,
+                body = "${permission.toolName}: ${n.body}",
+                detail = preview?.second.orEmpty()
+            )
         }
         pick != null -> {
             val labels = pick.second.options.map { it.label }
-            n.copy(ask = NoticeAsk.Question, questionId = pick.first, body = pick.second.question, detail = labels.withIndex().joinToString("\n") { (i, l) -> "${i + 1}. $l" }, options = labels)
+            n.copy(
+                ask = NoticeAsk.Question,
+                questionId = pick.first,
+                body = pick.second.question,
+                detail = labels.withIndex().joinToString("\n") { (i, l) -> "${i + 1}. $l" },
+                options = labels
+            )
         }
         open.any { it is Pending.Question } -> n.copy(ask = NoticeAsk.Question)
         else -> n
@@ -67,15 +85,29 @@ suspend fun noticeAsk(remote: NoticeRemote, n: Notice): Notice {
 }
 
 // The same commands the in-app buttons send: interrupt for Stop, permission for Allow and Deny, answer for a question, prompt for a finished chat.
-suspend fun runNoticeAction(remote: NoticeRemote, readOnly: Boolean, op: String, chat: String, text: String = "", requestId: String = "", newId: () -> String = { UUID.randomUUID().toString() }): ActionResult {
+suspend fun runNoticeAction(
+    remote: NoticeRemote,
+    readOnly: Boolean,
+    op: String,
+    chat: String,
+    text: String = "",
+    requestId: String = "",
+    newId: () -> String = { UUID.randomUUID().toString() }
+): ActionResult {
     if (readOnly) return ActionResult.ReadOnly
     return try {
         val open = if (op == NoticeOp.STOP) emptyList() else remote.pending(chat)
         val body = when (op) {
             NoticeOp.STOP -> interruptCmd()
-            NoticeOp.ALLOW, NoticeOp.DENY -> open.permission()?.takeIf { it.id == requestId }?.let { permissionCmd(it.id, op == NoticeOp.ALLOW) } ?: return ActionResult.Failed("Already answered")
+            NoticeOp.ALLOW, NoticeOp.DENY -> open.permission()?.takeIf {
+                it.id == requestId
+            }?.let { permissionCmd(it.id, op == NoticeOp.ALLOW) } ?: return ActionResult.Failed("Already answered")
             NoticeOp.ANSWER -> {
-                val (id, ask) = open.pick()?.takeIf { (qid, a) -> qid == requestId && a.options.any { it.label == text } } ?: return ActionResult.Failed("Already answered")
+                val (id, ask) = open.pick()?.takeIf { (qid, a) ->
+                    qid == requestId && a.options.any {
+                        it.label == text
+                    }
+                } ?: return ActionResult.Failed("Already answered")
                 answerCmd(id, mapOf(ask.question to text))
             }
             NoticeOp.REPLY -> {
@@ -83,7 +115,9 @@ suspend fun runNoticeAction(remote: NoticeRemote, readOnly: Boolean, op: String,
                 if (reply.isEmpty()) return ActionResult.Failed("Nothing to send")
                 val q = open.filterIsInstance<Pending.Question>().firstOrNull()
                 val labels = open.pick()?.second?.options?.map { it.label }.orEmpty()
-                val answer = labels.getOrNull((reply.toIntOrNull() ?: 0) - 1) ?: labels.firstOrNull { it.equals(reply, ignoreCase = true) } ?: reply
+                val answer = labels.getOrNull((reply.toIntOrNull() ?: 0) - 1) ?: labels.firstOrNull {
+                    it.equals(reply, ignoreCase = true)
+                } ?: reply
                 when {
                     q != null && q.questions.size == 1 -> answerCmd(q.id, mapOf(q.questions[0].question to answer))
                     q != null -> return ActionResult.Failed("Open the chat to answer")

@@ -21,25 +21,37 @@ class LiveSocket(
     private val onDrop: () -> Unit = {},
 ) {
     private val main = Handler(Looper.getMainLooper())
+
     @Volatile private var ws: WebSocket? = null
+
     @Volatile private var closed = false
     private var attempt = 0
 
     fun open() {
         if (closed) return
-        ws = client.newWebSocket(Request.Builder().url(url).build(), object : WebSocketListener() {
-            override fun onOpen(webSocket: WebSocket, response: Response) {
-                attempt = 0
-                main.post { if (!closed) onOpen() }
+        ws = client.newWebSocket(
+            Request.Builder().url(url).build(),
+            object : WebSocketListener() {
+                override fun onOpen(webSocket: WebSocket, response: Response) {
+                    attempt = 0
+                    main.post { if (!closed) onOpen() }
+                }
+                override fun onMessage(
+                    webSocket: WebSocket,
+                    text: String
+                ) { if (!closed && webSocket === ws) onText(text) }
+                override fun onClosing(webSocket: WebSocket, code: Int, reason: String) { webSocket.close(code, null) }
+                override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
+                    if (webSocket !== ws) return
+                    if (termGone(code)) main.post { if (!closed) onGone() } else retry()
+                }
+                override fun onFailure(
+                    webSocket: WebSocket,
+                    t: Throwable,
+                    response: Response?
+                ) { if (webSocket === ws) retry() }
             }
-            override fun onMessage(webSocket: WebSocket, text: String) { if (!closed && webSocket === ws) onText(text) }
-            override fun onClosing(webSocket: WebSocket, code: Int, reason: String) { webSocket.close(code, null) }
-            override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
-                if (webSocket !== ws) return
-                if (termGone(code)) main.post { if (!closed) onGone() } else retry()
-            }
-            override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) { if (webSocket === ws) retry() }
-        })
+        )
     }
 
     private fun retry() {

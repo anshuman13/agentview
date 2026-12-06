@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
-import no.pradhan.agentview.nativeapp.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,6 +31,7 @@ import no.pradhan.agentview.nativeapp.ui.Markdown
 import no.pradhan.agentview.nativeapp.ui.Menu
 import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.Sheet
+import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.TextField
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
@@ -43,11 +43,38 @@ class DocEditState {
 }
 
 // The rendered file, one block per item: a long press offers Ask Claude and Edit (web DocEdit.tsx).
-fun LazyListScope.docBlockItems(hub: Hub, path: String, text: String, blocks: List<DocBlock>, state: DocEditState, reload: () -> Unit) {
+fun LazyListScope.docBlockItems(
+    hub: Hub,
+    path: String,
+    text: String,
+    blocks: List<DocBlock>,
+    state: DocEditState,
+    reload: () -> Unit
+) {
     itemsIndexed(blocks, key = { i, b -> "$i:${b.start}" }) { _, b ->
         Box(Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp2)) {
-            if (state.editing == b) BlockEditor(b.raw, onCancel = { state.editing = null }) { value, done -> saveBlock(hub, path, text, b, value) { ok -> done(ok); if (ok) { state.editing = null; reload() } } }
-            else DocBlockView(hub, b, state)
+            if (state.editing == b) {
+                BlockEditor(
+                    b.raw,
+                    onCancel = { state.editing = null }
+                ) { value, done ->
+                    saveBlock(
+                        hub,
+                        path,
+                        text,
+                        b,
+                        value
+                    ) { ok ->
+                        done(ok)
+                        if (ok) {
+                            state.editing = null
+                            reload()
+                        }
+                    }
+                }
+            } else {
+                DocBlockView(hub, b, state)
+            }
         }
     }
 }
@@ -57,11 +84,25 @@ fun LazyListScope.docBlockItems(hub: Hub, path: String, text: String, blocks: Li
 private fun DocBlockView(hub: Hub, b: DocBlock, state: DocEditState) {
     var menu by remember { mutableStateOf(false) }
     val haptic = LocalHapticFeedback.current
-    Box(Modifier.fillMaxWidth().combinedClickable(onClick = {}, onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); menu = true })) {
+    Box(
+        Modifier.fillMaxWidth().combinedClickable(
+            onClick = {},
+            onLongClick = {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                menu = true
+            }
+        )
+    ) {
         Markdown(b.raw, Modifier.fillMaxWidth())
         Menu(menu, { menu = false }) {
-            MenuItem("Ask Claude", "sparkle", { menu = false; state.asking = b }, enabled = !hub.readOnly)
-            MenuItem("Edit", "edit", { menu = false; state.editing = b }, enabled = !hub.readOnly)
+            MenuItem("Ask Claude", "sparkle", {
+                menu = false
+                state.asking = b
+            }, enabled = !hub.readOnly)
+            MenuItem("Edit", "edit", {
+                menu = false
+                state.editing = b
+            }, enabled = !hub.readOnly)
         }
     }
 }
@@ -72,17 +113,38 @@ private fun BlockEditor(raw: String, onCancel: () -> Unit, onSave: (String, (Boo
     var saving by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().imePadding(), verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
         TextField(value, { value = it }, Modifier.fillMaxWidth(), minLines = 3, style = Type.callout)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Tokens.sp4, androidx.compose.ui.Alignment.End)) {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(Tokens.sp4, androidx.compose.ui.Alignment.End)
+        ) {
             Button("Cancel", onCancel, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
-            Button(if (saving) "Saving…" else "Save", { saving = true; onSave(value) { saving = false } }, variant = ButtonVariant.Filled, size = ButtonSize.Sm, enabled = !saving)
+            Button(
+                if (saving) "Saving…" else "Save",
+                {
+                    saving = true
+                    onSave(value) { saving = false }
+                },
+                variant = ButtonVariant.Filled,
+                size = ButtonSize.Sm,
+                enabled = !saving
+            )
         }
     }
 }
 
 private fun saveBlock(hub: Hub, path: String, text: String, b: DocBlock, value: String, done: (Boolean) -> Unit) {
     val next = replaceBlock(text, b, value)
-    if (next == null) { hub.notice.value = "The file changed while you edited. Copy your text and try again."; done(false); return }
-    if (next == text) { done(true); return }
+    if (next == null) {
+        hub.notice.value = "The file changed while you edited. Copy your text and try again."
+        done(
+            false
+        )
+        return
+    }
+    if (next == text) {
+        done(true)
+        return
+    }
     hub.viewModelScope.launch {
         val err = hub.saveFile(path, next)
         if (err != null) hub.notice.value = "Not saved: $err"
@@ -96,10 +158,27 @@ fun DocAskSheet(hub: Hub, path: String, state: DocEditState) {
     var ask by remember(b) { mutableStateOf("") }
     val close = { state.asking = null }
     Sheet(close, "Ask Claude", full = false) {
-        Column(Modifier.imePadding().padding(vertical = Tokens.sp4), verticalArrangement = Arrangement.spacedBy(Tokens.sp6)) {
-            Text(b.raw.trim(), style = Type.footnote, color = av.fgMuted, maxLines = 4, overflow = TextOverflow.Ellipsis)
+        Column(
+            Modifier.imePadding().padding(vertical = Tokens.sp4),
+            verticalArrangement = Arrangement.spacedBy(Tokens.sp6)
+        ) {
+            Text(
+                b.raw.trim(),
+                style = Type.footnote,
+                color = av.fgMuted,
+                maxLines = 4,
+                overflow = TextOverflow.Ellipsis
+            )
             TextField(ask, { ask = it }, Modifier.fillMaxWidth(), placeholder = "What should change?", minLines = 2)
-            Button("Send", { hub.askChat(docAskPrompt(path, b.raw, ask)); close() }, variant = ButtonVariant.Filled, enabled = ask.isNotBlank())
+            Button(
+                "Send",
+                {
+                    hub.askChat(docAskPrompt(path, b.raw, ask))
+                    close()
+                },
+                variant = ButtonVariant.Filled,
+                enabled = ask.isNotBlank()
+            )
         }
     }
 }

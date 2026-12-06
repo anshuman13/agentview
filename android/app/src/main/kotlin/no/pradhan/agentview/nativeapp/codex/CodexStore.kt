@@ -1,11 +1,5 @@
 package no.pradhan.agentview.nativeapp.codex
 
-import java.io.File
-import java.io.IOException
-import java.time.Instant
-import java.time.format.DateTimeFormatter
-import java.util.Locale
-import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -22,15 +16,21 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
 import no.pradhan.agentview.nativeapp.net.ApiError
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import no.pradhan.agentview.nativeapp.ui.agoShort
 import no.pradhan.agentview.nativeapp.ui.plural
+import java.io.File
+import java.io.IOException
+import java.time.Instant
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import kotlin.coroutines.CoroutineContext
 
 const val SYNC_DELAY_MS = 400L
 const val PUSH_BATCH = 100
@@ -61,7 +61,10 @@ fun syncedAt(last: Long, now: Long): String {
     val at = when {
         days == 0L -> clock(last)
         days == 1L -> "yesterday ${clock(last)}"
-        days < 7 -> "${DateTimeFormatter.ofPattern("EEE", Locale.ENGLISH).format(Instant.ofEpochMilli(last).atZone(codexZone))} ${clock(last)}"
+        days < 7 -> "${DateTimeFormatter.ofPattern(
+            "EEE",
+            Locale.ENGLISH
+        ).format(Instant.ofEpochMilli(last).atZone(codexZone))} ${clock(last)}"
         else -> dayLabel(last)
     }
     return "Last synced $at"
@@ -101,6 +104,7 @@ private fun syncErrorText(error: Throwable) =
 // /api/assistant/changes, edited here with per-column times and pushed over /api/assistant/sync.
 private const val DONE_KEEP_MS = 60 * 86_400_000L
 private val DONE_STATES = setOf("done", "raised")
+
 // The synced columns, so a cache written with other columns is pulled again in full.
 private val COLUMNS = SYNCED_FIELDS.entries.joinToString(";") { (t, f) -> "$t:${f.joinToString(",")}" }
 
@@ -118,12 +122,14 @@ class CodexStore(
     private val tables = SYNCED_FIELDS.keys.associateWith { LinkedHashMap<String, Row>() }
     private val lock = Mutex()
     private var since = 0L
+
     // The id of the hub the rows came from; a reply from another hub starts over with a full pull.
     private var hub: String? = null
     private var scans = emptyList<SyncScan>()
     private var paused = emptyList<SyncPaused>()
     private var timer: Job? = null
     private val rejects = HashMap<String, Int>()
+
     // The rows of each table as last written to the cache, so a save rewrites only the tables that changed.
     private val saved = HashMap<String, List<Row>>()
 
@@ -157,7 +163,11 @@ class CodexStore(
         try {
             val bodies = withContext(Dispatchers.IO) { tables.keys.associateWith { tableFile(file, it).readText() } }
             val (meta, rows) = withContext(parsing) {
-                protocolJson.parseToJsonElement(head).jsonObject to bodies.mapValues { (_, b) -> protocolJson.parseToJsonElement(b).jsonArray.map { parseRow(it.jsonObject) } }
+                protocolJson.parseToJsonElement(head).jsonObject to bodies.mapValues { (_, b) ->
+                    protocolJson.parseToJsonElement(b).jsonArray.map {
+                        parseRow(it.jsonObject)
+                    }
+                }
             }
             val version = meta["version"]?.jsonPrimitive?.content?.toLongOrNull() ?: error("Unexpected cache")
             if (since != 0L || state.value.loaded) return
@@ -181,12 +191,29 @@ class CodexStore(
         val rows = tables.mapValues { it.value.values.toList() }
         if (rows.values.any { l -> l.any { it.dirty && !parked(it) } }) return
         // Rows are immutable, so a table whose rows are the same objects as last time is unchanged.
-        val changed = rows.filter { (t, l) -> saved[t]?.let { s -> s.size == l.size && s.indices.all { s[it] === l[it] } } != true }
-        val head = buildJsonObject { put("version", since); put("columns", COLUMNS); put("hub", hub); put("synced", state.value.lastSync) }.toString()
+        val changed = rows.filter { (t, l) ->
+            saved[t]?.let { s ->
+                s.size == l.size && s.indices.all {
+                    s[it] === l[it]
+                }
+            } != true
+        }
+        val head = buildJsonObject {
+            put(
+                "version",
+                since
+            )
+            put("columns", COLUMNS)
+            put("hub", hub)
+            put("synced", state.value.lastSync)
+        }.toString()
         val bodies = withContext(parsing) { changed.mapValues { (_, l) -> JsonArray(l.map(::rowToCache)).toString() } }
         withContext(Dispatchers.IO) {
             runCatching {
-                fun write(to: File, body: String) = File(to.path + ".tmp").let { it.writeText(body); it.renameTo(to) }
+                fun write(to: File, body: String) = File(to.path + ".tmp").let {
+                    it.writeText(body)
+                    it.renameTo(to)
+                }
                 for ((t, body) in bodies) write(tableFile(file, t), body)
                 write(file, head)
                 saved.putAll(changed)
@@ -225,15 +252,35 @@ class CodexStore(
         val reply = protocolJson.parseToJsonElement(body).jsonObject
         val version = reply["version"]?.jsonPrimitive?.content?.toLongOrNull() ?: error("Unexpected hub response")
         val changes = reply["changes"]?.jsonArray?.map { parseRow(it.jsonObject) } ?: error("Unexpected hub response")
-        Page(version, changes, (reply["hasMore"] as? JsonPrimitive)?.content == "true", (reply["rejected"] as? JsonArray)?.map { it.jsonObject } ?: emptyList(),
-            reply["scans"]?.let { runCatching { protocolJson.decodeFromJsonElement(ListSerializer(SyncScan.serializer()), it) }.getOrNull() },
-            reply["paused"]?.let { runCatching { protocolJson.decodeFromJsonElement(ListSerializer(SyncPaused.serializer()), it) }.getOrNull() },
-            (reply["hub"] as? JsonPrimitive)?.contentOrNull)
+        Page(
+            version,
+            changes,
+            (reply["hasMore"] as? JsonPrimitive)?.content == "true",
+            (reply["rejected"] as? JsonArray)?.map { it.jsonObject } ?: emptyList(),
+            reply["scans"]?.let {
+                runCatching {
+                    protocolJson.decodeFromJsonElement(
+                        ListSerializer(SyncScan.serializer()),
+                        it
+                    )
+                }.getOrNull()
+            },
+            reply["paused"]?.let {
+                runCatching {
+                    protocolJson.decodeFromJsonElement(
+                        ListSerializer(SyncPaused.serializer()),
+                        it
+                    )
+                }.getOrNull()
+            },
+            (reply["hub"] as? JsonPrimitive)?.contentOrNull
+        )
     }
 
     // A sync that cannot reach the hub waits here between retries, outside the lock, so the 30 s timer, an edit's sync or
     // a manual sync wakes it instead of starting another.
     private var retryWait: CompletableDeferred<Unit>? = null
+
     // One sync owns the retry loop; a sync that starts meanwhile asks it to go round once more and returns.
     private var syncing = false
     private var again = false
@@ -251,7 +298,10 @@ class CodexStore(
                 again = false
                 val error = attempt()
                 if (error == null) {
-                    if (again) { failures = 0; continue }
+                    if (again) {
+                        failures = 0
+                        continue
+                    }
                     return
                 }
                 val wait = hubRetry(failures++, error)
@@ -283,13 +333,20 @@ class CodexStore(
                 if (health != null) scans = health
                 if (held != null) paused = held
                 for (r in refused) {
-                    val sent = batch.find { it.table == r["table"]?.jsonPrimitive?.contentOrNull && it.id == r["id"]?.jsonPrimitive?.contentOrNull }
+                    val sent = batch.find {
+                        it.table == r["table"]?.jsonPrimitive?.contentOrNull && it.id == r["id"]?.jsonPrimitive?.contentOrNull
+                    }
                     val count = if (sent == null) 0 else (rejects[rejectKey(sent)] ?: 0) + 1
                     if (sent != null) rejects[rejectKey(sent)] = count
                     if (sent != null && count >= PARK_AFTER) parked.add(sent) else rejected.add(r)
                 }
                 for (sent in batch) {
-                    if (refused.any { it["table"]?.jsonPrimitive?.contentOrNull == sent.table && it["id"]?.jsonPrimitive?.contentOrNull == sent.id }) continue
+                    if (refused.any {
+                            it["table"]?.jsonPrimitive?.contentOrNull == sent.table && it["id"]?.jsonPrimitive?.contentOrNull == sent.id
+                        }
+                    ) {
+                        continue
+                    }
                     rejects.remove(rejectKey(sent))
                     val map = tables.getValue(sent.table)
                     val cur = map[sent.key]
@@ -300,7 +357,10 @@ class CodexStore(
                     val known = hub != null
                     hub = from
                     // Another hub answered with changes since a version of the old one, so pull this one again in full.
-                    if (known && since != 0L) { since = 0; continue }
+                    if (known && since != 0L) {
+                        since = 0
+                        continue
+                    }
                 }
                 // A full pull, or a hub behind the cached version (another hub, or this one restored), sends all the hub's
                 // rows, so the cached ones it lacks are dropped (unsent edits stay).
@@ -315,7 +375,11 @@ class CodexStore(
             if (parked.isNotEmpty()) notify(parkedNotice(parked.size))
             publish(lastSync = System.currentTimeMillis())
             save()
-            if (rejected.isNotEmpty()) error("${rejected.size} change${if (rejected.size > 1) "s" else ""} rejected: ${rejected[0]["reason"]?.jsonPrimitive?.contentOrNull}")
+            if (rejected.isNotEmpty()) {
+                error(
+                    "${rejected.size} change${if (rejected.size > 1) "s" else ""} rejected: ${rejected[0]["reason"]?.jsonPrimitive?.contentOrNull}"
+                )
+            }
             publish(error = null, loaded = true, reconnecting = false)
             null
         } catch (e: Exception) {
@@ -323,15 +387,20 @@ class CodexStore(
         }
     }
 
-    private fun pushBody(batch: List<Row>) = JsonObject(mapOf(
-        "since" to JsonPrimitive(since),
-        "changes" to JsonArray(batch.map(::rowToChange)),
-        "full" to JsonPrimitive(since == 0L),
-    )).toString()
+    private fun pushBody(batch: List<Row>) = JsonObject(
+        mapOf(
+            "since" to JsonPrimitive(since),
+            "changes" to JsonArray(batch.map(::rowToChange)),
+            "full" to JsonPrimitive(since == 0L),
+        )
+    ).toString()
 
     private fun syncSoon() {
         timer?.cancel()
-        timer = scope.launch { delay(SYNC_DELAY_MS); sync() }
+        timer = scope.launch {
+            delay(SYNC_DELAY_MS)
+            sync()
+        }
     }
 
     private fun writable(): Boolean {

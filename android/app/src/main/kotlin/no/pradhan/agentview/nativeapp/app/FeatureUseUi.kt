@@ -1,20 +1,18 @@
 package no.pradhan.agentview.nativeapp.app
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import java.time.LocalDate
 import kotlinx.coroutines.launch
-
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
@@ -29,17 +27,24 @@ import no.pradhan.agentview.nativeapp.ui.Sheet
 import no.pradhan.agentview.nativeapp.ui.SnackHost
 import no.pradhan.agentview.nativeapp.ui.ToastResult
 import no.pradhan.agentview.nativeapp.ui.ToastState
-import no.pradhan.agentview.nativeapp.ui.rememberShowSnack
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.plural
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
+import no.pradhan.agentview.nativeapp.ui.rememberShowSnack
+import java.time.LocalDate
 
 private const val SHOWN = 5
 
 private fun kindLabel(f: Feature) = f.kind.replaceFirstChar { it.uppercase() }
 
 @Composable
-private fun <T> FeatureSection(label: String, rows: List<T>, title: (T) -> String, meta: (T) -> String, menu: (T) -> (@Composable ColumnScope.(() -> Unit) -> Unit)?) {
+private fun <T> FeatureSection(
+    label: String,
+    rows: List<T>,
+    title: (T) -> String,
+    meta: (T) -> String,
+    menu: (T) -> (@Composable ColumnScope.(() -> Unit) -> Unit)?
+) {
     var all by remember { mutableStateOf(false) }
     SectionHeader(label, rows.size.toString())
     Group {
@@ -48,7 +53,11 @@ private fun <T> FeatureSection(label: String, rows: List<T>, title: (T) -> Strin
             ListRow(title(r), meta(r), menu = menu(r))
         }
     }
-    if (!all && rows.size > SHOWN) Button("Show all ${rows.size}", { all = true }, Modifier.padding(start = Tokens.listPad), variant = ButtonVariant.Plain, size = ButtonSize.Sm)
+    if (!all && rows.size > SHOWN) {
+        Button("Show all ${rows.size}", {
+            all = true
+        }, Modifier.padding(start = Tokens.listPad), variant = ButtonVariant.Plain, size = ButtonSize.Sm)
+    }
 }
 
 // Every feature the Mac has counted (web FeatureUseSheet), split into never used and used, for the last 7 or 30 days; hidden features are listed apart.
@@ -71,10 +80,16 @@ fun FeatureUseSheet(hub: Hub, onDismiss: () -> Unit) {
     val today = LocalDate.now().toString()
     Sheet(onDismiss, "Feature use") {
         SnackHost(snackState)
-        if (on) Row(Modifier.padding(Tokens.sp6), horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-            listOf(7, 30).forEach { n -> Chip("$n days", { span = n }, on = span == n) }
+        if (on) {
+            Row(Modifier.padding(Tokens.sp6), horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
+                listOf(7, 30).forEach { n -> Chip("$n days", { span = n }, on = span == n) }
+            }
         }
-        if (days == null && load.error.isNotEmpty()) EmptyState("Could not load feature use", load.error, action = { Button("Retry", reload, size = ButtonSize.Sm) })
+        if (days == null && load.error.isNotEmpty()) {
+            EmptyState("Could not load feature use", load.error, action = {
+                Button("Retry", reload, size = ButtonSize.Sm)
+            })
+        }
         days?.let { d ->
             val rows = remember(d, span) { featureRows(d, today, span) }
             val usedMeta = { u: UsedFeature ->
@@ -83,19 +98,45 @@ fun FeatureUseSheet(hub: Hub, onDismiss: () -> Unit) {
             }
             val menu: (Feature) -> (@Composable ColumnScope.(() -> Unit) -> Unit)? = { f ->
                 val isHidden = f.id in hidden
-                if (!f.hideable) null else { close ->
-                    MenuItem(if (isHidden) "Show" else "Hide", if (isHidden) "eye" else "eye-closed", {
-                        close()
-                        hub.setHiddenFeatures(if (isHidden) hidden - f.id else hidden + f.id, "${f.label} ${if (isHidden) "shown" else "hidden"}", hidden, snack)
-                    }, enabled = !hub.readOnly)
+                if (!f.hideable) {
+                    null
+                } else {
+                    { close ->
+                        MenuItem(if (isHidden) "Show" else "Hide", if (isHidden) "eye" else "eye-closed", {
+                            close()
+                            hub.setHiddenFeatures(
+                                if (isHidden) hidden - f.id else hidden + f.id,
+                                "${f.label} ${if (isHidden) "shown" else "hidden"}",
+                                hidden,
+                                snack
+                            )
+                        }, enabled = !hub.readOnly)
+                    }
                 }
             }
             if (on) {
-                FeatureSection("Never used", rows.never.filter { it.id !in hidden }, { it.label }, { kindLabel(it) }, menu)
-                FeatureSection("Used", rows.used.filter { it.feature.id !in hidden }, { it.feature.label }, usedMeta) { menu(it.feature) }
+                FeatureSection(
+                    "Never used",
+                    rows.never.filter { it.id !in hidden },
+                    { it.label },
+                    { kindLabel(it) },
+                    menu
+                )
+                FeatureSection(
+                    "Used",
+                    rows.used.filter {
+                        it.feature.id !in hidden
+                    },
+                    { it.feature.label },
+                    usedMeta
+                ) { menu(it.feature) }
             }
             val hiddenRows = (rows.used.map { it.feature } + rows.never).filter { it.id in hidden }
-            if (hiddenRows.isNotEmpty()) FeatureSection("Hidden", hiddenRows, { it.label }, { f -> rows.used.find { it.feature.id == f.id }?.let(usedMeta) ?: kindLabel(f) }, menu)
+            if (hiddenRows.isNotEmpty()) {
+                FeatureSection("Hidden", hiddenRows, {
+                    it.label
+                }, { f -> rows.used.find { it.feature.id == f.id }?.let(usedMeta) ?: kindLabel(f) }, menu)
+            }
         }
     }
 }

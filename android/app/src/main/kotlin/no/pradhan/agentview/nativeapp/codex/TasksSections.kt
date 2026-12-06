@@ -37,25 +37,79 @@ import no.pradhan.agentview.nativeapp.ui.plural
 // The sections of TasksPage (CodexPages.kt), each a run of LazyColumn items.
 
 // Search mode: the field, filter chips, recent searches, then results. True when results showed, so the page stops there.
-internal fun LazyListScope.taskSearchSection(query: String, setQuery: (String) -> Unit, recent: SearchRecent, onRecent: (SearchRecent) -> Unit, selecting: Boolean, hit: List<Row>, now: Long, actions: TaskActions, onOpen: (Row) -> Unit, onFound: (Row) -> Unit, onSearchAll: (String) -> Unit): Boolean {
+internal fun LazyListScope.taskSearchSection(
+    query: String,
+    setQuery: (String) -> Unit,
+    recent: SearchRecent,
+    onRecent: (SearchRecent) -> Unit,
+    selecting: Boolean,
+    hit: List<Row>,
+    now: Long,
+    actions: TaskActions,
+    onOpen: (Row) -> Unit,
+    onFound: (Row) -> Unit,
+    onSearchAll: (String) -> Unit
+): Boolean {
     item { SearchField(query, setQuery, "Search tasks") }
     item { TaskChips(query, setQuery) }
     val recentQueries = blankQueries(recent.queries, query, selecting)
     if (recentQueries.isNotEmpty()) {
-        item { SectionHeader("Recent searches") { Button("Clear", { onRecent(clearQueries(recent)) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm) } }
-        item { Group { recentQueries.forEachIndexed { i, q -> if (i > 0) Hairline(); ListRow(queryTitle(q), leading = { AvIcon("history", null, tint = av.fgMuted) }, lines = 1, onClick = { setQuery(q) }) } } }
+        item {
+            SectionHeader("Recent searches") {
+                Button("Clear", { onRecent(clearQueries(recent)) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
+            }
+        }
+        item {
+            Group {
+                recentQueries.forEachIndexed { i, q ->
+                    if (i > 0) Hairline()
+                    ListRow(
+                        queryTitle(q),
+                        leading = { AvIcon("history", null, tint = av.fgMuted) },
+                        lines = 1,
+                        onClick = { setQuery(q) }
+                    )
+                }
+            }
+        }
     }
     if (query.isBlank()) return false
     item { SectionHeader("Results", hit.size.takeIf { it > 0 }?.toString()) }
-    if (hit.isEmpty()) item { EmptyState("No task matches", icon = "search") } else item { Group { hit.forEachIndexed { i, r -> if (i > 0) Hairline(); TaskRowView(r, now, actions, mark = query, onOpen = { onFound(r); onOpen(r) }) } } }
-    item { Group { ListRow("Search everything for \"${query.trim()}\"", leading = { AvIcon("search", null, Tokens.iconMd, tint = av.fgMuted) }, onClick = { onSearchAll(query.trim()) }) } }
+    if (hit.isEmpty()) {
+        item {
+            EmptyState("No task matches", icon = "search")
+        }
+    } else {
+        item {
+            Group {
+                hit.forEachIndexed { i, r ->
+                    if (i > 0) Hairline()
+                    TaskRowView(r, now, actions, mark = query, onOpen = {
+                        onFound(r)
+                        onOpen(r)
+                    })
+                }
+            }
+        }
+    }
+    item {
+        Group {
+            ListRow("Search everything for \"${query.trim()}\"", leading = {
+                AvIcon("search", null, Tokens.iconMd, tint = av.fgMuted)
+            }, onClick = { onSearchAll(query.trim()) })
+        }
+    }
     return true
 }
 
 internal fun LazyListScope.tagsRow(tags: List<String>, onTag: (String) -> Unit) {
     if (tags.isEmpty()) return
     item {
-        LazyRow(Modifier.padding(vertical = Tokens.sp2), contentPadding = PaddingValues(horizontal = Tokens.listPad), horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
+        LazyRow(
+            Modifier.padding(vertical = Tokens.sp2),
+            contentPadding = PaddingValues(horizontal = Tokens.listPad),
+            horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
+        ) {
             items(tags) { t -> Chip("#$t", { onTag(t) }) }
         }
     }
@@ -63,8 +117,31 @@ internal fun LazyListScope.tagsRow(tags: List<String>, onTag: (String) -> Unit) 
 
 internal fun LazyListScope.overdueSection(rows: List<Row>, now: Long, actions: TaskActions, selecting: Boolean, pick: (Row) -> RowPick?, onOpen: (Row) -> Unit) {
     if (rows.isEmpty()) return
-    item { SectionHeader("Overdue", rows.size.toString(), action = if (!selecting) ({ Button("Move all to today", { actions.moveToToday(rows) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm) }) else null) }
-    item { Group { rows.forEachIndexed { i, r -> if (i > 0) Hairline(); TaskRowView(r, now, actions, pick = pick(r), onOpen = { onOpen(r) }) } } }
+    item {
+        SectionHeader(
+            "Overdue",
+            rows.size.toString(),
+            action = if (!selecting) {
+                (
+                    {
+                        Button("Move all to today", {
+                            actions.moveToToday(rows)
+                        }, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
+                    }
+                    )
+            } else {
+                null
+            }
+        )
+    }
+    item {
+        Group {
+            rows.forEachIndexed { i, r ->
+                if (i > 0) Hairline()
+                TaskRowView(r, now, actions, pick = pick(r), onOpen = { onOpen(r) })
+            }
+        }
+    }
 }
 
 internal fun LazyListScope.olderReviewSection(rows: List<Row>, open: Boolean, onToggle: () -> Unit, meetings: List<Row>, now: Long, actions: TaskActions, showProfile: Boolean, onOpen: (Row) -> Unit, onMeeting: (Row) -> Unit) {
@@ -75,18 +152,63 @@ internal fun LazyListScope.olderReviewSection(rows: List<Row>, open: Boolean, on
 
 internal fun LazyListScope.doneSection(rows: List<Row>, open: Boolean, onToggle: () -> Unit, now: Long, actions: TaskActions, onOpen: (Row) -> Unit) {
     if (rows.isEmpty()) return
-    item { SectionHeader("Done", rows.size.toString(), open = open, onToggle = onToggle, action = if (open) ({ Button("Clear", { actions.clear(rows) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm) }) else null) }
-    if (open) item { Group { rows.forEachIndexed { i, r -> if (i > 0) Hairline(); TaskRowView(r, now, actions, onOpen = { onOpen(r) }) } } }
+    item {
+        SectionHeader(
+            "Done",
+            rows.size.toString(),
+            open = open,
+            onToggle = onToggle,
+            action = if (open) {
+                (
+                    {
+                        Button("Clear", { actions.clear(rows) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
+                    }
+                    )
+            } else {
+                null
+            }
+        )
+    }
+    if (open) {
+        item {
+            Group {
+                rows.forEachIndexed { i, r ->
+                    if (i > 0) Hairline()
+                    TaskRowView(r, now, actions, onOpen = { onOpen(r) })
+                }
+            }
+        }
+    }
 }
 
 internal fun LazyListScope.daySection(d: Day, now: Long, actions: TaskActions, pick: (Row) -> RowPick?, onOpen: (Row) -> Unit, done: String? = null) {
-    item(key = "tasks-${d.key}") { SectionHeader(d.label, d.rows.size.toString(), action = done?.let { t -> { Badge(t, BadgeTone.Quiet) } }) }
-    item { Group { d.rows.forEachIndexed { i, r -> if (i > 0) Hairline(); TaskRowView(r, now, actions, inDay = d.day != null, pick = pick(r), onOpen = { onOpen(r) }) } } }
+    item(key = "tasks-${d.key}") {
+        SectionHeader(d.label, d.rows.size.toString(), action = done?.let { t -> { Badge(t, BadgeTone.Quiet) } })
+    }
+    item {
+        Group {
+            d.rows.forEachIndexed { i, r ->
+                if (i > 0) Hairline()
+                TaskRowView(r, now, actions, inDay = d.day != null, pick = pick(r), onOpen = { onOpen(r) })
+            }
+        }
+    }
 }
 
 // Meeting actions nobody took, one card per meeting (newest first) with Take it, Not mine and Not mine for all.
 // Groups from meetings over a week old sit in a closed "Older than a week" fold, then rows the hub dropped this week in a "Dropped after 14 days" fold.
-internal fun LazyListScope.unassignedSection(rows: List<Row>, dropped: List<Row>, meetings: List<Row>, now: Long, actions: TaskActions, onMeeting: (Row) -> Unit, oldOpen: Boolean, onOldToggle: () -> Unit, droppedOpen: Boolean, onDroppedToggle: () -> Unit) {
+internal fun LazyListScope.unassignedSection(
+    rows: List<Row>,
+    dropped: List<Row>,
+    meetings: List<Row>,
+    now: Long,
+    actions: TaskActions,
+    onMeeting: (Row) -> Unit,
+    oldOpen: Boolean,
+    onOldToggle: () -> Unit,
+    droppedOpen: Boolean,
+    onDroppedToggle: () -> Unit
+) {
     val groups = unassignedRowGroups(rows, meetings, now)
     val (old, recent) = groups.partition { it.first.old }
     recent.forEach { unassignedGroup(it.first, it.second, meetings, now, actions, onMeeting) }
@@ -94,23 +216,52 @@ internal fun LazyListScope.unassignedSection(rows: List<Row>, dropped: List<Row>
     if (dropped.isEmpty()) return
     item(key = "unassigned-dropped") {
         Group {
-            ListRow("Dropped after 14 days", "${dropped.size} this week",
-                leading = { AvIcon("chevron-right", null, Tokens.icon, Modifier.rotate(if (droppedOpen) 90f else 0f), tint = av.fgMuted) },
+            ListRow(
+                "Dropped after 14 days",
+                "${dropped.size} this week",
+                leading = {
+                    AvIcon(
+                        "chevron-right",
+                        null,
+                        Tokens.icon,
+                        Modifier.rotate(if (droppedOpen) 90f else 0f),
+                        tint = av.fgMuted
+                    )
+                },
                 onClick = onDroppedToggle,
                 trailing = {
                     Badge(dropped.size.toString(), BadgeTone.Quiet)
-                    Button("Restore all", { actions.restoreAll(dropped) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
-                })
+                    Button(
+                        "Restore all",
+                        { actions.restoreAll(dropped) },
+                        variant = ButtonVariant.Plain,
+                        size = ButtonSize.Sm
+                    )
+                }
+            )
         }
     }
-    if (droppedOpen) item(key = "unassigned-dropped-rows") {
-        Group {
-            dropped.forEachIndexed { i, r ->
-                if (i > 0) Hairline()
-                val m = taskMeeting(r, meetings)
-                ListRow(shownTitle(r), droppedMeta(m?.let { meetingTitle(it) }, m?.startsAt, r.statusTime, now), trailing = {
-                    Button("Restore", { actions.restore(r) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
-                })
+    if (droppedOpen) {
+        item(key = "unassigned-dropped-rows") {
+            Group {
+                dropped.forEachIndexed { i, r ->
+                    if (i > 0) Hairline()
+                    val m = taskMeeting(r, meetings)
+                    ListRow(
+                        shownTitle(
+                            r
+                        ),
+                        droppedMeta(m?.let { meetingTitle(it) }, m?.startsAt, r.statusTime, now),
+                        trailing = {
+                            Button(
+                                "Restore",
+                                { actions.restore(r) },
+                                variant = ButtonVariant.Plain,
+                                size = ButtonSize.Sm
+                            )
+                        }
+                    )
+                }
             }
         }
     }
@@ -120,13 +271,29 @@ private fun LazyListScope.unassignedOld(old: List<Pair<UnassignedGroup, List<Row
     val oldRows = old.flatMap { it.second }
     item(key = "unassigned-old") {
         Group {
-            ListRow("Older than a week", "${plural(oldRows.size, "action")} from ${plural(old.size, "meeting")}",
-                leading = { AvIcon("chevron-right", null, Tokens.icon, Modifier.rotate(if (oldOpen) 90f else 0f), tint = av.fgMuted) },
+            ListRow(
+                "Older than a week",
+                "${plural(oldRows.size, "action")} from ${plural(old.size, "meeting")}",
+                leading = {
+                    AvIcon(
+                        "chevron-right",
+                        null,
+                        Tokens.icon,
+                        Modifier.rotate(if (oldOpen) 90f else 0f),
+                        tint = av.fgMuted
+                    )
+                },
                 onClick = onOldToggle,
                 trailing = {
                     Badge(oldRows.size.toString(), BadgeTone.Quiet)
-                    Button("Not mine for all", { actions.notMineAll(oldRows) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
-                })
+                    Button(
+                        "Not mine for all",
+                        { actions.notMineAll(oldRows) },
+                        variant = ButtonVariant.Plain,
+                        size = ButtonSize.Sm
+                    )
+                }
+            )
         }
     }
     if (oldOpen) old.forEach { unassignedGroup(it.first, it.second, meetings, now, actions, onMeeting) }
@@ -136,14 +303,34 @@ private fun LazyListScope.unassignedGroup(g: UnassignedGroup, rs: List<Row>, mee
     item(key = "unassigned-${g.meeting ?: "none"}") {
         val m = g.meeting?.let { k -> meetings.firstOrNull { it.key == k } }
         Group {
-            ListRow(m?.let { meetingTitle(it) } ?: "No meeting", g.at?.let { dayHeading(it, now) }, leading = { AvIcon("calendar", null, Tokens.icon, tint = av.cMeeting) },
+            ListRow(
+                m?.let {
+                    meetingTitle(it)
+                } ?: "No meeting",
+                g.at?.let {
+                    dayHeading(it, now)
+                },
+                leading = { AvIcon("calendar", null, Tokens.icon, tint = av.cMeeting) },
                 onClick = m?.let { { onMeeting(it) } },
-                trailing = { Button("Not mine for all", { actions.notMineAll(rs) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm) })
+                trailing = {
+                    Button(
+                        "Not mine for all",
+                        { actions.notMineAll(rs) },
+                        variant = ButtonVariant.Plain,
+                        size = ButtonSize.Sm
+                    )
+                }
+            )
             rs.forEach { r ->
                 Hairline()
                 ListRow(shownTitle(r), r.at?.let { dayHeading(it, now) }, trailing = {
                     Button("Take it", { actions.accept(r) }, variant = ButtonVariant.Tinted, size = ButtonSize.Sm)
-                    Button("Not mine", { actions.dismiss(r, "Moved to Not mine") }, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
+                    Button(
+                        "Not mine",
+                        { actions.dismiss(r, "Moved to Not mine") },
+                        variant = ButtonVariant.Plain,
+                        size = ButtonSize.Sm
+                    )
                 })
             }
         }
@@ -161,27 +348,80 @@ internal fun LazyListScope.reviewSection(label: String?, rows: List<Row>, meetin
             val clip = LocalClipboardManager.current
             val uri = LocalUriHandler.current
             Column {
-                SectionHeader(header, action = meeting?.let { m -> { Button("Open meeting", { onMeeting(m) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm) } })
+                SectionHeader(
+                    header,
+                    action = meeting?.let { m ->
+                        {
+                            Button(
+                                "Open meeting",
+                                { onMeeting(m) },
+                                variant = ButtonVariant.Plain,
+                                size = ButtonSize.Sm
+                            )
+                        }
+                    }
+                )
                 Group {
                     g.rows.forEachIndexed { i, r ->
                         if (i > 0) Hairline()
-                        val meta = actionMeta(r, now, r.text?.takeIf { it.isNotEmpty() }, if (showProfile) profileLabel(r.profile) else null)
+                        val meta = actionMeta(
+                            r,
+                            now,
+                            r.text?.takeIf { it.isNotEmpty() },
+                            if (showProfile) profileLabel(r.profile) else null
+                        )
                         val inMeeting = !r.meetingId.isNullOrEmpty()
-                        ListRow(shownTitle(r), meta, onClick = { onOpen(r) },
+                        ListRow(
+                            shownTitle(r),
+                            meta,
+                            onClick = { onOpen(r) },
                             state = { Badge("To review", BadgeTone.Waiting) },
-                            trailing = { Button("Mine", { actions.accept(r) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm) },
+                            trailing = {
+                                Button(
+                                    "Mine",
+                                    { actions.accept(r) },
+                                    variant = ButtonVariant.Plain,
+                                    size = ButtonSize.Sm
+                                )
+                            },
                             menu = { close ->
-                                MenuItem("Not mine", "circle-slash", { close(); actions.dismiss(r, if (inMeeting) "Moved to Not mine" else "Dismissed") })
+                                MenuItem("Not mine", "circle-slash", {
+                                    close()
+                                    actions.dismiss(r, if (inMeeting) "Moved to Not mine" else "Dismissed")
+                                })
                                 if (!inMeeting) {
-                                    safeHref(r.sourceUrl)?.let { href -> MenuItem("Open source", "link-external", { close(); uri.openUri(href) }) }
-                                    r.draft?.takeIf { it.isNotBlank() }?.let { d -> MenuItem("Copy draft", "copy", { close(); clip.setText(AnnotatedString(d)); actions.say("Draft copied") }) }
+                                    safeHref(r.sourceUrl)?.let { href ->
+                                        MenuItem("Open source", "link-external", {
+                                            close()
+                                            uri.openUri(href)
+                                        })
+                                    }
+                                    r.draft?.takeIf {
+                                        it.isNotBlank()
+                                    }?.let { d ->
+                                        MenuItem("Copy draft", "copy", {
+                                            close()
+                                            clip.setText(AnnotatedString(d))
+                                            actions.say("Draft copied")
+                                        })
+                                    }
                                 }
-                            })
+                            }
+                        )
                     }
                 }
-                if (g.rows.size > 1) Row(Modifier.padding(start = Tokens.listPad), horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-                    Button("Confirm all ${g.rows.size}", { actions.acceptAll(g.rows) }, variant = ButtonVariant.Filled, size = ButtonSize.Sm)
-                    Button("Dismiss all ${g.rows.size}", { actions.dismissAll(g.rows) }, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
+                if (g.rows.size > 1) {
+                    Row(
+                        Modifier.padding(start = Tokens.listPad),
+                        horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
+                    ) {
+                        Button("Confirm all ${g.rows.size}", {
+                            actions.acceptAll(g.rows)
+                        }, variant = ButtonVariant.Filled, size = ButtonSize.Sm)
+                        Button("Dismiss all ${g.rows.size}", {
+                            actions.dismissAll(g.rows)
+                        }, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
+                    }
                 }
             }
         }

@@ -27,7 +27,14 @@ import androidx.compose.ui.unit.IntOffset
 // Shared sheet motion (web .ui-motion): ModalBottomSheet takes its slide and scrim fade from the theme's MotionScheme,
 // which material3 1.4 keeps internal, hence the suppression. Animator scale 0 makes it instant.
 private class TokenMotion(private val still: Boolean) : MotionScheme {
-    private fun <T> spec(): FiniteAnimationSpec<T> = if (still) snap() else tween(Tokens.motionDuration, easing = Tokens.motionEaseIn)
+    private fun <T> spec(): FiniteAnimationSpec<T> = if (still) {
+        snap()
+    } else {
+        tween(
+            Tokens.motionDuration,
+            easing = Tokens.motionEaseIn
+        )
+    }
     override fun <T> defaultSpatialSpec() = spec<T>()
     override fun <T> fastSpatialSpec() = spec<T>()
     override fun <T> slowSpatialSpec() = spec<T>()
@@ -45,7 +52,14 @@ internal fun motionOff(): Boolean {
 
 // ModalNavigationDrawer's open() and close(), which its scrim tap calls, read defaultSpatialSpec; the swipe settle keeps the app's motion.
 private class DrawerCloseMotion(app: MotionScheme, private val still: Boolean) : MotionScheme by app {
-    override fun <T> defaultSpatialSpec(): FiniteAnimationSpec<T> = if (still) snap() else tween(Tokens.motionDuration, easing = Tokens.motionEaseOut)
+    override fun <T> defaultSpatialSpec(): FiniteAnimationSpec<T> = if (still) {
+        snap()
+    } else {
+        tween(
+            Tokens.motionDuration,
+            easing = Tokens.motionEaseOut
+        )
+    }
 }
 
 // Runs `sheet` under the token motion; `keep` puts the app's motion back for the sheet's content.
@@ -63,7 +77,10 @@ internal fun DrawerMotion(drawer: @Composable (keep: @Composable (@Composable ()
 }
 
 @Composable
-private fun WithMotion(scheme: @Composable (app: MotionScheme) -> MotionScheme, content: @Composable (keep: @Composable (@Composable () -> Unit) -> Unit) -> Unit) {
+private fun WithMotion(
+    scheme: @Composable (app: MotionScheme) -> MotionScheme,
+    content: @Composable (keep: @Composable (@Composable () -> Unit) -> Unit) -> Unit
+) {
     val m = MaterialTheme
     val colors = m.colorScheme
     val shapes = m.shapes
@@ -77,7 +94,10 @@ private fun WithMotion(scheme: @Composable (app: MotionScheme) -> MotionScheme, 
 // The push between a list and its detail for AnimatedContent over a nullable key: the detail (non-null target) slides in
 // from the right over the list and back out on back; `zoom` scales from 0.92 instead (web: the sk-zoom view
 // transition). The detail draws on top both ways; `still` (motionOff) makes it instant.
-internal fun <S> AnimatedContentTransitionScope<S?>.pushTransition(still: Boolean, zoom: Boolean = false): ContentTransform {
+internal fun <S> AnimatedContentTransitionScope<S?>.pushTransition(
+    still: Boolean,
+    zoom: Boolean = false
+): ContentTransform {
     val opening = targetState != null
     val ease = if (opening) Tokens.motionEaseIn else Tokens.motionEaseOut
     val fade = tween<Float>(Tokens.motionDuration, easing = ease)

@@ -1,8 +1,8 @@
 package no.pradhan.agentview.nativeapp.app
 
+import no.pradhan.agentview.nativeapp.finance.FINANCE_VIEWS
 import java.net.URI
 import java.net.URLDecoder
-import no.pradhan.agentview.nativeapp.finance.FINANCE_VIEWS
 
 data class DeepLink(val view: String? = null, val page: String? = null, val chat: String? = null, val session: String? = null, val action: String? = null, val slug: String? = null, val codexRoute: String? = null, val term: String? = null, val symbol: String? = null, val financeView: String? = null)
 
@@ -19,8 +19,18 @@ fun parseDeepLink(uri: String?): DeepLink? {
     val finance = page == "finance"
     val financeView = get("view")?.takeIf { finance && it in FINANCE_VIEWS }
     val link = DeepLink(
-        get("view").takeIf { !finance }, page, get("chat"), get("session"), get("action")?.takeIf { it == Shortcut.NEW_CHAT || it == Shortcut.ADD_TASK }, get("slug"),
-        symbol = get("symbol")?.takeIf { finance }?.uppercase(), financeView = financeView,
+        get("view").takeIf {
+            !finance
+        },
+        page,
+        get("chat"),
+        get("session"),
+        get("action")?.takeIf {
+            it == Shortcut.NEW_CHAT || it == Shortcut.ADD_TASK
+        },
+        get("slug"),
+        symbol = get("symbol")?.takeIf { finance }?.uppercase(),
+        financeView = financeView,
     )
     return link.takeIf { it != DeepLink() }
 }

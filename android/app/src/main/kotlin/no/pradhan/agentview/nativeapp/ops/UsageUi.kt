@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import no.pradhan.agentview.nativeapp.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -39,6 +38,7 @@ import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.Loading
 import no.pradhan.agentview.nativeapp.ui.PageHeader
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
+import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
@@ -57,11 +57,31 @@ fun UsageScreen(hub: Hub, onBack: () -> Unit) {
         PageBody {
             LazyColumn(Modifier.fillMaxSize()) {
                 item { ErrorHint(load.error) }
-                if (load.data == null) { if (load.error.isEmpty()) item { Loading("Loading usage…") } }
-                else if (accounts.isEmpty()) item { EmptyState("No Claude accounts or Codex are signed in", icon = "graph", small = false) }
+                if (load.data == null) {
+                    if (load.error.isEmpty()) {
+                        item {
+                            Loading(
+                                "Loading usage…"
+                            )
+                        }
+                    }
+                } else if (accounts.isEmpty()) {
+                    item {
+                        EmptyState(
+                            "No Claude accounts or Codex are signed in",
+                            icon = "graph",
+                            small = false
+                        )
+                    }
+                }
                 items(accounts, key = { it.account }) { a ->
                     SectionHeader(a.name)
-                    Group { Column(Modifier.padding(Tokens.listPad), verticalArrangement = Arrangement.spacedBy(Tokens.sp8)) { UsageCard(a, now) } }
+                    Group {
+                        Column(
+                            Modifier.padding(Tokens.listPad),
+                            verticalArrangement = Arrangement.spacedBy(Tokens.sp8)
+                        ) { UsageCard(a, now) }
+                    }
                 }
                 item { Spacer(Modifier.padding(bottom = Tokens.sp16)) }
             }
@@ -72,7 +92,13 @@ fun UsageScreen(hub: Hub, onBack: () -> Unit) {
 private data class UsageColors(val five: Color, val week: Color, val kinds: List<Color>)
 
 @Composable
-private fun usageColors() = av.let { UsageColors(it.hueBlue, it.hueViolet, listOf(it.hueBlue, it.hueGreen, it.hueAmber, it.hueTeal)) }
+private fun usageColors() = av.let {
+    UsageColors(
+        it.hueBlue,
+        it.hueViolet,
+        listOf(it.hueBlue, it.hueGreen, it.hueAmber, it.hueTeal)
+    )
+}
 
 @Composable
 private fun UsageCard(a: UsageAccount, now: Long) {
@@ -84,13 +110,25 @@ private fun UsageCard(a: UsageAccount, now: Long) {
 
 @Composable
 private fun Limits(rows: List<LimitRow>) {
-    if (rows.isEmpty()) { Text("No limits sampled yet", style = Type.footnote, color = av.fgMuted); return }
+    if (rows.isEmpty()) {
+        Text("No limits sampled yet", style = Type.footnote, color = av.fgMuted)
+        return
+    }
     Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
         for (r in rows) Column {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
+            ) {
                 Text(r.label, style = Type.subheadline, color = av.fg)
                 Meter(r.pct, Modifier.weight(1f))
-                Text("${r.pct}%", Modifier.width(Tokens.size2xl * 1.5f), style = Type.subheadline, color = av.fg, textAlign = TextAlign.End)
+                Text(
+                    "${r.pct}%",
+                    Modifier.width(Tokens.size2xl * 1.5f),
+                    style = Type.subheadline,
+                    color = av.fg,
+                    textAlign = TextAlign.End
+                )
             }
             if (r.text.isNotEmpty()) Text(r.text, style = Type.caption, color = av.fgMuted)
         }
@@ -100,8 +138,16 @@ private fun Limits(rows: List<LimitRow>) {
 @Composable
 private fun Meter(pct: Int, modifier: Modifier) {
     val fill = if (pct >= 90) av.warn else av.accentFill
-    Box(modifier.height(Tokens.sp3).clip(RoundedCornerShape(Tokens.radiusPill)).background(av.sunken).semantics { contentDescription = "$pct%" }) {
-        Box(Modifier.fillMaxWidth(pct.coerceIn(0, 100) / 100f).height(Tokens.sp3).clip(RoundedCornerShape(Tokens.radiusPill)).background(fill))
+    Box(
+        modifier.height(
+            Tokens.sp3
+        ).clip(RoundedCornerShape(Tokens.radiusPill)).background(av.sunken).semantics { contentDescription = "$pct%" }
+    ) {
+        Box(
+            Modifier.fillMaxWidth(
+                pct.coerceIn(0, 100) / 100f
+            ).height(Tokens.sp3).clip(RoundedCornerShape(Tokens.radiusPill)).background(fill)
+        )
     }
 }
 
@@ -123,14 +169,25 @@ private fun Lines(lines: UsageLines, colors: UsageColors) {
             Key("5-hour", colors.five)
             Key("Weekly", colors.week)
         }
-        Canvas(Modifier.fillMaxWidth().height(Tokens.rowThree).clip(RoundedCornerShape(Tokens.radiusSm)).background(av.sunken).semantics { contentDescription = "5-hour and weekly use over the last 7 days" }) {
+        Canvas(
+            Modifier.fillMaxWidth().height(
+                Tokens.rowThree
+            ).clip(
+                RoundedCornerShape(Tokens.radiusSm)
+            ).background(av.sunken).semantics { contentDescription = "5-hour and weekly use over the last 7 days" }
+        ) {
             val stroke = Tokens.stroke.toPx()
-            for (y in listOf(0.25f, 0.5f, 0.75f)) drawLine(grid, Offset(0f, size.height * y), Offset(size.width, size.height * y), 1f)
+            for (y in listOf(
+                0.25f,
+                0.5f,
+                0.75f
+            )) drawLine(grid, Offset(0f, size.height * y), Offset(size.width, size.height * y), 1f)
             fun line(pts: List<UsagePt>, color: Color) {
                 if (pts.isEmpty()) return
                 val path = Path()
                 pts.forEachIndexed { i, p ->
-                    val o = Offset((p.x * size.width).toFloat(), ((1 - minOf(100.0, p.y) / 100) * size.height).toFloat())
+                    val o =
+                        Offset((p.x * size.width).toFloat(), ((1 - minOf(100.0, p.y) / 100) * size.height).toFloat())
                     if (i == 0) path.moveTo(o.x, o.y) else path.lineTo(o.x, o.y)
                 }
                 drawPath(path, color, style = Stroke(stroke, join = StrokeJoin.Round))
@@ -147,7 +204,13 @@ private fun Bars(days: List<UsageDay>, colors: UsageColors) {
     val totals = remember(days) { tokenTotals(days) }
     Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp2)) {
         Text("Tokens per day, last ${days.size} days", style = Type.caption, color = av.fgMuted)
-        Canvas(Modifier.fillMaxWidth().height(Tokens.spark).clip(RoundedCornerShape(Tokens.radiusSm)).background(av.sunken).semantics { contentDescription = "Tokens per day" }) {
+        Canvas(
+            Modifier.fillMaxWidth().height(
+                Tokens.spark
+            ).clip(
+                RoundedCornerShape(Tokens.radiusSm)
+            ).background(av.sunken).semantics { contentDescription = "Tokens per day" }
+        ) {
             val w = size.width / maxOf(1, bars.size)
             bars.forEachIndexed { i, b ->
                 var y = size.height
@@ -163,7 +226,10 @@ private fun Bars(days: List<UsageDay>, colors: UsageColors) {
             Text(bars.lastOrNull()?.label.orEmpty(), style = Type.caption, color = av.fgMuted)
         }
         TOKEN_KINDS.forEachIndexed { k, kind ->
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Tokens.sp3)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Tokens.sp3)
+            ) {
                 Box(Modifier.size(Tokens.sp5).clip(RoundedCornerShape(Tokens.radiusSm)).background(colors.kinds[k]))
                 Text(TOKEN_LABEL[kind].orEmpty(), Modifier.weight(1f), style = Type.footnote, color = av.fg)
                 Text(tokens(totals[kind] ?: 0), style = Type.footnote, color = av.fgMuted)

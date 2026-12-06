@@ -1,7 +1,13 @@
 package no.pradhan.agentview.nativeapp.codex
 
 // Overview rules shared with web shared/workspace/overview.ts, over plain rows; tested from shared/fixtures.
-data class PlainRow(val key: String, val at: Long?, val endsAt: Long? = null, val status: String? = null, val rank: Long? = null)
+data class PlainRow(
+    val key: String,
+    val at: Long?,
+    val endsAt: Long? = null,
+    val status: String? = null,
+    val rank: Long? = null
+)
 
 data class UpNextPick(val meeting: String?, val task: String?, val lead: String?)
 
@@ -23,7 +29,12 @@ fun upNext(meetings: List<PlainRow>, tasks: List<PlainRow>, now: Long): UpNextPi
 }
 
 // One Overview Today entry: kind late, meeting or task with key; fold with keys; more, undated or unassigned with count.
-data class TodayEntry(val kind: String, val key: String? = null, val keys: List<String> = emptyList(), val count: Int = 0)
+data class TodayEntry(
+    val kind: String,
+    val key: String? = null,
+    val keys: List<String> = emptyList(),
+    val count: Int = 0
+)
 
 const val TODAY_SHOWN = 5
 const val OVERDUE_FOLD = 3
@@ -31,14 +42,36 @@ const val OVERDUE_FOLD = 3
 // Overview Today: overdue first (three or more fold into one row), then today's meetings not yet ended and open timed
 // tasks in time order, then open date-only tasks in input order, minus what Up next shows. Past 5 rows the last is
 // "N more in Tasks"; undated tasks and recent unassigned meeting actions are only counted, in that order.
-fun todayRows(overdue: List<PlainRow>, meetings: List<PlainRow>, tasks: List<PlainRow>, pick: UpNextPick, now: Long, unassigned: Int = 0): List<TodayEntry> {
+fun todayRows(
+    overdue: List<PlainRow>,
+    meetings: List<PlainRow>,
+    tasks: List<PlainRow>,
+    pick: UpNextPick,
+    now: Long,
+    unassigned: Int = 0
+): List<TodayEntry> {
     val open = { r: PlainRow -> (r.status ?: "open") == "open" }
     val late = overdue.filter(open)
-    val head = if (late.size >= OVERDUE_FOLD) listOf(TodayEntry("fold", keys = late.map { it.key })) else late.map { TodayEntry("late", it.key) }
-    val rest = (meetings.filter { it.at != null && it.key != pick.meeting && (it.endsAt ?: it.at) > now }.map { Triple("meeting", it.key, it.at!!) } +
-        tasks.filter { open(it) && hasTime(it.at) && it.key != pick.task }.map { Triple("task", it.key, it.at!!) })
+    val head = if (late.size >= OVERDUE_FOLD) {
+        listOf(
+            TodayEntry("fold", keys = late.map { it.key })
+        )
+    } else {
+        late.map { TodayEntry("late", it.key) }
+    }
+    val rest = (
+        meetings.filter {
+            it.at != null && it.key != pick.meeting && (it.endsAt ?: it.at) > now
+        }.map { Triple("meeting", it.key, it.at!!) } +
+            tasks.filter { open(it) && hasTime(it.at) && it.key != pick.task }.map { Triple("task", it.key, it.at!!) }
+        )
         .sortedBy { it.third }.map { TodayEntry(it.first, it.second) }
-    val dateOnly = tasks.filter { open(it) && it.at != null && !hasTime(it.at) && it.key != pick.task }.map { TodayEntry("task", it.key) }
+    val dateOnly = tasks.filter { open(it) && it.at != null && !hasTime(it.at) && it.key != pick.task }.map {
+        TodayEntry(
+            "task",
+            it.key
+        )
+    }
     val rows = head + rest + dateOnly
     val out = rows.take(TODAY_SHOWN).toMutableList()
     if (rows.size > TODAY_SHOWN) out += TodayEntry("more", count = rows.size - TODAY_SHOWN)
@@ -57,7 +90,9 @@ const val NEEDS_SHOWN = 3
 fun needsCap(widthDp: Int): Int = if (widthDp < 600) 2 else NEEDS_SHOWN
 
 fun needsPreview(needs: List<Pair<String, String>>, queue: List<String>, cap: Int = NEEDS_SHOWN): NeedsPick {
-    val keys = needs.filter { it.second == "justEnded" }.map { it.first } + needs.filter { it.second != "justEnded" }.map { it.first } + queue
+    val keys = needs.filter {
+        it.second == "justEnded"
+    }.map { it.first } + needs.filter { it.second != "justEnded" }.map { it.first } + queue
     return NeedsPick(keys.take(cap), keys.size)
 }
 
@@ -75,7 +110,12 @@ fun upNextRows(needs: List<Pair<String, String>>, queue: List<String>, pick: UpN
 }
 
 // shared/workspace/overview.ts needAction: the one safe action a Needs you preview row shows inline; other kinds and asks (null) have none.
-fun needAction(kind: String?): String? = when (kind) { "failedJob" -> "runAgain"; "justEnded" -> "followUp"; "dm" -> "dismiss"; else -> null }
+fun needAction(
+    kind: String?
+): String? = when (kind) { "failedJob" -> "runAgain"
+    "justEnded" -> "followUp"
+    "dm" -> "dismiss"
+    else -> null }
 
 // shared/workspace/overview.ts askAction: an Up next ask gets an inline Send only when it is Slack, has a ready draft and is not needs-you.
 fun askAction(source: String?, draft: String?, tags: String?): String? =

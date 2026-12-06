@@ -1,30 +1,5 @@
 package no.pradhan.agentview.nativeapp.app
 
-import no.pradhan.agentview.nativeapp.ui.codeFontSize
-import no.pradhan.agentview.nativeapp.net.LiveChat
-import no.pradhan.agentview.nativeapp.net.Api
-import no.pradhan.agentview.nativeapp.net.protocolJson
-import no.pradhan.agentview.nativeapp.net.ChatTitles
-import no.pradhan.agentview.nativeapp.net.Drafts
-import no.pradhan.agentview.nativeapp.net.SavedPrompts
-import no.pradhan.agentview.nativeapp.net.EventStream
-import no.pradhan.agentview.nativeapp.net.ModelInfo
-import no.pradhan.agentview.nativeapp.net.Outbox
-import no.pradhan.agentview.nativeapp.net.PrefsKeyValue
-import no.pradhan.agentview.nativeapp.net.ProviderOption
-import no.pradhan.agentview.nativeapp.net.READ_ONLY_OPEN
-import no.pradhan.agentview.nativeapp.net.ServerMessage
-import no.pradhan.agentview.nativeapp.net.TranscriptDisk
-import no.pradhan.agentview.nativeapp.net.Writes
-import no.pradhan.agentview.nativeapp.net.enc
-import no.pradhan.agentview.nativeapp.net.openSessionCmd
-import no.pradhan.agentview.nativeapp.net.parseMessage
-import no.pradhan.agentview.nativeapp.net.phoneAlarmResultCmd
-import no.pradhan.agentview.nativeapp.net.promptCmd
-import no.pradhan.agentview.nativeapp.net.sharedHttp
-import no.pradhan.agentview.nativeapp.net.steerCmd
-import no.pradhan.agentview.nativeapp.net.viewCmd
-import no.pradhan.agentview.nativeapp.codex.NeedsView
 import android.app.Application
 import android.content.Intent
 import android.net.ConnectivityManager
@@ -33,11 +8,6 @@ import androidx.glance.appwidget.updateAll
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
-import java.io.File
-import java.time.LocalTime
-import java.time.ZonedDateTime
-import java.util.UUID
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -68,21 +38,49 @@ import no.pradhan.agentview.nativeapp.chat.draftKey
 import no.pradhan.agentview.nativeapp.chat.encodeModels
 import no.pradhan.agentview.nativeapp.chat.modelGroup
 import no.pradhan.agentview.nativeapp.chat.modelsKey
-import no.pradhan.agentview.nativeapp.chat.parseModels
 import no.pradhan.agentview.nativeapp.codex.CodexStore
+import no.pradhan.agentview.nativeapp.codex.NeedsView
 import no.pradhan.agentview.nativeapp.codex.WORK
 import no.pradhan.agentview.nativeapp.codex.meetings.parseResolved
 import no.pradhan.agentview.nativeapp.codex.needsView
-import no.pradhan.agentview.nativeapp.workspace.Findings
-import no.pradhan.agentview.nativeapp.workspace.ReviewFindings
+import no.pradhan.agentview.nativeapp.net.Api
+import no.pradhan.agentview.nativeapp.net.ChatTitles
+import no.pradhan.agentview.nativeapp.net.Drafts
+import no.pradhan.agentview.nativeapp.net.EventStream
+import no.pradhan.agentview.nativeapp.net.LiveChat
+import no.pradhan.agentview.nativeapp.net.ModelInfo
+import no.pradhan.agentview.nativeapp.net.Outbox
+import no.pradhan.agentview.nativeapp.net.PrefsKeyValue
+import no.pradhan.agentview.nativeapp.net.ProviderOption
+import no.pradhan.agentview.nativeapp.net.READ_ONLY_OPEN
+import no.pradhan.agentview.nativeapp.net.SavedPrompts
+import no.pradhan.agentview.nativeapp.net.ServerMessage
+import no.pradhan.agentview.nativeapp.net.TranscriptDisk
+import no.pradhan.agentview.nativeapp.net.Writes
+import no.pradhan.agentview.nativeapp.net.enc
+import no.pradhan.agentview.nativeapp.net.openSessionCmd
+import no.pradhan.agentview.nativeapp.net.parseMessage
+import no.pradhan.agentview.nativeapp.net.phoneAlarmResultCmd
+import no.pradhan.agentview.nativeapp.net.promptCmd
+import no.pradhan.agentview.nativeapp.net.protocolJson
+import no.pradhan.agentview.nativeapp.net.sharedHttp
+import no.pradhan.agentview.nativeapp.net.steerCmd
+import no.pradhan.agentview.nativeapp.net.viewCmd
 import no.pradhan.agentview.nativeapp.sessions.BinnedSession
 import no.pradhan.agentview.nativeapp.sessions.Workspace
 import no.pradhan.agentview.nativeapp.sessions.mutedIds
 import no.pradhan.agentview.nativeapp.sessions.rowId
 import no.pradhan.agentview.nativeapp.sessions.rowsById
-import no.pradhan.agentview.nativeapp.sessions.unlistedBuild
 import no.pradhan.agentview.nativeapp.sessions.state
+import no.pradhan.agentview.nativeapp.sessions.unlistedBuild
+import no.pradhan.agentview.nativeapp.ui.codeFontSize
+import no.pradhan.agentview.nativeapp.workspace.Findings
+import no.pradhan.agentview.nativeapp.workspace.ReviewFindings
 import no.pradhan.agentview.nativeapp.workspace.appendPrompt
+import java.io.File
+import java.time.LocalTime
+import java.time.ZonedDateTime
+import java.util.UUID
 
 const val DEFAULT_ORIGIN = "http://localhost:7777"
 const val WORKSPACE_MIN_AGE_MS = 30_000L
@@ -133,7 +131,6 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
         restore = { id -> disk.load(id)?.let { RecentChats.Entry(it.events, it.earlier) } },
     ).also { s -> saved.get<String>(CHAT_KEY)?.takeIf { it.isNotEmpty() }?.let { showChat(s, it) } }
 
-
     val notifier = Notifier(app)
 
     val modelLists = mutableMapOf<String, MutableStateFlow<List<ModelInfo>>>()
@@ -164,15 +161,19 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
     val connected: StateFlow<Boolean> = _connected
 
     val notice = MutableStateFlow<String?>(null)
+
     // A pending server restart (its waitingOn list, null from an older server); cleared when the link drops or it is cancelled.
     val restart = MutableStateFlow<ServerMessage.Restarting?>(null)
+
     // Elements picked in the Browser screen, shown as chips in the composer and added to the next prompt (web agentview:element).
     val elements = MutableStateFlow<List<no.pradhan.agentview.nativeapp.workspace.PickedElement>>(emptyList())
 
     val link = MutableStateFlow<DeepLink?>(null)
     val sketchSlug = MutableStateFlow<String?>(null)
+
     // finance?symbol= and finance?view=watchlist: the Finance page opens that stock page or the watchlist screen.
     val financeLink = MutableStateFlow<DeepLink?>(null)
+
     // An MCP server or tool picked on the MCP page; the next composer shown adds it as a use chip.
     val termId = MutableStateFlow<String?>(null)
 
@@ -189,6 +190,7 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
 
     // Every badge number (app/CountsLogic.kt), from the chats, the MCP servers and the Codex row totals.
     val counts = MutableStateFlow(AppCounts())
+
     // The Needs you list of the Codex filter, worked out once off the main thread for the badge and the screens.
     val needed = MutableStateFlow(NeedsView(emptyList(), emptyList()))
 
@@ -203,7 +205,15 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
 
     val api = Api({ origin.value }, client)
 
-    val codex = CodexStore(viewModelScope, api::assistantChanges, api::assistantSync, { !readOnly }, { notice.value = it }, cache = File(app.filesDir, "codex-rows.json"))
+    val codex =
+        CodexStore(
+            viewModelScope,
+            api::assistantChanges,
+            api::assistantSync,
+            { !readOnly },
+            { notice.value = it },
+            cache = File(app.filesDir, "codex-rows.json")
+        )
 
     init { viewModelScope.launch { codex.restore() } }
 
@@ -219,7 +229,6 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
     val shell = ShellState()
 
     internal val pullCache = PullCache()
-
 
     private val foregroundNow = MutableStateFlow(false)
 
@@ -242,7 +251,15 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
 
     val theme = MutableStateFlow(prefs.getString("theme", null) ?: "")
     val transcriptView = MutableStateFlow(prefs.getString("transcriptView", null) ?: "normal")
-    val chatViews = MutableStateFlow(runCatching { protocolJson.decodeFromString(chatViewsSer, prefs.getString("chatTranscriptViews", null) ?: "{}") }.getOrDefault(emptyMap()))
+    val chatViews =
+        MutableStateFlow(
+            runCatching {
+                protocolJson.decodeFromString(
+                    chatViewsSer,
+                    prefs.getString("chatTranscriptViews", null) ?: "{}"
+                )
+            }.getOrDefault(emptyMap())
+        )
     val transcriptWidth = MutableStateFlow(prefs.getString("transcriptWidth", null) ?: "narrow")
     val codeFont = MutableStateFlow(prefs.getInt("codeFont", 13).also { codeFontSize = it })
 
@@ -312,16 +329,61 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
 
     init {
         viewModelScope.launch(Dispatchers.Default) {
-            val minute = foregroundNow.flatMapLatest { up -> if (up) flow { while (true) { emit(Unit); delay(60_000) } } else emptyFlow() }.onStart { emit(Unit) }
-            val rows = combine(codex.state, minute, codexFilter) { s, _, filter -> needsView(s, filter.takeIf { it != "all" }, System.currentTimeMillis()).also { needed.value = it }.let { it.list.size to it.queue.size } }.distinctUntilChanged()
+            val minute = foregroundNow.flatMapLatest { up ->
+                if (up) {
+                    flow {
+                        while (true) {
+                            emit(
+                                Unit
+                            )
+                            delay(60_000)
+                        }
+                    }
+                } else {
+                    emptyFlow()
+                }
+            }.onStart { emit(Unit) }
+            val rows = combine(
+                codex.state,
+                minute,
+                codexFilter
+            ) { s, _, filter ->
+                needsView(
+                    s,
+                    filter.takeIf { it != "all" },
+                    System.currentTimeMillis()
+                ).also { needed.value = it }.let { it.list.size to it.queue.size }
+            }.distinctUntilChanged()
             val needs = rows.map { it.first }.distinctUntilChanged()
             launch {
-                val chats = store.state.map { Triple(it.live, it.shownId, it.session?.mcp.orEmpty()) }.distinctUntilChanged()
-                combine(chats, workspace.map { it.seen }.distinctUntilChanged(), mcpGroups, rows) { (live, shownId, mcp), seen, groups, (needsRows, replyRows) ->
+                val chats = store.state.map {
+                    Triple(
+                        it.live,
+                        it.shownId,
+                        it.session?.mcp.orEmpty()
+                    )
+                }.distinctUntilChanged()
+                combine(
+                    chats,
+                    workspace.map { it.seen }.distinctUntilChanged(),
+                    mcpGroups,
+                    rows
+                ) { (live, shownId, mcp), seen, groups, (needsRows, replyRows) ->
                     appCounts(live.map { countChat(it, seen) }, shownId, 0, mcp, groups, needsRows, replyRows)
                 }.collect { counts.value = it }
             }
-            combine(store.state.map { waitingSnapshot(it.live) }.distinctUntilChanged(), liveLoaded, notifyOn, needs) { snap, loaded, on, badge -> Triple(snap, loaded, if (on) badge else -1) }.collect { (snap, loaded, badge) ->
+            combine(
+                store.state.map { waitingSnapshot(it.live) }.distinctUntilChanged(),
+                liveLoaded,
+                notifyOn,
+                needs
+            ) { snap, loaded, on, badge ->
+                Triple(
+                    snap,
+                    loaded,
+                    if (on) badge else -1
+                )
+            }.collect { (snap, loaded, badge) ->
                 if (!loaded) return@collect
                 WaitingStore.write(app, snap)
                 WaitingWidget().updateAll(app)
@@ -340,26 +402,39 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
             // The open permission id per chat, fetched again only when its request count changes.
             var asks = emptyMap<String, Pair<Int, String>>()
             // A link down for a minute clears the notes, so they do not claim a chat runs when nothing is known.
-            val linkUp = _connected.transformLatest { up -> if (!up) delay(60_000); emit(up) }.distinctUntilChanged()
-            combine(store.state.map { it.live }.distinctUntilChanged(), liveLoaded, notifyOn, granted, linkUp) { live, loaded, on, ok, up -> if (loaded && on && ok && up) live else null }.collectLatest { live ->
+            val linkUp = _connected.transformLatest { up ->
+                if (!up) delay(60_000)
+                emit(up)
+            }.distinctUntilChanged()
+            combine(
+                store.state.map { it.live }.distinctUntilChanged(),
+                liveLoaded,
+                notifyOn,
+                granted,
+                linkUp
+            ) { live, loaded, on, ok, up -> if (loaded && on && ok && up) live else null }.collectLatest { live ->
                 val notes = if (live == null) emptyList() else runningNotes(live, since, System.currentTimeMillis())
                 since = notes.associate { it.chatId to it.since }
                 val now = System.currentTimeMillis()
                 // Notes time out so a dead process cannot leave them up; re-posting re-arms the timeout.
                 if (!repostRunning(notes, shown, postedAt, now)) return@collectLatest
                 asks = keptAsks(asks, notes)
-                notifier.running(notes.map { n ->
-                    if (n.pending == 0) return@map n
-                    val id = knownAsk(asks, n) ?: n.permissionId().also { asks = asks + (n.chatId to (n.pending to it)) }
-                    n.copy(permissionId = id)
-                })
+                notifier.running(
+                    notes.map { n ->
+                        if (n.pending == 0) return@map n
+                        val id = knownAsk(asks, n) ?: n.permissionId().also { asks = asks + (n.chatId to (n.pending to it)) }
+                        n.copy(permissionId = id)
+                    }
+                )
                 shown = notes
                 postedAt = now
             }
         }
     }
 
-    private suspend fun RunningNote.permissionId() = withContext(Dispatchers.IO) { noticeAsk(api, Notice(NoticeKind.Approval, chatId, title, text)) }.permissionId
+    private suspend fun RunningNote.permissionId() = withContext(
+        Dispatchers.IO
+    ) { noticeAsk(api, Notice(NoticeKind.Approval, chatId, title, text)) }.permissionId
 
     fun refreshGranted() { granted.value = notifier.granted() }
 
@@ -369,28 +444,52 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
 
     // A permission notification gets Allow and Deny, a question one Reply; the kind of request is read from the chat first.
     internal fun notify(n: Notice) {
-        if (n.kind != NoticeKind.Approval) return notifier.post(n, silentNotice(n.kind, LocalTime.now().let { it.hour * 60 + it.minute }, quietWindow(quietHours.value)))
+        if (n.kind != NoticeKind.Approval) {
+            return notifier.post(
+                n,
+                silentNotice(n.kind, LocalTime.now().let { it.hour * 60 + it.minute }, quietWindow(quietHours.value))
+            )
+        }
         viewModelScope.launch { notifier.post(withContext(Dispatchers.IO) { noticeAsk(api, n) }) }
     }
 
     private fun handle(m: ServerMessage) {
-        if (m is ServerMessage.Live && !foreground && notifyOn.value) notices(store.state.value.live, m.chats, mutedIds(muted.value, workspace.value.saved)).forEach(::notify)
+        if (m is ServerMessage.Live && !foreground && notifyOn.value) {
+            notices(
+                store.state.value.live,
+                m.chats,
+                mutedIds(muted.value, workspace.value.saved)
+            ).forEach(::notify)
+        }
         if (m is ServerMessage.Error) notice.value = m.text
         if (m is ServerMessage.PhoneAlarm) setPhoneAlarm(m)
         if (m is ServerMessage.Findings) setFindings(m.review.target, m.review)
         if (m is ServerMessage.FileChanged) fileChanged.tryEmit(m.path)
         if (m is ServerMessage.Restarting) restart.value = m
-        if (m is ServerMessage.RestartCancelled) { restart.value = null; notice.value = m.text }
+        if (m is ServerMessage.RestartCancelled) {
+            restart.value = null
+            notice.value = m.text
+        }
         withFixture(m, fixtureChat, store.wanted)?.let(store::handle)
         store.state.value.session?.let { s ->
             val group = modelGroup(s.provider, providers.value)
             val list = modelsOf(group)
-            s.models.takeIf { it.isNotEmpty() && it != list.value }?.let { list.value = it; prefs.edit().putString(modelsKey(group), encodeModels(it)).apply() }
+            s.models.takeIf { it.isNotEmpty() && it != list.value }?.let {
+                list.value = it
+                prefs.edit().putString(
+                    modelsKey(group),
+                    encodeModels(it)
+                ).apply()
+            }
         }
         if (m is ServerMessage.Live) {
             liveLoaded.value = true
             // A build chat that just started: the saved list is read again until it holds the chat.
-            if (unlistedBuild(m.chats, workspace.value.saved) && System.currentTimeMillis() - workspaceAt >= BUILD_RETRY_MS) refreshWorkspace(force = true)
+            if (unlistedBuild(m.chats, workspace.value.saved) && System.currentTimeMillis() - workspaceAt >= BUILD_RETRY_MS) {
+                refreshWorkspace(
+                    force = true
+                )
+            }
             if (outbox.items.value.isNotEmpty() && System.currentTimeMillis() - flushFailedAt > FLUSH_RETRY_MS) flushOutbox()
         }
     }
@@ -404,11 +503,13 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
             is AlarmPlan.Set -> if (!foreground) {
                 notifier.alarm(m.id, m.time, m.label, alarmIntent(plan, m.label))
                 phoneAlarmResultCmd(m.id, true, notified = true, weekday = plan.weekday)
-            } else try {
-                app.startActivity(alarmIntent(plan, m.label).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                phoneAlarmResultCmd(m.id, true, weekday = plan.weekday)
-            } catch (e: Exception) {
-                phoneAlarmResultCmd(m.id, false, error = alarmFailure(e))
+            } else {
+                try {
+                    app.startActivity(alarmIntent(plan, m.label).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    phoneAlarmResultCmd(m.id, true, weekday = plan.weekday)
+                } catch (e: Exception) {
+                    phoneAlarmResultCmd(m.id, false, error = alarmFailure(e))
+                }
             }
         }
         viewModelScope.launch(Dispatchers.IO) { runCatching { api.send("", result) } }
@@ -419,7 +520,10 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
         viewModelScope.launch { s.fill(id) }
     }
 
-    private fun draftKeyOf(chat: String) = draftKey(chat, store.state.value.live.firstOrNull { it.id == chat }?.sessionId)
+    private fun draftKeyOf(chat: String) = draftKey(
+        chat,
+        store.state.value.live.firstOrNull { it.id == chat }?.sessionId
+    )
 
     // A draft saved under the live id before the chat had a session id is still read until the next write moves it.
     fun draft(chat: String) = drafts.get(draftKeyOf(chat)).ifEmpty { drafts.get(chat) }
@@ -444,18 +548,28 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
         flushing = viewModelScope.launch {
             liveLoaded.first { it }
             val err = outbox.flush { q ->
-                val running = store.state.value.let { s -> (if (s.shownId == q.chat) s.session?.running else null) ?: s.live.firstOrNull { it.id == q.chat }?.running } == true
+                val running = store.state.value.let { s ->
+                    (if (s.shownId == q.chat) s.session?.running else null) ?: s.live.firstOrNull {
+                        it.id == q.chat
+                    }?.running
+                } == true
                 val body = if (running && q.steer) steerCmd(q.text, q.id) else promptCmd(q.text, running, q.id, q.voice)
                 send(body, q.chat)
             }
-            if (err != null) { notice.value = err; flushFailedAt = System.currentTimeMillis() }
+            if (err != null) {
+                notice.value = err
+                flushFailedAt = System.currentTimeMillis()
+            }
         }
     }
 
     // Keeps a stream that had a ping in the last 25 s when the app comes back, so it does not download everything again.
     fun connect() { if (!_connected.value || System.currentTimeMillis() - stream.lastSeen > 25_000) stream.start() }
 
-    fun disconnect() { liveLoaded.value = false; stream.stop() }
+    fun disconnect() {
+        liveLoaded.value = false
+        stream.stop()
+    }
 
     fun retry() = stream.start()
 
@@ -471,8 +585,14 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
         val live = store.state.value.live
         val rows = rowsById(workspace.value.saved)
         val chat = live.firstOrNull { it.sessionId == sessionId } ?: live.firstOrNull { rows.rowId(it.sessionId) == sessionId }
-        if (chat != null) { open(chat.id); return true }
-        if (readOnly) { notice.value = READ_ONLY_OPEN; return false }
+        if (chat != null) {
+            open(chat.id)
+            return true
+        }
+        if (readOnly) {
+            notice.value = READ_ONLY_OPEN
+            return false
+        }
         markSeen(sessionId)
         return switchTo(openSessionCmd(sessionId)) != null
     }
@@ -483,8 +603,14 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
         val from = store.wanted
         store.expectSwitch()
         post(body, from)
-        val s = withTimeoutOrNull(15_000) { store.state.first { s -> store.wanted != from && s.settled && s.shownId == store.wanted } }
-        if (s == null) { store.cancelSwitch(); return null }
+        val s =
+            withTimeoutOrNull(
+                15_000
+            ) { store.state.first { s -> store.wanted != from && s.settled && s.shownId == store.wanted } }
+        if (s == null) {
+            store.cancelSwitch()
+            return null
+        }
         saved[CHAT_KEY] = s.shownId
         markSeen(s.session?.sessionId)
         return s.shownId

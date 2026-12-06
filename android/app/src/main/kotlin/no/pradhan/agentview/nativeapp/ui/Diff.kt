@@ -1,6 +1,5 @@
 package no.pradhan.agentview.nativeapp.ui
 
-
 // A line of web/src/chat/Pending.tsx lineDiff: ' ' kept, '-' removed, '+' added.
 data class DiffLine(val mark: Char, val text: String)
 
@@ -19,7 +18,11 @@ fun lineDiff(a: String, b: String): List<DiffLine> {
     var j = 0
     while (i < n || j < m) {
         when {
-            i < n && j < m && x[i] == y[j] -> { out += DiffLine(' ', x[i]); i++; j++ }
+            i < n && j < m && x[i] == y[j] -> {
+                out += DiffLine(' ', x[i])
+                i++
+                j++
+            }
             i < n && (j == m || l[i + 1][j] >= l[i][j + 1]) -> out += DiffLine('-', x[i++])
             else -> out += DiffLine('+', y[j++])
         }

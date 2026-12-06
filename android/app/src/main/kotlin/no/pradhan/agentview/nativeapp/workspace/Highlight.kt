@@ -86,7 +86,8 @@ private val PY_KEYWORDS = setOf(
     "global", "if", "import", "in", "is", "lambda", "None", "nonlocal", "not", "or", "pass", "raise", "return", "try", "while", "with", "yield",
     "FROM", "RUN", "COPY", "ADD", "WORKDIR", "ENV", "ARG", "CMD", "ENTRYPOINT", "EXPOSE", "USER", "end", "do", "then", "module", "require", "unless",
 )
-private val SH_KEYWORDS = setOf("if", "then", "else", "elif", "fi", "for", "in", "do", "done", "while", "until", "case", "esac", "function", "return", "export", "local")
+private val SH_KEYWORDS =
+    setOf("if", "then", "else", "elif", "fi", "for", "in", "do", "done", "while", "until", "case", "esac", "function", "return", "export", "local")
 private val SQL_KEYWORDS = setOf(
     "select", "from", "where", "and", "or", "not", "insert", "into", "values", "update", "set", "delete", "create", "table", "alter", "drop", "index",
     "join", "left", "right", "inner", "outer", "on", "group", "by", "order", "having", "limit", "offset", "as", "distinct", "null", "is", "in", "case",
@@ -117,7 +118,8 @@ private fun blockComment(lang: Lang) = when (lang) {
     else -> null
 }
 
-private val DIFF_META = Regex("^(diff |index |@@|new file|deleted file|similarity |rename |old mode|new mode|Binary files)")
+private val DIFF_META =
+    Regex("^(diff |index |@@|new file|deleted file|similarity |rename |old mode|new mode|Binary files)")
 
 private fun diffSyn(line: String, prev: String?, next: String?): Syn? = when {
     DIFF_META.containsMatchIn(line) -> Syn.Comment
@@ -131,7 +133,11 @@ private fun diffSyn(line: String, prev: String?, next: String?): Syn? = when {
 // Unified diff text: added, removed and header lines (mirror of shared/text/diffLines.ts).
 fun isUnifiedDiff(text: String): Boolean {
     val lines = text.trimStart().split('\n', limit = 3)
-    return Regex("^(diff --git |@@ )").containsMatchIn(lines[0]) || (lines[0].startsWith("--- ") && lines.getOrElse(1) { "" }.startsWith("+++ "))
+    return Regex("^(diff --git |@@ )").containsMatchIn(lines[0]) || (
+        lines[0].startsWith("--- ") && lines.getOrElse(1) {
+            ""
+        }.startsWith("+++ ")
+        )
 }
 
 fun diffKinds(text: String): List<String> {
@@ -184,7 +190,10 @@ private class LineScan(val line: String, val lang: Lang) {
     // Colours from `from` to the first `close` at or after `search`; false when the comment stays open past the line.
     private fun closeBlock(from: Int, search: Int, close: String): Boolean {
         val end = line.indexOf(close, search)
-        if (end < 0) { out += SynSpan(from, n, Syn.Comment); return false }
+        if (end < 0) {
+            out += SynSpan(from, n, Syn.Comment)
+            return false
+        }
         out += SynSpan(from, end + close.length, Syn.Comment)
         i = end + close.length
         return true
@@ -202,14 +211,27 @@ private class LineScan(val line: String, val lang: Lang) {
     private fun step(): Boolean? {
         val c = line[i]
         when {
-            block != null && line.startsWith(block.first, i) -> if (!closeBlock(i, i + block.first.length, block.second)) return true
-            isLineComment(c) -> { out += SynSpan(i, n, Syn.Comment); return false }
+            block != null && line.startsWith(block.first, i) -> if (!closeBlock(
+                    i,
+                    i + block.first.length,
+                    block.second
+                )
+            ) {
+                return true
+            }
+            isLineComment(c) -> {
+                out += SynSpan(i, n, Syn.Comment)
+                return false
+            }
             lang == Lang.Ini && c == '[' && atLineStart() -> iniSection()
             lang == Lang.Markup && markup(c) -> Unit
             c == '"' || c == '\'' || (c == '`' && lang == Lang.CLike) -> quoted(c)
             c.isDigit() && (i == 0 || !line[i - 1].isLetterOrDigit() && line[i - 1] != '_') -> number()
             c.isLetter() || c == '_' || c == '$' -> word()
-            else -> { if (!c.isWhitespace()) prevWord = ""; i++ }
+            else -> {
+                if (!c.isWhitespace()) prevWord = ""
+                i++
+            }
         }
         return null
     }
@@ -232,7 +254,10 @@ private class LineScan(val line: String, val lang: Lang) {
                 inTag = true
                 i = j
             }
-            c == '>' -> { inTag = false; i++ }
+            c == '>' -> {
+                inTag = false
+                i++
+            }
             !inTag -> i++
             else -> return false
         }
@@ -297,7 +322,19 @@ const val HIGHLIGHT_MAX = 100_000
 fun highlight(text: String, lang: Lang): List<List<SynSpan>> {
     if (text.length > HIGHLIGHT_MAX) return text.split('\n').map { emptyList() }
     val lines = text.split('\n')
-    if (lang == Lang.Diff) return lines.mapIndexed { i, l -> listOfNotNull(diffSyn(l, lines.getOrNull(i - 1), lines.getOrNull(i + 1))?.let { SynSpan(0, l.length, it) }) }
+    if (lang == Lang.Diff) {
+        return lines.mapIndexed { i, l ->
+            listOfNotNull(
+                diffSyn(
+                    l,
+                    lines.getOrNull(i - 1),
+                    lines.getOrNull(i + 1)
+                )?.let {
+                    SynSpan(0, l.length, it)
+                }
+            )
+        }
+    }
     var open = false
     return lines.map { line -> highlightLine(line, lang, open).also { open = it.second }.first }
 }

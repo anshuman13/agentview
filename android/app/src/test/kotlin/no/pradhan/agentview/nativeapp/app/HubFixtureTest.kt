@@ -11,7 +11,9 @@ class HubFixtureTest {
     @Test fun readsOneMessageOrAnArray() {
         val init = fixtureMessages("""{"type":"init","state":{"session":{"id":"fx"},"events":[]}}""")
         assertEquals("fx", (init.single() as ServerMessage.Init).chatId)
-        val chunks = fixtureMessages("""[{"type":"append","id":"a","offset":0,"text":"hi"},{"type":"append","id":"a","offset":2,"text":"!"}]""")
+        val chunks = fixtureMessages(
+            """[{"type":"append","id":"a","offset":0,"text":"hi"},{"type":"append","id":"a","offset":2,"text":"!"}]"""
+        )
         assertEquals(2, chunks.size)
         assertTrue(chunks.all { it is ServerMessage.Append })
     }

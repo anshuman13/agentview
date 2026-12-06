@@ -1,7 +1,6 @@
 package no.pradhan.agentview.nativeapp.net
 
 import android.content.SharedPreferences
-import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -12,6 +11,7 @@ import kotlinx.serialization.builtins.serializer
 import no.pradhan.agentview.nativeapp.chat.CACHED_CHATS
 import no.pradhan.agentview.nativeapp.chat.RecentChats
 import no.pradhan.agentview.nativeapp.chat.rememberPrompt
+import java.io.File
 
 const val MAX_DRAFTS = 30
 const val MAX_CHAT_BYTES = 200_000
@@ -24,13 +24,18 @@ interface KeyValue {
 
 class PrefsKeyValue(private val prefs: SharedPreferences) : KeyValue {
     override fun get(key: String) = prefs.getString(key, null)
-    override fun put(key: String, value: String?) { prefs.edit().apply { if (value == null) remove(key) else putString(key, value) }.apply() }
+    override fun put(
+        key: String,
+        value: String?
+    ) { prefs.edit().apply { if (value == null) remove(key) else putString(key, value) }.apply() }
 }
 
 // Unsent composer text per chat, kept across restarts; the oldest drafts go first.
 class Drafts(private val kv: KeyValue) {
     private val serializer = MapSerializer(String.serializer(), String.serializer())
-    private val map = LinkedHashMap<String, String>(runCatching { protocolJson.decodeFromString(serializer, kv.get("drafts") ?: "{}") }.getOrDefault(emptyMap()))
+    private val map = LinkedHashMap<String, String>(
+        runCatching { protocolJson.decodeFromString(serializer, kv.get("drafts") ?: "{}") }.getOrDefault(emptyMap())
+    )
 
     fun get(chat: String) = map[chat] ?: ""
 
@@ -45,7 +50,9 @@ class Drafts(private val kv: KeyValue) {
 // The prompts sent from any chat on this phone, oldest first, like the web's Saved prompts.
 class SavedPrompts(private val kv: KeyValue) {
     private val serializer = ListSerializer(String.serializer())
-    val items = MutableStateFlow(runCatching { protocolJson.decodeFromString(serializer, kv.get("prompts") ?: "[]") }.getOrDefault(emptyList()))
+    val items = MutableStateFlow(
+        runCatching { protocolJson.decodeFromString(serializer, kv.get("prompts") ?: "[]") }.getOrDefault(emptyList())
+    )
 
     fun add(text: String) {
         items.value = rememberPrompt(text, items.value)
@@ -60,12 +67,21 @@ fun draftSnippet(text: String, max: Int = 40): String? {
 }
 
 @Serializable
-data class Queued(val id: String, val chat: String, val text: String, val steer: Boolean = false, val at: Long = 0, val voice: Boolean = false)
+data class Queued(
+    val id: String,
+    val chat: String,
+    val text: String,
+    val steer: Boolean = false,
+    val at: Long = 0,
+    val voice: Boolean = false
+)
 
 // Prompts typed while the socket was down, kept on disk and sent in order once it is back.
 class Outbox(private val kv: KeyValue) {
     private val serializer = ListSerializer(Queued.serializer())
-    val items = MutableStateFlow(runCatching { protocolJson.decodeFromString(serializer, kv.get("outbox") ?: "[]") }.getOrDefault(emptyList()))
+    val items = MutableStateFlow(
+        runCatching { protocolJson.decodeFromString(serializer, kv.get("outbox") ?: "[]") }.getOrDefault(emptyList())
+    )
     private val lock = Mutex()
 
     private fun save() = kv.put("outbox", protocolJson.encodeToString(serializer, items.value))
@@ -97,7 +113,9 @@ class Outbox(private val kv: KeyValue) {
 // Titles of the saved chats, newest last, so lists and headers do not read the transcript files.
 class ChatTitles(private val kv: KeyValue, private val keep: Int = CACHED_CHATS) {
     private val serializer = MapSerializer(String.serializer(), String.serializer())
-    private val map = LinkedHashMap<String, String>(runCatching { protocolJson.decodeFromString(serializer, kv.get("chatTitles") ?: "{}") }.getOrDefault(emptyMap()))
+    private val map = LinkedHashMap<String, String>(
+        runCatching { protocolJson.decodeFromString(serializer, kv.get("chatTitles") ?: "{}") }.getOrDefault(emptyMap())
+    )
 
     @Synchronized fun get(id: String) = map[id] ?: ""
 
@@ -112,13 +130,25 @@ class ChatTitles(private val kv: KeyValue, private val keep: Int = CACHED_CHATS)
 }
 
 @Serializable
-data class SavedChat(val id: String, val title: String = "", val earlier: Int = 0, val events: List<ChatEvent> = emptyList())
+data class SavedChat(
+    val id: String,
+    val title: String = "",
+    val earlier: Int = 0,
+    val events: List<ChatEvent> = emptyList()
+)
 
 // The rows of the last viewed chats as files, so a chat opens without the server.
-class TranscriptDisk(private val dir: File, private val keep: Int = CACHED_CHATS, private val maxBytes: Int = MAX_CHAT_BYTES) {
+class TranscriptDisk(
+    private val dir: File,
+    private val keep: Int = CACHED_CHATS,
+    private val maxBytes: Int = MAX_CHAT_BYTES
+) {
     private var stamp = 0L
 
-    private fun file(id: String) = File(dir, id.filter { it.isLetterOrDigit() || it == '-' || it == '_' }.take(80).ifEmpty { "chat" } + ".json")
+    private fun file(id: String) = File(
+        dir,
+        id.filter { it.isLetterOrDigit() || it == '-' || it == '_' }.take(80).ifEmpty { "chat" } + ".json"
+    )
 
     fun save(id: String, title: String, entry: RecentChats.Entry): Boolean {
         if (entry.events.isEmpty()) return false

@@ -45,7 +45,8 @@ private val MORTGAGE = listOf(
     FormField("ratePct", "Yearly rate (%)", FieldKind.Number),
     FormField("termYears", "Years left", FieldKind.Number),
 )
-private val BUDGET = listOf(FormField("income", "Monthly income (NOK), empty for the payslip average", FieldKind.Number))
+private val BUDGET =
+    listOf(FormField("income", "Monthly income (NOK), empty for the payslip average", FieldKind.Number))
 private val PENSION = listOf(
     FormField("ratePct", "Employer rate (%)", FieldKind.Number),
     FormField("balance", "Balance (NOK)", FieldKind.Number),
@@ -82,18 +83,26 @@ private fun text(n: Double?): String = when {
 }
 
 private fun sourceOf(edit: PersonalEdit, data: PersonalData): Map<String, String> = when (edit) {
-    is PersonalEdit.Cash -> edit.account?.let { mapOf("name" to it.name, "bank" to it.bank, "balance" to text(it.balance), "asOf" to it.asOf) } ?: emptyMap()
+    is PersonalEdit.Cash -> edit.account?.let {
+        mapOf("name" to it.name, "bank" to it.bank, "balance" to text(it.balance), "asOf" to it.asOf)
+    } ?: emptyMap()
     is PersonalEdit.Slip -> edit.payslip?.let {
         mapOf("month" to it.month, "payDate" to (it.payDate ?: ""), "gross" to text(it.gross), "tax" to text(it.tax), "net" to text(it.net), "base" to text(it.base))
     } ?: emptyMap()
     PersonalEdit.MortgageEdit -> data.mortgage.let {
         mapOf(
-            "propertyValue" to text(it.propertyValue), "valueAsOf" to (it.valueAsOf ?: ""), "balance" to text(it.balance),
-            "asOf" to (it.asOf ?: ""), "ratePct" to text(it.ratePct), "termYears" to text(it.termYears),
+            "propertyValue" to text(it.propertyValue),
+            "valueAsOf" to (it.valueAsOf ?: ""),
+            "balance" to text(it.balance),
+            "asOf" to (it.asOf ?: ""),
+            "ratePct" to text(it.ratePct),
+            "termYears" to text(it.termYears),
         )
     }
     PersonalEdit.BudgetEdit -> mapOf("income" to text(data.budget.income))
-    PersonalEdit.PensionEdit -> data.pension.let { mapOf("ratePct" to text(it.ratePct), "balance" to text(it.balance), "asOf" to (it.asOf ?: "")) }
+    PersonalEdit.PensionEdit -> data.pension.let {
+        mapOf("ratePct" to text(it.ratePct), "balance" to text(it.balance), "asOf" to (it.asOf ?: ""))
+    }
 }
 
 fun initialForm(edit: PersonalEdit, data: PersonalData): PersonalForm {
@@ -125,9 +134,25 @@ private fun readField(f: FormField, raw: String): Pair<JsonPrimitive?, String?> 
     val s = raw.trim()
     if (s.isEmpty()) return if (f.required) null to "${f.label} is needed" else JsonNull to null
     return when (f.kind) {
-        FieldKind.Number -> readNumber(s).getOrNull()?.let { JsonPrimitive(it) to null } ?: (null to "${f.label} must be a number")
-        FieldKind.Day -> if (DAY_RE.matches(s)) JsonPrimitive(s) to null else null to "${f.label} must be a date (YYYY-MM-DD)"
-        FieldKind.Month -> if (MONTH_RE.matches(s)) JsonPrimitive(s) to null else null to "${f.label} must be a month (YYYY-MM)"
+        FieldKind.Number -> readNumber(s).getOrNull()?.let {
+            JsonPrimitive(it) to null
+        } ?: (null to "${f.label} must be a number")
+        FieldKind.Day -> if (DAY_RE.matches(
+                s
+            )
+        ) {
+            JsonPrimitive(s) to null
+        } else {
+            null to "${f.label} must be a date (YYYY-MM-DD)"
+        }
+        FieldKind.Month -> if (MONTH_RE.matches(
+                s
+            )
+        ) {
+            JsonPrimitive(s) to null
+        } else {
+            null to "${f.label} must be a month (YYYY-MM)"
+        }
         FieldKind.Text -> JsonPrimitive(s) to null
     }
 }
@@ -158,44 +183,81 @@ fun formChange(edit: PersonalEdit, form: PersonalForm): FormChange {
         v[f.key] = value!!
     }
     return when (edit) {
-        is PersonalEdit.Cash -> FormChange(buildJsonObject {
-            put("kind", "cash")
-            edit.account?.let { put("id", it.id) }
-            put("name", v["name"]!!)
-            put("bank", if (v["bank"] is JsonNull) "" else v["bank"]!!.content)
-            put("balance", v["balance"]!!)
-            if (v["asOf"] !is JsonNull) put("asOf", v["asOf"]!!)
-        })
+        is PersonalEdit.Cash -> FormChange(
+            buildJsonObject {
+                put("kind", "cash")
+                edit.account?.let { put("id", it.id) }
+                put("name", v["name"]!!)
+                put("bank", if (v["bank"] is JsonNull) "" else v["bank"]!!.content)
+                put("balance", v["balance"]!!)
+                if (v["asOf"] !is JsonNull) put("asOf", v["asOf"]!!)
+            }
+        )
         is PersonalEdit.Slip -> {
             val (lines, error) = readLines(form.lines)
             if (error != null) return FormChange(error = error)
-            FormChange(buildJsonObject {
-                put("kind", "payslip")
-                put("month", edit.payslip?.month ?: v["month"]!!.content)
-                v.filterKeys { it != "month" }.forEach { (k, x) -> put(k, x) }
-                put("extras", JsonArray(lines!!.map { buildJsonObject { put("label", it.name); put("amount", it.amount) } }))
-            })
+            FormChange(
+                buildJsonObject {
+                    put("kind", "payslip")
+                    put("month", edit.payslip?.month ?: v["month"]!!.content)
+                    v.filterKeys { it != "month" }.forEach { (k, x) -> put(k, x) }
+                    put(
+                        "extras",
+                        JsonArray(
+                            lines!!.map {
+                                buildJsonObject {
+                                    put("label", it.name)
+                                    put("amount", it.amount)
+                                }
+                            }
+                        )
+                    )
+                }
+            )
         }
         PersonalEdit.BudgetEdit -> {
             val (lines, error) = readLines(form.lines)
             if (error != null) return FormChange(error = error)
-            FormChange(buildJsonObject {
-                put("kind", "budget")
-                put("income", v["income"]!!)
-                put("lines", buildJsonArray {
-                    lines!!.forEach { l -> add(buildJsonObject { l.id?.let { put("id", it) }; put("name", l.name); put("amount", l.amount) }) }
-                })
-            })
+            FormChange(
+                buildJsonObject {
+                    put("kind", "budget")
+                    put("income", v["income"]!!)
+                    put(
+                        "lines",
+                        buildJsonArray {
+                            lines!!.forEach { l ->
+                                add(
+                                    buildJsonObject {
+                                        l.id?.let { put("id", it) }
+                                        put("name", l.name)
+                                        put("amount", l.amount)
+                                    }
+                                )
+                            }
+                        }
+                    )
+                }
+            )
         }
-        PersonalEdit.MortgageEdit, PersonalEdit.PensionEdit -> FormChange(buildJsonObject {
-            put("kind", if (edit == PersonalEdit.MortgageEdit) "mortgage" else "pension")
-            v.forEach { (k, x) -> put(k, x) }
-        })
+        PersonalEdit.MortgageEdit, PersonalEdit.PensionEdit -> FormChange(
+            buildJsonObject {
+                put("kind", if (edit == PersonalEdit.MortgageEdit) "mortgage" else "pension")
+                v.forEach { (k, x) -> put(k, x) }
+            }
+        )
     }
 }
 
 fun removeChange(edit: PersonalEdit): JsonObject? = when {
-    edit is PersonalEdit.Cash && edit.account != null -> buildJsonObject { put("kind", "cash"); put("id", edit.account.id); put("remove", true) }
-    edit is PersonalEdit.Slip && edit.payslip != null -> buildJsonObject { put("kind", "payslip"); put("month", edit.payslip.month); put("remove", true) }
+    edit is PersonalEdit.Cash && edit.account != null -> buildJsonObject {
+        put("kind", "cash")
+        put("id", edit.account.id)
+        put("remove", true)
+    }
+    edit is PersonalEdit.Slip && edit.payslip != null -> buildJsonObject {
+        put("kind", "payslip")
+        put("month", edit.payslip.month)
+        put("remove", true)
+    }
     else -> null
 }

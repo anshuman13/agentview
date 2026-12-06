@@ -1,11 +1,5 @@
 package no.pradhan.agentview.nativeapp.codex.meetings
 
-import no.pradhan.agentview.nativeapp.codex.TranscriptHit
-import no.pradhan.agentview.nativeapp.codex.attends
-import no.pradhan.agentview.nativeapp.codex.uniqueEvents
-import java.time.Instant
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
@@ -14,44 +8,56 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import no.pradhan.agentview.nativeapp.chat.s
+import no.pradhan.agentview.nativeapp.codex.DAY_MS
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.SYNCED_FIELDS
+import no.pradhan.agentview.nativeapp.codex.TranscriptHit
 import no.pradhan.agentview.nativeapp.codex.actionsOf
+import no.pradhan.agentview.nativeapp.codex.attends
 import no.pradhan.agentview.nativeapp.codex.clock
 import no.pradhan.agentview.nativeapp.codex.codexZone
 import no.pradhan.agentview.nativeapp.codex.dayEnd
-import no.pradhan.agentview.nativeapp.codex.searchMeetings as rankMeetings
 import no.pradhan.agentview.nativeapp.codex.dayPlus
 import no.pradhan.agentview.nativeapp.codex.dayStart
 import no.pradhan.agentview.nativeapp.codex.edited
-import no.pradhan.agentview.nativeapp.codex.DAY_MS
+import no.pradhan.agentview.nativeapp.codex.firstName
 import no.pradhan.agentview.nativeapp.codex.isSaid
 import no.pradhan.agentview.nativeapp.codex.liveRows
 import no.pradhan.agentview.nativeapp.codex.matchesProfile
-import no.pradhan.agentview.nativeapp.codex.split
 import no.pradhan.agentview.nativeapp.codex.meetingTitle
-import no.pradhan.agentview.nativeapp.codex.shownTitle
-import no.pradhan.agentview.nativeapp.codex.pinText
 import no.pradhan.agentview.nativeapp.codex.parseQuery
-import no.pradhan.agentview.nativeapp.codex.firstName
+import no.pradhan.agentview.nativeapp.codex.pinText
+import no.pradhan.agentview.nativeapp.codex.shownTitle
+import no.pradhan.agentview.nativeapp.codex.split
+import no.pradhan.agentview.nativeapp.codex.uniqueEvents
 import no.pradhan.agentview.nativeapp.codex.weekdayDate
-import no.pradhan.agentview.nativeapp.codex.ymd
 import no.pradhan.agentview.nativeapp.codex.whenText
 import no.pradhan.agentview.nativeapp.codex.wiki.factTime
-import no.pradhan.agentview.nativeapp.codex.wiki.proposals
-import no.pradhan.agentview.nativeapp.net.Ask
+import no.pradhan.agentview.nativeapp.codex.ymd
 import no.pradhan.agentview.nativeapp.net.enc
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import no.pradhan.agentview.nativeapp.sessions.matchesWords
 import no.pradhan.agentview.nativeapp.sessions.queryWords
 import no.pradhan.agentview.nativeapp.ui.UNTITLED
 import no.pradhan.agentview.nativeapp.ui.plural
+import java.time.Instant
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import no.pradhan.agentview.nativeapp.codex.searchMeetings as rankMeetings
 
 // The Meetings list and page, person page and wiki lookups of web/src/codex (data/meetings.ts, data/wiki.ts).
 
 fun jsonList(s: String?): List<String> {
     if (s.isNullOrBlank()) return emptyList()
-    return runCatching { (protocolJson.parseToJsonElement(s) as JsonArray).mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.contentOrNull } }.getOrDefault(emptyList())
+    return runCatching {
+        (
+            protocolJson.parseToJsonElement(
+                s
+            ) as JsonArray
+            ).mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.contentOrNull }
+    }.getOrDefault(
+        emptyList()
+    )
 }
 
 class MeetingLink(val title: String, val url: String) {
@@ -62,12 +68,18 @@ class MeetingLink(val title: String, val url: String) {
 fun linksOf(m: Row): List<MeetingLink> = runCatching {
     (protocolJson.parseToJsonElement(m.str("links") ?: "[]") as JsonArray).mapNotNull {
         val o = it as? JsonObject ?: return@mapNotNull null
-        val title = (o["title"] as? JsonPrimitive)?.contentOrNull; val url = safeHref((o["url"] as? JsonPrimitive)?.contentOrNull)
+        val title = (o["title"] as? JsonPrimitive)?.contentOrNull
+        val url = safeHref(
+            (o["url"] as? JsonPrimitive)?.contentOrNull
+        )
         if (title != null && url != null) MeetingLink(title, url) else null
     }
 }.getOrDefault(emptyList())
 
-private fun weekdayShort(t: Long): String = DateTimeFormatter.ofPattern("EEE", Locale.ENGLISH).format(Instant.ofEpochMilli(t).atZone(codexZone))
+private fun weekdayShort(t: Long): String = DateTimeFormatter.ofPattern(
+    "EEE",
+    Locale.ENGLISH
+).format(Instant.ofEpochMilli(t).atZone(codexZone))
 
 class MeetingGroup(val label: String, val rows: List<Row>)
 
@@ -98,10 +110,19 @@ fun groupMeetings(meetings: List<Row>, now: Long): List<MeetingGroup> {
 fun comingDays(meetings: List<Row>, now: Long): List<MeetingGroup> {
     val today = dayStart(now)
     val end = dayPlus(today, 7)
-    val ahead = uniqueEvents(liveRows(meetings).filter { it.startsAt != null && (it.endsAt ?: it.startsAt!!) > now && it.startsAt!! < end }.sortedBy { it.startsAt })
+    val ahead = uniqueEvents(
+        liveRows(
+            meetings
+        ).filter { it.startsAt != null && (it.endsAt ?: it.startsAt!!) > now && it.startsAt!! < end }.sortedBy { it.startsAt }
+    )
     val byDay = LinkedHashMap<Long, MutableList<Row>>()
     for (m in ahead) byDay.getOrPut(maxOf(today, dayStart(m.startsAt!!))) { ArrayList() }.add(m)
-    return byDay.map { (d, rows) -> MeetingGroup(if (d == today) "Today" else if (d == dayEnd(now)) "Tomorrow" else weekdayDate(d), rows) }
+    return byDay.map { (d, rows) ->
+        MeetingGroup(
+            if (d == today) "Today" else if (d == dayEnd(now)) "Tomorrow" else weekdayDate(d),
+            rows
+        )
+    }
 }
 
 enum class MState { Upcoming, Live, Waiting, Done, Missing, Manual }
@@ -156,13 +177,20 @@ fun unmadeActions(notes: String, titles: List<String>, strip: (String) -> String
 class ActionCount(val total: Int, val done: Int, val review: Int, val unassigned: Int, val dismissed: Int)
 
 fun actionCount(items: List<Row>, m: Row): ActionCount {
-    var total = 0; var done = 0; var review = 0; var unassigned = 0; var dismissed = 0
+    var total = 0
+    var done = 0
+    var review = 0
+    var unassigned = 0
+    var dismissed = 0
     for (r in actionsOf(items, m)) {
         val st = r.status
         if (!r.str("assignee").isNullOrEmpty() && (st == "open" || st == "done")) continue
         when (st) {
             "open" -> total++
-            "done" -> { total++; done++ }
+            "done" -> {
+                total++
+                done++
+            }
             "suggested" -> review++
             "unassigned" -> unassigned++
             "dismissed" -> dismissed++
@@ -174,16 +202,33 @@ fun actionCount(items: List<Row>, m: Row): ActionCount {
 val MEETING_CHIPS = listOf("Mine", "With actions", "Not recorded", "Series")
 
 private const val MONTH = "(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\\.?"
-private val SERIES_NOISE = Regex("\\([^)]*\\d[^)]*\\)|\\d{4}-\\d{2}-\\d{2}|\\b$MONTH\\s*\\d{1,2}\\b|\\b\\d{1,2}\\s*$MONTH|#\\s*\\d+|\\b\\d+\\b")
+private val SERIES_NOISE = Regex(
+    "\\([^)]*\\d[^)]*\\)|\\d{4}-\\d{2}-\\d{2}|\\b$MONTH\\s*\\d{1,2}\\b|\\b\\d{1,2}\\s*$MONTH|#\\s*\\d+|\\b\\d+\\b"
+)
 fun seriesTitle(t: String?) = (t ?: "").lowercase().replace(SERIES_NOISE, " ").replace(Regex("\\s+"), " ").trim()
 
 private fun words(s: String): List<String> {
     val t = s.trim()
-    return (if ('@' in t) t.substring(0, t.indexOf('@')).replace(Regex("[._+-]+"), " ") else t).split(Regex("\\s+")).filter { it.isNotEmpty() }
+    return (
+        if ('@' in t) {
+            t.substring(
+                0,
+                t.indexOf('@')
+            ).replace(Regex("[._+-]+"), " ")
+        } else {
+            t
+        }
+        ).split(Regex("\\s+")).filter { it.isNotEmpty() }
 }
 
 // A person's name, or "First Last" derived from an email like first.last@host.
-fun displayName(s: String) = if ('@' in s) words(s).joinToString(" ") { it[0].uppercase() + it.drop(1).lowercase() }.ifEmpty { s.trim() } else s.trim()
+fun displayName(s: String) = if ('@' in s) {
+    words(
+        s
+    ).joinToString(" ") { it[0].uppercase() + it.drop(1).lowercase() }.ifEmpty { s.trim() }
+} else {
+    s.trim()
+}
 
 // An action row's meta: when it is due (open or suggested only), the assignee's first name, then `extra`.
 fun actionMeta(r: Row, now: Long, vararg extra: String?) = listOfNotNull(
@@ -202,11 +247,21 @@ fun sharesGuests(people: List<String>, other: List<String>): Boolean {
 // Keys (profile:id) of meetings in a recurring series of two or more.
 fun inSeries(meetings: List<Row>): Set<String> {
     val out = HashSet<String>()
-    val buckets = liveRows(meetings).filter { it.startsAt != null && seriesTitle(it.title).isNotEmpty() }.groupBy { it.profile + "\n" + seriesTitle(it.title) }
+    val buckets = liveRows(
+        meetings
+    ).filter {
+        it.startsAt != null && seriesTitle(it.title).isNotEmpty()
+    }.groupBy { it.profile + "\n" + seriesTitle(it.title) }
     for (group in buckets.values) {
         if (group.size < 2) continue
         val guests = group.map { peopleOf(it) }
-        group.forEachIndexed { i, m -> if (group.indices.any { j -> j != i && sharesGuests(guests[i], guests[j]) }) out.add(m.key) }
+        group.forEachIndexed { i, m ->
+            if (group.indices.any { j -> j != i && sharesGuests(guests[i], guests[j]) }) {
+                out.add(
+                    m.key
+                )
+            }
+        }
     }
     return out
 }
@@ -227,7 +282,12 @@ fun filterMeetings(meetings: List<Row>, items: List<Row>, chips: Set<String>, no
 }
 
 // web searchMeetings in meetings.ts: the shared ranking, then the meetings whose transcript the hub found (said holds profile:id).
-fun searchMeetings(meetings: List<Row>, query: String, said: Set<String> = emptySet(), now: Long = System.currentTimeMillis()): List<Row> {
+fun searchMeetings(
+    meetings: List<Row>,
+    query: String,
+    said: Set<String> = emptySet(),
+    now: Long = System.currentTimeMillis()
+): List<Row> {
     if (query.isBlank()) return meetings
     val q = parseQuery(query)
     val found = rankMeetings(meetings, q.words, now, q.people)
@@ -242,18 +302,33 @@ fun meetingRowMeta(m: Row, now: Long, noDay: Boolean, profile: String?, said: St
 
 // The plain query words a Meetings page search bolds, and the query a transcript hit row opens at (web meetingRowSearch).
 fun meetingSearchWords(query: String): String = parseQuery(query).words.joinToString(" ")
-fun meetingRowOpenAt(said: String?, query: String): String? = meetingSearchWords(query).takeIf { said != null && it.isNotEmpty() }
+fun meetingRowOpenAt(said: String?, query: String): String? = meetingSearchWords(
+    query
+).takeIf { said != null && it.isNotEmpty() }
 
-fun saidByKey(hits: List<TranscriptHit>): Map<String, String> = hits.associate { "${it.profile}:${it.id}" to it.snippet }
+fun saidByKey(hits: List<TranscriptHit>): Map<String, String> = hits.associate {
+    "${it.profile}:${it.id}" to it.snippet
+}
 
 // The page's meta line: weekday and time span, room, number of people and recorded minutes.
 fun pageMeta(m: Row): String {
     val n = peopleOf(m).size
     val start = m.startsAt
-    val time = if (start != null) "${weekdayShort(start)} ${clock(start)}${m.endsAt?.let { "-${clock(it)}" } ?: ""}" else ""
+    val time = if (start != null) {
+        "${weekdayShort(
+            start
+        )} ${clock(start)}${m.endsAt?.let { "-${clock(it)}" } ?: ""}"
+    } else {
+        ""
+    }
     val rec = m.long("recorded_ms")?.takeIf { it > 0 }?.let { "Recorded ${Math.round(it / 60000.0)} min" }
     if (isEvent(m)) return time
-    return listOfNotNull(time.ifEmpty { null }, m.str("room")?.takeIf { it.isNotEmpty() }, if (n > 0) plural(n, "person", "people") else null, rec).joinToString(" · ")
+    return listOfNotNull(
+        time.ifEmpty { null },
+        m.str("room")?.takeIf { it.isNotEmpty() },
+        if (n > 0) plural(n, "person", "people") else null,
+        rec
+    ).joinToString(" · ")
 }
 
 fun stateLine(m: Row, now: Long): String? = when (meetingState(m, now)) {
@@ -267,7 +342,19 @@ fun stateLine(m: Row, now: Long): String? = when (meetingState(m, now)) {
 class Decision(val meeting: Row, val text: String, val at: Long)
 
 fun decisionLog(meetings: List<Row>): List<Decision> =
-    liveRows(meetings).flatMap { m -> jsonList(m.str("decisions")).map { it.trim() }.filter { it.isNotEmpty() }.map { Decision(m, it, m.startsAt ?: m.updatedAt) } }.sortedByDescending { it.at }
+    liveRows(
+        meetings
+    ).flatMap { m ->
+        jsonList(
+            m.str("decisions")
+        ).map { it.trim() }.filter { it.isNotEmpty() }.map {
+            Decision(
+                m,
+                it,
+                m.startsAt ?: m.updatedAt
+            )
+        }
+    }.sortedByDescending { it.at }
 
 // Mirrors decisionsWith and decisionsMarkdown of web; shared/fixtures/decisions-markdown.json holds the cases.
 fun decisionsWith(log: List<Decision>, person: String) =
@@ -279,7 +366,13 @@ fun decisionsMarkdown(rows: List<Decision>) = rows.groupBy { it.meeting }.entrie
 } + "\n"
 
 fun nameOf(meetings: List<Row>, person: String): String =
-    if ('@' in person) liveRows(meetings).flatMap { peopleOf(it) }.firstOrNull { '@' !in it && sameName(it, person) } ?: displayName(person) else person.trim()
+    if ('@' in person) {
+        liveRows(meetings).flatMap {
+            peopleOf(it)
+        }.firstOrNull { '@' !in it && sameName(it, person) } ?: displayName(person)
+    } else {
+        person.trim()
+    }
 
 // Meetings the person attended, newest first.
 fun meetingsWith(meetings: List<Row>, person: String) =
@@ -291,7 +384,9 @@ fun personEmail(name: String, mine: List<Row>): String? =
 
 // Open tasks that mention the person.
 fun personTasks(items: List<Row>, name: String) =
-    items.filter { !it.deleted && it.status == "open" && matchesWords(listOf(name.lowercase()), it.title, it.text, it.people) }
+    items.filter {
+        !it.deleted && it.status == "open" && matchesWords(listOf(name.lowercase()), it.title, it.text, it.people)
+    }
 
 // Everyone in the decision log, once each, sorted case-blind.
 fun decisionPeople(log: List<Decision>) =
@@ -316,7 +411,10 @@ fun pastPage(groups: List<MeetingGroup>, folded: Boolean, shown: Int): PastPage 
 class Commitment(val meeting: Row, val what: String)
 
 fun commitmentsOf(meetings: List<Row>, person: String) =
-    meetingsWith(meetings, person).flatMap { m -> othersOf(m).filter { sameName(it.who, person) }.map { Commitment(m, it.what) } }
+    meetingsWith(
+        meetings,
+        person
+    ).flatMap { m -> othersOf(m).filter { sameName(it.who, person) }.map { Commitment(m, it.what) } }
 
 const val MAX_PEOPLE = 8
 
@@ -331,7 +429,15 @@ fun priorWith(meeting: Row, meetings: List<Row>, items: List<Row>): List<Prior> 
         .filter { m ->
             val at = m.startsAt
             at != null && at < start && m.profile == meeting.profile && m.id != meeting.id &&
-                ((!title.isNullOrEmpty() && m.title?.trim()?.lowercase() == title) || (peopleOf(m).size <= MAX_PEOPLE && peopleOf(m).any { p -> people.any { sameName(p, it) } }))
+                (
+                    (!title.isNullOrEmpty() && m.title?.trim()?.lowercase() == title) || (
+                        peopleOf(m).size <= MAX_PEOPLE && peopleOf(m).any { p ->
+                            people.any {
+                                sameName(p, it)
+                            }
+                        }
+                        )
+                    )
         }
         .sortedByDescending { it.startsAt }.take(2)
         .map { m -> Prior(m, jsonList(m.str("decisions")), actionsOf(items, m).filter { it.status == "open" }) }
@@ -339,14 +445,27 @@ fun priorWith(meeting: Row, meetings: List<Row>, items: List<Row>): List<Prior> 
 
 class Brief(val tasks: List<Pair<String, List<Row>>>, val claims: List<Row>)
 
-
 // Open tasks that mention each attendee and up to three current claims that name an attendee or match the title.
 fun briefFor(meeting: Row, items: List<Row>, facts: List<Row>): Brief {
     val people = peopleOf(meeting)
-    val open = items.filter { !it.deleted && it.status == "open" && it.source != "calendar" && !(it.meetingId == meeting.id && it.profile == meeting.profile) }
-    val tasks = people.map { p -> p to open.filter { matchesWords(listOf(p.lowercase()), it.title, it.text, it.people) } }.filter { it.second.isNotEmpty() }
+    val open = items.filter {
+        !it.deleted && it.status == "open" && it.source != "calendar" && !(it.meetingId == meeting.id && it.profile == meeting.profile)
+    }
+    val tasks = people.map { p ->
+        p to open.filter {
+            matchesWords(listOf(p.lowercase()), it.title, it.text, it.people)
+        }
+    }.filter { it.second.isNotEmpty() }
     val hits = (people.map { queryWords(it) } + listOf(queryWords(meeting.title ?: ""))).filter { it.isNotEmpty() }
-    val claims = liveRows(facts).filter { it.str("superseded_by").isNullOrEmpty() && hits.any { w -> matchesWords(w, it.str("text")) } }.sortedByDescending { factTime(it) }.take(3)
+    val claims = liveRows(
+        facts
+    ).filter {
+        it.str("superseded_by").isNullOrEmpty() && hits.any { w -> matchesWords(w, it.str("text")) }
+    }.sortedByDescending {
+        factTime(
+            it
+        )
+    }.take(3)
     return Brief(tasks, claims)
 }
 
@@ -354,12 +473,26 @@ fun briefFor(meeting: Row, items: List<Row>, facts: List<Row>): Brief {
 fun claimsMentioning(facts: List<Row>, person: String): List<Row> {
     val name = person.trim().lowercase()
     if (name.isEmpty()) return emptyList()
-    return liveRows(facts).filter { it.str("superseded_by").isNullOrEmpty() && it.str("text")?.lowercase()?.contains(name) == true }.sortedByDescending { factTime(it) }
+    return liveRows(
+        facts
+    ).filter {
+        it.str("superseded_by").isNullOrEmpty() && it.str("text")?.lowercase()?.contains(name) == true
+    }.sortedByDescending {
+        factTime(
+            it
+        )
+    }
 }
 
 // A meeting made on the phone to write notes in; the web's Take notes.
 fun newNotes(profile: String, now: Long, id: String = java.util.UUID.randomUUID().toString()): Row {
-    val blank = Row("meetings", id, profile, updatedAt = now, f = SYNCED_FIELDS.getValue("meetings").associateWith { kotlinx.serialization.json.JsonNull })
+    val blank = Row(
+        "meetings",
+        id,
+        profile,
+        updatedAt = now,
+        f = SYNCED_FIELDS.getValue("meetings").associateWith { kotlinx.serialization.json.JsonNull }
+    )
     return edited(blank, mapOf("title" to "Notes", "starts_at" to now, "notes" to ""), now)
 }
 
@@ -373,11 +506,30 @@ fun isSolo(m: Row) = m.id.startsWith("cal:") && m.str("people") == "[]"
 
 private val CALL_HOSTS = listOf("meet.google.com", "zoom.us", "teams.microsoft.com", "teams.live.com", "whereby.com")
 
-fun isEvent(m: Row) = isSolo(m) && linksOf(m).none { l -> runCatching { java.net.URI(l.url).host?.lowercase() }.getOrNull().orEmpty().let { h -> CALL_HOSTS.any { h == it || h.endsWith(".$it") } } }
+fun isEvent(m: Row) = isSolo(m) && linksOf(m).none { l ->
+    runCatching {
+        java.net.URI(l.url).host?.lowercase()
+    }.getOrNull().orEmpty().let { h -> CALL_HOSTS.any { h == it || h.endsWith(".$it") } }
+}
 
 fun peopleOf(m: Row): List<String> {
     val s = m.str("people") ?: return emptyList()
-    val list = if (s.startsWith("[")) runCatching { (protocolJson.parseToJsonElement(s) as JsonArray).mapNotNull { (it as? JsonPrimitive)?.contentOrNull } }.getOrDefault(emptyList()) else s.split(",")
+    val list = if (s.startsWith(
+            "["
+        )
+    ) {
+        runCatching {
+            (
+                protocolJson.parseToJsonElement(
+                    s
+                ) as JsonArray
+                ).mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
+        }.getOrDefault(
+            emptyList()
+        )
+    } else {
+        s.split(",")
+    }
     return list.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
 }
 
@@ -399,7 +551,16 @@ fun meetingMarkdown(m: Row, actions: List<Row>): String {
 }
 
 // Mirrors personMarkdown of web/src/codex/data/meetings/meetingMarkdown.ts; shared/fixtures/person-copy.json holds the texts.
-fun personMarkdown(name: String, commitments: List<Commitment>, questions: List<Question>, tasks: List<Row>, points: List<Row>, pins: List<Row>, meetings: List<Row>, claims: List<Row>): String {
+fun personMarkdown(
+    name: String,
+    commitments: List<Commitment>,
+    questions: List<Question>,
+    tasks: List<Row>,
+    points: List<Row>,
+    pins: List<Row>,
+    meetings: List<Row>,
+    claims: List<Row>
+): String {
     val sections = listOf(
         "Commitments" to commitments.map { "${it.what} (${meetingTitle(it.meeting)})" },
         "Open questions" to questions.map { it.text },
@@ -410,7 +571,11 @@ fun personMarkdown(name: String, commitments: List<Commitment>, questions: List<
         "In the wiki" to claims.map { it.text ?: "" },
     )
     val out = mutableListOf("# $name")
-    for ((head, lines) in sections) if (lines.isNotEmpty()) out.add("## $head\n\n${lines.joinToString("\n") { "- $it" }}")
+    for ((head, lines) in sections) if (lines.isNotEmpty()) {
+        out.add(
+            "## $head\n\n${lines.joinToString("\n") { "- $it" }}"
+        )
+    }
     return out.joinToString("\n\n") + "\n"
 }
 
@@ -428,7 +593,10 @@ fun taskMenu(status: String, late: Boolean): List<String> {
     return buildList {
         add("open")
         if (live && late) add("moveToday")
-        if (live) { add("snooze"); add("tomorrow") }
+        if (live) {
+            add("snooze")
+            add("tomorrow")
+        }
         if (status == "done") add("notDone")
         if (status == "dismissed") add("restore")
         add("move")
@@ -437,7 +605,10 @@ fun taskMenu(status: String, late: Boolean): List<String> {
 }
 
 // The name after "Is this yours? ·" on a meeting's group (shared/chat/actionMenu.ts, checked by shared/fixtures/group-title.json).
-fun meetingGroupTitle(title: String?, people: String?) = title?.trim()?.ifEmpty { null } ?: people?.trim()?.ifEmpty { null } ?: UNTITLED
+fun meetingGroupTitle(
+    title: String?,
+    people: String?
+) = title?.trim()?.ifEmpty { null } ?: people?.trim()?.ifEmpty { null } ?: UNTITLED
 
 class ActionGroup(val key: String, val rows: List<Row>)
 
@@ -454,11 +625,17 @@ fun actionGroups(rows: List<Row>): List<ActionGroup> {
 fun followUpText(m: Row, actions: List<Row>): String {
     val people = peopleOf(m).map(::firstName)
     val decisions = jsonList(m.str("decisions"))
-    val who = othersOf(m).map { "- ${firstName(it.who)}: ${it.what}" } + actions.filter { it.status == "open" }.map { "- I will ${shownTitle(it)}" }
-    val out = mutableListOf("Hi ${if (people.isNotEmpty()) people.joinToString(", ") else "all"},", "Thanks for the time on ${m.title?.trim()?.ifEmpty { null } ?: "our meeting"}.")
+    val who = othersOf(m).map {
+        "- ${firstName(it.who)}: ${it.what}"
+    } + actions.filter { it.status == "open" }.map { "- I will ${shownTitle(it)}" }
+    val out = mutableListOf(
+        "Hi ${if (people.isNotEmpty()) people.joinToString(", ") else "all"},",
+        "Thanks for the time on ${m.title?.trim()?.ifEmpty { null } ?: "our meeting"}."
+    )
     if (decisions.isNotEmpty()) out.add("What we decided:\n${decisions.joinToString("\n") { "- $it" }}")
     if (who.isNotEmpty()) out.add("Who does what:\n${who.joinToString("\n")}")
-    out.add("Let me know if I missed anything."); out.add("Best,")
+    out.add("Let me know if I missed anything.")
+    out.add("Best,")
     return out.joinToString("\n\n") + "\n"
 }
 
@@ -474,7 +651,9 @@ fun draftFor(a: Row, m: Row): String {
 
 // Mirrors linearIssue of web/src/codex/data/meetings/meetingMarkdown.ts; shared/fixtures/linear-issue.json holds the URLs.
 fun linearIssue(a: Row, m: Row): String =
-    "https://linear.app/new?title=${enc(shownTitle(a))}&description=${enc(draftFor(a, m).split("\n").drop(1).joinToString("\n"))}"
+    "https://linear.app/new?title=${enc(
+        shownTitle(a)
+    )}&description=${enc(draftFor(a, m).split("\n").drop(1).joinToString("\n"))}"
 
 // Mirrors agendaMarkdown of web/src/codex/data/meetings/meetingMarkdown.ts; shared/fixtures/agenda.json holds the texts.
 fun agendaMarkdown(m: Row, points: List<Row>, actions: List<String>, questions: List<String>): String {
@@ -482,8 +661,18 @@ fun agendaMarkdown(m: Row, points: List<Row>, actions: List<String>, questions: 
     val people = peopleOf(m)
     val out = mutableListOf("# Agenda: ${meetingTitle(m)}${if (date != null) " ($date)" else ""}")
     if (people.isNotEmpty()) out.add("Attendees: ${people.joinToString(", ")}")
-    listOf("To raise" to points.map { "${firstName(it.people ?: "")}: ${shownTitle(it)}" }, "Open actions" to actions, "Open questions" to questions)
-        .forEach { (head, lines) -> if (lines.isNotEmpty()) out.add("## $head\n\n${lines.joinToString("\n") { "- [ ] $it" }}") }
+    listOf(
+        "To raise" to points.map { "${firstName(it.people ?: "")}: ${shownTitle(it)}" },
+        "Open actions" to actions,
+        "Open questions" to questions
+    )
+        .forEach { (head, lines) ->
+            if (lines.isNotEmpty()) {
+                out.add(
+                    "## $head\n\n${lines.joinToString("\n") { "- [ ] $it" }}"
+                )
+            }
+        }
     return out.joinToString("\n\n") + "\n"
 }
 
@@ -492,7 +681,8 @@ class Others(val who: String, val what: String)
 fun othersOf(m: Row): List<Others> = runCatching {
     (protocolJson.parseToJsonElement(m.str("others") ?: "[]") as JsonArray).mapNotNull {
         val o = it as? JsonObject ?: return@mapNotNull null
-        val who = (o["who"] as? JsonPrimitive)?.contentOrNull; val what = (o["what"] as? JsonPrimitive)?.contentOrNull
+        val who = (o["who"] as? JsonPrimitive)?.contentOrNull
+        val what = (o["what"] as? JsonPrimitive)?.contentOrNull
         if (who != null && what != null) Others(who, what) else null
     }
 }.getOrDefault(emptyList())
@@ -519,16 +709,50 @@ fun joinMinutes(m: Row, now: Long): Long? {
 
 fun meetingMeta(m: Row, now: Long, noDay: Boolean = false): String {
     val n = peopleOf(m).size
-    val day = if (!noDay && (m.startsAt!! >= dayEnd(now) || m.startsAt!! < dayStart(now))) "${DateTimeFormatter.ofPattern("EEE, d MMM", Locale.ENGLISH).format(Instant.ofEpochMilli(m.startsAt!!).atZone(codexZone))}, " else ""
+    val day = if (!noDay && (m.startsAt!! >= dayEnd(now) || m.startsAt!! < dayStart(now))) {
+        "${DateTimeFormatter.ofPattern(
+            "EEE, d MMM",
+            Locale.ENGLISH
+        ).format(Instant.ofEpochMilli(m.startsAt!!).atZone(codexZone))}, "
+    } else {
+        ""
+    }
     val time = "$day${clock(m.startsAt!!)}${m.endsAt?.let { " - ${clock(it)}" } ?: ""}"
-    return listOfNotNull(time, m.str("room")?.takeIf { it.isNotEmpty() }, if (n > 0) plural(n, "person", "people") else null).joinToString(" · ")
+    return listOfNotNull(
+        time,
+        m.str("room")?.takeIf { it.isNotEmpty() },
+        if (n > 0) plural(n, "person", "people") else null
+    ).joinToString(" · ")
 }
 
 // web/src/codex/data/tasks/review.ts: what waits on a person, from open tasks that name them and from sent mail with no reply.
-@Serializable class Unanswered(val thread: String = "", val url: String = "", val to: String = "", val subject: String = "", @SerialName("sent_at") val sentAt: Long = 0)
-fun unanswered(briefs: List<Row>): List<Unanswered> = briefs.filter { !it.deleted && it.str("kind") == "waiting" }.flatMap { b ->
-    val list = try { protocolJson.decodeFromString(ListSerializer(Unanswered.serializer()), b.str("text") ?: "[]") } catch (e: Exception) { emptyList() }
-    list.filter { it.to.isNotBlank() && it.subject.isNotBlank() }.map { Unanswered(it.thread, it.url, it.to.trim(), it.subject.trim(), it.sentAt) }
+@Serializable class Unanswered(
+    val thread: String = "",
+    val url: String = "",
+    val to: String = "",
+    val subject: String = "",
+    @SerialName(
+        "sent_at"
+    ) val sentAt: Long = 0
+)
+fun unanswered(
+    briefs: List<Row>
+): List<Unanswered> = briefs.filter { !it.deleted && it.str("kind") == "waiting" }.flatMap { b ->
+    val list = try {
+        protocolJson.decodeFromString(
+            ListSerializer(Unanswered.serializer()),
+            b.str("text") ?: "[]"
+        )
+    } catch (e: Exception) { emptyList() }
+    list.filter { it.to.isNotBlank() && it.subject.isNotBlank() }.map {
+        Unanswered(
+            it.thread,
+            it.url,
+            it.to.trim(),
+            it.subject.trim(),
+            it.sentAt
+        )
+    }
 }
 class WaitingRow(val key: String, val title: String, val days: Int, val late: Boolean, val url: String? = null)
 class Waiting(val name: String, val rows: List<WaitingRow>)
@@ -549,7 +773,9 @@ private val WAITING_WORD = Regex("\\bwaiting\\b", RegexOption.IGNORE_CASE)
 
 private fun waitingOn(r: Row): String? {
     val title = shownTitle(r)
-    WAITING_NAME.find(title)?.let { m -> return (m.groupValues[1].ifEmpty { m.groupValues[2] }).trim().ifEmpty { null } }
+    WAITING_NAME.find(
+        title
+    )?.let { m -> return (m.groupValues[1].ifEmpty { m.groupValues[2] }).trim().ifEmpty { null } }
     val first = r.people?.substringBefore(",")?.trim()
     return if (!first.isNullOrEmpty() && WAITING_WORD.containsMatchIn("$title ${r.text ?: ""}")) first else null
 }
@@ -558,7 +784,9 @@ private fun daysSince(t: Long, now: Long) = maxOf(0L, (now - t) / DAY_MS).toInt(
 
 fun waitingByPerson(items: List<Row>, briefs: List<Row>, profile: String?, now: Long): List<Waiting> {
     val groups = LinkedHashMap<String, Pair<String, MutableList<WaitingRow>>>()
-    fun add(name: String, row: WaitingRow) = groups.getOrPut(name.lowercase()) { name to mutableListOf() }.second.add(row)
+    fun add(name: String, row: WaitingRow) = groups.getOrPut(
+        name.lowercase()
+    ) { name to mutableListOf() }.second.add(row)
     for (r in items) {
         if (r.deleted || r.source == "calendar" || r.status != "open" || !matchesProfile(profile, r)) continue
         val name = waitingOn(r) ?: continue
@@ -569,21 +797,45 @@ fun waitingByPerson(items: List<Row>, briefs: List<Row>, profile: String?, now: 
     }
     for (b in briefs) {
         if (b.deleted || b.str("kind") != "waiting" || !matchesProfile(profile, b)) continue
-        for (w in unanswered(listOf(b))) add(w.to, WaitingRow("mail:${w.thread}", w.subject, daysSince(w.sentAt, now), isLate(w.sentAt, now), w.url.ifEmpty { null }))
+        for (w in unanswered(
+            listOf(b)
+        )) add(
+            w.to,
+            WaitingRow(
+                "mail:${w.thread}",
+                w.subject,
+                daysSince(w.sentAt, now),
+                isLate(w.sentAt, now),
+                w.url.ifEmpty { null }
+            )
+        )
     }
-    return groups.values.map { (name, rows) -> Waiting(name, rows.sortedWith(compareByDescending<WaitingRow> { it.late }.thenByDescending { it.days })) }.sortedWith(compareByDescending<Waiting> { it.rows[0].late }.thenByDescending { it.rows[0].days }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.name })
+    return groups.values.map { (name, rows) ->
+        Waiting(
+            name,
+            rows.sortedWith(compareByDescending<WaitingRow> { it.late }.thenByDescending { it.days })
+        )
+    }.sortedWith(
+        compareByDescending<Waiting> { it.rows[0].late }.thenByDescending { it.rows[0].days }.thenBy(
+            String.CASE_INSENSITIVE_ORDER
+        ) { it.name }
+    )
 }
 
 // web/src/codex/data/tasks/review.ts personInbox: the person a Slack or Gmail item names ("Ada · DM" or "Ada"), which of these items are asks to me.
 private fun personOf(people: String?) = (people ?: "").substringBefore(" · ").replace(Regex("<[^>]*>"), "").trim()
-private fun isAsk(r: Row) = !r.deleted && (r.source == "slack" || r.source == "gmail") && (r.status == "open" || r.status == "suggested")
+private fun isAsk(
+    r: Row
+) = !r.deleted && (r.source == "slack" || r.source == "gmail") && (r.status == "open" || r.status == "suggested")
 
 class PersonInbox(val dm: Row?, val asks: List<Row>, val promises: List<Row>, val mail: List<Unanswered>)
 
 fun personInbox(name: String, items: List<Row>, chats: List<Row>, mail: List<Unanswered>): PersonInbox {
     val theirs = items.filter { isAsk(it) && sameName(personOf(it.people), name) }
     return PersonInbox(
-        liveRows(chats).firstOrNull { it.str("kind") == "dm" && !it.str("summary").isNullOrEmpty() && sameName(it.str("name") ?: "", name) },
+        liveRows(
+            chats
+        ).firstOrNull { it.str("kind") == "dm" && !it.str("summary").isNullOrEmpty() && sameName(it.str("name") ?: "", name) },
         theirs.filter { !isSaid(it) },
         theirs.filter { isSaid(it) },
         mail.filter { sameName(personOf(it.to), name) },
@@ -610,12 +862,20 @@ fun markSegments(text: String, words: List<String>): List<Segment> {
     if (words.isEmpty()) return listOf(Segment(text, false))
     val lower = text.lowercase()
     val ranges = words.flatMap { w ->
-        generateSequence(lower.indexOf(w).takeIf { it >= 0 }) { lower.indexOf(w, it + 1).takeIf { i -> i >= 0 } }.map { it to it + w.length }.toList()
+        generateSequence(
+            lower.indexOf(w).takeIf { it >= 0 }
+        ) { lower.indexOf(w, it + 1).takeIf { i -> i >= 0 } }.map { it to it + w.length }.toList()
     }.sortedBy { it.first }
     val merged = ArrayList<Pair<Int, Int>>()
     for ((s, e) in ranges) {
         val last = merged.lastOrNull()
-        if (last != null && s <= last.second) merged[merged.lastIndex] = last.first to maxOf(last.second, e) else merged.add(s to e)
+        if (last != null && s <= last.second) {
+            merged[merged.lastIndex] = last.first to maxOf(last.second, e)
+        } else {
+            merged.add(
+                s to e
+            )
+        }
     }
     val out = ArrayList<Segment>()
     var at = 0
@@ -640,4 +900,6 @@ fun matchLabel(count: Int) = when {
 fun stepMatch(cur: Int, dir: Int, count: Int) = if (cur < 0 && dir < 0) count - 1 else (cur + dir + count) % count
 
 fun nudgeText(g: Waiting): String =
-    "Hi ${g.name.substringBefore(" ")}, a quick nudge on ${g.rows.joinToString("; ") { it.title }}. Any update when you have a moment? Thanks!"
+    "Hi ${g.name.substringBefore(
+        " "
+    )}, a quick nudge on ${g.rows.joinToString("; ") { it.title }}. Any update when you have a moment? Thanks!"

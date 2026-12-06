@@ -18,8 +18,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import no.pradhan.agentview.nativeapp.ui.Divider
-import no.pradhan.agentview.nativeapp.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -37,23 +35,24 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.ImeAction
 import no.pradhan.agentview.nativeapp.app.Hub
-import no.pradhan.agentview.nativeapp.net.LiveSocket
-import no.pradhan.agentview.nativeapp.net.enc
 import no.pradhan.agentview.nativeapp.app.newTerminal
-import no.pradhan.agentview.nativeapp.app.read
 import no.pradhan.agentview.nativeapp.app.terminals
 import no.pradhan.agentview.nativeapp.app.write
+import no.pradhan.agentview.nativeapp.net.LiveSocket
+import no.pradhan.agentview.nativeapp.net.enc
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.Chip
+import no.pradhan.agentview.nativeapp.ui.Divider
 import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.Mono
+import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.TextField
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.select
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
+import no.pradhan.agentview.nativeapp.ui.select
 
 // Terminal (web/src/workspace/terminal/Terminal.tsx): the chat's shells as a read view of their output, with a line input and the phone keys.
 @Composable
@@ -64,20 +63,49 @@ fun TerminalScreen(hub: Hub, onBack: () -> Unit) {
     val tabs = load.data ?: emptyList()
     var active by rememberSaveable(chat) { mutableStateOf("") }
     val want by hub.termId.collectAsState()
-    LaunchedEffect(want) { want?.let { w -> active = w; hub.termId.value = null; if (tabs.none { it.id == w }) reload() } }
+    LaunchedEffect(want) {
+        want?.let { w ->
+            active = w
+            hub.termId.value = null
+            if (tabs.none { it.id == w }) reload()
+        }
+    }
     val id = tabs.firstOrNull { it.id == active }?.id ?: tabs.lastOrNull()?.id
 
     Column(Modifier.fillMaxSize()) {
         WorkspaceHeader(hub, "Terminal", onBack) { IconBtn("refresh", "Refresh", reload) }
-        if (tabs.size > 1) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = Tokens.listPad, vertical = Tokens.sp4), horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-            tabs.forEach { t -> Chip(t.name.ifEmpty { "Terminal" }, { active = t.id }, on = t.id == id) }
+        if (tabs.size > 1) {
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(
+                    rememberScrollState()
+                ).padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
+                horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
+            ) {
+                tabs.forEach { t -> Chip(t.name.ifEmpty { "Terminal" }, { active = t.id }, on = t.id == id) }
+            }
         }
         when {
             load.data == null && load.error.isNotEmpty() -> ErrorHint(load.error)
             load.data == null -> Hint("Loading…")
-            id == null -> EmptyState("No terminal open", "A terminal runs a shell in the chat's folder", icon = "terminal", small = false, action = if (hub.readOnly) null else ({
-                Button("New terminal", { hub.newTerminal("Terminal unavailable") { if (it) reload() } }, variant = ButtonVariant.Filled)
-            }))
+            id == null -> EmptyState(
+                "No terminal open",
+                "A terminal runs a shell in the chat's folder",
+                icon = "terminal",
+                small = false,
+                action = if (hub.readOnly) {
+                    null
+                } else {
+                    (
+                        {
+                            Button(
+                                "New terminal",
+                                { hub.newTerminal("Terminal unavailable") { if (it) reload() } },
+                                variant = ButtonVariant.Filled
+                            )
+                        }
+                        )
+                }
+            )
             else -> TermView(hub, id, onGone = reload)
         }
     }
@@ -94,14 +122,34 @@ private fun TermView(hub: Hub, id: String, onGone: () -> Unit) {
         val main = Handler(Looper.getMainLooper())
         // Output batches are written as they come, and the lines are rebuilt at most once a frame.
         var queued = false
-        val redraw = Choreographer.FrameCallback { queued = false; version++ }
-        LiveSocket(hub.client, "${wsOrigin(origin)}/ws?term=${enc(id)}",
-            onText = { t -> main.post { follow[0] = !list.canScrollForward; screen.write(t); if (!queued) { queued = true; Choreographer.getInstance().postFrameCallback(redraw) } } },
-            onOpen = { screen.reset(); version++ },
+        val redraw = Choreographer.FrameCallback {
+            queued = false
+            version++
+        }
+        LiveSocket(
+            hub.client,
+            "${wsOrigin(origin)}/ws?term=${enc(id)}",
+            onText = { t ->
+                main.post {
+                    follow[0] = !list.canScrollForward
+                    screen.write(t)
+                    if (!queued) {
+                        queued = true
+                        Choreographer.getInstance().postFrameCallback(redraw)
+                    }
+                }
+            },
+            onOpen = {
+                screen.reset()
+                version++
+            },
             onGone = onGone,
         )
     }
-    DisposableEffect(socket) { socket.open(); onDispose { socket.close() } }
+    DisposableEffect(socket) {
+        socket.open()
+        onDispose { socket.close() }
+    }
     val lines = remember(version) { screen.lines() }
     LaunchedEffect(lines.size, version) { if (follow[0] && lines.isNotEmpty()) list.scrollToItem(lines.lastIndex) }
     var input by rememberSaveable(id) { mutableStateOf("") }
@@ -111,20 +159,48 @@ private fun TermView(hub: Hub, id: String, onGone: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f).fillMaxWidth().background(av.surface)) {
             LazyColumn(Modifier.fillMaxSize().padding(horizontal = Tokens.sp4), state = list) {
-                itemsIndexed(lines, key = { i, _ -> i }, contentType = { _, _ -> "line" }) { _, l -> Text(termText(l), Modifier.horizontalScroll(scroll), style = TermMono, color = av.fg, softWrap = false) }
+                itemsIndexed(
+                    lines,
+                    key = { i, _ -> i },
+                    contentType = { _, _ -> "line" }
+                ) { _, l ->
+                    Text(
+                        termText(l),
+                        Modifier.horizontalScroll(scroll),
+                        style = TermMono,
+                        color = av.fg,
+                        softWrap = false
+                    )
+                }
             }
         }
         Divider(color = av.border, thickness = Tokens.hairline)
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = Tokens.listPad, vertical = Tokens.sp4), horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(
+                rememberScrollState()
+            ).padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
+            horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
+        ) {
             TERM_KEYS.forEach { (label, seq) -> Chip(label, { send(seq) }) }
         }
         Row(Modifier.fillMaxWidth().padding(start = Tokens.listPad, end = Tokens.sp2, bottom = Tokens.sp4)) {
             TextField(
-                input, { input = it }, Modifier.weight(1f), placeholder = "Type a command", singleLine = true, style = TermMono,
+                input,
+                { input = it },
+                Modifier.weight(1f),
+                placeholder = "Type a command",
+                singleLine = true,
+                style = TermMono,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send, autoCorrectEnabled = false),
-                keyboardActions = KeyboardActions(onSend = { send(input + "\r"); input = "" }),
+                keyboardActions = KeyboardActions(onSend = {
+                    send(input + "\r")
+                    input = ""
+                }),
             )
-            IconBtn("send", "Send", { send(input + "\r"); input = "" })
+            IconBtn("send", "Send", {
+                send(input + "\r")
+                input = ""
+            })
         }
     }
 }
@@ -133,8 +209,16 @@ private fun TermView(hub: Hub, id: String, onGone: () -> Unit) {
 private fun termColor(c: Int): Color {
     val p = av
     return when (c) {
-        0 -> p.fgFaint; 1, 9 -> p.hueRed; 2, 10 -> p.hueGreen; 3, 11 -> p.hueAmber; 4, 12 -> p.hueBlue
-        5, 13 -> p.hueMagenta; 6, 14 -> p.hueSky; 8 -> p.fgFaint; 15 -> p.fgStrong; else -> p.fg
+        0 -> p.fgFaint
+        1, 9 -> p.hueRed
+        2, 10 -> p.hueGreen
+        3, 11 -> p.hueAmber
+        4, 12 -> p.hueBlue
+        5, 13 -> p.hueMagenta
+        6, 14 -> p.hueSky
+        8 -> p.fgFaint
+        15 -> p.fgStrong
+        else -> p.fg
     }
 }
 

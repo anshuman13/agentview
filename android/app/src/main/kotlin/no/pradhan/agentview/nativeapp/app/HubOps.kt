@@ -1,46 +1,47 @@
 package no.pradhan.agentview.nativeapp.app
 
-import no.pradhan.agentview.nativeapp.net.enc
-import no.pradhan.agentview.nativeapp.net.protocolJson
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
+import no.pradhan.agentview.nativeapp.net.ConnectorGroup
+import no.pradhan.agentview.nativeapp.net.enc
 import no.pradhan.agentview.nativeapp.ops.DeployJob
 import no.pradhan.agentview.nativeapp.ops.DeployStatus
-import no.pradhan.agentview.nativeapp.workspace.DevServer
-import no.pradhan.agentview.nativeapp.workspace.Finding
-import no.pradhan.agentview.nativeapp.workspace.parseDevServers
 import no.pradhan.agentview.nativeapp.ops.McpServer
-import no.pradhan.agentview.nativeapp.workspace.ReviewFindings
+import no.pradhan.agentview.nativeapp.ops.PrCheck
+import no.pradhan.agentview.nativeapp.ops.PullFix
+import no.pradhan.agentview.nativeapp.ops.PullRequest
+import no.pradhan.agentview.nativeapp.ops.PullRequestDetail
+import no.pradhan.agentview.nativeapp.ops.UsageReport
+import no.pradhan.agentview.nativeapp.ops.connectorToggleBody
+import no.pradhan.agentview.nativeapp.ops.connectorToggled
 import no.pradhan.agentview.nativeapp.ops.deployBody
-import no.pradhan.agentview.nativeapp.workspace.dismissBody
+import no.pradhan.agentview.nativeapp.ops.fixBody
 import no.pradhan.agentview.nativeapp.ops.mcpAuthUrl
 import no.pradhan.agentview.nativeapp.ops.mcpGroupBody
 import no.pradhan.agentview.nativeapp.ops.mcpStatusCmd
 import no.pradhan.agentview.nativeapp.ops.openConnectorsBody
 import no.pradhan.agentview.nativeapp.ops.parseConnectorGroups
-import no.pradhan.agentview.nativeapp.ops.connectorToggleBody
-import no.pradhan.agentview.nativeapp.ops.connectorToggled
-import no.pradhan.agentview.nativeapp.net.ConnectorGroup
 import no.pradhan.agentview.nativeapp.ops.parseDeploy
 import no.pradhan.agentview.nativeapp.ops.parseDeployJob
-import no.pradhan.agentview.nativeapp.workspace.parseFindings
 import no.pradhan.agentview.nativeapp.ops.parseMcp
-import no.pradhan.agentview.nativeapp.ops.rollbackBody
-import no.pradhan.agentview.nativeapp.ops.PullRequest
-import no.pradhan.agentview.nativeapp.ops.PullRequestDetail
-import no.pradhan.agentview.nativeapp.ops.PrCheck
-import no.pradhan.agentview.nativeapp.ops.PullFix
-import no.pradhan.agentview.nativeapp.ops.fixBody
 import no.pradhan.agentview.nativeapp.ops.parsePullDetail
 import no.pradhan.agentview.nativeapp.ops.parsePullFix
 import no.pradhan.agentview.nativeapp.ops.parsePulls
-import no.pradhan.agentview.nativeapp.ops.UsageReport
 import no.pradhan.agentview.nativeapp.ops.parseUsage
+import no.pradhan.agentview.nativeapp.ops.rollbackBody
+import no.pradhan.agentview.nativeapp.workspace.DevServer
+import no.pradhan.agentview.nativeapp.workspace.Finding
+import no.pradhan.agentview.nativeapp.workspace.ReviewFindings
+import no.pradhan.agentview.nativeapp.workspace.dismissBody
+import no.pradhan.agentview.nativeapp.workspace.parseDevServers
+import no.pradhan.agentview.nativeapp.workspace.parseFindings
 
 suspend fun Hub.deployJob(id: String): DeployJob = parseDeployJob(read("/api/deploy/job/$id"))
 
-suspend fun Hub.deployStatus(app: String): DeployStatus = parseDeploy(read("/api/deploy/status" + if (app.isNotEmpty()) "?app=${enc(app)}" else ""))
+suspend fun Hub.deployStatus(app: String): DeployStatus = parseDeploy(
+    read("/api/deploy/status" + if (app.isNotEmpty()) "?app=${enc(app)}" else "")
+)
 
 fun Hub.runDeploy(app: String, env: String, ref: String, done: (DeployJob?) -> Unit) =
     write("/api/deploy/run", deployBody(app, env, ref), "Could not start the deploy", ::parseDeployJob, done)
@@ -50,7 +51,9 @@ fun Hub.rollbackDeploy(app: String, env: String, sha: String, done: (DeployJob?)
 
 suspend fun Hub.devServers(): List<DevServer> = parseDevServers(read("/api/dev-servers"))
 
-suspend fun Hub.reviewFindings(target: String): ReviewFindings? = parseFindings(read("/api/findings?target=${enc(target)}"))
+suspend fun Hub.reviewFindings(target: String): ReviewFindings? = parseFindings(
+    read("/api/findings?target=${enc(target)}")
+)
 
 fun Hub.dismissFinding(target: String, f: Finding, done: (ReviewFindings?) -> Unit) =
     write("/api/findings/dismiss", dismissBody(target, f), "Could not dismiss the finding", ::parseFindings, done)
@@ -69,8 +72,12 @@ suspend fun Hub.pulls(fresh: Boolean): List<PullRequest> {
     val c = pullCache
     val now = System.currentTimeMillis()
     val hit = c.list?.takeIf { !fresh && c.cwd == cwd && (it.isActive || now - c.at < PULLS_TTL) }
-    val list = hit ?: viewModelScope.async { runCatching { parsePulls(read("/api/gh/prs" + if (fresh) "?fresh=1" else "")) } }.also {
-        c.cwd = cwd; c.at = now; c.list = it
+    val list = hit ?: viewModelScope.async {
+        runCatching { parsePulls(read("/api/gh/prs" + if (fresh) "?fresh=1" else "")) }
+    }.also {
+        c.cwd = cwd
+        c.at = now
+        c.list = it
     }
     return list.await().onFailure { if (c.list === list) c.list = null }.getOrThrow()
 }
@@ -86,16 +93,25 @@ fun Hub.fixPull(number: Int, check: PrCheck, done: (PullFix?) -> Unit) =
 suspend fun Hub.usage(days: Int = 30): UsageReport = parseUsage(read("/api/usage?days=$days"))
 
 // The chat's provider's connector groups: claude.ai connectors per Claude account, or Codex's ChatGPT apps.
-suspend fun Hub.mcpConnectors(refresh: Boolean): List<ConnectorGroup> = parseConnectorGroups(read("/api/mcp/connectors" + if (refresh) "?refresh=1" else ""))
+suspend fun Hub.mcpConnectors(refresh: Boolean): List<ConnectorGroup> = parseConnectorGroups(
+    read("/api/mcp/connectors" + if (refresh) "?refresh=1" else "")
+)
 
 // Turns a provider app on or off; `done` gets whether the provider took it.
 fun Hub.setMcpConnector(id: String, enabled: Boolean, done: (Boolean) -> Unit) =
-    write("/api/mcp/connectors", connectorToggleBody(id, enabled), "Could not change the connector", ::connectorToggled) {
+    write(
+        "/api/mcp/connectors",
+        connectorToggleBody(id, enabled),
+        "Could not change the connector",
+        ::connectorToggled
+    ) {
         if (it == false) notice.value = "This connector cannot be turned on or off here"
         done(it == true)
     }
 
-suspend fun Hub.mcpProbe(refresh: Boolean): List<McpServer> = parseMcp(read("/api/mcp/probe" + if (refresh) "?refresh=1" else ""))
+suspend fun Hub.mcpProbe(refresh: Boolean): List<McpServer> = parseMcp(
+    read("/api/mcp/probe" + if (refresh) "?refresh=1" else "")
+)
 
 // web McpLogin.tsx: both open the login page in a browser on the Mac, where the accounts are signed in.
 fun Hub.openConnectors(account: String?, done: (Boolean) -> Unit) =

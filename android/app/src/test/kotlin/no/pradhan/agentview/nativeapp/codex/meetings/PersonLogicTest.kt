@@ -13,9 +13,14 @@ import org.junit.Test
 
 class PersonLogicTest {
     private fun meeting(id: String, people: String, decisions: String? = null) =
-        Row("meetings", id, WORK, f = SYNCED_FIELDS.getValue("meetings").associateWith { JsonNull as JsonElement } +
-            ("title" to JsonPrimitive(id)) + ("starts_at" to JsonPrimitive(1000L)) + ("people" to JsonPrimitive(people)) +
-            ("decisions" to (decisions?.let { JsonPrimitive(it) } ?: JsonNull)))
+        Row(
+            "meetings",
+            id,
+            WORK,
+            f = SYNCED_FIELDS.getValue("meetings").associateWith { JsonNull as JsonElement } +
+                ("title" to JsonPrimitive(id)) + ("starts_at" to JsonPrimitive(1000L)) + ("people" to JsonPrimitive(people)) +
+                ("decisions" to (decisions?.let { JsonPrimitive(it) } ?: JsonNull))
+        )
 
     @Test fun personEmailUsesTheNameOrAMatchingAddress() {
         val mine = listOf(meeting("a", "[\"Kim Lee\",\"kim.lee@x.no\",\"bo@x.no\"]"))
@@ -35,14 +40,20 @@ class PersonLogicTest {
     }
 
     @Test fun decisionPeopleAreUniqueAndSorted() {
-        val log = decisionLog(listOf(meeting("a", "[\"bo\",\"Ann\"]", "[\"x\"]"), meeting("b", "[\"BO\",\"cy\"]", "[\"y\"]")))
+        val log =
+            decisionLog(listOf(meeting("a", "[\"bo\",\"Ann\"]", "[\"x\"]"), meeting("b", "[\"BO\",\"cy\"]", "[\"y\"]")))
         assertEquals(3, decisionPeople(log).size)
         assertEquals(listOf("ann", "bo", "cy"), decisionPeople(log).map { it.lowercase() })
     }
 
     @Test fun pastPageFoldsToTodayAndCutsToShown() {
         val r = { id: String -> meeting(id, "[]") }
-        val groups = listOf(MeetingGroup("Today", listOf(r("t1"), r("t2"))), MeetingGroup("Mon", listOf(r("m1"), r("m2"), r("m3"))), MeetingGroup("Sun", listOf(r("s1"))))
+        val groups =
+            listOf(
+                MeetingGroup("Today", listOf(r("t1"), r("t2"))),
+                MeetingGroup("Mon", listOf(r("m1"), r("m2"), r("m3"))),
+                MeetingGroup("Sun", listOf(r("s1")))
+            )
         val folded = pastPage(groups, folded = true, shown = 50)
         assertEquals(listOf("Today"), folded.groups.map { it.label })
         assertEquals(4, folded.older)

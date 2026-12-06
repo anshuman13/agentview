@@ -2,11 +2,9 @@ package no.pradhan.agentview.nativeapp.ui
 
 import android.util.LruCache
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,6 +30,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -77,16 +77,31 @@ fun inlineText(inlines: List<Inline>): AnnotatedString {
     val link = TextLinkStyles(SpanStyle(color = c.link))
     val open = LocalOpenFile.current
     return remember(inlines, c, open) {
-        fun fileLink(target: String, isLink: Boolean = false) = open?.let { o -> filePath(target, isLink)?.let { f -> LinkAnnotation.Clickable(target, link) { o(f.path, f.line) } } }
+        fun fileLink(target: String, isLink: Boolean = false) = open?.let { o ->
+            filePath(
+                target,
+                isLink
+            )?.let { f ->
+                LinkAnnotation.Clickable(target, link) {
+                    o(f.path, f.line)
+                }
+            }
+        }
         buildAnnotatedString {
             fun walk(list: List<Inline>) {
                 for (i in list) when (i) {
                     is Inline.Text -> append(i.text)
-                    is Inline.Code -> fileLink(i.text)?.let { withLink(it) { withStyle(code) { append(i.text) } } } ?: withStyle(code) { append(i.text) }
+                    is Inline.Code -> fileLink(i.text)?.let {
+                        withLink(it) { withStyle(code) { append(i.text) } }
+                    } ?: withStyle(code) { append(i.text) }
                     is Inline.Strong -> withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { walk(i.children) }
                     is Inline.Emph -> withStyle(SpanStyle(fontStyle = FontStyle.Italic)) { walk(i.children) }
-                    is Inline.Strike -> withStyle(SpanStyle(textDecoration = TextDecoration.LineThrough)) { walk(i.children) }
-                    is Inline.Link -> withLink(fileLink(decodedTarget(i.url), true) ?: LinkAnnotation.Url(i.url, link)) { walk(i.children) }
+                    is Inline.Strike -> withStyle(
+                        SpanStyle(textDecoration = TextDecoration.LineThrough)
+                    ) { walk(i.children) }
+                    is Inline.Link -> withLink(
+                        fileLink(decodedTarget(i.url), true) ?: LinkAnnotation.Url(i.url, link)
+                    ) { walk(i.children) }
                     Inline.Break -> append('\n')
                 }
             }
@@ -101,7 +116,13 @@ private val parsed = LruCache<String, List<MdBlock>>(64)
 // Parses off the main thread. While `streaming` the text is re-parsed at most every MARKDOWN_STREAM_MS; a finished message is parsed once.
 // `fresh` marks a message that arrived while its chat was showing: all its blocks count as new, so its opening words fade.
 @Composable
-fun Markdown(text: String, modifier: Modifier = Modifier, streaming: Boolean = false, reading: Boolean = false, fresh: Boolean = false) {
+fun Markdown(
+    text: String,
+    modifier: Modifier = Modifier,
+    streaming: Boolean = false,
+    reading: Boolean = false,
+    fresh: Boolean = false
+) {
     val latest by rememberUpdatedState(text to streaming)
     val blocks by produceState(parsed.get(text)) {
         var last = 0L
@@ -113,19 +134,33 @@ fun Markdown(text: String, modifier: Modifier = Modifier, streaming: Boolean = f
         }
     }
     val fade = streaming && !motionOff()
-    blocks?.let { CompositionLocalProvider(LocalStreamFade provides fade, LocalFreshBlock provides fresh) { MdBlocks(it, modifier, reading) } }
+    blocks?.let {
+        CompositionLocalProvider(LocalStreamFade provides fade, LocalFreshBlock provides fresh) {
+            MdBlocks(it, modifier, reading)
+        }
+    }
 }
 
 @Composable
-private fun MdBlocks(blocks: List<MdBlock>, modifier: Modifier = Modifier, reading: Boolean = false, muted: Boolean = false) {
+private fun MdBlocks(
+    blocks: List<MdBlock>,
+    modifier: Modifier = Modifier,
+    reading: Boolean = false,
+    muted: Boolean = false
+) {
     val parentFresh = LocalFreshBlock.current
     val seen = remember { blocks.size }
     Column(modifier) {
         blocks.forEachIndexed { i, b ->
             // Like web margins: a heading keeps a wider gap above it and a narrow one below.
-            val top = when { i == 0 -> 0.dp; b is MdBlock.Heading -> Tokens.mdHeadGap; blocks[i - 1] is MdBlock.Heading -> Tokens.sp3; else -> Tokens.mdGap }
+            val top = when { i == 0 -> 0.dp
+                b is MdBlock.Heading -> Tokens.mdHeadGap
+                blocks[i - 1] is MdBlock.Heading -> Tokens.sp3
+                else -> Tokens.mdGap }
             Box(Modifier.padding(top = top)) {
-                CompositionLocalProvider(LocalFreshBlock provides (parentFresh || i >= seen)) { MdBlockView(b, reading, muted) }
+                CompositionLocalProvider(
+                    LocalFreshBlock provides (parentFresh || i >= seen)
+                ) { MdBlockView(b, reading, muted) }
             }
         }
     }
@@ -138,12 +173,32 @@ private fun MdBlockView(b: MdBlock, reading: Boolean, muted: Boolean) {
         is MdBlock.Para -> Text(fadedText(inlineText(b.inlines), body.color), style = body)
         is MdBlock.Heading -> Text(
             fadedText(inlineText(b.inlines), body.color),
-            style = if (reading) body.copy(fontWeight = FontWeight.Bold, fontSize = if (b.level <= 1) body.fontSize * 1.25f else body.fontSize)
-                else (if (b.level <= 1) Type.headline.copy(fontSize = Tokens.fsXl) else Type.headline).copy(color = body.color),
+            style = if (reading) {
+                body.copy(
+                    fontWeight = FontWeight.Bold,
+                    fontSize = if (b.level <= 1) body.fontSize * 1.25f else body.fontSize
+                )
+            } else {
+                (
+                    if (b.level <= 1) {
+                        Type.headline.copy(
+                            fontSize = Tokens.fsXl
+                        )
+                    } else {
+                        Type.headline
+                    }
+                    ).copy(color = body.color)
+            },
         )
         is MdBlock.Code -> {
             val card = LocalDiagramCard.current
-            if (card != null && b.closed && b.lang.equals("mermaid", ignoreCase = true)) card(b.text) else CodeBlock(b.text, b.lang)
+            if (card != null && b.closed && b.lang.equals("mermaid", ignoreCase = true)) {
+                card(
+                    b.text
+                )
+            } else {
+                CodeBlock(b.text, b.lang)
+            }
         }
         is MdBlock.Quote -> Row(Modifier.height(IntrinsicSize.Min)) {
             Box(Modifier.width(Tokens.bar).fillMaxHeight().background(av.borderStrong))
@@ -152,7 +207,12 @@ private fun MdBlockView(b: MdBlock, reading: Boolean, muted: Boolean) {
         is MdBlock.Items -> Column(verticalArrangement = Arrangement.spacedBy(Tokens.mdItemGap)) {
             b.items.forEachIndexed { n, item ->
                 Row {
-                    Text(if (b.ordered) "${b.start + n}." else "•", style = body, color = av.fgMuted, modifier = Modifier.width(Tokens.leadWidth).padding(start = Tokens.sp2))
+                    Text(
+                        if (b.ordered) "${b.start + n}." else "•",
+                        style = body,
+                        color = av.fgMuted,
+                        modifier = Modifier.width(Tokens.leadWidth).padding(start = Tokens.sp2)
+                    )
                     MdBlocks(item, Modifier.weight(1f), reading, muted)
                 }
             }
@@ -171,10 +231,16 @@ fun CodeBlock(text: String, lang: String = "", modifier: Modifier = Modifier, ru
     val shape = RoundedCornerShape(Tokens.radiusLg)
     val scroll = rememberScrollState()
     Column(modifier.fillMaxWidth().clip(shape).border(BorderStroke(Tokens.hairline, av.border), shape)) {
-        Row(Modifier.fillMaxWidth().padding(start = Tokens.sp6, end = Tokens.sp2), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.fillMaxWidth().padding(start = Tokens.sp6, end = Tokens.sp2),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Text(lang, style = Type.caption, color = av.fgMuted, modifier = Modifier.weight(1f))
             if (run != null) IconBtn("play", "Run in terminal", { run(text.trim()) })
-            IconBtn("copy", "Copy code", { clip.setText(AnnotatedString(text)); notice?.invoke("Code copied") })
+            IconBtn("copy", "Copy code", {
+                clip.setText(AnnotatedString(text))
+                notice?.invoke("Code copied")
+            })
         }
         Text(
             colors?.invoke(text, lang) ?: AnnotatedString(text),
@@ -192,11 +258,20 @@ private fun Modifier.edgeFade(state: ScrollState): Modifier =
         drawContent()
         val w = Tokens.sp12.toPx()
         if (state.value > 0) {
-            drawRect(Brush.horizontalGradient(listOf(Color.Transparent, Color.Black), endX = w), size = Size(w, size.height), blendMode = BlendMode.DstIn)
+            drawRect(
+                Brush.horizontalGradient(listOf(Color.Transparent, Color.Black), endX = w),
+                size = Size(w, size.height),
+                blendMode = BlendMode.DstIn
+            )
         }
         if (state.value < state.maxValue) {
             val x = size.width - w
-            drawRect(Brush.horizontalGradient(listOf(Color.Black, Color.Transparent), startX = x, endX = size.width), topLeft = Offset(x, 0f), size = Size(w, size.height), blendMode = BlendMode.DstIn)
+            drawRect(
+                Brush.horizontalGradient(listOf(Color.Black, Color.Transparent), startX = x, endX = size.width),
+                topLeft = Offset(x, 0f),
+                size = Size(w, size.height),
+                blendMode = BlendMode.DstIn
+            )
         }
     }
 
@@ -212,11 +287,17 @@ private fun TableView(t: MdBlock.Table) {
                         inlineText(row.getOrElse(c) { emptyList() }),
                         style = Type.subheadline.copy(color = av.fg),
                         fontWeight = if (r == 0 && t.header.isNotEmpty()) FontWeight.SemiBold else null,
-                        modifier = Modifier.width(Tokens.tableCell).padding(top = Tokens.sp4, bottom = Tokens.sp4, end = Tokens.sp6),
+                        modifier = Modifier.width(
+                            Tokens.tableCell
+                        ).padding(top = Tokens.sp4, bottom = Tokens.sp4, end = Tokens.sp6),
                     )
                 }
             }
-            HorizontalDivider(Modifier.width(Tokens.tableCell * cols), color = if (r == 0 && t.header.isNotEmpty()) av.borderStrong else av.border, thickness = Tokens.hairline)
+            HorizontalDivider(
+                Modifier.width(Tokens.tableCell * cols),
+                color = if (r == 0 && t.header.isNotEmpty()) av.borderStrong else av.border,
+                thickness = Tokens.hairline
+            )
         }
     }
 }

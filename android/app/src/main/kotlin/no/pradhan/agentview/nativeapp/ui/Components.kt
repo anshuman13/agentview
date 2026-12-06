@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -61,29 +60,69 @@ import androidx.compose.ui.unit.sp
 // Code font size from Settings > Appearance, in web px (11 to 16, default 13, which is 14 sp here).
 val CODE_FONT_SIZES = listOf(11, 12, 13, 14, 15, 16)
 var codeFontSize by mutableIntStateOf(13)
-val Mono: TextStyle get() = TextStyle(fontFamily = MonoFont, fontSize = (codeFontSize + 1).sp, lineHeight = (codeFontSize + 7).sp)
+val Mono: TextStyle get() = TextStyle(
+    fontFamily = MonoFont,
+    fontSize = (codeFontSize + 1).sp,
+    lineHeight = (codeFontSize + 7).sp
+)
 
 // Page header with an optional back or Lists button: 64dp, a one-line title ending in an ellipsis, optional muted text right after it and an optional muted subtitle.
 @Composable
-fun PageHeader(title: String, onBack: (() -> Unit)? = null, subtitle: (@Composable () -> Unit)? = null, greeting: Boolean = false, serif: Boolean = false, onMenu: (() -> Unit)? = null, trailing: String? = null, icon: String? = null, hue: Color? = null, actions: @Composable RowScope.() -> Unit = {}) {
+fun PageHeader(
+    title: String,
+    onBack: (() -> Unit)? = null,
+    subtitle: (@Composable () -> Unit)? = null,
+    greeting: Boolean = false,
+    serif: Boolean = false,
+    onMenu: (() -> Unit)? = null,
+    trailing: String? = null,
+    icon: String? = null,
+    hue: Color? = null,
+    actions: @Composable RowScope.() -> Unit = {
+    }
+) {
     Row(
-        Modifier.fillMaxWidth().height(Tokens.tabbarH).padding(start = if (onBack == null && onMenu == null) Tokens.listPad else Tokens.sp2, end = Tokens.sp2),
+        Modifier.fillMaxWidth().height(
+            Tokens.tabbarH
+        ).padding(start = if (onBack == null && onMenu == null) Tokens.listPad else Tokens.sp2, end = Tokens.sp2),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Tokens.sp2),
     ) {
-        if (onBack != null) IconBtn("arrow-left", "Back", onBack, tint = av.fg)
-        else if (onMenu != null) IconBtn("menu", "Lists", onMenu, tint = av.fg)
+        if (onBack != null) {
+            IconBtn("arrow-left", "Back", onBack, tint = av.fg)
+        } else if (onMenu != null) IconBtn("menu", "Lists", onMenu, tint = av.fg)
         // Area pages (web CodexHead .codex-tile): the page icon on a wash of the area hue.
         val tile = icon != null && hue != null
-        if (icon != null && hue != null) Box(Modifier.size(32.dp).clip(RoundedCornerShape(Tokens.radius)).background(hue.tinted()), contentAlignment = Alignment.Center) { AvIcon(icon, null, Tokens.iconLg, tint = hue) }
+        if (icon != null && hue != null) {
+            Box(
+                Modifier.size(32.dp).clip(RoundedCornerShape(Tokens.radius)).background(hue.tinted()),
+                contentAlignment = Alignment.Center
+            ) {
+                AvIcon(icon, null, Tokens.iconLg, tint = hue)
+            }
+        }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
+            ) {
                 // A greeting reads as the Claude apps' home: serif type after the accent spark.
                 if (greeting && !tile) AvIcon("sparkle", null, tint = av.accent)
-                Text(title, style = if (greeting || serif) SerifTitle else Type.title, color = av.fg, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                Text(
+                    title,
+                    style = if (greeting || serif) SerifTitle else Type.title,
+                    color = av.fg,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
                 if (trailing != null) Text(trailing, style = Type.subheadline, color = av.fgMuted, maxLines = 1)
             }
-            if (subtitle != null) CompositionLocalProvider(LocalContentColor provides av.fgMuted) { ProvideTextStyle(Type.subheadline, subtitle) }
+            if (subtitle != null) {
+                CompositionLocalProvider(LocalContentColor provides av.fgMuted) {
+                    ProvideTextStyle(Type.subheadline, subtitle)
+                }
+            }
         }
         actions()
     }
@@ -91,15 +130,48 @@ fun PageHeader(title: String, onBack: (() -> Unit)? = null, subtitle: (@Composab
 
 // Section header (web Section): muted label, a quiet count badge, a chevron when it folds, actions at the end.
 @Composable
-fun SectionHeader(label: String, count: String? = null, open: Boolean? = null, onToggle: (() -> Unit)? = null, color: Color = av.fgMuted, serif: Boolean = false, action: (@Composable RowScope.() -> Unit)? = null) {
-    Row(Modifier.fillMaxWidth().padding(top = Tokens.sp3, end = Tokens.listPad), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
+fun SectionHeader(
+    label: String,
+    count: String? = null,
+    open: Boolean? = null,
+    onToggle: (() -> Unit)? = null,
+    color: Color = av.fgMuted,
+    serif: Boolean = false,
+    action: (@Composable RowScope.() -> Unit)? = null
+) {
+    Row(
+        Modifier.fillMaxWidth().padding(top = Tokens.sp3, end = Tokens.listPad),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
+    ) {
         Row(
-            Modifier.weight(1f).heightIn(min = Tokens.touchMd).then(if (onToggle != null) Modifier.clickable(onClick = onToggle) else Modifier).padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
+            Modifier.weight(
+                1f
+            ).heightIn(
+                min = Tokens.touchMd
+            ).then(
+                if (onToggle != null) Modifier.clickable(onClick = onToggle) else Modifier
+            ).padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
         ) {
-            if (onToggle != null) AvIcon("chevron-right", null, Tokens.icon, Modifier.rotate(if (open == true) 90f else 0f), tint = color)
-            Text(label, style = if (serif) SerifHeading else Type.callout, color = if (serif) av.fg else color, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            if (onToggle != null) {
+                AvIcon(
+                    "chevron-right",
+                    null,
+                    Tokens.icon,
+                    Modifier.rotate(if (open == true) 90f else 0f),
+                    tint = color
+                )
+            }
+            Text(
+                label,
+                style = if (serif) SerifHeading else Type.callout,
+                color = if (serif) av.fg else color,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false)
+            )
             if (count != null) Badge(count, BadgeTone.Quiet)
         }
         if (action != null) CompositionLocalProvider(LocalContentColor provides av.fgMuted) { action() }
@@ -113,8 +185,21 @@ val LocalCardGroups = staticCompositionLocalOf { false }
 @Composable
 fun Group(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     val shape = RoundedCornerShape(Tokens.radiusLg)
-    val card = if (LocalCardGroups.current) Modifier.background(av.surface).border(Tokens.hairline, av.border, shape) else Modifier.background(av.groupCard)
-    Column(modifier.padding(start = Tokens.listPad, end = Tokens.listPad, bottom = Tokens.sp8).fillMaxWidth().clip(shape).then(card), content = content)
+    val card = if (LocalCardGroups.current) {
+        Modifier.background(
+            av.surface
+        ).border(Tokens.hairline, av.border, shape)
+    } else {
+        Modifier.background(av.groupCard)
+    }
+    Column(
+        modifier.padding(
+            start = Tokens.listPad,
+            end = Tokens.listPad,
+            bottom = Tokens.sp8
+        ).fillMaxWidth().clip(shape).then(card),
+        content = content
+    )
 }
 
 // One lazy item's part of a Group card: the top corners on the first, the bottom corners and gap on the last.
@@ -122,7 +207,11 @@ fun Group(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> 
 fun Modifier.groupSlice(first: Boolean, last: Boolean): Modifier {
     val top = if (first) Tokens.radiusLg else 0.dp
     val bottom = if (last) Tokens.radiusLg else 0.dp
-    return padding(start = Tokens.listPad, end = Tokens.listPad, bottom = if (last) Tokens.sp8 else 0.dp).fillMaxWidth().clip(RoundedCornerShape(top, top, bottom, bottom)).background(av.groupCard)
+    return padding(
+        start = Tokens.listPad,
+        end = Tokens.listPad,
+        bottom = if (last) Tokens.sp8 else 0.dp
+    ).fillMaxWidth().clip(RoundedCornerShape(top, top, bottom, bottom)).background(av.groupCard)
 }
 
 // Group for long lists: one lazy item per row, the card corners drawn on the first and last.
@@ -136,20 +225,49 @@ fun <T> LazyListScope.lazyGroup(rows: List<T>, key: (T) -> Any, lead: Boolean = 
 }
 
 @Composable
-fun Hairline(lead: Boolean = false) = HorizontalDivider(Modifier.padding(start = Tokens.listPad + if (lead) Tokens.leadWidth + Tokens.sp8 else 0.dp), color = av.border, thickness = Tokens.hairline)
+fun Hairline(lead: Boolean = false) = HorizontalDivider(
+    Modifier.padding(start = Tokens.listPad + if (lead) Tokens.leadWidth + Tokens.sp8 else 0.dp),
+    color = av.border,
+    thickness = Tokens.hairline
+)
 
 // A row of a pick-one list: a check marks the current choice.
 @Composable
 fun ChoiceRow(title: CharSequence, meta: CharSequence? = null, checked: Boolean, onClick: (() -> Unit)?) =
-    ListRow(title, meta, onClick = onClick, trailing = if (checked) { { AvIcon("check", "Selected", Tokens.icon, tint = av.accentText) } } else null)
+    ListRow(
+        title,
+        meta,
+        onClick = onClick,
+        trailing = if (checked) {
+            { AvIcon("check", "Selected", Tokens.icon, tint = av.accentText) }
+        } else {
+            null
+        }
+    )
 
 // The background behind a swiped row: the swipe colour with an icon and label on the side the swipe starts from. Without an icon it is the bare colour.
 @Composable
-fun SwipeLabel(background: Color, icon: String? = null, text: String = "", tint: Color = Color.Unspecified, start: Boolean = false) {
-    Box(Modifier.fillMaxSize().background(background).padding(horizontal = Tokens.sp8), contentAlignment = if (start) Alignment.CenterStart else Alignment.CenterEnd) {
-        if (icon != null) Row(verticalAlignment = Alignment.CenterVertically) {
-            if (start) { AvIcon(icon, null, Tokens.icon, tint = tint); Text("  $text", color = tint, style = Type.callout) }
-            else { Text("$text  ", color = tint, style = Type.callout); AvIcon(icon, null, Tokens.icon, tint = tint) }
+fun SwipeLabel(
+    background: Color,
+    icon: String? = null,
+    text: String = "",
+    tint: Color = Color.Unspecified,
+    start: Boolean = false
+) {
+    Box(
+        Modifier.fillMaxSize().background(background).padding(horizontal = Tokens.sp8),
+        contentAlignment = if (start) Alignment.CenterStart else Alignment.CenterEnd
+    ) {
+        if (icon != null) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (start) {
+                    AvIcon(icon, null, Tokens.icon, tint = tint)
+                    Text("  $text", color = tint, style = Type.callout)
+                } else {
+                    Text("$text  ", color = tint, style = Type.callout)
+                    AvIcon(icon, null, Tokens.icon, tint = tint)
+                }
+            }
         }
     }
 }
@@ -184,35 +302,90 @@ fun ListRow(
     val menuOpen = remember { mutableStateOf(false) }
     val longClick = onLongClick ?: menu?.let { { menuOpen.value = true } }
     val click = when {
-        toggle != null -> Modifier.toggleable(toggle.checked, enabled = toggle.enabled, role = Role.Switch, onValueChange = toggle.onChange)
-        onClick != null || longClick != null -> Modifier.combinedClickable(onClick = { onClick?.invoke() }, onLongClick = longClick)
+        toggle != null -> Modifier.toggleable(
+            toggle.checked,
+            enabled = toggle.enabled,
+            role = Role.Switch,
+            onValueChange = toggle.onChange
+        )
+        onClick != null || longClick != null -> Modifier.combinedClickable(onClick = {
+            onClick?.invoke()
+        }, onLongClick = longClick)
         else -> Modifier
     }
     val merge = if (onClick == null) Modifier.semantics(mergeDescendants = true) {} else Modifier
     Row(
-        modifier.fillMaxWidth().background(if (selected) av.selected else Color.Transparent).heightIn(min = if (compact) 44.dp else if (meta.isNullOrEmpty()) Tokens.rowOne else Tokens.rowTwo).then(click).then(merge)
-            .padding(start = Tokens.listPad, end = if (trailing != null || menu != null || toggle != null) Tokens.sp4 else Tokens.listPad, top = if (compact) Tokens.sp2 else Tokens.sp5, bottom = if (compact) Tokens.sp2 else Tokens.sp5),
+        modifier.fillMaxWidth().background(
+            if (selected) av.selected else Color.Transparent
+        ).heightIn(
+            min = if (compact) 44.dp else if (meta.isNullOrEmpty()) Tokens.rowOne else Tokens.rowTwo
+        ).then(click).then(merge)
+            .padding(
+                start = Tokens.listPad,
+                end = if (trailing != null || menu != null || toggle != null) Tokens.sp4 else Tokens.listPad,
+                top = if (compact) Tokens.sp2 else Tokens.sp5,
+                bottom = if (compact) Tokens.sp2 else Tokens.sp5
+            ),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Tokens.sp8),
     ) {
-        if (leading != null) Box(Modifier.widthIn(min = leadMin), contentAlignment = Alignment.Center) { CompositionLocalProvider(LocalContentColor provides av.fgMuted) { leading() } }
+        if (leading != null) {
+            Box(Modifier.widthIn(min = leadMin), contentAlignment = Alignment.Center) {
+                CompositionLocalProvider(LocalContentColor provides av.fgMuted) { leading() }
+            }
+        }
         Column(Modifier.weight(1f)) {
             val color = if (strike || muted) av.fgMuted else av.fg
             val deco = if (strike) TextDecoration.LineThrough else null
             WordClamp(title.toAnnotated(), Type.body, color, lines, deco)
-            if (!meta.isNullOrEmpty()) WordClamp(meta.toAnnotated(), Type.meta, if (selected) av.fgMutedSelected else av.metaFg, metaLines, null)
-            if (below != null) Row(Modifier.fillMaxWidth().padding(top = belowGap), horizontalArrangement = Arrangement.spacedBy(Tokens.sp4), verticalAlignment = Alignment.CenterVertically) {
-                CompositionLocalProvider(LocalContentColor provides av.fgMuted) { below() }
+            if (!meta.isNullOrEmpty()) {
+                WordClamp(
+                    meta.toAnnotated(),
+                    Type.meta,
+                    if (selected) av.fgMutedSelected else av.metaFg,
+                    metaLines,
+                    null
+                )
+            }
+            if (below != null) {
+                Row(
+                    Modifier.fillMaxWidth().padding(top = belowGap),
+                    horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    CompositionLocalProvider(LocalContentColor provides av.fgMuted) { below() }
+                }
             }
         }
-        if (stateSlot && state != null) Row(if (fitState) Modifier else Modifier.widthIn(min = Tokens.rowStateW), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-            CompositionLocalProvider(LocalContentColor provides av.fgMuted) { state?.invoke(this) }
+        if (stateSlot && state != null) {
+            Row(
+                if (fitState) Modifier else Modifier.widthIn(min = Tokens.rowStateW),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                CompositionLocalProvider(LocalContentColor provides av.fgMuted) { state?.invoke(this) }
+            }
         }
-        if (trailing != null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-            CompositionLocalProvider(LocalContentColor provides av.fgMuted) { trailing() }
+        if (trailing != null) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
+            ) {
+                CompositionLocalProvider(LocalContentColor provides av.fgMuted) { trailing() }
+            }
         }
-        if (toggle != null) Switch(toggle.checked, null, Modifier.padding(end = Tokens.sp4), enabled = toggle.enabled,
-            colors = SwitchDefaults.colors(disabledCheckedTrackColor = av.accent.copy(alpha = 0.38f), disabledCheckedThumbColor = av.onAccent))
+        if (toggle != null) {
+            Switch(
+                toggle.checked,
+                null,
+                Modifier.padding(end = Tokens.sp4),
+                enabled = toggle.enabled,
+                colors = SwitchDefaults.colors(
+                    disabledCheckedTrackColor = av.accent.copy(alpha = 0.38f),
+                    disabledCheckedThumbColor = av.onAccent
+                )
+            )
+        }
         if (menu != null) MoreButton(expanded = menuOpen, content = menu)
     }
 }
@@ -221,17 +394,40 @@ private fun CharSequence.toAnnotated() = this as? AnnotatedString ?: AnnotatedSt
 
 // Clamped text that ends at a word boundary with an ellipsis instead of cutting a word.
 @Composable
-fun WordClamp(text: AnnotatedString, style: TextStyle, color: Color, maxLines: Int, deco: TextDecoration? = null, modifier: Modifier = Modifier) {
+fun WordClamp(
+    text: AnnotatedString,
+    style: TextStyle,
+    color: Color,
+    maxLines: Int,
+    deco: TextDecoration? = null,
+    modifier: Modifier = Modifier
+) {
     var end by remember(text, maxLines) { mutableIntStateOf(text.length) }
     val width = remember(text, maxLines) { IntArray(1) }
-    val shown = if (end >= text.length) text else buildAnnotatedString { append(text.subSequence(0, end)); append("\u2026") }
+    val shown = if (end >= text.length) {
+        text
+    } else {
+        buildAnnotatedString {
+            append(text.subSequence(0, end))
+            append("\u2026")
+        }
+    }
     Text(shown, modifier, style = style, color = color, maxLines = maxLines, overflow = TextOverflow.Clip, textDecoration = deco, onTextLayout = { r ->
         val w = r.layoutInput.constraints.maxWidth
         val grew = w > width[0] && width[0] > 0
         width[0] = w
-        if (grew && end < text.length) { end = text.length; return@Text }
+        if (grew && end < text.length) {
+            end = text.length
+            return@Text
+        }
         if (r.hasVisualOverflow && end > 0) {
-            val e = if (end >= text.length) r.getLineEnd(minOf(maxLines, r.lineCount) - 1, visibleEnd = true) else text.text.lastIndexOf(' ', end - 1).let { if (it > 0) it else end - 1 }
+            val e = if (end >= text.length) {
+                r.getLineEnd(minOf(maxLines, r.lineCount) - 1, visibleEnd = true)
+            } else {
+                text.text.lastIndexOf(' ', end - 1).let {
+                    if (it > 0) it else end - 1
+                }
+            }
             end = text.text.substring(0, e.coerceIn(0, text.length)).trimEnd().length
         }
     })
@@ -244,7 +440,11 @@ fun RowLabel(text: String, color: Color = av.fgMuted) = Text(text, style = Type.
 // Loading state: a spinner above one muted line.
 @Composable
 fun Loading(text: String) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = Tokens.sp8, vertical = Tokens.sp24), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Tokens.sp6)) {
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = Tokens.sp8, vertical = Tokens.sp24),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Tokens.sp6)
+    ) {
         Spinner()
         Text(text, style = Type.subheadline, color = av.fgMuted, textAlign = TextAlign.Center)
     }
@@ -252,18 +452,62 @@ fun Loading(text: String) {
 
 // Empty state (web EmptyState): optional faint icon, one grey line, a fainter hint and at most one action.
 @Composable
-fun EmptyState(title: String, hint: String? = null, icon: String? = null, small: Boolean = true, hue: Color? = null, action: (@Composable () -> Unit)? = null) {
+fun EmptyState(
+    title: String,
+    hint: String? = null,
+    icon: String? = null,
+    small: Boolean = true,
+    hue: Color? = null,
+    action: (@Composable () -> Unit)? = null
+) {
     Column(
-        Modifier.fillMaxWidth().padding(start = Tokens.sp8, end = Tokens.sp8, top = if (small) Tokens.sp12 else Tokens.sp24 * 2, bottom = if (small) Tokens.sp12 else Tokens.sp24),
+        Modifier.fillMaxWidth().padding(
+            start = Tokens.sp8,
+            end = Tokens.sp8,
+            top = if (small) Tokens.sp12 else Tokens.sp24 * 2,
+            bottom = if (small) Tokens.sp12 else Tokens.sp24
+        ),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Tokens.sp2),
     ) {
-        if (icon != null && hue != null) Box(Modifier.padding(bottom = Tokens.sp2).size(if (small) 36.dp else 48.dp).clip(RoundedCornerShape(Tokens.radius)).background(hue.tinted()), contentAlignment = Alignment.Center) {
-            AvIcon(icon, null, if (small) Tokens.iconLg else Tokens.iconXl, tint = hue)
-        } else if (icon != null) AvIcon(icon, null, if (small) Tokens.iconLg else Tokens.iconXl, Modifier.padding(bottom = Tokens.sp2), av.fgFaint)
-        Text(title, Modifier.widthIn(max = Tokens.emptyHint), style = Type.body, color = av.fgMuted, textAlign = TextAlign.Center)
-        if (hint != null) Text(hint, Modifier.widthIn(max = Tokens.emptyHint), style = Type.subheadline, color = av.fgMuted, textAlign = TextAlign.Center)
-        if (action != null) { Spacer(Modifier.height(Tokens.sp4)); action() }
+        if (icon != null && hue != null) {
+            Box(
+                Modifier.padding(
+                    bottom = Tokens.sp2
+                ).size(if (small) 36.dp else 48.dp).clip(RoundedCornerShape(Tokens.radius)).background(hue.tinted()),
+                contentAlignment = Alignment.Center
+            ) {
+                AvIcon(icon, null, if (small) Tokens.iconLg else Tokens.iconXl, tint = hue)
+            }
+        } else if (icon != null) {
+            AvIcon(
+                icon,
+                null,
+                if (small) Tokens.iconLg else Tokens.iconXl,
+                Modifier.padding(bottom = Tokens.sp2),
+                av.fgFaint
+            )
+        }
+        Text(
+            title,
+            Modifier.widthIn(max = Tokens.emptyHint),
+            style = Type.body,
+            color = av.fgMuted,
+            textAlign = TextAlign.Center
+        )
+        if (hint != null) {
+            Text(
+                hint,
+                Modifier.widthIn(max = Tokens.emptyHint),
+                style = Type.subheadline,
+                color = av.fgMuted,
+                textAlign = TextAlign.Center
+            )
+        }
+        if (action != null) {
+            Spacer(Modifier.height(Tokens.sp4))
+            action()
+        }
     }
 }
 
@@ -271,11 +515,19 @@ fun EmptyState(title: String, hint: String? = null, icon: String? = null, small:
 @Composable
 fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     val shape = RoundedCornerShape(Tokens.radiusLg)
-    Column(modifier.fillMaxWidth().clip(shape).background(av.groupCard).border(BorderStroke(Tokens.hairline, av.border), shape).padding(Tokens.sp7), verticalArrangement = Arrangement.spacedBy(Tokens.sp6), content = content)
+    Column(
+        modifier.fillMaxWidth().clip(
+            shape
+        ).background(av.groupCard).border(BorderStroke(Tokens.hairline, av.border), shape).padding(Tokens.sp7),
+        verticalArrangement = Arrangement.spacedBy(Tokens.sp6),
+        content = content
+    )
 }
 
 // Inset well for code, output and diffs.
 fun Modifier.well(c: AvColors): Modifier {
     val shape = RoundedCornerShape(Tokens.radiusSm)
-    return fillMaxWidth().clip(shape).background(c.containerLowest).border(BorderStroke(Tokens.hairline, c.border), shape)
+    return fillMaxWidth().clip(
+        shape
+    ).background(c.containerLowest).border(BorderStroke(Tokens.hairline, c.border), shape)
 }

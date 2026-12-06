@@ -1,30 +1,27 @@
 package no.pradhan.agentview.nativeapp.workspace
 
-import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
-import no.pradhan.agentview.nativeapp.ui.groupSlice
-import no.pradhan.agentview.nativeapp.ui.DiffLine
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import no.pradhan.agentview.nativeapp.ui.SlotText
-import no.pradhan.agentview.nativeapp.ui.Text
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -36,20 +33,21 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import no.pradhan.agentview.nativeapp.app.Hub
+import no.pradhan.agentview.nativeapp.ui.DiffLine
+import no.pradhan.agentview.nativeapp.ui.Hairline
+import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.Mono
 import no.pradhan.agentview.nativeapp.ui.PageHeader
+import no.pradhan.agentview.nativeapp.ui.SlotText
+import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
+import no.pradhan.agentview.nativeapp.ui.groupSlice
 import no.pradhan.agentview.nativeapp.ui.select
-import no.pradhan.agentview.nativeapp.ui.Hairline
-import no.pradhan.agentview.nativeapp.ui.ListRow
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.rememberScrollState
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.Dispatchers
-import androidx.compose.runtime.produceState
 
 // The folder the workspace pages act on, from the chat on screen.
 @Composable
@@ -63,9 +61,18 @@ fun pageRepo(hub: Hub): String {
 }
 
 @Composable
-fun WorkspaceHeader(hub: Hub, title: String, onBack: (() -> Unit)?, sub: String? = null, actions: @Composable RowScope.() -> Unit = {}) {
+fun WorkspaceHeader(
+    hub: Hub,
+    title: String,
+    onBack: (() -> Unit)?,
+    sub: String? = null,
+    actions: @Composable RowScope.() -> Unit = {
+    }
+) {
     val folder = pageFolder(hub)
-    PageHeader(title, onBack, subtitle = { SlotText(sub ?: folder, maxLines = 1, overflow = TextOverflow.Ellipsis) }, actions = actions)
+    PageHeader(title, onBack, subtitle = {
+        SlotText(sub ?: folder, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }, actions = actions)
 }
 
 // A page body on the grouped background.
@@ -76,7 +83,12 @@ fun PageBody(content: @Composable () -> Unit) {
 
 @Composable
 fun Hint(text: String, color: Color = av.fgMuted) {
-    Text(text, Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad, vertical = Tokens.sp4), style = Type.subheadline, color = color)
+    Text(
+        text,
+        Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
+        style = Type.subheadline,
+        color = color
+    )
 }
 
 @Composable
@@ -100,12 +112,25 @@ fun Counts(add: Int, del: Int) {
 fun FileTag(name: String, dir: Boolean = false) {
     val c = av
     val color = when (if (dir) FileHue.Folder else fileHue(name)) {
-        FileHue.Blue -> c.hueBlue; FileHue.Yellow -> c.hueAmber; FileHue.Purple -> c.hueViolet; FileHue.Orange -> c.hueOrange
-        FileHue.Green -> c.hueGreen; FileHue.Red -> c.hueRed; FileHue.Pink -> c.hueMagenta; FileHue.Cyan -> c.hueTeal
-        FileHue.Gray -> c.hueBrown; FileHue.Folder -> c.hueAmber
+        FileHue.Blue -> c.hueBlue
+        FileHue.Yellow -> c.hueAmber
+        FileHue.Purple -> c.hueViolet
+        FileHue.Orange -> c.hueOrange
+        FileHue.Green -> c.hueGreen
+        FileHue.Red -> c.hueRed
+        FileHue.Pink -> c.hueMagenta
+        FileHue.Cyan -> c.hueTeal
+        FileHue.Gray -> c.hueBrown
+        FileHue.Folder -> c.hueAmber
     }
     Box(Modifier.width(Tokens.leadWidth * 2), contentAlignment = Alignment.CenterStart) {
-        Text(fileTag(name), style = Mono.copy(fontSize = Tokens.fsCaption), color = color, maxLines = 1, softWrap = false)
+        Text(
+            fileTag(name),
+            style = Mono.copy(fontSize = Tokens.fsCaption),
+            color = color,
+            maxLines = 1,
+            softWrap = false
+        )
     }
 }
 
@@ -125,7 +150,10 @@ fun synColor(s: Syn): Color = when (s) {
 // Each kind's colour; comments are italic, as on web (base.css).
 @Composable
 fun synStyles(): Map<Syn, SpanStyle> = Syn.entries.associateWith {
-    SpanStyle(color = synColor(it), fontStyle = if (it == Syn.Comment) androidx.compose.ui.text.font.FontStyle.Italic else null)
+    SpanStyle(
+        color = synColor(it),
+        fontStyle = if (it == Syn.Comment) androidx.compose.ui.text.font.FontStyle.Italic else null
+    )
 }
 
 @Composable
@@ -139,19 +167,66 @@ fun highlighted(line: String, spans: List<SynSpan>): AnnotatedString {
 
 // One line of code or diff: a gutter with the line number or mark, then the text on its diff tint.
 @Composable
-fun CodeLine(number: String, text: AnnotatedString, mark: Char = ' ', wrap: Boolean, scroll: ScrollState, gutter: Dp = Tokens.sp24, onLongClick: (() -> Unit)? = null, onClick: (() -> Unit)? = null) {
+fun CodeLine(
+    number: String,
+    text: AnnotatedString,
+    mark: Char = ' ',
+    wrap: Boolean,
+    scroll: ScrollState,
+    gutter: Dp = Tokens.sp24,
+    onLongClick: (() -> Unit)? = null,
+    onClick: (() -> Unit)? = null
+) {
     val c = av
-    val bg = when (mark) { '+' -> c.diffAddSoft; '-' -> c.diffDelSoft; '@' -> c.hover; else -> Color.Transparent }
-    Row(Modifier.fillMaxWidth().background(bg).then(if (onLongClick != null) Modifier.combinedClickable(onClick = onClick ?: {}, onLongClick = onLongClick) else Modifier).then(if (wrap) Modifier else Modifier.horizontalScroll(scroll))) {
-        Text(number, Modifier.widthIn(min = gutter).padding(start = Tokens.sp4, end = Tokens.sp4), style = Mono, color = c.fgMuted, maxLines = 1)
+    val bg = when (mark) { '+' -> c.diffAddSoft
+        '-' -> c.diffDelSoft
+        '@' -> c.hover
+        else -> Color.Transparent }
+    Row(
+        Modifier.fillMaxWidth().background(bg).then(
+            if (onLongClick != null) {
+                Modifier.combinedClickable(
+                    onClick = onClick ?: {
+                    },
+                    onLongClick = onLongClick
+                )
+            } else {
+                Modifier
+            }
+        ).then(if (wrap) Modifier else Modifier.horizontalScroll(scroll))
+    ) {
+        Text(
+            number,
+            Modifier.widthIn(min = gutter).padding(start = Tokens.sp4, end = Tokens.sp4),
+            style = Mono,
+            color = c.fgMuted,
+            maxLines = 1
+        )
         Text(text, style = Mono, color = if (mark == '@') c.fgMuted else c.fg, softWrap = wrap)
     }
 }
 
 // One diff line as a CodeLine, its mark in the gutter and its text highlighted for `lang`.
 @Composable
-fun DiffCodeLine(l: DiffLine, lang: Lang, wrap: Boolean, scroll: ScrollState, gutter: Dp = Tokens.sp24, onLongClick: (() -> Unit)? = null, number: String? = null) {
-    val text = if (l.mark == '@') AnnotatedString(l.text) else highlighted(l.text, remember(l, lang) { highlightLine(l.text, lang).first })
+fun DiffCodeLine(
+    l: DiffLine,
+    lang: Lang,
+    wrap: Boolean,
+    scroll: ScrollState,
+    gutter: Dp = Tokens.sp24,
+    onLongClick: (() -> Unit)? = null,
+    number: String? = null
+) {
+    val text = if (l.mark == '@') {
+        AnnotatedString(l.text)
+    } else {
+        highlighted(
+            l.text,
+            remember(l, lang) {
+                highlightLine(l.text, lang).first
+            }
+        )
+    }
     CodeLine(number ?: if (l.mark == '@') "" else l.mark.toString(), text, l.mark, wrap, scroll, gutter, onLongClick)
 }
 
@@ -172,12 +247,25 @@ fun DiffFiles(files: List<PrFile>, diff: String, openFile: String?, onOpenFile: 
 // A diff can be megabytes; it is split by file off the main thread, and is null until then.
 @Composable
 fun rememberDiffs(diff: String?): Map<String, String>? =
-    produceState<Map<String, String>?>(null, diff) { value = diff?.let { withContext(Dispatchers.Default) { splitDiff(it) } } }.value
+    produceState<Map<String, String>?>(null, diff) {
+        value = diff?.let { withContext(Dispatchers.Default) { splitDiff(it) } }
+    }.value
 
 @Composable
 private fun DiffFileRow(f: PrFile, shown: Boolean, onOpenFile: (String?) -> Unit) {
     val name = f.path.substringAfterLast('/')
-    ListRow(name, parentOf(f.path).ifEmpty { null }, selected = shown, leading = { FileTag(name) }, trailing = { Counts(f.additions, f.deletions) }, onClick = { onOpenFile(if (shown) null else f.path) })
+    ListRow(
+        name,
+        parentOf(f.path).ifEmpty {
+            null
+        },
+        selected = shown,
+        leading = {
+            FileTag(name)
+        },
+        trailing = { Counts(f.additions, f.deletions) },
+        onClick = { onOpenFile(if (shown) null else f.path) }
+    )
 }
 
 // The rows of a lazy DiffFiles: each file, with the open file's patch lines under it.
@@ -198,12 +286,20 @@ fun patchRows(files: List<PrFile>, diffs: Map<String, String>?, openFile: String
 }
 
 // DiffFiles as lazy items of one card, so a long patch composes only the lines on screen.
-fun LazyListScope.lazyDiffFiles(rows: List<PatchRow>, openFile: String?, scroll: ScrollState, onOpenFile: (String?) -> Unit) {
+fun LazyListScope.lazyDiffFiles(
+    rows: List<PatchRow>,
+    openFile: String?,
+    scroll: ScrollState,
+    onOpenFile: (String?) -> Unit
+) {
     val lang = langOf(openFile.orEmpty())
     itemsIndexed(rows, contentType = { _, r -> r::class.simpleName }) { i, r ->
         Column(Modifier.groupSlice(i == 0, i == rows.lastIndex)) {
             when (r) {
-                is PatchRow.File -> { if (i > 0) Hairline(lead = true); DiffFileRow(r.file, r.file.path == openFile, onOpenFile) }
+                is PatchRow.File -> {
+                    if (i > 0) Hairline(lead = true)
+                    DiffFileRow(r.file, r.file.path == openFile, onOpenFile)
+                }
                 is PatchRow.Line -> DiffCodeLine(r.line, lang, wrap = false, scroll = scroll)
                 is PatchRow.More -> Hint("${r.n} more lines")
             }

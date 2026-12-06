@@ -8,16 +8,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.items
-import no.pradhan.agentview.nativeapp.ui.Text
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -33,67 +27,80 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.font.FontWeight
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import no.pradhan.agentview.nativeapp.app.askCodex
-import no.pradhan.agentview.nativeapp.app.searchRecent
-import no.pradhan.agentview.nativeapp.app.setSearchRecent
 import no.pradhan.agentview.nativeapp.app.EXTRA_ROOTS
 import no.pradhan.agentview.nativeapp.app.ExtraContent
 import no.pradhan.agentview.nativeapp.app.ExtraMenu
+import no.pradhan.agentview.nativeapp.app.Hub
+import no.pradhan.agentview.nativeapp.app.SNACK_MS
+import no.pradhan.agentview.nativeapp.app.askCodex
 import no.pradhan.agentview.nativeapp.app.popRoute
 import no.pradhan.agentview.nativeapp.app.pushRoute
+import no.pradhan.agentview.nativeapp.app.refreshWorkspace
 import no.pradhan.agentview.nativeapp.app.routeTitle
 import no.pradhan.agentview.nativeapp.app.routesOf
-import no.pradhan.agentview.nativeapp.app.SNACK_MS
-import no.pradhan.agentview.nativeapp.codex.wiki.proposals
-import no.pradhan.agentview.nativeapp.app.Hub
-import no.pradhan.agentview.nativeapp.app.track
+import no.pradhan.agentview.nativeapp.app.searchRecent
 import no.pradhan.agentview.nativeapp.app.setCodexFilter
+import no.pradhan.agentview.nativeapp.app.setSearchRecent
+import no.pradhan.agentview.nativeapp.app.track
+import no.pradhan.agentview.nativeapp.chat.NewChatSheet
+import no.pradhan.agentview.nativeapp.codex.wiki.ReviewOps
+import no.pradhan.agentview.nativeapp.codex.wiki.proposals
+import no.pradhan.agentview.nativeapp.net.KeyValue
+import no.pradhan.agentview.nativeapp.net.PrefsKeyValue
+import no.pradhan.agentview.nativeapp.sessions.groupByRepo
+import no.pradhan.agentview.nativeapp.sessions.newChatChoices
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Badge
 import no.pradhan.agentview.nativeapp.ui.BadgeTone
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
-import no.pradhan.agentview.nativeapp.ui.SideDrawer
-import no.pradhan.agentview.nativeapp.ui.PullToRefresh
-import no.pradhan.agentview.nativeapp.ui.ToastResult
-import no.pradhan.agentview.nativeapp.ui.ToastState
-import no.pradhan.agentview.nativeapp.ui.currentContentColor
-import no.pradhan.agentview.nativeapp.ui.openWithMotion
-import no.pradhan.agentview.nativeapp.ui.rememberSideDrawer
 import no.pradhan.agentview.nativeapp.ui.Chip
 import no.pradhan.agentview.nativeapp.ui.Fab
 import no.pradhan.agentview.nativeapp.ui.Group
 import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.Loading
-import no.pradhan.agentview.nativeapp.ui.MoreButton
 import no.pradhan.agentview.nativeapp.ui.MenuItem
-import no.pradhan.agentview.nativeapp.net.KeyValue
-import no.pradhan.agentview.nativeapp.net.PrefsKeyValue
+import no.pradhan.agentview.nativeapp.ui.MoreButton
 import no.pradhan.agentview.nativeapp.ui.PageHeader
+import no.pradhan.agentview.nativeapp.ui.PullToRefresh
+import no.pradhan.agentview.nativeapp.ui.ReadingFont
+import no.pradhan.agentview.nativeapp.ui.SideDrawer
 import no.pradhan.agentview.nativeapp.ui.SnackHost
-import no.pradhan.agentview.nativeapp.ui.rememberShowSnack
+import no.pradhan.agentview.nativeapp.ui.Text
+import no.pradhan.agentview.nativeapp.ui.ToastResult
+import no.pradhan.agentview.nativeapp.ui.ToastState
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
-import no.pradhan.agentview.nativeapp.ui.ReadingFont
 import no.pradhan.agentview.nativeapp.ui.WhileStarted
 import no.pradhan.agentview.nativeapp.ui.areaHue
 import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.codex.wiki.ReviewOps
-import no.pradhan.agentview.nativeapp.app.refreshWorkspace
-import no.pradhan.agentview.nativeapp.chat.NewChatSheet
-import no.pradhan.agentview.nativeapp.sessions.groupByRepo
-import no.pradhan.agentview.nativeapp.sessions.newChatChoices
+import no.pradhan.agentview.nativeapp.ui.currentContentColor
+import no.pradhan.agentview.nativeapp.ui.openWithMotion
+import no.pradhan.agentview.nativeapp.ui.rememberShowSnack
+import no.pradhan.agentview.nativeapp.ui.rememberSideDrawer
 import no.pradhan.agentview.nativeapp.ui.select
 
 private const val SYNC_EVERY_MS = 30_000L
 
-private fun greeting(now: Long) = when (hourOf(now)) { in 0..4 -> "Good night"; in 5..11 -> "Good morning"; in 12..16 -> "Good afternoon"; else -> "Good evening" }
+private fun greeting(now: Long) = when (
+    hourOf(
+        now
+    )
+) { in 0..4 -> "Good night"
+    in 5..11 -> "Good morning"
+    in 12..16 -> "Good afternoon"
+    else -> "Good evening" }
 
 private class CodexNav(private val pageS: MutableState<String>, private val routeS: MutableState<String>, private val editS: MutableState<String?>, private val addingS: MutableState<Boolean>, private val addingGoalS: MutableState<String?>, private val needsS: MutableState<Boolean>, private val chipS: MutableState<String>, private val decisionsS: MutableState<Boolean>, private val searchingS: MutableState<Boolean>, private val queryS: MutableState<String>, private val pickS: MutableState<Set<String>?>, private val kv: KeyValue, private val boardS: MutableState<Boolean>) {
     var page by pageS
@@ -114,15 +121,27 @@ private class CodexNav(private val pageS: MutableState<String>, private val rout
 
     fun push(r: String) { routeText = pushRoute(routeText, r) }
     fun pop() { routeText = popRoute(routeText) }
-    fun go(p: String) { routeText = ""; page = p }
+    fun go(p: String) {
+        routeText = ""
+        page = p
+    }
     fun toggleChip(c: String) { chipS.value = (if (c in chips) chips - c else chips + c).joinToString(",") }
     fun openRow(r: Row) { editKey = r.key }
-    fun setBoard(on: Boolean) { boardS.value = on; setTasksBoard(kv, on) }
+    fun setBoard(on: Boolean) {
+        boardS.value = on
+        setTasksBoard(kv, on)
+    }
     fun back() {
-        if (picked != null) picked = null
-        else if (route != null) pop()
-        else if (searching && page == "tasks") { searching = false; query = "" }
-        else page = if (page.startsWith("tag:")) "tasks" else "overview"
+        if (picked != null) {
+            picked = null
+        } else if (route != null) {
+            pop()
+        } else if (searching && page == "tasks") {
+            searching = false
+            query = ""
+        } else {
+            page = if (page.startsWith("tag:")) "tasks" else "overview"
+        }
     }
 }
 
@@ -147,13 +166,26 @@ private fun rememberCodexNav(kv: KeyValue) = CodexNav(
 private fun rememberCodexNow(hub: Hub, st: CodexState): Long {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(st.items, st.meetings, now / 60_000) {
-        if (!hub.readOnly) withContext(Dispatchers.Default) { endedPoints(st.items, st.meetings, now) }.forEach { hub.codex.update(it, mapOf("status" to RAISED)) }
+        if (!hub.readOnly) {
+            withContext(
+                Dispatchers.Default
+            ) { endedPoints(st.items, st.meetings, now) }.forEach { hub.codex.update(it, mapOf("status" to RAISED)) }
+        }
     }
     val origin by hub.origin.collectAsState()
     WhileStarted(origin) {
-        while (true) { now = System.currentTimeMillis(); hub.codex.sync(); delay(SYNC_EVERY_MS) }
+        while (true) {
+            now = System.currentTimeMillis()
+            hub.codex.sync()
+            delay(SYNC_EVERY_MS)
+        }
     }
-    LaunchedEffect(Unit) { while (true) { delay(60_000); now = System.currentTimeMillis() } }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(60_000)
+            now = System.currentTimeMillis()
+        }
+    }
     LaunchedEffect(st) { now = System.currentTimeMillis() }
     return now
 }
@@ -166,16 +198,30 @@ fun CodexScreen(hub: Hub) {
     val profile = filterKey.takeIf { it != "all" }
     val nav = rememberCodexNav(remember(hub) { PrefsKeyValue(hub.prefs) })
     val addRequest by hub.shell.addTask.collectAsState()
-    LaunchedEffect(addRequest) { if (addRequest) { nav.adding = true; hub.shell.addTask.value = false } }
+    LaunchedEffect(addRequest) {
+        if (addRequest) {
+            nav.adding = true
+            hub.shell.addTask.value = false
+        }
+    }
     val routeRequest by hub.shell.codexRoute.collectAsState()
-    LaunchedEffect(routeRequest) { routeRequest?.let { nav.go("wiki"); nav.push(it); hub.shell.codexRoute.value = null } }
+    LaunchedEffect(
+        routeRequest
+    ) {
+        routeRequest?.let {
+            nav.go("wiki")
+            nav.push(it)
+            hub.shell.codexRoute.value = null
+        }
+    }
     var refreshing by remember { mutableStateOf(false) }
     val now = rememberCodexNow(hub, st)
     val snack = remember { ToastState() }
     val scope = rememberCoroutineScope()
     val show = rememberShowSnack(snack)
     val say = remember(hub, show) {
-        { text: String, undo: (() -> Unit)? ->
+        {
+                text: String, undo: (() -> Unit)? ->
             scope.launch {
                 val r = show(text, if (undo != null) "Undo" else null, SNACK_MS)
                 if (r == ToastResult.ActionPerformed) undo?.invoke()
@@ -184,41 +230,107 @@ fun CodexScreen(hub: Hub) {
         }
     }
     val actions = remember(hub) { TaskActions(hub.codex, say) }
-    val ops = remember(hub) { CodexOps(PointActions(hub.codex, say), GoalActions(hub.codex, say), ReviewOps(hub.codex, say), ReplyOps(hub.api, hub.writes, hub.codex, say)) }
+    val ops =
+        remember(
+            hub
+        ) {
+            CodexOps(
+                PointActions(hub.codex, say),
+                GoalActions(hub.codex, say),
+                ReviewOps(hub.codex, say),
+                ReplyOps(hub.api, hub.writes, hub.codex, say)
+            )
+        }
     val editing = nav.editKey?.let { k -> st.items.firstOrNull { it.key == k && !it.deleted } }
     LaunchedEffect(editing, nav.editKey) { if (nav.editKey != null && editing == null && st.loaded) nav.editKey = null }
-    LaunchedEffect(nav.page, nav.route, nav.searching, filterKey) { nav.picked = null; if (nav.page != "meetings") nav.decisions = false }
+    LaunchedEffect(
+        nav.page,
+        nav.route,
+        nav.searching,
+        filterKey
+    ) {
+        nav.picked = null
+        if (nav.page != "meetings") nav.decisions = false
+    }
     BackHandler(enabled = nav.picked != null || nav.sub || nav.searching || nav.page != "overview") { nav.back() }
     val drawerState = rememberSideDrawer()
     // Back, a row pick and the scrim tap all close through DrawerState.close(), which DrawerMotion makes the token tween.
     BackHandler(enabled = drawerState.isOpen) { scope.launch { drawerState.close() } }
-    val refresh = { scope.launch { refreshing = true; hub.codex.sync(); refreshing = false }; Unit }
-    val go = { p: String -> if (p != nav.page) hub.track("list:$p"); nav.go(p); scope.launch { drawerState.close() }; Unit }
+    val refresh = {
+        scope.launch {
+            refreshing = true
+            hub.codex.sync()
+            refreshing = false
+        }
+        Unit
+    }
+    val go = { p: String ->
+        if (p != nav.page) {
+            hub.track(
+                "list:$p"
+            )
+        }
+        nav.go(p)
+        scope.launch { drawerState.close() }
+        Unit
+    }
 
     val titles = remember(st.meetings) { meetingTitles(st.meetings) }
     CompositionLocalProvider(LocalMeetingTitles provides titles) {
-    SideDrawer(drawerState, { ListsDrawer(hub, st, nav.page, profile, filterKey, go) }, Modifier.clipToBounds()) {
-        Box(Modifier.fillMaxSize().background(av.bg)) {
-            Column(Modifier.align(Alignment.TopCenter).widthIn(max = Tokens.pageMax).fillMaxSize()) {
-                CodexHeader(hub, st, nav, profile, filterKey, now) { scope.launch { drawerState.openWithMotion() } }
-                if (st.reconnecting) Group { ListRow("Reconnecting to the hub…", syncedAt(st.lastSync, now), muted = true) }
-                else st.error?.let { error -> Group { ListRow(error, syncedAt(st.lastSync, now), trailing = { Button("Retry", { refresh() }, size = ButtonSize.Sm) }) } }
-                PullToRefresh(refreshing, { refresh() }, Modifier.weight(1f)) { CodexBody(hub, st, nav, profile, now, actions, ops) }
-                if (nav.page == "overview" && nav.route == null && st.loaded) AskBar(hub, st, profile)
+        SideDrawer(drawerState, { ListsDrawer(hub, st, nav.page, profile, filterKey, go) }, Modifier.clipToBounds()) {
+            Box(Modifier.fillMaxSize().background(av.bg)) {
+                Column(Modifier.align(Alignment.TopCenter).widthIn(max = Tokens.pageMax).fillMaxSize()) {
+                    CodexHeader(hub, st, nav, profile, filterKey, now) { scope.launch { drawerState.openWithMotion() } }
+                    if (st.reconnecting) {
+                        Group { ListRow("Reconnecting to the hub…", syncedAt(st.lastSync, now), muted = true) }
+                    } else {
+                        st.error?.let { error ->
+                            Group {
+                                ListRow(
+                                    error,
+                                    syncedAt(st.lastSync, now),
+                                    trailing = { Button("Retry", { refresh() }, size = ButtonSize.Sm) }
+                                )
+                            }
+                        }
+                    }
+                    PullToRefresh(
+                        refreshing,
+                        { refresh() },
+                        Modifier.weight(1f)
+                    ) { CodexBody(hub, st, nav, profile, now, actions, ops) }
+                    if (nav.page == "overview" && nav.route == null && st.loaded) AskBar(hub, st, profile)
+                }
+                if (nav.route == null && nav.picked == null && ((nav.page == "overview" && hasOpenTasks(st.items, profile)) || nav.page == "tasks" || nav.page.startsWith("tag:"))) {
+                    Fab(
+                        "add",
+                        "Add task",
+                        { nav.adding = true },
+                        Modifier.align(
+                            Alignment.BottomEnd
+                        ).padding(
+                            end = Tokens.sp8,
+                            bottom = if (nav.page == "overview") Tokens.fab + Tokens.sp16 else Tokens.sp8
+                        ),
+                    )
+                }
+                SnackHost(snack, Modifier.align(Alignment.BottomCenter))
             }
-            if (nav.route == null && nav.picked == null && ((nav.page == "overview" && hasOpenTasks(st.items, profile)) || nav.page == "tasks" || nav.page.startsWith("tag:"))) Fab(
-                "add", "Add task", { nav.adding = true },
-                Modifier.align(Alignment.BottomEnd).padding(end = Tokens.sp8, bottom = if (nav.page == "overview") Tokens.fab + Tokens.sp16 else Tokens.sp8),
-            )
-            SnackHost(snack, Modifier.align(Alignment.BottomCenter))
         }
-    }
-    CodexSheetsHost(hub, st, nav, profile, now, actions, ops, editing, snack)
+        CodexSheetsHost(hub, st, nav, profile, now, actions, ops, editing, snack)
     }
 }
 
 @Composable
-private fun CodexHeader(hub: Hub, st: CodexState, nav: CodexNav, profile: String?, filterKey: String, now: Long, onMenu: () -> Unit) {
+private fun CodexHeader(
+    hub: Hub,
+    st: CodexState,
+    nav: CodexNav,
+    profile: String?,
+    filterKey: String,
+    now: Long,
+    onMenu: () -> Unit
+) {
     val page = nav.page
     val extra = nav.extra
     CodexTopBar(
@@ -234,12 +346,27 @@ private fun CodexHeader(hub: Hub, st: CodexState, nav: CodexNav, profile: String
         onMenu = if (nav.sub) null else onMenu,
         profileLabel = filterKey.takeIf { it != "all" && !nav.sub }?.let { profileLabel(it) },
         onSearch = if (nav.route == null && page == "tasks") { { nav.searching = true } } else null,
-        menu = if (nav.route == null && page == "meetings") { close ->
-            ExtraMenu(page, hub, profile, now, nav.decisions, { nav.decisions = !nav.decisions }, nav::push, close)
-        } else if (nav.route == null && page == "tasks" && !nav.searching) { close ->
-            if (nav.board) MenuItem("List view", "list-unordered", { close(); nav.setBoard(false) })
-            else MenuItem("Board view", "project", { close(); nav.setBoard(true) })
-        } else null,
+        menu = if (nav.route == null && page == "meetings") {
+            { close ->
+                ExtraMenu(page, hub, profile, now, nav.decisions, { nav.decisions = !nav.decisions }, nav::push, close)
+            }
+        } else if (nav.route == null && page == "tasks" && !nav.searching) {
+            { close ->
+                if (nav.board) {
+                    MenuItem("List view", "list-unordered", {
+                        close()
+                        nav.setBoard(false)
+                    })
+                } else {
+                    MenuItem("Board view", "project", {
+                        close()
+                        nav.setBoard(true)
+                    })
+                }
+            }
+        } else {
+            null
+        },
         greeting = extra == null && page == "overview",
         area = page.takeIf { nav.route == null },
     )
@@ -256,12 +383,38 @@ private val DRAWER_ROWS = listOf(
 )
 
 @Composable
-private fun ListsDrawer(hub: Hub, st: CodexState, page: String, profile: String?, filterKey: String, go: (String) -> Unit) {
+private fun ListsDrawer(
+    hub: Hub,
+    st: CodexState,
+    page: String,
+    profile: String?,
+    filterKey: String,
+    go: (String) -> Unit
+) {
     val claims = remember(st.facts, profile) { proposals(st.facts.filter { matchesProfile(profile, it) }).size }
-    Column(Modifier.fillMaxSize().padding(vertical = Tokens.sp8), verticalArrangement = Arrangement.spacedBy(Tokens.sp1)) {
-        Text("Codex", style = Type.title.copy(fontFamily = ReadingFont, fontWeight = FontWeight.Normal), color = av.fg, modifier = Modifier.padding(horizontal = Tokens.sp10, vertical = Tokens.sp4))
+    Column(
+        Modifier.fillMaxSize().padding(vertical = Tokens.sp8),
+        verticalArrangement = Arrangement.spacedBy(Tokens.sp1)
+    ) {
+        Text(
+            "Codex",
+            style = Type.title.copy(fontFamily = ReadingFont, fontWeight = FontWeight.Normal),
+            color = av.fg,
+            modifier = Modifier.padding(horizontal = Tokens.sp10, vertical = Tokens.sp4)
+        )
         DRAWER_ROWS.forEach { (id, label, icon) ->
-            if (id == "goals") Text("Planning", style = Type.label, color = av.fgMuted, modifier = Modifier.padding(start = Tokens.sp4 + Tokens.listPad, top = Tokens.sp8, bottom = Tokens.sp2))
+            if (id == "goals") {
+                Text(
+                    "Planning",
+                    style = Type.label,
+                    color = av.fgMuted,
+                    modifier = Modifier.padding(
+                        start = Tokens.sp4 + Tokens.listPad,
+                        top = Tokens.sp8,
+                        bottom = Tokens.sp2
+                    )
+                )
+            }
             ListRow(
                 if (page == id) AnnotatedString(label, SpanStyle(fontWeight = FontWeight.Medium)) else label,
                 leading = { AvIcon(icon, tint = areaHue(id, av) ?: currentContentColor) },
@@ -274,49 +427,155 @@ private fun ListsDrawer(hub: Hub, st: CodexState, page: String, profile: String?
         }
         Spacer(Modifier.weight(1f))
         Row(Modifier.padding(horizontal = Tokens.listPad), horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-            listOf("all" to "All", WORK to "Work", PERSONAL to "Personal").forEach { (k, label) -> Chip(label, { hub.setCodexFilter(k) }, on = filterKey == k) }
+            listOf(
+                "all" to "All",
+                WORK to "Work",
+                PERSONAL to "Personal"
+            ).forEach { (k, label) -> Chip(label, { hub.setCodexFilter(k) }, on = filterKey == k) }
         }
     }
 }
 
 @Composable
-private fun CodexBody(hub: Hub, st: CodexState, nav: CodexNav, profile: String?, now: Long, actions: TaskActions, ops: CodexOps) {
+private fun CodexBody(
+    hub: Hub,
+    st: CodexState,
+    nav: CodexNav,
+    profile: String?,
+    now: Long,
+    actions: TaskActions,
+    ops: CodexOps
+) {
     val page = nav.page
     val extra = nav.extra
     val meeting = { r: Row -> nav.push("meeting:${r.key}") }
-    val openNeeds = { hub.track("sheet:needsYou"); nav.needsOpen = true }
+    val openNeeds = {
+        hub.track("sheet:needsYou")
+        nav.needsOpen = true
+    }
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var searchScope by rememberSaveable { mutableStateOf("all") }
     var searchRecent by remember { mutableStateOf(hub.searchRecent()) }
-    val setRecent = { r: SearchRecent -> searchRecent = r; hub.setSearchRecent(r) }
+    val setRecent = { r: SearchRecent ->
+        searchRecent = r
+        hub.setSearchRecent(r)
+    }
     val pages = rememberSaveableStateHolder()
     var tasksAt by remember { mutableStateOf<String?>(null) }
     val kept = remember { mutableSetOf<String>() }
     val live = routesOf(nav.routeText) + page
-    (kept - live.toSet()).forEach { pages.removeState(it); kept.remove(it) }
+    (kept - live.toSet()).forEach {
+        pages.removeState(it)
+        kept.remove(it)
+    }
     extra?.let { kept += it }
     when {
         !st.loaded -> Loading("Loading Codex…")
-        extra == "search" -> SearchPage(st, profile, searchQuery, { searchQuery = it; if (it.isBlank()) searchScope = "all" }, searchScope, { searchScope = it }, nav::openRow, meeting, nav::push, hub.api::searchTranscripts, searchRecent, setRecent)
-        extra != null -> pages.SaveableStateProvider(extra) { ExtraContent(extra, hub, st, profile, now, actions, ops, nav.chips, nav.decisions, nav::toggleChip, nav::push, nav::pop, { nav.pop(); openNeeds() }, nav::openRow) }
-        page == "overview" -> OverviewPage(hub, st, profile, now, actions, ops.replies, nav::openRow, openNeeds, { nav.page = "goals" }, { tasksAt = it; nav.page = "tasks" }, { nav.adding = true }, meeting, { nav.push("job:${it.key}") }) { nav.push("meeting:${it.key}#notes") }
-        page == "tasks" -> TasksPage(st, profile, now, actions, nav.searching, nav.query, searchRecent, setRecent, { nav.query = it }, nav::openRow, { nav.page = "tag:$it" }, nav.picked, { nav.picked = it }, meeting, tasksAt, { tasksAt = null }, { setRecent(foundTask(searchRecent, nav.query, it.key)) }, nav.board, nav::setBoard) { searchQuery = it; searchScope = "all"; nav.push("search") }
-        page == "goals" -> GoalsPage(st, profile, now, actions, ops.goals, nav::openRow) { nav.addingGoal = it.id; nav.adding = true }
-        page == "search" -> SearchPage(st, profile, searchQuery, { searchQuery = it; if (it.isBlank()) searchScope = "all" }, searchScope, { searchScope = it }, nav::openRow, meeting, nav::push, hub.api::searchTranscripts, searchRecent, setRecent)
+        extra == "search" -> SearchPage(st, profile, searchQuery, {
+            searchQuery = it
+            if (it.isBlank()) searchScope = "all"
+        }, searchScope, {
+            searchScope = it
+        }, nav::openRow, meeting, nav::push, hub.api::searchTranscripts, searchRecent, setRecent)
+        extra != null -> pages.SaveableStateProvider(
+            extra
+        ) {
+            ExtraContent(extra, hub, st, profile, now, actions, ops, nav.chips, nav.decisions, nav::toggleChip, nav::push, nav::pop, {
+                nav.pop()
+                openNeeds()
+            }, nav::openRow)
+        }
+        page == "overview" -> OverviewPage(hub, st, profile, now, actions, ops.replies, nav::openRow, openNeeds, {
+            nav.page = "goals"
+        }, {
+            tasksAt = it
+            nav.page = "tasks"
+        }, { nav.adding = true }, meeting, {
+            nav.push(
+                "job:${it.key}"
+            )
+        }) { nav.push("meeting:${it.key}#notes") }
+        page == "tasks" -> TasksPage(st, profile, now, actions, nav.searching, nav.query, searchRecent, setRecent, {
+            nav.query = it
+        }, nav::openRow, {
+            nav.page = "tag:$it"
+        }, nav.picked, { nav.picked = it }, meeting, tasksAt, { tasksAt = null }, {
+            setRecent(
+                foundTask(searchRecent, nav.query, it.key)
+            )
+        }, nav.board, nav::setBoard) {
+            searchQuery = it
+            searchScope = "all"
+            nav.push("search")
+        }
+        page == "goals" -> GoalsPage(
+            st,
+            profile,
+            now,
+            actions,
+            ops.goals,
+            nav::openRow
+        ) {
+            nav.addingGoal = it.id
+            nav.adding = true
+        }
+        page == "search" -> SearchPage(st, profile, searchQuery, {
+            searchQuery = it
+            if (it.isBlank()) searchScope = "all"
+        }, searchScope, {
+            searchScope = it
+        }, nav::openRow, meeting, nav::push, hub.api::searchTranscripts, searchRecent, setRecent)
         else -> TagPage(st, page.removePrefix("tag:"), now, actions, nav::openRow)
     }
 }
 
 @Composable
-private fun CodexSheetsHost(hub: Hub, st: CodexState, nav: CodexNav, profile: String?, now: Long, actions: TaskActions, ops: CodexOps, editing: Row?, snack: ToastState) {
+private fun CodexSheetsHost(
+    hub: Hub,
+    st: CodexState,
+    nav: CodexNav,
+    profile: String?,
+    now: Long,
+    actions: TaskActions,
+    ops: CodexOps,
+    editing: Row?,
+    snack: ToastState
+) {
     val scope = rememberCoroutineScope()
     val show = rememberShowSnack(snack)
     var chatText by remember { mutableStateOf<((String?) -> String)?>(null) }
     val askAbout: (Row) -> Unit = { r -> hub.askCodex(askIn(st, "Help me with this item.", r.profile, r), r.profile) }
     editing?.let { row ->
         val from = st.meetings.firstOrNull { it.profile == row.profile && it.id == row.meetingId }
-        val people = if (row.status == "open") remember(st.meetings, row.key, now / 60_000) { recentPeople(st.meetings, row.profile, from, now) } else emptyList()
-        EditorSheet(hub, row, st.items, st.meetings, now, actions, people, from, { nav.push("meeting:${it.key}") }, { p, t -> ops.points.raise(t, p, row.profile) }, askAbout, { chatText = it }, { id -> scope.launch { if (hub.openSaved(id)) nav.editKey = null } }) { nav.editKey = null }
+        val people = if (row.status == "open") {
+            remember(
+                st.meetings,
+                row.key,
+                now / 60_000
+            ) { recentPeople(st.meetings, row.profile, from, now) }
+        } else {
+            emptyList()
+        }
+        EditorSheet(hub, row, st.items, st.meetings, now, actions, people, from, {
+            nav.push(
+                "meeting:${it.key}"
+            )
+        }, { p, t ->
+            ops.points.raise(
+                t,
+                p,
+                row.profile
+            )
+        }, askAbout, { chatText = it }, { id ->
+            scope.launch {
+                if (hub.openSaved(
+                        id
+                    )
+                ) {
+                    nav.editKey = null
+                }
+            }
+        }) { nav.editKey = null }
     }
     chatText?.let { text ->
         val live by hub.store.state.select { it.live }
@@ -326,19 +585,71 @@ private fun CodexSheetsHost(hub: Hub, st: CodexState, nav: CodexNav, profile: St
         val (here, choices) = newChatChoices(groupByRepo(live, ws), ws, sessionCwd)
         NewChatSheet(hub, null, choices, onDismiss = { chatText = null }, initial = here, text = text)
     }
-    if (nav.adding) AddSheet(hub, profile, st.items, nav.addingGoal, now, { nav.adding = false; nav.addingGoal = null }) { added ->
-        scope.launch { show("Task · $added", null, SNACK_MS) }
+    if (nav.adding) {
+        AddSheet(hub, profile, st.items, nav.addingGoal, now, {
+            nav.adding = false
+            nav.addingGoal = null
+        }) { added ->
+            scope.launch { show("Task · $added", null, SNACK_MS) }
+        }
     }
     if (nav.needsOpen) {
         val view by hub.needed.collectAsState()
-        NeedsSheet(view.list, view.queue, ignoredToday(st.briefs, profile, now), now, actions, ops.replies, hub, { nav.needsOpen = false; nav.editKey = it.key }, askAbout, { nav.needsOpen = false; nav.push("review") }, { nav.needsOpen = false; nav.push("person:$it") }, { nav.needsOpen = false; nav.push("meeting:${it.key}") }, { nav.needsOpen = false; nav.push("job:${it.key}") }) { nav.needsOpen = false }
+        NeedsSheet(
+            view.list, view.queue,
+            ignoredToday(
+                st.briefs,
+                profile,
+                now
+            ),
+            now, actions, ops.replies, hub, {
+                nav.needsOpen = false
+                nav.editKey = it.key
+            }, askAbout, {
+                nav.needsOpen = false
+                nav.push(
+                    "review"
+                )
+            }, {
+                nav.needsOpen = false
+                nav.push(
+                    "person:$it"
+                )
+            }, {
+                nav.needsOpen = false
+                nav.push(
+                    "meeting:${it.key}"
+                )
+            }, {
+                nav.needsOpen = false
+                nav.push("job:${it.key}")
+            }
+        ) { nav.needsOpen = false }
     }
 }
 
 @Composable
-private fun CodexTopBar(title: String, back: (() -> Unit)?, onMenu: (() -> Unit)?, profileLabel: String?, onSearch: (() -> Unit)?, menu: (@Composable (() -> Unit) -> Unit)?, greeting: Boolean = false, area: String? = null) {
+private fun CodexTopBar(
+    title: String,
+    back: (() -> Unit)?,
+    onMenu: (() -> Unit)?,
+    profileLabel: String?,
+    onSearch: (() -> Unit)?,
+    menu: (@Composable (() -> Unit) -> Unit)?,
+    greeting: Boolean = false,
+    area: String? = null
+) {
     val icon = area?.let { a -> DRAWER_ROWS.firstOrNull { it.first == a }?.third }
-    PageHeader(title, back, greeting = greeting, serif = true, onMenu = onMenu, trailing = profileLabel, icon = icon, hue = area?.let { areaHue(it, av) }) {
+    PageHeader(
+        title,
+        back,
+        greeting = greeting,
+        serif = true,
+        onMenu = onMenu,
+        trailing = profileLabel,
+        icon = icon,
+        hue = area?.let { areaHue(it, av) }
+    ) {
         if (onSearch != null) IconBtn("search", "Search tasks", onSearch)
         if (menu != null) MoreButton { close -> menu(close) }
     }

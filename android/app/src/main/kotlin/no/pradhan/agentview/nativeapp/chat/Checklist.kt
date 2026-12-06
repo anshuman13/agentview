@@ -21,7 +21,15 @@ fun latestChecklist(events: List<ChatEvent>): List<ChecklistItem>? {
         return list.mapNotNull { t ->
             val o = t as? JsonObject ?: return@mapNotNull null
             val status = o.s("status")
-            if ((o["content"] as? JsonPrimitive)?.isString != true || status !in STATUSES) null else ChecklistItem(o.s("content"), o.s("activeForm"), status)
+            if ((o["content"] as? JsonPrimitive)?.isString != true || status !in STATUSES) {
+                null
+            } else {
+                ChecklistItem(
+                    o.s("content"),
+                    o.s("activeForm"),
+                    status
+                )
+            }
         }
     }
     return null
@@ -38,4 +46,6 @@ fun checklistCurrent(items: List<ChecklistItem>): String {
 }
 
 // Hidden when the list is empty, or finished and the turn has ended.
-fun visibleChecklist(items: List<ChecklistItem>?, running: Boolean) = items?.takeIf { it.isNotEmpty() && (running || checklistDone(it) < it.size) }
+fun visibleChecklist(items: List<ChecklistItem>?, running: Boolean) = items?.takeIf {
+    it.isNotEmpty() && (running || checklistDone(it) < it.size)
+}

@@ -20,7 +20,9 @@ sealed interface AlarmPlan {
 fun alarmPlan(time: String, day: String?, now: ZonedDateTime): AlarmPlan {
     val at = runCatching { LocalTime.parse(time) }.getOrNull()
     if (at == null || time.length != 5) return AlarmPlan.Refused("time must be HH:MM (24 h)")
-    val date = day?.let { runCatching { LocalDate.parse(it) }.getOrNull() ?: return AlarmPlan.Refused("day must be YYYY-MM-DD") }
+    val date = day?.let {
+        runCatching { LocalDate.parse(it) }.getOrNull() ?: return AlarmPlan.Refused("day must be YYYY-MM-DD")
+    }
     val today = now.toLocalDate()
     val ahead = at.isAfter(now.toLocalTime())
     val next = if (ahead) today else today.plusDays(1)
@@ -29,7 +31,12 @@ fun alarmPlan(time: String, day: String?, now: ZonedDateTime): AlarmPlan {
         date == today -> AlarmPlan.Refused("time has already passed today")
         date.isBefore(today) -> AlarmPlan.Refused("day is in the past")
         date.isAfter(today.plusDays(6)) -> AlarmPlan.Refused("day must be within the next 7 days")
-        else -> AlarmPlan.Set(at.hour, at.minute, listOf(date.dayOfWeek.value % 7 + 1), date.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.ENGLISH))
+        else -> AlarmPlan.Set(
+            at.hour,
+            at.minute,
+            listOf(date.dayOfWeek.value % 7 + 1),
+            date.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.ENGLISH)
+        )
     }
 }
 
@@ -44,4 +51,6 @@ fun alarmIntent(plan: AlarmPlan.Set, label: String): Intent =
         }
 
 // The error line for a failed start of the clock app.
-fun alarmFailure(e: Exception) = if (e is ActivityNotFoundException) "No clock app on the phone" else e.message ?: "Could not set the alarm"
+fun alarmFailure(
+    e: Exception
+) = if (e is ActivityNotFoundException) "No clock app on the phone" else e.message ?: "Could not set the alarm"

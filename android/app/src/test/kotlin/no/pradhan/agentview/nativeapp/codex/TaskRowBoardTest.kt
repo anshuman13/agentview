@@ -8,7 +8,6 @@ import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
-import kotlin.coroutines.EmptyCoroutineContext
 import kotlinx.coroutines.CoroutineScope
 import no.pradhan.agentview.nativeapp.ui.AgentViewTheme
 import org.junit.Assert.assertTrue
@@ -18,6 +17,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import kotlin.coroutines.EmptyCoroutineContext
 
 // An overdue task in a 280dp board column keeps its title at full width with the Overdue badge under it.
 @RunWith(RobolectricTestRunner::class)
@@ -28,13 +28,25 @@ class TaskRowBoardTest {
 
     private val now = System.currentTimeMillis()
     private val title = "Send the quarterly budget numbers to finance"
-    private val row = Row("items", "o1", WORK, f = mapOf("title" to toJson(title), "status" to toJson("open"), "at" to toJson(now - 86_400_000)))
-    private val actions = TaskActions(CodexStore(CoroutineScope(EmptyCoroutineContext), { _, _ -> "" }, { "" }, { false }, {}, { now }, EmptyCoroutineContext, null), { _, _ -> })
+    private val row = Row(
+        "items",
+        "o1",
+        WORK,
+        f = mapOf("title" to toJson(title), "status" to toJson("open"), "at" to toJson(now - 86_400_000))
+    )
+    private val actions = TaskActions(
+        CodexStore(CoroutineScope(EmptyCoroutineContext), { _, _ -> "" }, {
+            ""
+        }, { false }, {}, { now }, EmptyCoroutineContext, null),
+        { _, _ -> }
+    )
 
     private fun bounds(stacked: Boolean): Pair<Rect, Rect> {
         rule.setContent {
             AgentViewTheme("light") {
-                Box(Modifier.width(280.dp)) { TaskRowView(row, now, actions, today = TodayRowText(true, null), stacked = stacked) {} }
+                Box(
+                    Modifier.width(280.dp)
+                ) { TaskRowView(row, now, actions, today = TodayRowText(true, null), stacked = stacked) {} }
             }
         }
         rule.waitForIdle()

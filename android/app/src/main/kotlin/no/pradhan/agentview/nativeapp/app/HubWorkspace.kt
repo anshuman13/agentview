@@ -1,6 +1,5 @@
 package no.pradhan.agentview.nativeapp.app
 
-import no.pradhan.agentview.nativeapp.net.protocolJson
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -10,13 +9,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.put
-import no.pradhan.agentview.nativeapp.chat.MemoryFile
-import no.pradhan.agentview.nativeapp.net.ApiError
+import no.pradhan.agentview.nativeapp.net.protocolJson
 import no.pradhan.agentview.nativeapp.sessions.SavedSession
 import no.pradhan.agentview.nativeapp.sessions.Workspace
 import no.pradhan.agentview.nativeapp.sessions.groupChats
@@ -34,7 +27,12 @@ fun mergeSeen(server: Map<String, Long>, marks: List<SeenMark>, startedAt: Long)
 private fun Hub.postMark(m: SeenMark) {
     if (readOnly) return
     viewModelScope.launch {
-        if (runCatching { api.markSeen(m.id, unread = m.value == 0L) }.isSuccess && seenMarks[m.id] === m) seenMarks[m.id] = SeenMark(m.id, m.value, m.at, true)
+        if (runCatching {
+                api.markSeen(m.id, unread = m.value == 0L)
+            }.isSuccess && seenMarks[m.id] === m
+        ) {
+            seenMarks[m.id] = SeenMark(m.id, m.value, m.at, true)
+        }
     }
 }
 
@@ -49,7 +47,17 @@ fun Hub.refreshWorkspace(force: Boolean = false): Job? {
     val now = System.currentTimeMillis()
     if (!force && now - workspaceAt < WORKSPACE_MIN_AGE_MS) return null
     workspaceAt = now
-    seenMarks.values.filter { !it.sent }.forEach { m -> SeenMark(m.id, m.value, now, false).also { seenMarks[m.id] = it; postMark(it) } }
+    seenMarks.values.filter { !it.sent }.forEach { m ->
+        SeenMark(
+            m.id,
+            m.value,
+            now,
+            false
+        ).also {
+            seenMarks[m.id] = it
+            postMark(it)
+        }
+    }
     return viewModelScope.launch {
         val from = origin.value
         runCatching {
@@ -74,7 +82,12 @@ fun Hub.refreshWorkspace(force: Boolean = false): Job? {
 
 fun Hub.refreshMcpGroups() {
     viewModelScope.launch {
-        runCatching { protocolJson.decodeFromString(MapSerializer(String.serializer(), String.serializer()), read("/api/mcp/groups")) }.onSuccess { mcpGroups.value = it }
+        runCatching {
+            protocolJson.decodeFromString(
+                MapSerializer(String.serializer(), String.serializer()),
+                read("/api/mcp/groups")
+            )
+        }.onSuccess { mcpGroups.value = it }
     }
 }
 
@@ -110,20 +123,42 @@ fun Hub.loadEarlier() {
 
 fun Hub.rename(sessionId: String, title: String) = write("Could not rename the chat. The old title is kept.") {
     api.rename(sessionId, title)
-    workspace.value = workspace.value.let { w -> w.copy(saved = w.saved.map { if (it.sessionId == sessionId) it.copy(title = title) else it }) }
+    workspace.value = workspace.value.let { w ->
+        w.copy(
+            saved = w.saved.map {
+                if (it.sessionId == sessionId) it.copy(title = title) else it
+            }
+        )
+    }
 }
 
-fun Hub.nest(sessionId: String, parent: String) = write(if (parent.isEmpty()) "Could not un-nest the chat." else "Could not nest the chat.") {
+fun Hub.nest(sessionId: String, parent: String) = write(
+    if (parent.isEmpty()) "Could not un-nest the chat." else "Could not nest the chat."
+) {
     api.nest(sessionId, parent)
-    workspace.value = workspace.value.let { w -> w.copy(saved = w.saved.map { if (it.sessionId == sessionId) it.copy(nestedIn = parent.ifEmpty { null }) else it }) }
+    workspace.value = workspace.value.let { w ->
+        w.copy(
+            saved = w.saved.map {
+                if (it.sessionId == sessionId) it.copy(nestedIn = parent.ifEmpty { null }) else it
+            }
+        )
+    }
 }
 
 fun Hub.section(sessionId: String, name: String) = write("Could not move the chat.") {
     api.section(sessionId, name)
-    workspace.value = workspace.value.let { w -> w.copy(saved = w.saved.map { if (it.sessionId == sessionId) it.copy(section = name.ifEmpty { null }) else it }) }
+    workspace.value = workspace.value.let { w ->
+        w.copy(
+            saved = w.saved.map {
+                if (it.sessionId == sessionId) it.copy(section = name.ifEmpty { null }) else it
+            }
+        )
+    }
 }
 
-fun Hub.archiveBuild(sessionId: String, done: () -> Unit) = write("Could not delete the build. It is still in the list.") {
+fun Hub.archiveBuild(sessionId: String, done: () -> Unit) = write(
+    "Could not delete the build. It is still in the list."
+) {
     api.archiveBuild(sessionId)
     done()
     refreshWorkspace(force = true)
@@ -182,7 +217,9 @@ fun Hub.emptyBin() = write("Could not empty the bin") {
     bin.value = emptyList()
 }
 
-fun Hub.pin(sessionId: String, on: Boolean, undo: Boolean = false): Unit = write("Could not ${if (on) "pin" else "unpin"} the chat. Try again.") {
+fun Hub.pin(sessionId: String, on: Boolean, undo: Boolean = false): Unit = write(
+    "Could not ${if (on) "pin" else "unpin"} the chat. Try again."
+) {
     api.pin(sessionId, on)
     workspace.value = workspace.value.let { w -> w.copy(pins = if (on) w.pins + sessionId else w.pins - sessionId) }
     if (undo) undoable.tryEmit(Undoable(if (on) "Pinned" else "Unpinned") { pin(sessionId, !on) })

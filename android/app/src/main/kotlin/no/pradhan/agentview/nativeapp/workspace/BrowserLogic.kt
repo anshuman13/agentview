@@ -8,9 +8,18 @@ import no.pradhan.agentview.nativeapp.net.protocolJson
 
 // Dev servers of web BrowserPane ServersButton: localhost ports whose process runs in the chat's folder (/api/dev-servers).
 @kotlinx.serialization.Serializable
-data class DevServer(val port: Int, val pid: Int = 0, val name: String = "", val cwd: String = "", val startedAt: Long = 0)
+data class DevServer(
+    val port: Int,
+    val pid: Int = 0,
+    val name: String = "",
+    val cwd: String = "",
+    val startedAt: Long = 0
+)
 
-fun parseDevServers(body: String): List<DevServer> = protocolJson.decodeFromString(kotlinx.serialization.builtins.ListSerializer(DevServer.serializer()), body)
+fun parseDevServers(body: String): List<DevServer> = protocolJson.decodeFromString(
+    kotlinx.serialization.builtins.ListSerializer(DevServer.serializer()),
+    body
+)
 
 fun devServerUrl(port: Int) = "http://localhost:$port"
 
@@ -28,18 +37,34 @@ sealed interface ChromeMsg {
 }
 
 // shared/chat/elementPick.ts: an element picked in the browser, its chip label and the prompt text it adds.
-data class PickedElement(val url: String, val tag: String, val selector: String, val text: String, val html: String, val shot: String = "")
+data class PickedElement(
+    val url: String,
+    val tag: String,
+    val selector: String,
+    val text: String,
+    val html: String,
+    val shot: String = ""
+)
 
 private fun cutTo(s: String, n: Int) = if (s.length > n) s.take(n) + "…" else s
 
 fun elementChip(el: PickedElement) = "<${el.tag} /> ${cutTo(el.text, 40)}".trim()
 
 fun elementPrompt(el: PickedElement): String {
-    val lines = listOfNotNull("Element on ${el.url}", "Selector: `${el.selector}`", "Tag: <${el.tag}>", el.text.takeIf { it.isNotEmpty() }?.let { "Text: ${cutTo(it, 200)}" })
+    val lines = listOfNotNull(
+        "Element on ${el.url}",
+        "Selector: `${el.selector}`",
+        "Tag: <${el.tag}>",
+        el.text.takeIf {
+            it.isNotEmpty()
+        }?.let { "Text: ${cutTo(it, 200)}" }
+    )
     return lines.joinToString("\n") + "\nHTML:\n```html\n${cutTo(el.html, 1000)}\n```"
 }
 
-fun withElements(text: String, els: List<PickedElement>) = (listOf(text.trim()) + els.map(::elementPrompt)).filter { it.isNotEmpty() }.joinToString("\n\n")
+fun withElements(text: String, els: List<PickedElement>) = (listOf(text.trim()) + els.map(::elementPrompt)).filter {
+    it.isNotEmpty()
+}.joinToString("\n\n")
 
 // The hidden field under the Browser frame holds one space, so a Backspace on it still shows up as a change.
 const val KBD_SEED = " "
@@ -54,16 +79,46 @@ fun kbdInput(old: String, new: String): List<Pair<String, String>> {
 
 fun parseChrome(text: String): ChromeMsg? = runCatching {
     val o = protocolJson.parseToJsonElement(text) as kotlinx.serialization.json.JsonObject
-    fun str(k: String, from: kotlinx.serialization.json.JsonObject = o) = (from[k] as? kotlinx.serialization.json.JsonPrimitive)?.takeIf { it.isString }?.content
+    fun str(
+        k: String,
+        from: kotlinx.serialization.json.JsonObject = o
+    ) = (from[k] as? kotlinx.serialization.json.JsonPrimitive)?.takeIf {
+        it.isString
+    }?.content
     when (str("t")) {
-        "state" -> ChromeMsg.State(str("state") ?: "off", str("reason") ?: "", (o["own"] as? kotlinx.serialization.json.JsonPrimitive)?.content == "true")
+        "state" -> ChromeMsg.State(
+            str("state") ?: "off",
+            str("reason") ?: "",
+            (o["own"] as? kotlinx.serialization.json.JsonPrimitive)?.content == "true"
+        )
         "tabs" -> ChromeMsg.Tabs(
-            (o["tabs"] as? kotlinx.serialization.json.JsonArray)?.mapNotNull { e -> (e as? kotlinx.serialization.json.JsonObject)?.let { ChromeTab(str("id", it) ?: "", str("title", it) ?: "", str("url", it) ?: "") } } ?: emptyList(),
+            (o["tabs"] as? kotlinx.serialization.json.JsonArray)?.mapNotNull { e ->
+                (e as? kotlinx.serialization.json.JsonObject)?.let {
+                    ChromeTab(str("id", it) ?: "", str("title", it) ?: "", str("url", it) ?: "")
+                }
+            } ?: emptyList(),
             str("current"),
         )
-        "frame" -> str("data")?.let { ChromeMsg.Frame(it, (o["w"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toDoubleOrNull()?.toInt() ?: 0, (o["h"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toDoubleOrNull()?.toInt() ?: 0) }
+        "frame" -> str("data")?.let {
+            ChromeMsg.Frame(
+                it,
+                (o["w"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toDoubleOrNull()?.toInt() ?: 0,
+                (o["h"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toDoubleOrNull()?.toInt() ?: 0
+            )
+        }
         "editable" -> ChromeMsg.Editable((o["on"] as? kotlinx.serialization.json.JsonPrimitive)?.content == "true")
-        "picked" -> (o["el"] as? kotlinx.serialization.json.JsonObject)?.let { e -> ChromeMsg.Picked(PickedElement(str("url", e) ?: "", str("tag", e) ?: "", str("selector", e) ?: "", str("text", e) ?: "", str("html", e) ?: "", str("shot", e) ?: "")) }
+        "picked" -> (o["el"] as? kotlinx.serialization.json.JsonObject)?.let { e ->
+            ChromeMsg.Picked(
+                PickedElement(
+                    str("url", e) ?: "",
+                    str("tag", e) ?: "",
+                    str("selector", e) ?: "",
+                    str("text", e) ?: "",
+                    str("html", e) ?: "",
+                    str("shot", e) ?: ""
+                )
+            )
+        }
         else -> null
     }
 }.getOrNull()
@@ -80,7 +135,8 @@ val CHROME_REASONS = mapOf(
 
 // The page message of one phone keyboard change; Enter and Backspace carry the key code Chrome expects.
 fun kbdMessage(t: String, value: String): JsonObject = buildJsonObject {
-    put("t", t); put(if (t == "key") "key" else "text", value)
+    put("t", t)
+    put(if (t == "key") "key" else "text", value)
     if (value == "Enter") put("keyCode", 13) else if (value == "Backspace") put("keyCode", 8)
 }
 
@@ -88,26 +144,58 @@ fun kbdMessage(t: String, value: String): JsonObject = buildJsonObject {
 fun kbdReset(text: String) = text.isEmpty() || '\n' in text || text.length > 200
 
 // A point on the shown frame in the page's own coordinates.
-fun pagePoint(x: Float, y: Float, view: IntSize, page: IntSize) = (x / view.width * page.width) to (y / view.height * page.height)
+fun pagePoint(
+    x: Float,
+    y: Float,
+    view: IntSize,
+    page: IntSize
+) = (x / view.width * page.width) to (y / view.height * page.height)
 
-fun touchMessage(type: String, x: Float, y: Float, view: IntSize, page: IntSize): JsonObject = pagePoint(x, y, view, page).let { (px, py) ->
-    buildJsonObject { put("t", "touch"); put("type", type); put("x", px); put("y", py) }
+fun touchMessage(type: String, x: Float, y: Float, view: IntSize, page: IntSize): JsonObject = pagePoint(
+    x,
+    y,
+    view,
+    page
+).let { (px, py) ->
+    buildJsonObject {
+        put("t", "touch")
+        put("type", type)
+        put("x", px)
+        put("y", py)
+    }
 }
 
-fun pickAtMessage(x: Float, y: Float, view: IntSize, page: IntSize): JsonObject = pagePoint(x, y, view, page).let { (px, py) ->
-    buildJsonObject { put("t", "pickAt"); put("x", px); put("y", py) }
+fun pickAtMessage(x: Float, y: Float, view: IntSize, page: IntSize): JsonObject = pagePoint(
+    x,
+    y,
+    view,
+    page
+).let { (px, py) ->
+    buildJsonObject {
+        put("t", "pickAt")
+        put("x", px)
+        put("y", py)
+    }
 }
 
-fun pickMessage(on: Boolean): JsonObject = buildJsonObject { put("t", "pick"); put("on", on) }
+fun pickMessage(on: Boolean): JsonObject = buildJsonObject {
+    put("t", "pick")
+    put("on", on)
+}
 
-fun chromeMessage(t: String, extra: Map<String, String> = emptyMap()): JsonObject = buildJsonObject { put("t", t); extra.forEach { (k, v) -> put(k, v) } }
+fun chromeMessage(t: String, extra: Map<String, String> = emptyMap()): JsonObject = buildJsonObject {
+    put("t", t)
+    extra.forEach { (k, v) -> put(k, v) }
+}
 
 fun currentTab(tabs: ChromeMsg.Tabs) = tabs.tabs.firstOrNull { it.id == tabs.current }
 
 fun tabTitle(t: ChromeTab) = t.title.ifEmpty { t.url }
 
 // The empty states of the Browser page: why Chrome is off, and what the setup button says (none when the server is gone).
-fun chromeOffText(s: ChromeMsg.State) = if (s.own && s.reason == "nochrome") "Chrome is not running" else CHROME_REASONS[s.reason] ?: s.reason
+fun chromeOffText(
+    s: ChromeMsg.State
+) = if (s.own && s.reason == "nochrome") "Chrome is not running" else CHROME_REASONS[s.reason] ?: s.reason
 
 fun chromeSetupLabel(reason: String) = when (reason) {
     "server" -> null

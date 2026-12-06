@@ -45,15 +45,47 @@ fun Card(
     val shape = RoundedCornerShape(Tokens.radiusLg)
     val ring = BorderStroke(Tokens.hairline, if (selected) av.borderStrong else av.border)
     val click = if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier
-    Column(modifier.fillMaxWidth().clip(shape).background(av.groupCard).background(if (selected) av.selected else Color.Transparent).border(ring, shape).semantics { this.selected = selected }.then(click)) {
+    Column(
+        modifier.fillMaxWidth().clip(
+            shape
+        ).background(
+            av.groupCard
+        ).background(
+            if (selected) av.selected else Color.Transparent
+        ).border(ring, shape).semantics { this.selected = selected }.then(click)
+    ) {
         if (cover != null) {
             Box(Modifier.fillMaxWidth().aspectRatio(16f / 10f).background(av.groupCard)) { cover() }
             HorizontalDivider(color = av.border, thickness = Tokens.hairline)
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f).padding(start = Tokens.sp6, end = if (menu != null) Tokens.sp2 else Tokens.sp6, top = Tokens.sp5, bottom = Tokens.sp6), verticalArrangement = Arrangement.spacedBy(Tokens.sp1)) {
-                Text(title, style = Type.body.copy(fontWeight = FontWeight.Medium), color = av.fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (!meta.isNullOrEmpty()) Text(meta, style = Type.meta, color = av.metaFg, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Column(
+                Modifier.weight(
+                    1f
+                ).padding(
+                    start = Tokens.sp6,
+                    end = if (menu != null) Tokens.sp2 else Tokens.sp6,
+                    top = Tokens.sp5,
+                    bottom = Tokens.sp6
+                ),
+                verticalArrangement = Arrangement.spacedBy(Tokens.sp1)
+            ) {
+                Text(
+                    title,
+                    style = Type.body.copy(fontWeight = FontWeight.Medium),
+                    color = av.fg,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (!meta.isNullOrEmpty()) {
+                    Text(
+                        meta,
+                        style = Type.meta,
+                        color = av.metaFg,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
                 content?.invoke(this)
             }
             if (menu != null) Box(Modifier.padding(end = Tokens.sp2)) { menu() }

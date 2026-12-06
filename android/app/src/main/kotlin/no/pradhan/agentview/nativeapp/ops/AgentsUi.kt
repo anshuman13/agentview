@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import no.pradhan.agentview.nativeapp.ui.Text
-import no.pradhan.agentview.nativeapp.ui.SlotText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -20,9 +18,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
-import no.pradhan.agentview.nativeapp.chat.ItemRow
 import no.pradhan.agentview.nativeapp.app.Hub
 import no.pradhan.agentview.nativeapp.app.stopTask
+import no.pradhan.agentview.nativeapp.chat.ItemRow
 import no.pradhan.agentview.nativeapp.net.LiveAgent
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
@@ -34,7 +32,9 @@ import no.pradhan.agentview.nativeapp.ui.Markdown
 import no.pradhan.agentview.nativeapp.ui.PageHeader
 import no.pradhan.agentview.nativeapp.ui.RowLabel
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
+import no.pradhan.agentview.nativeapp.ui.SlotText
 import no.pradhan.agentview.nativeapp.ui.StatusDot
+import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
@@ -48,7 +48,10 @@ fun AgentScreen(hub: Hub, id: String, onBack: () -> Unit, onOpenAgent: (String) 
     val cwd by hub.store.state.select { it.session?.cwd ?: "" }
     val shownId by hub.store.state.select { it.shownId }
     val agent = remember(view, id) { view.agents.firstOrNull { it.id == id } }
-    if (agent != null) { AgentPage(hub, agent, cwd, shownId, onBack, onOpenAgent); return }
+    if (agent != null) {
+        AgentPage(hub, agent, cwd, shownId, onBack, onOpenAgent)
+        return
+    }
     Column(Modifier.fillMaxSize()) {
         PageHeader("Agent", onBack)
         EmptyState("Agent not found", "It is not in the chat on screen", icon = "hubot", small = false)
@@ -62,7 +65,9 @@ fun AgentList(agents: List<Agent>, now: () -> Long, onOpen: (String) -> Unit) {
         Group {
             rows.forEachIndexed { i, a ->
                 if (i > 0) Hairline(lead = true)
-                ListRow(a.description, agentRowMeta(a), leading = { StatusDot(agentDot(a.status)) }, trailing = { RowLabel(agentTrailing(a, now())) }, onClick = { onOpen(a.id) })
+                ListRow(a.description, agentRowMeta(a), leading = {
+                    StatusDot(agentDot(a.status))
+                }, trailing = { RowLabel(agentTrailing(a, now())) }, onClick = { onOpen(a.id) })
             }
         }
     }
@@ -76,20 +81,42 @@ fun UnseenAgentList(running: List<LiveAgent>, now: () -> Long) {
     Group {
         running.forEachIndexed { i, a ->
             if (i > 0) Hairline(lead = true)
-            ListRow(a.description.ifEmpty { "Sub-agent" }, "Running", leading = { StatusDot(agentDot("running")) }, trailing = { RowLabel(elapsed(now() - a.startedAt)) })
+            ListRow(
+                a.description.ifEmpty {
+                    "Sub-agent"
+                },
+                "Running",
+                leading = {
+                    StatusDot(
+                        agentDot("running")
+                    )
+                },
+                trailing = { RowLabel(elapsed(now() - a.startedAt)) }
+            )
         }
     }
 }
 
 @Composable
-private fun AgentPage(hub: Hub, a: Agent, cwd: String, chat: String, onBack: () -> Unit, onOpenAgent: (String) -> Unit) {
+private fun AgentPage(
+    hub: Hub,
+    a: Agent,
+    cwd: String,
+    chat: String,
+    onBack: () -> Unit,
+    onOpenAgent: (String) -> Unit
+) {
     BackHandler(onBack = onBack)
     val running = a.status == "running"
     val canStop by hub.store.state.select { it.session?.capabilities?.stopTask ?: true }
     val now by rememberNow(running)
     Column(Modifier.fillMaxSize()) {
         PageHeader(a.description, onBack, subtitle = { SlotText(agentMeta(a, now), maxLines = 1) }) {
-            if (running && canStop && a.group == null) Button("Stop", { hub.stopTask(a.id) }, Modifier.padding(end = Tokens.sp6), size = ButtonSize.Sm, icon = "debug-stop")
+            if (running && canStop && a.group == null) {
+                Button("Stop", {
+                    hub.stopTask(a.id)
+                }, Modifier.padding(end = Tokens.sp6), size = ButtonSize.Sm, icon = "debug-stop")
+            }
         }
         AgentBody(hub, a, cwd, chat, onOpenAgent)
     }
@@ -106,11 +133,32 @@ fun AgentBody(hub: Hub, a: Agent, cwd: String, chat: String, onOpenAgent: (Strin
     LazyColumn(Modifier.fillMaxSize()) {
         if (running) {
             a.info?.progress?.let { item { Text(it, pad, style = Type.subheadline, color = av.fg) } }
-            item { Text("Last activity ${elapsed(now - a.lastAt)} ago" + if (a.lastStep.isNotEmpty()) " · ${a.lastStep}" else "", pad, style = Type.footnote, color = av.fgMuted) }
-            item { Text("The report shows here when the agent finishes.", pad, style = Type.footnote, color = av.fgMuted) }
+            item {
+                Text(
+                    "Last activity ${elapsed(now - a.lastAt)} ago" + if (a.lastStep.isNotEmpty()) " · ${a.lastStep}" else "",
+                    pad,
+                    style = Type.footnote,
+                    color = av.fgMuted
+                )
+            }
+            item {
+                Text(
+                    "The report shows here when the agent finishes.",
+                    pad,
+                    style = Type.footnote,
+                    color = av.fgMuted
+                )
+            }
         } else {
             item { Markdown(reportText(a), pad) }
-            item { Box(pad) { Button("Copy report", { clip.setText(AnnotatedString(reportText(a))); hub.notice.value = "Report copied" }, size = ButtonSize.Sm, icon = "copy") } }
+            item {
+                Box(pad) {
+                    Button("Copy report", {
+                        clip.setText(AnnotatedString(reportText(a)))
+                        hub.notice.value = "Report copied"
+                    }, size = ButtonSize.Sm, icon = "copy")
+                }
+            }
         }
         if (a.prompt.isNotEmpty()) {
             item { SectionHeader("Prompt", open = prompt, onToggle = { prompt = !prompt }) }
@@ -118,7 +166,13 @@ fun AgentBody(hub: Hub, a: Agent, cwd: String, chat: String, onOpenAgent: (Strin
         }
         item { SectionHeader("Steps", a.item.steps.size.toString()) }
         if (a.item.steps.isEmpty()) item { Box(pad) { EmptyState("No steps yet") } }
-        items(a.item.steps, key = { it.id }) { s -> Box(Modifier.padding(horizontal = Tokens.listPad)) { ItemRow(hub, s, chat, cwd, !running, onOpenAgent) } }
+        items(a.item.steps, key = {
+            it.id
+        }) { s ->
+            Box(
+                Modifier.padding(horizontal = Tokens.listPad)
+            ) { ItemRow(hub, s, chat, cwd, !running, onOpenAgent) }
+        }
         item { Spacer(Modifier.padding(bottom = Tokens.sp16)) }
     }
 }

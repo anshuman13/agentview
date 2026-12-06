@@ -1,7 +1,5 @@
 package no.pradhan.agentview.nativeapp.codex.meetings
 
-import java.io.File
-import java.time.ZoneId
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -16,6 +14,8 @@ import no.pradhan.agentview.nativeapp.codex.WORK
 import no.pradhan.agentview.nativeapp.codex.codexZone
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.io.File
+import java.time.ZoneId
 
 class DecisionsTest {
     @Test fun sharedCases() {
@@ -25,11 +25,21 @@ class DecisionsTest {
             val f = SYNCED_FIELDS.getValue("meetings").associateWith { JsonNull as JsonElement }.toMutableMap()
             for (k in listOf("title", "starts_at", "people")) f[k] = o.getValue(k)
             f["decisions"] = JsonPrimitive(o.getValue("decisions").toString())
-            Row("meetings", o.getValue("id").jsonPrimitive.content, WORK, updatedAt = o.getValue("updated_at").jsonPrimitive.long, f = f)
+            Row(
+                "meetings",
+                o.getValue("id").jsonPrimitive.content,
+                WORK,
+                updatedAt = o.getValue("updated_at").jsonPrimitive.long,
+                f = f
+            )
         }
         val log = decisionLog(meetings)
         for (k in c.getValue("cases").jsonArray.map { it.jsonObject }) {
-            assertEquals(k.getValue("name").jsonPrimitive.content, k.getValue("markdown").jsonPrimitive.content, decisionsMarkdown(decisionsWith(log, k.getValue("person").jsonPrimitive.content)))
+            assertEquals(
+                k.getValue("name").jsonPrimitive.content,
+                k.getValue("markdown").jsonPrimitive.content,
+                decisionsMarkdown(decisionsWith(log, k.getValue("person").jsonPrimitive.content))
+            )
         }
     }
 }

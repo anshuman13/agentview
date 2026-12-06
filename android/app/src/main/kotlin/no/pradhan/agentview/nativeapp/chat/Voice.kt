@@ -29,21 +29,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.IconBtn
@@ -76,7 +75,10 @@ class Dictation {
         return text to next
     }
 
-    private fun reset() { run = null; edited = false }
+    private fun reset() {
+        run = null
+        edited = false
+    }
 }
 
 fun speechError(code: Int): String? = when (code) {
@@ -100,7 +102,9 @@ const val SESSION_MS = 10 * 60_000L
 // onRmsChanged gives roughly -2 dB for silence to 10 dB for loud speech; 0 to 1 for the listening ring.
 fun rmsLevel(db: Float): Float = ((db + 2f) / 12f).coerceIn(0f, 1f)
 
-internal fun Bundle?.best() = this?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.trim().orEmpty()
+internal fun Bundle?.best() = this?.getStringArrayList(
+    SpeechRecognizer.RESULTS_RECOGNITION
+)?.firstOrNull()?.trim().orEmpty()
 
 // continuous on Android 13+ asks for a segmented session: each pause closes a segment and the session runs until stopListening
 // (or SESSION_MS). A recognizer that does not support it ends at the first pause with onResults, as before.
@@ -112,7 +116,10 @@ internal fun dictationIntent(continuous: Boolean = false) = Intent(RecognizerInt
     .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
     .apply {
         if (continuous && Build.VERSION.SDK_INT >= 33) {
-            putExtra(RecognizerIntent.EXTRA_SEGMENTED_SESSION, RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS)
+            putExtra(
+                RecognizerIntent.EXTRA_SEGMENTED_SESSION,
+                RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS
+            )
             putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, SESSION_MS)
         }
     }
@@ -142,7 +149,12 @@ internal fun listener(
 // A second tap while it is stopping, or a stop that hears nothing back in STOP_WAIT_MS, cancels it so the mic can always start again. The mic permission is asked on first use. While listening a ring behind the mic follows the voice level.
 // With onSubmit it is the round Talk button: a hold ends on release, and when the dictation ends with words heard onSubmit sends them, with none it says so.
 @Composable
-fun VoiceButton(onText: (String, Boolean) -> Unit, onNotice: (String) -> Unit, onSubmit: (() -> Unit)? = null, onListening: (Boolean) -> Unit = {}) {
+fun VoiceButton(
+    onText: (String, Boolean) -> Unit,
+    onNotice: (String) -> Unit,
+    onSubmit: (() -> Unit)? = null,
+    onListening: (Boolean) -> Unit = {}
+) {
     val ctx = LocalContext.current
     var listening by remember { mutableStateOf(false) }
     var level by remember { mutableFloatStateOf(0f) }
@@ -155,11 +167,17 @@ fun VoiceButton(onText: (String, Boolean) -> Unit, onNotice: (String) -> Unit, o
     val session = remember { intArrayOf(0) }
     val heard = remember { arrayOf(Heard()) }
     val stopping = remember { booleanArrayOf(false) }
-    val onDevice = remember { booleanArrayOf(Build.VERSION.SDK_INT >= 33 && SpeechRecognizer.isOnDeviceRecognitionAvailable(ctx)) }
+    val onDevice =
+        remember { booleanArrayOf(Build.VERSION.SDK_INT >= 33 && SpeechRecognizer.isOnDeviceRecognitionAvailable(ctx)) }
     val main = remember { Handler(Looper.getMainLooper()) }
 
-    fun recognizer() = rec[0] ?: (if (onDevice[0] && Build.VERSION.SDK_INT >= 33) SpeechRecognizer.createOnDeviceSpeechRecognizer(ctx) else SpeechRecognizer.createSpeechRecognizer(ctx)).also { rec[0] = it }
-    fun drop() { rec[0]?.destroy(); rec[0] = null }
+    fun recognizer() = rec[0] ?: (if (onDevice[0] && Build.VERSION.SDK_INT >= 33) SpeechRecognizer.createOnDeviceSpeechRecognizer(ctx) else SpeechRecognizer.createSpeechRecognizer(ctx)).also {
+        rec[0] = it
+    }
+    fun drop() {
+        rec[0]?.destroy()
+        rec[0] = null
+    }
 
     fun flush(failed: Boolean = false) {
         session[0]++
@@ -174,56 +192,94 @@ fun VoiceButton(onText: (String, Boolean) -> Unit, onNotice: (String) -> Unit, o
     }
 
     fun start() {
-        if (!onDevice[0] && !SpeechRecognizer.isRecognitionAvailable(ctx)) { notice("Speech recognition is not available on this device"); return }
+        if (!onDevice[0] && !SpeechRecognizer.isRecognitionAvailable(ctx)) {
+            notice(
+                "Speech recognition is not available on this device"
+            )
+            return
+        }
         val r = recognizer()
         val id = ++session[0]
         val h = Heard().also { heard[0] = it }
-        fun close(spoken: String) { val seg = h.segment(spoken); if (seg.isNotEmpty()) text(seg, true) }
-        r.setRecognitionListener(listener(
-            onPartial = { if (session[0] == id) { h.partial(it); text(it, false) } },
-            onSegment = { if (session[0] == id) close(it) },
-            onResult = { if (session[0] == id) { close(it); flush() } },
-            onSessionEnd = { if (session[0] == id) flush() },
-            onError = { code ->
-                if (session[0] == id) {
-                    val language = code == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED || code == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE
-                    if (language && onDevice[0] && h.text.isEmpty()) {
-                        // Create the network recognizer before destroying the on-device one: destroying first drops the new session.
-                        onDevice[0] = false
-                        session[0]++
-                        val old = rec[0]
-                        rec[0] = null
-                        start()
-                        old?.destroy()
+        fun close(spoken: String) {
+            val seg = h.segment(spoken)
+            if (seg.isNotEmpty()) text(seg, true)
+        }
+        r.setRecognitionListener(
+            listener(
+                onPartial = {
+                    if (session[0] == id) {
+                        h.partial(it)
+                        text(it, false)
                     }
-                    else {
-                        if (code == SpeechRecognizer.ERROR_RECOGNIZER_BUSY || code == SpeechRecognizer.ERROR_CLIENT || code == SpeechRecognizer.ERROR_SERVER_DISCONNECTED) drop()
-                        val quiet = stopping[0] || h.text.isNotEmpty()
-                        if (!quiet) notice(speechError(code) ?: "Voice input stopped. Tap the mic to try again")
-                        flush(failed = !quiet)
+                },
+                onSegment = { if (session[0] == id) close(it) },
+                onResult = {
+                    if (session[0] == id) {
+                        close(it)
+                        flush()
                     }
-                }
-            },
-            onLevel = { if (session[0] == id) level = it },
-        ))
+                },
+                onSessionEnd = { if (session[0] == id) flush() },
+                onError = { code ->
+                    if (session[0] == id) {
+                        val language = code == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED || code == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE
+                        if (language && onDevice[0] && h.text.isEmpty()) {
+                            // Create the network recognizer before destroying the on-device one: destroying first drops the new session.
+                            onDevice[0] = false
+                            session[0]++
+                            val old = rec[0]
+                            rec[0] = null
+                            start()
+                            old?.destroy()
+                        } else {
+                            if (code == SpeechRecognizer.ERROR_RECOGNIZER_BUSY || code == SpeechRecognizer.ERROR_CLIENT || code == SpeechRecognizer.ERROR_SERVER_DISCONNECTED) drop()
+                            val quiet = stopping[0] || h.text.isNotEmpty()
+                            if (!quiet) notice(speechError(code) ?: "Voice input stopped. Tap the mic to try again")
+                            flush(failed = !quiet)
+                        }
+                    }
+                },
+                onLevel = { if (session[0] == id) level = it },
+            )
+        )
         stopping[0] = false
         listening = true
         r.startListening(dictationIntent(continuous = true))
     }
 
     fun stop() {
-        if (stopping[0]) { rec[0]?.cancel(); flush(); return }
+        if (stopping[0]) {
+            rec[0]?.cancel()
+            flush()
+            return
+        }
         stopping[0] = true
         rec[0]?.stopListening()
         val id = session[0]
         // No answer to the stop: the recognizer is stuck, so a fresh one serves the next tap.
-        main.postDelayed({ if (session[0] == id) { rec[0]?.cancel(); drop(); flush() } }, STOP_WAIT_MS)
+        main.postDelayed({
+            if (session[0] == id) {
+                rec[0]?.cancel()
+                drop()
+                flush()
+            }
+        }, STOP_WAIT_MS)
     }
 
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         if (ok) start() else notice("Microphone blocked. Allow it in the app settings")
     }
-    DisposableEffect(Unit) { onDispose { session[0]++; main.removeCallbacksAndMessages(null); rec[0]?.destroy(); rec[0] = null } }
+    DisposableEffect(
+        Unit
+    ) {
+        onDispose {
+            session[0]++
+            main.removeCallbacksAndMessages(null)
+            rec[0]?.destroy()
+            rec[0] = null
+        }
+    }
     LaunchedEffect(listening) { listeningNow(listening) }
     val toggle = {
         when {
@@ -237,11 +293,25 @@ fun VoiceButton(onText: (String, Boolean) -> Unit, onNotice: (String) -> Unit, o
 
     Box(contentAlignment = Alignment.Center) {
         if (listening) ListeningRing(level)
-        if (onSubmit == null) IconBtn(if (listening) "mic-filled" else "mic", if (listening) "Stop dictation" else "Dictate", { toggle() }, on = listening)
-        else {
+        if (onSubmit == null) {
+            IconBtn(
+                if (listening) "mic-filled" else "mic",
+                if (listening) "Stop dictation" else "Dictate",
+                { toggle() },
+                on = listening
+            )
+        } else {
             val label = if (listening) "Stop and send" else "Talk"
             Box(
-                Modifier.size(Tokens.touch).semantics { contentDescription = label; onClick(label) { toggleNow(); true } }.pointerInput(Unit) {
+                Modifier.size(
+                    Tokens.touch
+                ).semantics {
+                    contentDescription = label
+                    onClick(label) {
+                        toggleNow()
+                        true
+                    }
+                }.pointerInput(Unit) {
                     detectTapGestures(onPress = {
                         val started = !listeningRef
                         val at = SystemClock.uptimeMillis()
@@ -261,9 +331,29 @@ fun VoiceButton(onText: (String, Boolean) -> Unit, onNotice: (String) -> Unit, o
 @Composable
 fun ListeningRing(level: Float, size: Dp = Tokens.controlMd) {
     val resolver = LocalContext.current.contentResolver
-    val motion = remember(resolver) { Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f }
-    val breath = if (motion) rememberInfiniteTransition(label = "listen").animateFloat(0.85f, 1.15f, infiniteRepeatable(tween(Tokens.dur * 5), RepeatMode.Reverse), label = "breath").value else 1f
+    val motion =
+        remember(resolver) { Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f }
+    val breath = if (motion) {
+        rememberInfiniteTransition(
+            label = "listen"
+        ).animateFloat(
+            0.85f,
+            1.15f,
+            infiniteRepeatable(tween(Tokens.dur * 5), RepeatMode.Reverse),
+            label = "breath"
+        ).value
+    } else {
+        1f
+    }
     val voice by animateFloatAsState(if (motion) level else 0f, tween(Tokens.durFast), label = "level")
     val c = av
-    Box(Modifier.size(size).graphicsLayer { val s = breath + voice * 0.45f; scaleX = s; scaleY = s }.background(c.accentSoft, CircleShape))
+    Box(
+        Modifier.size(
+            size
+        ).graphicsLayer {
+            val s = breath + voice * 0.45f
+            scaleX = s
+            scaleY = s
+        }.background(c.accentSoft, CircleShape)
+    )
 }

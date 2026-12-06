@@ -1,6 +1,5 @@
 package no.pradhan.agentview.nativeapp.net
 
-import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -9,6 +8,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import okhttp3.Call
 import okhttp3.Request
+import java.util.concurrent.TimeUnit
 
 val BACKOFF_SECONDS = listOf(1, 2, 4, 8, 15)
 fun backoffMs(attempt: Int, random: () -> Double = Math::random) =
@@ -44,9 +44,15 @@ class SseParser(private val onId: (String) -> Unit, private val onData: (String)
 // its drop path after the new loop is up, and that late "down" would leave the app marked offline.
 class StreamLink(private val onConnected: (Boolean) -> Unit) {
     private var gen = 0
+
     @Synchronized fun next(): Int = ++gen
+
     @Synchronized fun report(g: Int, up: Boolean) { if (g == gen) onConnected(up) }
-    @Synchronized fun stop() { gen++; onConnected(false) }
+
+    @Synchronized fun stop() {
+        gen++
+        onConnected(false)
+    }
 }
 
 // GET /api/events with 1, 2, 4, 8, 15 s backoff (20% jitter) after a drop; resumes from the last event id.
@@ -58,8 +64,10 @@ class EventStream(
 ) {
     private val http = sharedHttp.newBuilder().readTimeout(45, TimeUnit.SECONDS).build()
     private var job: Job? = null
+
     @Volatile private var call: Call? = null
     private var lastId = ""
+
     @Volatile var lastSeen = 0L
     private val link = StreamLink(onConnected)
 

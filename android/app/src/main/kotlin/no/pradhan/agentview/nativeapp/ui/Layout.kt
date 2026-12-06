@@ -10,14 +10,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.material3.Text as M3Text
+import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
@@ -28,12 +27,15 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.material3.Text as M3Text
 
 // Stack, Inline, Text, Heading and Link: the web ui/Layout.tsx and ui/Text.tsx twins (docs/design-system.md).
 
 // The --sp-* steps by name; S6 is --sp-6.
 enum class Gap(val dp: Dp) {
-    S0(0.dp), S1(Tokens.sp1), S2(Tokens.sp2), S3(Tokens.sp3), S4(Tokens.sp4), S5(Tokens.sp5), S6(Tokens.sp6), S7(Tokens.sp7),
+    S0(
+        0.dp
+    ), S1(Tokens.sp1), S2(Tokens.sp2), S3(Tokens.sp3), S4(Tokens.sp4), S5(Tokens.sp5), S6(Tokens.sp6), S7(Tokens.sp7),
     S8(Tokens.sp8), S10(Tokens.sp10), S12(Tokens.sp12), S16(Tokens.sp16), S20(Tokens.sp20), S24(Tokens.sp24),
 }
 
@@ -91,8 +93,21 @@ fun Inline(
     justify: Justify = Justify.Start,
     content: @Composable RowScope.() -> Unit,
 ) {
-    if (wrap) FlowRow(modifier, horizontalArrangement = arrangement(justify, gap), verticalArrangement = Arrangement.spacedBy(gap.dp), content = content)
-    else Row(modifier, horizontalArrangement = arrangement(justify, gap), verticalAlignment = Alignment.CenterVertically, content = content)
+    if (wrap) {
+        FlowRow(
+            modifier,
+            horizontalArrangement = arrangement(justify, gap),
+            verticalArrangement = Arrangement.spacedBy(gap.dp),
+            content = content
+        )
+    } else {
+        Row(
+            modifier,
+            horizontalArrangement = arrangement(justify, gap),
+            verticalAlignment = Alignment.CenterVertically,
+            content = content
+        )
+    }
 }
 
 // role and tone pick the style and colour; feature rows with their own Type style pass style and color instead.
@@ -122,7 +137,14 @@ fun Text(
 
 // Text in a slot that sets its own style and colour (a PageHeader subtitle, a toolbar label); color overrides the slot's.
 @Composable
-fun SlotText(text: String, modifier: Modifier = Modifier, color: Color = Color.Unspecified, fontWeight: FontWeight? = null, maxLines: Int = Int.MAX_VALUE, overflow: TextOverflow = TextOverflow.Clip) =
+fun SlotText(
+    text: String,
+    modifier: Modifier = Modifier,
+    color: Color = Color.Unspecified,
+    fontWeight: FontWeight? = null,
+    maxLines: Int = Int.MAX_VALUE,
+    overflow: TextOverflow = TextOverflow.Clip
+) =
     M3Text(text, modifier, color = color, fontWeight = fontWeight, maxLines = maxLines, overflow = overflow)
 
 // Rich text (spans, links) with the same defaults as the role overload.
@@ -147,14 +169,27 @@ fun Text(
 )
 
 @Composable
-fun Heading(text: String, modifier: Modifier = Modifier, role: HeadingRole = HeadingRole.Title, truncate: Boolean = false) = M3Text(
-    text, modifier.semantics { heading() }, style = headingStyle(role), color = headingColor(role, av),
-    maxLines = if (truncate) 1 else Int.MAX_VALUE, overflow = if (truncate) TextOverflow.Ellipsis else TextOverflow.Clip,
+fun Heading(
+    text: String,
+    modifier: Modifier = Modifier,
+    role: HeadingRole = HeadingRole.Title,
+    truncate: Boolean = false
+) = M3Text(
+    text,
+    modifier.semantics { heading() },
+    style = headingStyle(role),
+    color = headingColor(role, av),
+    maxLines = if (truncate) 1 else Int.MAX_VALUE,
+    overflow = if (truncate) TextOverflow.Ellipsis else TextOverflow.Clip,
 )
 
 // A link in av.link that opens something; an action that changes something is a Button.
 @Composable
 fun Link(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, role: TextRole = TextRole.Body) = M3Text(
-    text, modifier.defaultMinSize(minHeight = Tokens.touch).clickable(onClickLabel = text, onClick = onClick).wrapContentHeight(Alignment.CenterVertically),
-    style = textStyle(role), color = av.link,
+    text,
+    modifier.defaultMinSize(
+        minHeight = Tokens.touch
+    ).clickable(onClickLabel = text, onClick = onClick).wrapContentHeight(Alignment.CenterVertically),
+    style = textStyle(role),
+    color = av.link,
 )

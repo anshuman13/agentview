@@ -1,7 +1,6 @@
 package no.pradhan.agentview.nativeapp.chat
 
 import androidx.compose.runtime.Immutable
-import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -13,6 +12,7 @@ import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.ops.Agent
 import no.pradhan.agentview.nativeapp.ops.buildAgents
+import kotlin.coroutines.CoroutineContext
 
 const val TOKEN_BATCH_MS = 32L
 
@@ -42,9 +42,16 @@ class ChatView(
     val rows: List<Item> = items.asReversed()
     val foldRows: List<FoldRow> = folds.asReversed()
 
-
     fun withItem(events: List<ChatEvent>, items: List<Item>, item: Item, answers: Set<String> = this.answers, openAnswer: String? = this.openAnswer) =
-        ChatView(chat, events, items, agents, cost, changed, rewinds, runs, days, dayOf, ats, sent, checklist, docCards, folds.map { it.with(item) }, answers, openAnswer, replyCount)
+        ChatView(
+            chat, events, items, agents, cost, changed, rewinds, runs, days, dayOf, ats, sent, checklist, docCards,
+            folds.map {
+                it.with(
+                    item
+                )
+            },
+            answers, openAnswer, replyCount
+        )
 
     companion object {
         val EMPTY = buildView("", emptyList(), 0L, null)
@@ -61,8 +68,26 @@ fun buildView(chat: String, events: List<ChatEvent>, now: Long, prev: ChatView?)
         chat, events, items, buildAgents(events, items), chatCost(events),
         items.filterIsInstance<Item.File>().filter { it.error == null }.map { it.path },
         rewindReplies(items), exploreRuns(items), days, dayOfRows(items, days),
-        events.associate { it.id to it.at }, items.lastOrNull { it is Item.User }?.id, latestChecklist(events), docCardIds(items),
-        if (prev?.chat == chat) foldTurns(items, events, prev.items, prev.events, prev.folds) else foldTurns(items, events), answers, openAnswerOf(items, answers), items.count { it is Item.Assistant },
+        events.associate { it.id to it.at }, items.lastOrNull { it is Item.User }?.id,
+        latestChecklist(
+            events
+        ),
+        docCardIds(items),
+        if (prev?.chat == chat) {
+            foldTurns(
+                items,
+                events,
+                prev.items,
+                prev.events,
+                prev.folds
+            )
+        } else {
+            foldTurns(
+                items,
+                events
+            )
+        },
+        answers, openAnswerOf(items, answers), items.count { it is Item.Assistant },
     )
 }
 
@@ -70,14 +95,23 @@ private fun openAnswerOf(items: List<Item>, answers: Set<String>) = (answers - t
 
 private fun FoldRow.with(item: Item): FoldRow = when (this) {
     is FoldRow.Row -> if (it.id == item.id) FoldRow.Row(item) else this
-    is FoldRow.Fold -> if (hidden.any { it.id == item.id }) copy(hidden = hidden.map { if (it.id == item.id) item else it }) else this
+    is FoldRow.Fold -> if (hidden.any { it.id == item.id }) {
+        copy(
+            hidden = hidden.map { if (it.id == item.id) item else it }
+        )
+    } else {
+        this
+    }
 }
 
 // A streamed token only changes the text of one reply: every other item, and all that is derived from the rows, stays.
 private fun patched(prev: ChatView, events: List<ChatEvent>): ChatView? {
     if (events.size != prev.events.size) return null
     var at = -1
-    for (i in events.indices) if (events[i] !== prev.events[i]) { if (at >= 0) return null; at = i }
+    for (i in events.indices) if (events[i] !== prev.events[i]) {
+        if (at >= 0) return null
+        at = i
+    }
     if (at < 0) return prev
     val old = prev.events[at]
     val new = events[at]

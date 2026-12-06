@@ -1,6 +1,5 @@
 package no.pradhan.agentview.nativeapp.workspace
 
-import java.io.File
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.jsonArray
@@ -9,9 +8,12 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 class CodeColorsTest {
-    private fun fixture(name: String) = Json.parseToJsonElement(File("../../shared/fixtures/$name").readText()).jsonArray
+    private fun fixture(
+        name: String
+    ) = Json.parseToJsonElement(File("../../shared/fixtures/$name").readText()).jsonArray
 
     private val kinds = mapOf(
         "keyword" to Syn.Keyword, "string" to Syn.Str, "number" to Syn.Num, "comment" to Syn.Comment, "type" to Syn.Type,
@@ -20,7 +22,9 @@ class CodeColorsTest {
 
     @Test fun languageIdsMatchTheSharedFixture() {
         fixture("code-langs.json").forEach { c ->
-            val (input, id) = c.jsonArray.let { it[0].jsonPrimitive.content to it[1].let { v -> if (v is JsonNull) null else v.jsonPrimitive.content } }
+            val (input, id) = c.jsonArray.let {
+                it[0].jsonPrimitive.content to it[1].let { v -> if (v is JsonNull) null else v.jsonPrimitive.content }
+            }
             assertEquals(input, id, codeLang(input))
         }
     }

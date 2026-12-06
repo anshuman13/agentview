@@ -19,14 +19,26 @@ import org.junit.Test
 class NoticeActionsTest {
     private class Fake(var open: List<Pending> = emptyList(), var fail: Boolean = false) : NoticeRemote {
         val sent = mutableListOf<Pair<String, String>>()
-        override suspend fun pending(chat: String): List<Pending> { if (fail) error("down"); return open }
+        override suspend fun pending(chat: String): List<Pending> {
+            if (fail) error("down")
+            return open
+        }
         override suspend fun send(chat: String, body: String) { sent += chat to body }
     }
 
     private val notice = Notice(NoticeKind.Approval, "c1", "Claude needs you", "Fix")
-    private fun perm(id: String = "p1", tool: String = "Bash") = Pending.Permission(id, tool, "Run", "", JsonObject(emptyMap()), true, false)
+    private fun perm(
+        id: String = "p1",
+        tool: String = "Bash"
+    ) = Pending.Permission(id, tool, "Run", "", JsonObject(emptyMap()), true, false)
     private fun ask(vararg q: String) = Pending.Question("q1", q.map { Ask(it, "", false, emptyList()) })
-    private fun run(f: Fake, op: String, text: String = "", readOnly: Boolean = false, permissionId: String = "p1") = runBlocking { runNoticeAction(f, readOnly, op, "c1", text, permissionId) { "id1" } }
+    private fun run(
+        f: Fake,
+        op: String,
+        text: String = "",
+        readOnly: Boolean = false,
+        permissionId: String = "p1"
+    ) = runBlocking { runNoticeAction(f, readOnly, op, "c1", text, permissionId) { "id1" } }
 
     @Test fun allowAndDenySendThePermissionCommand() {
         val f = Fake(listOf(perm()))
@@ -71,7 +83,19 @@ class NoticeActionsTest {
         assertEquals(promptCmd("go on", false, "id1"), done.sent.single().second)
     }
 
-    private fun pick(vararg labels: String, multi: Boolean = false) = Pending.Question("q1", listOf(Ask("Which?", "", multi, labels.map { AskOption(it) })))
+    private fun pick(vararg labels: String, multi: Boolean = false) = Pending.Question(
+        "q1",
+        listOf(
+            Ask(
+                "Which?",
+                "",
+                multi,
+                labels.map {
+                    AskOption(it)
+                }
+            )
+        )
+    )
 
     @Test fun aSingleSelectQuestionShowsItsOptions() {
         val n = runBlocking { noticeAsk(Fake(listOf(pick("Red", "Blue"))), notice) }
@@ -79,7 +103,12 @@ class NoticeActionsTest {
         assertEquals("Which?", n.body)
         assertEquals("1. Red\n2. Blue", n.detail)
         assertEquals(listOf("Red", "Blue"), n.options)
-        assertEquals(emptyList<String>(), runBlocking { noticeAsk(Fake(listOf(pick("Red", "Blue", multi = true))), notice) }.options)
+        assertEquals(
+            emptyList<String>(),
+            runBlocking {
+                noticeAsk(Fake(listOf(pick("Red", "Blue", multi = true))), notice)
+            }.options
+        )
     }
 
     @Test fun anAnswerTapSendsTheLabelWhileTheQuestionIsOpen() {
@@ -105,7 +134,12 @@ class NoticeActionsTest {
         run(f, NoticeOp.REPLY, "GREEN")
         run(f, NoticeOp.REPLY, "7")
         run(f, NoticeOp.REPLY, "teal")
-        assertEquals(listOf("Blue", "Green", "7", "teal"), f.sent.map { Regex("\"Which\\?\":\"([^\"]*)\"").find(it.second)!!.groupValues[1] })
+        assertEquals(
+            listOf("Blue", "Green", "7", "teal"),
+            f.sent.map {
+                Regex("\"Which\\?\":\"([^\"]*)\"").find(it.second)!!.groupValues[1]
+            }
+        )
     }
 
     @Test fun replyNeedsTextAndASingleQuestion() {
@@ -133,7 +167,9 @@ class NoticeActionsTest {
     }
 
     @Test fun waitingListsFiveLongestIdleFirst() {
-        val live = (1..7).map { LiveChat(id = "c$it", title = "T$it", cwd = "/w/repo$it", pending = 1, lastActive = (100 - it).toLong()) } + LiveChat(id = "x", pending = 0)
+        val live = (1..7).map {
+            LiveChat(id = "c$it", title = "T$it", cwd = "/w/repo$it", pending = 1, lastActive = (100 - it).toLong())
+        } + LiveChat(id = "x", pending = 0)
         val snap = waitingSnapshot(live)
         assertEquals(7, snap.total)
         assertEquals(listOf("c7", "c6", "c5", "c4", "c3"), snap.lines.map { it.chatId })
@@ -145,13 +181,31 @@ class NoticeActionsTest {
         val was = LiveChat(id = "a", title = "T", cwd = "/w/repo", running = true)
         val n = notices(listOf(was), listOf(was.copy(running = false, failed = true)))
         assertEquals(listOf(NoticeKind.Failed), n.map { it.kind })
-        assertTrue(notices(listOf(was.copy(running = false, failed = true)), listOf(was.copy(running = false, failed = true))).isEmpty())
+        assertTrue(
+            notices(
+                listOf(was.copy(running = false, failed = true)),
+                listOf(was.copy(running = false, failed = true))
+            ).isEmpty()
+        )
     }
 
-    private fun edit(tool: String, vararg kv: Pair<String, String>) = Pending.Permission("p1", tool, "Edit", "", JsonObject(kv.associate { it.first to kotlinx.serialization.json.JsonPrimitive(it.second) }), true, false)
+    private fun edit(tool: String, vararg kv: Pair<String, String>) = Pending.Permission(
+        "p1",
+        tool,
+        "Edit",
+        "",
+        JsonObject(
+            kv.associate {
+                it.first to kotlinx.serialization.json.JsonPrimitive(it.second)
+            }
+        ),
+        true,
+        false
+    )
 
     @Test fun anEditApprovalShowsTheFileAndChangedLines() {
-        val p = edit("Edit", "file_path" to "/a/b/Main.kt", "old_string" to "x\nold\nz", "new_string" to "x\nnew\nmore\nz")
+        val p =
+            edit("Edit", "file_path" to "/a/b/Main.kt", "old_string" to "x\nold\nz", "new_string" to "x\nnew\nmore\nz")
         assertEquals("Edit Main.kt +2 -1" to "-old\n+new\n+more", editPreview(p))
         val n = runBlocking { noticeAsk(Fake(listOf(p)), notice) }
         assertEquals("Edit Main.kt +2 -1", n.title)

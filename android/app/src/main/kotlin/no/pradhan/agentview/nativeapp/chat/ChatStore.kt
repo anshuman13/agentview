@@ -33,7 +33,9 @@ class RecentChats(private val size: Int = CACHED_CHATS) {
     }
 
     @Synchronized fun get(id: String) = map[id]
+
     @Synchronized fun retainOnly(live: Set<String>) { map.keys.retainAll(live) }
+
     @Synchronized fun clear() = map.clear()
 }
 
@@ -72,11 +74,29 @@ class ChatStore(
     fun handle(m: ServerMessage) {
         when (m) {
             is ServerMessage.Init -> {
-                if (switching && m.chatId != wanted) { wanted = m.chatId; switching = false }
-                else if (wanted.isNotEmpty() && m.chatId != wanted) return
+                if (switching && m.chatId != wanted) {
+                    wanted = m.chatId
+                    switching = false
+                } else if (wanted.isNotEmpty() && m.chatId != wanted) return
                 state.update {
-                    val page = if (it.settled && it.shownId == m.chatId) mergeTail(it.events, it.earlier, m.events, m.earlier) else m.events to m.earlier
-                    it.copy(shownId = m.chatId, events = page.first, earlier = page.second, settled = true, session = m.session, pending = m.pending)
+                    val page = if (it.settled && it.shownId == m.chatId) {
+                        mergeTail(
+                            it.events,
+                            it.earlier,
+                            m.events,
+                            m.earlier
+                        )
+                    } else {
+                        m.events to m.earlier
+                    }
+                    it.copy(
+                        shownId = m.chatId,
+                        events = page.first,
+                        earlier = page.second,
+                        settled = true,
+                        session = m.session,
+                        pending = m.pending
+                    )
                 }
             }
             is ServerMessage.Event -> state.update { s ->
@@ -100,10 +120,35 @@ class ChatStore(
                 state.update { it.copy(live = m.chats) }
             }
             is ServerMessage.Runs -> state.update { it.copy(runs = m.runs) }
-            is ServerMessage.SessionUpdate -> state.update { s -> if (s.settled && m.session.id == s.shownId) s.copy(session = merged(s.session, m)) else s }
-            is ServerMessage.PendingAdded -> state.update { s -> if (s.settled && s.pending.none { it.id == m.request.id }) s.copy(pending = s.pending + m.request) else s }
-            is ServerMessage.Resolved -> state.update { s -> if (s.pending.any { it.id == m.id }) s.copy(pending = s.pending.filter { it.id != m.id }) else s }
-            is ServerMessage.Error, is ServerMessage.Findings, is ServerMessage.FileChanged, is ServerMessage.PhoneAlarm, is ServerMessage.Restarting, is ServerMessage.RestartCancelled, is ServerMessage.Other -> {}
+            is ServerMessage.SessionUpdate -> state.update { s ->
+                if (s.settled && m.session.id == s.shownId) {
+                    s.copy(
+                        session = merged(s.session, m)
+                    )
+                } else {
+                    s
+                }
+            }
+            is ServerMessage.PendingAdded -> state.update { s ->
+                if (s.settled && s.pending.none { it.id == m.request.id }) {
+                    s.copy(
+                        pending = s.pending + m.request
+                    )
+                } else {
+                    s
+                }
+            }
+            is ServerMessage.Resolved -> state.update { s ->
+                if (s.pending.any { it.id == m.id }) {
+                    s.copy(
+                        pending = s.pending.filter { it.id != m.id }
+                    )
+                } else {
+                    s
+                }
+            }
+            is ServerMessage.Error, is ServerMessage.Findings, is ServerMessage.FileChanged, is ServerMessage.PhoneAlarm, is ServerMessage.Restarting, is ServerMessage.RestartCancelled, is ServerMessage.Other -> {
+            }
         }
     }
 
@@ -111,8 +156,22 @@ class ChatStore(
     fun show(id: String) {
         wanted = id
         val was = state.getAndUpdate { s ->
-            if (id == s.shownId) s
-            else cache.get(id).let { hit -> s.copy(shownId = id, events = hit?.events ?: emptyList(), earlier = hit?.earlier ?: 0, settled = false, session = null, pending = emptyList()) }
+            if (id == s.shownId) {
+                s
+            } else {
+                cache.get(
+                    id
+                ).let { hit ->
+                    s.copy(
+                        shownId = id,
+                        events = hit?.events ?: emptyList(),
+                        earlier = hit?.earlier ?: 0,
+                        settled = false,
+                        session = null,
+                        pending = emptyList()
+                    )
+                }
+            }
         }
         if (was.shownId != id) remember(was)
     }
@@ -121,7 +180,16 @@ class ChatStore(
     suspend fun fill(id: String) {
         if (cache.get(id) != null) return
         val hit = withContext(Dispatchers.IO) { restore(id) } ?: return
-        state.update { s -> if (s.shownId == id && !s.settled && s.events.isEmpty()) s.copy(events = hit.events, earlier = hit.earlier) else s }
+        state.update { s ->
+            if (s.shownId == id && !s.settled && s.events.isEmpty()) {
+                s.copy(
+                    events = hit.events,
+                    earlier = hit.earlier
+                )
+            } else {
+                s
+            }
+        }
     }
 
     // Older rows fetched for `chat` from the row `first`; dropped when the view moved on, or an init changed the first row, while they loaded.
@@ -163,15 +231,23 @@ fun trimHeld(events: List<ChatEvent>, earlier: Int, max: Int, keep: Int): Pair<L
     if (events.size <= max || keep >= events.size) events to earlier else events.takeLast(keep) to earlier + events.size - keep
 
 fun merged(held: SessionInfo?, m: ServerMessage.SessionUpdate): SessionInfo =
-    if (held == null) m.session
-    else m.session.copy(
-        commands = if ("commands" in m.keeps) held.commands else m.session.commands,
-        mcp = if ("mcp" in m.keeps) held.mcp else m.session.mcp,
-    )
+    if (held == null) {
+        m.session
+    } else {
+        m.session.copy(
+            commands = if ("commands" in m.keeps) held.commands else m.session.commands,
+            mcp = if ("mcp" in m.keeps) held.mcp else m.session.mcp,
+        )
+    }
 
 // A tail init for the chat on screen keeps the older events already held before the init's first id.
 // They are kept only while the count before that id still adds up; a removed or moved event ahead of it breaks the count and the init alone stands.
-fun mergeTail(held: List<ChatEvent>, heldEarlier: Int, tail: List<ChatEvent>, earlier: Int): Pair<List<ChatEvent>, Int> {
+fun mergeTail(
+    held: List<ChatEvent>,
+    heldEarlier: Int,
+    tail: List<ChatEvent>,
+    earlier: Int
+): Pair<List<ChatEvent>, Int> {
     val at = if (tail.isEmpty()) -1 else held.indexOfFirst { it.id == tail[0].id }
     val kept = if (at >= 0 && heldEarlier + at == earlier) held.subList(0, at) else emptyList()
     return (kept + tail) to maxOf(0, earlier - kept.size)

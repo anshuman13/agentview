@@ -1,12 +1,15 @@
 package no.pradhan.agentview.nativeapp.codex
 
-import java.time.Instant
 import no.pradhan.agentview.nativeapp.codex.meetings.safeHref
+import java.time.Instant
 
 // shared/build/plan.ts atRisk and web/src/codex/summary/needsYou.ts: the two sources of the Needs you list the tasks and asks do not cover.
 typealias Span = Pair<Long, Long>
 
-internal val EST_RE = Regex("~\\s*(?:(\\d+)\\s*h(?:\\s*(\\d+)\\s*m?)?|(\\d+)\\s*m(?:ins?)?)\\b", RegexOption.IGNORE_CASE)
+internal val EST_RE = Regex(
+    "~\\s*(?:(\\d+)\\s*h(?:\\s*(\\d+)\\s*m?)?|(\\d+)\\s*m(?:ins?)?)\\b",
+    RegexOption.IGNORE_CASE
+)
 private const val MIN_GAP_MS = 15 * 60_000L
 private const val DEFAULT_MIN = 30L
 
@@ -21,7 +24,10 @@ fun estimateMinutes(title: String?): Long? {
 fun taskMinutes(title: String?) = estimateMinutes(title) ?: DEFAULT_MIN
 
 private const val U_MIN = "m|mins?|minutes?"
-private val DUR_RE = Regex("(?<![\\p{L}\\d.,])~?\\s*(?:(\\d+(?:[.,]\\d+)?)\\s*(?:h|hrs?|hours?)(?:\\s*(\\d+)\\s*(?:$U_MIN))?|(\\d+(?:[.,]\\d+)?)\\s*(?:$U_MIN))(?![\\p{L}\\d])", RegexOption.IGNORE_CASE)
+private val DUR_RE = Regex(
+    "(?<![\\p{L}\\d.,])~?\\s*(?:(\\d+(?:[.,]\\d+)?)\\s*(?:h|hrs?|hours?)(?:\\s*(\\d+)\\s*(?:$U_MIN))?|(\\d+(?:[.,]\\d+)?)\\s*(?:$U_MIN))(?![\\p{L}\\d])",
+    RegexOption.IGNORE_CASE
+)
 private val BEFORE_DUR_RE = Regex("\\b(?:in|every|for|about)\\s*$", RegexOption.IGNORE_CASE)
 private val AFTER_DUR_RE = Regex("^\\s*(?:from now|later|ago)\\b", RegexOption.IGNORE_CASE)
 
@@ -29,7 +35,9 @@ private val AFTER_DUR_RE = Regex("^\\s*(?:from now|later|ago)\\b", RegexOption.I
 fun takeEstimate(title: String): Pair<String, Long?> {
     val m = DUR_RE.findAll(title).lastOrNull() ?: return title to null
     fun num(i: Int) = m.groups[i]!!.value.replace(',', '.').toDouble()
-    val minutes = Math.floor((if (m.groups[3] != null) num(3) else num(1) * 60 + (m.groups[2]?.value?.toLong() ?: 0L)) + 0.5).toLong()
+    val minutes = Math.floor(
+        (if (m.groups[3] != null) num(3) else num(1) * 60 + (m.groups[2]?.value?.toLong() ?: 0L)) + 0.5
+    ).toLong()
     val before = title.substring(0, m.range.first)
     val after = title.substring(m.range.last + 1)
     if (minutes <= 0 || BEFORE_DUR_RE.containsMatchIn(before) || AFTER_DUR_RE.containsMatchIn(after)) return title to null
@@ -55,20 +63,27 @@ private fun freeGaps(busy: List<Span>, from: Long, to: Long): List<Span> {
     return out.filter { it.second - it.first >= MIN_GAP_MS }
 }
 
-private fun hourAt(t: Long, plusDays: Int, hour: Int) = atHour(Instant.ofEpochMilli(t).atZone(codexZone).toLocalDate().plusDays(plusDays.toLong()), hour)
+private fun hourAt(t: Long, plusDays: Int, hour: Int) = atHour(
+    Instant.ofEpochMilli(t).atZone(codexZone).toLocalDate().plusDays(plusDays.toLong()),
+    hour
+)
 
 fun workGaps(busy: List<Span>, now: Long, startHour: Int, endHour: Int) =
     freeGaps(busy, maxOf(now, hourAt(now, 0, startHour)), hourAt(now, 0, endHour))
 
 // Meetings with a start and an end after it, under 20 hours long; all-day events drop out.
 fun timedMeetings(meetings: List<Row>, profile: String?) =
-    meetings.filter { !it.deleted && matchesProfile(profile, it) && it.startsAt != null && it.endsAt != null && it.endsAt!! > it.startsAt!! && it.endsAt!! - it.startsAt!! < 20 * 3_600_000L }
+    meetings.filter {
+        !it.deleted && matchesProfile(profile, it) && it.startsAt != null && it.endsAt != null && it.endsAt!! > it.startsAt!! && it.endsAt!! - it.startsAt!! < 20 * 3_600_000L
+    }
 
 // shared/build/plan.ts afterNextMeeting: the end of the meeting running now (or the next one today), extended through meetings starting
 // before it ends, rounded up to 5 minutes; null when none is left or the result is at the end of work hours or later.
 fun afterNextMeeting(busy: List<Span>, now: Long, endHour: Int = 17): Long? {
     val sorted = busy.sortedBy { it.first }
-    val first = sorted.firstOrNull { it.first <= now && now < it.second } ?: sorted.firstOrNull { it.first > now } ?: return null
+    val first = sorted.firstOrNull {
+        it.first <= now && now < it.second
+    } ?: sorted.firstOrNull { it.first > now } ?: return null
     var end = first.second
     for ((a, b) in sorted) if (a > first.first && a <= end) end = maxOf(end, b)
     val at = toSlot(end)
@@ -86,8 +101,14 @@ fun nextFreeSlot(busy: List<Span>, now: Long, endHour: Int = 17): Long? {
 
 // The task sheet's Snooze targets from today's timed meetings of the task's profile, as in web TaskMoreMenu.
 fun freeTimes(meetings: List<Row>, profile: String?, now: Long): List<Pair<String, Long>> {
-    val busy = timedMeetings(meetings, profile).filter { it.startsAt!! in dayStart(now) until dayEnd(now) }.map { it.startsAt!! to it.endsAt!! }
-    return listOf("After next meeting" to afterNextMeeting(busy, now), "Next free slot" to nextFreeSlot(busy, now)).mapNotNull { (label, at) -> at?.let { label to it } }
+    val busy = timedMeetings(
+        meetings,
+        profile
+    ).filter { it.startsAt!! in dayStart(now) until dayEnd(now) }.map { it.startsAt!! to it.endsAt!! }
+    return listOf(
+        "After next meeting" to afterNextMeeting(busy, now),
+        "Next free slot" to nextFreeSlot(busy, now)
+    ).mapNotNull { (label, at) -> at?.let { label to it } }
 }
 
 // Work gaps for each remaining workday from now through Friday, and the days left after today; null on Saturday and Sunday.
@@ -104,12 +125,20 @@ fun weekFreeMinutes(busy: List<Span>, now: Long, startHour: Int = 8, endHour: In
 
 // Tasks due by the end of this week's Friday whose estimates, summed in due order, exceed the free work time before their due
 // time; overdue tasks count as due at 17:00 today. short is the missing minutes. Empty on Saturday and Sunday.
-fun atRisk(tasks: List<Pair<Row, Long>>, busy: List<Span>, now: Long, startHour: Int = 8, endHour: Int = 17): List<Pair<Row, Long>> {
+fun atRisk(
+    tasks: List<Pair<Row, Long>>,
+    busy: List<Span>,
+    now: Long,
+    startHour: Int = 8,
+    endHour: Int = 17
+): List<Pair<Row, Long>> {
     val (days, gaps) = weekGaps(busy, now, startHour, endHour) ?: return emptyList()
     fun freeBy(t: Long) = Math.round(gaps.sumOf { (a, b) -> maxOf(0L, minOf(b, t) - a) } / 60_000.0)
     val close = hourAt(now, 0, endHour)
     val horizon = hourAt(now, days + 1, 0)
-    val due = tasks.filter { it.second < horizon }.map { it to if (it.second < now) maxOf(close, now) else it.second }.sortedBy { it.second }
+    val due = tasks.filter {
+        it.second < horizon
+    }.map { it to if (it.second < now) maxOf(close, now) else it.second }.sortedBy { it.second }
     val out = ArrayList<Pair<Row, Long>>()
     var need = 0L
     for ((task, by) in due) {
@@ -135,8 +164,9 @@ fun briefBullets(text: String): List<Bullet> {
         val bullet = BULLET.find(line)
         if (bullet == null) {
             if (line[0].isWhitespace()) continue
-            if (Regex("needs you", RegexOption.IGNORE_CASE).containsMatchIn(line)) inside = true
-            else if (HEADING.containsMatchIn(line)) inside = false
+            if (Regex("needs you", RegexOption.IGNORE_CASE).containsMatchIn(line)) {
+                inside = true
+            } else if (HEADING.containsMatchIn(line)) inside = false
             continue
         }
         if (!inside) continue
@@ -150,4 +180,15 @@ fun briefBullets(text: String): List<Bullet> {
     return out
 }
 
-fun minutesText(n: Long) = if (n >= 60) "${n / 60}h${if (n % 60 != 0L) (n % 60).toString().padStart(2, '0') else ""}" else "${n}m"
+fun minutesText(n: Long) = if (n >= 60) {
+    "${n / 60}h${if (n % 60 != 0L) {
+        (n % 60).toString().padStart(
+            2,
+            '0'
+        )
+    } else {
+        ""
+    }}"
+} else {
+    "${n}m"
+}

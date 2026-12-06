@@ -1,7 +1,5 @@
 package no.pradhan.agentview.nativeapp.codex.wiki
 
-import java.time.Instant
-import java.util.UUID
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -9,30 +7,33 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import no.pradhan.agentview.nativeapp.chat.s
 import no.pradhan.agentview.nativeapp.codex.DAY_MS
-import no.pradhan.agentview.nativeapp.codex.pageTitle
 import no.pradhan.agentview.nativeapp.codex.PERSONAL
-import no.pradhan.agentview.nativeapp.codex.WORK
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.SYNCED_FIELDS
+import no.pradhan.agentview.nativeapp.codex.WORK
 import no.pradhan.agentview.nativeapp.codex.byDue
-import no.pradhan.agentview.nativeapp.codex.edited
 import no.pradhan.agentview.nativeapp.codex.dayLabel
-import no.pradhan.agentview.nativeapp.codex.liveRows
-import no.pradhan.agentview.nativeapp.codex.hitSnippet
-import no.pradhan.agentview.nativeapp.codex.parseQuery
+import no.pradhan.agentview.nativeapp.codex.edited
 import no.pradhan.agentview.nativeapp.codex.firstLine
-import no.pradhan.agentview.nativeapp.codex.searchWikiJobs
+import no.pradhan.agentview.nativeapp.codex.hitSnippet
+import no.pradhan.agentview.nativeapp.codex.liveRows
 import no.pradhan.agentview.nativeapp.codex.meetings.Decision
 import no.pradhan.agentview.nativeapp.codex.meetings.decisionLog
+import no.pradhan.agentview.nativeapp.codex.pageTitle
+import no.pradhan.agentview.nativeapp.codex.parseQuery
+import no.pradhan.agentview.nativeapp.codex.searchWikiJobs
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import no.pradhan.agentview.nativeapp.sessions.matchesWords
 import no.pradhan.agentview.nativeapp.sessions.queryWords
 import no.pradhan.agentview.nativeapp.ui.UNTITLED
 import no.pradhan.agentview.nativeapp.ui.agoShort
+import java.time.Instant
+import java.util.UUID
 
 // The wiki index and page of web/src/codex/data/wiki.ts and wiki/WikiIndex.tsx.
 
 val SECTION_ORDER = listOf("Teams", "Projects", "People", "Practices")
+
 // RETIRE_AFTER, USED_WITHIN and isOld mirror shared/wiki/claimAge.ts, checked by shared/fixtures/claim-age.json.
 const val RETIRE_AFTER = 90 * DAY_MS
 const val USED_WITHIN = 30 * DAY_MS
@@ -44,10 +45,17 @@ fun wikiSections(pages: List<Row>): List<WikiSection> {
     val names = rest.map { it.str("section")?.ifEmpty { null } ?: "Pages" }.distinct().sortedWith(
         compareBy<String> { SECTION_ORDER.indexOf(it).let { i -> if (i < 0) 99 else i } }.thenBy { it },
     )
-    return names.map { n -> WikiSection(n, rest.filter { (it.str("section")?.ifEmpty { null } ?: "Pages") == n }.sortedBy { it.long("sort") ?: 0L }) }
+    return names.map { n ->
+        WikiSection(
+            n,
+            rest.filter { (it.str("section")?.ifEmpty { null } ?: "Pages") == n }.sortedBy { it.long("sort") ?: 0L }
+        )
+    }
 }
 
-fun archivedPages(pages: List<Row>) = pages.filter { !it.deleted && it.str("state") == "retired" }.sortedByDescending { it.updatedAt }
+fun archivedPages(pages: List<Row>) = pages.filter {
+    !it.deleted && it.str("state") == "retired"
+}.sortedByDescending { it.updatedAt }
 
 // A claim is current unless a live claim supersedes it.
 fun currentClaims(facts: List<Row>): (Row) -> Boolean {
@@ -56,7 +64,8 @@ fun currentClaims(facts: List<Row>): (Row) -> Boolean {
 }
 
 // STOP, SIMILAR, keyWords, overlap and similarClaim mirror shared/wiki/claimMatch.ts, checked by shared/fixtures/similar-claim.json.
-private val STOP = setOf("about", "after", "also", "from", "have", "into", "just", "more", "next", "only", "over", "should", "some", "than", "that", "their", "them", "then", "there", "they", "this", "until", "week", "when", "will", "with", "would")
+private val STOP =
+    setOf("about", "after", "also", "from", "have", "into", "just", "more", "next", "only", "over", "should", "some", "than", "that", "their", "them", "then", "there", "they", "this", "until", "week", "when", "will", "with", "would")
 private val WORD = Regex("[\\p{L}\\p{N}]{4,}")
 private val SPACE = Regex("\\s+")
 private const val SIMILAR = 0.6
@@ -79,9 +88,13 @@ class Mentionable(val row: Row, val hay: String, val words: Set<String>)
 
 // Open tasks (due time, undated last) then live meetings (newest first), with their lowercased text and its key words, built once for mentionsOf.
 fun mentionables(items: List<Row>, meetings: List<Row>): List<Mentionable> {
-    fun of(r: Row, vararg parts: String?) = parts.joinToString(" ") { it ?: "" }.lowercase().let { Mentionable(r, it, keyWords(it)) }
+    fun of(r: Row, vararg parts: String?) = parts.joinToString(
+        " "
+    ) { it ?: "" }.lowercase().let { Mentionable(r, it, keyWords(it)) }
     return items.filter { it.status == "open" && !it.deleted }.sortedWith(byDue).map { of(it, it.title, it.text) } +
-        liveRows(meetings).sortedByDescending { it.long("starts_at") ?: 0L }.map { of(it, it.title, it.str("notes"), it.str("summary"), it.str("decisions")) }
+        liveRows(meetings).sortedByDescending {
+            it.long("starts_at") ?: 0L
+        }.map { of(it, it.title, it.str("notes"), it.str("summary"), it.str("decisions")) }
 }
 
 // The mentionables of the claim's profile that name the page title as a whole phrase and share a key word of the claim that the title lacks: web data/meetings/mentions.ts mentionsOf, checked by shared/fixtures/claim-mentions.json.
@@ -90,7 +103,11 @@ fun mentionsOf(rows: List<Mentionable>, claim: Row, title: String?): List<Row> {
     val text = claim.str("text")
     if (phrase.length < 3 || text.isNullOrEmpty()) return emptyList()
     val words = keyWords(text) - keyWords(phrase)
-    return rows.filter { m -> m.row.profile == claim.profile && m.words.any { it in words } && hasPhrase(m.hay, phrase) }.map { it.row }
+    return rows.filter { m ->
+        m.row.profile == claim.profile && m.words.any {
+            it in words
+        } && hasPhrase(m.hay, phrase)
+    }.map { it.row }
 }
 
 // titleWords, decisionKey and mayChange mirror shared/wiki/claimMatch.ts, checked by shared/fixtures/drift-claims.json.
@@ -98,7 +115,10 @@ private fun titleWords(t: String) = t.lowercase().split(SPACE).filter { it.isNot
 
 private class DecisionKey(val words: Set<String>, val hay: String)
 
-private fun decisionKey(text: String, meetingTitle: String?) = DecisionKey(keyWords(text), "${meetingTitle ?: ""} $text".lowercase())
+private fun decisionKey(text: String, meetingTitle: String?) = DecisionKey(
+    keyWords(text),
+    "${meetingTitle ?: ""} $text".lowercase()
+)
 
 // A decision may change a claim when the decision or its meeting title names the claim's page and the two share at least two key words.
 private fun mayChange(d: DecisionKey, claim: Set<String>, title: List<String>) =
@@ -116,7 +136,10 @@ fun <T> similarClaim(text: String, claims: List<T>, textOf: (T) -> String): T? {
     var top = SIMILAR
     for (c in claims) {
         val score = overlap(words, keyWords(textOf(c)))
-        if (score >= top && (best == null || score > top)) { best = c; top = score }
+        if (score >= top && (best == null || score > top)) {
+            best = c
+            top = score
+        }
     }
     return best
 }
@@ -125,22 +148,33 @@ fun <T> similarClaim(text: String, claims: List<T>, textOf: (T) -> String): T? {
 fun similarLive(fact: Row, facts: List<Row>): Row? {
     if (!fact.str("replaces").isNullOrEmpty()) return null
     val current = currentClaims(facts)
-    return similarClaim(fact.str("text") ?: "", liveRows(facts).filter { it.profile == fact.profile && current(it) }) { it.str("text") ?: "" }
+    return similarClaim(
+        fact.str("text") ?: "",
+        liveRows(facts).filter { it.profile == fact.profile && current(it) }
+    ) { it.str("text") ?: "" }
 }
 
 // The current live Memory claim (no page) of the profile that the remembered text overlaps; web wiki.ts restatedClaim says the same, checked by shared/fixtures/remember.json.
 fun restatedClaim(text: String, facts: List<Row>, profile: String): Row? {
     val current = currentClaims(facts)
-    return similarClaim(text, liveRows(facts).filter { it.profile == profile && it.str("page_id").isNullOrEmpty() && current(it) }) { it.str("text") ?: "" }
+    return similarClaim(
+        text,
+        liveRows(facts).filter { it.profile == profile && it.str("page_id").isNullOrEmpty() && current(it) }
+    ) { it.str("text") ?: "" }
 }
 
 const val MEMORY = "memory"
 
 // The Memory page of web/src/codex/wiki/shared.ts memoryPage: it holds the claims with no page.
 fun memoryPage(facts: List<Row>): Row = Row(
-    "pages", MEMORY, WORK,
+    "pages",
+    MEMORY,
+    WORK,
     updatedAt = liveRows(facts).filter { it.str("page_id").isNullOrEmpty() }.maxOfOrNull(::factTime) ?: 0L,
-    f = mapOf("title" to JsonPrimitive("Memory"), "summary" to JsonPrimitive("What Claude remembers about you and your work outside the wiki pages.")),
+    f = mapOf(
+        "title" to JsonPrimitive("Memory"),
+        "summary" to JsonPrimitive("What Claude remembers about you and your work outside the wiki pages.")
+    ),
 )
 
 class PageStats(val claims: Int, val contested: Int, val updated: Long)
@@ -158,8 +192,18 @@ fun statsByPage(facts: List<Row>): Map<String?, PageStats> {
 }
 
 class Source(val kind: String, val label: String, val url: String?) {
-    val icon get() = when (kind) { "slack", "chat" -> "comment-discussion"; "linear" -> "issues"; "pr" -> "git-pull-request"; "doc" -> "file"; else -> "calendar" }
-    val kindLabel get() = when (kind) { "slack" -> "Slack"; "linear" -> "Linear"; "pr" -> "PR"; "doc" -> "Doc"; "meeting" -> "Meeting"; "chat" -> "Chat"; else -> kind }
+    val icon get() = when (kind) { "slack", "chat" -> "comment-discussion"
+        "linear" -> "issues"
+        "pr" -> "git-pull-request"
+        "doc" -> "file"
+        else -> "calendar" }
+    val kindLabel get() = when (kind) { "slack" -> "Slack"
+        "linear" -> "Linear"
+        "pr" -> "PR"
+        "doc" -> "Doc"
+        "meeting" -> "Meeting"
+        "chat" -> "Chat"
+        else -> kind }
 }
 
 fun sourcesOf(f: Row): List<Source> = runCatching {
@@ -171,23 +215,62 @@ fun sourcesOf(f: Row): List<Source> = runCatching {
 }.getOrDefault(emptyList())
 
 // A new claim of web/src/codex/data/wiki/wiki.ts newFact; null for blank text, so nothing is saved.
-fun newFact(text: String, pageId: String?, profile: String, now: Long, state: String = "proposed", sources: String? = null, id: String = UUID.randomUUID().toString()): Row? {
+fun newFact(
+    text: String,
+    pageId: String?,
+    profile: String,
+    now: Long,
+    state: String = "proposed",
+    sources: String? = null,
+    id: String = UUID.randomUUID().toString()
+): Row? {
     val body = text.trim().ifEmpty { return null }
-    val values = mutableMapOf<String, Any?>("text" to body, "page_id" to pageId, "at" to now, "state" to state, "added_by" to "you")
+    val values = mutableMapOf<String, Any?>(
+        "text" to body,
+        "page_id" to pageId,
+        "at" to now,
+        "state" to state,
+        "added_by" to "you"
+    )
     if (sources != null) values["sources"] = sources
-    val blank = Row("facts", id, profile, updatedAt = now, f = SYNCED_FIELDS.getValue("facts").associateWith { JsonNull })
+    val blank = Row(
+        "facts",
+        id,
+        profile,
+        updatedAt = now,
+        f = SYNCED_FIELDS.getValue("facts").associateWith { JsonNull }
+    )
     return edited(blank, values, now).let { r -> r.copy(times = r.times.mapValues { now }) }
 }
 
 // A new wiki page of web/src/codex/data/wiki/wiki.ts newPage; null for a blank title, so nothing is saved.
-fun newPage(title: String, section: String, sort: Long, profile: String, now: Long, id: String = UUID.randomUUID().toString()): Row? {
+fun newPage(
+    title: String,
+    section: String,
+    sort: Long,
+    profile: String,
+    now: Long,
+    id: String = UUID.randomUUID().toString()
+): Row? {
     val name = title.trim().ifEmpty { return null }
-    val blank = Row("pages", id, profile, updatedAt = now, f = SYNCED_FIELDS.getValue("pages").associateWith { JsonNull })
+    val blank = Row(
+        "pages",
+        id,
+        profile,
+        updatedAt = now,
+        f = SYNCED_FIELDS.getValue("pages").associateWith { JsonNull }
+    )
     return edited(blank, mapOf("title" to name, "section" to section, "sort" to sort), now)
 }
 
 // A live Memory claim saved on the Memory page: trimmed, at most 400 characters, no source; null when blank (web wiki.ts memoryClaim).
-fun memoryClaim(text: String, profile: String, now: Long): Row? = newFact(text.trim().take(400), null, profile, now, "live")
+fun memoryClaim(text: String, profile: String, now: Long): Row? = newFact(
+    text.trim().take(400),
+    null,
+    profile,
+    now,
+    "live"
+)
 
 // The text an edited claim saves: trimmed, null when blank or unchanged (shared/wiki/claimEdit.ts, checked by shared/fixtures/claim-edit.json).
 fun editedClaimText(old: String?, next: String): String? = next.trim().takeIf { it.isNotEmpty() && it != old }
@@ -199,7 +282,11 @@ class Contest(val by: String, val at: Long, val note: String)
 
 fun contestOf(f: Row): Contest? = runCatching {
     val o = protocolJson.parseToJsonElement(f.str("contested") ?: return null) as JsonObject
-    Contest((o["by"] as? JsonPrimitive)?.contentOrNull ?: "", (o["at"] as? JsonPrimitive)?.content?.toDouble()?.toLong() ?: 0L, (o["note"] as? JsonPrimitive)?.contentOrNull ?: "")
+    Contest(
+        (o["by"] as? JsonPrimitive)?.contentOrNull ?: "",
+        (o["at"] as? JsonPrimitive)?.content?.toDouble()?.toLong() ?: 0L,
+        (o["note"] as? JsonPrimitive)?.contentOrNull ?: ""
+    )
 }.getOrNull()
 
 class ClaimActions(val buttons: List<String>, val menu: List<String>)
@@ -232,7 +319,11 @@ const val PREFERENCE_CHARS = 1500
 
 // The profile's Memory claims that chats get; mirrors shared/workspace/preferences.ts givenPreferences, checked by shared/fixtures/preferences.json.
 fun givenPreferences(facts: List<Row>, profile: String, now: Long): List<Row> {
-    val live = liveRows(facts).filter { it.profile == profile && it.str("page_id").isNullOrEmpty() && it.str("superseded_by").isNullOrEmpty() && it.str("contested").isNullOrEmpty() && !isOld(it, now) && it.str("text") != null }
+    val live = liveRows(
+        facts
+    ).filter {
+        it.profile == profile && it.str("page_id").isNullOrEmpty() && it.str("superseded_by").isNullOrEmpty() && it.str("contested").isNullOrEmpty() && !isOld(it, now) && it.str("text") != null
+    }
     val given = ArrayList<Row>()
     var chars = 0
     for (f in live.sortedByDescending { it.long("at") ?: 0L }.take(PREFERENCES)) {
@@ -246,18 +337,32 @@ fun givenPreferences(facts: List<Row>, profile: String, now: Long): List<Row> {
 
 // The Memory claims on the page's main list that chats do not get, by key.
 fun ungivenPreferences(facts: List<Row>, now: Long): Set<String> {
-    val given = facts.map { it.profile }.distinct().flatMap { p -> givenPreferences(facts, p, now).map { it.key } }.toSet()
+    val given = facts.map { it.profile }.distinct().flatMap { p ->
+        givenPreferences(
+            facts,
+            p,
+            now
+        ).map { it.key }
+    }.toSet()
     val current = currentClaims(facts)
-    return liveRows(facts).filter { it.str("page_id").isNullOrEmpty() && current(it) && it.str("contested").isNullOrEmpty() && !isOld(it, now) && it.key !in given }.map { it.key }.toSet()
+    return liveRows(
+        facts
+    ).filter {
+        it.str("page_id").isNullOrEmpty() && current(it) && it.str("contested").isNullOrEmpty() && !isOld(it, now) && it.key !in given
+    }.map { it.key }.toSet()
 }
 
 class Claim(val fact: Row, val old: List<Row>)
 class ClaimGroup(val heading: String, val claims: List<Claim>)
 
-fun proposals(facts: List<Row>) = facts.filter { !it.deleted && it.str("state") == "proposed" }.sortedByDescending { it.long("at") ?: 0L }
+fun proposals(facts: List<Row>) = facts.filter {
+    !it.deleted && it.str("state") == "proposed"
+}.sortedByDescending { it.long("at") ?: 0L }
 
 // The proposed claims on the page; a null page id is Memory, the claims with no page (web WikiPage pending).
-fun pageProposals(facts: List<Row>, pageId: String?) = proposals(facts).filter { it.str("page_id")?.ifEmpty { null } == pageId }
+fun pageProposals(facts: List<Row>, pageId: String?) = proposals(
+    facts
+).filter { it.str("page_id")?.ifEmpty { null } == pageId }
 
 enum class FeedKind { Added, Updated, Contested }
 
@@ -292,11 +397,23 @@ fun pageClaims(facts: List<Row>, pageId: String?, now: Long): List<ClaimGroup> {
         if (top != null && current(top)) replaced.getOrPut(top.key) { ArrayList() }.add(f)
     }
     val groups = LinkedHashMap<String, MutableList<Claim>>()
-    fun add(f: Row, old: List<Row>) { groups.getOrPut(f.str("heading")?.ifEmpty { null } ?: "Notes") { ArrayList() }.add(Claim(f, old)) }
-    for (f in mine.filter { current(it) && !isOld(it, now) }) add(f, (replaced[f.key] ?: emptyList<Row>()).sortedByDescending { it.long("at") ?: 0L })
+    fun add(f: Row, old: List<Row>) {
+        groups.getOrPut(
+            f.str("heading")?.ifEmpty { null } ?: "Notes"
+        ) { ArrayList() }.add(Claim(f, old))
+    }
+    for (f in mine.filter { current(it) && !isOld(it, now) }) add(
+        f,
+        (replaced[f.key] ?: emptyList<Row>()).sortedByDescending { it.long("at") ?: 0L }
+    )
     for (f in pageProposals(facts, pageId)) add(f, emptyList())
     fun newest(g: List<Claim>) = g.maxOf { it.fact.long("at") ?: 0L }
-    return groups.map { (h, cs) -> ClaimGroup(h, cs.sortedByDescending { it.fact.long("at") ?: 0L }) }.sortedByDescending { newest(it.claims) }
+    return groups.map { (h, cs) ->
+        ClaimGroup(
+            h,
+            cs.sortedByDescending { it.fact.long("at") ?: 0L }
+        )
+    }.sortedByDescending { newest(it.claims) }
 }
 
 fun hasLiveClaims(groups: List<ClaimGroup>) = groups.any { g -> g.claims.any { it.fact.str("state") != "proposed" } }
@@ -382,15 +499,24 @@ class Drift(val fact: Row, val decision: Decision)
 
 // Current claims that a later decision of the last 90 days may change, unless a proposed replacement waits in Review; newest decision first, one per claim (web wiki.ts driftFacts, checked by shared/fixtures/drift-claims.json).
 fun driftFacts(facts: List<Row>, pages: List<Row>, meetings: List<Row>, now: Long): List<Drift> {
-    val decisions = decisionLog(meetings).filter { it.at > now - 90 * DAY_MS && it.at <= now }.map { it to decisionKey(it.text, it.meeting.title) }
+    val decisions = decisionLog(
+        meetings
+    ).filter { it.at > now - 90 * DAY_MS && it.at <= now }.map { it to decisionKey(it.text, it.meeting.title) }
     val pageWords = liveRows(pages).associate { it.key to titleWords(it.title ?: "") }
     val current = currentClaims(facts)
-    val pending = proposals(facts).mapNotNull { f -> f.str("replaces")?.ifEmpty { null }?.let { "${f.profile}:$it" } }.toSet()
+    val pending = proposals(
+        facts
+    ).mapNotNull { f -> f.str("replaces")?.ifEmpty { null }?.let { "${f.profile}:$it" } }.toSet()
     return liveRows(facts).mapNotNull { f ->
         if (!current(f) || f.str("page_id").isNullOrEmpty() || f.key in pending) return@mapNotNull null
         val title = pageWords["${f.profile}:${f.str("page_id")}"]?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
         val words = keyWords(f.str("text") ?: "")
-        decisions.firstOrNull { (d, key) -> d.meeting.profile == f.profile && d.at > factTime(f) && mayChange(key, words, title) }?.let { Drift(f, it.first) }
+        decisions.firstOrNull { (d, key) -> d.meeting.profile == f.profile && d.at > factTime(f) && mayChange(key, words, title) }?.let {
+            Drift(
+                f,
+                it.first
+            )
+        }
     }.sortedByDescending { it.decision.at }
 }
 
@@ -402,8 +528,16 @@ fun searchWiki(pages: List<Row>, facts: List<Row>, query: String): WikiHits {
     val current = currentClaims(facts)
     val ranked = searchWikiJobs(
         liveRows(pages).filter { matchesWords(w, it.title, it.str("summary")) },
-        facts.filter { f -> !f.deleted && (f.str("state") == "retired" || ((f.str("state") ?: "live") == "live" && current(f))) && matchesWords(w, f.str("text"), *sourcesOf(f).map { it.label }.toTypedArray()) },
-        emptyList(), w,
+        facts.filter { f ->
+            !f.deleted && (f.str("state") == "retired" || ((f.str("state") ?: "live") == "live" && current(f))) && matchesWords(
+                w, f.str("text"),
+                *sourcesOf(f).map {
+                    it.label
+                }.toTypedArray()
+            )
+        },
+        emptyList(),
+        w,
     )
     return WikiHits(ranked.pages, ranked.claims)
 }
@@ -413,10 +547,19 @@ data class WikiCardSummary(val text: String?, val marked: Boolean)
 
 fun wikiCardSummary(page: Row, query: String): WikiCardSummary {
     val snip = hitSnippet(pageTitle(page), parseQuery(query).words, page.str("summary"))
-    return if (snip.isNotEmpty()) WikiCardSummary(snip, true) else WikiCardSummary(page.str("summary")?.let { firstLine(it) }, false)
+    return if (snip.isNotEmpty()) {
+        WikiCardSummary(
+            snip,
+            true
+        )
+    } else {
+        WikiCardSummary(page.str("summary")?.let { firstLine(it) }, false)
+    }
 }
 
-fun pageNeedsReview(page: Row, facts: List<Row>) = page.str("state") == "proposed" || facts.any { !it.deleted && it.str("state") == "proposed" && it.str("page_id") == page.id }
+fun pageNeedsReview(page: Row, facts: List<Row>) = page.str("state") == "proposed" || facts.any {
+    !it.deleted && it.str("state") == "proposed" && it.str("page_id") == page.id
+}
 
 fun agoText(t: Long, now: Long): String = agoShort(t, now, " ago")
 

@@ -7,7 +7,9 @@ import org.junit.Test
 class MarkdownModelTest {
     @Test
     fun parsesBlocks() {
-        val b = parseMarkdown("# Title\n\nSome **bold** and `code`.\n\n- a\n- b\n\n1. one\n2. two\n\n```kotlin\nval x = 1\n```\n\n> quote\n\n---")
+        val b = parseMarkdown(
+            "# Title\n\nSome **bold** and `code`.\n\n- a\n- b\n\n1. one\n2. two\n\n```kotlin\nval x = 1\n```\n\n> quote\n\n---"
+        )
         assertEquals(
             listOf("Heading", "Para", "Items", "Items", "Code", "Quote", "Rule"),
             b.map { it::class.simpleName },
@@ -45,7 +47,9 @@ class MarkdownModelTest {
 
     @Test
     fun unsafeLinksAndImagesLoseTheirTarget() {
-        val p = parseMarkdown("[x](javascript:alert(1)) ![pic](https://a/b.png) ![local](/etc/passwd)").single() as MdBlock.Para
+        val p = parseMarkdown(
+            "[x](javascript:alert(1)) ![pic](https://a/b.png) ![local](/etc/passwd)"
+        ).single() as MdBlock.Para
         val links = p.inlines.filterIsInstance<Inline.Link>()
         assertEquals(listOf("https://a/b.png"), links.map { it.url })
         assertTrue(plainText(p.inlines).contains("local"))
@@ -53,7 +57,11 @@ class MarkdownModelTest {
 
     @Test
     fun linksToFilePathsKeepTheirTarget() {
-        for (dest in listOf(".claude/handoff/spec.md", "/Users/me/app/.claude/handoff/spec.md", "~/app/.claude/handoff/spec.md")) {
+        for (dest in listOf(
+            ".claude/handoff/spec.md",
+            "/Users/me/app/.claude/handoff/spec.md",
+            "~/app/.claude/handoff/spec.md"
+        )) {
             val p = parseMarkdown("[spec]($dest)").single() as MdBlock.Para
             assertEquals(listOf(dest), p.inlines.filterIsInstance<Inline.Link>().map { it.url })
         }

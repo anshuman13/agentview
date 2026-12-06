@@ -1,9 +1,9 @@
 package no.pradhan.agentview.nativeapp.codex.wiki
 
+import kotlinx.serialization.json.JsonPrimitive
 import no.pradhan.agentview.nativeapp.app.claimRoute
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.WORK
-import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -11,7 +11,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WikiAnchorTest {
-    private fun fact(id: String, page: String? = "p") = Row("facts", id, WORK, f = if (page == null) emptyMap() else mapOf("page_id" to JsonPrimitive(page)))
+    private fun fact(
+        id: String,
+        page: String? = "p"
+    ) = Row("facts", id, WORK, f = if (page == null) emptyMap() else mapOf("page_id" to JsonPrimitive(page)))
 
     private val groups = listOf(
         ClaimGroup("A", listOf(Claim(fact("a1"), emptyList()), Claim(fact("a2"), emptyList()))),

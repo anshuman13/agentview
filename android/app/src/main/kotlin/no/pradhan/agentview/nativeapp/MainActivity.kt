@@ -18,10 +18,10 @@ import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.App
-import no.pradhan.agentview.nativeapp.app.SharedItem
-import no.pradhan.agentview.nativeapp.app.parseDeepLink
 import no.pradhan.agentview.nativeapp.app.Hub
+import no.pradhan.agentview.nativeapp.app.SharedItem
 import no.pradhan.agentview.nativeapp.app.loadFixture
+import no.pradhan.agentview.nativeapp.app.parseDeepLink
 import no.pradhan.agentview.nativeapp.app.saveOrigin
 import no.pradhan.agentview.nativeapp.ui.AgentViewTheme
 
@@ -32,13 +32,33 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         askNotifications(false)
-        if (savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) handle(intent)
+        if (savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) {
+            handle(
+                intent
+            )
+        }
         lifecycleScope.launch { hub.wantsPermission.collect { askNotifications(true) } }
         // Reconnect each time the app returns to the foreground; close the stream in the background.
         lifecycle.addObserver(object : DefaultLifecycleObserver {
-            override fun onStart(owner: LifecycleOwner) { hub.foreground = true; hub.refreshGranted(); lifecycleScope.launch(Dispatchers.IO) { hub.notifier.clearChats() }; hub.connect() }
+            override fun onStart(
+                owner: LifecycleOwner
+            ) {
+                hub.foreground = true
+                hub.refreshGranted()
+                lifecycleScope.launch(
+                    Dispatchers.IO
+                ) { hub.notifier.clearChats() }
+                hub.connect()
+            }
+
             // With notifications on the stream stays open for as long as the system keeps the process.
-            override fun onStop(owner: LifecycleOwner) { hub.foreground = false; hub.close(); if (!hub.wantsStream()) hub.disconnect() }
+            override fun onStop(
+                owner: LifecycleOwner
+            ) {
+                hub.foreground = false
+                hub.close()
+                if (!hub.wantsStream()) hub.disconnect()
+            }
         })
         setContent {
             val theme by hub.theme.collectAsState()
@@ -46,7 +66,8 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { hub.refreshGranted() }
+    private val permission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { hub.refreshGranted() }
 
     // Android 13+ asks once on launch, like the web app on the first click; the Settings toggle forces it.
     private fun askNotifications(force: Boolean) {
@@ -57,7 +78,11 @@ class MainActivity : ComponentActivity() {
                 prefs.edit().putBoolean("notifyAsked", true).apply()
                 permission.launch(Manifest.permission.POST_NOTIFICATIONS)
             } else {
-                startActivity(Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName))
+                startActivity(
+                    Intent(
+                        android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS
+                    ).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName)
+                )
             }
         } else if (Build.VERSION.SDK_INT >= 33 && !hub.notifier.granted() && !asked) {
             prefs.edit().putBoolean("notifyAsked", true).apply()
@@ -72,10 +97,14 @@ class MainActivity : ComponentActivity() {
 
     private fun handle(intent: Intent) {
         if (intent.hasExtra("readonly")) hub.readOnly = intent.getBooleanExtra("readonly", false)
-        intent.getStringExtra("origin")?.takeIf { it.isNotBlank() && it.trim().trimEnd('/') != hub.origin.value }?.let(hub::saveOrigin)
+        intent.getStringExtra(
+            "origin"
+        )?.takeIf { it.isNotBlank() && it.trim().trimEnd('/') != hub.origin.value }?.let(hub::saveOrigin)
         sharedFrom(intent)?.let { hub.shared.value = it }
         parseDeepLink(intent.dataString)?.let { hub.link.value = it }
-        intent.getStringExtra("fixture")?.let { hub.loadFixture(it, intent.getStringExtra("fixtureStream"), intent.getLongExtra("chunkMs", 100)) }
+        intent.getStringExtra(
+            "fixture"
+        )?.let { hub.loadFixture(it, intent.getStringExtra("fixtureStream"), intent.getLongExtra("chunkMs", 100)) }
     }
 
     @Suppress("DEPRECATION")

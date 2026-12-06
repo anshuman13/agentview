@@ -9,7 +9,14 @@ class UsedFeature(val feature: Feature, val n7: Int, val n30: Int, val last: Str
 
 class FeatureRows(val never: List<Feature>, val used: List<UsedFeature>)
 
-private fun make(kind: String, hideable: (String) -> Boolean, vararg rows: Pair<String, String>) = rows.map { (id, label) -> Feature("$kind:$id", label, kind, hideable(id)) }
+private fun make(kind: String, hideable: (String) -> Boolean, vararg rows: Pair<String, String>) = rows.map { (id, label) ->
+    Feature(
+        "$kind:$id",
+        label,
+        kind,
+        hideable(id)
+    )
+}
 
 private val PALETTE = make(
     "palette",
@@ -24,13 +31,21 @@ private val PALETTE = make(
 )
 
 val FEATURES: List<Feature> =
-    make("page", { it != "settings" }, "deploy" to "Deploy", "mcp" to "MCP Servers", "sketches" to "Sketches", "travel" to "Travel", "finance" to "Finance", "usage" to "Usage", "settings" to "Settings") +
+    make("page", {
+        it != "settings"
+    }, "deploy" to "Deploy", "mcp" to "MCP Servers", "sketches" to "Sketches", "travel" to "Travel", "finance" to "Finance", "usage" to "Usage", "settings" to "Settings") +
         make("tab", { false }, "codex" to "Codex", "chat" to "Chat", "sessions" to "Sessions") +
-        make("list", { false }, "overview" to "Overview", "tasks" to "Tasks", "meetings" to "Meetings", "jobs" to "Jobs", "wiki" to "Wiki") +
+        make("list", {
+            false
+        }, "overview" to "Overview", "tasks" to "Tasks", "meetings" to "Meetings", "jobs" to "Jobs", "wiki" to "Wiki") +
         PALETTE +
         make("sheet", { false }, "needsYou" to "Needs you", "more" to "More") +
-        make("more", { true }, "files" to "Files", "browser" to "Browser", "terminal" to "Terminal", "changes" to "Source Control", "github" to "Pull Requests") +
-        make("action", { false }, "approveRun" to "Approve a run", "startTask" to "Start a spec task", "buildAll" to "Build all tasks of a spec")
+        make("more", {
+            true
+        }, "files" to "Files", "browser" to "Browser", "terminal" to "Terminal", "changes" to "Source Control", "github" to "Pull Requests") +
+        make("action", {
+            false
+        }, "approveRun" to "Approve a run", "startTask" to "Start a spec task", "buildAll" to "Build all tasks of a spec")
 
 private val FEATURE_BY_ID = FEATURES.associateBy { it.id }
 
@@ -61,4 +76,6 @@ fun featureRows(days: Map<String, Map<String, Int>>, today: String, window: Int)
     )
 }
 
-fun lastUsed(day: String, today: String) = (dayNumber(today) - dayNumber(day)).let { if (it == 0L) "today" else "${it}d ago" }
+fun lastUsed(day: String, today: String) = (dayNumber(today) - dayNumber(day)).let {
+    if (it == 0L) "today" else "${it}d ago"
+}

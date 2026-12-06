@@ -79,7 +79,8 @@ object TokenGen {
 
     class Block(val selectors: List<String>, val media: String?, val decls: LinkedHashMap<String, String>)
 
-    private val skip = listOf("safe-", "z-", "font", "mono", "pulse", "ease", "row-title", "row-meta", "type-", "radius-round")
+    private val skip =
+        listOf("safe-", "z-", "font", "mono", "pulse", "ease", "row-title", "row-meta", "type-", "radius-round")
     private val textUnits = listOf("fs-", "line-")
     private const val TOUCH = "(pointer: coarse)"
 
@@ -89,7 +90,10 @@ object TokenGen {
         "diff-del-soft" to ("diff-del" to "color-mix(in srgb, var(--diff-del) var(--tint), transparent)"),
     )
 
-    fun parse(css: String): List<Block> = blocks(css.replace(Regex("/\\*.*?\\*/", RegexOption.DOT_MATCHES_ALL), ""), null)
+    fun parse(css: String): List<Block> = blocks(
+        css.replace(Regex("/\\*.*?\\*/", RegexOption.DOT_MATCHES_ALL), ""),
+        null
+    )
 
     private fun blocks(css: String, media: String?): List<Block> {
         val out = ArrayList<Block>()
@@ -100,10 +104,14 @@ object TokenGen {
             val head = css.substring(i, open).trim()
             var depth = 1
             var j = open + 1
-            while (j < css.length && depth > 0) { if (css[j] == '{') depth++ else if (css[j] == '}') depth--; j++ }
+            while (j < css.length && depth > 0) {
+                if (css[j] == '{') depth++ else if (css[j] == '}') depth--
+                j++
+            }
             val body = css.substring(open + 1, j - 1)
-            if (head.startsWith("@media")) out += blocks(body, head.removePrefix("@media").trim())
-            else if (!head.startsWith("@")) {
+            if (head.startsWith("@media")) {
+                out += blocks(body, head.removePrefix("@media").trim())
+            } else if (!head.startsWith("@")) {
                 val decls = LinkedHashMap<String, String>()
                 for (d in body.split(';')) {
                     val k = d.substringBefore(':').trim()
@@ -130,7 +138,9 @@ object TokenGen {
     fun resolve(value: String, vars: Map<String, String>, depth: Int = 0): String? {
         if (depth > 20) return null
         val m = Regex("var\\(--([\\w-]+)(?:,\\s*([^()]*))?\\)").find(value) ?: return value
-        val sub = vars[m.groupValues[1]]?.let { resolve(it, vars, depth + 1) } ?: m.groupValues[2].ifEmpty { null } ?: return null
+        val sub = vars[m.groupValues[1]]?.let {
+            resolve(it, vars, depth + 1)
+        } ?: m.groupValues[2].ifEmpty { null } ?: return null
         return resolve(value.replaceRange(m.range, sub), vars, depth + 1)
     }
 
@@ -178,7 +188,14 @@ object TokenGen {
         var depth = 0
         var start = 0
         s.forEachIndexed { i, c ->
-            if (c == '(') depth++ else if (c == ')') depth-- else if (c == ',' && depth == 0) { out += s.substring(start, i).trim(); start = i + 1 }
+            if (c == '(') {
+                depth++
+            } else if (c == ')') {
+                depth--
+            } else if (c == ',' && depth == 0) {
+                out += s.substring(start, i).trim()
+                start = i + 1
+            }
         }
         out += s.substring(start).trim()
         return out
@@ -189,7 +206,15 @@ object TokenGen {
         return parts.first() + parts.drop(1).joinToString("") { it.replaceFirstChar(Char::uppercaseChar) }
     }
 
-    private fun num(d: Double): String = if (d == Math.floor(d)) d.toLong().toString() else String.format(Locale.US, "%s", d.toBigDecimal().stripTrailingZeros().toPlainString())
+    private fun num(d: Double): String = if (d == Math.floor(d)) {
+        d.toLong().toString()
+    } else {
+        String.format(
+            Locale.US,
+            "%s",
+            d.toBigDecimal().stripTrailingZeros().toPlainString()
+        )
+    }
 
     private fun hex(c: Long) = "0x" + String.format(Locale.US, "%08X", c)
 
@@ -202,18 +227,25 @@ object TokenGen {
             return "val $id = ${num(m.groupValues[1].toDouble())}.$unit"
         }
         Regex("^([\\d.]+)px solid\\b").find(value)?.let { return "val $id = ${num(it.groupValues[1].toDouble())}.dp" }
-        Regex("^0 ([\\d.]+)px ([\\d.]+)px ").find(value)?.let { return "val $id = ${num(it.groupValues[2].toDouble() / 2)}.dp" }
+        Regex(
+            "^0 ([\\d.]+)px ([\\d.]+)px "
+        ).find(value)?.let { return "val $id = ${num(it.groupValues[2].toDouble() / 2)}.dp" }
         Regex("^(-?[\\d.]+)em$").find(value)?.let { return "val $id = ${num(it.groupValues[1].toDouble())}f" }
         Regex("^(\\d+)ms$").find(value)?.let { return "const val $id = ${it.groupValues[1]}" }
         Regex("^cubic-bezier\\(([^)]*)\\)$").find(value)?.let { m ->
-            return "val $id = CubicBezierEasing(${m.groupValues[1].split(',').joinToString(", ") { num(it.trim().toDouble()) + "f" }})"
+            return "val $id = CubicBezierEasing(${m.groupValues[1].split(
+                ','
+            ).joinToString(", ") { num(it.trim().toDouble()) + "f" }})"
         }
         Regex("^([\\d.]+)%$").find(value)?.let { return "val $id = ${num(it.groupValues[1].toDouble() / 100)}f" }
-        Regex("^([\\d.]+)$").find(value)?.let { if (name.startsWith("lh")) return "val $id = ${num(it.groupValues[1].toDouble())}f" }
+        Regex(
+            "^([\\d.]+)$"
+        ).find(value)?.let { if (name.startsWith("lh")) return "val $id = ${num(it.groupValues[1].toDouble())}f" }
         return null
     }
 
-    private val roles = listOf("large-title", "title", "headline", "body", "callout", "subheadline", "footnote", "caption", "meta", "display", "label", "reading")
+    private val roles =
+        listOf("large-title", "title", "headline", "body", "callout", "subheadline", "footnote", "caption", "meta", "display", "label", "reading")
 
     fun generate(css: String, pkg: String): String {
         val blocks = parse(css)
@@ -228,16 +260,27 @@ object TokenGen {
             Triple(camel(k), d, l)
         }
         val colorNames = colors.map { it.first }.toSet()
-        val scales = dark.keys.filter { camel(it) !in colorNames }.mapNotNull { k -> resolve(dark.getValue(k), dark)?.let { scale(k, it) } }
+        val scales = dark.keys.filter { camel(it) !in colorNames }.mapNotNull { k ->
+            resolve(
+                dark.getValue(k),
+                dark
+            )?.let { scale(k, it) }
+        }
         val types = roles.mapNotNull { r ->
             val native = NATIVE_TYPE[r]
             val size = native?.first?.toDouble() ?: resolve("var(--type-$r-size)", dark)?.removeSuffix("px")?.toDoubleOrNull() ?: return@mapNotNull null
             val line = native?.second?.toDouble() ?: (Math.round(size * (resolve("var(--type-$r-line)", dark)?.toDoubleOrNull() ?: 1.0) * 10) / 10.0)
             val weight = native?.third ?: resolve("var(--type-$r-weight)", dark)?.toIntOrNull() ?: 400
-            "val ${camel(r)} = TextStyle(fontFamily = AppFont, fontSize = ${num(size)}.sp, lineHeight = ${num(line)}.sp, fontWeight = FontWeight($weight))"
+            "val ${camel(
+                r
+            )} = TextStyle(fontFamily = AppFont, fontSize = ${num(
+                size
+            )}.sp, lineHeight = ${num(line)}.sp, fontWeight = FontWeight($weight))"
         }
         return buildString {
-            appendLine("// Generated by ./gradlew generateTokens from agentview/web/src/styles/tokens.css. Do not edit.")
+            appendLine(
+                "// Generated by ./gradlew generateTokens from agentview/web/src/styles/tokens.css. Do not edit."
+            )
             appendLine("package $pkg")
             appendLine()
             appendLine("import androidx.compose.animation.core.CubicBezierEasing")
@@ -252,7 +295,10 @@ object TokenGen {
             appendLine("class AvColors(")
             colors.forEach { appendLine("    val ${it.first}: Color,") }
             appendLine(")")
-            for ((label, pick) in listOf<Pair<String, (Triple<String, Long, Long>) -> Long>>("DarkColors" to { it.second }, "LightColors" to { it.third })) {
+            for ((label, pick) in listOf<Pair<String, (Triple<String, Long, Long>) -> Long>>(
+                "DarkColors" to { it.second },
+                "LightColors" to { it.third }
+            )) {
                 appendLine()
                 appendLine("val $label = AvColors(")
                 colors.forEach { appendLine("    ${it.first} = Color(${hex(pick(it))}),") }
@@ -262,7 +308,7 @@ object TokenGen {
             appendLine("object Tokens {")
             scales.forEach { appendLine("    $it") }
             appendLine("    // Sizes the web keeps in component CSS, not in tokens.css.")
-            NATIVE_SIZES.forEach { (name, dp) -> appendLine("    val $name = ${dp}.dp") }
+            NATIVE_SIZES.forEach { (name, dp) -> appendLine("    val $name = $dp.dp") }
             appendLine("}")
             appendLine()
             appendLine("object Type {")

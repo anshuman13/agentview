@@ -19,20 +19,39 @@ class TermScreen(private val max: Int = 3000) {
     private var pending = ""
 
     fun reset() {
-        text.clear(); colors.clear(); text += StringBuilder(); colors += mutableListOf<Int>()
-        row = 0; col = 0; top = 0; color = -1; pending = ""
+        text.clear()
+        colors.clear()
+        text += StringBuilder()
+        colors += mutableListOf<Int>()
+        row = 0
+        col = 0
+        top = 0
+        color = -1
+        pending = ""
     }
 
     private fun line(r: Int): StringBuilder {
-        while (text.size <= r) { text += StringBuilder(); colors += mutableListOf<Int>() }
+        while (text.size <= r) {
+            text += StringBuilder()
+            colors += mutableListOf<Int>()
+        }
         return text[r]
     }
 
     private fun put(c: Char) {
         val l = line(row)
         val cs = colors[row]
-        while (l.length < col) { l.append(' '); cs += -1 }
-        if (col < l.length) { l.setCharAt(col, c); cs[col] = color } else { l.append(c); cs += color }
+        while (l.length < col) {
+            l.append(' ')
+            cs += -1
+        }
+        if (col < l.length) {
+            l.setCharAt(col, c)
+            cs[col] = color
+        } else {
+            l.append(c)
+            cs += color
+        }
         col++
     }
 
@@ -41,15 +60,26 @@ class TermScreen(private val max: Int = 3000) {
         val cs = colors[row]
         val end = minOf(to, l.length)
         if (from >= end) return
-        if (end == l.length) { l.setLength(from); while (cs.size > from) cs.removeAt(cs.size - 1) }
-        else for (i in from until end) { l.setCharAt(i, ' '); cs[i] = -1 }
+        if (end == l.length) {
+            l.setLength(from)
+            while (cs.size > from) cs.removeAt(cs.size - 1)
+        } else {
+            for (i in from until end) {
+                l.setCharAt(i, ' ')
+                cs[i] = -1
+            }
+        }
     }
 
     private fun trim() {
         val over = text.size - max
         if (over <= 0) return
-        repeat(over) { text.removeAt(0); colors.removeAt(0) }
-        row = maxOf(0, row - over); top = maxOf(0, top - over)
+        repeat(over) {
+            text.removeAt(0)
+            colors.removeAt(0)
+        }
+        row = maxOf(0, row - over)
+        top = maxOf(0, top - over)
     }
 
     private fun sgr(params: List<Int>) {
@@ -61,8 +91,14 @@ class TermScreen(private val max: Int = 3000) {
                 in 30..37 -> color = p - 30
                 in 90..97 -> color = p - 90 + 8
                 38 -> {
-                    if (ps.getOrNull(i + 1) == 5) { val n = ps.getOrNull(i + 2) ?: 0; color = if (n < 16) n else -1; i += 2 }
-                    else if (ps.getOrNull(i + 1) == 2) { color = -1; i += 4 }
+                    if (ps.getOrNull(i + 1) == 5) {
+                        val n = ps.getOrNull(i + 2) ?: 0
+                        color = if (n < 16) n else -1
+                        i += 2
+                    } else if (ps.getOrNull(i + 1) == 2) {
+                        color = -1
+                        i += 4
+                    }
                 }
                 48 -> i += if (ps.getOrNull(i + 1) == 5) 2 else if (ps.getOrNull(i + 1) == 2) 4 else 0
             }
@@ -76,20 +112,70 @@ class TermScreen(private val max: Int = 3000) {
         val n = maxOf(1, ps.firstOrNull() ?: 1)
         when (final) {
             'm' -> sgr(ps)
-            'K' -> when (ps.firstOrNull() ?: 0) { 0 -> eraseLine(col, Int.MAX_VALUE); 1 -> eraseLine(0, col + 1); else -> eraseLine(0, Int.MAX_VALUE) }
+            'K' -> when (ps.firstOrNull() ?: 0) { 0 -> eraseLine(
+                col,
+                Int.MAX_VALUE
+            )
+                1 -> eraseLine(0, col + 1)
+                else -> eraseLine(0, Int.MAX_VALUE) }
             'J' -> when (ps.firstOrNull() ?: 0) {
-                0 -> { eraseLine(col, Int.MAX_VALUE); while (text.size > row + 1) { text.removeAt(text.size - 1); colors.removeAt(colors.size - 1) } }
-                else -> { top = text.size; row = top; col = 0; line(row) }
+                0 -> {
+                    eraseLine(
+                        col,
+                        Int.MAX_VALUE
+                    )
+                    while (text.size > row + 1) {
+                        text.removeAt(text.size - 1)
+                        colors.removeAt(colors.size - 1)
+                    }
+                }
+                else -> {
+                    top = text.size
+                    row = top
+                    col = 0
+                    line(row)
+                }
             }
             'A' -> row = maxOf(top, row - n)
-            'B' -> { row += n; line(row) }
+            'B' -> {
+                row += n
+                line(row)
+            }
             'C' -> col += n
             'D' -> col = maxOf(0, col - n)
             'G' -> col = n - 1
-            'H', 'f' -> { row = top + maxOf(1, ps.getOrNull(0) ?: 1) - 1; col = maxOf(1, ps.getOrNull(1) ?: 1) - 1; line(row) }
-            'P' -> { val l = line(row); val cs = colors[row]; repeat(minOf(n, maxOf(0, l.length - col))) { l.deleteCharAt(col); cs.removeAt(col) } }
+            'H', 'f' -> {
+                row = top + maxOf(1, ps.getOrNull(0) ?: 1) - 1
+                col = maxOf(1, ps.getOrNull(1) ?: 1) - 1
+                line(
+                    row
+                )
+            }
+            'P' -> {
+                val l = line(
+                    row
+                )
+                val cs = colors[row]
+                repeat(
+                    minOf(n, maxOf(0, l.length - col))
+                ) {
+                    l.deleteCharAt(col)
+                    cs.removeAt(col)
+                }
+            }
             'X' -> eraseLine(col, col + n)
-            '@' -> { val l = line(row); val cs = colors[row]; if (col <= l.length) repeat(n) { l.insert(col, ' '); cs.add(col, -1) } }
+            '@' -> {
+                val l = line(
+                    row
+                )
+                val cs = colors[row]
+                if (col <= l.length) {
+                    repeat(n) {
+                        l.insert(col, ' ')
+                        cs.add(col, -1)
+                    }
+                }
+            }
         }
     }
 
@@ -101,26 +187,40 @@ class TermScreen(private val max: Int = 3000) {
             val c = s[i]
             when {
                 c == '\u001b' -> {
-                    if (i + 1 >= s.length) { pending = s.substring(i); return }
+                    if (i + 1 >= s.length) {
+                        pending = s.substring(i)
+                        return
+                    }
                     when (s[i + 1]) {
                         '[' -> {
                             var j = i + 2
                             while (j < s.length && s[j].code in 0x20..0x3f) j++
-                            if (j >= s.length) { pending = s.substring(i); return }
+                            if (j >= s.length) {
+                                pending = s.substring(i)
+                                return
+                            }
                             csi(s.substring(i + 2, j), s[j])
                             i = j
                         }
                         ']', 'P', '_', '^' -> {
                             var j = i + 2
                             while (j < s.length && s[j] != '\u0007' && !(s[j] == '\u001b' && s.getOrNull(j + 1) == '\\')) j++
-                            if (j >= s.length) { pending = s.substring(i); return }
+                            if (j >= s.length) {
+                                pending = s.substring(i)
+                                return
+                            }
                             i = if (s[j] == '\u0007') j else j + 1
                         }
                         '(', ')', '#' -> i += 2
                         else -> i += 1
                     }
                 }
-                c == '\n' -> { row++; col = 0; line(row); trim() }
+                c == '\n' -> {
+                    row++
+                    col = 0
+                    line(row)
+                    trim()
+                }
                 c == '\r' -> col = 0
                 c == '\b' -> col = maxOf(0, col - 1)
                 c == '\t' -> repeat(8 - col % 8) { put(' ') }
@@ -135,20 +235,39 @@ class TermScreen(private val max: Int = 3000) {
         val cs = colors[r]
         val runs = mutableListOf<TermRun>()
         var start = 0
-        for (k in 1..cs.size) if (k == cs.size || cs[k] != cs[start]) { if (cs[start] >= 0) runs += TermRun(start, k, cs[start]); start = k }
+        for (k in 1..cs.size) if (k == cs.size || cs[k] != cs[start]) {
+            if (cs[start] >= 0) runs += TermRun(start, k, cs[start])
+            start = k
+        }
         TermLine(text[r].toString(), runs)
     }.dropLastWhile { it.text.isEmpty() }
 }
 
 // The keys web/src/workspace/terminal/Terminal.tsx puts above the phone keyboard.
-val TERM_KEYS = listOf("Esc" to "\u001b", "Tab" to "\t", "^C" to "\u0003", "^D" to "\u0004", "Up" to "\u001b[A", "Down" to "\u001b[B", "Left" to "\u001b[D", "Right" to "\u001b[C")
+val TERM_KEYS =
+    listOf(
+        "Esc" to "\u001b",
+        "Tab" to "\t",
+        "^C" to "\u0003",
+        "^D" to "\u0004",
+        "Up" to "\u001b[A",
+        "Down" to "\u001b[B",
+        "Left" to "\u001b[D",
+        "Right" to "\u001b[C"
+    )
 
-fun termInput(data: String) = buildJsonObject { put("t", "i"); put("d", data) }.toString()
+fun termInput(data: String) = buildJsonObject {
+    put("t", "i")
+    put("d", data)
+}.toString()
 
 @kotlinx.serialization.Serializable
 data class TermTab(val id: String, val name: String = "")
 
-fun parseTerms(body: String): List<TermTab> = protocolJson.decodeFromString(kotlinx.serialization.builtins.ListSerializer(TermTab.serializer()), body)
+fun parseTerms(body: String): List<TermTab> = protocolJson.decodeFromString(
+    kotlinx.serialization.builtins.ListSerializer(TermTab.serializer()),
+    body
+)
 
 fun wsOrigin(origin: String) = origin.replaceFirst(Regex("^http"), "ws")
 

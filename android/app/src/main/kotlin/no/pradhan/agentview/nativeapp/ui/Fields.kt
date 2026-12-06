@@ -2,55 +2,55 @@ package no.pradhan.agentview.nativeapp.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.material3.Checkbox as M3Checkbox
 import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.RadioButton as M3RadioButton
 import androidx.compose.material3.RadioButtonDefaults
-import androidx.compose.material3.Switch as M3Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.material3.Checkbox as M3Checkbox
+import androidx.compose.material3.RadioButton as M3RadioButton
+import androidx.compose.material3.Switch as M3Switch
 
 private const val CARET_BAND = 120f
 
@@ -118,7 +118,10 @@ private fun TextField(
         bring.bringIntoView(l.getCursorRect(shown.selection.end).inflate(CARET_BAND))
     }
     BasicTextField(
-        shown, { held = it; if (it.text != value) onValueChange(it.text) },
+        shown, {
+            held = it
+            if (it.text != value) onValueChange(it.text)
+        },
         modifier.fillMaxWidth().bringIntoViewRequester(bring),
         onTextLayout = { layout = it },
         enabled = enabled,
@@ -133,7 +136,14 @@ private fun TextField(
 
 // A text field whose caret the caller sets, which the plain String field cannot do. Typing moves the caret as usual.
 @Composable
-fun TextField(value: TextFieldValue, onValueChange: (TextFieldValue) -> Unit, modifier: Modifier = Modifier, placeholder: String = "", minLines: Int = 1, singleLine: Boolean = false) {
+fun TextField(
+    value: TextFieldValue,
+    onValueChange: (TextFieldValue) -> Unit,
+    modifier: Modifier = Modifier,
+    placeholder: String = "",
+    minLines: Int = 1,
+    singleLine: Boolean = false
+) {
     val c = av
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
@@ -165,14 +175,27 @@ private fun FieldFrame(
     val c = av
     val shape = RoundedCornerShape(if (pill) Tokens.radiusPill else Tokens.radius)
     Row(
-        Modifier.fillMaxWidth().heightIn(min = size.height).clip(shape).background(c.sunken).border(Tokens.hairline, fieldBorder(focused, invalid, c), shape)
-            .padding(start = if (leading != null) Tokens.sp4 else Tokens.sp6, end = if (trailing != null) Tokens.sp1 else Tokens.sp6),
+        Modifier.fillMaxWidth().heightIn(
+            min = size.height
+        ).clip(shape).background(c.sunken).border(Tokens.hairline, fieldBorder(focused, invalid, c), shape)
+            .padding(
+                start = if (leading != null) Tokens.sp4 else Tokens.sp6,
+                end = if (trailing != null) Tokens.sp1 else Tokens.sp6
+            ),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Tokens.sp3),
     ) {
         leading?.invoke()
         Box(Modifier.weight(1f).padding(vertical = Tokens.sp4)) {
-            if (empty && placeholder.isNotEmpty()) Text(placeholder, style = style, color = c.fgMuted, maxLines = if (singleLine) 1 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis)
+            if (empty && placeholder.isNotEmpty()) {
+                Text(
+                    placeholder,
+                    style = style,
+                    color = c.fgMuted,
+                    maxLines = if (singleLine) 1 else Int.MAX_VALUE,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
             inner()
         }
         trailing?.invoke()
@@ -183,7 +206,12 @@ private fun FieldFrame(
 @Composable
 fun SearchField(value: String, onValueChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier) {
     TextField(
-        value, onValueChange, modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp3), placeholder = placeholder, singleLine = true, pill = true,
+        value,
+        onValueChange,
+        modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp3),
+        placeholder = placeholder,
+        singleLine = true,
+        pill = true,
         leading = { AvIcon("search", null, Tokens.iconMd, tint = av.fgMuted) },
         trailing = if (value.isNotEmpty()) { { IconBtn("close", "Clear", { onValueChange("") }) } } else null,
     )
@@ -208,8 +236,18 @@ fun fieldBorder(focused: Boolean, invalid: Boolean, c: AvColors): Color = when {
 
 // FieldFrame (web): label above, the control, then the error in err or else one hint line, sp2 apart.
 @Composable
-private fun FieldColumn(label: String?, hint: String?, error: String?, modifier: Modifier, enabled: Boolean, content: @Composable () -> Unit) {
-    Column(modifier.fillMaxWidth().alpha(if (enabled) 1f else 0.5f), verticalArrangement = Arrangement.spacedBy(Tokens.sp2)) {
+private fun FieldColumn(
+    label: String?,
+    hint: String?,
+    error: String?,
+    modifier: Modifier,
+    enabled: Boolean,
+    content: @Composable () -> Unit
+) {
+    Column(
+        modifier.fillMaxWidth().alpha(if (enabled) 1f else 0.5f),
+        verticalArrangement = Arrangement.spacedBy(Tokens.sp2)
+    ) {
         if (label != null) FieldLabel(label)
         content()
         FieldNote(hint, error)
@@ -248,17 +286,37 @@ fun Select(
     FieldColumn(label, hint, error, modifier, enabled) {
         Box {
             Row(
-                Modifier.fillMaxWidth().heightIn(min = size.height).clip(shape).background(c.sunken).border(Tokens.hairline, fieldBorder(open, error != null, c), shape)
+                Modifier.fillMaxWidth().heightIn(
+                    min = size.height
+                ).clip(shape).background(c.sunken).border(Tokens.hairline, fieldBorder(open, error != null, c), shape)
                     .clickable(enabled = enabled, role = Role.DropdownList, onClickLabel = label) { open = true }
                     .padding(start = Tokens.sp6, end = Tokens.sp4),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Tokens.sp3),
             ) {
-                Text(picked ?: placeholder, Modifier.weight(1f), style = Type.body, color = if (picked != null) c.fg else c.fgMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    picked ?: placeholder,
+                    Modifier.weight(1f),
+                    style = Type.body,
+                    color = if (picked != null) c.fg else c.fgMuted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
                 AvIcon("chevron-down", null, Tokens.iconMd, tint = c.fgMuted)
             }
             Menu(open, { open = false }) {
-                options.forEach { o -> MenuItem(o.label, "", { open = false; onSelect(o.value) }, enabled = o.enabled, checked = o.value == value) }
+                options.forEach { o ->
+                    MenuItem(
+                        o.label,
+                        "",
+                        {
+                            open = false
+                            onSelect(o.value)
+                        },
+                        enabled = o.enabled,
+                        checked = o.value == value
+                    )
+                }
             }
         }
     }
@@ -275,8 +333,26 @@ fun Checkbox(
     error: String? = null,
     size: ChoiceSize = ChoiceSize.Md,
     enabled: Boolean = true,
-) = ChoiceLine(label, hint, error, size, enabled, modifier, Modifier.toggleable(checked, enabled = enabled, role = Role.Checkbox, onValueChange = onCheckedChange), trailing = false) {
-    M3Checkbox(checked, null, enabled = enabled, colors = CheckboxDefaults.colors(checkedColor = av.accentFill, uncheckedColor = av.borderStrong, checkmarkColor = av.onAccent))
+) = ChoiceLine(
+    label,
+    hint,
+    error,
+    size,
+    enabled,
+    modifier,
+    Modifier.toggleable(checked, enabled = enabled, role = Role.Checkbox, onValueChange = onCheckedChange),
+    trailing = false
+) {
+    M3Checkbox(
+        checked,
+        null,
+        enabled = enabled,
+        colors = CheckboxDefaults.colors(
+            checkedColor = av.accentFill,
+            uncheckedColor = av.borderStrong,
+            checkmarkColor = av.onAccent
+        )
+    )
 }
 
 // Switch (web): an on/off that applies at once; label first, the track at the end, the row reads as one switch.
@@ -289,8 +365,25 @@ fun Switch(
     hint: String? = null,
     size: ChoiceSize = ChoiceSize.Md,
     enabled: Boolean = true,
-) = ChoiceLine(label, hint, null, size, enabled, modifier, Modifier.toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange), trailing = true) {
-    M3Switch(checked, null, enabled = enabled, colors = SwitchDefaults.colors(disabledCheckedTrackColor = av.accent.copy(alpha = 0.38f), disabledCheckedThumbColor = av.onAccent))
+) = ChoiceLine(
+    label,
+    hint,
+    null,
+    size,
+    enabled,
+    modifier,
+    Modifier.toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange),
+    trailing = true
+) {
+    M3Switch(
+        checked,
+        null,
+        enabled = enabled,
+        colors = SwitchDefaults.colors(
+            disabledCheckedTrackColor = av.accent.copy(alpha = 0.38f),
+            disabledCheckedThumbColor = av.onAccent
+        )
+    )
 }
 
 data class RadioOption(val value: String, val label: String, val hint: String? = null, val enabled: Boolean = true)
@@ -311,17 +404,48 @@ fun RadioGroup(
     Column(Modifier.selectableGroup()) {
         options.forEach { o ->
             val on = o.value == value
-            ChoiceLine(o.label, o.hint, null, size, enabled && o.enabled, Modifier, Modifier.selectable(on, enabled = enabled && o.enabled, role = Role.RadioButton) { onSelect(o.value) }, trailing = false) {
-                M3RadioButton(on, null, enabled = enabled && o.enabled, colors = RadioButtonDefaults.colors(selectedColor = av.accentFill, unselectedColor = av.borderStrong))
+            ChoiceLine(
+                o.label,
+                o.hint,
+                null,
+                size,
+                enabled && o.enabled,
+                Modifier,
+                Modifier.selectable(on, enabled = enabled && o.enabled, role = Role.RadioButton) { onSelect(o.value) },
+                trailing = false
+            ) {
+                M3RadioButton(
+                    on,
+                    null,
+                    enabled = enabled && o.enabled,
+                    colors = RadioButtonDefaults.colors(
+                        selectedColor = av.accentFill,
+                        unselectedColor = av.borderStrong
+                    )
+                )
             }
         }
     }
 }
 
 @Composable
-private fun ChoiceLine(label: String, hint: String?, error: String?, size: ChoiceSize, enabled: Boolean, modifier: Modifier, action: Modifier, trailing: Boolean, control: @Composable () -> Unit) {
+private fun ChoiceLine(
+    label: String,
+    hint: String?,
+    error: String?,
+    size: ChoiceSize,
+    enabled: Boolean,
+    modifier: Modifier,
+    action: Modifier,
+    trailing: Boolean,
+    control: @Composable () -> Unit
+) {
     Column(modifier.fillMaxWidth().alpha(if (enabled) 1f else 0.5f)) {
-        Row(Modifier.fillMaxWidth().heightIn(min = Tokens.touch).then(action), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = Tokens.touch).then(action),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
+        ) {
             if (!trailing) Box(Modifier.scale(size.scale)) { control() }
             Text(label, Modifier.weight(1f), style = if (size == ChoiceSize.Sm) Type.meta else Type.body, color = av.fg)
             if (trailing) Box(Modifier.scale(size.scale)) { control() }

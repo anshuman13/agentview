@@ -5,7 +5,9 @@ internal const val SLOT_MS = 5 * 60_000L
 
 internal fun toSlot(t: Long) = (t + SLOT_MS - 1) / SLOT_MS * SLOT_MS
 
-class PlanTask(val row: Row, val due: Long?, val timed: Boolean = false, val goal: Boolean = false) { val title get() = shownTitle(row) }
+class PlanTask(val row: Row, val due: Long?, val timed: Boolean = false, val goal: Boolean = false) { val title get() = shownTitle(
+    row
+) }
 
 class PlanSlot(val task: PlanTask, val span: Span)
 
@@ -13,7 +15,11 @@ class PlanSlot(val task: PlanTask, val span: Span)
 // gap start (rounded up to 5 minutes) with room for its whole estimate or 30 minutes; tasks that fit nowhere are left out.
 fun packDay(tasks: List<PlanTask>, gaps: List<Span>): List<PlanSlot> {
     val free = gaps.map { longArrayOf(it.first, it.second) }
-    val order = tasks.withIndex().sortedWith(compareBy({ if (it.value.goal) 0 else 1 }, { it.value.due ?: Long.MAX_VALUE }, { it.index }))
+    val order = tasks.withIndex().sortedWith(
+        compareBy({
+            if (it.value.goal) 0 else 1
+        }, { it.value.due ?: Long.MAX_VALUE }, { it.index })
+    )
     val out = ArrayList<PlanSlot>()
     for ((_, task) in order) {
         val len = taskMinutes(task.title) * 60_000
@@ -38,7 +44,9 @@ fun planToday(tasks: List<PlanTask>, busy: List<Span>, now: Long): List<PlanSlot
 
 private val WORD_RE = Regex("\\p{L}{3,}|\\d+")
 
-private fun titleWords(title: String?) = WORD_RE.findAll((title ?: "").replaceFirst(EST_RE, "").lowercase()).map { it.value }.toSet()
+private fun titleWords(title: String?) = WORD_RE.findAll((title ?: "").replaceFirst(EST_RE, "").lowercase()).map {
+    it.value
+}.toSet()
 
 // shared/build/plan.ts suggestEstimate: the average actual minutes of done tasks whose shown titles share at least half their words with
 // title, rounded to 5 minutes; null when fewer than 2 such tasks have actual minutes.

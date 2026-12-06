@@ -1,12 +1,12 @@
 package no.pradhan.agentview.nativeapp.codex
 
+import no.pradhan.agentview.nativeapp.codex.jobs.DAYS
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-import no.pradhan.agentview.nativeapp.codex.jobs.DAYS
 
 // Day arithmetic and labels of web/src/codex (days.ts, time.tsx, data/when.ts, data/dates.ts) in the device time zone.
 var codexZone: ZoneId = ZoneId.systemDefault()
@@ -16,7 +16,10 @@ const val EVENING = 19
 const val DAY_MS = 86_400_000L
 
 private fun date(t: Long): LocalDate = Instant.ofEpochMilli(t).atZone(codexZone).toLocalDate()
-fun atHour(day: LocalDate, hour: Int, minute: Int = 0): Long = day.atTime(hour, minute).atZone(codexZone).toInstant().toEpochMilli()
+fun atHour(day: LocalDate, hour: Int, minute: Int = 0): Long = day.atTime(
+    hour,
+    minute
+).atZone(codexZone).toInstant().toEpochMilli()
 fun dayStart(t: Long): Long = date(t).atStartOfDay(codexZone).toInstant().toEpochMilli()
 fun dayEnd(t: Long): Long = date(t).plusDays(1).atStartOfDay(codexZone).toInstant().toEpochMilli()
 fun dayPlus(t: Long, days: Long): Long = date(t).plusDays(days).atStartOfDay(codexZone).toInstant().toEpochMilli()
@@ -26,17 +29,37 @@ fun minuteOf(t: Long) = Instant.ofEpochMilli(t).atZone(codexZone).minute
 // Whole days from today to the day of t.
 fun daysFrom(t: Long, now: Long): Long = java.time.temporal.ChronoUnit.DAYS.between(date(now), date(t))
 
-fun weekStart(now: Long): Long = date(now).minusDays(((date(now).dayOfWeek.value - 1).toLong())).atStartOfDay(codexZone).toInstant().toEpochMilli()
+fun weekStart(now: Long): Long = date(
+    now
+).minusDays(((date(now).dayOfWeek.value - 1).toLong())).atStartOfDay(codexZone).toInstant().toEpochMilli()
 
 fun clock(t: Long): String = DateTimeFormatter.ofPattern("HH:mm").format(Instant.ofEpochMilli(t).atZone(codexZone))
-fun dayLabel(t: Long): String = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH).format(Instant.ofEpochMilli(t).atZone(codexZone))
-fun weekdayDate(t: Long) = DateTimeFormatter.ofPattern("EEE, d MMM", Locale.ENGLISH).format(Instant.ofEpochMilli(t).atZone(codexZone))
-fun weekday(t: Long) = DateTimeFormatter.ofPattern("EEE", Locale.ENGLISH).format(Instant.ofEpochMilli(t).atZone(codexZone))
+fun dayLabel(t: Long): String = DateTimeFormatter.ofPattern(
+    "d MMM",
+    Locale.ENGLISH
+).format(Instant.ofEpochMilli(t).atZone(codexZone))
+fun weekdayDate(t: Long) = DateTimeFormatter.ofPattern(
+    "EEE, d MMM",
+    Locale.ENGLISH
+).format(Instant.ofEpochMilli(t).atZone(codexZone))
+fun weekday(t: Long) = DateTimeFormatter.ofPattern(
+    "EEE",
+    Locale.ENGLISH
+).format(Instant.ofEpochMilli(t).atZone(codexZone))
 
 // "Tomorrow", else the short weekday and date.
 fun dayHeading(t: Long, now: Long) = if (daysFrom(t, now) == 1L) "Tomorrow" else weekdayDate(t)
 
-private val jsDow = mapOf(DayOfWeek.SUNDAY to 0, DayOfWeek.MONDAY to 1, DayOfWeek.TUESDAY to 2, DayOfWeek.WEDNESDAY to 3, DayOfWeek.THURSDAY to 4, DayOfWeek.FRIDAY to 5, DayOfWeek.SATURDAY to 6)
+private val jsDow =
+    mapOf(
+        DayOfWeek.SUNDAY to 0,
+        DayOfWeek.MONDAY to 1,
+        DayOfWeek.TUESDAY to 2,
+        DayOfWeek.WEDNESDAY to 3,
+        DayOfWeek.THURSDAY to 4,
+        DayOfWeek.FRIDAY to 5,
+        DayOfWeek.SATURDAY to 6
+    )
 
 // 09:00 tomorrow; for work the weekend is skipped.
 fun nextNine(now: Long, profile: String? = null): Long {
@@ -70,9 +93,22 @@ class Snooze(val label: String, val at: (now: Long, profile: String?) -> Long)
 val SNOOZES = listOf(
     Snooze("In 1 hour") { now, _ -> (now + 3_600_000 + 59_999) / 60_000 * 60_000 },
     Snooze("In 3 hours") { now, _ -> now + 3 * 3_600_000 },
-    Snooze("Tonight") { now, _ -> if (hourOf(now) < EVENING) atHour(date(now), EVENING) else atHour(date(now).plusDays(1), EVENING) },
+    Snooze(
+        "Tonight"
+    ) { now, _ -> if (hourOf(now) < EVENING) atHour(date(now), EVENING) else atHour(date(now).plusDays(1), EVENING) },
     Snooze("Tomorrow") { now, p -> nextNine(now, p) },
-    Snooze("Next week") { now, _ -> atHour(date(now).plusDays((((8 - jsDow.getValue(date(now).dayOfWeek)) % 7).takeIf { it != 0 } ?: 7).toLong()), MORNING) },
+    Snooze("Next week") { now, _ ->
+        atHour(
+            date(now).plusDays(
+                (
+                    ((8 - jsDow.getValue(date(now).dayOfWeek)) % 7).takeIf {
+                        it != 0
+                    } ?: 7
+                    ).toLong()
+            ),
+            MORNING
+        )
+    },
 )
 
 // web snoozes() (AskBar.tsx): Tonight is hidden from 19:00.
@@ -94,7 +130,9 @@ fun whenText(at: Long, now: Long, withTime: Boolean = false, clockOnly: Boolean 
 }
 
 // web meetingWhen: a meeting's day and time for search hits, a bare clock today, else "Tomorrow 09:15", "Mon 09:15", "1 Dec 09:15".
-fun meetingWhen(at: Long, now: Long) = whenText(at, now, withTime = true, clockOnly = true).replaceFirstChar { it.uppercase() }
+fun meetingWhen(at: Long, now: Long) = whenText(at, now, withTime = true, clockOnly = true).replaceFirstChar {
+    it.uppercase()
+}
 
 // The due text of an open task row (web Task.tsx dueText): Nd late, the day and time, or only the time under its day.
 fun dueText(row: Row, now: Long, inDay: Boolean = false): String? {

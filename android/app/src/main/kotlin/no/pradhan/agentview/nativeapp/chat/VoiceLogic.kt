@@ -1,8 +1,8 @@
 package no.pradhan.agentview.nativeapp.chat
 
-import no.pradhan.agentview.nativeapp.ui.UNTITLED
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.LiveChat
+import no.pradhan.agentview.nativeapp.ui.UNTITLED
 
 // A press on the Talk button longer than this is a hold: letting go ends the dictation (web Voice.tsx HOLD_MS).
 const val HOLD_MS = 400L
@@ -16,10 +16,17 @@ const val VOICE_RULES = "(Spoken question. Answer in at most three short sentenc
 // The question with the open chats and the rules a spoken answer needs, sent through the same path as the Codex ask bar.
 fun voicePrompt(question: String, chats: List<LiveChat>): String {
     val lines = chats.take(30).joinToString("\n") { c ->
-        val state = when { c.pending > 0 -> "needs me"; c.running -> "working"; c.failed -> "failed"; else -> "idle" }
+        val state = when { c.pending > 0 -> "needs me"
+            c.running -> "working"
+            c.failed -> "failed"
+            else -> "idle" }
         "- ${c.title.ifBlank { UNTITLED }}: $state"
     }
-    return listOfNotNull(question, if (lines.isNotEmpty()) "\nMy open chats:\n$lines" else null, "\n$VOICE_RULES").joinToString("\n")
+    return listOfNotNull(
+        question,
+        if (lines.isNotEmpty()) "\nMy open chats:\n$lines" else null,
+        "\n$VOICE_RULES"
+    ).joinToString("\n")
 }
 
 // The finished answer to the question, or null while Claude is still writing or working.
@@ -49,11 +56,17 @@ fun speechChunks(text: String, max: Int = 200): List<String> {
         var rest = s
         while (rest.length > max) {
             val cut = rest.lastIndexOf(' ', max).takeIf { it > 0 } ?: max
-            if (cur.isNotEmpty()) { out += cur; cur = "" }
+            if (cur.isNotEmpty()) {
+                out += cur
+                cur = ""
+            }
             out += rest.take(cut).trim()
             rest = rest.drop(cut).trim()
         }
-        if (cur.isNotEmpty() && cur.length + rest.length + 1 > max) { out += cur; cur = "" }
+        if (cur.isNotEmpty() && cur.length + rest.length + 1 > max) {
+            out += cur
+            cur = ""
+        }
         cur = if (cur.isEmpty()) rest else "$cur $rest"
     }
     if (cur.isNotEmpty()) out += cur

@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import no.pradhan.agentview.nativeapp.ui.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -27,6 +26,7 @@ import no.pradhan.agentview.nativeapp.app.Hub
 import no.pradhan.agentview.nativeapp.app.readFile
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.SubChat
+import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
@@ -40,6 +40,7 @@ class SubChatsState(private val hub: Hub, private val scope: CoroutineScope) {
     var tasks by mutableStateOf<List<String>?>(null)
     var unfolded by mutableStateOf(false)
     val feeds = mutableStateMapOf<String, SubFeed>()
+
     // The search hit to scroll to once its sub-chat is open, and its top within the sub-chat rows once laid out.
     var hit by mutableStateOf<String?>(null)
     var hitY by mutableStateOf<Float?>(null)
@@ -49,7 +50,12 @@ class SubChatsState(private val hub: Hub, private val scope: CoroutineScope) {
         val list = runCatching { hub.api.subChats(sessionId) }.getOrNull() ?: return
         subs = list
         val spec = chainSpec(list) ?: return
-        runCatching { hub.readFile(spec, chat).content }.getOrNull()?.takeIf { it.isNotEmpty() }?.let { tasks = specTasks(it) }
+        runCatching {
+            hub.readFile(
+                spec,
+                chat
+            ).content
+        }.getOrNull()?.takeIf { it.isNotEmpty() }?.let { tasks = specTasks(it) }
     }
 
     private fun page(id: String, before: String) {
@@ -89,10 +95,21 @@ fun SeekSubChat(hub: Hub, state: SubChatsState, find: FindRequest?) {
     val shown = foldRows(state.subs, state.unfolded).shown
     LaunchedEffect(find, target, shown, feed) {
         if (find == null || target == null) return@LaunchedEffect
-        if (shown.none { it.sessionId == target }) { state.unfolded = true; return@LaunchedEffect }
-        if (feed == null) { state.open(target); return@LaunchedEffect }
+        if (shown.none { it.sessionId == target }) {
+            state.unfolded = true
+            return@LaunchedEffect
+        }
+        if (feed == null) {
+            state.open(target)
+            return@LaunchedEffect
+        }
         if (feed.loading) return@LaunchedEffect
-        if (feed.error == null && feed.earlier > 0 && hitBeforeLoaded(feed.events, find.query, find.at)) { state.earlier(target); return@LaunchedEffect }
+        if (feed.error == null && feed.earlier > 0 && hitBeforeLoaded(feed.events, find.query, find.at)) {
+            state.earlier(
+                target
+            )
+            return@LaunchedEffect
+        }
         hub.findRequest.value = null
         val hits = findInChat(feed.events, find.query, find.at)
         state.hitY = null
@@ -105,12 +122,22 @@ fun SeekSubChat(hub: Hub, state: SubChatsState, find: FindRequest?) {
 fun SubChatRows(hub: Hub, state: SubChatsState, chat: String, cwd: String) {
     val (shown, hidden) = foldRows(state.subs, state.unfolded)
     if (shown.isEmpty()) return
-    Column(Modifier.fillMaxWidth().padding(bottom = Tokens.sp8).onGloballyPositioned { state.rowsBox = it }, verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
+    Column(
+        Modifier.fillMaxWidth().padding(bottom = Tokens.sp8).onGloballyPositioned { state.rowsBox = it },
+        verticalArrangement = Arrangement.spacedBy(Tokens.sp4)
+    ) {
         if (hidden > 0) MoreLine("Show $hidden earlier") { state.unfolded = true }
         shown.forEach { s ->
             val parts = subChatRow(s, state.tasks)
             val feed = state.feeds[s.sessionId]
-            TranscriptBox(hub, "sub:${s.sessionId}", parts.first(), parts.drop(1).joinToString(" · "), open = feed != null, onToggle = { state.toggle(s.sessionId) }) {
+            TranscriptBox(
+                hub,
+                "sub:${s.sessionId}",
+                parts.first(),
+                parts.drop(1).joinToString(" · "),
+                open = feed != null,
+                onToggle = { state.toggle(s.sessionId) }
+            ) {
                 if (feed != null) SubFeedRows(hub, chat, feed, cwd, state) { state.earlier(s.sessionId) }
             }
         }
@@ -118,14 +145,35 @@ fun SubChatRows(hub: Hub, state: SubChatsState, chat: String, cwd: String) {
 }
 
 @Composable
-private fun SubFeedRows(hub: Hub, chat: String, feed: SubFeed, cwd: String, state: SubChatsState, onEarlier: () -> Unit) {
-    val items = remember(feed.events) { buildTranscript(feed.events).filter { it !is Item.Blocked && it !is Item.Review } }
+private fun SubFeedRows(
+    hub: Hub,
+    chat: String,
+    feed: SubFeed,
+    cwd: String,
+    state: SubChatsState,
+    onEarlier: () -> Unit
+) {
+    val items =
+        remember(feed.events) { buildTranscript(feed.events).filter { it !is Item.Blocked && it !is Item.Review } }
     Column(Modifier.fillMaxWidth().padding(Tokens.listPad), verticalArrangement = Arrangement.spacedBy(Tokens.sp6)) {
-        if (feed.earlier > 0) MoreLine(if (feed.loading) "Loading earlier…" else "Show earlier (${feed.earlier} hidden)", onEarlier)
+        if (feed.earlier > 0) {
+            MoreLine(
+                if (feed.loading) "Loading earlier…" else "Show earlier (${feed.earlier} hidden)",
+                onEarlier
+            )
+        }
         if (feed.loading && items.isEmpty()) MoreLine("Loading…") {}
         feed.error?.let { Text(it, style = Type.footnote, color = av.err) }
         items.forEach { item ->
-            val mark = if (item.id == state.hit) Modifier.onGloballyPositioned { c -> state.rowsBox?.takeIf { it.isAttached }?.let { state.hitY = it.localPositionOf(c, Offset.Zero).y } } else Modifier
+            val mark = if (item.id == state.hit) {
+                Modifier.onGloballyPositioned { c ->
+                    state.rowsBox?.takeIf {
+                        it.isAttached
+                    }?.let { state.hitY = it.localPositionOf(c, Offset.Zero).y }
+                }
+            } else {
+                Modifier
+            }
             Box(mark) { ItemRow(hub, item, chat, cwd, settled = true, onOpenAgent = {}, readOnly = true) }
         }
     }
@@ -133,7 +181,10 @@ private fun SubFeedRows(hub: Hub, chat: String, feed: SubFeed, cwd: String, stat
 
 @Composable
 private fun MoreLine(text: String, onClick: () -> Unit) {
-    Box(Modifier.fillMaxWidth().heightIn(min = Tokens.touch).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+    Box(
+        Modifier.fillMaxWidth().heightIn(min = Tokens.touch).clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
         Text(text, style = Type.callout, color = av.accentText)
     }
 }

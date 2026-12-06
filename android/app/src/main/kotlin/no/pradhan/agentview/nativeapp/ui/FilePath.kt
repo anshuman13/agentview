@@ -6,7 +6,9 @@ import java.net.URLDecoder
 // session: that chat's session, which finds its new live id after a host restart.
 data class FilePath(val path: String, val line: Int? = null, val chat: String? = null, val session: String? = null)
 
-private fun pathRegex(chars: String) = Regex("""((?:~|\.{1,2})?/?[^$chars:*?"<>|`]*\.[A-Za-z][A-Za-z0-9]{0,7})(?::(\d+)(?::\d+)?|#L(\d+))?""")
+private fun pathRegex(chars: String) = Regex(
+    """((?:~|\.{1,2})?/?[^$chars:*?"<>|`]*\.[A-Za-z][A-Za-z0-9]{0,7})(?::(\d+)(?::\d+)?|#L(\d+))?"""
+)
 private val CODE_PATH = pathRegex("\\s")
 private val LINK_PATH = pathRegex("\\n")
 private val URL_SCHEME = Regex("^[a-z][a-z0-9+.-]*:", RegexOption.IGNORE_CASE)
@@ -23,4 +25,6 @@ fun filePath(text: String, link: Boolean = false): FilePath? {
 }
 
 // A link target percent-decoded like web decodeURI, or as written when it is not valid encoding.
-fun decodedTarget(url: String): String = runCatching { URLDecoder.decode(url.replace("+", "%2B"), "UTF-8") }.getOrDefault(url)
+fun decodedTarget(url: String): String = runCatching {
+    URLDecoder.decode(url.replace("+", "%2B"), "UTF-8")
+}.getOrDefault(url)

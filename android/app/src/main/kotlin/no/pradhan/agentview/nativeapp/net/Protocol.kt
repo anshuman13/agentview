@@ -14,11 +14,14 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import no.pradhan.agentview.nativeapp.codex.meetings.Question
-import no.pradhan.agentview.nativeapp.workspace.Findings
 import no.pradhan.agentview.nativeapp.ops.McpServer
+import no.pradhan.agentview.nativeapp.workspace.Findings
 import no.pradhan.agentview.nativeapp.workspace.ReviewFindings
 
-val protocolJson = Json { ignoreUnknownKeys = true; isLenient = true }
+val protocolJson = Json {
+    ignoreUnknownKeys = true
+    isLenient = true
+}
 
 // shared/protocol.ts ChatEvent: one flat class covering the kinds this client reads (user, assistant, tool_use, agent, result, system).
 // Fields not present on a kind keep their defaults. For tool_use, `summary` is the one-line description; for agent it is `description`.
@@ -67,15 +70,35 @@ data class ChatEvent(
 // A file of a review event: hunks are the runs of changed lines; a created or binary file has none and is decided whole. state is kept or undone once decided.
 @Immutable
 @Serializable
-data class ReviewFile(val path: String, val hunks: List<ReviewHunk> = emptyList(), val created: Boolean = false, val binary: Boolean = false, val large: Boolean = false, val state: String? = null)
+data class ReviewFile(
+    val path: String,
+    val hunks: List<ReviewHunk> = emptyList(),
+    val created: Boolean = false,
+    val binary: Boolean = false,
+    val large: Boolean = false,
+    val state: String? = null
+)
 
 @Immutable
 @Serializable
-data class ReviewHunk(val line: Int = 0, val del: List<String> = emptyList(), val add: List<String> = emptyList(), val state: String? = null)
+data class ReviewHunk(
+    val line: Int = 0,
+    val del: List<String> = emptyList(),
+    val add: List<String> = emptyList(),
+    val state: String? = null
+)
 
 // shared/protocol.ts PublicSettings.
 @Serializable
-data class AppSettings(val deploy: Boolean = false, val accountLabels: Map<String, String> = emptyMap(), val providers: List<ProviderOption> = emptyList(), val personalRoot: String = "", val defaultProvider: String = "claude", val featureUse: Boolean = false, val hiddenFeatures: List<String> = emptyList())
+data class AppSettings(
+    val deploy: Boolean = false,
+    val accountLabels: Map<String, String> = emptyMap(),
+    val providers: List<ProviderOption> = emptyList(),
+    val personalRoot: String = "",
+    val defaultProvider: String = "claude",
+    val featureUse: Boolean = false,
+    val hiddenFeatures: List<String> = emptyList()
+)
 
 // POST /api/feature-use: false when the setting is off on the server.
 @Serializable
@@ -87,7 +110,13 @@ data class FeatureUseReply(val days: Map<String, Map<String, Int>> = emptyMap())
 
 // shared/protocol.ts ProviderOption: what a new chat can run on; a disabled one says what is missing.
 @Serializable
-data class ProviderOption(val id: String, val label: String, val modelSet: String = id, val enabled: Boolean = true, val note: String? = null)
+data class ProviderOption(
+    val id: String,
+    val label: String,
+    val modelSet: String = id,
+    val enabled: Boolean = true,
+    val note: String? = null
+)
 
 @Serializable
 data class AgentUsage(val tokens: Long = 0, val toolUses: Int = 0, val durationMs: Long = 0)
@@ -157,26 +186,58 @@ data class LiveRun(
 
 // shared/protocol.ts Round and ChatRun, the entries of the 'runs' message.
 @Serializable
-data class Round(val n: Int = 0, val at: Long = 0, val outcome: String = "", val line: String = "", val tokens: TurnTokens? = null)
+data class Round(
+    val n: Int = 0,
+    val at: Long = 0,
+    val outcome: String = "",
+    val line: String = "",
+    val tokens: TurnTokens? = null
+)
 
 // One earlier session of a chat, as /api/chat/subchats returns it (web chat/transcript/rows/subChatsLogic.ts SubChat).
 @Serializable
 data class SubChatCommit(val hash: String = "", val subject: String = "")
 
 @Serializable
-data class SubChat(val sessionId: String, val title: String = "", val startedAt: Long = 0, val round: Round? = null, val commit: SubChatCommit? = null)
+data class SubChat(
+    val sessionId: String,
+    val title: String = "",
+    val startedAt: Long = 0,
+    val round: Round? = null,
+    val commit: SubChatCommit? = null
+)
 
 // shared/protocol.ts RewindPreview: what a file rewind to before a prompt would change.
 @Serializable
-data class RewindPreview(val files: List<String> = emptyList(), val insertions: Int = 0, val deletions: Int = 0, val error: String? = null, val note: String? = null)
+data class RewindPreview(
+    val files: List<String> = emptyList(),
+    val insertions: Int = 0,
+    val deletions: Int = 0,
+    val error: String? = null,
+    val note: String? = null
+)
 
 // shared/protocol.ts SpawnedBuild: one build a chat started, as /api/chat/spawned returns it.
 @Serializable
-data class SpawnedBuild(val chatId: String? = null, val sessionId: String = "", val title: String = "", val state: String = "spec", val done: Int = 0, val total: Int = 0, val round: String? = null)
+data class SpawnedBuild(
+    val chatId: String? = null,
+    val sessionId: String = "",
+    val title: String = "",
+    val state: String = "spec",
+    val done: Int = 0,
+    val total: Int = 0,
+    val round: String? = null
+)
 
 // shared/protocol.ts Try: one chat of a /tries run.
 @Serializable
-data class RunTry(val n: Int = 0, val chatId: String = "", val sessionId: String = "", val branch: String = "", val dropped: Boolean = false)
+data class RunTry(
+    val n: Int = 0,
+    val chatId: String = "",
+    val sessionId: String = "",
+    val branch: String = "",
+    val dropped: Boolean = false
+)
 
 @Serializable
 data class ChatRun(
@@ -212,17 +273,45 @@ data class ChatRun(
 data class Edits(val add: Int = 0, val del: Int = 0)
 
 @Serializable
-data class ModelInfo(val value: String, val displayName: String = "", val description: String = "", val efforts: List<String>? = null, val defaultEffort: String? = null)
+data class ModelInfo(
+    val value: String,
+    val displayName: String = "",
+    val description: String = "",
+    val efforts: List<String>? = null,
+    val defaultEffort: String? = null
+)
 
 // shared/protocol.ts Capabilities: what the chat's driver supports; a missing field counts as supported.
 @Serializable
-data class Capabilities(val rewind: Boolean = true, val mcp: Boolean = true, val mcpEdit: Boolean = true, val connectors: Boolean = true, val effort: Boolean = true, val stopTask: Boolean = true, val subagents: Boolean = true, val forkAt: Boolean = true, val contextUsage: Boolean = true, val addDir: Boolean = true)
+data class Capabilities(
+    val rewind: Boolean = true,
+    val mcp: Boolean = true,
+    val mcpEdit: Boolean = true,
+    val connectors: Boolean = true,
+    val effort: Boolean = true,
+    val stopTask: Boolean = true,
+    val subagents: Boolean = true,
+    val forkAt: Boolean = true,
+    val contextUsage: Boolean = true,
+    val addDir: Boolean = true
+)
 
 @Serializable
-data class Connector(val id: String, val name: String = id, val status: String = "off", val enabled: Boolean = false, val signInUrl: String? = null, val icon: String? = null)
+data class Connector(
+    val id: String,
+    val name: String = id,
+    val status: String = "off",
+    val enabled: Boolean = false,
+    val signInUrl: String? = null,
+    val icon: String? = null
+)
 
 @Serializable
-data class ConnectorGroup(val label: String = "", val account: String? = null, val connectors: List<Connector> = emptyList())
+data class ConnectorGroup(
+    val label: String = "",
+    val account: String? = null,
+    val connectors: List<Connector> = emptyList()
+)
 
 @Serializable
 data class CommandInfo(val name: String, val description: String = "")
@@ -273,7 +362,17 @@ data class TurnMeter(val startedAt: Long = 0, val tokens: Long = 0)
 
 // shared/protocol.ts BackgroundShell: a shell command the agent left running in the background; endedAt, command and output once it has finished.
 @Serializable
-data class BackgroundShell(val toolUseId: String, val label: String = "", val startedAt: Long = 0, val endedAt: Long? = null, val command: String? = null, val output: String? = null, val failed: Boolean = false, val stopped: Boolean = false, val exitCode: Int? = null)
+data class BackgroundShell(
+    val toolUseId: String,
+    val label: String = "",
+    val startedAt: Long = 0,
+    val endedAt: Long? = null,
+    val command: String? = null,
+    val output: String? = null,
+    val failed: Boolean = false,
+    val stopped: Boolean = false,
+    val exitCode: Int? = null
+)
 
 @Serializable
 data class UsageWindow(val pct: Double = 0.0)
@@ -312,7 +411,9 @@ fun parsePending(e: kotlinx.serialization.json.JsonElement): Pending? {
             (o["questions"] as? JsonArray ?: JsonArray(emptyList())).map { q ->
                 val qo = q.jsonObject
                 Ask(
-                    qo.str("question"), qo.str("header"), qo.flag("multiSelect"),
+                    qo.str("question"),
+                    qo.str("header"),
+                    qo.flag("multiSelect"),
                     (qo["options"] as? JsonArray ?: JsonArray(emptyList())).map { op ->
                         val oo = op.jsonObject
                         AskOption(oo.str("label"), oo.str("description"), oo.str("preview").ifEmpty { null })
@@ -320,7 +421,15 @@ fun parsePending(e: kotlinx.serialization.json.JsonElement): Pending? {
                 )
             },
         )
-        "permission" -> Pending.Permission(id, o.str("toolName"), o.str("title"), o.str("detail"), o["input"] as? JsonObject ?: JsonObject(emptyMap()), o.flag("canAlwaysAllow"), o.flag("confirmFirst"))
+        "permission" -> Pending.Permission(
+            id,
+            o.str("toolName"),
+            o.str("title"),
+            o.str("detail"),
+            o["input"] as? JsonObject ?: JsonObject(emptyMap()),
+            o.flag("canAlwaysAllow"),
+            o.flag("confirmFirst")
+        )
         else -> null
     }
 }
@@ -335,6 +444,7 @@ sealed interface ServerMessage {
         val session: SessionInfo? = null,
         val pending: List<Pending> = emptyList(),
     ) : ServerMessage
+
     // A merge: `commands` and `mcp` are absent from the payload while unchanged, so `keeps` names the fields to keep.
     data class SessionUpdate(val session: SessionInfo, val keeps: Set<String> = emptySet()) : ServerMessage
     data class PendingAdded(val request: Pending) : ServerMessage
@@ -347,6 +457,7 @@ sealed interface ServerMessage {
     data class Findings(val review: ReviewFindings) : ServerMessage
     data class FileChanged(val path: String) : ServerMessage
     data class PhoneAlarm(val id: String, val time: String, val day: String?, val label: String) : ServerMessage
+
     // waitingOn is null from an older server, which sends no list.
     data class Restarting(val waitingOn: List<RestartWait>?) : ServerMessage
     data class RestartCancelled(val text: String) : ServerMessage
@@ -359,11 +470,29 @@ fun parseMessage(data: String): ServerMessage {
         "init" -> {
             val state = o["state"]!!.jsonObject
             val chatId = state["session"]?.jsonObject?.get("id")?.jsonPrimitive?.contentOrNull ?: ""
-            val session = state["session"]?.let { runCatching { protocolJson.decodeFromJsonElement(SessionInfo.serializer(), it) }.getOrNull() }
+            val session = state["session"]?.let {
+                runCatching {
+                    protocolJson.decodeFromJsonElement(
+                        SessionInfo.serializer(),
+                        it
+                    )
+                }.getOrNull()
+            }
             val pending = (state["pending"] as? JsonArray)?.mapNotNull { parsePending(it) } ?: emptyList()
-            ServerMessage.Init(chatId, events(state), state["earlier"]?.jsonPrimitive?.contentOrNull?.toIntOrNull() ?: 0, session, pending)
+            ServerMessage.Init(
+                chatId,
+                events(state),
+                state["earlier"]?.jsonPrimitive?.contentOrNull?.toIntOrNull() ?: 0,
+                session,
+                pending
+            )
         }
-        "session" -> o["session"]!!.jsonObject.let { s -> ServerMessage.SessionUpdate(protocolJson.decodeFromJsonElement(SessionInfo.serializer(), s), setOf("commands", "mcp").filter { it !in s }.toSet()) }
+        "session" -> o["session"]!!.jsonObject.let { s ->
+            ServerMessage.SessionUpdate(
+                protocolJson.decodeFromJsonElement(SessionInfo.serializer(), s),
+                setOf("commands", "mcp").filter { it !in s }.toSet()
+            )
+        }
         "pending" -> parsePending(o["request"]!!)?.let { ServerMessage.PendingAdded(it) } ?: ServerMessage.Other(type)
         "resolved" -> ServerMessage.Resolved(o["id"]!!.jsonPrimitive.content)
         "error" -> ServerMessage.Error(o["text"]?.jsonPrimitive?.contentOrNull ?: "")
@@ -376,11 +505,27 @@ fun parseMessage(data: String): ServerMessage {
         "live" -> ServerMessage.Live(
             o["chats"]!!.let { protocolJson.decodeFromJsonElement(ListSerializer(LiveChat.serializer()), it) },
         )
-        "runs" -> ServerMessage.Runs(protocolJson.decodeFromJsonElement(ListSerializer(ChatRun.serializer()), o["runs"]!!))
-        "findings" -> ServerMessage.Findings(protocolJson.decodeFromJsonElement(ReviewFindings.serializer(), o["review"]!!))
+        "runs" -> ServerMessage.Runs(
+            protocolJson.decodeFromJsonElement(ListSerializer(ChatRun.serializer()), o["runs"]!!)
+        )
+        "findings" -> ServerMessage.Findings(
+            protocolJson.decodeFromJsonElement(ReviewFindings.serializer(), o["review"]!!)
+        )
         "file_changed" -> ServerMessage.FileChanged(o["path"]!!.jsonPrimitive.content)
-        "phone_alarm" -> ServerMessage.PhoneAlarm(o["id"]!!.jsonPrimitive.content, o["time"]!!.jsonPrimitive.content, o["day"]?.jsonPrimitive?.contentOrNull, o["label"]?.jsonPrimitive?.contentOrNull ?: "")
-        "restarting" -> ServerMessage.Restarting(o["waitingOn"]?.takeIf { it is JsonArray }?.let { protocolJson.decodeFromJsonElement(ListSerializer(RestartWait.serializer()), it) })
+        "phone_alarm" -> ServerMessage.PhoneAlarm(
+            o["id"]!!.jsonPrimitive.content,
+            o["time"]!!.jsonPrimitive.content,
+            o["day"]?.jsonPrimitive?.contentOrNull,
+            o["label"]?.jsonPrimitive?.contentOrNull ?: ""
+        )
+        "restarting" -> ServerMessage.Restarting(
+            o["waitingOn"]?.takeIf { it is JsonArray }?.let {
+                protocolJson.decodeFromJsonElement(
+                    ListSerializer(RestartWait.serializer()),
+                    it
+                )
+            }
+        )
         "restart_cancelled" -> ServerMessage.RestartCancelled(o["text"]?.jsonPrimitive?.contentOrNull ?: "")
         else -> ServerMessage.Other(type)
     }
@@ -407,23 +552,48 @@ fun viewCmd(id: String) = """{"type":"view","id":${quote(id)}}"""
 
 // web/src/chat/Composer.tsx: a message sent while Claude runs is queued for its next step, otherwise it is a prompt.
 fun promptCmd(text: String, running: Boolean, id: String, voice: Boolean = false) =
-    buildJsonObject { put("type", if (running) "queue" else "prompt"); put("text", text); put("id", id); if (voice) put("voice", true) }.toString()
+    buildJsonObject {
+        put(
+            "type",
+            if (running) "queue" else "prompt"
+        )
+        put("text", text)
+        put("id", id)
+        if (voice) put("voice", true)
+    }.toString()
 
 private fun quote(s: String) = kotlinx.serialization.json.JsonPrimitive(s).toString()
 
-
 private fun cmd(type: String, build: kotlinx.serialization.json.JsonObjectBuilder.() -> Unit = {}) =
-    buildJsonObject { put("type", type); build() }.toString()
+    buildJsonObject {
+        put("type", type)
+        build()
+    }.toString()
 
-fun steerCmd(text: String, id: String) = cmd("steer") { put("text", text); put("id", id) }
+fun steerCmd(text: String, id: String) = cmd("steer") {
+    put("text", text)
+    put("id", id)
+}
 fun interruptCmd() = cmd("interrupt")
 fun retryCmd() = cmd("retry")
-fun runCmd(run: String, op: String) = cmd("run") { put("run", run); put("op", op) }
+fun runCmd(run: String, op: String) = cmd("run") {
+    put("run", run)
+    put("op", op)
+}
+
 // A null value clears the end time or the cap; a key left out stays as it is. A string is the 5-hour pause's auto.
-fun triesKeepCmd(run: String, n: Int) = cmd("tries_keep") { put("run", run); put("n", n) }
-fun triesSendCmd(run: String, text: String) = cmd("tries_send") { put("run", run); put("text", text) }
+fun triesKeepCmd(run: String, n: Int) = cmd("tries_keep") {
+    put("run", run)
+    put("n", n)
+}
+fun triesSendCmd(run: String, text: String) = cmd("tries_send") {
+    put("run", run)
+    put("text", text)
+}
 fun permissionCmd(id: String, allow: Boolean, always: Boolean = false) = cmd("permission") {
-    put("id", id); put("allow", allow); if (always) put("always", true)
+    put("id", id)
+    put("allow", allow)
+    if (always) put("always", true)
 }
 fun answerCmd(id: String, answers: Map<String, String>) = cmd("answer") {
     put("id", id)
@@ -440,10 +610,83 @@ fun setAccountCmd(account: String) = cmd("set_account") { put("account", account
 fun setModeCmd(mode: String) = cmd("set_permission_mode") { put("mode", mode) }
 fun setReviewCmd(on: Boolean) = cmd("set_review") { put("on", on) }
 fun setDirsCmd(dirs: List<String>) = cmd("set_dirs") { put("dirs", JsonArray(dirs.map { JsonPrimitive(it) })) }
-fun reviewCmd(id: String, action: String, file: String? = null, hunk: Int? = null) = cmd("review") { put("id", id); put("action", action); if (file != null) put("file", file); if (hunk != null) put("hunk", hunk) }
-fun newSessionCmd(profile: String? = null, cwd: String? = null, model: String? = null, fork: String? = null, provider: String? = null, text: String? = null, upTo: String? = null) = cmd("new_session") { if (profile != null) put("profile", profile); if (upTo != null) put("upTo", upTo); if (cwd != null) put("cwd", cwd); if (model != null) put("model", model); if (fork != null) put("fork", fork); if (provider != null) put("provider", provider); if (text != null) put("text", text) }
-fun phoneAlarmResultCmd(id: String, ok: Boolean, notified: Boolean = false, weekday: String? = null, error: String? = null) = cmd("phone_alarm_result") {
-    put("id", id); put("ok", ok); if (notified) put("notified", true); if (weekday != null) put("weekday", weekday); if (error != null) put("error", error)
+fun reviewCmd(id: String, action: String, file: String? = null, hunk: Int? = null) = cmd(
+    "review"
+) {
+    put("id", id)
+    put("action", action)
+    if (file != null) put("file", file)
+    if (hunk != null) put("hunk", hunk)
+}
+fun newSessionCmd(
+    profile: String? = null,
+    cwd: String? = null,
+    model: String? = null,
+    fork: String? = null,
+    provider: String? = null,
+    text: String? = null,
+    upTo: String? = null
+) = cmd(
+    "new_session"
+) {
+    if (profile != null) {
+        put(
+            "profile",
+            profile
+        )
+    }
+    if (upTo != null) {
+        put(
+            "upTo",
+            upTo
+        )
+    }
+    if (cwd != null) {
+        put(
+            "cwd",
+            cwd
+        )
+    }
+    if (model != null) {
+        put(
+            "model",
+            model
+        )
+    }
+    if (fork != null) {
+        put(
+            "fork",
+            fork
+        )
+    }
+    if (provider != null) put("provider", provider)
+    if (text != null) put("text", text)
+}
+fun phoneAlarmResultCmd(
+    id: String,
+    ok: Boolean,
+    notified: Boolean = false,
+    weekday: String? = null,
+    error: String? = null
+) = cmd(
+    "phone_alarm_result"
+) {
+    put(
+        "id",
+        id
+    )
+    put(
+        "ok",
+        ok
+    )
+    if (notified) {
+        put(
+            "notified",
+            true
+        )
+    }
+    if (weekday != null) put("weekday", weekday)
+    if (error != null) put("error", error)
 }
 fun closeCmd(id: String) = cmd("close") { put("id", id) }
 fun openSessionCmd(sessionId: String) = cmd("open_session") { put("sessionId", sessionId) }

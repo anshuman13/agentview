@@ -32,8 +32,14 @@ data class Agent(
 )
 
 private fun stepText(it: Item?): String = when (it) {
-    is Item.Step -> stepLabel(it.use.name, it.use.input).let { l -> listOf(l.verb, l.obj).filter { s -> s.isNotEmpty() }.joinToString(" ") }
-    is Item.Agent -> stepLabel(it.use.name, it.use.input).let { l -> listOf(l.verb, l.obj).filter { s -> s.isNotEmpty() }.joinToString(" ") }
+    is Item.Step -> stepLabel(
+        it.use.name,
+        it.use.input
+    ).let { l -> listOf(l.verb, l.obj).filter { s -> s.isNotEmpty() }.joinToString(" ") }
+    is Item.Agent -> stepLabel(
+        it.use.name,
+        it.use.input
+    ).let { l -> listOf(l.verb, l.obj).filter { s -> s.isNotEmpty() }.joinToString(" ") }
     is Item.File -> "Edited ${it.path.substringAfterLast('/')}"
     is Item.Assistant -> firstLine(it.text)
     is Item.System -> firstLine(it.text)
@@ -70,8 +76,9 @@ fun buildAgents(events: List<ChatEvent>, items: List<Item> = buildTranscript(eve
     val info = HashMap<String, ChatEvent>()
     val lastAt = HashMap<String, Long>()
     for (e in events) {
-        if (e.kind == "agent") info[e.toolUseId] = e
-        else if (e.parent != null) lastAt[e.parent] = maxOf(lastAt[e.parent] ?: 0, e.at)
+        if (e.kind == "agent") {
+            info[e.toolUseId] = e
+        } else if (e.parent != null) lastAt[e.parent] = maxOf(lastAt[e.parent] ?: 0, e.at)
     }
     val out = mutableListOf<Agent>()
     fun walk(items: List<Item>) {
@@ -99,8 +106,17 @@ fun agentSummary(it: Item.Agent): String {
     val result = it.result
     if (it.running) return it.progress ?: stepText(it.steps.lastOrNull()).ifEmpty { "Starting\u2026" }
     val stopped = result?.stopped == true || isDenied(result)
-    if (stopped || result?.isError == true) return firstLine(result?.text ?: "").ifEmpty { it.progress ?: if (stopped) "Agent stopped" else "Agent failed" }
-    val line = result?.text.orEmpty().lineSequence().map { l -> l.trim().replace(SUMMARY_LEAD, "") }.firstOrNull { l -> l.isNotEmpty() }
+    if (stopped || result?.isError == true) {
+        return firstLine(
+            result?.text ?: ""
+        ).ifEmpty { it.progress ?: if (stopped) "Agent stopped" else "Agent failed" }
+    }
+    val line = result?.text.orEmpty().lineSequence().map { l ->
+        l.trim().replace(
+            SUMMARY_LEAD,
+            ""
+        )
+    }.firstOrNull { l -> l.isNotEmpty() }
     return line?.take(200) ?: "No report"
 }
 
@@ -113,15 +129,33 @@ fun elapsed(ms: Long): String {
     }
 }
 
-fun tokensText(n: Long): String = if (n < 1000) "$n tokens" else String.format(java.util.Locale.US, if (n < 10_000) "%.1fk tokens" else "%.0fk tokens", n / 1000.0)
+fun tokensText(n: Long): String = if (n < 1000) {
+    "$n tokens"
+} else {
+    String.format(
+        java.util.Locale.US,
+        if (n < 10_000) "%.1fk tokens" else "%.0fk tokens",
+        n / 1000.0
+    )
+}
 
 // "6s · 280 tokens" beside the working dots; the tokens are left out until the model has streamed some (web agents.ts turnMeter).
 fun turnMeter(turn: TurnMeter?, now: Long): String =
-    if (turn == null) "" else listOfNotNull(elapsed(now - turn.startedAt), if (turn.tokens > 0) tokensText(turn.tokens) else null).joinToString(" · ")
+    if (turn == null) {
+        ""
+    } else {
+        listOfNotNull(
+            elapsed(now - turn.startedAt),
+            if (turn.tokens > 0) tokensText(turn.tokens) else null
+        ).joinToString(" · ")
+    }
 
 fun agentMeta(a: Agent, now: Long): String = listOfNotNull(
-    a.type, a.model, elapsed((a.endedAt ?: now) - a.startedAt),
-    a.info?.usage?.let { tokensText(it.tokens) }, a.info?.usage?.let { plural(it.toolUses, "tool use") },
+    a.type,
+    a.model,
+    elapsed((a.endedAt ?: now) - a.startedAt),
+    a.info?.usage?.let { tokensText(it.tokens) },
+    a.info?.usage?.let { plural(it.toolUses, "tool use") },
     if (a.info?.background == true) "background" else null,
 ).joinToString(" · ")
 
@@ -143,7 +177,8 @@ fun agentTrailing(a: Agent, now: Long): String {
 }
 
 fun agentRowMeta(a: Agent): String = listOf(
-    if (a.group != null) a.status.replaceFirstChar { it.uppercase() } else a.status, if (a.item.steps.isNotEmpty()) plural(a.item.steps.size, "step") else "",
+    if (a.group != null) a.status.replaceFirstChar { it.uppercase() } else a.status,
+    if (a.item.steps.isNotEmpty()) plural(a.item.steps.size, "step") else "",
     (if (a.status == "running") a.info?.progress else null) ?: a.lastStep,
 ).filter { it.isNotEmpty() }.joinToString(" · ")
 

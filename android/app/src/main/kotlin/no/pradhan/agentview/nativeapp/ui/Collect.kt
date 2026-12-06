@@ -1,17 +1,15 @@
 package no.pradhan.agentview.nativeapp.ui
 
 import androidx.compose.runtime.Composable
-import kotlin.coroutines.cancellation.CancellationException
-import no.pradhan.agentview.nativeapp.net.loadErrorText
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
@@ -20,6 +18,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import no.pradhan.agentview.nativeapp.net.loadErrorText
+import kotlin.coroutines.cancellation.CancellationException
 
 // One field of a state flow, so the screen recomposes only when that field changes. Pass `keys` when `pick` reads anything besides the state.
 @Composable
@@ -40,7 +40,12 @@ fun WhileStarted(vararg keys: Any?, block: suspend CoroutineScope.() -> Unit) {
 @Composable
 fun rememberNow(active: Boolean): State<Long> {
     val now = remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(active) { while (active) { now.longValue = System.currentTimeMillis(); delay(1000) } }
+    LaunchedEffect(active) {
+        while (active) {
+            now.longValue = System.currentTimeMillis()
+            delay(1000)
+        }
+    }
     return now
 }
 
@@ -48,7 +53,10 @@ fun rememberNow(active: Boolean): State<Long> {
 @Composable
 fun <T> rememberSettled(value: T, ms: Long = 200): T {
     var settled by remember { mutableStateOf(value) }
-    LaunchedEffect(value) { delay(ms); settled = value }
+    LaunchedEffect(value) {
+        delay(ms)
+        settled = value
+    }
     return settled
 }
 

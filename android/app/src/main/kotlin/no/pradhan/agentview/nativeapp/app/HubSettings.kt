@@ -1,15 +1,15 @@
 package no.pradhan.agentview.nativeapp.app
 
-import no.pradhan.agentview.nativeapp.ui.codeFontSize
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
+import no.pradhan.agentview.nativeapp.chat.ACCOUNT_LABEL
 import no.pradhan.agentview.nativeapp.chat.chatTranscriptView
 import no.pradhan.agentview.nativeapp.net.protocolJson
-import no.pradhan.agentview.nativeapp.chat.ACCOUNT_LABEL
 import no.pradhan.agentview.nativeapp.sessions.Workspace
 import no.pradhan.agentview.nativeapp.sessions.personalRoot
+import no.pradhan.agentview.nativeapp.ui.codeFontSize
 
 suspend fun Hub.refreshSettings() {
     val s = runCatching { api.settings() }.getOrNull() ?: return
@@ -35,7 +35,10 @@ fun Hub.setHiddenFeatures(next: List<String>, text: String, back: List<String>, 
     if (readOnly) return
     viewModelScope.launch {
         runCatching { api.setHiddenFeatures(next) }
-            .onSuccess { hiddenFeatures.value = it; snack(text) { setHiddenFeatures(back, "Undone", next, snack) } }
+            .onSuccess {
+                hiddenFeatures.value = it
+                snack(text) { setHiddenFeatures(back, "Undone", next, snack) }
+            }
             .onFailure { snack("Could not save. Nothing changed, try again.", null) }
     }
 }

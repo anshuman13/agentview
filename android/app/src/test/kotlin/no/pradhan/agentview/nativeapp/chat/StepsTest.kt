@@ -15,32 +15,78 @@ import org.junit.Test
 
 class StepsTest {
     private fun obj(vararg p: Pair<String, String>): JsonObject = buildJsonObject { p.forEach { (k, v) -> put(k, v) } }
-    private fun use(id: String, name: String, input: JsonObject = obj(), at: Long = 0, parent: String? = null) = ChatEvent(id, "tool_use", name = name, input = input, at = at, parent = parent)
-    private fun res(id: String, of: String, text: String = "", err: Boolean = false, at: Long = 0) = ChatEvent(id, "tool_result", toolUseId = of, text = text, isError = err, at = at)
+    private fun use(
+        id: String,
+        name: String,
+        input: JsonObject = obj(),
+        at: Long = 0,
+        parent: String? = null
+    ) = ChatEvent(
+        id,
+        "tool_use",
+        name = name,
+        input = input,
+        at = at,
+        parent = parent
+    )
+    private fun res(id: String, of: String, text: String = "", err: Boolean = false, at: Long = 0) = ChatEvent(
+        id,
+        "tool_result",
+        toolUseId = of,
+        text = text,
+        isError = err,
+        at = at
+    )
 
     @Test
     fun pairsToolUseWithItsResult() {
-        val items = buildTranscript(listOf(ChatEvent("u", "user", text = "go"), use("t1", "Bash", obj("command" to "ls")), res("r1", "t1", "a.txt", at = 3000), ChatEvent("a", "assistant", text = "done")))
+        val items = buildTranscript(
+            listOf(
+                ChatEvent("u", "user", text = "go"),
+                use("t1", "Bash", obj("command" to "ls")),
+                res("r1", "t1", "a.txt", at = 3000),
+                ChatEvent("a", "assistant", text = "done")
+            )
+        )
         assertEquals(listOf("User", "Step", "Assistant"), items.map { it::class.simpleName })
         assertEquals("a.txt", (items[1] as Item.Step).result?.text)
     }
 
     @Test
     fun hidesSetStatusAndEmptyAssistantRows() {
-        val items = buildTranscript(listOf(use("s", "mcp__agentview__set_status"), ChatEvent("a", "assistant", text = "  "), ChatEvent("r", "result")))
+        val items = buildTranscript(
+            listOf(
+                use("s", "mcp__agentview__set_status"),
+                ChatEvent("a", "assistant", text = "  "),
+                ChatEvent("r", "result")
+            )
+        )
         assertTrue(items.isEmpty())
     }
 
     @Test
     fun hidesTheRoundLineOfALoopReply() {
-        val items = buildTranscript(listOf(ChatEvent("a", "assistant", text = "Fixed the test.\n\nROUND: done fixed the test"), ChatEvent("b", "assistant", text = "ROUND: nothing")))
+        val items = buildTranscript(
+            listOf(
+                ChatEvent("a", "assistant", text = "Fixed the test.\n\nROUND: done fixed the test"),
+                ChatEvent("b", "assistant", text = "ROUND: nothing")
+            )
+        )
         assertEquals("Fixed the test.", (items.single() as Item.Assistant).text)
     }
 
     @Test
     fun mergesConsecutiveEditsOfOneFileAndKeepsFailures() {
-        val edit = { id: String, a: String, b: String -> use(id, "Edit", obj("file_path" to "/x/a.kt", "old_string" to a, "new_string" to b)) }
-        val items = buildTranscript(listOf(edit("e1", "one", "two\nthree"), res("r1", "e1"), edit("e2", "x", "y"), res("r2", "e2")))
+        val edit = { id: String, a: String, b: String ->
+            use(
+                id,
+                "Edit",
+                obj("file_path" to "/x/a.kt", "old_string" to a, "new_string" to b)
+            )
+        }
+        val items = buildTranscript(
+            listOf(edit("e1", "one", "two\nthree"), res("r1", "e1"), edit("e2", "x", "y"), res("r2", "e2"))
+        )
         val f = items.single() as Item.File
         assertEquals(2, f.uses.size)
         assertEquals(3, f.add)
@@ -83,7 +129,10 @@ class StepsTest {
     fun labelsReadLikeTheWeb() {
         assertEquals(Label("Read", "src/a.kt"), stepLabel("Read", obj("file_path" to "/p/src/a.kt"), "/p"))
         assertEquals(Label("Ran", "ls -la", mono = true), stepLabel("Bash", obj("command" to "ls -la\npwd")))
-        assertEquals(Label("", "List files", cmd = "ls"), stepLabel("Bash", obj("description" to "List files", "command" to "ls")))
+        assertEquals(
+            Label("", "List files", cmd = "ls"),
+            stepLabel("Bash", obj("description" to "List files", "command" to "ls"))
+        )
         assertEquals(Label("Called", "search (slack)"), stepLabel("mcp__slack__search", obj()))
         assertEquals(Tone.Mcp, stepTone("mcp__x__y"))
     }
@@ -100,13 +149,21 @@ class StepsTest {
 
     @Test
     fun costAddsEachResultPricedFromItsTokens() {
-        val r = { c: Double -> ChatEvent("r$c", "result", tokens = TurnTokens("gpt-6-luna", output = Math.round(c * 2e6))) }
+        val r = { c: Double ->
+            ChatEvent(
+                "r$c",
+                "result",
+                tokens = TurnTokens("gpt-6-luna", output = Math.round(c * 2e6))
+            )
+        }
         assertEquals(0.5 + 0.8 + 0.2, chatCost(listOf(r(0.5), r(0.8), r(0.2))), 1e-9)
     }
 
     @Test
     fun aSpokenPromptKeepsItsVoiceFlag() {
-        val users = buildTranscript(listOf(ChatEvent("u1", "user", text = "hi", voice = true), ChatEvent("u2", "user", text = "yo"))).filterIsInstance<Item.User>()
+        val users = buildTranscript(
+            listOf(ChatEvent("u1", "user", text = "hi", voice = true), ChatEvent("u2", "user", text = "yo"))
+        ).filterIsInstance<Item.User>()
         assertTrue(users[0].voice)
         assertFalse(users[1].voice)
     }
@@ -126,20 +183,25 @@ class StepsTest {
     @Test fun dayOfRowsFollowsTheLastDivider() {
         val ids = listOf("a", "b", "c", "d")
         val items = ids.map { Item.Assistant(it, it, false) }
-        assertEquals(mapOf("b" to "Yesterday", "c" to "Yesterday", "d" to "Today"), dayOfRows(items, mapOf("b" to "Yesterday", "d" to "Today")))
+        assertEquals(
+            mapOf("b" to "Yesterday", "c" to "Yesterday", "d" to "Today"),
+            dayOfRows(items, mapOf("b" to "Yesterday", "d" to "Today"))
+        )
     }
 
     @Test
     fun foldsRunsOfFinishedReadsAndSearches() {
-        val items = buildTranscript(listOf(
-            use("a", "Read", obj("file_path" to "/r/a.kt")), res("ra", "a"),
-            use("b", "Grep", obj("pattern" to "x")), res("rb", "b"),
-            use("c", "Read", obj("file_path" to "/r/c.kt")), res("rc", "c"),
-            use("d", "Bash", obj("command" to "ls")), res("rd", "d"),
-            use("e", "Read", obj("file_path" to "/r/e.kt")), res("re", "e"),
-            use("f", "Glob", obj("pattern" to "*")), res("rf", "f"),
-            use("g", "Read", obj("file_path" to "/r/g.kt")),
-        ))
+        val items = buildTranscript(
+            listOf(
+                use("a", "Read", obj("file_path" to "/r/a.kt")), res("ra", "a"),
+                use("b", "Grep", obj("pattern" to "x")), res("rb", "b"),
+                use("c", "Read", obj("file_path" to "/r/c.kt")), res("rc", "c"),
+                use("d", "Bash", obj("command" to "ls")), res("rd", "d"),
+                use("e", "Read", obj("file_path" to "/r/e.kt")), res("re", "e"),
+                use("f", "Glob", obj("pattern" to "*")), res("rf", "f"),
+                use("g", "Read", obj("file_path" to "/r/g.kt")),
+            )
+        )
         val runs = exploreRuns(items)
         assertEquals(listOf("a"), runs.keys.toList())
         assertEquals(listOf("a", "b", "c"), runs.getValue("a").map { it.id })
@@ -149,8 +211,24 @@ class StepsTest {
     @Test
     fun runningStepNamesTheStepWaitingOnAResult() {
         val u = ChatEvent("u", "user", text = "go")
-        assertEquals("Running npm test\u2026", runningStep(buildTranscript(listOf(u, use("t1", "Read", obj("file_path" to "/p/a.ts")), res("r1", "t1"), use("t2", "Bash", obj("command" to "npm test")))), "/p"))
-        assertEquals("Ran ls", runningStep(buildTranscript(listOf(u, use("t1", "Bash", obj("command" to "ls")), res("r1", "t1"))), "/p"))
+        assertEquals(
+            "Running npm test\u2026",
+            runningStep(
+                buildTranscript(
+                    listOf(
+                        u,
+                        use("t1", "Read", obj("file_path" to "/p/a.ts")),
+                        res("r1", "t1"),
+                        use("t2", "Bash", obj("command" to "npm test"))
+                    )
+                ),
+                "/p"
+            )
+        )
+        assertEquals(
+            "Ran ls",
+            runningStep(buildTranscript(listOf(u, use("t1", "Bash", obj("command" to "ls")), res("r1", "t1"))), "/p")
+        )
         assertEquals("", runningStep(buildTranscript(listOf(u, use("s", "mcp__agentview__set_status"))), "/p"))
     }
 }

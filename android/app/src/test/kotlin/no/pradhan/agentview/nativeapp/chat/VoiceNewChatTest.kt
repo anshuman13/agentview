@@ -1,6 +1,5 @@
 package no.pradhan.agentview.nativeapp.chat
 
-import no.pradhan.agentview.nativeapp.app.isExpanded
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.ModelInfo
@@ -38,7 +37,10 @@ class VoiceNewChatTest {
 
     @Test
     fun promptListsChatsAndForbidsWrites() {
-        val p = voicePrompt("what needs me", listOf(LiveChat("1", "Fix login", pending = 1), LiveChat("2", "", running = true)))
+        val p = voicePrompt(
+            "what needs me",
+            listOf(LiveChat("1", "Fix login", pending = 1), LiveChat("2", "", running = true))
+        )
         assertTrue(p.startsWith("what needs me"))
         assertTrue(p.contains("- Fix login: needs me"))
         assertTrue(p.contains("- Untitled: working"))
@@ -51,13 +53,46 @@ class VoiceNewChatTest {
         val user = ChatEvent("u", "user", text = "$q\n\nMy open chats")
         assertNull(voiceAnswer(listOf(user), q))
         assertNull(voiceAnswer(listOf(user, ChatEvent("a", "assistant", text = "One", streaming = true)), q))
-        assertEquals("Two chats.", voiceAnswer(listOf(ChatEvent("old", "assistant", text = "stale"), user, ChatEvent("a", "assistant", text = "Two chats. ")), q))
+        assertEquals(
+            "Two chats.",
+            voiceAnswer(
+                listOf(
+                    ChatEvent("old", "assistant", text = "stale"),
+                    user,
+                    ChatEvent("a", "assistant", text = "Two chats. ")
+                ),
+                q
+            )
+        )
         assertNull(voiceAnswer(listOf(ChatEvent("a", "assistant", text = "stale")), q))
         val tool = ChatEvent("t", "tool_use", text = "")
         assertNull(voiceAnswer(listOf(user, ChatEvent("a", "assistant", text = "Let me check."), tool), q, busy = true))
-        assertEquals("Final.", voiceAnswer(listOf(user, ChatEvent("a", "assistant", text = "Let me check."), tool, ChatEvent("b", "assistant", text = "Final.")), q))
+        assertEquals(
+            "Final.",
+            voiceAnswer(
+                listOf(
+                    user,
+                    ChatEvent("a", "assistant", text = "Let me check."),
+                    tool,
+                    ChatEvent("b", "assistant", text = "Final.")
+                ),
+                q
+            )
+        )
         assertNull(voiceAnswer(listOf(user, ChatEvent("a", "assistant", text = "old answer")), q, before = 1))
-        assertEquals("new", voiceAnswer(listOf(user, ChatEvent("a", "assistant", text = "old"), user.copy(id = "u2"), ChatEvent("b", "assistant", text = "new")), q, before = 1))
+        assertEquals(
+            "new",
+            voiceAnswer(
+                listOf(
+                    user,
+                    ChatEvent("a", "assistant", text = "old"),
+                    user.copy(id = "u2"),
+                    ChatEvent("b", "assistant", text = "new")
+                ),
+                q,
+                before = 1
+            )
+        )
     }
 
     @Test

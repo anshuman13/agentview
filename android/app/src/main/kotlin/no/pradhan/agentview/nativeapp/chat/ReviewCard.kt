@@ -3,7 +3,6 @@ package no.pradhan.agentview.nativeapp.chat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import no.pradhan.agentview.nativeapp.ui.Text
 import androidx.compose.runtime.Composable
 import no.pradhan.agentview.nativeapp.app.Hub
 import no.pradhan.agentview.nativeapp.app.review
@@ -14,22 +13,26 @@ import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.DiffLine
-import no.pradhan.agentview.nativeapp.workspace.langOf
 import no.pradhan.agentview.nativeapp.ui.Mono
 import no.pradhan.agentview.nativeapp.ui.Panel
+import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.plural
+import no.pradhan.agentview.nativeapp.workspace.langOf
 
 private val REVIEW_STATE = mapOf("kept" to "Kept", "undone" to "Undone")
 
 @Composable
 private fun ReviewActions(keep: String, undo: String?, state: String?, onKeep: () -> Unit, onUndo: () -> Unit) {
-    if (state != null) Text(REVIEW_STATE[state] ?: state, style = Type.footnote, color = av.fgMuted)
-    else Row(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
-        Button(keep, onKeep, variant = ButtonVariant.Filled, size = ButtonSize.Sm)
-        if (undo != null) Button(undo, onUndo, variant = ButtonVariant.Gray, size = ButtonSize.Sm)
+    if (state != null) {
+        Text(REVIEW_STATE[state] ?: state, style = Type.footnote, color = av.fgMuted)
+    } else {
+        Row(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
+            Button(keep, onKeep, variant = ButtonVariant.Filled, size = ButtonSize.Sm)
+            if (undo != null) Button(undo, onUndo, variant = ButtonVariant.Gray, size = ButtonSize.Sm)
+        }
     }
 }
 
@@ -47,9 +50,24 @@ private fun ReviewFileRow(f: ReviewFile, id: String, hub: Hub) {
     val undecided = if (f.hunks.isEmpty()) f.state == null else f.hunks.any { it.state == null }
     Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
         Text(f.path, style = Mono, color = av.fg)
-        if (f.created || f.binary) Text(if (f.created) "New file" else if (f.large) "Too large to show, see Changes" else "Binary file", style = Type.footnote, color = av.fgMuted)
-        if (undecided) ReviewActions("Keep file", if (f.binary) null else "Undo file", null, { hub.review(id, "keep", f.path) }, { hub.review(id, "undo", f.path) })
-        else f.state?.let { Text(REVIEW_STATE[it] ?: it, style = Type.footnote, color = av.fgMuted) }
+        if (f.created || f.binary) {
+            Text(
+                if (f.created) "New file" else if (f.large) "Too large to show, see Changes" else "Binary file",
+                style = Type.footnote,
+                color = av.fgMuted
+            )
+        }
+        if (undecided) {
+            ReviewActions(
+                "Keep file",
+                if (f.binary) null else "Undo file",
+                null,
+                { hub.review(id, "keep", f.path) },
+                { hub.review(id, "undo", f.path) }
+            )
+        } else {
+            f.state?.let { Text(REVIEW_STATE[it] ?: it, style = Type.footnote, color = av.fgMuted) }
+        }
         f.hunks.forEachIndexed { k, h -> ReviewHunkRow(h, id, f.path, k, hub) }
     }
 }

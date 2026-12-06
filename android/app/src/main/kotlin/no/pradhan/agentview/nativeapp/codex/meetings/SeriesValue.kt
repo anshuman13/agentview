@@ -16,11 +16,11 @@ import no.pradhan.agentview.nativeapp.codex.minuteOf
 import no.pradhan.agentview.nativeapp.ui.Badge
 import no.pradhan.agentview.nativeapp.ui.BadgeTone
 import no.pradhan.agentview.nativeapp.ui.EmptyState
-import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.Group
 import no.pradhan.agentview.nativeapp.ui.Hairline
 import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
+import no.pradhan.agentview.nativeapp.ui.av
 
 private const val HOUR = 3_600_000.0
 private const val WEEK = 7 * DAY_MS
@@ -73,20 +73,42 @@ fun seriesAudit(meetings: List<Row>, items: List<Row>, now: Long): List<SeriesVa
         if (start >= row.latest.startsAt!!) row.latest = m
     }
     return rows.filter { it.value.count > 1 }.values.map { r ->
-        SeriesValue(meetingTitle(r.latest), r.latest, r.count, r.hours, r.decisions, r.actions, r.recentHours, r.recentHours > 0 && r.recentValue == 0)
-    }.sortedWith(compareByDescending<SeriesValue> { it.quiet }.thenByDescending { if (it.quiet) it.recentHours else it.hours }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.title })
+        SeriesValue(
+            meetingTitle(r.latest),
+            r.latest,
+            r.count,
+            r.hours,
+            r.decisions,
+            r.actions,
+            r.recentHours,
+            r.recentHours > 0 && r.recentValue == 0
+        )
+    }.sortedWith(
+        compareByDescending<SeriesValue> { it.quiet }.thenByDescending { if (it.quiet) it.recentHours else it.hours }.thenBy(
+            String.CASE_INSENSITIVE_ORDER
+        ) { it.title }
+    )
 }
 
 private fun hoursText(h: Double) = "%.1f h".format(java.util.Locale.ROOT, h)
 
 private fun seriesValueMeta(s: SeriesValue) =
-    if (s.quiet) "Nothing for you lately · ${hoursText(s.recentHours)} in 4 weeks"
-    else "${s.count} meetings · ${hoursText(s.hours)} · ${s.decisions} decisions · ${s.actions} actions for me"
+    if (s.quiet) {
+        "Nothing for you lately · ${hoursText(s.recentHours)} in 4 weeks"
+    } else {
+        "${s.count} meetings · ${hoursText(s.hours)} · ${s.decisions} decisions · ${s.actions} actions for me"
+    }
 
 // The Load view's series value list on the phone; a tap opens the series' latest meeting.
 @Composable
 fun SeriesValuePage(st: CodexState, profile: String?, now: Long, onMeeting: (Row) -> Unit) {
-    val rows = remember(st.meetings, st.items, profile, now / 60_000) { seriesAudit(st.meetings.filter { matchesProfile(profile, it) }, st.items, now) }
+    val rows =
+        remember(
+            st.meetings,
+            st.items,
+            profile,
+            now / 60_000
+        ) { seriesAudit(st.meetings.filter { matchesProfile(profile, it) }, st.items, now) }
     if (rows.isEmpty()) {
         EmptyState("No recurring meetings in the last 8 weeks", icon = "calendar", small = false, hue = av.cMeeting)
         return
@@ -97,7 +119,12 @@ fun SeriesValuePage(st: CodexState, profile: String?, now: Long, onMeeting: (Row
             Group {
                 rows.forEachIndexed { i, s ->
                     if (i > 0) Hairline()
-                    ListRow(s.title, seriesValueMeta(s), trailing = if (s.quiet) ({ Badge("Waiting", BadgeTone.Waiting) }) else null, onClick = { onMeeting(s.latest) })
+                    ListRow(
+                        s.title,
+                        seriesValueMeta(s),
+                        trailing = if (s.quiet) ({ Badge("Waiting", BadgeTone.Waiting) }) else null,
+                        onClick = { onMeeting(s.latest) }
+                    )
                 }
             }
         }

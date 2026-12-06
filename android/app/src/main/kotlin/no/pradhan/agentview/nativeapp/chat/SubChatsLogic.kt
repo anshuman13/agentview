@@ -11,7 +11,9 @@ data class Brief(val n: Int, val of: Int, val spec: String)
 
 private val BRIEF = Regex("""^Build run, task (\d+) of (\d+)\. Read (\S+)""")
 
-fun parseBrief(prompt: String): Brief? = BRIEF.find(prompt.trim())?.let { Brief(it.groupValues[1].toInt(), it.groupValues[2].toInt(), it.groupValues[3]) }
+fun parseBrief(prompt: String): Brief? = BRIEF.find(prompt.trim())?.let {
+    Brief(it.groupValues[1].toInt(), it.groupValues[2].toInt(), it.groupValues[3])
+}
 
 private val TASKS_HEAD = Regex("""^## Tasks\s*$""", RegexOption.MULTILINE)
 private val NEXT_HEAD = Regex("""^## """, RegexOption.MULTILINE)
