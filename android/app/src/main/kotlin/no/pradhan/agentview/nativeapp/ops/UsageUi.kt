@@ -14,10 +14,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -32,6 +34,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.usage
+import no.pradhan.agentview.nativeapp.ui.Chip
+import no.pradhan.agentview.nativeapp.ui.ChipRow
 import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.Group
 import no.pradhan.agentview.nativeapp.ui.IconBtn
@@ -56,13 +60,17 @@ private const val GRID_THREE_QUARTERS = 0.75f
 private const val FULL_PCT_D = 100.0
 private const val BAR_INSET = 0.15f
 private const val BAR_WIDTH = 0.7f
+private const val ACCOUNT_KEY = "usageAccount"
 
-// Usage (web/src/ops/Usage.tsx): one card per Claude account with its limits, a 7-day line chart and 30-day token bars.
+// Usage (web/src/ops/Usage.tsx): one account at a time, picked in a chip row (remembered, the first by default; no
+// row with one account), with its limits, a 7-day line chart and 30-day token bars.
 @Composable
 fun UsageScreen(hub: Hub, onBack: () -> Unit) {
     val (load, reload) = rememberLoad("usage") { hub.usage(USAGE_DAYS) }
     val now = remember(load.data) { System.currentTimeMillis() }
     val accounts = load.data?.accounts ?: emptyList()
+    var pick by remember { mutableStateOf(hub.prefs.getString(ACCOUNT_KEY, null)) }
+    val shown = accounts.firstOrNull { it.account == pick } ?: accounts.firstOrNull()
     Column(Modifier.fillMaxSize()) {
         PageHeader("Usage", onBack) { IconBtn("refresh", "Refresh", reload) }
         PageBody {
@@ -85,17 +93,31 @@ fun UsageScreen(hub: Hub, onBack: () -> Unit) {
                         )
                     }
                 }
-                items(accounts, key = { it.account }) { a ->
-                    SectionHeader(a.name)
-                    Group {
-                        Column(
-                            Modifier.padding(Tokens.listPad),
-                            verticalArrangement = Arrangement.spacedBy(Tokens.sp8)
-                        ) { UsageCard(a, now) }
+                if (shown != null) {
+                    item(key = shown.account) {
+                        ShownAccount(accounts, shown, now) {
+                            pick = it
+                            hub.prefs.edit().putString(ACCOUNT_KEY, it).apply()
+                        }
                     }
                 }
                 item { Spacer(Modifier.padding(bottom = Tokens.sp16)) }
             }
+        }
+    }
+}
+
+// The picked account: the chip row when there is more than one, else its name as the section header, then its card.
+@Composable
+private fun ShownAccount(accounts: List<UsageAccount>, shown: UsageAccount, now: Long, onPick: (String) -> Unit) {
+    if (accounts.size > 1) {
+        ChipRow { accounts.forEach { a -> Chip(a.name, { onPick(a.account) }, on = a == shown) } }
+    } else {
+        SectionHeader(shown.name)
+    }
+    Group {
+        Column(Modifier.padding(Tokens.listPad), verticalArrangement = Arrangement.spacedBy(Tokens.sp8)) {
+            UsageCard(shown, now)
         }
     }
 }
