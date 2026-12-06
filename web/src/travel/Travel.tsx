@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
-import { flushSync } from 'react-dom';
+import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent } from 'react';
+import { createPortal, flushSync } from 'react-dom';
 
 import { loadErrorText } from '../../../shared/chat/loadError';
 import { errText } from '../../../shared/util';
@@ -22,7 +22,7 @@ import {
 } from '../ui';
 import { Icon } from '../ui/Icon';
 import { ask } from '../hub/ask/data/ask';
-import { copyText, cx, plural, zoom } from '../ui/util';
+import { copyText, cx, plural, useSlot, zoom } from '../ui/util';
 import {
   groupPlan,
   KIND_ICONS,
@@ -117,6 +117,59 @@ function CaptureRow({ cap }: { cap: Capture }) {
   );
 }
 
+// The list's two controls: "Add from" (a menu of Find in calendar, Take photo and Add files) and the primary New trip.
+// A calendar scan only disables its own item, so a photo or file can still be added while it runs.
+function TravelActions({
+  cap,
+  finding,
+  onFind,
+  onNew,
+}: {
+  cap: Capture;
+  finding: boolean;
+  onFind: () => void;
+  onNew: () => void;
+}) {
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
+  const pick = (run: () => void) => () => {
+    close();
+    run();
+  };
+  return (
+    <>
+      <Button
+        ref={trigger}
+        small
+        className="tv-add-from"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        {finding ? 'Reading calendar…' : 'Add from'}
+        <Icon name="chevron-down" small />
+      </Button>
+      {open && (
+        <Menu trigger={trigger} onClose={close}>
+          <MenuItem icon="calendar" disabled={finding} onClick={pick(onFind)}>
+            Find in calendar
+          </MenuItem>
+          <MenuItem icon="device-camera" onClick={pick(cap.takePhoto)}>
+            Take photo
+          </MenuItem>
+          <MenuItem icon="add" onClick={pick(cap.addFiles)}>
+            Add files
+          </MenuItem>
+        </Menu>
+      )}
+      <Button variant="primary" small icon="add" onClick={onNew}>
+        New trip
+      </Button>
+    </>
+  );
+}
+
 const ZOOM = 'tv-zoom';
 
 const RECEIPT_DROP = { accept: receiptFiles, onRefused: () => toast('Only images and PDFs can be added as receipts') };
@@ -177,8 +230,6 @@ function TripList({
   onArchived,
   onOpen,
   onDrop,
-  onNew,
-  find,
 }: {
   trips: Trip[];
   receipts: Receipt[];
@@ -189,8 +240,6 @@ function TripList({
   onArchived: () => void;
   onOpen: (id: string) => void;
   onDrop: (files: File[], tripId: string) => void;
-  onNew: () => void;
-  find: ReactNode;
 }) {
   const [all, setAll] = useState(false);
   const day = today();
@@ -206,16 +255,6 @@ function TripList({
       onOpen={() => onOpen(t.id)}
       onDrop={(files) => onDrop(files, t.id)}
     />
-  );
-  const capture = (
-    <>
-      <Button small icon="device-camera" onClick={cap.takePhoto}>
-        Take photo
-      </Button>
-      <Button small icon="add" onClick={cap.addFiles}>
-        Add files
-      </Button>
-    </>
   );
   return (
     <div className="tv-trip">
@@ -234,30 +273,11 @@ function TripList({
         </div>
       )}
       <section>
-        <SectionHeader
-          label="Trips"
-          count={sectionCount(active.length)}
-          meta={
-            <>
-              {find}
-              {capture}
-              <Button small icon="add" onClick={onNew}>
-                New trip
-              </Button>
-            </>
-          }
-        />
+        <SectionHeader label="Trips" count={sectionCount(active.length)} />
         {active.length ? (
           <div className="tile-grid">{rows.map(row)}</div>
         ) : (
-          <EmptyState
-            look="line"
-            size="sm"
-            icon="briefcase"
-            area="travel"
-            title="No upcoming trips"
-            hint="Find in calendar or New trip adds one"
-          />
+          <EmptyState look="line" title="No upcoming trips" />
         )}
         {rows.length < active.length && (
           <ShowAll count={active.length} className="ov-more" onClick={() => setAll(true)} />
@@ -700,11 +720,8 @@ export function Travel({ shown }: { shown: boolean }) {
       )
       .finally(() => setFinding(false));
   };
-  const find = (
-    <Button small icon="calendar" disabled={finding} onClick={findTrips}>
-      {finding ? 'Reading calendar…' : 'Find in calendar'}
-    </Button>
-  );
+  const actions = <TravelActions cap={cap} finding={finding} onFind={findTrips} onNew={() => setAdding(true)} />;
+  const slot = useSlot('page-travel-extra');
   const trip = data?.trips.find((t) => t.id === open);
   const drop = useFileDrop(fileFromList, { ...RECEIPT_DROP, enabled: !!data && !trip });
   const scroller = useRef<HTMLDivElement>(null);
@@ -743,8 +760,6 @@ export function Travel({ shown }: { shown: boolean }) {
         onArchived={() => setArchivedOpen(!archivedOpen)}
         onOpen={openTrip}
         onDrop={fileFiles}
-        onNew={() => setAdding(true)}
-        find={find}
       />
     </div>
   ) : null;
@@ -762,22 +777,16 @@ export function Travel({ shown }: { shown: boolean }) {
       {list}
     </>
   ) : data ? (
-    <div className="tv-start">
+    <>
       {cap.inputs}
-      <EmptyState look="line" title="No trips yet. Add one, or start with a receipt" />
-      <span className="tv-start-actions">
-        <Button small icon="add" onClick={() => setAdding(true)}>
-          New trip
-        </Button>
-        {find}
-        <Button small icon="device-camera" onClick={cap.takePhoto}>
-          Take photo
-        </Button>
-        <Button small icon="add" onClick={cap.addFiles}>
-          Add files
-        </Button>
-      </span>
-    </div>
+      <EmptyState
+        icon="briefcase"
+        area="travel"
+        title="No upcoming trips"
+        hint="Add a trip, find one in your calendar, or start with a receipt"
+        action={<div className="tv-start-actions">{actions}</div>}
+      />
+    </>
   ) : error ? (
     <EmptyState
       look="line"
@@ -799,6 +808,7 @@ export function Travel({ shown }: { shown: boolean }) {
       <div className="wk-scroll" ref={scroller}>
         <div className={cx('mt-page tv-page', drop.over && 'tv-drop')} {...drop.props}>
           {drop.over && <DropHint />}
+          {slot && list && !trip && createPortal(actions, slot)}
           {body}
           {adding && (
             <TripSheet

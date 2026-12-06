@@ -551,7 +551,24 @@ export const screens: Record<string, (page: Page) => Promise<void>> = {
   },
   travel: async (page) => {
     await page.goto('/?page=travel');
-    await expect(page.locator('.page .pane-body')).toBeVisible();
+    await expect(page.locator('.tv-card').first()).toBeVisible();
+  },
+  'travel-empty': async (page) => {
+    await page.route('**/api/travel', (r) => r.fulfill({ json: { trips: [], receipts: [] } }));
+    await page.goto('/?page=travel');
+    await expect(page.locator('.tv-start-actions')).toBeVisible();
+  },
+  'travel-archived': async (page) => {
+    const past = (d: number) => new Date(Date.now() - d * 86_400_000).toISOString().slice(0, 10);
+    const old = { id: 'a1', name: 'Team offsite', from: past(60), to: past(58), notes: '', createdAt: 0 };
+    await page.route('**/api/travel', (r) => r.fulfill({ json: { trips: [old], receipts: [] } }));
+    await page.goto('/?page=travel');
+    await expect(page.getByText('No upcoming trips')).toBeVisible();
+  },
+  'travel-trip': async (page) => {
+    await screens.travel(page);
+    await page.locator('.tv-card').first().click();
+    await expect(page.locator('.tv-page h2')).toBeVisible();
   },
   sketches: async (page) => {
     await page.goto('/?page=sketches');

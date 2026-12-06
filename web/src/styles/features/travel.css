@@ -93,15 +93,16 @@
   align-items: center;
   justify-content: center;
 }
-.tv-start {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+.tv-add-from .bt-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4);
 }
 .tv-start-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-8);
+  justify-content: center;
+  gap: var(--space-6);
 }
 .tv-thumb {
   width: calc(var(--space-24) + var(--space-16));

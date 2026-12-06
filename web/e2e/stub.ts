@@ -8,6 +8,7 @@ import personal from './fixtures/personal.json';
 import sessions from './fixtures/sessions.json';
 import spawned from './fixtures/spawned.json';
 import { quoteSession } from '../../shared/finance/market';
+import type { PlanKind, TravelData } from '../../shared/finance/travel';
 import {
   MACRO,
   SECTOR_ETFS,
@@ -194,6 +195,75 @@ const longHoldings = (page: ReturnType<typeof financePage>) => ({
       costLocal: 1234567,
       valueLocal: 2345678,
       valueNok: 25802458,
+    },
+  ],
+});
+
+// Travel: a current trip with a plan and a checklist, an upcoming one, an undated one and an archived one, dated
+// from today so the states (Now, In N days, Past) stay true.
+const DAY = 86_400_000;
+const travelDay = (d: number) => ymd(Date.now() + d * DAY);
+const trip = (id: string, name: string, from: string, to: string, more: object = {}) => ({
+  id,
+  name,
+  from,
+  to,
+  notes: '',
+  createdAt: Date.now() - 30 * DAY,
+  ...more,
+});
+const plan = (
+  id: string,
+  d: number,
+  kind: PlanKind,
+  start: string,
+  end: string,
+  title: string,
+  place: string,
+  ref: string,
+) => ({
+  id,
+  day: travelDay(d),
+  kind,
+  start,
+  end,
+  title,
+  place,
+  ref,
+});
+const travel = (): TravelData => ({
+  trips: [
+    trip('t1', 'Conference in Lisbon', travelDay(-1), travelDay(2), {
+      calendar: true,
+      plan: [
+        plan('p1', -1, 'flight', '08:10', '11:40', 'OSL to LIS', '', 'XY123'),
+        plan('p2', -1, 'hotel', '15:00', '', 'Hotel check-in', 'Baixa', ''),
+        plan('p3', 2, 'flight', '18:20', '23:50', 'LIS to OSL', '', 'XY124'),
+      ],
+      checklist: [
+        { id: 'c1', text: 'Passport', done: true },
+        { id: 'c2', text: 'Travel adapter', done: false },
+      ],
+    }),
+    trip('t2', 'Cabin weekend', travelDay(19), travelDay(21)),
+    trip('t3', 'Summer road trip', '', ''),
+    trip('t4', 'Team offsite', travelDay(-60), travelDay(-58)),
+  ],
+  receipts: [
+    {
+      id: 'r1',
+      tripId: 't1',
+      file: 'r1.pdf',
+      name: 'hotel.pdf',
+      mime: 'application/pdf',
+      merchant: 'Hotel Baixa',
+      amount: 412,
+      currency: 'EUR',
+      date: travelDay(-1),
+      category: 'Hotel',
+      note: '',
+      read: 'done',
+      addedAt: Date.now() - DAY,
     },
   ],
 });
@@ -559,7 +629,7 @@ const GET: Record<string, (u: URL) => unknown> = {
     replies: [],
   }),
   '/api/sessions/seen': () => ({}),
-  '/api/travel': () => ({ trips: [], receipts: [] }),
+  '/api/travel': () => travel(),
   '/api/sessions': () => sessions.chats.map((c) => ({ ...c, lastModified: Date.now() - 3_600_000 })),
   '/api/repos': () => sessions.repos,
   '/api/git/status': () => ({
