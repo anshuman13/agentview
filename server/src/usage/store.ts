@@ -102,6 +102,22 @@ export function saveSample(account: UsageKey, raw: RawUsage, at = Date.now()) {
   })();
 }
 
+const DAY = 86_400_000;
+
+// Raw JSON is only kept for a week (nothing reads it back) and whole samples for a year; the usage page reads one week.
+export function pruneSamples(now = Date.now()) {
+  const d = store();
+  const old = now - 365 * DAY;
+  const changed = d.transaction(() => {
+    d.query('DELETE FROM windows WHERE sample IN (SELECT id FROM samples WHERE at < ?)').run(old);
+    d.query('DELETE FROM extra WHERE sample IN (SELECT id FROM samples WHERE at < ?)').run(old);
+    const raw = d.query('UPDATE samples SET raw = NULL WHERE at < ? AND raw IS NOT NULL').run(now - 7 * DAY);
+    return raw.changes + d.query('DELETE FROM samples WHERE at < ?').run(old).changes;
+  })();
+  // Emptied rows leave mostly empty pages that new samples never reuse, so the file only shrinks after a vacuum.
+  if (changed) d.exec('VACUUM');
+}
+
 // One windows row per limit of the sample that has a utilization.
 function saveWindows(d: Database, id: number, r: NonNullable<RawUsage['rate_limits']>) {
   const win = d.query('INSERT INTO windows(sample, kind, label, pct, resets_at) VALUES (?, ?, ?, ?, ?)');

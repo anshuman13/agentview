@@ -8,6 +8,7 @@ import {
   closeStore,
   getMeta,
   latestSample,
+  pruneSamples,
   samplesSince,
   saveCall,
   saveCalls,
@@ -191,5 +192,34 @@ describe('usage store', () => {
     ]);
     closeStore();
     expect(callsSince('alt', 0)).toHaveLength(1);
+  });
+});
+
+describe('pruneSamples', () => {
+  const DAY = 86_400_000;
+  const now = at('2026-12-01T00:00:00Z');
+  const raw = { rate_limits: { five_hour: { utilization: 10, resets_at: null } } };
+  const rows = (sql: string) => {
+    closeStore();
+    const d = new Database(path.join(STATE_DIR, 'usage.db'), { readonly: true });
+    const r = d.query(sql).all();
+    d.close();
+    return r;
+  };
+
+  it('drops raw JSON after a week and whole samples after a year', () => {
+    saveSample('main', raw, now - 400 * DAY);
+    saveSample('main', raw, now - 30 * DAY);
+    saveSample('main', raw, now - DAY);
+    pruneSamples(now);
+    expect(rows('SELECT at, raw IS NULL AS gone FROM samples ORDER BY at')).toEqual([
+      { at: now - 30 * DAY, gone: 1 },
+      { at: now - DAY, gone: 0 },
+    ]);
+    expect(rows('SELECT count(*) AS n FROM windows')).toEqual([{ n: 2 }]);
+    expect(samplesSince('main', now - 31 * DAY)).toEqual([
+      { at: now - 30 * DAY, fiveHour: 10 },
+      { at: now - DAY, fiveHour: 10 },
+    ]);
   });
 });

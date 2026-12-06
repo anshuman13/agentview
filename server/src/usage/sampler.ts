@@ -1,9 +1,10 @@
 import { provider, providerIds } from '../agent/registry.js';
 import type { UsageSource } from '../agent/types.js';
 import { log } from '../log.js';
-import { saveSample, type UsageKey } from './store.js';
+import { pruneSamples, saveSample, type UsageKey } from './store.js';
 
 const EVERY_MS = 5 * 60_000;
+const PRUNE_EVERY = 288; // runs, one day
 
 // One sample per signed-in account of each provider, read one at a time; a failed read is logged and skipped.
 export async function sampleAll(sources: UsageSource[] = providerIds().map((p) => provider(p).usage)) {
@@ -21,7 +22,16 @@ export async function sampleAll(sources: UsageSource[] = providerIds().map((p) =
 
 export function startSampler() {
   for (const p of providerIds()) provider(p).usage.backfill?.();
-  const run = () => void sampleAll();
+  let runs = 0;
+  const run = () => {
+    if (runs++ % PRUNE_EVERY === 0)
+      try {
+        pruneSamples();
+      } catch (err) {
+        log('usage', 'prune', err);
+      }
+    void sampleAll();
+  };
   run();
   setInterval(run, EVERY_MS).unref();
 }
