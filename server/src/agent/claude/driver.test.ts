@@ -314,7 +314,7 @@ describe('agentOptions lean', () => {
 });
 
 describe('repoInstructions', () => {
-  it('joins the user CLAUDE.md and each folder from home down to the repo', async () => {
+  it('joins the user file and each folder from home down to the repo, AGENTS.md where there is no CLAUDE.md', async () => {
     const { mkdtempSync, mkdirSync, writeFileSync } = await import('node:fs');
     const { tmpdir } = await import('node:os');
     const home = mkdtempSync(path.join(tmpdir(), 'home-'));
@@ -322,7 +322,7 @@ describe('repoInstructions', () => {
     mkdirSync(path.join(home, 'ws/repo'), { recursive: true });
     writeFileSync(path.join(home, '.claude/CLAUDE.md'), 'user');
     writeFileSync(path.join(home, 'ws/CLAUDE.md'), 'workspace');
-    writeFileSync(path.join(home, 'ws/repo/CLAUDE.md'), 'repo');
+    writeFileSync(path.join(home, 'ws/repo/AGENTS.md'), 'repo');
     expect(repoInstructions(path.join(home, 'ws/repo'), home)).toBe('user\n\nworkspace\n\nrepo');
   });
 });

@@ -235,7 +235,7 @@ describe('chatMemory', () => {
 
   it('claudeInstructionFiles lists the repo file first, then each account once', () => {
     expect(claudeInstructionFiles('/r', ['/a', '/b', '/a', undefined])).toEqual([
-      '/r/CLAUDE.md',
+      '/r/AGENTS.md',
       '/a/CLAUDE.md',
       '/b/CLAUDE.md',
     ]);

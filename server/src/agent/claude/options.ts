@@ -32,7 +32,7 @@ const OWN_CHROME =
 const ownChrome = (unattended?: Unattended): Record<string, McpServerConfig> =>
   !unattended && ownProfile() ? { browser: ownChromeMcp() } : {};
 
-// A build task gets the six coding tools, the repo's CLAUDE.md and set_status, so each fresh task starts near 10k tokens.
+// A build task gets the six coding tools, the repo's instruction files and set_status, so each fresh task starts near 10k tokens.
 const LEAN_TOOLS = ['Bash', 'Read', 'Edit', 'Write', 'Glob', 'Grep'];
 const LEAN_STATUS =
   'Report progress with mcp__agentview__set_status: text is one short sentence on what you are doing now, done is one plain sentence on what changed once a task is finished.';
@@ -44,12 +44,13 @@ const readOr = (file: string) => {
   }
 };
 
-// The CLAUDE.md files Claude Code would load for cwd: the user's, then each folder from the home folder down to cwd.
+// The instruction files Claude Code would load for cwd: the user's, then each folder from the home folder down to cwd.
+// A folder's AGENTS.md counts when it has no CLAUDE.md.
 export const repoInstructions = (cwd: string, home = os.homedir()) => {
   const dirs = [path.resolve(cwd)];
   for (let d = path.dirname(dirs[0]); d.startsWith(home + path.sep); d = path.dirname(d)) dirs.unshift(d);
   return [path.join(home, '.claude'), ...dirs]
-    .map((d) => readOr(path.join(d, 'CLAUDE.md')))
+    .map((d) => readOr(path.join(d, 'CLAUDE.md')) || readOr(path.join(d, 'AGENTS.md')))
     .filter(Boolean)
     .join('\n\n');
 };
