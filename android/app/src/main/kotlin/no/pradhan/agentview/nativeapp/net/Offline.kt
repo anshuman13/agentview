@@ -87,6 +87,18 @@ data class Queued(
     val voice: Boolean = false
 )
 
+// Why a queued prompt was not sent; refused means the server answered with an error that a retry will not change.
+data class SendFailure(val text: String, val refused: Boolean = false)
+
+private const val FIRST_CLIENT_ERROR = 400
+private const val LAST_CLIENT_ERROR = 499
+private const val REQUEST_TIMEOUT = 408
+private const val TOO_MANY_REQUESTS = 429
+
+// A 4xx answer other than a timeout or rate limit: sending the same command again gets the same answer.
+fun refusedStatus(code: Int) = code in FIRST_CLIENT_ERROR..LAST_CLIENT_ERROR && code != REQUEST_TIMEOUT &&
+    code != TOO_MANY_REQUESTS
+
 // Prompts typed while the socket was down, kept on disk and sent in order once it is back.
 class Outbox(private val kv: KeyValue) {
     private val serializer = ListSerializer(Queued.serializer())
@@ -109,15 +121,19 @@ class Outbox(private val kv: KeyValue) {
         save()
     }
 
-    // Sends the oldest first and stops at the first that fails, which stays queued; returns that error.
-    suspend fun flush(send: suspend (Queued) -> String?): String? = lock.withLock {
-        while (true) {
-            val next = items.value.firstOrNull() ?: break
+    // Sends the oldest first. One the server refused is dropped with a notice, so it does not block the rest; at the
+    // first that failed for another reason (no connection) it stops and that one stays queued. Returns the notices.
+    suspend fun flush(send: suspend (Queued) -> SendFailure?): List<String> = lock.withLock {
+        val notices = ArrayList<String>()
+        var next = items.value.firstOrNull()
+        while (next != null) {
             val err = send(next)
-            if (err != null) return@withLock err
+            if (err != null) notices += if (err.refused) "Not sent: ${err.text}" else err.text
+            if (err != null && !err.refused) break
             cancel(next.id)
+            next = items.value.firstOrNull()
         }
-        null
+        notices
     }
 }
 

@@ -99,7 +99,7 @@ class OfflineTest {
         o.add(q("1"))
         o.add(q("2"))
         o.add(q("3"))
-        assertEquals("boom", o.flush { if (it.id == "2") "boom" else null })
+        assertEquals(listOf("boom"), o.flush { if (it.id == "2") SendFailure("boom") else null })
         assertEquals(listOf("2", "3"), Outbox(kv).items.value.map { it.id })
         val sent = ArrayList<String>()
         o.flush {
@@ -107,6 +107,27 @@ class OfflineTest {
             null
         }
         assertEquals(listOf("2", "3"), sent)
+    }
+
+    @Test
+    fun refusedPromptIsDroppedAndLaterOnesStillGo() = runBlocking {
+        val kv = FakeKv()
+        val o = Outbox(kv)
+        o.add(q("1"))
+        o.add(q("2", "c2"))
+        o.add(q("3"))
+        val sent = ArrayList<String>()
+        val errs = o.flush {
+            if (it.id == "1") {
+                SendFailure("Chat not found", refused = true)
+            } else {
+                sent += it.id
+                null
+            }
+        }
+        assertEquals(listOf("Not sent: Chat not found"), errs)
+        assertEquals(listOf("2", "3"), sent)
+        assertTrue(Outbox(kv).items.value.isEmpty())
     }
 
     @Test

@@ -530,17 +530,17 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
         if (readOnly || flushing?.isActive == true) return
         flushing = viewModelScope.launch {
             liveLoaded.first { it }
-            val err = outbox.flush { q ->
+            val errs = outbox.flush { q ->
                 val running = store.state.value.let { s ->
                     (if (s.shownId == q.chat) s.session?.running else null) ?: s.live.firstOrNull {
                         it.id == q.chat
                     }?.running
                 } == true
                 val body = if (running && q.steer) steerCmd(q.text, q.id) else promptCmd(q.text, running, q.id, q.voice)
-                send(body, q.chat)
+                trySend(body, q.chat)
             }
-            if (err != null) {
-                notify(err)
+            if (errs.isNotEmpty()) {
+                notify(errs.joinToString("\n"))
                 flushFailedAt = System.currentTimeMillis()
             }
         }
