@@ -56,31 +56,38 @@ this run). A row marked "spec" is confirmed but needs more than one commit, so i
 | 16 | [DS-10](data-safety.md#ds-10-a-failed-transcripts-tarball-is-not-retried-that-day) | data loss | a failed transcripts tarball is not retried that day | rare | suspicion |
 | 17 | [DEP-01](dependencies.md#dep-01-the-hub-imports-the-agent-sdk-and-zod-without-declaring-them) | crash | the hub imports the agent SDK and zod without declaring them | any install outside the workspace | fixed 4273e23da |
 | 18 | [DESK-08](desktop.md#desk-08-the-app-bundle-is-replaced-underneath-the-running-window) | crash | the app bundle is replaced underneath the running window | each desktop update | suspicion |
-| 19 | [PROV-01](providers.md#prov-01-a-weekly-or-model-limit-on-claude-neither-marks-the-account-nor-moves-the-chat) | wrong result | a weekly or model limit on Claude neither marks the account nor moves the chat | each weekly limit | open |
-| 20 | [SR-01](server-reliability.md#sr-01-after-a-host-crash-only-chats-with-an-open-run-come-back-without-their-scheduled-jobs) | wrong result | after a host crash only chats with an open run come back, without their jobs | each host crash | open |
-| 21 | [AND-02](android.md#and-02-one-refused-queued-prompt-blocks-every-later-prompt-in-every-chat) | wrong result | one refused queued prompt blocks every later prompt on Android | each refused prompt offline | open |
-| 22 | [PROV-03](providers.md#prov-03-a-codex-limit-names-the-5-hour-reset-when-the-weekly-window-is-the-one-that-is-full) | wrong result | a Codex limit names the 5-hour reset when the weekly window is full | each weekly Codex limit | open |
-| 23 | [PROV-02](providers.md#prov-02-hub-runs-never-mark-a-plain-claude-usage-limit) | wrong result | hub runs never mark a plain Claude usage limit | each limit during hub jobs | open |
-| 24 | [SR-04](server-reliability.md#sr-04-restored-queued-messages-and-a-new-chats-first-message-fail-without-a-word) | wrong result | restored queued messages and a new chat's first message fail silently | after restarts, new chats | open |
+| 19 | [PROV-01](providers.md#prov-01-a-weekly-or-model-limit-on-claude-neither-marks-the-account-nor-moves-the-chat) | wrong result | a weekly or model limit on Claude neither marks the account nor moves the chat | each weekly limit | fixed 70e086448 |
+| 20 | [SR-01](server-reliability.md#sr-01-after-a-host-crash-only-chats-with-an-open-run-come-back-without-their-scheduled-jobs) | wrong result | after a host crash only chats with an open run come back, without their jobs | each host crash | fixed 0b82da298 |
+| 21 | [AND-02](android.md#and-02-one-refused-queued-prompt-blocks-every-later-prompt-in-every-chat) | wrong result | one refused queued prompt blocks every later prompt on Android | each refused prompt offline | fixed 98bc84bd9 |
+| 22 | [PROV-03](providers.md#prov-03-a-codex-limit-names-the-5-hour-reset-when-the-weekly-window-is-the-one-that-is-full) | wrong result | a Codex limit names the 5-hour reset when the weekly window is full | each weekly Codex limit | fixed 7040cb8e3 |
+| 23 | [PROV-02](providers.md#prov-02-hub-runs-never-mark-a-plain-claude-usage-limit) | wrong result | hub runs never mark a plain Claude usage limit | each limit during hub jobs | fixed 70e086448 |
+| 24 | [SR-04](server-reliability.md#sr-04-restored-queued-messages-and-a-new-chats-first-message-fail-without-a-word) | wrong result | restored queued messages and a new chat's first message fail silently | after restarts, new chats | fixed ff0cddea1 |
 | 25 | [DS-05](data-safety.md#ds-05-deleting-a-codex-chat-skips-the-bin-and-ignores-a-failed-archive) | wrong result | deleting a Codex chat skips the bin and ignores a failed archive | each Codex chat delete | frozen |
-| 26 | [HUB-01](hub.md#hub-01-a-device-clock-that-runs-ahead-wins-every-field-it-touches-and-any-future-time-is-accepted) | wrong result | a device clock that runs ahead wins every field, any future time is accepted | one device with a fast clock | open (hub side; client frozen) |
-| 27 | [DESK-05](desktop.md#desk-05-building-the-desktop-app-wipes-webdist-the-folder-the-live-server-is-serving) | wrong result | building the desktop app wipes the `web/dist` the live server serves | each desktop update | open |
-| 28 | [SR-03](server-reliability.md#sr-03-a-hello-that-fails-leaves-the-api-server-stuck-on-restarting-with-a-stale-chat-list) | wrong result | a failed hello leaves the API server stuck on "restarting" | slow restores over 60 s | open |
+| 26 | [HUB-01](hub.md#hub-01-a-device-clock-that-runs-ahead-wins-every-field-it-touches-and-any-future-time-is-accepted) | wrong result | a device clock that runs ahead wins every field, any future time is accepted | one device with a fast clock | fixed 445a628ce (hub side; client frozen) |
+| 27 | [DESK-05](desktop.md#desk-05-building-the-desktop-app-wipes-webdist-the-folder-the-live-server-is-serving) | wrong result | building the desktop app wipes the `web/dist` the live server serves | each desktop update | fixed 6240d6e79 |
+| 28 | [SR-03](server-reliability.md#sr-03-a-hello-that-fails-leaves-the-api-server-stuck-on-restarting-with-a-stale-chat-list) | wrong result | a failed hello leaves the API server stuck on "restarting" | slow restores over 60 s | fixed 9e530e26c |
 | 29 | [DS-04](data-safety.md#ds-04-two-processes-rewrite-the-same-json-files-with-only-an-in-process-lock) | wrong result | server and host rewrite the same JSON files with per-process locks | rare lost update | open (spec) |
-| 30 | [TEST-01](tests.md#test-01-plain-bun-test-fails-195-server-tests-only---parallel-passes) | wrong result | plain `bun test` in `server/` fails 195 tests; only `--parallel` passes | each agent following `AGENTS.md` | open |
+| 30 | [TEST-01](tests.md#test-01-plain-bun-test-fails-195-server-tests-only---parallel-passes) | wrong result | plain `bun test` in `server/` fails 195 tests; only `--parallel` passes | each agent following `AGENTS.md` | open (spec) |
 
 Notes on the data loss fixes: PERF-06 covers every SDK query outside the frozen paths; the summaries query in
 `server/src/agent/claude/sessions/summaries.ts` (frozen) still starts without `KEEP_TRANSCRIPTS` and goes to the data
 safety spec. SEC-01 was downgraded to `suspicion`: Vite's own connection gate refuses LAN sockets (see the finding).
 SEC-02 leaves out the short-topic warning; DS-03 leaves out the stale-backup notification.
 
+Notes on the wrong result fixes: PROV-01 and PROV-02 share one fix in `stopOnOverage` (the name stays, as the frozen
+summaries query calls it). HUB-01 caps device times at the hub clock instead of rejecting them, so a phone with a fast
+clock still syncs. SR-03 retries the hello every 2 s while connected; the 60 s request limit stays. TEST-01 needs the
+state leak fixed per test file, which is the tests spec. SEC-03 keeps reading absolute paths anywhere (the viewer
+opens files from any folder) and grows the deny list instead of an allow list.
+
 ## Below the top 30, still in the fix tasks
 
 The fix tasks walk the table above and then these confirmed findings outside frozen paths, worst harm first. Each is
 one commit with a test, or gets an open reason here.
 
-- Wrong result: SR-02, SR-10, HUB-03, DESK-01, DESK-03, DESK-06, DESK-12, DESK-14, DESK-16, DESK-17, DESK-18, SEC-03,
-  TEST-03, DS-07. DESK-12, DESK-14 and DESK-17 are spec-sized (reliability spec), DESK-16 stays open until a signing account is chosen, DS-07 goes to the hub sync
+- Wrong result: SR-02 fixed 658b18975, SR-10 fixed c71e1fafe, HUB-03 fixed 132843cbe, DESK-01 fixed 88e4a9e5d,
+  DESK-03 fixed cdfe99734, DESK-06 fixed 6240d6e79 (with DESK-05), SEC-03 fixed b4bbf8f16, TEST-03 fixed 6b00c05ed;
+  DESK-12, DESK-14, DESK-16, DESK-17, DESK-18 and DS-07 stay open. DESK-12, DESK-14 and DESK-17 are spec-sized (reliability spec), DESK-16 stays open until a signing account is chosen, DS-07 goes to the hub sync
   spec, and DESK-18 is Swift with no test harness.
 - Slow: PERF-03 (non-frozen importers), PERF-04 (suspicion about the cause), PERF-05, PROV-07, DESK-15, DEP-04.
 - Frozen, in the specs only: PERF-01, PERF-02, HUB-05, AND-04, parts of AND-06 and TEST-04.
