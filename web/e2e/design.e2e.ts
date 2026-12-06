@@ -156,16 +156,13 @@ test('Jobs rows start at the title edge and keep More in the row', async ({ page
   await expect(page.getByRole('menuitem', { name: 'Run now' })).toBeVisible();
 });
 
-test('the Show control moves and picks with the arrow keys', async ({ page }) => {
+test('the sidebar has four places and Show is in More', async ({ page }) => {
   await codexList(page, 'today');
-  const show = page.getByRole('radiogroup', { name: 'Show work, personal or both' });
-  await show.getByRole('radio', { name: 'All' }).focus();
-  await page.keyboard.press('ArrowRight');
-  await expect(show.getByRole('radio', { name: 'Work' })).toBeFocused();
-  await expect(show.getByRole('radio', { name: 'Work' })).toHaveAttribute('aria-checked', 'true');
-  await expect(show.locator('[tabindex="0"]')).toHaveCount(1);
-  await page.keyboard.press('End');
-  await expect(show.getByRole('radio', { name: 'Personal' })).toHaveAttribute('aria-checked', 'true');
+  const nav = page.locator('.as-nav-list');
+  await expect(nav.getByRole('treeitem')).toHaveText(['Home', 'Tasks', 'Meetings', 'Library', 'Board']);
+  await page.locator('.codex-head').getByRole('button', { name: 'More' }).click();
+  await page.getByRole('menuitem', { name: 'Show: All' }).click();
+  await expect(page.locator('.codex-head .muted')).toHaveText('Work');
 });
 
 // The chat has no cards: the pane, tasks, tool output and composer carry no card border or shadow; build bar rows are

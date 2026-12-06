@@ -155,7 +155,16 @@ export async function codexList(page: Page, list: string, rows: unknown[] = [...
   await page.clock.setFixedTime(morning);
   await page.route('**/api/assistant/changes*', (r) => r.fulfill({ json: { version: 5, changes: rows } }));
   await page.goto('/?view=assistant');
-  if (list !== 'today') await page.getByRole('treeitem', { name: list, exact: true }).first().click();
+  if (list === 'Routines') {
+    // Routines has no sidebar row: the palette opens it.
+    const palette = page.getByRole('dialog', { name: 'Command palette' });
+    await expect(async () => {
+      await page.evaluate(() => window.dispatchEvent(new Event('agentview:palette')));
+      await expect(palette).toBeVisible({ timeout: 500 });
+    }).toPass();
+    await palette.getByRole('textbox').fill('Codex: Routines');
+    await palette.getByRole('option', { name: 'Codex: Routines' }).first().click();
+  } else if (list !== 'today') await page.getByRole('treeitem', { name: list, exact: true }).first().click();
 }
 
 async function settingsData(page: Page) {

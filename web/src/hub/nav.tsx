@@ -1,10 +1,10 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { useAssistantStore } from './data';
 import { Icon } from '../ui/Icon';
-import { ListRow, Pressable, RowList, SectionHeader, SegmentedControl, Tooltip } from '../ui';
+import { ListRow, MenuItem, MoreMenu, Pressable, RowList, SectionHeader, Tooltip } from '../ui';
 import { areaVar } from '../../../shared/workspace/area';
 import { ago } from '../ui/util';
-import { FILTER_LABEL, openSearch, setView, useView, type Filter, type List } from './view';
+import { FILTER_LABEL, setView, useView, type Filter, type List } from './view';
 import { useMinute, useSplit } from './tasks/split';
 import { rowCounts } from '../app/shell/statusbar/counts';
 import { useNeedsYou } from './NeedsYou';
@@ -15,12 +15,12 @@ import type { ScanHealth } from '../../../shared/hub/types';
 import type { ScanNowName } from './data/store';
 
 export const LISTS: { id: List; icon: string; label: string; hidden?: boolean }[] = [
-  { id: 'search', icon: 'search', label: 'Search' },
+  { id: 'search', icon: 'search', label: 'Search', hidden: true },
   { id: 'today', icon: 'home', label: 'Home' },
   { id: 'tasks', icon: 'checklist', label: 'Tasks' },
   { id: 'meetings', icon: 'record', label: 'Meetings' },
   { id: 'wiki', icon: 'book', label: 'Library' },
-  { id: 'jobs', icon: 'history', label: 'Routines' },
+  { id: 'jobs', icon: 'history', label: 'Routines', hidden: true },
   { id: 'summary', icon: 'comment-discussion', label: 'Slack summary', hidden: true },
   { id: 'board', icon: 'project', label: 'Board' },
 ];
@@ -138,7 +138,7 @@ export function syncLine(sync: SyncLineState) {
 }
 
 export function AssistantNav({ onPick }: { onPick?: () => void }) {
-  const { list, filter } = useView();
+  const { list } = useView();
   return (
     <nav className="as-nav">
       <RowList label="Lists" className="as-nav-list">
@@ -153,24 +153,13 @@ export function AssistantNav({ onPick }: { onPick?: () => void }) {
               icon={<Icon name={l.icon} color={areaVar(l.id) ?? undefined} />}
               label={l.label}
               onClick={() => {
-                if (l.id === 'search') openSearch('');
-                else setView({ list: l.id, open: null, anchor: null, person: null, tag: null });
+                setView({ list: l.id, open: null, anchor: null, person: null, tag: null });
                 onPick?.();
               }}
             />
           </Fragment>
         ))}
       </RowList>
-      <div className="as-nav-show">
-        <SectionHeader label="Show" />
-        <SegmentedControl
-          label="Show work, personal or both"
-          className="as-seg"
-          value={filter}
-          onChange={(f) => setView({ filter: f })}
-          options={FILTERS.map((f) => ({ value: f, label: FILTER_LABEL[f] }))}
-        />
-      </div>
     </nav>
   );
 }
@@ -182,4 +171,30 @@ export function AssistantCounts() {
   const replyRows = useMemo(() => replyQueue(s.asks, now).length, [s.asks, now]);
   useEffect(() => rowCounts.patch({ needsYouRows, replyRows }), [needsYouRows, replyRows]);
   return null;
+}
+
+// The Show filter as one More menu item: each pick moves to the next of All, Work, Personal.
+export function ShowItem({ onPick }: { onPick?: () => void }) {
+  const { filter } = useView();
+  const next = FILTERS[(FILTERS.indexOf(filter) + 1) % FILTERS.length];
+  return (
+    <MenuItem
+      icon="filter"
+      onClick={() => {
+        onPick?.();
+        setView({ filter: next });
+      }}
+    >
+      Show: {FILTER_LABEL[filter]}
+    </MenuItem>
+  );
+}
+
+export function ShowMenu() {
+  const [open, setOpen] = useState(false);
+  return (
+    <MoreMenu open={open} setOpen={setOpen}>
+      <ShowItem onPick={() => setOpen(false)} />
+    </MoreMenu>
+  );
 }

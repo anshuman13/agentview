@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { IconButton, Menu, MenuItem } from '../../ui';
 import { setTasksLayout, tasksLayout } from '../view';
+import { ShowItem } from '../nav';
 
 export function TasksMenu({ onSearch, onSelect }: { onSearch: () => void; onSelect: () => void }) {
   const [open, setOpen] = useState(false);
@@ -37,6 +38,7 @@ export function TasksMenu({ onSearch, onSelect }: { onSearch: () => void; onSele
               Board view
             </MenuItem>
           )}
+          <ShowItem onPick={() => setOpen(false)} />
         </Menu>
       )}
     </>

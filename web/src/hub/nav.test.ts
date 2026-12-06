@@ -37,9 +37,8 @@ describe('scan now button', () => {
 });
 
 describe('nav lists', () => {
-  it('ends with Planning, which holds only Board', () => {
+  it('lists the four places, then Planning with only Board', () => {
     const ids = LISTS.filter((l) => !l.hidden).map((l) => l.id);
-    expect(ids.at(-1)).toBe('board');
-    expect(ids).not.toContain('goals');
+    expect(ids).toEqual(['today', 'tasks', 'meetings', 'wiki', 'board']);
   });
 });

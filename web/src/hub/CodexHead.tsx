@@ -2,6 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { IconButton, PageHeader } from '../ui';
 import { HeadLayer, HeadSearch, useHeadSearch } from './HeadSearch';
 import { FILTER_LABEL, headQuery, showHeadSearch, useView } from './view';
+import { ShowMenu } from './nav';
 
 type Props = { title: string; onMenu: () => void; search?: ReactNode; action?: ReactNode; menu?: ReactNode };
 
@@ -41,7 +42,7 @@ export function CodexHead({ title, onMenu, search, action, menu }: Props) {
         actions={
           <>
             {action}
-            {menu}
+            {menu ?? <ShowMenu />}
           </>
         }
       >

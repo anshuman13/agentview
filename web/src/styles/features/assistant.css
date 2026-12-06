@@ -604,20 +604,6 @@ button.as-check:hover {
 .as-nav-list .sh {
   margin-top: var(--space-8);
 }
-.as-nav-show {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-.as-nav-show .sh {
-  margin-top: var(--space-8);
-}
-.as-nav-show .seg {
-  margin: 0 var(--pane-inset);
-}
-.as-nav-show .seg-item {
-  flex: 1;
-}
 .as-nav-scan {
   display: flex;
   align-items: flex-start;

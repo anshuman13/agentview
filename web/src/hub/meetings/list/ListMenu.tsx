@@ -6,6 +6,7 @@ import { newNotes } from './newNotes';
 import { IconButton, Menu, MenuItem, MenuSeparator, toast } from '../../../ui';
 import { setView, useView } from '../../view';
 import { useSnackTask } from '../../tasks/useSnackTask';
+import { ShowItem } from '../../nav';
 
 export type ListMode = '' | 'log' | 'load' | 'week';
 
@@ -80,6 +81,7 @@ export function ListMenu({ mode, setMode, chips, toggleChip, trackTopic }: Props
           ))}
           <MenuSeparator />
           <MenuItem onClick={pick(trackTopic)}>Track a topic</MenuItem>
+          <ShowItem onPick={() => setMenu(false)} />
         </Menu>
       )}
     </span>

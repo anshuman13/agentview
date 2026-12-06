@@ -45,6 +45,7 @@ import { MEMORY, shortDate } from './shared';
 import { ago, Hl, plural } from '../../ui/util';
 import { matchHits, parseQuery } from '../../../../shared/tasks/taskSearch';
 import { pageTitle } from '../../../../shared/util';
+import { ShowItem } from '../nav';
 
 const SECTION_ORDER = ['Teams', 'Projects', 'People', 'Practices'];
 
@@ -318,6 +319,7 @@ export function WikiIndex({ onMenu }: { onMenu: () => void }) {
                     Archived pages
                   </MenuItem>
                 )}
+                <ShowItem onPick={() => setMenu(false)} />
               </Menu>
             )}
           </>
