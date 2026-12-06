@@ -75,7 +75,7 @@ Mac pulls the hub Mac's dated copies.
 
 ### DS-04: two processes rewrite the same JSON files with only an in-process lock
 
-- Status: `confirmed`, code read end to end (the race window was not measured). Fixed in this run: `jsonFile`
+- Status: `confirmed`, code read end to end (the race window was not measured). Fixed in 0376c7dcc: `jsonFile`
   `update` and `clear` hold `<file>.lock` (pid, taken with a hard link, dead pid is stale, `shared/node/pidLock.ts`
   shared with the host takeover) and wait up to 5 s for a live holder, then fail instead of writing unlocked.
 - Harm: `wrong result`. A lost update: a Codex chat noted by the host while the API server deletes another can drop the
