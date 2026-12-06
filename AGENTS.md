@@ -20,8 +20,8 @@ model. Read the doc for the area before searching the code (Docs, at the end).
 - `bun run check` from the root: format, lint against `lint-baseline.json`, type checks, all unit tests.
   `bun run format` fixes formatting. Run it once before a push, not after every edit.
 - While working, run the cheapest check that proves the change: a grep, one test file, one e2e file, one screenshot.
-- Run `bun test` only from the root or `server/`, `web/`, `shared/`, `assistant/`: elsewhere tests delete live state
-  in `~/.agentview`.
+- Run `bun test` only from the root or `server/`, `web/`, `shared/`, `assistant/`: elsewhere tests would use live state
+  in `~/.agentview`, so any test that loads `shared/node/json.ts` refuses to run there.
 - A lint finding above the baseline is fixed in the code. The baseline only shrinks: `bun scripts/lint.ts --update`
   after fixing old findings.
 - `bun run e2e` (layout tests in WebKit, under a minute) only when web layout, CSS or components change. `android/check.sh` (detekt and

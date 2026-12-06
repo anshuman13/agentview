@@ -48,3 +48,24 @@ describe('jsonFile', () => {
     await expect(readFile(file, 'utf8')).rejects.toThrow();
   });
 });
+
+describe('test guard', () => {
+  it('fails a test run that skipped the preload and still has the real home', async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'guard-'));
+    const json = path.join(import.meta.dir, 'json.ts');
+    await Bun.write(
+      path.join(dir, 'probe.test.ts'),
+      `import '${json}';\nimport { it } from 'bun:test';\nit('ok', () => {});\n`,
+    );
+    const run = Bun.spawnSync(['bun', 'test', 'probe'], {
+      cwd: dir,
+      env: { ...process.env, HOME: os.userInfo().homedir },
+      stdout: 'pipe',
+      stderr: 'pipe',
+      timeout: 30_000,
+    });
+    await rm(dir, { recursive: true, force: true });
+    expect(run.exitCode).not.toBe(0);
+    expect(run.stderr.toString()).toContain('real home folder');
+  });
+});

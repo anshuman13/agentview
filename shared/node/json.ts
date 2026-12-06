@@ -1,7 +1,16 @@
 import { randomUUID } from 'node:crypto';
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
+
+// Every state file is written through here. `bun test` started outside the folders whose bunfig preloads
+// test-setup.ts keeps the real HOME, and the tests would rewrite and delete live state: refuse to load instead.
+if (/\.test\.tsx?$/.test(process.argv[1] ?? '') && os.homedir() === os.userInfo().homedir) {
+  throw new Error(
+    'Tests are using the real home folder: run bun test from the repo root, server/, web/, shared/ or assistant/',
+  );
+}
 
 // Written to a temp file and renamed over the old one, so a crash or a second writer never leaves half a file.
 const tmpOf = (file: string) => `${file}.${process.pid}.${randomUUID()}.tmp`;
