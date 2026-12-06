@@ -542,7 +542,7 @@ Interaction:
 
 ## Phone (native Android)
 
-Rules for the native app in `android/`. It keeps its own Material look and does not follow the desktop design language. Its tokens come from `android/tokens.css`, a frozen copy of the web tokens from before the design language (5 Dec 2026): `generateTokens` reads it, and TokenGen applies `NATIVE_OVERRIDES`, `NATIVE_COLORS`, `NATIVE_SIZES` and `NATIVE_TYPE` on top, so `Tokens.kt` stays generated and web token changes never reach Android. Never edit `android/tokens.css` to follow the web; change Android values in TokenGen. Screens follow the same [Content patterns](design/patterns.md) as the web.
+Rules for the native app in `android/`. It keeps its own Material look and does not follow the desktop design language. Its tokens come from `android/tokens.css`, a frozen copy of the web tokens from before the design language (5 Dec 2026): `generateTokens` reads it, and TokenGen applies `NATIVE_OVERRIDES`, `NATIVE_COLORS`, `NATIVE_SIZES` and `NATIVE_TYPE` on top and leaves out the tokens no Android code reads (`DROP`), so `Tokens.kt` stays generated and web token changes never reach Android. Never edit `android/tokens.css` to follow the web; change Android values in TokenGen. Screens follow the same [Content patterns](design/patterns.md) as the web.
 
 ### Foundations
 - **Spacing** is on the 4dp grid: sp2 4, sp4 8, sp6 12, sp8 16, sp12 24, sp16 32. sp1, sp3, sp5 and sp7 exist only so old call sites compile; new code does not use them. The screen margin is 16dp (`listPad`) on both sides and groups sit 24dp apart.

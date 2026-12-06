@@ -77,6 +77,18 @@ object TokenGen {
         "caption" to Triple(12, 16, null), "label" to Triple(12, 16, 500), "reading" to Triple(16, 24, null),
     )
 
+    // Tokens no Android code reads, by Kotlin name; they stay in tokens.css for the record but are not generated.
+    private val DROP = setOf(
+        "rowH", "fsLargeTitle", "fsTitle1", "fsTitle2", "fsTitle3", "fsBody", "fsCallout", "fsFootnote",
+        "fsCaption2", "fs2xs", "codeFs", "fsXs", "fsLg", "fs2xl", "fs3xl", "fs4xl", "fs5xl", "fs6xl", "lhNone",
+        "lhTight", "lhRelaxed", "lhLoose", "lineMd", "lineLg", "trackingTight", "tracking", "trackingWide",
+        "trackingWider", "iconHero", "sizeXs", "sizeSm", "sizeMd", "sizeLg", "sizeBar", "activitybarW", "pageW",
+        "columnW", "avatarSm", "avatarMd", "avatarLg", "toastOffset", "toastOffsetPhone", "shadowLg",
+        "durHover", "durDialog", "stateHoverControl", "stateSelected", "stateFocus", "statePress", "focusRing",
+        "focusOffset", "focusOffsetInset", "scrimStrong", "white", "prioHigh", "prioMedium", "prioLow",
+        "warnSoft", "cTaskSoft", "cMeetingSoft", "cKnowledgeSoft", "cJobSoft", "cTravelSoft", "cFinanceSoft",
+    )
+
     class Block(val selectors: List<String>, val media: String?, val decls: LinkedHashMap<String, String>)
 
     private val skip =
@@ -254,13 +266,13 @@ object TokenGen {
         dark.putAll(NATIVE_COLORS.getValue("dark"))
         val light = vars(blocks, "light")
         light.putAll(NATIVE_COLORS.getValue("light"))
-        val colors = dark.keys.mapNotNull { k ->
+        val colors = dark.keys.filter { camel(it) !in DROP }.mapNotNull { k ->
             val d = resolve(dark.getValue(k), dark)?.let(::color) ?: return@mapNotNull null
             val l = light[k]?.let { resolve(it, light) }?.let(::color) ?: return@mapNotNull null
             Triple(camel(k), d, l)
         }
         val colorNames = colors.map { it.first }.toSet()
-        val scales = dark.keys.filter { camel(it) !in colorNames }.mapNotNull { k ->
+        val scales = dark.keys.filter { camel(it) !in colorNames && camel(it) !in DROP }.mapNotNull { k ->
             resolve(
                 dark.getValue(k),
                 dark

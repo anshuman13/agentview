@@ -107,6 +107,14 @@ class TokenGenTest {
         assertTrue(dark.contains("    border = Color(0xFF393A3A),"))
     }
 
+    @Test fun dropsUnusedTokens() {
+        val out = TokenGen.generate(":root { --bg: #000000; --white: #ffffff; --sp-4: 8px; --avatar-sm: 20px; }", "x")
+        assertTrue(out.contains("    val bg: Color,"))
+        assertTrue(out.contains("    val sp4 = 8.dp"))
+        assertTrue(!out.contains("white"))
+        assertTrue(!out.contains("avatarSm"))
+    }
+
     @Test fun addsDiffTints() {
         val out = TokenGen.generate(
             ":root { --tint: 14%; --diff-add: #30d158; } :root[data-theme='light'] { --diff-add: #248a3d; }",

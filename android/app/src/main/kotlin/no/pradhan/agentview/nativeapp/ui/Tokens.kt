@@ -12,8 +12,6 @@ import androidx.compose.ui.unit.sp
 @Immutable
 class AvColors(
     val metaFg: Color,
-    val scrimStrong: Color,
-    val white: Color,
     val groupCard: Color,
     val sunken: Color,
     val field: Color,
@@ -82,23 +80,13 @@ class AvColors(
     val accent: Color,
     val accentSoft: Color,
     val work: Color,
-    val prioHigh: Color,
-    val prioMedium: Color,
-    val prioLow: Color,
     val personal: Color,
-    val warnSoft: Color,
     val cTask: Color,
     val cMeeting: Color,
     val cKnowledge: Color,
     val cJob: Color,
     val cTravel: Color,
     val cFinance: Color,
-    val cTaskSoft: Color,
-    val cMeetingSoft: Color,
-    val cKnowledgeSoft: Color,
-    val cJobSoft: Color,
-    val cTravelSoft: Color,
-    val cFinanceSoft: Color,
     val focus: Color,
     val diffAddSoft: Color,
     val diffDelSoft: Color,
@@ -127,8 +115,6 @@ class AvColors(
 
 val DarkColors = AvColors(
     metaFg = Color(0xFFA0A0A0),
-    scrimStrong = Color(0x8C000000),
-    white = Color(0xFFFFFFFF),
     groupCard = Color(0xFF202020),
     sunken = Color(0xFF363636),
     field = Color(0xFF2A2A2A),
@@ -197,23 +183,13 @@ val DarkColors = AvColors(
     accent = Color(0xFF7AA7F0),
     accentSoft = Color(0xFF2F3340),
     work = Color(0xFF7BA3E6),
-    prioHigh = Color(0xFFFF6B7A),
-    prioMedium = Color(0xFFFF9D5C),
-    prioLow = Color(0xFF7BA3E6),
     personal = Color(0xFFE8A3FF),
-    warnSoft = Color(0xFF5A4300),
     cTask = Color(0xFF7BA3E6),
     cMeeting = Color(0xFFC19AFF),
     cKnowledge = Color(0xFFC0AA8D),
     cJob = Color(0xFF43C9BD),
     cTravel = Color(0xFF64D2FF),
     cFinance = Color(0xFF22C55E),
-    cTaskSoft = Color(0x247BA3E6),
-    cMeetingSoft = Color(0x24C19AFF),
-    cKnowledgeSoft = Color(0x24C0AA8D),
-    cJobSoft = Color(0x2443C9BD),
-    cTravelSoft = Color(0x2464D2FF),
-    cFinanceSoft = Color(0x2422C55E),
     focus = Color(0xFF257DE0),
     diffAddSoft = Color(0x2432D74B),
     diffDelSoft = Color(0x24F87F7F),
@@ -242,8 +218,6 @@ val DarkColors = AvColors(
 
 val LightColors = AvColors(
     metaFg = Color(0xFF666666),
-    scrimStrong = Color(0x8C000000),
-    white = Color(0xFFFFFFFF),
     groupCard = Color(0xFFF7F7F7),
     sunken = Color(0xFFF3F3F3),
     field = Color(0xFFF3F3F3),
@@ -312,23 +286,13 @@ val LightColors = AvColors(
     accent = Color(0xFF2B59A8),
     accentSoft = Color(0xFFE3E9F5),
     work = Color(0xFF285092),
-    prioHigh = Color(0xFFBB1C3C),
-    prioMedium = Color(0xFFB42F00),
-    prioLow = Color(0xFF285092),
     personal = Color(0xFF8E3FAA),
-    warnSoft = Color(0xFFFFE08B),
     cTask = Color(0xFF285092),
     cMeeting = Color(0xFF7633E4),
     cKnowledge = Color(0xFF765E40),
     cJob = Color(0xFF006A7B),
     cTravel = Color(0xFF006796),
     cFinance = Color(0xFF00703A),
-    cTaskSoft = Color(0x24285092),
-    cMeetingSoft = Color(0x247633E4),
-    cKnowledgeSoft = Color(0x24765E40),
-    cJobSoft = Color(0x24006A7B),
-    cTravelSoft = Color(0x24006796),
-    cFinanceSoft = Color(0x2400703A),
     focus = Color(0xFF257DE0),
     diffAddSoft = Color(0x24006C10),
     diffDelSoft = Color(0x24A42629),
@@ -360,7 +324,6 @@ object Tokens {
     val mdGap = 16.dp
     val mdItemGap = 4.dp
     val mdHeadGap = 20.dp
-    val rowH = 40.dp
     val rowStateW = 80.dp
     val hairline = 1.dp
     val sp1 = 2.dp
@@ -376,63 +339,30 @@ object Tokens {
     val sp16 = 32.dp
     val sp20 = 40.dp
     val sp24 = 48.dp
-    val fsLargeTitle = 34.sp
-    val fsTitle1 = 28.sp
-    val fsTitle2 = 22.sp
-    val fsTitle3 = 20.sp
     val fsHeadline = 16.sp
-    val fsBody = 16.sp
-    val fsCallout = 15.sp
     val fsSubheadline = 14.sp
-    val fsFootnote = 12.sp
     val fsCaption = 12.sp
-    val fsCaption2 = 11.sp
-    val fs2xs = 11.sp
-    val codeFs = 13.dp
-    val fsXs = 12.sp
     val fsSm = 12.sp
     val fsMd = 14.sp
-    val fsLg = 15.sp
     val fsXl = 16.sp
-    val fs2xl = 16.sp
-    val fs3xl = 18.sp
-    val fs4xl = 22.sp
-    val fs5xl = 26.sp
-    val fs6xl = 28.sp
-    val lhNone = 1f
-    val lhTight = 1.3f
     val lhSnug = 1.4f
     val lh = 1.5f
-    val lhRelaxed = 1.6f
-    val lhLoose = 1.7f
     val lineXs = 16.sp
     val lineSm = 18.sp
-    val lineMd = 20.sp
-    val lineLg = 22.sp
-    val trackingTight = -0.01f
-    val tracking = 0.02f
-    val trackingWide = 0.04f
-    val trackingWider = 0.08f
     val iconSm = 18.dp
     val icon = 20.dp
     val iconMd = 24.dp
     val iconLg = 24.dp
     val iconXl = 24.dp
-    val iconHero = 40.dp
     val radiusSm = 6.dp
     val radius = 8.dp
     val radiusLg = 12.dp
     val radiusSheet = 16.dp
     val radiusPill = 999.dp
     val size2xs = 16.dp
-    val sizeXs = 18.dp
-    val sizeSm = 20.dp
     val sizeRow = 22.dp
-    val sizeMd = 24.dp
-    val sizeLg = 26.dp
     val sizeXl = 28.dp
     val size2xl = 32.dp
-    val sizeBar = 35.dp
     val touchSm = 48.dp
     val touchMd = 48.dp
     val touch = 48.dp
@@ -440,37 +370,19 @@ object Tokens {
     val controlMd = 40.dp
     val controlLg = 48.dp
     val tabbarH = 64.dp
-    val activitybarW = 48.dp
     val sidebarW = 300.dp
-    val pageW = 760.dp
-    val columnW = 420.dp
     val fieldW = 360.dp
-    val avatarSm = 20.dp
-    val avatarMd = 28.dp
-    val avatarLg = 40.dp
-    val toastOffset = 170.dp
-    val toastOffsetPhone = 140.dp
     val shadowSm = 6.dp
     val shadowMd = 14.dp
-    val shadowLg = 32.dp
     const val durFast = 100
     const val dur = 120
-    const val durHover = 0
-    const val durDialog = 170
     const val motionDuration = 250
     val motionEaseIn = CubicBezierEasing(0.2f, 0f, 0f, 1f)
     val motionEaseOut = CubicBezierEasing(0.3f, 0f, 1f, 1f)
     val stateHover = 0.08f
-    val stateHoverControl = 0.08f
-    val stateSelected = 0.15f
     val tint = 0.14f
     val elev2 = 6.dp
     val elev3 = 32.dp
-    val stateFocus = 0.1f
-    val statePress = 0.08f
-    val focusRing = 1.dp
-    val focusOffset = 1.dp
-    val focusOffsetInset = -2.dp
     // Sizes the web keeps in component CSS, not in tokens.css.
     val buttonMd = 40.dp
     val menuMin = 200.dp
