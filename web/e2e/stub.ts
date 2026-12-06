@@ -598,6 +598,7 @@ const GET: Record<string, (u: URL) => unknown> = {
       deletions: 2,
       mine: true,
       reviewRequested: false,
+      repo: '/repo',
     },
   ],
   '/api/finance': financePage,

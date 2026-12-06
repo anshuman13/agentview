@@ -1,4 +1,4 @@
-import type { PullRequest } from '../../../shared/protocol';
+import type { LiveChat, PullRequest } from '../../../shared/protocol';
 
 export const initials = (login: string) =>
   (login.replace(/^app\//, '').match(/[A-Za-z0-9]+/g) ?? ['?'])
@@ -48,3 +48,8 @@ export const autoMergeAsk = (pr: Pick<PullRequest, 'number' | 'title' | 'branch'
   action: 'Turn on',
   icon: 'git-merge',
 });
+
+// The chat that made a PR: the same number in the same repository. Both sides carry the server's repoKey, which a
+// linked worktree shares with its repo, so two repos with the same PR number never match.
+export const prChat = (live: LiveChat[], pr: Pick<PullRequest, 'number' | 'repo'>) =>
+  pr.repo ? live.find((c) => c.pr === pr.number && c.prRepo === pr.repo) : undefined;

@@ -2,7 +2,7 @@ import { MCP_BAD, type ChatEvent, type LiveChat, type PendingRequest } from '../
 import { chatTitle } from '../../../shared/util.js';
 import { replyLine } from '../../../shared/workspace/edits.js';
 import { latestTodos, todoCount } from '../../../shared/tasks/todos.js';
-import { prChecks } from '../integrations/github.js';
+import { prChecks, repoKey } from '../integrations/github.js';
 import type { OpenTool } from '../integrations/notify.js';
 import type { AgentSession } from '../session/session.js';
 import { costsOf, modelField } from './summaryCache.js';
@@ -117,7 +117,11 @@ export function summary(chat: AgentSession, { stalled, run, refresh }: SummaryIn
     ...(s.session.provider && { provider: s.session.provider }),
     last: replyLine(s.events),
     edits: editsOf(chat),
-    ...(s.session.pr && { pr: s.session.pr, ...prChecksField(chat.cwd, s.session.pr, refresh) }),
+    ...(s.session.pr && {
+      pr: s.session.pr,
+      prRepo: repoKey(chat.cwd),
+      ...prChecksField(chat.cwd, s.session.pr, refresh),
+    }),
     ...(progress && progress.done < progress.total && { todos: progress }),
     ...runField(run),
   };

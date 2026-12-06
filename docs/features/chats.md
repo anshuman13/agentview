@@ -207,7 +207,9 @@ worktree of the PR's branch (the repo root when none has it, which the prompt sa
 lines of its `gh run view --log-failed` log and the instruction to fix it, run the checks and not push.
 
 A pull request Claude opened with `gh pr create` stays linked to its chat: the pull request row shows "Open chat"
-while that chat is open. The chat header shows that PR beside the folder name: "#6 · Draft" with its check icon (pending,
+while that chat is open. The row matches a chat by PR number and repository: the server gives each listed PR and each
+chat with a PR the `repoKey` of its folder (`repo`, `prRepo`), which a linked worktree shares with its repo (`prChat`
+in `web/src/ops/githubLogic.ts`), so two repos with the same PR number never open each other's chat. The chat header shows that PR beside the folder name: "#6 · Draft" with its check icon (pending,
 passed, failed), a link that opens the PR on GitHub (`ChatPr` in `web/src/ops/pulls.tsx`). The phone shows the chat's
 PR, else its branch's open PR, as a row under the header with the title, number and checks, which opens the PR pane.
 

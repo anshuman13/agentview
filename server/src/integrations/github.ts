@@ -124,6 +124,7 @@ async function fetchList(cwd: string): Promise<PullRequest[]> {
       deletions: p.deletions,
       mine: mine.some((m: { number: number }) => m.number === p.number),
       reviewRequested: requested.some((m: { number: number }) => m.number === p.number),
+      repo: repoKey(cwd),
     });
   }
   const prs = [...byNumber.values()].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));

@@ -470,6 +470,8 @@ export type LiveChat = {
   cost?: number;
   spend?: { today: Record<string, number>; week: Record<string, number> };
   pr?: number;
+  // The repository of the chat's PR: the server's repoKey of its folder, shared by the repo's linked worktrees.
+  prRepo?: string;
   prChecks?: CheckState;
   todos?: { done: number; total: number };
   run?: {
@@ -666,6 +668,8 @@ export type PullRequest = {
   deletions: number;
   mine: boolean;
   reviewRequested: boolean;
+  // The repository the PR list was read in (repoKey), to match it with a chat's prRepo.
+  repo?: string;
   autoMerge?: { note: string; error?: string };
   // The chats linked to this PR move to the bin when it merges or closes.
   archiveChat?: boolean;

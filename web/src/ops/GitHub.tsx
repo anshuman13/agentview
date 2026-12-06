@@ -5,14 +5,14 @@ import { IconButton, EmptyState, ListRow, RowList, SectionHeader } from '../ui';
 import { CheckIcon, StateChip, load, setViewOpen, useList } from './pulls';
 import type { PullRequest } from '../../../shared/protocol';
 import { ago } from '../ui/util';
-import { setupFor } from './githubLogic';
+import { prChat, setupFor } from './githubLogic';
 import { PullDetail } from './PullDetail';
 import '../styles/features/wiki.css';
 import '../styles/features/meetings.css';
 import '../styles/features/github.css';
 
 function PrRow({ pr, onOpen }: { pr: PullRequest; onOpen: () => void }) {
-  const chat = useStore((s) => s.live.find((c) => c.pr === pr.number));
+  const chat = useStore((s) => prChat(s.live, pr));
   return (
     <ListRow
       size="nav"

@@ -51,6 +51,8 @@ describe('listPrs', () => {
     const cwd = `/repo-${Math.random()}`;
     const first = await listPrs(cwd);
     expect(first.map((p) => p.number)).toEqual([1, 2]);
+    // Each PR names its repository, so the web matches it only with a chat in the same repo.
+    expect(first.map((p) => p.repo)).toEqual([repoKey(cwd), repoKey(cwd)]);
     expect(listCalls()).toBe(3);
     await listPrs(cwd);
     expect(listCalls()).toBe(3);
