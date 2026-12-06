@@ -79,6 +79,7 @@ import no.pradhan.agentview.nativeapp.codex.staleAsks
 import no.pradhan.agentview.nativeapp.codex.stripWhen
 import no.pradhan.agentview.nativeapp.codex.taskChatPrompt
 import no.pradhan.agentview.nativeapp.codex.tasks.LINK_LIMIT
+import no.pradhan.agentview.nativeapp.codex.tasks.Suggestion
 import no.pradhan.agentview.nativeapp.codex.tasks.cadenceLine
 import no.pradhan.agentview.nativeapp.codex.tasks.firstLine
 import no.pradhan.agentview.nativeapp.codex.tasks.historyOf
@@ -91,6 +92,7 @@ import no.pradhan.agentview.nativeapp.codex.tasks.parseLog
 import no.pradhan.agentview.nativeapp.codex.tasks.parseRepeat
 import no.pradhan.agentview.nativeapp.codex.tasks.removeSession
 import no.pradhan.agentview.nativeapp.codex.tasks.sourceLink
+import no.pradhan.agentview.nativeapp.codex.tasks.suggestions
 import no.pradhan.agentview.nativeapp.codex.tasks.takeTags
 import no.pradhan.agentview.nativeapp.codex.tidyInput
 import no.pradhan.agentview.nativeapp.codex.toggleCheck
@@ -105,6 +107,7 @@ import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.Chip
 import no.pradhan.agentview.nativeapp.ui.ChipTone
+import no.pradhan.agentview.nativeapp.ui.ConfirmDialog
 import no.pradhan.agentview.nativeapp.ui.FieldLabel
 import no.pradhan.agentview.nativeapp.ui.Group
 import no.pradhan.agentview.nativeapp.ui.Hairline
@@ -148,6 +151,7 @@ fun EditorSheet(
     onAsk: (Row) -> Unit,
     onChat: ((String?) -> String) -> Unit,
     onOpenChat: (String) -> Unit,
+    onSend: ((String) -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
     var title by remember(row.key) { mutableStateOf(row.title ?: "") }
@@ -176,6 +180,7 @@ fun EditorSheet(
             Modifier.imePadding().padding(vertical = Tokens.sp4),
             verticalArrangement = Arrangement.spacedBy(Tokens.sp6)
         ) {
+            Suggestions(row, onSend)
             FieldLabel("Title")
             TextField(title, { title = it }, placeholder = "Title", style = Type.title)
             closedMeta(
@@ -404,6 +409,25 @@ private fun TidyButton(
 
 // The http(s) links in the notes as typed (web Links in TaskDraft.tsx): the page title, else the domain; a tap opens
 // the browser.
+// A thread task's Suggestions on top of the task page, one line each; a tap shows the exact reply with Send, which
+// posts it in the thread through the hub (read-only: no tap).
+@Composable
+private fun Suggestions(row: Row, onSend: ((String) -> Unit)?) {
+    val list = remember(row.str("solutions"), row.draft) { suggestions(row.str("solutions"), row.draft) }
+    var picked by remember(row.key) { mutableStateOf<Suggestion?>(null) }
+    if (row.status != "open" || list.isEmpty()) return
+    Column {
+        FieldLabel("Suggestions")
+        list.forEach { s -> ListRow(s.label, lines = 1, onClick = onSend?.let { { picked = s } }) }
+    }
+    picked?.let { s ->
+        ConfirmDialog("Send this reply?", s.draft, "Send", {
+            picked = null
+            onSend?.invoke(s.draft)
+        }, danger = false) { picked = null }
+    }
+}
+
 @Composable
 private fun NoteLinks(hub: Hub, text: String) {
     val urls = remember(text) { linksIn(text, Int.MAX_VALUE) }

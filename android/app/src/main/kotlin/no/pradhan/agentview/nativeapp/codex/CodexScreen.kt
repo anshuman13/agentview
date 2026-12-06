@@ -653,7 +653,9 @@ private fun CodexSheetsHost(
                     nav.editKey = null
                 }
             }
-        }) { nav.editKey = null }
+        }, onSend = if (hub.readOnly) null else { text -> ops.replies.send(row, text, text != row.draft) }) {
+            nav.editKey = null
+        }
     }
     chatText?.let { text ->
         val live by hub.store.state.select { it.live }

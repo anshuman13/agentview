@@ -1,7 +1,12 @@
 package no.pradhan.agentview.nativeapp.codex.tasks
 
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonArray
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.isSaid
+import no.pradhan.agentview.nativeapp.net.protocolJson
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 class SourceLink(val icon: String, val label: String)
@@ -50,4 +55,24 @@ fun linkPath(url: String): String {
     val query = u.encodedQuery?.ifEmpty { null }?.let { "?$it" } ?: ""
     val path = if (u.encodedPath == "/") "" else u.encodedPath + query
     return if (path.length > PATH_MAX) "${path.take(PATH_MAX)}..." else path
+}
+
+// One way to handle a task the hub added from a thread: a one-line label and the exact reply it sends.
+class Suggestion(val label: String, val draft: String)
+
+private const val SUGGESTIONS_SHOWN = 3
+
+// The task page's Suggestions from the `solutions` JSON list of {label, draft}; rows without a draft are skipped,
+// at most 3; without any, the single `draft` as "Reply".
+fun suggestions(solutions: String?, draft: String?): List<Suggestion> {
+    val parsed = runCatching {
+        protocolJson.parseToJsonElement(solutions ?: "[]").jsonArray.mapNotNull { e ->
+            val o = e as? JsonObject ?: return@mapNotNull null
+            val text = (o["draft"] as? JsonPrimitive)?.contentOrNull?.trim().orEmpty()
+            val label = (o["label"] as? JsonPrimitive)?.contentOrNull?.trim().orEmpty()
+            if (text.isEmpty()) null else Suggestion(label.ifEmpty { text }, text)
+        }
+    }.getOrDefault(emptyList()).take(SUGGESTIONS_SHOWN)
+    if (parsed.isNotEmpty()) return parsed
+    return draft?.trim()?.takeIf { it.isNotEmpty() }?.let { listOf(Suggestion("Reply", it)) } ?: emptyList()
 }
