@@ -88,7 +88,7 @@ one commit with a test, or gets an open reason here.
 
 - Wrong result: SR-02 fixed 658b18975, SR-10 fixed c71e1fafe, HUB-03 fixed 132843cbe, DESK-01 fixed 88e4a9e5d,
   DESK-03 fixed cdfe99734, DESK-06 fixed 6240d6e79 (with DESK-05), SEC-03 fixed b4bbf8f16, TEST-03 fixed 6b00c05ed,
-  DESK-18 fixed in the close-out (`app/menubar/check.sh` is its harness); DESK-12, DESK-14, DESK-16, DESK-17 and DS-07
+  DESK-18 fixed f39c23a97 (`app/menubar/check.sh` is its harness); DESK-12, DESK-14, DESK-16, DESK-17 and DS-07
   stay open. DESK-12, DESK-14 and DESK-17 are spec-sized (reliability spec), DESK-16 stays open until a signing account is chosen, DS-07 goes to the hub sync
   spec.
 - Slow: PROV-07 fixed f579d8d94 (a year of samples 442 MB to 20 MB), DESK-15 fixed b7e114054 (logs capped at 20 MB
@@ -98,22 +98,22 @@ one commit with a test, or gets an open reason here.
   fee640b73, DESK-07 (cosmetic) fixed 8d74aa8a6, DESK-02 fixed in part by cdfe99734 (the build is its own process
   group; the Swift watchdog half stays open with DESK-18). DESK-09, DESK-11, DESK-13 and DESK-19 stay open as
   cosmetic.
-- Cosmetic: TEST-05 fixed (the session tests no longer print 44 `loadUsage failed` lines per check).
-- TEST-06 (new, wrong result) fixed: the hooks tests no longer start the real Claude CLI; a guard fails any test that
+- Cosmetic: TEST-05 fixed a3142f93f (the session tests no longer print 44 `loadUsage failed` lines per check).
+- TEST-06 (new, wrong result) fixed d2ec7fac5: the hooks tests no longer start the real Claude CLI; a guard fails any test that
   does.
-- DEP-03 (cosmetic) fixed: six dead exports outside frozen paths deleted; the two finance ones are frozen.
-- HUB-07 (new, wrong result) fixed: the server's hub mirror starts over instead of looping when a restored hub
+- DEP-03 (cosmetic) fixed 501e42b4e: six dead exports outside frozen paths deleted; the two finance ones are frozen.
+- HUB-07 (new, wrong result) fixed 3d6319edf: the server's hub mirror starts over instead of looping when a restored hub
   answers below its version.
-- HUB-08 (new, wrong result) fixed: the server reads `hubUrl` per call and no longer picks localhost because an old
+- HUB-08 (new, wrong result) fixed 3c627cddc: the server reads `hubUrl` per call and no longer picks localhost because an old
   hub database is left; the hub Mac is told by its installed launch agent.
 - Helper drafts folded in (task 27): AND-12 (new, data loss) fixed e664878ee, the offline chat copy is written via a
   temp file and rename. AND-07 and AND-13 (slow) stay open; AND-08, AND-09, AND-10 (frozen) and AND-11 (a
   product choice) are in the Android spec.
-- HUB-09 (slow) fixed: a locked hub database answers 503, which the clients retry quietly, instead of 500.
-- HUB-10 (new, wrong result) fixed: the server's own hub calls (task tools, build-to-card link, Find in calendar)
+- HUB-09 (slow) fixed eacefe159: a locked hub database answers 503, which the clients retry quietly, instead of 500.
+- HUB-10 (new, wrong result) fixed 000c440f8: the server's own hub calls (task tools, build-to-card link, Find in calendar)
   retry a 503 three times with a short backoff instead of failing.
-- HUB-11 (new, data loss) fixed: a merged PR's shipped note retries a 503 like the other hub calls instead of
+- HUB-11 (new, data loss) fixed d1b529322: a merged PR's shipped note retries a 503 like the other hub calls instead of
   being lost.
-- DEP-07 (cosmetic) fixed: the three `audit-*` helper worktrees removed (54 MB); the live `agent-*` one stays.
+- DEP-07 (cosmetic) fixed 7974e6bdb: the three `audit-*` helper worktrees removed (54 MB); the live `agent-*` one stays.
 - Frozen, in the specs only: PERF-01, PERF-02, HUB-05, AND-04, parts of AND-06 and TEST-04.
 - Suspicions not fixed in this run: AND-08, AND-10, AND-13, SR-05, SR-06, SR-07, SR-08, DESK-04, DESK-10, PROV-06, PROV-09, TEST-04, DEP-05.
