@@ -73,6 +73,8 @@ live Mac.
   `ps -o pid,pgid,command -p <pid>` and compare it with the API server's, then choose "Restart server" in the menu bar.
 - Fix: spawn the build `detached: true` like the host, and make the watchdog skip its probe while a build is running
   (or raise its 10 s timeout well above what a loaded Mac needs).
+- Fixed in part: cdfe99734 spawns the build `detached: true` (with DESK-03), so a menu bar restart no longer reaches
+  it. The watchdog half is Swift with no test harness and stays open.
 
 ### DESK-03: a desktop app build that hangs leaves the status bar on "Building desktop app" with no way out
 
@@ -164,6 +166,8 @@ live Mac.
 - Fix: have `build()` record the sha it installed in a second file, and let `state()` answer a new `'installed'` while
   that file differs from the running window's `__APP_SHA__`, so the status bar keeps saying "Reopen to finish the
   update" until it is reopened.
+- Fixed: 8d74aa8a6. `GET /api/update` also answers `built` (the commit in `app-built.sha`), and the status bar reads
+  "Reopen to finish the update" while the window's `__APP_SHA__` differs from it.
 
 ### DESK-08: the app bundle is replaced underneath the running window
 
@@ -390,6 +394,18 @@ live Mac.
 - Reproduce: `touch app/www/fonts/gone.woff2` and run `bun run --cwd app build:ui`; the file is still there.
 - Fix: clear the whole folder except the tracked `icon.png` before copying, or copy into a fresh `www` and swap, which
   DESK-05's separate output folder makes easy.
+
+### DESK-20: a pull that changes only `scripts/serve.sh` does not restart the server
+
+- Status: `confirmed`, code read end to end. Found in the deeper pass (task 17).
+- Harm: `wrong result`. `needsRestart` matched `serve.sh` only at the repo root, which is a two-line shim; the real
+  start script is `scripts/serve.sh`, the one the menu bar app reruns after the server exits. A pull on another Mac
+  that changes only that script (how it installs, builds or swaps `web/dist`) left the server running on the old
+  start path until some later pull touched `server/`, `web/` or `shared/`.
+- Frozen: no.
+- Where: `server/src/integrations/selfUpdate.ts:33`, against `app/menubar/AgentViewBar.swift:166`.
+- Reproduce: `needsRestart(['scripts/serve.sh'])` answered `false`.
+- Fix: match `(scripts/)?serve.sh`. Fixed: fee640b73, with a test that failed first.
 
 ## Checked and found sound
 

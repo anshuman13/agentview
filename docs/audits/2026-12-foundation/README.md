@@ -92,5 +92,9 @@ one commit with a test, or gets an open reason here.
 - Slow: PROV-07 fixed f579d8d94 (a year of samples 442 MB to 20 MB), DESK-15 fixed b7e114054 (logs capped at 20 MB
   plus one old copy). PERF-03 stays open (performance spec): the fix splits the frozen `codeHighlight.tsx`. PERF-05
   and DEP-04 stay open with no fix worth a commit (see each finding); PERF-04 is a suspicion about the cause.
+- Deeper pass (task 17, desktop: the area with the most confirmed findings): DESK-20 (new, wrong result) fixed
+  fee640b73, DESK-07 (cosmetic) fixed 8d74aa8a6, DESK-02 fixed in part by cdfe99734 (the build is its own process
+  group; the Swift watchdog half stays open with DESK-18). DESK-09, DESK-11, DESK-13 and DESK-19 stay open as
+  cosmetic.
 - Frozen, in the specs only: PERF-01, PERF-02, HUB-05, AND-04, parts of AND-06 and TEST-04.
 - Suspicions not fixed in this run: SR-05, SR-06, SR-07, SR-08, DESK-04, DESK-10, PROV-06, PROV-09, TEST-04, DEP-05.
