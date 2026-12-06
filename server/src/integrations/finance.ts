@@ -17,9 +17,9 @@ import {
   type RowKind,
 } from '../../../shared/finance/finance.js';
 
-const DIR = path.join(os.homedir(), '.agentview', 'finance');
-const UPLOADS = path.join(DIR, 'uploads');
-const store = jsonFile<FinanceData>(path.join(DIR, 'finance.json'), emptyFinance());
+// Read per call, not at import, so a test that stubs HOME after another file loaded this one still gets its own dir.
+export const financeDir = () => path.join(os.homedir(), '.agentview', 'finance');
+const store = jsonFile<FinanceData>(() => path.join(financeDir(), 'finance.json'), emptyFinance());
 const MAX_FILE = 20_000_000;
 const TOO_BIG = 'Statements over 20 MB cannot be added';
 
@@ -57,8 +57,9 @@ export async function importStatement(bytes: Buffer, name: string, now = Date.no
   const file = `${ymd(now)}-${safeName(name)}`;
   const imp = parseActivityStatement(bytes.toString('utf8'), file);
   if (!imp) throw new BadRequest(NOT_STATEMENT);
-  await mkdir(UPLOADS, { recursive: true });
-  await writeFile(path.join(UPLOADS, file), bytes);
+  const uploads = path.join(financeDir(), 'uploads');
+  await mkdir(uploads, { recursive: true });
+  await writeFile(path.join(uploads, file), bytes);
   return saveImports([imp], now);
 }
 

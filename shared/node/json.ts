@@ -84,7 +84,9 @@ async function withFileLock<R>(file: string, f: () => Promise<R>): Promise<R> {
   }
 }
 
-export function jsonFile<T>(file: string, fallback: T) {
+// `path` may be a function, read on each call, for a file under a dir that can change (tests stub HOME).
+export function jsonFile<T>(path: string | (() => string), fallback: T) {
+  const at = typeof path === 'string' ? () => path : path;
   let lock: Promise<unknown> = Promise.resolve();
   const serial = <R>(f: () => Promise<R>): Promise<R> => {
     const run = lock.then(f, f);
@@ -92,12 +94,16 @@ export function jsonFile<T>(file: string, fallback: T) {
     return run;
   };
   // `serial` orders writes in this process; the lock file orders them across processes (API server, agent host).
-  const locked = <R>(f: () => Promise<R>) => serial(() => withFileLock(file, f));
+  const locked = <R>(f: (file: string) => Promise<R>) =>
+    serial(() => {
+      const file = at();
+      return withFileLock(file, () => f(file));
+    });
   return {
-    read: () => serial(() => readJson<T>(file, fallback)),
-    clear: () => locked(() => rm(file, { force: true })),
+    read: () => serial(() => readJson<T>(at(), fallback)),
+    clear: () => locked((file) => rm(file, { force: true })),
     update: (fn: (cur: T) => T | Promise<T>) =>
-      locked(async () => {
+      locked(async (file) => {
         const cur = await readForUpdate(file, fallback);
         const next = await fn(cur);
         if (next !== cur) await writeJson(file, next, { pretty: true });

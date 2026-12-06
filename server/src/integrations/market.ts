@@ -1,11 +1,10 @@
-import os from 'node:os';
 import path from 'node:path';
 import { rm } from 'node:fs/promises';
 import { jsonFile, readJson, writeJson } from '../../../shared/node/json.js';
 import { BadRequest, NotFound } from '../../../shared/node/http.js';
 import type { Holding } from '../../../shared/finance/finance.js';
 import { ymd } from '../../../shared/util.js';
-import { financeRemote, readMini } from './finance.js';
+import { financeDir, financeRemote, readMini } from './finance.js';
 import {
   emptyMarket,
   mergeBars,
@@ -18,14 +17,12 @@ import {
   type WatchEntry,
 } from '../../../shared/finance/market.js';
 
-const DIR = path.join(os.homedir(), '.agentview', 'finance');
-const HISTORY = path.join(DIR, 'history');
-const store = jsonFile<MarketData | null>(path.join(DIR, 'market.json'), null);
+const store = jsonFile<MarketData | null>(() => path.join(financeDir(), 'market.json'), null);
 
 export const HELD = 'Held in your portfolio';
 
 const historyFile = (symbol: string) =>
-  path.join(HISTORY, `${symbol.replace(/[^\w.-]/g, '_').replace(/^\./, '_')}.json`);
+  path.join(financeDir(), 'history', `${symbol.replace(/[^\w.-]/g, '_').replace(/^\./, '_')}.json`);
 
 const entry = (symbol: string, day: string, e: Partial<WatchEntry> = {}): WatchEntry => ({
   symbol,
