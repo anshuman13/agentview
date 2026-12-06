@@ -1,6 +1,7 @@
 import type { ComponentPropsWithRef, KeyboardEvent, ReactNode } from 'react';
 import { Icon } from './Icon';
 import { SegmentedControl, type SegmentOption } from './SegmentedControl';
+import { Token } from './Token';
 import { cx } from './util';
 
 export type Filter = { key: string; label: string };
@@ -102,18 +103,7 @@ export function TokenField({
     <label className={cx('tf', className)}>
       {icon && <Icon name={icon} small />}
       {tokens.map((t) => (
-        <span key={t.key} className="tf-token">
-          {t.label}
-          <button
-            type="button"
-            tabIndex={-1}
-            aria-label={`Remove ${t.label}`}
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => onRemove(t.key)}
-          >
-            <Icon name="close" small />
-          </button>
-        </span>
+        <Token key={t.key} label={t.label} onRemove={() => onRemove(t.key)} keepFocus />
       ))}
       <input {...input} className="tf-input" onKeyDown={key} />
       {end}

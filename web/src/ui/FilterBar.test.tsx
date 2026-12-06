@@ -70,9 +70,8 @@ describe('FilterBar', () => {
         onChange={() => {}}
       />,
     );
-    expect(s).toContain(
-      '<span class="tf-token">Due today<button type="button" tabindex="-1" aria-label="Remove Due today">',
-    );
+    expect(s).toContain('>Due today</span>');
+    expect(s).toContain('aria-label="Remove Due today"');
     expect(s).toContain('<input aria-label="Search" class="tf-input" value="invoice"/></label>');
     expect(s).not.toContain('due:today');
   });

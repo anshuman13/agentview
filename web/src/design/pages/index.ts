@@ -35,6 +35,7 @@ import Toolbar from './toolbar';
 import FormRow from './formrow';
 import SegmentedControl from './forms/segmentedcontrol';
 import FilterBar from './forms/filterbar';
+import Token from './forms/token';
 
 // The live demo of each component page, by slug (docs.ts holds the rest of the page).
 export const DEMOS: Record<string, ComponentType> = {
@@ -74,4 +75,5 @@ export const DEMOS: Record<string, ComponentType> = {
   formrow: FormRow,
   segmentedcontrol: SegmentedControl,
   filterbar: FilterBar,
+  token: Token,
 };

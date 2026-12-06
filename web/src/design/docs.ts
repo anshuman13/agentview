@@ -9,6 +9,7 @@ import type {
   ListRowProps,
   SectionHeaderProps,
   PaneProps,
+  TokenProps,
   PageHeaderProps,
   ToolbarProps,
   FormRowProps,
@@ -885,6 +886,27 @@ export const COMPONENTS: ComponentDoc[] = [
     variants: ['type and chips', 'search with tokens', 'chips only'],
     do: 'One row: type first, then the chips; the search field shows "Due today" as a token',
     dont: 'Two rows of identical chips, or raw due:today is:open in the search text',
+  },
+  {
+    name: 'Token',
+    slug: 'token',
+    exports: ['Token'],
+    summary:
+      'A 22px removable item: a 16px icon, a label cut at the end with the full text in a Tooltip, and a 20px close button. Composer attachments and TokenField filters use it.',
+    props: [
+      p('label', 'string', 'Shown text, cut at 240px'),
+      p('icon', 'string', 'Leading 16px codicon'),
+      p('title', 'string', 'Full text for the Tooltip when it differs from the label'),
+      p('onRemove', '() => void', 'Shows the close button'),
+      p('removeLabel', 'string', 'Accessible name of the close button', "'Remove <label>'"),
+      p('keepFocus', 'boolean', 'The close button never takes focus (tokens inside a field)'),
+      p('code', 'boolean', 'Label in the code font'),
+      p('className', 'string', 'Extra class on the token'),
+    ],
+    keys: keysOf<TokenProps>()('label', 'icon', 'title', 'onRemove', 'removeLabel', 'keepFocus', 'code', 'className'),
+    variants: ['attachments', 'long name'],
+    do: 'One Token per attachment or filter, the path in its Tooltip',
+    dont: 'A feature chip with its own height, padding or close button',
   },
 ];
 

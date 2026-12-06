@@ -272,9 +272,15 @@ Settings choices, Codex's Show switch, the search scope and the palette types us
 `<FilterBar type filters on onToggle>` (`.fb`, `ui/FilterBar.tsx`) is the one filter row wherever filters appear: the
 type as a SegmentedControl, then toggle chips (22px, 1px border) that fill with `--list-focus-selected` and show a
 check when on; the chips scroll sideways behind a fade. `<FilterChip on>` is one such chip standing alone.
-`<TokenField tokens onRemove>` (`.tf`) is the 26px search field beside it: active filters show as removable tokens
+`<TokenField tokens onRemove>` (`.tf`) is the 26px search field beside it: active filters show as removable Tokens
 before the typed text, never as `due:today is:open`; Backspace at the start removes the last one. `splitFilters` and
 `joinFilters` turn a query into tokens and text and back. Home, Search and Tasks use it.
+
+### Token
+`<Token label icon title onRemove>` (`.tok`, `ui/Token.tsx`): a 22px removable item with `--r-control`, a 16px
+leading icon, 4px gaps, a label cut at the end with the full text in a Tooltip, and a 16px close icon in a 20px
+IconButton; 4px left and 2px right padding. Composer attachments and TokenField filters use it; `keepFocus` keeps the
+close button out of the tab order inside a field.
 
 ### Field
 The look of native inputs, textareas and selects outside the components: `--field` fill, no border at rest,

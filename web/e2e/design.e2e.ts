@@ -157,7 +157,7 @@ test('Home search shows filters as tokens, one filter row and rows in the list',
   await screens['home-search'](page);
   const field = page.getByRole('searchbox', { name: 'Search everything' });
   await expect(field).toHaveValue('ship');
-  await expect(page.locator('.hs-field .tf-token')).toHaveText('Due today');
+  await expect(page.locator('.hs-field .tok')).toHaveText('Due today');
   const layer = page.locator('.hs-layer');
   await expect(layer.locator('.task-chips')).toHaveCount(1);
   await expect(layer.getByRole('radiogroup', { name: 'Search scope' })).toBeVisible();
@@ -167,7 +167,7 @@ test('Home search shows filters as tokens, one filter row and rows in the list',
   expect(Math.abs(head.x - chips.x)).toBeLessThanOrEqual(1);
   await field.evaluate((n: HTMLInputElement) => n.setSelectionRange(0, 0));
   await field.press('Backspace');
-  await expect(page.locator('.hs-field .tf-token')).toHaveCount(0);
+  await expect(page.locator('.hs-field .tok')).toHaveCount(0);
   await expect(field).toHaveValue('ship');
 });
 

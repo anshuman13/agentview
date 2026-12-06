@@ -73,7 +73,7 @@
   flex-basis: calc(20 * var(--space-16));
 }
 @container (max-width: 72px) {
-  .hs-field > .tf-token {
+  .hs-field > .tok {
     display: none;
   }
   .hs-field.tf > .tf-input {
