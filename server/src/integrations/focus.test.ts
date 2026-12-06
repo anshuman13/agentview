@@ -8,6 +8,7 @@ const notify = {
   ntfyTopic: vi.fn(async () => 'topic'),
 };
 vi.mock('./notify.js', () => notify);
+vi.mock('../../../shared/node/ntfy.js', () => notify);
 const { cancelFocus, scheduleFocus } = await import('./focus.js');
 
 const MIN = 60_000;

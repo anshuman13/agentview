@@ -1,6 +1,6 @@
 import os from 'node:os';
 import { execSync } from '../../../shared/node/exec.js';
-import { canon, netbirdStatus, type NetbirdStatus } from './access.js';
+import { canon, netbirdStatus, type NetbirdStatus } from '../../../shared/node/access.js';
 
 export type Mac = { name: string; url: string; running: number; self: boolean };
 

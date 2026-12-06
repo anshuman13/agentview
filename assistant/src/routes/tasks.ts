@@ -3,7 +3,7 @@ import { once } from '../core/once.js';
 import { finishTask, snoozeTask } from '../jobs/remind.js';
 import { parseTask } from '../meetings/parse.js';
 import { HUB_URL, summarizeSlack } from '../slack/slack.js';
-import { pushNtfy } from '../../../server/src/integrations/notify.js';
+import { pushNtfy } from '../../../shared/node/ntfy.js';
 import { learnPeople } from '../slack/people.js';
 import { mineFaq } from '../slack/faq.js';
 import { learnCorrections } from '../slack/corrections.js';

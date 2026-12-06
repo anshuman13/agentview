@@ -2,7 +2,7 @@ import type { Database } from 'bun:sqlite';
 import { PROFILE } from './slackSave.js';
 import { modeOf, type AutopilotConfig } from './autopilot.js';
 import { applyChanges } from '../core/sync.js';
-import { pushNtfy } from '../../../server/src/integrations/notify.js';
+import { pushNtfy } from '../../../shared/node/ntfy.js';
 import { ymd } from '../../../shared/util.js';
 
 const DIGEST_HOUR = 17;

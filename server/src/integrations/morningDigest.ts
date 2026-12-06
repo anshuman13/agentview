@@ -1,6 +1,7 @@
 import { dollars } from '../../../shared/finance/prices.js';
 import type { ChatRun } from '../../../shared/protocol.js';
-import { APP, pushNtfy } from './notify.js';
+import { APP } from './notify.js';
+import { pushNtfy } from '../../../shared/node/ntfy.js';
 
 const HOUR = 8;
 const SINCE_HOUR = 20;

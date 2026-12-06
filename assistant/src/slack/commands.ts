@@ -2,7 +2,7 @@ import type { Database } from 'bun:sqlite';
 import { createHash } from 'node:crypto';
 import { tool } from '@anthropic-ai/claude-agent-sdk';
 import { z } from 'zod';
-import { pushNtfy } from '../../../server/src/integrations/notify.js';
+import { pushNtfy } from '../../../shared/node/ntfy.js';
 import { ANSWERED, CHANGED, postReply } from './post.js';
 import { deleteMeta, getMeta, setMeta } from '../core/db.js';
 import { PROFILE, webUrl } from './slackSave.js';

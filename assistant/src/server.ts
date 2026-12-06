@@ -1,5 +1,5 @@
 import { pathToFileURL } from 'node:url';
-import { APP_ORIGINS, allowedHostHeader, allowedPeer, peerName } from '../../server/src/http/access.js';
+import { APP_ORIGINS, allowedHostHeader, allowedPeer, peerName } from '../../shared/node/access.js';
 import { suggestOpenAsks } from './slack/slackSave.js';
 import { openDb } from './core/db.js';
 import { trackSpend } from './core/claude.js';

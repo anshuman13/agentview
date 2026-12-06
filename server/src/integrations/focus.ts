@@ -1,4 +1,5 @@
-import { APP, ntfyTopic, pushNtfy } from './notify.js';
+import { APP } from './notify.js';
+import { ntfyTopic, pushNtfy } from '../../../shared/node/ntfy.js';
 
 const MAX_MS = 25 * 60_000;
 const SKEW_MS = 30_000;

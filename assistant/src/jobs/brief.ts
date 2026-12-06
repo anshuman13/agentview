@@ -1,5 +1,5 @@
 import type { Database } from 'bun:sqlite';
-import { pushNtfy } from '../../../server/src/integrations/notify.js';
+import { pushNtfy } from '../../../shared/node/ntfy.js';
 import { atRisk, minutesText, workGaps, type Span } from '../../../shared/build/plan.js';
 import { blockId, clock, isBlock, shownTitle, ymd } from '../../../shared/util.js';
 import { isLate, waitingOn } from '../../../shared/chat/waiting.js';

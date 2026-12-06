@@ -4,7 +4,7 @@ import { getMeta, setMeta } from './db.js';
 import { loop, once } from './once.js';
 import { MIN, hm, inWeekHours, workSlotDue } from './time.js';
 import { pausedScans } from './claude.js';
-import { pushNtfy } from '../../../server/src/integrations/notify.js';
+import { pushNtfy } from '../../../shared/node/ntfy.js';
 
 export type Counts = Record<string, number>;
 export type Scanner = {

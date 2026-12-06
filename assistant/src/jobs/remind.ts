@@ -1,6 +1,6 @@
 import type { Database } from 'bun:sqlite';
 import { isBlock, shownTitle } from '../../../shared/util.js';
-import { pushNtfy } from '../../../server/src/integrations/notify.js';
+import { pushNtfy } from '../../../shared/node/ntfy.js';
 import { deleteMeta, getMeta, pruneMeta, setMeta, textList, type Profile } from '../core/db.js';
 import { rollOver } from './rollover.js';
 import { flushHeld } from '../slack/hold.js';

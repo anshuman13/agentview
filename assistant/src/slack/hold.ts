@@ -1,6 +1,6 @@
 import type { Database } from 'bun:sqlite';
 import { isBlock } from '../../../shared/util.js';
-import { pushNtfy } from '../../../server/src/integrations/notify.js';
+import { pushNtfy } from '../../../shared/node/ntfy.js';
 
 const KEY = 'held:pushes';
 const ALL_DAY = 20 * 3600_000;

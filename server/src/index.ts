@@ -7,7 +7,8 @@ import { attachTerminal, closeTerminals } from './workspace/terminal.js';
 import { connect as connectChrome, openChrome, ownProfile } from './chrome/chrome.js';
 import { hubShipped } from './integrations/assistant.js';
 import { errText } from '../../shared/util.js';
-import { ntfyTopic, post } from './integrations/notify.js';
+import { post } from './integrations/notify.js';
+import { ntfyTopic } from '../../shared/node/ntfy.js';
 import { ASK_FOLDER } from './workspace/files.js';
 import { createAutoMerge } from './integrations/automerge.js';
 import { forgetPrs, gh, onPrsChanged, repoKey, useArchiveOnClose, useAutoMerge } from './integrations/github.js';
@@ -27,7 +28,7 @@ import { alarmPhone, createClients, type Client, type Live } from './http/client
 import { serveWeb } from './http/web.js';
 import { createRoutes, writers } from './http/routes.js';
 import { OPEN, Peer, type SocketData } from './peer.js';
-import { allowedPeer, allowedRequest, appOrigin, requester } from './http/access.js';
+import { allowedPeer, allowedRequest, appOrigin, requester } from '../../shared/node/access.js';
 import { Host } from './host/client.js';
 import { migrateSettings } from './migrateSettings.js';
 import { applyAccountLabels, expandHome, profileOf } from './settings.js';

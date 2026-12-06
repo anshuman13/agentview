@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { exec, execSync } from '../../../shared/node/exec.js';
+import { exec, execSync } from './exec.js';
 
 const NETBIRD = ['/opt/homebrew/bin/netbird', '/usr/local/bin/netbird'].find((p) => existsSync(p)) ?? 'netbird';
 const TTL = 15_000;

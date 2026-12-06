@@ -11,7 +11,7 @@ import { NEEDS_ME, PROFILE, needsMe, threadKey, webUrl } from './slackSave.js';
 import { liveClaims } from './draft.js';
 import { applyChanges } from '../core/sync.js';
 import { autoClose, closableRow, type Closable } from '../core/autoClose.js';
-import { pushNtfy } from '../../../server/src/integrations/notify.js';
+import { pushNtfy } from '../../../shared/node/ntfy.js';
 import { ymd } from '../../../shared/util.js';
 import { DAY, HOUR } from '../core/time.js';
 

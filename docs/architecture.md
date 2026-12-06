@@ -200,7 +200,7 @@ them uses one mechanism, the first that fits; clients never branch on the provid
 
 ## Access
 
-Only this Mac and NetBird peers may connect, and requests from other origins are refused (`server/src/http/access.ts`).
+Only this Mac and NetBird peers may connect, and requests from other origins are refused (`shared/node/access.ts`).
 
 ## Setup for a new user
 

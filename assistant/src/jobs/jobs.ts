@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { createSdkMcpServer, tool } from '@anthropic-ai/claude-agent-sdk';
 import { z } from 'zod';
-import { pushNtfy } from '../../../server/src/integrations/notify.js';
+import { pushNtfy } from '../../../shared/node/ntfy.js';
 import { errText } from '../../../shared/util.js';
 import { jobAccount, jobScan, pickedAccount } from '../../../shared/tasks/jobRuns.js';
 import { ask, scanPaused } from '../core/claude.js';
