@@ -4,8 +4,7 @@ import { joinMinutes, meetingBadge } from '../data/meetings/meetings';
 import { atTime } from '../data/tasks/engine';
 import { atRisk, minutesText, type Span } from '../data/tasks/plan';
 import type { ItemRow } from '../data/sync';
-import { Badge, Button, ListRow, SectionHeader } from '../../ui';
-import { Icon } from '../../ui/Icon';
+import { Badge, Button, ListRow, Pressable, SectionHeader } from '../../ui';
 import { safeHref, save } from '../../ui/util';
 import { openMeeting, openTask, setView } from '../view';
 import { useActions } from '../useActions';
@@ -53,8 +52,8 @@ function MeetingRow({ m, now }: { m: Meeting; now: number }) {
 }
 
 // Overview Today from todayRows: overdue first (three or more fold into one row opening Tasks, with Move N overdue to today in
-// the header), then the rest of today in time order; 5 rows, then "N more in Tasks", "N without a date" and "N from recent
-// meetings", all opening Tasks; the last opens the Unassigned section.
+// the header), then the rest of today in time order; 5 rows, then a dimmed line of links on the section edge: "N more in
+// Tasks", "N without a date" and "N from recent meetings", all opening Tasks at their section.
 export function TodayList({ meetings, overdue, tasks, pick, risk, now, doneText, unassigned = 0 }: { meetings: Meeting[]; overdue: ItemRow[]; tasks: ItemRow[]; pick: UpNextPick; risk: Map<string, string>; now: number; doneText?: string; unassigned?: number }) {
   const act = useActions();
   const key = (r: { profile: string; id: string }) => `${r.profile}:${r.id}`;
@@ -71,29 +70,32 @@ export function TodayList({ meetings, overdue, tasks, pick, risk, now, doneText,
       {doneText && <span className="badge quiet">{doneText}</span>}
     </>
   );
-  const link = (k: string, title: string, meta?: string, trailing?: React.ReactNode) => {
-    const toTasks = () => {
-      if (k === 'unassigned') save('codex.fold.tasks-unassigned', true);
-      setView({ list: 'tasks', open: null });
-      if (k === 'undated') showSection('tasks-nodate');
-      if (k === 'unassigned') showSection('tasks-unassigned');
-    };
-    return (
-      <ListRow size="nav" key={k} role="button" tabIndex={0} className="ov-task" label={title} description={meta} trailing={trailing ?? <Icon name="chevron-right" small />} onClick={toTasks} onKeyDown={(e) => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toTasks(); } }} />
-    );
+  const toTasks = (k: string) => {
+    if (k === 'unassigned') save('codex.fold.tasks-unassigned', true);
+    setView({ list: 'tasks', open: null });
+    if (k === 'undated') showSection('tasks-nodate');
+    if (k === 'unassigned') showSection('tasks-unassigned');
   };
+  const countText = (x: { kind: 'more' | 'undated' | 'unassigned'; count: number }) =>
+    x.kind === 'more' ? `${x.count} more in Tasks` : x.kind === 'undated' ? `${x.count} without a date` : `${x.count} from recent meetings`;
   const rowOf = (x: TodayEntry) => {
-    if (x.kind === 'fold') return link('overdue', `${x.keys.length} overdue`, 'Open Tasks to go through them', <Badge status="late" label="Overdue" />);
-    if (x.kind === 'unassigned') return link(x.kind, `${x.count} from recent meetings`, 'Take or drop in Tasks');
-    if ('count' in x) return link(x.kind, x.kind === 'more' ? `${x.count} more in Tasks` : `${x.count} without a date`);
+    if (x.kind === 'fold') return <ListRow size="nav" key="overdue" role="button" tabIndex={0} className="ov-task" label={`${x.keys.length} overdue`} description="Open Tasks to go through them" trailing={<Badge status="late" label="Overdue" />} onClick={() => toTasks('overdue')} />;
     if (x.kind === 'meeting') return <MeetingRow key={x.key} m={meetingByKey.get(x.key)!} now={now} />;
+    if ('count' in x) return null;
     const r = byKey.get(x.key)!;
     return <TaskRow key={x.key} row={r} onOpen={() => openTask(r)} today={{ late: x.kind === 'late', risk: risk.get(r.profile + r.id) }} />;
   };
+  const shown = entries.map(rowOf).filter(Boolean);
+  const counts = entries.flatMap((x) => (x.kind === 'more' || x.kind === 'undated' || x.kind === 'unassigned' ? [x] : []));
   return (
     <section className="ov-today">
       <SectionHeader label="Today" meta={header || undefined} />
-      <div className="as-group">{entries.map(rowOf)}</div>
+      {shown.length > 0 && <div className="as-group">{shown}</div>}
+      {counts.length > 0 && (
+        <p className="ov-hint">
+          {counts.map((x, i) => <span key={x.kind}>{i > 0 && ' · '}<Pressable link onClick={() => toTasks(x.kind)}>{countText(x)}</Pressable></span>)}
+        </p>
+      )}
     </section>
   );
 }

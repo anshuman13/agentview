@@ -134,10 +134,15 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.goto('/?view=assistant');
     await page.getByRole('treeitem', { name: 'Overview', exact: true }).first().click();
     const section = page.locator('section', { has: page.getByText('Up next', { exact: true }) }).last();
-    await expect(section.getByRole('button', { name: 'Copy follow-up' })).toBeVisible();
-    await expect(section.getByRole('button', { name: 'Dismiss' })).toBeVisible();
-    await expect(section.getByRole('button', { name: 'Run again' })).toHaveCount(1);
-    await expect(section.locator('[data-more] .lr-label')).toHaveCSS('color', await section.getByRole('button', { name: 'Copy follow-up' }).evaluate((e) => getComputedStyle(e).color));
+    // Row actions show only on hover or focus.
+    await expect(section.locator('.ov-ask-actions:visible')).toHaveCount(0);
+    for (const name of ['Copy follow-up', 'Dismiss']) {
+      const ask = section.locator('.ov-ask', { has: page.locator('button', { hasText: name }) });
+      await ask.hover();
+      await expect(ask.getByRole('button', { name })).toBeVisible();
+    }
+    await expect(section.locator('button', { hasText: 'Run again' })).toHaveCount(1);
+    await expect(section.locator('[data-more] .lr-label')).toHaveCSS('color', await section.locator('button', { hasText: 'Copy follow-up' }).evaluate((e) => getComputedStyle(e).color));
     await section.scrollIntoViewIfNeeded();
     await page.waitForTimeout(500);
     await page.screenshot({ path: info.outputPath(`overview-needs-${scheme}.png`) });
@@ -193,6 +198,7 @@ for (const scheme of ['light', 'dark'] as const) {
     await page.getByRole('treeitem', { name: 'Overview', exact: true }).first().click();
     await expect(page.getByText('Can you share the eval numbers?')).toBeVisible();
     const ask = page.locator('.ov-ask', { hasText: 'Can you share the eval numbers?' });
+    await ask.hover();
     await ask.getByRole('button', { name: 'Send', exact: true }).click();
     await expect(ask.getByRole('button', { name: 'Send', exact: true })).toHaveCount(0);
     const block = page.getByRole('group', { name: 'Confirm reply' });

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createRequire } from 'node:module';
 import * as data from './data';
@@ -39,10 +39,19 @@ const { todayTaskText } = await import('./tasks/taskMeta');
 const { doToday, UpNext } = await import('./overview/UpNext');
 const { setSystemTime, stubGlobal, unstubAllGlobals } = await import('../../../testing');
 
-const now = Date.now();
+// A fixed 14:00: from the real clock, at(10) could land on 09:00 sharp, which is how a date-only due is stored.
+const now = new Date().setHours(14, 0, 0, 0);
+beforeEach(() => setSystemTime(now));
+afterEach(() => setSystemTime());
 const at = (min: number) => now + min * 60000;
 const task = (id: string, title: string, due: number | null) => ({ id, profile: 'work', title, at: due, status: 'open' }) as unknown as ItemRow;
 const meeting = (id: string, title: string, start: number) => ({ id: `cal:${id}`, profile: 'work', title, starts_at: start, ends_at: start + 1800000, room: 'Room 4', people: 'Ada, Bo' }) as unknown as Meeting;
+
+// The link with this text in Today's dimmed line of counts.
+const countLink = (tree: unknown, text: string) => {
+  const line = (tree as ReactElement<{ children: ReactElement<{ children: unknown }>[] }>).props.children[2] as ReactElement<{ children: ReactElement<{ children: [unknown, ReactElement<{ children: string; onClick: () => void }>] }>[] }>;
+  return line.props.children.map((s) => s.props.children[1].props).find((p) => p.children === text)!;
+};
 
 const render = (over: { next?: Meeting; meetingsToday?: Meeting[]; overdue?: ItemRow[]; today?: ItemRow[]; doneToday?: ItemRow[]; later?: ItemRow[]; nextLater?: Meeting; unassigned?: ItemRow[] }, dueToday: ItemRow[] = []) => {
   const s = { next: undefined, meetingsToday: [], overdue: [], today: [], doneToday: [], later: [], nextLater: undefined, unassigned: [], ...over };
@@ -281,9 +290,7 @@ describe('Overview', () => {
     expect(html).toContain('Chore 5');
     expect(html).not.toContain('Chore 6');
     view.calls.length = 0;
-    const tree = TodayList({ meetings: [], overdue: [], tasks: rows, pick: { meeting: null, task: null, lead: null }, risk: new Map(), now }) as ReactElement<{ children: ReactElement<{ children: ReactElement<{ label: string; onClick: () => void }>[] }>[] }>;
-    const more = tree.props.children[1].props.children.find((r) => r.props.label === '4 more in Tasks')!;
-    more.props.onClick();
+    countLink(TodayList({ meetings: [], overdue: [], tasks: rows, pick: { meeting: null, task: null, lead: null }, risk: new Map(), now }), '4 more in Tasks').onClick();
     expect(view.calls).toEqual([{ list: 'tasks', open: null }]);
   });
 
@@ -295,7 +302,6 @@ describe('Overview', () => {
     try {
       const html = render({ unassigned: [act('a1', 'new'), act('a2', 'new'), act('a3', 'old')] });
       expect(html).toContain('2 from recent meetings');
-      expect(html).toContain('Take or drop in Tasks');
       expect(render({ unassigned: [act('a3', 'old')] })).not.toContain('from recent meetings');
     } finally { mocks.meetings = []; }
     const saved: Record<string, string> = {};
@@ -304,8 +310,7 @@ describe('Overview', () => {
     stubGlobal('document', { getElementById: (id: string) => ({ scrollIntoView: () => scrolled.push(id) }) });
     try {
       view.calls.length = 0;
-      const tree = TodayList({ meetings: [], overdue: [], tasks: [], pick: { meeting: null, task: null, lead: null }, risk: new Map(), now, unassigned: 6 }) as ReactElement<{ children: ReactElement<{ children: ReactElement<{ label: string; onClick: () => void }>[] }>[] }>;
-      tree.props.children[1].props.children.find((r) => r.props.label === '6 from recent meetings')!.props.onClick();
+      countLink(TodayList({ meetings: [], overdue: [], tasks: [], pick: { meeting: null, task: null, lead: null }, risk: new Map(), now, unassigned: 6 }), '6 from recent meetings').onClick();
       expect(view.calls).toEqual([{ list: 'tasks', open: null }]);
       expect(saved['codex.fold.tasks-unassigned']).toBe('true');
       expect(scrolled).toEqual(['tasks-unassigned']);

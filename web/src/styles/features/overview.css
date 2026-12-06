@@ -7,11 +7,14 @@
 .ov-page :is(.as-group, .ui-group) { margin: 0 calc(-1 * var(--space-8)); border: 0; border-radius: 0; background: none; overflow: visible; }
 .ov-page :is(.as-group, .ui-group) .ov-ask::after { display: none; }
 .ov-page :is(.as-group, .ui-group) .ov-ask { border-bottom: 0; }
+/* Every Home row keeps the 16px leading slot (a check circle or empty), so labels share one edge 24px in from the header's. */
+.ov-page .lr:not(:has(> .lr-icon))::before { content: ''; flex: none; width: var(--icon); margin-right: var(--space-8); }
+.ov-page :is(.ov-ask-under, .ov-confirm) { padding-left: calc(var(--space-8) + var(--space-24)); }
 .ov-hit::after { content: ''; position: absolute; inset: 0; }
 .ov-hit:focus-visible { outline: none; }
 .ov-hit:focus-visible::after { outline: var(--space-2) solid var(--accent); outline-offset: calc(-1 * var(--space-2)); }
 .ov-more { align-self: flex-start; }
-.ov-hint { margin: var(--space-6) 0 0; padding: 0 var(--list-pad); font-size: var(--text-small); line-height: var(--lh-snug); color: var(--meta-fg); }
+.ov-hint { margin: var(--space-6) 0 0; padding: 0; font-size: var(--text-small); line-height: var(--lh-snug); color: var(--meta-fg); }
 .ov-group { display: flex; flex-direction: column; border-radius: var(--r-dialog); background: var(--surf-panel); overflow: hidden; }
 .ov-group:empty { display: none; }
 .ov-group > section + section { border-top: 1px solid var(--border); }
@@ -22,12 +25,13 @@
 .ov-queue-filter { display: inline-flex; align-items: center; gap: var(--space-6); }
 .ov-queue-group { overflow: visible; }
 /* An ask row: the ListRow, its always-shown actions after it and any content under both; one hover colour. */
-.ov-ask { display: flex; flex-wrap: wrap; align-items: center; }
+.ov-ask { position: relative; display: flex; flex-wrap: wrap; align-items: center; }
 .ov-ask > .lr { flex: 1 1 0; min-width: 0; }
 .ov-ask > :not(.lr, .ov-ask-actions) { flex-basis: 100%; }
-.ov-ask:hover > .lr { --row-bg: var(--list-hover); }
-.ov-ask:hover > .ov-ask-actions { background: var(--list-hover); }
-.ov-ask-actions { flex: none; display: inline-flex; align-items: center; gap: var(--space-4); height: var(--h-nav); padding-right: var(--space-8); }
+.ov-ask:is(:hover, :focus-within) > .lr { --row-bg: var(--list-hover); }
+/* Row actions show on hover or keyboard focus, over the row's right end like ListRow actions, so the label never reflows. */
+.ov-ask-actions { position: absolute; top: 0; right: 0; display: none; align-items: center; gap: var(--space-4); height: var(--h-nav); padding: 0 var(--space-8) 0 var(--space-6); background: var(--list-hover); }
+.ov-ask:is(:hover, :focus-within) > .ov-ask-actions, .ov-ask-actions:has([aria-expanded="true"]) { display: inline-flex; }
 .ov-more { position: relative; display: inline-flex; }
 .ov-ask-under { display: flex; flex-direction: column; gap: var(--space-4); padding: 0 var(--list-pad) var(--space-8); font-size: var(--text-small); line-height: var(--lh-snug); color: var(--meta-fg); }
 .ov-ask-under > .badge { align-self: flex-start; }

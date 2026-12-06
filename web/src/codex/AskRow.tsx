@@ -12,7 +12,7 @@ type Props = Omit<ComponentProps<typeof ListRow>, 'size' | 'label' | 'descriptio
   children?: ReactNode;
 };
 
-// A 28px ListRow with always-shown actions after it and optional content under it (a draft, an answer field).
+// A 28px ListRow with actions over its right end on hover or focus, and optional content under it (a draft, an answer field).
 export function AskRow({ actions, children, title, meta, leading, state, trailing, below, menu, onClick, ...rest }: Props) {
   const end = state !== undefined || trailing ? <>{state}{trailing}</> : undefined;
   return (
