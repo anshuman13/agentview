@@ -48,40 +48,54 @@ import { MAC } from '../app/shell/workbench/keys';
 const KEY = 'agentview.chats.collapsed';
 const PEEK_MS = 8000;
 
+const visible = (q: string) => document.querySelector<HTMLElement>(q)?.offsetParent != null;
+
+function focusFirstRow(e: KeyboardEvent) {
+  const at = document.activeElement;
+  if ((at && at !== document.body) || visible('.tasks') || visible('[data-reply-row]')) return;
+  const first = document.querySelector<HTMLElement>('.chats [data-chat-row]');
+  if (!first) return;
+  e.preventDefault();
+  first.focus();
+}
+
+type Nav = { order: string[]; viewing: string; unread: string[] };
+
+function chatKeys(e: KeyboardEvent, { order, viewing, unread }: Nav): [boolean, () => void][] {
+  const cmd = MAC ? e.metaKey : e.ctrlKey;
+  const bracket = e.code === 'BracketRight' || e.code === 'BracketLeft';
+  const arrow = e.key === 'ArrowDown' || e.key === 'ArrowUp';
+  const bare = !e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey;
+  return [
+    [
+      e.shiftKey && bracket && cmd && !e.altKey,
+      () => {
+        e.preventDefault();
+        const id = stepChat(order, viewing, e.code === 'BracketRight' ? 1 : -1);
+        if (id) send({ type: 'view', id });
+      },
+    ],
+    // Slack's ⌥⇧↓ / ⌥⇧↑: the next or previous open chat that is Done or Needs you.
+    [
+      e.altKey && e.shiftKey && !e.metaKey && !e.ctrlKey && arrow,
+      () => {
+        e.preventDefault();
+        const id = nextUnread(unread, viewing, e.key === 'ArrowDown' ? 1 : -1);
+        if (id) send({ type: 'view', id });
+        else notice('No unread chats');
+      },
+    ],
+    [bare && (e.key === 'j' || e.key === 'k'), () => focusFirstRow(e)],
+  ];
+}
+
 function useChatKeys(order: string[], viewing: string, unread: string[]) {
   const nav = useRef({ order, viewing, unread });
   nav.current = { order, viewing, unread };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (
-        e.shiftKey &&
-        (e.code === 'BracketRight' || e.code === 'BracketLeft') &&
-        (MAC ? e.metaKey : e.ctrlKey) &&
-        !e.altKey
-      ) {
-        e.preventDefault();
-        const id = stepChat(nav.current.order, nav.current.viewing, e.code === 'BracketRight' ? 1 : -1);
-        if (id) send({ type: 'view', id });
-        return;
-      }
-      // Slack's ⌥⇧↓ / ⌥⇧↑: the next or previous open chat that is Done or Needs you.
-      if (e.altKey && e.shiftKey && !e.metaKey && !e.ctrlKey && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
-        const { unread, viewing } = nav.current;
-        const id = nextUnread(unread, viewing, e.key === 'ArrowDown' ? 1 : -1);
-        e.preventDefault();
-        if (id) send({ type: 'view', id });
-        else notice('No unread chats');
-        return;
-      }
-      if ((e.key !== 'j' && e.key !== 'k') || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
-      const at = document.activeElement;
-      if (at && at !== document.body) return;
-      const visible = (q: string) => document.querySelector<HTMLElement>(q)?.offsetParent != null;
-      if (visible('.tasks') || visible('[data-reply-row]')) return;
-      const first = document.querySelector<HTMLElement>('.chats [data-chat-row]');
-      if (!first) return;
-      e.preventDefault();
-      first.focus();
+      const run = chatKeys(e, nav.current).find(([hit]) => hit)?.[1];
+      if (run) run();
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);

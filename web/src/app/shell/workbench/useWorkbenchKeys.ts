@@ -40,6 +40,8 @@ function find(e: KeyboardEvent, view: View) {
   else openSearch(window.getSelection()?.toString().trim() ?? '');
 }
 
+type KeyRow = { match: (e: KeyboardEvent) => boolean; run: (e: KeyboardEvent) => void; own?: boolean };
+
 type Toggles = {
   toggleChat: () => void;
   toggleSidebar: () => void;
@@ -52,42 +54,30 @@ export function useWorkbenchKeys({ toggleChat, toggleSidebar, toggleTerminal, sw
   const view = useRef(shownView);
   view.current = shownView;
   useEffect(() => {
+    const plain = (key: string) => (e: KeyboardEvent) => e.key.toLowerCase() === key && !e.shiftKey;
+    const table: KeyRow[] = [
+      { match: (e) => plain('f')(e) && !e.altKey, run: (e) => find(e, view.current), own: true },
+      { match: (e) => e.key.toLowerCase() === 'p', run: () => setUi({ switcherOpen: true }) },
+      { match: (e) => e.key.toLowerCase() === 'o', run: () => setUi({ repoPicker: true }) },
+      { match: (e) => e.key === ';', run: () => sideChat() },
+      { match: (e) => e.code === 'KeyB' && e.altKey, run: () => toggleChat() },
+      { match: (e) => e.key.toLowerCase() === 'b', run: () => toggleSidebar() },
+      { match: (e) => e.key.toLowerCase() === 'j', run: () => toggleTerminal() },
+      { match: plain('e'), run: () => switchEditor() },
+      {
+        match: plain('i'),
+        run: () => {
+          command('assistant');
+          setTimeout(() => window.dispatchEvent(new Event('assistant:focus')), 50);
+        },
+      },
+    ];
     const onKey = (e: KeyboardEvent) => {
       if (!(MAC ? e.metaKey : e.ctrlKey)) return;
-      const k = e.key.toLowerCase();
-      if (k === 'f' && !e.altKey && !e.shiftKey) find(e, view.current);
-      if (k === 'p') {
-        e.preventDefault();
-        setUi({ switcherOpen: true });
-      }
-      if (k === 'o') {
-        e.preventDefault();
-        setUi({ repoPicker: true });
-      }
-      if (e.key === ';') {
-        e.preventDefault();
-        sideChat();
-      }
-      if (e.code === 'KeyB' && e.altKey) {
-        e.preventDefault();
-        toggleChat();
-      } else if (k === 'b') {
-        e.preventDefault();
-        toggleSidebar();
-      }
-      if (k === 'j') {
-        e.preventDefault();
-        toggleTerminal();
-      }
-      if (k === 'e' && !e.shiftKey) {
-        e.preventDefault();
-        switchEditor();
-      }
-      if (k === 'i' && !e.shiftKey) {
-        e.preventDefault();
-        command('assistant');
-        setTimeout(() => window.dispatchEvent(new Event('assistant:focus')), 50);
-      }
+      const row = table.find((r) => r.match(e));
+      if (!row) return;
+      if (!row.own) e.preventDefault();
+      row.run(e);
     };
     window.addEventListener('keydown', onKey);
     window.addEventListener('pointerdown', onPress, true);
