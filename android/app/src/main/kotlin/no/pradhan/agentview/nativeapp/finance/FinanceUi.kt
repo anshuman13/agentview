@@ -45,6 +45,7 @@ import no.pradhan.agentview.nativeapp.ui.MoreButton
 import no.pradhan.agentview.nativeapp.ui.PageHeader
 import no.pradhan.agentview.nativeapp.ui.SearchField
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
+import no.pradhan.agentview.nativeapp.ui.SlotText
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
@@ -170,6 +171,7 @@ fun FinanceScreen(hub: Hub, onBack: () -> Unit) {
         }
     }
     val companiesView by hub.companiesView.view.collectAsStateWithLifecycle()
+    val marketsLook by hub.markets.look.collectAsStateWithLifecycle()
     val eye = if (mine) "Hide portfolio" else "Show portfolio"
     val open = { s: String -> symbol = s }
     var searching by remember { mutableStateOf(false) }
@@ -187,7 +189,14 @@ fun FinanceScreen(hub: Hub, onBack: () -> Unit) {
         }
     }
     Column(Modifier.fillMaxSize()) {
-        PageHeader("Finance", onBack, icon = "graph-line", hue = av.cFinance) {
+        val asOf = worldLoad.data?.takeIf { fview == "markets" && symbol == null }?.let(::marketsAsOf)
+        PageHeader(
+            "Finance",
+            onBack,
+            subtitle = asOf?.let { t -> { SlotText("as of ${marketsTime(t)}", color = av.fgMuted, maxLines = 1) } },
+            icon = "graph-line",
+            hue = av.cFinance
+        ) {
             IconBtn("search", "Search", { searching = true })
             IconBtn(if (mine) "eye-closed" else "eye", eye, { hub.portfolio.set(!mine) })
             IconBtn("refresh", "Refresh", {
@@ -311,7 +320,13 @@ fun FinanceScreen(hub: Hub, onBack: () -> Unit) {
                         }
                     }
                     else -> LazyColumn(Modifier.fillMaxSize()) {
-                        markets(worldLoad.data, worldLoad.error, companiesView, hub.companiesView::set, watchRows, open)
+                        val acts = MarketsActs(
+                            open,
+                            hub.companiesView::set,
+                            hub.markets::region,
+                            hub.markets::toggle,
+                        ) { hub.notify(it) }
+                        markets(worldLoad.data, worldLoad.error, companiesView, marketsLook, acts, watchRows)
                     }
                 }
             }

@@ -41,3 +41,29 @@ class CompaniesPref(private val kv: KeyValue) {
         state.value = if (v == "table") "table" else "heatmap"
     }
 }
+
+// The Markets page's per-device choices (web's av.finance.region and av.finance.open.*): the region shown under
+// Indexes, and which of Biggest companies, Movers and US sectors are open; all start closed.
+const val REGION_PREF = "av.finance.region"
+const val OPEN_PREF = "av.finance.open."
+val MARKETS_FOLDS = listOf("companies", "movers", "sectors")
+
+data class MarketsLook(val region: String? = null, val open: Set<String> = emptySet())
+
+class MarketsPref(private val kv: KeyValue) {
+    private val state = MutableStateFlow(
+        MarketsLook(kv.get(REGION_PREF), MARKETS_FOLDS.filter { kv.get(OPEN_PREF + it) == "1" }.toSet())
+    )
+    val look: StateFlow<MarketsLook> = state
+
+    fun region(name: String) {
+        kv.put(REGION_PREF, name)
+        state.value = state.value.copy(region = name)
+    }
+
+    fun toggle(fold: String) {
+        val on = fold !in state.value.open
+        kv.put(OPEN_PREF + fold, if (on) "1" else null)
+        state.value = state.value.copy(open = if (on) state.value.open + fold else state.value.open - fold)
+    }
+}

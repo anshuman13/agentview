@@ -48,4 +48,27 @@ class PortfolioPrefTest {
         }
         assertNull(kv.map[COMPANIES_PREF])
     }
+
+    @Test fun marketsStartClosedAndRememberRegionAndFolds() {
+        val kv = FakeKv()
+        assertEquals(MarketsLook(), MarketsPref(kv).look.value)
+        MarketsPref(kv).apply {
+            region("Europe")
+            toggle("movers")
+        }
+        assertEquals(MarketsLook("Europe", setOf("movers")), MarketsPref(kv).look.value)
+        MarketsPref(kv).toggle("movers")
+        assertNull(kv.map[OPEN_PREF + "movers"])
+        assertEquals(emptySet<String>(), MarketsPref(kv).look.value.open)
+    }
+
+    @Test fun marketsAsOfIsTheNewestAndASectionOnlyNamesATimeAnHourOff() {
+        val hour = 3_600_000L
+        assertEquals(5 * hour, newestAsOf(listOf(null, 2 * hour, 5 * hour)))
+        assertNull(newestAsOf(listOf(null, null)))
+        assertFalse(ownAsOf(5 * hour, 4 * hour))
+        assertTrue(ownAsOf(5 * hour, 4 * hour - 1))
+        assertFalse(ownAsOf(null, hour))
+        assertFalse(ownAsOf(hour, null))
+    }
 }
