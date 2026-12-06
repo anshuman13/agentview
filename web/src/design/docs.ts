@@ -21,6 +21,7 @@ import type {
   KeyValueListProps,
   TimelineRowProps,
   ApprovalCardProps,
+  TileProps,
   SegmentedControlProps,
 } from '../ui';
 import type { AvatarProps, ProgressProps, SpinnerProps, TableProps, TabsProps } from '../ui';
@@ -1192,6 +1193,21 @@ export const COMPONENTS: ComponentDoc[] = [
     variants: ['reply', 'create, with an error'],
     do: 'A task suggestion, a meeting action and an Autopilot dry run, each with Not now and one named button',
     dont: 'A Yes/No pair, an Approve button, or a second layout for one kind of approval',
+  },
+  {
+    name: 'Tile',
+    slug: 'tile',
+    exports: ['Tile'],
+    summary:
+      'A board tile: the sidebar fill and dialog radius, the whole tile a button, and an optional More over the top right corner that shows on hover or focus without moving anything.',
+    props: [
+      p('more', 'ReactNode', 'The More button, shown on hover or focus and while its menu is open'),
+      p('ref', 'Ref<HTMLDivElement>', 'The tile, to give focus back after a menu'),
+    ],
+    keys: keysOf<TileProps, NativeDiv>()('more', 'ref'),
+    variants: ['plain', 'with More'],
+    do: 'One tile per Board card, every tile in a column the same width',
+    dont: 'A tile for a list item; lists are ListRows',
   },
 ];
 

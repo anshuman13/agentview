@@ -261,3 +261,37 @@ body:has(.titlebar) {
 .view-seg {
   margin-top: 0;
 }
+
+/* Tile: the sidebar fill, the dialog radius, no border and no shadow; hover and focus change the fill at once. */
+.ui-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-12);
+  border-radius: var(--r-dialog);
+  background: var(--surf-sidebar);
+  color: var(--fg);
+  cursor: default;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.ui-tile:hover {
+  background: var(--list-hover);
+}
+.ui-tile:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: -1px;
+  background: var(--list-focus-selected);
+}
+/* More sits over the top right corner on the tile's own fill, so showing it moves nothing. */
+.ui-tile-more {
+  position: absolute;
+  top: var(--space-6);
+  right: var(--space-6);
+  visibility: hidden;
+  background: inherit;
+}
+.ui-tile:is(:hover, :focus-visible, :focus-within) > .ui-tile-more,
+.ui-tile-more:has([aria-expanded='true']) {
+  visibility: visible;
+}

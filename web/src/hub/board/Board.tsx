@@ -266,7 +266,7 @@ export function BoardPage({ onMenu }: { onMenu: () => void }) {
         </div>
       )}
       {drag && (
-        <div className="bd-card bd-ghost" style={cssVars({ '--x': `${drag.x}px`, '--y': `${drag.y}px` })}>
+        <div className="ui-tile bd-ghost" style={cssVars({ '--x': `${drag.x}px`, '--y': `${drag.y}px` })}>
           <CardFace card={drag.item} info={info[drag.item.id]} fields={view.fields} context={h.context(drag.item)} />
         </div>
       )}

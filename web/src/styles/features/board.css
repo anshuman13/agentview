@@ -54,27 +54,6 @@
   overflow-y: auto;
 }
 
-/* A card: the sidebar fill, the dialog radius, no border and no shadow; hover and focus change the fill at once. */
-.bd-card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  padding: var(--space-12);
-  border-radius: var(--r-dialog);
-  background: var(--surf-sidebar);
-  color: var(--fg);
-  cursor: default;
-  user-select: none;
-  -webkit-user-select: none;
-}
-.bd-card:hover {
-  background: var(--list-hover);
-}
-.bd-card:focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: -1px;
-  background: var(--list-focus-selected);
-}
 .bd-context {
   margin-bottom: var(--space-4);
   overflow: hidden;
@@ -155,19 +134,6 @@
 .bd-progress {
   align-self: center;
   width: calc(var(--space-24) + var(--space-8));
-}
-
-/* More sits over the top right corner on the card's own fill, so showing it moves nothing. */
-.bd-more {
-  position: absolute;
-  top: var(--space-6);
-  right: var(--space-6);
-  visibility: hidden;
-  background: inherit;
-}
-.bd-card:is(:hover, :focus-visible, :focus-within) > .bd-more,
-.bd-more[aria-expanded='true'] {
-  visibility: visible;
 }
 
 /* Drag: the slot keeps the card's height, the drop place is a 2px focus line, the card itself is an overlay. */

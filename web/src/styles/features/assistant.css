@@ -1064,7 +1064,7 @@ button.as-check:hover {
   gap: var(--space-6);
   overflow: visible;
 }
-.as-quick-title {
+.as-quick-name {
   font-size: var(--text-body) !important;
   line-height: var(--space-24);
 }
@@ -1128,6 +1128,7 @@ button.as-check:hover {
 }
 /* Priority flags and tags, coloured like TickTick's: high red, medium orange, low blue. */
 .as-flag {
+  display: inline-flex;
   flex: none;
   color: var(--fg-muted);
 }
@@ -1191,17 +1192,10 @@ button.as-check:hover {
   outline: none;
   border-color: var(--accent);
 }
-.as-date-head {
-  display: flex;
-  align-items: center;
+.ph.as-date-bar {
   height: var(--h-nav);
   margin: 0 calc(-1 * var(--space-8));
-}
-.as-date-head span {
-  flex: 1;
-  text-align: center;
-  font-size: var(--text-body);
-  font-weight: 600;
+  padding: 0;
 }
 .as-date-quick {
   display: grid;

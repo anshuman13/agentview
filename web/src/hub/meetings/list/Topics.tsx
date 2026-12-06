@@ -65,7 +65,7 @@ export function TopicBar({
   );
 }
 
-export function TopicTimeline({ topic, meetings, facts }: { topic: string; meetings: Meeting[]; facts: Fact[] }) {
+export function TopicHistory({ topic, meetings, facts }: { topic: string; meetings: Meeting[]; facts: Fact[] }) {
   const { entries } = useMemo(() => topicTimeline(topic, meetings, facts), [topic, meetings, facts]);
   const questions = useMemo(
     () =>

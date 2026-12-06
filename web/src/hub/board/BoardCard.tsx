@@ -10,7 +10,7 @@ import {
   type Column,
   type Field,
 } from '../../../../shared/board/board';
-import { IconButton, Menu, MenuItem, MenuSeparator, Progress, Tooltip } from '../../ui';
+import { IconButton, Menu, MenuItem, MenuSeparator, Progress, Tile, Tooltip } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import { cx } from '../../ui/util';
 import type { Card } from './boardData';
@@ -171,8 +171,8 @@ export function CardFace({
   );
 }
 
-// A card tile: the face, a More button over the top right on hover or focus, and its menu.
-export function BoardCardTile({
+// A card on the ui Tile: the face, a More button over the top right on hover or focus, and its menu.
+export function BoardItem({
   card,
   info,
   fields,
@@ -211,37 +211,37 @@ export function BoardCardTile({
     requestAnimationFrame(() => tile.current?.focus());
   };
   return (
-    <div
+    <Tile
       ref={tile}
       className={cx('bd-card', dragging && 'bd-slot', line && `bd-line-${line}`)}
       data-card={card.id}
-      role="button"
       tabIndex={tabbable ? 0 : -1}
       aria-label={`${card.title}, ${COLUMN_LABEL[card.column]}`}
       onClick={(e) => {
         // Clicks in the card's own menu bubble here through React; only the tile itself opens the sheet.
-        if (!(e.target as Element).closest('[role="menu"], .bd-more')) act.open();
+        if (!(e.target as Element).closest('[role="menu"], .ui-tile-more')) act.open();
       }}
       onKeyDown={onKeyDown}
       onFocus={onFocus}
       onPointerDown={onPointerDown}
+      more={
+        <IconButton
+          ref={more}
+          icon="kebab-horizontal"
+          label="More"
+          tabIndex={-1}
+          aria-haspopup="menu"
+          aria-expanded={menuOpen}
+          onClick={(e) => {
+            e.stopPropagation();
+            setMenu(!menuOpen);
+          }}
+        />
+      }
     >
       <CardFace card={card} info={info} fields={fields} context={context} pr={pr} />
-      <IconButton
-        ref={more}
-        icon="kebab-horizontal"
-        label="More"
-        className="bd-more"
-        tabIndex={-1}
-        aria-haspopup="menu"
-        aria-expanded={menuOpen}
-        onClick={(e) => {
-          e.stopPropagation();
-          setMenu(!menuOpen);
-        }}
-      />
       {menuOpen && <CardMenu card={card} trigger={more} onClose={closeMenu} act={act} />}
-    </div>
+    </Tile>
   );
 }
 

@@ -3,7 +3,7 @@ import { COLUMN_LABEL, wip, type CardInfo, type Column, type Field } from '../..
 import { EmptyState, IconButton, Menu, MenuItem, SectionHeader, TextField } from '../../ui';
 import { cx } from '../../ui/util';
 import type { Drop } from '../gestures/drag';
-import { BoardCardTile, stateIcon, tokensMeta, type CardMenuActions } from './BoardCard';
+import { BoardItem, stateIcon, tokensMeta, type CardMenuActions } from './BoardCard';
 import type { Card } from './boardData';
 
 export type CardHandlers = {
@@ -174,7 +174,7 @@ export function CardStack({
       {adding && <AddField onAdd={(t) => x.add(col, t)} onClose={() => x.setAdding(null)} />}
       {cards.map((c) => (
         <div role="listitem" key={c.id} className="bd-item">
-          <BoardCardTile
+          <BoardItem
             card={c}
             info={x.info[c.id]}
             fields={x.fields}

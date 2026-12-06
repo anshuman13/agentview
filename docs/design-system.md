@@ -549,6 +549,13 @@ lines, the exact text that will go out, then Not now (ghost) and one primary but
 actions and Autopilot dry runs. Do: the exact text and one named act. Don't: Yes/No, Approve, or a second layout for
 one kind of approval.
 
+### Tile
+`<Tile more ref>` (`ui/Tile.tsx`, `.ui-tile` and `.ui-tile-more`, Android `Tile` in `ui/Cards.kt`): a Board card. The
+`--surf-sidebar` fill, `--r-dialog` radius, `--space-12` padding, the whole tile a button with `--list-hover` on hover
+and `--list-focus-selected` on keyboard focus. `more` sits over the top right corner on the tile's own fill and shows on
+hover, focus or while its menu is open. Android `IconTile` is the wiki's tinted page and note glyph. Do: one tile per
+Board card. Don't: a tile for a list item; lists are ListRows.
+
 ## Patterns
 
 Rules for how content is laid out, on top of the components. A spec that touches Home, a report or a list says which
@@ -582,7 +589,7 @@ today's meetings and the open tasks due today or overdue, seven rows, then "Show
 ### Board
 The planning board (`web/src/hub/board/`, [Board](features/hub.md)) is columns of tiles on `--surf-bg`, each column
 a SectionHeader with its state icon, count and limit over a list with one tab stop.
-- **Tile**: `--surf-sidebar` fill, `--r-dialog` radius, `--space-12` padding, `--list-hover` on hover and
+- **Tile**: the `ui` [Tile](#tile): `--surf-sidebar` fill, `--r-dialog` radius, `--space-12` padding, `--list-hover` on hover and
   `--list-focus-selected` on keyboard focus. A muted one-line context row (repo, spec), then the 16px state icon and
   a two-line `--text-body` title (a cut title shows the full text in a Tooltip). The More button shows on hover or
   focus at the top right over the tile colour, so nothing reflows. Every tile in a column has the same width.

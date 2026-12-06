@@ -11,7 +11,7 @@ import { caretLine, RelatedStrip } from '../Related';
 import { shownTitle } from '../../../../shared/util';
 
 // A loose note: a capture that is not a task. Click to edit; the first line is its title.
-function NoteCard({ row }: { row: ItemRow }) {
+function NoteRow({ row }: { row: ItemRow }) {
   const store = useAssistantStore();
   const full = [row.title ?? '', row.text ?? ''].filter(Boolean).join('\n');
   const [text, setText] = useState<string | null>(null);
@@ -78,7 +78,7 @@ function NoteCard({ row }: { row: ItemRow }) {
   );
 }
 
-function NewNoteCard() {
+function NewNoteRow() {
   const store = useAssistantStore();
   const { filter } = useView();
   const [text, setText] = useState<string | null>(null);
@@ -126,9 +126,9 @@ export function Notes({ query }: { query: string }) {
       <SectionHeader label="Notes" count={notes.length || undefined} />
       <RowList label="Notes" className="wk-rows">
         {notes.slice(0, shown).map((r) => (
-          <NoteCard key={r.profile + r.id} row={r} />
+          <NoteRow key={r.profile + r.id} row={r} />
         ))}
-        {!words.length && <NewNoteCard />}
+        {!words.length && <NewNoteRow />}
       </RowList>
       <ShowMore shown={shown} total={notes.length} onMore={more} />
     </section>

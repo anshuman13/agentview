@@ -13,7 +13,7 @@ import { useMinute } from '../tasks/split';
 import { MeetingDays } from './list/MeetingDays';
 import { ListMenu, type ListMode } from './list/ListMenu';
 import { MeetingRow } from './list/MeetingRow';
-import { TopicBar, TopicTimeline } from './list/Topics';
+import { TopicBar, TopicHistory } from './list/Topics';
 import { useMeetingChips } from './list/useMeetingChips';
 import { useMeetingResults } from './list/useMeetingResults';
 import { useMeetingTopics } from './list/useMeetingTopics';
@@ -96,7 +96,7 @@ export function MeetingsList({ onMenu }: { onMenu: () => void }) {
                 onRemove={removeTopic}
               />
             )}
-            {active.length === 1 && <TopicTimeline topic={active[0]} meetings={mine} facts={myFacts} />}
+            {active.length === 1 && <TopicHistory topic={active[0]} meetings={mine} facts={myFacts} />}
             <RowList label="Meetings" role="group">
               {plain ? (
                 <MeetingDays meetings={mine} items={items} now={now} />

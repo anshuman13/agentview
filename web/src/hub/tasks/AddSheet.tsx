@@ -6,7 +6,7 @@ import { cadenceLine, withRule, type Cadence } from './data/recur';
 import { pad } from '../data/dates';
 import type { Profile } from '../data/sync';
 import { Icon } from '../../ui/Icon';
-import { Dialog, IconButton, Menu, Pressable, Select, TextField } from '../../ui';
+import { Dialog, IconButton, Menu, PageHeader, Pressable, Select, TextField } from '../../ui';
 import { readFlag } from '../../ui/util';
 import { FILTER_LABEL, type Filter } from '../view';
 import { ProfileDot } from '../ProfileDot';
@@ -28,19 +28,9 @@ export const tagList = (tags: string | null | undefined) => (tags ?? '').split(/
 // A flag coloured by priority, like TickTick's.
 export function Flag({ priority }: { priority: number | null | undefined }) {
   return (
-    <svg
-      aria-hidden
-      className={`as-flag p${priority ?? 0}`}
-      viewBox="0 0 24 24"
-      width="22"
-      height="22"
-      fill={priority ? 'currentColor' : 'none'}
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinejoin="round"
-    >
-      <path d="M5 21V4h13l-3 4.5L18 13H5" />
-    </svg>
+    <span className={`as-flag p${priority ?? 0}`}>
+      <Icon name={priority ? 'flag-filled' : 'flag'} />
+    </span>
   );
 }
 
@@ -97,11 +87,12 @@ export function DateSheet({
   const shift = (n: number) => setMonth(new Date(m.getFullYear(), m.getMonth() + n, 1).getTime());
   return (
     <Dialog bare title="Date" onClose={onClose} className="as-date">
-      <div className="as-date-head">
-        <IconButton icon="close" label="Cancel" onClick={onClose} />
-        <span>Date</span>
-        <IconButton icon="check" label="Done" className="as-date-ok" onClick={() => done()} />
-      </div>
+      <PageHeader
+        className="as-date-bar"
+        lead={<IconButton icon="close" label="Cancel" onClick={onClose} />}
+        title="Date"
+        actions={<IconButton icon="check" label="Done" className="as-date-ok" onClick={() => done()} />}
+      />
       <div className="as-date-quick">
         {quickDays(now).map((q) => (
           <Pressable key={q.label} onClick={() => done(q.day, q.time ?? time)}>
@@ -263,7 +254,7 @@ export function AddSheet({ filter, voice, onClose }: { filter: Filter; voice?: n
           bare
           ref={field}
           autoFocus
-          className="as-quick-title"
+          className="as-quick-name"
           value={title}
           placeholder="What would you like to do?"
           aria-label="New task"

@@ -44,4 +44,6 @@ export const LINE_ICONS: Record<string, { d: string; fill?: boolean }> = {
   'debug-restart': { d: 'M16.25 10a6.25 6.25 0 1 1-1.83-4.42M16.25 3.75v3.5h-3.5' },
   close: { d: 'M5 5l10 10M15 5L5 15' },
   menu: { d: 'M3.5 7h13M3.5 13h8' },
+  flag: { d: 'M4.5 17V3.5h10.5l-2.5 3.75L15 11H4.5' },
+  'flag-filled': { d: 'M3.75 2.75h11.25l-2.5 4.5l2.5 4.5H5.25v5.5h-1.5Z', fill: true },
 };
