@@ -44,6 +44,7 @@ export function CsvTable({ path, text }: { path: string; text: string }) {
             <tr>
               <th className="csv-n" />
               {Array.from({ length: cols }, (_, c) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: the index is the column
                 <Tooltip key={c} text="Sort">
                   <th
                     className={numeric[c] ? 'num' : ''}
@@ -59,9 +60,11 @@ export function CsvTable({ path, text }: { path: string; text: string }) {
           </thead>
           <tbody>
             {rows.slice(0, SHOWN).map((r, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: sorting reorders rows, but a row is plain text with no state to move
               <tr key={i}>
                 <td className="csv-n">{r[0]}</td>
                 {Array.from({ length: cols }, (_, c) => (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: the index is the column
                   <td key={c} className={numeric[c] ? 'num' : ''}>
                     {r[c + 1] ?? ''}
                   </td>

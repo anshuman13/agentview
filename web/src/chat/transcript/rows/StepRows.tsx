@@ -128,6 +128,7 @@ export function Detail({ use, result }: { use: ToolUse; result?: ToolResult }) {
   return (
     <div className="tr-detail" onClick={(e) => e.stopPropagation()}>
       {pairs ? (
+        // biome-ignore lint/suspicious/noArrayIndexKey: a tool call's edit pairs never change
         pairs.map(([a, b], n) => <Diff key={n} a={a} b={b} path={path} />)
       ) : (
         <pre>{command ? <Shell src={command} /> : <Code lang="json" text={input} />}</pre>
@@ -159,6 +160,7 @@ function ReadOut({ path, text }: { path?: string; text: string }) {
   return (
     <>
       {rows.map((m, n) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: output lines are fixed text with no state
         <Fragment key={n}>
           {n > 0 && '\n'}
           {typeof m === 'string' ? (
@@ -179,6 +181,7 @@ export function Shell({ src, oneLine }: { src: string; oneLine?: boolean }) {
   return (
     <>
       {shellTokens(src).map((t, n) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: shell tokens are fixed text with no state
         <span key={n} className={`sh-${t.kind}`}>
           {oneLine ? t.text.replace(/\n/g, ' ⏎ ') : t.text}
         </span>
@@ -229,6 +232,7 @@ export function FileCard({ it, cwd }: { it: Extract<Item, { kind: 'file' }>; cwd
         {it.uses
           .flatMap((u) => editPairs(u.name, u.input) ?? [])
           .map(([a, b], n) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: a file's edits only grow at the end
             <Diff key={n} a={a} b={b} path={it.path} />
           ))}
       </div>

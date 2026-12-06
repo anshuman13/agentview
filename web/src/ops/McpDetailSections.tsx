@@ -381,6 +381,7 @@ function ToolInputs({ schema }: { schema?: Schema }) {
     <details className="mcp-inputs">
       <summary>
         <Icon name="chevron-right" small />
+        {/* biome-ignore lint/suspicious/noArrayIndexKey: input names in a fixed sentence, no state */}
         {parts.map((p, i) => (typeof p === 'string' ? p : <code key={i}>{p.name}</code>))}
       </summary>
       <dl className="mcp-input-list">

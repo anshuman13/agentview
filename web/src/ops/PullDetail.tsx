@@ -275,6 +275,7 @@ function DetailSections({
         {d.checks.map((c, i) => (
           <ListRow
             size="nav"
+            // biome-ignore lint/suspicious/noArrayIndexKey: checks are fetched once per pull request and never reorder while shown
             key={i}
             href={c.url || undefined}
             icon={<CheckIcon state={c.state} />}
@@ -293,6 +294,7 @@ function DetailSections({
       <SectionHeader label="Reviews" count={d.reviews.length} />
       <div className="as-group gh-group">
         {d.reviews.map((r, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: reviews are fetched once per pull request and hold no state
           <Review key={i} r={r} />
         ))}
         {!d.reviews.length && <EmptyState look="line" size="sm" title="No reviews" />}

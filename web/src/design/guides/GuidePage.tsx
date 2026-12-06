@@ -21,8 +21,10 @@ export function GuidePage({ guide }: { guide: Guide }) {
       <p className="ds-summary">{guide.summary}</p>
       {parseGuide(guide.source).map((p, i) =>
         p.kind === 'md' ? (
+          // biome-ignore lint/suspicious/noArrayIndexKey: a guide's parts are fixed for the page
           <div key={i} className="doc ds-guide" dangerouslySetInnerHTML={{ __html: guideLinks(toHtml(p.text).html) }} />
         ) : (
+          // biome-ignore lint/suspicious/noArrayIndexKey: a guide's parts are fixed for the page
           <DoDont key={i} good={<Shown ex={p.good} />} bad={<Shown ex={p.bad} />} />
         ),
       )}

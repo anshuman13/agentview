@@ -63,6 +63,7 @@ function UserText({ id, text }: { id: string; text: string }) {
   const parts = useMemo(() => userParts(text), [text]);
   return (
     <Folded id={'prompt-' + id} className="tr-user-text">
+      {/* biome-ignore lint/suspicious/noArrayIndexKey: a sent prompt's parts never change */}
       {parts.map((p, i) => ('image' in p ? <UserImage key={i} path={p.image} /> : <div key={i}>{p.text}</div>))}
     </Folded>
   );

@@ -102,6 +102,7 @@ function Breadcrumbs({ path }: { path: string }) {
     <Tooltip text={path}>
       <div className="cd-crumbs">
         {parts.map((p, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: path segments are fixed text with no state
           <Fragment key={i}>
             {i > 0 && <Icon name="chevron-right" small />}
             <span className="cd-crumb">

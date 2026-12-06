@@ -153,6 +153,7 @@ export function Markdown({
     body = (
       <div className="md" onClick={onCopy} onContextMenu={onMenu}>
         {blocks.map((t, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: blocks only grow at the end while streaming; the index is the block, and keeps its fade state
           <Block key={i} m={m} token={t} fade={fade} fresh={i >= seen.current!} />
         ))}
       </div>

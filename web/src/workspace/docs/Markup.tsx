@@ -195,6 +195,7 @@ export function Markup({ img, onClose }: { img: RefObject<HTMLImageElement | nul
         onPointerCancel={() => setDraft(null)}
       >
         {ops.map((op, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: marks are only added or undone at the end and hold no state
           <OpSvg key={i} op={op} />
         ))}
       </svg>

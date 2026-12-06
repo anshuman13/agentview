@@ -129,6 +129,7 @@ function PlanCard({ p, mode, first, provider }: CardProps & { provider?: Provide
       {paragraphs.length > 0 && (
         <div className="pd-plan">
           {paragraphs.map((text, i) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: the plan's paragraphs are fixed for the card; the comment being edited is held by index in the parent
             <div key={i} className="pd-para">
               <Tooltip text="Comment on this">
                 <div className="pd-para-text" {...pressable(() => setEditing(i))}>
@@ -288,6 +289,7 @@ function EditBody({ tool, input }: BodyProps) {
     <>
       <div className="pd-path">{str(input.file_path)}</div>
       {(editPairs(tool, input) ?? []).map(([a, b], n) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: a pending edit's pairs never change; the rows hold no state of their own
         <Diff key={n} a={a} b={b} path={str(input.file_path)} />
       ))}
     </>
@@ -361,6 +363,7 @@ export function Diff({ a, b, path }: { a: string; b: string; path?: string }) {
   return (
     <pre className="pd-diff">
       {lines.slice(0, MAX_LINES).map(([t], n) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: diff lines are fixed for the given text and hold no state
         <div key={n} className={t === '+' ? 'add' : t === '-' ? 'del' : undefined}>
           {t} {code[n]}
         </div>
