@@ -6,6 +6,7 @@ app/www/build.txt
 .DS_Store
 dist-next
 dist-old
+dist-desktop
 app/www/index.html
 app/www/diagram.html
 app/www/assets

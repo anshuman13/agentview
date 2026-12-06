@@ -106,6 +106,8 @@ export default defineConfig({
   define: { __APP_SHA__: JSON.stringify(buildSha()), __PROTOCOL__: JSON.stringify(protocolHash()) },
   plugins: [react(), codiconSubset(), reloadOnlyOnChange(), cspMeta()],
   build: {
+    // The live server serves dist, so the desktop build (no CSP meta) goes to its own folder.
+    outDir: process.env.AGENTVIEW_TARGET === 'desktop' ? 'dist-desktop' : 'dist',
     rollupOptions: {
       input: {
         main: fileURLToPath(new URL('index.html', import.meta.url)),
