@@ -3,6 +3,7 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
     id("org.jetbrains.kotlin.plugin.serialization")
     id("io.github.takahirom.roborazzi")
+    id("io.gitlab.arturbosch.detekt")
 }
 
 android {
@@ -46,6 +47,21 @@ android {
 
 composeCompiler { includeComposeMappingFile = false }
 
+detekt {
+    buildUponDefaultConfig = true
+    parallel = true
+    config.setFrom(rootProject.file("detekt.yml"))
+    baseline = rootProject.file("detekt-baseline.xml")
+    source.setFrom("src/main/kotlin", "src/test/kotlin", "../buildSrc/src/main/kotlin")
+    autoCorrect = providers.gradleProperty("format").isPresent
+    ignoreFailures = true
+}
+
+tasks.withType<io.gitlab.arturbosch.detekt.Detekt>().configureEach {
+    exclude("**/ui/Tokens.kt", "**/ui/Codicons.kt")
+    reports { html.required.set(false); sarif.required.set(false); md.required.set(false) }
+}
+
 dependencies {
     val bom = platform("androidx.compose:compose-bom:2026.03.01")
     implementation(bom)
@@ -66,6 +82,9 @@ dependencies {
     implementation("org.commonmark:commonmark:0.24.0")
     implementation("org.commonmark:commonmark-ext-gfm-tables:0.24.0")
     implementation("org.commonmark:commonmark-ext-gfm-strikethrough:0.24.0")
+
+    detektPlugins("io.gitlab.arturbosch.detekt:detekt-formatting:1.23.8")
+    detektPlugins("io.nlopez.compose.rules:detekt:0.4.28")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
