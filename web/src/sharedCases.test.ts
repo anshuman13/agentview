@@ -120,6 +120,7 @@ import { foldedState, groupIdle, rowFact, type FactRow } from '../../shared/chat
 import { groupOrder, taskGroup, type GroupTask } from '../../shared/tasks/taskGroups';
 import { statusFacts, type StatusFact, type StatusInput } from '../../shared/workspace/statusLine';
 import { suggestionsOf, type Suggestion } from './hub/tasks/taskSource';
+import { foldMeetings, type FoldFacts } from '../../shared/tasks/meetingFold';
 import { foldTurns, proposalState, rememberedOf, usedClaimState, workTitle } from './chat/transcript/rows/workFold';
 import { memoryMark, type MemoryFile, type MemoryMark } from './chat/cards/memoryLogic';
 import { leftOutPreferences, type Preference } from '../../shared/workspace/preferences';
@@ -417,6 +418,21 @@ describe('cases shared with the Android app', () => {
   };
   for (const c of cases<SuggestionCase>('suggestions')) {
     it(`suggestions: ${c.name}`, () => expect(suggestionsOf(c.row)).toEqual(c.expected));
+  }
+
+  type FoldRow = Partial<FoldFacts> & { id: string };
+  for (const c of cases<{ name: string; rows: FoldRow[]; expected: (string | string[])[] }>('meeting-fold')) {
+    const facts = (r: FoldRow): FoldFacts => ({
+      series: !!r.series,
+      notes: !!r.notes,
+      recorded: !!r.recorded,
+      actions: !!r.actions,
+      live: !!r.live,
+    });
+    it(`meeting fold: ${c.name}`, () =>
+      expect(foldMeetings(c.rows, facts).map((e) => (e.kind === 'fold' ? e.rows.map((r) => r.id) : e.m.id))).toEqual(
+        c.expected,
+      ));
   }
 
   for (const c of cases<{ name: string; events: ChatEvent[]; expected: string[] }>('remembered')) {

@@ -40,6 +40,12 @@
 .lr.past .lr-label {
   color: var(--fg-muted);
 }
+/* A meeting with notes or a recording; other rows have no dot. */
+.dot.mt-dot {
+  margin-right: var(--space-6);
+  vertical-align: middle;
+  background: var(--fg-muted);
+}
 /* An open menu may extend past the card edge. */
 .mt-page .as-group:has(.ui-menu) {
   overflow: visible !important;

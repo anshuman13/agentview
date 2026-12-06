@@ -123,18 +123,16 @@ class MeetingsWikiTest {
         assertEquals(listOf("Standup", "Review"), g[0].rows.map { it.title })
     }
 
-    @Test fun comingDaysStartWithTodayAndSkipEndedMeetings() {
-        val ended = meeting(
-            "cal:e",
-            "Done",
-            at(7, 8)
-        )
+    @Test fun meetingDaysSplitTodayTheWeekAndEarlier() {
+        val ended = meeting("cal:e", "Done", at(7, 8))
         val running = meeting("cal:r", "Now", at(7, 10))
         val tomorrow = meeting("cal:t", "Tomorrow", at(8, 9))
         val far = meeting("cal:z", "Far", at(20, 9))
-        val g = comingDays(listOf(ended, running, tomorrow, far), NOW)
-        assertEquals(listOf("Today", "Tomorrow"), g.map { it.label })
-        assertEquals(listOf("Now"), g[0].rows.map { it.title })
+        val before = meeting("cal:b", "Before", at(6, 9))
+        val d = meetingDays(listOf(ended, running, tomorrow, far, before), NOW)
+        assertEquals(listOf("Done", "Now"), d.today.map { it.title })
+        assertEquals(listOf("Tomorrow"), d.week.map { it.title })
+        assertEquals(listOf("Before"), d.earlier.map { it.title })
     }
 
     @Test fun onlyStartedCalendarMeetingsAreReadable() {
@@ -231,8 +229,8 @@ class MeetingsWikiTest {
         val title = meeting("cal:t", "Budget review", at(2, 10))
         val said = meeting("cal:s", "Standup", at(2, 11))
         val hits = saidByKey(listOf(TranscriptHit(said.profile, said.id, "...the budget is tight...")))
-        assertEquals(meetingMeta(title, NOW, true), meetingRowMeta(title, NOW, true, null, hits[title.key]))
-        assertEquals("...the budget is tight...", meetingRowMeta(said, NOW, true, "Work", hits[said.key]))
+        assertEquals(meetingMeta(title, NOW, true), meetingRowMeta(title, NOW, true, hits[title.key]))
+        assertEquals("...the budget is tight...", meetingRowMeta(said, NOW, true, hits[said.key]))
     }
 
     @Test fun searchRowMarksPlainWordsAndOpensSaidAtQuery() {

@@ -81,6 +81,17 @@ export const meetings = [
     people: 'Kari, Ola, Nina, Per',
     summary: 'Release moves to Tuesday.',
   }),
+  // Two check-ins a day for three days: routine, so each day folds them into one row.
+  ...[0, 1, 2].flatMap((d) =>
+    [9, 16].map((h) =>
+      row('meetings', `c${d}-${h}`, {
+        title: h < 12 ? 'Morning check-in' : 'Afternoon check-in',
+        starts_at: hour(h) + d * 86_400_000,
+        ends_at: hour(h) + d * 86_400_000 + 900_000,
+        people: 'Kari, Ola',
+      }),
+    ),
+  ),
 ];
 export const jobs = [
   row('jobs', 'j1', { name: 'Morning briefing', schedule: 'weekdays 08:00', prompt: 'Summarise my day', enabled: 1 }),

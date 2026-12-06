@@ -8,7 +8,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import no.pradhan.agentview.nativeapp.chat.transcript.s
-import no.pradhan.agentview.nativeapp.codex.DAYS_PER_WEEK
 import no.pradhan.agentview.nativeapp.codex.DAY_MS
 import no.pradhan.agentview.nativeapp.codex.MINUTE_MS
 import no.pradhan.agentview.nativeapp.codex.Row
@@ -17,7 +16,6 @@ import no.pradhan.agentview.nativeapp.codex.attends
 import no.pradhan.agentview.nativeapp.codex.clock
 import no.pradhan.agentview.nativeapp.codex.codexZone
 import no.pradhan.agentview.nativeapp.codex.dayEnd
-import no.pradhan.agentview.nativeapp.codex.dayPlus
 import no.pradhan.agentview.nativeapp.codex.dayStart
 import no.pradhan.agentview.nativeapp.codex.edited
 import no.pradhan.agentview.nativeapp.codex.firstName
@@ -31,7 +29,6 @@ import no.pradhan.agentview.nativeapp.codex.pinText
 import no.pradhan.agentview.nativeapp.codex.shownTitle
 import no.pradhan.agentview.nativeapp.codex.tasks.matchesProfile
 import no.pradhan.agentview.nativeapp.codex.tasks.split
-import no.pradhan.agentview.nativeapp.codex.uniqueEvents
 import no.pradhan.agentview.nativeapp.codex.weekdayDate
 import no.pradhan.agentview.nativeapp.codex.whenText
 import no.pradhan.agentview.nativeapp.codex.wiki.factTime
@@ -114,25 +111,6 @@ fun groupMeetings(meetings: List<Row>, now: Long): List<MeetingGroup> {
     }
     if (rows.isNotEmpty()) out.add(MeetingGroup(label, rows))
     return out
-}
-
-// The coming week grouped by day; a meeting already running counts for today.
-fun comingDays(meetings: List<Row>, now: Long): List<MeetingGroup> {
-    val today = dayStart(now)
-    val end = dayPlus(today, DAYS_PER_WEEK.toLong())
-    val ahead = uniqueEvents(
-        liveRows(meetings)
-            .filter { it.startsAt != null && (it.endsAt ?: it.startsAt!!) > now && it.startsAt!! < end }
-            .sortedBy { it.startsAt }
-    )
-    val byDay = LinkedHashMap<Long, MutableList<Row>>()
-    for (m in ahead) byDay.getOrPut(maxOf(today, dayStart(m.startsAt!!))) { ArrayList() }.add(m)
-    return byDay.map { (d, rows) ->
-        MeetingGroup(
-            if (d == today) "Today" else if (d == dayEnd(now)) "Tomorrow" else weekdayDate(d),
-            rows
-        )
-    }
 }
 
 enum class MState { Upcoming, Live, Waiting, Done, Missing, Manual }
@@ -312,9 +290,8 @@ fun searchMeetings(
     return found + meetings.filter { it !in hit && "${it.profile}:${it.id}" in said && attends(it, q.people) }
 }
 
-// A listed meeting's meta: the transcript text the search found (web MeetingRow said), else time and profile.
-fun meetingRowMeta(m: Row, now: Long, noDay: Boolean, profile: String?, said: String?): String =
-    said ?: listOfNotNull(meetingMeta(m, now, noDay), profile).joinToString(" · ")
+// A listed meeting's meta: the transcript text the search found (web MeetingRow said), else its time.
+fun meetingRowMeta(m: Row, now: Long, noDay: Boolean, said: String?): String = said ?: meetingMeta(m, now, noDay)
 
 // The plain query words a Meetings page search bolds, and the query a transcript hit row opens at (web
 // meetingRowSearch).
@@ -409,20 +386,19 @@ fun personTasks(items: List<Row>, name: String) =
 fun decisionPeople(log: List<Decision>) =
     log.flatMap { peopleOf(it.meeting) }.distinctBy { it.lowercase() }.sortedWith(String.CASE_INSENSITIVE_ORDER)
 
-class PastPage(val groups: List<MeetingGroup>, val older: Int, val total: Int)
+class PastPage(val groups: List<MeetingGroup>, val total: Int)
 
-// Past meetings to list: only today while folded (older counts the rest), cut to the first `shown` rows.
-fun pastPage(groups: List<MeetingGroup>, folded: Boolean, shown: Int): PastPage {
-    val listed = if (folded) groups.filter { it.label == "Today" } else groups
+// Past meetings to list, cut to the first `shown` rows.
+fun pastPage(groups: List<MeetingGroup>, shown: Int): PastPage {
     val out = ArrayList<MeetingGroup>()
     var left = shown
-    for (g in listed) {
+    for (g in groups) {
         if (left <= 0) break
         val rows = g.rows.take(left)
         left -= rows.size
         out.add(MeetingGroup(g.label, rows))
     }
-    return PastPage(out, groups.filter { it.label != "Today" }.sumOf { it.rows.size }, listed.sumOf { it.rows.size })
+    return PastPage(out, groups.sumOf { it.rows.size })
 }
 
 class Commitment(val meeting: Row, val what: String)
@@ -746,11 +722,7 @@ fun meetingMeta(m: Row, now: Long, noDay: Boolean = false): String {
     } else {
         ""
     }
-    val time = "$day${clock(m.startsAt!!)}${m.endsAt?.let { " - ${clock(it)}" } ?: ""}"
-    return listOfNotNull(
-        time,
-        m.str("room")?.takeIf { it.isNotEmpty() },
-    ).joinToString(" · ")
+    return "$day${clock(m.startsAt!!)}${m.endsAt?.let { " - ${clock(it)}" } ?: ""}"
 }
 
 // web/src/hub/tasks/data/review.ts: what waits on a person, from open tasks that name them and from sent mail with

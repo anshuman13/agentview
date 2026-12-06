@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { useCodex } from '../data';
+import { useAssistantData, useCodex } from '../data';
 import { rowKey } from '../data/sync';
 import { Button, EmptyState, FilterChip, RowList, sectionCount, SectionHeader, TokenField } from '../../ui';
 import { ShowMore } from '../../ui/hooks/useWindow';
@@ -10,7 +10,7 @@ import { Week } from './Week';
 import { useScrolledHeader } from '../scrolledHeader';
 import { CodexHead } from '../CodexHead';
 import { useMinute } from '../tasks/split';
-import { ComingDays } from './list/ComingDays';
+import { MeetingDays } from './list/MeetingDays';
 import { ListMenu, type ListMode } from './list/ListMenu';
 import { MeetingRow } from './list/MeetingRow';
 import { TopicBar, TopicTimeline } from './list/Topics';
@@ -22,6 +22,7 @@ import '../../styles/features/meetings.css';
 
 export function MeetingsList({ onMenu }: { onMenu: () => void }) {
   const { meetings, facts, store } = useCodex();
+  const { items } = useAssistantData();
   const pullRef = useRef<HTMLDivElement>(null);
   useSpotBack(pullRef, 'meetings');
   useScrolledHeader(pullRef, true);
@@ -41,6 +42,7 @@ export function MeetingsList({ onMenu }: { onMenu: () => void }) {
   const { chips, setFilters, toggleChip } = useMeetingChips();
   const now = useMinute();
   const { said, groups, total, shown, more, visible, counts } = useMeetingResults(mine, query, chips, active, now);
+  const plain = !query && !chips.length && !active.length;
   const trackTopic = () => {
     if (topicBar && !active.length) return setTopicBar(false);
     setTopicBar(true);
@@ -96,26 +98,29 @@ export function MeetingsList({ onMenu }: { onMenu: () => void }) {
             )}
             {active.length === 1 && <TopicTimeline topic={active[0]} meetings={mine} facts={myFacts} />}
             <RowList label="Meetings" role="group">
-              {!query && !chips.length && <ComingDays meetings={mine} now={now} />}
-              {visible.map((g) => (
-                <section key={g.label}>
-                  <SectionHeader label={g.label} count={sectionCount(counts.get(g.label) ?? g.rows.length)} />
-                  <div className="as-group">
-                    {g.rows.map((m) => (
-                      <MeetingRow
-                        key={m.profile + m.id}
-                        m={m}
-                        now={now}
-                        said={said.get(rowKey(m))}
-                        query={query}
-                        noDay
-                      />
-                    ))}
-                  </div>
-                </section>
-              ))}
+              {plain ? (
+                <MeetingDays meetings={mine} items={items} now={now} />
+              ) : (
+                visible.map((g) => (
+                  <section key={g.label}>
+                    <SectionHeader label={g.label} count={sectionCount(counts.get(g.label) ?? g.rows.length)} />
+                    <div className="as-group">
+                      {g.rows.map((m) => (
+                        <MeetingRow
+                          key={m.profile + m.id}
+                          m={m}
+                          now={now}
+                          said={said.get(rowKey(m))}
+                          query={query}
+                          noDay
+                        />
+                      ))}
+                    </div>
+                  </section>
+                ))
+              )}
             </RowList>
-            <ShowMore shown={shown} total={total} onMore={more} />
+            {!plain && <ShowMore shown={shown} total={total} onMore={more} />}
             {!groups.length && chips.length > 0 && (
               <EmptyState
                 look="line"
@@ -131,7 +136,7 @@ export function MeetingsList({ onMenu }: { onMenu: () => void }) {
                 }
               />
             )}
-            {!groups.length && !chips.length && (
+            {!plain && !groups.length && !chips.length && (
               <EmptyState
                 look="line"
                 size="md"

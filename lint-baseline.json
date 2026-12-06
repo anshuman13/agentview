@@ -482,7 +482,6 @@
  "style/noNonNullAssertion web/src/hub/meetings/data/points.ts": 6,
  "style/noNonNullAssertion web/src/hub/meetings/data/seriesAudit.ts": 1,
  "style/noNonNullAssertion web/src/hub/meetings/data/talkTime.ts": 3,
- "style/noNonNullAssertion web/src/hub/meetings/list/ComingDays.tsx": 3,
  "style/noNonNullAssertion web/src/hub/meetings/list/MeetingRow.tsx": 1,
  "style/noNonNullAssertion web/src/hub/meetings/MeetingPageParts.tsx": 1,
  "style/noNonNullAssertion web/src/hub/meetings/Person.tsx": 1,

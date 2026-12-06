@@ -1,0 +1,10 @@
+[
+  { "name": "two routine meetings fold where the first sat", "rows": [{ "id": "a", "series": true }, { "id": "b" }, { "id": "c", "series": true }], "expected": [["a", "c"], "b"] },
+  { "name": "one routine meeting stays a row", "rows": [{ "id": "a", "series": true }, { "id": "b" }], "expected": ["a", "b"] },
+  { "name": "a one-off meeting never folds", "rows": [{ "id": "a" }, { "id": "b" }], "expected": ["a", "b"] },
+  { "name": "notes keep it out", "rows": [{ "id": "a", "series": true, "notes": true }, { "id": "b", "series": true }, { "id": "c", "series": true }], "expected": ["a", ["b", "c"]] },
+  { "name": "a recording keeps it out", "rows": [{ "id": "a", "series": true }, { "id": "b", "series": true, "recorded": true }, { "id": "c", "series": true }], "expected": [["a", "c"], "b"] },
+  { "name": "actions keep it out", "rows": [{ "id": "a", "series": true, "actions": true }, { "id": "b", "series": true }], "expected": ["a", "b"] },
+  { "name": "a running meeting keeps it out", "rows": [{ "id": "a", "series": true, "live": true }, { "id": "b", "series": true }, { "id": "c", "series": true }, { "id": "d", "series": true }], "expected": ["a", ["b", "c", "d"]] },
+  { "name": "an empty day is empty", "rows": [], "expected": [] }
+]

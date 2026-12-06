@@ -8,6 +8,7 @@ import {
   pageMeta,
   reviewKey,
   isSolo,
+  meetingDays,
   meetingRowSearch,
   meetingState,
   nextInSeries,
@@ -21,6 +22,25 @@ const now = Date.UTC(2026, 9, 29, 12);
 const meeting = (id: string, at: number, extra: Partial<Meeting> = {}) =>
   ({ id, profile: 'work', deleted: 0, title: 'Sync', starts_at: at, people: 'Ann, Bo', ...extra }) as Meeting;
 const every = (gap: number, n = 4) => Array.from({ length: n }, (_, i) => meeting(`m${i}`, now - i * gap * DAY));
+
+it('splits the list into today, the next 7 days and earlier', () => {
+  const at = (d: number, h: number) => new Date(now).setHours(0, 0, 0, 0) + d * DAY + h * 3600_000;
+  const days = meetingDays(
+    [
+      meeting('ended', at(0, 8), { title: 'A', ends_at: at(0, 9) }),
+      meeting('overnight', at(-1, 23), { title: 'B', ends_at: now + 3600_000 }),
+      meeting('tomorrow', at(1, 9), { title: 'C' }),
+      meeting('day7', at(7, 9), { title: 'D' }),
+      meeting('day8', at(8, 9), { title: 'E' }),
+      meeting('before', at(-2, 9), { title: 'F' }),
+      meeting('yesterday', at(-1, 9), { title: 'G' }),
+    ],
+    now,
+  );
+  expect(days.today.map((m) => m.id)).toEqual(['overnight', 'ended']);
+  expect(days.week.map((m) => m.id)).toEqual(['tomorrow', 'day7']);
+  expect(days.earlier.map((m) => m.id)).toEqual(['yesterday', 'before']);
+});
 
 it('names the median gap between occurrences', () => {
   expect([1, 7, 14, 30].map((g) => cadenceOf(every(g)))).toEqual(['Daily', 'Weekly', 'Every 2 weeks', 'Monthly']);

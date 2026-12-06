@@ -2,6 +2,7 @@ package no.pradhan.agentview.nativeapp.codex.meetings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,18 +31,20 @@ import no.pradhan.agentview.nativeapp.codex.QuestionList
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.TaskActions
 import no.pradhan.agentview.nativeapp.codex.bolded
+import no.pradhan.agentview.nativeapp.codex.clock
 import no.pradhan.agentview.nativeapp.codex.firstName
 import no.pradhan.agentview.nativeapp.codex.liveRows
 import no.pradhan.agentview.nativeapp.codex.meetingTitle
 import no.pradhan.agentview.nativeapp.codex.overview.OVERDUE
-import no.pradhan.agentview.nativeapp.codex.profileLabel
 import no.pradhan.agentview.nativeapp.codex.shownTitle
 import no.pradhan.agentview.nativeapp.codex.snoozeChoices
 import no.pradhan.agentview.nativeapp.codex.tasks.DROPPED_META
 import no.pradhan.agentview.nativeapp.codex.tasks.isDropped
 import no.pradhan.agentview.nativeapp.codex.tasks.matchesProfile
+import no.pradhan.agentview.nativeapp.codex.weekdayDate
 import no.pradhan.agentview.nativeapp.codex.whenText
 import no.pradhan.agentview.nativeapp.net.attempt
+import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Badge
 import no.pradhan.agentview.nativeapp.ui.BadgeTone
 import no.pradhan.agentview.nativeapp.ui.Button
@@ -49,6 +52,7 @@ import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.Chevron
 import no.pradhan.agentview.nativeapp.ui.Chip
+import no.pradhan.agentview.nativeapp.ui.DotState
 import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.Group
 import no.pradhan.agentview.nativeapp.ui.Hairline
@@ -59,14 +63,13 @@ import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.MoreButton
 import no.pradhan.agentview.nativeapp.ui.SearchField
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
-import no.pradhan.agentview.nativeapp.ui.ShowAll
+import no.pradhan.agentview.nativeapp.ui.StatusDot
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.rememberCopyText
 import no.pradhan.agentview.nativeapp.ui.rememberSettled
 
 private const val SEARCH_SETTLE_MS = 300L
-private const val QUESTIONS_SHOWN = 3
 
 private const val PAGE_SIZE = 50
 
@@ -74,7 +77,6 @@ private const val PAGE_SIZE = 50
 internal fun MeetingListRow(
     m: Row,
     now: Long,
-    showProfile: Boolean,
     noDay: Boolean = false,
     said: String? = null,
     marks: String = "",
@@ -82,7 +84,8 @@ internal fun MeetingListRow(
     onClick: () -> Unit
 ) {
     val live = isLive(m, now)
-    val text = meetingRowMeta(m, now, noDay, if (showProfile) profileLabel(m.profile) else null, said)
+    val text = meetingRowMeta(m, now, noDay, said)
+    val kept = if (hasRecording(m)) "Recorded" else if (hasNotes(m)) "Has notes" else null
     val meta = if (said != null && marks.isNotEmpty()) bolded(text, marks) else text
     val calendar = if (m.id.startsWith("cal:")) safeHref(m.str("calendar_url")) else null
     val uri = LocalUriHandler.current
@@ -98,18 +101,12 @@ internal fun MeetingListRow(
             )
         },
         meta,
-        state = if (live) {
-            (
-                {
-                    Badge(
-                        "Live",
-                        BadgeTone.Running
-                    )
-                }
-                )
-        } else {
-            null
+        state = when {
+            live -> ({ Badge("Live", BadgeTone.Running) })
+            kept != null -> ({ StatusDot(DotState.Faint, desc = kept) })
+            else -> null
         },
+        fitState = !live,
         onClick = onClick,
         menu = { close ->
             if (calendar != null) {
@@ -213,17 +210,17 @@ fun MeetingsListPage(
         minute
     ) { searchMeetings(filterMeetings(mine, st.items, chips, now), query, said.keys, now) }
     val groups = remember(found, minute) { groupMeetings(found, now) }
-    val coming = remember(mine, minute) { comingDays(mine, now) }
     val log = remember(mine) { decisionLog(mine) }
     val people = remember(log) { decisionPeople(log) }
     var person by remember(decisions) { mutableStateOf("") }
     val who = if (person in people) person else ""
     val rows = remember(log, who) { decisionsWith(log, who) }
     val waiting = remember(st.items, st.briefs, profile, minute) { waitingByPerson(st.items, st.briefs, profile, now) }
-    val showProfile = profile == null
     val questions = remember(mine, resolved, minute) { visibleQuestions(openQuestions(mine, now), resolved) }
-    var allQuestions by rememberSaveable { mutableStateOf(false) }
-    var showPast by rememberSaveable { mutableStateOf(false) }
+    var questionsOpen by rememberSaveable { mutableStateOf(false) }
+    var waitingOpen by rememberSaveable { mutableStateOf(false) }
+    var earlierOpen by rememberSaveable { mutableStateOf(false) }
+    val days = remember(mine, st.items, minute) { foldedDays(mine, st.items, now) }
     val more = { shown += PAGE_SIZE }
     LazyColumn(Modifier.fillMaxWidth()) {
         if (decisions) {
@@ -242,46 +239,42 @@ fun MeetingsListPage(
         }
         val plain = query.isEmpty() && chips.isEmpty()
         if (plain) {
+            daySections(days, RowCtx(now, onNotes, onOpen), earlierOpen, { earlierOpen = !earlierOpen }, shown, more)
             if (questions.isNotEmpty()) {
-                item { SectionHeader("Open questions", questions.size.toString()) }
                 item {
-                    QuestionList(
-                        if (allQuestions) questions else questions.take(QUESTIONS_SHOWN),
-                        now,
-                        onOpen
-                    ) { hub.resolveQuestion(it, st.meetings, now) }
-                    if (!allQuestions && questions.size > QUESTIONS_SHOWN) {
-                        ShowAll(questions.size, { allQuestions = true })
-                    }
+                    SectionHeader(
+                        "Open questions",
+                        if (questionsOpen) null else questions.size.toString(),
+                        open = questionsOpen,
+                        onToggle = { questionsOpen = !questionsOpen }
+                    )
+                }
+                if (questionsOpen) {
+                    item { QuestionList(questions, now, onOpen) { hub.resolveQuestion(it, st.meetings, now) } }
                 }
             }
-            comingSections(coming, now, showProfile, onNotes, onOpen)
             if (waiting.isNotEmpty()) {
-                item { SectionHeader("Waiting on", waiting.size.toString()) }
                 item {
-                    Group {
-                        waiting.forEachIndexed { i, g ->
-                            if (i > 0) Hairline()
-                            WaitingRowView(g)
-                        }
-                    }
+                    SectionHeader(
+                        "Waiting on",
+                        if (waitingOpen) null else waiting.size.toString(),
+                        open = waitingOpen,
+                        onToggle = { waitingOpen = !waitingOpen }
+                    )
                 }
+                if (waitingOpen) items(waiting) { WaitingRowView(it) }
             }
+            item { Spacer(Modifier.padding(bottom = Tokens.sp16)) }
+            return@LazyColumn
         }
-        val folded = plain && !showPast
-        val page = pastPage(groups, folded, shown)
-        if (folded && page.older > 0) {
-            // A folded section header, so the gap above it is the one above each date group.
-            item { SectionHeader("Past meetings", "${page.older}", open = false, onToggle = { showPast = true }) }
-        }
+        val page = pastPage(groups, shown)
         for (g in page.groups) {
             item { SectionHeader(g.label) }
-            item {
-                Group {
-                    g.rows.forEachIndexed { i, m ->
-                        if (i > 0) Hairline()
-                        SaidRow(m, now, showProfile, said[m.key], marks, settled, onNotes, onOpen, onSaid)
-                    }
+            items(g.rows, key = { "r" + it.key }) { m ->
+                // A transcript hit opens the meeting at the matched words.
+                val hit = said[m.key]
+                MeetingListRow(m, now, noDay = true, said = hit, marks = marks, onNotes = onNotes) {
+                    meetingRowOpenAt(hit, settled)?.let { onSaid(m, it) } ?: onOpen(m)
                 }
             }
         }
@@ -363,55 +356,90 @@ private fun PersonPicker(people: List<String>, who: String, onPerson: (String) -
     })
 }
 
-private fun LazyListScope.comingSections(
-    coming: List<MeetingGroup>,
-    now: Long,
-    showProfile: Boolean,
-    onNotes: (Row) -> Unit,
-    onOpen: (Row) -> Unit
+class FoldedDays(
+    val today: List<FoldEntry<Row>>,
+    val week: List<FoldEntry<Row>>,
+    val earlier: List<FoldEntry<Row>>,
+    val earlierCount: Int
+)
+
+fun foldedDays(meetings: List<Row>, items: List<Row>, now: Long): FoldedDays {
+    val series = inSeries(meetings)
+    val facts = { m: Row -> foldFactsOf(m, items, series, now) }
+    val d = meetingDays(meetings, now)
+    return FoldedDays(foldByDay(d.today, facts), foldByDay(d.week, facts), foldByDay(d.earlier, facts), d.earlier.size)
+}
+
+// The default list (codex-streamline section 5): Today, Next 7 days, and the days before today under a collapsed
+// Earlier group.
+private fun LazyListScope.daySections(
+    days: FoldedDays,
+    row: RowCtx,
+    earlierOpen: Boolean,
+    onEarlier: () -> Unit,
+    shown: Int,
+    onMore: () -> Unit
 ) {
-    coming.forEach { g ->
-        item { SectionHeader(g.label, g.rows.size.toString()) }
+    item { SectionHeader("Today") }
+    if (days.today.isEmpty()) item { EmptyState("No meetings today") }
+    entries(days.today, true, row)
+    if (days.week.isNotEmpty()) {
+        item { SectionHeader("Next 7 days") }
+        entries(days.week, false, row)
+    }
+    if (days.earlierCount > 0) {
         item {
-            Group {
-                g.rows.forEachIndexed { i, m ->
-                    if (i > 0) Hairline()
-                    MeetingListRow(
-                        m,
-                        now,
-                        showProfile,
-                        noDay = true,
-                        onNotes = onNotes
-                    ) { onOpen(m) }
-                }
+            SectionHeader(
+                "Earlier",
+                if (earlierOpen) null else days.earlierCount.toString(),
+                open = earlierOpen,
+                onToggle = onEarlier
+            )
+        }
+        if (earlierOpen) {
+            entries(days.earlier.take(shown), false, row)
+            if (days.earlier.size > shown) item { ShowMore(days.earlier.size - shown, onMore) }
+        }
+    }
+}
+
+private class RowCtx(val now: Long, val onNotes: (Row) -> Unit, val onOpen: (Row) -> Unit)
+
+private fun entryKey(e: FoldEntry<Row>) = when (e) {
+    is FoldEntry.Fold -> "f" + e.rows[0].key
+    is FoldEntry.One -> "m" + e.m.key
+}
+
+private fun LazyListScope.entries(list: List<FoldEntry<Row>>, noDay: Boolean, c: RowCtx) {
+    items(list, key = ::entryKey) { e ->
+        when (e) {
+            is FoldEntry.One -> MeetingListRow(e.m, c.now, noDay = noDay, onNotes = c.onNotes) {
+                c.onOpen(e.m)
+            }
+            is FoldEntry.Fold -> FoldRow(e.rows, noDay, c)
+        }
+    }
+}
+
+// A day's routine meetings as one row that opens in place.
+@Composable
+private fun FoldRow(rows: List<Row>, noDay: Boolean, c: RowCtx) {
+    var open by rememberSaveable(rows[0].key) { mutableStateOf(false) }
+    val at = rows[0].startsAt!!
+    Column {
+        ListRow(
+            foldLabel(rows.size),
+            if (noDay) clock(at) else "${weekdayDate(at)}, ${clock(at)}",
+            trailing = { AvIcon(if (open) "chevron-up" else "chevron-down", null, Tokens.icon) },
+            onClick = { open = !open }
+        )
+        if (open) {
+            rows.forEach { m ->
+                MeetingListRow(m, c.now, noDay = noDay, onNotes = c.onNotes) { c.onOpen(m) }
             }
         }
     }
-    if (coming.isEmpty()) item { EmptyState("Nothing on the calendar this week", icon = "calendar", hue = av.cMeeting) }
 }
-
-// A past meeting row; a transcript hit opens the meeting at the matched words.
-@Composable
-private fun SaidRow(
-    m: Row,
-    now: Long,
-    showProfile: Boolean,
-    hit: String?,
-    marks: String,
-    settled: String,
-    onNotes: (Row) -> Unit,
-    onOpen: (Row) -> Unit,
-    onSaid: (Row, String) -> Unit
-) =
-    MeetingListRow(
-        m,
-        now,
-        showProfile,
-        noDay = true,
-        said = hit,
-        marks = marks,
-        onNotes = onNotes
-    ) { meetingRowOpenAt(hit, settled)?.let { onSaid(m, it) } ?: onOpen(m) }
 
 @Composable
 private fun NoMeetings(chips: Set<String>, query: String, onChip: (String) -> Unit) {
@@ -577,6 +605,8 @@ fun ColumnScope.ActionMenuItems(
                 uri.openUri(linearIssue(r, m))
             })
         }
+        // Approval card hook (assistant-streamline task 16): it shows draftFor(r, m) as the exact text, with Not now
+        // and Send, in place of this copy.
         MenuItem(
             "Copy as message",
             "copy",

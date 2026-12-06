@@ -145,6 +145,8 @@ import no.pradhan.agentview.nativeapp.codex.jobs.scheduleOf
 import no.pradhan.agentview.nativeapp.codex.jobs.tasksOf
 import no.pradhan.agentview.nativeapp.codex.jobs.toggleConnector
 import no.pradhan.agentview.nativeapp.codex.meetings.Commitment
+import no.pradhan.agentview.nativeapp.codex.meetings.FoldEntry
+import no.pradhan.agentview.nativeapp.codex.meetings.FoldFacts
 import no.pradhan.agentview.nativeapp.codex.meetings.MState
 import no.pradhan.agentview.nativeapp.codex.meetings.Question
 import no.pradhan.agentview.nativeapp.codex.meetings.actionCount
@@ -152,6 +154,7 @@ import no.pradhan.agentview.nativeapp.codex.meetings.agendaMarkdown
 import no.pradhan.agentview.nativeapp.codex.meetings.displayName
 import no.pradhan.agentview.nativeapp.codex.meetings.draftFor
 import no.pradhan.agentview.nativeapp.codex.meetings.filterMeetings
+import no.pradhan.agentview.nativeapp.codex.meetings.foldMeetings
 import no.pradhan.agentview.nativeapp.codex.meetings.followUpText
 import no.pradhan.agentview.nativeapp.codex.meetings.groupMeetings
 import no.pradhan.agentview.nativeapp.codex.meetings.hasContent
@@ -835,6 +838,26 @@ class SharedCasesTest {
             ).map { listOf(it.kind, it.text) }
             val want = c.getValue("expected").jsonArray.map {
                 listOf(it.jsonObject.str("kind"), it.jsonObject.str("text"))
+            }
+            assertEquals(c.str("name"), want, got)
+        }
+    }
+
+    @Test fun meetingFoldCases() {
+        for (c in cases("meeting-fold")) {
+            val rows = c.getValue("rows").jsonArray.map { it.jsonObject }
+            val flag = { r: JsonObject, k: String -> r[k]?.jsonPrimitive?.booleanOrNull == true }
+            val got = foldMeetings(rows) {
+                val f = listOf("series", "notes", "recorded", "actions", "live").map { k -> flag(it, k) }
+                FoldFacts(f[0], f[1], f[2], f[3], f[4])
+            }.map { e ->
+                when (e) {
+                    is FoldEntry.Fold -> e.rows.map { it.str("id") }
+                    is FoldEntry.One -> e.m.str("id")
+                }
+            }
+            val want = c.getValue("expected").jsonArray.map { e ->
+                if (e is JsonArray) e.map { it.jsonPrimitive.content } else e.jsonPrimitive.content
             }
             assertEquals(c.str("name"), want, got)
         }

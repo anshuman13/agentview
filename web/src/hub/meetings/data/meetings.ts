@@ -4,6 +4,8 @@ import type { ItemRow, Profile } from '../../data/sync';
 import { atTime } from '../../tasks/data/engine';
 import { attends, searchMeetings as rankMeetings } from '../../../../../shared/tasks/meetingSearch';
 import { matchHits, parseQuery } from '../../../../../shared/tasks/taskSearch';
+import { foldMeetings, type FoldFacts } from '../../../../../shared/tasks/meetingFold';
+import { uniqueEvents } from '../../../../../shared/tasks/sameEvent';
 import {
   decisionLog,
   factTime,
@@ -334,11 +336,59 @@ export function joinMinutes(m: Meeting, now: number) {
   return left > 0 && left <= 600000 ? Math.ceil(left / 60000) : null;
 }
 
-// The row's meta line: time (with the day on any other day than today unless noDay), then the room.
+// The row's meta line: the time, with the day on any other day than today unless noDay. Room and people are on the page.
 export function meetingMeta(m: Meeting, now: number, noDay?: boolean) {
   const otherDay = m.starts_at! >= dayEnd(now) || m.starts_at! < dayStart(now);
-  const time = `${!noDay && otherDay ? `${dayLabel(m.starts_at!, true)}, ` : ''}${clock(m.starts_at!)}${m.ends_at ? ` - ${clock(m.ends_at)}` : ''}`;
-  return [time, m.room].filter(Boolean).join(' · ');
+  return `${!noDay && otherDay ? `${dayLabel(m.starts_at!, true)}, ` : ''}${clock(m.starts_at!)}${m.ends_at ? ` - ${clock(m.ends_at)}` : ''}`;
+}
+
+// A recorded meeting: its row shows the dot, and it never folds as routine.
+export const hasRecording = (m: Meeting) => !!(m.recorded_ms || m.summary?.trim());
+
+// The fold facts of one listed meeting (shared/tasks/meetingFold.ts).
+export function foldFactsOf(m: Meeting, items: ItemRow[], series: Set<string>, now: number): FoldFacts {
+  const c = actionCount(items, m);
+  return {
+    series: series.has(m.profile + m.id),
+    notes: !!m.notes?.trim(),
+    recorded: hasRecording(m),
+    actions: c.total + c.review + c.unassigned > 0,
+    live: meetingBadge(m, now) != null,
+  };
+}
+
+export type Dated = Meeting & { starts_at: number };
+export type MeetingDays = { today: Dated[]; week: Dated[]; earlier: Dated[] };
+
+// The default list: today's meetings and the next 7 days in time order, and every day before today newest first.
+export function meetingDays(meetings: Meeting[], now = Date.now()): MeetingDays {
+  const today = dayStart(now),
+    tomorrow = dayEnd(now),
+    end = today + 8 * 86400_000;
+  const dated = uniqueEvents(
+    live(meetings)
+      .filter((m): m is Dated => m.starts_at != null)
+      .sort((a, b) => a.starts_at - b.starts_at),
+  );
+  // A meeting still running from before midnight counts for today.
+  const before = (m: Dated) => m.starts_at < today && (m.ends_at ?? m.starts_at) <= now;
+  const earlier = dated.filter(before);
+  return {
+    today: dated.filter((m) => !before(m) && m.starts_at < tomorrow),
+    week: dated.filter((m) => m.starts_at >= tomorrow && m.starts_at < end),
+    earlier: earlier.sort((a, b) => dayStart(b.starts_at) - dayStart(a.starts_at) || a.starts_at - b.starts_at),
+  };
+}
+
+// One list's meetings folded day by day: each day's routine meetings become one entry.
+export function foldByDay(rows: Dated[], facts: (m: Meeting) => FoldFacts) {
+  const days: Dated[][] = [];
+  for (const m of rows) {
+    const last = days.at(-1);
+    if (last && dayStart(last[0].starts_at) === dayStart(m.starts_at)) last.push(m);
+    else days.push([m]);
+  }
+  return days.flatMap((d) => foldMeetings(d, facts));
 }
 
 const span = (ms: number) => {

@@ -150,6 +150,7 @@ function ActionMenus({
               New Linear issue
             </MenuItem>
           )}
+          {/* Approval card hook (assistant-streamline task 16): it shows draftFor(row, meeting) as the exact text, with Not now and Send, in place of this copy. */}
           {meeting && (
             <MenuItem icon="copy" onClick={close(() => copyText(draftFor(row, meeting), 'Message copied'))}>
               Copy as message

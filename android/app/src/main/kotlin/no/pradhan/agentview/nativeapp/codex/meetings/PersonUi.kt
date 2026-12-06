@@ -155,7 +155,7 @@ fun PersonPage(
         } else {
             foldedRows(mine, all, {
                 all = true
-            }) { m -> MeetingListRow(m, now, showProfile = false, onNotes = onNotes) { onMeeting(m) } }
+            }) { m -> MeetingListRow(m, now, onNotes = onNotes) { onMeeting(m) } }
         }
         foldedSection("In the wiki", claims, allClaims, {
             allClaims = true

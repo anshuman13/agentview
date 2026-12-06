@@ -47,7 +47,7 @@ class PersonLogicTest {
         assertEquals(listOf("ann", "bo", "cy"), decisionPeople(log).map { it.lowercase() })
     }
 
-    @Test fun pastPageFoldsToTodayAndCutsToShown() {
+    @Test fun pastPageCutsToShown() {
         val r = { id: String -> meeting(id, "[]") }
         val groups =
             listOf(
@@ -55,11 +55,7 @@ class PersonLogicTest {
                 MeetingGroup("Mon", listOf(r("m1"), r("m2"), r("m3"))),
                 MeetingGroup("Sun", listOf(r("s1")))
             )
-        val folded = pastPage(groups, folded = true, shown = 50)
-        assertEquals(listOf("Today"), folded.groups.map { it.label })
-        assertEquals(4, folded.older)
-        assertEquals(2, folded.total)
-        val open = pastPage(groups, folded = false, shown = 3)
+        val open = pastPage(groups, shown = 3)
         assertEquals(listOf("Today" to 2, "Mon" to 1), open.groups.map { it.label to it.rows.size })
         assertEquals(6, open.total)
     }

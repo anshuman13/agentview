@@ -1,11 +1,10 @@
 import { memo, type CSSProperties } from 'react';
 import { nameHueVar } from '../../../../../shared/text/nameHue';
 import type { Meeting } from '../../wiki/data/wiki';
-import { meetingBadge, meetingMeta, meetingRowSearch } from '../data/meetings';
+import { hasRecording, meetingBadge, meetingMeta, meetingRowSearch } from '../data/meetings';
 import { Badge, ListRow, MenuItem, Tooltip } from '../../../ui';
 import { Hl, safeHref } from '../../../ui/util';
 import { openMeeting, openMeetingAt, openMeetingNotes } from '../../view';
-import { ProfileDot } from '../../ProfileDot';
 import { meetingTitle } from '../../../../../shared/util';
 
 const initials = (name: string) =>
@@ -50,6 +49,7 @@ export const MeetingRow = memo(function MeetingRow({
   const calendar = m.id.startsWith('cal:') ? safeHref(m.calendar_url) : undefined;
   const { titleHits, saidHits, openAt } = meetingRowSearch(m, query, said);
   const open = () => (openAt ? openMeetingAt(m, openAt) : openMeeting(m));
+  const kept = hasRecording(m) ? 'Recorded' : m.notes?.trim() ? 'Has notes' : '';
   return (
     <ListRow
       size="nav"
@@ -58,7 +58,11 @@ export const MeetingRow = memo(function MeetingRow({
       className={(m.ends_at ?? m.starts_at!) <= now ? 'past' : undefined}
       label={
         <>
-          <ProfileDot profile={m.profile} />
+          {kept && (
+            <Tooltip text={kept}>
+              <span className="dot mt-dot" role="img" aria-label={kept} />
+            </Tooltip>
+          )}
           {titleHits.length ? <Hl text={m.title ?? ''} hits={titleHits} /> : meetingTitle(m)}
         </>
       }
