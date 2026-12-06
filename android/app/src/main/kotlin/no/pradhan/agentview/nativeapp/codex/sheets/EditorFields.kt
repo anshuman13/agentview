@@ -22,12 +22,9 @@ import no.pradhan.agentview.nativeapp.codex.addTagPatch
 import no.pradhan.agentview.nativeapp.codex.dayLabel
 import no.pradhan.agentview.nativeapp.codex.dueChipLabel
 import no.pradhan.agentview.nativeapp.codex.firstName
-import no.pradhan.agentview.nativeapp.codex.goalChoices
-import no.pradhan.agentview.nativeapp.codex.goalTitle
 import no.pradhan.agentview.nativeapp.codex.isLate
 import no.pradhan.agentview.nativeapp.codex.meetings.safeHref
 import no.pradhan.agentview.nativeapp.codex.overview.freeTimes
-import no.pradhan.agentview.nativeapp.codex.overview.goalsOf
 import no.pradhan.agentview.nativeapp.codex.overview.minutesText
 import no.pradhan.agentview.nativeapp.codex.removeTagPatch
 import no.pradhan.agentview.nativeapp.codex.repeatChoices
@@ -50,8 +47,6 @@ import no.pradhan.agentview.nativeapp.ui.FieldLabel
 import no.pradhan.agentview.nativeapp.ui.Group
 import no.pradhan.agentview.nativeapp.ui.Hairline
 import no.pradhan.agentview.nativeapp.ui.ListRow
-import no.pradhan.agentview.nativeapp.ui.Menu
-import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.TextField
 import no.pradhan.agentview.nativeapp.ui.Tokens
@@ -229,38 +224,6 @@ internal fun TagsField(row: Row, actions: TaskActions) {
             addTag()
         })
     )
-}
-
-@Composable
-internal fun GoalField(row: Row, items: List<Row>, now: Long, actions: TaskActions) {
-    val goals = remember(items, row.profile, now) { goalsOf(items, now, row.profile) }
-    val linked = row.goal?.let { g -> items.firstOrNull { it.profile == row.profile && it.id == g && !it.deleted } }
-    if (goals.isEmpty() && linked == null) return
-    FieldLabel("Goal")
-    var open by remember { mutableStateOf(false) }
-    Column {
-        Chip(
-            linked?.let {
-                goalTitle(it)
-            } ?: "No goal",
-            { open = true },
-            on = linked != null,
-            quiet = linked == null,
-            trailingIcon = "chevron-down"
-        )
-        Menu(open, { open = false }) {
-            MenuItem("No goal", "close", {
-                open = false
-                actions.edit(row, mapOf("goal" to null))
-            })
-            goalChoices(linked, goals).forEach { g ->
-                MenuItem(goalTitle(g), "target", {
-                    open = false
-                    actions.edit(row, mapOf("goal" to g.id))
-                })
-            }
-        }
-    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)

@@ -237,8 +237,7 @@ import { editedClaimText } from '../../shared/wiki/claimEdit';
 import { claimActions, replaceTarget } from '../../shared/wiki/claimActions';
 import { actionGroups, actionMenu, meetingGroupTitle, taskMenu } from '../../shared/chat/actionMenu';
 import { isLate } from '../../shared/chat/waiting';
-import { goalAtRisk, goalToLink } from './hub/tasks/data/goals';
-import { afterNextMeeting, nextFreeSlot, suggestEstimate, weekFreeMinutes, type Span } from './hub/tasks/data/plan';
+import { afterNextMeeting, nextFreeSlot, suggestEstimate, type Span } from './hub/tasks/data/plan';
 import { SUMMARY_TEMPLATES, templateFor, type SummaryTemplate } from './hub/meetings/data/summaryTemplates';
 import { heldOrder } from '../../shared/util';
 import { loadErrorText } from '../../shared/chat/loadError';
@@ -979,38 +978,6 @@ describe('cases shared with the Android app', () => {
   for (const c of cases<{ name: string; since: number[]; now: number[]; expected: boolean }>('late-promise')) {
     const at = ([y, m, d, h]: number[]) => new Date(y, m - 1, d, h).getTime();
     it(`isLate: ${c.name}`, () => expect(isLate(at(c.since), at(c.now))).toBe(c.expected));
-  }
-
-  type RiskCase = {
-    name: string;
-    now: number[];
-    busy: number[][][];
-    tasks: { status: string; title?: string }[];
-    free: number;
-    risk: boolean;
-  };
-  for (const c of cases<RiskCase>('goal-risk')) {
-    const at = ([y, m, d, h, mi]: number[]) => new Date(y, m - 1, d, h, mi).getTime();
-    it(`goalAtRisk: ${c.name}`, () => {
-      const goal = { id: 'g', profile: 'work', deleted: 0, status: 'goal' } as unknown as ItemRow;
-      const items = c.tasks.map(
-        (t, i) =>
-          ({
-            id: `t${i}`,
-            profile: 'work',
-            deleted: 0,
-            goal: 'g',
-            title: t.title ?? 'x',
-            status: t.status,
-          }) as unknown as ItemRow,
-      );
-      const free = weekFreeMinutes(
-        c.busy.map(([a, b]) => [at(a), at(b)] as Span),
-        at(c.now),
-      );
-      expect(free).toBe(c.free);
-      expect(goalAtRisk(items, goal, free)).toBe(c.risk);
-    });
   }
 
   type Clock = [number, number];
@@ -1943,31 +1910,6 @@ describe('cases shared with the Android app', () => {
       expect({ ...r, at: r.at === null ? null : new Date(r.at).toISOString().replace('.000Z', 'Z') }).toEqual(
         c.expected,
       );
-    });
-  }
-
-  type GoalLinkCase = {
-    name: string;
-    now: string;
-    items: { id: string; status: string; at: string; deleted?: boolean }[];
-    id: string | null;
-    expected: string | null;
-  };
-  for (const c of cases<GoalLinkCase>('goal-to-link')) {
-    it(`goalToLink: ${c.name}`, () => {
-      const items = c.items.map(
-        (i) =>
-          ({
-            id: i.id,
-            profile: 'work',
-            status: i.status,
-            at: Date.parse(i.at),
-            deleted: i.deleted ? 1 : 0,
-            updated_at: 0,
-            field_times: '{}',
-          }) as unknown as ItemRow,
-      );
-      expect(goalToLink(items, c.id, Date.parse(c.now))?.id ?? null).toBe(c.expected);
     });
   }
 

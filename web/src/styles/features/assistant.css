@@ -1198,10 +1198,6 @@ textarea.as-draft-text {
   font-size: var(--text-small) !important;
   color: var(--fg-muted) !important;
 }
-.as-quick-goal {
-  display: flex;
-  margin-top: var(--space-8);
-}
 .as-quick-parsed {
   display: flex;
   flex-wrap: wrap;

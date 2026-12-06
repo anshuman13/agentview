@@ -46,7 +46,7 @@ const PALETTE = make(
     ['codex:jobs', 'Codex: Jobs'],
     ['codex:wiki', 'Codex: Wiki'],
     ['codex:summary', 'Codex: Slack summary'],
-    ['codex:goals', 'Codex: All goals'],
+    ['codex:board', 'Codex: Board'],
     ['codex:search', 'Codex: Search'],
     ['codex:newtask', 'Codex: New task'],
     ['terminal', 'Toggle Terminal'],

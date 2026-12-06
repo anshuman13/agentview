@@ -3,19 +3,15 @@ package no.pradhan.agentview.nativeapp.codex.overview
 import kotlinx.serialization.Serializable
 import no.pradhan.agentview.nativeapp.app.claimRoute
 import no.pradhan.agentview.nativeapp.codex.CodexState
-import no.pradhan.agentview.nativeapp.codex.DAYS_PER_WEEK
 import no.pradhan.agentview.nativeapp.codex.DAY_MS
-import no.pradhan.agentview.nativeapp.codex.HOUR_MS
 import no.pradhan.agentview.nativeapp.codex.MINUTE_MS
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.STALE_DAYS
 import no.pradhan.agentview.nativeapp.codex.TaskMetaParts
 import no.pradhan.agentview.nativeapp.codex.attends
 import no.pradhan.agentview.nativeapp.codex.clock
-import no.pradhan.agentview.nativeapp.codex.codexZone
 import no.pradhan.agentview.nativeapp.codex.dayEnd
 import no.pradhan.agentview.nativeapp.codex.dayLabel
-import no.pradhan.agentview.nativeapp.codex.dayPlus
 import no.pradhan.agentview.nativeapp.codex.dayStart
 import no.pradhan.agentview.nativeapp.codex.dueText
 import no.pradhan.agentview.nativeapp.codex.hitSnippet
@@ -44,15 +40,11 @@ import no.pradhan.agentview.nativeapp.codex.tasks.ranked
 import no.pradhan.agentview.nativeapp.codex.tasks.split
 import no.pradhan.agentview.nativeapp.codex.tasks.unassignedRowGroups
 import no.pradhan.agentview.nativeapp.codex.uniqueEvents
-import no.pradhan.agentview.nativeapp.codex.weekStart
 import no.pradhan.agentview.nativeapp.codex.whenText
 import no.pradhan.agentview.nativeapp.codex.wiki.proposals
 import no.pradhan.agentview.nativeapp.codex.wiki.searchWiki
-import java.time.Instant
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
-// The pieces of the Codex Overview (web/src/hub Overview.tsx, split.ts, NeedsYou.tsx, data/meetings.ts, data/goals.ts).
+// The pieces of the Codex Overview (web/src/hub Overview.tsx, split.ts, NeedsYou.tsx, data/meetings.ts).
 
 // The hub's scan health from a sync reply (web ScanHealth).
 @Serializable class SyncScan(
@@ -318,99 +310,9 @@ fun riskNotes(s: Split, meetings: List<Row>, profile: String?, now: Long): Map<S
         }
 }
 
-// A weekly goal is an item with status goal whose at is a time in its week; a task links to it by its goal column.
+// A weekly goal is an item with status goal; the planning board replaced the goal pages, the rows stay and search
+// leaves them out of tasks.
 const val GOAL = "goal"
-const val MAX_GOALS = 3
-
-fun goalsOf(items: List<Row>, now: Long, profile: String? = null): List<Row> {
-    val start = weekStart(now)
-    val end = dayPlus(start, DAYS_PER_WEEK.toLong())
-    return items.filter {
-        !it.deleted && it.status == GOAL && it.at != null && it.at!! >= start && it.at!! < end &&
-            matchesProfile(profile, it)
-    }.sortedBy { it.madeAt }
-}
-
-// The goal with this id when it is live and in this week or next, else null: the goals a new task can be added to.
-fun goalToLink(
-    items: List<Row>,
-    id: String?,
-    now: Long
-): Row? = (goalsOf(items, now) + goalsOf(items, dayPlus(weekStart(now), DAYS_PER_WEEK.toLong()))).firstOrNull {
-    it.id == id
-}
-
-fun linkedTo(items: List<Row>, goal: Row) = items.filter {
-    !it.deleted && it.profile == goal.profile && it.goal == goal.id && (it.status == "open" || it.status == "done")
-}
-
-class Progress(val done: Int, val total: Int)
-fun goalProgress(items: List<Row>, goal: Row) = linkedTo(items, goal).let { t ->
-    Progress(
-        t.count {
-            it.status == "done"
-        },
-        t.size
-    )
-}
-
-// web goals.ts goalNext: the goal's open task due soonest, undated ones last.
-data class GoalTally(val done: Int, val total: Int, val risk: Boolean)
-
-// One line for the week's goals on Overview (web goals.ts goalsLine).
-fun goalsLine(goals: List<GoalTally>): String {
-    val done = goals.count { it.total > 0 && it.done == it.total }
-    return listOfNotNull("At risk".takeIf { goals.any { it.risk } }, "$done of ${goals.size} done").joinToString(" · ")
-}
-
-fun goalNext(items: List<Row>, goal: Row): String? = linkedTo(items, goal).filter {
-    it.status == "open"
-}.minByOrNull { it.at ?: Long.MAX_VALUE }?.let { shownTitle(it) }
-
-// A goal is at risk when its open tasks' estimates, summed, exceed the free work minutes left this week.
-fun goalAtRisk(items: List<Row>, goal: Row, freeMin: Long) = linkedTo(items, goal).filter {
-    it.status == "open"
-}.sumOf { taskMinutes(shownTitle(it)) } > freeMin
-
-// A goal's tasks, open ones first then done, and its done/total count.
-fun goalTasks(items: List<Row>, goal: Row): List<Row> = linkedTo(items, goal).sortedBy { it.status != "open" }
-
-class Week(val start: Long, val label: String, val goals: List<Row>)
-
-const val GOAL_WEEKS = 8
-private const val MIDDAY_MS = 12 * HOUR_MS
-
-// Goals of next week, this week and the 7 before it, newest first; weeks without goals are left out.
-fun goalHistory(items: List<Row>, now: Long, profile: String? = null): List<Week> {
-    val monday = weekStart(now)
-    val out = ArrayList<Week>()
-    for (i in -1 until GOAL_WEEKS) {
-        val day = dayPlus(monday, -DAYS_PER_WEEK.toLong() * i) + MIDDAY_MS
-        val goals = goalsOf(items, day, profile)
-        if (goals.isEmpty()) continue
-        val label = when (i) {
-            -1 -> "Next week"
-            0 -> "This week"
-            1 -> "Last week"
-            else -> DateTimeFormatter.ofPattern(
-                "EEE d MMM",
-                Locale.ENGLISH
-            ).format(Instant.ofEpochMilli(day).atZone(codexZone))
-        }
-        out.add(Week(weekStart(day), label, goals))
-    }
-    return out
-}
-
-fun titleKey(t: String?) = (t ?: "").trim().lowercase()
-
-// Why a goal of this week cannot move to next week, if it cannot.
-fun moveBlock(items: List<Row>, goal: Row, now: Long): String? {
-    val mine = goalsOf(items, dayPlus(weekStart(now), DAYS_PER_WEEK.toLong()), goal.profile)
-    if (mine.size >= MAX_GOALS) return "Next week is full ($MAX_GOALS goals)"
-    val taken = mine.any { titleKey(it.title) == titleKey(goal.title) }
-    return if (taken) "Already a goal next week with this title" else null
-}
 
 // Item, meeting, wiki and job hits of the search (web codex/data/ask/search.ts): every word of the query must appear in
 // the row. route is the Codex route a wiki or job hit opens.

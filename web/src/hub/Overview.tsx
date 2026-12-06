@@ -19,7 +19,6 @@ import { unassignedGroups } from '../../../shared/tasks/unassigned';
 import { riskNotes, TodayList, todayDone } from './overview/TodayList';
 import { live } from './wiki/data/wiki';
 import { PlanDay } from './overview/PlanDay';
-import { GoalsBlock } from './overview/GoalsBlock';
 import { CLOSED, NeedsYouSheet, askKey, confirmOps, needRow, type Confirm } from './overview/NeedsYouSheet';
 import { RunningChats } from './overview/RunningChats';
 import { CalendarSyncNotice } from './overview/CalendarSyncNotice';
@@ -172,7 +171,6 @@ export function Overview({
       <MorningCard briefs={snap.briefs} filter={filter} now={now} />
       {ideasShown(s) && <IdeasBlock tasks={[...s.overdue, ...s.today, ...s.later]} now={now} onAsk={onAsk} />}
       <PlanDay meetings={s.meetingsToday} tasks={todo} now={now} />
-      <GoalsBlock items={snap.items} meetings={snap.meetings} filter={filter} now={now} />
       {sheet && (
         <NeedsYouSheet needs={needs} queue={queue} ignored={ignored} now={now} onClose={closeSheet} onAsk={onAsk} />
       )}

@@ -3,7 +3,6 @@
     { "key": "today", "area": "task" },
     { "key": "overview", "area": "task" },
     { "key": "tasks", "area": "task" },
-    { "key": "goals", "area": "task" },
     { "key": "summary", "area": "task" },
     { "key": "meetings", "area": "meeting" },
     { "key": "wiki", "area": "knowledge" },

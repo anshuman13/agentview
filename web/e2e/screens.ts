@@ -588,7 +588,6 @@ export const screens: Record<string, (page: Page) => Promise<void>> = {
   'meetings-list': (page) => codexList(page, 'Meetings', [...wiki, ...tasks, ...meetings]),
   jobs: (page) => codexList(page, 'Jobs'),
   'jobs-list': (page) => codexList(page, 'Jobs', [...wiki, ...tasks, ...jobs]),
-  goals: (page) => codexList(page, 'Goals'),
   board: async (page) => {
     await boardPage(page);
     await expect(page.locator('[data-card]').first()).toBeVisible();

@@ -39,9 +39,7 @@ import no.pradhan.agentview.nativeapp.codex.meetings.seriesRepeats
 import no.pradhan.agentview.nativeapp.codex.meetings.summaryLines
 import no.pradhan.agentview.nativeapp.codex.meetings.visibleQuestions
 import no.pradhan.agentview.nativeapp.codex.meetings.withResolved
-import no.pradhan.agentview.nativeapp.codex.overview.MAX_GOALS
 import no.pradhan.agentview.nativeapp.codex.overview.Need
-import no.pradhan.agentview.nativeapp.codex.overview.goalsOf
 import no.pradhan.agentview.nativeapp.codex.overview.needsYou
 import no.pradhan.agentview.nativeapp.codex.tasks.cadenceOf
 import no.pradhan.agentview.nativeapp.codex.wiki.ReviewOps
@@ -483,42 +481,6 @@ class CodexGapsTest {
         assertEquals(3, matchRecipes(DEFAULT_RECIPES, "/").size)
         assertEquals(listOf("decisions"), matchRecipes(DEFAULT_RECIPES, "/open dec").map { it.id })
         assertEquals(listOf("week"), matchRecipes(DEFAULT_RECIPES, "/WEEK").map { it.id })
-    }
-
-    @Test fun goalsAddRenameReopenAndRemoveWithTheirLimits() = runTest {
-        val snacks = mutableListOf<String>()
-        val st = store(this)
-        val goals = GoalActions(st, { t, _ -> snacks.add(t) }, { NOW })
-        assertTrue(goals.add("  Ship v2 ", WORK))
-        assertTrue(goals.add("Hire", WORK))
-        assertTrue(goals.add("Learn", WORK))
-        assertFalse(goals.add("Fourth", WORK))
-        assertTrue(goals.add("Personal one", PERSONAL))
-        val g = goalsOf(st.state.value.items, NOW, WORK)
-        assertEquals(listOf("Ship v2", "Hire", "Learn"), g.map { it.title })
-        goals.rename(g[0], "hire")
-        assertEquals("Ship v2", st.current(g[0]).title)
-        assertEquals("Already a goal that week", snacks.last())
-        goals.rename(g[0], "Ship v3")
-        assertEquals("Ship v3", st.current(g[0]).title)
-        val last = item("old", "goal", at(2, 0), WORK, "title" to "Ship v2")
-        assertEquals("This week is full ($MAX_GOALS goals)", reopenBlock(st.state.value.items + last, last, NOW))
-        goals.remove(g[2])
-        assertNull(reopenBlock(st.state.value.items, last, NOW))
-        assertEquals(
-            "Already this week",
-            reopenBlock(st.state.value.items, item("o2", "goal", at(2, 0), WORK, "title" to "hire"), NOW)
-        )
-        goals.reopen(last)
-        assertEquals("Goal reopened", snacks.last())
-    }
-
-    @Test fun reopenTrimsTheTitleAndSkipsABlankOne() = runTest {
-        val st = store(this)
-        val goals = GoalActions(st, { _, _ -> }, { NOW })
-        goals.reopen(item("old", "goal", at(2, 0), WORK, "title" to " Ship v2 "))
-        goals.reopen(item("blank", "goal", at(2, 0), WORK, "title" to "  "))
-        assertEquals(listOf("Ship v2"), goalsOf(st.state.value.items, NOW, WORK).map { it.title })
     }
 
     @Test fun needsYouKeepsDraftedSlackAsksForTheReplyQueueAndAddsStaleAndWikiRows() {

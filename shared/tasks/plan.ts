@@ -207,12 +207,6 @@ function weekGaps(busy: Span[], now: number, startHour: number, endHour: number)
   };
 }
 
-// Free work minutes from now through Friday, 0 on the weekend.
-export function weekFreeMinutes(busy: Span[], now: number, startHour = 8, endHour = 17) {
-  const w = weekGaps(busy, now, startHour, endHour);
-  return w ? Math.round(w.gaps.reduce((n, [a, b]) => n + (b - a), 0) / 60_000) : 0;
-}
-
 // Tasks due by the end of this week's Friday whose estimates, summed in due order, exceed the free work time before their
 // due time; overdue tasks count as due at 17:00 today. short is the missing minutes.
 export function atRisk<T extends { title: string | null; due: number }>(

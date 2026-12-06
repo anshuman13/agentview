@@ -173,12 +173,9 @@ import no.pradhan.agentview.nativeapp.codex.overview.SyncPaused
 import no.pradhan.agentview.nativeapp.codex.overview.afterNextMeeting
 import no.pradhan.agentview.nativeapp.codex.overview.briefBullets
 import no.pradhan.agentview.nativeapp.codex.overview.dismissedKeys
-import no.pradhan.agentview.nativeapp.codex.overview.goalAtRisk
-import no.pradhan.agentview.nativeapp.codex.overview.goalToLink
 import no.pradhan.agentview.nativeapp.codex.overview.mergeDismissed
 import no.pradhan.agentview.nativeapp.codex.overview.needsYou
 import no.pradhan.agentview.nativeapp.codex.overview.nextFreeSlot
-import no.pradhan.agentview.nativeapp.codex.overview.weekFreeMinutes
 import no.pradhan.agentview.nativeapp.codex.sheets.composeDue
 import no.pradhan.agentview.nativeapp.codex.sheets.monthCells
 import no.pradhan.agentview.nativeapp.codex.sheets.parseCapture
@@ -2380,44 +2377,6 @@ class SharedCasesTest {
         )
     }
 
-    @Test fun goalRisk() {
-        fun at(
-            a: JsonElement
-        ) = a.jsonArray.map { it.jsonPrimitive.int }.let { (y, m, d, h, mi) ->
-            ZonedDateTime.of(
-                y,
-                m,
-                d,
-                h,
-                mi,
-                0,
-                0,
-                codexZone
-            ).toInstant().toEpochMilli()
-        }
-        for (c in cases("goal-risk")) {
-            val goal = item("g", "goal")
-            val tasks = c.getValue(
-                "tasks"
-            ).jsonArray.mapIndexed { i, t ->
-                t.jsonObject.let {
-                    item(
-                        "t$i",
-                        it.str("status"),
-                        null,
-                        WORK,
-                        "goal" to "g",
-                        "title" to (it["title"]?.jsonPrimitive?.content ?: "x")
-                    )
-                }
-            }
-            val busy = c.getValue("busy").jsonArray.map { it.jsonArray.let { s -> at(s[0]) to at(s[1]) } }
-            val free = weekFreeMinutes(busy, at(c.getValue("now")))
-            assertEquals(c.str("name"), c.getValue("free").jsonPrimitive.long, free)
-            assertEquals(c.str("name"), c.getValue("risk").jsonPrimitive.boolean, goalAtRisk(tasks, goal, free))
-        }
-    }
-
     @Test fun freeSlot() {
         fun at(
             a: JsonElement
@@ -3067,29 +3026,6 @@ class SharedCasesTest {
                 e.nullable("repeat")?.jsonPrimitive?.content
             )
             assertEquals(c.str("name"), expected, actual)
-        }
-    }
-
-    @Test fun goalToLink() {
-        for (c in cases("goal-to-link")) {
-            val items = c.getValue(
-                "items"
-            ).jsonArray.map { it.jsonObject }.map { o ->
-                item(
-                    o.str("id"),
-                    o.str("status"),
-                    Instant.parse(o.str("at")).toEpochMilli()
-                ).copy(deleted = o["deleted"] != null)
-            }
-            assertEquals(
-                c.str("name"),
-                c.nullable("expected")?.jsonPrimitive?.content,
-                goalToLink(
-                    items,
-                    c.nullable("id")?.jsonPrimitive?.content,
-                    Instant.parse(c.str("now")).toEpochMilli()
-                )?.id
-            )
         }
     }
 

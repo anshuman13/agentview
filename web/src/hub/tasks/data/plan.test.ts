@@ -12,14 +12,11 @@ import {
   suggestEstimate,
   takeEstimate,
   timedMeetings,
-  weekFreeMinutes,
   withEstimate,
   workGaps,
 } from './plan';
 import { parseWhen, stripWhen } from './engine';
 import { parseRepeat } from './recur';
-import { goalNext, goalProgress, goalsOf } from './goals';
-import type { ItemRow } from '../../data/sync';
 
 const at = (h: number, m = 0) => new Date(2026, 9, 30, h, m).getTime();
 
@@ -143,45 +140,12 @@ describe('planToday', () => {
   });
 });
 
-describe('weekly goals', () => {
-  it('counts linked tasks done of total and plans goal tasks first', () => {
-    const item = (id: string, o: Partial<ItemRow>) =>
-      ({
-        id,
-        profile: 'work',
-        deleted: 0,
-        field_times: '{}',
-        updated_at: 0,
-        title: id,
-        at: null,
-        status: 'open',
-        goal: null,
-        ...o,
-      }) as ItemRow;
-    const goal = item('Ship beta', { status: 'goal', at: new Date(2026, 9, 26).getTime() });
-    const items = [
-      goal,
-      item('Write tests', { goal: goal.id, status: 'done' }),
-      item('Fix login', { goal: goal.id }),
-      item('Tidy inbox', {}),
-    ];
-    expect(goalsOf(items, at(10))).toEqual([goal]);
-    const shifted = item('Other zone', { status: 'goal', at: new Date(2026, 9, 26, 9).getTime() });
-    const nextWeek = item('Next week', { status: 'goal', at: new Date(2026, 10, 2).getTime() });
-    expect(goalsOf([goal, shifted, nextWeek], at(10))).toEqual([goal, shifted]);
-    expect(goalProgress(items, goal)).toEqual({ done: 1, total: 2 });
-    expect(goalNext(items, goal)).toBe('Fix login');
-    expect(goalNext([goal], goal)).toBeNull();
-    expect(goalNext([goal, item('a', { goal: goal.id, title: null, text: 'Call Ana\nabout beta' })], goal)).toBe(
-      'Call Ana',
-    );
-    expect(goalNext([goal, item('b', { goal: goal.id, title: '  ' })], goal)).toBe('Untitled');
-    const tasks = [
-      { title: 'Tidy inbox', due: at(11) },
-      { title: 'Fix login', due: null, goal: true },
-    ];
-    expect(packDay(tasks, [[at(10), at(10, 30)]]).map((p) => p.task.title)).toEqual(['Fix login']);
-  });
+it('plans goal tasks first', () => {
+  const tasks = [
+    { title: 'Tidy inbox', due: at(11) },
+    { title: 'Fix login', due: null, goal: true },
+  ];
+  expect(packDay(tasks, [[at(10), at(10, 30)]]).map((p) => p.task.title)).toEqual(['Fix login']);
 });
 
 describe('atRisk', () => {
@@ -258,20 +222,6 @@ describe('takeEstimate', () => {
     expect(withEstimate(stripWhen(t, w))).toBe('call bank ~30m');
     expect(new Date(w.at!).getDay()).toBe(5);
     expect(new Date(w.at!).getHours()).toBe(10);
-  });
-});
-
-describe('weekFreeMinutes', () => {
-  const mon = (h: number, m = 0) => new Date(2026, 10, 2, h, m).getTime();
-  it('sums work gaps from now through Friday', () => {
-    expect(weekFreeMinutes([], mon(9))).toBe(2640);
-  });
-  it('is 0 on Saturday and Sunday', () => {
-    expect(weekFreeMinutes([], new Date(2026, 10, 7, 9).getTime())).toBe(0);
-    expect(weekFreeMinutes([], new Date(2026, 10, 8, 9).getTime())).toBe(0);
-  });
-  it('subtracts a meeting by its overlap with work hours', () => {
-    expect(weekFreeMinutes([[mon(16), mon(19)]], mon(9))).toBe(2640 - 60);
   });
 });
 

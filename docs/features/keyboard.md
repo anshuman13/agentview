@@ -57,8 +57,8 @@ The palette's Keyboard shortcuts command shows the same list. A search field at 
   with Enter or Space. The file tree is a tree: arrow keys move, Right and Left open and close folders, Enter opens
 - Errors and deploy progress in the Deploy, GitHub and MCP panes are announced; closing a detail there
   returns focus to the list
-- In Codex, snack messages are announced, with "Undo available" when they have Undo. Goals, Related
-  and the Slack DMs under Since <meeting> are lists, and Esc in a goal field restores its text
+- In Codex, snack messages are announced, with "Undo available" when they have Undo. Related and the
+  Slack DMs under Since <meeting> are lists
 - On the Board each column is a list with one tab stop: Up and Down move within a column, Left and Right to the
   next column with cards, Enter opens the card sheet, the menu key or Shift+F10 opens the card menu, and Alt with an
   arrow moves the card ("Moved to Building, 2 of 2" is announced)

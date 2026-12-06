@@ -57,7 +57,6 @@ import no.pradhan.agentview.nativeapp.codex.clock
 import no.pradhan.agentview.nativeapp.codex.closedMeta
 import no.pradhan.agentview.nativeapp.codex.dueLabel
 import no.pradhan.agentview.nativeapp.codex.editorPatch
-import no.pradhan.agentview.nativeapp.codex.goalTitle
 import no.pradhan.agentview.nativeapp.codex.jobName
 import no.pradhan.agentview.nativeapp.codex.jobs.canRunNow
 import no.pradhan.agentview.nativeapp.codex.jobs.runJobNow
@@ -70,7 +69,6 @@ import no.pradhan.agentview.nativeapp.codex.otherProfile
 import no.pradhan.agentview.nativeapp.codex.overview.NEEDS_CAP
 import no.pradhan.agentview.nativeapp.codex.overview.Need
 import no.pradhan.agentview.nativeapp.codex.overview.estimateMinutes
-import no.pradhan.agentview.nativeapp.codex.overview.goalToLink
 import no.pradhan.agentview.nativeapp.codex.overview.groupNeeds
 import no.pradhan.agentview.nativeapp.codex.overview.minutesText
 import no.pradhan.agentview.nativeapp.codex.overview.withEstimate
@@ -207,7 +205,6 @@ fun EditorSheet(
                 if (estimateMinutes(title) == null) EstimateField(row, title, items) { title = it }
             }
             TagsField(row, actions)
-            GoalField(row, items, now, actions)
             if (row.status == "open" || row.status == "done") TimeSpentField(row, actions)
             TimeLogSection(row, actions, hub.readOnly)
             HistorySection(row, now)
@@ -481,8 +478,6 @@ private fun Checklist(text: String, canAdd: Boolean, onText: (String) -> Unit) {
 fun AddSheet(
     hub: Hub,
     profile: String?,
-    items: List<Row>,
-    goal: String?,
     now: Long,
     onDismiss: () -> Unit,
     onAdded: (String) -> Unit
@@ -494,8 +489,6 @@ fun AddSheet(
     val picked = pick != null
     var priority by remember { mutableStateOf(0) }
     var target by remember { mutableStateOf(profile ?: hub.codexProfile) }
-    var goalId by remember { mutableStateOf(goal) }
-    val linked = goalToLink(items, goalId, now)
     var pickDue by remember { mutableStateOf(false) }
     var added by remember { mutableStateOf<String?>(null) }
     val focus = remember { FocusRequester() }
@@ -521,11 +514,10 @@ fun AddSheet(
                         )
                     }
                     pick?.remind?.let { put("remind", it) }
-                    if (linked != null) put("goal", linked.id)
                 }
             val captured = if (body.isNotEmpty()) "${c.title}\n$body" else c.title
-            if (hub.codex.capture(captured, "open", linked?.profile ?: target, c.at, extra) != null) {
-                if (profile == null && linked == null) hub.codexProfile = target
+            if (hub.codex.capture(captured, "open", target, c.at, extra) != null) {
+                if (profile == null) hub.codexProfile = target
                 val line = c.title + (c.at?.let { " · ${whenText(it, now)}" } ?: "")
                 onAdded(line)
                 added = line
@@ -586,16 +578,7 @@ fun AddSheet(
                     { priority = (priority + PRIORITY_LEVELS - 1) % PRIORITY_LEVELS },
                     on = priority > 0
                 )
-                if (linked != null) {
-                    Chip(
-                        "Goal: ${goalTitle(linked)}",
-                        { goalId = null },
-                        icon = "target",
-                        on = true,
-                        trailingIcon = "close",
-                        trailingLabel = "Remove goal"
-                    )
-                } else if (profile == null) {
+                if (profile == null) {
                     Chip(
                         profileLabel(target),
                         { target = if (target == WORK) PERSONAL else WORK },

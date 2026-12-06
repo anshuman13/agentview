@@ -1,10 +1,10 @@
 import { useMemo } from 'react';
-import { useAssistant } from '../../data';
-import { tagTasks } from '../data/tagTasks';
-import { rowKey } from '../../data/sync';
-import { IconButton, EmptyState, Pressable, sectionCount, SectionHeader, PageHeader } from '../../../ui';
-import { setView, useEscapeBack } from '../../view';
-import { TaskRow } from '../Task';
+import { useAssistant } from '../data';
+import { tagTasks } from './data/tagTasks';
+import { rowKey } from '../data/sync';
+import { IconButton, EmptyState, Pressable, sectionCount, SectionHeader, PageHeader } from '../../ui';
+import { setView, useEscapeBack } from '../view';
+import { TaskRow } from './Task';
 
 export function TagPage({ tag }: { tag: string }) {
   const { snap } = useAssistant();

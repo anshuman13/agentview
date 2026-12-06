@@ -1,15 +1,12 @@
 package no.pradhan.agentview.nativeapp.codex
 
 import androidx.compose.foundation.gestures.scrollBy
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -25,19 +22,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.withStyle
 import kotlinx.coroutines.delay
 import no.pradhan.agentview.nativeapp.codex.meetings.isBlock
 import no.pradhan.agentview.nativeapp.codex.overview.Hit
-import no.pradhan.agentview.nativeapp.codex.overview.MAX_GOALS
 import no.pradhan.agentview.nativeapp.codex.overview.PlainRow
 import no.pradhan.agentview.nativeapp.codex.overview.TranscriptHit
-import no.pradhan.agentview.nativeapp.codex.overview.goalHistory
-import no.pradhan.agentview.nativeapp.codex.overview.goalProgress
-import no.pradhan.agentview.nativeapp.codex.overview.goalTasks
-import no.pradhan.agentview.nativeapp.codex.overview.goalsOf
-import no.pradhan.agentview.nativeapp.codex.overview.moveBlock
 import no.pradhan.agentview.nativeapp.codex.overview.saidRoute
 import no.pradhan.agentview.nativeapp.codex.overview.searchAll
 import no.pradhan.agentview.nativeapp.codex.overview.snippet
@@ -68,20 +58,14 @@ import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.Chip
 import no.pradhan.agentview.nativeapp.ui.ChipRow
-import no.pradhan.agentview.nativeapp.ui.ChipTone
 import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.Group
 import no.pradhan.agentview.nativeapp.ui.Hairline
 import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.LocalCardGroups
-import no.pradhan.agentview.nativeapp.ui.MenuItem
-import no.pradhan.agentview.nativeapp.ui.MenuSeparator
-import no.pradhan.agentview.nativeapp.ui.MoreButton
 import no.pradhan.agentview.nativeapp.ui.SearchField
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.ShowAll
-import no.pradhan.agentview.nativeapp.ui.TextDialog
-import no.pradhan.agentview.nativeapp.ui.TextField
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.rememberSettled
@@ -336,168 +320,6 @@ internal fun TagPage(st: CodexState, tag: String, now: Long, actions: TaskAction
                 }
             }
         }
-    }
-}
-
-@Composable
-internal fun GoalsPage(
-    st: CodexState,
-    profile: String?,
-    now: Long,
-    actions: TaskActions,
-    goals: GoalActions,
-    onOpen: (Row) -> Unit,
-    onAddTask: (Row) -> Unit
-) {
-    val weeks = remember(st.items, profile, now / MINUTE_MS) { goalHistory(st.items, now, profile) }
-    var renaming by remember { mutableStateOf<Row?>(null) }
-    var text by rememberSaveable { mutableStateOf("") }
-    var pick by rememberSaveable { mutableStateOf(WORK) }
-    val target = profile ?: pick
-    val full = remember(st.items, target, now / MINUTE_MS) { goalsOf(st.items, now, target).size >= MAX_GOALS }
-    val add = { if (goals.add(text, target)) text = "" }
-    LazyColumn(Modifier.fillMaxSize()) {
-        if (!full) {
-            item {
-                if (profile == null) {
-                    Row(
-                        Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp2),
-                        horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
-                    ) {
-                        Chip("Work", { pick = WORK }, on = pick == WORK, tone = ChipTone.Work)
-                        Chip("Personal", { pick = PERSONAL }, on = pick == PERSONAL, tone = ChipTone.Personal)
-                    }
-                }
-                TextField(
-                    text,
-                    { text = it },
-                    Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp2),
-                    singleLine = true,
-                    placeholder = "Add a goal for this week",
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { add() })
-                )
-            }
-        }
-        if (weeks.isEmpty()) {
-            item {
-                EmptyState(
-                    "No goals yet",
-                    "Set up to $MAX_GOALS goals for this week in the field above",
-                    icon = "target"
-                )
-            }
-        }
-        weeks.forEach { w ->
-            item { SectionHeader(w.label) }
-            w.goals.forEach { g ->
-                val tasks = goalTasks(st.items, g)
-                val p = goalProgress(st.items, g)
-                val thisWeek = w.start == weekStart(now)
-                val past = w.start < weekStart(now)
-                val blocked = if (thisWeek) {
-                    moveBlock(
-                        st.items,
-                        g,
-                        now
-                    )
-                } else if (past) reopenBlock(st.items, g, now) else null
-                item {
-                    Group(Modifier.padding(bottom = Tokens.sp4)) {
-                        ListRow(
-                            goalTitle(
-                                g
-                            ),
-                            listOfNotNull(
-                                if (profile == null) profileLabel(g.profile) else null,
-                                if (p.total > 0) "${p.done}/${p.total}" else null
-                            ).joinToString(" · ").ifEmpty { null },
-                            trailing = {
-                                MoreButton { close ->
-                                    if (!past) {
-                                        MenuItem("Add task", "add", {
-                                            close()
-                                            onAddTask(g)
-                                        })
-                                    }
-                                    MenuItem("Rename", "edit", {
-                                        close()
-                                        renaming = g
-                                    })
-                                    if (thisWeek) {
-                                        MenuItem(blocked ?: "Move to next week", "arrow-right", {
-                                            close()
-                                            val at = dayPlus(weekStart(now), DAYS_PER_WEEK.toLong())
-                                            val old = g.at
-                                            if (goals.move(
-                                                    g,
-                                                    at
-                                                )
-                                            ) {
-                                                actions.undoable("Moved to next week") { goals.move(g, old) }
-                                            }
-                                        }, enabled = blocked == null)
-                                    }
-                                    if (past && !g.title.isNullOrBlank()) {
-                                        MenuItem(
-                                            blocked ?: "Reopen this week",
-                                            "discard",
-                                            {
-                                                close()
-                                                goals.reopen(g)
-                                            },
-                                            enabled = blocked == null
-                                        )
-                                    }
-                                    MenuSeparator()
-                                    MenuItem("Delete", "trash", {
-                                        close()
-                                        goals.remove(g)
-                                    }, danger = true)
-                                }
-                            }
-                        )
-                        tasks.forEach { t ->
-                            Hairline()
-                            TaskRowView(t, now, actions, onOpen = { onOpen(t) })
-                        }
-                        if (tasks.isEmpty()) {
-                            Hairline()
-                            EmptyState(
-                                "No tasks yet",
-                                "Tasks linked to this goal show here",
-                                icon = "target",
-                                action = if (past) {
-                                    null
-                                } else {
-                                    (
-                                        {
-                                            Button(
-                                                "Add task",
-                                                { onAddTask(g) },
-                                                variant = ButtonVariant.Tinted,
-                                                size = ButtonSize.Sm,
-                                                icon = "add"
-                                            )
-                                        }
-                                        )
-                                }
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-    renaming?.let { g ->
-        TextDialog(
-            "Rename goal",
-            g.title ?: "",
-            "Save",
-            { goals.rename(g, it) },
-            { renaming = null },
-            maxLength = 120
-        )
     }
 }
 

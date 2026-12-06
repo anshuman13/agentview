@@ -58,15 +58,6 @@ class EditorLogicTest {
         assertEquals(mapOf("tags" to null), removeTagPatch("home", "home"))
     }
 
-    @Test fun aLinkedOldGoalStaysFirstInTheMenu() {
-        val g1 = item("g1", "goal")
-        val g2 = item("g2", "goal")
-        val old = item("g0", "goal")
-        assertEquals(listOf(g1, g2), goalChoices(null, listOf(g1, g2)))
-        assertEquals(listOf(g1, g2), goalChoices(g2, listOf(g1, g2)))
-        assertEquals(listOf(old, g1, g2), goalChoices(old, listOf(g1, g2)))
-    }
-
     @Test fun smallHelpers() {
         assertEquals(PERSONAL, otherProfile(WORK))
         assertEquals(WORK, otherProfile(PERSONAL))

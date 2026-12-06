@@ -29,7 +29,7 @@ import {
 } from './view';
 import { Composer, prepText } from './AskBar';
 import { AddSheet } from './tasks/AddSheet';
-import { TagPage } from './tasks/goals/TagPage';
+import { TagPage } from './tasks/TagPage';
 import { useActions } from './tasks/Task';
 import { DayGroup, TaskList, type Day } from './tasks/TaskGroup';
 import { Overview } from './Overview';
@@ -55,7 +55,6 @@ const TaskEditor = prefetch(() => import('./tasks/editor/TaskEditor').then((m) =
 const Wiki = prefetch(() => import('./wiki/Wiki').then((m) => m.Wiki));
 const Jobs = prefetch(() => import('./jobs/Jobs').then((m) => m.Jobs));
 const Summary = prefetch(() => import('./summary/Summary').then((m) => m.Summary));
-const GoalsPage = prefetch(() => import('./tasks/goals/GoalsPage').then((m) => m.GoalsPage));
 const BoardPage = prefetch(() => import('./board/Board').then((m) => m.BoardPage));
 const Search = prefetch(() => import('./Search').then((m) => m.Search));
 const Meetings = prefetch(() => import('./meetings/Meetings').then((m) => m.Meetings));
@@ -146,7 +145,6 @@ export function Assistant() {
       meetings: Meetings,
       jobs: Jobs,
       summary: Summary,
-      goals: GoalsPage,
       board: BoardPage,
       search: Search,
     }[page.list];

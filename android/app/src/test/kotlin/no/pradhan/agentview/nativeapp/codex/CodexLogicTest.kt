@@ -7,7 +7,6 @@ import no.pradhan.agentview.nativeapp.codex.meetings.countdown
 import no.pradhan.agentview.nativeapp.codex.meetings.joinMinutes
 import no.pradhan.agentview.nativeapp.codex.meetings.meetingMeta
 import no.pradhan.agentview.nativeapp.codex.overview.GOAL
-import no.pradhan.agentview.nativeapp.codex.overview.GoalTally
 import no.pradhan.agentview.nativeapp.codex.overview.Need
 import no.pradhan.agentview.nativeapp.codex.overview.SyncScan
 import no.pradhan.agentview.nativeapp.codex.overview.TranscriptHit
@@ -17,15 +16,8 @@ import no.pradhan.agentview.nativeapp.codex.overview.calendarAccount
 import no.pradhan.agentview.nativeapp.codex.overview.calendarFailText
 import no.pradhan.agentview.nativeapp.codex.overview.doneCount
 import no.pradhan.agentview.nativeapp.codex.overview.failedCalendars
-import no.pradhan.agentview.nativeapp.codex.overview.goalHistory
-import no.pradhan.agentview.nativeapp.codex.overview.goalNext
-import no.pradhan.agentview.nativeapp.codex.overview.goalProgress
-import no.pradhan.agentview.nativeapp.codex.overview.goalTasks
-import no.pradhan.agentview.nativeapp.codex.overview.goalsLine
-import no.pradhan.agentview.nativeapp.codex.overview.goalsOf
 import no.pradhan.agentview.nativeapp.codex.overview.groupNeeds
 import no.pradhan.agentview.nativeapp.codex.overview.meetingsOf
-import no.pradhan.agentview.nativeapp.codex.overview.moveBlock
 import no.pradhan.agentview.nativeapp.codex.overview.needsYou
 import no.pradhan.agentview.nativeapp.codex.overview.overviewToday
 import no.pradhan.agentview.nativeapp.codex.overview.saidOf
@@ -59,7 +51,6 @@ import no.pradhan.agentview.nativeapp.net.LiveChat
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -421,49 +412,6 @@ class CodexLogicTest {
         assertEquals("Water plants", p.title)
         assertEquals("Repeats: every friday 08:00", p.text)
         assertEquals(ms(2026, 11, 13, 8), p.at)
-    }
-
-    @Test fun goalsGroupByWeekWithProgress() {
-        val monday = ms(2026, 11, 2)
-        val g = item("g1", GOAL, monday)
-        val next = item("g2", GOAL, ms(2026, 11, 9))
-        val old = item("g3", GOAL, ms(2026, 10, 26))
-        val items =
-            listOf(
-                g,
-                next,
-                old,
-                item("t1", "open", null, WORK, "goal" to "g1"),
-                item("t2", "done", null, WORK, "goal" to "g1"),
-                item("t3", "dismissed", null, WORK, "goal" to "g1")
-            )
-        assertEquals(listOf("Next week", "This week", "Last week"), goalHistory(items, NOW).map { it.label })
-        assertEquals(2, goalProgress(items, g).total)
-        assertEquals(1, goalProgress(items, g).done)
-        assertEquals(goalTasks(items, g).first { it.status == "open" }.title, goalNext(items, g))
-        assertNull(goalNext(listOf(g, item("t2", "done", null, WORK, "goal" to "g1")), g))
-        assertEquals(
-            "Call Ana",
-            goalNext(
-                listOf(
-                    g,
-                    item("t4", "open", null, WORK, "goal" to "g1", "title" to null, "text" to "Call Ana\nabout beta")
-                ),
-                g
-            )
-        )
-        assertEquals(
-            "Untitled",
-            goalNext(listOf(g, item("t5", "open", null, WORK, "goal" to "g1", "title" to "  ")), g)
-        )
-        assertEquals(
-            "Plan launch",
-            goalNext(listOf(g, item("t6", "open", null, WORK, "goal" to "g1", "title" to "Plan launch")), g)
-        )
-        assertEquals(listOf("t1", "t2"), goalTasks(items, g).map { it.id })
-        assertEquals(listOf("g1"), goalsOf(items, NOW).map { it.id })
-        assertNull(moveBlock(items, g, NOW))
-        assertNotNull(moveBlock(items + next.copy(id = "g4", f = next.f + ("title" to g.f.getValue("title"))), g, NOW))
     }
 
     @Test fun overviewMeetingsPickTheNextOne() {
@@ -985,24 +933,17 @@ class CodexLogicTest {
         assertEquals(listOf("alt", "main"), bad.map { calendarAccount(it) })
     }
 
-    @Test fun goalsLineSumsUpTheWeek() {
-        assertEquals(
-            "1 of 3 done",
-            goalsLine(listOf(GoalTally(2, 2, false), GoalTally(0, 3, false), GoalTally(0, 0, false)))
-        )
-        assertEquals("At risk · 0 of 2 done", goalsLine(listOf(GoalTally(1, 2, true), GoalTally(0, 1, false))))
-    }
-
     @Test fun codexPageKeysRoundTrip() {
         val pages = listOf(
             CodexPage.Overview,
             CodexPage.Tasks,
-            CodexPage.Goals,
+            CodexPage.Board,
             CodexPage.Search,
             CodexPage.Extra("wiki"),
             CodexPage.Tag("home"),
         )
         pages.forEach { assertEquals(it, CodexPage.of(it.key)) }
         assertEquals(CodexPage.Overview, CodexPage.of("gone"))
+        assertEquals(CodexPage.Overview, CodexPage.of("goals"))
     }
 }

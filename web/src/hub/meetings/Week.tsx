@@ -9,7 +9,6 @@ import { when } from '../tasks/week/time';
 import { copyText, openMeeting, setView, useView } from '../view';
 import { plural } from '../../ui/util';
 import { Review } from './Review';
-import { WeekGoals } from '../tasks/goals/Goals';
 import { UNTITLED, meetingTitle, shownTitle } from '../../../../shared/util';
 
 const MAX = 8;
@@ -92,7 +91,6 @@ export function Week({ meetings, facts, now }: { meetings: Meeting[]; facts: Fac
         <Review now={now} />
       ) : (
         <>
-          <WeekGoals now={now} />
           <Section
             title="Decisions"
             rows={r.decisions.map((d, i) => (

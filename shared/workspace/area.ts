@@ -5,7 +5,6 @@ const BY_KEY: Record<string, Area> = {
   today: 'task',
   overview: 'task',
   tasks: 'task',
-  goals: 'task',
   summary: 'task',
   meetings: 'meeting',
   wiki: 'knowledge',

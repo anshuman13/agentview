@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { pausedText, scanNowLabel, scanText } from './nav';
+import { LISTS, pausedText, scanNowLabel, scanText } from './nav';
 
 describe('done check scan line', () => {
   const ok = new Date().setHours(9, 1, 0, 0);
@@ -33,5 +33,13 @@ describe('scan now button', () => {
     expect(scanNowLabel({ scan: 'slack' }, false)).toBe('Scan now');
     expect(scanNowLabel({ scan: 'gmail', missing: true }, false)).toBeNull();
     expect(scanNowLabel({ scan: 'calendar' }, false)).toBeNull();
+  });
+});
+
+describe('nav lists', () => {
+  it('ends with Planning, which holds only Board', () => {
+    const ids = LISTS.filter((l) => !l.hidden).map((l) => l.id);
+    expect(ids.at(-1)).toBe('board');
+    expect(ids).not.toContain('goals');
   });
 });

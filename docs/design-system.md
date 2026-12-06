@@ -488,6 +488,25 @@ rendered. Needs you is one row with a count that opens a Dialog of asks, meeting
 of today's meetings and the open tasks due today or overdue, seven rows, then "Show all N". Ask rows show their
 state at rest and their actions on hover or keyboard focus in the same place, like every row.
 
+### Board
+The planning board (`web/src/hub/board/`, [Board](features/hub.md)) is columns of tiles on `--surf-bg`, each column
+a SectionHeader with its state icon, count and limit over a list with one tab stop.
+- **Tile**: `--surf-sidebar` fill, `--r-dialog` radius, `--space-12` padding, `--list-hover` on hover and
+  `--list-focus-selected` on keyboard focus. A muted one-line context row (repo, spec), then the 16px state icon and
+  a two-line `--text-body` title (a cut title shows the full text in a Tooltip). The More button shows on hover or
+  focus at the top right over the tile colour, so nothing reflows. Every tile in a column has the same width.
+- **Meta row**: `--space-8` under the title, plain `--fg-muted` text, never filled chips (a filled chip vanishes on a
+  hovered tile). Each item is a 14px icon, `--space-4`, `--text-small` text, `--space-12` apart on one baseline with
+  tabular figures; spec progress is the small Progress bar with its count, and tokens over the estimate are `--warn`.
+- **Drag**: a pointer drag in the board folder, no library. The dragged tile is an overlay (`--surf-overlay`,
+  `--hairline`, `--shadow-md`), its slot keeps its height in `--list-hover`, and the drop place is a 2px `--focus`
+  line; the target column gets no fill. Alt with an arrow and the menu's Move to do the same from the keyboard.
+- **List**: a SectionHeader per column and one nav ListRow per card (state icon, title, repo as description, tokens
+  trailing at rest and the actions on hover).
+- **Phone**: the same tile in Material: `surface` on `bg`, 16dp padding, 8dp apart, at least 56dp high, columns the
+  screen width minus the margin and a 32dp peek, snapping per column. Long press picks a tile up to drag (see
+  [Interaction](#interaction)).
+
 ### Page shell
 Codex pages and the Deploy, MCP and GitHub lists are `.wk` > `.wk-scroll` > `.mt-page` on `--surf-bg` and add no
 wrapper, padding or background of their own. The workbench is the 48px activity bar, the sidebar on `--surf-sidebar`
@@ -635,6 +654,7 @@ Rules:
 ### Interaction
 - Every clickable has the default Material ripple (`indication = null` only on a scrim); IconBtn's is circular.
 - A row with a More menu shows the kebab, and long press opens the same menu with a long-press haptic. Long press is never the only route.
+- Exception: a Board card's long press picks it up to drag, with the long-press haptic, instead of opening its menu. The kebab opens the menu, and Move to in it does what the drag does, so the drag is never the only route. Cards have no swipe actions, because a swipe scrolls the columns.
 - A swipe action (`SwipeRow`: start-to-end done or pin, end-to-start snooze or archive) also sits in the menu and shows a 5 s Undo snack.
 - Menus over 5 items, forms and pickers open in `Sheet`.
 - Back is system predictive back (`enableOnBackInvokedCallback` is on). `BackHandler` is only for in-screen state; there is no in-app edge swipe and no swipe between tabs.

@@ -162,12 +162,6 @@ private fun weekGaps(busy: List<Span>, now: Long, startHour: Int, endHour: Int):
     return days to (0..days).flatMap { workGaps(busy, maxOf(now, hourAt(now, it, 0)), startHour, endHour) }
 }
 
-// Free work minutes from now through Friday, 0 on the weekend.
-fun weekFreeMinutes(busy: List<Span>, now: Long, startHour: Int = 8, endHour: Int = 17): Long =
-    weekGaps(busy, now, startHour, endHour)?.let { (_, gaps) ->
-        Math.round(gaps.sumOf { (a, b) -> b - a } / MINUTE_MS_D)
-    } ?: 0L
-
 // Tasks due by the end of this week's Friday whose estimates, summed in due order, exceed the free work time before
 // their due time; overdue tasks count as due at 17:00 today. short is the missing minutes. Empty on Saturday and
 // Sunday.

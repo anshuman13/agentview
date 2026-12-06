@@ -24,7 +24,6 @@ export const LISTS: { id: List; icon: string; label: string; hidden?: boolean }[
   { id: 'wiki', icon: 'book', label: 'Wiki' },
   { id: 'jobs', icon: 'history', label: 'Jobs' },
   { id: 'summary', icon: 'comment-discussion', label: 'Slack summary', hidden: true },
-  { id: 'goals', icon: 'target', label: 'Goals' },
   { id: 'board', icon: 'project', label: 'Board' },
 ];
 const taskCount = (s: ReturnType<typeof sharedSplit>, endOfDay: number) =>
@@ -155,7 +154,6 @@ export function AssistantNav({ onPick }: { onPick?: () => void }) {
     today: 0,
     tasks: taskCount(s, s.endOfDay),
     summary: 0,
-    goals: 0,
     board: 0,
     search: 0,
     meetings: 0,
@@ -173,7 +171,7 @@ export function AssistantNav({ onPick }: { onPick?: () => void }) {
       <RowList label="Lists" className="as-nav-list">
         {LISTS.filter((l) => !l.hidden).map((l) => (
           <Fragment key={l.id}>
-            {l.id === 'goals' && <SectionHeader label="Planning" />}
+            {l.id === 'board' && <SectionHeader label="Planning" />}
             <ListRow
               size="nav"
               selected={list === l.id}

@@ -3,7 +3,7 @@ import { useCodex } from '../data';
 import { rowKey } from '../data/sync';
 import { Button, EmptyState, FilterChip, RowList, sectionCount, SectionHeader, TokenField } from '../../ui';
 import { ShowMore } from '../../ui/hooks/useWindow';
-import { setView, takeWeekReturn, useSpotBack, useView } from '../view';
+import { setView, useSpotBack, useView } from '../view';
 import { Decisions } from './Decisions';
 import { Load } from './Load';
 import { Week } from './Week';
@@ -28,7 +28,7 @@ export function MeetingsList({ onMenu }: { onMenu: () => void }) {
   const { filter } = useView();
   const [query, setQuery] = useState('');
   const [topicBar, setTopicBar] = useState(false);
-  const [mode, setMode] = useState<ListMode>(() => (takeWeekReturn() ? 'week' : ''));
+  const [mode, setMode] = useState<ListMode>('');
   const mine = useMemo(
     () => (filter === 'all' ? meetings : meetings.filter((m) => m.profile === filter)),
     [meetings, filter],

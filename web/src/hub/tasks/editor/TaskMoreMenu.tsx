@@ -19,7 +19,6 @@ import { RaiseWith } from '../../meetings/Raise';
 import { sourceLink } from '../taskSource';
 import { afterNextMeeting, minutesText, nextFreeSlot, timedMeetings, type Span } from '../data/plan';
 import { isFocused, startFocus, stopFocus, useFocus } from '../../focus';
-import { GoalPick } from '../goals/Goals';
 import { live } from '../../wiki/data/wiki';
 import { dayEnd, dayStart } from '../../data/dates';
 import { REMINDS } from '../AddSheet';
@@ -202,10 +201,6 @@ export function TaskMoreMenu({ row, draft, suggested, addEstimate, then, onAsk }
               </Select>
             </label>
           )}
-          <div className="ui-menu-item as-tt-menu-row">
-            <Icon name="target" small />
-            <GoalPick row={row} onPick={(goal) => act.edit(row, { goal })} />
-          </div>
         </>
       )}
       {row.meeting_id && (

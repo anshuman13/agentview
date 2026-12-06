@@ -7,7 +7,6 @@ import no.pradhan.agentview.nativeapp.app.EXTRA_ROOTS
 sealed class CodexPage(val key: String) {
     data object Overview : CodexPage("overview")
     data object Tasks : CodexPage("tasks")
-    data object Goals : CodexPage("goals")
     data object Board : CodexPage("board")
     data object Search : CodexPage("search")
 
@@ -21,7 +20,7 @@ sealed class CodexPage(val key: String) {
         fun of(key: String): CodexPage = when {
             key.startsWith(TAG_PREFIX) -> Tag(key.removePrefix(TAG_PREFIX))
             key in EXTRA_ROOTS -> Extra(key)
-            else -> listOf(Tasks, Goals, Board, Search).firstOrNull { it.key == key } ?: Overview
+            else -> listOf(Tasks, Board, Search).firstOrNull { it.key == key } ?: Overview
         }
     }
 }

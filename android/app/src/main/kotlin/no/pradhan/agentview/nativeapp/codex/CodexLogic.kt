@@ -71,12 +71,6 @@ fun removeTagPatch(tags: String?, tag: String): Map<String, Any?> = mapOf(
     }.joinToString(" ").ifEmpty { null }
 )
 
-// The Goal menu: the linked goal stays listed first even when it is no longer a current goal.
-fun goalChoices(
-    linked: Row?,
-    goals: List<Row>
-) = if (linked != null && linked !in goals) listOf(linked) + goals else goals
-
 fun otherProfile(profile: String) = if (profile == WORK) PERSONAL else WORK
 
 fun canMarkNotDone(row: Row) =

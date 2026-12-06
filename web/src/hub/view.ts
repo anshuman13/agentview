@@ -9,7 +9,7 @@ import { clearScroll, takeScroll } from './scrollStore';
 import { toast } from '../ui';
 import { copyText as copyToClipboard, readText, saveText } from '../ui/util';
 
-export type List = 'today' | 'tasks' | 'summary' | 'meetings' | 'jobs' | 'wiki' | 'goals' | 'board' | 'search';
+export type List = 'today' | 'tasks' | 'summary' | 'meetings' | 'jobs' | 'wiki' | 'board' | 'search';
 export type Filter = 'all' | Profile;
 export const FILTER_LABEL: Record<Filter, string> = { all: 'All', work: 'Work', personal: 'Personal' };
 
@@ -23,8 +23,6 @@ export type View = {
   series: string | null;
   tag: string | null;
 };
-
-let weekReturn = false;
 
 let view: View = { list: 'today', filter: 'all', open: null, anchor: null, person: null, series: null, tag: null };
 const subs = new Set<() => void>();
@@ -85,13 +83,6 @@ export const setView = (patch: Partial<View>) => {
   view = next;
   subs.forEach((f) => f());
 };
-export function openWeekGoals() {
-  setView({ list: 'goals' });
-}
-export function openWeek() {
-  weekReturn = true;
-  setView({ list: 'meetings' });
-}
 export function openWikiFrom(open: string, anchor: string | null) {
   const { list, open: from, person, series, tag } = view;
   setView({ person: null, list: 'wiki', open, anchor });
@@ -121,12 +112,6 @@ export function takeSearchQuery() {
   const q = searchQuery;
   searchQuery = '';
   return q;
-}
-// True once after Back from the goals page opened in Week, so Meetings starts on Week.
-export function takeWeekReturn() {
-  const w = weekReturn;
-  weekReturn = false;
-  return w;
 }
 type MeetingRef = { profile: string; id: string };
 export const openMeeting = (m: MeetingRef) =>

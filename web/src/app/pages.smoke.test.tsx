@@ -39,9 +39,6 @@ const realStore = await import('./store');
 vi.mock('./store', () => ({ ...realStore, useStore: (select: (s: unknown) => unknown) => select(store) }));
 
 const { RailHead } = await import('../sessions/brief/RailHead');
-const { GoalsBlock } = await import('../hub/overview/GoalsBlock');
-const { GoalField } = await import('../hub/tasks/goals/Goals');
-const { weekStart } = await import('../hub/data/dates');
 const { PrivacyGroup } = await import('./shell/settings/Settings');
 const realSketches = await import('../workspace/docs/useSketches');
 vi.mock('../workspace/docs/useSketches', () => ({
@@ -75,41 +72,6 @@ describe('page smoke', () => {
     ];
     const html = renderToStaticMarkup(<RailHead />);
     expect(html).toContain('Commit, push and open a PR');
-  });
-
-  it('the Overview goals block shows a goal with its progress and nothing without goals', () => {
-    const row = (o: object) => ({ profile: 'work', deleted: 0, ...o }) as never;
-    const items = [
-      row({ id: 'g', title: 'Ship it', status: 'goal', at: weekStart(Date.now()) }),
-      row({ id: 'a', status: 'done', goal: 'g' }),
-      row({ id: 'b', status: 'open', goal: 'g' }),
-    ];
-    const html = renderToStaticMarkup(<GoalsBlock items={items} meetings={[]} filter="work" now={Date.now()} />);
-    expect(html).toContain('Ship it');
-    expect(html).toContain('1/2 done');
-    const two = renderToStaticMarkup(
-      <GoalsBlock
-        items={[...items, row({ id: 'h', title: 'Plan it', status: 'goal', at: weekStart(Date.now()) })]}
-        meetings={[]}
-        filter="work"
-        now={Date.now()}
-      />,
-    );
-    expect(two).toContain('Goals this week');
-    expect(two).toContain('0 of 2 done');
-    expect(renderToStaticMarkup(<GoalsBlock items={[]} meetings={[]} filter="all" now={Date.now()} />)).toBe('');
-  });
-
-  it('the goal field shows the profile chips under All and hides at the goal limit', () => {
-    const state = (goals: unknown[], pick?: () => void) =>
-      ({ goals, profile: 'work', pick, text: '', setText: () => {}, add: async () => {} }) as Parameters<
-        typeof GoalField
-      >[0];
-    const open = renderToStaticMarkup(<GoalField {...state([], () => {})} />);
-    expect(open).toContain('Add a goal for this week');
-    expect(open).toContain('Personal');
-    expect(renderToStaticMarkup(<GoalField {...state([])} />)).not.toContain('Personal');
-    expect(renderToStaticMarkup(<GoalField {...state([1, 2, 3], () => {})} />)).toBe('');
   });
 
   it('Sketches renders on an empty store', () => {

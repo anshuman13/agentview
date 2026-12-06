@@ -167,13 +167,6 @@ class SearchLogicTest {
         )
     }
 
-    @Test fun goalTitleTrimsAndFallsBack() {
-        fun g(
-            v: String?
-        ) = Row("items", "x", WORK, f = if (v == null) emptyMap() else mapOf("title" to JsonPrimitive(v)))
-        assertEquals(listOf("Untitled", "Untitled", "Ship v2"), listOf(null, " ", " Ship v2 ").map { goalTitle(g(it)) })
-    }
-
     @Test fun pinTextUsesTextThenTitleThenUntitled() {
         fun p(text: String?, title: String?) = Row(
             "items",

@@ -1,15 +1,13 @@
 import { useRef, useState } from 'react';
-import { useAssistantStore, useAssistantTable } from '../data';
-import { goalToLink } from './data/goals';
+import { useAssistantStore } from '../data';
 import { captureChips, parseCapture } from './data/quickAdd';
 import { captureTask } from './captureTask';
 import { cadenceLine, withRule, type Cadence } from './data/recur';
 import { pad } from '../data/dates';
 import type { Profile } from '../data/sync';
 import { Icon } from '../../ui/Icon';
-import { Dialog, IconButton, FilterChip, Menu, Pressable, Select, TextField } from '../../ui';
+import { Dialog, IconButton, Menu, Pressable, Select, TextField } from '../../ui';
 import { readFlag } from '../../ui/util';
-import { goalTitle } from '../../../../shared/util';
 import { FILTER_LABEL, type Filter } from '../view';
 import { ProfileDot } from '../ProfileDot';
 import { Voice, useDictation } from '../../chat/composer/Voice';
@@ -219,21 +217,8 @@ export function DateSheet({
 }
 
 // TickTick's quick add: a bottom sheet with title, description, date and list, and a send button.
-export function AddSheet({
-  filter,
-  voice,
-  goal,
-  onClose,
-}: {
-  filter: Filter;
-  voice?: number;
-  goal?: string;
-  onClose: () => void;
-}) {
+export function AddSheet({ filter, voice, onClose }: { filter: Filter; voice?: number; onClose: () => void }) {
   const store = useAssistantStore();
-  const items = useAssistantTable('items');
-  const [goalId, setGoalId] = useState(goal);
-  const linked = goalToLink(items, goalId, Date.now());
   const [title, setTitle] = useState('');
   const [notes, setNotes] = useState('');
   const [pick, setPick] = useState<Pick | null>(null);
@@ -246,8 +231,7 @@ export function AddSheet({
   const field = useRef<HTMLInputElement>(null);
   const flagBtn = useRef<HTMLButtonElement>(null);
   const profile: Profile =
-    linked?.profile ??
-    (filter !== 'all' ? filter : (picked ?? (readFlag('assistant-personal', false) ? 'personal' : 'work')));
+    filter !== 'all' ? filter : (picked ?? (readFlag('assistant-personal', false) ? 'personal' : 'work'));
   const typed = title.trim();
   const parsed = parseCapture(typed, new Date(), pick?.at);
   const chips = captureChips(parsed);
@@ -262,7 +246,6 @@ export function AddSheet({
       ...(priority && { priority }),
       ...(tags.length && { tags: tags.join(' ') }),
       ...(pick?.remind != null && { remind: pick.remind }),
-      ...(linked && { goal: linked.id }),
     };
     if (await captureTask(store, body ? `${name}\n${body}` : name, profile, at, extra)) {
       setTitle('');
@@ -307,13 +290,6 @@ export function AddSheet({
               </span>
             )}
             <ParsedChips chips={chips} />
-          </div>
-        )}
-        {linked && (
-          <div className="as-quick-goal">
-            <FilterChip on title="Remove the goal" onClick={() => setGoalId(undefined)}>
-              Goal: {goalTitle(linked)} <Icon name="close" small />
-            </FilterChip>
           </div>
         )}
         <div className="as-quick-bar">
@@ -372,7 +348,7 @@ export function AddSheet({
           >
             <Icon name="tag" />
           </Pressable>
-          {filter === 'all' && !linked && (
+          {filter === 'all' && (
             <Pressable
               className="as-quick-tool"
               aria-label={`List: ${FILTER_LABEL[profile]}`}

@@ -9,6 +9,9 @@ How a screen says it is empty, failed, loading or about to change something. Wor
   and one hint line.
 - A block on a page with nothing in it is not rendered at all; only the page itself says it is empty.
 - The empty state says what shows here and how it gets here, never how the feature works.
+- The Board: an empty column shows the one-line "No cards" (none in a repo lane, so lanes stay short); an empty
+  board shows the centred "No cards yet" with the hint "Cards are the work you plan, from an idea to done" and one
+  action, Add a card (none in the phone's read-only mode).
 
 ```do
 example: empty-one-line

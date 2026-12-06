@@ -105,7 +105,6 @@ fun shownTitle(row: Row) = row.title?.trim()?.ifEmpty { null }
 
 fun meetingTitle(m: Row) = m.title?.trim()?.ifEmpty { null } ?: UNTITLED
 fun pageTitle(p: Row) = p.title?.trim()?.ifEmpty { null } ?: UNTITLED
-fun goalTitle(g: Row) = g.title?.trim()?.ifEmpty { null } ?: UNTITLED
 fun pinText(p: Row) = p.text?.trim()?.ifEmpty { null } ?: p.title?.trim()?.ifEmpty { null } ?: UNTITLED
 fun chatName(c: Row) = c.str("name")?.trim()?.ifEmpty { null } ?: "DM"
 fun replyTo(r: Row) = r.people?.trim()?.ifEmpty { null } ?: if (r.source == "gmail") "Gmail" else "Slack"

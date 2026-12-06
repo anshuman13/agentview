@@ -2,7 +2,6 @@ import { blockId, isBlock, shownTitle } from '../../../../../shared/util';
 import { isLate, nameRe, waitingOn } from '../../../../../shared/chat/waiting';
 import { dayEnd, dayStart, pad, weekStart, ymd } from '../../data/dates';
 import { atTime, statusTime } from './engine';
-import { goalsOf } from './goals';
 import { packDay, workGaps, type Span } from './plan';
 import { isSaid, parseTimes, type ItemRow } from '../../data/sync';
 import { sameName } from '../../meetings/data/meetings';

@@ -61,7 +61,6 @@ import no.pradhan.agentview.nativeapp.codex.askIn
 import no.pradhan.agentview.nativeapp.codex.chatName
 import no.pradhan.agentview.nativeapp.codex.clock
 import no.pradhan.agentview.nativeapp.codex.dayStart
-import no.pradhan.agentview.nativeapp.codex.goalTitle
 import no.pradhan.agentview.nativeapp.codex.guessProfile
 import no.pradhan.agentview.nativeapp.codex.ideaTitle
 import no.pradhan.agentview.nativeapp.codex.ideasShown
@@ -222,7 +221,6 @@ fun OverviewPage(
     replies: ReplyOps,
     onOpen: (Row) -> Unit,
     onNeeds: () -> Unit,
-    onGoals: () -> Unit,
     onTasks: (String?) -> Unit,
     onAdd: () -> Unit,
     onMeeting: (Row) -> Unit,
@@ -230,10 +228,6 @@ fun OverviewPage(
     onNotes: (Row) -> Unit
 ) {
     val d = rememberOverviewData(hub, st, profile, now)
-    val goals = remember(st.items, profile, now / MINUTE_MS) { goalsOf(st.items, now, profile) }
-    val free = remember(st.meetings, profile, now / MINUTE_MS) {
-        weekFreeMinutes(timedMeetings(st.meetings, profile).map { it.startsAt!! to it.endsAt!! }, now)
-    }
     var plan by remember { mutableStateOf<List<PlanSlot>?>(null) }
     val live by hub.store.state.select { it.live }
     val seen by hub.workspace.select { it.seen }
@@ -278,7 +272,6 @@ fun OverviewPage(
             morningSection(hub, st, profile, now, onOpen)
             if (ideasShown(d.s)) ideasSection(hub, st, d, now)
             planDaySection(d, plan, { plan = it }, now, actions)
-            if (goals.isNotEmpty()) goalsSection(st, profile, goals, free, onGoals)
             item(
                 key = "end"
             ) { androidx.compose.foundation.layout.Spacer(Modifier.padding(bottom = Tokens.sp20)) }
@@ -892,59 +885,6 @@ private fun LazyListScope.planDaySection(
         Button("Accept all", {
             accept(plan)
         }, Modifier.padding(start = Tokens.listPad), variant = ButtonVariant.Filled, size = ButtonSize.Sm)
-    }
-}
-
-private fun LazyListScope.goalsSection(st: CodexState, profile: String?, goals: List<Row>, free: Long, onGoals: () -> Unit) {
-    // One goal shows itself; several fold into one row that opens the week's goals (web GoalsBlock).
-    item(key = "goals") {
-        val meta = remember(st.items, goals, free, profile) {
-            if (goals.size > 1) {
-                goalsLine(
-                    goals.map { g ->
-                        goalProgress(st.items, g).let {
-                            GoalTally(it.done, it.total, goalAtRisk(st.items, g, free))
-                        }
-                    }
-                )
-            } else {
-                goals[0].let { g ->
-                    val p = goalProgress(st.items, g)
-                    listOfNotNull(
-                        "At risk".takeIf {
-                            goalAtRisk(st.items, g, free)
-                        },
-                        if (p.total > 0) "${p.done}/${p.total} done" else "No tasks yet",
-                        if (p.total == 0) {
-                            null
-                        } else if (p.done == p.total) {
-                            "All done"
-                        } else {
-                            "Next: ${goalNext(
-                                st.items,
-                                g
-                            )}"
-                        }
-                    ).joinToString(" · ")
-                }
-            }
-        }
-        Group {
-            ListRow(
-                if (goals.size > 1) {
-                    "Goals this week"
-                } else {
-                    goalTitle(
-                        goals[0]
-                    )
-                },
-                meta,
-                onClick = onGoals,
-                trailing = {
-                    Chevron()
-                }
-            )
-        }
     }
 }
 
