@@ -16,7 +16,8 @@ import java.io.File
  *   numeric .dp / .sp literals other than 0.dp and 1.dp;
  * - the old spacing tokens sp1/sp3/sp5/sp7 appear only in the generated ui/Tokens.kt;
  * - server calls (hub.api. or "/api/) live in net/, app/Hub*.kt and *Api.kt files;
- * - suspend calls use attempt, not runCatching, which would swallow cancellation.
+ * - suspend calls use attempt, not runCatching, which would swallow cancellation;
+ * - net/ and ui/ sit below the features and import none of them.
  * Existing violations sit in src/test/resources/enforce-baseline.json (file -> rule -> count); the test fails when a
  * count rises, a new file or rule appears, or a count falls without the baseline being lowered, so it only shrinks.
  */
@@ -28,6 +29,9 @@ class EnforceTest {
     private val unit = Regex("""(?<![\w.])(\d+(?:\.\d+)?)f?\.(dp|sp)\b""")
     private val oldSpace = Regex("""\bTokens\.sp[1357]\b""")
     private val serverCall = Regex("""\bhub\.api\.|"/api/""")
+    private val featureImport = Regex(
+        """^\s*import\s+no\.pradhan\.agentview\.nativeapp\.(?:app|chat|codex|ops|sessions|workspace|finance|travel)\."""
+    )
     private val swallowedCancel = Regex("""\brunCatching \{ (?:hub\.api|api|writes)\.""")
 
     /** One rule: the files it applies to (path relative to nativeapp/) and its violations in one line. */
@@ -35,6 +39,7 @@ class EnforceTest {
 
     private val feature = { path: String -> !path.startsWith("ui/") }
     private val notTokens = { path: String -> path != "ui/Tokens.kt" }
+    private val netOrUi = { path: String -> path.startsWith("net/") || path.startsWith("ui/") }
     private val notApi = { path: String ->
         !path.startsWith("net/") && !path.startsWith("app/Hub") && !path.substringAfterLast('/').endsWith("Api.kt")
     }
@@ -53,6 +58,7 @@ class EnforceTest {
         Rule("old-space-token", notTokens) { oldSpace.findAll(it).count() },
         Rule("server-call", notApi) { serverCall.findAll(it).count() },
         Rule("swallowed-cancel", { true }) { swallowedCancel.findAll(it).count() },
+        Rule("package-direction", netOrUi) { lineHas(featureImport.containsMatchIn(it)) },
     )
 
     /** Rule counts for one Kotlin source at [path]; line comments are ignored. */
@@ -106,6 +112,8 @@ class EnforceTest {
             val b = 14.sp; val c = Tokens.sp4; val d = x.dp; val e = Tokens.sp3; val f = Tokens.sp12
             val g = hub.api.get("/api/repos"); val h = myhub.api.x
             runCatching { writes.send(x) }; runCatching { parse(x) }
+            import no.pradhan.agentview.nativeapp.chat.ROW_WINDOW
+            import no.pradhan.agentview.nativeapp.net.Api
         """.trimIndent()
         assertEquals(
             mapOf(
@@ -119,10 +127,14 @@ class EnforceTest {
             scan("chat/Sample.kt", code)
         )
         assertEquals(
-            mapOf("old-space-token" to 1, "server-call" to 2, "swallowed-cancel" to 1),
+            mapOf("old-space-token" to 1, "package-direction" to 1, "server-call" to 2, "swallowed-cancel" to 1),
             scan("ui/Sample.kt", code)
         )
-        assertEquals(mapOf("server-call" to 2, "swallowed-cancel" to 1), scan("ui/Tokens.kt", code))
+        assertEquals(
+            mapOf("package-direction" to 1, "server-call" to 2, "swallowed-cancel" to 1),
+            scan("ui/Tokens.kt", code)
+        )
+        assertEquals(1, scan("net/Sample.kt", code)["package-direction"])
         listOf("net/Sample.kt", "app/HubSample.kt", "finance/FinanceApi.kt").forEach {
             assertEquals(null, scan(it, code)["server-call"])
         }
