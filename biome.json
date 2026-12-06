@@ -52,6 +52,9 @@
       },
       "style": {
         "noDescendingSpecificity": "off"
+      },
+      "suspicious": {
+        "noImportCycles": "error"
       }
     }
   }
