@@ -12,19 +12,19 @@ export { safeResolve };
 
 const HIDDEN = new Set(['node_modules', '.git', 'dist']);
 
-const home = os.homedir();
-export const ROOTS = process.env.AGENTVIEW_ROOTS
-  ? process.env.AGENTVIEW_ROOTS.split(':')
-      .filter(Boolean)
-      .map((r) => path.resolve(expandHome(r)))
-  : workspaceRoots();
-const PASEO_TREES = path.join(home, '.paseo/worktrees');
-export const ASK_FOLDER = { work: path.join(home, ASK_DIRS.work), personal: path.join(home, ASK_DIRS.personal) };
+// Read per call, so the roots follow the settings file and tests can stub HOME and AGENTVIEW_ROOTS after import.
+export const workspaceDirs = () =>
+  process.env.AGENTVIEW_ROOTS
+    ? process.env.AGENTVIEW_ROOTS.split(':')
+        .filter(Boolean)
+        .map((r) => path.resolve(expandHome(r)))
+    : workspaceRoots();
+export const askFolder = (profile: keyof typeof ASK_DIRS) => path.join(os.homedir(), ASK_DIRS[profile]);
 
 export const allowedFolder = (dir: string) =>
-  dir === ASK_FOLDER.work ||
-  dir === ASK_FOLDER.personal ||
-  [...ROOTS, PASEO_TREES].some((r) => inside(dir, r) && dir !== r);
+  dir === askFolder('work') ||
+  dir === askFolder('personal') ||
+  [...workspaceDirs(), path.join(os.homedir(), '.paseo/worktrees')].some((r) => inside(dir, r) && dir !== r);
 
 export async function listFiles(cwd: string): Promise<string[]> {
   try {

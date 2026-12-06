@@ -1,4 +1,4 @@
-import { gitEnv } from '../../../testing.js';
+import { gitEnv, stubEnv, unstubAllEnvs } from '../../../testing.js';
 import { existsSync, mkdirSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -8,7 +8,10 @@ const realExec = await import('../../../shared/node/exec.js').then((m) => ({ ...
 
 // Bun keeps a module mock for every later test file, so the real module goes back after this one.
 const realModule = { ...(await import('../../../shared/node/exec.js')) };
-afterAll(() => vi.mock('../../../shared/node/exec.js', () => realModule));
+afterAll(() => {
+  vi.mock('../../../shared/node/exec.js', () => realModule);
+  unstubAllEnvs();
+});
 vi.mock('../../../shared/node/exec.js', () => ({
   ...realExec,
   exec: async (cmd: string, ...rest: Parameters<typeof realExec.exec> extends [string, ...infer R] ? R : never) => {
@@ -22,7 +25,7 @@ let mod: typeof import('./worktrees.js');
 let files: typeof import('./files.js');
 
 beforeAll(async () => {
-  process.env.AGENTVIEW_ROOTS = '~/work:/srv/code';
+  stubEnv('AGENTVIEW_ROOTS', '~/work:/srv/code');
   mod = await import('./worktrees.js');
   files = await import('./files.js');
 });

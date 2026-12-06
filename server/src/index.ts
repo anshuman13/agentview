@@ -9,7 +9,7 @@ import { hubShipped } from './integrations/assistant.js';
 import { errText } from '../../shared/util.js';
 import { post } from './integrations/notify.js';
 import { ntfyTopic } from '../../shared/node/ntfy.js';
-import { ASK_FOLDER } from './workspace/files.js';
+import { askFolder } from './workspace/files.js';
 import { createAutoMerge } from './integrations/automerge.js';
 import { forgetPrs, gh, onPrsChanged, useAutoMerge } from './integrations/github.js';
 import { onAttention, startAttention } from './integrations/attention.js';
@@ -356,12 +356,12 @@ function newSession(
   msg: Extract<ClientMessage, { type: 'new_session' }>,
   fail: (err: unknown) => void,
 ) {
-  if (msg.profile) mkdirSync(ASK_FOLDER[msg.profile], { recursive: true });
+  if (msg.profile) mkdirSync(askFolder(msg.profile), { recursive: true });
   host
     .req<string>({
       op: 'new',
       cwd: msg.profile
-        ? ASK_FOLDER[msg.profile]
+        ? askFolder(msg.profile)
         : ((msg.cwd && expandHome(msg.cwd)) ?? live.chats.get(client.view)?.cwd ?? PROJECT),
       from: client.view,
       ...(typeof msg.fork === 'string' && { fork: msg.fork }),

@@ -4,7 +4,7 @@ import path from 'node:path';
 import { listAll } from '../agent/allChats.js';
 import { STALE_MS, type Repo, type RepoKind, type Worktree } from '../../../shared/protocol.js';
 import { inside } from '../../../shared/util.js';
-import { ROOTS } from './files.js';
+import { workspaceDirs } from './files.js';
 import { defaultBase, git as gitIn, mainCheckout, safeGit } from './git.js';
 import { mergedPrNumber } from '../integrations/github.js';
 import { exec as run } from '../../../shared/node/exec.js';
@@ -74,12 +74,14 @@ export const listRepos = () => repos();
 
 // A git checkout directly in one of the roots, as the repo list shows it, checked without scanning the roots.
 export const isWorkspaceRepo = (dir: string) =>
-  ROOTS.includes(path.dirname(dir)) && !path.basename(dir).startsWith('.') && existsSync(path.join(dir, '.git'));
+  workspaceDirs().includes(path.dirname(dir)) &&
+  !path.basename(dir).startsWith('.') &&
+  existsSync(path.join(dir, '.git'));
 
 async function scanRepos(): Promise<Repo[]> {
   const paseo = (await paseoProjects().catch(() => [])).map((p) => p.path);
   const dirs = await Promise.all(
-    ROOTS.map(async (root) =>
+    workspaceDirs().map(async (root) =>
       (await readdir(root, { withFileTypes: true }).catch(() => []))
         .filter((d) => d.isDirectory() && !d.name.startsWith('.'))
         .map((d) => path.join(root, d.name)),
@@ -107,7 +109,7 @@ async function scanRepos(): Promise<Repo[]> {
 }
 
 export async function createFolder(root: string, name: string) {
-  const base = ROOTS.find((r) => path.basename(r) === root);
+  const base = workspaceDirs().find((r) => path.basename(r) === root);
   if (!base) throw new Error(`Unknown workspace: ${root}`);
   if (!/^[A-Za-z0-9][\w.-]*$/.test(name)) throw new Error('Use letters, numbers, dots, dashes and underscores');
   const dir = path.join(base, name);
@@ -167,7 +169,7 @@ async function paseoSpaces(): Promise<Space[]> {
 // /tries without Paseo leaves plain git worktrees in a hidden .tries folder in each root; a clean one can go at once.
 async function triesSpaces(): Promise<Space[]> {
   const dirs = await Promise.all(
-    ROOTS.map(async (root) =>
+    workspaceDirs().map(async (root) =>
       (await readdir(path.join(root, '.tries'), { withFileTypes: true }).catch(() => []))
         .filter((d) => d.isDirectory())
         .map((d) => path.join(root, '.tries', d.name)),
