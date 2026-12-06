@@ -101,8 +101,8 @@ private fun ValueLine(data: FinanceData, range: String, today: String) {
 // SPY and QQQ come from their stock pages (2 years of closes); the market route only has 3 months.
 @Composable
 private fun VsIndexes(hub: Hub, data: FinanceData, range: String, today: String) {
-    val (spy) = rememberLoad("stock", "SPY") { parseStock(hub.api.get("/api/finance/stock?symbol=SPY")) }
-    val (qqq) = rememberLoad("stock", "QQQ") { parseStock(hub.api.get("/api/finance/stock?symbol=QQQ")) }
+    val (spy) = rememberLoad("stock", "SPY") { hub.finance.stock("SPY") }
+    val (qqq) = rememberLoad("stock", "QQQ") { hub.finance.stock("QQQ") }
     val line = remember(
         data.snapshots,
         range,

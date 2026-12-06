@@ -15,13 +15,8 @@ import androidx.compose.ui.Modifier
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
-import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import no.pradhan.agentview.nativeapp.app.Hub
 import no.pradhan.agentview.nativeapp.net.READ_ONLY_SENT
-import no.pradhan.agentview.nativeapp.net.enc
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
@@ -87,12 +82,7 @@ private fun HitSearch(
             searching = true
             error = ""
             scope.launch {
-                runCatching {
-                    protocolJson.decodeFromString(
-                        ListSerializer(SearchHit.serializer()),
-                        hub.api.get("/api/finance/search?q=${enc(q)}", slow = true)
-                    )
-                }
+                hub.finance.search(q)
                     .fold({ hits = it }, {
                         hits = null
                         error = it.message ?: "Search failed"
@@ -125,7 +115,7 @@ fun SearchSheet(hub: Hub, onClose: () -> Unit, onOpen: (String) -> Unit) {
     var opening by remember { mutableStateOf<Long?>(null) }
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) {
-        opened = runCatching { parseOpened(hub.api.get("/api/finance/opened")) }.getOrDefault(emptyList())
+        opened = hub.finance.opened()
     }
     val go = { key: String ->
         onClose()
@@ -137,15 +127,7 @@ fun SearchSheet(hub: Hub, onClose: () -> Unit, onOpen: (String) -> Unit) {
         } else if (opening == null) {
             opening = h.conid
             scope.launch {
-                runCatching {
-                    hub.api.post(
-                        "/api/finance/open",
-                        protocolJson.encodeToString(SearchHit.serializer(), h)
-                    )
-                }
-                    .mapCatching {
-                        protocolJson.parseToJsonElement(it).jsonObject["key"]?.jsonPrimitive?.contentOrNull ?: error("No key in the reply")
-                    }
+                hub.finance.open(h)
                     .fold({ go(it) }, { hub.notice.value = "Could not open ${h.symbol}: ${it.message}" })
                 opening = null
             }
@@ -196,16 +178,8 @@ internal fun AddSymbolSheet(hub: Hub, held: List<String>, onClose: () -> Unit, o
         } else if (adding == null) {
             adding = h.symbol
             scope.launch {
-                runCatching {
-                    hub.api.post(
-                        "/api/finance/watchlist",
-                        protocolJson.encodeToString(SearchHit.serializer(), h)
-                    )
-                }.fold(
-                    { body ->
-                        val added = runCatching {
-                            protocolJson.parseToJsonElement(body).jsonObject["added"]?.jsonArray?.isNotEmpty() == true
-                        }.getOrDefault(false)
+                hub.finance.watch(h).fold(
+                    { added ->
                         hub.notice.value = if (added) "Added ${h.symbol}, loading 2 years of prices" else "${h.symbol} is already on the watchlist"
                         onAdded()
                         onClose()
@@ -237,11 +211,6 @@ internal fun AddSymbolSheet(hub: Hub, held: List<String>, onClose: () -> Unit, o
 suspend fun addToWatchlist(hub: Hub, e: WatchEntry): String {
     val conid = e.conid ?: return "Could not add ${e.symbol}: no IB contract"
     val hit = SearchHit(e.symbol, conid, e.exchange, e.secType, e.name, e.currency)
-    return runCatching {
-        hub.api.post(
-            "/api/finance/watchlist",
-            protocolJson.encodeToString(SearchHit.serializer(), hit)
-        )
-    }
+    return hub.finance.watch(hit)
         .fold({ "Added ${e.symbol} to the watchlist" }, { "Could not add ${e.symbol}: ${it.message}" })
 }

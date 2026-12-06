@@ -27,12 +27,9 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.serialization.Serializable
 import no.pradhan.agentview.nativeapp.app.Hub
 import no.pradhan.agentview.nativeapp.app.askCodex
 import no.pradhan.agentview.nativeapp.net.READ_ONLY_SENT
-import no.pradhan.agentview.nativeapp.net.enc
-import no.pradhan.agentview.nativeapp.net.protocolJson
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.Chip
@@ -85,9 +82,6 @@ private fun time(
     t
 ).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("d MMM HH:mm", Locale.ENGLISH))
 
-@Serializable
-private data class OptionsReply(val options: OptionSnap? = null)
-
 @Composable
 private fun tone(n: Double?) = when { n == null || n == 0.0 -> av.fg
     n > 0 -> av.gain
@@ -105,7 +99,7 @@ fun StockScreen(
 ) {
     BackHandler(onBack = onBack)
     val (load, reload) = rememberLoad("stock", symbol) {
-        parseStock(hub.api.get("/api/finance/stock?symbol=${enc(symbol)}"))
+        hub.finance.stock(symbol)
     }
     var range by rememberSaveable { mutableStateOf("1Y") }
     val log by hub.priceScale.log.collectAsState()
@@ -413,14 +407,9 @@ private fun OptionsBlock(hub: Hub, symbol: String, cached: OptionSnap?, market: 
             done = false
             error = ""
             scope.launch {
-                runCatching {
-                    protocolJson.decodeFromString(
-                        OptionsReply.serializer(),
-                        hub.api.post("/api/finance/options?symbol=${enc(symbol)}", "{}", slow = true)
-                    )
-                }
+                hub.finance.options(symbol)
                     .fold({
-                        snap = it.options
+                        snap = it
                         done = true
                     }, { error = it.message ?: "Options failed" })
                 busy = false

@@ -23,7 +23,6 @@ import androidx.compose.ui.text.TextStyle
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.Hub
 import no.pradhan.agentview.nativeapp.net.READ_ONLY_SENT
-import no.pradhan.agentview.nativeapp.net.enc
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.Chip
@@ -148,7 +147,7 @@ fun WatchlistView(
         } else if (busy == null) {
             busy = r.symbol
             scope.launch {
-                hub.notice.value = runCatching { hub.api.delete("/api/finance/watchlist?symbol=${enc(r.symbol)}") }
+                hub.notice.value = hub.finance.unwatch(r.symbol)
                     .fold({ "Removed ${r.symbol}" }, { "Could not remove ${r.symbol}: ${it.message}" })
                 busy = null
                 onChanged()

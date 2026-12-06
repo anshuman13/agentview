@@ -87,9 +87,9 @@ private fun signedColor(n: Double?) = when { n == null || n == 0.0 -> av.fg
 
 @Composable
 fun FinanceScreen(hub: Hub, onBack: () -> Unit) {
-    val (load, reload) = rememberLoad("finance") { parseFinance(hub.api.get("/api/finance")) }
-    val (marketLoad, reloadMarket) = rememberLoad("finance-market") { parseMarket(hub.api.get("/api/finance/market")) }
-    val (worldLoad, reloadWorld) = rememberLoad("finance-world") { parseWorld(hub.api.get("/api/finance/world")) }
+    val (load, reload) = rememberLoad("finance") { hub.finance.summary() }
+    val (marketLoad, reloadMarket) = rememberLoad("finance-market") { hub.finance.market() }
+    val (worldLoad, reloadWorld) = rememberLoad("finance-world") { hub.finance.world() }
     val watchRows = remember(
         marketLoad.data
     ) { marketLoad.data?.let { watchMoverRows(it.watchlist, it.quotes) } ?: emptyList() }
@@ -139,8 +139,7 @@ fun FinanceScreen(hub: Hub, onBack: () -> Unit) {
             hub.notice.value = READ_ONLY_SENT
         } else {
             scope.launch {
-                val path = if (fview == "markets") "/api/finance/sync?view=markets" else "/api/finance/sync"
-                hub.notice.value = runCatching { messageOf(hub.api.post(path, "{}")) }.getOrElse { it.message ?: "Sync failed" }
+                hub.notice.value = hub.finance.sync(fview == "markets").getOrElse { it.message ?: "Sync failed" }
                 reload()
                 reloadMarket()
                 reloadWorld()
@@ -152,7 +151,7 @@ fun FinanceScreen(hub: Hub, onBack: () -> Unit) {
     val (personalLoad, reloadPersonal) = rememberLoad(
         "finance-personal",
         personalShown
-    ) { if (personalShown) parsePersonal(hub.api.get("/api/finance/personal")) else null }
+    ) { if (personalShown) hub.finance.personal() else null }
     var personalEdit by remember { mutableStateOf<PersonalEdit?>(null) }
     personalEdit?.let { e ->
         personalLoad.data?.let { p ->

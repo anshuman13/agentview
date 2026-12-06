@@ -116,17 +116,11 @@
     "finance/Charts.kt": {
         "old-space-token": 24
     },
-    "finance/FinanceSheets.kt": {
-        "server-call": 4,
-        "swallowed-cancel": 1
-    },
     "finance/FinanceUi.kt": {
-        "old-space-token": 2,
-        "server-call": 11
+        "old-space-token": 2
     },
     "finance/InstrumentUi.kt": {
-        "old-space-token": 2,
-        "server-call": 2
+        "old-space-token": 2
     },
     "finance/MarketUi.kt": {
         "old-space-token": 1
@@ -135,20 +129,13 @@
         "old-space-token": 9
     },
     "finance/PortfolioUi.kt": {
-        "old-space-token": 7,
-        "server-call": 4
-    },
-    "finance/SearchSheet.kt": {
-        "server-call": 10
+        "old-space-token": 7
     },
     "finance/StockUi.kt": {
-        "old-space-token": 6,
-        "server-call": 4
+        "old-space-token": 6
     },
     "finance/WatchlistUi.kt": {
-        "old-space-token": 1,
-        "server-call": 2,
-        "swallowed-cancel": 1
+        "old-space-token": 1
     },
     "net/Api.kt": {
         "package-direction": 4

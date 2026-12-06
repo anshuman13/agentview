@@ -22,7 +22,6 @@ import kotlinx.coroutines.delay
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 import no.pradhan.agentview.nativeapp.app.Hub
-import no.pradhan.agentview.nativeapp.net.enc
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
@@ -108,7 +107,7 @@ fun DetailScreen(
     val (load, reload) = rememberLoad(
         "instrument",
         symbol
-    ) { parseInstrument(hub.api.get("/api/finance/instrument?key=${enc(symbol)}")) }
+    ) { hub.finance.instrument(symbol) }
     val page = load.data
     if ((kind == null && load.error.isNotEmpty() && page == null) || page?.stock != null) {
         return StockScreen(

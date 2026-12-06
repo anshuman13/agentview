@@ -31,7 +31,6 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import no.pradhan.agentview.nativeapp.app.Hub
 import no.pradhan.agentview.nativeapp.net.READ_ONLY_SENT
-import no.pradhan.agentview.nativeapp.net.enc
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
@@ -82,15 +81,7 @@ fun rememberStatementUpload(hub: Hub, onDone: () -> Unit): () -> Unit {
                 when {
                     bytes == null -> "$name: could not read the file"
                     bytes.size > MAX_STATEMENT_BYTES -> "$name: larger than 20 MB"
-                    else -> runCatching {
-                        hub.api.postBytes(
-                            "/api/finance/upload?name=${enc(name)}",
-                            "text/csv",
-                            bytes,
-                            slow = true
-                        )
-                    }
-                        .fold({ "$name: ${messageOf(it)}" }, { "$name: ${it.message}" })
+                    else -> hub.finance.upload(name, bytes).fold({ "$name: $it" }, { "$name: ${it.message}" })
                 }
             }
             hub.notice.value = lines.joinToString("\n")
@@ -127,7 +118,7 @@ fun PersonalSheet(hub: Hub, edit: PersonalEdit, data: PersonalData, onClose: () 
             busy = true
             error = null
             scope.launch {
-                runCatching { hub.api.post("/api/finance/personal", change.toString()) }
+                hub.finance.savePersonal(change)
                     .onSuccess {
                         onSaved()
                         onClose()
