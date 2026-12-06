@@ -135,9 +135,11 @@ time. OpenRouter has no plan limits. Usage is sampled every 5 minutes per logged
   `usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET`. If it changes, `verifyLimit` silently keeps every mark
   until its reset (a failed check keeps the mark) and the sampler only logs.
 - Frozen: no.
-- Where: `server/src/agent/claude/accounts.ts:125`, `server/src/agent/claude/stream/queryInfo.ts`.
-- Fix: a unit test that fails when the installed SDK type lacks the method, so an update shows it in `bun run check`.
-  TEST-05 (the session test stub lacks this method) is the same dependency.
+- Where: `server/src/agent/claude/accounts.ts:127`, `server/src/agent/claude/stream/queryInfo.ts:45`.
+- Fix: guarded. `server/src/agent/claude/sdkUsage.test.ts` checks the method name against the SDK's `Query` type and
+  on a real query object's prototype (a fake process stands in for the CLI), so an SDK update without it fails
+  `bun run check`. It stays a suspicion about future SDKs; the test is its fix. TEST-05 (the session test stub lacks
+  this method) is the same dependency.
 
 ## Checked and found sound
 

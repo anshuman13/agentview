@@ -127,6 +127,8 @@ one commit with a test, or gets an open reason here.
   build answers "building" instead of starting a second build over the same folders.
 - SR-07 (wrong result) fixed 6cf7b642f: a host replaces a stale socket file only under a pid lock beside it, so of two
   hosts starting together exactly one serves instead of one running unreachable with the same chats.
+- PROV-09 (suspicion) guarded: a unit test fails `bun run check` when the installed SDK's `Query` loses the experimental
+  usage method that limit checks and usage samples call.
 - DEP-07 (cosmetic) fixed 7974e6bdb: the three `audit-*` helper worktrees removed (54 MB); the live `agent-*` one stays.
 - Frozen, in the specs only: PERF-01, PERF-02, HUB-05, AND-04, parts of AND-06 and TEST-04.
-- Suspicions not fixed in this run: AND-08, AND-10, AND-13, SR-08, DESK-10, PROV-06, PROV-09, TEST-04, DEP-05.
+- Suspicions not fixed in this run: AND-08, AND-10, AND-13, SR-08, DESK-10, PROV-06, TEST-04, DEP-05.
