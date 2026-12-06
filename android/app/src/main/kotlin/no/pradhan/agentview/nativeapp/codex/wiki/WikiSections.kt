@@ -13,8 +13,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.TaskActions
@@ -42,6 +40,7 @@ import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.lazyGroup
+import no.pradhan.agentview.nativeapp.ui.rememberCopyText
 import androidx.compose.foundation.layout.Row as LayoutRow
 
 internal const val CLAIMS_SHOWN = 50
@@ -269,7 +268,7 @@ private fun PageMenu(
     onReview: () -> Unit,
     onBack: () -> Unit
 ) {
-    val clip = LocalClipboardManager.current
+    val copyText = rememberCopyText()
     MoreButton { dismiss ->
         val pick = { act: () -> Unit ->
             {
@@ -285,8 +284,7 @@ private fun PageMenu(
                 "Copy as Markdown",
                 "copy",
                 pick {
-                    clip.setText(AnnotatedString(wikiMarkdown(page.title, groups)))
-                    actions.say("Page copied")
+                    copyText(wikiMarkdown(page.title, groups), "Page")
                 }
             )
         }

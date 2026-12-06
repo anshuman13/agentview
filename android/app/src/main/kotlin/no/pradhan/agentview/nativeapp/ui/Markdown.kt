@@ -39,7 +39,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
@@ -224,8 +223,7 @@ private fun MdBlockView(b: MdBlock, reading: Boolean, muted: Boolean) {
 
 @Composable
 fun CodeBlock(text: String, lang: String = "", modifier: Modifier = Modifier, runnable: Boolean = true) {
-    val clip = LocalClipboardManager.current
-    val notice = LocalNotice.current
+    val copyText = rememberCopyText()
     val run = LocalRunShell.current?.takeIf { runnable && runsInTerminal(lang) }
     val colors = LocalCodeColors.current
     val shape = RoundedCornerShape(Tokens.radiusLg)
@@ -237,10 +235,7 @@ fun CodeBlock(text: String, lang: String = "", modifier: Modifier = Modifier, ru
         ) {
             Text(lang, style = Type.caption, color = av.fgMuted, modifier = Modifier.weight(1f))
             if (run != null) IconBtn("play", "Run in terminal", { run(text.trim()) })
-            IconBtn("copy", "Copy code", {
-                clip.setText(AnnotatedString(text))
-                notice?.invoke("Code copied")
-            })
+            IconBtn("copy", "Copy code", { copyText(text, "Code") })
         }
         Text(
             colors?.invoke(text, lang) ?: AnnotatedString(text),

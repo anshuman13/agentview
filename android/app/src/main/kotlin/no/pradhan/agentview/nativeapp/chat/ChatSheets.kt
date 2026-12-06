@@ -9,10 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.pradhan.agentview.nativeapp.app.Hub
@@ -46,6 +43,7 @@ import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.keepScrollInside
+import no.pradhan.agentview.nativeapp.ui.rememberCopyText
 import no.pradhan.agentview.nativeapp.ui.rememberNow
 import no.pradhan.agentview.nativeapp.ui.select
 import no.pradhan.agentview.nativeapp.workspace.FileScreen
@@ -61,7 +59,7 @@ internal fun ChatSheets(
     onOpenAgent: (String) -> Unit,
     run: ChatRun?
 ) {
-    val clip = LocalClipboardManager.current
+    val copyText = rememberCopyText()
     val sessionId = live.sessionId ?: session?.sessionId
     val unseen = remember(live.agentList, agents) { unseenAgents(live.agentList, agents) }
     val now = rememberNow(panels.agents && (unseen.isNotEmpty() || agents.any { it.status == "running" }))
@@ -138,8 +136,7 @@ internal fun ChatSheets(
                         "Continue in terminal",
                         "Copy the command that resumes this chat",
                         onClick = open {
-                            clip.setText(AnnotatedString(command))
-                            hub.notify("Copied. Stop this chat before resuming it in a terminal")
+                            copyText(command, "Command", "Stop this chat before resuming it in a terminal")
                         },
                         trailing = { Chevron() }
                     )

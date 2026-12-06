@@ -22,7 +22,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.AnnotatedString
@@ -83,6 +82,7 @@ import no.pradhan.agentview.nativeapp.ui.UNTITLED
 import no.pradhan.agentview.nativeapp.ui.agoShort
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.plural
+import no.pradhan.agentview.nativeapp.ui.rememberCopyText
 import no.pradhan.agentview.nativeapp.ui.select
 
 @Composable
@@ -392,7 +392,7 @@ private fun NeedRow(
     onJob: (Row) -> Unit
 ) {
     val uri = LocalUriHandler.current
-    val clip = LocalClipboardManager.current
+    val copyText = rememberCopyText()
     val ask = asks[k]
     if (ask != null) {
         val send = askAction(ask.source, ask.draft, ask.tags) == "send"
@@ -429,8 +429,7 @@ private fun NeedRow(
                 "Just ended · ${plural(n.actions.size, "action")} for you",
                 onClick = { onMeeting(n.meeting) },
                 trailing = needButton("Copy follow-up", n) {
-                    clip.setText(AnnotatedString(followUpText(n.meeting, n.actions)))
-                    actions.say("Follow-up copied")
+                    copyText(followUpText(n.meeting, n.actions), "Follow-up")
                 }
             )
             is Need.FailedJobRow -> ListRow(

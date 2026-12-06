@@ -19,24 +19,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Divider
 import no.pradhan.agentview.nativeapp.ui.IconBtn
-import no.pradhan.agentview.nativeapp.ui.LocalNotice
 import no.pradhan.agentview.nativeapp.ui.Mono
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
+import no.pradhan.agentview.nativeapp.ui.rememberCopyText
 
 // A mermaid block in a reply: a "Diagram" header with the first node labels, Copy and Source. A tap opens the viewer.
 @Composable
 fun DiagramCard(src: String, onOpen: (() -> Unit)? = null) {
-    val clip = LocalClipboardManager.current
-    val notice = LocalNotice.current
+    val copyText = rememberCopyText()
     var source by rememberSaveable(src) { mutableStateOf(false) }
     val summary = remember(src) { diagramSummary(src) }
     val shape = RoundedCornerShape(Tokens.radiusLg)
@@ -54,8 +51,7 @@ fun DiagramCard(src: String, onOpen: (() -> Unit)? = null) {
                 Text(summary, style = Type.caption, color = av.fgMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             IconBtn("copy", "Copy diagram source", {
-                clip.setText(AnnotatedString(src))
-                notice?.invoke("Diagram copied")
+                copyText(src, "Diagram")
             })
             IconBtn("code", if (source) "Hide source" else "Show source", { source = !source }, on = source)
         }

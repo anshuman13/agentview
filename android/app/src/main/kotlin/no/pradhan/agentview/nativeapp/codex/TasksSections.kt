@@ -10,9 +10,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.text.AnnotatedString
 import no.pradhan.agentview.nativeapp.codex.meetings.actionGroups
 import no.pradhan.agentview.nativeapp.codex.meetings.actionMeta
 import no.pradhan.agentview.nativeapp.codex.meetings.safeHref
@@ -33,6 +31,7 @@ import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.plural
+import no.pradhan.agentview.nativeapp.ui.rememberCopyText
 
 // The sections of TasksPage (CodexPages.kt), each a run of LazyColumn items.
 
@@ -345,7 +344,7 @@ internal fun LazyListScope.reviewSection(label: String?, rows: List<Row>, meetin
         val meeting = taskMeeting(first, meetings, withDeleted = true)
         val header = reviewHeader(first, meeting)
         item(g.key) {
-            val clip = LocalClipboardManager.current
+            val copyText = rememberCopyText()
             val uri = LocalUriHandler.current
             Column {
                 SectionHeader(
@@ -401,8 +400,7 @@ internal fun LazyListScope.reviewSection(label: String?, rows: List<Row>, meetin
                                     }?.let { d ->
                                         MenuItem("Copy draft", "copy", {
                                             close()
-                                            clip.setText(AnnotatedString(d))
-                                            actions.say("Draft copied")
+                                            copyText(d, "Draft")
                                         })
                                     }
                                 }

@@ -21,10 +21,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -50,6 +48,7 @@ import no.pradhan.agentview.nativeapp.ui.TextField
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
+import no.pradhan.agentview.nativeapp.ui.rememberCopyText
 import androidx.compose.foundation.layout.Row as LRow
 
 // The Replies group of the Needs you sheet (web/src/codex/overview/ReplyQueue.tsx).
@@ -68,7 +67,7 @@ fun ReplySection(
     val faq = rows.filter(::isFaq)
     val admins = adminCount(rows)
     var sending by remember { mutableStateOf(false) }
-    val clip = LocalClipboardManager.current
+    val copyAdmins = rememberCopyText()
     val sendText = "Send all ${faq.size} FAQ answers"
     val copyText = "Copy $admins access and limit requests"
     val sendAll = {
@@ -76,8 +75,7 @@ fun ReplySection(
         replies.sendAllFaq(faq) { sending = false }
     }
     val copy = {
-        clip.setText(AnnotatedString(adminList(rows)))
-        actions.say("$admins requests copied")
+        copyAdmins(adminList(rows), "$admins requests")
     }
     SectionHeader("Replies", rows.size.toString(), action = {
         when {

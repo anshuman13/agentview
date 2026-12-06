@@ -15,9 +15,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.text.AnnotatedString
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.pradhan.agentview.nativeapp.app.Hub
 import no.pradhan.agentview.nativeapp.app.resolveQuestion
@@ -58,6 +56,7 @@ import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.agoShort
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.plural
+import no.pradhan.agentview.nativeapp.ui.rememberCopyText
 import androidx.compose.foundation.layout.Row as LRow
 
 @Composable
@@ -96,7 +95,7 @@ fun PersonPage(
     val questions = remember(mine, resolved, now / 60_000) { visibleQuestions(openQuestions(mine, now), resolved) }
     LazyColumn(Modifier.fillMaxWidth()) {
         item {
-            PersonHead(hub, shown, email, mine.size) {
+            PersonHead(shown, email, mine.size) {
                 personMarkdown(name, commitments, questions, tasks, points, pins, mine, claims)
             }
         }
@@ -161,16 +160,15 @@ fun PersonPage(
 }
 
 @Composable
-private fun PersonHead(hub: Hub, shown: String, email: String?, meetings: Int, markdown: () -> String) {
-    val clip = LocalClipboardManager.current
+private fun PersonHead(shown: String, email: String?, meetings: Int, markdown: () -> String) {
+    val copyText = rememberCopyText()
     LRow(
         Modifier.padding(start = Tokens.sp8, end = Tokens.sp4, top = Tokens.sp4),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(shown, Modifier.weight(1f), style = SerifTitle)
         IconBtn("copy", "Copy as Markdown", {
-            clip.setText(AnnotatedString(markdown()))
-            hub.notify("${firstName(shown)} copied")
+            copyText(markdown(), firstName(shown))
         })
     }
     Text(

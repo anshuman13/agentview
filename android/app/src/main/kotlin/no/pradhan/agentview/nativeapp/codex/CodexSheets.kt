@@ -27,9 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.ImeAction
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -71,6 +69,7 @@ import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.agoShort
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.plural
+import no.pradhan.agentview.nativeapp.ui.rememberCopyText
 import kotlin.coroutines.cancellation.CancellationException
 
 // The task sheet: title and notes are edited locally and saved on close (editorPatch); the field sections are in EditorFields.kt.
@@ -189,7 +188,7 @@ private fun EditorButtons(
     onOpenChat: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val clip = LocalClipboardManager.current
+    val copyText = rememberCopyText()
     FlowRow(
         horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
         verticalArrangement = Arrangement.spacedBy(Tokens.sp4)
@@ -232,8 +231,7 @@ private fun EditorButtons(
             Button(
                 "Copy draft",
                 {
-                    clip.setText(AnnotatedString(d))
-                    actions.say("Draft copied")
+                    copyText(d, "Draft")
                 },
                 icon = "copy"
             )
@@ -750,7 +748,7 @@ private fun NeedRow(
             trailing = { Button("Review", onReview, variant = ButtonVariant.Tinted, size = ButtonSize.Sm) }
         )
         is Need.JustEnded -> {
-            val clip = LocalClipboardManager.current
+            val copyText = rememberCopyText()
             ListRow(
                 meetingTitle(n.meeting),
                 "Just ended · ${plural(n.actions.size, "action")} for you",
@@ -762,10 +760,7 @@ private fun NeedRow(
                             "mail",
                             {
                                 close()
-                                clip.setText(
-                                    AnnotatedString(followUpText(n.meeting, n.actions))
-                                )
-                                actions.say("Follow-up copied")
+                                copyText(followUpText(n.meeting, n.actions), "Follow-up")
                             }
                         )
                     }

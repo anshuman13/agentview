@@ -18,8 +18,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.ClipboardManager
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -68,6 +66,7 @@ import no.pradhan.agentview.nativeapp.ui.Badge
 import no.pradhan.agentview.nativeapp.ui.BadgeTone
 import no.pradhan.agentview.nativeapp.ui.Chevron
 import no.pradhan.agentview.nativeapp.ui.ConfirmDialog
+import no.pradhan.agentview.nativeapp.ui.CopyText
 import no.pradhan.agentview.nativeapp.ui.DotState
 import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.MenuItem
@@ -84,6 +83,7 @@ import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.nameHue
 import no.pradhan.agentview.nativeapp.ui.plural
+import no.pradhan.agentview.nativeapp.ui.rememberCopyText
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
 import no.pradhan.agentview.nativeapp.ui.select
 import no.pradhan.agentview.nativeapp.ui.tinted
@@ -110,7 +110,7 @@ fun rememberChatRows(hub: Hub, dialogs: SessionDialogs, onOpen: () -> Unit): Cha
         }
     }
     val scope = rememberCoroutineScope()
-    val clipboard = LocalClipboardManager.current
+    val copyText = rememberCopyText()
     val menu = remember { mutableStateOf<String?>(null) }
     val open = rememberUpdatedState(onOpen)
     return remember(
@@ -128,7 +128,7 @@ fun rememberChatRows(hub: Hub, dialogs: SessionDialogs, onOpen: () -> Unit): Cha
                 ws,
                 saved
             ).toSet(),
-            muted, shownId, prFor, dialogs, scope, clipboard, menu
+            muted, shownId, prFor, dialogs, scope, copyText, menu
         )
     }
 }
@@ -237,7 +237,7 @@ class ChatRows(
     private val prFor: (LiveChat) -> PrChip?,
     private val dialogs: SessionDialogs,
     private val scope: CoroutineScope,
-    private val clipboard: ClipboardManager,
+    private val copyText: CopyText,
     private val opening: MutableState<String?>,
 ) {
     val seen get() = ws.seen
@@ -270,10 +270,7 @@ class ChatRows(
             onMute = { sessionId?.let { hub.setMuted(it, it !in muted) } },
             onLink = {
                 sessionId?.let {
-                    clipboard.setText(
-                        AnnotatedString("${hub.origin.value}/?session=$it")
-                    )
-                    hub.notify("Link copied")
+                    copyText("${hub.origin.value}/?session=$it", "Link")
                 }
             },
             onSwipePin = sessionId?.takeIf { !hub.readOnly }?.let { id -> { hub.pin(id, id !in pins, undo = true) } },

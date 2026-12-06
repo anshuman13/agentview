@@ -13,17 +13,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.pradhan.agentview.nativeapp.app.Hub
 import no.pradhan.agentview.nativeapp.ui.IconBtn
-import no.pradhan.agentview.nativeapp.ui.LocalNotice
 import no.pradhan.agentview.nativeapp.ui.PageHeader
 import no.pradhan.agentview.nativeapp.ui.av
+import no.pradhan.agentview.nativeapp.ui.rememberCopyText
 
 // A diagram full-screen: the server's diagram.html in a WebView, pinch to zoom, in the app theme. The chat stays below, so Back keeps its scroll.
 @Composable
@@ -32,8 +30,7 @@ fun DiagramViewer(hub: Hub, src: String, onClose: () -> Unit) {
     val dark = when (hub.theme.collectAsStateWithLifecycle().value) { "dark" -> true
         "light" -> false
         else -> isSystemInDarkTheme() }
-    val clip = LocalClipboardManager.current
-    val notice = LocalNotice.current
+    val copyText = rememberCopyText()
     val summary = remember(src) { diagramSummary(src) }
     Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Column(Modifier.fillMaxSize().background(av.bg).systemBarsPadding()) {
@@ -42,8 +39,7 @@ fun DiagramViewer(hub: Hub, src: String, onClose: () -> Unit) {
                     "copy",
                     "Copy diagram source",
                     {
-                        clip.setText(AnnotatedString(src))
-                        notice?.invoke("Diagram copied")
+                        copyText(src, "Diagram")
                     }
                 )
             }

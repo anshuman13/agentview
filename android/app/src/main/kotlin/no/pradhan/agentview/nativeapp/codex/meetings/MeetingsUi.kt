@@ -20,9 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.text.AnnotatedString
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.pradhan.agentview.nativeapp.app.Hub
 import no.pradhan.agentview.nativeapp.app.resolveQuestion
@@ -63,6 +61,7 @@ import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.ShowAll
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.av
+import no.pradhan.agentview.nativeapp.ui.rememberCopyText
 import no.pradhan.agentview.nativeapp.ui.rememberSettled
 
 private const val PAGE_SIZE = 50
@@ -124,8 +123,8 @@ internal fun MeetingListRow(
 }
 
 @Composable
-private fun WaitingRowView(g: Waiting, hub: Hub) {
-    val clip = LocalClipboardManager.current
+private fun WaitingRowView(g: Waiting) {
+    val copyText = rememberCopyText()
     val uri = LocalUriHandler.current
     val links = g.rows.mapNotNull { r -> safeHref(r.url)?.let { r.title to it } }
     ListRow(
@@ -149,8 +148,7 @@ private fun WaitingRowView(g: Waiting, hub: Hub) {
             Button(
                 "Copy nudge",
                 {
-                    clip.setText(AnnotatedString(nudgeText(g)))
-                    hub.notify("Nudge copied")
+                    copyText(nudgeText(g), "Nudge")
                 },
                 variant = ButtonVariant.Plain,
                 size = ButtonSize.Sm
@@ -225,7 +223,7 @@ fun MeetingsListPage(
     val more = { shown += PAGE_SIZE }
     LazyColumn(Modifier.fillMaxWidth()) {
         if (decisions) {
-            decisionSections(hub, rows, people, who, shown, now, { person = it }, more, onOpen)
+            decisionSections(rows, people, who, shown, now, { person = it }, more, onOpen)
             return@LazyColumn
         }
         item { SearchField(query, { query = it }, "Search meetings") }
@@ -258,7 +256,7 @@ fun MeetingsListPage(
                     Group {
                         waiting.forEachIndexed { i, g ->
                             if (i > 0) Hairline()
-                            WaitingRowView(g, hub)
+                            WaitingRowView(g)
                         }
                     }
                 }
@@ -290,9 +288,9 @@ fun MeetingsListPage(
     }
 }
 
-private fun LazyListScope.decisionSections(hub: Hub, rows: List<Decision>, people: List<String>, who: String, shown: Int, now: Long, onPerson: (String) -> Unit, onMore: () -> Unit, onOpen: (Row) -> Unit) {
+private fun LazyListScope.decisionSections(rows: List<Decision>, people: List<String>, who: String, shown: Int, now: Long, onPerson: (String) -> Unit, onMore: () -> Unit, onOpen: (Row) -> Unit) {
     item {
-        val clip = LocalClipboardManager.current
+        val copyText = rememberCopyText()
         SectionHeader(
             "Decisions",
             rows.size.toString(),
@@ -305,8 +303,7 @@ private fun LazyListScope.decisionSections(hub: Hub, rows: List<Decision>, peopl
                             "copy",
                             "Copy as Markdown",
                             {
-                                clip.setText(AnnotatedString(decisionsMarkdown(rows)))
-                                hub.notify("Decisions copied")
+                                copyText(decisionsMarkdown(rows), "Decisions")
                             }
                         )
                     }
@@ -507,7 +504,7 @@ fun ColumnScope.ActionMenuItems(
     extra: @Composable ColumnScope.() -> Unit = {
     }
 ) {
-    val clip = LocalClipboardManager.current
+    val copyText = rememberCopyText()
     val uri = LocalUriHandler.current
     var sub by remember(r.key) { mutableStateOf<String?>(null) }
     val cur = r.str("assignee")?.ifEmpty { null }
@@ -572,8 +569,7 @@ fun ColumnScope.ActionMenuItems(
             "copy",
             {
                 close()
-                clip.setText(AnnotatedString(draftFor(r, m)))
-                actions.say("Message copied")
+                copyText(draftFor(r, m), "Message")
             }
         )
         extra()

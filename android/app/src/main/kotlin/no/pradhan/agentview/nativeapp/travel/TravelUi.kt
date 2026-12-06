@@ -41,12 +41,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -93,6 +91,7 @@ import no.pradhan.agentview.nativeapp.ui.loadErrorText
 import no.pradhan.agentview.nativeapp.ui.motionOff
 import no.pradhan.agentview.nativeapp.ui.plural
 import no.pradhan.agentview.nativeapp.ui.pushTransition
+import no.pradhan.agentview.nativeapp.ui.rememberCopyText
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
 import no.pradhan.agentview.nativeapp.ui.tinted
 import java.time.LocalDate
@@ -365,7 +364,7 @@ private fun TripView(
 ) {
     BackHandler(onBack = onBack)
     val ctx = LocalContext.current
-    val clip = LocalClipboardManager.current
+    val copyText = rememberCopyText()
     val scope = rememberCoroutineScope()
     var uploading by remember { mutableIntStateOf(0) }
     var editing by remember { mutableStateOf(false) }
@@ -431,8 +430,7 @@ private fun TripView(
                 })
                 MenuItem("Copy summary", "copy", {
                     close()
-                    clip.setText(AnnotatedString(summary()))
-                    hub.notify("Summary copied")
+                    copyText(summary(), "Summary")
                 })
                 MenuItem("Delete trip", "trash", {
                     close()

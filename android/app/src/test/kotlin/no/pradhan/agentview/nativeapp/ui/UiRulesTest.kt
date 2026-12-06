@@ -81,15 +81,9 @@ class UiRulesTest {
         fails("Text background with .copy(alpha", bad)
     }
 
-    @Test fun everyCopyOutsideUiSaysSo() {
-        val all = lines { it.path.contains("/ui/") }.groupBy { it.first }
-        val bad = all.flatMap { (_, ls) ->
-            ls.filter { l ->
-                l.third.contains("clip.setText(") && ls.filter {
-                    it.second in l.second..l.second + 5
-                }.none { it.third.contains("opied") }
-            }
-        }
-        fails("clip.setText without a copied notice", bad)
+    @Test fun onlyUiTouchesTheClipboard() {
+        val set = Regex("""\bsetText\(""")
+        val bad = lines { it.path.contains("/ui/") }.filter { set.containsMatchIn(it.third) }
+        fails("setText outside ui/ (use rememberCopyText)", bad)
     }
 }

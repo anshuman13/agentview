@@ -25,9 +25,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
@@ -90,6 +88,7 @@ import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.UNTITLED
 import no.pradhan.agentview.nativeapp.ui.av
+import no.pradhan.agentview.nativeapp.ui.rememberCopyText
 import androidx.compose.foundation.layout.Row as LRow
 
 private fun LazyListScope.actionGroup(rows: List<Row>, c: MeetingCtx) {
@@ -298,7 +297,7 @@ private fun MeetingTitle(c: MeetingCtx, state: MState, all: List<Row>, onNotes: 
     val link = safeHref(m.str("calendar_url"))
     val copyable = hasContent(m, all)
     val uri = LocalUriHandler.current
-    val clip = LocalClipboardManager.current
+    val copyText = rememberCopyText()
     var reading by remember(m.key) { mutableStateOf(false) }
     val read = {
         reading = true
@@ -339,10 +338,7 @@ private fun MeetingTitle(c: MeetingCtx, state: MState, all: List<Row>, onNotes: 
                             "mail",
                             {
                                 close()
-                                clip.setText(
-                                    AnnotatedString(followUpText(m, all))
-                                )
-                                c.actions.say("Follow-up copied")
+                                copyText(followUpText(m, all), "Follow-up")
                             }
                         )
                     }
@@ -352,10 +348,7 @@ private fun MeetingTitle(c: MeetingCtx, state: MState, all: List<Row>, onNotes: 
                             "copy",
                             {
                                 close()
-                                clip.setText(
-                                    AnnotatedString(meetingMarkdown(m, all))
-                                )
-                                c.actions.say("Meeting copied")
+                                copyText(meetingMarkdown(m, all), "Meeting")
                             }
                         )
                     }
@@ -608,16 +601,12 @@ private fun LazyListScope.meetingPrep(c: MeetingCtx, pr: PrepData) {
     val groups = prepGroups(c, pr)
     if (groups.isEmpty() && pr.points.isEmpty() && pr.between.isEmpty()) return
     item {
-        val clip = LocalClipboardManager.current
+        val copyText = rememberCopyText()
         SectionHeader("Prep", action = {
             IconBtn("copy", "Copy agenda", {
                 val mine = (pr.prior.flatMap { it.open } + pr.brief.tasks.flatMap { it.second }).map { shownTitle(it) }
-                clip.setText(
-                    AnnotatedString(
-                        agendaMarkdown(c.m, pr.points, (pr.theirs + mine).distinct(), pr.questions.map { it.text })
-                    )
-                )
-                c.actions.say("Agenda copied")
+                val agenda = agendaMarkdown(c.m, pr.points, (pr.theirs + mine).distinct(), pr.questions.map { it.text })
+                copyText(agenda, "Agenda")
             })
         })
     }

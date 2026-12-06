@@ -335,7 +335,7 @@ private fun SketchView(hub: Hub, file: SketchFile, ready: Boolean, onBack: () ->
     val isDark = dark ?: dark0
     Column(Modifier.fillMaxSize()) {
         WorkspaceHeader(hub, sketchTitle(file.name), onBack) {
-            MoreButton { close -> CopyPathItems(hub, file.path, cwd, close) }
+            MoreButton { close -> CopyPathItems(file.path, cwd, close) }
         }
         Row(
             Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad, vertical = Tokens.sp3),

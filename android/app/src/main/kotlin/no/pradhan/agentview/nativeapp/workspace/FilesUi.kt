@@ -25,7 +25,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.AnnotatedString
 import kotlinx.coroutines.Dispatchers
@@ -61,6 +60,7 @@ import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.lazyGroup
+import no.pradhan.agentview.nativeapp.ui.rememberCopyText
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
 import no.pradhan.agentview.nativeapp.ui.select
 import kotlin.coroutines.cancellation.CancellationException
@@ -198,7 +198,7 @@ fun FilesScreen(hub: Hub, onBack: () -> Unit) {
                         Menu(
                             copying == r.path,
                             { copying = null }
-                        ) { CopyPathItems(hub, r.path, cwd) { copying = null } }
+                        ) { CopyPathItems(r.path, cwd) { copying = null } }
                     }
                 }
                 item { Spacer(Modifier.padding(bottom = Tokens.sp16)) }
@@ -209,17 +209,16 @@ fun FilesScreen(hub: Hub, onBack: () -> Unit) {
 
 // web/src/workspace/files/CopyPathItems.tsx: the Copy path, Copy relative path and Copy name items of a menu.
 @Composable
-fun CopyPathItems(hub: Hub, path: String, cwd: String, close: () -> Unit) {
-    val clip = LocalClipboardManager.current
+fun CopyPathItems(path: String, cwd: String, close: () -> Unit) {
+    val copyText = rememberCopyText()
     val copies = pathCopies(path, cwd)
-    fun copy(text: String, done: String) {
+    fun copy(text: String, what: String) {
         close()
-        clip.setText(AnnotatedString(text))
-        hub.notify(done)
+        copyText(text, what)
     }
-    MenuItem("Copy path", "copy", { copy(copies.absolute, "Path copied") })
-    copies.relative?.let { MenuItem("Copy relative path", "copy", { copy(it, "Relative path copied") }) }
-    MenuItem("Copy name", "copy", { copy(copies.name, "Name copied") })
+    MenuItem("Copy path", "copy", { copy(copies.absolute, "Path") })
+    copies.relative?.let { MenuItem("Copy relative path", "copy", { copy(it, "Relative path") }) }
+    MenuItem("Copy name", "copy", { copy(copies.name, "Name") })
 }
 
 // A file of the chat's folder: syntax highlighted, as a diff against HEAD when it changed, Markdown rendered.

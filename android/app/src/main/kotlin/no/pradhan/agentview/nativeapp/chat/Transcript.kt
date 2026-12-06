@@ -42,11 +42,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -87,6 +85,7 @@ import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.plural
+import no.pradhan.agentview.nativeapp.ui.rememberCopyText
 import no.pradhan.agentview.nativeapp.ui.select
 import no.pradhan.agentview.nativeapp.workspace.isSketchPath
 import no.pradhan.agentview.nativeapp.workspace.sketchName
@@ -462,7 +461,7 @@ fun Modifier.leftBar(color: androidx.compose.ui.graphics.Color, width: Dp = Toke
 // Copy (the Markdown source), Fork from here and Rewind files under the turn's last reply (web Rewind.tsx).
 @Composable
 private fun ReplyActions(hub: Hub, chat: String, copy: String?, rewind: Item.User?, fork: String?) {
-    val clip = LocalClipboardManager.current
+    val copyText = rememberCopyText()
     val scope = rememberCoroutineScope()
     var ask by remember { mutableStateOf(false) }
     var preview by remember { mutableStateOf<RewindPreview?>(null) }
@@ -511,8 +510,7 @@ private fun ReplyActions(hub: Hub, chat: String, copy: String?, rewind: Item.Use
     Row(Modifier.offset(x = -Tokens.sp4)) {
         if (copy != null) {
             IconBtn("copy", "Copy", {
-                clip.setText(AnnotatedString(copy))
-                hub.notify("Reply copied")
+                copyText(copy, "Reply")
             }, iconSize = Tokens.icon)
         }
         if (fork != null) IconBtn("repo-forked", "Fork from here", { hub.forkReply(fork) }, iconSize = Tokens.icon)

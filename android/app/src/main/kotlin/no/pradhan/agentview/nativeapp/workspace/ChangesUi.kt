@@ -592,7 +592,7 @@ private fun FileGroup(
                         }
                         menu(f, close)
                         MenuSeparator()
-                        CopyPathItems(ops.hub, f.path, ops.cwd, close)
+                        CopyPathItems(f.path, ops.cwd, close)
                     }
                 },
                 onClick = { ops.onReview(f) },

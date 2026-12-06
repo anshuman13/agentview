@@ -36,7 +36,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
@@ -60,7 +59,6 @@ import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.Chevron
 import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ListRow
-import no.pradhan.agentview.nativeapp.ui.LocalNotice
 import no.pradhan.agentview.nativeapp.ui.Menu
 import no.pradhan.agentview.nativeapp.ui.Mono
 import no.pradhan.agentview.nativeapp.ui.MonoFont
@@ -73,6 +71,7 @@ import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.keepScrollInside
 import no.pradhan.agentview.nativeapp.ui.lineDiff
 import no.pradhan.agentview.nativeapp.ui.plural
+import no.pradhan.agentview.nativeapp.ui.rememberCopyText
 import no.pradhan.agentview.nativeapp.ui.select
 import no.pradhan.agentview.nativeapp.ui.well
 import no.pradhan.agentview.nativeapp.workspace.CopyPathItems
@@ -354,8 +353,7 @@ private fun Pre(
     error: Boolean = false,
     copy: Boolean = false
 ) {
-    val clip = LocalClipboardManager.current
-    val notice = LocalNotice.current
+    val copyText = rememberCopyText()
     Box(Modifier.heightIn(max = Tokens.scrollTall).well(av)) {
         Text(
             text,
@@ -368,8 +366,7 @@ private fun Pre(
         )
         if (copy) {
             IconBtn("copy", "Copy output", {
-                clip.setText(androidx.compose.ui.text.AnnotatedString(text.text))
-                notice?.invoke("Output copied")
+                copyText(text.text, "Output")
             }, Modifier.align(Alignment.TopEnd), iconSize = Tokens.iconSm, tint = av.fgMuted)
         }
     }
@@ -447,7 +444,7 @@ internal fun DocCard(hub: Hub, it: Item.File, cwd: String) {
         TranscriptBox(hub, "doc:${it.id}", docTitle(rel), meta, icon = "markdown", onOpen = {
             open = true
         }, onLongClick = { copying = true }, action = { LinkAction("Open") { open = true } })
-        Menu(copying, { copying = false }) { CopyPathItems(hub, it.path, cwd) { copying = false } }
+        Menu(copying, { copying = false }) { CopyPathItems(it.path, cwd) { copying = false } }
     }
     if (open) FileSheet(hub, rel, docTitle(rel)) { open = false }
 }
@@ -523,7 +520,7 @@ internal fun FileCard(hub: Hub, it: Item.File, cwd: String) {
                 for (d in diffs) DiffView(d, langOf(it.path))
             }
         }
-        Menu(copying, { copying = false }) { CopyPathItems(hub, it.path, cwd) { copying = false } }
+        Menu(copying, { copying = false }) { CopyPathItems(it.path, cwd) { copying = false } }
     }
     if (sheet) FileSheet(hub, rel, rel.substring(cut + 1)) { sheet = false }
 }

@@ -20,8 +20,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
@@ -63,6 +61,7 @@ import no.pradhan.agentview.nativeapp.ui.Toggle
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
+import no.pradhan.agentview.nativeapp.ui.rememberCopyText
 import androidx.compose.foundation.layout.Row as LayoutRow
 
 // The job page's sheets other than Edit (which survives a rotation): one at a time.
@@ -126,7 +125,7 @@ fun JobPageView(
             }
             )
     }
-    if (runsOpen) RunsSheet(runs, now, { hub.notify(it) }, ask) { runsOpen = false }
+    if (runsOpen) RunsSheet(runs, now, ask) { runsOpen = false }
 }
 
 // The name, the account header with the state badge, Run now and the More menu.
@@ -275,13 +274,12 @@ private fun RunStatus(status: String) = when (status) {
 private fun RunsSheet(
     runs: List<Row>,
     now: Long,
-    say: (String) -> Unit,
     ask: ((Row, String) -> Unit)?,
     onDismiss: () -> Unit
 ) {
     val shown = runs.take(10)
     var open by remember { mutableStateOf(shown.firstOrNull()?.id) }
-    val clip = LocalClipboardManager.current
+    val copyText = rememberCopyText()
     Sheet(onDismiss, "Runs", padded = false, count = shown.size.toString()) {
         Group {
             shown.forEachIndexed { i, r ->
@@ -303,8 +301,7 @@ private fun RunsSheet(
                         horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
                     ) {
                         Button("Copy output", {
-                            clip.setText(AnnotatedString(output))
-                            say("Output copied")
+                            copyText(output, "Output")
                         }, variant = ButtonVariant.Plain, size = ButtonSize.Sm, icon = "copy")
                         if (ask != null) {
                             Button("Ask Claude", {

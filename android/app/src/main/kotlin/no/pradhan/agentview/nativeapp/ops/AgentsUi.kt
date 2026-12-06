@@ -15,8 +15,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.text.AnnotatedString
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import no.pradhan.agentview.nativeapp.app.Hub
 import no.pradhan.agentview.nativeapp.app.stopTask
@@ -38,6 +36,7 @@ import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
+import no.pradhan.agentview.nativeapp.ui.rememberCopyText
 import no.pradhan.agentview.nativeapp.ui.rememberNow
 import no.pradhan.agentview.nativeapp.ui.select
 
@@ -128,7 +127,7 @@ fun AgentBody(hub: Hub, a: Agent, cwd: String, chat: String, onOpenAgent: (Strin
     val running = a.status == "running"
     val now by rememberNow(running)
     var prompt by rememberSaveable(a.id) { mutableStateOf(false) }
-    val clip = LocalClipboardManager.current
+    val copyText = rememberCopyText()
     val pad = Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp2)
     LazyColumn(Modifier.fillMaxSize()) {
         if (running) {
@@ -154,8 +153,7 @@ fun AgentBody(hub: Hub, a: Agent, cwd: String, chat: String, onOpenAgent: (Strin
             item {
                 Box(pad) {
                     Button("Copy report", {
-                        clip.setText(AnnotatedString(reportText(a)))
-                        hub.notify("Report copied")
+                        copyText(reportText(a), "Report")
                     }, size = ButtonSize.Sm, icon = "copy")
                 }
             }

@@ -12,7 +12,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -41,6 +40,7 @@ import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
 import no.pradhan.agentview.nativeapp.ui.plural
+import no.pradhan.agentview.nativeapp.ui.rememberCopyText
 import androidx.compose.foundation.layout.Row as LayoutRow
 
 @Composable
@@ -60,7 +60,7 @@ internal fun ClaimRow(
 ) {
     val f = c.fact
     val menu = remember(f.key) { mutableStateOf(false) }
-    val clip = LocalClipboardManager.current
+    val copyText = rememberCopyText()
     val uri = LocalUriHandler.current
     val contest = contestOf(f)
     var expanded by remember(f.key) { mutableStateOf(false) }
@@ -94,8 +94,7 @@ internal fun ClaimRow(
                 "Cite",
                 "link",
                 pick {
-                    clip.setText(AnnotatedString(citeText(page, f, now)))
-                    actions.say("Claim copied")
+                    copyText(citeText(page, f, now), "Claim")
                 }
             )
         }
