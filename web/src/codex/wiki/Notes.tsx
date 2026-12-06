@@ -5,7 +5,7 @@ import { errorText, splitTitle } from '../data/tasks/engine';
 import { queryWords, rowMatcher } from '../data/wiki/wiki';
 import { Button, IconButton, ListRow, RowList, SectionHeader, TextField, toast } from '../../ui';
 import { ago } from '../../ui/util';
-import { ShowMore, useWindow } from '../../ui/useWindow';
+import { ShowMore, useWindow } from '../../ui/hooks/useWindow';
 import { useFocusBack, useView } from '../view';
 import { caretLine, RelatedStrip } from '../Related';
 import { shownTitle } from '../../../../shared/util';

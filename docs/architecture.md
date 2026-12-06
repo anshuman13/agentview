@@ -123,7 +123,7 @@ longer reach the app, and `generateTokens` regenerates `Tokens.kt` from that fil
   Server: `http/` routes call `session/`, `workspace/` and `integrations/`; only `agent/` talks to the Claude SDK.
   Android mirrors web: screens read state holders, which call `net/`.
 - Server calls on web live in a feature API file (`chat/chatApi.ts`, `workspace/fileApi.ts`, `ops/opsApi.ts`,
-  `sessions/sessionApi.ts`, `sessions/folders.ts`) built on `fetchJson` or `apiUrl`/`api()` from `app/api.ts`. A new call
+  `sessions/sessionApi.ts`, `sessions/pickers/folders.ts`) built on `fetchJson` or `apiUrl`/`api()` from `app/api.ts`. A new call
   goes in the API file of its feature.
 - Files by role: `Foo.tsx` renders, `useFoo.ts` holds its state and effects, `fooLogic.ts` (Android `FooLogic.kt`) holds
   pure logic with its tests. Folders are features (`chat`, `sessions`, `workspace`, `ops`, `codex`), then sub-features,

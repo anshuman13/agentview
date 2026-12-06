@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore, type RefObject } from 'react';
-import { createStore } from '../ui/createStore';
+import { createStore } from '../ui/hooks/createStore';
 import { track } from '../app/featureUse';
 import { rowKey, type Profile } from './data/sync';
 import { errorText } from './data/tasks/engine';

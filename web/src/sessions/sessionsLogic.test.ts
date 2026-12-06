@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import type { Worktree } from '../../../shared/protocol';
-import type { ChatSession, Folder } from './folders';
+import type { ChatSession, Folder } from './pickers/folders';
 import { filterFolders, removeTreeAsk } from './sessionsLogic';
 
 const chat = (id: string, title: string): ChatSession => ({ sessionId: id, title, cwd: '/w/shop', gitBranch: null, lastModified: 1 });

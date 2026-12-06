@@ -4,7 +4,7 @@ import { ask, runAsk } from '../data/ask/ask';
 import { Badge, Dialog, Button, ListRow, sectionCount, SectionHeader } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import { Markdown } from '../../chat/Chat';
-import { SearchedOutput } from '../../ui/SearchedOutput';
+import { SearchedOutput } from '../../ui/code/SearchedOutput';
 import { copyText } from '../view';
 import { at, runMeta } from './schedule';
 import { jobName } from '../../../../shared/util';

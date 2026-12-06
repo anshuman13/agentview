@@ -1,4 +1,4 @@
-/* Overlays (web/src/ui/Dialog.tsx, Popover.tsx, Tooltip.tsx, Toast.tsx): native <dialog>, the popover attribute and
+/* Overlays (web/src/ui/overlays/Dialog.tsx, Popover.tsx, Tooltip.tsx, Toast.tsx): native <dialog>, the popover attribute and
    CSS anchor positioning; role tokens only. */
 
 /* Dialog: the host fills the viewport in the top layer, the box sits centred; ::backdrop is the scrim. */

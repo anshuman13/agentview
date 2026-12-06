@@ -1,7 +1,7 @@
 import type { GitCommit } from '../../../shared/protocol';
 import { api } from '../app/store';
 import { apiUrl, fetchJson } from '../app/api';
-import { diffPath, type DiffScope } from './diffView';
+import { diffPath, type DiffScope } from './changes/diffView';
 
 export const fileRequest = (path: string, init?: RequestInit, chat?: string) => {
   const url = `/api/file?path=${encodeURIComponent(path)}`;

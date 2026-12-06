@@ -1,6 +1,6 @@
 import { useStore } from '../app/store';
 import { QuickPick } from '../ui';
-import { keyText } from '../app/shell/keys';
+import { keyText } from '../app/shell/workbench/keys';
 import { ACCOUNT_LABEL } from '../../../shared/protocol';
 import { copyResumeCommand, sideChat } from './chatActions';
 import { useChatSettings, type Pick } from './ChatSettings';

@@ -6,7 +6,7 @@ import { live } from '../data/wiki/wiki';
 import { openMeeting } from '../view';
 import { Fold } from '../Fold';
 import { Button, ListRow, Pressable, toast } from '../../ui';
-import { dayLabel } from './days';
+import { dayLabel } from './week/days';
 import { taskTitle } from './taskMeta';
 import { unassignedGroups, type UnassignedGroup } from '../../../../shared/tasks/unassigned';
 import { reopenPatch } from '../../../../shared/build/autoDone';

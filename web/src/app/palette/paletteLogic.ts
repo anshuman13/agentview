@@ -5,7 +5,7 @@ import { isBlock, jobName, meetingTitle, pageTitle, shownTitle } from '../../../
 import { codexMeetings } from '../../codex/data';
 import { isTask, searchAll, type Hit } from '../../codex/data/ask/search';
 import { dayLabel } from '../../codex/data/dates';
-import { meetingWhen, when } from '../../codex/tasks/time';
+import { meetingWhen, when } from '../../codex/tasks/week/time';
 import { hitSnippet, hitState, matchHits, parseQuery, searchMarks, searchTasks, type SearchRow } from '../../../../shared/tasks/taskSearch';
 import { searchMeetings, type MeetingRow } from '../../../../shared/tasks/meetingSearch';
 import { live, wikiClaims, type Fact, type Job, type Page } from '../../codex/data/wiki/wiki';

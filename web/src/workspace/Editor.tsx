@@ -9,9 +9,9 @@ import { showChat } from '../ui/util';
 import { isDark, useThemeName } from '../app/theme';
 import { Confirm, type ConfirmRequest, cssVars, Button, Menu, MenuItem } from '../ui';
 import { linesQuote } from '../../../shared/text/linesQuote';
-import { languageFor } from '../ui/codeHighlight';
-import { blockAt, blockAtOld, revertBlock } from './revertBlock';
-import { lineComments } from './lineComment';
+import { languageFor } from '../ui/code/codeHighlight';
+import { blockAt, blockAtOld, revertBlock } from './changes/revertBlock';
+import { lineComments } from './changes/lineComment';
 
 export type FileData = { path: string; content: string; original: string; image?: boolean; binary?: boolean; error?: string };
 

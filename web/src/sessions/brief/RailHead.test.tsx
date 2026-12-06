@@ -17,7 +17,7 @@ vi.mock('react', () => ({ ...react, useSyncExternalStore: (subscribe: never, get
 const icons: ComponentProps<typeof buttonModule.IconButton>[] = [];
 const RealIconButton = buttonModule.IconButton;
 vi.mock('../../ui/Button', () => ({ ...buttonModule, IconButton: (p: ComponentProps<typeof RealIconButton>) => { icons.push(p); return <RealIconButton {...p} />; } }));
-vi.mock('../useChatRun', () => ({ useChatRun: () => undefined }));
+vi.mock('../runs/useChatRun', () => ({ useChatRun: () => undefined }));
 const { RailHead } = await import('./RailHead');
 const { agentBack } = await import('../agents');
 

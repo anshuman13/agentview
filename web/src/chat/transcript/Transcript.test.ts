@@ -1,11 +1,11 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'bun:test';
-import { Explored } from './StepRows';
-import { buildTranscript, runningStep, createTranscriptBuilder, duration, exploreLabel, exploreRuns, stepLabel, stepTone, type Item } from './steps';
+import { Explored } from './rows/StepRows';
+import { buildTranscript, runningStep, createTranscriptBuilder, duration, exploreLabel, exploreRuns, stepLabel, stepTone, type Item } from './rows/steps';
 import { replyLine, sumEdits } from '../../../../shared/workspace/edits';
 import { buildTurns } from './turns';
-import { chatLine } from '../../sessions/folders';
+import { chatLine } from '../../sessions/pickers/folders';
 import type { ChatEvent, LiveChat } from '../../../../shared/protocol';
 
 let n = 0;

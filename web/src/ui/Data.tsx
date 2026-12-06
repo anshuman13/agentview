@@ -2,7 +2,7 @@ import { useId, useRef, type CSSProperties, type KeyboardEvent, type ReactNode }
 import { nameHueVar } from '../../../shared/text/nameHue';
 import { useRovingFocus } from './a11y';
 import { Icon } from './Icon';
-import { Tooltip } from './Tooltip';
+import { Tooltip } from './overlays/Tooltip';
 import { cx } from './util';
 
 // Data display: Tabs, Table, Avatar, Progress and Spinner (components/data.css).

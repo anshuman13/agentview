@@ -1,6 +1,6 @@
 import { ACCOUNT_LABEL, type Provider, type ProviderOption, type PublicSettings } from '../../../shared/protocol';
 import { WORKSPACE } from '../../../shared/workspace/workspace';
-import { createStore } from '../ui/createStore';
+import { createStore } from '../ui/hooks/createStore';
 import { apiUrl, fetchJson } from './api';
 
 export const appSettings = createStore<{ deploy: boolean; providers: ProviderOption[]; defaultProvider: Provider; roots: string[]; personalRoot: string; featureUse: boolean; hiddenFeatures: string[] }>({ deploy: false, providers: [], defaultProvider: 'claude', roots: ['workspace'], personalRoot: '', featureUse: false, hiddenFeatures: [] });

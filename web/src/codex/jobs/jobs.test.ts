@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import type { Job, Run } from '../data/wiki/wiki';
 import { describe as group, expect, test } from 'bun:test';
-import { clock } from '../tasks/time';
+import { clock } from '../tasks/week/time';
 import { canRunNow, describe, jobState, queued, rowNote, parseSchedule, scheduleOf } from './schedule';
 
 group('job schedules', () => {

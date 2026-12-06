@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button, IconButton, EmptyState, ListRow, LoadingBar, Menu, MenuItem, RowList, Select, TextField, Tooltip } from '../ui';
-import { useLoad, type Load } from '../ui/useLoad';
+import { useLoad, type Load } from '../ui/hooks/useLoad';
 import { ago } from '../ui/util';
 import { fetchDevServers, type DevServer } from './fileApi';
 import { useChromeSocket, type ChromeState, type Tab } from './useChromeSocket';
 import { useFrameInput } from './useFrameInput';
-import { Markup } from './Markup';
+import { Markup } from './docs/Markup';
 
 type Send = (m: object) => unknown;
 

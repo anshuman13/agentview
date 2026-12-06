@@ -17,12 +17,12 @@ vi.mock('./store', () => ({ ...realStore, useStore: (select: (s: unknown) => unk
 
 const { RailHead } = await import('../sessions/brief/RailHead');
 const { GoalsBlock } = await import('../codex/overview/GoalsBlock');
-const { GoalField } = await import('../codex/tasks/Goals');
+const { GoalField } = await import('../codex/tasks/goals/Goals');
 const { weekStart } = await import('../codex/data/dates');
-const { PrivacyGroup } = await import('./shell/Settings');
-const realSketches = await import('../workspace/useSketches');
-vi.mock('../workspace/useSketches', () => ({ ...realSketches, useSketch: () => ({ html: "<h1>Login</h1><script>fetch('/api/state')</script>", problem: null, reload: () => {} }) }));
-const { SketchFrame, SketchList, Sketches, ThumbFrame } = await import('../workspace/Sketches');
+const { PrivacyGroup } = await import('./shell/settings/Settings');
+const realSketches = await import('../workspace/docs/useSketches');
+vi.mock('../workspace/docs/useSketches', () => ({ ...realSketches, useSketch: () => ({ html: "<h1>Login</h1><script>fetch('/api/state')</script>", problem: null, reload: () => {} }) }));
+const { SketchFrame, SketchList, Sketches, ThumbFrame } = await import('../workspace/docs/Sketches');
 
 describe('page smoke', () => {
   it('the rail head of a job run waiting for review is its review card', () => {

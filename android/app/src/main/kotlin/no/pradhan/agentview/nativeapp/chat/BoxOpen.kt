@@ -14,7 +14,7 @@ private var cache: Pair<KeyValue, LinkedHashMap<String, Int>>? = null
 private fun boxes(kv: KeyValue) = cache?.takeIf { it.first === kv }?.second
     ?: LinkedHashMap(runCatching { protocolJson.decodeFromString(serializer, kv.get(KEY) ?: "{}") }.getOrDefault(emptyMap())).also { cache = kv to it }
 
-// Web chat/transcript/boxOpen.ts: which transcript boxes are open, per box id, the 300 saved last.
+// Web chat/transcript/rows/boxOpen.ts: which transcript boxes are open, per box id, the 300 saved last.
 fun readBox(kv: KeyValue, id: String, fallback: Boolean): Boolean = boxes(kv)[id]?.let { it == 1 } ?: fallback
 
 fun saveBox(kv: KeyValue, id: String, open: Boolean) {

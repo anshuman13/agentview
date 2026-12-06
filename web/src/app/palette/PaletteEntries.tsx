@@ -5,7 +5,7 @@ import { Hl } from '../../ui/util';
 import { itemKey, type Command, type PaletteEntry, type PaletteItem } from './paletteLogic';
 import { queryTitle } from '../../codex/tasks/TaskSearch';
 import { itemMeta } from './paletteActions';
-import { keyText } from '../shell/keys';
+import { keyText } from '../shell/workbench/keys';
 
 export type Entry = PaletteEntry;
 

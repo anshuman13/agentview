@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { embedded, send, setUi, useStore } from '../store';
 import { IconButton, Tooltip } from '../../ui';
 import { Icon } from '../../ui/Icon';
-import { chatPlace, useWorkspace } from '../../sessions/folders';
+import { chatPlace, useWorkspace } from '../../sessions/pickers/folders';
 
 export function useSideChat() {
   const chatId = useStore((s) => s.session.id);

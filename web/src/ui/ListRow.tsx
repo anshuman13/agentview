@@ -1,8 +1,8 @@
 import { useLayoutEffect, useRef, useState, type ComponentPropsWithoutRef, type CSSProperties, type KeyboardEvent, type MouseEvent, type ReactNode, type Ref } from 'react';
 import { Icon } from './Icon';
-import { Menu } from './Menu';
+import { Menu } from './overlays/Menu';
 import { IconButton } from './Button';
-import { Tooltip } from './Tooltip';
+import { Tooltip } from './overlays/Tooltip';
 import { isTypeKey, typeAhead, useRovingFocus, useTypeahead } from './a11y';
 import { cx } from './util';
 

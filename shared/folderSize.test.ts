@@ -6,15 +6,7 @@ const root = join(import.meta.dir, '..')
 const LIMIT = 25
 const roots = ['server/src', 'web/src', 'assistant/src', 'shared']
 // Folders over the limit today; each split removes its entry.
-const allowed = new Set([
-  'web/src/ui',
-  'web/src/design/pages',
-  'web/src/app/shell',
-  'web/src/chat/transcript',
-  'web/src/workspace',
-  'web/src/codex/tasks',
-  'web/src/sessions',
-])
+const allowed = new Set<string>([])
 
 const isSource = (name: string) => /\.tsx?$/.test(name) && !/\.(test|spec)\.tsx?$/.test(name) && !name.endsWith('.d.ts')
 

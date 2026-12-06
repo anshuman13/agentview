@@ -6,7 +6,7 @@ import { share } from './mcpActions';
 import { callMcp } from './opsApi';
 import { loadErrorText } from '../../../shared/chat/loadError';
 import { argsOf, fieldsOf, initialValues, slug, toolId, type Field } from './mcpHelpers';
-import { Output } from '../ui/codeHighlight';
+import { Output } from '../ui/code/codeHighlight';
 
 type Out = { text: string; isError: boolean; args: Record<string, unknown> };
 

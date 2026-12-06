@@ -1,4 +1,4 @@
-import { renderDiagram } from './chat/transcript/renderDiagram';
+import { renderDiagram } from './chat/transcript/diagram/renderDiagram';
 import './styles/tokens.css';
 import './styles/features/diagramPage.css';
 

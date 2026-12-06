@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { queryWords, rowMatcher, type Fact, type Meeting } from '../../data/wiki/wiki';
 import { openQuestions, topicTimeline, type Question } from '../../data/meetings/meetings';
-import { when } from '../../tasks/time';
+import { when } from '../../tasks/week/time';
 import { Icon } from '../../../ui/Icon';
 import { IconButton, ListRow, Pressable, TextField, Tooltip } from '../../../ui';
 import { openMeeting, setView } from '../../view';

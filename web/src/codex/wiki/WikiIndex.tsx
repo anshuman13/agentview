@@ -4,7 +4,7 @@ import { ask, wikiAskText } from '../data/ask/ask';
 import { archivedPages, live, needsReview, newPage, NO_STATS, proposedPageIds, searchWiki, statsByPage, wikiCardSearch, type Fact, type Page, type PageStats } from '../data/wiki/wiki';
 import { Icon } from '../../ui/Icon';
 import { Dialog, Button, IconButton, EmptyState, ListRow, Menu, MenuItem, MenuSeparator, RowList, sectionCount, SectionHeader, TextField, TokenField, toast } from '../../ui';
-import { ShowMore, useWindow } from '../../ui/useWindow';
+import { ShowMore, useWindow } from '../../ui/hooks/useWindow';
 import { setView, useFocusBack, useSpotBack, useView } from '../view';
 import { AskBar } from './AskBar';
 import { Feed } from './Feed';

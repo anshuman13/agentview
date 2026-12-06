@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react';
 import { IconButton, EmptyState, ListRow, Select } from '../../ui';
-import { ShowMore, useWindow } from '../../ui/useWindow';
+import { ShowMore, useWindow } from '../../ui/hooks/useWindow';
 import { decisionsMarkdown } from '../data/meetings/meetingMarkdown';
 import { decisionLog, type Meeting } from '../data/wiki/wiki';
 import { decisionsWith, peopleOf } from '../data/meetings/meetings';
 import { meetingTitle } from '../../../../shared/util';
-import { when } from '../tasks/time';
+import { when } from '../tasks/week/time';
 import { copyText, openMeeting } from '../view';
 
 export function Decisions({ meetings }: { meetings: Meeting[] }) {

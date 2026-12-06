@@ -3,7 +3,7 @@ import { notice } from '../../app/store';
 import { Confirm, toast } from '../../ui';
 import { assistantStore } from '../../codex/data';
 import { stampedNotes } from '../../codex/data/meetings/meetings';
-import { clock } from '../../codex/tasks/time';
+import { clock } from '../../codex/tasks/week/time';
 import { readFlag } from '../../ui/util';
 import type { Meeting } from '../../codex/data/wiki/wiki';
 import { errText, meetingTitle } from '../../../../shared/util';

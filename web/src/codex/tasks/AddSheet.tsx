@@ -13,7 +13,7 @@ import { goalTitle } from '../../../../shared/util';
 import { FILTER_LABEL, type Filter } from '../view';
 import { ProfileDot } from '../ProfileDot';
 import { Voice, useDictation } from '../../chat/composer/Voice';
-import { hasTime, when } from './time';
+import { hasTime, when } from './week/time';
 import { REMINDS, REPEATS, composeDue, monthCells, quickDays, remindLabel, repeatLabel } from '../data/tasks/dateSheet';
 
 type Pick = { at: number | null; cadence: Cadence; remind?: number | null };

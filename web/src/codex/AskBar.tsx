@@ -13,7 +13,7 @@ import { Button, FilterChip, Pressable, TextField, Tooltip } from '../ui';
 import { Voice, useDictation } from '../chat/composer/Voice';
 import { readFlag, reveal } from '../ui/util';
 import { FILTER_LABEL, type Filter } from './view';
-import { EVENING, PickTime, clock, muted, when } from './tasks/time';
+import { EVENING, PickTime, clock, muted, when } from './tasks/week/time';
 import { meetingTitle } from '../../../shared/util';
 
 type Mode = 'task' | 'ask';

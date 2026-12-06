@@ -3,8 +3,8 @@ import { similarClaim } from '../../../../shared/wiki/claimMatch';
 import type { Profile } from '../../codex/data/sync';
 import { restatedClaim, type Fact } from '../../codex/data/wiki/wiki';
 import { shortDate } from '../../codex/wiki/shared';
-import { MEMORY_FILE } from '../transcript/steps';
-import { isMemoryIndex } from '../transcript/workFold';
+import { MEMORY_FILE } from '../transcript/rows/steps';
+import { isMemoryIndex } from '../transcript/rows/workFold';
 
 export type MemoryFile = { path: string; name: string; description: string; text: string; editable?: boolean; at: number };
 

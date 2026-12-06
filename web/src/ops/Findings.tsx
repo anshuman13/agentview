@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { send, setFindings, setUi, useStore } from '../app/store';
 import { Icon } from '../ui/Icon';
 import { Button, IconButton, EmptyState, ListRow, Menu, MenuItem, SectionHeader, Tooltip } from '../ui';
-import { since } from '../sessions/folders';
+import { since } from '../sessions/pickers/folders';
 import type { Finding } from '../../../shared/protocol';
 import { findingFixPrompt, findingsFixPrompt } from '../../../shared/build/reviewPrompt';
 import '../styles/features/github.css';

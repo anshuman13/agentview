@@ -6,7 +6,7 @@ import { shownTitle } from '../../../../shared/util';
 import { Icon } from '../../ui/Icon';
 import { MenuItem, SectionHeader } from '../../ui';
 import { save, storedStrings } from '../../ui/util';
-import { when } from '../tasks/time';
+import { when } from '../tasks/week/time';
 import { CardRow } from './CardRow';
 
 const HIDDEN = 'codex:ideas:hidden';

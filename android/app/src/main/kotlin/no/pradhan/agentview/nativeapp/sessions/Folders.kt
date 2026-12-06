@@ -7,7 +7,7 @@ import no.pradhan.agentview.nativeapp.codex.PERSONAL
 import no.pradhan.agentview.nativeapp.codex.WORK
 import no.pradhan.agentview.nativeapp.net.LiveChat
 
-// web/src/sessions/folders.ts: the grouping, state and search logic of the sessions list.
+// web/src/sessions/pickers/folders.ts: the grouping, state and search logic of the sessions list.
 
 @Serializable
 data class SavedSession(

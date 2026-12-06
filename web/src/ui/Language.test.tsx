@@ -3,7 +3,7 @@ import { describe, expect, it } from 'bun:test';
 import { Button, IconButton, SplitButton } from './Button';
 import { ListRow, RowList } from './ListRow';
 import { SectionHeader } from './SectionHeader';
-import { placeTip } from './Tooltip';
+import { placeTip } from './overlays/Tooltip';
 import { placeMenu } from './a11y';
 
 const html = renderToStaticMarkup;

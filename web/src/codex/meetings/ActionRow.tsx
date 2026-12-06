@@ -8,7 +8,7 @@ import { actionBadge, assignChoices, displayName, peopleOf, reviewKey } from '..
 import { firstName } from '../data/meetings/points';
 import type { ItemRow } from '../data/sync';
 import type { Meeting } from '../data/wiki/wiki';
-import { PickTime, when } from '../tasks/time';
+import { PickTime, when } from '../tasks/week/time';
 import { taskTitle } from '../tasks/taskMeta';
 import { snoozeText, snoozes } from '../AskBar';
 import { Icon } from '../../ui/Icon';

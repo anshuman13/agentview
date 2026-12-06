@@ -9,7 +9,7 @@ import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.ui.plural
 import no.pradhan.agentview.nativeapp.workspace.isSketchPath
 
-// Web chat/transcript/workFold.ts: each turn's work folded into one row above its last reply.
+// Web chat/transcript/rows/workFold.ts: each turn's work folded into one row above its last reply.
 data class Work(val tools: Int, val files: Int, val agents: Int, val failed: Int, val ms: Long, val cost: Double, val note: String = "", val add: Int = 0, val del: Int = 0)
 
 // What a fold without tool work holds: the one note's first line, else their count.

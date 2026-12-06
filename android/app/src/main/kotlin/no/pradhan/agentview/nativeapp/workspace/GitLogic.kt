@@ -15,7 +15,7 @@ import no.pradhan.agentview.nativeapp.sessions.metaLine
 import no.pradhan.agentview.nativeapp.ui.DotState
 import no.pradhan.agentview.nativeapp.ui.Status
 
-// shared/protocol.ts GitStatus, read by web/src/workspace/Changes.tsx.
+// shared/protocol.ts GitStatus, read by web/src/workspace/changes/Changes.tsx.
 @Serializable
 data class GitFile(val path: String, val status: String = "M", val staged: Boolean = false)
 
@@ -155,7 +155,7 @@ fun parseBranchDiff(body: String): BranchDiff = protocolJson.decodeFromString(Br
 
 fun parseBranchList(body: String): BranchList = protocolJson.decodeFromString(BranchList.serializer(), body)
 
-// web/src/workspace/Changes.tsx BASES_KEY: the picked compare-against branch, kept per folder.
+// web/src/workspace/changes/Changes.tsx BASES_KEY: the picked compare-against branch, kept per folder.
 fun compareBaseKey(cwd: String) = "compareBase:$cwd"
 
 // shared/chat/viewed.ts: Mark as viewed keeps a row key (s:path or w:path) to the blob it was viewed at.
@@ -176,8 +176,8 @@ fun encodeViewed(m: Map<String, String>): String = protocolJson.encodeToString(v
 // One commit's files and patch, from /api/git/show; base and commits stay empty.
 fun parseCommitDiff(body: String): BranchDiff = parseBranchDiff(body)
 
-// web/src/workspace/Changes.tsx Committed: on the default branch itself the commits are what origin does not have yet.
-// The Changes ⋯ menu, as web/src/workspace/diffView.ts: unfolded diffs, and ws=0 to hide whitespace-only changes.
+// web/src/workspace/changes/Changes.tsx Committed: on the default branch itself the commits are what origin does not have yet.
+// The Changes ⋯ menu, as web/src/workspace/changes/diffView.ts: unfolded diffs, and ws=0 to hide whitespace-only changes.
 fun toggledOpen(open: List<String>, path: String) = if (path in open) open - path else open + path
 fun diffPath(route: String, params: Map<String, String?>, hideWs: Boolean): String {
     val q = (params + ("ws" to if (hideWs) "0" else null)).filterValues { !it.isNullOrEmpty() }.map { (k, v) -> "$k=${java.net.URLEncoder.encode(v, "UTF-8").replace("+", "%20")}" }

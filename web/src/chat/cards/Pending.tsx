@@ -5,8 +5,8 @@ import { Button, IconButton, Menu, MenuItem, ShowToggle, TextField, Tooltip } fr
 import { Icon } from '../../ui/Icon';
 import { pressable, useOnUnmount } from '../../ui/util';
 import { Markdown } from '../Chat';
-import { str } from '../transcript/steps';
-import { Shell } from '../transcript/StepRows';
+import { str } from '../transcript/rows/steps';
+import { Shell } from '../transcript/rows/StepRows';
 import type { ChatEvent, PendingPermission, PendingRequest, Provider } from '../../../../shared/protocol';
 import { lineDiff } from '../../../../shared/text/lineDiff';
 import { blockedRule, canSwitchToAuto, MODE_HINTS, planApproveModes, planFeedback, planParagraphs } from './pendingLogic';
@@ -14,7 +14,7 @@ import { QuestionCard } from './QuestionCard';
 import { useCardKeys } from './useCardKeys';
 import { CardChat } from './cardChat';
 import { editPairs } from '../../../../shared/workspace/edits';
-import { Spans, useCodeLines } from '../../ui/codeHighlight';
+import { Spans, useCodeLines } from '../../ui/code/codeHighlight';
 
 export function Pending() {
   const pending = useStore((s) => s.pending);

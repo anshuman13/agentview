@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Item } from './steps';
+import type { Item } from './rows/steps';
 import type { ChatEvent } from '../../../../shared/protocol';
 
 function lastUserId(items: Item[]) {

@@ -1,5 +1,5 @@
 import { useEffect, useRef, type Dispatch, type MutableRefObject, type RefObject, type SetStateAction } from 'react';
-import { MAC } from '../../app/shell/keys';
+import { MAC } from '../../app/shell/workbench/keys';
 import type { Pick } from '../ChatSettings';
 import { append } from './composerLogic';
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { CODE_LANGS } from '../../../shared/text/codeLangs';
-import { diffLines, highlightLines, kindOf, parserFor } from './codeHighlight';
+import { diffLines, highlightLines, kindOf, parserFor } from './code/codeHighlight';
 
 type Case = { lang: string; code: string; expect: [string, string][] };
 const cases: Case[] = JSON.parse(readFileSync(new URL('../../../shared/fixtures/code-colors.json', import.meta.url), 'utf8'));

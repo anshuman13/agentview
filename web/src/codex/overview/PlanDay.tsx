@@ -7,7 +7,7 @@ import { Button, ListRow, SectionHeader, toast } from '../../ui';
 import { plural } from '../../ui/util';
 
 import { useActions } from '../useActions';
-import { clock, hasTime } from '../tasks/time';
+import { clock, hasTime } from '../tasks/week/time';
 import { taskTitle } from '../tasks/taskMeta';
 import { shownTitle } from '../../../../shared/util';
 

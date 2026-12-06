@@ -1,6 +1,6 @@
 import { embedded, getState, notice, prompt, send, setUi, subscribe } from '../app/store';
 import { showChat } from '../ui/util';
-import { createStore } from '../ui/createStore';
+import { createStore } from '../ui/hooks/createStore';
 import { handoffText } from './composer/composerLogic';
 import { copyText } from '../codex/view';
 import { removeMemory, restoreMemory, type RemovedMemory } from './chatApi';

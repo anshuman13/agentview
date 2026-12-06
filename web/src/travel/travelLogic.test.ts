@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { receiptFiles } from './travelLogic';
-import { dragsFiles } from '../ui/useFileDrop';
+import { dragsFiles } from '../ui/hooks/useFileDrop';
 
 const file = (name: string, type: string) => new File(['x'], name, { type });
 

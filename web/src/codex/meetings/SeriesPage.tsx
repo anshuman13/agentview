@@ -8,7 +8,7 @@ import type { ItemRow } from '../data/sync';
 import { listOf, type Meeting } from '../data/wiki/wiki';
 import { Button, IconButton, EmptyState, ListRow, Menu, MenuItem, Pressable, SectionHeader, toast } from '../../ui';
 import { plural, safeHref } from '../../ui/util';
-import { clock } from '../tasks/time';
+import { clock } from '../tasks/week/time';
 import { useMinute } from '../tasks/split';
 import { Capped } from '../Fold';
 import { openMeeting, setView, useEscapeBack } from '../view';

@@ -6,7 +6,7 @@ import { rememberOpen, rememberQuery, type SearchRecent } from '../../../shared/
 import { changeRecent, loadRecent, watchRecent } from './data/ask/recent';
 import { filterChipsShown, parseQuery, SEARCH_SCOPES, type SearchScope } from '../../../shared/tasks/taskSearch';
 import { cx, Hl } from '../ui/util';
-import { meetingWhen, when } from './tasks/time';
+import { meetingWhen, when } from './tasks/week/time';
 import { QueryField, queryTitle, TaskChips, taskFilters } from './tasks/TaskSearch';
 import { openMeeting, openMeetingAt, openTask, setView, takeSearchQuery, useView } from './view';
 import { useScrolledHeader } from './scrolledHeader';

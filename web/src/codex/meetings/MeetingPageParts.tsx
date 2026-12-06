@@ -4,7 +4,7 @@ import { followUpText, toMarkdown } from '../data/meetings/meetingMarkdown';
 import { parseWhen, stripWhen } from '../data/tasks/engine';
 import type { ItemRow } from '../data/sync';
 import { displayName, meetingState } from '../data/meetings/meetings';
-import { when } from '../tasks/time';
+import { when } from '../tasks/week/time';
 import { Button, IconButton, Menu, MenuItem, MenuSeparator, Pressable, TextField, toast } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import { safeHref } from '../../ui/util';

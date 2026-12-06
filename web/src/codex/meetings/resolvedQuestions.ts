@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { apiUrl, fetchJson } from '../../app/api';
 import { useStore } from '../../app/store';
-import { createStore } from '../../ui/createStore';
+import { createStore } from '../../ui/hooks/createStore';
 import { save, storedStrings } from '../../ui/util';
 import { toast } from '../../ui';
 

@@ -10,7 +10,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-// Mirrors web chat/transcript/subChatsLogic.test.ts.
+// Mirrors web chat/transcript/rows/subChatsLogic.test.ts.
 class SubChatsLogicTest {
     private val spec = ".claude/specs/x.md"
     private val md = "Goal: x\n\n## Requirements\n\n- [ ] not a task\n\n## Tasks\n\n- [x] Add the store\n- [~] Wire it up (blocked)\n- [ ] Write docs\n\n## After\n- [ ] no"

@@ -9,7 +9,7 @@ import type { Patch } from './data/store';
 import type { ItemRow, Profile } from './data/sync';
 import { stopFocusFor } from './focus';
 import { FILTER_LABEL } from './view';
-import { when } from './tasks/time';
+import { when } from './tasks/week/time';
 import { notDonePatch, reopenPatch, restoreToast } from '../../../shared/build/autoDone';
 import { toast } from '../ui';
 

@@ -9,14 +9,14 @@ import { useAssistantTable } from '../../codex/data';
 import { MEMORY } from '../../codex/wiki/shared';
 import { useClaimEdits } from '../../codex/wiki/useClaimEdits';
 import type { Fact } from '../../codex/data/wiki/wiki';
-import { since } from '../../sessions/folders';
+import { since } from '../../sessions/pickers/folders';
 import { profileOfPath } from '../../../../shared/workspace/workspace';
 import { loadErrorText } from '../../../../shared/chat/loadError';
 import { PREFERENCE_CHARS, PREFERENCES, givenPreferences, leftOutPreferences } from '../../../../shared/workspace/preferences';
 import { Markdown } from '../Chat';
 import { addRepoRule, fetchMemory, saveMemory } from '../chatApi';
 import { forgetMemory } from '../chatActions';
-import { isMemoryIndex } from '../transcript/workFold';
+import { isMemoryIndex } from '../transcript/rows/workFold';
 import { markLine, memoryMark, type MemoryFile, type MemoryMark } from './memoryLogic';
 
 const markBadge = (m: MemoryMark | null) => (m ? <Badge status={LABEL_ON[m.mark]} label={m.mark} /> : null);

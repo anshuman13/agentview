@@ -3,7 +3,7 @@ import { useStore } from '../app/store';
 import { fetchMcpGroups } from './opsApi';
 import { apiBase, useApiBase } from '../app/api';
 import { shownMcp } from '../../../shared/workspace/counts';
-import { createStore } from '../ui/createStore';
+import { createStore } from '../ui/hooks/createStore';
 
 const groups = createStore<Record<string, string>>({});
 let loadedFor: string | null = null;

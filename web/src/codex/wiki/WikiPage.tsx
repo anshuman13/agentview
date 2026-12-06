@@ -4,7 +4,7 @@ import { ask, wikiAskText } from '../data/ask/ask';
 import { olderClaims, pageClaims, staleClaims, proposals, ungivenPreferences } from '../data/wiki/wiki';
 import { mentionsOf, type Mentions } from '../data/meetings/mentions';
 import { Confirm, type ConfirmRequest, Dialog, Button, IconButton, EmptyState } from '../../ui';
-import { ShowMore, capGroups, useWindow } from '../../ui/useWindow';
+import { ShowMore, capGroups, useWindow } from '../../ui/hooks/useWindow';
 import { useEscapeBack, useView, wikiBack } from '../view';
 import { AskBar } from './AskBar';
 import { usePageEdits } from './usePageEdits';

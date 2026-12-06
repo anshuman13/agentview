@@ -159,7 +159,7 @@ data class LiveRun(
 @Serializable
 data class Round(val n: Int = 0, val at: Long = 0, val outcome: String = "", val line: String = "", val tokens: TurnTokens? = null)
 
-// One earlier session of a chat, as /api/chat/subchats returns it (web chat/transcript/subChatsLogic.ts SubChat).
+// One earlier session of a chat, as /api/chat/subchats returns it (web chat/transcript/rows/subChatsLogic.ts SubChat).
 @Serializable
 data class SubChatCommit(val hash: String = "", val subject: String = "")
 

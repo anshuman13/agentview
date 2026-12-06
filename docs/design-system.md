@@ -168,7 +168,7 @@ All code (chat code blocks, tool input and output, edit and review diffs, Read o
 views, the phone's file view) is coloured in nine kinds, one `--syn-*` token each: keyword, string, operator, number
 (also booleans), comment (italic), type, property, definition (the name a `function`, `fun`, `def`, `fn` or `func`
 defines; YAML and INI keys), invalid. Web maps CodeMirror's `.tok-*` classes to the tokens in `base.css` (`kindOf` in
-`ui/codeHighlight.tsx`); the editor uses the same classes, with no CodeMirror theme. Android maps its `Syn` kinds in
+`ui/code/codeHighlight.tsx`); the editor uses the same classes, with no CodeMirror theme. Android maps its `Syn` kinds in
 `synStyles` (`workspace/PagesUi.kt`). Fence tags and file names resolve to about 30 language ids through
 `shared/text/codeLangs.ts` (Android `codeLang`), checked by `shared/fixtures/code-langs.json`; `shared/fixtures/code-colors.json`
 holds one sample per language with the kinds both sides must give. Tool output that is a unified diff
@@ -178,7 +178,7 @@ characters stays plain outside the editor.
 
 ## Worked example: Source control
 
-Source control (`workspace/Changes.tsx`, `Committed.tsx`) is the reference screen. Its own 35px "SOURCE CONTROL"
+Source control (`workspace/changes/Changes.tsx`, `Committed.tsx`) is the reference screen. Its own 35px "SOURCE CONTROL"
 header carries the branch and refresh as IconButtons; under it the message TextField and a Commit SplitButton (Write
 message and Review changes in its menu). Staged changes, Changes, Commits (with a "since main" picker as `meta`) and
 Files are SectionHeaders over 22px ListRows in one RowList: file rows show the name, the folder dimmed as the
@@ -282,7 +282,7 @@ between two values (that is a SegmentedControl).
 7 options that each need a hint; short options are a SegmentedControl.
 
 ### Menu
-`<Menu trigger anchor onClose>` with `<MenuItem icon danger href shortcut>` and `<MenuSeparator>` (`ui/Menu.tsx`,
+`<Menu trigger anchor onClose>` with `<MenuItem icon danger href shortcut>` and `<MenuSeparator>` (`ui/overlays/Menu.tsx`,
 `components/menus.css`): `popover="manual"` in the top layer, placed in script (`placeMenu`: below with left edges
 aligned, above only when it does not fit, right-aligned when it does not fit to the right, kept 2px inside the
 viewport), on `--surf-overlay` with a 1px border, `--shadow-md` and `--r-menu`. Items are 26px (`--h-control`) with 4px side margins
@@ -294,13 +294,13 @@ a Menu (`kebab-horizontal` everywhere). When any item has an icon, items without
 labels start at one x. Icons in menus follow [Iconography](design/iconography.md#menus).
 
 ### Popover
-`<Popover trigger label placement width>` (`ui/Popover.tsx`): a non-modal box beside its trigger on the `popover`
+`<Popover trigger label placement width>` (`ui/overlays/Popover.tsx`): a non-modal box beside its trigger on the `popover`
 attribute (top layer, light dismiss with Esc and a press outside); focus goes back to the trigger on close. On
 `--surf-overlay` with a 1px border and `--r-menu`; it fades and moves 4px from the anchor over `--t-open`. For a few
 settings that apply at once; commands go in a Menu, forms with Save in a Dialog.
 
 ### Dialog
-`<Dialog title detail icon tone size alert modal bare actions onClose>` (`ui/Dialog.tsx`): a modal on native
+`<Dialog title detail icon tone size alert modal bare actions onClose>` (`ui/overlays/Dialog.tsx`): a modal on native
 `<dialog>.showModal()`, so the top layer makes the page inert and traps focus. `--surf-overlay`, 1px border,
 `--r-dialog`, `--shadow-lg`, the scrim behind; sizes sm, md and lg take `--field-w`, `--column-w` and `--page-w`. It
 fades and scales from 0.98 over `--t-open` and leaves over `--t-quick`. Title, one detail line, optional content, then
@@ -309,19 +309,19 @@ actions at the end with the primary last. Esc and a press on the scrim close it,
 the title, detail and actions so the children fill one scrolling box that takes `className`.
 
 ### Confirm
-`<Confirm title detail action run onClose input? neutral? extra?>` (`ui/Confirm.tsx`), raised through `confirm()` in
+`<Confirm title detail action run onClose input? neutral? extra?>` (`ui/overlays/Confirm.tsx`), raised through `confirm()` in
 `codex/view`: a Dialog with `alert`, icon, title, one detail line, an optional input, Cancel and one action named by
 its verb. Destructive by default (Button danger), `neutral` for a primary action. Focus on the action (or the input).
 
 ### QuickPick
-`<QuickPick title items current anchor onPick onClose extra?>` (`ui/QuickPick.tsx`): a filtered list under an anchor
+`<QuickPick title items current anchor onPick onClose extra?>` (`ui/overlays/QuickPick.tsx`): a filtered list under an anchor
 for long lists (models, repos), on the overlay surface with a 26px field and 24px rows. Type to filter, arrows move
 without wrapping, Enter picks, Esc closes and refocuses the trigger. `<Overlay>` is its panel (the command palette and
 the shortcuts list use it); `<Listbox>` is the `role="listbox"` list of a combobox whose field keeps focus (composer
 `@`/`/` popup, wiki recipes, palette results).
 
 ### Tooltip
-`<Tooltip text placement describe whenTruncated>` (`ui/Tooltip.tsx`): one 12px line on `--surf-overlay` with a 1px
+`<Tooltip text placement describe whenTruncated>` (`ui/overlays/Tooltip.tsx`): one 12px line on `--surf-overlay` with a 1px
 border and `--shadow-sm` after `TOOLTIP_DELAY` (500ms) of hover, at once on keyboard focus; once one has hidden,
 another within `TOOLTIP_SKIP` (300ms) shows at once. It sits in the top layer and is placed in script from the
 trigger's box (`placeTip`: centred on the preferred side, flipped when that side has no room, kept 2px inside the
@@ -330,7 +330,7 @@ child through `aria-describedby` (`describe={false}` when the label already says
 truncated text, never the only copy of needed information. The 500ms delay is not checked against VS Code.
 
 ### Toast
-`toast(text, { undo, action, tone, ms })` and `<Toaster>` (`ui/Toast.tsx`): one short message at the bottom right, 16px
+`toast(text, { undo, action, tone, ms })` and `<Toaster>` (`ui/overlays/Toast.tsx`): one short message at the bottom right, 16px
 above the status bar (`--toast-offset`, as VS Code notifications) after a change, with Undo when it can be taken back; a new one replaces the last and restarts the
 5s timer, which pauses while the toast is hovered or focused or the window is blurred. On `--surf-overlay`, rising
 over `--t-open`. The one `<Toaster>` keeps a polite `role="status"` region mounted.

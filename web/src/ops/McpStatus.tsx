@@ -7,7 +7,7 @@ import { useCan } from '../chat/useCan';
 import { ago, save, stored, useTick } from '../ui/util';
 import { accountGroup, filterCounts, groupKey, hideKey, mcpCalls, mcpList, mcpMatches, rowKey, noMatchText, SHOWS, slug, statusCounts, validFilter, whereLabel, type Group, type McpFilter, type Row } from './mcpHelpers';
 import { mcpRows } from './mcpRows';
-import { mcpPageCounts } from '../app/shell/counts';
+import { mcpPageCounts } from '../app/shell/statusbar/counts';
 import { useMcpGroups, useMcpProbe } from './useMcpPage';
 import { Detail } from './McpDetail';
 import { SetupButton } from './SetupButton';

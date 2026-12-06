@@ -4,7 +4,7 @@ import no.pradhan.agentview.nativeapp.net.Round
 import no.pradhan.agentview.nativeapp.net.SubChat
 import no.pradhan.agentview.nativeapp.net.SubChatCommit
 
-// Web chat/transcript/subChatsLogic.ts: the text of the earlier sub-chat rows.
+// Web chat/transcript/rows/subChatsLogic.ts: the text of the earlier sub-chat rows.
 const val FOLD_AT = 5
 
 data class Brief(val n: Int, val of: Int, val spec: String)

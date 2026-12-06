@@ -8,10 +8,10 @@ import { areaVar } from '../../../shared/workspace/area';
 import { ago } from '../ui/util';
 import { FILTER_LABEL, openSearch, setView, useView, type Filter, type List } from './view';
 import { sharedSplit, useMinute, useSplit } from './tasks/split';
-import { rowCounts } from '../app/shell/counts';
+import { rowCounts } from '../app/shell/statusbar/counts';
 import { useNeedsYou } from './NeedsYou';
 import { queued, replyQueue } from './overview/ReplyQueue';
-import { clock } from './tasks/time';
+import { clock } from './tasks/week/time';
 import type { Paused, ScanHealth } from './data/sync';
 import type { ScanNowName } from './data/store';
 

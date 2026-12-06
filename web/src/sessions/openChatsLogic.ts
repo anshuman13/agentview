@@ -1,5 +1,5 @@
 import type { LiveChat } from '../../../shared/protocol';
-import { byUrgency, chatFinder, chatState, doneChats, repoName, type ChatSession, type Folder, type RepoGroup } from './folders';
+import { byUrgency, chatFinder, chatState, doneChats, repoName, type ChatSession, type Folder, type RepoGroup } from './pickers/folders';
 
 // The rows above the folder groups in the Chats sidebar, and which listed chats are Done or unread.
 type Ctx = { live: LiveChat[]; chats: ChatSession[]; folders: Folder[]; filter: string; root: (id: string | null | undefined) => string | null | undefined };

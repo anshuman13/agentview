@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import type { LiveChat } from '../../../shared/protocol';
-import type { ChatSession, Folder, RepoGroup } from './folders';
+import type { ChatSession, Folder, RepoGroup } from './pickers/folders';
 import { listedDone, pinnedRows, sectionRows, unreadOrder } from './openChatsLogic';
 
 const live = (id: string, o: Partial<LiveChat> = {}): LiveChat => ({ id: `l-${id}`, sessionId: id, cwd: '/w/shop', title: `live ${id}`, running: false, pending: 0, status: '', lastActive: 100, ...o });

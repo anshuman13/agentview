@@ -5,7 +5,7 @@ import { Icon } from '../ui/Icon';
 import { Confirm, type ConfirmRequest, cssVars, Button, IconButton, EmptyState, ListRow, SectionHeader, Select, Skeleton, TextField, Tooltip } from '../ui';
 import { Findings } from './Findings';
 import { Markdown } from '../chat/Chat';
-import { Counts, Files, splitDiff } from '../ui/DiffFiles';
+import { Counts, Files, splitDiff } from '../ui/code/DiffFiles';
 import { CheckIcon, StateChip, load } from './pulls';
 import { actOnPull, fetchPull, fixPull } from './opsApi';
 import { newChat } from '../app/newChat';

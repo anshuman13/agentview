@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Icon } from '../ui/Icon';
 import { IconButton, Tooltip } from '../ui';
 import { pressable } from '../ui/util';
-import { Code, Output } from '../ui/codeHighlight';
+import { Code, Output } from '../ui/code/codeHighlight';
 import { cite } from './mcpActions';
 import { brief, type Call } from './mcpHelpers';
 

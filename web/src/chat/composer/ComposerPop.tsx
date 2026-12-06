@@ -1,6 +1,6 @@
 import { Hl } from '../../ui/util';
-import { FileIcon } from '../../workspace/FileIcon';
-import { chatPlace, useWorkspace } from '../../sessions/folders';
+import { FileIcon } from '../../workspace/files/FileIcon';
+import { chatPlace, useWorkspace } from '../../sessions/pickers/folders';
 import type { SavedSession } from '../../../../shared/protocol';
 
 type Props = {

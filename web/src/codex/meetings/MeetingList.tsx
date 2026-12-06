@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { useCodex } from '../data';
 import { rowKey } from '../data/sync';
 import { Button, EmptyState, FilterChip, SectionHeader, TokenField } from '../../ui';
-import { ShowMore } from '../../ui/useWindow';
+import { ShowMore } from '../../ui/hooks/useWindow';
 import { setView, takeWeekReturn, useSpotBack, useView } from '../view';
 import { Decisions } from './Decisions';
 import { Load } from './Load';

@@ -5,7 +5,7 @@ import type { LiveChat } from '../../../shared/protocol';
 import { plural, save, stored } from '../ui/util';
 import { Bin } from './Bin';
 import { chatOrder, nextUnread, stepChat } from './chatNav';
-import { byUrgency, findHere, flip, groupByRepo, rootLookup, rowsById, holdOrder, newChatGroups, orderGroups, waitingChats, repoName, usePins, useWorkspace, type ChatSession, type Folder, type HeldOrder, type RepoGroup } from './folders';
+import { byUrgency, findHere, flip, groupByRepo, rootLookup, rowsById, holdOrder, newChatGroups, orderGroups, waitingChats, repoName, usePins, useWorkspace, type ChatSession, type Folder, type HeldOrder, type RepoGroup } from './pickers/folders';
 import { FilterInput } from './FilterInput';
 import { LiveRow, SavedRow, chatActions } from './ChatRows';
 import { MessageHits, RepoGroupView, useMessageSearch, type ChatHit } from './OpenChatsParts';
@@ -13,9 +13,9 @@ import { listedDone, pinnedRows as pinnedRowsOf, sectionRows as sectionRowsOf, u
 import { nestedRows, withoutNested } from '../../../shared/workspace/nest';
 import { sectionGroups } from '../../../shared/chat/sections';
 import { NeedsYou } from './NeedsYou';
-import { NewChatSheet } from './NewChatSheet';
+import { NewChatSheet } from './pickers/NewChatSheet';
 import { requestFind, takeFind } from '../chat/transcript/FindBar';
-import { MAC } from '../app/shell/keys';
+import { MAC } from '../app/shell/workbench/keys';
 
 const KEY = 'agentview.chats.collapsed';
 const PEEK_MS = 8000;

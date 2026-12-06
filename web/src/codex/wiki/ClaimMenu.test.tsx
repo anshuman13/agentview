@@ -2,14 +2,14 @@ import { describe, expect, it, vi } from 'bun:test';
 import type { ComponentProps, ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import * as chats from '../../sessions/openChat';
-import * as menu from '../../ui/Menu';
+import * as menu from '../../ui/overlays/Menu';
 import type { Fact } from '../data/wiki/wiki';
 
 const RealItem = menu.MenuItem;
 const items: ComponentProps<typeof RealItem>[] = [];
 const showChat = vi.fn();
 vi.mock('../../sessions/openChat', () => ({ ...chats, showChat }));
-vi.mock('../../ui/Menu', () => ({
+vi.mock('../../ui/overlays/Menu', () => ({
   ...menu,
   Menu: ({ children }: { children: ReactNode }) => <>{children}</>,
   MenuItem: (p: ComponentProps<typeof RealItem>) => { items.push(p); return <RealItem {...p} />; },

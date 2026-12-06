@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type ComponentPropsWithRef, type MouseEventHandler, type ReactNode } from 'react';
 import { Icon } from './Icon';
-import { Menu } from './Menu';
-import { Tooltip } from './Tooltip';
-import { toast } from './Toast';
+import { Menu } from './overlays/Menu';
+import { Tooltip } from './overlays/Tooltip';
+import { toast } from './overlays/Toast';
 import { copyText, cx } from './util';
 
 type Native = Omit<ComponentPropsWithRef<'button'>, 'children'>;

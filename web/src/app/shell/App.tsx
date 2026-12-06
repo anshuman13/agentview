@@ -5,19 +5,19 @@ import { ActivityBar } from './ActivityBar';
 import { EditorTabs } from './EditorTabs';
 import { SideChat, useSideChat } from './SideChat';
 import { SidebarPane } from './SidebarPane';
-import { useResize } from './useResize';
+import { useResize } from './workbench/useResize';
 import { Unreachable } from './Unreachable';
-import { SwitchedBanner, useMacName } from './macName';
+import { SwitchedBanner, useMacName } from './statusbar/macName';
 import { Guard } from './Guard';
 import { PageView } from '../pages';
 import { Brief, AgentsPane, WorkPane, FileSwitcher, Palette, Shortcuts, RepoPicker, Assistant, FocusBar, CodePane, BrowserPane, ConnectPopover, MacsPopover, Loading } from '../lazy';
-import { Restarting } from './StatusItems';
-import { StatusBar } from './StatusBar';
+import { Restarting } from './statusbar/StatusItems';
+import { StatusBar } from './statusbar/StatusBar';
 import { TitleBar } from './TitleBar';
-import { BadgeMount } from './BadgeMount';
+import { BadgeMount } from './statusbar/BadgeMount';
 import { tauriInvoke } from '../runtime/tauri';
 import { EmbeddedApp, TerminalPanel } from './AppParts';
-import { useWorkbench } from './useWorkbench';
+import { useWorkbench } from './workbench/useWorkbench';
 
 export function App() {
   const repoPicker = useStore((s) => s.ui.repoPicker);

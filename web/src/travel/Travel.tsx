@@ -11,7 +11,7 @@ import { groupPlan, KIND_ICONS, nextItem, scanText, splitTrips, totalsText, trip
 import { deleteTrip, exportUrl, receiptUrl, saveTrip, scanCalendar, setCheck, uploadReceipt } from './travelApi';
 import { dayLabel, isImage, itemMeta, localNow, receiptFiles, receiptMeta, shrink, tripDates, tripMeta } from './travelLogic';
 import { HomeSheet, PlanItemSheet, ReceiptSheet, TripSheet } from './TravelSheets';
-import { useFileDrop } from '../ui/useFileDrop';
+import { useFileDrop } from '../ui/hooks/useFileDrop';
 import { useTravel } from './useTravel';
 import '../styles/features/wiki.css';
 import '../styles/features/meetings.css';

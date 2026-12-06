@@ -1,6 +1,6 @@
 import { getState, send } from '../app/store';
 import type { ChatRun } from '../../../shared/protocol';
-import { stoppedText } from './runLogic';
+import { stoppedText } from './runs/runLogic';
 import { toast } from '../ui';
 
 let looking = 0;

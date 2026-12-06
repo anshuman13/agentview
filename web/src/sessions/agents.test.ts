@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { agentCounts, agentSummary, buildAgents, reportText, turnMeter } from './agents';
-import { buildTranscript } from '../chat/transcript/steps';
+import { buildTranscript } from '../chat/transcript/rows/steps';
 import type { AgentEvent, ChatEvent } from '../../../shared/protocol';
 
 const use = (id: string, input: Record<string, unknown>, at: number, parent?: string): ChatEvent => ({ id, kind: 'tool_use', name: 'Agent', input, summary: '', at, ...(parent && { parent }) });

@@ -9,7 +9,7 @@ import { Icon } from '../../ui/Icon';
 import { safeHref, save } from '../../ui/util';
 import { openMeeting, openTask, setView } from '../view';
 import { useActions } from '../useActions';
-import { clock, when } from '../tasks/time';
+import { clock, when } from '../tasks/week/time';
 import { TaskRow } from '../tasks/Task';
 import { blockId, isBlock, meetingTitle, shownTitle } from '../../../../shared/util';
 

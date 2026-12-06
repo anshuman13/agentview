@@ -10,7 +10,7 @@ import { CallRow } from './McpCallRow';
 import type { McpDetailState } from './mcpLogic';
 import { AddToChat, ClaudeAiLogin, Login } from './McpLogin';
 import { RunForm } from './McpRunForm';
-import { Code } from '../ui/codeHighlight';
+import { Code } from '../ui/code/codeHighlight';
 
 const GROUPS = [{ value: 'work' as Group, label: 'Work' }, { value: 'personal' as Group, label: 'Personal' }];
 

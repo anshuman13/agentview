@@ -6,7 +6,7 @@ import { AgentsPane, Loading } from '../../app/lazy';
 import { askChat } from '../../chat/chatActions';
 import { Tooltip } from '../../ui';
 import { RenameInput } from '../RenameInput';
-import { renameChat } from '../folders';
+import { renameChat } from '../pickers/folders';
 import { ChatDetailsMenu } from './ChatDetailsMenu';
 import { RailHead } from './RailHead';
 

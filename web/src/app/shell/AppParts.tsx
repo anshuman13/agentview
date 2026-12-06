@@ -1,8 +1,8 @@
 import { Suspense } from 'react';
 import { Toaster } from '../../ui';
 import { Brief, Loading, Terminal } from '../lazy';
-import { Restarting } from './StatusItems';
-import { SwitchedBanner } from './macName';
+import { Restarting } from './statusbar/StatusItems';
+import { SwitchedBanner } from './statusbar/macName';
 
 export function EmbeddedApp() {
   return (

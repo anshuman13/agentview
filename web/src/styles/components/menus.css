@@ -1,4 +1,4 @@
-/* Menu (web/src/ui/Menu.tsx): top layer, overlay surface, 1px border and one shadow, 6px radius, 26px items; fades and
+/* Menu (web/src/ui/overlays/Menu.tsx): top layer, overlay surface, 1px border and one shadow, 6px radius, 26px items; fades and
    scales in from the trigger's corner unless opened by keyboard. */
 .ui-menu {
   position: fixed; inset: auto; margin: 0; display: flex; flex-direction: column; min-width: 160px; max-height: calc(100vh - 4px); overflow-y: auto;

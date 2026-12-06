@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useAssistantData } from '../../data';
 import { type Meeting } from '../../data/wiki/wiki';
 import { filterMeetings, groupMeetings, searchMeetings, trackedTopics, type MeetingChip } from '../../data/meetings/meetings';
-import { capGroups, useWindow } from '../../../ui/useWindow';
+import { capGroups, useWindow } from '../../../ui/hooks/useWindow';
 import { useView } from '../../view';
 import { useTranscriptHits } from './useTranscriptHits';
 import { parseQuery } from '../../../../../shared/tasks/taskSearch';

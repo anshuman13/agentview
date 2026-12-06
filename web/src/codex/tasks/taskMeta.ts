@@ -9,7 +9,7 @@ import { live, type Meeting } from '../data/wiki/wiki';
 import { meetingTitle, shownTitle } from '../../../../shared/util';
 import { hasTime } from '../../../../shared/workspace/overview';
 import { atTime, nextNine } from '../data/tasks/engine';
-import { clock, EVENING, MORNING, when } from './time';
+import { clock, EVENING, MORNING, when } from './week/time';
 import { lateDays } from './TaskMenu';
 
 type Titles = (key: string) => string | null | undefined;

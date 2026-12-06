@@ -3,7 +3,7 @@ import { useStore } from '../app/store';
 import { IconButton, ListRow, SectionHeader, Tooltip } from '../ui';
 import { ago, markSegments } from '../ui/util';
 import { queryWords } from '../codex/data/ask/match';
-import { folderBadge, groupGlance, type ChatSession, type RepoGroup } from './folders';
+import { folderBadge, groupGlance, type ChatSession, type RepoGroup } from './pickers/folders';
 import { metaLine } from './ChatRows';
 import { searchMessages } from './sessionApi';
 import { searchHitRows } from '../../../shared/chat/subChats';

@@ -1,5 +1,5 @@
 import type { Worktree } from '../../../shared/protocol';
-import { chatFinder, type ChatSession, type Folder } from './folders';
+import { chatFinder, type ChatSession, type Folder } from './pickers/folders';
 
 // The Workspace sidebar's folders that match the search: a folder whose name or branch matches keeps everything,
 // else only its matching chats and worktrees, marked as a hit so it shows open.

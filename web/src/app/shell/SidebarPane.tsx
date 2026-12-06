@@ -3,7 +3,7 @@ import { AssistantNav, Changes, Explorer, GitHub, OpenChats, Sessions } from '..
 import { Guard } from './Guard';
 import { SectionHeader } from '../../ui';
 import { VIEWS } from './ActivityBar';
-import type { View } from './workbenchLogic';
+import type { View } from './workbench/workbenchLogic';
 
 function SidebarBody({ view }: { view: View }) {
   if (view === 'assistant') return <Guard><Suspense fallback={null}><AssistantNav /></Suspense></Guard>;

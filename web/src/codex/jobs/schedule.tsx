@@ -2,7 +2,7 @@ import { useAssistantStore, useAssistantData, useSyncStatus } from '../data';
 import type { Job, Run } from '../data/wiki/wiki';
 import { madeAt, newId, type ItemRow, type Paused, type Profile } from '../data/sync';
 import type { JobPreset } from '../data/tasks/presets';
-import { clock } from '../tasks/time';
+import { clock } from '../tasks/week/time';
 import { dayLabel, dayStart } from '../data/dates';
 import { useView } from '../view';
 import { type BadgeSpec, toast } from '../../ui';

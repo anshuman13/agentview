@@ -6,7 +6,7 @@ import no.pradhan.agentview.nativeapp.chat.StoreState
 import no.pradhan.agentview.nativeapp.chat.relPath
 import no.pradhan.agentview.nativeapp.net.protocolJson
 
-// web/src/workspace/Explorer.tsx: the tree is the listed folders walked from the root, expanded folders inline.
+// web/src/workspace/files/Explorer.tsx: the tree is the listed folders walked from the root, expanded folders inline.
 @Serializable
 data class DirEntry(val name: String, val dir: Boolean = false, val hidden: Boolean = false)
 
@@ -16,7 +16,7 @@ data class TreeRow(val name: String, val path: String, val dir: Boolean, val hid
 data class FileData(val content: String = "", val original: String = "", val image: Boolean = false, val binary: Boolean = false, val error: String? = null)
 
 fun parseDir(body: String): List<DirEntry> = protocolJson.decodeFromString(ListSerializer(DirEntry.serializer()), body)
-// web/src/workspace/FileSearch.tsx: the Files search runs from 2 characters; hits are path:line rows.
+// web/src/workspace/files/FileSearch.tsx: the Files search runs from 2 characters; hits are path:line rows.
 @Serializable
 data class SearchHit(val path: String, val line: Int, val text: String = "")
 
@@ -35,7 +35,7 @@ fun parentOf(path: String) = path.substringBeforeLast('/', "")
 
 data class PathCopies(val absolute: String, val relative: String?, val name: String)
 
-// web/src/workspace/copyPathLogic.ts: a path in full, relative to the chat's folder (null outside it) and as a name.
+// web/src/workspace/files/copyPathLogic.ts: a path in full, relative to the chat's folder (null outside it) and as a name.
 fun pathCopies(path: String, cwd: String): PathCopies {
     if (path.startsWith("~/") || (cwd.isEmpty() && !path.startsWith("/"))) return PathCopies(path, null, path.substringAfterLast('/'))
     val out = mutableListOf<String>()
@@ -66,7 +66,7 @@ fun treeRows(dirs: Map<String, List<DirEntry>>, expanded: Set<String>, showHidde
 
 fun fileError(error: String) = if (error == "path outside project") "This file is outside the project folder" else error
 
-// web/src/workspace/FileIcon.tsx colours, by name then extension.
+// web/src/workspace/files/FileIcon.tsx colours, by name then extension.
 enum class FileHue { Blue, Yellow, Purple, Orange, Green, Red, Pink, Cyan, Gray, Folder }
 
 private class Kind(val hue: FileHue, val label: String? = null)
@@ -185,5 +185,5 @@ fun linesQuote(path: String, start: Int, end: Int, text: String): String {
     return "`$path:$where`\n" + lines.joinToString("\n")
 }
 
-// web/src/workspace/copyPathLogic.ts mentionOf: the path as an @ mention for the composer, relative to the chat's folder when it can be.
+// web/src/workspace/files/copyPathLogic.ts mentionOf: the path as an @ mention for the composer, relative to the chat's folder when it can be.
 fun mentionOf(path: String, cwd: String): String = pathCopies(path, cwd).let { "@" + (it.relative ?: it.absolute) }

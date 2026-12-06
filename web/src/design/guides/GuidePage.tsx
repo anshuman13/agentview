@@ -1,5 +1,5 @@
 import { DoDont } from '../parts';
-import { toHtml } from '../../workspace/markdownRender';
+import { toHtml } from '../../workspace/docs/markdownRender';
 import { EXAMPLES } from './examples';
 import { parseGuide, type Example, type Guide } from './index';
 import '../../styles/features/doc.css';

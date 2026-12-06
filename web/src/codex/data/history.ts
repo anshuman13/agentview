@@ -1,4 +1,4 @@
-import { clock } from '../tasks/time';
+import { clock } from '../tasks/week/time';
 import { dayLabel, dayStart } from './dates';
 import { atTime } from './tasks/engine';
 import { parseTimes, type ItemRow } from './sync';

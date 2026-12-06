@@ -2,7 +2,7 @@ import { useAssistant } from '../../data';
 import type { ItemRow } from '../../data/sync';
 import { Button, toast } from '../../../ui';
 
-import { clock } from '../time';
+import { clock } from '../week/time';
 import { minutesText } from '../../data/tasks/plan';
 import { parseLog, removeSession } from '../../data/tasks/timeLog';
 import { Fold } from '../../Fold';

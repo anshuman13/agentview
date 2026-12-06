@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { apiBase, bundled } from '../api';
 import { Button, EmptyState } from '../../ui';
-import { useMacName } from './macName';
+import { useMacName } from './statusbar/macName';
 import { retryNow, useStore } from '../store';
 
 export function useUnreachable() {

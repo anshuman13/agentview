@@ -1,6 +1,6 @@
 import type { UsageAccount } from '../../../shared/protocol';
 import { cssVars, EmptyState, LoadingBar, SectionHeader } from '../ui';
-import { useLoad } from '../ui/useLoad';
+import { useLoad } from '../ui/hooks/useLoad';
 import { dayBars, limitRows, seriesLines, TOKEN_KINDS, TOKEN_LABEL, tokens, tokenTotals, type Point } from './usageLogic';
 import { fetchUsage } from './usageApi';
 import '../styles/features/usage.css';

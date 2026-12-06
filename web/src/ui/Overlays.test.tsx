@@ -1,11 +1,11 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
 import { Button, IconButton } from './Button';
-import { Confirm } from './Confirm';
-import { Dialog } from './Dialog';
-import { anchorName, Popover } from './Popover';
-import { hideToast, holdToast, Toast, toast, TOAST_MS, useToast } from './Toast';
-import { showsTooltip, Tooltip } from './Tooltip';
+import { Confirm } from './overlays/Confirm';
+import { Dialog } from './overlays/Dialog';
+import { anchorName, Popover } from './overlays/Popover';
+import { hideToast, holdToast, Toast, toast, TOAST_MS, useToast } from './overlays/Toast';
+import { showsTooltip, Tooltip } from './overlays/Tooltip';
 
 const html = renderToStaticMarkup;
 const attr = (s: string, name: string) => s.match(new RegExp(`${name}="([^"]*)"`))?.[1];

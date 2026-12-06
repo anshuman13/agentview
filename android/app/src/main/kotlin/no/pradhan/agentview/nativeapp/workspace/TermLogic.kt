@@ -140,7 +140,7 @@ class TermScreen(private val max: Int = 3000) {
     }.dropLastWhile { it.text.isEmpty() }
 }
 
-// The keys web/src/workspace/Terminal.tsx puts above the phone keyboard.
+// The keys web/src/workspace/terminal/Terminal.tsx puts above the phone keyboard.
 val TERM_KEYS = listOf("Esc" to "\u001b", "Tab" to "\t", "^C" to "\u0003", "^D" to "\u0004", "Up" to "\u001b[A", "Down" to "\u001b[B", "Left" to "\u001b[D", "Right" to "\u001b[C")
 
 fun termInput(data: String) = buildJsonObject { put("t", "i"); put("d", data) }.toString()
@@ -152,7 +152,7 @@ fun parseTerms(body: String): List<TermTab> = protocolJson.decodeFromString(kotl
 
 fun wsOrigin(origin: String) = origin.replaceFirst(Regex("^http"), "ws")
 
-// web/src/workspace/termReconnect.ts: 4404 means the terminal is gone, anything else retries with a growing delay.
+// web/src/workspace/terminal/termReconnect.ts: 4404 means the terminal is gone, anything else retries with a growing delay.
 fun termGone(code: Int) = code == 4404
 private val DELAYS = listOf(1000L, 2000L, 4000L, 8000L, 10000L)
 fun termDelay(attempt: Int) = DELAYS[minOf(attempt, DELAYS.size - 1)]

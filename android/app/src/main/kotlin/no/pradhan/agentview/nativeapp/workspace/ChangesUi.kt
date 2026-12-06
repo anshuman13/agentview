@@ -71,7 +71,7 @@ private class GitOps(val hub: Hub, val cwd: String, private val reload: () -> Un
     fun run(action: String, body: String, done: () -> Unit = {}) = hub.git(action, body, "Could not $action") { if (it) done(); reload() }
 }
 
-// Source Control (web/src/workspace/Changes.tsx): branch, commit box, staged and unstaged files, a file opens as its diff.
+// Source Control (web/src/workspace/changes/Changes.tsx): branch, commit box, staged and unstaged files, a file opens as its diff.
 @Composable
 fun ChangesScreen(hub: Hub, onBack: () -> Unit) {
     val shownId by hub.store.state.select { it.shownId }

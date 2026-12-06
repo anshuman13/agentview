@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { IconButton, Menu, MenuItem } from '../../ui';
 import { forkChat, setOutputStyle } from '../../chat/chatActions';
 import { useStore } from '../../app/store';
-import { TRANSCRIPT_VIEWS } from '../../chat/transcript/steps';
+import { TRANSCRIPT_VIEWS } from '../../chat/transcript/rows/steps';
 import { setChatTranscriptView, useChatTranscriptView } from '../../chat/transcript/transcriptView';
 import { OUTPUT_STYLES, outputStyleLabel, outputStyleValue, reviewLabel } from '../../../../shared/chat/chatMenu';
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { md, renderBlocks, splitBlocks } from './md';
-import { diagramEdited, firstLine } from './diagramLogic';
+import { diagramEdited, firstLine } from './diagram/diagramLogic';
 
 const full = (t: string) => md.parse(t, { async: false }) as string;
 

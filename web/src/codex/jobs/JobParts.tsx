@@ -6,7 +6,7 @@ import { DAYS, DAY_NAMES, KINDS, type Kind, at, canRunNow, jobState, parseSchedu
 import { useShownMcp } from '../../ops/mcpShown';
 import { scopeInfo, toggleConnector, toolId } from '../../ops/mcpHelpers';
 import { useAssistantStore } from '../data';
-import { useWorkspace } from '../../sessions/folders';
+import { useWorkspace } from '../../sessions/pickers/folders';
 import { ago } from '../../ui/util';
 import { madeAt, type ItemRow } from '../data/sync';
 import { Group } from '../meetings/PersonParts';

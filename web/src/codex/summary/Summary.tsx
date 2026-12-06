@@ -6,7 +6,7 @@ import { Icon } from '../../ui/Icon';
 import { Button, EmptyState, ListRow, Pressable, SectionHeader, Select, toast, Tooltip } from '../../ui';
 import { AskRow } from '../AskRow';
 import { ago, safeHref } from '../../ui/util';
-import { clock } from '../tasks/time';
+import { clock } from '../tasks/week/time';
 import { useScrolledHeader } from '../scrolledHeader';
 import { CodexHead } from '../CodexHead';
 import { dayLabel } from '../data/dates';

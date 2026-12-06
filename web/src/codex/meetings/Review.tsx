@@ -4,7 +4,7 @@ import { Badge, IconButton, EmptyState, ListRow, Menu, MenuItem, SectionHeader, 
 import { nextMonday, nudgeText, unanswered, waitingByPerson, weeklyReview } from '../data/tasks/review';
 import type { ItemRow } from '../data/sync';
 import type { Patch } from '../data/store';
-import { PickTime, when } from '../tasks/time';
+import { PickTime, when } from '../tasks/week/time';
 import { taskTitle } from '../tasks/taskMeta';
 import { copyText, useView } from '../view';
 import { safeHref } from '../../ui/util';

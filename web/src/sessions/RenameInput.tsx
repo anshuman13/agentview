@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { renameTitle, type RenameEvent } from './folders';
+import { renameTitle, type RenameEvent } from './pickers/folders';
 import { TextField } from '../ui';
 
 export function RenameInput({ value, onSave, onCancel }: { value: string; onSave: (title: string) => void; onCancel: () => void }) {

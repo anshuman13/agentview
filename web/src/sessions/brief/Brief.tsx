@@ -7,14 +7,14 @@ import { createTurnsBuilder } from '../../chat/transcript/turns';
 import { Icon } from '../../ui/Icon';
 import { Pressable, Tooltip } from '../../ui';
 import { agentBack, agentsOf } from '../agents';
-import { agentChipCount, buildHead } from '../runLogic';
-import { useChatRun } from '../useChatRun';
+import { agentChipCount, buildHead } from '../runs/runLogic';
+import { useChatRun } from '../runs/useChatRun';
 import { plural, useTick } from '../../ui/util';
-import { useWorkspace } from '../folders';
+import { useWorkspace } from '../pickers/folders';
 import { showChat } from '../openChat';
 import { startedFrom } from './startedFrom';
 import { HeadState } from './HeadState';
-import { useGit } from '../../workspace/gitStatus';
+import { useGit } from '../../workspace/changes/gitStatus';
 import { briefHasChanges, briefState, briefTitle, doneStepsOf, lastReplyOf } from './briefLogic';
 import { BriefHead, BriefRail } from './BriefParts';
 

@@ -7,7 +7,7 @@ import type { AssistantStore } from '../data/store';
 import type { ItemRow, Profile } from '../data/sync';
 import { Icon } from '../../ui/Icon';
 import { Button, IconButton, Pressable, TextField, toast, Tooltip } from '../../ui';
-import { when } from '../tasks/time';
+import { when } from '../tasks/week/time';
 import { openMeeting } from '../view';
 import '../../styles/features/wiki.css';
 import '../../styles/features/meetings.css';

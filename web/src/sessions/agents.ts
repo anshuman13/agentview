@@ -1,5 +1,5 @@
 import type { AgentEvent, AgentStatus, ChatEvent, TurnMeter } from '../../../shared/protocol';
-import { createTranscriptBuilder, denied, firstLine, stepLabel, type Item, type ToolResult, type ToolUse } from '../chat/transcript/steps';
+import { createTranscriptBuilder, denied, firstLine, stepLabel, type Item, type ToolResult, type ToolUse } from '../chat/transcript/rows/steps';
 
 export type Agent = {
   id: string;

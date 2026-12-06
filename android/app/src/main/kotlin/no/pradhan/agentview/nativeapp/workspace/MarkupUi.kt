@@ -55,7 +55,7 @@ import androidx.compose.foundation.layout.Column
 
 enum class MarkTool(val icon: String, val label: String) { Pen("edit", "Pen"), Box("primitive-square", "Box"), Text("text-size", "Text") }
 
-// Markup state for the browser frame (web workspace/Markup.tsx): the marks so far, the one being drawn and the tool.
+// Markup state for the browser frame (web workspace/docs/Markup.tsx): the marks so far, the one being drawn and the tool.
 class MarkupState {
     var tool by mutableStateOf(MarkTool.Pen)
     var colour by mutableStateOf("Clay")

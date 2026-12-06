@@ -1,5 +1,5 @@
 import { useSyncStatus } from '../data';
-import { clock } from '../tasks/time';
+import { clock } from '../tasks/week/time';
 import { scanText } from '../nav';
 import { Button, ListRow } from '../../ui';
 import { openConnectors } from '../../ops/mcpActions';

@@ -7,7 +7,7 @@ import type { DeployEnv, DeployJob, DeployStatus } from '../../../shared/protoco
 import { ago, usePoll } from '../ui/util';
 import '../styles/features/deploy.css';
 import { SetupButton } from './SetupButton';
-import { createStore } from '../ui/createStore';
+import { createStore } from '../ui/hooks/createStore';
 import '../styles/features/wiki.css';
 import '../styles/features/meetings.css';
 

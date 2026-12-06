@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { questionKey, type Question } from '../data/meetings/meetings';
 import { meetingTitle } from '../../../../shared/util';
-import { when } from '../tasks/time';
+import { when } from '../tasks/week/time';
 import { Button, Pressable, sectionCount, SectionHeader } from '../../ui';
 import { openMeeting } from '../view';
 import { resolveQuestion, useResolvedQuestions } from './resolvedQuestions';

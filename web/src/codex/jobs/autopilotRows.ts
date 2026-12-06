@@ -1,5 +1,5 @@
 import type { AutopilotState } from '../data/store';
-import { clock } from '../tasks/time';
+import { clock } from '../tasks/week/time';
 import { dayLabel } from '../data/dates';
 import { money as usd } from '../../ui/util';
 

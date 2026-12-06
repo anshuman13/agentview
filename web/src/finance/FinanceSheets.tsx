@@ -3,7 +3,7 @@ import { loadErrorText } from '../../../shared/chat/loadError';
 import { errText } from '../../../shared/util';
 import { Dialog, Button, IconButton, TextField, toast } from '../ui';
 import { Icon } from '../ui/Icon';
-import { useFileDrop } from '../ui/useFileDrop';
+import { useFileDrop } from '../ui/hooks/useFileDrop';
 import { cx } from '../ui/util';
 
 import type { PersonalChange, PersonalData } from '../../../shared/finance/personal';

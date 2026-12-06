@@ -1,4 +1,4 @@
-import { Spans, useCodeLines } from '../../ui/codeHighlight';
+import { Spans, useCodeLines } from '../../ui/code/codeHighlight';
 import { reviewChange } from '../chatActions';
 import { Button } from '../../ui';
 import { Icon } from '../../ui/Icon';

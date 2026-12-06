@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react';
 import { Menu, Pressable, Tooltip } from '../../ui';
 import { Icon } from '../../ui/Icon';
-import { headerState } from '../runLogic';
+import { headerState } from '../runs/runLogic';
 import type { LiveChat } from '../../../../shared/protocol';
-import { doingLabel, type ToolUse } from '../../chat/transcript/steps';
+import { doingLabel, type ToolUse } from '../../chat/transcript/rows/steps';
 import { time } from './time';
 
 type Props = {

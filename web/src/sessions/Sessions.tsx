@@ -7,14 +7,14 @@ import { Confirm, type ConfirmRequest, IconButton, EmptyState, Pressable } from 
 import type { LiveChat, SavedSession, Worktree } from '../../../shared/protocol';
 import { inside } from '../../../shared/util';
 import { pressable, save, stored } from '../ui/util';
-import { deleteChat, rootLookup, findHere, flip, groupByKind, invalidateWorkspace, repoName, segmentOf, usePins, useWorkspace, waitingChats, worktreeRequest, type Folder } from './folders';
+import { deleteChat, rootLookup, findHere, flip, groupByKind, invalidateWorkspace, repoName, segmentOf, usePins, useWorkspace, waitingChats, worktreeRequest, type Folder } from './pickers/folders';
 import { FilterInput } from './FilterInput';
-import { FolderRows } from './RepoRow';
+import { FolderRows } from './pickers/RepoRow';
 import { filterFolders, removeTreeAsk } from './sessionsLogic';
 import { WaitingRows } from './ChatRows';
 import { NeedsYou } from './NeedsYou';
 import { newChat } from '../app/newChat';
-import { ariaKeys, keyText } from '../app/shell/keys';
+import { ariaKeys, keyText } from '../app/shell/workbench/keys';
 
 // The waiting chats as JSON, worked out once per live list rather than on every store update.
 let lastWaiting: { live: LiveChat[]; json: string } | null = null;

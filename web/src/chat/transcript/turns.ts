@@ -1,7 +1,7 @@
 import { editCount, stripRound } from '../../../../shared/workspace/edits';
 import { BIG_BRO, type ChatEvent } from '../../../../shared/protocol';
 import { isNoteText, WOKE_UP } from '../../../../shared/build/limitResume';
-import { denied, fastFrom, tailStart, firstLine, str, type ToolResult, type ToolUse } from './steps';
+import { denied, fastFrom, tailStart, firstLine, str, type ToolResult, type ToolUse } from './rows/steps';
 
 type FileFact = { path: string; add: number; del: number };
 type CommandFact = { id: string; label: string; done?: boolean; error?: string; denied?: boolean };

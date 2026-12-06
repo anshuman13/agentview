@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { send, useStore } from '../../app/store';
 import { IconButton, ListRow } from '../../ui';
-import { TriesBoard } from '../TriesBoard';
-import { ReviewCard } from '../ReviewCard';
+import { TriesBoard } from '../runs/TriesBoard';
+import { ReviewCard } from '../runs/ReviewCard';
 import { stopRun } from '../openChat';
-import { OUTCOME_DOT, loopNow, nowMeta, runLine } from '../runLogic';
+import { OUTCOME_DOT, loopNow, nowMeta, runLine } from '../runs/runLogic';
 import { agentsOf } from '../agents';
-import { useChatRun } from '../useChatRun';
+import { useChatRun } from '../runs/useChatRun';
 import { useCan } from '../../chat/useCan';
 import { runCost } from '../../../../shared/finance/cost';
 import { APPROVE } from '../../../../shared/build/build';

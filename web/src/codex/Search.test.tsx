@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import type { ReactElement } from 'react';
 import { Hits, nextHit, SearchResults, SearchStart, SCOPE_PAGE, type ScopeGroup } from './Search';
 import { openedHits, searchAll } from './data/ask/search';
-import { meetingWhen } from './tasks/time';
+import { meetingWhen } from './tasks/week/time';
 import type { ItemRow } from './data/sync';
 
 const row = (id: string, status: string, at: number | null, updated_at = 1) => ({ id, profile: 'work', title: `Ship ${id}`, text: '', status, at, updated_at, deleted: 0 }) as unknown as ItemRow;

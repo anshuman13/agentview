@@ -1,13 +1,13 @@
 import { useRef, useState } from 'react';
 import { Icon } from '../../ui/Icon';
 import { cssVars, Menu, MenuItem, Pressable, Tooltip } from '../../ui';
-import { ChangesBadge } from '../../workspace/gitStatus';
+import { ChangesBadge } from '../../workspace/changes/gitStatus';
 import { GitHubBadge } from '../../ops/pulls';
-import { useCounts } from './counts';
+import { useCounts } from './statusbar/counts';
 import { usePages, type Page } from '../pages';
-import type { View } from './workbenchLogic';
-import { ariaKeys, keyText } from './keys';
-import { canHideView, hiddenViews, shownViews, toggleHiddenView } from './hiddenViews';
+import type { View } from './workbench/workbenchLogic';
+import { ariaKeys, keyText } from './workbench/keys';
+import { canHideView, hiddenViews, shownViews, toggleHiddenView } from './settings/hiddenViews';
 
 export const VIEWS: { id: View; icon: string; title: string }[] = [
   { id: 'assistant', icon: 'sparkle', title: 'Codex' },

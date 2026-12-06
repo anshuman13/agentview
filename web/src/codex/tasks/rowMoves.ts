@@ -1,7 +1,7 @@
 import type { Patch } from '../data/store';
 import type { ItemRow } from '../data/sync';
 import type { Drop } from '../gestures/drag';
-import { moveTo } from './days';
+import { moveTo } from './week/days';
 
 import { UNROLL, useActions } from './Task';
 import type { Day } from './TaskGroup';

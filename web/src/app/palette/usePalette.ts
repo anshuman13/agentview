@@ -9,7 +9,7 @@ import { assistantStore, codexMeetings } from '../../codex/data';
 import { transcriptHits } from '../../codex/data/ask/search';
 import { useTranscriptHits } from '../../codex/meetings/list/useTranscriptHits';
 import { parseQuery } from '../../../../shared/tasks/taskSearch';
-import { PINS_URL, get } from '../../sessions/folders';
+import { PINS_URL, get } from '../../sessions/pickers/folders';
 import { loadRecent } from '../../codex/data/ask/recent';
 import { appSettings } from '../appSettings';
 import { usePortfolioShown } from '../../finance/usePortfolioShown';

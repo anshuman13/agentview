@@ -312,7 +312,7 @@ fun dayDividers(items: List<Item>, now: Long, zone: java.time.ZoneId = codexZone
 
 private val MONTHS = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
-// web/src/chat/transcript/steps.ts sentAt: Just now, 5m, 2h, then the date.
+// web/src/chat/transcript/rows/steps.ts sentAt: Just now, 5m, 2h, then the date.
 fun sentAt(at: Long, now: Long, zone: java.time.ZoneId = codexZone): String {
     if (at <= 0) return ""
     val m = maxOf(0L, (now - at) / 60_000)

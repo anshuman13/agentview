@@ -42,7 +42,7 @@ import no.pradhan.agentview.nativeapp.workspace.PageBody
 
 private val VIEW_META = mapOf("normal" to "Thinking and tool steps start shut", "thinking" to "The thought line stays after a turn", "verbose" to "Thinking and tool steps start open")
 
-// Settings (web/src/app/shell/Settings.tsx): Appearance, Phone, Privacy and About groups.
+// Settings (web/src/app/shell/settings/Settings.tsx): Appearance, Phone, Privacy and About groups.
 @Composable
 fun SettingsScreen(hub: Hub, onBack: () -> Unit, onOrigin: () -> Unit) {
     val theme by hub.theme.collectAsState()

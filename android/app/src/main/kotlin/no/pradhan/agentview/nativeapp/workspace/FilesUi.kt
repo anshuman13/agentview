@@ -66,7 +66,7 @@ import no.pradhan.agentview.nativeapp.ui.lazyGroup
 import no.pradhan.agentview.nativeapp.ui.select
 import no.pradhan.agentview.nativeapp.ui.rememberLoad
 
-// Files (web/src/workspace/Explorer.tsx and CodePane.tsx): the repo tree of the chat's folder and a file view.
+// Files (web/src/workspace/files/Explorer.tsx and CodePane.tsx): the repo tree of the chat's folder and a file view.
 @Composable
 fun FilesScreen(hub: Hub, onBack: () -> Unit) {
     val shownId by hub.store.state.select { it.shownId }
@@ -163,7 +163,7 @@ fun FilesScreen(hub: Hub, onBack: () -> Unit) {
     }
 }
 
-// web/src/workspace/CopyPathItems.tsx: the Copy path, Copy relative path and Copy name items of a menu.
+// web/src/workspace/files/CopyPathItems.tsx: the Copy path, Copy relative path and Copy name items of a menu.
 @Composable
 fun CopyPathItems(hub: Hub, path: String, cwd: String, close: () -> Unit) {
     val clip = LocalClipboardManager.current

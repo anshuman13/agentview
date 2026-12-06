@@ -5,7 +5,7 @@ import { Icon } from '../../ui/Icon';
 import { Button, IconButton, Pressable, Tooltip } from '../../ui';
 import { useTick } from '../../ui/util';
 import { clearShells, stopTask } from '../chatActions';
-import { Shell } from '../transcript/StepRows';
+import { Shell } from '../transcript/rows/StepRows';
 
 const NONE: never[] = [];
 

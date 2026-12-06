@@ -1,4 +1,4 @@
-import { createStore } from '../../ui/createStore';
+import { createStore } from '../../ui/hooks/createStore';
 import { save, stored } from '../../ui/util';
 
 export type TranscriptWidth = 'narrow' | 'wide';

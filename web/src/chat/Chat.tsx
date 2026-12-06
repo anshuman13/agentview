@@ -5,10 +5,10 @@ import { COPIED_MS } from '../ui/Button';
 import { getState, notice, setUi } from '../app/store';
 import { runInTerminal } from './chatApi';
 import { fileLinkUi } from './fileLink';
-import { CopyPathMenu, type MenuPoint } from '../workspace/CopyPathItems';
+import { CopyPathMenu, type MenuPoint } from '../workspace/files/CopyPathItems';
 import { cachedHtml, mdKey, storeHtml } from './transcript/mdCache';
-import { highlightCodeIn } from '../ui/codeHighlight';
-import { mountDiagramsIn } from './transcript/diagramMount';
+import { highlightCodeIn } from '../ui/code/codeHighlight';
+import { mountDiagramsIn } from './transcript/diagram/diagramMount';
 import { fadeRanges, nextTails, wrapRanges, type Tail } from './transcript/streamFade';
 
 export { Composer } from './composer/Composer';

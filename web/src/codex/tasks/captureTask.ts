@@ -2,7 +2,7 @@ import type { AssistantStore } from '../data/store';
 import { errorText } from '../data/tasks/engine';
 import type { ItemRow, Profile } from '../data/sync';
 import { saveFlag } from '../../ui/util';
-import { when } from './time';
+import { when } from './week/time';
 import { toast } from '../../ui';
 
 // Saves a task, remembers the profile for the next one, buzzes and shows "Task · when" with Undo; on failure it says why

@@ -1,7 +1,7 @@
-import { createStore } from '../../ui/createStore';
+import { createStore } from '../../ui/hooks/createStore';
 import { save, stored } from '../../ui/util';
 import { getState, useStore } from '../../app/store';
-import { chatTranscriptView, type TranscriptView } from './steps';
+import { chatTranscriptView, type TranscriptView } from './rows/steps';
 
 const KEY = 'agentview.transcriptView';
 const CHAT_KEY = 'agentview.chatTranscriptViews';

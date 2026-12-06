@@ -1,10 +1,10 @@
 import { api, getState, notice } from '../app/store';
 import { apiUrl, fetchJson, wsUrl } from '../app/api';
 import type { MemoryFile } from './cards/memoryLogic';
-import type { SubChat } from './transcript/subChatsLogic';
+import type { SubChat } from './transcript/rows/subChatsLogic';
 import type { ChatEvent, RewindPreview, SpawnedBuild } from '../../../shared/protocol';
 import { appendRule, removeRule } from '../../../shared/build/steering';
-import { createTerm, listTerms } from '../workspace/termApi';
+import { createTerm, listTerms } from '../workspace/terminal/termApi';
 import { fileRequest } from '../workspace/fileApi';
 
 async function terminalId(chat: string): Promise<string | null> {

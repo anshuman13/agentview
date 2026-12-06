@@ -1,9 +1,9 @@
 import { setUi, useStore } from '../store';
-import { FileIcon } from '../../workspace/FileIcon';
+import { FileIcon } from '../../workspace/files/FileIcon';
 import { Icon } from '../../ui/Icon';
 import { IconButton, Tabs, type TabItem } from '../../ui';
 import { pageOf, type Page } from '../pages';
-import { ariaKeys, keyText } from './keys';
+import { ariaKeys, keyText } from './workbench/keys';
 
 type Props = {
   showing: string;

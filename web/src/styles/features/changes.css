@@ -1,4 +1,4 @@
-/* Source control (workspace/Changes.tsx, Committed.tsx) on the design language: one header, the message and one
+/* Source control (workspace/changes/Changes.tsx, Committed.tsx) on the design language: one header, the message and one
    split button, then sections of 22px ListRows with one highlight style. */
 .scm { display: flex; flex-direction: column; flex: 1; min-height: 0; font-family: var(--font-ui); font-size: var(--text-body); }
 .scm-head.sh { flex: none; height: var(--h-header); }

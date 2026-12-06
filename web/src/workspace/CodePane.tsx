@@ -8,17 +8,17 @@ import { fileChat } from '../chat/fileLink';
 import { Icon } from '../ui/Icon';
 import { Button, IconButton, EmptyState, toast, Tooltip } from '../ui';
 import { readFlag, saveFlag } from '../ui/util';
-import { FileIcon } from './FileIcon';
-import { isTablePath } from './csv';
+import { FileIcon } from './files/FileIcon';
+import { isTablePath } from './docs/csv';
 
-import { getOpened, getOpenedChat, setOpened, setOpenedChat } from './opened';
+import { getOpened, getOpenedChat, setOpened, setOpenedChat } from './files/opened';
 import type { FileData } from './Editor';
 import '../styles/features/code.css';
 
 const Editor = lazy(() => import('./Editor').then((m) => ({ default: m.Editor })));
 const SPLIT_KEY = 'diff-split';
-const CsvTable = lazy(() => import('./CsvTable').then((m) => ({ default: m.CsvTable })));
-const MarkdownDoc = lazy(() => import('./MarkdownDoc').then((m) => ({ default: m.MarkdownDoc })));
+const CsvTable = lazy(() => import('./docs/CsvTable').then((m) => ({ default: m.CsvTable })));
+const MarkdownDoc = lazy(() => import('./docs/MarkdownDoc').then((m) => ({ default: m.MarkdownDoc })));
 
 function useFile(path: string | null, bump: unknown, paused = false, chat?: string) {
   const [file, setFile] = useState<FileData | null>(null);

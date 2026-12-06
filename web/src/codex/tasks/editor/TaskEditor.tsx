@@ -11,7 +11,7 @@ import { Fold } from '../../Fold';
 import { caretLine, RelatedStrip, RelatedToTask } from '../../Related';
 import { noteView } from './taskChecklist';
 import { md } from '../../../chat/transcript/md';
-import { mountDiagramsIn } from '../../../chat/transcript/diagramMount';
+import { mountDiagramsIn } from '../../../chat/transcript/diagram/diagramMount';
 import { Draft, Links } from '../TaskDraft';
 import { TaskChecks } from './TaskChecks';
 import { TaskChips } from './TaskChips';

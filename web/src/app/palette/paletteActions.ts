@@ -3,7 +3,7 @@ import { track } from '../featureUse';
 import { getState, notice, send, setUi } from '../store';
 import { toggleNotify } from '../runtime/notify';
 import { openMeeting, openMeetingAt, openTask, setView, type List } from '../../codex/view';
-import { clock } from '../../codex/tasks/time';
+import { clock } from '../../codex/tasks/week/time';
 import { MEMORY } from '../../codex/wiki/shared';
 import { ago, command } from '../../ui/util';
 import { forkChat } from '../../chat/chatActions';

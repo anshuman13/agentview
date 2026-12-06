@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
 import { money } from '../../../shared/finance/cost';
-import { createStore } from './createStore';
+import { createStore } from './hooks/createStore';
 
 // Enter or Space on a focusable element that is not a button clicks it.
 export const clickOnKey = (e: KeyboardEvent<HTMLElement>) => {

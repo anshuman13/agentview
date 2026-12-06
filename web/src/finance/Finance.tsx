@@ -12,7 +12,7 @@ import { HOLDING_SORTS, TXN_TYPES, dividendsAndFees, filterTxns, financeAsk, hol
 import { namedHoldings } from '../../../shared/finance/market';
 import { marketsAsk, watchMoverRows } from '../../../shared/finance/world';
 import { ShareBars } from './charts';
-import { useFileDrop } from '../ui/useFileDrop';
+import { useFileDrop } from '../ui/hooks/useFileDrop';
 import { STATEMENT_DROP, UploadSheet } from './FinanceSheets';
 import { syncFinance } from './financeApi';
 import { useFinance } from './useFinance';
