@@ -102,7 +102,9 @@ Web UI logic is unit tested under `bun test`; there are no click-flow tests. Wha
 browser, layout, clipping and overlap at 1280x800 in light and dark, is the Playwright suite in `web/e2e/`:
 `bun run e2e` starts the stub server (`web/e2e/stub.ts`, :7788, standing in for the API server and the hub) and Vite on
 :5199 proxying `/api` to it, then runs two projects: `desktop` (headless system Chrome, every e2e file) and `webkit`
-(Playwright WebKit, standing in for the Tauri window's WKWebView, only `design.e2e.ts`). `design.e2e.ts` lists the design screens;
+(Playwright WebKit, standing in for the Tauri window's WKWebView, only `design.e2e.ts` and `layout.e2e.ts`). `e2e/screens.ts` lists the design screens;
+`layout.e2e.ts` loads each at 1024x700, 1440x900 and 2560x1440 and fails on cropped text, list rows off their row token,
+overlapping siblings, a control outside its pane and sideways page scroll; `design.e2e.ts` shoots them:
 `e2e/shots.ts` writes each in light and dark to `web/e2e/shots/<engine>/<name>-<scheme>.png` (gitignored) for viewing
 beside Source control. One engine at a time: `bunx playwright test --project desktop`. Nothing reaches :7777 or the
 hub. `E2E_PORT` and `STUB_PORT` move the ports.

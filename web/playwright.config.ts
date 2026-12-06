@@ -20,7 +20,7 @@ export default defineConfig({
   },
   projects: [
     { name: 'desktop', use: { channel: 'chrome', viewport: { width: 1280, height: 800 } } },
-    { name: 'webkit', testMatch: 'design.e2e.ts', use: { browserName: 'webkit', viewport: { width: 1440, height: 900 } } },
+    { name: 'webkit', testMatch: /(design|layout)\.e2e\.ts$/, use: { browserName: 'webkit', viewport: { width: 1440, height: 900 } } },
   ],
   webServer: [
     { command: 'bun e2e/stub.ts', port: STUB, reuseExistingServer: false, env: { STUB_PORT: String(STUB) } },

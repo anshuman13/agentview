@@ -614,6 +614,6 @@ Three web tests and one Android test hold the line. Each baseline is empty, so a
 - Android, `nativeapp/ui/EnforceTest.kt` (baseline `android/app/src/test/resources/enforce-baseline.json`, `{}`),
   outside `ui/`: `material3-import`, `raw-dp` and `raw-sp`. Write sizes as `Tokens` values or multiples.
 
-`web/e2e/design.e2e.ts` is the list of design screens: the `desktop` (Chrome) and `webkit` Playwright projects both
-run it, and `e2e/shots.ts` writes each screen in light and dark to `web/e2e/shots/<engine>/<name>-<scheme>.png`
+`web/e2e/screens.ts` is the list of design screens: the `desktop` (Chrome) and `webkit` Playwright projects both
+run `design.e2e.ts` and `layout.e2e.ts` over it, and `e2e/shots.ts` writes each screen in light and dark to `web/e2e/shots/<engine>/<name>-<scheme>.png`
 (gitignored). A change to a screen is checked by viewing its shots in both engines beside Source control.
