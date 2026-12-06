@@ -3,16 +3,16 @@ import { allowedPeer, allowedRequest, appOrigin, canon, loadStatus, peerName, re
 
 const status = JSON.stringify({
   daemonStatus: 'Connected',
-  netbirdIp: '100.102.198.21/16',
-  netbirdIpv6: 'fd71:58b7:cd10:35cc:8881:f43d:373d:8268/64',
+  netbirdIp: '100.70.198.21/16',
+  netbirdIpv6: 'fd00:aaaa:bbbb:cccc:8881:f43d:373d:8268/64',
   peers: {
     details: [
       {
         fqdn: 'laptop.netbird.cloud',
-        netbirdIp: '100.102.26.124',
-        netbirdIpv6: 'fd71:58b7:cd10:35cc:b910:535d:54b3:3633',
+        netbirdIp: '100.70.26.124',
+        netbirdIpv6: 'fd00:aaaa:bbbb:cccc:b910:535d:54b3:3633',
       },
-      { fqdn: 'phone.netbird.cloud', netbirdIp: '100.102.111.164' },
+      { fqdn: 'phone.netbird.cloud', netbirdIp: '100.70.111.164' },
     ],
   },
 });
@@ -38,18 +38,18 @@ describe('allowedPeer', () => {
     expect(allowedPeer('127.0.0.1')).toBe(true);
     expect(allowedPeer('::1')).toBe(true);
     expect(allowedPeer('::ffff:127.0.0.1')).toBe(true);
-    expect(allowedPeer('100.102.26.124')).toBe(true);
-    expect(allowedPeer('::ffff:100.102.26.124')).toBe(true);
-    expect(allowedPeer('100.102.198.21')).toBe(true);
-    expect(allowedPeer('FD71:58B7:CD10:35CC:B910:535D:54B3:3633')).toBe(true);
-    expect(allowedPeer('fd71:58b7:cd10:35cc:b910:535d:54b3:3633%utun100')).toBe(true);
+    expect(allowedPeer('100.70.26.124')).toBe(true);
+    expect(allowedPeer('::ffff:100.70.26.124')).toBe(true);
+    expect(allowedPeer('100.70.198.21')).toBe(true);
+    expect(allowedPeer('FD00:AAAA:BBBB:CCCC:B910:535D:54B3:3633')).toBe(true);
+    expect(allowedPeer('fd00:aaaa:bbbb:cccc:b910:535d:54b3:3633%utun100')).toBe(true);
   });
 
   it('refuses the LAN, other CGNAT addresses and the NetBird prefix with an unknown host part', () => {
     expect(allowedPeer('192.168.1.20')).toBe(false);
     expect(allowedPeer('100.127.0.5')).toBe(false);
-    expect(allowedPeer('100.102.0.9')).toBe(false);
-    expect(allowedPeer('fd71:58b7:cd10:35cc::1')).toBe(false);
+    expect(allowedPeer('100.70.0.9')).toBe(false);
+    expect(allowedPeer('fd00:aaaa:bbbb:cccc::1')).toBe(false);
     expect(allowedPeer('fe80::1')).toBe(false);
     expect(allowedPeer('')).toBe(false);
     expect(allowedPeer(undefined)).toBe(false);
@@ -59,31 +59,31 @@ describe('allowedPeer', () => {
     const fresh = await freshAccess();
     fresh.loadStatus(null);
     expect(fresh.allowedPeer('127.0.0.1')).toBe(true);
-    expect(fresh.allowedPeer('100.102.26.124')).toBe(false);
+    expect(fresh.allowedPeer('100.70.26.124')).toBe(false);
     fresh.loadStatus('not json');
-    expect(fresh.allowedPeer('100.102.26.124')).toBe(false);
+    expect(fresh.allowedPeer('100.70.26.124')).toBe(false);
   });
 });
 
 describe('failed status fetch', () => {
   it('keeps the listed peers', () => {
     loadStatus(null);
-    expect(allowedPeer('100.102.26.124')).toBe(true);
-    expect(peerName('100.102.26.124')).toBe('laptop');
+    expect(allowedPeer('100.70.26.124')).toBe(true);
+    expect(peerName('100.70.26.124')).toBe('laptop');
     loadStatus('not json');
-    expect(allowedPeer('100.102.111.164')).toBe(true);
+    expect(allowedPeer('100.70.111.164')).toBe(true);
   });
 
   it('drops a peer once a later fetch no longer lists it', () => {
     loadStatus(null);
     loadStatus(
       JSON.stringify({
-        netbirdIp: '100.102.198.21',
-        peers: { details: [{ fqdn: 'phone.netbird.cloud', netbirdIp: '100.102.111.164' }] },
+        netbirdIp: '100.70.198.21',
+        peers: { details: [{ fqdn: 'phone.netbird.cloud', netbirdIp: '100.70.111.164' }] },
       }),
     );
-    expect(allowedPeer('100.102.111.164')).toBe(true);
-    expect(allowedPeer('100.102.26.124')).toBe(false);
+    expect(allowedPeer('100.70.111.164')).toBe(true);
+    expect(allowedPeer('100.70.26.124')).toBe(false);
   });
 
   it('retries after 2s, and after 15s following a good fetch', async () => {
@@ -115,9 +115,9 @@ describe('failed status fetch', () => {
 describe('canon', () => {
   it('normalises address spellings', () => {
     expect(canon('::ffff:1.2.3.4')).toBe('1.2.3.4');
-    expect(canon('[FD71:0000:0000:0000:0000:0000:0000:0001]')).toBe('fd71::1');
+    expect(canon('[FD00:0000:0000:0000:0000:0000:0000:0001]')).toBe('fd00::1');
     expect(canon('fe80::1%en0')).toBe('fe80::1');
-    expect(canon('100.102.198.21/16')).toBe('100.102.198.21');
+    expect(canon('100.70.198.21/16')).toBe('100.70.198.21');
   });
 });
 
@@ -128,8 +128,8 @@ describe('allowedRequest', () => {
     expect(allowedRequest(own('localhost:5173'))).toBe(true);
     expect(allowedRequest(own('127.0.0.1:7777'))).toBe(true);
     expect(allowedRequest(own('desktop.netbird.cloud:5173'))).toBe(true);
-    expect(allowedRequest(own('100.102.26.124:5173'))).toBe(true);
-    expect(allowedRequest(own('[fd71:58b7:cd10:35cc:b910:535d:54b3:3633]:5173'))).toBe(true);
+    expect(allowedRequest(own('100.70.26.124:5173'))).toBe(true);
+    expect(allowedRequest(own('[fd00:aaaa:bbbb:cccc:b910:535d:54b3:3633]:5173'))).toBe(true);
     expect(allowedRequest({ host: 'localhost:7777' })).toBe(true);
     expect(allowedRequest({ host: 'localhost:7777', 'sec-fetch-site': 'same-origin', 'sec-fetch-mode': 'cors' })).toBe(
       true,
@@ -181,9 +181,9 @@ describe('bundled app origin', () => {
 
   it('is accepted from loopback and NetBird peers', () => {
     for (const origin of ['http://tauri.localhost', 'tauri://localhost']) {
-      expect(allowedRequest(app(origin), '100.102.111.164')).toBe(true);
+      expect(allowedRequest(app(origin), '100.70.111.164')).toBe(true);
       expect(allowedRequest(app(origin), '127.0.0.1')).toBe(true);
-      expect(appOrigin(app(origin), '100.102.111.164')).toBe(origin);
+      expect(appOrigin(app(origin), '100.70.111.164')).toBe(origin);
     }
   });
 
@@ -194,18 +194,18 @@ describe('bundled app origin', () => {
   });
 
   it('does not widen other origins or hosts', () => {
-    expect(allowedRequest(app('http://evil.example'), '100.102.111.164')).toBe(false);
-    expect(allowedRequest(app('https://tauri.localhost'), '100.102.111.164')).toBe(false);
-    expect(allowedRequest(app('http://tauri.localhost', { host: 'evil.example' }), '100.102.111.164')).toBe(false);
+    expect(allowedRequest(app('http://evil.example'), '100.70.111.164')).toBe(false);
+    expect(allowedRequest(app('https://tauri.localhost'), '100.70.111.164')).toBe(false);
+    expect(allowedRequest(app('http://tauri.localhost', { host: 'evil.example' }), '100.70.111.164')).toBe(false);
   });
 });
 
 describe('requester', () => {
   it('trusts X-Forwarded-For only from the local proxy', () => {
-    expect(requester('::ffff:127.0.0.1', '100.102.26.124')).toBe('100.102.26.124');
-    expect(requester('127.0.0.1', '100.102.26.124, 10.0.0.1')).toBe('100.102.26.124');
-    expect(requester('100.102.26.124', '127.0.0.1')).toBe('100.102.26.124');
-    expect(requester('::ffff:100.102.26.124', null)).toBe('100.102.26.124');
+    expect(requester('::ffff:127.0.0.1', '100.70.26.124')).toBe('100.70.26.124');
+    expect(requester('127.0.0.1', '100.70.26.124, 10.0.0.1')).toBe('100.70.26.124');
+    expect(requester('100.70.26.124', '127.0.0.1')).toBe('100.70.26.124');
+    expect(requester('::ffff:100.70.26.124', null)).toBe('100.70.26.124');
     expect(requester('127.0.0.1', null)).toBe('127.0.0.1');
   });
 });
