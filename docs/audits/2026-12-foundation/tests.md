@@ -86,10 +86,26 @@ passes 3 s. `bun run e2e` is bound by `layout.e2e.ts`, a screenshot and contrast
   read per call, and `jsonFile` in `shared/node/json.ts` takes a path function. Plain `cd server && bun test`:
   839 pass, 83 fail in 17.1 s before; 885 pass, 37 fail in 17.1 s after. No finance, market, world or personal test
   fails any more.
-- Left (37 fail): 13 are frozen victims and were not touched: `agent/claude/sessions` (pins 5, bin 2, resolved 1,
-  history 1) and `session/build` (subChats 3, spawned 1). The other 24 are in `tools/wiki` 4, `workspace/worktrees` 3,
-  `notify` 3, `claude/driver` 3, `integrations/travel` 2, `http/routes` 2, and one each in `host/phoneAlarm`,
-  `host/persist`, `host/lifecycle`, `tools/travel`, `codex/options`, `stream/receipts` and `claude/strategy`.
+- Leak hunt, third slice (2026-12-07), one commit per cause:
+  - Read at import: `integrations/travel.ts` (4368942d8) and the workspace roots and ask folders in
+    `workspace/files.ts` (679ba515b, now `workspaceDirs()` and `askFolder()`) are read per call; the worktrees test
+    sets `AGENTVIEW_ROOTS` with `stubEnv` instead of leaving it set. `strategy.test.ts` set `CLAUDE_CONFIG_DIR` for
+    every later file and wrote to a folder `history.ts` never reads once loaded; it now writes into `CLAUDE_DIR`
+    (4c740115a), which also fixes the three `claude/driver` failures.
+  - Shared state left set: `restoreChats` left live chats (16aa3e738), `persist` left `hub.restarting` truthy
+    (a033e735d), `connection` left an API client whose socket never closes (2ceca7c61), `lifecycle` left
+    `notify.post` spied (9a05a4eb1), and `codex/options` read the hub mirror `tools/wiki` had filled; it now starts
+    from version 0, which empties the mirror (2f0962bf6).
+  - Mock not restored: a module first imported by a later file can still get an earlier file's `vi.mock` factory
+    after the `afterAll` mock back. The `data` tool test's hub mock and the two travel tests' receipts mocks now hand
+    every call to the real module once their file ends (2f99a0278, b1ad31a25). The Claude strategy copied
+    `savedEvents` and `firstCommit` into its transcript store, so a mock set after it loaded never reached it; it now
+    calls them through (a9196ff85).
+- Plain `cd server && bun test`: 885 pass, 37 fail in 17.1 s before; 909 pass, 13 fail in 11.2 s after.
+  `cd server && bun run test`: 922 pass in 2.54 s before and after.
+- Left (13 fail, open): only frozen victims. `agent/claude/sessions` (pins 5, bin 2, resolved 1, history 1) and
+  `session/build` (subChats 3, spawned 1) read `os.homedir()` or `CLAUDE_DIR` when their module first loads, and both
+  the modules and their tests are under frozen paths.
 
 ### TEST-02: tests run from any other folder use the real home folder
 
