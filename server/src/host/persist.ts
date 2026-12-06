@@ -51,7 +51,7 @@ export function saveSoon() {
   if (saveTimer) return;
   saveTimer = setTimeout(() => {
     saveTimer = null;
-    if (!hub.serving || hub.restarting) return;
+    if (!hub.serving) return;
     const chats = crashSaved(
       [...live.values()].map(({ chat }) => ({
         sessionId: chat.state.session.sessionId,
