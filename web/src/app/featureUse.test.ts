@@ -20,6 +20,7 @@ vi.mock('../chat/chatActions', () => ({ forkChat: vi.fn() }));
 vi.mock('../hub/view', () => ({ openMeeting: vi.fn(), openMeetingAt: vi.fn(), openTask: vi.fn(), setView: vi.fn() }));
 vi.mock('../ui/util', () => ({
   copyText: vi.fn(),
+  reveal: vi.fn(),
   cx: vi.fn(),
   plural: vi.fn(),
   useReturnFocus: vi.fn(),
