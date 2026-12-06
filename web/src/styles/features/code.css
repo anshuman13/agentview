@@ -299,7 +299,7 @@
   z-index: var(--z-raised);
 }
 .csv tbody tr:hover td:not(.csv-n) {
-  background: color-mix(in srgb, var(--fg) 4%, transparent);
+  background: var(--list-hover);
 }
 .csv-sort {
   color: var(--accent);
