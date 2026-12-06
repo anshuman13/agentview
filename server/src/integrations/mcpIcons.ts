@@ -39,6 +39,37 @@ export function iconDomain(name: string, url?: string): string | null {
 
 const pending = new Map<string, Promise<{ type: string; data: Uint8Array } | null>>();
 
+// Sites whose pages send a signed-out fetch to a sign-in page, with the logo taken from where the app itself links it.
+const SIGNED_IN: Record<string, string> = {
+  'calendar.google.com': 'https://calendar.google.com/googlecalendar/images/favicons_2020q4/calendar_31.ico',
+  'docs.google.com': 'https://ssl.gstatic.com/docs/documents/images/kix-favicon7.ico',
+  'sheets.google.com': 'https://ssl.gstatic.com/docs/spreadsheets/favicon3.ico',
+  'slides.google.com': 'https://ssl.gstatic.com/docs/presentations/images/favicon5.ico',
+};
+
+// The icon URLs to try for a site, best first, from its home page (null when it could not be read).
+// A page that ended on another site is a sign-in redirect, so its icons are not the service's.
+export function iconCandidates(domain: string, html: string | null, pageUrl: string): string[] {
+  const fixed = SIGNED_IN[domain];
+  if (fixed) return [fixed];
+  const out: string[] = [];
+  const host = URL.canParse(pageUrl) ? new URL(pageUrl).hostname : '';
+  if (html && (host === domain || host.endsWith(`.${domain}`))) {
+    // Icon links sit in the head, which can be hundreds of KB of inline styles before them.
+    const end = html.search(/<\/head>/i);
+    const head = html.slice(0, end < 0 ? 1_000_000 : end);
+    const links = [...head.matchAll(/<link\b[^>]*>/gi)].map((m) => m[0]);
+    const rank = (l: string) =>
+      /apple-touch-icon/i.test(l) ? 0 : /rel=["'][^"']*icon/i.test(l) ? (/\.svg/i.test(l) ? 2 : 1) : 9;
+    for (const l of links.filter((l) => rank(l) < 9).sort((a, b) => rank(a) - rank(b))) {
+      const href = l.match(/href=["']([^"']+)["']/i)?.[1];
+      if (href && !href.startsWith('data:')) out.push(new URL(href, pageUrl).href);
+    }
+  }
+  out.push(`https://${domain}/favicon.ico`);
+  return out;
+}
+
 async function fetchIcon(domain: string): Promise<{ type: string; data: Uint8Array } | null> {
   const get = (u: string) =>
     fetch(u, {
@@ -46,21 +77,18 @@ async function fetchIcon(domain: string): Promise<{ type: string; data: Uint8Arr
       redirect: 'follow',
       headers: { 'user-agent': 'Mozilla/5.0 AgentView' },
     });
-  const candidates: string[] = [];
-  try {
-    const page = await get(`https://${domain}/`);
-    const html = (await page.text()).slice(0, 200_000);
-    const links = [...html.matchAll(/<link\b[^>]*>/gi)].map((m) => m[0]);
-    const rank = (l: string) =>
-      /apple-touch-icon/i.test(l) ? 0 : /rel=["'][^"']*icon/i.test(l) ? (/\.svg/i.test(l) ? 2 : 1) : 9;
-    for (const l of links.filter((l) => rank(l) < 9).sort((a, b) => rank(a) - rank(b))) {
-      const href = l.match(/href=["']([^"']+)["']/i)?.[1];
-      if (href && !href.startsWith('data:')) candidates.push(new URL(href, page.url).href);
+  let html: string | null = null;
+  let pageUrl = `https://${domain}/`;
+  if (!SIGNED_IN[domain]) {
+    try {
+      const page = await get(pageUrl);
+      html = await page.text();
+      pageUrl = page.url;
+    } catch {
+      /* the site may block page fetches; try the favicon */
     }
-  } catch {
-    /* the site may block page fetches; try the favicon */
   }
-  candidates.push(`https://${domain}/favicon.ico`);
+  const candidates = iconCandidates(domain, html, pageUrl);
   for (const u of candidates) {
     try {
       const r = await get(u);
