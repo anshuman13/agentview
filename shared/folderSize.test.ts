@@ -4,12 +4,14 @@ import { join, relative } from 'node:path';
 
 const root = join(import.meta.dir, '..');
 const LIMIT = 25;
-const roots = ['server/src', 'web/src', 'assistant/src', 'shared'];
+const roots = ['server/src', 'web/src', 'assistant/src', 'shared', 'android/app/src/main/kotlin'];
+const android = 'android/app/src/main/kotlin/no/pradhan/agentview/nativeapp';
 // Folders over the limit today; each split removes its entry.
-const allowed = new Set<string>([]);
+const allowed = new Set<string>([`${android}/app`, `${android}/chat`, `${android}/codex`]);
 
+// Kotlin tests live under src/test, outside the Android root, so every .kt file there is source.
 const isSource = (name: string) =>
-  /\.tsx?$/.test(name) && !/\.(test|spec)\.tsx?$/.test(name) && !name.endsWith('.d.ts');
+  name.endsWith('.kt') || (/\.tsx?$/.test(name) && !/\.(test|spec)\.tsx?$/.test(name) && !name.endsWith('.d.ts'));
 
 function counts(dir: string, out: Map<string, number>) {
   const entries = readdirSync(dir, { withFileTypes: true });
