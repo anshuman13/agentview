@@ -507,24 +507,6 @@ fun waitingRows(live: List<LiveChat>, ws: Workspace, filter: String): List<LiveC
 
 data class Glance(val running: Int, val needs: Int, val unread: Int)
 
-data class FolderBadge(val count: Int, val label: String)
-
-// web folderBadge: a folder's one badge counts the chats to look at (need you or unread); running chats show on their
-// rows.
-fun folderBadge(g: Glance): FolderBadge? {
-    val count = g.needs + g.unread
-    if (count == 0) return null
-    val label = listOfNotNull(
-        g.needs.takeIf {
-            it > 0
-        }?.let {
-            "$it ${if (it == 1) "needs" else "need"} you"
-        },
-        g.unread.takeIf { it > 0 }?.let { "$it unread" }
-    ).joinToString(", ")
-    return FolderBadge(count, label)
-}
-
 fun groupGlance(g: RepoGroup, seen: Map<String, Long>, live: List<LiveChat> = emptyList()): Glance {
     var running = 0
     var needs = 0

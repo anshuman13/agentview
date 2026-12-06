@@ -263,8 +263,6 @@ import no.pradhan.agentview.nativeapp.ops.mcpType
 import no.pradhan.agentview.nativeapp.ops.mcpValidFilter
 import no.pradhan.agentview.nativeapp.ops.mcpWhere
 import no.pradhan.agentview.nativeapp.ops.setupPrompt
-import no.pradhan.agentview.nativeapp.sessions.FolderBadge
-import no.pradhan.agentview.nativeapp.sessions.Glance
 import no.pradhan.agentview.nativeapp.sessions.Workspace
 import no.pradhan.agentview.nativeapp.sessions.binLeft
 import no.pradhan.agentview.nativeapp.sessions.buildFact
@@ -272,7 +270,6 @@ import no.pradhan.agentview.nativeapp.sessions.chatBranch
 import no.pradhan.agentview.nativeapp.sessions.chatMatches
 import no.pradhan.agentview.nativeapp.sessions.chatPlace
 import no.pradhan.agentview.nativeapp.sessions.foldedState
-import no.pradhan.agentview.nativeapp.sessions.folderBadge
 import no.pradhan.agentview.nativeapp.sessions.groupIdle
 import no.pradhan.agentview.nativeapp.sessions.heldOrder
 import no.pradhan.agentview.nativeapp.sessions.items
@@ -2809,24 +2806,6 @@ class SharedCasesTest {
             c.prim("expected")?.contentOrNull,
             chatBranch(c.prim("saved")?.contentOrNull, c.prim("repo")?.contentOrNull)
         )
-    }
-
-    @Test fun folderBadgeCases() {
-        for (c in cases("folder-badge")) {
-            val e = c["expected"]?.takeIf { it !is JsonNull }?.jsonObject
-            val got = folderBadge(
-                Glance(
-                    c.getValue("running").jsonPrimitive.int,
-                    c.getValue("needs").jsonPrimitive.int,
-                    c.getValue("unread").jsonPrimitive.int
-                )
-            )
-            assertEquals(
-                c.str("name"),
-                e?.let { FolderBadge(it.getValue("count").jsonPrimitive.int, it.str("label")) },
-                got
-            )
-        }
     }
 
     @Test fun toggleConnectorCases() {

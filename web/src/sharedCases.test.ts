@@ -60,7 +60,7 @@ import {
 } from './chat/cards/pendingLogic';
 import { needsEarlier } from './chat/transcript/window';
 import { runsInTerminal } from './chat/transcript/md';
-import { binLeft, buildFolders, chatBranch, chatPlace, folderBadge, since } from './sessions/pickers/folders';
+import { binLeft, buildFolders, chatBranch, chatPlace, since } from './sessions/pickers/folders';
 import { findingFixPrompt, findingsFixPrompt } from '../../shared/build/reviewPrompt';
 import { linesQuote } from '../../shared/text/linesQuote';
 import { markOps, type Mark } from '../../shared/text/markup';
@@ -1415,10 +1415,6 @@ describe('cases shared with the Android app', () => {
     'chat-branch',
   )) {
     it(`chatBranch: ${c.name}`, () => expect(chatBranch(c.saved, c.repo) ?? null).toBe(c.expected));
-  }
-
-  for (const c of cases<{ name: string; needs: number; unread: number; expected: object | null }>('folder-badge')) {
-    it(`folderBadge: ${c.name}`, () => expect(folderBadge(c) as object | null).toEqual(c.expected));
   }
 
   for (const c of cases<{ name: string; tools: string; id: string; expected: string }>('toggle-connector')) {

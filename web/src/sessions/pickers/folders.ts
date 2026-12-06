@@ -677,16 +677,6 @@ export function groupGlance(g: RepoGroup, seen: Record<string, number>, live: Li
   return { ...n, last: g.last };
 }
 
-// A folder's one badge: the chats to look at (need you or unread); running chats show on their rows.
-export function folderBadge({ needs, unread }: { needs: number; unread: number }) {
-  const count = needs + unread;
-  if (!count) return null;
-  const label = [needs && `${needs} ${needs === 1 ? 'needs' : 'need'} you`, unread && `${unread} unread`]
-    .filter(Boolean)
-    .join(', ');
-  return { count, label };
-}
-
 // Each chat row by its root id and every member id, so an open chat on a sub-chat finds its row.
 export const rowsById = (chats: ChatSession[]) =>
   new Map(chats.flatMap((s) => (s.members ?? [s.sessionId]).map((id) => [id, s] as const)));
