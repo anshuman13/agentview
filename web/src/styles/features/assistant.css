@@ -1057,10 +1057,10 @@ button.as-check:hover {
   font-size: var(--icon-xl);
 }
 .as-fab:hover {
-  background: color-mix(in srgb, var(--accent-fill) 88%, #000000);
+  background: color-mix(in srgb, var(--accent-fill) 88%, var(--surf-bg));
 }
 .as-fab:active {
-  background: color-mix(in srgb, var(--accent-fill) 76%, #000000);
+  background: color-mix(in srgb, var(--accent-fill) 76%, var(--surf-bg));
 }
 .as-quick {
   padding-top: var(--space-16);
