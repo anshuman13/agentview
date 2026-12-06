@@ -43,7 +43,10 @@ example: colour-only
 - Violet is the meeting hue and the syntax keyword hue; no state or interaction role is violet.
 
 ## Surfaces
-- Editor and pages on `--surf-bg`; activity bar, sidebar, tab bar and agents rail on `--surf-sidebar`; terminal, tool
-  output and code blocks on `--surf-panel`; menus, popovers, dialogs, tooltips and toasts on `--surf-overlay`.
+- Three levels, so the panes read apart: editor, pages and the chat on `--surf-bg`; sidebar, editor tab strip, agents
+  rail, chat rail and hub drawer on `--surf-sidebar`; title bar, activity bar and status bar on `--surf-chrome`, the
+  darkest in both themes. Terminal, tool output and code blocks sit on `--surf-panel`; menus, popovers, dialogs,
+  tooltips and toasts on `--surf-overlay`.
+- A hover on chrome (a status bar item) is `--list-selected`, since `--list-hover` is too close to the chrome fill.
 - Rows use the three solid list colours: `--list-hover`, `--list-selected` and `--list-focus-selected`; menu items
   use `--overlay-hover`. Fields sit on `--field`. Every surface and list colour is solid hex, never an alpha layer. Contrast targets are in [Accessibility](accessibility.md).

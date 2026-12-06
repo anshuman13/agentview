@@ -42,7 +42,7 @@ const contrast = (a: string, b: string) => {
 };
 
 const TEXT = ['--fg', '--fg-muted', '--accent-text', '--link', '--err', '--ok', '--warn'];
-const SURFACES = ['--surf-bg', '--surf-sidebar', '--surf-panel', '--surf-overlay'];
+const SURFACES = ['--surf-bg', '--surf-sidebar', '--surf-chrome', '--surf-panel', '--surf-overlay'];
 const LISTS = ['--list-hover', '--list-selected', '--list-focus-selected', '--overlay-hover'];
 // --border-strong outlines fields, which are also told apart by their fill and label; it is below 3:1 today
 // (docs/design/accessibility.md) and must not get fainter.

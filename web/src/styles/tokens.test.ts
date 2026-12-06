@@ -51,7 +51,7 @@ const SCALES: Record<string, string> = {
   '--t-quick': '100ms',
   '--t-open': '150ms',
 };
-const SURFACES = ['--surf-bg', '--surf-sidebar', '--surf-panel', '--surf-overlay'];
+const SURFACES = ['--surf-bg', '--surf-sidebar', '--surf-chrome', '--surf-panel', '--surf-overlay'];
 const LISTS = ['--list-hover', '--list-selected', '--list-focus-selected', '--overlay-hover'];
 
 const luminance = (hex: string) => {
@@ -90,6 +90,33 @@ describe('design language tokens', () => {
 
   it('separates the light sidebar from the page', () => {
     expect(themes.light['--surf-bg']).toBe('#ffffff');
-    expect(themes.light['--surf-sidebar']).toBe('#f8f8f8');
+    expect(themes.light['--surf-sidebar']).toBe('#f3f3f3');
   });
+
+  // Three levels (6 Dec 2026): chrome, sidebar and page read as separate panes, and every row and control state stays
+  // visible on the surface it is drawn on. Ratios as WCAG contrast between the two fills.
+  for (const [name, theme] of Object.entries(themes)) {
+    const ratio = (a: string, b: string) => contrast(theme[a], theme[b]);
+    it(`keeps chrome, sidebar and page apart in ${name}`, () => {
+      expect(ratio('--surf-sidebar', '--surf-bg')).toBeGreaterThanOrEqual(1.1);
+      expect(ratio('--surf-chrome', '--surf-sidebar')).toBeGreaterThanOrEqual(1.08);
+      for (const other of ['--surf-sidebar', '--surf-bg'])
+        expect(luminance(theme['--surf-chrome'])).toBeLessThan(luminance(theme[other]));
+    });
+    it(`shows every state on its surface in ${name}`, () => {
+      const steps: [string, string][] = [
+        ['--list-hover', '--surf-sidebar'],
+        ['--list-selected', '--list-hover'],
+        ['--list-focus-selected', '--list-selected'],
+        ['--list-focus-selected', '--surf-sidebar'],
+        ['--list-selected', '--surf-sidebar'],
+        ['--field', '--surf-sidebar'],
+        ['--field', '--surf-bg'],
+        ['--border-strong', '--surf-sidebar'],
+        ['--list-selected', '--surf-chrome'],
+        ['--border-strong', '--surf-chrome'],
+      ];
+      for (const [a, b] of steps) expect(ratio(a, b), `${a} on ${b}`).toBeGreaterThanOrEqual(1.06);
+    });
+  }
 });

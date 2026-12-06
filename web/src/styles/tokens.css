@@ -156,7 +156,7 @@
   }
 }
 
-/* Dark: Claude desktop's neutral greys, sampled 26 Nov 2026; muted text, card border, warn, diff-add and syntax from Claude Code, 27 Nov. Page and main pane are surf-bg, sidebar surf-sidebar, menus surf-overlay. */
+/* Dark: Claude desktop's neutral greys, sampled 26 Nov 2026; muted text, card border, warn, diff-add and syntax from Claude Code, 27 Nov. Page and main pane are surf-bg, sidebar surf-sidebar, title, activity and status bars surf-chrome (the darkest), menus surf-overlay. */
 :root,
 :root[data-theme='dark'] {
   color-scheme: dark;
@@ -224,7 +224,8 @@
   --syn-definition: #70b8ff;
   --syn-invalid: var(--hue-red);
   --surf-bg: #191919;
-  --surf-sidebar: #202020;
+  --surf-sidebar: #222222;
+  --surf-chrome: #141414;
   --surf-panel: #202020;
   --surf-overlay: #262626;
   --list-hover: #2a2a2a;
@@ -237,10 +238,10 @@
   --scroll-thumb-hover: #646464b3;
 }
 
-/* Light: Claude desktop's neutral greys, sampled 26 Nov 2026; sidebar, border, list, muted text and focus from VS Code Light Modern, 6 Dec; card border, diff-add and syntax from Claude Code, 27 Nov. Status and kind hues are darkened where they also colour text. */
+/* Light: Claude desktop's neutral greys, sampled 26 Nov 2026; sidebar, border, list, muted text and focus from VS Code Light Modern, 6 Dec; card border, diff-add and syntax from Claude Code, 27 Nov. Status and kind hues are darkened where they also colour text. Surfaces and list colours set 6 Dec 2026 for three levels: chrome darkest, then sidebar, then page. */
 :root[data-theme='light'] {
   color-scheme: light;
-  --field: #f3f3f3;
+  --field: #ebebeb;
   --scrim: rgba(0, 0, 0, 0.5);
   --fg-muted-selected: #575757;
   --state-hover: 6%;
@@ -307,12 +308,13 @@
   --syn-definition: #0051c2;
   --syn-invalid: var(--hue-red);
   --surf-bg: #ffffff;
-  --surf-sidebar: #f8f8f8;
+  --surf-sidebar: #f3f3f3;
+  --surf-chrome: #e8e8e8;
   --surf-panel: #f8f8f8;
   --surf-overlay: #ffffff;
-  --list-hover: #f2f2f2;
-  --list-selected: #e8e8e8;
-  --list-focus-selected: #d9e6fa;
+  --list-hover: #ebebeb;
+  --list-selected: #e0e0e0;
+  --list-focus-selected: #dde8f9;
   --overlay-hover: #f0f0f0;
   --selection: #add6ff;
   --selection-inactive: #add6ff80;

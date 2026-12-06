@@ -3,8 +3,9 @@
 ## The workbench
 - A 48px activity bar, the sidebar (`--sidebar-w`, resizable on a 4px sash), the editor area and a 22px status bar.
   In the desktop window a 35px title bar holds the traffic lights and is the drag region.
-- Pane headers are 35px (`--h-header`) with an uppercase 11px title; the activity bar, sidebar, tab bar and agents
-  rail sit on `--surf-sidebar`, the editor and pages on `--surf-bg`, the terminal and tool output on `--surf-panel`.
+- Pane headers are 35px (`--h-header`) with an uppercase 11px title; the title bar, activity bar and status bar sit
+  on `--surf-chrome`, the sidebar, tab bar and agents rail on `--surf-sidebar`, the editor, pages and chat on
+  `--surf-bg`, the terminal and tool output on `--surf-panel`.
 - There is no phone layout; the window is at least 800px wide.
 
 ## Min sizes and overflow

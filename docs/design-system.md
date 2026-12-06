@@ -105,18 +105,22 @@ Rows have no radius.
 
 | Token | Dark | Light | Use |
 | --- | --- | --- | --- |
-| `--surf-bg` | #191919 | #ffffff | editor, main pane, pages |
-| `--surf-sidebar` | #202020 | #f8f8f8 | activity bar, sidebar, agents rail, tab bar |
+| `--surf-bg` | #191919 | #ffffff | editor, main pane, pages, chat |
+| `--surf-sidebar` | #222222 | #f3f3f3 | sidebar, editor tab strip, agents rail, chat rail, hub drawer |
+| `--surf-chrome` | #141414 | #e8e8e8 | title bar, activity bar, status bar (the darkest of the three) |
 | `--surf-panel` | #202020 | #f8f8f8 | terminal, tool output, code blocks |
 | `--surf-overlay` | #262626 | #ffffff | menus, popovers, dialogs, tooltips, toasts |
-| `--list-hover` | #2a2a2a | #f2f2f2 | hovered row, SegmentedControl track |
-| `--list-selected` | #343434 | #e8e8e8 | selected row while its list is not focused, secondary Button |
-| `--list-focus-selected` | #112d50 | #d9e6fa | selected row in the focused list, a chip that is on |
+| `--list-hover` | #2a2a2a | #ebebeb | hovered row, SegmentedControl track |
+| `--list-selected` | #343434 | #e0e0e0 | selected row while its list is not focused, secondary Button, status bar item hover |
+| `--list-focus-selected` | #112d50 | #dde8f9 | selected row in the focused list, a chip that is on |
 | `--overlay-hover` | #333333 | #f0f0f0 | hovered or keyboard-focused menu item |
 
 `--selection` and `--selection-inactive` (VS Code's) colour selected text; the inactive one applies while the window is
 blurred. `styles/tokens.test.ts` keeps surfaces and list colours solid 6-digit hex and checks `--fg` and `--fg-muted`
-reach 4.5:1 on each.
+reach 4.5:1 on each. Three levels (6 Dec 2026): the sidebar is at least 1.10:1 from the page, chrome at least 1.08:1
+from the sidebar and darkest in both themes, and each row and control state (hover, selected, focused selected, a
+field, a secondary Button, a count badge) at least 1.06:1 from its surface and from the state before it; the same test
+checks these ratios.
 
 ### Elevation
 
@@ -159,7 +163,7 @@ time the status dots, skeletons and the indeterminate Progress. How motion is us
 | `--fg-muted` | #9c9c9c | #616161 | secondary text |
 | `--border` | #393a3a | #e5e5e5 | hairlines, overlay and field borders |
 | `--border-strong` | #4a4a4a | #cfcfcf | focused raw inputs, chip outlines |
-| `--field` | #2a2a2a | #f3f3f3 | field fill |
+| `--field` | #2a2a2a | #ebebeb | field fill |
 | `--scrim` | rgba(0,0,0,.6) | rgba(0,0,0,.5) | behind dialogs |
 | `--ok` / `--warn` / `--err` | #3fb950 / #e49c06 / #f87f7f | #0a7218 / #855703 / #a42629 | status |
 | `--accent-soft` / `--warn-soft` / `--err-soft` | 14% of the role | 14% of the role | Banner and Badge washes |
