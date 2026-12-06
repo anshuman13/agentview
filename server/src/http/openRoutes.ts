@@ -500,7 +500,7 @@ export function systemRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
       void selfUpdate(() => d.restart(false, false));
       return { ok: true };
     }),
-    'GET /api/update': entry(async () => ({ app: await desktopApp.state() })),
+    'GET /api/update': entry(async () => ({ app: await desktopApp.state(), built: desktopApp.built() })),
     'GET /api/restart': entry(() => d.host.req({ op: 'restart_status' })),
     'DELETE /api/restart': entry(() => d.host.req({ op: 'restart_cancel' })),
     'ANY /api/app.apk': entry(

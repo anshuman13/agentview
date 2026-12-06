@@ -117,9 +117,9 @@ export function appUpdater(over: Partial<AppDeps> = {}) {
   // survives restarts.
   async function notifyReady() {
     if ((await state()) !== 'ready') return;
-    const built = existsSync(d.stamp) ? readFileSync(d.stamp, 'utf8').trim() : 'none';
-    if (existsSync(d.notified) && readFileSync(d.notified, 'utf8').trim() === built) return;
-    writeFileSync(d.notified, built);
+    const was = built() || 'none';
+    if (existsSync(d.notified) && readFileSync(d.notified, 'utf8').trim() === was) return;
+    writeFileSync(d.notified, was);
     await d.notify('Desktop app update ready');
   }
 
@@ -168,7 +168,10 @@ export function appUpdater(over: Partial<AppDeps> = {}) {
     return 'building';
   }
 
-  return { state, notifyReady, build, request };
+  // The commit the installed app was built from, so a window still running an older build can ask to be reopened.
+  const built = () => (existsSync(d.stamp) ? readFileSync(d.stamp, 'utf8').trim() : '');
+
+  return { state, notifyReady, build, request, built };
 }
 
 export const desktopApp = appUpdater();

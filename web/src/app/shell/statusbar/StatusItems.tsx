@@ -144,7 +144,7 @@ export function AppUpdateItem() {
   if (!item) return null;
   const label = (
     <>
-      <Icon name={item.icon} small spin={!item.click} /> {item.text}
+      <Icon name={item.icon} small spin={item.icon === 'loading'} /> {item.text}
     </>
   );
   if (!item.click) return <span className="item">{label}</span>;
