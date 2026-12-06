@@ -38,7 +38,6 @@ import no.pradhan.agentview.nativeapp.codex.tasks.dueToday
 import no.pradhan.agentview.nativeapp.codex.tasks.matchesProfile
 import no.pradhan.agentview.nativeapp.codex.tasks.ranked
 import no.pradhan.agentview.nativeapp.codex.tasks.split
-import no.pradhan.agentview.nativeapp.codex.tasks.unassignedRowGroups
 import no.pradhan.agentview.nativeapp.codex.uniqueEvents
 import no.pradhan.agentview.nativeapp.codex.whenText
 import no.pradhan.agentview.nativeapp.codex.wiki.proposals
@@ -257,7 +256,6 @@ fun overviewToday(
     s: Split,
     meetings: List<Row>,
     now: Long,
-    allMeetings: List<Row> = emptyList(),
     brief: Boolean = false
 ): Today {
     val due = dueToday(s, now).filter { it.status == "open" }
@@ -273,10 +271,7 @@ fun overviewToday(
         todo.map(plain),
         UpNextPick(null, null, null),
         now,
-        unassignedRowGroups(s.unassigned, allMeetings, now).filter {
-            !it.first.old
-        }.sumOf { it.first.keys.size },
-        brief
+        brief = brief
     )
     return Today(
         todo,

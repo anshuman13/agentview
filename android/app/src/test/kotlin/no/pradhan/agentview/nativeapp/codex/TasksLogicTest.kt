@@ -14,19 +14,8 @@ import java.time.ZoneId
 class TasksLogicTest {
     @Before fun zone() { codexZone = ZoneId.of("UTC") }
 
-    private val day = 86_400_000L
     private fun meeting(id: String, title: String, profile: String = WORK, deleted: Boolean = false) =
         item(id, "open", null, profile, "title" to title).copy(table = "meetings", deleted = deleted)
-
-    @Test fun reviewSplitDropsQueuedRepliesAndSplitsAtADay() {
-        val fresh = item("a", "suggested")
-        val old = item("b", "suggested").copy(updatedAt = NOW - 2 * day)
-        val reply = item("c", "suggested", null, WORK, "source" to "slack")
-        val r = reviewSplit(listOf(fresh, old, reply), NOW)
-        assertEquals(listOf("a", "b"), r.all.map { it.id })
-        assertEquals(listOf("a"), r.fresh.map { it.id })
-        assertEquals(listOf("b"), r.older.map { it.id })
-    }
 
     @Test fun pickingTogglesKeysAndKeepsListOrder() {
         assertEquals(setOf("w:a"), togglePick(null, "w:a"))

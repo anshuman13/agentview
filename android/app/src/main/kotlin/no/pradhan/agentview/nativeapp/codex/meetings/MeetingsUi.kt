@@ -37,8 +37,6 @@ import no.pradhan.agentview.nativeapp.codex.overview.OVERDUE
 import no.pradhan.agentview.nativeapp.codex.profileLabel
 import no.pradhan.agentview.nativeapp.codex.shownTitle
 import no.pradhan.agentview.nativeapp.codex.snoozeChoices
-import no.pradhan.agentview.nativeapp.codex.tasks.DROPPED_META
-import no.pradhan.agentview.nativeapp.codex.tasks.isDropped
 import no.pradhan.agentview.nativeapp.codex.tasks.matchesProfile
 import no.pradhan.agentview.nativeapp.codex.whenText
 import no.pradhan.agentview.nativeapp.net.attempt

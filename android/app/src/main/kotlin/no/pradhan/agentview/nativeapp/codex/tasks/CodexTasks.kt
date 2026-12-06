@@ -26,8 +26,6 @@ class Split(
     val review: List<Row>,
     val notes: List<Row>,
     val doneToday: List<Row>,
-    val unassigned: List<Row> = emptyList(),
-    val dropped: List<Row> = emptyList(),
 ) {
     val asks get() = review
 }
@@ -65,20 +63,15 @@ fun split(items: List<Row>, profile: String?, now: Long): Split {
     val review = ArrayList<Row>()
     val notes = ArrayList<Row>()
     val done = ArrayList<Row>()
-    val unassigned = ArrayList<Row>()
-    val dismissed = ArrayList<Row>()
     for (r in items) {
         if (r.deleted || !matchesProfile(profile, r)) continue
         when (r.status) {
             "open" -> if (r.source != "calendar") open.add(r)
             "suggested" -> review.add(r)
             "note" -> notes.add(r)
-            "unassigned" -> unassigned.add(r)
             "done" -> if (r.statusTime >= today) done.add(r)
-            "dismissed" -> {
-                dismissed.add(r)
+            "dismissed" ->
                 if (isAutoDone(r.str("tags")) && !wasUnassigned(r.str("tags")) && r.statusTime >= today) done.add(r)
-            }
         }
     }
     open.sortWith(compareBy<Row> { it.at ?: 0L }.thenBy { it.updatedAt })
@@ -89,17 +82,6 @@ fun split(items: List<Row>, profile: String?, now: Long): Split {
         review = review.sortedByDescending { it.statusTime },
         notes = notes.sortedByDescending { it.updatedAt },
         doneToday = done.sortedByDescending { it.statusTime },
-        unassigned = unassigned,
-        dropped = dismissed.associateBy {
-            it.key
-        }.let { byKey ->
-            recentDrops(
-                dismissed.map {
-                    DroppedRow(it.key, it.status, it.str("tags"), it.statusTime)
-                },
-                now
-            ).mapNotNull { byKey[it] }
-        },
     )
 }
 
@@ -230,15 +212,18 @@ fun stripWeekday(c: WeekCell, i: Int) = if (i == 0) "Today" else weekday(c.day)
 
 fun stripHint(n: Int) = "Tap a day to move $n"
 
-// Today holds what is due before midnight, later tasks follow by day, then Later, then No date for undated tasks.
+// Today holds what is due before midnight, then one group per source for undated tasks the hub added from a thread
+// (newest first), later tasks by day, then Later, then No date for the other undated tasks (web dayGroups).
 fun taskDays(s: Split, now: Long): List<Day> {
     val groups = linkedMapOf<String, Pair<Pair<String, Long?>, ArrayList<Row>>>()
     groups["today"] = ("Today" to dayStart(now)) to ArrayList()
     val nodate = ArrayList<Row>()
+    val sources = linkedMapOf<String, ArrayList<Row>>()
     for (r in s.today + s.later) {
         val g = taskDay(r.at, now)
+        val source = r.groupName?.trim()?.ifEmpty { null }
         if (g == "nodate") {
-            nodate.add(r)
+            if (source != null) sources.getOrPut(source) { ArrayList() }.add(r) else nodate.add(r)
             continue
         }
         val key = if (g == "today" || g == "overdue") "today" else g
@@ -251,7 +236,10 @@ fun taskDays(s: Split, now: Long): List<Day> {
         val rows = if (g.first.second == null) ranked(g.second) else ranked(g.second).sortedBy(::partOf)
         Day(key, g.first.first, g.first.second, rows)
     }.sortedBy { it.day ?: Long.MAX_VALUE }
-    return days + Day("nodate", "No date", null, ranked(nodate))
+    val bySource = groupOrder(sources.keys.toList()).map { name ->
+        Day("src:$name", name, null, sources.getValue(name).sortedByDescending { it.statusTime })
+    }
+    return days.take(1) + bySource + days.drop(1) + Day("nodate", "No date", null, ranked(nodate))
 }
 
 fun tagList(tags: String?) = (tags ?: "").split(Regex("\\s+")).filter { it.isNotEmpty() }

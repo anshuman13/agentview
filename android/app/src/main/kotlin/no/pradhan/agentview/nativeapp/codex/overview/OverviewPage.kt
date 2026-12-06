@@ -165,7 +165,7 @@ private fun rememberOverviewData(st: CodexState, profile: String?, now: Long, br
     val s = remember(st.items, profile, now / MINUTE_MS) { split(st.items, profile, now) }
     val mt = remember(st.meetings, profile, now / MINUTE_MS) { meetingsOf(st.meetings, profile, now) }
     val today = remember(s, mt, st.meetings, brief) {
-        overviewToday(s, listOfNotNull(mt.next).filter { it !in mt.today } + mt.today, now, st.meetings, brief)
+        overviewToday(s, listOfNotNull(mt.next).filter { it !in mt.today } + mt.today, now, brief)
     }
     val risk = remember(s, st.meetings, profile) { riskNotes(s, st.meetings, profile, now) }
     return OverviewData(s, mt, today, risk)

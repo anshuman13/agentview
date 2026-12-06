@@ -8,8 +8,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalUriHandler
 import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.RowPick
@@ -19,8 +22,6 @@ import no.pradhan.agentview.nativeapp.codex.TaskChips
 import no.pradhan.agentview.nativeapp.codex.TaskRowView
 import no.pradhan.agentview.nativeapp.codex.blankQueries
 import no.pradhan.agentview.nativeapp.codex.clearQueries
-import no.pradhan.agentview.nativeapp.codex.dayHeading
-import no.pradhan.agentview.nativeapp.codex.meetingTitle
 import no.pradhan.agentview.nativeapp.codex.meetings.actionGroups
 import no.pradhan.agentview.nativeapp.codex.meetings.actionMeta
 import no.pradhan.agentview.nativeapp.codex.meetings.safeHref
@@ -45,10 +46,7 @@ import no.pradhan.agentview.nativeapp.ui.SearchField
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.av
-import no.pradhan.agentview.nativeapp.ui.plural
 import no.pradhan.agentview.nativeapp.ui.rememberCopyText
-
-private const val OPEN_DEGREES = 90f
 
 // The sections of TasksPage (CodexPages.kt), each a run of LazyColumn items.
 
@@ -168,12 +166,6 @@ internal fun LazyListScope.overdueSection(
     }
 }
 
-internal fun LazyListScope.olderReviewSection(rows: List<Row>, open: Boolean, onToggle: () -> Unit, meetings: List<Row>, now: Long, actions: TaskActions, showProfile: Boolean, onOpen: (Row) -> Unit, onMeeting: (Row) -> Unit) {
-    if (rows.isEmpty()) return
-    item { SectionHeader("Older to review", rows.size.toString(), open = open, onToggle = onToggle) }
-    if (open) reviewSection(null, rows, meetings, now, actions, showProfile, onOpen, onMeeting)
-}
-
 internal fun LazyListScope.doneSection(
     rows: List<Row>,
     open: Boolean,
@@ -221,171 +213,30 @@ internal fun LazyListScope.daySection(
     done: String? = null
 ) {
     item(key = "tasks-${d.key}") {
-        SectionHeader(d.label, d.rows.size.toString(), action = done?.let { t -> { Badge(t, BadgeTone.Quiet) } })
-    }
-    item {
-        Group {
-            d.rows.forEachIndexed { i, r ->
-                if (i > 0) Hairline()
-                TaskRowView(r, now, actions, inDay = d.day != null, pick = pick(r), onOpen = { onOpen(r) })
-            }
-        }
-    }
-}
-
-// Meeting actions nobody took, one card per meeting (newest first) with Take it, Not mine and Not mine for all.
-// Groups from meetings over a week old sit in a closed "Older than a week" fold, then rows the hub dropped this week in
-// a "Dropped after 14 days" fold.
-internal fun LazyListScope.unassignedSection(
-    rows: List<Row>,
-    dropped: List<Row>,
-    meetings: List<Row>,
-    now: Long,
-    actions: TaskActions,
-    onMeeting: (Row) -> Unit,
-    oldOpen: Boolean,
-    onOldToggle: () -> Unit,
-    droppedOpen: Boolean,
-    onDroppedToggle: () -> Unit
-) {
-    val groups = unassignedRowGroups(rows, meetings, now)
-    val (old, recent) = groups.partition { it.first.old }
-    recent.forEach { unassignedGroup(it.first, it.second, meetings, now, actions, onMeeting) }
-    if (old.isNotEmpty()) unassignedOld(old, meetings, now, actions, onMeeting, oldOpen, onOldToggle)
-    if (dropped.isEmpty()) return
-    item(key = "unassigned-dropped") {
-        Group {
-            ListRow(
-                "Dropped after 14 days",
-                "${dropped.size} this week",
-                leading = {
-                    AvIcon(
-                        "chevron-right",
-                        null,
-                        Tokens.icon,
-                        Modifier.rotate(if (droppedOpen) OPEN_DEGREES else 0f),
-                        tint = av.fgMuted
-                    )
-                },
-                onClick = onDroppedToggle,
-                trailing = {
-                    Badge(dropped.size.toString(), BadgeTone.Quiet)
-                    Button(
-                        "Restore all",
-                        { actions.restoreAll(dropped) },
-                        variant = ButtonVariant.Plain,
-                        size = ButtonSize.Sm
-                    )
-                }
+        var all by rememberSaveable(d.key) { mutableStateOf(false) }
+        // A source group shows its newest rows, then "N more"; a header counts only a cut group (web DayGroup).
+        val cut = d.key.startsWith("src:") && !all && d.rows.size > SOURCE_MORE
+        val rows = if (cut) d.rows.take(SOURCE_MORE) else d.rows
+        Column {
+            SectionHeader(
+                d.label,
+                d.rows.size.toString().takeIf { cut },
+                action = done?.let { t -> { Badge(t, BadgeTone.Quiet) } }
             )
-        }
-    }
-    if (droppedOpen) {
-        item(key = "unassigned-dropped-rows") {
             Group {
-                dropped.forEachIndexed { i, r ->
+                rows.forEachIndexed { i, r ->
                     if (i > 0) Hairline()
-                    val m = taskMeeting(r, meetings)
-                    ListRow(
-                        shownTitle(
-                            r
-                        ),
-                        droppedMeta(m?.let { meetingTitle(it) }, m?.startsAt, r.statusTime, now),
-                        trailing = {
-                            Button(
-                                "Restore",
-                                { actions.restore(r) },
-                                variant = ButtonVariant.Plain,
-                                size = ButtonSize.Sm
-                            )
-                        }
-                    )
+                    TaskRowView(r, now, actions, inDay = d.day != null, pick = pick(r), onOpen = { onOpen(r) })
                 }
             }
-        }
-    }
-}
-
-private fun LazyListScope.unassignedOld(
-    old: List<Pair<UnassignedGroup, List<Row>>>,
-    meetings: List<Row>,
-    now: Long,
-    actions: TaskActions,
-    onMeeting: (Row) -> Unit,
-    oldOpen: Boolean,
-    onOldToggle: () -> Unit
-) {
-    val oldRows = old.flatMap { it.second }
-    item(key = "unassigned-old") {
-        Group {
-            ListRow(
-                "Older than a week",
-                "${plural(oldRows.size, "action")} from ${plural(old.size, "meeting")}",
-                leading = {
-                    AvIcon(
-                        "chevron-right",
-                        null,
-                        Tokens.icon,
-                        Modifier.rotate(if (oldOpen) OPEN_DEGREES else 0f),
-                        tint = av.fgMuted
-                    )
-                },
-                onClick = onOldToggle,
-                trailing = {
-                    Badge(oldRows.size.toString(), BadgeTone.Quiet)
-                    Button(
-                        "Not mine for all",
-                        { actions.notMineAll(oldRows) },
-                        variant = ButtonVariant.Plain,
-                        size = ButtonSize.Sm
-                    )
-                }
-            )
-        }
-    }
-    if (oldOpen) old.forEach { unassignedGroup(it.first, it.second, meetings, now, actions, onMeeting) }
-}
-
-private fun LazyListScope.unassignedGroup(
-    g: UnassignedGroup,
-    rs: List<Row>,
-    meetings: List<Row>,
-    now: Long,
-    actions: TaskActions,
-    onMeeting: (Row) -> Unit
-) {
-    item(key = "unassigned-${g.meeting ?: "none"}") {
-        val m = g.meeting?.let { k -> meetings.firstOrNull { it.key == k } }
-        Group {
-            ListRow(
-                m?.let {
-                    meetingTitle(it)
-                } ?: "No meeting",
-                g.at?.let {
-                    dayHeading(it, now)
-                },
-                leading = { AvIcon("calendar", null, Tokens.icon, tint = av.cMeeting) },
-                onClick = m?.let { { onMeeting(it) } },
-                trailing = {
-                    Button(
-                        "Not mine for all",
-                        { actions.notMineAll(rs) },
-                        variant = ButtonVariant.Plain,
-                        size = ButtonSize.Sm
-                    )
-                }
-            )
-            rs.forEach { r ->
-                Hairline()
-                ListRow(shownTitle(r), r.at?.let { dayHeading(it, now) }, trailing = {
-                    Button("Take it", { actions.accept(r) }, variant = ButtonVariant.Tinted, size = ButtonSize.Sm)
-                    Button(
-                        "Not mine",
-                        { actions.dismiss(r, "Moved to Not mine") },
-                        variant = ButtonVariant.Plain,
-                        size = ButtonSize.Sm
-                    )
-                })
+            if (cut) {
+                Button(
+                    "${d.rows.size - SOURCE_MORE} more",
+                    { all = true },
+                    Modifier.padding(start = Tokens.listPad),
+                    variant = ButtonVariant.Plain,
+                    size = ButtonSize.Sm
+                )
             }
         }
     }
