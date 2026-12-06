@@ -39,25 +39,6 @@
   font-weight: 600;
 }
 
-.tasks-head {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: var(--space-8);
-  padding: var(--space-16) var(--space-16) var(--space-8);
-}
-.tasks-head > .sh {
-  --pane-inset: 0;
-  flex: 1;
-  min-width: 0;
-}
-.tasks-head [role='heading'] {
-  font-family: var(--font-ui);
-  font-size: var(--text-title);
-  font-weight: 600;
-  letter-spacing: 0;
-  color: var(--fg);
-}
 /* Home lines up with Tasks: same side padding and width. */
 .assistant.home {
   --tk-pad: calc(var(--space-16) * 2);
@@ -843,12 +824,6 @@ button.as-check:hover {
   max-width: calc(calc(var(--page-w) - var(--h-nav)) + 2 * var(--tk-pad));
   container: tasks / inline-size;
 }
-.tasks .tasks-head {
-  padding: var(--space-16) var(--tk-pad) var(--space-12);
-}
-.tasks .tasks-head [role='heading'] {
-  font-size: var(--text-title);
-}
 .as-error.muted {
   color: var(--fg-muted);
   background: var(--surf-overlay);
@@ -1062,13 +1037,6 @@ button.as-check:hover {
 }
 .tasks .as-drop-line {
   margin-left: var(--tk-indent);
-}
-.as-page .wk-head h1 {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: var(--text-body);
 }
 .as-page .wk-scroll {
   display: flex;
@@ -1377,6 +1345,9 @@ textarea.as-draft-text {
   font: inherit;
   font-size: var(--text-body);
   cursor: pointer;
+}
+.ph > .as-crumb {
+  align-self: auto;
 }
 .as-tag-input {
   width: calc(3 * calc(var(--space-24) + var(--space-16)));

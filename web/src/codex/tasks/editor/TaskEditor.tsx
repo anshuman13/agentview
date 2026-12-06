@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject }
 import { useTaskDraft } from './draft';
 import { useAssistant } from '../../data';
 import type { ItemRow } from '../../data/sync';
-import { Button, IconButton, ListRow, SectionHeader, TextField } from '../../../ui';
+import { Button, IconButton, ListRow, SectionHeader, TextField, PageHeader } from '../../../ui';
 import { fitHeight, keepEndInView, reveal } from '../../../ui/util';
 import { useActions } from '../../useActions';
 import { estimateMin, minutesText, suggestEstimate } from '../../data/tasks/plan';
@@ -65,9 +65,9 @@ export function TaskEditor({ row, onClose, onAsk }: Props) {
 
   return (
     <div className="wk narrow as-page">
-      <header className="wk-head">
+      <PageHeader>
         <IconButton icon="arrow-left" label="Back" onClick={onClose} />
-      </header>
+      </PageHeader>
       <div className="wk-scroll" ref={scroller}>
         <div className={`as-edit ${row.profile}`} data-no-swipe>
           <SectionHeader

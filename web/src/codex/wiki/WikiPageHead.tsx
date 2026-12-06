@@ -46,8 +46,8 @@ export function WikiPageHead({
   return (
     <>
       {renaming === null ? (
-        <span role="heading" aria-level={1} className="wk-page-title">
-          {pageTitle(page)}
+        <span role="heading" aria-level={1} className="ph-title">
+          <span className="ph-rest">{pageTitle(page)}</span>
         </span>
       ) : (
         <TextField
@@ -68,7 +68,7 @@ export function WikiPageHead({
           }}
         />
       )}
-      <span className="wk-page-acts">
+      <span className="ph-end">
         <IconButton icon="add" label={isMemory ? 'Remember' : 'Propose claim'} onClick={onPropose} />
         <MoreMenu className="wk-stale-more" button={moreBtn} open={menu} setOpen={setMenu}>
           {!isMemory && (

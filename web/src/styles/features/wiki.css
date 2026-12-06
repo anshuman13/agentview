@@ -16,40 +16,6 @@
   outline: var(--space-2) solid var(--accent);
   outline-offset: 1px;
 }
-.wk-head {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: var(--space-8);
-  width: 100%;
-  max-width: calc(var(--wk-max) + 2 * var(--wk-pad));
-  margin: 0 auto;
-  padding: var(--space-16) var(--wk-pad) var(--space-12);
-}
-.wk-head h1 {
-  margin: 0;
-  font-size: var(--text-title);
-  font-weight: 650;
-  letter-spacing: -0.02em;
-}
-.wk-page-title {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-family: var(--font-ui);
-  font-size: var(--text-title);
-  font-weight: 600;
-  line-height: var(--h-control);
-  color: var(--fg);
-}
-.wk-page-acts {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-}
 .wk-scroll {
   flex: 1;
   min-height: 0;

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Job } from '../data/wiki/wiki';
-import { Button, IconButton, ListRow, SectionHeader, Switch, TextField, useReturnFocus } from '../../ui';
+import { Button, IconButton, ListRow, SectionHeader, Switch, TextField, useReturnFocus, PageHeader } from '../../ui';
 import { useOnUnmount } from '../../ui/util';
 import { setView, useEscapeBack } from '../view';
 import { useMinute } from '../tasks/split';
@@ -55,12 +55,12 @@ export function JobPage({ j }: { j: Job }) {
   const picked = pickedAccount(j);
   return (
     <div className="wk narrow">
-      <header className="wk-head">
+      <PageHeader>
         <IconButton icon="arrow-left" label="Back" onClick={back} />
         <Button variant="ghost" small onClick={back}>
           Jobs
         </Button>
-      </header>
+      </PageHeader>
       <div className="wk-scroll">
         <article className="mt-page">
           <TextField

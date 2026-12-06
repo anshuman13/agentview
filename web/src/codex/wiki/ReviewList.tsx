@@ -22,6 +22,7 @@ import {
   MenuItem,
   sectionCount,
   SectionHeader,
+  PageHeader,
 } from '../../ui';
 import { setView, useEscapeBack } from '../view';
 import { ClaimTextForm } from './Claim';
@@ -153,18 +154,17 @@ export function ReviewList() {
   };
   return (
     <div className="wk">
-      <header className="wk-head wk-page-head">
-        <IconButton icon="arrow-left" label="Back to the wiki" onClick={back} />
-        <span role="heading" aria-level={1} className="wk-page-title">
-          Review claims
-        </span>
-        <span className="spacer" />
-        {open.length > 0 && (
-          <span className="wk-review-n" aria-live="polite">
-            {open.length}
-          </span>
-        )}
-      </header>
+      <PageHeader
+        lead={<IconButton icon="arrow-left" label="Back to the wiki" onClick={back} />}
+        title="Review claims"
+        actions={
+          open.length > 0 && (
+            <span className="wk-review-n" aria-live="polite">
+              {open.length}
+            </span>
+          )
+        }
+      />
       <div className="wk-scroll">
         {!open.length ? (
           <EmptyState

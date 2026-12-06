@@ -17,7 +17,7 @@ import {
   seriesTitleOf,
 } from '../data/meetings/meetings';
 import { useMinute } from '../tasks/split';
-import { Button, IconButton, SectionHeader, toast } from '../../ui';
+import { Button, IconButton, SectionHeader, toast, PageHeader } from '../../ui';
 import { safeHref } from '../../ui/util';
 import { clearTranscriptQuery, notesFocusFor, setView, transcriptQueryFor, useEscapeBack } from '../view';
 import { Prep } from './Prep';
@@ -76,12 +76,12 @@ export function MeetingPage({ m }: { m: Meeting }) {
   );
   return (
     <div className="wk narrow">
-      <header className="wk-head">
+      <PageHeader>
         <IconButton icon="arrow-left" label="Back" onClick={back} />
         <Button variant="ghost" small onClick={back}>
           {event ? 'Event' : 'Meetings'}
         </Button>
-      </header>
+      </PageHeader>
       <div className="wk-scroll">
         <article className="mt-page">
           <div className="mt-title">

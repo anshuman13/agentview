@@ -3,7 +3,7 @@ import { useAssistantTable, useCodex } from '../data';
 import { ask, wikiAskText } from '../data/ask/ask';
 import { olderClaims, pageClaims, staleClaims, proposals, ungivenPreferences } from '../data/wiki/wiki';
 import { mentionsOf, type Mentions } from '../data/meetings/mentions';
-import { Confirm, type ConfirmRequest, Dialog, Button, IconButton, EmptyState } from '../../ui';
+import { Confirm, type ConfirmRequest, Dialog, Button, IconButton, EmptyState, PageHeader } from '../../ui';
 import { ShowMore, capGroups, useWindow } from '../../ui/hooks/useWindow';
 import { useEscapeBack, useView, wikiBack } from '../view';
 import { AskBar } from './AskBar';
@@ -72,7 +72,7 @@ export function WikiPage({ id }: { id: string }) {
   };
   return (
     <div className="wk">
-      <header className="wk-head wk-page-head">
+      <PageHeader>
         <IconButton icon="arrow-left" label="Back" onClick={back} />
         {page && (
           <WikiPageHead
@@ -92,7 +92,7 @@ export function WikiPage({ id }: { id: string }) {
             onArchive={edits.archive}
           />
         )}
-      </header>
+      </PageHeader>
       <div className="wk-scroll">
         {!page ? (
           <EmptyState

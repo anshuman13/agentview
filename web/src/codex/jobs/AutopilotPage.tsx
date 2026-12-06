@@ -14,6 +14,7 @@ import {
   Switch,
   TextField,
   useReturnFocus,
+  PageHeader,
 } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import { openTask, setView, useEscapeBack } from '../view';
@@ -212,12 +213,11 @@ export function AutopilotPage() {
   );
   return (
     <div className="wk narrow">
-      <header className="wk-head">
-        <IconButton icon="arrow-left" label="Back" onClick={back} />
-        <h1>Reply for me in Slack</h1>
-        <span className="spacer" />
-        <IconButton icon="info" label="How it works" onClick={() => setSheet('info')} />
-      </header>
+      <PageHeader
+        lead={<IconButton icon="arrow-left" label="Back" onClick={back} />}
+        title="Reply for me in Slack"
+        actions={<IconButton icon="info" label="How it works" onClick={() => setSheet('info')} />}
+      />
       <div className="wk-scroll">
         <div className="mt-page">
           {error && (

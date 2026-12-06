@@ -18,7 +18,18 @@ import {
 } from '../data/meetings/notesTemplates';
 import type { ItemRow } from '../data/sync';
 import { listOf, type Meeting } from '../data/wiki/wiki';
-import { Button, IconButton, EmptyState, ListRow, Menu, MenuItem, Pressable, SectionHeader, toast } from '../../ui';
+import {
+  Button,
+  IconButton,
+  EmptyState,
+  ListRow,
+  Menu,
+  MenuItem,
+  Pressable,
+  SectionHeader,
+  toast,
+  PageHeader,
+} from '../../ui';
 import { plural, safeHref } from '../../ui/util';
 import { clock } from '../tasks/week/time';
 import { useMinute } from '../tasks/split';
@@ -66,12 +77,12 @@ export function SeriesPage({ series }: { series: string }) {
   const openCount = (m: Meeting) => open.filter((x) => x.m === m).length;
   return (
     <div className="wk narrow">
-      <header className="wk-head">
+      <PageHeader>
         <IconButton icon="arrow-left" label="Back" onClick={back} />
         <Button variant="ghost" small onClick={back}>
           Meetings
         </Button>
-      </header>
+      </PageHeader>
       <div className="wk-scroll">
         <article className="mt-page">
           {!members.length ? (
