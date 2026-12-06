@@ -63,6 +63,10 @@
   },
   "overrides": [
     {
+      "includes": ["server/src/**", "assistant/src/**", "!**/*.test.ts", "!server/src/log.ts"],
+      "linter": { "rules": { "suspicious": { "noConsole": "error" } } }
+    },
+    {
       "includes": ["**/*.test.ts", "**/*.test.tsx", "**/e2e/**"],
       "linter": { "rules": { "nursery": { "noFloatingPromises": "off" } } }
     },
