@@ -6,6 +6,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.DrawerState
@@ -226,3 +227,38 @@ fun SideDrawer(
 
 // The content colour of the enclosing slot (what Text and icons inherit).
 val currentContentColor: Color @Composable get() = LocalContentColor.current
+
+// One setting (web SettingsRow): label, one hint line and one trailing control. With onClick the whole row opens a
+// group or choice page and ends in the value and a chevron; with toggle the whole row is the switch.
+@Composable
+fun SettingsRow(
+    label: String,
+    modifier: Modifier = Modifier,
+    hint: String? = null,
+    value: String? = null,
+    onClick: (() -> Unit)? = null,
+    toggle: Toggle? = null,
+    control: (@Composable RowScope.() -> Unit)? = null
+) {
+    val trailing: (@Composable RowScope.() -> Unit)? = when {
+        onClick != null -> { { Chevron(value) } }
+        control != null -> {
+            {
+                value?.let { Text(it, style = Type.body, color = av.fgMuted) }
+                control()
+            }
+        }
+        value != null -> { { Text(value, style = Type.body, color = av.fgMuted) } }
+        else -> null
+    }
+    ListRow(
+        title = label,
+        meta = hint,
+        lines = 1,
+        metaLines = 1,
+        trailing = trailing,
+        modifier = modifier,
+        onClick = onClick,
+        toggle = toggle
+    )
+}

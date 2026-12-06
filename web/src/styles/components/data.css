@@ -260,3 +260,193 @@
 .ui-spinner-md > .codicon.icon {
   font-size: var(--icon);
 }
+
+/* StatTile (ui/stats/Stat.tsx): label, one number, the signed change in --gain / --loss with a muted note. */
+.st {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  font-family: var(--font-ui);
+}
+.st-label,
+.st-meta {
+  color: var(--fg-muted);
+  font-size: var(--text-small);
+  white-space: nowrap;
+}
+.st-value {
+  color: var(--fg);
+  font-size: var(--text-title);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.st-meta {
+  display: flex;
+  gap: var(--space-8);
+  font-variant-numeric: tabular-nums;
+}
+.st-gain {
+  color: var(--gain);
+}
+.st-loss {
+  color: var(--loss);
+}
+
+/* Meter (ui/stats/Stat.tsx): label and amount, a pill track, one muted meta line; --warn near the limit, --err at it. */
+.mt {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  gap: var(--space-4);
+  min-width: 0;
+  font-family: var(--font-ui);
+  font-size: var(--text-body);
+  color: var(--fg);
+}
+.mt-line {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-8);
+}
+.mt-amount {
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+.mt-track {
+  position: relative;
+  display: block;
+  height: var(--space-4);
+  border-radius: var(--r-pill);
+  background: var(--list-hover);
+}
+.mt-fill {
+  display: block;
+  height: 100%;
+  inline-size: var(--mt-fill, 0%);
+  border-radius: inherit;
+  background: var(--accent-fill);
+  transition: inline-size var(--t-quick) ease-out;
+}
+.mt-near .mt-fill {
+  background: var(--warn);
+}
+.mt-over .mt-fill {
+  background: var(--err);
+}
+.mt-mark {
+  position: absolute;
+  inset-block: calc(-1 * var(--space-2));
+  inset-inline-start: var(--mt-mark);
+  width: 1px;
+  background: var(--fg-muted);
+}
+.mt-meta {
+  color: var(--fg-muted);
+  font-size: var(--text-small);
+}
+
+/* KeyValueList (ui/stats/KeyValue.tsx): label and value per line on the pane inset, values right-aligned. */
+.kv {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: var(--text-body);
+}
+.kv-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+  min-height: var(--h-nav);
+  padding: 0 var(--pane-inset);
+}
+.kv-label {
+  min-width: 0;
+  color: var(--fg-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kv-value {
+  margin: 0;
+  flex: none;
+  color: var(--fg);
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.kv-gain {
+  color: var(--gain);
+}
+.kv-loss {
+  color: var(--loss);
+}
+.kv-muted {
+  color: var(--fg-muted);
+}
+
+/* TimelineRow (ui/stats/TimelineRow.tsx): time column, a dot on a rail that joins the rows, title and one meta line. */
+.tl {
+  display: grid;
+  grid-template-columns: calc(3 * var(--space-16)) var(--space-16) minmax(0, 1fr);
+  column-gap: var(--space-8);
+  width: 100%;
+  min-height: var(--h-nav);
+  padding: var(--space-4) var(--pane-inset);
+  font-family: var(--font-ui);
+  font-size: var(--text-body);
+  color: var(--fg);
+  text-align: start;
+}
+button.tl:hover {
+  background: var(--list-hover);
+}
+.tl-selected {
+  background: var(--list-selected);
+}
+.tl-time {
+  color: var(--fg-muted);
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--line-sm);
+  white-space: nowrap;
+}
+.tl-rail {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  color: var(--fg-muted);
+}
+.tl-rail::after {
+  content: '';
+  position: absolute;
+  inset-block: calc(var(--space-16) + var(--space-2)) calc(-1 * var(--space-4) - var(--space-2));
+  inset-inline-start: 50%;
+  width: 1px;
+  background: var(--border);
+}
+.tl-last .tl-rail::after {
+  display: none;
+}
+.tl-dot {
+  width: var(--space-6);
+  height: var(--space-6);
+  margin-top: var(--space-4);
+  border-radius: var(--r-pill);
+  background: var(--fg-muted);
+}
+.tl-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.tl-title,
+.tl-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tl-meta {
+  color: var(--fg-muted);
+  font-size: var(--text-small);
+}

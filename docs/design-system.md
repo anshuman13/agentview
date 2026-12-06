@@ -252,6 +252,14 @@ show as 22px IconButtons, the rest go in a More menu in list order.
 `<FormRow label hint value>` (`.fr`): one settings or form line on the pane inset, at least 34px: label and a
 one-line dimmed hint on the left, a value and the control (children) at the end.
 
+### SettingsRow
+`<SettingsRow label hint value onClick>` (`ui/Pane.tsx`, `.sr`; Android `SettingsRow` in `ui/Structure.kt`): one
+setting on an `--h-nav` row (Android 56dp, 72dp with a hint). Use it for every line of Settings; FormRow stays for
+forms. Anatomy: label, a one-line muted hint that cuts when narrow, then one trailing control (children: a Switch or a
+Select) or a muted value. With `onClick` the whole row is one button ending in the value and a chevron: a group on the
+first Settings screen, or a choice on its own page. Do: a first screen of group rows with chevrons. Don't: two
+controls on one row, or a Switch on the screen that lists the groups.
+
 ### Button
 `<Button variant small icon loading href target>` (`ui/Button.tsx`, `.bt`): `primary` (`--accent-fill`), `secondary`
 (`--list-selected`, the default), `ghost` or `danger`; 26px with 12px text and 4px 8px padding, 22px `small`. Hover
@@ -481,6 +489,36 @@ steps. Rules under Heat scale and Treemap in [Charts](#charts).
 `<Axis dir ends>`, `<Legend items>`, `<ChartTooltip x title rows>`, `<ChartEmpty text>`, `<ChartLoading text>` and
 `<Swatch color>` (`ui/charts/parts.tsx`): the parts every chart uses. A feature builds a chart from these and the chart
 components, never from its own `<svg>` or Canvas.
+
+### StatTile
+`<StatTile label value change note>` (`ui/stats/Stat.tsx`, Android `StatTile` in `ui/Data.kt`): one number and the
+change that explains it, beside the one chart it belongs to. Anatomy: a muted label, the value at `--text-title` 600
+with tabular figures, then one muted line of the change and a note (the range). `change` comes from
+`statChange(value, base)`: a signed percent with one decimal in `--gain` or `--loss`, `0.0%` muted when it rounds to
+zero, nothing without a base (`shared/fixtures/stat-change.json`, run by `ui/stats/rules.test.ts` and Android
+`StatsTest`). Do: one tile beside one chart. Don't: a row of tiles, or a change shown by colour alone.
+
+### Meter
+`<Meter label value limit amount meta mark>` (`ui/stats/Stat.tsx`, Android `Meter` in `ui/Data.kt`): how much of a
+limit is used (usage limits, a budget); progress through a task is Progress. Anatomy: label and amount (the percent by
+default) on one line, a 4px pill track, one muted meta line such as the reset time; `mark` draws a thin `--fg-muted`
+line at a value. `meterState(value, limit)` gives the filled fraction and the state: `--accent-fill` below 90% of the
+limit, `--warn` from there, `--err` at or past it (`shared/fixtures/meter-state.json`, run on both sides). The track
+has `role="meter"` with its value and limit. Do: one Meter per limit with its reset time. Don't: a gauge or ring drawn
+by the feature, or the warn colour spread to the label.
+
+### KeyValueList
+`<KeyValueList items label>` (`ui/stats/KeyValue.tsx`, `.kv`, Android `KeyValueList` in `ui/Data.kt`): facts about one
+thing (a stock, an account, a trip). Anatomy: one `--h-nav` row per fact on the pane inset, the label muted on the
+left, the value right-aligned with tabular figures; a value may take the `gain`, `loss` or `muted` tone, with a sign or
+word in its text. Do: the facts under a stock's one chart. Don't: a grid of fact cards, or two values on one row.
+
+### TimelineRow
+`<TimelineRow time title meta icon last selected onClick>` (`ui/stats/TimelineRow.tsx`, `.tl`, Android `TimelineRow`
+in `ui/Data.kt`): one step of an itinerary or an activity log. Anatomy: the time in a fixed muted column, a dot (or a
+codicon) on a hairline rail that joins consecutive rows, then the title and one muted meta line. `last` ends the rail;
+with `onClick` the whole row is the target. Group the rows under a SectionHeader per day. Do: an itinerary as rows by
+day. Don't: a card per step, or a second meta line.
 
 ## Patterns
 

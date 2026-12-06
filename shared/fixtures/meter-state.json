@@ -1,0 +1,17 @@
+{
+  "about": "Meter: value against a limit to the filled fraction (0..1) and state; near from 0.9 of the limit, over at or past it; a limit of 0 or less is ok and empty",
+  "near": 0.9,
+  "cases": [
+    { "value": 0, "limit": 100, "fraction": 0, "state": "ok" },
+    { "value": 45, "limit": 100, "fraction": 0.45, "state": "ok" },
+    { "value": 89.9, "limit": 100, "fraction": 0.899, "state": "ok" },
+    { "value": 90, "limit": 100, "fraction": 0.9, "state": "near" },
+    { "value": 99, "limit": 100, "fraction": 0.99, "state": "near" },
+    { "value": 100, "limit": 100, "fraction": 1, "state": "over" },
+    { "value": 130, "limit": 100, "fraction": 1, "state": "over" },
+    { "value": -5, "limit": 100, "fraction": 0, "state": "ok" },
+    { "value": 3, "limit": 4, "fraction": 0.75, "state": "ok" },
+    { "value": 5, "limit": 0, "fraction": 0, "state": "ok" },
+    { "value": 5, "limit": -10, "fraction": 0, "state": "ok" }
+  ]
+}

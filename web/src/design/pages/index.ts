@@ -44,6 +44,11 @@ import ShareBar from './charts/sharebar';
 import Sparkline from './charts/sparkline';
 import Treemap from './charts/treemap';
 import ChartParts from './charts/chartparts';
+import SettingsRow from './forms/settingsrow';
+import StatTile from './stats/stattile';
+import Meter from './stats/meter';
+import KeyValueList from './stats/keyvaluelist';
+import TimelineRow from './stats/timelinerow';
 
 // The live demo of each component page, by slug (docs.ts holds the rest of the page).
 export const DEMOS: Record<string, ComponentType> = {
@@ -92,4 +97,9 @@ export const DEMOS: Record<string, ComponentType> = {
   sparkline: Sparkline,
   treemap: Treemap,
   chartparts: ChartParts,
+  settingsrow: SettingsRow,
+  stattile: StatTile,
+  meter: Meter,
+  keyvaluelist: KeyValueList,
+  timelinerow: TimelineRow,
 };

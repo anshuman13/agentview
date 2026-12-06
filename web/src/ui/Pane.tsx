@@ -1,5 +1,6 @@
 import { useState, type ComponentPropsWithoutRef, type ReactNode, type Ref } from 'react';
-import { IconButton } from './Button';
+import { IconButton, Pressable } from './Button';
+import { Icon } from './Icon';
 import { MenuItem, MoreMenu } from './overlays/Menu';
 import { cx } from './util';
 
@@ -136,6 +137,46 @@ export function FormRow({
         {hint != null && <span className="fr-hint">{hint}</span>}
       </span>
       {value != null && <span className="fr-value">{value}</span>}
+      {children}
+    </div>
+  );
+}
+
+// One setting on an `--h-nav` row: label and one hint on the left, one trailing control at the end. With onClick the
+// whole row is the target and ends in the value and a chevron (a group or a choice on its own page).
+export function SettingsRow({
+  label,
+  hint,
+  value,
+  onClick,
+  children,
+  className,
+}: {
+  label: ReactNode;
+  hint?: ReactNode;
+  value?: ReactNode;
+  onClick?: () => void;
+  children?: ReactNode;
+  className?: string;
+}) {
+  const text = (
+    <span className="sr-text">
+      <span className="sr-label">{label}</span>
+      {hint != null && <span className="sr-hint">{hint}</span>}
+    </span>
+  );
+  if (onClick)
+    return (
+      <Pressable className={cx('sr', 'sr-nav', className)} onClick={onClick}>
+        {text}
+        {value != null && <span className="sr-value">{value}</span>}
+        <Icon name="chevron-right" small />
+      </Pressable>
+    );
+  return (
+    <div className={cx('sr', className)}>
+      {text}
+      {value != null && <span className="sr-value">{value}</span>}
       {children}
     </div>
   );

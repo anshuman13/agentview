@@ -848,3 +848,51 @@ input.ui-textfield.ui-text {
 .bn > :not(.codicon, .bn-text) {
   flex: none;
 }
+
+/* SettingsRow (ui/Pane.tsx): an --h-nav row of label, one hint and one trailing control; as a button the whole row
+   opens the group or choice, ending in the value and a chevron. */
+.sr {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  width: 100%;
+  min-height: var(--h-nav);
+  padding: 0 var(--pane-inset);
+  font-family: var(--font-ui);
+  font-size: var(--text-body);
+  color: var(--fg);
+}
+button.sr-nav:hover {
+  background: var(--list-hover);
+}
+.sr-nav > .codicon {
+  flex: none;
+  color: var(--fg-muted);
+}
+.sr-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-8);
+}
+.sr-label {
+  flex: none;
+}
+.sr-hint {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--fg-muted);
+  font-size: var(--text-small);
+}
+.sr-value {
+  flex: none;
+  color: var(--fg-muted);
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+}
+.sr > .ui-choice {
+  flex: none;
+}
