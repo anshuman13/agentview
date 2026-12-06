@@ -81,11 +81,15 @@ passes 3 s. `bun run e2e` is bound by `layout.e2e.ts`, a screenshot and contrast
   `savedChat.js` before the other copies load, since the Claude strategy copies `savedEvents` when it loads.
   Plain `cd server && bun test`: 715 pass, 205 fail, 1 error in 30.7 s before; 839 pass, 83 fail, 0 errors in
   16.9 s after. `cd server && bun run test`: 922 pass in 2.49 s before, 2.54 s after.
-- Left (83 fail): finance, personal, market and world read `os.homedir()` once at load (`finance.ts:20`,
-  `personal.ts:26`, `market.ts:21`, `world.ts:30`), so a file that stubs `HOME` later writes to an earlier file's
-  folder (tools `finance` 13, `financeRoutes` 7, `worldSync` 6, `marketSync` 6, `personal` 5, `finance` 4). The
-  frozen `agent/claude/sessions` (pins 5 and others) and `session/build` (subChats 3, spawned 1) tests fail as
-  victims and were not touched.
+- Leak hunt, second slice (2026-12-06): finance, personal, market and world read `os.homedir()` once at load, so a
+  file that stubs `HOME` later wrote to an earlier file's folder. They now share `financeDir()` from `finance.ts`,
+  read per call, and `jsonFile` in `shared/node/json.ts` takes a path function. Plain `cd server && bun test`:
+  839 pass, 83 fail in 17.1 s before; 885 pass, 37 fail in 17.1 s after. No finance, market, world or personal test
+  fails any more.
+- Left (37 fail): 13 are frozen victims and were not touched: `agent/claude/sessions` (pins 5, bin 2, resolved 1,
+  history 1) and `session/build` (subChats 3, spawned 1). The other 24 are in `tools/wiki` 4, `workspace/worktrees` 3,
+  `notify` 3, `claude/driver` 3, `integrations/travel` 2, `http/routes` 2, and one each in `host/phoneAlarm`,
+  `host/persist`, `host/lifecycle`, `tools/travel`, `codex/options`, `stream/receipts` and `claude/strategy`.
 
 ### TEST-02: tests run from any other folder use the real home folder
 
