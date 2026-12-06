@@ -139,6 +139,8 @@ one commit with a test, or gets an open reason here.
   lock.
 - DS-12 (new, wrong result) fixed 405bf65ee: a lock file left by a crash is stale after 30 s or when it holds this process's own
   pid, so a pid reused after a reboot no longer blocks every update of that store.
+- DS-13 (new, wrong result) fixed a0a792e3c: a stale lock is renamed aside and removed only if it is still the one judged
+  stale, so two processes taking over the same dead lock no longer both hold it.
 - DEP-07 (cosmetic) fixed 7974e6bdb: the three `audit-*` helper worktrees removed (54 MB); the live `agent-*` one stays.
 - Frozen, in the specs only: PERF-01, PERF-02, HUB-05, AND-04, parts of AND-06 and TEST-04.
 - SR-08 (suspicion) not reproduced: with the API server stopped for 60 s during a 100 KB/s turn from a fake API

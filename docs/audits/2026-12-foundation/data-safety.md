@@ -191,6 +191,20 @@ Mac pulls the hub Mac's dated copies.
 - Reproduce: write a lock file holding a live pid with an mtime a minute old, then run any update of that store.
 - Fix: the mtime bound and the own-pid check above. The read, unlink, take race between two takers is DS-13.
 
+### DS-13: two takers of one stale lock can both win
+
+- Status: `fixed a0a792e3c`. The new race test in `shared/node/pidLock.test.ts` failed first: a hook ran B's whole takeover
+  after A read the dead pid, and both `lock()` calls returned true. The takeover now renames the lock to a unique name
+  and deletes it only if its pid, inode and mtime still match what was judged stale; otherwise it links the fresh lock
+  back and returns false.
+- Harm: `wrong result`. `lock()` read the pid, then unlinked, then took. When A and B both read the same dead pid, B
+  could unlink and take, then A unlinked B's fresh lock and took: both held it and DS-04's lost update came back.
+- Frozen: no.
+- Where: `shared/node/pidLock.ts` `lock()`.
+- Reproduce: the race test (the `afterRead` hook in `pidLock`).
+- Fix: rename aside and compare, above. A third taker that links a new lock in the microseconds between A's rename and
+  its link back still wins alongside B; that window needs three takers racing one stale lock.
+
 ## Checked and fine
 
 - Atomic writes: `writeJson` and `writeJsonSync` write a temp file and rename; memory files and backup pulls do the
