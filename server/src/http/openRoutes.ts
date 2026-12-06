@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { readFile } from 'node:fs/promises';
 import { mcpIconRoute } from '../integrations/mcpIcons.js';
 import os from 'node:os';
@@ -76,14 +77,17 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
       }
       return results[0];
     }),
-    'POST /api/sessions/rename': entry(async ({ url, body }) => {
-      const id = url.searchParams.get('id');
-      const title = typeof body.title === 'string' ? body.title.trim() : '';
-      if (!id || !title) return failed(400, 'id and title are required');
-      if (!(await renameChat(id, title))) return failed(404, 'Session not found');
-      d.host.notify({ op: 'rename', sessionId: id, title });
-      return { ok: true };
-    }, true),
+    'POST /api/sessions/rename': entry(
+      async ({ url, body }) => {
+        const id = url.searchParams.get('id');
+        const title = body.title?.trim() ?? '';
+        if (!id || !title) return failed(400, 'id and title are required');
+        if (!(await renameChat(id, title))) return failed(404, 'Session not found');
+        d.host.notify({ op: 'rename', sessionId: id, title });
+        return { ok: true };
+      },
+      z.object({ title: z.string().optional() }),
+    ),
     'ANY /api/sessions/pins': entry(({ method, url }) => pinsRoute(method, url.searchParams.get('id'))),
     'ANY /api/questions/resolved': entry(({ method, url }) => resolvedRoute(method, url.searchParams.get('key'))),
     'ANY /api/sessions/seen': entry(({ method, url }) =>
@@ -238,6 +242,15 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
 }
 
 // The state a build card shows for a build chat's run; no run reads as a spec still being written.
+const jobBody = z.object({
+  jobId: z.string().optional(),
+  title: z.string().optional(),
+  repo: z.string().optional(),
+  prompt: z.string().optional(),
+  account: z.string().nullish(),
+  provider: z.string().nullish(),
+});
+
 const RUNS_FILE = path.join(os.homedir(), '.agentview', 'runs.json');
 const savedRuns = async (): Promise<ChatRun[]> => {
   const saved = JSON.parse(await readFile(RUNS_FILE, 'utf8').catch(() => '[]')) as unknown;
@@ -270,13 +283,13 @@ export function workspaceRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
       return { ok: true };
     }),
     'POST /api/worktrees': entry(
-      async ({ body }) => ({ cwd: await createWorktree(String(body.repo ?? ''), String(body.branch ?? '').trim()) }),
-      true,
+      async ({ body }) => ({ cwd: await createWorktree(body.repo ?? '', (body.branch ?? '').trim()) }),
+      z.object({ repo: z.string().optional(), branch: z.string().optional() }),
     ),
     'POST /api/jobs/start': entry(async ({ req, body }) => {
-      const [jobId, title, repo, prompt] = ['jobId', 'title', 'repo', 'prompt'].map((k) => String(body[k] ?? ''));
+      const { jobId = '', title = '', repo = '', prompt = '' } = body;
       if (!jobId || !prompt.trim()) return failed(400, 'jobId and prompt are required');
-      const account = body.account == null ? undefined : String(body.account);
+      const account = body.account ?? undefined;
       if (account !== undefined && !Object.hasOwn(ACCOUNT_LABEL, account)) return failed(400, 'Unknown account');
       if (
         account !== undefined &&
@@ -285,7 +298,7 @@ export function workspaceRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
           .includes(account as Account)
       )
         return failed(400, 'Account not logged in');
-      const jobProvider = body.provider == null ? undefined : body.provider;
+      const jobProvider = body.provider ?? undefined;
       if (jobProvider !== undefined && !isProvider(jobProvider)) return failed(400, 'Unknown provider');
       if (!isWorkspaceRepo(repo)) return failed(400, 'Not a workspace repo');
       if (d.runs().some((r) => r.kind === 'job' && r.jobId === jobId && r.state !== 'done'))
@@ -322,22 +335,25 @@ export function workspaceRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
       } finally {
         starting.delete(jobId);
       }
-    }, true),
+    }, jobBody),
     'POST /api/paste': entry(async ({ req, url }) => ({
       path: await savePaste(req, url.searchParams.get('name') ?? ''),
     })),
     'POST /api/folders': entry(
-      async ({ body }) => ({ cwd: await createFolder(String(body.root ?? ''), String(body.name ?? '').trim()) }),
-      true,
+      async ({ body }) => ({ cwd: await createFolder(body.root ?? '', (body.name ?? '').trim()) }),
+      z.object({ root: z.string().optional(), name: z.string().optional() }),
     ),
-    'POST /api/open': entry(({ body }) => {
-      const target = String(body.url ?? '');
-      if (!/^https?:\/\//.test(target)) return failed(400, 'Only http(s) links open');
-      if (body.browser === 'firefox' && process.platform === 'darwin')
-        exec('open', ['-a', 'Firefox', target]).catch((err) => console.error('open in firefox:', err.message));
-      else openInChrome(target);
-      return { ok: true };
-    }, true),
+    'POST /api/open': entry(
+      ({ body }) => {
+        const target = body.url ?? '';
+        if (!/^https?:\/\//.test(target)) return failed(400, 'Only http(s) links open');
+        if (body.browser === 'firefox' && process.platform === 'darwin')
+          exec('open', ['-a', 'Firefox', target]).catch((err) => console.error('open in firefox:', err.message));
+        else openInChrome(target);
+        return { ok: true };
+      },
+      z.object({ url: z.string().optional(), browser: z.string().optional() }),
+    ),
     'ANY /api/worktrees': entry(() => listWorktrees(liveCwds())),
     'ANY /api/repos': entry(() => listRepos()),
   };
@@ -359,46 +375,58 @@ export function systemRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
       if (!isProvider(p)) return failed(400, 'provider must be claude, openrouter or codex');
       return (await provider(p).connectors?.list(refresh)) ?? [];
     }),
-    'POST /api/mcp/connectors': entry(async ({ url, body }) => {
-      const p = connectorProvider(url) ?? 'claude';
-      if (!isProvider(p)) return failed(400, 'provider must be claude, openrouter or codex');
-      const id = String(body.id ?? '');
-      if (!id || typeof body.enabled !== 'boolean') return failed(400, 'id and enabled are required');
-      const c = provider(p).connectors;
-      return { ok: c ? await c.toggle(id, body.enabled) : false };
-    }, true),
-    'POST /api/mcp/groups': entry(async ({ body }) => {
-      const service = String(body.service ?? '').trim();
-      if (!service) return failed(400, 'service is required');
-      return setMcpGroup(service, String(body.group ?? ''));
-    }, true),
+    'POST /api/mcp/connectors': entry(
+      async ({ url, body }) => {
+        const p = connectorProvider(url) ?? 'claude';
+        if (!isProvider(p)) return failed(400, 'provider must be claude, openrouter or codex');
+        const { id = '', enabled } = body;
+        if (!id || enabled === undefined) return failed(400, 'id and enabled are required');
+        const c = provider(p).connectors;
+        return { ok: c ? await c.toggle(id, enabled) : false };
+      },
+      z.object({ id: z.string().optional(), enabled: z.boolean().optional() }),
+    ),
+    'POST /api/mcp/groups': entry(
+      async ({ body }) => {
+        const service = (body.service ?? '').trim();
+        if (!service) return failed(400, 'service is required');
+        return setMcpGroup(service, body.group ?? '');
+      },
+      z.object({ service: z.string().optional(), group: z.string().optional() }),
+    ),
     'ANY /api/mcp/groups': entry(() => mcpGroups()),
-    'POST /api/settings': entry(async ({ body }) => {
-      const { defaultProvider, featureUse, hiddenFeatures } = body;
-      if (defaultProvider === undefined && featureUse === undefined && hiddenFeatures === undefined)
-        return failed(400, 'defaultProvider, featureUse or hiddenFeatures is required');
-      if (defaultProvider !== undefined && !isProvider(defaultProvider))
-        return failed(400, 'defaultProvider is not a provider');
-      if (featureUse !== undefined && typeof featureUse !== 'boolean')
-        return failed(400, 'featureUse is not a boolean');
-      if (
-        hiddenFeatures !== undefined &&
-        !(Array.isArray(hiddenFeatures) && hiddenFeatures.every((id) => typeof id === 'string'))
-      )
-        return failed(400, 'hiddenFeatures is not a list of strings');
-      await saveSettings({
-        ...loadSettings(),
-        ...(defaultProvider !== undefined && { defaultProvider }),
-        ...(featureUse !== undefined && { featureUse }),
-        ...(hiddenFeatures !== undefined && { hiddenFeatures: hideableIds(hiddenFeatures) }),
-      });
-      if (featureUse === false) await clearFeatureUse();
-      return { ...publicSettings(), providers: await providerOptions() };
-    }, true),
-    'POST /api/feature-use': entry(({ body }) => recordRoute(body.id), true),
+    'POST /api/settings': entry(
+      async ({ body }) => {
+        const { defaultProvider, featureUse, hiddenFeatures } = body;
+        if (defaultProvider === undefined && featureUse === undefined && hiddenFeatures === undefined)
+          return failed(400, 'defaultProvider, featureUse or hiddenFeatures is required');
+        if (defaultProvider !== undefined && !isProvider(defaultProvider))
+          return failed(400, 'defaultProvider is not a provider');
+        if (featureUse !== undefined && typeof featureUse !== 'boolean')
+          return failed(400, 'featureUse is not a boolean');
+        if (
+          hiddenFeatures !== undefined &&
+          !(Array.isArray(hiddenFeatures) && hiddenFeatures.every((id) => typeof id === 'string'))
+        )
+          return failed(400, 'hiddenFeatures is not a list of strings');
+        await saveSettings({
+          ...loadSettings(),
+          ...(defaultProvider !== undefined && { defaultProvider }),
+          ...(featureUse !== undefined && { featureUse }),
+          ...(hiddenFeatures !== undefined && { hiddenFeatures: hideableIds(hiddenFeatures) }),
+        });
+        if (featureUse === false) await clearFeatureUse();
+        return { ...publicSettings(), providers: await providerOptions() };
+      },
+      z.object({ defaultProvider: z.unknown(), featureUse: z.unknown(), hiddenFeatures: z.unknown() }),
+    ),
+    'POST /api/feature-use': entry(({ body }) => recordRoute(body.id), z.object({ id: z.unknown() })),
     'ANY /api/feature-use': entry(async () => ({ on: loadSettings().featureUse, days: await featureUseDays() })),
     'ANY /api/settings': entry(async () => ({ ...publicSettings(), providers: await providerOptions() })),
-    'POST /api/openrouter': entry(({ body }) => provider('openrouter').settings!.save(body), true),
+    'POST /api/openrouter': entry(
+      ({ body }) => provider('openrouter').settings!.save(body),
+      z.object({ key: z.unknown(), default: z.unknown(), models: z.unknown() }),
+    ),
     'ANY /api/openrouter': entry(() => provider('openrouter').settings!.view()),
     'GET /api/usage': entry(({ url }) => {
       const days = Number(url.searchParams.get('days') ?? 30);
@@ -454,10 +482,13 @@ export function systemRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
       const { macs, problem } = url.searchParams.has('peer') ? { macs: [] } : await otherMacs(port, ip);
       return { hostname: d.thisMac, urls: ips.map((ip) => `http://${ip}:${port}`), running, macs, netbird: problem };
     }),
-    'POST /api/focus': entry(({ body }) => {
-      const r = scheduleFocus(body?.title, body?.end);
-      return 'error' in r ? { status: 400, body: r } : r;
-    }, true),
+    'POST /api/focus': entry(
+      ({ body }) => {
+        const r = scheduleFocus(body.title, body.end);
+        return 'error' in r ? { status: 400, body: r } : r;
+      },
+      z.object({ title: z.unknown(), end: z.unknown() }),
+    ),
     'DELETE /api/focus': entry(() => {
       cancelFocus();
       return { ok: true };
