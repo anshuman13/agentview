@@ -35,4 +35,16 @@ class ReconnectRefreshTest {
             reconnects(1_000, 3_000, 5_000, forceBefore = setOf(1)),
         )
     }
+
+    @Test fun anotherServerRefetchesInsideTheWindow() {
+        var now = 0L
+        val gate = ReconnectRefresh { now }
+        val fetched = listOf("a", "a", "b").map { server ->
+            now += 1_000
+            var refetched = false
+            gate.onConnected(refresh = { refetched = true }, flush = {}, server = server)
+            refetched
+        }
+        assertEquals(listOf(true, false, true), fetched)
+    }
 }

@@ -332,6 +332,7 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
                         refreshMcpGroups()
                     },
                     flush = ::flushOutbox,
+                    server = origin.value,
                 )
             }
         },

@@ -89,7 +89,6 @@ fun Hub.saveOrigin(value: String) {
     mcpGroups.value = emptyMap()
     bin.value = emptyList()
     stream.resetResume()
-    reconnectRefresh.force()
     stream.start()
 }
 
