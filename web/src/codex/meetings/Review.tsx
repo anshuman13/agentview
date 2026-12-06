@@ -14,7 +14,7 @@ function More({ children }: { children: (close: () => void) => ReactNode }) {
   const btn = useRef<HTMLButtonElement>(null);
   return (
     <span className="as-wrap-more">
-      <IconButton ref={btn} icon="kebab-vertical" label="More" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)} />
+      <IconButton ref={btn} icon="kebab-horizontal" label="More" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)} />
       {menu && <Menu trigger={btn} onClose={() => setMenu(false)}>{children(() => setMenu(false))}</Menu>}
     </span>
   );

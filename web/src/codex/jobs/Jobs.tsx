@@ -1,9 +1,9 @@
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 import { useAssistantData } from '../data';
 import { JOB_PRESETS, type JobPreset } from '../data/tasks/presets';
 import { rowKey } from '../data/sync';
 import type { Job, Run } from '../data/wiki/wiki';
-import { Badge, Button, IconButton, EmptyState, ListRow, Menu, MenuItem, MenuSeparator } from '../../ui';
+import { Badge, Button, IconButton, EmptyState, ListRow, MenuItem, MenuSeparator } from '../../ui';
 import { setView, useView } from '../view';
 import { useScrolledHeader } from '../scrolledHeader';
 import { CodexHead } from '../CodexHead';
@@ -20,27 +20,16 @@ import { jobName } from '../../../../shared/util';
 type Jobs = ReturnType<typeof useJobs>;
 
 function JobRow({ j, runs, paused, now, store, enable }: { j: Job; runs: Run[]; paused: Jobs['paused']; now: number; store: Jobs['store']; enable: Jobs['enable'] }) {
-  const [open, setOpen] = useState(false);
-  const more = useRef<HTMLButtonElement>(null);
-  const choose = (fn: () => void) => () => { setOpen(false); fn(); };
   const state = jobState(j, runs, now, paused);
   return (
-    <div className={j.enabled ? 'jb-row' : 'jb-row off'}>
-      <ListRow size="nav" label={jobName(j)} description={[describe(j.schedule), rowNote(j, runs, now, paused)].filter(Boolean).join(' · ')} trailing={state && <Badge {...state} />} onClick={() => setView({ open: rowKey(j) })} tabIndex={0}
-      />
-      <span className="jb-more">
-        <IconButton ref={more} icon="kebab-horizontal" label="More" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)} />
-        {open && (
-          <Menu trigger={more} onClose={() => setOpen(false)}>
-            <MenuItem icon="play" disabled={!canRunNow(j, runs, now)} onClick={choose(() => runNow(store, j))}>Run now</MenuItem>
-            <MenuItem icon="edit" onClick={choose(() => setView({ open: rowKey(j) }))}>Edit</MenuItem>
-            <MenuItem icon={j.enabled ? 'circle-slash' : 'play'} onClick={choose(() => enable(j, !j.enabled))}>{j.enabled ? 'Disable' : 'Enable'}</MenuItem>
-            <MenuSeparator />
-            <MenuItem icon="trash" danger onClick={choose(() => removeJob(store, j))}>Delete</MenuItem>
-          </Menu>
-        )}
-      </span>
-    </div>
+    <ListRow size="nav" className={j.enabled ? 'jb-row' : 'jb-row off'} label={jobName(j)} description={[describe(j.schedule), rowNote(j, runs, now, paused)].filter(Boolean).join(' · ')} trailing={state && <Badge {...state} />} onClick={() => setView({ open: rowKey(j) })} tabIndex={0}
+      menu={<>
+        <MenuItem icon="play" disabled={!canRunNow(j, runs, now)} onClick={() => runNow(store, j)}>Run now</MenuItem>
+        <MenuItem icon="edit" onClick={() => setView({ open: rowKey(j) })}>Edit</MenuItem>
+        <MenuItem icon={j.enabled ? 'circle-slash' : 'play'} onClick={() => enable(j, !j.enabled)}>{j.enabled ? 'Disable' : 'Enable'}</MenuItem>
+        <MenuSeparator />
+        <MenuItem icon="trash" danger onClick={() => removeJob(store, j)}>Delete</MenuItem>
+      </>} />
   );
 }
 
@@ -59,7 +48,7 @@ function JobsList({ onMenu }: { onMenu: () => void }) {
     <div className="wk narrow">
       <CodexHead title="Jobs" onMenu={onMenu} action={<IconButton icon="add" label="New job" onClick={() => add()} />} />
       <div className="wk-scroll" ref={pull.ref}>
-        <div className="mt-page">
+        <div className="mt-page jb-page">
           <Autopilot />
           {jobs.length > 0 && (
             <div className="ui-group">

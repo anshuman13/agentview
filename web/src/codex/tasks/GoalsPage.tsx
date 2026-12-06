@@ -45,7 +45,7 @@ function GoalGroup({ goal, items, showProfile, now, reopen, move, rename, remove
   const label = editing ? edit : <>{goalTitle(goal)}{showProfile && ` · ${goal.profile === 'work' ? 'Work' : 'Personal'}`}</>;
   const action = (
     <>
-      <IconButton ref={btn} icon="kebab-vertical" label="More" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)} />
+      <IconButton ref={btn} icon="kebab-horizontal" label="More" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)} />
       {menu && (
         <Menu trigger={btn} onClose={() => setMenu(false)}>
           {!past && <MenuItem icon="add" onClick={() => { setMenu(false); addTask(goal); }}>Add task</MenuItem>}

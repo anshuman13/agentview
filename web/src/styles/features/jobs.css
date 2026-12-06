@@ -1,7 +1,6 @@
 .jb-presets { display: flex; flex-wrap: wrap; gap: var(--space-8); margin-top: var(--space-12); }
 .ui-empty + .jb-presets { justify-content: center; margin-top: 0; }
-.jb-row { position: relative; display: flex; align-items: center; }
-.jb-row > .lr { flex: 1; min-width: 0; }
+.jb-page .ui-group { margin-inline: calc(-1 * var(--space-8)); }
 .jb-row.off .lr-label { color: var(--fg-muted); }
 .jb-actions { flex: none; display: inline-flex; align-items: center; gap: var(--space-4); }
 .jb-more { position: relative; display: inline-flex; }

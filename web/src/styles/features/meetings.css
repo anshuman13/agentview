@@ -134,3 +134,5 @@
 
 .sr-late { color: var(--err); }
 .sr-tok { color: var(--accent-text); }
+.mt-page-list section > .sh, .mt-page-list section > .sh .sh-head { padding-left: 0; }
+.mt-page-list section > .sh { padding-right: 0; }

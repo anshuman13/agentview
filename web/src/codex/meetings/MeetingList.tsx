@@ -1,8 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { useCodex } from '../data';
 import { rowKey } from '../data/sync';
-import { Icon } from '../../ui/Icon';
-import { Button, EmptyState, FilterChip, SectionHeader, TextField } from '../../ui';
+import { Button, EmptyState, FilterChip, SectionHeader, TokenField } from '../../ui';
 import { ShowMore } from '../../ui/useWindow';
 import { setView, takeWeekReturn, useSpotBack, useView } from '../view';
 import { Decisions } from './Decisions';
@@ -45,10 +44,7 @@ export function MeetingsList({ onMenu }: { onMenu: () => void }) {
     <div className="wk narrow">
       <CodexHead title="Meetings" onMenu={onMenu}
         search={(
-          <label className="wk-search">
-            <Icon name="search" small />
-            <TextField bare enterKeyHint="search" value={query} placeholder="Search" aria-label="Search meetings" onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && setQuery('')} />
-          </label>
+          <TokenField className="hs-field" tokens={[]} onRemove={() => {}} enterKeyHint="search" value={query} placeholder="Search" aria-label="Search meetings" onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && setQuery('')} />
         )}
         menu={<ListMenu mode={mode} setMode={setMode} chips={chips} toggleChip={toggleChip} trackTopic={trackTopic} />} />
       <div className="wk-scroll" ref={pullRef}>

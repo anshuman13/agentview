@@ -22,9 +22,19 @@ const tasks = [
   row('items', 't3', { title: 'Ship checklist for the store', text: '', status: 'note', at: null }),
 ];
 
-async function codexList(page: Page, list: string) {
+const meetings = [
+  row('meetings', 'm1', { title: 'Payments sync', starts_at: hour(11), ends_at: hour(11) + 1_800_000, people: 'Kari, Ola, Nina' }),
+  row('meetings', 'm2', { title: 'Release review', starts_at: hour(14), ends_at: hour(15), people: 'Ola, Per' }),
+  row('meetings', 'm3', { title: 'Team standup', starts_at: hour(9) - 86_400_000, ends_at: hour(9) - 86_400_000 + 900_000, people: 'Kari, Ola, Nina, Per', summary: 'Release moves to Tuesday.' }),
+];
+const jobs = [
+  row('jobs', 'j1', { name: 'Morning briefing', schedule: 'weekdays 08:00', prompt: 'Summarise my day', enabled: 1 }),
+  row('jobs', 'j2', { name: 'Dependency check', schedule: 'weekly mon 09:00', prompt: 'Check for outdated packages', enabled: 0 }),
+];
+
+async function codexList(page: Page, list: string, rows: unknown[] = [...wiki, ...tasks]) {
   await page.clock.setFixedTime(morning);
-  await page.route('**/api/assistant/changes*', (r) => r.fulfill({ json: { version: 5, changes: [...wiki, ...tasks] } }));
+  await page.route('**/api/assistant/changes*', (r) => r.fulfill({ json: { version: 5, changes: rows } }));
   await page.goto('/?view=assistant');
   if (list !== 'today') await page.getByRole('treeitem', { name: list, exact: true }).first().click();
 }
@@ -273,8 +283,11 @@ const screens: Record<string, (page: Page) => Promise<void>> = {
     await expect(page.locator('.ds-overview').first()).toBeVisible();
   },
   tasks: (page) => codexList(page, 'Tasks'),
+  'tasks-empty': (page) => codexList(page, 'Tasks', wiki),
   meetings: (page) => codexList(page, 'Meetings'),
+  'meetings-list': (page) => codexList(page, 'Meetings', [...wiki, ...tasks, ...meetings]),
   jobs: (page) => codexList(page, 'Jobs'),
+  'jobs-list': (page) => codexList(page, 'Jobs', [...wiki, ...tasks, ...jobs]),
   goals: (page) => codexList(page, 'Goals'),
   finance: async (page) => {
     await page.addInitScript(() => localStorage.setItem('av.finance.portfolio', 'shown'));
@@ -307,6 +320,9 @@ const screens: Record<string, (page: Page) => Promise<void>> = {
 
 // Interactive states shot after a screen opens, as <screen>-<state>-<scheme>.png.
 const states: Record<string, State[]> = {
+  tasks: [{ name: 'work', open: (p) => p.getByRole('radio', { name: 'Work' }) }],
+  'meetings-list': [{ name: 'menu', open: (p) => p.locator('.codex-head').getByRole('button', { name: 'More' }) }],
+  'jobs-list': [{ name: 'row-hover', hover: (p) => p.locator('.jb-row').first() }],
   chat: [
     { name: 'reply-hover', hover: (p) => p.locator('.brief .tr-assistant').filter({ hasText: 'Fixed the session length' }) },
     { name: 'stop-press', press: (p) => p.locator('.brief-input').getByRole('button', { name: /^Stop/ }) },
@@ -442,6 +458,34 @@ test('Home search shows filters as tokens, one filter row and rows in the list',
   await field.press('Backspace');
   await expect(page.locator('.hs-field .tf-token')).toHaveCount(0);
   await expect(field).toHaveValue('ship');
+});
+
+// Tasks, Meetings and Jobs start rows at the title edge and have the same search field in the header.
+async function titleEdge(page: Page, row: Locator) {
+  await expect(row).toBeVisible();
+  await expect(page.locator('.codex-head .hs-field')).toBeVisible();
+  const title = (await page.locator('.codex-head [role=heading]').boundingBox())!;
+  expect(Math.abs((await row.boundingBox())!.x - title.x)).toBeLessThanOrEqual(1);
+}
+
+test('Tasks sections start at the title edge', async ({ page }) => {
+  await codexList(page, 'Tasks');
+  await titleEdge(page, page.locator('.tasks .as-scroll .sh-label').first());
+});
+
+test('Meetings sections start at the title edge', async ({ page }) => {
+  await codexList(page, 'Meetings', meetings);
+  await titleEdge(page, page.locator('.mt-page-list .sh-label').first());
+});
+
+test('Jobs rows start at the title edge and keep More in the row', async ({ page }) => {
+  await codexList(page, 'Jobs', jobs);
+  const job = page.locator('.jb-row').filter({ hasText: 'Morning briefing' });
+  await titleEdge(page, job.locator('.lr-label'));
+  await expect(job.getByRole('button', { name: 'More' })).toBeHidden();
+  await job.hover();
+  await job.getByRole('button', { name: 'More' }).click();
+  await expect(page.getByRole('menuitem', { name: 'Run now' })).toBeVisible();
 });
 
 test('the Show control moves and picks with the arrow keys', async ({ page }) => {

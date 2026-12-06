@@ -172,7 +172,7 @@ button.as-check:hover { color: var(--accent-text); }
 .tasks .as-error { margin: 0 var(--tk-pad) var(--space-8); }
 /* Tasks week strip: 7 equal day cells under the header; a tap scrolls to the day, a dragged task drops on it. */
 .tk-strip { flex: none; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-4); margin: 0 var(--tk-pad) var(--space-8); }
-.tk-strip-cell { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: var(--space-6) 0; border: var(--hairline); border-radius: var(--r-control); background: var(--surf-sidebar); color: var(--fg); font: inherit; cursor: pointer; }
+.tk-strip-cell { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: var(--space-6) 0; border: 0; border-radius: var(--r-control); background: transparent; color: var(--fg); font: inherit; cursor: pointer; }
 .tk-strip-cell:first-child .tk-strip-day { color: var(--accent-text); font-weight: 600; }
 .tk-strip-cell.over { outline: var(--space-2) solid var(--accent); outline-offset: calc(-1 * var(--space-2)); }
 .tk-strip-cell:hover { background: var(--list-hover); }
@@ -197,6 +197,8 @@ button.as-check:hover { color: var(--accent-text); }
 .as-error > .as-synced { flex-basis: 100%; color: var(--fg-muted); }
 .tasks .as-scroll { padding: var(--space-8) var(--tk-pad) calc(var(--space-16) * 2); gap: var(--space-16); }
 .tasks .as-scroll section { gap: var(--space-4); }
+.tasks .as-scroll section > .sh, .tasks .as-scroll section > .sh .sh-head { padding-left: 0; }
+.tasks .as-scroll section > .sh { padding-right: 0; }
 .tasks .as-toggle { align-items: center; width: 100%; border: 0; font-family: inherit; cursor: pointer; }
 .tasks .as-toggle:hover { color: var(--fg); }
 .tasks .as-toggle.done { color: var(--fg-faint); }

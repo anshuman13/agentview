@@ -31,7 +31,7 @@ export function ListMenu({ mode, setMode, chips, toggleChip, trackTopic }: Props
   }, 'Calendar sync failed');
   return (
     <span className="mt-head-more">
-      <IconButton ref={moreBtn} icon="kebab-vertical" label="More" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)} />
+      <IconButton ref={moreBtn} icon="kebab-horizontal" label="More" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)} />
       {menu && (
         <Menu trigger={moreBtn} onClose={() => setMenu(false)}>
           {MODES.map(([m, label, icon]) => <MenuItem key={m} icon={mode === m ? 'check' : icon} onClick={pick(() => setMode(mode === m ? '' : m))}>{label}</MenuItem>)}

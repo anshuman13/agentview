@@ -113,7 +113,7 @@ export function MeetingMenu({ m, all, state, deleteNotes }: MenuProps) {
   const copyable = hasContent(m, all);
   const canRead = state === 'done' && readable(m);
   return (
-    <span className="mt-more"><IconButton ref={more} icon="kebab-vertical" label="More" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)} />
+    <span className="mt-more"><IconButton ref={more} icon="kebab-horizontal" label="More" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu(!menu)} />
       {menu && (
         <Menu trigger={more} onClose={() => setMenu(false)}>
           {link && <MenuItem icon="calendar" href={link} onClick={() => setMenu(false)}>Open calendar</MenuItem>}
