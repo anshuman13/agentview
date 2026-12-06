@@ -170,7 +170,8 @@ longer reach the app, and `generateTokens` regenerates `Tokens.kt` from that fil
   - Time: epoch milliseconds, `now` as a parameter; `MIN`, `HOUR`, `DAY`, `WEEK`, `dayStart` from `shared/time.ts`.
   - Ids: `newId`, `shortId`, `hashId` from `shared/node/ids.ts`.
   - Persistence: state files are written with `writeJson`/`writeJsonSync`/`jsonFile` (`shared/node/json.ts`, temp
-    file and rename) and read back through a parse that drops bad rows (`parseSaved` in `host/restore.ts`, `Runs`).
+    file and rename) and read back through a parse that drops bad rows (`parseSaved` in `host/restore.ts`, `Runs`). A `jsonFile` update over a file that does not parse copies it to
+    `<file>.bad-<time>` first, and one over a file it cannot read throws instead of writing the default.
   - Storage (web): `localStorage`/`sessionStorage` only through `readText`/`saveText`/`stored`/`save`/`readFlag`/`saveFlag` in `web/src/ui/util.tsx` (Biome `noRestrictedGlobals`).
   - Node helpers the server and hub share live in `shared/node/` (not type-checked by web); `plural`, `sleep`,
     `errText` in `shared/util.ts`.

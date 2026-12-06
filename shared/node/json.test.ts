@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { chmod, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'bun:test';
@@ -15,6 +15,22 @@ describe('jsonFile', () => {
 
   it('returns the fallback when the file is missing', async () => {
     expect(await jsonFile<string[]>(file, []).read()).toEqual([]);
+  });
+
+  it('copies an unparseable file aside before an update writes over it', async () => {
+    await writeFile(file, '["a","b","c"');
+    await jsonFile<string[]>(file, []).update((l) => [...l, 'd']);
+    const aside = (await readdir(dir)).filter((f) => f.startsWith('list.json.bad-'));
+    expect(aside.length).toBe(1);
+    expect(await readFile(path.join(dir, aside[0] ?? ''), 'utf8')).toBe('["a","b","c"');
+  });
+
+  it('refuses an update when the file exists but cannot be read', async () => {
+    await writeFile(file, '["a"]');
+    await chmod(file, 0o200);
+    await expect(jsonFile<string[]>(file, []).update((l) => [...l, 'd'])).rejects.toThrow();
+    await chmod(file, 0o600);
+    expect(await readFile(file, 'utf8')).toBe('["a"]');
   });
 
   it('keeps both items from concurrent updates', async () => {

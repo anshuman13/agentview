@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
-import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -46,6 +46,24 @@ export const readJson = <T>(file: string, fallback: T): Promise<T> =>
     .then(JSON.parse)
     .catch(() => fallback);
 
+// What an update starts from: the fallback only when the file is missing. An unparseable file is copied aside to
+// `<file>.bad-<time>` first, and any other read error throws, so a store is never replaced by its empty default.
+async function readForUpdate<T>(file: string, fallback: T): Promise<T> {
+  let raw: string;
+  try {
+    raw = await readFile(file, 'utf8');
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return fallback;
+    throw err;
+  }
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    await copyFile(file, `${file}.bad-${Date.now()}`);
+    return fallback;
+  }
+}
+
 export function jsonFile<T>(file: string, fallback: T) {
   let lock: Promise<unknown> = Promise.resolve();
   const serial = <R>(f: () => Promise<R>): Promise<R> => {
@@ -58,7 +76,7 @@ export function jsonFile<T>(file: string, fallback: T) {
     clear: () => serial(() => rm(file, { force: true })),
     update: (fn: (cur: T) => T | Promise<T>) =>
       serial(async () => {
-        const cur = await readJson<T>(file, fallback);
+        const cur = await readForUpdate(file, fallback);
         const next = await fn(cur);
         if (next !== cur) await writeJson(file, next, { pretty: true });
         return next;
