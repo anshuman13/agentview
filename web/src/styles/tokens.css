@@ -40,6 +40,8 @@
 */
 :root {
   --list-pad: var(--space-16);
+  --pane-inset: var(--space-12);
+  --tree-indent: var(--space-8);
   --md-gap: var(--space-12);
   --md-item-gap: var(--space-4);
   --md-head-gap: var(--space-16);

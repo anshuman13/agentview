@@ -3,10 +3,10 @@ import { deleteRequest } from './sessionApi';
 import { send, setUi, useStore } from '../app/store';
 import { appSettings } from '../app/appSettings';
 import { Icon } from '../ui/Icon';
-import { Confirm, type ConfirmRequest, IconButton, EmptyState, Pressable } from '../ui';
+import { Confirm, type ConfirmRequest, IconButton, EmptyState, SectionHeader, SegmentedControl } from '../ui';
 import type { LiveChat, SavedSession, Worktree } from '../../../shared/protocol';
 import { inside } from '../../../shared/util';
-import { pressable, save, stored } from '../ui/util';
+import { save, stored } from '../ui/util';
 import {
   deleteChat,
   rootLookup,
@@ -208,23 +208,27 @@ export function Sessions() {
           setChats={setChats}
         />
       </NeedsYou>
-      <div className="side-switch">
-        {(['work', 'personal'] as const).map((k) => (
-          <Pressable key={k} className={segment === k ? 'active' : ''} onClick={() => pick(k)}>
-            {k === 'work' ? 'Work' : 'Personal'} <span className="seg-count">{counts[k]}</span>
-          </Pressable>
-        ))}
-      </div>
+      <SegmentedControl
+        block
+        className="side-switch"
+        label="Account"
+        value={segment as 'work' | 'personal'}
+        onChange={pick}
+        options={[
+          { value: 'work', label: 'Work', count: counts.work },
+          { value: 'personal', label: 'Personal', count: counts.personal },
+        ]}
+      />
       <div className="tree">
         {groups.map((g) => (
           <div key={g.kind}>
-            <div className="row group-row" {...pressable(() => flipKind(g.kind))}>
-              <span className="twistie">
-                <Icon name={filter || !shut.includes(g.kind) ? 'chevron-down' : 'chevron-right'} small />
-              </span>
-              <span className="name">{g.label}</span>
-              <span className="count">{g.items.length}</span>
-            </div>
+            <SectionHeader
+              className="group-head"
+              label={g.label}
+              count={g.items.length}
+              open={Boolean(filter) || !shut.includes(g.kind)}
+              onToggle={() => flipKind(g.kind)}
+            />
             {(filter || !shut.includes(g.kind)) && g.items.map(({ f, active }) => folderRows(f, active, g.icon))}
           </div>
         ))}

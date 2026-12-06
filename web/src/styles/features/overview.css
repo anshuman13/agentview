@@ -5,16 +5,12 @@
   background: var(--surf-sidebar);
 }
 /* Sections are a SectionHeader over flat rows, no card: the header label and the row text share the page's left edge,
-   the row colour bleeds 8px past it, hover is instant and rows have no dividers. */
-.ov-page section > .sh,
-.ov-page section > .sh .sh-head {
-  padding-left: 0;
-}
+   the row colour bleeds the pane inset past it, hover is instant and rows have no dividers. */
 .ov-page section > .sh {
-  padding-right: 0;
+  --pane-inset: 0;
 }
 .ov-page :is(.as-group, .ui-group) {
-  margin: 0 calc(-1 * var(--space-8));
+  margin: 0 calc(-1 * var(--pane-inset));
   border: 0;
   border-radius: 0;
   background: none;
@@ -299,7 +295,7 @@
   color: var(--fg);
 }
 .ov-chats {
-  margin: 0 calc(-1 * var(--space-8));
+  margin: 0 calc(-1 * var(--pane-inset));
 }
 .ov-chats .ov-word {
   font-weight: 400;

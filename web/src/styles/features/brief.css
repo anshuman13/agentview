@@ -118,11 +118,7 @@ button.rail-s {
   gap: var(--space-8);
 }
 :is(.brief-rail, .brief-sheet) .ag.stack .ag-detail .sh {
-  padding: 0;
-}
-:is(.brief-rail, .brief-sheet) .ag.stack .ag-detail .sh-head {
-  padding-left: 0;
-  padding-right: 0;
+  --pane-inset: 0;
 }
 :is(.brief-rail, .brief-sheet) .ag.stack .ag-detail :is(.ag-meta, .ag-progress) {
   padding-left: 0;

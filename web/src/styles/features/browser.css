@@ -79,7 +79,7 @@
   margin: var(--space-4) calc(-1 * var(--space-16)) 0;
 }
 .dev-servers .lr {
-  padding-left: var(--space-16);
+  --pane-inset: var(--space-16);
 }
 .chrome-frame {
   max-width: 100%;

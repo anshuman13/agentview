@@ -85,13 +85,10 @@
   padding: var(--space-8) var(--space-16) calc(var(--space-24) * 2);
 }
 :is(.page-finance, .page-travel) .mt-page .sh {
-  padding-right: 0;
-}
-:is(.page-finance, .page-travel) .mt-page .sh-head {
-  padding-left: 0;
+  --pane-inset: 0;
 }
 :is(.page-finance, .page-travel) .mt-page .ui-group {
-  margin-inline: calc(-1 * var(--space-8));
+  margin-inline: calc(-1 * var(--pane-inset));
 }
 .st-group {
   display: flex;
@@ -103,10 +100,7 @@
 }
 /* Settings and Usage: section headers and row labels sit on the title edge, like VS Code settings. */
 :is(.page-settings, .page-usage) .sh {
-  padding-right: 0;
-}
-:is(.page-settings, .page-usage) .sh-head {
-  padding-left: 0;
+  --pane-inset: 0;
 }
 .st-row {
   display: flex;
@@ -198,9 +192,6 @@
   min-height: 0;
   overflow-y: auto;
   padding-bottom: var(--space-12);
-}
-.st-dialog-body .sh {
-  padding-left: var(--space-8);
 }
 .mt-page.sk-page {
   max-width: none;

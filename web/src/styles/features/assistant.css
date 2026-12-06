@@ -47,12 +47,9 @@
   padding: var(--space-16) var(--space-16) var(--space-8);
 }
 .tasks-head > .sh {
+  --pane-inset: 0;
   flex: 1;
   min-width: 0;
-  padding-right: 0;
-}
-.tasks-head .sh-head {
-  padding-left: 0;
 }
 .tasks-head [role='heading'] {
   font-family: var(--font-ui);
@@ -1047,12 +1044,8 @@ button.as-check:hover {
 .tasks .as-scroll section {
   gap: var(--space-4);
 }
-.tasks .as-scroll section > .sh,
-.tasks .as-scroll section > .sh .sh-head {
-  padding-left: 0;
-}
 .tasks .as-scroll section > .sh {
-  padding-right: 0;
+  --pane-inset: 0;
 }
 .tasks .as-toggle {
   align-items: center;
@@ -1174,10 +1167,7 @@ button.as-check:hover {
   padding: 0 var(--space-12) var(--space-4);
 }
 .as-draft > .sh {
-  padding-right: 0;
-}
-.as-draft > .sh .sh-head {
-  padding: 0;
+  --pane-inset: 0;
 }
 .as-draft {
   display: flex;

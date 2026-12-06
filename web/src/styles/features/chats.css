@@ -8,7 +8,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-4);
-  padding: 0 var(--space-12) var(--space-6) var(--space-8);
+  padding: 0 var(--pane-inset) var(--space-6);
 }
 .sessions-bar input {
   flex: 1;
@@ -19,7 +19,7 @@
   line-height: var(--h-tree);
 }
 .sessions .hint {
-  padding: 0 var(--space-12) var(--space-6) var(--space-8);
+  padding: 0 var(--pane-inset) var(--space-6);
   font-size: var(--text-meta);
   color: var(--fg-muted);
 }
@@ -31,46 +31,21 @@
   cursor: pointer;
 }
 .sessions .tree .hint {
-  padding: var(--space-6) var(--space-12) var(--space-6) var(--space-24);
+  padding: var(--space-6) var(--pane-inset) var(--space-6) calc(var(--pane-inset) + var(--tree-indent) + var(--icon));
 }
 
 .side-switch {
-  display: flex;
-  gap: var(--space-4);
-  padding: 0 var(--space-12) var(--space-8) var(--space-8);
+  margin-bottom: var(--space-8);
 }
-.side-switch button {
-  flex: 1;
-  height: calc(var(--space-16) * 2);
-  font-size: var(--text-body);
-  color: var(--fg-muted);
-  background: transparent;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--r-dialog);
-}
-.side-switch button.active {
-  color: var(--fg);
-  background: var(--list-selected);
-  border-color: var(--border-strong);
-}
-.sessions .side-switch button {
-  height: var(--icon-xl);
-  font-size: var(--text-small);
-}
-.side-switch .seg-count {
-  margin-left: var(--space-4);
-  font-size: var(--text-meta);
-  color: var(--fg-muted);
+.sessions .group-head {
+  margin-top: var(--space-6);
 }
 
 .sessions .row {
   flex-wrap: nowrap;
-  padding-left: var(--space-8);
-}
-.sessions .row {
-  height: calc(var(--space-16) * 2);
+  height: var(--h-nav);
+  padding: 0 var(--pane-inset);
   font-size: var(--text-body);
-  border-radius: var(--r-dialog);
 }
 .sessions .row.project {
   font-weight: 600;
@@ -85,7 +60,7 @@
   color: var(--accent-text);
 }
 .sessions .row.session {
-  padding-left: var(--space-24);
+  padding-left: calc(var(--pane-inset) + var(--tree-indent) + var(--icon));
 }
 .sessions .row .name {
   flex: 1;
@@ -94,7 +69,7 @@
 .sessions .row :is(.count, .when) {
   flex: none;
   margin-left: auto;
-  padding: 0 var(--space-8) 0 var(--space-8);
+  padding-left: var(--space-8);
   font-size: var(--text-meta);
   font-weight: 400;
   color: var(--fg-muted);
@@ -121,7 +96,7 @@
   display: none;
   flex: none;
   gap: var(--space-2);
-  margin: 0 var(--space-6) 0 auto;
+  margin-left: auto;
 }
 .sessions .row:hover .acts {
   display: inline-flex;
@@ -138,7 +113,7 @@
 }
 .sessions .row .busy {
   display: inline-flex;
-  margin: 0 var(--space-8) 0 auto;
+  margin-left: auto;
 }
 .sessions .row .dirty {
   flex: none;
@@ -152,8 +127,7 @@
   color: var(--ok);
   margin-left: var(--space-6);
 }
-.sessions .group,
-.sessions .row.group-row {
+.sessions .group {
   font-size: var(--text-small);
   font-weight: 400;
   color: var(--fg-muted);
@@ -161,22 +135,13 @@
 .sessions .group {
   height: var(--h-tree);
   line-height: var(--h-tree);
-  padding: 0 var(--space-12) 0 var(--space-8);
+  padding: 0 var(--pane-inset);
   margin-top: var(--space-4);
-}
-.sessions .row.group-row {
-  margin-top: var(--space-6);
 }
 .sessions .group .count {
   margin-left: auto;
   font-weight: 400;
   color: var(--fg-muted);
-}
-.sessions .row.group-row .count {
-  margin-left: auto;
-  padding-right: var(--space-8);
-  font-weight: 400;
-  text-transform: none;
 }
 
 .sessions .row.live {
@@ -364,7 +329,7 @@
 }
 
 .sessions.workspace .row.repo-row {
-  padding-left: var(--space-16);
+  padding-left: var(--pane-inset);
   gap: var(--space-4);
   font-weight: 400;
   color: var(--fg);
@@ -410,7 +375,7 @@
   white-space: nowrap;
 }
 .sessions.workspace .row.session {
-  padding-left: calc(calc(var(--space-24) * 2) + var(--space-6));
+  padding-left: calc(var(--pane-inset) + var(--tree-indent) + var(--icon));
 }
 
 /* Sessions list: one scroller of SectionHeaders over 28px ListRows (state dot, title, dimmed meta, trailing slot). */

@@ -96,16 +96,12 @@
   flex-direction: column;
 }
 /* Wiki lists are SectionHeaders over flat 28px ListRows: the header and row text share the page's left edge, the row
-   colour bleeds 8px past it and covers the whole row, the More button included. Icons are bare, 8px from the label. */
-:is(.wk-main, .wk-feed, .wk-doc) .sh,
-:is(.wk-main, .wk-feed, .wk-doc) .sh .sh-head {
-  padding-left: 0;
-}
+   colour bleeds the pane inset past it and covers the whole row, the More button included. Icons are bare, 8px from the label. */
 :is(.wk-main, .wk-feed, .wk-doc) .sh {
-  padding-right: 0;
+  --pane-inset: 0;
 }
 .wk-rows {
-  margin: 0 calc(-1 * var(--space-8));
+  margin: 0 calc(-1 * var(--pane-inset));
 }
 .wk-flag {
   display: inline-flex;
@@ -326,7 +322,7 @@ a.wk-src:hover {
 }
 
 .wk-list {
-  margin: 0 calc(-1 * var(--space-8));
+  margin: 0 calc(-1 * var(--pane-inset));
   padding: 0;
   list-style: none;
   border: 0;

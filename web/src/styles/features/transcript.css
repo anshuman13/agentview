@@ -837,7 +837,7 @@ a.tr-obj:hover {
   border-bottom: 1px solid var(--border);
 }
 .tr-buildbar .lr {
-  padding: 0 var(--space-16);
+  --pane-inset: var(--space-16);
 }
 .md.md-plain {
   white-space: pre-wrap;

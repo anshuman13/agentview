@@ -19,13 +19,12 @@
   flex-direction: column;
   container-type: inline-size;
 }
-.sr-panel section > .sh,
-.sr-panel section > .sh .sh-head {
-  padding-left: 0;
+.sr-panel section > .sh {
+  --pane-inset: 0;
 }
-/* Hits sit in the list, square and full width: the row colour bleeds 8px past the text edge the filters start at. */
+/* Hits sit in the list, square and full width: the row colour bleeds the pane inset past the text edge the filters start at. */
 .sr-hits {
-  margin: 0 calc(-1 * var(--space-8));
+  margin: 0 calc(-1 * var(--pane-inset));
 }
 .sr-hits .lr.past .lr-label {
   color: var(--fg-muted);
@@ -697,10 +696,6 @@
 .sr-tok {
   color: var(--accent-text);
 }
-.mt-page-list section > .sh,
-.mt-page-list section > .sh .sh-head {
-  padding-left: 0;
-}
 .mt-page-list section > .sh {
-  padding-right: 0;
+  --pane-inset: 0;
 }

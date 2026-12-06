@@ -50,10 +50,7 @@
   border-color: var(--border-strong);
 }
 .mt-page > .sh {
-  padding-right: 0;
-}
-.mt-page > .sh .sh-head {
-  padding-left: 0;
+  --pane-inset: 0;
 }
 .jb-name {
   display: block;

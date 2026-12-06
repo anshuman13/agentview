@@ -8,7 +8,7 @@
   display: flex;
   align-items: center;
   height: var(--h-tree);
-  padding: 0 var(--space-8) 0 calc(var(--space-8) + var(--lr-indent, 0) * var(--space-8));
+  padding: 0 var(--pane-inset) 0 calc(var(--pane-inset) + var(--lr-indent, 0) * var(--tree-indent));
   background: var(--row-bg);
   color: var(--fg);
   font-family: var(--font-ui);
@@ -119,7 +119,7 @@
   align-items: center;
   gap: var(--space-4);
   height: var(--h-tree);
-  padding-right: var(--space-8);
+  padding: 0 var(--pane-inset);
   color: var(--fg);
   font-family: var(--font-ui);
   user-select: none;
@@ -130,7 +130,7 @@
   display: flex;
   align-items: center;
   height: 100%;
-  padding: 0 0 0 var(--space-4);
+  padding: 0;
   border: 0;
   background: none;
   color: inherit;
@@ -433,6 +433,14 @@ input.ui-textfield.ui-text {
 :root[data-theme='light'] .seg {
   --seg-thumb: var(--surf-overlay);
 }
+/* A block control spans its pane on the pane inset; the options share the width. */
+.seg-block {
+  display: flex;
+  margin: 0 var(--pane-inset);
+}
+.seg-block .seg-item {
+  flex: 1 1 0;
+}
 .seg-item {
   display: inline-flex;
   align-items: center;
@@ -532,7 +540,7 @@ input.ui-textfield.ui-text {
   gap: var(--space-4);
   min-width: min-content;
   height: var(--h-control);
-  padding: 0 var(--space-6);
+  padding: 0 var(--space-8);
   border: 1px solid var(--border);
   border-radius: var(--r-control);
   background: var(--field);

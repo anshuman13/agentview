@@ -29,6 +29,7 @@ export const RULES = [
   'css-colour', // #hex, rgb(), rgba(), hsl() or a named colour: use colour tokens
   'css-duration', // literal duration in transition or animation: use --t-quick, --t-open or the motion tokens
   'css-z', // numeric z-index: use --z-*
+  'css-part-padding', // horizontal padding on a ListRow, SectionHeader or SegmentedControl: they apply --pane-inset
 ] as const;
 
 const walk = (dir: string, keep: (name: string) => boolean, skipDir = (_: string) => false): string[] =>
@@ -40,6 +41,8 @@ const walk = (dir: string, keep: (name: string) => boolean, skipDir = (_: string
 
 const ROLES = new Set(['dialog', 'tab', 'listbox', 'menu']);
 const OLD_CLASS = /(?<![\w-])(btn|icon-btn|chip-btn|ui-row|ui-section|ui-card|ui-panel)(?:-[\w-]+)?(?![\w-])/g;
+// The last compound of a selector names a shared part that applies --pane-inset itself.
+const PART = /\.(?:lr|sh|sh-head|seg|seg-item)(?![\w-])[^\s>+~]*$/;
 const OLD_TOKEN =
   /var\(--(sp-\d|fs-|type-|size-|control-|radius|font-serif|font-doc|font\)|mono\)|font-mono|bg\)|surface\)|raised\)|sunken\)|group-card\)|hover\)|selected\)|dur\b|dur-|ease\))/g;
 
@@ -118,6 +121,11 @@ export function scanCss(css: string): Record<string, number> {
   const out: Record<string, number> = {};
   const add = (rule: string, n = 1) => n && (out[rule] = (out[rule] ?? 0) + n);
   const text = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  for (const m of text.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    if (/^\s*@/.test(m[1]) || !/(?:^|;)\s*padding(?:-left|-right|-inline[-\w]*)?\s*:/.test(m[2])) continue;
+    const sels = m[1].split(',').map((s) => s.trim().replace(/:[\w-]+(?:\([^()]*\))?/g, ''));
+    if (sels.some((s) => PART.test(s))) add('css-part-padding');
+  }
   for (const m of text.matchAll(/([^{}]+)\{/g))
     if (!/^\s*@/.test(m[1]))
       add(
@@ -240,12 +248,14 @@ it('every rule id fires on a sample', () => {
     .b { border-radius: 6px; border-top-left-radius: var(--r-control); border-radius: 0; box-shadow: 0 1px 2px rgba(0,0,0,.2); box-shadow: var(--shadow-1); }
     .c { color: #abc; background: white; border-color: transparent currentColor; outline-color: var(--green); background: hsl(1 2% 3%); }
     .d { transition: opacity 120ms ease; transition: opacity var(--t-quick); animation: spin 1s linear infinite; transition-delay: 0s; z-index: 10; z-index: var(--z-menu); }
+    .x .lr, .y { padding-left: 0; } .sh-head:hover { padding: 0; } .lr .z { padding: 0; } .lr { --pane-inset: 0; padding-top: 0; }
   `);
   expect(css).toEqual({
     'css-colour': 4,
     'css-duration': 2,
     'css-old-class': 2,
     'css-old-token': 3,
+    'css-part-padding': 3,
     'css-px': 3,
     'css-radius': 1,
     'css-shadow': 1,

@@ -80,6 +80,15 @@ Layout widths: `--activitybar-w` 48px, `--sidebar-w` 300px, `--page-w` 760px (re
 `--column-w` 420px (dialogs, side columns), `--field-w` 360px (a lone field, small dialogs), `--list-pad` 16px page
 margin.
 
+**One pane inset.** `--pane-inset` (12px) is the left and right edge of everything in a pane. SectionHeader, ListRow
+and a `block` SegmentedControl apply it themselves, so every header, field and first-level label in a pane starts on
+that x and trailing counts and actions end on the same inset from the right. Tree levels indent `--tree-indent` (8px)
+from it. Rows are square; SegmentedControl and TokenField keep 8px inner padding, so text never touches a border.
+Feature CSS never sets horizontal padding on these parts: a context that needs another edge (a page column whose
+headers sit flush with its text) sets `--pane-inset` on them instead, and a list that bleeds its row colour past the
+text edge uses a `calc(-1 * var(--pane-inset))` margin. `ui/enforce.test.ts` (`css-part-padding`) fails a feature file
+that pads them.
+
 ### Radius
 
 | Token | Value | Use |

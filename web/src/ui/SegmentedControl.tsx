@@ -11,9 +11,11 @@ export function SegmentedControl<T extends string>({
   options,
   value,
   onChange,
+  block,
   className,
 }: {
   label: string;
+  block?: boolean;
   options: readonly SegmentOption<T>[];
   value: T;
   onChange: (value: T) => void;
@@ -33,7 +35,13 @@ export function SegmentedControl<T extends string>({
     box.current?.querySelectorAll<HTMLElement>('[role=radio]')[next]?.focus();
   };
   return (
-    <div ref={box} role="radiogroup" aria-label={label} className={cx('seg', className)} onKeyDown={key}>
+    <div
+      ref={box}
+      role="radiogroup"
+      aria-label={label}
+      className={cx('seg', block && 'seg-block', className)}
+      onKeyDown={key}
+    >
       {options.map((o) => {
         const on = o.value === value;
         return (
