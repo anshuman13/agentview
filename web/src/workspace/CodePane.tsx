@@ -4,6 +4,7 @@ import { getState, setUi, useStore } from '../app/store';
 import { FOLLOW_KEY, nextChanged } from '../app/store/followLogic';
 import { imageUrl } from '../chat/chatApi';
 import { fileRequest, isDocPath } from './fileApi';
+import { markDirty } from './dirtyEditors';
 import { fileChat } from '../chat/fileLink';
 import { Icon } from '../ui/Icon';
 import { Button, IconButton, EmptyState, toast, Tooltip } from '../ui';
@@ -124,8 +125,10 @@ export function CodePane() {
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState<'' | 'saving' | 'saved' | 'failed'>('');
   const viewRef = useRef<EditorView | null>(null);
+  const unsaved = edit && dirty;
   const readChat = useStore((s) => fileChat(s.ui.openFile, s.ui.openFrom, s.live));
-  const [file, reload] = useFile(openFile, recent[0] === openFile ? recent : null, edit && dirty, readChat);
+  const [file, reload] = useFile(openFile, recent[0] === openFile ? recent : null, unsaved, readChat);
+  useEffect(() => (unsaved ? markDirty() : undefined), [unsaved]);
 
   useEffect(() => {
     setEdit(false);

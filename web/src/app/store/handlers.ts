@@ -5,6 +5,9 @@ import { initPage, isBeforePage, trimHeld } from '../runtime/pageEvents';
 import { EMPTY_SESSION, embedded, getState, notice, set, setFindings, setUi, storedFollow } from './core';
 import { followChange } from './followLogic';
 import { bundled } from '../api';
+import { toast } from '../../ui';
+import { editorsDirty } from '../../workspace/dirtyEditors';
+import { bootAction } from './bootLogic';
 import { markSeen } from './seen';
 import { flushOutbox, send } from './send';
 import { cache, cacheShown, RESUME_PAGE, view } from './view';
@@ -54,14 +57,26 @@ function reloadedFor() {
 const protocolDiffers = (server: string | undefined) =>
   Boolean(server) && !import.meta.env.DEV && typeof __PROTOCOL__ === 'string' && server !== __PROTOCOL__;
 
+function reloadPage() {
+  try {
+    if (view.page) sessionStorage.setItem(RESUME_PAGE, view.page);
+  } catch {}
+  location.reload();
+}
+
 function onInit(m: Extract<ServerMessage, { type: 'init' }>) {
   // A new server boot means new code on the dev server too; reload so the client matches it.
-  if (m.boot && view.boot && m.boot !== view.boot) {
-    try {
-      if (view.page) sessionStorage.setItem(RESUME_PAGE, view.page);
-    } catch {}
-    return location.reload();
-  }
+  const action = bootAction({
+    changed: Boolean(m.boot && view.boot && m.boot !== view.boot),
+    bundled,
+    dirty: editorsDirty(),
+  });
+  if (action === 'reload') return reloadPage();
+  if (action === 'notice')
+    toast('AgentView restarted. Save your edits, then reload to update.', {
+      action: { label: 'Reload', run: reloadPage },
+      ms: 60_000,
+    });
   // A server built from another protocol.ts can send state this code misreads. A page reloads once to get the server's build;
   // the desktop app bundles its UI, so there, and when the reload did not help, the chat and the crash screen say so.
   const differs = protocolDiffers(m.protocol);
