@@ -19,7 +19,7 @@ const states: Record<string, State[]> = {
   ],
   explorer: [
     { name: 'tree-hover', hover: (p) => p.locator('[data-path="server/src/session/compaction.ts"]') },
-    { name: 'nest-open', open: (p) => p.locator('[data-path="server/src/session/build.ts"] .ex-twistie') },
+    { name: 'nest-open', open: (p) => p.locator('[data-path="server/src/session/build.ts"] .lr-twistie') },
   ],
   home: [
     { name: 'task-hover', hover: (p) => p.locator('.ov-task') },
@@ -157,7 +157,7 @@ test('Home search shows filters as tokens, one filter row and rows in the list',
   await screens['home-search'](page);
   const field = page.getByRole('searchbox', { name: 'Search everything' });
   await expect(field).toHaveValue('ship');
-  await expect(page.locator('.hs-field .tok')).toHaveText('Due today');
+  await expect(page.locator('.hs-field .tok-label')).toHaveText('Due today');
   const layer = page.locator('.hs-layer');
   await expect(layer.locator('.task-chips')).toHaveCount(1);
   await expect(layer.getByRole('radiogroup', { name: 'Search scope' })).toBeVisible();
@@ -237,7 +237,7 @@ test('the chat has no cards and flat rows', async ({ page }) => {
   expect(fold.height).toBe(22);
 });
 
-test('wiki rows highlight their full width, More included, with a bare icon 8px from the label', async ({ page }) => {
+test('wiki rows highlight their full width, More included, with a bare icon 6px from the label', async ({ page }) => {
   await screens.wiki(page);
   const row = page.locator('.wk-rows .lr').filter({ hasText: 'Release process' });
   await row.hover();
@@ -246,8 +246,9 @@ test('wiki rows highlight their full width, More included, with a bare icon 8px 
   const r = (await row.boundingBox())!;
   const m = (await more.boundingBox())!;
   const main = (await page.locator('.wk-main').boundingBox())!;
-  expect(Math.round(r.x)).toBe(Math.round(main.x - 8));
-  expect(Math.round(r.width)).toBe(Math.round(main.width + 16));
+  const inset = await row.evaluate((n) => parseFloat(getComputedStyle(n).getPropertyValue('--pane-inset')));
+  expect(Math.round(r.x)).toBe(Math.round(main.x - inset));
+  expect(Math.round(r.width)).toBe(Math.round(main.width + 2 * inset));
   expect(m.x).toBeGreaterThan(r.x);
   expect(m.x + m.width).toBeLessThanOrEqual(r.x + r.width);
   const hover = await row.evaluate((n) => {
@@ -266,7 +267,7 @@ test('wiki rows highlight their full width, More included, with a bare icon 8px 
   );
   const i = (await icon.boundingBox())!;
   const l = (await row.locator('.lr-label').boundingBox())!;
-  expect(Math.round(l.x - i.x - i.width)).toBe(8);
+  expect(Math.round(l.x - i.x - i.width)).toBe(6);
 });
 
 test('editor tabs are underline tabs and the code toolbar buttons carry their names', async ({ page }) => {
@@ -310,7 +311,7 @@ test('Explorer rows are 22px, the icon sits 6px before the name and test files n
   const name = (await row.locator('.lr-label').boundingBox())!;
   expect(Math.round(name.x - icon.x - icon.width)).toBe(6);
   await expect(files.locator('[data-path="server/src/session/build.test.ts"]')).toHaveCount(0);
-  await files.locator('[data-path="server/src/session/build.ts"] .ex-twistie').click();
+  await files.locator('[data-path="server/src/session/build.ts"] .lr-twistie').click();
   await expect(files.locator('[data-path="server/src/session/build.test.ts"]')).toHaveAttribute('aria-level', '5');
 });
 
@@ -318,11 +319,11 @@ test('Explorer rows are 22px, the icon sits 6px before the name and test files n
 test('Settings, Usage and MCP share one left edge', async ({ page }) => {
   const left = async (l: Locator) => Math.round((await l.first().boundingBox())!.x);
   await screens.settings(page);
-  const edge = await left(page.locator('.ph-title'));
+  const edge = await left(page.locator('.page .ph-title'));
   expect(await left(page.locator('.st-group .sh-head'))).toBe(edge);
   expect(await left(page.locator('.fr-label'))).toBe(edge);
   await screens.usage(page);
-  expect(await left(page.locator('.ph-title'))).toBe(edge);
+  expect(await left(page.locator('.page .ph-title'))).toBe(edge);
   expect(await left(page.locator('.usage .sh-head'))).toBe(edge);
   expect(await left(page.locator('.usage-limit-label'))).toBe(edge);
   await expect(page.locator('.usage-axis').first()).toHaveText(/\d+ [A-Z][a-z]{2}.*\d+ [A-Z][a-z]{2}/);

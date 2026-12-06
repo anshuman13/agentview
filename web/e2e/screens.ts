@@ -551,10 +551,10 @@ export const screens: Record<string, (page: Page) => Promise<void>> = {
   },
   travel: async (page) => {
     await page.goto('/?page=travel');
-    await expect(page.locator('.page-body')).toBeVisible();
+    await expect(page.locator('.page .pane-body')).toBeVisible();
   },
   sketches: async (page) => {
     await page.goto('/?page=sketches');
-    await expect(page.locator('.page-body')).toBeVisible();
+    await expect(page.locator('.page .pane-body')).toBeVisible();
   },
 };

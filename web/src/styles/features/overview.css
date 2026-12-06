@@ -22,12 +22,12 @@
 .ov-page :is(.as-group, .ui-group) .ov-ask {
   border-bottom: 0;
 }
-/* Every Home row keeps the 16px leading slot (a check circle or empty), so labels share one edge 24px in from the header's. */
+/* Every Home row keeps the 16px leading slot (a check circle or empty), so all labels share one edge. */
 .ov-page .lr:not(:has(> .lr-icon))::before {
   content: '';
   flex: none;
   width: var(--icon);
-  margin-right: var(--space-8);
+  margin-right: var(--icon-gap);
 }
 .ov-page :is(.ov-ask-under, .ov-confirm) {
   padding-left: calc(var(--space-8) + var(--space-24));

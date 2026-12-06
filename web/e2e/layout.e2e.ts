@@ -68,14 +68,17 @@ function problems(page: Page) {
     }
 
     // Tree anatomy: a row starts at the pane inset plus its level times --indent, and its icon sits --icon-gap before
-    // the label.
+    // the label. An empty `::before` slot (Home) counts as the icon; checklist rows lead with their 32px check instead.
     const gap = parseFloat(css.getPropertyValue('--icon-gap'));
     const indent = parseFloat(css.getPropertyValue('--indent'));
     for (const row of document.querySelectorAll<HTMLElement>('.lr')) {
-      if (!shown(row)) continue;
+      if (!shown(row) || row.querySelector(':scope > .lr-icon .as-check')) continue;
       const label = row.querySelector('.lr-label');
       const icon = row.querySelector(':scope > .lr-icon');
       if (!label) continue;
+      const slot = getComputedStyle(row, '::before');
+      const lead = !icon && slot.content !== 'none' && slot.position === 'static';
+      const leadW = lead ? parseFloat(slot.width) + parseFloat(slot.marginRight) : 0;
       const l = label.getBoundingClientRect();
       if (icon && Math.abs(l.left - icon.getBoundingClientRect().right - gap) > 0.5)
         out.push(`icon gap: ${name(row)} is ${l.left - icon.getBoundingClientRect().right}px, not ${gap}px`);
@@ -83,7 +86,9 @@ function problems(page: Page) {
       const want =
         parseFloat(s.getPropertyValue('--pane-inset')) + Number(s.getPropertyValue('--lr-indent') || 0) * indent;
       const first = row.querySelector(':scope > .lr-twistie') ?? icon ?? label;
-      const x = first.getBoundingClientRect().left - row.getBoundingClientRect().left;
+      const x = first.getBoundingClientRect().left - row.getBoundingClientRect().left - leadW;
+      if (lead && Math.abs(parseFloat(slot.marginRight) - gap) > 0.5)
+        out.push(`icon gap: ${name(row)} leading slot is ${slot.marginRight}, not ${gap}px`);
       if (Math.abs(x - want) > 0.5) out.push(`row start: ${name(row)} starts at ${x}px, not ${want}px`);
     }
 

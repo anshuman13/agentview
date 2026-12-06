@@ -9,7 +9,7 @@
   margin-top: 0;
 }
 .jb-page .ui-group {
-  margin-inline: calc(-1 * var(--space-8));
+  margin-inline: calc(-1 * var(--pane-inset));
 }
 .jb-row.off .lr-label {
   color: var(--fg-muted);

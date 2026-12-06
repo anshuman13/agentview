@@ -62,7 +62,8 @@
   flex-direction: column;
 }
 /* Wiki lists are SectionHeaders over flat 28px ListRows: the header and row text share the page's left edge, the row
-   colour bleeds the pane inset past it and covers the whole row, the More button included. Icons are bare, 8px from the label. */
+   colour bleeds the pane inset past it and covers the whole row, the More button included. Icons are bare,
+   --icon-gap from the label. */
 :is(.wk-main, .wk-feed, .wk-doc) .sh {
   --pane-inset: 0;
 }
