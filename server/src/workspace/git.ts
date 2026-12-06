@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { safeResolve } from './files.js';
 import type { GitCommit, GitFile, GitStatus } from '../../../shared/protocol.js';
-import { exec } from '../exec.js';
+import { exec } from '../../../shared/node/exec.js';
 import { execText } from '../execText.js';
 import { NotFound } from '../../../shared/node/http.js';
 

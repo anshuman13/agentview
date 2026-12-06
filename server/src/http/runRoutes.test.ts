@@ -11,10 +11,10 @@ const mocks = {
   gh: vi.fn(),
   remote: { head: '' },
 };
-const realExec = await import('../exec.js').then((m) => ({ ...m }));
+const realExec = await import('../../../shared/node/exec.js').then((m) => ({ ...m }));
 
 // git runs for real in temp repos, except push and ls-remote; gh never runs.
-vi.mock('../exec.js', () => ({
+vi.mock('../../../shared/node/exec.js', () => ({
   ...realExec,
   exec: async (cmd: string, args: string[], opts: { env?: Record<string, string> } = {}) => {
     mocks.calls.push([cmd, ...args]);

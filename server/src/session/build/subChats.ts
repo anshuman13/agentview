@@ -1,7 +1,7 @@
 import os from 'node:os';
 import path from 'node:path';
 import { rootOf as rootIn, type SubLinks, type SubVia } from '../../../../shared/chat/subChats.js';
-import { jsonFile } from '../../json.js';
+import { jsonFile } from '../../../../shared/node/json.js';
 
 const store = jsonFile<SubLinks>(path.join(os.homedir(), '.agentview', 'subchats.json'), {});
 

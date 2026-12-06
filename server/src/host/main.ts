@@ -30,7 +30,7 @@ import { restoreChats } from './restoreChats.js';
 import { SOCK } from '../socket.js';
 import { PORT, PROJECT, bySession, get, hub, live, viewers } from './state.js';
 import type { Hello, HostRequest } from './protocol.js';
-import { readJson } from '../json.js';
+import { readJson } from '../../../shared/node/json.js';
 import { applyAccountLabels } from '../settings.js';
 import { forgetPrs } from '../integrations/github.js';
 import { hubRows } from '../integrations/assistant.js';

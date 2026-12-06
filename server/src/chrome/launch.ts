@@ -2,7 +2,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { exec } from '../exec.js';
+import { exec } from '../../../shared/node/exec.js';
 
 const PORT_FILE = path.join(os.homedir(), 'Library/Application Support/Google/Chrome/DevToolsActivePort');
 // The relay address carries its token. Terminals, Claude and MCP servers inherit process.env, so take it out first.

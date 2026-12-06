@@ -7,7 +7,7 @@ import { inside } from '../../../shared/util.js';
 import { ROOTS } from './files.js';
 import { defaultBase, git as gitIn, mainCheckout, safeGit } from './git.js';
 import { mergedPrNumber } from '../integrations/github.js';
-import { exec as run } from '../exec.js';
+import { exec as run } from '../../../shared/node/exec.js';
 import { cached } from '../cached.js';
 
 const paseoMissing = (err: unknown) =>

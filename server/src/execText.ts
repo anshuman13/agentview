@@ -1,4 +1,4 @@
-import { exec, type ExecError, type ExecOptions } from './exec.js';
+import { exec, type ExecError, type ExecOptions } from '../../shared/node/exec.js';
 
 // In its own module, so a test that mocks exec mocks this too.
 // Runs a command for its output. A failure throws its stderr, or says the command is missing or timed out;

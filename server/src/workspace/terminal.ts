@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { OPEN, type Peer } from '../peer.js';
-import { parseFrame } from '../json.js';
+import { parseFrame } from '../../../shared/node/json.js';
 import { OutputBuffer } from './outputBuffer.js';
 
 const MAX = 200_000;

@@ -1,6 +1,6 @@
 import os from 'node:os';
 import path from 'node:path';
-import { jsonFile, failed } from '../../../json.js';
+import { jsonFile, failed } from '../../../../../shared/node/json.js';
 import { removeSession } from './bin.js';
 import { unseen } from './seen.js';
 

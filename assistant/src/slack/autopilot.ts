@@ -1,6 +1,6 @@
 import type { Database } from 'bun:sqlite';
 import path from 'node:path';
-import { readJsonSync } from '../../../server/src/json.js';
+import { readJsonSync } from '../../../shared/node/json.js';
 import { ownerName } from '../../../server/src/settings.js';
 import { DB_DIR, getMeta, setMeta } from '../core/db.js';
 import { slackConfig } from './slack.js';

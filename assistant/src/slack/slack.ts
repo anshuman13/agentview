@@ -5,7 +5,7 @@ import { createSdkMcpServer, tool } from '@anthropic-ai/claude-agent-sdk';
 import { z } from 'zod';
 import { pushOrHold, pushQueued } from './hold.js';
 import { claimCite } from './draft.js';
-import { readJsonSync } from '../../../server/src/json.js';
+import { readJsonSync } from '../../../shared/node/json.js';
 import { loadSettings } from '../../../server/src/settings.js';
 import { DB_DIR, getMeta, setMeta } from '../core/db.js';
 import { DRAFT_STEP, contextTool, slotsTool } from './draft.js';

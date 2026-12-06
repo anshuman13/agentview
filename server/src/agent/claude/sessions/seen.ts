@@ -1,6 +1,6 @@
 import os from 'node:os';
 import path from 'node:path';
-import { jsonFile, failed } from '../../../json.js';
+import { jsonFile, failed } from '../../../../../shared/node/json.js';
 
 const store = jsonFile<Record<string, number>>(path.join(os.homedir(), '.agentview', 'seen.json'), {});
 

@@ -12,8 +12,8 @@ import type {
 import { errText } from '../../../../../shared/util.js';
 import { configDir, loggedInAccounts } from '../accounts.js';
 import { callTool, probe, stop, text, type McpServerDef } from '../../../integrations/mcpClient.js';
-import { readJson } from '../../../json.js';
-import { exec, type ExecError } from '../../../exec.js';
+import { readJson } from '../../../../../shared/node/json.js';
+import { exec, type ExecError } from '../../../../../shared/node/exec.js';
 import { cached } from '../../../cached.js';
 
 type Config = McpServerDef | undefined;

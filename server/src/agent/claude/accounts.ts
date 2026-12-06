@@ -3,7 +3,7 @@ import path from 'node:path';
 import { statSync } from 'node:fs';
 import { query } from '@anthropic-ai/claude-agent-sdk';
 import { ACCOUNT_NOTE, type Account } from '../../../../shared/protocol.js';
-import { readJsonSync, writeJsonSync } from '../../json.js';
+import { readJsonSync, writeJsonSync } from '../../../../shared/node/json.js';
 import { STATE_DIR } from '../../config.js';
 import { profileOf } from '../../settings.js';
 

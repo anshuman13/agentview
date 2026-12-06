@@ -12,7 +12,7 @@ import { listIssues, listPrs, type Issue } from './github.js';
 import { gitStatus } from '../workspace/git.js';
 import { deployWatch } from './deploy.js';
 import { post } from './notify.js';
-import { readJson, writeJson } from '../json.js';
+import { readJson, writeJson } from '../../../shared/node/json.js';
 
 const FILE = path.join(os.homedir(), '.agentview/attention.json');
 const FIXES = path.join(os.homedir(), '.agentview/autofix.json');

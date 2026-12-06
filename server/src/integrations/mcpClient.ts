@@ -1,4 +1,4 @@
-import { eachChunk, eachLine } from '../exec.js';
+import { eachChunk, eachLine } from '../../../shared/node/exec.js';
 import { RpcCalls } from '../rpcCalls.js';
 
 export type McpServerDef = {

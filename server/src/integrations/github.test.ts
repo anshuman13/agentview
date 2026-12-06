@@ -19,8 +19,8 @@ const pr = (number: number, updatedAt = '2026-10-23T10:00:00Z') => ({
 });
 let listed = [pr(1), pr(2)];
 
-const realExec = await import('../exec.js').then((m) => ({ ...m }));
-vi.mock('../exec.js', () => ({
+const realExec = await import('../../../shared/node/exec.js').then((m) => ({ ...m }));
+vi.mock('../../../shared/node/exec.js', () => ({
   ...realExec,
   exec: async (_cmd: string, args: string[]) => {
     calls.push(args);

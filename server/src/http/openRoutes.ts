@@ -47,10 +47,10 @@ import {
 } from '../workspace/worktrees.js';
 import { branchSlug, makeWorktree } from '../workspace/tries.js';
 import { savePaste } from './body.js';
-import { failed } from '../json.js';
+import { failed } from '../../../shared/node/json.js';
 import { readBody } from '../../../shared/node/http.js';
 import { entry, type Ctx, type Entry, type Prefix, type RouteDeps } from './routeTypes.js';
-import { exec } from '../exec.js';
+import { exec } from '../../../shared/node/exec.js';
 import { helperReport, usageKey, usageReport } from '../usage/report.js';
 
 export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {

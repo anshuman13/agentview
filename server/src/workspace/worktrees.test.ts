@@ -3,9 +3,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { beforeAll, describe, expect, it, vi } from 'bun:test';
 
-const realExec = await import('../exec.js').then((m) => ({ ...m }));
+const realExec = await import('../../../shared/node/exec.js').then((m) => ({ ...m }));
 
-vi.mock('../exec.js', () => ({
+vi.mock('../../../shared/node/exec.js', () => ({
   ...realExec,
   exec: async (cmd: string, ...rest: Parameters<typeof realExec.exec> extends [string, ...infer R] ? R : never) => {
     if (cmd === 'git') return realExec.exec(cmd, ...rest);

@@ -1,5 +1,5 @@
 import os from 'node:os';
-import { eachLine } from '../../exec.js';
+import { eachLine } from '../../../../shared/node/exec.js';
 import { errText } from '../../../../shared/util.js';
 import { codexBin } from './binary.js';
 import { RpcCalls } from '../../rpcCalls.js';

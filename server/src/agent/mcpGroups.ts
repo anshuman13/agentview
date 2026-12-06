@@ -1,6 +1,6 @@
 import os from 'node:os';
 import path from 'node:path';
-import { readJson, writeJson } from '../json.js';
+import { readJson, writeJson } from '../../../shared/node/json.js';
 
 // The user's work, personal or hidden group for each MCP service, the same for every provider.
 const GROUPS = path.join(os.homedir(), '.agentview', 'mcp-groups.json');

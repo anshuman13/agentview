@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { readJsonSync, writeJsonSync } from '../../json.js';
+import { readJsonSync, writeJsonSync } from '../../../../shared/node/json.js';
 import { roundOf } from '../../../../shared/workspace/edits.js';
 import { addTokens, type TurnTokens } from '../../../../shared/finance/prices.js';
 import type { ChatRun, Round, RoundOutcome } from '../../../../shared/protocol.js';

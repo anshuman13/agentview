@@ -3,7 +3,7 @@ import path from 'node:path';
 import { deleteSession, getSessionInfo } from '@anthropic-ai/claude-agent-sdk';
 import { BIN_MS, type BinnedSession } from '../../../../../shared/protocol.js';
 import { readdir } from 'node:fs/promises';
-import { jsonFile, readJson } from '../../../json.js';
+import { jsonFile, readJson } from '../../../../../shared/node/json.js';
 import { projectDir } from './history.js';
 import { forgetThread } from '../../codex/threads.js';
 import { codexArchive, isCodexId } from '../../codex/transcripts.js';

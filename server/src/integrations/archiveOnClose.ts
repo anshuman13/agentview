@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { jsonFile } from '../json.js';
+import { jsonFile } from '../../../shared/node/json.js';
 import { repoKey } from './github.js';
 
 type Entry = { cwd: string; number: number; chats: string[] };

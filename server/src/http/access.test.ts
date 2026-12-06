@@ -23,7 +23,7 @@ let fresh = 0;
 async function freshAccess() {
   const answers: ((out: { stdout: string }) => void)[] = [];
   const exec = vi.fn(() => new Promise((ok) => answers.push(ok)));
-  vi.mock('../exec.js', () => ({
+  vi.mock('../../../shared/node/exec.js', () => ({
     exec,
     execSync: () => {
       throw new Error('no netbird');

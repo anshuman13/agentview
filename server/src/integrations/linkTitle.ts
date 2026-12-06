@@ -2,7 +2,7 @@ import dns from 'node:dns/promises';
 import http from 'node:http';
 import https from 'node:https';
 import net from 'node:net';
-import { failed } from '../json.js';
+import { failed } from '../../../shared/node/json.js';
 
 const TIMEOUT_MS = 4000;
 const MAX_BYTES = 256 * 1024;

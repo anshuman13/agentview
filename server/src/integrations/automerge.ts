@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
-import { jsonFile } from '../json.js';
+import { jsonFile } from '../../../shared/node/json.js';
 import { checkState, repoKey, type Check, type Method } from './github.js';
 type Entry = { cwd: string; number: number; method: Method; since: number; error?: string };
 type View = {

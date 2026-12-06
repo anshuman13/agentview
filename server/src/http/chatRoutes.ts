@@ -21,7 +21,7 @@ import { deployUrl } from '../settings.js';
 import { gitRoute } from '../workspace/git.js';
 import { listDevServers } from '../workspace/devServers.js';
 import type { ClientMessage } from '../../../shared/protocol.js';
-import { failed } from '../json.js';
+import { failed } from '../../../shared/node/json.js';
 import { readBody } from '../../../shared/node/http.js';
 import { isPhone } from '../presence.js';
 import { latestOf } from '../session/build/subChats.js';

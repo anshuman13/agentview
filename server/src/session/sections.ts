@@ -1,7 +1,7 @@
 import os from 'node:os';
 import path from 'node:path';
 import { sectionName, type Sections } from '../../../shared/chat/sections.js';
-import { jsonFile } from '../json.js';
+import { jsonFile } from '../../../shared/node/json.js';
 
 const store = jsonFile<Sections>(path.join(os.homedir(), '.agentview', 'sections.json'), {});
 

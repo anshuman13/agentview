@@ -1,7 +1,7 @@
 import os from 'node:os';
 import path from 'node:path';
 import type { SpawnLink } from '../../../../shared/protocol.js';
-import { jsonFile } from '../../json.js';
+import { jsonFile } from '../../../../shared/node/json.js';
 import { groupOf } from './subChats.js';
 
 type Spawned = Record<string, SpawnLink>;

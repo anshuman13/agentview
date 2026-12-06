@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { ACCOUNT_OF } from './calendar.js';
 import { scanPaused } from '../core/claude.js';
 import { pushOrHold, pushQueued } from '../slack/hold.js';
-import { readJsonSync } from '../../../server/src/json.js';
+import { readJsonSync } from '../../../shared/node/json.js';
 import { shownTitle, ymd } from '../../../shared/util.js';
 import { DB_DIR, getMeta, setMeta } from '../core/db.js';
 import { DRAFT_DESC, DRAFT_STEP, contextTool, slotsTool } from '../slack/draft.js';

@@ -4,7 +4,7 @@ import path from 'node:path';
 import { ACCOUNT_LABEL, type Account, type Provider, type PublicSettings } from '../../shared/protocol.js';
 import { hideableIds } from '../../shared/workspace/featureUse.js';
 import { profileOfPath } from '../../shared/workspace/workspace.js';
-import { readJsonSync, writeJson } from './json.js';
+import { readJsonSync, writeJson } from '../../shared/node/json.js';
 
 export const SETTINGS_FILE = process.env.AGENTVIEW_SETTINGS ?? path.join(os.homedir(), '.agentview/settings.json');
 

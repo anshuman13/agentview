@@ -6,7 +6,7 @@ import type { DeployJob, DeployRecord } from '../../../shared/protocol.js';
 import { advanceTimersByTimeAsync } from '../../../testing.js';
 
 const execMock = vi.fn();
-vi.mock('../exec.js', () => ({ exec: (...args: unknown[]) => execMock(...args) }));
+vi.mock('../../../shared/node/exec.js', () => ({ exec: (...args: unknown[]) => execMock(...args) }));
 const { follow, hasDeployApp, parseApp, summarize } = await import('./deploy.js');
 
 describe('parseApp', () => {

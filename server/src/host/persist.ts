@@ -3,7 +3,7 @@ import path from 'node:path';
 import { unlinkSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import type { AgentSession } from '../session/session.js';
-import { writeJson, writeJsonSync } from '../json.js';
+import { writeJson, writeJsonSync } from '../../../shared/node/json.js';
 import { stoppedOf, type Saved } from './restore.js';
 import { runs } from './listing.js';
 import { SOCK } from '../socket.js';

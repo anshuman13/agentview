@@ -8,7 +8,7 @@ import {
   type ScanSession,
   type SubLinks,
 } from '../../../../../shared/chat/subChats.js';
-import { readJson } from '../../../json.js';
+import { readJson } from '../../../../../shared/node/json.js';
 import { linkSubChats, listLinks } from '../../../session/build/subChats.js';
 import { listSpawned } from '../../../session/build/spawned.js';
 import { projectDir } from './history.js';

@@ -1,7 +1,7 @@
 import os from 'node:os';
 import path from 'node:path';
 import { rm } from 'node:fs/promises';
-import { jsonFile, readJson, writeJson } from '../json.js';
+import { jsonFile, readJson, writeJson } from '../../../shared/node/json.js';
 import { BadRequest, NotFound } from '../../../shared/node/http.js';
 import type { Holding } from '../../../shared/finance/finance.js';
 import { ymd } from '../../../shared/util.js';

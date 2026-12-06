@@ -2,7 +2,7 @@ import os from 'node:os';
 import path from 'node:path';
 import type { Finding, ReviewFindings } from '../../../../shared/protocol.js';
 import { specSlug } from '../../../../shared/build/specTasks.js';
-import { readJson, writeJson } from '../../json.js';
+import { readJson, writeJson } from '../../../../shared/node/json.js';
 
 const FILE = path.join(process.env.AGENTVIEW_FINDINGS_DIR ?? path.join(os.homedir(), '.agentview'), 'findings.json');
 

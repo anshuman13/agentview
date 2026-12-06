@@ -5,7 +5,7 @@ import { loggedIn } from './agent/claude/accounts.js';
 import { netbirdStatus } from './http/access.js';
 import { detectDeployUrl } from './integrations/deploy.js';
 import { EMPTY_SETTINGS, SETTINGS_FILE, saveSettings, type Settings } from './settings.js';
-import { exec } from './exec.js';
+import { exec } from '../../shared/node/exec.js';
 
 const HUB_DB = path.join(os.homedir(), '.agentview/assistant/assistant.db');
 

@@ -1,7 +1,7 @@
 import { existsSync, readdirSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { exec } from '../../exec.js';
+import { exec } from '../../../../shared/node/exec.js';
 
 // The server may run under launchd, whose PATH lacks the node version manager's bin directory.
 export function codexBin(env: NodeJS.ProcessEnv = process.env, home = os.homedir()): string {

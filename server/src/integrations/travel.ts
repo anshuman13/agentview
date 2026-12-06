@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { findTrips, readable, readReceipt } from '../agent/claude/stream/receipts.js';
 import { hubRows } from './assistant.js';
-import { jsonFile } from '../json.js';
+import { jsonFile } from '../../../shared/node/json.js';
 import { NotFound, BadRequest, readBytes, type Body } from '../../../shared/node/http.js';
 import {
   applyTripSave,

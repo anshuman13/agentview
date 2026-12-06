@@ -1,6 +1,6 @@
 import os from 'node:os';
 import path from 'node:path';
-import { jsonFile, readJsonSync } from '../../json.js';
+import { jsonFile, readJsonSync } from '../../../../shared/node/json.js';
 
 // The folders added to each Claude session or Codex thread besides its own, by session id.
 const FILE = path.join(os.homedir(), '.agentview', 'added-dirs.json');

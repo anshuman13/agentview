@@ -1,7 +1,7 @@
 import os from 'node:os';
 import path from 'node:path';
 import { readdir, readFile, stat } from 'node:fs/promises';
-import { readJson } from '../../../json.js';
+import { readJson } from '../../../../../shared/node/json.js';
 import { getSessionMessages, getSubagentMessages, type SessionMessage } from '@anthropic-ai/claude-agent-sdk';
 
 export const CLAUDE_DIR = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude');
