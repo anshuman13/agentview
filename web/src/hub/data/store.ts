@@ -39,6 +39,12 @@ export type Patch = Partial<
     | 'draft'
     | 'assignee'
     | 'snoozed_until'
+    | 'board'
+    | 'board_order'
+    | 'repo'
+    | 'est_tokens'
+    | 'spec'
+    | 'chats'
   >
 > & { deleted?: number };
 export type Parsed = { title: string; details: string | null; at: number | null };

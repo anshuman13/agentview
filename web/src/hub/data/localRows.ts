@@ -22,6 +22,12 @@ const PATCHABLE = [
   'tags',
   'remind',
   'snoozed_until',
+  'board',
+  'board_order',
+  'repo',
+  'est_tokens',
+  'spec',
+  'chats',
   'deleted',
 ] as const;
 const DONE_KEEP_MS = 60 * 86400_000;

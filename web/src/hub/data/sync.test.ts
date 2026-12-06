@@ -107,6 +107,12 @@ describe('mergeIncoming', () => {
       remind: 1800,
       assignee: 1800,
       snoozed_until: 1800,
+      board: 1800,
+      board_order: 1800,
+      repo: 1800,
+      est_tokens: 1800,
+      spec: 1800,
+      chats: 1800,
     });
     expect(merged.dirty).toBe(1);
   });

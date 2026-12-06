@@ -1,0 +1,92 @@
+{
+  "read": [
+    {
+      "name": "nothing saved gives the defaults",
+      "text": null,
+      "expected": {
+        "layout": "board",
+        "rows": "none",
+        "order": "manual",
+        "period": "week",
+        "fields": ["repo", "spec", "tokens", "pr"],
+        "hidden": ["dropped"],
+        "limits": { "building": 2, "check": 5 },
+        "repo": null
+      }
+    },
+    {
+      "name": "saved choices, unknown values dropped, bad limits left out",
+      "text": "{\"layout\":\"list\",\"rows\":\"repo\",\"order\":\"sideways\",\"period\":\"all\",\"fields\":[\"tags\",\"repo\",\"colour\"],\"hidden\":[],\"limits\":{\"ideas\":3,\"check\":0,\"done\":1.5},\"repo\":\"/src/app\"}",
+      "expected": {
+        "layout": "list",
+        "rows": "repo",
+        "order": "manual",
+        "period": "all",
+        "fields": ["repo", "tags"],
+        "hidden": [],
+        "limits": { "ideas": 3 },
+        "repo": "/src/app"
+      }
+    },
+    {
+      "name": "unreadable text gives the defaults",
+      "text": "{not json",
+      "expected": {
+        "layout": "board",
+        "rows": "none",
+        "order": "manual",
+        "period": "week",
+        "fields": ["repo", "spec", "tokens", "pr"],
+        "hidden": ["dropped"],
+        "limits": { "building": 2, "check": 5 },
+        "repo": null
+      }
+    }
+  ],
+  "cards": [
+    {
+      "name": "Done before the period start and other repos are hidden and counted",
+      "since": 1000,
+      "order": "manual",
+      "repo": "/src/app",
+      "cards": [
+        { "id": "a", "board": "done", "repo": "/src/app", "entered": 999 },
+        { "id": "b", "board": "done", "repo": "/src/app", "entered": 1000 },
+        { "id": "c", "board": "building", "repo": "/src/site", "entered": 0 },
+        { "id": "d", "board": "nonsense", "repo": "/src/app", "entered": 0 },
+        { "id": "e", "board": "dropped", "repo": "/src/app", "entered": 0 }
+      ],
+      "columns": { "ideas": ["d"], "planned": [], "building": [], "check": [], "done": ["b"], "dropped": ["e"] },
+      "hidden": 2
+    },
+    {
+      "name": "no filter and All show every card",
+      "since": 0,
+      "order": "manual",
+      "repo": null,
+      "cards": [
+        { "id": "a", "board": "done", "repo": null, "entered": 5 },
+        { "id": "b", "board": "building", "repo": "/src/site", "entered": 0 }
+      ],
+      "columns": { "ideas": [], "planned": [], "building": ["b"], "check": [], "done": ["a"], "dropped": [] },
+      "hidden": 0
+    }
+  ],
+  "lanes": [
+    {
+      "name": "repos by their newest change, no repo last",
+      "cards": [
+        { "id": "a", "repo": "/src/app", "updated": 5 },
+        { "id": "b", "repo": null, "updated": 9 },
+        { "id": "c", "repo": "/src/site", "updated": 7 },
+        { "id": "d", "repo": "/src/app", "updated": 3 }
+      ],
+      "expected": ["/src/site", "/src/app", null]
+    }
+  ],
+  "wip": [
+    { "count": 2, "limit": 2, "expected": { "text": "2 of 2", "over": false } },
+    { "count": 3, "limit": 2, "expected": { "text": "3 of 2", "over": true } },
+    { "count": 3, "limit": null, "expected": null }
+  ]
+}

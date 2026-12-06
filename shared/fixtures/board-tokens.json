@@ -1,0 +1,33 @@
+{
+  "parse": [
+    { "text": "400k", "value": 400000 },
+    { "text": "2M", "value": 2000000 },
+    { "text": "1.5m", "value": 1500000 },
+    { "text": " 900 ", "value": 900 },
+    { "text": "12.5K", "value": 12500 },
+    { "text": "", "value": null },
+    { "text": "lots", "value": "invalid" },
+    { "text": "4kk", "value": "invalid" },
+    { "text": "-3k", "value": "invalid" }
+  ],
+  "format": [
+    { "n": 0, "text": "0" },
+    { "n": 900, "text": "900" },
+    { "n": 1500, "text": "1.5k" },
+    { "n": 9960, "text": "10k" },
+    { "n": 320000, "text": "320k" },
+    { "n": 999400, "text": "999k" },
+    { "n": 999600, "text": "1M" },
+    { "n": 1500000, "text": "1.5M" },
+    { "n": 2000000, "text": "2M" },
+    { "n": 12345678, "text": "12M" }
+  ],
+  "chip": [
+    { "name": "used and estimate", "used": 320000, "est": 400000, "chip": { "text": "320k / 400k", "over": false } },
+    { "name": "over the estimate", "used": 450000, "est": 400000, "chip": { "text": "450k / 400k", "over": true } },
+    { "name": "no estimate", "used": 320000, "est": null, "chip": { "text": "320k", "over": false } },
+    { "name": "estimate only", "used": null, "est": 2000000, "chip": { "text": "0 / 2M", "over": false } },
+    { "name": "nothing known", "used": null, "est": null, "chip": null },
+    { "name": "zero used, no estimate", "used": 0, "est": null, "chip": null }
+  ]
+}

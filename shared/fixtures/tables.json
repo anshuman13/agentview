@@ -19,7 +19,13 @@
     "tags",
     "remind",
     "assignee",
-    "snoozed_until"
+    "snoozed_until",
+    "board",
+    "board_order",
+    "repo",
+    "est_tokens",
+    "spec",
+    "chats"
   ],
   "facts": [
     "text",

@@ -64,6 +64,14 @@ export type ItemFields = {
   remind?: number | null;
   // Epoch ms until which a Reply queue ask is hidden.
   snoozed_until?: number | null;
+  // Planning board cards (status card): column, order in it, repo folder, estimate, spec path, linked session ids.
+  board?: string | null;
+  board_order?: number | null;
+  repo?: string | null;
+  est_tokens?: number | null;
+  spec?: string | null;
+  // Space-separated session ids.
+  chats?: string | null;
 };
 
 export type ItemRow = ItemFields & {

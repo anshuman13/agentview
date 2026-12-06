@@ -183,6 +183,15 @@ describe('split', () => {
     expect(ids(s.review)).toEqual(['yours?']);
     expect(ids(s.doneToday)).toEqual(['done now']);
   });
+  it('leaves planning board cards out of every task group', () => {
+    const cards = [
+      row('idea card', 'card', null, { board: 'ideas' }),
+      row('done card', 'card', local(26, 9), { board: 'done', field_times: JSON.stringify({ status: local(26, 10) }) }),
+    ];
+    const s = split(cards, 'all', now.getTime());
+    for (const group of [s.overdue, s.today, s.later, s.review, s.notes, s.doneToday, s.unassigned, s.dropped])
+      expect(group).toEqual([]);
+  });
 });
 
 describe('split done today', () => {

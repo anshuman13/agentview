@@ -16,8 +16,34 @@ const val WORK = "work"
 const val PERSONAL = "personal"
 
 // shared/tables.ts: the synced columns of the tables the Codex screens read.
-val ITEM_FIELDS =
-    listOf("title", "text", "source", "source_url", "people", "at", "status", "meeting_id", "rolls", "rolled_from", "rank", "draft", "spent", "time_log", "goal", "priority", "tags", "remind", "assignee", "snoozed_until")
+val ITEM_FIELDS = listOf(
+    "title",
+    "text",
+    "source",
+    "source_url",
+    "people",
+    "at",
+    "status",
+    "meeting_id",
+    "rolls",
+    "rolled_from",
+    "rank",
+    "draft",
+    "spent",
+    "time_log",
+    "goal",
+    "priority",
+    "tags",
+    "remind",
+    "assignee",
+    "snoozed_until",
+    "board",
+    "board_order",
+    "repo",
+    "est_tokens",
+    "spec",
+    "chats",
+)
 val SYNCED_FIELDS = mapOf(
     "items" to ITEM_FIELDS,
     "meetings" to listOf("title", "starts_at", "ends_at", "people", "calendar_url", "recorded_ms", "notes", "summary", "decisions", "transcript", "tries", "room", "room_me", "organizer_me", "others", "links"),

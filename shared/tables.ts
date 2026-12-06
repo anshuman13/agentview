@@ -20,6 +20,12 @@ export const TABLES: Record<string, string[]> = {
     'remind',
     'assignee',
     'snoozed_until',
+    'board',
+    'board_order',
+    'repo',
+    'est_tokens',
+    'spec',
+    'chats',
   ],
   facts: [
     'text',

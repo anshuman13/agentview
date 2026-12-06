@@ -1,0 +1,112 @@
+{
+  "sort": [
+    {
+      "name": "manual by order, then creation",
+      "order": "manual",
+      "cards": [
+        { "id": "a", "board_order": 2, "priority": 0, "made": 1 },
+        { "id": "b", "board_order": 1, "priority": 3, "made": 2 },
+        { "id": "c", "board_order": 2, "priority": 1, "made": 0 }
+      ],
+      "expected": ["b", "c", "a"]
+    },
+    {
+      "name": "priority high first, manual within one priority",
+      "order": "priority",
+      "cards": [
+        { "id": "a", "board_order": 2, "priority": 0, "made": 1 },
+        { "id": "b", "board_order": 1, "priority": 3, "made": 2 },
+        { "id": "c", "board_order": 3, "priority": 3, "made": 0 },
+        { "id": "d", "board_order": 0, "priority": null, "made": 3 }
+      ],
+      "expected": ["b", "c", "d", "a"]
+    },
+    {
+      "name": "newest first",
+      "order": "newest",
+      "cards": [
+        { "id": "a", "board_order": 2, "priority": 0, "made": 1 },
+        { "id": "b", "board_order": 1, "priority": 3, "made": 2 },
+        { "id": "c", "board_order": 3, "priority": 3, "made": 0 }
+      ],
+      "expected": ["b", "a", "c"]
+    }
+  ],
+  "drop": [
+    {
+      "name": "into an empty column",
+      "order": "manual",
+      "others": [],
+      "index": 0,
+      "moving": { "id": "m", "board": "ideas", "board_order": 4 },
+      "to": "building",
+      "expected": 0
+    },
+    {
+      "name": "at the top",
+      "order": "manual",
+      "others": [
+        { "id": "a", "board_order": 1 },
+        { "id": "b", "board_order": 2 }
+      ],
+      "index": 0,
+      "moving": { "id": "m", "board": "ideas", "board_order": 4 },
+      "to": "planned",
+      "expected": 0
+    },
+    {
+      "name": "between two cards",
+      "order": "manual",
+      "others": [
+        { "id": "a", "board_order": 1 },
+        { "id": "b", "board_order": 2 }
+      ],
+      "index": 1,
+      "moving": { "id": "m", "board": "ideas", "board_order": 4 },
+      "to": "planned",
+      "expected": 1.5
+    },
+    {
+      "name": "at the end",
+      "order": "manual",
+      "others": [
+        { "id": "a", "board_order": 1 },
+        { "id": "b", "board_order": 2 }
+      ],
+      "index": 2,
+      "moving": { "id": "m", "board": "ideas", "board_order": 4 },
+      "to": "planned",
+      "expected": 3
+    },
+    {
+      "name": "past the end clamps to the end",
+      "order": "manual",
+      "others": [{ "id": "a", "board_order": 1 }],
+      "index": 7,
+      "moving": { "id": "m", "board": "ideas", "board_order": 4 },
+      "to": "planned",
+      "expected": 2
+    },
+    {
+      "name": "under Priority a new column puts the card last in manual order",
+      "order": "priority",
+      "others": [
+        { "id": "a", "board_order": 5 },
+        { "id": "b", "board_order": 2 }
+      ],
+      "index": 0,
+      "moving": { "id": "m", "board": "ideas", "board_order": 1 },
+      "to": "building",
+      "expected": 6
+    },
+    {
+      "name": "under Newest a drop in its own column keeps the order",
+      "order": "newest",
+      "others": [{ "id": "a", "board_order": 5 }],
+      "index": 1,
+      "moving": { "id": "m", "board": "building", "board_order": 1 },
+      "to": "building",
+      "expected": 1
+    }
+  ]
+}
