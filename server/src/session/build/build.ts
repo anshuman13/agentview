@@ -27,7 +27,7 @@ import {
 } from '../../../../shared/build/build.js';
 import type { ChatRun, RoundOutcome } from '../../../../shared/protocol.js';
 import { limitLabel } from '../../../../shared/workspace/providers.js';
-import { specTasks } from '../../../../shared/build/specTasks.js';
+import { SPEC_DIRS, specTasks } from '../../../../shared/build/specTasks.js';
 import { errText } from '../../../../shared/util.js';
 import { samplesSince } from '../../usage/store.js';
 import { after } from '../wakeups.js';
@@ -329,16 +329,20 @@ export class BuildLoop {
     return tasks.length - done;
   }
 
-  // The spec the spec turn wrote: the newest file in .claude/specs changed since the run started.
+  // The spec the spec turn wrote: the newest file changed since the run started, in .agentview/specs first and
+  // then in the older .claude/specs.
   private async newestSpec(since: number) {
-    const dir = path.join(this.s.cwd, '.claude', 'specs');
-    const names = (await readdir(dir).catch(() => [] as string[])).filter(
-      (n) => n.endsWith('.md') && !n.endsWith('.notes.md'),
-    );
-    const files = await Promise.all(
-      names.map(async (n) => ({ n, t: (await stat(path.join(dir, n)).catch(() => null))?.mtimeMs ?? 0 })),
-    );
-    const best = files.filter((f) => f.t >= since - 1000).sort((a, b) => b.t - a.t)[0];
-    return best ? `.claude/specs/${best.n}` : null;
+    for (const rel of SPEC_DIRS) {
+      const dir = path.join(this.s.cwd, rel);
+      const names = (await readdir(dir).catch(() => [] as string[])).filter(
+        (n) => n.endsWith('.md') && !n.endsWith('.notes.md'),
+      );
+      const files = await Promise.all(
+        names.map(async (n) => ({ n, t: (await stat(path.join(dir, n)).catch(() => null))?.mtimeMs ?? 0 })),
+      );
+      const best = files.filter((f) => f.t >= since - 1000).sort((a, b) => b.t - a.t)[0];
+      if (best) return `${rel}/${best.n}`;
+    }
+    return null;
   }
 }

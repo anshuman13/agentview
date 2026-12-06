@@ -2,7 +2,9 @@ export type SpecTask = { n: number; text: string; done: boolean; doing: boolean 
 
 const TASK = /^\s*(?:[-*+]|\d+[.)])\s+\[([ xX])\]\s+(.+?)\s*$/;
 const DOING = / \(in progress\)$/;
-const SPEC_PATH = /(^|\/)\.(claude|kiro)\/specs\/.+\.(md|markdown|mdx)$/i;
+// Where specs are written, newest folder first; the older .claude/specs stays readable.
+export const SPEC_DIRS = ['.agentview/specs', '.claude/specs'];
+const SPEC_PATH = /(^|\/)\.(agentview|claude|kiro)\/specs\/.+\.(md|markdown|mdx)$/i;
 
 export const isSpecPath = (path: string) => SPEC_PATH.test(path);
 
@@ -51,7 +53,7 @@ export const startTaskPrompt = (t: SpecTask, path: string) =>
   `Do task ${t.n} in ${path}: ${t.text}. While you work, append " (in progress)" to its line. When done, tick its box and remove that suffix in one edit before moving on.`;
 
 export const specPrompt = (request: string) =>
-  `Write a spec for the request below in .claude/specs/<slug>.md with three sections: Requirements (numbered, each with testable acceptance criteria), Design, and Tasks (\`- [ ]\` lines, each one small step). When the change has a process or flow of three or more steps, put one Mermaid flowchart of it (at most about 15 nodes, labels of a few words) at the top of Design. Do not change any code; stop for review when the spec is written. When the tasks are done later, tick each box right after finishing it (one edit per task) and mark the one you are on with " (in progress)".\n\nRequest: ${request}`;
+  `Write a spec for the request below in .agentview/specs/<slug>.md with three sections: Requirements (numbered, each with testable acceptance criteria), Design, and Tasks (\`- [ ]\` lines, each one small step). When the change has a process or flow of three or more steps, put one Mermaid flowchart of it (at most about 15 nodes, labels of a few words) at the top of Design. Do not change any code; stop for review when the spec is written. When the tasks are done later, tick each box right after finishing it (one edit per task) and mark the one you are on with " (in progress)".\n\nRequest: ${request}`;
 
 export const SPEC_REVIEW_COMMAND = 'spec-review';
 

@@ -6,7 +6,7 @@ export const BUILD_COMMAND = {
 };
 
 export const BUILD_USAGE =
-  'Usage: /build [auto] [until HH:MM] <request or .claude/specs/<slug>.md>. Without auto it waits for Build all after the spec and for you when a task is blocked; with until it finds more work for the goal until that time. /build until HH:MM alone moves the stop time of a running build.';
+  'Usage: /build [auto] [until HH:MM] <request or .agentview/specs/<slug>.md>. Without auto it waits for Build all after the spec and for you when a task is blocked; with until it finds more work for the goal until that time. /build until HH:MM alone moves the stop time of a running build.';
 
 export const BUILD_CAP_PCT = 95;
 // Helpers are picked so the 5-hour pct projects to this at the reset: about 95%, less a margin for swings in the rate.

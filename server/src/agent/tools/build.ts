@@ -18,7 +18,7 @@ export const buildTool = defineTool({
     spec: z
       .string()
       .optional()
-      .describe('An existing spec to build, .claude/specs/<slug>.md, relative to folder or absolute.'),
+      .describe('An existing spec to build, .agentview/specs/<slug>.md, relative to folder or absolute.'),
     folder: z.string().optional().describe("Absolute path of the project. Defaults to this chat's folder."),
     auto: z
       .boolean()

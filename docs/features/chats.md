@@ -234,7 +234,7 @@ Tapping the meter (web) or the Context row in the + sheet (Android) opens the co
 Two ways to have a change built, lightest first:
 
 - **Plan first** (permission mode Plan, or Start as Plan first on the phone): Claude writes a plan and waits in plan mode; approving it lets Claude build in the same chat. For a change small enough to read as one plan.
-- **Start with a spec** (palette "Chat: Start with a spec"): Claude writes `.claude/specs/<slug>.md` with Requirements, Design and `- [ ]` Tasks, then stops. Open the file to see its Tasks header and Start one task at a time. For work you steer task by task.
+- **Start with a spec** (palette "Chat: Start with a spec"): Claude writes `.agentview/specs/<slug>.md` with Requirements, Design and `- [ ]` Tasks, then stops. Open the file to see its Tasks header and Start one task at a time. For work you steer task by task.
 
 ## Sub-chats
 
