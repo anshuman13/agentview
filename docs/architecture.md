@@ -100,14 +100,13 @@ fallback hold. The build does not merge small chunks: merging pulled code into u
 
 Web UI logic is unit tested under `bun test`; there are no click-flow tests. What needs a real
 browser is two Playwright files in `web/e2e/`, run in WebKit (standing in for the Tauri window's WKWebView):
-`layout.e2e.ts` loads each design screen (`e2e/screens.ts`) at 1024x700, 1440x900 and 2560x1440 and fails on cropped text,
-list rows off their row token, overlapping siblings, a control outside its pane and sideways page scroll, and
-`design.e2e.ts` shoots each screen: `e2e/shots.ts` writes it in light and dark to `web/e2e/shots/webkit/<name>-<scheme>.png`
-(gitignored) for viewing beside Source control. `bun run e2e` starts the stub server (`web/e2e/stub.ts`, :7788, standing in
-for the API server and the hub) and a Vite build (`node_modules/.e2e-dist`, about 20s, reused while `web/src`, `shared/` and
-the build inputs are unchanged) previewed on :5199 proxying `/api` to it, then runs the tests with 4 workers.
-`bun run e2e:full` (`E2E_FULL=1`) adds page zoom and long content at more sizes and sidebar widths. Nothing reaches :7777
-or the hub. `E2E_PORT` and `STUB_PORT` move the ports.
+`layout.e2e.ts` loads each design screen (`e2e/screens.ts`) once, resizes it to 1024x700, 1440x900 and 2560x1440 and fails
+on cropped text, list rows off their row token, overlapping siblings, a control outside its pane, sideways page scroll
+and low text contrast in light and dark; `design.e2e.ts` checks fixed measurements (row heights, shared edges, keyboard
+moves). Neither takes screenshots. `bun run e2e` starts the stub server (`web/e2e/stub.ts`, :7788, standing in for the API
+server and the hub) and a Vite build (`node_modules/.e2e-dist`, about 20s, reused while `web/src`, `shared/` and the build
+inputs are unchanged) previewed on :5199 proxying `/api` to it, then runs the tests with one worker per core, in about a
+minute. Nothing reaches :7777 or the hub. `E2E_PORT` and `STUB_PORT` move the ports.
 
 Tests use `bun:test`. Helpers for what its `vi` lacks (`setSystemTime`, `stubGlobal`, `stubEnv`, `waitFor`,
 `advanceTimersByTimeAsync`) are in `testing.ts`. `vi.mock` is not hoisted: mock first, then `await import` the module

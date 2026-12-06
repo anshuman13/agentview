@@ -17,4 +17,3 @@ app/www/manifest.webmanifest
 app/www/fonts
 web/test-results
 web/playwright-report
-web/e2e/shots

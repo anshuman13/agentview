@@ -194,7 +194,7 @@ message and Review changes in its menu). Staged changes, Changes, Commits (with 
 Files are SectionHeaders over 22px ListRows in one RowList: file rows show the name, the folder dimmed as the
 description and +/- counts (`tabular-nums`) in the trailing slot; commit rows the subject, then hash and age dimmed.
 Stage or Unstage and More are the row actions, replacing the counts on hover. Hover and selection look the same in
-all four sections. `web/e2e/design.e2e.ts` shoots it at rest, hovered and with a menu open in WebKit.
+all four sections.
 
 ## Components
 
@@ -662,6 +662,5 @@ Three web tests and one Android test hold the line. A baseline only shrinks, so 
 - Android, `nativeapp/ui/EnforceTest.kt` (baseline `android/app/src/test/resources/enforce-baseline.json`, `{}`),
   outside `ui/`: `material3-import`, `raw-dp` and `raw-sp`. Write sizes as `Tokens` values or multiples.
 
-`web/e2e/screens.ts` is the list of design screens: the `webkit` Playwright project
-runs `design.e2e.ts` and `layout.e2e.ts` over it, and `e2e/shots.ts` writes each screen in light and dark to `web/e2e/shots/webkit/<name>-<scheme>.png`
-(gitignored). A change to a screen is checked by viewing its shots beside Source control.
+`web/e2e/screens.ts` is the list of design screens: `bun run e2e` runs the layout
+and contrast checks of `layout.e2e.ts` over each one in WebKit. There are no screenshot tests.

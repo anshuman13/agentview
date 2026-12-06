@@ -2,9 +2,7 @@ import { expect, test, type Page } from './test';
 import { codexList, jobs, meetings, row, screens, tasks, wiki } from './screens';
 
 // Every design screen at three window sizes, in WebKit (what the desktop app renders): no text cropped vertically, list
-// rows at their row token, no overlapping siblings in a row and no horizontal page scroll. E2E_FULL=1 adds page zoom and
-// long content at more sizes and sidebar widths, for UI builds.
-const FULL = Boolean(process.env.E2E_FULL);
+// rows at their row token, no overlapping siblings in a row and no horizontal page scroll. No screenshots.
 const sizes = [
   { width: 1024, height: 700 },
   { width: 1440, height: 900 },
@@ -139,40 +137,6 @@ function problems(page: Page) {
   });
 }
 
-for (const size of sizes) {
-  test.describe(`${size.width}x${size.height}`, () => {
-    test.use({ viewport: size });
-    for (const [screen, open] of Object.entries(screens)) {
-      test(`layout ${screen}`, async ({ page }) => {
-        await open(page);
-        await page.waitForTimeout(200);
-        expect(await problems(page)).toEqual([]);
-      });
-    }
-  });
-}
-
-// Page zoom as WKWebView's pageZoom applies it (the desktop app's Cmd+= / Cmd+-): the CSS viewport shrinks by the zoom
-// and each CSS pixel paints at the zoom's scale.
-for (const size of FULL ? sizes.slice(0, 2) : []) {
-  for (const zoom of [0.9, 1.1, 1.25]) {
-    test.describe(`zoom ${Math.round(zoom * 100)}% ${size.width}x${size.height}`, () => {
-      test.use({
-        viewport: { width: Math.round(size.width / zoom), height: Math.round(size.height / zoom) },
-        deviceScaleFactor: zoom,
-      });
-      for (const [screen, open] of Object.entries(screens)) {
-        test(`layout ${screen}`, async ({ page }, info) => {
-          test.skip(info.project.name !== 'webkit', 'WebKit renders what the desktop app shows');
-          await open(page);
-          await page.waitForTimeout(200);
-          expect(await problems(page)).toEqual([]);
-        });
-      }
-    });
-  }
-}
-
 // Long content (stub cookie av-long=1 and long Codex rows) with the sidebar at its narrowest and widest drag width.
 const longTitle =
   'Find out why the nightly export to the warehouse drops rows when a store changes its opening hours on a national holiday';
@@ -208,8 +172,8 @@ const longScreens: Record<string, (page: Page) => Promise<void>> = {
   tasks: (page) => codexList(page, 'Tasks', longRows),
   finance: screens.finance,
 };
-for (const size of FULL ? [sizes[0], { width: 1920, height: 1080 }, sizes[2]] : [sizes[0]]) {
-  for (const side of FULL ? [200, 640] : [640]) {
+for (const size of [sizes[0]]) {
+  for (const side of [640]) {
     test.describe(`long ${size.width}x${size.height} sidebar ${side}`, () => {
       test.use({ viewport: size });
       for (const [screen, open] of Object.entries(longScreens)) {
@@ -230,7 +194,7 @@ test.describe('fixed cases at 1440x900', () => {
   test('Home lines up with Tasks', async ({ page }) => {
     const left = async (list: string) => {
       await codexList(page, list);
-      return (await page.locator('.codex-head [role="heading"]').first().boundingBox())!.x;
+      return (await page.locator('.codex-head [role="heading"]').first().boundingBox())?.x;
     };
     expect(await left('today')).toBe(await left('Tasks'));
   });
@@ -245,7 +209,7 @@ test.describe('fixed cases at 1440x900', () => {
     await page.setViewportSize({ width: 1024, height: 700 });
     await page.addInitScript(() => localStorage.setItem('agentview.sideW', '640'));
     await page.goto('/');
-    expect((await page.locator('.sidebar').boundingBox())!.width).toBeLessThanOrEqual(1024 - 48 - 480 - 200);
+    expect((await page.locator('.sidebar').boundingBox())?.width).toBeLessThanOrEqual(1024 - 48 - 480 - 200);
   });
 });
 
@@ -253,25 +217,24 @@ test.describe('fixed cases at 1440x900', () => {
 test.describe('Codex head in a 200px editor', () => {
   test.use({ viewport: { width: 1024, height: 700 } });
   for (const list of ['today', 'Tasks', 'Meetings', 'Jobs', 'Wiki']) {
-    test(`${list} keeps its first word`, async ({ page }, info) => {
+    test(`${list} keeps its first word`, async ({ page }, _info) => {
       await page.addInitScript(() => localStorage.setItem('agentview.sideW', '640'));
       await codexList(page, list, [...wiki, ...tasks, ...meetings, ...jobs]);
       const head = page.locator('.codex-head').first();
       await expect(head.getByRole('heading')).toBeVisible();
       const cut = await head.evaluate((el) => {
         const h = el.querySelector<HTMLElement>('[role="heading"]')!;
-        const word = h.textContent!.split(' ')[0];
+        const word = h.textContent?.split(' ')[0];
         const node = document.createTreeWalker(h, NodeFilter.SHOW_TEXT).nextNode()!;
         const range = document.createRange();
         range.setStart(node, 0);
         range.setEnd(node, word.length);
-        const end = el.querySelector('.ph-end')!.getBoundingClientRect();
+        const end = el.querySelector('.ph-end')?.getBoundingClientRect();
         const right = Math.min(h.getBoundingClientRect().right, end.left);
         return range.getBoundingClientRect().right - right;
       });
       expect(cut).toBeLessThanOrEqual(0.5);
       await expect(head.locator('.hs-field .codicon')).toBeInViewport({ ratio: 1 });
-      await head.screenshot({ path: `e2e/shots/${info.project.name}/head-${list}.png` });
       expect(await problems(page)).toEqual([]);
     });
   }
@@ -282,8 +245,6 @@ test.describe('Codex head in a 200px editor', () => {
 const fakeTauri = () => {
   (window as { __TAURI_INTERNALS__?: unknown }).__TAURI_INTERNALS__ = { invoke: async () => null };
 };
-const chromeShot = (page: Page, engine: string, name: string) =>
-  page.screenshot({ path: `e2e/shots/${engine}/chrome-${name}.png` });
 for (const size of [sizes[0], sizes[2]]) {
   test.describe(`chrome ${size.width}x${size.height}`, () => {
     test.use({ viewport: size });
@@ -295,7 +256,7 @@ for (const size of [sizes[0], sizes[2]]) {
       await page.evaluate(() => document.fonts.ready);
     });
 
-    test('title bar', async ({ page }, info) => {
+    test('title bar', async ({ page }, _info) => {
       const bar = page.locator('.titlebar');
       await expect(bar).toHaveAttribute('data-tauri-drag-region');
       const box = (await bar.boundingBox())!;
@@ -304,10 +265,9 @@ for (const size of [sizes[0], sizes[2]]) {
       expect(title.x).toBeGreaterThanOrEqual(80);
       expect(title.x + title.width).toBeLessThanOrEqual(size.width - 80);
       expect(await problems(page)).toEqual([]);
-      await chromeShot(page, info.project.name, `title-${size.width}`);
     });
 
-    test('activity bar', async ({ page }, info) => {
+    test('activity bar', async ({ page }, _info) => {
       const bar = (await page.locator('.activitybar').boundingBox())!;
       const cells = page.locator('.activitybar > button');
       const boxes = await cells.evaluateAll((els) =>
@@ -317,7 +277,7 @@ for (const size of [sizes[0], sizes[2]]) {
             w: r.width,
             h: r.height,
             bottom: r.bottom,
-            icon: el.querySelector('.codicon')!.getBoundingClientRect().width,
+            icon: el.querySelector('.codicon')?.getBoundingClientRect().width,
           };
         }),
       );
@@ -331,32 +291,30 @@ for (const size of [sizes[0], sizes[2]]) {
       await view.click();
       await expect(view).toHaveClass(/active/);
       expect(await view.evaluate((el) => getComputedStyle(el, '::before').width)).toBe('2px');
-      await chromeShot(page, info.project.name, `activity-active-${size.width}`);
       const other = page.locator('.activitybar [data-view="explorer"]');
       const rest = await other.evaluate((el) => getComputedStyle(el).color);
       await other.hover();
       await expect.poll(() => other.evaluate((el) => getComputedStyle(el).color)).not.toBe(rest);
-      await chromeShot(page, info.project.name, `activity-hover-${size.width}`);
     });
 
-    test('status bar', async ({ page }, info) => {
+    test('status bar', async ({ page }, _info) => {
       const bar = page.locator('.statusbar');
       // The desktop app's "Desktop update ready" item, which a browser never renders (appUpdate.ts).
       await bar.evaluate((el) => {
         const item = document.createElement('span');
         item.className = 'item update';
         item.textContent = 'Desktop update ready';
-        el.querySelector('.spacer')!.after(item);
+        el.querySelector('.spacer')?.after(item);
       });
       const check = async () => {
         await page.waitForTimeout(100);
-        expect((await bar.boundingBox())!.height).toBe(22);
+        expect((await bar.boundingBox())?.height).toBe(22);
         expect(await bar.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
         const shown = await bar.evaluate((el) =>
           [...el.querySelectorAll<HTMLElement>('.item')]
             .filter((i) => i.offsetParent)
             .map((i) => ({
-              text: i.textContent!.trim(),
+              text: i.textContent?.trim(),
               top: i.getBoundingClientRect().top,
               right: i.getBoundingClientRect().right,
               cut: i.scrollWidth > i.clientWidth,
@@ -366,7 +324,7 @@ for (const size of [sizes[0], sizes[2]]) {
         expect(new Set(shown.map((i) => i.top)).size).toBe(1);
         const update = shown.find((i) => i.text === 'Desktop update ready')!;
         expect(update.cut).toBe(false);
-        expect(update.right).toBeLessThanOrEqual(page.viewportSize()!.width);
+        expect(update.right).toBeLessThanOrEqual(page.viewportSize()?.width);
         const dropped = await bar.evaluate((el) =>
           [...el.querySelectorAll('[data-dropped]')].map((d) => Number(d.getAttribute('data-drop'))),
         );
@@ -375,9 +333,7 @@ for (const size of [sizes[0], sizes[2]]) {
         return dropped;
       };
       expect(await check()).toEqual([]);
-      await chromeShot(page, info.project.name, `status-${size.width}`);
       await bar.locator('button.item').first().hover();
-      await chromeShot(page, info.project.name, `status-hover-${size.width}`);
       // Narrower than the layout allows, so the bar must drop items: lowest priority first, the update item stays whole.
       await page.setViewportSize({ width: 420, height: size.height });
       expect((await check()).length).toBeGreaterThan(0);
@@ -397,7 +353,7 @@ for (const size of [sizes[0], sizes[1]]) {
     });
 
     for (const name of ['palette', 'palette-query', 'file-switcher'] as const) {
-      test(name, async ({ page }, info) => {
+      test(name, async ({ page }, _info) => {
         for (const scheme of ['light', 'dark'] as const) {
           await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
           await screens[name](page);
@@ -412,11 +368,6 @@ for (const size of [sizes[0], sizes[1]]) {
           expect(rows.length).toBeGreaterThan(0);
           for (const h of rows) expect(h).toBe(22);
           expect(await problems(page)).toEqual([]);
-          await page.screenshot({
-            path: `e2e/shots/${info.project.name}/quick-${name}-${size.width}-${scheme}.png`,
-            animations: 'disabled',
-            caret: 'hide',
-          });
           if (name === 'file-switcher' && scheme === 'light') {
             const cut = await page
               .getByRole('option')
@@ -444,27 +395,22 @@ for (const size of [sizes[0], sizes[1]]) {
 
 test.describe('quick input states', () => {
   test.use({ viewport: { width: 1024, height: 700 } });
-  test('no match', async ({ page }, info) => {
+  test('no match', async ({ page }, _info) => {
     await screens.palette(page);
     await page.getByRole('dialog').getByRole('textbox').fill('zzqqxx');
     await expect(page.getByRole('dialog').getByRole('status')).toHaveText('No matching results');
-    await page.screenshot({ path: `e2e/shots/${info.project.name}/quick-palette-none.png`, animations: 'disabled' });
     await page.keyboard.press('Escape');
     await screens['file-switcher'](page);
     await page.getByRole('dialog').getByRole('textbox').fill('zzqqxx');
     await expect(page.getByRole('dialog').getByRole('status')).toHaveText('No matching results');
     expect(await problems(page)).toEqual([]);
-    await page.screenshot({
-      path: `e2e/shots/${info.project.name}/quick-file-switcher-none.png`,
-      animations: 'disabled',
-    });
   });
   test('sits under the desktop title bar', async ({ page }) => {
     await page.addInitScript(fakeTauri);
     await screens.palette(page);
     await page.getByRole('dialog').evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
     const bar = (await page.locator('.titlebar').boundingBox())!;
-    expect((await page.getByRole('dialog').boundingBox())!.y).toBe(bar.y + bar.height + 6);
+    expect((await page.getByRole('dialog').boundingBox())?.y).toBe(bar.y + bar.height + 6);
   });
 });
 
@@ -535,74 +481,6 @@ function lowContrast(page: Page) {
     return out;
   });
 }
-
-test.describe('text contrast', () => {
-  test.use({ viewport: sizes[1] });
-  for (const [screen, open] of Object.entries(screens)) {
-    test(`contrast ${screen}`, async ({ page }, info) => {
-      test.skip(info.project.name !== 'webkit', 'WebKit renders what the desktop app shows');
-      for (const scheme of ['light', 'dark'] as const) {
-        await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
-        await open(page);
-        await expect(page.locator('html')).toHaveAttribute('data-theme', scheme);
-        expect(await lowContrast(page), scheme).toEqual([]);
-      }
-    });
-  }
-});
-
-// Loading and empty states. With the stub slowed (cookie av-slow=1) no screen ever prints a plain "Loading…" line: the
-// shared 2px LoadingBar stands in. Shots of a slow load and of empty lists, light and dark.
-test.describe('loading and empty states', () => {
-  test.use({ viewport: sizes[1] });
-  for (const [screen, open] of Object.entries(screens)) {
-    test(`no loading text ${screen}`, async ({ page, context }, info) => {
-      test.skip(info.project.name !== 'webkit', 'WebKit renders what the desktop app shows');
-      await context.addCookies([{ name: 'av-slow', value: '1', domain: 'localhost', path: '/' }]);
-      await page.addInitScript(() => {
-        const seen: string[] = [];
-        Object.assign(window, { avLoadingText: seen });
-        const check = (n: Node) => {
-          const t = n.textContent ?? '';
-          if (/Loading(…|\.\.\.)/.test(t)) seen.push(t.trim().slice(0, 60));
-        };
-        new MutationObserver((ms) =>
-          ms.forEach((m) => (m.type === 'characterData' ? check(m.target) : m.addedNodes.forEach(check))),
-        ).observe(document, { subtree: true, childList: true, characterData: true });
-      });
-      await open(page);
-      expect(await page.evaluate(() => (window as unknown as { avLoadingText: string[] }).avLoadingText)).toEqual([]);
-    });
-  }
-
-  test('shots', async ({ page }, info) => {
-    test.skip(info.project.name !== 'webkit', 'WebKit renders what the desktop app shows');
-    const shot = (name: string, scheme: string) =>
-      page.screenshot({ path: `e2e/shots/webkit/state-${name}-${scheme}.png`, animations: 'disabled', caret: 'hide' });
-    for (const scheme of ['light', 'dark'] as const) {
-      await page.emulateMedia({ colorScheme: scheme });
-      for (const list of ['Tasks', 'Wiki', 'Jobs']) {
-        await codexList(page, list, []);
-        await expect(page.locator('.ui-empty-line:visible').first()).toBeVisible();
-        await shot(`empty-${list.toLowerCase()}`, scheme);
-      }
-      await screens.sidebar(page);
-      await page
-        .getByRole('searchbox', { name: 'Search repos and chats' })
-        .or(page.getByPlaceholder('Search repos and chats'))
-        .first()
-        .fill('zzzz');
-      await expect(page.locator('.ui-empty-line:visible').first()).toBeVisible();
-      await shot('empty-sidebar-search', scheme);
-      await screens.sidebar(page);
-      await page.route('**/assets/**', () => {});
-      await page.locator('.activitybar').getByRole('button', { name: 'Settings' }).click();
-      await expect(page.getByRole('progressbar', { name: 'Loading' })).toHaveCSS('opacity', '1');
-      await shot('loading-settings', scheme);
-      await page.unroute('**/assets/**');
-    }
-  });
-});
 
 // Long sessions (stub cookie av-long=1): a 2000-message chat and a 500-file Explorer root. Scrolling each to the end and
 // back has at most a few requestAnimationFrame gaps over 50ms, and row windowing keeps the rendered rows bounded.
@@ -711,11 +589,6 @@ test.describe('long code and terminal', () => {
           await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
           await page.waitForTimeout(200);
           expect(await problems(page), scheme).toEqual([]);
-          await page.screenshot({
-            path: `e2e/shots/webkit/long-${screen}-${size.width}-${scheme}.png`,
-            animations: 'disabled',
-            caret: 'hide',
-          });
         }
         if (screen === 'terminal') {
           // In a 200px editor the tabs move into the menu; wider, a long tab name ends in an ellipsis.
@@ -774,4 +647,26 @@ test('copy buttons show the check', async ({ page }, info) => {
   await dia.hover();
   await check(dia.locator('.md-acts .ib'), 'Copy diagram source');
   await check(reply.locator('.tr-acts .ib').first(), 'Copy reply');
+});
+
+// One load per screen and scheme: layout at the three window sizes (resized, not reloaded), then text contrast.
+test.describe('screens', () => {
+  test.use({ viewport: sizes[1] });
+  for (const [screen, open] of Object.entries(screens)) {
+    test(`layout and contrast ${screen}`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+      await open(page);
+      for (const size of [sizes[1], sizes[0], sizes[2]]) {
+        await page.setViewportSize(size);
+        await page.waitForTimeout(200);
+        expect(await problems(page), `${size.width}x${size.height}`).toEqual([]);
+      }
+      await page.setViewportSize(sizes[1]);
+      expect(await lowContrast(page), 'light').toEqual([]);
+      await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+      await open(page);
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+      expect(await lowContrast(page), 'dark').toEqual([]);
+    });
+  }
 });

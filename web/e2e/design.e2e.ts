@@ -1,37 +1,5 @@
 import { expect, test, type Locator, type Page } from './test';
-import { shoot, type State } from './shots';
-import { codexList, jobs, meetings, openCode, openExplorer, screens, tasks, tree, wiki } from './screens';
-
-// The design screens, captured in light and dark by the webkit project into e2e/shots/webkit/.
-
-// Interactive states shot after a screen opens, as <screen>-<state>-<scheme>.png.
-const states: Record<string, State[]> = {
-  tasks: [{ name: 'work', open: (p) => p.getByRole('radio', { name: 'Work' }) }],
-  'meetings-list': [{ name: 'menu', open: (p) => p.locator('.codex-head').getByRole('button', { name: 'More' }) }],
-  'jobs-list': [{ name: 'row-hover', hover: (p) => p.locator('.jb-row').first() }],
-  chat: [
-    {
-      name: 'reply-hover',
-      hover: (p) => p.locator('.brief .tr-assistant').filter({ hasText: 'Fixed the session length' }),
-    },
-    { name: 'stop-press', press: (p) => p.locator('.brief-input').getByRole('button', { name: /^Stop/ }) },
-    { name: 'state-open', open: (p) => p.locator('.brief .tl-state') },
-  ],
-  explorer: [
-    { name: 'tree-hover', hover: (p) => p.locator('[data-path="server/src/session/compaction.ts"]') },
-    { name: 'nest-open', open: (p) => p.locator('[data-path="server/src/session/build.ts"] .lr-twistie') },
-  ],
-  home: [
-    { name: 'task-hover', hover: (p) => p.locator('.ov-task') },
-    { name: 'idea-hover', hover: (p) => p.locator('.ov-ask .lr').filter({ hasText: 'I can help' }) },
-  ],
-};
-
-for (const [name, open] of Object.entries(screens)) {
-  test(`design screen ${name}`, async ({ page }, info) => {
-    await shoot(page, info, name, open, states[name]);
-  });
-}
+import { codexList, jobs, meetings, openCode, openExplorer, screens, tasks, wiki } from './screens';
 
 // A tooltip sits beside its trigger, never at the window's top-left (Settings > Models showed "OpenRouter" there).
 async function besideTrigger(page: Page, trigger: Locator) {
@@ -118,7 +86,7 @@ test('sidebar build rows keep their places at 240, 300 and 400px', async ({ page
   let ends: number[] | null = null;
   for (const w of [240, 300, 400]) {
     await page.evaluate(
-      (w) => document.querySelector<HTMLElement>('.workbench')!.style.setProperty('--sidebar-w', `${w}px`),
+      (w) => document.querySelector<HTMLElement>('.workbench')?.style.setProperty('--sidebar-w', `${w}px`),
       w,
     );
     await expect
@@ -137,7 +105,7 @@ test('sidebar build rows keep their places at 240, 300 and 400px', async ({ page
       at.push(side.x + side.width - (more.x + more.width));
     }
     await page.mouse.move(640, 790);
-    if (ends) at.forEach((x, i) => expect(Math.abs(x - ends![i]), `slot ${i} at ${w}px`).toBeLessThanOrEqual(1));
+    if (ends) at.forEach((x, i) => expect(Math.abs(x - ends?.[i]), `slot ${i} at ${w}px`).toBeLessThanOrEqual(1));
     ends ??= at;
     const cut = await spec.evaluate((n) => {
       const label = n.querySelector<HTMLElement>('.lr-label')!;
@@ -176,7 +144,7 @@ async function titleEdge(page: Page, row: Locator) {
   await expect(row).toBeVisible();
   await expect(page.locator('.codex-head .hs-field')).toBeVisible();
   const title = (await page.locator('.codex-head [role=heading]').boundingBox())!;
-  expect(Math.abs((await row.boundingBox())!.x - title.x)).toBeLessThanOrEqual(1);
+  expect(Math.abs((await row.boundingBox())?.x - title.x)).toBeLessThanOrEqual(1);
 }
 
 test('Tasks sections start at the title edge', async ({ page }) => {
@@ -254,7 +222,7 @@ test('wiki rows highlight their full width, More included, with a bare icon 6px 
   const hover = await row.evaluate((n) => {
     const probe = document.createElement('div');
     probe.style.background = 'var(--list-hover)';
-    n.parentElement!.append(probe);
+    n.parentElement?.append(probe);
     const c = getComputedStyle(probe).backgroundColor;
     probe.remove();
     return c;
@@ -306,7 +274,7 @@ test('Explorer rows are 22px, the icon sits 6px before the name and test files n
   await openExplorer(page);
   const files = page.getByRole('tree', { name: 'Files' });
   const row = files.locator('[data-path="server/src/session/compaction.ts"]');
-  expect((await row.boundingBox())!.height).toBe(22);
+  expect((await row.boundingBox())?.height).toBe(22);
   const icon = (await row.locator('.lr-icon > .codicon').boundingBox())!;
   const name = (await row.locator('.lr-label').boundingBox())!;
   expect(Math.round(name.x - icon.x - icon.width)).toBe(6);
@@ -317,7 +285,7 @@ test('Explorer rows are 22px, the icon sits 6px before the name and test files n
 
 // Settings, Usage and MCP put the title, section headers and row labels on one left edge, and the Usage axis names the month.
 test('Settings, Usage and MCP share one left edge', async ({ page }) => {
-  const left = async (l: Locator) => Math.round((await l.first().boundingBox())!.x);
+  const left = async (l: Locator) => Math.round((await l.first().boundingBox())?.x);
   await screens.settings(page);
   const edge = await left(page.locator('.page .ph-title'));
   expect(await left(page.locator('.st-group .sh-head'))).toBe(edge);

@@ -53,7 +53,7 @@ const build = fresh ? '' : `bunx vite build --base / --outDir ${OUT} --emptyOutD
 export default defineConfig({
   testDir: 'e2e',
   testMatch: '*.e2e.ts',
-  workers: 4,
+  workers: '100%',
   fullyParallel: true,
   forbidOnly: true,
   timeout: 15_000,
