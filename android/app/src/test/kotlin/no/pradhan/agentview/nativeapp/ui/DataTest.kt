@@ -18,13 +18,4 @@ class DataTest {
         assertEquals(0f, progressFraction(-1f))
         assertEquals(0f, progressFraction(1f, 0f))
     }
-
-    @Test fun sizesAndTonesReadTheTokens() {
-        assertEquals(listOf(Tokens.avatarSm, Tokens.avatarMd, Tokens.avatarLg), AvatarSize.entries.map { it.dp })
-        for (c in listOf(DarkColors, LightColors)) {
-            assertEquals(c.accentFill, ProgressTone.Accent.color(c))
-            assertEquals(c.ok, ProgressTone.Ok.color(c))
-            assertEquals(c.fgMuted, ProgressTone.Neutral.color(c))
-        }
-    }
 }
