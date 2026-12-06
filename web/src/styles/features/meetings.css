@@ -320,7 +320,7 @@
     border-color var(--t-quick);
 }
 .mt-notes:hover {
-  background: color-mix(in srgb, var(--list-hover) 60%, transparent);
+  background: var(--list-hover);
 }
 .mt-notes:focus {
   border-color: var(--border-strong);
