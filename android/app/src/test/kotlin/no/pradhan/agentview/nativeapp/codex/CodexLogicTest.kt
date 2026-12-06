@@ -982,4 +982,17 @@ class CodexLogicTest {
         )
         assertEquals("At risk · 0 of 2 done", goalsLine(listOf(GoalTally(1, 2, true), GoalTally(0, 1, false))))
     }
+
+    @Test fun codexPageKeysRoundTrip() {
+        val pages = listOf(
+            CodexPage.Overview,
+            CodexPage.Tasks,
+            CodexPage.Goals,
+            CodexPage.Search,
+            CodexPage.Extra("wiki"),
+            CodexPage.Tag("home"),
+        )
+        pages.forEach { assertEquals(it, CodexPage.of(it.key)) }
+        assertEquals(CodexPage.Overview, CodexPage.of("gone"))
+    }
 }
