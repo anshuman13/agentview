@@ -6,10 +6,10 @@
 .scm-ab { flex: none; display: inline-flex; align-items: center; }
 .scm-ab .codicon.icon.small { font-size: var(--text-small); }
 
-.scm-commit { flex: none; display: flex; flex-direction: column; gap: var(--space-6); padding: 0 var(--space-8) var(--space-8) var(--space-12); }
+.scm-commit { flex: none; display: flex; flex-direction: column; gap: var(--space-6); padding: 0 var(--space-8) var(--space-8) var(--space-4); }
 .scm-commit textarea { width: 100%; resize: none; }
 .scm-commit textarea::placeholder { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.scm-error { padding: 0 var(--space-8) var(--space-6) var(--space-12); font-size: var(--text-small); color: var(--err); white-space: pre-wrap; word-break: break-word; }
+.scm-error { padding: 0 var(--space-8) var(--space-6) var(--space-4); font-size: var(--text-small); color: var(--err); white-space: pre-wrap; word-break: break-word; }
 .scm-note { padding: 0 var(--space-8) 0 var(--space-24); line-height: var(--h-tree); font-size: var(--text-body); color: var(--fg-muted); }
 
 .scm-scroll { flex: 1; min-height: 0; overflow: auto; padding-bottom: var(--space-8); }
@@ -27,4 +27,5 @@
 .scm-base { display: inline-flex; align-items: center; gap: var(--space-2); padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: default; }
 .scm-base:hover { color: var(--fg); }
 .scm-base:focus-visible { outline: var(--focus-ring); outline-offset: 1px; }
+.scm .lr > .codicon.icon { margin-right: 0; }
 .scm-file-diff .gh-diff { margin: 0; }

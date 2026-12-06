@@ -676,3 +676,15 @@ test('wiki shows a search field and claim rows show More only on hover', async (
   await expect(claim.getByRole('button', { name: 'More' })).toBeVisible();
   await expect(page.locator('.wk-item .lr').filter({ hasText: 'A hotfix' }).getByRole('button', { name: 'Approve' })).toBeVisible();
 });
+
+test('Source control puts the message, title and section chevrons on one edge and every row label on another', async ({ page }) => {
+  await screens['source-control'](page);
+  const x = (l: Locator) => l.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().x)));
+  const title = (await x(page.locator('.scm-head .sh-label')))[0];
+  expect(await x(page.locator('.scm-commit textarea'))).toEqual([title]);
+  expect(new Set(await x(page.locator('.scm-commit .ui-split, .scm-commit button').first()))).toEqual(new Set([title]));
+  expect(new Set(await x(page.locator('.scm .sh:not(.scm-head) .codicon').first()))).toEqual(new Set([title]));
+  const labels = await x(page.locator('.scm .lr .lr-label'));
+  expect(labels.length).toBeGreaterThan(4);
+  expect(new Set(labels).size).toBe(1);
+});
