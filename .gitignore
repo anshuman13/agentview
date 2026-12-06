@@ -17,3 +17,4 @@ app/www/manifest.webmanifest
 app/www/fonts
 web/test-results
 web/playwright-report
+.agentview/
