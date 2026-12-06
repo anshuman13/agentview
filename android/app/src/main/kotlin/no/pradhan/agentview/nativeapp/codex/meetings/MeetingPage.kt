@@ -437,11 +437,12 @@ private fun MeetingTitle(c: MeetingCtx, state: MState, all: List<Row>, onNotes: 
 
 // state is null on an event, which shows no empty state under My actions.
 private fun LazyListScope.meetingActions(c: MeetingCtx, all: List<Row>, state: MState?) {
-    val actions = c.actions
     val mine = all.filter { it.status == "open" || it.status == "done" }.sortedBy { if (it.status == "open") 0 else 1 }
     val review = all.filter { it.status == "suggested" }
     val count = actionCount(c.st.items, c.m)
-    item { SectionHeader("My actions", if (count.total > 0) "${count.done} of ${count.total} done" else null) }
+    if (mine.isNotEmpty() || review.isEmpty() || state == null) {
+        item { SectionHeader("My actions", if (count.total > 0) "${count.done} of ${count.total} done" else null) }
+    }
     if (mine.isNotEmpty()) {
         actionGroup(mine, c)
     } else if (state != null && review.isEmpty()) {
@@ -450,35 +451,38 @@ private fun LazyListScope.meetingActions(c: MeetingCtx, all: List<Row>, state: M
             "actions"
         ).let { (title, hint) -> item { EmptyState(title, hint) } }
     }
-    if (review.isNotEmpty()) {
-        item {
-            SectionHeader(
-                "To review",
-                review.size.toString(),
-                action = {
-                    if (review.size > 1) {
-                        Button(
-                            "Confirm all",
-                            {
-                                review.forEach {
-                                    actions.edit(
-                                        it,
-                                        mapOf("status" to "open")
-                                    )
-                                }
-                                actions.undoable(
-                                    "${review.size} added to Today"
-                                ) { review.forEach { r -> actions.edit(r, mapOf("status" to "suggested")) } }
-                            },
-                            variant = ButtonVariant.Plain,
-                            size = ButtonSize.Sm
-                        )
-                    }
+    if (review.isNotEmpty()) reviewActions(c, review)
+}
+
+private fun LazyListScope.reviewActions(c: MeetingCtx, review: List<Row>) {
+    val actions = c.actions
+    item {
+        SectionHeader(
+            "To review",
+            review.size.toString(),
+            action = {
+                if (review.size > 1) {
+                    Button(
+                        "Confirm all",
+                        {
+                            review.forEach {
+                                actions.edit(
+                                    it,
+                                    mapOf("status" to "open")
+                                )
+                            }
+                            actions.undoable(
+                                "${review.size} added to Today"
+                            ) { review.forEach { r -> actions.edit(r, mapOf("status" to "suggested")) } }
+                        },
+                        variant = ButtonVariant.Plain,
+                        size = ButtonSize.Sm
+                    )
                 }
-            )
-        }
-        review.forEach { r -> item(key = "review:${r.key}") { ActionApproval(r, c) } }
+            }
+        )
     }
+    review.forEach { r -> item(key = "review:${r.key}") { ActionApproval(r, c) } }
 }
 
 private fun LazyListScope.meetingSummary(c: MeetingCtx, state: MState, folds: MeetingFolds) {
