@@ -61,17 +61,10 @@ describe('renameClaude', () => {
 });
 
 describe('removeSession', () => {
-  it('moves a chat older than the bin window to the bin when archiving', async () => {
+  it('moves a chat older than the bin window to the bin', async () => {
     expect(Date.now() - (await getSessionInfo(OLD, { dir: cwd }))!.lastModified).toBeGreaterThan(BIN_MS);
-    expect(await bin.removeSession(OLD, false, true)).toEqual({ purged: false });
+    expect(await bin.removeSession(OLD, false)).toEqual({ purged: false });
     expect((await bin.listBin()).map((b) => b.sessionId)).toContain(OLD);
-  });
-
-  it('archives a chat older than the bin window without archive', async () => {
-    transcript(OLD, 8);
-    expect(await bin.removeSession(OLD, false)).toEqual({ purged: true });
-    expect(await getSessionInfo(OLD, { dir: cwd })).toBeUndefined();
-    expect(fs.existsSync(path.join(archive(), `${OLD}.jsonl.gz`))).toBe(true);
   });
 
   it('deletes forever on purge', async () => {
@@ -88,7 +81,7 @@ describe('listBin', () => {
     const sub = path.join(project(), EXP, 'subagents');
     fs.mkdirSync(sub, { recursive: true });
     fs.writeFileSync(path.join(sub, 'agent-1.jsonl'), '{}\n');
-    expect(await bin.removeSession(EXP, false, true)).toEqual({ purged: false });
+    expect(await bin.removeSession(EXP, false)).toEqual({ purged: false });
     expect((await bin.listBin(Date.now() + BIN_MS + 1000)).map((b) => b.sessionId)).not.toContain(EXP);
     const gz = path.join(archive(), `${EXP}.jsonl.gz`);
     expect(new TextDecoder().decode(Bun.gunzipSync(fs.readFileSync(gz)))).toContain('first prompt');

@@ -16,6 +16,7 @@ import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.archiveBuild
 import no.pradhan.agentview.nativeapp.net.SpawnedBuild
 import no.pradhan.agentview.nativeapp.net.pollBuilds
+import no.pradhan.agentview.nativeapp.ui.ConfirmDialog
 import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.StateIcon
@@ -42,6 +43,15 @@ fun rememberChatBuilds(hub: Hub, sessionId: String?, members: List<String>?, liv
 @Composable
 fun BuildRows(hub: Hub, builds: ChatBuilds, onOpen: () -> Unit) {
     val scope = rememberCoroutineScope()
+    var deleting by remember { mutableStateOf<SpawnedBuild?>(null) }
+    deleting?.let { b ->
+        ConfirmDialog(
+            "Delete this build?",
+            "${b.title.ifBlank { "Build" }}\n\nYou can restore it from the bin for 7 days.",
+            "Delete",
+            { hub.archiveBuild(b.sessionId) { builds.reload() } }
+        ) { deleting = null }
+    }
     for (b in builds.list) {
         ListRow(
             b.title.ifBlank { "Build" }, buildFact(b.state, b.done, b.total).ifEmpty { null },
@@ -57,7 +67,7 @@ fun BuildRows(hub: Hub, builds: ChatBuilds, onOpen: () -> Unit) {
                         "trash",
                         {
                             close()
-                            hub.archiveBuild(b.sessionId) { builds.reload() }
+                            deleting = b
                         }
                     )
                 }

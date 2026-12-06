@@ -16,8 +16,10 @@ export const unpin = async (id: string) => {
   await store.update((list) => (list.includes(id) ? list.filter((x) => x !== id) : list));
 };
 
-export const removeChat = async (id: string, purge: boolean, archive = false) => {
-  const r = await removeSession(id, purge, archive);
+// A binned chat keeps its pin, so Restore puts it back pinned; a purged one loses it.
+export const removeChat = async (id: string, purge: boolean) => {
+  const r = await removeSession(id, purge);
+  if (!r.purged) return r;
   await unpin(id);
   await unseen(id);
   return r;

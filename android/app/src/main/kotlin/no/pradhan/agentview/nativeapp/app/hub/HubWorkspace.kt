@@ -164,6 +164,7 @@ fun Hub.archiveBuild(sessionId: String, done: () -> Unit) = write(
     done()
     refreshWorkspace(force = true)
     loadBin()
+    undoable.tryEmit(Undoable("Build moved to the bin") { restore(sessionId, null, false) })
 }
 
 fun Hub.archive(sessionId: String) = write("Could not archive the chat. It is still in the list.") {

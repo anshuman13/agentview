@@ -247,7 +247,11 @@ class ChatRows(
                 }
             },
             onSwipePin = sessionId?.takeIf { !hub.readOnly }?.let { id -> { hub.pin(id, id !in pins, undo = true) } },
-            onSwipeArchive = sessionId?.takeIf { !hub.readOnly && !busy }?.let { id -> { hub.archive(id) } },
+            onSwipeArchive = sessionId?.takeIf { !hub.readOnly && !busy }?.let { id ->
+                {
+                    dialogs.archiving = id to title
+                }
+            },
         )
     }
 

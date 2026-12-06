@@ -4,8 +4,7 @@ import { buildState, foldedState, rowFact } from '../../../../shared/chat/sessio
 import { ListRow, MenuItem, StateIcon } from '../../ui';
 import { fetchSpawnedBuilds } from '../../chat/chatApi';
 import { showChat } from '../openChat';
-import { notice } from '../../app/store';
-import { removeRequest, since } from '../pickers/folders';
+import { since } from '../pickers/folders';
 import type { BuildsState } from '../pickers/folders';
 
 export type ChatBuilds = { builds: SpawnedBuild[]; state: ReturnType<typeof foldedState>; reload: () => void };
@@ -37,7 +36,11 @@ export function useChatBuilds(sessionId: string | undefined, members: string[] |
 }
 
 // The builds under an open chat row: a state icon, the title and, while running, "3 of 18"; a tap opens the build.
-export function BuildRows({ builds, reload }: ChatBuilds) {
+export function BuildRows({
+  builds,
+  reload,
+  onDelete,
+}: ChatBuilds & { onDelete: (id: string, title: string, done: () => void) => void }) {
   return (
     <>
       {builds.map((b) => (
@@ -53,7 +56,7 @@ export function BuildRows({ builds, reload }: ChatBuilds) {
           tip={[b.title || 'Build', b.round].filter(Boolean).join('\n')}
           onClick={() => showChat(b.chatId ? { chatId: b.chatId, sessionId: b.sessionId } : { sessionId: b.sessionId })}
           menu={
-            <MenuItem icon="trash" onClick={() => void removeRequest(b.sessionId, '&archive&only', reload, notice)()}>
+            <MenuItem icon="trash" onClick={() => onDelete(b.sessionId, b.title || 'Build', reload)}>
               Delete build
             </MenuItem>
           }

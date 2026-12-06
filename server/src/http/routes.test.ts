@@ -232,8 +232,8 @@ describe('routes', () => {
       ).json,
     ).toEqual({ purged: false });
     expect(mocks.removeChat.mock.calls).toEqual([
-      ['root', false, true],
-      ['kid', false, true],
+      ['root', false],
+      ['kid', false],
     ]);
     expect(closeByUser).toHaveBeenCalledWith(live);
     await call('POST', '/api/sessions/restore?id=root');

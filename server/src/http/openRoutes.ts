@@ -77,7 +77,7 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
         const opened = d.bySession(id);
         if (opened) await d.closeByUser(opened);
         for (const w of await helperWorktrees(id)) await removeHelperWorktree(w);
-        results.push(await removeChat(id, url.searchParams.has('purge'), url.searchParams.has('archive')));
+        results.push(await removeChat(id, url.searchParams.has('purge')));
       }
       return results[0];
     }),

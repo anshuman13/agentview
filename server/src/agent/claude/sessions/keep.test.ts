@@ -1,0 +1,73 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'bun:test';
+import { stubEnv, unstubAllEnvs } from '../../../../../testing.js';
+
+let home: string;
+let bin: typeof import('./bin.js');
+let pins: typeof import('./pins.js');
+let sessions: typeof import('./sessions.js');
+const id = (project: number, n: number) =>
+  `${project}${n}${project}${n}${project}${n}${project}${n}-1111-4111-8111-111111111111`;
+const PROJECTS = [1, 2, 3];
+
+const transcript = (cwd: string, sessionId: string) => {
+  const dir = path.join(home, '.claude', 'projects', cwd.replace(/[^a-zA-Z0-9]/g, '-'));
+  fs.mkdirSync(dir, { recursive: true });
+  const line = { type: 'user', uuid: sessionId, sessionId, cwd, message: { role: 'user', content: 'hi' } };
+  fs.writeFileSync(
+    path.join(dir, `${sessionId}.jsonl`),
+    `${JSON.stringify({ ...line, timestamp: new Date().toISOString() })}\n`,
+  );
+};
+
+beforeAll(async () => {
+  home = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'keep-')));
+  stubEnv('HOME', home);
+  stubEnv('CLAUDE_CONFIG_DIR', path.join(home, '.claude'));
+  for (const p of PROJECTS) {
+    const cwd = path.join(home, `repo${p}`);
+    fs.mkdirSync(cwd);
+    for (const n of [1, 2, 3]) transcript(cwd, id(p, n));
+  }
+  bin = await import('./bin.js');
+  pins = await import('./pins.js');
+  sessions = await import('./sessions.js');
+});
+
+afterAll(() => {
+  unstubAllEnvs();
+  fs.rmSync(home, { recursive: true, force: true });
+});
+
+const listed = async () => {
+  const binned = new Set((await bin.listBin()).map((b) => b.sessionId));
+  const shown = (await sessions.listSessions()).map((s) => s.sessionId).filter((s) => !binned.has(s));
+  return [...shown, ...binned].sort();
+};
+
+describe('no chat is lost', () => {
+  it('lists every transcript in three projects in Sessions or the Bin', async () => {
+    const all = PROJECTS.flatMap((p) => [1, 2, 3].map((n) => id(p, n))).sort();
+    expect(await listed()).toEqual(all);
+    for (const p of PROJECTS) await pins.removeChat(id(p, 2), false);
+    expect((await bin.listBin()).map((b) => b.sessionId).sort()).toEqual(PROJECTS.map((p) => id(p, 2)));
+    expect(await listed()).toEqual(all);
+  });
+
+  it('keeps a binned chat pinned, so Restore brings it back pinned', async () => {
+    await pins.pin(id(1, 3));
+    expect(await pins.removeChat(id(1, 3), false)).toEqual({ purged: false });
+    expect(await pins.listPins()).toContain(id(1, 3));
+    await bin.restoreSession(id(1, 3));
+    expect((await bin.listBin()).map((b) => b.sessionId)).not.toContain(id(1, 3));
+    expect(await pins.listPins()).toContain(id(1, 3));
+  });
+
+  it('drops the pin when a chat is deleted for good', async () => {
+    await pins.pin(id(2, 3));
+    expect(await pins.removeChat(id(2, 3), true)).toEqual({ purged: true });
+    expect(await pins.listPins()).not.toContain(id(2, 3));
+  });
+});

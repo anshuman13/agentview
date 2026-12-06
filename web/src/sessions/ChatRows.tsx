@@ -45,30 +45,48 @@ import { sectionChoices } from '../../../shared/chat/sections';
 
 type SetChats = (f: (l: SavedSession[]) => SavedSession[]) => void;
 type Pin = (on: boolean) => Promise<boolean>;
-type Actions = {
+export type Actions = {
   rename: (id: string, title: string) => void;
-  archive: (s: SavedSession, pinned: boolean, pin?: Pin) => void;
-  archiveNow: (s: SavedSession, pinned: boolean, pin?: Pin) => void;
+  archive: (s: SavedSession) => void;
+  deleteBuild: (id: string, title: string, done: () => void) => void;
 };
 
+// The toast after a chat moved to the bin; Undo puts it back with its pin, nesting and section, which the bin keeps.
+export const binnedToast = (text: string, id: string, back: () => void) =>
+  toast(text, {
+    undo: async () => {
+      if (!(await restoreChat(id))) return notice('Could not restore the chat. It is still in the bin.');
+      back();
+    },
+  });
+
 export const chatActions = (setChats: SetChats, ask: (r: ConfirmRequest) => void): Actions => {
-  const archived = (s: SavedSession, pinned: boolean, pin?: Pin) => () => {
+  const archived = (s: SavedSession) => () => {
     const builds = new Set((s as ChatSession).buildMembers);
     setChats((l) =>
       l.filter((x) => x.sessionId !== s.sessionId && x.parentId !== s.sessionId && !builds.has(x.sessionId)),
     );
-    toast('Archived', {
-      undo: async () => {
-        if (!(await restoreChat(s.sessionId))) return notice('Could not restore the chat. It is still in the bin.');
-        setChats((l) => [s, ...l]);
-        if (pinned) await pin?.(true);
-      },
-    });
+    binnedToast('Archived', s.sessionId, () => setChats((l) => [s, ...l]));
   };
   return {
     rename: (id, title) => void renameChat(id, title),
-    archive: (s, pinned, pin) => ask(archiveChat(s, archived(s, pinned, pin), notice)),
-    archiveNow: (s, pinned, pin) => removeRequest(s.sessionId, '&archive', archived(s, pinned, pin), notice)(),
+    archive: (s) => ask(archiveChat(s, archived(s), notice)),
+    deleteBuild: (id, title, done) =>
+      ask({
+        title: 'Delete this build?',
+        detail: title,
+        warning: 'You can restore it from the bin for 7 days.',
+        action: 'Delete',
+        run: removeRequest(
+          id,
+          '&archive&only',
+          () => {
+            done();
+            binnedToast('Build moved to the bin', id, done);
+          },
+          notice,
+        ),
+      }),
   };
 };
 
@@ -419,7 +437,7 @@ function ChatRow({
                 icon="archive"
                 danger
                 disabled={!sessionId}
-                onClick={() => actions.archive(saved, !!pinned, onPin)}
+                onClick={() => actions.archive(saved)}
               >
                 Archive
               </MenuItem>
@@ -452,17 +470,19 @@ const draftTip = (draft: string) => (draft ? `Draft: ${draft}` : undefined);
 function Folded({
   row,
   builds,
+  actions,
   nested,
 }: {
   row: (open: boolean, onTwistie: () => void) => ReactNode;
   builds: ChatBuilds;
+  actions: Actions;
   nested?: ChatSession[];
 }) {
   const [open, setOpen] = useState(false);
   return (
     <>
       {row(open, () => setOpen(!open))}
-      {open && <BuildRows {...builds} />}
+      {open && <BuildRows {...builds} onDelete={actions.deleteBuild} />}
       <NestedRows chats={nested} />
     </>
   );
@@ -500,6 +520,7 @@ export function SavedRow({
   return (
     <Folded
       builds={builds}
+      actions={actions}
       nested={nested}
       row={(open, onTwistie) => (
         <ChatRow
@@ -645,6 +666,7 @@ export function LiveRow({
   return (
     <Folded
       builds={builds}
+      actions={actions}
       nested={nested}
       row={(open, onTwistie) => (selected ? row(open, onTwistie) : <AskHover c={c}>{row(open, onTwistie)}</AskHover>)}
     />

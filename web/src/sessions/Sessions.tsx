@@ -34,7 +34,7 @@ import {
 import { FilterInput } from './FilterInput';
 import { FolderRows } from './pickers/RepoRow';
 import { filterFolders, removeTreeAsk } from './sessionsLogic';
-import { WaitingRows } from './ChatRows';
+import { binnedToast, WaitingRows } from './ChatRows';
 import { NeedsYou } from './NeedsYou';
 import { newChat } from '../app/newChat';
 import { ariaKeys, keyText } from '../app/shell/workbench/keys';
@@ -106,7 +106,10 @@ export function Sessions() {
     setAsk(
       deleteChat(
         s,
-        () => setChats((l) => l.filter((x) => x.sessionId !== s.sessionId && x.parentId !== s.sessionId)),
+        () => {
+          setChats((l) => l.filter((x) => x.sessionId !== s.sessionId && x.parentId !== s.sessionId));
+          binnedToast('Moved to the bin', s.sessionId, () => setChats((l) => [s, ...l]));
+        },
         setError,
       ),
     );

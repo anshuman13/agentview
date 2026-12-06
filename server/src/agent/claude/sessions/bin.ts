@@ -40,7 +40,8 @@ export const listBin = (now = Date.now()) =>
     return list.filter((b) => !expired.includes(b));
   });
 
-export const removeSession = async (id: string, purge: boolean, archive = false) => {
+// Delete: to the bin, whatever its age; purge removes it for good.
+export const removeSession = async (id: string, purge: boolean) => {
   const ours = await forgetThread(id);
   if (ours || isCodexId(id)) await codexArchive(id);
   if (ours) return { purged: true };
@@ -48,9 +49,8 @@ export const removeSession = async (id: string, purge: boolean, archive = false)
   await store.update(async (list) => {
     const info = await getSessionInfo(id);
     if (!info) return list.filter((b) => b.sessionId !== id);
-    if (purge || (!archive && Date.now() - info.lastModified > BIN_MS)) {
-      if (purge) await deleteSession(id, { dir: info.cwd });
-      else await archiveTranscript(id);
+    if (purge) {
+      await deleteSession(id, { dir: info.cwd });
       return list.filter((b) => b.sessionId !== id);
     }
     purged = false;
