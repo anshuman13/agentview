@@ -39,6 +39,10 @@ no actions in read-only mode and goes when the turn ends or notifications are of
 the server at `http://localhost:7777`, and the launch extra `--ez readonly true` blocks every write for checks
 against live data.
 
+After a stream drop the app refetches settings, the workspace and the MCP groups only when the last refetch was
+30 s ago or more (`app/hub/ReconnectRefresh.kt`); the first connect, Retry and a new server address always refetch,
+and the outbox is sent on every connect.
+
 ### Android checks
 
 - `android/check.sh` runs the format check, lint and unit tests: detekt 1.23.8 with its ktlint formatting rules and the

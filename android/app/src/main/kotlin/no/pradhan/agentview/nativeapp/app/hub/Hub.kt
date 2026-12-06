@@ -310,6 +310,8 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
     internal var workspaceAt = 0L
     internal val seenMarks = mutableMapOf<String, SeenMark>()
 
+    internal val reconnectRefresh = ReconnectRefresh()
+
     internal val stream = EventStream(
         viewModelScope,
         url = { last ->
@@ -323,10 +325,14 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
             _connected.value = up
             if (!up) restart.value = null
             if (up) {
-                viewModelScope.launch { refreshSettings() }
-                viewModelScope.launch { refreshWorkspace(force = true) }
-                refreshMcpGroups()
-                flushOutbox()
+                reconnectRefresh.onConnected(
+                    refresh = {
+                        viewModelScope.launch { refreshSettings() }
+                        viewModelScope.launch { refreshWorkspace(force = true) }
+                        refreshMcpGroups()
+                    },
+                    flush = ::flushOutbox,
+                )
             }
         },
         onData = { data -> runCatching { parseMessage(data) }.onSuccess { handle(it) } },
@@ -557,7 +563,10 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
         stream.stop()
     }
 
-    fun retry() = stream.start()
+    fun retry() {
+        reconnectRefresh.force()
+        stream.start()
+    }
 
     fun open(id: String) {
         saved[CHAT_KEY] = id
