@@ -17,7 +17,7 @@ const baselinePath = path.join(__dirname, 'enforce.baseline.json');
 export const RULES = [
   'raw-button', // <button> outside ui/: use Button, IconButton or FilterChip
   'old-class', // a deleted system's class (btn, icon-btn, chip-btn, ui-row, ui-section, ui-card, ui-panel): use ListRow, Button or SectionHeader
-  'raw-input', // <input>, <select>, <textarea>: use TextField, Select, Checkbox, Switch or RadioGroup
+  'raw-input', // <input>, <select>, <textarea>, <kbd>: use TextField, Select, Checkbox, Switch, RadioGroup or Kbd
   'inline-style', // style={{ … }}: use a class and tokens
   'title-attr', // title= on an intrinsic element: use Tooltip
   'aria-role', // role="dialog|tab|listbox|menu": use Dialog, Tabs, QuickPick or Menu
@@ -71,7 +71,7 @@ export function scanTsx(code: string, name = 'x.tsx'): Record<string, number> {
         if (!ts.isJsxAttribute(a) || a.name.getText(sf) !== 'className' || !a.initializer) continue;
         for (const lit of literals(a.initializer)) for (const _ of lit.matchAll(OLD_CLASS)) add('old-class');
       }
-      if (tag === 'input' || tag === 'select' || tag === 'textarea') add('raw-input');
+      if (tag === 'input' || tag === 'select' || tag === 'textarea' || tag === 'kbd') add('raw-input');
       for (const a of node.attributes.properties) {
         if (!ts.isJsxAttribute(a)) continue;
         const attr = a.name.getText(sf);
@@ -239,14 +239,14 @@ it('uses Button, not hand-made link or wk-act buttons, anywhere outside ui/', ()
 
 it('every rule id fires on a sample', () => {
   const tsx = scanTsx(
-    `const A = () => <div role="dialog" title="x" style={{ color: 'red' }} className="ui-row lr"><button className={cx('btn', on && 'icon-btn-sm')} /><input /><select /><textarea /><Foo title="ok" role="tab" style={s} className={"bt " + x} /></div>;`,
+    `const A = () => <div role="dialog" title="x" style={{ color: 'red' }} className="ui-row lr"><button className={cx('btn', on && 'icon-btn-sm')} /><input /><select /><textarea /><kbd>K</kbd><Foo title="ok" role="tab" style={s} className={"bt " + x} /></div>;`,
   );
   expect(tsx).toEqual({
     'aria-role': 2,
     'inline-style': 1,
     'old-class': 3,
     'raw-button': 1,
-    'raw-input': 3,
+    'raw-input': 4,
     'title-attr': 1,
   });
   const css = scanCss(`

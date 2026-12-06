@@ -20,7 +20,7 @@ import {
 import { openItem, perform } from './paletteActions';
 import { clearQueries, rememberPicked } from '../../codex/data/ask/recent';
 import { PaletteEntries, type Entry } from './PaletteEntries';
-import { Overlay, SegmentedControl, TextField } from '../../ui';
+import { Kbd, Overlay, SegmentedControl, TextField } from '../../ui';
 import { useCommandRows, useItemRows, usePaletteOpen } from './usePalette';
 import '../../styles/features/palette.css';
 
@@ -139,7 +139,7 @@ export function Palette() {
         </div>
       )}
       <div className="palette-foot">
-        Close <kbd>Esc</kbd> · Change type <kbd>← →</kbd> · Open <kbd>↵</kbd>
+        Close <Kbd>Esc</Kbd> · Change type <Kbd>← →</Kbd> · Open <Kbd>↵</Kbd>
       </div>
     </Overlay>
   );

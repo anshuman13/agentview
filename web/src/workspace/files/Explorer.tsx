@@ -47,12 +47,13 @@ function FilesMenu({ showHidden, setShowHidden, nest, setNest, refresh, collapse
           <MenuItem
             icon="search"
             aria-keyshortcuts={ariaKeys('⌘P')}
+            shortcut={keyText('⌘P')}
             onClick={() => {
               setMenu(false);
               setUi({ switcherOpen: true });
             }}
           >
-            Go to File<span className="ex-kbd">{keyText('⌘P')}</span>
+            Go to File
           </MenuItem>
           <MenuItem
             icon={showHidden ? 'eye' : 'eye-closed'}

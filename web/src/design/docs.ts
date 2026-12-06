@@ -11,6 +11,7 @@ import type {
   PaneProps,
   TokenProps,
   BannerProps,
+  KbdProps,
   PageHeaderProps,
   ToolbarProps,
   FormRowProps,
@@ -928,6 +929,21 @@ export const COMPONENTS: ComponentDoc[] = [
     variants: ['looks', 'action and close', 'long text'],
     do: '"Sync failed. Your changes are kept on this device." with one Retry',
     dont: 'A feature box with its own colour, two lines, or three buttons',
+  },
+  {
+    name: 'Kbd',
+    slug: 'kbd',
+    exports: ['Kbd'],
+    summary:
+      'A key or key combination in running text, a button or a list: 11px muted text in a 1px border with the control radius.',
+    props: [
+      p('children', 'ReactNode', 'The key text, from keyText for a shortcut'),
+      p('className', 'string', 'Extra class for placement'),
+    ],
+    keys: keysOf<KbdProps>()('children', 'className'),
+    variants: ['in text', 'in a button', 'in a list'],
+    do: 'Close <Kbd>Esc</Kbd>, with keyText so the Mac and other keyboards read right',
+    dont: 'A raw <kbd> or a feature class that sets its own font, border or colour',
   },
 ];
 

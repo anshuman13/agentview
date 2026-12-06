@@ -290,6 +290,11 @@ colour, `--fg` text cut at the end with a Tooltip, at most one action (a small B
 close. Info and warn are `role="status"`, err is `role="alert"`. Hub sync, calendar sync, wiki pending claims, the
 restart wait and the Mac switch use it; a feature never builds its own banner box.
 
+### Kbd
+`<Kbd>` (`.kbd`, `ui/Kbd.tsx`): a key in text, a button or a list; 11px `--fg-muted` text in a 1px `--border` with
+`--r-control` and `0 4px` padding. Pass shortcuts through `keyText`. A raw `<kbd>` outside `ui/` fails the `raw-input`
+enforce rule; Menu items show their shortcut with the `shortcut` prop.
+
 ### Field
 The look of native inputs, textareas and selects outside the components: `--field` fill, no border at rest,
 `--border-strong` while focused, the focus ring on keyboard focus, placeholder `--fg-muted`.

@@ -1,7 +1,7 @@
 import { useContext, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useStore } from '../../app/store';
 import { allowBlocked, answerPermission, setMode, steer } from '../chatActions';
-import { Button, IconButton, Menu, MenuItem, ShowToggle, TextField, Tooltip } from '../../ui';
+import { Button, IconButton, Kbd, Menu, MenuItem, ShowToggle, TextField, Tooltip } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import { pressable, useOnUnmount } from '../../ui/util';
 import { Markdown } from '../Chat';
@@ -208,7 +208,7 @@ function Decision({
       <div className="pd-actions">
         <Button small variant="primary" onClick={() => reply(true)}>
           {yes}
-          {keys && <kbd>Y</kbd>}
+          {keys && <Kbd>Y</Kbd>}
         </Button>
         {items.length > 0 && (
           <ModeMenu
@@ -222,12 +222,12 @@ function Decision({
         )}
         {always && (
           <Button small onClick={() => reply(true, true)}>
-            Always allow{keys && <kbd>A</kbd>}
+            Always allow{keys && <Kbd>A</Kbd>}
           </Button>
         )}
         <Button small autoFocus={p.confirmFirst} onClick={decline}>
           {no}
-          <kbd>N</kbd>
+          <Kbd>N</Kbd>
         </Button>
       </div>
       {MODE_HINTS[mode] && <div className="pd-hint">{MODE_HINTS[mode]}</div>}

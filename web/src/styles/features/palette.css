@@ -169,10 +169,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.palette-foot kbd {
-  font-family: var(--font-code);
-  color: var(--fg-muted);
-}
 .palette-empty {
   padding: var(--space-4) var(--space-12) var(--space-8);
   color: var(--fg-muted);
@@ -256,12 +252,8 @@
   font-size: var(--text-body);
   color: var(--fg);
 }
-.shortcuts kbd {
+.shortcuts .kbd {
   flex: none;
-  min-width: calc(var(--space-24) * 4);
-  font-family: var(--font-code);
-  font-size: var(--text-small);
-  color: var(--fg-muted);
 }
 .shortcuts li span {
   flex: 1;

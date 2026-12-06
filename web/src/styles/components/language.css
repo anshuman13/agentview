@@ -603,6 +603,18 @@ input.ui-textfield.ui-text {
 .tok > .ib:hover {
   color: var(--fg);
 }
+/* Kbd: a key shown in text. */
+.kbd {
+  display: inline-block;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-control);
+  color: var(--fg-muted);
+  font: inherit;
+  font-size: var(--text-meta);
+  line-height: 1.4;
+  white-space: nowrap;
+}
 .tf > .tf-input,
 .tf > .tf-input:focus-visible {
   flex: 1;

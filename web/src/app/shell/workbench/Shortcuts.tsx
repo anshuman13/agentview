@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { embedded } from '../../store';
-import { Overlay, TextField } from '../../../ui';
+import { Kbd, Overlay, TextField } from '../../../ui';
 import { keyText, MAC } from './keys';
 import '../../../styles/features/palette.css';
 
@@ -158,8 +158,8 @@ function ShortcutsOverlay({
             <ul>
               {g.rows.map((r) => (
                 <li key={r.key}>
-                  <kbd>{keyText(r.key)}</kbd>
                   <span>{r.label}</span>
+                  <Kbd>{keyText(r.key)}</Kbd>
                 </li>
               ))}
             </ul>

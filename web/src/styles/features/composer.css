@@ -66,13 +66,6 @@
 }
 .cp-key {
   margin-left: var(--space-6);
-  padding: 0 var(--space-4);
-  border: 1px solid var(--border);
-  border-radius: var(--r-control);
-  color: var(--fg-muted);
-  font: inherit;
-  font-size: var(--text-meta);
-  white-space: nowrap;
 }
 
 .cp-foot {

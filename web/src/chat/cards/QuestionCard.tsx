@@ -1,6 +1,6 @@
 import { useContext, useRef, useState } from 'react';
 import { answerQuestion } from '../chatActions';
-import { Button, Pressable, TextField } from '../../ui';
+import { Button, Kbd, Pressable, TextField } from '../../ui';
 import type { PendingQuestion } from '../../../../shared/protocol';
 import { useCardKeys } from './useCardKeys';
 import { CardChat } from './cardChat';
@@ -149,7 +149,7 @@ function Option({ n, multi, on, label, description, preview, className, onPick }
           Pick
         </span>
       )}
-      <kbd>{n}</kbd>
+      <Kbd>{n}</Kbd>
     </Pressable>
   );
 }

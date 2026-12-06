@@ -13,10 +13,6 @@
   position: relative;
   flex: none;
 }
-.ex-kbd {
-  margin-left: auto;
-  color: var(--fg-muted);
-}
 .ex-folder {
   flex: none;
 }

@@ -152,12 +152,6 @@ a.pd-path:hover {
 .pd-nav {
   justify-content: flex-end;
 }
-.pd kbd {
-  font: var(--text-meta) / 1 var(--font-code);
-  color: inherit;
-  opacity: 0.5;
-}
-
 .pd-options {
   display: flex;
   flex-direction: column;
@@ -234,7 +228,10 @@ button.pd-option:hover {
   margin-top: var(--space-4);
   max-height: calc(4 * calc(var(--space-24) + var(--space-16)));
 }
-.pd-option kbd {
+.pd-actions .kbd {
+  color: inherit;
+}
+.pd-option .kbd {
   margin-top: calc(var(--space-2) + 1px);
 }
 .pd-pick {

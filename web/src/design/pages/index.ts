@@ -37,6 +37,7 @@ import SegmentedControl from './forms/segmentedcontrol';
 import FilterBar from './forms/filterbar';
 import Token from './forms/token';
 import Banner from './banner';
+import Kbd from './kbd';
 
 // The live demo of each component page, by slug (docs.ts holds the rest of the page).
 export const DEMOS: Record<string, ComponentType> = {
@@ -78,4 +79,5 @@ export const DEMOS: Record<string, ComponentType> = {
   filterbar: FilterBar,
   token: Token,
   banner: Banner,
+  kbd: Kbd,
 };

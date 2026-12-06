@@ -22,7 +22,7 @@ import { providerLabel } from '../../../../shared/workspace/providers';
 import { composerPlaceholder } from '../../../../shared/chat/composerText';
 import { QUICK_REPLIES, quickReplies } from '../../../../shared/chat/quickReplies';
 import type { ChatEvent } from '../../../../shared/protocol';
-import { Button, Listbox, TextField } from '../../ui';
+import { Button, Kbd, Listbox, TextField } from '../../ui';
 import { withElements, type PickedElement } from '../../../../shared/chat/elementPick';
 import { withComments, type LineComment } from '../../../../shared/text/lineComment';
 
@@ -172,7 +172,7 @@ export const Composer = memo(function Composer() {
           <div ref={mirror} className="cp-mirror" aria-hidden>
             <span className="cp-typed">{text}</span>
             <span className="cp-ghost">{ghost}</span>
-            {ghost && <kbd className="cp-key">Tab</kbd>}
+            {ghost && <Kbd className="cp-key">Tab</Kbd>}
           </div>
           <TextField
             bare
