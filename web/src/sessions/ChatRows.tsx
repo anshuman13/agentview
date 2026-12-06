@@ -26,7 +26,6 @@ import {
   restoreChat,
   rootLookup,
   rowsById,
-  since,
   type ChatSession,
   type ChatState,
   type Folder,
@@ -37,6 +36,7 @@ import { CardPick } from '../app/boardChats';
 import { isMuted, setMuted } from '../app/runtime/mute';
 import { draftKey, draftLine, readDraft } from '../chat/composer/composerLogic';
 import { clock } from '../../../shared/util';
+import { rowAge } from '../../../shared/chat/sessionRow';
 import { useChatRun } from './runs/useChatRun';
 import { BuildRows, useChatBuilds, type ChatBuilds } from './runs/BuildRows';
 import { AskHover } from './AskHover';
@@ -174,7 +174,7 @@ export function NestedRows({ chats }: { chats?: ChatSession[] }) {
           data-chat-row
           icon="indent"
           label={c.title || 'Untitled'}
-          description={since(c.lastModified)}
+          trailing={<RowAge t={c.lastModified} />}
           onClick={() => send({ type: 'open_session', sessionId: c.sessionId })}
           menu={
             <MenuItem icon="debug-step-out" onClick={() => void nestChat(c.sessionId, '')}>
@@ -186,6 +186,9 @@ export function NestedRows({ chats }: { chats?: ChatSession[] }) {
     </>
   );
 }
+
+// The age at the end of a Sessions row in the muted mono style: "now", "49m", "3h".
+export const RowAge = ({ t }: { t: number }) => <span className="row-age">{rowAge(t, Date.now())}</span>;
 
 function RunTag({ run }: { run: ChatRun }) {
   const paused = run.state === 'paused';
@@ -277,23 +280,25 @@ function ChatRow({
       label={opening ? `Opening… ${title}` : title}
       tip={details ? `${title}\n${details}` : title}
       tipAlways={!!details}
-      description={since(lastModified)}
       selected={selected}
       expanded={builds.builds.length ? open : null}
       onTwistie={onTwistie}
       icon={<StateIcon state={shown} />}
       trailing={
-        builds.state ? (
-          <StateIcon state={builds.state} />
-        ) : run && !run.needsYou ? (
-          <RunTag run={run} />
-        ) : muted ? (
-          <Tooltip text="Muted">
-            <span className="chat-muted">
-              <Icon name="bell-slash" small />
-            </span>
-          </Tooltip>
-        ) : null
+        <>
+          {builds.state ? (
+            <StateIcon state={builds.state} />
+          ) : run && !run.needsYou ? (
+            <RunTag run={run} />
+          ) : muted ? (
+            <Tooltip text="Muted">
+              <span className="chat-muted">
+                <Icon name="bell-slash" small />
+              </span>
+            </Tooltip>
+          ) : null}
+          <RowAge t={lastModified} />
+        </>
       }
       onClick={onOpen}
       onDoubleClick={
@@ -466,26 +471,30 @@ export const metaLine = (...parts: (string | undefined)[]) => parts.filter(Boole
 
 const draftTip = (draft: string) => (draft ? `Draft: ${draft}` : undefined);
 
-// The chat row and, once its twistie is open, the builds it started; nested chats always show below it.
+// The chat row and, once its twistie is open, the builds it started; nested chats always show below it. The open chat
+// and its children sit in one card.
 function Folded({
   row,
   builds,
   actions,
   nested,
+  card,
 }: {
   row: (open: boolean, onTwistie: () => void) => ReactNode;
   builds: ChatBuilds;
   actions: Actions;
   nested?: ChatSession[];
+  card?: boolean;
 }) {
   const [open, setOpen] = useState(false);
-  return (
+  const rows = (
     <>
       {row(open, () => setOpen(!open))}
       {open && <BuildRows {...builds} onDelete={actions.deleteBuild} />}
       <NestedRows chats={nested} />
     </>
   );
+  return card ? <div className="chat-card">{rows}</div> : rows;
 }
 
 export function SavedRow({
@@ -668,6 +677,7 @@ export function LiveRow({
       builds={builds}
       actions={actions}
       nested={nested}
+      card={selected}
       row={(open, onTwistie) => (selected ? row(open, onTwistie) : <AskHover c={c}>{row(open, onTwistie)}</AskHover>)}
     />
   );

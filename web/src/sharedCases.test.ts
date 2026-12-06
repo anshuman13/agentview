@@ -116,7 +116,7 @@ import {
 } from './chat/transcript/rows/steps';
 import { filePath } from './chat/transcript/md';
 import { buildCard, buildRows, type BuildCardInput } from './chat/transcript/build/buildCardLogic';
-import { foldedState, groupIdle, rowFact, type FactRow } from '../../shared/chat/sessionRow';
+import { foldedState, groupIdle, rowAge, rowFact, type FactRow } from '../../shared/chat/sessionRow';
 import { groupOrder, taskGroup, type GroupTask } from '../../shared/tasks/taskGroups';
 import { statusFacts, type StatusFact, type StatusInput } from '../../shared/workspace/statusLine';
 import { suggestionsOf, type Suggestion } from './hub/tasks/taskSource';
@@ -391,6 +391,9 @@ describe('cases shared with the Android app', () => {
         : foldedState(c.states ?? []);
   for (const c of cases<RowCase>('session-row')) {
     it(`session row: ${c.name}`, () => expect(rowCase(c)).toBe(c.expected));
+  }
+  for (const c of cases<{ name: string; now: number; at: number; expected: string }>('row-age')) {
+    it(`row age: ${c.name}`, () => expect(rowAge(c.at, c.now)).toBe(c.expected));
   }
 
   type GroupCase = {

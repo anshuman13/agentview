@@ -394,6 +394,33 @@
 .lr.show-more .lr-label {
   color: var(--fg-muted);
 }
+/* The age at the end of a Sessions row, muted mono. */
+.row-age {
+  min-width: 3ch;
+  text-align: right;
+  font-family: var(--font-code);
+  font-size: var(--text-meta);
+  color: var(--fg-muted);
+}
+/* The open chat and its children: one rounded filled card with a hairline border, the only border in the list. */
+.chat-card {
+  margin: var(--space-2) var(--space-6);
+  border: var(--hairline);
+  border-radius: var(--r-dialog);
+  background: var(--list-selected);
+  overflow: hidden;
+}
+.chat-card .lr {
+  padding-left: calc(var(--pane-inset) - var(--space-6) - 1px + var(--lr-indent, 0) * var(--indent));
+  padding-right: calc(var(--pane-inset) - var(--space-6) - 1px);
+}
+.chat-card .lr.selected,
+.lr-list:focus-within .chat-card .lr.selected {
+  --row-bg: transparent;
+}
+.chat-card .lr:hover {
+  --row-bg: var(--list-hover);
+}
 .chat-row.unread .lr-label {
   font-weight: 600;
   color: var(--fg-strong);

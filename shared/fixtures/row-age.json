@@ -1,0 +1,9 @@
+[
+  { "name": "under a minute is now", "now": 1796558400000, "at": 1796558370000, "expected": "now" },
+  { "name": "minutes", "now": 1796558400000, "at": 1796555460000, "expected": "49m" },
+  { "name": "hours", "now": 1796558400000, "at": 1796526000000, "expected": "9h" },
+  { "name": "days", "now": 1796558400000, "at": 1796385600000, "expected": "2d" },
+  { "name": "weeks", "now": 1796558400000, "at": 1793534400000, "expected": "5w" },
+  { "name": "years", "now": 1796558400000, "at": 1760000000000, "expected": "1y" },
+  { "name": "a clock ahead of now is now", "now": 1796558400000, "at": 1796558460000, "expected": "now" }
+]
