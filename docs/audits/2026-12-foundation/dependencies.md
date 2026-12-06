@@ -155,6 +155,10 @@ Machine: Mac16,8, Apple M4 Pro (14 cores), 48 GB, macOS 27.0.1, Bun 1.4.5.
 - Reproduce: the two commands above.
 - Fix: the close-out task removes them with `git worktree remove` once their drafts have been compared (task 6 notes:
   the android worktree may hold a draft).
+- Fixed: the three `audit-*` worktrees and their branches are removed, freeing 54 MB (18 MB each). Their three
+  commits were already on main by patch (`git cherry main audit-hub`); the desktop draft had become `desktop.md`, and
+  the android and hub drafts, which hold findings main lacks (AND-07..13 and the locked database finding), were copied
+  to the run's local notes. `agent-ae80dcf89fda3a675` (1.0 GB) stays: it may belong to a live chat.
 
 ## Checked and found sound
 
