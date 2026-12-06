@@ -92,8 +92,7 @@ const host = new Host(PORT, PROJECT, {
     broadcast(l.m, l.chat);
   },
   up: () =>
-    host.call({ op: 'hello' }, (err, r) => {
-      if (err) return;
+    host.callUntilOk({ op: 'hello' }, (r) => {
       const hello = r as Hello;
       const before = live.chats;
       live.chats = new Map(hello.chats.map((c) => [c.id, c]));
