@@ -116,6 +116,7 @@ input.ui-textfield.ui-text { height: var(--h-control); }
 .seg-item[aria-checked='true'] { background: var(--seg-thumb); color: var(--fg); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15); }
 .seg-item:focus-visible { outline: var(--focus-ring); outline-offset: -1px; }
 .seg-count { color: var(--fg-muted); font-variant-numeric: tabular-nums; }
+.seg-item[aria-checked='true'] .seg-count { color: var(--fg-muted-selected); }
 
 /* FilterBar: the type and the toggle chips in one row; a chip shows a check when on. */
 .fb { display: flex; align-items: center; gap: var(--space-8); min-width: 0; font-family: var(--font-ui); }

@@ -223,7 +223,7 @@
   --scroll-thumb-hover: #646464b3;
 }
 
-/* Light: Claude desktop's neutral greys, sampled 26 Nov 2026; muted text, card border, diff-add and syntax from Claude Code, 27 Nov. Status and kind hues are darkened where they also colour text. */
+/* Light: Claude desktop's neutral greys, sampled 26 Nov 2026; sidebar, border, list, muted text and focus from VS Code Light Modern, 6 Dec; card border, diff-add and syntax from Claude Code, 27 Nov. Status and kind hues are darkened where they also colour text. */
 :root[data-theme='light'] {
   color-scheme: light;
   --field: #f3f3f3;
@@ -232,11 +232,11 @@
   --state-hover: 6%;
   --state-hover-control: 11%;
   --state-selected: 11%;
-  --border: #e2e2e3;
+  --border: #e5e5e5;
   --border-strong: #cfcfcf;
   --border-card: #ebebeb;
   --fg-faint: var(--fg-muted);
-  --fg-muted: #666666;
+  --fg-muted: #616161;
   --fg: #191919;
   --fg-strong: #0f0f0f;
   --hue-violet: #7633e4;
@@ -293,17 +293,18 @@
   --syn-definition: #0051c2;
   --syn-invalid: var(--hue-red);
   --surf-bg: #ffffff;
-  --surf-sidebar: #f7f7f7;
-  --surf-panel: #f7f7f7;
+  --surf-sidebar: #f8f8f8;
+  --surf-panel: #f8f8f8;
   --surf-overlay: #ffffff;
-  --list-hover: #efefef;
-  --list-selected: #e5e5e5;
+  --list-hover: #f2f2f2;
+  --list-selected: #e8e8e8;
   --list-focus-selected: #d9e6fa;
   --overlay-hover: #f0f0f0;
   --selection: #add6ff;
   --selection-inactive: #add6ff80;
   --scroll-thumb: #64646466;
   --scroll-thumb-hover: #646464b3;
+  --focus: #005fb8;
 }
 
 /* One accent everywhere; colour beyond it marks status (ok, warn, err) and agents. */

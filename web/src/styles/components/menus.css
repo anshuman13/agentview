@@ -20,7 +20,7 @@
 .ui-menu:has(> .ui-menu-item > .codicon) > .ui-menu-item:not(:has(> .codicon)) { padding-left: calc(var(--space-8) * 2 + 16px); }
 .ui-menu-item:disabled { opacity: 0.4; }
 .ui-menu-item.danger { color: var(--err); }
-.ui-menu-key { margin-left: auto; padding-left: var(--space-24); color: inherit; opacity: 0.7; font: inherit; font-size: var(--text-small); }
+.ui-menu-key { margin-left: auto; padding-left: var(--space-24); color: var(--fg-muted); font: inherit; font-size: var(--text-small); }
 .ui-menu-sep { height: 0; margin: var(--space-4) 0; border-top: 1px solid var(--border); }
 /* A zero-size anchor at the pointer for a right-click menu; the menu opens down and right from the point. */
 .ui-menu-anchor { position: fixed; z-index: var(--z-popover); top: var(--y); left: var(--x); width: 0; height: 0; }

@@ -339,3 +339,69 @@ test.describe('quick input states', () => {
     expect((await page.getByRole('dialog').boundingBox())!.y).toBe(bar.y + bar.height + 6);
   });
 });
+
+// Text contrast as painted, in light and dark: every visible text (muted included) against the background under it,
+// with alpha and opacity applied, reaches 4.5:1. Tokens are checked in styles/contrast.test.ts; this catches CSS that
+// dims or recolours text on top of them (opacity on menu keys, muted counts on a selected segment).
+function lowContrast(page: Page) {
+  return page.evaluate(() => {
+    const ctx = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true })!;
+    const rgba = (c: string) => {
+      ctx.clearRect(0, 0, 1, 1);
+      ctx.fillStyle = '#000';
+      ctx.fillStyle = c;
+      ctx.fillRect(0, 0, 1, 1);
+      const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
+      return [r, g, b, a / 255];
+    };
+    const over = (top: number[], under: number[]) => [0, 1, 2].map((i) => top[i] * top[3] + under[i] * (1 - top[3])).concat(1);
+    const lum = (c: number[]) => {
+      const [r, g, b] = c.slice(0, 3).map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const ratio = (a: number[], b: number[]) => { const [h, l] = [lum(a), lum(b)].sort((x, y) => y - x); return (h + 0.05) / (l + 0.05); };
+    const out: string[] = [];
+    const seen = new Set<Element>();
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const el = node.parentElement;
+      if (!el || seen.has(el) || !node.textContent?.trim()) continue;
+      seen.add(el);
+      const r = el.getBoundingClientRect();
+      const s = getComputedStyle(el);
+      if (r.width < 2 || r.height < 2 || s.visibility === 'hidden') continue;
+      if (el.closest('[aria-disabled="true"], :disabled, [hidden], .xterm, .cm-content, .cm-gutters, iframe, .ds-bad-faint, svg')) continue;
+      const fg = rgba(s.color);
+      let alpha = fg[3];
+      const layers: number[][] = [];
+      for (let a: Element | null = el; a; a = a.parentElement) {
+        const as = getComputedStyle(a);
+        alpha *= Number(as.opacity);
+        const bg = rgba(as.backgroundColor);
+        if (bg[3] > 0) layers.push(bg);
+        if (bg[3] >= 1) break;
+      }
+      let bg = [255, 255, 255, 1];
+      for (const l of layers.reverse()) bg = over(l, bg);
+      if (alpha === 0) continue;
+      const c = ratio(over([fg[0], fg[1], fg[2], alpha], bg), bg);
+      if (c < 4.5) out.push(`${c.toFixed(2)} ${el.tagName.toLowerCase()}.${String(el.className).split(' ').slice(0, 2).join('.')} "${node.textContent.trim().slice(0, 30)}" fg ${s.color} op ${alpha.toFixed(2)} bg ${bg.slice(0, 3).map(Math.round)}`);
+    }
+    return out;
+  });
+}
+
+test.describe('text contrast', () => {
+  test.use({ viewport: sizes[1] });
+  for (const [screen, open] of Object.entries(screens)) {
+    test(`contrast ${screen}`, async ({ page }, info) => {
+      test.skip(info.project.name !== 'webkit', 'WebKit renders what the desktop app shows');
+      for (const scheme of ['light', 'dark'] as const) {
+        await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+        await open(page);
+        await expect(page.locator('html')).toHaveAttribute('data-theme', scheme);
+        expect(await lowContrast(page), scheme).toEqual([]);
+      }
+    });
+  }
+});

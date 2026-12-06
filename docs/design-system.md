@@ -97,11 +97,11 @@ Rows have no radius.
 | Token | Dark | Light | Use |
 | --- | --- | --- | --- |
 | `--surf-bg` | #191919 | #ffffff | editor, main pane, pages |
-| `--surf-sidebar` | #202020 | #f7f7f7 | activity bar, sidebar, agents rail, tab bar |
-| `--surf-panel` | #202020 | #f7f7f7 | terminal, tool output, code blocks |
+| `--surf-sidebar` | #202020 | #f8f8f8 | activity bar, sidebar, agents rail, tab bar |
+| `--surf-panel` | #202020 | #f8f8f8 | terminal, tool output, code blocks |
 | `--surf-overlay` | #262626 | #ffffff | menus, popovers, dialogs, tooltips, toasts |
-| `--list-hover` | #2a2a2a | #efefef | hovered row, SegmentedControl track |
-| `--list-selected` | #343434 | #e5e5e5 | selected row while its list is not focused, secondary Button |
+| `--list-hover` | #2a2a2a | #f2f2f2 | hovered row, SegmentedControl track |
+| `--list-selected` | #343434 | #e8e8e8 | selected row while its list is not focused, secondary Button |
 | `--list-focus-selected` | #112d50 | #d9e6fa | selected row in the focused list, a chip that is on |
 | `--overlay-hover` | #333333 | #f0f0f0 | hovered or keyboard-focused menu item |
 
@@ -118,7 +118,7 @@ z-index.
 
 ### Focus
 
-`--focus-ring` is `1px solid --focus` (#257de0), shown on `:focus-visible` only. Rows, tabs and fields draw it at
+`--focus-ring` is `1px solid --focus` (#257de0 dark, #005fb8 light, VS Code Light Modern), shown on `:focus-visible` only. Rows, tabs and fields draw it at
 -1px (`--focus-offset-inset` -2px for edge-to-edge items); Buttons and IconButtons outset it (`--focus-offset`).
 
 ### Motion
@@ -147,8 +147,8 @@ time the status dots, skeletons and the indeterminate Progress. How motion is us
 | Token | Dark | Light | Use |
 | --- | --- | --- | --- |
 | `--fg` / `--fg-strong` | #efefef / #f7f7f7 | #191919 / #0f0f0f | text |
-| `--fg-muted` | #9c9c9c | #666666 | secondary text |
-| `--border` | #393a3a | #e2e2e3 | hairlines, overlay and field borders |
+| `--fg-muted` | #9c9c9c | #616161 | secondary text |
+| `--border` | #393a3a | #e5e5e5 | hairlines, overlay and field borders |
 | `--border-strong` | #4a4a4a | #cfcfcf | focused raw inputs, chip outlines |
 | `--field` | #2a2a2a | #f3f3f3 | field fill |
 | `--scrim` | rgba(0,0,0,.6) | rgba(0,0,0,.5) | behind dialogs |

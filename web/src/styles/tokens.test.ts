@@ -79,6 +79,6 @@ describe('design language tokens', () => {
 
   it('separates the light sidebar from the page', () => {
     expect(themes.light['--surf-bg']).toBe('#ffffff');
-    expect(themes.light['--surf-sidebar']).toBe('#f7f7f7');
+    expect(themes.light['--surf-sidebar']).toBe('#f8f8f8');
   });
 });
