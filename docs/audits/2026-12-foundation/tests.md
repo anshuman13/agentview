@@ -1,0 +1,142 @@
+# Tests and checks findings
+
+Scope: timed `bun run check` step by step, `bun run e2e` (cold and warm build) and `android/check.sh` with a per-step
+breakdown; reran the unit suites five times and the e2e suite three times for flakes; ran the unit suites without
+`--parallel` and from a subfolder to test the rules in `AGENTS.md`; grouped `lint-baseline.json` by rule and area and
+read a sample of the groups most likely to hide bugs. The detekt baseline was grouped in `android.md` (AND-06) and is
+only referenced here. Left out: `bun run check:rust` (no Rust change in this run, and a desktop build is off limits,
+see DESK-05). No check reached the live server or hub: the unit tests run with `test-setup.ts`, e2e on the stub
+(:7788 and :5199); `~/.agentview` changed only in files the live server writes (`usage.db-wal`, `runs.json`,
+`restore.json`, `attention.json`, `chat-accounts.json`, `subchats.json`).
+
+Machine: Mac16,8, Apple M4 Pro (14 cores), 48 GB, macOS 27.0.1, Bun 1.4.5, Playwright WebKit, OpenJDK 17.
+
+## Measurements
+
+| What | Number | Command | Notes |
+| --- | --- | --- | --- |
+| `bun run check`, whole | 10.6 s | `time bun run check` | warm caches, green |
+| Biome format | 0.1 s | `bunx biome format .` | 1367 files in 60 ms |
+| Lint against the baseline | 0.4 s | `bun scripts/lint.ts` | 1839 findings, none new, 1 entry can shrink |
+| `tsc` server / shared / web / assistant | 1.7 / 0.6 / 3.7 / 0.8 s | `bunx --bun tsc --noEmit -p .` in each | web is the largest step |
+| Hub tests | 1.3 s | `cd assistant && bun test` | 319 tests, 28 files |
+| Server, shared and web tests | 1.9 s | `bun test --parallel ./server ./shared ./web` | 4488 tests, 341 files, 11.7 s of test time over 14 workers |
+| Same, without `--parallel` | 195 fail of 880 in `server/` alone, 28.9 s | `cd server && bun test` | TEST-01 |
+| `server/` with `--isolate` | 0 fail, 9.7 s | `cd server && bun test --isolate` | isolation alone fixes it |
+| Slowest unit files | 1.35 s `http/runRoutes`, 1.09 s `tools/runCode`, 0.92 s `codex/rpc` | `bun test --parallel ... --reporter=junit` | slowest single test: 1.0 s, a script stopped at its timeout |
+| `bun run e2e`, cold (Vite build) | 55.8 s | `cd web && time bun run e2e --reporter=line` | 140 passed, 80 skipped |
+| `bun run e2e`, warm (build reused) | 45.2 s, 44.5 s | same, and `--reporter=json` | so the build is about 10 s |
+| e2e test time per file | layout 231 s, design 33 s, board 19 s, panes 13 s, comments 4 s | `--reporter=json` | 7 workers (`workers: '50%'`); slowest test 8.1 s (`long chat and tree 1024x700`) |
+| e2e skips | 80 | `grep skip web/e2e` | deliberate: `boardShots` without `BOARD_SHOTS`, and non-WebKit cases |
+| `android/check.sh`, after a main change | 35.8 s | `time android/check.sh` | 959 tests, 0 fail |
+| detekt alone | 5.6 s | `./gradlew -q :app:detekt --rerun` | |
+| Android unit test time | 5.7 s | sum of `app/build/test-results` | screenshot tests 4.2 s of it; the rest of the 35.8 s is Gradle and Kotlin compile |
+| `android/check.sh`, nothing changed | 0.4 s | same | Gradle up to date |
+| Flakes, unit | 0 in 5 runs each | `bun test --parallel ./server ./shared ./web`, `cd assistant && bun test` | 4488 and 319 pass every run |
+| Flakes, e2e | 0 in 3 runs | `bun run e2e` | Playwright reported `flaky: 0` |
+
+Why the checks take what they take: `bun run check` is fast because tests run in parallel workers and only web `tsc`
+passes 3 s. `bun run e2e` is bound by `layout.e2e.ts`, a screenshot and contrast pass over every screen (most tests
+5 s each, about 75 % of e2e time). `android/check.sh` is bound by Gradle and the Kotlin compile, not by tests.
+
+## Lint baseline groups
+
+`lint-baseline.json`: 1840 findings in 928 entries (web 1442, server 297, assistant 39, shared 37, duplicate types 25).
+
+| Rule | Count | Can it hide a bug? | Sample read |
+| --- | --- | --- | --- |
+| `style/noNonNullAssertion` | 404 | rarely (a `!` on a value that can be missing throws) | not sampled |
+| `correctness/useExhaustiveDependencies` | 238 | yes: a missing dependency is a stale value | `useSubmit.ts:58`, `Deploy.tsx:174/180`: deliberate trigger lists, no bug |
+| `suspicious/noEmptyBlockStatements` | 231 | yes: a swallowed error | most are in test files (stub callbacks); `server/src/integrations/selfUpdate.ts` has 3 |
+| `complexity/noExcessiveCognitiveComplexity` | 168 | no | |
+| `suspicious/noExplicitAny` | 102 | rarely | |
+| `suspicious/noImportCycles` | 77 | no | |
+| `suspicious/noConsole` | 72 | no | |
+| `nursery/noFloatingPromises` | 24 | yes: an unhandled rejection | `store/seen.ts:10`, `statusbar/appUpdate.ts:28`, `files/useFileTree.ts:47`: all already end in a catch, false positives |
+| `correctness/noUnusedImports` | 24 | no, dead code | `biome lint --write` fixes them |
+| `custom/duplicateType` | 23 | yes: two copies of a wire type drift | listed by `scripts/lint.ts` |
+
+## Findings
+
+### TEST-01: plain `bun test` fails 195 server tests; only `--parallel` passes
+
+- Status: `confirmed`, measured.
+- Harm: `wrong result`: `AGENTS.md` tells agents to run `bun test` from the root or `server/`, and that run reports
+  195 failures that are not real, so a real failure is hidden in the noise or a green fix is taken as broken.
+- Frozen: no.
+- Where: `package.json:17` (only the `test` script passes `--parallel`), `AGENTS.md:23`.
+- Reproduce: `cd server && bun test` gives `685 pass, 195 fail` in 28.9 s (`market store`, `jobChat`, `buildChat`,
+  `reviewJob` and others fail with state left by earlier files, and `host phone alarm` times out after 5 s);
+  `bun test --isolate` in the same folder gives 0 fail in 9.7 s. The root without `--parallel` fails the same way.
+  `isolate = true` in `bunfig.toml` is not honoured by Bun 1.4.5 (tried, 195 fail).
+- Fix: give `server`, `web` and `shared` a `test` script of `bun test --parallel` and have `AGENTS.md` say
+  `bun run test`; then find the files that leak module state so a plain run also passes.
+
+### TEST-02: tests run from any other folder use the real home folder
+
+- Status: `confirmed`, measured with a one-line probe test (deleted after).
+- Harm: `data loss`: the rule "elsewhere tests delete live state in `~/.agentview`" lives only in `AGENTS.md`; nothing
+  stops it.
+- Frozen: no.
+- Where: `test-setup.ts:1` is preloaded only through the `bunfig.toml` of the folder `bun test` starts in (root,
+  `server`, `web`, `shared`).
+- Reproduce: a probe test in `server/src` printing `HOME`, `AGENTVIEW_SETTINGS` and `ASSISTANT_HUB` prints the real home,
+  `unset`, `unset` when run with `cd server/src && bun test zzprobe`, and the temp home, temp settings and
+  `http://127.0.0.1:1` when run from `server/`.
+- Fix: refuse to run without the preload: the state path helpers in `shared/node` throw when `NODE_ENV` is `test` and
+  `HOME` is not under the temp dir, so a wrong folder fails at once instead of writing live state.
+
+### TEST-03: the lint baseline never has to shrink, so freed slack lets new findings in
+
+- Status: `confirmed`, code read.
+- Harm: `wrong result`: when a file's count of a rule falls, the old count stays in the baseline and a later new
+  finding of that rule in that file passes the check.
+- Frozen: no.
+- Where: `scripts/lint.ts:65` prints `N entries can shrink` and still exits 0.
+- Reproduce: `bun scripts/lint.ts` today prints `1 entries can shrink`.
+- Fix: fail with the list of shrinkable entries (the pre-push hook then asks for `--update`), or rewrite the baseline
+  down automatically when the check runs.
+
+### TEST-04: `useExhaustiveDependencies` and `noEmptyBlockStatements` baseline entries may hide real bugs
+
+- Status: `suspicion`: 6 entries sampled, none was a bug.
+- Harm: `wrong result` if any is a stale closure or a swallowed error.
+- Frozen: partly (entries under `web/src/hub`, `web/src/ui`, `web/src/sessions`, `web/src/finance`, `web/src/travel`).
+- Where: `lint-baseline.json`, 238 and 231 entries; production files outside the frozen paths with the most:
+  `chat/transcript/FindBar.tsx` (11), `workspace/changes/Committed.tsx` (10),
+  `app/shell/workbench/useWorkbenchCommands.ts` (10), `chat/transcript/Transcript.tsx` (9).
+- Reproduce: `bunx biome lint --only=correctness/useExhaustiveDependencies <file>`.
+- Fix: review those four files and mark deliberate trigger lists with a `biome-ignore` reason, so the baseline holds
+  only what nobody has looked at; fix the 24 `noUnusedImports` with `biome lint --write` and shrink the baseline.
+
+### TEST-05: the session tests print 39 `loadUsage failed` errors per run
+
+- Status: `confirmed`, measured.
+- Harm: `cosmetic`: real errors in the test output are harder to spot.
+- Frozen: no.
+- Where: `server/src/session/session.test.ts` (its stub query has no
+  `usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET`), logged at `server/src/agent/claude/stream/queryInfo.ts:54`.
+- Reproduce: `bun test --parallel server/src/session/session.test.ts 2>&1 | grep -c 'loadUsage failed'` gives 39.
+- Fix: give the stub query a `usage_...` method that resolves, as `queryInfo.test.ts:7` does.
+
+## Rules with no test
+
+| Rule (source) | Test or guard | Gap |
+| --- | --- | --- |
+| Run `bun test` only from the listed folders (`AGENTS.md`) | none | TEST-02 |
+| Plain `bun test` passes in those folders (`AGENTS.md`) | none | TEST-01 |
+| Lint baseline only shrinks (`AGENTS.md`) | `scripts/lint.ts` checks rises only | TEST-03 |
+| Commit subject 50 characters, no body, no trailers (`AGENTS.md`) | `scripts/commit-msg`, no test of the hook | low: a broken hook lets bad subjects in silently |
+| No private names in added lines (`AGENTS.md`) | `scripts/pre-commit`, no test | low, same shape |
+| A folder over 25 source files fails (`AGENTS.md`) | `shared/folderSize.test.ts` | covered |
+| A new hub column is in `tables.json` and `SYNCED_FIELDS` (`AGENTS.md`) | `web/src/sharedCases.test.ts:2245`, `SharedCasesTest.kt:3419` | covered |
+| e2e never uses :7777 (`AGENTS.md`) | `web/playwright.config.ts:9`, `web/e2e/liveGuard.test.ts` | covered |
+| Unit tests never reach the live hub (`AGENTS.md`) | `test-setup.ts` sets `ASSISTANT_HUB` to port 1 | covered when preloaded (TEST-02) |
+| No frozen path changes in this run (spec) | `scripts/audit/frozen.sh`, run by hand | by design not in hooks |
+
+## Checked and found sound
+
+- No flaky test in 5 unit runs per suite and 3 e2e runs.
+- e2e skips are deliberate (`BOARD_SHOTS` unset, non-WebKit cases), not hidden failures.
+- The e2e build is reused while its inputs are unchanged (`web/playwright.config.ts:23`), worth about 10 s per run.
+- `noFloatingPromises` is off only in tests and e2e (`biome.json:140`); the 3 production entries sampled were handled.
