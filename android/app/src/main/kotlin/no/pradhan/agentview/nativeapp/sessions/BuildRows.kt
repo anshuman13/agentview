@@ -67,7 +67,7 @@ fun BuildRows(hub: Hub, builds: ChatBuilds, onOpen: () -> Unit) {
             lines = 1, metaLines = 1,
             leading = {
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(Tokens.sp3),
+                    horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     StateIcon(buildState(b.state))

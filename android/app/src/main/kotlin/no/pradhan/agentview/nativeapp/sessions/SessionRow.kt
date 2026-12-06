@@ -59,7 +59,8 @@ fun resumeChat(live: List<LiveChat>, saved: List<SavedSession>): ResumeChat? {
     val l = live.maxByOrNull { it.lastActive }
     val s = saved.maxByOrNull { it.lastModified }
     return when {
-        l != null && l.lastActive >= (s?.lastModified ?: 0) -> ResumeChat(l.title, l.cwd, l.lastActive, l.id, l.sessionId)
+        l != null && l.lastActive >= (s?.lastModified ?: 0) ->
+            ResumeChat(l.title, l.cwd, l.lastActive, l.id, l.sessionId)
         s != null -> ResumeChat(s.title, s.cwd, s.lastModified, null, s.sessionId)
         else -> null
     }

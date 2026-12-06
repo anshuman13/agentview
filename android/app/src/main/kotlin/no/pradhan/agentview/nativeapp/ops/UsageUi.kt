@@ -174,11 +174,12 @@ fun UsageLine(accounts: List<UsageAccount>, now: Long, modifier: Modifier = Modi
         verticalArrangement = Arrangement.spacedBy(Tokens.sp8)
     ) {
         shown.forEach { a ->
+            val provider = if (a.account == CODEX) CODEX else null
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Tokens.sp6)
             ) {
-                AvIcon(providerIcon(if (a.account == "codex") "codex" else "claude"), tint = av.fgMuted)
+                AvIcon(providerIcon(provider), tint = av.fgMuted)
                 Meter(
                     a.name,
                     maxOf(a.latest?.fiveHour?.pct ?: 0.0, a.latest?.week?.pct ?: 0.0),
@@ -193,14 +194,15 @@ fun UsageLine(accounts: List<UsageAccount>, now: Long, modifier: Modifier = Modi
 
 // "Account usage" on the Sessions tab: the usage line, read once per visit; a tap opens Usage.
 @Composable
-fun AccountUsageRow(hub: Hub, onClick: () -> Unit) {
+fun AccountUsageRow(hub: Hub, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val (load, _) = rememberLoad("usage-line") { hub.usage(1) }
     val accounts = load.data?.accounts.orEmpty()
     if (accounts.none { it.latest?.fiveHour != null || it.latest?.week != null }) return
-    Column(Modifier.clickable(onClickLabel = "Open Usage", onClick = onClick)) {
+    Column(modifier.clickable(onClickLabel = "Open Usage", onClick = onClick)) {
         SectionHeader("Account usage", caps = true)
         UsageLine(accounts, remember(load.data) { System.currentTimeMillis() })
     }
 }
 
 private const val USAGE_NEAR = 0.95
+private const val CODEX = "codex"

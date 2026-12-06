@@ -44,8 +44,10 @@ class FoldersTest {
     )
 
     @Test fun resumeIsTheChatTouchedLast() {
-        assertEquals("b", resumeChat(listOf(live("a", "/w/shop", active = 5)), listOf(saved("b", "/w/shop", at = 9)))?.sessionId)
-        assertEquals("a", resumeChat(listOf(live("a", "/w/shop", active = 9)), listOf(saved("b", "/w/shop", at = 5)))?.liveId)
+        val older = listOf(saved("b", "/w/shop", at = 5))
+        val newer = listOf(saved("b", "/w/shop", at = 9))
+        assertEquals("b", resumeChat(listOf(live("a", "/w/shop", active = 5)), newer)?.sessionId)
+        assertEquals("a", resumeChat(listOf(live("a", "/w/shop", active = 9)), older)?.liveId)
         assertEquals(null, resumeChat(emptyList(), emptyList()))
     }
 

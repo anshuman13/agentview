@@ -310,18 +310,7 @@ private fun AllSessions(
                 when {
                     waitingForServer -> OfflineSessions(rows)
                     else -> {
-                        val empty = if (groups.isEmpty() && pinned.isEmpty() && waiting.isEmpty() && hits.isEmpty()) {
-                            if (filter.isNotBlank()) {
-                                "No repo or chat matches"
-                            } else {
-                                "No ${profileLabel(
-                                    segment
-                                ).lowercase()} chats yet"
-                            }
-                        } else {
-                            null
-                        }
-                        SessionsList(rows, filters, groups, pinned, sections, waiting, hits, held, empty) {
+                        SessionsList(rows, filters, groups, pinned, sections, waiting, hits, held) {
                             if (filter.isBlank()) {
                                 AccountUsageRow(hub, onUsage)
                                 ResumeRow(rows)
@@ -371,11 +360,12 @@ private fun SessionsList(
     waiting: List<LiveChat>,
     hits: List<MessageHit>,
     held: HeldOrder,
-    empty: String?,
     head: @Composable () -> Unit
 ) {
     val ws = rows.ws
     val filter = filters.filter
+    val segment by rows.hub.chatSegment.collectAsStateWithLifecycle()
+    val empty = emptyText(groups.isEmpty() && pinned.isEmpty() && waiting.isEmpty() && hits.isEmpty(), filter, segment)
     val (busy, idle) = remember(groups) { groups.partition { it.open.isNotEmpty() || it.recent.isNotEmpty() } }
     val recentRows = remember(
         groups,
@@ -609,4 +599,11 @@ private fun ResumeRow(rows: ChatRows) {
             }
         }
     )
+}
+
+// The one line an empty list shows: no match while searching, else no chats in the profile yet.
+private fun emptyText(none: Boolean, filter: String, segment: String): String? = when {
+    !none -> null
+    filter.isNotBlank() -> "No repo or chat matches"
+    else -> "No ${profileLabel(segment).lowercase()} chats yet"
 }

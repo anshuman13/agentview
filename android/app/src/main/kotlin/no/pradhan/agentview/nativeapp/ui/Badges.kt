@@ -240,7 +240,7 @@ fun StateCount(n: Int, label: String, modifier: Modifier = Modifier) {
     Row(
         modifier.semantics(mergeDescendants = true) { contentDescription = label }
             .clip(RoundedCornerShape(Tokens.radiusPill)).background(av.warnContainer)
-            .padding(horizontal = Tokens.sp3),
+            .padding(horizontal = Tokens.sp4),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Tokens.sp2)
     ) {
