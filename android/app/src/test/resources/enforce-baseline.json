@@ -5,11 +5,31 @@
     "app/FeatureUseUi.kt": {
         "server-call": 1
     },
+    "app/Hub.kt": {
+        "swallowed-cancel": 1
+    },
+    "app/HubCodex.kt": {
+        "swallowed-cancel": 2
+    },
+    "app/HubOps.kt": {
+        "swallowed-cancel": 1
+    },
+    "app/HubSettings.kt": {
+        "swallowed-cancel": 5
+    },
+    "app/HubWorkspace.kt": {
+        "swallowed-cancel": 9
+    },
+    "app/HubWrites.kt": {
+        "swallowed-cancel": 3
+    },
     "chat/BuildBar.kt": {
-        "server-call": 1
+        "server-call": 1,
+        "swallowed-cancel": 1
     },
     "chat/BuildCard.kt": {
-        "server-call": 1
+        "server-call": 1,
+        "swallowed-cancel": 1
     },
     "chat/ChatScreen.kt": {
         "old-space-token": 2
@@ -33,14 +53,16 @@
         "old-space-token": 7
     },
     "chat/SubChatRows.kt": {
-        "server-call": 2
+        "server-call": 2,
+        "swallowed-cancel": 2
     },
     "chat/TaskLines.kt": {
         "old-space-token": 8
     },
     "chat/Transcript.kt": {
         "old-space-token": 2,
-        "server-call": 1
+        "server-call": 1,
+        "swallowed-cancel": 1
     },
     "chat/TranscriptBox.kt": {
         "old-space-token": 5
@@ -82,7 +104,8 @@
         "old-space-token": 2
     },
     "codex/meetings/MeetingPage.kt": {
-        "server-call": 1
+        "server-call": 1,
+        "swallowed-cancel": 1
     },
     "codex/meetings/MeetingParts.kt": {
         "old-space-token": 6
@@ -94,7 +117,8 @@
         "old-space-token": 24
     },
     "finance/FinanceSheets.kt": {
-        "server-call": 4
+        "server-call": 4,
+        "swallowed-cancel": 1
     },
     "finance/FinanceUi.kt": {
         "old-space-token": 2,
@@ -123,7 +147,8 @@
     },
     "finance/WatchlistUi.kt": {
         "old-space-token": 1,
-        "server-call": 2
+        "server-call": 2,
+        "swallowed-cancel": 1
     },
     "ops/McpUi.kt": {
         "old-space-token": 1
@@ -132,7 +157,8 @@
         "old-space-token": 5
     },
     "sessions/BuildRows.kt": {
-        "server-call": 1
+        "server-call": 1,
+        "swallowed-cancel": 1
     },
     "sessions/Sessions.kt": {
         "old-space-token": 3
@@ -142,7 +168,8 @@
     },
     "travel/TravelUi.kt": {
         "old-space-token": 2,
-        "server-call": 15
+        "server-call": 15,
+        "swallowed-cancel": 1
     },
     "ui/Badges.kt": {
         "old-space-token": 1

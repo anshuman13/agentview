@@ -1,5 +1,6 @@
 package no.pradhan.agentview.nativeapp.net
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
@@ -30,6 +31,10 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import java.net.URLEncoder
 
 class ApiError(message: String, val code: Int = 0) : Exception(message)
+
+/** Like runCatching for a suspend call, but a cancelled coroutine stays cancelled instead of reading as a failure. */
+suspend fun <T> attempt(block: suspend () -> T): Result<T> =
+    runCatching { block() }.onFailure { if (it is CancellationException) throw it }
 
 fun enc(s: String): String = URLEncoder.encode(s, "UTF-8")
 

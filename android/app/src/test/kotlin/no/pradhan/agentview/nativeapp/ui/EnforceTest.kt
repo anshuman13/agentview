@@ -15,7 +15,8 @@ import java.io.File
  * - feature packages (everything outside ui/) build UI from ui/ composables and Tokens: no material3 imports and no
  *   numeric .dp / .sp literals other than 0.dp and 1.dp;
  * - the old spacing tokens sp1/sp3/sp5/sp7 appear only in the generated ui/Tokens.kt;
- * - server calls (hub.api. or "/api/) live in net/, app/Hub*.kt and *Api.kt files.
+ * - server calls (hub.api. or "/api/) live in net/, app/Hub*.kt and *Api.kt files;
+ * - suspend calls use attempt, not runCatching, which would swallow cancellation.
  * Existing violations sit in src/test/resources/enforce-baseline.json (file -> rule -> count); the test fails when a
  * count rises, a new file or rule appears, or a count falls without the baseline being lowered, so it only shrinks.
  */
@@ -27,6 +28,7 @@ class EnforceTest {
     private val unit = Regex("""(?<![\w.])(\d+(?:\.\d+)?)f?\.(dp|sp)\b""")
     private val oldSpace = Regex("""\bTokens\.sp[1357]\b""")
     private val serverCall = Regex("""\bhub\.api\.|"/api/""")
+    private val swallowedCancel = Regex("""\brunCatching \{ (?:hub\.api|api|writes)\.""")
 
     /** One rule: the files it applies to (path relative to nativeapp/) and its violations in one line. */
     private class Rule(val name: String, val applies: (String) -> Boolean, val count: (String) -> Int)
@@ -50,6 +52,7 @@ class EnforceTest {
         Rule("raw-sp", feature) { rawUnits(it, sp = true) },
         Rule("old-space-token", notTokens) { oldSpace.findAll(it).count() },
         Rule("server-call", notApi) { serverCall.findAll(it).count() },
+        Rule("swallowed-cancel", { true }) { swallowedCancel.findAll(it).count() },
     )
 
     /** Rule counts for one Kotlin source at [path]; line comments are ignored. */
@@ -102,13 +105,24 @@ class EnforceTest {
             val a = Modifier.padding(12.dp).size(0.dp).border(1.dp, c).offset(2.5.dp) // 40.dp in a comment
             val b = 14.sp; val c = Tokens.sp4; val d = x.dp; val e = Tokens.sp3; val f = Tokens.sp12
             val g = hub.api.get("/api/repos"); val h = myhub.api.x
+            runCatching { writes.send(x) }; runCatching { parse(x) }
         """.trimIndent()
         assertEquals(
-            mapOf("material3-import" to 1, "old-space-token" to 1, "raw-dp" to 2, "raw-sp" to 1, "server-call" to 2),
+            mapOf(
+                "material3-import" to 1,
+                "old-space-token" to 1,
+                "raw-dp" to 2,
+                "raw-sp" to 1,
+                "server-call" to 2,
+                "swallowed-cancel" to 1,
+            ),
             scan("chat/Sample.kt", code)
         )
-        assertEquals(mapOf("old-space-token" to 1, "server-call" to 2), scan("ui/Sample.kt", code))
-        assertEquals(mapOf("server-call" to 2), scan("ui/Tokens.kt", code))
+        assertEquals(
+            mapOf("old-space-token" to 1, "server-call" to 2, "swallowed-cancel" to 1),
+            scan("ui/Sample.kt", code)
+        )
+        assertEquals(mapOf("server-call" to 2, "swallowed-cancel" to 1), scan("ui/Tokens.kt", code))
         listOf("net/Sample.kt", "app/HubSample.kt", "finance/FinanceApi.kt").forEach {
             assertEquals(null, scan(it, code)["server-call"])
         }
