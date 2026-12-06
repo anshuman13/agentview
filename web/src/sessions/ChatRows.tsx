@@ -91,7 +91,14 @@ export function NestedRows({ chats }: { chats?: ChatSession[] }) {
 
 function RunTag({ run }: { run: ChatRun }) {
   const paused = run.state === 'paused';
-  return <span className={`chat-run ${paused ? 'warn' : ''}`}>{paused ? 'Paused' : <><Icon name="sync" small />{run.nextAt ? clock(run.nextAt) : 'Running'}</>}</span>;
+  const label = paused ? 'Paused' : run.nextAt ? `Next round at ${clock(run.nextAt)}` : 'Running';
+  return (
+    <Tooltip text={label}>
+      <span className={`chat-run ${paused ? 'warn' : ''}`} role="img" aria-label={label}>
+        <Icon name={paused ? 'debug-pause' : 'sync'} small />{!paused && run.nextAt && clock(run.nextAt)}
+      </span>
+    </Tooltip>
+  );
 }
 
 const DOT = { needs: ['waiting', 'Needs you'], failed: ['bad', 'Failed'], running: ['running', 'Running'], done: ['unread', 'Unread'] } as const;

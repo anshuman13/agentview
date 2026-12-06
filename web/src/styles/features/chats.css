@@ -125,6 +125,9 @@
 
 .chat-run { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-meta); color: var(--meta-fg); white-space: nowrap; }
 .chat-run.warn { color: var(--warn); }
+.lr-desc .chat-run { display: inline; }
+/* The meta fades out over its last 24px, so a description with room for one letter shows none. */
+.chat-row .lr-desc { text-overflow: clip; mask-image: linear-gradient(to left, transparent var(--space-8), currentColor var(--space-24)); }
 .tb-grid { display: grid; grid-template-columns: repeat(var(--tries, 2), minmax(0, 1fr)); gap: var(--space-8); padding: var(--space-6) 0; }
 .tb-col { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
 .tb-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-6); min-width: 0; }

@@ -37,7 +37,7 @@
 .dot.running { background: var(--accent); animation: pulse-shrink var(--pulse) var(--curve) infinite; }
 .dot.stalled { background: var(--warn); animation: pulse-shrink var(--pulse-slow) var(--curve) infinite; }
 .dot.unread { background: var(--accent); }
-.dot.idle { background: transparent; border: 1.5px solid var(--fg-muted); }
+.dot.idle { background: transparent; }
 
 @keyframes pulse { 50% { opacity: 0.35; } }
 @keyframes pulse-shrink { 50% { opacity: 0.35; transform: scale(0.8); } }

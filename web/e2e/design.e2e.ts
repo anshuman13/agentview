@@ -402,6 +402,7 @@ test('sidebar build rows keep their places at 240, 300 and 400px', async ({ page
     const side = (await page.locator('.sidebar').boundingBox())!;
     await expect(spec.locator('.lr-desc')).toContainText('Writing spec');
     await expect(spec.locator('.lr-trail .chat-run')).toHaveCount(0);
+    await expect(page.locator('.chat-row:not(.chat-build) .lr-trail .chat-run[aria-label="Running"]')).toHaveText('');
     const at: number[] = [];
     const rest = (await running.locator('.lr-rest').boundingBox())!;
     at.push(side.x + side.width - (rest.x + rest.width));
