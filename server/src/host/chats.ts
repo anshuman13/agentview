@@ -174,11 +174,17 @@ async function rootTitle(sessionId: string) {
   return (await savedChat(root))?.title ?? null;
 }
 
-export async function newChat(cwd: string, from: AgentSession | undefined, fork?: string, choice?: Provider) {
+export async function newChat(
+  cwd: string,
+  from: AgentSession | undefined,
+  fork?: string,
+  choice?: Provider,
+  account?: Account,
+) {
   const dir = path.resolve(cwd);
   if (dir !== from?.cwd && dir !== PROJECT && !allowedFolder(dir)) throw new Error(`Not a workspace folder: ${dir}`);
   if (!(await isDir(dir))) throw new Error(`Folder no longer exists: ${dir}`);
-  if (!fork) return createChat(dir, undefined, '', false, choice);
+  if (!fork) return createChat(dir, undefined, '', false, choice, undefined, account);
   // A side chat starts untitled, so its first question names it.
   const chat = await createChat(dir, fork, '', true);
   chat.titleFrom = chat.state.events.length;
@@ -243,7 +249,10 @@ export const pendingSpawns = new Map<string, string>();
 export async function buildChat(cwd: string, line: string, from?: string | null) {
   const args = parseBuild(line);
   if (!args || args === 'usage') throw new Error('Give a request or a spec');
-  const chat = await newChat(cwd, undefined, undefined, from ? bySession(from)?.driver.provider : undefined);
+  // The build runs on the calling chat's provider, account and effort.
+  const caller = from ? bySession(from) : undefined;
+  const chat = await newChat(cwd, undefined, undefined, caller?.driver.provider, caller?.driver.account);
+  if (caller?.state.session.effort) void chat.setEffort(caller.state.session.effort);
   // A spec build over the weekly cap would end before its first task, so it is not started.
   const week = args.spec
     ? latestSample(chat.driver.provider === 'claude' ? chat.driver.account : chat.driver.provider)?.week?.pct
