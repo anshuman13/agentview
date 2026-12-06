@@ -16,7 +16,7 @@ own (DS-11). DS-10 (a failed transcripts tarball not retried that day) is fixed 
 - Each shared JSON store has one writer at a time across processes: an `O_EXCL` lock file next to the store, taken in
   `jsonFile.update`, with a stale lock timeout.
 - `limits.json` marks go through the same locked update. The per-process copy now holds only marks whose write failed,
-  and each write changes one key (PROV-06); the lock is what remains.
+  and each write changes one key (PROV-06, 6ed1362d2); the lock is what remains.
 - A deleted Codex chat goes to the bin like a Claude chat and is archived when it expires; a failed archive keeps the
   thread entry and shows the error.
 - Every Mac writes a daily state and transcripts backup into `~/.agentview/backups`, kept by the same rules as pulled

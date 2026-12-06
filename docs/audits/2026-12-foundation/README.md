@@ -129,7 +129,7 @@ one commit with a test, or gets an open reason here.
   hosts starting together exactly one serves instead of one running unreachable with the same chats.
 - PROV-09 (suspicion) guarded 82cca8bf3: a unit test fails `bun run check` when the installed SDK's `Query` loses the experimental
   usage method that limit checks and usage samples call.
-- PROV-06 (wrong result) half fixed: a limit the server clears is no longer kept in the hub's own copy, so
+- PROV-06 (wrong result) half fixed 6ed1362d2: a limit the server clears is no longer kept in the hub's own copy, so
   `learn.ts` and `wikiUpdates.ts` stop skipping work until the old reset. The file lock is in the data safety spec.
 - DEP-07 (cosmetic) fixed 7974e6bdb: the three `audit-*` helper worktrees removed (54 MB); the live `agent-*` one stays.
 - Frozen, in the specs only: PERF-01, PERF-02, HUB-05, AND-04, parts of AND-06 and TEST-04.
