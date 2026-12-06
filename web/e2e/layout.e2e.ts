@@ -428,6 +428,16 @@ test.describe('quick input states', () => {
     await expect(page.getByRole('dialog').getByRole('status')).toHaveText('No matching results');
     expect(await problems(page)).toEqual([]);
   });
+  test('opening one quick input closes the other', async ({ page }) => {
+    const mod = process.platform === 'darwin' ? 'Meta' : 'Control';
+    await screens.palette(page);
+    await page.keyboard.press(`${mod}+p`);
+    await expect(page.getByRole('dialog', { name: 'Go to file' })).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(1);
+    await page.keyboard.press(`${mod}+Shift+p`);
+    await expect(page.getByRole('dialog', { name: 'Command palette' })).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(1);
+  });
   test('sits under the desktop title bar', async ({ page }) => {
     await page.addInitScript(fakeTauri);
     await screens.palette(page);

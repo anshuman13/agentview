@@ -11,7 +11,7 @@ or a page puts focus back on what opened it.
 | ⌘F | Find in the chat, or search in Codex |
 | ⌘; | Ask in a side chat beside this one |
 | ⌘P | Open a file |
-| ⇧⌘P or F1 | Command palette |
+| ⇧⌘P or F1 | Command palette (one quick input at a time: opening it closes Open a file and the repo picker, and they close it) |
 | ⌘B | Toggle the sidebar |
 | ⌥⌘B | Toggle the task box |
 | ⌘J | Toggle the terminal |

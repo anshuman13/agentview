@@ -1,5 +1,7 @@
 /* Command palette and QuickPick: an overlay-surface box at the top centre (6px radius, 1px border, one shadow), a 26px
-   field, then 24px rows; the active row is the focused-selection colour, hover the overlay hover. */
+   field, then 24px rows; the active row is the focused-selection colour, hover the overlay hover. The field's text, the
+   filter pills' labels, the rows and the footer all start 16px inside the box (the field pads past its margin and
+   border to reach it). */
 .palette {
   width: min(calc(var(--space-24) * 25), calc(100vw - var(--space-16)));
   max-height: min(60vh, calc(var(--space-24) * 18));
@@ -21,7 +23,7 @@
   flex: none;
   margin: var(--space-6);
   height: var(--h-control);
-  padding: 0 var(--space-6);
+  padding: 0 calc(var(--space-16) - var(--space-6) - 1px);
   background: var(--field);
   border: 1px solid var(--border);
   border-radius: var(--r-control);
@@ -67,7 +69,7 @@
   align-items: center;
   gap: var(--space-8);
   min-height: var(--h-control-sm);
-  padding: 0 var(--space-12);
+  padding: 0 var(--space-16);
   cursor: default;
   white-space: nowrap;
   color: var(--fg);
@@ -161,7 +163,7 @@
 .palette-foot {
   flex: none;
   margin-top: auto;
-  padding: var(--space-4) var(--space-12);
+  padding: var(--space-4) var(--space-16);
   border-top: 1px solid var(--border);
   color: var(--fg-muted);
   font-size: var(--text-meta);
@@ -193,7 +195,7 @@
 }
 .pick-note {
   margin: 0;
-  padding: var(--space-4) var(--space-12);
+  padding: var(--space-4) var(--space-16);
   color: var(--fg-muted);
   font-size: var(--text-small);
 }
@@ -254,4 +256,8 @@
   flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+.palette .pick-empty {
+  padding-inline: var(--space-16);
 }

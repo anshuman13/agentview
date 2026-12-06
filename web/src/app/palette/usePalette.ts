@@ -26,9 +26,15 @@ import {
   type tabKinds,
 } from './paletteLogic';
 
-// ⌘⇧P or F1 toggles the palette, the agentview:palette event opens it; both start a fresh query on the All tab.
+// ⌘⇧P or F1 toggles the palette, the agentview:palette event opens it; both start a fresh query on the All tab. Only one
+// quick input is open at a time: opening the palette closes Go to file and the repo picker, and opening either of those
+// closes the palette.
 export function usePaletteOpen(reset: () => void) {
   const [open, setOpen] = useState(false);
+  const other = useStore((s) => s.ui.switcherOpen || s.ui.repoPicker);
+  useEffect(() => {
+    if (other) setOpen(false);
+  }, [other]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const combo = (e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'p';
@@ -42,6 +48,7 @@ export function usePaletteOpen(reset: () => void) {
     const onOpen = () => {
       setOpen(true);
       reset();
+      setUi({ switcherOpen: false, repoPicker: false });
     };
     window.addEventListener('keydown', onKey, true);
     window.addEventListener('agentview:palette', onOpen);

@@ -101,7 +101,7 @@ export function HeadState(p: Props) {
           )}
           {count > 0 && (
             <span className="count">
-              {done.length}/{count}
+              {done.length} of {count}
             </span>
           )}
           <Icon name={open ? 'chevron-up' : 'chevron-down'} small />

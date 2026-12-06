@@ -133,7 +133,7 @@ function TreeRow({ r, id, open, loading, changed, selected, onClick, onToggle, o
         </>
       }
       label={
-        <Tooltip text={r.path}>
+        <Tooltip text={r.path} whenTruncated>
           <span className={`ex-name${changed ? ' changed' : ''}`}>{r.name}</span>
         </Tooltip>
       }

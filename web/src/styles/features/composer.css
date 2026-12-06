@@ -348,6 +348,11 @@
   text-align: left;
   cursor: default;
 }
+/* The leading icon sits in the same 16px box as the turn's task lines above. */
+.cp-bg-done > .icon:first-child {
+  width: var(--space-16);
+  text-align: center;
+}
 .cp-bg-done:hover {
   background: var(--list-hover);
 }
