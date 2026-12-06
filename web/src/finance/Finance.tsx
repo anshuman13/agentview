@@ -117,13 +117,13 @@ function Holdings({ data, onOpen }: { data: FinanceData; onOpen: (symbol: string
     <div>
       <SectionHeader label="Holdings" count={rows.length} meta={<span className="fn-ranges"><SegmentedControl label="Sort holdings" options={HOLDING_SORTS.map((v) => ({ value: v, label: SORT_LABEL[v] }))} value={sort} onChange={setSort} /></span>} />
       {rows.length ? (
-        <div className="fn-table-wrap">
+        <div className="fn-table-wrap fn-holdings">
           <table className="fn-table">
             <thead>
               <tr>
                 <th>Instrument</th>
-                <th className="num">Quantity</th>
-                <th className="num">Cost</th>
+                <th className="num fn-opt">Quantity</th>
+                <th className="num fn-opt">Cost</th>
                 <th className="num" aria-sort={sort === 'value' ? 'descending' : undefined}>Value</th>
                 <th className="num" aria-sort={sort === 'gain' ? 'descending' : undefined}>Gain</th>
                 <th className="num" aria-sort={sort === 'weight' ? 'descending' : undefined}>Weight</th>
@@ -138,8 +138,8 @@ function Holdings({ data, onOpen }: { data: FinanceData; onOpen: (symbol: string
                       : <span className="fn-inst-name">{r.name}</span>}
                     <span className="fn-note">{[r.name && r.symbol, many && r.accountId].filter(Boolean).join(' · ')}</span>
                   </td>
-                  <td className="num fn-num">{qty(r.quantity)}</td>
-                  <td className="num fn-num">{r.costNok === null ? '-' : nok(r.costNok)}</td>
+                  <td className="num fn-num fn-opt">{qty(r.quantity)}</td>
+                  <td className="num fn-num fn-opt">{r.costNok === null ? '-' : nok(r.costNok)}</td>
                   <td className="num fn-num">{r.valueNok === null ? `${qty(r.valueLocal)} ${r.currency}` : nok(r.valueNok)}</td>
                   <td className={cx('num fn-num', r.gainNok !== null && r.gainNok > 0 && 'fn-up', r.gainNok !== null && r.gainNok < 0 && 'fn-down')}>
                     {r.gainNok === null ? '-' : <>{r.gainNok > 0 ? '+' : ''}{nok(r.gainNok)}{r.gainPct !== null && <span className="fn-gain-pct"> {r.gainPct > 0 ? '+' : ''}{Math.round(r.gainPct)}%</span>}</>}
