@@ -140,6 +140,15 @@ fun PageHeader(
 // with the field labels, instead of adding the list inset again.
 val LocalSheetPadded = staticCompositionLocalOf { false }
 
+// The fold chevron (open is null when the header does not fold) and an optional icon before a section header's label.
+@Composable
+private fun HeaderLead(open: Boolean?, icon: String?, color: Color) {
+    if (open != null) {
+        AvIcon("chevron-right", null, Tokens.icon, Modifier.rotate(if (open) OPEN_ROTATION else 0f), tint = color)
+    }
+    if (icon != null) AvIcon(icon, null, Tokens.icon, tint = av.fgMuted)
+}
+
 // Section header (web Section): muted label, a quiet count badge, a chevron when it folds, actions at the end.
 @Composable
 fun SectionHeader(
@@ -150,6 +159,7 @@ fun SectionHeader(
     color: Color = av.fgMuted,
     serif: Boolean = false,
     caps: Boolean = false,
+    icon: String? = null,
     action: (@Composable RowScope.() -> Unit)? = null
 ) {
     val inset = if (LocalSheetPadded.current) 0.dp else Tokens.listPad
@@ -169,19 +179,11 @@ fun SectionHeader(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
         ) {
-            if (onToggle != null) {
-                AvIcon(
-                    "chevron-right",
-                    null,
-                    Tokens.icon,
-                    Modifier.rotate(if (open == true) OPEN_ROTATION else 0f),
-                    tint = color
-                )
-            }
+            HeaderLead(if (onToggle != null) open == true else null, icon, color)
             Text(
                 if (caps) label.uppercase() else label,
                 style = if (serif) SerifHeading else if (caps) Type.label else Type.callout,
-                color = if (serif) av.fg else color,
+                color = if (serif || icon != null) av.fg else color,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false)

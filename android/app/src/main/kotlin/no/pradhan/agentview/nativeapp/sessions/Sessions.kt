@@ -459,6 +459,7 @@ private fun LazyListScope.projectGroup(
             if (g.missing) "Folder missing" else null,
             p.open,
             onToggle,
+            icon = "folder",
             action = { IconBtn("add", "New chat in ${g.name}", onNew) }
         )
     }

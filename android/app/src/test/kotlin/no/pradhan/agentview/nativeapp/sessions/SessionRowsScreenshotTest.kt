@@ -43,6 +43,7 @@ class SessionRowsScreenshotTest {
                 Column(Modifier.fillMaxSize().background(av.groupCard)) {
                     SectionHeader("Account usage", caps = true)
                     UsageLine(usage(), 0)
+                    SectionHeader("agentview", null, true, {}, icon = "folder")
                     looks().forEach { ChatListRow(it, actions, {}, null, null) }
                     ContinuationRow(Continuation(title = "Make the usage strip a bit shorter", lastActive = now), {})
                 }
