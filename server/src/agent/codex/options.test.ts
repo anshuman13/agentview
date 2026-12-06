@@ -6,12 +6,12 @@ import { threadParams } from './options.js';
 
 afterEach(() => unstubAllGlobals());
 
-const mirror = (changes: unknown[]) =>
+const mirror = (changes: unknown[], version = 2) =>
   stubGlobal(
     'fetch',
     vi.fn(
       async () =>
-        new Response(JSON.stringify({ version: 2, hasMore: false, changes }), {
+        new Response(JSON.stringify({ version, hasMore: false, changes }), {
           status: 200,
           headers: { 'content-type': 'application/json' },
         }),
@@ -19,7 +19,8 @@ const mirror = (changes: unknown[]) =>
   );
 
 test("the developer instructions carry the folder profile's live Memory claims after the tool instructions", async () => {
-  mirror([]);
+  // Version 0 is older than any earlier test file's pull, so the mirror drops the rows that file left.
+  mirror([], 0);
   await hubRows('facts');
   expect(threadParams('chat-1', '/tmp').developerInstructions).toBe(TOOL_INSTRUCTIONS);
   await hubRows('facts');
