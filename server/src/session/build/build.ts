@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { readFile, readdir, stat } from 'node:fs/promises';
+import { readFile, readdir, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import {
   APPROVE,
@@ -27,7 +27,7 @@ import {
 } from '../../../../shared/build/build.js';
 import type { ChatRun, RoundOutcome } from '../../../../shared/protocol.js';
 import { limitLabel } from '../../../../shared/workspace/providers.js';
-import { SPEC_DIRS, specTasks } from '../../../../shared/build/specTasks.js';
+import { SPEC_DIRS, skipFirstTask, specTasks } from '../../../../shared/build/specTasks.js';
 import { log } from '../../log.js';
 import { samplesSince } from '../../usage/store.js';
 import { after } from '../wakeups.js';
@@ -47,7 +47,7 @@ export class BuildLoop {
   // The session the pending /clear was sent from.
   private clearFrom: string | null = null;
   // The task last sent and how many times in a row, until you resume.
-  private sent = { n: 0, times: 0 };
+  private sent = { task: '', times: 0 };
   // A step not started because a host restart is pending.
   private held: 'advance' | 'step' | null = null;
 
@@ -233,7 +233,7 @@ export class BuildLoop {
   private resume() {
     const run = this.run;
     if (!run) return;
-    this.sent = { n: 0, times: 0 };
+    this.sent = { task: '', times: 0 };
     this.s.runs.update(run.id, {
       state: 'running',
       why: '',
@@ -307,8 +307,17 @@ export class BuildLoop {
     if (run.phase === 'more') return this.send(moreBrief(run.spec, run.until ?? Date.now()));
     const tasks = specTasks(await readFile(this.abs(run.spec), 'utf8').catch(() => ''));
     const n = tasks.filter((t) => t.done).length + 1;
-    if (!again) this.sent = { n, times: this.sent.n === n ? this.sent.times + 1 : 1 };
-    if (this.sent.times > MAX_SENDS) return this.s.runs.update(run.id, { state: 'paused', why: REPEATED });
+    // Counted by the task's text: a task set aside as [~] leaves the list, so the next one has the same number.
+    const task = tasks.find((t) => !t.done)?.text ?? '';
+    if (!again) this.sent = { task, times: this.sent.task === task ? this.sent.times + 1 : 1 };
+    if (this.sent.times > MAX_SENDS) {
+      if (!run.auto || !task) return this.s.runs.update(run.id, { state: 'paused', why: REPEATED });
+      // Nobody answers an unattended run: the task is set aside and the run goes on.
+      const file = this.abs(run.spec);
+      await writeFile(file, skipFirstTask(await readFile(file, 'utf8'), `skipped: sent ${MAX_SENDS} times, not done`));
+      this.sent = { task: '', times: 0 };
+      return this.advance(null);
+    }
     const usage = this.usage(run);
     this.s.runs.update(run.id, { helpers: buildHelpers(usage) });
     this.send(taskBrief(run.spec, n, tasks.length, Boolean(run.auto), usage));

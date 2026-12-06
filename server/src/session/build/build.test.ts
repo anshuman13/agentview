@@ -213,6 +213,51 @@ test('a task sent 3 times with its box unticked pauses the run', async () => {
   expect(enqueue.mock.calls.filter((c) => c[0].includes('Build run, task 1 of 1'))).toHaveLength(4);
 });
 
+test('an unattended run sets a task sent 3 times aside and goes on', async () => {
+  const { mkdtemp, readFile, writeFile } = await import('node:fs/promises');
+  const dir = await mkdtemp('/tmp/build-skip-');
+  await writeFile(`${dir}/x.md`, '# X\n\n## Tasks\n- [ ] 1. One\n- [ ] 2. Two\n');
+  const { loop, run, s } = fake(null);
+  const enqueue = vi.fn();
+  Object.assign(s, { cwd: dir, enqueue, pushEvent: () => undefined });
+  Object.assign(run, { spec: 'x.md', auto: true });
+  const tick = () => new Promise((r) => setImmediate(r));
+  let id = 0;
+  const round = async () => {
+    await loop.record('progress', false);
+    s.state.session.sessionId = `s${++id}`;
+    await loop.record('progress', false);
+    await tick();
+  };
+  for (let i = 0; i < 4; i++) await round();
+  await new Promise((r) => setTimeout(r, 20));
+  expect(run.state).toBe('running');
+  expect(await readFile(`${dir}/x.md`, 'utf8')).toContain(
+    '- [~] 1. One (skipped: sent 3 times, not done)\n- [ ] 2. Two',
+  );
+});
+
+test('a task set aside as [~] does not count as a resend of the next one', async () => {
+  const { mkdtemp, writeFile } = await import('node:fs/promises');
+  const dir = await mkdtemp('/tmp/build-partial-');
+  const lines = ['- [ ] 1. One', '- [ ] 2. Two', '- [ ] 3. Three', '- [ ] 4. Four', '- [ ] 5. Five'];
+  const write = () => writeFile(`${dir}/x.md`, `# X\n\n## Tasks\n${lines.join('\n')}\n`);
+  await write();
+  const { loop, run, s } = fake(null);
+  Object.assign(s, { cwd: dir, enqueue: vi.fn(), pushEvent: () => undefined });
+  Object.assign(run, { spec: 'x.md', auto: false });
+  const tick = () => new Promise((r) => setImmediate(r));
+  for (let i = 0; i < 4; i++) {
+    await loop.record('progress', false);
+    s.state.session.sessionId = `s${i}`;
+    await loop.record('progress', false);
+    await tick();
+    lines[i] = lines[i].replace('[ ]', '[~]');
+    await write();
+  }
+  expect(run.state).toBe('running');
+});
+
 describe('build round usage', () => {
   test('a driver without subagents works alone and ignores the burn samples', () => {
     vi.useFakeTimers({ now: T0 });

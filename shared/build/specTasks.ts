@@ -37,6 +37,18 @@ export function specTasks(markdown: string): SpecTask[] {
   return tasks;
 }
 
+// The spec with its first unticked task set aside as [~] with the reason, so the run goes on to the next one.
+export function skipFirstTask(markdown: string, reason: string) {
+  let skipped = false;
+  return taskLines(markdown)
+    .map(({ line, m }) => {
+      if (skipped || m?.[1] !== ' ') return line;
+      skipped = true;
+      return `${line.replace('[ ]', '[~]')} (${reason})`;
+    })
+    .join('\n');
+}
+
 // The spec without its unticked task lines, for a page that lists them as rows.
 export const withoutOpenTasks = (markdown: string) =>
   taskLines(markdown)
