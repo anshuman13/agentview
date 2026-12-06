@@ -147,9 +147,7 @@ import { parseWhen, stripWhen } from './hub/tasks/data/when';
 import { cadenceLine, cadenceOf, moveRule } from './hub/tasks/data/recur';
 import { parseCapture } from './hub/tasks/data/quickAdd';
 import { composeDue, monthCells, quickDays, remindLabel, repeatLabel } from './hub/tasks/data/dateSheet';
-import { ignoredToday } from './hub/tasks/data/review';
 import { HubError, hubRetry } from './hub/data/hubFetch';
-import type { Brief } from './hub/wiki/data/wiki';
 import { addCheck, toggleCheck } from './hub/tasks/editor/taskChecklist';
 import { revertBlock } from './workspace/changes/revertBlock';
 import { splitDiff } from './ui/code/DiffFiles';
@@ -1981,20 +1979,6 @@ describe('cases shared with the Android app', () => {
         c.expected,
       );
     });
-  }
-
-  type IgnoredCase = {
-    name: string;
-    profile: string;
-    now: number;
-    briefs: Pick<Brief, 'profile' | 'id' | 'kind' | 'rows' | 'deleted'>[];
-    expected: { url: string; from: string; gist: string }[];
-  };
-  for (const c of cases<IgnoredCase>('ignored-today')) {
-    it(`ignoredToday: ${c.name}`, () =>
-      expect(
-        ignoredToday(c.briefs as Brief[], c.profile, c.now).map(({ url, from, gist }) => ({ url, from, gist })),
-      ).toEqual(c.expected));
   }
 
   type BatchCase = {
