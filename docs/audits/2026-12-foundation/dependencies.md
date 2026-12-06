@@ -1,0 +1,163 @@
+# Dependencies and build findings
+
+Scope: ran `bun outdated` in every workspace (`server`, `web`, `app`, `assistant`; `shared` has no `package.json`),
+listed nested copies in `node_modules` and checked which of them reach the web bundle, timed `bun install` warm and
+with an empty cache in a temp copy of the manifests, timed the web build into a temp folder (never `web/dist`, which
+the live server serves), and looked for dead dependencies, dead files and dead exports with three small scripts (kept
+outside the repo; the method is described per finding so it can be rerun). Every declared package was matched
+against the import specifiers in all source, test and config files; every source file against the relative imports,
+`index.html` entries, `package.json` scripts and path strings that start it; every top-level export against the word
+appearing anywhere else in the repo (TypeScript, Kotlin, Swift, docs). Left out: Gradle dependencies on Android (their
+age is in the version catalog and detekt covers the code) and Cargo crates (`bun run check:rust` was not needed and a
+desktop build is off limits, DESK-05). Nothing touched `~/.agentview` or the hub; the web build went to
+`/tmp/depaudit.*/webbuild`.
+
+Machine: Mac16,8, Apple M4 Pro (14 cores), 48 GB, macOS 27.0.1, Bun 1.4.5.
+
+## Measurements
+
+| What | Number | Command | Notes |
+| --- | --- | --- | --- |
+| `bun install`, warm cache | 0.32 s, 397 packages | `bun install --frozen-lockfile` in a temp dir holding only the five `package.json` files, `bun.lock` and `bunfig.toml` | one run |
+| `bun install`, empty cache | 28.1 s (user 4.8 s, sys 6.6 s) | same with `BUN_INSTALL_CACHE_DIR` set to a fresh temp dir | network bound; one run |
+| `node_modules` size | 889 MB, 262 top-level entries | `du -sh node_modules` | Claude Code native binary 336 MB, mermaid 131 MB, biome 81 MB, pdfjs-dist 38 MB |
+| Web build | 8.6 s wall, 13.5 s user, 281 assets, 9.3 MB | `bunx --bun vite build --outDir <tmp> --emptyOutDir` in `web/` | matches the 8.1 s in `performance.md`; bundle per route is there |
+| Outdated, patch or minor in range | 21 packages | `bun outdated` per workspace | none with a known security note in the output |
+| Outdated, out of range | 8 packages | same | DEP-06 |
+| Nested duplicate packages | 12 nested copies, 1 reaches the bundle | `find node_modules -type d -name node_modules -mindepth 2` | DEP-04; the rest are CLI or server-only (yargs under qrcode, content-type under express from the MCP SDK, d3-path/d3-shape under d3-sankey, layout-base under cose-base) |
+| Dead source files | 0 | relative import scan, then a grep for each candidate's path | the 4 candidates are started by path, see below |
+| Dead exports | 6 outside frozen paths, 2 inside, 17 public prop types in `web/src/ui/index.ts` | export scan, then a repo-wide grep per name | DEP-03 |
+
+### Outdated packages
+
+| Workspace | Package | Current | Latest | Gap |
+| --- | --- | --- | --- | --- |
+| server | `@anthropic-ai/claude-agent-sdk` | 0.3.325 (pinned exact) | 0.3.337 | 12 releases, DEP-05 |
+| server, assistant | `typescript` | 5.9.3 | 7.0.2 | major |
+| server, assistant | `@types/node` | 22.20.5 | 26.6.11 | major; the runtime is Bun |
+| server, assistant | `@types/bun` | 1.4.4 | 1.4.5 | the installed Bun is 1.4.5 |
+| server | `zod` | 4.6.5 | 4.6.7 | patch |
+| web | `vite` | 6.4.4 | 8.4.1 | two majors |
+| web | `@vitejs/plugin-react` | 4.7.0 | 6.3.1 | two majors |
+| web | `@xterm/xterm`, `@xterm/addon-fit` | 5.5.0, 0.10.0 | 6.0.0, 0.11.0 | major |
+| web | `@vscode/codicons` | 0.0.36 | 0.0.46 prerelease | prerelease only |
+| web | react, react-dom, marked, mermaid, codemirror packages, fonts, Playwright, `@types/react` | patch or minor behind | in range | a plain `bun update` |
+| app | `@tauri-apps/cli` | 2.12.3 | 2.13.0 | minor |
+
+### Dead file candidates, and why each is live
+
+| File | Started by |
+| --- | --- |
+| `server/src/relay.ts` | `app/menubar/AgentViewBar.swift:161` runs `bun server/src/relay.ts` |
+| `server/src/agent/tools/stdio.ts` | `server/src/agent/codex/options.ts:7` passes its path to Codex as an MCP server |
+| `server/src/agent/tools/codeRunner.ts` | `server/src/agent/tools/runCode.ts:7` runs it by path |
+| `web/src/diagramPage.ts` | `web/diagram.html:10` |
+
+## Findings
+
+### DEP-01: the hub imports the agent SDK and zod without declaring them
+
+- Status: `confirmed`, by reading `assistant/package.json` (dev dependencies only) and a grep: 19 files under
+  `assistant/src` import `@anthropic-ai/claude-agent-sdk` and 18 import `zod`.
+- Harm: `crash`, latent. Both resolve only because the `server` workspace declares them and Bun hoists them to the
+  root `node_modules`. An install of the hub on its own fails at the first import, and a version change made for the
+  server silently changes the hub's SDK too, with no line in the hub's manifest to review.
+- Frozen: no (`assistant/package.json`), though some importers are under frozen paths (`assistant/src/slack`,
+  `assistant/src/jobs`, `assistant/src/calendar/gmail.ts`); the fix does not touch them.
+- Where: `assistant/package.json:10`, importers such as `assistant/src/core/claude.ts`
+- Reproduce: `grep -rhoE "from '(@anthropic-ai/claude-agent-sdk|zod)'" assistant/src | sort | uniq -c` gives 19 and
+  18; neither name is in `assistant/package.json`.
+- Fix: add `"@anthropic-ai/claude-agent-sdk": "0.3.325"` and `"zod": "^4.0.0"` to `assistant/package.json`
+  dependencies, the same specifiers as `server`, so `bun.lock` keeps one copy.
+
+### DEP-02: web declares the unused `codemirror` package and imports four packages it does not declare
+
+- Status: `confirmed`, by grep: no file imports `codemirror` itself (`grep -rn "codemirror['\"]" web/src` with
+  `@codemirror` filtered out is empty), while `@codemirror/state` (4 files), `@codemirror/view` (4),
+  `@codemirror/language` (2) and `@lezer/common` (1) are imported but not in `web/package.json`.
+- Harm: `cosmetic`. They resolve through the `codemirror` meta package's dependencies (`bun.lock:587`); removing the
+  unused line would break the editor build. The meta package also installs `@codemirror/autocomplete`, `lint` and
+  `search`, which nothing imports.
+- Frozen: no (`web/package.json`); the importers include `web/src/ui/code/codeHighlight.tsx` (frozen) and
+  `web/src/workspace/Editor.tsx`, neither needs a change.
+- Where: `web/package.json:35`
+- Reproduce: `grep -rhoE "from ['\"](@codemirror|@lezer)/[a-z-]+" web/src | sort | uniq -c`, compared with
+  `web/package.json`.
+- Fix: replace `codemirror` with `@codemirror/state`, `@codemirror/view`, `@codemirror/language` and `@lezer/common`
+  at the versions already in `bun.lock`.
+
+### DEP-03: dead exports left behind by earlier removals
+
+- Status: `confirmed`, by an export scan and a repo-wide grep per name (TypeScript, Kotlin, Swift, docs, worktrees
+  excluded): each name appears only at its own definition.
+- Harm: `cosmetic`.
+- Frozen: partly. Outside frozen paths: `AddFolderPick` (`web/src/chat/composer/AddFolder.tsx:9`, a 23 line component
+  unused since the phone layout left the web app in e2b9eaaaf), `openFailures` (`web/src/chat/transcript/turns.ts:11`),
+  `STATUS_GROUPS` (`web/src/ops/mcpHelpers.ts:244`), `TurnSteerParams` and `TurnSteerResponse`
+  (`server/src/agent/codex/protocol.ts:122`, typed replies for a Codex call nothing makes), `AppCounts`
+  (`shared/workspace/counts.ts:46`; the Kotlin class of the same name is separate). Frozen: `importFinance` and
+  `addFinanceRows` (`web/src/finance/financeApi.ts:10`, `:12`). The 17 `*Props` types in `web/src/ui/index.ts` are the
+  kit's public types and stay.
+- Where: the lines above.
+- Reproduce: for each name, `grep -rnw <name> server web/src shared assistant/src scripts app android/app/src` lists
+  only the definition.
+- Fix: delete the six outside frozen paths in one commit (`AddFolderPick` with its imports, which may let the file's
+  `importGuard.baseline.json` entry shrink); the two finance ones go to a theme spec.
+
+### DEP-04: two versions of `marked` ship in the web bundle
+
+- Status: `confirmed`, measured: the web build has marked 18.1.0 in `md-*.js` (49 KB) and mermaid's own nested marked
+  16.4.2 inside `mermaid.core-*.js` (both chunks contain marked's "input parameter is undefined or null" error text).
+- Harm: `slow`, small: an estimated 40 KB of duplicate parser in the diagram path only; the first screen is not
+  affected.
+- Frozen: no.
+- Where: `web/package.json` (`marked ^18.1.0`), `node_modules/mermaid/node_modules/marked` (16.4.2, mermaid 12.4
+  asks for `^16`)
+- Reproduce: build into a temp dir, then `grep -l 'input parameter is undefined or null' <tmp>/assets/*.js`.
+- Fix: none worth a commit now: forcing mermaid onto marked 18 with an override risks its label rendering for about
+  40 KB on a lazy chunk. Recheck when mermaid moves to marked 18.
+
+### DEP-05: the agent SDK is pinned 12 releases behind
+
+- Status: `suspicion`: the gap is measured (`0.3.325` pinned exact, `0.3.337` latest), but whether any of the
+  provider findings (PROV-01 limits, PROV-06) is fixed upstream was not checked.
+- Harm: `wrong result` if a limit or resume fix landed upstream; otherwise none.
+- Frozen: no (`server/package.json:10`).
+- Where: `server/package.json:10`
+- Reproduce: `cd server && bun outdated`.
+- Fix: bump in its own commit after the provider fixes, and run the provider unit tests and one sandbox chat; the pin
+  itself is right, since the SDK's message shapes change between releases.
+
+### DEP-06: build tools are one or two majors behind
+
+- Status: `confirmed`, measured by `bun outdated`.
+- Harm: `cosmetic` today: vite 6 (8 is latest), `@vitejs/plugin-react` 4 (6), TypeScript 5.9 (7), `@xterm/xterm` 5
+  (6), `@types/node` 22 (26). Nothing is broken; the cost is a larger jump later.
+- Frozen: no.
+- Where: `web/package.json`, `server/package.json`, `assistant/package.json`
+- Reproduce: `bun outdated` in each workspace.
+- Fix: spec-sized, one major per commit with `bun run check` and `bun run e2e` after each; TypeScript 7 first since
+  every check runs it. Not in Part 3.
+
+### DEP-07: four helper worktrees from this run hold 1.05 GB and pollute repo-wide searches
+
+- Status: `confirmed`, by `git worktree list` and `du -sh .claude/worktrees/*`: `agent-ae80dcf89fda3a675` (1.0 GB,
+  with its own `node_modules`, at f6c68f9fc), `audit-android`, `audit-desktop`, `audit-hub` (18 MB each, at
+  0ec0d7637).
+- Harm: `cosmetic`: every grep from the root without an exclude returns each hit five times (seen while checking
+  DEP-03), which makes dead-code and usage greps misleading.
+- Frozen: no (untracked).
+- Where: `.claude/worktrees/`
+- Reproduce: the two commands above.
+- Fix: the close-out task removes them with `git worktree remove` once their drafts have been compared (task 6 notes:
+  the android worktree may hold a draft).
+
+## Checked and found sound
+
+- No dead source files: the four files no import reaches are each started by path (table above).
+- `bun.lock` holds one version of every package the server and hub import; the nested copies are CLI tools or
+  dependencies of the MCP SDK's express server.
+- Only the darwin-arm64 build of the Claude Code binary is installed; the other seven platform packages are optional
+  and skipped.
+- Install from a warm cache takes 0.32 s, so the pre-push hook's `bun install` is not a cost; the build's 8.6 s is
+  mostly Rollup on the mermaid and elk chunks (see `performance.md`).
