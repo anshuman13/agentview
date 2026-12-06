@@ -7,7 +7,7 @@ import { proposalState, usedClaimState, type Claim, type FoldRow, type Proposal 
 import { shownWork, toggleWork } from '../../chatActions';
 import { foldOpen, runningStep } from '../rows/steps';
 import { useChatTranscriptView } from '../transcriptView';
-import { EditMarks } from '../rows/StepRows';
+import { editMarks } from '../../../../../shared/workspace/edits';
 import { useAssistantTable } from '../../../hub/data';
 import { setView } from '../../../hub/view';
 import { MEMORY } from '../../../hub/wiki/shared';
@@ -32,6 +32,8 @@ export const Tasks = memo(function Tasks({
   live: boolean;
 }) {
   const tools = work.tools;
+  const marks = editMarks(work);
+  const edits = [marks.add, marks.del].filter(Boolean).join(' ');
   const [reading, setReading] = useState(false);
   const [proposing, setProposing] = useState(false);
   const [memory, setMemory] = useState(false);
@@ -84,7 +86,9 @@ export const Tasks = memo(function Tasks({
           >{`Remembered ${plural(remembered.length, 'memory', 'memories')}`}</Button>
         )}
         {tools > 0 && (
-          <Tooltip text={open ? "Close this turn's tool calls" : "Open this turn's tool calls in a tab"}>
+          <Tooltip
+            text={`${open ? "Close this turn's tool calls" : "Open this turn's tool calls in a tab"}${edits ? `, lines ${edits}` : ''}`}
+          >
             <Pressable className={`tr-tools${open ? ' on' : ''}`} aria-pressed={open} onClick={() => toggleWork(id)}>
               {doing ? (
                 <>
@@ -98,7 +102,6 @@ export const Tasks = memo(function Tasks({
             </Pressable>
           </Tooltip>
         )}
-        {tools > 0 && <EditMarks count={work} />}
       </div>
       {thinking && <div className="tr-thought">{thinking}</div>}
       {reading && <UsedClaims claims={claims} />}

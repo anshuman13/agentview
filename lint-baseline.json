@@ -853,7 +853,7 @@
  "suspicious/noImportCycles web/src/chat/composer/composerLogic.ts": 1,
  "suspicious/noImportCycles web/src/chat/SettingsMenu.tsx": 1,
  "suspicious/noImportCycles web/src/chat/SettingsPickers.tsx": 1,
- "suspicious/noImportCycles web/src/chat/transcript/build/TaskLines.tsx": 2,
+ "suspicious/noImportCycles web/src/chat/transcript/build/TaskLines.tsx": 1,
  "suspicious/noImportCycles web/src/chat/transcript/diagram/Diagram.tsx": 1,
  "suspicious/noImportCycles web/src/chat/transcript/diagram/DiagramEditor.tsx": 1,
  "suspicious/noImportCycles web/src/chat/transcript/rows/StepRows.tsx": 3,
