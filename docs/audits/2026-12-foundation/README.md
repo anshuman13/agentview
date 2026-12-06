@@ -27,7 +27,8 @@ sized for one build run.
 - [specs/reliability.md](specs/reliability.md): desktop update and menu bar process lifecycle.
 - [specs/performance.md](specs/performance.md): chat search from an index, server memory, highlighter chunk.
 - [specs/hub-sync.md](specs/hub-sync.md): client clocks, batched pushes, restore from backup, one hub writer.
-- [specs/android.md](specs/android.md): offline hub edits across process death, hub UI errors, detekt baseline.
+- [specs/android.md](specs/android.md): offline hub edits across process death, hub UI errors, detekt baseline,
+  main thread merges, background notifications.
 - [specs/tests.md](specs/tests.md): server tests that leak state, lint baseline review, noisy test output.
 
 ## Top 30
@@ -104,6 +105,9 @@ one commit with a test, or gets an open reason here.
   answers below its version.
 - HUB-08 (new, wrong result) fixed: the server reads `hubUrl` per call and no longer picks localhost because an old
   hub database is left; the hub Mac is told by its installed launch agent.
+- Helper drafts folded in (task 27): AND-12 (new, data loss) fixed e664878ee, the offline chat copy is written via a
+  temp file and rename. AND-07, AND-13 and HUB-09 (slow) stay open; AND-08, AND-09, AND-10 (frozen) and AND-11 (a
+  product choice) are in the Android spec.
 - DEP-07 (cosmetic) fixed: the three `audit-*` helper worktrees removed (54 MB); the live `agent-*` one stays.
 - Frozen, in the specs only: PERF-01, PERF-02, HUB-05, AND-04, parts of AND-06 and TEST-04.
-- Suspicions not fixed in this run: SR-05, SR-06, SR-07, SR-08, DESK-04, DESK-10, PROV-06, PROV-09, TEST-04, DEP-05.
+- Suspicions not fixed in this run: AND-08, AND-10, AND-13, SR-05, SR-06, SR-07, SR-08, DESK-04, DESK-10, PROV-06, PROV-09, TEST-04, DEP-05.

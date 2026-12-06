@@ -1,7 +1,8 @@
 # Android: offline hub edits, hub UI errors, detekt baseline
 
-Covers AND-01, AND-04 and the frozen part of AND-06 from [../android.md](../android.md). All three sit under the
-frozen `nativeapp/codex` (the hub UI).
+Covers AND-01, AND-04, the frozen part of AND-06, AND-08, AND-09, AND-10 and AND-11 from [../android.md](../android.md).
+All but AND-11 sit under the frozen `nativeapp/codex`, `nativeapp/ui` or `nativeapp/sessions`; AND-11 is a product
+choice.
 
 ## Problem
 
@@ -15,6 +16,11 @@ entries under the frozen packages include swallowed exceptions and broad catches
   cache and sent when online.
 - The FAQ bulk send rethrows cancellation and shows the first error's text in the snack.
 - Baseline entries under `nativeapp/codex` that swallow errors are fixed in code and removed from the baseline.
+- `rememberLoad` reads `fetch` through `rememberUpdatedState`, and its baseline entry is gone (AND-08).
+- The hub cache merge on start and on each pulled page runs off the main thread (AND-09).
+- `lazyGroup` takes a `contentType`, and the sessions grouping reruns only when the fields it reads change (AND-10).
+- Notifications either keep working in the background through a foreground service while a chat runs or waits, or
+  Settings says they need the app alive (AND-11; decide which first).
 
 ## Acceptance criteria
 
@@ -24,7 +30,8 @@ entries under the frozen packages include swallowed exceptions and broad catches
 4. A unit test on `ReplyLogic`: a cancelled bulk send rethrows; a failed one reports its error text.
 5. `android/detekt-baseline.xml` has no `SwallowedException` or `TooGenericExceptionCaught` entry under
    `nativeapp/codex` (grep).
-6. `android/check.sh` passes, and an emulator read-only run shows a queued edit survives `am kill`.
+6. `grep LambdaParameterInRestartableEffect:Collect.kt android/detekt-baseline.xml` finds nothing.
+7. `android/check.sh` passes, and an emulator read-only run shows a queued edit survives `am kill`.
 
 ## Non-goals
 
@@ -33,4 +40,5 @@ entries under the frozen packages include swallowed exceptions and broad catches
 
 ## Touches
 
-`android/app/src/main/kotlin/no/pradhan/agentview/nativeapp/codex/` and `android/detekt-baseline.xml`.
+`android/app/src/main/kotlin/no/pradhan/agentview/nativeapp/codex/`, `ui/Collect.kt`, `ui/Components.kt`,
+`sessions/`, `MainActivity.kt` and `android/detekt-baseline.xml`.

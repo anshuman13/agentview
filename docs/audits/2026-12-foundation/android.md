@@ -116,6 +116,60 @@ stopped with `scripts/audit/sandbox.sh stop <dir>` afterwards.
 - Fix: fix the entries above in their own files and shrink the baseline with `./gradlew :app:detektBaseline`; leave
   the style groups for the Android theme spec.
 
+### AND-07: every keystroke in the composer re-encodes and rewrites the whole drafts map
+
+- Status: `confirmed`, code read; the per-keystroke cost was not measured.
+- Harm: `slow`. `ComposerState.set` calls `hub.setDraft` on every changed character, and `Drafts.set` re-encodes the
+  whole map of up to 30 drafts (`MAX_DRAFTS`) and hands it to `SharedPreferences.apply()` on the main thread.
+- Frozen: no.
+- Where: `net/Offline.kt` (`Drafts.set`), `chat/composer/ComposerState.kt:31`, `app/hub/Hub.kt:516` (`setDraft`).
+- Reproduce: `dumpsys gfxinfo <pkg> reset`, type 100 characters with `input text`, read gfxinfo; once with 30 long
+  drafts held and once with one.
+- Fix: write the draft on a short debounce and on leaving the composer, or keep one preference key per chat. Open:
+  `slow` and not measured, so not fixed in this run.
+
+### AND-08: the `rememberLoad` baseline entry can freeze a fetch lambda
+
+- Status: `suspicion`. The entry `LambdaParameterInRestartableEffect:Collect.kt$fetch` is in the baseline and
+  `rememberLoad` runs `fetch` inside `LaunchedEffect(*keys, tick)` without `rememberUpdatedState`. The wrong caller the
+  helper named (`rememberChatRows` reading `live`) no longer uses `rememberLoad` on main, and the 19 callers read
+  show no lambda capturing state outside its keys (`ChatScreen.kt:147` keys `live.pr`).
+- Harm: `wrong result` if a future caller captures unkeyed state.
+- Frozen: yes (`nativeapp/ui/`). In the Android theme spec.
+- Where: `ui/Collect.kt:70`, `android/detekt-baseline.xml:454`.
+- Fix: take `fetch` through `rememberUpdatedState` and drop the baseline line.
+
+### AND-09: cold start merges the whole hub cache on the main thread
+
+- Status: `confirmed`, code read; not measured.
+- Harm: `slow`. `load()` reads and parses off the main thread, then `apply`, `prune` and `publish` run on the caller's
+  dispatcher, which is `viewModelScope` (main). Every pulled page is merged the same way.
+- Frozen: yes (`nativeapp/codex/`). In the Android theme spec.
+- Where: `codex/CodexStore.kt:192` (`apply(rows.values.flatten())` after the `withContext` blocks), `:166`
+  (`restore`).
+- Fix: run `apply` and `prune` inside the parsing context and assign only the published state on the main thread.
+
+### AND-10: the sessions list regroups on every live update and its rows have no content type
+
+- Status: `suspicion`. The keys are read; the frame cost was not measured.
+- Harm: `slow`. `rememberChatRows` remembers on `live`, which the server replaces on every chat state change, so the
+  grouping in `recentRows` reruns while an agent streams; `lazyGroup` passes a key but no `contentType`.
+- Frozen: yes (`nativeapp/sessions/`, `nativeapp/ui/`). In the Android theme spec.
+- Where: `sessions/SessionRows.kt:93`, `sessions/Sessions.kt:371`, `ui/Components.kt:232`.
+- Fix: give `lazyGroup` a `contentType`, and derive the grouping from only the fields it reads.
+
+### AND-11: background notifications last only as long as Android keeps the process
+
+- Status: `confirmed`, code and manifest read: no `<service>` in `AndroidManifest.xml`, no WorkManager or push library
+  in `app/build.gradle.kts`.
+- Harm: `wrong result`. `onStop` keeps the stream open while notifications are on, and that stream is the only source
+  of "needs you" and permission notifications. When Android reclaims the process or Doze cuts its network, they stop
+  with nothing in the UI saying so.
+- Frozen: no.
+- Where: `MainActivity.kt:55` (`onStop`), `android/app/src/main/AndroidManifest.xml`.
+- Fix: a product choice, so it is in the Android theme spec: a foreground service while a chat runs or waits, or a
+  line in Settings that says notifications need the app alive.
+
 ### AND-12: the offline copy of a chat was written without a temp file and rename
 
 - Status: `confirmed`, unit test (`OfflineTest.diskKeepsTheLastCopyWhenAWriteStopsPartway`, failed first).
@@ -127,6 +181,16 @@ stopped with `scripts/audit/sandbox.sh stop <dir>` afterwards.
 - Fix: fixed. The copy is written to `<chat>.json.tmp` and renamed over the chat's file, as `CodexStore` does for the
   hub cache (frozen, so the helper is not shared).
 
+### AND-13: every stream reconnect refetches settings, the workspace and the MCP groups
+
+- Status: `suspicion`. The code is read; the cost on a flapping link was not measured.
+- Harm: `slow`. `onConnected(true)` runs on every reconnect, and the backoff is 1 to 15 s, so a link that keeps
+  dropping refetches three routes every few seconds on top of the stream's own `init`.
+- Frozen: no.
+- Where: `app/hub/Hub.kt:322` to `:330`, `net/EventStream.kt:13`.
+- Reproduce: toggle airplane mode ten times against the sandbox server and count the requests in its log.
+- Fix: skip the three refreshes when the last one was under 30 s ago, as `workspaceAt` already guards build retries.
+
 ## Checked and found sound
 
 - Rotation and process death keep the open page and list position (measured above).
@@ -134,5 +198,7 @@ stopped with `scripts/audit/sandbox.sh stop <dir>` afterwards.
   (`app/Notifier.kt:109`, `NoticeReceiver.kt:35`), so a read-only check cannot send Allow or Deny after process death.
 - The outbox is written to preferences on every add and cancel, so queued prompts survive process death
   (`net/Offline.kt:87`); flush and add both run on the main dispatcher, so they do not race.
+- The stream's reconnect generation guard (`net/EventStream.kt`, `StreamLink`) stops a cancelled loop's late "down"
+  from marking a live app offline, and a default network change restarts the stream (`app/hub/Hub.kt:336`).
 - The hub cache is written with a temp file and rename per table (`CodexStore.kt:233`), so a kill mid-write leaves the
   old copy.
