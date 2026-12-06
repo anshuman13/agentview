@@ -1,0 +1,57 @@
+# Keyboard
+
+## Shortcuts
+
+⌘ on a Mac, Ctrl elsewhere. Letter shortcuts stay out of the way of text fields. Closing a task page, an inline editor
+or a page puts focus back on what opened it.
+
+| Key | Action |
+| --- | --- |
+| ⌘O | Start a chat in a repo |
+| ⌘F | Find in the chat, or search in Codex |
+| ⌘; | Ask in a side chat beside this one |
+| ⌘P | Open a file |
+| ⇧⌘P or F1 | Command palette |
+| ⌘B | Toggle the sidebar |
+| ⌥⌘B | Toggle the task box |
+| ⌘J | Toggle the terminal |
+| ⌘E | Switch between file and browser |
+| ⌘I | Focus the assistant |
+| ? | Show the keyboard shortcuts (outside text fields) |
+| ⌘K | Clear the terminal |
+| ⇧⌘Space | Show the desktop window app with the composer focused (desktop window app only) |
+| Enter | Send; Shift+Enter for a new line |
+| Tab | Accept the suggested command or the ghost text (a Tab chip follows the ghost text on a keyboard device) |
+| Shift+Tab | Cycle the permission mode |
+| ⇧⌘I | Choose the model |
+| ⇧⌘M | Choose the permission mode |
+| ⇧⌘E | Choose the effort |
+| ↑ / ↓ | Step through sent prompts when the box is empty |
+| Esc | Close a popup or clear a filter |
+| y / n / a | Allow, deny or always allow the top permission card |
+| 1-9 | Pick an answer on the top question card |
+| ⌘Enter | Commit in Source Control |
+| j / k or arrows | Move between chat rows in Sessions (stops at the ends; with nothing focused j or k focuses the first row unless Tasks or a Reply queue ask is showing); Enter opens |
+| ⇧⌘] / ⇧⌘[ | Next or previous open chat (Sessions view), wraps |
+| ⌥⇧↓ / ⌥⇧↑ | Next or previous unread open chat (Done or Needs you) |
+| j / k | Move between tasks in Tasks; Enter or Space opens, Esc closes, x done (or back to open on a done task), s snooze, Delete removes |
+| j / k, Enter, s, x | On a Reply queue ask: move between asks, open the task, send the draft, skip the ask |
+| n | New task for today (opens Tasks from Overview or other Codex pages) |
+| / | Search tasks (on Tasks) |
+
+The palette's Keyboard shortcuts command shows the same list. A search field at its top filters the rows by label or key as you type (Ctrl+Shift+I finds ⇧⌘I off a Mac); Esc clears it, a second Esc closes the list.
+
+## Keyboard and screen readers
+
+- A screen reader hears when Claude finishes a turn (its last reply, or the error it stopped on) and when it asks a
+  question or for a permission, not every streamed word
+- Answering a question or permission card moves focus to the next card, or to the composer after the last one
+- The composer is labeled and its suggestion list is a listbox. The command palette, the file picker and the other
+  pickers (repo, model) list results as listboxes; closing a picker or a confirm dialog returns focus
+  to where it was
+- Transcript steps, open editors, Source Control rows, terminal tabs and the collapsible sections in the ops panes open
+  with Enter or Space. The file tree is a tree: arrow keys move, Right and Left open and close folders, Enter opens
+- Errors and deploy progress in the Deploy, GitHub and MCP panes are announced; closing a detail there
+  returns focus to the list
+- In Codex, snack messages are announced, with "Undo available" when they have Undo. Goals, Related
+  and the Slack DMs under Since <meeting> are lists, and Esc in a goal field restores its text

@@ -1,0 +1,71 @@
+# Models and accounts
+
+## Models
+
+New chats start in Auto mode: Claude asks only before risky actions.
+
+The model menu (web and phone) lists the newest version of each family, models without a version and the current
+model; **Older models** ("7 more") shows the rest (`newestModels` in `shared/workspace/providers.ts`).
+
+Any chat can ask Fable 5.1 about a hard problem. Each call needs your approval.
+
+**Effort** in the same menu (or the palette) sets how hard the model thinks, from low to max, per chat. New chats start at medium. The footer
+pill shows the current level next to the model.
+
+**OpenRouter**: Settings has a Models section with an OpenRouter key (masked after saving), one OpenRouter model id for
+each Claude slot (Opus, Sonnet, Haiku, Fable) and the default slot. They are saved in `~/.agentview/openrouter.json`,
+never in the repo. With a key and at least one model, the model menus (chat settings, new chat, palette, phone) list
+those models by their OpenRouter id next to Claude's. Picking one runs the Claude Code CLI against OpenRouter; picking
+it in a running chat restarts the CLI on the new provider (and says so), so stop the chat first. Each chat remembers its
+provider, and a chat without a mark runs on Claude. An OpenRouter chat has no plan usage bar, no cost (the SDK prices
+are Anthropic's), no Build, effort or Fable agent and no account menu, because the controls a driver lacks come from
+the chat's `capabilities` and are hidden on web and the phone. Without a key nothing new shows. Rows of a chat on OpenRouter or Codex show the provider name before the time, and where a cost would show an
+OpenRouter chat shows "-" and a Codex chat "Plan"; the Spend list says such chats are not priced.
+
+**Codex**: chats can run on the Codex CLI with a ChatGPT plan (`codex app-server`, one process per chat). Sign in once with
+`codex login` on the Mac; until then Settings shows Codex as "Run codex login on this Mac" and the palette entry only says
+so. Start one from the command palette (Chat: New Codex Chat) or the Provider section of the phone's new chat sheet. The
+"New chats" select in Settings (Models on web, Providers on the phone) sets the provider a chat starts on when none is picked
+(`defaultProvider` in settings.json); Fork chat and tries keep the parent's provider. The
+model menu lists Codex's models and the effort menu only the levels the chosen model lists. The permission menu and Shift+Tab
+offer the provider's own modes: Default (asks before every edit and command, network off), Auto (never asks, network on) and
+Read only (only reads), with no Plan; Plan first on the new chat sheet starts in Read only. Default and Auto can also write the
+repo's git folder, so commits work. Approval cards work as for Claude (Always allow lasts for the session). Commands, file changes
+(shown as edits with diffs) and MCP calls appear as steps; Codex's plan fills the checklist and its reasoning summaries
+show as thinking rows. /clear starts a new Codex thread and links the old one as a sub-chat, so /build runs task by task.
+A message sent while a turn runs joins that turn (`turn/steer`) instead of stopping it, and pasted images go to Codex as
+images. Fork from a reply and /subtask copy the thread (`thread/fork`, through the reply's turn). Add folder gives each later turn the folders as extra writable roots, saved per thread. The usage bar shows the plan's 5-hour and weekly windows; there is no cost. Rewind files puts back the files Codex changed with file edits (kept per prompt before each edit, in memory while the server runs); edits made by shell commands are not tracked, and the confirm says so. No stop task. Codex chats are listed with the sessions (marked Codex), reopen with their
+transcript, and are kept in `~/.agentview/codex-chats.json`. Codex chats get the same AgentView tools as Claude ones
+(status, wiki, data, chat search, report findings, run code, which asks before each run) from a stdio MCP server the host starts for the chat, and the same
+instructions; the review buttons send a prompt that ends in report findings, and a plan change reaches the agent
+mid-turn. Continue in terminal copies `codex resume <id>` (an OpenRouter chat has no such row). The MCP page of a Codex
+chat probes the servers in `~/.codex/config.toml` (read through Codex's own `config/read`) plus `agentview`; Add, Disable and Log in
+write that file through Codex (never the `agentview` entry), and the connector rows are the ChatGPT apps, with a toggle and a Sign in
+link. Spawned Codex subagents show in the Agents pane, also after a reopen. Chat search, Sessions search and @chat mentions find
+Codex chats too, and idle Codex chats get summaries. Every turn records its tokens, and the Usage page has a Codex section with the plan limits. A scheduled coding job can run on Codex: the job page offers the enabled
+providers, and the job chat runs in Codex's own sandbox (worktree and temp folder writable, approval never, network only to the
+allowed domains).
+
+## Personal and work Claude accounts
+
+`./claude-alt.sh` sets up `~/.claude-alt` for a work Claude login and `./claude-alt.sh 2` sets up `~/.claude-alt2` for a third
+account, next to the personal one in `~/.claude`. Each shares settings, skills, plugins and chat history with `~/.claude` and keeps its own
+login; log in once with `CLAUDE_CONFIG_DIR=<dir> claude` and `/login`. A new chat under the `personalRoot` folder starts on
+Personal and any other folder on Work; a reopened chat goes back to the account it was last on. Every Ask Claude question opens a new
+chat in its profile's own folder: work ones in `~/.agentview/codex-work`, so they get the Work account and the work wiki and data, and
+personal ones in `~/.agentview/codex-personal`, which counts as personal (`ASK_DIRS` in `shared/workspace/workspace.ts`). When a turn ends on a usage limit, the chat moves to the next
+logged-in account with usage left (the main account, then the second; the third is picked by hand only) and continues where it stopped, and new chats start
+there until the limit resets. The composer menu shows the account (Account 1 to 3 unless `accountLabels` in `~/.agentview/settings.json` names them) and switches it by hand. The status bar shows the account with
+its weekly and 5-hour usage as `w25 h15` (read when a turn ends, every 10 minutes while the chat is open, and on a click while a Claude process is open), and the even weekly pace (100/7 % a day, to the hour) on hover. When the
+week is ahead of that pace or either window passes 80%, it turns yellow and a click switches the chat to the other
+account. A switch restarts the Claude process, so Claude recreates the chat's scheduled jobs in the new one.
+Only the CLI's own usage-limit notice counts as a limit, so a reply that mentions a rate limit does not switch.
+Before a new chat starts, a limit mark is checked against the account's live usage, at most every 5 minutes and
+without sending a prompt. The mark is cleared when the 5-hour and weekly windows are under 100% and no per-model
+weekly window is full; a failed check keeps it.
+
+## Usage
+
+Usage is a page (activity bar `graph`, `?page=usage`; on the phone in the More sheet after Travel) with one card per logged-in Claude account, shown only by its display name: Personal (main), Work (alt) and Enterprise (alt2). Organization names and ids are never read or shown, and accounts are never merged. A card shows the 5-hour and weekly bars with percent and "resets in …", the per-model weekly windows when present, and for an account with only extra usage (Enterprise) the monthly credits as used of limit with the currency, or "off". Below are a 7-day line chart of the 5-hour and weekly percent and a 30-day stacked bar chart of tokens per local day split into input, output, cache write and cache read, with a legend and a total per kind. Web draws the charts as inline SVG (`ops/Usage.tsx`, `ops/usageLogic.ts`), Android with Compose `Canvas` (`ops/UsageUi.kt`, `ops/UsageLogic.kt`); both derive the same values, checked against `shared/fixtures/usage.json`.
+
+The data comes from `GET /api/usage?days=30` (days 1 to 366), built by `usageReport` from the store `~/.agentview/usage.db` (`server/src/usage/`). The server fills it three ways: every 5 minutes, and once at start, it reads each logged-in account's live usage without a prompt and saves one sample (each window's percent and reset time, extra usage, and the raw answer), skipping an account whose read fails; every assistant message in a Claude chat or subagent stores its tokens, model, chat and account, keyed by the API message id so repeats are stored once (OpenRouter and Codex chats are not stored); and on the first start a background job reads every transcript under `~/.claude/projects` once, one file at a time, taking the account from `chat-accounts.json` or, for an unknown chat, from its folder's profile (marked as guessed). Old samples are not pruned.

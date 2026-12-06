@@ -11,7 +11,7 @@ describe('shortcuts', () => {
   });
 
   it('lists the same keys as the docs Shortcuts table', () => {
-    const doc = readFileSync(new URL('../../../../../docs/features.md', import.meta.url), 'utf8');
+    const doc = readFileSync(new URL('../../../../../docs/features/keyboard.md', import.meta.url), 'utf8');
     const table = doc.split('\n## Shortcuts\n')[1].split('\n## ')[0];
     const documented = table
       .split('\n')

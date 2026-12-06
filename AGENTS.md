@@ -80,7 +80,7 @@ Time matters as much as quality.
 
 ## Docs
 - `docs/architecture.md`: processes, folders, Code shape, Providers, tests. Read before a structural change.
-- `docs/features.md`: what each feature does.
+- `docs/features.md`: index of `docs/features/<area>.md`, what each feature does.
 - `docs/design-system.md` and `docs/design/`: components, patterns, layout, voice. Read before UI work.
 - `docs/assistant.md`: the hub. `docs/macs.md`: phone app, Android checks, other Macs.
 - `docs/decisions.md`: lasting choices. Add a line when you make one.

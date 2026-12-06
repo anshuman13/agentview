@@ -41,7 +41,7 @@ unless its page picked one (the jobs `account` column: `main`, `alt` or `alt2`);
 `/api/jobs/start`, whose chat switches to it before the first prompt. Questions that need both
 sides run on the personal account.
 Before a Claude call, and before a job or scan is skipped for a limit, the hub checks the limit mark against live
-usage the same way chats do (see [features.md](features.md#personal-and-work-claude-accounts)).
+usage the same way chats do (see [features/models.md](features/models.md#personal-and-work-claude-accounts)).
 
 ## Data
 
@@ -170,7 +170,7 @@ The web UI is bundled into the phone app, so it opens without a Mac. The Assista
 Chats and Code. The editor connects to the Mac picked in the Macs switcher and shows offline when none is reachable;
 the Assistant is the same everywhere: on the phone it reads the encrypted local copy and syncs with the hub, on a Mac
 it goes through the AgentView server to the hub. Its lists are Overview, Tasks, Meetings, Jobs and Wiki (see
-[features.md](features.md)); a share target and a widget come later.
+[features/hub.md](features/hub.md)); a share target and a widget come later.
 
 ## Build order
 

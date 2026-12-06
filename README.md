@@ -38,7 +38,7 @@ Restarting the server keeps running chats alive; see [architecture](docs/archite
 - Editor with diffs, Source Control, GitHub pull requests with review findings, a terminal, and your Chrome
 - Deploy and MCP server pages
 - Codex: Overview, Tasks, Meetings, Jobs and Wiki, synced with an assistant hub that scans Slack, Gmail, the calendar
-  and meeting transcripts ([details](docs/features.md#codex)):
+  and meeting transcripts ([details](docs/features/hub.md#codex)):
   - Overview with Up next, Needs you and the Today list
   - Tasks with a focus timer, estimates suggested from similar done tasks, and up to 3 weekly goals
   - Person pages with their Slack DM summary, open asks, your promises and unanswered mail
@@ -49,7 +49,7 @@ Restarting the server keeps running chats alive; see [architecture](docs/archite
 
 ## Docs
 
-- [Features](docs/features.md): layout, Codex, timeline, models, workspace, notifications, runs, shortcuts, keyboard
+- [Features](docs/features.md): an index of one file per area (layout, Codex, chats, models, workspace, runs, tools, keyboard)
 - [Integrations](docs/integrations.md): Chrome and MCP servers
 - [Phone and other Macs](docs/macs.md), including the [native Android app](docs/macs.md#native-android-app)
 - [Assistant plan](docs/assistant.md), [Codex flows](docs/codex-flows.md) and [Codex wiki and meetings](docs/codex-wiki.md)

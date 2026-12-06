@@ -1,0 +1,49 @@
+# Workspace and notifications
+
+## Workspace
+
+Repos come from the `roots` and `personalRoot` folders in `~/.agentview/settings.json` (default `~/workspace`). `AGENTVIEW_ROOTS` (colon-separated) overrides them.
+Chats start only inside these folders or Paseo worktrees.
+
+- Chats keep running in the background. Ones that need you are marked and listed first
+- Failing CI on your pull request shows under Needs you, and once autofix is on a fix chat starts by itself, once per pushed
+  commit; the item then says "Fixing in" with the chat and opens it. `autofix` in `~/.agentview/attention.json`
+  limits that to the listed repo names, `false` or no key leaves it off. The commit to chat map is kept in
+  `~/.agentview/autofix.json`, so a restart does not start a second fix chat for a commit
+- A chat closes after 10 idle minutes with no one viewing it. Reopen it from Recent
+- Chats and Paseo worktrees idle for 12 hours can be deleted (worktree branches are kept)
+- A Paseo worktree whose branch has a merged PR and nothing uncommitted shows Merged and can be removed at once
+
+## Notifications
+
+When a chat asks a question, needs a permission or finishes a turn, AgentView notifies you. On the Mac the server
+shows a system notification with a sound if no window is viewing that chat, at most one per chat every 30 seconds;
+clicking it opens that chat in the browser (a GitHub item opens the Sessions view).
+The browser shows its own notification while the tab is hidden; clicking it opens the chat. The bell in the status
+bar turns browser notifications on or off.
+
+On the phone and in the browser, a chat that stops running notifies "<Provider> finished in <repo>" with the reply's first line as the body (the chat title as the phone's sub text, the first body line on web; the title alone when there is no reply line), and "<Provider> failed in <repo>" when it failed. A chat with an active run (tries or a job) never gets the Finished notice: the run reports when it ends. Muted chats skip Finished notices. The rule is `chatNotices` in `shared/chat/notices.ts` with `shared/fixtures/chat-notices.json`, mirrored in `chatNotice` in `app/ExtrasLogic.kt`.
+
+On the phone, a chat that asks one single-select question notifies with the question as the body and the options listed as "1. <label>" in the expanded text. With two options each is an action button next to Reply (label clipped to 20 characters); with more, only Reply shows, and a reply that is an option number or a label (any case) answers with that label, other text goes as free text. A tap on a question that is no longer open says "Already answered". Multi-question and multi-select asks keep the plain notice.
+
+A running chat, or one waiting for an approval, with no new event for 10 minutes (build chats 8) sends one push per
+quiet spell (ntfy and menu bar) whose body names the reason: "Waiting for your approval: <ask>", "Running <tool> for N
+minutes" for a tool call that has not returned, or "No output for N minutes" (`stallReason` in
+`integrations/notify.ts`). A quiet build step is also stopped and retried, and its push adds "the build step was
+stopped and is retried"; a build waiting for approval is reported but not retried. The push is skipped while the chat
+has a viewer, and goes to the menu bar only while a desktop client was active in the last 3 minutes; the stalled mark
+in the chat list shows either way.
+
+On the phone, an approval for Edit, Write or MultiEdit shows the file name and "+N -M" in the title and the first 8 changed lines (prefixed + or -) in the expanded text, so you can decide from the shade.
+
+For a phone in the background, the same notifications can go to an [ntfy](https://ntfy.sh) topic. Push is off
+until you set `AGENTVIEW_NTFY`, or `ntfy` in `~/.agentview/observe.json`, to a topic name or a full URL on your own
+server, then subscribe to it in the ntfy app. Tapping the push opens the chat. At 08:00 the server sends one "Overnight: N runs, M need you" push listing each try or job that ended or got a round since 20:00 the evening before (last round line or end note, cost, needs you) and opens the Sessions view; it sends nothing when no run qualifies. The assistant hub uses the same topic for meeting and task reminders and the 08:00 morning brief; it sends no reminders from 17:00 to 08:00, and tasks that fell due overnight go out with the first morning check, as does the nudge for a transcript that landed overnight. Tasks of one profile that come due in the same check go out as one "N work tasks due" (or personal) push (first 5 titles, then "+N more") with no Done or Snooze; a single due task keeps Done and Snooze. A meeting gets a heads-up only when there is something to prep (open actions of yours from the previous one, its decisions or open questions, or a calendar link); one that started up to 5 minutes ago still gets it ("starts now"), so an 08:00 meeting is covered. A job run pushes only when it fails or when the job's prompt asks for a push; a successful report shows in the Context fold only. Open tasks roll to today each day (a rolled evening task is caught up on weekday mornings only), but only weekday rolls count toward sending a task back to review after 3.
+Urgent Slack and Gmail asks that arrive while a calendar meeting runs (not all-day events, time blocks or
+events with no other attendees) are held; an ask the scan marks urgent goes out during the meeting anyway. Within a minute
+after it ends, up to 3 held asks go out one by one with their own Open, Send reply and Skip, more as one push "N urgent while
+you were in <meeting>". Asks you accepted
+or dismissed meanwhile are left out, and a queued push for an ask you already reviewed is dropped.
+
+A chat that runs for 15 minutes without sending anything is reported once the same way and gets a slow yellow dot
+in the chat list until its next message.
