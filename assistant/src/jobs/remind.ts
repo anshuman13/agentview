@@ -167,6 +167,27 @@ function meetingReminder(db: Database, m: Meeting, key: string, now: number): Re
   };
 }
 
+// A meeting that ended with open actions gets one "Review actions:" task in Meetings, once; closing it keeps it closed.
+export function reviewTask(db: Database, m: Pick<Meeting, 'id' | 'profile' | 'title'>, now: number) {
+  const id = `meeting-review:${m.id}`;
+  if (db.prepare('SELECT 1 FROM items WHERE profile = ? AND id = ?').get(m.profile, id)) return;
+  applyChanges(db, [
+    {
+      table: 'items',
+      id,
+      profile: m.profile as Profile,
+      updated_at: now,
+      fields: {
+        title: `Review actions: ${m.title ?? 'a meeting'}`,
+        source: 'meeting',
+        status: 'open',
+        at: null,
+        group_name: 'Meetings',
+      },
+    },
+  ]);
+}
+
 function actionReminders(db: Database, now: number, sent: Sent): Reminder[] {
   const out: Reminder[] = [];
   const read = db
@@ -183,6 +204,7 @@ function actionReminders(db: Database, now: number, sent: Sent): Reminder[] {
       )
       .all(m.profile, m.id) as { title: string | null; text: string | null; status: string }[];
     if (!open.length) continue;
+    reviewTask(db, m, now);
     const review = open.filter((a) => a.status === 'suggested').length;
     out.push({
       key,

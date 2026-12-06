@@ -25,7 +25,9 @@
     "repo",
     "est_tokens",
     "spec",
-    "chats"
+    "chats",
+    "solutions",
+    "group_name"
   ],
   "facts": [
     "text",

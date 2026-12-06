@@ -3,7 +3,17 @@ import { openDb, setMeta } from '../core/db.js';
 import { askPush, pushHours, scanDue, scanPrompt, sinceOf, summarizeSlack } from './slack.js';
 import { DAY } from '../../../shared/time.js';
 import { failedReplies } from './autopilot.js';
-import { Ask, Ignored, askId, askTags, buildAskText, saveScan, skipAsk, suggestOpenAsks } from './slackSave.js';
+import {
+  Ask,
+  Ignored,
+  askId,
+  askTags,
+  briefTaskChanges,
+  buildAskText,
+  saveScan,
+  skipAsk,
+  suggestOpenAsks,
+} from './slackSave.js';
 import { applyChanges } from '../core/sync.js';
 
 const at = (d: number, h: number, m = 0) => new Date(2026, 9, d, h, m).getTime();
@@ -189,16 +199,16 @@ describe('ignored today', () => {
 });
 
 describe('saveScan', () => {
-  test('dismisses untouched new asks after a week', () => {
+  test('keeps untouched asks open past a week', () => {
     const db = openDb(':memory:');
     saveScan(db, { chats: [], asks: [ask('u1')], answered: [] }, at(10, 10));
     saveScan(db, { chats: [], asks: [ask('u2')], answered: [] }, at(15, 10));
     saveScan(db, { chats: [], asks: [], answered: [] }, at(18, 11));
-    expect(item(db, 'u1')?.status).toBe('dismissed');
-    expect(item(db, 'u2')?.status).toBe('suggested');
+    expect(item(db, 'u1')?.status).toBe('open');
+    expect(item(db, 'u2')?.status).toBe('open');
   });
 
-  test('saves chats and new asks as suggestions, and returns only new urgent asks', () => {
+  test('saves chats and new asks as open tasks, and returns only new urgent asks', () => {
     const db = openDb(':memory:');
     const { added, urgent } = saveScan(
       db,
@@ -211,7 +221,7 @@ describe('saveScan', () => {
     );
     expect(added).toBe(2);
     expect(urgent.map((a) => a.url)).toEqual(['u1']);
-    expect(item(db, 'u1')).toEqual({ status: 'suggested', source: 'slack', people: 'Kim · #ai' });
+    expect(item(db, 'u1')).toEqual({ status: 'open', source: 'slack', people: 'Kim · #ai' });
     expect(db.prepare("SELECT summary FROM chats WHERE id = 'C1'").get()).toEqual({ summary: 'Talk.' });
     expect(saveScan(db, { chats: [], asks: [ask('u1', true)], answered: [] }, at(27, 11))).toEqual({
       chats: 0,
@@ -275,7 +285,7 @@ describe('saveScan', () => {
       at(27, 11),
     );
     expect(item(db, 'u1')?.status).toBe('done');
-    expect(item(db, 'u2')?.status).toBe('suggested');
+    expect(item(db, 'u2')?.status).toBe('open');
   });
 
   test('closes answered asks, replied DMs and kept promises with the evidence and auto-done, and leaves a kept-open one open', () => {
@@ -333,7 +343,7 @@ describe('saveScan', () => {
       text: `Will do\n\nClosed by the done check: Done in Slack ${u('4')}`,
       tags: 'auto-done',
     });
-    expect(row(askId(u('3')))).toEqual({ status: 'suggested', text: 'Can you check?', tags: 'keep-open' });
+    expect(row(askId(u('3')))).toEqual({ status: 'open', text: 'Can you check?', tags: 'keep-open' });
   });
 
   test('keeps different short asks apart, and an ask apart from my promise on it', () => {
@@ -452,7 +462,7 @@ describe('saveScan', () => {
   test('does not add an ask someone else already answered', () => {
     const db = openDb(':memory:');
     saveScan(db, { chats: [], asks: [{ ...ask('u1'), answered_by_other: true }, ask('u2')], answered: [] }, at(27, 10));
-    expect(db.prepare("SELECT id FROM items WHERE status = 'suggested'").all()).toEqual([{ id: askId('u2') }]);
+    expect(db.prepare("SELECT id FROM items WHERE status = 'open'").all()).toEqual([{ id: askId('u2') }]);
   });
 
   test('moves undated open slack asks to suggested once and leaves other tasks alone', () => {
@@ -750,5 +760,85 @@ describe('slack summary', () => {
     expect(db.prepare("SELECT title FROM items WHERE source = 'slack'").all()).toEqual([
       { title: 'Book the team offsite' },
     ]);
+  });
+});
+
+describe('thread tasks', () => {
+  const dm = (p: string) => `https://x.slack.com/archives/D9/p17000000000${p}`;
+  const task = (db: ReturnType<typeof openDb>) =>
+    db.prepare("SELECT id, status, source_url, group_name, solutions FROM items WHERE source = 'slack'").all() as {
+      id: string;
+      status: string;
+      source_url: string;
+      group_name: string;
+      solutions: string | null;
+    }[];
+  const solution = (n: number) => ({ label: `Option ${n}`, draft: `Reply ${n}` });
+
+  test('a scan, a waiting DM and a brief bullet of one thread give one open task', () => {
+    const db = openDb(':memory:');
+    const scanned = { ...ask(dm('00100')), chat: 'DM', draft: 'Reply 1', solutions: [1, 2, 3, 4].map(solution) };
+    saveScan(db, { chats: [], asks: [scanned], answered: [] }, at(27, 10));
+    saveScan(
+      db,
+      {
+        chats: [{ id: 'D9', name: 'Kim', kind: 'dm', summary: 'Asks for the link.', waiting: true, url: dm('00300') }],
+        asks: [],
+        answered: [],
+      },
+      at(27, 11),
+    );
+    applyChanges(
+      db,
+      briefTaskChanges(db, `**Needs you**\n- [Send Kim the link](${dm('00400')}): Kim waits.`, at(27, 12)),
+    );
+    const rows = task(db);
+    expect(rows.length).toBe(1);
+    expect(rows[0]).toMatchObject({ status: 'open', source_url: dm('00100'), group_name: 'Direct messages' });
+    expect(JSON.parse(rows[0]?.solutions ?? '[]')).toEqual([1, 2, 3].map(solution));
+  });
+
+  test('a waiting DM or a brief bullet alone opens the task, grouped by chat', () => {
+    const db = openDb(':memory:');
+    const channel = 'https://x.slack.com/archives/C1/p1700000000000100';
+    applyChanges(db, [
+      {
+        table: 'chats',
+        id: 'C1',
+        profile: 'work',
+        updated_at: 1,
+        fields: { name: '#ai', kind: 'channel', url: channel },
+      },
+    ]);
+    saveScan(
+      db,
+      {
+        chats: [{ id: 'D9', name: 'Kim', kind: 'dm', summary: 'Asks for the link.', waiting: true, url: dm('00300') }],
+        asks: [],
+        answered: [],
+      },
+      at(27, 11),
+    );
+    const reply = 'https://x.slack.com/archives/C1/p1700000000000500?thread_ts=1700000000.000100';
+    const text = `**Needs you**\n- [Review the plan](${reply}): Ola asks.\n\n**Decided**\n- [Ship it](${channel}): done.`;
+    applyChanges(db, briefTaskChanges(db, text, at(27, 12)));
+    applyChanges(db, briefTaskChanges(db, `**Needs you**\n- [Review it](${channel}): again.`, at(27, 13)));
+    expect(task(db).map((r) => [r.status, r.group_name, r.source_url])).toEqual([
+      ['open', 'Direct messages', dm('00300')],
+      ['open', '#ai', reply],
+    ]);
+  });
+
+  test('an answered thread closes its task and a dismissed one is not added again', () => {
+    const db = openDb(':memory:');
+    const first = { ...ask('https://x.slack.com/archives/C1/p1700000000000100'), draft: 'Sure' };
+    const second = ask('https://x.slack.com/archives/C2/p1700000000000100');
+    saveScan(db, { chats: [], asks: [first, second], answered: [] }, at(27, 10));
+    expect(JSON.parse(task(db)[0]?.solutions ?? '[]')).toEqual([{ label: 'Reply', draft: 'Sure' }]);
+    saveScan(db, { chats: [], asks: [], answered: [first.url] }, at(27, 11));
+    db.prepare("UPDATE items SET status = 'dismissed' WHERE id = ?").run(askId(second.url));
+    saveScan(db, { chats: [], asks: [second], answered: [] }, at(28, 10));
+    applyChanges(db, briefTaskChanges(db, `**Needs you**\n- [Again](${second.url}): x.`, at(28, 11)));
+    expect(task(db).map((r) => r.status)).toEqual(['done', 'dismissed']);
   });
 });

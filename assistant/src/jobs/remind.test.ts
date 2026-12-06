@@ -1,6 +1,6 @@
 import { expect, it } from 'bun:test';
 import { openDb } from '../core/db.js';
-import { dueReminders, finishTask, snoozeTask } from './remind.js';
+import { dueReminders, finishTask, reviewTask, snoozeTask } from './remind.js';
 import { heldDue, meetingAt, pushOrHold } from '../slack/hold.js';
 
 it('reminds before a meeting and about its actions once the transcript is read', () => {
@@ -251,4 +251,14 @@ it('names text-only tasks and actions by their first line', () => {
     "INSERT INTO items (id, profile, version, updated_at, meeting_id, text, source, status) VALUES ('a', 'work', 1, 0, 'm', 'Send the deck\nto Ada', 'action', 'open')",
   ).run();
   expect(dueReminders(db, now).find((r) => r.title.includes('for you from'))?.body).toBe('- Send the deck');
+});
+
+it('adds one Review actions task per meeting and leaves a closed one closed', () => {
+  const db = openDb(':memory:');
+  reviewTask(db, { id: 'm1', profile: 'work', title: 'Planning' }, 1);
+  db.prepare("UPDATE items SET status = 'done'").run();
+  reviewTask(db, { id: 'm1', profile: 'work', title: 'Planning' }, 2);
+  expect(db.prepare('SELECT title, status, group_name FROM items').all()).toEqual([
+    { title: 'Review actions: Planning', status: 'done', group_name: 'Meetings' },
+  ]);
 });

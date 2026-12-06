@@ -11,7 +11,7 @@ import { DB_DIR, getMeta, setMeta } from '../core/db.js';
 import { DRAFT_DESC, DRAFT_STEP, contextTool, slotsTool } from '../slack/draft.js';
 import { HUB_URL, pushHours, run } from '../slack/slack.js';
 import { voiceLines } from '../slack/voice.js';
-import { PROFILE, expireSuggested, saidId, webUrl } from '../slack/slackSave.js';
+import { PROFILE, Solution, expireSuggested, saidId, solutionsJson, webUrl } from '../slack/slackSave.js';
 import { seenItems } from '../core/seen.js';
 import { runScan, startScan } from '../core/scan.js';
 import { applyChanges, type Change } from '../core/sync.js';
@@ -43,6 +43,10 @@ const Ask = z.object({
     .boolean()
     .describe('True only if someone is blocked on me, there is a deadline today, or I was asked more than once'),
   draft: z.string().optional().describe(DRAFT_DESC),
+  solutions: z
+    .array(Solution)
+    .optional()
+    .describe('Up to 3 different replies I could send, best first; the first is the draft. Leave out with no draft.'),
 });
 const Said = z.object({
   thread_id: z.string().describe('The Gmail thread id'),
@@ -94,7 +98,7 @@ function known(s: MailSave, id: string, title: string, people: string) {
   return Boolean(s.has.get(PROFILE, id)) || s.changes.some((c) => c.id === id) || s.seen.known(id, title, people);
 }
 
-// Adds mail that needs me as suggested items, skipping threads answered in the same scan.
+// Adds mail that needs me as open tasks in the Mail group, skipping threads answered in the same scan.
 function addAsks(s: MailSave, asks: MailScan['asks'], answered: Set<string>) {
   const urgent: (MailScan['asks'][number] & { id: string; link: string })[] = [];
   let added = 0;
@@ -117,8 +121,10 @@ function addAsks(s: MailSave, asks: MailScan['asks'], answered: Set<string>) {
         source_url: link,
         people,
         at: null,
-        status: 'suggested',
-        draft: a.draft?.trim() || null,
+        status: 'open',
+        draft: a.draft?.trim() || a.solutions?.[0]?.draft.trim() || null,
+        solutions: solutionsJson(a.draft, a.solutions),
+        group_name: 'Mail',
       },
     });
     added++;

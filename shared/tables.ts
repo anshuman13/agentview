@@ -26,6 +26,8 @@ export const TABLES: Record<string, string[]> = {
     'est_tokens',
     'spec',
     'chats',
+    'solutions',
+    'group_name',
   ],
   facts: [
     'text',

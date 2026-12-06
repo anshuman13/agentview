@@ -170,7 +170,7 @@ describe('afterScan', () => {
       db.prepare('SELECT status, text FROM items WHERE id = ?').get(askId(url(u))) as { status: string; text: string };
     expect(item('u1').status).toBe('done');
     expect(item('u1').text).toContain(`Autopilot replied ${url('u1')}/reply: `);
-    expect(item('u2').status).toBe('suggested');
+    expect(item('u2').status).toBe('open');
     expect(db.prepare('SELECT status, url FROM replies WHERE id = ?').get(askId(url('u1')))).toEqual({
       status: 'sent',
       url: `${url('u1')}/reply`,
@@ -190,7 +190,7 @@ describe('afterScan', () => {
       status: 'skipped',
       why: 'someone else answered',
     });
-    expect(db.prepare('SELECT status FROM items WHERE id = ?').get(askId(url('u2')))).toEqual({ status: 'suggested' });
+    expect(db.prepare('SELECT status FROM items WHERE id = ?').get(askId(url('u2')))).toEqual({ status: 'open' });
     expect(toPush('assist', {}, asks).map((a) => a.title)).toEqual(['Answer u2']);
   });
 
@@ -204,7 +204,7 @@ describe('afterScan', () => {
       status: 'held',
       why: 'thread changed since draft',
     });
-    expect(db.prepare('SELECT status FROM items WHERE id = ?').get(askId(url('u1')))).toEqual({ status: 'suggested' });
+    expect(db.prepare('SELECT status FROM items WHERE id = ?').get(askId(url('u1')))).toEqual({ status: 'open' });
   });
 
   test('a tier answer with no live claim becomes a hold, and a second ask in an answered thread only pushes me', async () => {
@@ -259,7 +259,7 @@ describe('afterScan', () => {
     expect(posts).toEqual([]);
     expect(db.prepare('SELECT status FROM replies').get()).toEqual({ status: 'dry' });
     expect(db.prepare('SELECT status, text FROM items').get()).toEqual({
-      status: 'suggested',
+      status: 'open',
       text: "How?\n\nAutopilot would reply: (auto-reply from the owner's assistant: away until 5 January, Kim covers meanwhile) Use the guide.",
     });
   });
@@ -361,7 +361,7 @@ test('an answer Codex sent itself closes as Closed by Codex; a kept-open ask kee
     reason: 'Autopilot replied',
     url: `${url('u1')}/reply`,
   });
-  expect(item('u2').status).toBe('suggested');
+  expect(item('u2').status).toBe('open');
   expect(item('u2').tags).toBe('keep-open');
   expect(item('u2').text).toContain('Autopilot replied');
   const db2 = withAsks([ask('u3'), ask('u4')], now);
@@ -533,7 +533,7 @@ test('a Send that failed in assist mode is posted again on the next scan', async
       throw new Error('no connector');
     }),
   ).rejects.toThrow('no connector');
-  expect(db.prepare('SELECT status FROM items WHERE id = ?').get(asks[0].id)).toEqual({ status: 'suggested' });
+  expect(db.prepare('SELECT status FROM items WHERE id = ?').get(asks[0].id)).toEqual({ status: 'open' });
   const before = posts.length;
   const out = await afterScan(db, assist, ['ai-help'], [], now + 2, post);
   expect(out.answered).toEqual(['Answer r1']);

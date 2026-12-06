@@ -58,7 +58,7 @@ export function markChecked(db: Database, ids: string[], now: number) {
 export function pickTasks(db: Database, profile: Profile, now: number, max = MAX_CHECKS): CheckTask[] {
   const rows = db
     .prepare(
-      "SELECT id, profile, title, text, source, source_url, status, tags, field_times, rolls FROM items WHERE profile = ? AND deleted = 0 AND (status IN ('open', 'suggested') OR (status = 'unassigned' AND updated_at > ?)) AND COALESCE(source, '') NOT IN ('calendar', 'points')",
+      "SELECT id, profile, title, text, source, source_url, status, tags, field_times, rolls FROM items WHERE profile = ? AND deleted = 0 AND (status IN ('open', 'suggested') OR (status = 'unassigned' AND updated_at > ?)) AND COALESCE(source, '') NOT IN ('calendar', 'points', 'job', 'meeting')",
     )
     .all(profile, now - 30 * DAY) as CheckTask[];
   const times = (r: CheckTask) => JSON.parse(r.field_times ?? '{}') as Record<string, number>;

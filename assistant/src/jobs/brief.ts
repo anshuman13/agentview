@@ -231,11 +231,11 @@ export function buildBrief(db: Database, profile: Profile, now = Date.now()): Br
   if (maybe.length)
     lines.push('', `Maybe done · ${maybe.length}`, ...top(maybe, (m) => (m.meta ? ` (${m.meta})` : '')));
   const orUntitled = (r: Row) => shownTitle(r);
-  // Duet's lock-screen line counts what waits on my reply, as the Reply queue does: suggested Slack and Gmail asks not rolled 3 times.
+  // Duet's lock-screen line counts what waits on my reply: open or suggested Slack and Gmail asks not rolled 3 times.
   const needs = (
     db
       .prepare(
-        "SELECT COUNT(*) AS n FROM items WHERE deleted = 0 AND profile = ? AND source IN ('slack', 'gmail') AND status = 'suggested' AND id NOT LIKE 'said:%' AND COALESCE(rolls, 0) < 3",
+        "SELECT COUNT(*) AS n FROM items WHERE deleted = 0 AND profile = ? AND source IN ('slack', 'gmail') AND status IN ('open', 'suggested') AND id NOT LIKE 'said:%' AND COALESCE(rolls, 0) < 3",
       )
       .get(profile) as { n: number }
   ).n;

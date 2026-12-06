@@ -34,6 +34,8 @@ import {
   askId,
   needsMe,
   saveScan,
+  briefTaskChanges,
+  urlGroup,
   webUrl,
   type ScanResult,
 } from './slackSave.js';
@@ -291,6 +293,7 @@ export async function summarizeSlack(db: Database, now = Date.now(), c = slackCo
               people,
               at: null,
               status: 'open',
+              group_name: urlGroup(db, a.url),
             },
           },
         ]);
@@ -336,6 +339,7 @@ export async function summarizeSlack(db: Database, now = Date.now(), c = slackCo
       updated_at: now,
       fields: { kind: 'slack', text, from_at: from, to_at: now, dismissed },
     },
+    ...briefTaskChanges(db, text, now),
   ]);
   return { text, added };
 }

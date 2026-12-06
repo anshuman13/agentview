@@ -3,7 +3,17 @@ import { markLimited } from '../../../server/src/agent/claude/accounts.js';
 import { pausedScans, type Paused } from '../core/claude.js';
 import { openDb } from '../core/db.js';
 import { applyChanges } from '../core/sync.js';
-import { canRead, dropOrphanRuns, dueJobs, jobAllows, nextRun, orphansDue, runDue, runJob } from './jobs.js';
+import {
+  canRead,
+  dropOrphanRuns,
+  dueJobs,
+  fixTaskChange,
+  jobAllows,
+  nextRun,
+  orphansDue,
+  runDue,
+  runJob,
+} from './jobs.js';
 import { HOUR } from '../../../shared/time.js';
 import { queueCommands, replyToCommand } from '../slack/commands.js';
 
@@ -632,4 +642,20 @@ describe('canRead', () => {
     ])
       expect(canRead(t)).toBe(false);
   });
+});
+
+test('a failed run opens a Fix task in Routines, a good run closes it and a dismissed one stays closed', () => {
+  const db = openDb(':memory:');
+  const job = { id: 'j1', profile: 'work' as const, name: 'Backup' };
+  const step = (status: string, now: number) => {
+    const c = fixTaskChange(db, job, status, 'boom', now);
+    if (c) applyChanges(db, [c]);
+    return db.prepare('SELECT title, status, group_name FROM items').get();
+  };
+  expect(step('ok', 1)).toBeNull();
+  expect(step('error', 2)).toEqual({ title: 'Fix: Backup', status: 'open', group_name: 'Routines' });
+  expect(step('ok', 3)).toMatchObject({ status: 'done' });
+  expect(step('error', 4)).toMatchObject({ status: 'open' });
+  db.prepare("UPDATE items SET status = 'dismissed'").run();
+  expect(step('error', 5)).toMatchObject({ status: 'dismissed' });
 });

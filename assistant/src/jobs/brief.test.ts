@@ -85,18 +85,18 @@ it('names a text-only task by the first line of its text', () => {
   expect(b.text).not.toContain('Untitled');
 });
 
-it('counts only replies waiting on me as need you', () => {
+it('counts open and suggested asks waiting on me as need you', () => {
   const db = openDb(':memory:');
   const item = db.prepare(
     "INSERT INTO items (id, profile, version, updated_at, title, source, status, at, rolls) VALUES (?, 'work', 1, 0, ?, ?, ?, ?, ?)",
   );
   item.run('late', 'Overdue task', 'capture', 'open', at(MON, 7), 0);
-  item.run('took', 'Taken Slack ask', 'slack', 'open', null, 0);
+  item.run('took', 'Open Slack ask', 'slack', 'open', null, 0);
   item.run('said:p', 'My promise', 'gmail', 'suggested', null, 0);
   item.run('old', 'Rolled ask', 'gmail', 'suggested', null, 3);
-  expect(buildBrief(db, 'work', at(MON, 8)).title).toBe('Morning. 0 meetings and 1 task today');
-  item.run('ask', 'Reply to Per', 'slack', 'suggested', null, 0);
   expect(buildBrief(db, 'work', at(MON, 8)).title).toBe('Morning. 0 meetings and 1 task today, 1 needs you');
+  item.run('ask', 'Reply to Per', 'slack', 'suggested', null, 0);
+  expect(buildBrief(db, 'work', at(MON, 8)).title).toBe('Morning. 0 meetings and 1 task today, 2 need you');
 });
 
 it('counts tasks this week that will not fit before they are due, leaving out blocked ones', () => {

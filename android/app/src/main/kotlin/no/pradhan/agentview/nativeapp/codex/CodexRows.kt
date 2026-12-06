@@ -43,6 +43,8 @@ val ITEM_FIELDS = listOf(
     "est_tokens",
     "spec",
     "chats",
+    "solutions",
+    "group_name",
 )
 val SYNCED_FIELDS = mapOf(
     "items" to ITEM_FIELDS,

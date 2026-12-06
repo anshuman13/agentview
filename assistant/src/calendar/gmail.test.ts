@@ -30,12 +30,13 @@ describe('saveMail', () => {
       saveMail(db, { asks: [ask('t1', true), ask('t2'), ask('t2'), ask('bad id')], answered: [] }, at(27, 10)).added,
     ).toBe(2);
     expect(item(db, 't1')).toEqual({
-      status: 'suggested',
+      status: 'open',
       source: 'gmail',
       source_url: 'https://mail.google.com/mail/u/0/#all/t1',
       people: 'Kim',
     });
     expect(item(db, 'bad id')).toBeNull();
+    expect(db.prepare('SELECT group_name FROM items WHERE id = ?').get(mailId('t1'))).toEqual({ group_name: 'Mail' });
     expect(saveMail(db, { asks: [ask('t1', true)], answered: [] }, at(27, 11))).toEqual({
       added: 0,
       urgent: [],
@@ -98,7 +99,7 @@ describe('saveMail', () => {
       text: "I'll send it\n\nClosed by the done check: Done by mail https://mail.google.com/mail/u/0/#all/p1",
       tags: 'auto-done',
     });
-    expect(row(mailId('t2'))).toEqual({ status: 'suggested', text: 'Can you review this?', tags: 'keep-open' });
+    expect(row(mailId('t2'))).toEqual({ status: 'open', text: 'Can you review this?', tags: 'keep-open' });
   });
 
   test('closes fulfilled promises and never changes done or dismissed rows', () => {
@@ -167,7 +168,7 @@ test('saves my promises with their due time', () => {
     at: at(30, 9),
     status: 'suggested',
   });
-  expect(item(db, 't1')?.status).toBe('suggested');
+  expect(item(db, 't1')?.status).toBe('open');
 });
 
 test('lists a sent question after three workdays and drops it on a reply or after 14 days', () => {

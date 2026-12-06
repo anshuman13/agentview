@@ -48,6 +48,11 @@ export const Chat = z.object({
       'DMs only: true when the other person sent the last message, it asks something of me and I have not replied; thanks, a greeting or an FYI is not waiting',
     ),
 });
+export const Solution = z.object({
+  label: z.string().describe('Two to four words naming the reply, like "Send the link"'),
+  draft: z.string().describe('The reply text'),
+});
+export type Solution = z.infer<typeof Solution>;
 export const Ask = z.object({
   url: z.string().describe('Permalink of the message'),
   from: z.string().describe('Who asked'),
@@ -61,6 +66,10 @@ export const Ask = z.object({
       'True only if someone is blocked on me, there is a deadline today, an incident, or I was pinged more than once',
     ),
   draft: z.string().optional().describe(DRAFT_DESC),
+  solutions: z
+    .array(Solution)
+    .optional()
+    .describe('Up to 3 different replies I could send, best first; the first is the draft. Leave out with no draft.'),
   tier: z
     .enum(['answer', 'hold', 'escalate'])
     .optional()
@@ -148,7 +157,7 @@ export type ScanResult = {
 // Permalinks come from the model, so only web links are stored or pushed; no comma or semicolon, which split ntfy actions.
 export const webUrl = (u: string | null | undefined) => (u && /^https?:\/\/[^\s,;]+$/i.test(u) ? u : null);
 
-// The thread a permalink belongs to: channel and thread_ts when it is a reply, else the message itself.
+// The thread a permalink belongs to: channel and thread_ts when it is a reply, a DM as a whole, else the message itself.
 export function threadKey(url: string) {
   try {
     const u = new URL(url);
@@ -157,13 +166,29 @@ export function threadKey(url: string) {
     const channel = parts[parts.indexOf('archives') + 1] ?? '';
     const last = parts[parts.length - 1] ?? '';
     const m = /^p(\d{10})(\d{6})$/.exec(last);
+    if (!ts && channel.startsWith('D')) return channel;
     return `${channel}/${ts ?? (m ? `${m[1]}.${m[2]}` : last)}`;
   } catch {
     return url;
   }
 }
 
-export const askId = (url: string) => `slack:${hashId(url)}`;
+// One task per thread, so a waiting DM, a brief bullet and a scan of the same thread update one row.
+export const askId = (url: string) => `slack:${hashId(threadKey(url))}`;
+// Asks saved before ids came from the thread were keyed on the message permalink.
+const legacyAskId = (url: string) => `slack:${hashId(url)}`;
+
+// Up to 3 suggestions as JSON; a lone draft becomes the one suggestion.
+export function solutionsJson(draft?: string | null, list?: Solution[] | null) {
+  const out = (list ?? [])
+    .map((s) => ({ label: s.label.trim(), draft: s.draft.trim() }))
+    .filter((s) => s.label && s.draft)
+    .slice(0, 3);
+  if (!out.length && draft?.trim()) out.push({ label: 'Reply', draft: draft.trim() });
+  return out.length ? JSON.stringify(out) : null;
+}
+// The task group of a Slack chat: the channel's name, or Direct messages for a DM.
+export const slackGroup = (chat: string) => (/^dm$/i.test(chat.trim()) ? 'Direct messages' : chat.trim());
 // My own promises keep the id of their source with this prefix, so the apps label them "You said".
 export const saidId = (id: string) => `said:${id}`;
 
@@ -225,7 +250,7 @@ function chatChanges(r: ScanResult, now: number): Change[] {
     }));
 }
 
-// Asks not saved, answered or replied to yet become suggestions with their reply draft; the urgent ones are listed apart.
+// Asks not saved, answered or replied to yet become open tasks with their reply suggestions; the urgent ones are listed apart.
 function askChanges(
   db: Database,
   r: ScanResult,
@@ -268,8 +293,10 @@ function askChanges(
         source_url: webUrl(a.url),
         people,
         at: null,
-        status: 'suggested',
-        draft: a.draft?.trim() || null,
+        status: 'open',
+        draft: a.draft?.trim() || a.solutions?.[0]?.draft.trim() || null,
+        solutions: solutionsJson(a.draft, a.solutions),
+        group_name: slackGroup(a.chat),
         tags: askTags(db, a),
       },
     });
@@ -277,6 +304,93 @@ function askChanges(
     if (a.urgent) urgent.push({ ...a, id });
   }
   return { urgent, newAsks };
+}
+
+// A DM still waiting on me becomes an open task for the whole DM, unless an ask from it already is one.
+function waitingChanges(r: ScanResult, has: Has, changes: Change[], now: number) {
+  for (const c of r.chats) {
+    const url = c.kind === 'dm' && c.waiting ? webUrl(c.url) : null;
+    const id = url && askId(url);
+    if (!url || !id || has.get(PROFILE, id) || changes.some((x) => x.id === id)) continue;
+    const name = c.name.trim();
+    changes.push({
+      table: 'items',
+      id,
+      profile: PROFILE,
+      updated_at: now,
+      fields: {
+        title: `Reply to ${name}`,
+        text: c.summary.trim(),
+        source: 'slack',
+        source_url: url,
+        people: `${name} · DM`,
+        at: null,
+        status: 'open',
+        group_name: slackGroup('DM'),
+      },
+    });
+  }
+}
+
+// The task group of a Slack link: Direct messages for a DM, else the name of the chat it is in.
+export function urlGroup(db: Database, url: string) {
+  const channel = threadKey(url).split('/')[0] ?? '';
+  if (channel.startsWith('D')) return slackGroup('DM');
+  const chat = db
+    .prepare("SELECT name FROM chats WHERE profile = ? AND deleted = 0 AND url LIKE ? ESCAPE '\\' LIMIT 1")
+    .get(PROFILE, `%/archives/${channel.replace(/[\\%_]/g, '\\$&')}/%`) as { name: string } | null;
+  return chat?.name.trim() || 'Slack';
+}
+
+const LINKED = /^\[([^\]]+)\]\(([^()\s]+)\)\s*:?\s*(.*)$/;
+// A bullet that starts with a web link: the link text, the link and the first sentence after it.
+function linkedBullet(body: string) {
+  const m = LINKED.exec(body);
+  const url = m ? webUrl(m[2]) : null;
+  if (!m || !url) return null;
+  return { title: (m[1] ?? '').trim(), url, why: (m[3] ?? '').trim().split(/(?<=[.!?])\s/)[0] ?? '' };
+}
+
+// Linked top-level bullets under the brief's Needs you heading.
+export function needsYouBullets(text: string) {
+  const out: NonNullable<ReturnType<typeof linkedBullet>>[] = [];
+  let inside = false;
+  for (const line of text.split('\n')) {
+    const bullet = /^[-*]\s+(.*)$/.exec(line);
+    if (!bullet) {
+      if (line.trim() && !/^\s/.test(line)) inside = /needs you/i.test(line);
+      continue;
+    }
+    const b = inside ? linkedBullet(bullet[1] ?? '') : null;
+    if (b) out.push(b);
+  }
+  return out;
+}
+
+// Needs you bullets of a brief become open tasks of their thread, unless the thread already has one.
+export function briefTaskChanges(db: Database, text: string, now: number): Change[] {
+  const has = db.prepare('SELECT 1 FROM items WHERE profile = ? AND id = ?');
+  const changes: Change[] = [];
+  for (const b of needsYouBullets(text)) {
+    const id = askId(b.url);
+    if (!b.title || has.get(PROFILE, id) || changes.some((c) => c.id === id)) continue;
+    changes.push({
+      table: 'items',
+      id,
+      profile: PROFILE,
+      updated_at: now,
+      fields: {
+        title: b.title,
+        text: b.why,
+        source: 'slack',
+        source_url: b.url,
+        at: null,
+        status: 'open',
+        group_name: urlGroup(db, b.url),
+      },
+    });
+  }
+  return changes;
 }
 
 function saidChanges(r: ScanResult, seen: ReturnType<typeof seenItems>, has: Has, changes: Change[], now: number) {
@@ -312,15 +426,10 @@ function closeAnswered(db: Database, r: ScanResult, changes: Change[], now: numb
   const row = closableRow(db);
   const close = (c: Change | null) => c && !changes.some((x) => x.id === c.id) && changes.push(c);
   for (const url of r.answered)
-    close(
-      autoClose(
-        row(PROFILE, askId(url)),
-        ['suggested', 'unassigned', 'open'],
-        'Answered in Slack',
-        webUrl(url) ?? url,
-        now,
-      ),
-    );
+    for (const id of new Set([askId(url), legacyAskId(url)]))
+      close(
+        autoClose(row(PROFILE, id), ['suggested', 'unassigned', 'open'], 'Answered in Slack', webUrl(url) ?? url, now),
+      );
   const repliedDms = new Map(
     r.chats
       .filter((c) => c.kind === 'dm' && c.waiting === false)
@@ -435,6 +544,7 @@ export function saveScan(db: Database, r: ScanResult, now = Date.now()) {
   const messages = chats.reduce((n, c) => n + (r.chats.find((x) => x.id === c.id)?.new_messages ?? 0), 0);
   const seen = seenItems(db, PROFILE, now);
   const { urgent, newAsks } = askChanges(db, r, seen, has, changes, now);
+  waitingChanges(r, has, changes, now);
   const said = saidChanges(r, seen, has, changes, now);
   closeAnswered(db, r, changes, now);
   closeFulfilled(db, r, changes, now);

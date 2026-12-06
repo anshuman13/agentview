@@ -329,6 +329,8 @@ async function runOne(
   ];
   const reschedule = nextRunChange(db, job, planned, done);
   if (reschedule) changes.push(reschedule);
+  const fix = skipped ? null : fixTaskChange(db, job, status, output, done);
+  if (fix) changes.push(fix);
   applyChanges(db, changes);
   prune(db, job, done);
   await reply(db, job.id, status === 'ok', output);
@@ -341,6 +343,38 @@ async function runOne(
     ).catch(() => {
       // A push that fails is not retried; the run's status and output are already saved.
     });
+}
+
+export const fixTaskId = (jobId: string) => `job-fix:${jobId}`;
+
+// A failed run opens the job's "Fix:" task in Routines (a dismissed one stays closed); the next good run closes it.
+export function fixTaskChange(
+  db: Database,
+  job: Pick<Job, 'id' | 'profile' | 'name'>,
+  status: string,
+  output: string,
+  now: number,
+): Change | null {
+  const id = fixTaskId(job.id);
+  const old = db
+    .prepare('SELECT status FROM items WHERE profile = ? AND id = ? AND deleted = 0')
+    .get(job.profile, id) as {
+    status: string;
+  } | null;
+  const base = { table: 'items', id, profile: job.profile, updated_at: now };
+  if (status === 'ok') return old?.status === 'open' ? { ...base, fields: { status: 'done' } } : null;
+  if (old?.status === 'dismissed') return null;
+  return {
+    ...base,
+    fields: {
+      title: `Fix: ${job.name ?? 'Job'}`,
+      text: output.slice(0, 500),
+      source: 'job',
+      status: 'open',
+      at: null,
+      group_name: 'Routines',
+    },
+  };
 }
 
 type Outcome = {

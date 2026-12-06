@@ -113,6 +113,8 @@ describe('mergeIncoming', () => {
       est_tokens: 1800,
       spec: 1800,
       chats: 1800,
+      solutions: 1800,
+      group_name: 1800,
     });
     expect(merged.dirty).toBe(1);
   });
