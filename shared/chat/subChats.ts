@@ -2,6 +2,7 @@
 // shared/fixtures/sub-chats.json holds the cases; android sessions/SubChats.kt runs the same ones.
 
 import type { SubVia } from '../protocol';
+import { plural } from '../util';
 
 export type { SubVia };
 export type SubLink = { parent: string; via: SubVia; at: number };
@@ -40,8 +41,6 @@ export function rootOf(links: SubLinks, id: string): string {
   }
   return cur;
 }
-
-const plural = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`;
 
 export function subChatLabel(count: number, allBuild: boolean, builds = 0): string {
   const parts = [

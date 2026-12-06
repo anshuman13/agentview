@@ -1,3 +1,4 @@
+import { plural } from '../util';
 // The morning brief card: today's brief per profile and its rows as Duet's "Topic: status" lines.
 export type MorningRow = { section: string; title: string; meta: string; item?: string; meeting?: string };
 
@@ -63,7 +64,6 @@ export function parseMorningRows(json: string | null | undefined): MorningRow[] 
 
 type LiveItem = { id: string; status: string | null; deleted?: number | null };
 type LiveMeeting = { id: string; starts_at: number | null; ends_at: number | null; deleted?: number | null };
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 // The brief as it stands now: its ended meetings and its done, dismissed or deleted tasks drop out, and the headline counts what is left.
 // Closed by Codex lists done tasks on purpose, so it stays.

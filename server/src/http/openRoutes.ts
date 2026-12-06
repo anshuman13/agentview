@@ -1,3 +1,4 @@
+import { errText } from '../../../shared/util.js';
 import { z } from 'zod';
 import { readFile } from 'node:fs/promises';
 import { mcpIconRoute } from '../integrations/mcpIcons.js';
@@ -221,7 +222,7 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
       try {
         return pageBefore(events, url.searchParams.get('before') ?? '', Number.isNaN(limit) ? undefined : limit);
       } catch (err) {
-        return failed(404, err instanceof Error ? err.message : String(err));
+        return failed(404, errText(err));
       }
     }),
     'ANY /api/sessions/search': entry(async ({ url }) => {

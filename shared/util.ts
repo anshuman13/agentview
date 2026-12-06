@@ -18,6 +18,10 @@ export const ymd = (t: number, sep = '-') => {
 };
 export const errText = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
+export const plural = (n: number, word: string, many = `${word}s`) => `${n} ${n === 1 ? word : many}`;
+
+export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
 export function nextClock(hours: number, minutes: number, now: number) {
   const d = new Date(now);
   d.setHours(hours, minutes, 0, 0);

@@ -1,3 +1,4 @@
+import { errText } from '../../../shared/util.js';
 import { z } from 'zod';
 import { closeTerminal, createTerminal, listTerminals } from '../workspace/terminal.js';
 import { openInChrome } from '../chrome/chrome.js';
@@ -30,7 +31,7 @@ import { currentChat, entry, type ChatCtx, type Ctx, type Entry, type Prefix, ty
 
 const MAX_FILE_BODY = 5_000_000;
 
-const refused = (err: unknown) => failed(400, err instanceof Error ? err.message : String(err));
+const refused = (err: unknown) => failed(400, errText(err));
 
 // The stream and commands work with no chat open: a new chat is opened through them.
 // Every ClientMessage type, so tsc fails when one is added to the protocol and not here. The handler checks the fields.
@@ -126,7 +127,7 @@ export function chatSessionRoutes(d: RouteDeps): Record<string, Entry<ChatCtx>> 
           ...(!Number.isNaN(limit) && { limit }),
         });
       } catch (err) {
-        return failed(404, err instanceof Error ? err.message : String(err));
+        return failed(404, errText(err));
       }
     }),
     'ANY /api/state': entry(({ url, chat }) => {

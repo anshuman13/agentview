@@ -2,6 +2,7 @@ import os from 'node:os';
 import { query, type SDKUserMessage } from '@anthropic-ai/claude-agent-sdk';
 import { stopOnOverage } from '../accounts.js';
 import { IB_NOT_CONNECTED } from '../../../../../shared/finance/finance.js';
+import { sleep } from '../../../../../shared/util.js';
 
 export const IB_SERVER = 'claude.ai Interactive Brokers (IBKR)';
 
@@ -10,7 +11,6 @@ export const TIMING: Timing = { total: 120_000, wait: 60_000, poll: 1_000 };
 export type IbTools = { model: string; allowed: string[]; disallowed: string[]; maxTurns?: number };
 export type IbCall = { name: string; input: unknown; result: string; error?: boolean };
 
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 type Block = {
   type: string;
   id?: string;

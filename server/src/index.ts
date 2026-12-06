@@ -369,7 +369,7 @@ function openEvents(req: Request, url: URL, chat: string, found = true) {
 
 function handleCommand(client: Client, msg: ClientMessage, target?: string) {
   touchDesktop(client);
-  const fail = (err: unknown) => client.send({ type: 'error', text: err instanceof Error ? err.message : String(err) });
+  const fail = (err: unknown) => client.send({ type: 'error', text: errText(err) });
   switch (msg.type) {
     case 'close':
       if (live.chats.has(msg.id)) closeByUser(msg.id).catch(fail);

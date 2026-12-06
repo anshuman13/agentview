@@ -1,3 +1,4 @@
+import { errText } from '../../../shared/util.js';
 import { log } from '../log.js';
 import { z } from 'zod';
 import { gz } from './web.js';
@@ -84,7 +85,7 @@ export function createRoutes(d: RouteDeps) {
     } catch (err) {
       const status = err instanceof BadRequest || err instanceof NotFound ? err.status : 500;
       if (status === 500) log('http', `${method} ${url.pathname} failed`, err);
-      return json({ error: err instanceof Error ? err.message : String(err) }, status);
+      return json({ error: errText(err) }, status);
     }
   }
 

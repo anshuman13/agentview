@@ -1,7 +1,7 @@
 import type { Database } from 'bun:sqlite';
 import { pushNtfy } from '../../../shared/node/ntfy.js';
 import { atRisk, minutesText, workGaps, type Span } from '../../../shared/build/plan.js';
-import { blockId, clock, isBlock, shownTitle, ymd } from '../../../shared/util.js';
+import { blockId, clock, isBlock, plural, shownTitle, ymd } from '../../../shared/util.js';
 import { isLate, waitingOn } from '../../../shared/chat/waiting.js';
 import { deleteMeta, getMeta, pruneMeta, setMeta, type Profile } from '../core/db.js';
 import { loop } from '../core/once.js';
@@ -27,7 +27,6 @@ export type Brief = { title: string; text: string; rows: BriefRow[]; empty: bool
 
 export const briefId = (now: number) => `morning:${ymd(now)}`;
 const dated = (t: { at: number | null }) => t.at != null && (t.at as unknown) !== '';
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const age = (ms: number) => (ms < DAY ? 'today' : plural(Math.floor(ms / DAY), 'day'));
 const section = (name: string, rows: Partial<BriefRow>[]) =>
   rows.slice(0, ROWS).map((r) => ({ title: '', meta: '', item: '', meeting: '', ...r, section: name }));
