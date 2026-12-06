@@ -23,14 +23,6 @@
     "app/HubWrites.kt": {
         "swallowed-cancel": 3
     },
-    "chat/BuildBar.kt": {
-        "server-call": 1,
-        "swallowed-cancel": 1
-    },
-    "chat/BuildCard.kt": {
-        "server-call": 1,
-        "swallowed-cancel": 1
-    },
     "chat/ChatScreen.kt": {
         "old-space-token": 2
     },
@@ -103,15 +95,8 @@
     "codex/jobs/JobsUi.kt": {
         "old-space-token": 2
     },
-    "codex/meetings/MeetingPage.kt": {
-        "server-call": 1,
-        "swallowed-cancel": 1
-    },
     "codex/meetings/MeetingParts.kt": {
         "old-space-token": 6
-    },
-    "codex/meetings/MeetingsUi.kt": {
-        "server-call": 1
     },
     "finance/Charts.kt": {
         "old-space-token": 24
@@ -138,7 +123,7 @@
         "old-space-token": 1
     },
     "net/Api.kt": {
-        "package-direction": 4
+        "package-direction": 3
     },
     "net/LiveSocket.kt": {
         "package-direction": 2
@@ -151,10 +136,6 @@
     },
     "ops/UsageUi.kt": {
         "old-space-token": 5
-    },
-    "sessions/BuildRows.kt": {
-        "server-call": 1,
-        "swallowed-cancel": 1
     },
     "sessions/Sessions.kt": {
         "old-space-token": 3

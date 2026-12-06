@@ -21,6 +21,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.Hub
 import no.pradhan.agentview.nativeapp.net.SpawnedBuild
+import no.pradhan.agentview.nativeapp.net.pollBuilds
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
@@ -48,11 +49,7 @@ internal fun BuildCard(hub: Hub, it: Item.Step) {
     LaunchedEffect(sessionId, tick, active) {
         if (sessionId == null) return@LaunchedEffect
         delay(500)
-        while (true) {
-            runCatching { hub.api.spawnedBuilds(sessionId) }.onSuccess { b -> builds = b }
-            if (!active) break
-            delay(30_000)
-        }
+        pollBuilds(hub.api, sessionId, again = active) { b -> builds = b }
     }
 
     val open = card.open

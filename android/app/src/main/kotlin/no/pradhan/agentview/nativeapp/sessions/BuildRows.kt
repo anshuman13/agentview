@@ -10,12 +10,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.Hub
 import no.pradhan.agentview.nativeapp.app.archiveBuild
 import no.pradhan.agentview.nativeapp.chat.buildRows
 import no.pradhan.agentview.nativeapp.net.SpawnedBuild
+import no.pradhan.agentview.nativeapp.net.pollBuilds
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Badge
 import no.pradhan.agentview.nativeapp.ui.BadgeTone
@@ -33,10 +33,7 @@ fun BuildRows(hub: Hub, sessionId: String?, members: List<String>?, state: ChatS
     val scope = rememberCoroutineScope()
     var removed by remember(sessionId) { mutableStateOf(0) }
     LaunchedEffect(sessionId, state, removed, members?.size) {
-        while (true) {
-            runCatching { hub.api.spawnedBuilds(sessionId) }.onSuccess { builds = it }
-            delay(30_000)
-        }
+        pollBuilds(hub.api, sessionId, again = true) { builds = it }
     }
     for (b in buildRows(builds)) {
         ListRow(

@@ -165,7 +165,7 @@ private fun rememberTranscript(hub: Hub, m: Row, done: Boolean): Pair<Result<Str
     var transcript by remember(m.key) { mutableStateOf<Result<String?>?>(null) }
     var tries by remember(m.key) { mutableStateOf(0) }
     LaunchedEffect(m.key, done, m.str("summary"), tries) {
-        if (done) transcript = runCatching { hub.api.transcript(m.profile, m.id) }
+        if (done) transcript = hub.meetings.transcript(m.profile, m.id)
     }
     return transcript to {
         transcript = null

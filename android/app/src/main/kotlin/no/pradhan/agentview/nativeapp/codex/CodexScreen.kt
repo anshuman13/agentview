@@ -52,6 +52,7 @@ import no.pradhan.agentview.nativeapp.app.setCodexFilter
 import no.pradhan.agentview.nativeapp.app.setSearchRecent
 import no.pradhan.agentview.nativeapp.app.track
 import no.pradhan.agentview.nativeapp.chat.NewChatSheet
+import no.pradhan.agentview.nativeapp.codex.meetings.meetings
 import no.pradhan.agentview.nativeapp.codex.wiki.ReviewOps
 import no.pradhan.agentview.nativeapp.codex.wiki.proposals
 import no.pradhan.agentview.nativeapp.net.KeyValue
@@ -476,7 +477,7 @@ private fun CodexBody(
             if (it.isBlank()) searchScope = "all"
         }, searchScope, {
             searchScope = it
-        }, nav::openRow, meeting, nav::push, hub.api::searchTranscripts, searchRecent, setRecent)
+        }, nav::openRow, meeting, nav::push, hub.meetings::searchTranscripts, searchRecent, setRecent)
         extra != null -> pages.SaveableStateProvider(
             extra
         ) {
@@ -524,7 +525,7 @@ private fun CodexBody(
             if (it.isBlank()) searchScope = "all"
         }, searchScope, {
             searchScope = it
-        }, nav::openRow, meeting, nav::push, hub.api::searchTranscripts, searchRecent, setRecent)
+        }, nav::openRow, meeting, nav::push, hub.meetings::searchTranscripts, searchRecent, setRecent)
         else -> TagPage(st, page.removePrefix("tag:"), now, actions, nav::openRow)
     }
 }

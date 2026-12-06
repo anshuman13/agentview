@@ -2,13 +2,13 @@ package no.pradhan.agentview.nativeapp.net
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
@@ -19,7 +19,6 @@ import kotlinx.serialization.json.put
 import no.pradhan.agentview.nativeapp.app.NoticeRemote
 import no.pradhan.agentview.nativeapp.chat.ROW_WINDOW
 import no.pradhan.agentview.nativeapp.codex.AssistantRemote
-import no.pradhan.agentview.nativeapp.codex.TranscriptHit
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -204,29 +203,6 @@ class Api(private val origin: () -> String, private val http: OkHttpClient = sha
         call(url("/api/assistant/slack/skip?id=${enc(id)}").post("".toRequestBody()))
     }
 
-    // The transcript text of a meeting stays on the hub; a meeting without stored text answers 404.
-    suspend fun transcript(profile: String, id: String): String? = try {
-        protocolJson.parseToJsonElement(
-            call(url("/api/assistant/transcript?profile=${enc(profile)}&id=${enc(id)}")).decodeToString()
-        ).jsonObject["text"]?.jsonPrimitive?.contentOrNull
-    } catch (e: ApiError) {
-        if (e.code == 404) null else throw e
-    }
-
-    // Meetings of the profile, or of both when null, whose stored transcript holds the query, with a snippet of the match.
-    suspend fun searchTranscripts(query: String, profile: String?): List<TranscriptHit> {
-        val hits = protocolJson.parseToJsonElement(call(url("/api/assistant/transcripts/search?q=${enc(query)}${profile?.let { "&profile=${enc(it)}" } ?: ""}")).decodeToString()).jsonObject["hits"] as? JsonArray ?: return emptyList()
-        return hits.mapNotNull { h ->
-            val o = h as? JsonObject ?: return@mapNotNull null
-            fun s(k: String) = (o[k] as? JsonPrimitive)?.contentOrNull
-            TranscriptHit(
-                s("profile") ?: return@mapNotNull null,
-                s("id") ?: return@mapNotNull null,
-                s("snippet").orEmpty()
-            )
-        }
-    }
-
     suspend fun readTranscript(profile: String, id: String, instructions: String? = null): Int {
         val body = buildJsonObject {
             put("profile", profile)
@@ -321,5 +297,16 @@ class Api(private val origin: () -> String, private val http: OkHttpClient = sha
 
     override suspend fun send(chat: String, body: String) {
         post("/api/cmd?cid=${enc(java.util.UUID.randomUUID().toString())}&client=phone", body, chat)
+    }
+}
+
+private const val BUILD_POLL_MS = 30_000L
+
+/** Reads the builds [session] started into [show], then every 30 s while [again]; a failed read keeps the last. */
+suspend fun pollBuilds(api: Api, session: String, again: Boolean, show: (List<SpawnedBuild>) -> Unit) {
+    while (true) {
+        attempt { api.spawnedBuilds(session) }.onSuccess(show)
+        if (!again) break
+        delay(BUILD_POLL_MS)
     }
 }

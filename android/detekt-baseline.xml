@@ -636,7 +636,6 @@
     <ID>MagicNumber:Api.kt$Api$120</ID>
     <ID>MagicNumber:Api.kt$Api$20</ID>
     <ID>MagicNumber:Api.kt$Api$300</ID>
-    <ID>MagicNumber:Api.kt$Api$404</ID>
     <ID>MagicNumber:Attach.kt$180f</ID>
     <ID>MagicNumber:Attach.kt$270f</ID>
     <ID>MagicNumber:Attach.kt$8192</ID>
@@ -655,11 +654,8 @@
     <ID>MagicNumber:BrowserLogic.kt$200</ID>
     <ID>MagicNumber:BrowserLogic.kt$40</ID>
     <ID>MagicNumber:BrowserLogic.kt$8</ID>
-    <ID>MagicNumber:BuildBar.kt$30_000</ID>
-    <ID>MagicNumber:BuildCard.kt$30_000</ID>
     <ID>MagicNumber:BuildCard.kt$500</ID>
     <ID>MagicNumber:BuildCardLogic.kt$6</ID>
-    <ID>MagicNumber:BuildRows.kt$30_000</ID>
     <ID>MagicNumber:Buttons.kt$0.38f</ID>
     <ID>MagicNumber:Buttons.kt$20f</ID>
     <ID>MagicNumber:Buttons.kt$3</ID>
@@ -1429,9 +1425,7 @@
     <ID>MaxLineLength:AlarmLogic.kt$AlarmPlan.Set$// days is the Calendar weekday constant (SUNDAY = 1 to SATURDAY = 7), empty for an alarm with no day extras; weekday is its English name.</ID>
     <ID>MaxLineLength:Api.kt$// One client for the whole app, so its connections and threads are shared; callers that need other timeouts use newBuilder().</ID>
     <ID>MaxLineLength:Api.kt$Api$(protocolJson.parseToJsonElement(get("/api/state?limit=0", chat)).jsonObject["pending"] as? kotlinx.serialization.json.JsonArray)</ID>
-    <ID>MaxLineLength:Api.kt$Api$// Meetings of the profile, or of both when null, whose stored transcript holds the query, with a snippet of the match.</ID>
     <ID>MaxLineLength:Api.kt$Api$class</ID>
-    <ID>MaxLineLength:Api.kt$Api$val hits = protocolJson.parseToJsonElement(call(url("/api/assistant/transcripts/search?q=${enc(query)}${profile?.let { "&amp;profile=${enc(it)}" } ?: ""}")).decodeToString()).jsonObject["hits"] as? JsonArray ?: return emptyList()</ID>
     <ID>MaxLineLength:Api.kt$fun chatScoped(path: String, chat: String)</ID>
     <ID>MaxLineLength:Attach.kt$// Reads at most MAX_FILE_BYTES + 1 bytes, so a provider that reports no size cannot fill the memory; over the limit it throws FileTooBig.</ID>
     <ID>MaxLineLength:Attach.kt$// Tells the keyboard the field takes images, so Gboard stickers, GIFs and clipboard images arrive in onImage with their mime type.</ID>
@@ -1725,7 +1719,6 @@
     <ID>MaxLineLength:FinanceSheets.kt$// My finances edit sheet (web PersonalSheet): posts one change to the mini, then reloads the view. Refusals show inline.</ID>
     <ID>MaxLineLength:FinanceSheets.kt$val set = { line: FormLine -&gt; form = form.copy(lines = form.lines.mapIndexed { j, x -&gt; if (j == i) line else x }) }</ID>
     <ID>MaxLineLength:FinanceUi.kt$// Finance (web/src/finance/Finance.tsx): header, then the Markets / Portfolio / Watchlist view chips. Portfolio holds the IB portfolio in NOK: total, accounts, value, holdings, portfolio, transactions, dividends and fees.</ID>
-    <ID>MaxLineLength:FinanceUi.kt$hub.notice.value = runCatching { messageOf(hub.api.post(path, "{}")) }.getOrElse { it.message ?: "Sync failed" }</ID>
     <ID>MaxLineLength:FinanceUi.kt$private</ID>
     <ID>MaxLineLength:FinanceUi.kt$val filtered = f.account.isNotEmpty() || f.type.isNotEmpty() || f.text.isNotBlank() || f.from.isNotEmpty() || f.to.isNotEmpty()</ID>
     <ID>MaxLineLength:FindInChat.kt$// The find bar under the chat header: a field, the hit count and Previous and Next; each step scrolls the transcript to the hit. Load earlier takes their place while a query has no hit and earlier events exist. A request fills the query and picks the hit nearest its time.</ID>
@@ -2095,7 +2088,6 @@
     <ID>MaxLineLength:SearchSheet.kt$// Finance header search: a tapped match opens its detail page while the server backfills it; the last 10 opened sit under the box.</ID>
     <ID>MaxLineLength:SearchSheet.kt$SearchHit$// GET /api/finance/search?q=: IB contracts on the mini; POST /api/finance/watchlist or /api/finance/open takes one back.</ID>
     <ID>MaxLineLength:SearchSheet.kt$hub.notice.value = if (added) "Added ${h.symbol}, loading 2 years of prices" else "${h.symbol} is already on the watchlist"</ID>
-    <ID>MaxLineLength:SearchSheet.kt$protocolJson.parseToJsonElement(it).jsonObject["key"]?.jsonPrimitive?.contentOrNull ?: error("No key in the reply")</ID>
     <ID>MaxLineLength:SeriesLogic.kt$)</ID>
     <ID>MaxLineLength:SeriesLogic.kt$// Earlier meetings of the same recurring series: equal series title and at least half of the smaller guest list in common. Newest first.</ID>
     <ID>MaxLineLength:SeriesLogic.kt$// Sentences ending in "?" and bullets under a "Questions" heading, from summaries and notes. Identical text keeps the newest meeting.</ID>

@@ -7,11 +7,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.Hub
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.SpawnedBuild
+import no.pradhan.agentview.nativeapp.net.pollBuilds
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Badge
 import no.pradhan.agentview.nativeapp.ui.BadgeTone
@@ -30,11 +30,7 @@ fun BuildBar(hub: Hub, sessionId: String?, events: List<ChatEvent>) {
     val open = rows.isNotEmpty()
     val scope = rememberCoroutineScope()
     LaunchedEffect(sessionId, started, open) {
-        while (true) {
-            runCatching { hub.api.spawnedBuilds(sessionId) }.onSuccess { builds = it }
-            if (!open) break
-            delay(30_000)
-        }
+        pollBuilds(hub.api, sessionId, again = open) { builds = it }
     }
     if (!open) return
     for (b in rows) {

@@ -42,6 +42,7 @@ import no.pradhan.agentview.nativeapp.codex.profileLabel
 import no.pradhan.agentview.nativeapp.codex.shownTitle
 import no.pradhan.agentview.nativeapp.codex.snoozeChoices
 import no.pradhan.agentview.nativeapp.codex.whenText
+import no.pradhan.agentview.nativeapp.net.attempt
 import no.pradhan.agentview.nativeapp.ui.Badge
 import no.pradhan.agentview.nativeapp.ui.BadgeTone
 import no.pradhan.agentview.nativeapp.ui.Button
@@ -194,8 +195,8 @@ fun MeetingsListPage(
     val hits by produceState(emptyMap<String, String>(), settled, profile) {
         value = emptyMap()
         if (settled.isNotEmpty()) {
-            value = runCatching {
-                hub.api.searchTranscripts(settled, profile)
+            value = attempt {
+                hub.meetings.searchTranscripts(settled, profile)
             }.getOrDefault(emptyList()).let(::saidByKey)
         }
     }
