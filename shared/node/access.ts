@@ -150,3 +150,30 @@ export function requester(addr: string | undefined, forwardedFor: string | null)
   const fwd = (forwardedFor ?? '').split(',')[0].trim();
   return loopback(sock) && fwd ? canon(fwd) : sock;
 }
+
+// The addresses the servers listen on: loopback and this Mac's own NetBird addresses, never a wildcard.
+export const listenHosts = (s: NetbirdStatus | null = status) => [
+  '127.0.0.1',
+  '::1',
+  ...[s?.netbirdIp, s?.netbirdIpv6].filter((x): x is string => !!x).map(canon),
+];
+
+// Calls start once per address in listenHosts. A NetBird address that is missing now (NetBird down at start) is added
+// by the minute check once it appears. Throws when 127.0.0.1 cannot be bound. Returns the add step for tests.
+export function listenOn(start: (hostname: string) => unknown, watch = true) {
+  const up = new Set<string>();
+  const add = () => {
+    for (const h of listenHosts()) {
+      if (up.has(h)) continue;
+      try {
+        start(h);
+        up.add(h);
+      } catch (err) {
+        if (h === '127.0.0.1') throw err;
+      }
+    }
+  };
+  add();
+  if (watch) setInterval(() => void netbirdStatus().then(add), 60_000).unref();
+  return add;
+}

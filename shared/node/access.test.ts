@@ -1,5 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'bun:test';
-import { allowedPeer, allowedRequest, appOrigin, canon, loadStatus, peerName, requester } from './access.js';
+import {
+  allowedPeer,
+  allowedRequest,
+  appOrigin,
+  canon,
+  listenHosts,
+  listenOn,
+  loadStatus,
+  peerName,
+  requester,
+} from './access.js';
 
 const status = JSON.stringify({
   daemonStatus: 'Connected',
@@ -207,5 +217,44 @@ describe('requester', () => {
     expect(requester('100.102.26.124', '127.0.0.1')).toBe('100.102.26.124');
     expect(requester('::ffff:100.102.26.124', null)).toBe('100.102.26.124');
     expect(requester('127.0.0.1', null)).toBe('127.0.0.1');
+  });
+});
+
+describe('listenHosts', () => {
+  it('lists loopback and this Mac’s NetBird addresses, never a wildcard', () => {
+    expect(listenHosts(JSON.parse(status))).toEqual([
+      '127.0.0.1',
+      '::1',
+      '100.102.198.21',
+      'fd71:58b7:cd10:35cc:8881:f43d:373d:8268',
+    ]);
+  });
+
+  it('is loopback only while NetBird is down', () => {
+    expect(listenHosts(null)).toEqual(['127.0.0.1', '::1']);
+    expect(listenHosts({ daemonStatus: 'Connected' })).toEqual(['127.0.0.1', '::1']);
+  });
+});
+
+describe('listenOn', () => {
+  it('starts each address once and retries one that failed', () => {
+    const started: string[] = [];
+    let fail = true;
+    const add = listenOn((h) => {
+      if (h === '100.102.198.21' && fail) throw new Error('EADDRNOTAVAIL');
+      started.push(h);
+    }, false);
+    expect(started).toEqual(['127.0.0.1', '::1', 'fd71:58b7:cd10:35cc:8881:f43d:373d:8268']);
+    fail = false;
+    add();
+    expect(started).toEqual(['127.0.0.1', '::1', 'fd71:58b7:cd10:35cc:8881:f43d:373d:8268', '100.102.198.21']);
+  });
+
+  it('throws when IPv4 loopback cannot be bound', () => {
+    expect(() =>
+      listenOn((h) => {
+        if (h === '127.0.0.1') throw new Error('EADDRINUSE');
+      }, false),
+    ).toThrow('EADDRINUSE');
   });
 });

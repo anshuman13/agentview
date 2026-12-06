@@ -224,7 +224,10 @@ them uses one mechanism, the first that fits; clients never branch on the provid
 
 ## Access
 
-Only this Mac and NetBird peers may connect, and requests from other origins are refused (`shared/node/access.ts`).
+Only this Mac and NetBird peers may connect, and requests from other origins are refused (`shared/node/access.ts`). The
+server (:7777 and the :5173 redirect) and the hub (:7790) listen only on `127.0.0.1`, `::1` and this Mac's NetBird
+addresses (`listenOn`); when NetBird is down at start they listen on loopback and add its addresses within a minute of
+it coming up.
 
 ## Setup for a new user
 

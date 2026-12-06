@@ -1,5 +1,5 @@
 import { pathToFileURL } from 'node:url';
-import { APP_ORIGINS, allowedHostHeader, allowedPeer, peerName } from '../../shared/node/access.js';
+import { APP_ORIGINS, allowedHostHeader, allowedPeer, listenOn, peerName } from '../../shared/node/access.js';
 import { suggestOpenAsks } from './slack/slackSave.js';
 import { openDb } from './core/db.js';
 import { trackSpend } from './core/claude.js';
@@ -82,7 +82,7 @@ async function handle(req: Request, server: Bun.Server<undefined>): Promise<Resp
   return res.response;
 }
 
-export function serve(port: number, hostname = '0.0.0.0') {
+export function serve(port: number, hostname: string) {
   return Bun.serve({ port, hostname, idleTimeout: 255, fetch: handle });
 }
 
@@ -117,7 +117,7 @@ async function start() {
       ...Object.fromEntries(Object.keys(ACCOUNT_OF).map((p) => [`calendar:${p}`, () => true])),
     });
   }
-  serve(port);
+  listenOn((hostname) => serve(port, hostname));
   console.log(`Assistant server listening on port ${port}`);
 }
 

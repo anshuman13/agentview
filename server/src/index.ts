@@ -28,7 +28,7 @@ import { alarmPhone, createClients, type Client, type Live } from './http/client
 import { serveWeb } from './http/web.js';
 import { createRoutes, writers } from './http/routes.js';
 import { OPEN, Peer, type SocketData } from './peer.js';
-import { allowedPeer, allowedRequest, appOrigin, requester } from '../../shared/node/access.js';
+import { allowedPeer, allowedRequest, appOrigin, listenOn, requester } from '../../shared/node/access.js';
 import { Host } from './host/client.js';
 import { migrateSettings } from './migrateSettings.js';
 import { applyAccountLabels, expandHome, profileOf } from './settings.js';
@@ -233,8 +233,9 @@ async function handle(req: Request, server: Bun.Server<SocketData>): Promise<Res
   const headers = Object.fromEntries(req.headers);
   if (!allowedRequest(headers, ip)) return writers(req).json({ error: 'Forbidden' }, 403);
   const url = new URL(req.url);
-  // Hub syncs, git pushes and worktree creation may run past the 255 s idle limit; their own timeouts end them.
-  if (req.method === 'POST') server.timeout(req, 0);
+  // Hub syncs, git pushes and worktree creation may run past the 255 s idle limit; their own timeouts end them. The event
+  // stream stays open for as long as the tab does.
+  if (req.method === 'POST' || url.pathname === '/api/events') server.timeout(req, 0);
   if (url.pathname === '/ws') {
     const data: SocketData = { url: req.url, origin: headers.origin };
     return server.upgrade(req, { data }) ? undefined : new Response('Expected a WebSocket upgrade', { status: 400 });
@@ -296,7 +297,6 @@ function openSocket(ws: Peer, data: SocketData) {
 // The browser's own reconnect sends Last-Event-ID; the last param in its URL is from the first connect and stale by then.
 // found: the stream asked for a chat that exists, so a resume may replay deltas; otherwise it gets a full init.
 function openEvents(req: Request, url: URL, chat: string, found = true) {
-  server.timeout(req, 0);
   const cid = url.searchParams.get('cid') || randomUUID();
   // A tab that reopens its stream replaces the old one, which may be a half-open socket that would count as a viewer for hours.
   streams.get(cid)?.close?.();
@@ -416,32 +416,33 @@ function handleCommand(client: Client, msg: ClientMessage, target?: string) {
   }
 }
 
-let server: Bun.Server<SocketData>;
 try {
-  server = Bun.serve<SocketData>({
-    port: PORT,
-    hostname: '::',
-    // Seconds a request may go without traffic; some routes wait on the agent host for up to a minute.
-    idleTimeout: 255,
-    maxRequestBodySize: 64_000_000,
-    fetch: handle,
-    websocket: {
-      maxPayloadLength: 8_000_000,
-      perMessageDeflate: true,
-      // The ping loop above closes dead sockets.
-      idleTimeout: 0,
-      sendPings: false,
-      open: (ws) => openSocket((ws.data.peer = new Peer(ws)), ws.data),
-      message: (ws, raw) => ws.data.peer!.message(raw),
-      pong: (ws) => ws.data.peer!.pong(),
-      drain: (ws) => ws.data.peer!.drain(),
-      close: (ws) => ws.data.peer!.closed(),
-    },
-    error: (err) => {
-      console.error('request:', err);
-      return Response.json({ error: err.message }, { status: 500 });
-    },
-  });
+  listenOn((hostname) =>
+    Bun.serve<SocketData>({
+      port: PORT,
+      hostname,
+      // Seconds a request may go without traffic; some routes wait on the agent host for up to a minute.
+      idleTimeout: 255,
+      maxRequestBodySize: 64_000_000,
+      fetch: handle,
+      websocket: {
+        maxPayloadLength: 8_000_000,
+        perMessageDeflate: true,
+        // The ping loop above closes dead sockets.
+        idleTimeout: 0,
+        sendPings: false,
+        open: (ws) => openSocket((ws.data.peer = new Peer(ws)), ws.data),
+        message: (ws, raw) => ws.data.peer!.message(raw),
+        pong: (ws) => ws.data.peer!.pong(),
+        drain: (ws) => ws.data.peer!.drain(),
+        close: (ws) => ws.data.peer!.closed(),
+      },
+      error: (err) => {
+        console.error('request:', err);
+        return Response.json({ error: err.message }, { status: 500 });
+      },
+    }),
+  );
 } catch (err) {
   // Without its port this process is useless; the menu bar app starts it again.
   console.error(err);
@@ -454,17 +455,19 @@ if (existsSync(BUILD_FAILED))
 // The web app used to be on :5173; send old bookmarks and phone shells here.
 if (PORT === 7777 && !process.env.AGENTVIEW_DEV_WEB) {
   try {
-    Bun.serve({
-      port: 5173,
-      hostname: '::',
-      fetch: (req) => {
-        const url = new URL(req.url);
-        return new Response(null, {
-          status: 301,
-          headers: { location: `http://${url.hostname}:${PORT}${url.pathname}${url.search}` },
-        });
-      },
-    });
+    listenOn((hostname) =>
+      Bun.serve({
+        port: 5173,
+        hostname,
+        fetch: (req) => {
+          const url = new URL(req.url);
+          return new Response(null, {
+            status: 301,
+            headers: { location: `http://${url.hostname}:${PORT}${url.pathname}${url.search}` },
+          });
+        },
+      }),
+    );
   } catch {}
 }
 void ntfyTopic().then((t) =>
