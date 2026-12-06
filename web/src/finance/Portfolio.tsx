@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import {
   SERIES_RANGES,
   holdingRows,
@@ -18,8 +18,18 @@ import {
   sectorShares,
   taxEstimate,
 } from '../../../shared/finance/market';
-import { BarChart, LineChart, Pressable, SectionHeader, SegmentedControl, ShareBar, chartColor } from '../ui';
-import { slices } from './financeLogic';
+import {
+  BarChart,
+  LineChart,
+  Pressable,
+  SectionHeader,
+  SegmentedControl,
+  ShareBar,
+  StatTile,
+  chartColor,
+  statChange,
+} from '../ui';
+import { slices, toneOf } from './financeLogic';
 import { cx } from '../ui/util';
 import type { MarketPage } from './marketApi';
 import { useStock } from './useMarket';
@@ -31,8 +41,6 @@ const tone = (n: number | null) => cx('fn-num', n !== null && n > 0 && 'fn-up', 
 const pctText = (n: number | null) =>
   n === null ? '-' : `${n.toLocaleString('nb-NO', { maximumFractionDigits: 1 })}%`;
 
-type View = 'value' | 'vs';
-const VIEW_LABEL: Record<View, string> = { value: 'Value', vs: 'vs SPY QQQ' };
 const SOURCE_LABEL = { twr: 'Time-weighted return, deposits excluded', value: 'NOK value, deposits count as gains' };
 
 function Ranges({ range, onRange }: { range: SeriesRange; onRange: (r: SeriesRange) => void }) {
@@ -94,45 +102,32 @@ function VsIndexes({ data, range, today }: { data: FinanceData; range: SeriesRan
   );
 }
 
-export function ValueChart({ data, now }: { data: FinanceData; now: number }) {
+// The first screen: the total with its change over the range, and the one value line it explains.
+export function Overview({ data, now }: { data: FinanceData; now: number }) {
   const [range, setRange] = useState<SeriesRange>('1Y');
-  const [view, setView] = useState<View>('value');
-  const today = ymd(now);
-  const pts = valueSeries(data.snapshots, range, today);
-  const change = pts.length > 1 ? pts[pts.length - 1].valueNok - pts[0].valueNok : 0;
-  const chips = (
-    <span className="fn-ranges">
-      <SegmentedControl
-        label="Chart"
-        options={(['value', 'vs'] as const).map((v) => ({ value: v, label: VIEW_LABEL[v] }))}
-        value={view}
-        onChange={setView}
-      />
-      <span className="fn-chip-gap" />
-      <Ranges range={range} onRange={setRange} />
-    </span>
-  );
+  const s = summary(data);
+  const pts = valueSeries(data.snapshots, range, ymd(now));
+  const first = pts[0]?.valueNok;
+  const last = pts[pts.length - 1]?.valueNok;
+  const change = pts.length > 1 ? last - first : null;
   return (
-    <div>
-      <SectionHeader label="Value" meta={chips} />
-      {view === 'vs' ? (
-        <VsIndexes data={data} range={range} today={today} />
-      ) : (
-        <figure className="fn-chart">
-          {pts.length > 0 && (
-            <figcaption>
-              <span className={tone(change)}>{signedNok(change)}</span>
-            </figcaption>
-          )}
-          <LineChart
-            series={[
-              { key: 'value', color: chartColor(0), points: pts.map((p) => ({ day: p.day, value: p.valueNok })) },
-            ]}
-            format={nok}
-            label={`Total value in NOK, ${range}`}
-          />
-        </figure>
-      )}
+    <div className="fn-overview">
+      <div className="fn-overview-bar">
+        <StatTile
+          label="Total"
+          value={nok(s.totalNok)}
+          change={pts.length > 1 ? statChange(last, first) : null}
+          note={
+            [change !== null && `${signedNok(change)} in ${range}`, s.note].filter(Boolean).join(' · ') || undefined
+          }
+        />
+        <Ranges range={range} onRange={setRange} />
+      </div>
+      <LineChart
+        series={[{ key: 'value', color: chartColor(0), points: pts.map((p) => ({ day: p.day, value: p.valueNok })) }]}
+        format={nok}
+        label={`Total value in NOK, ${range}`}
+      />
     </div>
   );
 }
@@ -150,41 +145,25 @@ export function TradeGapNote({ day, onUpload }: { day: string; onUpload: () => v
   );
 }
 
-export function Stat({
-  label,
-  value,
-  className,
-  note,
-}: {
-  label: string;
-  value: string;
-  className?: string;
-  note?: ReactNode;
-}) {
+// The share bars at the top of the Holdings page: accounts (when there are two or more), currencies and sectors.
+export function Allocation({ data, market }: { data: FinanceData; market: MarketPage | null }) {
+  const s = summary(data);
   return (
-    <span className="fn-stat">
-      <span className="fn-note">{label}</span>
-      <span className={cx('fn-num fn-stat-value', className)}>{value}</span>
-      {note && <span className="fn-note">{note}</span>}
-    </span>
+    <div className="fn-allocation">
+      {s.byAccount.length > 1 && <ShareBar label="Accounts" rows={slices(s.byAccount)} format={nok} />}
+      <ShareBar label="Currencies" rows={slices(s.byCurrency)} format={nok} min={1} />
+      <ShareBar label="Sectors" rows={slices(sectorShares(data, market ?? {}))} format={nok} min={1} />
+    </div>
   );
 }
 
-export function Portfolio({
-  data,
-  market,
-  now,
-  onUpload,
-}: {
-  data: FinanceData;
-  market: MarketPage | null;
-  now: number;
-  onUpload: () => void;
-}) {
+// Below the holdings: the portfolio against SPY and QQQ, gain per holding, drawdown and gains.
+export function Returns({ data, now, onUpload }: { data: FinanceData; now: number; onUpload: () => void }) {
   const [range, setRange] = useState<SeriesRange>('1Y');
+  const today = ymd(now);
   const rows = holdingRows(data);
   const gains = gainBars(data);
-  const dd = drawdown(valueSeries(data.snapshots, range, ymd(now)));
+  const dd = drawdown(valueSeries(data.snapshots, range, today));
   const realised = realisedGain(data.txns);
   const gap = rows.map((r) => tradeGap(data, r.symbol)).find((d) => d !== null);
   const tax = taxEstimate(rows);
@@ -192,37 +171,15 @@ export function Portfolio({
   const ddDays = dd.peakDay && dd.troughDay ? `${dd.peakDay} to ${dd.troughDay}` : undefined;
   return (
     <div className="fn-portfolio">
-      <SectionHeader label="Portfolio" />
-      <div className="fn-sub-head">
-        <span className="fn-split-label">Gain per holding</span>
-      </div>
-      <BarChart
-        rows={gains.map((g) => ({ key: g.symbol, label: g.symbol || g.name, value: g.gainNok }))}
-        format={nok}
-        label="Gain per holding in NOK"
-      />
-      <div className="fn-allocation">
-        <ShareBar label="Currencies" rows={slices(summary(data).byCurrency)} format={nok} min={1} />
-        <ShareBar label="Sectors" rows={slices(sectorShares(data, market ?? {}))} format={nok} min={1} />
-      </div>
-      <div className="fn-sub-head">
-        <span className="fn-split-label">Drawdown</span>
-        <span className="fn-ranges">
-          <Ranges range={range} onRange={setRange} />
-        </span>
-      </div>
+      <SectionHeader label="Returns" meta={<Ranges range={range} onRange={setRange} />} />
+      <VsIndexes data={data} range={range} today={today} />
       <div className="fn-stats">
-        <Stat label="From peak" value={pctText(dd.currentPct)} className={tone(dd.currentPct)} />
-        <Stat label={`Largest, ${range}`} value={pctText(dd.maxPct)} className={tone(dd.maxPct)} note={ddDays} />
-      </div>
-      <div className="fn-sub-head">
-        <span className="fn-split-label">Gains</span>
-      </div>
-      <div className="fn-stats">
-        <Stat
+        <StatTile label="From peak" value={pctText(dd.currentPct)} tone={toneOf(dd.currentPct)} />
+        <StatTile label={`Largest drop, ${range}`} value={pctText(dd.maxPct)} tone={toneOf(dd.maxPct)} note={ddDays} />
+        <StatTile
           label="Realised"
           value={signedNok(realised.totalNok)}
-          className={tone(realised.totalNok)}
+          tone={toneOf(realised.totalNok)}
           note={
             gap ? (
               <TradeGapNote day={gap} onUpload={onUpload} />
@@ -233,9 +190,15 @@ export function Portfolio({
             )
           }
         />
-        <Stat label="Unrealised" value={signedNok(unrealised)} className={tone(unrealised)} note="Current holdings" />
-        <Stat label="Tax estimate" value={nok(tax.taxNok)} note={tax.note} />
+        <StatTile label="Unrealised" value={signedNok(unrealised)} tone={toneOf(unrealised)} note="Current holdings" />
+        <StatTile label="Tax estimate" value={nok(tax.taxNok)} note={tax.note} />
       </div>
+      <SectionHeader label="Gain per holding" />
+      <BarChart
+        rows={gains.map((g) => ({ key: g.symbol || g.name, label: g.symbol || g.name, value: g.gainNok }))}
+        format={nok}
+        label="Gain per holding in NOK"
+      />
     </div>
   );
 }

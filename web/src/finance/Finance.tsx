@@ -21,7 +21,7 @@ import {
   toast,
   Tooltip,
   SegmentedControl,
-  ShareBar,
+  SettingsRow,
 } from '../ui';
 import { Icon } from '../ui/Icon';
 import { cx, useSlot } from '../ui/util';
@@ -43,7 +43,6 @@ import {
 } from '../../../shared/finance/finance';
 import { namedHoldings } from '../../../shared/finance/market';
 import { marketsAsk, watchMoverRows } from '../../../shared/finance/world';
-import { slices } from './financeLogic';
 import { useFileDrop } from '../ui/hooks/useFileDrop';
 import { STATEMENT_DROP, UploadSheet } from './FinanceSheets';
 import { syncFinance } from './financeApi';
@@ -52,9 +51,9 @@ import { useMarket } from './useMarket';
 import { Markets, marketsAsOf, when } from './Markets';
 import { useWorld } from './useWorld';
 import type { WorldPage } from './worldApi';
-import { Portfolio, ValueChart } from './Portfolio';
+import { Allocation, Overview, Returns } from './Portfolio';
 import { WatchlistScreen } from './Watchlist';
-import { DetailScreen } from './Instrument';
+import { DetailScreen, Top } from './Instrument';
 import { SearchSheet } from './SearchSheet';
 import { setPortfolioShown, usePortfolioShown } from './usePortfolioShown';
 import { usePersonal } from './usePersonal';
@@ -144,19 +143,6 @@ function More({
         </Menu>
       )}
     </span>
-  );
-}
-
-function Header({ data }: { data: FinanceData }) {
-  const s = summary(data);
-  return (
-    <div className="fn-head">
-      <span className="fn-head-label">Total</span>
-      <span className="fn-total fn-num">{nok(s.totalNok)}</span>
-      {s.note && <span className="fn-note">{s.note}</span>}
-      <ShareBar label="Accounts" rows={slices(s.byAccount)} format={nok} />
-      <ShareBar label="Currencies" rows={slices(s.byCurrency)} format={nok} />
-    </div>
   );
 }
 
@@ -519,6 +505,20 @@ const VIEW_LABEL: Record<FinanceView, string> = {
 
 const VIEW_OPTIONS = FINANCE_VIEWS.map((v) => ({ value: v, label: VIEW_LABEL[v] }));
 
+const PAGES = {
+  accounts: 'Accounts',
+  holdings: 'Holdings',
+  transactions: 'Transactions',
+  dividends: 'Dividends and fees',
+} as const;
+type PortfolioPage = keyof typeof PAGES;
+
+const accountsHint = (data: FinanceData) => {
+  const n = data.accounts.length;
+  const failed = data.accounts.filter((a) => a.lastError).length;
+  return [n === 1 ? '1 account' : `${n} accounts`, failed > 0 && `${failed} sync failed`].filter(Boolean).join(' · ');
+};
+
 export function Finance({ shown }: { shown: boolean }) {
   const { data: raw, error, reload } = useFinance(shown);
   const market = useMarket(shown);
@@ -526,6 +526,7 @@ export function Finance({ shown }: { shown: boolean }) {
   const [upload, setUpload] = useState<File[] | null>(null);
   const [view, setView] = useState<FinanceView>('markets');
   const [symbol, setSymbol] = useState<string | null>(null);
+  const [page, setPage] = useState<PortfolioPage | null>(null);
   const [search, setSearch] = useState(false);
   const world = useWorld(shown && view === 'markets' && !symbol);
   const personal = usePersonal(shown && mine && view === 'personal');
@@ -535,6 +536,7 @@ export function Finance({ shown }: { shown: boolean }) {
     if (!link) return;
     setUi({ finance: null });
     setView(link.view);
+    setPage(null);
     setSymbol(link.symbol);
   }, [link]);
   const drop = useFileDrop(setUpload, { ...STATEMENT_DROP, enabled: !!raw && !upload });
@@ -568,6 +570,8 @@ export function Finance({ shown }: { shown: boolean }) {
   if (!raw) return <Skeleton />;
   const data = market.data ? namedHoldings(raw, market.data.watchlist) : raw;
   const shares = new Map(summary(data).byAccount.map((s) => [s.key, s]));
+  const open = page && (mine || page === 'accounts') ? page : null;
+  const years = dividendsAndFees(data).years.length;
   const now = Date.now();
   // A stock page sits over the view it was opened from; Back returns to that view.
   if (symbol)
@@ -608,28 +612,56 @@ export function Finance({ shown }: { shown: boolean }) {
     />
   );
   const portfolio = data.accounts.length ? (
-    <>
-      {mine && <Header data={data} />}
-      <div>
-        <SectionHeader label="Accounts" count={data.accounts.length} />
-        <div className="ui-group">
-          {data.accounts.map((a) => (
-            <AccountRow key={a.id} account={a} share={shares.get(a.id)} mine={mine} now={now} />
-          ))}
-        </div>
-      </div>
-      {mine ? (
-        <>
-          <ValueChart data={data} now={now} />
-          <Holdings data={data} onOpen={setSymbol} />
-          <Portfolio data={data} market={market.data} now={now} onUpload={() => setUpload([])} />
+    open ? (
+      <>
+        <Top title={PAGES[open]} onBack={() => setPage(null)} />
+        {open === 'accounts' ? (
+          <div className="ui-group">
+            {data.accounts.map((a) => (
+              <AccountRow key={a.id} account={a} share={shares.get(a.id)} mine={mine} now={now} />
+            ))}
+          </div>
+        ) : open === 'holdings' ? (
+          <>
+            <Allocation data={data} market={market.data} />
+            <Holdings data={data} onOpen={setSymbol} />
+            <Returns data={data} now={now} onUpload={() => setUpload([])} />
+          </>
+        ) : open === 'transactions' ? (
           <Transactions data={data} />
+        ) : (
           <DividendsFees data={data} />
-        </>
-      ) : (
-        <PortfolioHidden />
-      )}
-    </>
+        )}
+      </>
+    ) : (
+      <>
+        {mine ? <Overview data={data} now={now} /> : <PortfolioHidden />}
+        <div className="ui-group">
+          <SettingsRow label="Accounts" hint={accountsHint(data)} onClick={() => setPage('accounts')} />
+          {mine && (
+            <>
+              <SettingsRow
+                label="Holdings"
+                hint={`${holdingRows(data).length} holdings`}
+                onClick={() => setPage('holdings')}
+              />
+              <SettingsRow
+                label="Transactions"
+                hint={`${data.txns.length} transactions`}
+                onClick={() => setPage('transactions')}
+              />
+              {years > 0 && (
+                <SettingsRow
+                  label="Dividends and fees"
+                  hint={years === 1 ? '1 year' : `${years} years`}
+                  onClick={() => setPage('dividends')}
+                />
+              )}
+            </>
+          )}
+        </div>
+      </>
+    )
   ) : (
     <EmptyState
       look="line"
@@ -660,7 +692,10 @@ export function Finance({ shown }: { shown: boolean }) {
             className="fn-views"
             options={VIEW_OPTIONS}
             value={view}
-            onChange={setView}
+            onChange={(v) => {
+              setView(v);
+              setPage(null);
+            }}
           />
           {view === 'markets' ? (
             <Markets

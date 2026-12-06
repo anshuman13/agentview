@@ -1,13 +1,12 @@
 import type { FinanceData } from '../../../shared/finance/finance';
 import { priceSeries } from '../../../shared/finance/market';
 import { detailPage, instrumentNumbers, noDataText } from '../../../shared/finance/world';
-import { EmptyState, Button, IconButton, Loading, SectionHeader } from '../ui';
+import { EmptyState, Button, IconButton, KeyValueList, Loading, SectionHeader } from '../ui';
 import { cx } from '../ui/util';
 import { LineChart, chartColor } from '../ui';
-import { pct } from './financeLogic';
+import { pct, toneOf } from './financeLogic';
 import { VixTerm } from './Market';
 import type { MarketPage } from './marketApi';
-import { Stat } from './Portfolio';
 import { ymd } from '../../../shared/util';
 import { StockScreen, usePriceScale } from './Stock';
 import { useInstrument } from './useWorld';
@@ -32,7 +31,7 @@ const CHANGES = [
   ['10Y', 'y10'],
 ] as const;
 
-function Top({ title, name, onBack }: { title: string; name?: string; onBack: () => void }) {
+export function Top({ title, name, onBack }: { title: string; name?: string; onBack: () => void }) {
   return (
     <span className="fn-head-top fn-watch-top">
       <IconButton icon="arrow-left" label="Back" onClick={onBack} />
@@ -119,27 +118,42 @@ function InstrumentScreen({
       </div>
       <div>
         <SectionHeader label="Key numbers" />
-        <div className="fn-stats">
-          <Stat
-            label="Last"
-            value={n.last === null ? '-' : value(n.last)}
-            note={n.at ? time(n.at) + (r?.stale && r.day ? `, quote from ${r.day}` : '') : undefined}
-          />
-          <Stat
-            label="Day"
-            value={pct(n.changes.day)}
-            className={tone(n.changes.day)}
-            note={n.dayAbs === null ? undefined : sign(n.dayAbs)}
-          />
-          {CHANGES.map(([label, k]) => (
-            <Stat key={k} label={label} value={pct(n.changes[k])} className={tone(n.changes[k])} />
-          ))}
-          <Stat
-            label="52-week range"
-            value={range52}
-            note={n.fromHighPct === null ? undefined : `${pct(n.fromHighPct)} from high, ${pct(n.fromLowPct)} from low`}
-          />
-        </div>
+        <KeyValueList
+          label="Key numbers"
+          items={[
+            {
+              label: 'Last',
+              value: (
+                <>
+                  {n.last === null ? '-' : value(n.last)}
+                  {n.at && (
+                    <span className="fn-note"> {time(n.at) + (r?.stale && r.day ? `, quote from ${r.day}` : '')}</span>
+                  )}
+                </>
+              ),
+            },
+            {
+              label: 'Day',
+              value: `${pct(n.changes.day)}${n.dayAbs === null ? '' : ` (${sign(n.dayAbs)})`}`,
+              tone: toneOf(n.changes.day),
+            },
+            ...CHANGES.map(([label, k]) => ({ label, value: pct(n.changes[k]), tone: toneOf(n.changes[k]) })),
+            {
+              label: '52-week range',
+              value: (
+                <>
+                  {range52}
+                  {n.fromHighPct !== null && (
+                    <span className="fn-note">
+                      {' '}
+                      {pct(n.fromHighPct)} from high, {pct(n.fromLowPct)} from low
+                    </span>
+                  )}
+                </>
+              ),
+            },
+          ]}
+        />
       </div>
     </div>
   );

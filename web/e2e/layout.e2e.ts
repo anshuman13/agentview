@@ -210,6 +210,7 @@ test.describe('fixed cases at 1440x900', () => {
   });
   test('Holdings show Weight in a 612px pane', async ({ page }) => {
     await screens.finance(page);
+    await page.getByRole('button', { name: /^Holdings/ }).click();
     const wrap = page.locator('.fn-holdings');
     await wrap.scrollIntoViewIfNeeded();
     expect(await wrap.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);

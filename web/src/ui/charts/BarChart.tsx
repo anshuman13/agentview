@@ -3,10 +3,21 @@ import { Tooltip } from '../overlays/Tooltip';
 import { cx } from '../util';
 import { ChartEmpty, Legend } from './parts';
 
-export type BarRow = { key: string; label: string; value: number };
+export type BarRow = { key: string; label: string; value: number; tip?: string };
 
-// Signed horizontal bars around one zero line, gains and losses on either side, each with its signed value.
-export function BarChart({ rows, format, label }: { rows: BarRow[]; format: (n: number) => string; label: string }) {
+// Signed horizontal bars around one zero line, gains and losses on either side, each with its signed value. With
+// `onSelect` each row is a button that opens its key.
+export function BarChart({
+  rows,
+  format,
+  label,
+  onSelect,
+}: {
+  rows: BarRow[];
+  format: (n: number) => string;
+  label: string;
+  onSelect?: (key: string) => void;
+}) {
   if (!rows.length) return <ChartEmpty />;
   const lo = Math.min(0, ...rows.map((r) => r.value)),
     hi = Math.max(0, ...rows.map((r) => r.value)),
@@ -18,8 +29,14 @@ export function BarChart({ rows, format, label }: { rows: BarRow[]; format: (n: 
         const w = (Math.abs(r.value) / span) * 100;
         const text = `${r.value > 0 ? '+' : ''}${format(r.value)}`;
         return (
-          <Tooltip key={r.key} text={`${r.label}: ${text}`}>
-            <div className="chart-bars-row" role="listitem">
+          <Tooltip key={r.key} text={`${r.tip ?? r.label}: ${text}`}>
+            <div
+              className={cx('chart-bars-row', onSelect && 'chart-bars-pick')}
+              role="listitem"
+              tabIndex={onSelect ? 0 : undefined}
+              onClick={onSelect && (() => onSelect(r.key))}
+              onKeyDown={onSelect && ((e) => (e.key === 'Enter' || e.key === ' ') && onSelect(r.key))}
+            >
               <span className="chart-bars-label">{r.label}</span>
               <span className="chart-bars-track">
                 <span className="chart-bars-zero" style={cssVars({ '--ch-x': `${zero}%` })} />

@@ -11,6 +11,7 @@ const reduced = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-
 // scrim close it after the exit motion, then onClose runs and focus returns to the opener. `modal={false}` renders it
 // in the page flow (docs and previews). `actions` and `children` may take `close` to leave the same way.
 // `bare` drops the title, detail and actions: the children fill the box, which takes `className`; the title becomes its label.
+// `heading` on a bare dialog shows the title above the children, inset like a sheet's own rows.
 export function Dialog({
   title,
   detail,
@@ -20,6 +21,7 @@ export function Dialog({
   alert,
   modal = true,
   bare,
+  heading,
   actions,
   children,
   onClose,
@@ -33,6 +35,7 @@ export function Dialog({
   alert?: boolean;
   modal?: boolean;
   bare?: boolean;
+  heading?: boolean;
   actions?: Slot;
   children?: Slot;
   onClose: () => void;
@@ -77,7 +80,10 @@ export function Dialog({
       onAnimationEnd={(e) => leaving && e.target === e.currentTarget && done.current()}
     >
       {bare ? (
-        <div className={cx('ui-dialog', 'ui-dialog-bare', className)}>{fill(children, close)}</div>
+        <div className={cx('ui-dialog', 'ui-dialog-bare', className)}>
+          {heading && <h2 className="ui-dialog-title ui-dialog-bare-title">{title}</h2>}
+          {fill(children, close)}
+        </div>
       ) : (
         <div className={cx('ui-dialog', `ui-dialog-${size}`, !icon && 'ui-dialog-plain')}>
           {icon && (

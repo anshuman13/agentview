@@ -611,7 +611,7 @@ export const screens: Record<string, (page: Page) => Promise<void>> = {
   finance: async (page) => {
     await page.addInitScript(() => localStorage.setItem('av.finance.portfolio', 'shown'));
     await page.goto('/?page=finance&view=portfolio');
-    await expect(page.locator('.fn-total')).toBeVisible();
+    await expect(page.locator('.fn-overview .st-value')).toBeVisible();
   },
   'finance-markets': async (page) => {
     await page.goto('/?page=finance');
@@ -625,7 +625,7 @@ export const screens: Record<string, (page: Page) => Promise<void>> = {
   'finance-personal': async (page) => {
     await page.addInitScript(() => localStorage.setItem('av.finance.portfolio', 'shown'));
     await page.goto('/?page=finance&view=personal');
-    await expect(page.locator('.fn-personal .fn-stat').first()).toBeVisible();
+    await expect(page.locator('.fn-personal .st').first()).toBeVisible();
   },
   travel: async (page) => {
     await page.goto('/?page=travel');

@@ -17,3 +17,7 @@ export const ownAsOf = (asOf: number | null, at: number | null) =>
   asOf !== null && at !== null && Math.abs(at - asOf) > HOUR;
 
 export const slices = (rows: Share[]): ShareSlice[] => rows.map((r) => ({ ...r, value: r.valueNok }));
+
+// The gain or loss tone of a signed number for StatTile and KeyValueList; zero and missing stay plain.
+export const toneOf = (n: number | null) =>
+  n === null || n === 0 ? undefined : n > 0 ? ('gain' as const) : ('loss' as const);

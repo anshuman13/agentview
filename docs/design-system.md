@@ -359,13 +359,14 @@ attribute (top layer, light dismiss with Esc and a press outside); focus goes ba
 settings that apply at once; commands go in a Menu, forms with Save in a Dialog.
 
 ### Dialog
-`<Dialog title detail icon tone size alert modal bare actions onClose>` (`ui/overlays/Dialog.tsx`): a modal on native
+`<Dialog title detail icon tone size alert modal bare heading actions onClose>` (`ui/overlays/Dialog.tsx`): a modal on native
 `<dialog>.showModal()`, so the top layer makes the page inert and traps focus. `--surf-overlay`, 1px border,
 `--r-dialog`, `--shadow-lg`, the scrim behind; sizes sm, md and lg take `--field-w`, `--column-w` and `--page-w`. It
 fades and scales from 0.98 over `--t-open` and leaves over `--t-quick`. Title, one detail line, optional content, then
 actions at the end with the primary last. Esc and a press on the scrim close it, then focus returns to the opener
 (`useReturnFocus`). `alert` sets `role="alertdialog"`; `modal={false}` shows it in the page for docs; `bare` drops
-the title, detail and actions so the children fill one scrolling box that takes `className`.
+the title, detail and actions so the children fill one scrolling box that takes `className`; `heading` on a bare
+dialog puts the title back above the children, inset like the sheet's rows.
 
 ### Confirm
 `<Confirm title detail action run onClose input? neutral? extra?>` (`ui/overlays/Confirm.tsx`), raised through `confirm()` in
@@ -477,7 +478,8 @@ change over time, with `CurveChart` for evenly spaced categories. `area` fills u
 Rules in [Charts](#charts).
 
 ### BarChart
-`<BarChart rows format label>` (`ui/charts/BarChart.tsx`): signed horizontal bars from one zero line; `PairBars` puts
+`<BarChart rows format label onSelect>` (`ui/charts/BarChart.tsx`): signed horizontal bars from one zero line; with
+`onSelect` each row is a button (48dp on Android) that opens its key, as the Finance sector bars do. `PairBars` puts
 one thin bar per series in each row. Rules in [Charts](#charts).
 
 ### ShareBar
@@ -497,12 +499,12 @@ steps. Rules under Heat scale and Treemap in [Charts](#charts).
 components, never from its own `<svg>` or Canvas.
 
 ### StatTile
-`<StatTile label value change note>` (`ui/stats/Stat.tsx`, Android `StatTile` in `ui/Data.kt`): one number and the
+`<StatTile label value change note tone>` (`ui/stats/Stat.tsx`, Android `StatTile` in `ui/Data.kt`): one number and the
 change that explains it, beside the one chart it belongs to. Anatomy: a muted label, the value at `--text-title` 600
 with tabular figures, then one muted line of the change and a note (the range). `change` comes from
 `statChange(value, base)`: a signed percent with one decimal in `--gain` or `--loss`, `0.0%` muted when it rounds to
 zero, nothing without a base (`shared/fixtures/stat-change.json`, run by `ui/stats/rules.test.ts` and Android
-`StatsTest`). Do: one tile beside one chart. Don't: a row of tiles, or a change shown by colour alone.
+`StatsTest`). `tone` colours the value itself for a number that is a gain or loss on its own (realised gains). Do: one tile beside one chart. Don't: a row of tiles, or a change shown by colour alone.
 
 ### Meter
 `<Meter label value limit amount meta mark>` (`ui/stats/Stat.tsx`, Android `Meter` in `ui/Data.kt`): how much of a

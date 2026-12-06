@@ -82,6 +82,9 @@
 .ui-dialog-bare > * {
   flex-shrink: 0;
 }
+.ui-dialog-title.ui-dialog-bare-title {
+  margin: var(--space-8) var(--space-16) 0;
+}
 .ui-dialog-bare input {
   border: 0;
   background: transparent;

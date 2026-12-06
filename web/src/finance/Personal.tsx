@@ -14,8 +14,7 @@ import {
   type WorthRange,
 } from '../../../shared/finance/personal';
 import { Button, IconButton, EmptyState, Pressable, SectionHeader, Skeleton, SegmentedControl } from '../ui';
-import { LineChart, PairBars, chartColor } from '../ui';
-import { Stat } from './Portfolio';
+import { LineChart, PairBars, StatTile, chartColor } from '../ui';
 import { ymd } from '../../../shared/util';
 import { PersonalSheet } from './FinanceSheets';
 import type { PersonalPage } from './personalApi';
@@ -49,17 +48,15 @@ function Income({ data, year, onEdit }: { data: PersonalData; year: number; onEd
     <div>
       <SectionHeader label="Income" meta={add} />
       <div className="fn-stats">
-        <Stat
+        <StatTile
           label={`Gross ${year}`}
           value={nok(ytd.gross)}
           note={`${ytd.months} ${ytd.months === 1 ? 'month' : 'months'}`}
         />
-        <Stat label={`Tax ${year}`} value={nok(ytd.tax)} />
-        <Stat label={`Net ${year}`} value={nok(ytd.net)} />
+        <StatTile label={`Tax ${year}`} value={nok(ytd.tax)} />
+        <StatTile label={`Net ${year}`} value={nok(ytd.net)} />
       </div>
-      <div className="fn-sub-head">
-        <span className="fn-split-label">Last 12 months</span>
-      </div>
+      <SectionHeader label="Last 12 months" />
       <PairBars
         rows={recentPayslips(data.payslips).map((p) => ({
           key: p.month,
@@ -73,9 +70,7 @@ function Income({ data, year, onEdit }: { data: PersonalData; year: number; onEd
         format={nok}
         label="Gross and net pay per month, last 12 months"
       />
-      <div className="fn-sub-head">
-        <span className="fn-split-label">Per year</span>
-      </div>
+      <SectionHeader label="Per year" />
       <div className="fn-table-wrap">
         <table className="fn-table">
           <thead>
@@ -104,9 +99,7 @@ function Income({ data, year, onEdit }: { data: PersonalData; year: number; onEd
           </tbody>
         </table>
       </div>
-      <div className="fn-sub-head">
-        <span className="fn-split-label">Months</span>
-      </div>
+      <SectionHeader label="Months" />
       <div className="fn-table-wrap">
         <table className="fn-table">
           <thead>
@@ -155,7 +148,7 @@ function Cash({ data, onEdit }: { data: PersonalData; onEdit: OnEdit }) {
     <div>
       <SectionHeader label="Cash" meta={editButton('Add cash account', () => onEdit({ kind: 'cash' }), 'add')} />
       <div className="fn-stats">
-        <Stat
+        <StatTile
           label="Total cash"
           value={nok(total)}
           note={
@@ -211,18 +204,18 @@ function Mortgage({ data, onEdit }: { data: PersonalData; onEdit: OnEdit }) {
     <div>
       <SectionHeader label="Mortgage" meta={editButton('Edit mortgage', () => onEdit({ kind: 'mortgage' }))} />
       <div className="fn-stats">
-        <Stat label="Property value" value={nok(m.propertyValue)} note={asOf(m.valueAsOf)} />
-        <Stat label="Balance" value={nok(m.balance)} note={asOf(m.asOf)} />
-        <Stat label="Equity" value={nok(split.equity)} note={`loan to value ${pct(split.ltvPct)}`} />
+        <StatTile label="Property value" value={nok(m.propertyValue)} note={asOf(m.valueAsOf)} />
+        <StatTile label="Balance" value={nok(m.balance)} note={asOf(m.asOf)} />
+        <StatTile label="Equity" value={nok(split.equity)} note={`loan to value ${pct(split.ltvPct)}`} />
       </div>
       <div className="fn-stats">
-        <Stat
+        <StatTile
           label="Monthly payment"
           value={nok(split.payment)}
           note={`${pct(m.ratePct)} rate, ${m.termYears ?? '-'} years left`}
         />
-        <Stat label="Interest this month" value={nok(split.interest)} />
-        <Stat label="Principal this month" value={nok(split.principal)} />
+        <StatTile label="Interest this month" value={nok(split.interest)} />
+        <StatTile label="Principal this month" value={nok(split.principal)} />
       </div>
     </div>
   );
@@ -234,13 +227,13 @@ function Budget({ data, onEdit }: { data: PersonalData; onEdit: OnEdit }) {
     <div>
       <SectionHeader label="Budget" meta={editButton('Edit budget', () => onEdit({ kind: 'budget' }))} />
       <div className="fn-stats">
-        <Stat
+        <StatTile
           label="Monthly income"
           value={nok(b.income)}
           note={data.budget.income === null ? 'average net of the last 3 payslips' : undefined}
         />
-        <Stat label="Outgoings" value={nok(b.outgoings)} />
-        <Stat
+        <StatTile label="Outgoings" value={nok(b.outgoings)} />
+        <StatTile
           label="Surplus"
           value={nok(b.surplus)}
           className={b.surplus !== null && b.surplus < 0 ? 'fn-down' : undefined}
@@ -282,8 +275,8 @@ function Pension({ data, onEdit }: { data: PersonalData; onEdit: OnEdit }) {
     <div>
       <SectionHeader label="Pension" meta={editButton('Edit pension', () => onEdit({ kind: 'pension' }))} />
       <div className="fn-stats">
-        <Stat label="Balance" value={nok(p.balance)} note={asOf(p.asOf)} />
-        <Stat label="Employer rate" value={pct(p.ratePct)} />
+        <StatTile label="Balance" value={nok(p.balance)} note={asOf(p.asOf)} />
+        <StatTile label="Employer rate" value={pct(p.ratePct)} />
       </div>
     </div>
   );
@@ -307,11 +300,11 @@ function NetWorth({ data, investments, now }: { data: PersonalData; investments:
     <div>
       <SectionHeader label="Net worth" meta={ranges} />
       <div className="fn-stats">
-        <Stat label="Total" value={nok(w.total)} />
-        <Stat label="Cash" value={nok(w.cash)} />
-        <Stat label="Investments" value={nok(investments === null ? null : w.investments)} />
-        <Stat label="Home equity" value={nok(w.equity)} />
-        <Stat label="Pension" value={nok(w.pension)} />
+        <StatTile label="Total" value={nok(w.total)} />
+        <StatTile label="Cash" value={nok(w.cash)} />
+        <StatTile label="Investments" value={nok(investments === null ? null : w.investments)} />
+        <StatTile label="Home equity" value={nok(w.equity)} />
+        <StatTile label="Pension" value={nok(w.pension)} />
       </div>
       <figure className="fn-chart">
         <LineChart

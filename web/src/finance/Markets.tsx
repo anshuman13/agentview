@@ -13,7 +13,7 @@ import {
 import { Icon } from '../ui/Icon';
 import { EmptyState, Pressable, SectionHeader, SegmentedControl, Tooltip } from '../ui';
 import { cx, readFlag, readText, saveFlag, saveText } from '../ui/util';
-import { HeatLegend, Sparkline, Treemap, type HeatTile } from '../ui';
+import { BarChart, HeatLegend, Sparkline, Treemap, type HeatTile } from '../ui';
 import { newestAsOf, ownAsOf, pct } from './financeLogic';
 import type { WorldPage } from './worldApi';
 
@@ -448,61 +448,26 @@ export function SectorsSection({
   return (
     <div>
       <Head label="US sectors" section={section} at={at} count={rows.length} fold={fold} />
-      {fold.open && <SectorBars rows={rows} range={range} setRange={setRange} onOpen={onOpen} />}
+      {fold.open && (
+        <>
+          <SegmentedControl
+            label="Sector change range"
+            className="fn-heat-views"
+            options={SECTOR_RANGES.map(([value, label]) => ({ value, label }))}
+            value={range}
+            onChange={setRange}
+          />
+          <BarChart
+            rows={rows.flatMap((r) =>
+              r.value === null ? [] : [{ key: r.key, label: r.name, value: r.value, tip: `${r.name} (${r.symbol})` }],
+            )}
+            format={(n) => pct(n).replace(/^\+/, '')}
+            label="US sectors, change in percent"
+            onSelect={onOpen}
+          />
+        </>
+      )}
     </div>
-  );
-}
-
-function SectorBars({
-  rows,
-  range,
-  setRange,
-  onOpen,
-}: {
-  rows: ReturnType<typeof sectorRows>;
-  range: SectorRange;
-  setRange: (r: SectorRange) => void;
-  onOpen: (key: string) => void;
-}) {
-  const max = Math.max(...rows.map((r) => Math.abs(r.value ?? 0)), 0.01);
-  return (
-    <>
-      <div className="view-seg fn-heat-views" role="radiogroup" aria-label="Sector change range">
-        {SECTOR_RANGES.map(([v, label]) => (
-          <Pressable
-            key={v}
-            type="button"
-            role="radio"
-            aria-checked={range === v}
-            className={range === v ? 'on' : ''}
-            onClick={() => setRange(v)}
-          >
-            {label}
-          </Pressable>
-        ))}
-      </div>
-      <div className="fn-sectors">
-        {rows.map((r) => {
-          const w = r.value === null ? 0 : (Math.abs(r.value) / max) * 50;
-          return (
-            <Tooltip key={r.key} text={`${r.name} (${r.symbol})`}>
-              <Pressable type="button" className="fn-sector" onClick={() => onOpen(r.key)}>
-                <span className="fn-sector-name">{r.name}</span>
-                <span className="fn-sector-track">
-                  {r.value !== null && (
-                    <span
-                      className={cx('fn-sector-bar', r.value < 0 ? 'fn-sector-loss' : 'fn-sector-gain')}
-                      style={r.value < 0 ? { right: '50%', width: `${w}%` } : { left: '50%', width: `${w}%` }}
-                    />
-                  )}
-                </span>
-                <span className={cx('num', tone(r.value))}>{pct(r.value)}</span>
-              </Pressable>
-            </Tooltip>
-          );
-        })}
-      </div>
-    </>
   );
 }
 

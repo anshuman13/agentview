@@ -42,8 +42,7 @@ function HitSearch({
       .finally(() => setSearching(false));
   };
   return (
-    <Dialog bare title={title} onClose={onClose}>
-      <h2 className="fn-sheet-title">{title}</h2>
+    <Dialog bare heading title={title} onClose={onClose}>
       <form
         className="fn-search"
         onSubmit={(e) => {

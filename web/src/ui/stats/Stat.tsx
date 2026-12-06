@@ -1,27 +1,30 @@
 import type { ReactNode } from 'react';
 import { cssVars } from '../Layout';
 import { cx } from '../util';
-import { meterState, type StatChange } from './rules';
+import { meterState, type StatChange, type StatTone } from './rules';
 
 // One number with its label and the change that explains it (components/data.css `.st`). The change carries a sign
-// or a word, so colour is never the only signal; build it with statChange or pass your own text and tone.
+// or a word, so colour is never the only signal; build it with statChange or pass your own text and tone. `tone` colours
+// the value itself, for a number that is a gain or loss on its own.
 export function StatTile({
   label,
   value,
   change,
   note,
+  tone,
   className,
 }: {
   label: ReactNode;
   value: ReactNode;
   change?: StatChange | null;
+  tone?: StatTone;
   note?: ReactNode;
   className?: string;
 }) {
   return (
     <div className={cx('st', className)}>
       <span className="st-label">{label}</span>
-      <span className="st-value">{value}</span>
+      <span className={cx('st-value', tone && `st-${tone}`)}>{value}</span>
       {(change?.text || note != null) && (
         <span className="st-meta">
           {change?.text && <span className={`st-change st-${change.tone}`}>{change.text}</span>}

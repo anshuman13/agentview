@@ -66,8 +66,7 @@ export function UploadSheet({
   }, []);
   const drop = useFileDrop((f) => void upload(f), { ...STATEMENT_DROP, enabled: !busy });
   return (
-    <Dialog bare title="Upload statement" onClose={onClose}>
-      <h2 className="fn-sheet-title">Upload statement</h2>
+    <Dialog bare heading title="Upload statement" onClose={onClose}>
       <div className={cx('fn-upload', drop.over && 'fn-drop')} {...drop.props}>
         <p className="fn-note">
           An IB activity statement CSV adds history older than the daily sync returns: dividends, fees and old trades.
@@ -151,8 +150,7 @@ export function PersonalSheet({
   const setLine = (i: number, line: Partial<Line>) =>
     setForm((f) => ({ ...f, lines: f.lines.map((l, j) => (j === i ? { ...l, ...line } : l)) }));
   return (
-    <Dialog bare title={title} onClose={onClose}>
-      <h2 className="fn-sheet-title">{title}</h2>
+    <Dialog bare heading title={title} onClose={onClose}>
       <form
         className="fn-form"
         onSubmit={(e) => {

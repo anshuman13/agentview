@@ -18,14 +18,25 @@ import {
   type StockRange,
 } from '../../../shared/finance/market';
 import { ask } from '../hub/ask/data/ask';
-import { EmptyState, Button, IconButton, Loading, Pressable, SectionHeader, toast, SegmentedControl } from '../ui';
+import {
+  EmptyState,
+  Button,
+  IconButton,
+  KeyValueList,
+  Loading,
+  Pressable,
+  SectionHeader,
+  toast,
+  SegmentedControl,
+} from '../ui';
 import { cx, readText, saveText } from '../ui/util';
 import { LineChart, chartColor } from '../ui';
 import { addWatch, refreshOptions } from './marketApi';
 
 import { loadErrorText } from '../../../shared/chat/loadError';
 import { weeklyPoints } from '../../../shared/finance/world';
-import { Stat, TradeGapNote } from './Portfolio';
+import { TradeGapNote } from './Portfolio';
+import { toneOf } from './financeLogic';
 import { useStock } from './useMarket';
 import { errText, ymd } from '../../../shared/util';
 
@@ -89,11 +100,7 @@ function EarningsBlock({ earnings }: { earnings: Earnings | null }) {
   return (
     <div className="fn-earnings">
       <SectionHeader label="Earnings" />
-      {earnings?.nextDate && (
-        <div className="fn-stats">
-          <Stat label="Next date" value={longDay(earnings.nextDate)} />
-        </div>
-      )}
+      {earnings?.nextDate && <KeyValueList items={[{ label: 'Next date', value: longDay(earnings.nextDate) }]} />}
       {earnings?.summary ? (
         <div className="fn-insight">
           <span className="fn-note">
@@ -347,48 +354,65 @@ export function StockScreen({
       </div>
       <div>
         <SectionHeader label="Key numbers" />
-        <div className="fn-stats">
-          <Stat
-            label="Last"
-            value={k.last === null ? '-' : `${num(k.last)}${cur}`}
-            note={
-              k.at
-                ? time(k.at) + (quoteSession({ at: k.at }, entry) === 'after hours' ? ', after hours' : '')
-                : undefined
-            }
-          />
-          <Stat
-            label="Day"
-            value={k.dayAbs === null ? '-' : sign(k.dayAbs)}
-            className={tone(k.dayAbs)}
-            note={k.dayPct === null ? undefined : pct(k.dayPct)}
-          />
-          <Stat label="YTD" value={pct(k.ytdPct)} className={tone(k.ytdPct)} />
-          <Stat
-            label="52-week range"
-            value={range52}
-            note={k.fromHighPct === null ? undefined : `${pct(k.fromHighPct)} from high, ${pct(k.fromLowPct)} from low`}
-          />
-          <Stat label="Dividend yield" value={plainPct(k.divYield)} />
-          <Stat
-            label="Volatility"
-            value={`${plainPct(k.hv)} / ${plainPct(k.iv)}`}
-            note={k.ivFromOptions ? 'Historical 30 days / implied from options' : 'Historical 30 days / implied'}
-          />
-          {k.position && (
-            <Stat
-              label="My position"
-              value={k.position.valueNok === null ? qty(k.position.quantity) : nok(k.position.valueNok)}
-              note={[
-                `${qty(k.position.quantity)} shares`,
-                k.position.gainNok !== null &&
-                  `${k.position.gainNok > 0 ? '+' : ''}${nok(k.position.gainNok)}${k.position.gainPct !== null ? ` (${pct(k.position.gainPct)})` : ''}`,
-              ]
-                .filter(Boolean)
-                .join(', ')}
-            />
-          )}
-        </div>
+        <KeyValueList
+          label="Key numbers"
+          items={[
+            {
+              label: 'Last',
+              value: (
+                <>
+                  {k.last === null ? '-' : `${num(k.last)}${cur}`}
+                  {k.at && (
+                    <span className="fn-note">
+                      {' '}
+                      {time(k.at) + (quoteSession({ at: k.at }, entry) === 'after hours' ? ', after hours' : '')}
+                    </span>
+                  )}
+                </>
+              ),
+            },
+            {
+              label: 'Day',
+              value: `${k.dayAbs === null ? '-' : sign(k.dayAbs)}${k.dayPct === null ? '' : ` (${pct(k.dayPct)})`}`,
+              tone: toneOf(k.dayAbs),
+            },
+            { label: 'YTD', value: pct(k.ytdPct), tone: toneOf(k.ytdPct) },
+            {
+              label: '52-week range',
+              value: (
+                <>
+                  {range52}
+                  {k.fromHighPct !== null && (
+                    <span className="fn-note">
+                      {' '}
+                      {pct(k.fromHighPct)} from high, {pct(k.fromLowPct)} from low
+                    </span>
+                  )}
+                </>
+              ),
+            },
+            { label: 'Dividend yield', value: plainPct(k.divYield) },
+            {
+              label: k.ivFromOptions ? 'Volatility, 30 days / from options' : 'Volatility, 30 days / implied',
+              value: `${plainPct(k.hv)} / ${plainPct(k.iv)}`,
+            },
+            ...(k.position
+              ? [
+                  {
+                    label: 'My position',
+                    value: [
+                      k.position.valueNok === null ? `${qty(k.position.quantity)} shares` : nok(k.position.valueNok),
+                      k.position.valueNok !== null && `${qty(k.position.quantity)} shares`,
+                      k.position.gainNok !== null &&
+                        `${k.position.gainNok > 0 ? '+' : ''}${nok(k.position.gainNok)}${k.position.gainPct !== null ? ` (${pct(k.position.gainPct)})` : ''}`,
+                    ]
+                      .filter(Boolean)
+                      .join(', '),
+                  },
+                ]
+              : []),
+          ]}
+        />
       </div>
       <EarningsBlock earnings={earnings} />
       <OptionsBlock key={symbol} symbol={symbol} cached={stock.data.options} market={optionMarket(stock.data.entry)} />
