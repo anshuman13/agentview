@@ -123,6 +123,8 @@ one commit with a test, or gets an open reason here.
   answers still ends in a kill.
 - SR-06 (wrong result) fixed 14e57cab4: a prompt waits at most 5 s for the connector pickup, so a hung MCP request no longer holds
   that prompt and every later one in the chat.
+- DESK-04 (wrong result) fixed SHA: the desktop build's pid is kept beside `app-built.sha`, so a server restarted mid
+  build answers "building" instead of starting a second build over the same folders.
 - DEP-07 (cosmetic) fixed 7974e6bdb: the three `audit-*` helper worktrees removed (54 MB); the live `agent-*` one stays.
 - Frozen, in the specs only: PERF-01, PERF-02, HUB-05, AND-04, parts of AND-06 and TEST-04.
-- Suspicions not fixed in this run: AND-08, AND-10, AND-13, SR-07, SR-08, DESK-04, DESK-10, PROV-06, PROV-09, TEST-04, DEP-05.
+- Suspicions not fixed in this run: AND-08, AND-10, AND-13, SR-07, SR-08, DESK-10, PROV-06, PROV-09, TEST-04, DEP-05.

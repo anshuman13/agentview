@@ -96,8 +96,11 @@ live Mac.
 
 ### DESK-04: a server restart during a build loses the one-build-at-a-time guard
 
-- Status: `suspicion`. Both halves of the code path were read; whether Bun leaves the child running after
-  `process.exit(0)` was not tested, and either answer is a defect.
+- Status: `confirmed` (unit test), fixed. A unit test in `server/src/integrations/selfUpdate.test.ts` with two
+  `appUpdater` instances sharing one folder and a build that never ends saw the second `request()` spawn a second
+  build. The build's pid is now kept in `app-build.pid` next to `app-built.sha`; a live pid there (younger than the
+  build time limit) means `building`, a dead one is stale and removed. The build is detached since DESK-02's part fix,
+  so it survives the restart and the new server sees it.
 - Harm: `wrong result`. `building` is a module-level variable in the API server process, so it does not survive a
   restart. `POST /api/restart` ends with `setTimeout(() => process.exit(0), 100)` and never kills the process group, so
   the build child is orphaned rather than stopped. The new API server starts with `building = null`, and the next click

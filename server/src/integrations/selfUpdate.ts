@@ -1,4 +1,4 @@
-import { existsSync, openSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, openSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -52,7 +52,7 @@ export type AppState = 'ready' | 'building' | 'current' | 'none';
 export type Spawn = (
   cmd: string[],
   opts: { cwd: string; env: Record<string, string | undefined>; log: string; signal?: AbortSignal },
-) => Promise<number>;
+) => { pid: number; exited: Promise<number> };
 
 // Its own process group, so an abort stops the whole build (cargo, vite), not only the shell.
 const spawnLogged: Spawn = (cmd, { cwd, env, log, signal }) => {
@@ -65,7 +65,16 @@ const spawnLogged: Spawn = (cmd, { cwd, env, log, signal }) => {
       /* the build already ended */
     }
   });
-  return proc.exited;
+  return { pid: proc.pid, exited: proc.exited };
+};
+
+const alive = (pid: number) => {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (err) {
+    return (err as NodeJS.ErrnoException).code === 'EPERM';
+  }
 };
 
 const notifyMac = (text: string) =>
@@ -106,10 +115,20 @@ export function appUpdater(over: Partial<AppDeps> = {}) {
   };
   let cached: { at: number; stale: boolean } | null = null;
   let building: Promise<boolean> | null = null;
+  // The build outlives a server restart (its own process group), so its pid is kept on disk: a new server sees it
+  // and does not start a second build over the same folders. A dead pid, or one older than the limit, is stale.
+  const pidFile = path.join(path.dirname(d.stamp), 'app-build.pid');
+  const running = () => {
+    if (!existsSync(pidFile)) return false;
+    const pid = Number(readFileSync(pidFile, 'utf8').trim());
+    if (pid > 0 && alive(pid) && d.now() - statSync(pidFile).mtimeMs <= d.limit) return true;
+    rmSync(pidFile, { force: true });
+    return false;
+  };
 
   async function state(): Promise<AppState> {
     if (d.off() || !existsSync(d.app)) return 'none';
-    if (building) return 'building';
+    if (building || running()) return 'building';
     if (!cached || d.now() - cached.at > 60_000) cached = { at: d.now(), stale: await appStale(d.run, d.stamp) };
     return cached.stale ? 'ready' : 'current';
   }
@@ -124,8 +143,9 @@ export function appUpdater(over: Partial<AppDeps> = {}) {
     await d.notify('Desktop app update ready');
   }
 
-  // Builds the desktop app at low priority and replaces the installed copy; one build at a time.
+  // Builds the desktop app at low priority and replaces the installed copy; one build at a time, also across restarts.
   function build() {
+    if (!building && running()) return Promise.resolve(false);
     building ??= (async () => {
       // The new app is copied beside the installed one first, so a failed copy leaves the old app in place.
       const next = `${d.app}.new`;
@@ -134,14 +154,17 @@ export function appUpdater(over: Partial<AppDeps> = {}) {
       // A build that hangs is stopped, or the status bar would say "Building desktop app" for good.
       const stop = new AbortController();
       const timer = setTimeout(() => stop.abort(), d.limit);
-      const code = await d
-        .spawn(['nice', '-n', '15', 'sh', '-c', script], {
-          cwd: REPO,
-          env: { ...process.env, CARGO_BUILD_JOBS: '2' },
-          log: d.log,
-          signal: stop.signal,
-        })
-        .finally(() => clearTimeout(timer));
+      const proc = d.spawn(['nice', '-n', '15', 'sh', '-c', script], {
+        cwd: REPO,
+        env: { ...process.env, CARGO_BUILD_JOBS: '2' },
+        log: d.log,
+        signal: stop.signal,
+      });
+      writeFileSync(pidFile, String(proc.pid));
+      const code = await proc.exited.finally(() => {
+        clearTimeout(timer);
+        rmSync(pidFile, { force: true });
+      });
       const ok = code === 0 && !stop.signal.aborted;
       if (ok) writeFileSync(d.stamp, head);
       await d.notify(

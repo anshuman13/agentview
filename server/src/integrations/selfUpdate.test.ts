@@ -72,10 +72,11 @@ describe('appUpdater', () => {
       run: git({ 'rev-parse HEAD': 'head1\n', 'diff --name-only': diff }),
       spawn: (cmd: string[], o: { env: Record<string, string | undefined>; signal?: AbortSignal }) => {
         spawns.push({ cmd, jobs: o.env.CARGO_BUILD_JOBS });
-        return new Promise<number>((r) => {
+        const exited = new Promise<number>((r) => {
           finish = r;
           o.signal?.addEventListener('abort', () => r(143));
         });
+        return { pid: process.pid, exited };
       },
       notify: (t: string) => notes.push(t),
       app,
@@ -150,6 +151,22 @@ describe('appUpdater', () => {
     expect(script.indexOf(`cp -R`)).toBeLessThan(script.indexOf(`rm -rf "${t.deps.app}" `));
     expect(script).toEndWith(`mv "${t.deps.app}.new" "${t.deps.app}"`);
     t.finish(0);
+  });
+
+  it('sees a build a restarted server left running, and drops a dead one', async () => {
+    const t = setup('web/a.ts\n');
+    expect(await appUpdater(t.deps).request()).toBe('building');
+    await Bun.sleep(0);
+    const after = appUpdater(t.deps);
+    expect(await after.request()).toBe('building');
+    await Bun.sleep(0);
+    expect(t.spawns).toHaveLength(1);
+    t.finish(0);
+    await Bun.sleep(0);
+    await Bun.sleep(0);
+    expect(await after.state()).toBe('ready');
+    writeFileSync(path.join(path.dirname(t.deps.stamp), 'app-build.pid'), '999999');
+    expect(await appUpdater({ ...t.deps, run: git({ 'diff --name-only': 'web/a.ts\n' }) }).state()).toBe('ready');
   });
 
   it('stops a build that hangs and says so', async () => {

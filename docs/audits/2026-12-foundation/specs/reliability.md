@@ -6,7 +6,8 @@ than one commit, or Swift and server changes together.
 ## Problem
 
 The desktop app build runs in the API server's process group, so a server restart kills it halfway through replacing
-the app (DESK-02), and the one-build guard lives in memory, so a restart during a build allows a second one (DESK-04).
+the app (DESK-02), and the one-build guard lived in memory, so a restart during a build allowed a second one (DESK-04, now fixed with
+a pid file).
 The bundle is swapped under the running window (DESK-08). With no server running, the desktop window shows
 "Reconnecting" forever and offers no way out (DESK-12). Quitting the menu bar app leaves the agent host and its CLIs
 running, and its own kill fallback never fires (DESK-14). Moving the repo leaves launchd pointing at the old menu bar
