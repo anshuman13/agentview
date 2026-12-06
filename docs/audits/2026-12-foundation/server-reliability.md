@@ -112,13 +112,18 @@ repeated here. No measurement touched the live server or `~/.agentview`; the one
 
 ### SR-08: the host writes to the API server with no backpressure
 
-- Status: `suspicion`, code read; memory was not measured (area 3 covers server memory).
+- Status: `not reproduced`, measured. `scripts/audit/stall.ts` streams a turn of about 100 KB/s from a fake Anthropic
+  API (no model) in a `sandbox.sh` sandbox and `kill -STOP`s the API server for 60 s. Host RSS every 5 s: 96, 107, 123,
+  137, 150 MB while the server ran; 159, 167, 169, 190, 193, 216, 219, 221, 222, 222, 223, 223 MB while stopped; 257
+  then 258 MB flat for 30 s after `kill -CONT`. It grew at the same rate as with the server running and levelled off
+  at 223 MB 35 s into the stop, so it does not grow without bound; no cap was added.
 - Harm: `slow`. `lines()` ignores the return value of `sock.write`, so while the API server is blocked (a long
   synchronous step, a stop in a debugger) every append and event for every chat buffers in the host's memory.
 - Frozen: no.
 - Where: `server/src/socket.ts:38`.
-- Reproduce: `kill -STOP` the sandbox API server during a streaming turn and watch the host's RSS.
-- Fix: when `sock.writableLength` passes a limit, drop appends and send one marker so the API server sends clients a
+- Reproduce: `bun scripts/audit/stall.ts api <port>`, then `sandbox.sh` with `ANTHROPIC_BASE_URL` at that port and
+  `ANTHROPIC_API_KEY=x`, then `bun scripts/audit/stall.ts run <server url> <server pid> <host pid>`.
+- Fix (if a longer stall ever shows growth): when `sock.writableLength` passes a limit, drop appends and send one marker so the API server sends clients a
   fresh `init`, as the ring buffer already does for a stale resume.
 
 ### SR-09: the note on a trimmed chat under-counts hidden events after the second trim
