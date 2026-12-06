@@ -36,6 +36,16 @@ class OfflineTest {
         assertEquals(listOf(true, true, false), seen)
     }
 
+    @Test fun unreadableStoredListsAreKeptAsideBeforeTheFirstWrite() {
+        val kv = FakeKv()
+        kv.map["outbox"] = "[{\"old\":1}]"
+        kv.map["drafts"] = "not json"
+        Outbox(kv).add(q("a"))
+        Drafts(kv).set("c1", "hi")
+        assertEquals("[{\"old\":1}]", kv.map["outbox.bad"])
+        assertEquals("not json", kv.map["drafts.bad"])
+    }
+
     @Test fun draftSnippetTakesFirstLineClipped() {
         assertNull(draftSnippet(" \n  "))
         assertEquals("fix the build", draftSnippet("\n  fix the build\nand more"))

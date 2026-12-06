@@ -4,6 +4,7 @@ import android.content.SharedPreferences
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.MapSerializer
@@ -30,11 +31,21 @@ class PrefsKeyValue(private val prefs: SharedPreferences) : KeyValue {
     ) { prefs.edit().apply { if (value == null) remove(key) else putString(key, value) }.apply() }
 }
 
+// A stored value this build cannot decode starts empty, but the raw text is kept under "<key>.bad" first, so the next
+// write does not destroy what the user had queued or typed.
+fun <T> KeyValue.decodeOrKeep(key: String, serializer: KSerializer<T>, empty: T): T {
+    val raw = get(key) ?: return empty
+    return runCatching { protocolJson.decodeFromString(serializer, raw) }.getOrElse {
+        if (get("$key.bad") == null) put("$key.bad", raw)
+        empty
+    }
+}
+
 // Unsent composer text per chat, kept across restarts; the oldest drafts go first.
 class Drafts(private val kv: KeyValue) {
     private val serializer = MapSerializer(String.serializer(), String.serializer())
     private val map = LinkedHashMap<String, String>(
-        runCatching { protocolJson.decodeFromString(serializer, kv.get("drafts") ?: "{}") }.getOrDefault(emptyMap())
+        kv.decodeOrKeep("drafts", serializer, emptyMap())
     )
 
     fun get(chat: String) = map[chat] ?: ""
@@ -51,7 +62,7 @@ class Drafts(private val kv: KeyValue) {
 class SavedPrompts(private val kv: KeyValue) {
     private val serializer = ListSerializer(String.serializer())
     val items = MutableStateFlow(
-        runCatching { protocolJson.decodeFromString(serializer, kv.get("prompts") ?: "[]") }.getOrDefault(emptyList())
+        kv.decodeOrKeep("prompts", serializer, emptyList())
     )
 
     fun add(text: String) {
@@ -80,7 +91,7 @@ data class Queued(
 class Outbox(private val kv: KeyValue) {
     private val serializer = ListSerializer(Queued.serializer())
     val items = MutableStateFlow(
-        runCatching { protocolJson.decodeFromString(serializer, kv.get("outbox") ?: "[]") }.getOrDefault(emptyList())
+        kv.decodeOrKeep("outbox", serializer, emptyList())
     )
     private val lock = Mutex()
 
