@@ -1,6 +1,7 @@
 import { lstat, open, readFile, readdir, realpath, rename, rm, stat, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import type { SearchHit } from '../../../shared/protocol.js';
 import { inside } from '../../../shared/util.js';
 import { SKETCH_DIRS, sketchRename, sketchTitle } from '../../../shared/text/sketches.js';
 import { ASK_DIRS } from '../../../shared/workspace/workspace.js';
@@ -232,7 +233,6 @@ export async function writeFileText(
 
 const MAX_HITS = 200;
 const MAX_HIT_TEXT = 300;
-export type SearchHit = { path: string; line: number; text: string };
 
 // Plain-text, case-insensitive search of the chat's folder; in a repo it skips ignored files.
 export async function searchFiles(cwd: string, query: string): Promise<{ hits: SearchHit[]; more: boolean }> {

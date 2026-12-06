@@ -14,7 +14,8 @@ import {
 } from '../ui';
 import { useLoad, type Load } from '../ui/hooks/useLoad';
 import { ago } from '../ui/util';
-import { fetchDevServers, type DevServer } from './fileApi';
+import type { DevServer } from '../../../shared/protocol';
+import { fetchDevServers } from './fileApi';
 import { useChromeSocket, type ChromeState, type Tab } from './useChromeSocket';
 import { useFrameInput } from './useFrameInput';
 import { Markup } from './docs/Markup';

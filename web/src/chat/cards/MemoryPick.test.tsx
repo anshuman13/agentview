@@ -7,7 +7,7 @@ import * as rowModule from '../../ui/ListRow';
 import * as buttonModule from '../../ui/Button';
 import * as chatApi from '../chatApi';
 import type { Fact } from '../../hub/wiki/data/wiki';
-import type { MemoryFile } from './memoryLogic';
+import type { MemoryFile } from '../../../../shared/protocol';
 
 const noop = () => {
   // A stub: the code under test may call it, and the test has nothing to check there.

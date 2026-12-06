@@ -1,14 +1,6 @@
 import path from 'node:path';
 import { link, readFile, realpath, rename, stat, unlink, writeFile } from 'node:fs/promises';
-
-export type MemoryFile = {
-  path: string;
-  name: string;
-  description: string;
-  text: string;
-  editable: boolean;
-  at: number;
-};
+import type { MemoryFile } from '../../../shared/protocol.js';
 
 const MAX = 20_000;
 const INDEX = 'MEMORY.md';

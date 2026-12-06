@@ -4,7 +4,8 @@ import { stored, useEscape } from '../../../ui/util';
 import { bundled, knownMacs, macPort, macUrl, setApiBase, trusted, useApiBase } from '../../api';
 import { switchedMac } from '../../store';
 import { connectInfo, pingMac } from './macApi';
-import { loadMacName, useMacName, type Mac } from './macName';
+import type { Mac } from '../../../../../shared/protocol';
+import { loadMacName, useMacName } from './macName';
 import '../../../styles/features/connect.css';
 
 export async function reachable(url: string) {
@@ -50,7 +51,7 @@ export function MacsPopover({ onClose }: { onClose: () => void }) {
     if (!u || busy) return;
     if (!/^https?:\/\//.test(u)) u = `http://${u}`;
     if (!trusted(u)) return setError("Use your Mac's NetBird name, like name.netbird.cloud.");
-    await go({ name: u, url: u, running: 0 });
+    await go({ name: u, url: u, running: 0, self: false });
   };
 
   const go = async (m: Mac) => {
@@ -68,7 +69,10 @@ export function MacsPopover({ onClose }: { onClose: () => void }) {
     const others = (list: Mac[]) => {
       if (!bundled) return list;
       const seen = new Set([base, name]);
-      return [...list, ...knownMacs().map((k) => ({ name: k.name || k.url, url: k.url, running: 0 }))].filter((m) => {
+      return [
+        ...list,
+        ...knownMacs().map((k) => ({ name: k.name || k.url, url: k.url, running: 0, self: false })),
+      ].filter((m) => {
         if (seen.has(m.url) || seen.has(m.name)) return false;
         seen.add(m.url).add(m.name);
         return true;

@@ -1,19 +1,11 @@
 import { RETIRE_AFTER } from '../../../../shared/wiki/claimAge';
+import type { MemoryFile } from '../../../../shared/protocol';
 import { similarClaim } from '../../../../shared/wiki/claimMatch';
 import type { Profile } from '../../hub/data/sync';
 import { restatedClaim, type Fact } from '../../hub/wiki/data/wiki';
 import { shortDate } from '../../hub/wiki/shared';
 import { MEMORY_FILE } from '../transcript/rows/steps';
 import { isMemoryIndex } from '../transcript/rows/workFold';
-
-export type MemoryFile = {
-  path: string;
-  name: string;
-  description: string;
-  text: string;
-  editable?: boolean;
-  at: number;
-};
 
 export type MemoryMark = { mark: 'Conflicts' | 'In wiki' | 'Stale'; claim: string };
 

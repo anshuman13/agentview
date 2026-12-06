@@ -4,7 +4,7 @@ import { createStore } from '../ui/hooks/createStore';
 import { handoffText } from './composer/composerLogic';
 import { copyText } from '../hub/view';
 import { removeMemory, restoreMemory, type RemovedMemory } from './chatApi';
-import type { MemoryFile } from './cards/memoryLogic';
+import type { MemoryFile } from '../../../shared/protocol';
 import { toast } from '../ui';
 
 // Puts text into the composer; the composer listens.

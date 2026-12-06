@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
+import type { Mac } from '../../../../../shared/protocol';
 import { Banner } from '../../../ui';
 import { apiBase, macOrigin, shell } from '../../api';
 import { connectInfo } from './macApi';
 
-export type Mac = { name: string; url: string; running: number; self?: boolean };
 export type Connect = { hostname: string; macs: Mac[]; netbird?: string };
 
 let hostname = '';

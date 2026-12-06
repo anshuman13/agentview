@@ -1,5 +1,4 @@
 import type { McpServerDef } from '../integrations/mcpClient.js';
-import type { MemoryFile } from './memory.js';
 import type { UnattendedLimits } from '../settings.js';
 import type { TurnTokens } from '../../../shared/finance/prices.js';
 import type { RawUsage, UsageKey } from '../usage/store.js';
@@ -14,6 +13,7 @@ import type {
   Effort,
   McpConfigEntry,
   McpServer,
+  MemoryFile,
   Provider,
   ServerMessage,
   ServerState,

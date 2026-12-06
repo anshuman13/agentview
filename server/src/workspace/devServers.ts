@@ -2,10 +2,9 @@ import { execFile } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { promisify } from 'node:util';
+import type { DevServer } from '../../../shared/protocol.js';
 
 const run = promisify(execFile);
-
-export type DevServer = { port: number; pid: number; name: string; cwd: string; startedAt: number };
 
 // Processes that listen on a port but are not dev servers: the CLI's own MCP and IDE ports.
 const SKIP = new Set(['claude', 'codex']);

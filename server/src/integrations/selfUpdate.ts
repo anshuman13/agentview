@@ -2,6 +2,7 @@ import { existsSync, openSync, readFileSync, rmSync, statSync, writeFileSync } f
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import type { AppState } from '../../../shared/protocol.js';
 import { errText } from '../../../shared/util.js';
 import { hubBase } from './assistant.js';
 
@@ -48,7 +49,6 @@ export async function appStale(run: Run = sh, stamp = STAMP) {
   );
 }
 
-export type AppState = 'ready' | 'building' | 'current' | 'none';
 export type Spawn = (
   cmd: string[],
   opts: { cwd: string; env: Record<string, string | undefined>; log: string; signal?: AbortSignal },

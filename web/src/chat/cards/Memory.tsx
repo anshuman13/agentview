@@ -37,7 +37,8 @@ import { Markdown } from '../Chat';
 import { addRepoRule, fetchMemory, saveMemory } from '../chatApi';
 import { forgetMemory } from '../chatActions';
 import { isMemoryIndex } from '../transcript/rows/workFold';
-import { markLine, memoryMark, type MemoryFile, type MemoryMark } from './memoryLogic';
+import type { MemoryFile } from '../../../../shared/protocol';
+import { markLine, memoryMark, type MemoryMark } from './memoryLogic';
 
 const markBadge = (m: MemoryMark | null) => (m ? <Badge status={LABEL_ON[m.mark]} label={m.mark} /> : null);
 
