@@ -183,7 +183,7 @@ Machine: Mac16,8, Apple M4 Pro (14 cores), 48 GB, macOS 27.0.1, Bun 1.4.5.
   `tsc --noEmit -p .` in `web/` prints 28 errors, all in the frozen `web/src/ui/enforce.test.ts` (the owner's
   call: rewrite it without the compiler API or pin `typescript@5` for it).
 - Vite 7 (2026-12-07): vite 6.4.4 to 7.3.8 and `@vitejs/plugin-react` 4 to 5.2.0 (5 is the major that accepts
-  Vite 7; 6 needs the Rolldown babel plugin), sha in a later commit. `vite build` to a temporary folder: 8.4 s
+  Vite 7; 6 needs the Rolldown babel plugin), fixed 930f3b0c3. `vite build` to a temporary folder: 8.4 s
   before, 8.3 s after; 282 asset files both times; JS total 8,452,310 bytes before, 8,389,974 after; largest chunk
   `elk` 1,519,800 bytes before, 1,517,697 after. `bun run e2e`: 143 passed, 80 skipped before and after. Migration
   notes against `web/vite.config.ts`: the Node floor is 20.19 or 22.12 (this Mac runs 24.14.1, the server runs
@@ -195,7 +195,7 @@ Machine: Mac16,8, Apple M4 Pro (14 cores), 48 GB, macOS 27.0.1, Bun 1.4.5.
   dev server on port 5199: `/@vite/client` carries `reloadWhenChanged`). The SEC-01 gate test `web/peerGate.test.ts`
   passes (4), the built `index.html` still has the CSP meta, and `cd app && bun run build:ui` builds.
 - xterm 6 (2026-12-07): `@xterm/xterm` 5.5.0 to 6.0.0 and `@xterm/addon-fit` 0.10.0 to 0.11.0 (the fit release
-  for 6), sha in a later commit. Release notes against `web/src/workspace/terminal/TermPane.tsx`: it uses none of the
+  for 6), fixed 32f1e462e. Release notes against `web/src/workspace/terminal/TermPane.tsx`: it uses none of the
   removed options (`windowsMode`, `fastScrollModifier`, `overviewRulerWidth`) and no canvas renderer; the new
   viewport and scroll bar need no change. One break: 6 dropped the mapping that made Option+Left/Right send Esc b and
   Esc f (word jumps zsh binds by default), so `TermPane.tsx` now sends them itself. Terminal chunk
