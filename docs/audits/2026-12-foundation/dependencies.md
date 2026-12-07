@@ -226,6 +226,15 @@ Machine: Mac16,8, Apple M4 Pro (14 cores), 48 GB, macOS 27.0.1, Bun 1.4.5.
   `scripts/audit/firstPaint.e2e.ts`, two runs of medians of 5 on the seven screens, gave 60 to 85 ms on Vite 7 and
   74 to 82 ms on Vite 8 (mean 76 and 78 ms, inside the run-to-run spread). So there is no chunk group in
   `web/vite.config.ts`: splitting the kit back out would add requests for no measured gain.
+- TypeScript 7 outside web (2026-12-07): `typescript` ^5.7.0 to ^7.0.2 in `server/package.json` and
+  `assistant/package.json` (sha in a later commit); `web/` stays on 5.9.3 for the frozen `web/src/ui/enforce.test.ts`.
+  Bun hoists 7.0.2 to the root `node_modules` and keeps 5.9.3 in `web/node_modules`, so `bunx --bun tsc --version`
+  prints 7.0.2 in `server/`, `shared/` and `assistant/` and 5.9.3 in `web/`; `shared/` has no `package.json` and
+  needs no pin. Type errors before and after: server 0 and 0, shared 0 and 0, assistant 0 and 0 (web 0 on 5.9.3).
+  `tsc --noEmit -p .`, two runs each: server 1.73 and 1.72 s to 0.27 and 0.26 s, shared 0.56 and 0.56 s to 0.06
+  and 0.06 s, assistant 0.80 and 0.81 s to 0.11 and 0.11 s (web 3.7 s unchanged). `bun run build` exits 0 in
+  `server/` (448 files in `dist/`) and `assistant/` (`noEmit`, a type check only); `bun run check` green (4590)
+  in 9.3 s against 12 s.
 
 ### DEP-07: four helper worktrees from this run hold 1.05 GB and pollute repo-wide searches
 

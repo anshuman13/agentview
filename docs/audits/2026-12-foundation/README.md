@@ -121,7 +121,8 @@ one commit with a test, or gets an open reason here.
   `@types/node` 26 is in for `server/` and `assistant/` (4bfc04172), with 0 type errors before and after.
   Vite 8 and `@vitejs/plugin-react` 6 are in (07d784af8): a cold build takes 0.5 s instead of 10.9 s
   (rechecked with no cache), and Rolldown puts the shared `web/src/ui` kit in the entry chunk (318 kB to 354 kB)
-  with no measurable change to first paint (74 to 82 ms against 60 to 85 ms). TypeScript 7 is what is left.
+  with no measurable change to first paint (74 to 82 ms against 60 to 85 ms). TypeScript 7 is in for `server/`, `shared/` and
+  `assistant/` with 0 errors and type checks about 6 times faster; only `web/` waits on `enforce.test.ts`.
 - Cosmetic: PROV-05 fixed f47d83d9a: `limitReset` reads the clock in the zone the notice names, such as
   "(America/New_York)", and uses local time only when the zone is missing or unknown.
 - Cosmetic: SR-09 fixed 53e717f72 (the note on a chat trimmed twice counts every hidden event), AND-05 fixed

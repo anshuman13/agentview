@@ -55,3 +55,5 @@ dialog does not come back.
 **Peer allow list is a file, not a setting.** `~/.agentview/peers.json` lists the NetBird names that may connect to the server and the hub, read on every request; missing means every NetBird peer, unreadable means only this Mac. A file keeps it out of the frozen settings UI and lets the hub, which has no settings, share it (SEC-04, 7 Dec 2026).
 
 **The desktop window keeps its own frame and zoom.** `app/src-tauri/src/frame.rs` saves the frame and zoom to `window.json` in the app data dir and `setup` reopens the window there, moved onto a display that still exists. Zoom runs through the app's `window_zoom` command instead of Tauri's `zoomHotkeysEnabled` polyfill, which kept the level only in the page; `tauri-plugin-window-state` was left out because it has no zoom (DESK-09, 7 Dec 2026).
+
+**TypeScript 7 everywhere but `web/`.** `server/` and `assistant/` list `typescript` ^7.0.2, which Bun hoists to the root so `shared/` checks with it too; `web/` stays on 5.9.3 because the frozen `web/src/ui/enforce.test.ts` uses the compiler API that 7.0 no longer exports. Type checks outside web run about 6 times faster (DEP-06, 7 Dec 2026).
