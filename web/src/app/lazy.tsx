@@ -1,12 +1,20 @@
 import { lazy, useState, type ComponentType } from 'react';
 
+// WebKit (Safari, the desktop window) has no requestIdleCallback: start 200 ms after the load event instead, so a pane
+// opened in the first seconds is not caught by React's 300 ms Suspense throttle (PERF-07).
+function afterLoad(run: () => void) {
+  const later = () => setTimeout(run, 200);
+  if (typeof document === 'undefined' || document.readyState === 'complete') later();
+  else window.addEventListener('load', later, { once: true });
+}
+
 // Loads when the browser is idle, or at once when the component renders first, and renders without suspending once loaded, so a page's enter animation never follows a skeleton.
 export function prefetch<P extends object>(load: () => Promise<ComponentType<P>>) {
   let ready: ComponentType<P> | undefined;
   let p: Promise<ComponentType<P>> | undefined;
   const start = () => (p ??= load().then((c) => (ready = c)));
   if (typeof requestIdleCallback === 'function') requestIdleCallback(start);
-  else setTimeout(start, 1500);
+  else afterLoad(start);
   const Lazy = lazy(() => start().then((c) => ({ default: c }))) as unknown as ComponentType<P>;
   return function Prefetched(props: P) {
     const [C] = useState(() => ready ?? Lazy);
