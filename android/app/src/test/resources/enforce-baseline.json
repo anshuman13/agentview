@@ -1,19 +1,4 @@
 {
-    "app/FeatureUseUi.kt": {
-        "server-call": 1
-    },
-    "app/hub/Hub.kt": {
-        "swallowed-cancel": 1
-    },
-    "app/hub/HubOps.kt": {
-        "swallowed-cancel": 1
-    },
-    "app/hub/HubWorkspace.kt": {
-        "swallowed-cancel": 9
-    },
-    "app/hub/HubWrites.kt": {
-        "swallowed-cancel": 3
-    },
     "chat/build/BuildCard.kt": {
         "local-part": 1
     },

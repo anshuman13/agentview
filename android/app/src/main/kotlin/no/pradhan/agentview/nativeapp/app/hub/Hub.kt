@@ -67,6 +67,7 @@ import no.pradhan.agentview.nativeapp.net.SavedPrompts
 import no.pradhan.agentview.nativeapp.net.ServerMessage
 import no.pradhan.agentview.nativeapp.net.TranscriptDisk
 import no.pradhan.agentview.nativeapp.net.Writes
+import no.pradhan.agentview.nativeapp.net.attempt
 import no.pradhan.agentview.nativeapp.net.enc
 import no.pradhan.agentview.nativeapp.net.openSessionCmd
 import no.pradhan.agentview.nativeapp.net.parseMessage
@@ -135,7 +136,7 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
         persist = { id, e ->
             val title = store.state.value.live.firstOrNull { it.id == id }?.title
             viewModelScope.launch(Dispatchers.IO) {
-                runCatching {
+                attempt {
                     val name = title ?: titles.get(id)
                     if (disk.save(id, name, e)) titles.set(id, name)
                 }
@@ -450,7 +451,7 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
                 }
             }
         }
-        viewModelScope.launch(Dispatchers.IO) { runCatching { api.send("", result) } }
+        viewModelScope.launch(Dispatchers.IO) { attempt { api.send("", result) } }
     }
 
     private fun showChat(s: ChatStore, id: String) {

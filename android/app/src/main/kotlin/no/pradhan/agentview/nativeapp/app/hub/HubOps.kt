@@ -7,6 +7,7 @@ import no.pradhan.agentview.nativeapp.net.ConnectorGroup
 import no.pradhan.agentview.nativeapp.net.Finding
 import no.pradhan.agentview.nativeapp.net.McpServer
 import no.pradhan.agentview.nativeapp.net.ReviewFindings
+import no.pradhan.agentview.nativeapp.net.attempt
 import no.pradhan.agentview.nativeapp.net.enc
 import no.pradhan.agentview.nativeapp.ops.DeployJob
 import no.pradhan.agentview.nativeapp.ops.DeployStatus
@@ -73,7 +74,7 @@ suspend fun Hub.pulls(fresh: Boolean): List<PullRequest> {
     val now = System.currentTimeMillis()
     val hit = c.list?.takeIf { !fresh && c.cwd == cwd && (it.isActive || now - c.at < PULLS_TTL) }
     val list = hit ?: viewModelScope.async {
-        runCatching { parsePulls(read("/api/gh/prs" + if (fresh) "?fresh=1" else "")) }
+        attempt { parsePulls(read("/api/gh/prs" + if (fresh) "?fresh=1" else "")) }
     }.also {
         c.cwd = cwd
         c.at = now
@@ -121,7 +122,7 @@ fun Hub.openConnectors(account: String?, done: (Boolean) -> Unit) =
 fun Hub.loginMcp(name: String, live: Boolean, done: (Boolean) -> Unit) {
     var opened = false
     writes.run("Could not start the login", {
-        if (!live) runCatching { api.post("/api/mcp/add?name=${enc(name)}", "", pageChat) }
+        if (!live) attempt { api.post("/api/mcp/add?name=${enc(name)}", "", pageChat) }
         opened = mcpAuthUrl(api.post("/api/mcp/login?name=${enc(name)}", "", pageChat)) != null
         if (!opened) quietCommand(mcpStatusCmd())
     }) { ok -> done(ok && opened) }

@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.hub.Hub
+import no.pradhan.agentview.nativeapp.app.hub.featureUseCounts
 import no.pradhan.agentview.nativeapp.app.hub.setHiddenFeatures
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
@@ -89,7 +90,7 @@ private fun <T> FeatureSection(
 // Every feature the Mac has counted (web FeatureUseSheet), split into never used and used, for the last 7 or 30 days; hidden features are listed apart.
 @Composable
 fun FeatureUseSheet(hub: Hub, onDismiss: () -> Unit) {
-    val (load, reload) = rememberLoad { hub.api.featureUse() }
+    val (load, reload) = rememberLoad { hub.featureUseCounts() }
     val use = load.data
     var span by remember { mutableStateOf(30) }
     val on by hub.featureUse.collectAsStateWithLifecycle()

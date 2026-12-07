@@ -25,6 +25,7 @@ import no.pradhan.agentview.nativeapp.codex.meetings.notesPickKey
 import no.pradhan.agentview.nativeapp.codex.meetings.parseNotesPicks
 import no.pradhan.agentview.nativeapp.net.ApiError
 import no.pradhan.agentview.nativeapp.net.READ_ONLY_SENT
+import no.pradhan.agentview.nativeapp.net.attempt
 import no.pradhan.agentview.nativeapp.net.enc
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import no.pradhan.agentview.nativeapp.travel.Receipt
@@ -62,7 +63,7 @@ fun Hub.shareToTravel(item: SharedItem) {
                 continue
             }
             val name = "receipt.${mime.substringAfter('/', "jpg").substringBefore('+')}"
-            runCatching { api.postBytes("/api/travel/receipt?name=${enc(name)}", mime, bytes, slow = true) }
+            attempt { api.postBytes("/api/travel/receipt?name=${enc(name)}", mime, bytes, slow = true) }
                 .onSuccess {
                     trip = protocolJson.decodeFromString(Receipt.serializer(), it).tripId
                     added++
@@ -70,7 +71,7 @@ fun Hub.shareToTravel(item: SharedItem) {
                 .onFailure { notify("Receipt not added: ${it.message}") }
         }
         if (added == 0) return@launch
-        val name = runCatching {
+        val name = attempt {
             parseTravel(api.get("/api/travel")).trips.firstOrNull { it.id == trip }?.name
         }.getOrNull() ?: "a trip"
         notify(if (added == 1) "Receipt added to $name" else "$added receipts added to $name")
@@ -102,7 +103,7 @@ suspend fun Hub.read(path: String): String = api.get(path, pageChat)
 // Saves a file of the page chat's folder (or a Markdown file in a work folder); null when saved, else why not.
 suspend fun Hub.saveFile(path: String, text: String): String? {
     if (readOnly) return READ_ONLY_SENT
-    return runCatching {
+    return attempt {
         api.put("/api/file?path=${enc(path)}", text, pageChat)
         null
     }.getOrElse { it.message ?: "Not saved" }
@@ -249,20 +250,20 @@ fun Hub.rewriteSummary(m: Row, key: String, done: (Boolean) -> Unit) = transcrip
 internal fun Hub.write(failure: String, block: suspend () -> Unit) {
     if (readOnly) return
     viewModelScope.launch {
-        runCatching { block() }.onFailure { notify(it.message?.let(::loadErrorText) ?: failure) }
+        attempt { block() }.onFailure { notify(it.message?.let(::loadErrorText) ?: failure) }
     }
 }
 
 // Uploads a picked file and returns the path to mention in the prompt.
 suspend fun Hub.attach(name: String, mime: String, bytes: ByteArray): String? {
     if (readOnly) return null
-    return runCatching {
+    return attempt {
         api.paste(name, mime, bytes)
     }.onFailure { notify("Could not attach $name: ${it.message}") }.getOrNull()
 }
 
-suspend fun Hub.image(chat: String, path: String): ByteArray? = runCatching { api.image(chat, path) }.getOrNull()
+suspend fun Hub.image(chat: String, path: String): ByteArray? = attempt { api.image(chat, path) }.getOrNull()
 suspend fun Hub.mcpIcon(
     name: String,
     server: String?
-): ByteArray? = runCatching { api.mcpIcon(name, server) }.getOrNull()
+): ByteArray? = attempt { api.mcpIcon(name, server) }.getOrNull()

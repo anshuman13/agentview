@@ -10,6 +10,7 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import no.pradhan.agentview.nativeapp.net.SavedSession
+import no.pradhan.agentview.nativeapp.net.attempt
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import no.pradhan.agentview.nativeapp.sessions.Workspace
 import no.pradhan.agentview.nativeapp.sessions.groupChats
@@ -28,7 +29,7 @@ fun mergeSeen(server: Map<String, Long>, marks: List<SeenMark>, startedAt: Long)
 private fun Hub.postMark(m: SeenMark) {
     if (readOnly) return
     viewModelScope.launch {
-        if (runCatching {
+        if (attempt {
                 api.markSeen(m.id, unread = m.value == 0L)
             }.isSuccess && seenMarks[m.id] === m
         ) {
@@ -61,14 +62,14 @@ fun Hub.refreshWorkspace(force: Boolean = false): Job? {
     }
     return viewModelScope.launch {
         val from = origin.value
-        runCatching {
+        attempt {
             coroutineScope {
                 val was = workspace.value
-                val saved = async { runCatching { groupChats(api.sessions()) }.getOrDefault(was.saved) }
-                val repos = async { runCatching { api.repos() }.getOrDefault(was.repos) }
-                val trees = async { runCatching { api.worktrees() }.getOrDefault(was.trees) }
-                val pins = async { runCatching { api.pins() }.getOrDefault(was.pins) }
-                val seen = async { runCatching { api.seen() }.getOrDefault(was.seen) }
+                val saved = async { attempt { groupChats(api.sessions()) }.getOrDefault(was.saved) }
+                val repos = async { attempt { api.repos() }.getOrDefault(was.repos) }
+                val trees = async { attempt { api.worktrees() }.getOrDefault(was.trees) }
+                val pins = async { attempt { api.pins() }.getOrDefault(was.pins) }
+                val seen = async { attempt { api.seen() }.getOrDefault(was.seen) }
                 Workspace(repos.await(), trees.await(), saved.await(), pins.await(), seen.await())
             }
         }.onSuccess {
@@ -83,7 +84,7 @@ fun Hub.refreshWorkspace(force: Boolean = false): Job? {
 
 fun Hub.refreshMcpGroups() {
     viewModelScope.launch {
-        runCatching {
+        attempt {
             protocolJson.decodeFromString(
                 MapSerializer(String.serializer(), String.serializer()),
                 read("/api/mcp/groups")
@@ -115,7 +116,7 @@ fun Hub.loadEarlier() {
     val chat = s.shownId
     loadingEarlier.value = true
     viewModelScope.launch {
-        runCatching { api.earlier(chat, first) }
+        attempt { api.earlier(chat, first) }
             .onSuccess { (older, earlier) -> store.prepend(chat, first, older, earlier) }
             .onFailure { notify("Could not load earlier messages: ${it.message}") }
         loadingEarlier.value = false
@@ -180,7 +181,7 @@ fun Hub.archive(sessionId: String) = write("Could not archive the chat. It is st
 private fun Hub.restore(sessionId: String, row: SavedSession?, pinned: Boolean) = write(RESTORE_FAILED) {
     api.restore(sessionId)
     if (row != null) workspace.value = withRestored(workspace.value, row, pinned)
-    if (pinned) runCatching { api.pin(sessionId, true) }
+    if (pinned) attempt { api.pin(sessionId, true) }
     if (row == null) refreshWorkspace(force = true)
     loadBin()
 }
@@ -189,13 +190,13 @@ private const val RESTORE_FAILED = "Could not restore the chat. It is still in t
 
 fun Hub.loadBin() {
     val from = origin.value
-    viewModelScope.launch { runCatching { api.bin() }.onSuccess { if (from == origin.value) bin.value = it } }
+    viewModelScope.launch { attempt { api.bin() }.onSuccess { if (from == origin.value) bin.value = it } }
 }
 
 fun Hub.restoreFromBin(sessionId: String) {
     if (readOnly) return
     viewModelScope.launch {
-        val ok = runCatching { api.restore(sessionId) }.isSuccess
+        val ok = attempt { api.restore(sessionId) }.isSuccess
         notify(if (ok) "Chat restored" else RESTORE_FAILED)
         if (ok) {
             bin.value = bin.value.filterNot { it.sessionId == sessionId }
@@ -208,7 +209,7 @@ fun Hub.restoreFromBin(sessionId: String) {
 fun Hub.deleteFromBin(sessionId: String) {
     if (readOnly) return
     viewModelScope.launch {
-        val ok = runCatching { api.deleteChat(sessionId) }.isSuccess
+        val ok = attempt { api.deleteChat(sessionId) }.isSuccess
         notify(if (ok) "Chat deleted" else "Could not delete the chat. It is still in the bin.")
         if (ok) bin.value = bin.value.filterNot { it.sessionId == sessionId }
     }

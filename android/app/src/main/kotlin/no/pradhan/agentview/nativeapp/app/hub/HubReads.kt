@@ -56,6 +56,7 @@ fun Hub.newTerminal(failure: String, done: (Boolean) -> Unit) = write("/api/term
 suspend fun Hub.sketches() = parseSketches(read("/api/sketches"))
 suspend fun Hub.memoryFiles(): List<MemoryFile> = protocolJson.decodeFromString(read("/api/memory"))
 suspend fun Hub.macs(origin: String) = parseMacs(read("/api/connect"), origin)
+suspend fun Hub.featureUseCounts() = api.featureUse()
 suspend fun Hub.searchMessages(
     q: String
 ): List<MessageHit> = protocolJson.decodeFromString(read("/api/sessions/search?q=${enc(q)}"))
