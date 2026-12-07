@@ -82,6 +82,10 @@ Mac pulls the hub Mac's dated copies and, since DS-11, backs up its own state an
   Follow-up 060874864: with no `assistant-*` copy in the folder the watch used to return early, so a
   laptop whose pulls failed from the first run never got a notice; it now records its first check time in
   `.age-warned` and posts "No hub backups pulled" once 2 days have passed since then.
+  Follow-up (sha in the README notes): a pull stopped at the first file that failed or passed its 300 s limit, and the
+  hub lists files in `readdirSync` order, so one stuck `transcripts-*` tarball (or a file the hub pruned between list
+  and fetch) kept every `travel-*` copy from arriving while the `assistant-*` copy did and the age notice stayed
+  silent; each file is now pulled in its own try and the pull rejects at the end naming every failed file.
 
 ### DS-04: two processes rewrite the same JSON files with only an in-process lock
 

@@ -124,4 +124,18 @@ describe('pullBackups', () => {
     await Promise.all([first, second]);
     expect(downloads).toHaveLength(1);
   });
+
+  it('pulls the files after one that fails and names the failure', async () => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'backup-pull-'));
+    dirs.push(dir);
+    const names = ['state-2026-12-07.tgz', 'transcripts-2026-12-07.tgz', 'travel-2026-12-07.tgz'];
+    const get = async (target: string) => {
+      if (target === '/backups') return Response.json({ files: names.map((name) => ({ name, size: 1, mtime: NOW })) });
+      if (target.includes('transcripts-')) throw new Error('timed out');
+      return new Response('x');
+    };
+    await expect(pullBackups(dir, get)).rejects.toThrow('transcripts-2026-12-07.tgz: timed out');
+    expect(existsSync(path.join(dir, 'travel-2026-12-07.tgz'))).toBe(true);
+    expect(existsSync(path.join(dir, 'state-2026-12-07.tgz'))).toBe(true);
+  });
 });

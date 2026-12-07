@@ -57,18 +57,32 @@ async function pull(dir: string, get: HubGet) {
   if (!r.ok) throw new Error(`backups list: ${r.status}`);
   const { files } = (await r.json()) as { files: BackupFile[] };
   const pulled = toPull(files, localFiles(dir));
+  const failed: string[] = [];
+  let newDb = false;
   for (const f of pulled) {
-    const got = await get(`/backups/file?name=${encodeURIComponent(f.name)}`, 300_000);
-    if (!got.ok) throw new Error(`${f.name}: ${got.status}`);
-    const tmp = path.join(dir, `${f.name}.tmp`);
-    await Bun.write(tmp, got);
-    utimesSync(tmp, new Date(), new Date(f.mtime));
-    renameSync(tmp, path.join(dir, f.name));
+    try {
+      await pullFile(dir, f, get);
+      newDb ||= f.name.startsWith('assistant-');
+    } catch (err) {
+      failed.push(`${f.name}: ${errText(err)}`);
+    }
   }
   const local = localFiles(dir);
   const keep = new Set(keepBackups(local, Date.now()));
   for (const f of local) if (!keep.has(f)) unlinkSync(path.join(dir, f.name));
-  if (pulled.some((f) => f.name.startsWith('assistant-'))) checkNewestDb(dir);
+  if (newDb) checkNewestDb(dir);
+  if (failed.length) throw new Error(failed.join('; '));
+}
+
+// Each file in its own try, so one too large to fetch in time, or pruned on the hub after the list, does not stop the
+// files listed after it every hour.
+async function pullFile(dir: string, f: BackupFile, get: HubGet) {
+  const got = await get(`/backups/file?name=${encodeURIComponent(f.name)}`, 300_000);
+  if (!got.ok) throw new Error(String(got.status));
+  const tmp = path.join(dir, `${f.name}.tmp`);
+  await Bun.write(tmp, got);
+  utimesSync(tmp, new Date(), new Date(f.mtime));
+  renameSync(tmp, path.join(dir, f.name));
 }
 
 function checkNewestDb(dir: string) {
