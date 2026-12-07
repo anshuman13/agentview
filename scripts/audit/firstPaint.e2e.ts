@@ -43,3 +43,72 @@ test('first paint per screen', async ({ page }) => {
   }
   console.log(rows.join('\n'));
 });
+
+// Open-to-content for panes behind their own Suspense boundary (PERF-04 follow-up): ms from the trigger to the first
+// frame that shows the pane, and when its chunk finished relative to the trigger (negative: it was already loaded).
+const PANES: { name: string; chunk: string; open: string; shown: string }[] = [
+  {
+    name: 'Terminal',
+    chunk: '/Terminal-',
+    open: "window.dispatchEvent(new Event('agentview:terminal'))",
+    shown: '.term-tab',
+  },
+  {
+    name: 'Explorer',
+    chunk: '/Explorer-',
+    open: `document.querySelector('.activitybar [data-view="explorer"]').click()`,
+    shown: '[role="tree"][aria-label="Files"]',
+  },
+  {
+    name: 'Palette',
+    chunk: '/Palette-',
+    open: "window.dispatchEvent(new Event('agentview:palette'))",
+    shown: '[role="dialog"][aria-label="Command palette"]',
+  },
+];
+
+test('open to content per lazy pane', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.route(
+    (u) => u.pathname === '/api/terms',
+    (r) => r.fulfill({ json: [{ id: 'k1', name: 'zsh' }] }),
+  );
+  // Terminal sockets connect and stay silent.
+  await page.routeWebSocket(
+    (u) => u.pathname === '/ws' && u.searchParams.has('term'),
+    (ws) => ws.onMessage(() => undefined),
+  );
+  const rows: string[] = [];
+  for (const p of PANES) {
+    const shows: number[] = [];
+    const chunks: number[] = [];
+    for (let i = 0; i < RUNS; i++) {
+      await page.goto('/', { waitUntil: 'networkidle' });
+      await page.waitForTimeout(2000);
+      const r = await page.evaluate(
+        ({ open, shown, chunk }) =>
+          new Promise<{ show: number; chunk: number }>((done) => {
+            const t0 = performance.now();
+            new Function(open)();
+            const tick = () => {
+              if (document.querySelector(shown)) {
+                const e = performance.getEntriesByType('resource').find((x) => x.name.includes(chunk)) as
+                  | PerformanceResourceTiming
+                  | undefined;
+                done({ show: performance.now() - t0, chunk: e ? e.responseEnd - t0 : NaN });
+              } else requestAnimationFrame(tick);
+            };
+            tick();
+          }),
+        p,
+      );
+      shows.push(r.show);
+      chunks.push(r.chunk);
+    }
+    const med = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)] ?? 0;
+    rows.push(
+      `${p.name}\topen ${Math.round(med(shows))} ms\tchunk ${Math.round(med(chunks))} ms\truns ${shows.map(Math.round).join(',')}`,
+    );
+  }
+  console.log(rows.join('\n'));
+});
