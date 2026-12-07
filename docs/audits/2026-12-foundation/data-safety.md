@@ -76,9 +76,12 @@ Mac pulls the hub Mac's dated copies and, since DS-11, backs up its own state an
   `backupPull.ts` posts "Backups are N days old" at most once a day after each pull, failed or not, while the newest
   `assistant-*` copy is over 2 days old). Follow-up 29821f948: the warned day
   is kept in `.age-warned` beside the copies, so a server restart no longer posts the notice again the same day.
-  Follow-up (sha in the README notes): a pull first removes `.tmp` partial downloads over an hour old, which a
+  Follow-up 3ea223000: a pull first removes `.tmp` partial downloads over an hour old, which a
   server restart mid-download left in `~/.agentview/mini-backups` for good since `BACKUP_NAME` never matches them,
   and a pull started while one runs joins it instead of writing the same `.tmp` twice.
+  Follow-up (sha in the README notes): with no `assistant-*` copy in the folder the watch used to return early, so a
+  laptop whose pulls failed from the first run never got a notice; it now records its first check time in
+  `.age-warned` and posts "No hub backups pulled" once 2 days have passed since then.
 
 ### DS-04: two processes rewrite the same JSON files with only an in-process lock
 

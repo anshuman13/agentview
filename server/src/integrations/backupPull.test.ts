@@ -65,6 +65,18 @@ describe('backupAgeWatch', () => {
     check(NOW);
     expect(posts).toEqual([]);
   });
+
+  it('posts once when no hub copy has arrived 3 days after the first check', () => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'backup-age-'));
+    dirs.push(dir);
+    const { posts, check } = watch(dir);
+    check(NOW);
+    expect(posts).toEqual([]);
+    const later = watch(dir);
+    later.check(NOW + 3 * DAY);
+    later.check(NOW + 3 * DAY + 60_000);
+    expect(later.posts).toEqual(['No hub backups pulled']);
+  });
 });
 
 describe('pullBackups', () => {

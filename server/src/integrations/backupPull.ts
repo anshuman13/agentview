@@ -93,38 +93,58 @@ function checkNewestDb(dir: string) {
 }
 
 // Returns a check that notifies, at most once a day, while the newest pulled hub database is over 2 days old.
-// The warned day lives in a file beside the copies, so a server restart does not post the same notice again.
+// The mark file beside the copies holds the warned day on its first line, so a server restart does not post the same
+// notice again, and, while no copy has arrived, the first check time on its second line, which stands in for the
+// newest copy so a laptop whose pulls always fail still gets the notice.
 export function backupAgeWatch(dir: string, notify: (title: string, subtitle: string, body: string) => void) {
   const mark = path.join(dir, '.age-warned');
-  const warnedDay = () => {
-    try {
-      return readFileSync(mark, 'utf8');
-    } catch {
-      return '';
-    }
-  };
   return (now: number) => {
-    let newest = 0;
-    try {
-      for (const f of localFiles(dir)) if (f.name.startsWith('assistant-')) newest = Math.max(newest, f.mtime);
-    } catch {
-      return;
-    }
-    if (!newest) return;
-    const days = Math.floor((now - newest) / DAY);
+    const newest = newestDb(dir);
+    if (newest === undefined) return;
+    const m = readMark(mark);
+    const first = newest ? 0 : m.first || now;
+    if (!(newest || m.first)) writeMark(mark, m.day, first);
+    const since = newest || first;
     const today = new Date(now).toDateString();
-    if (now - newest <= 2 * DAY || warnedDay() === today) return;
-    try {
-      writeFileSync(mark, today);
-    } catch {
-      // An unwritable mark only means the notice may repeat after a restart.
-    }
-    notify(
-      `Backups are ${days} days old`,
-      'Hub backups',
-      `The newest hub database copy in ${dir} is ${days} days old.`,
-    );
+    if (now - since <= 2 * DAY || m.day === today) return;
+    writeMark(mark, today, first);
+    const days = Math.floor((now - since) / DAY);
+    if (newest)
+      notify(
+        `Backups are ${days} days old`,
+        'Hub backups',
+        `The newest hub database copy in ${dir} is ${days} days old.`,
+      );
+    else notify('No hub backups pulled', 'Hub backups', `No hub database copy has reached ${dir} in ${days} days.`);
   };
+}
+
+// The newest assistant-* copy's time, 0 when there is none, undefined when the folder cannot be read.
+function newestDb(dir: string) {
+  try {
+    let newest = 0;
+    for (const f of localFiles(dir)) if (f.name.startsWith('assistant-')) newest = Math.max(newest, f.mtime);
+    return newest;
+  } catch {
+    return undefined;
+  }
+}
+
+function readMark(mark: string) {
+  try {
+    const [day = '', first = ''] = readFileSync(mark, 'utf8').split('\n');
+    return { day, first: Number(first) || 0 };
+  } catch {
+    return { day: '', first: 0 };
+  }
+}
+
+function writeMark(mark: string, day: string, first: number) {
+  try {
+    writeFileSync(mark, first ? `${day}\n${first}` : day);
+  } catch {
+    // An unwritable mark only means the notice may repeat after a restart.
+  }
 }
 
 // On a Mac without the hub: try every hour, so a laptop that was asleep catches up when it wakes.
