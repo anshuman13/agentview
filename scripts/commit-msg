@@ -1,5 +1,6 @@
 #!/bin/sh
-# Installed by `bun run hooks`: a commit message is one subject line of 50 characters or fewer.
+# Installed by `bun run hooks`: a commit message is one subject line of 50 characters or fewer,
+# with no em or en dash, no ` -- ` and no word from the private list in ~/.agentview/denylist.txt.
 fail() {
   echo "commit-msg: $1" >&2
   exit 1
@@ -9,5 +10,12 @@ case "$subject" in Merge\ * | Revert\ *) exit 0 ;; esac
 [ "$(grep -v '^#' "$1" | grep -c '[^[:space:]]')" -eq 1 ] || fail 'subject line only, no body and no trailers'
 [ "${#subject}" -le 50 ] || fail "the subject is ${#subject} characters, the limit is 50"
 case "$subject" in *.) fail 'no trailing period' ;; esac
-case "$subject" in *—*) fail 'no em dash' ;; esac
+em=$(printf '\342\200\224')
+en=$(printf '\342\200\223')
+case "$subject" in *"$em"* | *"$en"*) fail 'no em or en dash' ;; esac
+case "$subject" in *' -- '*) fail 'no double hyphen between clauses' ;; esac
+deny="$HOME/.agentview/denylist.txt"
+if [ -s "$deny" ] && printf '%s\n' "$subject" | grep -iwFf "$deny" >&2; then
+  fail 'public repo: remove the names above'
+fi
 exit 0

@@ -291,6 +291,20 @@ transcript turn that frozen `web/src/sessions/brief` imports).
 - Fix: done as above.
 - Fixed: 332d84f16 (`mcpControl.test.ts`).
 
+### TEST-12: the commit hooks let private names in messages and paths through
+
+- Status: `fixed` in the commit that adds `scripts/hooks.test.ts`; the README cites its sha.
+- Harm: `data loss` for a public repo: `scripts/commit-msg` never read `~/.agentview/denylist.txt`, so a private name in
+  a subject passed; `scripts/pre-commit` grepped only `^+[^+]` diff lines, so a name in an added path or on an added
+  line starting with `+` passed; `commit-msg` refused the em dash but not the en dash or a ` -- ` clause separator.
+- Frozen: no.
+- Where: `scripts/commit-msg`, `scripts/pre-commit`.
+- Reproduce: `scripts/hooks.test.ts` runs both hooks in a temp git repo with a temp `HOME` holding a denylist and stub
+  `bun` and `bunx`; four of its seven cases failed before the fix.
+- Fix: `commit-msg` checks the subject against the denylist and refuses en dashes and ` -- `; `pre-commit` checks the
+  added paths (`--name-only --diff-filter=ACR`) and every added line, skipping the diff headers by position. The
+  installed copies in `.git/hooks` change only after `bun run hooks`.
+
 ## Rules with no test
 
 | Rule (source) | Test or guard | Gap |
@@ -298,8 +312,8 @@ transcript turn that frozen `web/src/sessions/brief` imports).
 | Run `bun test` only from the listed folders (`AGENTS.md`) | none | TEST-02 |
 | `bun run test` passes in those folders (`AGENTS.md`) | the `test` scripts pass `--parallel` | plain `bun test` still leaks (TEST-01) |
 | Lint baseline only shrinks (`AGENTS.md`) | `scripts/lint.ts` checks rises only | TEST-03 |
-| Commit subject 50 characters, no body, no trailers (`AGENTS.md`) | `scripts/commit-msg`, no test of the hook | low: a broken hook lets bad subjects in silently |
-| No private names in added lines (`AGENTS.md`) | `scripts/pre-commit`, no test | low, same shape |
+| Commit subject 50 characters, no body, no trailers, no em or en dash, no ` -- ` (`AGENTS.md`, global rules) | `scripts/commit-msg`, `scripts/hooks.test.ts` | covered for the dashes (TEST-12); length and body unchecked by the test |
+| No private names in commits (`AGENTS.md`) | `scripts/pre-commit` and `scripts/commit-msg`, `scripts/hooks.test.ts` | covered: subject, added paths and added lines (TEST-12) |
 | A folder over 25 source files fails (`AGENTS.md`) | `shared/folderSize.test.ts` | covered |
 | A new hub column is in `tables.json` and `SYNCED_FIELDS` (`AGENTS.md`) | `web/src/sharedCases.test.ts:2245`, `SharedCasesTest.kt:3419` | covered |
 | e2e never uses :7777 (`AGENTS.md`) | `web/playwright.config.ts:9`, `web/e2e/liveGuard.test.ts` | covered |

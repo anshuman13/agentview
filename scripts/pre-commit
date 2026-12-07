@@ -1,8 +1,13 @@
 #!/bin/sh
 # Installed by `bun run hooks`: a commit fails on unformatted staged files, a lint finding above the baseline,
-# or an added line holding a word from the private list in ~/.agentview/denylist.txt (one word or phrase per line).
+# or an added path or line holding a word from the private list in ~/.agentview/denylist.txt (one word or phrase per
+# line). The awk skips the diff headers by position, so an added line that starts with `+` is still checked.
 deny="$HOME/.agentview/denylist.txt"
-if [ -s "$deny" ] && git diff --cached -U0 | grep '^+[^+]' | grep -inwFf "$deny"; then
+added() {
+  git diff --cached --name-only --diff-filter=ACR
+  git diff --cached -U0 | awk '/^diff --git /{h=1;next} /^@@/{h=0;next} !h && /^\+/{print substr($0,2)}'
+}
+if [ -s "$deny" ] && added | grep -inwFf "$deny"; then
   echo "Public repo: remove the names above"
   exit 1
 fi
