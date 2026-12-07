@@ -43,6 +43,19 @@
   height: calc(3.5 * calc(var(--space-24) + var(--space-16)));
   touch-action: pan-y;
 }
+.chart-ends {
+  display: grid;
+  grid-template-rows: 100%;
+  height: calc(3.5 * calc(var(--space-24) + var(--space-16)));
+}
+.chart-ends > .chart-end-label {
+  position: relative;
+  grid-area: 1 / 1;
+  align-self: start;
+  right: auto;
+  transform: translateY(-50%);
+  white-space: nowrap;
+}
 .chart-curve {
   height: calc(12 * var(--space-8));
 }

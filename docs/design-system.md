@@ -484,6 +484,7 @@ underline. A Link goes somewhere; an action is a Button.
 ### LineChart
 `<LineChart series format label markers baseline log area>` (`ui/charts/LineChart.tsx`, Android `ui/Charts.kt`):
 change over time, with `CurveChart` for evenly spaced categories. `area` fills under a single series (the AreaChart).
+Up to 3 named series get end labels in a gutter right of the plot, centred on each last value, so no label covers a line.
 Rules in [Charts](#charts).
 
 ### BarChart

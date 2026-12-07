@@ -86,13 +86,6 @@ export function LineChart({
               </Tooltip>
             );
           })}
-          {!legend &&
-            named.map((s, i) => (
-              <span key={s.key} className="chart-end-label" style={cssVars({ '--ch-y': `${labelY[i]}%` })}>
-                <Swatch color={s.color} />
-                {s.label}
-              </span>
-            ))}
           {hover && (
             <ChartTooltip
               x={x(hover)}
@@ -104,6 +97,16 @@ export function LineChart({
             />
           )}
         </div>
+        {!legend && named.length > 0 && (
+          <div className="chart-ends">
+            {named.map((s, i) => (
+              <span key={s.key} className="chart-end-label" style={cssVars({ '--ch-y': `${labelY[i]}%` })}>
+                <Swatch color={s.color} />
+                {s.label}
+              </span>
+            ))}
+          </div>
+        )}
         <Axis dir="y" ends={[format(hi), format(lo)]} />
       </div>
       <Axis dir="x" ends={[shortDay(days[0]), shortDay(days[days.length - 1])]} />

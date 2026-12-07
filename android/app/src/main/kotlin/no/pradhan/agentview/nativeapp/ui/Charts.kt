@@ -287,101 +287,96 @@ fun LineChart(
     Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp2)) {
         if (legend) Legend(named)
         Text(format(plot.hi), style = Type.caption.merge(tnum), color = av.fgMuted)
-        BoxWithConstraints(Modifier.fillMaxWidth().height(Tokens.spark)) {
-            val h = maxHeight
-            Canvas(
-                Modifier.fillMaxWidth().height(
-                    Tokens.spark
-                ).semantics { contentDescription = label }.pointerInput(plot) {
-                    awaitEachGesture {
-                        val down = awaitFirstDown()
-                        touch = nearestDay(plot.days, (down.position.x / size.width).coerceIn(0f, 1f))
-                        while (true) {
-                            val ev = awaitPointerEvent()
-                            val c = ev.changes.firstOrNull() ?: break
-                            if (!c.pressed) break
-                            touch = nearestDay(plot.days, (c.position.x / size.width).coerceIn(0f, 1f))
+        Row(Modifier.fillMaxWidth().height(Tokens.spark), horizontalArrangement = Arrangement.spacedBy(Tokens.sp1)) {
+            Box(Modifier.weight(1f).fillMaxHeight()) {
+                Canvas(
+                    Modifier.fillMaxWidth().height(
+                        Tokens.spark
+                    ).semantics { contentDescription = label }.pointerInput(plot) {
+                        awaitEachGesture {
+                            val down = awaitFirstDown()
+                            touch = nearestDay(plot.days, (down.position.x / size.width).coerceIn(0f, 1f))
+                            while (true) {
+                                val ev = awaitPointerEvent()
+                                val c = ev.changes.firstOrNull() ?: break
+                                if (!c.pressed) break
+                                touch = nearestDay(plot.days, (c.position.x / size.width).coerceIn(0f, 1f))
+                            }
+                            touch = null
                         }
-                        touch = null
-                    }
-                },
-            ) {
-                val by = plot.y(baseline ?: plot.lo) * size.height
-                if (area && shown.size == 1 && shown[0].points.size > 1) {
-                    val pts = shown[0].points
-                    val fill = Path().apply {
-                        pts.forEachIndexed { i, p ->
-                            val px = plot.x(p.day) * size.width
-                            val py = plot.y(p.value) * size.height
-                            if (i == 0) moveTo(px, py) else lineTo(px, py)
+                    },
+                ) {
+                    val by = plot.y(baseline ?: plot.lo) * size.height
+                    if (area && shown.size == 1 && shown[0].points.size > 1) {
+                        val pts = shown[0].points
+                        val fill = Path().apply {
+                            pts.forEachIndexed { i, p ->
+                                val px = plot.x(p.day) * size.width
+                                val py = plot.y(p.value) * size.height
+                                if (i == 0) moveTo(px, py) else lineTo(px, py)
+                            }
+                            lineTo(plot.x(pts.last().day) * size.width, by)
+                            lineTo(plot.x(pts.first().day) * size.width, by)
+                            close()
                         }
-                        lineTo(plot.x(pts.last().day) * size.width, by)
-                        lineTo(plot.x(pts.first().day) * size.width, by)
-                        close()
+                        drawPath(fill, shown[0].color.copy(alpha = AREA_ALPHA))
                     }
-                    drawPath(fill, shown[0].color.copy(alpha = AREA_ALPHA))
-                }
-                drawLine(base, Offset(0f, by), Offset(size.width, by), 1.dp.toPx())
-                shown.forEach { s ->
-                    linePath(
-                        s.points.map { plot.x(it.day) to plot.y(it.value) },
-                        s.color,
-                        LINE.toPx()
-                    )
+                    drawLine(base, Offset(0f, by), Offset(size.width, by), 1.dp.toPx())
+                    shown.forEach { s ->
+                        linePath(
+                            s.points.map { plot.x(it.day) to plot.y(it.value) },
+                            s.color,
+                            LINE.toPx()
+                        )
+                    }
+                    touch?.let { d ->
+                        val x = plot.x(d) * size.width
+                        drawLine(
+                            cross,
+                            Offset(x, 0f),
+                            Offset(x, size.height),
+                            1.dp.toPx()
+                        )
+                    }
+                    val first = shown.first().points
+                    markers.forEach { m ->
+                        val v = valueOn(first, m.day) ?: return@forEach
+                        triangle(
+                            plot.x(m.day) * size.width,
+                            plot.y(v) * size.height,
+                            MARKER.toPx() / 2,
+                            m.kind == "buy",
+                            markerFill,
+                            ring,
+                            RING.toPx()
+                        )
+                    }
                 }
                 touch?.let { d ->
-                    val x = plot.x(d) * size.width
-                    drawLine(
-                        cross,
-                        Offset(x, 0f),
-                        Offset(x, size.height),
-                        1.dp.toPx()
-                    )
-                }
-                val first = shown.first().points
-                markers.forEach { m ->
-                    val v = valueOn(first, m.day) ?: return@forEach
-                    triangle(
-                        plot.x(m.day) * size.width,
-                        plot.y(v) * size.height,
-                        MARKER.toPx() / 2,
-                        m.kind == "buy",
-                        markerFill,
-                        ring,
-                        RING.toPx()
+                    ChartTooltip(
+                        chartDay(d),
+                        shown.mapNotNull { s ->
+                            valueOn(s.points, d)?.let { TooltipRow(s.key, format(it), s.label, s.color) }
+                        },
+                        Modifier.align(if (plot.x(d) > 0.5f) Alignment.TopStart else Alignment.TopEnd),
+                        markers.filter { it.day == d && it.label.isNotEmpty() }.map { it.label },
                     )
                 }
             }
-            val labelY = spreadLabels(named.map { plot.y(it.points.last().value) }, 0.14f, 1f)
-            if (!legend) {
-                named.forEachIndexed { i, s ->
-                    val y = h * labelY[i]
-                    Row(
-                        Modifier.align(
-                            Alignment.TopEnd
-                        ).offset(
-                            y = y - Tokens.sp6
-                        ).background(
-                            ring.copy(alpha = 0.85f),
-                            RoundedCornerShape(Tokens.radiusSm)
-                        ).padding(horizontal = Tokens.sp1),
-                        horizontalArrangement = Arrangement.spacedBy(Tokens.sp1),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Swatch(s.color)
-                        Text(s.label, style = Type.caption, color = av.fg)
+            if (!legend && named.isNotEmpty()) {
+                val labelY = spreadLabels(named.map { plot.y(it.points.last().value) }, 0.14f, 1f)
+                Box(Modifier.fillMaxHeight()) {
+                    named.forEachIndexed { i, s ->
+                        Row(
+                            Modifier.offset(y = Tokens.spark * labelY[i] - Tokens.sp4),
+                            horizontalArrangement = Arrangement.spacedBy(Tokens.sp1),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Swatch(s.color)
+                            Text(s.label, style = Type.caption, color = av.fg)
+                        }
                     }
                 }
-            }
-            touch?.let { d ->
-                ChartTooltip(
-                    chartDay(d),
-                    shown.mapNotNull { s ->
-                        valueOn(s.points, d)?.let { TooltipRow(s.key, format(it), s.label, s.color) }
-                    },
-                    Modifier.align(if (plot.x(d) > 0.5f) Alignment.TopStart else Alignment.TopEnd),
-                    markers.filter { it.day == d && it.label.isNotEmpty() }.map { it.label },
-                )
             }
         }
         Text(format(plot.lo), style = Type.caption.merge(tnum), color = av.fgMuted)
