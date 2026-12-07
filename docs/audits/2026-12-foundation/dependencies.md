@@ -208,7 +208,7 @@ Machine: Mac16,8, Apple M4 Pro (14 cores), 48 GB, macOS 27.0.1, Bun 1.4.5.
 - `@types/node` 26 (2026-12-07): 22.20.5 to 26.6.11 in `server/package.json` and `assistant/package.json`
   (`undici-types` 6.21.0 to 8.9.0; `bun-types` keeps its own 6.21.0), fixed 4bfc04172. `tsc --noEmit -p .` errors before and after: server 0 and 0, assistant 0 and 0
   (shared and web, which do not list it, 0 and 0). No code change was needed; `bun run check` green (4590, 12 s).
-- Vite 8 (2026-12-07): vite 7.3.8 to 8.4.1 and `@vitejs/plugin-react` 5.2.0 to 6.3.1 (sha in a later commit).
+- Vite 8 (2026-12-07): vite 7.3.8 to 8.4.1 and `@vitejs/plugin-react` 5.2.0 to 6.3.1 (07d784af8).
   `vite build` to a temporary folder: 10.4 s before, 0.4 s after (Rolldown); 289 asset files before, 271 after;
   JS total 8,431,313 bytes before, 8,310,457 after; largest chunk `elk` 1,517,697 before, 1,502,554 after.
   `bun run e2e`: 144 passed, 80 skipped before and after; `bun run check` green (4590); `cd app && bun run build:ui`
