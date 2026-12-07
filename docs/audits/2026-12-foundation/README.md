@@ -202,3 +202,23 @@ one commit with a test, or gets an open reason here.
   PERF-02 are confirmed with only their cost or cause a suspicion, and are frozen. SR-08 was not
   reproduced, DESK-08 dropped (desktop.md), DEP-05 closed and PROV-09 guarded (above); TEST-04 is left only under
   frozen paths.
+
+## Left for the owner
+
+- Push the commits ahead of origin/main: 4d8409ca2 through aa6887750 (7 on 7 Dec) and the commit that added this
+  section; `git log origin/main..HEAD` lists them.
+- Restart the server (`curl -XPOST http://127.0.0.1:7777/api/restart`) so it runs the server and shared fixes it has not
+  loaded since task 26, among them the DS-11 backup watches (841847a76, 32e8c674a, f9c96450d, 6b96a3912, ec70c9642),
+  the PROV-05 zone fix (f47d83d9a) and the relay frame type (b6dcf7d8c).
+- Rerun `scripts/start.sh` so the menu bar watchdog and the backup agent are reinstalled.
+- Rebuild the desktop app (`cd app && bun run build`) for DESK-19 (ede6f4d0e) and DESK-11 (3f3b81017). Since
+  48368f394 the build stops unless the `AgentView Local` certificate exists or `AGENTVIEW_ADHOC=1` is set.
+- Rebuild and install the phone app (`android/build.sh <serial>`) for AND-11: 2f709b3b1, a920535c5, 4d8409ca2,
+  c29159c0e and 7cc0a0ea8.
+- Product choices: AND-11 still posts the paused notice up to about 26 minutes late in the inexact alarm window; a
+  foreground service or push would close it ([specs/android.md](specs/android.md)). DESK-16 notarisation stays open.
+- Frozen findings that wait for the freeze to end, by spec: [specs/data-safety.md](specs/data-safety.md) DS-05;
+  [specs/performance.md](specs/performance.md) PERF-01, PERF-02 and the highlighter part of PERF-03;
+  [specs/hub-sync.md](specs/hub-sync.md) the client half of HUB-01 and HUB-05; [specs/android.md](specs/android.md)
+  AND-01, AND-04, the frozen part of AND-06, AND-08, AND-09 and AND-10; [specs/tests.md](specs/tests.md) the leaking
+  test files behind TEST-01 and the frozen TEST-04 entries.
