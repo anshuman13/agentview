@@ -82,7 +82,7 @@ Mac pulls the hub Mac's dated copies and, since DS-11, backs up its own state an
   Follow-up 060874864: with no `assistant-*` copy in the folder the watch used to return early, so a
   laptop whose pulls failed from the first run never got a notice; it now records its first check time in
   `.age-warned` and posts "No hub backups pulled" once 2 days have passed since then.
-  Follow-up (sha in the README notes): a pull stopped at the first file that failed or passed its 300 s limit, and the
+  Follow-up 265b45030: a pull stopped at the first file that failed or passed its 300 s limit, and the
   hub lists files in `readdirSync` order, so one stuck `transcripts-*` tarball (or a file the hub pruned between list
   and fetch) kept every `travel-*` copy from arriving while the `assistant-*` copy did and the age notice stayed
   silent; each file is now pulled in its own try and the pull rejects at the end naming every failed file.
@@ -192,7 +192,7 @@ Mac pulls the hub Mac's dated copies and, since DS-11, backs up its own state an
   `keepBackups` (`assistant/deploy/prune.ts`); `scripts/start.sh` installs its hourly launch agent
   `no.pradhan.agentview.backup` on a Mac without the hub plist. The new `backup.test.ts` case (sandbox `HOME`, no hub
   database) failed first. Was: `confirmed`, code read (`assistant/deploy/README.md` installs the backup plist on the hub Mac only;
-  `backupPull.ts` only copies down). Follow-up (sha in the README notes): under `set -e` a failed `tar` or `cp` left its
+  `backupPull.ts` only copies down). Follow-up 28bcae6f6: under `set -e` a failed `tar` or `cp` left its
   `.tmp` behind, and no later day's name, the `-mtime +2` find, `prune.ts` nor `BACKUP_NAME` ever matched it, so each
   failed day kept a transcripts-sized file on the hub and on `--local` Macs. Each run now first deletes `.tmp` files over
   an hour old in `backups` and `quarter`; the new `backup.test.ts` case (a two-hour-old and a fresh `.tmp`) failed first.
