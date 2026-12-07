@@ -156,14 +156,22 @@ export function backupAgeWatch(
   };
 }
 
-// The newest copy's time, 0 when there is none, undefined when the folder cannot be read.
+// The newest copy's time, 0 when there is none, undefined when the folder cannot be read. A missing folder counts as
+// no copy yet and is made, so the first check mark can be written beside it: a Mac whose backup agent never ran
+// still gets the notice.
 function newestCopy(dir: string, prefix: string) {
   try {
     let newest = 0;
     for (const f of localFiles(dir)) if (f.name.startsWith(prefix)) newest = Math.max(newest, f.mtime);
     return newest;
-  } catch {
-    return undefined;
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code !== 'ENOENT') return undefined;
+    try {
+      mkdirSync(dir, { recursive: true });
+    } catch {
+      return undefined;
+    }
+    return 0;
   }
 }
 

@@ -111,6 +111,19 @@ describe("backupAgeWatch over this Mac's own backups", () => {
     later.check(NOW + 3 * DAY);
     expect(later.posts).toEqual(['No Mac backups made']);
   });
+
+  it('starts the first check clock when the backups folder was never made', () => {
+    const parent = mkdtempSync(path.join(os.tmpdir(), 'backup-age-'));
+    dirs.push(parent);
+    const dir = path.join(parent, 'backups');
+    const { posts, check } = watch(dir, LOCAL_COPIES);
+    check(NOW);
+    expect(posts).toEqual([]);
+    const later = watch(dir, LOCAL_COPIES);
+    later.check(NOW + 3 * DAY);
+    later.check(NOW + 3 * DAY + 60_000);
+    expect(later.posts).toEqual(['No Mac backups made']);
+  });
 });
 
 describe('pullBackups', () => {
