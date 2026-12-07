@@ -26,8 +26,11 @@ own (DS-11). DS-10 (a failed transcripts tarball not retried that day) is fixed 
 
 ## Acceptance criteria
 
-1. A unit test runs two processes that each apply 200 updates to one `jsonFile` store; all 400 land.
-2. A stale lock older than the timeout is taken over, shown by a unit test.
+1. A unit test runs two processes that each apply 200 updates to one `jsonFile` store; all 400 land. Partly:
+   0376c7dcc ("keeps every key when two loaded copies update one file" in `shared/node/json.test.ts`) uses two module
+   instances in one process, not two processes.
+2. A stale lock older than the timeout is taken over, shown by a unit test. Done: 405bf65ee ("an old lock is stale
+   even when its pid now belongs to a live process" in `shared/node/pidLock.test.ts`).
 3. `markLimited` from two processes keeps both marks (unit test; done with two module instances in
    `accounts.test.ts`).
 4. Deleting a Codex chat puts it in the bin; restoring it brings it back to the list (unit test).
@@ -35,7 +38,8 @@ own (DS-11). DS-10 (a failed transcripts tarball not retried that day) is fixed 
 6. On a sandbox Mac with no hub, one backup run writes a dated state and transcripts file under
    `~/.agentview/backups` (named check in the sandbox; done: the `--local` case in `backup.test.ts`).
 7. A tar failure on the hub leaves that day's transcripts file missing and the next run writes it (script test with a
-   failing `tar` stub).
+   failing `tar` stub). Done: 6ed01b1e7 ("a failed transcripts tarball leaves no daily marker" in
+   `assistant/deploy/backup.test.ts`, failing `tar` through an unreadable file rather than a stub).
 8. `docs/features/` pages for the bin and backups describe the new behaviour.
 
 ## Non-goals

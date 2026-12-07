@@ -29,7 +29,9 @@ copy opening the same hub database (DESK-10, fixed b3b87d620 with `tauri-plugin-
 3. A unit test on the engine: three queued batches with a pull in between apply every pulled change once.
 4. A unit test on the hub: a database restored with the script gets a new hub id, and a device with a newer cache
    resets. Done: `assistant/deploy/restore.test.ts` (5c74770dc).
-5. Opening the desktop app twice leaves one process (named check with `pgrep`).
+5. Opening the desktop app twice leaves one process (named check with `pgrep`). Fix in b3b87d620
+   (`tauri-plugin-single-instance`). Not run: the installed app predates it, and the check needs a desktop rebuild,
+   which waits for the owner (the `AgentView Local` certificate or `AGENTVIEW_ADHOC=1`).
 6. `docs/assistant.md` describes the restore script and the clock rule.
 
 ## Non-goals
