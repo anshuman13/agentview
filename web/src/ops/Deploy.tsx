@@ -165,18 +165,24 @@ export function Deploy() {
     const n = ++seq.current;
     setLoading(true);
     fetchDeployStatus(app)
-      .then((r) => n === seq.current && (r.error ? (setError(r.error), setStatus(null)) : (setError(''), setStatus(r))))
+      .then((r) => {
+        if (n !== seq.current) return;
+        setError(r.error || '');
+        setStatus(r.error ? null : r);
+      })
       .catch((e) => n === seq.current && setError(String(e)))
       .finally(() => n === seq.current && setLoading(false));
   };
 
   // Another repo has other apps; its status replaces this one's.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: cwd is the trigger: another repo clears the status
   useEffect(() => {
     setApp('');
     setStatus(null);
     setError('');
   }, [cwd]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reloads on repo, app and finished deploys; load reads app from that render
   useEffect(() => {
     if (cwd) load();
   }, [cwd, app, job?.done]);
@@ -220,7 +226,7 @@ export function Deploy() {
       warning: warning(env),
       action: 'Roll back',
       icon: 'history',
-      run: () => begin(() => rollbackDeploy(s.app, env.name, env.rollbackTo!.sha)),
+      run: () => begin(() => rollbackDeploy(s.app, env.name, env.rollbackTo?.sha ?? '')),
     });
 
   return (

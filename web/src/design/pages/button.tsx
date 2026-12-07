@@ -1,6 +1,10 @@
 import { Button, Inline, MenuItem, SplitButton } from '../../ui';
 import { Story } from '../parts';
 
+const noop = () => {
+  // The story only shows the component; the event has nothing to do here.
+};
+
 export default function ButtonDemo() {
   return (
     <>
@@ -40,7 +44,7 @@ export default function ButtonDemo() {
           <SplitButton
             label="Commit"
             icon="check"
-            onClick={() => {}}
+            onClick={noop}
             menu={(close) => (
               <>
                 <MenuItem icon="sparkle" onClick={close}>

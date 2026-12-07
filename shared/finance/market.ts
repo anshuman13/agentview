@@ -166,6 +166,7 @@ export type ParsedCalls = {
 export type Expiration = { id: string; date: string; trading_class?: string; regular: boolean };
 export type ChainRow = { strike: string; call_contract_id?: number; put_contract_id?: number };
 
+// biome-ignore lint/suspicious/noExplicitAny: IB tool results; every field read is checked with num() or typeof before it is kept
 type Obj = Record<string, any>;
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 const pct = (v: unknown): number | null => (num(v) == null ? null : Math.round((v as number) * 10000) / 100);
@@ -827,6 +828,7 @@ export function rowContract(r: SearchRow): Contract & { symbol: string } {
   const secType = has('STK') ? 'STK' : has('IND') ? 'IND' : (r.sections?.[0]?.security_type ?? 'STK');
   return {
     symbol: r.symbol ?? '',
+    // biome-ignore lint/style/noNonNullAssertion: every caller passes only rows with a numeric contract id
     conid: r.underlying_contract_id!,
     exchange: r.exchange ?? '',
     secType,
@@ -1047,6 +1049,7 @@ export function rebased(series: Line[], range: SeriesRange, today: string): Line
   }));
   const firsts = sorted.map((s) => s.points.find((p) => p.day >= from)?.day).filter((d): d is string => !!d);
   if (!firsts.length) return sorted.map((s) => ({ key: s.key, points: [] }));
+  // biome-ignore lint/complexity/useMathMinMax: compares ISO day strings; Math.min/max would return NaN
   const start = firsts.reduce((a, b) => (a > b ? a : b));
   return sorted.map(({ key, points }) => {
     const base = points.filter((p) => p.day <= start).pop()?.close;

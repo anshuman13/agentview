@@ -89,6 +89,7 @@ export function ServiceRow({
   const tag = tagOf(row);
   const off = statusGroup(row) === 'Off';
   return (
+    // biome-ignore lint/a11y/useFocusableInteractive: a row of a static table, not a grid; the server name button in it takes focus
     <div className={`mcp-tr ${off ? 'mcp-off' : ''}`} role="row">
       <span role="cell" className="c-name">
         <ServerIcon row={row} />

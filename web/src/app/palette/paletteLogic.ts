@@ -161,7 +161,7 @@ export function matchCommand(label: string, query: string): Match | null {
     const m = matchWord(lower, w);
     if (!m) return null;
     score += m.score;
-    m.hits.forEach((h) => hits.add(h));
+    for (const h of m.hits) hits.add(h);
   }
   return { score: score - label.length / 100, hits: [...hits].sort((a, b) => a - b) };
 }
@@ -181,10 +181,10 @@ export function rankCommands(commands: Command[], query: string, recent: string[
     if (empty && pa) return 0;
     const ra = at(a.cmd),
       rb = at(b.cmd);
-    if (isFinite(ra) !== isFinite(rb)) return ra - rb;
+    if (Number.isFinite(ra) !== Number.isFinite(rb)) return ra - rb;
     return b.m.score - a.m.score || (pa === pb ? 0 : pa ? -1 : 1) || (ra === rb ? 0 : ra - rb);
   });
-  return rows.slice(0, max).map((r) => ({ cmd: r.cmd, hits: r.m.hits, recent: isFinite(at(r.cmd)) }));
+  return rows.slice(0, max).map((r) => ({ cmd: r.cmd, hits: r.m.hits, recent: Number.isFinite(at(r.cmd)) }));
 }
 
 export function remember(recent: string[], id: string, max = MAX_ROWS): string[] {
@@ -231,9 +231,9 @@ export function paletteItems(
     ...live(data.pages).map(
       (p): PaletteItem => ({ kind: 'wiki', profile: p.profile, id: p.id, title: pageTitle(p), at: null, page: p }),
     ),
-    ...wikiClaims(data.facts ?? [])
-      .filter((f) => f.text)
-      .map((f): PaletteItem => ({ kind: 'claim', profile: f.profile, id: f.id, title: f.text!, at: null, fact: f })),
+    ...wikiClaims(data.facts ?? []).flatMap((f): PaletteItem[] =>
+      f.text ? [{ kind: 'claim', profile: f.profile, id: f.id, title: f.text, at: null, fact: f }] : [],
+    ),
     ...live(data.jobs ?? []).map(
       (j): PaletteItem => ({ kind: 'job', profile: j.profile, id: j.id, title: jobName(j), at: null, job: j }),
     ),
@@ -299,6 +299,7 @@ export function rankItems(
   const tasks = items.filter((i) => i.kind === 'task');
   const byRow = new Map(tasks.map((i) => [i.row ?? { title: i.title }, i]));
   const found = searchTasks([...byRow.keys()], query, now).map((r): ItemHit => {
+    // biome-ignore lint/style/noNonNullAssertion: searchTasks returns the rows it was given, which are the map's keys
     const item = byRow.get(r)!;
     const m = searchMarks(r, query, item.title);
     return m.snip ? { item, hits: m.title, snip: m.snip } : { item, hits: m.title };
@@ -309,6 +310,7 @@ export function rankItems(
     items.filter((i) => i.kind === 'meeting').map((i) => [i.meeting ?? { title: i.title, starts_at: i.at }, i]),
   );
   const meetings = searchMeetings([...byMeeting.keys()], plain, now, people).map((m) => {
+    // biome-ignore lint/style/noNonNullAssertion: searchMeetings returns the rows it was given, which are the map's keys
     const item = byMeeting.get(m)!;
     return { item, hits: matchHits(item.title, words) };
   });
@@ -320,6 +322,7 @@ export function rankItems(
   const hit =
     <K>(by: Map<K, PaletteItem>) =>
     (k: K) => {
+      // biome-ignore lint/style/noNonNullAssertion: searchWikiJobs returns the rows it was given, which are the map's keys
       const item = by.get(k)!;
       return { item, hits: matchHits(item.title, words) };
     };
@@ -355,8 +358,8 @@ function withSnip(h: ItemHit, words: string[], query: string): ItemHit {
 function firstRecent(rows: ItemHit[], recent: string[], max: number): ItemHit[] {
   const pos = new Map(recent.map((k, i) => [k, i]));
   const at = (h: ItemHit) => pos.get(itemKey(h.item)) ?? Infinity;
-  const first = rows.filter((h) => isFinite(at(h))).sort((a, b) => at(a) - at(b));
-  return [...first, ...rows.filter((h) => !isFinite(at(h)))].slice(0, max);
+  const first = rows.filter((h) => Number.isFinite(at(h))).sort((a, b) => at(a) - at(b));
+  return [...first, ...rows.filter((h) => !Number.isFinite(at(h)))].slice(0, max);
 }
 
 export const PALETTE_TABS = ['All', 'Chats', 'Tasks', 'Meetings', 'Library', 'Routines', 'Commands'] as const;
@@ -398,7 +401,7 @@ export const entryKey = (e: PaletteEntry) =>
 
 export function selIndex(entries: PaletteEntry[], key: string | null): number {
   const i = key === null ? -1 : entries.findIndex((e) => entryKey(e) === key);
-  return i < 0 ? 0 : i;
+  return Math.max(0, i);
 }
 
 export function nextTab(tab: PaletteTab, dir: 1 | -1): PaletteTab {

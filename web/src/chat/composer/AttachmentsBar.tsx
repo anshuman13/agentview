@@ -32,10 +32,12 @@ export function AttachmentsBar({ marks, remove, elements, drop, comments, dropCo
   return (
     <div className="cp-uses">
       {elements.map((el, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: chips hold no state; the key also carries the selector, so a removal never reuses a row
         <ElementChip key={`el${i}${el.selector}`} el={el} drop={() => drop(i)} />
       ))}
       {comments.map((c, i) => (
         <Token
+          // biome-ignore lint/suspicious/noArrayIndexKey: chips hold no state; the key also carries the path and line, so a removal never reuses a row
           key={`c${i}${c.path}${c.line}`}
           icon="comment"
           label={commentChip(c)}
@@ -48,6 +50,7 @@ export function AttachmentsBar({ marks, remove, elements, drop, comments, dropCo
         const { kind, path, name } = markChip(m);
         return (
           <Token
+            // biome-ignore lint/suspicious/noArrayIndexKey: chips hold no state; the key also carries the mark, so a removal never reuses a row
             key={`${i}${m}`}
             icon={kind === 'Image' ? 'file-media' : 'file'}
             label={name}

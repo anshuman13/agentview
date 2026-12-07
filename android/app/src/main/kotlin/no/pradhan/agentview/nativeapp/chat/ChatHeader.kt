@@ -69,7 +69,6 @@ internal fun ChatHeader(
     hub: Hub,
     live: LiveChat,
     session: SessionInfo?,
-    cost: Double,
     panels: ChatPanels,
     canReview: Boolean,
     running: Boolean,
@@ -110,7 +109,7 @@ internal fun ChatHeader(
             )
         }
         IconBtn("edit", "New chat", { newChat = true }, tint = av.fg)
-        ChatMenu(hub, live, session, panels, canReview, running, cwd, onReview)
+        ChatMenu(hub, live, session, panels, canReview, running, onReview)
     }
     val from =
         remember(
@@ -238,7 +237,6 @@ private fun ChatMenu(
     panels: ChatPanels,
     canReview: Boolean,
     running: Boolean,
-    cwd: String,
     onReview: () -> Unit
 ) {
     val sessionId = live.sessionId ?: session?.sessionId

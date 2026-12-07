@@ -13,6 +13,7 @@ export const listTerminals = (chat: string) =>
   [...terms.values()].filter((t) => t.chat === chat).map(({ id, name }) => ({ id, name }));
 
 export function createTerminal(chat: string, cwd: string) {
+  // biome-ignore lint/style/noProcessEnv: the user's login shell for the terminal
   const shell = process.env.SHELL || '/bin/zsh';
   const used = new Set(listTerminals(chat).map((t) => t.name));
   const base = path.basename(shell);
@@ -27,6 +28,7 @@ export function createTerminal(chat: string, cwd: string) {
   });
   const proc = Bun.spawn([shell, '-l'], {
     cwd,
+    // biome-ignore lint/style/noProcessEnv: the terminal inherits the server's environment
     env: { ...process.env, TERM: 'xterm-256color' },
     terminal: {
       cols: 80,

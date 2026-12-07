@@ -3,7 +3,7 @@
   "private": true,
   "scripts": {
     "tauri": "./env.sh tauri",
-    "build:ui": "AGENTVIEW_TARGET=desktop bun run --cwd ../web build && rm -rf www/assets && cp -R ../web/dist-desktop/. www/",
+    "build:ui": "AGENTVIEW_TARGET=desktop bun run --cwd ../web build && find www -mindepth 1 -maxdepth 1 ! -name icon.png -exec rm -rf {} + && cp -R ../web/dist-desktop/. www/ && rm -f www/.built",
     "dev": "bun run build:ui && ./env.sh tauri dev",
     "build": "bun run build:ui && ./env.sh tauri build"
   },

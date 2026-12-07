@@ -25,6 +25,8 @@ test('only a connection that says hello joins the broadcasts', async () => {
     await ask(sock, { op: 'hello' });
     expect(apis.size).toBe(1);
   } finally {
+    // The hello client never hangs up, so its broadcast entry would reach later test files.
+    apis.clear();
     server.close();
   }
 });

@@ -30,6 +30,7 @@ import { Restarting } from './statusbar/StatusItems';
 import { StatusBar } from './statusbar/StatusBar';
 import { TitleBar } from './TitleBar';
 import { tauriInvoke } from '../runtime/tauri';
+import { useOpenedChat } from '../runtime/openedChat';
 import { EmbeddedApp, TerminalPanel } from './AppParts';
 import { useWorkbench } from './workbench/useWorkbench';
 
@@ -38,8 +39,8 @@ export function App() {
   const cwd = useStore((s) => s.session.cwd);
   const macName = useMacName();
   const beside = useSideChat();
+  useOpenedChat();
   const {
-    openFile,
     chatId,
     editor,
     setEditor,
@@ -132,7 +133,7 @@ export function App() {
           <div className={`editor ${active === 'work' ? 'shown' : ''}`}>
             {workTurn && (
               <Suspense fallback={<Loading />}>
-                <WorkPane turn={workTurn} onBack={closeWork} />
+                <WorkPane turn={workTurn} />
               </Suspense>
             )}
           </div>

@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'bun:test';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'bun:test';
 import { IB_READ_TOOLS, IB_TOOL_PREFIX } from '../../../../../shared/finance/finance.js';
 
 const fx = JSON.parse(fs.readFileSync(new URL('../../../../../shared/fixtures/finance.json', import.meta.url), 'utf8'));
@@ -17,6 +17,15 @@ let status = 'connected';
 let result: { subtype: string; result?: string } = { subtype: 'success', result: answer };
 let prompted = false;
 
+// Bun keeps a module mock for every later test file, so the real modules go back after this one.
+const real = {
+  '@anthropic-ai/claude-agent-sdk': { ...(await import('@anthropic-ai/claude-agent-sdk')) },
+  '../accounts.js': { ...(await import('../accounts.js')) },
+  '../../../integrations/finance.js': { ...(await import('../../../integrations/finance.js')) },
+};
+afterAll(() => {
+  for (const [name, mod] of Object.entries(real)) vi.mock(name, () => mod);
+});
 vi.mock('@anthropic-ai/claude-agent-sdk', () => ({
   query: ({ prompt, options: o }: { prompt: AsyncIterable<unknown>; options: Opts }) => {
     options = o;

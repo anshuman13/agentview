@@ -32,9 +32,13 @@ export function FileSwitcher() {
         cache.set(cwd, f);
         if (live) setFiles(f);
       })
-      .catch(() => {});
+      .catch(() => {
+        // The switcher keeps the cached list for this folder.
+      });
     setTimeout(() => input.current?.focus(), 0);
-    return () => void (live = false);
+    return () => {
+      live = false;
+    };
   }, [open, cwd]);
 
   const results = useMemo(() => {
@@ -88,9 +92,11 @@ export function FileSwitcher() {
           const base = f.lastIndexOf('/') + 1;
           const label = i === 0 && recent ? 'recently opened' : !recent && results[i - 1]?.recent ? 'file results' : '';
           return (
+            // biome-ignore lint/a11y/useFocusableInteractive lint/a11y/useKeyWithClickEvents: an option of the listbox its search field drives with arrows and Enter (aria-activedescendant)
             <li
               key={f}
               id={`fs-${i}`}
+              // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: an li option inside the listbox ul is the ARIA listbox pattern
               role="option"
               aria-selected={i === idx}
               className={i === idx ? 'active' : ''}

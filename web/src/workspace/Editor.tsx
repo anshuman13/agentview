@@ -161,6 +161,7 @@ export function Editor({
     openLine(e.clientX, e.clientY);
   };
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: viewRef is a ref passed in
   useEffect(() => {
     if (!host.current) return;
     const parent = host.current;
@@ -169,7 +170,7 @@ export function Editor({
     let scroller: HTMLElement | null = null;
     const drop = () => setPick(null);
     setPick(null);
-    languageFor(file.path).then((language) => {
+    void languageFor(file.path).then((language) => {
       if (cancelled) return;
       const collapse = changesOnly ? { margin: 3, minSize: 4 } : undefined;
       const extensions = [
@@ -258,6 +259,7 @@ export function Editor({
 
   return (
     <>
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: CodeMirror host: pointer handlers read the selection, onKeyUp reads keyboard selections */}
       <div
         className="cd-editor"
         ref={host}
@@ -272,6 +274,7 @@ export function Editor({
         onContextMenu={onContextMenu}
       />
       {pick && !menu && (
+        // biome-ignore lint/a11y/noStaticElementInteractions: mousedown only keeps the editor selection; Add to chat is a button
         <span
           className="cd-addchat"
           style={cssVars({ '--x': `${pick.x}px`, '--y': `${pick.y}px` })}

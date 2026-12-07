@@ -63,6 +63,7 @@ export function DetailHead({
   const [menu, setMenu] = useState(false);
   const more = useRef<HTMLButtonElement>(null);
   const url = row.command?.startsWith('http');
+  const connector = row.connector;
   return (
     <div className="mcp-detail-head">
       <ServerIcon row={row} />
@@ -113,12 +114,12 @@ export function DetailHead({
             <span className="bt-label">Sign in</span>
           </a>
         )}
-        {row.connector && (
+        {connector && (
           <Button
-            icon={row.connector.enabled ? 'circle-slash' : 'debug-start'}
-            onClick={() => onToggle(row.connector!.id, !row.connector!.enabled)}
+            icon={connector.enabled ? 'circle-slash' : 'debug-start'}
+            onClick={() => onToggle(connector.id, !connector.enabled)}
           >
-            {row.connector.enabled ? 'Turn off' : 'Turn on'}
+            {connector.enabled ? 'Turn off' : 'Turn on'}
           </Button>
         )}
         {url && (
@@ -260,6 +261,7 @@ export function DetailTools({ row, st, label }: { row: Row; st: McpDetailState; 
   const [shut, setShut] = useState<Set<string>>(() => new Set());
   const [run, setRun] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  // biome-ignore lint/correctness/useExhaustiveDependencies: row.name is the trigger: another server clears the search
   useEffect(() => {
     setQ('');
     setRun(null);
@@ -305,50 +307,47 @@ export function DetailTools({ row, st, label }: { row: Row; st: McpDetailState; 
                 })
               }
             />
-            {!shut.has(name) && (
-              <>
-                {list.map((t) => (
-                  <div key={t.name} className={`mcp-tool ${run === t.name ? 'open' : ''}`}>
-                    <div className="t">
-                      <Tooltip text={t.title ? t.name : undefined}>
-                        <span className="n">{t.title || t.name}</span>
-                      </Tooltip>
-                      <span className="spacer" />
-                      {t.inputSchema && runnable(row) && (
-                        <IconButton
-                          icon={run === t.name ? 'close' : 'play'}
-                          className="mcp-insert"
-                          on={run === t.name}
-                          label={run === t.name ? 'Close' : 'Run this tool'}
-                          onClick={() => setRun((r) => (r === t.name ? null : t.name))}
-                        />
-                      )}
-                      {row.live && (
-                        <IconButton
-                          icon="comment"
-                          className="mcp-insert"
-                          label={`Ask ${label} to use ${t.name} in your next message`}
-                          onClick={() => use(row.name, t.name)}
-                        />
-                      )}
-                    </div>
-                    {t.description && <div className={`d ${expanded.has(t.name) ? 'all' : ''}`}>{t.description}</div>}
-                    {t.description && t.description.length > 140 && !expanded.has(t.name) && (
-                      <Button
-                        variant="ghost"
-                        small
-                        className="mcp-more"
-                        onClick={() => setExpanded((m) => new Set(m).add(t.name))}
-                      >
-                        Show more
-                      </Button>
+            {!shut.has(name) &&
+              list.map((t) => (
+                <div key={t.name} className={`mcp-tool ${run === t.name ? 'open' : ''}`}>
+                  <div className="t">
+                    <Tooltip text={t.title ? t.name : undefined}>
+                      <span className="n">{t.title || t.name}</span>
+                    </Tooltip>
+                    <span className="spacer" />
+                    {t.inputSchema && runnable(row) && (
+                      <IconButton
+                        icon={run === t.name ? 'close' : 'play'}
+                        className="mcp-insert"
+                        on={run === t.name}
+                        label={run === t.name ? 'Close' : 'Run this tool'}
+                        onClick={() => setRun((r) => (r === t.name ? null : t.name))}
+                      />
                     )}
-                    <ToolInputs schema={t.inputSchema} />
-                    {run === t.name && <RunForm key={`${row.name}:${t.name}`} server={row.name} tool={t} />}
+                    {row.live && (
+                      <IconButton
+                        icon="comment"
+                        className="mcp-insert"
+                        label={`Ask ${label} to use ${t.name} in your next message`}
+                        onClick={() => use(row.name, t.name)}
+                      />
+                    )}
                   </div>
-                ))}
-              </>
-            )}
+                  {t.description && <div className={`d ${expanded.has(t.name) ? 'all' : ''}`}>{t.description}</div>}
+                  {t.description && t.description.length > 140 && !expanded.has(t.name) && (
+                    <Button
+                      variant="ghost"
+                      small
+                      className="mcp-more"
+                      onClick={() => setExpanded((m) => new Set(m).add(t.name))}
+                    >
+                      Show more
+                    </Button>
+                  )}
+                  <ToolInputs schema={t.inputSchema} />
+                  {run === t.name && <RunForm key={`${row.name}:${t.name}`} server={row.name} tool={t} />}
+                </div>
+              ))}
           </div>
         ))}
       {row.tools && row.tools.length > 0 && tools.length === 0 && <EmptyState look="line" title="No tool matches" />}
@@ -380,6 +379,7 @@ function ToolInputs({ schema }: { schema?: Schema }) {
     <details className="mcp-inputs">
       <summary>
         <Icon name="chevron-right" small />
+        {/* biome-ignore lint/suspicious/noArrayIndexKey: input names in a fixed sentence, no state */}
         {parts.map((p, i) => (typeof p === 'string' ? p : <code key={i}>{p.name}</code>))}
       </summary>
       <dl className="mcp-input-list">

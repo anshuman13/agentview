@@ -8,11 +8,11 @@ import { openPrefixes, sessionRoutes, systemRoutes, workspaceRoutes } from './op
 import { runRoutes } from './runRoutes.js';
 import { travelRoutes } from './travelRoutes.js';
 import { financeRoutes } from './financeRoutes.js';
-import { currentChat, type Ctx, type Entry, type Prefix, type Reply, type RouteDeps } from './routeTypes.js';
+import { currentChat, type Ctx, type Entry, type Prefix, type RouteReply, type RouteDeps } from './routeTypes.js';
 
 export type { RouteDeps };
 
-const isReply = (v: unknown): v is Reply =>
+const isReply = (v: unknown): v is RouteReply =>
   typeof v === 'object' && v !== null && 'status' in v && ('body' in v || 'text' in v);
 
 function parseWith(schema: z.ZodType, raw: string) {

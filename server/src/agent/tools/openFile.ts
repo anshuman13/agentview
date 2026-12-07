@@ -15,6 +15,7 @@ export const openFileTool = defineTool({
     line: z.number().int().positive().optional(),
   },
   async handler({ path: p, line }, { cwd, host }) {
+    // biome-ignore lint/style/noProcessEnv: expands ~ in a path the agent gave
     const abs = path.resolve(cwd, p.replace(/^~(?=\/|$)/, process.env.HOME ?? '~'));
     const s = await stat(abs).catch(() => null);
     if (!s?.isFile()) return `No file at ${abs}`;

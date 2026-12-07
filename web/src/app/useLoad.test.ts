@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
 import { createRequire } from 'node:module';
 import { stubGlobal, unstubAllGlobals } from '../../../testing';
 
@@ -21,6 +21,13 @@ function slot<T>(init: () => T): [T, (v: T) => void, number] {
     i,
   ];
 }
+// Bun keeps a module mock for every later test file, so the real modules go back after this one.
+const realModules = {
+  react: { ...(await import('react')) },
+};
+afterAll(() => {
+  for (const [name, mod] of Object.entries(realModules)) vi.mock(name, () => mod);
+});
 vi.mock('react', () => ({
   ...react,
   useState: (v: unknown) => {

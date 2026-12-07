@@ -1,5 +1,5 @@
 import { useEffect, useRef, type Dispatch, type SetStateAction } from 'react';
-import { api, notice, prompt, queueNext, steer, useStore } from '../../app/store';
+import { notice, prompt, queueNext, steer, useStore } from '../../app/store';
 import { save } from '../../ui/util';
 import { remember, STORED_KEY } from './composerLogic';
 import { runInTerminal } from '../chatApi';
@@ -55,6 +55,7 @@ export function useSubmit(i: Input) {
     i.clear();
   };
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: sends once uploads finish, with the submit from that render
   useEffect(() => {
     if (i.uploading === 0 && sendAfter.current !== null) submit(sendAfter.current);
   }, [i.uploading]);

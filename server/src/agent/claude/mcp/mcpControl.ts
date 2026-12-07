@@ -50,7 +50,8 @@ export class McpControl {
     if (await inSettings(this.cwd(), name)) return { error: undefined };
     this.added[name] = def as McpServerConfig;
     this.servers = { ...this.servers, [name]: def as McpServerConfig };
-    const r = await this.current()!.setMcpServers(this.servers);
+    // The process can exit during the read above; open() starts it again with the servers.
+    const r = await this.open().setMcpServers(this.servers);
     return { error: r.errors[name] };
   }
 

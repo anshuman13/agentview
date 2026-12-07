@@ -10,6 +10,7 @@ import no.pradhan.agentview.nativeapp.net.answerCmd
 import no.pradhan.agentview.nativeapp.net.interruptCmd
 import no.pradhan.agentview.nativeapp.net.permissionCmd
 import no.pradhan.agentview.nativeapp.net.promptCmd
+import no.pradhan.agentview.nativeapp.net.sendFailure
 import no.pradhan.agentview.nativeapp.ui.lineDiff
 import java.util.UUID
 
@@ -135,7 +136,7 @@ suspend fun runNoticeAction(
         remote.send(chat, body)
         ActionResult.Sent
     } catch (e: Exception) {
-        ActionResult.Failed("Not sent: ${e.message ?: "no connection"}")
+        ActionResult.Failed("Not sent: ${sendFailure(e).text}")
     }
 }
 

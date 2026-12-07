@@ -1,11 +1,25 @@
-import { describe, expect, it, vi } from 'bun:test';
-import { stubGlobal } from '../../../testing';
+import { afterAll, describe, expect, it, vi } from 'bun:test';
+import { stubGlobal, unstubAllGlobals } from '../../../testing';
 
+// Later test files expect the real globals, not this file's stubs.
+afterAll(unstubAllGlobals);
+
+const noop = () => {
+  // A stub: the code under test may call it, and the test has nothing to check there.
+};
+
+// Bun keeps a module mock for every later test file, so the real modules go back after this one.
+const realModules = {
+  '../app/store': { ...(await import('../app/store')) },
+};
+afterAll(() => {
+  for (const [name, mod] of Object.entries(realModules)) vi.mock(name, () => mod);
+});
 vi.mock('../app/store', () => ({
   api: (path: string) => path,
   chatPath: (path: string) => path,
   getState: () => ({ session: { id: 'c1' } }),
-  notice: () => {},
+  notice: noop,
 }));
 stubGlobal('fetch', () => Promise.resolve(new Response(JSON.stringify({ error: 'Memory is off' }), { status: 500 })));
 

@@ -164,12 +164,12 @@ export function presetChat(chat: string | null, sessionId: string | null) {
   set((s) => ({ session: { ...s.session, id: chat ?? s.session.id, sessionId: sessionId ?? s.session.sessionId } }));
 }
 
-export const subscribe = (l: () => void) => (
-  listeners.add(l),
-  () => {
+export function subscribe(l: () => void) {
+  listeners.add(l);
+  return () => {
     listeners.delete(l);
-  }
-);
+  };
+}
 
 export function useStore<T>(selector: (s: State) => T): T {
   return useSyncExternalStore(subscribe, () => selector(state));

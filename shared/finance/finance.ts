@@ -635,6 +635,7 @@ const currentHoldings = (data: FinanceData): Holding[] => {
 export const tradeGap = (data: FinanceData, symbol: string): string | null => {
   const held = currentHoldings(data).find((h) => h.symbol === symbol && h.quantity);
   if (!held || data.txns.some((t) => t.type === 'buy' && t.symbol === symbol)) return null;
+  // biome-ignore lint/complexity/useMathMinMax: compares ISO day strings; Math.min/max would return NaN
   return data.txns.reduce((min, t) => (t.date < min ? t.date : min), data.txns[0]?.date ?? held.day);
 };
 
@@ -798,6 +799,7 @@ export const dividendsAndFees = (data: FinanceData): DividendsAndFees => {
         ...d,
         dividendsNok: d.dividendsNok + nok,
         count: d.count + 1,
+        // biome-ignore lint/complexity/useMathMinMax: compares ISO day strings; Math.min/max would return NaN
         lastDate: t.date > d.lastDate ? t.date : d.lastDate,
       });
     } else if (t.type === 'interest') y.interestNok += nok;

@@ -1,9 +1,8 @@
 import os from 'node:os';
 import { execSync } from '../../../shared/node/exec.js';
 import { canon, netbirdStatus, type NetbirdStatus } from '../../../shared/node/access.js';
+import type { Mac } from '../../../shared/protocol.js';
 import { loadSettings, type Settings } from '../settings.js';
-
-export type Mac = { name: string; url: string; running: number; self: boolean };
 
 const MACS_TTL = 5_000;
 

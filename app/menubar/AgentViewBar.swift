@@ -5,6 +5,7 @@ import UserNotifications
 
 let repo = Bundle.main.bundleURL.resolvingSymlinksInPath().deletingLastPathComponent().deletingLastPathComponent().path
 let logs = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".agentview/logs")
+let buildPid = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".agentview/app-build.pid").path
 let token = UUID().uuidString
 
 final class Child {
@@ -76,12 +77,14 @@ final class Child {
     }
   }
 
-  func stop() {
+  // The quit path: the run loop stops after applicationWillTerminate, so a SIGKILL scheduled on it would never run.
+  func stopNow() {
     stopping = true
     guard pid > 0 else { return }
-    kill(-pid, SIGTERM)
-    let p = pid
-    DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in if self?.pid == p { kill(-p, SIGKILL) } }
+    source?.cancel()
+    source = nil
+    stopGroup(pid, within: 5)
+    pid = 0
   }
 
   func restart() {
@@ -111,6 +114,16 @@ func freePorts(_ ports: [Int]) {
     let pids = output("/usr/sbin/lsof", ["-ti", "tcp:\(port)", "-sTCP:LISTEN"]).split(separator: "\n").compactMap { pid_t($0) }
     for pid in pids where (output("/bin/ps", ["-o", "command=", "-p", "\(pid)"]) + output("/usr/sbin/lsof", ["-a", "-p", "\(pid)", "-d", "cwd", "-Fn"])).contains(repo) { kill(pid, SIGTERM) }
   }
+}
+
+// The agent host is detached from the server's group on purpose (a server restart keeps the chats running), so Quit
+// stops it separately: the host writes its pid beside its socket, SIGTERM lets it save restore.json, then its CLIs go.
+// The pid must still be a host from this repo, not a process that reused the number.
+func stopHost(port: Int) {
+  let file = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".agentview/host-\(port).sock.pid").path
+  guard let text = try? String(contentsOfFile: file, encoding: .utf8), let p = pid_t(text.trimmingCharacters(in: .whitespacesAndNewlines)), p > 0 else { return }
+  guard output("/bin/ps", ["-o", "command=", "-p", "\(p)"]).contains("host/main.ts") else { return }
+  stopGroup(p, within: 5, leaderFirst: true)
 }
 
 final class Notifier: NSObject, UNUserNotificationCenterDelegate {
@@ -153,8 +166,23 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
   }
 
   func userNotificationCenter(_ c: UNUserNotificationCenter, didReceive r: UNNotificationResponse, withCompletionHandler done: @escaping () -> Void) {
-    if let s = r.notification.request.content.userInfo["url"] as? String, let url = URL(string: s) { NSWorkspace.shared.open(url) } else { onClick() }
+    if let s = r.notification.request.content.userInfo["url"] as? String, let url = URL(string: s) { openAgentView(url) } else { onClick() }
     done()
+  }
+}
+
+// Opens AgentView where the user works: the desktop app, raised, with the chat link when there is one, or the browser.
+func openAgentView(_ url: URL) {
+  let ws = NSWorkspace.shared
+  switch openPlan(url, desktopApp: ws.urlForApplication(withBundleIdentifier: "no.pradhan.agentview")) {
+  case .browser(let url): ws.open(url)
+  case .app(let app, let chat):
+    let config = NSWorkspace.OpenConfiguration()
+    config.activates = true
+    let fallback: (NSRunningApplication?, Error?) -> Void = { _, error in
+      if error != nil { DispatchQueue.main.async { ws.open(url) } }
+    }
+    if let chat { ws.open([chat], withApplicationAt: app, configuration: config, completionHandler: fallback) } else { ws.openApplication(at: app, configuration: config, completionHandler: fallback) }
   }
 }
 
@@ -195,7 +223,8 @@ final class Bar: NSObject, NSApplicationDelegate {
   }
 
   // Restarts a server that has stopped answering for two minutes. A run that has not answered yet may still be
-  // installing and building, so its failures only count after 15 minutes.
+  // installing and building, so its failures only count after 15 minutes. A desktop app build slows the server, so no
+  // failure counts while one runs.
   func watch() {
     var failures = 0
     var answered: Date?
@@ -204,14 +233,11 @@ final class Bar: NSObject, NSApplicationDelegate {
       let started = self.server.started
       let age = Date().timeIntervalSince(started)
       guard age > 120 else { failures = 0; return }
-      URLSession.shared.dataTask(with: URLRequest(url: URL(string: "http://127.0.0.1:7777/")!, timeoutInterval: 10)) { _, res, _ in
+      URLSession.shared.dataTask(with: URLRequest(url: URL(string: "http://127.0.0.1:7777/api/health")!, timeoutInterval: 10)) { _, res, _ in
         DispatchQueue.main.async {
-          if res != nil {
-            answered = started
-            failures = 0
-          } else if answered == started || age > 900 {
-            failures += 1
-          }
+          let ok = healthy(res)
+          if ok { answered = started }
+          failures = nextFailures(failures, healthy: ok, counts: answered == started || age > 900, building: buildRunning(buildPid))
           if failures >= 4 {
             failures = 0
             self.server.restart()
@@ -227,7 +253,8 @@ final class Bar: NSObject, NSApplicationDelegate {
   }
 
   func applicationWillTerminate(_ n: Notification) {
-    [server, relay].forEach { $0.stop() }
+    [server, relay].forEach { $0.stopNow() }
+    stopHost(port: 7777)
   }
 
   func setAwake(_ on: Bool) {
@@ -268,7 +295,7 @@ final class Bar: NSObject, NSApplicationDelegate {
   }
 
   @objc func toggleAwake() { setAwake(assertion == 0) }
-  @objc func openApp() { NSWorkspace.shared.open(URL(string: "http://localhost:7777")!) }
+  @objc func openApp() { openAgentView(URL(string: "http://localhost:7777")!) }
   @objc func restartServer() { server.restart() }
   @objc func showLogs() { NSWorkspace.shared.open(logs) }
 
@@ -280,8 +307,14 @@ final class Bar: NSObject, NSApplicationDelegate {
   }
 }
 
-let app = NSApplication.shared
-let bar = Bar()
-app.delegate = bar
-app.setActivationPolicy(.accessory)
-app.run()
+@main
+enum Main {
+  static let bar = Bar()
+
+  static func main() {
+    let app = NSApplication.shared
+    app.delegate = bar
+    app.setActivationPolicy(.accessory)
+    app.run()
+  }
+}

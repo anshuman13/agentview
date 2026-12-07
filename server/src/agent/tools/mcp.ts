@@ -4,7 +4,11 @@ import { errText } from '../../../../shared/util.js';
 import { lines, type HostLine } from '../../socket.js';
 import type { Tool } from './tool.js';
 
-type Message = { id?: number | string; method: string; params?: any };
+type Message = {
+  id?: number | string;
+  method: string;
+  params?: { protocolVersion?: string; name?: string; arguments?: unknown };
+};
 
 const text = (t: string, isError = false) => ({ content: [{ type: 'text', text: t }], ...(isError && { isError }) });
 
@@ -33,7 +37,7 @@ export async function mcpReply(
       });
     case 'tools/call':
       return reply(
-        await call(msg.params.name, msg.params.arguments ?? {}).then(
+        await call(msg.params?.name ?? '', msg.params?.arguments ?? {}).then(
           (t) => text(t),
           (err) => text(errText(err), true),
         ),

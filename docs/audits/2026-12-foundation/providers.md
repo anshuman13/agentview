@@ -23,7 +23,7 @@ time. OpenRouter has no plan limits. Usage is sampled every 5 minutes per logged
 
 ### PROV-01: a weekly or model limit on Claude neither marks the account nor moves the chat
 
-- Status: `confirmed` (the parser was run on sample notices; the event path read end to end).
+- Status: `confirmed` (the parser was run on sample notices; the event path read end to end), fixed 70e086448.
 - Harm: `wrong result`. When the weekly window fills, the chat stops on the notice instead of continuing on the other
   account, new chats keep starting on the full account, and a queued message is sent into the same wall.
 - Frozen: no.
@@ -39,10 +39,11 @@ time. OpenRouter has no plan limits. Usage is sampled every 5 minutes per logged
 - Fix: in `overageUntil` (or a sibling `limitUntil`), also return `resetsAt * 1000` for `status: 'rejected'`, so the
   driver and every `stopOnOverage` caller mark the account from the event; keep the text parser as a fallback and teach
   it the `Mon D, Hpm` form. One commit, with unit cases for both.
+- Fixed: `70e086448`, test first in `limitText.test.ts` and `accounts.test.ts`.
 
 ### PROV-02: hub runs never mark a plain Claude usage limit
 
-- Status: `confirmed` (code path read end to end).
+- Status: `confirmed` (code path read end to end), fixed 70e086448.
 - Harm: `wrong result`. After the 5-hour or weekly limit, every hub scan, wiki update and transcript run still starts
   on the full account and fails, and the hub's own `isLimited` skips (`assistant/src/wiki/learn.ts:238`,
   `assistant/src/wiki/wikiUpdates.ts:271`) only work if a server chat happened to mark the account first.
@@ -54,10 +55,11 @@ time. OpenRouter has no plan limits. Usage is sampled every 5 minutes per logged
   `stopOnOverage(account, r.value)`, which ignores a `rejected` event without extra usage (PROV-01).
 - Fix: the same event helper as PROV-01, called in `ask` next to `stopOnOverage`, marks the account and throws
   `The Claude account is at its usage limit`. Fixing PROV-01 inside `stopOnOverage` fixes both in one commit.
+- Fixed: `70e086448` (with PROV-01): the hub's `stopOnOverage` call now marks every limit, through `accounts.ts`; test first in `accounts.test.ts`.
 
 ### PROV-03: a Codex limit names the 5-hour reset when the weekly window is the one that is full
 
-- Status: `confirmed` (code path read end to end, and the real function run).
+- Status: `confirmed` (code path read end to end, and the real function run), fixed 7040cb8e3.
 - Harm: `wrong result`. The chat says the limit resets in a few hours when it resets in days, and a build run that
   waits for the reset retries too early.
 - Frozen: no.
@@ -68,10 +70,11 @@ time. OpenRouter has no plan limits. Usage is sampled every 5 minutes per logged
   and printed `2 hours`.
 - Fix: among the windows at 100% take the latest reset (or the fullest otherwise), and refresh the rate limits before
   naming the reset. One commit, unit test on `limitUntil`.
+- Fixed: `7040cb8e3`, test first in `server/src/agent/codex/approvals.test.ts`.
 
 ### PROV-04: a refused OpenRouter key tells the user to log in to their Claude account
 
-- Status: `confirmed` (code path read end to end).
+- Status: `confirmed` (code path read end to end), fixed 5b0c2fe07.
 - Harm: `cosmetic`: the message sends the user to `claude /login`, which does not help; the key in Settings is the
   thing to fix.
 - Frozen: no.
@@ -79,21 +82,25 @@ time. OpenRouter has no plan limits. Usage is sampled every 5 minutes per logged
   `this.account()`, which stays `main` on OpenRouter (`server/src/agent/claude/driver.ts:117`).
 - Reproduce: an OpenRouter chat with a revoked key gets an assistant message with `error: 'authentication_failed'`;
   the branch above runs with no provider check.
-- Fix: pass the provider into `Messages` and on OpenRouter say `OpenRouter refused the key; check it in Settings`.
+- Fix: fixed 5b0c2fe07. `Messages` gets no account on OpenRouter and then says `OpenRouter refused the key (...);
+  check it in Settings`; `server/src/agent/claude/stream/messages.test.ts` covers both (the OpenRouter case failed
+  first).
 
 ### PROV-05: the Claude limit notice's time zone is ignored
 
-- Status: `confirmed` (measured with the same script).
+- Status: `confirmed` (measured with the same script), fixed f47d83d9a.
 - Harm: `cosmetic`. The reset is read in the server's local zone, so a notice in another zone is off by the offset;
   the CLI runs on the same Mac, so this only shows when `TZ` differs between the CLI and the server.
 - Frozen: no.
 - Where: `server/src/agent/claude/stream/limitText.ts:11` (`nextClock` uses local time).
 - Reproduce: `"... resets 11pm (America/New_York)"` parsed to `23:00` Oslo time.
-- Fix: goes away once PROV-01 makes the event's `resetsAt` the main source.
+- Fix: PROV-01 did not make `resetsAt` the main source, so `limitReset` now reads the trailing IANA zone with
+  `Intl.DateTimeFormat` offsets and falls back to local time when the zone is missing or unknown.
 
 ### PROV-06: limits.json is rewritten by two processes without a lock, and each keeps its own copy
 
-- Status: `suspicion` (read, not reproduced).
+- Status: `confirmed`, fixed 6ed1362d2 and 18dcd897c; proven by two module instances on one limits folder: a mark cleared in one stayed in the other, and a
+  mark written between the other's read and write was lost. Fixed in two parts: the stale copy and the file lock.
 - Harm: `wrong result`. `markLimited` reads the file and writes it back; a mark the hub writes between the server's
   read and write is lost. The in-memory `limited` map in each process is the max with the file, so a mark the server
   clears stays in the hub until the hub runs its own `verifyLimit` (only `ask` calls it; `learn.ts` and
@@ -101,11 +108,16 @@ time. OpenRouter has no plan limits. Usage is sampled every 5 minutes per logged
 - Frozen: no.
 - Where: `server/src/agent/claude/accounts.ts:66`, `:73`, `:27`. Same shape as DS-04.
 - Fix: write single keys with a file lock (or keep marks in the hub database), and drop the per-process map in favour
-  of the file.
+  of the file. Done without the lock: the in-memory mark is kept only when the file write failed, and each write
+  rereads the file and changes one key. Then the lock: `saveLimit` holds `limits.json.lock` (the DS-04 `pidLock`)
+  around the read and write, waits up to 500 ms (sync, as its callers are), and on timeout keeps the mark in memory as
+  for a failed write.
+- Fixed: 6ed1362d2 and 18dcd897c. a561b1ba6 checks it across two real processes: 2 x 50 marks, none kept in memory
+  only, both in `limits.json`; no fix needed.
 
 ### PROV-07: usage samples are never pruned
 
-- Status: `confirmed` (no `DELETE` in the store; row size measured read only).
+- Status: `confirmed` (no `DELETE` in the store; row size measured read only), fixed f579d8d94.
 - Harm: `slow`, low. Each sample keeps its full raw JSON; the live database averages 2.7 KB per sample, so one account
   adds about 0.8 MB a day and about 290 MB a year, read by every usage query.
 - Frozen: no.
@@ -120,13 +132,14 @@ time. OpenRouter has no plan limits. Usage is sampled every 5 minutes per logged
 
 ### PROV-08: failed Claude turns show the SDK's internal subtype
 
-- Status: `confirmed` (code path read end to end).
+- Status: `confirmed` (code path read end to end), fixed b71f27e1f.
 - Harm: `cosmetic`: the user reads `Turn ended: error_max_turns` or `Turn ended: error_during_execution` with no hint
   of what to do.
 - Frozen: no.
-- Where: `server/src/agent/claude/driver.ts:567`.
-- Fix: map the known subtypes to a sentence (turn limit reached, budget reached, the CLI failed) and keep the raw
-  text after it.
+- Where: `server/src/agent/claude/driver.ts:574`.
+- Fix: fixed b71f27e1f. `turnEndText` says `Turn ended: it reached the turn limit`, `... the cost budget`, `... the
+  Claude CLI failed` (or the format retries) and keeps the first error after it; an unknown subtype is shown as is.
+  Tested in `server/src/agent/claude/driver.test.ts` (failed first).
 
 ### PROV-09: limit checks and usage samples depend on an experimental SDK method
 
@@ -135,9 +148,12 @@ time. OpenRouter has no plan limits. Usage is sampled every 5 minutes per logged
   `usage_EXPERIMENTAL_MAY_CHANGE_DO_NOT_RELY_ON_THIS_API_YET`. If it changes, `verifyLimit` silently keeps every mark
   until its reset (a failed check keeps the mark) and the sampler only logs.
 - Frozen: no.
-- Where: `server/src/agent/claude/accounts.ts:125`, `server/src/agent/claude/stream/queryInfo.ts`.
-- Fix: a unit test that fails when the installed SDK type lacks the method, so an update shows it in `bun run check`.
-  TEST-05 (the session test stub lacks this method) is the same dependency.
+- Where: `server/src/agent/claude/accounts.ts:127`, `server/src/agent/claude/stream/queryInfo.ts:45`.
+- Fix: guarded. `server/src/agent/claude/sdkUsage.test.ts` checks the method name against the SDK's `Query` type and
+  on a real query object's prototype (a fake process stands in for the CLI), so an SDK update without it fails
+  `bun run check`. It stays a suspicion about future SDKs; the test is its fix. TEST-05 (the session test stub lacks
+  this method) is the same dependency.
+- Fixed: guarded `82cca8bf3`: `sdkUsage.test.ts` fails `bun run check` if the SDK drops the method; no code change.
 
 ## Checked and found sound
 

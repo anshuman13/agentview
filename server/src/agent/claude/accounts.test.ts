@@ -1,7 +1,8 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { describe, expect, it, vi } from 'bun:test';
+import { describe, expect, it, spyOn, vi } from 'bun:test';
+import * as json from '../../../../shared/node/json.js';
 import { setSystemTime } from '../../../../testing.js';
 
 const dir = process.env.AGENTVIEW_LIMITS_DIR ?? mkdtempSync(path.join(os.tmpdir(), 'accounts-'));
@@ -125,4 +126,77 @@ describe('accounts', () => {
     expect(JSON.parse(readFileSync(`${dir}/limits.json`, 'utf8')).alt).toBeUndefined();
     setSystemTime();
   });
+});
+
+describe('limits shared by two processes', () => {
+  it('a limit one process clears is cleared for the other', async () => {
+    // A query string gives a second module instance, as the hub has its own copy beside the server's.
+    const other = './accounts.js?other';
+    const b = (await import(other)) as typeof import('./accounts.js');
+    markLimited('alt2', Date.now() + 7 * 86_400_000);
+    expect(b.isLimited('alt2')).toBe(true);
+    const rate_limits = { five_hour: { utilization: 10 }, seven_day: { utilization: 20 } };
+    expect(await b.verifyLimit('alt2', async () => ({ rate_limits }))).toBe(false);
+    expect(isLimited('alt2')).toBe(false);
+  });
+
+  it('keeps a mark the other process writes between its read and write', async () => {
+    const b = (await import('./accounts.js?lock' as string)) as typeof import('./accounts.js');
+    const until = Date.now() + 3_600_000;
+    const write = json.writeJsonSync;
+    let first = true;
+    const spy = spyOn(json, 'writeJsonSync').mockImplementation((file, data) => {
+      // A has read the file and is about to write it; B marks an account now.
+      if (first) {
+        first = false;
+        b.markLimited('alt', until);
+      }
+      write(file, data);
+    });
+    try {
+      markLimited('main', until);
+    } finally {
+      spy.mockRestore();
+    }
+    expect(isLimited('main')).toBe(true);
+    expect(b.isLimited('alt')).toBe(true);
+  });
+
+  it('keeps both marks when two real processes mark at once', async () => {
+    // Two bun processes, each with its own pidLock `held` map, pid and memory fallback, as the server and hub are.
+    const tmp = mkdtempSync(path.join(os.tmpdir(), 'limits-2p-'));
+    const child = path.join(tmp, 'marker.ts');
+    writeFileSync(
+      child,
+      `import { markLimited } from '${path.join(import.meta.dir, 'accounts.ts')}';
+const [account, start] = process.argv.slice(2);
+await Bun.sleep(Math.max(0, Number(start) - Date.now()));
+let missed = 0;
+for (let i = 1; i <= 50; i++) if (!markLimited(account, 1e15 + i)) missed++;
+console.log(missed);
+`,
+    );
+    const start = String(Date.now() + 1000);
+    const run = (account: string) =>
+      Bun.spawn(['bun', child, account, start], {
+        cwd: tmp,
+        env: { ...process.env, HOME: tmp, AGENTVIEW_LIMITS_DIR: tmp },
+        stdout: 'pipe',
+        stderr: 'pipe',
+        timeout: 60_000,
+      });
+    try {
+      const kids = [run('main'), run('alt')];
+      const codes = await Promise.all(kids.map((k) => k.exited));
+      const out = await Promise.all(kids.map((k) => new Response(k.stdout).text()));
+      const errors = await Promise.all(kids.map((k) => new Response(k.stderr).text()));
+      expect(errors.join('')).toBe('');
+      expect(codes).toEqual([0, 0]);
+      expect(out.map((o) => o.trim())).toEqual(['0', '0']);
+      expect(JSON.parse(readFileSync(`${tmp}/limits.json`, 'utf8'))).toEqual({ main: 1e15 + 50, alt: 1e15 + 50 });
+      expect(existsSync(`${tmp}/limits.json.lock`)).toBe(false);
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  }, 90_000);
 });

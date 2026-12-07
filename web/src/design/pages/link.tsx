@@ -8,6 +8,7 @@ export default function LinkDemo() {
         <Link href="#spec">Open the spec</Link>
       </Story>
       <Story label="quiet">
+        {/* biome-ignore lint/a11y/useValidAriaRole: role is the Text type style prop, not an ARIA role */}
         <Text role="meta">
           From{' '}
           <Link href="#kari" quiet>

@@ -2,17 +2,18 @@
 // ui/ imports no feature. app/ is the shell and may mount features. Today's crossings sit in
 // importGuard.baseline.json (file -> feature -> imports); the test fails when a count rises, a new crossing appears,
 // or a count falls without the baseline being lowered. `IMPORT_SHRINK=1 bun test src/importGuard.test.ts` in web/
-// only ever lowers or removes entries.
+// only ever lowers or removes entries. Imports are found by a regex, not the compiler API (TypeScript 7 drops it), so
+// type-only imports and `typeof import('...')` still count; an import-like line inside a string counts too.
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, it } from 'bun:test';
-import ts from 'typescript';
 
 type Counts = Record<string, Record<string, number>>;
 
 const src = __dirname;
 const baselinePath = path.join(src, 'importGuard.baseline.json');
 const OPEN = new Set(['ui', 'styles', 'app']);
+const IMPORT = /(?:\bfrom|\bimport)\s*\(?\s*['"]([^'"\n]+)['"]/g;
 
 const walk = (dir: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
@@ -31,8 +32,8 @@ export function crossings(file: string, code: string): Record<string, number> {
   const from = folder(file);
   const out: Record<string, number> = {};
   if (!from || from === 'app' || from === 'styles') return out;
-  for (const { fileName } of ts.preProcessFile(code, true, true).importedFiles) {
-    if (!fileName.startsWith('.')) continue;
+  for (const [, fileName] of code.matchAll(IMPORT)) {
+    if (!fileName?.startsWith('.')) continue;
     const to = folder(path.resolve(path.dirname(file), fileName));
     if (!to || to === from || (from !== 'ui' && OPEN.has(to))) continue;
     out[to] = (out[to] ?? 0) + 1;
@@ -89,8 +90,15 @@ it('feature crossings only shrink', () => {
 
 it('counts feature crossings only', () => {
   const code = `import a from '../../chat/x'; import b from '../../ui/y'; import c from '../../app/z';
-    import d from '../data/w'; import e from '../../../../shared/v'; import('../../sessions/q'); import f from 'react';`;
-  expect(crossings(path.join(src, 'hub/tasks/A.ts'), code)).toEqual({ chat: 1, sessions: 1 });
+    import d from '../data/w'; import e from '../../../../shared/v'; import('../../sessions/q'); import f from 'react';
+    import type { T } from '../../jobs/t'; type M = typeof import('../../meetings/m'); export * from '../../wiki/r';`;
+  expect(crossings(path.join(src, 'hub/tasks/A.ts'), code)).toEqual({
+    chat: 1,
+    sessions: 1,
+    jobs: 1,
+    meetings: 1,
+    wiki: 1,
+  });
   expect(crossings(path.join(src, 'ui/B.ts'), `import x from '../app/s'; import y from '../ui/t';`)).toEqual({
     app: 1,
   });

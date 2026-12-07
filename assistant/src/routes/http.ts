@@ -31,7 +31,7 @@ export class Reply {
   }
 }
 
-export type Ctx = {
+export type HubCtx = {
   req: Request;
   res: Reply;
   url: URL;
@@ -39,7 +39,7 @@ export type Ctx = {
   getDb: () => ReturnType<typeof openDb>;
 };
 
-export type Routes = Record<string, (c: Ctx) => unknown>;
+export type Routes = Record<string, (c: HubCtx) => unknown>;
 
 export const readJson = async (req: Request, max: number) => parseObject(await readBody(req, max));
 
@@ -51,11 +51,13 @@ export function fail(res: Reply, err: unknown) {
   const message = errText(err);
   if (message === 'Request body too large') send(res, 413, { error: message }, { Connection: 'close' });
   else if (err instanceof BadRequest || err instanceof SyncError) send(res, 400, { error: message });
+  // Another process holds the write lock past busy_timeout: clients retry a 503 quietly.
+  else if ((err as { code?: unknown } | null)?.code === 'SQLITE_BUSY') send(res, 503, { error: 'database busy' });
   else send(res, 500, { error: 'internal error' });
 }
 
 // The JSON body, or null once the error response is sent.
-export async function body<T>({ req, res }: Ctx, max: number): Promise<T | null> {
+export async function body<T>({ req, res }: HubCtx, max: number): Promise<T | null> {
   try {
     return (await readJson(req, max)) as T;
   } catch (err) {

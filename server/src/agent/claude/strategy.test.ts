@@ -1,15 +1,15 @@
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'bun:test';
+import { CLAUDE_DIR } from './sessions/history.js';
 
-const root = mkdtempSync(path.join(os.tmpdir(), 'agentview-strategy-'));
-process.env.CLAUDE_CONFIG_DIR = root;
-afterAll(() => rmSync(root, { recursive: true, force: true }));
-
+// The Claude dir is read once when history.js first loads, maybe in an earlier test file: write into that one.
+const root = CLAUDE_DIR;
 const { claudeStrategy } = await import('./strategy.js');
 
 const id = 'b7e2c0de-0000-4000-8000-strategytest';
+afterAll(() => rmSync(path.join(root, 'projects', '-repo', `${id}.jsonl`), { force: true }));
 const line = (o: object) => JSON.stringify(o);
 
 describe('claude transcripts', () => {

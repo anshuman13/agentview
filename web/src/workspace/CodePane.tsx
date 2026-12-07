@@ -47,6 +47,7 @@ function useFile(path: string | null, bump: unknown, paused = false, chat?: stri
       document.removeEventListener('visibilitychange', refresh);
     };
   }, []);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: bump and tick are the triggers that read the file again
   useEffect(() => {
     if (!path || hold.current) return;
     let cancelled = false;
@@ -101,6 +102,7 @@ function Breadcrumbs({ path }: { path: string }) {
     <Tooltip text={path}>
       <div className="cd-crumbs">
         {parts.map((p, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: path segments are fixed text with no state
           <Fragment key={i}>
             {i > 0 && <Icon name="chevron-right" small />}
             <span className="cd-crumb">
@@ -141,6 +143,7 @@ export function CodePane() {
   const [file, reload, mtime] = useFile(openFile, recent[0] === openFile ? recent : null, unsaved, readChat);
   useEffect(() => (unsaved ? markDirty() : undefined), [unsaved]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: openFile is the trigger: another file leaves edit mode
   useEffect(() => {
     setEdit(false);
     setDirty(false);
@@ -155,6 +158,7 @@ export function CodePane() {
     setUi({ openEdit: false });
   }, [openEdit]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: builds the opened list when the file or chat changes
   useEffect(() => {
     const files = getOpenedChat() === chat ? getOpened() : recent.slice(0, 5).reverse();
     setOpenedChat(chat);

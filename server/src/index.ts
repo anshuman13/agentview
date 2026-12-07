@@ -8,8 +8,8 @@ import { connect as connectChrome, openChrome, ownProfile } from './chrome/chrom
 import { hubShipped } from './integrations/assistant.js';
 import { errText } from '../../shared/util.js';
 import { post } from './integrations/notify.js';
-import { ntfyTopic } from '../../shared/node/ntfy.js';
-import { ASK_FOLDER } from './workspace/files.js';
+import { ntfyToken, ntfyTopic, topicWarning } from '../../shared/node/ntfy.js';
+import { askFolder } from './workspace/files.js';
 import { createAutoMerge } from './integrations/automerge.js';
 import { forgetPrs, gh, onPrsChanged, useAutoMerge } from './integrations/github.js';
 import { onAttention, startAttention } from './integrations/attention.js';
@@ -33,15 +33,18 @@ import { applyAccountLabels, expandHome, profileOf } from './settings.js';
 import { createPresence, isPhone } from './presence.js';
 import type { Hello } from './host/protocol.js';
 import { protocolHash } from './http/protocolHash.js';
+import { PORT } from './config.js';
 
-const PORT = Number(process.env.PORT ?? 7777);
 const here = path.dirname(fileURLToPath(import.meta.url));
 // Without a folder given, chats start in the repo root, not in server/ where the start scripts run.
+// biome-ignore lint/style/noProcessEnv: the start folder, defaulting to the repo root unlike host/state.ts
 const PROJECT = path.resolve(process.argv[2] ?? process.env.PROJECT_DIR ?? path.join(here, '../..'));
 const APK = path.resolve(here, '../../dist/AgentView.apk');
 
 if (ownProfile()) {
+  // biome-ignore lint/style/noProcessEnv: the server's own environment for its chats; no test loads index.ts
   process.env.BROWSER = path.resolve(here, '../browser.sh');
+  // biome-ignore lint/style/noProcessEnv: the server's own environment for its chats; no test loads index.ts
   process.env.AGENTVIEW_PORT = String(PORT);
 }
 
@@ -315,7 +318,7 @@ function openEvents(req: Request, url: URL, chat: string, found = true) {
       },
       cancel: end,
     },
-    { highWaterMark: 256_000, size: (c) => c!.byteLength },
+    { highWaterMark: 256_000, size: (c) => c?.byteLength ?? 0 },
   );
   req.signal.addEventListener('abort', end);
   const client: Client = {
@@ -356,12 +359,12 @@ function newSession(
   msg: Extract<ClientMessage, { type: 'new_session' }>,
   fail: (err: unknown) => void,
 ) {
-  if (msg.profile) mkdirSync(ASK_FOLDER[msg.profile], { recursive: true });
+  if (msg.profile) mkdirSync(askFolder(msg.profile), { recursive: true });
   host
     .req<string>({
       op: 'new',
       cwd: msg.profile
-        ? ASK_FOLDER[msg.profile]
+        ? askFolder(msg.profile)
         : ((msg.cwd && expandHome(msg.cwd)) ?? live.chats.get(client.view)?.cwd ?? PROJECT),
       from: client.view,
       ...(typeof msg.fork === 'string' && { fork: msg.fork }),
@@ -428,9 +431,13 @@ try {
           ws.data.peer = peer;
           openSocket(peer, ws.data);
         },
+        // biome-ignore lint/style/noNonNullAssertion: open() sets the peer, and Bun calls it before any other handler
         message: (ws, raw) => ws.data.peer!.message(raw),
+        // biome-ignore lint/style/noNonNullAssertion: open() sets the peer, and Bun calls it before any other handler
         pong: (ws) => ws.data.peer!.pong(),
+        // biome-ignore lint/style/noNonNullAssertion: open() sets the peer, and Bun calls it before any other handler
         drain: (ws) => ws.data.peer!.drain(),
+        // biome-ignore lint/style/noNonNullAssertion: open() sets the peer, and Bun calls it before any other handler
         close: (ws) => ws.data.peer!.closed(),
       },
       error: (err) => {
@@ -449,6 +456,7 @@ if (existsSync(BUILD_FAILED))
   post('The AgentView web build failed', 'Serving the previous build', 'See ~/.agentview/logs/server.log');
 
 // The web app used to be on :5173; send old bookmarks and phone shells here.
+// biome-ignore lint/style/noProcessEnv: a developer switch, cleared by test-setup.ts
 if (PORT === 7777 && !process.env.AGENTVIEW_DEV_WEB) {
   try {
     listenOn((hostname) =>
@@ -468,8 +476,12 @@ if (PORT === 7777 && !process.env.AGENTVIEW_DEV_WEB) {
     /* port 5173 is taken: old bookmarks simply stay broken */
   }
 }
-void ntfyTopic().then((t) =>
-  console.log(t === 'off' ? 'push off' : 'push on, the ntfy topic is in ~/.agentview/observe.json'),
+void Promise.all([ntfyTopic(), ntfyToken()]).then(([t, token]) =>
+  console.log(
+    t === 'off'
+      ? 'push off'
+      : ['push on, the ntfy topic is in ~/.agentview/observe.json', topicWarning(t, token)].filter(Boolean).join('\n'),
+  ),
 );
 void connectChrome();
 void migrateSettings().then(applyAccountLabels);

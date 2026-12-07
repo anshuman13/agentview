@@ -5,11 +5,33 @@ import type { ChatEvent } from '../../../shared/protocol.js';
 import { errText } from '../../../shared/util.js';
 import { loadSettings } from '../settings.js';
 
-export const HUB =
-  process.env.ASSISTANT_HUB ??
-  (existsSync(path.join(os.homedir(), '.agentview/assistant/assistant.db'))
-    ? 'http://localhost:7790'
-    : loadSettings().hubUrl || 'http://localhost:7790');
+const LOCAL_HUB = 'http://localhost:7790';
+const HUB_AGENT = path.join(os.homedir(), 'Library/LaunchAgents/no.pradhan.assistant.plist');
+
+// Whether this Mac runs the hub: its launch agent is installed. scripts/start.sh uses the same test to decide whether
+// this Mac needs its own --local backup agent.
+export function hubRunsHere(plist = HUB_AGENT) {
+  return existsSync(plist);
+}
+
+// biome-ignore lint/style/noProcessEnv: read per call; test-setup.ts pins it to a closed port
+const pinnedHub = () => process.env.ASSISTANT_HUB;
+
+// Where this server reaches the hub, read per call so a changed hubUrl applies without a restart. The Mac that runs
+// the hub (its launch agent is installed) uses localhost, as hubUrl there holds the address phones and other Macs use.
+// A hub database alone does not count: it stays behind on a Mac where the hub ran once.
+export function hubBase() {
+  const pinned = pinnedHub();
+  if (pinned) return pinned;
+  if (hubRunsHere()) return LOCAL_HUB;
+  return loadSettings().hubUrl || LOCAL_HUB;
+}
+
+// Whether this Mac has a hub to reach: it runs the hub, or ASSISTANT_HUB or hubUrl names one. Without either, hubBase()
+// falls back to a localhost where nothing listens.
+export function hubConfigured(plist = HUB_AGENT) {
+  return Boolean(pinnedHub() || hubRunsHere(plist) || loadSettings().hubUrl);
+}
 
 type Param = { name: string; mode: 'always'; fallback: string } | { name: string; mode: 'flag' | 'positive' };
 type Route = { timeout: number; body?: boolean; params?: Param[] | 'all' };
@@ -66,7 +88,7 @@ export async function assistantRoute(
     init.body = await body();
   }
   try {
-    const resp = await fetch(`${HUB}${target}`, init);
+    const resp = await fetch(`${hubBase()}${target}`, init);
     const text = await resp.text();
     const isJson = /\bjson\b/.test(resp.headers.get('content-type') ?? '') && text.trim().length > 0;
     return { status: resp.status, text: isJson ? text : JSON.stringify({ error: `Hub returned HTTP ${resp.status}` }) };
@@ -135,8 +157,9 @@ type Page = { version: number; hasMore: boolean; changes: Parameters<typeof appl
 let hubId: string | null = null;
 
 // A different hub (a restore from backup, a move to another Mac) has other rows and versions, so the mirror drops its
-// rows and pulls again from 0; returns false then.
-function applyPage(r: Page) {
+// rows and pulls again from 0; returns false then. The same hub restored with a lower head answers from 0, so a reply
+// below the asked version starts the mirror over from that page.
+function applyPage(r: Page, asked: number) {
   if (r.hub && hubId && r.hub !== hubId) {
     hubId = r.hub;
     rows.clear();
@@ -144,22 +167,41 @@ function applyPage(r: Page) {
     return false;
   }
   hubId = r.hub ?? hubId;
+  if (r.version < asked) rows.clear();
   applyHubChanges(rows, r.changes);
-  since = Math.max(since, r.version);
+  since = r.version;
   return true;
+}
+
+const BUSY_WAITS = [100, 300, 900];
+
+// A locked hub database answers 503 (HUB-09); the call is tried again a few times before the reply goes back. A
+// repeated push is safe: the hub drops a field whose time is not newer than the stored one, and a 503 wrote nothing.
+async function hubFetch(path: string, init: RequestInit = {}, timeout = 15_000): Promise<Response> {
+  const send = () => fetch(`${hubBase()}${path}`, { ...init, signal: AbortSignal.timeout(timeout) });
+  let resp = await send();
+  for (const wait of BUSY_WAITS) {
+    if (resp.status !== 503) break;
+    await Bun.sleep(wait);
+    resp = await send();
+  }
+  return resp;
 }
 
 async function pull() {
   for (;;) {
-    const resp = await fetch(`${HUB}/changes?since=${since}`, { signal: AbortSignal.timeout(15_000) });
+    const asked = since;
+    const resp = await hubFetch(`/changes?since=${asked}`);
     if (!resp.ok) throw new Error(`Hub returned HTTP ${resp.status}`);
     const r = (await resp.json()) as Page;
-    if (applyPage(r) && !r.hasMore) break;
+    if (!applyPage(r, asked)) continue;
+    if (!r.hasMore) break;
+    if (r.version === asked) throw new Error('Hub did not advance the sync version');
   }
 }
 
 export async function hubGet<T>(path: string): Promise<T> {
-  const resp = await fetch(`${HUB}${path}`, { signal: AbortSignal.timeout(15_000) });
+  const resp = await hubFetch(path);
   if (!resp.ok) {
     const body = (await resp.json().catch(() => null)) as { error?: unknown } | null;
     throw new Error(typeof body?.error === 'string' ? body.error : `Hub returned HTTP ${resp.status}`);
@@ -168,23 +210,23 @@ export async function hubGet<T>(path: string): Promise<T> {
 }
 
 export async function hubPush(changes: HubChange[]) {
-  const resp = await fetch(`${HUB}/sync`, {
+  const asked = since;
+  const resp = await hubFetch('/sync', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ since, changes }),
-    signal: AbortSignal.timeout(15_000),
+    body: JSON.stringify({ since: asked, changes }),
   });
   if (!resp.ok) throw new Error(`Hub returned HTTP ${resp.status}: ${await resp.text()}`);
   // The reply holds the hub's changes since the mirror's version, so the mirror keeps them.
-  applyPage((await resp.json()) as Page);
+  applyPage((await resp.json()) as Page, asked);
 }
 
+// Posted once per merged PR, so a locked hub must not drop it; a repeat is safe, the hub keeps one row per url.
 export async function hubShipped(post: { profile: string; title: string; repo: string; url: string }) {
-  const resp = await fetch(`${HUB}/wiki/shipped`, {
+  const resp = await hubFetch('/wiki/shipped', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(post),
-    signal: AbortSignal.timeout(15_000),
   });
   if (!resp.ok) throw new Error(`Hub returned HTTP ${resp.status}: ${await resp.text()}`);
 }
@@ -192,7 +234,7 @@ export async function hubShipped(post: { profile: string; title: string; repo: s
 // Tells the hub which claims a chat was shown; the use count only feeds the stale rule, so a failure is dropped.
 export function hubUsed(profile: string, ids: string[]) {
   if (!ids.length) return;
-  void fetch(`${HUB}/wiki/used`, {
+  void fetch(`${hubBase()}/wiki/used`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ profile, ids }),
@@ -220,7 +262,7 @@ export async function hubLearn(post: {
   profile: string;
   events: ReturnType<typeof learnEvents>;
 }) {
-  const resp = await fetch(`${HUB}/wiki/learn`, {
+  const resp = await fetch(`${hubBase()}/wiki/learn`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(post),

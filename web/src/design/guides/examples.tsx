@@ -24,6 +24,10 @@ import {
   Toast,
 } from '../../ui';
 
+const noop = () => {
+  // The story only shows the component; the event has nothing to do here.
+};
+
 // Live examples for the ```do and ```dont blocks of docs/design/*.md, by the id after "example:".
 // Don't examples break one rule each and use ds-bad-* classes in design.css for the broken part.
 
@@ -50,7 +54,6 @@ const ROWS = [
   'Water the plants',
 ];
 
-const noop = () => {};
 const chevron = (
   <Text as="span" tone="muted" aria-hidden="true">
     ›
@@ -368,7 +371,7 @@ export const EXAMPLES: Record<string, ComponentType> = {
       {ROWS.slice(0, 5).map((t) => (
         <ListRow size="nav" key={t} label={t} description="Today" />
       ))}
-      <ShowAll count={ROWS.length} onClick={() => {}} />
+      <ShowAll count={ROWS.length} onClick={noop} />
     </div>
   ),
   'long-list': () => (
@@ -435,7 +438,7 @@ export const EXAMPLES: Record<string, ComponentType> = {
       modal={false}
       title="Mark this task as done?"
       detail="You can reopen it later from the Done list."
-      onClose={() => {}}
+      onClose={noop}
       actions={
         <>
           <Button>Cancel</Button>

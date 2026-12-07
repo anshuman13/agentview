@@ -79,6 +79,7 @@ export function useWorkbench() {
   }, []);
 
   const base = useApiBase();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: base is the trigger: a new API base reloads the settings
   useEffect(() => void loadAppSettings(), [base]);
   useWorkbenchKeys({
     toggleChat: () => setChatOpen((v) => !v),
@@ -88,6 +89,7 @@ export function useWorkbench() {
   });
 
   // A file Claude edits while a page or the browser is shown goes to Open Editors without taking the editor.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when Claude opens a file; editor is read from that render
   useEffect(() => {
     if (!openFile) return;
     if (getState().ui.follow && editor !== 'file') return;
@@ -113,6 +115,7 @@ export function useWorkbench() {
     setWorkTurn(null);
     setEditor((e) => (e === 'work' ? 'file' : e));
   };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: listens once per mount; closeWork only calls setters
   useEffect(() => {
     const close = () => closeWork();
     window.addEventListener('close-work', close);

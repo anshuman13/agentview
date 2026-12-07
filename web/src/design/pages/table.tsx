@@ -1,6 +1,10 @@
 import { Avatar, Inline, Table, type TableColumn } from '../../ui';
 import { Story } from '../parts';
 
+const noop = () => {
+  // The story only shows the component; the event has nothing to do here.
+};
+
 type Cost = { month: string; rent: number; food: number; total: number };
 const ROWS: Cost[] = [
   { month: 'October', rent: 14500, food: 5210, total: 19710 },
@@ -46,7 +50,7 @@ export default function TableDemo() {
             { name: 'Kari Nordmann', role: 'Lead' },
             { name: 'Ola Hansen', role: 'Design' },
           ]}
-          onRow={() => {}}
+          onRow={noop}
         />
       </Story>
       <Story label="empty">

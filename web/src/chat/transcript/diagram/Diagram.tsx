@@ -21,6 +21,7 @@ export function useDiagram(src: string) {
 
 export function DiagramSvg({ svg }: { svg: string }) {
   const box = useRef<HTMLDivElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: svg is the trigger: new markup is sized again
   useLayoutEffect(() => {
     const el = box.current?.querySelector('svg');
     if (el?.style.maxWidth) {
@@ -37,6 +38,7 @@ export function Diagram({ src, onEdit }: { src: string; onEdit?: (src: string) =
   const error = r && 'error' in r ? r.error : null;
   const svg = r && 'svg' in r && !source ? r.svg : null;
   return (
+    // biome-ignore lint/a11y/useKeyWithClickEvents lint/a11y/noStaticElementInteractions: only stops clicks reaching the message link handler; the actions inside are buttons
     <div className="md-code md-dia" onClick={(e) => e.stopPropagation()}>
       <div className="md-acts">
         {onEdit && (

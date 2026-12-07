@@ -2,6 +2,10 @@ import { useState } from 'react';
 import { SegmentedControl } from '../../../ui';
 import { Story } from '../../parts';
 
+const noop = () => {
+  // The story only shows the component; the event has nothing to do here.
+};
+
 export default function SegmentedControlDemo() {
   const [show, setShow] = useState('all');
   const [scope, setScope] = useState('all');
@@ -36,7 +40,7 @@ export default function SegmentedControlDemo() {
           <SegmentedControl
             label="New chats"
             value="claude"
-            onChange={() => {}}
+            onChange={noop}
             options={[
               { value: 'claude', label: 'Claude' },
               { value: 'codex', label: 'Codex' },

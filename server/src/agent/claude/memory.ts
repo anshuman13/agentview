@@ -3,7 +3,8 @@ import { existsSync } from 'node:fs';
 import { readdir } from 'node:fs/promises';
 import { CLAUDE_DIR } from './sessions/history.js';
 import { configDir } from './accounts.js';
-import { readMemory, type MemoryFile } from '../memory.js';
+import type { MemoryFile } from '../../../../shared/protocol.js';
+import { readMemory } from '../memory.js';
 
 const accountDirs = (dirs: Array<string | undefined>) => [...new Set(dirs.filter((d): d is string => !!d))];
 const ACCOUNTS = () => [CLAUDE_DIR, configDir('alt'), configDir('alt2')];

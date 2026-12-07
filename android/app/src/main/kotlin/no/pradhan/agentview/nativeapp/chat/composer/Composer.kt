@@ -264,7 +264,7 @@ fun Composer(hub: Hub, chatId: String, sessionId: String?, session: SessionInfo?
             }
         }
     }
-    ComposerSheets(hub, s, uploading, session, sheet, attach) { sheet = it }
+    ComposerSheets(hub, s, session, sheet, attach) { sheet = it }
 }
 
 // Shell commands the agent left running in the background under "Running N", each with how long it has run and a Stop,

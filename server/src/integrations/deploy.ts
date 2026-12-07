@@ -5,7 +5,7 @@ import { NotFound, parseObject } from '../../../shared/node/http.js';
 import type { DeployEnv, DeployJob, DeployRecord, DeployStatus } from '../../../shared/protocol.js';
 import { inside } from '../../../shared/util.js';
 import { deployUrl } from '../settings.js';
-import { ROOTS } from '../workspace/files.js';
+import { workspaceDirs } from '../workspace/files.js';
 import { execText } from '../execText.js';
 
 const FINAL = ['success', 'failure', 'error', 'inactive'];
@@ -163,7 +163,7 @@ async function deployStatus(cwd: string, want: string | null): Promise<DeploySta
 
 // The deploy service's base URL, read from the link on the latest deployment of the first repo that has an app.
 export async function detectDeployUrl() {
-  const apps = (await Promise.all(ROOTS.map(findApps))).flat();
+  const apps = (await Promise.all(workspaceDirs().map(findApps))).flat();
   for (const app of apps.slice(0, 5)) {
     try {
       const { repo } = await context(app.dir, app.project);

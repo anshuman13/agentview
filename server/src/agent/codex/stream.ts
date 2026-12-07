@@ -58,6 +58,7 @@ export class CodexStream {
     this.collab = new CodexCollab(host);
   }
 
+  // biome-ignore lint/suspicious/noExplicitAny: JSON-RPC params differ per method; each handler reads its method's own fields with optional chaining
   handle(method: string, params: any) {
     if (method === 'thread/started') return this.collab.threadStarted(params.thread);
     if (this.collab.isChild(params?.threadId)) return this.child(method, params);
@@ -104,6 +105,7 @@ export class CodexStream {
   }
 
   // A sub-agent thread's items become steps under its Agent step; its turns, text deltas and usage are not the chat's.
+  // biome-ignore lint/suspicious/noExplicitAny: JSON-RPC params differ per method; each handler reads its method's own fields with optional chaining
   private child(method: string, p: any) {
     const push = (ev: ChatEvent) => this.collab.step(p.threadId, ev);
     if (method === 'turn/started') this.collab.turn(p.threadId, p.turn?.id ?? null);

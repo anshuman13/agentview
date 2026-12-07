@@ -9,7 +9,9 @@ type State = 'off' | 'connecting' | 'on';
 export type Msg = {
   id?: number;
   method?: string;
+  // biome-ignore lint/suspicious/noExplicitAny: CDP params and results differ per method; each caller reads the fields of the method it called
   params?: any;
+  // biome-ignore lint/suspicious/noExplicitAny: CDP params and results differ per method; each caller reads the fields of the method it called
   result?: any;
   error?: { message: string };
   sessionId?: string;
@@ -85,6 +87,7 @@ function setState(s: State, why = '') {
   if (s === 'off') retry();
 }
 
+// biome-ignore lint/suspicious/noExplicitAny: CDP params and results differ per method; each caller reads the fields of the method it called
 export function call(method: string, params: object = {}, sessionId?: string, ms = 15000): Promise<any> {
   if (!cdp || cdp.readyState !== WebSocket.OPEN) return Promise.reject(new Error('Chrome is not connected'));
   const { id, answer } = calls.start(ms, () => new Error(`${method} timed out`));

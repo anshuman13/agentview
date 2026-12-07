@@ -10,8 +10,18 @@ any that exit:
 | API server (`server/src/index.ts`) | :7777 | Web app (the `web/dist` build), event stream, files, git, terminals, GitHub, Deploy |
 | Chrome relay (`server/src/chrome/relay.ts`) | :7779 | Holds the Chrome DevTools connection across server restarts |
 
+Its watchdog probes `GET /api/health` every 30 seconds and restarts the API server after four failed probes in a row;
+a probe passes only on a 2xx answer (`app/menubar/Health.swift`), so a server stuck answering 500 or 503 is restarted
+too. No failure counts while a desktop app build holds a live pid in `~/.agentview/app-build.pid`, since the build is
+what slows the server. "Open AgentView" and notification clicks open the installed desktop app with the chat link, else the browser
+(`openPlan` in `app/menubar/Open.swift`). `app/menubar/check.sh` tests both with a small `swiftc` main and checks that the bar app still builds; run
+it when `app/menubar` changes.
+
 The API server starts a fourth process, the agent host (`server/src/host/main.ts`), in its own process group. The
-host owns every chat and its Claude CLI process and listens on `~/.agentview/host-<port>.sock`; its log is
+host owns every chat and its Claude CLI process and listens on `~/.agentview/host-<port>.sock` (a stale socket file is
+only replaced under the `host-<port>.sock.lock` pid lock, so of two hosts starting together one serves). The serving
+host writes its pid to `host-<port>.sock.pid` and removes it on a clean exit; Quit in the menu bar app sends that pid
+SIGTERM (the host saves `restore.json`), waits up to 5 s, then stops the rest of the host's group (its CLIs). Its log is
 `~/.agentview/logs/host.log`, moved to `host.log.1` at start once it passes 20 MB (the menu bar app does the same for its server and relay logs). Requests and broadcasts travel as newline-delimited JSON (`server/src/host/protocol.ts`, framing in `server/src/socket.ts`).
 
 ## Restarts
@@ -98,7 +108,8 @@ store, and `ask`, `gestures`, `jobs`, `meetings`, `overview`, `summary`, `tasks`
 Views, panes, pages and popovers load as their own chunks (`web/src/app/lazy.tsx`), and so does the markdown
 parser, off the chat's startup path. Views that render chat markdown wait for it, so replies never show as plain text
 first. The Codex feed and the sidebar views load when the browser is idle, so opening one never waits on Suspense's 300 ms
-fallback hold. The build does not merge small chunks: merging pulled code into unrelated views.
+fallback hold. Rolldown (Vite 8) keeps lazy views apart but puts the shared `web/src/ui` kit in the entry chunk;
+first paint measured the same with it there as with it split out under Vite 7.
 
 Web UI logic is unit tested under `bun test`; there are no click-flow tests. What needs a real
 browser is two Playwright files in `web/e2e/`, run in WebKit (standing in for the Tauri window's WKWebView):
@@ -114,6 +125,13 @@ Tests use `bun:test`. Helpers for what its `vi` lacks (`setSystemTime`, `stubGlo
 `advanceTimersByTimeAsync`) are in `testing.ts`. `vi.mock` is not hoisted: mock first, then `await import` the module
 under test, and the mock must export every name its importers use. Never create `expect(p).rejects` before the code
 that settles `p`: Bun blocks on it.
+
+Bun keeps a `vi.mock`, a stubbed global and module state read at load for every later file in the same run, so the
+`server` and `web` `test` scripts pass `--parallel`, which runs each file on its own. A plain `bun test` passes in
+`shared/` (1103 tests) and `assistant/` (330), and fails 13 of 931 in `server/` and 64 of 2524 (plus 1 error) in
+`web/`: all from frozen `agent/claude/sessions`, `session/build`, `web/src/hub` and `web/src/sessions` tests, whose
+modules read the home folder at load or whose mocks are never put back. A test file that mocks a module copies the
+real one first and mocks it back in `afterAll`; one that stubs globals calls `unstubAllGlobals` there.
 
 The native Android client in `android/` speaks the same protocol; see [Phone and other Macs](macs.md#native-android-app).
 Its design tokens come from `android/tokens.css`, a frozen copy of the web tokens from 5 Dec 2026: web token changes no
@@ -172,7 +190,11 @@ longer reach the app, and `generateTokens` regenerates `Tokens.kt` from that fil
   - Ids: `newId`, `shortId`, `hashId` from `shared/node/ids.ts`.
   - Persistence: state files are written with `writeJson`/`writeJsonSync`/`jsonFile` (`shared/node/json.ts`, temp
     file and rename) and read back through a parse that drops bad rows (`parseSaved` in `host/restore.ts`, `Runs`). A `jsonFile` update over a file that does not parse copies it to
-    `<file>.bad-<time>` first, and one over a file it cannot read throws instead of writing the default.
+    `<file>.bad-<time>` first, and one over a file it cannot read throws instead of writing the default. `update` and `clear` also hold
+    `<file>.lock` (`pidLock` in `shared/node/pidLock.ts`), so the API server and the host never interleave a read and
+    write of one store. A lock left by a crash is taken over when its pid is dead, holds this process's pid, or is
+    older than 30 s, so a pid reused after a reboot does not block the store. Only the taker holding the O_EXCL
+    `<file>.takeover` guard (abandoned after 5 s) judges and removes a stale lock, so two or more takers cannot both win.
   - Storage (web): `localStorage`/`sessionStorage` only through `readText`/`saveText`/`stored`/`save`/`readFlag`/`saveFlag` in `web/src/ui/util.tsx` (Biome `noRestrictedGlobals`).
   - Node helpers the server and hub share live in `shared/node/` (not type-checked by web); `plural`, `sleep`,
     `errText` in `shared/util.ts`.
@@ -264,7 +286,8 @@ them uses one mechanism, the first that fits; clients never branch on the provid
    `call`; Add, toggle and Log in act on a running chat through its driver, and nothing writes the `agentview` server
    to a config file); `unattended.limits` (the driver options of a scheduled chat; Codex sends a permission profile with
    approval `never` and listed domains). Codex calls outside a chat use the shared, idle-stopping `codexAdmin()` process.
-   A strategy member that calls into the sessions/registry import cycle is an arrow wrapper.
+   A strategy member that calls into the sessions/registry import cycle is an arrow wrapper; `agent/loadOrder.test.ts`
+   loads each member of that cycle first and checks the strategies come out whole.
 
 ## Access
 
@@ -292,7 +315,7 @@ replaced by the defaults. Keys, all optional:
 |---|---|---|
 | `deployUrl` | empty | Base URL of the deploy service. Empty hides the Deploy page, its nav item, palette entries and the Android screen, and `/api/deploy/*` answers 404. |
 | `owner` | "the owner" | Name in the Slack auto-reply texts. |
-| `hubUrl` | `http://localhost:7790` | How phones and other Macs reach the hub; used in push action links and by a server without a local hub. |
+| `hubUrl` | `http://localhost:7790` | How phones and other Macs reach the hub; used in push action links and by a server without the hub's launch agent installed, read per call. |
 | `accountLabels` | Account 1, Account 2, Account 3 | Names of the `main`, `alt` and `alt2` Claude accounts, for example `{ "main": "Personal", "alt": "Work" }`. |
 | `roots` | `["~/workspace"]` | Folders whose subfolders are the repos listed in Workspace and offered for new projects. `AGENTVIEW_ROOTS` (colon-separated) overrides it. |
 | `personalRoot` | empty | Folder whose chats use the personal profile, wiki and account (`main`); it is also a root. Empty means every folder is work. |
@@ -301,6 +324,6 @@ replaced by the defaults. Keys, all optional:
 | `macLabel` | `''` | The name this Mac shows in place of its hostname. `/api/connect` answers it as `hostname`, read on each request, so this Mac's status bar and other Macs' lists (within their 5 s probe cache) show it without a restart. `POST /api/settings` takes `{ macLabel }`: trimmed, at most 64 characters, no control characters; empty clears it, anything else is 400. |
 | `unattended` | `{ "allowWrite": [], "allowedDomains": ["registry.npmjs.org", "pypi.org", "files.pythonhosted.org"] }` | Limits of a scheduled coding chat: folders it may write besides its worktree and the temp folder, and the hosts its sandbox and WebFetch may reach. `localhost`, IP addresses and `*.netbird.cloud` entries are dropped; github.com is not a default. |
 
-The server reads the file on each request and the host process applies the labels at start, so restart the server after editing
-`accountLabels`, `roots` or `personalRoot`. The phone app starts on `http://localhost:7777` until a Mac address is saved in its Mac address screen.
+The server reads the file on each request, `roots` included, and the host process applies the labels at start, so restart the
+server after editing `accountLabels` or `personalRoot`. The phone app starts on `http://localhost:7777` until a Mac address is saved in its Mac address screen.
 ntfy and Sentry stay in `~/.agentview/observe.json` and show only when configured there.

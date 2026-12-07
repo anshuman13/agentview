@@ -18,7 +18,6 @@ import no.pradhan.agentview.nativeapp.codex.meetings.encodeNotesPicks
 import no.pradhan.agentview.nativeapp.codex.meetings.notesPickKey
 import no.pradhan.agentview.nativeapp.codex.meetings.parseNotesPicks
 import no.pradhan.agentview.nativeapp.codex.parseRecent
-import no.pradhan.agentview.nativeapp.net.ApiError
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.ChatRun
 import no.pradhan.agentview.nativeapp.net.Queued
@@ -35,11 +34,11 @@ import no.pradhan.agentview.nativeapp.net.newSessionCmd
 import no.pradhan.agentview.nativeapp.net.permissionCmd
 import no.pradhan.agentview.nativeapp.net.promptCmd
 import no.pradhan.agentview.nativeapp.net.protocolJson
-import no.pradhan.agentview.nativeapp.net.refusedStatus
 import no.pradhan.agentview.nativeapp.net.retryCmd
 import no.pradhan.agentview.nativeapp.net.reviewCmd
 import no.pradhan.agentview.nativeapp.net.rewindCmd
 import no.pradhan.agentview.nativeapp.net.runCmd
+import no.pradhan.agentview.nativeapp.net.sendFailure
 import no.pradhan.agentview.nativeapp.net.sendNowCmd
 import no.pradhan.agentview.nativeapp.net.setAccountCmd
 import no.pradhan.agentview.nativeapp.net.setDirsCmd
@@ -267,10 +266,8 @@ internal suspend fun Hub.send(body: String, chat: String): String? = trySend(bod
 internal suspend fun Hub.trySend(body: String, chat: String): SendFailure? = try {
     api.post("/api/cmd?cid=$cid&client=phone", body, chat)
     null
-} catch (e: ApiError) {
-    SendFailure(e.message ?: "Server said ${e.code}", refusedStatus(e.code))
 } catch (e: Exception) {
-    SendFailure("Not connected, that did not reach the server")
+    sendFailure(e)
 }
 
 internal fun Hub.post(body: String, chat: String, viewing: Boolean = false, done: ((Boolean) -> Unit)? = null) {

@@ -1,5 +1,4 @@
 import type { McpServerDef } from '../integrations/mcpClient.js';
-import type { MemoryFile } from './memory.js';
 import type { UnattendedLimits } from '../settings.js';
 import type { TurnTokens } from '../../../shared/finance/prices.js';
 import type { RawUsage, UsageKey } from '../usage/store.js';
@@ -14,13 +13,14 @@ import type {
   Effort,
   McpConfigEntry,
   McpServer,
+  MemoryFile,
   Provider,
   ServerMessage,
   ServerState,
   SessionInfo,
 } from '../../../shared/protocol.js';
 
-export type Decision =
+export type PermissionDecision =
   | { behavior: 'allow'; updatedInput: Record<string, unknown>; updatedPermissions?: unknown[] }
   | { behavior: 'deny'; message: string };
 
@@ -148,8 +148,8 @@ export interface AgentHost {
   setSession(patch: Partial<SessionInfo>): void;
   noteFile(rel: string, source: 'tool' | 'watcher'): void;
   captureEdit(file: string): void;
-  canUseTool(toolName: string, input: Record<string, unknown>, opts: AskOptions): Promise<Decision>;
-  ask(toolName: string, input: Record<string, unknown>, opts: AskOptions): Promise<Decision>;
+  canUseTool(toolName: string, input: Record<string, unknown>, opts: AskOptions): Promise<PermissionDecision>;
+  ask(toolName: string, input: Record<string, unknown>, opts: AskOptions): Promise<PermissionDecision>;
   turnStarted(why?: string): void;
   turnEnded(): void;
   turnResult(r: TurnResult): void;

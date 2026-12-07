@@ -1,5 +1,5 @@
 /// <reference types="vite/client" />
-import { Suspense, lazy } from 'react';
+import { Suspense, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import '@vscode/codicons/dist/codicon.css?used';
 import '../styles/index.css';
@@ -13,7 +13,10 @@ import { watchStill } from './stillLoops';
 import { watchChrome } from './runtime/chrome';
 import { reportClientError } from './api';
 
-const App = lazy(() => import('./shell/App').then((m) => ({ default: m.App })));
+// The app chunk is imported before the first render rather than through lazy: a root that suspends shows its fallback,
+// and React then holds the content back until 300 ms after that fallback, which delayed first paint by about 300 ms.
+const isDesign = /^\/design(\/|$)/.test(location.pathname);
+const app = isDesign ? null : import('./shell/App');
 
 watchStill();
 watchChrome();
@@ -66,11 +69,22 @@ if (import.meta.hot) {
   import.meta.hot.on('vite:ws:disconnect', () => log('vite ws lost'));
 }
 
-const isDesign = /^\/design(\/|$)/.test(location.pathname);
 if (!isDesign) connect();
 
-createRoot(document.getElementById('root')!).render(
-  <Guard>
-    <Suspense fallback={null}>{isDesign ? <DesignPage /> : <App />}</Suspense>
-  </Guard>,
-);
+// biome-ignore lint/style/noNonNullAssertion: index.html has the root element
+const root = createRoot(document.getElementById('root')!);
+const render = (body: ReactNode) =>
+  root.render(
+    <Guard>
+      <Suspense fallback={null}>{body}</Suspense>
+    </Guard>,
+  );
+function Failed({ error }: { error: unknown }): never {
+  throw error;
+}
+if (!app) render(<DesignPage />);
+else
+  app.then(
+    ({ App }) => render(<App />),
+    (error: unknown) => render(<Failed error={error} />),
+  );

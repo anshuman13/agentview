@@ -50,7 +50,7 @@ export const denied = (result?: ToolResult) => Boolean(result?.isError && DENIED
 export function relPath(p: string, cwd: string) {
   if (!cwd) return p;
   if (p === cwd) return '.';
-  return p.startsWith(cwd + '/') ? p.slice(cwd.length + 1) : p;
+  return p.startsWith(`${cwd}/`) ? p.slice(cwd.length + 1) : p;
 }
 
 export function duration(ms: number) {

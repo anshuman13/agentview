@@ -40,8 +40,6 @@ export function appCounts(i: CountsInput) {
   };
 }
 
-export type AppCounts = ReturnType<typeof appCounts>;
-
 export type AgentGroup = 'input' | 'working' | 'review';
 
 // Duet's task groups for live chats: waiting on me, still running, or finished since I last looked.

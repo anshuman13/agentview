@@ -2,6 +2,10 @@ import { useState } from 'react';
 import { Dialog, Button, Inline, ListRow, SectionHeader, TextField } from '../../../ui';
 import { Story } from '../../parts';
 
+const noop = () => {
+  // The story only shows the component; the event has nothing to do here.
+};
+
 export default function DialogDemo() {
   const [open, setOpen] = useState(false);
   return (
@@ -16,7 +20,7 @@ export default function DialogDemo() {
             size={size}
             title="Share this list"
             detail="People you add can see and edit it"
-            onClose={() => {}}
+            onClose={noop}
             actions={
               <>
                 <Button>Cancel</Button>
@@ -34,7 +38,7 @@ export default function DialogDemo() {
           tone="warn"
           title="Delete this list?"
           detail="Its 4 tasks move to Inbox"
-          onClose={() => {}}
+          onClose={noop}
           actions={
             <>
               <Button>Cancel</Button>
@@ -44,7 +48,7 @@ export default function DialogDemo() {
         />
       </Story>
       <Story label="bare">
-        <Dialog modal={false} bare title="Runs" onClose={() => {}}>
+        <Dialog modal={false} bare title="Runs" onClose={noop}>
           <SectionHeader label="Runs" />
           <ListRow size="nav" label="Morning digest" description="Ran 2h ago" />
         </Dialog>
@@ -54,7 +58,7 @@ export default function DialogDemo() {
           modal={false}
           icon="edit"
           title="Rename list"
-          onClose={() => {}}
+          onClose={noop}
           actions={
             <>
               <Button>Cancel</Button>

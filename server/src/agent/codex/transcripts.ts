@@ -89,6 +89,7 @@ export const codexRead = (id: string) =>
     () => null,
   );
 
+// biome-ignore lint/style/noProcessEnv: under the temp HOME in tests, which clear CODEX_HOME
 export const CODEX_SESSIONS = path.join(process.env.CODEX_HOME || path.join(os.homedir(), '.codex'), 'sessions');
 
 async function rollouts(dir: string): Promise<string[]> {

@@ -1,4 +1,4 @@
-import type { GitCommit } from '../../../shared/protocol';
+import type { DevServer, GitCommit, SearchHit } from '../../../shared/protocol';
 import { api } from '../app/store';
 import { apiUrl, fetchJson } from '../app/api';
 import { diffPath, type DiffScope } from './changes/diffView';
@@ -67,11 +67,7 @@ export async function downloadSketch(file: SketchFile) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export type SearchHit = { path: string; line: number; text: string };
-
 export const searchFiles = (q: string) =>
   fetchJson<{ hits: SearchHit[]; more: boolean }>(api(`/api/search?q=${encodeURIComponent(q)}`));
-
-export type DevServer = { port: number; pid: number; name: string; cwd: string; startedAt: number };
 
 export const fetchDevServers = () => fetchJson<DevServer[]>(api('/api/dev-servers'));

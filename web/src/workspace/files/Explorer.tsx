@@ -126,6 +126,7 @@ function TreeRow({ r, id, open, loading, changed, selected, onClick, onToggle, o
         <>
           <span className="ex-guides">
             {Array.from({ length: r.depth }, (_, k) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: indent guides are identical empty spans
               <span key={k} />
             ))}
           </span>

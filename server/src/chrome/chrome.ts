@@ -69,6 +69,7 @@ hooks.ack = ({ session, id }) =>
     /* the session may already be gone */
   });
 
+// biome-ignore lint/suspicious/noExplicitAny: a viewer message from our own web client; each case checks the fields it reads
 async function input(m: any, ws: Peer) {
   switch (m.t) {
     case 'connect':

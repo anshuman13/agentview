@@ -122,7 +122,8 @@ import { statusFacts, type StatusFact, type StatusInput } from '../../shared/wor
 import { suggestionsOf, type Suggestion } from './hub/tasks/taskSource';
 import { foldMeetings, type FoldFacts } from '../../shared/tasks/meetingFold';
 import { foldTurns, proposalState, rememberedOf, usedClaimState, workTitle } from './chat/transcript/rows/workFold';
-import { memoryMark, type MemoryFile, type MemoryMark } from './chat/cards/memoryLogic';
+import type { MemoryFile } from '../../shared/protocol';
+import { memoryMark, type MemoryMark } from './chat/cards/memoryLogic';
 import { leftOutPreferences, type Preference } from '../../shared/workspace/preferences';
 import { countChat } from './app/shell/statusbar/counts';
 import { can } from './chat/capabilitiesLogic';

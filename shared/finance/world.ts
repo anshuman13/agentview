@@ -672,6 +672,7 @@ function marketCap(
 // day is in the region's zone, and a quote older than the region's last synced day is marked stale (shown with its date).
 // Without a quote the newest stored close stands in, stale with its day.
 export function worldRow(e: WorldEntry, world: WorldState, closes: Record<string, Bar[]>, now: number): WorldRow {
+  // biome-ignore lint/style/noNonNullAssertion: every entry's region is one of the constant REGIONS
   const region = REGION_BY_ID.get(e.region)!;
   const today = zoneTime(now, region.zone).day;
   const r = resolvedOf(e, world);
@@ -767,6 +768,7 @@ export type InstrumentNumbers = {
 // closes and the latest price, and the first stored day when IB has less than 10 years. An opened instrument counts days in New York.
 export function instrumentNumbers(p: InstrumentInput, now: number): InstrumentNumbers {
   const scale = BY_KEY.get(p.key)?.scale ?? 1;
+  // biome-ignore lint/style/noNonNullAssertion: every entry's region, and americas, is one of the constant REGIONS
   const zone = REGION_BY_ID.get(BY_KEY.get(p.key)?.region ?? 'americas')!.zone;
   const today = zoneTime(now, zone).day;
   const bars = scale === 1 ? p.bars : p.bars.map((b) => ({ day: b.day, close: round(b.close * scale, 6) }));

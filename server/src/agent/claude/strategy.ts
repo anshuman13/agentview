@@ -30,10 +30,10 @@ function claudeTranscripts(): Transcripts {
   shared ??= {
     path: claudeTranscript,
     list: async () => (await listSessions({ limit: 1000 })).map((x) => savedSession(x)),
-    read: savedEvents,
+    read: (id) => savedEvents(id),
     tail: (id) => fileTail(claudeTranscript(id)),
     search: (words, max) => searchMessages(words.join(' '), undefined, max),
-    firstCommit,
+    firstCommit: (id) => firstCommit(id),
     info: (id) => sessionInfo(id),
     rename: (id, title) => renameClaude(id, title),
   };
@@ -72,7 +72,8 @@ export function claudeStrategy({ openrouter = false } = {}): ProviderStrategy {
         },
     memory: (cwd) => chatMemory(cwd),
     memoryDirs: (cwd) => memoryDirs(cwd),
-    resume: openrouter ? () => null : claudeResume,
+    // Read at call time: the registry calls this while the import cycle may not have run resume.ts yet.
+    resume: openrouter ? () => null : (cwd, id, account) => claudeResume(cwd, id, account),
     mcp: {
       probe: mcpProbe,
       servers: allowedServers,

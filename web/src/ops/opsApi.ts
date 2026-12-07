@@ -8,6 +8,7 @@ import type {
 } from '../../../shared/protocol';
 import { apiUrl, fetchJson, postJson, SLOW_READ_MS } from '../app/api';
 import { api, chatPath } from '../app/store';
+import type { Group } from './mcpHelpers';
 
 const get = <T>(path: string) => fetchJson<T>(api(path), undefined, SLOW_READ_MS);
 
@@ -37,16 +38,16 @@ export const mcpIconUrl = (name: string, url?: string) =>
 export const fetchMcpGroups = () => fetch(api('/api/mcp/groups')).then((r) => r.json());
 
 export const saveMcpGroup = (service: string, group: string) =>
-  postJson<any>(chatPath('/api/mcp/groups'), { service, group });
+  postJson<Record<string, Group | 'hidden'>>(chatPath('/api/mcp/groups'), { service, group });
 
-export const addMcp = (name: string) => postJson<any>(chatPath(`/api/mcp/add?name=${q(name)}`));
+export const addMcp = (name: string) => postJson<unknown>(chatPath(`/api/mcp/add?name=${q(name)}`));
 
-export const loginMcp = (name: string) => postJson<any>(chatPath(`/api/mcp/login?name=${q(name)}`));
+export const loginMcp = (name: string) => postJson<{ authUrl?: string }>(chatPath(`/api/mcp/login?name=${q(name)}`));
 
 export const callMcp = (server: string, tool: string, args: unknown) =>
-  postJson<any>(chatPath('/api/mcp/call'), { server, tool, args });
+  postJson<{ text: string; isError: boolean }>(chatPath('/api/mcp/call'), { server, tool, args });
 
-export const openUrl = (url: string, browser: string) => postJson<any>(chatPath('/api/open'), { url, browser });
+export const openUrl = (url: string, browser: string) => postJson<unknown>(chatPath('/api/open'), { url, browser });
 
 export const pasteText = (name: string, text: string) =>
   fetchJson<{ path: string }>(api(`/api/paste?name=${q(name)}`), {

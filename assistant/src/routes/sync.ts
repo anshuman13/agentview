@@ -4,7 +4,7 @@ import { currentVersion, getMeta } from '../core/db.js';
 import { scanHealth } from '../core/scan.js';
 import { SCANNERS } from './scan.js';
 import { exchange, type Change } from '../core/sync.js';
-import { fail, readJson, send, type Ctx, type Routes } from './http.js';
+import { fail, readJson, send, type HubCtx, type Routes } from './http.js';
 
 const SETUP_TTL = 60_000;
 let unconfigured: { names: string[]; at: number } | null = null;
@@ -20,7 +20,7 @@ export function unconfiguredScanners(now = Date.now(), scanners = SCANNERS) {
   return unconfigured.names;
 }
 
-function sendPulled({ res, device, getDb }: Ctx, since: number, changes: Change[] = [], full = false) {
+function sendPulled({ res, device, getDb }: HubCtx, since: number, changes: Change[] = [], full = false) {
   const pulled = exchange(getDb(), since, changes);
   const idle = pulled.version === since && changes.length === 0 && !full;
   const health = idle ? {} : { paused: pausedScans(getDb()), scans: scanHealth(getDb(), unconfiguredScanners()) };
@@ -41,6 +41,7 @@ export const syncRoutes: Routes = {
     send(res, 200, { ok: true, version });
   },
 
+  // biome-ignore lint/style/noProcessEnv: a debug switch
   'GET /debug': ({ res }) => send(res, 200, { debug: process.env.ASSISTANT_DEBUG === '1' }),
 
   'POST /sync': async (c) => {

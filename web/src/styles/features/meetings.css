@@ -300,7 +300,6 @@
 }
 .mt-notes {
   display: block;
-  width: 100%;
   min-height: calc(calc(var(--space-24) * 2) + var(--space-8));
   resize: none;
   overflow: hidden;

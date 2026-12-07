@@ -172,6 +172,25 @@ describe('AgentSession turns', () => {
     expect(s2.state.events.some((e) => e.id === 'q2')).toBe(false);
   });
 
+  it('Stop ends the process after 15 s when the interrupt request never answers', async () => {
+    vi.useFakeTimers();
+    try {
+      const { s, interrupt } = fakeSession();
+      interrupt.mockImplementation(() => new Promise<void>(() => undefined));
+      const kill = vi.fn();
+      Object.assign(s.driver, { kill });
+      s.sendPrompt('long task');
+      (s.driver as unknown as { input: { clear(): void } }).input.clear();
+      void s.interrupt();
+      await advanceTimersByTimeAsync(10);
+      expect(interrupt).toHaveBeenCalledOnce();
+      vi.advanceTimersByTime(15_000);
+      expect(kill).toHaveBeenCalledOnce();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('Send now sends the message again when the stop cancels it, with no error line', async () => {
     const { s, result } = fakeSession();
     const send = vi.spyOn(s.driver, 'send');
@@ -251,7 +270,7 @@ describe('AgentSession turns', () => {
       handle(ended({ errors: ['API Error: 500'], terminal_reason: 'api_error' }));
       expect(s.state.events.filter((e) => e.kind === 'result').at(-1)).toMatchObject({
         isError: true,
-        text: 'Turn ended: error_during_execution: API Error: 500',
+        text: 'Turn ended: the Claude CLI failed: API Error: 500',
       });
       expect(s.failed).toBe(true);
     });
@@ -2046,7 +2065,7 @@ describe('job runs', () => {
     });
     expect(s.onJobTurn).toHaveBeenCalledWith(id, true);
     expect(runs.get(id)).toMatchObject({
-      rounds: [{ outcome: 'failed', line: 'Turn ended: error_during_execution: Sandbox dependencies are missing' }],
+      rounds: [{ outcome: 'failed', line: 'Turn ended: the Claude CLI failed: Sandbox dependencies are missing' }],
     });
   });
 });
@@ -2065,6 +2084,23 @@ describe('connector check before a prompt', () => {
     expect(sent.mock.calls.map((c) => c[0])).toEqual(['one', 'two']);
     expect(down).toHaveBeenCalledTimes(1);
     down.mockRestore();
+  });
+
+  it('sends both prompts when the connector pickup never answers', async () => {
+    vi.useFakeTimers();
+    const down = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      const { s } = fakeSession();
+      Object.assign(s.driver, { pickUpConnectors: () => new Promise<boolean>(() => undefined) });
+      const sent = vi.spyOn(s, 'sendPrompt').mockImplementation(() => undefined);
+      void s.prompt('one');
+      void s.prompt('two');
+      await advanceTimersByTimeAsync(10_000);
+      expect(sent.mock.calls.map((c) => c[0])).toEqual(['one', 'two']);
+    } finally {
+      down.mockRestore();
+      vi.useRealTimers();
+    }
   });
 
   it('shows Not sent when a prompt command throws', async () => {

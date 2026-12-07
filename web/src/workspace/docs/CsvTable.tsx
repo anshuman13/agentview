@@ -11,7 +11,9 @@ export function CsvTable({ path, text }: { path: string; text: string }) {
   const [sort, setSort] = useState<{ col: number; desc: boolean } | null>(null);
   const [query, setQuery] = useState('');
   const q = useDeferredValue(query.trim().toLowerCase());
+  // biome-ignore lint/correctness/useExhaustiveDependencies: all is the trigger: body is derived from it each render
   const numeric = useMemo(() => Array.from({ length: cols }, (_, c) => isNumericColumn(body, c)), [all, cols]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: all is the trigger: body is derived from it each render
   const rows = useMemo(() => {
     const numbered = body.map((r, i) => [String(i + 1), ...r]);
     const hit = q ? numbered.filter((r) => r.some((v, c) => c > 0 && v.toLowerCase().includes(q))) : numbered;
@@ -42,6 +44,7 @@ export function CsvTable({ path, text }: { path: string; text: string }) {
             <tr>
               <th className="csv-n" />
               {Array.from({ length: cols }, (_, c) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: the index is the column
                 <Tooltip key={c} text="Sort">
                   <th
                     className={numeric[c] ? 'num' : ''}
@@ -57,9 +60,11 @@ export function CsvTable({ path, text }: { path: string; text: string }) {
           </thead>
           <tbody>
             {rows.slice(0, SHOWN).map((r, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: sorting reorders rows, but a row is plain text with no state to move
               <tr key={i}>
                 <td className="csv-n">{r[0]}</td>
                 {Array.from({ length: cols }, (_, c) => (
+                  // biome-ignore lint/suspicious/noArrayIndexKey: the index is the column
                   <td key={c} className={numeric[c] ? 'num' : ''}>
                     {r[c + 1] ?? ''}
                   </td>

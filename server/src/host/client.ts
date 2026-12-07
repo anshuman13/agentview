@@ -118,6 +118,7 @@ export class Host {
           stdin: 'ignore',
           stdout: log,
           stderr: log,
+          // biome-ignore lint/style/noProcessEnv: the host it starts inherits the server's environment
           env: { ...process.env, PORT: String(this.port) },
         }).unref();
       } finally {

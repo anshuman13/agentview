@@ -60,7 +60,10 @@ function drawOp(g: CanvasRenderingContext2D, op: MarkOp) {
   g.lineCap = g.lineJoin = 'round';
   g.beginPath();
   if (op.t === 'box') g.roundRect(op.x, op.y, op.w, op.h, op.width);
-  else op.pts.forEach((v, i) => i % 2 && (i === 1 ? g.moveTo(op.pts[0], v) : g.lineTo(op.pts[i - 1], v)));
+  else if (op.pts.length > 1) {
+    g.moveTo(op.pts[0], op.pts[1]);
+    for (let i = 3; i < op.pts.length; i += 2) g.lineTo(op.pts[i - 1], op.pts[i]);
+  }
   g.stroke();
 }
 
@@ -69,9 +72,10 @@ async function composite(img: HTMLImageElement, marks: Mark[]) {
   const c = document.createElement('canvas');
   c.width = img.naturalWidth;
   c.height = img.naturalHeight;
+  // biome-ignore lint/style/noNonNullAssertion: a new canvas always gives a 2d context
   const g = c.getContext('2d')!;
   g.drawImage(img, 0, 0);
-  markOps(marks, c.width, c.height).forEach((op) => drawOp(g, op));
+  for (const op of markOps(marks, c.width, c.height)) drawOp(g, op);
   const blob = await new Promise<Blob | null>((ok) => c.toBlob(ok, 'image/png'));
   return blob && new File([blob], 'browser-markup.png', { type: 'image/png' });
 }
@@ -195,6 +199,7 @@ export function Markup({ img, onClose }: { img: RefObject<HTMLImageElement | nul
         onPointerCancel={() => setDraft(null)}
       >
         {ops.map((op, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: marks are only added or undone at the end and hold no state
           <OpSvg key={i} op={op} />
         ))}
       </svg>

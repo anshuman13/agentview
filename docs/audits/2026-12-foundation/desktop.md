@@ -32,13 +32,13 @@ live Mac.
 | Notarisation and Gatekeeper verdict | rejected: "code has no resources but signature indicates they must be present" | `spctl -a -vv /Applications/AgentView.app` | nothing notarises the bundle (DESK-16) |
 | Menu bar app signature | `Signature=adhoc` | `codesign -dv dist/AgentView.app` | ad hoc by design, `scripts/start.sh:32` (DESK-16) |
 | Size of `~/.agentview/logs` on the live Mac | 312 KB (host.log 241 KB, server.log 47 KB, relay.log 1 KB) | `du -sh ~/.agentview/logs && ls -l ~/.agentview/logs` | read only; small today, DESK-15 stays low priority |
-| Window size and position across two launches | not measured | resize the window, quit, reopen, read the frame | DESK-09 |
+| Window size and position across launches | before: 1440 by 900 at 36,58 every launch; after: a saved 1000 by 700 at 200,150 came back exactly, and a saved 2400 by 1400 frame at x 4000 (no display there) opened at 0,33, 1512 by 949, the main display's work area | a temp copy of the build launched with a written `window.json`, the frame read with `CGWindowListCopyWindowInfo` | DESK-09 |
 
 ## Findings
 
 ### DESK-01: the installed desktop app is deleted before the new one is copied, so a failed copy leaves no app
 
-- Status: `confirmed`, code read end to end. Not reproduced, because that needs a real build.
+- Status: `confirmed`, fixed 88e4a9e5d; code read end to end. Not reproduced, because that needs a real build.
 - Harm: `wrong result`. The build script is one shell line: `bun run --cwd app build && rm -rf "/Applications/AgentView.app"
   && cp -R app/src-tauri/target/release/bundle/macos/AgentView.app "/Applications/AgentView.app"`. The `rm -rf` runs first
   and unconditionally. If the `cp` then fails (a full disk, the bundle path renamed by a Tauri upgrade, the build child
@@ -53,10 +53,11 @@ live Mac.
   changed to one that does not exist, against a throwaway `APP` under `/tmp`, and list the folder after.
 - Fix: copy the new bundle to a sibling path first (`/Applications/AgentView.app.new`), then swap with `rm -rf` and
   `mv` only after the copy returns 0, and keep the old bundle under a `.old` name until the swap succeeds.
+- Fixed: `88e4a9e5d`, test first in `server/src/integrations/selfUpdate.test.ts`.
 
 ### DESK-02: the desktop app build runs in the API server's process group, so a server restart kills it mid-replace
 
-- Status: `confirmed`, code read end to end for the process group and for every restart path; the kill landing inside
+- Status: `confirmed`, fixed cdfe99734 and bed14bf8a; code read end to end for the process group and for every restart path; the kill landing inside
   the `rm -rf`/`cp` window was not reproduced.
 - Harm: `wrong result`. `spawnLogged` calls `Bun.spawn` with no `detached`, unlike the agent host, which is spawned
   `detached: true` precisely so a server restart leaves it alone (`server/src/host/client.ts:91`, `:101`). The build
@@ -73,12 +74,14 @@ live Mac.
   `ps -o pid,pgid,command -p <pid>` and compare it with the API server's, then choose "Restart server" in the menu bar.
 - Fix: spawn the build `detached: true` like the host, and make the watchdog skip its probe while a build is running
   (or raise its 10 s timeout well above what a loaded Mac needs).
-- Fixed in part: cdfe99734 spawns the build `detached: true` (with DESK-03), so a menu bar restart no longer reaches
-  it. The watchdog half is Swift with no test harness and stays open.
+- Fixed: cdfe99734 spawns the build `detached: true` (with DESK-03), so a menu bar restart no longer reaches it.
+  bed14bf8a fixes the watchdog half: `nextFailures` in `app/menubar/Health.swift` counts no failure while
+  `buildRunning` sees a live pid in `~/.agentview/app-build.pid` (same 30 minute stale rule as the server), with cases
+  in `app/menubar/test/main.swift` that failed first (`app/menubar/check.sh`).
 
 ### DESK-03: a desktop app build that hangs leaves the status bar on "Building desktop app" with no way out
 
-- Status: `confirmed`, code read end to end.
+- Status: `confirmed`, fixed cdfe99734; code read end to end.
 - Harm: `wrong result`. `build()` awaits `d.spawn(...)` with no time limit, and `building` is cleared only in the
   `.finally` of that promise. While it is set, `state()` returns `'building'` before it looks at anything else, so
   `GET /api/update` answers `'building'` for as long as the child lives and `request()` refuses to start another. A
@@ -93,11 +96,15 @@ live Mac.
   Promise(() => {}) })`, call `build()`, then assert `await state()` is `'building'` and stays so.
 - Fix: race the spawn against a generous limit (30 minutes), kill the child's process group at the deadline, and
   report "Desktop app build timed out" through the same notification path as a failure.
+- Fixed: `cdfe99734`, test first in `server/src/integrations/selfUpdate.test.ts`.
 
 ### DESK-04: a server restart during a build loses the one-build-at-a-time guard
 
-- Status: `suspicion`. Both halves of the code path were read; whether Bun leaves the child running after
-  `process.exit(0)` was not tested, and either answer is a defect.
+- Status: `confirmed` (unit test), fixed a321f1575. A unit test in `server/src/integrations/selfUpdate.test.ts` with two
+  `appUpdater` instances sharing one folder and a build that never ends saw the second `request()` spawn a second
+  build. The build's pid is now kept in `app-build.pid` next to `app-built.sha`; a live pid there (younger than the
+  build time limit) means `building`, a dead one is stale and removed. The build is detached since DESK-02's part fix,
+  so it survives the restart and the new server sees it.
 - Harm: `wrong result`. `building` is a module-level variable in the API server process, so it does not survive a
   restart. `POST /api/restart` ends with `setTimeout(() => process.exit(0), 100)` and never kills the process group, so
   the build child is orphaned rather than stopped. The new API server starts with `building = null`, and the next click
@@ -114,7 +121,7 @@ live Mac.
 
 ### DESK-05: building the desktop app wipes `web/dist`, the folder the live server is serving
 
-- Status: `confirmed`, code read end to end.
+- Status: `confirmed`, fixed 6240d6e79; code read end to end.
 - Harm: `wrong result`. `app`'s `build:ui` runs `bun run --cwd ../web build`, which is `tsc && vite build` with the
   default `outDir` of `web/dist` and Vite's default `emptyOutDir`. The API server serves that exact folder from
   `WEB_DIST`. So the moment a user clicks "Desktop update ready", the live web app's `index.html` and every hashed
@@ -129,10 +136,11 @@ live Mac.
   and watch the status codes.
 - Fix: give the desktop build its own output folder (`vite build --outDir dist-desktop`) and copy from there into
   `app/www`, leaving `web/dist` untouched.
+- Fixed: `6240d6e79`, test first in `web/desktopBuild.test.ts`.
 
 ### DESK-06: after a desktop build the live server serves browser pages with no CSP meta tag
 
-- Status: `confirmed`, code read end to end.
+- Status: `confirmed`, fixed 6240d6e79; code read end to end.
 - Harm: the harm an attacker on the network can cause through a missing policy, so this goes to the security theme
   (area 8) as well; by itself it is `wrong result`. The web app's content security policy exists only as a meta tag
   injected at build time, and the `cspMeta` plugin deliberately injects nothing when `AGENTVIEW_TARGET=desktop`,
@@ -148,10 +156,11 @@ live Mac.
   `grep -c Content-Security-Policy web/dist/index.html` returns 0, where a plain `bun run --cwd web build` returns 1.
 - Fix: DESK-05's separate output folder fixes this too. Belt and braces: send the policy as a response header from
   `web.ts` so it never depends on which build last wrote the folder.
+- Fixed: `6240d6e79` (with DESK-05), test first in `web/desktopBuild.test.ts`.
 
 ### DESK-07: a freshly installed desktop app leaves no lasting sign in the running window that it must be reopened
 
-- Status: `confirmed`, code read end to end.
+- Status: `confirmed`, fixed 8d74aa8a6; code read end to end.
 - Harm: `cosmetic`. `build()` writes `app-built.sha` with the head it read, so the very next `state()` call, at most
   60 s later, answers `'current'`; `appUpdateItem` returns null for `'current'`, and the status bar item disappears.
   The only trace is one macOS notification, "New desktop app installed: reopen AgentView.", which is easy to miss and
@@ -171,24 +180,27 @@ live Mac.
 
 ### DESK-08: the app bundle is replaced underneath the running window
 
-- Status: `suspicion`. The replace is read in the code; its effect on a running WKWebView app was not observed,
-  because that needs a build.
-- Harm: `crash`. `rm -rf /Applications/AgentView.app` removes the bundle of a process that is very likely running,
-  since the build was started from a button in that very window. macOS keeps the already-mapped executable pages, but
-  anything loaded lazily afterwards (a framework, an icon, a localised resource, a WebKit helper the webview spawns on
-  demand) is read from a path that now holds a different build's files. The window can crash or lose its webview, and
-  the user did not ask for the app to close.
+- Status: `dropped`, not reproduced. On 2026-12-07 a copy of the 2026-12-06 build was launched from a temp folder
+  (bundle id changed so its WebKit storage was its own, pointed at a `scripts/audit/sandbox.sh` server). A fresh
+  build of the current HEAD was then swapped in with the same `rm -rf`, `cp -R`, `rm -rf`, `mv` sequence `build()`
+  runs. The window kept running through a forced reload (WebContent and GPU helpers killed and respawned by WebKit,
+  the page fetching from the server again), a new terminal on the server and a second reload; quitting and opening
+  the swapped-in bundle started the new build. No `agentview` crash report appeared in
+  `~/Library/Logs/DiagnosticReports` and `log show` had no fault for the process.
+- Why it holds: a Tauri bundle carries only `Contents/MacOS/agentview`, `Info.plist` and `icon.icns`; the running
+  executable stays mapped from its unlinked inode (`lsof` still showed the old size), and every WebKit helper the
+  webview spawns on demand comes from `/System/Library/Frameworks/WebKit.framework`, not from the bundle. The window
+  keeps running the old build until reopened, which DESK-07's "Reopen to finish the update" already says.
+- Harm (as suspected): `crash`. The concern was that lazily loaded resources would be read from a path holding a
+  different build's files.
 - Frozen: no.
-- Where: `server/src/integrations/selfUpdate.ts:118`.
-- Reproduce: with the desktop window open, run the build and use the window (open a new chat, a terminal, a sketch
-  preview) while the `cp -R` runs.
-- Fix: after the swap in DESK-01, ask the running window to restart itself (a message over the event stream the
-  desktop build acts on) rather than hoping the user reopens it, and do the swap only while no window is open if that
-  turns out to be unsafe.
+- Where: `server/src/integrations/selfUpdate.ts:154`.
+- Not tested: clicks inside the window (the run had no screen or accessibility access), so new chat and sketch
+  preview were exercised only as server events and reloads.
 
 ### DESK-09: the desktop window forgets its size, position and zoom at every launch
 
-- Status: `confirmed`, code read end to end. `Cargo.toml` and `Cargo.lock` were both checked: the only Tauri plugin in
+- Status: `confirmed`, fixed 1ed078707. Code read end to end. `Cargo.toml` and `Cargo.lock` were both checked: the only Tauri plugin in
   the dependency tree is `tauri-plugin-global-shortcut`, so there is no `tauri-plugin-window-state`.
 - Harm: `cosmetic`. Every launch builds the window from `app.config().app.windows[0]`, which is a fixed 1440 by 900
   with no saved frame and no `center`, so a user who moved or resized it, or who put it on a second display, starts
@@ -201,13 +213,28 @@ live Mac.
   `:23`.
 - Reproduce: `grep -n 'name = "tauri-plugin' app/src-tauri/Cargo.lock` lists only `tauri-plugin` and
   `tauri-plugin-global-shortcut`.
-- Fix: add `tauri-plugin-window-state` and restore the frame in `setup`, or save the frame to the app data dir on
-  close and apply it to the builder.
+- Fix: `app/src-tauri/src/frame.rs` keeps the frame and zoom in `window.json` in the app data dir, written on every
+  move, resize and close (not while minimized or full screen). `setup` builds the window at the saved frame after
+  `place` moves it to the display it overlaps most, or to the primary when that display is gone, shrunk to the work
+  area and pulled inside it; with nothing saved the default 1440 by 900 is centred on the primary and shrunk to fit.
+  Tauri's zoom polyfill kept its level only in the page, so `zoomHotkeysEnabled` is off and the window's own script
+  sends Cmd `-`, `=`, `0` and pinches to the `window_zoom` command, which applies, saves and restores the level (20%
+  steps, 20% to 1000%, as before). `tauri-plugin-window-state` was not used: it has no zoom. Rust tests for a frame
+  on a removed display, one larger than the screen, one hanging off its display and the zoom steps failed first.
+- Checked: a temp copy of the build (its own bundle id and WebKit storage, pointed at a dead port) launched four
+  times, frames in the measurements table. Not checked: the zoom level coming back on screen (the run has no screen
+  capture) and a save from a real drag (no accessibility access); the launch that started with no file did write the
+  frame it opened at.
 
 ### DESK-10: nothing stops a second copy of the desktop app opening the same hub database
 
-- Status: `suspicion`. The absence of a guard is `confirmed` by reading `lib.rs` and the plugin list; what two copies
-  actually do to the SQLCipher file was not tested.
+- Status: `confirmed`, fixed b3b87d620. Two `Store`s on one `assistant.db` in a temp dir (throwaway Rust test, no
+  live hub database): the second opens without being set aside, reads the `since` sync cursor the first one wrote (the
+  cursor lives in the file's `state` table, so both copies advance one cursor and each refreshes only the tables its
+  own pulls touched, leaving the other window stale), and a write from one copy while the other holds a transaction
+  fails at once with "database is locked" (no busy timeout), which the hub UI shows as "Not saved". Fixed by
+  `tauri-plugin-single-instance`, registered first in the builder: a second copy raises and focuses the first window
+  and exits.
 - Harm: `wrong result`. The menu bar app guards itself: `applicationDidFinishLaunching` looks for another running
   application with the same bundle identifier and exits. The Tauri app has no equivalent, and
   `tauri-plugin-single-instance` is not in the tree. macOS will not launch a second copy from Finder, but `open -n`,
@@ -224,7 +251,10 @@ live Mac.
 
 ### DESK-11: a quick entry shortcut that cannot be registered fails silently
 
-- Status: `confirmed`, code read end to end.
+- Status: `confirmed`, code read end to end. Fixed 3f3b81017: `QuickEntry` in `lib.rs` keeps the registration error behind the
+  `quick_entry_failure` command (Rust test `quick_entry_keeps_the_last_registration_error`); the status bar shows
+  "Quick entry key is taken by another app" once and the keyboard help marks ⇧⌘Space unavailable
+  (`web/src/app/runtime/quickEntry.ts`). Not reproduced in a real window: needs a desktop rebuild.
 - Harm: `cosmetic`. `Super+Shift+Space` is a system-wide key, so any other app holding it makes `register` return an
   error. Both error arms print to stderr and continue. The app is launched from Finder or launchd, so that stderr goes
   nowhere a user looks, there is no log file for the window app, and the keyboard help still advertises the shortcut
@@ -241,7 +271,7 @@ live Mac.
 
 ### DESK-12: with the server not running the desktop window shows "Reconnecting" forever and cannot start it
 
-- Status: `confirmed`, code read end to end.
+- Status: `confirmed`, code read end to end. Fixed in two slices: ceaf4c20f and 0d6e0299e (see the end of this finding).
 - Harm: `wrong result`. The window loads its UI from the bundle (`frontendDist: "../www"`, so `tauri://localhost`), not
   from the server, so it always opens and always renders a full shell: an empty chat list, an empty workspace, a status
   bar. The only sign that nothing is behind it is the status bar's spinning "Reconnecting", whose tooltip says
@@ -258,10 +288,20 @@ live Mac.
 - Fix: when the stream has been down for more than a few seconds and `bundled` is true, show a blocking panel naming
   the state ("AgentView's server is not running on this Mac") with what to do: start it from the menu bar app, or
   switch to another Mac from the Macs popover.
+- First slice: `useUnreachable` already showed an editor-area panel after 4 s, but only when `bundled` and with a
+  NetBird hint. It now shows in every client after 5 s without the event stream, and for a server on this Mac reads
+  "The AgentView server is not running", names the menu bar app and `scripts/start.sh`, and offers Retry; it hides when
+  the stream is back (`web/src/app/shell/Unreachable.tsx`, e2e `web/e2e/offline.e2e.ts`).
+- Second slice (0d6e0299e): the Tauri command `server_start` (`app/src-tauri/src/lib.rs`) runs `launchctl kickstart
+  gui/<uid>/no.pradhan.agentview.bar` and answers whether the job exists. The panel shows "Start server" before Retry
+  when the Tauri bridge is there (only the desktop window has it) and the server is on this Mac; a job that is not
+  loaded says to run `scripts/start.sh`. The gate is the bridge, not `bundled`, so the e2e can stub it; a page a Mac
+  serves cannot be open on this Mac while its server is down except as a stale tab, where the call fails and the
+  hint shows the error.
 
 ### DESK-13: "Open AgentView" and a clicked notification open a browser, not the installed desktop app
 
-- Status: `confirmed`, code read end to end.
+- Status: `confirmed`, code read end to end. Fixed 96692ff2a: see the fix line.
 - Harm: `cosmetic`. `NSWorkspace.shared.open(URL(string: "http://localhost:7777")!)` hands an http URL to the default
   handler, which is the browser. The same call runs on the "Open AgentView" menu item, on a click of the status item's
   dock reopen, and, through `onClick`, on every notification without a `url`. Notifications that do carry a url (every
@@ -276,10 +316,17 @@ live Mac.
 - Fix: when `/Applications/AgentView.app` exists, open it with
   `NSWorkspace.shared.open(urls:withApplicationAt:configuration:)` so the url is delivered to the desktop app and its
   window is raised; fall back to the browser only when it is not installed.
+- Fixed (96692ff2a): `openPlan` (`app/menubar/Open.swift`, 6 cases in `app/menubar/check.sh` that failed first) picks
+  the app the bundle id `no.pradhan.agentview` resolves to (not one in the Trash), else the browser; the bar opens it
+  activated, with the link when it carries `?chat=`, and falls back to the browser when the open fails. The desktop
+  app takes the link on `RunEvent::Opened`, keeps an id made only of letters, digits, `-` and `_` from AgentView's own
+  hosts (`chat_target`, a Rust test), raises the window and fires `agentview:opened`; the page pulls the id with the
+  `opened_chat` command, also on load for a cold start, and shows the chat once the live list has it
+  (`web/src/app/runtime/openedChat.ts`). Needs a menu bar rebuild (`scripts/start.sh`) and a desktop app rebuild.
 
 ### DESK-14: Quit stops the server but leaves the agent host and its CLI processes running, and its own kill never fires
 
-- Status: `confirmed`, code read end to end for both halves.
+- Status: `confirmed`, fixed e9328a5fb and e5c269c28; code read end to end for both halves. Both halves fixed: see the two fix lines.
 - Harm: `wrong result`. Two separate things go wrong on Quit. First, `stop()` kills only the API server's and relay's
   process groups; the agent host is spawned `detached: true` into its own group on purpose, so it survives, together
   with every Claude and Codex CLI process it owns. After Quit, those keep running turns and writing to transcripts
@@ -301,10 +348,21 @@ live Mac.
   deadline, rather than scheduling on a run loop that is about to stop), and ask the host to shut down cleanly through
   the server's own restart path before killing it, so `restore.json` is written (the same save that SR-01 and DS-09
   are about).
+- Fixed (second half): `applicationWillTerminate` calls `Child.stopNow()`, which uses `stopGroup` in
+  `app/menubar/Health.swift`: SIGTERM to the group, poll the pid (`waitpid` with `WNOHANG`, then `kill(p, 0)`) up to
+  5 s, then SIGKILL the group synchronously. The old `stop()` with its `asyncAfter` is deleted. `app/menubar/check.sh`
+  runs it against a child that traps SIGTERM (it failed first with the SIGKILL removed).
+- Fixed (first half): the serving host writes its pid to `host-<port>.sock.pid` (`server/src/host/pidFile.ts`,
+  removed in `saveAndExit` only when it still names that host; e9328a5fb), and `applicationWillTerminate` calls `stopHost`, which
+  checks the pid is still `host/main.ts` and runs `stopGroup(pid, within: 5, leaderFirst: true)`: SIGTERM to the host
+  alone so it writes `restore.json`, then SIGTERM to its group (the CLIs) once it left, or SIGKILL at the deadline.
+  `pidFile.test.ts` and a new `check.sh` case (a saving leader with a member that outlives it) failed first. Named
+  check `scripts/audit/sandbox.sh quit <dir>`: nothing names the sandbox project within 10 s, `restore.json` written
+  by the SIGTERM, pid file removed (passed).
 
 ### DESK-15: the server and relay logs the menu bar app writes grow without limit and are never backed up or trimmed
 
-- Status: `confirmed`, code read end to end. Measured on the live Mac: 312 KB in total, so this is slow growth, not a
+- Status: `confirmed`, fixed b7e114054; code read end to end. Measured on the live Mac: 312 KB in total, so this is slow growth, not a
   present problem.
 - Harm: `slow`. `Child.start()` opens `~/.agentview/logs/<name>.log` with `O_APPEND` on every start and never
   truncates or rotates; the agent host does the same for `host.log`. The server restarts on every self-update, every
@@ -324,7 +382,13 @@ live Mac.
 
 ### DESK-16: signing falls back to ad hoc without a word, and nothing notarises either app
 
-- Status: `confirmed`, code read end to end across `app/env.sh`, `tauri.conf.json`, `scripts/start.sh` and
+- Status: first half `fixed` 48368f394: `app/env.sh` now stops with exit 1 and the `docs/macs.md`
+  steps when no identity is set or found, unless `AGENTVIEW_ADHOC=1` (other `tauri` commands than `build` go on), and
+  `appUpdater.build()` notifies "Desktop app not built: no AgentView Local signing certificate" when the log has the
+  `AgentView signing:` line (unit test in `selfUpdate.test.ts`). The reproduce line under a `PATH` whose `security`
+  stub lists no identity exits 1 with the message; with a stub listing the certificate it prints `AgentView Local`. No
+  real build was run. Notarisation and the menu bar app's ad hoc signature stay open for a developer account decision.
+  Originally `confirmed`, code read end to end across `app/env.sh`, `tauri.conf.json`, `scripts/start.sh` and
   `docs/macs.md`, and measured: the installed `/Applications/AgentView.app` on this Mac is signed ad hoc and
   Gatekeeper rejects it (Measurements table).
 - Harm: `wrong result`. `env.sh` exports `APPLE_SIGNING_IDENTITY` only when `security find-identity` already lists a
@@ -352,7 +416,10 @@ live Mac.
 
 ### DESK-17: moving or re-cloning the repo leaves the launchd job pointing at the old menu bar binary
 
-- Status: `confirmed`, code read end to end.
+- Status: `fixed` 1b6f09a7d. `bar_job_state` in the new `scripts/barJob.sh`, sourced by `start.sh`,
+  reads `program = ` from `launchctl print` and answers `stale` when it is not `$PWD/$BIN`; `start.sh` then boots the
+  job out and takes the plist branch. `scripts/barJob.test.ts` runs it with a fake `launchctl` on `PATH` (missing,
+  loaded, stale) and failed first. Found as `confirmed`, code read end to end.
 - Harm: `wrong result`. `scripts/start.sh` writes the launchd plist, with `Program` set to `$PWD/$BIN`, only in the
   branch where `launchctl print "$JOB"` fails, that is, only when the job is not loaded at all. After the repo is moved
   or cloned somewhere else, the job is still loaded from the first path, so the script skips that branch. `RUNNING` is
@@ -370,7 +437,10 @@ live Mac.
 
 ### DESK-18: the server health watchdog counts any HTTP answer, including a 500, as healthy
 
-- Status: `confirmed`, code read end to end. The draft's worry that URLSession could answer from its cache does not
+- Status: `fixed f39c23a97` in the close-out. The verdict moved to `healthy(_:)` in `app/menubar/Health.swift` (2xx only), the
+  probe asks the new `GET /api/health` (open route, answers while the host starts), and `app/menubar/check.sh`
+  compiles a small Swift main against it; its 500, 503, 404 and non-HTTP cases failed on the old `res != nil` rule.
+  Found as `confirmed`, code read end to end. The draft's worry that URLSession could answer from its cache does not
   hold: `GET /` serves `index.html` with `cache-control: no-cache` (`server/src/http/web.ts:79`), so URLSession must
   revalidate with the server and gets an error when it is down.
 - Harm: `wrong result`. The check is only `res != nil`, so a server that answers every request with a 500 or a 503
@@ -383,7 +453,7 @@ live Mac.
 
 ### DESK-19: `build:ui` clears only `www/assets`, so other removed files stay in the bundle
 
-- Status: `confirmed`, code read end to end.
+- Status: `fixed ede6f4d0e`, code read end to end.
 - Harm: `cosmetic`. `rm -rf www/assets && cp -R ../web/dist/. www/` removes one folder and overwrites the rest. A file
   that a later web build no longer produces, under `www/fonts` or at the top level (`theme.js`, an icon, a manifest),
   is never removed and keeps shipping inside every desktop app from then on. The `.gitignore` entries for `app/www`
@@ -394,10 +464,12 @@ live Mac.
 - Reproduce: `touch app/www/fonts/gone.woff2` and run `bun run --cwd app build:ui`; the file is still there.
 - Fix: clear the whole folder except the tracked `icon.png` before copying, or copy into a fresh `www` and swap, which
   DESK-05's separate output folder makes easy.
+- Fixed: ede6f4d0e. `build:ui` deletes everything in `www` but the tracked `icon.png`, copies `web/dist-desktop`, and
+  drops a `.built` stamp if one came along. The reproduce (plus a stray `www/stale.js`) now leaves neither file.
 
 ### DESK-20: a pull that changes only `scripts/serve.sh` does not restart the server
 
-- Status: `confirmed`, code read end to end. Found in the deeper pass (task 17).
+- Status: `confirmed`, fixed fee640b73; code read end to end. Found in the deeper pass (task 17).
 - Harm: `wrong result`. `needsRestart` matched `serve.sh` only at the repo root, which is a two-line shim; the real
   start script is `scripts/serve.sh`, the one the menu bar app reruns after the server exits. A pull on another Mac
   that changes only that script (how it installs, builds or swaps `web/dist`) left the server running on the old

@@ -8,8 +8,13 @@ import { ContextPanel } from './ContextPanel';
 
 let editedFor: ChatEvent[] | undefined;
 let editedCount = 0;
-const editedOf = (events: ChatEvent[]) =>
-  events === editedFor ? editedCount : ((editedFor = events), (editedCount = filesEdited(events)));
+function editedOf(events: ChatEvent[]) {
+  if (events !== editedFor) {
+    editedFor = events;
+    editedCount = filesEdited(events);
+  }
+  return editedCount;
+}
 
 function useStaleSeconds() {
   const [stale, setStale] = useState(0);
@@ -22,7 +27,6 @@ function useStaleSeconds() {
 }
 
 export function ComposerStats({ hint }: { hint: string }) {
-  const running = useStore((s) => s.session.running);
   const compacting = useStore((s) => s.session.compacting);
   const context = useStore((s) => s.session.context);
   const contextWindow = useStore((s) => s.session.contextWindow);
@@ -43,7 +47,7 @@ export function ComposerStats({ hint }: { hint: string }) {
           </span>
         ) : (
           pct !== null && (
-            <Tooltip text={`${context!.toLocaleString()} tokens in context. Tap for the breakdown`}>
+            <Tooltip text={`${(context ?? 0).toLocaleString()} tokens in context. Tap for the breakdown`}>
               <Pressable ref={meter} className={`cp-ctx ${level}`} onClick={() => setOpen((v) => !v)}>
                 {pct}% context
               </Pressable>

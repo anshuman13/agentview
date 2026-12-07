@@ -122,7 +122,7 @@ export class ClaudeDriver implements AgentDriver {
     this.live = new StreamText(host);
     this.toolHooks = new ToolHooks(host);
     this.tasks = new TaskTracker(host);
-    this.messages = new Messages(host, this.tasks, this.rewinds, () => this.account);
+    this.messages = new Messages(host, this.tasks, this.rewinds, () => (this.openrouter ? null : this.account));
     this.systemMessages = new SystemMessages(host, this.tasks, (msg) => this.onInit(msg));
     this.watcher = new TranscriptWatch({
       host,
@@ -204,7 +204,8 @@ export class ClaudeDriver implements AgentDriver {
 
   // Ends the CLI process; the next prompt resumes the session in a fresh one with the same settings.
   private restart() {
-    const q = this.q!;
+    const q = this.q;
+    if (!q) return;
     this.detach();
     this.live.end();
     q.close();
@@ -569,14 +570,25 @@ export class ClaudeDriver implements AgentDriver {
     this.host.turnResult({
       id: msg.uuid,
       ok,
-      text: ok
-        ? msg.result
-        : `Turn ended: ${msg.subtype}${'errors' in msg && msg.errors[0] ? `: ${msg.errors[0]}` : ''}`,
+      text: ok ? msg.result : turnEndText(msg.subtype, 'errors' in msg ? msg.errors : []),
       tokens: claudeTokens(this.state.session.model ?? '', msg.usage),
       isError: msg.is_error,
       ...(interrupted && { interrupted }),
     });
   }
+}
+
+const TURN_END: Record<string, string> = {
+  error_max_turns: 'it reached the turn limit',
+  error_max_budget_usd: 'it reached the cost budget',
+  error_during_execution: 'the Claude CLI failed',
+  error_max_structured_output_retries: 'the answer did not fit the asked format',
+};
+
+// A failed result as a sentence; an unknown subtype is shown as is.
+export function turnEndText(subtype: string, errors: string[]) {
+  const first = errors[0] ? `: ${errors[0]}` : '';
+  return `Turn ended: ${TURN_END[subtype] ?? subtype}${first}`;
 }
 
 // The CLI's own signs that a turn was cut short by the user: an aborted tool or stream, or a user message during a tool call.

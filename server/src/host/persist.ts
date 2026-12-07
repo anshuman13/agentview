@@ -4,9 +4,10 @@ import { unlinkSync } from 'node:fs';
 import { writeFile } from 'node:fs/promises';
 import type { AgentSession } from '../session/session.js';
 import { writeJson, writeJsonSync } from '../../../shared/node/json.js';
-import { crashSaved, stoppedOf, type Saved } from './restore.js';
+import { crashSaved, stoppedOf, type PersistedChat } from './restore.js';
 import { runs } from './listing.js';
 import { SOCK } from '../socket.js';
+import { hostPidFile, removePid } from './pidFile.js';
 import { hub, live } from './state.js';
 
 export const LAST = path.join(os.homedir(), '.agentview-last.json');
@@ -25,7 +26,7 @@ export function remember(chat: AgentSession) {
 export function saveAndExit() {
   // A host that never got the socket has nothing to save, and the socket and saved chats belong to the one that did.
   if (!hub.serving) process.exit(0);
-  const open: Saved[] = [...live.values()].flatMap(({ chat }) => {
+  const open: PersistedChat[] = [...live.values()].flatMap(({ chat }) => {
     const { sessionId } = chat.state.session;
     const stopped = stoppedOf(chat.state.events, chat.driver.runningTasks?.() ?? [], chat.state.session.running);
     return sessionId
@@ -40,6 +41,7 @@ export function saveAndExit() {
   } catch {
     /* the socket file may already be gone */
   }
+  removePid(hostPidFile(SOCK));
   process.exit(0);
 }
 

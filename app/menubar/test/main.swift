@@ -1,0 +1,132 @@
+import Foundation
+
+// Run by app/menubar/check.sh, compiled together with Health.swift.
+let url = URL(string: "http://127.0.0.1:7777/api/health")!
+func answer(_ status: Int) -> URLResponse? { HTTPURLResponse(url: url, statusCode: status, httpVersion: nil, headerFields: nil) }
+
+let cases: [(String, URLResponse?, Bool)] = [
+  ("200", answer(200), true),
+  ("204", answer(204), true),
+  ("no answer", nil, false),
+  ("500", answer(500), false),
+  ("503", answer(503), false),
+  ("404", answer(404), false),
+  ("not HTTP", URLResponse(url: url, mimeType: nil, expectedContentLength: 0, textEncodingName: nil), false),
+]
+var failed = 0
+for (name, res, want) in cases where healthy(res) != want {
+  print("FAIL healthy(\(name)) should be \(want)")
+  failed += 1
+}
+print(failed == 0 ? "health: \(cases.count) cases pass" : "health: \(failed) of \(cases.count) cases fail")
+
+// stopGroup on real children in their own process group: one that exits on SIGTERM, one that ignores it.
+func spawnGroup(_ script: String) -> pid_t {
+  var pid: pid_t = 0
+  var attr: posix_spawnattr_t?
+  posix_spawnattr_init(&attr)
+  posix_spawnattr_setflags(&attr, Int16(POSIX_SPAWN_SETPGROUP))
+  posix_spawnattr_setpgroup(&attr, 0)
+  let argv = ["/bin/sh", "-c", script].map { strdup($0) } + [nil]
+  posix_spawn(&pid, "/bin/sh", nil, &attr, argv, environ)
+  argv.forEach { free($0) }
+  posix_spawnattr_destroy(&attr)
+  usleep(200_000)
+  return pid
+}
+let polite = spawnGroup("while :; do sleep 0.05; done")
+let t0 = Date()
+if !stopGroup(polite, within: 2) || Date().timeIntervalSince(t0) > 1 {
+  print("FAIL stopGroup should stop a child that exits on SIGTERM without waiting for the deadline")
+  failed += 1
+}
+let stubborn = spawnGroup("trap '' TERM; while :; do sleep 0.05; done")
+if stopGroup(stubborn, within: 0.3) || kill(stubborn, 0) == 0 {
+  print("FAIL stopGroup should SIGKILL a child that ignores SIGTERM once the deadline passes")
+  failed += 1
+}
+kill(-stubborn, SIGKILL) // never leave it holding check.sh's output open
+// The agent host case: a leader that saves on SIGTERM, with a group member that ignores its parent's exit.
+let marker = NSTemporaryDirectory() + "stopgroup-\(getpid())"
+let host = spawnGroup("trap 'touch \(marker); exit 0' TERM; sh -c 'trap \"\" HUP; while :; do sleep 0.05; done' & while :; do sleep 0.05; done")
+let pgrep = Process()
+pgrep.executableURL = URL(fileURLWithPath: "/usr/bin/pgrep")
+pgrep.arguments = ["-g", "\(host)"]
+let found = Pipe()
+pgrep.standardOutput = found
+try? pgrep.run()
+pgrep.waitUntilExit()
+let members = String(data: found.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+let child = members.split(separator: "\n").compactMap { pid_t($0) }.first { $0 != host } ?? 0
+if !stopGroup(host, within: 2, leaderFirst: true) || !FileManager.default.fileExists(atPath: marker) {
+  print("FAIL stopGroup(leaderFirst:) should let the leader exit on its own SIGTERM")
+  failed += 1
+}
+usleep(200_000)
+if child == 0 || kill(child, 0) == 0 {
+  print("FAIL stopGroup(leaderFirst:) should stop the rest of the group after the leader leaves")
+  failed += 1
+}
+kill(-host, SIGKILL)
+unlink(marker)
+print(failed == 0 ? "stopGroup: 4 cases pass" : "stopGroup: failures above")
+
+// openPlan: the desktop app when installed (with the chat link when there is one), the browser otherwise.
+let home = URL(string: "http://localhost:7777")!
+let chatLink = URL(string: "http://localhost:7777/?chat=abc")!
+let installed = URL(fileURLWithPath: "/Applications/AgentView.app")
+let trashed = URL(fileURLWithPath: "/Users/me/.Trash/AgentView.app")
+let plans: [(String, URL, URL?, OpenPlan)] = [
+  ("no app", home, nil, .browser(home)),
+  ("no app, chat", chatLink, nil, .browser(chatLink)),
+  ("app", home, installed, .app(installed, chat: nil)),
+  ("app, chat", chatLink, installed, .app(installed, chat: chatLink)),
+  ("app, empty chat", URL(string: "http://localhost:7777/?chat=")!, installed, .app(installed, chat: nil)),
+  ("app in Trash", chatLink, trashed, .browser(chatLink)),
+]
+var planFails = 0
+for (name, url, app, want) in plans where openPlan(url, desktopApp: app) != want {
+  print("FAIL openPlan(\(name)) should be \(want)")
+  planFails += 1
+}
+failed += planFails
+print(planFails == 0 ? "openPlan: \(plans.count) cases pass" : "openPlan: \(planFails) of \(plans.count) cases fail")
+// The watchdog's failure count: a failed probe counts only once the run has answered (or is old), and never while a
+// desktop build holds a live pid in app-build.pid, since the build is what slows the server.
+let tmp = NSTemporaryDirectory() + "app-build-\(getpid()).pid"
+func pidFile(_ text: String?, age: TimeInterval = 0) -> String {
+  unlink(tmp)
+  if let text {
+    FileManager.default.createFile(atPath: tmp, contents: text.data(using: .utf8))
+    try? FileManager.default.setAttributes([.modificationDate: Date().addingTimeInterval(-age)], ofItemAtPath: tmp)
+  }
+  return tmp
+}
+let builds: [(String, String?, TimeInterval, Bool)] = [
+  ("no file", nil, 0, false),
+  ("live pid", "\(getpid())\n", 0, true),
+  ("dead pid", "999999", 0, false),
+  ("not a pid", "x", 0, false),
+  ("live pid past the build limit", "\(getpid())", 31 * 60, false),
+]
+var countFails = 0
+for (name, text, age, want) in builds where buildRunning(pidFile(text, age: age)) != want {
+  print("FAIL buildRunning(\(name)) should be \(want)")
+  countFails += 1
+}
+unlink(tmp)
+let counts: [(String, Int, Bool, Bool, Bool, Int)] = [
+  // name, failures, healthy, counts, building, want
+  ("healthy resets", 3, true, true, false, 0),
+  ("failure counts", 2, false, true, false, 3),
+  ("not answered yet", 2, false, false, false, 2),
+  ("failure during a build", 3, false, true, true, 0),
+  ("healthy during a build", 2, true, true, true, 0),
+]
+for (name, failures, ok, counted, building, want) in counts where nextFailures(failures, healthy: ok, counts: counted, building: building) != want {
+  print("FAIL nextFailures(\(name)) should be \(want)")
+  countFails += 1
+}
+failed += countFails
+print(countFails == 0 ? "watchdog: \(builds.count + counts.count) cases pass" : "watchdog: \(countFails) cases fail")
+exit(failed == 0 ? 0 : 1)

@@ -10,7 +10,7 @@ vi.mock('node:fs/promises', () => ({
     return files.observe;
   }),
 }));
-const { headline, pushNtfy } = await import('./ntfy.js');
+const { headline, pushNtfy, topicWarning } = await import('./ntfy.js');
 
 describe('pushNtfy', () => {
   const sent = vi.fn(async () => new Response(''));
@@ -84,4 +84,25 @@ it('headline leads with the first line of the result', () => {
   expect(headline('- 2 PRs merged', 'Job')).toBe('2 PRs merged');
   expect(headline('  \n', 'Backup')).toBe('Backup');
   expect(headline('x'.repeat(100), 'Job')).toHaveLength(80);
+});
+
+describe('topicWarning', () => {
+  it('warns about a short public ntfy.sh topic without a token', () => {
+    expect(topicWarning('mypush', '')).toContain('guessable');
+    expect(topicWarning('https://ntfy.sh/mypush', '')).toContain('guessable');
+  });
+
+  it('says nothing for a long topic, a token or a self-hosted server', () => {
+    expect(topicWarning('k3v9-agentview-x81qz7wpd', '')).toBe('');
+    expect(topicWarning('mypush', 'tk_secret')).toBe('');
+    expect(topicWarning('https://push.example.org/mypush', '')).toBe('');
+  });
+
+  it('measures a bare name as written and decodes only a URL path', () => {
+    expect(() => topicWarning('ab%zz', '')).not.toThrow();
+    expect(topicWarning('ab%zz', '')).toContain('"ab%zz"');
+    expect(topicWarning('abc%41', '')).toContain('"abc%41"');
+    expect(topicWarning('https://ntfy.sh/abc%41', '')).toContain('"abcA"');
+    expect(topicWarning('https://ntfy.sh/ab%zz', '')).toContain('"ab%zz"');
+  });
 });

@@ -4,6 +4,7 @@ import path from 'node:path';
 import { exec } from '../../../../shared/node/exec.js';
 
 // The server may run under launchd, whose PATH lacks the node version manager's bin directory.
+// biome-ignore lint/style/noProcessEnv: a default, tests pass their own env
 export function codexBin(env: NodeJS.ProcessEnv = process.env, home = os.homedir()): string {
   if (env.AGENTVIEW_CODEX) return env.AGENTVIEW_CODEX;
   const nvm = path.join(home, '.nvm', 'versions', 'node');

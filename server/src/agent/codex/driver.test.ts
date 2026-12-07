@@ -387,3 +387,35 @@ describe('token usage', () => {
     resetDb();
   });
 });
+
+describe('process ending while a request waits for it', () => {
+  // The app-server exits after start() but before the request: detach() has cleared the process.
+  function ended() {
+    const { d, results } = setup(false, () => Promise.resolve());
+    d.start = () => undefined;
+    d.ready = Promise.resolve().then(() => {
+      d.rpc = null;
+    });
+    return { d, results };
+  }
+
+  it('says the process ended instead of reading a property of null', async () => {
+    for (const method of ['mcpStatus', 'reconnectMcp', 'toggleMcp', 'loginMcp']) {
+      await expect(ended().d[method]('x', true)).rejects.toThrow('The codex process ended');
+    }
+    expect(await ended().d.addMcp('x', {})).toEqual({ error: 'The codex process ended' });
+  });
+
+  it('reports the ended process from compact and clear', async () => {
+    const failed: string[] = [];
+    const a = ended();
+    a.d.host.compactFailed = (text: string) => void failed.push(text);
+    a.d.compact();
+    await a.d.queue;
+    expect(failed).toEqual(['The codex process ended']);
+    const b = ended();
+    b.d.clear();
+    await b.d.queue;
+    expect(b.results).toMatchObject([{ ok: false, text: 'The codex process ended' }]);
+  });
+});

@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, type RefObject } from 'react';
 import { setUi, useStore } from '../../store';
 import { Icon } from '../../../ui/Icon';
 import { Pressable, Tooltip } from '../../../ui';
-import { AppUpdateItem, CacheItem, RunsItem, UsageStrip } from './StatusItems';
+import { AppUpdateItem, CacheItem, QuickEntryItem, RunsItem, UsageStrip } from './StatusItems';
 import { canNotify, toggleNotify, useNotify } from '../../runtime/notify';
 import { headerState } from '../../../sessions/runs/runLogic';
 import { ariaKeys, keyText } from '../workbench/keys';
@@ -58,6 +58,7 @@ export function StatusBar({ project, macName, onPhone, onMacs }: Props) {
       )}
       <span className="spacer" />
       <AppUpdateItem />
+      <QuickEntryItem />
       <span data-drop="6">
         <RunsItem />
       </span>

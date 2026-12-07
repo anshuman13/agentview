@@ -722,3 +722,17 @@ export type DeployStatus = {
 };
 
 export type DeployJob = { id: string; lines: string[]; done: boolean; ok: boolean; url: string };
+
+// Wire types the server sends and the web app reads, one copy each.
+export type AppState = 'ready' | 'building' | 'current' | 'none';
+export type Mac = { name: string; url: string; running: number; self: boolean };
+export type DevServer = { port: number; pid: number; name: string; cwd: string; startedAt: number };
+export type SearchHit = { path: string; line: number; text: string };
+export type MemoryFile = {
+  path: string;
+  name: string;
+  description: string;
+  text: string;
+  editable: boolean;
+  at: number;
+};

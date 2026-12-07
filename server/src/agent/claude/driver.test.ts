@@ -5,6 +5,7 @@ import path from 'node:path';
 import type { AgentSession } from '../../session/session.js';
 import type { CanUseTool, HookCallback } from '@anthropic-ai/claude-agent-sdk';
 import { claudeSession } from './testSession.js';
+import { turnEndText } from './driver.js';
 import { agentOptions, repoInstructions } from './options.js';
 import { unattendedRules, type Unattended } from '../unattended.js';
 import { workflowAgents } from './sessions/history.js';
@@ -327,5 +328,16 @@ describe('repoInstructions', () => {
     writeFileSync(path.join(home, 'ws/CLAUDE.md'), 'workspace');
     writeFileSync(path.join(home, 'ws/repo/AGENTS.md'), 'repo');
     expect(repoInstructions(path.join(home, 'ws/repo'), home)).toBe('user\n\nworkspace\n\nrepo');
+  });
+});
+
+describe('turnEndText', () => {
+  it('says why a turn ended in a sentence and keeps the first error', () => {
+    expect(turnEndText('error_max_turns', [])).toBe('Turn ended: it reached the turn limit');
+    expect(turnEndText('error_max_budget_usd', [])).toBe('Turn ended: it reached the cost budget');
+    expect(turnEndText('error_during_execution', ['API Error: 500', 'later'])).toBe(
+      'Turn ended: the Claude CLI failed: API Error: 500',
+    );
+    expect(turnEndText('error_new_kind', ['x'])).toBe('Turn ended: error_new_kind: x');
   });
 });

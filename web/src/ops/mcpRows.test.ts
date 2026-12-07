@@ -1,6 +1,9 @@
-import { beforeEach, describe, expect, it } from 'bun:test';
+import { afterAll, beforeEach, describe, expect, it } from 'bun:test';
 import type { ConnectorGroup, McpServer } from '../../../shared/protocol';
-import { stubGlobal } from '../../../testing';
+import { stubGlobal, unstubAllGlobals } from '../../../testing';
+
+// Later test files expect the real globals, not this file's stubs.
+afterAll(unstubAllGlobals);
 
 const data = new Map<string, string>();
 stubGlobal('localStorage', {

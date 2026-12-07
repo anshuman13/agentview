@@ -62,6 +62,7 @@ export function SketchList({
   const rows = all || query ? shown : shown.slice(0, FOLD);
   // The card to focus once the list shows the change: the renamed sketch, or the delete's neighbour.
   const focusAfter = useRef<string | null>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: sketches is the trigger: a new list focuses the added card
   useEffect(() => {
     const name = focusAfter.current;
     const cell = name && [...document.querySelectorAll<HTMLElement>('.sk-cell')].find((c) => c.dataset.name === name);
@@ -249,6 +250,7 @@ export function ThumbFrame({ file, theme, scale }: { file: SketchFile; theme: Sk
   if (html === null || problem) return null;
   const [w, h] = SIZE.desktop;
   return (
+    // biome-ignore lint/a11y/useIframeTitle: aria-label names the frame; title attributes are banned by the ui rules (enforce.test.ts)
     <iframe
       sandbox=""
       srcDoc={sketchDoc(html, theme)}
@@ -301,6 +303,7 @@ export function SketchFrame({
         className={`sk-device sk-${device}`}
         style={cssVars({ '--w': `${w * scale}px`, '--h': `${tall * scale}px` })}
       >
+        {/* biome-ignore lint/a11y/useIframeTitle: aria-label names the frame; title attributes are banned by the ui rules (enforce.test.ts) */}
         <iframe
           sandbox=""
           srcDoc={sketchDoc(html, theme)}
@@ -407,6 +410,7 @@ export function Sketches({ shown }: { shown: boolean }) {
   const [theme, setTheme] = useState<SketchTheme>(useThemeName());
   const chat = useStore((s) => s.session.id);
   const want = useStore((s) => s.ui.sketch);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: chat is the trigger: another chat closes the sketch
   useEffect(() => setOpen(null), [chat]);
   useEffect(() => {
     if (!want) return;
@@ -427,6 +431,7 @@ export function Sketches({ shown }: { shown: boolean }) {
   const scroller = useRef<HTMLDivElement>(null);
   const listTop = useRef(0);
   const opener = useRef<HTMLElement | null>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when a sketch opens or closes, not on its updates
   useLayoutEffect(() => {
     if (scroller.current) scroller.current.scrollTop = file ? 0 : listTop.current;
     if (file) scroller.current?.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });

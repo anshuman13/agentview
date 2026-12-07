@@ -308,6 +308,7 @@
   top: var(--space-24);
   align-self: flex-start;
   max-height: calc(100vh - calc(3.5 * calc(var(--space-24) + var(--space-16))));
+  /* biome-ignore lint/suspicious/noDuplicateProperties: the vh value is the fallback for browsers without dvh */
   max-height: calc(100dvh - calc(3.5 * calc(var(--space-24) + var(--space-16))));
   overflow: auto;
   padding-top: var(--space-6);

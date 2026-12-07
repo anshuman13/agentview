@@ -2,10 +2,9 @@ import { execFile } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { promisify } from 'node:util';
+import type { DevServer } from '../../../shared/protocol.js';
 
 const run = promisify(execFile);
-
-export type DevServer = { port: number; pid: number; name: string; cwd: string; startedAt: number };
 
 // Processes that listen on a port but are not dev servers: the CLI's own MCP and IDE ports.
 const SKIP = new Set(['claude', 'codex']);
@@ -93,15 +92,16 @@ export function devServersFrom(
   const cwds = parseCwds(cwdOut);
   const ps = parsePs(psOut);
   return parseListeners(lsof)
-    .filter((p) => inFolder(cwds.get(p.pid) ?? '', folder))
     .flatMap((p) => {
+      const cwd = cwds.get(p.pid);
+      if (cwd === undefined || !inFolder(cwd, folder)) return [];
       const row = ps.get(p.pid);
-      const name = serverName(row?.args ?? p.name, scripts[cwds.get(p.pid)!]);
+      const name = serverName(row?.args ?? p.name, scripts[cwd]);
       return p.ports.map((port) => ({
         port,
         pid: p.pid,
         name,
-        cwd: cwds.get(p.pid)!,
+        cwd,
         startedAt: row ? now - row.secs * 1000 : 0,
       }));
     })

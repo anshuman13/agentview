@@ -156,7 +156,8 @@ export function initialValues(fields: Field[]): Values {
     if (f.kind === 'bool') {
       if (f.default !== undefined || f.required) v[f.name] = f.default === true;
     } else if (f.kind === 'enum')
-      v[f.name] = f.default !== undefined ? JSON.stringify(f.default) : f.required ? JSON.stringify(f.options![0]) : '';
+      v[f.name] =
+        f.default !== undefined ? JSON.stringify(f.default) : f.required ? JSON.stringify(f.options?.[0]) : '';
     else if (f.kind === 'json') v[f.name] = f.default !== undefined ? JSON.stringify(f.default, null, 2) : '';
     else v[f.name] = f.default !== undefined ? String(f.default) : '';
   }
@@ -241,7 +242,6 @@ export const hideKey = (s: { name: string }) => `hide:${s.name}`;
 export const groupKey = (r: Row) => splitName(r.name)[0];
 
 export type StatusGroup = 'Connected' | 'Needs login' | 'Failed' | 'Off';
-export const STATUS_GROUPS: StatusGroup[] = ['Connected', 'Needs login', 'Failed', 'Off'];
 export const statusGroup = (r: Row): StatusGroup =>
   r.status === 'connected' || r.status === 'pending' || r.status === 'probing'
     ? 'Connected'

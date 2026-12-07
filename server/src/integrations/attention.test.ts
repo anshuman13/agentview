@@ -1,9 +1,12 @@
-import { describe, expect, it, vi } from 'bun:test';
+import { afterAll, describe, expect, it, vi } from 'bun:test';
 import { mkdtempSync, promises as realFs, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { PullRequest } from '../../../shared/protocol.js';
 
+// Bun keeps a module mock for every later test file, so the real module goes back after this one.
+const realFsModule = { ...(await import('node:fs/promises')) };
+afterAll(() => vi.mock('node:fs/promises', () => realFsModule));
 vi.mock('node:fs/promises', () => ({ ...realFs, writeFile: vi.fn(async () => undefined) }));
 const { commitItem, deployItems, dismissAttention, fixCi, itemsFor, loadFixes, merge } = await import('./attention.js');
 

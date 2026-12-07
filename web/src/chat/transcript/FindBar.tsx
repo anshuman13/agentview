@@ -9,7 +9,9 @@ import type { ChatEvent } from '../../../../shared/protocol';
 
 const HIT = 'find-hit';
 
-const clearHit = () => document.querySelectorAll(`.${HIT}`).forEach((el) => el.classList.remove(HIT));
+const clearHit = () => {
+  for (const el of document.querySelectorAll(`.${HIT}`)) el.classList.remove(HIT);
+};
 
 export function markHit(el: HTMLElement) {
   clearHit();
@@ -68,7 +70,9 @@ export function FindBar({
   const at = Math.min(cur, Math.max(hits.length - 1, 0));
   const label = findLabel(at, hits.length, earlier);
   useEffect(() => input.current?.focus(), []);
-  const stop = useRef(() => {});
+  const stop = useRef(() => {
+    // Nothing is highlighted before the first jump.
+  });
   const show = (to: number) => {
     stop.current();
     stop.current = go(hits[to]);
@@ -80,6 +84,7 @@ export function FindBar({
     },
     [],
   );
+  // biome-ignore lint/correctness/useExhaustiveDependencies: jumps only when the query changes; hits and at come from that same render
   useEffect(() => {
     if (hits.length) show(at);
   }, [query]);
@@ -88,11 +93,12 @@ export function FindBar({
     () => start != null && earlier > 0 && hitBeforeLoaded(events, start.query, start.at),
   );
   const failed = useRef(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: steps the seek each time a page loads; query and hits come from that same render
   useEffect(() => {
     if (!seeking || loading || !start) return;
     if (!failed.current && earlier > 0 && hitBeforeLoaded(events, start.query, start.at)) {
       setLoading(true);
-      loadEarlier()
+      void loadEarlier()
         .then((ok) => {
           failed.current = !ok;
         })
@@ -114,6 +120,7 @@ export function FindBar({
   return (
     <div className="tr-find">
       {loading && <LoadingBar label="Loading earlier messages" />}
+      {/* biome-ignore lint/a11y/noLabelWithoutControl: TextField renders the input inside the label */}
       <label className="jb-search">
         <Icon name="search" small />
         <TextField
@@ -148,7 +155,7 @@ export function FindBar({
           disabled={loading}
           onClick={() => {
             setLoading(true);
-            loadEarlier().finally(() => setLoading(false));
+            void loadEarlier().finally(() => setLoading(false));
           }}
         >
           Load earlier

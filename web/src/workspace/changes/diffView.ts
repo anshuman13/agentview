@@ -7,9 +7,9 @@ export const toggled = (open: ReadonlySet<string>, path: string) => {
 };
 
 export const diffPath = (route: 'branch' | 'show', params: Record<string, string | undefined>, hideWs: boolean) => {
-  const q = Object.entries({ ...params, ws: hideWs ? '0' : undefined })
-    .filter(([, v]) => v)
-    .map(([k, v]) => `${k}=${encodeURIComponent(v!)}`);
+  const q = Object.entries({ ...params, ws: hideWs ? '0' : undefined }).flatMap(([k, v]) =>
+    v ? [`${k}=${encodeURIComponent(v)}`] : [],
+  );
   return `/api/git/${route}${q.length ? `?${q.join('&')}` : ''}`;
 };
 

@@ -14,7 +14,8 @@ import {
 } from '../ui';
 import { useLoad, type Load } from '../ui/hooks/useLoad';
 import { ago } from '../ui/util';
-import { fetchDevServers, type DevServer } from './fileApi';
+import type { DevServer } from '../../../shared/protocol';
+import { fetchDevServers } from './fileApi';
 import { useChromeSocket, type ChromeState, type Tab } from './useChromeSocket';
 import { useFrameInput } from './useFrameInput';
 import { Markup } from './docs/Markup';
@@ -201,6 +202,7 @@ export function BrowserPane({ onEmpty }: { onEmpty?: () => void }) {
   const [servers] = useLoad(on && !hasFrame ? fetchDevServers : null, `${on}-${hasFrame}`);
 
   // Pick mode: the pointer outlines the element under it in Chrome, a click or tap adds it to the prompt, Esc ends it.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: restarts pick mode on a new tab; send and setPicking are stable
   useEffect(() => {
     if (!picking || !on) return;
     send({ t: 'pick', on: true });
@@ -246,6 +248,7 @@ export function BrowserPane({ onEmpty }: { onEmpty?: () => void }) {
         pinned={pinned}
       />
       <div className="frame-host" ref={host}>
+        {/* biome-ignore lint/a11y/noStaticElementInteractions: the page screencast takes pointer input; keys go through the chrome-kbd field */}
         <img
           ref={img}
           className={`chrome-frame${picking ? ' picking' : ''}`}

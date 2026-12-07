@@ -15,6 +15,7 @@ function Folded({ id, className, children }: { id: string; className: string; ch
   const ref = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(() => readBox(id, false));
   const [long, setLong] = useState(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: children is the trigger: new text is measured again
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -61,7 +62,8 @@ export function UserImage({ path }: { path: string }) {
 function UserText({ id, text }: { id: string; text: string }) {
   const parts = useMemo(() => userParts(text), [text]);
   return (
-    <Folded id={'prompt-' + id} className="tr-user-text">
+    <Folded id={`prompt-${id}`} className="tr-user-text">
+      {/* biome-ignore lint/suspicious/noArrayIndexKey: a sent prompt's parts never change */}
       {parts.map((p, i) => ('image' in p ? <UserImage key={i} path={p.image} /> : <div key={i}>{p.text}</div>))}
     </Folded>
   );
@@ -101,7 +103,7 @@ export function UserRow({
     <div id={`turn-${it.id}`} className={`tr-user ${it.stopping ? 'stopping' : ''} ${it.queued ? 'queued' : ''}`}>
       {it.voice && (
         <Tooltip text="Spoken">
-          <span className="tr-mic" aria-label="Spoken">
+          <span className="tr-mic" role="img" aria-label="Spoken">
             <Icon name="mic" small />
           </span>
         </Tooltip>

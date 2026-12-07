@@ -1,9 +1,17 @@
-import { describe, expect, it, vi } from 'bun:test';
+import { afterAll, describe, expect, it, vi } from 'bun:test';
 import * as util from '../../ui/util';
 import * as button from '../../ui/Button';
 
 const copyText = vi.fn(() => Promise.resolve());
 const flashCopied = vi.fn();
+// Bun keeps a module mock for every later test file, so the real modules go back after this one.
+const realModules = {
+  '../../ui/util': { ...(await import('../../ui/util')) },
+  '../../ui/Button': { ...(await import('../../ui/Button')) },
+};
+afterAll(() => {
+  for (const [name, mod] of Object.entries(realModules)) vi.mock(name, () => mod);
+});
 vi.mock('../../ui/util', () => ({ ...util, copyText }));
 vi.mock('../../ui/Button', () => ({ ...button, flashCopied }));
 const { copyCode } = await import('./MarkdownDoc');

@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import type { McpTool } from '../../../shared/protocol';
-import { Icon } from '../ui/Icon';
 import { Checkbox, Button, Select, TextField, Tooltip } from '../ui';
 import { share } from './mcpActions';
 import { callMcp } from './opsApi';
@@ -35,7 +34,7 @@ export function RunForm({ server, tool }: { server: string; tool: McpTool }) {
     setBusy(true);
     callMcp(server, tool.name, args)
       .then(
-        (r: Out) => setOut({ text: r.text, isError: r.isError, args }),
+        (r) => setOut({ text: r.text, isError: r.isError, args }),
         (err) => setError(loadErrorText(err.message)),
       )
       .finally(() => setBusy(false));
@@ -50,7 +49,7 @@ export function RunForm({ server, tool }: { server: string; tool: McpTool }) {
       return (
         <Select bare value={str} onChange={(e) => set(f.name, e.target.value)}>
           {!f.required && <option value="">Not set</option>}
-          {f.options!.map((o) => (
+          {(f.options ?? []).map((o) => (
             <option key={JSON.stringify(o)} value={JSON.stringify(o)}>
               {String(o)}
             </option>
@@ -83,6 +82,7 @@ export function RunForm({ server, tool }: { server: string; tool: McpTool }) {
   return (
     <form className="mcp-run" onSubmit={submit}>
       {fields.map((f) => (
+        // biome-ignore lint/a11y/noLabelWithoutControl: input(f) renders the control inside the label
         <label key={f.name} className={`mcp-field ${f.kind === 'bool' ? 'bool' : ''}`}>
           {f.kind === 'bool' && input(f)}
           <span className="k">

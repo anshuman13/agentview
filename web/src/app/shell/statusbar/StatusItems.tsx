@@ -10,6 +10,7 @@ import { useCounts } from './counts';
 import { Banner, Button, Meter, Pressable, Tooltip } from '../../../ui';
 import { restartText } from './restartBanner';
 import { useAppUpdate } from './appUpdate';
+import { dismissQuickEntry, useQuickEntry } from '../../runtime/quickEntry';
 
 export function Restarting() {
   const restarting = useStore((s) => s.ui.restarting && s.ui.connected);
@@ -41,6 +42,19 @@ export function Restarting() {
     >
       {restartText(waits, busy)}
     </Banner>
+  );
+}
+
+// Shown once when the desktop app could not register ⇧⌘Space (DESK-11); a click dismisses it.
+export function QuickEntryItem() {
+  const { taken, dismissed } = useQuickEntry();
+  if (!taken || dismissed) return null;
+  return (
+    <Tooltip text="Another app holds ⇧⌘Space, so it cannot show this window. Click to dismiss">
+      <Pressable className="item warn" onClick={dismissQuickEntry}>
+        <Icon name="warning" small /> Quick entry key is taken by another app
+      </Pressable>
+    </Tooltip>
   );
 }
 
@@ -118,7 +132,7 @@ export function UsageStrip() {
 export function CacheItem() {
   const cache = useStore((s) => s.session.cache);
   const [now, setNow] = useState(Date.now());
-  const live = Boolean(cache) && cache!.at + cache!.ttlMs > now;
+  const live = cache != null && cache.at + cache.ttlMs > now;
   useEffect(() => {
     if (!live) return;
     const t = setInterval(() => !document.hidden && setNow(Date.now()), 1000);

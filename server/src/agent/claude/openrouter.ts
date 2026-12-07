@@ -55,6 +55,7 @@ export async function saveOpenRouter(body: { key?: unknown; default?: unknown; m
 
 // Every slot gets a model, so a Claude alias the CLI asks for always reaches an OpenRouter model.
 export function openRouterEnv(s: OpenRouterSettings): Record<string, string> {
+  // biome-ignore lint/style/noNonNullAssertion: loadOpenRouter only returns settings whose default slot has a model
   const main = s.models[s.default]!;
   const slot = (n: ModelSlot) => s.models[n] ?? main;
   return {

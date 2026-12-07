@@ -1,4 +1,4 @@
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import type { Token } from './transcript/md';
 import { copyText as copyToClipboard } from '../ui/util';
 import { flashCopied } from '../ui/Button';
@@ -30,7 +30,7 @@ function onCopy(e: MouseEvent<HTMLDivElement>) {
   const link = (e.target as HTMLElement).closest<HTMLElement>('[data-open]');
   if (link) {
     e.preventDefault();
-    return setUi(fileLinkUi(link.dataset.open!, Number(link.dataset.line), getState().session));
+    return setUi(fileLinkUi(link.dataset.open ?? '', Number(link.dataset.line), getState().session));
   }
   const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-copy], [data-run]');
   if (!btn) return;
@@ -58,7 +58,9 @@ const Block = memo(
     const html = m.md.parser([token]);
     const ref = useRef<HTMLDivElement>(null);
     const tails = useRef<{ tails: Tail[]; len: number | null }>({ tails: [], len: fresh ? 0 : null });
+    // biome-ignore lint/correctness/useExhaustiveDependencies: html is the trigger: new markdown needs enhancing again
     useLayoutEffect(() => (ref.current ? enhance(ref.current) : undefined), [html]);
+    // biome-ignore lint/correctness/useExhaustiveDependencies: html is the trigger: a streamed chunk starts its fade
     useLayoutEffect(() => {
       const el = ref.current;
       if (!el || !fade || reduceMotion?.matches) return;
@@ -93,7 +95,7 @@ export function Markdown({
     const link = (e.target as HTMLElement).closest<HTMLElement>('[data-open]');
     if (!link) return;
     e.preventDefault();
-    setMenu({ path: link.dataset.open!, x: e.clientX, y: e.clientY });
+    setMenu({ path: link.dataset.open ?? '', x: e.clientX, y: e.clientY });
   };
   const copyMenu = menu && (
     <CopyPathMenu path={menu.path} cwd={getState().session.cwd} at={menu} onClose={() => setMenu(null)} />
@@ -114,10 +116,12 @@ export function Markdown({
   const seen = useRef<number | null>(null);
   if (blocks && seen.current === null) seen.current = born.current ? 0 : blocks.length;
   const box = useRef<HTMLDivElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reenhances whenever the rendered markdown changes
   useLayoutEffect(() => (box.current && !blocks ? enhance(box.current) : undefined), [m, files, html, blocks, text]);
   if (!m) return <div className="md md-plain">{text}</div>;
   if (!files)
     return (
+      // biome-ignore lint/a11y/useKeyWithClickEvents lint/a11y/noStaticElementInteractions: delegated clicks from the rendered links and buttons, which take Enter themselves
       <div
         ref={box}
         className="md"
@@ -125,9 +129,10 @@ export function Markdown({
         dangerouslySetInnerHTML={{ __html: m.mdNoFiles.parse(text, { async: false }) as string }}
       />
     );
-  let body;
+  let body: ReactNode;
   if (html !== null)
     body = (
+      // biome-ignore lint/a11y/useKeyWithClickEvents lint/a11y/noStaticElementInteractions: delegated clicks from the rendered links and buttons, which take Enter themselves
       <div
         ref={box}
         className="md"
@@ -138,6 +143,7 @@ export function Markdown({
     );
   else if (!blocks)
     body = (
+      // biome-ignore lint/a11y/useKeyWithClickEvents lint/a11y/noStaticElementInteractions: delegated clicks from the rendered links and buttons, which take Enter themselves
       <div
         ref={box}
         className="md"
@@ -148,9 +154,11 @@ export function Markdown({
     );
   else
     body = (
+      // biome-ignore lint/a11y/useKeyWithClickEvents lint/a11y/noStaticElementInteractions: delegated clicks from the rendered links and buttons, which take Enter themselves
       <div className="md" onClick={onCopy} onContextMenu={onMenu}>
         {blocks.map((t, i) => (
-          <Block key={i} m={m} token={t} fade={fade} fresh={i >= seen.current!} />
+          // biome-ignore lint/suspicious/noArrayIndexKey: blocks only grow at the end while streaming; the index is the block, and keeps its fade state
+          <Block key={i} m={m} token={t} fade={fade} fresh={i >= (seen.current ?? 0)} />
         ))}
       </div>
     );

@@ -182,7 +182,7 @@ function createSearchIndexes(db: Database) {
 
 export function openDb(file: string = DB_PATH): Database {
   if (file !== ':memory:') {
-    fs.mkdirSync(DB_DIR, { recursive: true });
+    fs.mkdirSync(path.dirname(file), { recursive: true });
   }
 
   const db = new Database(file);

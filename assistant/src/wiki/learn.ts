@@ -20,9 +20,9 @@ const MAX_DECISIONS = 2;
 const SECRET = /[a-z0-9]{24,}|sk-|ghp_|xox|password/i;
 
 export type ChatEvent = { id: string; kind: string; text: string; at: number };
-export type Chat = { chat: string; title: string; folder?: string; profile: Profile; events: ChatEvent[] };
+export type LearnChat = { chat: string; title: string; folder?: string; profile: Profile; events: ChatEvent[] };
 export type Taught = { text: string; why?: string };
-export type Decision = Taught & { page: string; section?: string };
+export type LearnedDecision = Taught & { page: string; section?: string };
 type Page = { id: string; title: string; section?: string };
 type Learned = { proposed: number } | { skipped: 'limit' };
 
@@ -55,7 +55,7 @@ export const alreadyKnown = (rows: { text: string; state: string | null }[]) =>
 
 // The id of a decision's wiki page. A title no page has adds a proposed page to pages and changes; with no title or
 // section there is no page, and null.
-function decisionPage(profile: Profile, page: Decision, pages: Page[], changes: Change[], now: number) {
+function decisionPage(profile: Profile, page: LearnedDecision, pages: Page[], changes: Change[], now: number) {
   const title = page.page.trim().toLowerCase();
   const found = pages.find((p) => p.id === page.page)?.id ?? samePage(page.page, pages)?.id ?? null;
   if (found) return found;
@@ -73,7 +73,7 @@ function decisionPage(profile: Profile, page: Decision, pages: Page[], changes: 
 }
 
 // A claim learned from the chat as a proposed fact, citing the chat as its source.
-function learnedFact(c: Chat, text: string, page_id: string | null, why: string | undefined, now: number): Change {
+function learnedFact(c: LearnChat, text: string, page_id: string | null, why: string | undefined, now: number): Change {
   return {
     table: 'facts',
     id: `learn:${hashId(norm(text))}`,
@@ -94,7 +94,7 @@ function learnedFact(c: Chat, text: string, page_id: string | null, why: string 
 }
 
 // Saves each claim as a proposed claim from the chat, unless a claim with the same text exists in any state, it looks like a secret or the proposal gate skips it. Preferences go to memory; a decision goes to its wiki page, which a new title creates as a proposed page.
-function saveLearned(db: Database, c: Chat, claims: Taught[], decisions: Decision[], now = Date.now()) {
+function saveLearned(db: Database, c: LearnChat, claims: Taught[], decisions: LearnedDecision[], now = Date.now()) {
   const rows = known(db, c.profile);
   const seen = new Set(rows.map((f) => norm(f.text)));
   const gate = proposalRun(decisionHistory(rows), 'chat');
@@ -107,7 +107,7 @@ function saveLearned(db: Database, c: Chat, claims: Taught[], decisions: Decisio
     (f) =>
       f.id.startsWith('learn:') && f.added_by?.startsWith('claude:') && f.page_id == null && (f.at ?? 0) >= midnight,
   ).length;
-  const add = ({ text: raw, why }: Taught, page: Decision | null) => {
+  const add = ({ text: raw, why }: Taught, page: LearnedDecision | null) => {
     const text = raw.trim().replace(/\s+/g, ' ');
     if (!text || SECRET.test(text) || seen.has(norm(text)) || gate.skip(text, page != null)) return false;
     let page_id: string | null = null;
@@ -132,7 +132,7 @@ function saveLearned(db: Database, c: Chat, claims: Taught[], decisions: Decisio
 }
 
 async function decide(
-  c: Chat,
+  c: LearnChat,
   events: ChatEvent[],
   memory: string[],
   pages: Page[] | null,
@@ -140,7 +140,7 @@ async function decide(
   examples: string[] = [],
 ) {
   const claims: Taught[] = [];
-  const decisions: Decision[] = [];
+  const decisions: LearnedDecision[] = [];
   const why = z.string().max(200).describe('My words in the chat that taught or settled it, one short sentence');
   const save = tool(
     'save_claim',
@@ -222,7 +222,7 @@ async function decide(
 }
 
 // Up to 5 wiki pages the chat may belong on, or null when the chat names no ticket or pull request.
-function decisionPages(db: Database, c: Chat, events: ChatEvent[]) {
+function decisionPages(db: Database, c: LearnChat, events: ChatEvent[]) {
   const said = events.filter((e) => e.kind === 'user').map((e) => e.text);
   if (!said.some((t) => TICKET_OR_PR.test(t))) return null;
   const query = `${c.title} ${said.join(' ')}`;
@@ -230,7 +230,7 @@ function decisionPages(db: Database, c: Chat, events: ChatEvent[]) {
 }
 
 // Reads the user and assistant events of a chat after the cursor and proposes what the user taught as memory claims. The cursor moves only after a run that finished.
-export async function learnFromChat(db: Database, c: Chat, now = Date.now(), run = decide): Promise<Learned> {
+export async function learnFromChat(db: Database, c: LearnChat, now = Date.now(), run = decide): Promise<Learned> {
   const key = cursorKey(c.profile, c.chat);
   const cursor = Number(getMeta(db, key) ?? 0);
   const events = c.events.filter((e) => (e.kind === 'user' || e.kind === 'assistant') && e.at > cursor);

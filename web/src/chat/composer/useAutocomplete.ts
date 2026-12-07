@@ -39,8 +39,12 @@ export function useAutocomplete(text: string, caret: number) {
         fileCache.set(cwd, f);
         if (live) setFiles(f);
       })
-      .catch(() => {});
-    return () => void (live = false);
+      .catch(() => {
+        // The picker keeps the cached list; typing the path by hand still works.
+      });
+    return () => {
+      live = false;
+    };
   }, [trigger?.kind, cwd]);
 
   const wantChats = chatQ !== null;
@@ -51,16 +55,22 @@ export function useAutocomplete(text: string, caret: number) {
       .then((l: SavedSession[]) => {
         if (live && Array.isArray(l)) setChats(l);
       })
-      .catch(() => {});
-    return () => void (live = false);
+      .catch(() => {
+        // The picker offers no chats this time; the mention is optional.
+      });
+    return () => {
+      live = false;
+    };
   }, [wantChats]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: popKey is the trigger: a new popup starts at its first row
   useEffect(() => setSel(0), [popKey]);
 
   useEffect(() => {
     pop.current?.children[sel]?.scrollIntoView({ block: 'nearest' });
   }, [sel]);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: items is the trigger: a new list can change the popup height
   useLayoutEffect(() => {
     const el = pop.current;
     const anchor = card.current;

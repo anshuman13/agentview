@@ -41,7 +41,7 @@ import { turnMeter } from '../../sessions/agents';
 import { useCan } from '../useCan';
 import { forkReply, resume, retry } from '../chatActions';
 import { failedLine } from '../composer/composerLogic';
-import { billing, providerLabel } from '../../../../shared/workspace/providers';
+import { providerLabel } from '../../../../shared/workspace/providers';
 import { isSketchPath } from '../../../../shared/text/sketches';
 import { hiddenCount } from './window';
 import type { ChatEvent } from '../../../../shared/protocol';
@@ -72,7 +72,6 @@ export const Transcript = memo(function Transcript() {
       earlier={earlier}
       cwd={cwd}
       running={running}
-      bill={billing(provider)}
       failed={failed}
       stalled={stalled}
       label={providerLabel(provider)}
@@ -127,7 +126,6 @@ function TranscriptView({
   earlier,
   cwd,
   running,
-  bill,
   failed,
   stalled,
   label,
@@ -138,7 +136,6 @@ function TranscriptView({
   earlier: number;
   cwd: string;
   running: boolean;
-  bill: string;
   failed: boolean;
   stalled: boolean;
   label: string;
@@ -192,6 +189,7 @@ function TranscriptView({
     if (request) setBegun((b) => ({ n: b.n + 1, request }));
     return request;
   };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: listens once per mount; begin reads the chat id from a ref
   useEffect(() => {
     const first = begin();
     if (first && first !== 'sub') setFinding(true);
@@ -214,7 +212,10 @@ function TranscriptView({
         .find((e) => e.kind === 'user');
       at = prompt ? rowAt(prompt.id) : -1;
     }
-    if (at < 0) return () => {};
+    if (at < 0)
+      return () => {
+        // Nothing was scheduled, so nothing to undo.
+      };
     const r = list[at];
     scroll.stick.current = false;
     reveal(list.length - at);
@@ -223,6 +224,7 @@ function TranscriptView({
   const runs = useMemo(() => exploreRuns(items), [items]);
   const mark = useSeenMark();
   const days = useMemo(() => dayDividers(items, Date.now()), [items]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: recomputes on new events, not on each streamed delta
   const newId = useMemo(
     () => (mark.seen > 0 ? newMarker(items, new Map(events.map((e) => [e.id, e.at])), mark.seen, mark.openedAt) : null),
     [mark, events.length],
@@ -233,6 +235,7 @@ function TranscriptView({
   );
   const openId = useMemo(() => openAtNew(items, newId), [items, newId]);
   const opened = useRef(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs until the transcript opens once, then the opened ref stops it
   useLayoutEffect(() => {
     if (opened.current || !list.length) return;
     if (!openId || !newRow || finding || findPending(sessionId) || turnPending() || !scroll.stick.current) {
@@ -399,14 +402,16 @@ function RowImpl({
           )}
         </div>
       );
-    case 'system':
-      if (it.from)
+    case 'system': {
+      const from = it.from;
+      if (from)
         return (
-          <Pressable className="tr-system link" onClick={() => send({ type: 'open_session', sessionId: it.from! })}>
+          <Pressable className="tr-system link" onClick={() => send({ type: 'open_session', sessionId: from })}>
             {it.text}
           </Pressable>
         );
       return <div className={`tr-system${it.error ? ' err' : ''}`}>{it.text}</div>;
+    }
     case 'step':
       if (it.use.name === ALARM_TOOL) return <AlarmCard use={it.use} result={it.result} running={!settled} />;
       if (it.use.name === BUILD_TOOL) return <BuildCard use={it.use} result={it.result} />;

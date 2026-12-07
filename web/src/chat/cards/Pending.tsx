@@ -20,7 +20,7 @@ import { QuestionAsk } from './QuestionCard';
 import { useCardKeys } from './useCardKeys';
 import { CardChat } from './cardChat';
 import { editPairs } from '../../../../shared/workspace/edits';
-import { Spans, useCodeLines } from '../../ui/code/codeHighlight';
+import { type Span, Spans, useCodeLines } from '../../ui/code/codeHighlight';
 
 export function Pending() {
   const pending = useStore((s) => s.pending);
@@ -30,6 +30,7 @@ export function Pending() {
   const count = useRef(pending.length);
   // A card that is answered leaves; focus moves to the next card, or to the composer after the last.
   const lost = () => !document.activeElement || document.activeElement === document.body;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when a card leaves; lost reads the focus at that moment
   useEffect(() => {
     if (pending.length < count.current && lost()) list.current?.querySelector<HTMLElement>('.ask-card')?.focus();
     count.current = pending.length;
@@ -122,6 +123,7 @@ function PlanAsk({ p, mode, first, provider }: CardProps & { provider?: Provider
       {paragraphs.length > 0 && (
         <div className="pd-plan">
           {paragraphs.map((text, i) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: the plan's paragraphs are fixed for the card; the comment being edited is held by index in the parent
             <div key={i} className="pd-para">
               <Tooltip text="Comment on this">
                 <div className="pd-para-text" {...pressable(() => setEditing(i))}>
@@ -285,6 +287,7 @@ function EditBody({ tool, input }: BodyProps) {
     <>
       <div className="pd-path">{str(input.file_path)}</div>
       {(editPairs(tool, input) ?? []).map(([a, b], n) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: a pending edit's pairs never change; the rows hold no state of their own
         <Diff key={n} a={a} b={b} path={str(input.file_path)} />
       ))}
     </>
@@ -345,6 +348,10 @@ function Row({ k, v }: { k: string; v: string }) {
 
 const MAX_LINES = 200;
 
+// The highlighted line when it still matches the diff's text, else the plain text.
+const lineOf = (h: Span[] | undefined, l: string) =>
+  h && h.map((s) => s.text).join('') === l ? <Spans key="h" line={h} /> : l;
+
 export function Diff({ a, b, path }: { a: string; b: string; path?: string }) {
   const lines = useMemo(() => lineDiff(a, b), [a, b]);
   const ha = useCodeLines(path, a);
@@ -352,12 +359,16 @@ export function Diff({ a, b, path }: { a: string; b: string; path?: string }) {
   let i = 0,
     j = 0;
   const code = lines.slice(0, MAX_LINES).map(([t, l]) => {
-    const h = t === '+' ? hb?.[j++] : t === '-' ? ha?.[i++] : (j++, ha?.[i++]);
-    return h && h.map((s) => s.text).join('') === l ? <Spans key="h" line={h} /> : l;
+    // A context line moves through both sides.
+    if (t === '+') return lineOf(hb?.[j++], l);
+    if (t === '-') return lineOf(ha?.[i++], l);
+    j++;
+    return lineOf(ha?.[i++], l);
   });
   return (
     <pre className="pd-diff">
       {lines.slice(0, MAX_LINES).map(([t], n) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: diff lines are fixed for the given text and hold no state
         <div key={n} className={t === '+' ? 'add' : t === '-' ? 'del' : undefined}>
           {t} {code[n]}
         </div>

@@ -53,6 +53,7 @@ export function useWorkbenchKeys({ toggleChat, toggleSidebar, toggleTerminal, sw
   const shownView = useView();
   const view = useRef(shownView);
   view.current = shownView;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: listens once per mount; the toggles only call setters and the view comes from a ref
   useEffect(() => {
     const plain = (key: string) => (e: KeyboardEvent) => e.key.toLowerCase() === key && !e.shiftKey;
     const table: KeyRow[] = [

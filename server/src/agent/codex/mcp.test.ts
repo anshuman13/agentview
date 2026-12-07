@@ -1,8 +1,16 @@
-import { describe, expect, it, vi } from 'bun:test';
+import { afterAll, describe, expect, it, vi } from 'bun:test';
 
 const reply = {
   config: { mcp_servers: { grafana: { command: 'mcp-grafana' }, off: { command: 'nope', enabled: false } } },
 };
+// Bun keeps a module mock for every later test file, so the real modules go back after this one.
+const real = {
+  './rpc.js': { ...(await import('./rpc.js')) },
+  '../claude/mcp/mcp.js': { ...(await import('../claude/mcp/mcp.js')) },
+};
+afterAll(() => {
+  for (const [name, mod] of Object.entries(real)) vi.mock(name, () => mod);
+});
 vi.mock('./rpc.js', () => ({
   CodexRpc: { openQuiet: async () => ({ request: async () => reply, close: () => undefined }) },
   codexAdmin: async () => ({ request: async () => reply }),

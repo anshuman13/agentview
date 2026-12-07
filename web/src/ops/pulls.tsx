@@ -65,6 +65,7 @@ export const StateChip = ({ state }: { state: string }) => {
 // The cached PR list of a repo, loaded once per cwd, for rows outside this pane.
 export function usePullRequests(cwd: string) {
   const l = useList();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: loads once per cwd; l.cwd is read from that render
   useEffect(() => {
     if (cwd && l.cwd !== cwd) void load(cwd);
   }, [cwd]);

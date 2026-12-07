@@ -31,6 +31,7 @@ export function SubChatRows({
   useEffect(() => setSeek(find), [find]);
   const target = seek?.sub && subs.some((s) => s.sessionId === seek.sub) ? seek.sub : null;
   const feed = target ? feeds[target] : undefined;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reruns on each seek step; open, earlier and unstick are read from that render
   useEffect(() => {
     if (!seek || !target) return;
     if (!shown.some((s) => s.sessionId === target)) return setUnfolded(true);

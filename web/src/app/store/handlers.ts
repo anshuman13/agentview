@@ -76,7 +76,7 @@ function onInit(m: Extract<ServerMessage, { type: 'init' }>) {
     !bundled &&
     !embedded &&
     readText(PROTOCOL_RELOAD, true) === null &&
-    saveText(PROTOCOL_RELOAD, m.protocol!, true)
+    saveText(PROTOCOL_RELOAD, m.protocol ?? '', true)
   )
     return location.reload();
   view.skew = differs ? (bundled ? SKEW_APP : SKEW_PAGE) : '';

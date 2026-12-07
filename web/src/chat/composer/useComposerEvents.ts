@@ -18,6 +18,7 @@ export function useComposerEvents({ ta, wantCaret, setText, setPick, root, canEf
   const effortAllowed = useRef(canEffort);
   effortAllowed.current = canEffort;
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: window listener added once; it uses refs and state setters only
   useEffect(() => {
     const insert = (e: Event) => {
       const add = (e as CustomEvent<{ text: string }>).detail.text;
@@ -45,6 +46,7 @@ export function useComposerEvents({ ta, wantCaret, setText, setPick, root, canEf
     return () => window.removeEventListener('agentview:focus', focus);
   }, []);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: window listener added once; it uses refs and state setters only
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const kind = PICK_KEYS[e.code];

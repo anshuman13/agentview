@@ -1,8 +1,20 @@
-import { describe, expect, test, vi } from 'bun:test';
+import { afterAll, describe, expect, test, vi } from 'bun:test';
 import { profileOf } from '../../settings.js';
 
 const hub = { rows: vi.fn(), push: vi.fn() };
-vi.mock('../../integrations/assistant.js', () => ({ hubRows: hub.rows, hubPush: hub.push }));
+// Bun keeps a module mock for every later test file, so the real module goes back after this one. A module first
+// imported by a later file can still get this mock, so it also hands every call to the real module once this file ends.
+const realModule = { ...(await import('../../integrations/assistant.js')) };
+let mocked = true;
+afterAll(() => {
+  mocked = false;
+  vi.mock('../../integrations/assistant.js', () => realModule);
+});
+vi.mock('../../integrations/assistant.js', () => ({
+  ...realModule,
+  hubRows: (...a: Parameters<typeof realModule.hubRows>) => (mocked ? hub.rows(...a) : realModule.hubRows(...a)),
+  hubPush: (...a: Parameters<typeof realModule.hubPush>) => (mocked ? hub.push(...a) : realModule.hubPush(...a)),
+}));
 const { checkFields, dataWriteTool, trackedAs } = await import('./data.js');
 
 describe('checkFields', () => {

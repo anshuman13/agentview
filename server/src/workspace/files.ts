@@ -1,6 +1,7 @@
 import { lstat, open, readFile, readdir, realpath, rename, rm, stat, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import type { SearchHit } from '../../../shared/protocol.js';
 import { inside } from '../../../shared/util.js';
 import { SKETCH_DIRS, sketchRename, sketchTitle } from '../../../shared/text/sketches.js';
 import { ASK_DIRS } from '../../../shared/workspace/workspace.js';
@@ -12,19 +13,21 @@ export { safeResolve };
 
 const HIDDEN = new Set(['node_modules', '.git', 'dist']);
 
-const home = os.homedir();
-export const ROOTS = process.env.AGENTVIEW_ROOTS
-  ? process.env.AGENTVIEW_ROOTS.split(':')
-      .filter(Boolean)
-      .map((r) => path.resolve(expandHome(r)))
-  : workspaceRoots();
-const PASEO_TREES = path.join(home, '.paseo/worktrees');
-export const ASK_FOLDER = { work: path.join(home, ASK_DIRS.work), personal: path.join(home, ASK_DIRS.personal) };
+// Read per call, so the roots follow the settings file and tests can stub HOME and AGENTVIEW_ROOTS after import.
+export const workspaceDirs = () =>
+  // biome-ignore lint/style/noProcessEnv: read per call; test-setup.ts clears it
+  process.env.AGENTVIEW_ROOTS
+    ? // biome-ignore lint/style/noProcessEnv: read per call; test-setup.ts clears it
+      process.env.AGENTVIEW_ROOTS.split(':')
+        .filter(Boolean)
+        .map((r) => path.resolve(expandHome(r)))
+    : workspaceRoots();
+export const askFolder = (profile: keyof typeof ASK_DIRS) => path.join(os.homedir(), ASK_DIRS[profile]);
 
 export const allowedFolder = (dir: string) =>
-  dir === ASK_FOLDER.work ||
-  dir === ASK_FOLDER.personal ||
-  [...ROOTS, PASEO_TREES].some((r) => inside(dir, r) && dir !== r);
+  dir === askFolder('work') ||
+  dir === askFolder('personal') ||
+  [...workspaceDirs(), path.join(os.homedir(), '.paseo/worktrees')].some((r) => inside(dir, r) && dir !== r);
 
 export async function listFiles(cwd: string): Promise<string[]> {
   try {
@@ -232,7 +235,6 @@ export async function writeFileText(
 
 const MAX_HITS = 200;
 const MAX_HIT_TEXT = 300;
-export type SearchHit = { path: string; line: number; text: string };
 
 // Plain-text, case-insensitive search of the chat's folder; in a repo it skips ignored files.
 export async function searchFiles(cwd: string, query: string): Promise<{ hits: SearchHit[]; more: boolean }> {

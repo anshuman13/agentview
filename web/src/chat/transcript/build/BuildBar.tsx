@@ -13,6 +13,7 @@ export function BuildBar({ sessionId, events }: { sessionId: string | null; even
   const started = events.filter((e) => e.kind === 'tool_use' && e.name === BUILD_TOOL).length;
   const rows = buildRows(openBuilds(builds));
   const open = rows.length > 0;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: started is the trigger: a new build reloads the list
   useEffect(() => {
     if (!sessionId) return setBuilds([]);
     let live = true;
@@ -21,8 +22,10 @@ export function BuildBar({ sessionId, events }: { sessionId: string | null; even
         .then((b) => {
           if (live) setBuilds(b);
         })
-        .catch(() => {});
-    load();
+        .catch(() => {
+          // The last list stays; the next poll asks again.
+        });
+    void load();
     const every = open ? setInterval(load, 30_000) : undefined;
     return () => {
       live = false;

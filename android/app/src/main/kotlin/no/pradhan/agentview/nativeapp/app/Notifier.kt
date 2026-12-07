@@ -27,6 +27,7 @@ private const val WAITING_CHANNEL = "needs"
 private const val WAITING_ID = 1
 private const val RUNNING_CHANNEL = "running"
 private const val ALARM_ID = "alarm"
+private const val PAUSED_ID = 2
 const val RUNNING_TIMEOUT_MS = 30 * 60_000L
 const val EXTRA_CHAT = "chat"
 const val EXTRA_NOTICE_ID = "noticeId"
@@ -253,6 +254,20 @@ class Notifier(private val app: Application) {
             }
             manager.notify(id, builder.build())
         }
+    }
+
+    // AND-11: one quiet notice while the background stream has been down too long to deliver notifications.
+    @android.annotation.SuppressLint("MissingPermission")
+    fun paused(show: Boolean) {
+        if (!show || !granted()) return manager.cancel(PAUSED_ID)
+        val builder = NotificationCompat.Builder(app, RUNNING_CHANNEL)
+            .setSmallIcon(R.drawable.ic_notify)
+            .setContentTitle("Notifications paused: not connected to AgentView")
+            .setSilent(true)
+            .setAutoCancel(true)
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .setContentIntent(open(SESSIONS_LINK, PAUSED_ID))
+        manager.notify(PAUSED_ID, builder.build())
     }
 
     // One ongoing, silent list of the chats that wait for you; the launcher shows its count on the app icon.

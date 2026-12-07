@@ -1,5 +1,5 @@
 import { Fragment, useMemo, useState } from 'react';
-import { Code, Output, Spans, useCodeLines } from '../../../ui/code/codeHighlight';
+import { Code, Output, type Span, Spans, useCodeLines } from '../../../ui/code/codeHighlight';
 import { setUi } from '../../../app/store';
 import { stopTask } from '../../chatActions';
 import { Icon } from '../../../ui/Icon';
@@ -85,6 +85,7 @@ export function Step({
   const dur = result ? duration(result.at - use.at) : '';
   const tone = stepTone(use.name);
   return (
+    // biome-ignore lint/a11y/useKeyWithClickEvents lint/a11y/noStaticElementInteractions: the row click mirrors the focusable tr-text button, which takes Enter and Space
     <div className={`tr-step tr-act t-${tone} ${state} ${open ? 'open' : ''}`} onClick={() => setOpen((v) => !v)}>
       <span className="tr-chev">
         <Icon name={open ? 'chevron-down' : 'chevron-right'} small />
@@ -113,7 +114,7 @@ export function Step({
           </span>
         </Tooltip>
       )}
-      {state === 'err' && !open && <span className="tr-err">{firstLine(result!.text) || 'Failed'}</span>}
+      {state === 'err' && !open && <span className="tr-err">{firstLine(result?.text ?? '') || 'Failed'}</span>}
       {state === 'denied' && !open && <span className="tr-err">Denied</span>}
       {open && <Detail use={use} result={result} />}
     </div>
@@ -126,8 +127,10 @@ export function Detail({ use, result }: { use: ToolUse; result?: ToolResult }) {
   const pairs = editPairs(use.name, use.input);
   const path = typeof use.input.file_path === 'string' ? use.input.file_path : undefined;
   return (
+    // biome-ignore lint/a11y/useKeyWithClickEvents lint/a11y/noStaticElementInteractions: only stops clicks in the detail from folding the row
     <div className="tr-detail" onClick={(e) => e.stopPropagation()}>
       {pairs ? (
+        // biome-ignore lint/suspicious/noArrayIndexKey: a tool call's edit pairs never change
         pairs.map(([a, b], n) => <Diff key={n} a={a} b={b} path={path} />)
       ) : (
         <pre>{command ? <Shell src={command} /> : <Code lang="json" text={input} />}</pre>
@@ -150,15 +153,20 @@ export function Detail({ use, result }: { use: ToolUse; result?: ToolResult }) {
   );
 }
 
+const codeOr = (line: Span[] | undefined, text: string) => (line ? <Spans line={line} /> : text);
+
 // Read output is "N<tab>line" per line; the numbers go muted and the code gets its file's colours.
 function ReadOut({ path, text }: { path?: string; text: string }) {
   const rows = useMemo(() => text.split('\n').map((l) => /^(\s*\d+(?:\t|→))(.*)$/.exec(l) ?? l), [text]);
   const code = useMemo(() => rows.flatMap((m) => (typeof m === 'string' ? [] : [m[2]])).join('\n'), [rows]);
   const lines = useCodeLines(path, code);
   let k = 0;
+  // Each numbered row takes the next highlighted line, whether or not it has one.
+  const next = () => lines?.[k++];
   return (
     <>
       {rows.map((m, n) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: output lines are fixed text with no state
         <Fragment key={n}>
           {n > 0 && '\n'}
           {typeof m === 'string' ? (
@@ -166,7 +174,7 @@ function ReadOut({ path, text }: { path?: string; text: string }) {
           ) : (
             <>
               <span className="tr-ln">{m[1]}</span>
-              {lines?.[k] ? <Spans line={lines[k++]} /> : (k++, m[2])}
+              {codeOr(next(), m[2])}
             </>
           )}
         </Fragment>
@@ -179,6 +187,7 @@ export function Shell({ src, oneLine }: { src: string; oneLine?: boolean }) {
   return (
     <>
       {shellTokens(src).map((t, n) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: shell tokens are fixed text with no state
         <span key={n} className={`sh-${t.kind}`}>
           {oneLine ? t.text.replace(/\n/g, ' ⏎ ') : t.text}
         </span>
@@ -229,6 +238,7 @@ export function FileCard({ it, cwd }: { it: Extract<Item, { kind: 'file' }>; cwd
         {it.uses
           .flatMap((u) => editPairs(u.name, u.input) ?? [])
           .map(([a, b], n) => (
+            // biome-ignore lint/suspicious/noArrayIndexKey: a file's edits only grow at the end
             <Diff key={n} a={a} b={b} path={it.path} />
           ))}
       </div>

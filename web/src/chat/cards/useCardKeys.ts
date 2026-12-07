@@ -4,7 +4,7 @@ import { useEffect, useRef, type RefObject } from 'react';
 export function useCardKeys(
   ref: RefObject<HTMLElement | null>,
   first: boolean,
-  onKey: (key: string) => boolean | void,
+  onKey: (key: string) => boolean | undefined,
 ) {
   const cb = useRef(onKey);
   cb.current = onKey;

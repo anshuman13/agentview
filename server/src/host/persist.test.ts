@@ -17,6 +17,7 @@ it('keeps writing the crash save while a restart waits', async () => {
   await new Promise((r) => setTimeout(r, 50));
   expect(JSON.parse(readFileSync(RESTORE, 'utf8')).chats).toEqual([{ sessionId: 's1', crons: [] }]);
   clearTimeout(hub.restarting);
+  hub.restarting = null;
   live.clear();
   hub.serving = false;
 });

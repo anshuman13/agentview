@@ -10,7 +10,7 @@ Field times come from each device's clock, so a device that runs ahead wins ever
 side clamp is fixed in this run, the client stamping is frozen). While a device has queued batches, it throws away
 the pages it pulled and reads them again later (HUB-05). Restoring the hub database from a backup keeps the old hub id,
 so devices whose cache is ahead of the backup keep rows the hub no longer has (DS-07). Nothing stops a second desktop
-copy opening the same hub database (DESK-10).
+copy opening the same hub database (DESK-10, fixed b3b87d620 with `tauri-plugin-single-instance`).
 
 ## Behaviour
 
@@ -18,8 +18,9 @@ copy opening the same hub database (DESK-10).
   hub rejection for a far future time.
 - Each batch push applies its reply's changes as they come, so pulled pages are not discarded.
 - A restore script deletes `meta.hub` so the restored hub gets a new id and every device drops its cache and pulls
-  everything; `docs/assistant.md` names it.
-- A second desktop app copy raises the first window instead of starting (single instance plugin).
+  everything; `docs/assistant.md` names it. Done in 5c74770dc, which also carries the version counter on from the old database
+  because the browser engine ignores the hub id.
+- A second desktop app copy raises the first window instead of starting (single instance plugin). Done in b3b87d620.
 
 ## Acceptance criteria
 
@@ -27,8 +28,10 @@ copy opening the same hub database (DESK-10).
 2. A unit test on the engine: a device whose clock is 10 minutes ahead loses to a later edit from a correct device.
 3. A unit test on the engine: three queued batches with a pull in between apply every pulled change once.
 4. A unit test on the hub: a database restored with the script gets a new hub id, and a device with a newer cache
-   resets.
-5. Opening the desktop app twice leaves one process (named check with `pgrep`).
+   resets. Done: `assistant/deploy/restore.test.ts` (5c74770dc).
+5. Opening the desktop app twice leaves one process (named check with `pgrep`). Fix in b3b87d620
+   (`tauri-plugin-single-instance`). Not run: the installed app predates it, and the check needs a desktop rebuild,
+   which waits for the owner (the `AgentView Local` certificate or `AGENTVIEW_ADHOC=1`).
 6. `docs/assistant.md` describes the restore script and the clock rule.
 
 ## Non-goals

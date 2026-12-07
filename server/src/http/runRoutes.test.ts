@@ -2,7 +2,7 @@ import { gitEnv } from '../../../testing.js';
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
 import type { ChatRun } from '../../../shared/protocol.js';
 import type { RouteDeps } from './routeTypes.js';
 
@@ -15,6 +15,9 @@ const mocks = {
 const realExec = await import('../../../shared/node/exec.js').then((m) => ({ ...m }));
 
 // git runs for real in temp repos, except push and ls-remote; gh never runs.
+// Bun keeps a module mock for every later test file, so the real module goes back after this one.
+const realModule = { ...(await import('../../../shared/node/exec.js')) };
+afterAll(() => vi.mock('../../../shared/node/exec.js', () => realModule));
 vi.mock('../../../shared/node/exec.js', () => ({
   ...realExec,
   exec: async (cmd: string, args: string[], opts: { env?: Record<string, string> } = {}) => {

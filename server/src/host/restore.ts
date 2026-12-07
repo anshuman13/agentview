@@ -4,7 +4,12 @@ import { RUN_ID } from '../agent/transcriptText.js';
 import type { Stopped } from '../session/resume.js';
 import type { AgentSession } from '../session/session.js';
 
-export type Saved = { sessionId: string; crons: Cron[]; queued?: { id: string; text: string }[]; stopped?: Stopped };
+export type PersistedChat = {
+  sessionId: string;
+  crons: Cron[];
+  queued?: { id: string; text: string }[];
+  stopped?: Stopped;
+};
 
 export const runningAgents = (chat: AgentSession) => liveAgents(chat.state.events);
 
@@ -59,21 +64,21 @@ const wellFormed = (s: unknown): s is Stopped => {
   );
 };
 
-export function parseSaved(raw: string): { view?: string; chats: Saved[] } | null {
-  let saved: any;
+export function parseSaved(raw: string): { view?: string; chats: PersistedChat[] } | null {
+  let saved: { view?: unknown; chats?: unknown } | null;
   try {
     saved = JSON.parse(raw);
   } catch {
     return null;
   }
   if (!Array.isArray(saved?.chats)) return null;
-  const chats = saved.chats
-    .filter((c: any) => typeof c?.sessionId === 'string')
-    .map(({ stopped, ...c }: any) => ({
+  const chats = (saved.chats as Record<string, unknown>[])
+    .filter((c) => typeof c?.sessionId === 'string')
+    .map(({ stopped, ...c }) => ({
       ...c,
       crons: Array.isArray(c.crons) ? c.crons : [],
       ...(wellFormed(stopped) && { stopped }),
-    }));
+    })) as PersistedChat[];
   return { view: typeof saved.view === 'string' ? saved.view : undefined, chats };
 }
 
@@ -81,7 +86,7 @@ export function parseSaved(raw: string): { view?: string; chats: Saved[] } | nul
 // jobs and queued messages, as the clean exit saves them. Stopped work stays out: it would be stale by then.
 export const crashSaved = (
   chats: { sessionId: string | null; crons?: Cron[]; queued?: { id: string; text: string }[] }[],
-): Saved[] =>
+): PersistedChat[] =>
   chats.flatMap(({ sessionId, crons, queued }) =>
     sessionId ? [{ sessionId, crons: crons ?? [], ...(queued?.length && { queued }) }] : [],
   );

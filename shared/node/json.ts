@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node
 import { copyFile, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { pidLock } from './pidLock.js';
 
 // Every state file is written through here. `bun test` started outside the folders whose bunfig preloads
 // test-setup.ts keeps the real HOME, and the tests would rewrite and delete live state: refuse to load instead.
@@ -64,18 +65,45 @@ async function readForUpdate<T>(file: string, fallback: T): Promise<T> {
   }
 }
 
-export function jsonFile<T>(file: string, fallback: T) {
+const LOCK_WAIT_MS = 5000;
+
+// Holds `<file>.lock` around f. A lock held by a live pid is waited on, up to a limit, then the update fails
+// instead of writing without it; a lock left by a dead pid is taken over.
+async function withFileLock<R>(file: string, f: () => Promise<R>): Promise<R> {
+  await mkdir(path.dirname(file), { recursive: true });
+  const lock = pidLock(`${file}.lock`);
+  const until = Date.now() + LOCK_WAIT_MS;
+  while (!lock.lock()) {
+    if (Date.now() > until) throw new Error(`${file} is locked by another process`);
+    await new Promise((r) => setTimeout(r, 5));
+  }
+  try {
+    return await f();
+  } finally {
+    lock.unlock();
+  }
+}
+
+// `path` may be a function, read on each call, for a file under a dir that can change (tests stub HOME).
+export function jsonFile<T>(path: string | (() => string), fallback: T) {
+  const at = typeof path === 'string' ? () => path : path;
   let lock: Promise<unknown> = Promise.resolve();
   const serial = <R>(f: () => Promise<R>): Promise<R> => {
     const run = lock.then(f, f);
     lock = run.catch(() => undefined);
     return run;
   };
+  // `serial` orders writes in this process; the lock file orders them across processes (API server, agent host).
+  const locked = <R>(f: (file: string) => Promise<R>) =>
+    serial(() => {
+      const file = at();
+      return withFileLock(file, () => f(file));
+    });
   return {
-    read: () => serial(() => readJson<T>(file, fallback)),
-    clear: () => serial(() => rm(file, { force: true })),
+    read: () => serial(() => readJson<T>(at(), fallback)),
+    clear: () => locked((file) => rm(file, { force: true })),
     update: (fn: (cur: T) => T | Promise<T>) =>
-      serial(async () => {
+      locked(async (file) => {
         const cur = await readForUpdate(file, fallback);
         const next = await fn(cur);
         if (next !== cur) await writeJson(file, next, { pretty: true });

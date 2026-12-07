@@ -69,14 +69,13 @@ internal enum class Picker { Add, Settings, Effort, Account, Context, Connectors
 internal fun ComposerSheets(
     hub: Hub,
     s: ComposerState,
-    uploading: Int,
     session: SessionInfo?,
     sheet: Picker?,
     attach: Attach,
     onSheet: (Picker?) -> Unit
 ) {
     when (sheet) {
-        Picker.Add -> AddSheet(s, uploading, session, attach, onSheet)
+        Picker.Add -> AddSheet(session, attach, onSheet)
         Picker.Context -> ContextSheet(s, session, onSheet)
         Picker.Connectors -> ConnectorsSheet(hub, session, onSheet)
         Picker.Folders -> FoldersSheet(hub, session, onSheet)
@@ -120,8 +119,6 @@ internal fun ComposerSheets(
 
 @Composable
 private fun AddSheet(
-    s: ComposerState,
-    uploading: Int,
     session: SessionInfo?,
     attach: Attach,
     onSheet: (Picker?) -> Unit

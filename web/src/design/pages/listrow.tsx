@@ -2,6 +2,10 @@ import { useState } from 'react';
 import { IconButton, ListRow, RowList, SectionHeader } from '../../ui';
 import { Story } from '../parts';
 
+const noop = () => {
+  // The story only shows the component; the event has nothing to do here.
+};
+
 const acts = (
   <>
     <IconButton icon="add" label="Stage Changes" />
@@ -75,7 +79,7 @@ export default function ListRowDemo() {
       <Story label="keyboard">
         <div className="ds-focus">
           <RowList label="Focused" className="ds-list">
-            <SectionHeader label="Changes" count={1} open onToggle={() => {}} />
+            <SectionHeader label="Changes" count={1} open onToggle={noop} />
             <ListRow indent={2} icon="file" label="focused.ts" />
           </RowList>
         </div>

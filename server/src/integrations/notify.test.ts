@@ -1,9 +1,12 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
 import { promises as realFs } from 'node:fs';
 import type { LiveChat, ServerMessage } from '../../../shared/protocol.js';
 import { advanceTimersByTimeAsync, stubGlobal, unstubAllGlobals, waitFor } from '../../../testing.js';
 
 const files = { observe: '', tmp: '' };
+// Bun keeps a module mock for every later test file, so the real module goes back after this one.
+const realFsModule = { ...(await import('node:fs/promises')) };
+afterAll(() => vi.mock('node:fs/promises', () => realFsModule));
 vi.mock('node:fs/promises', () => ({
   ...realFs,
   readFile: vi.fn(async () => {

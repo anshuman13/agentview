@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
+import type { AppState } from '../../../../../shared/protocol';
 import { bundled } from '../../api';
-
-export type AppState = 'ready' | 'building' | 'current' | 'none';
 
 // The desktop app always asks the Mac it runs on, whatever Mac the UI shows.
 const LOCAL = 'http://localhost:7777/api/update';
@@ -32,9 +31,11 @@ export function useAppUpdate() {
             if (b.app) setState(b.app);
             setBuilt(b.built ?? '');
           },
-          () => {},
+          () => {
+            // The Mac is unreachable; the next poll in 30 s reads the state again.
+          },
         );
-    read();
+    void read();
     const t = setInterval(read, 30_000);
     return () => clearInterval(t);
   }, []);
@@ -44,7 +45,9 @@ export function useAppUpdate() {
       .then((r) => r.json())
       .then(
         (b: { app?: AppState }) => b.app && setState(b.app),
-        () => {},
+        () => {
+          // The next poll replaces 'building' with the state the Mac really has.
+        },
       );
   };
   return { item: appUpdateItem(state, bundled, built), build };

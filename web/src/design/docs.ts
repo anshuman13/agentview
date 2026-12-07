@@ -55,7 +55,6 @@ export const keysOf =
     keys as readonly string[];
 
 // rel and title are HTML attributes too; a prop the component documents itself is left out of Native.
-type NativeButton = Omit<ComponentPropsWithRef<'button'>, 'children' | 'rel'>;
 type NativeDiv = ComponentPropsWithoutRef<'div'>;
 type NativeSection = Omit<ComponentPropsWithoutRef<'section'>, 'title'>;
 type NativeP = Omit<ComponentPropsWithoutRef<'p'>, 'role'>;

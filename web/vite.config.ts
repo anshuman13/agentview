@@ -7,7 +7,9 @@ import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { codiconSubset } from './codicons';
 import { csp } from './csp';
-import { allowedPeer, allowedRequest } from '../shared/node/access.js';
+import { allowedRequest } from '../shared/node/access.js';
+import { refuseStrangers } from './peerGate';
+import { patchViteClient } from './viteClientPatch';
 import { protocolHash } from '../server/src/http/protocolHash.js';
 
 function buildSha() {
@@ -26,13 +28,7 @@ function reloadOnlyOnChange(): Plugin {
     name: 'reload-only-on-change',
     apply: 'serve',
     configureServer(server) {
-      server.httpServer?.on('connection', (socket) => {
-        let ok = false;
-        try {
-          ok = allowedPeer(socket.remoteAddress);
-        } catch {}
-        if (!ok) socket.destroy();
-      });
+      server.httpServer?.on('connection', (socket) => refuseStrangers(socket));
       server.watcher.on('all', () => (changed = Date.now()));
       server.middlewares.use('/__changed', (req, res) =>
         allowedRequest(req.headers) ? res.end(String(changed)) : res.writeHead(403).end(),
@@ -54,26 +50,12 @@ function reloadOnlyOnChange(): Plugin {
         });
       });
     },
+    // Reload after a lost connection only when a watched file changed since (viteClientPatch.ts).
     transform(code, id) {
       if (!id.includes('vite/dist/client/client.mjs')) return;
-      const reload = 'await waitForSuccessfulPing(url.href);\n          location.reload();';
-      if (!code.includes(reload)) return;
       return (
-        code
-          .replace(reload, 'await waitForSuccessfulPing(url.href);\n          await reloadWhenChanged(lostAt);')
-          .replace(
-            'const socket = payload.data.webSocket;',
-            'const lostAt = Date.now() - 5e3;\n          const socket = payload.data.webSocket;',
-          ) +
-        `
-async function reloadWhenChanged(since) {
-  while (true) {
-    const changed = Number(await fetch("/__changed").then((r) => r.text()).catch(() => 0));
-    if (changed > since) return location.reload();
-    await wait(10e3);
-  }
-}
-`
+        patchViteClient(code) ??
+        this.warn('reload-only-on-change: Vite client lines not found, the page reloads on every reconnect')
       );
     },
   };
@@ -108,12 +90,11 @@ export default defineConfig({
   build: {
     // The live server serves dist, so the desktop build (no CSP meta) goes to its own folder.
     outDir: process.env.AGENTVIEW_TARGET === 'desktop' ? 'dist-desktop' : 'dist',
-    rollupOptions: {
+    rolldownOptions: {
       input: {
         main: fileURLToPath(new URL('index.html', import.meta.url)),
         diagram: fileURLToPath(new URL('diagram.html', import.meta.url)),
       },
-      output: { experimentalMinChunkSize: 0 },
     },
   },
   server: {
@@ -123,7 +104,7 @@ export default defineConfig({
     allowedHosts: ['.netbird.cloud'],
     proxy: {
       '/api': { target: `http://localhost:${process.env.AV_PORT ?? 7777}`, xfwd: true },
-      '/ws': { target: `ws://localhost:${process.env.AV_PORT ?? 7777}`, ws: true },
+      '/ws': { target: `ws://localhost:${process.env.AV_PORT ?? 7777}`, ws: true, xfwd: true },
     },
   },
 });

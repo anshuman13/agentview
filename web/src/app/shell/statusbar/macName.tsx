@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
+import type { Mac } from '../../../../../shared/protocol';
 import { Banner } from '../../../ui';
 import { apiBase, macOrigin, shell } from '../../api';
 import { connectInfo } from './macApi';
 
-export type Mac = { name: string; url: string; running: number; self?: boolean };
 export type Connect = { hostname: string; macs: Mac[]; netbird?: string };
 
 let hostname = '';
@@ -11,16 +11,18 @@ const listeners = new Set<(name: string) => void>();
 
 export function loadMacName() {
   hostname = '';
-  listeners.forEach((f) => f(hostname));
+  for (const f of listeners) f(hostname);
   const base = apiBase();
   connectInfo('peer=1')
     .then((d) => {
       if (base !== apiBase()) return;
       hostname = d.hostname;
       shell()?.remember?.(macOrigin(), hostname);
-      listeners.forEach((f) => f(hostname));
+      for (const f of listeners) f(hostname);
     })
-    .catch(() => {});
+    .catch(() => {
+      // The status bar keeps the last known name; the next load asks again.
+    });
 }
 
 loadMacName();

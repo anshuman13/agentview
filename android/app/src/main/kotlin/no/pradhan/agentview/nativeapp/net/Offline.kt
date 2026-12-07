@@ -13,6 +13,8 @@ import no.pradhan.agentview.nativeapp.chat.CACHED_CHATS
 import no.pradhan.agentview.nativeapp.chat.RecentChats
 import no.pradhan.agentview.nativeapp.chat.composer.rememberPrompt
 import java.io.File
+import java.io.IOException
+import kotlin.coroutines.cancellation.CancellationException
 
 const val MAX_DRAFTS = 30
 const val MAX_CHAT_BYTES = 200_000
@@ -99,6 +101,15 @@ private const val TOO_MANY_REQUESTS = 429
 fun refusedStatus(code: Int) = code in FIRST_CLIENT_ERROR..LAST_CLIENT_ERROR && code != REQUEST_TIMEOUT &&
     code != TOO_MANY_REQUESTS
 
+// What a failed send tells the user: the server's own error, "Not connected" only when the request never reached it,
+// and any other error's text. A cancelled scope is not a failure, so it is thrown on.
+fun sendFailure(e: Exception): SendFailure = when (e) {
+    is CancellationException -> throw e
+    is ApiError -> SendFailure(e.message ?: "Server said ${e.code}", refusedStatus(e.code))
+    is IOException -> SendFailure("Not connected, that did not reach the server")
+    else -> SendFailure(e.message ?: e.javaClass.simpleName)
+}
+
 // Prompts typed while the socket was down, kept on disk and sent in order once it is back.
 class Outbox(private val kv: KeyValue) {
     private val serializer = ListSerializer(Queued.serializer())
@@ -168,7 +179,8 @@ data class SavedChat(
 class TranscriptDisk(
     private val dir: File,
     private val keep: Int = CACHED_CHATS,
-    private val maxBytes: Int = MAX_CHAT_BYTES
+    private val maxBytes: Int = MAX_CHAT_BYTES,
+    private val write: (File, String) -> Unit = { f, text -> f.writeText(text) }
 ) {
     private var stamp = 0L
 
@@ -191,7 +203,10 @@ class TranscriptDisk(
         if (json.length > maxBytes) return false
         dir.mkdirs()
         val f = file(id)
-        f.writeText(json)
+        // Write a temp file and rename it over the chat, so a kill partway leaves the last whole copy.
+        val tmp = File(dir, f.name + ".tmp")
+        write(tmp, json)
+        if (!tmp.renameTo(f)) return false
         stamp = maxOf(System.currentTimeMillis(), stamp + 1)
         f.setLastModified(stamp)
         (dir.listFiles() ?: emptyArray()).sortedByDescending { it.lastModified() }.drop(keep).forEach { it.delete() }

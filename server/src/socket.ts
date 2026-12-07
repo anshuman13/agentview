@@ -2,11 +2,12 @@ import os from 'node:os';
 import path from 'node:path';
 import type { Socket } from 'node:net';
 import type { ServerMessage } from '../../shared/protocol.js';
+import { PORT } from './config.js';
 
 // The agent host owns the chats and their Claude processes; the API server talks to it over this socket,
 // so the API server can restart without ending a turn.
 export const socketPath = (port: number | string) => path.join(os.homedir(), '.agentview', `host-${port}.sock`);
-export const SOCK = socketPath(process.env.PORT ?? 7777);
+export const SOCK = socketPath(PORT);
 
 // Host to API: replies carry the request number; everything else is a broadcast, to one chat's viewers or to all.
 export type HostLine =

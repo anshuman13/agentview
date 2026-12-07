@@ -2,7 +2,9 @@ import { OPEN, type Peer } from '../peer.js';
 import { call } from './cdp.js';
 import { isEmulating, type Dims } from './screencast.js';
 
-const BUTTONS = new Set(['left', 'right', 'middle', 'none']);
+const BUTTONS = new Set<unknown>(['left', 'right', 'middle', 'none']);
+const MOUSE = new Set<unknown>(['mousePressed', 'mouseReleased', 'mouseMoved']);
+const TOUCHES = new Set<unknown>(['touchStart', 'touchMove', 'touchEnd', 'touchCancel']);
 const EDITABLE =
   '(() => { const a = document.activeElement; return !!a && (a.isContentEditable || /^(INPUT|TEXTAREA)$/.test(a.tagName)); })()';
 const touches = new Map<Peer, { x: number; y: number; moved: boolean }>();
@@ -69,8 +71,8 @@ async function stepHistory(step: -1 | 1, s: string) {
   return entry && call('Page.navigateToHistoryEntry', { entryId: entry.id }, s);
 }
 
-function mouse(m: any, s: string) {
-  if (!['mousePressed', 'mouseReleased', 'mouseMoved'].includes(m.type)) return;
+function mouse(m: Record<string, unknown>, s: string) {
+  if (!MOUSE.has(m.type)) return;
   return call(
     'Input.dispatchMouseEvent',
     {
@@ -102,8 +104,8 @@ async function key(m: Record<string, unknown>, s: string) {
   return call('Input.dispatchKeyEvent', { ...base, type: 'keyUp' }, s);
 }
 
-async function touch(m: any, ws: Peer, s: string) {
-  if (!['touchStart', 'touchMove', 'touchEnd', 'touchCancel'].includes(m.type)) return;
+async function touch(m: Record<string, unknown>, ws: Peer, s: string) {
+  if (!TOUCHES.has(m.type)) return;
   const x = num(m.x);
   const y = num(m.y);
   const ends = m.type === 'touchEnd' || m.type === 'touchCancel';

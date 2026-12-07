@@ -92,7 +92,9 @@ export class EventLog {
   orphan(ids: string[]) {
     for (const id of ids) this.orphans.add(id);
     for (const ev of stopAgents(this.state.events, ids, Date.now())) {
-      this.emit({ type: 'event', event: this.index.agent((ev as { toolUseId: string }).toolUseId)! });
+      // The stopped agent comes from the same events, so the index has it.
+      const agent = this.index.agent((ev as { toolUseId: string }).toolUseId);
+      if (agent) this.emit({ type: 'event', event: agent });
       this.push(ev);
     }
   }

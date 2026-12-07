@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { IconButton, TextField } from '../../../ui';
-import { Icon } from '../../../ui/Icon';
-import { stored, useEscape } from '../../../ui/util';
+import { pressable, stored, useEscape } from '../../../ui/util';
 import { bundled, knownMacs, macPort, macUrl, setApiBase, trusted, useApiBase } from '../../api';
 import { switchedMac } from '../../store';
 import { connectInfo, pingMac } from './macApi';
-import { loadMacName, useMacName, type Mac } from './macName';
+import type { Mac } from '../../../../../shared/protocol';
+import { loadMacName, useMacName } from './macName';
 import '../../../styles/features/connect.css';
 
 export async function reachable(url: string) {
@@ -51,7 +51,7 @@ export function MacsPopover({ onClose }: { onClose: () => void }) {
     if (!u || busy) return;
     if (!/^https?:\/\//.test(u)) u = `http://${u}`;
     if (!trusted(u)) return setError("Use your Mac's NetBird name, like name.netbird.cloud.");
-    await go({ name: u, url: u, running: 0 });
+    await go({ name: u, url: u, running: 0, self: false });
   };
 
   const go = async (m: Mac) => {
@@ -69,7 +69,10 @@ export function MacsPopover({ onClose }: { onClose: () => void }) {
     const others = (list: Mac[]) => {
       if (!bundled) return list;
       const seen = new Set([base, name]);
-      return [...list, ...knownMacs().map((k) => ({ name: k.name || k.url, url: k.url, running: 0 }))].filter((m) => {
+      return [
+        ...list,
+        ...knownMacs().map((k) => ({ name: k.name || k.url, url: k.url, running: 0, self: false })),
+      ].filter((m) => {
         if (seen.has(m.url) || seen.has(m.name)) return false;
         seen.add(m.url).add(m.name);
         return true;
@@ -82,7 +85,7 @@ export function MacsPopover({ onClose }: { onClose: () => void }) {
           setNetbird(d.netbird ?? '');
         })
         .catch((e) => (bundled ? setMacs(others([])) : setError(String(e))));
-    load();
+    void load();
     const t = setInterval(() => document.visibilityState === 'visible' && load(), 10_000);
     return () => clearInterval(t);
   }, [base, name]);
@@ -90,7 +93,9 @@ export function MacsPopover({ onClose }: { onClose: () => void }) {
   useEscape(onClose);
 
   return (
+    // biome-ignore lint/a11y/useKeyWithClickEvents lint/a11y/noStaticElementInteractions: backdrop click closes; Escape closes too (useEscape)
     <div className="overlay connect-overlay" onClick={onClose}>
+      {/* biome-ignore lint/a11y/useKeyWithClickEvents lint/a11y/noStaticElementInteractions: only stops a click inside from reaching the backdrop */}
       <div className="switcher connect" onClick={(e) => e.stopPropagation()}>
         <div className="connect-head">
           <span>Macs</span>
@@ -104,7 +109,7 @@ export function MacsPopover({ onClose }: { onClose: () => void }) {
             <span className="detail">this Mac</span>
           </li>
           {macs?.map((m) => (
-            <li key={m.url} className="clickable" onClick={() => void go(m)}>
+            <li key={m.url} className="clickable" {...pressable(() => void go(m))}>
               <span className={`dot ${m.running ? 'ok' : 'off'}`} />
               <span className="mac-name">{m.name}</span>
               <span className="detail">

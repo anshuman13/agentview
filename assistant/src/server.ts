@@ -96,11 +96,13 @@ function stampConsole() {
 async function start() {
   stampConsole();
   process.on('unhandledRejection', (err) => console.error('unhandled rejection:', err));
+  // biome-ignore lint/style/noProcessEnv: the hub's own port, read at start; tests clear it
   const port = Number(process.env.ASSISTANT_PORT ?? 7790);
 
   dropTwinActions(getDb());
   startReminders(getDb);
   startBrief(getDb);
+  // biome-ignore lint/style/noProcessEnv: a switch read at start
   if (process.env.ASSISTANT_CALENDAR !== '0') {
     startCalendar(getDb);
     startTranscripts(getDb);

@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { beforeEach, describe, expect, it, vi } from 'bun:test';
+import { afterAll, beforeEach, describe, expect, it, vi } from 'bun:test';
 
 const calls: string[][] = [];
 const pr = (number: number, updatedAt = '2026-10-23T10:00:00Z') => ({
@@ -20,6 +20,9 @@ const pr = (number: number, updatedAt = '2026-10-23T10:00:00Z') => ({
 let listed = [pr(1), pr(2)];
 
 const realExec = await import('../../../shared/node/exec.js').then((m) => ({ ...m }));
+// Bun keeps a module mock for every later test file, so the real module goes back after this one.
+const realModule = { ...(await import('../../../shared/node/exec.js')) };
+afterAll(() => vi.mock('../../../shared/node/exec.js', () => realModule));
 vi.mock('../../../shared/node/exec.js', () => ({
   ...realExec,
   exec: async (_cmd: string, args: string[]) => {

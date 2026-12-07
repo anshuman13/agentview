@@ -6,6 +6,7 @@ import { brotliCompress, gzip, constants as zlib } from 'node:zlib';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const WEB_DIST = path.resolve(here, '../../../web/dist');
+// biome-ignore lint/style/noProcessEnv: a developer switch, cleared by test-setup.ts
 const DEV_WEB = process.env.AGENTVIEW_DEV_WEB;
 
 const MIME: Record<string, string> = {

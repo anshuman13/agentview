@@ -28,7 +28,10 @@ export function stubEnv(key: string, value: string | undefined) {
 }
 
 export function unstubAllEnvs() {
-  for (const [key, v] of envs) v === undefined ? delete process.env[key] : (process.env[key] = v);
+  for (const [key, v] of envs) {
+    if (v === undefined) delete process.env[key];
+    else process.env[key] = v;
+  }
   envs.clear();
 }
 

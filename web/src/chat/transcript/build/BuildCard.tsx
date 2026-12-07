@@ -23,6 +23,7 @@ export function BuildCard({ use, result }: { use: ToolUse; result?: ToolResult }
   );
   const active = card.status !== 'Done' && card.status !== 'Stopped';
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: tick is the trigger for a reload
   useEffect(() => {
     if (!sessionId) return;
     let live = true;
@@ -31,7 +32,9 @@ export function BuildCard({ use, result }: { use: ToolUse; result?: ToolResult }
         .then((b) => {
           if (live) setBuilds(b);
         })
-        .catch(() => {});
+        .catch(() => {
+          // The last list stays; the next poll asks again.
+        });
     const soon = setTimeout(load, 500);
     const every = active ? setInterval(load, 30_000) : undefined;
     return () => {

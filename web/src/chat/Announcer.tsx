@@ -10,10 +10,12 @@ export function Announcer() {
   const ask = useStore((s) => s.pending[s.pending.length - 1]);
   const [text, setText] = useState('');
   const was = useRef(running);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: announces only when running flips; label comes from that same render
   useEffect(() => {
     if (was.current && !running) setText(turnEnd(getState().events, label));
     was.current = running;
   }, [running]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: announces each new ask once, not again when the provider label changes
   useEffect(() => {
     if (ask)
       setText(

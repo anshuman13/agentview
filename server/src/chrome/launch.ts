@@ -6,7 +6,9 @@ import { exec } from '../../../shared/node/exec.js';
 
 const PORT_FILE = path.join(os.homedir(), 'Library/Application Support/Google/Chrome/DevToolsActivePort');
 // The relay address carries its token. Terminals, Claude and MCP servers inherit process.env, so take it out first.
+// biome-ignore lint/style/noProcessEnv: read once and removed so children do not inherit the relay token
 const CDP = process.env.CHROME_CDP;
+// biome-ignore lint/style/noProcessEnv: removed so children do not inherit the relay token
 delete process.env.CHROME_CDP;
 const PROFILE = path.join(os.homedir(), '.agentview/chrome');
 export const PROFILE_PORT = 9333;

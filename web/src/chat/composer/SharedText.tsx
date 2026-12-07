@@ -13,12 +13,13 @@ type SetText = Dispatch<SetStateAction<string>>;
 
 export function useSharedIntake(attach: (list: File[]) => Promise<void>) {
   const [shared, setShared] = useState<string | null>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: listens once per mount; attach only calls setters and refs
   useEffect(() => {
     const shell = (window as { AgentViewShell?: { takeShared?: () => string } }).AgentViewShell;
     if (!shell?.takeShared) return;
     const take = () => {
       try {
-        const items = JSON.parse(shell.takeShared!() || '[]') as {
+        const items = JSON.parse(shell.takeShared?.() || '[]') as {
           name: string;
           type: string;
           data: string;
@@ -86,7 +87,7 @@ export function SharedConfirm({
   return (
     <Confirm
       title="Shared text"
-      detail={meeting ? `${shared}\n\nMeeting: ${meetingTitle(meeting)}, ${clock(meeting.starts_at!)}` : shared}
+      detail={meeting ? `${shared}\n\nMeeting: ${meetingTitle(meeting)}, ${clock(meeting.starts_at ?? 0)}` : shared}
       icon="add"
       neutral
       action="Add as task"

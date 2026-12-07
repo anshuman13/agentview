@@ -18,9 +18,6 @@
   "chat/chatApi.ts": {
     "workspace": 2
   },
-  "chat/composer/AddFolder.tsx": {
-    "sessions": 1
-  },
   "chat/composer/composerLogic.test.ts": {
     "hub": 2
   },

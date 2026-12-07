@@ -2,10 +2,10 @@ import { describe, expect, it } from 'bun:test';
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { appStale, appUpdater, needsRestart, pullMain, type Run } from './selfUpdate.js';
+import { appStale, appUpdater, needsRestart, pullMain, SIGNING_FAILURE, type RunCommand } from './selfUpdate.js';
 
 const git =
-  (answers: Record<string, string>, calls: string[] = []): Run =>
+  (answers: Record<string, string>, calls: string[] = []): RunCommand =>
   async (cmd) => {
     const key = cmd.slice(1, 3).join(' ');
     calls.push(key);
@@ -72,10 +72,11 @@ describe('appUpdater', () => {
       run: git({ 'rev-parse HEAD': 'head1\n', 'diff --name-only': diff }),
       spawn: (cmd: string[], o: { env: Record<string, string | undefined>; signal?: AbortSignal }) => {
         spawns.push({ cmd, jobs: o.env.CARGO_BUILD_JOBS });
-        return new Promise<number>((r) => {
+        const exited = new Promise<number>((r) => {
           finish = r;
           o.signal?.addEventListener('abort', () => r(143));
         });
+        return { pid: process.pid, exited };
       },
       notify: (t: string) => notes.push(t),
       app,
@@ -139,6 +140,16 @@ describe('appUpdater', () => {
     expect(t.notes).toEqual(['Desktop app build failed, see ~/.agentview/app-update.log.']);
   });
 
+  it('names the missing signing certificate when env.sh stops the build', async () => {
+    const t = setup('web/a.ts\n');
+    const done = appUpdater(t.deps).build();
+    await Bun.sleep(0);
+    writeFileSync(t.deps.log, '$ vite build\nAgentView signing: no "AgentView Local" code signing certificate\n');
+    t.finish(1);
+    expect(await done).toBe(false);
+    expect(t.notes).toEqual([SIGNING_FAILURE]);
+  });
+
   it('copies the new app beside the installed one before it replaces it', async () => {
     const t = setup('web/a.ts\n');
     void appUpdater(t.deps).build();
@@ -150,6 +161,22 @@ describe('appUpdater', () => {
     expect(script.indexOf(`cp -R`)).toBeLessThan(script.indexOf(`rm -rf "${t.deps.app}" `));
     expect(script).toEndWith(`mv "${t.deps.app}.new" "${t.deps.app}"`);
     t.finish(0);
+  });
+
+  it('sees a build a restarted server left running, and drops a dead one', async () => {
+    const t = setup('web/a.ts\n');
+    expect(await appUpdater(t.deps).request()).toBe('building');
+    await Bun.sleep(0);
+    const after = appUpdater(t.deps);
+    expect(await after.request()).toBe('building');
+    await Bun.sleep(0);
+    expect(t.spawns).toHaveLength(1);
+    t.finish(0);
+    await Bun.sleep(0);
+    await Bun.sleep(0);
+    expect(await after.state()).toBe('ready');
+    writeFileSync(path.join(path.dirname(t.deps.stamp), 'app-build.pid'), '999999');
+    expect(await appUpdater({ ...t.deps, run: git({ 'diff --name-only': 'web/a.ts\n' }) }).state()).toBe('ready');
   });
 
   it('stops a build that hangs and says so', async () => {

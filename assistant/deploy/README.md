@@ -33,6 +33,16 @@ These files have been written but not loaded. To activate them:
 There are no keys. The API answers only this Mac and the peers in `netbird status`, and knows each device by its
 NetBird name. To cut a device off, remove it in the NetBird dashboard.
 
+## Macs without the hub
+
+Do not install these jobs there. `scripts/start.sh` installs `no.pradhan.agentview.backup`, which runs
+`backup.sh --local` every hour into `~/.agentview/backups`.
+
+## Restoring a backup
+
+Stop the hub, run `./restore.sh ~/.agentview/assistant/backups/assistant-<date>.db`, then load the hub again.
+[docs/assistant.md](../../docs/assistant.md) says what the script does.
+
 ## Unloading
 
 To stop the services:

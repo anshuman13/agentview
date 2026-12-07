@@ -7,12 +7,6 @@ type FileFact = { path: string; add: number; del: number };
 type CommandFact = { id: string; label: string; done?: boolean; error?: string; denied?: boolean };
 type NoteFact = { id: string; text: string; kind: 'done' | 'important' | 'fable' };
 
-// A failed command stops counting once a later command in the same turn succeeds.
-export function openFailures(commands: CommandFact[]) {
-  const ok = commands.map((c) => c.done && !c.error && !c.denied).lastIndexOf(true);
-  return commands.filter((c, i) => c.error && i > ok);
-}
-
 export type Turn = {
   id: string;
   prompt: string;

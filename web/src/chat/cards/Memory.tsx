@@ -37,7 +37,8 @@ import { Markdown } from '../Chat';
 import { addRepoRule, fetchMemory, saveMemory } from '../chatApi';
 import { forgetMemory } from '../chatActions';
 import { isMemoryIndex } from '../transcript/rows/workFold';
-import { markLine, memoryMark, type MemoryFile, type MemoryMark } from './memoryLogic';
+import type { MemoryFile } from '../../../../shared/protocol';
+import { markLine, memoryMark, type MemoryMark } from './memoryLogic';
 
 const markBadge = (m: MemoryMark | null) => (m ? <Badge status={LABEL_ON[m.mark]} label={m.mark} /> : null);
 
@@ -76,7 +77,7 @@ function AddRule({ file, onSaved }: { file: string; onSaved: () => void }) {
   };
   const undo = async () => {
     try {
-      await back!();
+      await back?.();
       setNote('Rule removed');
       onSaved();
     } catch {
@@ -203,6 +204,7 @@ export function MemoryPick({ cwd, initial, onClose }: { cwd: string; initial?: s
   const now = Date.now();
   const markOf = (f: MemoryFile) => memoryMark(f, facts, profileOfPath(cwd), now);
   const reload = () => setReloads((n) => n + 1);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reloads on request; files and initial are read from that render
   useEffect(() => {
     fetchMemory()
       .then((list) => {

@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { jsonFile } from '../../../shared/node/json.js';
 import { BadRequest } from '../../../shared/node/http.js';
-import { financeData, financeRemote, postMini, readMini } from './finance.js';
+import { financeData, financeDir, financeRemote, postMini, readMini } from './finance.js';
 import { pdfText } from './pdfText.js';
 import { summary } from '../../../shared/finance/finance.js';
 import { ymd } from '../../../shared/util.js';
@@ -23,8 +23,7 @@ import {
   type PersonalData,
 } from '../../../shared/finance/personal.js';
 
-const financeDir = path.join(os.homedir(), '.agentview', 'finance');
-const store = jsonFile<PersonalData>(path.join(financeDir, 'personal.json'), emptyPersonal());
+const store = jsonFile<PersonalData>(() => path.join(financeDir(), 'personal.json'), emptyPersonal());
 
 export const personalData = async (): Promise<PersonalData> => ({ ...emptyPersonal(), ...(await store.read()) });
 
@@ -112,7 +111,7 @@ export async function importPayslips(
 ): Promise<PayslipImport> {
   const target = body.path
     ? path.resolve(body.path.replace(/^~(?=$|\/)/, os.homedir()))
-    : path.join(financeDir, 'payslips', 'text');
+    : path.join(financeDir(), 'payslips', 'text');
   const { slips, annual, refused } = await readPayslips(target, body.password || '');
   if (!slips.length && !annual.length) throw new BadRequest(NOT_PAYSLIP);
   let merge = { added: 0, replaced: 0, skipped: 0 };

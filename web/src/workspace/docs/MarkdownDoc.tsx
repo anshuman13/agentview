@@ -10,7 +10,7 @@ import { DocAsk, BlockEditor, useSelectionAsk } from './DocEdit';
 import { replaceBlock } from '../../../../shared/wiki/docEdit';
 import { copyText } from '../../ui/util';
 import { flashCopied } from '../../ui/Button';
-import { headingsOf, renderDoc, toHtml, type Block, type Heading } from './markdownRender';
+import { headingsOf, renderDoc, toHtml, type MarkdownBlock, type Heading } from './markdownRender';
 import '../../styles/features/doc.css';
 
 export function copyCode(t: Element) {
@@ -26,6 +26,7 @@ export function copyCode(t: Element) {
 // The heading whose top has scrolled past the top of the box, for the outline highlight.
 function useActiveHeading(scroller: RefObject<HTMLDivElement | null>, headings: Heading[]) {
   const [active, setActive] = useState('');
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the scroller is a ref that stays the same element
   useEffect(() => {
     const box = scroller.current;
     if (!box || headings.length < 2) return;
@@ -46,9 +47,10 @@ function useActiveHeading(scroller: RefObject<HTMLDivElement | null>, headings: 
 }
 
 // One block at a time is edited in place: the block hides and a host element after it holds the editor.
-function useBlockEdit(text: string, blocks: Block[], onSave?: (text: string) => Promise<boolean>) {
+function useBlockEdit(text: string, blocks: MarkdownBlock[], onSave?: (text: string) => Promise<boolean>) {
   const [edit, setEdit] = useState<{ i: number; host: HTMLElement } | null>(null);
   const open = (pen: HTMLElement) => {
+    // biome-ignore lint/style/noNonNullAssertion: the pen button sits inside its block element
     const block = pen.parentElement!;
     const host = document.createElement('div');
     host.className = 'doc-b-edit';
@@ -68,7 +70,7 @@ function useBlockEdit(text: string, blocks: Block[], onSave?: (text: string) => 
     const next = edit && replaceBlock(text, blocks[edit.i], value);
     if (next == null) return toast('The file changed while you edited. Copy your text and try again.');
     if (next === text) return close();
-    if (await onSave!(next)) close();
+    if (await onSave?.(next)) close();
   };
   const block = edit && blocks[edit.i];
   const editor =
@@ -116,6 +118,7 @@ export function MarkdownDoc({
   const edit = useBlockEdit(text, rendered.blocks, onSave);
   const ask = useSelectionAsk(body, scroller);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: renders on new html; onSave matters only as present or not
   useEffect(() => {
     const el = body.current;
     const box = scroller.current;
@@ -193,6 +196,7 @@ export function MarkdownDoc({
         />
       )}
       <div className="doc-layout">
+        {/* biome-ignore lint/a11y/useKeyWithClickEvents: delegated clicks from the edit pens, Start buttons and links, which take Enter themselves */}
         <article className="doc" ref={body} onClick={onClick} />
         {outline.length >= 3 && <DocOutline headings={outline} active={active} jump={jump} />}
       </div>

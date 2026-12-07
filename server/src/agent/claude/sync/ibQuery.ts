@@ -39,6 +39,7 @@ export async function runIbQuery(
     await connected;
     yield { type: 'user', parent_tool_use_id: null, session_id: '', message: { role: 'user', content: text } };
   }
+  // biome-ignore lint/style/noProcessEnv: the Claude process inherits the server's environment
   const env: Record<string, string | undefined> = { ...process.env, ENABLE_TOOL_SEARCH: 'false' };
   delete env.CLAUDE_CONFIG_DIR;
   const q = query({

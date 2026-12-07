@@ -171,6 +171,7 @@ function usePullDetail(pr: PullRequest) {
   const [busy, setBusy] = useState('');
 
   const fetchDetail = () => fetchPull(pr.number).then(setD, (e) => setError(errText(e)));
+  // biome-ignore lint/correctness/useExhaustiveDependencies: fetches once; the parent keys this view by pull request number
   useEffect(() => void fetchDetail(), []);
 
   const run = async (label: string, work: () => Promise<unknown>) => {
@@ -274,6 +275,7 @@ function DetailSections({
         {d.checks.map((c, i) => (
           <ListRow
             size="nav"
+            // biome-ignore lint/suspicious/noArrayIndexKey: checks are fetched once per pull request and never reorder while shown
             key={i}
             href={c.url || undefined}
             icon={<CheckIcon state={c.state} />}
@@ -292,6 +294,7 @@ function DetailSections({
       <SectionHeader label="Reviews" count={d.reviews.length} />
       <div className="as-group gh-group">
         {d.reviews.map((r, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: reviews are fetched once per pull request and hold no state
           <Review key={i} r={r} />
         ))}
         {!d.reviews.length && <EmptyState look="line" size="sm" title="No reviews" />}

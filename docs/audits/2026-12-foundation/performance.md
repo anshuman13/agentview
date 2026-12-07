@@ -36,13 +36,13 @@ Route times are medians of 9 calls after one warm-up call (`scripts/audit/measur
 | Web build | 8.1 s, 280 assets, 9.3 MB | `bunx --bun vite build --outDir /tmp/...` in `web/` | not `web/dist`, which the live server serves |
 | Entry files (`index.html`) | main.js 287 KB (93 KB gzip), main.css 128 KB (24 KB gzip), util.js 4 KB | `wc -c`, `gzip -9c \| wc -c` | |
 | Largest lazy chunks | elk 1.52 MB (465 KB gzip), mermaid.core 696 KB, mermaid-parser 657 KB, cytoscape 451 KB | `ls -S` of the build | diagram pane only |
-| First paint, `/` (chat view) | 389 ms; load event 41 ms; 96 files, 1380 KB js and css | `scripts/audit/firstPaint.e2e.ts` (run line in the file) | median of 5, WebKit, e2e stub; PERF-03, PERF-04 |
-| First paint, `/?chat=c1` | 394 ms; 96 files, 1380 KB | same | |
-| First paint, `/?chat=c3` (mermaid reply) | 376 ms; 109 files, 3543 KB | same | |
-| First paint, `/?view=assistant` | 393 ms; 101 files, 1513 KB | same | |
-| First paint, `/?page=usage` | 393 ms; 101 files, 1715 KB | same | |
-| First paint, `/?page=mcp` | 397 ms; 101 files, 1436 KB | same | |
-| First paint, `/?page=sketches` | 399 ms; 100 files, 1725 KB | same | |
+| First paint, `/` (chat view) | 389 ms; load event 41 ms; 96 files, 1380 KB js and css; PERF-04 rerun 391 ms before, 74 ms after 05f9df6ec | `scripts/audit/firstPaint.e2e.ts` (run line in the file) | median of 5, WebKit, e2e stub; PERF-03, PERF-04 |
+| First paint, `/?chat=c1` | 394 ms; 96 files, 1380 KB; PERF-04 rerun 392 ms before, 75 ms after 05f9df6ec | same | |
+| First paint, `/?chat=c3` (mermaid reply) | 376 ms; 109 files, 3543 KB; PERF-04 rerun 385 ms before, 82 ms after 05f9df6ec | same | |
+| First paint, `/?view=assistant` | 393 ms; 101 files, 1513 KB; PERF-04 rerun 393 ms before, 71 ms after 05f9df6ec | same | |
+| First paint, `/?page=usage` | 393 ms; 101 files, 1715 KB; PERF-04 rerun 400 ms before, 72 ms after 05f9df6ec | same | |
+| First paint, `/?page=mcp` | 397 ms; 101 files, 1436 KB; PERF-04 rerun 402 ms before, 72 ms after 05f9df6ec | same | |
+| First paint, `/?page=sketches` | 399 ms; 100 files, 1725 KB; PERF-04 rerun 397 ms before, 77 ms after 05f9df6ec | same | |
 
 ## Findings
 
@@ -81,6 +81,7 @@ Route times are medians of 9 calls after one warm-up call (`scripts/audit/measur
   before first paint, 1380 KB in all.
 - Fix: import the highlighter lazily where a code block first renders, and check the chunk graph so the first screen
   pulls only the shell, the list and the transcript.
+- Fixed: none. The fix splits the frozen `codeHighlight.tsx`, so it is left to specs/performance.md.
 - Open (performance spec): every route to the fix goes through `web/src/ui/code/codeHighlight.tsx`, which is frozen.
   Its static `@codemirror/language` and `@lezer/highlight` imports pull the 283 KB chunk into any importer, and the
   chat view's importers use its components and hook synchronously; a lazy wrapper outside the file would have to copy
@@ -88,14 +89,56 @@ Route times are medians of 9 calls after one warm-up call (`scripts/audit/measur
 
 ### PERF-04: first paint comes about 340 ms after the load event on every screen
 
-- Status: `suspicion` about the cause; the gap itself is measured (load event 41 ms, first paint 376 to 399 ms).
+- Status: `confirmed` and `fixed 05f9df6ec`. First paint median of 5 on the stub, same script: 385 to 402 ms before,
+  71 to 82 ms after, on all seven screens.
+  After the Vite 8 bump (07d784af8), which moved the `web/src/ui` kit into the entry chunk (318 kB to 354 kB),
+  two runs per build gave 60 to 85 ms at 0a6f7de02 (Vite 7) and 74 to 82 ms at e5d37cfdd (Vite 8): no measurable
+  change, so the kit stays in the entry chunk (DEP-06).
 - Harm: `slow`
 - Frozen: no
-- Where: `web/src/app/main.tsx:16` (the whole app is one `lazy` import, so nothing paints until its chunk graph and
-  first data are in)
-- Reproduce: `scripts/audit/firstPaint.e2e.ts` on the stub. On the live server, with real data and the desktop
-  window, the gap is likely larger.
-- Fix: paint the shell skeleton from the entry chunk before `App` resolves, then measure with the same script.
+- Where: `web/src/app/main.tsx:16`. The cause was not the chunk graph or data: every app chunk was in by about 80 ms.
+  The root `lazy(App)` suspended at about 47 ms and showed its `null` fallback, and React 19 then holds back the
+  revealed content until 300 ms after a fallback was shown (`globalMostRecentFallbackTime + 300` in
+  `react-dom-client`). Timers logged from an init script showed those 300 ms timeouts set by react-dom and `#root`
+  filling at about 380 ms.
+- Reproduce: `scripts/audit/firstPaint.e2e.ts` on the stub.
+- Fix: `main.tsx` imports `./shell/App` before the first render and renders it once the import resolves (a failed
+  import still reaches `Guard`), so the root never shows a fallback. Lazy panes inside `App` keep their own
+  boundaries; PERF-07 measured them.
+
+### PERF-07: lazy panes show about 300 ms after their chunk arrives
+
+- Status: `confirmed` and `fixed 7bac72388`, `f45704810`, `8a16e4f78`, `af35d4547`. Open to content, median of 5
+  on the stub, page settled 2 s first (before, after):
+
+  | Pane | Before | After | How it mounts |
+  | --- | --- | --- | --- |
+  | Explorer | 318 ms | 19 ms | prefetched (7bac72388) |
+  | RepoPicker | 316 ms | 13 ms | prefetched (f45704810) |
+  | WorkPane | 317 ms | 21 ms | prefetched (f45704810) |
+  | BrowserPane | 317 ms | 19 ms | prefetched (f45704810) |
+  | McpPage | 324 ms | 25 ms | prefetched (8a16e4f78) |
+  | Sketches | 317 ms | 23 ms | prefetched (8a16e4f78) |
+  | Terminal | 36 ms | 46 ms | mounts with `App` |
+  | Palette | 13 ms | 12 ms | mounts with `App` |
+  | FileSwitcher | 10 ms | 11 ms | mounts with `App` |
+  | Shortcuts | 10 ms | 9 ms | mounts with `App` |
+  | CodePane | chunk in 2.8 s before | same | mounts with `App`, renders once a file opens |
+  | Usage (frozen) | 316 ms | 318 ms | `lazy()`, recorded only |
+  | Settings (frozen) | 320 ms | 319 ms | `lazy()`, recorded only |
+
+  Each slow pane's chunk was in by 13 to 29 ms; the rest of the wait was the throttle. Brief mounts with `App`;
+  AgentsPane only renders for a chat with subagents and no stub chat has one, so it was not timed.
+- Harm: `slow`
+- Frozen: no (Usage and Settings are frozen and stay `lazy()`)
+- Where: `web/src/app/lazy.tsx`: a plain `lazy()` pane behind its own Suspense boundary showed its fallback and
+  React 19 held the reveal 300 ms (the PERF-04 throttle).
+- Reproduce: the "open to content per lazy pane" test in `scripts/audit/firstPaint.e2e.ts` (3e2256f68, all panes in
+  10057e837).
+- Fix: those panes use `prefetch()`, which loads them on idle and renders them without suspending. WebKit (Safari and
+  the desktop window) has no `requestIdleCallback`, and the old fallback started 1.5 s after render: with the page
+  settled only 300 ms, Explorer, RepoPicker and McpPage still took 318 to 322 ms. af35d4547 starts the load 200 ms
+  after the `load` event instead; with 300 ms and 100 ms settles all three open in 12 to 25 ms.
 
 ### PERF-05: the dev servers list spawns three processes per call
 
@@ -106,11 +149,12 @@ Route times are medians of 9 calls after one warm-up call (`scripts/audit/measur
 - Reproduce: `measure.ts routes`. It is only called when the browser pane's servers menu opens, so a user waits on it
   once per open.
 - Fix: none needed now; cache the result for a few seconds if the menu gains polling.
+- Fixed: none needed now (see Fix).
 - Open, no fix in this run: 69 ms once per menu open, and nothing polls it; the cache only pays off with polling.
 
 ### PERF-06: Claude Code deletes transcripts older than 30 days when the agent host starts the SDK
 
-- Status: `confirmed`, measured: a sandbox seeded with 150 chats dated 29 to 35 days back kept 18 after the server
+- Status: `confirmed`, fixed 318fe3041; measured: a sandbox seeded with 150 chats dated 29 to 35 days back kept 18 after the server
   started, and `~/.claude/.last-cleanup` appeared at the same second. The SDK's own cleanup removes them
   (`cleanupPeriodDays`, default 30).
 - Harm: `data loss`
@@ -121,3 +165,4 @@ Route times are medians of 9 calls after one warm-up call (`scripts/audit/measur
   `.claude/projects`.
 - Fix: set `cleanupPeriodDays` to a large value in the settings AgentView passes to the SDK, or show a setting for it;
   data-safety.md should take this into its backed-up table. `seed-chats.ts` now dates chats within the last 10 days.
+- Fixed: `318fe3041`, test first in `server/src/agent/claude/driver.test.ts`.

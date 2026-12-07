@@ -24,7 +24,9 @@ export function DocAsk({
   const [ask, setAsk] = useState('');
   useEffect(() => {
     open.current = typing;
-    return () => void (open.current = false);
+    return () => {
+      open.current = false;
+    };
   }, [typing, open]);
   const self = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -40,6 +42,7 @@ export function DocAsk({
     onDone();
   };
   return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: mousedown only keeps the page selection; the controls inside are buttons and a field
     <div
       ref={self}
       className="doc-ask"
@@ -84,6 +87,7 @@ export function BlockEditor({
   const [value, setValue] = useState(raw.replace(/\s+$/, ''));
   const [saving, setSaving] = useState(false);
   const area = useRef<HTMLTextAreaElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: value is the trigger: new text resizes the box
   useEffect(() => {
     const el = area.current;
     if (!el) return;

@@ -7,9 +7,7 @@ import { queryTitle } from '../../hub/tasks/TaskSearch';
 import { itemMeta } from './paletteActions';
 import { keyText } from '../shell/workbench/keys';
 
-export type Entry = PaletteEntry;
-
-const entryGroup = (e: Entry, blank: boolean) => {
+const entryGroup = (e: PaletteEntry, blank: boolean) => {
   if ('all' in e) return '';
   if ('query' in e) return 'Recent searches';
   if ('item' in e) return blank ? 'Recently opened' : 'Items';
@@ -18,7 +16,7 @@ const entryGroup = (e: Entry, blank: boolean) => {
 
 type Props = {
   list: RefObject<HTMLUListElement | null>;
-  entries: Entry[];
+  entries: PaletteEntry[];
   idx: number;
   blank: boolean;
   q: string;
@@ -38,6 +36,7 @@ export function PaletteEntries({ list, entries, idx, blank, q, run, runItem, run
         const active = { role: 'option', 'aria-selected': i === idx, className: i === idx ? 'active' : '' } as const;
         if ('all' in e) {
           return (
+            // biome-ignore lint/a11y/useKeyWithClickEvents: an option of the listbox its search field drives with arrows and Enter (aria-activedescendant)
             <li key="see-all" {...active} className={`${active.className} palette-item`} onClick={runAll}>
               <Line
                 icon="search"
@@ -50,6 +49,7 @@ export function PaletteEntries({ list, entries, idx, blank, q, run, runItem, run
         }
         if ('query' in e) {
           return (
+            // biome-ignore lint/a11y/useKeyWithClickEvents: an option of the listbox its search field drives with arrows and Enter (aria-activedescendant)
             <li
               key={`query:${e.query}`}
               {...active}
@@ -85,6 +85,7 @@ export function PaletteEntries({ list, entries, idx, blank, q, run, runItem, run
           const { item, hits, snip } = e.item;
           const extra = item.said ?? snip;
           return (
+            // biome-ignore lint/a11y/useKeyWithClickEvents: an option of the listbox its search field drives with arrows and Enter (aria-activedescendant)
             <li
               key={itemKey(item)}
               {...active}
@@ -102,6 +103,7 @@ export function PaletteEntries({ list, entries, idx, blank, q, run, runItem, run
         }
         const r = e.row;
         return (
+          // biome-ignore lint/a11y/useKeyWithClickEvents: an option of the listbox its search field drives with arrows and Enter (aria-activedescendant)
           <li key={r.cmd.id} {...active} onClick={() => run(r.cmd)}>
             <span className="palette-label">
               <Hl text={r.cmd.label} hits={r.hits} />

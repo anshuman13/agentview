@@ -8,6 +8,7 @@ import { addMcp, loginMcp } from './opsApi';
 export function AddToChat({ name }: { name: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  // biome-ignore lint/correctness/useExhaustiveDependencies: name is the trigger: another server clears the error
   useEffect(() => setError(''), [name]);
   const add = () => {
     setBusy(true);
@@ -33,6 +34,7 @@ export function AddToChat({ name }: { name: string }) {
 // claude.ai connectors are authorized on claude.ai, for the account this chat runs on; the chat picks them up on reconnect.
 export function ClaudeAiLogin({ name, live, account }: { name: string; live: boolean; account?: string }) {
   const [opened, setOpened] = useState(false);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: name is the trigger: another server resets the login
   useEffect(() => setOpened(false), [name]);
   useEffect(() => {
     if (!opened) return;
@@ -50,7 +52,7 @@ export function ClaudeAiLogin({ name, live, account }: { name: string; live: boo
           variant="primary"
           icon="link-external"
           onClick={() => {
-            openConnectors(account);
+            void openConnectors(account);
             setOpened(true);
           }}
         >
@@ -75,6 +77,7 @@ export function Login({ name, live }: { name: string; live: boolean }) {
   const [busy, setBusy] = useState(false);
   const [opened, setOpened] = useState(false);
   const [error, setError] = useState('');
+  // biome-ignore lint/correctness/useExhaustiveDependencies: name is the trigger: another server resets the login
   useEffect(() => {
     setOpened(false);
     setError('');
@@ -87,7 +90,12 @@ export function Login({ name, live }: { name: string; live: boolean }) {
   const start = () => {
     setBusy(true);
     setError('');
-    (live ? Promise.resolve() : addMcp(name).catch(() => {}))
+    (live
+      ? Promise.resolve()
+      : addMcp(name).catch(() => {
+          // Already added elsewhere is fine; if it is really missing, loginMcp fails and shows its error.
+        })
+    )
       .then(() => loginMcp(name))
       .then((r) => {
         if (r.authUrl) setOpened(true);

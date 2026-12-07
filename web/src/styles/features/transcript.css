@@ -473,6 +473,7 @@ a.tr-obj:hover {
 }
 .tr-report {
   max-height: 50vh;
+  /* biome-ignore lint/suspicious/noDuplicateProperties: the vh value is the fallback for browsers without dvh */
   max-height: 50dvh;
   font-size: var(--text-body);
   line-height: calc(var(--space-16) + var(--space-4));

@@ -5,6 +5,7 @@ import path from 'node:path';
 import type { ChatRun } from '../../../shared/protocol.js';
 import { gitEnv } from '../../../testing.js';
 
+// biome-ignore lint/style/noProcessEnv: a test helper: a git identity for the temp repos
 Object.assign(process.env, {
   GIT_AUTHOR_NAME: 't',
   GIT_AUTHOR_EMAIL: 't@t',

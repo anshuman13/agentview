@@ -141,7 +141,7 @@ function FilterMenu({
         <Menu trigger={trigger} onClose={() => setOpen(false)}>
           <div className="mcp-fhead">Show</div>
           {counts.show.map(([k]) =>
-            item(filter.show === k, SHOWS.find(([s]) => s === k)![1], () => onChange({ ...filter, show: k })),
+            item(filter.show === k, SHOWS.find(([s]) => s === k)?.[1] ?? k, () => onChange({ ...filter, show: k })),
           )}
           {counts.where.length > 2 && (
             <>
@@ -175,6 +175,7 @@ export function McpPage() {
     () => mcpRows(probed, mcp, account, connectorGroups, connectors),
     [probed, mcp, account, connectorGroups, connectors],
   );
+  // biome-ignore lint/correctness/useExhaustiveDependencies: recounts calls when the tool events change; it reads them from the store
   const usage = useMemo(() => mcpCalls(getState().events), [toolKey]);
   const usageOf = (r: Row) => usage.get(slug(r.name));
   const current = rows.find((r) => rowKey(r) === sel) ?? null;
@@ -187,8 +188,10 @@ export function McpPage() {
     save(FILTER, f);
   };
   const searched = useMemo(() => rows.filter((r) => mcpMatches(r, query)), [rows, query]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: hidden only reads groups, which is listed
   const counts = useMemo(() => filterCounts(searched, saved, hidden), [searched, saved, groups]);
   const filter = validFilter(saved, counts);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: hidden only reads groups, and only the filter fields used are listed
   const list = useMemo(() => mcpList(searched, filter, hidden), [searched, filter.show, filter.where, groups]);
   const narrowed = query.trim() !== '' || filter.show !== 'all' || filter.where !== 'all';
   const close = () => {
@@ -270,14 +273,19 @@ export function McpPage() {
                 )}
                 {list.length > 0 && (
                   <div className="mcp-table" role="table" aria-label="MCP servers">
+                    {/* biome-ignore lint/a11y/useFocusableInteractive: the header row of a static table, not a grid */}
                     <div className="mcp-tr mcp-th" role="row">
+                      {/* biome-ignore lint/a11y/useFocusableInteractive: a column header of a static table, not a grid */}
                       <span role="columnheader">Server</span>
+                      {/* biome-ignore lint/a11y/useFocusableInteractive: a column header of a static table, not a grid */}
                       <span role="columnheader" className="c-type">
                         Type
                       </span>
+                      {/* biome-ignore lint/a11y/useFocusableInteractive: a column header of a static table, not a grid */}
                       <span role="columnheader" className="c-src">
                         Source
                       </span>
+                      {/* biome-ignore lint/a11y/useFocusableInteractive: a column header of a static table, not a grid */}
                       <span role="columnheader" className="c-st">
                         Status
                       </span>

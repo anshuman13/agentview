@@ -16,11 +16,13 @@ function Hunk({ id, file, k, h }: { id: string; file: string; k: number; h: Revi
       <pre className="pd-diff">
         <div className="pd-cut">Line {h.line}</div>
         {h.del.map((l, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: hunk lines are fixed text with no state
           <div key={`d${i}`} className="del">
             - {del?.[i] ? <Spans line={del[i]} /> : l}
           </div>
         ))}
         {h.add.map((l, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: hunk lines are fixed text with no state
           <div key={`a${i}`} className="add">
             + {add?.[i] ? <Spans line={add[i]} /> : l}
           </div>
@@ -79,6 +81,7 @@ function FileReview({ id, f }: { id: string; f: ReviewFile }) {
         }
       />
       {f.hunks.map((h, k) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: the index is the hunk's id on the server; kept and undone hunks stay in the list
         <Hunk key={k} id={id} file={f.path} k={k} h={h} />
       ))}
     </div>

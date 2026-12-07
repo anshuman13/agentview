@@ -1,14 +1,28 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
-import { stubGlobal } from '../../../testing';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
+import { stubGlobal, unstubAllGlobals } from '../../../testing';
+
+// Later test files expect the real globals, not this file's stubs.
+afterAll(unstubAllGlobals);
+
+const noop = () => {
+  // A stub: the code under test may call it, and the test has nothing to check there.
+};
 
 const data = new Map<string, string>();
 stubGlobal('localStorage', {
   getItem: (k: string) => data.get(k) ?? null,
   setItem: (k: string, v: string) => void data.set(k, v),
 });
-stubGlobal('document', { title: '', hidden: false, addEventListener: () => {} });
+stubGlobal('document', { title: '', hidden: false, addEventListener: noop });
 const send = vi.fn();
 const prompt = vi.fn();
+// Bun keeps a module mock for every later test file, so the real modules go back after this one.
+const realModules = {
+  './store/send': { ...(await import('./store/send')) },
+};
+afterAll(() => {
+  for (const [name, mod] of Object.entries(realModules)) vi.mock(name, () => mod);
+});
 vi.mock('./store/send', () => ({ send, prompt }));
 const { appSettings } = await import('./appSettings');
 const { getState, set } = await import('./store/core');

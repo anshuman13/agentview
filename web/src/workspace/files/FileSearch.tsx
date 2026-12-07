@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { setUi } from '../../app/store';
 import { ListRow } from '../../ui';
 import { FileIcon } from './FileIcon';
-import { searchFiles, type SearchHit } from '../fileApi';
+import type { SearchHit } from '../../../../shared/protocol';
+import { searchFiles } from '../fileApi';
 import { errText } from '../../../../shared/util';
 
 type Found = { q: string; hits: SearchHit[]; more: boolean } | { q: string; error: string };

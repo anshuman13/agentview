@@ -12,5 +12,6 @@ export function cachedHtml(key: string) {
 export function storeHtml(key: string, html: string) {
   cache.delete(key);
   cache.set(key, html);
+  // biome-ignore lint/style/noNonNullAssertion: the map is over its size, so it has a first key
   if (cache.size > MAX) cache.delete(cache.keys().next().value!);
 }

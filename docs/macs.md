@@ -11,7 +11,10 @@ Files and text shared to the phone app open a Share sheet: images and PDFs can g
 not attach them again. The desktop window app opens mailto and vscode links in the Mac apps that handle them.
 
 AgentView only accepts connections from this Mac and the peers `netbird status` lists, and refuses requests and
-websockets from other websites, including other servers on localhost.
+websockets from other websites, including other servers on localhost. On a shared NetBird network, list the devices
+that may connect by NetBird name in `~/.agentview/peers.json`, such as `["laptop", "phone"]`; the server and the hub
+read it on every request, so an edit applies at once. Without the file every listed peer may connect; a file that is
+not a list of names lets in only this Mac.
 
 ## Native Android app
 
@@ -35,6 +38,10 @@ no actions in read-only mode and goes when the turn ends or notifications are of
 (`/opt/homebrew/share/android-commandlinetools`). On the emulator, `adb reverse tcp:7777 tcp:7777` lets the app reach
 the server at `http://localhost:7777`, and the launch extra `--ez readonly true` blocks every write for checks
 against live data.
+
+After a stream drop the app refetches settings, the workspace and the MCP groups only when the last refetch was
+30 s ago or more (`app/hub/ReconnectRefresh.kt`); the first connect, Retry and a new server address always refetch,
+and the outbox is sent on every connect.
 
 ### Android checks
 
@@ -70,6 +77,8 @@ security policy cannot name an IP range, so IP addresses are refused with "Use y
 name.netbird.cloud." The phone app is native and still takes NetBird IPs.
 The desktop window app registers ⇧⌘Space system-wide: it raises the window and focuses the composer. The key is the
 constant `QUICK_ENTRY_KEY` in `app/src-tauri/src/lib.rs`, picked to avoid the macOS Input Sources key Ctrl+Option+Space.
+When another app holds the key, the status bar shows "Quick entry key is taken by another app" once (a click
+dismisses it) and the keyboard help marks the row unavailable; the page reads it from the `quick_entry_failure` command.
 A Mac cannot reach its own NetBird address, so the Mac you are viewing from is marked "you are here" and opens on
 localhost.
 Each Mac can carry a label, set in web Settings > About > Mac name on that Mac (`macLabel` in its settings.json, at
@@ -88,7 +97,8 @@ The desktop app is rebuilt only when you ask. `GET /api/update` answers `{ app: 
 (`built` is the commit in `app-built.sha`; 'none' without `/Applications/AgentView.app` or with self-update off). In the desktop window app the status bar asks
 localhost and shows "Desktop update ready"; clicking it sends `POST /api/update?app=1`, which starts one build
 (`nice -n 15`, `CARGO_BUILD_JOBS=2`, log in `~/.agentview/app-update.log`), and the item reads "Building desktop app"
-until it finishes, or for at most 30 minutes, after which the build is stopped. The build (into `web/dist-desktop`, never
+until it finishes, or for at most 30 minutes, after which the build is stopped. Its pid is kept in
+`~/.agentview/app-build.pid`, so a server restarted mid build still reads "building" and starts no second one. The build (into `web/dist-desktop`, never
 the `web/dist` the server serves) copies the new app beside the installed one as `AgentView.app.new`, then swaps it
 in, writes `app-built.sha` and notifies you to reopen AgentView. Until you do, the status bar of the running window
 reads "Reopen to finish the update", since its own commit differs from `built`.
@@ -99,7 +109,10 @@ The desktop app keeps Codex's hub key in the Keychain, and the Keychain lets in 
 certificate every build is signed ad hoc, so each rebuild looks like a new app: macOS asks again ("AgentView wants to
 use your confidential information stored in no.pradhan.agentview") and Codex stays locked until you choose Always
 Allow. `app/env.sh` signs with a certificate named `AgentView Local` when the login Keychain has one, and every build
-then keeps the same signature. Make it once per Mac, by hand (Claude does not create certificates):
+then keeps the same signature. Without one, `env.sh` stops the build with exit 1 and these steps; a build started from
+the status bar notifies "Desktop app not built: no AgentView Local signing certificate". To build ad hoc anyway, set
+`AGENTVIEW_ADHOC=1`. `tauri dev` signs nothing and runs without it. Make the certificate once per Mac, by hand (Claude
+does not create certificates):
 
 1. Open Keychain Access, choose Keychain Access > Certificate Assistant > Create a Certificate.
 2. Name `AgentView Local`, Identity Type Self Signed Root, Certificate Type Code Signing. Click Create, then Done.
@@ -143,5 +156,6 @@ The mini does not run local databases, so leave out the `*_local` MCP servers.
 
 The start scripts used to sit at the repo root. A Mac set up before they moved to `scripts/` keeps starting: its
 `dist/AgentView.app` runs `./serve.sh`, and the root `serve.sh` execs `scripts/serve.sh`. To move it to the new path,
-run `scripts/start.sh`, which rebuilds the app (Full Disk Access has to be granted again). To reinstall the launchd
-job too, run `launchctl bootout gui/$(id -u)/no.pradhan.agentview.bar` first; `scripts/start.sh` then writes it again.
+run `scripts/start.sh`, which rebuilds the app (Full Disk Access has to be granted again). When the launchd
+job still runs a binary from another folder (the repo moved, or a second clone ran `scripts/start.sh`), the script boots
+it out and writes the plist again for the current folder (`scripts/barJob.sh` makes that call).

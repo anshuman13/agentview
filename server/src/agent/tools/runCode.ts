@@ -36,6 +36,7 @@ export const runCodeTool = defineTool({
     const file = path.join(dir, 'main.ts');
     try {
       await writeFile(file, code);
+      // biome-ignore lint/style/noProcessEnv: the code runner child inherits the server's environment
       const env = { ...process.env, AGENTVIEW_MCP: JSON.stringify(await provider(p).mcp.servers(cwd)) };
       const proc = Bun.spawn([process.execPath, RUNNER, file], {
         cwd,

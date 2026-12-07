@@ -94,6 +94,9 @@ function answer(prompt: string): Call[] {
   });
 }
 
+// Bun keeps a module mock for every later test file, so the real module goes back after this one.
+const realModule = { ...(await import('./ibQuery.js')) };
+afterAll(() => vi.mock('./ibQuery.js', () => realModule));
 vi.mock('./ibQuery.js', () => ({
   TIMING: { total: 1, wait: 1, poll: 1 },
   runIbQuery: async (prompt: string) => {

@@ -136,6 +136,7 @@ function agentFullOptions(o: Parameters<typeof agentOptions>[0]): Options {
     forkSession: o.fork,
     effort: o.effort,
     env: {
+      // biome-ignore lint/style/noProcessEnv: the Claude process inherits the server's environment
       ...process.env,
       CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS: '1',
       ...(o.configDir && { CLAUDE_CONFIG_DIR: o.configDir }),

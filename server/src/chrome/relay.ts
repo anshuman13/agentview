@@ -1,7 +1,9 @@
 import type { ServerWebSocket } from 'bun';
 import { endpoint, relayStatus } from './launch.js';
 
+// biome-ignore lint/style/noProcessEnv: a standalone relay process configured by its launcher
 const PORT = Number(process.env.AGENTVIEW_RELAY_PORT ?? 7779);
+// biome-ignore lint/style/noProcessEnv: a standalone relay process configured by its launcher
 const TOKEN = process.env.AGENTVIEW_RELAY_TOKEN ?? '';
 const MAX = 512 * 1024 * 1024;
 
@@ -98,7 +100,7 @@ function relay(data: string | Buffer) {
       /* not JSON: relay it untracked */
     }
   }
-  chrome?.send(data);
+  chrome?.send(typeof data === 'string' ? data : new Uint8Array(data));
 }
 
 if (!TOKEN) {

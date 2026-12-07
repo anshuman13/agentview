@@ -24,10 +24,12 @@ type BarProps = {
 
 function TermBar({ tabs, active, pick, close, add, clear, max, toggleMax }: BarProps) {
   return (
+    // biome-ignore lint/a11y/useKeyWithClickEvents lint/a11y/noStaticElementInteractions: only stops tab bar clicks from toggling the panel
     <span className="term-bar" onClick={(e) => e.stopPropagation()}>
       <span className="term-tabs">
         {tabs.map((t) => (
           <Tooltip key={t.id} text={t.name}>
+            {/* biome-ignore lint/a11y/useKeyWithClickEvents lint/a11y/noStaticElementInteractions: the tab name inside is a Pressable button whose click bubbles here */}
             <span className={`term-tab${t.id === active ? ' on' : ''}`} onClick={() => pick(t.id)}>
               <Icon name="terminal" small />
               <Pressable className="term-tab-name" aria-pressed={t.id === active}>
@@ -175,12 +177,13 @@ function useTermTabs(chat: string, open: boolean, onToggle: () => void) {
     else if (list.length === 0) onToggle();
   };
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: starts a terminal when the pane opens or the chat changes, not on each tab change
   useEffect(() => {
     if (!open || !chat || starting.current) return;
     if (tabs?.length) return;
     starting.current = true;
     (tabs ? add() : load().then((l) => (l.length ? undefined : add())))
-      .catch(() => {})
+      .catch(() => notice('Terminal unavailable'))
       .finally(() => (starting.current = false));
   }, [open, chat]);
 
@@ -195,6 +198,7 @@ function useTermTabs(chat: string, open: boolean, onToggle: () => void) {
   };
 
   // A ! command types into a tab; show that one, loading the list first when the tab is new.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: load and pick only use the chat and state setters, and chat is listed
   useEffect(() => {
     const show = async (e: Event) => {
       const id = (e as CustomEvent<string>).detail;
@@ -216,6 +220,7 @@ export function Terminal({ chat, project, open, onToggle }: Props) {
   return (
     <>
       <Tooltip text={`Toggle the terminal (${keyText('⌘J')})`}>
+        {/* biome-ignore lint/a11y/useKeyWithClickEvents lint/a11y/noStaticElementInteractions: the head click mirrors the chevron button; the shortcut also toggles it */}
         <div
           className={`panel-head${open && max ? ' term-max' : ''}`}
           onClick={onToggle}

@@ -106,6 +106,11 @@ Refresh, New, Filter, Collapse, Sort, Settings
 
 ## Offline and degraded
 - When the server connection drops, the status bar shows one "Reconnecting" item with the spinning loading icon in
-  place of the turn state. Nothing else announces it: no Banner, no error fill, no dialog.
+  place of the turn state. After 5 s without the event stream the editor area shows an EmptyState with Retry:
+  "The AgentView server is not running" naming the menu bar app when the server is on this Mac, "Can't reach <Mac>"
+  otherwise (`web/src/app/shell/Unreachable.tsx`). In the desktop window, for a server on this Mac, a primary
+  "Start server" button sits before Retry: it kickstarts the menu bar app's launchd job (`server_start` in
+  `app/src-tauri/src/lib.rs`) and the hint then says it is starting, or that the job is not installed and
+  `scripts/start.sh` installs it. It goes as soon as the stream is back. No Banner, no error fill, no dialog.
 - Panes keep the last data they had. A count that cannot be known is hidden, never shown as 0.
 - Core controls stay usable: a prompt sent while reconnecting goes to the outbox and is sent on reconnect.

@@ -9,6 +9,7 @@ declare global {
   }
 }
 
+// biome-ignore lint/style/noNonNullAssertion: diagram.html has the diagram element
 const box = document.getElementById('diagram')!;
 let seq = 0;
 

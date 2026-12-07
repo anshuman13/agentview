@@ -1,9 +1,10 @@
 import path from 'node:path';
 import type { ServerMessage } from '../../../shared/protocol.js';
 import type { AgentSession } from '../session/session.js';
-import type { Saved } from './restore.js';
+import type { PersistedChat } from './restore.js';
 
-export const PORT = Number(process.env.PORT ?? 7777);
+export { PORT } from '../config.js';
+// biome-ignore lint/style/noProcessEnv: the host's start folder, defaulting to its cwd unlike index.ts
 export const PROJECT = path.resolve(process.argv[2] ?? process.env.PROJECT_DIR ?? process.cwd());
 
 export const apis = new Set<(v: unknown) => void>();
@@ -21,7 +22,7 @@ export const hub = {
   lastViewed: undefined as unknown as AgentSession,
   restarting: null as NodeJS.Timeout | null,
   // Saved chats not reopened yet; an exit during the restore keeps them for the next one.
-  unrestored: [] as Saved[],
+  unrestored: [] as PersistedChat[],
   // Set by persist.ts, which imports the runs and so cannot be imported by listing.ts.
   runsChanged: (): void => undefined,
 };

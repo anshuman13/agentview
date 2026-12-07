@@ -9,6 +9,19 @@ let holdings: Holding[] = [];
 let market: MarketData = emptyMarket();
 const order: string[] = [];
 let ibFails = false;
+// Bun keeps a module mock for every later test file, so the real modules go back after this one.
+const real = {
+  '../agent/claude/sync/ibSync.js': { ...(await import('../agent/claude/sync/ibSync.js')) },
+  '../agent/claude/sync/marketSync.js': { ...(await import('../agent/claude/sync/marketSync.js')) },
+  './finance.js': { ...(await import('./finance.js')) },
+  './personal.js': { ...(await import('./personal.js')) },
+  './market.js': { ...(await import('./market.js')) },
+  './world.js': { ...(await import('./world.js')) },
+  '../agent/claude/sync/worldSync.js': { ...(await import('../agent/claude/sync/worldSync.js')) },
+};
+afterAll(() => {
+  for (const [name, mod] of Object.entries(real)) vi.mock(name, () => mod);
+});
 vi.mock('../agent/claude/sync/ibSync.js', () => ({
   syncIb: async () => {
     order.push('ib');

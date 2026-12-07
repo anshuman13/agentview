@@ -1,7 +1,7 @@
-import os from 'node:os';
 import path from 'node:path';
 import { jsonFile } from '../../../shared/node/json.js';
 import { NotFound } from '../../../shared/node/http.js';
+import { financeDir } from './finance.js';
 import { readHistory, saveBars, stockView } from './market.js';
 import { zoneTime, type Bar, type Quote, type WatchEntry } from '../../../shared/finance/market.js';
 import {
@@ -27,7 +27,6 @@ export type WorldFile = WorldState & {
   error?: { message: string; at: number };
 };
 
-const DIR = path.join(os.homedir(), '.agentview', 'finance');
 const empty = (): WorldFile => ({
   resolved: {},
   quotes: {},
@@ -37,7 +36,7 @@ const empty = (): WorldFile => ({
   resolvedAt: {},
   empty: {},
 });
-const store = jsonFile<WorldFile | null>(path.join(DIR, 'world.json'), null);
+const store = jsonFile<WorldFile | null>(() => path.join(financeDir(), 'world.json'), null);
 
 const EMPTY_SYNCS = 3;
 const RERESOLVE = 7 * 86_400_000;
