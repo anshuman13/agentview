@@ -34,7 +34,7 @@ export const AssistantNav = prefetch(() => import('../hub/nav').then((m) => m.As
 export const AssistantCounts = lazy(() => import('../hub/nav').then((m) => ({ default: m.AssistantCounts })));
 export const Assistant = prefetch(() => import('../hub/Codex').then((m) => m.Assistant));
 export const FocusBar = lazy(() => import('../hub/focus').then((m) => ({ default: m.FocusBar })));
-export const Explorer = lazy(() => import('../workspace/files/Explorer').then((m) => ({ default: m.Explorer })));
+export const Explorer = prefetch(() => import('../workspace/files/Explorer').then((m) => m.Explorer));
 export const Changes = prefetch(() => import('../workspace/changes/Changes').then((m) => m.Changes));
 export const GitHub = prefetch(() => withMd(import('../ops/GitHub')).then((m) => m.GitHub));
 export const Terminal = lazy(() => import('../workspace/terminal/Terminal').then((m) => ({ default: m.Terminal })));
