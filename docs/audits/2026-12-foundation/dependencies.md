@@ -163,6 +163,15 @@ Machine: Mac16,8, Apple M4 Pro (14 cores), 48 GB, macOS 27.0.1, Bun 1.4.5.
 - Reproduce: `bun outdated` in each workspace.
 - Fix: spec-sized, one major per commit with `bun run check` and `bun run e2e` after each; TypeScript 7 first since
   every check runs it. Not in Part 3.
+- TypeScript 7 trial (2026-12-07, typescript 7.0.2 against 5.9.3): reverted, still open. `bunx --bun tsc` still
+  finds the 7.0.2 binary, and before the bump `bun run check` took 12 s with 0 type errors in every workspace.
+  After it: server 1, shared 0, web 30, assistant 0. By kind: 29 in `web/src/importGuard.test.ts` and
+  `web/src/ui/enforce.test.ts`, which call the compiler API (`ts.preProcessFile`, `ts.Node`, `ts.isStringLiteral`)
+  that the 7.0 package no longer exports (TS2339, TS2694 and two TS7006 that follow); 1 TS2882 for the
+  `?used` side-effect CSS import in `web/src/app/main.tsx:4`; 1 TS2345 in `server/src/chrome/relay.ts:101`, where
+  a `Buffer<ArrayBufferLike>` no longer fits `send`. The next try needs those two tests moved off the compiler API
+  (or onto a pinned `typescript@5` alias, which the owner should choose), a declaration for `*.css?used`, and a
+  `Uint8Array` copy or narrowed type in `relay.ts`.
 
 ### DEP-07: four helper worktrees from this run hold 1.05 GB and pollute repo-wide searches
 
