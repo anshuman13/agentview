@@ -1,5 +1,14 @@
 import { Database } from 'bun:sqlite';
-import { mkdirSync, readdirSync, renameSync, statSync, unlinkSync, utimesSync } from 'node:fs';
+import {
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  statSync,
+  unlinkSync,
+  utimesSync,
+  writeFileSync,
+} from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { BACKUP_NAME, keepBackups, toPull, type BackupFile } from '../../../shared/workspace/backups.js';
@@ -64,8 +73,16 @@ function checkNewestDb() {
 }
 
 // Returns a check that notifies, at most once a day, while the newest pulled hub database is over 2 days old.
+// The warned day lives in a file beside the copies, so a server restart does not post the same notice again.
 export function backupAgeWatch(dir: string, notify: (title: string, subtitle: string, body: string) => void) {
-  let warnedDay = '';
+  const mark = path.join(dir, '.age-warned');
+  const warnedDay = () => {
+    try {
+      return readFileSync(mark, 'utf8');
+    } catch {
+      return '';
+    }
+  };
   return (now: number) => {
     let newest = 0;
     try {
@@ -76,8 +93,12 @@ export function backupAgeWatch(dir: string, notify: (title: string, subtitle: st
     if (!newest) return;
     const days = Math.floor((now - newest) / DAY);
     const today = new Date(now).toDateString();
-    if (now - newest <= 2 * DAY || warnedDay === today) return;
-    warnedDay = today;
+    if (now - newest <= 2 * DAY || warnedDay() === today) return;
+    try {
+      writeFileSync(mark, today);
+    } catch {
+      // An unwritable mark only means the notice may repeat after a restart.
+    }
     notify(
       `Backups are ${days} days old`,
       'Hub backups',

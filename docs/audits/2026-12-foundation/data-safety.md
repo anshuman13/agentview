@@ -74,7 +74,8 @@ Mac pulls the hub Mac's dated copies and, since DS-11, backs up its own state an
 - Fix: always keep the newest copy of each kind whatever its age, and notify when the newest copy is over 2 days old.
   Fixed in e597c24c1 (newest copy kept) and "Notify when pulled backups go stale" (`backupAgeWatch` in
   `backupPull.ts` posts "Backups are N days old" at most once a day after each pull, failed or not, while the newest
-  `assistant-*` copy is over 2 days old).
+  `assistant-*` copy is over 2 days old). Follow-up "Keep the backup notice day across restarts": the warned day
+  is kept in `.age-warned` beside the copies, so a server restart no longer posts the notice again the same day.
 
 ### DS-04: two processes rewrite the same JSON files with only an in-process lock
 

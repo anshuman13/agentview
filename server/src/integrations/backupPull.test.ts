@@ -49,6 +49,15 @@ describe('backupAgeWatch', () => {
     expect(posts).toEqual(['Backups are 3 days old', 'Backups are 4 days old']);
   });
 
+  it('remembers the warned day across a restart', () => {
+    const dir = folder(3);
+    const first = watch(dir);
+    first.check(NOW);
+    const second = watch(dir);
+    second.check(NOW + 60_000);
+    expect([...first.posts, ...second.posts]).toEqual(['Backups are 3 days old']);
+  });
+
   it('posts nothing when there is no hub copy yet', () => {
     const dir = mkdtempSync(path.join(os.tmpdir(), 'backup-age-'));
     dirs.push(dir);
