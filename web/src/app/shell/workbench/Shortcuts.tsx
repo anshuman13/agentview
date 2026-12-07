@@ -2,7 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { embedded } from '../../store';
 import { EmptyState, Kbd, Overlay, TextField } from '../../../ui';
 import { keyText, MAC } from './keys';
+import { useQuickEntry } from '../../runtime/quickEntry';
 import '../../../styles/features/palette.css';
+
+const QUICK_ENTRY = '⇧⌘Space';
 
 export const SHORTCUTS: { group: string; rows: { key: string; label: string }[] }[] = [
   {
@@ -39,7 +42,7 @@ export const SHORTCUTS: { group: string; rows: { key: string; label: string }[] 
       { key: '⌥⌘B', label: 'Toggle the task box' },
       { key: '⌘J', label: 'Toggle the terminal' },
       { key: '⌘K', label: 'Clear the terminal' },
-      { key: '⇧⌘Space', label: 'Show the desktop window app with the composer focused (desktop window app only)' },
+      { key: QUICK_ENTRY, label: 'Show the desktop window app with the composer focused (desktop window app only)' },
       { key: '⌘Enter', label: 'Commit in Source Control' },
       { key: '⌥Enter', label: "Comment on the caret's line in a diff" },
     ],
@@ -78,6 +81,18 @@ export function filterShortcuts(groups: typeof SHORTCUTS, query: string, mac = M
   const hit = (r: { key: string; label: string }) =>
     [r.label, r.key, keyText(r.key, mac)].some((t) => t.toLowerCase().includes(q));
   return groups.map((g) => ({ ...g, rows: g.rows.filter(hit) })).filter((g) => g.rows.length);
+}
+
+// The desktop app could not register ⇧⌘Space, so its row says so instead of advertising it (DESK-11).
+function markQuickEntryTaken(groups: typeof SHORTCUTS) {
+  return groups.map((g) => ({
+    ...g,
+    rows: g.rows.map((r) =>
+      r.key === QUICK_ENTRY
+        ? { ...r, label: 'Unavailable: another app holds this key. Shows the desktop window app' }
+        : r,
+    ),
+  }));
 }
 
 const inField = (el: Element | null) =>
@@ -136,7 +151,8 @@ function ShortcutsOverlay({
 }) {
   const ref = useRef<HTMLInputElement>(null);
   useEffect(() => ref.current?.focus({ preventScroll: true }), []);
-  const groups = filterShortcuts(SHORTCUTS, query);
+  const { taken } = useQuickEntry();
+  const groups = filterShortcuts(taken ? markQuickEntryTaken(SHORTCUTS) : SHORTCUTS, query);
   return (
     <Overlay label="Keyboard shortcuts" className="shortcuts" onClose={close}>
       <h2>Keyboard shortcuts</h2>

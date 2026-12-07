@@ -68,6 +68,29 @@ fn opened_chat(opened: State<OpenedChat>) -> Option<String> {
     opened.0.lock().ok()?.take()
 }
 
+/// Why the quick entry key could not be registered, if it could not (DESK-11). The window shows it once and marks the
+/// shortcut unavailable in the keyboard help, since stderr goes nowhere a user looks.
+#[derive(Default)]
+struct QuickEntry(std::sync::Mutex<Option<String>>);
+
+impl QuickEntry {
+    fn record<E: std::fmt::Display>(&self, result: Result<(), E>) {
+        if let Ok(mut held) = self.0.lock() {
+            *held = result.err().map(|e| e.to_string());
+        }
+    }
+
+    fn failure(&self) -> Option<String> {
+        self.0.lock().ok()?.clone()
+    }
+}
+
+/// The error from registering the quick entry key, or nothing when it is registered.
+#[tauri::command]
+fn quick_entry_failure(quick: State<QuickEntry>) -> Option<String> {
+    quick.failure()
+}
+
 #[cfg(desktop)]
 fn raise(app: &tauri::AppHandle) -> Option<tauri::WebviewWindow> {
     let window = app.get_webview_window("main")?;
@@ -275,6 +298,7 @@ pub fn run() {
         .manage(Store::new())
         .manage(OpenedChat::default())
         .manage(WindowFrame::default())
+        .manage(QuickEntry::default())
         .invoke_handler(tauri::generate_handler![
             assistant_open,
             assistant_close,
@@ -285,6 +309,7 @@ pub fn run() {
             assistant_query,
             server_start,
             opened_chat,
+            quick_entry_failure,
             window_zoom
         ])
         .plugin(
@@ -349,14 +374,17 @@ pub fn run() {
                         );
                     })
                     .build();
-                match app.handle().plugin(plugin) {
-                    Ok(()) => {
-                        if let Err(e) = app.global_shortcut().register(QUICK_ENTRY_KEY) {
-                            eprintln!("could not register {QUICK_ENTRY_KEY}: {e}");
-                        }
-                    }
-                    Err(e) => eprintln!("could not register {QUICK_ENTRY_KEY}: {e}"),
+                let result = match app.handle().plugin(plugin) {
+                    Ok(()) => app
+                        .global_shortcut()
+                        .register(QUICK_ENTRY_KEY)
+                        .map_err(|e| e.to_string()),
+                    Err(e) => Err(e.to_string()),
+                };
+                if let Err(e) = &result {
+                    eprintln!("could not register {QUICK_ENTRY_KEY}: {e}");
                 }
+                app.state::<QuickEntry>().record(result);
             }
             Ok(())
         })
@@ -384,7 +412,17 @@ pub fn run() {
 
 #[cfg(test)]
 mod tests {
-    use super::chat_target;
+    use super::{chat_target, QuickEntry};
+
+    #[test]
+    fn quick_entry_keeps_the_last_registration_error() {
+        let quick = QuickEntry::default();
+        assert_eq!(quick.failure(), None);
+        quick.record(Err::<(), _>("HotKey already registered"));
+        assert_eq!(quick.failure(), Some("HotKey already registered".into()));
+        quick.record(Ok::<(), String>(()));
+        assert_eq!(quick.failure(), None);
+    }
 
     fn target(s: &str) -> Option<String> {
         chat_target(&tauri::Url::parse(s).unwrap())

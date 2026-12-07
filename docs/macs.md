@@ -77,6 +77,8 @@ security policy cannot name an IP range, so IP addresses are refused with "Use y
 name.netbird.cloud." The phone app is native and still takes NetBird IPs.
 The desktop window app registers ⇧⌘Space system-wide: it raises the window and focuses the composer. The key is the
 constant `QUICK_ENTRY_KEY` in `app/src-tauri/src/lib.rs`, picked to avoid the macOS Input Sources key Ctrl+Option+Space.
+When another app holds the key, the status bar shows "Quick entry key is taken by another app" once (a click
+dismisses it) and the keyboard help marks the row unavailable; the page reads it from the `quick_entry_failure` command.
 A Mac cannot reach its own NetBird address, so the Mac you are viewing from is marked "you are here" and opens on
 localhost.
 Each Mac can carry a label, set in web Settings > About > Mac name on that Mac (`macLabel` in its settings.json, at
