@@ -10,7 +10,7 @@ vi.mock('react', () => ({
   useSyncExternalStore: (subscribe: never, get: () => unknown) => useSyncExternalStore(subscribe, get, get),
 }));
 
-const { Tasks } = await import('./TaskLines');
+const { Tasks, claimItems } = await import('./TaskLines');
 const { setShownWork, toggleWork } = await import('../../chatActions');
 
 const row = (id: string) =>
@@ -53,5 +53,16 @@ describe('tools button', () => {
     toggleWork('t2');
     expect(sent).toEqual(['open-work t1', 'close-work t1', 'open-work t2']);
     setShownWork('rail', null);
+  });
+});
+
+describe('turn row menu', () => {
+  it('lists the claim and memory lists whose counts are above zero', () => {
+    expect(claimItems({ claims: [], proposed: [], remembered: [] })).toEqual([]);
+    expect(claimItems({ claims: [1, 2], proposed: [], remembered: ['a.md'] }).map((i) => i.label)).toEqual([
+      'Used 2 claims',
+      'Remembered 1 memory',
+    ]);
+    expect(claimItems({ claims: [], proposed: [1], remembered: [] }).map((i) => i.list)).toEqual(['proposed']);
   });
 });

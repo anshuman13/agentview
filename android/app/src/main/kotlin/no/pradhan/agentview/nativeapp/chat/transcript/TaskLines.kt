@@ -5,9 +5,11 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,7 +26,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -36,11 +40,16 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import no.pradhan.agentview.nativeapp.app.DeepLink
+import no.pradhan.agentview.nativeapp.app.claimRoute
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.chatView
+import no.pradhan.agentview.nativeapp.chat.MemorySheet
 import no.pradhan.agentview.nativeapp.ops.turnMeter
 import no.pradhan.agentview.nativeapp.ui.AvIcon
 import no.pradhan.agentview.nativeapp.ui.Divider
+import no.pradhan.agentview.nativeapp.ui.Menu
+import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
@@ -50,7 +59,8 @@ import no.pradhan.agentview.nativeapp.ui.rememberNow
 import no.pradhan.agentview.nativeapp.ui.select
 
 // The turn's tasks from set_status as small lines, and on the right a button that opens the turn's tool calls on their
-// own screen (web Transcript.tsx Tasks).
+// own screen (web Transcript.tsx Tasks). A long press opens the turn row menu with the claims the turn read and
+// proposed and the memories it wrote.
 @Composable
 internal fun TaskLines(hub: Hub, fold: FoldRow.Fold, cwd: String, live: Boolean, onOpenWork: (String) -> Unit) {
     val steps = shownSteps(fold, live)
@@ -59,19 +69,58 @@ internal fun TaskLines(hub: Hub, fold: FoldRow.Fold, cwd: String, live: Boolean,
     val view = hub.chatView()
     val thinking = if (live || foldOpen(view, "thinking")) fold.thought else ""
     if (taskLinesEmpty(fold, steps, thinking)) return
+    var shown by remember { mutableStateOf("") }
     Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp1)) {
-        TaskChips(fold, steps, if (live) runningStep(fold.hidden, cwd) else "", onOpenWork)
-        if (thinking.isNotEmpty()) {
-            Text(
-                thinking,
-                style = Type.footnote,
-                color = av.fgMuted,
-                fontStyle = FontStyle.Italic,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+        TurnHead(fold, shown, { shown = if (shown == it) "" else it }) {
+            TaskChips(fold, steps, if (live) runningStep(fold.hidden, cwd) else "", onOpenWork)
         }
+        if (thinking.isNotEmpty()) ThoughtLine(thinking)
+        ClaimLists(hub, fold, cwd, shown) { shown = "" }
         if (steps.isNotEmpty()) StepList(fold, steps, live)
+    }
+}
+
+@Composable
+private fun ThoughtLine(thinking: String) = Text(
+    thinking,
+    style = Type.footnote,
+    color = av.fgMuted,
+    fontStyle = FontStyle.Italic,
+    maxLines = 1,
+    overflow = TextOverflow.Ellipsis
+)
+
+// The task head; a long press opens the turn row menu, one item per claim or memory list, checked while that
+// list shows.
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun TurnHead(fold: FoldRow.Fold, shown: String, onPick: (String) -> Unit, content: @Composable () -> Unit) {
+    val items = claimItems(fold)
+    var open by remember { mutableStateOf(false) }
+    val press = if (items.isEmpty()) Modifier else Modifier.combinedClickable(onLongClick = { open = true }) {}
+    Box(press) {
+        content()
+        Menu(open, { open = false }) {
+            items.forEach { (list, label) ->
+                MenuItem(label, "", {
+                    open = false
+                    onPick(list)
+                }, checked = shown == list)
+            }
+        }
+    }
+}
+
+// The list the turn row menu opened: the claims read or proposed under the task head, or the Memory sheet.
+@Composable
+private fun ClaimLists(hub: Hub, fold: FoldRow.Fold, cwd: String, shown: String, onClose: () -> Unit) {
+    when (shown) {
+        "used" -> UsedClaims(hub, fold.claims)
+        "proposed" -> ProposedClaims(hub, fold.proposed)
+        "remembered" -> {
+            val files by hub.store.state.select { it.session?.instructionFiles.orEmpty() }
+            MemorySheet(hub, cwd, files, fold.remembered.singleOrNull(), onClose)
+        }
     }
 }
 
@@ -123,6 +172,37 @@ private fun RowScope.ToolsLink(tools: Int, doing: String) {
         )
     }
     AvIcon("chevron-right", null, Tokens.sp5, tint = av.fgMuted)
+}
+
+// The claims the turn read; a tap opens the claim (or what replaced it).
+@Composable
+private fun UsedClaims(hub: Hub, claims: List<Claim>) {
+    val facts by hub.codex.state.select { it.facts }
+    claims.forEach { c ->
+        val used = usedClaim(facts, c)
+        val fact = used.open
+        val tap = if (fact == null) {
+            Modifier
+        } else {
+            Modifier.heightIn(
+                min = Tokens.touchSm
+            ).clickable { hub.link.value = DeepLink(codexRoute = claimRoute(fact)) }
+        }
+        Text(used.text, tap.padding(start = Tokens.sp8), style = Type.footnote, color = av.fgMuted)
+    }
+}
+
+@Composable
+private fun ProposedClaims(hub: Hub, proposed: List<Proposal>) {
+    val facts by hub.codex.state.select { it.facts }
+    proposed.forEach { p ->
+        Text(
+            proposalLine(facts, p),
+            Modifier.padding(start = Tokens.sp8),
+            style = Type.footnote,
+            color = av.fgMuted
+        )
+    }
 }
 
 // The task checklist sits in a framed list with a line between rows, as the Claude apps show a step's details.

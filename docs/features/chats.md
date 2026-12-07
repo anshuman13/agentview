@@ -126,7 +126,13 @@ cost so far. The status bar usage strip tooltip adds a Spend block with today's 
 - A turn that wrote Claude memory files (successful Write, Edit or MultiEdit on `projects/<folder>/memory/*.md`, MEMORY.md only
   when alone: `rememberedOf`, `shared/fixtures/remembered.json`; `shared/fixtures/remembered-history.json` holds what the
   server's `historyFrom` returns for such a Write) adds "remembered N memories" to the tooltip of its "Used N tools" link
-  (web), after "used N claims" and "proposed N claims"; the turn label holds only the task count and that link
+  (web), after "used N claims" and "proposed N claims"; the turn label holds only the task count and that link. The turn's
+  row menu (right click on web, long press on the task head on the phone) lists Used N claims, Proposed N claims and
+  Remembered N memories, each left out at 0 (`claimItems` in `TaskLines.tsx` and `WorkFold.kt`). Used lists the claims
+  under the head with where each sits and what became of it (`usedClaimState`, `shared/fixtures/used-claim-state.json`), a
+  tap opening the claim or what replaced it; Proposed lists each proposal with its hub state (`proposalState`,
+  `shared/fixtures/proposal-state.json`) and, on web, a Review button while one waits; Remembered opens the Memory sheet at
+  the file when there is one. Picking a shown list again hides it
 - On the phone, a prompt starting with ! runs as a shell command in the chat's last terminal (or a new one) and opens the
   Terminal page, as on the web
 - Typing 3 or more characters in the phone Sessions search also searches every chat's prompts and replies (from

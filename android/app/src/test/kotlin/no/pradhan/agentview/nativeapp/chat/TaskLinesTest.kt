@@ -1,8 +1,10 @@
 package no.pradhan.agentview.nativeapp.chat
 
+import no.pradhan.agentview.nativeapp.chat.transcript.Claim
 import no.pradhan.agentview.nativeapp.chat.transcript.FoldRow
 import no.pradhan.agentview.nativeapp.chat.transcript.StatusStep
 import no.pradhan.agentview.nativeapp.chat.transcript.Work
+import no.pradhan.agentview.nativeapp.chat.transcript.claimItems
 import no.pradhan.agentview.nativeapp.chat.transcript.shownSteps
 import no.pradhan.agentview.nativeapp.chat.transcript.stepsLabel
 import no.pradhan.agentview.nativeapp.chat.transcript.stepsToolsDot
@@ -33,5 +35,12 @@ class TaskLinesTest {
         val tools = none.copy(tools = 3)
         assertTrue(stepsToolsDot(fold(tools), steps))
         assertFalse(stepsToolsDot(fold(), steps))
+    }
+
+    @Test fun rowMenuListsClaimsAndMemoriesAboveZero() {
+        assertEquals(emptyList<Pair<String, String>>(), claimItems(fold()))
+        val claims = listOf(Claim("a", "x", ""), Claim("b", "y", ""))
+        val f = FoldRow.Fold("f", emptyList(), none, true, claims = claims, remembered = listOf("m.md"))
+        assertEquals(listOf("used" to "Used 2 claims", "remembered" to "Remembered 1 memory"), claimItems(f))
     }
 }

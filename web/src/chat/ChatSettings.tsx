@@ -15,7 +15,11 @@ const MODE_ICON: Record<string, string> = {
   dontAsk: 'circle-slash',
 };
 
-export type Pick = { kind: 'menu' | 'model' | 'effort' | 'account' | 'mode' | 'memory'; at: DOMRect };
+export type Pick = {
+  kind: 'menu' | 'model' | 'effort' | 'account' | 'mode' | 'memory';
+  at: DOMRect;
+  initial?: string;
+};
 
 export function useChatSettings() {
   const mode = useStore((s) => s.session.permissionMode) ?? 'default';
@@ -45,7 +49,7 @@ export function ChatSettings({ pick, setPick }: { pick: Pick | null; setPick: (p
     case 'menu':
       return <SettingsMenu pick={pick} setPick={setPick} close={close} />;
     case 'memory':
-      return <MemoryPick cwd={cwd} onClose={close} />;
+      return <MemoryPick cwd={cwd} initial={pick.initial} onClose={close} />;
     case 'model':
       return <ModelPick pick={pick} close={close} />;
     case 'effort':

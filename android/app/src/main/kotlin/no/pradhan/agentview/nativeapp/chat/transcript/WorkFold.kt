@@ -3,7 +3,9 @@ package no.pradhan.agentview.nativeapp.chat.transcript
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
 import no.pradhan.agentview.nativeapp.chat.build.BUILD_TOOL
+import no.pradhan.agentview.nativeapp.codex.Row
 import no.pradhan.agentview.nativeapp.codex.jobs.money
+import no.pradhan.agentview.nativeapp.codex.wiki.replaceTarget
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.ui.plural
 import no.pradhan.agentview.nativeapp.workspace.isSketchPath
@@ -160,6 +162,35 @@ fun rememberedOf(items: List<Item>): List<String> {
         it.error == null && !it.pending && MEMORY_FILE.containsMatchIn(it.path)
     }.map { it.path }.distinct()
     return paths.filterNot(::isMemoryIndex).ifEmpty { paths }
+}
+
+// web workFold.ts proposalState: what the hub mirror says of a proposed claim.
+fun proposalState(
+    fact: Row?
+) = if (fact == null) {
+    "Not synced yet"
+} else if (fact.deleted) {
+    "Deleted"
+} else {
+    when (fact.str("state")) {
+        "proposed" -> "Waiting"
+        "rejected" -> "Rejected"
+        else -> "Approved"
+    }
+}
+
+// web workFold.ts usedClaimState: what became of a claim a turn read. Gone (not in the mirror or deleted), Retired,
+// Rejected, Replaced (a live claim took its place), Contested, else "".
+fun usedClaimState(facts: List<Row>, id: String): String {
+    val f = facts.firstOrNull { it.id == id }
+    if (f == null || f.deleted) return "Gone"
+    return when {
+        f.str("state") == "retired" -> "Retired"
+        f.str("state") == "rejected" -> "Rejected"
+        replaceTarget(facts, id, f.profile)?.let { it.id != id } == true -> "Replaced"
+        !f.str("contested").isNullOrEmpty() -> "Contested"
+        else -> ""
+    }
 }
 
 data class WorkTitle(val text: String, val failed: String, val detail: String)
@@ -354,3 +385,25 @@ fun taskLinesEmpty(fold: FoldRow.Fold, steps: List<StatusStep>, thinking: String
 
 // The dot between the task count and the tools link.
 fun stepsToolsDot(fold: FoldRow.Fold, steps: List<StatusStep>) = steps.isNotEmpty() && fold.work.tools > 0
+
+// A claim the turn read: its line with where it sits and what became of it, and the claim to open (the replacement when
+// replaced, none when gone).
+data class UsedClaim(val text: String, val open: Row?)
+fun usedClaim(facts: List<Row>, c: Claim): UsedClaim {
+    val state = usedClaimState(facts, c.id)
+    val note = listOf(c.where, state).filter { it.isNotEmpty() }.joinToString(" · ")
+    val fact = facts.firstOrNull {
+        it.id == c.id
+    }?.takeIf { state != "Gone" }?.let { if (state == "Replaced") replaceTarget(facts, c.id, it.profile) ?: it else it }
+    return UsedClaim(if (note.isEmpty()) c.text else "${c.text} ($note)", fact)
+}
+fun proposalLine(facts: List<Row>, p: Proposal) = "${p.text} (${proposalState(facts.firstOrNull { it.id == p.id })})"
+
+// web TaskLines.tsx claimItems: the turn row menu's lists, each left out at zero.
+fun claimItems(fold: FoldRow.Fold) = listOfNotNull(
+    fold.claims.takeIf { it.isNotEmpty() }?.let { "used" to "Used ${plural(it.size, "claim")}" },
+    fold.proposed.takeIf { it.isNotEmpty() }?.let { "proposed" to "Proposed ${plural(it.size, "claim")}" },
+    fold.remembered.takeIf { it.isNotEmpty() }?.let {
+        "remembered" to "Remembered ${plural(it.size, "memory", "memories")}"
+    },
+)

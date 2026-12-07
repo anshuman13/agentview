@@ -570,6 +570,28 @@ a.tr-obj:hover {
   color: var(--fg-muted);
   font-size: var(--text-body);
 }
+.tr-review {
+  align-self: flex-start;
+  margin-left: var(--space-16);
+}
+.tr-claims {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0 0 var(--space-4) var(--space-16);
+  color: var(--fg-muted);
+  line-height: calc(var(--space-16) + var(--space-2));
+}
+.tr-claims > li[role='button'] {
+  cursor: default;
+}
+.tr-claims > li[role='button']:hover {
+  color: var(--fg);
+}
+.tr-claim-where {
+  color: var(--fg-muted);
+}
 .tr-tools {
   display: inline-flex;
   align-items: center;

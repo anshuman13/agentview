@@ -33,6 +33,13 @@ export function useComposerEvents({ ta, wantCaret, setText, setPick, root, canEf
   }, []);
 
   useEffect(() => {
+    const memory = (e: Event) =>
+      setPick({ kind: 'memory', at: new DOMRect(), initial: (e as CustomEvent<string | undefined>).detail });
+    window.addEventListener('agentview:memory', memory);
+    return () => window.removeEventListener('agentview:memory', memory);
+  }, [setPick]);
+
+  useEffect(() => {
     const focus = () => requestAnimationFrame(() => ta.current?.focus());
     window.addEventListener('agentview:focus', focus);
     return () => window.removeEventListener('agentview:focus', focus);
