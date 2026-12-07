@@ -156,8 +156,8 @@ Machine: Mac16,8, Apple M4 Pro (14 cores), 48 GB, macOS 27.0.1, Bun 1.4.5.
 ### DEP-06: build tools are one or two majors behind
 
 - Status: `confirmed`, measured by `bun outdated`.
-- Harm: `cosmetic` today: vite 7 since the Vite 7 bump (8 is latest), `@vitejs/plugin-react` 5 (6), TypeScript 5.9
-  (7); `@types/node` is on 26 and `@xterm/xterm` on 6 since their bumps. Nothing is broken; the cost is a larger jump later.
+- Harm: `cosmetic` today: TypeScript 5.9 (7 is latest); vite is on 8, `@vitejs/plugin-react` on 6, `@types/node`
+  on 26 and `@xterm/xterm` on 6 since their bumps. Nothing is broken; the cost is a larger jump later.
 - Frozen: no.
 - Where: `web/package.json`, `server/package.json`, `assistant/package.json`
 - Reproduce: `bun outdated` in each workspace.
@@ -208,6 +208,18 @@ Machine: Mac16,8, Apple M4 Pro (14 cores), 48 GB, macOS 27.0.1, Bun 1.4.5.
 - `@types/node` 26 (2026-12-07): 22.20.5 to 26.6.11 in `server/package.json` and `assistant/package.json`
   (`undici-types` 6.21.0 to 8.9.0; `bun-types` keeps its own 6.21.0), fixed 4bfc04172. `tsc --noEmit -p .` errors before and after: server 0 and 0, assistant 0 and 0
   (shared and web, which do not list it, 0 and 0). No code change was needed; `bun run check` green (4590, 12 s).
+- Vite 8 (2026-12-07): vite 7.3.8 to 8.4.1 and `@vitejs/plugin-react` 5.2.0 to 6.3.1 (sha in a later commit).
+  `vite build` to a temporary folder: 10.4 s before, 0.4 s after (Rolldown); 289 asset files before, 271 after;
+  JS total 8,431,313 bytes before, 8,310,457 after; largest chunk `elk` 1,517,697 before, 1,502,554 after.
+  `bun run e2e`: 144 passed, 80 skipped before and after; `bun run check` green (4590); `cd app && bun run build:ui`
+  builds and the built `index.html` keeps the CSP meta. TEST-09 passed on the Vite 8 client unchanged, and a dev
+  server on port 5199 serves `/@vite/client` with `reloadWhenChanged`. Config: Rolldown rejects the Rollup option
+  `output.experimentalMinChunkSize`, so it is gone and `build.rollupOptions` (deprecated) is now `rolldownOptions`.
+  One cost: Rolldown has no switch to keep small shared chunks apart, so the `web/src/ui` kit (Badge, Dialog,
+  Popover, charts and about 40 more modules that Vite 7 split into their own chunks) now sits in the entry chunk:
+  `main` grows from 317,988 to 354,355 bytes, plus a 1,169 byte `rolldown-runtime` chunk. Vite also warns that the
+  config's extensionless imports and `__dirname` in `codicons.ts` will not work with the future native config
+  loader; that is not the default yet.
 
 ### DEP-07: four helper worktrees from this run hold 1.05 GB and pollute repo-wide searches
 

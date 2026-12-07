@@ -90,12 +90,11 @@ export default defineConfig({
   build: {
     // The live server serves dist, so the desktop build (no CSP meta) goes to its own folder.
     outDir: process.env.AGENTVIEW_TARGET === 'desktop' ? 'dist-desktop' : 'dist',
-    rollupOptions: {
+    rolldownOptions: {
       input: {
         main: fileURLToPath(new URL('index.html', import.meta.url)),
         diagram: fileURLToPath(new URL('diagram.html', import.meta.url)),
       },
-      output: { experimentalMinChunkSize: 0 },
     },
   },
   server: {
