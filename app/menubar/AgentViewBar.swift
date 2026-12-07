@@ -5,6 +5,7 @@ import UserNotifications
 
 let repo = Bundle.main.bundleURL.resolvingSymlinksInPath().deletingLastPathComponent().deletingLastPathComponent().path
 let logs = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".agentview/logs")
+let buildPid = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".agentview/app-build.pid").path
 let token = UUID().uuidString
 
 final class Child {
@@ -222,7 +223,8 @@ final class Bar: NSObject, NSApplicationDelegate {
   }
 
   // Restarts a server that has stopped answering for two minutes. A run that has not answered yet may still be
-  // installing and building, so its failures only count after 15 minutes.
+  // installing and building, so its failures only count after 15 minutes. A desktop app build slows the server, so no
+  // failure counts while one runs.
   func watch() {
     var failures = 0
     var answered: Date?
@@ -233,12 +235,9 @@ final class Bar: NSObject, NSApplicationDelegate {
       guard age > 120 else { failures = 0; return }
       URLSession.shared.dataTask(with: URLRequest(url: URL(string: "http://127.0.0.1:7777/api/health")!, timeoutInterval: 10)) { _, res, _ in
         DispatchQueue.main.async {
-          if healthy(res) {
-            answered = started
-            failures = 0
-          } else if answered == started || age > 900 {
-            failures += 1
-          }
+          let ok = healthy(res)
+          if ok { answered = started }
+          failures = nextFailures(failures, healthy: ok, counts: answered == started || age > 900, building: buildRunning(buildPid))
           if failures >= 4 {
             failures = 0
             self.server.restart()

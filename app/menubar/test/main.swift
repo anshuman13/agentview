@@ -91,4 +91,42 @@ for (name, url, app, want) in plans where openPlan(url, desktopApp: app) != want
 }
 failed += planFails
 print(planFails == 0 ? "openPlan: \(plans.count) cases pass" : "openPlan: \(planFails) of \(plans.count) cases fail")
+// The watchdog's failure count: a failed probe counts only once the run has answered (or is old), and never while a
+// desktop build holds a live pid in app-build.pid, since the build is what slows the server.
+let tmp = NSTemporaryDirectory() + "app-build-\(getpid()).pid"
+func pidFile(_ text: String?, age: TimeInterval = 0) -> String {
+  unlink(tmp)
+  if let text {
+    FileManager.default.createFile(atPath: tmp, contents: text.data(using: .utf8))
+    try? FileManager.default.setAttributes([.modificationDate: Date().addingTimeInterval(-age)], ofItemAtPath: tmp)
+  }
+  return tmp
+}
+let builds: [(String, String?, TimeInterval, Bool)] = [
+  ("no file", nil, 0, false),
+  ("live pid", "\(getpid())\n", 0, true),
+  ("dead pid", "999999", 0, false),
+  ("not a pid", "x", 0, false),
+  ("live pid past the build limit", "\(getpid())", 31 * 60, false),
+]
+var countFails = 0
+for (name, text, age, want) in builds where buildRunning(pidFile(text, age: age)) != want {
+  print("FAIL buildRunning(\(name)) should be \(want)")
+  countFails += 1
+}
+unlink(tmp)
+let counts: [(String, Int, Bool, Bool, Bool, Int)] = [
+  // name, failures, healthy, counts, building, want
+  ("healthy resets", 3, true, true, false, 0),
+  ("failure counts", 2, false, true, false, 3),
+  ("not answered yet", 2, false, false, false, 2),
+  ("failure during a build", 3, false, true, true, 0),
+  ("healthy during a build", 2, true, true, true, 0),
+]
+for (name, failures, ok, counted, building, want) in counts where nextFailures(failures, healthy: ok, counts: counted, building: building) != want {
+  print("FAIL nextFailures(\(name)) should be \(want)")
+  countFails += 1
+}
+failed += countFails
+print(countFails == 0 ? "watchdog: \(builds.count + counts.count) cases pass" : "watchdog: \(countFails) cases fail")
 exit(failed == 0 ? 0 : 1)
