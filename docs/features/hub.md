@@ -10,7 +10,7 @@ or "not set up"; Slack and Gmail have a "Scan now" button, each done check line 
 
 - Codex lists share design tokens in tokens.css: `--row-h` (40px), `--row-title` and `--row-meta` (md and sm type), `--meta-fg` (muted secondary text) and `--hairline` (1px separators). Task rows, section headers with counts and the Slack Summary page use them.
 - Home rows (Today, Ideas, Plan your day) sit on the page surface with no card, on web and Android.
-- On the web and Android Tasks lists each section's rows (Overdue, the days, Review, Done, search hits) sit in the same hairline card, with the section label above it.
+- On the web and Android Tasks lists each section's rows (Overdue, the days, Review, Done, search hits) sit flat on the page under the section label, with no card.
 - Empty Home blocks, Tasks sections and Search results use the shared empty state on web and Android: an icon, one line and at most one action, such as "All clear. Next: Tue 09:00 Standup" on Today or "No matches" in Search.
 
 ### Home
@@ -36,7 +36,7 @@ or "not set up"; Slack and Gmail have a "Scan now" button, each done check line 
 A tap opens the task as its own page, with a back button in the header: title and notes are editable for every task, including ones from Slack or a meeting (see the layout below); Back, Esc, ⌘Enter or a phone swipe-back closes it, saves, and returns to the list at the same scroll with focus on its row (Meetings does the same on phones). A first line over 120 characters is cut at the last space and the rest goes to the top of the notes. Gmail promises I made myself show under "You said" next to the
 asks under "Is this yours?". Slack and Gmail asks skip that step and arrive as open tasks in their source group; Slack promises arrive as open tasks.
 A group of more than one shows Confirm all and Dismiss all, which act on the rows listed in it and offer Undo.
-Each row reads the same on web and the phone: a meta of the due time, the assignee's first name and the reason (the profile after them under All on the phone), a To review badge, a Mine button and a More menu with Not mine and, on a Slack or Gmail row, Open source and Copy draft.
+Each row reads the same on web and the phone: a meta of the due time, the assignee's first name and the reason (the profile after them under All on the phone), a To review badge and a More menu with Not mine and, on a Slack or Gmail row, Open source and Copy draft. The web row also shows a Mine button; on the phone Mine is the first item of the More menu (long press opens it too).
 A focused "Is this yours?" row takes y or Enter for Mine, n or Delete for Not mine, and j/k or arrows to move between rows.
 No source adds an ask, promise, job task or meeting action again when an item of any source with a similar title (and the same person when both have one) is open or suggested, or was done or dismissed in the last 30 days (see assistant.md, Cross-source dedupe). The Slack scan also does not suggest an ask in a DM where I sent the last message, and it closes that person's suggested DM asks when I sent the last message; an ask answered in the same scan is not saved. Both scans write an ask as an open task with `group_name` and up to 3 `solutions`, one per thread; it stays until the thread is answered or I close it, and a dismissed thread is not added again (see assistant.md).
 

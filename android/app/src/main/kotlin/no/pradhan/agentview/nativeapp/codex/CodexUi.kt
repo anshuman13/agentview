@@ -57,6 +57,7 @@ import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
 import no.pradhan.agentview.nativeapp.ui.av
+import no.pradhan.agentview.nativeapp.ui.rowFill
 
 // The Codex task row: check circle, meta line, swipes and the long-press menu.
 
@@ -251,7 +252,7 @@ fun TaskRowView(
             )
     } else if (row.status == "suggested") ({ Badge("To review", BadgeTone.Waiting) }) else null
     val body = @Composable {
-        Box(Modifier.background(av.groupCard)) {
+        Box(Modifier.background(rowFill())) {
             ListRow(
                 title = shownTitle(row).let { if (plain.isBlank()) it else bolded(it, plain) },
                 meta = meta,
@@ -341,7 +342,7 @@ fun TaskSwipe(row: Row, now: Long, actions: TaskActions, enabled: Boolean, body:
                     whenText(later, now),
                     av.onWarnContainer
                 )
-                else -> SwipeLabel(av.groupCard)
+                else -> SwipeLabel(rowFill())
             }
         },
         content = body,

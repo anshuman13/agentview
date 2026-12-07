@@ -232,7 +232,6 @@
     <ID>ComposableParamOrder:Sheets.kt$ToastCard</ID>
     <ID>ComposableParamOrder:Structure.kt$DragSwipeRow</ID>
     <ID>CompositionLocalAllowlist:CodexUi.kt$LocalMeetingTitles</ID>
-    <ID>CompositionLocalAllowlist:Components.kt$LocalCardGroups</ID>
     <ID>CompositionLocalAllowlist:Markdown.kt$LocalCodeColors</ID>
     <ID>CompositionLocalAllowlist:Markdown.kt$LocalDiagramCard</ID>
     <ID>CompositionLocalAllowlist:Markdown.kt$LocalNotice</ID>

@@ -194,28 +194,33 @@ fun SectionHeader(
     }
 }
 
-// True on pages whose Groups use the hairline card shell (web .ov-page), such as the Codex Overview and Tasks.
-val LocalCardGroups = staticCompositionLocalOf { false }
+// True on pages whose Groups sit flat on the page surface (web .ov-page), such as the Codex Home and Tasks.
+val LocalFlatGroups = staticCompositionLocalOf { false }
 
-// Inset grouped list card (web .ui-group).
+// The fill a row paints under itself (swipe rows need one): the card fill inside a Group card, else the page.
+val LocalRowFill = staticCompositionLocalOf<Color?> { null }
+
+@Composable
+fun rowFill(): Color = LocalRowFill.current ?: av.bg
+
+// Inset grouped list card (web .ui-group); a plain column under LocalFlatGroups.
 @Composable
 fun Group(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    val shape = RoundedCornerShape(Tokens.radiusLg)
-    val card = if (LocalCardGroups.current) {
-        Modifier.background(
-            av.surface
-        ).border(Tokens.hairline, av.border, shape)
-    } else {
-        Modifier.background(av.groupCard)
+    if (LocalFlatGroups.current) {
+        Column(modifier.padding(bottom = Tokens.sp8).fillMaxWidth(), content = content)
+        return
     }
-    Column(
-        modifier.padding(
-            start = Tokens.listPad,
-            end = Tokens.listPad,
-            bottom = Tokens.sp8
-        ).fillMaxWidth().clip(shape).then(card),
-        content = content
-    )
+    val shape = RoundedCornerShape(Tokens.radiusLg)
+    CompositionLocalProvider(LocalRowFill provides av.groupCard) {
+        Column(
+            modifier.padding(
+                start = Tokens.listPad,
+                end = Tokens.listPad,
+                bottom = Tokens.sp8
+            ).fillMaxWidth().clip(shape).background(av.groupCard),
+            content = content
+        )
+    }
 }
 
 // One lazy item's part of a Group card: the top corners on the first, the bottom corners and gap on the last.

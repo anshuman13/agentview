@@ -55,7 +55,8 @@ Compose:
     active: true
     # LocalRowEnd tells a trailing icon box it sits at a ListRow's end, so it can reach into the row's margin.
     # LocalSheetPadded tells a SectionHeader it sits in a sheet's padded content, so it drops its own start inset.
-    allowedCompositionLocals: ['LocalRowEnd', 'LocalSheetPadded']
+    # LocalFlatGroups tells a Group it sits flat on the page; LocalRowFill gives swipe rows the fill under them.
+    allowedCompositionLocals: ['LocalRowEnd', 'LocalSheetPadded', 'LocalFlatGroups', 'LocalRowFill']
   ContentEmitterReturningValues:
     active: true
   DefaultsVisibility:

@@ -281,15 +281,11 @@ internal fun LazyListScope.reviewSection(label: String?, rows: List<Row>, meetin
                             meta,
                             onClick = { onOpen(r) },
                             state = { Badge("To review", BadgeTone.Waiting) },
-                            trailing = {
-                                Button(
-                                    "Mine",
-                                    { actions.accept(r) },
-                                    variant = ButtonVariant.Plain,
-                                    size = ButtonSize.Sm
-                                )
-                            },
                             menu = { close ->
+                                MenuItem("Mine", "check", {
+                                    close()
+                                    actions.accept(r)
+                                })
                                 MenuItem("Not mine", "circle-slash", {
                                     close()
                                     actions.dismiss(r, if (inMeeting) "Moved to Not mine" else "Dismissed")

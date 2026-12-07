@@ -60,7 +60,7 @@ import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.Group
 import no.pradhan.agentview.nativeapp.ui.Hairline
 import no.pradhan.agentview.nativeapp.ui.ListRow
-import no.pradhan.agentview.nativeapp.ui.LocalCardGroups
+import no.pradhan.agentview.nativeapp.ui.LocalFlatGroups
 import no.pradhan.agentview.nativeapp.ui.SearchField
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.ShowAll
@@ -148,7 +148,7 @@ internal fun TasksPage(
         }
     }
     Box(Modifier.fillMaxSize()) {
-        CompositionLocalProvider(LocalCardGroups provides true) {
+        CompositionLocalProvider(LocalFlatGroups provides true) {
             LazyColumn(Modifier.fillMaxSize(), state = list) {
                 val searchOnly = searching && taskSearchSection(
                     query,
