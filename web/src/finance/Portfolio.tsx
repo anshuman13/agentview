@@ -24,6 +24,7 @@ import {
   Pressable,
   SectionHeader,
   SegmentedControl,
+  SettingsRow,
   ShareBar,
   StatTile,
   chartColor,
@@ -145,14 +146,34 @@ export function TradeGapNote({ day, onUpload }: { day: string; onUpload: () => v
   );
 }
 
-// The share bars at the top of the Holdings page: accounts (when there are two or more), currencies and sectors.
+// The top of the Holdings page: one share bar (accounts when two or more, else currencies), the others behind a row.
 export function Allocation({ data, market }: { data: FinanceData; market: MarketPage | null }) {
+  const [open, setOpen] = useState<string | null>(null);
   const s = summary(data);
+  const splits = [
+    { label: 'Accounts', noun: 'accounts', rows: s.byAccount.length > 1 ? slices(s.byAccount) : [] },
+    { label: 'Currencies', noun: 'currencies', rows: slices(s.byCurrency) },
+    { label: 'Sectors', noun: 'sectors', rows: slices(sectorShares(data, market ?? {})) },
+  ].filter((sp) => sp.rows.length);
+  const [first, ...rest] = splits;
+  if (!first) return null;
   return (
     <div className="fn-allocation">
-      {s.byAccount.length > 1 && <ShareBar label="Accounts" rows={slices(s.byAccount)} format={nok} />}
-      <ShareBar label="Currencies" rows={slices(s.byCurrency)} format={nok} min={1} />
-      <ShareBar label="Sectors" rows={slices(sectorShares(data, market ?? {}))} format={nok} min={1} />
+      <ShareBar label={first.label} rows={first.rows} format={nok} min={1} />
+      {rest.length > 0 && (
+        <div className="ui-group">
+          {rest.map((sp) => (
+            <div key={sp.label}>
+              <SettingsRow
+                label={sp.label}
+                hint={`${sp.rows.length} ${sp.noun}`}
+                onClick={() => setOpen(open === sp.label ? null : sp.label)}
+              />
+              {open === sp.label && <ShareBar label={sp.label} rows={sp.rows} format={nok} min={1} />}
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

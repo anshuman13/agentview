@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -527,7 +529,8 @@ fun PairBars(rows: List<PairRow>, series: List<CurveLine>, format: (Double) -> S
 
 data class ShareSlice(val key: String, val label: String, val value: Double, val share: Double)
 
-// Shares of a whole as one split bar and a swatch row: label, value and percent per share; replaces a donut.
+// Shares of a whole as one split bar and a wrapping swatch legend: label, value and percent per share.
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ShareBar(
     label: String,
@@ -550,10 +553,11 @@ fun ShareBar(
                 )
             }
         }
-        Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = Tokens.sp2),
+        FlowRow(
+            Modifier.fillMaxWidth().padding(top = Tokens.sp2),
             horizontalArrangement = Arrangement.spacedBy(Tokens.sp6),
-            verticalAlignment = Alignment.CenterVertically
+            verticalArrangement = Arrangement.spacedBy(Tokens.sp2),
+            itemVerticalAlignment = Alignment.CenterVertically
         ) {
             Text(label, style = Type.label, color = av.fgMuted)
             rows.forEachIndexed { i, r ->

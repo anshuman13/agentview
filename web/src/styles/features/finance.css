@@ -124,6 +124,13 @@
   flex: 1 1 calc(5 * calc(var(--space-24) + var(--space-16)));
   margin: 0;
 }
+.fn-match {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  margin-left: auto;
+  color: var(--fg-muted);
+}
 .fn-dates {
   display: flex;
   align-items: center;
@@ -232,14 +239,9 @@
   gap: var(--space-8);
 }
 .fn-allocation {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-16);
-}
-@container (max-width: 720px) {
-  .fn-allocation {
-    grid-template-columns: minmax(0, 1fr);
-  }
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
 }
 .fn-stats {
   display: grid;

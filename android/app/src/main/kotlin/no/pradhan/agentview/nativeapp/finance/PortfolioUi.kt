@@ -22,7 +22,9 @@ import no.pradhan.agentview.nativeapp.ui.ChartSeries
 import no.pradhan.agentview.nativeapp.ui.Chip
 import no.pradhan.agentview.nativeapp.ui.LineChart
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
+import no.pradhan.agentview.nativeapp.ui.SettingsRow
 import no.pradhan.agentview.nativeapp.ui.ShareBar
+import no.pradhan.agentview.nativeapp.ui.ShareSlice
 import no.pradhan.agentview.nativeapp.ui.StatTile
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
@@ -159,18 +161,32 @@ private fun VsIndexes(hub: Hub, data: FinanceData, range: String, today: String)
 
 private fun pctText(n: Double?) = if (n == null) "-" else "${one(n)}%"
 
-// The share bars at the top of the Holdings page: accounts (two or more), currencies and sectors.
+private class Split(val label: String, val noun: String, val rows: List<ShareSlice>)
+
+// The top of the Holdings page: one share bar (accounts when two or more, else currencies), the others behind a row.
 @Composable
 fun Allocation(data: FinanceData, market: MarketData?, modifier: Modifier = Modifier) {
-    val s = remember(data) { summary(data) }
-    val sectors = remember(data, market) { sectorShares(data, market ?: MarketData()) }
-    Column(
-        modifier.fillMaxWidth().padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
-        verticalArrangement = Arrangement.spacedBy(Tokens.sp8)
-    ) {
-        ShareBar("Accounts", s.byAccount.slices(), ::nok)
-        ShareBar("Currencies", s.byCurrency.slices(), ::nok, min = 1)
-        ShareBar("Sectors", sectors.slices(), ::nok, min = 1)
+    val splits = remember(data, market) {
+        val s = summary(data)
+        listOf(
+            Split("Accounts", "accounts", s.byAccount.slices().takeIf { it.size > 1 } ?: emptyList()),
+            Split("Currencies", "currencies", s.byCurrency.slices()),
+            Split("Sectors", "sectors", sectorShares(data, market ?: MarketData()).slices()),
+        ).filter { it.rows.isNotEmpty() }
+    }
+    var open by rememberSaveable { mutableStateOf<String?>(null) }
+    val first = splits.firstOrNull() ?: return
+    val pad = Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4)
+    Column(modifier.fillMaxWidth()) {
+        ShareBar(first.label, first.rows, ::nok, pad, min = 1)
+        splits.drop(1).forEach { sp ->
+            SettingsRow(
+                sp.label,
+                hint = "${sp.rows.size} ${sp.noun}",
+                onClick = { open = sp.label.takeIf { it != open } }
+            )
+            if (open == sp.label) ShareBar(sp.label, sp.rows, ::nok, pad, min = 1)
+        }
     }
 }
 

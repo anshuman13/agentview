@@ -494,14 +494,19 @@ private fun LazyListScope.transactions(data: FinanceData, f: TxnFilter, limit: I
     val many = data.accounts.size > 1
     val filtered =
         f.account.isNotEmpty() || f.type.isNotEmpty() || f.text.isNotBlank() || f.from.isNotEmpty() || f.to.isNotEmpty()
-    item(key = "txns-h") {
-        SectionHeader(
-            "Transactions",
-            rows.size.toString(),
-            action = if (filtered) { { Button("Clear", { onFilter(TxnFilter()) }, size = ButtonSize.Sm) } } else null
-        )
-    }
     item(key = "txns-filter") { TxnFilters(data, f, many, onFilter) }
+    if (filtered) {
+        item(key = "txns-match") {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad, vertical = Tokens.sp2),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("${rows.size} of ${data.txns.size}", style = Type.caption.merge(tnum), color = av.fgMuted)
+                Button("Clear", { onFilter(TxnFilter()) }, size = ButtonSize.Sm)
+            }
+        }
+    }
     if (rows.isEmpty()) {
         item(
             key = "txns-none"

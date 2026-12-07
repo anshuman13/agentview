@@ -290,17 +290,6 @@ function Transactions({ data }: { data: FinanceData }) {
   const filtered = !!(f.account || f.type || f.text?.trim() || f.from || f.to);
   return (
     <div>
-      <SectionHeader
-        label="Transactions"
-        count={rows.length}
-        meta={
-          filtered ? (
-            <Button small onClick={() => set({ account: '', type: '', text: '', from: '', to: '' })}>
-              Clear
-            </Button>
-          ) : undefined
-        }
-      />
       <div className="fn-filters">
         <SearchBox label="Name or symbol" value={f.text ?? ''} onChange={(text) => set({ text })} />
         {many && (
@@ -345,6 +334,16 @@ function Transactions({ data }: { data: FinanceData }) {
             onChange={(e) => set({ to: e.target.value })}
           />
         </span>
+        {filtered && (
+          <span className="fn-match">
+            <span className="fn-num">
+              {rows.length} of {data.txns.length}
+            </span>
+            <Button small onClick={() => set({ account: '', type: '', text: '', from: '', to: '' })}>
+              Clear
+            </Button>
+          </span>
+        )}
       </div>
       {rows.length ? (
         <div>
