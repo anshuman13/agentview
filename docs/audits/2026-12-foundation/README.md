@@ -106,6 +106,8 @@ one commit with a test, or gets an open reason here.
 - Cosmetic: TEST-05 fixed a3142f93f (the session tests no longer print 44 `loadUsage failed` lines per check).
 - Cosmetic: HUB-04 fixed 3a5edea71 (`openDb` creates the folder of the file it opens, not the live hub folder),
   HUB-06 fixed e84c60920 (`GET /backups` lists nothing instead of answering 500 before the first backup).
+- Cosmetic: PROV-04 fixed 5b0c2fe07 (a refused OpenRouter key points to Settings, not `/login`), PROV-08 fixed
+  b71f27e1f (a failed Claude turn says why in words, with the first error kept).
 - TEST-06 (new, wrong result) fixed d2ec7fac5: the hooks tests no longer start the real Claude CLI; a guard fails any test that
   does.
 - TEST-07 (new, wrong result) fixed ddb5f518f: the Changes view clears a stale git status and shows the error when the

@@ -79,7 +79,9 @@ time. OpenRouter has no plan limits. Usage is sampled every 5 minutes per logged
   `this.account()`, which stays `main` on OpenRouter (`server/src/agent/claude/driver.ts:117`).
 - Reproduce: an OpenRouter chat with a revoked key gets an assistant message with `error: 'authentication_failed'`;
   the branch above runs with no provider check.
-- Fix: pass the provider into `Messages` and on OpenRouter say `OpenRouter refused the key; check it in Settings`.
+- Fix: fixed 5b0c2fe07. `Messages` gets no account on OpenRouter and then says `OpenRouter refused the key (...);
+  check it in Settings`; `server/src/agent/claude/stream/messages.test.ts` covers both (the OpenRouter case failed
+  first).
 
 ### PROV-05: the Claude limit notice's time zone is ignored
 
@@ -128,9 +130,10 @@ time. OpenRouter has no plan limits. Usage is sampled every 5 minutes per logged
 - Harm: `cosmetic`: the user reads `Turn ended: error_max_turns` or `Turn ended: error_during_execution` with no hint
   of what to do.
 - Frozen: no.
-- Where: `server/src/agent/claude/driver.ts:567`.
-- Fix: map the known subtypes to a sentence (turn limit reached, budget reached, the CLI failed) and keep the raw
-  text after it.
+- Where: `server/src/agent/claude/driver.ts:574`.
+- Fix: fixed b71f27e1f. `turnEndText` says `Turn ended: it reached the turn limit`, `... the cost budget`, `... the
+  Claude CLI failed` (or the format retries) and keeps the first error after it; an unknown subtype is shown as is.
+  Tested in `server/src/agent/claude/driver.test.ts` (failed first).
 
 ### PROV-09: limit checks and usage samples depend on an experimental SDK method
 
