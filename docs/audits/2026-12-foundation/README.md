@@ -229,6 +229,12 @@ one commit with a test, or gets an open reason here.
   read. One load-order hazard: the registry builds the Claude strategy at load, which read `claudeResume` before
   `resume.ts` could have run; it only worked because another import loaded that file first. Now read at call time,
   with a test that loads each registry cycle member first ([tests.md](tests.md)).
+- `style/noProcessEnv` (suspicion, data loss; e6bb23a39, fc39f56ab): all 54 findings outside tests and frozen paths
+  read. No state path is read before the test preload or `sandbox.sh` sets its variable, but the preload kept what the
+  calling shell carried: tests run from a hub job shell with `ASSISTANT_DIR` set opened the live hub database, and a
+  chat shell passed `PORT=7777`, `AGENTVIEW_NTFY` and `CODEX_HOME` through. `test-setup.ts` now clears them, with a
+  test; `PORT` is read once in `server/src/config.ts`, the other 49 marked `biome-ignore` with the reason, baseline
+  down 54 to 1250 ([tests.md](tests.md)).
 - Suspicions not fixed in this run: AND-08 and AND-10 (SEC-01 dropped, its Vite gate tested in 69e0da0a8); HUB-05 and
   PERF-02 are confirmed with only their cost or cause a suspicion, and are frozen. SR-08 was not
   reproduced, DESK-08 dropped (desktop.md), DEP-05 closed and PROV-09 guarded (above); TEST-04 is left only under

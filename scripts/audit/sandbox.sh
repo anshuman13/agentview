@@ -6,7 +6,7 @@
 #   scripts/audit/sandbox.sh quit <dir>         stop them as the menu bar's Quit does, and check the host saved and left
 #
 # Every state path the server and hub use comes from os.homedir() (which follows HOME) or from the variables set
-# below. The hub database follows HOME, not ASSISTANT_DIR (only its backups read ASSISTANT_DIR). Variables that
+# below. The hub database and its backups follow ASSISTANT_DIR (since 7539d2272). Variables that
 # would point a process back at the live apps (ASSISTANT_HUB, AGENTVIEW_URL, AGENTVIEW_PORT, ASSISTANT_PUBLIC) are
 # set to the sandbox ports, and self update is off. The script refuses to start if HOME would not take effect.
 set -euo pipefail
