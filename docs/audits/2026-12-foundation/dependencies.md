@@ -220,6 +220,12 @@ Machine: Mac16,8, Apple M4 Pro (14 cores), 48 GB, macOS 27.0.1, Bun 1.4.5.
   `main` grows from 317,988 to 354,355 bytes, plus a 1,169 byte `rolldown-runtime` chunk. Vite also warns that the
   config's extensionless imports and `__dirname` in `codicons.ts` will not work with the future native config
   loader; that is not the default yet.
+  Recheck of both (2026-12-07): the build time is not a warm cache. With `node_modules/.vite` removed, two cold
+  `vite build` runs to a temporary folder took 11.7 s and 10.9 s at 0a6f7de02 (Vite 7) and 0.48 s and 0.49 s at
+  e5d37cfdd (Vite 8); Rolldown keeps no build cache there. The larger entry chunk does not slow first paint:
+  `scripts/audit/firstPaint.e2e.ts`, two runs of medians of 5 on the seven screens, gave 60 to 85 ms on Vite 7 and
+  74 to 82 ms on Vite 8 (mean 76 and 78 ms, inside the run-to-run spread). So there is no chunk group in
+  `web/vite.config.ts`: splitting the kit back out would add requests for no measured gain.
 
 ### DEP-07: four helper worktrees from this run hold 1.05 GB and pollute repo-wide searches
 

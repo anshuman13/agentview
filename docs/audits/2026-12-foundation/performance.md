@@ -90,6 +90,9 @@ Route times are medians of 9 calls after one warm-up call (`scripts/audit/measur
 
 - Status: `confirmed` and `fixed 05f9df6ec`. First paint median of 5 on the stub, same script: 385 to 402 ms before,
   71 to 82 ms after, on all seven screens.
+  After the Vite 8 bump (07d784af8), which moved the `web/src/ui` kit into the entry chunk (318 kB to 354 kB),
+  two runs per build gave 60 to 85 ms at 0a6f7de02 (Vite 7) and 74 to 82 ms at e5d37cfdd (Vite 8): no measurable
+  change, so the kit stays in the entry chunk (DEP-06).
 - Harm: `slow`
 - Frozen: no
 - Where: `web/src/app/main.tsx:16`. The cause was not the chunk graph or data: every app chunk was in by about 80 ms.

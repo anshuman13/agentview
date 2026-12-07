@@ -108,7 +108,8 @@ store, and `ask`, `gestures`, `jobs`, `meetings`, `overview`, `summary`, `tasks`
 Views, panes, pages and popovers load as their own chunks (`web/src/app/lazy.tsx`), and so does the markdown
 parser, off the chat's startup path. Views that render chat markdown wait for it, so replies never show as plain text
 first. The Codex feed and the sidebar views load when the browser is idle, so opening one never waits on Suspense's 300 ms
-fallback hold. Rolldown (Vite 8) keeps lazy views apart but puts the shared `web/src/ui` kit in the entry chunk.
+fallback hold. Rolldown (Vite 8) keeps lazy views apart but puts the shared `web/src/ui` kit in the entry chunk;
+first paint measured the same with it there as with it split out under Vite 7.
 
 Web UI logic is unit tested under `bun test`; there are no click-flow tests. What needs a real
 browser is two Playwright files in `web/e2e/`, run in WebKit (standing in for the Tauri window's WKWebView):
