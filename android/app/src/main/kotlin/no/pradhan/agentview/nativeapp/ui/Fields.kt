@@ -191,10 +191,10 @@ private fun FieldFrame(
         ).clip(shape).background(c.sunken).border(Tokens.hairline, fieldBorder(focused, invalid, c), shape)
             .padding(
                 start = if (leading != null) Tokens.sp4 else Tokens.sp6,
-                end = if (trailing != null) Tokens.sp1 else Tokens.sp6
+                end = if (trailing != null) Tokens.gapXs else Tokens.sp6
             ),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Tokens.sp3),
+        horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
     ) {
         leading?.invoke()
         Box(Modifier.weight(1f).padding(vertical = Tokens.sp4)) {
@@ -219,7 +219,7 @@ fun SearchField(value: String, onValueChange: (String) -> Unit, placeholder: Str
     TextField(
         value,
         onValueChange,
-        modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp3),
+        modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
         placeholder = placeholder,
         singleLine = true,
         pill = true,

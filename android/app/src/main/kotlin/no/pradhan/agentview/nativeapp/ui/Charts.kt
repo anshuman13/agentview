@@ -60,11 +60,11 @@ data class CurvePoint(val label: String, val values: List<Double?>)
 data class CurveLine(val label: String, val color: Color)
 data class PairRow(val key: String, val label: String, val values: List<Double?>)
 
-private val LINE = Tokens.sp1
+private val LINE = Tokens.strokeBold
 private val SPARK_LINE = Tokens.stroke
-private val MARKER = Tokens.sp1 * 5
-private val RING = Tokens.sp1
-private val BAR_H = Tokens.sp5
+private val MARKER = Tokens.strokeBold * 5
+private val RING = Tokens.strokeBold
+private val BAR_H = Tokens.sp6
 private val SPARK_W = Tokens.sp16 * 2
 private val SPARK_H = Tokens.sp12
 private const val AREA_ALPHA = 0.16f
@@ -174,7 +174,7 @@ private fun DrawScope.triangle(cx: Float, cy: Float, r: Float, up: Boolean, fill
 
 @Composable
 fun Swatch(color: Color, modifier: Modifier = Modifier) = Box(
-    modifier.size(Tokens.sp3).clip(RoundedCornerShape(Tokens.radiusSm)).background(color)
+    modifier.size(Tokens.sp4).clip(RoundedCornerShape(Tokens.radiusSm)).background(color)
 )
 
 // A row of swatch and name per series, above a plot with more than 3 series.
@@ -241,7 +241,7 @@ fun ChartTooltip(
 ) {
     Column(
         modifier.background(av.raised, RoundedCornerShape(Tokens.radiusSm)).padding(Tokens.sp2),
-        verticalArrangement = Arrangement.spacedBy(Tokens.sp1),
+        verticalArrangement = Arrangement.spacedBy(Tokens.gapXs),
     ) {
         Text(title, style = Type.caption, color = av.fgMuted)
         rows.forEach { r ->
@@ -287,7 +287,7 @@ fun LineChart(
     Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp2)) {
         if (legend) Legend(named)
         Text(format(plot.hi), style = Type.caption.merge(tnum), color = av.fgMuted)
-        Row(Modifier.fillMaxWidth().height(Tokens.spark), horizontalArrangement = Arrangement.spacedBy(Tokens.sp1)) {
+        Row(Modifier.fillMaxWidth().height(Tokens.spark), horizontalArrangement = Arrangement.spacedBy(Tokens.gapXs)) {
             Box(Modifier.weight(1f).fillMaxHeight()) {
                 Canvas(
                     Modifier.fillMaxWidth().height(
@@ -369,7 +369,7 @@ fun LineChart(
                     named.forEachIndexed { i, s ->
                         Row(
                             Modifier.offset(y = Tokens.spark * labelY[i] - Tokens.sp4),
-                            horizontalArrangement = Arrangement.spacedBy(Tokens.sp1),
+                            horizontalArrangement = Arrangement.spacedBy(Tokens.gapXs),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Swatch(s.color)
@@ -457,7 +457,7 @@ private fun BarLine(
     Row(
         modifier = pickRow(onSelect, r.key),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Tokens.sp3)
+        horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
     ) {
         Text(r.label, Modifier.width(Tokens.leadWidth * 3), style = Type.caption, color = av.fg, maxLines = 1)
         Canvas(Modifier.weight(1f).height(BAR_H)) { drawBar(r.value, zero, span, bar, base) }
@@ -484,7 +484,7 @@ fun PairBars(rows: List<PairRow>, series: List<CurveLine>, format: (Double) -> S
             Column(Modifier.fillMaxWidth().clickable { open = if (open == r.key) null else r.key }) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(Tokens.sp3)
+                    horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
                 ) {
                     Text(
                         r.label,
@@ -493,16 +493,16 @@ fun PairBars(rows: List<PairRow>, series: List<CurveLine>, format: (Double) -> S
                         color = av.fg,
                         maxLines = 1
                     )
-                    Canvas(Modifier.weight(1f).height(BAR_H + Tokens.sp1 * 3)) {
-                        val h = (size.height - Tokens.sp1.toPx()) / series.size.coerceAtLeast(1)
+                    Canvas(Modifier.weight(1f).height(BAR_H + Tokens.gapXs * 3)) {
+                        val h = (size.height - Tokens.gapXs.toPx()) / series.size.coerceAtLeast(1)
                         series.forEachIndexed { i, s ->
                             val w = (maxOf(0.0, r.values.getOrNull(i) ?: 0.0) / hi).toFloat() * size.width
                             if (w > 0f) {
                                 drawRoundRect(
                                     s.color,
-                                    Offset(0f, i * (h + Tokens.sp1.toPx())),
+                                    Offset(0f, i * (h + Tokens.gapXs.toPx())),
                                     androidx.compose.ui.geometry.Size(w, h),
-                                    androidx.compose.ui.geometry.CornerRadius(Tokens.sp1.toPx())
+                                    androidx.compose.ui.geometry.CornerRadius(Tokens.gapXs.toPx())
                                 )
                             }
                         }
@@ -512,7 +512,7 @@ fun PairBars(rows: List<PairRow>, series: List<CurveLine>, format: (Double) -> S
                     Text(
                         series.mapIndexed { i, s -> "${s.label} ${r.values.getOrNull(i)?.let(format) ?: "-"}" }
                             .joinToString(" · "),
-                        Modifier.padding(start = Tokens.leadWidth * 3 + Tokens.sp3),
+                        Modifier.padding(start = Tokens.leadWidth * 3 + Tokens.sp4),
                         style = Type.caption.merge(tnum),
                         color = av.fgMuted,
                     )
@@ -538,9 +538,9 @@ fun ShareBar(
     Column(modifier) {
         Row(
             Modifier.fillMaxWidth().padding(
-                top = Tokens.sp3
-            ).height(Tokens.sp3).clip(RoundedCornerShape(Tokens.radiusPill)),
-            horizontalArrangement = Arrangement.spacedBy(Tokens.sp1)
+                top = Tokens.sp4
+            ).height(Tokens.sp4).clip(RoundedCornerShape(Tokens.radiusPill)),
+            horizontalArrangement = Arrangement.spacedBy(Tokens.gapXs)
         ) {
             rows.forEachIndexed { i, r ->
                 Box(
@@ -632,12 +632,12 @@ fun CurveChart(points: List<CurvePoint>, lines: List<CurveLine>, format: (Double
                     Modifier.align(
                         if (col == 0) Alignment.TopEnd else Alignment.TopStart
                     ).offset(
-                        y = h * y(v) + if (y(v) < 0.3f) Tokens.sp3 else -Tokens.sp8
+                        y = h * y(v) + if (y(v) < 0.3f) Tokens.sp4 else -Tokens.sp8
                     ).background(
                         ring.copy(alpha = 0.85f),
                         RoundedCornerShape(Tokens.radiusSm)
-                    ).padding(horizontal = Tokens.sp1),
-                    horizontalArrangement = Arrangement.spacedBy(Tokens.sp1),
+                    ).padding(horizontal = Tokens.gapXs),
+                    horizontalArrangement = Arrangement.spacedBy(Tokens.gapXs),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Swatch(l.color)
@@ -758,9 +758,9 @@ private val LEGEND = listOf(1.0 to "-2%", 2.0 to "-1%", 3.5 to "0", 5.0 to "+1%"
 fun HeatLegend() {
     Column(
         Modifier.fillMaxWidth().semantics { contentDescription = "Day change colours: -2% to +2%" },
-        verticalArrangement = Arrangement.spacedBy(Tokens.sp1)
+        verticalArrangement = Arrangement.spacedBy(Tokens.gapXs)
     ) {
-        Row(Modifier.fillMaxWidth().height(Tokens.sp3).clip(RoundedCornerShape(Tokens.radiusSm))) {
+        Row(Modifier.fillMaxWidth().height(Tokens.sp4).clip(RoundedCornerShape(Tokens.radiusSm))) {
             (-3..3).forEach { s -> Box(Modifier.weight(1f).fillMaxHeight().background(heatColor(s))) }
         }
         BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -768,7 +768,7 @@ fun HeatLegend() {
             LEGEND.forEach { (at, text) ->
                 Text(
                     text,
-                    Modifier.offset(x = w * (at / 7).toFloat() - Tokens.sp3),
+                    Modifier.offset(x = w * (at / 7).toFloat() - Tokens.sp4),
                     style = Type.caption.merge(tnum),
                     color = av.fgMuted,
                     maxLines = 1

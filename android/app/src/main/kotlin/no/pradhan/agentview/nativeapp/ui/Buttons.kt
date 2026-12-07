@@ -91,7 +91,7 @@ fun Button(
         ButtonSize.Lg -> Triple(Tokens.buttonLg, Tokens.sp12, Type.body.copy(fontWeight = FontWeight.SemiBold))
     }
     val gap = when (size) { ButtonSize.Sm -> Tokens.sp2
-        ButtonSize.Md -> Tokens.sp3
+        ButtonSize.Md -> Tokens.sp4
         ButtonSize.Lg -> Tokens.sp4 }
     val shape = if (size == ButtonSize.Lg) RoundedCornerShape(Tokens.radiusLg) else RoundedCornerShape(Tokens.radius)
     Row(
@@ -232,7 +232,7 @@ fun Chip(
                 if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier
             ).padding(horizontal = Tokens.sp6),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Tokens.sp3),
+        horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
     ) {
         if (dot != null) Box(Modifier.size(Tokens.dot).clip(CircleShape).background(dot))
         if (icon != null) AvIcon(icon, null, Tokens.iconSm, tint = fg)

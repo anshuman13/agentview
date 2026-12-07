@@ -74,10 +74,10 @@ fun Card(
                 ).padding(
                     start = Tokens.sp6,
                     end = if (menu != null) Tokens.sp2 else Tokens.sp6,
-                    top = Tokens.sp5,
+                    top = Tokens.sp6,
                     bottom = Tokens.sp6
                 ),
-                verticalArrangement = Arrangement.spacedBy(Tokens.sp1)
+                verticalArrangement = Arrangement.spacedBy(Tokens.gapXs)
             ) {
                 Text(
                     title,

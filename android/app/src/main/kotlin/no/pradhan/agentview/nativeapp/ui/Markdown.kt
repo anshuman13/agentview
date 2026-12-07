@@ -161,7 +161,7 @@ private fun MdBlocks(
             // Like web margins: a heading keeps a wider gap above it and a narrow one below.
             val top = when { i == 0 -> 0.dp
                 b is MdBlock.Heading -> Tokens.mdHeadGap
-                blocks[i - 1] is MdBlock.Heading -> Tokens.sp3
+                blocks[i - 1] is MdBlock.Heading -> Tokens.sp4
                 else -> Tokens.mdGap }
             Box(Modifier.padding(top = top)) {
                 CompositionLocalProvider(
@@ -208,7 +208,7 @@ private fun MdBlockView(b: MdBlock, reading: Boolean, muted: Boolean) {
         }
         is MdBlock.Quote -> Row(Modifier.height(IntrinsicSize.Min)) {
             Box(Modifier.width(Tokens.bar).fillMaxHeight().background(av.borderStrong))
-            MdBlocks(b.blocks, Modifier.padding(start = Tokens.sp5), reading, muted = true)
+            MdBlocks(b.blocks, Modifier.padding(start = Tokens.sp6), reading, muted = true)
         }
         is MdBlock.Items -> Column(verticalArrangement = Arrangement.spacedBy(Tokens.mdItemGap)) {
             b.items.forEachIndexed { n, item ->

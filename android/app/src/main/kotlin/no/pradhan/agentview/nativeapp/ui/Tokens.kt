@@ -326,6 +326,8 @@ object Tokens {
     val mdHeadGap = 20.dp
     val rowStateW = 80.dp
     val hairline = 1.dp
+    val gapXs = 2.dp
+    val strokeBold = 2.dp
     val sp1 = 2.dp
     val sp2 = 4.dp
     val sp3 = 8.dp

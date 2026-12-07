@@ -164,7 +164,7 @@ fun SectionHeader(
 ) {
     val inset = if (LocalSheetPadded.current) 0.dp else Tokens.listPad
     Row(
-        Modifier.fillMaxWidth().padding(top = Tokens.sp3, end = inset),
+        Modifier.fillMaxWidth().padding(top = Tokens.sp4, end = inset),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
     ) {
@@ -320,7 +320,7 @@ fun ListRow(
     lines: Int = 2,
     metaLines: Int = 2,
     below: (@Composable RowScope.() -> Unit)? = null,
-    belowGap: Dp = Tokens.sp3,
+    belowGap: Dp = Tokens.sp4,
     strike: Boolean = false,
     muted: Boolean = false,
     selected: Boolean = false,
@@ -354,8 +354,8 @@ fun ListRow(
             .padding(
                 start = Tokens.listPad,
                 end = Tokens.listPad,
-                top = if (compact) Tokens.sp2 else Tokens.sp5,
-                bottom = if (compact) Tokens.sp2 else Tokens.sp5
+                top = if (compact) Tokens.sp2 else Tokens.sp6,
+                bottom = if (compact) Tokens.sp2 else Tokens.sp6
             ),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Tokens.sp8),
@@ -575,7 +575,7 @@ fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> 
     Column(
         modifier.fillMaxWidth().clip(
             shape
-        ).background(av.groupCard).border(BorderStroke(Tokens.hairline, av.border), shape).padding(Tokens.sp7),
+        ).background(av.groupCard).border(BorderStroke(Tokens.hairline, av.border), shape).padding(Tokens.sp8),
         verticalArrangement = Arrangement.spacedBy(Tokens.sp6),
         content = content
     )

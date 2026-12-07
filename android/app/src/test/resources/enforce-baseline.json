@@ -72,33 +72,6 @@
     "sessions/Sessions.kt": {
         "old-space-token": 3
     },
-    "ui/Badges.kt": {
-        "old-space-token": 1
-    },
-    "ui/Buttons.kt": {
-        "old-space-token": 2
-    },
-    "ui/Cards.kt": {
-        "old-space-token": 2
-    },
-    "ui/Charts.kt": {
-        "old-space-token": 24
-    },
-    "ui/Components.kt": {
-        "old-space-token": 5
-    },
-    "ui/Data.kt": {
-        "old-space-token": 3
-    },
-    "ui/Fields.kt": {
-        "old-space-token": 3
-    },
-    "ui/Markdown.kt": {
-        "old-space-token": 2
-    },
-    "ui/Sheets.kt": {
-        "old-space-token": 1
-    },
     "WaitingWidget.kt": {
         "old-space-token": 2
     },

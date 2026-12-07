@@ -66,7 +66,7 @@ fun Tabs(items: List<TabItem>, selected: String?, onSelect: (String) -> Unit, mo
                     }
                     Box(
                         Modifier.fillMaxWidth().height(
-                            Tokens.sp1
+                            Tokens.strokeBold
                         ).clip(CircleShape).background(if (on) c.accentFill else c.bg.copy(alpha = 0f))
                     )
                 }
@@ -142,7 +142,7 @@ fun Progress(
     small: Boolean = false,
     tone: ProgressTone = ProgressTone.Accent
 ) {
-    val m = modifier.fillMaxWidth().height(if (small) Tokens.sp1 else Tokens.sp2).clip(CircleShape)
+    val m = modifier.fillMaxWidth().height(if (small) Tokens.strokeBold else Tokens.sp2).clip(CircleShape)
     val c = av
     if (value == null) {
         LinearProgressIndicator(
@@ -170,7 +170,7 @@ fun Spinner(small: Boolean = false, modifier: Modifier = Modifier) =
     CircularProgressIndicator(
         modifier.size(if (small) Tokens.iconSm else Tokens.iconMd),
         color = av.fgMuted,
-        strokeWidth = Tokens.sp1
+        strokeWidth = Tokens.strokeBold
     )
 
 // StatTile, Meter, KeyValueList and TimelineRow: the web ui/stats twins. statChange and meterState follow

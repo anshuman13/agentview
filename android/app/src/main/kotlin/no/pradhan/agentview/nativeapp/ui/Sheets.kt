@@ -276,7 +276,7 @@ fun MenuLabel(
     text: String
 ) = Text(
     text,
-    Modifier.padding(start = Tokens.sp6, end = Tokens.sp6, top = Tokens.sp3, bottom = Tokens.sp2),
+    Modifier.padding(start = Tokens.sp6, end = Tokens.sp6, top = Tokens.sp4, bottom = Tokens.sp2),
     style = Type.label,
     color = av.fgMuted
 )
