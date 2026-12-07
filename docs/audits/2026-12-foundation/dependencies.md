@@ -85,7 +85,7 @@ Machine: Mac16,8, Apple M4 Pro (14 cores), 48 GB, macOS 27.0.1, Bun 1.4.5.
   `web/package.json`.
 - Fix: replace `codemirror` with `@codemirror/state`, `@codemirror/view`, `@codemirror/language` and `@lezer/common`
   at the versions already in `bun.lock`.
-- Fixed: `web/package.json` declares `@codemirror/language` ^6.13.1, `@codemirror/state` ^6.7.6, `@codemirror/view`
+- Fixed 5b9fa6cce: `web/package.json` declares `@codemirror/language` ^6.13.1, `@codemirror/state` ^6.7.6, `@codemirror/view`
   ^6.43.14 and `@lezer/common` ^1.5.3 instead of `codemirror`; the reproduce grep finds every imported package
   declared. `bun install` removed `@codemirror/search` only: `autocomplete` and `lint` stay as dependencies of the
   `lang-*` packages. `web/dist` is 9,085,750 bytes before and after, `codeHighlight` (the CodeMirror chunk) 282,736

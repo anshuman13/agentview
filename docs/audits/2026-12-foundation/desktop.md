@@ -247,7 +247,7 @@ live Mac.
 
 ### DESK-11: a quick entry shortcut that cannot be registered fails silently
 
-- Status: `confirmed`, code read end to end. Fixed: `QuickEntry` in `lib.rs` keeps the registration error behind the
+- Status: `confirmed`, code read end to end. Fixed 3f3b81017: `QuickEntry` in `lib.rs` keeps the registration error behind the
   `quick_entry_failure` command (Rust test `quick_entry_keeps_the_last_registration_error`); the status bar shows
   "Quick entry key is taken by another app" once and the keyboard help marks ⇧⌘Space unavailable
   (`web/src/app/runtime/quickEntry.ts`). Not reproduced in a real window: needs a desktop rebuild.
@@ -378,7 +378,7 @@ live Mac.
 
 ### DESK-16: signing falls back to ad hoc without a word, and nothing notarises either app
 
-- Status: first half `fixed` (sha in the README notes): `app/env.sh` now stops with exit 1 and the `docs/macs.md`
+- Status: first half `fixed` 48368f394: `app/env.sh` now stops with exit 1 and the `docs/macs.md`
   steps when no identity is set or found, unless `AGENTVIEW_ADHOC=1` (other `tauri` commands than `build` go on), and
   `appUpdater.build()` notifies "Desktop app not built: no AgentView Local signing certificate" when the log has the
   `AgentView signing:` line (unit test in `selfUpdate.test.ts`). The reproduce line under a `PATH` whose `security`
@@ -412,7 +412,7 @@ live Mac.
 
 ### DESK-17: moving or re-cloning the repo leaves the launchd job pointing at the old menu bar binary
 
-- Status: `fixed` (sha in the README notes). `bar_job_state` in the new `scripts/barJob.sh`, sourced by `start.sh`,
+- Status: `fixed` 1b6f09a7d. `bar_job_state` in the new `scripts/barJob.sh`, sourced by `start.sh`,
   reads `program = ` from `launchctl print` and answers `stale` when it is not `$PWD/$BIN`; `start.sh` then boots the
   job out and takes the plist branch. `scripts/barJob.test.ts` runs it with a fake `launchctl` on `PATH` (missing,
   loaded, stale) and failed first. Found as `confirmed`, code read end to end.

@@ -46,13 +46,13 @@ this run). A row marked "spec" is confirmed but needs more than one commit, so i
 | 4 | [SEC-01](security.md#sec-01-the-vite-dev-server-opens-the-whole-api-terminals-included-to-the-local-network) | data loss | the Vite dev server opens the API and terminals to the local network | while `bun run dev` runs | dropped (gate tested 69e0da0a8) |
 | 5 | [AND-01](android.md#and-01-hub-edits-made-offline-are-lost-when-android-kills-the-app-before-they-are-sent) | data loss | offline hub edits on Android are lost on process death | phone offline, app killed | frozen |
 | 6 | [TEST-02](tests.md#test-02-tests-run-from-any-other-folder-use-the-real-home-folder) | data loss | tests started outside the four test roots use the real home folder | any agent running one test file | fixed b680e8a4b |
-| 7 | [DS-03](data-safety.md#ds-03-a-laptop-deletes-every-pulled-backup-once-the-hub-stops-making-new-ones-for-8-weeks) | data loss | a laptop deletes every pulled backup once the hub stops for 8 weeks | hub down for 8 weeks | fixed e597c24c1, stale notice after |
+| 7 | [DS-03](data-safety.md#ds-03-a-laptop-deletes-every-pulled-backup-once-the-hub-stops-making-new-ones-for-8-weeks) | data loss | a laptop deletes every pulled backup once the hub stops for 8 weeks | hub down for 8 weeks | fixed e597c24c1, 0b0af7b65, 29821f948 |
 | 8 | [DS-01](data-safety.md#ds-01-a-json-store-it-cannot-read-or-parse-is-overwritten-with-its-empty-default) | data loss | an unreadable JSON store is overwritten with its empty default | after a torn write or bad edit | fixed fa49e8ba4 |
 | 9 | [DS-02](data-safety.md#ds-02-an-unreadable-settings-file-is-replaced-by-defaults-on-the-next-settings-save) | data loss | an unreadable settings file is replaced by defaults on the next save | after a torn write or bad edit | fixed 2d9ad0c73 |
 | 10 | [AND-03](android.md#and-03-an-unreadable-outbox-drafts-or-prompts-preference-is-replaced-with-an-empty-list-on-the-next-write) | data loss | an unreadable Android outbox or drafts preference is replaced with an empty list | after a format change | fixed b3bfec5fa |
 | 11 | [DS-08](data-safety.md#ds-08-deleting-a-trip-deletes-its-receipt-files-at-once) | data loss | deleting a trip deletes its receipt files with no trash | each trip delete | fixed 7569add67 |
 | 12 | [DS-06](data-safety.md#ds-06-the-hub-database-ignores-assistant_dir-while-the-backup-job-and-backup-routes-honour-it) | data loss | the hub database ignores `ASSISTANT_DIR`, so the backup job copies an empty file | only with `ASSISTANT_DIR` set | fixed 7539d2272 |
-| 13 | [SEC-02](security.md#sec-02-push-notifications-send-chat-text-to-a-public-ntfysh-topic-guarded-only-by-its-name) | data loss | ntfy pushes send chat text to a public topic guarded by its name | only with ntfy on | fixed c02749a64 |
+| 13 | [SEC-02](security.md#sec-02-push-notifications-send-chat-text-to-a-public-ntfysh-topic-guarded-only-by-its-name) | data loss | ntfy pushes send chat text to a public topic guarded by its name | only with ntfy on | fixed c02749a64, 5d85122e3, 473bf023a |
 | 14 | [DS-11](data-safety.md#ds-11-nothing-on-a-mac-without-the-hub-is-backed-up) | data loss | nothing on a Mac without the hub is backed up | every laptop, rare loss | fixed edfb2ba00 |
 | 15 | [SEC-04](security.md#sec-04-every-netbird-peer-this-mac-can-see-gets-full-control-with-no-per-device-allow-list) | data loss | every NetBird peer gets full control | depends on the NetBird network | fixed 7b1517d0c |
 | 16 | [DS-10](data-safety.md#ds-10-a-failed-transcripts-tarball-is-not-retried-that-day) | data loss | a failed transcripts tarball is not retried that day | rare | fixed 6ed01b1e7 |
@@ -74,7 +74,7 @@ this run). A row marked "spec" is confirmed but needs more than one commit, so i
 Notes on the data loss fixes: PERF-06 covers every SDK query outside the frozen paths; the summaries query in
 `server/src/agent/claude/sessions/summaries.ts` (frozen) still starts without `KEEP_TRANSCRIPTS` and goes to the data
 safety spec. SEC-01 was downgraded and later dropped: Vite's own connection gate refuses LAN sockets, tested in 69e0da0a8.
-SEC-02's short-topic warning at start came later, in its own commit. DS-03's stale-backup notification came later, in its own commit.
+SEC-02's short-topic warning at start came later in 5d85122e3, with 473bf023a measuring a bare topic as written. DS-03's stale-backup notification came later in 0b0af7b65, with 29821f948 keeping the warned day across restarts.
 
 Notes on the wrong result fixes: PROV-01 and PROV-02 share one fix in `stopOnOverage` (the name stays, as the frozen
 summaries query calls it). HUB-01 caps device times at the hub clock instead of rejecting them, so a phone with a fast
@@ -93,7 +93,7 @@ one commit with a test, or gets an open reason here.
   ignoring SIGTERM), DESK-14 first half fixed e9328a5fb (Quit stops the
   detached host by its pid file after it saves), DESK-17 fixed 1b6f09a7d (`scripts/start.sh` reloads a
   launchd job that runs another folder's binary); DESK-12 fixed ceaf4c20f (a no-server panel with Retry
-  after 5 s) and 0d6e0299e (its "Start server" button in the desktop window); DESK-16 first half fixed (`app/env.sh` stops an ad hoc build unless `AGENTVIEW_ADHOC=1`, and the status bar build names the missing certificate), notarisation stays open until a signing account is chosen. DS-07 fixed 5c74770dc
+  after 5 s) and 0d6e0299e (its "Start server" button in the desktop window); DESK-16 first half fixed 48368f394 (`app/env.sh` stops an ad hoc build unless `AGENTVIEW_ADHOC=1`, and the status bar build names the missing certificate), notarisation stays open until a signing account is chosen. DS-07 fixed 5c74770dc
   (`assistant/deploy/restore.sh` gives a restored hub a new id and keeps its version counter above the old head); DS-11 fixed edfb2ba00 (`backup.sh --local`, installed by `scripts/start.sh` on Macs without the hub).
 - Slow: PROV-07 fixed f579d8d94 (a year of samples 442 MB to 20 MB), DESK-15 fixed b7e114054 (logs capped at 20 MB
   plus one old copy). PERF-03 stays open (performance spec): the fix splits the frozen `codeHighlight.tsx`. PERF-05
@@ -105,7 +105,7 @@ one commit with a test, or gets an open reason here.
 - Deeper pass (task 17, desktop: the area with the most confirmed findings): DESK-20 (new, wrong result) fixed
   fee640b73, DESK-07 (cosmetic) fixed 8d74aa8a6, DESK-02 fixed by cdfe99734 (the build is its own process
   group) and bed14bf8a (the watchdog counts no failure while a build runs). DESK-09 fixed 1ed078707 (the window reopens at its last
-  frame, moved onto a display that still exists, and its last zoom); DESK-11 fixed (a taken ⇧⌘Space shows a one-time status bar notice and an unavailable row in the help); DESK-19 fixed ede6f4d0e (`build:ui` clears all of `app/www` but `icon.png`); DESK-13 fixed 96692ff2a (the menu bar and notification clicks open the desktop app and its chat).
+  frame, moved onto a display that still exists, and its last zoom); DESK-11 fixed 3f3b81017 (a taken ⇧⌘Space shows a one-time status bar notice and an unavailable row in the help); DESK-19 fixed ede6f4d0e (`build:ui` clears all of `app/www` but `icon.png`); DESK-13 fixed 96692ff2a (the menu bar and notification clicks open the desktop app and its chat).
 - Cosmetic: TEST-05 fixed a3142f93f (the session tests no longer print 44 `loadUsage failed` lines per check).
 - Cosmetic: HUB-04 fixed 3a5edea71 (`openDb` creates the folder of the file it opens, not the live hub folder),
   HUB-06 fixed e84c60920 (`GET /backups` lists nothing instead of answering 500 before the first backup).
@@ -129,7 +129,7 @@ one commit with a test, or gets an open reason here.
   paths); of the 38 non-test entries read, 21 are typed and 17 per-method protocol reads got a `biome-ignore` reason.
   No new finding.
 - DEP-03 (cosmetic) fixed 501e42b4e: six dead exports outside frozen paths deleted; the two finance ones are frozen.
-- DEP-02 (cosmetic) fixed: web declares the four CodeMirror and Lezer packages it imports instead of the unused
+- DEP-02 (cosmetic) fixed 5b9fa6cce: web declares the four CodeMirror and Lezer packages it imports instead of the unused
   `codemirror` meta package; `@codemirror/search` leaves the install, the bundle is the same size.
 - HUB-07 (new, wrong result) fixed 3d6319edf: the server's hub mirror starts over instead of looping when a restored hub
   answers below its version.
