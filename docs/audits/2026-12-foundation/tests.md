@@ -146,7 +146,7 @@ transcript turn that frozen `web/src/sessions/brief` imports).
 
 ### TEST-02: tests run from any other folder use the real home folder
 
-- Status: `confirmed`, measured with a one-line probe test (deleted after).
+- Status: `confirmed`, fixed b680e8a4b; measured with a one-line probe test (deleted after).
 - Harm: `data loss`: the rule "elsewhere tests delete live state in `~/.agentview`" lives only in `AGENTS.md`; nothing
   stops it.
 - Frozen: no.
@@ -161,7 +161,7 @@ transcript turn that frozen `web/src/sessions/brief` imports).
 
 ### TEST-03: the lint baseline never has to shrink, so freed slack lets new findings in
 
-- Status: `confirmed`, code read.
+- Status: `confirmed`, fixed 6b00c05ed; code read.
 - Harm: `wrong result`: when a file's count of a rule falls, the old count stays in the baseline and a later new
   finding of that rule in that file passes the check.
 - Frozen: no.
@@ -203,7 +203,7 @@ transcript turn that frozen `web/src/sessions/brief` imports).
 
 ### TEST-05: the session tests print 39 `loadUsage failed` errors per run
 
-- Status: `fixed`: `claudeSession` (`server/src/agent/claude/testSession.ts`) gives its driver a `loadUsage` that does
+- Status: `fixed a3142f93f`: `claudeSession` (`server/src/agent/claude/testSession.ts`) gives its driver a `loadUsage` that does
   nothing, so the fake queries are never asked for plan usage; `queryInfo.test.ts` still covers `loadUsage`. Lines per
   `bun run check`: 44 before (39 from `session.test.ts`, 5 from `hooks.test.ts`, which reached the real CLI binary),
   0 after.
@@ -216,7 +216,7 @@ transcript turn that frozen `web/src/sessions/brief` imports).
 
 ### TEST-06: the hooks tests start the real Claude CLI
 
-- Status: `fixed`: `loaded()` in `server/src/session/hooks.test.ts` gives the driver a fake query, so `start()` returns
+- Status: `fixed d2ec7fac5`: `loaded()` in `server/src/session/hooks.test.ts` gives the driver a fake query, so `start()` returns
   early, and its `send` spy no longer calls through. An `afterEach` guard fails the test if `loadMeta` ran, which only
   happens after a real `query()`; before the fix it failed 2 of the 6 tests.
 - Harm: `wrong result`: each run spawned the CLI binary from `node_modules` (it failed to launch here); with an API
@@ -228,7 +228,7 @@ transcript turn that frozen `web/src/sessions/brief` imports).
 
 ### TEST-07: the Changes view keeps the last chat's git status when the status request throws
 
-- Status: `fixed`: `refresh()` in `web/src/workspace/changes/gitStatus.tsx` now clears the status and shows the error
+- Status: `fixed ddb5f518f`: `refresh()` in `web/src/workspace/changes/gitStatus.tsx` now clears the status and shows the error
   when the request throws, as it already did for a non-2xx answer. Found while reading the `noEmptyBlockStatements`
   baseline (TEST-04).
 - Harm: `wrong result`: switching chats while the server is unreachable (or a fetch that fails) left the previous
@@ -311,9 +311,9 @@ transcript turn that frozen `web/src/sessions/brief` imports).
 
 | Rule (source) | Test or guard | Gap |
 | --- | --- | --- |
-| Run `bun test` only from the listed folders (`AGENTS.md`) | none | TEST-02 |
-| `bun run test` passes in those folders (`AGENTS.md`) | the `test` scripts pass `--parallel` | plain `bun test` still leaks (TEST-01) |
-| Lint baseline only shrinks (`AGENTS.md`) | `scripts/lint.ts` checks rises only | TEST-03 |
+| Run `bun test` only from the listed folders (`AGENTS.md`) | `shared/node/json.ts` refuses live state when `NODE_ENV` is `test` and `HOME` is not a temp folder, `shared/node/json.test.ts` | covered (TEST-02, fixed b680e8a4b): a test started from any other folder fails at once instead of writing `~/.agentview` |
+| `bun run test` passes in those folders (`AGENTS.md`) | the `test` scripts pass `--parallel` | gap only for plain `bun test`: 13 server and 64 web failures from the frozen leaking test files (TEST-01) |
+| Lint baseline only shrinks (`AGENTS.md`) | `scripts/lint.ts` fails on rises and on entries that can shrink, `scripts/lintBaseline.test.ts` | covered (TEST-03, fixed 6b00c05ed) |
 | Commit subject 50 characters, no body, no trailers, no em or en dash, no ` -- ` (`AGENTS.md`, global rules) | `scripts/commit-msg`, `scripts/hooks.test.ts` | covered (TEST-12): dashes, 50 and 51 characters, a body line, a trailing period, and characters not bytes under `LC_ALL=C` |
 | No private names in commits (`AGENTS.md`) | `scripts/pre-commit` and `scripts/commit-msg`, `scripts/hooks.test.ts` | covered: subject, added paths and added lines (TEST-12) |
 | A folder over 25 source files fails (`AGENTS.md`) | `shared/folderSize.test.ts` | covered |

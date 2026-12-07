@@ -23,7 +23,7 @@ time. OpenRouter has no plan limits. Usage is sampled every 5 minutes per logged
 
 ### PROV-01: a weekly or model limit on Claude neither marks the account nor moves the chat
 
-- Status: `confirmed` (the parser was run on sample notices; the event path read end to end).
+- Status: `confirmed` (the parser was run on sample notices; the event path read end to end), fixed 70e086448.
 - Harm: `wrong result`. When the weekly window fills, the chat stops on the notice instead of continuing on the other
   account, new chats keep starting on the full account, and a queued message is sent into the same wall.
 - Frozen: no.
@@ -43,7 +43,7 @@ time. OpenRouter has no plan limits. Usage is sampled every 5 minutes per logged
 
 ### PROV-02: hub runs never mark a plain Claude usage limit
 
-- Status: `confirmed` (code path read end to end).
+- Status: `confirmed` (code path read end to end), fixed 70e086448.
 - Harm: `wrong result`. After the 5-hour or weekly limit, every hub scan, wiki update and transcript run still starts
   on the full account and fails, and the hub's own `isLimited` skips (`assistant/src/wiki/learn.ts:238`,
   `assistant/src/wiki/wikiUpdates.ts:271`) only work if a server chat happened to mark the account first.
@@ -59,7 +59,7 @@ time. OpenRouter has no plan limits. Usage is sampled every 5 minutes per logged
 
 ### PROV-03: a Codex limit names the 5-hour reset when the weekly window is the one that is full
 
-- Status: `confirmed` (code path read end to end, and the real function run).
+- Status: `confirmed` (code path read end to end, and the real function run), fixed 7040cb8e3.
 - Harm: `wrong result`. The chat says the limit resets in a few hours when it resets in days, and a build run that
   waits for the reset retries too early.
 - Frozen: no.
@@ -74,7 +74,7 @@ time. OpenRouter has no plan limits. Usage is sampled every 5 minutes per logged
 
 ### PROV-04: a refused OpenRouter key tells the user to log in to their Claude account
 
-- Status: `confirmed` (code path read end to end).
+- Status: `confirmed` (code path read end to end), fixed 5b0c2fe07.
 - Harm: `cosmetic`: the message sends the user to `claude /login`, which does not help; the key in Settings is the
   thing to fix.
 - Frozen: no.
@@ -99,8 +99,8 @@ time. OpenRouter has no plan limits. Usage is sampled every 5 minutes per logged
 
 ### PROV-06: limits.json is rewritten by two processes without a lock, and each keeps its own copy
 
-- Status: `confirmed` (two module instances on one limits folder: a mark cleared in one stayed in the other, and a
-  mark written between the other's read and write was lost), fixed in two parts: the stale copy and the file lock.
+- Status: `confirmed`, fixed 6ed1362d2 and 18dcd897c; proven by two module instances on one limits folder: a mark cleared in one stayed in the other, and a
+  mark written between the other's read and write was lost. Fixed in two parts: the stale copy and the file lock.
 - Harm: `wrong result`. `markLimited` reads the file and writes it back; a mark the hub writes between the server's
   read and write is lost. The in-memory `limited` map in each process is the max with the file, so a mark the server
   clears stays in the hub until the hub runs its own `verifyLimit` (only `ask` calls it; `learn.ts` and
@@ -117,7 +117,7 @@ time. OpenRouter has no plan limits. Usage is sampled every 5 minutes per logged
 
 ### PROV-07: usage samples are never pruned
 
-- Status: `confirmed` (no `DELETE` in the store; row size measured read only).
+- Status: `confirmed` (no `DELETE` in the store; row size measured read only), fixed f579d8d94.
 - Harm: `slow`, low. Each sample keeps its full raw JSON; the live database averages 2.7 KB per sample, so one account
   adds about 0.8 MB a day and about 290 MB a year, read by every usage query.
 - Frozen: no.
@@ -132,7 +132,7 @@ time. OpenRouter has no plan limits. Usage is sampled every 5 minutes per logged
 
 ### PROV-08: failed Claude turns show the SDK's internal subtype
 
-- Status: `confirmed` (code path read end to end).
+- Status: `confirmed` (code path read end to end), fixed b71f27e1f.
 - Harm: `cosmetic`: the user reads `Turn ended: error_max_turns` or `Turn ended: error_during_execution` with no hint
   of what to do.
 - Frozen: no.

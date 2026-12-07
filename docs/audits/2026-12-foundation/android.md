@@ -44,7 +44,7 @@ stopped with `scripts/audit/sandbox.sh stop <dir>` afterwards.
 
 ### AND-02: one refused queued prompt blocks every later prompt in every chat
 
-- Status: `confirmed`, code path read end to end.
+- Status: `confirmed`, fixed 98bc84bd9; code path read end to end.
 - Harm: `wrong result`.
 - Frozen: no.
 - Where: `android/app/src/main/kotlin/no/pradhan/agentview/nativeapp/net/Offline.kt:106` (`flush` stops at the first
@@ -59,7 +59,7 @@ stopped with `scripts/audit/sandbox.sh stop <dir>` afterwards.
 
 ### AND-03: an unreadable outbox, drafts or prompts preference is replaced with an empty list on the next write
 
-- Status: `confirmed`, code path read end to end.
+- Status: `confirmed`, fixed b3bfec5fa; code path read end to end.
 - Harm: `data loss` (rare: needs a corrupt or wrong-shape preference, for example after a `Queued` field change).
 - Frozen: no.
 - Where: `net/Offline.kt:37`, `:54`, `:83` (`runCatching { decode } .getOrDefault(empty)` then `save()` writes the
@@ -224,7 +224,7 @@ stopped with `scripts/audit/sandbox.sh stop <dir>` afterwards.
 
 ### AND-12: the offline copy of a chat was written without a temp file and rename
 
-- Status: `confirmed`, unit test (`OfflineTest.diskKeepsTheLastCopyWhenAWriteStopsPartway`, failed first).
+- Status: `confirmed`, fixed e664878ee; unit test (`OfflineTest.diskKeepsTheLastCopyWhenAWriteStopsPartway`, failed first).
 - Harm: `data loss`, bounded to the offline copy of one chat. `TranscriptDisk.save` wrote straight onto the chat's
   file, so a kill partway left truncated JSON; `load` then returned null and the chat opened empty without a server,
   the one case the file exists for.

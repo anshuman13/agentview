@@ -57,7 +57,7 @@ Machine: Mac16,8, Apple M4 Pro (14 cores), 48 GB, macOS 27.0.1, Bun 1.4.5.
 
 ### DEP-01: the hub imports the agent SDK and zod without declaring them
 
-- Status: `confirmed`, by reading `assistant/package.json` (dev dependencies only) and a grep: 19 files under
+- Status: `confirmed`, fixed 4273e23da; by reading `assistant/package.json` (dev dependencies only) and a grep: 19 files under
   `assistant/src` import `@anthropic-ai/claude-agent-sdk` and 18 import `zod`.
 - Harm: `crash`, latent. Both resolve only because the `server` workspace declares them and Bun hoists them to the
   root `node_modules`. An install of the hub on its own fails at the first import, and a version change made for the
@@ -73,7 +73,7 @@ Machine: Mac16,8, Apple M4 Pro (14 cores), 48 GB, macOS 27.0.1, Bun 1.4.5.
 
 ### DEP-02: web declares the unused `codemirror` package and imports four packages it does not declare
 
-- Status: `confirmed`, by grep: no file imports `codemirror` itself (`grep -rn "codemirror['\"]" web/src` with
+- Status: `confirmed`, fixed 5b9fa6cce; by grep: no file imports `codemirror` itself (`grep -rn "codemirror['\"]" web/src` with
   `@codemirror` filtered out is empty), while `@codemirror/state` (4 files), `@codemirror/view` (4),
   `@codemirror/language` (2) and `@lezer/common` (1) are imported but not in `web/package.json`.
 - Harm: `cosmetic`. They resolve through the `codemirror` meta package's dependencies (`bun.lock:587`); removing the
@@ -94,7 +94,7 @@ Machine: Mac16,8, Apple M4 Pro (14 cores), 48 GB, macOS 27.0.1, Bun 1.4.5.
 
 ### DEP-03: dead exports left behind by earlier removals
 
-- Status: `confirmed`, by an export scan and a repo-wide grep per name (TypeScript, Kotlin, Swift, docs, worktrees
+- Status: `confirmed`, fixed 501e42b4e; by an export scan and a repo-wide grep per name (TypeScript, Kotlin, Swift, docs, worktrees
   excluded): each name appears only at its own definition.
 - Harm: `cosmetic`.
 - Frozen: partly. Outside frozen paths: `AddFolderPick` (`web/src/chat/composer/AddFolder.tsx:9`, a 23 line component
@@ -256,7 +256,7 @@ Machine: Mac16,8, Apple M4 Pro (14 cores), 48 GB, macOS 27.0.1, Bun 1.4.5.
 
 ### DEP-07: four helper worktrees from this run hold 1.05 GB and pollute repo-wide searches
 
-- Status: `confirmed`, by `git worktree list` and `du -sh .claude/worktrees/*`: `agent-ae80dcf89fda3a675` (1.0 GB,
+- Status: `confirmed`, fixed 7974e6bdb; by `git worktree list` and `du -sh .claude/worktrees/*`: `agent-ae80dcf89fda3a675` (1.0 GB,
   with its own `node_modules`, at f6c68f9fc), `audit-android`, `audit-desktop`, `audit-hub` (18 MB each, at
   0ec0d7637).
 - Harm: `cosmetic`: every grep from the root without an exclude returns each hit five times (seen while checking

@@ -46,7 +46,7 @@ it does.
 
 ### SEC-02: push notifications send chat text to a public ntfy.sh topic guarded only by its name
 
-- Status: `confirmed` (code path read end to end). Off on this Mac: `~/.agentview/observe.json` does not exist and
+- Status: `confirmed` (code path read end to end), fixed c02749a64, 5d85122e3 and 473bf023a. Off on this Mac: `~/.agentview/observe.json` does not exist and
   `AGENTVIEW_NTFY` is unset, so nothing was sent during the audit.
 - Harm: `data loss` (reading chats). Anyone who knows or guesses the topic name can subscribe and read every push.
 - Frozen: no.
@@ -66,7 +66,7 @@ it does.
 
 ### SEC-03: the file viewer's credential guard is a short deny list that misses most credential files
 
-- Status: `confirmed` (code path read end to end).
+- Status: `confirmed` (code path read end to end), fixed b4bbf8f16.
 - Harm: `wrong result`. A NetBird peer can already run commands (SEC-04), so this gives an attacker nothing new; the
   harm is that the guard reads as a boundary and is not one. It also means any future weaker client (a read-only
   share, the phone's read-only mode) inherits the gap.

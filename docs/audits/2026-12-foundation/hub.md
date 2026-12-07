@@ -16,7 +16,7 @@ in-memory database from `/tmp`; nothing touched the live hub, its database or `~
 
 ### HUB-01: a device clock that runs ahead wins every field it touches, and any future time is accepted
 
-- Status: `confirmed`, code read end to end and run against an in-memory database.
+- Status: `confirmed`, fixed 445a628ce; code read end to end and run against an in-memory database.
 - Harm: `wrong result`. Field times come from the device that made the edit. The hub keeps a field only when the
   incoming time is greater than the stored one, so an edit from a phone whose clock is an hour fast blocks every real
   edit to that field for the next hour, and the hub's own writes (auto close, scans) lose too. A time far in the
@@ -31,7 +31,7 @@ in-memory database from `/tmp`; nothing touched the live hub, its database or `~
 
 ### HUB-02: an auto close replaces the task's whole text, so a note typed offline is lost
 
-- Status: `confirmed`, code read end to end (scan to `closeChange`, to `applyChanges`, to the client's
+- Status: `confirmed`, fixed 837558a13; code read end to end (scan to `closeChange`, to `applyChanges`, to the client's
   `mergeIncoming`) and run against an in-memory database.
 - Harm: `data loss`. `closeChange` writes `text` as the text the hub had plus the close note, stamped with the hub's
   time. A note the user typed on a phone that was offline (stamped earlier) arrives after it, is older than the hub's
@@ -48,7 +48,7 @@ in-memory database from `/tmp`; nothing touched the live hub, its database or `~
 
 ### HUB-03: the server's mirror of the hub never notices a different hub and keeps stale rows
 
-- Status: `confirmed`, code read end to end.
+- Status: `confirmed`, fixed 132843cbe; code read end to end.
 - Harm: `wrong result`. The mirror the server's chat tools read keeps a `since` version and ignores the `hub` id that
   every hub reply carries. When the hub database is replaced by one whose version is already past the mirror's
   `since` (a restore, a move to another Mac, DS-07), the mirror skips every row up to that version and keeps rows the
@@ -63,7 +63,7 @@ in-memory database from `/tmp`; nothing touched the live hub, its database or `~
 
 ### HUB-04: the hub database module creates the live hub folder even when given another file
 
-- Status: `confirmed`, code read.
+- Status: `confirmed`, fixed 3a5edea71; code read.
 - Harm: `cosmetic`. `openDb(file)` always creates `~/.agentview/assistant` (the folder of the default path), not the
   folder of `file`. A test or script that opens a temp database writes into the real home, and a temp path whose
   folder does not exist fails to open.
@@ -86,7 +86,7 @@ in-memory database from `/tmp`; nothing touched the live hub, its database or `~
 
 ### HUB-06: the backups route answers 500 on a hub with no backups folder yet
 
-- Status: `confirmed`, code read.
+- Status: `confirmed`, fixed e84c60920; code read.
 - Harm: `cosmetic`. `readdirSync` throws when `backups` does not exist (a new hub before its first nightly backup),
   the route catch turns it into `internal error`, and the other Macs' backup pull logs a failure instead of "none
   yet".
@@ -98,7 +98,7 @@ in-memory database from `/tmp`; nothing touched the live hub, its database or `~
 
 ### HUB-07: the server's hub mirror loops forever after a restore that lowers the hub's head
 
-- Status: `confirmed`, unit test (`server/src/integrations/assistant.test.ts`, failed first).
+- Status: `confirmed`, fixed 3d6319edf; unit test (`server/src/integrations/assistant.test.ts`, failed first).
 - Harm: `wrong result`. The mirror kept `since = Math.max(since, r.version)`. A hub restored from backup with the same
   hub id (DS-07) and a lower head answers a `since` above its head from 0, one page of 1000 versions at a time; the
   mirror kept its old `since`, asked for the same first page again and never finished, and every `hubRows` caller
@@ -110,7 +110,7 @@ in-memory database from `/tmp`; nothing touched the live hub, its database or `~
 
 ### HUB-08: the server ignores the hubUrl setting wherever a hub database is left
 
-- Status: `confirmed`, sandbox `HOME` with an empty `.agentview/assistant/assistant.db` and `hubUrl` set to another
+- Status: `confirmed`, fixed 3c627cddc; sandbox `HOME` with an empty `.agentview/assistant/assistant.db` and `hubUrl` set to another
   Mac: `/api/assistant/debug` fetched `http://localhost:7790/debug`. Unit test in
   `server/src/integrations/assistant.test.ts` failed first.
 - Harm: `wrong result`. `HUB` was fixed at import and chose localhost whenever the hub database existed, so a Mac
@@ -124,7 +124,7 @@ in-memory database from `/tmp`; nothing touched the live hub, its database or `~
 
 ### HUB-09: a locked hub database stalls every device, then answers 500, which no client retries
 
-- Status: `confirmed`, unit test (`assistant/src/routes/sync.test.ts` holds `BEGIN IMMEDIATE` from a second
+- Status: `confirmed`, fixed eacefe159; unit test (`assistant/src/routes/sync.test.ts` holds `BEGIN IMMEDIATE` from a second
   connection, failed first with 500); the 5 s stall itself was not measured.
 - Harm: `slow`. The hub runs sqlite synchronously on its one thread with `busy_timeout = 5000`, so while another
   process holds the write lock (a hand-opened `sqlite3` shell, a second hub during `launchctl kickstart`) every
@@ -138,7 +138,7 @@ in-memory database from `/tmp`; nothing touched the live hub, its database or `~
 
 ### HUB-10: the server's own hub calls fail on a locked hub instead of retrying
 
-- Status: `confirmed`, unit tests in `server/src/integrations/assistant.test.ts` with a fetch that answers 503 then
+- Status: `confirmed`, fixed 000c440f8; unit tests in `server/src/integrations/assistant.test.ts` with a fetch that answers 503 then
   200 for a pull, a get and a push failed first.
 - Harm: `wrong result`. After HUB-09 a locked hub answers 503, but `pull` (`hubRows`), `hubGet` and `hubPush`
   threw on the first non-ok reply, so an agent's task tools, the build-to-card link and Find in calendar failed
@@ -152,7 +152,7 @@ in-memory database from `/tmp`; nothing touched the live hub, its database or `~
 
 ### HUB-11: a merged PR's shipped note is lost when the hub database is locked
 
-- Status: `confirmed`, a unit test in `server/src/integrations/assistant.test.ts` with a fetch that answers 503 then
+- Status: `confirmed`, fixed d1b529322; a unit test in `server/src/integrations/assistant.test.ts` with a fetch that answers 503 then
   200 for `hubShipped` failed first.
 - Harm: `data loss`. HUB-10 left `hubShipped` on a plain `fetch`. The auto merge `shipped` hook in
   `server/src/index.ts` posts it once per merged PR and only logs a failure, so a 503 dropped the PR from the wiki

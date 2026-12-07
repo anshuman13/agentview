@@ -154,7 +154,7 @@ Route times are medians of 9 calls after one warm-up call (`scripts/audit/measur
 
 ### PERF-06: Claude Code deletes transcripts older than 30 days when the agent host starts the SDK
 
-- Status: `confirmed`, measured: a sandbox seeded with 150 chats dated 29 to 35 days back kept 18 after the server
+- Status: `confirmed`, fixed 318fe3041; measured: a sandbox seeded with 150 chats dated 29 to 35 days back kept 18 after the server
   started, and `~/.claude/.last-cleanup` appeared at the same second. The SDK's own cleanup removes them
   (`cleanupPeriodDays`, default 30).
 - Harm: `data loss`

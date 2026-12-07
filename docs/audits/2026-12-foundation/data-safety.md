@@ -33,7 +33,7 @@ Mac pulls the hub Mac's dated copies and, since DS-11, backs up its own state an
 
 ### DS-01: a JSON store it cannot read or parse is overwritten with its empty default
 
-- Status: `confirmed`, measured. A throwaway `pins.json` holding `["a","b","c"` (truncated) became `["d"]` after one
+- Status: `confirmed`, fixed fa49e8ba4; measured. A throwaway `pins.json` holding `["a","b","c"` (truncated) became `["d"]` after one
   `update`; the same happened when the file was readable but not readable by the process (mode 0200), and `update` did
   not throw.
 - Harm: `data loss`. Every `jsonFile` store goes through this: pins, bin, seen, sections, summaries, codex chat list,
@@ -49,7 +49,7 @@ Mac pulls the hub Mac's dated copies and, since DS-11, backs up its own state an
 
 ### DS-02: an unreadable settings file is replaced by defaults on the next settings save
 
-- Status: `confirmed`, code read end to end.
+- Status: `confirmed`, fixed 2d9ad0c73; code read end to end.
 - Harm: `data loss`. Owner, hub URL, account labels, allowWrite and domains reset to empty; `migrateSettings` does not
   run again because the file exists.
 - Frozen: no.
@@ -63,7 +63,7 @@ Mac pulls the hub Mac's dated copies and, since DS-11, backs up its own state an
 
 ### DS-03: a laptop deletes every pulled backup once the hub stops making new ones for 8 weeks
 
-- Status: `confirmed`, measured. `keepBackups` on three `assistant-2026-10-0[5-7].db` copies at 2026-12-06 keeps 0 of
+- Status: `confirmed`, fixed e597c24c1, 0b0af7b65, 29821f948, 3ea223000, 060874864 and 265b45030; measured. `keepBackups` on three `assistant-2026-10-0[5-7].db` copies at 2026-12-06 keeps 0 of
   3, and `pullBackups` unlinks everything not kept.
 - Harm: `data loss`. The case that matters is the one backups are for: the hub's backup job broke (it exits on the
   first failing command under `set -e`) or the hub Mac died while still answering `/backups` with old files. The hub
@@ -124,7 +124,7 @@ Mac pulls the hub Mac's dated copies and, since DS-11, backs up its own state an
 
 ### DS-06: the hub database ignores ASSISTANT_DIR while the backup job and backup routes honour it
 
-- Status: `confirmed`, code read end to end. Latent: the hub's plist does not set `ASSISTANT_DIR` today.
+- Status: `confirmed`, fixed 7539d2272; code read end to end. Latent: the hub's plist does not set `ASSISTANT_DIR` today.
 - Harm: `data loss`. With `ASSISTANT_DIR` set, `backup.sh` runs `sqlite3 "$ASSISTANT_DIR/assistant.db" "VACUUM INTO ..."`,
   and the sqlite3 shell creates a missing database, so every backup would silently be an empty database while the hub
   writes to `~/.agentview/assistant`.
@@ -159,7 +159,7 @@ Mac pulls the hub Mac's dated copies and, since DS-11, backs up its own state an
 
 ### DS-08: deleting a trip deletes its receipt files at once
 
-- Status: `confirmed`, code read end to end.
+- Status: `confirmed`, fixed 7569add67; code read end to end.
 - Harm: `data loss`. Receipt files are removed with no undo; travel is backed up once a day, so receipts added since
   the last daily copy are gone.
 - Frozen: no for the server code; the travel page that calls it is frozen.
@@ -170,7 +170,7 @@ Mac pulls the hub Mac's dated copies and, since DS-11, backs up its own state an
 
 ### DS-09: queued messages are lost when the host crashes
 
-- Status: `confirmed`, code read end to end. The comment at the save says this is deliberate.
+- Status: `confirmed`, fixed a515d87dd; code read end to end. The comment at the save says this is deliberate.
 - Harm: `data loss`. Messages typed while a turn runs exist only in memory until a clean exit writes `restore.json`;
   the crash save drops them.
 - Frozen: no.

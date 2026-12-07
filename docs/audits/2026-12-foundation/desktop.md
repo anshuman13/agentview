@@ -38,7 +38,7 @@ live Mac.
 
 ### DESK-01: the installed desktop app is deleted before the new one is copied, so a failed copy leaves no app
 
-- Status: `confirmed`, code read end to end. Not reproduced, because that needs a real build.
+- Status: `confirmed`, fixed 88e4a9e5d; code read end to end. Not reproduced, because that needs a real build.
 - Harm: `wrong result`. The build script is one shell line: `bun run --cwd app build && rm -rf "/Applications/AgentView.app"
   && cp -R app/src-tauri/target/release/bundle/macos/AgentView.app "/Applications/AgentView.app"`. The `rm -rf` runs first
   and unconditionally. If the `cp` then fails (a full disk, the bundle path renamed by a Tauri upgrade, the build child
@@ -57,7 +57,7 @@ live Mac.
 
 ### DESK-02: the desktop app build runs in the API server's process group, so a server restart kills it mid-replace
 
-- Status: `confirmed`, code read end to end for the process group and for every restart path; the kill landing inside
+- Status: `confirmed`, fixed cdfe99734 and bed14bf8a; code read end to end for the process group and for every restart path; the kill landing inside
   the `rm -rf`/`cp` window was not reproduced.
 - Harm: `wrong result`. `spawnLogged` calls `Bun.spawn` with no `detached`, unlike the agent host, which is spawned
   `detached: true` precisely so a server restart leaves it alone (`server/src/host/client.ts:91`, `:101`). The build
@@ -81,7 +81,7 @@ live Mac.
 
 ### DESK-03: a desktop app build that hangs leaves the status bar on "Building desktop app" with no way out
 
-- Status: `confirmed`, code read end to end.
+- Status: `confirmed`, fixed cdfe99734; code read end to end.
 - Harm: `wrong result`. `build()` awaits `d.spawn(...)` with no time limit, and `building` is cleared only in the
   `.finally` of that promise. While it is set, `state()` returns `'building'` before it looks at anything else, so
   `GET /api/update` answers `'building'` for as long as the child lives and `request()` refuses to start another. A
@@ -100,7 +100,7 @@ live Mac.
 
 ### DESK-04: a server restart during a build loses the one-build-at-a-time guard
 
-- Status: `confirmed` (unit test), fixed. A unit test in `server/src/integrations/selfUpdate.test.ts` with two
+- Status: `confirmed` (unit test), fixed a321f1575. A unit test in `server/src/integrations/selfUpdate.test.ts` with two
   `appUpdater` instances sharing one folder and a build that never ends saw the second `request()` spawn a second
   build. The build's pid is now kept in `app-build.pid` next to `app-built.sha`; a live pid there (younger than the
   build time limit) means `building`, a dead one is stale and removed. The build is detached since DESK-02's part fix,
@@ -121,7 +121,7 @@ live Mac.
 
 ### DESK-05: building the desktop app wipes `web/dist`, the folder the live server is serving
 
-- Status: `confirmed`, code read end to end.
+- Status: `confirmed`, fixed 6240d6e79; code read end to end.
 - Harm: `wrong result`. `app`'s `build:ui` runs `bun run --cwd ../web build`, which is `tsc && vite build` with the
   default `outDir` of `web/dist` and Vite's default `emptyOutDir`. The API server serves that exact folder from
   `WEB_DIST`. So the moment a user clicks "Desktop update ready", the live web app's `index.html` and every hashed
@@ -140,7 +140,7 @@ live Mac.
 
 ### DESK-06: after a desktop build the live server serves browser pages with no CSP meta tag
 
-- Status: `confirmed`, code read end to end.
+- Status: `confirmed`, fixed 6240d6e79; code read end to end.
 - Harm: the harm an attacker on the network can cause through a missing policy, so this goes to the security theme
   (area 8) as well; by itself it is `wrong result`. The web app's content security policy exists only as a meta tag
   injected at build time, and the `cspMeta` plugin deliberately injects nothing when `AGENTVIEW_TARGET=desktop`,
@@ -160,7 +160,7 @@ live Mac.
 
 ### DESK-07: a freshly installed desktop app leaves no lasting sign in the running window that it must be reopened
 
-- Status: `confirmed`, code read end to end.
+- Status: `confirmed`, fixed 8d74aa8a6; code read end to end.
 - Harm: `cosmetic`. `build()` writes `app-built.sha` with the head it read, so the very next `state()` call, at most
   60 s later, answers `'current'`; `appUpdateItem` returns null for `'current'`, and the status bar item disappears.
   The only trace is one macOS notification, "New desktop app installed: reopen AgentView.", which is easy to miss and
@@ -326,7 +326,7 @@ live Mac.
 
 ### DESK-14: Quit stops the server but leaves the agent host and its CLI processes running, and its own kill never fires
 
-- Status: `confirmed`, code read end to end for both halves. Both halves fixed: see the two fix lines.
+- Status: `confirmed`, fixed e9328a5fb and e5c269c28; code read end to end for both halves. Both halves fixed: see the two fix lines.
 - Harm: `wrong result`. Two separate things go wrong on Quit. First, `stop()` kills only the API server's and relay's
   process groups; the agent host is spawned `detached: true` into its own group on purpose, so it survives, together
   with every Claude and Codex CLI process it owns. After Quit, those keep running turns and writing to transcripts
@@ -362,7 +362,7 @@ live Mac.
 
 ### DESK-15: the server and relay logs the menu bar app writes grow without limit and are never backed up or trimmed
 
-- Status: `confirmed`, code read end to end. Measured on the live Mac: 312 KB in total, so this is slow growth, not a
+- Status: `confirmed`, fixed b7e114054; code read end to end. Measured on the live Mac: 312 KB in total, so this is slow growth, not a
   present problem.
 - Harm: `slow`. `Child.start()` opens `~/.agentview/logs/<name>.log` with `O_APPEND` on every start and never
   truncates or rotates; the agent host does the same for `host.log`. The server restarts on every self-update, every
@@ -437,7 +437,7 @@ live Mac.
 
 ### DESK-18: the server health watchdog counts any HTTP answer, including a 500, as healthy
 
-- Status: `fixed` in the close-out. The verdict moved to `healthy(_:)` in `app/menubar/Health.swift` (2xx only), the
+- Status: `fixed f39c23a97` in the close-out. The verdict moved to `healthy(_:)` in `app/menubar/Health.swift` (2xx only), the
   probe asks the new `GET /api/health` (open route, answers while the host starts), and `app/menubar/check.sh`
   compiles a small Swift main against it; its 500, 503, 404 and non-HTTP cases failed on the old `res != nil` rule.
   Found as `confirmed`, code read end to end. The draft's worry that URLSession could answer from its cache does not
@@ -453,7 +453,7 @@ live Mac.
 
 ### DESK-19: `build:ui` clears only `www/assets`, so other removed files stay in the bundle
 
-- Status: `fixed`, code read end to end.
+- Status: `fixed ede6f4d0e`, code read end to end.
 - Harm: `cosmetic`. `rm -rf www/assets && cp -R ../web/dist/. www/` removes one folder and overwrites the rest. A file
   that a later web build no longer produces, under `www/fonts` or at the top level (`theme.js`, an icon, a manifest),
   is never removed and keeps shipping inside every desktop app from then on. The `.gitignore` entries for `app/www`
@@ -469,7 +469,7 @@ live Mac.
 
 ### DESK-20: a pull that changes only `scripts/serve.sh` does not restart the server
 
-- Status: `confirmed`, code read end to end. Found in the deeper pass (task 17).
+- Status: `confirmed`, fixed fee640b73; code read end to end. Found in the deeper pass (task 17).
 - Harm: `wrong result`. `needsRestart` matched `serve.sh` only at the repo root, which is a two-line shim; the real
   start script is `scripts/serve.sh`, the one the menu bar app reruns after the server exits. A pull on another Mac
   that changes only that script (how it installs, builds or swaps `web/dist`) left the server running on the old

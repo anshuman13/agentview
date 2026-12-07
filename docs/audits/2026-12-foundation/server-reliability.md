@@ -16,7 +16,7 @@ repeated here. No measurement touched the live server or `~/.agentview`; the one
 
 ### SR-01: after a host crash only chats with an open run come back, without their scheduled jobs
 
-- Status: `confirmed`, code read end to end.
+- Status: `confirmed`, fixed 0b82da298; code read end to end.
 - Harm: `wrong result`. A crash, `kill -9`, out of memory or power loss skips `saveAndExit`, so the next host reads the
   crash save. That save holds only chats with an open run, each with `crons: []` and no `stopped`. Every other open chat
   is closed, and the scheduled jobs (which live only in the CLI process) never fire again, with no message saying so.
@@ -32,7 +32,7 @@ repeated here. No measurement touched the live server or `~/.agentview`; the one
 
 ### SR-02: the crash save stops while a restart waits, for up to 30 minutes
 
-- Status: `confirmed`, code read end to end.
+- Status: `confirmed`, fixed 658b18975; code read end to end.
 - Harm: `wrong result`. While `hub.restarting` is set, `saveSoon` returns without writing, so a chat or job run started
   during the wait is missing from `restore.json` if the host dies before the clean exit; its run is then ended as
   "AgentView restarted" by `runs.endExcept`.
@@ -45,7 +45,7 @@ repeated here. No measurement touched the live server or `~/.agentview`; the one
 
 ### SR-03: a hello that fails leaves the API server stuck on "restarting" with a stale chat list
 
-- Status: `confirmed` that nothing retries, code read end to end; the trigger (a restore longer than 60 s, or an error
+- Status: `confirmed`, fixed 9e530e26c; that nothing retried was confirmed by code read end to end; the trigger (a restore longer than 60 s, or an error
   while the host builds the live list) was not measured.
 - Harm: `wrong result`. The `up` handler returns on any hello error, so `live.restarting` stays true, every new client
   is greeted with a restarting banner, the old chat ids stay in `live.chats`, the host is not told the viewer counts and
@@ -60,7 +60,7 @@ repeated here. No measurement touched the live server or `~/.agentview`; the one
 
 ### SR-04: restored queued messages and a new chat's first message fail without a word
 
-- Status: `confirmed`, code read end to end.
+- Status: `confirmed`, fixed ff0cddea1; code read end to end.
 - Harm: `wrong result`. Both callers drop the promise with `void`. When the driver cannot start (an OpenRouter chat
   whose key was removed, `server/src/agent/claude/driver.ts:266`), `sendPrompt` has already shown the message as sent,
   `begin` throws, nothing runs, and the only trace is `unhandled:` in `host.log`. Every other caller adds
@@ -74,7 +74,7 @@ repeated here. No measurement touched the live server or `~/.agentview`; the one
 
 ### SR-05: Stop arms its kill timer only after the interrupt request answers
 
-- Status: `confirmed` (unit test), fixed. A unit test in `server/src/session/session.test.ts` with a driver whose
+- Status: `confirmed` (unit test), fixed 5513b5f05. A unit test in `server/src/session/session.test.ts` with a driver whose
   `interrupt` never resolves and fake timers saw no `kill` after 15 s; the timer is now armed before the request.
 - Harm: `wrong result`. If `interrupt` never resolves, `stopping` stays true, the 15 s kill never arms, and both a second
   Stop (`stopper.ts:36`) and Send now (`prompts.ts:62`) return early, so the chat cannot be stopped short of closing it.
@@ -87,7 +87,7 @@ repeated here. No measurement touched the live server or `~/.agentview`; the one
 
 ### SR-06: a prompt to an idle Claude chat waits on an MCP status request with no time limit
 
-- Status: `confirmed` (unit test), fixed. A unit test in `server/src/session/session.test.ts` with a driver whose
+- Status: `confirmed` (unit test), fixed 14e57cab4. A unit test in `server/src/session/session.test.ts` with a driver whose
   `pickUpConnectors` never resolves saw neither prompt sent; the pickup in `server/src/session/mcp.ts` now races 5 s
   and logs when it runs late.
 - Harm: `wrong result`. Each prompt chains on `pickUpConnectors`, which awaits `mcpServerStatus` and then each
@@ -101,7 +101,7 @@ repeated here. No measurement touched the live server or `~/.agentview`; the one
 
 ### SR-07: two hosts starting together on a stale socket can both end up serving
 
-- Status: `confirmed` (unit test), fixed. `server/src/host/takeover.test.ts` runs two takeovers at once on a temp
+- Status: `confirmed` (unit test), fixed 6cf7b642f. `server/src/host/takeover.test.ts` runs two takeovers at once on a temp
   socket path holding a stale file: before the fix both hosts listened (the second unlinked the first one's socket).
 - Harm: `wrong result`. Both get `EADDRINUSE`, both probe and find nobody, both unlink and listen; the second unlink
   removes the first host's fresh socket file, so the first keeps running with no way to reach it, after restoring the
@@ -144,7 +144,7 @@ repeated here. No measurement touched the live server or `~/.agentview`; the one
 
 ### SR-10: a review whose findings cannot be saved shows nothing
 
-- Status: `confirmed`, code read end to end.
+- Status: `confirmed`, fixed c71e1fafe; code read end to end.
 - Harm: `wrong result`. `reportFindings` swallows the rejection from `saveFindings`, so a review that ran and reported
   findings shows no findings panel and no error.
 - Frozen: no for the swallow in `session.ts`; `saveFindings` itself is under the frozen `server/src/session/build`.
