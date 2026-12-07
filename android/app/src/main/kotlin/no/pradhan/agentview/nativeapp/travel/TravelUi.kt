@@ -271,7 +271,7 @@ private fun TripList(data: TravelData, filing: Int, onOpen: (String) -> Unit) {
         val shown = if (all) active else active.take(FOLD)
         shown.forEach { row(it) }
         if (shown.size < active.size) {
-            ShowAll(active.size, { all = true }, Modifier.padding(horizontal = Tokens.listPad))
+            ShowAll(active.size, { all = true })
         }
         if (archived.isNotEmpty()) {
             SectionHeader("Archived", archived.size.toString(), archivedOpen, { archivedOpen = !archivedOpen })
@@ -541,7 +541,7 @@ private fun ReceiptList(hub: Hub, sorted: List<Receipt>, uploading: Int, onOpen:
             )
         }
         if (!all && sorted.size > FOLD) {
-            ShowAll(sorted.size, { all = true }, Modifier.padding(horizontal = Tokens.listPad))
+            ShowAll(sorted.size, { all = true })
         }
         if (sorted.isNotEmpty()) {
             Text(

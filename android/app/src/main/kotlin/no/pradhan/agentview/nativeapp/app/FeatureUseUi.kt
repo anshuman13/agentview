@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -23,6 +24,7 @@ import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.Group
 import no.pradhan.agentview.nativeapp.ui.Hairline
 import no.pradhan.agentview.nativeapp.ui.ListRow
+import no.pradhan.agentview.nativeapp.ui.LocalFlatGroups
 import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.MenuLabel
 import no.pradhan.agentview.nativeapp.ui.MenuSeparator
@@ -76,10 +78,12 @@ private fun <T> FeatureSection(
 ) {
     var all by remember { mutableStateOf(false) }
     SectionHeader(label, rows.size.toString())
-    Group {
-        (if (all) rows else rows.take(SHOWN)).forEachIndexed { i, r ->
-            if (i > 0) Hairline()
-            ListRow(title(r), meta(r), menu = menu(r))
+    CompositionLocalProvider(LocalFlatGroups provides true) {
+        Group {
+            (if (all) rows else rows.take(SHOWN)).forEachIndexed { i, r ->
+                if (i > 0) Hairline()
+                ListRow(title(r), meta(r), menu = menu(r))
+            }
         }
     }
     if (!all && rows.size > SHOWN) {
@@ -105,10 +109,13 @@ fun FeatureUseSheet(hub: Hub, onDismiss: () -> Unit) {
         Unit
     }
     val today = LocalDate.now().toString()
-    Sheet(onDismiss, "Feature use") {
+    Sheet(onDismiss, "Feature use", padded = false) {
         SnackHost(snackState)
         if (on) {
-            Row(Modifier.padding(Tokens.sp6), horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
+            Row(
+                Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp6),
+                horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
+            ) {
                 listOf(7, 30).forEach { n -> Chip("$n days", { span = n }, on = span == n) }
             }
         }
@@ -143,9 +150,8 @@ fun FeatureUseSheet(hub: Hub, onDismiss: () -> Unit) {
                     "Never used",
                     rows.never.filter { it.id !in hidden },
                     { it.label },
-                    { kindLabel(it) },
-                    menu
-                )
+                    { kindLabel(it) }
+                ) { withFacts(listOf(kindLabel(it)), menu(it)) }
                 FeatureSection(
                     "Used",
                     rows.used.filter {

@@ -226,7 +226,7 @@ private fun SketchList(
                         )
                     }
                     if (!all && query.isBlank() && shown.size > FOLD) {
-                        ShowAll(shown.size, showAll, Modifier.padding(horizontal = Tokens.listPad))
+                        ShowAll(shown.size, showAll)
                     }
                     Spacer(Modifier.padding(bottom = Tokens.sp16))
                 }

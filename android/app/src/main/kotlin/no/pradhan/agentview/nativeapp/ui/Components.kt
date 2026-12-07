@@ -246,9 +246,9 @@ fun <T> LazyListScope.lazyGroup(rows: List<T>, key: (T) -> Any, lead: Boolean = 
     }
 }
 
-// The "Show all N" button under a folded list.
+// The "Show all N" button under a folded list; the button's own sp6 inset puts its text on the row text edge.
 @Composable
-fun ShowAll(n: Int, onClick: () -> Unit, modifier: Modifier = Modifier.padding(start = Tokens.listPad)) =
+fun ShowAll(n: Int, onClick: () -> Unit, modifier: Modifier = Modifier.padding(start = Tokens.listPad - Tokens.sp6)) =
     Button("Show all $n", onClick, modifier, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
 
 @Composable
