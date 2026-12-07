@@ -222,6 +222,9 @@ one commit with a test, or gets an open reason here.
 - Remaining correctness and suspicious lint groups (14a5edb7e; assignments in expressions, comma operators, unused variables and
   parameters and four smaller rules) not reproduced: all 34 findings outside tests and frozen paths read, none a bug;
   rewritten plainly, dead props removed or marked `biome-ignore`, baseline down 34 to 1367 ([tests.md](tests.md)).
+- `a11y/*` keyboard groups (suspicion, wrong result; 20c2825d7): all 63 findings outside tests and frozen paths read. One real gap:
+  the other Macs in the Macs popover could only be picked with a mouse, now keyboard rows; 2 roles added for an `aria-label`,
+  the other 60 marked `biome-ignore` with the reason, baseline down 63 to 1304 ([tests.md](tests.md)).
 - Suspicions not fixed in this run: AND-08 and AND-10 (SEC-01 dropped, its Vite gate tested in 69e0da0a8); HUB-05 and
   PERF-02 are confirmed with only their cost or cause a suspicion, and are frozen. SR-08 was not
   reproduced, DESK-08 dropped (desktop.md), DEP-05 closed and PROV-09 guarded (above); TEST-04 is left only under
