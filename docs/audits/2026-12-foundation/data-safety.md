@@ -201,9 +201,12 @@ Mac pulls the hub Mac's dated copies and, since DS-11, backs up its own state an
   laptop's own backups could stop for weeks unseen. `backupAgeWatch` now takes the file prefix and titles, and
   `startBackupPull` also runs it over `~/.agentview/backups` by the newest `state-*.tgz` ("Mac backups are N days old",
   "No Mac backups made"); the new `backupPull.test.ts` cases (3 days old, 1 day old, empty folder) failed first.
-  Follow-up (sha in the README notes): a missing `~/.agentview/backups` (the backup agent never ran, or `start.sh`
+  Follow-up 32e8c674a: a missing `~/.agentview/backups` (the backup agent never ran, or `start.sh`
   skipped it without `bun`) made the watch return silently forever. A missing folder now counts as no copy yet and is
   made, so the first check mark is written and "No Mac backups made" follows; the new test case failed first.
+  Follow-up (sha in the README notes): `startBackupPull` returned at once on the hub Mac, and nothing in the hub watched
+  `~/.agentview/assistant/backups`, so a one-Mac setup never heard of a failing `backup.sh`. The hub Mac now runs the
+  same `state-*.tgz` age watch over its own backups every hour (`backupChecks`); the new test case failed first.
 - Harm: `data loss`. A laptop's own transcripts, pins, bin, sections, settings and Codex chat list have no copy.
 - Frozen: no.
 - Where: `assistant/deploy/backup.sh:1`, `server/src/integrations/backupPull.ts:65`.

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'bun:test';
 import { existsSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { backupAgeWatch, HUB_COPIES, LOCAL_COPIES, pullBackups } from './backupPull.js';
+import { backupAgeWatch, backupChecks, HUB_COPIES, LOCAL_COPIES, pullBackups } from './backupPull.js';
 
 const DAY = 86_400_000;
 const NOW = Date.parse('2026-12-07T12:00:00Z');
@@ -123,6 +123,19 @@ describe("backupAgeWatch over this Mac's own backups", () => {
     later.check(NOW + 3 * DAY);
     later.check(NOW + 3 * DAY + 60_000);
     expect(later.posts).toEqual(['No Mac backups made']);
+  });
+});
+
+describe('backupChecks', () => {
+  it("watches the hub Mac's own backups when the hub is here", () => {
+    const hubOwn = folder(3, 'state-2026-12-04.tgz');
+    const posts: string[] = [];
+    const checks = backupChecks(true, (title) => posts.push(title), { hubOwn, pulled: hubOwn, local: hubOwn });
+    for (const check of checks) {
+      check(NOW);
+      check(NOW + 60_000);
+    }
+    expect(posts).toEqual(['Mac backups are 3 days old']);
   });
 });
 

@@ -18,6 +18,7 @@ import { post } from './notify.js';
 
 const DIR = path.join(os.homedir(), '.agentview/mini-backups');
 const LOCAL_DIR = path.join(os.homedir(), '.agentview/backups');
+const HUB_OWN_DIR = path.join(os.homedir(), '.agentview/assistant/backups');
 
 const DAY = 86_400_000;
 
@@ -110,6 +111,8 @@ function checkNewestDb(dir: string) {
 // Which copies an age watch looks at: the file prefix, the notice titles and how a body names a copy.
 type Copies = { prefix: string; title: string; none: string; copy: string };
 
+type Notify = (title: string, subtitle: string, body: string) => void;
+
 export const HUB_COPIES: Copies = {
   prefix: 'assistant-',
   title: 'Hub backups',
@@ -129,11 +132,7 @@ export const LOCAL_COPIES: Copies = {
 // The mark file beside the copies holds the warned day on its first line, so a server restart does not post the same
 // notice again, and, while no copy has arrived, the first check time on its second line, which stands in for the
 // newest copy so a laptop whose pulls or backups always fail still gets the notice.
-export function backupAgeWatch(
-  dir: string,
-  copies: Copies,
-  notify: (title: string, subtitle: string, body: string) => void,
-) {
+export function backupAgeWatch(dir: string, copies: Copies, notify: Notify) {
   const mark = path.join(dir, '.age-warned');
   return (now: number) => {
     const newest = newestCopy(dir, copies.prefix);
@@ -192,19 +191,31 @@ function writeMark(mark: string, day: string, first: number) {
   }
 }
 
-// On a Mac without the hub: try every hour, so a laptop that was asleep catches up when it wakes. Each run also checks
-// the age of this Mac's own backups, since backup.sh --local reports a failure only in its log.
+// The age checks this Mac runs each hour. backup.sh reports a failure only in its log, so the hub Mac watches its own
+// backups (no other Mac may pull them), and any other Mac watches the pulled hub copies and its own --local backups.
+export function backupChecks(
+  hubHere: boolean,
+  notify: Notify = post,
+  dirs = { hubOwn: HUB_OWN_DIR, pulled: DIR, local: LOCAL_DIR },
+) {
+  if (hubHere) return [backupAgeWatch(dirs.hubOwn, LOCAL_COPIES, notify)];
+  return [backupAgeWatch(dirs.pulled, HUB_COPIES, notify), backupAgeWatch(dirs.local, LOCAL_COPIES, notify)];
+}
+
+// Every hour, so a laptop that was asleep catches up when it wakes: a Mac without the hub pulls the hub's backups,
+// and every Mac then runs its age checks.
 export function startBackupPull() {
-  if (new URL(hubBase()).hostname === 'localhost') return;
-  const checkHub = backupAgeWatch(DIR, HUB_COPIES, post);
-  const checkLocal = backupAgeWatch(LOCAL_DIR, LOCAL_COPIES, post);
-  const run = () =>
-    pullBackups()
-      .catch((err) => console.error('backup pull:', errText(err)))
-      .finally(() => {
-        checkHub(Date.now());
-        checkLocal(Date.now());
-      });
+  const hubHere = new URL(hubBase()).hostname === 'localhost';
+  const checks = backupChecks(hubHere);
+  const check = () => {
+    for (const c of checks) c(Date.now());
+  };
+  const run = hubHere
+    ? check
+    : () =>
+        pullBackups()
+          .catch((err) => console.error('backup pull:', errText(err)))
+          .finally(check);
   setTimeout(run, 60_000);
   setInterval(run, 3_600_000);
 }
