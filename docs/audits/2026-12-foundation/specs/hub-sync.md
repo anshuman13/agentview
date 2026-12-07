@@ -18,7 +18,8 @@ copy opening the same hub database (DESK-10, fixed b3b87d620 with `tauri-plugin-
   hub rejection for a far future time.
 - Each batch push applies its reply's changes as they come, so pulled pages are not discarded.
 - A restore script deletes `meta.hub` so the restored hub gets a new id and every device drops its cache and pulls
-  everything; `docs/assistant.md` names it.
+  everything; `docs/assistant.md` names it. Done in 5c74770dc, which also carries the version counter on from the old database
+  because the browser engine ignores the hub id.
 - A second desktop app copy raises the first window instead of starting (single instance plugin). Done in b3b87d620.
 
 ## Acceptance criteria
@@ -27,7 +28,7 @@ copy opening the same hub database (DESK-10, fixed b3b87d620 with `tauri-plugin-
 2. A unit test on the engine: a device whose clock is 10 minutes ahead loses to a later edit from a correct device.
 3. A unit test on the engine: three queued batches with a pull in between apply every pulled change once.
 4. A unit test on the hub: a database restored with the script gets a new hub id, and a device with a newer cache
-   resets.
+   resets. Done: `assistant/deploy/restore.test.ts` (5c74770dc).
 5. Opening the desktop app twice leaves one process (named check with `pgrep`).
 6. `docs/assistant.md` describes the restore script and the clock rule.
 

@@ -119,7 +119,7 @@ Mac pulls the hub Mac's dated copies.
 
 ### DS-07: restoring the hub database from a backup can leave devices missing rows
 
-- Status: `confirmed`, code read end to end.
+- Status: `fixed 5c74770dc` (confirmed, code read end to end).
 - Harm: `wrong result`. A restore keeps the backup's `meta.hub` id and rolls `meta.version` back. A device whose saved
   version is still at or below the restored hub's new head after new writes is not reset, so it never pulls rows
   written in the new timeline between the backup's head and its saved version, and the hub never sees the device's
@@ -131,6 +131,12 @@ Mac pulls the hub Mac's dated copies.
   `since=950` and receives only 951 to 960.
 - Fix: give the hub a new `meta.hub` id whenever it opens a database restored from backup (a restore script that
   deletes the key, documented in `docs/assistant.md`), so every device drops its cache and pulls everything.
+- Done: `assistant/deploy/restore.sh <backup.db>` refuses while the hub answers, moves the old database
+  and its `-wal`/`-shm` aside, deletes `meta.hub` (the phone, which reads the id, drops its cache) and carries
+  `meta.version` on from the old database, because the browser client (frozen `web/src/hub`) ignores the id and keeps
+  its saved version. `assistant/deploy/restore.test.ts`: backup at 900, live at 950, restore, 60 writes; the new id
+  differs, a pull from 0 returns all 960 rows and a pull from `since=950` returns all 60 new ones. Left: the browser
+  keeps rows from the lost 901 to 950 stretch that the hub no longer has, until its cache is cleared.
 
 ### DS-08: deleting a trip deletes its receipt files at once
 

@@ -93,8 +93,8 @@ one commit with a test, or gets an open reason here.
   ignoring SIGTERM), DESK-14 first half fixed e9328a5fb (Quit stops the
   detached host by its pid file after it saves), DESK-17 fixed 1b6f09a7d (`scripts/start.sh` reloads a
   launchd job that runs another folder's binary); DESK-12 fixed ceaf4c20f (a no-server panel with Retry
-  after 5 s) and 0d6e0299e (its "Start server" button in the desktop window); DESK-16 and DS-07 stay open. DESK-16 stays open until a signing account is chosen, DS-07 goes to the hub sync
-  spec.
+  after 5 s) and 0d6e0299e (its "Start server" button in the desktop window); DESK-16 stays open until a signing account is chosen. DS-07 fixed 5c74770dc
+  (`assistant/deploy/restore.sh` gives a restored hub a new id and keeps its version counter above the old head).
 - Slow: PROV-07 fixed f579d8d94 (a year of samples 442 MB to 20 MB), DESK-15 fixed b7e114054 (logs capped at 20 MB
   plus one old copy). PERF-03 stays open (performance spec): the fix splits the frozen `codeHighlight.tsx`. PERF-05
   and DEP-04 stay open with no fix worth a commit (see each finding); PERF-04 is a suspicion about the cause.
