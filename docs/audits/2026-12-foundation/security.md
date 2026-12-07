@@ -121,9 +121,12 @@ it does.
   checks no emitted tag has a handler, a non-web URL or a running element. `clean()` cases in
   `web/src/workspace/docs/markdownRender.test.ts` cover `on*` and `style` attributes, `<svg onload>`, `<iframe>`,
   `<form>`, `<script>` and `javascript:`, `data:` and `//` hrefs and image sources. No payload got through, so there is
-  no SEC finding. Bun has no DOM, so the `clean()` cases run on a small element tree in the test, not on the browser's
-  parser output; parser quirks (mXSS) are not covered, and `renderDoc` appends the cleaned nodes without
-  reserialising them.
+  no SEC finding. Bun has no DOM, so those `clean()` cases run on a small element tree; `web/e2e/sanitize.e2e.ts` covers
+  the browser's parser: it opens a stubbed `README.md` in the WebKit docs pane with mXSS and namespace payloads
+  (`noscript` title, `svg` and `math` `style`, nested `template`, mixed case, entity, space and tab `javascript:`
+  hrefs, `srcset`, `formaction`) and checks the pane holds no handler, running element, `srcset`, `formaction` or
+  non-web URL, that no dialog opened and that the CSP logged nothing. No payload got through. `renderDoc` appends the
+  cleaned nodes without reserialising them.
 - Static files: `serveWeb` joins the URL's pathname, which the URL parser has already normalised, so `..` and
   `%2e%2e` cannot leave `web/dist` (checked: both become `/etc/passwd`, which is then looked up under `web/dist`).
 - Path inputs: hub `GET /backups/file` requires the anchored `BACKUP_NAME` pattern; `savePaste` keeps only a

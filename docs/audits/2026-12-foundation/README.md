@@ -214,7 +214,9 @@ one commit with a test, or gets an open reason here.
   which peers reach the server and the hub; without it every NetBird peer may connect, as before.
 - Chat and docs HTML sanitizing (suspicion, data loss) not reproduced: `md.test.ts` and new `clean()` cases in
   `markdownRender.test.ts` found no payload that keeps a handler, a script URL or a running element
-  ([security.md](security.md#checked-and-found-sound)); no fix needed.
+  ([security.md](security.md#checked-and-found-sound)); no fix needed. `web/e2e/sanitize.e2e.ts` then ran `clean()` on
+  WebKit's own parser through the docs pane with mXSS, namespace, nested `template`, obfuscated `javascript:`, `srcset`
+  and `formaction` payloads; none got through, so still no SEC finding.
 - Small `suspicious/*` baseline groups (suspicion, wrong result) not reproduced (c476bba32): all 19 non-test findings outside
   frozen paths read, none a bug; fixed plainly or marked `biome-ignore`, baseline down 19 ([tests.md](tests.md)).
 - Remaining correctness and suspicious lint groups (14a5edb7e; assignments in expressions, comma operators, unused variables and
