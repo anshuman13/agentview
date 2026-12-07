@@ -1,8 +1,11 @@
+import { afterAll, describe, expect, it } from 'bun:test';
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { describe, expect, it } from 'bun:test';
-import { stubGlobal } from '../../../testing';
+import { stubGlobal, unstubAllGlobals } from '../../../testing';
 import { macUrl, postJson, trusted } from './api';
+
+// Later test files expect the real globals, not this file's stubs.
+afterAll(unstubAllGlobals);
 
 describe('macUrl', () => {
   const macbook = 'http://laptop.netbird.cloud:7777';

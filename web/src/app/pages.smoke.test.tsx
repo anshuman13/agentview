@@ -1,6 +1,9 @@
 import { afterAll, describe, expect, it, vi } from 'bun:test';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { stubGlobal } from '../../../testing';
+import { stubGlobal, unstubAllGlobals } from '../../../testing';
+
+// Later test files expect the real globals, not this file's stubs.
+afterAll(unstubAllGlobals);
 
 const noop = () => {
   // A stub: the code under test may call it, and the test has nothing to check there.

@@ -1,7 +1,10 @@
-import { describe, expect, it } from 'bun:test';
+import { afterAll, describe, expect, it } from 'bun:test';
 import { findFocus, findScope, focusOf, type FindFocus, type FindScope } from './findScope';
 import type { List } from '../../../hub/view';
-import { stubGlobal } from '../../../../../testing';
+import { stubGlobal, unstubAllGlobals } from '../../../../../testing';
+
+// Later test files expect the real globals, not this file's stubs.
+afterAll(unstubAllGlobals);
 
 describe('findScope', () => {
   const cases: [string, FindFocus, boolean, boolean, List | null, FindScope][] = [

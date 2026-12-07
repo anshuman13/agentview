@@ -1,7 +1,10 @@
-import { beforeEach, describe, expect, it, vi } from 'bun:test';
+import { afterAll, beforeEach, describe, expect, it, vi } from 'bun:test';
 import { ROW_WINDOW, type ChatEvent, type LiveChat, type ServerMessage } from '../../../shared/protocol';
 
-import { stubGlobal } from '../../../testing';
+import { stubGlobal, unstubAllGlobals } from '../../../testing';
+
+// Later test files expect the real globals, not this file's stubs.
+afterAll(unstubAllGlobals);
 
 const noop = () => {
   // A stub: the code under test may call it, and the test has nothing to check there.

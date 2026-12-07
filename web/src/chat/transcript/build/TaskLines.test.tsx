@@ -1,7 +1,10 @@
 import { afterAll, describe, expect, it, vi } from 'bun:test';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createRequire } from 'node:module';
-import { stubGlobal } from '../../../../../testing';
+import { stubGlobal, unstubAllGlobals } from '../../../../../testing';
+
+// Later test files expect the real globals, not this file's stubs.
+afterAll(unstubAllGlobals);
 
 const react = createRequire(import.meta.url)('react') as typeof import('react');
 const { useSyncExternalStore } = react;

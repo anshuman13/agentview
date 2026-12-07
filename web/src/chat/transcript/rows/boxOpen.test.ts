@@ -1,6 +1,9 @@
-import { beforeEach, describe, expect, it } from 'bun:test';
-import { stubGlobal } from '../../../../../testing';
+import { afterAll, beforeEach, describe, expect, it } from 'bun:test';
+import { stubGlobal, unstubAllGlobals } from '../../../../../testing';
 import { readBox, saveBox } from './boxOpen';
+
+// Later test files expect the real globals, not this file's stubs.
+afterAll(unstubAllGlobals);
 
 beforeEach(() => {
   const data = new Map<string, string>();

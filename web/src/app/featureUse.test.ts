@@ -1,6 +1,9 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from 'bun:test';
 import { FEATURES } from '../../../shared/workspace/featureUse';
-import { stubGlobal } from '../../../testing';
+import { stubGlobal, unstubAllGlobals } from '../../../testing';
+
+// Later test files expect the real globals, not this file's stubs.
+afterAll(unstubAllGlobals);
 
 // Bun keeps a module mock for every later test file, so the real modules go back after this one.
 const realModules = {

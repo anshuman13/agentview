@@ -1,5 +1,8 @@
-import { describe, expect, it } from 'bun:test';
-import { stubGlobal } from '../../../../testing';
+import { afterAll, describe, expect, it } from 'bun:test';
+import { stubGlobal, unstubAllGlobals } from '../../../../testing';
+
+// Later test files expect the real globals, not this file's stubs.
+afterAll(unstubAllGlobals);
 
 let answer: () => Promise<Response>;
 stubGlobal('fetch', () => answer());
