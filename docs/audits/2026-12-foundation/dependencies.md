@@ -22,7 +22,7 @@ Machine: Mac16,8, Apple M4 Pro (14 cores), 48 GB, macOS 27.0.1, Bun 1.4.5.
 | `bun install`, empty cache | 28.1 s (user 4.8 s, sys 6.6 s) | same with `BUN_INSTALL_CACHE_DIR` set to a fresh temp dir | network bound; one run |
 | `node_modules` size | 889 MB, 262 top-level entries | `du -sh node_modules` | Claude Code native binary 336 MB, mermaid 131 MB, biome 81 MB, pdfjs-dist 38 MB |
 | Web build | 8.6 s wall, 13.5 s user, 281 assets, 9.3 MB | `bunx --bun vite build --outDir <tmp> --emptyOutDir` in `web/` | matches the 8.1 s in `performance.md`; bundle per route is there |
-| Outdated, patch or minor in range | 21 packages | `bun outdated` per workspace | none with a known security note in the output |
+| Outdated, patch or minor in range | 21 packages; 0 after the in-range update | `bun outdated` per workspace | none with a known security note in the output; DEP-06 |
 | Outdated, out of range | 8 packages | same | DEP-06 |
 | Nested duplicate packages | 12 nested copies, 1 reaches the bundle | `find node_modules -type d -name node_modules -mindepth 2` | DEP-04; the rest are CLI or server-only (yargs under qrcode, content-type under express from the MCP SDK, d3-path/d3-shape under d3-sankey, layout-base under cose-base) |
 | Dead source files | 0 | relative import scan, then a grep for each candidate's path | the 4 candidates are started by path, see below |
@@ -227,7 +227,7 @@ Machine: Mac16,8, Apple M4 Pro (14 cores), 48 GB, macOS 27.0.1, Bun 1.4.5.
   74 to 82 ms on Vite 8 (mean 76 and 78 ms, inside the run-to-run spread). So there is no chunk group in
   `web/vite.config.ts`: splitting the kit back out would add requests for no measured gain.
 - TypeScript 7 outside web (2026-12-07): `typescript` ^5.7.0 to ^7.0.2 in `server/package.json` and
-  `assistant/package.json` (sha in a later commit); `web/` stays on 5.9.3 for the frozen `web/src/ui/enforce.test.ts`.
+  `assistant/package.json` (a8ccad37b); `web/` stays on 5.9.3 for the frozen `web/src/ui/enforce.test.ts`.
   Bun hoists 7.0.2 to the root `node_modules` and keeps 5.9.3 in `web/node_modules`, so `bunx --bun tsc --version`
   prints 7.0.2 in `server/`, `shared/` and `assistant/` and 5.9.3 in `web/`; `shared/` has no `package.json` and
   needs no pin. Type errors before and after: server 0 and 0, shared 0 and 0, assistant 0 and 0 (web 0 on 5.9.3).
@@ -235,6 +235,15 @@ Machine: Mac16,8, Apple M4 Pro (14 cores), 48 GB, macOS 27.0.1, Bun 1.4.5.
   and 0.06 s, assistant 0.80 and 0.81 s to 0.11 and 0.11 s (web 3.7 s unchanged). `bun run build` exits 0 in
   `server/` (448 files in `dist/`) and `assistant/` (`noEmit`, a type check only); `bun run check` green (4590)
   in 9.3 s against 12 s.
+- In-range updates (2026-12-07): `bun update` in `web/`, `server/` and `assistant/` moved 16 direct packages
+  inside their ranges (react and react-dom 19.3.1, the CodeMirror packages, `@lezer/common` 1.5.7, marked 18.4.0,
+  mermaid 12.4.1, Playwright 1.65.2, `@types/react` 19.3.3, zod 4.6.7, `@types/bun` 1.4.5) plus their
+  transitive packages; `bun update` also raised each range's floor, so the `package.json` files were restored and
+  only `bun.lock` changed (sha in a later commit). The agent SDK peer `@anthropic-ai/sdk` (range `>=0.93.0`) went
+  0.131.0 to 1.17.0; it is only used for types in `sdk.d.ts` and type checks pass. Nothing was reverted:
+  `bun run check` green (4590), `bun run e2e` 144 passed, TEST-09 passed, frozen.sh clean. `typescript` stays 5.9.3
+  in `web/` and 7.0.2 at the root. `bun outdated` now lists only `@vscode/codicons` (latest is a prerelease),
+  `typescript` 7 in `web/` and the agent SDK pinned at 0.3.325 (DEP-05).
 
 ### DEP-07: four helper worktrees from this run hold 1.05 GB and pollute repo-wide searches
 
