@@ -60,6 +60,9 @@ it does.
 - Fixed: c02749a64 (bearer token, title only without one). The short-topic warning came later in "Warn about a short
   public ntfy topic": `topicWarning` in `shared/node/ntfy.ts` returns a warning for a public ntfy.sh topic under 20
   characters without `ntfyToken`, and the server logs it at start.
+- Follow-up: the warning decoded a bare topic, so a bare name with `%` (`ab%zz`) threw a `URIError` and the startup
+  "push on" line was never printed. "Measure a bare ntfy topic as written" measures a bare name as written, decodes
+  only a URL path and measures a bad escape there raw.
 
 ### SEC-03: the file viewer's credential guard is a short deny list that misses most credential files
 

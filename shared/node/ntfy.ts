@@ -26,11 +26,20 @@ export async function ntfyToken() {
 // Anyone who subscribes to the same name can read a public ntfy.sh topic, so without a token only the title goes there.
 const isPublic = (url: string) => /^https?:\/\/ntfy\.sh(\/|$)/.test(url);
 
+// A URL path as ntfy sees it; a bad escape is measured as written.
+const decoded = (s: string) => {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return s;
+  }
+};
+
 // A public ntfy.sh topic without a token is guarded only by its name, and a short name is guessable.
 export function topicWarning(topic: string, token: string) {
-  const url = /^https?:\/\//.test(topic) ? topic : `https://ntfy.sh/${topic}`;
-  if (token || !isPublic(url)) return '';
-  const name = decodeURIComponent(url.replace(/^https?:\/\/ntfy\.sh\/?/, '').replace(/\/+$/, ''));
+  const isUrl = /^https?:\/\//.test(topic);
+  if (token || (isUrl && !isPublic(topic))) return '';
+  const name = isUrl ? decoded(topic.replace(/^https?:\/\/ntfy\.sh\/?/, '').replace(/\/+$/, '')) : topic;
   return name.length < 20
     ? `warning: the ntfy topic "${name}" is short and guessable, anyone who subscribes to it reads the push titles; use 20 or more random characters or set ntfyToken`
     : '';

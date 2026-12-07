@@ -90,4 +90,12 @@ describe('topicWarning', () => {
     expect(topicWarning('mypush', 'tk_secret')).toBe('');
     expect(topicWarning('https://push.example.org/mypush', '')).toBe('');
   });
+
+  it('measures a bare name as written and decodes only a URL path', () => {
+    expect(() => topicWarning('ab%zz', '')).not.toThrow();
+    expect(topicWarning('ab%zz', '')).toContain('"ab%zz"');
+    expect(topicWarning('abc%41', '')).toContain('"abc%41"');
+    expect(topicWarning('https://ntfy.sh/abc%41', '')).toContain('"abcA"');
+    expect(topicWarning('https://ntfy.sh/ab%zz', '')).toContain('"ab%zz"');
+  });
 });
