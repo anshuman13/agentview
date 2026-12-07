@@ -60,6 +60,36 @@ describe('jsonFile', () => {
     expect((await readdir(dir)).filter((f) => f.includes('.lock'))).toEqual([]);
   });
 
+  it('keeps every key when two real processes update one file', async () => {
+    // Two bun processes, each with its own pidLock `held` map and pid, as the API server and agent host are.
+    const child = path.join(dir, 'writer.ts');
+    await Bun.write(
+      child,
+      `import { jsonFile } from '${path.join(import.meta.dir, 'json.ts')}';
+const [file, name, start] = process.argv.slice(2);
+const store = jsonFile<Record<string, number>>(file, {});
+await Bun.sleep(Math.max(0, Number(start) - Date.now()));
+for (let i = 0; i < 200; i++) await store.update((cur) => ({ ...cur, [name + i]: i }));
+`,
+    );
+    const start = String(Date.now() + 300);
+    const run = (name: string) =>
+      Bun.spawn(['bun', child, file, name, start], {
+        cwd: dir,
+        env: { ...process.env, HOME: dir },
+        stdout: 'pipe',
+        stderr: 'pipe',
+        timeout: 60_000,
+      });
+    const kids = [run('a'), run('b')];
+    const codes = await Promise.all(kids.map((k) => k.exited));
+    const errors = await Promise.all(kids.map((k) => new Response(k.stderr).text()));
+    expect(errors.join('')).not.toContain('is locked by another process');
+    expect(codes).toEqual([0, 0]);
+    expect(Object.keys(JSON.parse(await readFile(file, 'utf8'))).length).toBe(400);
+    expect((await readdir(dir)).filter((f) => f.includes('.lock') || f.includes('.takeover'))).toEqual([]);
+  }, 90_000);
+
   it('leaves the file alone when fn throws and runs the next update', async () => {
     const store = jsonFile<string[]>(file, []);
     await store.update(() => ['a']);
