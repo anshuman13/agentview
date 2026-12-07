@@ -1,4 +1,5 @@
 import { expect, it } from 'bun:test';
+import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -13,4 +14,16 @@ it('keeps the hub database in ASSISTANT_DIR, where the backup job and routes loo
     },
   );
   expect(run.stdout.toString().trim()).toBe(dir);
+});
+
+it('creates the folder of the database it opens, not the hub folder', async () => {
+  const { DB_DIR, openDb } = await import('./db.ts');
+  const dir = path.join(os.tmpdir(), `hub04-${process.pid}`, 'missing');
+  try {
+    openDb(path.join(dir, 'test.db')).close();
+    expect(fs.existsSync(path.join(dir, 'test.db'))).toBe(true);
+    expect(fs.existsSync(DB_DIR)).toBe(false);
+  } finally {
+    fs.rmSync(path.dirname(dir), { recursive: true, force: true });
+  }
 });
