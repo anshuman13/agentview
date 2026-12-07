@@ -38,6 +38,8 @@ in the chat list shows either way.
 
 On the phone, an approval for Edit, Write or MultiEdit shows the file name and "+N -M" in the title and the first 8 changed lines (prefixed + or -) in the expanded text, so you can decide from the shade.
 
+In the background the phone app gets these notifications only over its open event stream. When that stream has been down for 2 minutes with notifications on, it posts one quiet "Notifications paused: not connected to AgentView" notice, cancelled on the next connect or when the app opens (`app/hub/PausedNotice.kt`). It cannot post once Android has stopped the app.
+
 For a phone in the background, the same notifications can go to an [ntfy](https://ntfy.sh) topic. Push is off
 until you set `AGENTVIEW_NTFY`, or `ntfy` in `~/.agentview/observe.json`, to a topic name or a full URL on your own
 server, then subscribe to it in the ntfy app. Anyone who knows a public ntfy.sh topic name can read it, so pushes there

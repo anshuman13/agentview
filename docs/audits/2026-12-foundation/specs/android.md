@@ -2,7 +2,7 @@
 
 Covers AND-01, AND-04, the frozen part of AND-06, AND-08, AND-09, AND-10 and AND-11 from [../android.md](../android.md).
 All but AND-11 sit under the frozen `nativeapp/codex`, `nativeapp/ui` or `nativeapp/sessions`; AND-11 is a product
-choice.
+choice, with the "notifications paused" notice already in.
 
 ## Problem
 
@@ -20,7 +20,9 @@ entries under the frozen packages include swallowed exceptions and broad catches
 - The hub cache merge on start and on each pulled page runs off the main thread (AND-09).
 - `lazyGroup` takes a `contentType`, and the sessions grouping reruns only when the fields it reads change (AND-10).
 - Notifications either keep working in the background through a foreground service while a chat runs or waits, or
-  Settings says they need the app alive (AND-11; decide which first).
+  Settings says they need the app alive (AND-11; decide which first). Already in: a background stream down for 2
+  minutes posts one quiet "Notifications paused: not connected to AgentView" notice, cancelled on reconnect or
+  `onStart`.
 
 ## Acceptance criteria
 

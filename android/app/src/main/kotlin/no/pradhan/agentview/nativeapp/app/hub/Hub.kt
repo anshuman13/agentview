@@ -258,7 +258,7 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
 
     internal val pullCache = PullCache()
 
-    private val foregroundNow = MutableStateFlow(false)
+    internal val foregroundNow = MutableStateFlow(false)
 
     var foreground: Boolean
         get() = foregroundNow.value
@@ -432,7 +432,10 @@ class Hub(internal val app: Application, private val saved: SavedStateHandle) : 
         }
     }
 
-    init { watchRunning() }
+    init {
+        watchRunning()
+        watchPaused()
+    }
 
     fun refreshGranted() { granted.value = notifier.granted() }
 

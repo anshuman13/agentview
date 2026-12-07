@@ -173,8 +173,11 @@ stopped with `scripts/audit/sandbox.sh stop <dir>` afterwards.
   with nothing in the UI saying so.
 - Frozen: no.
 - Where: `MainActivity.kt:55` (`onStop`), `android/app/src/main/AndroidManifest.xml`.
-- Fix: a product choice, so it is in the Android theme spec: a foreground service while a chat runs or waits, or a
-  line in Settings that says notifications need the app alive.
+- Fix: partly fixed. When the app is in the background with notifications on and the stream has been down for 2
+  minutes, one low-priority notice says "Notifications paused: not connected to AgentView"; a reconnect or the app
+  coming back cancels it (`app/hub/PausedNotice.kt`, `PausedNoticeTest`, failed first with a 1 ms off threshold).
+  It cannot fire once Android has killed the process. The foreground service question stays open for the owner in
+  the Android theme spec.
 
 ### AND-12: the offline copy of a chat was written without a temp file and rename
 
