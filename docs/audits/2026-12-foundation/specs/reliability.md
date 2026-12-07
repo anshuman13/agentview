@@ -17,7 +17,8 @@ binary (DESK-17).
 
 - The desktop build runs detached, with its pid in a file next to `app-built.sha`; a live pid there means "building"
   across server restarts.
-- The menu bar watchdog skips its health probe while a build runs.
+- The menu bar watchdog counts no failed probe while a build runs. Done: `nextFailures` and `buildRunning` in
+  `app/menubar/Health.swift` (bed14bf8a), tested by `app/menubar/check.sh`.
 - When the stream has been down for 5 s, a panel says the server is not running and that the menu bar app starts it,
   with Retry, and hides when the stream is back. Done (first slice of DESK-12, every client, `Unreachable.tsx`). In
   the desktop window it also offers "Start server", which kickstarts the menu bar app's launchd job or says to run

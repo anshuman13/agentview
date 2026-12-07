@@ -100,8 +100,8 @@ one commit with a test, or gets an open reason here.
   and DEP-04 stay open with no fix worth a commit (see each finding). PERF-04 fixed 05f9df6ec: the root Suspense
   fallback let React hold first paint back 300 ms; first paint 391 ms to 74 ms on `/`.
 - Deeper pass (task 17, desktop: the area with the most confirmed findings): DESK-20 (new, wrong result) fixed
-  fee640b73, DESK-07 (cosmetic) fixed 8d74aa8a6, DESK-02 fixed in part by cdfe99734 (the build is its own process
-  group; the Swift watchdog half stays open with DESK-18). DESK-09 fixed 1ed078707 (the window reopens at its last
+  fee640b73, DESK-07 (cosmetic) fixed 8d74aa8a6, DESK-02 fixed by cdfe99734 (the build is its own process
+  group) and bed14bf8a (the watchdog counts no failure while a build runs). DESK-09 fixed 1ed078707 (the window reopens at its last
   frame, moved onto a display that still exists, and its last zoom); DESK-11 and DESK-19 stay open as cosmetic; DESK-13 fixed 96692ff2a (the menu bar and notification clicks open the desktop app and its chat).
 - Cosmetic: TEST-05 fixed a3142f93f (the session tests no longer print 44 `loadUsage failed` lines per check).
 - Cosmetic: HUB-04 fixed 3a5edea71 (`openDb` creates the folder of the file it opens, not the live hub folder),

@@ -73,8 +73,10 @@ live Mac.
   `ps -o pid,pgid,command -p <pid>` and compare it with the API server's, then choose "Restart server" in the menu bar.
 - Fix: spawn the build `detached: true` like the host, and make the watchdog skip its probe while a build is running
   (or raise its 10 s timeout well above what a loaded Mac needs).
-- Fixed in part: cdfe99734 spawns the build `detached: true` (with DESK-03), so a menu bar restart no longer reaches
-  it. The watchdog half is Swift with no test harness and stays open.
+- Fixed: cdfe99734 spawns the build `detached: true` (with DESK-03), so a menu bar restart no longer reaches it.
+  bed14bf8a fixes the watchdog half: `nextFailures` in `app/menubar/Health.swift` counts no failure while
+  `buildRunning` sees a live pid in `~/.agentview/app-build.pid` (same 30 minute stale rule as the server), with cases
+  in `app/menubar/test/main.swift` that failed first (`app/menubar/check.sh`).
 
 ### DESK-03: a desktop app build that hangs leaves the status bar on "Building desktop app" with no way out
 

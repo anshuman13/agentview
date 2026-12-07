@@ -12,7 +12,8 @@ any that exit:
 
 Its watchdog probes `GET /api/health` every 30 seconds and restarts the API server after four failed probes in a row;
 a probe passes only on a 2xx answer (`app/menubar/Health.swift`), so a server stuck answering 500 or 503 is restarted
-too. "Open AgentView" and notification clicks open the installed desktop app with the chat link, else the browser
+too. No failure counts while a desktop app build holds a live pid in `~/.agentview/app-build.pid`, since the build is
+what slows the server. "Open AgentView" and notification clicks open the installed desktop app with the chat link, else the browser
 (`openPlan` in `app/menubar/Open.swift`). `app/menubar/check.sh` tests both with a small `swiftc` main and checks that the bar app still builds; run
 it when `app/menubar` changes.
 
