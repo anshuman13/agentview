@@ -185,7 +185,8 @@ one commit with a test, or gets an open reason here.
   usage method that limit checks and usage samples call.
 - PROV-06 (wrong result) fixed 6ed1362d2 and 18dcd897c: a limit the server clears is no longer
   kept in the hub's own copy, so `learn.ts` and `wikiUpdates.ts` stop skipping work until the old reset, and
-  `limits.json` writes hold the DS-04 lock file, so a mark the hub writes meanwhile is no longer dropped.
+  `limits.json` writes hold the DS-04 lock file, so a mark the hub writes meanwhile is no longer dropped. a561b1ba6
+  proves it across two real processes: 2 x 50 marks all reach the file within the 500 ms wait, no fix needed.
 - DS-04 (wrong result) fixed 0376c7dcc: a `jsonFile` update holds a pid lock file beside the store across processes, so the
   server and host no longer drop each other's Codex chat, pin or seen updates. `limits.json` (PROV-06) now takes the same
   lock. 50471294c proves it across two real processes: 2 x 200 updates all land in about 0.6 s, no fix needed.
@@ -213,11 +214,12 @@ one commit with a test, or gets an open reason here.
 
 ## Left for the owner
 
-- Push the 21 commits ahead of origin/main: 4d8409ca2 through aa6887750 (7 on 7 Dec), a286630de (this section),
+- Push the 23 commits ahead of origin/main: 4d8409ca2 through aa6887750 (7 on 7 Dec), a286630de (this section),
   9012e85d1 (AND-06 catches), f2819777c (citing it), 79f6d2755 (the `Fixed:` lines in the area files), 3d5e5bd58
   (citing 79f6d2755 here), 5d01f14d8 (TEST-10), 332d84f16 (TEST-11), bfc486f0a (the `noNonNullAssertion` review),
   ba4e5b5fe (recording them here), 1c9477623 (the AND-06 effect lambda review), 7205f8908 (AND-06 unused
-  parameters), af8210b08 (recording it), 50471294c (the DS-04 two-process test) and the commit recording it; `git log origin/main..HEAD` lists them.
+  parameters), af8210b08 (recording it), 50471294c (the DS-04 two-process test), 3b8826b33 (recording it), a561b1ba6 (the `markLimited`
+  two-process test) and the commit recording it; `git log origin/main..HEAD` lists them.
 - Restart the server (`curl -XPOST http://127.0.0.1:7777/api/restart`) so it runs the server and shared fixes it has not
   loaded since task 26, among them the DS-11 backup watches (841847a76, 32e8c674a, f9c96450d, 6b96a3912, ec70c9642),
   the PROV-05 zone fix (f47d83d9a), the relay frame type (b6dcf7d8c) and the TEST-10 and TEST-11 driver fixes

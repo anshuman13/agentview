@@ -112,6 +112,8 @@ time. OpenRouter has no plan limits. Usage is sampled every 5 minutes per logged
   rereads the file and changes one key. Then the lock: `saveLimit` holds `limits.json.lock` (the DS-04 `pidLock`)
   around the read and write, waits up to 500 ms (sync, as its callers are), and on timeout keeps the mark in memory as
   for a failed write.
+- Fixed: 6ed1362d2 and 18dcd897c. a561b1ba6 checks it across two real processes: 2 x 50 marks, none kept in memory
+  only, both in `limits.json`; no fix needed.
 
 ### PROV-07: usage samples are never pruned
 
