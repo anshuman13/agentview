@@ -46,7 +46,7 @@ fun DiagramCard(src: String, onOpen: (() -> Unit)? = null) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             AvIcon("type-hierarchy", null, Tokens.icon, tint = av.fgMuted)
-            Column(Modifier.weight(1f).padding(horizontal = Tokens.sp4, vertical = Tokens.sp3)) {
+            Column(Modifier.weight(1f).padding(horizontal = Tokens.sp4, vertical = Tokens.sp4)) {
                 Text("Diagram", style = Type.subheadline, color = av.fg)
                 Text(summary, style = Type.caption, color = av.fgMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }

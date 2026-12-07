@@ -85,7 +85,7 @@ fun NewChatSheet(
             Button(
                 "Start",
                 start,
-                Modifier.padding(end = Tokens.sp5),
+                Modifier.padding(end = Tokens.sp6),
                 variant = ButtonVariant.Filled,
                 size = ButtonSize.Sm
             )

@@ -175,7 +175,7 @@ fun MemorySheet(hub: Hub, cwd: String, instructionFiles: List<String>, initial: 
             val text = draft
             if (text != null) {
                 TextField(text, { draft = it }, minLines = 6)
-                Row(Modifier.padding(top = Tokens.sp3), horizontalArrangement = Arrangement.spacedBy(Tokens.sp3)) {
+                Row(Modifier.padding(top = Tokens.sp4), horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
                     val saveMemoryBody = {
                         saving = true
                         hub.saveMemory(
@@ -222,8 +222,8 @@ fun MemorySheet(hub: Hub, cwd: String, instructionFiles: List<String>, initial: 
                 }
             } else {
                 FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(Tokens.sp3),
-                    verticalArrangement = Arrangement.spacedBy(Tokens.sp3)
+                    horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
+                    verticalArrangement = Arrangement.spacedBy(Tokens.sp4)
                 ) {
                     if ((f.path == "$cwd/$file" || f.editable) && !hub.readOnly) {
                         Button(

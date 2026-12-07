@@ -57,6 +57,9 @@ suspend fun Hub.sketches() = parseSketches(read("/api/sketches"))
 suspend fun Hub.memoryFiles(): List<MemoryFile> = protocolJson.decodeFromString(read("/api/memory"))
 suspend fun Hub.macs(origin: String) = parseMacs(read("/api/connect"), origin)
 suspend fun Hub.featureUseCounts() = api.featureUse()
+suspend fun Hub.subChats(session: String) = api.subChats(session)
+suspend fun Hub.subChatEvents(session: String, before: String) = api.subChatEvents(session, before)
+suspend fun Hub.rewindPreview(chat: String, id: String) = api.rewindPreview(chat, id)
 suspend fun Hub.searchMessages(
     q: String
 ): List<MessageHit> = protocolJson.decodeFromString(read("/api/sessions/search?q=${enc(q)}"))

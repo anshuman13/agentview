@@ -61,6 +61,7 @@ import no.pradhan.agentview.nativeapp.app.hub.forkReply
 import no.pradhan.agentview.nativeapp.app.hub.loadEarlier
 import no.pradhan.agentview.nativeapp.app.hub.retryTurn
 import no.pradhan.agentview.nativeapp.app.hub.rewind
+import no.pradhan.agentview.nativeapp.app.hub.rewindPreview
 import no.pradhan.agentview.nativeapp.chat.FindRequest
 import no.pradhan.agentview.nativeapp.chat.SeekSubChat
 import no.pradhan.agentview.nativeapp.chat.SubChatRows
@@ -72,6 +73,7 @@ import no.pradhan.agentview.nativeapp.chat.foldRows
 import no.pradhan.agentview.nativeapp.chat.rememberSubChats
 import no.pradhan.agentview.nativeapp.net.Queued
 import no.pradhan.agentview.nativeapp.net.RewindPreview
+import no.pradhan.agentview.nativeapp.net.attempt
 import no.pradhan.agentview.nativeapp.net.billing
 import no.pradhan.agentview.nativeapp.net.providerLabel
 import no.pradhan.agentview.nativeapp.ops.Agent
@@ -218,7 +220,7 @@ fun Transcript(
                     var retried by remember(chatId, failed) { mutableStateOf(false) }
                     Row(
                         Modifier.padding(top = Tokens.sp4),
-                        horizontalArrangement = Arrangement.spacedBy(Tokens.sp5),
+                        horizontalArrangement = Arrangement.spacedBy(Tokens.sp6),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
@@ -509,7 +511,7 @@ internal fun ItemRow(
     }
 }
 
-fun Modifier.leftBar(color: androidx.compose.ui.graphics.Color, width: Dp = Tokens.sp1): Modifier =
+fun Modifier.leftBar(color: androidx.compose.ui.graphics.Color, width: Dp = Tokens.strokeBold): Modifier =
     drawBehind { drawRect(color, size = androidx.compose.ui.geometry.Size(width.toPx(), size.height)) }
 
 // Copy (the Markdown source), Fork from here and Rewind files under the turn's last reply (web Rewind.tsx).
@@ -577,7 +579,7 @@ private fun ReplyActions(hub: Hub, chat: String, copy: String?, rewind: Item.Use
         if (rewind != null) {
             IconBtn("discard", "Rewind files", {
                 scope.launch {
-                    preview = runCatching { hub.api.rewindPreview(chat, rewind.id) }.getOrNull()
+                    preview = attempt { hub.rewindPreview(chat, rewind.id) }.getOrNull()
                     before = replyBefore(hub.transcript.view.value.items, rewind.id)
                     choice = "code"
                     ask = true

@@ -301,7 +301,7 @@ fun VoicePanel(
                 overflow = TextOverflow.Ellipsis
             )
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(Tokens.sp3)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
             if (s.phase == VoicePhase.Listening) Button("Done", onFinish, icon = "check")
             if (s.phase == VoicePhase.Speaking) Button("Pause", onPause, icon = "debug-pause")
             if (s.phase == VoicePhase.Paused) Button("Resume", onResume, icon = "play")

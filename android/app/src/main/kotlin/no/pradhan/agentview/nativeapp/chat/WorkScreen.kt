@@ -83,7 +83,7 @@ fun WorkScreen(hub: Hub, turn: String, onBack: () -> Unit, onOpenAgent: (String)
             items(hidden, key = {
                 it.id
             }) { s ->
-                Box(Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp1)) {
+                Box(Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.gapXs)) {
                     ItemRow(hub, s, chat, cwd, !running, onOpenAgent)
                 }
             }

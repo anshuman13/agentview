@@ -39,7 +39,7 @@ internal fun LinkAction(label: String, onClick: () -> Unit) {
     Box(
         Modifier.heightIn(
             min = Tokens.touch
-        ).clickable(onClickLabel = label, onClick = onClick).padding(horizontal = Tokens.sp3),
+        ).clickable(onClickLabel = label, onClick = onClick).padding(horizontal = Tokens.sp4),
         contentAlignment = Alignment.Center
     ) {
         Text(label, style = Type.callout, color = av.link)
@@ -87,7 +87,7 @@ internal fun TranscriptBox(
         Row(
             Modifier.fillMaxWidth().heightIn(
                 min = Tokens.touchSm
-            ).clickable(onClick = toggle).padding(horizontal = Tokens.listPad, vertical = Tokens.sp3),
+            ).clickable(onClick = toggle).padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
             horizontalArrangement = Arrangement.spacedBy(Tokens.sp2, Alignment.End),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -124,7 +124,7 @@ internal fun TranscriptBox(
                 } else {
                     it.clickable(onClick = onOpen ?: toggle)
                 }
-            }.padding(start = Tokens.listPad, end = Tokens.sp4, top = Tokens.sp3, bottom = Tokens.sp3),
+            }.padding(start = Tokens.listPad, end = Tokens.sp4, top = Tokens.sp4, bottom = Tokens.sp4),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Tokens.sp6),
         ) {
@@ -167,7 +167,7 @@ internal fun TranscriptBox(
                 Modifier.padding(
                     start = Tokens.listPad + Tokens.leadWidth + Tokens.sp8,
                     end = Tokens.listPad,
-                    bottom = Tokens.sp5
+                    bottom = Tokens.sp6
                 ),
                 style = Type.meta,
                 color = av.metaFg,

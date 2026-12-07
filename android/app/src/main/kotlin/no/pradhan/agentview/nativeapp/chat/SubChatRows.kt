@@ -24,12 +24,15 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.readFile
+import no.pradhan.agentview.nativeapp.app.hub.subChatEvents
+import no.pradhan.agentview.nativeapp.app.hub.subChats
 import no.pradhan.agentview.nativeapp.chat.transcript.Item
 import no.pradhan.agentview.nativeapp.chat.transcript.ItemRow
 import no.pradhan.agentview.nativeapp.chat.transcript.TranscriptBox
 import no.pradhan.agentview.nativeapp.chat.transcript.buildTranscript
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.SubChat
+import no.pradhan.agentview.nativeapp.net.attempt
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
@@ -57,21 +60,17 @@ class SubChatsState(private val hub: Hub, private val scope: CoroutineScope) {
     var rowsBox: LayoutCoordinates? = null
 
     suspend fun load(sessionId: String, chat: String) {
-        val list = runCatching { hub.api.subChats(sessionId) }.getOrNull() ?: return
+        val list = attempt { hub.subChats(sessionId) }.getOrNull() ?: return
         subs = list
         val spec = chainSpec(list) ?: return
-        runCatching {
-            hub.readFile(
-                spec,
-                chat
-            ).content
-        }.getOrNull()?.takeIf { it.isNotEmpty() }?.let { tasks = specTasks(it) }
+        val specText = attempt { hub.readFile(spec, chat).content }.getOrNull()
+        if (!specText.isNullOrEmpty()) tasks = specTasks(specText)
     }
 
     private fun page(id: String, before: String) {
         feeds[id] = (feeds[id] ?: SubFeed()).copy(loading = true, error = null)
         scope.launch {
-            runCatching { hub.api.subChatEvents(id, before) }
+            attempt { hub.subChatEvents(id, before) }
                 .onSuccess { (events, earlier) ->
                     feeds[id]?.let { f ->
                         feeds[id] = SubFeed(events + if (before.isEmpty()) emptyList() else f.events, earlier)

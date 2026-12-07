@@ -405,7 +405,7 @@ private fun ContextSheet(s: ComposerState, session: SessionInfo?, onSheet: (Pick
     }
     val swatch = { color: Color ->
         @Composable {
-            Box(Modifier.size(Tokens.sp1 * SWATCH_STEPS).background(color, RoundedCornerShape(Tokens.sp1)))
+            Box(Modifier.size(Tokens.gapXs * SWATCH_STEPS).background(color, RoundedCornerShape(Tokens.gapXs)))
         }
     }
     Sheet({ onSheet(null) }, "Context", padded = false, full = false, onBack = { onSheet(Picker.Add) }) {
@@ -414,7 +414,7 @@ private fun ContextSheet(s: ComposerState, session: SessionInfo?, onSheet: (Pick
                 Row(
                     Modifier.fillMaxWidth().padding(
                         top = Tokens.sp2
-                    ).height(Tokens.sp2).clip(RoundedCornerShape(Tokens.sp1)).background(c.border)
+                    ).height(Tokens.sp2).clip(RoundedCornerShape(Tokens.gapXs)).background(c.border)
                 ) {
                     if (panel.rows.isEmpty()) {
                         Box(

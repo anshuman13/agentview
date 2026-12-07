@@ -186,7 +186,7 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onOpenWork: (String) -> 
         if (!connected && hasEvents) {
             Text(
                 "Offline. Showing the saved transcript.",
-                Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad, vertical = Tokens.sp3),
+                Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
                 style = Type.footnote,
                 color = av.fgMuted
             )
@@ -243,7 +243,7 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onOpenWork: (String) -> 
         ) { PendingList(pending, session?.permissionMode ?: "default", hub, live.provider) }
         if (live.stalled) {
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad, vertical = Tokens.sp3),
+                Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
                 horizontalArrangement = Arrangement.End
             ) {
                 Button(

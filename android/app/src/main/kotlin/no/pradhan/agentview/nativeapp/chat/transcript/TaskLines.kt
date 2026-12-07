@@ -70,7 +70,7 @@ internal fun TaskLines(hub: Hub, fold: FoldRow.Fold, cwd: String, live: Boolean,
     val thinking = if (live || foldOpen(view, "thinking")) fold.thought else ""
     if (taskLinesEmpty(fold, steps, thinking)) return
     var shown by remember { mutableStateOf("") }
-    Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp1)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Tokens.gapXs)) {
         TurnHead(fold, shown, { shown = if (shown == it) "" else it }) {
             TaskChips(fold, steps, if (live) runningStep(fold.hidden, cwd) else "", onOpenWork)
         }
@@ -135,7 +135,7 @@ private fun TaskChips(
 ) {
     FlowRow(
         Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(Tokens.sp3),
+        horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
         itemVerticalAlignment = Alignment.CenterVertically
     ) {
         if (steps.isNotEmpty()) Text(stepsLabel(steps), style = Type.footnote, color = av.fgMuted)
@@ -171,7 +171,7 @@ private fun RowScope.ToolsLink(tools: Int, doing: String) {
             softWrap = false
         )
     }
-    AvIcon("chevron-right", null, Tokens.sp5, tint = av.fgMuted)
+    AvIcon("chevron-right", null, Tokens.sp6, tint = av.fgMuted)
 }
 
 // The claims the turn read; a tap opens the claim (or what replaced it).
@@ -218,10 +218,10 @@ private fun StepList(fold: FoldRow.Fold, steps: List<StatusStep>, live: Boolean)
         steps.forEachIndexed { i, s ->
             if (i > 0) Divider(thickness = Tokens.hairline, color = av.borderCard)
             when {
-                s.done -> StepLine({ AvIcon("check", null, Tokens.sp5, tint = av.ok) }, s.title, av.fg)
+                s.done -> StepLine({ AvIcon("check", null, Tokens.sp6, tint = av.ok) }, s.title, av.fg)
                 s == current -> StepLine(spin, fold.now.ifEmpty { s.title }, av.fgStrong)
                 else -> StepLine(
-                    { AvIcon("circle-large-outline", null, Tokens.sp5, tint = av.fgFaint) },
+                    { AvIcon("circle-large-outline", null, Tokens.sp6, tint = av.fgFaint) },
                     s.title,
                     av.fgMuted
                 )
@@ -240,7 +240,7 @@ private fun StepLine(icon: @Composable () -> Unit, text: String, color: Color) =
         Modifier.fillMaxWidth().padding(horizontal = Tokens.sp6, vertical = Tokens.sp4),
         horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
     ) {
-        Box(Modifier.padding(top = Tokens.sp1)) { icon() }
+        Box(Modifier.padding(top = Tokens.gapXs)) { icon() }
         Text(text, style = Type.footnote, color = color)
     }
 
@@ -280,9 +280,9 @@ internal fun WorkDots() {
         0.5f
     }
     Row(
-        Modifier.height(Tokens.sp5),
+        Modifier.height(Tokens.sp6),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Tokens.sp1)
+        horizontalArrangement = Arrangement.spacedBy(Tokens.gapXs)
     ) {
         listOf(0f, 0.5f).forEach { off ->
             val x = (phase + off) % 1f

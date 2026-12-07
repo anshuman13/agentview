@@ -180,7 +180,7 @@ fun Composer(hub: Hub, chatId: String, sessionId: String?, session: SessionInfo?
         if (asked.isNotEmpty() && !running && !waiting && s.full.isEmpty()) {
             FlowRow(
                 Modifier.padding(horizontal = Tokens.sp2),
-                horizontalArrangement = Arrangement.spacedBy(Tokens.sp3)
+                horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
             ) {
                 asked.forEach { t ->
                     Chip(t, {
@@ -289,7 +289,7 @@ private fun BackgroundShells(hub: Hub) {
                 contentDescription = "${t.label}, ${t.time}"
             },
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Tokens.sp3)
+            horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
         ) {
             AvIcon(if (t.failed) "error" else "terminal", tint = if (t.failed) av.err else av.fgMuted)
             Text(
@@ -340,7 +340,7 @@ private fun BackgroundShells(hub: Hub) {
                     max = Tokens.touch * 5
                 ).clip(
                     RoundedCornerShape(Tokens.radiusSm)
-                ).background(av.sunken).verticalScroll(scroll).padding(Tokens.sp3),
+                ).background(av.sunken).verticalScroll(scroll).padding(Tokens.sp4),
                 style = Type.footnote.copy(fontFamily = FontFamily.Monospace),
                 color = av.fg,
             )
@@ -412,7 +412,7 @@ private fun GhostRow(typed: String, ghost: String, onPick: () -> Unit) {
             min = Tokens.touch
         ).clickable(onClickLabel = "Use this suggestion", onClick = onPick).padding(horizontal = Tokens.sp6),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Tokens.sp3),
+        horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
     ) {
         AvIcon("arrow-right", null, Tokens.iconMd, tint = c.fgMuted)
         Text(
@@ -472,7 +472,7 @@ private fun SuggestionList(suggestions: List<Suggestion>, onPick: (Suggestion) -
         for (s in suggestions) Column(
             Modifier.fillMaxWidth().heightIn(min = Tokens.touch).clip(RoundedCornerShape(Tokens.radius)).clickable {
                 onPick(s)
-            }.padding(horizontal = Tokens.sp6, vertical = Tokens.sp3),
+            }.padding(horizontal = Tokens.sp6, vertical = Tokens.sp4),
         ) {
             Text(s.label, style = Type.body.copy(fontFamily = FontFamily.Monospace), color = c.fg)
             if (s.detail.isNotEmpty()) {

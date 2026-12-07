@@ -64,7 +64,7 @@ private fun UserBubble(onLongClick: (() -> Unit)? = null, content: @Composable C
                     }
                 )
                 .padding(horizontal = Tokens.sp8, vertical = Tokens.sp6),
-            verticalArrangement = Arrangement.spacedBy(Tokens.sp3),
+            verticalArrangement = Arrangement.spacedBy(Tokens.sp4),
             content = content,
         )
     }
@@ -72,7 +72,7 @@ private fun UserBubble(onLongClick: (() -> Unit)? = null, content: @Composable C
 
 @Composable
 private fun BubbleFooter(label: String, action: String, onClick: () -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(Tokens.sp5), verticalAlignment = Alignment.CenterVertically) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Tokens.sp6), verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f, fill = false), style = Type.footnote, color = av.fgMuted)
         Button(action, onClick, variant = ButtonVariant.Plain, size = ButtonSize.Sm)
     }
@@ -103,9 +103,11 @@ internal fun UserRow(hub: Hub, it: Item.User, chat: String, readOnly: Boolean = 
                 hub.useAgain(chat, it.text)
             })
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(Tokens.sp3)) {
-            if (it.voice) AvIcon("mic", "Spoken", Tokens.iconSm, Modifier.padding(top = Tokens.sp1), tint = av.fgMuted)
-            Column(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(Tokens.sp3)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
+            if (it.voice) {
+                AvIcon("mic", "Spoken", Tokens.iconSm, Modifier.padding(top = Tokens.gapXs), tint = av.fgMuted)
+            }
+            Column(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(Tokens.sp4)) {
                 userParts(it.text).forEachIndexed { i, p ->
                     when (p) {
                         is Part.Text -> FoldText("${it.id}:$i", p.text)

@@ -2,53 +2,14 @@
     "chat/build/BuildCard.kt": {
         "local-part": 1
     },
-    "chat/ChatScreen.kt": {
-        "old-space-token": 2
-    },
-    "chat/composer/Composer.kt": {
-        "old-space-token": 5
-    },
-    "chat/composer/ComposerSheets.kt": {
-        "old-space-token": 3
-    },
-    "chat/MemoryUi.kt": {
-        "old-space-token": 4
-    },
-    "chat/NewChatUi.kt": {
-        "old-space-token": 1
-    },
-    "chat/SubChatRows.kt": {
-        "server-call": 2,
-        "swallowed-cancel": 2
-    },
     "chat/transcript/DiagramCard.kt": {
-        "local-part": 1,
-        "old-space-token": 1
-    },
-    "chat/transcript/TaskLines.kt": {
-        "old-space-token": 8
+        "local-part": 1
     },
     "chat/transcript/Transcript.kt": {
-        "old-space-token": 2,
-        "raw-canvas": 1,
-        "server-call": 1,
-        "swallowed-cancel": 1
-    },
-    "chat/transcript/TranscriptBox.kt": {
-        "old-space-token": 5
+        "raw-canvas": 1
     },
     "chat/transcript/TranscriptSteps.kt": {
-        "local-part": 5,
-        "old-space-token": 11
-    },
-    "chat/transcript/UserRow.kt": {
-        "old-space-token": 5
-    },
-    "chat/voice/VoiceMode.kt": {
-        "old-space-token": 1
-    },
-    "chat/WorkScreen.kt": {
-        "old-space-token": 1
+        "local-part": 5
     },
     "net/Api.kt": {
         "package-direction": 3

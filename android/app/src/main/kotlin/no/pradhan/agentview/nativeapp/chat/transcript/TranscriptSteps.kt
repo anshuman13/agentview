@@ -149,7 +149,7 @@ internal fun ExploredRow(hub: Hub, id: String, steps: List<Item.Step>, cwd: Stri
         "Explored ${exploreLabel(steps)}",
         defaultOpen = foldOpen(hub.chatView(), "step")
     ) {
-        Column(Modifier.padding(horizontal = Tokens.listPad).padding(bottom = Tokens.sp3)) {
+        Column(Modifier.padding(horizontal = Tokens.listPad).padding(bottom = Tokens.sp4)) {
             steps.forEach { StepRow(it, cwd, settled, foldOpen(hub.chatView(), "step")) }
         }
     }
@@ -208,14 +208,14 @@ internal fun StepRow(it: Item.Step, cwd: String, settled: Boolean, startOpen: Bo
                     style = Type.subheadline,
                     color = av.fgMuted,
                     maxLines = 1,
-                    modifier = Modifier.padding(start = Tokens.sp3)
+                    modifier = Modifier.padding(start = Tokens.sp4)
                 )
             } else if (dur.isNotEmpty()) {
                 Text(
                     dur,
                     style = Type.footnote,
                     color = av.fgMuted,
-                    modifier = Modifier.padding(start = Tokens.sp3)
+                    modifier = Modifier.padding(start = Tokens.sp4)
                 )
             }
             AvIcon(
@@ -276,8 +276,8 @@ private fun androidx.compose.ui.text.AnnotatedString.Builder.withStyleColor(
 private fun ToolDetail(use: ChatEvent, result: ChatEvent?) {
     val command = use.input.s("command")
     Column(
-        Modifier.fillMaxWidth().padding(start = Tokens.leadWidth, top = Tokens.sp1, bottom = Tokens.sp4),
-        verticalArrangement = Arrangement.spacedBy(Tokens.sp3)
+        Modifier.fillMaxWidth().padding(start = Tokens.leadWidth, top = Tokens.gapXs, bottom = Tokens.sp4),
+        verticalArrangement = Arrangement.spacedBy(Tokens.sp4)
     ) {
         if (command.isNotEmpty()) {
             Pre(shellText(remember(command) { shellTokens(command) }), wrap = false)
@@ -420,7 +420,7 @@ internal fun AlarmCard(it: Item.Step, running: Boolean) {
             }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Tokens.sp3)
+                horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
             ) {
                 if (card.tone == AlarmTone.Pending) Spinner(small = true, modifier = Modifier.size(Tokens.sp6))
                 Text(card.status, style = Type.meta, color = if (card.tone == AlarmTone.Error) av.err else av.metaFg)
@@ -528,8 +528,8 @@ internal fun FileCard(hub: Hub, it: Item.File, cwd: String) {
             onOpen = if (it.error != null) ({ sheet = true }) else null,
         ) {
             Column(
-                Modifier.padding(start = Tokens.sp7, end = Tokens.sp5, top = Tokens.sp4, bottom = Tokens.sp5),
-                verticalArrangement = Arrangement.spacedBy(Tokens.sp3)
+                Modifier.padding(start = Tokens.sp8, end = Tokens.sp6, top = Tokens.sp4, bottom = Tokens.sp6),
+                verticalArrangement = Arrangement.spacedBy(Tokens.sp4)
             ) {
                 val diffs = remember(it.uses) { it.uses.flatMap { u -> editPairs(u).map { (a, b) -> lineDiff(a, b) } } }
                 for (d in diffs) DiffView(d, langOf(it.path))
@@ -567,7 +567,7 @@ internal fun AgentRow(hub: Hub, it: Item.Agent, chat: String, cwd: String, onOpe
     ) {
         if (shown.isNotEmpty()) {
             Column(
-                Modifier.padding(start = Tokens.subIndent).leftBar(av.agent, Tokens.stroke).padding(start = Tokens.sp7)
+                Modifier.padding(start = Tokens.subIndent).leftBar(av.agent, Tokens.stroke).padding(start = Tokens.sp8)
             ) {
                 shown.forEachIndexed { i, s ->
                     Box(
