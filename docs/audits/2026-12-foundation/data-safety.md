@@ -196,7 +196,7 @@ Mac pulls the hub Mac's dated copies and, since DS-11, backs up its own state an
   `.tmp` behind, and no later day's name, the `-mtime +2` find, `prune.ts` nor `BACKUP_NAME` ever matched it, so each
   failed day kept a transcripts-sized file on the hub and on `--local` Macs. Each run now first deletes `.tmp` files over
   an hour old in `backups` and `quarter`; the new `backup.test.ts` case (a two-hour-old and a fresh `.tmp`) failed first.
-  Follow-up (sha in the README notes): a failing `backup.sh --local` (full disk, a moved repo path in the plist, a
+  Follow-up 841847a76: a failing `backup.sh --local` (full disk, a moved repo path in the plist, a
   `sqlite3` error) wrote only to `~/.agentview/logs/backup.log`, and the age watch looked only at pulled hub copies, so a
   laptop's own backups could stop for weeks unseen. `backupAgeWatch` now takes the file prefix and titles, and
   `startBackupPull` also runs it over `~/.agentview/backups` by the newest `state-*.tgz` ("Mac backups are N days old",
