@@ -141,7 +141,7 @@ one commit with a test, or gets an open reason here.
   review, which read all 83 non-test findings outside frozen paths and typed or explained the other 75 (bfc486f0a).
 - TEST-12 (new, data loss for a public repo) fixed 9a9880da1: `commit-msg` now
   checks the subject against the private list and refuses en dashes and ` -- `, and `pre-commit` checks added paths
-  and added lines that start with `+`. A later fix makes `commit-msg` count the 50-character limit in characters,
+  and added lines that start with `+`. A later fix (c720c4cb8) makes `commit-msg` count the 50-character limit in characters,
   not bytes, so a subject with `æøå` passes under `LC_ALL=C` (a launchd job or GUI client with no `LANG`); the test
   now also covers 50 and 51 characters, a body line and a trailing period.
 - TEST-07 (new, wrong result) fixed ddb5f518f: the Changes view clears a stale git status and shows the error when the
@@ -215,9 +215,9 @@ one commit with a test, or gets an open reason here.
 - Chat and docs HTML sanitizing (suspicion, data loss) not reproduced: `md.test.ts` and new `clean()` cases in
   `markdownRender.test.ts` found no payload that keeps a handler, a script URL or a running element
   ([security.md](security.md#checked-and-found-sound)); no fix needed.
-- Small `suspicious/*` baseline groups (suspicion, wrong result) not reproduced: all 19 non-test findings outside
+- Small `suspicious/*` baseline groups (suspicion, wrong result) not reproduced (c476bba32): all 19 non-test findings outside
   frozen paths read, none a bug; fixed plainly or marked `biome-ignore`, baseline down 19 ([tests.md](tests.md)).
-- Remaining correctness and suspicious lint groups (assignments in expressions, comma operators, unused variables and
+- Remaining correctness and suspicious lint groups (14a5edb7e; assignments in expressions, comma operators, unused variables and
   parameters and four smaller rules) not reproduced: all 34 findings outside tests and frozen paths read, none a bug;
   rewritten plainly, dead props removed or marked `biome-ignore`, baseline down 34 to 1367 ([tests.md](tests.md)).
 - Suspicions not fixed in this run: AND-08 and AND-10 (SEC-01 dropped, its Vite gate tested in 69e0da0a8); HUB-05 and
@@ -227,13 +227,9 @@ one commit with a test, or gets an open reason here.
 
 ## Left for the owner
 
-- Push the 29 commits ahead of origin/main: 4d8409ca2 through aa6887750 (7 on 7 Dec), a286630de (this section),
-  9012e85d1 (AND-06 catches), f2819777c (citing it), 79f6d2755 (the `Fixed:` lines in the area files), 3d5e5bd58
-  (citing 79f6d2755 here), 5d01f14d8 (TEST-10), 332d84f16 (TEST-11), bfc486f0a (the `noNonNullAssertion` review),
-  ba4e5b5fe (recording them here), 1c9477623 (the AND-06 effect lambda review), 7205f8908 (AND-06 unused
-  parameters), af8210b08 (recording it), 50471294c (the DS-04 two-process test), 3b8826b33 (recording it), a561b1ba6 (the `markLimited`
-  two-process test), 1f7e17d75 (recording it), 9a9880da1 (the TEST-12 hooks fix), 68367218b (citing it), 46a6afc1c (the sanitizer tests), c476bba32 (the small `suspicious/*` groups), 14a5edb7e (the remaining lint groups) and the `commit-msg` character count commit; `git log origin/main..HEAD` lists them.
-- Rerun `bun run hooks` so `.git/hooks` gets the TEST-12 `commit-msg` (with its character count) and `pre-commit` (the installed copies matched
+- Push every commit ahead of origin/main, the range `4d8409ca2^..HEAD`; run `git log --oneline origin/main..HEAD` for
+  the list. The ones that need a restart, a hook rerun or a rebuild are named in the lines below.
+- Rerun `bun run hooks` so `.git/hooks` gets the TEST-12 `commit-msg` (9a9880da1, with the c720c4cb8 character count) and `pre-commit` (the installed copies matched
   `scripts/` before it).
 - Restart the server (`curl -XPOST http://127.0.0.1:7777/api/restart`) so it runs the server and shared fixes it has not
   loaded since task 26, among them the DS-11 backup watches (841847a76, 32e8c674a, f9c96450d, 6b96a3912, ec70c9642),
