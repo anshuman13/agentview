@@ -156,8 +156,8 @@ Machine: Mac16,8, Apple M4 Pro (14 cores), 48 GB, macOS 27.0.1, Bun 1.4.5.
 ### DEP-06: build tools are one or two majors behind
 
 - Status: `confirmed`, measured by `bun outdated`.
-- Harm: `cosmetic` today: vite 6 (8 is latest), `@vitejs/plugin-react` 4 (6), TypeScript 5.9 (7), `@xterm/xterm` 5
-  (6), `@types/node` 22 (26). Nothing is broken; the cost is a larger jump later.
+- Harm: `cosmetic` today: vite 7 since the Vite 7 bump (8 is latest), `@vitejs/plugin-react` 5 (6), TypeScript 5.9
+  (7), `@xterm/xterm` 5 (6), `@types/node` 22 (26). Nothing is broken; the cost is a larger jump later.
 - Frozen: no.
 - Where: `web/package.json`, `server/package.json`, `assistant/package.json`
 - Reproduce: `bun outdated` in each workspace.
@@ -182,6 +182,18 @@ Machine: Mac16,8, Apple M4 Pro (14 cores), 48 GB, macOS 27.0.1, Bun 1.4.5.
   and needs a per-extension loader). With `typescript@7.0.2` installed in `web/` for the check and then removed,
   `tsc --noEmit -p .` in `web/` prints 28 errors, all in the frozen `web/src/ui/enforce.test.ts` (the owner's
   call: rewrite it without the compiler API or pin `typescript@5` for it).
+- Vite 7 (2026-12-07): vite 6.4.4 to 7.3.8 and `@vitejs/plugin-react` 4 to 5.2.0 (5 is the major that accepts
+  Vite 7; 6 needs the Rolldown babel plugin), sha in a later commit. `vite build` to a temporary folder: 8.4 s
+  before, 8.3 s after; 282 asset files both times; JS total 8,452,310 bytes before, 8,389,974 after; largest chunk
+  `elk` 1,519,800 bytes before, 1,517,697 after. `bun run e2e`: 143 passed, 80 skipped before and after. Migration
+  notes against `web/vite.config.ts`: the Node floor is 20.19 or 22.12 (this Mac runs 24.14.1, the server runs
+  Bun); no removed option is used (`experimentalMinChunkSize` is a Rollup option and still applies); the default
+  build target moves from `modules` to baseline widely available (Safari 16, Chrome 107), which the desktop
+  WebView and phone browsers meet. One break: Vite 7 indents its client with tabs and moved `wait` inside a
+  function, so the dev reload patch in `reloadOnlyOnChange` silently stopped matching; it now matches with a
+  whitespace-agnostic pattern, sleeps with its own `setTimeout`, and warns when the lines are gone (checked on a
+  dev server on port 5199: `/@vite/client` carries `reloadWhenChanged`). The SEC-01 gate test `web/peerGate.test.ts`
+  passes (4), the built `index.html` still has the CSP meta, and `cd app && bun run build:ui` builds.
 
 ### DEP-07: four helper worktrees from this run hold 1.05 GB and pollute repo-wide searches
 
