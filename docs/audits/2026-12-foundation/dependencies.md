@@ -157,7 +157,7 @@ Machine: Mac16,8, Apple M4 Pro (14 cores), 48 GB, macOS 27.0.1, Bun 1.4.5.
 
 - Status: `confirmed`, measured by `bun outdated`.
 - Harm: `cosmetic` today: vite 7 since the Vite 7 bump (8 is latest), `@vitejs/plugin-react` 5 (6), TypeScript 5.9
-  (7), `@types/node` 22 (26); `@xterm/xterm` is on 6 since the xterm bump. Nothing is broken; the cost is a larger jump later.
+  (7); `@types/node` is on 26 and `@xterm/xterm` on 6 since their bumps. Nothing is broken; the cost is a larger jump later.
 - Frozen: no.
 - Where: `web/package.json`, `server/package.json`, `assistant/package.json`
 - Reproduce: `bun outdated` in each workspace.
@@ -205,6 +205,9 @@ Machine: Mac16,8, Apple M4 Pro (14 cores), 48 GB, macOS 27.0.1, Bun 1.4.5.
   opens the terminal on the stub, types, checks Option+Left sends Esc b, narrows the window and expects fewer
   columns, and compares the pane background with `--surf-panel`. `bun run e2e`: 144 passed, 80 skipped (143 before,
   plus the new case); `bun run check` green (4587).
+- `@types/node` 26 (2026-12-07): 22.20.5 to 26.6.11 in `server/package.json` and `assistant/package.json`
+  (`undici-types` 6.21.0 to 8.9.0; `bun-types` keeps its own 6.21.0), fixed (sha in a later commit). `tsc --noEmit -p .` errors before and after: server 0 and 0, assistant 0 and 0
+  (shared and web, which do not list it, 0 and 0). No code change was needed; `bun run check` green (4590, 12 s).
 
 ### DEP-07: four helper worktrees from this run hold 1.05 GB and pollute repo-wide searches
 

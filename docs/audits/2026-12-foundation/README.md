@@ -118,6 +118,7 @@ one commit with a test, or gets an open reason here.
   still blocks the retry is the 28 errors in the frozen `web/src/ui/enforce.test.ts`. Vite 7 and
   `@vitejs/plugin-react` 5 are in, fixed 930f3b0c3, with the dev reload patch made whitespace-agnostic.
   `@xterm/xterm` 6 is in, fixed 32f1e462e, with Option+Left/Right word jumps kept by `TermPane.tsx`.
+  `@types/node` 26 is in for `server/` and `assistant/` (sha in a later commit), with 0 type errors before and after.
 - Cosmetic: PROV-05 fixed f47d83d9a: `limitReset` reads the clock in the zone the notice names, such as
   "(America/New_York)", and uses local time only when the zone is missing or unknown.
 - Cosmetic: SR-09 fixed 53e717f72 (the note on a chat trimmed twice counts every hidden event), AND-05 fixed
