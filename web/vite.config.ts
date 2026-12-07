@@ -7,7 +7,8 @@ import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { codiconSubset } from './codicons';
 import { csp } from './csp';
-import { allowedPeer, allowedRequest } from '../shared/node/access.js';
+import { allowedRequest } from '../shared/node/access.js';
+import { refuseStrangers } from './peerGate';
 import { protocolHash } from '../server/src/http/protocolHash.js';
 
 function buildSha() {
@@ -26,15 +27,7 @@ function reloadOnlyOnChange(): Plugin {
     name: 'reload-only-on-change',
     apply: 'serve',
     configureServer(server) {
-      server.httpServer?.on('connection', (socket) => {
-        let ok = false;
-        try {
-          ok = allowedPeer(socket.remoteAddress);
-        } catch {
-          // An address that cannot be judged is refused below.
-        }
-        if (!ok) socket.destroy();
-      });
+      server.httpServer?.on('connection', (socket) => refuseStrangers(socket));
       server.watcher.on('all', () => (changed = Date.now()));
       server.middlewares.use('/__changed', (req, res) =>
         allowedRequest(req.headers) ? res.end(String(changed)) : res.writeHead(403).end(),
@@ -125,7 +118,7 @@ export default defineConfig({
     allowedHosts: ['.netbird.cloud'],
     proxy: {
       '/api': { target: `http://localhost:${process.env.AV_PORT ?? 7777}`, xfwd: true },
-      '/ws': { target: `ws://localhost:${process.env.AV_PORT ?? 7777}`, ws: true },
+      '/ws': { target: `ws://localhost:${process.env.AV_PORT ?? 7777}`, ws: true, xfwd: true },
     },
   },
 });
