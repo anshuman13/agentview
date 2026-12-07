@@ -1,6 +1,7 @@
 import { callTool, data, listTools, stopAll, type McpServerDef } from '../../integrations/mcpClient.js';
 
 // Runs one run_code script with the chat's MCP servers as functions, then stops the servers it started.
+// biome-ignore lint/style/noProcessEnv: a child process, given its servers by runCode.ts
 const servers: Record<string, McpServerDef> = JSON.parse(process.env.AGENTVIEW_MCP ?? '{}');
 const CALL_TIMEOUT = 120_000;
 

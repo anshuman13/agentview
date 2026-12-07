@@ -1,7 +1,9 @@
 import type { ServerWebSocket } from 'bun';
 import { endpoint, relayStatus } from './launch.js';
 
+// biome-ignore lint/style/noProcessEnv: a standalone relay process configured by its launcher
 const PORT = Number(process.env.AGENTVIEW_RELAY_PORT ?? 7779);
+// biome-ignore lint/style/noProcessEnv: a standalone relay process configured by its launcher
 const TOKEN = process.env.AGENTVIEW_RELAY_TOKEN ?? '';
 const MAX = 512 * 1024 * 1024;
 

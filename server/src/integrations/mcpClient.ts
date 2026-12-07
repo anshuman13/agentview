@@ -27,6 +27,7 @@ export const expand = (s: string, env: Env) =>
 const expandAll = (o: Record<string, string> | undefined, env: Env) =>
   o && Object.fromEntries(Object.entries(o).map(([k, v]) => [k, expand(v, env)]));
 
+// biome-ignore lint/style/noProcessEnv: a default, tests pass their own env
 export function expandDef(def: McpServerDef, base: Env = process.env): McpServerDef {
   const env = expandAll(def.env, base);
   const all = { ...base, ...env };
@@ -76,6 +77,7 @@ class Stdio implements Transport {
     try {
       const proc = Bun.spawn([def.command, ...(def.args ?? [])], {
         cwd,
+        // biome-ignore lint/style/noProcessEnv: MCP servers inherit the server's environment
         env: { ...process.env, ...def.env },
         stdin: 'pipe',
         stdout: 'pipe',

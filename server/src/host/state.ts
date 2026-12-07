@@ -3,7 +3,8 @@ import type { ServerMessage } from '../../../shared/protocol.js';
 import type { AgentSession } from '../session/session.js';
 import type { PersistedChat } from './restore.js';
 
-export const PORT = Number(process.env.PORT ?? 7777);
+export { PORT } from '../config.js';
+// biome-ignore lint/style/noProcessEnv: the host's start folder, defaulting to its cwd unlike index.ts
 export const PROJECT = path.resolve(process.argv[2] ?? process.env.PROJECT_DIR ?? process.cwd());
 
 export const apis = new Set<(v: unknown) => void>();

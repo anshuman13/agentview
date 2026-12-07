@@ -15,8 +15,10 @@ const HIDDEN = new Set(['node_modules', '.git', 'dist']);
 
 // Read per call, so the roots follow the settings file and tests can stub HOME and AGENTVIEW_ROOTS after import.
 export const workspaceDirs = () =>
+  // biome-ignore lint/style/noProcessEnv: read per call; test-setup.ts clears it
   process.env.AGENTVIEW_ROOTS
-    ? process.env.AGENTVIEW_ROOTS.split(':')
+    ? // biome-ignore lint/style/noProcessEnv: read per call; test-setup.ts clears it
+      process.env.AGENTVIEW_ROOTS.split(':')
         .filter(Boolean)
         .map((r) => path.resolve(expandHome(r)))
     : workspaceRoots();

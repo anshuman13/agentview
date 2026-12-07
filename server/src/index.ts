@@ -33,15 +33,18 @@ import { applyAccountLabels, expandHome, profileOf } from './settings.js';
 import { createPresence, isPhone } from './presence.js';
 import type { Hello } from './host/protocol.js';
 import { protocolHash } from './http/protocolHash.js';
+import { PORT } from './config.js';
 
-const PORT = Number(process.env.PORT ?? 7777);
 const here = path.dirname(fileURLToPath(import.meta.url));
 // Without a folder given, chats start in the repo root, not in server/ where the start scripts run.
+// biome-ignore lint/style/noProcessEnv: the start folder, defaulting to the repo root unlike host/state.ts
 const PROJECT = path.resolve(process.argv[2] ?? process.env.PROJECT_DIR ?? path.join(here, '../..'));
 const APK = path.resolve(here, '../../dist/AgentView.apk');
 
 if (ownProfile()) {
+  // biome-ignore lint/style/noProcessEnv: the server's own environment for its chats; no test loads index.ts
   process.env.BROWSER = path.resolve(here, '../browser.sh');
+  // biome-ignore lint/style/noProcessEnv: the server's own environment for its chats; no test loads index.ts
   process.env.AGENTVIEW_PORT = String(PORT);
 }
 
@@ -453,6 +456,7 @@ if (existsSync(BUILD_FAILED))
   post('The AgentView web build failed', 'Serving the previous build', 'See ~/.agentview/logs/server.log');
 
 // The web app used to be on :5173; send old bookmarks and phone shells here.
+// biome-ignore lint/style/noProcessEnv: a developer switch, cleared by test-setup.ts
 if (PORT === 7777 && !process.env.AGENTVIEW_DEV_WEB) {
   try {
     listenOn((hostname) =>

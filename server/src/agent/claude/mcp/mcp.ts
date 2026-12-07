@@ -287,6 +287,7 @@ type Connector = { name: string; status: ConnectorStatus };
 type Connectors = Record<string, Connector[]>;
 
 async function listConnectors(account: Account): Promise<Connector[]> {
+  // biome-ignore lint/style/noProcessEnv: MCP servers inherit the server's environment
   const env = { ...process.env };
   delete env.CLAUDE_CONFIG_DIR;
   const dir = configDir(account);

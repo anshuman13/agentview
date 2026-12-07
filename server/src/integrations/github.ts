@@ -37,6 +37,7 @@ export function repoKey(cwd: string) {
   return k;
 }
 
+// biome-ignore lint/style/noProcessEnv: gh inherits the server's environment
 const ENV = { ...process.env, GH_NO_UPDATE_NOTIFIER: '1', GH_PROMPT_DISABLED: '1' };
 
 export async function gh(cwd: string, ...args: string[]) {

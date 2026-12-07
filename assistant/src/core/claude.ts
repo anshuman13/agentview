@@ -135,6 +135,7 @@ async function unusedServers(account: Account, options: Options, env: Record<str
 export function connectedServers(account: Account) {
   const dir = configDir(account);
   return serversOf(account, {
+    // biome-ignore lint/style/noProcessEnv: the Claude process inherits the hub's environment
     ...process.env,
     MCP_CONNECTION_NONBLOCKING: '0',
     ...(dir && { CLAUDE_CONFIG_DIR: dir }),
@@ -153,6 +154,7 @@ export async function* ask(
   const dir = configDir(account);
   // Scans need the claude.ai connectors from the first turn, so the run waits for them to connect.
   const env = {
+    // biome-ignore lint/style/noProcessEnv: the Claude process inherits the hub's environment
     ...process.env,
     MCP_CONNECTION_NONBLOCKING: '0',
     ...options.env,

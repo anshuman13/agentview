@@ -8,6 +8,7 @@ import { providerLabel } from '../../../shared/workspace/providers.js';
 
 const last = new Map<string, { at: number; key: string }>();
 const FIFO = path.join(os.homedir(), '.agentview/notify.fifo');
+// biome-ignore lint/style/noProcessEnv: only the link in a notification; tests clear both ports
 export const APP = `http://localhost:${process.env.AGENTVIEW_PORT ?? process.env.PORT ?? 7777}`;
 
 function detail(m: ServerMessage) {

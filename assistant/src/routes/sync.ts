@@ -41,6 +41,7 @@ export const syncRoutes: Routes = {
     send(res, 200, { ok: true, version });
   },
 
+  // biome-ignore lint/style/noProcessEnv: a debug switch
   'GET /debug': ({ res }) => send(res, 200, { debug: process.env.ASSISTANT_DEBUG === '1' }),
 
   'POST /sync': async (c) => {

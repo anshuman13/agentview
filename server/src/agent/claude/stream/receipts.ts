@@ -55,6 +55,7 @@ async function askOnce(content: SDKUserMessage['message']['content'], model: 'ha
         tools: [],
         thinking: { type: 'disabled' },
         abortController,
+        // biome-ignore lint/style/noProcessEnv: the Claude CLI inherits the server's environment
         env: { ...process.env, ...(dir && { CLAUDE_CONFIG_DIR: dir }) },
       },
     });

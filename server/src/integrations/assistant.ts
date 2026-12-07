@@ -14,6 +14,7 @@ export function hubRunsHere(plist = HUB_AGENT) {
   return existsSync(plist);
 }
 
+// biome-ignore lint/style/noProcessEnv: read per call; test-setup.ts pins it to a closed port
 const pinnedHub = () => process.env.ASSISTANT_HUB;
 
 // Where this server reaches the hub, read per call so a changed hubUrl applies without a restart. The Mac that runs

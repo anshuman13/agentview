@@ -14,6 +14,7 @@ export async function git(cwd: string, args: string[], ok = [0], env?: Record<st
     maxBuffer: 64 * 1024 * 1024,
     timeout: 300_000,
     ok,
+    // biome-ignore lint/style/noProcessEnv: git inherits the server's environment
     ...(env && { env: { ...process.env, ...env } }),
   });
 }

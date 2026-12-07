@@ -41,7 +41,9 @@ import { hubRows } from '../integrations/assistant.js';
 const here = path.dirname(fileURLToPath(import.meta.url));
 
 if (ownProfile()) {
+  // biome-ignore lint/style/noProcessEnv: the host's own environment for its chats; no test loads main.ts
   process.env.BROWSER = path.resolve(here, '../../browser.sh');
+  // biome-ignore lint/style/noProcessEnv: the host's own environment for its chats; no test loads main.ts
   process.env.AGENTVIEW_PORT = String(PORT);
 }
 

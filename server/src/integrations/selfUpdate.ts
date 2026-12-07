@@ -96,6 +96,7 @@ export function failure(log: string) {
     : 'Desktop app build failed, see ~/.agentview/app-update.log.';
 }
 
+// biome-ignore lint/style/noProcessEnv: read per call, a switch sandbox.sh sets
 const off = () => Boolean(process.env.AGENTVIEW_NO_SELF_UPDATE);
 
 type AppDeps = {
@@ -169,6 +170,7 @@ export function appUpdater(over: Partial<AppDeps> = {}) {
       const timer = setTimeout(() => stop.abort(), d.limit);
       const proc = d.spawn(['nice', '-n', '15', 'sh', '-c', script], {
         cwd: REPO,
+        // biome-ignore lint/style/noProcessEnv: cargo inherits the server's environment
         env: { ...process.env, CARGO_BUILD_JOBS: '2' },
         log: d.log,
         signal: stop.signal,

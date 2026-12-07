@@ -10,12 +10,15 @@ import { STATE_DIR } from '../../config.js';
 import { profileOf } from '../../settings.js';
 
 const DIRS: Partial<Record<Account, string>> = {
+  // biome-ignore lint/style/noProcessEnv: test-setup.ts and sandbox.sh set it before any import
   alt: process.env.AGENTVIEW_ALT_CLAUDE || path.join(os.homedir(), '.claude-alt'),
+  // biome-ignore lint/style/noProcessEnv: test-setup.ts and sandbox.sh set it before any import
   alt2: process.env.AGENTVIEW_ALT2_CLAUDE || path.join(os.homedir(), '.claude-alt2'),
 };
 const ORDER: Account[] = ['main', 'alt', 'alt2'];
 const AUTO = ORDER.filter((a) => !ACCOUNT_NOTE[a]);
 // bun test only preloads test-setup.ts from a folder with a bunfig.toml; elsewhere tests would delete live state.
+// biome-ignore lint/style/noProcessEnv: the guard that refuses tests without test-setup.ts
 if (process.env.NODE_ENV === 'test' && !process.env.AGENTVIEW_LIMITS_DIR)
   throw new Error('Run bun test from the repo root or server/, so test-setup.ts isolates ~/.agentview');
 const LIMITS = path.join(STATE_DIR, 'limits.json');
@@ -147,6 +150,7 @@ export async function liveUsage(a: Account) {
       persistSession: false,
       settingSources: [],
       settings: KEEP_TRANSCRIPTS,
+      // biome-ignore lint/style/noProcessEnv: the Claude CLI inherits the server's environment
       env: { ...process.env, ...(dir && { CLAUDE_CONFIG_DIR: dir }) },
     },
   });
