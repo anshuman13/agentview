@@ -65,3 +65,5 @@ dialog does not come back.
 **The desktop window keeps its own frame and zoom.** `app/src-tauri/src/frame.rs` saves the frame and zoom to `window.json` in the app data dir and `setup` reopens the window there, moved onto a display that still exists. Zoom runs through the app's `window_zoom` command instead of Tauri's `zoomHotkeysEnabled` polyfill, which kept the level only in the page; `tauri-plugin-window-state` was left out because it has no zoom (DESK-09, 7 Dec 2026).
 
 **TypeScript 7 everywhere but `web/`.** `server/` and `assistant/` list `typescript` ^7.0.2, which Bun hoists to the root so `shared/` checks with it too; `web/` stays on 5.9.3 because the frozen `web/src/ui/enforce.test.ts` uses the compiler API that 7.0 no longer exports. Type checks outside web run about 6 times faster (DEP-06, 7 Dec 2026).
+
+**Never-do commands are deny rules.** `.claude/settings.json` denies `git reset --hard`, force pushes and `/api/restart?force`, so they are blocked in every permission mode, including auto and build runs; `AGENTS.md` keeps only guidelines (7 Dec 2026).

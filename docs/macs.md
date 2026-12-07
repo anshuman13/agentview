@@ -67,8 +67,9 @@ and the outbox is sent on every connect.
 
 The Mac's name in the status bar (on the phone: More > Mac address, above the address field) lists the other Macs on NetBird
 that run AgentView, with a dot for whether an agent is working there. Click one to switch to it; a banner names the
-Mac you landed on. The phone app remembers the Mac you used last; it gets the list from that Mac, so while it can't reach it only the
-address field is left.
+Mac you landed on. The phone app remembers the Mac you used last; it gets the list from that Mac and shows a spinner, or the error with
+Retry, until it comes. The server probes the other Macs at most every 5 s and answers with its last list while a new
+probe runs, so a sleeping Mac does not hold the list for the probe timeout of 6 s.
 The desktop window app bundles the web UI and calls the chosen Mac (the server accepts the origins
 `http://tauri.localhost` and `tauri://localhost` only from this Mac and NetBird peers); the web UI shows an offline state
 with Retry and the Mac list when that Mac cannot be reached.

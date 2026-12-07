@@ -49,18 +49,34 @@ async function probe(fqdn: string, ips: string[], port: string): Promise<Found |
 }
 
 let cached: { at: number; port: string; found: Promise<Found[]> } | undefined;
+let refreshing: Promise<Found[]> | undefined;
 
+// A stale list is answered at once while a new probe runs, since a sleeping peer holds a probe for its full timeout.
 function findMacs(port: string) {
-  if (cached && cached.port === port && Date.now() - cached.at < MACS_TTL) return cached.found;
-  const found = netbirdStatus().then((s) =>
+  const last = cached?.port === port ? cached : undefined;
+  if (last && Date.now() - last.at < MACS_TTL) return last.found;
+  refreshing ??= probeMacs(port);
+  const found = refreshing;
+  found.then(
+    () => {
+      cached = { at: Date.now(), port, found };
+      refreshing = undefined;
+    },
+    () => {
+      refreshing = undefined;
+    },
+  );
+  return last?.found ?? found;
+}
+
+function probeMacs(port: string) {
+  return netbirdStatus().then((s) =>
     Promise.all(
       (s?.peers?.details ?? []).map((p) =>
         probe(p.fqdn, [p.netbirdIp, p.netbirdIpv6].filter((x): x is string => !!x).map(canon), port),
       ),
     ).then((all) => all.filter((m): m is Found => m !== null)),
   );
-  cached = { at: Date.now(), port, found };
-  return found;
 }
 
 // `from` is the address the browser connects from; the peer it belongs to is the Mac the user sits at.
