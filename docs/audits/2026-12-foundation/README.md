@@ -97,7 +97,8 @@ one commit with a test, or gets an open reason here.
   (`assistant/deploy/restore.sh` gives a restored hub a new id and keeps its version counter above the old head); DS-11 fixed edfb2ba00 (`backup.sh --local`, installed by `scripts/start.sh` on Macs without the hub).
 - Slow: PROV-07 fixed f579d8d94 (a year of samples 442 MB to 20 MB), DESK-15 fixed b7e114054 (logs capped at 20 MB
   plus one old copy). PERF-03 stays open (performance spec): the fix splits the frozen `codeHighlight.tsx`. PERF-05
-  and DEP-04 stay open with no fix worth a commit (see each finding); PERF-04 is a suspicion about the cause.
+  and DEP-04 stay open with no fix worth a commit (see each finding). PERF-04 fixed 05f9df6ec: the root Suspense
+  fallback let React hold first paint back 300 ms; first paint 391 ms to 74 ms on `/`.
 - Deeper pass (task 17, desktop: the area with the most confirmed findings): DESK-20 (new, wrong result) fixed
   fee640b73, DESK-07 (cosmetic) fixed 8d74aa8a6, DESK-02 fixed in part by cdfe99734 (the build is its own process
   group; the Swift watchdog half stays open with DESK-18). DESK-09, DESK-11 and DESK-19 stay open as
@@ -168,7 +169,7 @@ one commit with a test, or gets an open reason here.
   cursor and its writes failed with "database is locked"; it now raises the first window and exits.
 - SEC-04 (suspicion, data loss) fixed 7b1517d0c: an optional `~/.agentview/peers.json` list of NetBird names limits
   which peers reach the server and the hub; without it every NetBird peer may connect, as before.
-- Suspicions not fixed in this run: SEC-01 (Vite's own gate refuses LAN sockets), PERF-04 (the cause), AND-08 and
+- Suspicions not fixed in this run: SEC-01 (Vite's own gate refuses LAN sockets), AND-08 and
   AND-10; HUB-05 and PERF-02 are confirmed with only their cost or cause a suspicion, and are frozen. SR-08 was not
   reproduced, DESK-08 dropped (desktop.md), DEP-05 closed and PROV-09 guarded (above); TEST-04 is left only under
   frozen paths.

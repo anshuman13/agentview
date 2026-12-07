@@ -36,13 +36,13 @@ Route times are medians of 9 calls after one warm-up call (`scripts/audit/measur
 | Web build | 8.1 s, 280 assets, 9.3 MB | `bunx --bun vite build --outDir /tmp/...` in `web/` | not `web/dist`, which the live server serves |
 | Entry files (`index.html`) | main.js 287 KB (93 KB gzip), main.css 128 KB (24 KB gzip), util.js 4 KB | `wc -c`, `gzip -9c \| wc -c` | |
 | Largest lazy chunks | elk 1.52 MB (465 KB gzip), mermaid.core 696 KB, mermaid-parser 657 KB, cytoscape 451 KB | `ls -S` of the build | diagram pane only |
-| First paint, `/` (chat view) | 389 ms; load event 41 ms; 96 files, 1380 KB js and css | `scripts/audit/firstPaint.e2e.ts` (run line in the file) | median of 5, WebKit, e2e stub; PERF-03, PERF-04 |
-| First paint, `/?chat=c1` | 394 ms; 96 files, 1380 KB | same | |
-| First paint, `/?chat=c3` (mermaid reply) | 376 ms; 109 files, 3543 KB | same | |
-| First paint, `/?view=assistant` | 393 ms; 101 files, 1513 KB | same | |
-| First paint, `/?page=usage` | 393 ms; 101 files, 1715 KB | same | |
-| First paint, `/?page=mcp` | 397 ms; 101 files, 1436 KB | same | |
-| First paint, `/?page=sketches` | 399 ms; 100 files, 1725 KB | same | |
+| First paint, `/` (chat view) | 389 ms; load event 41 ms; 96 files, 1380 KB js and css; PERF-04 rerun 391 ms before, 74 ms after 05f9df6ec | `scripts/audit/firstPaint.e2e.ts` (run line in the file) | median of 5, WebKit, e2e stub; PERF-03, PERF-04 |
+| First paint, `/?chat=c1` | 394 ms; 96 files, 1380 KB; PERF-04 rerun 392 ms before, 75 ms after 05f9df6ec | same | |
+| First paint, `/?chat=c3` (mermaid reply) | 376 ms; 109 files, 3543 KB; PERF-04 rerun 385 ms before, 82 ms after 05f9df6ec | same | |
+| First paint, `/?view=assistant` | 393 ms; 101 files, 1513 KB; PERF-04 rerun 393 ms before, 71 ms after 05f9df6ec | same | |
+| First paint, `/?page=usage` | 393 ms; 101 files, 1715 KB; PERF-04 rerun 400 ms before, 72 ms after 05f9df6ec | same | |
+| First paint, `/?page=mcp` | 397 ms; 101 files, 1436 KB; PERF-04 rerun 402 ms before, 72 ms after 05f9df6ec | same | |
+| First paint, `/?page=sketches` | 399 ms; 100 files, 1725 KB; PERF-04 rerun 397 ms before, 77 ms after 05f9df6ec | same | |
 
 ## Findings
 
@@ -88,14 +88,19 @@ Route times are medians of 9 calls after one warm-up call (`scripts/audit/measur
 
 ### PERF-04: first paint comes about 340 ms after the load event on every screen
 
-- Status: `suspicion` about the cause; the gap itself is measured (load event 41 ms, first paint 376 to 399 ms).
+- Status: `confirmed` and `fixed 05f9df6ec`. First paint median of 5 on the stub, same script: 385 to 402 ms before,
+  71 to 82 ms after, on all seven screens.
 - Harm: `slow`
 - Frozen: no
-- Where: `web/src/app/main.tsx:16` (the whole app is one `lazy` import, so nothing paints until its chunk graph and
-  first data are in)
-- Reproduce: `scripts/audit/firstPaint.e2e.ts` on the stub. On the live server, with real data and the desktop
-  window, the gap is likely larger.
-- Fix: paint the shell skeleton from the entry chunk before `App` resolves, then measure with the same script.
+- Where: `web/src/app/main.tsx:16`. The cause was not the chunk graph or data: every app chunk was in by about 80 ms.
+  The root `lazy(App)` suspended at about 47 ms and showed its `null` fallback, and React 19 then holds back the
+  revealed content until 300 ms after a fallback was shown (`globalMostRecentFallbackTime + 300` in
+  `react-dom-client`). Timers logged from an init script showed those 300 ms timeouts set by react-dom and `#root`
+  filling at about 380 ms.
+- Reproduce: `scripts/audit/firstPaint.e2e.ts` on the stub.
+- Fix: `main.tsx` imports `./shell/App` before the first render and renders it once the import resolves (a failed
+  import still reaches `Guard`), so the root never shows a fallback. Lazy panes inside `App` keep their own
+  boundaries and may still be throttled after first paint.
 
 ### PERF-05: the dev servers list spawns three processes per call
 
