@@ -234,6 +234,94 @@ one commit with a test, or gets an open reason here.
   reproduced, DESK-08 dropped (desktop.md), DEP-05 closed and PROV-09 guarded (above); TEST-04 is left only under
   frozen paths.
 
+## Goal trace
+
+Every confirmed data loss, crash and wrong result finding outside frozen paths that a commit fixed, with the test
+that stands for it. "Fails" means the test was run again in December 2026 with only the fix's non-test files
+reverted (`git show <sha> -- <files> | git apply -R` in a scratch worktree, at HEAD or, where later commits changed
+the same lines, at the fix commit) and failed. "Fails to load" and "fails to compile" mean the test imports what the
+fix added, so it cannot run without it. Paths are short: `server/`, `shared/`, `assistant/`, `web/` and `scripts/`
+test files, Kotlin tests under `android/app/src/test`, Swift tests in `app/menubar/test/main.swift`.
+
+| Id | Harm | Fix | Test (file: name) | With the fix reverted |
+| --- | --- | --- | --- | --- |
+| PERF-06 | data loss | 318fe3041 | `agent/claude/driver.test.ts`: keeps transcripts past the SDK 30-day cleanup | fails |
+| HUB-02 | data loss | 837558a13 | `core/autoClose.test.ts`: keeps a text edit typed offline before the close | fails |
+| DS-09 | data loss | a515d87dd | `host/restore.test.ts`: saves the queued messages of every chat for a crash | fails |
+| TEST-02 | data loss | b680e8a4b | `node/json.test.ts`: fails a test run that skipped the preload and still has the real home | fails |
+| DS-03 | data loss | e597c24c1 | `workspace/backups.test.ts`: keeps the newest copy of each kind however old | fails |
+| DS-03 | data loss | 0b0af7b65 | `integrations/backupPull.test.ts`: posts once when the newest hub copy is 3 days old | fails to load |
+| DS-03 | data loss | 29821f948 | `backupPull.test.ts`: remembers the warned day across a restart | fails |
+| DS-03 | data loss | 3ea223000 | `backupPull.test.ts`: removes a partial download older than an hour; starts no second download | fails |
+| DS-03 | data loss | 060874864 | `backupPull.test.ts`: posts once when no hub copy has arrived 3 days after the first check | fails |
+| DS-03 | data loss | 265b45030 | `backupPull.test.ts`: pulls the files after one that fails and names the failure | fails |
+| DS-01 | data loss | fa49e8ba4 | `node/json.test.ts`: copies an unparseable file aside; refuses an update when the file cannot be read | fails |
+| DS-02 | data loss | 2d9ad0c73 | `http/macLabel.test.ts`: refuses to save over a settings file that does not parse | fails |
+| AND-03 | data loss | b3bfec5fa | `OfflineTest`: unreadableStoredListsAreKeptAsideBeforeTheFirstWrite | fails |
+| DS-08 | data loss | 7569add67 | `integrations/travel.test.ts`: moves the trip receipts to the travel trash | fails |
+| DS-06 | data loss | 7539d2272 | `core/db.test.ts`: keeps the hub database in ASSISTANT_DIR | fails |
+| SEC-02 | data loss | c02749a64 | `node/ntfy.test.ts`: posts only the title and click link to a public ntfy.sh topic | fails |
+| SEC-02 | data loss | 5d85122e3 | `node/ntfy.test.ts`: warns about a short public ntfy.sh topic without a token | fails |
+| DS-11 | data loss | edfb2ba00 | `deploy/backup.test.ts`: --local on a Mac without the hub writes dated state and transcripts | fails |
+| DS-11 | data loss | 28bcae6f6 | `deploy/backup.test.ts`: a run drops .tmp files a failed run left over an hour ago | fails |
+| DS-11 | data loss | 841847a76 | `backupPull.test.ts`: posts once when the newest state tarball is 3 days old | fails to load |
+| DS-11 | data loss | 32e8c674a | `backupPull.test.ts`: starts the first check clock when the backups folder was never made | fails |
+| DS-11 | data loss | f9c96450d | `backupPull.test.ts`: watches the hub Mac | fails to load |
+| DS-11 | data loss | 6b96a3912 | `backupPull.test.ts`: takes a Mac without the hub launch agent for a laptop | fails to load |
+| DS-11 | data loss | ec70c9642 | `backupPull.test.ts`: runs only the Mac backup watch when no hub is configured | fails |
+| SEC-04 | data loss | 7b1517d0c | `node/access.test.ts`: allows only the named peers when set, read on each call | fails to load |
+| DS-10 | data loss | 6ed01b1e7 | `deploy/backup.test.ts`: a failed transcripts tarball leaves no daily marker | fails |
+| AND-12 | data loss | e664878ee | `OfflineTest`: diskKeepsTheLastCopyWhenAWriteStopsPartway | fails to compile |
+| HUB-11 | data loss | d1b529322 | `integrations/assistant.test.ts`: retries a shipped note after a 503 | fails |
+| TEST-12 | data loss | 9a9880da1 | `scripts/hooks.test.ts`: a private name in the subject, an added path or an added line fails | fails |
+| TEST-12 | data loss | c720c4cb8 | `scripts/hooks.test.ts`: the limit counts characters, not bytes, outside a UTF-8 locale | fails |
+| DEP-01 | crash | 4273e23da | `src/manifest.test.ts`: every package the hub imports is declared in its package.json | fails |
+| TEST-10 | crash | 5d01f14d8 | `agent/codex/driver.test.ts`: says the process ended instead of reading a property of null | fails |
+| TEST-11 | crash | 332d84f16 | `claude/mcp/mcpControl.test.ts`: sends the servers to the process open after the settings read | fails |
+| import cycle | crash | 99d50630e | `agent/loadOrder.test.ts`: the Claude strategy loads first without codex/strategy loading resume.ts | fails (test added in this task; the four older cases passed) |
+| PROV-01, PROV-02 | wrong result | 70e086448 | `claude/accounts.test.ts`: counts a refused request as hitting the limit; `stream/limitText.test.ts`: reads the date of a weekly or model limit | fails |
+| SR-01 | wrong result | 0b82da298 | `host/restore.test.ts`: saves every open chat for a crash with its scheduled jobs | fails |
+| AND-02 | wrong result | 98bc84bd9 | `OfflineTest`: refusedPromptIsDroppedAndLaterOnesStillGo | fails to compile |
+| PROV-03 | wrong result | 7040cb8e3 | `codex/approvals.test.ts`: names the latest reset among the full windows | fails |
+| SR-04 | wrong result | ff0cddea1 | `host/restoreChats.test.ts`: says a restored queued message was not sent when its prompt fails | fails |
+| HUB-01 | wrong result | 445a628ce | `core/sync.test.ts`: caps a field time from a clock that runs ahead at the hub clock | fails |
+| DESK-05, DESK-06 | wrong result | 6240d6e79 | `web/desktopBuild.test.ts`: the desktop build writes to its own folder | fails |
+| SR-03 | wrong result | 9e530e26c | `host/client.test.ts`: asks a connected host again until the call succeeds | fails |
+| DS-04 | wrong result | 0376c7dcc | `node/json.test.ts`: keeps every key when two loaded copies update one file | fails |
+| SR-02 | wrong result | 658b18975 | `host/persist.test.ts`: keeps writing the crash save while a restart waits | fails |
+| SR-10 | wrong result | c71e1fafe | `session/session.test.ts`: says so when the findings cannot be saved | fails |
+| HUB-03 | wrong result | 132843cbe | `assistant.test.ts`: starts the mirror over when a different hub answers | fails |
+| DESK-01 | wrong result | 88e4a9e5d | `integrations/selfUpdate.test.ts`: copies the new app beside the installed one before it replaces it | fails |
+| DESK-03 | wrong result | cdfe99734 | `selfUpdate.test.ts`: stops a build that hangs and says so | fails |
+| DESK-02 | wrong result | cdfe99734, bed14bf8a | `selfUpdate.test.ts` as DESK-03; `main.swift`: the build-running watchdog cases | fails; fails to compile |
+| SEC-03 | wrong result | b4bbf8f16 | `workspace/files.test.ts`: refuses the login files of other tools; refuses a write through a link that leaves the project | fails |
+| TEST-03 | wrong result | 6b00c05ed | `scripts/lintBaseline.test.ts`: reports counts above the baseline and entries that can shrink | fails to load |
+| DESK-18 | wrong result | f39c23a97 | `http/routes.test.ts`: answers the health probe with 200; `main.swift` (new with `Health.swift`) | fails; fails to compile |
+| DESK-14 | wrong result | e9328a5fb, e5c269c28 | `host/pidFile.test.ts`: writes the pid and removes it on a clean exit; `main.swift`: the leader-first and group stop cases | fails to load; fails to compile |
+| DESK-17 | wrong result | 1b6f09a7d | `scripts/barJob.test.ts`: a job loaded from a moved or other clone is stale | fails |
+| DESK-12 | wrong result | ceaf4c20f, 0d6e0299e | `web/e2e/offline.e2e.ts`: shows the no-server panel while the stream is down | not rerun (e2e); the notes record it failing first. The Start button's Tauri command has no test (Rust) |
+| DESK-20 | wrong result | fee640b73 | `selfUpdate.test.ts`: restarts for the start script the menu bar app runs | fails |
+| TEST-06 | wrong result | d2ec7fac5 | `session/hooks.test.ts`: the `afterEach` guard that fails a test where `loadMeta` ran | the fix is the test file; the notes record the guard failing 2 of 6 tests before the fake query |
+| TEST-09 | wrong result | d2649615b | `web/viteClientPatch.test.ts`: rewrites the installed Vite client | fails to load |
+| TEST-07 | wrong result | ddb5f518f | `changes/gitStatus.test.ts`: drops the last status and shows an error when the request throws | fails |
+| HUB-07 | wrong result | 3d6319edf | `assistant.test.ts`: starts the mirror over when the same hub comes back with a lower version | fails |
+| HUB-08 | wrong result | 3c627cddc | `assistant.test.ts`: follows the hubUrl setting per call | fails to load |
+| HUB-10 | wrong result | 000c440f8 | `assistant.test.ts`: retries a pull, a get and a push after a 503 | fails |
+| SR-05 | wrong result | 5513b5f05 | `session.test.ts`: Stop ends the process after 15 s when the interrupt request never answers | fails |
+| SR-06 | wrong result | 14e57cab4 | `session.test.ts`: sends both prompts when the connector pickup never answers | fails |
+| DESK-04 | wrong result | a321f1575 | `selfUpdate.test.ts`: sees a build a restarted server left running, and drops a dead one | fails |
+| SR-07 | wrong result | 6cf7b642f | `host/takeover.test.ts`: two hosts on one stale socket: exactly one serves | fails to load |
+| PROV-06 | wrong result | 6ed1362d2, 18dcd897c | `accounts.test.ts`: a limit one process clears is cleared for the other; keeps both marks when two real processes mark at once | fails |
+| DS-12 | wrong result | 405bf65ee | `node/pidLock.test.ts`: an old lock is stale even when its pid now belongs to a live process | fails |
+| DS-13 | wrong result | a0a792e3c, f3e5f6b39, 03be84040 | `pidLock.test.ts`: two takers do not both win; three takers: only one wins; a taker stalled inside the guard | fails (each) |
+| DS-14 | wrong result | 202f535b6 | `pidLock.test.ts`: a holder that ran past the stale age does not delete the lock that replaced its own | fails |
+| DS-07 | wrong result | 5c74770dc | `deploy/restore.test.ts`: a restored hub has a new id | fails |
+| DESK-16 (first half) | wrong result | 48368f394 | `selfUpdate.test.ts`: names the missing signing certificate when env.sh stops the build | fails to load |
+| AND-11 (notice slice) | wrong result | 2f709b3b1 | `PausedNoticeTest` (later alarm commits: `PausedAlarmTest`) | fails to compile |
+| DESK-10 | wrong result | b3b87d620 | none | open: a Tauri plugin in `lib.rs`; no harness launches two app copies; the bug was shown by a throwaway Rust test (desktop.md) |
+| TEST-01 (in part) | wrong result | see row 30 | none | open: the fix is test isolation itself, measured by plain `bun test` fail counts (tests.md) |
+| TEST-04 | wrong result | 9fd2f1716, a8915a597 | none | open: lint cleanup with no behaviour change; its one real bug is TEST-07 above |
+
 ## Left for the owner
 
 - Push every commit ahead of origin/main, the range `4d8409ca2^..HEAD`; run `git log --oneline origin/main..HEAD` for
