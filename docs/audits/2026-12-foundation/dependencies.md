@@ -22,7 +22,7 @@ Machine: Mac16,8, Apple M4 Pro (14 cores), 48 GB, macOS 27.0.1, Bun 1.4.5.
 | `bun install`, empty cache | 28.1 s (user 4.8 s, sys 6.6 s) | same with `BUN_INSTALL_CACHE_DIR` set to a fresh temp dir | network bound; one run |
 | `node_modules` size | 889 MB, 262 top-level entries | `du -sh node_modules` | Claude Code native binary 336 MB, mermaid 131 MB, biome 81 MB, pdfjs-dist 38 MB |
 | Web build | 8.6 s wall, 13.5 s user, 281 assets, 9.3 MB | `bunx --bun vite build --outDir <tmp> --emptyOutDir` in `web/` | matches the 8.1 s in `performance.md`; bundle per route is there |
-| Outdated, patch or minor in range | 21 packages; after the in-range update (dc100ed2d) `bun outdated` leaves 4: `@vscode/codicons` (latest is a prerelease), `typescript` 7 in `web/`, the agent SDK pinned at 0.3.325 in `server/` and `assistant/`, and the root's `concurrently` 9.2.4 to 9.2.5 (the update ran in the three workspaces only) | `bun outdated` per workspace | none with a known security note in the output; DEP-06 |
+| Outdated, patch or minor in range | 21 packages; after the in-range updates (dc100ed2d in the workspaces, then the root's `concurrently` 9.2.5) `bun outdated` leaves 4, none in range: `@vscode/codicons` (latest is a prerelease), `typescript` 7 in `web/`, the agent SDK pinned at 0.3.325 in `server/` and `assistant/`, and `concurrently` 10 at the root | `bun outdated` per workspace | none with a known security note in the output; DEP-06 |
 | Outdated, out of range | 8 packages | same | DEP-06 |
 | Nested duplicate packages | 12 nested copies, 1 reaches the bundle | `find node_modules -type d -name node_modules -mindepth 2` | DEP-04; the rest are CLI or server-only (yargs under qrcode, content-type under express from the MCP SDK, d3-path/d3-shape under d3-sankey, layout-base under cose-base) |
 | Dead source files | 0 | relative import scan, then a grep for each candidate's path | the 4 candidates are started by path, see below |
@@ -244,6 +244,13 @@ Machine: Mac16,8, Apple M4 Pro (14 cores), 48 GB, macOS 27.0.1, Bun 1.4.5.
   `bun run check` green (4590), `bun run e2e` 144 passed, TEST-09 passed, frozen.sh clean. `typescript` stays 5.9.3
   in `web/` and 7.0.2 at the root. `bun outdated` now lists only `@vscode/codicons` (latest is a prerelease),
   `typescript` 7 in `web/` and the agent SDK pinned at 0.3.325 (DEP-05).
+- Root in-range update (2026-12-07): dc100ed2d ran in the three workspaces only, so the root's `concurrently` went
+  9.2.4 to 9.2.5 (and `shell-quote` 1.9.0 to 1.12.0) in its own commit; `package.json` keeps `^9.1.0` and only
+  `bun.lock` changed. `bun run dev` with a temporary `HOME` and `PORT=7893` started both the server and Vite.
+  `concurrently` 10 is not worth its own commit now: its breaking changes (Node 22 or later, ESM only, automatic
+  prefix colors, removed `--name-separator` and `killOthers`) do not touch the `dev` and `serve` scripts, which pass
+  `-n` and `-c` only, and its fixes are for grouped output, Windows and Deno, none of which the scripts use. The
+  `shell-quote` security fix is in 9.2.5 too.
 
 ### DEP-07: four helper worktrees from this run hold 1.05 GB and pollute repo-wide searches
 

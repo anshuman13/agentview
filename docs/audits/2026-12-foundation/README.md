@@ -111,19 +111,16 @@ one commit with a test, or gets an open reason here.
   HUB-06 fixed e84c60920 (`GET /backups` lists nothing instead of answering 500 before the first backup).
 - Cosmetic: PROV-04 fixed 5b0c2fe07 (a refused OpenRouter key points to Settings, not `/login`), PROV-08 fixed
   b71f27e1f (a failed Claude turn says why in words, with the first error kept).
-- Cosmetic, open: DEP-06 (build tools one or two majors behind) stays open: the fix is one major per commit with
-  `bun run check` and `bun run e2e` after each. The TypeScript 7 trial was reverted: 31 type errors, 29 of them
-  in two web tests that use the compiler API 7.0 no longer exports (dependencies.md DEP-06 lists them). The two
-  small ones are fixed b6dcf7d8c and `importGuard.test.ts` is off the compiler API, fixed 1303ca4db; what
-  still blocks the retry is the 28 errors in the frozen `web/src/ui/enforce.test.ts`. Vite 7 and
-  `@vitejs/plugin-react` 5 are in, fixed 930f3b0c3, with the dev reload patch made whitespace-agnostic.
+- Cosmetic, open: DEP-06 (build tools one or two majors behind) stays open for TypeScript 7 in `web/`, which
+  waits on 28 errors in the frozen `web/src/ui/enforce.test.ts`; each major went in its own commit with
+  `bun run check` and `bun run e2e` after it. Vite 7 and `@vitejs/plugin-react` 5 are in, fixed 930f3b0c3.
   `@xterm/xterm` 6 is in, fixed 32f1e462e, with Option+Left/Right word jumps kept by `TermPane.tsx`.
-  `@types/node` 26 is in for `server/` and `assistant/` (4bfc04172), with 0 type errors before and after.
-  Vite 8 and `@vitejs/plugin-react` 6 are in (07d784af8): a cold build takes 0.5 s instead of 10.9 s
-  (rechecked with no cache), and Rolldown puts the shared `web/src/ui` kit in the entry chunk (318 kB to 354 kB)
-  with no measurable change to first paint (74 to 82 ms against 60 to 85 ms). TypeScript 7 is in for `server/`, `shared/` and
-  `assistant/` with 0 errors and type checks about 6 times faster; only `web/` waits on `enforce.test.ts`.
-  The in-range updates are in (dc100ed2d): 16 direct packages, only `bun.lock` changed, check and e2e green.
+  `@types/node` 26 is in for `server/` and `assistant/`, fixed 4bfc04172, with 0 type errors before and after.
+  Vite 8 and `@vitejs/plugin-react` 6 are in, fixed 07d784af8, with cold builds at 0.5 s instead of 10.9 s and
+  no measurable change to first paint. TypeScript 7 is in for `server/`, `shared/` and `assistant/`, fixed
+  a8ccad37b, after b6dcf7d8c and 1303ca4db cleared the errors outside `enforce.test.ts`. The in-range updates
+  are in for the three workspaces, fixed dc100ed2d, and for the root's `concurrently` 9.2.5 in the commit that
+  wrote this line; only `bun.lock` changed both times.
 - Cosmetic: PROV-05 fixed f47d83d9a: `limitReset` reads the clock in the zone the notice names, such as
   "(America/New_York)", and uses local time only when the zone is missing or unknown.
 - Cosmetic: SR-09 fixed 53e717f72 (the note on a chat trimmed twice counts every hidden event), AND-05 fixed
