@@ -190,7 +190,7 @@ one commit with a test, or gets an open reason here.
   taking over the same dead lock no longer both hold it, even when one sleeps inside the guard.
 - DS-14 (new, wrong result) fixed 202f535b6: `unlock()` removes the lock only if it still holds this taker's token, so a
   holder that ran past 30 s no longer deletes the lock that replaced its own.
-- DEP-07 (cosmetic) fixed 7974e6bdb: the three `audit-*` helper worktrees removed (54 MB); the live `agent-*` one stays.
+- DEP-07 (cosmetic) fixed 7974e6bdb: the three `audit-*` helper worktrees removed (54 MB); the `agent-*` one (1.0 GB) followed on 7 Dec, in the commit that wrote this line, once nothing held it.
 - Frozen, in the specs only: PERF-01, PERF-02, HUB-05, AND-04, parts of AND-06 and TEST-04.
 - SR-08 (suspicion) not reproduced: with the API server stopped for 60 s during a 100 KB/s turn from a fake API
   (`scripts/audit/stall.ts`), host RSS levelled off at 223 MB and stayed at 258 MB after; no cap added.
