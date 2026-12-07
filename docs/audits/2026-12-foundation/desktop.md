@@ -247,7 +247,10 @@ live Mac.
 
 ### DESK-11: a quick entry shortcut that cannot be registered fails silently
 
-- Status: `confirmed`, code read end to end.
+- Status: `confirmed`, code read end to end. Fixed: `QuickEntry` in `lib.rs` keeps the registration error behind the
+  `quick_entry_failure` command (Rust test `quick_entry_keeps_the_last_registration_error`); the status bar shows
+  "Quick entry key is taken by another app" once and the keyboard help marks ⇧⌘Space unavailable
+  (`web/src/app/runtime/quickEntry.ts`). Not reproduced in a real window: needs a desktop rebuild.
 - Harm: `cosmetic`. `Super+Shift+Space` is a system-wide key, so any other app holding it makes `register` return an
   error. Both error arms print to stderr and continue. The app is launched from Finder or launchd, so that stderr goes
   nowhere a user looks, there is no log file for the window app, and the keyboard help still advertises the shortcut
