@@ -42,7 +42,6 @@ export function App() {
   const beside = useSideChat();
   useOpenedChat();
   const {
-    openFile,
     chatId,
     editor,
     setEditor,
@@ -138,7 +137,7 @@ export function App() {
           <div className={`editor ${active === 'work' ? 'shown' : ''}`}>
             {workTurn && (
               <Suspense fallback={<Loading />}>
-                <WorkPane turn={workTurn} onBack={closeWork} />
+                <WorkPane turn={workTurn} />
               </Suspense>
             )}
           </div>

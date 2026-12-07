@@ -24,7 +24,9 @@ export function DocAsk({
   const [ask, setAsk] = useState('');
   useEffect(() => {
     open.current = typing;
-    return () => void (open.current = false);
+    return () => {
+      open.current = false;
+    };
   }, [typing, open]);
   const self = useRef<HTMLDivElement>(null);
   useEffect(() => {

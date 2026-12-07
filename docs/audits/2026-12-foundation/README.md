@@ -215,6 +215,9 @@ one commit with a test, or gets an open reason here.
   ([security.md](security.md#checked-and-found-sound)); no fix needed.
 - Small `suspicious/*` baseline groups (suspicion, wrong result) not reproduced: all 19 non-test findings outside
   frozen paths read, none a bug; fixed plainly or marked `biome-ignore`, baseline down 19 ([tests.md](tests.md)).
+- Remaining correctness and suspicious lint groups (assignments in expressions, comma operators, unused variables and
+  parameters and four smaller rules) not reproduced: all 34 findings outside tests and frozen paths read, none a bug;
+  rewritten plainly, dead props removed or marked `biome-ignore`, baseline down 34 to 1367 ([tests.md](tests.md)).
 - Suspicions not fixed in this run: AND-08 and AND-10 (SEC-01 dropped, its Vite gate tested in 69e0da0a8); HUB-05 and
   PERF-02 are confirmed with only their cost or cause a suspicion, and are frozen. SR-08 was not
   reproduced, DESK-08 dropped (desktop.md), DEP-05 closed and PROV-09 guarded (above); TEST-04 is left only under
@@ -222,12 +225,12 @@ one commit with a test, or gets an open reason here.
 
 ## Left for the owner
 
-- Push the 27 commits ahead of origin/main: 4d8409ca2 through aa6887750 (7 on 7 Dec), a286630de (this section),
+- Push the 28 commits ahead of origin/main: 4d8409ca2 through aa6887750 (7 on 7 Dec), a286630de (this section),
   9012e85d1 (AND-06 catches), f2819777c (citing it), 79f6d2755 (the `Fixed:` lines in the area files), 3d5e5bd58
   (citing 79f6d2755 here), 5d01f14d8 (TEST-10), 332d84f16 (TEST-11), bfc486f0a (the `noNonNullAssertion` review),
   ba4e5b5fe (recording them here), 1c9477623 (the AND-06 effect lambda review), 7205f8908 (AND-06 unused
   parameters), af8210b08 (recording it), 50471294c (the DS-04 two-process test), 3b8826b33 (recording it), a561b1ba6 (the `markLimited`
-  two-process test), 1f7e17d75 (recording it), 9a9880da1 (the TEST-12 hooks fix), 68367218b (citing it), 46a6afc1c (the sanitizer tests) and the small `suspicious/*` groups commit; `git log origin/main..HEAD` lists them.
+  two-process test), 1f7e17d75 (recording it), 9a9880da1 (the TEST-12 hooks fix), 68367218b (citing it), 46a6afc1c (the sanitizer tests), c476bba32 (the small `suspicious/*` groups) and the remaining lint groups commit; `git log origin/main..HEAD` lists them.
 - Rerun `bun run hooks` so `.git/hooks` gets the TEST-12 `commit-msg` and `pre-commit` (the installed copies matched
   `scripts/` before it).
 - Restart the server (`curl -XPOST http://127.0.0.1:7777/api/restart`) so it runs the server and shared fixes it has not

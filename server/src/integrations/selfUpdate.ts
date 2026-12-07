@@ -189,7 +189,10 @@ export function appUpdater(over: Partial<AppDeps> = {}) {
       );
       return ok;
     })()
-      .catch((err) => (console.error('app build:', errText(err)), false))
+      .catch((err) => {
+        console.error('app build:', errText(err));
+        return false;
+      })
       .finally(() => {
         building = null;
         cached = null;

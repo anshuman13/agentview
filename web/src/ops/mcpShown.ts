@@ -17,7 +17,10 @@ function load(force = false) {
       if (base !== apiBase() || !g || typeof g !== 'object') return;
       groups.set(g);
     },
-    () => void (loadedFor === base && (loadedFor = null)),
+    () => {
+      // A failed load may be retried for this base.
+      if (loadedFor === base) loadedFor = null;
+    },
   );
 }
 

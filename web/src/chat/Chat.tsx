@@ -1,4 +1,4 @@
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import type { Token } from './transcript/md';
 import { copyText as copyToClipboard } from '../ui/util';
 import { flashCopied } from '../ui/Button';
@@ -128,7 +128,7 @@ export function Markdown({
         dangerouslySetInnerHTML={{ __html: m.mdNoFiles.parse(text, { async: false }) as string }}
       />
     );
-  let body;
+  let body: ReactNode;
   if (html !== null)
     body = (
       <div

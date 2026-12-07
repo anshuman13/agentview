@@ -16,6 +16,7 @@ export function prefetch<P extends object>(load: () => Promise<ComponentType<P>>
   if (typeof requestIdleCallback === 'function') requestIdleCallback(start);
   else afterLoad(start);
   const Lazy = lazy(() => start().then((c) => ({ default: c }))) as unknown as ComponentType<P>;
+  // biome-ignore lint/correctness/noComponentHookFactories: called once per view at module load, never during a render
   return function Prefetched(props: P) {
     const [C] = useState(() => ready ?? Lazy);
     return <C {...props} />;

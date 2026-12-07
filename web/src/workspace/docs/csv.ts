@@ -18,20 +18,30 @@ export function parseCsv(text: string, delim = ','): string[][] {
     const c = text[i];
     if (quoted) {
       if (c !== '"') field += c;
-      else if (text[i + 1] === '"') (field += '"'), i++;
-      else quoted = false;
+      else if (text[i + 1] === '"') {
+        field += '"';
+        i++;
+      } else quoted = false;
     } else if (c === '"' && field === '') quoted = true;
-    else if (c === delim) row.push(field), (field = '');
-    else if (c === '\n' || c === '\r') {
+    else if (c === delim) {
+      row.push(field);
+      field = '';
+    } else if (c === '\n' || c === '\r') {
       if (c === '\r' && text[i + 1] === '\n') i++;
-      row.push(field), rows.push(row), (row = []), (field = '');
+      row.push(field);
+      rows.push(row);
+      row = [];
+      field = '';
     } else field += c;
   }
-  if (field !== '' || row.length) row.push(field), rows.push(row);
+  if (field !== '' || row.length) {
+    row.push(field);
+    rows.push(row);
+  }
   return rows;
 }
 
-const num = (s: string) => (s.trim() !== '' && !isNaN(Number(s)) ? Number(s) : null);
+const num = (s: string) => (s.trim() !== '' && !Number.isNaN(Number(s)) ? Number(s) : null);
 
 // Numbers sort as numbers and come before text; empty cells go last.
 export function sortRows(rows: string[][], col: number, desc: boolean) {

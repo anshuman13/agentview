@@ -18,7 +18,8 @@ export function renderDiagram(src: string, theme: Theme): Promise<DiagramResult>
   const run = queue.then(async (): Promise<DiagramResult> => {
     const id = `mmd-${++seq}`;
     try {
-      const m = await (mermaid ??= import('mermaid').then((x) => x.default));
+      mermaid ??= import('mermaid').then((x) => x.default);
+      const m = await mermaid;
       m.initialize({
         startOnLoad: false,
         securityLevel: 'strict',
@@ -32,5 +33,8 @@ export function renderDiagram(src: string, theme: Theme): Promise<DiagramResult>
     }
   });
   queue = run;
-  return run.then((r) => (cache.set(key, r), r));
+  return run.then((r) => {
+    cache.set(key, r);
+    return r;
+  });
 }

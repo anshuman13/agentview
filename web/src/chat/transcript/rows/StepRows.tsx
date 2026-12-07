@@ -1,5 +1,5 @@
 import { Fragment, useMemo, useState } from 'react';
-import { Code, Output, Spans, useCodeLines } from '../../../ui/code/codeHighlight';
+import { Code, Output, type Span, Spans, useCodeLines } from '../../../ui/code/codeHighlight';
 import { setUi } from '../../../app/store';
 import { stopTask } from '../../chatActions';
 import { Icon } from '../../../ui/Icon';
@@ -151,12 +151,16 @@ export function Detail({ use, result }: { use: ToolUse; result?: ToolResult }) {
   );
 }
 
+const codeOr = (line: Span[] | undefined, text: string) => (line ? <Spans line={line} /> : text);
+
 // Read output is "N<tab>line" per line; the numbers go muted and the code gets its file's colours.
 function ReadOut({ path, text }: { path?: string; text: string }) {
   const rows = useMemo(() => text.split('\n').map((l) => /^(\s*\d+(?:\t|→))(.*)$/.exec(l) ?? l), [text]);
   const code = useMemo(() => rows.flatMap((m) => (typeof m === 'string' ? [] : [m[2]])).join('\n'), [rows]);
   const lines = useCodeLines(path, code);
   let k = 0;
+  // Each numbered row takes the next highlighted line, whether or not it has one.
+  const next = () => lines?.[k++];
   return (
     <>
       {rows.map((m, n) => (
@@ -168,7 +172,7 @@ function ReadOut({ path, text }: { path?: string; text: string }) {
           ) : (
             <>
               <span className="tr-ln">{m[1]}</span>
-              {lines?.[k] ? <Spans line={lines[k++]} /> : (k++, m[2])}
+              {codeOr(next(), m[2])}
             </>
           )}
         </Fragment>

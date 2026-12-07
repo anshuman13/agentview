@@ -76,7 +76,10 @@ export function setApiBase(url: string) {
 
 export const useApiBase = () =>
   useSyncExternalStore(
-    (l) => (listeners.add(l), () => void listeners.delete(l)),
+    (l) => {
+      listeners.add(l);
+      return () => void listeners.delete(l);
+    },
     () => base,
   );
 

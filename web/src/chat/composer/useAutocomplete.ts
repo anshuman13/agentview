@@ -42,7 +42,9 @@ export function useAutocomplete(text: string, caret: number) {
       .catch(() => {
         // The picker keeps the cached list; typing the path by hand still works.
       });
-    return () => void (live = false);
+    return () => {
+      live = false;
+    };
   }, [trigger?.kind, cwd]);
 
   const wantChats = chatQ !== null;
@@ -56,7 +58,9 @@ export function useAutocomplete(text: string, caret: number) {
       .catch(() => {
         // The picker offers no chats this time; the mention is optional.
       });
-    return () => void (live = false);
+    return () => {
+      live = false;
+    };
   }, [wantChats]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: popKey is the trigger: a new popup starts at its first row

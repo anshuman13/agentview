@@ -137,6 +137,7 @@ export async function liveUsage(a: Account) {
     // Replaced by the resolve of the promise below.
   };
   const stopped = new Promise<void>((r) => (stop = r));
+  // biome-ignore lint/correctness/useYield: the prompt stream yields nothing and ends when stop() runs
   async function* noPrompt() {
     await stopped;
   }

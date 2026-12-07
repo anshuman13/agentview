@@ -7,7 +7,7 @@ import { Row } from '../Transcript';
 import { foldTurns } from './workFold';
 
 // One turn's tool calls and Claude's text between them, in the order they ran, in their own tab.
-export function WorkPane({ turn, onBack }: { turn: string; onBack: () => void }) {
+export function WorkPane({ turn }: { turn: string }) {
   const events = useStore((s) => s.events);
   const cwd = useStore((s) => s.session.cwd);
   const running = useStore((s) => s.session.running);

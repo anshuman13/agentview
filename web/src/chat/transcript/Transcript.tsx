@@ -41,7 +41,7 @@ import { turnMeter } from '../../sessions/agents';
 import { useCan } from '../useCan';
 import { forkReply, resume, retry } from '../chatActions';
 import { failedLine } from '../composer/composerLogic';
-import { billing, providerLabel } from '../../../../shared/workspace/providers';
+import { providerLabel } from '../../../../shared/workspace/providers';
 import { isSketchPath } from '../../../../shared/text/sketches';
 import { hiddenCount } from './window';
 import type { ChatEvent } from '../../../../shared/protocol';
@@ -72,7 +72,6 @@ export const Transcript = memo(function Transcript() {
       earlier={earlier}
       cwd={cwd}
       running={running}
-      bill={billing(provider)}
       failed={failed}
       stalled={stalled}
       label={providerLabel(provider)}
@@ -127,7 +126,6 @@ function TranscriptView({
   earlier,
   cwd,
   running,
-  bill,
   failed,
   stalled,
   label,
@@ -138,7 +136,6 @@ function TranscriptView({
   earlier: number;
   cwd: string;
   running: boolean;
-  bill: string;
   failed: boolean;
   stalled: boolean;
   label: string;

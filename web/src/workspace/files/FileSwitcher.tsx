@@ -36,7 +36,9 @@ export function FileSwitcher() {
         // The switcher keeps the cached list for this folder.
       });
     setTimeout(() => input.current?.focus(), 0);
-    return () => void (live = false);
+    return () => {
+      live = false;
+    };
   }, [open, cwd]);
 
   const results = useMemo(() => {

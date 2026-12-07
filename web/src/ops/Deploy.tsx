@@ -165,7 +165,11 @@ export function Deploy() {
     const n = ++seq.current;
     setLoading(true);
     fetchDeployStatus(app)
-      .then((r) => n === seq.current && (r.error ? (setError(r.error), setStatus(null)) : (setError(''), setStatus(r))))
+      .then((r) => {
+        if (n !== seq.current) return;
+        setError(r.error || '');
+        setStatus(r.error ? null : r);
+      })
       .catch((e) => n === seq.current && setError(String(e)))
       .finally(() => n === seq.current && setLoading(false));
   };

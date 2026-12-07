@@ -181,8 +181,10 @@ function spans(events: ChatEvent[]) {
   // biome-ignore lint/style/noNonNullAssertion: the map was just made with the '' entry
   let cur = out.get('')!;
   for (const e of events) {
-    if (e.kind === 'user') out.set(e.id, (cur = { at: e.at, end: 0, cost: 0 }));
-    else if (e.kind === 'result') {
+    if (e.kind === 'user') {
+      cur = { at: e.at, end: 0, cost: 0 };
+      out.set(e.id, cur);
+    } else if (e.kind === 'result') {
       cur.end = e.at;
       cur.cost += resultCost(e);
     }
