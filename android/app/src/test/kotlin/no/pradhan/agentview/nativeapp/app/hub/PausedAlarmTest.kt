@@ -1,6 +1,7 @@
 package no.pradhan.agentview.nativeapp.app.hub
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class PausedAlarmTest {
@@ -10,5 +11,18 @@ class PausedAlarmTest {
 
     @Test fun aFreshProcessPostsTheNoticeItself() {
         assertEquals(AlarmOp.POST, alarmOp(hubAlive = false))
+    }
+
+    @Test fun watchingWhileUpArmsTheLongCheck() {
+        assertEquals(CHECK_AFTER_MS, alarmAfter(watching = true, up = true))
+    }
+
+    @Test fun watchingWhileDownArmsTheTwoMinuteStep() {
+        assertEquals(PAUSED_AFTER_MS, alarmAfter(watching = true, up = false))
+    }
+
+    @Test fun notWatchingCancels() {
+        assertNull(alarmAfter(watching = false, up = true))
+        assertNull(alarmAfter(watching = false, up = false))
     }
 }

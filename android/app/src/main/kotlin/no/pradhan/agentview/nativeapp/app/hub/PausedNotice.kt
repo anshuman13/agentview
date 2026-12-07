@@ -35,7 +35,8 @@ class PausedNotice {
 }
 
 // Steps the notice on every change of the link, foreground or notification setting, and once more two minutes into a
-// background outage: by delay while the process runs, by PausedAlarm when Doze or the freezer holds it.
+// background outage: by delay while the process runs, by PausedAlarm when Doze or the freezer holds it. While the
+// stream is up in the background each tick re-arms the long check, so the alarm is always pending while watching.
 internal fun Hub.watchPaused() {
     val notice = PausedNotice()
     PausedAlarm.hubs.incrementAndGet()
@@ -45,12 +46,10 @@ internal fun Hub.watchPaused() {
     viewModelScope.launch(Dispatchers.Default) {
         link.collectLatest { (up, watching) ->
             apply(notice.step(watching, up, System.currentTimeMillis()))
+            arm(watching, up)
             if (watching && !up) {
-                PausedAlarm.arm(app)
                 delay(PAUSED_AFTER_MS)
                 apply(notice.step(watching, up, System.currentTimeMillis()))
-            } else {
-                PausedAlarm.cancel(app)
             }
         }
     }
@@ -58,10 +57,16 @@ internal fun Hub.watchPaused() {
         PausedAlarm.ticks.collect {
             val (up, watching) = link.value
             apply(notice.step(watching, up, System.currentTimeMillis()))
+            if (watching && up) arm(watching, up)
         }
     }
 }
 
 private fun Hub.apply(op: PausedOp) {
     if (op != PausedOp.NONE) notifier.paused(op == PausedOp.POST)
+}
+
+private fun Hub.arm(watching: Boolean, up: Boolean) {
+    val after = alarmAfter(watching, up)
+    if (after == null) PausedAlarm.cancel(app) else PausedAlarm.arm(app, after)
 }

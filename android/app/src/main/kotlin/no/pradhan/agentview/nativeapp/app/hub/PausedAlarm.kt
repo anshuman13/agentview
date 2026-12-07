@@ -11,8 +11,8 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import no.pradhan.agentview.nativeapp.app.Notifier
 import java.util.concurrent.atomic.AtomicInteger
 
-// AND-11: a coroutine delay does not run while Doze or the app freezer holds the cached process, so the second step
-// of the paused notice is an inexact alarm that may fire in idle. It wakes the process; the Hub then steps the rule.
+// AND-11: a coroutine delay does not run while Doze or the app freezer holds the cached process, so the checks of the
+// paused notice are an inexact alarm that may fire in idle. It wakes the process; the Hub then steps the rule.
 object PausedAlarm {
     val ticks = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
@@ -26,9 +26,9 @@ object PausedAlarm {
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     )
 
-    fun arm(context: Context) {
+    fun arm(context: Context, afterMs: Long) {
         val alarms = context.getSystemService(AlarmManager::class.java) ?: return
-        val at = SystemClock.elapsedRealtime() + PAUSED_AFTER_MS
+        val at = SystemClock.elapsedRealtime() + afterMs
         alarms.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, at, intent(context))
     }
 
@@ -37,10 +37,21 @@ object PausedAlarm {
     }
 }
 
+const val CHECK_AFTER_MS = 15 * 60_000L
+
+// While watching in the background the alarm stays armed: a long check while the stream is up, so a killed process
+// still gets a receiver run and a frozen one thaws to notice a dead socket, and the 2 minute step while it is down.
+// Null cancels it.
+fun alarmAfter(watching: Boolean, up: Boolean): Long? = when {
+    !watching -> null
+    up -> CHECK_AFTER_MS
+    else -> PAUSED_AFTER_MS
+}
+
 enum class AlarmOp { TICK, POST }
 
 // A live Hub steps the rule. Without one the alarm started a fresh process after Android killed the old one: it was
-// armed because the stream was down in the background, and nothing reopens it now, so the notice is due.
+// armed because the app was watching in the background, and nothing reopens the stream now, so the notice is due.
 fun alarmOp(hubAlive: Boolean) = if (hubAlive) AlarmOp.TICK else AlarmOp.POST
 
 class PausedAlarmReceiver : BroadcastReceiver() {

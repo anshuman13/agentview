@@ -187,8 +187,15 @@ stopped with `scripts/audit/sandbox.sh stop <dir>` afterwards.
   the process (4d8409ca2, `alarmOp` in `app/hub/PausedAlarm.kt`, `PausedAlarmTest`, failed first); a live `Hub` still steps
   `PausedNotice`. Run: network cut, app backgrounded (alarm armed), `am kill` at 04:37:38; the alarm started a fresh
   process for the receiver and "Notifications paused" posted at 04:41:00, 3 minutes 22 s later (inexact window end).
-  Opening the app cancelled it. Seen on the way: a stream that drops after the app is frozen is not noticed until a
-  thaw, so the alarm is armed only when the drop is seen before the freeze.
+  Opening the app cancelled it.
+- Watch while connected (emulator, 7 Dec): the alarm was armed only when a drop was seen, so a kill while the stream
+  was up, or a drop after the freezer froze the app, posted nothing. The alarm now stays armed whenever the app
+  watches in the background (`alarmAfter` in `app/hub/PausedAlarm.kt`, `PausedAlarmTest`, failed first): a 15 minute
+  check while up, re-armed by each tick from a live `Hub`, and the 2 minute step while down. Runs: `am kill` with the
+  stream up at 04:45:58, notice at 05:03:39 (17 minutes 41 s, inside the inexact window); app frozen, then network and
+  `adb reverse` cut at 05:05:19, the check thawed it and the notice posted at 05:22:58 (17 minutes 39 s). Opening the
+  app cancelled it. Left: in those cases the notice comes up to about 26 minutes late, the inexact window of the
+  15 minute check.
 
 ### AND-12: the offline copy of a chat was written without a temp file and rename
 
