@@ -155,9 +155,6 @@ export async function boardPage(page: Page, rows: unknown[] = board) {
   await page.route('**/api/board/specs*', (r) => r.fulfill({ json: ['.agentview/specs/offline.md'] }));
   await page.route('**/api/board', (r) => r.fulfill({ json: boardInfo }));
   await codexList(page, 'today', rows);
-  // A narrow window hides the Lists nav behind its menu button.
-  const menu = page.getByRole('button', { name: 'Lists' }).first();
-  if (await menu.isVisible()) await menu.click();
   await page.getByRole('treeitem', { name: 'Board', exact: true }).first().click();
   await expect(page.locator('.wk.bd')).toBeVisible();
 }

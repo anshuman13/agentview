@@ -244,7 +244,7 @@ function Results({
   );
 }
 
-export function WikiIndex({ onMenu }: { onMenu: () => void }) {
+export function WikiIndex() {
   const pull = { ref: useRef<HTMLDivElement>(null) };
   useScrolledHeader(pull.ref, true);
   useSpotBack(pull.ref, 'wiki');
@@ -277,7 +277,6 @@ export function WikiIndex({ onMenu }: { onMenu: () => void }) {
     <div className="wk">
       <CodexHead
         title="Library"
-        onMenu={onMenu}
         search={
           <TokenField
             className="hs-field wk-search"

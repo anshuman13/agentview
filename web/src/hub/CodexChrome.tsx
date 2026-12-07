@@ -1,8 +1,6 @@
 import type { RefObject } from 'react';
 import type { AssistantStore, Snapshot } from './data/store';
-import { AssistantNav } from './nav';
-import { Button, EmptyState, PageHeader, useReturnFocus } from '../ui';
-import { useEscape } from '../ui/util';
+import { Button, EmptyState } from '../ui';
 
 export function LockedCodex({
   root,
@@ -27,25 +25,6 @@ export function LockedCodex({
           )
         }
       />
-    </div>
-  );
-}
-
-export function ListsDrawer({ leaving, leave, close }: { leaving: boolean; leave: () => void; close: () => void }) {
-  useReturnFocus();
-  useEscape(() => {
-    if (!document.querySelector('dialog[open]')) leave();
-  });
-  return (
-    <div
-      className={`as-drawer-overlay ${leaving ? 'leaving' : ''}`}
-      onClick={leave}
-      onAnimationEnd={(e) => leaving && e.target === e.currentTarget && close()}
-    >
-      <div className="as-drawer" onClick={(e) => e.stopPropagation()}>
-        <PageHeader title="Codex" />
-        <AssistantNav onPick={leave} />
-      </div>
     </div>
   );
 }

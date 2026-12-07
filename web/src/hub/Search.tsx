@@ -419,14 +419,14 @@ export function SearchPanel({ query, setQuery, field, onEscape, onPick }: PanelP
   );
 }
 
-export function Search({ onMenu }: { onMenu: () => void }) {
+export function Search() {
   const scroller = useRef<HTMLDivElement>(null);
   useScrolledHeader(scroller, true);
   const [query, setQuery] = useState(takeSearchQuery);
   const field = useRef<HTMLInputElement>(null);
   return (
     <div className="wk narrow">
-      <CodexHead title="Search" onMenu={onMenu} />
+      <CodexHead title="Search" />
       <div className="wk-scroll" ref={scroller}>
         <div className="mt-page">
           <QueryField

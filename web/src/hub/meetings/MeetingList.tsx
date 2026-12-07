@@ -20,7 +20,7 @@ import { useMeetingTopics } from './list/useMeetingTopics';
 import '../../styles/features/wiki.css';
 import '../../styles/features/meetings.css';
 
-export function MeetingsList({ onMenu }: { onMenu: () => void }) {
+export function MeetingsList() {
   const { meetings, facts, store } = useCodex();
   const { items } = useAssistantData();
   const pullRef = useRef<HTMLDivElement>(null);
@@ -52,7 +52,6 @@ export function MeetingsList({ onMenu }: { onMenu: () => void }) {
     <div className="wk narrow">
       <CodexHead
         title="Meetings"
-        onMenu={onMenu}
         search={
           <TokenField
             className="hs-field"

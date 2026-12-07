@@ -62,7 +62,7 @@ function useSlack() {
   return { brief, asks, busy, summarize };
 }
 
-export function Summary({ onMenu }: { onMenu: () => void }) {
+export function Summary() {
   const snap = useAssistantData();
   const { brief, asks, busy, summarize } = useSlack();
   const { filter } = useView();
@@ -94,7 +94,6 @@ export function Summary({ onMenu }: { onMenu: () => void }) {
     <div className="wk narrow">
       <CodexHead
         title="Summary"
-        onMenu={onMenu}
         action={
           <Button
             variant="primary"

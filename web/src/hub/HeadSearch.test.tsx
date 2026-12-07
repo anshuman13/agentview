@@ -59,15 +59,14 @@ describe('Header search', () => {
   it('shows the start state for a blank field and the Search page total for a query', () => {
     expect(layer('')).toContain('task-chips');
     view.query = 'vet';
-    const page = renderToStaticMarkup(<Search onMenu={() => {}} />);
+    const page = renderToStaticMarkup(<Search />);
     view.query = '';
     expect(total(page)).toBe('3');
     expect(total(layer('vet'))).toBe(total(page));
   });
 
   it('puts the field in a header without its own search, but not on the Search page', () => {
-    const head = (search?: string) =>
-      renderToStaticMarkup(<CodexHead title="Tasks" onMenu={() => {}} search={search} />);
+    const head = (search?: string) => renderToStaticMarkup(<CodexHead title="Tasks" search={search} />);
     expect(head()).toContain('aria-label="Search everything"');
     expect(head('field')).not.toContain('Search everything');
     view.list = 'search';
@@ -77,7 +76,7 @@ describe('Header search', () => {
 
   it('renders the Search page through the shared panel', () => {
     view.list = 'search';
-    const page = renderToStaticMarkup(<Search onMenu={() => {}} />);
+    const page = renderToStaticMarkup(<Search />);
     expect(page).toContain('placeholder="Search tasks, meetings, transcripts, wiki and jobs"');
     expect(page).toContain('sr-panel');
     expect(page).toContain('task-chips');

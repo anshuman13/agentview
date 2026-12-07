@@ -169,7 +169,7 @@ function EmptyBoard({ onAdd }: { onAdd: () => void }) {
   );
 }
 
-export function BoardPage({ onMenu }: { onMenu: () => void }) {
+export function BoardPage() {
   const { filter } = useView();
   const gate = useSyncGate();
   const now = useMinute();
@@ -237,7 +237,6 @@ export function BoardPage({ onMenu }: { onMenu: () => void }) {
     <div className="wk bd" ref={pane}>
       <CodexHead
         title="Board"
-        onMenu={onMenu}
         action={<Display view={view} save={saveView} compact={narrow} />}
         menu={<RepoFilter repos={repos} value={view.repo} onChange={(repo) => saveView({ repo })} />}
       />

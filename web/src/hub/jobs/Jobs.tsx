@@ -64,7 +64,7 @@ function JobRow({
   );
 }
 
-function JobsList({ onMenu }: { onMenu: () => void }) {
+function JobsList() {
   const pull = { ref: useRef<HTMLDivElement>(null) };
   useScrolledHeader(pull.ref, true);
   useMinute();
@@ -77,11 +77,7 @@ function JobsList({ onMenu }: { onMenu: () => void }) {
   };
   return (
     <div className="wk narrow">
-      <CodexHead
-        title="Routines"
-        onMenu={onMenu}
-        action={<IconButton icon="add" label="New job" onClick={() => add()} />}
-      />
+      <CodexHead title="Routines" action={<IconButton icon="add" label="New job" onClick={() => add()} />} />
       <div className="wk-scroll" ref={pull.ref}>
         <div className="mt-page jb-page">
           <Autopilot />
@@ -117,11 +113,11 @@ function JobsList({ onMenu }: { onMenu: () => void }) {
   );
 }
 
-export function Jobs({ onMenu }: { onMenu: () => void }) {
+export function Jobs() {
   const { open } = useView();
   const snap = useAssistantData();
   if (open === 'autopilot') return <AutopilotPage />;
   const j = open ? snap.jobs.find((x) => !x.deleted && rowKey(x) === open) : undefined;
   if (j) return <JobPage j={j} />;
-  return <JobsList onMenu={onMenu} />;
+  return <JobsList />;
 }

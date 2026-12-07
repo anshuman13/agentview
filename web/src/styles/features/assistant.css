@@ -78,9 +78,6 @@
     display: none;
   }
 }
-.as-menu {
-  display: none;
-}
 @keyframes as-pulse {
   to {
     opacity: 0.3;
@@ -613,40 +610,6 @@ button.as-check:hover {
 }
 .as-nav .as-nav-scan .as-scan-now:disabled {
   opacity: var(--disabled);
-}
-
-.as-drawer-overlay {
-  position: absolute;
-  inset: 0;
-  z-index: var(--z-popover);
-  background: var(--scrim);
-}
-.as-drawer {
-  width: min(calc(7.5 * calc(var(--space-24) + var(--space-16))), 82%);
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  padding-top: var(--space-16);
-  background: var(--surf-sidebar);
-  border-right: 1px solid var(--border);
-  animation: as-in var(--motion-duration) var(--curve);
-}
-@keyframes as-in {
-  from {
-    transform: translateX(-100%);
-  }
-}
-.as-drawer-overlay.leaving {
-  pointer-events: none;
-  animation: dialog-fade-out var(--motion-duration) var(--motion-ease-out) forwards;
-}
-.as-drawer-overlay.leaving .as-drawer {
-  animation: as-out var(--motion-duration) var(--motion-ease-out) forwards;
-}
-@keyframes as-out {
-  to {
-    transform: translateX(-100%);
-  }
 }
 
 .workbench[data-codex='true'] .editor-group > :is(.ui-tabs, .panel) {

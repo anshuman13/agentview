@@ -12,12 +12,12 @@ const WikiIndex = lazy(() => import('./WikiIndex').then((m) => ({ default: m.Wik
 const WikiPage = lazy(() => import('./WikiPage').then((m) => ({ default: m.WikiPage })));
 const ReviewList = lazy(() => import('./ReviewList').then((m) => ({ default: m.ReviewList })));
 
-export function Wiki({ onMenu }: { onMenu: () => void }) {
+export function Wiki() {
   const { open } = useView();
   return (
     <Guard key={open ?? ''} retry>
       <Suspense fallback={null}>
-        {open === REVIEW ? <ReviewList /> : open ? <WikiPage id={open} /> : <WikiIndex onMenu={onMenu} />}
+        {open === REVIEW ? <ReviewList /> : open ? <WikiPage id={open} /> : <WikiIndex />}
       </Suspense>
     </Guard>
   );

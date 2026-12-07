@@ -13,7 +13,7 @@ export type List = 'today' | 'tasks' | 'summary' | 'meetings' | 'jobs' | 'wiki' 
 export type Filter = 'all' | Profile;
 export const FILTER_LABEL: Record<Filter, string> = { all: 'All', work: 'Work', personal: 'Personal' };
 
-// The list, filter and open page, meeting or task are shared by the sidebar on desktop and the drawer on the phone.
+// The list, filter and open page, meeting or task are shared by the sidebar and the pages.
 export type View = {
   list: List;
   filter: Filter;

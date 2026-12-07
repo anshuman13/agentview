@@ -42,7 +42,7 @@ import { BulkBar } from './tasks/BulkBar';
 import { RecentQueries, rememberFound, SearchBar, SearchResults, TaskChips, useTaskSearch } from './tasks/TaskSearch';
 import { TasksMenu } from './tasks/TasksMenu';
 import { pickable, useTaskSelection } from './tasks/useTaskSelection';
-import { ListsDrawer, LockedCodex } from './CodexChrome';
+import { LockedCodex } from './CodexChrome';
 import { LISTS } from './nav';
 import { assistantPage } from './codexLogic';
 import { useDrag, type Drop } from './gestures/drag';
@@ -76,7 +76,6 @@ export function Assistant() {
   }, [list]);
   const s = useSplit();
   const root = useRef<HTMLDivElement>(null);
-  const [drawer, setDrawer] = useState<false | 'open' | 'leaving'>(false);
   const [adding, setAdding] = useState<boolean | number>(false);
   const [doneOpen, setDoneOpen] = useState(false);
   const [planning, setPlanning] = useState(false);
@@ -118,25 +117,12 @@ export function Assistant() {
 
   if (page.kind === 'locked') return <LockedCodex root={root} snap={snap} store={store} />;
 
-  const leaveDrawer = () =>
-    setDrawer((d) =>
-      d === 'open' && !matchMedia('(prefers-reduced-motion: reduce)').matches
-        ? 'leaving'
-        : d && d !== 'open'
-          ? d
-          : false,
-    );
-  const drawerSheet = drawer && (
-    <ListsDrawer leaving={drawer === 'leaving'} leave={leaveDrawer} close={() => setDrawer(false)} />
-  );
-
   if (page.kind === 'editor') {
     return (
       <div className="assistant wide" ref={root}>
         <Suspense fallback={<Skeleton />}>
           <TaskEditor key={rowKey(page.row)} row={page.row} onClose={close} onAsk={askAbout} />
         </Suspense>
-        {drawerSheet}
       </div>
     );
   }
@@ -155,9 +141,8 @@ export function Assistant() {
     return (
       <div className="assistant wide" ref={root}>
         <Suspense fallback={<Skeleton />}>
-          <Page key={page.list === 'search' ? searchRun() : page.list} onMenu={() => setDrawer('open')} />
+          <Page key={page.list === 'search' ? searchRun() : page.list} />
         </Suspense>
-        {drawerSheet}
       </div>
     );
   }
@@ -223,7 +208,6 @@ export function Assistant() {
     >
       <CodexHead
         title={heading}
-        onMenu={() => setDrawer('open')}
         search={list === 'tasks' && query != null && <SearchBar query={query} setQuery={setQuery} />}
         action={
           list === 'tasks' &&
@@ -321,7 +305,6 @@ export function Assistant() {
           onClose={() => setAdding(false)}
         />
       )}
-      {drawerSheet}
     </div>
   );
 }

@@ -15,7 +15,7 @@ export { peopleOf };
 export { Avatars, MeetingRow } from './list/MeetingRow';
 export { ActionRow, confirmAll, dismissAll } from './ActionRow';
 
-export function Meetings({ onMenu }: { onMenu: () => void }) {
+export function Meetings() {
   const { open, person, series } = useView();
   const { meetings } = useCodex();
   const rows = live(meetings);
@@ -44,5 +44,5 @@ export function Meetings({ onMenu }: { onMenu: () => void }) {
         </Suspense>
       </Guard>
     );
-  return <MeetingsList onMenu={onMenu} />;
+  return <MeetingsList />;
 }
