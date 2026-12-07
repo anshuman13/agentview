@@ -12,6 +12,9 @@ looked at (TEST-04). The session tests printed 39 `loadUsage failed` errors per 
 
 Done so far: `server/` and `web/` have a `test` script of `bun test --parallel` and `AGENTS.md` says `bun run test`,
 so agents no longer see the 195 false failures. What is left is the leak itself, so a plain `bun test` passes too.
+Since then the leak fixes outside frozen paths are in (see TEST-01): plain `bun test` leaves 13 fail in `server/`,
+64 in `web/` and none in `shared/`, every one caused by a test file under a frozen path (`agent/claude/sessions`,
+`session/build`, `web/src/hub`, `web/src/sessions`).
 
 ## Behaviour
 

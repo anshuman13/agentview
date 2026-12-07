@@ -118,6 +118,24 @@ transcript turn that frozen `web/src/sessions/brief` imports).
 - Left (13 fail, open): only frozen victims. `agent/claude/sessions` (pins 5, bin 2, resolved 1, history 1) and
   `session/build` (subChats 3, spawned 1) read `os.homedir()` or `CLAUDE_DIR` when their module first loads, and both
   the modules and their tests are under frozen paths.
+- Leak hunt, web and shared (2026-12-07), one commit per cause:
+  - `shared`: `node/access.test.ts` mocked `./exec.js` with a promise that never settles and never put it back, so
+    the `exec` tests that ran after it waited out their 5 s timeouts. It now restores the real module in `afterAll`
+    (873b06a68). Plain `cd shared && bun test`: 4 fail in 15.4 s before; 1103 pass, 0 fail in 0.7 s after.
+  - `web`, module mocks: the 11 non-frozen test files that call `vi.mock` (`react`, `app/store`, `chat/chatActions`,
+    `hub/data`, `ui/util` and others, mostly partial) now copy the real module first and mock it back in `afterAll`
+    (b168f5bbf). This fixed `sessionCache` 17, `Palette` 6, `newChat` 4, `workFold` 3 and `pages.smoke`, and the
+    `Export named 'forgetMemory' not found` errors.
+  - `web`, globals: 12 test files stubbed `document`, `window` or `localStorage` and left them set; a later file
+    that loaded CodeMirror then threw at import (`doc.documentElement.style`). They now call `unstubAllGlobals` in
+    `afterAll` (45ddcc4cb).
+  - Plain `cd web && bun test`: 2337 pass, 150 fail, 11 errors, 2487 of 2523 run before; 2456 pass, 64 fail,
+    1 error, 2520 run after. `bun run test`: 2523 pass, 0 fail before and after.
+  - Left (64 fail, open): all from frozen `web/src/hub` and `web/src/sessions` test files. 57 fail in hub and sessions
+    files themselves; the other 7 (`design/guides` 3, `chat/cards/MemoryPick` 3, `chat/transcript/Transcript` 1)
+    fail because frozen `hub/NeedsYou.test.tsx` mocks `ui/ListRow` and never restores it (each passes alone). The one
+    error is frozen `hub/meetings/MeetingPage.test.tsx` loading a partial `ActionRow` mock (`confirmAll` missing),
+    which also stops its last 3 tests. The fix is the same copy-then-restore in those files once they thaw.
 
 ### TEST-02: tests run from any other folder use the real home folder
 
