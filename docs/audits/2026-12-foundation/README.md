@@ -111,11 +111,15 @@ one commit with a test, or gets an open reason here.
   HUB-06 fixed e84c60920 (`GET /backups` lists nothing instead of answering 500 before the first backup).
 - Cosmetic: PROV-04 fixed 5b0c2fe07 (a refused OpenRouter key points to Settings, not `/login`), PROV-08 fixed
   b71f27e1f (a failed Claude turn says why in words, with the first error kept).
+- Cosmetic, open: DEP-06 (build tools one or two majors behind) stays open: the fix is one major per commit with
+  `bun run check` and `bun run e2e` after each, TypeScript 7 first, too wide for this run. PROV-05 (the limit
+  notice's time zone is ignored) is open until the next fix task: PROV-01 did not make `resetsAt` the main source,
+  so `limitReset` still reads the notice text.
 - Cosmetic: SR-09 fixed 53e717f72 (the note on a chat trimmed twice counts every hidden event), AND-05 fixed
   c6a625220 (Android says "Not connected" only for network errors and no longer for a cancelled scope).
 - TEST-06 (new, wrong result) fixed d2ec7fac5: the hooks tests no longer start the real Claude CLI; a guard fails any test that
   does.
-- TEST-08 (new, cosmetic): the Mac name layout test no longer saves a screenshot into `web/e2e/shots/` on every
+- TEST-08 (new, cosmetic) fixed f65d41da4: the Mac name layout test no longer saves a screenshot into `web/e2e/shots/` on every
   e2e run, and `web/.gitignore` ignores that folder.
 - TEST-07 (new, wrong result) fixed ddb5f518f: the Changes view clears a stale git status and shows the error when the
   status request throws. Found in the TEST-04 pass, which removed every `noEmptyBlockStatements` and

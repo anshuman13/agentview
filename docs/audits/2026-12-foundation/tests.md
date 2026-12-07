@@ -237,7 +237,7 @@ transcript turn that frozen `web/src/sessions/brief` imports).
 
 ### TEST-08: a layout test saves a screenshot into the repo on every e2e run
 
-- Status: `fixed`: the Mac name test in `web/e2e/layout.e2e.ts` no longer calls `screenshot()`; its
+- Status: `fixed` f65d41da4: the Mac name test in `web/e2e/layout.e2e.ts` no longer calls `screenshot()`; its
   `toContainText('Studio')` assertion already proves the label. `web/.gitignore` now ignores `e2e/shots/`, so ad hoc
   shots stay out of commits. The untracked files already in `web/e2e/shots/` are left for the owner to delete.
 - Harm: `cosmetic`: each `bun run e2e` left an untracked `e2e/shots/settings-mac-name.png`, which a `git add -A` in a
