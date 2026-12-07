@@ -293,7 +293,7 @@ transcript turn that frozen `web/src/sessions/brief` imports).
 
 ### TEST-12: the commit hooks let private names in messages and paths through
 
-- Status: `fixed` in the commit that adds `scripts/hooks.test.ts`; the README cites its sha.
+- Status: `fixed` 9a9880da1.
 - Harm: `data loss` for a public repo: `scripts/commit-msg` never read `~/.agentview/denylist.txt`, so a private name in
   a subject passed; `scripts/pre-commit` grepped only `^+[^+]` diff lines, so a name in an added path or on an added
   line starting with `+` passed; `commit-msg` refused the em dash but not the en dash or a ` -- ` clause separator.
