@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it } from 'bun:test';
-import { mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { backupAgeWatch } from './backupPull.js';
+import { backupAgeWatch, pullBackups } from './backupPull.js';
 
 const DAY = 86_400_000;
 const NOW = Date.parse('2026-12-07T12:00:00Z');
@@ -64,5 +64,52 @@ describe('backupAgeWatch', () => {
     const { posts, check } = watch(dir);
     check(NOW);
     expect(posts).toEqual([]);
+  });
+});
+
+describe('pullBackups', () => {
+  const file = { name: 'state-2026-12-07.tgz', size: 1, mtime: NOW };
+
+  function hub() {
+    const downloads: string[] = [];
+    const { promise: gate, resolve: release } = Promise.withResolvers<void>();
+    const get = async (target: string) => {
+      if (target === '/backups') return Response.json({ files: [file] });
+      downloads.push(target);
+      await gate;
+      return new Response('x');
+    };
+    return { downloads, release, get };
+  }
+
+  it('removes a partial download older than an hour and keeps a fresh one', async () => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'backup-pull-'));
+    dirs.push(dir);
+    const old = path.join(dir, 'assistant-2026-12-01.db.tmp');
+    const fresh = path.join(dir, 'transcripts-2026-12-07.tgz.tmp');
+    writeFileSync(old, 'partial');
+    writeFileSync(fresh, 'partial');
+    const twoHoursAgo = new Date(Date.now() - 2 * 3_600_000);
+    utimesSync(old, twoHoursAgo, twoHoursAgo);
+    const { release, get } = hub();
+    release();
+    await pullBackups(dir, get);
+    expect(existsSync(old)).toBe(false);
+    expect(existsSync(fresh)).toBe(true);
+    expect(existsSync(path.join(dir, file.name))).toBe(true);
+  });
+
+  it('starts no second download while a pull runs', async () => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'backup-pull-'));
+    dirs.push(dir);
+    const { downloads, release, get } = hub();
+    const first = pullBackups(dir, get);
+    await Bun.sleep(10);
+    const second = pullBackups(dir, get);
+    await Bun.sleep(10);
+    expect(downloads).toHaveLength(1);
+    release();
+    await Promise.all([first, second]);
+    expect(downloads).toHaveLength(1);
   });
 });

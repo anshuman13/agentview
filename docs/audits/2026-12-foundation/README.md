@@ -74,7 +74,7 @@ this run). A row marked "spec" is confirmed but needs more than one commit, so i
 Notes on the data loss fixes: PERF-06 covers every SDK query outside the frozen paths; the summaries query in
 `server/src/agent/claude/sessions/summaries.ts` (frozen) still starts without `KEEP_TRANSCRIPTS` and goes to the data
 safety spec. SEC-01 was downgraded and later dropped: Vite's own connection gate refuses LAN sockets, tested in 69e0da0a8.
-SEC-02's short-topic warning at start came later in 5d85122e3, with 473bf023a measuring a bare topic as written. DS-03's stale-backup notification came later in 0b0af7b65, with 29821f948 keeping the warned day across restarts.
+SEC-02's short-topic warning at start came later in 5d85122e3, with 473bf023a measuring a bare topic as written. DS-03's stale-backup notification came later in 0b0af7b65, with 29821f948 keeping the warned day across restarts. A later commit has each pull remove `.tmp` partial downloads over an hour old and join a pull already running.
 
 Notes on the wrong result fixes: PROV-01 and PROV-02 share one fix in `stopOnOverage` (the name stays, as the frozen
 summaries query calls it). HUB-01 caps device times at the hub clock instead of rejecting them, so a phone with a fast

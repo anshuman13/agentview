@@ -20,7 +20,7 @@ const DIR = path.join(os.homedir(), '.agentview/mini-backups');
 
 const DAY = 86_400_000;
 
-const localFiles = (dir = DIR): BackupFile[] =>
+const localFiles = (dir: string): BackupFile[] =>
   readdirSync(dir)
     .filter((n) => BACKUP_NAME.test(n))
     .map((name) => {
@@ -28,31 +28,51 @@ const localFiles = (dir = DIR): BackupFile[] =>
       return { name, size: st.size, mtime: st.mtimeMs };
     });
 
+type HubGet = (target: string, ms: number) => Promise<Response>;
+
+const hubGet: HubGet = (target, ms) => fetch(`${hubBase()}${target}`, { signal: AbortSignal.timeout(ms) });
+
+let inFlight: Promise<void> | undefined;
+
 // Copies the hub Mac's new backups here and keeps them by the keepBackups rule, then checks the newest hub database if it was just pulled.
-export async function pullBackups() {
-  mkdirSync(DIR, { recursive: true });
-  const r = await fetch(`${hubBase()}/backups`, { signal: AbortSignal.timeout(20_000) });
-  if (!r.ok) throw new Error(`backups list: ${r.status}`);
-  const { files } = (await r.json()) as { files: BackupFile[] };
-  const pulled = toPull(files, localFiles());
-  for (const f of pulled) {
-    const got = await fetch(`${hubBase()}/backups/file?name=${encodeURIComponent(f.name)}`, {
-      signal: AbortSignal.timeout(300_000),
-    });
-    if (!got.ok) throw new Error(`${f.name}: ${got.status}`);
-    const tmp = path.join(DIR, `${f.name}.tmp`);
-    await Bun.write(tmp, got);
-    utimesSync(tmp, new Date(), new Date(f.mtime));
-    renameSync(tmp, path.join(DIR, f.name));
-  }
-  const local = localFiles();
-  const keep = new Set(keepBackups(local, Date.now()));
-  for (const f of local) if (!keep.has(f)) unlinkSync(path.join(DIR, f.name));
-  if (pulled.some((f) => f.name.startsWith('assistant-'))) checkNewestDb();
+// A call while a pull runs joins it, so an hourly run that outlasts the hour never writes the same .tmp twice.
+export function pullBackups(dir = DIR, get = hubGet) {
+  inFlight ??= pull(dir, get).finally(() => (inFlight = undefined));
+  return inFlight;
 }
 
-function checkNewestDb() {
-  const db = localFiles()
+// A .tmp over an hour old was left by a restart mid-download; BACKUP_NAME never matches it, so nothing else removes it.
+function dropStaleTmp(dir: string) {
+  for (const name of readdirSync(dir)) {
+    if (!name.endsWith('.tmp')) continue;
+    const file = path.join(dir, name);
+    if (Date.now() - statSync(file).mtimeMs > 3_600_000) unlinkSync(file);
+  }
+}
+
+async function pull(dir: string, get: HubGet) {
+  mkdirSync(dir, { recursive: true });
+  dropStaleTmp(dir);
+  const r = await get('/backups', 20_000);
+  if (!r.ok) throw new Error(`backups list: ${r.status}`);
+  const { files } = (await r.json()) as { files: BackupFile[] };
+  const pulled = toPull(files, localFiles(dir));
+  for (const f of pulled) {
+    const got = await get(`/backups/file?name=${encodeURIComponent(f.name)}`, 300_000);
+    if (!got.ok) throw new Error(`${f.name}: ${got.status}`);
+    const tmp = path.join(dir, `${f.name}.tmp`);
+    await Bun.write(tmp, got);
+    utimesSync(tmp, new Date(), new Date(f.mtime));
+    renameSync(tmp, path.join(dir, f.name));
+  }
+  const local = localFiles(dir);
+  const keep = new Set(keepBackups(local, Date.now()));
+  for (const f of local) if (!keep.has(f)) unlinkSync(path.join(dir, f.name));
+  if (pulled.some((f) => f.name.startsWith('assistant-'))) checkNewestDb(dir);
+}
+
+function checkNewestDb(dir: string) {
+  const db = localFiles(dir)
     .map((f) => f.name)
     .filter((n) => n.startsWith('assistant-'))
     .sort()
@@ -60,7 +80,7 @@ function checkNewestDb() {
   if (!db) return;
   let result: string;
   try {
-    const conn = new Database(path.join(DIR, db), { readonly: true });
+    const conn = new Database(path.join(dir, db), { readonly: true });
     try {
       result = (conn.query('PRAGMA integrity_check').get() as { integrity_check: string }).integrity_check;
     } finally {
