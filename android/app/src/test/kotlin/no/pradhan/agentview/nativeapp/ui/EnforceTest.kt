@@ -19,6 +19,7 @@ import java.io.File
  * - suspend calls use attempt, not runCatching, which would swallow cancellation;
  * - net/ and ui/ sit below the features and import none of them;
  * - flows are collected with collectAsStateWithLifecycle, which stops when the app is in the background.
+ * - every public PascalCase fun in ui/ is named in docs/design-system.md (undocumented).
  * Existing violations sit in src/test/resources/enforce-baseline.json (file -> rule -> count); the test fails when a
  * count rises, a new file or rule appears, or a count falls without the baseline being lowered, so it only shrinks.
  */
@@ -93,6 +94,25 @@ class EnforceTest {
     private fun json(counts: Map<String, Map<String, Int>>) = JsonObject(
         counts.mapValues { (_, r) -> JsonObject(r.mapValues { JsonPrimitive(it.value) }) }
     )
+
+    private val publicFun = Regex("""^fun (?:\w+\.)?([A-Z]\w*[a-z]\w*)\(""", RegexOption.MULTILINE)
+
+    /** Public PascalCase functions (composables) in one ui/ file that [doc] never names. */
+    fun undocumented(code: String, doc: String): List<String> = publicFun.findAll(code).map { it.groupValues[1] }
+        .filter { !Regex("""\b$it\b""").containsMatchIn(doc) }.toList()
+
+    @Test fun everyUiComposableIsInTheDesignDoc() {
+        val doc = File(module.absoluteFile.normalize().parentFile.parentFile, "docs/design-system.md").readText()
+        val missing = File(root, "ui").walkTopDown().filter { it.isFile && it.extension == "kt" }
+            .flatMap { f -> undocumented(f.readText(), doc).map { "ui/${f.name} $it" } }.sorted().toList()
+        assertEquals(emptyList<String>(), missing)
+    }
+
+    @Test fun undocumentedFindsNamesTheDocLacks() {
+        val code = "fun Tag(t: String) {}\nfun RowScope.Fab() {}\nprivate fun Local() {}\n" +
+            "fun Panelx() {}\nfun TOKENS() {}"
+        assertEquals(listOf("Fab", "Panelx"), undocumented(code, "`Tag` and `Panel`"))
+    }
 
     @Test fun featurePackagesOnlyShrinkTheirBaseline() {
         val actual = scanAll()

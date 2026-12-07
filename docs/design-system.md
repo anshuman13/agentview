@@ -556,6 +556,17 @@ and `--list-focus-selected` on keyboard focus. `more` sits over the top right co
 hover, focus or while its menu is open. Android `IconTile` is the wiki's tinted page and note glyph. Do: one tile per
 Board card. Don't: a tile for a list item; lists are ListRows.
 
+## Helpers
+
+Small parts in `ui/` that are not in the index and have no page; features import them from their file.
+- `Hl` (`ui/util.tsx`): text with the fuzzy-match characters bold, for palette, switcher and search results.
+- `Spans` and `Output` (`ui/code/codeHighlight.tsx`): one highlighted line's spans; tool output coloured as JSON or a
+  diff when it looks like one, plain when very long.
+- `SearchedOutput` (`ui/code/SearchedOutput.tsx`): long output with a find field, match count and next and previous.
+- `Patch` and `Counts` (`ui/code/DiffFiles.tsx`): one file's patch as coloured lines; `+a -d` counts for a row's trailing slot.
+- `RowGap` (`ui/hooks/useRowSlice.tsx`): the space of the rows a windowed list leaves out above or below its slice.
+- `ShowMore` (`ui/hooks/useWindow.tsx`): a ShowToggle for the rows past the shown count, nothing when all show.
+
 ## Patterns
 
 Rules for how content is laid out, on top of the components. A spec that touches Home, a report or a list says which
@@ -765,6 +776,30 @@ Screen frames and gestures in `ui/Structure.kt`, so features never import materi
 - `SideDrawer`, `rememberSideDrawer` and `openWithMotion` are the Codex Lists drawer: a sheet at most `Tokens.sidebarW` wide, opened under `DrawerMotion`.
 - `PullToRefresh`, `Divider` (hairline `border`, only between rows of a group), `ContentColor` and `currentContentColor` complete it. Text styles go through `ui.Text` overrides and `SlotText`, never material3 `Text`.
 
+### Parts
+Android composables with no web twin of the same name:
+- `AgentViewTheme`: the Material theme and `av` colours for light, dark or the system setting; wraps every screen.
+- `AvIcon`: web Icon, a codicon glyph at a fixed size that ignores the font scale.
+- `WhileStarted`: runs a block while the app is in the foreground and again after each return to it.
+- `ChipRow`: chips in a row that scrolls sideways at the screen margin and fades the side it can still scroll to.
+- `ChoiceRow`: a row of a pick-one list, a check on the current choice.
+- `CodeBlock`: a Markdown code block with Copy and, for shell, Run in the terminal.
+- `ConfirmDialog`: web Confirm, Cancel and one verb, the destructive one in `err`.
+- `TextDialog`: a dialog with one focused text field and a save verb (rename, new list).
+- `DateDialog` and `TimeDialog`: a day picker (LocalDate in and out) and a 24-hour time picker on `raised`.
+- `Fab`: the floating add button, a `primaryContainer` circle.
+- `FieldLabel`: a muted label over a group of controls in a sheet.
+- `Hairline`: the divider between rows of a Group; `lead` starts it after the leading icon.
+- `MenuLabel`: a muted heading over a group of menu items, or a fact line in a long-press menu.
+- `Panel`: web Panel, a grey card with a hairline ring (Pending approvals).
+- `RowLabel`: a short status word at the end of a row, in a status colour.
+- `SearchField`: a pill with a search glyph and a clear button.
+- `SnackHost` and `ToastCard`: the snackbar host `Toast` wraps, and its card without a host for screenshots.
+- `StatusDot`: web `.dot`, running and busy pulse.
+- `SwipeLabel`: the colour, icon and label behind a swiped row.
+- `Tag`: a static status word on its status container (pull request review state).
+- `WordClamp`: text clamped to N lines that ends at a word with an ellipsis.
+
 ### Worked example: Wiki page
 The Wiki page keeps 16dp side margins and 16dp above the title. In the hero, title, meta line and summary are 8dp apart. Claim rows clamp to 3 lines and a tap expands the row in place. The index shows one ListRow "N claims to review" with a Chevron that opens Review claims. Older becomes a collapsible SectionHeader "Not used by Claude" (chevron, 48dp, no Show/Hide button and no hint sentence).
 
@@ -784,6 +819,7 @@ Three web tests and one Android test hold the line. A baseline only shrinks, so 
   In `.tsx` outside `ui/`: `raw-svg` (an intrinsic `<svg>`; icons go through `Icon`, plots through `ui/charts`) and
   `local-part` (a component whose name ends in Chart, Plot, Bars, Sparkline, Legend, Axis, Tile, Card, Meter, Gauge or
   Timeline; use the `ui` part). Their baseline entries are the counts of 6 Dec 2026 and go to zero page by page.
+  `undocumented` (no baseline): every exported PascalCase component in a `web/src/ui` `.tsx` file is named in this doc.
 - Biome `noRestrictedImports` (`biome.json`), in `web/src` outside `ui/` and tests: importing a name the index exports
   from `ui/<File>`. Its `importNamePattern` lists the names; `web/src/ui/index.test.ts` fails when it drifts from the index.
 - `web/src/styles/typeLadder.test.ts`, `contrast.test.ts`, `tokens.test.ts`, `desktopOnly.test.ts` (no phone media
@@ -792,6 +828,7 @@ Three web tests and one Android test hold the line. A baseline only shrinks, so 
   outside `ui/`: `material3-import`, `material3-qualified` (a call such as `androidx.compose.material3.Text(...)`),
   `raw-dp` and `raw-sp` (write sizes as `Tokens` values or multiples), `raw-canvas` (`Canvas(`, `drawPath`, `drawLine`,
   `drawRect`; use `ui/Charts.kt`) and `local-part` (a capitalised `fun` named like a part above; use the `ui` one).
+  `undocumented`: every public PascalCase `fun` in `ui/` is named in this doc.
 
 `web/e2e/screens.ts` is the list of design screens: `bun run e2e` runs the layout
 and contrast checks of `layout.e2e.ts` over each one in WebKit. There are no screenshot tests.

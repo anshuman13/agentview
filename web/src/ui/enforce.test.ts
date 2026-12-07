@@ -298,3 +298,23 @@ it('every rule id fires on a sample', () => {
   });
   expect(Object.keys({ ...tsx, ...parts, ...css }).sort()).toEqual([...RULES].sort());
 });
+
+const designDoc = path.join(src, '..', '..', 'docs', 'design-system.md');
+
+/** Exported components (PascalCase `export function` or `export const`) in one ui file that the doc never names. */
+export const undocumented = (code: string, doc: string): string[] =>
+  [...code.matchAll(/^export (?:function|const) ([A-Z]\w*[a-z]\w*)\b/gm)]
+    .map((m) => m[1])
+    .filter((n) => !new RegExp(`\\b${n}\\b`).test(doc));
+
+it('names every exported ui component in docs/design-system.md', () => {
+  const doc = readFileSync(designDoc, 'utf8');
+  const files = walk(path.join(src, 'ui'), (n) => /\.tsx$/.test(n) && !/\.test\.tsx$/.test(n));
+  const missing = files.flatMap((f) => undocumented(readFileSync(f, 'utf8'), doc).map((n) => `${rel(f)} ${n}`));
+  expect(missing).toEqual([]);
+});
+
+it('undocumented finds exported components the doc does not name', () => {
+  const code = `export function Hl() {}\nexport const Patch = () => null;\nexport const GAPS = [];\nfunction Local() {}\nexport function useTick() {}\nexport const Kbd = () => null;`;
+  expect(undocumented(code, '### Kbd\n`Hlx` and `Patch`')).toEqual(['Hl']);
+});
