@@ -1,10 +1,4 @@
 {
-  "app/shell/settings/ConnectPopover.tsx": {
-    "ad-hoc-header": 1
-  },
-  "app/shell/settings/FeatureUseSheet.tsx": {
-    "ad-hoc-header": 1
-  },
   "app/shell/SideChat.tsx": {
     "ad-hoc-header": 1
   },

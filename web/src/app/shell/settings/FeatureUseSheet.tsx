@@ -17,6 +17,7 @@ import {
   ListRow,
   LoadingBar,
   MenuItem,
+  PageHeader,
   RowList,
   SectionHeader,
   SegmentedControl,
@@ -121,17 +122,19 @@ export function FeatureUseSheet({ onClose }: { onClose: () => void }) {
   const hiddenRows = rows ? [...rows.used, ...rows.never].filter((f) => !shown(f)) : [];
   return (
     <Dialog bare title="Feature use" className="st-dialog" onClose={onClose}>
-      <div className="st-dialog-head">
-        <h2>Feature use</h2>
-        {on && (
-          <SegmentedControl
-            label="Days"
-            options={SPANS}
-            value={String(span)}
-            onChange={(v) => setSpan(v === '7' ? 7 : 30)}
-          />
-        )}
-      </div>
+      <PageHeader
+        title="Feature use"
+        actions={
+          on && (
+            <SegmentedControl
+              label="Days"
+              options={SPANS}
+              value={String(span)}
+              onChange={(v) => setSpan(v === '7' ? 7 : 30)}
+            />
+          )
+        }
+      />
       <div className="st-dialog-body">
         {error && (
           <EmptyState
