@@ -152,7 +152,7 @@ fun ChatScreen(hub: Hub, onOpenAgent: (String) -> Unit, onOpenWork: (String) -> 
     }
 
     Column(Modifier.fillMaxSize()) {
-        ChatHeader(hub, live, session, view.cost, panels, left.isNotEmpty(), running, cwd, onChats) { review = 0 }
+        ChatHeader(hub, live, session, panels, left.isNotEmpty(), running, cwd, onChats) { review = 0 }
         ChatStatus(
             live,
             session,
