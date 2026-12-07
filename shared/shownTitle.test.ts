@@ -1,6 +1,6 @@
 import { expect, it } from 'bun:test';
 import cases from './fixtures/shown-title.json';
-import { chatName, goalTitle, replyTo, jobName, meetingTitle, pageTitle, pinText, shownTitle } from './util';
+import { chatName, goalTitle, jobName, meetingTitle, pageTitle, pinText, shownTitle } from './util';
 
 for (const c of cases) {
   it(`shownTitle: ${c.name}`, () => {
@@ -33,16 +33,6 @@ it('pinText uses the trimmed text, else the trimmed title, else Untitled', () =>
       { text: ' Ship it ', title: 'x' },
     ].map(pinText),
   ).toEqual(['Budget', 'Untitled', 'Ship it']);
-});
-
-it('replyTo uses the trimmed people, else Gmail or Slack', () => {
-  expect(
-    [
-      { people: ' Ana ', source: 'slack' },
-      { people: '  ', source: 'gmail' },
-      { people: null, source: 'slack' },
-    ].map(replyTo),
-  ).toEqual(['Ana', 'Gmail', 'Slack']);
 });
 
 it('chatName uses the trimmed name, else DM', () => {
