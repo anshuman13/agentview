@@ -115,6 +115,15 @@ it does.
   into links (`web/src/chat/transcript/md.ts:46`); mermaid runs with `securityLevel: 'strict'`; sketches render in
   `sandbox=""` srcdoc frames; `/api/image` sends `default-src 'none'` and `nosniff`, so an SVG cannot run script; the
   web build ships a CSP with `script-src 'self'` (`web/csp.ts`).
+- Sanitizer tests: `web/src/chat/transcript/md.test.ts` runs raw `<img onerror>`, `<script>`, `<svg onload>`,
+  `javascript:` and `data:` links, reference links and images, a fence `lang` and a mermaid `data-src` with quotes and
+  `>` through `md`, `mdNoFiles` and `renderBlocks` (the three paths into `dangerouslySetInnerHTML` in `Chat.tsx`) and
+  checks no emitted tag has a handler, a non-web URL or a running element. `clean()` cases in
+  `web/src/workspace/docs/markdownRender.test.ts` cover `on*` and `style` attributes, `<svg onload>`, `<iframe>`,
+  `<form>`, `<script>` and `javascript:`, `data:` and `//` hrefs and image sources. No payload got through, so there is
+  no SEC finding. Bun has no DOM, so the `clean()` cases run on a small element tree in the test, not on the browser's
+  parser output; parser quirks (mXSS) are not covered, and `renderDoc` appends the cleaned nodes without
+  reserialising them.
 - Static files: `serveWeb` joins the URL's pathname, which the URL parser has already normalised, so `..` and
   `%2e%2e` cannot leave `web/dist` (checked: both become `/etc/passwd`, which is then looked up under `web/dist`).
 - Path inputs: hub `GET /backups/file` requires the anchored `BACKUP_NAME` pattern; `savePaste` keeps only a

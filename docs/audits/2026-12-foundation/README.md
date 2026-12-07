@@ -210,6 +210,9 @@ one commit with a test, or gets an open reason here.
   cursor and its writes failed with "database is locked"; it now raises the first window and exits.
 - SEC-04 (suspicion, data loss) fixed 7b1517d0c: an optional `~/.agentview/peers.json` list of NetBird names limits
   which peers reach the server and the hub; without it every NetBird peer may connect, as before.
+- Chat and docs HTML sanitizing (suspicion, data loss) not reproduced: `md.test.ts` and new `clean()` cases in
+  `markdownRender.test.ts` found no payload that keeps a handler, a script URL or a running element
+  ([security.md](security.md#checked-and-found-sound)); no fix needed.
 - Suspicions not fixed in this run: AND-08 and AND-10 (SEC-01 dropped, its Vite gate tested in 69e0da0a8); HUB-05 and
   PERF-02 are confirmed with only their cost or cause a suspicion, and are frozen. SR-08 was not
   reproduced, DESK-08 dropped (desktop.md), DEP-05 closed and PROV-09 guarded (above); TEST-04 is left only under
@@ -217,12 +220,12 @@ one commit with a test, or gets an open reason here.
 
 ## Left for the owner
 
-- Push the 25 commits ahead of origin/main: 4d8409ca2 through aa6887750 (7 on 7 Dec), a286630de (this section),
+- Push the 26 commits ahead of origin/main: 4d8409ca2 through aa6887750 (7 on 7 Dec), a286630de (this section),
   9012e85d1 (AND-06 catches), f2819777c (citing it), 79f6d2755 (the `Fixed:` lines in the area files), 3d5e5bd58
   (citing 79f6d2755 here), 5d01f14d8 (TEST-10), 332d84f16 (TEST-11), bfc486f0a (the `noNonNullAssertion` review),
   ba4e5b5fe (recording them here), 1c9477623 (the AND-06 effect lambda review), 7205f8908 (AND-06 unused
   parameters), af8210b08 (recording it), 50471294c (the DS-04 two-process test), 3b8826b33 (recording it), a561b1ba6 (the `markLimited`
-  two-process test), 1f7e17d75 (recording it), 9a9880da1 (the TEST-12 hooks fix) and the commit citing it; `git log origin/main..HEAD` lists them.
+  two-process test), 1f7e17d75 (recording it), 9a9880da1 (the TEST-12 hooks fix), 68367218b (citing it) and the sanitizer tests commit; `git log origin/main..HEAD` lists them.
 - Rerun `bun run hooks` so `.git/hooks` gets the TEST-12 `commit-msg` and `pre-commit` (the installed copies matched
   `scripts/` before it).
 - Restart the server (`curl -XPOST http://127.0.0.1:7777/api/restart`) so it runs the server and shared fixes it has not
