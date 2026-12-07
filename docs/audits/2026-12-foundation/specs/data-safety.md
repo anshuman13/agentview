@@ -26,9 +26,10 @@ own (DS-11). DS-10 (a failed transcripts tarball not retried that day) is fixed 
 
 ## Acceptance criteria
 
-1. A unit test runs two processes that each apply 200 updates to one `jsonFile` store; all 400 land. Partly:
-   0376c7dcc ("keeps every key when two loaded copies update one file" in `shared/node/json.test.ts`) uses two module
-   instances in one process, not two processes.
+1. A unit test runs two processes that each apply 200 updates to one `jsonFile` store; all 400 land. Done: 50471294c
+   ("keeps every key when two real processes update one file" in `shared/node/json.test.ts`) spawns two `bun`
+   processes on a temp file; all 400 keys land with no lock error and no `.lock` or `.takeover` file left, in about
+   0.6 s. No fix was needed.
 2. A stale lock older than the timeout is taken over, shown by a unit test. Done: 405bf65ee ("an old lock is stale
    even when its pid now belongs to a live process" in `shared/node/pidLock.test.ts`).
 3. `markLimited` from two processes keeps both marks (unit test; done with two module instances in

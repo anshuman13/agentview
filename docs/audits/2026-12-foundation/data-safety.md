@@ -94,6 +94,8 @@ Mac pulls the hub Mac's dated copies and, since DS-11, backs up its own state an
 - Status: `confirmed`, code read end to end (the race window was not measured). Fixed in 0376c7dcc: `jsonFile`
   `update` and `clear` hold `<file>.lock` (pid, taken with a hard link, dead pid is stale, `shared/node/pidLock.ts`
   shared with the host takeover) and wait up to 5 s for a live holder, then fail instead of writing unlocked.
+  50471294c tests it across two real `bun` processes (own pid, own `held` map): 2 x 200 updates all land, no lock
+  error, no lock or takeover file left, about 0.6 s. No fix was needed.
 - Harm: `wrong result`. A lost update: a Codex chat noted by the host while the API server deletes another can drop the
   new entry or bring the deleted one back; the same holds for pins and seen, which `removeChat` changes from both
   processes.
