@@ -440,7 +440,7 @@ live Mac.
 
 ### DESK-19: `build:ui` clears only `www/assets`, so other removed files stay in the bundle
 
-- Status: `confirmed`, code read end to end.
+- Status: `fixed`, code read end to end.
 - Harm: `cosmetic`. `rm -rf www/assets && cp -R ../web/dist/. www/` removes one folder and overwrites the rest. A file
   that a later web build no longer produces, under `www/fonts` or at the top level (`theme.js`, an icon, a manifest),
   is never removed and keeps shipping inside every desktop app from then on. The `.gitignore` entries for `app/www`
@@ -451,6 +451,8 @@ live Mac.
 - Reproduce: `touch app/www/fonts/gone.woff2` and run `bun run --cwd app build:ui`; the file is still there.
 - Fix: clear the whole folder except the tracked `icon.png` before copying, or copy into a fresh `www` and swap, which
   DESK-05's separate output folder makes easy.
+- Fixed: ede6f4d0e. `build:ui` deletes everything in `www` but the tracked `icon.png`, copies `web/dist-desktop`, and
+  drops a `.built` stamp if one came along. The reproduce (plus a stray `www/stale.js`) now leaves neither file.
 
 ### DESK-20: a pull that changes only `scripts/serve.sh` does not restart the server
 

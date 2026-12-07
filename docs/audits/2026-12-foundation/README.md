@@ -102,7 +102,7 @@ one commit with a test, or gets an open reason here.
 - Deeper pass (task 17, desktop: the area with the most confirmed findings): DESK-20 (new, wrong result) fixed
   fee640b73, DESK-07 (cosmetic) fixed 8d74aa8a6, DESK-02 fixed by cdfe99734 (the build is its own process
   group) and bed14bf8a (the watchdog counts no failure while a build runs). DESK-09 fixed 1ed078707 (the window reopens at its last
-  frame, moved onto a display that still exists, and its last zoom); DESK-11 and DESK-19 stay open as cosmetic; DESK-13 fixed 96692ff2a (the menu bar and notification clicks open the desktop app and its chat).
+  frame, moved onto a display that still exists, and its last zoom); DESK-11 stays open as cosmetic; DESK-19 fixed ede6f4d0e (`build:ui` clears all of `app/www` but `icon.png`); DESK-13 fixed 96692ff2a (the menu bar and notification clicks open the desktop app and its chat).
 - Cosmetic: TEST-05 fixed a3142f93f (the session tests no longer print 44 `loadUsage failed` lines per check).
 - Cosmetic: HUB-04 fixed 3a5edea71 (`openDb` creates the folder of the file it opens, not the live hub folder),
   HUB-06 fixed e84c60920 (`GET /backups` lists nothing instead of answering 500 before the first backup).
