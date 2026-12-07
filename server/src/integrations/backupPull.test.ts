@@ -2,25 +2,25 @@ import { afterEach, describe, expect, it } from 'bun:test';
 import { existsSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { backupAgeWatch, pullBackups } from './backupPull.js';
+import { backupAgeWatch, HUB_COPIES, LOCAL_COPIES, pullBackups } from './backupPull.js';
 
 const DAY = 86_400_000;
 const NOW = Date.parse('2026-12-07T12:00:00Z');
 const dirs: string[] = [];
 
-function folder(ageDays: number) {
+function folder(ageDays: number, name = 'assistant-2026-12-01.db') {
   const dir = mkdtempSync(path.join(os.tmpdir(), 'backup-age-'));
   dirs.push(dir);
-  const file = path.join(dir, 'assistant-2026-12-01.db');
+  const file = path.join(dir, name);
   writeFileSync(file, 'x');
   const at = new Date(NOW - ageDays * DAY);
   utimesSync(file, at, at);
   return dir;
 }
 
-function watch(dir: string) {
+function watch(dir: string, copies = HUB_COPIES) {
   const posts: string[] = [];
-  return { posts, check: backupAgeWatch(dir, (title) => posts.push(title)) };
+  return { posts, check: backupAgeWatch(dir, copies, (title) => posts.push(title)) };
 }
 
 afterEach(() => {
@@ -31,7 +31,7 @@ describe('backupAgeWatch', () => {
   it('posts once when the newest hub copy is 3 days old', () => {
     const { posts, check } = watch(folder(3));
     check(NOW);
-    expect(posts).toEqual(['Backups are 3 days old']);
+    expect(posts).toEqual(['Hub backups are 3 days old']);
   });
 
   it('posts nothing for a 1 day old copy', () => {
@@ -46,7 +46,7 @@ describe('backupAgeWatch', () => {
     check(NOW + 3_600_000);
     expect(posts).toHaveLength(1);
     check(NOW + DAY);
-    expect(posts).toEqual(['Backups are 3 days old', 'Backups are 4 days old']);
+    expect(posts).toEqual(['Hub backups are 3 days old', 'Hub backups are 4 days old']);
   });
 
   it('remembers the warned day across a restart', () => {
@@ -55,7 +55,7 @@ describe('backupAgeWatch', () => {
     first.check(NOW);
     const second = watch(dir);
     second.check(NOW + 60_000);
-    expect([...first.posts, ...second.posts]).toEqual(['Backups are 3 days old']);
+    expect([...first.posts, ...second.posts]).toEqual(['Hub backups are 3 days old']);
   });
 
   it('posts nothing when there is no hub copy yet', () => {
@@ -76,6 +76,40 @@ describe('backupAgeWatch', () => {
     later.check(NOW + 3 * DAY);
     later.check(NOW + 3 * DAY + 60_000);
     expect(later.posts).toEqual(['No hub backups pulled']);
+  });
+});
+
+describe("backupAgeWatch over this Mac's own backups", () => {
+  it('posts once when the newest state tarball is 3 days old', () => {
+    const { posts, check } = watch(folder(3, 'state-2026-12-04.tgz'), LOCAL_COPIES);
+    check(NOW);
+    check(NOW + 60_000);
+    expect(posts).toEqual(['Mac backups are 3 days old']);
+  });
+
+  it('posts nothing for a 1 day old state tarball', () => {
+    const { posts, check } = watch(folder(1, 'state-2026-12-06.tgz'), LOCAL_COPIES);
+    check(NOW);
+    expect(posts).toEqual([]);
+  });
+
+  it('ignores a fresh hub copy when the state tarball is old', () => {
+    const dir = folder(3, 'state-2026-12-04.tgz');
+    writeFileSync(path.join(dir, 'assistant-2026-12-07.db'), 'x');
+    const { posts, check } = watch(dir, LOCAL_COPIES);
+    check(NOW);
+    expect(posts).toEqual(['Mac backups are 3 days old']);
+  });
+
+  it('starts the first check clock in an empty folder', () => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'backup-age-'));
+    dirs.push(dir);
+    const { posts, check } = watch(dir, LOCAL_COPIES);
+    check(NOW);
+    expect(posts).toEqual([]);
+    const later = watch(dir, LOCAL_COPIES);
+    later.check(NOW + 3 * DAY);
+    expect(later.posts).toEqual(['No Mac backups made']);
   });
 });
 

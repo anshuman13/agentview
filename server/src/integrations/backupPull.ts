@@ -17,6 +17,7 @@ import { hubBase } from './assistant.js';
 import { post } from './notify.js';
 
 const DIR = path.join(os.homedir(), '.agentview/mini-backups');
+const LOCAL_DIR = path.join(os.homedir(), '.agentview/backups');
 
 const DAY = 86_400_000;
 
@@ -106,14 +107,36 @@ function checkNewestDb(dir: string) {
   if (result !== 'ok') post('Backup database is damaged', db, result.slice(0, 200));
 }
 
-// Returns a check that notifies, at most once a day, while the newest pulled hub database is over 2 days old.
+// Which copies an age watch looks at: the file prefix, the notice titles and how a body names a copy.
+type Copies = { prefix: string; title: string; none: string; copy: string };
+
+export const HUB_COPIES: Copies = {
+  prefix: 'assistant-',
+  title: 'Hub backups',
+  none: 'No hub backups pulled',
+  copy: 'hub database copy',
+};
+
+// backup.sh --local writes the day's state tarball last, so its time is when this Mac's last full backup finished.
+export const LOCAL_COPIES: Copies = {
+  prefix: 'state-',
+  title: 'Mac backups',
+  none: 'No Mac backups made',
+  copy: 'state backup of this Mac',
+};
+
+// Returns a check that notifies, at most once a day, while the newest copy with the prefix is over 2 days old.
 // The mark file beside the copies holds the warned day on its first line, so a server restart does not post the same
 // notice again, and, while no copy has arrived, the first check time on its second line, which stands in for the
-// newest copy so a laptop whose pulls always fail still gets the notice.
-export function backupAgeWatch(dir: string, notify: (title: string, subtitle: string, body: string) => void) {
+// newest copy so a laptop whose pulls or backups always fail still gets the notice.
+export function backupAgeWatch(
+  dir: string,
+  copies: Copies,
+  notify: (title: string, subtitle: string, body: string) => void,
+) {
   const mark = path.join(dir, '.age-warned');
   return (now: number) => {
-    const newest = newestDb(dir);
+    const newest = newestCopy(dir, copies.prefix);
     if (newest === undefined) return;
     const m = readMark(mark);
     const first = newest ? 0 : m.first || now;
@@ -125,19 +148,19 @@ export function backupAgeWatch(dir: string, notify: (title: string, subtitle: st
     const days = Math.floor((now - since) / DAY);
     if (newest)
       notify(
-        `Backups are ${days} days old`,
-        'Hub backups',
-        `The newest hub database copy in ${dir} is ${days} days old.`,
+        `${copies.title} are ${days} days old`,
+        copies.title,
+        `The newest ${copies.copy} in ${dir} is ${days} days old.`,
       );
-    else notify('No hub backups pulled', 'Hub backups', `No hub database copy has reached ${dir} in ${days} days.`);
+    else notify(copies.none, copies.title, `No ${copies.copy} has reached ${dir} in ${days} days.`);
   };
 }
 
-// The newest assistant-* copy's time, 0 when there is none, undefined when the folder cannot be read.
-function newestDb(dir: string) {
+// The newest copy's time, 0 when there is none, undefined when the folder cannot be read.
+function newestCopy(dir: string, prefix: string) {
   try {
     let newest = 0;
-    for (const f of localFiles(dir)) if (f.name.startsWith('assistant-')) newest = Math.max(newest, f.mtime);
+    for (const f of localFiles(dir)) if (f.name.startsWith(prefix)) newest = Math.max(newest, f.mtime);
     return newest;
   } catch {
     return undefined;
@@ -161,14 +184,19 @@ function writeMark(mark: string, day: string, first: number) {
   }
 }
 
-// On a Mac without the hub: try every hour, so a laptop that was asleep catches up when it wakes.
+// On a Mac without the hub: try every hour, so a laptop that was asleep catches up when it wakes. Each run also checks
+// the age of this Mac's own backups, since backup.sh --local reports a failure only in its log.
 export function startBackupPull() {
   if (new URL(hubBase()).hostname === 'localhost') return;
-  const checkAge = backupAgeWatch(DIR, post);
+  const checkHub = backupAgeWatch(DIR, HUB_COPIES, post);
+  const checkLocal = backupAgeWatch(LOCAL_DIR, LOCAL_COPIES, post);
   const run = () =>
     pullBackups()
       .catch((err) => console.error('backup pull:', errText(err)))
-      .finally(() => checkAge(Date.now()));
+      .finally(() => {
+        checkHub(Date.now());
+        checkLocal(Date.now());
+      });
   setTimeout(run, 60_000);
   setInterval(run, 3_600_000);
 }
