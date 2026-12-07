@@ -16,6 +16,9 @@ BACKUPS_DIR="$ASSISTANT_DIR/backups"
 QUARTER_DIR="$BACKUPS_DIR/quarter"
 DAY=$(date +%Y-%m-%d)
 mkdir -p "$BACKUPS_DIR" "$QUARTER_DIR"
+# A failed tar or cp exits under set -e with its .tmp left, and no later name or prune ever matches it.
+# An hour is past any run, so this never removes the file a running backup is writing.
+find "$BACKUPS_DIR" "$QUARTER_DIR" -maxdepth 1 -name '*.tmp' -mmin +60 -delete
 
 SNAP=$(mktemp -d)
 trap 'rm -r "$SNAP"' EXIT

@@ -192,7 +192,10 @@ Mac pulls the hub Mac's dated copies and, since DS-11, backs up its own state an
   `keepBackups` (`assistant/deploy/prune.ts`); `scripts/start.sh` installs its hourly launch agent
   `no.pradhan.agentview.backup` on a Mac without the hub plist. The new `backup.test.ts` case (sandbox `HOME`, no hub
   database) failed first. Was: `confirmed`, code read (`assistant/deploy/README.md` installs the backup plist on the hub Mac only;
-  `backupPull.ts` only copies down).
+  `backupPull.ts` only copies down). Follow-up (sha in the README notes): under `set -e` a failed `tar` or `cp` left its
+  `.tmp` behind, and no later day's name, the `-mtime +2` find, `prune.ts` nor `BACKUP_NAME` ever matched it, so each
+  failed day kept a transcripts-sized file on the hub and on `--local` Macs. Each run now first deletes `.tmp` files over
+  an hour old in `backups` and `quarter`; the new `backup.test.ts` case (a two-hour-old and a fresh `.tmp`) failed first.
 - Harm: `data loss`. A laptop's own transcripts, pins, bin, sections, settings and Codex chat list have no copy.
 - Frozen: no.
 - Where: `assistant/deploy/backup.sh:1`, `server/src/integrations/backupPull.ts:65`.

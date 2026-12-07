@@ -209,3 +209,32 @@ test('--local on a Mac without the hub writes dated state and transcripts and pr
     rmSync(home, { recursive: true });
   }
 });
+
+test('a run drops .tmp files a failed run left over an hour ago and keeps fresh ones', () => {
+  const state = mkdtempSync(join(tmpdir(), 'backup-tmp-'));
+  try {
+    mkdirSync(join(state, 'assistant'));
+    Bun.spawnSync(['sqlite3', join(state, 'assistant', 'assistant.db'), 'create table t(x)']);
+    const backups = join(state, 'assistant', 'backups');
+    const quarter = join(backups, 'quarter');
+    mkdirSync(quarter, { recursive: true });
+    const twoHours = (Date.now() - 2 * 3_600_000) / 1000;
+    for (const old of [
+      join(backups, 'transcripts-2026-01-01.tgz.tmp'),
+      join(quarter, 'state-2026-01-01-0100.tgz.tmp'),
+    ]) {
+      writeFileSync(old, 'x');
+      utimesSync(old, twoHours, twoHours);
+    }
+    writeFileSync(join(backups, 'transcripts-2026-01-02.tgz.tmp'), 'x');
+    const run = Bun.spawnSync(['zsh', join(import.meta.dir, 'backup.sh')], {
+      env: { ...process.env, HOME: state, STATE_DIR: state, ASSISTANT_DIR: '', TRAVEL_DIR: '' },
+      timeout: 60_000,
+    });
+    expect(run.exitCode).toBe(0);
+    const tmps = [...readdirSync(backups), ...readdirSync(quarter)].filter((f) => f.endsWith('.tmp'));
+    expect(tmps).toEqual(['transcripts-2026-01-02.tgz.tmp']);
+  } finally {
+    rmSync(state, { recursive: true });
+  }
+});
