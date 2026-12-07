@@ -71,15 +71,20 @@ export function stopAgents(events: ChatEvent[], ids: Iterable<string>, at: numbe
 }
 
 export const MAX_EVENTS = 3000;
-// A chat keeps its last few thousand events; the CLI transcript still has everything.
+const HIDDEN = / older events are not shown$/;
+// A chat keeps its last few thousand events; the CLI transcript still has everything. The note at the head carries
+// the count of an earlier trim forward, so it counts every hidden event, not just the ones this trim drops.
 export function trimHistory(events: ChatEvent[]) {
   if (events.length <= MAX_EVENTS) return events;
+  const head = events[0];
+  const note = head.kind === 'system' && HIDDEN.test(head.text);
+  const before = note ? parseInt(head.text, 10) || 0 : 0;
   const kept = events.slice(-MAX_EVENTS);
   return [
     {
       id: randomUUID(),
       kind: 'system' as const,
-      text: `${events.length - MAX_EVENTS} older events are not shown`,
+      text: `${before + events.length - MAX_EVENTS - (note ? 1 : 0)} older events are not shown`,
       at: kept[0].at,
     },
     ...kept,
