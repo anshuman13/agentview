@@ -122,7 +122,7 @@ export class ClaudeDriver implements AgentDriver {
     this.live = new StreamText(host);
     this.toolHooks = new ToolHooks(host);
     this.tasks = new TaskTracker(host);
-    this.messages = new Messages(host, this.tasks, this.rewinds, () => this.account);
+    this.messages = new Messages(host, this.tasks, this.rewinds, () => (this.openrouter ? null : this.account));
     this.systemMessages = new SystemMessages(host, this.tasks, (msg) => this.onInit(msg));
     this.watcher = new TranscriptWatch({
       host,

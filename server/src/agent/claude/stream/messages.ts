@@ -30,7 +30,8 @@ export class Messages {
     private host: AgentHost,
     private tasks: TaskTracker,
     private rewinds: Rewinds,
-    private account: () => Account,
+    // null on OpenRouter, where no Claude account is signed in.
+    private account: () => Account | null,
   ) {}
 
   // Edits whose results never came went with the old CLI.
@@ -71,11 +72,14 @@ export class Messages {
       // The CLI marks its own usage-limit notice with error 'rate_limit'; Claude's replies never carry it.
       const until = block.type === 'text' && msg.error === 'rate_limit' ? limitReset(block.text) : null;
       if (until) host.limit(until);
-      if (block.type === 'text' && msg.error === 'authentication_failed')
-        host.system(
-          `Logged out of the ${ACCOUNT_LABEL[this.account()]} Claude account (${block.text}). Run claude, then /login`,
-        );
+      if (block.type === 'text' && msg.error === 'authentication_failed') host.system(this.refused(block.text));
     }
+  }
+
+  private refused(why: string) {
+    const account = this.account();
+    if (!account) return `OpenRouter refused the key (${why}); check it in Settings`;
+    return `Logged out of the ${ACCOUNT_LABEL[account]} Claude account (${why}). Run claude, then /login`;
   }
 
   user(msg: UserMessage) {
