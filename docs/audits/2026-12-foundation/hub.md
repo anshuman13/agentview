@@ -27,6 +27,7 @@ in-memory database from `/tmp`; nothing touched the live hub, its database or `~
   title; `updated_at: 1e300` is stored as `{"title":1e+300}`.
 - Fix: clamp each incoming field time (and `updated_at`) to the hub's `Date.now()` plus a small allowance, and reject
   the change when it is further ahead, with the reason in `rejected` so the device sees it.
+- Fixed: `445a628ce` on the hub side, test first in `assistant/src/core/sync.test.ts`; the client half is frozen (specs/hub-sync.md).
 
 ### HUB-02: an auto close replaces the task's whole text, so a note typed offline is lost
 
@@ -43,6 +44,7 @@ in-memory database from `/tmp`; nothing touched the live hub, its database or `~
   change stamped `t1 < t2`: `applied 0`, and the text holds only the old text and the close note.
 - Fix: keep the close note out of `text` (a `closed_note` column, or the existing tags plus a reason field), so the
   close and the user's edit touch different fields.
+- Fixed: `837558a13`, test first in `assistant/src/core/autoClose.test.ts`.
 
 ### HUB-03: the server's mirror of the hub never notices a different hub and keeps stale rows
 
@@ -57,6 +59,7 @@ in-memory database from `/tmp`; nothing touched the live hub, its database or `~
   1 to 80 and `since > head` false: rows 1 to 50 never arrive.
 - Fix: remember the hub id from the first reply and, when it changes, clear `rows` and pull again from 0, as the
   clients already do.
+- Fixed: `132843cbe`, test first in `server/src/integrations/assistant.test.ts`.
 
 ### HUB-04: the hub database module creates the live hub folder even when given another file
 

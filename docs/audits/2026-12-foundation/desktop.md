@@ -53,6 +53,7 @@ live Mac.
   changed to one that does not exist, against a throwaway `APP` under `/tmp`, and list the folder after.
 - Fix: copy the new bundle to a sibling path first (`/Applications/AgentView.app.new`), then swap with `rm -rf` and
   `mv` only after the copy returns 0, and keep the old bundle under a `.old` name until the swap succeeds.
+- Fixed: `88e4a9e5d`, test first in `server/src/integrations/selfUpdate.test.ts`.
 
 ### DESK-02: the desktop app build runs in the API server's process group, so a server restart kills it mid-replace
 
@@ -95,6 +96,7 @@ live Mac.
   Promise(() => {}) })`, call `build()`, then assert `await state()` is `'building'` and stays so.
 - Fix: race the spawn against a generous limit (30 minutes), kill the child's process group at the deadline, and
   report "Desktop app build timed out" through the same notification path as a failure.
+- Fixed: `cdfe99734`, test first in `server/src/integrations/selfUpdate.test.ts`.
 
 ### DESK-04: a server restart during a build loses the one-build-at-a-time guard
 
@@ -134,6 +136,7 @@ live Mac.
   and watch the status codes.
 - Fix: give the desktop build its own output folder (`vite build --outDir dist-desktop`) and copy from there into
   `app/www`, leaving `web/dist` untouched.
+- Fixed: `6240d6e79`, test first in `web/desktopBuild.test.ts`.
 
 ### DESK-06: after a desktop build the live server serves browser pages with no CSP meta tag
 
@@ -153,6 +156,7 @@ live Mac.
   `grep -c Content-Security-Policy web/dist/index.html` returns 0, where a plain `bun run --cwd web build` returns 1.
 - Fix: DESK-05's separate output folder fixes this too. Belt and braces: send the policy as a response header from
   `web.ts` so it never depends on which build last wrote the folder.
+- Fixed: `6240d6e79` (with DESK-05), test first in `web/desktopBuild.test.ts`.
 
 ### DESK-07: a freshly installed desktop app leaves no lasting sign in the running window that it must be reopened
 

@@ -55,6 +55,7 @@ stopped with `scripts/audit/sandbox.sh stop <dir>` afterwards.
   and cancels the stuck one.
 - Fix: tell a refusal (`ApiError` with a status) from no connection; drop or park the refused prompt with a notice
   naming the chat, and keep flushing the rest. Unit test on `Outbox.flush` with a send that refuses the first item.
+- Fixed: `98bc84bd9`, test first in `OfflineTest.kt`.
 
 ### AND-03: an unreadable outbox, drafts or prompts preference is replaced with an empty list on the next write
 
@@ -66,6 +67,7 @@ stopped with `scripts/audit/sandbox.sh stop <dir>` afterwards.
 - Reproduce: store an outbox value the current `Queued` serializer cannot read; start the app and queue one prompt:
   the old queued prompts are overwritten. Same shape as DS-01 on the server.
 - Fix: on a failed decode keep the raw value under a `.bad` key before the first write, and notify once.
+- Fixed: `b3bfec5fa`, test first in `OfflineTest.kt`.
 
 ### AND-04: the FAQ bulk send hides why it stopped
 
@@ -118,6 +120,7 @@ stopped with `scripts/audit/sandbox.sh stop <dir>` afterwards.
     worth checking whether the header was meant to show cost and folder.
 - Fix: fix the entries above in their own files and shrink the baseline with `./gradlew :app:detektBaseline`; leave
   the style groups for the Android theme spec.
+- Fixed: partly. Each entry fixed so far names its sha above; the frozen and style entries stay in the baseline.
 
 ### AND-07: every keystroke in the composer re-encodes and rewrites the whole drafts map
 
@@ -135,6 +138,7 @@ stopped with `scripts/audit/sandbox.sh stop <dir>` afterwards.
   text was in the saved drafts map both times.
 - Fix: none. The 30 draft runs are within run to run noise of the one draft runs, so the debounce in
   [specs/android-writes.md](specs/android-writes.md) is not worth the changed save timing. Closed.
+- Fixed: none, closed after measuring (see Fix).
 
 ### AND-08: the `rememberLoad` baseline entry can freeze a fetch lambda
 

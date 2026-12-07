@@ -28,6 +28,7 @@ repeated here. No measurement touched the live server or `~/.agentview`; the one
   server respawn it: neither chat is reopened (no run), and `restore.json` held `[]` for both before the kill.
 - Fix: write the same `Saved` shape as the clean exit (open chats, crons, stopped work) from `saveSoon`, a second after
   any change to crons or the open chat list, and fix DS-09 in the same place.
+- Fixed: `0b82da298`, test first in `server/src/host/restore.test.ts`.
 
 ### SR-02: the crash save stops while a restart waits, for up to 30 minutes
 
@@ -40,6 +41,7 @@ repeated here. No measurement touched the live server or `~/.agentview`; the one
 - Reproduce: start a restart that waits on a busy chat (`POST /api/restart?full` in the sandbox), start a job, `kill -9`
   the host: the job's chat is not in `restore.json`.
 - Fix: drop the `hub.restarting` check; the clean exit writes the file again anyway.
+- Fixed: `658b18975`, test first in `server/src/host/persist.test.ts`.
 
 ### SR-03: a hello that fails leaves the API server stuck on "restarting" with a stale chat list
 
@@ -54,6 +56,7 @@ repeated here. No measurement touched the live server or `~/.agentview`; the one
 - Reproduce: in the sandbox, seed a `restore.json` with enough saved chats that reopening them takes over a minute (area
   3 measures the real restore time with 150 chats), start the server: the banner stays after the host is up.
 - Fix: retry hello with a backoff while connected, and let hello wait on `ready` without the 60 s limit.
+- Fixed: `9e530e26c`, test first in `server/src/host/client.test.ts`.
 
 ### SR-04: restored queued messages and a new chat's first message fail without a word
 
@@ -67,6 +70,7 @@ repeated here. No measurement touched the live server or `~/.agentview`; the one
 - Reproduce: unit test: a session whose driver `start` throws, `restoreChats` with one queued message; no error event
   is pushed.
 - Fix: catch at both callers and push the same "Not sent" system error.
+- Fixed: `ff0cddea1`, test first in `server/src/host/restoreChats.test.ts`.
 
 ### SR-05: Stop arms its kill timer only after the interrupt request answers
 
@@ -147,6 +151,7 @@ repeated here. No measurement touched the live server or `~/.agentview`; the one
 - Where: `server/src/session/session.ts:375`.
 - Reproduce: unit test with a `cwd` the findings file cannot be written in: no `findings` message and no system event.
 - Fix: push a system error such as "Could not save the review findings: <reason>".
+- Fixed: `c71e1fafe`, test first in `server/src/session/session.test.ts`.
 
 ## Checked and found sound
 

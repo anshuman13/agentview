@@ -39,6 +39,7 @@ time. OpenRouter has no plan limits. Usage is sampled every 5 minutes per logged
 - Fix: in `overageUntil` (or a sibling `limitUntil`), also return `resetsAt * 1000` for `status: 'rejected'`, so the
   driver and every `stopOnOverage` caller mark the account from the event; keep the text parser as a fallback and teach
   it the `Mon D, Hpm` form. One commit, with unit cases for both.
+- Fixed: `70e086448`, test first in `limitText.test.ts` and `accounts.test.ts`.
 
 ### PROV-02: hub runs never mark a plain Claude usage limit
 
@@ -54,6 +55,7 @@ time. OpenRouter has no plan limits. Usage is sampled every 5 minutes per logged
   `stopOnOverage(account, r.value)`, which ignores a `rejected` event without extra usage (PROV-01).
 - Fix: the same event helper as PROV-01, called in `ask` next to `stopOnOverage`, marks the account and throws
   `The Claude account is at its usage limit`. Fixing PROV-01 inside `stopOnOverage` fixes both in one commit.
+- Fixed: `70e086448` (with PROV-01): the hub's `stopOnOverage` call now marks every limit, through `accounts.ts`; test first in `accounts.test.ts`.
 
 ### PROV-03: a Codex limit names the 5-hour reset when the weekly window is the one that is full
 
@@ -68,6 +70,7 @@ time. OpenRouter has no plan limits. Usage is sampled every 5 minutes per logged
   and printed `2 hours`.
 - Fix: among the windows at 100% take the latest reset (or the fullest otherwise), and refresh the rate limits before
   naming the reset. One commit, unit test on `limitUntil`.
+- Fixed: `7040cb8e3`, test first in `server/src/agent/codex/approvals.test.ts`.
 
 ### PROV-04: a refused OpenRouter key tells the user to log in to their Claude account
 
@@ -148,6 +151,7 @@ time. OpenRouter has no plan limits. Usage is sampled every 5 minutes per logged
   on a real query object's prototype (a fake process stands in for the CLI), so an SDK update without it fails
   `bun run check`. It stays a suspicion about future SDKs; the test is its fix. TEST-05 (the session test stub lacks
   this method) is the same dependency.
+- Fixed: guarded `82cca8bf3`: `sdkUsage.test.ts` fails `bun run check` if the SDK drops the method; no code change.
 
 ## Checked and found sound
 

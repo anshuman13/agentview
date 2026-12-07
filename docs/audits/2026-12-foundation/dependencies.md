@@ -69,6 +69,7 @@ Machine: Mac16,8, Apple M4 Pro (14 cores), 48 GB, macOS 27.0.1, Bun 1.4.5.
   18; neither name is in `assistant/package.json`.
 - Fix: add `"@anthropic-ai/claude-agent-sdk": "0.3.325"` and `"zod": "^4.0.0"` to `assistant/package.json`
   dependencies, the same specifiers as `server`, so `bun.lock` keeps one copy.
+- Fixed: `4273e23da`, test first in `assistant/src/manifest.test.ts`.
 
 ### DEP-02: web declares the unused `codemirror` package and imports four packages it does not declare
 
@@ -124,7 +125,7 @@ Machine: Mac16,8, Apple M4 Pro (14 cores), 48 GB, macOS 27.0.1, Bun 1.4.5.
 - Reproduce: build into a temp dir, then `grep -l 'input parameter is undefined or null' <tmp>/assets/*.js`.
 - Fix: none worth a commit now: forcing mermaid onto marked 18 with an override risks its label rendering for about
   40 KB on a lazy chunk. Recheck when mermaid moves to marked 18.
-- Open, no fix in this run (as the fix line says): recheck when mermaid moves to marked 18.
+- Fixed: none, open: recheck when mermaid moves to marked 18.
 
 ### DEP-05: the agent SDK is pinned 12 releases behind
 
@@ -163,6 +164,7 @@ Machine: Mac16,8, Apple M4 Pro (14 cores), 48 GB, macOS 27.0.1, Bun 1.4.5.
 - Reproduce: `bun outdated` in each workspace.
 - Fix: spec-sized, one major per commit with `bun run check` and `bun run e2e` after each; TypeScript 7 first since
   every check runs it. Not in Part 3.
+- Fixed: partly. Each upgrade below names its sha; TypeScript 7 in `web/` stays open.
 - TypeScript 7 trial (2026-12-07, typescript 7.0.2 against 5.9.3): reverted, still open. `bunx --bun tsc` still
   finds the 7.0.2 binary, and before the bump `bun run check` took 12 s with 0 type errors in every workspace.
   After it: server 1, shared 0, web 30, assistant 0. By kind: 29 in `web/src/importGuard.test.ts` and

@@ -207,7 +207,8 @@ one commit with a test, or gets an open reason here.
 ## Left for the owner
 
 - Push the commits ahead of origin/main: 4d8409ca2 through aa6887750 (7 on 7 Dec), a286630de (this section),
-  9012e85d1 (AND-06 catches) and the commit citing it; `git log origin/main..HEAD` lists them.
+  9012e85d1 (AND-06 catches), f2819777c (citing it) and the commit adding the `Fixed:` lines to the area files;
+  `git log origin/main..HEAD` lists them.
 - Restart the server (`curl -XPOST http://127.0.0.1:7777/api/restart`) so it runs the server and shared fixes it has not
   loaded since task 26, among them the DS-11 backup watches (841847a76, 32e8c674a, f9c96450d, 6b96a3912, ec70c9642),
   the PROV-05 zone fix (f47d83d9a) and the relay frame type (b6dcf7d8c).

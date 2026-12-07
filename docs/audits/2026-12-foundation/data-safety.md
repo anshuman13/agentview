@@ -45,6 +45,7 @@ Mac pulls the hub Mac's dated copies and, since DS-11, backs up its own state an
 - Reproduce: `writeFileSync(f, '["a","b","c"'); await jsonFile(f, []).update((l) => [...l, 'd'])`, then read `f`.
 - Fix: return the fallback only for `ENOENT`; for any other read or parse error make `update` throw and leave the file,
   copying an unparseable file aside to `<file>.bad-<time>` so it can be recovered.
+- Fixed: `fa49e8ba4`, test first in `shared/node/json.test.ts`.
 
 ### DS-02: an unreadable settings file is replaced by defaults on the next settings save
 
@@ -58,6 +59,7 @@ Mac pulls the hub Mac's dated copies and, since DS-11, backs up its own state an
   rewritten with only `EMPTY_SETTINGS` and the one field.
 - Fix: same rule as DS-01 in `readJsonSync` for writers: refuse to save when the file exists but does not parse, and
   say so in the reply.
+- Fixed: `2d9ad0c73`, test first in `server/src/http/macLabel.test.ts`.
 
 ### DS-03: a laptop deletes every pulled backup once the hub stops making new ones for 8 weeks
 
@@ -130,6 +132,7 @@ Mac pulls the hub Mac's dated copies and, since DS-11, backs up its own state an
 - Reproduce: read the three lines; `sqlite3 /tmp/none.db "VACUUM INTO '/tmp/out.db'"` exits 0, creating an empty `none.db` and a 4096 byte `out.db` (checked).
 - Fix: derive `DB_DIR` from `ASSISTANT_DIR` like the routes, and make `backup.sh` fail when the database file is
   missing.
+- Fixed: `7539d2272`, test first in `assistant/src/core/db.test.ts`.
 
 ### DS-07: restoring the hub database from a backup can leave devices missing rows
 
@@ -161,6 +164,7 @@ Mac pulls the hub Mac's dated copies and, since DS-11, backs up its own state an
 - Where: `server/src/integrations/travel.ts:105` and `:118`.
 - Reproduce: in the sandbox, add a trip and a receipt, `DELETE` the trip, list `travel/files`.
 - Fix: move the files to a `travel/trash` folder kept 7 days, as the chat bin does.
+- Fixed: `7569add67`, test first in `server/src/integrations/travel.test.ts`.
 
 ### DS-09: queued messages are lost when the host crashes
 
@@ -172,6 +176,7 @@ Mac pulls the hub Mac's dated copies and, since DS-11, backs up its own state an
 - Reproduce: in the sandbox, queue a message behind a running turn, `kill -9` the host, start again: the message is
   gone.
 - Fix: write queued messages in the crash save too and show them back as drafts rather than sending them.
+- Fixed: `a515d87dd`, test first in `server/src/host/restore.test.ts`.
 
 ### DS-10: a failed transcripts tarball is not retried that day
 

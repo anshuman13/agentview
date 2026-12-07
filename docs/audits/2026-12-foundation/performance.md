@@ -81,6 +81,7 @@ Route times are medians of 9 calls after one warm-up call (`scripts/audit/measur
   before first paint, 1380 KB in all.
 - Fix: import the highlighter lazily where a code block first renders, and check the chunk graph so the first screen
   pulls only the shell, the list and the transcript.
+- Fixed: none. The fix splits the frozen `codeHighlight.tsx`, so it is left to specs/performance.md.
 - Open (performance spec): every route to the fix goes through `web/src/ui/code/codeHighlight.tsx`, which is frozen.
   Its static `@codemirror/language` and `@lezer/highlight` imports pull the 283 KB chunk into any importer, and the
   chat view's importers use its components and hook synchronously; a lazy wrapper outside the file would have to copy
@@ -148,6 +149,7 @@ Route times are medians of 9 calls after one warm-up call (`scripts/audit/measur
 - Reproduce: `measure.ts routes`. It is only called when the browser pane's servers menu opens, so a user waits on it
   once per open.
 - Fix: none needed now; cache the result for a few seconds if the menu gains polling.
+- Fixed: none needed now (see Fix).
 - Open, no fix in this run: 69 ms once per menu open, and nothing polls it; the cache only pays off with polling.
 
 ### PERF-06: Claude Code deletes transcripts older than 30 days when the agent host starts the SDK
@@ -163,3 +165,4 @@ Route times are medians of 9 calls after one warm-up call (`scripts/audit/measur
   `.claude/projects`.
 - Fix: set `cleanupPeriodDays` to a large value in the settings AgentView passes to the SDK, or show a setting for it;
   data-safety.md should take this into its backed-up table. `seed-chats.ts` now dates chats within the last 10 days.
+- Fixed: `318fe3041`, test first in `server/src/agent/claude/driver.test.ts`.

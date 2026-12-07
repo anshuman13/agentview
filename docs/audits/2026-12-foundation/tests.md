@@ -155,6 +155,7 @@ transcript turn that frozen `web/src/sessions/brief` imports).
   `http://127.0.0.1:1` when run from `server/`.
 - Fix: refuse to run without the preload: the state path helpers in `shared/node` throw when `NODE_ENV` is `test` and
   `HOME` is not under the temp dir, so a wrong folder fails at once instead of writing live state.
+- Fixed: `b680e8a4b`, test first in `shared/node/json.test.ts`. The guard sits in `shared/node/json.ts`, not `test-setup.ts`.
 
 ### TEST-03: the lint baseline never has to shrink, so freed slack lets new findings in
 
@@ -166,6 +167,7 @@ transcript turn that frozen `web/src/sessions/brief` imports).
 - Reproduce: `bun scripts/lint.ts` today prints `1 entries can shrink`.
 - Fix: fail with the list of shrinkable entries (the pre-push hook then asks for `--update`), or rewrite the baseline
   down automatically when the check runs.
+- Fixed: `6b00c05ed`, test first in `scripts/lintBaseline.test.ts`.
 
 ### TEST-04: `useExhaustiveDependencies` and `noEmptyBlockStatements` baseline entries may hide real bugs
 

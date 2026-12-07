@@ -80,6 +80,7 @@ it does.
   `~/.config/gh/hosts.yml`: none of them match a `DENIED` entry, so `readFileWithOriginal` returns their content.
 - Fix: replace the deny list with an allow list (the chat's folder, the workspace roots and the ask folders, the same
   set `allowedFolder` already names) and apply the same resolved-path check to reads and to relative writes.
+- Fixed: `b4bbf8f16`, test first in `server/src/workspace/files.test.ts`.
 
 ### SEC-04: every NetBird peer this Mac can see gets full control, with no per-device allow list
 
