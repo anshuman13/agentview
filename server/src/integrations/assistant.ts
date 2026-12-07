@@ -6,6 +6,13 @@ import { errText } from '../../../shared/util.js';
 import { loadSettings } from '../settings.js';
 
 const LOCAL_HUB = 'http://localhost:7790';
+const HUB_AGENT = path.join(os.homedir(), 'Library/LaunchAgents/no.pradhan.assistant.plist');
+
+// Whether this Mac runs the hub: its launch agent is installed. scripts/start.sh uses the same test to decide whether
+// this Mac needs its own --local backup agent.
+export function hubRunsHere(plist = HUB_AGENT) {
+  return existsSync(plist);
+}
 
 // Where this server reaches the hub, read per call so a changed hubUrl applies without a restart. The Mac that runs
 // the hub (its launch agent is installed) uses localhost, as hubUrl there holds the address phones and other Macs use.
@@ -13,7 +20,7 @@ const LOCAL_HUB = 'http://localhost:7790';
 export function hubBase() {
   const pinned = process.env.ASSISTANT_HUB;
   if (pinned) return pinned;
-  if (existsSync(path.join(os.homedir(), 'Library/LaunchAgents/no.pradhan.assistant.plist'))) return LOCAL_HUB;
+  if (hubRunsHere()) return LOCAL_HUB;
   return loadSettings().hubUrl || LOCAL_HUB;
 }
 

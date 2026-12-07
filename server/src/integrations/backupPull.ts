@@ -13,7 +13,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { BACKUP_NAME, keepBackups, toPull, type BackupFile } from '../../../shared/workspace/backups.js';
 import { errText } from '../../../shared/util.js';
-import { hubBase } from './assistant.js';
+import { hubBase, hubRunsHere } from './assistant.js';
 import { post } from './notify.js';
 
 const DIR = path.join(os.homedir(), '.agentview/mini-backups');
@@ -205,7 +205,7 @@ export function backupChecks(
 // Every hour, so a laptop that was asleep catches up when it wakes: a Mac without the hub pulls the hub's backups,
 // and every Mac then runs its age checks.
 export function startBackupPull() {
-  const hubHere = new URL(hubBase()).hostname === 'localhost';
+  const hubHere = hubRunsHere();
   const checks = backupChecks(hubHere);
   const check = () => {
     for (const c of checks) c(Date.now());

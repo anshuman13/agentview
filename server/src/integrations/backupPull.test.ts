@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'bun:test';
 import { existsSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { hubRunsHere } from './assistant.js';
 import { backupAgeWatch, backupChecks, HUB_COPIES, LOCAL_COPIES, pullBackups } from './backupPull.js';
 
 const DAY = 86_400_000;
@@ -136,6 +137,25 @@ describe('backupChecks', () => {
       check(NOW + 60_000);
     }
     expect(posts).toEqual(['Mac backups are 3 days old']);
+  });
+
+  it('takes a Mac without the hub launch agent for a laptop, as start.sh does', () => {
+    const home = mkdtempSync(path.join(os.tmpdir(), 'backup-home-'));
+    dirs.push(home);
+    const plist = path.join(home, 'no.pradhan.assistant.plist');
+    const hubOwn = path.join(home, 'assistant', 'backups');
+    const local = folder(3, 'state-2026-12-04.tgz');
+    const posts: string[] = [];
+    const checks = backupChecks(hubRunsHere(plist), (title) => posts.push(title), {
+      hubOwn,
+      pulled: folder(0),
+      local,
+    });
+    for (const check of checks) check(NOW);
+    expect(posts).toEqual(['Mac backups are 3 days old']);
+    expect(existsSync(hubOwn)).toBe(false);
+    writeFileSync(plist, '');
+    expect(hubRunsHere(plist)).toBe(true);
   });
 });
 
