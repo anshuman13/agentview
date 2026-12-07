@@ -207,7 +207,7 @@ Mac pulls the hub Mac's dated copies and, since DS-11, backs up its own state an
   Follow-up f9c96450d: `startBackupPull` returned at once on the hub Mac, and nothing in the hub watched
   `~/.agentview/assistant/backups`, so a one-Mac setup never heard of a failing `backup.sh`. The hub Mac now runs the
   same `state-*.tgz` age watch over its own backups every hour (`backupChecks`); the new test case failed first.
-  Follow-up (sha in the README notes): the server took any Mac whose `hubBase()` host was `localhost` for the hub Mac,
+  Follow-up 6b96a3912: the server took any Mac whose `hubBase()` host was `localhost` for the hub Mac,
   and `hubBase()` falls back to localhost when no `hubUrl` is set, so a fresh laptop watched (and created) a hub
   backups folder and posted a false "No Mac backups made" while its own backups went unwatched. `startBackupPull` now
   asks `hubRunsHere()` (`assistant.ts`), the launch agent plist test `scripts/start.sh` uses; the new test case failed
