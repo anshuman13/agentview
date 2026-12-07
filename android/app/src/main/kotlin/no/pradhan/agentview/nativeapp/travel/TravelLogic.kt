@@ -124,12 +124,10 @@ fun tripStateText(t: Trip, today: String): String = when (val s = tripState(t, t
     else -> s
 }
 
-data class TripCard(val cover: String, val state: String, val stateText: String, val totals: String, val receipts: Int)
+data class TripFacts(val state: String, val stateText: String, val totals: String, val receipts: Int)
 
-// shared/finance/travel.ts tripCard: what a trip card shows besides name and dates. cover is the id of the first image
-// receipt added, or "".
-fun tripCard(t: Trip, receipts: List<Receipt>, today: String) = TripCard(
-    receipts.filter { isImage(it) }.minByOrNull { it.addedAt }?.id ?: "",
+// shared/finance/travel.ts tripFacts: what a trip row shows besides name and dates.
+fun tripFacts(t: Trip, receipts: List<Receipt>, today: String) = TripFacts(
     tripState(t, today),
     tripStateText(t, today),
     totalsText(receipts),
@@ -225,9 +223,9 @@ fun tripDates(t: Trip): String = when {
 
 // A trip row's meta line (web tripMeta): the dates and the receipts total, or the receipt count before any amount
 // is read.
-fun tripMeta(t: Trip, card: TripCard): String = listOf(
+fun tripMeta(t: Trip, facts: TripFacts): String = listOf(
     tripDates(t),
-    card.totals.ifEmpty { if (card.receipts == 0) "" else plural(card.receipts, "receipt") },
+    facts.totals.ifEmpty { if (facts.receipts == 0) "" else plural(facts.receipts, "receipt") },
 ).filter { it.isNotEmpty() }.joinToString(" · ")
 
 // A receipt row's meta line (web receiptMeta): the date and the category; the amount trails the row.

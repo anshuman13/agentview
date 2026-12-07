@@ -154,14 +154,11 @@ export function tripStateText(t: Pick<Trip, 'from' | 'to'>, today: string) {
   return n === 1 ? 'In 1 day' : `In ${n} days`;
 }
 
-export type TripCard = { cover: string; state: TripState; stateText: string; totals: string; receipts: number };
+export type TripFacts = { state: TripState; stateText: string; totals: string; receipts: number };
 
-// What a trip card shows besides name and dates. cover is the id of the first image receipt added, or '' for none.
-export function tripCard(t: Pick<Trip, 'from' | 'to'>, receipts: Receipt[], today: string): TripCard {
-  const images = receipts.filter((r) => r.mime.startsWith('image/') && r.mime !== 'image/heic');
-  const cover = images.reduce<Receipt | null>((a, r) => (!a || r.addedAt < a.addedAt ? r : a), null);
+// What a trip row shows besides name and dates.
+export function tripFacts(t: Pick<Trip, 'from' | 'to'>, receipts: Receipt[], today: string): TripFacts {
   return {
-    cover: cover?.id ?? '',
     state: tripState(t, today),
     stateText: tripStateText(t, today),
     totals: totalsText(receipts),

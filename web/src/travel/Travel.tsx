@@ -34,7 +34,7 @@ import {
   splitTrips,
   totalsText,
   tripAsk,
-  tripCard,
+  tripFacts,
   tripKind,
   tripState,
   tripStateText,
@@ -181,7 +181,7 @@ function TripRow({
   onDrop: (files: File[]) => void;
 }) {
   const drop = useFileDrop(onDrop, RECEIPT_DROP);
-  const c = tripCard(trip, receipts, day);
+  const c = tripFacts(trip, receipts, day);
   return (
     <ListRow
       size="nav"

@@ -5,7 +5,7 @@ import {
   type PlanItem,
   type Receipt,
   type Trip,
-  type TripCard,
+  type TripFacts,
 } from '../../../shared/finance/travel';
 import { plural } from '../ui/util';
 
@@ -36,8 +36,8 @@ export const itemMeta = (i: PlanItem) => [i.ref, i.place].filter(Boolean).join('
 export const localNow = () => new Date().toLocaleString('sv-SE').slice(0, 16);
 
 // A trip row's meta line: the dates and the receipts total, or the receipt count before any amount is read.
-export const tripMeta = (t: Trip, card: TripCard) =>
-  [tripDates(t), card.totals || (card.receipts ? plural(card.receipts, 'receipt') : '')].filter(Boolean).join(' · ');
+export const tripMeta = (t: Trip, facts: TripFacts) =>
+  [tripDates(t), facts.totals || (facts.receipts ? plural(facts.receipts, 'receipt') : '')].filter(Boolean).join(' · ');
 
 // A receipt row's meta line: the date and the category; the amount trails the row.
 export const receiptMeta = (r: Receipt) => [r.date ? fmt(r.date, false) : '', r.category].filter(Boolean).join(' · ');

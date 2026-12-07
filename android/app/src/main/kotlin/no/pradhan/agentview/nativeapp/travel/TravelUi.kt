@@ -262,7 +262,7 @@ private fun TripList(data: TravelData, filing: Int, onOpen: (String) -> Unit) {
     val day = today()
     val (active, archived) = splitTrips(data.trips, day)
     val row = @Composable { t: Trip ->
-        TripRow(t, tripCard(t, data.receipts.filter { it.tripId == t.id }, day)) { onOpen(t.id) }
+        TripRow(t, tripFacts(t, data.receipts.filter { it.tripId == t.id }, day)) { onOpen(t.id) }
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         if (filing > 0) ListRow("Adding ${plural(filing, "receipt")}…", leading = { AvIcon("loading") })
@@ -283,7 +283,7 @@ private fun TripList(data: TravelData, filing: Int, onOpen: (String) -> Unit) {
 
 // A trip: briefcase, name, dates and total, the state word at the end (Now in accent).
 @Composable
-private fun TripRow(t: Trip, c: TripCard, onClick: () -> Unit) {
+private fun TripRow(t: Trip, c: TripFacts, onClick: () -> Unit) {
     ListRow(
         t.name,
         tripMeta(t, c),

@@ -16,7 +16,7 @@ import {
   splitTrips,
   totalsText,
   tripAsk,
-  tripCard,
+  tripFacts,
   tripKind,
   tripState,
   tripStateText,
@@ -48,8 +48,8 @@ describe('travel', () => {
       expect(tripState(c.trip, c.today)).toBe(c.state);
       expect(tripStateText(c.trip, c.today)).toBe(c.text);
     });
-  for (const c of fx.tripCard)
-    it(`tripCard: ${c.name}`, () => expect(tripCard(c.trip, c.receipts as Receipt[], c.today)).toEqual(c.expected));
+  for (const c of fx.tripFacts)
+    it(`tripFacts: ${c.name}`, () => expect(tripFacts(c.trip, c.receipts as Receipt[], c.today)).toEqual(c.expected));
   for (const c of fx.cleanPlan) it(`cleanPlan: ${c.name}`, () => expect(cleanPlan(c.raw, ids())).toEqual(c.expected));
   for (const c of fx.cleanChecklist)
     it(`cleanChecklist: ${c.name}`, () => expect(cleanChecklist(c.raw, ids())).toEqual(c.expected));

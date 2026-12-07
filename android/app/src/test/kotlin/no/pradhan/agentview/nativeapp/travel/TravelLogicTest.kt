@@ -80,8 +80,8 @@ class TravelLogicTest {
         }
     }
 
-    @Test fun tripCardMatchesTheSharedCases() {
-        fx["tripCard"]!!.jsonArray.forEach { c ->
+    @Test fun tripFactsMatchesTheSharedCases() {
+        fx["tripFacts"]!!.jsonArray.forEach { c ->
             val o = c.jsonObject
             val receipts = o["receipts"]!!.jsonArray.map { r ->
                 val ro = r.jsonObject
@@ -95,14 +95,13 @@ class TravelLogicTest {
                 )
             }
             val e = o["expected"]!!.jsonObject
-            val want = TripCard(
-                str(e["cover"]),
+            val want = TripFacts(
                 str(e["state"]),
                 str(e["stateText"]),
                 str(e["totals"]),
                 str(e["receipts"]).toInt()
             )
-            assertEquals(str(o["name"]), want, tripCard(trip(o["trip"]!!), receipts, str(o["today"])))
+            assertEquals(str(o["name"]), want, tripFacts(trip(o["trip"]!!), receipts, str(o["today"])))
         }
     }
 
