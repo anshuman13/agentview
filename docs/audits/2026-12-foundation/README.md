@@ -98,8 +98,10 @@ one commit with a test, or gets an open reason here.
 - Slow: PROV-07 fixed f579d8d94 (a year of samples 442 MB to 20 MB), DESK-15 fixed b7e114054 (logs capped at 20 MB
   plus one old copy). PERF-03 stays open (performance spec): the fix splits the frozen `codeHighlight.tsx`. PERF-05
   and DEP-04 stay open with no fix worth a commit (see each finding). PERF-04 fixed 05f9df6ec: the root Suspense
-  fallback let React hold first paint back 300 ms; first paint 391 ms to 74 ms on `/`. PERF-07 (new) fixed 7bac72388: the Explorer
-  opened 318 ms to 19 ms after the same throttle, now prefetched.
+  fallback let React hold first paint back 300 ms; first paint 391 ms to 74 ms on `/`. PERF-07 (new) fixed 7bac72388, f45704810,
+  8a16e4f78, af35d4547: Explorer, RepoPicker, WorkPane, BrowserPane, McpPage and Sketches opened in about 317 ms after
+  the same throttle, now 13 to 25 ms prefetched; WebKit starts the prefetch 200 ms after load, not 1.5 s after
+  render. Frozen Usage and Settings still take about 318 ms (recorded only).
 - Deeper pass (task 17, desktop: the area with the most confirmed findings): DESK-20 (new, wrong result) fixed
   fee640b73, DESK-07 (cosmetic) fixed 8d74aa8a6, DESK-02 fixed by cdfe99734 (the build is its own process
   group) and bed14bf8a (the watchdog counts no failure while a build runs). DESK-09 fixed 1ed078707 (the window reopens at its last

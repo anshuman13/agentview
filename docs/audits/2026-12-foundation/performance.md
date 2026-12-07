@@ -102,19 +102,39 @@ Route times are medians of 9 calls after one warm-up call (`scripts/audit/measur
   import still reaches `Guard`), so the root never shows a fallback. Lazy panes inside `App` keep their own
   boundaries; PERF-07 measured them.
 
-### PERF-07: the Explorer shows about 300 ms after its chunk arrives
+### PERF-07: lazy panes show about 300 ms after their chunk arrives
 
-- Status: `confirmed` and `fixed 7bac72388`. Open to content, median of 5 on the stub, page settled 2 s first:
-  Explorer 318 ms before (its chunk in at 17 ms), 19 ms after. Terminal (38 ms) and Palette (11 ms) were already
-  fast: both mount with `App`, so their chunks load before they open.
+- Status: `confirmed` and `fixed 7bac72388`, `f45704810`, `8a16e4f78`, `af35d4547`. Open to content, median of 5
+  on the stub, page settled 2 s first (before, after):
+
+  | Pane | Before | After | How it mounts |
+  | --- | --- | --- | --- |
+  | Explorer | 318 ms | 19 ms | prefetched (7bac72388) |
+  | RepoPicker | 316 ms | 13 ms | prefetched (f45704810) |
+  | WorkPane | 317 ms | 21 ms | prefetched (f45704810) |
+  | BrowserPane | 317 ms | 19 ms | prefetched (f45704810) |
+  | McpPage | 324 ms | 25 ms | prefetched (8a16e4f78) |
+  | Sketches | 317 ms | 23 ms | prefetched (8a16e4f78) |
+  | Terminal | 36 ms | 46 ms | mounts with `App` |
+  | Palette | 13 ms | 12 ms | mounts with `App` |
+  | FileSwitcher | 10 ms | 11 ms | mounts with `App` |
+  | Shortcuts | 10 ms | 9 ms | mounts with `App` |
+  | CodePane | chunk in 2.8 s before | same | mounts with `App`, renders once a file opens |
+  | Usage (frozen) | 316 ms | 318 ms | `lazy()`, recorded only |
+  | Settings (frozen) | 320 ms | 319 ms | `lazy()`, recorded only |
+
+  Each slow pane's chunk was in by 13 to 29 ms; the rest of the wait was the throttle. Brief mounts with `App`;
+  AgentsPane only renders for a chat with subagents and no stub chat has one, so it was not timed.
 - Harm: `slow`
-- Frozen: no
-- Where: `web/src/app/lazy.tsx`, `Explorer` was a plain `lazy()`, so the sidebar's Suspense boundary showed its
-  fallback and React 19 held the reveal 300 ms (the PERF-04 throttle).
-- Reproduce: the "open to content per lazy pane" test in `scripts/audit/firstPaint.e2e.ts` (3e2256f68).
-- Fix: `Explorer` uses `prefetch()`, which loads it on idle and renders it without suspending. WebKit has no
-  `requestIdleCallback`, so there the load starts 1.5 s after the app renders; an Explorer opened sooner still waits.
-  The other `lazy()` panes (FileSwitcher, Shortcuts, RepoPicker, WorkPane) were not measured.
+- Frozen: no (Usage and Settings are frozen and stay `lazy()`)
+- Where: `web/src/app/lazy.tsx`: a plain `lazy()` pane behind its own Suspense boundary showed its fallback and
+  React 19 held the reveal 300 ms (the PERF-04 throttle).
+- Reproduce: the "open to content per lazy pane" test in `scripts/audit/firstPaint.e2e.ts` (3e2256f68, all panes in
+  10057e837).
+- Fix: those panes use `prefetch()`, which loads them on idle and renders them without suspending. WebKit (Safari and
+  the desktop window) has no `requestIdleCallback`, and the old fallback started 1.5 s after render: with the page
+  settled only 300 ms, Explorer, RepoPicker and McpPage still took 318 to 322 ms. af35d4547 starts the load 200 ms
+  after the `load` event instead; with 300 ms and 100 ms settles all three open in 12 to 25 ms.
 
 ### PERF-05: the dev servers list spawns three processes per call
 
