@@ -8,13 +8,14 @@ import no.pradhan.agentview.nativeapp.app.shouldTrack
 import no.pradhan.agentview.nativeapp.app.text
 import no.pradhan.agentview.nativeapp.chat.composer.ACCOUNT_LABEL
 import no.pradhan.agentview.nativeapp.chat.transcript.chatTranscriptView
+import no.pradhan.agentview.nativeapp.net.attempt
 import no.pradhan.agentview.nativeapp.net.protocolJson
 import no.pradhan.agentview.nativeapp.sessions.Workspace
 import no.pradhan.agentview.nativeapp.sessions.personalRoot
 import no.pradhan.agentview.nativeapp.ui.codeFontSize
 
 suspend fun Hub.refreshSettings() {
-    val s = runCatching { api.settings() }.getOrNull() ?: return
+    val s = attempt { api.settings() }.getOrNull() ?: return
     ACCOUNT_LABEL.putAll(s.accountLabels)
     personalRoot = s.personalRoot
     deploy.value = s.deploy
@@ -27,7 +28,7 @@ suspend fun Hub.refreshSettings() {
 fun Hub.setFeatureUse(on: Boolean) {
     if (readOnly) return
     viewModelScope.launch {
-        runCatching { api.setFeatureUse(on) }
+        attempt { api.setFeatureUse(on) }
             .onSuccess { featureUse.value = it }
             .onFailure { notify("Could not save feature analytics. Try again.") }
     }
@@ -41,7 +42,7 @@ fun Hub.setHiddenFeatures(
 ) {
     if (readOnly) return
     viewModelScope.launch {
-        runCatching { api.setHiddenFeatures(next) }
+        attempt { api.setHiddenFeatures(next) }
             .onSuccess {
                 hiddenFeatures.value = it
                 snack(text) { setHiddenFeatures(back, "Undone", next, snack) }
@@ -52,12 +53,12 @@ fun Hub.setHiddenFeatures(
 
 fun Hub.track(id: String) {
     if (!shouldTrack(featureUse.value, readOnly, id)) return
-    viewModelScope.launch { runCatching { api.trackFeature(id) }.onSuccess { if (!it) featureUse.value = false } }
+    viewModelScope.launch { attempt { api.trackFeature(id) }.onSuccess { if (!it) featureUse.value = false } }
 }
 
 fun Hub.setDefaultProvider(id: String) {
     defaultProvider.value = id
-    viewModelScope.launch { runCatching { api.setDefaultProvider(id) } }
+    viewModelScope.launch { attempt { api.setDefaultProvider(id) } }
 }
 
 fun Hub.setMuted(sessionId: String, on: Boolean) {

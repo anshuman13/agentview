@@ -22,6 +22,7 @@ import no.pradhan.agentview.nativeapp.codex.meetings.questionKey
 import no.pradhan.agentview.nativeapp.codex.meetings.withResolved
 import no.pradhan.agentview.nativeapp.codex.wiki.memoryClaim
 import no.pradhan.agentview.nativeapp.codex.wiki.restatedClaim
+import no.pradhan.agentview.nativeapp.net.attempt
 import no.pradhan.agentview.nativeapp.net.newSessionCmd
 import no.pradhan.agentview.nativeapp.net.protocolJson
 
@@ -37,11 +38,8 @@ fun Hub.resolveQuestion(q: Question, meetings: List<Row>, now: Long) {
     holdResolved(withResolved(resolvedQuestions.value, q, meetings, now))
     if (!readOnly) {
         viewModelScope.launch {
-            runCatching {
-                api.resolveQuestion(
-                    questionKey(q)
-                )
-            }.onFailure { notify("Could not save. It may show again on other devices.") }
+            attempt { api.resolveQuestion(questionKey(q)) }
+                .onFailure { notify("Could not save. It may show again on other devices.") }
         }
     }
 }
@@ -49,9 +47,9 @@ fun Hub.resolveQuestion(q: Question, meetings: List<Row>, now: Long) {
 // The Mac holds the resolved question keys so every device hides the same questions; prefs are the offline copy.
 // A load posts the keys held here that the Mac lacks, then holds both lists.
 internal suspend fun Hub.syncResolved() {
-    val server = runCatching { api.resolvedQuestions() }.getOrNull() ?: return
+    val server = attempt { api.resolvedQuestions() }.getOrNull() ?: return
     val posted = resolvedQuestions.value.filter { it !in server }
-    if (!readOnly) posted.forEach { runCatching { api.resolveQuestion(it) } }
+    if (!readOnly) posted.forEach { attempt { api.resolveQuestion(it) } }
     holdResolved((posted + server + resolvedQuestions.value).distinct().take(RESOLVED_KEEP))
 }
 

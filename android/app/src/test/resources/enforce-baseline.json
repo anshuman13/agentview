@@ -5,14 +5,8 @@
     "app/hub/Hub.kt": {
         "swallowed-cancel": 1
     },
-    "app/hub/HubCodex.kt": {
-        "swallowed-cancel": 2
-    },
     "app/hub/HubOps.kt": {
         "swallowed-cancel": 1
-    },
-    "app/hub/HubSettings.kt": {
-        "swallowed-cancel": 5
     },
     "app/hub/HubWorkspace.kt": {
         "swallowed-cancel": 9
