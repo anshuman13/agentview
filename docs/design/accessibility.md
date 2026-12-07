@@ -22,7 +22,7 @@ example: contrast-faint
 ## Focus
 - Every control shows `--focus-ring` on `:focus-visible` only, never on mouse focus. Outset on Buttons
   and IconButtons; at -1px on rows, tabs and fields, which sit edge to edge.
-- Dialogs, popovers and menus return focus to their trigger on close; Esc closes them.
+- Dialogs, popovers and menus return focus to their trigger on close; Esc closes them. A Dialog opens with focus on itself (or on a field that takes autoFocus), so no first control shows a focus ring.
 - Every list is a RowList: one tab stop (the selected row, else the first), arrows, Home, End and type-ahead. Menus,
   tabs, SegmentedControls and radio groups move the same way.
 - A row's actions show on keyboard focus as well as hover, and its More menu also opens on right-click.

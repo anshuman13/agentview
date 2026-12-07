@@ -9,7 +9,8 @@ const reduced = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-
 
 // A modal on native <dialog>.showModal(): the top layer makes the page inert and traps focus; Esc and a press on the
 // scrim close it after the exit motion, then onClose runs and focus returns to the opener. `modal={false}` renders it
-// in the page flow (docs and previews). `actions` and `children` may take `close` to leave the same way.
+// in the page flow (docs and previews). Opening focuses the dialog itself, or a control that took autoFocus, so no
+// first control shows a focus ring. `actions` and `children` may take `close` to leave the same way.
 // `bare` drops the title, detail and actions: the children fill the box, which takes `className`; the title becomes its label.
 // `heading` on a bare dialog shows the title above the children, inset like a sheet's own rows.
 export function Dialog({
@@ -54,11 +55,15 @@ export function Dialog({
   useReturnFocus(modal);
   useEffect(() => {
     const el = ref.current;
-    if (modal && el && !el.open) el.showModal?.();
+    if (!modal || !el || el.open) return;
+    const kept = el.contains(document.activeElement) ? (document.activeElement as HTMLElement) : el;
+    el.showModal?.();
+    kept.focus({ preventScroll: true });
   }, [modal]);
   return (
     <dialog
       ref={ref}
+      tabIndex={-1}
       open={modal ? undefined : true}
       role={alert ? 'alertdialog' : undefined}
       aria-modal={modal || undefined}

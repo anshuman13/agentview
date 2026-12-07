@@ -18,6 +18,9 @@
   place-items: center;
   animation: dialog-fade var(--t-open) var(--curve);
 }
+.ui-dialog-host:focus {
+  outline: none;
+}
 .ui-dialog-host:not([open]) {
   display: none;
 }
