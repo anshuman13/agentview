@@ -85,7 +85,7 @@ time. OpenRouter has no plan limits. Usage is sampled every 5 minutes per logged
 
 ### PROV-05: the Claude limit notice's time zone is ignored
 
-- Status: `confirmed` (measured with the same script), fixed (sha in the README notes).
+- Status: `confirmed` (measured with the same script), fixed f47d83d9a.
 - Harm: `cosmetic`. The reset is read in the server's local zone, so a notice in another zone is off by the offset;
   the CLI runs on the same Mac, so this only shows when `TZ` differs between the CLI and the server.
 - Frozen: no.
