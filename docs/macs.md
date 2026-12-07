@@ -109,7 +109,10 @@ The desktop app keeps Codex's hub key in the Keychain, and the Keychain lets in 
 certificate every build is signed ad hoc, so each rebuild looks like a new app: macOS asks again ("AgentView wants to
 use your confidential information stored in no.pradhan.agentview") and Codex stays locked until you choose Always
 Allow. `app/env.sh` signs with a certificate named `AgentView Local` when the login Keychain has one, and every build
-then keeps the same signature. Make it once per Mac, by hand (Claude does not create certificates):
+then keeps the same signature. Without one, `env.sh` stops the build with exit 1 and these steps; a build started from
+the status bar notifies "Desktop app not built: no AgentView Local signing certificate". To build ad hoc anyway, set
+`AGENTVIEW_ADHOC=1`. `tauri dev` signs nothing and runs without it. Make the certificate once per Mac, by hand (Claude
+does not create certificates):
 
 1. Open Keychain Access, choose Keychain Access > Certificate Assistant > Create a Certificate.
 2. Name `AgentView Local`, Identity Type Self Signed Root, Certificate Type Code Signing. Click Create, then Done.

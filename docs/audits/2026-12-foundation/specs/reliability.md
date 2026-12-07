@@ -46,7 +46,8 @@ binary (DESK-17).
 
 ## Non-goals
 
-- Notarisation and signing (DESK-16), which needs a developer account decision.
+- Notarisation and a developer account signature (DESK-16 second half), which needs a developer account decision. The
+  first half is done: `app/env.sh` stops a build that would be signed ad hoc, and the status bar build says why.
 - A restart of the running window after the swap (DESK-08 dropped: a swap under a running window did not crash it).
 - The server host suspicion SR-08, measured and not reproduced (SR-05, SR-06 and SR-07 were confirmed and fixed).
 

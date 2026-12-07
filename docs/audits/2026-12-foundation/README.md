@@ -93,7 +93,7 @@ one commit with a test, or gets an open reason here.
   ignoring SIGTERM), DESK-14 first half fixed e9328a5fb (Quit stops the
   detached host by its pid file after it saves), DESK-17 fixed 1b6f09a7d (`scripts/start.sh` reloads a
   launchd job that runs another folder's binary); DESK-12 fixed ceaf4c20f (a no-server panel with Retry
-  after 5 s) and 0d6e0299e (its "Start server" button in the desktop window); DESK-16 stays open until a signing account is chosen. DS-07 fixed 5c74770dc
+  after 5 s) and 0d6e0299e (its "Start server" button in the desktop window); DESK-16 first half fixed (`app/env.sh` stops an ad hoc build unless `AGENTVIEW_ADHOC=1`, and the status bar build names the missing certificate), notarisation stays open until a signing account is chosen. DS-07 fixed 5c74770dc
   (`assistant/deploy/restore.sh` gives a restored hub a new id and keeps its version counter above the old head); DS-11 fixed edfb2ba00 (`backup.sh --local`, installed by `scripts/start.sh` on Macs without the hub).
 - Slow: PROV-07 fixed f579d8d94 (a year of samples 442 MB to 20 MB), DESK-15 fixed b7e114054 (logs capped at 20 MB
   plus one old copy). PERF-03 stays open (performance spec): the fix splits the frozen `codeHighlight.tsx`. PERF-05

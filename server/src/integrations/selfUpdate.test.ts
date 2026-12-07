@@ -2,7 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { appStale, appUpdater, needsRestart, pullMain, type RunCommand } from './selfUpdate.js';
+import { appStale, appUpdater, needsRestart, pullMain, SIGNING_FAILURE, type RunCommand } from './selfUpdate.js';
 
 const git =
   (answers: Record<string, string>, calls: string[] = []): RunCommand =>
@@ -138,6 +138,16 @@ describe('appUpdater', () => {
     t.finish(1);
     expect(await done).toBe(false);
     expect(t.notes).toEqual(['Desktop app build failed, see ~/.agentview/app-update.log.']);
+  });
+
+  it('names the missing signing certificate when env.sh stops the build', async () => {
+    const t = setup('web/a.ts\n');
+    const done = appUpdater(t.deps).build();
+    await Bun.sleep(0);
+    writeFileSync(t.deps.log, '$ vite build\nAgentView signing: no "AgentView Local" code signing certificate\n');
+    t.finish(1);
+    expect(await done).toBe(false);
+    expect(t.notes).toEqual([SIGNING_FAILURE]);
   });
 
   it('copies the new app beside the installed one before it replaces it', async () => {

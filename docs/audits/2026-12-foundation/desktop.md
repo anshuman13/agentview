@@ -378,7 +378,13 @@ live Mac.
 
 ### DESK-16: signing falls back to ad hoc without a word, and nothing notarises either app
 
-- Status: `confirmed`, code read end to end across `app/env.sh`, `tauri.conf.json`, `scripts/start.sh` and
+- Status: first half `fixed` (sha in the README notes): `app/env.sh` now stops with exit 1 and the `docs/macs.md`
+  steps when no identity is set or found, unless `AGENTVIEW_ADHOC=1` (other `tauri` commands than `build` go on), and
+  `appUpdater.build()` notifies "Desktop app not built: no AgentView Local signing certificate" when the log has the
+  `AgentView signing:` line (unit test in `selfUpdate.test.ts`). The reproduce line under a `PATH` whose `security`
+  stub lists no identity exits 1 with the message; with a stub listing the certificate it prints `AgentView Local`. No
+  real build was run. Notarisation and the menu bar app's ad hoc signature stay open for a developer account decision.
+  Originally `confirmed`, code read end to end across `app/env.sh`, `tauri.conf.json`, `scripts/start.sh` and
   `docs/macs.md`, and measured: the installed `/Applications/AgentView.app` on this Mac is signed ad hoc and
   Gatekeeper rejects it (Measurements table).
 - Harm: `wrong result`. `env.sh` exports `APPLE_SIGNING_IDENTITY` only when `security find-identity` already lists a
