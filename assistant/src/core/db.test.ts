@@ -17,7 +17,7 @@ it('keeps the hub database in ASSISTANT_DIR, where the backup job and routes loo
 });
 
 it('creates the folder of the database it opens, not the hub folder', async () => {
-  const { DB_DIR, openDb } = await import('./db.ts');
+  const { DB_DIR, openDb } = await import('./db.js');
   const dir = path.join(os.tmpdir(), `hub04-${process.pid}`, 'missing');
   try {
     openDb(path.join(dir, 'test.db')).close();
