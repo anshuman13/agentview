@@ -153,7 +153,7 @@ one commit with a test, or gets an open reason here.
   hub database is left; the hub Mac is told by its installed launch agent.
 - Helper drafts folded in (task 27): AND-12 (new, data loss) fixed e664878ee, the offline chat copy is written via a
   temp file and rename. AND-07 (slow) is closed after measuring (below), AND-13 is fixed (below); AND-08,
-  AND-09, AND-10 (frozen) and AND-11 are in the Android spec. AND-11's notice slice is in (a background stream down 2 minutes posts "Notifications
+  AND-09, AND-10 (frozen) and AND-11 are in the Android spec. AND-11's notice slice is in (2f709b3b1, a920535c5, 4d8409ca2: a background stream down 2 minutes posts "Notifications
   paused", from an idle alarm since a coroutine delay posted nothing in 10 minutes of forced Doze; with the alarm it came after 4 minutes, and the alarm posts it itself when Android has killed the app, 3 minutes 22 s after `am kill`); the foreground service choice stays with the owner.
 - AND-07 (slow) closed without a fix: typing 100 characters on the emulator gave a 90th percentile of 38 to 40 ms and
   19 to 21% janky frames with one draft held, and 40 to 42 ms and 20% with 30 drafts of 2000 characters, so the
