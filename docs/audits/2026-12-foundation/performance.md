@@ -100,7 +100,21 @@ Route times are medians of 9 calls after one warm-up call (`scripts/audit/measur
 - Reproduce: `scripts/audit/firstPaint.e2e.ts` on the stub.
 - Fix: `main.tsx` imports `./shell/App` before the first render and renders it once the import resolves (a failed
   import still reaches `Guard`), so the root never shows a fallback. Lazy panes inside `App` keep their own
-  boundaries and may still be throttled after first paint.
+  boundaries; PERF-07 measured them.
+
+### PERF-07: the Explorer shows about 300 ms after its chunk arrives
+
+- Status: `confirmed` and `fixed 7bac72388`. Open to content, median of 5 on the stub, page settled 2 s first:
+  Explorer 318 ms before (its chunk in at 17 ms), 19 ms after. Terminal (38 ms) and Palette (11 ms) were already
+  fast: both mount with `App`, so their chunks load before they open.
+- Harm: `slow`
+- Frozen: no
+- Where: `web/src/app/lazy.tsx`, `Explorer` was a plain `lazy()`, so the sidebar's Suspense boundary showed its
+  fallback and React 19 held the reveal 300 ms (the PERF-04 throttle).
+- Reproduce: the "open to content per lazy pane" test in `scripts/audit/firstPaint.e2e.ts` (3e2256f68).
+- Fix: `Explorer` uses `prefetch()`, which loads it on idle and renders it without suspending. WebKit has no
+  `requestIdleCallback`, so there the load starts 1.5 s after the app renders; an Explorer opened sooner still waits.
+  The other `lazy()` panes (FileSwitcher, Shortcuts, RepoPicker, WorkPane) were not measured.
 
 ### PERF-05: the dev servers list spawns three processes per call
 
