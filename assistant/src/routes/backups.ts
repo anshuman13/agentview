@@ -1,4 +1,4 @@
-import { readdirSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { BACKUP_NAME } from '../../../shared/workspace/backups.js';
 import { send, type Routes } from './http.js';
@@ -6,8 +6,9 @@ import { ASSISTANT_DIR } from '../config.js';
 
 const DIR = path.join(ASSISTANT_DIR, 'backups');
 
+// The folder appears with the first nightly backup.
 export const backupFiles = (dir = DIR) =>
-  readdirSync(dir)
+  (existsSync(dir) ? readdirSync(dir) : [])
     .filter((n) => BACKUP_NAME.test(n))
     .map((name) => {
       const st = statSync(path.join(dir, name));
