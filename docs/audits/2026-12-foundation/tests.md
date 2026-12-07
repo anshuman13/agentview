@@ -45,7 +45,7 @@ passes 3 s. `bun run e2e` is bound by `layout.e2e.ts`, a screenshot and contrast
 
 | Rule | Count | Can it hide a bug? | Sample read |
 | --- | --- | --- | --- |
-| `style/noNonNullAssertion` | 404 | rarely (a `!` on a value that can be missing throws) | not sampled |
+| `style/noNonNullAssertion` | 404 (321 after the review: 129 in tests, 192 frozen) | rarely (a `!` on a value that can be missing throws) | all 83 non-test findings outside frozen paths read: 8 crashes (TEST-10, TEST-11); of the other 75, 47 typed and 28 marked `biome-ignore` with the reason the value exists (bfc486f0a) |
 | `correctness/useExhaustiveDependencies` | 238 (75 after TEST-04, all frozen) | yes: a missing dependency is a stale value | all 163 outside frozen paths read: all deliberate, marked `biome-ignore` |
 | `suspicious/noEmptyBlockStatements` | 231 (154 after TEST-04, all frozen) | yes: a swallowed error | all 77 outside frozen paths read: one bug (TEST-07), the rest commented or reporting |
 | `complexity/noExcessiveCognitiveComplexity` | 168 | no | |
@@ -263,6 +263,33 @@ transcript turn that frozen `web/src/sessions/brief` imports).
   client; with `patchViteClient` all 3 pass, and a dev server on port 5199 serves `/@vite/client` with
   `reloadWhenChanged`.
 - Fix: done as above.
+
+### TEST-10: a Codex chat whose process ends mid-request shows "null is not an object"
+
+- Status: `fixed` 5d01f14d8: a private `live()` in `server/src/agent/codex/driver.ts` waits for the process and throws
+  "The codex process ended" when `detach()` has cleared it; `compact`, `clear`, `mcpStatus`, `reconnectMcp`,
+  `toggleMcp`, `addMcp`, `loginMcp` and `deliver` all go through it. Found in the `noNonNullAssertion` review.
+- Harm: `crash`: the app-server exiting between `start()` and the request made each of those calls read `request` of
+  `null`; the user saw "null is not an object (evaluating 'this.rpc.request')" as the compact or clear error, and the
+  MCP panel calls rejected with it.
+- Frozen: no.
+- Where: `this.rpc!.request` after `await this.ready` at `driver.ts:466`, `:480`, `:600`, `:626`, `:632`, `:639`, `:649`.
+- Reproduce: the two "process ending while a request waits for it" cases in `driver.test.ts` failed before the fix
+  (compact reported the null read).
+- Fix: done as above. `addMcp` now also returns a process start failure as `{ error }` instead of throwing.
+- Fixed: 5d01f14d8 (`driver.test.ts` "process ending while a request waits for it").
+
+### TEST-11: adding an MCP server to a Claude chat whose process just exited throws a null read
+
+- Status: `fixed` 332d84f16: `McpControl.add` in `server/src/agent/claude/mcp/mcpControl.ts` sends the servers through
+  `open()` after the settings read, which starts the process again, instead of `current()!`. Found in the same review.
+- Harm: `crash`: the CLI process exiting during the `inSettings` file read left `current()` null, so Add to chat failed
+  with "null is not an object" and the server was not added.
+- Frozen: no.
+- Where: `this.current()!.setMcpServers` at `mcpControl.ts:53`.
+- Reproduce: `mcpControl.test.ts` (new) failed before the fix.
+- Fix: done as above.
+- Fixed: 332d84f16 (`mcpControl.test.ts`).
 
 ## Rules with no test
 

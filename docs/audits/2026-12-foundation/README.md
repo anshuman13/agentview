@@ -132,6 +132,10 @@ one commit with a test, or gets an open reason here.
   e2e run, and `web/.gitignore` ignores that folder.
 - TEST-09 (new, wrong result) fixed d2649615b: a unit test runs the dev reload patch on the installed
   Vite client, so a Vite bump that breaks it fails `bun run check` instead of reloading the page on every reconnect.
+- TEST-10 (new, crash) fixed 5d01f14d8: a Codex chat whose process ends while compact, clear or an MCP call waits for
+  it says "The codex process ended" instead of a null read. TEST-11 (new, crash) fixed 332d84f16: adding an MCP
+  server while the Claude process restarts no longer reads a null process. Both came from the `noNonNullAssertion`
+  review, which read all 83 non-test findings outside frozen paths and typed or explained the other 75 (bfc486f0a).
 - TEST-07 (new, wrong result) fixed ddb5f518f: the Changes view clears a stale git status and shows the error when the
   status request throws. Found in the TEST-04 pass, which removed every `noEmptyBlockStatements` and
   `noUnusedImports` baseline entry outside frozen paths (9fd2f1716, a8915a597).
@@ -206,12 +210,14 @@ one commit with a test, or gets an open reason here.
 
 ## Left for the owner
 
-- Push the 12 commits ahead of origin/main: 4d8409ca2 through aa6887750 (7 on 7 Dec), a286630de (this section),
-  9012e85d1 (AND-06 catches), f2819777c (citing it), 79f6d2755 (the `Fixed:` lines in the area files) and the commit
-  citing 79f6d2755 here; `git log origin/main..HEAD` lists them.
+- Push the 16 commits ahead of origin/main: 4d8409ca2 through aa6887750 (7 on 7 Dec), a286630de (this section),
+  9012e85d1 (AND-06 catches), f2819777c (citing it), 79f6d2755 (the `Fixed:` lines in the area files), 3d5e5bd58
+  (citing 79f6d2755 here), 5d01f14d8 (TEST-10), 332d84f16 (TEST-11), bfc486f0a (the `noNonNullAssertion` review) and
+  the commit recording them here; `git log origin/main..HEAD` lists them.
 - Restart the server (`curl -XPOST http://127.0.0.1:7777/api/restart`) so it runs the server and shared fixes it has not
   loaded since task 26, among them the DS-11 backup watches (841847a76, 32e8c674a, f9c96450d, 6b96a3912, ec70c9642),
-  the PROV-05 zone fix (f47d83d9a) and the relay frame type (b6dcf7d8c).
+  the PROV-05 zone fix (f47d83d9a), the relay frame type (b6dcf7d8c) and the TEST-10 and TEST-11 driver fixes
+  (5d01f14d8, 332d84f16).
 - Rerun `scripts/start.sh` so the menu bar watchdog and the backup agent are reinstalled.
 - Rebuild the desktop app (`cd app && bun run build`) for DESK-19 (ede6f4d0e) and DESK-11 (3f3b81017). Since
   48368f394 the build stops unless the `AgentView Local` certificate exists or `AGENTVIEW_ADHOC=1` is set.
