@@ -2,6 +2,7 @@
 import chat from './fixtures/chat.json';
 import diagram from './fixtures/diagram.json';
 import earlier from './fixtures/earlier.json';
+import { HOSTILE_DIAGRAMS } from './fixtures/hostileDiagrams';
 import finance from './fixtures/finance.json';
 import live from './fixtures/live.json';
 import personal from './fixtures/personal.json';
@@ -31,6 +32,19 @@ const enc = new TextEncoder();
 const shift = <T extends { at: number }>(events: T[], base: number) => events.map((e) => ({ ...e, at: base + e.at }));
 
 // ?chat=c3 opens a finished chat whose reply has mermaid diagrams (valid, broken, wide); ?chat=c4 an empty new chat.
+// ?chat=c6 a reply whose diagrams carry script payloads, for sanitize.e2e.ts.
+const hostile = {
+  ...diagram,
+  session: { ...diagram.session, id: 'c6' },
+  events: [
+    diagram.events[0],
+    {
+      ...diagram.events[1],
+      text: `${HOSTILE_DIAGRAMS.map((d) => `\`\`\`mermaid\n${d}\n\`\`\``).join('\n\n')}\n\nThe end.`,
+    },
+    diagram.events[2],
+  ],
+};
 const empty = {
   ...chat,
   status: 'Idle',
@@ -42,7 +56,8 @@ const empty = {
 
 function initMessages(id: string | null, long = false) {
   const base = Date.now() - 60_000;
-  const state = id === 'c3' ? diagram : id === 'c4' ? empty : long && id === 'c5' ? longChat() : chat;
+  const state =
+    id === 'c3' ? diagram : id === 'c6' ? hostile : id === 'c4' ? empty : long && id === 'c5' ? longChat() : chat;
   return [
     { type: 'init', state: { ...state, events: shift(state.events, base) }, boot: 1 },
     { type: 'live', chats: (long ? longLive() : live).map((c) => ({ ...c, lastActive: Date.now() })) },

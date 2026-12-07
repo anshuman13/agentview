@@ -1,4 +1,5 @@
 import { expect, test } from './test';
+import { HOSTILE_DIAGRAMS } from './fixtures/hostileDiagrams';
 import { openExplorer } from './screens';
 
 // clean() on WebKit's own HTML parser (docs/audits/2026-12-foundation/security.md): the unit tests run it on a fake
@@ -49,6 +50,35 @@ test('the docs pane strips mXSS and namespace payloads', async ({ page }) => {
     [SAFE_URL.source, BANNED] as const,
   );
   expect(found).toEqual([]);
+  await page.waitForTimeout(300);
+  expect(dialogs).toEqual([]);
+});
+
+// Diagrams skip clean(): mermaid's own securityLevel 'strict' (renderDiagram.ts) is the only guard on chat text, so the
+// payloads in chat c6 (init directive, click and link lines, html labels, url() styles) are checked in the real svg.
+test('chat diagrams carry no script, handler or javascript: url', async ({ page }) => {
+  const dialogs: string[] = [];
+  page.on('dialog', (d) => {
+    dialogs.push(d.message());
+    void d.dismiss();
+  });
+  await page.goto('/?chat=c6');
+  const reply = page.locator('.brief .tr [id="turn-ad"]');
+  await expect(reply.getByText('The end.')).toBeVisible();
+  await expect(reply.locator('.md-dia-svg svg')).toHaveCount(HOSTILE_DIAGRAMS.length);
+
+  const found = await reply.evaluate((root) => {
+    const running = (el: Element) =>
+      ['script', 'iframe', 'object', 'embed'].includes(el.localName) ||
+      (el.localName === 'style' && /javascript:|expression\(/i.test(el.textContent ?? ''));
+    const unsafe = (a: Attr) => /^on/i.test(a.name) || /javascript:/i.test(a.value.replace(/\s/g, ''));
+    return [...root.querySelectorAll('.md-dia-svg *')].flatMap((el) => [
+      ...(running(el) ? [`<${el.localName}>`] : []),
+      ...[...el.attributes].filter(unsafe).map((a) => `${el.localName} ${a.name}=${a.value}`),
+    ]);
+  });
+  expect(found).toEqual([]);
+  for (const node of await reply.locator('.md-dia-svg .node').all()) await node.click({ force: true });
   await page.waitForTimeout(300);
   expect(dialogs).toEqual([]);
 });
