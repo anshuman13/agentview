@@ -326,7 +326,6 @@
  "security/noDangerouslySetInnerHtml web/src/hub/tasks/editor/TaskEditor.tsx": 1,
  "style/noNonNullAssertion server/src/agent/claude/driver.test.ts": 1,
  "style/noNonNullAssertion server/src/agent/claude/driver.ts": 1,
- "style/noNonNullAssertion server/src/agent/claude/mcp/mcpControl.ts": 1,
  "style/noNonNullAssertion server/src/agent/claude/openrouter.ts": 1,
  "style/noNonNullAssertion server/src/agent/claude/sessions/bin.test.ts": 1,
  "style/noNonNullAssertion server/src/agent/claude/sessions/transcript.ts": 1,
