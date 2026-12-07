@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -41,6 +42,7 @@ import no.pradhan.agentview.nativeapp.ui.Group
 import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.Loading
+import no.pradhan.agentview.nativeapp.ui.LocalFlatGroups
 import no.pradhan.agentview.nativeapp.ui.Menu
 import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.MenuLabel
@@ -103,8 +105,14 @@ private fun signedColor(n: Double?) = when { n == null || n == 0.0 -> av.fg
     n > 0 -> av.gain
     else -> av.loss }
 
+// Finance lists sit flat on the page, like Codex Tasks.
 @Composable
 fun FinanceScreen(hub: Hub, onBack: () -> Unit) {
+    CompositionLocalProvider(LocalFlatGroups provides true) { FinancePages(hub, onBack) }
+}
+
+@Composable
+private fun FinancePages(hub: Hub, onBack: () -> Unit) {
     val (load, reload) = rememberLoad("finance") { hub.finance.summary() }
     val (marketLoad, reloadMarket) = rememberLoad("finance-market") { hub.finance.market() }
     val (worldLoad, reloadWorld) = rememberLoad("finance-world") { hub.finance.world() }

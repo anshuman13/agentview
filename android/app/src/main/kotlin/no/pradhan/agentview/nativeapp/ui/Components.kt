@@ -226,6 +226,7 @@ fun Group(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> 
 // One lazy item's part of a Group card: the top corners on the first, the bottom corners and gap on the last.
 @Composable
 fun Modifier.groupSlice(first: Boolean, last: Boolean): Modifier {
+    if (LocalFlatGroups.current) return padding(bottom = if (last) Tokens.sp8 else 0.dp).fillMaxWidth()
     val top = if (first) Tokens.radiusLg else 0.dp
     val bottom = if (last) Tokens.radiusLg else 0.dp
     return padding(

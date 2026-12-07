@@ -66,7 +66,7 @@
     <ID>CognitiveComplexMethod:FinanceLogic.kt$fun financeText(data: FinanceData, now: Long): String</ID>
     <ID>CognitiveComplexMethod:FinanceLogic.kt$fun holdingRows(data: FinanceData, sort: String = "value"): List&lt;HoldingRow&gt;</ID>
     <ID>CognitiveComplexMethod:FinanceSheets.kt$@Composable fun PersonalSheet(hub: Hub, edit: PersonalEdit, data: PersonalData, onClose: () -&gt; Unit, onSaved: () -&gt; Unit)</ID>
-    <ID>CognitiveComplexMethod:FinanceUi.kt$@Composable fun FinanceScreen(hub: Hub, onBack: () -&gt; Unit)</ID>
+    <ID>CognitiveComplexMethod:FinanceUi.kt$@Composable private fun FinancePages(hub: Hub, onBack: () -&gt; Unit)</ID>
     <ID>CognitiveComplexMethod:FinanceUi.kt$private fun LazyListScope.accounts(data: FinanceData, s: Summary, mine: Boolean, now: Long)</ID>
     <ID>CognitiveComplexMethod:FinanceUi.kt$private fun LazyListScope.transactions(data: FinanceData, f: TxnFilter, limit: Int, onFilter: (TxnFilter) -&gt; Unit, onMore: () -&gt; Unit)</ID>
     <ID>CognitiveComplexMethod:FindingsUi.kt$@Composable fun Findings(hub: Hub, target: String, onOpen: ((Finding) -&gt; Unit)? = null)</ID>
@@ -301,7 +301,7 @@
     <ID>CyclomaticComplexMethod:FinanceLogic.kt$fun financeText(data: FinanceData, now: Long): String</ID>
     <ID>CyclomaticComplexMethod:FinanceLogic.kt$fun holdingRows(data: FinanceData, sort: String = "value"): List&lt;HoldingRow&gt;</ID>
     <ID>CyclomaticComplexMethod:FinanceSheets.kt$@Composable fun PersonalSheet(hub: Hub, edit: PersonalEdit, data: PersonalData, onClose: () -&gt; Unit, onSaved: () -&gt; Unit)</ID>
-    <ID>CyclomaticComplexMethod:FinanceUi.kt$@Composable fun FinanceScreen(hub: Hub, onBack: () -&gt; Unit)</ID>
+    <ID>CyclomaticComplexMethod:FinanceUi.kt$@Composable private fun FinancePages(hub: Hub, onBack: () -&gt; Unit)</ID>
     <ID>CyclomaticComplexMethod:FinanceUi.kt$private fun LazyListScope.transactions(data: FinanceData, f: TxnFilter, limit: Int, onFilter: (TxnFilter) -&gt; Unit, onMore: () -&gt; Unit)</ID>
     <ID>CyclomaticComplexMethod:Folders.kt$fun chatState(live: LiveChat?, saved: SavedSession?, seen: Map&lt;String, Long&gt;, builds: ChatState? = null): ChatState?</ID>
     <ID>CyclomaticComplexMethod:Folders.kt$fun groupByRepo(live: List&lt;LiveChat&gt;, ws: Workspace, filter: String = "", held: HeldOrder? = null): List&lt;RepoGroup&gt;</ID>
@@ -445,7 +445,7 @@
     <ID>LongMethod:FilesUi.kt$@Composable fun FileScreen( hub: Hub, path: String, onBack: () -&gt; Unit, diffFirst: Boolean = true, line: Int? = null, chat: String = hub.pageChat )</ID>
     <ID>LongMethod:FilesUi.kt$@Composable fun FilesScreen(hub: Hub, onBack: () -&gt; Unit)</ID>
     <ID>LongMethod:FinanceSheets.kt$@Composable fun PersonalSheet(hub: Hub, edit: PersonalEdit, data: PersonalData, onClose: () -&gt; Unit, onSaved: () -&gt; Unit)</ID>
-    <ID>LongMethod:FinanceUi.kt$@Composable fun FinanceScreen(hub: Hub, onBack: () -&gt; Unit)</ID>
+    <ID>LongMethod:FinanceUi.kt$@Composable private fun FinancePages(hub: Hub, onBack: () -&gt; Unit)</ID>
     <ID>LongMethod:JobsUi.kt$@OptIn(ExperimentalLayoutApi::class) @Composable fun JobsListPage( hub: Hub, st: CodexState, profile: String?, now: Long, actions: TaskActions, onAutopilot: () -&gt; Unit, onNew: (Row) -&gt; Unit, onOpen: (Row) -&gt; Unit )</ID>
     <ID>LongMethod:McpUi.kt$@Composable fun McpScreen(hub: Hub, onBack: () -&gt; Unit)</ID>
     <ID>LongMethod:MeetingPage.kt$@Composable private fun MeetingTitle(c: MeetingCtx, state: MState, all: List&lt;Row&gt;, onNotes: () -&gt; Unit)</ID>
