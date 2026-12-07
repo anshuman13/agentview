@@ -85,13 +85,14 @@ time. OpenRouter has no plan limits. Usage is sampled every 5 minutes per logged
 
 ### PROV-05: the Claude limit notice's time zone is ignored
 
-- Status: `confirmed` (measured with the same script).
+- Status: `confirmed` (measured with the same script), fixed (sha in the README notes).
 - Harm: `cosmetic`. The reset is read in the server's local zone, so a notice in another zone is off by the offset;
   the CLI runs on the same Mac, so this only shows when `TZ` differs between the CLI and the server.
 - Frozen: no.
 - Where: `server/src/agent/claude/stream/limitText.ts:11` (`nextClock` uses local time).
 - Reproduce: `"... resets 11pm (America/New_York)"` parsed to `23:00` Oslo time.
-- Fix: goes away once PROV-01 makes the event's `resetsAt` the main source.
+- Fix: PROV-01 did not make `resetsAt` the main source, so `limitReset` now reads the trailing IANA zone with
+  `Intl.DateTimeFormat` offsets and falls back to local time when the zone is missing or unknown.
 
 ### PROV-06: limits.json is rewritten by two processes without a lock, and each keeps its own copy
 

@@ -112,9 +112,9 @@ one commit with a test, or gets an open reason here.
 - Cosmetic: PROV-04 fixed 5b0c2fe07 (a refused OpenRouter key points to Settings, not `/login`), PROV-08 fixed
   b71f27e1f (a failed Claude turn says why in words, with the first error kept).
 - Cosmetic, open: DEP-06 (build tools one or two majors behind) stays open: the fix is one major per commit with
-  `bun run check` and `bun run e2e` after each, TypeScript 7 first, too wide for this run. PROV-05 (the limit
-  notice's time zone is ignored) is open until the next fix task: PROV-01 did not make `resetsAt` the main source,
-  so `limitReset` still reads the notice text.
+  `bun run check` and `bun run e2e` after each, TypeScript 7 first, too wide for this run.
+- Cosmetic: PROV-05 fixed (sha in a later commit): `limitReset` reads the clock in the zone the notice names, such as
+  "(America/New_York)", and uses local time only when the zone is missing or unknown.
 - Cosmetic: SR-09 fixed 53e717f72 (the note on a chat trimmed twice counts every hidden event), AND-05 fixed
   c6a625220 (Android says "Not connected" only for network errors and no longer for a cancelled scope).
 - TEST-06 (new, wrong result) fixed d2ec7fac5: the hooks tests no longer start the real Claude CLI; a guard fails any test that
