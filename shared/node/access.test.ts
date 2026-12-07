@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -37,6 +37,10 @@ beforeEach(() => {
   setPeersFile(file);
   loadStatus(status);
 });
+
+// Bun keeps a module mock for every later test file, so the real module goes back after this one.
+const realExec = { ...(await import('./exec.js')) };
+afterAll(() => vi.mock('./exec.js', () => realExec));
 
 let fresh = 0;
 async function freshAccess() {
