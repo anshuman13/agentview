@@ -43,6 +43,15 @@ function termTheme() {
   };
 }
 
+// Option+Left/Right jumps a word, as xterm 5 did before 6 dropped the mapping: Esc b and Esc f on a Mac, which zsh
+// and bash bind by default, Ctrl+arrow elsewhere.
+const mac = /Mac|iPhone|iPad/.test(navigator.platform);
+function wordJump(e: KeyboardEvent) {
+  if (!e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  if (e.key === 'ArrowLeft') return mac ? '\x1bb' : '\x1b[1;5D';
+  if (e.key === 'ArrowRight') return mac ? '\x1bf' : '\x1b[1;5C';
+}
+
 export function Pane({
   id,
   on,
@@ -109,6 +118,12 @@ export function Pane({
       }
     };
     xt.attachCustomKeyEventHandler((e) => {
+      const word = wordJump(e);
+      if (word) {
+        if (e.type === 'keydown') send({ t: 'i', d: word });
+        e.preventDefault();
+        return false;
+      }
       if (!e.metaKey || e.type !== 'keydown') return true;
       const k = e.key.toLowerCase();
       if (k === 'k') {

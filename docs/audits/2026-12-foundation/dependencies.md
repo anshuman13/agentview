@@ -157,7 +157,7 @@ Machine: Mac16,8, Apple M4 Pro (14 cores), 48 GB, macOS 27.0.1, Bun 1.4.5.
 
 - Status: `confirmed`, measured by `bun outdated`.
 - Harm: `cosmetic` today: vite 7 since the Vite 7 bump (8 is latest), `@vitejs/plugin-react` 5 (6), TypeScript 5.9
-  (7), `@xterm/xterm` 5 (6), `@types/node` 22 (26). Nothing is broken; the cost is a larger jump later.
+  (7), `@types/node` 22 (26); `@xterm/xterm` is on 6 since the xterm bump. Nothing is broken; the cost is a larger jump later.
 - Frozen: no.
 - Where: `web/package.json`, `server/package.json`, `assistant/package.json`
 - Reproduce: `bun outdated` in each workspace.
@@ -194,6 +194,15 @@ Machine: Mac16,8, Apple M4 Pro (14 cores), 48 GB, macOS 27.0.1, Bun 1.4.5.
   whitespace-agnostic pattern, sleeps with its own `setTimeout`, and warns when the lines are gone (checked on a
   dev server on port 5199: `/@vite/client` carries `reloadWhenChanged`). The SEC-01 gate test `web/peerGate.test.ts`
   passes (4), the built `index.html` still has the CSP meta, and `cd app && bun run build:ui` builds.
+- xterm 6 (2026-12-07): `@xterm/xterm` 5.5.0 to 6.0.0 and `@xterm/addon-fit` 0.10.0 to 0.11.0 (the fit release
+  for 6), sha in a later commit. Release notes against `web/src/workspace/terminal/TermPane.tsx`: it uses none of the
+  removed options (`windowsMode`, `fastScrollModifier`, `overviewRulerWidth`) and no canvas renderer; the new
+  viewport and scroll bar need no change. One break: 6 dropped the mapping that made Option+Left/Right send Esc b and
+  Esc f (word jumps zsh binds by default), so `TermPane.tsx` now sends them itself. Terminal chunk
+  (`TermPane-*.js`): 293,400 bytes before, 333,590 after; its CSS 2,527 to 3,621. New `web/e2e/terminal.e2e.ts`
+  opens the terminal on the stub, types, checks Option+Left sends Esc b, narrows the window and expects fewer
+  columns, and compares the pane background with `--surf-panel`. `bun run e2e`: 144 passed, 80 skipped (143 before,
+  plus the new case); `bun run check` green (4587).
 
 ### DEP-07: four helper worktrees from this run hold 1.05 GB and pollute repo-wide searches
 
