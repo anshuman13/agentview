@@ -143,7 +143,7 @@ class TravelLogicTest {
                 """"receipts":[{"id":"r","tripId":"a","amount":null,"read":"pending","extra":1}]}"""
         )
         assertEquals("Oslo", d.trips.single().name)
-        assertEquals("Reading…", receiptMeta(d.receipts.single()))
+        assertEquals("Reading…", receiptAmount(d.receipts.single()))
     }
 
     private fun tripOf(e: JsonElement) = protocolJson.decodeFromJsonElement(Trip.serializer(), e)

@@ -51,6 +51,7 @@ import {
   localNow,
   nextTrip,
   receiptFiles,
+  receiptAmount,
   receiptMeta,
   shrink,
   tripDates,
@@ -427,7 +428,8 @@ function ReceiptList({
               key={r.id}
               icon={<Thumb r={r} />}
               label={r.merchant || r.name}
-              description={receiptMeta(r)}
+              description={receiptMeta(r) || undefined}
+              trailing={<span className="tv-amount">{receiptAmount(r)}</span>}
               onClick={() => onOpen(r.id)}
               tabIndex={0}
             />
@@ -537,7 +539,7 @@ function TripView({
   const summary = () =>
     [
       `${trip.name} (${tripDates(trip)})`,
-      ...sorted.map((r) => `- ${receiptMeta(r)} ${r.merchant}`.trim()),
+      ...sorted.map((r) => `- ${[receiptMeta(r), receiptAmount(r)].filter(Boolean).join(' · ')} ${r.merchant}`.trim()),
       `Total: ${totalsText(receipts) || 'none'}`,
     ].join('\n');
 

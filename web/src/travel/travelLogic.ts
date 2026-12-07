@@ -39,15 +39,13 @@ export const localNow = () => new Date().toLocaleString('sv-SE').slice(0, 16);
 export const tripMeta = (t: Trip, card: TripCard) =>
   [tripDates(t), card.totals || (card.receipts ? plural(card.receipts, 'receipt') : '')].filter(Boolean).join(' · ');
 
-export function receiptMeta(r: Receipt) {
+// A receipt row's meta line: the date and the category; the amount trails the row.
+export const receiptMeta = (r: Receipt) => [r.date ? fmt(r.date, false) : '', r.category].filter(Boolean).join(' · ');
+
+export function receiptAmount(r: Receipt) {
   if (r.read === 'pending') return 'Reading…';
-  const amount =
-    r.amount == null
-      ? r.read === 'failed'
-        ? 'Could not read, add the amount'
-        : 'No amount'
-      : `${formatAmount(r.amount)} ${r.currency}`;
-  return [r.date ? fmt(r.date, false) : '', r.category, amount].filter(Boolean).join(' · ');
+  if (r.amount != null) return `${formatAmount(r.amount)} ${r.currency}`;
+  return r.read === 'failed' ? 'Could not read' : 'No amount';
 }
 
 export const isImage = (r: Receipt) => r.mime.startsWith('image/') && r.mime !== 'image/heic';

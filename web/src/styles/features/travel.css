@@ -66,6 +66,10 @@
   text-align: right;
   font-weight: 600;
 }
+.tv-amount {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
 .tv-notes {
   resize: vertical;
   min-height: calc(12 * var(--space-8));

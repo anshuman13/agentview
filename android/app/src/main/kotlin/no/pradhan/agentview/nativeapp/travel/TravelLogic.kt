@@ -230,14 +230,15 @@ fun tripMeta(t: Trip, card: TripCard): String = listOf(
     card.totals.ifEmpty { if (card.receipts == 0) "" else plural(card.receipts, "receipt") },
 ).filter { it.isNotEmpty() }.joinToString(" · ")
 
-fun receiptMeta(r: Receipt): String {
-    if (r.read == "pending") return "Reading…"
-    val amount = r.amount?.let {
-        "${formatAmount(it)} ${r.currency}"
-    } ?: if (r.read == "failed") "Could not read, add the amount" else "No amount"
-    return listOf(if (r.date.isEmpty()) "" else short(r.date), r.category, amount).filter {
-        it.isNotEmpty()
-    }.joinToString(" · ")
+// A receipt row's meta line (web receiptMeta): the date and the category; the amount trails the row.
+fun receiptMeta(r: Receipt): String =
+    listOf(if (r.date.isEmpty()) "" else short(r.date), r.category).filter { it.isNotEmpty() }.joinToString(" · ")
+
+fun receiptAmount(r: Receipt): String = when {
+    r.read == "pending" -> "Reading…"
+    r.amount != null -> "${formatAmount(r.amount)} ${r.currency}"
+    r.read == "failed" -> "Could not read"
+    else -> "No amount"
 }
 
 fun isImage(r: Receipt) = r.mime.startsWith("image/") && r.mime != "image/heic"

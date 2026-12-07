@@ -338,7 +338,8 @@ private fun TripView(
     val summary = {
         (
             listOf("${trip.name} (${tripDates(trip)})") + sorted.map {
-                "- ${receiptMeta(it)} ${it.merchant}".trim()
+                val facts = listOf(receiptMeta(it), receiptAmount(it)).filter { m -> m.isNotEmpty() }
+                "- ${facts.joinToString(" · ")} ${it.merchant}".trim()
             } + "Total: ${totalsText(receipts).ifEmpty { "none" }}"
             ).joinToString("\n")
     }
@@ -533,8 +534,9 @@ private fun ReceiptList(hub: Hub, sorted: List<Receipt>, uploading: Int, onOpen:
         sorted.take(if (all) sorted.size else FOLD).forEach { r ->
             ListRow(
                 r.merchant.ifEmpty { r.name },
-                receiptMeta(r),
+                receiptMeta(r).ifEmpty { null },
                 leading = { Thumb(hub, r) },
+                state = { Text(receiptAmount(r), style = Type.subheadline, color = av.fg) },
                 onClick = { onOpen(r.id) }
             )
         }
