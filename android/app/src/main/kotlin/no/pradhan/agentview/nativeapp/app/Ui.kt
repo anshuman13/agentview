@@ -14,9 +14,12 @@ import no.pradhan.agentview.nativeapp.app.hub.Hub
 import no.pradhan.agentview.nativeapp.app.hub.macs
 import no.pradhan.agentview.nativeapp.app.hub.saveOrigin
 import no.pradhan.agentview.nativeapp.ui.Button
+import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
+import no.pradhan.agentview.nativeapp.ui.EmptyState
 import no.pradhan.agentview.nativeapp.ui.FieldLabel
 import no.pradhan.agentview.nativeapp.ui.ListRow
+import no.pradhan.agentview.nativeapp.ui.Loading
 import no.pradhan.agentview.nativeapp.ui.PageHeader
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.TextField
@@ -27,10 +30,18 @@ import no.pradhan.agentview.nativeapp.ui.rememberLoad
 fun OriginScreen(hub: Hub, onDone: () -> Unit) {
     val origin by hub.origin.collectAsStateWithLifecycle()
     var text by remember { mutableStateOf(origin) }
-    val (macs) = rememberLoad(origin) { hub.macs(origin) }
+    val (macs, reload) = rememberLoad(origin) { hub.macs(origin) }
     PageHeader("Mac address", onBack = onDone)
+    SectionHeader("Macs")
+    when {
+        macs.data == null && macs.busy -> Loading("Looking for Macs…")
+        macs.data == null -> EmptyState(
+            "Could not list the Macs",
+            macs.error,
+            action = { Button("Retry", reload, size = ButtonSize.Sm) }
+        )
+    }
     macs.data?.let { list ->
-        SectionHeader("Macs")
         list.forEach { m ->
             val meta = listOfNotNull(
                 "In use".takeIf {
