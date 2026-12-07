@@ -56,6 +56,7 @@ function setModelCommand(chat: AgentSession, msg: Msg<'set_model'>) {
 }
 
 // Chat-level commands from a client. The ones whose failure the client should hear about return their promise.
+// biome-ignore lint/suspicious/noConfusingVoidType: it forwards handlers that return void or a promise, and main.ts awaits either
 export function command(chat: AgentSession, msg: ClientMessage): Promise<unknown> | void {
   switch (msg.type) {
     case 'prompt':

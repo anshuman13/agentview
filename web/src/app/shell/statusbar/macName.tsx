@@ -11,14 +11,14 @@ const listeners = new Set<(name: string) => void>();
 
 export function loadMacName() {
   hostname = '';
-  listeners.forEach((f) => f(hostname));
+  for (const f of listeners) f(hostname);
   const base = apiBase();
   connectInfo('peer=1')
     .then((d) => {
       if (base !== apiBase()) return;
       hostname = d.hostname;
       shell()?.remember?.(macOrigin(), hostname);
-      listeners.forEach((f) => f(hostname));
+      for (const f of listeners) f(hostname);
     })
     .catch(() => {
       // The status bar keeps the last known name; the next load asks again.

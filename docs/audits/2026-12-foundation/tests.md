@@ -56,6 +56,7 @@ passes 3 s. `bun run e2e` is bound by `layout.e2e.ts`, a screenshot and contrast
 | `correctness/noUnusedImports` | 24 (19 after TEST-04, all frozen) | no, dead code | `biome lint --write` fixes them |
 | `custom/duplicateType` | 23 (9 after the review below, each with a frozen side) | yes: two copies of a wire type drift | all 22 names read, below |
 | `suspicious/noArrayIndexKey` | 60 (33 after the review, all frozen) | yes: row state moves to the wrong row when a list changes | all 27 outside frozen paths read: none moves state (lists are fixed, append-only or stateless rows; the review card's index is the server's hunk id), marked `biome-ignore` |
+| small `suspicious/*` groups: `useIterableCallbackReturn`, `noGlobalIsFinite`, `noConfusingVoidType`, `noDuplicateProperties` | 46 (27 after the review, in tests, e2e or frozen paths) | rarely: a dead CSS value or a coerced number | all 19 non-test findings outside frozen paths read, no bug: 7 `forEach` callbacks that returned a value rewritten as loops; the 5 `isFinite` calls only ever see a number or `Infinity`, now `Number.isFinite`; `useCardKeys` takes `boolean \| undefined`; `command()` in `server/src/host/commands.ts` and 4 `vh` fallbacks before `dvh` marked `biome-ignore`; the dead `width: 100%` in `.mt-notes` removed |
 
 `custom/duplicateType` review: 23 findings in 22 names before, 9 in 9 after; no pair differed in a way that gives a wrong
 result. Five wire types now have one copy in `shared/protocol.ts` (2abc332ab): `AppState`, `DevServer` and `SearchHit`

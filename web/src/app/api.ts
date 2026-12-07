@@ -71,7 +71,7 @@ export const macPort = () => (base ? new URL(base).port : location.port);
 export function setApiBase(url: string) {
   base = url.replace(/\/+$/, '');
   saveText(KEY, base);
-  listeners.forEach((l) => l());
+  for (const l of listeners) l();
 }
 
 export const useApiBase = () =>

@@ -9,7 +9,9 @@ import type { ChatEvent } from '../../../../shared/protocol';
 
 const HIT = 'find-hit';
 
-const clearHit = () => document.querySelectorAll(`.${HIT}`).forEach((el) => el.classList.remove(HIT));
+const clearHit = () => {
+  for (const el of document.querySelectorAll(`.${HIT}`)) el.classList.remove(HIT);
+};
 
 export function markHit(el: HTMLElement) {
   clearHit();

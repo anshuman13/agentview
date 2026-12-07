@@ -105,6 +105,7 @@
 }
 .pd-plan {
   max-height: 50vh;
+  /* biome-ignore lint/suspicious/noDuplicateProperties: the vh value is the fallback for browsers without dvh */
   max-height: 50dvh;
   padding: var(--space-8) var(--space-12);
 }

@@ -161,7 +161,7 @@ export function matchCommand(label: string, query: string): Match | null {
     const m = matchWord(lower, w);
     if (!m) return null;
     score += m.score;
-    m.hits.forEach((h) => hits.add(h));
+    for (const h of m.hits) hits.add(h);
   }
   return { score: score - label.length / 100, hits: [...hits].sort((a, b) => a - b) };
 }
@@ -181,10 +181,10 @@ export function rankCommands(commands: Command[], query: string, recent: string[
     if (empty && pa) return 0;
     const ra = at(a.cmd),
       rb = at(b.cmd);
-    if (isFinite(ra) !== isFinite(rb)) return ra - rb;
+    if (Number.isFinite(ra) !== Number.isFinite(rb)) return ra - rb;
     return b.m.score - a.m.score || (pa === pb ? 0 : pa ? -1 : 1) || (ra === rb ? 0 : ra - rb);
   });
-  return rows.slice(0, max).map((r) => ({ cmd: r.cmd, hits: r.m.hits, recent: isFinite(at(r.cmd)) }));
+  return rows.slice(0, max).map((r) => ({ cmd: r.cmd, hits: r.m.hits, recent: Number.isFinite(at(r.cmd)) }));
 }
 
 export function remember(recent: string[], id: string, max = MAX_ROWS): string[] {
@@ -358,8 +358,8 @@ function withSnip(h: ItemHit, words: string[], query: string): ItemHit {
 function firstRecent(rows: ItemHit[], recent: string[], max: number): ItemHit[] {
   const pos = new Map(recent.map((k, i) => [k, i]));
   const at = (h: ItemHit) => pos.get(itemKey(h.item)) ?? Infinity;
-  const first = rows.filter((h) => isFinite(at(h))).sort((a, b) => at(a) - at(b));
-  return [...first, ...rows.filter((h) => !isFinite(at(h)))].slice(0, max);
+  const first = rows.filter((h) => Number.isFinite(at(h))).sort((a, b) => at(a) - at(b));
+  return [...first, ...rows.filter((h) => !Number.isFinite(at(h)))].slice(0, max);
 }
 
 export const PALETTE_TABS = ['All', 'Chats', 'Tasks', 'Meetings', 'Wiki', 'Jobs', 'Commands'] as const;

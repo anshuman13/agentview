@@ -77,6 +77,7 @@
   border-radius: var(--r-control);
   background: var(--surf-panel);
   max-height: 40vh;
+  /* biome-ignore lint/suspicious/noDuplicateProperties: the vh value is the fallback for browsers without dvh */
   max-height: 40dvh;
   overflow: auto;
   font-size: var(--text-body);
