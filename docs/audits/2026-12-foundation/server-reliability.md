@@ -128,7 +128,8 @@ repeated here. No measurement touched the live server or `~/.agentview`; the one
 
 ### SR-09: the note on a trimmed chat under-counts hidden events after the second trim
 
-- Status: `confirmed`, measured.
+- Status: `fixed 53e717f72`. `server/src/session/events.test.ts` failed first (501 for 1001 hidden); `trimHistory`
+  now adds the count from a note at the head.
 - Harm: `cosmetic`. Each trim counts only what it drops this time and drops the previous note, so a chat that pushed
   4002 events holds 3002 and says "501 older events are not shown" while 1001 are hidden.
 - Frozen: no.

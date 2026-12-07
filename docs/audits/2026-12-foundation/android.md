@@ -79,7 +79,8 @@ stopped with `scripts/audit/sandbox.sh stop <dir>` afterwards.
 
 ### AND-05: command failures other than server errors all read "Not connected"
 
-- Status: `confirmed`, code path read.
+- Status: `fixed c6a625220`. `sendFailure` in `net/Offline.kt` throws a `CancellationException` on, says "Not
+  connected" only for an `IOException` and shows any other error's text; `SendFailureTest` covers the four cases.
 - Harm: `cosmetic`.
 - Frozen: no.
 - Where: `app/hub/HubCommands.kt:268` (`catch (e: Exception)` returns "Not connected, that did not reach the server").
