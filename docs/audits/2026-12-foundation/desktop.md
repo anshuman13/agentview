@@ -32,7 +32,7 @@ live Mac.
 | Notarisation and Gatekeeper verdict | rejected: "code has no resources but signature indicates they must be present" | `spctl -a -vv /Applications/AgentView.app` | nothing notarises the bundle (DESK-16) |
 | Menu bar app signature | `Signature=adhoc` | `codesign -dv dist/AgentView.app` | ad hoc by design, `scripts/start.sh:32` (DESK-16) |
 | Size of `~/.agentview/logs` on the live Mac | 312 KB (host.log 241 KB, server.log 47 KB, relay.log 1 KB) | `du -sh ~/.agentview/logs && ls -l ~/.agentview/logs` | read only; small today, DESK-15 stays low priority |
-| Window size and position across two launches | not measured | resize the window, quit, reopen, read the frame | DESK-09 |
+| Window size and position across launches | before: 1440 by 900 at 36,58 every launch; after: a saved 1000 by 700 at 200,150 came back exactly, and a saved 2400 by 1400 frame at x 4000 (no display there) opened at 0,33, 1512 by 949, the main display's work area | a temp copy of the build launched with a written `window.json`, the frame read with `CGWindowListCopyWindowInfo` | DESK-09 |
 
 ## Findings
 
@@ -194,7 +194,7 @@ live Mac.
 
 ### DESK-09: the desktop window forgets its size, position and zoom at every launch
 
-- Status: `confirmed`, code read end to end. `Cargo.toml` and `Cargo.lock` were both checked: the only Tauri plugin in
+- Status: `confirmed`, fixed 1ed078707. Code read end to end. `Cargo.toml` and `Cargo.lock` were both checked: the only Tauri plugin in
   the dependency tree is `tauri-plugin-global-shortcut`, so there is no `tauri-plugin-window-state`.
 - Harm: `cosmetic`. Every launch builds the window from `app.config().app.windows[0]`, which is a fixed 1440 by 900
   with no saved frame and no `center`, so a user who moved or resized it, or who put it on a second display, starts
@@ -207,8 +207,18 @@ live Mac.
   `:23`.
 - Reproduce: `grep -n 'name = "tauri-plugin' app/src-tauri/Cargo.lock` lists only `tauri-plugin` and
   `tauri-plugin-global-shortcut`.
-- Fix: add `tauri-plugin-window-state` and restore the frame in `setup`, or save the frame to the app data dir on
-  close and apply it to the builder.
+- Fix: `app/src-tauri/src/frame.rs` keeps the frame and zoom in `window.json` in the app data dir, written on every
+  move, resize and close (not while minimized or full screen). `setup` builds the window at the saved frame after
+  `place` moves it to the display it overlaps most, or to the primary when that display is gone, shrunk to the work
+  area and pulled inside it; with nothing saved the default 1440 by 900 is centred on the primary and shrunk to fit.
+  Tauri's zoom polyfill kept its level only in the page, so `zoomHotkeysEnabled` is off and the window's own script
+  sends Cmd `-`, `=`, `0` and pinches to the `window_zoom` command, which applies, saves and restores the level (20%
+  steps, 20% to 1000%, as before). `tauri-plugin-window-state` was not used: it has no zoom. Rust tests for a frame
+  on a removed display, one larger than the screen, one hanging off its display and the zoom steps failed first.
+- Checked: a temp copy of the build (its own bundle id and WebKit storage, pointed at a dead port) launched four
+  times, frames in the measurements table. Not checked: the zoom level coming back on screen (the run has no screen
+  capture) and a save from a real drag (no accessibility access); the launch that started with no file did write the
+  frame it opened at.
 
 ### DESK-10: nothing stops a second copy of the desktop app opening the same hub database
 

@@ -101,8 +101,8 @@ one commit with a test, or gets an open reason here.
   fallback let React hold first paint back 300 ms; first paint 391 ms to 74 ms on `/`.
 - Deeper pass (task 17, desktop: the area with the most confirmed findings): DESK-20 (new, wrong result) fixed
   fee640b73, DESK-07 (cosmetic) fixed 8d74aa8a6, DESK-02 fixed in part by cdfe99734 (the build is its own process
-  group; the Swift watchdog half stays open with DESK-18). DESK-09, DESK-11 and DESK-19 stay open as
-  cosmetic; DESK-13 fixed 96692ff2a (the menu bar and notification clicks open the desktop app and its chat).
+  group; the Swift watchdog half stays open with DESK-18). DESK-09 fixed 1ed078707 (the window reopens at its last
+  frame, moved onto a display that still exists, and its last zoom); DESK-11 and DESK-19 stay open as cosmetic; DESK-13 fixed 96692ff2a (the menu bar and notification clicks open the desktop app and its chat).
 - Cosmetic: TEST-05 fixed a3142f93f (the session tests no longer print 44 `loadUsage failed` lines per check).
 - TEST-06 (new, wrong result) fixed d2ec7fac5: the hooks tests no longer start the real Claude CLI; a guard fails any test that
   does.

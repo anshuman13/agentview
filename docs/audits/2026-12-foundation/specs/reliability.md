@@ -46,7 +46,6 @@ binary (DESK-17).
 ## Non-goals
 
 - Notarisation and signing (DESK-16), which needs a developer account decision.
-- Window state memory (DESK-09).
 - A restart of the running window after the swap (DESK-08 dropped: a swap under a running window did not crash it).
 - The server host suspicion SR-08, measured and not reproduced (SR-05, SR-06 and SR-07 were confirmed and fixed).
 
