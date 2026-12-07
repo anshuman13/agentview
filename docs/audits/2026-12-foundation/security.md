@@ -21,10 +21,12 @@ it does.
 
 ### SEC-01: the Vite dev server opens the whole API, terminals included, to the local network
 
-- Status: `suspicion`, downgraded in the data loss fix task: the Vite plugin `reloadOnlyOnChange` destroys every
-  socket whose address is not an allowed peer on `connection` (`web/vite.config.ts:29`), before a request is read, so
-  a LAN device never reaches the proxy. What remains is that a NetBird peer reaching Vite is seen as this Mac on `/ws`
-  (no forwarded address), which SEC-04 already covers. The original reading follows.
+- Status: `dropped`, gate proven by unit test in 69e0da0a8. The Vite dev server drops every socket whose address is
+  not this Mac or an allowed peer on `connection`, before a request is read (`refuseStrangers` in `web/peerGate.ts`,
+  wired in `web/vite.config.ts`), so a LAN device never reaches the proxy. `web/peerGate.test.ts` shows `192.168.1.50`
+  and a socket with no address dropped, `127.0.0.1` and `::1` kept, and an address the gate throws on dropped; it
+  failed with the drop disabled. The same commit passes `xfwd: true` on the `/ws` proxy, so the server sees the real
+  peer there too (SEC-04 covers which peers that is). The original reading follows.
 - Harm: `data loss`. Anyone on the same Wi-Fi can run commands on this Mac (`POST /api/terms`, prompts over `/ws`) and
   read every chat while `bun run dev` is running.
 - Frozen: no.

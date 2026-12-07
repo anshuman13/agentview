@@ -43,7 +43,7 @@ this run). A row marked "spec" is confirmed but needs more than one commit, so i
 | 1 | [PERF-06](performance.md#perf-06-claude-code-deletes-transcripts-older-than-30-days-when-the-agent-host-starts-the-sdk) | data loss | Claude Code deletes transcripts older than 30 days, pinned and binned ones too | every Mac, every day | fixed 318fe3041 |
 | 2 | [HUB-02](hub.md#hub-02-an-auto-close-replaces-the-tasks-whole-text-so-a-note-typed-offline-is-lost) | data loss | an auto close replaces the task text, losing a note typed offline | weekly with offline edits | fixed 837558a13 |
 | 3 | [DS-09](data-safety.md#ds-09-queued-messages-are-lost-when-the-host-crashes) | data loss | queued messages are lost when the agent host crashes | each host crash | fixed a515d87dd |
-| 4 | [SEC-01](security.md#sec-01-the-vite-dev-server-opens-the-whole-api-terminals-included-to-the-local-network) | data loss | the Vite dev server opens the API and terminals to the local network | while `bun run dev` runs | suspicion |
+| 4 | [SEC-01](security.md#sec-01-the-vite-dev-server-opens-the-whole-api-terminals-included-to-the-local-network) | data loss | the Vite dev server opens the API and terminals to the local network | while `bun run dev` runs | dropped (gate tested 69e0da0a8) |
 | 5 | [AND-01](android.md#and-01-hub-edits-made-offline-are-lost-when-android-kills-the-app-before-they-are-sent) | data loss | offline hub edits on Android are lost on process death | phone offline, app killed | frozen |
 | 6 | [TEST-02](tests.md#test-02-tests-run-from-any-other-folder-use-the-real-home-folder) | data loss | tests started outside the four test roots use the real home folder | any agent running one test file | fixed b680e8a4b |
 | 7 | [DS-03](data-safety.md#ds-03-a-laptop-deletes-every-pulled-backup-once-the-hub-stops-making-new-ones-for-8-weeks) | data loss | a laptop deletes every pulled backup once the hub stops for 8 weeks | hub down for 8 weeks | fixed e597c24c1 |
@@ -73,7 +73,7 @@ this run). A row marked "spec" is confirmed but needs more than one commit, so i
 
 Notes on the data loss fixes: PERF-06 covers every SDK query outside the frozen paths; the summaries query in
 `server/src/agent/claude/sessions/summaries.ts` (frozen) still starts without `KEEP_TRANSCRIPTS` and goes to the data
-safety spec. SEC-01 was downgraded to `suspicion`: Vite's own connection gate refuses LAN sockets (see the finding).
+safety spec. SEC-01 was downgraded and later dropped: Vite's own connection gate refuses LAN sockets, tested in 69e0da0a8.
 SEC-02 leaves out the short-topic warning; DS-03 leaves out the stale-backup notification.
 
 Notes on the wrong result fixes: PROV-01 and PROV-02 share one fix in `stopOnOverage` (the name stays, as the frozen
@@ -181,7 +181,7 @@ one commit with a test, or gets an open reason here.
   cursor and its writes failed with "database is locked"; it now raises the first window and exits.
 - SEC-04 (suspicion, data loss) fixed 7b1517d0c: an optional `~/.agentview/peers.json` list of NetBird names limits
   which peers reach the server and the hub; without it every NetBird peer may connect, as before.
-- Suspicions not fixed in this run: SEC-01 (Vite's own gate refuses LAN sockets), AND-08 and
-  AND-10; HUB-05 and PERF-02 are confirmed with only their cost or cause a suspicion, and are frozen. SR-08 was not
+- Suspicions not fixed in this run: AND-08 and AND-10 (SEC-01 dropped, its Vite gate tested in 69e0da0a8); HUB-05 and
+  PERF-02 are confirmed with only their cost or cause a suspicion, and are frozen. SR-08 was not
   reproduced, DESK-08 dropped (desktop.md), DEP-05 closed and PROV-09 guarded (above); TEST-04 is left only under
   frozen paths.
