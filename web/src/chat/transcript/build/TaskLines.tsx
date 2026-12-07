@@ -22,24 +22,34 @@ export function foldSpins(row: Extract<FoldRow, { kind: 'fold' }>, cwd: string) 
 }
 
 // The turn row menu: the claims the turn read and proposed and the memories it wrote, each left out at zero.
+// Remembered opens the Memory sheet through the composer, so a read-only chat (no composer) leaves it out.
 type ClaimList = 'used' | 'proposed';
 
 export function claimItems({
   claims,
   proposed,
   remembered,
+  readOnly = false,
 }: {
   claims: unknown[];
   proposed: unknown[];
   remembered: unknown[];
+  readOnly?: boolean;
 }) {
   return [
-    claims.length > 0 && { list: 'used' as const, label: `Used ${plural(claims.length, 'claim')}` },
-    proposed.length > 0 && { list: 'proposed' as const, label: `Proposed ${plural(proposed.length, 'claim')}` },
-    remembered.length > 0 && {
-      list: 'remembered' as const,
-      label: `Remembered ${plural(remembered.length, 'memory', 'memories')}`,
+    claims.length > 0 && {
+      list: 'used' as const,
+      label: `Used ${plural(claims.length, 'claim')}`,
     },
+    proposed.length > 0 && {
+      list: 'proposed' as const,
+      label: `Proposed ${plural(proposed.length, 'claim')}`,
+    },
+    !readOnly &&
+      remembered.length > 0 && {
+        list: 'remembered' as const,
+        label: `Remembered ${plural(remembered.length, 'memory', 'memories')}`,
+      },
   ].filter((i) => !!i);
 }
 
@@ -61,7 +71,8 @@ export const Tasks = memo(function Tasks({
     proposed.length > 0 && `proposed ${plural(proposed.length, 'claim')}`,
     remembered.length > 0 && `remembered ${plural(remembered.length, 'memory', 'memories')}`,
   ].filter(Boolean);
-  const items = claimItems({ claims, proposed, remembered });
+  const readOnly = useStore((s) => s.session.readOnly);
+  const items = claimItems({ claims, proposed, remembered, readOnly });
   const [shown, setShown] = useState<ClaimList | null>(null);
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const anchor = useRef<HTMLDivElement>(null);
@@ -208,7 +219,12 @@ function ProposedClaims({ proposed }: { proposed: Proposal[] }) {
           small
           className="tr-review"
           onClick={() => {
-            setView({ list: 'wiki', open: 'review', anchor: null, person: null });
+            setView({
+              list: 'wiki',
+              open: 'review',
+              anchor: null,
+              person: null,
+            });
             command('assistant');
           }}
         >

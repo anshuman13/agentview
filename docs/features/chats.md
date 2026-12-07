@@ -132,7 +132,7 @@ cost so far. The status bar usage strip tooltip adds a Spend block with today's 
   under the head with where each sits and what became of it (`usedClaimState`, `shared/fixtures/used-claim-state.json`), a
   tap opening the claim or what replaced it; Proposed lists each proposal with its hub state (`proposalState`,
   `shared/fixtures/proposal-state.json`) and, on web, a Review button while one waits; Remembered opens the Memory sheet at
-  the file when there is one. Picking a shown list again hides it
+  the file when there is one; a read-only chat (folder missing, no composer) leaves it out on web. Picking a shown list again hides it
 - On the phone, a prompt starting with ! runs as a shell command in the chat's last terminal (or a new one) and opens the
   Terminal page, as on the web
 - Typing 3 or more characters in the phone Sessions search also searches every chat's prompts and replies (from

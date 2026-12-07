@@ -18,7 +18,16 @@ const row = (id: string) =>
     kind: 'fold',
     id,
     hidden: [],
-    work: { tools: 3, files: 0, agents: 0, failed: 0, ms: 0, cost: 0, add: 0, del: 0 },
+    work: {
+      tools: 3,
+      files: 0,
+      agents: 0,
+      failed: 0,
+      ms: 0,
+      cost: 0,
+      add: 0,
+      del: 0,
+    },
     last: true,
     steps: [],
     now: '',
@@ -32,7 +41,9 @@ const html = (id: string) => renderToStaticMarkup(<Tasks row={row(id)} live={fal
 describe('tools button', () => {
   it('opens a turn, closes it on a second press and switches to another turn', () => {
     const sent: string[] = [];
-    stubGlobal('window', { dispatchEvent: (e: CustomEvent) => sent.push(`${e.type} ${e.detail}`) });
+    stubGlobal('window', {
+      dispatchEvent: (e: CustomEvent) => sent.push(`${e.type} ${e.detail}`),
+    });
     stubGlobal(
       'CustomEvent',
       class {
@@ -64,5 +75,24 @@ describe('turn row menu', () => {
       'Remembered 1 memory',
     ]);
     expect(claimItems({ claims: [], proposed: [1], remembered: [] }).map((i) => i.list)).toEqual(['proposed']);
+  });
+
+  it('leaves Remembered out of a read-only chat, which has no composer to open the Memory sheet', () => {
+    expect(
+      claimItems({
+        claims: [1],
+        proposed: [],
+        remembered: ['a.md'],
+        readOnly: true,
+      }).map((i) => i.list),
+    ).toEqual(['used']);
+    expect(
+      claimItems({
+        claims: [],
+        proposed: [],
+        remembered: ['a.md'],
+        readOnly: true,
+      }),
+    ).toEqual([]);
   });
 });
