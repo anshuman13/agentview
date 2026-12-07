@@ -123,7 +123,13 @@ stopped with `scripts/audit/sandbox.sh stop <dir>` afterwards.
     by the caller and written by the child; not a bug alone.
   - UnusedParameter 8 (`ChatHeader.kt` cost and cwd, `Transcript.kt` bill, `RunsUi.kt` hub, `ComposerSheets.kt`,
     `CodexSheets.kt` onOpen, `ExtraRoutes.kt`): each is a value the caller computes that the screen never shows;
-    worth checking whether the header was meant to show cost and folder.
+    worth checking whether the header was meant to show cost and folder. Fixed 7205f8908 outside frozen paths: with
+    the six entries deleted, detekt reported five again and `ExtraRoutes.kt` st was stale. None was a missing display:
+    the header already shows the folder, the status line under it shows the cost (the web header shows neither cost
+    nor more than the folder), and the composer foot shows the upload count. So `ChatHeader` lost `cost`, `ChatMenu`
+    `cwd`, `AddSheet` `s` and `uploading` (and `ComposerSheets` the `uploading` it only passed on), `transcriptRows`
+    `bill`. The two frozen entries (`RunsUi.kt` hub, `CodexSheets.kt` onOpen) stay. With the stale `ChatMenu`
+    LongParameterList entry the baseline went from 1316 to 1309 entries.
 - Fix: fix the entries above in their own files and shrink the baseline with `./gradlew :app:detektBaseline`; leave
   the style groups for the Android theme spec.
 - Fixed: partly. Each entry fixed so far names its sha above; the frozen and style entries stay in the baseline.

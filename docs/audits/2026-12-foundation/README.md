@@ -127,7 +127,8 @@ one commit with a test, or gets an open reason here.
   c6a625220 (Android says "Not connected" only for network errors and no longer for a cancelled scope), and the AND-06
   notice action and transcript sync catches it never reached fixed 9012e85d1. The four AND-06 effect lambdas outside
   frozen paths (`ChangesUi.kt` onBack and onCounts, `DeployUi.kt` reload, `McpUi.kt` recheck) were read and none acts
-  on a stale value; their baseline entries stay.
+  on a stale value; their baseline entries stay. The AND-06 unused parameters outside frozen paths are gone
+  (7205f8908): five removed, one stale entry, baseline 1316 to 1309 entries.
 - TEST-06 (new, wrong result) fixed d2ec7fac5: the hooks tests no longer start the real Claude CLI; a guard fails any test that
   does.
 - TEST-08 (new, cosmetic) fixed f65d41da4: the Mac name layout test no longer saves a screenshot into `web/e2e/shots/` on every
@@ -212,11 +213,11 @@ one commit with a test, or gets an open reason here.
 
 ## Left for the owner
 
-- Push the 17 commits ahead of origin/main: 4d8409ca2 through aa6887750 (7 on 7 Dec), a286630de (this section),
+- Push the 19 commits ahead of origin/main: 4d8409ca2 through aa6887750 (7 on 7 Dec), a286630de (this section),
   9012e85d1 (AND-06 catches), f2819777c (citing it), 79f6d2755 (the `Fixed:` lines in the area files), 3d5e5bd58
   (citing 79f6d2755 here), 5d01f14d8 (TEST-10), 332d84f16 (TEST-11), bfc486f0a (the `noNonNullAssertion` review),
-  ba4e5b5fe (recording them here) and the commit recording the AND-06 effect lambda review; `git log origin/main..HEAD`
-  lists them.
+  ba4e5b5fe (recording them here), 1c9477623 (the AND-06 effect lambda review), 7205f8908 (AND-06 unused
+  parameters) and the commit recording it; `git log origin/main..HEAD` lists them.
 - Restart the server (`curl -XPOST http://127.0.0.1:7777/api/restart`) so it runs the server and shared fixes it has not
   loaded since task 26, among them the DS-11 backup watches (841847a76, 32e8c674a, f9c96450d, 6b96a3912, ec70c9642),
   the PROV-05 zone fix (f47d83d9a), the relay frame type (b6dcf7d8c) and the TEST-10 and TEST-11 driver fixes
@@ -225,7 +226,7 @@ one commit with a test, or gets an open reason here.
 - Rebuild the desktop app (`cd app && bun run build`) for DESK-19 (ede6f4d0e) and DESK-11 (3f3b81017). Since
   48368f394 the build stops unless the `AgentView Local` certificate exists or `AGENTVIEW_ADHOC=1` is set.
 - Rebuild and install the phone app (`android/build.sh <serial>`) for AND-11: 2f709b3b1, a920535c5, 4d8409ca2,
-  c29159c0e and 7cc0a0ea8.
+  c29159c0e and 7cc0a0ea8, which also carries 9012e85d1 (AND-06 catches) and 7205f8908 (AND-06 unused parameters).
 - Product choices: AND-11 still posts the paused notice up to about 26 minutes late in the inexact alarm window; a
   foreground service or push would close it ([specs/android.md](specs/android.md)). DESK-16 notarisation stays open.
 - Frozen findings that wait for the freeze to end, by spec: [specs/data-safety.md](specs/data-safety.md) DS-05;
