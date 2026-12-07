@@ -259,7 +259,7 @@
   width: calc(var(--field-w) / 2);
 }
 /* Settings: search on top, then the group list and the picked group side by side from 520px; narrower, they take
-   turns and the group page has Back. */
+   turns, the group page has Back and no row is marked picked. */
 .st-page {
   container: st / inline-size;
 }
@@ -275,11 +275,11 @@
 .st-picked .st-list {
   display: none;
 }
-.sr.st-on {
-  --row-bg: var(--list-selected);
-  background: var(--list-selected);
-}
 @container st (min-width: 520px) {
+  .sr.st-on {
+    --row-bg: var(--list-selected);
+    background: var(--list-selected);
+  }
   .st-panes {
     grid-template-columns: var(--sidebar-min) minmax(0, 1fr);
     align-items: start;
