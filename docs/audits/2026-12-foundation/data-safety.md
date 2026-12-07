@@ -212,6 +212,11 @@ Mac pulls the hub Mac's dated copies and, since DS-11, backs up its own state an
   backups folder and posted a false "No Mac backups made" while its own backups went unwatched. `startBackupPull` now
   asks `hubRunsHere()` (`assistant.ts`), the launch agent plist test `scripts/start.sh` uses; the new test case failed
   first.
+  Follow-up (sha in the README notes): with no hub launch agent, no `hubUrl` and no `ASSISTANT_HUB`, `hubBase()` falls
+  back to a localhost where nothing listens, so after 6b96a3912 such a laptop logged a failed pull every hour and
+  posted a false "No hub backups pulled" 2 days later. `startBackupPull` now asks `hubWhere()` each run and, when no
+  hub is configured (`hubConfigured()` in `assistant.ts`), skips the pull and the hub copy watch and watches only its
+  own backups; the new test case failed first.
 - Harm: `data loss`. A laptop's own transcripts, pins, bin, sections, settings and Codex chat list have no copy.
 - Frozen: no.
 - Where: `assistant/deploy/backup.sh:1`, `server/src/integrations/backupPull.ts:65`.

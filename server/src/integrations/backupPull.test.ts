@@ -131,7 +131,7 @@ describe('backupChecks', () => {
   it("watches the hub Mac's own backups when the hub is here", () => {
     const hubOwn = folder(3, 'state-2026-12-04.tgz');
     const posts: string[] = [];
-    const checks = backupChecks(true, (title) => posts.push(title), { hubOwn, pulled: hubOwn, local: hubOwn });
+    const checks = backupChecks('here', (title) => posts.push(title), { hubOwn, pulled: hubOwn, local: hubOwn });
     for (const check of checks) {
       check(NOW);
       check(NOW + 60_000);
@@ -146,7 +146,7 @@ describe('backupChecks', () => {
     const hubOwn = path.join(home, 'assistant', 'backups');
     const local = folder(3, 'state-2026-12-04.tgz');
     const posts: string[] = [];
-    const checks = backupChecks(hubRunsHere(plist), (title) => posts.push(title), {
+    const checks = backupChecks(hubRunsHere(plist) ? 'here' : 'remote', (title) => posts.push(title), {
       hubOwn,
       pulled: folder(0),
       local,
@@ -156,6 +156,26 @@ describe('backupChecks', () => {
     expect(existsSync(hubOwn)).toBe(false);
     writeFileSync(plist, '');
     expect(hubRunsHere(plist)).toBe(true);
+  });
+
+  it('runs only the Mac backup watch when no hub is configured', () => {
+    const home = mkdtempSync(path.join(os.tmpdir(), 'backup-home-'));
+    dirs.push(home);
+    const pulled = path.join(home, 'mini-backups');
+    const hubOwn = path.join(home, 'assistant', 'backups');
+    const posts: string[] = [];
+    const checks = backupChecks('none', (title) => posts.push(title), {
+      hubOwn,
+      pulled,
+      local: folder(0, 'state-2026-12-07.tgz'),
+    });
+    for (const check of checks) {
+      check(NOW);
+      check(NOW + 3 * DAY);
+    }
+    expect(posts).toEqual(['Mac backups are 3 days old']);
+    expect(existsSync(pulled)).toBe(false);
+    expect(existsSync(hubOwn)).toBe(false);
   });
 });
 

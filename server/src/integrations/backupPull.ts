@@ -13,7 +13,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { BACKUP_NAME, keepBackups, toPull, type BackupFile } from '../../../shared/workspace/backups.js';
 import { errText } from '../../../shared/util.js';
-import { hubBase, hubRunsHere } from './assistant.js';
+import { hubBase, hubConfigured, hubRunsHere } from './assistant.js';
 import { post } from './notify.js';
 
 const DIR = path.join(os.homedir(), '.agentview/mini-backups');
@@ -191,31 +191,42 @@ function writeMark(mark: string, day: string, first: number) {
   }
 }
 
+// Where the hub is from this Mac: here, on another Mac, or not set up at all.
+export type HubWhere = 'here' | 'remote' | 'none';
+
+export function hubWhere(): HubWhere {
+  if (hubRunsHere()) return 'here';
+  return hubConfigured() ? 'remote' : 'none';
+}
+
 // The age checks this Mac runs each hour. backup.sh reports a failure only in its log, so the hub Mac watches its own
-// backups (no other Mac may pull them), and any other Mac watches the pulled hub copies and its own --local backups.
+// backups (no other Mac may pull them), a Mac that reaches a hub also watches the pulled hub copies, and a Mac with no
+// hub configured watches only its own --local backups.
 export function backupChecks(
-  hubHere: boolean,
+  hub: HubWhere,
   notify: Notify = post,
   dirs = { hubOwn: HUB_OWN_DIR, pulled: DIR, local: LOCAL_DIR },
 ) {
-  if (hubHere) return [backupAgeWatch(dirs.hubOwn, LOCAL_COPIES, notify)];
-  return [backupAgeWatch(dirs.pulled, HUB_COPIES, notify), backupAgeWatch(dirs.local, LOCAL_COPIES, notify)];
+  if (hub === 'here') return [backupAgeWatch(dirs.hubOwn, LOCAL_COPIES, notify)];
+  const local = backupAgeWatch(dirs.local, LOCAL_COPIES, notify);
+  if (hub === 'none') return [local];
+  return [backupAgeWatch(dirs.pulled, HUB_COPIES, notify), local];
 }
 
-// Every hour, so a laptop that was asleep catches up when it wakes: a Mac without the hub pulls the hub's backups,
-// and every Mac then runs its age checks.
+// Every hour, so a laptop that was asleep catches up when it wakes: a Mac that reaches a hub on another Mac pulls its
+// backups, and every Mac then runs its age checks. Where the hub is is read each run, so a hubUrl set later applies
+// without a restart; the checks keep their state in mark files, so making them again each run loses nothing.
 export function startBackupPull() {
-  const hubHere = hubRunsHere();
-  const checks = backupChecks(hubHere);
-  const check = () => {
-    for (const c of checks) c(Date.now());
+  const run = () => {
+    const hub = hubWhere();
+    const check = () => {
+      for (const c of backupChecks(hub)) c(Date.now());
+    };
+    if (hub !== 'remote') return check();
+    pullBackups()
+      .catch((err) => console.error('backup pull:', errText(err)))
+      .finally(check);
   };
-  const run = hubHere
-    ? check
-    : () =>
-        pullBackups()
-          .catch((err) => console.error('backup pull:', errText(err)))
-          .finally(check);
   setTimeout(run, 60_000);
   setInterval(run, 3_600_000);
 }

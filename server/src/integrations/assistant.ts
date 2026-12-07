@@ -14,14 +14,22 @@ export function hubRunsHere(plist = HUB_AGENT) {
   return existsSync(plist);
 }
 
+const pinnedHub = () => process.env.ASSISTANT_HUB;
+
 // Where this server reaches the hub, read per call so a changed hubUrl applies without a restart. The Mac that runs
 // the hub (its launch agent is installed) uses localhost, as hubUrl there holds the address phones and other Macs use.
 // A hub database alone does not count: it stays behind on a Mac where the hub ran once.
 export function hubBase() {
-  const pinned = process.env.ASSISTANT_HUB;
+  const pinned = pinnedHub();
   if (pinned) return pinned;
   if (hubRunsHere()) return LOCAL_HUB;
   return loadSettings().hubUrl || LOCAL_HUB;
+}
+
+// Whether this Mac has a hub to reach: it runs the hub, or ASSISTANT_HUB or hubUrl names one. Without either, hubBase()
+// falls back to a localhost where nothing listens.
+export function hubConfigured(plist = HUB_AGENT) {
+  return Boolean(pinnedHub() || hubRunsHere(plist) || loadSettings().hubUrl);
 }
 
 type Param = { name: string; mode: 'always'; fallback: string } | { name: string; mode: 'flag' | 'positive' };
