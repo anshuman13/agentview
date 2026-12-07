@@ -648,7 +648,7 @@ Marks:
 - Sparklines are 1.5px, no axis or labels, coloured `--gain` or `--loss` by the period's direction (`sparkline().up`), neutral `--fg-muted` when unknown.
 
 Axes and labels (no chart junk):
-- One quiet axis: min and max value labels in Caption `--fg-muted`, start and end dates under the plot. No gridlines beyond one `--chart-grid` baseline (zero for gain bars, the range start for rebased lines). No chart borders, shadows or 3D, and no fill under a line except `area` on a single series.
+- One quiet axis: min and max value labels in Caption `--fg-muted`, start and end dates under the first and last point (end labels sit in a gutter beside the plot, not over the dates). No gridlines beyond one `--chart-grid` baseline (zero for gain bars, the range start for rebased lines). No chart borders, shadows or 3D, and no fill under a line except `area` on a single series.
 - At most 3 series: label each directly at its line end with its name, no legend. More than 3: a legend row of swatch and name above the plot, in series order.
 - Never a number on every point; the hover or tap readout carries values.
 - Log axis: a Linear / Log toggle (remembered per device) on price charts only, never on gain bars, rebased lines or anything that crosses zero. On Log, equal vertical distances are equal percentage moves; the min and max labels stay actual prices, and the toggle's state is always visible so a reader knows which scale they see. Use it for long ranges (5Y, 10Y) where a linear axis flattens the early years.

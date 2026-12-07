@@ -33,8 +33,17 @@
   gap: var(--space-4);
 }
 .chart-plot {
-  display: flex;
-  gap: var(--space-6);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-columns: auto;
+  grid-auto-flow: column;
+  gap: var(--space-4) var(--space-6);
+}
+.chart-plot > * {
+  grid-row: 1;
+}
+.chart-plot > .chart-axis.x {
+  grid-area: 2 / 1;
 }
 .chart-area {
   position: relative;

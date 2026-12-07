@@ -108,8 +108,8 @@ export function LineChart({
           </div>
         )}
         <Axis dir="y" ends={[format(hi), format(lo)]} />
+        <Axis dir="x" ends={[shortDay(days[0]), shortDay(days[days.length - 1])]} />
       </div>
-      <Axis dir="x" ends={[shortDay(days[0]), shortDay(days[days.length - 1])]} />
     </div>
   );
 }
