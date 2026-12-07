@@ -48,6 +48,10 @@ fun alarmAfter(watching: Boolean, up: Boolean): Long? = when {
     else -> PAUSED_AFTER_MS
 }
 
+// A reboot clears every alarm and nothing reopens the stream afterwards, and an update kills the process: when the
+// notices are on, arm the 2 minute step so the alarm posts the paused notice. Null leaves it unarmed.
+fun rearmAfter(notifyOn: Boolean, granted: Boolean): Long? = if (notifyOn && granted) PAUSED_AFTER_MS else null
+
 enum class AlarmOp { TICK, POST }
 
 // A live Hub steps the rule. Without one the alarm started a fresh process after Android killed the old one: it was
@@ -60,5 +64,14 @@ class PausedAlarmReceiver : BroadcastReceiver() {
             AlarmOp.TICK -> PausedAlarm.ticks.tryEmit(Unit)
             AlarmOp.POST -> Notifier(context.applicationContext as Application).paused(true)
         }
+    }
+}
+
+// BOOT_COMPLETED and MY_PACKAGE_REPLACED: the alarm is gone after a reboot and the process after an update.
+class PausedRearmReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val app = context.applicationContext as Application
+        val on = app.getSharedPreferences("agentview", 0).getBoolean("notify", true)
+        rearmAfter(on, Notifier(app).granted())?.let { PausedAlarm.arm(app, it) }
     }
 }

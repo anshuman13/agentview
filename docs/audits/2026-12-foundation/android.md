@@ -196,6 +196,13 @@ stopped with `scripts/audit/sandbox.sh stop <dir>` afterwards.
   `adb reverse` cut at 05:05:19, the check thawed it and the notice posted at 05:22:58 (17 minutes 39 s). Opening the
   app cancelled it. Left: in those cases the notice comes up to about 26 minutes late, the inexact window of the
   15 minute check.
+- Reboot and update (emulator, 7 Dec): with the alarm armed in the background, `adb install -r` of the same APK kept
+  it (same alarm, same due time), but `adb reboot` cleared it and nothing started the app, so no notice came.
+  `PausedRearmReceiver` now takes `BOOT_COMPLETED` and `MY_PACKAGE_REPLACED` (`RECEIVE_BOOT_COMPLETED` in the
+  manifest) and arms the 2 minute step when notifications are on and allowed (`rearmAfter` in `app/hub/PausedAlarm.kt`,
+  `PausedAlarmTest`, failed first); the alarm then posts the notice through `alarmOp`. Run: boot completed 05:28:11,
+  alarm armed 05:28:17, "Notifications paused" posted by 05:30:30. An update re-arms the 2 minute step too, since it
+  kills the process.
 
 ### AND-12: the offline copy of a chat was written without a temp file and rename
 

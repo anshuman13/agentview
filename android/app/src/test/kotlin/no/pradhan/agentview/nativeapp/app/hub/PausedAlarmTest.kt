@@ -25,4 +25,16 @@ class PausedAlarmTest {
         assertNull(alarmAfter(watching = false, up = true))
         assertNull(alarmAfter(watching = false, up = false))
     }
+
+    @Test fun bootOrUpdateArmsTheStepWhenNotificationsAreOn() {
+        assertEquals(PAUSED_AFTER_MS, rearmAfter(notifyOn = true, granted = true))
+    }
+
+    @Test fun bootOrUpdateDoesNothingWhenNotificationsAreOff() {
+        assertNull(rearmAfter(notifyOn = false, granted = true))
+    }
+
+    @Test fun bootOrUpdateDoesNothingWithoutThePermission() {
+        assertNull(rearmAfter(notifyOn = true, granted = false))
+    }
 }
