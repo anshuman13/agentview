@@ -38,6 +38,8 @@ class PausedNotice {
 // background outage: by delay while the process runs, by PausedAlarm when Doze or the freezer holds it.
 internal fun Hub.watchPaused() {
     val notice = PausedNotice()
+    PausedAlarm.hubs.incrementAndGet()
+    addCloseable { PausedAlarm.hubs.decrementAndGet() }
     val link = combine(_connected, foregroundNow, notifyOn, granted) { up, fore, on, ok -> up to (!fore && on && ok) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, false to false)
     viewModelScope.launch(Dispatchers.Default) {

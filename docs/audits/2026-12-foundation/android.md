@@ -176,13 +176,19 @@ stopped with `scripts/audit/sandbox.sh stop <dir>` afterwards.
 - Fix: partly fixed. When the app is in the background with notifications on and the stream has been down for 2
   minutes, one low-priority notice says "Notifications paused: not connected to AgentView"; a reconnect or the app
   coming back cancels it (`app/hub/PausedNotice.kt`, `PausedNoticeTest`, failed first with a 1 ms off threshold).
-  It cannot fire once Android has killed the process. The foreground service question stays open for the owner in
-  the Android theme spec.
+  The foreground service question stays open for the owner in the Android theme spec.
 - Doze timing (emulator, 7 Dec): with the app cached (procState 15), network cut and `deviceidle force-idle`, the
   coroutine `delay` alone posted nothing in 10 minutes. The second step now also runs from an inexact
   `setAndAllowWhileIdle` alarm (`app/hub/PausedAlarm.kt`), armed when the stream drops in the background and
   cancelled on reconnect or `onStart`; `PausedNotice.step` is unchanged. Rerun: the freezer froze the app 66 s after
   the cut, the alarm unfroze it and the notice posted 4 minutes after the cut; opening the app cancelled it.
+- Process death (emulator, 7 Dec): `Hub` lives with the activity, so an alarm that restarts a killed process found no
+  `Hub` to step the rule and the notice was lost. `PausedAlarmReceiver` now posts it itself when no `Hub` is alive in
+  the process (`alarmOp` in `app/hub/PausedAlarm.kt`, `PausedAlarmTest`, failed first); a live `Hub` still steps
+  `PausedNotice`. Run: network cut, app backgrounded (alarm armed), `am kill` at 04:37:38; the alarm started a fresh
+  process for the receiver and "Notifications paused" posted at 04:41:00, 3 minutes 22 s later (inexact window end).
+  Opening the app cancelled it. Seen on the way: a stream that drops after the app is frozen is not noticed until a
+  thaw, so the alarm is armed only when the drop is seen before the freeze.
 
 ### AND-12: the offline copy of a chat was written without a temp file and rename
 
