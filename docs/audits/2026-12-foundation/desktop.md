@@ -174,20 +174,23 @@ live Mac.
 
 ### DESK-08: the app bundle is replaced underneath the running window
 
-- Status: `suspicion`. The replace is read in the code; its effect on a running WKWebView app was not observed,
-  because that needs a build.
-- Harm: `crash`. `rm -rf /Applications/AgentView.app` removes the bundle of a process that is very likely running,
-  since the build was started from a button in that very window. macOS keeps the already-mapped executable pages, but
-  anything loaded lazily afterwards (a framework, an icon, a localised resource, a WebKit helper the webview spawns on
-  demand) is read from a path that now holds a different build's files. The window can crash or lose its webview, and
-  the user did not ask for the app to close.
+- Status: `dropped`, not reproduced. On 2026-12-07 a copy of the 2026-12-06 build was launched from a temp folder
+  (bundle id changed so its WebKit storage was its own, pointed at a `scripts/audit/sandbox.sh` server). A fresh
+  build of the current HEAD was then swapped in with the same `rm -rf`, `cp -R`, `rm -rf`, `mv` sequence `build()`
+  runs. The window kept running through a forced reload (WebContent and GPU helpers killed and respawned by WebKit,
+  the page fetching from the server again), a new terminal on the server and a second reload; quitting and opening
+  the swapped-in bundle started the new build. No `agentview` crash report appeared in
+  `~/Library/Logs/DiagnosticReports` and `log show` had no fault for the process.
+- Why it holds: a Tauri bundle carries only `Contents/MacOS/agentview`, `Info.plist` and `icon.icns`; the running
+  executable stays mapped from its unlinked inode (`lsof` still showed the old size), and every WebKit helper the
+  webview spawns on demand comes from `/System/Library/Frameworks/WebKit.framework`, not from the bundle. The window
+  keeps running the old build until reopened, which DESK-07's "Reopen to finish the update" already says.
+- Harm (as suspected): `crash`. The concern was that lazily loaded resources would be read from a path holding a
+  different build's files.
 - Frozen: no.
-- Where: `server/src/integrations/selfUpdate.ts:118`.
-- Reproduce: with the desktop window open, run the build and use the window (open a new chat, a terminal, a sketch
-  preview) while the `cp -R` runs.
-- Fix: after the swap in DESK-01, ask the running window to restart itself (a message over the event stream the
-  desktop build acts on) rather than hoping the user reopens it, and do the swap only while no window is open if that
-  turns out to be unsafe.
+- Where: `server/src/integrations/selfUpdate.ts:154`.
+- Not tested: clicks inside the window (the run had no screen or accessibility access), so new chat and sketch
+  preview were exercised only as server events and reloads.
 
 ### DESK-09: the desktop window forgets its size, position and zoom at every launch
 

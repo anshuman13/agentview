@@ -8,7 +8,7 @@ than one commit, or Swift and server changes together.
 The desktop app build runs in the API server's process group, so a server restart kills it halfway through replacing
 the app (DESK-02), and the one-build guard lived in memory, so a restart during a build allowed a second one (DESK-04, now fixed with
 a pid file).
-The bundle is swapped under the running window (DESK-08). With no server running, the desktop window shows
+The bundle is swapped under the running window (DESK-08, dropped, see desktop.md). With no server running, the desktop window shows
 "Reconnecting" forever and offers no way out (DESK-12). Quitting the menu bar app leaves the agent host and its CLIs
 running, and its own kill fallback never fires (DESK-14). Moving the repo leaves launchd pointing at the old menu bar
 binary (DESK-17).
@@ -18,7 +18,6 @@ binary (DESK-17).
 - The desktop build runs detached, with its pid in a file next to `app-built.sha`; a live pid there means "building"
   across server restarts.
 - The menu bar watchdog skips its health probe while a build runs.
-- After the swap, the running window is told to restart itself through the event stream.
 - When the stream has been down for 5 s, a panel says the server is not running and that the menu bar app starts it,
   with Retry, and hides when the stream is back. Done (first slice of DESK-12, every client, `Unreachable.tsx`). In
   the desktop window it also offers "Start server", which kickstarts the menu bar app's launchd job or says to run
@@ -48,6 +47,7 @@ binary (DESK-17).
 
 - Notarisation and signing (DESK-16), which needs a developer account decision.
 - Window state memory (DESK-09).
+- A restart of the running window after the swap (DESK-08 dropped: a swap under a running window did not crash it).
 - The server host suspicion SR-08, measured and not reproduced (SR-05, SR-06 and SR-07 were confirmed and fixed).
 
 ## Touches

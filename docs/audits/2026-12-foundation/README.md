@@ -57,7 +57,7 @@ this run). A row marked "spec" is confirmed but needs more than one commit, so i
 | 15 | [SEC-04](security.md#sec-04-every-netbird-peer-this-mac-can-see-gets-full-control-with-no-per-device-allow-list) | data loss | every NetBird peer gets full control | depends on the NetBird network | fixed 7b1517d0c |
 | 16 | [DS-10](data-safety.md#ds-10-a-failed-transcripts-tarball-is-not-retried-that-day) | data loss | a failed transcripts tarball is not retried that day | rare | fixed 6ed01b1e7 |
 | 17 | [DEP-01](dependencies.md#dep-01-the-hub-imports-the-agent-sdk-and-zod-without-declaring-them) | crash | the hub imports the agent SDK and zod without declaring them | any install outside the workspace | fixed 4273e23da |
-| 18 | [DESK-08](desktop.md#desk-08-the-app-bundle-is-replaced-underneath-the-running-window) | crash | the app bundle is replaced underneath the running window | each desktop update | suspicion |
+| 18 | [DESK-08](desktop.md#desk-08-the-app-bundle-is-replaced-underneath-the-running-window) | crash | the app bundle is replaced underneath the running window | each desktop update | dropped |
 | 19 | [PROV-01](providers.md#prov-01-a-weekly-or-model-limit-on-claude-neither-marks-the-account-nor-moves-the-chat) | wrong result | a weekly or model limit on Claude neither marks the account nor moves the chat | each weekly limit | fixed 70e086448 |
 | 20 | [SR-01](server-reliability.md#sr-01-after-a-host-crash-only-chats-with-an-open-run-come-back-without-their-scheduled-jobs) | wrong result | after a host crash only chats with an open run come back, without their jobs | each host crash | fixed 0b82da298 |
 | 21 | [AND-02](android.md#and-02-one-refused-queued-prompt-blocks-every-later-prompt-in-every-chat) | wrong result | one refused queued prompt blocks every later prompt on Android | each refused prompt offline | fixed 98bc84bd9 |
@@ -168,7 +168,7 @@ one commit with a test, or gets an open reason here.
   cursor and its writes failed with "database is locked"; it now raises the first window and exits.
 - SEC-04 (suspicion, data loss) fixed 7b1517d0c: an optional `~/.agentview/peers.json` list of NetBird names limits
   which peers reach the server and the hub; without it every NetBird peer may connect, as before.
-- Suspicions not fixed in this run: SEC-01 (Vite's own gate refuses LAN sockets), DESK-08 (the effect on a running
-  window was not observed), PERF-04 (the cause), AND-08 and AND-10; HUB-05 and PERF-02 are confirmed with only
-  their cost or cause a suspicion, and are frozen. SR-08 was not reproduced, DEP-05 closed and PROV-09 guarded (above);
-  TEST-04 is left only under frozen paths.
+- Suspicions not fixed in this run: SEC-01 (Vite's own gate refuses LAN sockets), PERF-04 (the cause), AND-08 and
+  AND-10; HUB-05 and PERF-02 are confirmed with only their cost or cause a suspicion, and are frozen. SR-08 was not
+  reproduced, DESK-08 dropped (desktop.md), DEP-05 closed and PROV-09 guarded (above); TEST-04 is left only under
+  frozen paths.
