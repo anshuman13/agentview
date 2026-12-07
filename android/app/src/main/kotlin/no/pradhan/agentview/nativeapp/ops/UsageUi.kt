@@ -26,7 +26,6 @@ import no.pradhan.agentview.nativeapp.ui.ChartSeries
 import no.pradhan.agentview.nativeapp.ui.Chip
 import no.pradhan.agentview.nativeapp.ui.ChipRow
 import no.pradhan.agentview.nativeapp.ui.EmptyState
-import no.pradhan.agentview.nativeapp.ui.Group
 import no.pradhan.agentview.nativeapp.ui.IconBtn
 import no.pradhan.agentview.nativeapp.ui.KeyValueItem
 import no.pradhan.agentview.nativeapp.ui.KeyValueList
@@ -116,9 +115,11 @@ private fun AccountUsage(a: UsageAccount, now: Long) {
         TokensPage(a.days) { tokensOpen = false }
         return
     }
-    Limits(limitRows(a.latest, now))
-    Week(dayPeaks(a.series, now))
-    Group { SettingsRow("Tokens per day", onClick = { tokensOpen = true }) }
+    Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp16)) {
+        Limits(limitRows(a.latest, now))
+        Week(dayPeaks(a.series, now))
+        SettingsRow("Tokens per day", onClick = { tokensOpen = true })
+    }
 }
 
 @Composable
@@ -136,15 +137,17 @@ private fun Limits(rows: List<LimitRow>) {
 private fun Week(peaks: UsagePeaks) {
     if (peaks.fiveHour.isEmpty() && peaks.week.isEmpty()) return
     SectionHeader("Last 7 days")
-    LineChart(
-        listOf(
-            ChartSeries("five", "5-hour", chartColor(0), peaks.fiveHour),
-            ChartSeries("week", "Weekly", chartColor(CHART_WEEK), peaks.week)
-        ),
-        format = { "${Math.round(it)}%" },
-        label = "Highest 5-hour and weekly use per day over the last 7 days",
-        baseline = 0.0
-    )
+    Column(Modifier.padding(horizontal = Tokens.listPad)) {
+        LineChart(
+            listOf(
+                ChartSeries("five", "5-hour", chartColor(0), peaks.fiveHour),
+                ChartSeries("week", "Weekly", chartColor(CHART_WEEK), peaks.week)
+            ),
+            format = { "${Math.round(it)}%" },
+            label = "Highest 5-hour and weekly use per day over the last 7 days",
+            baseline = 0.0
+        )
+    }
 }
 
 @Composable
