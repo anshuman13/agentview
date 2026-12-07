@@ -124,7 +124,8 @@ one commit with a test, or gets an open reason here.
 - Cosmetic: PROV-05 fixed f47d83d9a: `limitReset` reads the clock in the zone the notice names, such as
   "(America/New_York)", and uses local time only when the zone is missing or unknown.
 - Cosmetic: SR-09 fixed 53e717f72 (the note on a chat trimmed twice counts every hidden event), AND-05 fixed
-  c6a625220 (Android says "Not connected" only for network errors and no longer for a cancelled scope).
+  c6a625220 (Android says "Not connected" only for network errors and no longer for a cancelled scope), and the AND-06
+  notice action and transcript sync catches it never reached fixed 9012e85d1.
 - TEST-06 (new, wrong result) fixed d2ec7fac5: the hooks tests no longer start the real Claude CLI; a guard fails any test that
   does.
 - TEST-08 (new, cosmetic) fixed f65d41da4: the Mac name layout test no longer saves a screenshot into `web/e2e/shots/` on every
@@ -205,8 +206,8 @@ one commit with a test, or gets an open reason here.
 
 ## Left for the owner
 
-- Push the commits ahead of origin/main: 4d8409ca2 through aa6887750 (7 on 7 Dec) and the commit that added this
-  section; `git log origin/main..HEAD` lists them.
+- Push the commits ahead of origin/main: 4d8409ca2 through aa6887750 (7 on 7 Dec), a286630de (this section),
+  9012e85d1 (AND-06 catches) and the commit citing it; `git log origin/main..HEAD` lists them.
 - Restart the server (`curl -XPOST http://127.0.0.1:7777/api/restart`) so it runs the server and shared fixes it has not
   loaded since task 26, among them the DS-11 backup watches (841847a76, 32e8c674a, f9c96450d, 6b96a3912, ec70c9642),
   the PROV-05 zone fix (f47d83d9a) and the relay frame type (b6dcf7d8c).

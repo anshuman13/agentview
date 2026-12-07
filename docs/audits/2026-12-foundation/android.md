@@ -103,7 +103,9 @@ stopped with `scripts/audit/sandbox.sh stop <dir>` afterwards.
   - SwallowedException 8 and TooGenericExceptionCaught 10: `CodexStore.kt` (cache load clears the cache on any error,
     acceptable since the cache holds only synced rows, but see AND-01), `HubCommands.kt` (AND-05), `ReplyLogic.kt`
     (AND-04), `HubWrites.kt` (wraps errors with their text, fine), `Hub.kt` alarm (reports the error, fine),
-    `NoticeActions.kt` (reports "Not sent", fine), `MeetingsLogic.kt`, `CodexSheets.kt`, `Collect.kt` (rethrows
+    `NoticeActions.kt` (reported "Not sent: <raw message>"; fixed 9012e85d1 with the `HubWrites.kt` transcript sync
+    catch: both go through `sendFailure`, so a network error says "Not connected" and a cancelled scope is thrown on;
+    the `SwallowedException:HubWrites.kt$e: Exception` entry is gone), `MeetingsLogic.kt`, `CodexSheets.kt`, `Collect.kt` (rethrows
     cancellation, fine).
   - LambdaParameterInRestartableEffect 11 (`ChangesUi.kt` onBack and onCounts, `CodexPages.kt`, `Collect.kt` fetch,
     `DeployUi.kt` reload, `McpUi.kt` recheck, `MeetingPage.kt`): an effect keeps the first lambda it saw, so a
