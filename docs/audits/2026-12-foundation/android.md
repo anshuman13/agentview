@@ -178,6 +178,11 @@ stopped with `scripts/audit/sandbox.sh stop <dir>` afterwards.
   coming back cancels it (`app/hub/PausedNotice.kt`, `PausedNoticeTest`, failed first with a 1 ms off threshold).
   It cannot fire once Android has killed the process. The foreground service question stays open for the owner in
   the Android theme spec.
+- Doze timing (emulator, 7 Dec): with the app cached (procState 15), network cut and `deviceidle force-idle`, the
+  coroutine `delay` alone posted nothing in 10 minutes. The second step now also runs from an inexact
+  `setAndAllowWhileIdle` alarm (`app/hub/PausedAlarm.kt`), armed when the stream drops in the background and
+  cancelled on reconnect or `onStart`; `PausedNotice.step` is unchanged. Rerun: the freezer froze the app 66 s after
+  the cut, the alarm unfroze it and the notice posted 4 minutes after the cut; opening the app cancelled it.
 
 ### AND-12: the offline copy of a chat was written without a temp file and rename
 

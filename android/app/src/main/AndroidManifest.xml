@@ -48,6 +48,7 @@
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
         <receiver android:name=".NoticeReceiver" android:exported="false" />
+        <receiver android:name=".app.hub.PausedAlarmReceiver" android:exported="false" />
         <receiver android:name=".WaitingWidgetReceiver" android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />

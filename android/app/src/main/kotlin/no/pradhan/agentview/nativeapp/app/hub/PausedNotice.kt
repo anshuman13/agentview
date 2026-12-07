@@ -3,8 +3,10 @@ package no.pradhan.agentview.nativeapp.app.hub
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 const val PAUSED_AFTER_MS = 120_000L
@@ -33,18 +35,28 @@ class PausedNotice {
 }
 
 // Steps the notice on every change of the link, foreground or notification setting, and once more two minutes into a
-// background outage.
+// background outage: by delay while the process runs, by PausedAlarm when Doze or the freezer holds it.
 internal fun Hub.watchPaused() {
     val notice = PausedNotice()
+    val link = combine(_connected, foregroundNow, notifyOn, granted) { up, fore, on, ok -> up to (!fore && on && ok) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false to false)
     viewModelScope.launch(Dispatchers.Default) {
-        combine(_connected, foregroundNow, notifyOn, granted) { up, fore, on, ok -> up to (!fore && on && ok) }
-            .collectLatest { (up, watching) ->
+        link.collectLatest { (up, watching) ->
+            apply(notice.step(watching, up, System.currentTimeMillis()))
+            if (watching && !up) {
+                PausedAlarm.arm(app)
+                delay(PAUSED_AFTER_MS)
                 apply(notice.step(watching, up, System.currentTimeMillis()))
-                if (watching && !up) {
-                    delay(PAUSED_AFTER_MS)
-                    apply(notice.step(watching, up, System.currentTimeMillis()))
-                }
+            } else {
+                PausedAlarm.cancel(app)
             }
+        }
+    }
+    viewModelScope.launch(Dispatchers.Default) {
+        PausedAlarm.ticks.collect {
+            val (up, watching) = link.value
+            apply(notice.step(watching, up, System.currentTimeMillis()))
+        }
     }
 }
 
