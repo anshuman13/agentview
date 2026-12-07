@@ -9,11 +9,13 @@ import { post } from './notify.js';
 
 const DIR = path.join(os.homedir(), '.agentview/mini-backups');
 
-const localFiles = (): BackupFile[] =>
-  readdirSync(DIR)
+const DAY = 86_400_000;
+
+const localFiles = (dir = DIR): BackupFile[] =>
+  readdirSync(dir)
     .filter((n) => BACKUP_NAME.test(n))
     .map((name) => {
-      const st = statSync(path.join(DIR, name));
+      const st = statSync(path.join(dir, name));
       return { name, size: st.size, mtime: st.mtimeMs };
     });
 
@@ -61,10 +63,37 @@ function checkNewestDb() {
   if (result !== 'ok') post('Backup database is damaged', db, result.slice(0, 200));
 }
 
+// Returns a check that notifies, at most once a day, while the newest pulled hub database is over 2 days old.
+export function backupAgeWatch(dir: string, notify: (title: string, subtitle: string, body: string) => void) {
+  let warnedDay = '';
+  return (now: number) => {
+    let newest = 0;
+    try {
+      for (const f of localFiles(dir)) if (f.name.startsWith('assistant-')) newest = Math.max(newest, f.mtime);
+    } catch {
+      return;
+    }
+    if (!newest) return;
+    const days = Math.floor((now - newest) / DAY);
+    const today = new Date(now).toDateString();
+    if (now - newest <= 2 * DAY || warnedDay === today) return;
+    warnedDay = today;
+    notify(
+      `Backups are ${days} days old`,
+      'Hub backups',
+      `The newest hub database copy in ${dir} is ${days} days old.`,
+    );
+  };
+}
+
 // On a Mac without the hub: try every hour, so a laptop that was asleep catches up when it wakes.
 export function startBackupPull() {
   if (new URL(hubBase()).hostname === 'localhost') return;
-  const run = () => pullBackups().catch((err) => console.error('backup pull:', errText(err)));
+  const checkAge = backupAgeWatch(DIR, post);
+  const run = () =>
+    pullBackups()
+      .catch((err) => console.error('backup pull:', errText(err)))
+      .finally(() => checkAge(Date.now()));
   setTimeout(run, 60_000);
   setInterval(run, 3_600_000);
 }
