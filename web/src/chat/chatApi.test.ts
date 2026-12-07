@@ -1,10 +1,17 @@
-import { describe, expect, it, vi } from 'bun:test';
+import { afterAll, describe, expect, it, vi } from 'bun:test';
 import { stubGlobal } from '../../../testing';
 
 const noop = () => {
   // A stub: the code under test may call it, and the test has nothing to check there.
 };
 
+// Bun keeps a module mock for every later test file, so the real modules go back after this one.
+const realModules = {
+  '../app/store': { ...(await import('../app/store')) },
+};
+afterAll(() => {
+  for (const [name, mod] of Object.entries(realModules)) vi.mock(name, () => mod);
+});
 vi.mock('../app/store', () => ({
   api: (path: string) => path,
   chatPath: (path: string) => path,

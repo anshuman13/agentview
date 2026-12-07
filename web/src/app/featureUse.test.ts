@@ -1,7 +1,21 @@
-import { beforeEach, describe, expect, it, vi } from 'bun:test';
+import { afterAll, beforeEach, describe, expect, it, vi } from 'bun:test';
 import { FEATURES } from '../../../shared/workspace/featureUse';
 import { stubGlobal } from '../../../testing';
 
+// Bun keeps a module mock for every later test file, so the real modules go back after this one.
+const realModules = {
+  './featureUseApi': { ...(await import('./featureUseApi')) },
+  './store': { ...(await import('./store')) },
+  './newChat': { ...(await import('./newChat')) },
+  './runtime/notify': { ...(await import('./runtime/notify')) },
+  '../chat/chatActions': { ...(await import('../chat/chatActions')) },
+  '../hub/view': { ...(await import('../hub/view')) },
+  '../ui/util': { ...(await import('../ui/util')) },
+  '../hub/tasks/week/time': { ...(await import('../hub/tasks/week/time')) },
+};
+afterAll(() => {
+  for (const [name, mod] of Object.entries(realModules)) vi.mock(name, () => mod);
+});
 vi.mock('./featureUseApi', () => ({ postFeatureUse: vi.fn(() => Promise.resolve({ recorded: true })) }));
 vi.mock('./store', () => ({
   useStore: vi.fn(),

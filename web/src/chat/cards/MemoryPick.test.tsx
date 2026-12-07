@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'bun:test';
+import { afterAll, describe, expect, it, vi } from 'bun:test';
 import { createRequire } from 'node:module';
 import type { ComponentProps, ReactElement, ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -28,6 +28,18 @@ const states: unknown[] = [];
 const sets: unknown[] = [];
 const removed: string[] = [];
 const react = createRequire(import.meta.url)('react') as typeof import('react');
+// Bun keeps a module mock for every later test file, so the real modules go back after this one.
+const realModules = {
+  react: { ...react },
+  '../../hub/data': { ...data },
+  '../../ui/overlays/Dialog': { ...(await import('../../ui/overlays/Dialog')) },
+  '../../ui/ListRow': { ...rowModule },
+  '../../ui/Button': { ...buttonModule },
+  '../chatApi': { ...chatApi },
+};
+afterAll(() => {
+  for (const [name, mod] of Object.entries(realModules)) vi.mock(name, () => mod);
+});
 vi.mock('react', () => ({
   ...react,
   useState: (init: unknown) => (states.length ? [states.shift(), (v: unknown) => sets.push(v)] : react.useState(init)),

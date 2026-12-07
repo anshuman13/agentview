@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'bun:test';
 import { stubGlobal } from '../../../testing';
 
 const noop = () => {
@@ -13,6 +13,13 @@ stubGlobal('localStorage', {
 stubGlobal('document', { title: '', hidden: false, addEventListener: noop });
 const send = vi.fn();
 const prompt = vi.fn();
+// Bun keeps a module mock for every later test file, so the real modules go back after this one.
+const realModules = {
+  './store/send': { ...(await import('./store/send')) },
+};
+afterAll(() => {
+  for (const [name, mod] of Object.entries(realModules)) vi.mock(name, () => mod);
+});
 vi.mock('./store/send', () => ({ send, prompt }));
 const { appSettings } = await import('./appSettings');
 const { getState, set } = await import('./store/core');

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'bun:test';
+import { afterAll, describe, expect, it, vi } from 'bun:test';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { stubGlobal } from '../../../testing';
 
@@ -15,6 +15,15 @@ const store = {
   recentFiles: [] as string[],
   ui: { sketch: null },
 };
+// Bun keeps a module mock for every later test file, so the real modules go back after this one.
+const realModules = {
+  '../hub/data': { ...(await import('../hub/data')) },
+  './store': { ...(await import('./store')) },
+  '../workspace/docs/useSketches': { ...(await import('../workspace/docs/useSketches')) },
+};
+afterAll(() => {
+  for (const [name, mod] of Object.entries(realModules)) vi.mock(name, () => mod);
+});
 vi.mock('../hub/data', () => ({
   useAssistantStore: vi.fn(),
   assistantStore: vi.fn(),
