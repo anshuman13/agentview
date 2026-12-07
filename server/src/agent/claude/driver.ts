@@ -569,14 +569,25 @@ export class ClaudeDriver implements AgentDriver {
     this.host.turnResult({
       id: msg.uuid,
       ok,
-      text: ok
-        ? msg.result
-        : `Turn ended: ${msg.subtype}${'errors' in msg && msg.errors[0] ? `: ${msg.errors[0]}` : ''}`,
+      text: ok ? msg.result : turnEndText(msg.subtype, 'errors' in msg ? msg.errors : []),
       tokens: claudeTokens(this.state.session.model ?? '', msg.usage),
       isError: msg.is_error,
       ...(interrupted && { interrupted }),
     });
   }
+}
+
+const TURN_END: Record<string, string> = {
+  error_max_turns: 'it reached the turn limit',
+  error_max_budget_usd: 'it reached the cost budget',
+  error_during_execution: 'the Claude CLI failed',
+  error_max_structured_output_retries: 'the answer did not fit the asked format',
+};
+
+// A failed result as a sentence; an unknown subtype is shown as is.
+export function turnEndText(subtype: string, errors: string[]) {
+  const first = errors[0] ? `: ${errors[0]}` : '';
+  return `Turn ended: ${TURN_END[subtype] ?? subtype}${first}`;
 }
 
 // The CLI's own signs that a turn was cut short by the user: an aborted tool or stream, or a user message during a tool call.

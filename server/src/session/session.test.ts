@@ -259,7 +259,7 @@ describe('AgentSession turns', () => {
       handle(ended({ errors: ['API Error: 500'], terminal_reason: 'api_error' }));
       expect(s.state.events.filter((e) => e.kind === 'result').at(-1)).toMatchObject({
         isError: true,
-        text: 'Turn ended: error_during_execution: API Error: 500',
+        text: 'Turn ended: the Claude CLI failed: API Error: 500',
       });
       expect(s.failed).toBe(true);
     });
@@ -2054,7 +2054,7 @@ describe('job runs', () => {
     });
     expect(s.onJobTurn).toHaveBeenCalledWith(id, true);
     expect(runs.get(id)).toMatchObject({
-      rounds: [{ outcome: 'failed', line: 'Turn ended: error_during_execution: Sandbox dependencies are missing' }],
+      rounds: [{ outcome: 'failed', line: 'Turn ended: the Claude CLI failed: Sandbox dependencies are missing' }],
     });
   });
 });
