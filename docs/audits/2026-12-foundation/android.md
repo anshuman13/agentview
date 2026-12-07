@@ -119,15 +119,20 @@ stopped with `scripts/audit/sandbox.sh stop <dir>` afterwards.
 
 ### AND-07: every keystroke in the composer re-encodes and rewrites the whole drafts map
 
-- Status: `confirmed`, code read; the per-keystroke cost was not measured.
+- Status: `confirmed` by reading, closed after measuring: the cost does not show in frame times.
 - Harm: `slow`. `ComposerState.set` calls `hub.setDraft` on every changed character, and `Drafts.set` re-encodes the
   whole map of up to 30 drafts (`MAX_DRAFTS`) and hands it to `SharedPreferences.apply()` on the main thread.
 - Frozen: no.
 - Where: `net/Offline.kt` (`Drafts.set`), `chat/composer/ComposerState.kt:31`, `app/hub/Hub.kt:516` (`setDraft`).
 - Reproduce: `dumpsys gfxinfo <pkg> reset`, type 100 characters with `input text`, read gfxinfo; once with 30 long
   drafts held and once with one.
-- Fix: write the draft on a short debounce and on leaving the composer, or keep one preference key per chat. Open:
-  `slow` and not measured, so not fixed in this run; in [specs/android-writes.md](specs/android-writes.md).
+- Measured (task 88, emulator `avn`, installed debuggable 0.2.14 build, read-only mode, 100 characters as ten
+  `input text` calls of ten): one 40 character draft held: 62 and 64 frames, 13 and 12 janky (21%, 19%), 90th
+  percentile 40 and 38 ms, 99th 73 and 48 ms. 29 drafts of 2000 characters plus the typed one (30, `MAX_DRAFTS`, a
+  62 KB prefs file): 70 and 69 frames, 14 and 14 janky (20%, 20%), 90th 42 and 40 ms, 99th 53 and 46 ms. The typed
+  text was in the saved drafts map both times.
+- Fix: none. The 30 draft runs are within run to run noise of the one draft runs, so the debounce in
+  [specs/android-writes.md](specs/android-writes.md) is not worth the changed save timing. Closed.
 
 ### AND-08: the `rememberLoad` baseline entry can freeze a fetch lambda
 

@@ -134,10 +134,11 @@ one commit with a test, or gets an open reason here.
 - HUB-08 (new, wrong result) fixed 3c627cddc: the server reads `hubUrl` per call and no longer picks localhost because an old
   hub database is left; the hub Mac is told by its installed launch agent.
 - Helper drafts folded in (task 27): AND-12 (new, data loss) fixed e664878ee, the offline chat copy is written via a
-  temp file and rename. AND-07 (slow) stays open and is in the Android writes spec, AND-13 is fixed (below); AND-08,
+  temp file and rename. AND-07 (slow) is closed after measuring (below), AND-13 is fixed (below); AND-08,
   AND-09, AND-10 (frozen) and AND-11 (a product choice) are in the Android spec.
-- AND-07 open: the per-keystroke cost was never measured on a device, and a debounce changes when a typed draft is
-  saved, so it waits for the gfxinfo numbers the spec asks for.
+- AND-07 (slow) closed without a fix: typing 100 characters on the emulator gave a 90th percentile of 38 to 40 ms and
+  19 to 21% janky frames with one draft held, and 40 to 42 ms and 20% with 30 drafts of 2000 characters, so the
+  per-keystroke rewrite does not show and the debounce is not worth the changed save timing.
 - AND-13 (suspicion, slow) confirmed and fixed 7c635c9e8: ten stream drops on the emulator made 80 refetch requests
   before and 16 after; a reconnect refetches settings, the workspace and the MCP groups at most every 30 s.
 - HUB-09 (slow) fixed eacefe159: a locked hub database answers 503, which the clients retry quietly, instead of 500.

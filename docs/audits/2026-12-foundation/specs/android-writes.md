@@ -5,7 +5,8 @@ measured in this run, so they were left open. They are split from [android.md](a
 different files (`net/`, `chat/composer/`, `app/hub/`) and that spec already holds seven criteria.
 
 AND-13 is done in 7c635c9e8: criterion 3 (`ReconnectRefreshTest`) and its request counts in criterion 4 (80 before,
-16 after, in `android.md`). AND-07 is still open.
+16 after, in `android.md`). AND-07 is closed without a fix: the gfxinfo numbers in `android.md` show no
+difference between one draft and 30 long drafts, so criteria 1 and 2 (the debounce) are dropped.
 
 ## Problem
 
