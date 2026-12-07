@@ -378,6 +378,13 @@ export class CodexDriver implements AgentDriver {
     this.turnId = null;
   }
 
+  // The process once it is ready. It can exit while a request waits for it, and then detach() has cleared it.
+  private async live() {
+    await this.ready;
+    if (!this.rpc) throw new Error('The codex process ended');
+    return this.rpc;
+  }
+
   private lost() {
     if (!this.rpc) return;
     this.detach();
@@ -396,9 +403,7 @@ export class CodexDriver implements AgentDriver {
   private async deliver(text: string, steer: boolean, title = false, stops = this.stops, id?: string) {
     const input = userInput(text);
     try {
-      await this.ready;
-      const rpc = this.rpc;
-      if (!rpc) throw new Error('The codex process ended');
+      const rpc = await this.live();
       // A new thread has its id only once the process is ready.
       if (title && this.threadId)
         void noteThread(this.threadId, { cwd: this.host.cwd, summary: text.replace(/\s+/g, ' ').trim().slice(0, 80) });
@@ -462,8 +467,7 @@ export class CodexDriver implements AgentDriver {
     this.start();
     this.queue = this.queue.then(async () => {
       try {
-        await this.ready;
-        await this.rpc!.request('thread/compact/start', { threadId: this.threadId });
+        await (await this.live()).request('thread/compact/start', { threadId: this.threadId });
       } catch (err) {
         this.host.compactFailed(errText(err));
         this.host.turnResult({ id: randomUUID(), ok: true, text: '', isError: false });
@@ -476,8 +480,8 @@ export class CodexDriver implements AgentDriver {
     this.start();
     this.queue = this.queue.then(async () => {
       try {
-        await this.ready;
-        const res = await this.rpc!.request<{ thread: Thread; model: string }>('thread/start', this.threadStart());
+        const rpc = await this.live();
+        const res = await rpc.request<{ thread: Thread; model: string }>('thread/start', this.threadStart());
         this.threadId = res.thread.id;
         this.rollout = res.thread.path ?? null;
         if (this.dirs.length) void saveAddedDirs(res.thread.id, this.dirs);
@@ -596,8 +600,7 @@ export class CodexDriver implements AgentDriver {
 
   async mcpStatus(): Promise<McpServer[] | null> {
     this.start();
-    await this.ready;
-    const { data } = await this.rpc!.request<{ data: McpServerStatus[] }>('mcpServerStatus/list', {
+    const { data } = await (await this.live()).request<{ data: McpServerStatus[] }>('mcpServerStatus/list', {
       threadId: this.threadId,
     });
     return data.map((s) => ({
@@ -622,21 +625,18 @@ export class CodexDriver implements AgentDriver {
 
   async reconnectMcp() {
     this.start();
-    await this.ready;
-    await this.rpc!.request('config/mcpServer/reload');
+    await (await this.live()).request('config/mcpServer/reload');
   }
 
   async toggleMcp(name: string, enabled: boolean) {
     this.start();
-    await this.ready;
-    await toggleCodexServer(this.rpc!, name, enabled);
+    await toggleCodexServer(await this.live(), name, enabled);
   }
 
   async addMcp(name: string, def: unknown) {
     this.start();
-    await this.ready;
     try {
-      await addCodexServer(this.rpc!, name, def as McpServerDef);
+      await addCodexServer(await this.live(), name, def as McpServerDef);
       return {};
     } catch (err) {
       return { error: errText(err) };
@@ -645,8 +645,7 @@ export class CodexDriver implements AgentDriver {
 
   async loginMcp(name: string) {
     this.start();
-    await this.ready;
-    return loginCodexServer(this.rpc!, name, this.threadId);
+    return loginCodexServer(await this.live(), name, this.threadId);
   }
 
   // The thread is read through a short-lived process, so a reopened chat starts none until its first prompt.

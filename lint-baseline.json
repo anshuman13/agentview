@@ -336,7 +336,6 @@
  "style/noNonNullAssertion server/src/agent/codex/collab.test.ts": 1,
  "style/noNonNullAssertion server/src/agent/codex/context.test.ts": 5,
  "style/noNonNullAssertion server/src/agent/codex/driver.test.ts": 1,
- "style/noNonNullAssertion server/src/agent/codex/driver.ts": 7,
  "style/noNonNullAssertion server/src/agent/codex/stream.test.ts": 1,
  "style/noNonNullAssertion server/src/agent/tools/data.test.ts": 1,
  "style/noNonNullAssertion server/src/agent/tools/travel.test.ts": 8,
