@@ -228,8 +228,6 @@ test.describe('fixed cases at 1440x900', () => {
     await field.fill('Studio');
     await field.press('Enter');
     await expect(page.locator('.statusbar')).toContainText('Studio');
-    await field.scrollIntoViewIfNeeded();
-    await page.locator('.st-group').first().screenshot({ path: 'e2e/shots/settings-mac-name.png' });
   });
   test('a sidebar saved wider than the window allows shrinks to fit', async ({ page }) => {
     await page.setViewportSize({ width: 1024, height: 700 });

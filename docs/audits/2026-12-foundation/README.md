@@ -115,6 +115,8 @@ one commit with a test, or gets an open reason here.
   c6a625220 (Android says "Not connected" only for network errors and no longer for a cancelled scope).
 - TEST-06 (new, wrong result) fixed d2ec7fac5: the hooks tests no longer start the real Claude CLI; a guard fails any test that
   does.
+- TEST-08 (new, cosmetic): the Mac name layout test no longer saves a screenshot into `web/e2e/shots/` on every
+  e2e run, and `web/.gitignore` ignores that folder.
 - TEST-07 (new, wrong result) fixed ddb5f518f: the Changes view clears a stale git status and shows the error when the
   status request throws. Found in the TEST-04 pass, which removed every `noEmptyBlockStatements` and
   `noUnusedImports` baseline entry outside frozen paths (9fd2f1716, a8915a597).
