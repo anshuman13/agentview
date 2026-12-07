@@ -8,7 +8,9 @@ fail() {
 subject=$(grep -v '^#' "$1" | grep -m1 '[^[:space:]]')
 case "$subject" in Merge\ * | Revert\ *) exit 0 ;; esac
 [ "$(grep -v '^#' "$1" | grep -c '[^[:space:]]')" -eq 1 ] || fail 'subject line only, no body and no trailers'
-[ "${#subject}" -le 50 ] || fail "the subject is ${#subject} characters, the limit is 50"
+# Count characters, not bytes, whatever the locale: drop UTF-8 continuation bytes, then count bytes.
+chars=$(printf %s "$subject" | LC_ALL=C tr -d '\200-\277' | wc -c | tr -d ' ')
+[ "$chars" -le 50 ] || fail "the subject is $chars characters, the limit is 50"
 case "$subject" in *.) fail 'no trailing period' ;; esac
 em=$(printf '\342\200\224')
 en=$(printf '\342\200\223')

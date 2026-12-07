@@ -21,13 +21,13 @@ const env = { HOME: home, PATH: `${bin}:/usr/bin:/bin`, GIT_CONFIG_NOSYSTEM: '1'
 const git = (...args: string[]) => Bun.spawnSync(['git', ...args], { cwd: repo, env });
 git('init', '-q');
 
-const hook = (name: string, ...args: string[]) =>
-  Bun.spawnSync(['sh', join(import.meta.dir, name), ...args], { cwd: repo, env }).exitCode;
+const hook = (name: string, args: string[] = [], extra: Record<string, string> = {}) =>
+  Bun.spawnSync(['sh', join(import.meta.dir, name), ...args], { cwd: repo, env: { ...env, ...extra } }).exitCode;
 
-const msg = (subject: string) => {
+const msg = (subject: string, extra: Record<string, string> = {}, body = '') => {
   const file = join(root, 'MSG');
-  writeFileSync(file, `${subject}\n# a comment line\n`);
-  return hook('commit-msg', file);
+  writeFileSync(file, `${subject}\n${body}# a comment line\n`);
+  return hook('commit-msg', [file], extra);
 };
 
 // Stages exactly one file with the given path and content, on a fresh index.
@@ -41,6 +41,20 @@ const preCommit = (path: string, content: string) => {
 
 test('a clean subject passes', () => {
   expect(msg('Add the hooks test')).toBe(0);
+});
+
+test('the subject is at most 50 characters, one line and has no trailing period', () => {
+  expect(msg('a'.repeat(50))).toBe(0);
+  expect(msg('a'.repeat(51))).not.toBe(0);
+  expect(msg('Add the hooks test', {}, '\nA body line\n')).not.toBe(0);
+  expect(msg('Add the hooks test.')).not.toBe(0);
+});
+
+test('the limit counts characters, not bytes, outside a UTF-8 locale', () => {
+  const subject = `Fix æøå ${'a'.repeat(41)}`;
+  expect(subject.length).toBe(49);
+  expect(msg(subject, { LC_ALL: 'C' })).toBe(0);
+  expect(msg(`${subject}bb`, { LC_ALL: 'C' })).not.toBe(0);
 });
 
 test('a private name in the subject fails', () => {

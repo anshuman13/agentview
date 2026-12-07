@@ -314,7 +314,7 @@ transcript turn that frozen `web/src/sessions/brief` imports).
 | Run `bun test` only from the listed folders (`AGENTS.md`) | none | TEST-02 |
 | `bun run test` passes in those folders (`AGENTS.md`) | the `test` scripts pass `--parallel` | plain `bun test` still leaks (TEST-01) |
 | Lint baseline only shrinks (`AGENTS.md`) | `scripts/lint.ts` checks rises only | TEST-03 |
-| Commit subject 50 characters, no body, no trailers, no em or en dash, no ` -- ` (`AGENTS.md`, global rules) | `scripts/commit-msg`, `scripts/hooks.test.ts` | covered for the dashes (TEST-12); length and body unchecked by the test |
+| Commit subject 50 characters, no body, no trailers, no em or en dash, no ` -- ` (`AGENTS.md`, global rules) | `scripts/commit-msg`, `scripts/hooks.test.ts` | covered (TEST-12): dashes, 50 and 51 characters, a body line, a trailing period, and characters not bytes under `LC_ALL=C` |
 | No private names in commits (`AGENTS.md`) | `scripts/pre-commit` and `scripts/commit-msg`, `scripts/hooks.test.ts` | covered: subject, added paths and added lines (TEST-12) |
 | A folder over 25 source files fails (`AGENTS.md`) | `shared/folderSize.test.ts` | covered |
 | A new hub column is in `tables.json` and `SYNCED_FIELDS` (`AGENTS.md`) | `web/src/sharedCases.test.ts:2245`, `SharedCasesTest.kt:3419` | covered |

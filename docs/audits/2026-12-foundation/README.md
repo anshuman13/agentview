@@ -141,7 +141,9 @@ one commit with a test, or gets an open reason here.
   review, which read all 83 non-test findings outside frozen paths and typed or explained the other 75 (bfc486f0a).
 - TEST-12 (new, data loss for a public repo) fixed 9a9880da1: `commit-msg` now
   checks the subject against the private list and refuses en dashes and ` -- `, and `pre-commit` checks added paths
-  and added lines that start with `+`.
+  and added lines that start with `+`. A later fix makes `commit-msg` count the 50-character limit in characters,
+  not bytes, so a subject with `æøå` passes under `LC_ALL=C` (a launchd job or GUI client with no `LANG`); the test
+  now also covers 50 and 51 characters, a body line and a trailing period.
 - TEST-07 (new, wrong result) fixed ddb5f518f: the Changes view clears a stale git status and shows the error when the
   status request throws. Found in the TEST-04 pass, which removed every `noEmptyBlockStatements` and
   `noUnusedImports` baseline entry outside frozen paths (9fd2f1716, a8915a597).
@@ -225,13 +227,13 @@ one commit with a test, or gets an open reason here.
 
 ## Left for the owner
 
-- Push the 28 commits ahead of origin/main: 4d8409ca2 through aa6887750 (7 on 7 Dec), a286630de (this section),
+- Push the 29 commits ahead of origin/main: 4d8409ca2 through aa6887750 (7 on 7 Dec), a286630de (this section),
   9012e85d1 (AND-06 catches), f2819777c (citing it), 79f6d2755 (the `Fixed:` lines in the area files), 3d5e5bd58
   (citing 79f6d2755 here), 5d01f14d8 (TEST-10), 332d84f16 (TEST-11), bfc486f0a (the `noNonNullAssertion` review),
   ba4e5b5fe (recording them here), 1c9477623 (the AND-06 effect lambda review), 7205f8908 (AND-06 unused
   parameters), af8210b08 (recording it), 50471294c (the DS-04 two-process test), 3b8826b33 (recording it), a561b1ba6 (the `markLimited`
-  two-process test), 1f7e17d75 (recording it), 9a9880da1 (the TEST-12 hooks fix), 68367218b (citing it), 46a6afc1c (the sanitizer tests), c476bba32 (the small `suspicious/*` groups) and the remaining lint groups commit; `git log origin/main..HEAD` lists them.
-- Rerun `bun run hooks` so `.git/hooks` gets the TEST-12 `commit-msg` and `pre-commit` (the installed copies matched
+  two-process test), 1f7e17d75 (recording it), 9a9880da1 (the TEST-12 hooks fix), 68367218b (citing it), 46a6afc1c (the sanitizer tests), c476bba32 (the small `suspicious/*` groups), 14a5edb7e (the remaining lint groups) and the `commit-msg` character count commit; `git log origin/main..HEAD` lists them.
+- Rerun `bun run hooks` so `.git/hooks` gets the TEST-12 `commit-msg` (with its character count) and `pre-commit` (the installed copies matched
   `scripts/` before it).
 - Restart the server (`curl -XPOST http://127.0.0.1:7777/api/restart`) so it runs the server and shared fixes it has not
   loaded since task 26, among them the DS-11 backup watches (841847a76, 32e8c674a, f9c96450d, 6b96a3912, ec70c9642),
