@@ -62,7 +62,7 @@ internal fun CellCounts(c: WeekCell) {
             AvIcon(
                 "check",
                 null,
-                Tokens.sp5,
+                Tokens.sp6,
                 tint = av.fgMuted
             )
             Text("${c.tasks}", style = Type.caption, color = av.fgMuted)
@@ -72,7 +72,7 @@ internal fun CellCounts(c: WeekCell) {
             AvIcon(
                 "calendar",
                 null,
-                Tokens.sp5,
+                Tokens.sp6,
                 tint = av.cMeeting
             )
             Text("${c.meetings}", style = Type.caption, color = av.fgMuted)

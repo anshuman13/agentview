@@ -396,8 +396,8 @@ fun JobsListPage(
                 item {
                     FlowRow(
                         Modifier.padding(horizontal = Tokens.listPad),
-                        horizontalArrangement = Arrangement.spacedBy(Tokens.sp3),
-                        verticalArrangement = Arrangement.spacedBy(Tokens.sp3)
+                        horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
+                        verticalArrangement = Arrangement.spacedBy(Tokens.sp4)
                     ) {
                         JOB_PRESETS.values.forEach { p ->
                             Button(

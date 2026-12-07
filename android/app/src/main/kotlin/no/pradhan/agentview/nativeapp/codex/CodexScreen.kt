@@ -447,7 +447,7 @@ private val DRAWER_ROWS = listOf(
 private fun ListsDrawer(page: CodexPage, go: (CodexPage) -> Unit) {
     Column(
         Modifier.fillMaxSize().padding(vertical = Tokens.sp8),
-        verticalArrangement = Arrangement.spacedBy(Tokens.sp1)
+        verticalArrangement = Arrangement.spacedBy(Tokens.sp2)
     ) {
         Text(
             "Codex",

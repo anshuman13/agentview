@@ -107,7 +107,7 @@ fun AskBar(hub: Hub, st: CodexState, profile: String?) {
     val recipes = remember(text) { matchRecipes(DEFAULT_RECIPES, text) }
     Column {
         if (profile == null && text.isNotBlank()) {
-            Row(Modifier.padding(start = Tokens.listPad, top = Tokens.sp3)) {
+            Row(Modifier.padding(start = Tokens.listPad, top = Tokens.sp4)) {
                 Chip(profileLabel(guess), {
                     picked = if (guess == WORK) PERSONAL else WORK
                 }, tone = if (guess == WORK) ChipTone.Work else ChipTone.Personal)
@@ -122,7 +122,7 @@ fun AskBar(hub: Hub, st: CodexState, profile: String?) {
             }
         }
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad, vertical = Tokens.sp3),
+            Modifier.fillMaxWidth().padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
             verticalAlignment = Alignment.CenterVertically
         ) {
             AttachButton(hub, { n ->

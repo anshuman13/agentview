@@ -102,7 +102,7 @@ fun JobPageView(
                     } ?: "No prompt",
                     Modifier.fillMaxWidth().clickable {
                         editing = true
-                    }.padding(horizontal = Tokens.listPad, vertical = Tokens.sp5),
+                    }.padding(horizontal = Tokens.listPad, vertical = Tokens.sp6),
                     style = Type.body,
                     color = av.fg
                 )

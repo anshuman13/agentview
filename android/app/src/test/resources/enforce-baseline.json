@@ -78,27 +78,6 @@
     "chat/WorkScreen.kt": {
         "old-space-token": 1
     },
-    "codex/autopilot/RunsUi.kt": {
-        "old-space-token": 2
-    },
-    "codex/CodexScreen.kt": {
-        "old-space-token": 1
-    },
-    "codex/jobs/JobPageUi.kt": {
-        "old-space-token": 1
-    },
-    "codex/jobs/JobsUi.kt": {
-        "old-space-token": 2
-    },
-    "codex/meetings/MeetingParts.kt": {
-        "old-space-token": 6
-    },
-    "codex/overview/OverviewPage.kt": {
-        "old-space-token": 2
-    },
-    "codex/tasks/WeekStrip.kt": {
-        "old-space-token": 2
-    },
     "net/Api.kt": {
         "package-direction": 3
     },

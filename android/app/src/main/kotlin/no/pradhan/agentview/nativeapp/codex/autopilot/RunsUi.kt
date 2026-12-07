@@ -108,7 +108,7 @@ fun RunBadgeView(badge: RunBadge, run: LiveRun) = when (badge) {
     RunBadge.Needs -> Badge("Needs you", BadgeTone.Waiting)
     RunBadge.Paused -> Badge("Paused", BadgeTone.Waiting)
     RunBadge.Next -> {
-        AvIcon("sync", null, Tokens.iconSm, Modifier.padding(end = Tokens.sp1), tint = av.fgMuted)
+        AvIcon("sync", null, Tokens.iconSm, Modifier.padding(end = Tokens.sp2), tint = av.fgMuted)
         RowLabel(run.nextAt?.let { clock(it) } ?: "Running")
     }
 }
@@ -150,7 +150,7 @@ private fun TriesSheet(hub: Hub, run: ChatRun, live: List<LiveChat>, onDismiss: 
         )
     }
     Sheet(onDismiss, run.title.ifBlank { "Tries" }, count = run.tries.size.toString()) {
-        Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp5)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp6)) {
             run.tries.forEach { t ->
                 val c = tryColumn(run, t, live)
                 Panel {

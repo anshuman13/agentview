@@ -83,8 +83,8 @@ internal fun NotesField(hub: Hub, m: Row, templates: Boolean, focus: FocusReques
     if (templates && text.isEmpty()) {
         val chips = remember(m.key) { notesTemplateChips(m, hub.notesTemplatePicks()) }
         LRow(
-            Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp3),
-            horizontalArrangement = Arrangement.spacedBy(Tokens.sp3)
+            Modifier.padding(horizontal = Tokens.listPad, vertical = Tokens.sp4),
+            horizontalArrangement = Arrangement.spacedBy(Tokens.sp4)
         ) {
             for (c in chips) Chip(NOTES_TEMPLATES.getValue(c.key).label, {
                 field = TextFieldValue(notesTemplateText(c.key), TextRange(notesTemplateCaret(c.key)))
@@ -135,7 +135,7 @@ internal fun TalkTimeBar(speakers: List<Speaker>, actions: Int, decisions: Int) 
     LRow(
         Modifier.padding(
             horizontal = Tokens.sp8
-        ).fillMaxWidth().height(Tokens.sp5).clip(RoundedCornerShape(Tokens.radiusPill))
+        ).fillMaxWidth().height(Tokens.sp6).clip(RoundedCornerShape(Tokens.radiusPill))
     ) {
         parts.forEachIndexed { i, p ->
             Box(
@@ -145,12 +145,12 @@ internal fun TalkTimeBar(speakers: List<Speaker>, actions: Int, decisions: Int) 
     }
     FlowRow(
         Modifier.padding(horizontal = Tokens.sp8, vertical = Tokens.sp4),
-        horizontalArrangement = Arrangement.spacedBy(Tokens.sp7),
-        verticalArrangement = Arrangement.spacedBy(Tokens.sp3)
+        horizontalArrangement = Arrangement.spacedBy(Tokens.sp8),
+        verticalArrangement = Arrangement.spacedBy(Tokens.sp4)
     ) {
         parts.forEachIndexed { i, p ->
             LRow(
-                horizontalArrangement = Arrangement.spacedBy(Tokens.sp3),
+                horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(Modifier.size(Tokens.dot).clip(RoundedCornerShape(Tokens.radiusSm)).background(color(i)))
