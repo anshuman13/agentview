@@ -1,5 +1,14 @@
 import { expect, test } from 'bun:test';
-import { chmodSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  utimesSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -158,6 +167,45 @@ test('a failed transcripts tarball leaves no daily marker, so the next run retri
     expect(daily('state-')).toHaveLength(1);
   } finally {
     chmodSync(locked, 0o644);
+    rmSync(home, { recursive: true });
+  }
+});
+
+test('--local on a Mac without the hub writes dated state and transcripts and prunes by keepBackups', () => {
+  const home = mkdtempSync(join(tmpdir(), 'backup-local-'));
+  const state = join(home, '.agentview');
+  const backups = join(state, 'backups');
+  try {
+    mkdirSync(join(state, 'transcripts'), { recursive: true });
+    writeFileSync(join(state, 'pins.json'), '{}');
+    mkdirSync(join(home, '.claude', 'projects', '-repo'), { recursive: true });
+    writeFileSync(join(home, '.claude', 'projects', '-repo', 'a.jsonl'), '{}');
+    mkdirSync(backups);
+    // Four days old, past the 3 days: keepBackups keeps the newest of the ISO week and deletes the other.
+    const fourDays = (Date.now() - 4 * 86_400_000) / 1000;
+    for (const day of ['01', '02']) {
+      writeFileSync(join(backups, `state-2020-01-${day}.tgz`), '');
+      utimesSync(join(backups, `state-2020-01-${day}.tgz`), fourDays, fourDays);
+    }
+    const run = Bun.spawnSync(['zsh', join(import.meta.dir, 'backup.sh'), '--local'], {
+      env: { ...process.env, HOME: home, STATE_DIR: '', ASSISTANT_DIR: '', TRAVEL_DIR: '' },
+      timeout: 60_000,
+    });
+    expect(run.stderr.toString()).toBe('');
+    expect(run.exitCode).toBe(0);
+    const day = new Date().toLocaleDateString('sv');
+    const files = readdirSync(backups);
+    expect(files).toEqual(
+      expect.arrayContaining([`state-${day}.tgz`, `transcripts-${day}.tgz`, 'state-2020-01-02.tgz', 'quarter']),
+    );
+    expect(files).not.toContain('state-2020-01-01.tgz');
+    expect(files.filter((f) => f.startsWith('assistant-'))).toEqual([]);
+    const list = Bun.spawnSync(['tar', '-tzf', join(backups, `state-${day}.tgz`)])
+      .stdout.toString()
+      .split('\n');
+    expect(list).toContain('./pins.json');
+    expect(list.filter((f) => f.startsWith('./backups'))).toEqual([]);
+  } finally {
     rmSync(home, { recursive: true });
   }
 });

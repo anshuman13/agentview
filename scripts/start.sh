@@ -35,6 +35,31 @@ if [ ! -x "$BIN" ] || [ "$(cat dist/.bar-stamp 2>/dev/null)" != "$STAMP" ]; then
   echo "AgentView was rebuilt: remove it from Full Disk Access in System Settings and add it again."
 fi
 
+# A Mac without the hub backs up its own state and transcripts every hour into ~/.agentview/backups.
+BACKUP_LABEL=no.pradhan.agentview.backup
+BACKUP_AGENT="$HOME/Library/LaunchAgents/$BACKUP_LABEL.plist"
+if [ ! -f "$HOME/Library/LaunchAgents/no.pradhan.assistant.plist" ] && BUN=$(command -v bun); then
+  mkdir -p "$HOME/.agentview/logs" "$(dirname "$BACKUP_AGENT")"
+  BACKUP_PLIST="<?xml version=\"1.0\" encoding=\"UTF-8\"?>
+<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">
+<plist version=\"1.0\">
+<dict>
+  <key>Label</key><string>$BACKUP_LABEL</string>
+  <key>ProgramArguments</key><array><string>/bin/zsh</string><string>$PWD/assistant/deploy/backup.sh</string><string>--local</string></array>
+  <key>EnvironmentVariables</key><dict><key>PATH</key><string>$(dirname "$BUN"):/usr/bin:/bin:/usr/sbin:/sbin</string></dict>
+  <key>StartInterval</key><integer>3600</integer>
+  <key>RunAtLoad</key><true/>
+  <key>StandardOutPath</key><string>$HOME/.agentview/logs/backup.log</string>
+  <key>StandardErrorPath</key><string>$HOME/.agentview/logs/backup.log</string>
+</dict>
+</plist>"
+  if [ "$(cat "$BACKUP_AGENT" 2>/dev/null)" != "$BACKUP_PLIST" ]; then
+    launchctl bootout "gui/$(id -u)/$BACKUP_LABEL" 2>/dev/null || true
+    echo "$BACKUP_PLIST" > "$BACKUP_AGENT"
+  fi
+  launchctl print "gui/$(id -u)/$BACKUP_LABEL" >/dev/null 2>&1 || launchctl bootstrap "gui/$(id -u)" "$BACKUP_AGENT"
+fi
+
 pkill -x agentview-bar 2>/dev/null || true
 RUNNING=$(pgrep -f "$PWD/$BIN" || true)
 . scripts/barJob.sh
