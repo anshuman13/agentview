@@ -279,7 +279,7 @@ live Mac.
 
 ### DESK-13: "Open AgentView" and a clicked notification open a browser, not the installed desktop app
 
-- Status: `confirmed`, code read end to end.
+- Status: `confirmed`, code read end to end. Fixed 96692ff2a: see the fix line.
 - Harm: `cosmetic`. `NSWorkspace.shared.open(URL(string: "http://localhost:7777")!)` hands an http URL to the default
   handler, which is the browser. The same call runs on the "Open AgentView" menu item, on a click of the status item's
   dock reopen, and, through `onClick`, on every notification without a `url`. Notifications that do carry a url (every
@@ -294,6 +294,13 @@ live Mac.
 - Fix: when `/Applications/AgentView.app` exists, open it with
   `NSWorkspace.shared.open(urls:withApplicationAt:configuration:)` so the url is delivered to the desktop app and its
   window is raised; fall back to the browser only when it is not installed.
+- Fixed (96692ff2a): `openPlan` (`app/menubar/Open.swift`, 6 cases in `app/menubar/check.sh` that failed first) picks
+  the app the bundle id `no.pradhan.agentview` resolves to (not one in the Trash), else the browser; the bar opens it
+  activated, with the link when it carries `?chat=`, and falls back to the browser when the open fails. The desktop
+  app takes the link on `RunEvent::Opened`, keeps an id made only of letters, digits, `-` and `_` from AgentView's own
+  hosts (`chat_target`, a Rust test), raises the window and fires `agentview:opened`; the page pulls the id with the
+  `opened_chat` command, also on load for a cold start, and shows the chat once the live list has it
+  (`web/src/app/runtime/openedChat.ts`). Needs a menu bar rebuild (`scripts/start.sh`) and a desktop app rebuild.
 
 ### DESK-14: Quit stops the server but leaves the agent host and its CLI processes running, and its own kill never fires
 
