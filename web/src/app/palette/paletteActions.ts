@@ -64,6 +64,7 @@ export function perform(id: string) {
   else if (id === 'compact') send({ type: 'prompt', text: '/compact' });
   else if (id === 'review') send({ type: 'set_review', on: !getState().session.review });
   else if (id === 'spec') {
+    // biome-ignore lint/style/noNonNullAssertion: startModeFor returns a mode for any mode that is not null
     send({ type: 'set_permission_mode', mode: startModeFor('plan', getState().session.provider)! });
     window.dispatchEvent(new CustomEvent('agentview:insert', { detail: { text: specPrompt('') } }));
   } else if (id === 'stop') send({ type: 'interrupt' });

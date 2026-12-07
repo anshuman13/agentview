@@ -405,14 +405,16 @@ function RowImpl({
           )}
         </div>
       );
-    case 'system':
-      if (it.from)
+    case 'system': {
+      const from = it.from;
+      if (from)
         return (
-          <Pressable className="tr-system link" onClick={() => send({ type: 'open_session', sessionId: it.from! })}>
+          <Pressable className="tr-system link" onClick={() => send({ type: 'open_session', sessionId: from })}>
             {it.text}
           </Pressable>
         );
       return <div className={`tr-system${it.error ? ' err' : ''}`}>{it.text}</div>;
+    }
     case 'step':
       if (it.use.name === ALARM_TOOL) return <AlarmCard use={it.use} result={it.result} running={!settled} />;
       if (it.use.name === BUILD_TOOL) return <BuildCard use={it.use} result={it.result} />;

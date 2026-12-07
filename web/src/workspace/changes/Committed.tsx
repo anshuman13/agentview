@@ -250,7 +250,7 @@ export function Committed({
       {!folded('files') &&
         (shown ? (
           shown.files.map((f) => {
-            const name = f.path.split('/').pop()!;
+            const name = f.path.slice(f.path.lastIndexOf('/') + 1);
             const on = openFiles.has(f.path);
             return (
               <div key={f.path} className="scm-file-diff">

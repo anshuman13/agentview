@@ -25,6 +25,7 @@ export function cacheShown() {
   const kept = events.slice(-ROW_WINDOW);
   cache.delete(view.shownId);
   cache.set(view.shownId, { events: kept, earlier: (earlier ?? 0) + events.length - kept.length });
+  // biome-ignore lint/style/noNonNullAssertion: the map is over its size, so it has a first key
   if (cache.size > CACHED_CHATS) cache.delete(cache.keys().next().value!);
 }
 

@@ -30,7 +30,7 @@ function onCopy(e: MouseEvent<HTMLDivElement>) {
   const link = (e.target as HTMLElement).closest<HTMLElement>('[data-open]');
   if (link) {
     e.preventDefault();
-    return setUi(fileLinkUi(link.dataset.open!, Number(link.dataset.line), getState().session));
+    return setUi(fileLinkUi(link.dataset.open ?? '', Number(link.dataset.line), getState().session));
   }
   const btn = (e.target as HTMLElement).closest<HTMLElement>('[data-copy], [data-run]');
   if (!btn) return;
@@ -95,7 +95,7 @@ export function Markdown({
     const link = (e.target as HTMLElement).closest<HTMLElement>('[data-open]');
     if (!link) return;
     e.preventDefault();
-    setMenu({ path: link.dataset.open!, x: e.clientX, y: e.clientY });
+    setMenu({ path: link.dataset.open ?? '', x: e.clientX, y: e.clientY });
   };
   const copyMenu = menu && (
     <CopyPathMenu path={menu.path} cwd={getState().session.cwd} at={menu} onClose={() => setMenu(null)} />
@@ -154,7 +154,7 @@ export function Markdown({
       <div className="md" onClick={onCopy} onContextMenu={onMenu}>
         {blocks.map((t, i) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: blocks only grow at the end while streaming; the index is the block, and keeps its fade state
-          <Block key={i} m={m} token={t} fade={fade} fresh={i >= seen.current!} />
+          <Block key={i} m={m} token={t} fade={fade} fresh={i >= (seen.current ?? 0)} />
         ))}
       </div>
     );

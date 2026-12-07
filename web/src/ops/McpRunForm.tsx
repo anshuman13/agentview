@@ -49,7 +49,7 @@ export function RunForm({ server, tool }: { server: string; tool: McpTool }) {
       return (
         <Select bare value={str} onChange={(e) => set(f.name, e.target.value)}>
           {!f.required && <option value="">Not set</option>}
-          {f.options!.map((o) => (
+          {(f.options ?? []).map((o) => (
             <option key={JSON.stringify(o)} value={JSON.stringify(o)}>
               {String(o)}
             </option>

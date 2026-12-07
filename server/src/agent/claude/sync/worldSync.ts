@@ -45,6 +45,7 @@ const MODEL = { model: 'haiku', ...MARKET_TOOL_LISTS };
 const SEARCHES = 20;
 const RERESOLVE = 7 * 86_400_000;
 const PROXIES = new Map(PROXY_ETFS.map((e) => [e.key, e]));
+// biome-ignore lint/style/noNonNullAssertion: MACRO is a constant list with one future, Brent
 const BRENT = MACRO.find((e) => e.secType === 'FUT')!;
 // Brent's front month is looked up again daily, so it rolls to the next contract on its roll day.
 const BRENT_CHECK = 20 * 3_600_000;

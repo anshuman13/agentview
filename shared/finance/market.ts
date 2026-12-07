@@ -828,6 +828,7 @@ export function rowContract(r: SearchRow): Contract & { symbol: string } {
   const secType = has('STK') ? 'STK' : has('IND') ? 'IND' : (r.sections?.[0]?.security_type ?? 'STK');
   return {
     symbol: r.symbol ?? '',
+    // biome-ignore lint/style/noNonNullAssertion: every caller passes only rows with a numeric contract id
     conid: r.underlying_contract_id!,
     exchange: r.exchange ?? '',
     secType,

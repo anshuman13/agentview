@@ -222,7 +222,7 @@ export function Deploy() {
       warning: warning(env),
       action: 'Roll back',
       icon: 'history',
-      run: () => begin(() => rollbackDeploy(s.app, env.name, env.rollbackTo!.sha)),
+      run: () => begin(() => rollbackDeploy(s.app, env.name, env.rollbackTo?.sha ?? '')),
     });
 
   return (

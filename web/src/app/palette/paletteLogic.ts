@@ -231,9 +231,9 @@ export function paletteItems(
     ...live(data.pages).map(
       (p): PaletteItem => ({ kind: 'wiki', profile: p.profile, id: p.id, title: pageTitle(p), at: null, page: p }),
     ),
-    ...wikiClaims(data.facts ?? [])
-      .filter((f) => f.text)
-      .map((f): PaletteItem => ({ kind: 'claim', profile: f.profile, id: f.id, title: f.text!, at: null, fact: f })),
+    ...wikiClaims(data.facts ?? []).flatMap((f): PaletteItem[] =>
+      f.text ? [{ kind: 'claim', profile: f.profile, id: f.id, title: f.text, at: null, fact: f }] : [],
+    ),
     ...live(data.jobs ?? []).map(
       (j): PaletteItem => ({ kind: 'job', profile: j.profile, id: j.id, title: jobName(j), at: null, job: j }),
     ),
@@ -299,6 +299,7 @@ export function rankItems(
   const tasks = items.filter((i) => i.kind === 'task');
   const byRow = new Map(tasks.map((i) => [i.row ?? { title: i.title }, i]));
   const found = searchTasks([...byRow.keys()], query, now).map((r): ItemHit => {
+    // biome-ignore lint/style/noNonNullAssertion: searchTasks returns the rows it was given, which are the map's keys
     const item = byRow.get(r)!;
     const m = searchMarks(r, query, item.title);
     return m.snip ? { item, hits: m.title, snip: m.snip } : { item, hits: m.title };
@@ -309,6 +310,7 @@ export function rankItems(
     items.filter((i) => i.kind === 'meeting').map((i) => [i.meeting ?? { title: i.title, starts_at: i.at }, i]),
   );
   const meetings = searchMeetings([...byMeeting.keys()], plain, now, people).map((m) => {
+    // biome-ignore lint/style/noNonNullAssertion: searchMeetings returns the rows it was given, which are the map's keys
     const item = byMeeting.get(m)!;
     return { item, hits: matchHits(item.title, words) };
   });
@@ -320,6 +322,7 @@ export function rankItems(
   const hit =
     <K>(by: Map<K, PaletteItem>) =>
     (k: K) => {
+      // biome-ignore lint/style/noNonNullAssertion: searchWikiJobs returns the rows it was given, which are the map's keys
       const item = by.get(k)!;
       return { item, hits: matchHits(item.title, words) };
     };

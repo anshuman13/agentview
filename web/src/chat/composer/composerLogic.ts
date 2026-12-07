@@ -60,14 +60,13 @@ export function sharedTask(text: string, now = new Date()) {
 }
 
 export function currentMeeting(meetings: Meeting[], now: number) {
-  const rows = timedMeetings(live(meetings)).filter((m) => !isBlock(m.id));
-  const running = rows
-    .filter((m) => m.starts_at! <= now && now < m.ends_at!)
-    .sort((a, b) => b.starts_at! - a.starts_at!);
-  const soon = rows
-    .filter((m) => m.starts_at! > now && m.starts_at! - now < 15 * 60_000)
-    .sort((a, b) => a.starts_at! - b.starts_at!);
-  return running[0] ?? soon[0] ?? null;
+  // timedMeetings keeps only rows with both times.
+  const rows = timedMeetings(live(meetings))
+    .filter((m) => !isBlock(m.id))
+    .map((m) => ({ m, start: m.starts_at ?? 0, end: m.ends_at ?? 0 }));
+  const running = rows.filter((r) => r.start <= now && now < r.end).sort((a, b) => b.start - a.start);
+  const soon = rows.filter((r) => r.start > now && r.start - now < 15 * 60_000).sort((a, b) => a.start - b.start);
+  return (running[0] ?? soon[0])?.m ?? null;
 }
 
 export const append = (text: string, add: string) => {
@@ -88,7 +87,7 @@ export const joinMarks = (body: string, marks: string[]) =>
   `${body}${body && marks.length ? ' ' : ''}${marks.map((m) => `${m} `).join('')}`;
 
 export function markChip(mark: string) {
-  const [, kind, path] = /^\[(Image|File): (.+)]$/.exec(mark)!;
+  const [, kind = 'File', path = mark] = /^\[(Image|File): (.+)]$/.exec(mark) ?? [];
   return { kind, path, name: path.split('/').pop() || path };
 }
 

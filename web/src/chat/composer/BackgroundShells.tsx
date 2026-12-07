@@ -83,7 +83,7 @@ function ShellOutput({ text, command }: { text: string; command?: string }) {
       {colored ? (
         <>
           <span className="sh-prompt">$ </span>
-          <Shell src={command!} />
+          <Shell src={command ?? ''} />
           {text.slice(head.length)}
         </>
       ) : (

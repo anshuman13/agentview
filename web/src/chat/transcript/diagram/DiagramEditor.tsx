@@ -15,6 +15,7 @@ function SourceField({ initial, onChange }: { initial: string; onChange: (text: 
   // biome-ignore lint/correctness/useExhaustiveDependencies: initial is the first text only; later edits come from the editor
   useEffect(() => {
     const view = new EditorView({
+      // biome-ignore lint/style/noNonNullAssertion: the effect runs after the ref's element mounts
       parent: parent.current!,
       state: EditorState.create({
         doc: initial,

@@ -22,6 +22,7 @@ export function SettingsMenu({ pick, setPick, close }: Props) {
   const onPick = (v: string) => {
     if (v === 'find') return act(() => window.dispatchEvent(new Event('agentview:find')));
     if (v === 'side') return act(sideChat);
+    // biome-ignore lint/style/noNonNullAssertion: the terminal item is offered only when there is a resume command
     if (v === 'terminal') return act(() => copyResumeCommand(resumeCommand!));
     setPick({ kind: v as Pick['kind'], at: pick.at });
   };

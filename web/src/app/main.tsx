@@ -71,6 +71,7 @@ if (import.meta.hot) {
 
 if (!isDesign) connect();
 
+// biome-ignore lint/style/noNonNullAssertion: index.html has the root element
 const root = createRoot(document.getElementById('root')!);
 const render = (body: ReactNode) =>
   root.render(

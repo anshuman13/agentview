@@ -63,6 +63,7 @@ export function DetailHead({
   const [menu, setMenu] = useState(false);
   const more = useRef<HTMLButtonElement>(null);
   const url = row.command?.startsWith('http');
+  const connector = row.connector;
   return (
     <div className="mcp-detail-head">
       <ServerIcon row={row} />
@@ -113,12 +114,12 @@ export function DetailHead({
             <span className="bt-label">Sign in</span>
           </a>
         )}
-        {row.connector && (
+        {connector && (
           <Button
-            icon={row.connector.enabled ? 'circle-slash' : 'debug-start'}
-            onClick={() => onToggle(row.connector!.id, !row.connector!.enabled)}
+            icon={connector.enabled ? 'circle-slash' : 'debug-start'}
+            onClick={() => onToggle(connector.id, !connector.enabled)}
           >
-            {row.connector.enabled ? 'Turn off' : 'Turn on'}
+            {connector.enabled ? 'Turn off' : 'Turn on'}
           </Button>
         )}
         {url && (

@@ -141,7 +141,7 @@ function FilterMenu({
         <Menu trigger={trigger} onClose={() => setOpen(false)}>
           <div className="mcp-fhead">Show</div>
           {counts.show.map(([k]) =>
-            item(filter.show === k, SHOWS.find(([s]) => s === k)![1], () => onChange({ ...filter, show: k })),
+            item(filter.show === k, SHOWS.find(([s]) => s === k)?.[1] ?? k, () => onChange({ ...filter, show: k })),
           )}
           {counts.where.length > 2 && (
             <>

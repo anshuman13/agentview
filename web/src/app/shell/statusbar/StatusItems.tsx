@@ -132,7 +132,7 @@ export function UsageItem() {
 export function CacheItem() {
   const cache = useStore((s) => s.session.cache);
   const [now, setNow] = useState(Date.now());
-  const live = Boolean(cache) && cache!.at + cache!.ttlMs > now;
+  const live = cache != null && cache.at + cache.ttlMs > now;
   useEffect(() => {
     if (!live) return;
     const t = setInterval(() => !document.hidden && setNow(Date.now()), 1000);

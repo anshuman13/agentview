@@ -43,7 +43,7 @@ export function ComposerStats({ hint }: { hint: string }) {
           </span>
         ) : (
           pct !== null && (
-            <Tooltip text={`${context!.toLocaleString()} tokens in context. Tap for the breakdown`}>
+            <Tooltip text={`${(context ?? 0).toLocaleString()} tokens in context. Tap for the breakdown`}>
               <Pressable ref={meter} className={`cp-ctx ${level}`} onClick={() => setOpen((v) => !v)}>
                 {pct}% context
               </Pressable>

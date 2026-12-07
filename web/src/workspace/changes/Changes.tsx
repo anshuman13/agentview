@@ -221,7 +221,7 @@ function FileRow({
   viewed: boolean;
   onClick: RowClick;
 }) {
-  const name = file.path.split('/').pop()!;
+  const name = file.path.slice(file.path.lastIndexOf('/') + 1);
   const dir = file.path.slice(0, -name.length - 1);
   const letter = letterOf(file);
   return (

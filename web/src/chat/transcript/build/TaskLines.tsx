@@ -142,8 +142,8 @@ function UsedClaims({ claims }: { claims: Claim[] }) {
           state === 'Gone'
             ? undefined
             : pressable(() => {
-                const own = facts.find((f) => f.id === c.id)!;
-                const id = state === 'Replaced' ? (replaceTarget(facts, c.id, own.profile) ?? c.id) : c.id;
+                const own = facts.find((f) => f.id === c.id);
+                const id = state === 'Replaced' && own ? (replaceTarget(facts, c.id, own.profile) ?? c.id) : c.id;
                 setView({
                   list: 'wiki',
                   open: facts.find((f) => f.id === id)?.page_id ?? MEMORY,

@@ -250,14 +250,12 @@ export function sessionRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
       const [hits, list, bin, links] = await Promise.all([searchAll(words), listAll(), listBin(), listLinks()]);
       const binned = new Set(bin.map((b) => b.sessionId));
       const byId = new Map(list.map((x) => [x.sessionId, x]));
-      return hits
-        .filter((h) => byId.has(h.sessionId) && !binned.has(h.sessionId))
-        .map((h) => ({
-          ...h,
-          title: byId.get(h.sessionId)!.title,
-          cwd: byId.get(h.sessionId)!.cwd ?? '',
-          ...(links[h.sessionId] && { parentId: links[h.sessionId].parent }),
-        }));
+      return hits.flatMap((h) => {
+        const chat = byId.get(h.sessionId);
+        if (!chat || binned.has(h.sessionId)) return [];
+        const parent = links[h.sessionId] && { parentId: links[h.sessionId].parent };
+        return [{ ...h, title: chat.title, cwd: chat.cwd ?? '', ...parent }];
+      });
     }),
   };
 }
@@ -472,9 +470,11 @@ export function systemRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
     'ANY /api/feature-use': entry(async () => ({ on: loadSettings().featureUse, ...(await featureUse()) })),
     'ANY /api/settings': entry(async () => ({ ...publicSettings(), providers: await providerOptions() })),
     'POST /api/openrouter': entry(
+      // biome-ignore lint/style/noNonNullAssertion: the OpenRouter provider always has settings
       ({ body }) => provider('openrouter').settings!.save(body),
       z.object({ key: z.unknown(), default: z.unknown(), models: z.unknown() }),
     ),
+    // biome-ignore lint/style/noNonNullAssertion: the OpenRouter provider always has settings
     'ANY /api/openrouter': entry(() => provider('openrouter').settings!.view()),
     'GET /api/usage': entry(({ url }) => {
       const days = Number(url.searchParams.get('days') ?? 30);
@@ -524,8 +524,7 @@ export function systemRoutes(d: RouteDeps): Record<string, Entry<Ctx>> {
         ) ?? String(d.PORT);
       const ips = Object.values(d.networkInterfaces())
         .flat()
-        .filter((a) => a && a.family === 'IPv4' && !a.internal && d.allowedPeer(a.address))
-        .map((a) => a!.address);
+        .flatMap((a) => (a && a.family === 'IPv4' && !a.internal && d.allowedPeer(a.address) ? [a.address] : []));
       const running = [...d.chats().values()].filter((c) => c.running).length;
       const { macs, problem } = url.searchParams.has('peer') ? { macs: [] } : await otherMacs(port, ip);
       return { hostname: macLabel(), urls: ips.map((ip) => `http://${ip}:${port}`), running, macs, netbird: problem };

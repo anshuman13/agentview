@@ -19,7 +19,7 @@ export function useSharedIntake(attach: (list: File[]) => Promise<void>) {
     if (!shell?.takeShared) return;
     const take = () => {
       try {
-        const items = JSON.parse(shell.takeShared!() || '[]') as {
+        const items = JSON.parse(shell.takeShared?.() || '[]') as {
           name: string;
           type: string;
           data: string;
@@ -87,7 +87,7 @@ export function SharedConfirm({
   return (
     <Confirm
       title="Shared text"
-      detail={meeting ? `${shared}\n\nMeeting: ${meetingTitle(meeting)}, ${clock(meeting.starts_at!)}` : shared}
+      detail={meeting ? `${shared}\n\nMeeting: ${meetingTitle(meeting)}, ${clock(meeting.starts_at ?? 0)}` : shared}
       icon="add"
       neutral
       action="Add as task"

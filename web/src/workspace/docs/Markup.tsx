@@ -69,6 +69,7 @@ async function composite(img: HTMLImageElement, marks: Mark[]) {
   const c = document.createElement('canvas');
   c.width = img.naturalWidth;
   c.height = img.naturalHeight;
+  // biome-ignore lint/style/noNonNullAssertion: a new canvas always gives a 2d context
   const g = c.getContext('2d')!;
   g.drawImage(img, 0, 0);
   markOps(marks, c.width, c.height).forEach((op) => drawOp(g, op));

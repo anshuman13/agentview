@@ -113,7 +113,7 @@ export function Step({
           </span>
         </Tooltip>
       )}
-      {state === 'err' && !open && <span className="tr-err">{firstLine(result!.text) || 'Failed'}</span>}
+      {state === 'err' && !open && <span className="tr-err">{firstLine(result?.text ?? '') || 'Failed'}</span>}
       {state === 'denied' && !open && <span className="tr-err">Denied</span>}
       {open && <Detail use={use} result={result} />}
     </div>

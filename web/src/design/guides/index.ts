@@ -90,7 +90,7 @@ export function parseGuide(source: string): GuidePart[] {
   let good: Example | null = null;
   for (const m of body.matchAll(FENCE)) {
     const text = body.slice(at, m.index);
-    at = m.index! + m[0].length;
+    at = (m.index ?? at) + m[0].length;
     if (text.trim()) parts.push({ kind: 'md', text });
     if (m[1] === 'do') good = example(m[2]);
     else if (good) {

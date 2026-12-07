@@ -75,6 +75,7 @@ export function Pane({
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: creates the terminal once per pane; the maps are refs owned by the parent
   useEffect(() => {
+    // biome-ignore lint/style/noNonNullAssertion: the effect runs after the ref's element mounts
     const el = host.current!;
     const mono = getComputedStyle(document.documentElement).getPropertyValue('--font-code').trim();
     const xt = new XTerm({

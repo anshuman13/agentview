@@ -115,7 +115,7 @@ export function clean(root: ParentNode, path: string) {
     for (const a of [...el.attributes]) if (!ATTRS.has(a.name)) el.removeAttribute(a.name);
   }
   for (const a of root.querySelectorAll('a[href]')) {
-    const href = a.getAttribute('href')!;
+    const href = a.getAttribute('href') ?? '';
     if (href.startsWith('#')) continue;
     if (/^(https?:|mailto:)/i.test(href)) {
       a.setAttribute('target', '_blank');

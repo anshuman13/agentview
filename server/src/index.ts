@@ -315,7 +315,7 @@ function openEvents(req: Request, url: URL, chat: string, found = true) {
       },
       cancel: end,
     },
-    { highWaterMark: 256_000, size: (c) => c!.byteLength },
+    { highWaterMark: 256_000, size: (c) => c?.byteLength ?? 0 },
   );
   req.signal.addEventListener('abort', end);
   const client: Client = {
@@ -428,9 +428,13 @@ try {
           ws.data.peer = peer;
           openSocket(peer, ws.data);
         },
+        // biome-ignore lint/style/noNonNullAssertion: open() sets the peer, and Bun calls it before any other handler
         message: (ws, raw) => ws.data.peer!.message(raw),
+        // biome-ignore lint/style/noNonNullAssertion: open() sets the peer, and Bun calls it before any other handler
         pong: (ws) => ws.data.peer!.pong(),
+        // biome-ignore lint/style/noNonNullAssertion: open() sets the peer, and Bun calls it before any other handler
         drain: (ws) => ws.data.peer!.drain(),
+        // biome-ignore lint/style/noNonNullAssertion: open() sets the peer, and Bun calls it before any other handler
         close: (ws) => ws.data.peer!.closed(),
       },
       error: (err) => {

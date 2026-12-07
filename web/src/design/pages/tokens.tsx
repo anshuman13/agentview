@@ -58,6 +58,7 @@ const GUIDE: Record<TokenGroup, [string, string]> = {
 
 export function TokenPage({ group }: { group: TokenGroup }) {
   useThemeName();
+  // biome-ignore lint/style/noNonNullAssertion: a TokenGroup is one of the TOKEN_GROUPS slugs by its type
   const meta = TOKEN_GROUPS.find((g) => g.slug === group)!;
   return (
     <article className="ds-article" data-page={group}>

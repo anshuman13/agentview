@@ -62,9 +62,10 @@ export function limitRows(latest: UsageLatest | null, now: number): LimitRow[] {
 // 7-day line points: x from 0 (a week ago) to 1 (now), y in percent; samples without the window are skipped.
 export function seriesLines(series: UsageAccount['series'], now: number) {
   const line = (key: 'fiveHour' | 'week'): Point[] =>
-    series
-      .filter((p) => p[key] != null && p.at >= now - WEEK)
-      .map((p) => ({ x: round((p.at - (now - WEEK)) / WEEK), y: p[key]! }));
+    series.flatMap((p) => {
+      const y = p[key];
+      return y != null && p.at >= now - WEEK ? [{ x: round((p.at - (now - WEEK)) / WEEK), y }] : [];
+    });
   return { fiveHour: line('fiveHour'), week: line('week') };
 }
 

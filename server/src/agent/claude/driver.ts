@@ -204,7 +204,8 @@ export class ClaudeDriver implements AgentDriver {
 
   // Ends the CLI process; the next prompt resumes the session in a fresh one with the same settings.
   private restart() {
-    const q = this.q!;
+    const q = this.q;
+    if (!q) return;
     this.detach();
     this.live.end();
     q.close();

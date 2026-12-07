@@ -50,6 +50,7 @@ function useActiveHeading(scroller: RefObject<HTMLDivElement | null>, headings: 
 function useBlockEdit(text: string, blocks: MarkdownBlock[], onSave?: (text: string) => Promise<boolean>) {
   const [edit, setEdit] = useState<{ i: number; host: HTMLElement } | null>(null);
   const open = (pen: HTMLElement) => {
+    // biome-ignore lint/style/noNonNullAssertion: the pen button sits inside its block element
     const block = pen.parentElement!;
     const host = document.createElement('div');
     host.className = 'doc-b-edit';
@@ -69,7 +70,7 @@ function useBlockEdit(text: string, blocks: MarkdownBlock[], onSave?: (text: str
     const next = edit && replaceBlock(text, blocks[edit.i], value);
     if (next == null) return toast('The file changed while you edited. Copy your text and try again.');
     if (next === text) return close();
-    if (await onSave!(next)) close();
+    if (await onSave?.(next)) close();
   };
   const block = edit && blocks[edit.i];
   const editor =

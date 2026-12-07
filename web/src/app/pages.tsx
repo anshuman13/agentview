@@ -27,6 +27,7 @@ export const usePages = () =>
     appSettings.use((s) => s.hiddenFeatures),
   );
 export const isPage = (v: string): v is Page => PAGES.some((p) => p.id === v);
+// biome-ignore lint/style/noNonNullAssertion: a Page id is one of PAGES by its type
 export const pageOf = (id: Page) => PAGES.find((p) => p.id === id)!;
 
 export function PageView({ page, shown }: { page: Page; shown: boolean }) {

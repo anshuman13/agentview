@@ -178,6 +178,7 @@ type Span = { at: number; end: number; cost: number };
 // Each prompt's time, the time of its last result and the cost of its results' tokens; rows before the first prompt belong to ''.
 function spans(events: ChatEvent[]) {
   const out = new Map<string, Span>([['', { at: events[0]?.at ?? 0, end: 0, cost: 0 }]]);
+  // biome-ignore lint/style/noNonNullAssertion: the map was just made with the '' entry
   let cur = out.get('')!;
   for (const e of events) {
     if (e.kind === 'user') out.set(e.id, (cur = { at: e.at, end: 0, cost: 0 }));
@@ -267,6 +268,7 @@ function foldGroups(items: Item[], events: ChatEvent[], cards: Set<string>, ends
         kind: 'fold',
         id: key || first.id,
         hidden,
+        // biome-ignore lint/style/noNonNullAssertion: spans() always holds the '' entry
         work: workOf(hidden, span.get(key) ?? span.get('')!),
         last,
         steps: taskList(tasks),

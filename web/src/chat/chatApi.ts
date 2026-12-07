@@ -69,7 +69,9 @@ async function writeRepoFile(file: string, text: string, mtime?: number, chat?: 
 // Appends a bullet to the instruction file and returns an undo that reads the file again and removes only that bullet.
 export async function addRepoRule(file: string, text: string, chat?: string) {
   const before = await readRepoFile(file, chat);
-  await writeRepoFile(file, appendRule(before.text, text)!, before.mtime, chat);
+  const next = appendRule(before.text, text);
+  if (next === null) throw new Error('The rule is empty');
+  await writeRepoFile(file, next, before.mtime, chat);
   return async () => {
     const now = await readRepoFile(file, chat);
     const left = removeRule(now.text, text);

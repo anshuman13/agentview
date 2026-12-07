@@ -45,7 +45,7 @@ export function SidebarPane({ view }: { view: View }) {
       {OWN_PANE.has(view) ? (
         body
       ) : (
-        <Pane header={<PageHeader title={VIEWS.find((v) => v.id === view)!.title} />}>{body}</Pane>
+        <Pane header={<PageHeader title={VIEWS.find((v) => v.id === view)?.title} />}>{body}</Pane>
       )}
     </section>
   );

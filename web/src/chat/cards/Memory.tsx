@@ -77,7 +77,7 @@ function AddRule({ file, onSaved }: { file: string; onSaved: () => void }) {
   };
   const undo = async () => {
     try {
-      await back!();
+      await back?.();
       setNote('Rule removed');
       onSaved();
     } catch {
