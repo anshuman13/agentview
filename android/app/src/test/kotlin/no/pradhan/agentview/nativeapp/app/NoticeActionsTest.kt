@@ -13,17 +13,27 @@ import no.pradhan.agentview.nativeapp.net.interruptCmd
 import no.pradhan.agentview.nativeapp.net.permissionCmd
 import no.pradhan.agentview.nativeapp.net.promptCmd
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.IOException
+import kotlin.coroutines.cancellation.CancellationException
 
 class NoticeActionsTest {
-    private class Fake(var open: List<Pending> = emptyList(), var fail: Boolean = false) : NoticeRemote {
+    private class Fake(
+        var open: List<Pending> = emptyList(),
+        var fail: Boolean = false,
+        var sendError: Exception? = null
+    ) : NoticeRemote {
         val sent = mutableListOf<Pair<String, String>>()
         override suspend fun pending(chat: String): List<Pending> {
             if (fail) error("down")
             return open
         }
-        override suspend fun send(chat: String, body: String) { sent += chat to body }
+        override suspend fun send(chat: String, body: String) {
+            sendError?.let { throw it }
+            sent += chat to body
+        }
     }
 
     private val notice = Notice(NoticeKind.Approval, "c1", "Claude needs you", "Fix")
@@ -53,6 +63,17 @@ class NoticeActionsTest {
         assertEquals(listOf("c1" to interruptCmd()), f.sent)
         assertEquals(ActionResult.ReadOnly, run(f, NoticeOp.STOP, readOnly = true))
         assertEquals(1, f.sent.size)
+    }
+
+    @Test fun aSendThatNeverReachedTheServerSaysNotConnected() {
+        val f = Fake(listOf(perm()), sendError = IOException("Socket closed"))
+        val sent = run(f, NoticeOp.ALLOW)
+        assertEquals(ActionResult.Failed("Not sent: Not connected, that did not reach the server"), sent)
+    }
+
+    @Test fun aCancelledSendIsThrownOn() {
+        val f = Fake(listOf(perm()), sendError = CancellationException("left"))
+        assertThrows(CancellationException::class.java) { run(f, NoticeOp.ALLOW) }
     }
 
     @Test fun readOnlySendsNothing() {
