@@ -30,7 +30,10 @@ Since then the leak fixes outside frozen paths are in (see TEST-01): plain `bun 
    entry fixed or marked with a reasoned `biome-ignore`.
 4. The 24 `noUnusedImports` entries are gone from the baseline.
 5. `bun test server/src/session/session.test.ts` prints no `loadUsage failed` line (grep the output). Met by TEST-05.
-6. `docs/architecture.md` tests section says plain `bun test` works in each root.
+6. `docs/architecture.md` tests section says plain `bun test` works in each root. Not met: the section now gives the
+   real numbers (plain runs pass in `shared` and `assistant`, fail 13 in `server` and 64 in `web`), and it can only
+   say every root works once the frozen `agent/claude/sessions`, `session/build`, `web/src/hub` and
+   `web/src/sessions` tests restore their mocks and stop reading the home folder at load.
 
 ## Non-goals
 

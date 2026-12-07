@@ -136,6 +136,11 @@ transcript turn that frozen `web/src/sessions/brief` imports).
     fail because frozen `hub/NeedsYou.test.tsx` mocks `ui/ListRow` and never restores it (each passes alone). The one
     error is frozen `hub/meetings/MeetingPage.test.tsx` loading a partial `ActionRow` mock (`confirmAll` missing),
     which also stops its last 3 tests. The fix is the same copy-then-restore in those files once they thaw.
+- Plain runs per root at 60a31c170 (2026-12-07), one run each: `server` 918 pass, 13 fail in 11 s (the frozen
+  victims above); `web` 2460 pass, 64 fail, 1 error in 1.5 s (the same 64 and the `MeetingPage` error); `shared`
+  1103 pass, 0 fail in 0.4 s; `assistant` 330 pass, 0 fail in 1.6 s. `assistant` was never measured before: its
+  `test` script is plain `bun test` with no `--parallel`, and it does not leak. `AGENTS.md` and the tests section of
+  `docs/architecture.md` now give these numbers instead of the old 195.
 
 ### TEST-02: tests run from any other folder use the real home folder
 

@@ -125,6 +125,13 @@ Tests use `bun:test`. Helpers for what its `vi` lacks (`setSystemTime`, `stubGlo
 under test, and the mock must export every name its importers use. Never create `expect(p).rejects` before the code
 that settles `p`: Bun blocks on it.
 
+Bun keeps a `vi.mock`, a stubbed global and module state read at load for every later file in the same run, so the
+`server` and `web` `test` scripts pass `--parallel`, which runs each file on its own. A plain `bun test` passes in
+`shared/` (1103 tests) and `assistant/` (330), and fails 13 of 931 in `server/` and 64 of 2524 (plus 1 error) in
+`web/`: all from frozen `agent/claude/sessions`, `session/build`, `web/src/hub` and `web/src/sessions` tests, whose
+modules read the home folder at load or whose mocks are never put back. A test file that mocks a module copies the
+real one first and mocks it back in `afterAll`; one that stubs globals calls `unstubAllGlobals` there.
+
 The native Android client in `android/` speaks the same protocol; see [Phone and other Macs](macs.md#native-android-app).
 Its design tokens come from `android/tokens.css`, a frozen copy of the web tokens from 5 Dec 2026: web token changes no
 longer reach the app, and `generateTokens` regenerates `Tokens.kt` from that file. Never edit it to follow the web.
