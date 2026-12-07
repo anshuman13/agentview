@@ -38,6 +38,9 @@
 :is(.page-finance, .page-travel, .page-deploy, .page-sketches) .ph {
   padding-inline: var(--list-pad);
 }
+:is(.page-finance, .page-travel, .page-deploy) .mt-page .ph {
+  padding-inline: 0;
+}
 :is(.page-finance, .page-travel, .page-deploy, .page-sketches) .mt-page {
   display: flex;
   flex-direction: column;
