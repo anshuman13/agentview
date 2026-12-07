@@ -543,6 +543,17 @@ function financePage() {
 }
 
 // My finances with made-up values: the last 14 payslips (one with holiday pay), dated accounts and weekly net worth over 400 days.
+// Seven used features over the last days, so Feature use shows Used with "Show all".
+function featureUse() {
+  const day = (ago: number) => new Date(Date.now() - ago * 86_400_000).toISOString().slice(0, 10);
+  const ids = ['tab:codex', 'tab:chat', 'tab:sessions', 'list:tasks', 'list:meetings', 'more:files', 'page:deploy'];
+  const days = Object.fromEntries(
+    [0, 2, 5].map((ago) => [day(ago), Object.fromEntries(ids.slice(ago).map((id, i) => [id, 3 + i]))]),
+  );
+  const clients = { [day(0)]: { 'tab:codex': { phone: 2, desktop: 1 } } };
+  return { on: true, days, clients };
+}
+
 function personalPage() {
   const now = Date.now();
   const day = 86_400_000;
@@ -706,6 +717,7 @@ const GET: Record<string, (u: URL) => unknown> = {
   '/api/finance/search': () => searchHits,
   '/api/finance/opened': opened,
   '/api/finance/personal': personalPage,
+  '/api/feature-use': featureUse,
   '/api/settings': () => ({ deploy: false, accountLabels: { main: 'Account 1', alt: 'Account 2', alt2: 'Account 3' } }),
 };
 

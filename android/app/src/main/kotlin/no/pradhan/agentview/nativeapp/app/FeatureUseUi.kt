@@ -23,6 +23,8 @@ import no.pradhan.agentview.nativeapp.ui.Group
 import no.pradhan.agentview.nativeapp.ui.Hairline
 import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.MenuItem
+import no.pradhan.agentview.nativeapp.ui.MenuLabel
+import no.pradhan.agentview.nativeapp.ui.MenuSeparator
 import no.pradhan.agentview.nativeapp.ui.SNACK_MS
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
 import no.pradhan.agentview.nativeapp.ui.Sheet
@@ -40,13 +42,27 @@ private const val SHOWN = 5
 
 private fun kindLabel(f: Feature) = f.kind.replaceFirstChar { it.uppercase() }
 
-// "Page · 97 times · phone 60, desktop 37 · today"; the device part is left out with no device counts.
-private fun usedMeta(u: UsedFeature, span: Int, today: String): String {
-    val n = if (span == 7) u.n7 else u.n30
-    val split = splitText(if (span == 7) u.split7 else u.split30)
-    return listOf(kindLabel(u.feature), plural(n, "time"), split, lastUsed(u.last, today))
-        .filter { it.isNotEmpty() }
-        .joinToString(" · ")
+// "97 times · today"; the kind and the devices ("phone 60, desktop 37") sit in the long-press menu.
+private fun usedMeta(u: UsedFeature, span: Int, today: String) =
+    "${plural(if (span == 7) u.n7 else u.n30, "time")} · ${lastUsed(u.last, today)}"
+
+private fun usedFacts(u: UsedFeature, span: Int) =
+    listOf(kindLabel(u.feature), splitText(if (span == 7) u.split7 else u.split30)).filter { it.isNotEmpty() }
+
+// The facts as labels over the Hide or Show item.
+private fun withFacts(
+    facts: List<String>,
+    menu: (@Composable ColumnScope.(() -> Unit) -> Unit)?
+): (@Composable ColumnScope.(() -> Unit) -> Unit)? = if (facts.isEmpty()) {
+    menu
+} else {
+    { close ->
+        facts.forEach { MenuLabel(it) }
+        if (menu != null) {
+            MenuSeparator()
+            menu(close)
+        }
+    }
 }
 
 @Composable
@@ -136,13 +152,15 @@ fun FeatureUseSheet(hub: Hub, onDismiss: () -> Unit) {
                     },
                     { it.feature.label },
                     usedMeta
-                ) { menu(it.feature) }
+                ) { withFacts(usedFacts(it, span), menu(it.feature)) }
             }
             val hiddenRows = (rows.used.map { it.feature } + rows.never).filter { it.id in hidden }
             if (hiddenRows.isNotEmpty()) {
                 FeatureSection("Hidden", hiddenRows, {
                     it.label
-                }, { f -> rows.used.find { it.feature.id == f.id }?.let(usedMeta) ?: kindLabel(f) }, menu)
+                }, { f -> rows.used.find { it.feature.id == f.id }?.let(usedMeta) ?: kindLabel(f) }) { f ->
+                    withFacts(rows.used.find { it.feature.id == f.id }?.let { usedFacts(it, span) }.orEmpty(), menu(f))
+                }
             }
         }
     }

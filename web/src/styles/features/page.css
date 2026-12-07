@@ -99,7 +99,7 @@
 }
 .st-more {
   align-self: flex-start;
-  margin: var(--space-4) 0 0;
+  margin: var(--space-4) 0 0 calc(var(--pane-inset) - var(--space-6));
 }
 .ui-dialog.st-dialog {
   display: flex;

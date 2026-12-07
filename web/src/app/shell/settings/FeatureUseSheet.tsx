@@ -49,11 +49,13 @@ function FeatureSection<T extends Feature>({
   label,
   rows,
   meta,
+  tip,
   menu,
 }: {
   label: string;
   rows: T[];
   meta: (r: T) => string;
+  tip?: (r: T) => string | undefined;
   menu: (r: T) => ReactNode;
 }) {
   const [all, setAll] = useState(false);
@@ -63,7 +65,7 @@ function FeatureSection<T extends Feature>({
       <SectionHeader label={label} count={rows.length} />
       <RowList label={label}>
         {shown.map((r) => (
-          <ListRow key={r.id} label={r.label} description={meta(r)} menu={menu(r)} />
+          <ListRow key={r.id} label={r.label} description={meta(r)} tip={tip?.(r)} menu={menu(r)} />
         ))}
       </RowList>
       {shown.length < rows.length && (
@@ -82,16 +84,19 @@ export function FeatureUseSheet({ onClose }: { onClose: () => void }) {
   const on = appSettings.use((s) => s.featureUse);
   const hidden = appSettings.use((s) => s.hiddenFeatures);
   const [span, setSpan] = useState<7 | 30>(30);
-  const [{ data: use, error }, retry] = useLoad<{ days: UseDays; clients?: UseClients }>(fetchFeatureUse, '');
+  const [{ data: use, error }, retry] = useLoad<{
+    days: UseDays;
+    clients?: UseClients;
+  }>(fetchFeatureUse, '');
   const today = ymd(Date.now());
   const rows = use && featureRows(use.days, today, span, use.clients);
   const usedMeta = (f: UsedFeature) => {
     const n = span === 7 ? f.n7 : f.n30;
-    const split = splitText(span === 7 ? f.split7 : f.split30);
-    return [KIND[f.kind], `${n} ${n === 1 ? 'time' : 'times'}`, split, lastUsed(f.last, today)]
-      .filter(Boolean)
-      .join(' · ');
+    return `${n} ${n === 1 ? 'time' : 'times'} · ${lastUsed(f.last, today)}`;
   };
+  // Kind and devices sit in the tooltip so the row keeps two facts.
+  const usedTip = (f: UsedFeature) =>
+    [KIND[f.kind], splitText(span === 7 ? f.split7 : f.split30)].filter(Boolean).join(' · ');
   const save = (next: string[], text: string, back: string[]) =>
     saveHiddenFeatures(next).then(
       (r) => {
@@ -158,12 +163,15 @@ export function FeatureUseSheet({ onClose }: { onClose: () => void }) {
                 menu={menu}
               />
             )}
-            {on && <FeatureSection label="Used" rows={rows.used.filter(shown)} meta={usedMeta} menu={menu} />}
+            {on && (
+              <FeatureSection label="Used" rows={rows.used.filter(shown)} meta={usedMeta} tip={usedTip} menu={menu} />
+            )}
             {hiddenRows.length > 0 && (
               <FeatureSection
                 label="Hidden"
                 rows={hiddenRows}
                 meta={(f) => ('last' in f ? usedMeta(f as UsedFeature) : KIND[f.kind])}
+                tip={(f) => ('last' in f ? usedTip(f as UsedFeature) : undefined)}
                 menu={menu}
               />
             )}
