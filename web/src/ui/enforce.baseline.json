@@ -65,36 +65,6 @@
   "design/Site.tsx": {
     "ad-hoc-header": 1
   },
-  "hub/CodexChrome.tsx": {
-    "ad-hoc-header": 2
-  },
-  "hub/CodexHead.tsx": {
-    "ad-hoc-header": 1
-  },
-  "hub/focus.tsx": {
-    "ad-hoc-header": 2
-  },
-  "hub/jobs/JobPage.tsx": {
-    "ad-hoc-header": 1
-  },
-  "hub/meetings/MeetingPage.tsx": {
-    "ad-hoc-header": 1
-  },
-  "hub/meetings/Person.tsx": {
-    "ad-hoc-header": 1
-  },
-  "hub/meetings/SeriesPage.tsx": {
-    "ad-hoc-header": 1
-  },
-  "hub/tasks/editor/TaskEditor.tsx": {
-    "ad-hoc-header": 1
-  },
-  "hub/tasks/week/WeekBoard.tsx": {
-    "ad-hoc-header": 1
-  },
-  "hub/wiki/WikiPageHead.tsx": {
-    "ad-hoc-header": 1
-  },
   "ops/McpDetailSections.tsx": {
     "ad-hoc-header": 2
   },

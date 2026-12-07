@@ -66,7 +66,7 @@ export function JobPage({ j }: { j: Job }) {
           <TextField
             bare
             ref={nameInput}
-            className="wk-title jb-name"
+            className="jb-name"
             value={name}
             placeholder="Job name"
             aria-label="Job name"

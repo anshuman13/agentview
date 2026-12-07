@@ -77,42 +77,41 @@ export function SeriesPage({ series }: { series: string }) {
             <EmptyState look="line" size="md" icon="calendar" area="meetings" title="No meetings" />
           ) : (
             <>
-              <div className="mt-title">
-                <SectionHeader
-                  label={meetingTitle(members[0])}
-                  meta={
-                    <>
-                      {next && (
-                        <Button variant="primary" small onClick={() => openMeeting(next)}>
-                          Open next
-                        </Button>
-                      )}
-                      <span className="mt-series-more">
-                        <IconButton
-                          ref={more}
-                          icon="kebab-horizontal"
-                          label="More"
-                          aria-haspopup="menu"
-                          aria-expanded={menu}
-                          onClick={() => setMenu(!menu)}
-                        />
-                        {menu && (
-                          <Menu trigger={more} onClose={() => setMenu(false)}>
-                            {calendar && (
-                              <MenuItem icon="calendar" href={calendar} onClick={() => setMenu(false)}>
-                                Open calendar
-                              </MenuItem>
-                            )}
-                            <MenuItem icon="edit" onClick={cycleTemplate}>
-                              Notes template
+              <SectionHeader
+                className="mt-name"
+                label={meetingTitle(members[0])}
+                meta={
+                  <>
+                    {next && (
+                      <Button variant="primary" small onClick={() => openMeeting(next)}>
+                        Open next
+                      </Button>
+                    )}
+                    <span className="mt-series-more">
+                      <IconButton
+                        ref={more}
+                        icon="kebab-horizontal"
+                        label="More"
+                        aria-haspopup="menu"
+                        aria-expanded={menu}
+                        onClick={() => setMenu(!menu)}
+                      />
+                      {menu && (
+                        <Menu trigger={more} onClose={() => setMenu(false)}>
+                          {calendar && (
+                            <MenuItem icon="calendar" href={calendar} onClick={() => setMenu(false)}>
+                              Open calendar
                             </MenuItem>
-                          </Menu>
-                        )}
-                      </span>
-                    </>
-                  }
-                />
-              </div>
+                          )}
+                          <MenuItem icon="edit" onClick={cycleTemplate}>
+                            Notes template
+                          </MenuItem>
+                        </Menu>
+                      )}
+                    </span>
+                  </>
+                }
+              />
               <div className="mt-chips">
                 {cadence && <span className="chip">{cadence}</span>}
                 {people.length > 0 && (

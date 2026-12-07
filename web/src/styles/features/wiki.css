@@ -174,14 +174,6 @@
 .wk-article {
   min-width: 0;
 }
-.wk-title {
-  margin: 0;
-  font-size: var(--text-title);
-  line-height: 1.2;
-  font-weight: 600;
-  letter-spacing: -0.015em;
-  color: var(--fg-strong);
-}
 .wk-lede {
   margin: var(--space-16) 0 0;
   font-size: var(--text-body);

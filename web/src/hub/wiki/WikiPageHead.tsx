@@ -1,12 +1,13 @@
 import type { RefObject } from 'react';
 import type { Fact, Page } from './data/wiki';
 import { hasLiveClaims, wikiMarkdown } from './data/wikiMarkdown';
-import { IconButton, MenuItem, MenuSeparator, MoreMenu, TextField } from '../../ui';
+import { IconButton, MenuItem, MenuSeparator, MoreMenu, PageHeader, TextField } from '../../ui';
 import { copyText, setView } from '../view';
 import { REVIEW } from './shared';
 import { pageTitle } from '../../../../shared/util';
 
 type Props = {
+  back: () => void;
   page: Page;
   isMemory: boolean;
   groups: Parameters<typeof wikiMarkdown>[1];
@@ -24,6 +25,7 @@ type Props = {
 };
 
 export function WikiPageHead({
+  back,
   page,
   isMemory,
   groups,
@@ -43,13 +45,54 @@ export function WikiPageHead({
     setMenu(false);
     run();
   };
+  const more = (
+    <MoreMenu className="wk-stale-more" button={moreBtn} open={menu} setOpen={setMenu}>
+      {!isMemory && (
+        <MenuItem icon="sparkle" onClick={pick(onAsk)}>
+          Ask
+        </MenuItem>
+      )}
+      {!isMemory && (
+        <MenuItem
+          icon="edit"
+          onClick={pick(() => {
+            cancelled.current = false;
+            setRenaming(page.title ?? '');
+          })}
+        >
+          Rename
+        </MenuItem>
+      )}
+      {pending.length > 0 && (
+        <MenuItem icon="checklist" onClick={pick(() => setView({ open: REVIEW, anchor: null }))}>
+          Review
+        </MenuItem>
+      )}
+      {hasLiveClaims(groups) && (
+        <MenuItem icon="copy" onClick={pick(() => copyText(wikiMarkdown(page.title, groups), 'Page copied'))}>
+          Copy as Markdown
+        </MenuItem>
+      )}
+      {!isMemory && <MenuSeparator />}
+      {!isMemory && (
+        <MenuItem icon="archive" danger onClick={pick(onArchive)}>
+          Archive
+        </MenuItem>
+      )}
+    </MoreMenu>
+  );
   return (
-    <>
-      {renaming === null ? (
-        <span role="heading" aria-level={1} className="ph-title">
-          <span className="ph-rest">{pageTitle(page)}</span>
-        </span>
-      ) : (
+    <PageHeader
+      lead={<IconButton icon="arrow-left" label="Back" onClick={back} />}
+      title={renaming === null ? <span className="ph-rest">{pageTitle(page)}</span> : undefined}
+      actions={
+        <>
+          <IconButton icon="add" label={isMemory ? 'Remember' : 'Propose claim'} onClick={onPropose} />
+          {more}
+        </>
+      }
+    >
+      {renaming !== null && (
         <TextField
           autoFocus
           className="wk-rename"
@@ -68,43 +111,6 @@ export function WikiPageHead({
           }}
         />
       )}
-      <span className="ph-end">
-        <IconButton icon="add" label={isMemory ? 'Remember' : 'Propose claim'} onClick={onPropose} />
-        <MoreMenu className="wk-stale-more" button={moreBtn} open={menu} setOpen={setMenu}>
-          {!isMemory && (
-            <MenuItem icon="sparkle" onClick={pick(onAsk)}>
-              Ask
-            </MenuItem>
-          )}
-          {!isMemory && (
-            <MenuItem
-              icon="edit"
-              onClick={pick(() => {
-                cancelled.current = false;
-                setRenaming(page.title ?? '');
-              })}
-            >
-              Rename
-            </MenuItem>
-          )}
-          {pending.length > 0 && (
-            <MenuItem icon="checklist" onClick={pick(() => setView({ open: REVIEW, anchor: null }))}>
-              Review
-            </MenuItem>
-          )}
-          {hasLiveClaims(groups) && (
-            <MenuItem icon="copy" onClick={pick(() => copyText(wikiMarkdown(page.title, groups), 'Page copied'))}>
-              Copy as Markdown
-            </MenuItem>
-          )}
-          {!isMemory && <MenuSeparator />}
-          {!isMemory && (
-            <MenuItem icon="archive" danger onClick={pick(onArchive)}>
-              Archive
-            </MenuItem>
-          )}
-        </MoreMenu>
-      </span>
-    </>
+    </PageHeader>
   );
 }

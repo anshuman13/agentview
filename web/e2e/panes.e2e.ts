@@ -95,7 +95,7 @@ for (const [width, compact] of [
     test.use({ viewport: { width, height: 760 } });
     test('the header search takes focus, expands and opens results', async ({ page }) => {
       await codexList(page, 'today');
-      const field = page.locator('.codex-head .hs-field');
+      const field = page.locator('.codex-bar .hs-field');
       if (compact) {
         await page.locator('.activitybar [data-view="assistant"]').click();
         await expect(page.locator('.workbench > .body > .sidebar')).toBeVisible();

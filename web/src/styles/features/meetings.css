@@ -66,7 +66,7 @@
 }
 .lr:is(:hover, :focus-within) .mt-more,
 .mt-more:focus-within,
-.mt-title .mt-more {
+.mt-name .mt-more {
   opacity: 1;
 }
 
@@ -234,7 +234,7 @@
   font-size: var(--text-body);
   color: var(--fg-muted);
 }
-.mt-title .sh-label {
+.mt-name .sh-label {
   font-family: var(--font-ui);
   font-size: var(--text-title);
   font-weight: 600;

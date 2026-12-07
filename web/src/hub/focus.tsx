@@ -114,7 +114,7 @@ export function FocusBar() {
           style={cssVars({ '--fill': `${Math.min(100, (ms / (LENGTH * 60_000)) * 100)}%` })}
         />
         <Icon name="watch" small />
-        <span className="as-focus-title">{focusTitle(title).slice(7) || UNTITLED}</span>
+        <span className="as-focus-name">{focusTitle(title).slice(7) || UNTITLED}</span>
         {left > 0 ? (
           <>
             <span className="as-focus-time" role="timer">
@@ -144,7 +144,7 @@ export function FocusBar() {
     <div className={`as-focus ${f.profile}${over ? ' over' : ''}`} role="region" aria-label="Focus timer">
       {est != null && <div className="as-focus-fill" style={cssVars({ '--fill': `${pct}%` })} />}
       <Icon name="watch" small />
-      <span className="as-focus-title">{focusTitle(title).slice(7) || UNTITLED}</span>
+      <span className="as-focus-name">{focusTitle(title).slice(7) || UNTITLED}</span>
       <span className="as-focus-time" role="timer">
         {elapsed(ms)}
         {est != null && <span className="muted"> / {minutesText(est)}</span>}

@@ -46,7 +46,7 @@ export function WeekBoard({ tasks, meetings, now, drag, onOpen, start, onRest }:
               data-drop={STRIP + c.day}
               aria-label={`${t.weekday} ${t.date}`}
             >
-              <header className="tk-col-head">
+              <header className="tk-col-day">
                 <span className="tk-strip-day">{t.weekday}</span>
                 <span className="tk-strip-date">{t.date}</span>
                 <span className="tk-strip-counts">

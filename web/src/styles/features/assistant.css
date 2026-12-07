@@ -30,14 +30,6 @@
   text-align: center;
   padding: var(--space-24);
 }
-.assistant.locked > .codicon.icon {
-  font-size: var(--icon-hero);
-  color: var(--fg-faint);
-}
-.as-lock-title {
-  font-size: var(--text-title);
-  font-weight: 600;
-}
 
 /* Home lines up with Tasks: same side padding and width. */
 .assistant.home {
@@ -410,7 +402,7 @@ button.as-check:hover {
 .as-focus.personal > .codicon {
   color: var(--personal);
 }
-.as-focus-title {
+.as-focus-name {
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -456,7 +448,7 @@ button.as-check:hover {
   outline: none;
   box-shadow: none;
 }
-.as-edit-title {
+.as-edit-name {
   flex: 1;
   min-width: 0;
   padding-top: var(--space-6) !important;
@@ -639,12 +631,6 @@ button.as-check:hover {
   border-right: 1px solid var(--border);
   animation: as-in var(--motion-duration) var(--curve);
 }
-.as-drawer-title {
-  padding: var(--space-8) var(--space-16);
-  font-family: var(--font-ui);
-  font-size: var(--text-title);
-  font-weight: 600;
-}
 @keyframes as-in {
   from {
     transform: translateX(-100%);
@@ -791,7 +777,7 @@ button.as-check:hover {
   outline: var(--space-2) solid var(--accent);
   outline-offset: calc(-1 * var(--space-2));
 }
-.tk-col-head {
+.tk-col-day {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1016,7 +1002,7 @@ button.as-check:hover {
   gap: var(--space-16);
   padding-top: var(--space-12);
 }
-.as-page .as-edit-title {
+.as-page .as-edit-name {
   width: 100%;
   font-size: var(--text-title) !important;
   font-weight: 600 !important;

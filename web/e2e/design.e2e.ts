@@ -128,8 +128,8 @@ test('Home search shows filters as tokens, one filter row and rows in the list',
 // Tasks, Meetings and Jobs start rows at the title edge and have the same search field in the header.
 async function titleEdge(page: Page, row: Locator) {
   await expect(row).toBeVisible();
-  await expect(page.locator('.codex-head .hs-field')).toBeVisible();
-  const title = page.locator('.codex-head [role=heading]');
+  await expect(page.locator('.codex-bar .hs-field')).toBeVisible();
+  const title = page.locator('.codex-bar [role=heading]');
   // Polled: the list moves a few pixels while its styles load.
   await expect
     .poll(async () => Math.abs((await row.boundingBox())!.x - (await title.boundingBox())!.x))
@@ -160,9 +160,9 @@ test('the sidebar has four places and Show is in More', async ({ page }) => {
   await codexList(page, 'today');
   const nav = page.locator('.as-nav-list');
   await expect(nav.getByRole('treeitem')).toHaveText(['Home', 'Tasks', 'Meetings', 'Library', 'Board']);
-  await page.locator('.codex-head').getByRole('button', { name: 'More' }).click();
+  await page.locator('.codex-bar').getByRole('button', { name: 'More' }).click();
   await page.getByRole('menuitem', { name: 'Show: All' }).click();
-  await expect(page.locator('.codex-head .muted')).toHaveText('Work');
+  await expect(page.locator('.codex-bar .muted')).toHaveText('Work');
 });
 
 // The chat has no cards: the pane, tasks, tool output and composer carry no card border or shadow; build bar rows are
@@ -242,7 +242,7 @@ test('editor tabs are underline tabs and the code toolbar buttons carry their na
 test('menu items are 26px with labels on one edge', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await codexList(page, 'Meetings', [...wiki, ...tasks, ...meetings]);
-  await page.locator('.codex-head').getByRole('button', { name: 'More' }).click();
+  await page.locator('.codex-bar').getByRole('button', { name: 'More' }).click();
   const items = page.getByRole('menu').getByRole('menuitem');
   const xs = await items.evaluateAll((els) =>
     els.map((el) => {

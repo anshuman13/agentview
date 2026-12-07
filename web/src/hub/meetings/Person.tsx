@@ -42,9 +42,7 @@ export function Person({ name }: { name: string }) {
       </PageHeader>
       <div className="wk-scroll">
         <article className="mt-page">
-          <div className="mt-title">
-            <SectionHeader label={shown} />
-          </div>
+          <SectionHeader className="mt-name" label={shown} />
           <ListRow
             size="nav"
             className="mt-person"

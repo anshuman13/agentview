@@ -200,7 +200,7 @@ for (const size of [sizes[0]]) {
 test.describe('fixed cases at 1440x900', () => {
   test.use({ viewport: { width: 1440, height: 900 } });
   test('Home lines up with Tasks', async ({ page }) => {
-    const heading = page.locator('.codex-head [role="heading"]').first();
+    const heading = page.locator('.codex-bar [role="heading"]').first();
     await codexList(page, 'today');
     const home = (await heading.boundingBox())?.x;
     await codexList(page, 'Tasks');
@@ -247,7 +247,7 @@ test.describe('Codex head in a narrow editor', () => {
     test(`${list} keeps its first word`, async ({ page }, _info) => {
       await page.addInitScript(() => localStorage.setItem('agentview.sideW', '640'));
       await codexList(page, list, [...wiki, ...tasks, ...meetings, ...jobs]);
-      const head = page.locator('.codex-head').first();
+      const head = page.locator('.codex-bar').first();
       await expect(head.getByRole('heading')).toBeVisible();
       const cut = await head.evaluate((el) => {
         const h = el.querySelector<HTMLElement>('[role="heading"]')!;
@@ -730,7 +730,7 @@ test('Finance, Travel, Usage and Settings rows share one shape', async ({ page }
 // One row on Home, Tasks and Meetings: the same --h-nav height, its first glyph (check circle or title) on the page
 // title's edge, and one meta line.
 test('Home, Tasks and Meetings rows share one shape', async ({ page }) => {
-  const heading = page.locator('.codex-head [role="heading"]').first();
+  const heading = page.locator('.codex-bar [role="heading"]').first();
   for (const [list, title] of [
     ['today', 'Ship the release notes'],
     ['Tasks', 'Ship the release notes'],

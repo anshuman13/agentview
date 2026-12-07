@@ -72,27 +72,27 @@ export function WikiPage({ id }: { id: string }) {
   };
   return (
     <div className="wk">
-      <PageHeader>
-        <IconButton icon="arrow-left" label="Back" onClick={back} />
-        {page && (
-          <WikiPageHead
-            page={page}
-            isMemory={!pid}
-            groups={groups}
-            pending={pending}
-            renaming={renaming}
-            setRenaming={setRenaming}
-            cancelled={edits.cancelled}
-            onRename={rename}
-            onPropose={() => setClaimDraft((v) => v ?? '')}
-            menu={menu}
-            setMenu={setMenu}
-            moreBtn={moreBtn}
-            onAsk={() => setAsking(true)}
-            onArchive={edits.archive}
-          />
-        )}
-      </PageHeader>
+      {page ? (
+        <WikiPageHead
+          back={back}
+          page={page}
+          isMemory={!pid}
+          groups={groups}
+          pending={pending}
+          renaming={renaming}
+          setRenaming={setRenaming}
+          cancelled={edits.cancelled}
+          onRename={rename}
+          onPropose={() => setClaimDraft((v) => v ?? '')}
+          menu={menu}
+          setMenu={setMenu}
+          moreBtn={moreBtn}
+          onAsk={() => setAsking(true)}
+          onArchive={edits.archive}
+        />
+      ) : (
+        <PageHeader lead={<IconButton icon="arrow-left" label="Back" onClick={back} />} />
+      )}
       <div className="wk-scroll">
         {!page ? (
           <EmptyState

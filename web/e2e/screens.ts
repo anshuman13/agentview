@@ -463,7 +463,7 @@ export const screens: Record<string, (page: Page) => Promise<void>> = {
   'home-search': async (page) => {
     await codexList(page, 'today');
     const field = page.getByRole('searchbox', { name: 'Search everything' });
-    await page.locator('.codex-head .hs-field').click();
+    await page.locator('.codex-bar .hs-field').click();
     await page.locator('.hs-layer').getByRole('button', { name: 'Due today' }).click();
     await field.pressSequentially('ship');
     await expect(page.locator('.hs-layer .sr-hits .lr').first()).toBeVisible();
@@ -562,7 +562,7 @@ export const screens: Record<string, (page: Page) => Promise<void>> = {
   },
   'wiki-feed': async (page) => {
     await screens.wiki(page);
-    await page.locator('.codex-head').getByRole('button', { name: 'More' }).click();
+    await page.locator('.codex-bar').getByRole('button', { name: 'More' }).click();
     await page.getByRole('menuitem', { name: 'Feed' }).click();
     await expect(page.getByRole('tree', { name: 'Recently updated' })).toBeVisible();
   },

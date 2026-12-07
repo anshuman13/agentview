@@ -1,8 +1,7 @@
 import type { RefObject } from 'react';
 import type { AssistantStore, Snapshot } from './data/store';
 import { AssistantNav } from './nav';
-import { Icon } from '../ui/Icon';
-import { Button, useReturnFocus } from '../ui';
+import { Button, EmptyState, PageHeader, useReturnFocus } from '../ui';
 import { useEscape } from '../ui/util';
 
 export function LockedCodex({
@@ -16,16 +15,18 @@ export function LockedCodex({
 }) {
   return (
     <div className="assistant locked" ref={root}>
-      <Icon name="lock" />
-      <div className="as-lock-title">Codex is locked</div>
-      <div className="muted">
-        {snap.message === 'Locked' ? 'Your tasks and notes are encrypted on this phone.' : snap.message}
-      </div>
-      {snap.phase === 'locked' && (
-        <Button variant="primary" onClick={() => store.unlock()}>
-          {snap.message === 'Locked' ? 'Unlock' : 'Retry'}
-        </Button>
-      )}
+      <EmptyState
+        icon="lock"
+        title="Codex is locked"
+        hint={snap.message === 'Locked' ? 'Your tasks and notes are encrypted on this phone.' : snap.message}
+        action={
+          snap.phase === 'locked' && (
+            <Button variant="primary" onClick={() => store.unlock()}>
+              {snap.message === 'Locked' ? 'Unlock' : 'Retry'}
+            </Button>
+          )
+        }
+      />
     </div>
   );
 }
@@ -42,7 +43,7 @@ export function ListsDrawer({ leaving, leave, close }: { leaving: boolean; leave
       onAnimationEnd={(e) => leaving && e.target === e.currentTarget && close()}
     >
       <div className="as-drawer" onClick={(e) => e.stopPropagation()}>
-        <div className="as-drawer-title">Codex</div>
+        <PageHeader title="Codex" />
         <AssistantNav onPick={leave} />
       </div>
     </div>

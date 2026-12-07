@@ -127,7 +127,7 @@ export function TaskEditor({ row, onClose, onAsk }: Props) {
                 bare
                 multiline
                 ref={titleRef}
-                className="as-edit-title"
+                className="as-edit-name"
                 rows={1}
                 value={title}
                 placeholder="Title"

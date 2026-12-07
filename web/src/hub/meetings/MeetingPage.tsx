@@ -84,25 +84,24 @@ export function MeetingPage({ m }: { m: Meeting }) {
       </PageHeader>
       <div className="wk-scroll">
         <article className="mt-page mt-detail">
-          <div className="mt-title">
-            <SectionHeader
-              label={meetingTitle(m)}
-              meta={
-                <>
-                  {state === 'live' && link && !event ? (
-                    <Button variant="primary" small icon="device-camera-video" href={link} target="_blank">
-                      Join
-                    </Button>
-                  ) : (
-                    <Button variant="primary" small icon="edit" onClick={takeNotes}>
-                      Notes
-                    </Button>
-                  )}
-                  <MeetingMenu m={m} all={all} state={state} deleteNotes={deleteNotes} />
-                </>
-              }
-            />
-          </div>
+          <SectionHeader
+            className="mt-name"
+            label={meetingTitle(m)}
+            meta={
+              <>
+                {state === 'live' && link && !event ? (
+                  <Button variant="primary" small icon="device-camera-video" href={link} target="_blank">
+                    Join
+                  </Button>
+                ) : (
+                  <Button variant="primary" small icon="edit" onClick={takeNotes}>
+                    Notes
+                  </Button>
+                )}
+                <MeetingMenu m={m} all={all} state={state} deleteNotes={deleteNotes} />
+              </>
+            }
+          />
           {meta && <p className="mt-meta">{meta}</p>}
           {state !== 'done' && <StateLine m={m} now={now} />}
           {m.room && m.room_me == null && <RoomMic m={m} />}

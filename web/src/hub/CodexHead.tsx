@@ -29,7 +29,7 @@ export function CodexHead({ title, onMenu, search, action, menu }: Props) {
   return (
     <>
       <PageHeader
-        className="codex-head"
+        className="codex-bar"
         ref={head}
         lead={<IconButton icon="menu" label="Lists" className="as-menu" onClick={onMenu} />}
         title={title}
