@@ -72,7 +72,8 @@ export function claudeStrategy({ openrouter = false } = {}): ProviderStrategy {
         },
     memory: (cwd) => chatMemory(cwd),
     memoryDirs: (cwd) => memoryDirs(cwd),
-    resume: openrouter ? () => null : claudeResume,
+    // Read at call time: the registry calls this while the import cycle may not have run resume.ts yet.
+    resume: openrouter ? () => null : (cwd, id, account) => claudeResume(cwd, id, account),
     mcp: {
       probe: mcpProbe,
       servers: allowedServers,
