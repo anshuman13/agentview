@@ -127,6 +127,14 @@ it does.
   hrefs, `srcset`, `formaction`) and checks the pane holds no handler, running element, `srcset`, `formaction` or
   non-web URL, that no dialog opened and that the CSP logged nothing. No payload got through. `renderDoc` appends the
   cleaned nodes without reserialising them.
+- Chat diagrams: `DiagramSvg` (`web/src/chat/transcript/diagram/Diagram.tsx:32`) puts mermaid's svg into
+  `dangerouslySetInnerHTML` without `clean()`, so `securityLevel: 'strict'` (`renderDiagram.ts:25`) is the only guard.
+  The second case in `web/e2e/sanitize.e2e.ts` (1e19e0ac7) renders chat c6 in WebKit with an `init` directive asking
+  for `loose`, `click` lines with `javascript:` and `call`, `<img onerror>` and `javascript:` links in node and edge
+  labels, a `classDef` with `url(javascript:...)`, a `style` with `javascript:` and a sequence `link`, then checks the
+  svg holds no handler, `javascript:` value or running element and that clicking the nodes opens no dialog. Nothing
+  got through; with `loose` set locally the case fails on two `javascript:` links and an `onclick`. Mermaid's grammar
+  refuses `url(...)` in a `style` line, so only `classDef` carries it.
 - Static files: `serveWeb` joins the URL's pathname, which the URL parser has already normalised, so `..` and
   `%2e%2e` cannot leave `web/dist` (checked: both become `/etc/passwd`, which is then looked up under `web/dist`).
 - Path inputs: hub `GET /backups/file` requires the anchored `BACKUP_NAME` pattern; `savePaste` keeps only a

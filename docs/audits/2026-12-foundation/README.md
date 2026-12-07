@@ -217,6 +217,9 @@ one commit with a test, or gets an open reason here.
   ([security.md](security.md#checked-and-found-sound)); no fix needed. `web/e2e/sanitize.e2e.ts` then ran `clean()` on
   WebKit's own parser through the docs pane with mXSS, namespace, nested `template`, obfuscated `javascript:`, `srcset`
   and `formaction` payloads; none got through, so still no SEC finding.
+- Mermaid diagrams on WebKit (suspicion, data loss) not reproduced (1e19e0ac7): chat diagrams skip `clean()`, and
+  mermaid's `strict` mode removed every `init` override, `click`, `link`, label and style payload; the case fails with
+  `loose` ([security.md](security.md#checked-and-found-sound)). No fix needed.
 - Small `suspicious/*` baseline groups (suspicion, wrong result) not reproduced (c476bba32): all 19 non-test findings outside
   frozen paths read, none a bug; fixed plainly or marked `biome-ignore`, baseline down 19 ([tests.md](tests.md)).
 - Remaining correctness and suspicious lint groups (14a5edb7e; assignments in expressions, comma operators, unused variables and
