@@ -1,4 +1,5 @@
 mod assistant;
+mod frame;
 
 use assistant::Store;
 use serde_json::{Map, Value};
@@ -74,6 +75,89 @@ fn raise(app: &tauri::AppHandle) -> Option<tauri::WebviewWindow> {
     let _ = window.show();
     let _ = window.set_focus();
     Some(window)
+}
+
+/// The window's frame and zoom as last saved (`frame.rs`), kept current by its move, resize and close events.
+#[derive(Default)]
+struct WindowFrame(std::sync::Mutex<frame::Saved>);
+
+// Cmd (Ctrl off macOS) with `-`, `=`/`+`, `0` or a pinch zooms the page. Rust holds the level, so a reload keeps it.
+const ZOOM_SCRIPT: &str = r#"(() => {
+  const held = (e) => (/Mac/.test(navigator.platform) ? e.metaKey : e.ctrlKey);
+  const zoom = (step) => window.__TAURI_INTERNALS__.invoke('window_zoom', { step });
+  window.addEventListener('keydown', (e) => {
+    if (!held(e)) return;
+    if (e.key === '-') zoom('out');
+    else if (e.key === '=' || e.key === '+') zoom('in');
+    else if (e.key === '0') zoom('reset');
+  });
+  window.addEventListener('mousewheel', (e) => {
+    if (!e.ctrlKey) return;
+    e.preventDefault();
+    zoom(e.deltaY < 0 ? 'in' : 'out');
+  });
+})();"#;
+
+fn save_frame(app: &tauri::AppHandle, saved: &frame::Saved) {
+    let Ok(dir) = data_dir(app) else {
+        return;
+    };
+    let tmp = dir.join(format!("{}.tmp", frame::FILE));
+    if std::fs::write(&tmp, frame::render(saved)).is_ok() {
+        let _ = std::fs::rename(&tmp, dir.join(frame::FILE));
+    }
+}
+
+/// Saves where the window is now, in points; not while it is minimized or full screen.
+fn remember_frame(window: &tauri::WebviewWindow) {
+    if window.is_minimized().unwrap_or(true) || window.is_fullscreen().unwrap_or(true) {
+        return;
+    }
+    let (Ok(scale), Ok(pos), Ok(size)) = (window.scale_factor(), window.outer_position(), window.inner_size()) else {
+        return;
+    };
+    let app = window.app_handle();
+    let state = app.state::<WindowFrame>();
+    let Ok(mut saved) = state.0.lock() else {
+        return;
+    };
+    saved.frame = Some(frame::Rect {
+        x: pos.x as f64 / scale,
+        y: pos.y as f64 / scale,
+        w: size.width as f64 / scale,
+        h: size.height as f64 / scale,
+    });
+    save_frame(app, &saved);
+}
+
+/// The work area of every display in points, the primary first.
+fn displays(app: &tauri::AppHandle) -> Vec<frame::Rect> {
+    let primary = app.primary_monitor().ok().flatten().map(|m| *m.position());
+    let mut monitors = app.available_monitors().unwrap_or_default();
+    monitors.sort_by_key(|m| Some(*m.position()) != primary);
+    monitors
+        .iter()
+        .map(|m| {
+            let (s, a) = (m.scale_factor(), m.work_area());
+            frame::Rect {
+                x: a.position.x as f64 / s,
+                y: a.position.y as f64 / s,
+                w: a.size.width as f64 / s,
+                h: a.size.height as f64 / s,
+            }
+        })
+        .collect()
+}
+
+/// A zoom hotkey from `ZOOM_SCRIPT`: applies the next level and saves it.
+#[tauri::command]
+fn window_zoom(window: tauri::WebviewWindow, frames: State<WindowFrame>, step: String) -> Result<f64, String> {
+    let mut saved = frames.0.lock().map_err(|e| e.to_string())?;
+    let zoom = frame::step(saved.zoom, &step);
+    window.set_zoom(zoom).map_err(|e| e.to_string())?;
+    saved.zoom = zoom;
+    save_frame(window.app_handle(), &saved);
+    Ok(zoom)
 }
 
 fn data_dir(app: &tauri::AppHandle) -> Result<std::path::PathBuf, String> {
@@ -190,6 +274,7 @@ pub fn run() {
     builder
         .manage(Store::new())
         .manage(OpenedChat::default())
+        .manage(WindowFrame::default())
         .invoke_handler(tauri::generate_handler![
             assistant_open,
             assistant_close,
@@ -199,7 +284,8 @@ pub fn run() {
             assistant_exec_many,
             assistant_query,
             server_start,
-            opened_chat
+            opened_chat,
+            window_zoom
         ])
         .plugin(
             tauri::plugin::Builder::<tauri::Wry>::new("agentview-nav")
@@ -207,7 +293,20 @@ pub fn run() {
                 .build(),
         )
         .setup(|app| {
-            let builder = tauri::WebviewWindowBuilder::from_config(app.handle(), &app.config().app.windows[0])?;
+            // The last frame, moved onto a display that still exists, and the last zoom (DESK-09).
+            let saved = data_dir(app.handle())
+                .ok()
+                .and_then(|d| std::fs::read_to_string(d.join(frame::FILE)).ok())
+                .map(|t| frame::parse(&t))
+                .unwrap_or_default();
+            if let Ok(mut held) = app.state::<WindowFrame>().0.lock() {
+                *held = saved;
+            }
+            let mut builder = tauri::WebviewWindowBuilder::from_config(app.handle(), &app.config().app.windows[0])?
+                .initialization_script(ZOOM_SCRIPT);
+            if let Some(f) = frame::place(saved.frame, &displays(app.handle())) {
+                builder = builder.inner_size(f.w, f.h).position(f.x, f.y);
+            }
             // The traffic lights sit inside the web app's 35px title bar (web/src/app/shell/TitleBar.tsx).
             #[cfg(target_os = "macos")]
             let builder = builder
@@ -220,7 +319,21 @@ pub fn run() {
                 open_external(&url);
                 tauri::webview::NewWindowResponse::Deny
             });
-            builder.build()?;
+            let window = builder.build()?;
+            if saved.zoom != 1.0 {
+                let _ = window.set_zoom(saved.zoom);
+            }
+            let watched = window.clone();
+            window.on_window_event(move |event| {
+                if matches!(
+                    event,
+                    tauri::WindowEvent::Moved(_)
+                        | tauri::WindowEvent::Resized(_)
+                        | tauri::WindowEvent::CloseRequested { .. }
+                ) {
+                    remember_frame(&watched);
+                }
+            });
             #[cfg(desktop)]
             {
                 let plugin = tauri_plugin_global_shortcut::Builder::new()

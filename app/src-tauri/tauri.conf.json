@@ -16,7 +16,6 @@
         "height": 900,
         "minWidth": 800,
         "minHeight": 500,
-        "zoomHotkeysEnabled": true,
         "backgroundColor": "#181818"
       }
     ],
