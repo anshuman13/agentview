@@ -22,7 +22,7 @@ Machine: Mac16,8, Apple M4 Pro (14 cores), 48 GB, macOS 27.0.1, Bun 1.4.5.
 | `bun install`, empty cache | 28.1 s (user 4.8 s, sys 6.6 s) | same with `BUN_INSTALL_CACHE_DIR` set to a fresh temp dir | network bound; one run |
 | `node_modules` size | 889 MB, 262 top-level entries | `du -sh node_modules` | Claude Code native binary 336 MB, mermaid 131 MB, biome 81 MB, pdfjs-dist 38 MB |
 | Web build | 8.6 s wall, 13.5 s user, 281 assets, 9.3 MB | `bunx --bun vite build --outDir <tmp> --emptyOutDir` in `web/` | matches the 8.1 s in `performance.md`; bundle per route is there |
-| Outdated, patch or minor in range | 21 packages; 0 after the in-range update | `bun outdated` per workspace | none with a known security note in the output; DEP-06 |
+| Outdated, patch or minor in range | 21 packages; after the in-range update (dc100ed2d) `bun outdated` leaves 4: `@vscode/codicons` (latest is a prerelease), `typescript` 7 in `web/`, the agent SDK pinned at 0.3.325 in `server/` and `assistant/`, and the root's `concurrently` 9.2.4 to 9.2.5 (the update ran in the three workspaces only) | `bun outdated` per workspace | none with a known security note in the output; DEP-06 |
 | Outdated, out of range | 8 packages | same | DEP-06 |
 | Nested duplicate packages | 12 nested copies, 1 reaches the bundle | `find node_modules -type d -name node_modules -mindepth 2` | DEP-04; the rest are CLI or server-only (yargs under qrcode, content-type under express from the MCP SDK, d3-path/d3-shape under d3-sankey, layout-base under cose-base) |
 | Dead source files | 0 | relative import scan, then a grep for each candidate's path | the 4 candidates are started by path, see below |
@@ -239,7 +239,7 @@ Machine: Mac16,8, Apple M4 Pro (14 cores), 48 GB, macOS 27.0.1, Bun 1.4.5.
   inside their ranges (react and react-dom 19.3.1, the CodeMirror packages, `@lezer/common` 1.5.7, marked 18.4.0,
   mermaid 12.4.1, Playwright 1.65.2, `@types/react` 19.3.3, zod 4.6.7, `@types/bun` 1.4.5) plus their
   transitive packages; `bun update` also raised each range's floor, so the `package.json` files were restored and
-  only `bun.lock` changed (sha in a later commit). The agent SDK peer `@anthropic-ai/sdk` (range `>=0.93.0`) went
+  only `bun.lock` changed (dc100ed2d). The agent SDK peer `@anthropic-ai/sdk` (range `>=0.93.0`) went
   0.131.0 to 1.17.0; it is only used for types in `sdk.d.ts` and type checks pass. Nothing was reverted:
   `bun run check` green (4590), `bun run e2e` 144 passed, TEST-09 passed, frozen.sh clean. `typescript` stays 5.9.3
   in `web/` and 7.0.2 at the root. `bun outdated` now lists only `@vscode/codicons` (latest is a prerelease),

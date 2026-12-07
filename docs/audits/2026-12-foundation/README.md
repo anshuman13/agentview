@@ -123,6 +123,7 @@ one commit with a test, or gets an open reason here.
   (rechecked with no cache), and Rolldown puts the shared `web/src/ui` kit in the entry chunk (318 kB to 354 kB)
   with no measurable change to first paint (74 to 82 ms against 60 to 85 ms). TypeScript 7 is in for `server/`, `shared/` and
   `assistant/` with 0 errors and type checks about 6 times faster; only `web/` waits on `enforce.test.ts`.
+  The in-range updates are in (dc100ed2d): 16 direct packages, only `bun.lock` changed, check and e2e green.
 - Cosmetic: PROV-05 fixed f47d83d9a: `limitReset` reads the clock in the zone the notice names, such as
   "(America/New_York)", and uses local time only when the zone is missing or unknown.
 - Cosmetic: SR-09 fixed 53e717f72 (the note on a chat trimmed twice counts every hidden event), AND-05 fixed
