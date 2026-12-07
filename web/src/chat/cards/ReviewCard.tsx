@@ -1,7 +1,6 @@
 import { Spans, useCodeLines } from '../../ui/code/codeHighlight';
 import { reviewChange } from '../chatActions';
-import { Button } from '../../ui';
-import { Icon } from '../../ui/Icon';
+import { AskCard, AskHead, Button } from '../../ui';
 import { plural } from '../../ui/util';
 import type { ChatEvent, ReviewFile, ReviewHunk } from '../../../../shared/protocol';
 
@@ -56,27 +55,29 @@ function FileReview({ id, f }: { id: string; f: ReviewFile }) {
   const undecided = f.hunks.length ? f.hunks.some((h) => !h.state) : !f.state;
   return (
     <div className="rv-file">
-      <div className="pd-head">
-        <Icon name="file" small />
-        <span className="pd-path">{f.path}</span>
-        {label && <span className="pd-hint">{label}</span>}
-        <span className="pd-count">
-          {undecided ? (
-            <>
-              <Button small variant="primary" onClick={() => reviewChange(id, 'keep', f.path)}>
-                Keep file
-              </Button>
-              {!f.binary && (
-                <Button small onClick={() => reviewChange(id, 'undo', f.path)}>
-                  Undo file
+      <AskHead
+        icon="file"
+        title={<span className="pd-path">{f.path}</span>}
+        meta={
+          <>
+            {label}
+            {undecided ? (
+              <>
+                <Button small variant="primary" onClick={() => reviewChange(id, 'keep', f.path)}>
+                  Keep file
                 </Button>
-              )}
-            </>
-          ) : (
-            f.state && STATE[f.state]
-          )}
-        </span>
-      </div>
+                {!f.binary && (
+                  <Button small onClick={() => reviewChange(id, 'undo', f.path)}>
+                    Undo file
+                  </Button>
+                )}
+              </>
+            ) : (
+              f.state && STATE[f.state]
+            )}
+          </>
+        }
+      />
       {f.hunks.map((h, k) => (
         <Hunk key={k} id={id} file={f.path} k={k} h={h} />
       ))}
@@ -84,25 +85,11 @@ function FileReview({ id, f }: { id: string; f: ReviewFile }) {
   );
 }
 
-export function ReviewCard({ ev }: { ev: ReviewEvent }) {
+export function ChangeReview({ ev }: { ev: ReviewEvent }) {
   const count = ev.files.reduce((n, f) => n + (f.hunks.length || 1), 0);
-  if (ev.result) {
-    return (
-      <section className="pd review-card">
-        <div className="pd-head">
-          <Icon name="check" small />
-          <span className="pd-title">Reviewed {plural(count, 'change')}</span>
-          <span className="pd-count">{ev.result}</span>
-        </div>
-      </section>
-    );
-  }
+  if (ev.result) return <AskCard icon="check" title={`Reviewed ${plural(count, 'change')}`} meta={ev.result} />;
   return (
-    <section className="pd review-card">
-      <div className="pd-head">
-        <Icon name="diff" small />
-        <span className="pd-title">Review {plural(count, 'change')}</span>
-      </div>
+    <AskCard icon="diff" title={`Review ${plural(count, 'change')}`}>
       <div className="pd-actions">
         <Button small variant="primary" onClick={() => reviewChange(ev.id, 'keep')}>
           Keep all
@@ -111,6 +98,6 @@ export function ReviewCard({ ev }: { ev: ReviewEvent }) {
       {ev.files.map((f) => (
         <FileReview key={f.path} id={ev.id} f={f} />
       ))}
-    </section>
+    </AskCard>
   );
 }

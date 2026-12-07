@@ -4,8 +4,8 @@ import { send, setAtLatest, useStore } from '../../app/store';
 import { Icon } from '../../ui/Icon';
 import { CopyButton, Button, IconButton, EmptyState, LoadingBar, Pressable, Tooltip } from '../../ui';
 import { Markdown } from '../Chat';
-import { BlockedCard } from '../cards/Pending';
-import { ReviewCard } from '../cards/ReviewCard';
+import { BlockedAsk } from '../cards/Pending';
+import { ChangeReview } from '../cards/ReviewCard';
 import { AlarmCard } from './rows/AlarmCard';
 import { BuildCard } from './build/BuildCard';
 import { BuildBar } from './build/BuildBar';
@@ -419,9 +419,9 @@ function RowImpl({
     case 'agent':
       return <AgentRow it={it} cwd={cwd} />;
     case 'blocked':
-      return <BlockedCard ev={it.ev} />;
+      return <BlockedAsk ev={it.ev} />;
     case 'review':
-      return <ReviewCard ev={it.ev} />;
+      return <ChangeReview ev={it.ev} />;
     default:
       return assertNever(it);
   }

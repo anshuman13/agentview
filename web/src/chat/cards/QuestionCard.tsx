@@ -1,11 +1,11 @@
 import { useContext, useRef, useState } from 'react';
 import { answerQuestion } from '../chatActions';
-import { Button, Kbd, Pressable, TextField } from '../../ui';
+import { AskCard, Button, Kbd, Pressable, TextField } from '../../ui';
 import type { PendingQuestion } from '../../../../shared/protocol';
 import { useCardKeys } from './useCardKeys';
 import { CardChat } from './cardChat';
 
-export function QuestionCard({ q, first }: { q: PendingQuestion; first: boolean }) {
+export function QuestionAsk({ q, first }: { q: PendingQuestion; first: boolean }) {
   const ref = useRef<HTMLElement>(null);
   const chat = useContext(CardChat);
   const [step, setStep] = useState(0);
@@ -44,15 +44,15 @@ export function QuestionCard({ q, first }: { q: PendingQuestion; first: boolean 
   if (!qq) return null;
 
   return (
-    <section ref={ref} className="pd" tabIndex={-1} role="group" aria-label={qq.question}>
-      <div className="pd-head">
-        <span className="pd-label">{qq.header || 'Question'}</span>
-        {total > 1 && (
-          <span className="pd-count">
-            {step + 1} of {total}
-          </span>
-        )}
-      </div>
+    <AskCard
+      ref={ref}
+      title={qq.header || 'Question'}
+      muted
+      meta={total > 1 ? `${step + 1} of ${total}` : undefined}
+      tabIndex={-1}
+      role="group"
+      aria-label={qq.question}
+    >
       <div className="pd-ask">{qq.question}</div>
       <div className="pd-options" role={multi ? 'group' : 'radiogroup'}>
         {qq.options.map((o, n) => (
@@ -109,7 +109,7 @@ export function QuestionCard({ q, first }: { q: PendingQuestion; first: boolean 
           )}
         </div>
       )}
-    </section>
+    </AskCard>
   );
 }
 

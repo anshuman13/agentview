@@ -550,6 +550,14 @@ lines, the exact text that will go out, then Not now (ghost) and one primary but
 actions and Autopilot dry runs. Do: the exact text and one named act. Don't: Yes/No, Approve, or a second layout for
 one kind of approval.
 
+### AskCard
+`<AskCard icon title meta muted>` and `<AskHead icon title meta muted>` (`ui/ApprovalCard.tsx`, `.ask-card`, Android
+`AskCard` in `ui/Cards.kt`): the card a chat asks with, the one shape for a pending permission, a plan, a question, an
+Auto mode block and a review of changes. Anatomy: ApprovalCard's `--surf-panel` panel, one header line (a small muted
+codicon, the title in body semibold, or a muted label with `muted`, and `meta` at its end over a hairline), then the
+body and its buttons. AskHead is the same header line for a part inside the card (a file in a review). Do: every chat
+ask in this card. Don't: a local card head, or an ApprovalCard for a tool permission (it has no single text to send).
+
 ### Tile
 `<Tile more ref>` (`ui/Tile.tsx`, `.ui-tile` and `.ui-tile-more`, Android `Tile` in `ui/Cards.kt`): a Board card. The
 `--surf-sidebar` fill, `--r-dialog` radius, `--space-12` padding, the whole tile a button with `--list-hover` on hover

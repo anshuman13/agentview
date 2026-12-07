@@ -9,16 +9,15 @@ import no.pradhan.agentview.nativeapp.app.hub.review
 import no.pradhan.agentview.nativeapp.chat.composer.Desc
 import no.pradhan.agentview.nativeapp.chat.composer.DiffView
 import no.pradhan.agentview.nativeapp.chat.composer.Primary
-import no.pradhan.agentview.nativeapp.chat.composer.Title
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.ReviewFile
 import no.pradhan.agentview.nativeapp.net.ReviewHunk
+import no.pradhan.agentview.nativeapp.ui.AskCard
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
 import no.pradhan.agentview.nativeapp.ui.DiffLine
 import no.pradhan.agentview.nativeapp.ui.Mono
-import no.pradhan.agentview.nativeapp.ui.Panel
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.Tokens
 import no.pradhan.agentview.nativeapp.ui.Type
@@ -77,14 +76,12 @@ private fun ReviewFileRow(f: ReviewFile, id: String, hub: Hub) {
 }
 
 @Composable
-fun ReviewCard(ev: ChatEvent, hub: Hub) {
+fun ChangeReview(ev: ChatEvent, hub: Hub) {
     val count = ev.files.sumOf { maxOf(it.hunks.size, 1) }
-    Panel {
-        if (ev.result.isNotEmpty()) {
-            Title("Reviewed ${plural(count, "change")}")
-            Desc(ev.result)
-        } else {
-            Title("Review ${plural(count, "change")}")
+    if (ev.result.isNotEmpty()) {
+        AskCard("Reviewed ${plural(count, "change")}") { Desc(ev.result) }
+    } else {
+        AskCard("Review ${plural(count, "change")}") {
             ev.files.forEach { ReviewFileRow(it, ev.id, hub) }
             Primary("Keep all") { hub.review(ev.id, "keep") }
         }

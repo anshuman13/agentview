@@ -122,6 +122,33 @@ fun <T> CardGrid(items: List<T>, modifier: Modifier = Modifier, card: @Composabl
     }
 }
 
+// web ui/ApprovalCard.tsx AskCard: the card a chat asks with (a permission, a plan, a question, an Auto mode block, a
+// review of changes). The Panel, one header line (the title, or a muted label with `muted`, then `meta` and `trailing`
+// at its end), then the body.
+@Composable
+fun AskCard(
+    title: String,
+    modifier: Modifier = Modifier,
+    muted: Boolean = false,
+    meta: String = "",
+    trailing: (@Composable () -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Panel(modifier) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                title,
+                Modifier.weight(1f),
+                style = if (muted) Type.label else Type.headline,
+                color = if (muted) av.fgMuted else av.fg
+            )
+            if (meta.isNotEmpty()) Text(meta, style = Type.label, color = av.fgMuted)
+            trailing?.invoke()
+        }
+        content()
+    }
+}
+
 data class ApprovalFact(val label: String, val value: String)
 
 // web ui/ApprovalCard.tsx: every yes or no in one shape. The header line with the pencil (Edit), the facts (To,

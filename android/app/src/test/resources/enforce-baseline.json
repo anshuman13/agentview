@@ -2,9 +2,6 @@
     "chat/build/BuildCard.kt": {
         "local-part": 1
     },
-    "chat/build/ReviewCard.kt": {
-        "local-part": 1
-    },
     "chat/ChatScreen.kt": {
         "old-space-token": 2
     },
@@ -13,10 +10,6 @@
     },
     "chat/composer/ComposerSheets.kt": {
         "old-space-token": 3
-    },
-    "chat/composer/Pending.kt": {
-        "local-part": 5,
-        "old-space-token": 7
     },
     "chat/MemoryUi.kt": {
         "old-space-token": 4

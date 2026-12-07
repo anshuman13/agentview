@@ -8,18 +8,6 @@
   "app/shell/TitleBar.tsx": {
     "ad-hoc-header": 1
   },
-  "chat/cards/Pending.tsx": {
-    "ad-hoc-header": 6,
-    "local-part": 4
-  },
-  "chat/cards/QuestionCard.tsx": {
-    "ad-hoc-header": 1,
-    "local-part": 1
-  },
-  "chat/cards/ReviewCard.tsx": {
-    "ad-hoc-header": 5,
-    "local-part": 1
-  },
   "chat/composer/BackgroundShells.tsx": {
     "ad-hoc-header": 2
   },

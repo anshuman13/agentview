@@ -112,8 +112,7 @@
     <ID>CognitiveComplexMethod:NewChatUi.kt$@Composable fun NewChatSheet( hub: Hub, repoKey: String?, repos: List&lt;RepoChoice&gt;, onDismiss: () -&gt; Unit, initial: String? = null, text: ((String?) -&gt; String)? = null )</ID>
     <ID>CognitiveComplexMethod:OverviewPage.kt$@Composable fun AskBar(hub: Hub, st: CodexState, profile: String?)</ID>
     <ID>CognitiveComplexMethod:Pending.kt$@Composable private fun OptionRow( multi: Boolean, on: Boolean, label: String, description: String, preview: String?, muted: Boolean = false, onPick: () -&gt; Unit )</ID>
-    <ID>CognitiveComplexMethod:Pending.kt$@Composable private fun PlanCard(p: Pending.Permission, mode: String, hub: Hub, provider: String?)</ID>
-    <ID>CognitiveComplexMethod:Pending.kt$@Composable private fun QuestionCard(q: Pending.Question, hub: Hub)</ID>
+    <ID>CognitiveComplexMethod:Pending.kt$@Composable private fun QuestionAsk(q: Pending.Question, hub: Hub)</ID>
     <ID>CognitiveComplexMethod:PersonUi.kt$@Composable fun PersonPage( hub: Hub, st: CodexState, name: String, now: Long, actions: TaskActions, ops: CodexOps, onMeeting: (Row) -&gt; Unit, onClaim: (Row) -&gt; Unit, onTask: (Row) -&gt; Unit, onNotes: (Row) -&gt; Unit )</ID>
     <ID>CognitiveComplexMethod:PersonUi.kt$internal fun LazyListScope.seriesRows(prior: List&lt;Row&gt;, repeats: Repeats?, decisions: List&lt;Pair&lt;Row, String&gt;&gt;, undone: List&lt;Pair&lt;Row, Row&gt;&gt;, onMeeting: (Row) -&gt; Unit)</ID>
     <ID>CognitiveComplexMethod:PersonalForm.kt$fun formChange(edit: PersonalEdit, form: PersonalForm): FormChange</ID>
@@ -335,7 +334,7 @@
     <ID>CyclomaticComplexMethod:OpsLogic.kt$fun mcpState(r: McpRow): Pair&lt;String, BadgeTone&gt;</ID>
     <ID>CyclomaticComplexMethod:OverviewPage.kt$@Composable fun AskBar(hub: Hub, st: CodexState, profile: String?)</ID>
     <ID>CyclomaticComplexMethod:Pending.kt$@Composable private fun OptionRow( multi: Boolean, on: Boolean, label: String, description: String, preview: String?, muted: Boolean = false, onPick: () -&gt; Unit )</ID>
-    <ID>CyclomaticComplexMethod:Pending.kt$@Composable private fun QuestionCard(q: Pending.Question, hub: Hub)</ID>
+    <ID>CyclomaticComplexMethod:Pending.kt$@Composable private fun QuestionAsk(q: Pending.Question, hub: Hub)</ID>
     <ID>CyclomaticComplexMethod:PersonalForm.kt$fun formChange(edit: PersonalEdit, form: PersonalForm): FormChange</ID>
     <ID>CyclomaticComplexMethod:PersonalForm.kt$private fun sourceOf(edit: PersonalEdit, data: PersonalData): Map&lt;String, String&gt;</ID>
     <ID>CyclomaticComplexMethod:PersonalLogic.kt$fun applyChange(data: PersonalData, change: JsonObject, today: String): ChangeResult</ID>
@@ -1015,12 +1014,9 @@
     <ID>ModifierMissing:PagesUi.kt$Hint</ID>
     <ID>ModifierMissing:PagesUi.kt$PageBody</ID>
     <ID>ModifierMissing:PagesUi.kt$PatchView</ID>
-    <ID>ModifierMissing:Pending.kt$BlockedCard</ID>
     <ID>ModifierMissing:Pending.kt$PendingList</ID>
-    <ID>ModifierMissing:Pending.kt$PermissionCard</ID>
     <ID>ModifierMissing:PersonUi.kt$PersonPage</ID>
     <ID>ModifierMissing:PullsUi.kt$PullsScreen</ID>
-    <ID>ModifierMissing:ReviewCard.kt$ReviewCard</ID>
     <ID>ModifierMissing:RunReview.kt$RunReview</ID>
     <ID>ModifierMissing:RunsUi.kt$RunBadgeView</ID>
     <ID>ModifierMissing:SeriesUi.kt$SeriesPage</ID>

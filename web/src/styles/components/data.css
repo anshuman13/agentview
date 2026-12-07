@@ -452,6 +452,56 @@ button.tl:hover {
   font-size: var(--text-small);
 }
 
+/* AskCard: the card a chat asks with, one header line over the body. */
+.ask-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  min-width: 0;
+  padding: var(--space-12) var(--space-16);
+  color: var(--fg);
+  background: var(--surf-panel);
+  border-radius: var(--r-control);
+}
+.ask-card-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  min-width: 0;
+  margin-inline: calc(-1 * var(--space-16));
+  padding: 0 var(--space-16) var(--space-12);
+  border-bottom: 1px solid var(--border);
+}
+.ask-card-head:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.ask-card-head .icon {
+  color: var(--fg-muted);
+}
+.ask-card-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-body);
+  font-weight: 600;
+}
+.ask-card-title.muted,
+.ask-card-meta {
+  font-size: var(--text-meta);
+  font-weight: normal;
+  color: var(--fg-muted);
+}
+.ask-card-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  margin-left: auto;
+  flex: none;
+}
+
 /* ApprovalCard: one panel per yes or no, the exact text, then Not now and the act. */
 .approval {
   display: flex;

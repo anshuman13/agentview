@@ -38,7 +38,7 @@ import no.pradhan.agentview.nativeapp.app.hub.setMuted
 import no.pradhan.agentview.nativeapp.chat.FindRequest
 import no.pradhan.agentview.nativeapp.chat.RenameDialog
 import no.pradhan.agentview.nativeapp.chat.composer.LocalCardChat
-import no.pradhan.agentview.nativeapp.chat.composer.PendingCard
+import no.pradhan.agentview.nativeapp.chat.composer.PendingAsk
 import no.pradhan.agentview.nativeapp.chat.transcript.s
 import no.pradhan.agentview.nativeapp.codex.autopilot.RunBadge
 import no.pradhan.agentview.nativeapp.codex.autopilot.RunBadgeView
@@ -269,7 +269,7 @@ class ChatRows(
         var asking by remember(c.id) { mutableStateOf(false) }
         if (asking && asked != null) {
             Sheet({ asking = false }, c.title.ifBlank { "Untitled" }, full = false) {
-                CompositionLocalProvider(LocalCardChat provides c.id) { PendingCard(asked, "", hub) }
+                CompositionLocalProvider(LocalCardChat provides c.id) { PendingAsk(asked, "", hub) }
             }
         }
         Column {

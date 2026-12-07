@@ -50,6 +50,7 @@ import Meter from './stats/meter';
 import KeyValueList from './stats/keyvaluelist';
 import TimelineRow from './stats/timelinerow';
 import ApprovalCard from './stats/approvalcard';
+import AskCard from './stats/askcard';
 import Tile from './stats/tile';
 
 // The live demo of each component page, by slug (docs.ts holds the rest of the page).
@@ -105,5 +106,6 @@ export const DEMOS: Record<string, ComponentType> = {
   keyvaluelist: KeyValueList,
   timelinerow: TimelineRow,
   approvalcard: ApprovalCard,
+  askcard: AskCard,
   tile: Tile,
 };

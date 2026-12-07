@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { LiveChat } from '../../../shared/protocol';
 import { CardChat } from '../chat/cards/cardChat';
-import { PendingCard } from '../chat/cards/Pending';
+import { PendingAsk } from '../chat/cards/Pending';
 import { cssVars, SectionHeader } from '../ui';
 
 // Claude.app's hover card on a waiting row: answer the chat's first request without opening it.
@@ -43,7 +43,7 @@ export function AskHover({ c, children }: { c: LiveChat; children: ReactNode }) 
           >
             <SectionHeader label={c.title} />
             <CardChat.Provider value={c.id}>
-              <PendingCard p={c.request} mode="" first={false} />
+              <PendingAsk p={c.request} mode="" first={false} />
             </CardChat.Provider>
           </div>,
           document.body,

@@ -66,8 +66,8 @@ import no.pradhan.agentview.nativeapp.chat.SeekSubChat
 import no.pradhan.agentview.nativeapp.chat.SubChatRows
 import no.pradhan.agentview.nativeapp.chat.build.BUILD_TOOL
 import no.pradhan.agentview.nativeapp.chat.build.BuildCard
-import no.pradhan.agentview.nativeapp.chat.build.ReviewCard
-import no.pradhan.agentview.nativeapp.chat.composer.BlockedCard
+import no.pradhan.agentview.nativeapp.chat.build.ChangeReview
+import no.pradhan.agentview.nativeapp.chat.composer.BlockedAsk
 import no.pradhan.agentview.nativeapp.chat.foldRows
 import no.pradhan.agentview.nativeapp.chat.rememberSubChats
 import no.pradhan.agentview.nativeapp.net.Queued
@@ -504,8 +504,8 @@ internal fun ItemRow(
             FileCard(hub, it, cwd)
         }
         is Item.Agent -> AgentRow(hub, it, chat, cwd, onOpenAgent)
-        is Item.Blocked -> BlockedCard(it.ev, hub)
-        is Item.Review -> ReviewCard(it.ev, hub)
+        is Item.Blocked -> BlockedAsk(it.ev, hub)
+        is Item.Review -> ChangeReview(it.ev, hub)
     }
 }
 

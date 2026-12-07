@@ -1,8 +1,7 @@
 import { useContext, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useStore } from '../../app/store';
 import { allowBlocked, answerPermission, setMode, steer } from '../chatActions';
-import { Button, IconButton, Kbd, Menu, MenuItem, ShowToggle, TextField, Tooltip } from '../../ui';
-import { Icon } from '../../ui/Icon';
+import { AskCard, Button, IconButton, Kbd, Menu, MenuItem, ShowToggle, TextField, Tooltip } from '../../ui';
 import { pressable, useOnUnmount } from '../../ui/util';
 import { Markdown } from '../Chat';
 import { str } from '../transcript/rows/steps';
@@ -17,7 +16,7 @@ import {
   planFeedback,
   planParagraphs,
 } from './pendingLogic';
-import { QuestionCard } from './QuestionCard';
+import { QuestionAsk } from './QuestionCard';
 import { useCardKeys } from './useCardKeys';
 import { CardChat } from './cardChat';
 import { editPairs } from '../../../../shared/workspace/edits';
@@ -32,7 +31,7 @@ export function Pending() {
   // A card that is answered leaves; focus moves to the next card, or to the composer after the last.
   const lost = () => !document.activeElement || document.activeElement === document.body;
   useEffect(() => {
-    if (pending.length < count.current && lost()) list.current?.querySelector<HTMLElement>('.pd')?.focus();
+    if (pending.length < count.current && lost()) list.current?.querySelector<HTMLElement>('.ask-card')?.focus();
     count.current = pending.length;
   }, [pending.length]);
   useOnUnmount(() => lost() && window.dispatchEvent(new CustomEvent('agentview:focus')));
@@ -40,7 +39,7 @@ export function Pending() {
   return (
     <div className="pd-list" ref={list}>
       {pending.map((p, n) => (
-        <PendingCard
+        <PendingAsk
           key={p.id}
           p={p}
           mode={mode}
@@ -53,7 +52,7 @@ export function Pending() {
   );
 }
 
-export function PendingCard({
+export function PendingAsk({
   p,
   mode,
   first,
@@ -66,9 +65,9 @@ export function PendingCard({
   auto?: boolean;
   provider?: Provider;
 }) {
-  if (p.kind === 'question') return <QuestionCard q={p} first={first} />;
-  if (p.toolName === 'ExitPlanMode') return <PlanCard p={p} mode={mode} first={first} provider={provider} />;
-  return <PermissionCard p={p} mode={mode} first={first} auto={auto} />;
+  if (p.kind === 'question') return <QuestionAsk q={p} first={first} />;
+  if (p.toolName === 'ExitPlanMode') return <PlanAsk p={p} mode={mode} first={first} provider={provider} />;
+  return <PermissionAsk p={p} mode={mode} first={first} auto={auto} />;
 }
 
 const ICONS: Record<string, string> = {
@@ -84,25 +83,26 @@ const ICONS: Record<string, string> = {
 
 type CardProps = { p: PendingPermission; mode: string; first: boolean };
 
-function PermissionCard({ p, mode, first, auto }: CardProps & { auto?: boolean }) {
+function PermissionAsk({ p, mode, first, auto }: CardProps & { auto?: boolean }) {
   const ref = useRef<HTMLElement>(null);
   const Body = BODIES[p.toolName] ?? RowsBody;
   return (
-    <section ref={ref} className="pd" tabIndex={-1} role="group" aria-label={p.title}>
-      <div className="pd-head">
-        <Icon name={ICONS[p.toolName] ?? 'tools'} />
-        <Tooltip text={p.title}>
-          <span className="pd-title">{p.title}</span>
-        </Tooltip>
-      </div>
+    <AskCard
+      ref={ref}
+      icon={ICONS[p.toolName] ?? 'tools'}
+      title={p.title}
+      tabIndex={-1}
+      role="group"
+      aria-label={p.title}
+    >
       <Body tool={p.toolName} input={p.input} title={p.title} />
       {p.detail && <div className="pd-desc">{p.detail}</div>}
       <Decision p={p} mode={mode} first={first} cardRef={ref} yes="Allow" no="Deny" auto={auto} />
-    </section>
+    </AskCard>
   );
 }
 
-function PlanCard({ p, mode, first, provider }: CardProps & { provider?: Provider }) {
+function PlanAsk({ p, mode, first, provider }: CardProps & { provider?: Provider }) {
   const ref = useRef<HTMLElement>(null);
   const paragraphs = useMemo(() => planParagraphs(str(p.input.plan)), [p.input.plan]);
   const [notes, setNotes] = useState<Record<number, string>>({});
@@ -118,13 +118,7 @@ function PlanCard({ p, mode, first, provider }: CardProps & { provider?: Provide
     setEditing(null);
   };
   return (
-    <section ref={ref} className="pd" tabIndex={-1} role="group" aria-label={p.title}>
-      <div className="pd-head">
-        <Icon name="checklist" />
-        <Tooltip text={p.title}>
-          <span className="pd-title">{p.title}</span>
-        </Tooltip>
-      </div>
+    <AskCard ref={ref} icon="checklist" title={p.title} tabIndex={-1} role="group" aria-label={p.title}>
       {paragraphs.length > 0 && (
         <div className="pd-plan">
           {paragraphs.map((text, i) => (
@@ -166,7 +160,7 @@ function PlanCard({ p, mode, first, provider }: CardProps & { provider?: Provide
         onNo={keep}
         modes={planApproveModes(mode, provider)}
       />
-    </section>
+    </AskCard>
   );
 }
 
@@ -268,7 +262,11 @@ function ModeMenu({ items, label, onPick }: { items: ModeItem[]; label: string; 
   );
 }
 
-type BodyProps = { tool: string; input: Record<string, unknown>; title: string };
+type BodyProps = {
+  tool: string;
+  input: Record<string, unknown>;
+  title: string;
+};
 
 function BashBody({ input, title }: BodyProps) {
   const description = str(input.description);
@@ -369,14 +367,10 @@ export function Diff({ a, b, path }: { a: string; b: string; path?: string }) {
   );
 }
 
-export function BlockedCard({ ev }: { ev: Extract<ChatEvent, { kind: 'blocked' }> }) {
+export function BlockedAsk({ ev }: { ev: Extract<ChatEvent, { kind: 'blocked' }> }) {
   const rule = blockedRule(ev.rule);
   return (
-    <section className="pd blocked-card">
-      <div className="pd-head">
-        <Icon name="shield" small />
-        <span className="pd-title">Auto mode blocked this</span>
-      </div>
+    <AskCard icon="shield" title="Auto mode blocked this">
       <pre className="pd-code">{rule}</pre>
       {ev.reason && <div className="pd-desc">{ev.reason}</div>}
       {ev.allowed ? (
@@ -388,6 +382,6 @@ export function BlockedCard({ ev }: { ev: Extract<ChatEvent, { kind: 'blocked' }
           </Button>
         </div>
       )}
-    </section>
+    </AskCard>
   );
 }

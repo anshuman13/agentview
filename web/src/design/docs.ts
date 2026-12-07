@@ -21,6 +21,7 @@ import type {
   KeyValueListProps,
   TimelineRowProps,
   ApprovalCardProps,
+  AskCardProps,
   TileProps,
   SegmentedControlProps,
 } from '../ui';
@@ -56,6 +57,7 @@ export const keysOf =
 // rel and title are HTML attributes too; a prop the component documents itself is left out of Native.
 type NativeButton = Omit<ComponentPropsWithRef<'button'>, 'children' | 'rel'>;
 type NativeDiv = ComponentPropsWithoutRef<'div'>;
+type NativeSection = Omit<ComponentPropsWithoutRef<'section'>, 'title'>;
 type NativeP = Omit<ComponentPropsWithoutRef<'p'>, 'role'>;
 type NativeH = Omit<ComponentPropsWithoutRef<'h2'>, 'role'>;
 type NativeA = Omit<ComponentPropsWithoutRef<'a'>, 'href'>;
@@ -1193,6 +1195,24 @@ export const COMPONENTS: ComponentDoc[] = [
     variants: ['reply', 'create, with an error'],
     do: 'A task suggestion, a meeting action and an Autopilot dry run, each with Not now and one named button',
     dont: 'A Yes/No pair, an Approve button, or a second layout for one kind of approval',
+  },
+  {
+    name: 'AskCard',
+    slug: 'askcard',
+    exports: ['AskCard', 'AskHead'],
+    summary:
+      'The card a chat asks with: a permission, a plan, a question, an Auto mode block or a review of changes. One header line (icon, title, meta) over the body and its buttons. AskHead is the same line for a part inside the card.',
+    props: [
+      p('icon', 'string', 'A codicon before the title'),
+      p('title', 'ReactNode', 'What is asked: the tool call, "Review 3 changes"'),
+      p('meta', 'ReactNode', 'Muted text or buttons at the end of the header'),
+      p('muted', 'boolean', 'The title as a muted label, for a question header'),
+      p('ref', 'Ref<HTMLElement>', 'The card, for its keyboard shortcuts and focus'),
+    ],
+    keys: keysOf<AskCardProps, NativeSection>()('icon', 'title', 'meta', 'muted', 'ref'),
+    variants: ['permission', 'question', 'review'],
+    do: 'Every chat ask in this card, its buttons under the body',
+    dont: 'A local card head, or an ApprovalCard for a tool permission',
   },
   {
     name: 'Tile',

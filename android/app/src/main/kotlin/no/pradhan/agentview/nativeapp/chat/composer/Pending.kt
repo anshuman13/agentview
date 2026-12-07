@@ -46,6 +46,7 @@ import no.pradhan.agentview.nativeapp.codex.meetings.Question
 import no.pradhan.agentview.nativeapp.net.ChatEvent
 import no.pradhan.agentview.nativeapp.net.Pending
 import no.pradhan.agentview.nativeapp.net.steerCmd
+import no.pradhan.agentview.nativeapp.ui.AskCard
 import no.pradhan.agentview.nativeapp.ui.Button
 import no.pradhan.agentview.nativeapp.ui.ButtonSize
 import no.pradhan.agentview.nativeapp.ui.ButtonVariant
@@ -56,7 +57,6 @@ import no.pradhan.agentview.nativeapp.ui.Markdown
 import no.pradhan.agentview.nativeapp.ui.MenuItem
 import no.pradhan.agentview.nativeapp.ui.Mono
 import no.pradhan.agentview.nativeapp.ui.MoreButton
-import no.pradhan.agentview.nativeapp.ui.Panel
 import no.pradhan.agentview.nativeapp.ui.Text
 import no.pradhan.agentview.nativeapp.ui.TextField
 import no.pradhan.agentview.nativeapp.ui.Tokens
@@ -78,7 +78,7 @@ fun PendingList(pending: List<Pending>, mode: String, hub: Hub, provider: String
         ).verticalScroll(rememberScrollState()).padding(horizontal = Tokens.sp4, vertical = Tokens.sp2),
         verticalArrangement = Arrangement.spacedBy(Tokens.sp4)
     ) {
-        for (p in pending) PendingCard(
+        for (p in pending) PendingAsk(
             p,
             mode,
             hub,
@@ -94,16 +94,13 @@ private val PLAN_MODE_ICONS = mapOf("acceptEdits" to "edit", "auto" to "zap")
 val LocalCardChat = staticCompositionLocalOf<String?> { null }
 
 @Composable
-fun PendingCard(p: Pending, mode: String, hub: Hub, auto: Boolean = false, provider: String? = null) {
+fun PendingAsk(p: Pending, mode: String, hub: Hub, auto: Boolean = false, provider: String? = null) {
     when {
-        p is Pending.Question -> QuestionCard(p, hub)
-        p is Pending.Permission && p.toolName == "ExitPlanMode" -> PlanCard(p, mode, hub, provider)
-        p is Pending.Permission -> PermissionCard(p, mode, hub, auto)
+        p is Pending.Question -> QuestionAsk(p, hub)
+        p is Pending.Permission && p.toolName == "ExitPlanMode" -> PlanAsk(p, mode, hub, provider)
+        p is Pending.Permission -> PermissionAsk(p, mode, hub, auto)
     }
 }
-
-@Composable
-internal fun Title(text: String) = Text(text, style = Type.headline, color = av.fg)
 
 @Composable
 internal fun Desc(text: String) = Text(text, style = Type.subheadline, color = av.fgMuted)
@@ -124,22 +121,21 @@ private fun Secondary(text: String, enabled: Boolean = true, onClick: () -> Unit
 }
 
 @Composable
-fun PermissionCard(p: Pending.Permission, mode: String, hub: Hub, auto: Boolean = false) {
-    Panel {
-        if (auto) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) { Title(p.title) }
-                MoreButton("More ways to allow") { close ->
-                    MenuItem("Allow and switch to Auto", "zap", {
-                        close()
-                        hub.setMode("auto")
-                        hub.permission(p.id, true)
-                    })
-                }
+fun PermissionAsk(p: Pending.Permission, mode: String, hub: Hub, auto: Boolean = false) {
+    val more: (@Composable () -> Unit)? = if (auto) {
+        {
+            MoreButton("More ways to allow") { close ->
+                MenuItem("Allow and switch to Auto", "zap", {
+                    close()
+                    hub.setMode("auto")
+                    hub.permission(p.id, true)
+                })
             }
-        } else {
-            Title(p.title)
         }
+    } else {
+        null
+    }
+    AskCard(p.title, trailing = more) {
         PermissionBody(p)
         if (p.detail.isNotEmpty()) Desc(p.detail)
         Decision(p, mode, hub, "Allow", "Deny")
@@ -147,32 +143,31 @@ fun PermissionCard(p: Pending.Permission, mode: String, hub: Hub, auto: Boolean 
 }
 
 @Composable
-private fun PlanCard(p: Pending.Permission, mode: String, hub: Hub, provider: String?) {
+private fun PlanAsk(p: Pending.Permission, mode: String, hub: Hub, provider: String?) {
     val paragraphs = remember(p.input) { planParagraphs(p.input.s("plan")) }
     var notes by remember(p.id) { mutableStateOf(emptyMap<Int, String>()) }
     var editing by remember(p.id) { mutableStateOf<Int?>(null) }
     val chat = LocalCardChat.current
     val modes = planApproveModes(mode, provider)
-    Panel {
-        if (modes.isNotEmpty()) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) { Title(p.title) }
-                MoreButton("More ways to approve") { close ->
-                    for ((m, label) in modes) MenuItem(label, PLAN_MODE_ICONS.getValue(m), {
-                        close()
-                        hub.setMode(m)
-                        hub.permission(p.id, true)
-                    })
-                }
+    val more: (@Composable () -> Unit)? = if (modes.isNotEmpty()) {
+        {
+            MoreButton("More ways to approve") { close ->
+                for ((m, label) in modes) MenuItem(label, PLAN_MODE_ICONS.getValue(m), {
+                    close()
+                    hub.setMode(m)
+                    hub.permission(p.id, true)
+                })
             }
-        } else {
-            Title(p.title)
         }
+    } else {
+        null
+    }
+    AskCard(p.title, trailing = more) {
         if (paragraphs.isNotEmpty()) {
             Column(
                 Modifier.heightIn(
                     max = Tokens.scrollTall
-                ).well(av).verticalScroll(rememberScrollState()).padding(Tokens.sp5),
+                ).well(av).verticalScroll(rememberScrollState()).padding(Tokens.sp6),
                 verticalArrangement = Arrangement.spacedBy(Tokens.sp4)
             ) {
                 paragraphs.forEachIndexed { i, text ->
@@ -300,14 +295,14 @@ fun DiffView(lines: List<DiffLine>, lang: Lang = Lang.Plain, modifier: Modifier 
                 "${lines.size - MAX_DIFF_LINES} more lines",
                 style = Type.footnote,
                 color = av.fgMuted,
-                modifier = Modifier.padding(horizontal = Tokens.sp5)
+                modifier = Modifier.padding(horizontal = Tokens.sp6)
             )
         }
     }
 }
 
 @Composable
-private fun QuestionCard(q: Pending.Question, hub: Hub) {
+private fun QuestionAsk(q: Pending.Question, hub: Hub) {
     var step by remember(q.id) { mutableIntStateOf(0) }
     var answers by remember(q.id) { mutableStateOf(emptyMap<String, String>()) }
     var picked by remember(q.id) { mutableStateOf(emptyList<String>()) }
@@ -334,16 +329,7 @@ private fun QuestionCard(q: Pending.Question, hub: Hub) {
         if (!multi) answer(label) else picked = if (label in picked) picked - label else picked + label
     }
     val result = (picked + listOfNotNull(other?.trim())).filter { it.isNotEmpty() }.joinToString(", ")
-    Panel {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                qq.header.ifEmpty { "Question" },
-                style = Type.label,
-                color = av.fgMuted,
-                modifier = Modifier.weight(1f)
-            )
-            if (total > 1) Text("${step + 1} of $total", style = Type.label, color = av.fgMuted)
-        }
+    AskCard(qq.header.ifEmpty { "Question" }, muted = true, meta = if (total > 1) "${step + 1} of $total" else "") {
         Text(qq.question, style = Type.body, color = av.fg)
         Column(verticalArrangement = Arrangement.spacedBy(Tokens.sp2)) {
             for (o in qq.options) OptionRow(
@@ -398,23 +384,23 @@ private fun OptionRow(
         Modifier.fillMaxWidth().heightIn(
             min = Tokens.touch
         ).clickable(onClick = onPick).padding(vertical = Tokens.sp4, horizontal = Tokens.sp2),
-        horizontalArrangement = Arrangement.spacedBy(Tokens.sp5)
+        horizontalArrangement = Arrangement.spacedBy(Tokens.sp6)
     ) {
         if (multi) {
             Text(if (on) "[x]" else "[ ]", style = Mono, color = if (on) av.fg else av.fgMuted)
         } else {
             Box(
                 Modifier.padding(
-                    top = Tokens.sp1
+                    top = Tokens.gapXs
                 ).size(
                     Tokens.iconSm
                 ).border(
                     BorderStroke(Tokens.hairline, if (on) av.accent else av.fgMuted),
                     CircleShape
-                ).padding(Tokens.sp1).background(if (on) av.accent else Color.Transparent, CircleShape)
+                ).padding(Tokens.gapXs).background(if (on) av.accent else Color.Transparent, CircleShape)
             )
         }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Tokens.sp1)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Tokens.gapXs)) {
             Text(label, style = Type.body, color = if (muted) av.fgMuted else av.fg)
             if (description.isNotEmpty()) Desc(description)
             if (preview != null) CodeBlock(preview, modifier = Modifier.heightIn(max = Tokens.scrollShort))
@@ -433,17 +419,16 @@ private fun OptionRow(
                 ).border(
                     BorderStroke(Tokens.hairline, if (on) av.fg else av.border),
                     RoundedCornerShape(Tokens.radiusPill)
-                ).padding(horizontal = Tokens.sp4, vertical = Tokens.sp1)
+                ).padding(horizontal = Tokens.sp4, vertical = Tokens.gapXs)
             )
         }
     }
 }
 
 @Composable
-fun BlockedCard(ev: ChatEvent, hub: Hub) {
+fun BlockedAsk(ev: ChatEvent, hub: Hub, modifier: Modifier = Modifier) {
     val rule = blockedRule(ev.rule)
-    Panel {
-        Title("Auto mode blocked this")
+    AskCard("Auto mode blocked this", modifier) {
         CodeBlock(rule, modifier = Modifier.heightIn(max = Tokens.scrollShort))
         if (ev.reason.isNotEmpty()) Desc(ev.reason)
         if (ev.allowed) {

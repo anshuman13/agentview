@@ -1,6 +1,8 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ComponentPropsWithoutRef, type ReactNode, type Ref } from 'react';
 import { Button, IconButton } from './Button';
 import { TextField } from './Forms';
+import { Icon } from './Icon';
+import { Tooltip } from './overlays/Tooltip';
 import { cx, reveal } from './util';
 
 export type ApprovalFact = { label: string; value: string };
@@ -100,5 +102,60 @@ export function ApprovalCard({
         </Button>
       </div>
     </section>
+  );
+}
+
+// The card a chat asks with (a permission, a plan, a question, a review of changes): the same panel as ApprovalCard,
+// one header line (an icon, the title, or a muted label with `muted`, and `meta` at its end), then the body.
+export function AskCard({
+  icon,
+  title,
+  meta,
+  muted = false,
+  children,
+  className,
+  ref,
+  ...rest
+}: {
+  icon?: string;
+  title: ReactNode;
+  meta?: ReactNode;
+  muted?: boolean;
+  children?: ReactNode;
+  ref?: Ref<HTMLElement>;
+} & Omit<ComponentPropsWithoutRef<'section'>, 'title'>) {
+  return (
+    <section ref={ref} className={cx('ask-card', className)} {...rest}>
+      <AskHead icon={icon} title={title} meta={meta} muted={muted} />
+      {children}
+    </section>
+  );
+}
+
+// AskCard's header line on its own, for a part inside the card (a file in a review).
+export function AskHead({
+  icon,
+  title,
+  meta,
+  muted = false,
+}: {
+  icon?: string;
+  title: ReactNode;
+  meta?: ReactNode;
+  muted?: boolean;
+}) {
+  const label = <span className={cx('ask-card-title', muted && 'muted')}>{title}</span>;
+  return (
+    <div className="ask-card-head">
+      {icon && <Icon name={icon} small />}
+      {typeof title === 'string' && !muted ? (
+        <Tooltip text={title} whenTruncated>
+          {label}
+        </Tooltip>
+      ) : (
+        label
+      )}
+      {meta != null && <span className="ask-card-meta">{meta}</span>}
+    </div>
   );
 }
