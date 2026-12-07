@@ -13,17 +13,17 @@ security of the file routes (area 8). Measurements used throwaway files in `/tmp
 
 ## What is backed up
 
-The backup job runs only on the hub Mac (`assistant/deploy/README.md` installs its launchd plist there). Every other
-Mac pulls the hub Mac's dated copies.
+The full backup job runs on the hub Mac (`assistant/deploy/README.md` installs its launchd plist there). Every other
+Mac pulls the hub Mac's dated copies and, since DS-11, backs up its own state and transcripts with `backup.sh --local`.
 
 | Data | Where it lives | Backed up | Kept | Can be lost |
 | --- | --- | --- | --- | --- |
 | Hub database (tasks, meetings, wiki, jobs) | hub Mac `~/.agentview/assistant/assistant.db` | hourly `VACUUM INTO` in `state-*.tgz`, daily `assistant-<date>.db`, pulled to laptops | hourly 24 h, daily 3 days on the hub; laptop 3 days plus one per ISO week for 8 weeks | up to 1 hour; all laptop copies after 56 days without a new backup (DS-03) |
 | Other `*.db` (usage) | `~/.agentview/*.db` | hourly and daily, inside `state-*.tgz` | as above | up to 1 hour |
-| JSON state (pins, bin, sections, summaries, settings, runs, codex chat list) | `~/.agentview/*.json` | hub Mac only, in `state-*.tgz` | as above | everything on a laptop (DS-11); on any Mac a file overwritten by DS-01 |
+| JSON state (pins, bin, sections, summaries, settings, runs, codex chat list) | `~/.agentview/*.json` | in `state-*.tgz` on every Mac (`backup.sh --local` into `~/.agentview/backups` on a Mac without the hub, DS-11) | as above; laptop dated copies by `keepBackups` | up to 1 hour; on any Mac a file overwritten by DS-01 |
 | Finance (`finance.json`, uploads, payslips, personal) | hub Mac `~/.agentview/finance` | in `state-*.tgz` | as above | up to 1 hour; whole file by DS-01 |
 | Travel (`travel.json`, receipt files) | hub Mac `~/.agentview/travel` | daily `travel-<date>.tgz` only, not hourly | 3 days on the hub, 8 weeks on laptops | receipts added since the last daily copy when a trip is deleted (DS-08) |
-| Claude and Codex transcripts, archived transcripts | `~/.claude*/projects`, `~/.codex/sessions`, `~/.agentview/transcripts` | daily `transcripts-<date>.tgz`, hub Mac only | 3 days on the hub, 8 weeks on laptops | every laptop transcript (DS-11); a day's copy when its tarball fails (DS-10) |
+| Claude and Codex transcripts, archived transcripts | `~/.claude*/projects`, `~/.codex/sessions`, `~/.agentview/transcripts` | daily `transcripts-<date>.tgz` on every Mac (DS-11) | 3 days on the hub, 8 weeks on laptops | up to a day; a day's copy when its tarball fails (DS-10) |
 | Binned chats | transcript stays in place for 7 days, then gzipped to `~/.agentview/transcripts` | as transcripts | archive kept forever | Empty bin and purge delete at once, by design |
 | Queued messages | in memory, `restore.json` on a clean exit | no | until the next start | all queued messages on a crash (DS-09) |
 | Memory files, sketches, project files | the project folder | not by AgentView (git, if committed) | n/a | n/a |
@@ -174,7 +174,10 @@ Mac pulls the hub Mac's dated copies.
 
 ### DS-11: nothing on a Mac without the hub is backed up
 
-- Status: `confirmed`, code read (`assistant/deploy/README.md` installs the backup plist on the hub Mac only;
+- Status: `fixed edfb2ba00`. `backup.sh --local` skips the hub database and writes to `~/.agentview/backups`, pruned by
+  `keepBackups` (`assistant/deploy/prune.ts`); `scripts/start.sh` installs its hourly launch agent
+  `no.pradhan.agentview.backup` on a Mac without the hub plist. The new `backup.test.ts` case (sandbox `HOME`, no hub
+  database) failed first. Was: `confirmed`, code read (`assistant/deploy/README.md` installs the backup plist on the hub Mac only;
   `backupPull.ts` only copies down).
 - Harm: `data loss`. A laptop's own transcripts, pins, bin, sections, settings and Codex chat list have no copy.
 - Frozen: no.

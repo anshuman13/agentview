@@ -22,7 +22,7 @@ own (DS-11). DS-10 (a failed transcripts tarball not retried that day) is fixed 
 - A deleted Codex chat goes to the bin like a Claude chat and is archived when it expires; a failed archive keeps the
   thread entry and shows the error.
 - Every Mac writes a daily state and transcripts backup into `~/.agentview/backups`, kept by the same rules as pulled
-  backups.
+  backups (DS-11, done edfb2ba00: `backup.sh --local`, launch agent from `scripts/start.sh`).
 
 ## Acceptance criteria
 
@@ -33,7 +33,7 @@ own (DS-11). DS-10 (a failed transcripts tarball not retried that day) is fixed 
 4. Deleting a Codex chat puts it in the bin; restoring it brings it back to the list (unit test).
 5. A failed `codexArchive` keeps the thread entry and returns the error (unit test with a failing archive stub).
 6. On a sandbox Mac with no hub, one backup run writes a dated state and transcripts file under
-   `~/.agentview/backups` (named check in the sandbox).
+   `~/.agentview/backups` (named check in the sandbox; done: the `--local` case in `backup.test.ts`).
 7. A tar failure on the hub leaves that day's transcripts file missing and the next run writes it (script test with a
    failing `tar` stub).
 8. `docs/features/` pages for the bin and backups describe the new behaviour.
