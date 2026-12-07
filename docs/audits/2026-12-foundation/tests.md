@@ -249,7 +249,7 @@ transcript turn that frozen `web/src/sessions/brief` imports).
 
 ### TEST-09: nothing fails when a Vite bump breaks the dev reload patch
 
-- Status: `fixed` (sha in a later commit): the rewrite moved from `reloadOnlyOnChange` in `web/vite.config.ts` to
+- Status: `fixed` d2649615b: the rewrite moved from `reloadOnlyOnChange` in `web/vite.config.ts` to
   `patchViteClient` in `web/viteClientPatch.ts`, and `web/viteClientPatch.test.ts` runs it on the installed
   `vite/dist/client/client.mjs` (asserts the output differs and carries `reloadWhenChanged`), on the Vite 6 shape,
   and on a renamed shape (returns undefined).

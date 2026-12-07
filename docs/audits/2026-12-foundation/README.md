@@ -118,7 +118,7 @@ one commit with a test, or gets an open reason here.
   still blocks the retry is the 28 errors in the frozen `web/src/ui/enforce.test.ts`. Vite 7 and
   `@vitejs/plugin-react` 5 are in, fixed 930f3b0c3, with the dev reload patch made whitespace-agnostic.
   `@xterm/xterm` 6 is in, fixed 32f1e462e, with Option+Left/Right word jumps kept by `TermPane.tsx`.
-  `@types/node` 26 is in for `server/` and `assistant/` (sha in a later commit), with 0 type errors before and after.
+  `@types/node` 26 is in for `server/` and `assistant/` (4bfc04172), with 0 type errors before and after.
 - Cosmetic: PROV-05 fixed f47d83d9a: `limitReset` reads the clock in the zone the notice names, such as
   "(America/New_York)", and uses local time only when the zone is missing or unknown.
 - Cosmetic: SR-09 fixed 53e717f72 (the note on a chat trimmed twice counts every hidden event), AND-05 fixed
@@ -127,7 +127,7 @@ one commit with a test, or gets an open reason here.
   does.
 - TEST-08 (new, cosmetic) fixed f65d41da4: the Mac name layout test no longer saves a screenshot into `web/e2e/shots/` on every
   e2e run, and `web/.gitignore` ignores that folder.
-- TEST-09 (new, wrong result) fixed (sha in a later commit): a unit test runs the dev reload patch on the installed
+- TEST-09 (new, wrong result) fixed d2649615b: a unit test runs the dev reload patch on the installed
   Vite client, so a Vite bump that breaks it fails `bun run check` instead of reloading the page on every reconnect.
 - TEST-07 (new, wrong result) fixed ddb5f518f: the Changes view clears a stale git status and shows the error when the
   status request throws. Found in the TEST-04 pass, which removed every `noEmptyBlockStatements` and
