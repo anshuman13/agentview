@@ -98,7 +98,7 @@ function relay(data: string | Buffer) {
       /* not JSON: relay it untracked */
     }
   }
-  chrome?.send(data);
+  chrome?.send(typeof data === 'string' ? data : new Uint8Array(data));
 }
 
 if (!TOKEN) {

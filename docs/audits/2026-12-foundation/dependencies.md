@@ -169,9 +169,11 @@ Machine: Mac16,8, Apple M4 Pro (14 cores), 48 GB, macOS 27.0.1, Bun 1.4.5.
   `web/src/ui/enforce.test.ts`, which call the compiler API (`ts.preProcessFile`, `ts.Node`, `ts.isStringLiteral`)
   that the 7.0 package no longer exports (TS2339, TS2694 and two TS7006 that follow); 1 TS2882 for the
   `?used` side-effect CSS import in `web/src/app/main.tsx:4`; 1 TS2345 in `server/src/chrome/relay.ts:101`, where
-  a `Buffer<ArrayBufferLike>` no longer fits `send`. The next try needs those two tests moved off the compiler API
-  (or onto a pinned `typescript@5` alias, which the owner should choose), a declaration for `*.css?used`, and a
-  `Uint8Array` copy or narrowed type in `relay.ts`.
+  a `Buffer<ArrayBufferLike>` no longer fits `send`. The two small ones are fixed (sha in a later commit): `web/src/env.d.ts`
+  declares `*.css?used` and `relay.ts` sends a `Uint8Array` copy of a binary frame. `bunx -p typescript@7.0.2 tsc
+  --noEmit -p .` now prints 0 errors in `server/` and `web/` (the two tests still load the installed 5.9.3 types
+  there, so their errors only show after the bump). Errors left for the next try: 29, all compiler API, so those
+  two tests need moving off it (or onto a pinned `typescript@5` alias, which the owner should choose).
 
 ### DEP-07: four helper worktrees from this run hold 1.05 GB and pollute repo-wide searches
 
