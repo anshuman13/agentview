@@ -85,10 +85,11 @@ class UsageLogicTest {
         assertEquals("", resetText(null, 0))
     }
 
-    @Test fun stripTextIsFiveHourThenWeek() {
+    @Test fun stripTextIsTheCloserLimit() {
         val at = { m: Long -> m * 60_000L }
         val latest = UsageLatest(fiveHour = UsageWindow(41.6, at(168)), week = UsageWindow(59.0, at(6120)))
-        assertEquals("42% 2h 48m · 59% 4d 6h", stripText(latest, 0))
+        assertEquals("59% 4d 6h", stripText(latest, 0))
+        assertEquals(listOf("5-hour 42% · resets in 2h 48m", "Weekly 59% · resets in 4d 6h"), limitFacts(latest, 0))
         assertEquals("12%", stripText(UsageLatest(fiveHour = UsageWindow(12.0)), 0))
         assertEquals("", stripText(null, 0))
     }

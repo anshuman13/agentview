@@ -1,7 +1,9 @@
 package no.pradhan.agentview.nativeapp.ops
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -31,6 +33,8 @@ import no.pradhan.agentview.nativeapp.ui.KeyValueItem
 import no.pradhan.agentview.nativeapp.ui.KeyValueList
 import no.pradhan.agentview.nativeapp.ui.LineChart
 import no.pradhan.agentview.nativeapp.ui.Loading
+import no.pradhan.agentview.nativeapp.ui.Menu
+import no.pradhan.agentview.nativeapp.ui.MenuLabel
 import no.pradhan.agentview.nativeapp.ui.Meter
 import no.pradhan.agentview.nativeapp.ui.PageHeader
 import no.pradhan.agentview.nativeapp.ui.SectionHeader
@@ -167,9 +171,10 @@ private fun TokensPage(days: List<UsageDay>, onBack: () -> Unit) {
 }
 
 // The usage line (web UsageStrip): for each account its provider icon and a Meter of the closer limit, warning from
-// 95%, with "42% 2h 48m · 59% 4d 6h" as its amount.
+// 95%, with "59% 4d 6h" as its amount; a long press lists every limit.
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun UsageLine(accounts: List<UsageAccount>, now: Long, modifier: Modifier = Modifier) {
+fun UsageLine(accounts: List<UsageAccount>, now: Long, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
     val shown = accounts.filter { it.latest?.fiveHour != null || it.latest?.week != null }
     if (shown.isEmpty()) return
     Column(
@@ -178,7 +183,9 @@ fun UsageLine(accounts: List<UsageAccount>, now: Long, modifier: Modifier = Modi
     ) {
         shown.forEach { a ->
             val provider = if (a.account == CODEX) CODEX else null
+            var menu by remember { mutableStateOf(false) }
             Row(
+                Modifier.combinedClickable(onClick = { onClick?.invoke() }, onLongClick = { menu = true }),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Tokens.sp6)
             ) {
@@ -190,6 +197,7 @@ fun UsageLine(accounts: List<UsageAccount>, now: Long, modifier: Modifier = Modi
                     amount = stripText(a.latest, now),
                     near = USAGE_NEAR
                 )
+                Menu(menu, { menu = false }) { limitFacts(a.latest, now).forEach { MenuLabel(it) } }
             }
         }
     }
@@ -203,7 +211,7 @@ fun AccountUsageRow(hub: Hub, onClick: () -> Unit, modifier: Modifier = Modifier
     if (accounts.none { it.latest?.fiveHour != null || it.latest?.week != null }) return
     Column(modifier.clickable(onClickLabel = "Open Usage", onClick = onClick)) {
         SectionHeader("Account usage", caps = true)
-        UsageLine(accounts, remember(load.data) { System.currentTimeMillis() })
+        UsageLine(accounts, remember(load.data) { System.currentTimeMillis() }, onClick = onClick)
     }
 }
 

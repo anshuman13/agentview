@@ -98,15 +98,17 @@ private fun timeLeft(resetsAt: Long?, now: Long): String {
 fun resetText(resetsAt: Long?, now: Long): String =
     timeLeft(resetsAt, now).let { if (it.isEmpty()) it else "resets in $it" }
 
-// The usage line for one account: 5-hour then week, each percent and time to reset, "42% 2h 48m · 59% 4d 6h".
+// The usage line for one account: the closer of 5-hour and week, its percent and time to reset, "59% 4d 6h"; the
+// long-press menu lists every limit.
 fun stripText(latest: UsageLatest?, now: Long): String {
-    fun part(pct: Double, resetsAt: Long?) =
-        listOf("${Math.round(pct)}%", timeLeft(resetsAt, now)).filter { it.isNotEmpty() }.joinToString(" ")
-    return listOfNotNull(
-        latest?.fiveHour?.let { part(it.pct, it.resetsAt) },
-        latest?.week?.let { part(it.pct, it.resetsAt) }
-    ).joinToString(" · ")
+    val w = listOfNotNull(latest?.fiveHour, latest?.week).maxByOrNull { it.pct } ?: return ""
+    return listOf("${Math.round(w.pct)}%", timeLeft(w.resetsAt, now)).filter { it.isNotEmpty() }.joinToString(" ")
 }
+
+fun limitFacts(latest: UsageLatest?, now: Long): List<String> =
+    limitRows(latest, now).map { r ->
+        listOf("${r.label} ${r.pct}%", r.text).filter { it.isNotEmpty() }.joinToString(" · ")
+    }
 
 private fun windowRow(label: String, pct: Double, resetsAt: Long?, now: Long) = LimitRow(
     label,
