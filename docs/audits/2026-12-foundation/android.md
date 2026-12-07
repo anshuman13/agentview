@@ -199,7 +199,7 @@ stopped with `scripts/audit/sandbox.sh stop <dir>` afterwards.
 - Reboot and update (emulator, 7 Dec): with the alarm armed in the background, `adb install -r` of the same APK kept
   it (same alarm, same due time), but `adb reboot` cleared it and nothing started the app, so no notice came.
   `PausedRearmReceiver` now takes `BOOT_COMPLETED` and `MY_PACKAGE_REPLACED` (`RECEIVE_BOOT_COMPLETED` in the
-  manifest) and arms the 2 minute step when notifications are on and allowed (`rearmAfter` in `app/hub/PausedAlarm.kt`,
+  manifest) and arms the 2 minute step when notifications are on and allowed (7cc0a0ea8, `rearmAfter` in `app/hub/PausedAlarm.kt`,
   `PausedAlarmTest`, failed first); the alarm then posts the notice through `alarmOp`. Run: boot completed 05:28:11,
   alarm armed 05:28:17, "Notifications paused" posted by 05:30:30. An update re-arms the 2 minute step too, since it
   kills the process.
