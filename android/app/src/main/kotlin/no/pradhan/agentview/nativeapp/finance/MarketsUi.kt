@@ -301,8 +301,8 @@ private fun CompaniesHeat(s: WorldSection, rows: List<WorldRow>, onOpen: (String
 @Composable
 private fun CompanyRow(r: WorldRow, onOpen: (String) -> Unit) {
     val meta = buildAnnotatedString {
-        append(listOf(r.country, capText(r.cap)).filter { it.isNotEmpty() }.joinToString(" · "))
-        append(" · YTD ")
+        capText(r.cap).takeIf { it.isNotEmpty() }?.let { append("$it · ") }
+        append("YTD ")
         pushStyle(SpanStyle(color = tone(r.changes.ytd), fontFeatureSettings = "tnum"))
         append(pctText(r.changes.ytd))
         pop()
@@ -311,6 +311,7 @@ private fun CompanyRow(r: WorldRow, onOpen: (String) -> Unit) {
         r.name,
         meta,
         fitState = true,
+        menu = factsMenu(r.country, tags(r)),
         state = {
             Column(Modifier.widthIn(min = PRICE_W), horizontalAlignment = Alignment.End) {
                 Text("${lastText(r)} ${r.currency}", style = Type.subheadline.merge(tnum), color = av.fg)

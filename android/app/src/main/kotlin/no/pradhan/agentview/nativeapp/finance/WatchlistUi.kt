@@ -74,12 +74,12 @@ private fun WatchItem(
     val meta = listOfNotNull(
         r.name.takeIf { it.isNotEmpty() && it != r.symbol },
         r.ytdPct?.let { "YTD ${sign(it)}%" },
-        r.fromHighPct?.let { "${sign(it)}% from high" },
     ).joinToString(" · ")
     ListRow(
         r.symbol,
         meta.ifEmpty { null },
         fitState = true,
+        menu = factsMenu(r.fromHighPct?.let { "${sign(it)}% from high" }),
         state = {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(Tokens.sp4),

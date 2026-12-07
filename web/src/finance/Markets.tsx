@@ -231,11 +231,11 @@ function CompanyTable({ rows, onOpen }: { rows: WorldRow[]; onOpen: (key: string
           label={r.name}
           meta={
             <>
-              {[r.country, capText(r.cap)].filter(Boolean).join(' · ')} · YTD{' '}
+              {capText(r.cap) && `${capText(r.cap)} · `}YTD{' '}
               <span className={toneOf(r.changes.ytd)}>{pct(r.changes.ytd)}</span>
             </>
           }
-          tip={[r.name, tags(r)].filter(Boolean).join(' · ')}
+          tip={[r.name, r.country, tags(r)].filter(Boolean).join(' · ')}
           value={`${r.last === null ? '-' : num(r.last)} ${r.currency}`}
           change={pct(r.changes.day)}
           tone={r.changes.day}

@@ -157,22 +157,18 @@ private fun LazyListScope.income(data: PersonalData, year: Int, onEdit: OnEdit) 
     item(key = "income-years-h") { SectionHeader("Per year") }
     lazyGroup(totals.years, { "income-year:${it.year}" }) { y ->
         val source = if (y.fromPayslips) "from payslips, ${months(y.months)}" else "annual statement"
-        ListRow(y.year.toString(), "Tax ${amount(y.tax)} · Net ${amount(y.net)} · $source", fitState = true, state = {
-            Value(amount(y.gross))
-        })
+        ListRow(
+            y.year.toString(),
+            "Net ${amount(y.net)} · $source",
+            fitState = true,
+            menu = factsMenu("Tax ${amount(y.tax)}"),
+            state = { Value(amount(y.gross)) }
+        )
     }
     if (slips.isEmpty()) return
     item(key = "income-months-h") { SectionHeader("Months", slips.size.toString()) }
     lazyGroup(slips, { "payslip:${it.month}" }) { p ->
-        val meta = listOfNotNull(
-            p.payDate?.let {
-                "paid $it"
-            },
-            "gross ${amount(p.gross)}",
-            "tax ${amount(p.tax)}",
-            "base ${amount(p.base)}",
-            extrasText(p).ifEmpty { null },
-        ).joinToString(" · ")
+        val meta = listOfNotNull(p.payDate?.let { "paid $it" }, "net ${amount(p.net)}").joinToString(" · ")
         ListRow(
             if (p.edited) {
                 "${monthLabel(
@@ -183,8 +179,9 @@ private fun LazyListScope.income(data: PersonalData, year: Int, onEdit: OnEdit) 
             },
             meta,
             fitState = true,
+            menu = factsMenu("tax ${amount(p.tax)}", "base ${amount(p.base)}", extrasText(p)),
             state = {
-                Value(amount(p.net))
+                Value(amount(p.gross))
             },
             onClick = onEdit?.let { { it(PersonalEdit.Slip(p)) } }
         )

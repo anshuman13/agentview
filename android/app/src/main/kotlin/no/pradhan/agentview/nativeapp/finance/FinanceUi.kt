@@ -5,6 +5,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -42,6 +43,7 @@ import no.pradhan.agentview.nativeapp.ui.ListRow
 import no.pradhan.agentview.nativeapp.ui.Loading
 import no.pradhan.agentview.nativeapp.ui.Menu
 import no.pradhan.agentview.nativeapp.ui.MenuItem
+import no.pradhan.agentview.nativeapp.ui.MenuLabel
 import no.pradhan.agentview.nativeapp.ui.MoreButton
 import no.pradhan.agentview.nativeapp.ui.PageHeader
 import no.pradhan.agentview.nativeapp.ui.SearchField
@@ -79,6 +81,14 @@ private fun money(n: Double, currency: String) = "${NumberFormat.getNumberInstan
     NB
 ).apply { maximumFractionDigits = 2 }.format(n)} $currency"
 private fun plus(n: Double) = if (n > 0) "+" else ""
+
+// A finance row's facts beyond its two-fact meta line, shown on long press.
+internal fun factsMenu(vararg facts: String?): (@Composable ColumnScope.(() -> Unit) -> Unit)? {
+    val shown = facts.filterNotNull().filter { it.isNotEmpty() }
+    if (shown.isEmpty()) return null
+    return { shown.forEach { MenuLabel(it) } }
+}
+
 private fun accountName(a: Account) = if (a.name == a.id || a.name.isEmpty()) a.id else "${a.name} · ${a.id}"
 private val SHORT_DAY = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.ENGLISH)
 private fun shortDay(day: String) = runCatching { LocalDate.parse(day).format(SHORT_DAY) }.getOrDefault(day)
@@ -435,34 +445,38 @@ private fun LazyListScope.holdings(
     lazyGroup(rows, { "holding:${it.accountId}:${it.symbol.ifEmpty { it.name }}" }) { r ->
         val meta = listOfNotNull(
             r.symbol.takeIf { r.name.isNotEmpty() && it.isNotEmpty() },
-            "${qty(r.quantity)} held",
-            r.costNok?.let { "cost ${nok(it)}" },
-            r.accountId.takeIf { many }
+            if (many) r.accountId else "${qty(r.quantity)} held",
         ).joinToString(" · ")
         ListRow(
             r.name.ifEmpty { r.symbol },
             meta,
             fitState = true,
-            state = {
-                Column(horizontalAlignment = Alignment.End) {
-                    Text(
-                        if (r.valueNok == null) money(r.valueLocal, r.currency) else nok(r.valueNok),
-                        style = Type.subheadline.merge(tnum),
-                        color = av.fg
-                    )
-                    val gain = r.gainNok?.let { g ->
-                        "${plus(
-                            g
-                        )}${nok(g)}${r.gainPct?.let { " ${plus(it)}${Math.round(it)}%" } ?: ""}"
-                    }
-                    Text(
-                        listOfNotNull(gain, r.weight?.let { pct(it) }).joinToString(" · ").ifEmpty { "-" },
-                        style = Type.caption.merge(tnum),
-                        color = signedColor(r.gainNok)
-                    )
-                }
-            },
+            menu = factsMenu(
+                "${qty(r.quantity)} held",
+                r.costNok?.let { "cost ${nok(it)}" },
+                r.weight?.let { "weight ${pct(it)}" }
+            ),
+            state = { HoldingValue(r, sort == "weight") },
             onClick = r.symbol.takeIf { it.isNotEmpty() }?.let { s -> { onOpen(s) } },
+        )
+    }
+}
+
+// Value trailing, then the gain (or the weight when sorted by Weight).
+@Composable
+private fun HoldingValue(r: HoldingRow, byWeight: Boolean) {
+    Column(horizontalAlignment = Alignment.End) {
+        Text(
+            if (r.valueNok == null) money(r.valueLocal, r.currency) else nok(r.valueNok),
+            style = Type.subheadline.merge(tnum),
+            color = av.fg
+        )
+        val pctText = r.gainPct?.let { " ${plus(it)}${Math.round(it)}%" } ?: ""
+        val gain = r.gainNok?.let { g -> plus(g) + nok(g) + pctText }
+        Text(
+            (if (byWeight) r.weight?.let { pct(it) } else gain) ?: "-",
+            style = Type.caption.merge(tnum),
+            color = if (byWeight) av.fgMuted else signedColor(r.gainNok)
         )
     }
 }
@@ -487,30 +501,21 @@ private fun LazyListScope.transactions(data: FinanceData, f: TxnFilter, limit: I
         return
     }
     lazyGroup(rows.take(limit), { "txn:${it.key}" }) { t ->
-        val meta = listOfNotNull(
-            t.date,
-            t.type,
-            t.symbol.takeIf { t.name.isNotEmpty() && it.isNotEmpty() },
-            t.quantity.takeIf { it != 0.0 }?.let { qty(it) },
-            t.accountId.takeIf { many }
-        ).joinToString(" · ")
         ListRow(
             t.name.ifEmpty { t.symbol.ifEmpty { "-" } },
-            meta,
+            "${t.date} · ${t.type}",
             fitState = true,
+            menu = factsMenu(
+                t.symbol.takeIf { t.name.isNotEmpty() },
+                t.quantity.takeIf { it != 0.0 }?.let { "${qty(it)} units" },
+                t.fee.takeIf { it > 0 }?.let { "fee ${money(it, t.currency)}" },
+                t.accountId.takeIf { many }
+            ),
             state = {
                 Column(horizontalAlignment = Alignment.End) {
                     Text(money(t.amount, t.currency), style = Type.subheadline.merge(tnum), color = av.fg)
-                    val sub = listOfNotNull(
-                        t.amountNok?.let { nok(it) }.takeIf { t.currency != "NOK" },
-                        t.fee.takeIf { it > 0 }?.let { "fee ${money(it, t.currency)}" }
-                    ).joinToString(" · ")
-                    if (sub.isNotEmpty()) {
-                        Text(
-                            sub,
-                            style = Type.caption.merge(tnum),
-                            color = if (t.fee > 0) av.fgMuted else signedColor(t.amountNok)
-                        )
+                    t.amountNok?.takeIf { t.currency != "NOK" }?.let {
+                        Text(nok(it), style = Type.caption.merge(tnum), color = signedColor(it))
                     }
                 }
             },
@@ -621,23 +626,20 @@ private fun LazyListScope.dividendsFees(data: FinanceData) {
     lazyGroup(df.years, { "year:${it.year}" }) { y ->
         ListRow(
             y.year,
-            "Tax ${nok(y.taxNok)} · Fees ${nok(y.feesNok)} · Interest ${nok(y.interestNok)}",
+            "Tax ${nok(y.taxNok)} · Fees ${nok(y.feesNok)}",
             fitState = true,
+            menu = factsMenu("Interest ${nok(y.interestNok)}"),
             state = { Text(nok(y.dividendsNok), style = Type.subheadline.merge(tnum), color = av.fg) }
         )
     }
     if (df.byInstrument.isEmpty()) return
     item(key = "df-inst-h") { SectionHeader("Dividends per holding", df.byInstrument.size.toString()) }
     lazyGroup(df.byInstrument, { "div:${it.symbol.ifEmpty { it.name }}" }) { d ->
-        val meta = listOfNotNull(
-            d.symbol.takeIf { d.name.isNotEmpty() && it.isNotEmpty() },
-            "${d.count} ${if (d.count == 1) "payment" else "payments"}",
-            "last ${d.lastDate}"
-        ).joinToString(" · ")
         ListRow(
             d.name.ifEmpty { d.symbol },
-            meta,
+            "${d.count} ${if (d.count == 1) "payment" else "payments"} · last ${d.lastDate}",
             fitState = true,
+            menu = factsMenu(d.symbol.takeIf { d.name.isNotEmpty() }),
             state = { Text(nok(d.dividendsNok), style = Type.subheadline.merge(tnum), color = av.fg) }
         )
     }
