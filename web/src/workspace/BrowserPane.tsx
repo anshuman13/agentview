@@ -248,6 +248,7 @@ export function BrowserPane({ onEmpty }: { onEmpty?: () => void }) {
         pinned={pinned}
       />
       <div className="frame-host" ref={host}>
+        {/* biome-ignore lint/a11y/noStaticElementInteractions: the page screencast takes pointer input; keys go through the chrome-kbd field */}
         <img
           ref={img}
           className={`chrome-frame${picking ? ' picking' : ''}`}

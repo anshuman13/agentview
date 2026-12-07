@@ -103,7 +103,7 @@ export function UserRow({
     <div id={`turn-${it.id}`} className={`tr-user ${it.stopping ? 'stopping' : ''} ${it.queued ? 'queued' : ''}`}>
       {it.voice && (
         <Tooltip text="Spoken">
-          <span className="tr-mic" aria-label="Spoken">
+          <span className="tr-mic" role="img" aria-label="Spoken">
             <Icon name="mic" small />
           </span>
         </Tooltip>

@@ -56,6 +56,7 @@ export function SideChat({ beside }: { beside: string }) {
         />
         <IconButton icon="close" label="Close the side chat" onClick={() => setUi({ beside: null })} />
       </div>
+      {/* biome-ignore lint/a11y/useIframeTitle: aria-label names the frame; title attributes are banned by the ui rules (enforce.test.ts) */}
       <iframe
         key={beside}
         className="beside-frame"

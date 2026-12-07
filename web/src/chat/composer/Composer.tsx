@@ -150,6 +150,7 @@ export const Composer = memo(function Composer() {
           ))}
         </div>
       )}
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: file drop target; pasting files in the field attaches from the keyboard */}
       <div
         ref={ac.card}
         className={`cp-card${ac.shell ? ' shell' : ''}`}

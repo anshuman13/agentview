@@ -21,6 +21,7 @@ export default function TextDemo() {
       </Story>
       <Story label="span in a row">
         <Text as="span">Autopilot</Text>
+        {/* biome-ignore lint/a11y/useValidAriaRole: role is the Text type style prop, not an ARIA role */}
         <Text as="span" role="meta">
           Away
         </Text>

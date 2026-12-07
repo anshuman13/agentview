@@ -24,10 +24,12 @@ type BarProps = {
 
 function TermBar({ tabs, active, pick, close, add, clear, max, toggleMax }: BarProps) {
   return (
+    // biome-ignore lint/a11y/useKeyWithClickEvents lint/a11y/noStaticElementInteractions: only stops tab bar clicks from toggling the panel
     <span className="term-bar" onClick={(e) => e.stopPropagation()}>
       <span className="term-tabs">
         {tabs.map((t) => (
           <Tooltip key={t.id} text={t.name}>
+            {/* biome-ignore lint/a11y/useKeyWithClickEvents lint/a11y/noStaticElementInteractions: the tab name inside is a Pressable button whose click bubbles here */}
             <span className={`term-tab${t.id === active ? ' on' : ''}`} onClick={() => pick(t.id)}>
               <Icon name="terminal" small />
               <Pressable className="term-tab-name" aria-pressed={t.id === active}>
@@ -218,6 +220,7 @@ export function Terminal({ chat, project, open, onToggle }: Props) {
   return (
     <>
       <Tooltip text={`Toggle the terminal (${keyText('⌘J')})`}>
+        {/* biome-ignore lint/a11y/useKeyWithClickEvents lint/a11y/noStaticElementInteractions: the head click mirrors the chevron button; the shortcut also toggles it */}
         <div
           className={`panel-head${open && max ? ' term-max' : ''}`}
           onClick={onToggle}

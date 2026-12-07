@@ -250,6 +250,7 @@ export function ThumbFrame({ file, theme, scale }: { file: SketchFile; theme: Sk
   if (html === null || problem) return null;
   const [w, h] = SIZE.desktop;
   return (
+    // biome-ignore lint/a11y/useIframeTitle: aria-label names the frame; title attributes are banned by the ui rules (enforce.test.ts)
     <iframe
       sandbox=""
       srcDoc={sketchDoc(html, theme)}
@@ -302,6 +303,7 @@ export function SketchFrame({
         className={`sk-device sk-${device}`}
         style={cssVars({ '--w': `${w * scale}px`, '--h': `${tall * scale}px` })}
       >
+        {/* biome-ignore lint/a11y/useIframeTitle: aria-label names the frame; title attributes are banned by the ui rules (enforce.test.ts) */}
         <iframe
           sandbox=""
           srcDoc={sketchDoc(html, theme)}

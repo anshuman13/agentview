@@ -121,6 +121,7 @@ export function Markdown({
   if (!m) return <div className="md md-plain">{text}</div>;
   if (!files)
     return (
+      // biome-ignore lint/a11y/useKeyWithClickEvents lint/a11y/noStaticElementInteractions: delegated clicks from the rendered links and buttons, which take Enter themselves
       <div
         ref={box}
         className="md"
@@ -131,6 +132,7 @@ export function Markdown({
   let body: ReactNode;
   if (html !== null)
     body = (
+      // biome-ignore lint/a11y/useKeyWithClickEvents lint/a11y/noStaticElementInteractions: delegated clicks from the rendered links and buttons, which take Enter themselves
       <div
         ref={box}
         className="md"
@@ -141,6 +143,7 @@ export function Markdown({
     );
   else if (!blocks)
     body = (
+      // biome-ignore lint/a11y/useKeyWithClickEvents lint/a11y/noStaticElementInteractions: delegated clicks from the rendered links and buttons, which take Enter themselves
       <div
         ref={box}
         className="md"
@@ -151,6 +154,7 @@ export function Markdown({
     );
   else
     body = (
+      // biome-ignore lint/a11y/useKeyWithClickEvents lint/a11y/noStaticElementInteractions: delegated clicks from the rendered links and buttons, which take Enter themselves
       <div className="md" onClick={onCopy} onContextMenu={onMenu}>
         {blocks.map((t, i) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: blocks only grow at the end while streaming; the index is the block, and keeps its fade state

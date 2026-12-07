@@ -257,6 +257,7 @@ export function Editor({
 
   return (
     <>
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: CodeMirror host: pointer handlers read the selection, onKeyUp reads keyboard selections */}
       <div
         className="cd-editor"
         ref={host}
@@ -271,6 +272,7 @@ export function Editor({
         onContextMenu={onContextMenu}
       />
       {pick && !menu && (
+        // biome-ignore lint/a11y/noStaticElementInteractions: mousedown only keeps the editor selection; Add to chat is a button
         <span
           className="cd-addchat"
           style={cssVars({ '--x': `${pick.x}px`, '--y': `${pick.y}px` })}

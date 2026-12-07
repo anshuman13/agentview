@@ -120,6 +120,7 @@ export function FindBar({
   return (
     <div className="tr-find">
       {loading && <LoadingBar label="Loading earlier messages" />}
+      {/* biome-ignore lint/a11y/noLabelWithoutControl: TextField renders the input inside the label */}
       <label className="jb-search">
         <Icon name="search" small />
         <TextField

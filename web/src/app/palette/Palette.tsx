@@ -115,6 +115,7 @@ export function Palette() {
           onKeyDown={onKeyDown}
         />
       </div>
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: mousedown only keeps focus in the search field; the tabs are buttons */}
       <div className="palette-tabs" onMouseDown={(e) => e.preventDefault()}>
         <SegmentedControl label="Type" options={TAB_OPTIONS} value={tab} onChange={pickTab} />
       </div>

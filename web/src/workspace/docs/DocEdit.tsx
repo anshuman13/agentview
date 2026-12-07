@@ -42,6 +42,7 @@ export function DocAsk({
     onDone();
   };
   return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: mousedown only keeps the page selection; the controls inside are buttons and a field
     <div
       ref={self}
       className="doc-ask"

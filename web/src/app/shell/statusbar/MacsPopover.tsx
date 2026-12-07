@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { IconButton, TextField } from '../../../ui';
-import { stored, useEscape } from '../../../ui/util';
+import { pressable, stored, useEscape } from '../../../ui/util';
 import { bundled, knownMacs, macPort, macUrl, setApiBase, trusted, useApiBase } from '../../api';
 import { switchedMac } from '../../store';
 import { connectInfo, pingMac } from './macApi';
@@ -93,7 +93,9 @@ export function MacsPopover({ onClose }: { onClose: () => void }) {
   useEscape(onClose);
 
   return (
+    // biome-ignore lint/a11y/useKeyWithClickEvents lint/a11y/noStaticElementInteractions: backdrop click closes; Escape closes too (useEscape)
     <div className="overlay connect-overlay" onClick={onClose}>
+      {/* biome-ignore lint/a11y/useKeyWithClickEvents lint/a11y/noStaticElementInteractions: only stops a click inside from reaching the backdrop */}
       <div className="switcher connect" onClick={(e) => e.stopPropagation()}>
         <div className="connect-head">
           <span>Macs</span>
@@ -107,7 +109,7 @@ export function MacsPopover({ onClose }: { onClose: () => void }) {
             <span className="detail">this Mac</span>
           </li>
           {macs?.map((m) => (
-            <li key={m.url} className="clickable" onClick={() => void go(m)}>
+            <li key={m.url} className="clickable" {...pressable(() => void go(m))}>
               <span className={`dot ${m.running ? 'ok' : 'off'}`} />
               <span className="mac-name">{m.name}</span>
               <span className="detail">

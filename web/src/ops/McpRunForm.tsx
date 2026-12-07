@@ -82,6 +82,7 @@ export function RunForm({ server, tool }: { server: string; tool: McpTool }) {
   return (
     <form className="mcp-run" onSubmit={submit}>
       {fields.map((f) => (
+        // biome-ignore lint/a11y/noLabelWithoutControl: input(f) renders the control inside the label
         <label key={f.name} className={`mcp-field ${f.kind === 'bool' ? 'bool' : ''}`}>
           {f.kind === 'bool' && input(f)}
           <span className="k">

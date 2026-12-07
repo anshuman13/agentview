@@ -10,6 +10,7 @@ export default function SpinnerDemo() {
       <Story label="sm">
         <Inline gap="6">
           <Spinner size="sm" />
+          {/* biome-ignore lint/a11y/useValidAriaRole: role is the Text type style prop, not an ARIA role */}
           <Text role="meta" tone="muted">
             Checking…
           </Text>

@@ -85,6 +85,7 @@ export function Step({
   const dur = result ? duration(result.at - use.at) : '';
   const tone = stepTone(use.name);
   return (
+    // biome-ignore lint/a11y/useKeyWithClickEvents lint/a11y/noStaticElementInteractions: the row click mirrors the focusable tr-text button, which takes Enter and Space
     <div className={`tr-step tr-act t-${tone} ${state} ${open ? 'open' : ''}`} onClick={() => setOpen((v) => !v)}>
       <span className="tr-mark">
         {state === 'pending' ? <Icon name="loading" small spin /> : <Icon name={STEP_ICONS[tone]} small />}
@@ -126,6 +127,7 @@ export function Detail({ use, result }: { use: ToolUse; result?: ToolResult }) {
   const pairs = editPairs(use.name, use.input);
   const path = typeof use.input.file_path === 'string' ? use.input.file_path : undefined;
   return (
+    // biome-ignore lint/a11y/useKeyWithClickEvents lint/a11y/noStaticElementInteractions: only stops clicks in the detail from folding the row
     <div className="tr-detail" onClick={(e) => e.stopPropagation()}>
       {pairs ? (
         // biome-ignore lint/suspicious/noArrayIndexKey: a tool call's edit pairs never change

@@ -273,14 +273,19 @@ export function McpPage() {
                 )}
                 {list.length > 0 && (
                   <div className="mcp-table" role="table" aria-label="MCP servers">
+                    {/* biome-ignore lint/a11y/useFocusableInteractive: the header row of a static table, not a grid */}
                     <div className="mcp-tr mcp-th" role="row">
+                      {/* biome-ignore lint/a11y/useFocusableInteractive: a column header of a static table, not a grid */}
                       <span role="columnheader">Server</span>
+                      {/* biome-ignore lint/a11y/useFocusableInteractive: a column header of a static table, not a grid */}
                       <span role="columnheader" className="c-type">
                         Type
                       </span>
+                      {/* biome-ignore lint/a11y/useFocusableInteractive: a column header of a static table, not a grid */}
                       <span role="columnheader" className="c-src">
                         Source
                       </span>
+                      {/* biome-ignore lint/a11y/useFocusableInteractive: a column header of a static table, not a grid */}
                       <span role="columnheader" className="c-st">
                         Status
                       </span>

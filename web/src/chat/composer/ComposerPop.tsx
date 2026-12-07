@@ -19,9 +19,11 @@ export function PopItems({ items, kind, popId, sel, choose }: Props) {
         if (kind === 'command') {
           const c = r.item as { name: string; description: string };
           return (
+            // biome-ignore lint/a11y/useFocusableInteractive: an option of the listbox the composer field drives with arrows and Enter (aria-activedescendant)
             <li
               key={c.name}
               id={`${popId}-${i}`}
+              // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: an li option inside the listbox ul is the ARIA listbox pattern
               role="option"
               aria-selected={i === sel}
               className={i === sel ? 'active' : ''}
@@ -40,9 +42,11 @@ export function PopItems({ items, kind, popId, sel, choose }: Props) {
         if (typeof r.item === 'object' && 'sessionId' in r.item) {
           const c = r.item as SavedSession;
           return (
+            // biome-ignore lint/a11y/useFocusableInteractive: an option of the listbox the composer field drives with arrows and Enter (aria-activedescendant)
             <li
               key={c.sessionId}
               id={`${popId}-${i}`}
+              // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: an li option inside the listbox ul is the ARIA listbox pattern
               role="option"
               aria-selected={i === sel}
               className={i === sel ? 'active' : ''}
@@ -61,9 +65,11 @@ export function PopItems({ items, kind, popId, sel, choose }: Props) {
         const f = r.item as string;
         const base = f.lastIndexOf('/') + 1;
         return (
+          // biome-ignore lint/a11y/useFocusableInteractive: an option of the listbox the composer field drives with arrows and Enter (aria-activedescendant)
           <li
             key={f}
             id={`${popId}-${i}`}
+            // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: an li option inside the listbox ul is the ARIA listbox pattern
             role="option"
             aria-selected={i === sel}
             className={i === sel ? 'active' : ''}

@@ -31,7 +31,7 @@ function SourceField({ initial, onChange }: { initial: string; onChange: (text: 
     view.focus();
     return () => view.destroy();
   }, [dark]);
-  return <div ref={parent} className="dia-ed-src" aria-label="Diagram source" />;
+  return <div ref={parent} className="dia-ed-src" role="group" aria-label="Diagram source" />;
 }
 
 function Preview({ src }: { src: string }) {

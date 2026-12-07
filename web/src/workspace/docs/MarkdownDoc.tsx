@@ -196,6 +196,7 @@ export function MarkdownDoc({
         />
       )}
       <div className="doc-layout">
+        {/* biome-ignore lint/a11y/useKeyWithClickEvents: delegated clicks from the edit pens, Start buttons and links, which take Enter themselves */}
         <article className="doc" ref={body} onClick={onClick} />
         {outline.length >= 3 && <DocOutline headings={outline} active={active} jump={jump} />}
       </div>
