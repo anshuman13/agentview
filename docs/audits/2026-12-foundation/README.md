@@ -129,6 +129,8 @@ one commit with a test, or gets an open reason here.
   paths); of the 38 non-test entries read, 21 are typed and 17 per-method protocol reads got a `biome-ignore` reason.
   No new finding.
 - DEP-03 (cosmetic) fixed 501e42b4e: six dead exports outside frozen paths deleted; the two finance ones are frozen.
+- DEP-02 (cosmetic) fixed: web declares the four CodeMirror and Lezer packages it imports instead of the unused
+  `codemirror` meta package; `@codemirror/search` leaves the install, the bundle is the same size.
 - HUB-07 (new, wrong result) fixed 3d6319edf: the server's hub mirror starts over instead of looping when a restored hub
   answers below its version.
 - HUB-08 (new, wrong result) fixed 3c627cddc: the server reads `hubUrl` per call and no longer picks localhost because an old
