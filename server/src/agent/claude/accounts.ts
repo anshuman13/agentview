@@ -93,9 +93,12 @@ const saveLimit = (a: Account, until: number | undefined) => {
   }
 };
 
+// Returns whether the mark reached `limits.json`; false means it is kept in this process's memory only.
 export function markLimited(a: Account, until: number) {
-  if (saveLimit(a, until)) delete limited[a];
+  const saved = saveLimit(a, until);
+  if (saved) delete limited[a];
   else limited[a] = until;
+  return saved;
 }
 
 export const isLimited = (a: Account, now = Date.now()) => limitedUntil(a) > now;

@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it, spyOn, vi } from 'bun:test';
@@ -161,4 +161,42 @@ describe('limits shared by two processes', () => {
     expect(isLimited('main')).toBe(true);
     expect(b.isLimited('alt')).toBe(true);
   });
+
+  it('keeps both marks when two real processes mark at once', async () => {
+    // Two bun processes, each with its own pidLock `held` map, pid and memory fallback, as the server and hub are.
+    const tmp = mkdtempSync(path.join(os.tmpdir(), 'limits-2p-'));
+    const child = path.join(tmp, 'marker.ts');
+    writeFileSync(
+      child,
+      `import { markLimited } from '${path.join(import.meta.dir, 'accounts.ts')}';
+const [account, start] = process.argv.slice(2);
+await Bun.sleep(Math.max(0, Number(start) - Date.now()));
+let missed = 0;
+for (let i = 1; i <= 50; i++) if (!markLimited(account, 1e15 + i)) missed++;
+console.log(missed);
+`,
+    );
+    const start = String(Date.now() + 1000);
+    const run = (account: string) =>
+      Bun.spawn(['bun', child, account, start], {
+        cwd: tmp,
+        env: { ...process.env, HOME: tmp, AGENTVIEW_LIMITS_DIR: tmp },
+        stdout: 'pipe',
+        stderr: 'pipe',
+        timeout: 60_000,
+      });
+    try {
+      const kids = [run('main'), run('alt')];
+      const codes = await Promise.all(kids.map((k) => k.exited));
+      const out = await Promise.all(kids.map((k) => new Response(k.stdout).text()));
+      const errors = await Promise.all(kids.map((k) => new Response(k.stderr).text()));
+      expect(errors.join('')).toBe('');
+      expect(codes).toEqual([0, 0]);
+      expect(out.map((o) => o.trim())).toEqual(['0', '0']);
+      expect(JSON.parse(readFileSync(`${tmp}/limits.json`, 'utf8'))).toEqual({ main: 1e15 + 50, alt: 1e15 + 50 });
+      expect(existsSync(`${tmp}/limits.json.lock`)).toBe(false);
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  }, 90_000);
 });
