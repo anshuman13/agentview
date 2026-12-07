@@ -111,8 +111,14 @@ stopped with `scripts/audit/sandbox.sh stop <dir>` afterwards.
     cancellation, fine).
   - LambdaParameterInRestartableEffect 11 (`ChangesUi.kt` onBack and onCounts, `CodexPages.kt`, `Collect.kt` fetch,
     `DeployUi.kt` reload, `McpUi.kt` recheck, `MeetingPage.kt`): an effect keeps the first lambda it saw, so a
-    callback that captures changed state acts on stale values. Suspicion until one is shown to capture state that
-    changes.
+    callback that captures changed state acts on stale values. The four outside frozen paths were read and none acts
+    on a stale value, so their entries stay: `ChangesUi.kt` onBack runs once in the frame that finds no paths and
+    leaves the page; onCounts writes `counts[p]`, a keyless remembered map and the page's own path, fixed by the
+    pager's `key`; `DeployUi.kt` reload is `rememberLoad`'s `{ tick++ }` on a keyless remembered counter, so the first
+    lambda still restarts the load with the current chat and app; `McpUi.kt` recheck reaches only the remembered
+    scope, `hub` and the `connectorGroups` state keyed on the chat, and a chat switch resets `sel` (keyed on the chat),
+    which removes `McpLoginRow` and cancels its poll. `CodexPages.kt` and `MeetingPage.kt` are frozen; `Collect.kt`
+    fetch is AND-08.
   - MutableStateParam 7 (`ChangesUi.kt`, `DeployUi.kt`, `MeetingPage.kt`, `Sheets.kt`, `StickyScroll.kt`): state owned
     by the caller and written by the child; not a bug alone.
   - UnusedParameter 8 (`ChatHeader.kt` cost and cwd, `Transcript.kt` bill, `RunsUi.kt` hub, `ComposerSheets.kt`,
