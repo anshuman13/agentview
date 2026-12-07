@@ -1049,6 +1049,7 @@ export function rebased(series: Line[], range: SeriesRange, today: string): Line
   }));
   const firsts = sorted.map((s) => s.points.find((p) => p.day >= from)?.day).filter((d): d is string => !!d);
   if (!firsts.length) return sorted.map((s) => ({ key: s.key, points: [] }));
+  // biome-ignore lint/complexity/useMathMinMax: compares ISO day strings; Math.min/max would return NaN
   const start = firsts.reduce((a, b) => (a > b ? a : b));
   return sorted.map(({ key, points }) => {
     const base = points.filter((p) => p.day <= start).pop()?.close;

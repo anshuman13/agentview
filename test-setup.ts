@@ -13,10 +13,11 @@ process.env.AGENTVIEW_SETTINGS = path.join(dir, 'settings.json');
 mkdirSync(dir, { recursive: true });
 // Tests never touch the real home folder; git still finds the user's identity.
 process.env.GIT_CONFIG_GLOBAL ??= path.join(os.homedir(), '.gitconfig');
-process.env.HOME = path.join(dir, 'home');
-mkdirSync(process.env.HOME, { recursive: true });
-// Bun reads HOME once at startup.
-os.homedir = () => process.env.HOME!;
+const home = path.join(dir, 'home');
+process.env.HOME = home;
+mkdirSync(home, { recursive: true });
+// Bun reads HOME once at startup; tests that point HOME elsewhere still move it.
+os.homedir = () => process.env.HOME ?? home;
 writeFileSync(process.env.AGENTVIEW_SETTINGS, JSON.stringify({ personalRoot: '~/workspace_personal' }));
 // A git hook sets these for the repo being pushed. Bun.spawn passes the starting environment to git whatever
 // process.env says, so the code under test would act on that repo: refuse to run instead.

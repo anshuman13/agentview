@@ -401,7 +401,7 @@ export const entryKey = (e: PaletteEntry) =>
 
 export function selIndex(entries: PaletteEntry[], key: string | null): number {
   const i = key === null ? -1 : entries.findIndex((e) => entryKey(e) === key);
-  return i < 0 ? 0 : i;
+  return Math.max(0, i);
 }
 
 export function nextTab(tab: PaletteTab, dir: 1 | -1): PaletteTab {
