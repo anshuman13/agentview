@@ -190,7 +190,7 @@ stopped with `scripts/audit/sandbox.sh stop <dir>` afterwards.
   Opening the app cancelled it.
 - Watch while connected (emulator, 7 Dec): the alarm was armed only when a drop was seen, so a kill while the stream
   was up, or a drop after the freezer froze the app, posted nothing. The alarm now stays armed whenever the app
-  watches in the background (`alarmAfter` in `app/hub/PausedAlarm.kt`, `PausedAlarmTest`, failed first): a 15 minute
+  watches in the background (c29159c0e, `alarmAfter` in `app/hub/PausedAlarm.kt`, `PausedAlarmTest`, failed first): a 15 minute
   check while up, re-armed by each tick from a live `Hub`, and the 2 minute step while down. Runs: `am kill` with the
   stream up at 04:45:58, notice at 05:03:39 (17 minutes 41 s, inside the inexact window); app frozen, then network and
   `adb reverse` cut at 05:05:19, the check thawed it and the notice posted at 05:22:58 (17 minutes 39 s). Opening the
