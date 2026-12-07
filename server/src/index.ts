@@ -8,7 +8,7 @@ import { connect as connectChrome, openChrome, ownProfile } from './chrome/chrom
 import { hubShipped } from './integrations/assistant.js';
 import { errText } from '../../shared/util.js';
 import { post } from './integrations/notify.js';
-import { ntfyTopic } from '../../shared/node/ntfy.js';
+import { ntfyToken, ntfyTopic, topicWarning } from '../../shared/node/ntfy.js';
 import { askFolder } from './workspace/files.js';
 import { createAutoMerge } from './integrations/automerge.js';
 import { forgetPrs, gh, onPrsChanged, useAutoMerge } from './integrations/github.js';
@@ -468,8 +468,12 @@ if (PORT === 7777 && !process.env.AGENTVIEW_DEV_WEB) {
     /* port 5173 is taken: old bookmarks simply stay broken */
   }
 }
-void ntfyTopic().then((t) =>
-  console.log(t === 'off' ? 'push off' : 'push on, the ntfy topic is in ~/.agentview/observe.json'),
+void Promise.all([ntfyTopic(), ntfyToken()]).then(([t, token]) =>
+  console.log(
+    t === 'off'
+      ? 'push off'
+      : ['push on, the ntfy topic is in ~/.agentview/observe.json', topicWarning(t, token)].filter(Boolean).join('\n'),
+  ),
 );
 void connectChrome();
 void migrateSettings().then(applyAccountLabels);

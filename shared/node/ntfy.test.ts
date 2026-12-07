@@ -10,7 +10,7 @@ vi.mock('node:fs/promises', () => ({
     return files.observe;
   }),
 }));
-const { pushNtfy } = await import('./ntfy.js');
+const { pushNtfy, topicWarning } = await import('./ntfy.js');
 
 describe('pushNtfy', () => {
   const sent = vi.fn(async () => new Response(''));
@@ -76,5 +76,18 @@ describe('pushNtfy', () => {
     files.observe = '{"ntfy":"off"}';
     expect(await pushNtfy('t', 's', 'b', 'http://x')).toBe(false);
     expect(sent).not.toHaveBeenCalled();
+  });
+});
+
+describe('topicWarning', () => {
+  it('warns about a short public ntfy.sh topic without a token', () => {
+    expect(topicWarning('mypush', '')).toContain('guessable');
+    expect(topicWarning('https://ntfy.sh/mypush', '')).toContain('guessable');
+  });
+
+  it('says nothing for a long topic, a token or a self-hosted server', () => {
+    expect(topicWarning('k3v9-agentview-x81qz7wpd', '')).toBe('');
+    expect(topicWarning('mypush', 'tk_secret')).toBe('');
+    expect(topicWarning('https://push.example.org/mypush', '')).toBe('');
   });
 });

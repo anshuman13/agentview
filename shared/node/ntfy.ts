@@ -18,13 +18,23 @@ async function ntfyUrl() {
 }
 
 // An access token for the topic (the ntfyToken key in observe.json), sent as a bearer header.
-async function ntfyToken() {
+export async function ntfyToken() {
   const cfg = await readJson<{ ntfyToken?: unknown } | null>(OBSERVE, {});
   return typeof cfg?.ntfyToken === 'string' && cfg.ntfyToken ? cfg.ntfyToken : '';
 }
 
 // Anyone who subscribes to the same name can read a public ntfy.sh topic, so without a token only the title goes there.
 const isPublic = (url: string) => /^https?:\/\/ntfy\.sh(\/|$)/.test(url);
+
+// A public ntfy.sh topic without a token is guarded only by its name, and a short name is guessable.
+export function topicWarning(topic: string, token: string) {
+  const url = /^https?:\/\//.test(topic) ? topic : `https://ntfy.sh/${topic}`;
+  if (token || !isPublic(url)) return '';
+  const name = decodeURIComponent(url.replace(/^https?:\/\/ntfy\.sh\/?/, '').replace(/\/+$/, ''));
+  return name.length < 20
+    ? `warning: the ntfy topic "${name}" is short and guessable, anyone who subscribes to it reads the push titles; use 20 or more random characters or set ntfyToken`
+    : '';
+}
 
 // HTTP header values must be ASCII; ntfy accepts RFC 2047 for the rest.
 const header = (s: string) => (/^[\x20-\x7e]*$/.test(s) ? s : `=?UTF-8?B?${Buffer.from(s).toString('base64')}?=`);
