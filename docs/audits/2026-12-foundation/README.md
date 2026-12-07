@@ -238,6 +238,10 @@ one commit with a test, or gets an open reason here.
   chat shell passed `PORT=7777`, `AGENTVIEW_NTFY` and `CODEX_HOME` through. `test-setup.ts` now clears them, with a
   test; `PORT` is read once in `server/src/config.ts`, the other 49 marked `biome-ignore` with the reason, baseline
   down 54 to 1250 ([tests.md](tests.md)).
+- Last small lint groups (suspicion, wrong result; a807f6cd3): the 8 `useMathMinMax`, `useTemplate`,
+  `noUselessFragments` and last `noNonNullAssertion` findings outside tests and frozen paths read. No bug: the three
+  `shared/finance` min/max reads compare day strings, where the suggested `Math.max` would return `NaN`, so they carry
+  a `biome-ignore` with that reason; the rest were rewritten, baseline down 8 to 1242 ([tests.md](tests.md)).
 - Suspicions not fixed in this run: AND-08 and AND-10 (SEC-01 dropped, its Vite gate tested in 69e0da0a8); HUB-05 and
   PERF-02 are confirmed with only their cost or cause a suspicion, and are frozen. SR-08 was not
   reproduced, DESK-08 dropped (desktop.md), DEP-05 closed and PROV-09 guarded (above); TEST-04 is left only under
