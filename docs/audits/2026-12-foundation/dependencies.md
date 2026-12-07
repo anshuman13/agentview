@@ -172,9 +172,10 @@ Machine: Mac16,8, Apple M4 Pro (14 cores), 48 GB, macOS 27.0.1, Bun 1.4.5.
   a `Buffer<ArrayBufferLike>` no longer fits `send`. The two small ones are fixed b6dcf7d8c: `web/src/env.d.ts`
   declares `*.css?used` and `relay.ts` sends a `Uint8Array` copy of a binary frame. `bunx -p typescript@7.0.2 tsc
   --noEmit -p .` now prints 0 errors in `server/` and `web/` (the two tests still load the installed 5.9.3 types
-  there, so their errors only show after the bump). Errors left for the next try: 29, all compiler API, so those
-  two tests need moving off it (or onto a pinned `typescript@5` alias, which the owner should choose).
-- `importGuard.test.ts` is off the compiler API (sha in a later commit): it finds imports with a regex instead of
+  there, so their errors only show after the bump). Errors left after that: 29, all compiler API; 1303ca4db
+  moved `importGuard.test.ts` off it, so 28 remain, all in `web/src/ui/enforce.test.ts` (moving it off or onto a
+  pinned `typescript@5` alias is the owner's choice, since it is frozen).
+- `importGuard.test.ts` is off the compiler API, fixed 1303ca4db: it finds imports with a regex instead of
   `ts.preProcessFile`. Over every file in `web/src` the regex gives the same relative imports as `preProcessFile`
   except two test-string fixtures that cross no folder, so `importGuard.baseline.json` is unchanged and type-only
   imports still count (`Bun.Transpiler.scanImports` was rejected: it drops `import type` and `typeof import(...)`,
