@@ -286,7 +286,8 @@ them uses one mechanism, the first that fits; clients never branch on the provid
    `call`; Add, toggle and Log in act on a running chat through its driver, and nothing writes the `agentview` server
    to a config file); `unattended.limits` (the driver options of a scheduled chat; Codex sends a permission profile with
    approval `never` and listed domains). Codex calls outside a chat use the shared, idle-stopping `codexAdmin()` process.
-   A strategy member that calls into the sessions/registry import cycle is an arrow wrapper.
+   A strategy member that calls into the sessions/registry import cycle is an arrow wrapper; `agent/loadOrder.test.ts`
+   loads each member of that cycle first and checks the strategies come out whole.
 
 ## Access
 

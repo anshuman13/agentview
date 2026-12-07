@@ -225,6 +225,10 @@ one commit with a test, or gets an open reason here.
 - `a11y/*` keyboard groups (suspicion, wrong result; 20c2825d7): all 63 findings outside tests and frozen paths read. One real gap:
   the other Macs in the Macs popover could only be picked with a mouse, now keyboard rows; 2 roles added for an `aria-label`,
   the other 60 marked `biome-ignore` with the reason, baseline down 63 to 1304 ([tests.md](tests.md)).
+- `suspicious/noImportCycles` init order (suspicion, crash; 99d50630e): all 61 findings outside tests and frozen paths
+  read. One load-order hazard: the registry builds the Claude strategy at load, which read `claudeResume` before
+  `resume.ts` could have run; it only worked because another import loaded that file first. Now read at call time,
+  with a test that loads each registry cycle member first ([tests.md](tests.md)).
 - Suspicions not fixed in this run: AND-08 and AND-10 (SEC-01 dropped, its Vite gate tested in 69e0da0a8); HUB-05 and
   PERF-02 are confirmed with only their cost or cause a suspicion, and are frozen. SR-08 was not
   reproduced, DESK-08 dropped (desktop.md), DEP-05 closed and PROV-09 guarded (above); TEST-04 is left only under
