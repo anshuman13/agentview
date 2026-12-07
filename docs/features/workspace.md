@@ -18,7 +18,9 @@ Chats start only inside these folders or Paseo worktrees.
 
 When a chat asks a question, needs a permission or finishes a turn, AgentView notifies you. On the Mac the server
 shows a system notification with a sound if no window is viewing that chat, at most one per chat every 30 seconds;
-clicking it opens that chat in the browser (a GitHub item opens the Sessions view).
+clicking it opens that chat in the desktop app when `AgentView.app` is installed (the window is raised and the chat
+shown, `app/menubar/Open.swift` and `RunEvent::Opened` in `app/src-tauri/src/lib.rs`), else in the browser (a GitHub
+item opens the Sessions view).
 The browser shows its own notification while the tab is hidden; clicking it opens the chat. The bell in the status
 bar turns browser notifications on or off.
 

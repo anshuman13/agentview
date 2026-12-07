@@ -31,6 +31,7 @@ import { StatusBar } from './statusbar/StatusBar';
 import { TitleBar } from './TitleBar';
 import { BadgeMount } from './statusbar/BadgeMount';
 import { tauriInvoke } from '../runtime/tauri';
+import { useOpenedChat } from '../runtime/openedChat';
 import { EmbeddedApp, TerminalPanel } from './AppParts';
 import { useWorkbench } from './workbench/useWorkbench';
 
@@ -39,6 +40,7 @@ export function App() {
   const cwd = useStore((s) => s.session.cwd);
   const macName = useMacName();
   const beside = useSideChat();
+  useOpenedChat();
   const {
     openFile,
     chatId,

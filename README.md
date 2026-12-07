@@ -12,7 +12,8 @@ scripts/start.sh
 ```
 
 `scripts/start.sh` builds and opens `dist/AgentView.app`, a menu bar app that runs the server on :7777 and a Chrome relay on
-:7779, restarts any that exit and keeps the Mac awake. Its menu has Open AgentView, Restart server,
+:7779, restarts any that exit and keeps the Mac awake. Its menu has Open AgentView (the desktop app when it is
+installed, else the browser; notification clicks go the same way and open their chat), Restart server,
 Show logs (`~/.agentview/logs`) and Open at login. Quitting it stops AgentView. It uses the Claude Code and Codex CLIs you have
 installed and their logins.
 

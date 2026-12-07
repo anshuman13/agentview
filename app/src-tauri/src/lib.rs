@@ -46,6 +46,36 @@ fn navigate(_webview: &tauri::Webview, url: &tauri::Url) -> bool {
     false
 }
 
+// The chat a link from the menu bar app asks for (`app/menubar/Open.swift`): `http://localhost:7777/?chat=<id>` from a
+// notification. Only AgentView's own hosts, and only an id made of letters, digits, `-` and `_`, since it goes to the page.
+fn chat_target(url: &tauri::Url) -> Option<String> {
+    if !matches!(url.scheme(), "http" | "https") || !trusted(url) {
+        return None;
+    }
+    let (_, id) = url.query_pairs().find(|(k, _)| k == "chat")?;
+    let ok = !id.is_empty() && id.len() <= 100 && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
+    ok.then(|| id.into_owned())
+}
+
+/// A chat a link asked for that the page has not taken yet (it may still be loading on a cold start).
+#[derive(Default)]
+struct OpenedChat(std::sync::Mutex<Option<String>>);
+
+/// The chat the menu bar app's link asked for, once: the page calls it on load and on `agentview:opened`.
+#[tauri::command]
+fn opened_chat(opened: State<OpenedChat>) -> Option<String> {
+    opened.0.lock().ok()?.take()
+}
+
+#[cfg(desktop)]
+fn raise(app: &tauri::AppHandle) -> Option<tauri::WebviewWindow> {
+    let window = app.get_webview_window("main")?;
+    let _ = window.unminimize();
+    let _ = window.show();
+    let _ = window.set_focus();
+    Some(window)
+}
+
 fn data_dir(app: &tauri::AppHandle) -> Result<std::path::PathBuf, String> {
     let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
@@ -155,14 +185,11 @@ pub fn run() {
     // own Store and share the sync cursor; it raises the first window and exits instead. Registered before any other.
     #[cfg(desktop)]
     let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _, _| {
-        if let Some(window) = app.get_webview_window("main") {
-            let _ = window.unminimize();
-            let _ = window.show();
-            let _ = window.set_focus();
-        }
+        raise(app);
     }));
     builder
         .manage(Store::new())
+        .manage(OpenedChat::default())
         .invoke_handler(tauri::generate_handler![
             assistant_open,
             assistant_close,
@@ -171,7 +198,8 @@ pub fn run() {
             assistant_exec,
             assistant_exec_many,
             assistant_query,
-            server_start
+            server_start,
+            opened_chat
         ])
         .plugin(
             tauri::plugin::Builder::<tauri::Wry>::new("agentview-nav")
@@ -200,12 +228,9 @@ pub fn run() {
                         if event.state() != ShortcutState::Pressed {
                             return;
                         }
-                        let Some(window) = app.get_webview_window("main") else {
+                        let Some(window) = raise(app) else {
                             return;
                         };
-                        let _ = window.unminimize();
-                        let _ = window.show();
-                        let _ = window.set_focus();
                         let _ = window.eval(
                             "window.dispatchEvent(new CustomEvent('agentview:command',{detail:{id:'tab:chat'}}))",
                         );
@@ -222,6 +247,44 @@ pub fn run() {
             }
             Ok(())
         })
-        .run(tauri::generate_context!())
-        .expect("error while running AgentView");
+        .build(tauri::generate_context!())
+        .expect("error while building AgentView")
+        .run(|app, event| {
+            // A notification click or "Open AgentView" in the menu bar app hands its link here.
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Opened { urls } = event {
+                let Some(chat) = urls.iter().find_map(chat_target) else {
+                    raise(app);
+                    return;
+                };
+                if let Ok(mut pending) = app.state::<OpenedChat>().0.lock() {
+                    *pending = Some(chat);
+                }
+                if let Some(window) = raise(app) {
+                    let _ = window.eval("window.dispatchEvent(new Event('agentview:opened'))");
+                }
+            }
+            #[cfg(not(target_os = "macos"))]
+            let _ = (app, event);
+        });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::chat_target;
+
+    fn target(s: &str) -> Option<String> {
+        chat_target(&tauri::Url::parse(s).unwrap())
+    }
+
+    #[test]
+    fn chat_target_takes_only_a_plain_id_from_agentview() {
+        assert_eq!(target("http://localhost:7777/?chat=abc-1_2"), Some("abc-1_2".into()));
+        assert_eq!(target("http://127.0.0.1:7777/?x=1&chat=abc"), Some("abc".into()));
+        assert_eq!(target("http://localhost:7777/"), None);
+        assert_eq!(target("http://localhost:7777/?chat="), None);
+        assert_eq!(target("http://localhost:7777/?chat=a%27);alert(1)//"), None);
+        assert_eq!(target("https://example.com/?chat=abc"), None);
+        assert_eq!(target("file:///tmp/?chat=abc"), None);
+    }
 }

@@ -4,7 +4,7 @@ set -e
 cd "$(dirname "$0")"
 OUT=$(mktemp -d)
 trap 'rm -rf "$OUT"' EXIT
-swiftc Health.swift test/main.swift -o "$OUT/health-test"
+swiftc Health.swift Open.swift test/main.swift -o "$OUT/health-test"
 "$OUT/health-test"
-swiftc -O AgentViewBar.swift Health.swift -o "$OUT/agentview-bar"
+swiftc -O AgentViewBar.swift Health.swift Open.swift -o "$OUT/agentview-bar"
 echo "menu bar app builds"

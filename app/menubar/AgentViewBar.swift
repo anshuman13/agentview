@@ -165,8 +165,23 @@ final class Notifier: NSObject, UNUserNotificationCenterDelegate {
   }
 
   func userNotificationCenter(_ c: UNUserNotificationCenter, didReceive r: UNNotificationResponse, withCompletionHandler done: @escaping () -> Void) {
-    if let s = r.notification.request.content.userInfo["url"] as? String, let url = URL(string: s) { NSWorkspace.shared.open(url) } else { onClick() }
+    if let s = r.notification.request.content.userInfo["url"] as? String, let url = URL(string: s) { openAgentView(url) } else { onClick() }
     done()
+  }
+}
+
+// Opens AgentView where the user works: the desktop app, raised, with the chat link when there is one, or the browser.
+func openAgentView(_ url: URL) {
+  let ws = NSWorkspace.shared
+  switch openPlan(url, desktopApp: ws.urlForApplication(withBundleIdentifier: "no.pradhan.agentview")) {
+  case .browser(let url): ws.open(url)
+  case .app(let app, let chat):
+    let config = NSWorkspace.OpenConfiguration()
+    config.activates = true
+    let fallback: (NSRunningApplication?, Error?) -> Void = { _, error in
+      if error != nil { DispatchQueue.main.async { ws.open(url) } }
+    }
+    if let chat { ws.open([chat], withApplicationAt: app, configuration: config, completionHandler: fallback) } else { ws.openApplication(at: app, configuration: config, completionHandler: fallback) }
   }
 }
 
@@ -281,7 +296,7 @@ final class Bar: NSObject, NSApplicationDelegate {
   }
 
   @objc func toggleAwake() { setAwake(assertion == 0) }
-  @objc func openApp() { NSWorkspace.shared.open(URL(string: "http://localhost:7777")!) }
+  @objc func openApp() { openAgentView(URL(string: "http://localhost:7777")!) }
   @objc func restartServer() { server.restart() }
   @objc func showLogs() { NSWorkspace.shared.open(logs) }
 

@@ -70,4 +70,25 @@ if child == 0 || kill(child, 0) == 0 {
 kill(-host, SIGKILL)
 unlink(marker)
 print(failed == 0 ? "stopGroup: 4 cases pass" : "stopGroup: failures above")
+
+// openPlan: the desktop app when installed (with the chat link when there is one), the browser otherwise.
+let home = URL(string: "http://localhost:7777")!
+let chatLink = URL(string: "http://localhost:7777/?chat=abc")!
+let installed = URL(fileURLWithPath: "/Applications/AgentView.app")
+let trashed = URL(fileURLWithPath: "/Users/me/.Trash/AgentView.app")
+let plans: [(String, URL, URL?, OpenPlan)] = [
+  ("no app", home, nil, .browser(home)),
+  ("no app, chat", chatLink, nil, .browser(chatLink)),
+  ("app", home, installed, .app(installed, chat: nil)),
+  ("app, chat", chatLink, installed, .app(installed, chat: chatLink)),
+  ("app, empty chat", URL(string: "http://localhost:7777/?chat=")!, installed, .app(installed, chat: nil)),
+  ("app in Trash", chatLink, trashed, .browser(chatLink)),
+]
+var planFails = 0
+for (name, url, app, want) in plans where openPlan(url, desktopApp: app) != want {
+  print("FAIL openPlan(\(name)) should be \(want)")
+  planFails += 1
+}
+failed += planFails
+print(planFails == 0 ? "openPlan: \(plans.count) cases pass" : "openPlan: \(planFails) of \(plans.count) cases fail")
 exit(failed == 0 ? 0 : 1)
