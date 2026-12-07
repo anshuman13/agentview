@@ -104,6 +104,8 @@ one commit with a test, or gets an open reason here.
   group; the Swift watchdog half stays open with DESK-18). DESK-09 fixed 1ed078707 (the window reopens at its last
   frame, moved onto a display that still exists, and its last zoom); DESK-11 and DESK-19 stay open as cosmetic; DESK-13 fixed 96692ff2a (the menu bar and notification clicks open the desktop app and its chat).
 - Cosmetic: TEST-05 fixed a3142f93f (the session tests no longer print 44 `loadUsage failed` lines per check).
+- Cosmetic: HUB-04 fixed 3a5edea71 (`openDb` creates the folder of the file it opens, not the live hub folder),
+  HUB-06 fixed e84c60920 (`GET /backups` lists nothing instead of answering 500 before the first backup).
 - TEST-06 (new, wrong result) fixed d2ec7fac5: the hooks tests no longer start the real Claude CLI; a guard fails any test that
   does.
 - TEST-07 (new, wrong result) fixed ddb5f518f: the Changes view clears a stale git status and shows the error when the

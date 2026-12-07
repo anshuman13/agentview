@@ -65,10 +65,11 @@ in-memory database from `/tmp`; nothing touched the live hub, its database or `~
   folder of `file`. A test or script that opens a temp database writes into the real home, and a temp path whose
   folder does not exist fails to open.
 - Frozen: no.
-- Where: `assistant/src/core/db.ts:184`
+- Where: `assistant/src/core/db.ts:185`
 - Reproduce: with `HOME` set to a temp dir, `openDb('/tmp/.../nope/y.db')` fails with `unable to open database
   file` and leaves `$HOME/.agentview/assistant` behind (run from `/tmp`).
-- Fix: `fs.mkdirSync(path.dirname(file), { recursive: true })`.
+- Fix: fixed 3a5edea71. `openDb` creates `path.dirname(file)`; `assistant/src/core/db.test.ts` opens a database
+  under a missing temp folder and checks the hub folder under the test `HOME` stays absent (failed first).
 
 ### HUB-05: pushing a large batch discards the pulled pages and re-reads them later
 
@@ -89,7 +90,8 @@ in-memory database from `/tmp`; nothing touched the live hub, its database or `~
 - Frozen: no.
 - Where: `assistant/src/routes/backups.ts:10`
 - Reproduce: start the sandbox hub (`scripts/audit/sandbox.sh --hub`) and `GET /backups`.
-- Fix: return an empty list when the folder is missing.
+- Fix: fixed e84c60920. `backupFiles` returns an empty list when the folder is missing;
+  `assistant/src/routes/backups.test.ts` lists a temp dir with no `backups` (failed first).
 
 ### HUB-07: the server's hub mirror loops forever after a restore that lowers the hub's head
 
