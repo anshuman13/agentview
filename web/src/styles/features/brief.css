@@ -9,10 +9,10 @@
   font-family: var(--font-ui);
 }
 /* No card: the chat fills its pane; header lines run full width with var(--space-16) insets. */
-.brief-status > :is(.timeline-head, .tl-from, .tl-line) {
+.brief-status > :is(.tl-bar, .tl-from, .tl-line) {
   padding-inline: var(--space-16);
 }
-.brief-status > .timeline-head {
+.brief-status > .tl-bar {
   padding-top: var(--space-8);
 }
 .brief-input {
@@ -60,14 +60,8 @@
   align-items: center;
   gap: var(--space-4);
   min-height: var(--h-control);
+  height: auto;
   padding: var(--space-12) var(--space-12) 0 var(--space-16);
-}
-.rail-title {
-  flex: 1;
-  min-width: 0;
-  font-size: var(--text-body);
-  font-weight: 600;
-  color: var(--fg-strong);
 }
 .brief-rail .page-work {
   flex: 1 1 auto;
@@ -172,8 +166,10 @@ button.rail-s {
   cursor: default;
 }
 
-.timeline-head {
+.tl-bar {
   position: sticky;
+  height: auto;
+  padding-inline: 0;
   top: 0;
   z-index: var(--z-raised);
   background: var(--brief-bg);
@@ -186,13 +182,13 @@ button.rail-s {
   font-size: var(--text-small);
   color: var(--fg-muted);
 }
-.timeline-head .title {
+.tl-bar .title {
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: var(--tracking-wide);
   color: var(--fg);
 }
-.timeline-head > .spacer {
+.tl-bar > .spacer {
   display: none;
 }
 .tl-name {

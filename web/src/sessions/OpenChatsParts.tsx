@@ -30,7 +30,7 @@ export function RepoGroupView({ g, open, full, filter, row, savedRow, onToggle, 
   return (
     <div>
       <SectionHeader
-        className="repo-head"
+        className="repo-sh"
         label={
           <>
             <Icon name={open ? 'folder-opened' : 'folder'} />

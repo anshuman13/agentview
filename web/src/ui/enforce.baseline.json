@@ -62,30 +62,6 @@
   "ops/McpDetailSections.tsx": {
     "ad-hoc-header": 2
   },
-  "sessions/AskHover.tsx": {
-    "ad-hoc-header": 1
-  },
-  "sessions/brief/BriefParts.tsx": {
-    "ad-hoc-header": 1
-  },
-  "sessions/brief/RailHead.tsx": {
-    "ad-hoc-header": 1
-  },
-  "sessions/NeedsYou.tsx": {
-    "ad-hoc-header": 1
-  },
-  "sessions/OpenChatsParts.tsx": {
-    "ad-hoc-header": 1
-  },
-  "sessions/runs/ReviewCard.tsx": {
-    "local-part": 1
-  },
-  "sessions/runs/TriesBoard.tsx": {
-    "ad-hoc-header": 1
-  },
-  "sessions/Sessions.tsx": {
-    "ad-hoc-header": 1
-  },
   "workspace/changes/Changes.tsx": {
     "ad-hoc-header": 1
   },

@@ -4,7 +4,7 @@ import { REVIEW_LOCAL } from '../../ops/Findings';
 import { ChatPr, prText, usePullRequests } from '../../ops/pulls';
 import { AgentsPane, Loading } from '../../app/lazy';
 import { askChat } from '../../chat/chatActions';
-import { Tooltip } from '../../ui';
+import { PageHeader, Tooltip } from '../../ui';
 import { RenameInput } from '../RenameInput';
 import { renameChat } from '../pickers/folders';
 import { ChatDetailsMenu } from './ChatDetailsMenu';
@@ -31,7 +31,7 @@ export function BriefHead({
   const pr = usePullRequests(cwd ?? '').find((p) => p.number === live?.pr);
   const tip = [title, cwd, pr && prText(pr.number, pr)].filter(Boolean).join('\n');
   return (
-    <div className="timeline-head">
+    <PageHeader className="tl-bar">
       <Tooltip text={tip}>
         <span className="tl-name">
           {renaming ? (
@@ -64,7 +64,7 @@ export function BriefHead({
         review={() => askChat(REVIEW_LOCAL)}
         rename={startRename}
       />
-    </div>
+    </PageHeader>
   );
 }
 

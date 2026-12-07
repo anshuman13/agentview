@@ -34,10 +34,7 @@ function TriesColumns({
         const c = tryColumn(run, t, live);
         return (
           <section key={c.n} className="tb-col">
-            <div className="tb-head">
-              <span className="tb-branch">{c.branch}</span>
-              <Badge {...c.state} />
-            </div>
+            <SectionHeader label={c.branch} meta={<Badge {...c.state} />} />
             <div className="tb-line">{c.line || 'No report yet'}</div>
             <div className="tb-meta">
               {c.edits ? `+${c.edits.add} -${c.edits.del}` : 'No edits'} · {money(c.cost, billing(run.provider))}

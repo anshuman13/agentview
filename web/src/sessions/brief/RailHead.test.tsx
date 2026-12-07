@@ -49,7 +49,7 @@ describe('agents back', () => {
     const onBack = vi.fn();
     const html = renderToStaticMarkup(<RailHead onBack={onBack} />);
     expect(html).toContain('aria-label="Back to agents"');
-    expect(html.indexOf('Back to agents')).toBeLessThan(html.indexOf('rail-title'));
+    expect(html.indexOf('Back to agents')).toBeLessThan(html.indexOf('ph-title'));
     (back()!.onClick as () => void)();
     expect(onBack).toHaveBeenCalledTimes(1);
   });

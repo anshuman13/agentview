@@ -76,7 +76,7 @@ export function ReviewFiles({ diff, all, onAll }: { diff: RunDiff; all: boolean;
   );
 }
 
-export function ReviewCard({ run }: { run: ChatRun }) {
+export function RunReview({ run }: { run: ChatRun }) {
   const [diff, setDiff] = useState<RunDiff | null>(null);
   const [failed, setFailed] = useState(false);
   const [tries, setTries] = useState(0);

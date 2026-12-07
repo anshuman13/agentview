@@ -485,28 +485,28 @@
   color: var(--fg-muted);
   pointer-events: none;
 }
-.repo-head .badge {
+.repo-sh .badge {
   margin: 0;
 }
 /* A project header: the folder icon (open or shut stands in for the twistie) and the name in the strong text style. */
-.repo-head {
+.repo-sh {
   height: var(--h-nav);
 }
-.repo-head .sh-head {
+.repo-sh .sh-head {
   gap: var(--space-6);
   font-size: var(--text-body);
   text-transform: none;
   color: var(--fg-strong);
 }
-.repo-head .sh-head > .codicon.icon {
+.repo-sh .sh-head > .codicon.icon {
   display: none;
 }
-.repo-head .sh-label {
+.repo-sh .sh-label {
   display: flex;
   align-items: center;
   gap: var(--space-6);
 }
-.repo-head .sh-label > .codicon.icon {
+.repo-sh .sh-label > .codicon.icon {
   flex: none;
   font-size: var(--icon);
   color: var(--fg-muted);
@@ -543,21 +543,11 @@
   gap: var(--space-4);
   min-width: 0;
 }
-.tb-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-6);
-  min-width: 0;
+.tb-col > .sh {
+  --pane-inset: 0;
 }
-.tb-branch {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: var(--text-small);
-  font-weight: 600;
-  color: var(--fg);
+.tb-col .sh-head {
+  text-transform: none;
 }
 .tb-line {
   font-size: var(--text-small);

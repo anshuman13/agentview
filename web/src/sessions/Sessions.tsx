@@ -244,7 +244,6 @@ export function Sessions() {
         {groups.map((g) => (
           <div key={g.kind}>
             <SectionHeader
-              className="group-head"
               label={g.label}
               count={g.items.length}
               open={Boolean(filter) || !shut.includes(g.kind)}

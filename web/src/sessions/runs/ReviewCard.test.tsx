@@ -20,7 +20,7 @@ stubGlobal('matchMedia', () => ({ matches: false }));
 stubGlobal('localStorage', { getItem: () => null, setItem: () => {}, removeItem: () => {} });
 stubGlobal('location', { search: '', hash: '' });
 
-const { ReviewCard, ReviewFiles } = await import('./ReviewCard');
+const { RunReview, ReviewFiles } = await import('./ReviewCard');
 const { postRunApprove, postRunDiscard, postRunRevise } = await import('../sessionApi');
 
 const run = {
@@ -50,7 +50,7 @@ const diff: RunDiff = {
 
 describe('review card', () => {
   it('shows the summary row, Approve and More, and a skeleton until the diff loads', () => {
-    const html = renderToStaticMarkup(<ReviewCard run={run} />);
+    const html = renderToStaticMarkup(<RunReview run={run} />);
     expect(html).toContain('Patched the parser');
     expect(html).toContain('job/fix-parser');
     expect(html).toContain('Needs you');

@@ -296,14 +296,6 @@ button.pd-option:hover {
   border-radius: var(--r-control);
   box-shadow: var(--shadow-md);
 }
-.ask-hover-title {
-  padding: 0 var(--space-8);
-  font-size: var(--text-small);
-  color: var(--fg-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 .ask-hover .pd {
   background: none;
 }

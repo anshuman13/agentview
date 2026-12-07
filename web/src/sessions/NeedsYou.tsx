@@ -47,7 +47,7 @@ export function NeedsYou({ n, filter, children }: { n: number; filter: string; c
   };
   return (
     <div className="tree needs">
-      <SectionHeader className="needs-head" label="Needs you" count={n + items.length} />
+      <SectionHeader label="Needs you" count={n + items.length} />
       {children}
       {items.map((it) => (
         <ListRow
