@@ -113,7 +113,9 @@ one commit with a test, or gets an open reason here.
   b71f27e1f (a failed Claude turn says why in words, with the first error kept).
 - Cosmetic, open: DEP-06 (build tools one or two majors behind) stays open: the fix is one major per commit with
   `bun run check` and `bun run e2e` after each. The TypeScript 7 trial was reverted: 31 type errors, 29 of them
-  in two web tests that use the compiler API 7.0 no longer exports (dependencies.md DEP-06 lists them).
+  in two web tests that use the compiler API 7.0 no longer exports (dependencies.md DEP-06 lists them). The two
+  small ones are fixed b6dcf7d8c and `importGuard.test.ts` is off the compiler API (sha in a later commit); what
+  still blocks the retry is the 28 errors in the frozen `web/src/ui/enforce.test.ts`.
 - Cosmetic: PROV-05 fixed f47d83d9a: `limitReset` reads the clock in the zone the notice names, such as
   "(America/New_York)", and uses local time only when the zone is missing or unknown.
 - Cosmetic: SR-09 fixed 53e717f72 (the note on a chat trimmed twice counts every hidden event), AND-05 fixed

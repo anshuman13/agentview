@@ -169,11 +169,18 @@ Machine: Mac16,8, Apple M4 Pro (14 cores), 48 GB, macOS 27.0.1, Bun 1.4.5.
   `web/src/ui/enforce.test.ts`, which call the compiler API (`ts.preProcessFile`, `ts.Node`, `ts.isStringLiteral`)
   that the 7.0 package no longer exports (TS2339, TS2694 and two TS7006 that follow); 1 TS2882 for the
   `?used` side-effect CSS import in `web/src/app/main.tsx:4`; 1 TS2345 in `server/src/chrome/relay.ts:101`, where
-  a `Buffer<ArrayBufferLike>` no longer fits `send`. The two small ones are fixed (sha in a later commit): `web/src/env.d.ts`
+  a `Buffer<ArrayBufferLike>` no longer fits `send`. The two small ones are fixed b6dcf7d8c: `web/src/env.d.ts`
   declares `*.css?used` and `relay.ts` sends a `Uint8Array` copy of a binary frame. `bunx -p typescript@7.0.2 tsc
   --noEmit -p .` now prints 0 errors in `server/` and `web/` (the two tests still load the installed 5.9.3 types
   there, so their errors only show after the bump). Errors left for the next try: 29, all compiler API, so those
   two tests need moving off it (or onto a pinned `typescript@5` alias, which the owner should choose).
+- `importGuard.test.ts` is off the compiler API (sha in a later commit): it finds imports with a regex instead of
+  `ts.preProcessFile`. Over every file in `web/src` the regex gives the same relative imports as `preProcessFile`
+  except two test-string fixtures that cross no folder, so `importGuard.baseline.json` is unchanged and type-only
+  imports still count (`Bun.Transpiler.scanImports` was rejected: it drops `import type` and `typeof import(...)`,
+  and needs a per-extension loader). With `typescript@7.0.2` installed in `web/` for the check and then removed,
+  `tsc --noEmit -p .` in `web/` prints 28 errors, all in the frozen `web/src/ui/enforce.test.ts` (the owner's
+  call: rewrite it without the compiler API or pin `typescript@5` for it).
 
 ### DEP-07: four helper worktrees from this run hold 1.05 GB and pollute repo-wide searches
 
