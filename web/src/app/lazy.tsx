@@ -42,8 +42,8 @@ export const Deploy = lazy(() => import('../ops/Deploy').then((m) => ({ default:
 export const Finance = lazy(() => import('../finance/Finance').then((m) => ({ default: m.Finance })));
 export const Travel = lazy(() => import('../travel/Travel').then((m) => ({ default: m.Travel })));
 export const Usage = lazy(() => import('../ops/Usage').then((m) => ({ default: m.Usage })));
-export const Sketches = lazy(() => import('../workspace/docs/Sketches').then((m) => ({ default: m.Sketches })));
-export const McpPage = lazy(() => import('../ops/McpStatus').then((m) => ({ default: m.McpPage })));
+export const Sketches = prefetch(() => import('../workspace/docs/Sketches').then((m) => m.Sketches));
+export const McpPage = prefetch(() => import('../ops/McpStatus').then((m) => m.McpPage));
 export const Settings = lazy(() => import('./shell/settings/Settings').then((m) => ({ default: m.Settings })));
 export const ConnectPopover = lazy(() =>
   import('./shell/settings/ConnectPopover').then((m) => ({ default: m.ConnectPopover })),
