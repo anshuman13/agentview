@@ -192,7 +192,9 @@ Machine: Mac16,8, Apple M4 Pro (14 cores), 48 GB, macOS 27.0.1, Bun 1.4.5.
   WebView and phone browsers meet. One break: Vite 7 indents its client with tabs and moved `wait` inside a
   function, so the dev reload patch in `reloadOnlyOnChange` silently stopped matching; it now matches with a
   whitespace-agnostic pattern, sleeps with its own `setTimeout`, and warns when the lines are gone (checked on a
-  dev server on port 5199: `/@vite/client` carries `reloadWhenChanged`). The SEC-01 gate test `web/peerGate.test.ts`
+  dev server on port 5199: `/@vite/client` carries `reloadWhenChanged`). The rewrite now lives in `web/viteClientPatch.ts`,
+  and its unit test runs it on the installed client, so the next Vite bump that renames these lines fails `bun run
+  check` (TEST-09). The SEC-01 gate test `web/peerGate.test.ts`
   passes (4), the built `index.html` still has the CSP meta, and `cd app && bun run build:ui` builds.
 - xterm 6 (2026-12-07): `@xterm/xterm` 5.5.0 to 6.0.0 and `@xterm/addon-fit` 0.10.0 to 0.11.0 (the fit release
   for 6), fixed 32f1e462e. Release notes against `web/src/workspace/terminal/TermPane.tsx`: it uses none of the

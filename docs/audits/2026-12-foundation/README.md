@@ -126,6 +126,8 @@ one commit with a test, or gets an open reason here.
   does.
 - TEST-08 (new, cosmetic) fixed f65d41da4: the Mac name layout test no longer saves a screenshot into `web/e2e/shots/` on every
   e2e run, and `web/.gitignore` ignores that folder.
+- TEST-09 (new, wrong result) fixed (sha in a later commit): a unit test runs the dev reload patch on the installed
+  Vite client, so a Vite bump that breaks it fails `bun run check` instead of reloading the page on every reconnect.
 - TEST-07 (new, wrong result) fixed ddb5f518f: the Changes view clears a stale git status and shows the error when the
   status request throws. Found in the TEST-04 pass, which removed every `noEmptyBlockStatements` and
   `noUnusedImports` baseline entry outside frozen paths (9fd2f1716, a8915a597).

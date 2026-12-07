@@ -9,6 +9,7 @@ import { codiconSubset } from './codicons';
 import { csp } from './csp';
 import { allowedRequest } from '../shared/node/access.js';
 import { refuseStrangers } from './peerGate';
+import { patchViteClient } from './viteClientPatch';
 import { protocolHash } from '../server/src/http/protocolHash.js';
 
 function buildSha() {
@@ -49,27 +50,12 @@ function reloadOnlyOnChange(): Plugin {
         });
       });
     },
-    // Vite's client reloads the page once the server is back after a lost connection; reload only when a watched file
-    // changed since. Whitespace-agnostic, as Vite 7 indents its client with tabs; warn when Vite renames these lines.
+    // Reload after a lost connection only when a watched file changed since (viteClientPatch.ts).
     transform(code, id) {
       if (!id.includes('vite/dist/client/client.mjs')) return;
-      const reload = /await waitForSuccessfulPing\(url\.href\);\s*location\.reload\(\);/;
-      const socket = /const socket = payload\.data\.webSocket;/;
-      if (!reload.test(code) || !socket.test(code))
-        return this.warn('reload-only-on-change: Vite client lines not found, the page reloads on every reconnect');
       return (
-        code
-          .replace(reload, 'await waitForSuccessfulPing(url.href);\nawait reloadWhenChanged(lostAt);')
-          .replace(socket, 'const lostAt = Date.now() - 5e3;\nconst socket = payload.data.webSocket;') +
-        `
-async function reloadWhenChanged(since) {
-  while (true) {
-    const changed = Number(await fetch("/__changed").then((r) => r.text()).catch(() => 0));
-    if (changed > since) return location.reload();
-    await new Promise((resolve) => setTimeout(resolve, 10e3));
-  }
-}
-`
+        patchViteClient(code) ??
+        this.warn('reload-only-on-change: Vite client lines not found, the page reloads on every reconnect')
       );
     },
   };

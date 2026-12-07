@@ -247,6 +247,21 @@ transcript turn that frozen `web/src/sessions/brief` imports).
 - Reproduce: `bun run e2e`, then `git status --short web/e2e` listed `web/e2e/shots/`; now it lists nothing.
 - Fix: done as above.
 
+### TEST-09: nothing fails when a Vite bump breaks the dev reload patch
+
+- Status: `fixed` (sha in a later commit): the rewrite moved from `reloadOnlyOnChange` in `web/vite.config.ts` to
+  `patchViteClient` in `web/viteClientPatch.ts`, and `web/viteClientPatch.test.ts` runs it on the installed
+  `vite/dist/client/client.mjs` (asserts the output differs and carries `reloadWhenChanged`), on the Vite 6 shape,
+  and on a renamed shape (returns undefined).
+- Harm: `wrong result`: Vite 7 changed the client's indentation and the patch stopped matching without a failure,
+  so the dev page reloaded on every reconnect (found in DEP-06, task 122).
+- Frozen: no.
+- Where: `web/vite.config.ts` `reloadOnlyOnChange`.
+- Reproduce: the test run against the old space-indented rewrite fails 2 of 3 cases on the installed Vite 7.3.8
+  client; with `patchViteClient` all 3 pass, and a dev server on port 5199 serves `/@vite/client` with
+  `reloadWhenChanged`.
+- Fix: done as above.
+
 ## Rules with no test
 
 | Rule (source) | Test or guard | Gap |
