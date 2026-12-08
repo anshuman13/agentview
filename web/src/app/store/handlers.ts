@@ -2,7 +2,7 @@ import { appendTo, ATTENTION_LABEL, ROW_WINDOW, type LiveChat, type ServerMessag
 import { notify } from '../runtime/notify';
 import { isMuted } from '../runtime/mute';
 import { initPage, isBeforePage, trimHeld } from '../runtime/pageEvents';
-import { EMPTY_SESSION, embedded, getState, notice, set, setFindings, setUi, storedFollow } from './core';
+import { EMPTY_SESSION, codeDirOf, embedded, getState, notice, set, setFindings, setUi, storedFollow } from './core';
 import { followChange } from './followLogic';
 import { bundled } from '../api';
 import { toast } from '../../ui';
@@ -94,13 +94,15 @@ function onInit(m: Extract<ServerMessage, { type: 'init' }>) {
     });
     const keep = shown && events.length === s.events.length && events.every((e, i) => e === s.events[i]);
     const moved = Boolean(s.session.cwd) && s.session.cwd !== m.state.session.cwd;
+    // Open files are paths in the code folder, so they close when it changes.
+    const away = Boolean(s.session.cwd) && codeDirOf(s) !== (m.state.session.workDir || m.state.session.cwd);
     return {
       ...m.state,
       session: { ...EMPTY_SESSION, ...m.state.session },
       earlier: page.earlier,
       events: keep ? s.events : events,
       findings: moved ? {} : s.findings,
-      ui: { ...s.ui, restarting: false, ...(moved && { openFile: null, openLine: null, openFrom: null }) },
+      ui: { ...s.ui, restarting: false, ...(away && { openFile: null, openLine: null, openFrom: null }) },
     };
   });
   view.shownId = m.state.session.id;
@@ -159,9 +161,17 @@ function onOpenFile(m: Extract<ServerMessage, { type: 'open_file' }>) {
 function onSession(m: Extract<ServerMessage, { type: 'session' }>) {
   set((s) => {
     const starts = m.session.running === true && !s.session.running;
+    const session = { ...s.session, ...m.session };
+    // The agent moved to another worktree: files open from the old one close.
+    const away = codeDirOf({ ...s, session }) !== codeDirOf(s);
+    if (!starts && !away) return { session };
     return {
-      session: { ...s.session, ...m.session },
-      ...(starts && { ui: { ...s.ui, follow: storedFollow(), followed: null, changed: [] } }),
+      session,
+      ui: {
+        ...s.ui,
+        ...(starts && { follow: storedFollow(), followed: null, changed: [] }),
+        ...(away && { openFile: null, openLine: null, openFrom: null }),
+      },
     };
   });
   keepModels();

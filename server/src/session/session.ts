@@ -38,6 +38,7 @@ import { Stopper } from './stopper.js';
 import { Turn } from './turn.js';
 import { UsageLimit } from './usageLimit.js';
 import { Wakeups } from './wakeups.js';
+import { codeDirAfterEdit } from '../workspace/codeDir.js';
 
 // The tools whose call carries a review's findings.
 export const READ_ONLY = "This chat's folder no longer exists, so it is read-only.";
@@ -253,7 +254,20 @@ export class AgentSession implements AgentHost {
     });
   }
 
-  noteFile(rel: string, source: 'tool' | 'watcher') {
+  // The folder the code pane, file and git routes use: the worktree the agent last edited in, else the chat's folder.
+  get codeDir() {
+    return this.state.session.workDir ?? this.cwd;
+  }
+
+  // fromCwd is relative to the chat's folder; an edit by the agent in another worktree moves the code pane there.
+  noteFile(fromCwd: string, source: 'tool' | 'watcher') {
+    const abs = path.resolve(this.cwd, fromCwd);
+    if (source === 'tool') {
+      const now = this.state.session.workDir ?? undefined;
+      const workDir = codeDirAfterEdit(abs, this.cwd, now);
+      if (workDir !== now) this.setSession({ workDir: workDir ?? null });
+    }
+    const rel = path.relative(this.codeDir, abs);
     this.state.recentFiles = [rel, ...this.state.recentFiles.filter((f) => f !== rel)].slice(0, 30);
     this.emit({ type: 'file_changed', path: rel, source });
     if (source === 'tool') this.hooks.noteEdit();

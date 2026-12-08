@@ -175,6 +175,10 @@ export function useStore<T>(selector: (s: State) => T): T {
   return useSyncExternalStore(subscribe, () => selector(state));
 }
 
+// The folder the code pane shows: the worktree the agent last edited in, else the chat's folder.
+export const codeDirOf = (s: State) => s.session.workDir || s.session.cwd;
+export const useCodeDir = () => useStore(codeDirOf);
+
 export const chatPath = (path: string) =>
   `${path}${path.includes('?') ? '&' : '?'}chat=${encodeURIComponent(state.session.id)}`;
 export const api = (path: string) => apiUrl(chatPath(path));

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type MouseEvent, type KeyboardEvent, type ReactNode } from 'react';
 import type { GitFile, GitStatus } from '../../../../shared/protocol';
 import { errText } from '../../../../shared/util';
-import { setUi, useStore } from '../../app/store';
+import { setUi, useCodeDir, useStore } from '../../app/store';
 import { postGit } from '../fileApi';
 import { Icon } from '../../ui/Icon';
 import {
@@ -293,7 +293,7 @@ export function Changes() {
   const { status, error } = useGit();
   const openFile = useStore((s) => s.ui.openFile);
   const id = useStore((s) => s.session.id);
-  const cwd = useStore((s) => s.session.cwd);
+  const cwd = useCodeDir();
   const [failed, setFailed] = useState('');
   const [ask, setAsk] = useState<ConfirmRequest | null>(null);
   const root = useRef<HTMLDivElement>(null);

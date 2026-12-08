@@ -171,6 +171,8 @@ export type SessionInfo = {
   model: string | null;
   effort: Effort | null;
   cwd: string;
+  // The worktree the agent last edited in when it is not the chat's folder; the code pane shows it. null once it is back.
+  workDir?: string | null;
   running: boolean;
   permissionMode: string | null;
   // Changed files are reviewed after each turn.
@@ -450,6 +452,8 @@ export type LiveChat = {
   // The session of the chat that started this build chat, so lists can fold it before its own session is saved.
   spawnedBy?: string;
   cwd: string;
+  // The worktree the agent last edited in when it is not the chat's folder; file and git routes use it.
+  workDir?: string;
   title: string;
   running: boolean;
   agents?: number;

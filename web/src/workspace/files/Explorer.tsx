@@ -1,5 +1,5 @@
 import { lazy, Suspense, useId, useRef, useState } from 'react';
-import { setUi, useStore } from '../../app/store';
+import { setUi, useCodeDir, useStore } from '../../app/store';
 import { findHere, useWorkspace } from '../../sessions/pickers/folders';
 import { Icon } from '../../ui/Icon';
 import { IconButton, ListRow, Menu, MenuItem, SearchBox, SectionHeader, Tooltip } from '../../ui';
@@ -16,7 +16,7 @@ const FolderPicker = lazy(() =>
 );
 
 export function Explorer() {
-  const cwd = useStore((s) => s.session.cwd);
+  const cwd = useCodeDir();
   return <ExplorerView key={cwd} cwd={cwd} />;
 }
 

@@ -1,6 +1,7 @@
 export {
   api,
   chatPath,
+  codeDirOf,
   embedded,
   getState,
   notice,
@@ -8,6 +9,7 @@ export {
   setFindings,
   setUi,
   subscribe,
+  useCodeDir,
   useStore,
   type State,
 } from './core';

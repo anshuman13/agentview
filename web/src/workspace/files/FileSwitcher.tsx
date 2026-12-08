@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { setUi, useStore } from '../../app/store';
+import { setUi, useCodeDir, useStore } from '../../app/store';
 import { listFiles } from '../fileApi';
 import { useOpened } from './opened';
 import { FileIcon } from './FileIcon';
@@ -12,7 +12,7 @@ export function FileSwitcher() {
   const open = useStore((s) => s.ui.switcherOpen);
   const changed = useStore((s) => s.recentFiles);
   const openFile = useStore((s) => s.ui.openFile);
-  const cwd = useStore((s) => s.session.cwd);
+  const cwd = useCodeDir();
   const opened = useOpened();
   const [files, setFiles] = useState<string[]>([]);
   const [q, setQ] = useState('');

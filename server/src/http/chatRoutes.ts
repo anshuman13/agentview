@@ -182,7 +182,7 @@ export function chatSessionRoutes(d: RouteDeps): Record<string, Entry<ChatCtx>> 
 
 export function chatFileRoutes(): Record<string, Entry<ChatCtx>> {
   return {
-    'POST /api/terms': entry(({ chat }) => createTerminal(chat.id, chat.cwd)),
+    'POST /api/terms': entry(({ chat }) => createTerminal(chat.id, codeDir(chat))),
     'DELETE /api/terms': entry(({ url }) => closeTerminal(url.searchParams.get('id') ?? '')),
     'ANY /api/terms': entry(({ chat }) => listTerminals(chat.id)),
     'POST /api/sketches/rename': entry(({ url, chat }) =>
@@ -190,20 +190,20 @@ export function chatFileRoutes(): Record<string, Entry<ChatCtx>> {
     ),
     'DELETE /api/sketches': entry(({ url, chat }) => deleteSketch(chat.cwd, url.searchParams.get('name') ?? '')),
     'ANY /api/sketches': entry(({ chat }) => listSketches(chat.cwd)),
-    'ANY /api/files': entry(({ chat }) => listFiles(chat.cwd)),
-    'ANY /api/search': entry(({ url, chat }) => searchFiles(chat.cwd, url.searchParams.get('q') ?? '')),
-    'ANY /api/dir': entry(({ url, chat }) => listDir(chat.cwd, url.searchParams.get('path') ?? '')),
+    'ANY /api/files': entry(({ chat }) => listFiles(codeDir(chat))),
+    'ANY /api/search': entry(({ url, chat }) => searchFiles(codeDir(chat), url.searchParams.get('q') ?? '')),
+    'ANY /api/dir': entry(({ url, chat }) => listDir(codeDir(chat), url.searchParams.get('path') ?? '')),
     'PUT /api/file': entry(async ({ req, url, chat }) => {
       const q = url.searchParams;
-      const r = await writeFileText(chat.cwd, q.get('path') ?? '', await readBody(req, MAX_FILE_BODY), {
+      const r = await writeFileText(codeDir(chat), q.get('path') ?? '', await readBody(req, MAX_FILE_BODY), {
         mtime: Number(q.get('mtime')) || undefined,
         force: q.has('force'),
       });
       return 'conflict' in r ? failed(409, 'Changed on disk') : r;
     }),
-    'ANY /api/file': entry(({ url, chat }) => readFileWithOriginal(chat.cwd, url.searchParams.get('path') ?? '')),
+    'ANY /api/file': entry(({ url, chat }) => readFileWithOriginal(codeDir(chat), url.searchParams.get('path') ?? '')),
     'ANY /api/image': entry(async ({ url, chat }) => {
-      const img = await readImage(chat.cwd, url.searchParams.get('path') ?? '');
+      const img = await readImage(codeDir(chat), url.searchParams.get('path') ?? '');
       return new Response(img.body, {
         headers: {
           'content-type': img.type,
@@ -215,6 +215,9 @@ export function chatFileRoutes(): Record<string, Entry<ChatCtx>> {
     }),
   };
 }
+
+// File, terminal and git routes follow the worktree the agent moved to.
+const codeDir = (chat: ChatCtx['chat']) => chat.workDir ?? chat.cwd;
 
 const mcpOf = (chat: ChatCtx['chat']) => provider(chat.provider ?? 'claude').mcp;
 
@@ -251,7 +254,7 @@ export const chatPrefixes: Prefix<ChatCtx>[] = [
   {
     prefix: '/api/git/',
     run: ({ url, chat, body }) =>
-      gitRoute(chat.cwd, url.pathname.slice(9), url.searchParams, body as Record<string, unknown> | null),
+      gitRoute(codeDir(chat), url.pathname.slice(9), url.searchParams, body as Record<string, unknown> | null),
     body: 'POST',
   },
   { prefix: '/api/gh/', run: ({ req, method, url, chat }) => github(chat.cwd, method, url, () => readBody(req)) },
