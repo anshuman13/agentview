@@ -135,13 +135,7 @@ function agentFullOptions(o: Parameters<typeof agentOptions>[0]): Options {
     resume: o.resume,
     forkSession: o.fork,
     effort: o.effort,
-    env: {
-      // biome-ignore lint/style/noProcessEnv: the Claude process inherits the server's environment
-      ...process.env,
-      CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS: '1',
-      ...(o.configDir && { CLAUDE_CONFIG_DIR: o.configDir }),
-      ...(o.openrouter && openRouterEnv(o.openrouter)),
-    },
+    env: agentEnv(o),
     systemPrompt: {
       type: 'preset',
       preset: 'claude_code',
@@ -205,4 +199,15 @@ function agentFullOptions(o: Parameters<typeof agentOptions>[0]): Options {
 
 export function userMessage(text: string): SDKUserMessage {
   return { type: 'user', message: { role: 'user', content: text }, parent_tool_use_id: null };
+}
+
+function agentEnv(o: Parameters<typeof agentOptions>[0]): Options['env'] {
+  return {
+    // biome-ignore lint/style/noProcessEnv: the Claude process inherits the server's environment
+    ...process.env,
+    CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS: '1',
+    ...(!o.unattended && { CLAUDE_CODE_ARTIFACT: '1' }),
+    ...(o.configDir && { CLAUDE_CONFIG_DIR: o.configDir }),
+    ...(o.openrouter && openRouterEnv(o.openrouter)),
+  };
 }

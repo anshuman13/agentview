@@ -67,3 +67,5 @@ dialog does not come back.
 **TypeScript 7 everywhere but `web/`.** `server/` and `assistant/` list `typescript` ^7.0.2, which Bun hoists to the root so `shared/` checks with it too; `web/` stays on 5.9.3 because the frozen `web/src/ui/enforce.test.ts` uses the compiler API that 7.0 no longer exports. Type checks outside web run about 6 times faster (DEP-06, 7 Dec 2026).
 
 **Never-do commands are deny rules.** `.claude/settings.json` denies `git reset --hard`, force pushes and `/api/restart?force`, so they are blocked in every permission mode, including auto and build runs; `AGENTS.md` keeps only guidelines (7 Dec 2026).
+
+**Claude chats get the artifact tools.** Claude Code turns Artifact, ArtifactComments and ArtifactData off under the Agent SDK unless `CLAUDE_CODE_ARTIFACT=1`; AgentView sets it for every chat except unattended runs, which must not publish (10 Dec 2026).
