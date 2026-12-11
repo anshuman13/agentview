@@ -1,9 +1,21 @@
 import { useState } from 'react';
 import type { GitOperation, GitRefs, GitStatus, GraphPage } from '../../../../shared/protocol';
 import { errText } from '../../../../shared/util';
-import { Banner, Button, Confirm, IconButton, MenuItem, PageHeader, QuickPick, SplitButton, Tooltip } from '../../ui';
+import {
+  Banner,
+  Button,
+  Confirm,
+  IconButton,
+  MenuItem,
+  MoreMenu,
+  PageHeader,
+  QuickPick,
+  SplitButton,
+  Tooltip,
+} from '../../ui';
 import { postGit } from '../fileApi';
 import type { CompareState } from '../compare/Compare';
+import { useAutoFetch } from './autoFetch';
 import { fetchRefs } from './gitApi';
 import { age } from './GraphRow';
 
@@ -126,7 +138,7 @@ function OperationBanner({
 }: {
   op: GitOperation;
   busy: string;
-  run: (action: string) => Promise<void>;
+  run: (action: string) => Promise<unknown>;
 }) {
   const [ask, setAsk] = useState(false);
   const name = OPERATION[op];
@@ -187,9 +199,27 @@ function OperationBanner({
   );
 }
 
+function ScmMore({ auto }: { auto: ReturnType<typeof useAutoFetch> }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <MoreMenu open={open} setOpen={setOpen} className="scm-more">
+      <MenuItem
+        icon={auto.on ? 'check' : 'blank'}
+        onClick={() => {
+          setOpen(false);
+          auto.toggle();
+        }}
+      >
+        Fetch Automatically
+      </MenuItem>
+    </MoreMenu>
+  );
+}
+
 // Source Control's header: the title and Refresh, then the branch switcher, last fetch, Fetch, Pull and Push. Pull
 // only fast-forwards and Push never forces; a git error shows in a Banner until closed or the next action. A rejected
-// Push offers Force Push (with lease) there, behind a Confirm.
+// Push offers Force Push (with lease) there, behind a Confirm. Fetch Automatically (More menu, kept) fetches while the
+// window is focused once the last fetch is 5 minutes old, and stops after a failed one until the next manual Fetch.
 export function ScmHeader({
   status,
   page,
@@ -210,9 +240,11 @@ export function ScmHeader({
     setError('');
     try {
       await postGit(action, body);
+      return true;
     } catch (err) {
       setError(errText(err));
       setFailed(action);
+      return false;
     } finally {
       setBusy('');
       onRefresh();
@@ -220,9 +252,18 @@ export function ScmHeader({
   };
   const fetched = fetchedText(page?.lastFetch);
   const up = page?.upstream;
+  const auto = useAutoFetch(page?.lastFetch, busy !== '' || !page, () => run('fetch'));
   return (
     <>
-      <PageHeader title="Source control" actions={<IconButton icon="refresh" label="Refresh" onClick={onRefresh} />} />
+      <PageHeader
+        title="Source control"
+        actions={
+          <>
+            <IconButton icon="refresh" label="Refresh" onClick={onRefresh} />
+            <ScmMore auto={auto} />
+          </>
+        }
+      />
       {status && (
         <div className="scm-sync">
           <BranchSwitch
@@ -238,7 +279,10 @@ export function ScmHeader({
               icon="repo-fetch"
               loading={busy === 'fetch'}
               aria-label="Fetch"
-              onClick={() => void run('fetch')}
+              onClick={() => {
+                auto.reset();
+                void run('fetch');
+              }}
             />
           </Tooltip>
           <SyncButton

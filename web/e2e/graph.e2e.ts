@@ -104,6 +104,26 @@ test('the sync bar shows the branch, last fetch, pull and push, and a failed pul
   await page.screenshot({ path: info.outputPath('header.png') });
 });
 
+test('Fetch Automatically fetches once the last fetch is 5 minutes old', async ({ page }) => {
+  // The stub's last fetch is 5 minutes before its own clock, so the page starts 3 minutes after it.
+  await page.clock.install({ time: Date.now() - 120_000 });
+  await screens['source-control'](page);
+  const fetches: string[] = [];
+  page.on('request', (r) => {
+    if (new URL(r.url()).pathname === '/api/git/fetch') fetches.push(r.method());
+  });
+  await page.locator('.scm-more').getByRole('button', { name: 'More' }).click();
+  await page.getByRole('menuitem', { name: 'Fetch Automatically' }).click();
+  expect(await page.evaluate(() => localStorage.getItem('agentview.autoFetch'))).toBe('1');
+  await page.clock.runFor(60_000);
+  expect(fetches).toEqual([]);
+  const fetched = page.waitForRequest((r) => new URL(r.url()).pathname === '/api/git/fetch');
+  await page.clock.runFor(120_000);
+  await fetched;
+  await page.locator('.scm-more').getByRole('button', { name: 'More' }).click();
+  await expect(page.getByRole('menuitem', { name: 'Fetch Automatically' }).locator('.codicon-check')).toBeVisible();
+});
+
 test('commit search swaps the graph for matches and Esc brings it back', async ({ page }, info) => {
   await screens['source-control'](page);
   const graph = page.getByRole('tree', { name: 'Commit graph' });
