@@ -1,4 +1,4 @@
-import type { DevServer, GitCommit, SearchHit } from '../../../shared/protocol';
+import type { DevServer, GitCommit, SearchOptions, SearchReply } from '../../../shared/protocol';
 import { api } from '../app/store';
 import { apiUrl, fetchJson } from '../app/api';
 import { diffPath, type DiffScope } from './changes/diffView';
@@ -67,7 +67,17 @@ export async function downloadSketch(file: SketchFile) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export const searchFiles = (q: string) =>
-  fetchJson<{ hits: SearchHit[]; more: boolean }>(api(`/api/search?q=${encodeURIComponent(q)}`));
+// Fired after Replace All wrote files, so a shown file reads itself again.
+export const FILES_CHANGED = 'av:files-changed';
+
+export function searchFiles(q: string, o: SearchOptions = {}) {
+  const p = new URLSearchParams({ q });
+  if (o.caseSensitive) p.set('case', '1');
+  if (o.wholeWord) p.set('word', '1');
+  if (o.regex) p.set('regex', '1');
+  if (o.include?.trim()) p.set('include', o.include);
+  if (o.exclude?.trim()) p.set('exclude', o.exclude);
+  return fetchJson<SearchReply>(api(`/api/search?${p}`));
+}
 
 export const fetchDevServers = () => fetchJson<DevServer[]>(api('/api/dev-servers'));

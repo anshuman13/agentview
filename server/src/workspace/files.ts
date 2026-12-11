@@ -1,12 +1,11 @@
 import { lstat, open, readFile, readdir, realpath, rename, rm, stat, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import type { SearchHit } from '../../../shared/protocol.js';
 import { inside } from '../../../shared/util.js';
 import { SKETCH_DIRS, sketchRename, sketchTitle } from '../../../shared/text/sketches.js';
 import { ASK_DIRS } from '../../../shared/workspace/workspace.js';
 import { expandHome, workspaceRoots } from '../settings.js';
-import { git, safeGit } from './git.js';
+import { git } from './git.js';
 import { safeResolve } from './paths.js';
 
 export { safeResolve };
@@ -231,29 +230,4 @@ export async function writeFileText(
   if (now && now !== opts.mtime) return { conflict: true as const, mtime: now };
   await writeFile(abs, content, 'utf8');
   return { path: rel, size: content.length, mtime: await onDisk() };
-}
-
-const MAX_HITS = 200;
-const MAX_HIT_TEXT = 300;
-
-// Plain-text, case-insensitive search of the chat's folder; in a repo it skips ignored files.
-export async function searchFiles(cwd: string, query: string): Promise<{ hits: SearchHit[]; more: boolean }> {
-  const q = query.trim();
-  if (q.length < 2) return { hits: [], more: false };
-  const args = ['grep', '-z', '-n', '-I', '-i', '-F', '--full-name', '-e', q];
-  const out = await safeGit(cwd, [...args, '--untracked'], [0, 1]).catch(() =>
-    safeGit(cwd, [...args, '--no-index', '--exclude-standard'], [0, 1]),
-  );
-  const hits: SearchHit[] = [];
-  let more = false;
-  for (const row of out.split('\n')) {
-    const [file, line, text] = row.split('\0');
-    if (!file || text === undefined) continue;
-    if (hits.length === MAX_HITS) {
-      more = true;
-      break;
-    }
-    hits.push({ path: file, line: Number(line), text: text.trim().slice(0, MAX_HIT_TEXT) });
-  }
-  return { hits, more };
 }

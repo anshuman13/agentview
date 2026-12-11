@@ -2,13 +2,14 @@ import { lazy, Suspense, useId, useRef, useState } from 'react';
 import { setUi, useCodeDir, useStore } from '../../app/store';
 import { findHere, useWorkspace } from '../../sessions/pickers/folders';
 import { Icon } from '../../ui/Icon';
-import { IconButton, ListRow, Menu, MenuItem, SearchBox, SectionHeader, Tooltip } from '../../ui';
+import { IconButton, ListRow, Menu, MenuItem, SectionHeader, Tooltip } from '../../ui';
 import { ariaKeys, keyText } from '../../app/shell/workbench/keys';
 import { FileIcon } from './FileIcon';
 import { CopyPathMenu, type MenuPoint } from './CopyPathItems';
 import { OpenEditors } from './OpenEditors';
 import { useFileTree, type Row } from './useFileTree';
 import { FileSearch, searching } from './FileSearch';
+import { EMPTY_SEARCH, SearchForm } from './SearchForm';
 import { RowGap, useRowSlice } from '../../ui/hooks/useRowSlice';
 
 const FolderPicker = lazy(() =>
@@ -153,7 +154,7 @@ function ExplorerView({ cwd }: { cwd: string }) {
   const recent = useStore((s) => s.recentFiles);
   const [picking, setPicking] = useState(false);
   const [copy, setCopy] = useState<MenuPoint | null>(null);
-  const [query, setQuery] = useState('');
+  const [search, setSearch] = useState(EMPTY_SEARCH);
   const here = findHere(useWorkspace(cwd).folders, cwd);
   const treeId = useId();
   const t = useFileTree(cwd, openFile, recent);
@@ -189,10 +190,10 @@ function ExplorerView({ cwd }: { cwd: string }) {
         </Suspense>
       )}
       <div className="ex-search">
-        <SearchBox value={query} onChange={setQuery} label="Search in files" />
+        <SearchForm value={search} onChange={setSearch} />
       </div>
-      {searching(query) ? (
-        <FileSearch query={query} />
+      {searching(search.q) ? (
+        <FileSearch input={search} />
       ) : (
         <div
           className="ex-tree"

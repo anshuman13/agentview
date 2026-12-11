@@ -99,6 +99,21 @@ right (not the diff), drawn by `editor/minimap.ts`: each line 2px tall, each cha
 A long file scrolls the minimap along with the editor. The shaded band is the visible range; a click centres that
 line, and dragging from there scrolls. It hides while the editor is narrower than 900px.
 
+## Search across files
+
+The search above the Explorer tree (`files/SearchForm.tsx`, `files/FileSearch.tsx`) has Match Case, Match Whole Word and
+Use Regular Expression toggles, a Replace field behind the chevron and "files to include" and "files to exclude" behind
+the ellipsis. Globs are comma separated: a bare name or pattern (`*.ts`, `deep`) matches at any depth, one with a slash
+from the folder root, and each also matches everything under it (`globSpecs` in `server/src/workspace/search.ts`, sent
+to `git grep` as pathspecs). `GET /api/search?q=&case=1&word=1&regex=1&include=&exclude=` runs `git grep` (`-F`, or
+`-P` with Regex) and keeps a line only when the JS RegExp from `shared/text/searchQuery.ts` matches it, returning each
+hit's match ranges; an invalid pattern comes back as `error`. The cap stays at 200 hits, `more` says it was hit.
+
+Results are grouped by file with a match count and the matches highlighted; a group's row folds it, a line opens the
+file there. With Replace shown, Replace All asks first (a Confirm listing each file and its count), then reads and
+writes each listed file once with every match replaced by the same RegExp (`$1` and `$&` only with Regex on). Files
+with unsaved editor text are skipped and named in the toast; a shown file reloads.
+
 ## Settings
 
 Settings > Editor (`web/src/app/shell/settings/EditorSettings.tsx`, values in `web/src/workspace/editor/settings.ts`,

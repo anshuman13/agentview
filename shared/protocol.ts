@@ -804,7 +804,16 @@ export type DeployJob = { id: string; lines: string[]; done: boolean; ok: boolea
 export type AppState = 'ready' | 'building' | 'current' | 'none';
 export type Mac = { name: string; url: string; running: number; self: boolean };
 export type DevServer = { port: number; pid: number; name: string; cwd: string; startedAt: number };
-export type SearchHit = { path: string; line: number; text: string };
+// GET /api/search: lines matching the query, ranges the [from, to] of the matches in text; more when the cap cut it.
+export type SearchHit = { path: string; line: number; text: string; ranges?: [number, number][] };
+export type SearchOptions = {
+  caseSensitive?: boolean;
+  wholeWord?: boolean;
+  regex?: boolean;
+  include?: string;
+  exclude?: string;
+};
+export type SearchReply = { hits: SearchHit[]; more: boolean; error?: string };
 // POST /api/format: the formatted text, or the formatter error; none when no formatter fits the file.
 export type FormatReply = { text: string } | { error: string; none?: true };
 export type MemoryFile = {

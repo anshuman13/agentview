@@ -3,7 +3,7 @@ import type { EditorView } from '@codemirror/view';
 import { getState, setUi, useStore } from '../app/store';
 import { FOLLOW_KEY, nextChanged } from '../app/store/followLogic';
 import { imageUrl } from '../chat/chatApi';
-import { fileRequest, isDocPath } from './fileApi';
+import { FILES_CHANGED, fileRequest, isDocPath } from './fileApi';
 import { bufferKey, getBuffer, setBuffer, useDirty } from './editor/buffers';
 import { formatView } from './editor/format';
 import { formatOnSave, wordWrap } from './editor/settings';
@@ -46,9 +46,11 @@ function useFile(path: string | null, bump: unknown, paused = false, chat?: stri
       if (document.visibilityState === 'visible' && !hold.current) setTick((n) => n + 1);
     };
     window.addEventListener('focus', refresh);
+    window.addEventListener(FILES_CHANGED, refresh);
     document.addEventListener('visibilitychange', refresh);
     return () => {
       window.removeEventListener('focus', refresh);
+      window.removeEventListener(FILES_CHANGED, refresh);
       document.removeEventListener('visibilitychange', refresh);
     };
   }, []);

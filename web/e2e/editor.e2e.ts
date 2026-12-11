@@ -357,3 +357,77 @@ test('minimap draws the file, shades the view and scrolls on click', async ({ pa
   await page.setViewportSize({ width: 800, height: 900 });
   await expect(pane.locator('.cd-minimap')).toBeHidden();
 });
+
+test('search across files: regex, grouped results and Replace All writes once per file', async ({ page }, info) => {
+  const disk: Record<string, string> = {
+    'server/src/a.ts': 'const foo1 = 1;\nconst foo2 = foo1;\n',
+    'web/src/b.ts': 'export const foo3 = 3;\n',
+  };
+  const searches: URLSearchParams[] = [];
+  const puts: { path: string; body: string }[] = [];
+  await page.route(
+    (u) => u.pathname === '/api/search',
+    (r) => {
+      const p = new URL(r.request().url()).searchParams;
+      searches.push(p);
+      if (p.get('regex') !== '1') return r.fulfill({ json: { hits: [], more: false } });
+      return r.fulfill({
+        json: {
+          more: false,
+          hits: [
+            { path: 'server/src/a.ts', line: 1, text: 'const foo1 = 1;', ranges: [[6, 10]] },
+            {
+              path: 'server/src/a.ts',
+              line: 2,
+              text: 'const foo2 = foo1;',
+              ranges: [
+                [6, 10],
+                [13, 17],
+              ],
+            },
+            { path: 'web/src/b.ts', line: 1, text: 'export const foo3 = 3;', ranges: [[13, 17]] },
+          ],
+        },
+      });
+    },
+  );
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => {
+      const path = new URL(r.request().url()).searchParams.get('path') ?? '';
+      if (r.request().method() === 'PUT') {
+        puts.push({ path, body: r.request().postData() ?? '' });
+        return r.fulfill({ json: { mtime: 2 } });
+      }
+      return r.fulfill({ json: { content: disk[path] ?? '', mtime: 1 } });
+    },
+  );
+  await openExplorer(page);
+  const form = page.getByRole('search', { name: 'Search in files' });
+  await form.getByRole('textbox', { name: 'Search' }).fill('foo(\\d)');
+  await expect(page.locator('.ex-hint')).toHaveText('No results');
+  await form.getByRole('button', { name: 'Use Regular Expression' }).click();
+  const results = page.getByRole('tree', { name: 'Search results' });
+  await expect(results.getByRole('status')).toHaveText('4 results in 2 files');
+  await expect(results.locator('.ex-hit-count')).toHaveText(['3', '1']);
+  await expect(results.locator('.ex-hit-mark')).toHaveCount(4);
+
+  await form.getByRole('button', { name: 'Toggle Search Details' }).click();
+  await form.getByRole('textbox', { name: 'Files to include' }).fill('*.ts');
+  await expect.poll(() => searches.at(-1)?.get('include')).toBe('*.ts');
+  expect(searches.at(-1)?.get('regex')).toBe('1');
+
+  await form.getByRole('button', { name: 'Toggle Replace' }).click();
+  await form.getByRole('textbox', { name: 'Replace' }).fill('bar$1');
+  await page.locator('.explorer').screenshot({ path: info.outputPath('editor-search.png') });
+  await results.getByRole('button', { name: 'Replace All' }).click();
+  const ask = page.getByRole('alertdialog', { name: 'Replace All' });
+  await expect(ask).toContainText('server/src/a.ts (3)');
+  await ask.getByRole('button', { name: 'Replace', exact: true }).click();
+  await expect
+    .poll(() => puts)
+    .toEqual([
+      { path: 'server/src/a.ts', body: 'const bar1 = 1;\nconst bar2 = bar1;\n' },
+      { path: 'web/src/b.ts', body: 'export const bar3 = 3;\n' },
+    ]);
+});

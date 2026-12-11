@@ -12,7 +12,6 @@ import {
   renameSketch,
   readFileWithOriginal,
   readImage,
-  searchFiles,
   writeFileText,
 } from '../workspace/files.js';
 import { github } from '../integrations/github.js';
@@ -24,6 +23,7 @@ import { gitRoute } from '../workspace/git.js';
 import { historyRoute } from '../workspace/history/route.js';
 import { listDevServers } from '../workspace/devServers.js';
 import { formatFile } from '../workspace/format.js';
+import { searchFiles, searchOptions } from '../workspace/search.js';
 import type { ClientMessage } from '../../../shared/protocol.js';
 import { failed } from '../../../shared/node/json.js';
 import { readBody } from '../../../shared/node/http.js';
@@ -193,7 +193,9 @@ export function chatFileRoutes(): Record<string, Entry<ChatCtx>> {
     'DELETE /api/sketches': entry(({ url, chat }) => deleteSketch(chat.cwd, url.searchParams.get('name') ?? '')),
     'ANY /api/sketches': entry(({ chat }) => listSketches(chat.cwd)),
     'ANY /api/files': entry(({ chat }) => listFiles(codeDir(chat))),
-    'ANY /api/search': entry(({ url, chat }) => searchFiles(codeDir(chat), url.searchParams.get('q') ?? '')),
+    'ANY /api/search': entry(({ url, chat }) =>
+      searchFiles(codeDir(chat), url.searchParams.get('q') ?? '', searchOptions(url.searchParams)),
+    ),
     'ANY /api/dir': entry(({ url, chat }) => listDir(codeDir(chat), url.searchParams.get('path') ?? '')),
     'PUT /api/file': entry(async ({ req, url, chat }) => {
       const q = url.searchParams;

@@ -1,0 +1,84 @@
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { afterAll, describe, expect, it } from 'bun:test';
+import { gitEnv } from '../../../testing.js';
+import { globSpecs, searchFiles, searchOptions } from './search.js';
+
+describe('searchFiles', () => {
+  const tmp = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'av-search-')));
+  mkdirSync(path.join(tmp, 'src', 'deep'), { recursive: true });
+  writeFileSync(path.join(tmp, 'src', 'a.ts'), 'const x = 1;\n  const Needle = 2;\n');
+  writeFileSync(path.join(tmp, 'src', 'deep', 'b.ts'), 'needles = 3; needle(4)\n');
+  writeFileSync(path.join(tmp, 'notes.md'), 'a needle here\n');
+  writeFileSync(path.join(tmp, 'skip.log'), 'needle\n');
+  writeFileSync(path.join(tmp, '.gitignore'), '*.log\n');
+  writeFileSync(path.join(tmp, 'many.txt'), Array.from({ length: 250 }, (_, i) => `hit ${i}`).join('\n'));
+  execFileSync('git', ['init', '-q'], { cwd: tmp, env: gitEnv() });
+  afterAll(() => rmSync(tmp, { recursive: true, force: true }));
+  const paths = async (q: string, o = {}) => (await searchFiles(tmp, q, o)).hits.map((h) => `${h.path}:${h.line}`);
+
+  it('finds path:line hits with match ranges, case-insensitive, without ignored files', async () => {
+    const { hits, more } = await searchFiles(tmp, 'needle');
+    expect(more).toBe(false);
+    expect(hits).toEqual([
+      { path: 'notes.md', line: 1, text: 'a needle here', ranges: [[2, 8]] },
+      { path: 'src/a.ts', line: 2, text: 'const Needle = 2;', ranges: [[6, 12]] },
+      {
+        path: 'src/deep/b.ts',
+        line: 1,
+        text: 'needles = 3; needle(4)',
+        ranges: [
+          [0, 6],
+          [13, 19],
+        ],
+      },
+    ]);
+  });
+
+  it('matches case, whole words and regex', async () => {
+    expect(await paths('Needle', { caseSensitive: true })).toEqual(['src/a.ts:2']);
+    const word = await searchFiles(tmp, 'needle', { wholeWord: true });
+    expect(word.hits.find((h) => h.path === 'src/deep/b.ts')?.ranges).toEqual([[13, 19]]);
+    expect(await paths('needle\\(\\d\\)', { regex: true })).toEqual(['src/deep/b.ts:1']);
+    expect(await paths('ne+dle', {})).toEqual([]);
+    expect((await searchFiles(tmp, 'a(b', { regex: true })).error).toBeTruthy();
+  });
+
+  it('filters by include and exclude globs', async () => {
+    expect(await paths('needle', { include: '*.ts' })).toEqual(['src/a.ts:2', 'src/deep/b.ts:1']);
+    expect(await paths('needle', { include: 'src/deep' })).toEqual(['src/deep/b.ts:1']);
+    expect(await paths('needle', { exclude: 'deep, *.md' })).toEqual(['src/a.ts:2']);
+    expect(await paths('needle', { include: 'src', exclude: '**/b.ts' })).toEqual(['src/a.ts:2']);
+  });
+
+  it('caps the hits at 200 and ignores short queries', async () => {
+    const res = await searchFiles(tmp, 'hit ');
+    expect(res.hits.length).toBe(200);
+    expect(res.more).toBe(true);
+    expect((await searchFiles(tmp, 'a')).hits).toEqual([]);
+  });
+
+  it('searches a folder that is not a repo, globs included', async () => {
+    rmSync(path.join(tmp, '.git'), { recursive: true, force: true });
+    expect(await paths('needle')).toContain('notes.md:1');
+    expect(await paths('needle', { include: '*.md' })).toEqual(['notes.md:1']);
+  });
+});
+
+it('reads the options from the query string and turns globs into pathspecs', () => {
+  expect(searchOptions(new URLSearchParams('case=1&regex=1&include=*.ts'))).toEqual({
+    caseSensitive: true,
+    wholeWord: false,
+    regex: true,
+    include: '*.ts',
+    exclude: undefined,
+  });
+  expect(globSpecs(' *.ts, src/web/ ', true)).toEqual([
+    ':(exclude,glob)**/*.ts',
+    ':(exclude,glob)**/*.ts/**',
+    ':(exclude,glob)src/web',
+    ':(exclude,glob)src/web/**',
+  ]);
+});
