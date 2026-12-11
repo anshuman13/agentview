@@ -144,7 +144,9 @@ describe('VS Code keymap', () => {
   });
 
   it('lists every binding once as a palette command with its key', () => {
-    expect(new Set(VSCODE_KEYS.map((b) => b.key)).size).toBe(VSCODE_KEYS.length);
+    const keyed = VSCODE_KEYS.filter((b) => b.key);
+    expect(new Set(keyed.map((b) => b.key)).size).toBe(keyed.length);
+    expect(VSCODE_KEYS.every((b) => b.key || b.id)).toBe(true);
     expect(EDITOR_COMMANDS).toHaveLength(VSCODE_KEYS.filter((b) => b.id).length);
     expect(keyLabel('Mod-Shift-k')).toBe('⇧⌘K');
     expect(keyLabel('Shift-Alt-ArrowUp')).toBe('⌥⇧↑');
@@ -197,5 +199,5 @@ it('keyboard.md lists the editor commands', () => {
     .split('\n## ')[0]
     .split('\n')
     .filter((l) => l.startsWith('| ') && !l.startsWith('| Key |') && !l.startsWith('| ---'));
-  expect(rows).toEqual(EDITOR_COMMANDS.map((c) => `| ${c.key} | ${c.label.replace('Editor: ', '')} |`));
+  expect(rows).toEqual(EDITOR_COMMANDS.map((c) => `| ${c.key || '-'} | ${c.label.replace('Editor: ', '')} |`));
 });

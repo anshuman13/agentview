@@ -58,6 +58,16 @@ import { keepFile } from './tabs/tabStore';
 import { getState } from '../../app/store';
 import { expandHistory, expandSelection, shrinkSelection } from './selection';
 import { trimTrailingWhitespace } from './whitespace';
+import {
+  deleteDuplicateLines,
+  duplicateSelection,
+  joinLines,
+  sortLinesAscending,
+  sortLinesDescending,
+  toLowerCase,
+  toTitleCase,
+  toUpperCase,
+} from './textTransforms';
 
 // A blank line above or below each cursor's line with the caret on it at that line's indent (VS Code's
 // Cmd+Shift+Enter and Cmd+Enter).
@@ -110,7 +120,7 @@ const keepEditor = () => {
   return true;
 };
 
-export type Binding = { key: string; run: Command; id?: string; label?: string; stopPropagation?: boolean };
+export type Binding = { key?: string; run: Command; id?: string; label?: string; stopPropagation?: boolean };
 
 // Find, Replace and Go to Line; also bound in the read-only diff, where the widget hides Replace.
 export const FIND_KEYS: Binding[] = [
@@ -138,7 +148,7 @@ export const FIND_KEYS: Binding[] = [
 ];
 
 // VS Code's default keys (Mod is Cmd on a Mac, Ctrl elsewhere); placed before CodeMirror's defaultKeymap. A binding
-// with an id is also an editor command in the palette (commands.ts).
+// with an id is also an editor command in the palette (commands.ts); one without a key is only there.
 export const VSCODE_KEYS: Binding[] = [
   { key: 'Mod-d', run: selectNextOccurrence, id: 'addNext', label: 'Add Selection To Next Find Match' },
   { key: 'Mod-Shift-l', run: selectSelectionMatches, id: 'selectAll', label: 'Select All Occurrences' },
@@ -169,6 +179,14 @@ export const VSCODE_KEYS: Binding[] = [
   { key: 'Mod-k Mod-x', run: trimTrailingWhitespace, id: 'trim', label: 'Trim Trailing Whitespace' },
   { key: 'Mod-k m', run: changeLanguageMode, id: 'language', label: 'Change Language Mode' },
   { key: 'Mod-k Enter', run: keepEditor, id: 'keepEditor', label: 'Keep Editor' },
+  { key: 'Ctrl-j', run: joinLines, id: 'joinLines', label: 'Join Lines' },
+  { run: sortLinesAscending, id: 'sortAscending', label: 'Sort Lines Ascending' },
+  { run: sortLinesDescending, id: 'sortDescending', label: 'Sort Lines Descending' },
+  { run: deleteDuplicateLines, id: 'deleteDuplicates', label: 'Delete Duplicate Lines' },
+  { run: toUpperCase, id: 'upperCase', label: 'Transform to Uppercase' },
+  { run: toLowerCase, id: 'lowerCase', label: 'Transform to Lowercase' },
+  { run: toTitleCase, id: 'titleCase', label: 'Transform to Title Case' },
+  { run: duplicateSelection, id: 'duplicateSelection', label: 'Duplicate Selection' },
   ...FIND_KEYS,
 ];
 
@@ -217,5 +235,7 @@ export const vscodeEditing = [
 
 // The editor actions the palette lists while a file is shown; label and key come from the bindings above.
 export const EDITOR_COMMANDS: EditorCommand[] = VSCODE_KEYS.flatMap((b) =>
-  b.id && b.label ? [{ id: `editor:${b.id}`, label: `Editor: ${b.label}`, key: keyLabel(b.key), run: b.run }] : [],
+  b.id && b.label
+    ? [{ id: `editor:${b.id}`, label: `Editor: ${b.label}`, key: b.key ? keyLabel(b.key) : '', run: b.run }]
+    : [],
 );
