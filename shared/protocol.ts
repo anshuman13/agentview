@@ -664,6 +664,31 @@ export type GitStatus = {
 
 export type GitCommit = { hash: string; subject: string; at: number };
 
+// The Source Control commit graph: one page of commits over all branches, remotes and tags, newest first in topo order.
+export type GraphRef = { name: string; kind: 'head' | 'branch' | 'remote' | 'tag' };
+export type GraphCommit = {
+  hash: string;
+  parents: string[];
+  author: string;
+  email: string;
+  at: number;
+  subject: string;
+  refs: GraphRef[];
+};
+// lastFetch: mtime of FETCH_HEAD in ms, absent when the repo was never fetched.
+export type GraphPage = {
+  commits: GraphCommit[];
+  head: string;
+  upstream?: string;
+  ahead: number;
+  behind: number;
+  lastFetch?: number;
+  more: boolean;
+};
+export type GraphSearch = { commits: GraphCommit[]; more: boolean };
+export type GraphStats = Record<string, { add: number; del: number; files: number }>;
+export type GitRevFile = { exists: boolean; binary: boolean; content: string };
+
 export type CheckState = 'success' | 'failure' | 'pending' | 'none';
 
 export type PullRequest = {

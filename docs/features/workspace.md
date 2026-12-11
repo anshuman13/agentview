@@ -14,6 +14,18 @@ Chats start only inside these folders or Paseo worktrees.
 - Chats and Paseo worktrees idle for 12 hours can be deleted (worktree branches are kept)
 - A Paseo worktree whose branch has a merged PR and nothing uncommitted shows Merged and can be removed at once
 
+## Source Control history
+
+The GitLens-style history under Source Control on web (spec `.agentview/specs/gitlens-source-control.md`). The server side lives in `server/src/workspace/history/`; `/api/git/` tries `historyRoute` before `gitRoute`, in the chat's code folder.
+
+- `/api/git/graph?skip=&limit=`: one page (200 by default, at most 1000) of commits over all branches, remotes, tags and HEAD in date order, each with parents, author, email, time, subject and refs (the checked-out branch as `head`, local branches, remote branches without `origin/HEAD`, tags). The page also carries the current branch (a short sha when detached), its upstream with ahead and behind counts, `lastFetch` (the mtime of `FETCH_HEAD`, absent when never fetched) and `more` when another page follows
+- `/api/git/search?q=&skip=&limit=`: the same rows filtered by message (default), `author:`, `sha:` (prefix) or `file:` (a path part, any folder); message and author ignore case
+- `/api/git/stats?hashes=a,b`: lines added and deleted and files changed per commit, at most 200 per call, a merge against its first parent
+- `/api/git/file?rev=&path=`: a file as it was at a commit (`abc^` for its parent); `exists` is false when the file or the parent is missing, `binary` when it holds a NUL byte or is over 2 MB
+- `/api/git/compare?a=&b=&mode=2|3`: files and patch from `a` to `b` (two-dot) or from their merge base to `b` (three-dot), plus the commits in `b` that `a` lacks
+
+Every Source Control write goes through `guardedGit` in `history/guard.ts`: a git command matching a `Bash(git ...)` deny pattern in the repo's or the user's `.claude/settings.json` (`*` and a trailing `:*` match anything) fails with "Blocked by the deny rules: <pattern>" before git starts.
+
 ## Notifications
 
 When a chat asks a question, needs a permission or finishes a turn, AgentView notifies you. On the Mac the server

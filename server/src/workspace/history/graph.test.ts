@@ -1,0 +1,193 @@
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { afterAll, describe, expect, it } from 'bun:test';
+import { gitEnv } from '../../../../testing.js';
+import type { GitRevFile, GraphPage, GraphSearch, GraphStats } from '../../../../shared/protocol.js';
+import { historyRoute } from './route.js';
+import { parseRefs, parseSearch } from './graph.js';
+
+const roots: string[] = [];
+afterAll(() => {
+  for (const r of roots) rmSync(r, { recursive: true, force: true });
+});
+
+function tempRepo() {
+  const dir = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'agentview-graph-')));
+  roots.push(dir);
+  let tick = 1_700_000_000;
+  const sh = (args: string[], who = 't <t@t>') => {
+    const [name, email] = who.replace('>', '').split(' <');
+    tick += 60;
+    const at = `${tick} +0000`;
+    return execFileSync('git', args, {
+      cwd: dir,
+      stdio: 'pipe',
+      env: {
+        ...gitEnv(),
+        GIT_AUTHOR_NAME: name,
+        GIT_AUTHOR_EMAIL: email,
+        GIT_COMMITTER_NAME: name,
+        GIT_COMMITTER_EMAIL: email,
+        GIT_AUTHOR_DATE: at,
+        GIT_COMMITTER_DATE: at,
+      },
+    })
+      .toString()
+      .trim();
+  };
+  sh(['init', '-q', '-b', 'main']);
+  return { dir, sh };
+}
+
+const route = <T>(dir: string, r: string, q: Record<string, string> = {}) =>
+  historyRoute(dir, r, new URLSearchParams(q)) as Promise<T>;
+
+// main: init, Fix bug (Alice), Merge feature; feature: Add feature. Tag v1 on init, origin/main on Fix bug.
+const merge = tempRepo();
+{
+  const { dir, sh } = merge;
+  writeFileSync(path.join(dir, 'a.txt'), 'one\n');
+  sh(['add', '.']);
+  sh(['commit', '-q', '-m', 'init']);
+  sh(['tag', 'v1']);
+  sh(['checkout', '-q', '-b', 'feature']);
+  writeFileSync(path.join(dir, 'b.txt'), 'b\nb\n');
+  sh(['add', '.']);
+  sh(['commit', '-q', '-m', 'Add feature']);
+  sh(['checkout', '-q', 'main']);
+  writeFileSync(path.join(dir, 'a.txt'), 'two\n');
+  sh(['commit', '-q', '-am', 'Fix bug'], 'Alice Smith <alice@x>');
+  sh(['update-ref', 'refs/remotes/origin/main', 'HEAD']);
+  sh(['remote', 'add', 'origin', 'https://github.com/o/r.git']);
+  sh(['config', 'branch.main.remote', 'origin']);
+  sh(['config', 'branch.main.merge', 'refs/heads/main']);
+  sh(['merge', '-q', '--no-ff', '-m', 'Merge feature', 'feature']);
+  mkdirSrc(dir);
+  sh(['add', '.']);
+  sh(['commit', '-q', '-m', 'Move file']);
+}
+
+function mkdirSrc(dir: string) {
+  mkdirSync(path.join(dir, 'src'));
+  renameSync(path.join(dir, 'b.txt'), path.join(dir, 'src/Widget.ts'));
+}
+
+describe('graph', () => {
+  it('lists every commit with parents, refs, upstream and ahead counts', async () => {
+    const page = await route<GraphPage>(merge.dir, 'graph');
+    const subjects = page.commits.map((c) => c.subject);
+    expect(subjects).toEqual(['Move file', 'Merge feature', 'Fix bug', 'Add feature', 'init']);
+    const [move, mergeC, fix, feat, init] = page.commits;
+    expect(move.refs).toEqual([{ name: 'main', kind: 'head' }]);
+    expect(mergeC.parents).toEqual([fix.hash, feat.hash]);
+    expect(fix.refs).toEqual([{ name: 'origin/main', kind: 'remote' }]);
+    expect(fix.author).toBe('Alice Smith');
+    expect(fix.email).toBe('alice@x');
+    expect(feat.refs).toEqual([{ name: 'feature', kind: 'branch' }]);
+    expect(init.refs).toEqual([{ name: 'v1', kind: 'tag' }]);
+    expect(init.parents).toEqual([]);
+    expect(page).toMatchObject({ head: 'main', upstream: 'origin/main', ahead: 3, behind: 0, more: false });
+    expect(page.lastFetch).toBeUndefined();
+  });
+
+  it('reads the last fetch time from FETCH_HEAD', async () => {
+    writeFileSync(path.join(merge.dir, '.git/FETCH_HEAD'), '');
+    const page = await route<GraphPage>(merge.dir, 'graph');
+    expect(Math.abs((page.lastFetch ?? 0) - Date.now())).toBeLessThan(60_000);
+    rmSync(path.join(merge.dir, '.git/FETCH_HEAD'));
+  });
+
+  it('pages 450 commits as 200, 200 and 50 with no overlap', async () => {
+    const { dir } = tempRepo();
+    const stream = Array.from(
+      { length: 450 },
+      (_, i) => `commit refs/heads/main\ncommitter t <t@t> ${1_700_000_000 + i} +0000\ndata ${`c${i}`.length}\nc${i}\n`,
+    ).join('');
+    execFileSync('git', ['fast-import', '--quiet'], { cwd: dir, input: stream, env: gitEnv() });
+    const pages = [];
+    for (const skip of ['0', '200', '400']) pages.push(await route<GraphPage>(dir, 'graph', { skip, limit: '200' }));
+    expect(pages.map((p) => p.commits.length)).toEqual([200, 200, 50]);
+    expect(pages.map((p) => p.more)).toEqual([true, true, false]);
+    expect(new Set(pages.flatMap((p) => p.commits.map((c) => c.hash))).size).toBe(450);
+  });
+
+  it('gives an empty page before the first commit', async () => {
+    const page = await route<GraphPage>(tempRepo().dir, 'graph');
+    expect(page.commits).toEqual([]);
+    expect(page.more).toBe(false);
+  });
+
+  it('parses detached HEAD and skips origin/HEAD', () => {
+    expect(parseRefs('HEAD, refs/remotes/origin/HEAD, refs/heads/a/b')).toEqual([
+      { name: 'HEAD', kind: 'head' },
+      { name: 'a/b', kind: 'branch' },
+    ]);
+  });
+});
+
+describe('search', () => {
+  const find = async (q: string) =>
+    (await route<GraphSearch>(merge.dir, 'search', { q })).commits.map((c) => c.subject);
+
+  it('reads the prefix', () => {
+    expect(parseSearch('Author: bob')).toEqual({ kind: 'author', text: 'bob' });
+    expect(parseSearch(' fix ')).toEqual({ kind: 'message', text: 'fix' });
+  });
+
+  it('finds by message and author ignoring case, by sha prefix and by file', async () => {
+    expect(await find('FIX')).toEqual(['Fix bug']);
+    expect(await find('author:alice')).toEqual(['Fix bug']);
+    expect(await find('author:ALICE smith')).toEqual(['Fix bug']);
+    const fix = (await route<GraphPage>(merge.dir, 'graph')).commits[2];
+    expect(await find(`sha:${fix.hash.slice(0, 7)}`)).toEqual(['Fix bug']);
+    expect(await find('sha:zz')).toEqual([]);
+    expect(await find('file:widget')).toEqual(['Move file']);
+    expect(await find('file:b.txt')).toEqual(['Move file', 'Add feature']);
+  });
+
+  it('pages results', async () => {
+    const one = await route<GraphSearch>(merge.dir, 'search', { q: 'file:txt', limit: '1' });
+    expect(one.commits).toHaveLength(1);
+    expect(one.more).toBe(true);
+  });
+});
+
+describe('stats, file and compare', () => {
+  const commits = async () => (await route<GraphPage>(merge.dir, 'graph')).commits;
+
+  it('counts lines and files per commit, a merge against its first parent', async () => {
+    const [, mergeC, fix, feat] = await commits();
+    const stats = await route<GraphStats>(merge.dir, 'stats', { hashes: [mergeC.hash, fix.hash, feat.hash].join(',') });
+    expect(stats[fix.hash]).toEqual({ add: 1, del: 1, files: 1 });
+    expect(stats[feat.hash]).toEqual({ add: 2, del: 0, files: 1 });
+    expect(stats[mergeC.hash]).toEqual({ add: 2, del: 0, files: 1 });
+    await expect(route(merge.dir, 'stats', { hashes: '--all' })).rejects.toThrow('hashes');
+  });
+
+  it('reads a file at a revision and at its parent', async () => {
+    const [, , fix] = await commits();
+    expect(await route<GitRevFile>(merge.dir, 'file', { rev: fix.hash, path: 'a.txt' })).toEqual({
+      exists: true,
+      binary: false,
+      content: 'two\n',
+    });
+    expect((await route<GitRevFile>(merge.dir, 'file', { rev: `${fix.hash}^`, path: 'a.txt' })).content).toBe('one\n');
+    expect((await route<GitRevFile>(merge.dir, 'file', { rev: fix.hash, path: 'b.txt' })).exists).toBe(false);
+    expect((await route<GitRevFile>(merge.dir, 'file', { rev: 'HEAD~4^', path: 'a.txt' })).exists).toBe(false);
+    await expect(route(merge.dir, 'file', { rev: 'main', path: 'a.txt' })).rejects.toThrow('rev');
+    await expect(route(merge.dir, 'file', { rev: 'HEAD', path: '../x' })).rejects.toThrow('outside');
+  });
+
+  it('compares two-dot and three-dot', async () => {
+    type Compare = { files: { path: string }[]; commits: { subject: string }[] };
+    const two = await route<Compare>(merge.dir, 'compare', { a: 'feature', b: 'origin/main', mode: '2' });
+    expect(two.files.map((f) => f.path).sort()).toEqual(['a.txt', 'b.txt']);
+    expect(two.commits.map((c) => c.subject)).toEqual(['Fix bug']);
+    const three = await route<Compare>(merge.dir, 'compare', { a: 'feature', b: 'origin/main', mode: '3' });
+    expect(three.files.map((f) => f.path)).toEqual(['a.txt']);
+    await expect(route(merge.dir, 'compare', { a: '--all', b: 'main' })).rejects.toThrow('Pick');
+    await expect(route(merge.dir, 'compare', { a: 'nope', b: 'main' })).rejects.toThrow('Unknown ref');
+  });
+});

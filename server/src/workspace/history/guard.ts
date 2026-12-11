@@ -1,0 +1,49 @@
+import { readFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { git } from '../git.js';
+
+// The `Bash(git ...)` deny patterns from the repo's and the user's .claude/settings.json.
+export function denyPatterns(repo: string, home = os.homedir()) {
+  const patterns: string[] = [];
+  for (const file of [path.join(repo, '.claude/settings.json'), path.join(home, '.claude/settings.json')]) {
+    let deny: unknown;
+    try {
+      deny = JSON.parse(readFileSync(file, 'utf8'))?.permissions?.deny;
+    } catch {
+      continue;
+    }
+    if (!Array.isArray(deny)) continue;
+    for (const d of deny) {
+      const m = typeof d === 'string' && /^Bash\((git\b.*)\)$/.exec(d.trim());
+      if (m) patterns.push(m[1]);
+    }
+  }
+  return patterns;
+}
+
+// `*` matches anything; a trailing `:*` is Claude Code's prefix form and matches the same way.
+export function matches(pattern: string, command: string) {
+  const body = pattern.replace(/:\*$/, '*');
+  const re = new RegExp(
+    `^${body
+      .split('*')
+      .map((s) => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&'))
+      .join('.*')}$`,
+  );
+  return re.test(command);
+}
+
+// The deny pattern a git command hits, if any.
+export function denied(repo: string, args: string[], home?: string) {
+  const command = ['git', ...args].join(' ');
+  return denyPatterns(repo, home).find((p) => matches(p, command));
+}
+
+// Every Source Control write runs through here: a command the deny rules name is refused before git starts.
+export async function guardedGit(cwd: string, args: string[], home?: string) {
+  const root = (await git(cwd, ['rev-parse', '--show-toplevel'])).trim();
+  const hit = denied(root, args, home);
+  if (hit) throw new Error(`Blocked by the deny rules: ${hit}`);
+  return git(cwd, args);
+}

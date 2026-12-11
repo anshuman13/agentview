@@ -201,7 +201,13 @@ const PLAIN_DIFF = ['--no-ext-diff', '--no-textconv'];
 
 // The files and patch from `since` to the working tree, or to the commits in `to`. A patch over MAX_BRANCH_DIFF is left out.
 // With ws false, whitespace-only changes are left out (git diff -w).
-async function diffSince(cwd: string, since: string, to: string[] = [], env?: Record<string, string>, ws = true) {
+export async function diffSince(
+  cwd: string,
+  since: string,
+  to: string[] = [],
+  env?: Record<string, string>,
+  ws = true,
+) {
   const flags = ws ? PLAIN_DIFF : [...PLAIN_DIFF, '-w'];
   const [numstat, diff] = await Promise.all([
     safeGit(cwd, ['diff', '--numstat', ...flags, since, ...to], undefined, env),
