@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import {
   closeTabs,
+  keepTab,
   moveTab,
   moveTabs,
   nextShown,
@@ -77,13 +78,20 @@ describe('editor tabs', () => {
   });
 
   it('moves tabs, pins and the reopen stack with a renamed file or folder', () => {
-    const s = { files: ['src/a.ts', 'src/ab.ts', 'b.ts'], pinned: ['src/a.ts'], closed: ['src/x/c.ts'] };
+    const s = {
+      files: ['src/a.ts', 'src/ab.ts', 'b.ts'],
+      pinned: ['src/a.ts'],
+      closed: ['src/x/c.ts'],
+      preview: 'src/ab.ts',
+    };
     expect(moveTabs(s, 'src/a.ts', 'lib/a.ts')).toEqual({
       files: ['lib/a.ts', 'src/ab.ts', 'b.ts'],
       pinned: ['lib/a.ts'],
       closed: ['src/x/c.ts'],
+      preview: 'src/ab.ts',
     });
     expect(moveTabs(s, 'src', 'app').closed).toEqual(['app/x/c.ts']);
+    expect(moveTabs(s, 'src', 'app').preview).toBe('app/ab.ts');
   });
   it('names untitled files with the lowest free number', () => {
     expect(untitledName([])).toBe('untitled:Untitled-1');
@@ -101,9 +109,36 @@ describe('editor tabs', () => {
     expect(swapTab(s, 'untitled:Untitled-1', 'src/c.ts')).toEqual({
       files: ['src/c.ts', 'a', 'b'],
       pinned: ['src/c.ts'],
+      preview: null,
       closed: [],
     });
     expect(swapTab(tabsOf(['a', 'b', 'c']), 'a', 'c').files).toEqual(['c', 'b']);
     expect(swapTab(tabsOf(['a']), 'x', 'y').files).toEqual(['a']);
+  });
+
+  it('replaces the preview tab in its place with the next preview open', () => {
+    let s = openTab(tabsOf(['a']), 'b', true);
+    s = openTab(openTab(s, 'c'), 'd', true);
+    expect(s.files).toEqual(['a', 'd', 'c']);
+    expect(s.preview).toBe('d');
+    expect(openTab(s, 'a', true)).toBe(s);
+  });
+
+  it('keeps the preview tab on edit, double-click or a normal open', () => {
+    const s = openTab(tabsOf(['a']), 'b', true);
+    expect(keepTab(s, 'b').preview).toBeNull();
+    expect(keepTab(s, 'a')).toBe(s);
+    expect(openTab(s, 'b').preview).toBeNull();
+    expect(openTab(keepTab(s, 'b'), 'c', true).files).toEqual(['a', 'b', 'c']);
+    expect(pinTab(s, 'b', true).preview).toBeNull();
+    expect(closeTabs(s, ['b']).preview).toBeNull();
+  });
+
+  it('never opens untitled or dirty files as preview and keeps a dirty preview tab', () => {
+    expect(openTab(tabsOf([]), untitledName([]), true).preview ?? null).toBeNull();
+    expect(openTab(tabsOf([]), 'a', true, ['a']).preview ?? null).toBeNull();
+    const s = openTab(openTab(tabsOf([]), 'a', true), 'b', true, ['a']);
+    expect(s.files).toEqual(['a', 'b']);
+    expect(s.preview).toBe('b');
   });
 });

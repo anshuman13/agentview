@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { setUi } from '../../app/store';
 import { listDir } from '../fileApi';
 import { save, stored } from '../../ui/util';
+import { openPreview } from '../editor/tabs/tabStore';
 import { rowHeight } from '../../ui/hooks/useRowSlice';
 
 export type TreeEntry = { name: string; dir: boolean; hidden: boolean };
@@ -114,7 +114,7 @@ export function useFileTree(cwd: string, openFile: string | null, recent: string
       next.has(p) ? next.delete(p) : next.add(p);
       return next;
     });
-  const activate = (r: Row) => (r.dir ? toggle(r.path) : setUi({ openFile: r.path, follow: false }));
+  const activate = (r: Row) => (r.dir ? toggle(r.path) : openPreview(r.path));
   const go = (r?: Row) => {
     if (!r) return;
     setSel(r.path);

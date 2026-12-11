@@ -106,7 +106,16 @@ Pinned tabs sit first with a pin button that unpins, and Close Others, Close to 
 Cmd+Shift+T reopens the last closed file (a stack of 10), Cmd+Alt+Left/Right and Ctrl+Tab step through the tabs. Dirty
 files ask Save, Don't Save or Cancel before any close. Browser, Tool calls and pages keep their own tabs after the file
 tabs. The palette has View: Reopen Closed Editor, View: Close Other Editors (files with unsaved text stay open) and
-View: Pin or Unpin Editor while a file is shown. The "nothing lost" e2e tests in `web/e2e/editor.e2e.ts` cover the diff
+View: Pin or Unpin Editor while a file is shown.
+
+A single click in the Explorer, a quick open (Cmd+P) pick, a search result, a References row or a Problems row
+opens the file in a preview tab (italic name) that the next preview open replaces in its place (`openPreview` in
+`tabStore.ts`, `openTab` in `tabs.ts`). Editing the file, a double-click on the tab or the Explorer row, pinning it, or
+Keep Editor (Cmd+K Enter, palette: Editor: Keep Editor) keeps it as a normal tab. Untitled files, files with unsaved text
+and opens from the chat, the tab strip or Go to Definition never open as preview. Hot exit keeps which tab is the preview.
+Settings > Editor > Enable preview (on) turns it off.
+
+The "nothing lost" e2e tests in `web/e2e/editor.e2e.ts` cover the diff
 (inline, split, Changes only), revert, Add to chat, the conflict banner and the Markdown and CSV toggles. Each
 file keeps its own preview toggle (rendered or table at first) while the group is open.
 
@@ -267,7 +276,7 @@ editor) step through them; a new location after going back drops the forward lis
 Settings > Editor (`web/src/app/shell/settings/EditorSettings.tsx`, values in `web/src/workspace/editor/settings.ts`,
 each kept per browser as `agentview.<name>`) holds Code font size (moved from Appearance), Tab size (2, 4 or 8, default
 2) and Insert spaces (on), the indent of a file with no indented line; Word wrap (off), the wrap toggle's state when a
-file opens; Auto Save (Off, After delay or On focus change), Organize imports on save, Fix all on save and Format
-on save (all off); Minimap (off) and Sticky scroll (on), read by those features; and Render whitespace
+file opens; Enable preview (on), see Tabs; Auto Save (Off, After delay or On focus change), Organize imports on
+save, Fix all on save and Format on save (all off); Minimap (off) and Sticky scroll (on), read by those features; and Render whitespace
 (None or Boundary: every tab and space except a single space between words, drawn as faint dots and arrows). The open
 editor follows a change at once. Settings search finds each row by its label or hint.

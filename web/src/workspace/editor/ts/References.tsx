@@ -29,7 +29,7 @@ export function References() {
             expanded={null}
             label={<span className="cd-refs-text">{s.text}</span>}
             description={`${s.path}:${s.line}`}
-            onClick={() => openSpan(refs.view, s)}
+            onClick={() => openSpan(refs.view, s, true)}
             onKeyDown={(e) => e.key === 'Escape' && close()}
             tabIndex={0}
           />

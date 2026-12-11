@@ -8,7 +8,7 @@ import { useCloseGuard } from './closeDirty';
 import { closeGuarded, TabMenuItems } from './TabMenu';
 import { fileAction } from '../saveActions';
 import { SaveAsInput } from './saveAs';
-import { moveTab, pinTab, tabName } from './tabs';
+import { keepTab, moveTab, pinTab, tabName } from './tabs';
 import {
   focusGroup,
   getGroups,
@@ -150,7 +150,7 @@ export function useFileTabs(fileShown: boolean, showFile: () => void, group: Gro
       pinned,
       onClose: pinned ? inGroup(() => setTabs(pinTab(getTabs(), f, false))) : () => close(f),
       closeLabel: `${pinned ? 'Unpin' : 'Close'} ${name}`,
-      className: drag === f ? 'dragging' : undefined,
+      className: [drag === f && 'dragging', tabs.preview === f && 'preview'].filter(Boolean).join(' ') || undefined,
       attrs: {
         draggable: true,
         onDragStart: (e) => {
@@ -162,6 +162,7 @@ export function useFileTabs(fileShown: boolean, showFile: () => void, group: Gro
         onDragOver: (e) => drag && e.preventDefault(),
         onDrop: (e) => drop(e, f),
         onMouseDown: (e) => e.button === 1 && e.preventDefault(),
+        onDoubleClick: inGroup(() => setTabs(keepTab(getTabs(), f))),
         onAuxClick: (e) => e.button === 1 && !pinned && close(f),
         onContextMenu: inGroup((e) => {
           e.preventDefault();

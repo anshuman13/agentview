@@ -25,7 +25,7 @@ describe('tab store groups', () => {
     focusGroup(0);
     dropPaths((p) => underPath(p, 'app'));
     expect(getGroups().split).toBe(false);
-    expect(getTabs()).toEqual({ files: ['README.md'], pinned: [], closed: [] });
+    expect(getTabs()).toEqual({ files: ['README.md'], pinned: [], closed: [], preview: null });
     expect(getState().ui.openFile).toBe('README.md');
   });
 });

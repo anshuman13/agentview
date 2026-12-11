@@ -4,7 +4,7 @@ import { getState, type OpenRev, setUi, useStore } from '../app/store';
 import { FOLLOW_KEY, nextChanged } from '../app/store/followLogic';
 import { imageUrl } from '../chat/chatApi';
 import { FILES_CHANGED, fileRequest, isDocPath } from './fileApi';
-import { bufferKey, getBuffer, setBuffer, useDirty } from './editor/buffers';
+import { bufferKey, buffersOf, getBuffer, setBuffer, useDirty } from './editor/buffers';
 import {
   afterWrite,
   applyToView,
@@ -31,9 +31,11 @@ import {
   focusGroup,
   getTabs,
   getTabsChat,
+  keepFile,
   resetGroups,
   setTabs,
   setTabsChat,
+  takePreview,
   useGroups,
   type Group,
 } from './editor/tabs/tabStore';
@@ -259,7 +261,8 @@ function GroupPane({ focused }: { focused: boolean }) {
     if (!same) resetGroups();
     const tabs = same ? getTabs() : tabsOf(recent.slice(0, 5).reverse());
     setTabsChat(chat);
-    setTabs(openFile ? openTab(tabs, openFile) : tabs);
+    const dirtyPaths = buffersOf(chat).map((b) => b.path);
+    setTabs(openFile ? openTab(tabs, openFile, takePreview(openFile), dirtyPaths) : tabs);
   }, [openFile, chat, focused]);
 
   if (!openFile) return null;
@@ -278,6 +281,7 @@ function GroupPane({ focused }: { focused: boolean }) {
     if (!file) return;
     const base = getBuffer(key)?.mtime ?? mtime.current;
     setBuffer(key, text === file.content ? null : { text, mtime: base, from: readChat });
+    if (text !== file.content) keepFile(openFile);
   };
 
   const saveText = async (text: string, force = false) => {

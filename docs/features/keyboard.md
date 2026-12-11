@@ -89,6 +89,7 @@ and ↓ step through the last 20 queries, ⌘Enter in the replace field replaces
 | ⇧⌘\ | Go to Bracket |
 | ⌘K ⌘X | Trim Trailing Whitespace |
 | ⌘K M | Change Language Mode |
+| ⌘K ↩ | Keep Editor |
 | ⌘F | Find |
 | ⌥⌘F | Replace |
 | F3 | Find Next |

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { setUi, useStore } from '../../app/store';
+import { useStore } from '../../app/store';
+import { openPreview } from '../editor/tabs/tabStore';
 import { Confirm, IconButton, ListRow, toast, type ConfirmRequest } from '../../ui';
 import { FileIcon } from './FileIcon';
 import type { SearchHit, SearchReply } from '../../../../shared/protocol';
@@ -175,7 +176,7 @@ export function FileSearch({ input }: { input: SearchInput }) {
                   expanded={null}
                   label={<Marked text={h.text} ranges={h.ranges} />}
                   trailing={<span className="small">{h.line}</span>}
-                  onClick={() => setUi({ openFile: h.path, openLine: h.line, follow: false })}
+                  onClick={() => openPreview(h.path, { openLine: h.line })}
                   tabIndex={0}
                 />
               ))}

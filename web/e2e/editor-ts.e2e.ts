@@ -580,6 +580,7 @@ test('Problems panel lists the diagnostics of every open file, filters them and 
   await openExplorer(page);
   const tree = page.getByRole('tree', { name: 'Files' });
   await tree.locator('[data-path="server/src/session/chatMentions.ts"]').click();
+  await tree.locator('[data-path="server/src/session/chatMentions.ts"]').dispatchEvent('dblclick');
   await tree.locator('[data-path="server/src/session/compaction.ts"]').click();
   const content = page.locator('.cd-pane .cm-content');
   await expect(content.locator('.cm-lintRange-error')).toHaveCount(1);

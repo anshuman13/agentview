@@ -10,6 +10,7 @@ import {
 import { type Diagnostic, linter, lintGutter } from '@codemirror/lint';
 import type { TsCompletion, TsCompletionEntry, TsFix, TsOp, TsReply, TsSpan } from '../../../../../shared/protocol';
 import { setUi } from '../../../app/store';
+import { openPreview } from '../tabs/tabStore';
 import { toast } from '../../../ui';
 import { highlightLines, parserFor } from '../../../ui/code/codeHighlight';
 import { createStore } from '../../../ui/hooks/createStore';
@@ -46,14 +47,15 @@ export function requestTs(
   return target ? requestTsText(target, op, text, { pos, entry, name }) : Promise.resolve(null);
 }
 
-// Moves the caret to a span in this file, or opens the other file at its line.
-export function openSpan(view: EditorView, span: TsSpan) {
+// Moves the caret to a span in this file, or opens the other file at its line, as a preview tab from the references list.
+export function openSpan(view: EditorView, span: TsSpan, preview = false) {
   if (span.path === view.state.facet(formatTarget)?.path) {
     recordNav();
     const pos = offsetOf(view.state.doc, span.line, span.col);
     view.dispatch({ selection: { anchor: pos }, effects: EditorView.scrollIntoView(pos, { y: 'center' }) });
     view.focus();
   } else if (span.path.startsWith('../') || span.path.startsWith('/')) toast(`${span.path} is outside the project`);
+  else if (preview) openPreview(span.path, { openLine: span.line });
   else setUi({ openFile: span.path, openLine: span.line, follow: false });
 }
 

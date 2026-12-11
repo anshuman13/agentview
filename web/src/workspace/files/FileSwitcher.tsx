@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { setUi, useCodeDir, useStore } from '../../app/store';
 import { listFiles } from '../fileApi';
-import { useTabs } from '../editor/tabs/tabStore';
+import { openPreview, useTabs } from '../editor/tabs/tabStore';
 import { FileIcon } from './FileIcon';
 import { useSymbolPick } from './symbolPick';
 import { takePrefix } from './switcherPrefix';
@@ -70,7 +70,7 @@ export function FileSwitcher() {
 
   if (!open) return null;
 
-  const pick = (f: string) => setUi({ openFile: f, switcherOpen: false, follow: false });
+  const pick = (f: string) => openPreview(f, { switcherOpen: false });
 
   return (
     <Overlay label="Go to file" className="switcher" onClose={() => setUi({ switcherOpen: false })}>

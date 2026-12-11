@@ -80,6 +80,9 @@
 .ui-tab.dragging {
   opacity: 0.5;
 }
+.ui-tab.preview .ui-tab-label {
+  font-style: italic;
+}
 .ed-tabmenu-items {
   display: contents;
 }

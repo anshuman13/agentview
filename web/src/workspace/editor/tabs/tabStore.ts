@@ -2,10 +2,12 @@ import { getState, setUi } from '../../../app/store';
 import { createStore } from '../../../ui/hooks/createStore';
 import { bufferKey, getBuffer } from '../buffers';
 import { addEditorCommands } from '../commands';
+import { enablePreview } from '../settings';
 import { movePathsNav } from '../nav/navHistory';
 import {
   closeTabs,
   EMPTY_TABS,
+  keepTab,
   movedPath,
   moveTabs,
   nextShown,
@@ -188,4 +190,23 @@ export function swapPath(from: string, to: string) {
     other: { ...g.other, tabs: swapTab(g.other.tabs, from, to), file: g.other.file === from ? to : g.other.file },
   });
   if (getState().ui.openFile === from) setUi({ openFile: to, follow: false });
+}
+
+// A single click in the Explorer, quick open, search, references or Problems opens a preview tab, which the
+// next preview open replaces; CodePane's tab effect takes the mark when it adds the tab.
+let previewNext: string | null = null;
+export function openPreview(path: string, ui: Partial<ReturnType<typeof getState>['ui']> = {}) {
+  previewNext = enablePreview.get() && getState().ui.openFile !== path ? path : null;
+  setUi({ openFile: path, follow: false, ...ui });
+}
+export function takePreview(path: string) {
+  const on = previewNext === path;
+  previewNext = null;
+  return on;
+}
+
+// Editing, a double-click or Keep Editor: the preview tab stays as a normal tab.
+export function keepFile(path: string | null) {
+  if (path === previewNext) previewNext = null;
+  if (path && getTabs().preview === path) setTabs(keepTab(getTabs(), path));
 }

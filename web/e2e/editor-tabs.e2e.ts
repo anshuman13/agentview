@@ -15,8 +15,18 @@ test('file tabs: pin, dirty dot, middle-click close, reopen and close with Cmd+W
     strip.getByRole('tab', {
       name: new RegExp(`^${name.replace('.', '\\.')}\\b`),
     });
-  for (const f of ['build.ts', 'chatMentions.ts', 'compaction.ts'])
-    await tree.locator(`[data-path="server/src/session/${f}"]`).click();
+  const row = (f: string) => tree.locator(`[data-path="server/src/session/${f}"]`);
+  await row('build.ts').click();
+  await expect(tab('build.ts')).toHaveClass(/preview/);
+  await row('chatMentions.ts').click();
+  await expect(tab('build.ts')).toBeHidden();
+  await expect(tab('chatMentions.ts')).toHaveClass(/preview/);
+  await tab('chatMentions.ts').dblclick();
+  await expect(tab('chatMentions.ts')).not.toHaveClass(/preview/);
+  await row('build.ts').click();
+  await row('build.ts').dispatchEvent('dblclick');
+  await expect(tab('build.ts')).not.toHaveClass(/preview/);
+  await row('compaction.ts').click();
   await expect(tab('compaction.ts')).toHaveAttribute('aria-selected', 'true');
 
   await tab('build.ts').click({ button: 'right' });
@@ -30,6 +40,7 @@ test('file tabs: pin, dirty dot, middle-click close, reopen and close with Cmd+W
   await page.keyboard.press('Meta+End');
   await page.keyboard.type('// edit');
   await expect(tab('compaction.ts').locator('.ui-tab-close.dirty')).toBeVisible();
+  await expect(tab('compaction.ts')).not.toHaveClass(/preview/);
   await page.locator('.editor-group').screenshot({ path: info.outputPath('editor-tabs.png') });
 
   await tab('chatMentions.ts').click({ button: 'middle' });
@@ -42,6 +53,12 @@ test('file tabs: pin, dirty dot, middle-click close, reopen and close with Cmd+W
   await expect(tab('compaction.ts')).toHaveAttribute('aria-selected', 'true');
 
   await tree.locator('[data-path="server/src/session/styles.css"]').click();
+  await expect(tab('styles.css')).toHaveClass(/preview/);
+  await content.click();
+  await page.keyboard.press('Meta+k');
+  await page.keyboard.press('Enter');
+  await expect(tab('styles.css')).not.toHaveClass(/preview/);
+  await expect(tab('styles.css').locator('.ui-tab-close.dirty')).toHaveCount(0);
   await tree.locator('[data-path="server/src/session/chatMentions.ts"]').click();
   await expect(tab('styles.css')).toBeVisible();
   const palette = page.getByRole('dialog', { name: 'Command palette' });

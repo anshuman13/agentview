@@ -1,13 +1,13 @@
 import { EditorView } from '@codemirror/view';
 import type { LintReply, TsReply } from '../../../../../shared/protocol';
-import { api, getState, setUi } from '../../../app/store';
+import { api, getState } from '../../../app/store';
 import { createStore } from '../../../ui/hooks/createStore';
 import { readText } from '../../fileApi';
 import { bufferKey, getBuffer } from '../buffers';
 import { activeEditorView, addEditorCommands, keyLabel } from '../commands';
 import { formatTarget } from '../format';
 import { recordNav } from '../nav/navHistory';
-import { getGroups, getTabs } from '../tabs/tabStore';
+import { getGroups, getTabs, openPreview } from '../tabs/tabStore';
 
 export type Severity = 'error' | 'warning' | 'info';
 export type Problem = {
@@ -129,7 +129,7 @@ export function showProblem(p: Problem, view = activeEditorView()) {
     const pos = Math.min(l.from + p.col - 1, l.to);
     view.dispatch({ selection: { anchor: pos }, effects: EditorView.scrollIntoView(pos, { y: 'center' }) });
     view.focus();
-  } else setUi({ openFile: p.path, openLine: p.line, follow: false });
+  } else openPreview(p.path, { openLine: p.line });
 }
 
 // F8 / Shift+F8: the next problem in this file, then on into the next open file that has one.

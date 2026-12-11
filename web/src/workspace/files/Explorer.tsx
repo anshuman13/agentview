@@ -18,6 +18,7 @@ import { ariaKeys, keyText } from '../../app/shell/workbench/keys';
 import { FileIcon } from './FileIcon';
 import { CopyPathMenu, type MenuPoint } from './CopyPathItems';
 import { OpenEditors } from './OpenEditors';
+import { keepFile } from '../editor/tabs/tabStore';
 import { parentOf, useFileTree, type Row } from './useFileTree';
 import { EntryInput } from './EntryInput';
 import { createEntry, deleteEntry, dirtyUnder, renameEntry } from './fileOps';
@@ -169,6 +170,7 @@ function TreeRow(p: TreeRowProps) {
       }
       trailing={changed ? <span className="ex-m">M</span> : undefined}
       onClick={onClick}
+      onDoubleClick={() => !r.dir && keepFile(r.path)}
       onContextMenu={(e) => {
         e.preventDefault();
         onMenu({ x: e.clientX, y: e.clientY });

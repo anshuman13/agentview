@@ -54,6 +54,8 @@ import {
 } from './find/find';
 import { changeLanguageMode, keyLabel, type EditorCommand } from './commands';
 import { saveAll } from './saveActions';
+import { keepFile } from './tabs/tabStore';
+import { getState } from '../../app/store';
 import { expandHistory, expandSelection, shrinkSelection } from './selection';
 import { trimTrailingWhitespace } from './whitespace';
 
@@ -100,6 +102,11 @@ export const foldEnclosing: StateCommand = ({ state, dispatch }) => {
 
 const runSaveAll = () => {
   void saveAll();
+  return true;
+};
+
+const keepEditor = () => {
+  keepFile(getState().ui.openFile);
   return true;
 };
 
@@ -161,6 +168,7 @@ export const VSCODE_KEYS: Binding[] = [
   { key: 'Mod-Shift-\\', run: cursorMatchingBracket, id: 'goToBracket', label: 'Go to Bracket' },
   { key: 'Mod-k Mod-x', run: trimTrailingWhitespace, id: 'trim', label: 'Trim Trailing Whitespace' },
   { key: 'Mod-k m', run: changeLanguageMode, id: 'language', label: 'Change Language Mode' },
+  { key: 'Mod-k Enter', run: keepEditor, id: 'keepEditor', label: 'Keep Editor' },
   ...FIND_KEYS,
 ];
 

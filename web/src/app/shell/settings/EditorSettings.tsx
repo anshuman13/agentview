@@ -4,6 +4,7 @@ import {
   TAB_SIZES,
   type AutoSave,
   autoSave,
+  enablePreview,
   fixAllOnSave,
   formatOnSave,
   insertSpaces,
@@ -68,6 +69,11 @@ export function EditorSettings({ onBack }: { onBack: () => void }) {
       </Setting>
       <SwitchRow label="Insert spaces" hint="Tab inserts spaces in files without indent" value={insertSpaces} />
       <SwitchRow label="Word wrap" hint="Wrap long lines when a file opens" value={wordWrap} />
+      <SwitchRow
+        label="Enable preview"
+        hint="A single click opens a tab that the next one replaces"
+        value={enablePreview}
+      />
       <Setting label="Auto Save" hint="After delay writes 1 second after the last edit">
         <SegmentedControl
           label="Auto Save"

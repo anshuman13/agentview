@@ -1,8 +1,8 @@
 // The editor's file tabs (also the Explorer's Open editors list): pinned tabs first, and a stack of the last
-// 10 closed files for Reopen Closed Editor.
-export type TabState = { files: string[]; pinned: string[]; closed: string[] };
+// 10 closed files for Reopen Closed Editor. `preview` is the one tab the next preview open replaces.
+export type TabState = { files: string[]; pinned: string[]; closed: string[]; preview: string | null };
 
-export const EMPTY_TABS: TabState = { files: [], pinned: [], closed: [] };
+export const EMPTY_TABS: TabState = { files: [], pinned: [], closed: [], preview: null };
 const CLOSED_CAP = 10;
 
 const ordered = (s: TabState): TabState => {
@@ -12,10 +12,19 @@ const ordered = (s: TabState): TabState => {
 
 export const tabsOf = (files: string[]): TabState => ({ ...EMPTY_TABS, files });
 
-export function openTab(s: TabState, path: string): TabState {
-  if (s.files.includes(path)) return s;
-  return { ...s, files: [...s.files, path], closed: s.closed.filter((f) => f !== path) };
+// A preview open takes the preview tab's place; untitled and dirty files never open as preview, and a dirty
+// preview tab stays. A normal open of the preview tab keeps it.
+export function openTab(s: TabState, path: string, preview = false, dirty: string[] = []): TabState {
+  if (s.files.includes(path)) return preview || s.preview !== path ? s : keepTab(s, path);
+  const closed = s.closed.filter((f) => f !== path);
+  if (!preview || isUntitled(path) || dirty.includes(path)) return { ...s, files: [...s.files, path], closed };
+  const old = s.preview && !dirty.includes(s.preview) ? s.preview : null;
+  const files = old ? s.files.map((f) => (f === old ? path : f)) : [...s.files, path];
+  return { ...s, files, closed, preview: path };
 }
+
+// Editing, a double-click or Keep Editor turns the preview tab into a normal one.
+export const keepTab = (s: TabState, path: string): TabState => (s.preview === path ? { ...s, preview: null } : s);
 
 export function closeTabs(s: TabState, paths: string[]): TabState {
   const gone = s.files.filter((f) => paths.includes(f));
@@ -23,6 +32,7 @@ export function closeTabs(s: TabState, paths: string[]): TabState {
   return {
     files: s.files.filter((f) => !gone.includes(f)),
     pinned: s.pinned.filter((f) => !gone.includes(f)),
+    preview: s.preview && gone.includes(s.preview) ? null : s.preview,
     closed: [...s.closed.filter((f) => !gone.includes(f)), ...gone.filter((f) => !isUntitled(f))].slice(-CLOSED_CAP),
   };
 }
@@ -40,7 +50,7 @@ export function savedOf(s: TabState, dirty: string[]) {
 
 export function pinTab(s: TabState, path: string, on: boolean): TabState {
   if (!s.files.includes(path) || s.pinned.includes(path) === on) return s;
-  return ordered({ ...s, pinned: on ? [...s.pinned, path] : s.pinned.filter((f) => f !== path) });
+  return ordered({ ...keepTab(s, path), pinned: on ? [...s.pinned, path] : s.pinned.filter((f) => f !== path) });
 }
 
 // Moves a tab to `to` (an index in files); it stays within its own group, pinned or not.
@@ -89,6 +99,7 @@ export const moveTabs = (s: TabState, from: string, to: string): TabState => ({
   files: s.files.map((p) => movedPath(p, from, to)),
   pinned: s.pinned.map((p) => movedPath(p, from, to)),
   closed: s.closed.map((p) => movedPath(p, from, to)),
+  preview: s.preview && movedPath(s.preview, from, to),
 });
 
 export const underPath = (p: string, dir: string) => p === dir || p.startsWith(`${dir}/`);
@@ -109,5 +120,6 @@ export function untitledName(open: string[]) {
 export function swapTab(s: TabState, from: string, to: string): TabState {
   if (!s.files.includes(from) || from === to) return s;
   const swap = (list: string[]) => list.filter((f) => f !== to).map((f) => (f === from ? to : f));
-  return { files: swap(s.files), pinned: swap(s.pinned), closed: s.closed.filter((f) => f !== to) };
+  const closed = s.closed.filter((f) => f !== to);
+  return { files: swap(s.files), pinned: swap(s.pinned), closed, preview: s.preview === from ? null : s.preview };
 }
