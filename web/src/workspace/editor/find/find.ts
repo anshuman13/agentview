@@ -1,7 +1,14 @@
 import { type SelectionRange, StateEffect, StateField } from '@codemirror/state';
-import { Decoration, EditorView, type Command } from '@codemirror/view';
+import {
+  Decoration,
+  type DecorationSet,
+  EditorView,
+  ViewPlugin,
+  type ViewUpdate,
+  type Command,
+} from '@codemirror/view';
 import { getSearchQuery, openSearchPanel, searchPanelOpen, setSearchQuery } from '@codemirror/search';
-import { buildQuery, findScope, remember, setFindScope, stepMatch } from './findQuery';
+import { buildQuery, findScope, hits, remember, setFindScope, stepMatch } from './findQuery';
 
 // Whether the find widget shows its replace row; never in a read-only view.
 export const showReplace = StateEffect.define<boolean>();
@@ -74,11 +81,51 @@ export function toggleFindInSelection(view: EditorView, opened?: SelectionRange)
   return true;
 }
 
+// Find in Selection's shading and match highlights: CodeMirror's own highlights are hidden while it is on
+// (.cd-find-scoped) and only the matches inside the range are drawn.
 const scopeMark = Decoration.mark({ class: 'cd-find-scope' });
-export const findScopeShown = EditorView.decorations.compute([findScope], (state) => {
-  const scope = state.field(findScope, false);
-  return scope && scope.to > scope.from ? Decoration.set(scopeMark.range(scope.from, scope.to)) : Decoration.none;
-});
+const hitMark = Decoration.mark({ class: 'cd-find-hit' });
+const hitSelected = Decoration.mark({ class: 'cd-find-hit cd-find-hit-selected' });
+
+function hitMarks(view: EditorView) {
+  const { state } = view;
+  const query = getSearchQuery(state);
+  const marks = [];
+  for (const { from, to } of view.visibleRanges) {
+    for (const hit of hits(state, query, from)) {
+      if (hit.from > to) break;
+      const selected = state.selection.ranges.some((r) => r.from === hit.from && r.to === hit.to);
+      marks.push((selected ? hitSelected : hitMark).range(hit.from, hit.to));
+    }
+  }
+  return marks;
+}
+
+function scopeDecorations(view: EditorView): DecorationSet {
+  const scope = view.state.field(findScope, false);
+  if (!scope || scope.to <= scope.from) return Decoration.none;
+  const hitRanges = searchPanelOpen(view.state) ? hitMarks(view) : [];
+  return Decoration.set([scopeMark.range(scope.from, scope.to), ...hitRanges], true);
+}
+
+export const findScopeShown = [
+  ViewPlugin.fromClass(
+    class {
+      decorations: DecorationSet;
+      constructor(view: EditorView) {
+        this.decorations = scopeDecorations(view);
+      }
+      update(u: ViewUpdate) {
+        this.decorations = scopeDecorations(u.view);
+      }
+    },
+    { decorations: (p) => p.decorations },
+  ),
+  EditorView.editorAttributes.compute(
+    [findScope],
+    (state): Record<string, string> => (state.field(findScope, false) ? { class: 'cd-find-scoped' } : {}),
+  ),
+];
 
 // Go to Line: the view asking for the quick input; GoToLine.tsx shows it while set.
 let goTo: EditorView | null = null;

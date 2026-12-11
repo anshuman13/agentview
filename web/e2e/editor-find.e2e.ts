@@ -68,8 +68,18 @@ test('find widget: Replace All in selection, then Cmd+E and Cmd+G with the widge
   const widget = page.getByRole('search', { name: 'Find in file' });
   await widget.getByRole('textbox', { name: 'Find' }).fill('const');
   await expect(widget.getByRole('status')).toHaveText('2 of 3');
+  const litLines = () =>
+    content.evaluate((el) => {
+      const lines = [...el.querySelectorAll('.cm-line')];
+      return [...el.querySelectorAll('.cm-searchMatch, .cd-find-hit')]
+        .filter((m) => getComputedStyle(m).backgroundColor !== 'rgba(0, 0, 0, 0)')
+        .map((m) => lines.indexOf(m.closest('.cm-line') ?? m));
+    });
+  await expect.poll(litLines).toEqual([0, 1, 2]);
   await widget.getByRole('button', { name: 'Find in Selection' }).click();
   await expect(widget.getByRole('status')).toHaveText('1 of 2');
+  await expect.poll(litLines).toEqual([1, 2]);
+  await expect(content.locator('.cd-find-scope').first()).toBeVisible();
   await widget.getByRole('textbox', { name: 'Replace' }).fill('var');
   await widget.getByRole('button', { name: 'Replace All' }).click();
   await expect(content).toContainText('const a1 = 1;var b2 = 2;var c3 = 3;');

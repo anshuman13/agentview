@@ -85,8 +85,8 @@ It has Match Case, Match Whole Word and Use Regular Expression toggles (Alt+Cmd+
 results", or "Invalid pattern" with the regex error as its tooltip), Previous and Next (Shift+Enter, Enter, F3 and
 Shift+F3 or Cmd+G and Shift+Cmd+G from the text, also with the widget closed), Replace (Enter in the replace field) and
 Replace All (Cmd+Enter), which is one undo step. Find in Selection (Alt+Cmd+L) keeps matches and Replace All inside the
-range selected when the widget opened (the caret line when nothing was), shaded while on and following edits
-(`findScope` in `findQuery.ts`); it turns off when the widget closes. Preserve Case (Alt+Cmd+P) gives each replacement
+range selected when the widget opened (the caret line when nothing was), shaded while on, highlighting only the matches inside it, and following
+edits (`findScope` in `findQuery.ts`, `findScopeShown` in `find.ts`); it turns off when the widget closes. Preserve Case (Alt+Cmd+P) gives each replacement
 the case of its match (lower, UPPER or Capitalized). Up and Down in the find and replace fields step through the last 20
 queries. Cmd+E in the text puts the selection, or the word at the caret, in the query without opening the widget.
 Typing moves the selection to the first match from the caret. Esc closes it and returns focus to the text. The

@@ -44,7 +44,7 @@ export const findScope = StateField.define<Range | null>({
 });
 
 // The query's matches from `from` on, inside the Find in Selection range when it is on.
-function* hits(state: EditorState, query: SearchQuery, from = 0): Generator<Hit> {
+export function* hits(state: EditorState, query: SearchQuery, from = 0): Generator<Hit> {
   if (!query.valid || regexError(query)) return;
   const scope = state.field(findScope, false);
   const cursor = query.getCursor(state, scope ? Math.max(from, scope.from) : from, scope?.to);

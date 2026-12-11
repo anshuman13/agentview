@@ -500,14 +500,20 @@
   color: var(--err);
 }
 .cd-editor .cm-editor .cd-find-scope {
-  background: var(--accent-soft);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
 }
-.cd-editor .cm-editor .cm-searchMatch {
+.cd-editor .cm-editor .cm-searchMatch,
+.cd-editor .cm-editor .cd-find-hit {
   background: var(--warn-soft);
   outline: 1px solid color-mix(in srgb, var(--warn) 50%, transparent);
 }
-.cd-editor .cm-editor .cm-searchMatch-selected {
+.cd-editor .cm-editor .cm-searchMatch-selected,
+.cd-editor .cm-editor .cd-find-hit-selected {
   background: color-mix(in srgb, var(--warn) 45%, transparent);
+}
+.cd-editor .cm-editor.cd-find-scoped .cm-searchMatch {
+  background: none;
+  outline: none;
 }
 .cd-editor .cm-editor .cm-highlightSpace {
   background-image: radial-gradient(circle at 50% 55%, var(--fg-muted) 20%, transparent 0);
