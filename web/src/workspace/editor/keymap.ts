@@ -183,7 +183,12 @@ export const VSCODE_KEYS: Binding[] = [
   { key: 'Mod-k Enter', run: keepEditor, id: 'keepEditor', label: 'Keep Editor' },
   { key: 'Mod-k v', run: openPreviewToSide, id: 'previewToSide', label: 'Markdown: Open Preview to the Side' },
   { key: 'Ctrl-j', run: joinLines, id: 'joinLines', label: 'Join Lines' },
-  { key: 'Mod-k Mod-s', run: openKeybindings, label: 'Preferences: Open Keyboard Shortcuts' },
+  {
+    key: 'Mod-k Mod-s',
+    run: openKeybindings,
+    id: 'workbench.keybindings',
+    label: 'Preferences: Open Keyboard Shortcuts',
+  },
   { run: sortLinesAscending, id: 'sortAscending', label: 'Sort Lines Ascending' },
   { run: sortLinesDescending, id: 'sortDescending', label: 'Sort Lines Descending' },
   { run: deleteDuplicateLines, id: 'deleteDuplicates', label: 'Delete Duplicate Lines' },
@@ -253,9 +258,10 @@ export const vscodeEditing = () => [
   indentGuides,
 ];
 
-// The editor actions the palette lists while a file is shown; label and key come from the bindings above.
+// The editor actions the palette lists while a file is shown; label and key come from the bindings above. A workbench
+// id (⌘K ⌘S) only shares the workbench key's change.
 export const EDITOR_COMMANDS: EditorCommand[] = VSCODE_KEYS.flatMap((b) =>
-  b.id && b.label
+  b.id && b.label && !b.id.startsWith('workbench.')
     ? [{ id: `editor:${b.id}`, label: `Editor: ${b.label}`, key: b.key ? keyLabel(b.key) : '', run: b.run }]
     : [],
 );

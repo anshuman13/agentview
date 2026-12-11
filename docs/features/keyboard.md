@@ -29,7 +29,7 @@ or a page puts focus back on what opened it.
 | ⌘, | Open Settings with the search focused |
 | ⌘I | Focus the assistant |
 | ? | Show the keyboard shortcuts (outside text fields) |
-| ⌘K ⌘S | Open Keyboard Shortcuts: see and change the editor keys (Settings) |
+| ⌘K ⌘S | Open Keyboard Shortcuts: see and change the editor and workbench keys (Settings) |
 | ⌘K | Clear the terminal |
 | ⇧⌘Space | Show the desktop window app with the composer focused (desktop window app only) |
 | Enter | Send; Shift+Enter for a new line |

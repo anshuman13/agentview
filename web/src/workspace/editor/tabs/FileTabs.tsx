@@ -8,6 +8,7 @@ import { useCloseGuard } from './closeDirty';
 import { closeGuarded, TabMenuItems } from './TabMenu';
 import { fileAction } from '../saveActions';
 import { SaveAsInput } from './saveAs';
+import { commandStroke, isWorkbenchKey } from '../keys/workbenchKeys';
 import { keepTab, moveTab, pinTab, tabName, tabTitle } from './tabs';
 import {
   canDropTab,
@@ -48,25 +49,26 @@ type TabAct =
   | 'movePrev'
   | 'moveNext';
 
-// The tab key a keydown means: ⌘N new untitled file, ⇧⌘S Save As, ⌘W, ⇧⌘T, ⌥⌘←/→, ⌃Tab / ⌃⇧Tab, ⌘\ split, ⌘1 / ⌘2 group
-// focus and ⌃⌘← / ⌃⌘→ move the shown tab into the left or right group.
-const TAB_KEYS: [string, (e: KeyboardEvent, mod: boolean) => boolean, TabAct][] = [
-  ['arrowleft', (e) => e.ctrlKey && e.metaKey && !e.altKey, 'movePrev'],
-  ['arrowright', (e) => e.ctrlKey && e.metaKey && !e.altKey, 'moveNext'],
-  ['n', (e, mod) => mod && !e.altKey && !e.shiftKey, 'new'],
-  ['s', (e, mod) => mod && !e.altKey && e.shiftKey, 'saveAs'],
-  ['w', (e, mod) => mod && !e.altKey && !e.shiftKey, 'close'],
-  ['t', (e, mod) => mod && !e.altKey && e.shiftKey, 'reopen'],
-  ['arrowleft', (e, mod) => mod && e.altKey, 'prev'],
-  ['arrowright', (e, mod) => mod && e.altKey, 'next'],
-  ['tab', (e) => e.ctrlKey && !e.metaKey && e.shiftKey, 'prev'],
-  ['tab', (e) => e.ctrlKey && !e.metaKey && !e.shiftKey, 'next'],
-  ['\\', (e, mod) => mod && !e.altKey && !e.shiftKey, 'split'],
-  ['1', (e, mod) => mod && !e.altKey && !e.shiftKey, 'group1'],
-  ['2', (e, mod) => mod && !e.altKey && !e.shiftKey, 'group2'],
+// The tab key a keydown means: the Keyboard Shortcuts page's keys for ⌘N new untitled file, ⇧⌘S Save As, ⌘W, ⇧⌘T,
+// ⌥⌘←/→, ⌘\ split, ⌘1 / ⌘2 group focus and ⌃⌘← / ⌃⌘→ moving the shown tab into the left or right group; ⌃Tab / ⌃⇧Tab.
+const TAB_ACTS: TabAct[] = [
+  'new',
+  'saveAs',
+  'close',
+  'reopen',
+  'prev',
+  'next',
+  'split',
+  'group1',
+  'group2',
+  'movePrev',
+  'moveNext',
 ];
-const tabKey = (e: KeyboardEvent): TabAct | null =>
-  TAB_KEYS.find(([key, when]) => e.key.toLowerCase() === key && when(e, MAC ? e.metaKey : e.ctrlKey))?.[2] ?? null;
+function tabKey(e: KeyboardEvent): TabAct | null {
+  if (e.key === 'Tab' && e.ctrlKey && !e.metaKey) return e.shiftKey ? 'prev' : 'next';
+  const stroke = commandStroke(e, MAC);
+  return (stroke && TAB_ACTS.find((act) => isWorkbenchKey(stroke, `workbench.${act}`))) || null;
+}
 
 // ⌘1 / ⌘2: the group takes focus and its text the caret; nothing happens without a split.
 function focusGroupKey(g: Group) {

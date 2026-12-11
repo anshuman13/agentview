@@ -9,11 +9,12 @@ import { MAC } from './keys';
 import { activeEditorView } from '../../../workspace/editor/commands';
 import { openSwitcher } from '../../../workspace/files/switcherPrefix';
 import { openKeybindings } from '../../../workspace/editor/keys/keybindings';
+import { commandStroke, isWorkbenchKey, startsChord } from '../../../workspace/editor/keys/workbenchKeys';
 
-// ⌘K outside an editor or terminal (they own it), so ⌘S right after opens Keyboard Shortcuts.
+// A chord's first stroke (⌘K of ⌘K ⌘S) outside an editor or terminal, which run their own chords.
 const CHORD_MS = 2000;
-let chordAt = 0;
-const ownsK = (e: KeyboardEvent) => e.target instanceof Element && !!e.target.closest('.cm-editor, .xterm');
+const chord = { stroke: '', at: 0 };
+const ownsKeys = (e: KeyboardEvent) => e.target instanceof Element && !!e.target.closest('.cm-editor, .xterm');
 
 const shown = (selector: string) => document.querySelector<HTMLElement>(selector)?.offsetParent != null;
 
@@ -48,7 +49,26 @@ function find(e: KeyboardEvent, view: View) {
   else openSearch(window.getSelection()?.toString().trim() ?? '');
 }
 
-type KeyRow = { match: (e: KeyboardEvent) => boolean; run: (e: KeyboardEvent) => void; own?: boolean };
+// A workbench command: its id in WORKBENCH_KEYS (key changes come from the Keyboard Shortcuts page), when it applies,
+// and whether its handler decides on preventDefault itself.
+type KeyRow = { id: string; run: (e: KeyboardEvent) => void; when?: () => boolean; own?: boolean };
+
+// Runs the row whose key the stroke ends, or keeps the stroke when it starts a chord.
+function runKey(e: KeyboardEvent, table: KeyRow[]) {
+  const stroke = commandStroke(e, MAC);
+  if (!stroke) return;
+  const first = Date.now() - chord.at < CHORD_MS ? chord.stroke : '';
+  chord.stroke = '';
+  const strokes = first ? `${first} ${stroke}` : stroke;
+  const row = table.find((r) => isWorkbenchKey(strokes, r.id) && (r.when?.() ?? true));
+  if (row) {
+    if (!row.own) e.preventDefault();
+    row.run(e);
+  } else if (!first && startsChord(stroke) && !ownsKeys(e)) {
+    chord.stroke = stroke;
+    chord.at = Date.now();
+  }
+}
 
 type Toggles = {
   toggleChat: () => void;
@@ -63,53 +83,34 @@ export function useWorkbenchKeys({ toggleChat, toggleSidebar, toggleTerminal, sw
   view.current = shownView;
   // biome-ignore lint/correctness/useExhaustiveDependencies: listens once per mount; the toggles only call setters and the view comes from a ref
   useEffect(() => {
-    const plain = (key: string) => (e: KeyboardEvent) => e.key.toLowerCase() === key && !e.shiftKey;
     const table: KeyRow[] = [
-      { match: (e) => plain('f')(e) && !e.altKey, run: (e) => find(e, view.current), own: true },
+      { id: 'workbench.find', run: (e) => find(e, view.current), own: true },
+      { id: 'workbench.keybindings', run: () => openKeybindings() },
+      { id: 'workbench.quickOpen', run: () => setUi({ switcherOpen: true }) },
+      { id: 'workbench.symbol', when: () => !!activeEditorView(), run: () => openSwitcher('@') },
+      { id: 'workbench.workspaceSymbol', when: () => !!activeEditorView(), run: () => openSwitcher('#') },
+      { id: 'workbench.repo', run: () => setUi({ repoPicker: true }) },
+      { id: 'workbench.sideChat', run: () => sideChat() },
+      { id: 'workbench.toggleChat', run: () => toggleChat() },
+      { id: 'workbench.toggleSidebar', run: () => toggleSidebar() },
+      { id: 'workbench.terminal', run: () => toggleTerminal() },
+      { id: 'workbench.switchEditor', run: () => switchEditor() },
       {
-        match: (e) => plain('s')(e) && !e.altKey && Date.now() - chordAt < CHORD_MS,
-        run: () => {
-          chordAt = 0;
-          openKeybindings();
-        },
-      },
-      {
-        match: (e) => plain('k')(e) && !e.altKey && !ownsK(e),
-        run: () => {
-          chordAt = Date.now();
-        },
-      },
-      { match: (e) => e.key.toLowerCase() === 'p', run: () => setUi({ switcherOpen: true }) },
-      { match: (e) => e.key.toLowerCase() === 'o' && e.shiftKey && !!activeEditorView(), run: () => openSwitcher('@') },
-      { match: (e) => plain('t')(e) && !e.altKey && !!activeEditorView(), run: () => openSwitcher('#') },
-      { match: (e) => e.key.toLowerCase() === 'o', run: () => setUi({ repoPicker: true }) },
-      { match: (e) => e.key === ';', run: () => sideChat() },
-      { match: (e) => e.code === 'KeyB' && e.altKey, run: () => toggleChat() },
-      { match: (e) => e.key.toLowerCase() === 'b', run: () => toggleSidebar() },
-      { match: (e) => e.key.toLowerCase() === 'j', run: () => toggleTerminal() },
-      { match: plain('e'), run: () => switchEditor() },
-      {
-        match: (e) => e.key === ',',
+        id: 'workbench.settings',
         run: () => {
           command('page:settings');
           setTimeout(() => window.dispatchEvent(new Event('settings:search')), 50);
         },
       },
       {
-        match: plain('i'),
+        id: 'workbench.assistant',
         run: () => {
           command('assistant');
           setTimeout(() => window.dispatchEvent(new Event('assistant:focus')), 50);
         },
       },
     ];
-    const onKey = (e: KeyboardEvent) => {
-      if (!(MAC ? e.metaKey : e.ctrlKey)) return;
-      const row = table.find((r) => r.match(e));
-      if (!row) return;
-      if (!row.own) e.preventDefault();
-      row.run(e);
-    };
+    const onKey = (e: KeyboardEvent) => runKey(e, table);
     window.addEventListener('keydown', onKey);
     window.addEventListener('pointerdown', onPress, true);
     return () => {

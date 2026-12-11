@@ -14,6 +14,9 @@ import { loadRecent } from '../../hub/ask/data/recent';
 import { appSettings } from '../appSettings';
 import { usePortfolioShown } from '../../finance/usePortfolioShown';
 import { activeEditorCommands } from '../../workspace/editor/commands';
+import { keyOverrides } from '../../workspace/editor/keys/keybindings';
+import { commandStroke, isWorkbenchKey } from '../../workspace/editor/keys/workbenchKeys';
+import { MAC } from '../shell/workbench/keys';
 import {
   MAX_ROWS,
   buildCommands,
@@ -39,8 +42,8 @@ export function usePaletteOpen(reset: () => void) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: listens once per mount; reset only calls setters
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const combo = (e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'p';
-      if (!combo && e.key !== 'F1') return;
+      const stroke = commandStroke(e, MAC);
+      if (!(stroke && isWorkbenchKey(stroke, 'workbench.palette')) && e.key !== 'F1') return;
       e.preventDefault();
       e.stopPropagation();
       setOpen((v) => !v);
@@ -76,14 +79,16 @@ export function useCommandRows(open: boolean, q: string, recent: string[]) {
   const providers = appSettings.use((s) => s.providers);
   const hidden = appSettings.use((s) => s.hiddenFeatures);
   const portfolio = usePortfolioShown();
+  const overrides = keyOverrides.use();
   const pinned = useMemo(() => pinCommands(fetched.pins, live, fetched.saved), [fetched, live]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: buildCommands reads the key changes itself
   const commands = useMemo(
     () => [
       ...pinned,
       ...buildCommands(models, deploy, efforts, providers, modes, hidden, portfolio),
       ...(open ? activeEditorCommands() : []),
     ],
-    [pinned, models, deploy, efforts, providers, modes, hidden, portfolio, open],
+    [pinned, models, deploy, efforts, providers, modes, hidden, portfolio, open, overrides],
   );
   useEffect(() => {
     if (!open) return;

@@ -376,11 +376,14 @@ editor follows a change at once. Settings search finds each row by its label or 
 ## Keyboard Shortcuts
 
 ⌘K ⌘S (in a file or anywhere outside a terminal) or the palette's Preferences: Open Keyboard Shortcuts opens Settings >
-Keyboard Shortcuts (`web/src/workspace/editor/keys/`): every editor command of `VSCODE_KEYS` with its key and Source
-(Default or User). The filter matches the label or the shown key; the Record keys button beside it turns the field into
+Keyboard Shortcuts (`web/src/workspace/editor/keys/`): every editor command of `VSCODE_KEYS`, then the workbench keys of
+`WORKBENCH_KEYS` in `workbenchKeys.ts` (Go to File, Show All Commands, the panel toggles, file tab and editor group keys),
+each with its key, When (Editor or Workbench) and Source (Default or User). The filter matches the label or the shown key; the Record keys button beside it turns the field into
 a key recorder that lists the commands bound to the pressed key or chord. A row's click or pencil opens Change
 Keybinding: press one stroke or a two-stroke chord (a third stroke starts over), Enter saves, Esc cancels, and any
-editor binding it clashes with (same key, or one is the other's first stroke) is named under the field. The reset
+editor or workbench binding it clashes with (same key, or one is the other's first stroke) is named under the field. The reset
 button returns a row to its default. Changes are kept per browser as `agentview.keybindings` (id to CodeMirror key)
 and rebind open editors at once (a compartment in `keymap.ts`); the old key then does nothing, so CodeMirror's own
-default for it does not run. The palette's `Editor:` rows show the changed keys; keyboard.md lists the defaults.
+default for it does not run. `useWorkbenchKeys`, the palette's ⇧⌘P and the file tab keys match the pressed strokes
+against the changed workbench keys (a workbench chord's first stroke is kept outside an editor or terminal for 2 s). The
+palette's rows show the changed keys; keyboard.md lists the defaults.

@@ -147,7 +147,7 @@ describe('VS Code keymap', () => {
     const keyed = VSCODE_KEYS.filter((b) => b.key);
     expect(new Set(keyed.map((b) => b.key)).size).toBe(keyed.length);
     expect(VSCODE_KEYS.every((b) => b.key || b.id)).toBe(true);
-    expect(EDITOR_COMMANDS).toHaveLength(VSCODE_KEYS.filter((b) => b.id).length);
+    expect(EDITOR_COMMANDS).toHaveLength(VSCODE_KEYS.filter((b) => b.id && !b.id.startsWith('workbench.')).length);
     expect(keyLabel('Mod-Shift-k')).toBe('⇧⌘K');
     expect(keyLabel('Shift-Alt-ArrowUp')).toBe('⌥⇧↑');
     expect(keyLabel('Mod-k Mod-0')).toBe('⌘K ⌘0');

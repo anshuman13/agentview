@@ -22,6 +22,7 @@ import type { Snapshot } from '../../hub/data/store';
 import { rowKey } from '../../hub/data/sync';
 import type { Filter } from '../../hub/view';
 import { LISTS } from '../../hub/nav';
+import { workbenchLabel } from '../../workspace/editor/keys/workbenchKeys';
 
 export type Command = { id: string; label: string; key?: string; pinned?: boolean };
 export type Match = { score: number; hits: number[] };
@@ -77,10 +78,10 @@ export function buildCommands(
     ...TABS.map(([id, title]) => ({ id: `tab:${id}`, label: `Tab: ${title}` })),
     ...LISTS.map((l) => ({ id: `codex:${l.id}`, label: `Codex: ${l.label}` })),
     { id: 'codex:newtask', label: 'Codex: New task' },
-    { id: 'terminal', label: 'View: Toggle Terminal', key: '⌘J' },
-    { id: 'switchEditor', label: 'View: Switch File and Browser', key: '⌘E' },
-    { id: 'toggleSidebar', label: 'View: Toggle Left Sidebar', key: '⌘B' },
-    { id: 'toggleChat', label: 'View: Toggle Chat', key: '⌥⌘B' },
+    { id: 'terminal', label: 'View: Toggle Terminal', key: workbenchLabel('workbench.terminal') },
+    { id: 'switchEditor', label: 'View: Switch File and Browser', key: workbenchLabel('workbench.switchEditor') },
+    { id: 'toggleSidebar', label: 'View: Toggle Left Sidebar', key: workbenchLabel('workbench.toggleSidebar') },
+    { id: 'toggleChat', label: 'View: Toggle Chat', key: workbenchLabel('workbench.toggleChat') },
     ...(deploy ? [{ id: 'page:deploy', label: 'View: Deploy' }] : []),
     { id: 'page:mcp', label: 'View: MCP Servers' },
     { id: 'page:sketches', label: 'View: Sketches' },
@@ -88,9 +89,9 @@ export function buildCommands(
     { id: 'page:finance', label: 'View: Finance' },
     { id: 'finance:portfolio', label: portfolio ? 'Finance: Hide portfolio' : 'Finance: Show portfolio' },
     { id: 'finance:personal', label: 'Finance: My finances' },
-    { id: 'file', label: 'Go to File', key: '⌘P' },
-    { id: 'untitled', label: 'File: New Untitled Text File', key: '⌘N' },
-    { id: 'repo', label: 'Chat: Open Repository', key: '⌘O' },
+    { id: 'file', label: 'Go to File', key: workbenchLabel('workbench.quickOpen') },
+    { id: 'untitled', label: 'File: New Untitled Text File', key: workbenchLabel('workbench.new') },
+    { id: 'repo', label: 'Chat: Open Repository', key: workbenchLabel('workbench.repo') },
     { id: 'newChat', label: 'Chat: New Chat' },
     ...providers
       .filter((p) => p.id !== 'claude')
@@ -106,7 +107,7 @@ export function buildCommands(
     { id: 'theme', label: 'Preferences: Toggle Theme' },
     { id: 'notify', label: 'Preferences: Toggle Notifications' },
     { id: 'shortcuts', label: 'Keyboard shortcuts', key: '?' },
-    { id: 'keybindings', label: 'Preferences: Open Keyboard Shortcuts', key: '⌘K ⌘S' },
+    { id: 'keybindings', label: 'Preferences: Open Keyboard Shortcuts', key: workbenchLabel('workbench.keybindings') },
     { id: 'phone', label: 'Open on Phone' },
     { id: 'restart', label: 'Developer: Restart Server When Agents Are Idle' },
   ].filter((c) => {

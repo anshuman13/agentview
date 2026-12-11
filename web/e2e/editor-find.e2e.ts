@@ -209,7 +209,7 @@ test('keyboard shortcuts: ⌘K ⌘S opens the list, a recorded chord rebinds Del
   const filter = group.getByRole('textbox', { name: 'Filter keybindings' });
   await expect(filter).toBeFocused();
   await filter.fill('delete line');
-  const table = group.getByRole('table', { name: 'Editor keybindings' });
+  const table = group.getByRole('table', { name: 'Keybindings' });
   await expect(table.locator('tbody tr')).toHaveCount(1);
   await table.locator('tbody tr').click();
 
@@ -223,19 +223,20 @@ test('keyboard shortcuts: ⌘K ⌘S opens the list, a recorded chord rebinds Del
   await expect(keys).toHaveValue('⌘D');
   await page.keyboard.press('Meta+k');
   await expect(keys).toHaveValue('⌘D ⌘K');
-  await page.keyboard.press('Meta+j');
+  await page.keyboard.press('Meta+k');
   await page.keyboard.press('Meta+u');
-  await expect(keys).toHaveValue('⌘J ⌘U');
+  await expect(keys).toHaveValue('⌘K ⌘U');
   await expect(dialog).toContainText('Up to two strokes');
   await page.keyboard.press('Enter');
   await expect(dialog).toBeHidden();
   const row = table.locator('tbody tr');
-  await expect(row).toContainText('⌘J ⌘U');
+  await expect(row).toContainText('⌘K ⌘U');
   await expect(row).toContainText('User');
 
   await group.getByRole('button', { name: 'Record keys' }).click();
-  await page.keyboard.press('Meta+j');
-  await expect(group.getByRole('textbox', { name: 'Press keys to filter' })).toHaveValue('⌘J');
+  await page.keyboard.press('Meta+k');
+  await page.keyboard.press('Meta+u');
+  await expect(group.getByRole('textbox', { name: 'Press keys to filter' })).toHaveValue('⌘K ⌘U');
   await expect(row).toHaveCount(1);
   await page.locator('.page-settings').screenshot({ path: info.outputPath('editor-keybindings.png') });
   await group.getByRole('button', { name: 'Record keys' }).click();
@@ -245,13 +246,13 @@ test('keyboard shortcuts: ⌘K ⌘S opens the list, a recorded chord rebinds Del
   await page.keyboard.press('Meta+Home');
   await page.keyboard.press('Meta+Shift+k');
   await expect(content).toContainText('const a');
-  await page.keyboard.press('Meta+j');
+  await page.keyboard.press('Meta+k');
   await page.keyboard.press('Meta+u');
   await expect(content).not.toContainText('const a');
 
   await page.keyboard.press('Meta+Shift+p');
   await page.keyboard.type('Delete Line');
-  await expect(page.locator('.palette')).toContainText('⌘J ⌘U');
+  await expect(page.locator('.palette')).toContainText('⌘K ⌘U');
   await page.keyboard.press('Escape');
 
   await page.keyboard.press('Meta+Shift+p');
@@ -261,4 +262,44 @@ test('keyboard shortcuts: ⌘K ⌘S opens the list, a recorded chord rebinds Del
   await row.getByRole('button', { name: 'Reset keybinding of Delete Line' }).click();
   await expect(row).toContainText('⇧⌘K');
   await expect(row).toContainText('Default');
+});
+
+test('keyboard shortcuts: Quick Open is listed as a workbench key and opens with its new key', async ({ page }) => {
+  await openExplorer(page);
+  await page.keyboard.press('Meta+Shift+p');
+  await page.keyboard.type('Open Keyboard Shortcuts');
+  await page.keyboard.press('Enter');
+  const group = page.getByRole('region', { name: 'Keyboard Shortcuts' });
+  await group.getByRole('textbox', { name: 'Filter keybindings' }).fill('go to file');
+  const row = group.getByRole('table', { name: 'Keybindings' }).locator('tbody tr');
+  await expect(row).toHaveCount(1);
+  await expect(row).toContainText('Workbench');
+  await expect(row).toContainText('⌘P');
+  await row.click();
+
+  const dialog = page.getByRole('dialog', { name: 'Change Keybinding: Go to File' });
+  await expect(dialog.getByRole('textbox', { name: 'Press the new keys' })).toBeFocused();
+  await page.keyboard.press('Meta+f');
+  await expect(dialog).toContainText('Also bound to Find, Find in Chat or Codex');
+  await page.keyboard.press('Meta+f');
+  await page.keyboard.press('Alt+Meta+g');
+  await page.keyboard.press('Enter');
+  await expect(row).toContainText('⌥⌘G');
+  await expect(row).toContainText('User');
+
+  const quickOpen = page.getByRole('dialog', { name: 'Go to file' });
+  await page.keyboard.press('Meta+p');
+  await expect(quickOpen).toBeHidden();
+  await page.keyboard.press('Alt+Meta+g');
+  await expect(quickOpen).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  await page.keyboard.press('Meta+Shift+p');
+  await page.keyboard.type('Go to File');
+  await expect(page.locator('.palette')).toContainText('⌥⌘G');
+  await page.keyboard.press('Escape');
+  await row.getByRole('button', { name: 'Reset keybinding of Go to File' }).click();
+  await expect(row).toContainText('⌘P');
+  await page.keyboard.press('Meta+p');
+  await expect(quickOpen).toBeVisible();
 });

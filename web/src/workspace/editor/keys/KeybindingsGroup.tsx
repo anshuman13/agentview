@@ -6,23 +6,20 @@ import { keyText, MAC } from '../../../app/shell/workbench/keys';
 import { keyLabel } from '../commands';
 import { VSCODE_KEYS } from '../keymap';
 import { keyConflicts, keyOverrides, normalKey, setKeyOverride, strokeOf, withOverrides } from './keybindings';
+import { keyRows, WORKBENCH_KEYS, type KeyRow } from './workbenchKeys';
 import './keybindings.css';
 
-type Row = { id: string; label: string; key: string; user: boolean };
-
-// Every binding a new key could clash with, the file view's ⌘S included.
-const ALL_KEYS = [...VSCODE_KEYS, { key: 'Mod-s', label: 'File: Save' }];
+// Every binding a new key could clash with: editor and workbench keys, the file view's ⌘S included.
+const ALL_KEYS = [
+  ...VSCODE_KEYS.filter((b) => !b.id?.startsWith('workbench.')),
+  ...WORKBENCH_KEYS,
+  { key: 'Mod-s', label: 'File: Save' },
+];
 
 const shown = (key: string) => (key ? keyText(keyLabel(key)) : '');
 
-function rowsOf(overrides: Record<string, string>): Row[] {
-  return VSCODE_KEYS.flatMap((b) =>
-    b.id && b.label ? [{ id: b.id, label: b.label, key: overrides[b.id] ?? b.key ?? '', user: !!overrides[b.id] }] : [],
-  );
-}
-
 // Rows whose label or key has the text, or whose key is or starts with the recorded strokes.
-function filterRows(rows: Row[], query: string, strokes: string[] | null) {
+function filterRows(rows: KeyRow[], query: string, strokes: string[] | null) {
   if (strokes) {
     if (!strokes.length) return rows;
     const k = normalKey(strokes.join(' '));
@@ -49,7 +46,7 @@ const own = (e: KeyboardEvent) => {
   e.stopPropagation();
 };
 
-function RecordDialog({ row, onClose }: { row: Row; onClose: () => void }) {
+function RecordDialog({ row, onClose }: { row: KeyRow; onClose: () => void }) {
   const [strokes, , press] = useStrokes();
   const field = useRef<HTMLInputElement>(null);
   // After the dialog has opened, which focuses the dialog itself.
@@ -60,7 +57,7 @@ function RecordDialog({ row, onClose }: { row: Row; onClose: () => void }) {
   const key = strokes.join(' ');
   const conflicts = key ? keyConflicts(withOverrides(ALL_KEYS, keyOverrides.get()), row.id, key) : [];
   const save = () => {
-    const fallback = VSCODE_KEYS.find((b) => b.id === row.id)?.key;
+    const fallback = keyRows(VSCODE_KEYS, {}).find((b) => b.id === row.id)?.key;
     setKeyOverride(row.id, normalKey(key) === normalKey(fallback ?? '') ? null : key);
   };
   return (
@@ -112,16 +109,16 @@ function RecordDialog({ row, onClose }: { row: Row; onClose: () => void }) {
   );
 }
 
-// The Keyboard Shortcuts group of Settings: every editor command with its key, a filter by text or by pressed keys,
+// The Keyboard Shortcuts group of Settings: every editor and workbench command with its key, a filter by text or by pressed keys,
 // and per row a change (record a key or a two-stroke chord) and a reset.
 export function KeybindingsGroup({ onBack }: { onBack: () => void }) {
   const { query: search } = useSettingsSearch();
   const overrides = keyOverrides.use();
-  const rows = rowsOf(overrides);
+  const rows = keyRows(VSCODE_KEYS, overrides);
   const [query, setQuery] = useState('');
   const [byKey, setByKey] = useState(false);
   const [strokes, setStrokes, press] = useStrokes();
-  const [editing, setEditing] = useState<Row | null>(null);
+  const [editing, setEditing] = useState<KeyRow | null>(null);
   const filterField = useRef<HTMLInputElement>(null);
   if (search)
     return (
@@ -132,7 +129,7 @@ export function KeybindingsGroup({ onBack }: { onBack: () => void }) {
         ))}
       </section>
     );
-  const columns: TableColumn<Row>[] = [
+  const columns: TableColumn<KeyRow>[] = [
     { key: 'label', header: 'Command', width: 'fill' },
     {
       key: 'key',
@@ -140,6 +137,7 @@ export function KeybindingsGroup({ onBack }: { onBack: () => void }) {
       width: 'fit',
       render: (r) => (r.key ? <Kbd>{shown(r.key)}</Kbd> : <span className="kb-none">-</span>),
     },
+    { key: 'when', header: 'When', width: 'fit' },
     { key: 'source', header: 'Source', width: 'fit', render: (r) => (r.user ? 'User' : 'Default') },
     {
       key: 'reset',
@@ -203,7 +201,7 @@ export function KeybindingsGroup({ onBack }: { onBack: () => void }) {
       </div>
       <Table
         size="sm"
-        label="Editor keybindings"
+        label="Keybindings"
         className="kb-table"
         columns={columns}
         rows={shownRows}
