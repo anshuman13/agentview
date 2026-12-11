@@ -261,6 +261,7 @@ test('a commit menu offers copy, GitHub, branch, tag, cherry-pick, revert and co
     'Cherry-pick Commit',
     'Revert Commit',
     'Reword...',
+    'Drop Commit...',
     'Reset Current Branch to Here...',
     'Compare with HEAD',
     'Compare with...',
@@ -364,7 +365,7 @@ test('Undo Commit shows on an unpushed HEAD only and asks first', async ({ page 
   await expect.poll(() => posts).toEqual([{ hash: 'abc1234'.padEnd(40, '0') }]);
 });
 
-test('Squash into Parent and Reword show on unpushed commits and post rewrite', async ({ page }) => {
+test('Squash into Parent, Reword and Drop Commit show on unpushed commits and post rewrite', async ({ page }) => {
   const posts: unknown[] = [];
   await page.route(
     (u) => u.pathname === '/api/git/rewrite',
@@ -378,6 +379,7 @@ test('Squash into Parent and Reword show on unpushed commits and post rewrite', 
   const items = page.getByRole('menuitem');
   await graph.locator('.graph-row').filter({ hasText: 'Merge branch feature/search' }).click({ button: 'right' });
   await expect(items.filter({ hasText: 'Reword' })).toHaveCount(0);
+  await expect(items.filter({ hasText: 'Drop Commit' })).toHaveCount(0);
   await expect(items.filter({ hasText: 'Squash into Parent' })).toHaveCount(0);
   await page.keyboard.press('Escape');
 
@@ -405,6 +407,13 @@ test('Squash into Parent and Reword show on unpushed commits and post rewrite', 
     op: 'reword',
     message: expect.stringMatching(/^Keep users signed in\n\nThe session/),
   });
+
+  await test.click({ button: 'right' });
+  await items.filter({ hasText: 'Drop Commit...' }).click();
+  await expect(dialog).toContainText('Add a test');
+  await dialog.getByRole('button', { name: 'Drop Commit' }).click();
+  await expect.poll(() => posts).toHaveLength(3);
+  expect(posts[2]).toEqual({ op: 'drop', hash: expect.stringMatching(/^def5678/) });
 });
 
 test('the Amend switch prefills the HEAD message and posts commit with amend', async ({ page }) => {

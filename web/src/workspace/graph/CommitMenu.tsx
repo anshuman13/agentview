@@ -74,6 +74,13 @@ const squashCommit = (commit: GraphCommit, run: Run): ConfirmRequest => ({
   run: () => run('rewrite', { op: 'squash', hash: commit.hash }),
 });
 
+const dropCommit = (commit: GraphCommit, run: Run): ConfirmRequest => ({
+  title: `Drop ${commit.hash.slice(0, 7)}?`,
+  detail: `${commit.subject}. The commit and its changes are removed, and the commits after it are rewritten.`,
+  action: 'Drop Commit',
+  run: () => run('rewrite', { op: 'drop', hash: commit.hash }),
+});
+
 // The input holds the subject; the rest of the message is kept.
 const rewordCommit = (commit: GraphCommit, run: Run, ask: (req: ConfirmRequest) => void) =>
   fetchDetails(commit.hash).then(
@@ -247,6 +254,11 @@ export function CommitMenuItems({
       {rewrite?.reword && (
         <MenuItem icon="edit" onClick={() => void rewordCommit(commit, run, ask)}>
           Reword...
+        </MenuItem>
+      )}
+      {rewrite?.reword && (
+        <MenuItem icon="discard" onClick={() => ask(dropCommit(commit, run))}>
+          Drop Commit...
         </MenuItem>
       )}
       {!commit.refs.some((r) => r.kind === 'head') && (

@@ -539,6 +539,28 @@ describe('rewrite', () => {
     expect(me.sh(['status', '--porcelain'])).toBe('');
   });
 
+  it('drops a commit, refuses a pushed one and stops on conflicts', async () => {
+    const { me, hash } = local();
+    await post(me.dir, 'rewrite', { op: 'drop', hash: hash('two') });
+    expect(me.sh(['log', '--format=%s'])).toBe('three\none\ninit');
+    expect(me.sh(['ls-files'])).toBe('a.txt\none.txt\nthree.txt');
+    await expect(post(me.dir, 'rewrite', { op: 'drop', hash: hash('init') })).rejects.toThrow('already pushed');
+
+    write(me.dir, 'one.txt', 'one\nmore\n');
+    me.sh(['commit', '-q', '-am', 'four']);
+    await expect(post(me.dir, 'rewrite', { op: 'drop', hash: hash('one') })).rejects.toThrow(
+      'Rewriting stopped on conflicts',
+    );
+    me.sh(['rebase', '--abort']);
+    expect(me.sh(['log', '--format=%s'])).toBe('four\nthree\none\ninit');
+
+    mkdirSync(path.join(me.dir, '.claude'));
+    write(me.dir, '.claude/settings.json', JSON.stringify({ permissions: { deny: ['Bash(git rebase*)'] } }));
+    await expect(post(me.dir, 'rewrite', { op: 'drop', hash: hash('three') })).rejects.toThrow(
+      'Blocked by the deny rules: git rebase*',
+    );
+  });
+
   it('refuses pushed commits, merges, a dirty tree and denied rebases', async () => {
     const { me, hash } = local();
     await expect(post(me.dir, 'rewrite', { op: 'reword', hash: hash('init'), message: 'x' })).rejects.toThrow(

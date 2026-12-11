@@ -136,7 +136,7 @@ const isAncestor = (cwd: string, hash: string) =>
   );
 
 // The commit `git rebase -i` starts after (undefined: --root), once the rewrite is allowed.
-async function rewriteBase(cwd: string, hash: string, op: 'squash' | 'reword') {
+async function rewriteBase(cwd: string, hash: string, op: 'squash' | 'reword' | 'drop') {
   if (!(await isAncestor(cwd, hash))) throw new Error('This commit is not on the current branch');
   const parents = await parentsOf(cwd, hash);
   if (parents.length > 1) throw new Error('A merge commit cannot be rewritten');
@@ -151,11 +151,11 @@ async function rewriteBase(cwd: string, hash: string, op: 'squash' | 'reword') {
   return base;
 }
 
-// Squash a commit into its parent (messages combined) or reword it, through `git rebase -i`. Only unpushed commits
+// Squash a commit into its parent (messages combined), reword it or drop it, through `git rebase -i`. Only unpushed commits
 // on the current branch, with a clean tree and no merge between them and HEAD.
 async function rewrite(cwd: string, body: Body) {
   const op = text(body, 'op');
-  if (op !== 'squash' && op !== 'reword') throw new Error('op must be squash or reword');
+  if (op !== 'squash' && op !== 'reword' && op !== 'drop') throw new Error('op must be squash, reword or drop');
   const hash = (await git(cwd, ['rev-parse', '--verify', `${arg(body, 'hash', 'commit')}^{commit}`])).trim();
   const message = String(body.message ?? '');
   if (op === 'reword' && !message.trim()) throw new Error('Commit message is empty');
