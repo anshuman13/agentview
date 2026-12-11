@@ -1,9 +1,9 @@
 import { useState, type MutableRefObject } from 'react';
 import type { EditorView } from '@codemirror/view';
-import type { TsFileEdits } from '../../../../shared/protocol';
-import { Confirm, type ConfirmRequest, cssVars, TextField, toast } from '../../ui';
-import { errText } from '../../../../shared/util';
-import { formatTarget } from './format';
+import type { TsFileEdits } from '../../../../../shared/protocol';
+import { Confirm, type ConfirmRequest, cssVars, TextField, toast } from '../../../ui';
+import { errText } from '../../../../../shared/util';
+import { formatTarget } from '../format';
 import { requestTs, tsRename } from './tsClient';
 import { applyTsEdits, plural, unopenedOf } from './tsEdits';
 

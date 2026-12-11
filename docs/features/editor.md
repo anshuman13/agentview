@@ -146,22 +146,22 @@ outside the project dropped; a symbol tsserver cannot rename answers `{error}` w
 same shape as a rename) or `organizeImports` (`{edits: [{path, edits}]}` for the whole file); `pos` is the 0-based
 offset in `text`. A failed request answers `{error}`.
 
-In the file view (`web/src/workspace/editor/tsClient.ts`, only for those extensions):
+In the file view (`web/src/workspace/editor/ts/tsClient.ts`, only for those extensions):
 - Hovering a symbol shows a card with its highlighted type and its docs.
 - Completions open after a `.` or while typing an identifier, and on ⌃Space (palette: Editor: Trigger Suggest): one
   row per entry with its kind icon and, for an auto-import, the module; the selected entry's signature and docs show
   beside the list. Picking an auto-import also adds its import, unless the text changed while it was asked for.
 - F12 or ⌘-click goes to the definition: the caret moves within the file, or the other file opens at its line.
-- ⇧F12 opens the References panel under the editor (`editor/References.tsx`), one row per reference with its line;
+- ⇧F12 opens the References panel under the editor (`editor/ts/References.tsx`), one row per reference with its line;
   a click goes there, Esc or the close button closes it.
-- F2 (palette: Editor: Rename Symbol) opens a small input under the symbol with its name selected (`editor/Rename.tsx`);
-  Enter renames, Esc or leaving it cancels. A mounted file view of an affected file (either group) takes its edits as
+- F2 (palette: Editor: Rename Symbol) opens a small input under the symbol with its name selected
+  (`editor/ts/Rename.tsx`); Enter renames, Esc or leaving it cancels. A mounted file view of an affected file (either group) takes its edits as
   one undo step and turns dirty; another open tab gets them as unsaved text. When some files are not open, a Confirm
   lists every file with its edit count first, then those files are read and written through `PUT /api/file` (with
   the read mtime). A toast counts the occurrences and files.
-- ⌘. (palette: Editor: Quick Fix...) opens a Quick Fix picker at the caret (`editor/QuickFix.tsx`) with tsserver's
+- ⌘. (palette: Editor: Quick Fix...) opens a Quick Fix picker at the caret (`editor/ts/QuickFix.tsx`) with tsserver's
   fixes there, such as adding a missing import; each diagnostic's hover and the problems list also carry a Quick
-  Fix... action for its start. Picking one applies its edits through the rename path (`editor/tsEdits.ts`): one undo
+  Fix... action for its start. Picking one applies its edits through the rename path (`editor/ts/tsEdits.ts`): one undo
   step per mounted view, unsaved text for other open tabs, and files that are not open written at once. With no fix
   there a toast says so.
 - ⇧⌥O (palette: Editor: Organize Imports) sorts the file's imports and drops unused ones, one undo step; nothing

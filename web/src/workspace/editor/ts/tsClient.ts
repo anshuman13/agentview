@@ -16,15 +16,15 @@ import type {
   TsOp,
   TsReply,
   TsSpan,
-} from '../../../../shared/protocol';
-import { api, setUi } from '../../app/store';
-import { apiUrl } from '../../app/api';
-import { toast } from '../../ui';
-import { highlightLines, parserFor } from '../../ui/code/codeHighlight';
-import { createStore } from '../../ui/hooks/createStore';
-import { formatTarget } from './format';
-import { keyLabel, tsProblems, type EditorCommand } from './commands';
-import { altLetters } from './keymap';
+} from '../../../../../shared/protocol';
+import { api, setUi } from '../../../app/store';
+import { apiUrl } from '../../../app/api';
+import { toast } from '../../../ui';
+import { highlightLines, parserFor } from '../../../ui/code/codeHighlight';
+import { createStore } from '../../../ui/hooks/createStore';
+import { formatTarget } from '../format';
+import { keyLabel, tsProblems, type EditorCommand } from '../commands';
+import { altLetters } from '../keymap';
 
 export const isTsFile = (path: string) => /\.[cm]?[jt]sx?$/.test(path);
 

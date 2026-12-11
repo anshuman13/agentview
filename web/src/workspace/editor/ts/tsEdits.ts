@@ -1,11 +1,11 @@
 import { Text } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
-import type { TsFileEdits } from '../../../../shared/protocol';
-import { getState } from '../../app/store';
-import { FILES_CHANGED, fileRequest } from '../fileApi';
-import { bufferKey, getBuffer, setBuffer } from './buffers';
-import { formatTarget } from './format';
-import { getGroups, getTabs } from './tabStore';
+import type { TsFileEdits } from '../../../../../shared/protocol';
+import { getState } from '../../../app/store';
+import { FILES_CHANGED, fileRequest } from '../../fileApi';
+import { bufferKey, getBuffer, setBuffer } from '../buffers';
+import { formatTarget } from '../format';
+import { getGroups, getTabs } from '../tabStore';
 import { changesOf, tsViews } from './tsClient';
 
 const edited = (text: string, f: TsFileEdits) => {

@@ -23,10 +23,10 @@ import { insertSpaces, minimap, renderWhitespace, stickyScroll, tabSize } from '
 import { minimapView } from './editor/minimap';
 import { stickyScrollView } from './editor/stickyScroll';
 import { boundaryWhitespace } from './editor/whitespace';
-import { TS_COMMANDS, isTsFile, tsFeatures } from './editor/tsClient';
-import { References } from './editor/References';
-import { QuickFix } from './editor/QuickFix';
-import { Rename } from './editor/Rename';
+import { TS_COMMANDS, isTsFile, tsFeatures } from './editor/ts/tsClient';
+import { References } from './editor/ts/References';
+import { QuickFix } from './editor/ts/QuickFix';
+import { Rename } from './editor/ts/Rename';
 import { sharedDoc } from './editor/sharedDoc';
 import { blame } from './blame/blameExtension';
 

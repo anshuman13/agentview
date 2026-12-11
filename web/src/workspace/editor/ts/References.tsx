@@ -1,4 +1,4 @@
-import { IconButton, ListRow } from '../../ui';
+import { IconButton, ListRow } from '../../../ui';
 import { openSpan, tsReferences } from './tsClient';
 
 // Shift+F12's list under the editor: one row per reference with its line text; a click opens it.

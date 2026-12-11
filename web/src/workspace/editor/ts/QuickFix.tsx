@@ -1,8 +1,8 @@
 import type { MutableRefObject } from 'react';
 import type { EditorView } from '@codemirror/view';
-import { QuickPick, toast } from '../../ui';
-import { errText } from '../../../../shared/util';
-import { formatTarget } from './format';
+import { QuickPick, toast } from '../../../ui';
+import { errText } from '../../../../../shared/util';
+import { formatTarget } from '../format';
 import { tsFixes } from './tsClient';
 import { applyTsEdits, plural, unopenedOf } from './tsEdits';
 
