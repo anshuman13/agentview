@@ -220,6 +220,15 @@ function GroupPane({ group, focused }: { group: Group; focused: boolean }) {
   const wrapDefault = wordWrap.use();
   const [wrap, setWrap] = useState(wrapDefault);
   useEffect(() => setWrap(wrapDefault), [wrapDefault]);
+  // ⌥Z Toggle Word Wrap in the focused group.
+  useEffect(() => {
+    if (!focused) return;
+    const onCommand = (e: Event) => {
+      if ((e as CustomEvent<{ id: string }>).detail.id === 'editor:toggleWrap') setWrap((w) => !w);
+    };
+    window.addEventListener('agentview:command', onCommand);
+    return () => window.removeEventListener('agentview:command', onCommand);
+  }, [focused]);
   const [changesOnly, setChangesOnly] = useState(true);
   const [split, setSplit] = useState(() => readFlag(SPLIT_KEY, false));
   const [saving, setSaving] = useState<'' | 'saving' | 'saved' | 'failed'>('');

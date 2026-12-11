@@ -19,6 +19,8 @@ import {
   indentMore,
   moveLineDown,
   moveLineUp,
+  lineComment,
+  lineUncomment,
   selectLine,
   toggleBlockComment,
   toggleComment,
@@ -55,7 +57,15 @@ import { keyOverrides, openKeybindings, withOverrides } from './keys/keybindings
 import { saveAll } from './saveActions';
 import { keepFile, openPreviewToSide } from './tabs/tabStore';
 import { getState } from '../../app/store';
-import { expandHistory, expandSelection, shrinkSelection } from './selection';
+import {
+  addCursorsToLineEnds,
+  changeAllOccurrences,
+  expandHistory,
+  expandSelection,
+  moveSelectionToNextMatch,
+  shrinkSelection,
+} from './selection';
+import { command } from '../../ui/util';
 import { trimTrailingWhitespace } from './whitespace';
 import { regionFolds } from './regionFolds';
 import { foldBlockComments, foldEnclosing, foldLevel, foldRecursively, toggleFold, unfoldRecursively } from './folds';
@@ -98,6 +108,12 @@ const runSaveAll = () => {
   return true;
 };
 
+// The shown file's Word wrap toggle (CodePane), whatever the Word wrap setting.
+const toggleWordWrap = () => {
+  command('editor:toggleWrap');
+  return true;
+};
+
 const keepEditor = () => {
   keepFile(getState().ui.openFile);
   return true;
@@ -135,6 +151,14 @@ export const FIND_KEYS: Binding[] = [
 export const VSCODE_KEYS: Binding[] = [
   { key: 'Mod-d', run: selectNextOccurrence, id: 'addNext', label: 'Add Selection To Next Find Match' },
   { key: 'Mod-Shift-l', run: selectSelectionMatches, id: 'selectAll', label: 'Select All Occurrences' },
+  { key: 'Mod-F2', run: changeAllOccurrences, id: 'changeAll', label: 'Change All Occurrences' },
+  {
+    key: 'Mod-k Mod-d',
+    run: moveSelectionToNextMatch,
+    id: 'moveToNext',
+    label: 'Move Last Selection to Next Find Match',
+  },
+  { key: 'Shift-Alt-i', run: addCursorsToLineEnds, id: 'cursorsLineEnds', label: 'Add Cursors to Line Ends' },
   { key: 'Mod-Alt-ArrowUp', run: addCursorAbove, id: 'cursorAbove', label: 'Add Cursor Above' },
   { key: 'Mod-Alt-ArrowDown', run: addCursorBelow, id: 'cursorBelow', label: 'Add Cursor Below' },
   { key: 'Alt-ArrowUp', run: moveLineUp, id: 'moveUp', label: 'Move Line Up' },
@@ -143,6 +167,8 @@ export const VSCODE_KEYS: Binding[] = [
   { key: 'Shift-Alt-ArrowDown', run: copyLineDown, id: 'copyDown', label: 'Copy Line Down' },
   { key: 'Mod-Shift-k', run: deleteLine, id: 'deleteLine', label: 'Delete Line' },
   { key: 'Mod-/', run: toggleComment, id: 'comment', label: 'Toggle Line Comment' },
+  { key: 'Mod-k Mod-c', run: lineComment, id: 'addComment', label: 'Add Line Comment' },
+  { key: 'Mod-k Mod-u', run: lineUncomment, id: 'removeComment', label: 'Remove Line Comment' },
   { key: 'Shift-Alt-a', run: toggleBlockComment, id: 'blockComment', label: 'Toggle Block Comment' },
   { key: 'Mod-l', run: selectLine, id: 'selectLine', label: 'Expand Line Selection' },
   { key: 'Mod-]', run: indentMore, id: 'indent', label: 'Indent Line' },
@@ -174,6 +200,7 @@ export const VSCODE_KEYS: Binding[] = [
   { key: 'Mod-k m', run: changeLanguageMode, id: 'language', label: 'Change Language Mode' },
   { key: 'Mod-k Enter', run: keepEditor, id: 'keepEditor', label: 'Keep Editor' },
   { key: 'Mod-k v', run: openPreviewToSide, id: 'previewToSide', label: 'Markdown: Open Preview to the Side' },
+  { key: 'Alt-z', run: toggleWordWrap, id: 'toggleWrap', label: 'Toggle Word Wrap' },
   { key: 'Ctrl-j', run: joinLines, id: 'joinLines', label: 'Join Lines' },
   {
     key: 'Mod-k Mod-s',

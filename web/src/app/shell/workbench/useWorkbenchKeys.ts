@@ -53,10 +53,11 @@ function find(e: KeyboardEvent, view: View) {
 // and whether its handler decides on preventDefault itself.
 type KeyRow = { id: string; run: (e: KeyboardEvent) => void; when?: () => boolean; own?: boolean };
 
-// Runs the row whose key the stroke ends, or keeps the stroke when it starts a chord.
+// Runs the row whose key the stroke ends, or keeps the stroke when it starts a chord. A key the editor or terminal
+// already ran (⌘I ending ⌘K ⌘I) is theirs.
 function runKey(e: KeyboardEvent, table: KeyRow[]) {
   const stroke = commandStroke(e, MAC);
-  if (!stroke) return;
+  if (!stroke || (e.defaultPrevented && ownsKeys(e))) return;
   const first = Date.now() - chord.at < CHORD_MS ? chord.stroke : '';
   chord.stroke = '';
   const strokes = first ? `${first} ${stroke}` : stroke;

@@ -103,6 +103,20 @@ test('TypeScript: hover card, error squiggle, F12 to another file and Shift+F12 
   await expect(card).toContainText('const limit: 10');
   await expect(card).toContainText('How many turns a chat keeps.');
   await pane.screenshot({ path: info.outputPath('editor-ts-hover.png') });
+  await page.mouse.move(0, 0);
+  await expect(card).toHaveCount(0);
+
+  // ⌘K ⌘I shows the same card at the caret; Escape closes it.
+  await content.getByText('limit', { exact: true }).last().click();
+  await page.mouse.move(0, 0);
+  await page.keyboard.press('ControlOrMeta+k');
+  await page.keyboard.press('ControlOrMeta+i');
+  await expect(card).toContainText('const limit: 10');
+  const caret = await pane.locator('.cm-activeLine').boundingBox();
+  const box = await card.boundingBox();
+  expect(Math.abs((box?.y ?? 0) + (box?.height ?? 0) - (caret?.y ?? 0))).toBeLessThan(12);
+  await page.keyboard.press('Escape');
+  await expect(card).toHaveCount(0);
 
   await content.getByText('limit', { exact: true }).first().click();
   await page.keyboard.press('Shift+F12');

@@ -63,6 +63,29 @@ describe('VS Code keymap', () => {
     ]);
   });
 
+  it('changes all occurrences, moves the last selection and adds cursors at line ends', () => {
+    expect(press('Mod-F2', 'a|b x ab ab').sel).toEqual([
+      [0, 2],
+      [5, 7],
+      [8, 10],
+    ]);
+    expect(press('Mod-k Mod-d', '[ab] x ab ab').sel).toEqual([[5, 7]]);
+    expect(press('Mod-k Mod-d', 'ab x [ab] ab').sel).toEqual([[8, 10]]);
+    expect(press('Mod-k Mod-d', 'ab x ab [ab]').sel).toEqual([[0, 2]]);
+    expect(press('Mod-k Mod-d', '[ab] x').sel).toEqual([[0, 2]]);
+    expect(press('Shift-Alt-i', 'a[b\ncd\ne]f').sel).toEqual([
+      [2, 2],
+      [5, 5],
+      [8, 8],
+    ]);
+  });
+
+  it('adds and removes line comments', () => {
+    expect(press('Mod-k Mod-c', 'a|\nb').doc).toBe('// a\nb');
+    expect(press('Mod-k Mod-u', '// a|').doc).toBe('a');
+    expect(press('Mod-k Mod-u', 'a|').doc).toBe('a');
+  });
+
   it('moves and copies lines', () => {
     expect(press('Alt-ArrowUp', 'a\nb|').doc).toBe('b\na');
     expect(press('Alt-ArrowDown', 'a|\nb').doc).toBe('b\na');

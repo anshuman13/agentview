@@ -37,7 +37,7 @@ export const SHORTCUTS: { group: string; rows: { key: string; label: string }[] 
       { key: '⌘\\', label: 'Split the editor into two groups' },
       { key: '⌘1 / ⌘2', label: 'Focus the left or right editor group' },
       { key: '⌃⌘← / ⌃⌘→', label: 'Move the file tab into the left or right editor group' },
-      { key: '⌥⌘← / ⌥⌘→ or ⌃Tab / ⌃⇧Tab', label: 'Previous or next file tab' },
+      { key: '⌥⌘← / ⌥⌘→, ⇧⌘[ / ⇧⌘] or ⌃⇧Tab / ⌃Tab', label: 'Previous or next file tab' },
       { key: '⌘,', label: 'Open Settings with the search focused' },
       { key: 'j / k or arrows', label: 'Move between chats in Sessions; Enter opens' },
       { key: '⇧⌘] / ⇧⌘[', label: 'Next or previous open chat in Sessions, wraps' },

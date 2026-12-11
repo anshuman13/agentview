@@ -25,7 +25,7 @@ or a page puts focus back on what opened it.
 | ⌘\ | Split the editor into two groups |
 | ⌘1 / ⌘2 | Focus the left or right editor group |
 | ⌃⌘← / ⌃⌘→ | Move the shown file tab into the left or right editor group (splits first with one group) |
-| ⌥⌘← / ⌥⌘→ or ⌃Tab / ⌃⇧Tab | Previous or next file tab |
+| ⌥⌘← / ⌥⌘→, ⇧⌘[ / ⇧⌘] or ⌃⇧Tab / ⌃Tab | Previous or next file tab |
 | ⌘, | Open Settings with the search focused |
 | ⌘I | Focus the assistant |
 | ? | Show the keyboard shortcuts (outside text fields) |
@@ -59,7 +59,8 @@ In an editable file (`web/src/workspace/editor/keymap.ts`; each row is also an `
 the defaults; ⌘K ⌘S opens Keyboard Shortcuts, which lists the keys in use and changes them (see editor.md). Find, Find
 Next, Find Previous and Go to Line also work in the read-only diff. In the find widget: Enter and ⇧Enter step through
 matches, ⌥⌘C, ⌥⌘W and ⌥⌘R toggle Match Case, Whole Word and Regex, ⌥⌘L Find in Selection, ⌥⌘P Preserve Case, ↑
-and ↓ step through the last 20 queries, ⌘Enter in the replace field replaces all, Esc closes.
+and ↓ step through the last 20 queries, ⌘Enter in the replace field replaces all, Esc closes. ⌘F2 takes the word at
+the caret when nothing is selected; ⌥Z toggles wrap for the shown file, also when the Word wrap setting is off.
 ⌘G and ⇧⌘G also find next and previous with the widget closed. ⌘E in a file wins over View: Switch File and Browser.
 Rows with `-` have no key in VS Code either and run from the palette. Each text transform is one undo step and works on every cursor; Sort and Delete Duplicate Lines with one empty cursor apply to the whole file.
 
@@ -67,6 +68,9 @@ Rows with `-` have no key in VS Code either and run from the palette. Each text 
 | --- | --- |
 | ⌘D | Add Selection To Next Find Match |
 | ⇧⌘L | Select All Occurrences |
+| ⌘F2 | Change All Occurrences |
+| ⌘K ⌘D | Move Last Selection to Next Find Match |
+| ⌥⇧I | Add Cursors to Line Ends |
 | ⌥⌘↑ | Add Cursor Above |
 | ⌥⌘↓ | Add Cursor Below |
 | ⌥↑ | Move Line Up |
@@ -75,6 +79,8 @@ Rows with `-` have no key in VS Code either and run from the palette. Each text 
 | ⌥⇧↓ | Copy Line Down |
 | ⇧⌘K | Delete Line |
 | ⌘/ | Toggle Line Comment |
+| ⌘K ⌘C | Add Line Comment |
+| ⌘K ⌘U | Remove Line Comment |
 | ⌥⇧A | Toggle Block Comment |
 | ⌘L | Expand Line Selection |
 | ⌘] | Indent Line |
@@ -107,6 +113,7 @@ Rows with `-` have no key in VS Code either and run from the palette. Each text 
 | ⌘K M | Change Language Mode |
 | ⌘K ↩ | Keep Editor |
 | ⌘K V | Markdown: Open Preview to the Side |
+| ⌥Z | Toggle Word Wrap |
 | ⌃J | Join Lines |
 | - | Sort Lines Ascending |
 | - | Sort Lines Descending |

@@ -224,19 +224,19 @@ test('keyboard shortcuts: ⌘K ⌘S opens the list, a recorded chord rebinds Del
   await page.keyboard.press('Meta+k');
   await expect(keys).toHaveValue('⌘D ⌘K');
   await page.keyboard.press('Meta+k');
-  await page.keyboard.press('Meta+u');
-  await expect(keys).toHaveValue('⌘K ⌘U');
+  await page.keyboard.press('Meta+y');
+  await expect(keys).toHaveValue('⌘K ⌘Y');
   await expect(dialog).toContainText('Up to two strokes');
   await page.keyboard.press('Enter');
   await expect(dialog).toBeHidden();
   const row = table.locator('tbody tr');
-  await expect(row).toContainText('⌘K ⌘U');
+  await expect(row).toContainText('⌘K ⌘Y');
   await expect(row).toContainText('User');
 
   await group.getByRole('button', { name: 'Record keys' }).click();
   await page.keyboard.press('Meta+k');
-  await page.keyboard.press('Meta+u');
-  await expect(group.getByRole('textbox', { name: 'Press keys to filter' })).toHaveValue('⌘K ⌘U');
+  await page.keyboard.press('Meta+y');
+  await expect(group.getByRole('textbox', { name: 'Press keys to filter' })).toHaveValue('⌘K ⌘Y');
   await expect(row).toHaveCount(1);
   await page.locator('.page-settings').screenshot({ path: info.outputPath('editor-keybindings.png') });
   await group.getByRole('button', { name: 'Record keys' }).click();
@@ -247,12 +247,12 @@ test('keyboard shortcuts: ⌘K ⌘S opens the list, a recorded chord rebinds Del
   await page.keyboard.press('Meta+Shift+k');
   await expect(content).toContainText('const a');
   await page.keyboard.press('Meta+k');
-  await page.keyboard.press('Meta+u');
+  await page.keyboard.press('Meta+y');
   await expect(content).not.toContainText('const a');
 
   await page.keyboard.press('Meta+Shift+p');
   await page.keyboard.type('Delete Line');
-  await expect(page.locator('.palette')).toContainText('⌘K ⌘U');
+  await expect(page.locator('.palette')).toContainText('⌘K ⌘Y');
   await page.keyboard.press('Escape');
 
   await page.keyboard.press('Meta+Shift+p');

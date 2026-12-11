@@ -43,6 +43,10 @@ type TabAct =
   | 'reopen'
   | 'prev'
   | 'next'
+  | 'prevBracket'
+  | 'nextBracket'
+  | 'prevTab'
+  | 'nextTab'
   | 'split'
   | 'group1'
   | 'group2'
@@ -50,7 +54,8 @@ type TabAct =
   | 'moveNext';
 
 // The tab key a keydown means: the Keyboard Shortcuts page's keys for ⌘N new untitled file, ⇧⌘S Save As, ⌘W, ⇧⌘T,
-// ⌥⌘←/→, ⌘\ split, ⌘1 / ⌘2 group focus and ⌃⌘← / ⌃⌘→ moving the shown tab into the left or right group; ⌃Tab / ⌃⇧Tab.
+// ⌥⌘←/→ (also ⇧⌘[ / ⇧⌘] and ⌃⇧Tab / ⌃Tab), ⌘\ split, ⌘1 / ⌘2 group focus and ⌃⌘← / ⌃⌘→ moving the shown tab into
+// the left or right group. Off a Mac, Ctrl is Mod, so ⌃Tab is matched by key.
 const TAB_ACTS: TabAct[] = [
   'new',
   'saveAs',
@@ -58,6 +63,10 @@ const TAB_ACTS: TabAct[] = [
   'reopen',
   'prev',
   'next',
+  'prevBracket',
+  'nextBracket',
+  'prevTab',
+  'nextTab',
   'split',
   'group1',
   'group2',
@@ -65,7 +74,7 @@ const TAB_ACTS: TabAct[] = [
   'moveNext',
 ];
 function tabKey(e: KeyboardEvent): TabAct | null {
-  if (e.key === 'Tab' && e.ctrlKey && !e.metaKey) return e.shiftKey ? 'prev' : 'next';
+  if (!MAC && e.key === 'Tab' && e.ctrlKey) return e.shiftKey ? 'prevTab' : 'nextTab';
   const stroke = commandStroke(e, MAC);
   return (stroke && TAB_ACTS.find((act) => isWorkbenchKey(stroke, `workbench.${act}`))) || null;
 }
@@ -103,7 +112,7 @@ function runTabKey(act: TabAct, fileShown: boolean, guard: Guard, showFile: () =
   if (act === 'split') splitEditor();
   else if (act === 'saveAs') fileAction('saveAs')();
   else if (act === 'close') closeGuarded(guard, [shown]);
-  else showTab(act === 'prev' ? -1 : 1);
+  else showTab(act.startsWith('prev') ? -1 : 1);
   return true;
 }
 
