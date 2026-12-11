@@ -1,4 +1,4 @@
-import { expect, test } from './test';
+import { expect, type Page, test } from './test';
 import { openExplorer, screens } from './screens';
 
 // The Source Control commit graph on the stub: columns, a merge, background stats and windowed paging.
@@ -95,13 +95,14 @@ test('a commit menu offers copy, GitHub, branch, tag, cherry-pick, revert and co
     'Cherry-pick Commit',
     'Revert Commit',
     'Compare with HEAD',
+    'Compare with...',
   ]);
   await items.filter({ hasText: 'Create Branch Here' }).click();
   await expect(page.getByRole('alertdialog')).toContainText('Create branch at def5678');
 });
 
 // Editor blame: inline text on the cursor line, the gutter with an age tint, the hover card and Open commit.
-test('blame shows inline, in the gutter and in a hover card that opens the commit', async ({ page }, info) => {
+async function routeBlame(page: Page) {
   const day = 86_400_000;
   const content = Array.from({ length: 12 }, (_, i) => `export const line${i} = ${i};`).join('\n');
   const [a, b] = ['abc1234'.padEnd(40, '0'), 'e1e1e1e'.padEnd(40, '0')];
@@ -140,6 +141,10 @@ test('blame shows inline, in the gutter and in a hover card that opens the commi
         },
       }),
   );
+}
+
+test('blame shows inline, in the gutter and in a hover card that opens the commit', async ({ page }, info) => {
+  await routeBlame(page);
   await openExplorer(page);
   await page.getByRole('tree', { name: 'Files' }).locator('[data-path="server/src/session/compaction.ts"]').click();
   const pane = page.locator('.cd-pane');
@@ -158,4 +163,37 @@ test('blame shows inline, in the gutter and in a hover card that opens the commi
   await card.getByRole('button', { name: 'Open commit' }).click();
   await expect(page.getByRole('region', { name: 'Commit details' })).toContainText('The session now lasts an hour');
   await pane.getByRole('button', { name: 'Blame gutter' }).click();
+});
+
+test('line history from the blame card, then file history and a compare', async ({ page }, info) => {
+  await routeBlame(page);
+  await openExplorer(page);
+  await page.getByRole('tree', { name: 'Files' }).locator('[data-path="server/src/session/compaction.ts"]').click();
+  const pane = page.locator('.cd-pane');
+  await pane.locator('.cm-content').getByText('line6 = 6').click();
+  await pane.locator('.cm-blame-inline').hover();
+  await page.locator('.blame-card').getByRole('button', { name: 'Line history' }).click();
+  const lines = page.getByRole('region', { name: 'Line history' });
+  await expect(lines.locator('.graph-history-of')).toHaveText('compaction.ts:7');
+  await expect(lines.locator('.graph-row')).toHaveCount(1);
+  await lines.locator('.graph-row').click();
+  await expect(lines.getByRole('region', { name: 'Commit details' })).toContainText('The session now lasts an hour');
+  await page.screenshot({ path: info.outputPath('line-history.png') });
+  await lines.getByRole('button', { name: 'Line history' }).hover();
+  await lines.getByRole('button', { name: 'Show file history' }).click();
+  const file = page.getByRole('region', { name: 'File history' });
+  await expect(file.locator('.graph-row')).toHaveCount(3);
+
+  const row = page.getByRole('tree', { name: 'Commit graph' }).locator('.graph-row').filter({ hasText: 'Add a test' });
+  await row.click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Compare with...' }).click();
+  await page.getByRole('option', { name: /^main/ }).click();
+  const compare = page.getByRole('region', { name: 'Compare' });
+  await expect(compare.getByRole('button', { name: 'main' })).toBeVisible();
+  await expect(compare.getByRole('button', { name: 'def5678' })).toBeVisible();
+  await expect(compare.locator('.scm-commit-row')).toContainText('Add a test');
+  await compare.getByRole('radio', { name: 'a...b' }).click();
+  await compare.getByRole('button', { name: 'Swap sides' }).click();
+  await expect(compare.locator('.graph-compare-bar .bt').first()).toHaveText('def5678');
+  await compare.screenshot({ path: info.outputPath('compare.png') });
 });

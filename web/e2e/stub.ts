@@ -380,6 +380,12 @@ const graphSearch = (u: URL) => {
   );
   return { commits: hits.slice(skip, skip + limit), more: skip + limit < hits.length };
 };
+// File history: three commits of the file; Line history (`lines=a,b`): the one that touched them.
+const fileLog = (u: URL) => {
+  const all = graphCommits();
+  const commits = u.searchParams.get('lines') ? [all[0]] : [all[0], all[3], all[5]];
+  return { commits: commits.map((c) => ({ ...c, refs: [] })), more: false };
+};
 const gitRefs = () => ({
   branches: [
     { name: 'fix-login', hash: 'abc1234', current: true, upstream: 'origin/fix-login', ahead: 2, behind: 0 },
@@ -840,6 +846,11 @@ const GET: Record<string, (u: URL) => unknown> = {
   '/api/git/refs': gitRefs,
   '/api/git/details': commitDetails,
   '/api/git/file': revFile,
+  '/api/git/log': fileLog,
+  '/api/git/compare': () => ({
+    ...branchDiff,
+    commits: [{ hash: 'def5678', subject: 'Add a test', at: Date.now() - 7_200_000 }],
+  }),
   '/api/git/pull': () => json({ error: 'fatal: Not possible to fast-forward, aborting.' }, 409),
   '/api/gh/prs': () => [
     {

@@ -18,7 +18,7 @@ import { age } from '../graph/GraphRow';
 import { fetchBlame } from '../graph/gitApi';
 import { cardView } from './BlameCard';
 import { heat, inlineLabel, lineHashes, mapLines, span, UNCOMMITTED } from './blameLogic';
-import { gutterOn, openCommit, toggleGutter } from './blameStore';
+import { gutterOn, openCommit, showHistory, toggleGutter } from './blameStore';
 import '../../styles/features/blame.css';
 
 // Editor blame (docs/features/workspace.md, "Source Control history"): inline text on the cursor line, an optional
@@ -256,6 +256,30 @@ const BLAME_COMMANDS: EditorCommand[] = [
       ];
       if (!hash || hash === UNCOMMITTED) return false;
       openCommit(hash);
+      return true;
+    },
+  },
+  {
+    id: 'editor:fileHistory',
+    label: 'Git: File history',
+    key: '',
+    run: (view) => {
+      const path = view.state.field(blamed, false)?.path;
+      if (!path) return false;
+      showHistory({ path });
+      return true;
+    },
+  },
+  {
+    id: 'editor:lineHistory',
+    label: 'Git: Line history',
+    key: '',
+    run: (view) => {
+      const path = view.state.field(blamed, false)?.path;
+      if (!path) return false;
+      const { doc, selection } = view.state;
+      const { from, to } = selection.main;
+      showHistory({ path, start: doc.lineAt(from).number, end: doc.lineAt(to).number });
       return true;
     },
   },

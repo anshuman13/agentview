@@ -11,9 +11,15 @@ export function toggleGutter() {
   gutterOn.set(on);
 }
 
-// A Line history request from the hover card or the palette: the file and its 1-based line range.
+// A file and its 1-based line range.
 export type LineRange = { path: string; start: number; end: number };
-export const lineHistory = createStore<LineRange | null>(null);
+// What Source Control's history section shows: a file's commits, or with a range those that touched its lines.
+export type HistoryTarget = { path: string; start?: number; end?: number };
+export const historyOf = createStore<HistoryTarget | null>(null);
+export function showHistory(target: HistoryTarget) {
+  historyOf.set(target);
+  command('view:changes');
+}
 
 // Shows Source Control with the commit's details open in the graph, which takes the hash once it is mounted.
 export const commitToOpen = createStore<string | null>(null);

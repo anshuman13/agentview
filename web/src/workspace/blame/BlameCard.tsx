@@ -6,7 +6,7 @@ import { Avatar, Button, toast } from '../../ui';
 import { copyText } from '../../ui/util';
 import { age } from '../graph/GraphRow';
 import { isMe, UNCOMMITTED } from './blameLogic';
-import { type LineRange, lineHistory, openCommit } from './blameStore';
+import { type LineRange, openCommit, showHistory } from './blameStore';
 
 type CardProps = { hash: string; blame: GitBlame; lines: LineRange; onDone: () => void };
 
@@ -18,7 +18,7 @@ function BlameHover({ hash, blame, lines, onDone }: CardProps) {
       small
       icon="history"
       onClick={() => {
-        lineHistory.set(lines);
+        showHistory(lines);
         onDone();
       }}
     >

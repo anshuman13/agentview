@@ -27,12 +27,14 @@ export function CommitMenuItems({
   run,
   ask,
   onCompare,
+  onCompareWith,
 }: {
   commit: GraphCommit;
   origin?: string;
   run: Run;
   ask: (req: ConfirmRequest) => void;
   onCompare: (hash: string) => void;
+  onCompareWith: (hash: string) => void;
 }) {
   const { hash } = commit;
   const short = hash.slice(0, 7);
@@ -83,6 +85,9 @@ export function CommitMenuItems({
       <MenuSeparator />
       <MenuItem icon="git-compare" onClick={() => onCompare(hash)}>
         Compare with HEAD
+      </MenuItem>
+      <MenuItem icon="git-compare" onClick={() => onCompareWith(hash)}>
+        Compare with...
       </MenuItem>
     </>
   );

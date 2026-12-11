@@ -1,5 +1,6 @@
 import type {
   GitBlame,
+  GitCommit,
   GitCommitDetail,
   GitRefs,
   GitRevFile,
@@ -8,6 +9,7 @@ import type {
   GraphStats,
 } from '../../../../shared/protocol';
 import { fetchJson } from '../../app/api';
+import type { DiffFiles } from '../fileApi';
 import { api } from '../../app/store';
 
 // The Source Control history routes (server/src/workspace/history/, docs/features/workspace.md).
@@ -26,3 +28,8 @@ export const fetchRefs = () => get<GitRefs>('refs', {});
 export const fetchDetails = (hash: string) => get<GitCommitDetail>('details', { hash });
 export const fetchRevFile = (rev: string, path: string) => get<GitRevFile>('file', { rev, path });
 export const fetchBlame = (path: string) => get<GitBlame>('blame', { path });
+export const fetchFileLog = (path: string, lines: string | undefined, skip: number, limit = PAGE) =>
+  get<GraphSearch>('log', { path, lines, skip, limit });
+export type CompareMode = '2' | '3';
+export const fetchCompare = (a: string, b: string, mode: CompareMode, hideWs: boolean) =>
+  get<DiffFiles & { commits: GitCommit[] }>('compare', { a, b, mode, ws: hideWs ? '0' : undefined });

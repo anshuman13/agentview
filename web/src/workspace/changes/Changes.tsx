@@ -25,7 +25,9 @@ import { askChat, insertText } from '../../chat/chatActions';
 import { CopyPathItems } from '../files/CopyPathItems';
 import { mentionOf } from '../files/copyPathLogic';
 import { Committed, useBranchDiff } from './Committed';
+import { Compare, type CompareState } from '../graph/Compare';
 import { CommitGraph } from '../graph/CommitGraph';
+import { History } from '../graph/History';
 import { ScmHeader } from '../graph/ScmHeader';
 import { useGraph } from '../graph/useGraph';
 import { clickPick, discardAsk, keyOf, targets as targetsOf } from './changesLogic';
@@ -270,6 +272,8 @@ export function Changes() {
   const anchor = useRef<string | null>(null);
   const diff = useBranchDiff(cwd, id);
   const [loads, setLoads] = useState(0);
+  const [compare, setCompare] = useState<CompareState | null>(null);
+  const compareWith = (hash: string) => setCompare({ a: 'HEAD', b: hash, mode: '2', pick: 'a' });
   const reload = () => {
     diff.reload();
     setLoads((n) => n + 1);
@@ -404,6 +408,18 @@ export function Changes() {
           files={files}
           run={run}
           onCompare={(hash) => diff.pickBase(hash)}
+          onCompareWith={compareWith}
+        />
+      )}
+      <Compare value={compare} onChange={setCompare} onClose={() => setCompare(null)} />
+      {status && (
+        <History
+          openFile={openFile}
+          reload={graphKey}
+          origin={graph.page?.origin}
+          run={run}
+          onCompare={(hash) => diff.pickBase(hash)}
+          onCompareWith={compareWith}
         />
       )}
       <Findings target="local" />

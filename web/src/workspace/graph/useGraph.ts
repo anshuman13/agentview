@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { GraphCommit, GraphPage, GraphSearch } from '../../../../shared/protocol';
 import { errText } from '../../../../shared/util';
-import { fetchGraph, fetchSearch, fetchStats } from './gitApi';
+import { fetchFileLog, fetchGraph, fetchSearch, fetchStats } from './gitApi';
 import { emptyLanes, layout, type LaneRow, type LaneState } from './lanes';
 import type { Stat } from './GraphRow';
 
@@ -17,17 +17,29 @@ type Graph = {
 const EMPTY: Graph = { page: null, commits: [], rows: [], lanes: emptyLanes(), more: false, loaded: false, error: '' };
 const STATS_BATCH = 200;
 
-type Loader = { key: string; search: string; busy: boolean; set: (g: Graph) => void };
+// Where a list's pages come from when it is not the graph: a commit search, or a file's (or its lines') history.
+type Source = { search?: string; path?: string; lines?: string };
+type Loader = {
+  key: string;
+  fetch: ((skip: number) => Promise<GraphSearch>) | null;
+  busy: boolean;
+  set: (g: Graph) => void;
+};
 
-// Loads the page after `from`; an answer for an older key is dropped. Search results keep `page` null and get no lanes.
+const fetcherOf = ({ search, path, lines }: Source) => {
+  if (path) return (skip: number) => fetchFileLog(path, lines, skip);
+  return search ? (skip: number) => fetchSearch(search, skip) : null;
+};
+
+// Loads the page after `from`; an answer for an older key is dropped. Other lists keep `page` null and get no lanes.
 async function loadPage(from: Graph, key: string, loader: Loader) {
   loader.busy = true;
   try {
     const skip = from.commits.length;
-    const graphPage = loader.search ? null : await fetchGraph(skip);
-    const page: GraphSearch = graphPage ?? (await fetchSearch(loader.search, skip));
+    const graphPage = loader.fetch ? null : await fetchGraph(skip);
+    const page: GraphSearch = graphPage ?? (await loader.fetch?.(skip)) ?? { commits: [], more: false };
     if (key !== loader.key) return;
-    const laid = loader.search ? { rows: [], state: from.lanes } : layout(from.lanes, page.commits);
+    const laid = loader.fetch ? { rows: [], state: from.lanes } : layout(from.lanes, page.commits);
     loader.set({
       page: from.page ?? graphPage,
       commits: [...from.commits, ...page.commits],
@@ -44,19 +56,19 @@ async function loadPage(from: Graph, key: string, loader: Loader) {
   }
 }
 
-// The commit graph's pages, laid out as they arrive, or the pages of a commit search; a new `key` or `search`
-// reloads from the first page, and an empty `key` loads nothing.
-export function useGraph(key: string, search = '') {
+// The commit graph's pages, laid out as they arrive, or the pages of a commit search or file history; a new `key`
+// or source reloads from the first page, and an empty `key` loads nothing.
+export function useGraph(key: string, search = '', path = '', lines = '') {
   const [graph, setGraph] = useState<Graph>(EMPTY);
-  const loader = useRef<Loader>({ key: '', search: '', busy: false, set: setGraph });
-  const full = key && `${key}\n${search}`;
+  const loader = useRef<Loader>({ key: '', fetch: null, busy: false, set: setGraph });
+  const full = key && `${key}\n${search}\n${path}\n${lines}`;
   useEffect(() => {
     loader.current.key = full;
-    loader.current.search = search;
+    loader.current.fetch = fetcherOf({ search, path, lines: lines || undefined });
     loader.current.busy = false;
     if (!full) setGraph(EMPTY);
     else void loadPage(EMPTY, full, loader.current);
-  }, [full, search]);
+  }, [full, search, path, lines]);
   const next = () => {
     if (!loader.current.busy && graph.more) void loadPage(graph, full, loader.current);
   };

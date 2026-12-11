@@ -71,8 +71,8 @@ const patches = (d: DiffFiles) =>
 export type DiffOpts = {
   hideWs: boolean;
   onHideWs: (on: boolean) => void;
-  scope: DiffScope;
-  onScope: (s: DiffScope) => void;
+  scope?: DiffScope;
+  onScope?: (s: DiffScope) => void;
 };
 function DiffMenu({ onFold, hideWs, onHideWs, scope, onScope }: DiffOpts & { onFold: (open: boolean) => void }) {
   const more = useRef<HTMLButtonElement>(null);
@@ -90,27 +90,31 @@ function DiffMenu({ onFold, hideWs, onHideWs, scope, onScope }: DiffOpts & { onF
       />
       {open && (
         <Menu trigger={more} onClose={close}>
-          <MenuItem
-            icon={scope === 'all' ? 'check' : 'blank'}
-            aria-checked={scope === 'all'}
-            onClick={() => {
-              close();
-              onScope('all');
-            }}
-          >
-            All changes
-          </MenuItem>
-          <MenuItem
-            icon={scope === 'uncommitted' ? 'check' : 'blank'}
-            aria-checked={scope === 'uncommitted'}
-            onClick={() => {
-              close();
-              onScope('uncommitted');
-            }}
-          >
-            Uncommitted changes
-          </MenuItem>
-          <MenuSeparator />
+          {onScope && (
+            <>
+              <MenuItem
+                icon={scope === 'all' ? 'check' : 'blank'}
+                aria-checked={scope === 'all'}
+                onClick={() => {
+                  close();
+                  onScope('all');
+                }}
+              >
+                All changes
+              </MenuItem>
+              <MenuItem
+                icon={scope === 'uncommitted' ? 'check' : 'blank'}
+                aria-checked={scope === 'uncommitted'}
+                onClick={() => {
+                  close();
+                  onScope('uncommitted');
+                }}
+              >
+                Uncommitted changes
+              </MenuItem>
+              <MenuSeparator />
+            </>
+          )}
           <MenuItem
             icon="collapse-all"
             onClick={() => {
@@ -153,8 +157,9 @@ export function Committed({
   branch,
   current,
   onBase,
+  label,
   ...opts
-}: DiffOpts & { branch: BranchDiff; current?: string; onBase: (base: string | null) => void }) {
+}: DiffOpts & { branch: BranchDiff; current?: string; onBase?: (base: string | null) => void; label?: string }) {
   const { hideWs } = opts;
   const commits = branch.commits ?? [];
   const [pick, setPick] = useState<string | null>(null);
@@ -189,9 +194,10 @@ export function Committed({
   const folded = (key: string) => shut.has(key);
   const fold1 = (key: string) => () => setShut(toggled(shut, key));
   const title =
-    branch.scope === 'uncommitted' ? 'Uncommitted changes' : current === branch.base ? 'Not pushed' : 'Commits';
+    label ??
+    (branch.scope === 'uncommitted' ? 'Uncommitted changes' : current === branch.base ? 'Not pushed' : 'Commits');
   const since =
-    branch.scope !== 'uncommitted' && current !== branch.base ? (
+    onBase && branch.scope !== 'uncommitted' && current !== branch.base ? (
       <BasePick base={branch.base} onPick={onBase} />
     ) : undefined;
   const menu = <DiffMenu onFold={(open) => setFold({ open, n: (fold?.n ?? 0) + 1 })} {...opts} />;

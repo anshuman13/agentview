@@ -49,12 +49,14 @@ export function CommitGraph({
   files,
   run,
   onCompare,
+  onCompareWith,
 }: {
   graph: GraphState;
   reload: string;
   files: GitFile[];
   run: Run;
   onCompare: (hash: string) => void;
+  onCompareWith: (hash: string) => void;
 }) {
   const [query, setQuery] = useState('');
   const search = useSettled(query);
@@ -119,7 +121,16 @@ export function CommitGraph({
         showStats={showStats}
         selected={picked === c.hash}
         onClick={() => pick(c.hash)}
-        menu={<CommitMenuItems commit={c} origin={graph.page?.origin} run={run} ask={setAsk} onCompare={onCompare} />}
+        menu={
+          <CommitMenuItems
+            commit={c}
+            origin={graph.page?.origin}
+            run={run}
+            ask={setAsk}
+            onCompare={onCompare}
+            onCompareWith={onCompareWith}
+          />
+        }
       />
     );
   });
@@ -134,6 +145,15 @@ export function CommitGraph({
           <MoreMenu open={menu} setOpen={setMenu}>
             <MenuItem icon={showStats ? 'check' : 'blank'} onClick={toggleStats}>
               Show Changes column
+            </MenuItem>
+            <MenuItem
+              icon="git-compare"
+              onClick={() => {
+                setMenu(false);
+                onCompareWith('HEAD');
+              }}
+            >
+              Compare References...
             </MenuItem>
           </MoreMenu>
         }
