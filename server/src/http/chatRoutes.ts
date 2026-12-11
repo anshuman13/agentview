@@ -232,7 +232,18 @@ export function chatFileRoutes(): Record<string, Entry<ChatCtx>> {
     ),
     'POST /api/ts': entry(
       ({ body, chat }) =>
-        tsRequest(codeDir(chat), body.path, body.text, body.op, body.pos, body.entry, body.name, body.others, body.end),
+        tsRequest(
+          codeDir(chat),
+          body.path,
+          body.text,
+          body.op,
+          body.pos,
+          body.entry,
+          body.name,
+          body.others,
+          body.end,
+          body.item,
+        ),
       z.object({
         path: z.string(),
         text: z.string(),
@@ -255,7 +266,11 @@ export function chatFileRoutes(): Record<string, Entry<ChatCtx>> {
           'navto',
           'fileRename',
           'inlayHints',
+          'callHierarchy',
+          'callsIncoming',
+          'callsOutgoing',
         ]),
+        item: z.object({ path: z.string(), line: z.number().int().min(1), col: z.number().int().min(1) }).optional(),
         name: z.string().min(1).optional(),
         pos: z.number().int().min(0).optional(),
         end: z.number().int().min(0).optional(),

@@ -266,6 +266,12 @@ In the file view (`web/src/workspace/editor/ts/tsClient.ts`, only for those exte
 - ⇧F12 opens the References panel under the editor (`editor/ts/References.tsx`), one row per reference with its line;
   a click goes there, Esc or the close button closes it. ⌘F12 Go to Implementations fills the same panel, or jumps when
   there is one; Editor: Go to Type Definition jumps like F12.
+- ⇧⌥H (palette: Editor: Show Call Hierarchy) opens the Call Hierarchy panel beside References
+  (`editor/ts/CallHierarchy.tsx`): the function at the caret (tsserver `prepareCallHierarchy`, `/api/ts` op
+  `callHierarchy`) with its callers as a tree, or the calls it makes after the Callers/Calls toggle (ops `callsIncoming`
+  and `callsOutgoing`, asked at the entry's file, line and column). A node's children load when its chevron or → opens
+  it; each row shows the name, file and call count, and a click opens the first call site like a References row,
+  recorded in Go Back history. Functions outside the project (node_modules, lib files) are left out.
 - ⌥F12 Peek Definition shows the definition's first 12 lines in a block under the caret's line
   (`editor/ts/peekDefinition.tsx`), with Open Definition and Close; Esc or an edit closes it.
 - 250 ms after the caret stops on a symbol, tsserver's document highlights mark each read (`cd-symbol-read`) and

@@ -8,7 +8,16 @@ import {
   startCompletion,
 } from '@codemirror/autocomplete';
 import { type Diagnostic, linter, lintGutter } from '@codemirror/lint';
-import type { TsCompletion, TsCompletionEntry, TsFix, TsOp, TsReply, TsSpan } from '../../../../../shared/protocol';
+import type {
+  TsCall,
+  TsCallLoc,
+  TsCompletion,
+  TsCompletionEntry,
+  TsFix,
+  TsOp,
+  TsReply,
+  TsSpan,
+} from '../../../../../shared/protocol';
 import { setUi } from '../../../app/store';
 import { openPreview } from '../tabs/tabStore';
 import { toast } from '../../../ui';
@@ -31,6 +40,19 @@ export { changesOf, isTsFile, offsetOf } from './tsApi';
 
 // The references panel under the editor: the spans of the symbol at the caret, or null when closed.
 export const tsReferences = createStore<{ view: EditorView; name: string; spans: TsSpan[] } | null>(null);
+// The call hierarchy panel: the functions at the caret, listed with their callers (in) or the calls they make (out).
+export type CallDir = 'in' | 'out';
+export const tsCalls = createStore<{ view: EditorView; dir: CallDir; roots: TsCall[] } | null>(null);
+
+// The callers of item, or the functions it calls; empty when tsserver has no answer.
+export async function loadCalls(view: EditorView, dir: CallDir, item: TsCallLoc): Promise<TsCall[]> {
+  const target = view.state.facet(formatTarget);
+  if (!target) return [];
+  const op = dir === 'in' ? 'callsIncoming' : 'callsOutgoing';
+  const r = await requestTsText(target, op, view.state.doc.toString(), { item });
+  return r && 'calls' in r ? r.calls : [];
+}
+
 // The open rename input: the symbol's start and its current name.
 export const tsRename = createStore<{ view: EditorView; from: number; name: string } | null>(null);
 
@@ -84,6 +106,17 @@ async function findReferences(view: EditorView, pos: number, op: TsOp = 'referen
   if (op === 'implementation' && r.spans.length === 1) openSpan(view, r.spans[0]);
   else tsReferences.set({ view, name: wordAt(view, pos), spans: r.spans });
 }
+
+async function showCallHierarchy(view: EditorView, pos: number) {
+  const r = await requestTs(view, 'callHierarchy', pos);
+  if (r && 'calls' in r && r.calls.length) tsCalls.set({ view, dir: tsCalls.get()?.dir ?? 'in', roots: r.calls });
+  else if (r) toast(`No call hierarchy for '${wordAt(view, pos)}'`);
+}
+
+const callHierarchyCmd: Command = (view) => {
+  void showCallHierarchy(view, view.state.selection.main.head);
+  return true;
+};
 
 async function peekAt(view: EditorView, pos: number) {
   const r = await requestTs(view, 'definition', pos);
@@ -286,6 +319,7 @@ function untrack(view: EditorView) {
   if (tsFixes.get()?.view === view) tsFixes.set(null);
   if (tsProblems.get()?.view === view) tsProblems.set(null);
   if (tsReferences.get()?.view === view) tsReferences.set(null);
+  if (tsCalls.get()?.view === view) tsCalls.set(null);
 }
 
 async function openFixes(view: EditorView, pos: number) {
@@ -352,6 +386,7 @@ const TS_KEYS = [
   { key: 'F12', run: definitionCmd, id: 'definition', label: 'Go to Definition' },
   { key: 'Shift-F12', run: referencesCmd, id: 'references', label: 'Go to References' },
   { key: 'Alt-F12', run: peekCmd, id: 'peekDefinition', label: 'Peek Definition' },
+  { key: 'Shift-Alt-h', run: callHierarchyCmd, id: 'callHierarchy', label: 'Show Call Hierarchy' },
   { key: 'Mod-F12', run: implementationsCmd, id: 'implementations', label: 'Go to Implementations' },
   { key: 'F2', run: renameCmd, id: 'rename', label: 'Rename Symbol' },
   { key: 'Mod-.', run: quickFixCmd, id: 'quickFix', label: 'Quick Fix...' },
@@ -367,9 +402,9 @@ export const TS_COMMANDS: EditorCommand[] = [
   { id: 'editor:suggest', label: 'Editor: Trigger Suggest', key: keyLabel('Ctrl-Space'), run: startCompletion },
 ];
 
-// Hover, completions (as you type, Ctrl+Space), go to definition (F12, Cmd+click), references (Shift+F12), quick
-// fixes (Cmd+.), organize imports (Shift+Alt+O), signature help and diagnostics for a TypeScript or JavaScript
-// file, answered by the repo's tsserver through POST /api/ts.
+// Hover, completions (as you type, Ctrl+Space), go to definition (F12, Cmd+click), references (Shift+F12), call
+// hierarchy (Shift+Alt+H), quick fixes (Cmd+.), organize imports (Shift+Alt+O), signature help and diagnostics for a
+// TypeScript or JavaScript file, answered by the repo's tsserver through POST /api/ts.
 export const tsFeatures = (path: string) =>
   isTsFile(path)
     ? [

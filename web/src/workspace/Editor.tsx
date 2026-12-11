@@ -47,6 +47,7 @@ import { minimapView } from './editor/minimap';
 import { stickyScrollView } from './editor/nav/stickyScroll';
 import { boundaryWhitespace } from './editor/whitespace';
 import { TS_COMMANDS, isTsFile, tsFeatures, tsInlayHints, tsLinkedRanges } from './editor/ts/tsClient';
+import { CallHierarchy } from './editor/ts/CallHierarchy';
 import { References } from './editor/ts/References';
 import { Problems } from './editor/problems/Problems';
 import { QuickFix } from './editor/ts/QuickFix';
@@ -476,11 +477,16 @@ export function Editor({
         </span>
       )}
       {ask && <Confirm {...ask} onClose={() => setAsk(null)} />}
-      {edit && <References />}
-      {edit && <Problems />}
-      {edit && <Rename viewRef={viewRef} />}
-      {edit && <QuickFix viewRef={viewRef} />}
-      {edit && <SnippetPick viewRef={viewRef} />}
+      {edit && (
+        <>
+          <References />
+          <CallHierarchy />
+          <Problems />
+          <Rename viewRef={viewRef} />
+          <QuickFix viewRef={viewRef} />
+          <SnippetPick viewRef={viewRef} />
+        </>
+      )}
       <GoToLine viewRef={viewRef} />
     </>
   );

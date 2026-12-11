@@ -1,5 +1,12 @@
 import { ChangeSet, Text } from '@codemirror/state';
-import type { LintReply, TsCompletionEntry, TsFileEdits, TsOp, TsReply } from '../../../../../shared/protocol';
+import type {
+  LintReply,
+  TsCallLoc,
+  TsCompletionEntry,
+  TsFileEdits,
+  TsOp,
+  TsReply,
+} from '../../../../../shared/protocol';
 import { api, getState } from '../../../app/store';
 import { apiUrl } from '../../../app/api';
 import { buffersOf } from '../buffers';
@@ -57,7 +64,7 @@ export function requestTsText(
   target: FileTarget,
   op: TsOp,
   text: string,
-  extra: { pos?: number; end?: number; entry?: TsCompletionEntry; name?: string } = {},
+  extra: { pos?: number; end?: number; entry?: TsCompletionEntry; name?: string; item?: TsCallLoc } = {},
 ): Promise<TsReply | null> {
   if (!isTsFile(target.path)) return Promise.resolve(null);
   const others = otherBuffers(target.path, target.chat);

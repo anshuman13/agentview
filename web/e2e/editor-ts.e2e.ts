@@ -776,3 +776,66 @@ test('Linked editing renames the closing tag of a JSX div, Cmd+Z undoes both', a
   await page.keyboard.press('Meta+z');
   await expect(content).toContainText('<div>hi</div>;');
 });
+
+test('Call hierarchy: Shift+Alt+H lists callers two levels deep, Calls switches, a click opens the call site', async ({
+  page,
+}, info) => {
+  const code = 'export function limit() {\n  return 10;\n}\nexport function total() {\n  return limit() * 2;\n}\n';
+  const file = 'server/src/session/compaction.ts';
+  const other = 'server/src/session/chatMentions.ts';
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => {
+      const path = new URL(r.request().url()).searchParams.get('path') ?? '';
+      return r.fulfill({ json: { content: path === file ? code : editorFiles[path], mtime: 1 } });
+    },
+  );
+  const call = (name: string, path: string, line: number, count: number, site = { path, line, col: 10 }) => ({
+    name,
+    kind: 'function',
+    path,
+    line,
+    col: 17,
+    count,
+    site,
+  });
+  const callers: Record<number, unknown[]> = {
+    1: [call('total', file, 4, 1, { path: file, line: 5, col: 10 })],
+    4: [call('mentions', other, 1, 2)],
+  };
+  await page.route(
+    (u) => u.pathname === '/api/ts',
+    (r) => {
+      const body = r.request().postDataJSON() as { op: string; item?: { line: number } };
+      if (body.op === 'callHierarchy') return r.fulfill({ json: { calls: [call('limit', file, 1, 0)] } });
+      if (body.op === 'callsIncoming') return r.fulfill({ json: { calls: callers[body.item?.line ?? 0] ?? [] } });
+      if (body.op === 'callsOutgoing') return r.fulfill({ json: { calls: [] } });
+      return r.fulfill({ json: { error: 'stub' } });
+    },
+  );
+  await openExplorer(page);
+  await page.getByRole('tree', { name: 'Files' }).locator(`[data-path="${file}"]`).click();
+  const content = page.locator('.cd-pane .cm-content');
+  await content.getByText('export function limit').click();
+  await page.keyboard.press('Shift+Alt+h');
+
+  const panel = page.getByRole('region', { name: 'Call Hierarchy' });
+  await expect(panel).toContainText("Callers of 'limit'");
+  const rows = panel.getByRole('treeitem');
+  await expect(rows).toHaveCount(2);
+  await expect(rows.nth(1)).toContainText('total');
+  await expect(rows.nth(1)).toContainText('1 call');
+  await panel.getByRole('radio', { name: 'Calls' }).click();
+  await expect(panel).toContainText("Calls from 'limit'");
+  await expect(rows).toHaveCount(1);
+  await panel.getByRole('radio', { name: 'Callers' }).click();
+  await expect(rows).toHaveCount(2);
+
+  await rows.nth(1).locator('.lr-twistie').click();
+  await expect(rows).toHaveCount(3);
+  await expect(rows.nth(2)).toContainText('mentions');
+  await expect(rows.nth(2)).toContainText('2 calls');
+  await page.screenshot({ path: info.outputPath('editor-call-hierarchy.png') });
+  await rows.nth(2).click();
+  await expect(content).toContainText('mentions = []');
+});

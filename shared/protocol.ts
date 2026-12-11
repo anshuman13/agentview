@@ -856,7 +856,10 @@ export type TsOp =
   | 'navtree'
   | 'navto'
   | 'fileRename'
-  | 'inlayHints';
+  | 'inlayHints'
+  | 'callHierarchy'
+  | 'callsIncoming'
+  | 'callsOutgoing';
 // A completion entry; `entry` sends name, source and data back for its details.
 export type TsCompletion = {
   name: string;
@@ -908,6 +911,10 @@ export type TsInlayHint = {
   before?: true;
   after?: true;
 };
+// A function in the call hierarchy: its name at path:line:col, its calls at the parent (callers calling it, or calls it
+// makes) and the first call site; callHierarchy's roots have count 0 and their own name as site.
+export type TsCallLoc = { path: string; line: number; col: number };
+export type TsCall = TsCallLoc & { name: string; kind: string; container?: string; count: number; site: TsCallLoc };
 export type TsReply =
   | { info: { kind: string; text: string; docs: string } | null }
   | { spans: TsSpan[] }
@@ -922,6 +929,7 @@ export type TsReply =
   | { highlights: { from: number; to: number; write: boolean }[] }
   | { ranges: { from: number; to: number }[] }
   | { hints: TsInlayHint[] }
+  | { calls: TsCall[] }
   | { error: string };
 export type MemoryFile = {
   path: string;

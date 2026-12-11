@@ -118,7 +118,7 @@ With a file shown, palette only (no key, as in VS Code): File: Revert File, File
 Compare Active File With...
 
 In a TypeScript or JavaScript file also: ⌃Space Trigger Suggest, F12 or ⌘-click Go to Definition, ⇧F12 Go to
-References, ⌘F12 Go to Implementations, ⌥F12 Peek Definition, F2 Rename Symbol, ⌘. Quick Fix, ⇧⌥O Organize Imports, ⇧⌘Space Trigger Parameter Hints, F8 / ⇧F8 Go to Next / Previous Problem across open files, ⇧⌘M Toggle Problems (each also an `Editor:`
+References, ⇧⌥H Show Call Hierarchy, ⌘F12 Go to Implementations, ⌥F12 Peek Definition, F2 Rename Symbol, ⌘. Quick Fix, ⇧⌥O Organize Imports, ⇧⌘Space Trigger Parameter Hints, F8 / ⇧F8 Go to Next / Previous Problem across open files, ⇧⌘M Toggle Problems (each also an `Editor:`
 palette command, with Go to Type Definition).
 
 ## Keyboard and screen readers

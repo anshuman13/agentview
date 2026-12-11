@@ -2,6 +2,7 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'nod
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'bun:test';
+import type { TsCall } from '../../../shared/protocol.js';
 import { TsServer, inlayPreferences, tsQuery } from './tsserver.js';
 
 const root = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'av-ts-')));
@@ -73,6 +74,59 @@ describe('tsQuery', () => {
       'main.ts:1',
       'main.ts:3',
     ]);
+  });
+
+  it('lists the callers and the calls of a function across both files', async () => {
+    const [fn] = ((await tsQuery(server, 'lib.ts', lib, 'callHierarchy', lib.indexOf('add'))) as { calls: TsCall[] })
+      .calls;
+    expect(fn).toMatchObject({ name: 'add', path: 'lib.ts', line: 2, col: 17, count: 0 });
+    const item = { path: fn.path, line: fn.line, col: fn.col };
+    const callers = await tsQuery(
+      server,
+      'main.ts',
+      main,
+      'callsIncoming',
+      0,
+      undefined,
+      undefined,
+      [],
+      undefined,
+      item,
+    );
+    expect(callers).toEqual({
+      calls: [
+        {
+          name: 'main.ts',
+          kind: 'module',
+          path: 'main.ts',
+          line: 1,
+          col: 1,
+          count: 1,
+          site: { path: 'main.ts', line: 3, col: 20 },
+        },
+      ],
+    });
+    const caller = "import { add } from './lib';\n\nexport function twice() {\n  return add(add(1, 2), 3);\n}\n";
+    const [twice] = (
+      (await tsQuery(server, 'calls.ts', caller, 'callHierarchy', caller.indexOf('twice'))) as {
+        calls: TsCall[];
+      }
+    ).calls;
+    const out = await tsQuery(
+      server,
+      'calls.ts',
+      caller,
+      'callsOutgoing',
+      0,
+      undefined,
+      undefined,
+      [],
+      undefined,
+      twice,
+    );
+    expect(out).toMatchObject({
+      calls: [{ name: 'add', path: 'lib.ts', line: 2, count: 2, site: { path: 'calls.ts', line: 4, col: 10 } }],
+    });
   });
 
   it('reports diagnostics for the unsaved text', async () => {

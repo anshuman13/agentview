@@ -6,6 +6,8 @@ import type {
   TsDiagnostic,
   TsEdit,
   TsFileEdits,
+  TsCall,
+  TsCallLoc,
   TsInlayHint,
   TsOp,
   TsReply,
@@ -578,6 +580,57 @@ async function inlayHints(server: TsServer, file: string, text: string, from: nu
   };
 }
 
+type CallItem = { name: string; kind: string; file: string; selectionSpan: { start: Loc }; containerName?: string };
+type CallSpan = { start: Loc };
+
+const callOf = (root: string, item: CallItem, sites: CallSpan[], siteFile: string): TsCall => {
+  const site = sites[0]?.start ?? item.selectionSpan.start;
+  const rel = path.relative(root, item.file);
+  return {
+    name: item.kind === 'module' || item.kind === 'script' ? rel : item.name,
+    kind: item.kind,
+    path: rel,
+    line: item.selectionSpan.start.line,
+    col: item.selectionSpan.start.offset,
+    ...(item.containerName && { container: item.containerName }),
+    count: sites.length,
+    site: { path: path.relative(root, sites.length ? siteFile : item.file), line: site.line, col: site.offset },
+  };
+};
+
+const inProject = (root: string, file: string) => inside(file, root) && !file.includes('/node_modules/');
+
+// The functions at at for the call hierarchy's roots, then the callers of one (incoming) or the functions it calls
+// (outgoing), each with its call count and first call site; functions outside the project are left out.
+async function callHierarchy(server: TsServer, at: At, dir?: 'in' | 'out'): Promise<TsReply> {
+  const root = server.root;
+  if (!dir) {
+    const r = await server
+      .request<CallItem | CallItem[] | undefined>('prepareCallHierarchy', at)
+      .catch(() => undefined);
+    const items = !r ? [] : Array.isArray(r) ? r : [r];
+    return { calls: items.filter((i) => inProject(root, i.file)).map((i) => callOf(root, i, [], i.file)) };
+  }
+  if (dir === 'in') {
+    const r = await server.request<{ from: CallItem; fromSpans: CallSpan[] }[] | undefined>(
+      'provideCallHierarchyIncomingCalls',
+      at,
+    );
+    return {
+      calls: (r ?? [])
+        .filter((c) => inProject(root, c.from.file))
+        .map((c) => callOf(root, c.from, c.fromSpans, c.from.file)),
+    };
+  }
+  const r = await server.request<{ to: CallItem; fromSpans: CallSpan[] }[] | undefined>(
+    'provideCallHierarchyOutgoingCalls',
+    at,
+  );
+  return {
+    calls: (r ?? []).filter((c) => inProject(root, c.to.file)).map((c) => callOf(root, c.to, c.fromSpans, at.file)),
+  };
+}
+
 type Ask = {
   server: TsServer;
   at: At;
@@ -608,6 +661,9 @@ const OPS: Record<TsOp, (a: Ask) => Promise<TsReply>> = {
   navto: async (a) => (a.name ? navto(a.server, a.at.file, a.name) : { error: 'navto needs a name' }),
   fileRename: async (a) => (a.name ? fileRename(a.server, a.from, a.name) : { error: 'fileRename needs a path' }),
   inlayHints: (a) => inlayHints(a.server, a.at.file, a.text, a.pos, a.end ?? a.text.length),
+  callHierarchy: (a) => callHierarchy(a.server, a.at),
+  callsIncoming: (a) => callHierarchy(a.server, a.at, 'in'),
+  callsOutgoing: (a) => callHierarchy(a.server, a.at, 'out'),
 };
 
 export type TsBuffer = { path: string; text: string };
@@ -621,8 +677,16 @@ function folderFile(dir: string): { file: string; text: string } | null {
   return name ? { file: path.join(dir, name), text: readFileSync(path.join(dir, name), 'utf8') } : null;
 }
 
+// The location of a call hierarchy entry, its file opened from disk unless the editor has it.
+function itemAt(root: string, item: TsCallLoc, open: Map<string, string>): At {
+  const file = safeResolve(root, item.path);
+  if (!TS_FILE.test(file)) throw new Error('not a TypeScript or JavaScript file');
+  if (!open.has(file)) open.set(file, readFileSync(file, 'utf8'));
+  return { file, line: item.line, offset: item.col };
+}
+
 // Answers one language request for a file in root, using the editor's unsaved text for it and for the other unsaved
-// files in others.
+// files in others; item asks at a line and column of another file (a call hierarchy entry), read from disk unless open.
 export async function tsQuery(
   server: TsServer,
   rel: string,
@@ -633,6 +697,7 @@ export async function tsQuery(
   name?: string,
   others: TsBuffer[] = [],
   end?: number,
+  item?: TsCallLoc,
 ): Promise<TsReply> {
   const from = safeResolve(server.root, rel);
   const inFolder = op === 'fileRename' ? folderFile(from) : null;
@@ -647,7 +712,7 @@ export async function tsQuery(
       }
       if (!inFolder) open.set(file, text);
       else if (!open.has(file)) open.set(file, inFolder.text);
-      const at = { file, ...locAt(open.get(file) ?? text, pos) };
+      const at = item ? itemAt(server.root, item, open) : { file, ...locAt(open.get(file) ?? text, pos) };
       await server.syncAll(open);
       return await OPS[op]({ server, at, pos, text, entry, name, from, end });
     } catch (err) {
@@ -666,4 +731,5 @@ export const tsRequest = (
   name?: string,
   others?: TsBuffer[],
   end?: number,
-) => tsQuery(serverFor(path.resolve(root)), rel, text, op, pos, entry, name, others, end);
+  item?: TsCallLoc,
+) => tsQuery(serverFor(path.resolve(root)), rel, text, op, pos, entry, name, others, end, item);
