@@ -866,7 +866,10 @@ export type TsCompletion = {
   module?: string;
   data?: unknown;
   action?: true;
+  snippet?: true;
 };
+// A snippet of the project's .vscode/*.code-snippets (GET /api/snippets): body in VS Code syntax, scope language ids.
+export type ProjectSnippet = { name: string; prefix: string[]; body: string; scope?: string[]; description?: string };
 export type TsCompletionEntry = Pick<TsCompletion, 'name' | 'source' | 'data'>;
 // An edit at 0-based offsets of the sent text, from an auto-import.
 export type TsEdit = { from: number; to: number; insert: string };

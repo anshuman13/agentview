@@ -36,6 +36,8 @@ import {
   inlayHintsSetting,
 } from './editor/settings';
 import { wordCompletions } from './editor/wordCompletions';
+import { snippetCompletions } from './editor/snippets/snippets';
+import { SnippetPick } from './editor/snippets/SnippetPick';
 import { bracketColors } from './editor/bracketColors';
 import { isLargeFile } from './editor/largeFile';
 import { parseRulers, rulers } from './editor/rulers';
@@ -272,6 +274,7 @@ export function Editor({
               large ? [] : tsFeatures(file.path),
               inlay === 'off' || large ? [] : tsInlayHints(file.path, inlay === 'hold'),
               words && !large && !isTsFile(file.path) ? wordCompletions : [],
+              !large && !isTsFile(file.path) ? snippetCompletions : [],
               navTracker(file.path),
               shareKey ? sharedDoc(shareKey) : [],
               file.original ? changeGutter(file.original, file.path) : [],
@@ -469,6 +472,7 @@ export function Editor({
       {edit && <Problems />}
       {edit && <Rename viewRef={viewRef} />}
       {edit && <QuickFix viewRef={viewRef} />}
+      {edit && <SnippetPick viewRef={viewRef} />}
       <GoToLine viewRef={viewRef} />
     </>
   );

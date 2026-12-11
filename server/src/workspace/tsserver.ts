@@ -46,8 +46,8 @@ const offsetAt = (text: string, loc: Loc) => {
   return at + loc.offset - 1;
 };
 
-// The JSON of a VS Code settings file, its comments and trailing commas dropped; {} when missing or unreadable.
-function readSettings(file: string): Record<string, unknown> {
+// A VS Code settings or snippets file's JSON, comments and trailing commas dropped; {} when missing or unreadable.
+export function readJsonc(file: string): Record<string, unknown> {
   try {
     const text = readFileSync(file, 'utf8')
       .replace(/("(?:\\.|[^"\\])*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, (_, s) => s ?? '')
@@ -61,7 +61,7 @@ function readSettings(file: string): Record<string, unknown> {
 // tsserver's inlay hint preferences from the project's .vscode/settings.json typescript.inlayHints.* keys, defaulting
 // to parameter names of literal arguments, variable, property and return types.
 export function inlayPreferences(root: string) {
-  const s = readSettings(path.join(root, '.vscode/settings.json'));
+  const s = readJsonc(path.join(root, '.vscode/settings.json'));
   const get = <T>(key: string, fallback: T): T => {
     const v = s[`typescript.inlayHints.${key}`];
     return typeof v === typeof fallback ? (v as T) : fallback;
@@ -112,6 +112,7 @@ export class TsServer {
       preferences: {
         includeCompletionsForModuleExports: true,
         includeCompletionsWithInsertText: true,
+        includeCompletionsWithSnippetText: true,
         ...inlayPreferences(root),
       },
     }).catch(() => undefined);
@@ -251,6 +252,7 @@ type CompletionInfo = {
     source?: string;
     data?: unknown;
     hasAction?: true;
+    isSnippet?: true;
   }[];
 };
 type CompletionDetails = {
@@ -402,6 +404,7 @@ async function completions(server: TsServer, at: At): Promise<TsReply> {
       ...(e.source && { source: e.source, module: moduleName(at.file, e.source) }),
       ...(e.data !== undefined && { data: e.data }),
       ...(e.hasAction && { action: true as const }),
+      ...(e.isSnippet && { snippet: true as const }),
     })),
   };
 }

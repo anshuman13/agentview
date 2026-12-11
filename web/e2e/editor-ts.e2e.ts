@@ -693,3 +693,40 @@ test('Inlay hints draw parameter names and inferred types in both themes', async
     await page.reload();
   }
 });
+
+test('Snippets: log expands with Tab through its stops, project snippets are listed', async ({ page }, info) => {
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => r.fulfill({ json: { content: 'export const sum = 1;\n', mtime: 1 } }),
+  );
+  await page.route(
+    (u) => u.pathname === '/api/ts',
+    (r) => r.fulfill({ json: { completions: [] } }),
+  );
+  await page.route(
+    (u) => u.pathname === '/api/snippets',
+    (r) =>
+      r.fulfill({
+        json: {
+          snippets: [{ name: 'Log value', prefix: ['logv'], body: 'console.log("$1", $1);', scope: ['typescript'] }],
+        },
+      }),
+  );
+  await openExplorer(page);
+  await page.getByRole('tree', { name: 'Files' }).locator('[data-path="server/src/session/compaction.ts"]').click();
+  const pane = page.locator('.cd-pane');
+  const content = pane.locator('.cm-content');
+  await expect(content).toContainText('sum = 1');
+
+  await content.click();
+  await page.keyboard.press('ControlOrMeta+End');
+  await page.keyboard.type('log');
+  const options = pane.locator('.cm-tooltip-autocomplete').getByRole('option');
+  await expect(options.filter({ hasText: /^logv/ })).toHaveCount(1);
+  await pane.screenshot({ path: info.outputPath('editor-snippets.png') });
+  await options.filter({ hasText: /^logLog to the console/ }).click();
+  await page.keyboard.type('sum');
+  await page.keyboard.press('Tab');
+  await page.keyboard.type(' // done');
+  await expect(content.locator('.cm-line').last()).toHaveText('console.log(sum); // done');
+});

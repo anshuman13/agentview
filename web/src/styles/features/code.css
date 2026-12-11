@@ -686,6 +686,9 @@
 .cd-editor .cm-editor .cm-completionInfo {
   padding: 0;
 }
+.cd-editor .cm-editor .cm-completionIcon-snippet::after {
+  content: '\29C9';
+}
 .cd-refs {
   display: flex;
   flex-direction: column;

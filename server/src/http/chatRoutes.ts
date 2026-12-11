@@ -26,6 +26,7 @@ import { formatFile } from '../workspace/format.js';
 import { lintFile } from '../workspace/lint.js';
 import { createPath, deletePath, renamePath } from '../workspace/fileOps.js';
 import { tsRequest } from '../workspace/tsserver.js';
+import { projectSnippets } from '../workspace/snippets.js';
 import { searchFiles, searchOptions } from '../workspace/search.js';
 import type { ClientMessage } from '../../../shared/protocol.js';
 import { failed } from '../../../shared/node/json.js';
@@ -224,6 +225,7 @@ export function chatFileRoutes(): Record<string, Entry<ChatCtx>> {
       ({ body, chat }) => formatFile(codeDir(chat), body.path, body.text),
       z.object({ path: z.string(), text: z.string() }),
     ),
+    'ANY /api/snippets': entry(({ chat }) => projectSnippets(codeDir(chat))),
     'POST /api/lint': entry(
       ({ body, chat }) => lintFile(codeDir(chat), body.path, body.text),
       z.object({ path: z.string(), text: z.string() }),

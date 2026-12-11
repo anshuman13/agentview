@@ -22,6 +22,7 @@ import { recordNav } from '../nav/navHistory';
 import { signatureHelp } from './signatureHelp';
 import { symbolHighlights } from './symbolHighlights';
 import { inlayHints } from './inlayHints';
+import { applySnippet, snippetSource } from '../snippets/snippets';
 import { peekDefinition, peekLines, setPeekDefinition } from './peekDefinition';
 import { readText } from '../../fileApi';
 import { nextProblemCmd, prevProblemCmd, setFileProblems, type Problem } from '../problems/problemStore';
@@ -181,13 +182,20 @@ const details = async (view: EditorView, pos: number, c: TsCompletion, text?: st
 
 // Inserts the entry; an auto-import then adds its import when the text is unchanged since.
 const applyCompletion =
-  (c: TsCompletion, pos: number) => (view: EditorView, _: Completion, from: number, to: number) => {
+  (c: TsCompletion, pos: number) => (view: EditorView, completion: Completion, from: number, to: number) => {
     const insert = c.insert ?? c.name;
     const before = view.state.doc;
-    const typed = ChangeSet.of({ from, to, insert }, before.length);
-    view.dispatch({ changes: typed, selection: { anchor: from + insert.length }, userEvent: 'input.complete' });
+    if (c.snippet) applySnippet(view, insert, from, to, completion);
+    else
+      view.dispatch({
+        changes: { from, to, insert },
+        selection: { anchor: from + insert.length },
+        userEvent: 'input.complete',
+      });
     if (!c.action) return;
     const after = view.state.doc;
+    const end = to + after.length - before.length;
+    const typed = ChangeSet.of({ from, to, insert: after.sliceString(from, end) }, before.length);
     void details(view, pos, c, before.toString()).then((d) => {
       if (d?.edits.length && view.state.doc === after)
         view.dispatch({ changes: ChangeSet.of(d.edits, before.length).map(typed), userEvent: 'input.complete' });
@@ -364,7 +372,7 @@ export const tsFeatures = (path: string) =>
         highlights,
         peek,
         EditorView.editorAttributes.of({ class: 'cd-ts' }),
-        autocompletion({ override: [tsCompletions] }),
+        autocompletion({ override: [tsCompletions, snippetSource] }),
         diagnostics,
         lintGutter(),
         track,

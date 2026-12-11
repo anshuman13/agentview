@@ -59,6 +59,8 @@ indent guides, and a highlight on other occurrences of the selection, coloured f
 binding is also a palette command (`Editor: ...`, from `editor/commands.ts`) while an editable file is shown; the diff
 and other views do not list them. Outside TypeScript and JavaScript, suggestions list the words of the open editors like VS Code's `wordBasedSuggestions`: while typing a word of two or more letters and on Ctrl+Space, words of this file first, then of the other open editors, the word at the caret left out, next to the language's own completions such as CSS properties (`editor/wordCompletions.ts`, off in large files).
 
+Snippets (`editor/snippets/`) show in the suggestions by prefix with a snippet icon: built-in `log`, `for`, `foreach`, `if`, `fn` and `imp` in TS and JS, `code` and `link` in Markdown, and the project's `.vscode/*.code-snippets` (JSONC; `prefix` a string or a list, `body` a string or lines, `scope` a comma list of VS Code language ids), which `GET /api/snippets` reads (`server/src/workspace/snippets.ts`, cached 10 s by the web). Bodies are converted from VS Code syntax (`$1`, `${1:x}`, `${1|a,b|}`, `$0`, `$TM_FILENAME` and other variables) to a CodeMirror `snippet()`: Tab and ⇧Tab step through the fields, Esc leaves. Palette Snippets: Insert Snippet picks one by name and replaces the selection (`$TM_SELECTED_TEXT`). tsserver's own snippet entries (`includeCompletionsWithSnippetText`, `snippet: true` on the completion) insert the same way. Off in large files.
+
 Shift+Alt+F (palette: Editor: Format Document) sends the file's unsaved text to `/api/format` and applies the reply
 as minimal edits in one undo step, so cursors and folds stay and the file turns dirty; Cmd+K Cmd+F (Format Selection)
 formats the whole text the same way but applies only the changes inside the selected lines (the caret's line when
@@ -243,7 +245,7 @@ files no longer sent so it reads them from disk again; so definition, references
 edits in any open file. Requests run one at a time per tsserver. `op` is `quickinfo` (`{info: {kind, text, docs}}`, or `null`), `definition` or `references`
 (`{spans}` with project-relative paths, 1-based line and column, references with their line text; spans outside the
 project are dropped), `diagnostics` (syntactic plus semantic, `{diagnostics}` with `severity` error, warning or
-info), `completions` (`{completions}`: name, kind, sort text, and for an auto-import its `module` and `action`) or
+info), `completions` (`{completions}`: name, kind, sort text, and for an auto-import its `module` and `action`, `snippet` when the insert text is a snippet body) or
 `completionDetails` (with the chosen `entry`: `{details: {text, docs, edits}}`, the import edits as 0-based offsets in
 `text`) or `rename` (with the new `name`: `{rename: [{path, edits}]}`, each edit a 1-based span and its `insert`, files
 outside the project dropped; a symbol tsserver cannot rename answers `{error}` with its reason), `codeFixes`
