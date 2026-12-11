@@ -89,6 +89,7 @@ export function buildCommands(
     { id: 'finance:portfolio', label: portfolio ? 'Finance: Hide portfolio' : 'Finance: Show portfolio' },
     { id: 'finance:personal', label: 'Finance: My finances' },
     { id: 'file', label: 'Go to File', key: '⌘P' },
+    { id: 'untitled', label: 'File: New Untitled Text File', key: '⌘N' },
     { id: 'repo', label: 'Chat: Open Repository', key: '⌘O' },
     { id: 'newChat', label: 'Chat: New Chat' },
     ...providers

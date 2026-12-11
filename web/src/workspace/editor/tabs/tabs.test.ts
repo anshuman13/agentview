@@ -11,7 +11,10 @@ import {
   rightOf,
   savedOf,
   stepTab,
+  swapTab,
+  tabName,
   tabsOf,
+  untitledName,
 } from './tabs';
 
 describe('editor tabs', () => {
@@ -81,5 +84,26 @@ describe('editor tabs', () => {
       closed: ['src/x/c.ts'],
     });
     expect(moveTabs(s, 'src', 'app').closed).toEqual(['app/x/c.ts']);
+  });
+  it('names untitled files with the lowest free number', () => {
+    expect(untitledName([])).toBe('untitled:Untitled-1');
+    expect(untitledName(['untitled:Untitled-1', 'untitled:Untitled-3'])).toBe('untitled:Untitled-2');
+    expect(tabName('untitled:Untitled-2')).toBe('Untitled-2');
+    expect(tabName('src/a.ts')).toBe('a.ts');
+  });
+
+  it('leaves untitled files out of the reopen stack', () => {
+    expect(closeTabs(tabsOf(['a', 'untitled:Untitled-1']), ['a', 'untitled:Untitled-1']).closed).toEqual(['a']);
+  });
+
+  it('swaps a tab to its Save As path in place', () => {
+    const s = pinTab(tabsOf(['a', 'untitled:Untitled-1', 'b']), 'untitled:Untitled-1', true);
+    expect(swapTab(s, 'untitled:Untitled-1', 'src/c.ts')).toEqual({
+      files: ['src/c.ts', 'a', 'b'],
+      pinned: ['src/c.ts'],
+      closed: [],
+    });
+    expect(swapTab(tabsOf(['a', 'b', 'c']), 'a', 'c').files).toEqual(['c', 'b']);
+    expect(swapTab(tabsOf(['a']), 'x', 'y').files).toEqual(['a']);
   });
 });

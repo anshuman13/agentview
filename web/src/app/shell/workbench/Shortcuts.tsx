@@ -30,6 +30,8 @@ export const SHORTCUTS: { group: string; rows: { key: string; label: string }[] 
       { key: '⇧⌘P or F1', label: 'Command palette' },
       { key: '⌘I', label: 'Focus the assistant' },
       { key: '⌘E', label: 'Switch between file and browser' },
+      { key: '⌘N', label: 'New untitled file in the editor' },
+      { key: '⇧⌘S', label: 'Save the shown file under another path (Save As)' },
       { key: '⌘W', label: 'Close the shown file tab' },
       { key: '⇧⌘T', label: 'Reopen the last closed file' },
       { key: '⌘\\', label: 'Split the editor into two groups' },

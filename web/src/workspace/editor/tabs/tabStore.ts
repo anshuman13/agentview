@@ -11,10 +11,13 @@ import {
   nextShown,
   othersOf,
   pinTab,
+  openTab,
   reopenTab,
   stepTab,
+  swapTab,
   tabsOf,
   type TabState,
+  untitledName,
 } from './tabs';
 
 // The open file tabs of one chat: a new chat starts from its recent files.
@@ -166,4 +169,23 @@ export function movePaths(from: string, to: string) {
   groups.set({ ...g, other: { ...g.other, tabs: moveTabs(g.other.tabs, from, to), file } });
   const shown = getState().ui.openFile;
   if (shown && movedPath(shown, from, to) !== shown) setUi({ openFile: movedPath(shown, from, to), follow: false });
+}
+
+// ⌘N: a new untitled tab in the focused group, shown at once.
+export function newUntitled() {
+  const path = untitledName([...getTabs().files, ...groups.get().other.tabs.files]);
+  setTabs(openTab(getTabs(), path));
+  setUi({ openFile: path, follow: false });
+  return path;
+}
+
+// Save As: the file's tabs in both groups and the shown file take the new path.
+export function swapPath(from: string, to: string) {
+  setTabs(swapTab(getTabs(), from, to));
+  const g = groups.get();
+  groups.set({
+    ...g,
+    other: { ...g.other, tabs: swapTab(g.other.tabs, from, to), file: g.other.file === from ? to : g.other.file },
+  });
+  if (getState().ui.openFile === from) setUi({ openFile: to, follow: false });
 }

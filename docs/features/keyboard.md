@@ -18,6 +18,8 @@ or a page puts focus back on what opened it.
 | ⌥⌘B | Toggle the task box |
 | ⌘J | Toggle the terminal |
 | ⌘E | Switch between file and browser |
+| ⌘N | New untitled file in the editor |
+| ⇧⌘S | Save the shown file under another path (Save As) |
 | ⌘W | Close the shown file tab |
 | ⇧⌘T | Reopen the last closed file |
 | ⌘\ | Split the editor into two groups |

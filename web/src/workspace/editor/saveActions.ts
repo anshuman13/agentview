@@ -7,6 +7,7 @@ import { addEditorCommands } from './commands';
 import { formatEdits, requestFormat } from './format';
 import { autoSave, fixAllOnSave, formatOnSave, organizeOnSave } from './settings';
 import { viewOf } from './sharedDoc';
+import { isUntitled } from './tabs/tabs';
 import { applyFileEdits, type FileTarget, isTsFile, requestLintText, requestTsText } from './ts/tsApi';
 
 // One save participant: turns the text into the text to write, or throws to be skipped.
@@ -101,8 +102,9 @@ export async function saveBuffer(key: string, steps = true) {
 }
 
 // Save All (Alt+Cmd+S): writes every file with unsaved text through the save steps; Auto Save after delay skips them.
+// Untitled files wait for Save As.
 export async function saveAll(steps = true) {
-  const keys = bufferKeys();
+  const keys = bufferKeys().filter((k) => !isUntitled(k.slice(k.indexOf('\n') + 1)));
   const saved = await Promise.all(keys.map((k) => saveBuffer(k, steps)));
   const failed = saved.filter((ok) => !ok).length;
   if (failed) toast(`Not saved: ${failed} of ${keys.length} files changed on disk or could not be written`);
@@ -126,14 +128,14 @@ export function startAutoSave() {
   });
 }
 
-// Revert File and Compare with Saved act on the focused group's file (CodePane listens).
-export type FileAction = 'revert' | 'compare';
+// Revert File, Compare with Saved and Save As act on the focused group's file (CodePane listens).
+export type FileAction = 'revert' | 'compare' | 'saveAs';
 const actionListeners = new Set<(a: FileAction) => void>();
 export function onFileAction(l: (a: FileAction) => void) {
   actionListeners.add(l);
   return () => void actionListeners.delete(l);
 }
-const fileAction = (a: FileAction) => () => {
+export const fileAction = (a: FileAction) => () => {
   for (const l of actionListeners) l(a);
   return true;
 };
@@ -141,4 +143,5 @@ const fileAction = (a: FileAction) => () => {
 addEditorCommands([
   { id: 'editor:file.revert', label: 'File: Revert File', key: '', run: fileAction('revert') },
   { id: 'editor:file.compareSaved', label: 'File: Compare with Saved', key: '', run: fileAction('compare') },
+  { id: 'editor:file.saveAs', label: 'File: Save As...', key: 'Mod-Shift-s', run: fileAction('saveAs') },
 ]);

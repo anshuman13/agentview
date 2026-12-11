@@ -25,7 +25,8 @@ import { BlameToggle } from './blame/BlameToggle';
 import { isTablePath } from './docs/csv';
 import { Breadcrumbs } from './editor/nav/Breadcrumbs';
 
-import { openTab, tabsOf } from './editor/tabs/tabs';
+import { saveAs } from './editor/tabs/saveAs';
+import { isUntitled, openTab, tabsOf } from './editor/tabs/tabs';
 import {
   focusGroup,
   getTabs,
@@ -79,6 +80,11 @@ function useFile(path: string | null, bump: unknown, paused = false, chat?: stri
   useEffect(() => {
     // Unsaved text pauses the reloads of the shown file; a file opened again still loads once.
     if (!path || (hold.current && loaded.current === path)) return;
+    if (isUntitled(path)) {
+      loaded.current = path;
+      setFile((prev) => (prev?.path === path ? prev : { path, content: '', original: '' }));
+      return;
+    }
     let cancelled = false;
     fileRequest(path, undefined, chat)
       .then((r) => r.json())
@@ -256,6 +262,7 @@ function GroupPane({ focused }: { focused: boolean }) {
 
   // Unsaved text shows in the file view: the diff against HEAD returns once it is saved or dropped.
   const canDiff = !rev && Boolean(file?.original) && file?.original !== file?.content && !dirty;
+  const untitled = isUntitled(openFile);
   const isDoc = !rev && isDocPath(openFile);
   const isTable = !rev && isTablePath(openFile);
   const showDoc = preview && (isDoc || isTable);
@@ -294,6 +301,7 @@ function GroupPane({ focused }: { focused: boolean }) {
   };
   // Code actions on save and Format on save run first; a failed step still saves.
   const saveEdited = async (text: string) => {
+    if (untitled) return Boolean(await saveAs(chat, openFile, text, readChat));
     const view = viewRef.current;
     if (diff || !view || view.state.readOnly) return saveText(text);
     return savePipeline(text, settingsSteps({ path: openFile, chat: readChat }), (out) => {
@@ -314,7 +322,12 @@ function GroupPane({ focused }: { focused: boolean }) {
     reload();
   };
   const name = openFile.split('/').pop();
-  const runFileAction = (a: 'revert' | 'compare') => {
+  const runFileAction = (a: FileAction) => {
+    if (a === 'saveAs') {
+      const text = viewRef.current?.state.doc.toString();
+      if (text !== undefined && !diff) void saveAs(chat, openFile, text, readChat);
+      return;
+    }
     if (a === 'compare') return dirty ? setCompare(true) : toast(`${name} has no unsaved changes`);
     if (!dirty) return reloadFromDisk();
     setAsk({
@@ -374,7 +387,7 @@ function GroupPane({ focused }: { focused: boolean }) {
           {(diff || savedDiff) && (
             <Toggle on={changesOnly} icon="fold" title="Changes only" onClick={() => setChangesOnly(!changesOnly)} />
           )}
-          {!diff && !showDoc && <BlameToggle />}
+          {!diff && !showDoc && !untitled && <BlameToggle />}
           {!showDoc && <Toggle on={wrap} icon="word-wrap" title="Word wrap" onClick={() => setWrap(!wrap)} />}
           {(dirty || saving) && (
             <Button

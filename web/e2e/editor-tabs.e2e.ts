@@ -139,3 +139,53 @@ test('split editor: the same file in both groups shares edits and one dirty stat
   for (const strip of [left, right])
     await expect(strip.getByRole('tab', { name: /^compaction\.ts/ }).locator('.ui-tab-close.dirty')).toBeVisible();
 });
+
+test('New Untitled file saves through Save As and the tab takes its name', async ({ page }) => {
+  const puts: { path: string; body: string }[] = [];
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => {
+      const path = new URL(r.request().url()).searchParams.get('path') ?? '';
+      if (r.request().method() === 'PUT') {
+        puts.push({ path, body: r.request().postData() ?? '' });
+        return r.fulfill({ json: { mtime: 2 } });
+      }
+      const text = editorFiles[path] ?? puts.find((p) => p.path === path)?.body;
+      return r.fulfill({ json: text === undefined ? { content: '', mtime: 0 } : { content: text, mtime: 1 } });
+    },
+  );
+  await openExplorer(page);
+  const tree = page.getByRole('tree', { name: 'Files' });
+  const content = page.locator('.cd-pane .cm-content');
+  const tabs = page.getByRole('tablist').first();
+  await tree.locator('[data-path="server/src/session/compaction.ts"]').click();
+  await expect(content).toContainText('limit = 10');
+
+  await page.keyboard.press('Meta+n');
+  await expect(tabs.getByRole('tab', { name: /Untitled-1/ })).toBeVisible();
+  await expect(content).toHaveText('');
+  await content.click();
+  await page.keyboard.type('const a = 1;');
+  await page.keyboard.press('Meta+s');
+  const input = page.getByRole('textbox', { name: 'Save As' });
+  await expect(input).toHaveValue('server/src/session/');
+  await input.press('End');
+  await input.pressSequentially('notes.ts');
+  await input.press('Enter');
+  await expect.poll(() => puts).toEqual([{ path: 'server/src/session/notes.ts', body: 'const a = 1;' }]);
+  await expect(tabs.getByRole('tab', { name: /notes\.ts/ })).toBeVisible();
+  await expect(tabs.getByRole('tab', { name: /Untitled-1/ })).toBeHidden();
+  await expect(content).toContainText('const a = 1;');
+
+  await content.click();
+  await page.keyboard.press('Meta+Shift+s');
+  await expect(input).toHaveValue('server/src/session/notes.ts');
+  await input.fill('server/src/session/chatMentions.ts');
+  await input.press('Enter');
+  const ask = page.getByRole('alertdialog', { name: 'chatMentions.ts already exists. Replace it?' });
+  await ask.getByRole('button', { name: 'Replace' }).click();
+  await expect.poll(() => puts.length).toBe(2);
+  expect(puts[1]).toEqual({ path: 'server/src/session/chatMentions.ts', body: 'const a = 1;' });
+  await expect(tabs.getByRole('tab', { name: /chatMentions\.ts/ })).toBeVisible();
+  await expect(tabs.getByRole('tab', { name: /notes\.ts/ })).toBeHidden();
+});

@@ -24,6 +24,14 @@ Open editors. Saving later still sends the `mtime` the edit started from, so a f
 the "Changed on disk" banner. Closing a dirty file from Open editors (Close, Close Others, Close All) or the file tab
 asks Save, Don't Save or Cancel.
 
+⌘N (palette: File: New Untitled Text File) opens an "Untitled-1" tab (the lowest free number) with an empty editable
+buffer, Plain Text until Change Language Mode picks a language or Save As names it. ⌘S on an untitled file and ⇧⌘S
+(palette: File: Save As...) on any file open a Save As quick input (`editor/tabs/saveAs.tsx`) prefilled with the
+file's folder (the last file tab's folder for an untitled file); a path that exists asks to replace it, the text is
+written through `PUT /api/file` and the tab takes the new path in place (`swapTab` in `tabs.ts`). Closing a dirty
+untitled tab asks Save, Don't Save or Cancel, and Save asks for the path first. Save All and Auto Save skip untitled
+files, closed untitled tabs do not join the reopen stack, and hot exit keeps their text like any unsaved buffer.
+
 Hot exit (`web/src/workspace/editor/tabs/hotExit.ts`) keeps the unsaved buffers (text, chat and path, the disk `mtime` they
 were read at) and each chat's open tabs and editor groups in this browser's localStorage (`agentview.hotExit`, last 20
 chats), written 300 ms after an edit and on page hide; a save or Don't Save drops the buffer. A page reload, a

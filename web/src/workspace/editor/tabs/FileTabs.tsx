@@ -6,11 +6,14 @@ import { FileIcon } from '../../files/FileIcon';
 import { useDirtyPaths } from '../buffers';
 import { useCloseGuard } from './closeDirty';
 import { closeGuarded, TabMenuItems } from './TabMenu';
-import { moveTab, pinTab } from './tabs';
+import { fileAction } from '../saveActions';
+import { SaveAsInput } from './saveAs';
+import { moveTab, pinTab, tabName } from './tabs';
 import {
   focusGroup,
   getGroups,
   getTabs,
+  newUntitled,
   reopenClosed,
   setTabs,
   showTab,
@@ -24,10 +27,12 @@ export const FILE_TAB = 'file:';
 
 type Guard = ReturnType<typeof useCloseGuard>['guard'];
 
-type TabAct = 'close' | 'reopen' | 'prev' | 'next' | 'split' | 'group1' | 'group2';
+type TabAct = 'new' | 'saveAs' | 'close' | 'reopen' | 'prev' | 'next' | 'split' | 'group1' | 'group2';
 
-// The tab key a keydown means: ⌘W, ⇧⌘T, ⌥⌘←/→, ⌃Tab / ⌃⇧Tab, ⌘\ split and ⌘1 / ⌘2 group focus.
+// The tab key a keydown means: ⌘N new untitled file, ⇧⌘S Save As, ⌘W, ⇧⌘T, ⌥⌘←/→, ⌃Tab / ⌃⇧Tab, ⌘\ split and ⌘1 / ⌘2 group focus.
 const TAB_KEYS: [string, (e: KeyboardEvent, mod: boolean) => boolean, TabAct][] = [
+  ['n', (e, mod) => mod && !e.altKey && !e.shiftKey, 'new'],
+  ['s', (e, mod) => mod && !e.altKey && e.shiftKey, 'saveAs'],
   ['w', (e, mod) => mod && !e.altKey && !e.shiftKey, 'close'],
   ['t', (e, mod) => mod && !e.altKey && e.shiftKey, 'reopen'],
   ['arrowleft', (e, mod) => mod && e.altKey, 'prev'],
@@ -49,33 +54,49 @@ function focusGroupKey(g: Group) {
   return true;
 }
 
+// ⌘N and ⇧⌘T work with no file shown.
+function openTabKey(act: 'new' | 'reopen', showFile: () => void) {
+  if (act === 'new') newUntitled();
+  else if (getTabs().closed.length) reopenClosed();
+  else return false;
+  showFile();
+  return true;
+}
+
 function runTabKey(act: TabAct, fileShown: boolean, guard: Guard, showFile: () => void): boolean {
-  if (act === 'reopen') {
-    if (!getTabs().closed.length) return false;
-    reopenClosed();
-    showFile();
-    return true;
-  }
+  if (act === 'new' || act === 'reopen') return openTabKey(act, showFile);
   const shown = getState().ui.openFile;
   if (!fileShown || !shown) return false;
   if (act === 'group1' || act === 'group2') return focusGroupKey(act === 'group1' ? 0 : 1);
   if (act === 'split') splitEditor();
+  else if (act === 'saveAs') fileAction('saveAs')();
   else if (act === 'close') closeGuarded(guard, [shown]);
   else showTab(act === 'prev' ? -1 : 1);
   return true;
 }
 
-function useTabKeys(fileShown: boolean, guard: Guard, showFile: () => void) {
+// Only group 0's strip listens, so a split does not run a key twice.
+function useTabKeys(owner: boolean, fileShown: boolean, guard: Guard, showFile: () => void) {
   const fresh = useRef({ guard, showFile });
   fresh.current = { guard, showFile };
   useEffect(() => {
+    if (!owner) return;
     const onKey = (e: KeyboardEvent) => {
       const act = tabKey(e);
       if (act && runTabKey(act, fileShown, fresh.current.guard, fresh.current.showFile)) e.preventDefault();
     };
+    // The palette's File: New Untitled Text File.
+    const onCommand = (e: Event) => {
+      if ((e as CustomEvent<{ id: string }>).detail.id === 'untitled')
+        runTabKey('new', fileShown, fresh.current.guard, fresh.current.showFile);
+    };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [fileShown]);
+    window.addEventListener('agentview:command', onCommand);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('agentview:command', onCommand);
+    };
+  }, [owner, fileShown]);
 }
 
 // One group's file tabs and shown file; any action on a tab focuses its group first, so it acts on `getTabs()`.
@@ -98,7 +119,7 @@ export function useFileTabs(fileShown: boolean, showFile: () => void, group: Gro
   const [drag, setDrag] = useState<string | null>(null);
   const [menu, setMenu] = useState<{ path: string; x: number; y: number } | null>(null);
   const point = useRef<HTMLSpanElement>(null);
-  useTabKeys(fileShown && group === 0, guard, showFile);
+  useTabKeys(group === 0, fileShown, guard, showFile);
   const inGroup =
     <A extends unknown[]>(fn: (...a: A) => void) =>
     (...a: A) => {
@@ -118,7 +139,7 @@ export function useFileTabs(fileShown: boolean, showFile: () => void, group: Gro
     setDrag(null);
   });
   const items: TabItem[] = tabs.files.map((f) => {
-    const name = f.split('/').pop() ?? f;
+    const name = tabName(f);
     const pinned = tabs.pinned.includes(f);
     return {
       id: FILE_TAB + f,
@@ -163,6 +184,7 @@ export function useFileTabs(fileShown: boolean, showFile: () => void, group: Gro
         </span>
       )}
       {dialog}
+      {group === 0 && <SaveAsInput />}
     </>
   );
   // Picks a tab: its group takes focus and shows the file.

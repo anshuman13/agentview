@@ -23,7 +23,7 @@ export function closeTabs(s: TabState, paths: string[]): TabState {
   return {
     files: s.files.filter((f) => !gone.includes(f)),
     pinned: s.pinned.filter((f) => !gone.includes(f)),
-    closed: [...s.closed.filter((f) => !gone.includes(f)), ...gone].slice(-CLOSED_CAP),
+    closed: [...s.closed.filter((f) => !gone.includes(f)), ...gone.filter((f) => !isUntitled(f))].slice(-CLOSED_CAP),
   };
 }
 
@@ -92,3 +92,22 @@ export const moveTabs = (s: TabState, from: string, to: string): TabState => ({
 });
 
 export const underPath = (p: string, dir: string) => p === dir || p.startsWith(`${dir}/`);
+
+// Untitled files (⌘N): an editable buffer with no file on disk until Save As names it.
+export const UNTITLED = 'untitled:';
+export const isUntitled = (p: string) => p.startsWith(UNTITLED);
+export const tabName = (p: string) => (isUntitled(p) ? p.slice(UNTITLED.length) : (p.split('/').pop() ?? p));
+
+// The lowest free "Untitled-N" among the open tabs.
+export function untitledName(open: string[]) {
+  let n = 1;
+  while (open.includes(`${UNTITLED}Untitled-${n}`)) n++;
+  return `${UNTITLED}Untitled-${n}`;
+}
+
+// Save As: the tab takes the new path in its place; a tab already open at that path is dropped.
+export function swapTab(s: TabState, from: string, to: string): TabState {
+  if (!s.files.includes(from) || from === to) return s;
+  const swap = (list: string[]) => list.filter((f) => f !== to).map((f) => (f === from ? to : f));
+  return { files: swap(s.files), pinned: swap(s.pinned), closed: s.closed.filter((f) => f !== to) };
+}
