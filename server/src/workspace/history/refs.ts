@@ -8,6 +8,7 @@ import type {
   RefStash,
   RefWorktree,
 } from '../../../../shared/protocol.js';
+import { execText } from '../../execText.js';
 import { safeGit } from '../git.js';
 
 const MAX_STASHES = 50;
@@ -59,15 +60,40 @@ async function remotes(cwd: string): Promise<RefRemote[]> {
   );
 }
 
-// A tag's hash is the commit it points at, also for annotated tags.
+// The tag names on origin; null without an origin or when it cannot be reached in time.
+async function originTags(cwd: string) {
+  const remotes = (await safeGit(cwd, ['remote'])).split('\n');
+  if (!remotes.includes('origin')) return null;
+  // biome-ignore lint/style/noProcessEnv: git inherits the server's environment
+  const env = { ...process.env, GIT_TERMINAL_PROMPT: '0' };
+  const out = await execText('git', ['ls-remote', '--tags', 'origin'], { cwd, env, timeout: 15_000 }).catch(() => null);
+  if (out === null) return null;
+  return new Set(
+    rows(out).map((l) =>
+      l[0]
+        .split('\t')[1]
+        ?.replace(/^refs\/tags\//, '')
+        .replace(/\^\{\}$/, ''),
+    ),
+  );
+}
+
+// A tag's hash is the commit it points at, also for annotated tags. `unpushed` marks a tag origin lacks.
 async function tags(cwd: string) {
-  const out = await safeGit(cwd, [
-    'for-each-ref',
-    '--sort=-creatordate',
-    FIELDS('%(refname:short)', '%(objectname)', '%(*objectname)'),
-    'refs/tags',
+  const [out, remote] = await Promise.all([
+    safeGit(cwd, [
+      'for-each-ref',
+      '--sort=-creatordate',
+      FIELDS('%(refname:short)', '%(objectname)', '%(*objectname)'),
+      'refs/tags',
+    ]),
+    originTags(cwd),
   ]);
-  return rows(out).map(([name, hash, peeled]) => ({ name, hash: peeled || hash }));
+  return rows(out).map(([name, hash, peeled]) => ({
+    name,
+    hash: peeled || hash,
+    ...(remote && !remote.has(name) && { unpushed: true as const }),
+  }));
 }
 
 const STATUS: Record<string, GitFile['status']> = { M: 'M', A: 'A', D: 'D', R: 'R', C: 'A', T: 'M' };

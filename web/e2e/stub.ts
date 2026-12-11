@@ -416,7 +416,7 @@ const gitRefs = () => ({
   ],
   tags: [
     { name: 'v1.2.0', hash: full('f0f0f0f') },
-    { name: 'v0.1.0', hash: full('a000700') },
+    { name: 'v0.1.0', hash: full('a000700'), unpushed: true },
   ],
   stashes: [
     {

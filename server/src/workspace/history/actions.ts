@@ -114,6 +114,11 @@ const ACTIONS: Record<string, (cwd: string, body: Body) => Promise<unknown>> = {
     const message = text(body, 'message');
     return guardedGit(cwd, message ? ['tag', '-a', '-m', message, name, at] : ['tag', name, at]);
   },
+  'push-tag': async (cwd, body) => {
+    const name = arg(body, 'name', 'tag');
+    if (!(await exists(cwd, `refs/tags/${name}`))) throw new Error(`No tag ${name}`);
+    return guardedGit(cwd, ['push', 'origin', `refs/tags/${name}`]);
+  },
   'delete-branch': async (cwd, body) => {
     const name = arg(body, 'name', 'branch');
     if (!(await exists(cwd, `refs/heads/${name}`))) throw new Error(`No branch ${name}`);

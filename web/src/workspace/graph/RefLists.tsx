@@ -286,12 +286,16 @@ export function RefLists({ reload, run, onCompareWith }: Props) {
               icon="tag"
               label={t.name}
               description={t.hash.slice(0, 7)}
+              trailing={t.unpushed && <span className="graph-ab">not pushed</span>}
               onClick={() => commitToOpen.set(t.hash)}
               actions={checkoutButton(t.name, 'Checkout (Detached)')}
               menu={
                 <>
                   {refMenu(t.name, true)}
                   <MenuSeparator />
+                  <MenuItem icon="repo-push" onClick={() => void run('push-tag', { name: t.name })}>
+                    Push Tag
+                  </MenuItem>
                   <MenuItem icon="trash" onClick={() => setAsk(deleteTag(t.name, run))}>
                     Delete Tag...
                   </MenuItem>

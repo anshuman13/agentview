@@ -495,10 +495,17 @@ test('a stash file opens its diff read-only, an untracked one from the third par
   expect(revs).toContain(`${'c0c0c0c'.padEnd(40, '0')}^3`);
 });
 
-test('branch and tag menus merge and delete after asking', async ({ page }) => {
+test('branch and tag menus merge, push and delete tags', async ({ page }) => {
   const posts: [string, unknown][] = [];
   await page.route(
-    (u) => ['/api/git/merge', '/api/git/rebase', '/api/git/delete-branch', '/api/git/delete-tag'].includes(u.pathname),
+    (u) =>
+      [
+        '/api/git/merge',
+        '/api/git/rebase',
+        '/api/git/delete-branch',
+        '/api/git/delete-tag',
+        '/api/git/push-tag',
+      ].includes(u.pathname),
     (r) => {
       posts.push([new URL(r.request().url()).pathname.slice(9), r.request().postDataJSON()]);
       return r.fulfill({ json: { ok: true } });
@@ -525,6 +532,12 @@ test('branch and tag menus merge and delete after asking', async ({ page }) => {
     'Delete Tag v1.2.0...',
     'Delete',
   );
+  await expect(lists.getByRole('treeitem', { name: /^v0\.1\.0/ })).toContainText('not pushed');
+  await expect(lists.getByRole('treeitem', { name: /^v1\.2\.0/ })).not.toContainText('not pushed');
+  await lists.getByRole('treeitem', { name: /^v0\.1\.0/ }).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Push Tag', exact: true }).click();
+  await graph.locator('.graph-row').filter({ hasText: 'Show the branch in the header' }).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Push Tag v1.2.0' }).click();
   await page.getByRole('treeitem', { name: 'Branch fix-login, current' }).click({ button: 'right' });
   await expect(page.getByRole('menuitem', { name: 'Delete Branch...' })).toHaveCount(0);
   expect(posts).toEqual([
@@ -533,5 +546,7 @@ test('branch and tag menus merge and delete after asking', async ({ page }) => {
     ['delete-branch', { name: 'main' }],
     ['delete-tag', { name: 'v1.2.0' }],
     ['delete-tag', { name: 'v1.2.0' }],
+    ['push-tag', { name: 'v0.1.0' }],
+    ['push-tag', { name: 'v1.2.0' }],
   ]);
 });

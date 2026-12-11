@@ -95,6 +95,38 @@ describe('fetch, pull, push and checkout', () => {
     await expect(post(me.dir, 'checkout', { ref: '--orphan' })).rejects.toThrow('Pick');
   });
 
+  it('pushes a tag to origin and marks tags origin lacks', async () => {
+    const { me } = remoteSetup();
+    me.sh(['tag', 'v1']);
+    me.sh(['tag', '-a', '-m', 'two', 'v2']);
+    const before = await route<GitRefs>(me.dir, 'refs');
+    expect(before.tags.map((t) => [t.name, t.unpushed])).toEqual([
+      ['v2', true],
+      ['v1', true],
+    ]);
+    await post(me.dir, 'push-tag', { name: 'v2' });
+    expect(me.sh(['ls-remote', '--tags', 'origin'])).toContain('refs/tags/v2');
+    await post(me.dir, 'push-tag', { name: 'v2' });
+    const after = await route<GitRefs>(me.dir, 'refs');
+    expect(after.tags.map((t) => [t.name, t.unpushed])).toEqual([
+      ['v2', undefined],
+      ['v1', true],
+    ]);
+    await expect(post(me.dir, 'push-tag', { name: 'nope' })).rejects.toThrow('No tag nope');
+    await expect(post(me.dir, 'push-tag', { name: '--force' })).rejects.toThrow('Pick');
+  });
+
+  it('marks no tag as unpushed and refuses a tag push without a remote', async () => {
+    const r = tempRepo();
+    write(r.dir, 'a.txt', 'one\n');
+    r.sh(['add', '.']);
+    r.sh(['commit', '-q', '-m', 'init']);
+    r.sh(['tag', 'v1']);
+    const refs = await route<GitRefs>(r.dir, 'refs');
+    expect(refs.tags[0].unpushed).toBeUndefined();
+    await expect(post(r.dir, 'push-tag', { name: 'v1' })).rejects.toThrow(/origin/);
+  });
+
   it('shows git refusing a checkout over uncommitted changes and stashes nothing', async () => {
     const { me } = remoteSetup();
     me.sh(['checkout', '-q', '-b', 'other']);

@@ -100,11 +100,14 @@ export function CommitMenuItems({
       </MenuItem>
       {commit.refs
         .filter((r) => r.kind === 'tag')
-        .map((r) => (
+        .flatMap((r) => [
+          <MenuItem key={`push ${r.name}`} icon="repo-push" onClick={() => void run('push-tag', { name: r.name })}>
+            Push Tag {r.name}
+          </MenuItem>,
           <MenuItem key={r.name} icon="trash" onClick={() => ask(deleteTag(r.name, run))}>
             Delete Tag {r.name}...
-          </MenuItem>
-        ))}
+          </MenuItem>,
+        ])}
       <MenuItem icon="git-pull-request" onClick={() => apply('Cherry-pick', 'cherry-pick', 'Cherry-pick')}>
         Cherry-pick Commit
       </MenuItem>

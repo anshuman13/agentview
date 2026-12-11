@@ -724,7 +724,7 @@ export type RefContributor = { name: string; email: string; commits: number };
 export type GitRefs = {
   branches: RefBranch[];
   remotes: RefRemote[];
-  tags: { name: string; hash: string }[];
+  tags: { name: string; hash: string; unpushed?: true }[];
   stashes: RefStash[];
   worktrees: RefWorktree[];
   contributors: RefContributor[];
