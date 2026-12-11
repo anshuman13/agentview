@@ -19,7 +19,7 @@ import { copyPath } from '../graph/CommitDetails';
 import { copy, createWorktree, deleteTag } from '../graph/CommitMenu';
 import { fetchRefs } from '../graph/gitApi';
 import { githubBranch, githubCompare, githubRepo, useBranchPrs } from '../graph/github';
-import { PrChip, age } from '../graph/GraphRow';
+import { HideRefItem, PrChip, age } from '../graph/GraphRow';
 
 type Run = (action: string, body: object) => Promise<boolean>;
 type Props = { reload: string; run: Run; onCompareWith: (ref: string, worktree?: boolean) => void };
@@ -317,6 +317,7 @@ export function RefLists({ reload, run, onCompareWith }: Props) {
   const remoteMenu = (ref: string) => (
     <>
       {refMenu(ref)}
+      <HideRefItem kind="remote" name={ref} />
       <MenuSeparator />
       <MenuItem
         icon="trash"
@@ -433,6 +434,7 @@ export function RefLists({ reload, run, onCompareWith }: Props) {
                   <>
                     {branchMenu(b.name)}
                     <GithubBranchItems branch={b} origin={origin} pr={prOf(b)} />
+                    <HideRefItem kind="branch" name={b.name} />
                   </>
                 )
               }
@@ -469,6 +471,7 @@ export function RefLists({ reload, run, onCompareWith }: Props) {
                   <MenuItem icon="trash" onClick={() => setAsk(deleteTag(t.name, run))}>
                     Delete Tag...
                   </MenuItem>
+                  <HideRefItem kind="tag" name={t.name} />
                 </>
               }
             />

@@ -139,6 +139,24 @@ describe('graph', () => {
     expect(await found('all', 'work')).toEqual(['main work', 'their work', 'side work']);
     expect(await found('current', 'work')).toEqual(['main work']);
     expect(await found('local', 'work')).toEqual(['main work', 'side work']);
+    const hidden = (q: string[][]) =>
+      route<GraphPage>(dir, 'graph', q).then((p) =>
+        p.commits.map((c) => [c.subject, ...c.refs.map((r) => r.name)].join(' ')),
+      );
+    expect(
+      await hidden([
+        ['hide', 'refs/heads/side'],
+        ['hide', 'refs/remotes/origin/theirs'],
+        ['hide', 'refs/tags/v1'],
+        ['hide', 'refs/heads/main'],
+      ]),
+    ).toEqual(['main work main origin/main', 'init']);
+    expect(
+      await hidden([
+        ['scope', 'local'],
+        ['hide', 'refs/heads/side'],
+      ]),
+    ).toEqual(['main work main', 'init']);
   });
 
   it('gives an empty page before the first commit', async () => {

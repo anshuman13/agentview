@@ -1,10 +1,12 @@
-import { useLayoutEffect, useRef, type ReactNode } from 'react';
-import type { BranchPr, CoAuthor, GraphCommit } from '../../../../shared/protocol';
-import { Avatar, ListRow, Tooltip, cssVars } from '../../ui';
+import { type PointerEvent, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import type { BranchPr, CoAuthor, GraphCommit, GraphRef } from '../../../../shared/protocol';
+import { useCodeDir } from '../../app/store';
+import { Avatar, ListRow, MenuItem, MenuSeparator, Tooltip, cssVars } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import { Counts } from '../../ui/code/DiffFiles';
 import { autolinks, refPr } from './github';
 import type { LaneRow } from './lanes';
+import { hideRef } from './useGraph';
 
 const LANE = 12;
 const ROW = 22;
@@ -69,13 +71,34 @@ const REF_ICON = { head: 'git-branch', branch: 'git-branch', remote: 'cloud', ta
 
 export type AheadBehind = { ahead: number; behind: number };
 
-function Refs({ commit, ab, tone, prs }: { commit: GraphCommit; ab: AheadBehind; tone: number; prs: BranchPr[] }) {
+const HIDE_PREFIX = { branch: 'refs/heads/', remote: 'refs/remotes/', tag: 'refs/tags/' } as const;
+type HideKind = keyof typeof HIDE_PREFIX;
+const hideable = (r: GraphRef): r is GraphRef & { kind: HideKind } => r.kind in HIDE_PREFIX;
+
+// Hides a branch, remote branch or tag from the graph of this repo, until "Show Hidden Refs" in the graph's More menu.
+export function HideRefItem({ kind, name }: { kind: HideKind; name: string }) {
+  const cwd = useCodeDir();
+  return (
+    <MenuItem icon="eye-closed" onClick={() => hideRef(cwd, `${HIDE_PREFIX[kind]}${name}`)}>
+      {kind === 'tag' ? 'Hide Tag' : 'Hide Branch'}
+    </MenuItem>
+  );
+}
+
+type RefsProps = {
+  commit: GraphCommit;
+  ab: AheadBehind;
+  tone: number;
+  prs: BranchPr[];
+};
+
+function Refs({ commit, ab, tone, prs }: RefsProps) {
   if (!commit.refs.length) return null;
   return (
     <span className={`graph-refs lane-${tone}`}>
       {commit.refs.map((r) => (
         <Tooltip key={`${r.kind}:${r.name}`} text={r.kind === 'head' ? `${r.name} (checked out)` : r.name}>
-          <span className={`graph-ref ${r.kind}`}>
+          <span className={`graph-ref ${r.kind}`} data-ref-kind={r.kind} data-ref-name={r.name}>
             <Icon name={REF_ICON[r.kind]} small />
             <span className="graph-ref-name">{r.name}</span>
             {r.kind === 'head' && ab.behind > 0 && (
@@ -136,10 +159,30 @@ export function CommitRow({
   onClick: (e: { metaKey: boolean; ctrlKey: boolean }) => void;
   menu?: ReactNode;
 }) {
+  // The ref label last right-clicked puts its Hide item above the commit's menu; any other press clears it.
+  const [refAt, setRefAt] = useState<GraphRef | null>(null);
+  const press = (e: PointerEvent) => {
+    const target = e.target as Element;
+    if (target.closest('.lr-menu')) return;
+    const label = e.button === 2 ? target.closest<HTMLElement>('.graph-ref') : null;
+    const { refKind, refName } = label?.dataset ?? {};
+    setRefAt(refKind && refName ? { kind: refKind as GraphRef['kind'], name: refName } : null);
+  };
   return (
     <ListRow
       className="graph-row"
-      menu={menu}
+      menu={
+        menu && refAt && hideable(refAt) ? (
+          <>
+            <HideRefItem kind={refAt.kind} name={refAt.name} />
+            <MenuSeparator />
+            {menu}
+          </>
+        ) : (
+          menu
+        )
+      }
+      onPointerDownCapture={press}
       data-key={commit.hash}
       aria-label={`${commit.subject}, ${commit.author}, ${commit.hash.slice(0, 7)}`}
       selected={selected}

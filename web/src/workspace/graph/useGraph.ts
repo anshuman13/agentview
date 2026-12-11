@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { GraphCommit, GraphPage, GraphSearch } from '../../../../shared/protocol';
 import { errText } from '../../../../shared/util';
+import { useCodeDir } from '../../app/store';
 import { createStore } from '../../ui/hooks/createStore';
 import { save, stored } from '../../ui/util';
 import { fetchFileLog, fetchGraph, fetchSearch, fetchStats } from './gitApi';
@@ -28,19 +29,40 @@ export const setGraphScope = (scope: GraphScope) => {
   graphScope.set(scope);
 };
 
+const HIDDEN_KEY = 'agentview.graphHidden';
+const NONE: string[] = [];
+// Full ref names hidden from the graph and its search, per repo folder.
+const hiddenRefs = createStore<Record<string, string[]>>(stored(HIDDEN_KEY, {}));
+export const useHiddenRefs = () => {
+  const cwd = useCodeDir();
+  return hiddenRefs.use((all) => all[cwd] ?? NONE);
+};
+const setHidden = (cwd: string, refs: string[]) => {
+  const { [cwd]: _, ...rest } = hiddenRefs.get();
+  const next = refs.length ? { ...rest, [cwd]: refs } : rest;
+  save(HIDDEN_KEY, next);
+  hiddenRefs.set(next);
+};
+export const hideRef = (cwd: string, ref: string) => {
+  const refs = hiddenRefs.get()[cwd] ?? [];
+  if (!refs.includes(ref)) setHidden(cwd, [...refs, ref]);
+};
+export const showHiddenRefs = (cwd: string) => setHidden(cwd, []);
+
 // Where a list's pages come from when it is not the graph: a commit search, or a file's (or its lines') history.
 type Source = { search?: string; path?: string; lines?: string };
 type Loader = {
   key: string;
   fetch: ((skip: number) => Promise<GraphSearch>) | null;
   scope: GraphScope;
+  hide: string[];
   busy: boolean;
   set: (g: Graph) => void;
 };
 
-const fetcherOf = ({ search, path, lines }: Source, scope: GraphScope) => {
+const fetcherOf = ({ search, path, lines }: Source, scope: GraphScope, hide: string[]) => {
   if (path) return (skip: number) => fetchFileLog(path, lines, skip);
-  return search ? (skip: number) => fetchSearch(search, skip, scope) : null;
+  return search ? (skip: number) => fetchSearch(search, skip, scope, hide) : null;
 };
 
 // Loads the page after `from`; an answer for an older key is dropped. Other lists keep `page` null and get no lanes.
@@ -48,7 +70,7 @@ async function loadPage(from: Graph, key: string, loader: Loader) {
   loader.busy = true;
   try {
     const skip = from.commits.length;
-    const graphPage = loader.fetch ? null : await fetchGraph(skip, loader.scope);
+    const graphPage = loader.fetch ? null : await fetchGraph(skip, loader.scope, loader.hide);
     const page: GraphSearch = graphPage ?? (await loader.fetch?.(skip)) ?? { commits: [], more: false };
     if (key !== loader.key) return;
     const laid = loader.fetch ? { rows: [], state: from.lanes } : layout(from.lanes, page.commits);
@@ -72,17 +94,19 @@ async function loadPage(from: Graph, key: string, loader: Loader) {
 // or source reloads from the first page, and an empty `key` loads nothing.
 export function useGraph(key: string, search = '', path = '', lines = '') {
   const [graph, setGraph] = useState<Graph>(EMPTY);
-  const loader = useRef<Loader>({ key: '', fetch: null, scope: 'all', busy: false, set: setGraph });
+  const loader = useRef<Loader>({ key: '', fetch: null, scope: 'all', hide: [], busy: false, set: setGraph });
   const scope = graphScope.use();
-  const full = key && `${key}\n${search}\n${path}\n${lines}\n${path ? '' : scope}`;
+  const hide = useHiddenRefs();
+  const full = key && `${key}\n${search}\n${path}\n${lines}\n${path ? '' : `${scope}\n${hide.join(' ')}`}`;
   useEffect(() => {
     loader.current.key = full;
     loader.current.scope = scope;
-    loader.current.fetch = fetcherOf({ search, path, lines: lines || undefined }, scope);
+    loader.current.hide = hide;
+    loader.current.fetch = fetcherOf({ search, path, lines: lines || undefined }, scope, hide);
     loader.current.busy = false;
     if (!full) setGraph(EMPTY);
     else void loadPage(EMPTY, full, loader.current);
-  }, [full, search, path, lines, scope]);
+  }, [full, search, path, lines, scope, hide]);
   const next = () => {
     if (!loader.current.busy && graph.more) void loadPage(graph, full, loader.current);
   };

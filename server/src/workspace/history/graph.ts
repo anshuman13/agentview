@@ -23,8 +23,40 @@ const upstreamOf = (cwd: string) =>
 
 type Scope = { revs: string[]; keep: (r: GraphRef) => boolean };
 
+const HIDE_KINDS = [
+  { prefix: 'refs/heads/', list: '--branches', kind: 'branch' },
+  { prefix: 'refs/remotes/', list: '--remotes', kind: 'remote' },
+  { prefix: 'refs/tags/', list: '--tags', kind: 'tag' },
+] as const;
+
+// `hide` full ref names (repeatable), without HEAD's branch, as the ref list and label each one leaves.
+async function hiddenOf(cwd: string, query: URLSearchParams) {
+  const hide = query.getAll('hide');
+  if (!hide.length) return [];
+  const branch = await trimmed(safeGit(cwd, ['symbolic-ref', '-q', 'HEAD'], [0, 1]));
+  return hide.flatMap((ref) => {
+    const k = HIDE_KINDS.find((h) => ref.startsWith(h.prefix));
+    return k && ref !== branch ? [{ list: k.list, kind: k.kind, name: ref.slice(k.prefix.length) }] : [];
+  });
+}
+
+// Hidden refs leave the walk through `--exclude` before their kind's ref list, and lose their labels.
+function withHidden(scope: Scope, hidden: Awaited<ReturnType<typeof hiddenOf>>): Scope {
+  if (!hidden.length) return scope;
+  const revs = scope.revs.flatMap((rev) => [
+    ...hidden.filter((h) => h.list === rev).map((h) => `--exclude=${h.name}`),
+    rev,
+  ]);
+  const gone = new Set(hidden.map((h) => `${h.kind}:${h.name}`));
+  return { revs, keep: (r) => scope.keep(r) && !gone.has(`${r.kind}:${r.name}`) };
+}
+
 // `scope` narrows the walk: `current` to HEAD and its upstream, `local` to local branches and HEAD. Refs outside it lose their labels.
 async function scopeOf(cwd: string, query: URLSearchParams, upstream?: string): Promise<Scope> {
+  return withHidden(await scopeRefs(cwd, query, upstream), await hiddenOf(cwd, query));
+}
+
+async function scopeRefs(cwd: string, query: URLSearchParams, upstream?: string): Promise<Scope> {
   const scope = query.get('scope');
   if (scope === 'local') return { revs: ['--branches', 'HEAD'], keep: (r) => r.kind !== 'remote' && r.kind !== 'tag' };
   if (scope !== 'current') return { revs: ALL_REFS, keep: () => true };

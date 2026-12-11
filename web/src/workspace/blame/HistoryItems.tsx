@@ -10,7 +10,7 @@ export function HistoryItems({ path, dir, onDone }: { path: string; dir?: boolea
   useEffect(() => {
     if (dir) return;
     let live = true;
-    fetchGraph(0, 'current', 1).then(
+    fetchGraph(0, 'current', undefined, 1).then(
       (g) => live && setGithub(githubFile(g.origin, g.head, path)),
       () => live && setGithub(undefined),
     );

@@ -45,7 +45,7 @@ export function tempRepo(dir = tempDir(), init = ['init', '-q', '-b', 'main']) {
   return { dir, sh };
 }
 
-export const route = <T>(dir: string, r: string, q: Record<string, string> = {}) =>
+export const route = <T>(dir: string, r: string, q: Record<string, string> | string[][] = {}) =>
   historyRoute(dir, r, new URLSearchParams(q), null) as Promise<T>;
 
 export const post = <T = { ok: true }>(dir: string, r: string, body: Record<string, unknown>) =>

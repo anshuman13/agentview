@@ -79,6 +79,32 @@ test('Show Current Branch reloads the graph with the scope and keeps it', async 
   await expect(page.getByRole('menuitem', { name: 'Show Current Branch' }).locator('.codicon-check')).toBeVisible();
 });
 
+test('Hide Branch on a ref label leaves the graph until Show Hidden Refs', async ({ page }) => {
+  await screens['source-control'](page);
+  const graphUrl = (r: { url: () => string }) => new URL(r.url());
+  const label = page.locator('.graph-row .graph-ref').filter({ hasText: 'feature/search' });
+  await label.click({ button: 'right' });
+  await expect(page.getByRole('menuitem').first()).toHaveText('Hide Branch');
+  const hidden = page.waitForRequest(
+    (r) =>
+      graphUrl(r).pathname === '/api/git/graph' &&
+      graphUrl(r).searchParams.getAll('hide').join() === 'refs/heads/feature/search',
+  );
+  await page.getByRole('menuitem', { name: 'Hide Branch' }).click();
+  await hidden;
+  expect(await page.evaluate(() => localStorage.getItem('agentview.graphHidden'))).toContain(
+    '["refs/heads/feature/search"]',
+  );
+  const head = page.locator('.sh').filter({ hasText: /^Commit graph/ });
+  await head.hover();
+  await head.getByRole('button', { name: 'More' }).click();
+  const shown = page.waitForRequest(
+    (r) => graphUrl(r).pathname === '/api/git/graph' && !graphUrl(r).searchParams.has('hide'),
+  );
+  await page.getByRole('menuitem', { name: 'Show Hidden Refs (1)' }).click();
+  await shown;
+});
+
 test('the sync bar shows the branch, last fetch, pull and push, and a failed pull in a banner', async ({
   page,
 }, info) => {

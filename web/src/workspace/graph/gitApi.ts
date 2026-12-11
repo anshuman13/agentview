@@ -14,19 +14,20 @@ import type { DiffFiles } from '../fileApi';
 import { api } from '../../app/store';
 
 // The Source Control history routes (server/src/workspace/history/, docs/features/workspace.md).
-const get = <T>(route: string, query: Record<string, string | number | undefined>) => {
+const get = <T>(route: string, query: Record<string, string | number | string[] | undefined>) => {
   const q = new URLSearchParams();
-  for (const [k, v] of Object.entries(query)) if (v !== undefined) q.set(k, String(v));
+  for (const [k, v] of Object.entries(query))
+    for (const one of Array.isArray(v) ? v : v === undefined ? [] : [v]) q.append(k, String(one));
   return fetchJson<T>(api(`/api/git/${route}?${q}`));
 };
 
 export const PAGE = 200;
 
-export const fetchGraph = (skip: number, scope?: string, limit = PAGE) =>
-  get<GraphPage>('graph', { skip, limit, scope });
+export const fetchGraph = (skip: number, scope?: string, hide?: string[], limit = PAGE) =>
+  get<GraphPage>('graph', { skip, limit, scope, hide });
 export const fetchStats = (hashes: string[]) => get<GraphStats>('stats', { hashes: hashes.join(',') });
-export const fetchSearch = (q: string, skip: number, scope?: string, limit = PAGE) =>
-  get<GraphSearch>('search', { q, skip, limit, scope });
+export const fetchSearch = (q: string, skip: number, scope?: string, hide?: string[], limit = PAGE) =>
+  get<GraphSearch>('search', { q, skip, limit, scope, hide });
 export const fetchRefs = () => get<GitRefs>('refs', {});
 export const fetchBranchPrs = () => get<BranchPr[]>('prs', {});
 export const fetchDetails = (hash: string) => get<GitCommitDetail>('details', { hash });

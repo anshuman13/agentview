@@ -23,7 +23,17 @@ import { fetchPatch } from './gitApi';
 import { useBranchPrs } from './github';
 import { useGraphKeys } from './graphKeys';
 import { headHistory, panelOf, panelSlots, toggleSelected } from './panel';
-import { type GraphScope, graphScope, setGraphScope, useGraph, useStats, type GraphState } from './useGraph';
+import {
+  type GraphScope,
+  graphScope,
+  setGraphScope,
+  showHiddenRefs,
+  useGraph,
+  useHiddenRefs,
+  useStats,
+  type GraphState,
+} from './useGraph';
+import { useCodeDir } from '../../app/store';
 import { commitToOpen, graphSearch } from '../blame/blameStore';
 import '../../styles/features/graph.css';
 
@@ -79,6 +89,24 @@ function Notes({ list, searching }: { list: GraphState; searching: boolean }) {
       </div>
     );
   return searching && list.loaded && !list.commits.length ? <div className="scm-note">No commits match</div> : null;
+}
+
+// Brings back the refs hidden from this repo's graph, shown only while some are.
+function ShowHiddenItem({ close }: { close: () => void }) {
+  const cwd = useCodeDir();
+  const hidden = useHiddenRefs();
+  if (!hidden.length) return null;
+  return (
+    <MenuItem
+      icon="eye"
+      onClick={() => {
+        close();
+        showHiddenRefs(cwd);
+      }}
+    >
+      Show Hidden Refs ({hidden.length})
+    </MenuItem>
+  );
 }
 
 // "Commit graph" under Changes in Source Control: Working Changes, then every commit over the branches picked in Show (More menu) with its lanes,
@@ -361,6 +389,7 @@ export function CommitGraph({
                   Show {label}
                 </MenuItem>
               ))}
+              <ShowHiddenItem close={() => setMenu(false)} />
               <MenuSeparator />
               <MenuItem
                 icon="git-compare"
