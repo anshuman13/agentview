@@ -1,0 +1,170 @@
+import { EditorView } from '@codemirror/view';
+import type { LintReply, TsReply } from '../../../../../shared/protocol';
+import { api, getState, setUi } from '../../../app/store';
+import { createStore } from '../../../ui/hooks/createStore';
+import { readText } from '../../fileApi';
+import { bufferKey, getBuffer } from '../buffers';
+import { activeEditorView, addEditorCommands, keyLabel } from '../commands';
+import { formatTarget } from '../format';
+import { recordNav } from '../navHistory';
+import { getGroups, getTabs } from '../tabStore';
+
+export type Severity = 'error' | 'warning' | 'info';
+export type Problem = {
+  path: string;
+  line: number;
+  col: number;
+  endLine: number;
+  endCol: number;
+  severity: Severity;
+  message: string;
+  source: string;
+};
+export type ProblemGroup = { path: string; problems: Problem[]; errors: number; warnings: number };
+export type ProblemFilter = { text: string; severities: Severity[] };
+export const ALL_SEVERITIES: Severity[] = ['error', 'warning', 'info'];
+
+const byPos = (a: Problem, b: Problem) => a.line - b.line || a.col - b.col;
+
+// The problems of each file that has any, files by path and problems by position, narrowed by the filter.
+export function groupProblems(byFile: ReadonlyMap<string, Problem[]>, filter?: ProblemFilter): ProblemGroup[] {
+  const text = filter?.text.trim().toLowerCase() ?? '';
+  const keep = (p: Problem) =>
+    (!filter || filter.severities.includes(p.severity)) &&
+    (!text || `${p.message} ${p.source} ${p.path}`.toLowerCase().includes(text));
+  return [...byFile.keys()]
+    .sort()
+    .map((path) => {
+      const problems = (byFile.get(path) ?? []).filter(keep).sort(byPos);
+      const count = (s: Severity) => problems.filter((p) => p.severity === s).length;
+      return { path, problems, errors: count('error'), warnings: count('warning') };
+    })
+    .filter((g) => g.problems.length);
+}
+
+// The problem after (or before, dir -1) a caret position across all files, wrapping around at the ends.
+export function nextProblem(
+  groups: ProblemGroup[],
+  at: { path: string; line: number; col: number },
+  dir: 1 | -1,
+): Problem | null {
+  const all = groups.flatMap((g) => g.problems);
+  if (!all.length) return null;
+  const cmp = (p: Problem) => (p.path < at.path ? -1 : p.path > at.path ? 1 : p.line - at.line || p.col - at.col);
+  if (dir === 1) return all.find((p) => cmp(p) > 0) ?? all[0];
+  return [...all].reverse().find((p) => cmp(p) < 0) ?? all[all.length - 1];
+}
+
+// Diagnostics of every open file: the mounted editor's linter sets its own, the other tabs are fetched on demand.
+const problems = createStore<ReadonlyMap<string, Problem[]>>(new Map());
+export const useProblems = () => problems.use();
+
+export function setFileProblems(path: string, list: Problem[]) {
+  problems.set(new Map(problems.get()).set(path, list));
+}
+
+// The panel under the editor: open, its filter text and the severities shown.
+export const problemsPanel = createStore<{ open: boolean } & ProblemFilter>({
+  open: false,
+  text: '',
+  severities: ALL_SEVERITIES,
+});
+
+const openFiles = () => [...new Set([...getTabs().files, ...getGroups().other.tabs.files])];
+const isLintable = (path: string) => /\.([cm]?[jt]sx?|json|css)$/.test(path);
+const isTs = (path: string) => /\.[cm]?[jt]sx?$/.test(path);
+
+async function post<T>(path: string, body: object): Promise<T | null> {
+  try {
+    const r = await fetch(api(path), {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    return r.ok ? ((await r.json()) as T) : null;
+  } catch {
+    return null;
+  }
+}
+
+async function fetchProblems(path: string) {
+  const text = getBuffer(bufferKey(getState().session.id, path))?.text ?? (await readText(path).catch(() => null));
+  if (text === null) return;
+  const [ts, lint] = await Promise.all([
+    isTs(path) ? post<TsReply>('/api/ts', { path, text, op: 'diagnostics', others: [] }) : null,
+    post<LintReply>('/api/lint', { path, text }),
+  ]);
+  const list: Problem[] = [];
+  for (const d of ts && 'diagnostics' in ts ? ts.diagnostics : []) list.push({ ...d, path, source: `ts(${d.code})` });
+  for (const d of lint && 'diagnostics' in lint ? lint.diagnostics : [])
+    list.push({ ...d, path, source: `biome ${d.rule}` });
+  setFileProblems(path, list);
+}
+
+// Fetches the open tabs not yet known and drops files no longer open.
+export async function refreshProblems() {
+  const open = openFiles();
+  const known = problems.get();
+  const kept = new Map([...known].filter(([p]) => open.includes(p)));
+  if (kept.size !== known.size) problems.set(kept);
+  await Promise.all(open.filter((p) => !kept.has(p) && isLintable(p)).map(fetchProblems));
+}
+
+export function openProblems() {
+  problemsPanel.set({ ...problemsPanel.get(), open: true });
+  void refreshProblems();
+}
+
+export function toggleProblems() {
+  if (problemsPanel.get().open) problemsPanel.set({ ...problemsPanel.get(), open: false });
+  else openProblems();
+}
+
+// Moves the caret to a problem in the shown file, or opens its file at the problem's line.
+export function showProblem(p: Problem, view = activeEditorView()) {
+  const target = view?.state.facet(formatTarget);
+  if (view && target?.path === p.path) {
+    recordNav();
+    const l = view.state.doc.line(Math.min(Math.max(p.line, 1), view.state.doc.lines));
+    const pos = Math.min(l.from + p.col - 1, l.to);
+    view.dispatch({ selection: { anchor: pos }, effects: EditorView.scrollIntoView(pos, { y: 'center' }) });
+    view.focus();
+  } else setUi({ openFile: p.path, openLine: p.line, follow: false });
+}
+
+// F8 / Shift+F8: the next problem in this file, then on into the next open file that has one.
+export function stepProblem(view: EditorView, dir: 1 | -1) {
+  const path = view.state.facet(formatTarget)?.path;
+  if (!path) return false;
+  void refreshProblems();
+  const head = view.state.selection.main.head;
+  const line = view.state.doc.lineAt(head);
+  const p = nextProblem(groupProblems(problems.get()), { path, line: line.number, col: head - line.from + 1 }, dir);
+  if (p) showProblem(p, view);
+  return true;
+}
+
+export const nextProblemCmd = (view: EditorView) => stepProblem(view, 1);
+export const prevProblemCmd = (view: EditorView) => stepProblem(view, -1);
+
+// ⇧⌘M in the editor or a panel under it (elsewhere it opens the composer's permission mode).
+export function startProblems() {
+  window.addEventListener('keydown', (e) => {
+    if (!(e.metaKey || e.ctrlKey) || !e.shiftKey || e.altKey || e.code !== 'KeyM') return;
+    if (!(e.target as Element | null)?.closest?.('.cm-editor, .cd-refs')) return;
+    e.preventDefault();
+    toggleProblems();
+  });
+}
+
+addEditorCommands([
+  {
+    id: 'editor:problems',
+    label: 'View: Toggle Problems',
+    key: keyLabel('Mod-Shift-m'),
+    run: () => {
+      toggleProblems();
+      return true;
+    },
+  },
+]);

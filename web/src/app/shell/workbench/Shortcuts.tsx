@@ -18,7 +18,7 @@ export const SHORTCUTS: { group: string; rows: { key: string; label: string }[] 
       { key: 'Tab', label: 'Accept the suggested command or the ghost text' },
       { key: 'Shift+Tab', label: 'Cycle the permission mode' },
       { key: '⇧⌘I', label: 'Choose the model' },
-      { key: '⇧⌘M', label: 'Choose the permission mode' },
+      { key: '⇧⌘M', label: 'Choose the permission mode (in the editor: Problems)' },
       { key: '⇧⌘E', label: 'Choose the effort' },
       { key: '↑ / ↓', label: 'Step through sent prompts when the box is empty' },
     ],

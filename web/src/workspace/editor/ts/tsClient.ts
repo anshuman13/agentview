@@ -7,7 +7,7 @@ import {
   type CompletionResult,
   startCompletion,
 } from '@codemirror/autocomplete';
-import { type Diagnostic, linter, lintGutter, nextDiagnostic, openLintPanel } from '@codemirror/lint';
+import { type Diagnostic, linter, lintGutter } from '@codemirror/lint';
 import type {
   LintReply,
   TsCompletion,
@@ -32,6 +32,7 @@ import { signatureHelp } from './signatureHelp';
 import { symbolHighlights } from './symbolHighlights';
 import { peekDefinition, peekLines, setPeekDefinition } from './peekDefinition';
 import { readText } from '../../fileApi';
+import { nextProblemCmd, prevProblemCmd, setFileProblems, type Problem } from '../problems/problemStore';
 
 export const isTsFile = (path: string) => /\.[cm]?[jt]sx?$/.test(path);
 
@@ -296,27 +297,29 @@ function biomeFix(view: EditorView, doc: Text, fixed: string): TsFix {
 const diagnostics = linter(
   async (view) => {
     const doc = view.state.doc;
+    const path = view.state.facet(formatTarget)?.path ?? '';
     const [r, lint] = await Promise.all([requestTs(view, 'diagnostics'), requestLint(view, doc.toString())]);
     const quickFix = [{ name: 'Quick Fix...', apply: (v: EditorView, from: number) => void openFixes(v, from) }];
-    const span = (d: { line: number; col: number; endLine: number; endCol: number }) => ({
-      from: offsetOf(doc, d.line, d.col),
-      to: offsetOf(doc, d.endLine, d.endCol),
-    });
-    const list: Diagnostic[] = (r && 'diagnostics' in r ? r.diagnostics : []).map((d) => ({
-      ...span(d),
-      severity: d.severity,
-      message: d.message,
-      source: `ts(${d.code})`,
-      actions: quickFix,
-    }));
     const biome = lint && 'diagnostics' in lint ? lint : null;
-    for (const d of biome?.diagnostics ?? [])
-      list.push({ ...span(d), severity: d.severity, message: d.message, source: `biome ${d.rule}`, actions: quickFix });
+    const problems: Problem[] = [
+      ...(r && 'diagnostics' in r ? r.diagnostics : []).map((d) => ({ ...d, path, source: `ts(${d.code})` })),
+      ...(biome?.diagnostics ?? []).map((d) => ({ ...d, path, source: `biome ${d.rule}` })),
+    ];
     if (biome?.fixed) biomeFixes.set(view, biomeFix(view, doc, biome.fixed));
     else biomeFixes.delete(view);
-    const count = (s: string) => list.filter((d) => d.severity === s).length;
+    setFileProblems(path, problems);
+    const count = (s: string) => problems.filter((d) => d.severity === s).length;
     tsProblems.set({ view, errors: count('error'), warnings: count('warning') });
-    return list;
+    return problems.map(
+      (d): Diagnostic => ({
+        from: offsetOf(doc, d.line, d.col),
+        to: offsetOf(doc, d.endLine, d.endCol),
+        severity: d.severity,
+        message: d.message,
+        source: d.source,
+        actions: quickFix,
+      }),
+    );
   },
   { delay: 750 },
 );
@@ -388,13 +391,13 @@ const TS_KEYS = [
   { key: 'Mod-.', run: quickFixCmd, id: 'quickFix', label: 'Quick Fix...' },
   { key: 'Shift-Alt-o', run: organizeImportsCmd, id: 'organizeImports', label: 'Organize Imports' },
   { key: 'Mod-Shift-Space', run: signatures.command, id: 'parameterHints', label: 'Trigger Parameter Hints' },
-  { key: 'F8', run: nextDiagnostic, id: 'nextProblem', label: 'Go to Next Problem' },
+  { key: 'F8', run: nextProblemCmd, id: 'nextProblem', label: 'Go to Next Problem' },
+  { key: 'Shift-F8', run: prevProblemCmd, id: 'prevProblem', label: 'Go to Previous Problem' },
 ];
 
 export const TS_COMMANDS: EditorCommand[] = [
   ...TS_KEYS.map((b) => ({ id: `editor:${b.id}`, label: `Editor: ${b.label}`, key: keyLabel(b.key), run: b.run })),
   { id: 'editor:typeDefinition', label: 'Editor: Go to Type Definition', key: '', run: typeDefinitionCmd },
-  { id: 'editor:problems', label: 'Editor: Show Problems', key: '', run: openLintPanel },
   { id: 'editor:suggest', label: 'Editor: Trigger Suggest', key: keyLabel('Ctrl-Space'), run: startCompletion },
 ];
 

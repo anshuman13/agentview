@@ -1410,3 +1410,81 @@ test('Go Back: F12 into another file, Ctrl+- returns to the call site, Ctrl+Shif
   await page.keyboard.press('Control+Shift+Minus');
   await expect(content).toContainText('mentions = []');
 });
+
+test('Problems panel lists the diagnostics of every open file, filters them and F8 moves across files', async ({
+  page,
+}, info) => {
+  const diag = (line: number, message: string, severity: string, rule: string) => ({
+    line,
+    col: 1,
+    endLine: line,
+    endCol: 4,
+    message,
+    severity,
+    rule,
+    fixable: false,
+  });
+  const lints: Record<string, object[]> = {
+    'server/src/session/compaction.ts': [diag(1, 'Compaction error here', 'error', 'lint/a')],
+    'server/src/session/chatMentions.ts': [
+      diag(1, 'Mentions warning', 'warning', 'lint/b'),
+      diag(2, 'Mentions error', 'error', 'lint/c'),
+    ],
+  };
+  const texts: Record<string, string> = {
+    'server/src/session/compaction.ts': 'export const limit = 10;\n',
+    'server/src/session/chatMentions.ts': 'export const mentions = [];\nexport const more = 1;\n',
+  };
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) =>
+      r.fulfill({
+        json: { content: texts[new URL(r.request().url()).searchParams.get('path') ?? ''] ?? '', mtime: 1 },
+      }),
+  );
+  await page.route(
+    (u) => u.pathname === '/api/ts',
+    (r) => r.fulfill({ json: { error: 'stub' } }),
+  );
+  await page.route(
+    (u) => u.pathname === '/api/lint',
+    (r) => r.fulfill({ json: { diagnostics: lints[r.request().postDataJSON().path] ?? [] } }),
+  );
+  await openExplorer(page);
+  const tree = page.getByRole('tree', { name: 'Files' });
+  await tree.locator('[data-path="server/src/session/chatMentions.ts"]').click();
+  await tree.locator('[data-path="server/src/session/compaction.ts"]').click();
+  const content = page.locator('.cd-pane .cm-content');
+  await expect(content.locator('.cm-lintRange-error')).toHaveCount(1);
+
+  await content.click();
+  await page.keyboard.press('ControlOrMeta+Shift+M');
+  const panel = page.getByRole('region', { name: 'Problems' });
+  await expect(panel.getByRole('status')).toHaveText('3 problems in 2 files');
+  const rows = panel.getByRole('treeitem');
+  await expect(rows).toHaveCount(5);
+  await expect(rows.nth(0)).toContainText('server/src/session/chatMentions.ts');
+  await expect(rows.nth(1)).toContainText('Mentions warning');
+  await page.screenshot({ path: info.outputPath('editor-problems.png') });
+
+  await panel.getByRole('button', { name: 'Warnings' }).click();
+  await expect(panel.getByRole('status')).toHaveText('2 problems in 2 files');
+  await panel.getByRole('searchbox', { name: 'Filter problems' }).fill('compaction');
+  await expect(panel.getByRole('status')).toHaveText('1 problem in 1 file');
+  await panel.getByRole('searchbox', { name: 'Filter problems' }).fill('');
+  await panel.getByRole('button', { name: 'Warnings' }).click();
+
+  await rows.filter({ hasText: 'Mentions error' }).click();
+  await expect(content).toContainText('mentions = []');
+  await expect(page.locator('.cd-pane .cm-activeLine')).toHaveCount(1);
+
+  await content.click();
+  await page.keyboard.press('ControlOrMeta+End');
+  await page.keyboard.press('F8');
+  await expect(content).toContainText('limit = 10');
+  await content.click();
+  await page.keyboard.press('Shift+F8');
+  await expect(content.locator('.cm-lintRange-error')).toBeVisible();
+  await page.keyboard.press('Shift+F8');
+  await expect(content).toContainText('mentions = []');
+});

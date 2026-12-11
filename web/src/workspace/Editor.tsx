@@ -26,6 +26,7 @@ import { stickyScrollView } from './editor/stickyScroll';
 import { boundaryWhitespace } from './editor/whitespace';
 import { TS_COMMANDS, isTsFile, tsFeatures } from './editor/ts/tsClient';
 import { References } from './editor/ts/References';
+import { Problems } from './editor/problems/Problems';
 import { QuickFix } from './editor/ts/QuickFix';
 import { Rename } from './editor/ts/Rename';
 import { sharedDoc } from './editor/sharedDoc';
@@ -395,6 +396,7 @@ export function Editor({
       )}
       {ask && <Confirm {...ask} onClose={() => setAsk(null)} />}
       {edit && <References />}
+      {edit && <Problems />}
       {edit && <Rename viewRef={viewRef} />}
       {edit && <QuickFix viewRef={viewRef} />}
       <GoToLine viewRef={viewRef} />

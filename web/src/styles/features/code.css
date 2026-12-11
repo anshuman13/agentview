@@ -667,6 +667,11 @@
 .cd-refs-list {
   overflow: auto;
 }
+.cd-problems-filter {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
 .cd-refs-text {
   font-family: var(--font-code);
   white-space: pre;

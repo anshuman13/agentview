@@ -214,8 +214,11 @@ In the file view (`web/src/workspace/editor/ts/tsClient.ts`, only for those exte
   its docs and the function's docs. It is asked again on every edit or caret move and closes when the caret leaves
   the call; Esc closes it (after an open suggest list).
 - Diagnostics come through `@codemirror/lint` 750ms after typing stops: a wavy underline (error, warning, info
-  colours), a dot in the gutter, the message on hover, F8 to the next one. The status bar shows the error and warning
-  count before Ln/Col; a click opens the problems list (also the palette's Editor: Show Problems).
+  colours), a dot in the gutter, the message on hover. The status bar shows the error and warning count before
+  Ln/Col; a click or ⇧⌘M (focus in the editor) opens the Problems panel under the editor: the TypeScript and Biome
+  diagnostics of every open tab grouped by file with counts (tabs not mounted are fetched once through `/api/ts` and
+  `/api/lint`), a text filter and Errors / Warnings / Infos chips; a click opens the file at the problem. F8 / ⇧F8
+  go to the next / previous problem, on into the next open file when this one has none left.
 
 ## Go to Symbol
 

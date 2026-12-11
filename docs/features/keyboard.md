@@ -32,7 +32,7 @@ or a page puts focus back on what opened it.
 | Tab | Accept the suggested command or the ghost text (a Tab chip follows the ghost text on a keyboard device) |
 | Shift+Tab | Cycle the permission mode |
 | ⇧⌘I | Choose the model |
-| ⇧⌘M | Choose the permission mode |
+| ⇧⌘M | Choose the permission mode (in the editor: toggle the Problems panel) |
 | ⇧⌘E | Choose the effort |
 | ↑ / ↓ | Step through sent prompts when the box is empty |
 | Esc | Close a popup or clear a filter |
@@ -98,8 +98,8 @@ With a file shown also: ⇧⌘O Go to Symbol in Editor and ⌘T Go to Symbol in 
 In a file with a HEAD version also: ⌥F5 Go to Next Change and ⇧⌥F5 Go to Previous Change.
 
 In a TypeScript or JavaScript file also: ⌃Space Trigger Suggest, F12 or ⌘-click Go to Definition, ⇧F12 Go to
-References, ⌘F12 Go to Implementations, ⌥F12 Peek Definition, F2 Rename Symbol, ⌘. Quick Fix, ⇧⌥O Organize Imports, ⇧⌘Space Trigger Parameter Hints, F8 Go to Next Problem (each also an `Editor:`
-palette command, with Show Problems and Go to Type Definition).
+References, ⌘F12 Go to Implementations, ⌥F12 Peek Definition, F2 Rename Symbol, ⌘. Quick Fix, ⇧⌥O Organize Imports, ⇧⌘Space Trigger Parameter Hints, F8 / ⇧F8 Go to Next / Previous Problem across open files, ⇧⌘M Toggle Problems (each also an `Editor:`
+palette command, with Go to Type Definition).
 
 ## Keyboard and screen readers
 

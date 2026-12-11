@@ -10,7 +10,7 @@ import {
   type EditorStatus,
 } from '../../../workspace/editor/commands';
 
-// VS Code's right-hand editor items while a file is shown: TypeScript problems (opens the lint panel), Ln/Col
+// VS Code's right-hand editor items while a file is shown: TypeScript and Biome problems (opens the Problems panel), Ln/Col
 // (opens Go to Line), indent (Change Indentation), encoding, line endings and language.
 // Negative data-drop values make a narrow bar hide them before its own items.
 export function EditorItems() {
@@ -24,7 +24,8 @@ export function EditorItems() {
     selections > 1 ? ` (${selections} selections, ${selected} selected)` : selected ? ` (${selected} selected)` : '';
   const goTo = () => void import('../../../workspace/editor/find').then((m) => m.openGoToLine(status.view));
   const shown = problems?.view === status.view ? problems : null;
-  const showProblems = () => void import('@codemirror/lint').then((m) => m.openLintPanel(status.view));
+  const showProblems = () =>
+    void import('../../../workspace/editor/problems/problemStore').then((m) => m.openProblems());
   return (
     <>
       {shown && (

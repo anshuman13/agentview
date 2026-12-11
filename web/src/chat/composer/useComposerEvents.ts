@@ -13,6 +13,8 @@ type Target = {
 };
 
 const PICK_KEYS: Record<string, 'model' | 'mode' | 'effort'> = { KeyI: 'model', KeyM: 'mode', KeyE: 'effort' };
+// ⇧⌘M in the editor or a panel under it toggles Problems instead.
+const inEditor = (t: EventTarget | null) => !!(t as Element | null)?.closest?.('.cm-editor, .cd-refs');
 
 export function useComposerEvents({ ta, wantCaret, setText, setPick, root, canEffort }: Target) {
   const effortAllowed = useRef(canEffort);
@@ -52,6 +54,7 @@ export function useComposerEvents({ ta, wantCaret, setText, setPick, root, canEf
       const kind = PICK_KEYS[e.code];
       if (!kind || !e.shiftKey || e.altKey || !(MAC ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey)) return;
       if (kind === 'effort' && !effortAllowed.current) return;
+      if (kind === 'mode' && inEditor(e.target)) return;
       const chip = root.current?.querySelector<HTMLElement>('.cp-mode');
       if (!chip || chip.offsetParent == null) return;
       e.preventDefault();
