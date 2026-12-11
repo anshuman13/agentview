@@ -28,6 +28,8 @@ import { altLetters } from '../keymap';
 import { buffersOf } from '../buffers';
 import { signatureHelp } from './signatureHelp';
 import { symbolHighlights } from './symbolHighlights';
+import { peekDefinition, peekLines, setPeekDefinition } from './peekDefinition';
+import { readText } from '../../fileApi';
 
 export const isTsFile = (path: string) => /\.[cm]?[jt]sx?$/.test(path);
 
@@ -126,6 +128,25 @@ async function findReferences(view: EditorView, pos: number, op: TsOp = 'referen
   else tsReferences.set({ view, name: wordAt(view, pos), spans: r.spans });
 }
 
+async function peekAt(view: EditorView, pos: number) {
+  const r = await requestTs(view, 'definition', pos);
+  const span = r && 'spans' in r ? r.spans[0] : undefined;
+  if (!span) {
+    if (r) toast(`No definition found for '${wordAt(view, pos)}'`);
+    return;
+  }
+  const here = span.path === view.state.facet(formatTarget)?.path;
+  const text = here ? view.state.doc.toString() : await readText(span.path).catch(() => null);
+  if (text === null) return toast(`Cannot read ${span.path}`);
+  view.dispatch({ effects: setPeekDefinition.of({ at: pos, span, lines: peekLines(text, span.line) }) });
+}
+
+const peek = peekDefinition(openSpan);
+
+const peekCmd: Command = (view) => {
+  void peekAt(view, view.state.selection.main.head);
+  return true;
+};
 const definitionCmd: Command = (view) => {
   void goToDefinition(view, view.state.selection.main.head);
   return true;
@@ -321,6 +342,7 @@ const signatures = signatureHelp(async (view, pos) => {
 const TS_KEYS = [
   { key: 'F12', run: definitionCmd, id: 'definition', label: 'Go to Definition' },
   { key: 'Shift-F12', run: referencesCmd, id: 'references', label: 'Go to References' },
+  { key: 'Alt-F12', run: peekCmd, id: 'peekDefinition', label: 'Peek Definition' },
   { key: 'Mod-F12', run: implementationsCmd, id: 'implementations', label: 'Go to Implementations' },
   { key: 'F2', run: renameCmd, id: 'rename', label: 'Rename Symbol' },
   { key: 'Mod-.', run: quickFixCmd, id: 'quickFix', label: 'Quick Fix...' },
@@ -345,6 +367,7 @@ export const tsFeatures = (path: string) =>
         hover,
         signatures.extension,
         highlights,
+        peek,
         EditorView.editorAttributes.of({ class: 'cd-ts' }),
         autocompletion({ override: [tsCompletions] }),
         diagnostics,

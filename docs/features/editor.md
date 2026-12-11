@@ -182,6 +182,8 @@ In the file view (`web/src/workspace/editor/ts/tsClient.ts`, only for those exte
 - ⇧F12 opens the References panel under the editor (`editor/ts/References.tsx`), one row per reference with its line;
   a click goes there, Esc or the close button closes it. ⌘F12 Go to Implementations fills the same panel, or jumps when
   there is one; Editor: Go to Type Definition jumps like F12.
+- ⌥F12 Peek Definition shows the definition's first 12 lines in a block under the caret's line
+  (`editor/ts/peekDefinition.tsx`), with Open Definition and Close; Esc or an edit closes it.
 - 250 ms after the caret stops on a symbol, tsserver's document highlights mark each read (`cd-symbol-read`) and
   write (`cd-symbol-write`, outlined) of it in the file (`editor/ts/symbolHighlights.ts`); the plain selection match
   is hidden in TypeScript files.

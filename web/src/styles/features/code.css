@@ -731,3 +731,13 @@
   white-space: pre;
   overflow-x: auto;
 }
+.cd-peek-definition {
+  border-color: var(--hue-blue);
+}
+.cd-peek-lines {
+  margin: 0;
+  padding: var(--space-4) var(--space-8);
+  font-family: var(--font-code);
+  white-space: pre;
+  overflow-x: auto;
+}

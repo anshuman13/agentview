@@ -1249,3 +1249,51 @@ test('Explorer creates, renames with an import update, and deletes', async ({ pa
     { route: 'delete', body: { path: 'src/util.ts' } },
   ]);
 });
+
+test('Symbol highlights mark reads and writes, Alt+F12 peeks the definition', async ({ page }, info) => {
+  const code = 'const total = 1;\nexport const sum = total + 1;\n';
+  const path = 'server/src/session/compaction.ts';
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => r.fulfill({ json: { content: code, mtime: 1 } }),
+  );
+  await page.route(
+    (u) => u.pathname === '/api/ts',
+    (r) => {
+      const body = r.request().postDataJSON() as { op: string };
+      if (body.op === 'highlights')
+        return r.fulfill({
+          json: {
+            highlights: [
+              { from: 6, to: 11, write: true },
+              { from: 36, to: 41, write: false },
+            ],
+          },
+        });
+      if (body.op === 'definition')
+        return r.fulfill({ json: { spans: [{ path, line: 1, col: 7, endLine: 1, endCol: 12 }] } });
+      return r.fulfill({ json: { error: 'stub' } });
+    },
+  );
+  await openExplorer(page);
+  await page.getByRole('tree', { name: 'Files' }).locator(`[data-path="${path}"]`).click();
+  const content = page.locator('.cd-pane .cm-content');
+  await expect(content).toContainText('export const sum');
+  await content.getByText('export const sum = total + 1;').click();
+  await page.keyboard.press('End');
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowLeft');
+  await expect(content.locator('.cd-symbol-write')).toHaveText('total');
+  await expect(content.locator('.cd-symbol-read')).toHaveText('total');
+
+  await page.keyboard.press('Alt+F12');
+  const peek = page.locator('.cd-peek-definition');
+  await expect(peek).toContainText(`${path}:1`);
+  await expect(peek.locator('.cd-peek-lines')).toContainText('const total = 1;');
+  await page.screenshot({ path: info.outputPath('editor-peek-definition.png') });
+  await page.keyboard.press('Escape');
+  await expect(peek).toBeHidden();
+});
