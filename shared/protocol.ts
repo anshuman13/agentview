@@ -874,7 +874,9 @@ export type TsOp =
   | 'inlayHints'
   | 'callHierarchy'
   | 'callsIncoming'
-  | 'callsOutgoing';
+  | 'callsOutgoing'
+  | 'refactors'
+  | 'refactorEdits';
 // A completion entry; `entry` sends name, source and data back for its details.
 export type TsCompletion = {
   name: string;
@@ -912,6 +914,11 @@ export type LintReply = { diagnostics: LintDiagnostic[]; fixed?: string } | { er
 // Edits in one file (a rename, a fix): 1-based spans in tsserver's text of it, each replaced by insert.
 export type TsFileEdits = { path: string; edits: (Omit<TsSpan, 'path' | 'text'> & { insert: string })[] };
 export type TsFix = { description: string; files: TsFileEdits[] };
+// A refactor tsserver offers for the selection (refactors); refactorEdits sends refactor and action back.
+export type TsRefactor = { refactor: string; action: string; description: string };
+export type TsRefactorPick = Pick<TsRefactor, 'refactor' | 'action'>;
+// A refactor's edits, the files it creates, and where to open the rename input once they are applied.
+export type TsRefactorEdits = { files: TsFileEdits[]; created: string[]; renameAt?: TsCallLoc };
 // The call's signature with the active parameter at [from, to) of text, its docs, and the signature's docs.
 export type TsSignature = { text: string; from: number; to: number; param: string; docs: string };
 // A symbol of the file (navtree, depth from 0, with the end of its whole span) or of the project (navto, with its file and container).
@@ -954,6 +961,8 @@ export type TsReply =
   | { ranges: { from: number; to: number }[] }
   | { hints: TsInlayHint[] }
   | { calls: TsCall[] }
+  | { refactors: TsRefactor[] }
+  | { refactorEdits: TsRefactorEdits }
   | { error: string };
 export type MemoryFile = {
   path: string;

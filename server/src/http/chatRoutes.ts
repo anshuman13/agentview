@@ -259,6 +259,7 @@ export function chatFileRoutes(): Record<string, Entry<ChatCtx>> {
           body.others,
           body.end,
           body.item,
+          body.refactor,
         ),
       z.object({
         path: z.string(),
@@ -286,7 +287,10 @@ export function chatFileRoutes(): Record<string, Entry<ChatCtx>> {
           'callHierarchy',
           'callsIncoming',
           'callsOutgoing',
+          'refactors',
+          'refactorEdits',
         ]),
+        refactor: z.object({ refactor: z.string(), action: z.string() }).optional(),
         item: z.object({ path: z.string(), line: z.number().int().min(1), col: z.number().int().min(1) }).optional(),
         name: z.string().min(1).optional(),
         pos: z.number().int().min(0).optional(),

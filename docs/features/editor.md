@@ -324,7 +324,12 @@ In the file view (`web/src/workspace/editor/ts/tsClient.ts`, only for those exte
   fixes there, such as adding a missing import; each diagnostic's hover and the problems list also carry a Quick
   Fix... action for its start. Picking one applies its edits through the rename path (`editor/ts/tsEdits.ts`): one undo
   step per mounted view, unsaved text for other open tabs, and files that are not open written at once. With no fix
-  there a toast says so.
+  there a toast says so. The refactors for the selection follow the fixes (detail Refactor).
+- ⌃⇧R (palette: Editor: Refactor...) lists tsserver's `getApplicableRefactors` for the selection or caret alone (Extract
+  to function or constant in module or inner scope, Move to a new file, Convert import/export forms, Convert to
+  template string, Infer function return type; interactive ones left out). Picking one asks `getEditsForRefactor`
+  (`editor/ts/refactor.ts`) and applies its edits like a quick fix; each new file is created empty and opened with its
+  text unsaved, and when tsserver returns a rename location (an extracted name) the F2 input opens there.
 - When the file's project has a Biome config (found like the formatter), `POST /api/lint` (`workspace/lint.ts`) lints
   a temp copy of the buffer with that config (10 s limit; Biome reports nothing for stdin) and returns its
   diagnostics plus the text with Biome's safe fixes. They join the TypeScript squiggles (source `biome <rule>` in the

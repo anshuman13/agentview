@@ -5,6 +5,7 @@ import type {
   TsCompletionEntry,
   TsFileEdits,
   TsOp,
+  TsRefactorPick,
   TsReply,
 } from '../../../../../shared/protocol';
 import { api, getState } from '../../../app/store';
@@ -64,7 +65,14 @@ export function requestTsText(
   target: FileTarget,
   op: TsOp,
   text: string,
-  extra: { pos?: number; end?: number; entry?: TsCompletionEntry; name?: string; item?: TsCallLoc } = {},
+  extra: {
+    pos?: number;
+    end?: number;
+    entry?: TsCompletionEntry;
+    name?: string;
+    item?: TsCallLoc;
+    refactor?: TsRefactorPick;
+  } = {},
 ): Promise<TsReply | null> {
   if (!isTsFile(target.path)) return Promise.resolve(null);
   const others = otherBuffers(target.path, target.chat);

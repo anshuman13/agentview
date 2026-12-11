@@ -15,6 +15,7 @@ import type {
   TsCompletionEntry,
   TsFix,
   TsOp,
+  TsRefactor,
   TsReply,
   TsSpan,
 } from '../../../../../shared/protocol';
@@ -58,8 +59,17 @@ export async function loadCalls(view: EditorView, dir: CallDir, item: TsCallLoc)
 // The open rename input: the symbol's start and its current name.
 export const tsRename = createStore<{ view: EditorView; from: number; name: string } | null>(null);
 
-// The Quick Fix picker: the fixes tsserver offers at pos.
-export const tsFixes = createStore<{ view: EditorView; pos: number; fixes: TsFix[] } | null>(null);
+// The Quick Fix and Refactor picker: the fixes tsserver offers at pos, then the refactors for the selection from-to.
+export type TsActions = {
+  view: EditorView;
+  title: string;
+  pos: number;
+  fixes: TsFix[];
+  refactors: TsRefactor[];
+  from: number;
+  to: number;
+};
+export const tsFixes = createStore<TsActions | null>(null);
 
 export function requestTs(
   view: EditorView,
@@ -324,13 +334,32 @@ function untrack(view: EditorView) {
   if (tsCalls.get()?.view === view) tsCalls.set(null);
 }
 
+// The refactors tsserver offers for the main selection, or for the caret when nothing is selected.
+async function refactorsAt(view: EditorView) {
+  const { from, to } = view.state.selection.main;
+  const target = view.state.facet(formatTarget);
+  const r = target ? await requestTsText(target, 'refactors', view.state.doc.toString(), { pos: from, end: to }) : null;
+  return { from, to, refactors: r && 'refactors' in r ? r.refactors : [] };
+}
+
 async function openFixes(view: EditorView, pos: number) {
-  const r = await requestTs(view, 'codeFixes', pos);
+  const [r, ref] = await Promise.all([requestTs(view, 'codeFixes', pos), refactorsAt(view)]);
   const biome = biomeFixes.get(view);
   const fixes = [...(r && 'fixes' in r ? r.fixes : []), ...(biome ? [biome] : [])];
-  if (fixes.length) tsFixes.set({ view, pos, fixes });
+  if (fixes.length || ref.refactors.length) tsFixes.set({ view, title: 'Quick Fix', pos, fixes, ...ref });
   else if (r) toast('error' in r ? r.error : 'No code actions available');
 }
+
+async function openRefactors(view: EditorView) {
+  const ref = await refactorsAt(view);
+  if (ref.refactors.length) tsFixes.set({ view, title: 'Refactor', pos: ref.from, fixes: [], ...ref });
+  else toast('No refactorings available');
+}
+
+const refactorCmd: Command = (view) => {
+  void openRefactors(view);
+  return true;
+};
 
 const quickFixCmd: Command = (view) => {
   void openFixes(view, view.state.selection.main.head);
@@ -392,6 +421,7 @@ const TS_KEYS = [
   { key: 'Mod-F12', run: implementationsCmd, id: 'implementations', label: 'Go to Implementations' },
   { key: 'F2', run: renameCmd, id: 'rename', label: 'Rename Symbol' },
   { key: 'Mod-.', run: quickFixCmd, id: 'quickFix', label: 'Quick Fix...' },
+  { key: 'Ctrl-Shift-r', run: refactorCmd, id: 'refactor', label: 'Refactor...' },
   { key: 'Shift-Alt-o', run: organizeImportsCmd, id: 'organizeImports', label: 'Organize Imports' },
   { key: 'Mod-Shift-Space', run: signatures.command, id: 'parameterHints', label: 'Trigger Parameter Hints' },
   { key: 'F8', run: nextProblemCmd, id: 'nextProblem', label: 'Go to Next Problem' },
@@ -405,8 +435,8 @@ export const TS_COMMANDS: EditorCommand[] = [
 ];
 
 // Hover, completions (as you type, Ctrl+Space), go to definition (F12, Cmd+click), references (Shift+F12), call
-// hierarchy (Shift+Alt+H), quick fixes (Cmd+.), organize imports (Shift+Alt+O), signature help and diagnostics for a
-// TypeScript or JavaScript file, answered by the repo's tsserver through POST /api/ts.
+// hierarchy (Shift+Alt+H), quick fixes (Cmd+.), refactors (Ctrl+Shift+R), organize imports (Shift+Alt+O), signature
+// help and diagnostics for a TypeScript or JavaScript file, answered by the repo's tsserver through POST /api/ts.
 export const tsFeatures = (path: string) =>
   isTsFile(path)
     ? [

@@ -192,6 +192,57 @@ describe('tsQuery', () => {
     expect(await tsQuery(server, 'main.ts', text, 'codeFixes', text.indexOf('1,'))).toEqual({ fixes: [] });
   });
 
+  it('extracts a selected expression to a constant and renames it', async () => {
+    const text = 'export function area(r: number) {\n  return 3.14 * r * r;\n}\n';
+    const pos = text.indexOf('3.14');
+    const end = pos + 4;
+    const list = await tsQuery(server, 'area.ts', text, 'refactors', pos, undefined, undefined, [], end);
+    const pick = 'refactors' in list ? list.refactors.find((r) => r.action === 'constant_scope_1') : undefined;
+    expect(pick?.description).toBe('Extract to constant in module scope');
+    const r = await tsQuery(
+      server,
+      'area.ts',
+      text,
+      'refactorEdits',
+      pos,
+      undefined,
+      undefined,
+      [],
+      end,
+      undefined,
+      pick,
+    );
+    if (!('refactorEdits' in r)) throw new Error(JSON.stringify(r));
+    expect(r.refactorEdits.created).toEqual([]);
+    expect(r.refactorEdits.files.map((f) => f.path)).toEqual(['area.ts']);
+    expect(r.refactorEdits.renameAt?.path).toBe('area.ts');
+  });
+
+  it('moves a declaration to a new file', async () => {
+    const text = 'export const helper = 1;\nexport const other = helper + 1;\n';
+    const pos = text.indexOf('export const helper');
+    const end = text.indexOf(';') + 1;
+    const list = await tsQuery(server, 'mover.ts', text, 'refactors', pos, undefined, undefined, [], end);
+    const pick = 'refactors' in list ? list.refactors.find((r) => r.refactor === 'Move to a new file') : undefined;
+    expect(pick).toBeDefined();
+    const r = await tsQuery(
+      server,
+      'mover.ts',
+      text,
+      'refactorEdits',
+      pos,
+      undefined,
+      undefined,
+      [],
+      end,
+      undefined,
+      pick,
+    );
+    if (!('refactorEdits' in r)) throw new Error(JSON.stringify(r));
+    expect(r.refactorEdits.created).toEqual(['helper.ts']);
+    expect(r.refactorEdits.files.map((f) => f.path).sort()).toEqual(['helper.ts', 'mover.ts']);
+  });
+
   it('organizes imports by removing an unused one', async () => {
     const text = "import { add } from './lib';\n\nexport const one = 1;\n";
     expect(await tsQuery(server, 'main.ts', text, 'organizeImports')).toEqual({

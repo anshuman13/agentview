@@ -11,6 +11,7 @@ import type {
   TsInlayHint,
   TsOp,
   TsProblem,
+  TsRefactorPick,
   TsReply,
   TsSpan,
   TsSymbol,
@@ -117,6 +118,8 @@ export class TsServer {
         includeCompletionsForModuleExports: true,
         includeCompletionsWithInsertText: true,
         includeCompletionsWithSnippetText: true,
+        allowTextChangesInNewFiles: true,
+        provideRefactorNotApplicableReason: true,
         ...inlayPreferences(root),
       },
     }).catch(() => undefined);
@@ -174,6 +177,10 @@ export class TsServer {
       this.proc.stdin.write(`${JSON.stringify({ seq, type: 'request', command, arguments: args })}\n`);
       this.proc.stdin.flush();
     });
+  }
+
+  isOpen(file: string) {
+    return this.texts.has(file);
   }
 
   // Opens the file with the buffer text, or replaces its text when it changed since the last request.
@@ -655,6 +662,49 @@ async function callHierarchy(server: TsServer, at: At, dir?: 'in' | 'out'): Prom
   };
 }
 
+// The selection from at to the offset end of text, or the caret alone when nothing is selected.
+const rangeOf = (at: At, text: string, end?: number) => {
+  if (end === undefined || end <= offsetAt(text, at)) return at;
+  const to = locAt(text, end);
+  return { file: at.file, startLine: at.line, startOffset: at.offset, endLine: to.line, endOffset: to.offset };
+};
+
+type Applicable = {
+  name: string;
+  actions: { name: string; description: string; notApplicableReason?: string; isInteractive?: boolean }[];
+}[];
+
+// The refactors tsserver offers for the selection (extract, move to a new file, convert forms, infer a return type).
+async function refactors(server: TsServer, args: object): Promise<TsReply> {
+  const list = await server
+    .request<Applicable | undefined>('getApplicableRefactors', { ...args, triggerReason: 'invoked' })
+    .catch(() => undefined);
+  return {
+    refactors: (list ?? []).flatMap((r) =>
+      r.actions
+        .filter((a) => !a.notApplicableReason && !a.isInteractive)
+        .map((a) => ({ refactor: r.name, action: a.name, description: a.description })),
+    ),
+  };
+}
+
+type RefactorEdits = { edits: FileCodeEdits[]; renameLocation?: Loc; renameFilename?: string };
+
+// The refactor's edits, the project files it creates, and the location tsserver wants renamed after applying them.
+async function refactorEdits(server: TsServer, args: object, pick: TsRefactorPick): Promise<TsReply> {
+  const r = await server.request<RefactorEdits | undefined>('getEditsForRefactor', { ...args, ...pick });
+  if (!r) return { error: 'This refactor has no edits here' };
+  const root = server.root;
+  const renameAt =
+    r.renameLocation && r.renameFilename && inside(r.renameFilename, root)
+      ? { path: path.relative(root, r.renameFilename), line: r.renameLocation.line, col: r.renameLocation.offset }
+      : undefined;
+  const created = r.edits
+    .filter((e) => inside(e.fileName, root) && !server.isOpen(e.fileName) && !existsSync(e.fileName))
+    .map((e) => path.relative(root, e.fileName));
+  return { refactorEdits: { files: fileEdits(root, r.edits), created, ...(renameAt && { renameAt }) } };
+}
+
 type Ask = {
   server: TsServer;
   at: At;
@@ -664,6 +714,7 @@ type Ask = {
   name?: string;
   from: string;
   end?: number;
+  refactor?: TsRefactorPick;
 };
 const OPS: Record<TsOp, (a: Ask) => Promise<TsReply>> = {
   quickinfo: (a) => quickinfo(a.server, a.at),
@@ -689,6 +740,11 @@ const OPS: Record<TsOp, (a: Ask) => Promise<TsReply>> = {
   callHierarchy: (a) => callHierarchy(a.server, a.at),
   callsIncoming: (a) => callHierarchy(a.server, a.at, 'in'),
   callsOutgoing: (a) => callHierarchy(a.server, a.at, 'out'),
+  refactors: (a) => refactors(a.server, rangeOf(a.at, a.text, a.end)),
+  refactorEdits: async (a) =>
+    a.refactor
+      ? refactorEdits(a.server, rangeOf(a.at, a.text, a.end), a.refactor)
+      : { error: 'refactorEdits needs a refactor' },
 };
 
 export type TsBuffer = { path: string; text: string };
@@ -723,6 +779,7 @@ export async function tsQuery(
   others: TsBuffer[] = [],
   end?: number,
   item?: TsCallLoc,
+  refactor?: TsRefactorPick,
 ): Promise<TsReply> {
   const from = safeResolve(server.root, rel);
   const inFolder = op === 'fileRename' ? folderFile(from) : null;
@@ -739,7 +796,7 @@ export async function tsQuery(
       else if (!open.has(file)) open.set(file, inFolder.text);
       const at = item ? itemAt(server.root, item, open) : { file, ...locAt(open.get(file) ?? text, pos) };
       await server.syncAll(open);
-      return await OPS[op]({ server, at, pos, text, entry, name, from, end });
+      return await OPS[op]({ server, at, pos, text, entry, name, from, end, refactor });
     } catch (err) {
       return { error: errText(err) };
     }
@@ -757,4 +814,5 @@ export const tsRequest = (
   others?: TsBuffer[],
   end?: number,
   item?: TsCallLoc,
-) => tsQuery(serverFor(path.resolve(root)), rel, text, op, pos, entry, name, others, end, item);
+  refactor?: TsRefactorPick,
+) => tsQuery(serverFor(path.resolve(root)), rel, text, op, pos, entry, name, others, end, item, refactor);

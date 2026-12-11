@@ -294,6 +294,72 @@ test('TypeScript: Cmd+. applies a quick fix and Shift+Alt+O organizes imports', 
   await expect(content).not.toContainText('./limits');
 });
 
+test('TypeScript: Ctrl+Shift+R extracts a constant and opens the rename input', async ({ page }, info) => {
+  const code = 'export const total = limit * 10;\n';
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => r.fulfill({ json: { content: code, mtime: 1 } }),
+  );
+  const asked: { op: string; pos?: number; end?: number; refactor?: { action: string } }[] = [];
+  const pick = {
+    refactor: 'Extract Symbol',
+    action: 'constant_scope_0',
+    description: 'Extract to constant in module scope',
+  };
+  await page.route(
+    (u) => u.pathname === '/api/ts',
+    (r) => {
+      const body = r.request().postDataJSON() as (typeof asked)[number];
+      asked.push(body);
+      const path = 'server/src/session/compaction.ts';
+      if (body.op === 'refactors') return r.fulfill({ json: { refactors: [pick] } });
+      if (body.op === 'refactorEdits')
+        return r.fulfill({
+          json: {
+            refactorEdits: {
+              files: [
+                {
+                  path,
+                  edits: [
+                    { line: 1, col: 1, endLine: 1, endCol: 1, insert: 'const newLocal = 10;\n' },
+                    { line: 1, col: 30, endLine: 1, endCol: 32, insert: 'newLocal' },
+                  ],
+                },
+              ],
+              created: [],
+              renameAt: { path, line: 2, col: 30 },
+            },
+          },
+        });
+      return r.fulfill({ json: { error: 'stub' } });
+    },
+  );
+  await openExplorer(page);
+  await page.getByRole('tree', { name: 'Files' }).locator('[data-path="server/src/session/compaction.ts"]').click();
+  const content = page.locator('.cd-pane .cm-content');
+  await expect(content).toContainText('limit * 10');
+
+  await content.getByText('limit', { exact: true }).click();
+  await page.keyboard.press('End');
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('Shift+ArrowLeft');
+  await page.keyboard.press('Shift+ArrowLeft');
+  await page.keyboard.press('Control+Shift+KeyR');
+  const list = page.getByRole('dialog', { name: 'Refactor' });
+  await expect(list.getByRole('option')).toHaveText([pick.description]);
+  await page.screenshot({ path: info.outputPath('editor-ts-refactor.png') });
+  await page.keyboard.press('Enter');
+  await expect(content).toContainText('const newLocal = 10;export const total = limit * newLocal;');
+  const input = page.getByRole('textbox', { name: 'Rename Symbol' });
+  await expect(input).toHaveValue('newLocal');
+  const sent = asked.find((a) => a.op === 'refactorEdits');
+  expect(sent?.refactor?.action).toBe('constant_scope_0');
+  expect((sent?.end ?? 0) - (sent?.pos ?? 0)).toBe(2);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(content).toContainText('limit * 10');
+});
+
 test('Biome lint diagnostics show a squiggle and Cmd+. applies the safe fixes', async ({ page }, info) => {
   const code = 'let total = 1;\nexport { total };\n';
   await page.route(
