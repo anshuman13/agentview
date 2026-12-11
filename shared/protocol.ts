@@ -875,6 +875,11 @@ export type TsCompletion = {
 };
 // A snippet of the project's .vscode/*.code-snippets (GET /api/snippets): body in VS Code syntax, scope language ids.
 export type ProjectSnippet = { name: string; prefix: string[]; body: string; scope?: string[]; description?: string };
+
+// One Local History snapshot of a file: the disk text before a save from the editor or an agent write.
+export type HistoryKind = 'save' | 'agent';
+export type HistoryEntry = { id: string; at: number; kind: HistoryKind };
+
 export type TsCompletionEntry = Pick<TsCompletion, 'name' | 'source' | 'data'>;
 // An edit at 0-based offsets of the sent text, from an auto-import.
 export type TsEdit = { from: number; to: number; insert: string };

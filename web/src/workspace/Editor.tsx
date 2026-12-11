@@ -39,6 +39,7 @@ import {
 import { wordCompletions } from './editor/wordCompletions';
 import { snippetCompletions } from './editor/snippets/snippets';
 import { SnippetPick } from './editor/snippets/SnippetPick';
+import { RestorePick } from './editor/history/TimelineSection';
 import { bracketColors } from './editor/bracketColors';
 import { linkedEditing } from './editor/linkedEditing';
 import { links } from './editor/decor/links';
@@ -489,6 +490,7 @@ export function Editor({
           <Rename viewRef={viewRef} />
           <QuickFix viewRef={viewRef} />
           <SnippetPick viewRef={viewRef} />
+          <RestorePick viewRef={viewRef} />
         </>
       )}
       <GoToLine viewRef={viewRef} />

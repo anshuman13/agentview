@@ -27,6 +27,7 @@ import { lintFile } from '../workspace/lint.js';
 import { createPath, deletePath, renamePath } from '../workspace/fileOps.js';
 import { tsRequest } from '../workspace/tsserver.js';
 import { projectSnippets } from '../workspace/snippets.js';
+import { localHistory } from '../workspace/localHistory.js';
 import { searchFiles, searchOptions } from '../workspace/search.js';
 import type { ClientMessage } from '../../../shared/protocol.js';
 import { failed } from '../../../shared/node/json.js';
@@ -218,9 +219,24 @@ export function chatFileRoutes(): Record<string, Entry<ChatCtx>> {
       const r = await writeFileText(codeDir(chat), q.get('path') ?? '', await readBody(req, MAX_FILE_BODY), {
         mtime: Number(q.get('mtime')) || undefined,
         force: q.has('force'),
+        keep: (old) => localHistory.keep(codeDir(chat), q.get('path') ?? '', old, 'save'),
       });
       return 'conflict' in r ? failed(409, 'Changed on disk') : r;
     }),
+    'ANY /api/local-history': entry(({ url, chat }) => {
+      const q = url.searchParams;
+      const id = q.get('id');
+      return id
+        ? localHistory.read(codeDir(chat), q.get('path') ?? '', id)
+        : localHistory.list(codeDir(chat), q.get('path') ?? '').then((entries) => ({ entries }));
+    }),
+    'POST /api/local-history': entry(
+      ({ body, chat }) => localHistory.keep(codeDir(chat), body.path, body.text, 'agent'),
+      z.object({ path: z.string().min(1), text: z.string() }),
+    ),
+    'DELETE /api/local-history': entry(({ url, chat }) =>
+      localHistory.remove(codeDir(chat), url.searchParams.get('path') ?? '', url.searchParams.get('id') ?? ''),
+    ),
     'POST /api/format': entry(
       ({ body, chat }) => formatFile(codeDir(chat), body.path, body.text),
       z.object({ path: z.string(), text: z.string() }),

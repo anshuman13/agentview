@@ -189,6 +189,18 @@ symbol around the caret, opens its parents and scrolls its row into view; a clic
 centres it. The header has Collapse All and a menu with Follow Cursor and Sort By: Position, Name or Category (VS
 Code's symbol kind order), both kept per browser. `editor/nav/Outline.tsx`, tree building in `outlineTree.ts`.
 
+## Local History and Timeline
+
+Every write through `PUT /api/file` (Cmd+S, Save All, Auto Save, format on save, Save As over a file) keeps the text it
+replaces as a "Saved" snapshot, and when the shown file reloads with new disk text (an agent write) the editor posts
+the old text as an "Agent edit" (`POST /api/local-history`). Snapshots live in `~/.agentview/local-history/<repo
+hash>/<path hash>/<ms>-<kind>`, at most 50 per file, none over 1 MB, none equal to the newest
+(`server/src/workspace/localHistory.ts`). The Explorer's Timeline section, under Outline (closed by default), lists the
+shown file's snapshots mixed with its commits (`/api/git/log?path=`), newest first. A click opens the compare view of
+that entry against the current text; the context menu has Compare with File, Restore Contents (the whole text in one
+undo step, the file turns dirty) and Delete for snapshots. The palette's Local History: Find Entry to Restore picks an
+entry and restores it. `editor/history/`.
+
 ## Minimap
 
 The Minimap setting (off by default, Editor: Toggle Minimap in the palette) adds an 80px canvas on the file view's

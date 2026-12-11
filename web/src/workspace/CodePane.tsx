@@ -31,6 +31,7 @@ import { headingIndexAt } from './docs/markdownRender';
 import { saveAs } from './editor/tabs/saveAs';
 import { isCompare, isUntitled, openTab, tabsOf } from './editor/tabs/tabs';
 import { ComparePane } from './editor/tabs/ComparePane';
+import { historyCompare, keepAgentEdit } from './editor/history/localHistory';
 import {
   canDropTab,
   dragOverGroup,
@@ -102,6 +103,9 @@ function useFile(path: string | null, bump: unknown, paused = false, chat?: stri
       .then((r) => r.json())
       .then((d: FileReply) => {
         if (cancelled) return;
+        const before = shown.current;
+        if (before?.path === path && d.content !== undefined && before.content !== d.content && !before.error)
+          keepAgentEdit(path, before.content, chat);
         loaded.current = path;
         mtime.current = d.mtime;
         const next: FileData = {
@@ -222,6 +226,7 @@ function GroupPane({ group, focused }: { group: Group; focused: boolean }) {
   const [conflict, setConflict] = useState<string | null>(null);
   const [fresh, setFresh] = useState(0);
   const [compare, setCompare] = useState(false);
+  const snap = historyCompare.use((s) => (focused && s?.path === openFile ? s : null));
   const [ask, setAsk] = useState<ConfirmRequest | null>(null);
   const viewRef = useRef<EditorView | null>(null);
   const key = bufferKey(chat, openFile ?? '');
@@ -257,11 +262,12 @@ function GroupPane({ group, focused }: { group: Group; focused: boolean }) {
   );
   const file = work ? workFile : rev ? revFile : diskFile;
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: openFile is the trigger: another file drops the save state
+  // Another file drops the save state and a Timeline comparison of a different file.
   useEffect(() => {
     setSaving('');
     setConflict(null);
     setCompare(false);
+    if (historyCompare.get()?.path !== openFile) historyCompare.set(null);
   }, [openFile]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: subscribes per buffer key
@@ -277,15 +283,14 @@ function GroupPane({ group, focused }: { group: Group; focused: boolean }) {
   const fileAction = useRef<((a: FileAction) => void) | null>(null);
   useEffect(() => (focused ? onFileAction((a) => fileAction.current?.(a)) : undefined), [focused]);
 
-  // Compare with Saved: the saved file on the left, the unsaved text on the right.
+  // Compare with Saved: the saved file on the left, the unsaved text on the right; a Timeline entry compares the same way.
   const large = useMemo(() => Boolean(file?.content && isLargeFile(file.content)), [file?.content]);
-  const savedDiff = useMemo(
-    () =>
-      compare && dirty && diskFile
-        ? { ...diskFile, original: diskFile.content, content: getBuffer(key)?.text ?? diskFile.content }
-        : null,
-    [compare, dirty, diskFile, key],
-  );
+  const savedDiff = useMemo(() => {
+    if (!diskFile) return null;
+    const now = getBuffer(key)?.text ?? diskFile.content;
+    if (snap) return { ...diskFile, original: snap.text, content: now };
+    return compare && dirty ? { ...diskFile, original: diskFile.content, content: now } : null;
+  }, [compare, dirty, diskFile, key, snap]);
 
   // Unsaved text read from an older version of the file, such as a buffer restored after a reload.
   // biome-ignore lint/correctness/useExhaustiveDependencies: checked when the file is read from disk
@@ -435,7 +440,17 @@ function GroupPane({ group, focused }: { group: Group; focused: boolean }) {
               }}
             />
           )}
-          {savedDiff && <Toggle on icon="diff" title="Close Compare with Saved" onClick={() => setCompare(false)} />}
+          {savedDiff && (
+            <Toggle
+              on
+              icon="diff"
+              title={snap ? `Close the comparison with ${snap.label}` : 'Close Compare with Saved'}
+              onClick={() => {
+                setCompare(false);
+                historyCompare.set(null);
+              }}
+            />
+          )}
           {rev && !rev.view && !rev.label && <RevisionStep rev={rev} />}
           {(diff || savedDiff) && (
             <Toggle
@@ -518,7 +533,9 @@ function GroupPane({ group, focused }: { group: Group; focused: boolean }) {
       )}
       {file?.binary && <EmptyState look="line" title="Binary file" />}
       {file && !file.error && !file.image && !file.binary && (
-        <Guard key={`${file.path}:${showDoc}:${fresh}:${rev?.hash ?? ''}:${rev?.view ?? ''}:${Boolean(savedDiff)}`}>
+        <Guard
+          key={`${file.path}:${showDoc}:${fresh}:${rev?.hash ?? ''}:${rev?.view ?? ''}:${Boolean(savedDiff)}:${snap?.id ?? ''}`}
+        >
           <Suspense fallback={null}>
             {savedDiff ? (
               <Editor

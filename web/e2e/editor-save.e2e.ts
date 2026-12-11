@@ -237,3 +237,58 @@ test('save trims trailing whitespace and final newlines and ends with one newlin
   await page.keyboard.press('Meta+s');
   await expect.poll(() => puts).toEqual(['const a = 1;\nconst b = 2;\n']);
 });
+
+test('Local History: two saves show in the Timeline, Restore brings the first text back', async ({ page }, info) => {
+  const path = 'server/src/session/compaction.ts';
+  let disk = editorFiles[path];
+  let mtime = 1;
+  const snapshots: { id: string; at: number; kind: 'save'; text: string }[] = [];
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => {
+      if (r.request().method() === 'PUT') {
+        const at = Date.now() + snapshots.length;
+        snapshots.unshift({ id: `${at}-save`, at, kind: 'save', text: disk });
+        disk = r.request().postData() ?? '';
+        mtime += 1;
+        return r.fulfill({ json: { mtime } });
+      }
+      return r.fulfill({ json: { content: disk, mtime } });
+    },
+  );
+  await page.route(
+    (u) => u.pathname === '/api/local-history',
+    (r) => {
+      const id = new URL(r.request().url()).searchParams.get('id');
+      if (r.request().method() !== 'GET') return r.fulfill({ json: { kept: false } });
+      if (id) return r.fulfill({ json: { text: snapshots.find((s) => s.id === id)?.text ?? '' } });
+      return r.fulfill({ json: { entries: snapshots.map(({ text: _, ...e }) => e) } });
+    },
+  );
+  await openExplorer(page);
+  await page.getByRole('tree', { name: 'Files' }).locator(`[data-path="${path}"]`).click();
+  const content = page.locator('.cd-pane .cm-content');
+  await expect(content).toContainText('limit = 10');
+  const timeline = page.locator('.ex-timeline');
+  await timeline.getByRole('button', { name: 'Timeline' }).click();
+  const saves = timeline.locator('[data-source="save"]');
+
+  await content.click();
+  await page.keyboard.press('Meta+End');
+  await page.keyboard.type('// one');
+  await page.keyboard.press('Meta+s');
+  await expect(saves).toHaveCount(1);
+  await page.keyboard.type(' two');
+  await page.keyboard.press('Meta+s');
+  await expect(saves).toHaveCount(2);
+  await expect(saves.first()).toContainText('Saved');
+  await expect(timeline.locator('[data-source="git"]').first()).toBeVisible();
+  await timeline.screenshot({ path: info.outputPath('editor-timeline.png') });
+
+  await saves.last().click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Restore Contents' }).click();
+  await expect.poll(() => content.textContent()).toBe('export const limit = 10;');
+  await expect(page.locator('.cd-pane').getByRole('button', { name: 'Save' })).toBeVisible();
+  await page.keyboard.press('Meta+z');
+  await expect(content).toContainText('// one two');
+});

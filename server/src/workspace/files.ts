@@ -213,7 +213,7 @@ export async function writeFileText(
   cwd: string,
   rel: string,
   content: string,
-  opts: { mtime?: number; force?: boolean } = {},
+  opts: { mtime?: number; force?: boolean; keep?: (old: string) => Promise<unknown> } = {},
 ) {
   const abs = await viewPath(cwd, rel);
   const outside = path.isAbsolute(expandHome(rel))
@@ -228,6 +228,8 @@ export async function writeFileText(
     );
   const now = opts.mtime && !opts.force ? await onDisk() : 0;
   if (now && now !== opts.mtime) return { conflict: true as const, mtime: now };
+  const old = opts.keep ? await readFile(abs, 'utf8').catch(() => null) : null;
+  if (old !== null && old !== content) await opts.keep?.(old).catch(() => undefined);
   await writeFile(abs, content, 'utf8');
   return { path: rel, size: content.length, mtime: await onDisk() };
 }

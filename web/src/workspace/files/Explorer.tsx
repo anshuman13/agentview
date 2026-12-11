@@ -19,6 +19,7 @@ import { FileIcon } from './FileIcon';
 import { CopyPathMenu, type MenuPoint } from './CopyPathItems';
 import { OpenEditors } from './OpenEditors';
 import { Outline } from '../editor/nav/Outline';
+import { TimelineSection } from '../editor/history/TimelineSection';
 import { keepFile, openCompare, selectForCompare, useCompareSelected } from '../editor/tabs/tabStore';
 import { isCompare } from '../editor/tabs/tabs';
 import { parentOf, useFileTree, type Row } from './useFileTree';
@@ -445,6 +446,7 @@ function ExplorerView({ cwd }: { cwd: string }) {
         </CopyPathMenu>
       )}
       <Outline />
+      <TimelineSection />
       {ask && <Confirm {...ask} onClose={() => setAsk(null)} />}
     </div>
   );
