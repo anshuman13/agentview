@@ -239,7 +239,7 @@
   text-overflow: ellipsis;
 }
 
-/* File and Line history (graph/History.tsx) and Compare (graph/Compare.tsx) below the graph. */
+/* File and Line history (graph/History.tsx) and Compare (compare/Compare.tsx) below the graph. */
 .graph-history-of {
   overflow: hidden;
   color: var(--fg-muted);
@@ -257,7 +257,7 @@
   margin-left: auto;
 }
 
-/* Branches, Remotes, Tags, Stashes, Worktrees and Contributors (graph/RefLists.tsx). */
+/* Branches, Remotes, Tags, Stashes, Worktrees and Contributors (refs/RefLists.tsx). */
 .graph-current .lr-label {
   font-weight: 600;
 }

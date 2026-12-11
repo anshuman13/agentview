@@ -16,7 +16,7 @@ import { save, stored } from '../../ui/util';
 import { CommitDetails, WorkDetails, panelRows, useDetails } from './CommitDetails';
 import { CommitMenuItems, restoreFile, rewritable, undoable } from './CommitMenu';
 import { CommitRow, WorkRow } from './GraphRow';
-import { StashMenuItems } from './RefLists';
+import { StashMenuItems } from '../refs/RefLists';
 import { GraphMinimap } from './GraphMinimap';
 import { useGraphKeys } from './graphKeys';
 import { headHistory, panelOf, panelSlots, toggleSelected } from './panel';

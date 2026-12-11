@@ -6,8 +6,8 @@ import { Button, IconButton, Loading, QuickPick, SectionHeader, SegmentedControl
 import { save, stored } from '../../ui/util';
 import { Committed } from '../changes/Committed';
 import { HIDE_WS_KEY } from '../changes/diffView';
-import { type CompareMode, fetchCompare, fetchRefs } from './gitApi';
-import { branchItems } from './ScmHeader';
+import { type CompareMode, fetchCompare, fetchRefs } from '../graph/gitApi';
+import { branchItems } from '../graph/ScmHeader';
 
 // Two refs or commits compared; `pick` opens that side's picker first (a commit's "Compare with...").
 export type CompareState = { a: string; b: string; mode: CompareMode; pick?: 'a' | 'b' };

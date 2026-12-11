@@ -3,7 +3,7 @@ import type { GitOperation, GitRefs, GitStatus, GraphPage } from '../../../../sh
 import { errText } from '../../../../shared/util';
 import { Banner, Button, Confirm, IconButton, MenuItem, PageHeader, QuickPick, SplitButton, Tooltip } from '../../ui';
 import { postGit } from '../fileApi';
-import type { CompareState } from './Compare';
+import type { CompareState } from '../compare/Compare';
 import { fetchRefs } from './gitApi';
 import { age } from './GraphRow';
 

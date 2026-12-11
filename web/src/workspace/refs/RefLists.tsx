@@ -15,11 +15,11 @@ import {
 } from '../../ui';
 import { commitToOpen, graphSearch } from '../blame/blameStore';
 import { FileIcon } from '../files/FileIcon';
-import { copyPath } from './CommitDetails';
-import { copy, createWorktree, deleteTag } from './CommitMenu';
-import { fetchRefs } from './gitApi';
-import { githubBranch, githubCompare, githubRepo } from './github';
-import { age } from './GraphRow';
+import { copyPath } from '../graph/CommitDetails';
+import { copy, createWorktree, deleteTag } from '../graph/CommitMenu';
+import { fetchRefs } from '../graph/gitApi';
+import { githubBranch, githubCompare, githubRepo } from '../graph/github';
+import { age } from '../graph/GraphRow';
 
 type Run = (action: string, body: object) => Promise<boolean>;
 type Props = { reload: string; run: Run; onCompareWith: (ref: string, worktree?: boolean) => void };
