@@ -163,6 +163,16 @@ the caret there and scrolls it to the top (`editor/nav/Breadcrumbs.tsx`). Sticky
 default, Editor: Toggle Sticky Scroll in the palette) pins the header lines of the scopes the top line is inside, at
 most 5, over the file view (not the diff); a click on one scrolls to it.
 
+## Outline
+
+The Explorer's Outline section, under the file tree (closed by default, its open state kept per browser), lists the
+shown file's symbols as a tree with kind icons: TS/JS from tsserver's `navtree` op on `/api/ts` (each symbol with the
+end of its span), other languages and Markdown headings from `allScopes` in `editor/nav/scopes.ts` (and large files,
+which skip tsserver). It refreshes 500 ms after typing stops. Follow Cursor (on by default) highlights the innermost
+symbol around the caret, opens its parents and scrolls its row into view; a click moves the caret to the symbol and
+centres it. The header has Collapse All and a menu with Follow Cursor and Sort By: Position, Name or Category (VS
+Code's symbol kind order), both kept per browser. `editor/nav/Outline.tsx`, tree building in `outlineTree.ts`.
+
 ## Minimap
 
 The Minimap setting (off by default, Editor: Toggle Minimap in the palette) adds an 80px canvas on the file view's

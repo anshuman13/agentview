@@ -882,13 +882,15 @@ export type TsFileEdits = { path: string; edits: (Omit<TsSpan, 'path' | 'text'> 
 export type TsFix = { description: string; files: TsFileEdits[] };
 // The call's signature with the active parameter at [from, to) of text, its docs, and the signature's docs.
 export type TsSignature = { text: string; from: number; to: number; param: string; docs: string };
-// A symbol of the file (navtree, depth from 0) or of the project (navto, with its file and container).
+// A symbol of the file (navtree, depth from 0, with the end of its whole span) or of the project (navto, with its file and container).
 export type TsSymbol = {
   name: string;
   kind: string;
   line: number;
   col: number;
   depth: number;
+  endLine?: number;
+  endCol?: number;
   path?: string;
   container?: string;
 };

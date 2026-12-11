@@ -437,7 +437,7 @@ async function diagnostics(server: TsServer, file: string): Promise<TsReply> {
 type NavTree = {
   text: string;
   kind: string;
-  spans: { start: Loc }[];
+  spans: { start: Loc; end: Loc }[];
   nameSpan?: { start: Loc };
   childItems?: NavTree[];
 };
@@ -449,7 +449,17 @@ async function navtree(server: TsServer, file: string): Promise<TsReply> {
   const walk = (items: NavTree[] | undefined, depth: number) => {
     for (const n of items ?? []) {
       const at = n.nameSpan?.start ?? n.spans[0].start;
-      if (n.kind !== 'alias') symbols.push({ name: n.text, kind: n.kind, line: at.line, col: at.offset, depth });
+      const end = n.spans[0].end;
+      if (n.kind !== 'alias')
+        symbols.push({
+          name: n.text,
+          kind: n.kind,
+          line: at.line,
+          col: at.offset,
+          depth,
+          endLine: end.line,
+          endCol: end.offset,
+        });
       walk(n.childItems, depth + 1);
     }
   };

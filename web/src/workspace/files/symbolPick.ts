@@ -3,6 +3,7 @@ import type { EditorView } from '@codemirror/view';
 import { setUi } from '../../app/store';
 import { activeEditorView, addEditorCommands, keyLabel } from '../editor/commands';
 import { allScopes, jumpTo } from '../editor/nav/scopes';
+import { kindIcon } from '../editor/nav/outlineTree';
 import { isTsFile, offsetOf, requestTs } from '../editor/ts/tsClient';
 import { formatTarget } from '../editor/format';
 import { match } from './fuzzyMatch';
@@ -19,32 +20,9 @@ export type PickRow = {
   run: () => void;
 };
 
-// tsserver kinds as codicon symbol icons.
-const KIND_ICONS: Record<string, string> = {
-  class: 'symbol-class',
-  'local class': 'symbol-class',
-  interface: 'symbol-interface',
-  type: 'symbol-parameter',
-  enum: 'symbol-enum',
-  'enum member': 'symbol-enum-member',
-  module: 'symbol-namespace',
-  method: 'symbol-method',
-  constructor: 'symbol-method',
-  function: 'symbol-function',
-  'local function': 'symbol-function',
-  property: 'symbol-property',
-  getter: 'symbol-property',
-  setter: 'symbol-property',
-  const: 'symbol-constant',
-  var: 'symbol-variable',
-  let: 'symbol-variable',
-  'local var': 'symbol-variable',
-};
-const iconOf = (kind: string) => KIND_ICONS[kind] ?? 'symbol-field';
-
 async function fileSymbols(view: EditorView): Promise<Sym[]> {
   const r = await requestTs(view, 'navtree');
-  if (r && 'symbols' in r) return r.symbols.map((s) => ({ ...s, icon: iconOf(s.kind) }));
+  if (r && 'symbols' in r) return r.symbols.map((s) => ({ ...s, icon: kindIcon(s.kind) }));
   return allScopes(view.state).map((s) => ({ ...s, col: s.from - view.state.doc.line(s.line).from + 1 }));
 }
 
@@ -122,7 +100,7 @@ export function useSymbolPick(open: boolean, q: string): PickList | null {
     let live = true;
     const t = setTimeout(async () => {
       const r = await requestTs(view, 'navto', 0, undefined, undefined, rest);
-      if (live) setFound(r && 'symbols' in r ? r.symbols.map((s) => ({ ...s, icon: iconOf(s.kind) })) : []);
+      if (live) setFound(r && 'symbols' in r ? r.symbols.map((s) => ({ ...s, icon: kindIcon(s.kind) })) : []);
     }, 150);
     return () => {
       live = false;

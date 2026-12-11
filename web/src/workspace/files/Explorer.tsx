@@ -18,6 +18,7 @@ import { ariaKeys, keyText } from '../../app/shell/workbench/keys';
 import { FileIcon } from './FileIcon';
 import { CopyPathMenu, type MenuPoint } from './CopyPathItems';
 import { OpenEditors } from './OpenEditors';
+import { Outline } from '../editor/nav/Outline';
 import { keepFile } from '../editor/tabs/tabStore';
 import { parentOf, useFileTree, type Row } from './useFileTree';
 import { EntryInput } from './EntryInput';
@@ -408,6 +409,7 @@ function ExplorerView({ cwd }: { cwd: string }) {
           <MenuSeparator />
         </CopyPathMenu>
       )}
+      <Outline />
       {ask && <Confirm {...ask} onClose={() => setAsk(null)} />}
     </div>
   );

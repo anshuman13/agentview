@@ -158,3 +158,22 @@
   padding: 0 var(--space-2);
   outline: none;
 }
+
+/* Outline: a section pinned under the tree, its list capped so the tree keeps most of the height. */
+.ex-outline {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-top: 1px solid var(--border);
+}
+.ex-outline > .sh {
+  flex: none;
+}
+.ex-outline.open {
+  max-height: 40%;
+}
+.ex-outline-list {
+  overflow: auto;
+  padding-bottom: var(--space-2);
+}

@@ -616,3 +616,46 @@ test('Problems panel lists the diagnostics of every open file, filters them and 
   await page.keyboard.press('Shift+F8');
   await expect(content).toContainText('mentions = []');
 });
+
+test('Outline lists the file symbols, follows the caret and jumps on click in both themes', async ({ page }, info) => {
+  const code = 'export class Cart {\n  size = 1;\n  add() {}\n}\n\nexport function total() {}\n';
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => r.fulfill({ json: { content: code, mtime: 1 } }),
+  );
+  await page.route(
+    (u) => u.pathname === '/api/ts',
+    (r) => {
+      const body = r.request().postDataJSON() as { op: string };
+      if (body.op !== 'navtree') return r.fulfill({ json: { error: 'stub' } });
+      return r.fulfill({
+        json: {
+          symbols: [
+            { name: 'Cart', kind: 'class', line: 1, col: 14, depth: 0, endLine: 4, endCol: 2 },
+            { name: 'size', kind: 'property', line: 2, col: 3, depth: 1, endLine: 2, endCol: 12 },
+            { name: 'add', kind: 'method', line: 3, col: 3, depth: 1, endLine: 3, endCol: 11 },
+            { name: 'total', kind: 'function', line: 6, col: 17, depth: 0, endLine: 6, endCol: 27 },
+          ],
+        },
+      });
+    },
+  );
+  await page.addInitScript(() => localStorage.setItem('explorer.outline', 'true'));
+  for (const scheme of ['dark', 'light'] as const) {
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+    await openExplorer(page);
+    await page.getByRole('tree', { name: 'Files' }).locator('[data-path="server/src/session/compaction.ts"]').click();
+    const outline = page.locator('.ex-outline-list');
+    const rows = outline.locator('.lr');
+    await expect(rows).toHaveText(['Cart', 'size', 'add', 'total']);
+
+    await rows.filter({ hasText: 'total' }).click();
+    await expect(page.locator('.cd-pane .cm-activeLine')).toContainText('function total');
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('ArrowUp');
+    await expect(outline.locator('.lr.selected')).toHaveText('add');
+    await page.screenshot({ path: info.outputPath(`editor-outline-${scheme}.png`) });
+    await page.reload();
+  }
+});
