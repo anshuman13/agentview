@@ -15,6 +15,7 @@ import { save, stored } from '../../ui/util';
 import { CommitDetails, WorkDetails, panelRows, useDetails } from './CommitDetails';
 import { CommitMenuItems, undoable } from './CommitMenu';
 import { CommitRow, WorkRow } from './GraphRow';
+import { StashMenuItems } from './RefLists';
 import { GraphMinimap } from './GraphMinimap';
 import { useGraphKeys } from './graphKeys';
 import { panelOf, panelSlots } from './panel';
@@ -197,7 +198,14 @@ export function CommitGraph({
         selected={picked === c.hash}
         onClick={() => pick(c.hash)}
         menu={
-          c.refs[0]?.kind !== 'stash' && (
+          c.refs[0]?.kind === 'stash' ? (
+            <StashMenuItems
+              stash={{ ref: c.refs[0].name, hash: c.hash, subject: c.subject }}
+              run={run}
+              ask={setAsk}
+              onCompare={onCompare}
+            />
+          ) : (
             <CommitMenuItems
               commit={c}
               origin={graph.page?.origin}

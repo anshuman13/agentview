@@ -189,6 +189,25 @@ test('a commit file menu opens it against the working file and at the revision',
   await expect(page.locator('.cm-deletedChunk, .cm-deletedLine')).toHaveCount(0);
 });
 
+test('a stash row has the stash menu and lists its untracked files', async ({ page }) => {
+  await screens['source-control'](page);
+  const row = page
+    .getByRole('tree', { name: 'Commit graph' })
+    .locator('.graph-row')
+    .filter({ hasText: 'half-done search' });
+  await row.click({ button: 'right' });
+  const items = page.getByRole('menuitem');
+  await expect(items).toHaveText(['Apply Stash', 'Pop Stash', 'Drop Stash...', 'Copy SHA', 'Compare with HEAD']);
+  await items.filter({ hasText: 'Drop Stash' }).click();
+  const dialog = page.getByRole('alertdialog');
+  await expect(dialog).toContainText('Drop stash@{0}?');
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await row.click();
+  const details = page.getByRole('region', { name: 'Commit details' });
+  await expect(details.getByRole('treeitem', { name: 'src/search.test.ts, Untracked' })).toBeVisible();
+  await expect(details.getByRole('treeitem', { name: 'src/search.ts, Modified' })).toBeVisible();
+});
+
 test('a commit menu offers copy, GitHub, branch, tag, cherry-pick, revert and compare', async ({ page }) => {
   await screens['source-control'](page);
   const row = page.getByRole('tree', { name: 'Commit graph' }).locator('.graph-row').filter({ hasText: 'Add a test' });

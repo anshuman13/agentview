@@ -6,7 +6,7 @@ import { githubCommit } from './github';
 
 type Run = (action: string, body: object) => Promise<boolean>;
 
-const copy = (text: string | Promise<string>) => {
+export const copy = (text: string | Promise<string>) => {
   // Safari copies only inside the click, so a text still loading goes in as a pending ClipboardItem.
   const done =
     typeof text !== 'string' && typeof ClipboardItem !== 'undefined'

@@ -36,25 +36,38 @@ export function parseCommitFiles(names: string, numstat: string): CommitFile[] {
   return files;
 }
 
-// One commit's header and files against its first parent, a root commit against the empty tree.
+// A stash's untracked files live in its third parent, a root commit; an octopus merge's third parent has parents.
+async function stashUntracked(cwd: string, parents: string[]): Promise<CommitFile[]> {
+  const third = parents[2];
+  if (parents.length !== 3 || (await safeGit(cwd, ['show', '-s', '--format=%P', third])).trim()) return [];
+  const names = await safeGit(cwd, ['ls-tree', '-r', '-z', '--name-only', third]);
+  return names
+    .split('\0')
+    .filter(Boolean)
+    .map((path) => ({ status: '?', path, add: 0, del: 0 }));
+}
+
+// One commit's header and files against its first parent, a root commit against the empty tree; a stash adds its untracked files.
 export async function commitDetail(cwd: string, query: URLSearchParams): Promise<GitCommitDetail> {
   const hash = query.get('hash') ?? '';
   if (!HASH.test(hash)) throw new Error('hash must be a commit hash');
   const head = await safeGit(cwd, ['show', '-s', '--format=%H%x1f%P%x1f%an%x1f%ae%x1f%ct%x1f%B', hash]);
   const [full, parents, author, email, at, ...message] = head.split('\x1f');
   const base = parents.split(' ')[0] || EMPTY_TREE;
+  const all = parents.split(' ').filter(Boolean);
   const diff = ['diff-tree', '-r', '-M', '-z', '--no-ext-diff'];
-  const [names, numstat] = await Promise.all([
+  const [names, numstat, untracked] = await Promise.all([
     safeGit(cwd, [...diff, '--name-status', base, full]),
     safeGit(cwd, [...diff, '--numstat', base, full]),
+    stashUntracked(cwd, all),
   ]);
   return {
     hash: full,
-    parents: parents.split(' ').filter(Boolean),
+    parents: all,
     author,
     email,
     at: Number(at) * 1000,
     message: message.join('\x1f').trim(),
-    files: parseCommitFiles(names, numstat),
+    files: [...parseCommitFiles(names, numstat), ...untracked],
   };
 }

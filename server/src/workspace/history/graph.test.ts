@@ -83,6 +83,10 @@ describe('graph', () => {
     expect(page.commits[2].subject).toBe('On main: old work');
     const later = await route<GraphPage>(dir, 'graph', { skip: '1', limit: '1' });
     expect(later.commits.map((c) => c.subject)).toEqual(['On main: old work', 'one']);
+    const withNew = await route<GitCommitDetail>(dir, 'details', { hash: page.commits[0].hash });
+    expect(withNew.files).toEqual([{ status: '?', path: 'new.txt', add: 0, del: 0 }]);
+    const old = await route<GitCommitDetail>(dir, 'details', { hash: page.commits[2].hash });
+    expect(old.files).toEqual([{ status: 'M', path: 'a.txt', add: 1, del: 1 }]);
     rmSync(dir, { recursive: true, force: true });
   });
 

@@ -362,6 +362,19 @@ const graphPage = (u: URL) => {
 // One stub commit's details: a body line and three files, one renamed.
 const commitDetails = (u: URL) => {
   const hash = u.searchParams.get('hash') ?? '';
+  if (hash.startsWith('5a5a5a5'))
+    return {
+      hash,
+      parents: [full('e1e1e1e'), full('1d1d1d1'), full('3e3e3e3')],
+      author: people[0][0],
+      email: people[0][1],
+      at: Date.now() - 3_600_000,
+      message: 'WIP on main: half-done search',
+      files: [
+        { path: 'src/search.ts', status: 'M', add: 4, del: 1 },
+        { path: 'src/search.test.ts', status: '?', add: 0, del: 0 },
+      ],
+    };
   const c = graphCommits().find((x) => x.hash === hash);
   if (!c) return json({ error: 'unknown commit' }, 404);
   return {

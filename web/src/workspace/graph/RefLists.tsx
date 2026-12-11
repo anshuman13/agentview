@@ -16,7 +16,7 @@ import {
 import { commitToOpen, graphSearch } from '../blame/blameStore';
 import { FileIcon } from '../files/FileIcon';
 import { copyPath } from './CommitDetails';
-import { createWorktree, deleteTag } from './CommitMenu';
+import { copy, createWorktree, deleteTag } from './CommitMenu';
 import { fetchRefs } from './gitApi';
 import { age } from './GraphRow';
 
@@ -53,6 +53,50 @@ const arrows = (ahead: number, behind: number) =>
     </span>
   ) : undefined;
 
+type StashRef = { ref: string; hash: string; subject: string };
+
+const dropStash = (stash: StashRef, run: Run): ConfirmRequest => ({
+  title: `Drop ${stash.ref}?`,
+  detail: `${stash.subject}. Its changes are gone once dropped.`,
+  action: 'Drop',
+  run: () => run('stash-drop', { ref: stash.ref }),
+});
+
+// A stash's ⋯ and right-click menu, in the Stashes list and on its graph row.
+export function StashMenuItems({
+  stash,
+  run,
+  ask,
+  onCompare,
+}: {
+  stash: StashRef;
+  run: Run;
+  ask: (r: ConfirmRequest) => void;
+  onCompare: (hash: string) => void;
+}) {
+  const ref = { ref: stash.ref };
+  return (
+    <>
+      <MenuItem icon="git-stash-apply" onClick={() => void run('stash-apply', ref)}>
+        Apply Stash
+      </MenuItem>
+      <MenuItem icon="git-stash-pop" onClick={() => void run('stash-pop', ref)}>
+        Pop Stash
+      </MenuItem>
+      <MenuItem icon="trash" onClick={() => ask(dropStash(stash, run))}>
+        Drop Stash...
+      </MenuItem>
+      <MenuSeparator />
+      <MenuItem icon="copy" onClick={() => copy(stash.hash)}>
+        Copy SHA
+      </MenuItem>
+      <MenuItem icon="git-compare" onClick={() => onCompare(stash.hash)}>
+        Compare with HEAD
+      </MenuItem>
+    </>
+  );
+}
+
 function StashRow({ stash, run, ask }: { stash: RefStash; run: Run; ask: (r: ConfirmRequest) => void }) {
   const [open, setOpen] = useState(false);
   const ref = { ref: stash.ref };
@@ -71,18 +115,7 @@ function StashRow({ stash, run, ask }: { stash: RefStash; run: Run; ask: (r: Con
           <>
             <IconButton icon="git-stash-apply" label="Apply Stash" onClick={() => run('stash-apply', ref)} />
             <IconButton icon="git-stash-pop" label="Pop Stash" onClick={() => run('stash-pop', ref)} />
-            <IconButton
-              icon="trash"
-              label="Drop Stash..."
-              onClick={() =>
-                ask({
-                  title: `Drop ${stash.ref}?`,
-                  detail: `${stash.subject}. Its changes are gone once dropped.`,
-                  action: 'Drop',
-                  run: () => run('stash-drop', ref),
-                })
-              }
-            />
+            <IconButton icon="trash" label="Drop Stash..." onClick={() => ask(dropStash(stash, run))} />
           </>
         }
       />

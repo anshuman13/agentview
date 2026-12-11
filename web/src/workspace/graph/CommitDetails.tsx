@@ -17,6 +17,7 @@ const STATUS: Record<string, string> = {
   C: 'Copied',
   T: 'Type changed',
   U: 'Untracked',
+  '?': 'Untracked',
 };
 // The panel's height in graph rows: the header takes four (six with a body), each file one, at most this many in all.
 const MAX_ROWS = 14;
@@ -86,10 +87,14 @@ function FileRow({
   );
 }
 
+// A stash's untracked file opens from its third parent with nothing to compare against.
 const openRev = (d: GitCommitDetail, f: CommitFile) =>
   setUi({
     openFile: f.path,
-    openRev: { hash: d.hash, path: f.path, base: d.parents[0] ?? null, ...(f.from && { from: f.from }) },
+    openRev:
+      f.status === '?'
+        ? { hash: d.parents[2], path: f.path, base: null }
+        : { hash: d.hash, path: f.path, base: d.parents[0] ?? null, ...(f.from && { from: f.from }) },
     follow: false,
   });
 const openFile = (path: string) => setUi({ openFile: path, follow: false });
@@ -183,7 +188,14 @@ export function CommitDetails({ got, height }: { got: Details | null; height: nu
               add={f.add}
               del={f.del}
               onOpen={() => openRev(d, f)}
-              menu={<FileMenu path={f.path} deleted={f.status === 'D'} open={() => openRev(d, f)} d={d} />}
+              menu={
+                <FileMenu
+                  path={f.path}
+                  deleted={f.status === 'D'}
+                  open={() => openRev(d, f)}
+                  d={f.status === '?' ? undefined : d}
+                />
+              }
             />
           ))}
           {!d.files.length && <div className="scm-note">No file changes</div>}
