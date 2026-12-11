@@ -1,8 +1,8 @@
 import type { TsReply } from '../../../../shared/protocol';
 import { getState, setUi } from '../../app/store';
 import { bufferKey, buffersOf, getBuffer, moveBuffers, setBuffer } from '../editor/buffers';
-import { closeFiles, getGroups, getTabs, movePaths, setTabs } from '../editor/tabStore';
-import { movedPath, underPath } from '../editor/tabs';
+import { closeFiles, getGroups, getTabs, movePaths, setTabs } from '../editor/tabs/tabStore';
+import { movedPath, underPath } from '../editor/tabs/tabs';
 import { isTsFile } from '../editor/ts/tsClient';
 import { applyTsEdits, unopenedOf } from '../editor/ts/tsEdits';
 import { FILES_CHANGED, postFs, readText } from '../fileApi';

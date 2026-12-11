@@ -27,7 +27,7 @@ import { formatTarget } from '../format';
 import { keyLabel, tsProblems, type EditorCommand } from '../commands';
 import { altLetters } from '../keymap';
 import { buffersOf } from '../buffers';
-import { recordNav } from '../navHistory';
+import { recordNav } from '../nav/navHistory';
 import { signatureHelp } from './signatureHelp';
 import { symbolHighlights } from './symbolHighlights';
 import { peekDefinition, peekLines, setPeekDefinition } from './peekDefinition';

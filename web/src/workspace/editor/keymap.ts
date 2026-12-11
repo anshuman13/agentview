@@ -45,9 +45,9 @@ import {
 import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete';
 import { formatDocument, formatSelection } from './format';
 import { indentGuides } from './indentGuides';
-import { openFind, openGoToLine, openReplace } from './find';
+import { openFind, openGoToLine, openReplace } from './find/find';
 import { changeLanguageMode, keyLabel, type EditorCommand } from './commands';
-import { saveAll } from './closeDirty';
+import { saveAll } from './tabs/closeDirty';
 import { expandHistory, expandSelection, shrinkSelection } from './selection';
 import { trimTrailingWhitespace } from './whitespace';
 

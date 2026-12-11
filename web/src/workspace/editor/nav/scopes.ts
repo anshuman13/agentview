@@ -2,7 +2,7 @@ import type { EditorState, Text } from '@codemirror/state';
 import { syntaxTree } from '@codemirror/language';
 import type { SyntaxNode, Tree } from '@lezer/common';
 import { EditorView } from '@codemirror/view';
-import type { Scope } from './commands';
+import type { Scope } from '../commands';
 
 // The named scopes of the syntax tree (class, function, method, interface, enum, Markdown headings) that the
 // breadcrumb symbols and sticky scroll show. Node names cover the Lezer grammars of JS/TS, Python, Rust, Go and Java.

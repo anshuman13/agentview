@@ -1,11 +1,11 @@
 import { Fragment, useState, type MouseEvent } from 'react';
-import { setUi } from '../../app/store';
-import { Icon } from '../../ui/Icon';
-import { Pressable, QuickPick, Tooltip } from '../../ui';
-import { listDir } from '../fileApi';
-import { FileIcon } from '../files/FileIcon';
-import type { TreeEntry } from '../files/useFileTree';
-import { editorStatus, type Scope } from './commands';
+import { setUi } from '../../../app/store';
+import { Icon } from '../../../ui/Icon';
+import { Pressable, QuickPick, Tooltip } from '../../../ui';
+import { listDir } from '../../fileApi';
+import { FileIcon } from '../../files/FileIcon';
+import type { TreeEntry } from '../../files/useFileTree';
+import { editorStatus, type Scope } from '../commands';
 
 type Pick =
   | { kind: 'dir'; dir: string; entries: TreeEntry[]; anchor: DOMRect }

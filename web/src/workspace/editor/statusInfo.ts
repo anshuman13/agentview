@@ -1,7 +1,7 @@
 import { Compartment, EditorState, type Extension, countColumn } from '@codemirror/state';
 import { type EditorView, ViewPlugin, type ViewUpdate } from '@codemirror/view';
 import { getIndentUnit, indentUnit, syntaxTree } from '@codemirror/language';
-import { scopeChain } from './scopes';
+import { scopeChain } from './nav/scopes';
 import { type Eol, type Indent, editorStatus } from './commands';
 
 const FALLBACK: Indent = { spaces: true, size: 2 };

@@ -5,7 +5,7 @@ import { getState } from '../../../app/store';
 import { FILES_CHANGED, fileRequest } from '../../fileApi';
 import { bufferKey, getBuffer, setBuffer } from '../buffers';
 import { formatTarget } from '../format';
-import { getGroups, getTabs } from '../tabStore';
+import { getGroups, getTabs } from '../tabs/tabStore';
 import { changesOf, tsViews } from './tsClient';
 
 const edited = (text: string, f: TsFileEdits) => {

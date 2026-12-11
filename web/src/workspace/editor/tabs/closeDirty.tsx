@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { useStore } from '../../app/store';
-import { Confirm, toast, type ConfirmRequest } from '../../ui';
-import { FILES_CHANGED, fileRequest } from '../fileApi';
-import { bufferKey, bufferKeys, getBuffer, setBuffer } from './buffers';
-import { requestFormat } from './format';
-import { formatOnSave } from './settings';
+import { useStore } from '../../../app/store';
+import { Confirm, toast, type ConfirmRequest } from '../../../ui';
+import { FILES_CHANGED, fileRequest } from '../../fileApi';
+import { bufferKey, bufferKeys, getBuffer, setBuffer } from '../buffers';
+import { requestFormat } from '../format';
+import { formatOnSave } from '../settings';
 
 async function saveBuffer(key: string, format = false) {
   const b = getBuffer(key);

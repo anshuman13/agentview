@@ -15,14 +15,14 @@ import { lineComments } from './changes/lineComment';
 import { deletedLineGutter } from './changes/deletedLines';
 import { changeGutter } from './changes/changeGutter';
 import { EDITOR_COMMANDS, FIND_KEYS, vscodeEditing } from './editor/keymap';
-import { findWidget } from './editor/FindWidget';
-import { GoToLine } from './editor/GoToLine';
+import { findWidget } from './editor/find/FindWidget';
+import { GoToLine } from './editor/nav/GoToLine';
 import { clearActiveEditor, languageModes, languageName, setActiveEditor } from './editor/commands';
 import { formatTarget } from './editor/format';
 import { statusInfo } from './editor/statusInfo';
 import { insertSpaces, minimap, renderWhitespace, stickyScroll, tabSize } from './editor/settings';
 import { minimapView } from './editor/minimap';
-import { stickyScrollView } from './editor/stickyScroll';
+import { stickyScrollView } from './editor/nav/stickyScroll';
 import { boundaryWhitespace } from './editor/whitespace';
 import { TS_COMMANDS, isTsFile, tsFeatures } from './editor/ts/tsClient';
 import { References } from './editor/ts/References';
@@ -30,7 +30,7 @@ import { Problems } from './editor/problems/Problems';
 import { QuickFix } from './editor/ts/QuickFix';
 import { Rename } from './editor/ts/Rename';
 import { sharedDoc } from './editor/sharedDoc';
-import { navTracker, placeCaret, takePendingCaret, trackView } from './editor/navHistory';
+import { navTracker, placeCaret, takePendingCaret, trackView } from './editor/nav/navHistory';
 import { blame } from './blame/blameExtension';
 
 export type FileData = {

@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react';
-import { getState, setUi, useCodeDir, useStore } from '../../app/store';
-import { MAC } from '../../app/shell/workbench/keys';
-import { Menu, Tabs, type TabItem } from '../../ui';
-import { FileIcon } from '../files/FileIcon';
-import { useDirtyPaths } from './buffers';
+import { getState, setUi, useCodeDir, useStore } from '../../../app/store';
+import { MAC } from '../../../app/shell/workbench/keys';
+import { Menu, Tabs, type TabItem } from '../../../ui';
+import { FileIcon } from '../../files/FileIcon';
+import { useDirtyPaths } from '../buffers';
 import { useCloseGuard } from './closeDirty';
 import { closeGuarded, TabMenuItems } from './TabMenu';
 import { moveTab, pinTab } from './tabs';

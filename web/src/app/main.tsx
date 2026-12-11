@@ -12,8 +12,8 @@ import { DesignPage } from './lazy';
 import { watchStill } from './stillLoops';
 import { watchChrome } from './runtime/chrome';
 import { reportClientError } from './api';
-import { startHotExit } from '../workspace/editor/hotExit';
-import { startNavHistory } from '../workspace/editor/navHistory';
+import { startHotExit } from '../workspace/editor/tabs/hotExit';
+import { startNavHistory } from '../workspace/editor/nav/navHistory';
 import { startProblems } from '../workspace/editor/problems/problemStore';
 
 // The app chunk is imported before the first render rather than through lazy: a root that suspends shows its fallback,

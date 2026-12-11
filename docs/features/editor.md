@@ -24,7 +24,7 @@ Open editors. Saving later still sends the `mtime` the edit started from, so a f
 the "Changed on disk" banner. Closing a dirty file from Open editors (Close, Close Others, Close All) or the file tab
 asks Save, Don't Save or Cancel.
 
-Hot exit (`web/src/workspace/editor/hotExit.ts`) keeps the unsaved buffers (text, chat and path, the disk `mtime` they
+Hot exit (`web/src/workspace/editor/tabs/hotExit.ts`) keeps the unsaved buffers (text, chat and path, the disk `mtime` they
 were read at) and each chat's open tabs and editor groups in this browser's localStorage (`agentview.hotExit`, last 20
 chats), written 300 ms after an edit and on page hide; a save or Don't Save drops the buffer. A page reload, a
 server-restart reload or reopening the desktop app brings back every dirty tab with its dot and reopens the chat's tabs
@@ -64,19 +64,19 @@ the matching bracket, ⌘K ⌘X trims trailing whitespace. Alt+letter keys run b
 
 ## Find, Replace and Go to Line
 
-Cmd+F opens a find widget at the top right of the file (`web/src/workspace/editor/FindWidget.tsx`, CodeMirror's search
+Cmd+F opens a find widget at the top right of the file (`web/src/workspace/editor/find/FindWidget.tsx`, CodeMirror's search
 panel drawn with `ui` controls), filled with the selection when there is one; Cmd+Alt+F opens it with the replace row.
 It has Match Case, Match Whole Word and Use Regular Expression toggles (Alt+Cmd+C, W, R), a "3 of 12" count ("No
 results", or "Invalid pattern" with the regex error as its tooltip), Previous and Next (Shift+Enter, Enter, F3 and
 Shift+F3 from the text), Replace (Enter in the replace field) and Replace All (Cmd+Enter), which is one undo step.
 Typing moves the selection to the first match from the caret. Esc closes it and returns focus to the text. The
 read-only diff has find without the replace row, and Cmd+F in a file never opens the chat's find. Ctrl+G opens a Go to
-Line quick input (`line` or `line:col`, `parseGoTo` in `editor/findQuery.ts`) that puts the caret there with the line
+Line quick input (`line` or `line:col`, `parseGoTo` in `editor/find/findQuery.ts`) that puts the caret there with the line
 centred. All of them are `Editor:` palette commands.
 
 ## Tabs
 
-The editor strip has one tab per open file (`web/src/workspace/editor/tabs.ts` for the logic, `tabStore.ts` for the
+The editor strip has one tab per open file (`web/src/workspace/editor/tabs/tabs.ts` for the logic, `tabStore.ts` for the
 list of the shown chat, which starts from its five most recent files); the Explorer's Open editors list is the same
 list in the same order. A dirty file shows a dot in place of the close button (the close button on hover); a middle
 click or Cmd+W closes the shown file, and closing the shown file shows its right neighbour, else its left one. Tabs drag
@@ -120,7 +120,7 @@ The file bar shows the path, then the symbol path at the caret: class, function,
 function constant counts as a function; in Markdown the headings around the caret), from the syntax tree by `scopes.ts`
 in `web/src/workspace/editor/`. A folder or the file name lists that folder (a folder entry lists its own, a file
 opens); a symbol lists the file's top-level symbols (every heading in Markdown) with their line, and picking one moves
-the caret there and scrolls it to the top (`editor/Breadcrumbs.tsx`). Sticky scroll (`editor/stickyScroll.ts`, on by
+the caret there and scrolls it to the top (`editor/nav/Breadcrumbs.tsx`). Sticky scroll (`editor/nav/stickyScroll.ts`, on by
 default, Editor: Toggle Sticky Scroll in the palette) pins the header lines of the scopes the top line is inside, at
 most 5, over the file view (not the diff); a click on one scrolls to it.
 
@@ -226,14 +226,14 @@ The ⌘P switcher (`web/src/workspace/files/FileSwitcher.tsx`, modes in `files/s
 character while a file is shown:
 - `@`, or ⇧⌘O (palette: Go to Symbol in Editor...), lists every symbol of the file in order, nested ones indented,
   each with its kind icon and line. TS/JS files ask tsserver's `navtree`; other languages use the syntax tree scopes
-  of `editor/scopes.ts` (`allScopes`). Typing filters by name; Enter or a click moves the caret there.
+  of `editor/nav/scopes.ts` (`allScopes`). Typing filters by name; Enter or a click moves the caret there.
 - `:12` or `:12:5` goes to that line and column.
 - `#`, or ⌘T (palette: Go to Symbol in Workspace...), asks tsserver's `navto` as you type and lists matches with their
   container and file; a pick in another file opens it at the line. It needs a TS/JS file open.
 
 ## Go Back and Go Forward
 
-`editor/navHistory.ts` keeps up to 50 caret locations across files. Opening another file (F12, ⌘-click, references,
+`editor/nav/navHistory.ts` keeps up to 50 caret locations across files. Opening another file (F12, ⌘-click, references,
 Go to Symbol, quick open, a tab) records where the caret was, as does F12 within a file and any caret jump of more
 than 10 lines. ⌃- Go Back and ⌃⇧- Go Forward (palette entries too, and the mouse back and forward buttons over the
 editor) step through them; a new location after going back drops the forward list. Entries follow file renames.

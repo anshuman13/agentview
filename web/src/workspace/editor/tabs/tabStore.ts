@@ -1,8 +1,8 @@
-import { getState, setUi } from '../../app/store';
-import { createStore } from '../../ui/hooks/createStore';
-import { bufferKey, getBuffer } from './buffers';
-import { addEditorCommands } from './commands';
-import { movePathsNav } from './navHistory';
+import { getState, setUi } from '../../../app/store';
+import { createStore } from '../../../ui/hooks/createStore';
+import { bufferKey, getBuffer } from '../buffers';
+import { addEditorCommands } from '../commands';
+import { movePathsNav } from '../nav/navHistory';
 import {
   closeTabs,
   EMPTY_TABS,

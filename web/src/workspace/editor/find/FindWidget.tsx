@@ -4,7 +4,7 @@ import { flushSync } from 'react-dom';
 import { EditorView, type Panel, type ViewUpdate } from '@codemirror/view';
 import type { EditorState } from '@codemirror/state';
 import { closeSearchPanel, getSearchQuery, replaceAll, replaceNext, search, setSearchQuery } from '@codemirror/search';
-import { IconButton, TextField } from '../../ui';
+import { IconButton, TextField } from '../../../ui';
 import { buildQuery, MATCH_CAP, matchCount, matchFrom, queryError, stepMatch, type FindOptions } from './findQuery';
 import { replaceShown, showReplace } from './find';
 

@@ -1,7 +1,7 @@
 import { EditorView, type ViewUpdate } from '@codemirror/view';
-import { getState, setUi, subscribe } from '../../app/store';
-import { activeEditorView, addEditorCommands, keyLabel } from './commands';
-import { movedPath } from './tabs';
+import { getState, setUi, subscribe } from '../../../app/store';
+import { activeEditorView, addEditorCommands, keyLabel } from '../commands';
+import { movedPath } from '../tabs/tabs';
 
 // A caret location: line is 1-based, col the offset in the line.
 export type Loc = { path: string; line: number; col: number };

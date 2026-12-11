@@ -6,8 +6,8 @@ import { readText } from '../../fileApi';
 import { bufferKey, getBuffer } from '../buffers';
 import { activeEditorView, addEditorCommands, keyLabel } from '../commands';
 import { formatTarget } from '../format';
-import { recordNav } from '../navHistory';
-import { getGroups, getTabs } from '../tabStore';
+import { recordNav } from '../nav/navHistory';
+import { getGroups, getTabs } from '../tabs/tabStore';
 
 export type Severity = 'error' | 'warning' | 'info';
 export type Problem = {

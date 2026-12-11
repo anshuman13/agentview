@@ -22,7 +22,7 @@ export function EditorItems() {
   const { line, col, selected, selections, indent, eol, language } = status;
   const sel =
     selections > 1 ? ` (${selections} selections, ${selected} selected)` : selected ? ` (${selected} selected)` : '';
-  const goTo = () => void import('../../../workspace/editor/find').then((m) => m.openGoToLine(status.view));
+  const goTo = () => void import('../../../workspace/editor/find/find').then((m) => m.openGoToLine(status.view));
   const shown = problems?.view === status.view ? problems : null;
   const showProblems = () =>
     void import('../../../workspace/editor/problems/problemStore').then((m) => m.openProblems());

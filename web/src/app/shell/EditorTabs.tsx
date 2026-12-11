@@ -1,9 +1,9 @@
 import { useStore } from '../store';
 import { Icon } from '../../ui/Icon';
 import { IconButton, Tabs, type TabItem } from '../../ui';
-import { FILE_TAB, GroupTabs, useFileTabs } from '../../workspace/editor/FileTabs';
+import { FILE_TAB, GroupTabs, useFileTabs } from '../../workspace/editor/tabs/FileTabs';
 import { pageOf, type Page } from '../pages';
-import { useGroups } from '../../workspace/editor/tabStore';
+import { useGroups } from '../../workspace/editor/tabs/tabStore';
 import { ariaKeys, keyText } from './workbench/keys';
 
 type Props = {

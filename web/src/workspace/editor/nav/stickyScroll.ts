@@ -1,8 +1,8 @@
 import { syntaxTree } from '@codemirror/language';
 import { type EditorView, ViewPlugin, type ViewUpdate } from '@codemirror/view';
 import { classHighlighter, highlightTree } from '@lezer/highlight';
-import { addEditorCommands } from './commands';
-import { stickyScroll } from './settings';
+import { addEditorCommands } from '../commands';
+import { stickyScroll } from '../settings';
 import { stickyLines } from './scopes';
 
 // VS Code's sticky scroll: the header lines of the scopes the top line is inside stay pinned over the editor's top,

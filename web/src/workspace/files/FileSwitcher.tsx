@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { setUi, useCodeDir, useStore } from '../../app/store';
 import { listFiles } from '../fileApi';
-import { useTabs } from '../editor/tabStore';
+import { useTabs } from '../editor/tabs/tabStore';
 import { FileIcon } from './FileIcon';
 import { useSymbolPick } from './symbolPick';
 import { takePrefix } from './switcherPrefix';

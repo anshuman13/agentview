@@ -6,7 +6,7 @@ import { imageUrl } from '../chat/chatApi';
 import { FILES_CHANGED, fileRequest, isDocPath } from './fileApi';
 import { bufferKey, getBuffer, setBuffer, useDirty } from './editor/buffers';
 import { formatView } from './editor/format';
-import { isStale } from './editor/hotExit';
+import { isStale } from './editor/tabs/hotExit';
 import { formatOnSave, wordWrap } from './editor/settings';
 import { fileChat } from '../chat/fileLink';
 import { Banner, Button, IconButton, EmptyState, toast } from '../ui';
@@ -15,9 +15,9 @@ import { useRevFile } from './graph/RevisionFile';
 import { RevisionStep } from './graph/RevisionStep';
 import { BlameToggle } from './blame/BlameToggle';
 import { isTablePath } from './docs/csv';
-import { Breadcrumbs } from './editor/Breadcrumbs';
+import { Breadcrumbs } from './editor/nav/Breadcrumbs';
 
-import { openTab, tabsOf } from './editor/tabs';
+import { openTab, tabsOf } from './editor/tabs/tabs';
 import {
   focusGroup,
   getTabs,
@@ -27,7 +27,7 @@ import {
   setTabsChat,
   useGroups,
   type Group,
-} from './editor/tabStore';
+} from './editor/tabs/tabStore';
 import type { FileData } from './Editor';
 import '../styles/features/code.css';
 

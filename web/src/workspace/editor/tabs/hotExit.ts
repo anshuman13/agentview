@@ -1,6 +1,6 @@
-import { getState, setUi, subscribe } from '../../app/store';
-import { readText, saveText } from '../../ui/util';
-import { allBuffers, type Buffer, onBuffersChange, setBuffer } from './buffers';
+import { getState, setUi, subscribe } from '../../../app/store';
+import { readText, saveText } from '../../../ui/util';
+import { allBuffers, type Buffer, onBuffersChange, setBuffer } from '../buffers';
 import type { TabState } from './tabs';
 import { getGroups, getTabs, getTabsChat, onTabsChange, type OtherGroup, restoreGroups } from './tabStore';
 

@@ -1,8 +1,8 @@
-import { setUi } from '../../app/store';
-import { MenuItem, MenuSeparator } from '../../ui';
-import { command } from '../../ui/util';
-import { keyText } from '../../app/shell/workbench/keys';
-import { CopyPathItems } from '../files/CopyPathItems';
+import { setUi } from '../../../app/store';
+import { MenuItem, MenuSeparator } from '../../../ui';
+import { command } from '../../../ui/util';
+import { keyText } from '../../../app/shell/workbench/keys';
+import { CopyPathItems } from '../../files/CopyPathItems';
 import { getTabs, setTabs, closeFiles } from './tabStore';
 import { othersOf, pinTab, rightOf, savedOf, type TabState } from './tabs';
 

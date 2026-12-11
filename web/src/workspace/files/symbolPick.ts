@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { EditorView } from '@codemirror/view';
 import { setUi } from '../../app/store';
 import { activeEditorView, addEditorCommands, keyLabel } from '../editor/commands';
-import { allScopes, jumpTo } from '../editor/scopes';
+import { allScopes, jumpTo } from '../editor/nav/scopes';
 import { isTsFile, offsetOf, requestTs } from '../editor/ts/tsClient';
 import { formatTarget } from '../editor/format';
 import { match } from './fuzzyMatch';
