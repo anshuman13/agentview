@@ -612,7 +612,7 @@ button.as-check:hover {
   opacity: var(--disabled);
 }
 
-.workbench[data-codex='true'] .editor-group > :is(.ui-tabs, .panel) {
+.workbench[data-codex='true'] .editor-group > :is(.ed-strips, .panel) {
   display: none;
 }
 

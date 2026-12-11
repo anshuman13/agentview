@@ -1,8 +1,9 @@
 import { useStore } from '../store';
 import { Icon } from '../../ui/Icon';
 import { IconButton, Tabs, type TabItem } from '../../ui';
-import { FILE_TAB, useFileTabs } from '../../workspace/editor/FileTabs';
+import { FILE_TAB, GroupTabs, useFileTabs } from '../../workspace/editor/FileTabs';
 import { pageOf, type Page } from '../pages';
+import { useGroups } from '../../workspace/editor/tabStore';
 import { ariaKeys, keyText } from './workbench/keys';
 
 type Props = {
@@ -33,6 +34,7 @@ export function EditorTabs({
   toggleChat,
 }: Props) {
   const pendingCount = useStore((s) => s.pending.length);
+  const split = useGroups().split;
   const fileShown = showing === 'file';
   const files = useFileTabs(fileShown, showFile);
   const openFile = files.shown;
@@ -79,28 +81,31 @@ export function EditorTabs({
     else if (id === 'work') showWork();
     else if (id === page) showPage(page);
   };
+  const right = split && fileShown;
+  const chatToggle = (
+    <span className="ed-tool">
+      <IconButton
+        toolbar
+        icon={chatOpen ? 'layout-sidebar-right' : 'layout-sidebar-right-off'}
+        label={`${chatOpen ? 'Hide' : 'Show'} the chat (${keyText('⌥⌘B')})`}
+        aria-keyshortcuts={ariaKeys('⌥⌘B')}
+        onClick={toggleChat}
+      />
+      {!chatOpen && pendingCount > 0 && <span className="badge">{pendingCount}</span>}
+    </span>
+  );
   return (
-    <>
+    <div className="ed-strips">
       <Tabs
         variant="bar"
         label="Editor"
         items={items}
         value={fileShown ? (openFile ? FILE_TAB + openFile : 'file') : showing}
         onChange={pick}
-        trailing={
-          <span className="ed-tool">
-            <IconButton
-              toolbar
-              icon={chatOpen ? 'layout-sidebar-right' : 'layout-sidebar-right-off'}
-              label={`${chatOpen ? 'Hide' : 'Show'} the chat (${keyText('⌥⌘B')})`}
-              aria-keyshortcuts={ariaKeys('⌥⌘B')}
-              onClick={toggleChat}
-            />
-            {!chatOpen && pendingCount > 0 && <span className="badge">{pendingCount}</span>}
-          </span>
-        }
+        trailing={right ? undefined : chatToggle}
       />
+      {right && <GroupTabs group={1} trailing={chatToggle} />}
       {files.overlay}
-    </>
+    </div>
   );
 }

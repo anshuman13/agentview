@@ -300,6 +300,35 @@ test('split editor: Cmd+\\ splits, each group keeps its file and tabs, the last 
   await expect(page.locator('.cd-pane .cm-content')).toContainText('limit = 10');
 });
 
+test('split editor: the same file in both groups shares edits and one dirty state', async ({ page }) => {
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => r.fulfill({ json: { content: 'export const limit = 10;\n', mtime: 1 } }),
+  );
+  await openExplorer(page);
+  await page.getByRole('tree', { name: 'Files' }).locator('[data-path="server/src/session/compaction.ts"]').click();
+  const groups = page.locator('.cd-group');
+  await page.locator('.cd-pane .cm-content').click();
+  await page.keyboard.press('Meta+\\');
+  await expect(groups).toHaveCount(2);
+  const left = page.getByRole('tablist', { name: 'Editor', exact: true });
+  const right = page.getByRole('tablist', { name: 'Editor group 2' });
+  const [l, r] = [await left.boundingBox(), await right.boundingBox()];
+  expect(r?.y).toBe(l?.y);
+  expect(Math.abs((r?.x ?? 0) - ((await groups.nth(1).boundingBox())?.x ?? 0))).toBeLessThan(2);
+
+  await groups.nth(0).locator('.cm-content').click();
+  await page.keyboard.press('Meta+End');
+  await page.keyboard.type('// left');
+  await expect(groups.nth(1).locator('.cm-content')).toContainText('// left');
+  await groups.nth(1).locator('.cm-content').click();
+  await page.keyboard.press('Meta+End');
+  await page.keyboard.type(' right');
+  await expect(groups.nth(0).locator('.cm-content')).toContainText('// left right');
+  for (const strip of [left, right])
+    await expect(strip.getByRole('tab', { name: /^compaction\.ts/ }).locator('.ui-tab-close.dirty')).toBeVisible();
+});
+
 test('status bar: Ln/Col, selection, indent, encoding, EOL and language', async ({ page }, info) => {
   const code = 'def f():\r\n    if x:\r\n        return 1\r\n';
   await page.route(
@@ -694,10 +723,14 @@ test('nothing lost: Markdown render and CSV table keep their toggles', async ({ 
   await pane.getByRole('button', { name: 'Show the raw text' }).click();
   await expect(pane.locator('.cm-content')).toContainText('alpha,3');
 
+  // Each file keeps its own toggle: README opens rendered although the CSV shows raw text.
   await files.locator('[data-path="README.md"]').click();
-  await pane.getByRole('button', { name: 'Show the rendered document' }).click();
   await expect(pane.getByRole('heading', { name: 'Notes' })).toBeVisible();
   await pane.getByRole('button', { name: 'Show the Markdown source' }).click();
+  await expect(pane.locator('.cm-content')).toContainText('Some **bold** text.');
+  await files.locator('[data-path="data.csv"]').click();
+  await expect(pane.locator('.cm-content')).toContainText('alpha,3');
+  await files.locator('[data-path="README.md"]').click();
   await expect(pane.locator('.cm-content')).toContainText('Some **bold** text.');
 });
 

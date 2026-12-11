@@ -26,7 +26,6 @@ import {
   useGroups,
   type Group,
 } from './editor/tabStore';
-import { GroupTabs } from './editor/FileTabs';
 import type { FileData } from './Editor';
 import '../styles/features/code.css';
 
@@ -101,7 +100,7 @@ function useFile(path: string | null, bump: unknown, paused = false, chat?: stri
     return () => {
       cancelled = true;
     };
-  }, [path, chat, bump, tick]);
+  }, [path, chat, bump, tick, paused]);
   return [file?.path === path ? file : null, () => setTick((n) => n + 1), mtime] as const;
 }
 
@@ -119,7 +118,7 @@ function Toggle({ on, icon, title, onClick }: { on?: boolean; icon: string; titl
   return <IconButton toolbar icon={icon} label={title} on={on} onClick={onClick} />;
 }
 
-// The editor's groups: one, or two side by side after Cmd+\; the right one carries its own tab strip.
+// The editor's groups: one, or two side by side after Cmd+\; the shell strip shows the right one's tabs beside group 0's.
 export function CodePane() {
   const { split, focused } = useGroups();
   return (
@@ -131,7 +130,6 @@ export function CodePane() {
           onPointerDownCapture={() => focusGroup(g as Group)}
           onFocusCapture={() => focusGroup(g as Group)}
         >
-          {g === 1 && <GroupTabs group={1} />}
           <GroupPane focused={!split || focused === g} />
         </div>
       ))}
@@ -153,7 +151,7 @@ function GroupPane({ focused }: { focused: boolean }) {
   const wrapDefault = wordWrap.use();
   const [wrap, setWrap] = useState(wrapDefault);
   useEffect(() => setWrap(wrapDefault), [wrapDefault]);
-  const [preview, setPreview] = useState(true);
+  const [previews, setPreviews] = useState<Record<string, boolean>>({});
   const [changesOnly, setChangesOnly] = useState(true);
   const [split, setSplit] = useState(() => readFlag(SPLIT_KEY, false));
   const [saving, setSaving] = useState<'' | 'saving' | 'saved' | 'failed'>('');
@@ -199,6 +197,8 @@ function GroupPane({ focused }: { focused: boolean }) {
   }, [openFile, chat, focused]);
 
   if (!openFile) return null;
+  const preview = previews[openFile] ?? true;
+  const setPreview = (on: boolean) => setPreviews((p) => ({ ...p, [openFile]: on }));
 
   // Unsaved text shows in the file view: the diff against HEAD returns once it is saved or dropped.
   const canDiff = !rev && Boolean(file?.original) && file?.original !== file?.content && !dirty;
@@ -393,6 +393,7 @@ function GroupPane({ focused }: { focused: boolean }) {
                 line={openLine}
                 viewRef={viewRef}
                 active={focused}
+                shareKey={key}
                 unsaved={getBuffer(key)?.text}
                 onChange={onChange}
                 chat={readChat}

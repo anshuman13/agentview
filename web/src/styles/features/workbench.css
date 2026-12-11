@@ -122,6 +122,16 @@
   flex-direction: column;
   background: var(--surf-bg);
 }
+.ed-strips {
+  display: flex;
+  min-width: 0;
+}
+.ed-strips > .ui-tabs {
+  flex: 1 1 0;
+}
+.ed-strips > .ui-tabs + .ui-tabs {
+  border-left: var(--hairline);
+}
 .editor {
   flex: 1;
   min-height: 0;

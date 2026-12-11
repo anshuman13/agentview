@@ -70,13 +70,16 @@ Cmd+Shift+T reopens the last closed file (a stack of 10), Cmd+Alt+Left/Right and
 files ask Save, Don't Save or Cancel before any close. Browser, Tool calls and pages keep their own tabs after the file
 tabs. The palette has View: Reopen Closed Editor, View: Close Other Editors (files with unsaved text stay open) and
 View: Pin or Unpin Editor while a file is shown. The "nothing lost" e2e tests in `web/e2e/editor.e2e.ts` cover the diff
-(inline, split, Changes only), revert, Add to chat, the conflict banner and the Markdown and CSV toggles.
+(inline, split, Changes only), revert, Add to chat, the conflict banner and the Markdown and CSV toggles. Each
+file keeps its own preview toggle (rendered or table at first) while the group is open.
 
 ## Split editor
 
 Cmd+\ splits the editor into two groups side by side (`CodePane` renders them): the shown file opens again in a new
-right group, which takes focus. The left group's tabs stay in the editor strip and the right group has its own strip
-above its file. `tabStore.ts` holds the groups: the tab list and `ui.openFile` are always the focused group's, and the
+right group, which takes focus. The editor strip splits in two above the groups: the left group's tabs (with Browser,
+Tool calls and pages) over the left group and the right group's tabs, with the chat toggle, over the right one. The
+same file open in both groups is one buffer: typing in either view shows in the other at once (`sharedDoc` in
+`editor/sharedDoc.ts`), both tabs show one dirty dot, and each view keeps its own undo history. `tabStore.ts` holds the groups: the tab list and `ui.openFile` are always the focused group's, and the
 other group waits in the groups store until it takes focus (a click or focus inside it, a click on one of its tabs,
 Cmd+1 or Cmd+2), so following the agent, chat links, Open a file and Open editors act on the focused group, and the
 palette's `Editor:` commands run on its view. Closing the focused group's last tab removes the split; switching chats

@@ -26,6 +26,7 @@ import { boundaryWhitespace } from './editor/whitespace';
 import { TS_COMMANDS, isTsFile, tsFeatures } from './editor/tsClient';
 import { References } from './editor/References';
 import { Rename } from './editor/Rename';
+import { sharedDoc } from './editor/sharedDoc';
 import { blame } from './blame/blameExtension';
 
 export type FileData = {
@@ -48,6 +49,8 @@ type EditorProps = {
   // The focused group's editor: its view is the one the palette commands run on.
   active?: boolean;
   chat?: string;
+  // The buffer key: editable views with the same key show one text.
+  shareKey?: string;
   unsaved?: string;
   onChange?: (text: string) => void;
   onSave?: (text: string) => void;
@@ -97,6 +100,7 @@ export function Editor({
   viewRef,
   active = true,
   chat,
+  shareKey,
   unsaved,
   onChange,
   onSave,
@@ -226,6 +230,7 @@ export function Editor({
               formatTarget.of({ path: file.path, chat }),
               blame(file.path),
               tsFeatures(file.path),
+              shareKey ? sharedDoc(shareKey) : [],
               vscodeEditing,
               keymap.of([indentWithTab, ...defaultKeymap, ...historyKeymap]),
               EditorView.updateListener.of((u) => {
@@ -298,7 +303,7 @@ export function Editor({
       else view.destroy();
       merge.current = null;
     };
-  }, [file, diff, split, wrap, changesOnly, dark, line, chat, tab, spaces, whitespace, sticky, mini]);
+  }, [file, diff, split, wrap, changesOnly, dark, line, chat, shareKey, tab, spaces, whitespace, sticky, mini]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a group taking focus publishes its mounted view
   useEffect(() => {

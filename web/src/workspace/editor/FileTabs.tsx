@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type DragEvent } from 'react';
+import { useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react';
 import { getState, setUi, useCodeDir, useStore } from '../../app/store';
 import { MAC } from '../../app/shell/workbench/keys';
 import { Menu, Tabs, type TabItem } from '../../ui';
@@ -176,8 +176,8 @@ export function useFileTabs(fileShown: boolean, showFile: () => void, group: Gro
 
 const stay = () => undefined;
 
-// The tab strip of a split's right group.
-export function GroupTabs({ group }: { group: Group }) {
+// The tab strip of a split's right group, beside the shell strip.
+export function GroupTabs({ group, trailing }: { group: Group; trailing?: ReactNode }) {
   const { items, overlay, shown, pick } = useFileTabs(true, stay, group);
   return (
     <>
@@ -187,6 +187,7 @@ export function GroupTabs({ group }: { group: Group }) {
         items={items}
         value={shown ? FILE_TAB + shown : ''}
         onChange={(id) => pick(id.slice(FILE_TAB.length))}
+        trailing={trailing}
       />
       {overlay}
     </>
