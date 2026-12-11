@@ -6,6 +6,7 @@ import { imageUrl } from '../chat/chatApi';
 import { FILES_CHANGED, fileRequest, isDocPath } from './fileApi';
 import { bufferKey, getBuffer, setBuffer, useDirty } from './editor/buffers';
 import { formatView } from './editor/format';
+import { isStale } from './editor/hotExit';
 import { formatOnSave, wordWrap } from './editor/settings';
 import { fileChat } from '../chat/fileLink';
 import { Banner, Button, IconButton, EmptyState, toast } from '../ui';
@@ -186,6 +187,13 @@ function GroupPane({ focused }: { focused: boolean }) {
     setSaving('');
     setConflict(null);
   }, [openFile]);
+
+  // Unsaved text read from an older version of the file, such as a buffer restored after a reload.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: checked when the file is read from disk
+  useEffect(() => {
+    const buffer = getBuffer(key);
+    if (diskFile && isStale(buffer, mtime.current)) setConflict(buffer?.text ?? '');
+  }, [diskFile]);
 
   // Typing keeps the file view after the save, when the file starts to differ from HEAD.
   useEffect(() => {

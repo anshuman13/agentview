@@ -63,6 +63,17 @@ function unsplit() {
   setUi({ openFile: other.file, openFrom: other.from, openLine: null });
 }
 
+// Hot exit brings back a chat's saved tabs and groups after a reload.
+export function restoreGroups(chat: string, v: { tabs: TabState; split: boolean; focused: Group; other: OtherGroup }) {
+  tabsChat = chat;
+  tabs.set(v.tabs);
+  groups.set({ split: v.split, focused: v.focused, other: v.other });
+}
+export function onTabsChange(l: () => void) {
+  tabs.subscribe(l);
+  groups.subscribe(l);
+}
+
 // A chat switch drops the split.
 export function resetGroups() {
   groups.set({ split: false, focused: 0, other: NO_OTHER });

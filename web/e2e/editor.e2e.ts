@@ -94,6 +94,34 @@ test('Save All writes both dirty tabs', async ({ page }) => {
   await expect(editors.getByRole('img', { name: 'Unsaved changes' })).toHaveCount(0);
 });
 
+test('hot exit: unsaved text and its dirty dot come back after a reload', async ({ page }) => {
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => {
+      const path = new URL(r.request().url()).searchParams.get('path') ?? '';
+      return r.fulfill({ json: { content: files[path] ?? '', mtime: 1 } });
+    },
+  );
+  await openExplorer(page);
+  const tree = page.getByRole('tree', { name: 'Files' });
+  const content = page.locator('.cd-pane .cm-content');
+  const path = 'server/src/session/compaction.ts';
+  await tree.locator(`[data-path="${path}"]`).click();
+  await expect(content).toContainText('limit = 10');
+  await content.click();
+  await page.keyboard.press('Meta+End');
+  await page.keyboard.type('// typed');
+  await expect(content).toContainText('// typed');
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('agentview.hotExit') ?? '')).toContain('// typed');
+
+  await page.reload();
+  await expect(content).toContainText('// typed');
+  await page.locator('.activitybar [data-view="explorer"]').click();
+  const editors = page.getByRole('list', { name: 'Open editors' }).or(page.locator('.ex-editors'));
+  await expect(editors.locator(`[data-path="${path}"]`).getByRole('img', { name: 'Unsaved changes' })).toBeVisible();
+  await expect(page.locator('.cd-pane .bn-text', { hasText: 'Changed on disk' })).toBeHidden();
+});
+
 test('editor aids: folding, brackets, indent guides and two cursors in both themes', async ({ page }, info) => {
   const code = [
     'export class Queue {',

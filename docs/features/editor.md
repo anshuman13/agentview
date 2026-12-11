@@ -24,6 +24,12 @@ Open editors. Saving later still sends the `mtime` the edit started from, so a f
 the "Changed on disk" banner. Closing a dirty file from Open editors (Close, Close Others, Close All) or the file tab
 asks Save, Don't Save or Cancel.
 
+Hot exit (`web/src/workspace/editor/hotExit.ts`) keeps the unsaved buffers (text, chat and path, the disk `mtime` they
+were read at) and each chat's open tabs and editor groups in this browser's localStorage (`agentview.hotExit`, last 20
+chats), written 300 ms after an edit and on page hide; a save or Don't Save drops the buffer. A page reload, a
+server-restart reload or reopening the desktop app brings back every dirty tab with its dot and reopens the chat's tabs
+when no file is shown. A restored buffer whose file changed on disk since shows the "Changed on disk" banner at once.
+
 ## Change markers
 
 The editable file view of a file with a HEAD version shows bars in a gutter after the line numbers
