@@ -1,9 +1,11 @@
-import { SegmentedControl, Switch } from '../../../ui';
+import { useState } from 'react';
+import { SegmentedControl, Switch, TextField } from '../../../ui';
 import { CODE_FONT_SIZES, codeFontSize, setCodeFontSize } from '../../../ui/code/codeFont';
 import {
   TAB_SIZES,
   type AutoSave,
   autoSave,
+  bracketPairColors,
   enablePreview,
   fixAllOnSave,
   formatOnSave,
@@ -13,6 +15,7 @@ import {
   organizeOnSave,
   type RenderWhitespace,
   renderWhitespace,
+  rulers,
   stickyScroll,
   tabSize,
   trimFinalNewlines,
@@ -41,6 +44,25 @@ function SwitchRow({ label, hint, value }: { label: string; hint?: string; value
   return (
     <Setting label={label} hint={hint}>
       <Switch size="sm" aria-label={label} checked={on} onChange={() => value.save(!on)} />
+    </Setting>
+  );
+}
+
+function RulersRow() {
+  const saved = rulers.use();
+  const [draft, setDraft] = useState(saved);
+  return (
+    <Setting label="Rulers" hint="Columns to draw a line at, comma-separated">
+      <TextField
+        size="sm"
+        className="st-name"
+        aria-label="Rulers"
+        placeholder="80, 120"
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={() => rulers.save(draft.trim())}
+        onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+      />
     </Setting>
   );
 }
@@ -91,6 +113,12 @@ export function EditorSettings({ onBack }: { onBack: () => void }) {
       <SwitchRow label="Organize imports on save" hint="TypeScript and JavaScript files" value={organizeOnSave} />
       <SwitchRow label="Fix all on save" hint="Apply the project's Biome safe fixes" value={fixAllOnSave} />
       <SwitchRow label="Format on save" hint="Run the project's formatter after the fixes" value={formatOnSave} />
+      <RulersRow />
+      <SwitchRow
+        label="Bracket pair colorization"
+        hint="Colour (), [] and {} by nesting depth"
+        value={bracketPairColors}
+      />
       <SwitchRow label="Minimap" value={minimap} />
       <SwitchRow label="Sticky scroll" hint="Pin the headers of the scopes at the top" value={stickyScroll} />
       <Setting label="Render whitespace">

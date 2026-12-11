@@ -281,6 +281,8 @@ Settings > Editor (`web/src/app/shell/settings/EditorSettings.tsx`, values in `w
 each kept per browser as `agentview.<name>`) holds Code font size (moved from Appearance), Tab size (2, 4 or 8, default
 2) and Insert spaces (on), the indent of a file with no indented line; Word wrap (off), the wrap toggle's state when a
 file opens; Enable preview (on), see Tabs; Auto Save (Off, After delay or On focus change), Trim trailing
-whitespace, Insert final newline, Trim final newlines, Organize imports on save, Fix all on save and Format on save (all off); Minimap (off) and Sticky scroll (on), read by those features; and Render whitespace
+whitespace, Insert final newline, Trim final newlines, Organize imports on save, Fix all on save and Format on save (all off); Rulers (empty: comma-separated columns, each drawn as a thin vertical line at that
+column in the code font, `editor/rulers.ts`); Bracket pair colorization (on: (), [] and {} coloured by nesting depth
+with `--bracket-1..3`, brackets in strings and comments skipped via the syntax tree, `editor/bracketColors.ts`); Minimap (off) and Sticky scroll (on), read by those features; and Render whitespace
 (None or Boundary: every tab and space except a single space between words, drawn as faint dots and arrows). The open
 editor follows a change at once. Settings search finds each row by its label or hint.

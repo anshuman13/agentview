@@ -29,3 +29,5 @@ export const enablePreview = setting<boolean>('enablePreview', true);
 export const trimTrailingWhitespace = setting<boolean>('trimTrailingWhitespace', false);
 export const insertFinalNewline = setting<boolean>('insertFinalNewline', false);
 export const trimFinalNewlines = setting<boolean>('trimFinalNewlines', false);
+export const rulers = setting<string>('rulers', '');
+export const bracketPairColors = setting<boolean>('bracketPairColors', true);

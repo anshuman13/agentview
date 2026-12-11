@@ -171,6 +171,19 @@
   background-size: calc(var(--guides) * var(--unit) * 1ch) 100%;
   background-repeat: no-repeat;
 }
+.cd-editor .cm-editor :is(.cd-bracket-0, .cd-bracket-0 *) {
+  color: var(--bracket-1);
+}
+.cd-editor .cm-editor :is(.cd-bracket-1, .cd-bracket-1 *) {
+  color: var(--bracket-2);
+}
+.cd-editor .cm-editor :is(.cd-bracket-2, .cd-bracket-2 *) {
+  color: var(--bracket-3);
+}
+.cd-editor .cm-editor .cd-ruler {
+  width: 1px;
+  background: var(--border);
+}
 .cd-editor .cm-editor .cm-foldGutter .cm-gutterElement {
   width: var(--space-16);
   cursor: pointer;

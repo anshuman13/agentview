@@ -23,7 +23,17 @@ import { GoToLine } from './editor/nav/GoToLine';
 import { clearActiveEditor, languageModes, languageName, setActiveEditor } from './editor/commands';
 import { formatTarget } from './editor/format';
 import { statusInfo } from './editor/statusInfo';
-import { insertSpaces, minimap, renderWhitespace, stickyScroll, tabSize } from './editor/settings';
+import {
+  bracketPairColors,
+  insertSpaces,
+  minimap,
+  renderWhitespace,
+  rulers as rulerSetting,
+  stickyScroll,
+  tabSize,
+} from './editor/settings';
+import { bracketColors } from './editor/bracketColors';
+import { parseRulers, rulers } from './editor/rulers';
 import { minimapView } from './editor/minimap';
 import { stickyScrollView } from './editor/nav/stickyScroll';
 import { boundaryWhitespace } from './editor/whitespace';
@@ -130,6 +140,8 @@ export function Editor({
   const whitespace = renderWhitespace.use();
   const sticky = stickyScroll.use();
   const mini = minimap.use();
+  const rulerText = rulerSetting.use();
+  const brackets = bracketPairColors.use();
   const mode = languageModes.use((m) => m.get(file.path)) ?? file.path;
   const conflicted = useGit().status?.files.some((f) => f.conflict && f.path === file.path) ?? false;
   const text = useRef(unsaved);
@@ -261,6 +273,8 @@ export function Editor({
         language ?? [],
         wrap ? EditorView.lineWrapping : [],
         whitespace === 'boundary' ? boundaryWhitespace : [],
+        rulers(parseRulers(rulerText)),
+        brackets ? bracketColors : [],
         sticky && !diff ? stickyScrollView : [],
         mini && !diff ? minimapView : [],
         diff && !split
@@ -338,6 +352,8 @@ export function Editor({
     whitespace,
     sticky,
     mini,
+    rulerText,
+    brackets,
     mode,
     conflicted,
   ]);

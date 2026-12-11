@@ -3,7 +3,7 @@ import { loginNew, loginOld, openExplorer, patchJson, tree } from './screens';
 
 // The Editor tab (docs/features/editor.md): the file view, its aids, status bar, settings and the views nothing may lose.
 
-test('editor aids: folding, brackets, indent guides and two cursors in both themes', async ({ page }, info) => {
+test('editor aids: folding, guides, rulers, bracket colours and cursors in both themes', async ({ page }, info) => {
   const code = [
     'export class Queue {',
     '  items: string[] = [];',
@@ -22,6 +22,7 @@ test('editor aids: folding, brackets, indent guides and two cursors in both them
     (u) => u.pathname === '/api/file',
     (r) => r.fulfill({ json: { content: code, mtime: 1 } }),
   );
+  await page.addInitScript(() => localStorage.setItem('agentview.rulers', JSON.stringify('24, 40')));
   // A theme change rebuilds the editor, so each theme runs the whole check.
   for (const scheme of ['dark', 'light'] as const) {
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
@@ -30,6 +31,8 @@ test('editor aids: folding, brackets, indent guides and two cursors in both them
     const content = page.locator('.cd-pane .cm-content');
     await expect(content).toContainText('class Queue');
     await expect(page.locator('.cd-pane .cd-guides').first()).toBeVisible();
+    await expect(page.locator('.cd-pane .cd-ruler')).toHaveCount(2);
+    await expect(page.locator('.cd-pane .cd-bracket-2').first()).toBeVisible();
 
     // Fold size() with Alt+Cmd+[ from inside it.
     await content.getByText('return this.items.length;').click();
