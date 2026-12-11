@@ -507,6 +507,8 @@ test('branch and tag menus merge, push and delete tags and worktrees', async ({ 
         '/api/git/push-tag',
         '/api/git/worktree-add',
         '/api/git/worktree-remove',
+        '/api/git/rename-branch',
+        '/api/git/delete-remote-branch',
       ].includes(u.pathname),
     (r) => {
       posts.push([new URL(r.request().url()).pathname.slice(9), r.request().postDataJSON()]);
@@ -553,6 +555,16 @@ test('branch and tag menus merge, push and delete tags and worktrees', async ({ 
   await page.keyboard.press('Escape');
   await page.getByRole('treeitem', { name: 'Branch fix-login, current' }).click({ button: 'right' });
   await expect(page.getByRole('menuitem', { name: 'Delete Branch...' })).toHaveCount(0);
+  await page.getByRole('menuitem', { name: 'Rename Branch...' }).click();
+  await dialog.getByRole('textbox').fill('fix-signin');
+  await dialog.getByRole('button', { name: 'Rename', exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await lists.getByRole('button', { name: 'Remotes', exact: true }).click();
+  await pick(
+    lists.getByRole('treeitem', { name: 'Remote branch origin/release' }),
+    'Delete Remote Branch...',
+    'Delete',
+  );
   expect(posts).toEqual([
     ['merge', { ref: 'main' }],
     ['rebase', { ref: 'main' }],
@@ -564,5 +576,7 @@ test('branch and tag menus merge, push and delete tags and worktrees', async ({ 
     ['worktree-add', { branch: 'main' }],
     ['worktree-add', { name: 'wt-here', at: expect.any(String) }],
     ['worktree-remove', { path: '/work/app-search' }],
+    ['rename-branch', { from: 'fix-login', name: 'fix-signin' }],
+    ['delete-remote-branch', { ref: 'origin/release' }],
   ]);
 });

@@ -127,6 +127,27 @@ describe('fetch, pull, push and checkout', () => {
     await expect(post(r.dir, 'push-tag', { name: 'v1' })).rejects.toThrow(/origin/);
   });
 
+  it('renames a branch and deletes a remote branch behind the deny guard', async () => {
+    const { me } = remoteSetup();
+    me.sh(['branch', 'side']);
+    me.sh(['push', '-q', 'origin', 'side']);
+    await post(me.dir, 'rename-branch', { from: 'main', name: 'trunk' });
+    expect(me.sh(['branch', '--show-current']).trim()).toBe('trunk');
+    await expect(post(me.dir, 'rename-branch', { from: 'trunk', name: 'side' })).rejects.toThrow('already exists');
+    await expect(post(me.dir, 'rename-branch', { from: 'trunk', name: 'a..b' })).rejects.toThrow('Not a valid');
+    await expect(post(me.dir, 'rename-branch', { from: 'nope', name: 'x' })).rejects.toThrow('No branch nope');
+    await expect(post(me.dir, 'delete-remote-branch', { ref: 'origin/nope' })).rejects.toThrow('No remote branch');
+    mkdirSync(path.join(me.dir, '.claude'));
+    write(me.dir, '.claude/settings.json', JSON.stringify({ permissions: { deny: ['Bash(git push*--delete*)'] } }));
+    await expect(post(me.dir, 'delete-remote-branch', { ref: 'origin/side' })).rejects.toThrow(
+      'Blocked by the deny rules: git push*--delete*',
+    );
+    write(me.dir, '.claude/settings.json', '{}');
+    await post(me.dir, 'delete-remote-branch', { ref: 'origin/side' });
+    expect(me.sh(['ls-remote', '--heads', 'origin'])).not.toContain('refs/heads/side');
+    expect(me.sh(['branch', '-r'])).not.toContain('origin/side');
+  });
+
   it('shows git refusing a checkout over uncommitted changes and stashes nothing', async () => {
     const { me } = remoteSetup();
     me.sh(['checkout', '-q', '-b', 'other']);

@@ -190,6 +190,47 @@ export function RefLists({ reload, run, onCompareWith }: Props) {
     </>
   );
   const current = refs.branches.find((b) => b.current)?.name;
+  const renameItem = (from: string) => (
+    <MenuItem
+      icon="edit"
+      onClick={() =>
+        setAsk({
+          title: `Rename branch ${from}`,
+          detail:
+            from === current
+              ? 'This is the checked out branch; its upstream setting moves with it.'
+              : 'Its upstream setting moves with it.',
+          action: 'Rename',
+          icon: 'edit',
+          neutral: true,
+          input: { value: from, placeholder: 'Branch name' },
+          run: (name) => run('rename-branch', { from, name }),
+        })
+      }
+    >
+      Rename Branch...
+    </MenuItem>
+  );
+  const remoteMenu = (ref: string) => (
+    <>
+      {refMenu(ref)}
+      <MenuSeparator />
+      <MenuItem
+        icon="trash"
+        onClick={() =>
+          setAsk({
+            title: `Delete remote branch ${ref}?`,
+            detail: `Runs git push ${ref.slice(0, ref.indexOf('/'))} --delete ${ref.slice(ref.indexOf('/') + 1)}.`,
+            warning: 'The branch is gone from the remote for everyone who uses it.',
+            action: 'Delete',
+            run: () => run('delete-remote-branch', { ref }),
+          })
+        }
+      >
+        Delete Remote Branch...
+      </MenuItem>
+    </>
+  );
   const branchMenu = (name: string) => (
     <>
       {refMenu(name)}
@@ -229,6 +270,7 @@ export function RefLists({ reload, run, onCompareWith }: Props) {
           Rebase {current} onto {name}
         </MenuItem>
       )}
+      {renameItem(name)}
       <MenuItem icon="folder" onClick={() => setAsk(createWorktree(run, { branch: name }))}>
         Create Worktree...
       </MenuItem>
@@ -272,13 +314,23 @@ export function RefLists({ reload, run, onCompareWith }: Props) {
               aria-label={`Branch ${b.name}${b.current ? ', current' : ''}`}
               onClick={() => commitToOpen.set(b.hash)}
               actions={b.current ? undefined : checkoutButton(b.name)}
-              menu={b.current ? refMenu(b.name) : branchMenu(b.name)}
+              menu={
+                b.current ? (
+                  <>
+                    {refMenu(b.name)}
+                    <MenuSeparator />
+                    {renameItem(b.name)}
+                  </>
+                ) : (
+                  branchMenu(b.name)
+                )
+              }
             />
           ))}
         </Fold>
         <Fold label="Remotes" count={refs.remotes.length}>
           {refs.remotes.map((r) => (
-            <RemoteRows key={r.name} remote={r} run={run} refMenu={refMenu} />
+            <RemoteRows key={r.name} remote={r} run={run} refMenu={remoteMenu} />
           ))}
         </Fold>
         <Fold label="Tags" count={refs.tags.length}>

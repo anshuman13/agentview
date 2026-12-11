@@ -163,6 +163,20 @@ const ACTIONS: Record<string, (cwd: string, body: Body) => Promise<unknown>> = {
     if (!(await exists(cwd, `refs/heads/${name}`))) throw new Error(`No branch ${name}`);
     return guardedGit(cwd, ['branch', '-d', name]);
   },
+  'rename-branch': async (cwd, body) => {
+    const from = arg(body, 'from', 'branch');
+    if (!(await exists(cwd, `refs/heads/${from}`))) throw new Error(`No branch ${from}`);
+    const name = await newRefName(cwd, body, 'branch');
+    if (await exists(cwd, `refs/heads/${name}`)) throw new Error(`Branch ${name} already exists`);
+    return guardedGit(cwd, ['branch', '-m', from, name]);
+  },
+  'delete-remote-branch': async (cwd, body) => {
+    const ref = arg(body, 'ref', 'remote branch');
+    const remote = ref.slice(0, ref.indexOf('/'));
+    const branch = ref.slice(ref.indexOf('/') + 1);
+    if (!remote || !branch || !(await exists(cwd, `refs/remotes/${ref}`))) throw new Error(`No remote branch ${ref}`);
+    return guardedGit(cwd, ['push', remote, '--delete', branch]);
+  },
   'delete-tag': async (cwd, body) => {
     const name = arg(body, 'name', 'tag');
     if (!(await exists(cwd, `refs/tags/${name}`))) throw new Error(`No tag ${name}`);
