@@ -81,6 +81,15 @@ const dropStash = (stash: StashRef, run: Run): ConfirmRequest => ({
   run: () => run('stash-drop', { ref: stash.ref }),
 });
 
+const branchFromStash = (stash: StashRef, run: Run): ConfirmRequest => ({
+  title: `Create branch from ${stash.ref}`,
+  detail: `${stash.subject}. The branch starts where the stash was made, gets its changes, and the stash is dropped.`,
+  action: 'Create Branch',
+  icon: 'git-branch',
+  input: { value: '', placeholder: 'Branch name' },
+  run: (name) => run('stash-branch', { name, ref: stash.ref }),
+});
+
 // A stash's ⋯ and right-click menu, in the Stashes list and on its graph row.
 export function StashMenuItems({
   stash,
@@ -91,7 +100,7 @@ export function StashMenuItems({
   stash: StashRef;
   run: Run;
   ask: (r: ConfirmRequest) => void;
-  onCompare: (hash: string) => void;
+  onCompare?: (hash: string) => void;
 }) {
   const ref = { ref: stash.ref };
   return (
@@ -102,6 +111,9 @@ export function StashMenuItems({
       <MenuItem icon="git-stash-pop" onClick={() => void run('stash-pop', ref)}>
         Pop Stash
       </MenuItem>
+      <MenuItem icon="git-branch" onClick={() => ask(branchFromStash(stash, run))}>
+        Create Branch from Stash...
+      </MenuItem>
       <MenuItem icon="trash" onClick={() => ask(dropStash(stash, run))}>
         Drop Stash...
       </MenuItem>
@@ -109,9 +121,11 @@ export function StashMenuItems({
       <MenuItem icon="copy" onClick={() => copy(stash.hash)}>
         Copy SHA
       </MenuItem>
-      <MenuItem icon="git-compare" onClick={() => onCompare(stash.hash)}>
-        Compare with HEAD
-      </MenuItem>
+      {onCompare && (
+        <MenuItem icon="git-compare" onClick={() => onCompare(stash.hash)}>
+          Compare with HEAD
+        </MenuItem>
+      )}
     </>
   );
 }
@@ -137,6 +151,7 @@ function StashRow({ stash, run, ask }: { stash: RefStash; run: Run; ask: (r: Con
             <IconButton icon="trash" label="Drop Stash..." onClick={() => ask(dropStash(stash, run))} />
           </>
         }
+        menu={<StashMenuItems stash={stash} run={run} ask={ask} />}
       />
       {open && stash.files.map((f) => <StashFile key={f.path} stash={stash} file={f} />)}
     </>

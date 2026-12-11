@@ -377,6 +377,14 @@ const ACTIONS: Record<string, (cwd: string, body: Body) => Promise<unknown>> = {
   'stash-apply': (cwd, body) => guardedGit(cwd, ['stash', 'apply', stashRef(body)]),
   'stash-pop': (cwd, body) => guardedGit(cwd, ['stash', 'pop', stashRef(body)]),
   'stash-drop': (cwd, body) => guardedGit(cwd, ['stash', 'drop', stashRef(body)]),
+  'stash-branch': async (cwd, body) => {
+    const name = await newRefName(cwd, body, 'branch');
+    const ref = stashRef(body);
+    // git would create and switch to the branch, then fail to restore the stash over local changes.
+    if ((await git(cwd, ['status', '--porcelain', '--untracked-files=no'])).trim())
+      throw new Error('Commit or stash your changes first');
+    return guardedGit(cwd, ['stash', 'branch', name, ref]);
+  },
 };
 
 // Continue (no editor: git's prepared message) or abort a stopped cherry-pick, revert, merge or rebase.

@@ -299,6 +299,14 @@ test('a commit file menu opens it against the working file and at the revision',
 });
 
 test('a stash row has the stash menu and lists its untracked files', async ({ page }) => {
+  const posts: unknown[] = [];
+  await page.route(
+    (u) => u.pathname === '/api/git/stash-branch',
+    (r) => {
+      posts.push(r.request().postDataJSON());
+      return r.fulfill({ json: { ok: true } });
+    },
+  );
   await screens['source-control'](page);
   const row = page
     .getByRole('tree', { name: 'Commit graph' })
@@ -306,11 +314,25 @@ test('a stash row has the stash menu and lists its untracked files', async ({ pa
     .filter({ hasText: 'half-done search' });
   await row.click({ button: 'right' });
   const items = page.getByRole('menuitem');
-  await expect(items).toHaveText(['Apply Stash', 'Pop Stash', 'Drop Stash...', 'Copy SHA', 'Compare with HEAD']);
+  await expect(items).toHaveText([
+    'Apply Stash',
+    'Pop Stash',
+    'Create Branch from Stash...',
+    'Drop Stash...',
+    'Copy SHA',
+    'Compare with HEAD',
+  ]);
   await items.filter({ hasText: 'Drop Stash' }).click();
   const dialog = page.getByRole('alertdialog');
   await expect(dialog).toContainText('Drop stash@{0}?');
   await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await row.click({ button: 'right' });
+  await items.filter({ hasText: 'Create Branch from Stash' }).click();
+  const create = page.getByRole('alertdialog');
+  await expect(create).toContainText('Create branch from stash@{0}');
+  await create.getByRole('textbox').fill('search-wip');
+  await create.getByRole('button', { name: 'Create Branch' }).click();
+  await expect.poll(() => posts).toEqual([{ name: 'search-wip', ref: 'stash@{0}' }]);
   await row.click();
   const details = page.getByRole('region', { name: 'Commit details' });
   await expect(details.getByRole('treeitem', { name: 'src/search.test.ts, Untracked' })).toBeVisible();
@@ -976,6 +998,9 @@ test('ref lists show branches, remotes, tags, stashes, worktrees and contributor
   await stash.hover();
   await stash.getByRole('button', { name: 'Drop Stash...' }).click();
   await expect(page.getByRole('alertdialog')).toContainText('Drop stash@{0}?');
+  await page.keyboard.press('Escape');
+  await stash.click({ button: 'right' });
+  await expect(page.getByRole('menuitem', { name: 'Create Branch from Stash...' })).toBeVisible();
   await page.keyboard.press('Escape');
 
   await lists.getByRole('treeitem', { name: 'Branch main' }).click();

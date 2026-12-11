@@ -424,6 +424,26 @@ describe('stashes and the deny guard', () => {
     await expect(post(r.dir, 'stash-drop', { ref: 'HEAD' })).rejects.toThrow('stash@');
   });
 
+  it('creates a branch from a stash at its base, restoring and dropping it', async () => {
+    const r = stashed();
+    const base = r.sh(['rev-parse', 'HEAD']);
+    write(r.dir, 'a.txt', 'dirty\n');
+    await expect(post(r.dir, 'stash-branch', { name: 'from-stash', ref: 'stash@{1}' })).rejects.toThrow(
+      'Commit or stash',
+    );
+    expect(r.sh(['branch', '--list', 'from-stash'])).toBe('');
+    r.sh(['checkout', '-q', '--', 'a.txt']);
+    r.sh(['commit', '-q', '--allow-empty', '-m', 'later']);
+    await expect(post(r.dir, 'stash-branch', { name: 'bad..name', ref: 'stash@{1}' })).rejects.toThrow(
+      'Not a valid branch name',
+    );
+    await post(r.dir, 'stash-branch', { name: 'from-stash', ref: 'stash@{1}' });
+    expect(r.sh(['branch', '--show-current'])).toBe('from-stash');
+    expect(r.sh(['rev-parse', 'HEAD'])).toBe(base);
+    expect(readFileSync(path.join(r.dir, 'a.txt'), 'utf8')).toBe('first\n');
+    expect(r.sh(['stash', 'list', '--format=%s'])).toBe('On main: second');
+  });
+
   it('stashes all changes, with untracked files, or one path', async () => {
     const r = tempRepo();
     write(r.dir, 'a.txt', 'one\n');
