@@ -1,4 +1,4 @@
-import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'bun:test';
@@ -10,6 +10,9 @@ const main = "import { add } from './lib';\n\nexport const sum = add(1, 2);\n";
 writeFileSync(path.join(root, 'tsconfig.json'), '{"compilerOptions":{"strict":true,"noEmit":true}}');
 writeFileSync(path.join(root, 'lib.ts'), lib);
 writeFileSync(path.join(root, 'main.ts'), main);
+mkdirSync(path.join(root, 'pkg'));
+writeFileSync(path.join(root, 'pkg/two.ts'), 'export const two = 2;\n');
+writeFileSync(path.join(root, 'usesPkg.ts'), "import { two } from './pkg/two';\n\nexport const four = two * 2;\n");
 
 const server = new TsServer(root);
 afterAll(() => {
@@ -128,6 +131,12 @@ describe('tsQuery', () => {
   it('updates the import when a file moves', async () => {
     expect(await tsQuery(server, 'lib.ts', lib, 'fileRename', 0, undefined, 'util/lib.ts')).toEqual({
       edits: [{ path: 'main.ts', edits: [{ line: 1, col: 22, endLine: 1, endCol: 27, insert: './util/lib' }] }],
+    });
+  });
+
+  it('updates the import when a folder moves', async () => {
+    expect(await tsQuery(server, 'pkg', '', 'fileRename', 0, undefined, 'lib/pkg')).toEqual({
+      edits: [{ path: 'usesPkg.ts', edits: [{ line: 1, col: 22, endLine: 1, endCol: 31, insert: './lib/pkg/two' }] }],
     });
   });
 

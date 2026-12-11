@@ -138,10 +138,14 @@ The Files header has New File and New Folder buttons, and a tree row's context m
 in the tree (`files/EntryInput.tsx`): Enter or leaving it commits, Esc cancels. Delete asks first, warns about unsaved
 text under the path, and moves it to `~/.Trash` (deleted outright when there is none). The routes `POST /api/fs/create`
 (`{path, dir}`), `/api/fs/rename` (`{from, to}`) and `/api/fs/delete` (`{path}`) refuse paths outside the code dir,
-through links, the root and `.git` (`server/src/workspace/fileOps.ts`). Renaming a TypeScript or JavaScript file first
-asks `/api/ts` op `fileRename` (tsserver `getEditsForFileRename`, new path in `name`) and applies the import edits like
-Rename Symbol; open tabs in both groups, unsaved text and the reopen stack follow the new path, and a deleted path's tabs
-close (`files/fileOps.ts`). A folder rename moves its tabs but does not update imports.
+through links, the root and `.git` (`server/src/workspace/fileOps.ts`). Renaming a TypeScript or JavaScript file or
+a folder first asks `/api/ts` op `fileRename` (tsserver `getEditsForFileRename`, new path in `name`; for a folder the
+server opens one TypeScript file inside it so its project loads) and applies the import edits like Rename Symbol; open
+tabs in both groups, unsaved text and the reopen stack follow the new path (`files/fileOps.ts`). A delete closes the
+path's tabs in both editor groups and drops their unsaved text, so hot exit forgets it too (`dropPaths` in
+`editor/tabs/tabStore.ts`). Dragging a tree row onto a folder, onto a file (its folder) or below the rows (the root)
+moves it the same way, with the same import updates (`files/useTreeDrag.ts`); the target folder is highlighted, Esc
+cancels, and a folder never drops into itself or its own parent.
 
 ## Search across files
 

@@ -48,6 +48,13 @@
   outline: var(--focus-ring);
   outline-offset: -1px;
 }
+/* Drag and drop: the folder a dragged row would move into. */
+.ex-tree.drop-target {
+  background: var(--list-focus-selected);
+}
+.ex-tree .lr.drop-target {
+  --row-bg: var(--list-focus-selected);
+}
 /* Guides: one line per ancestor level, through the middle of its twistie. */
 .ex-guides {
   position: absolute;

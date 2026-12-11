@@ -20,7 +20,8 @@ import { CopyPathMenu, type MenuPoint } from './CopyPathItems';
 import { OpenEditors } from './OpenEditors';
 import { parentOf, useFileTree, type Row } from './useFileTree';
 import { EntryInput } from './EntryInput';
-import { createEntry, deleteEntry, openUnder, renameEntry } from './fileOps';
+import { createEntry, deleteEntry, dirtyUnder, renameEntry } from './fileOps';
+import { useTreeDrag } from './useTreeDrag';
 import { FileSearch, searching } from './FileSearch';
 import { EMPTY_SEARCH, SearchForm } from './SearchForm';
 import { RowGap, useRowSlice } from '../../ui/hooks/useRowSlice';
@@ -128,11 +129,16 @@ type TreeRowProps = {
   onToggle: () => void;
   onMenu: (at: { x: number; y: number }) => void;
   input?: React.ReactNode;
+  drag: ReturnType<ReturnType<typeof useTreeDrag>['rowProps']>;
+  dropTarget: boolean;
 };
 
-function TreeRow({ r, id, open, loading, changed, selected, onClick, onToggle, onMenu, input }: TreeRowProps) {
+function TreeRow(p: TreeRowProps) {
+  const { r, id, open, loading, changed, selected, onClick, onToggle, onMenu, input, drag, dropTarget } = p;
+  const className = [r.hidden && 'ignored', dropTarget && 'drop-target'].filter(Boolean).join(' ');
   return (
     <ListRow
+      {...drag}
       id={id}
       role="treeitem"
       indent={r.depth}
@@ -142,7 +148,7 @@ function TreeRow({ r, id, open, loading, changed, selected, onClick, onToggle, o
       onTwistie={r.nest ? onToggle : undefined}
       selected={selected}
       data-path={r.path}
-      className={r.hidden ? 'ignored' : undefined}
+      className={className || undefined}
       icon={
         <>
           <span className="ex-guides">
@@ -199,7 +205,7 @@ function ExplorerView({ cwd }: { cwd: string }) {
   const askDelete = (p = t.sel) => {
     const r = rowOf(p);
     if (!r) return;
-    const { dirty } = openUnder(r.path);
+    const dirty = dirtyUnder(r.path);
     setAsk({
       title: `Delete '${r.name}'?`,
       detail: r.dir ? 'The folder and its contents move to the Trash.' : 'The file moves to the Trash.',
@@ -211,6 +217,16 @@ function ExplorerView({ cwd }: { cwd: string }) {
       run: () => deleteEntry(r.path).then(() => t.refresh([parentOf(r.path)]), fail),
     });
   };
+  const moveEntry = async (from: string, to: string, dir: boolean) => {
+    const n = await renameEntry(from, to, dir);
+    t.refresh([...new Set([parentOf(from), parentOf(to)])]);
+    t.setSel(to);
+    if (n) toast(`Updated imports in ${n} file${n === 1 ? '' : 's'}`);
+  };
+  const dnd = useTreeDrag((from, dir) => {
+    if (dir && !t.expanded.has(dir)) t.toggle(dir);
+    moveEntry(from, joinPath(dir, baseName(from)), !!rowOf(from)?.dir).catch(fail);
+  });
   const finishEdit = async (name: string | null) => {
     const e = edit;
     setEdit(null);
@@ -225,11 +241,7 @@ function ExplorerView({ cwd }: { cwd: string }) {
         return;
       }
       const to = joinPath(parentOf(e.path), name);
-      if (to === e.path) return;
-      const n = await renameEntry(e.path, to, e.dir);
-      t.refresh([...new Set([parentOf(e.path), parentOf(to)])]);
-      t.setSel(to);
-      if (n) toast(`Updated imports in ${n} file${n === 1 ? '' : 's'}`);
+      if (to !== e.path) await moveEntry(e.path, to, e.dir);
     } catch (err) {
       fail(err);
     }
@@ -292,7 +304,8 @@ function ExplorerView({ cwd }: { cwd: string }) {
         <FileSearch input={search} />
       ) : (
         <div
-          className="ex-tree"
+          {...dnd.treeProps}
+          className={`ex-tree${dnd.over === '' ? ' drop-target' : ''}`}
           ref={t.tree}
           tabIndex={0}
           role="tree"
@@ -321,6 +334,8 @@ function ExplorerView({ cwd }: { cwd: string }) {
                   }}
                   onToggle={() => t.toggle(r.path)}
                   onMenu={(at) => setCopy({ path: r.path, ...at })}
+                  drag={dnd.rowProps(r)}
+                  dropTarget={r.dir && dnd.over === r.path}
                   input={
                     edit?.kind === 'rename' && edit.path === r.path ? (
                       <EntryInput value={r.name} onDone={finishEdit} />

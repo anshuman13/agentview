@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import type { Subprocess } from 'bun';
 import type {
@@ -490,7 +490,7 @@ async function fileRename(server: TsServer, file: string, to: string): Promise<T
   return { edits: fileEdits(server.root, changes) };
 }
 
-type Ask = { server: TsServer; at: At; text: string; entry?: TsCompletionEntry; name?: string };
+type Ask = { server: TsServer; at: At; text: string; entry?: TsCompletionEntry; name?: string; from: string };
 const OPS: Record<TsOp, (a: Ask) => Promise<TsReply>> = {
   quickinfo: (a) => quickinfo(a.server, a.at),
   completions: (a) => completions(a.server, a.at),
@@ -508,10 +508,19 @@ const OPS: Record<TsOp, (a: Ask) => Promise<TsReply>> = {
   diagnostics: (a) => diagnostics(a.server, a.at.file),
   navtree: (a) => navtree(a.server, a.at.file),
   navto: async (a) => (a.name ? navto(a.server, a.at.file, a.name) : { error: 'navto needs a name' }),
-  fileRename: async (a) => (a.name ? fileRename(a.server, a.at.file, a.name) : { error: 'fileRename needs a path' }),
+  fileRename: async (a) => (a.name ? fileRename(a.server, a.from, a.name) : { error: 'fileRename needs a path' }),
 };
 
 export type TsBuffer = { path: string; text: string };
+
+// A folder rename opens one TypeScript file inside the folder, so tsserver has the folder's project loaded.
+function folderFile(dir: string): { file: string; text: string } | null {
+  if (!statSync(dir, { throwIfNoEntry: false })?.isDirectory()) return null;
+  const name = readdirSync(dir, { recursive: true, encoding: 'utf8' }).find(
+    (n) => TS_FILE.test(n) && !`/${n}`.includes('/node_modules/'),
+  );
+  return name ? { file: path.join(dir, name), text: readFileSync(path.join(dir, name), 'utf8') } : null;
+}
 
 // Answers one language request for a file in root, using the editor's unsaved text for it and for the other unsaved
 // files in others.
@@ -525,7 +534,9 @@ export async function tsQuery(
   name?: string,
   others: TsBuffer[] = [],
 ): Promise<TsReply> {
-  const file = safeResolve(server.root, rel);
+  const from = safeResolve(server.root, rel);
+  const inFolder = op === 'fileRename' ? folderFile(from) : null;
+  const file = inFolder?.file ?? from;
   if (!TS_FILE.test(file)) return { error: 'not a TypeScript or JavaScript file' };
   return server.exclusive(async () => {
     try {
@@ -534,9 +545,11 @@ export async function tsQuery(
         const f = safeResolve(server.root, o.path);
         if (TS_FILE.test(f)) open.set(f, o.text);
       }
-      open.set(file, text);
+      if (!inFolder) open.set(file, text);
+      else if (!open.has(file)) open.set(file, inFolder.text);
+      const at = { file, ...locAt(open.get(file) ?? text, pos) };
       await server.syncAll(open);
-      return await OPS[op]({ server, at: { file, ...locAt(text, pos) }, text, entry, name });
+      return await OPS[op]({ server, at, text, entry, name, from });
     } catch (err) {
       return { error: errText(err) };
     }

@@ -90,6 +90,26 @@ export function closeFiles(paths: string[]) {
   if (next !== shown) setUi({ openFile: next, follow: false });
 }
 
+// A deleted file or folder: its tabs close in both groups and leave the reopen stack.
+export function dropPaths(gone: (p: string) => boolean) {
+  const g = groups.get();
+  if (g.split) {
+    const before = g.other.tabs;
+    const after = closeTabs(before, before.files.filter(gone));
+    if (!after.files.length) groups.set({ split: false, focused: 0, other: NO_OTHER });
+    else {
+      const file = nextShown(before.files, after.files, g.other.file);
+      groups.set({
+        ...g,
+        other: { ...g.other, tabs: { ...after, closed: after.closed.filter((p) => !gone(p)) }, file },
+      });
+    }
+  }
+  closeFiles(getTabs().files.filter(gone));
+  const t = getTabs();
+  setTabs({ ...t, closed: t.closed.filter((p) => !gone(p)) });
+}
+
 export function reopenClosed() {
   const r = reopenTab(getTabs());
   if (!r) return;

@@ -1325,6 +1325,70 @@ test('Explorer creates, renames with an import update, and deletes', async ({ pa
   ]);
 });
 
+test('Explorer drag and drop moves a file into a folder and updates its importer', async ({ page }) => {
+  const disk: Record<string, string> = {
+    'src/lib.ts': 'export const one = 1;\n',
+    'src/main.ts': "import { one } from './lib';\n",
+    'src/util/two.ts': 'export const two = 2;\n',
+  };
+  const renames: unknown[] = [];
+  const puts: { path: string; body: string }[] = [];
+  await openExplorer(page);
+  await page.route(
+    (u) => u.pathname === '/api/dir',
+    (r) => {
+      const dir = new URL(r.request().url()).searchParams.get('path') ?? '';
+      const under = Object.keys(disk).filter((p) => p.startsWith(dir ? `${dir}/` : ''));
+      const names = [...new Set(under.map((p) => p.slice(dir ? dir.length + 1 : 0).split('/')[0]))];
+      const isDir = (n: string) => under.some((p) => p.startsWith(dir ? `${dir}/${n}/` : `${n}/`));
+      return r.fulfill({ json: names.map((name) => ({ name, dir: isDir(name), hidden: false })) });
+    },
+  );
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => {
+      const path = new URL(r.request().url()).searchParams.get('path') ?? '';
+      if (r.request().method() === 'PUT') {
+        puts.push({ path, body: r.request().postData() ?? '' });
+        disk[path] = r.request().postData() ?? '';
+        return r.fulfill({ json: { mtime: 2 } });
+      }
+      return r.fulfill({ json: { content: disk[path] ?? '', mtime: 1 } });
+    },
+  );
+  await page.route(
+    (u) => u.pathname === '/api/ts',
+    (r) =>
+      r.fulfill({
+        json: {
+          edits: [{ path: 'src/main.ts', edits: [{ line: 1, col: 22, endLine: 1, endCol: 27, insert: './util/lib' }] }],
+        },
+      }),
+  );
+  await page.route(
+    (u) => u.pathname === '/api/fs/rename',
+    (r) => {
+      const body = r.request().postDataJSON() as { from: string; to: string };
+      renames.push(body);
+      disk[body.to] = disk[body.from];
+      delete disk[body.from];
+      return r.fulfill({ json: { path: body.to } });
+    },
+  );
+  const tree = page.getByRole('tree', { name: 'Files' });
+  await page.locator('.explorer .sh', { hasText: 'Files' }).hover();
+  await page.locator('.explorer .sh', { hasText: 'Files' }).getByRole('button', { name: 'More' }).click();
+  await page.getByRole('menuitem', { name: 'Refresh Explorer' }).click();
+  await tree.locator('[data-path="src"]').click();
+  await tree.locator('[data-path="src/lib.ts"]').dragTo(tree.locator('[data-path="src/util"]'));
+  await expect(tree.locator('[data-path="src/util/lib.ts"]')).toBeVisible();
+  expect(renames).toEqual([{ from: 'src/lib.ts', to: 'src/util/lib.ts' }]);
+  expect(puts).toEqual([{ path: 'src/main.ts', body: "import { one } from './util/lib';\n" }]);
+
+  await tree.locator('[data-path="src/util"]').dragTo(tree.locator('[data-path="src/util/two.ts"]'));
+  expect(renames).toHaveLength(1);
+});
+
 test('Symbol highlights mark reads and writes, Alt+F12 peeks the definition', async ({ page }, info) => {
   const code = 'const total = 1;\nexport const sum = total + 1;\n';
   const path = 'server/src/session/compaction.ts';
