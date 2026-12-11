@@ -33,6 +33,7 @@ import {
   stickyScroll,
   tabSize,
   wordBasedSuggestions,
+  inlayHintsSetting,
 } from './editor/settings';
 import { wordCompletions } from './editor/wordCompletions';
 import { bracketColors } from './editor/bracketColors';
@@ -41,7 +42,7 @@ import { parseRulers, rulers } from './editor/rulers';
 import { minimapView } from './editor/minimap';
 import { stickyScrollView } from './editor/nav/stickyScroll';
 import { boundaryWhitespace } from './editor/whitespace';
-import { TS_COMMANDS, isTsFile, tsFeatures } from './editor/ts/tsClient';
+import { TS_COMMANDS, isTsFile, tsFeatures, tsInlayHints } from './editor/ts/tsClient';
 import { References } from './editor/ts/References';
 import { Problems } from './editor/problems/Problems';
 import { QuickFix } from './editor/ts/QuickFix';
@@ -150,6 +151,7 @@ export function Editor({
   const rulerText = rulerSetting.use();
   const brackets = bracketPairColors.use();
   const words = wordBasedSuggestions.use();
+  const inlay = inlayHintsSetting.use();
   const large = useMemo(() => isLargeFile(file.content), [file.content]);
   const mode = languageModes.use((m) => m.get(file.path)) ?? file.path;
   const conflicted = useGit().status?.files.some((f) => f.conflict && f.path === file.path) ?? false;
@@ -265,6 +267,7 @@ export function Editor({
               formatTarget.of({ path: file.path, chat }),
               blame(file.path),
               large ? [] : tsFeatures(file.path),
+              inlay === 'off' || large ? [] : tsInlayHints(file.path, inlay === 'hold'),
               words && !large && !isTsFile(file.path) ? wordCompletions : [],
               navTracker(file.path),
               shareKey ? sharedDoc(shareKey) : [],
@@ -367,6 +370,7 @@ export function Editor({
     rulerText,
     brackets,
     words,
+    inlay,
     mode,
     conflicted,
   ]);

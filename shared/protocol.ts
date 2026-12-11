@@ -836,7 +836,8 @@ export type SearchOptions = {
 export type SearchReply = { hits: SearchHit[]; more: boolean; error?: string };
 // POST /api/format: the formatted text, or the formatter error; none when no formatter fits the file.
 export type FormatReply = { text: string } | { error: string; none?: true };
-// POST /api/ts: TypeScript answers at a 0-based offset of the editor text; lines and cols are 1-based.
+// POST /api/ts: TypeScript answers at a 0-based offset of the editor text (inlayHints: the range pos to end); lines and
+// cols are 1-based.
 export type TsOp =
   | 'quickinfo'
   | 'definition'
@@ -853,7 +854,8 @@ export type TsOp =
   | 'signatureHelp'
   | 'navtree'
   | 'navto'
-  | 'fileRename';
+  | 'fileRename'
+  | 'inlayHints';
 // A completion entry; `entry` sends name, source and data back for its details.
 export type TsCompletion = {
   name: string;
@@ -894,6 +896,14 @@ export type TsSymbol = {
   path?: string;
   container?: string;
 };
+// An inlay hint at a 0-based offset of the sent text, padded by a space on the sides tsserver asks for.
+export type TsInlayHint = {
+  pos: number;
+  text: string;
+  kind: 'type' | 'parameter' | 'enum';
+  before?: true;
+  after?: true;
+};
 export type TsReply =
   | { info: { kind: string; text: string; docs: string } | null }
   | { spans: TsSpan[] }
@@ -906,6 +916,7 @@ export type TsReply =
   | { signature: TsSignature | null }
   | { symbols: TsSymbol[] }
   | { highlights: { from: number; to: number; write: boolean }[] }
+  | { hints: TsInlayHint[] }
   | { error: string };
 export type MemoryFile = {
   path: string;

@@ -6,6 +6,7 @@ import type {
   TsDiagnostic,
   TsEdit,
   TsFileEdits,
+  TsInlayHint,
   TsOp,
   TsReply,
   TsSpan,
@@ -45,6 +46,38 @@ const offsetAt = (text: string, loc: Loc) => {
   return at + loc.offset - 1;
 };
 
+// The JSON of a VS Code settings file, its comments and trailing commas dropped; {} when missing or unreadable.
+function readSettings(file: string): Record<string, unknown> {
+  try {
+    const text = readFileSync(file, 'utf8')
+      .replace(/("(?:\\.|[^"\\])*")|\/\/[^\n]*|\/\*[\s\S]*?\*\//g, (_, s) => s ?? '')
+      .replace(/,(\s*[}\]])/g, '$1');
+    return JSON.parse(text) ?? {};
+  } catch {
+    return {};
+  }
+}
+
+// tsserver's inlay hint preferences from the project's .vscode/settings.json typescript.inlayHints.* keys, defaulting
+// to parameter names of literal arguments, variable, property and return types.
+export function inlayPreferences(root: string) {
+  const s = readSettings(path.join(root, '.vscode/settings.json'));
+  const get = <T>(key: string, fallback: T): T => {
+    const v = s[`typescript.inlayHints.${key}`];
+    return typeof v === typeof fallback ? (v as T) : fallback;
+  };
+  return {
+    includeInlayParameterNameHints: get('parameterNames.enabled', 'literals'),
+    includeInlayParameterNameHintsWhenArgumentMatchesName: !get('parameterNames.suppressWhenArgumentMatchesName', true),
+    includeInlayFunctionParameterTypeHints: get('parameterTypes.enabled', false),
+    includeInlayVariableTypeHints: get('variableTypes.enabled', true),
+    includeInlayVariableTypeHintsWhenTypeMatchesName: !get('variableTypes.suppressWhenTypeMatchesName', true),
+    includeInlayPropertyDeclarationTypeHints: get('propertyDeclarationTypes.enabled', true),
+    includeInlayFunctionLikeReturnTypeHints: get('functionLikeReturnTypes.enabled', true),
+    includeInlayEnumMemberValueHints: get('enumMemberValues.enabled', false),
+  };
+}
+
 // One tsserver process for a repo root: files are kept open with the editor's text, and it stops when idle.
 export class TsServer {
   private proc: Subprocess<'pipe', 'pipe', 'ignore'>;
@@ -76,7 +109,11 @@ export class TsServer {
     });
     void this.read();
     void this.request('configure', {
-      preferences: { includeCompletionsForModuleExports: true, includeCompletionsWithInsertText: true },
+      preferences: {
+        includeCompletionsForModuleExports: true,
+        includeCompletionsWithInsertText: true,
+        ...inlayPreferences(root),
+      },
     }).catch(() => undefined);
   }
 
@@ -500,7 +537,46 @@ async function fileRename(server: TsServer, file: string, to: string): Promise<T
   return { edits: fileEdits(server.root, changes) };
 }
 
-type Ask = { server: TsServer; at: At; text: string; entry?: TsCompletionEntry; name?: string; from: string };
+type InlayHint = {
+  text: string;
+  displayParts?: { text: string }[];
+  position: Loc;
+  kind: 'Type' | 'Parameter' | 'Enum';
+  whitespaceBefore?: boolean;
+  whitespaceAfter?: boolean;
+};
+
+// The inlay hints between the offsets from and to of text, as offsets in it.
+async function inlayHints(server: TsServer, file: string, text: string, from: number, to: number): Promise<TsReply> {
+  const start = Math.min(from, text.length);
+  const items = await server.request<InlayHint[] | undefined>('provideInlayHints', {
+    file,
+    start,
+    length: Math.max(0, Math.min(to, text.length) - start),
+  });
+  return {
+    hints: (items ?? []).map(
+      (h): TsInlayHint => ({
+        pos: offsetAt(text, h.position),
+        text: h.displayParts ? h.displayParts.map((p) => p.text).join('') : h.text,
+        kind: h.kind === 'Type' ? 'type' : h.kind === 'Parameter' ? 'parameter' : 'enum',
+        ...(h.whitespaceBefore && { before: true as const }),
+        ...(h.whitespaceAfter && { after: true as const }),
+      }),
+    ),
+  };
+}
+
+type Ask = {
+  server: TsServer;
+  at: At;
+  pos: number;
+  text: string;
+  entry?: TsCompletionEntry;
+  name?: string;
+  from: string;
+  end?: number;
+};
 const OPS: Record<TsOp, (a: Ask) => Promise<TsReply>> = {
   quickinfo: (a) => quickinfo(a.server, a.at),
   completions: (a) => completions(a.server, a.at),
@@ -519,6 +595,7 @@ const OPS: Record<TsOp, (a: Ask) => Promise<TsReply>> = {
   navtree: (a) => navtree(a.server, a.at.file),
   navto: async (a) => (a.name ? navto(a.server, a.at.file, a.name) : { error: 'navto needs a name' }),
   fileRename: async (a) => (a.name ? fileRename(a.server, a.from, a.name) : { error: 'fileRename needs a path' }),
+  inlayHints: (a) => inlayHints(a.server, a.at.file, a.text, a.pos, a.end ?? a.text.length),
 };
 
 export type TsBuffer = { path: string; text: string };
@@ -543,6 +620,7 @@ export async function tsQuery(
   entry?: TsCompletionEntry,
   name?: string,
   others: TsBuffer[] = [],
+  end?: number,
 ): Promise<TsReply> {
   const from = safeResolve(server.root, rel);
   const inFolder = op === 'fileRename' ? folderFile(from) : null;
@@ -559,7 +637,7 @@ export async function tsQuery(
       else if (!open.has(file)) open.set(file, inFolder.text);
       const at = { file, ...locAt(open.get(file) ?? text, pos) };
       await server.syncAll(open);
-      return await OPS[op]({ server, at, text, entry, name, from });
+      return await OPS[op]({ server, at, pos, text, entry, name, from, end });
     } catch (err) {
       return { error: errText(err) };
     }
@@ -575,4 +653,5 @@ export const tsRequest = (
   entry?: TsCompletionEntry,
   name?: string,
   others?: TsBuffer[],
-) => tsQuery(serverFor(path.resolve(root)), rel, text, op, pos, entry, name, others);
+  end?: number,
+) => tsQuery(serverFor(path.resolve(root)), rel, text, op, pos, entry, name, others, end);

@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'nod
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'bun:test';
-import { TsServer, tsQuery } from './tsserver.js';
+import { TsServer, inlayPreferences, tsQuery } from './tsserver.js';
 
 const root = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'av-ts-')));
 const lib = '/** Adds two numbers. */\nexport function add(a: number, b: number) {\n  return a + b;\n}\n';
@@ -177,6 +177,33 @@ describe('tsQuery', () => {
     expect(await tsQuery(server, 'main.ts', main, 'navto', 0, undefined, 'add')).toEqual({
       symbols: [{ name: 'add', kind: 'function', line: 2, col: 1, depth: 0, path: 'lib.ts' }],
     });
+  });
+
+  it('gives parameter name and type hints in the asked range', async () => {
+    const line = main.indexOf('export const');
+    expect(await tsQuery(server, 'main.ts', main, 'inlayHints', line, undefined, undefined, [], main.length)).toEqual({
+      hints: [
+        { pos: main.indexOf(' = add'), text: ': number', kind: 'type', before: true },
+        { pos: main.indexOf('1,'), text: 'a:', kind: 'parameter', after: true },
+        { pos: main.indexOf('2)'), text: 'b:', kind: 'parameter', after: true },
+      ],
+    });
+    expect(await tsQuery(server, 'main.ts', main, 'inlayHints', 0, undefined, undefined, [], line)).toEqual({
+      hints: [],
+    });
+  });
+
+  it('reads inlay hint preferences from the project settings', () => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'av-inlay-'));
+    mkdirSync(path.join(dir, '.vscode'));
+    writeFileSync(
+      path.join(dir, '.vscode/settings.json'),
+      '{\n  // hints\n  "typescript.inlayHints.parameterNames.enabled": "all",\n  "typescript.inlayHints.variableTypes.enabled": false,\n}\n',
+    );
+    const p = inlayPreferences(dir);
+    rmSync(dir, { recursive: true, force: true });
+    expect([p.includeInlayParameterNameHints, p.includeInlayVariableTypeHints]).toEqual(['all', false]);
+    expect(inlayPreferences(dir).includeInlayParameterNameHints).toBe('literals');
   });
 
   it('refuses other files and paths outside the project', async () => {

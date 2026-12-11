@@ -659,3 +659,37 @@ test('Outline lists the file symbols, follows the caret and jumps on click in bo
     await page.reload();
   }
 });
+
+test('Inlay hints draw parameter names and inferred types in both themes', async ({ page }, info) => {
+  const code = 'function add(a: number, b: number) {\n  return a + b;\n}\n\nexport const sum = add(1, 2);\n';
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => r.fulfill({ json: { content: code, mtime: 1 } }),
+  );
+  await page.route(
+    (u) => u.pathname === '/api/ts',
+    (r) => {
+      const body = r.request().postDataJSON() as { op: string };
+      if (body.op !== 'inlayHints') return r.fulfill({ json: { error: 'stub' } });
+      return r.fulfill({
+        json: {
+          hints: [
+            { pos: code.indexOf(' {'), text: ': number', kind: 'type', before: true },
+            { pos: code.indexOf(' = add'), text: ': number', kind: 'type', before: true },
+            { pos: code.indexOf('1,'), text: 'a:', kind: 'parameter', after: true },
+            { pos: code.indexOf('2)'), text: 'b:', kind: 'parameter', after: true },
+          ],
+        },
+      });
+    },
+  );
+  for (const scheme of ['dark', 'light'] as const) {
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+    await openExplorer(page);
+    await page.getByRole('tree', { name: 'Files' }).locator('[data-path="server/src/session/compaction.ts"]').click();
+    await expect(page.locator('.cd-pane .cd-inlay')).toHaveText([': number', ': number', 'a:', 'b:']);
+    await expect(page.locator('.cd-pane .cm-line').nth(4)).toHaveText('export const sum: number = add(a:1, b:2);');
+    await page.locator('.cd-pane .cm-editor').screenshot({ path: info.outputPath(`editor-inlay-${scheme}.png`) });
+    await page.reload();
+  }
+});

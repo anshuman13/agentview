@@ -800,3 +800,19 @@
 .cd-conflict-actions button:hover {
   text-decoration: underline;
 }
+.cd-editor .cm-editor .cd-inlay {
+  padding: 0 var(--space-2);
+  border-radius: var(--r-control);
+  background: var(--state-hover);
+  color: var(--fg-muted);
+  font-size: 0.9em;
+}
+.cd-editor .cm-editor .cd-inlay-before {
+  margin-left: var(--space-2);
+}
+.cd-editor .cm-editor .cd-inlay-after {
+  margin-right: var(--space-2);
+}
+.cd-editor .cm-editor.cd-inlay-hold:not(.cd-inlay-held) .cd-inlay {
+  display: none;
+}

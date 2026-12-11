@@ -21,6 +21,7 @@ import { changesOf, isTsFile, offsetOf, requestLintText, requestTsText } from '.
 import { recordNav } from '../nav/navHistory';
 import { signatureHelp } from './signatureHelp';
 import { symbolHighlights } from './symbolHighlights';
+import { inlayHints } from './inlayHints';
 import { peekDefinition, peekLines, setPeekDefinition } from './peekDefinition';
 import { readText } from '../../fileApi';
 import { nextProblemCmd, prevProblemCmd, setFileProblems, type Problem } from '../problems/problemStore';
@@ -320,6 +321,18 @@ const signatures = signatureHelp(async (view, pos) => {
   const r = await requestTs(view, 'signatureHelp', pos);
   return r && 'signature' in r ? r.signature : null;
 });
+
+// Parameter names and inferred types drawn inline; hold shows them only while Ctrl+Option is down.
+export const tsInlayHints = (path: string, hold: boolean) =>
+  isTsFile(path)
+    ? inlayHints(async (view, from, to) => {
+        const target = view.state.facet(formatTarget);
+        const r = target
+          ? await requestTsText(target, 'inlayHints', view.state.doc.toString(), { pos: from, end: to })
+          : null;
+        return r && 'hints' in r ? r.hints : null;
+      }, hold)
+    : [];
 
 const TS_KEYS = [
   { key: 'F12', run: definitionCmd, id: 'definition', label: 'Go to Definition' },

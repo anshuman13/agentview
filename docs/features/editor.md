@@ -183,7 +183,7 @@ line, and dragging from there scrolls. It hides while the editor is narrower tha
 ## Large files
 
 A file over 2 MB or 50,000 lines (`editor/largeFile.ts`, as VS Code's `largeFileOptimizations`) opens with bracket
-pair colors, the minimap, sticky scroll, word based suggestions and the TypeScript features (symbol highlights, hover, completions, tsserver
+pair colors, the minimap, sticky scroll, word based suggestions and the TypeScript features (symbol highlights, inlay hints, hover, completions, tsserver
 and Biome diagnostics) off; folding and syntax highlighting stay. The file bar says "Large file: some features are
 off". Bracket colors resume from a depth checkpoint every 256 brackets of the current syntax tree, so a scroll does
 not rescan from the file start. Measured in WebKit on a 4.5 MB, 100k-line TS file: open about 0.5 s, scrolling to the
@@ -275,6 +275,11 @@ In the file view (`web/src/workspace/editor/ts/tsClient.ts`, only for those exte
   (palette: Editor: Trigger Parameter Hints), shows the signature above the caret with the active parameter in bold,
   its docs and the function's docs. It is asked again on every edit or caret move and closes when the caret leaves
   the call; Esc closes it (after an open suggest list).
+- Inlay hints (`editor/ts/inlayHints.ts`, tsserver `provideInlayHints` as `/api/ts` op `inlayHints` with the range `pos`
+  to `end`): parameter names before literal arguments and the inferred types of variables, properties and return
+  values, drawn as muted inline labels (`cd-inlay`) for the visible lines, asked 300 ms after an edit or a scroll.
+  tsserver takes its preferences from the project's `.vscode/settings.json` `typescript.inlayHints.*` keys when set.
+  Settings > Editor > Inlay hints: On, Off, or While holding ⌃⌥ (shown only while Control and Option are down).
 - Diagnostics come through `@codemirror/lint` 750ms after typing stops: a wavy underline (error, warning, info
   colours), a dot in the gutter, the message on hover. The status bar shows the error and warning count before
   Ln/Col; a click or ⇧⌘M (focus in the editor) opens the Problems panel under the editor: the TypeScript and Biome
@@ -308,6 +313,6 @@ each kept per browser as `agentview.<name>`) holds Code font size (moved from Ap
 file opens; Enable preview (on), see Tabs; Auto Save (Off, After delay or On focus change), Trim trailing
 whitespace, Insert final newline, Trim final newlines, Organize imports on save, Fix all on save and Format on save (all off); Rulers (empty: comma-separated columns, each drawn as a thin vertical line at that
 column in the code font, `editor/rulers.ts`); Bracket pair colorization (on: (), [] and {} coloured by nesting depth
-with `--bracket-1..3`, brackets in strings and comments skipped via the syntax tree, `editor/bracketColors.ts`); Word based suggestions (on, see Keys and editing aids); Minimap (off) and Sticky scroll (on), read by those features; and Render whitespace
+with `--bracket-1..3`, brackets in strings and comments skipped via the syntax tree, `editor/bracketColors.ts`); Word based suggestions (on, see Keys and editing aids); Inlay hints (On, Off or While holding ⌃⌥, see TypeScript); Minimap (off) and Sticky scroll (on), read by those features; and Render whitespace
 (None or Boundary: every tab and space except a single space between words, drawn as faint dots and arrows). The open
 editor follows a change at once. Settings search finds each row by its label or hint.

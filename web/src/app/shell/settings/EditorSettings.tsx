@@ -9,6 +9,8 @@ import {
   enablePreview,
   fixAllOnSave,
   formatOnSave,
+  inlayHintsSetting,
+  type InlayHints,
   insertFinalNewline,
   insertSpaces,
   minimap,
@@ -32,6 +34,11 @@ const AUTO_SAVE_OPTIONS = [
   { value: 'off', label: 'Off' },
   { value: 'afterDelay', label: 'After delay' },
   { value: 'onFocusChange', label: 'On focus change' },
+];
+const INLAY_OPTIONS = [
+  { value: 'on', label: 'On' },
+  { value: 'off', label: 'Off' },
+  { value: 'hold', label: 'While holding ⌃⌥' },
 ];
 const WHITESPACE_OPTIONS = [
   { value: 'none', label: 'None' },
@@ -74,6 +81,7 @@ export function EditorSettings({ onBack }: { onBack: () => void }) {
   const tab = tabSize.use();
   const whitespace = renderWhitespace.use();
   const auto = autoSave.use();
+  const inlay = inlayHintsSetting.use();
   return (
     <section className="st-group" aria-label="Editor">
       <GroupHead title="Editor" onBack={onBack} />
@@ -125,6 +133,14 @@ export function EditorSettings({ onBack }: { onBack: () => void }) {
         hint="Suggest words from the open files where no language server completes"
         value={wordBasedSuggestions}
       />
+      <Setting label="Inlay hints" hint="Parameter names and inferred types in TypeScript and JavaScript">
+        <SegmentedControl
+          label="Inlay hints"
+          options={INLAY_OPTIONS}
+          value={inlay}
+          onChange={(v) => inlayHintsSetting.save(v as InlayHints)}
+        />
+      </Setting>
       <SwitchRow label="Minimap" value={minimap} />
       <SwitchRow label="Sticky scroll" hint="Pin the headers of the scopes at the top" value={stickyScroll} />
       <Setting label="Render whitespace">
