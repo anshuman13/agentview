@@ -29,6 +29,7 @@ or a page puts focus back on what opened it.
 | ⌘, | Open Settings with the search focused |
 | ⌘I | Focus the assistant |
 | ? | Show the keyboard shortcuts (outside text fields) |
+| ⌘K ⌘S | Open Keyboard Shortcuts: see and change the editor keys (Settings) |
 | ⌘K | Clear the terminal |
 | ⇧⌘Space | Show the desktop window app with the composer focused (desktop window app only) |
 | Enter | Send; Shift+Enter for a new line |
@@ -54,7 +55,8 @@ The palette's Keyboard shortcuts command shows the same list. A search field at 
 
 ## Editor
 
-In an editable file (`web/src/workspace/editor/keymap.ts`; each row is also an `Editor:` palette command). Find, Find
+In an editable file (`web/src/workspace/editor/keymap.ts`; each row is also an `Editor:` palette command). These are
+the defaults; ⌘K ⌘S opens Keyboard Shortcuts, which lists the keys in use and changes them (see editor.md). Find, Find
 Next, Find Previous and Go to Line also work in the read-only diff. In the find widget: Enter and ⇧Enter step through
 matches, ⌥⌘C, ⌥⌘W and ⌥⌘R toggle Match Case, Whole Word and Regex, ⌥⌘L Find in Selection, ⌥⌘P Preserve Case, ↑
 and ↓ step through the last 20 queries, ⌘Enter in the replace field replaces all, Esc closes.

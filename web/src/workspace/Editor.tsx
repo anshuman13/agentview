@@ -18,7 +18,8 @@ import { changeGutter } from './changes/changeGutter';
 import { reloadIndexRev } from './graph/RevisionFile';
 import { conflictMarkers } from './changes/conflictMarkers';
 import { useGit } from './changes/gitStatus';
-import { EDITOR_COMMANDS, FIND_KEYS, vscodeEditing } from './editor/keymap';
+import { EDITOR_COMMANDS, findKeyBindings, rebindKeys, vscodeEditing } from './editor/keymap';
+import { keyOverrides } from './editor/keys/keybindings';
 import { findWidget } from './editor/find/FindWidget';
 import { GoToLine } from './editor/nav/GoToLine';
 import { clearActiveEditor, languageModes, languageName, setActiveEditor } from './editor/commands';
@@ -294,13 +295,13 @@ export function Editor({
             shareKey ? sharedDoc(shareKey) : [],
             file.original && !diff ? changeGutter(file.original, file.path) : [],
             conflicted ? conflictMarkers : [],
-            vscodeEditing,
+            vscodeEditing(),
             keymap.of([indentWithTab, ...defaultKeymap, ...historyKeymap]),
             EditorView.updateListener.of((u) => {
               if (u.docChanged) change.current?.(u.state.doc.toString());
             }),
           ]
-        : keymap.of(FIND_KEYS);
+        : findKeyBindings();
       const extensions = [
         lineNumbers(),
         // A diff keeps a caret while read-only, so the keyboard can reach a line to comment on (lineComment.ts).
@@ -338,7 +339,7 @@ export function Editor({
         merge.current = new MergeView({
           a: {
             doc: file.original,
-            extensions: [EditorState.readOnly.of(true), edit ? keymap.of(FIND_KEYS) : [], extensions],
+            extensions: [EditorState.readOnly.of(true), edit ? findKeyBindings() : [], extensions],
           },
           b: {
             doc: edit && text.current !== undefined ? text.current : file.content,
@@ -418,6 +419,15 @@ export function Editor({
     mode,
     conflicted,
   ]);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: viewRef is a ref passed in
+  useEffect(
+    () =>
+      keyOverrides.subscribe(() => {
+        if (viewRef.current) rebindKeys(viewRef.current);
+      }),
+    [],
+  );
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a group taking focus publishes its mounted view
   useEffect(() => {

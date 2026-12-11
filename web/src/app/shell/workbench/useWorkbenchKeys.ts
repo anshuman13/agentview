@@ -8,6 +8,12 @@ import { findFocus, findScope } from './findScope';
 import { MAC } from './keys';
 import { activeEditorView } from '../../../workspace/editor/commands';
 import { openSwitcher } from '../../../workspace/files/switcherPrefix';
+import { openKeybindings } from '../../../workspace/editor/keys/keybindings';
+
+// ⌘K outside an editor or terminal (they own it), so ⌘S right after opens Keyboard Shortcuts.
+const CHORD_MS = 2000;
+let chordAt = 0;
+const ownsK = (e: KeyboardEvent) => e.target instanceof Element && !!e.target.closest('.cm-editor, .xterm');
 
 const shown = (selector: string) => document.querySelector<HTMLElement>(selector)?.offsetParent != null;
 
@@ -60,6 +66,19 @@ export function useWorkbenchKeys({ toggleChat, toggleSidebar, toggleTerminal, sw
     const plain = (key: string) => (e: KeyboardEvent) => e.key.toLowerCase() === key && !e.shiftKey;
     const table: KeyRow[] = [
       { match: (e) => plain('f')(e) && !e.altKey, run: (e) => find(e, view.current), own: true },
+      {
+        match: (e) => plain('s')(e) && !e.altKey && Date.now() - chordAt < CHORD_MS,
+        run: () => {
+          chordAt = 0;
+          openKeybindings();
+        },
+      },
+      {
+        match: (e) => plain('k')(e) && !e.altKey && !ownsK(e),
+        run: () => {
+          chordAt = Date.now();
+        },
+      },
       { match: (e) => e.key.toLowerCase() === 'p', run: () => setUi({ switcherOpen: true }) },
       { match: (e) => e.key.toLowerCase() === 'o' && e.shiftKey && !!activeEditorView(), run: () => openSwitcher('@') },
       { match: (e) => plain('t')(e) && !e.altKey && !!activeEditorView(), run: () => openSwitcher('#') },

@@ -14,6 +14,7 @@ import type { PaletteItem } from './paletteLogic';
 import { newChat, rememberModel } from '../newChat';
 import { isPortfolioShown, setPortfolioShown } from '../../finance/usePortfolioShown';
 import { runEditorCommand } from '../../workspace/editor/commands';
+import { openKeybindings } from '../../workspace/editor/keys/keybindings';
 
 const KIND_LABEL = { task: 'Task', meeting: 'Meeting', wiki: 'Library', claim: 'Claim', job: 'Routine' };
 
@@ -83,5 +84,6 @@ export function perform(id: string) {
     setUi({ finance: { symbol: null, view: 'personal' } });
     command('page:finance');
   } else if (id === 'shortcuts') window.dispatchEvent(new Event('agentview:shortcuts'));
+  else if (id === 'keybindings') openKeybindings();
   window.dispatchEvent(new CustomEvent('agentview:command', { detail: { id } }));
 }

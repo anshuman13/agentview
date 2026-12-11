@@ -106,6 +106,7 @@ export function buildCommands(
     { id: 'theme', label: 'Preferences: Toggle Theme' },
     { id: 'notify', label: 'Preferences: Toggle Notifications' },
     { id: 'shortcuts', label: 'Keyboard shortcuts', key: '?' },
+    { id: 'keybindings', label: 'Preferences: Open Keyboard Shortcuts', key: '⌘K ⌘S' },
     { id: 'phone', label: 'Open on Phone' },
     { id: 'restart', label: 'Developer: Restart Server When Agents Are Idle' },
   ].filter((c) => {

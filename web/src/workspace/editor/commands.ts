@@ -1,6 +1,7 @@
 import type { EditorView } from '@codemirror/view';
 import { codeLang } from '../../../../shared/text/codeLangs';
 import { createStore } from '../../ui/hooks/createStore';
+import { keyOverrides } from './keys/keybindings';
 
 // Kept free of CodeMirror code so the palette can import it: keymap.ts builds the list, Editor.tsx publishes it.
 export type EditorCommand = { id: string; label: string; key: string; run: (view: EditorView) => boolean };
@@ -36,8 +37,14 @@ export function clearActiveEditor(view: EditorView) {
   if (active?.view === view) active = null;
 }
 
-// The palette rows: the editor's commands while a file is shown, none otherwise.
-export const activeEditorCommands = () => commandsOf().map(({ id, label, key }) => ({ id, label, key }));
+// The palette rows: the editor's commands while a file is shown, none otherwise, with changed keys swapped in.
+export const activeEditorCommands = () => {
+  const overrides = keyOverrides.get();
+  return commandsOf().map(({ id, label, key }) => {
+    const own = overrides[id.replace(/^editor:/, '')];
+    return { id, label, key: own ? keyLabel(own) : key };
+  });
+};
 
 export function runEditorCommand(id: string): boolean {
   const cmd = commandsOf().find((c) => c.id === id);

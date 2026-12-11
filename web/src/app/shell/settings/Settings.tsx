@@ -23,6 +23,8 @@ import { GroupHead } from './GroupHead';
 import { Setting, SettingsSearch } from './settingsSearch';
 import { ModelsSettings } from './ModelsSettings';
 import { EditorSettings } from './EditorSettings';
+import { KeybindingsGroup } from '../../../workspace/editor/keys/KeybindingsGroup';
+import { clearKeybindingsOpen, keybindingsPending } from '../../../workspace/editor/keys/keybindings';
 import { VIEWS } from '../ActivityBar';
 import { TRANSCRIPT_VIEWS } from '../../../chat/transcript/rows/steps';
 import { setTranscriptView, transcriptView } from '../../../chat/transcript/transcriptView';
@@ -39,7 +41,16 @@ const tauriAppVersion = async () => {
   return invoke ? String(await invoke('plugin:app|version')) : '';
 };
 
-const GROUPS = ['Appearance', 'Editor', 'Models', 'Activity bar', 'Privacy', 'Tools', 'About'] as const;
+const GROUPS = [
+  'Appearance',
+  'Editor',
+  'Keyboard Shortcuts',
+  'Models',
+  'Activity bar',
+  'Privacy',
+  'Tools',
+  'About',
+] as const;
 type Group = (typeof GROUPS)[number];
 type Back = { onBack: () => void };
 
@@ -235,6 +246,7 @@ type PageProps = Back & { showDesign?: boolean; phoneVersion?: string };
 const PAGES: Record<Group, (p: PageProps) => ReactNode> = {
   Appearance: AppearanceSettings,
   Editor: EditorSettings,
+  'Keyboard Shortcuts': KeybindingsGroup,
   Models: ModelsSettings,
   'Activity bar': ActivityBarSettings,
   Privacy: PrivacySettings,
@@ -246,13 +258,23 @@ const PAGES: Record<Group, (p: PageProps) => ReactNode> = {
 // (the first group until one is picked). Under 520px the list and a group take turns, with Back. Typing filters the
 // rows of every group, each under its group's name.
 export function SettingsView({ showDesign, phoneVersion }: { showDesign?: boolean; phoneVersion?: string }) {
-  const [group, setGroup] = useState<Group | null>(null);
+  const [group, setGroup] = useState<Group | null>(() => (keybindingsPending() ? 'Keyboard Shortcuts' : null));
   const [query, setQuery] = useState('');
   const field = useRef<HTMLInputElement>(null);
   useEffect(() => {
     const focus = () => field.current?.focus();
+    clearKeybindingsOpen();
+    const keys = () => {
+      clearKeybindingsOpen();
+      setQuery('');
+      setGroup('Keyboard Shortcuts');
+    };
     window.addEventListener('settings:search', focus);
-    return () => window.removeEventListener('settings:search', focus);
+    window.addEventListener('settings:keybindings', keys);
+    return () => {
+      window.removeEventListener('settings:search', focus);
+      window.removeEventListener('settings:keybindings', keys);
+    };
   }, []);
   const onBack = () => setGroup(null);
   const shown = group ?? GROUPS[0];

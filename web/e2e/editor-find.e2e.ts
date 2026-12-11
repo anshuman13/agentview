@@ -186,3 +186,79 @@ test('search across files: regex, grouped results and Replace All writes once pe
       { path: 'web/src/b.ts', body: 'export const bar3 = 3;\n' },
     ]);
 });
+
+test('keyboard shortcuts: ⌘K ⌘S opens the list, a recorded chord rebinds Delete Line, reset restores it', async ({
+  page,
+}, info) => {
+  const code = ['const a = 1;', 'const b = 2;', 'const c = 3;', ''].join('\n');
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => r.fulfill({ json: { content: code, mtime: 1 } }),
+  );
+  await openExplorer(page);
+  const file = page.getByRole('tree', { name: 'Files' }).locator('[data-path="server/src/session/compaction.ts"]');
+  await file.click();
+  const content = page.locator('.cd-pane .cm-content');
+  await expect(content).toContainText('const a');
+  await content.click();
+  await page.keyboard.press('Meta+k');
+  await page.keyboard.press('Meta+s');
+
+  const group = page.getByRole('region', { name: 'Keyboard Shortcuts' });
+  await expect(group).toBeVisible();
+  const filter = group.getByRole('textbox', { name: 'Filter keybindings' });
+  await expect(filter).toBeFocused();
+  await filter.fill('delete line');
+  const table = group.getByRole('table', { name: 'Editor keybindings' });
+  await expect(table.locator('tbody tr')).toHaveCount(1);
+  await table.locator('tbody tr').click();
+
+  const dialog = page.getByRole('dialog', { name: 'Change Keybinding: Delete Line' });
+  const keys = dialog.getByRole('textbox', { name: 'Press the new keys' });
+  await expect(keys).toBeFocused();
+  await page.keyboard.press('Meta+d');
+  await expect(dialog).toContainText('Also bound to Add Selection To Next Find Match');
+  await page.keyboard.press('Meta+k');
+  await page.keyboard.press('Meta+d');
+  await expect(keys).toHaveValue('⌘D');
+  await page.keyboard.press('Meta+k');
+  await expect(keys).toHaveValue('⌘D ⌘K');
+  await page.keyboard.press('Meta+j');
+  await page.keyboard.press('Meta+u');
+  await expect(keys).toHaveValue('⌘J ⌘U');
+  await expect(dialog).toContainText('Up to two strokes');
+  await page.keyboard.press('Enter');
+  await expect(dialog).toBeHidden();
+  const row = table.locator('tbody tr');
+  await expect(row).toContainText('⌘J ⌘U');
+  await expect(row).toContainText('User');
+
+  await group.getByRole('button', { name: 'Record keys' }).click();
+  await page.keyboard.press('Meta+j');
+  await expect(group.getByRole('textbox', { name: 'Press keys to filter' })).toHaveValue('⌘J');
+  await expect(row).toHaveCount(1);
+  await page.locator('.page-settings').screenshot({ path: info.outputPath('editor-keybindings.png') });
+  await group.getByRole('button', { name: 'Record keys' }).click();
+
+  await page.getByRole('tab', { name: 'compaction.ts' }).click();
+  await content.click();
+  await page.keyboard.press('Meta+Home');
+  await page.keyboard.press('Meta+Shift+k');
+  await expect(content).toContainText('const a');
+  await page.keyboard.press('Meta+j');
+  await page.keyboard.press('Meta+u');
+  await expect(content).not.toContainText('const a');
+
+  await page.keyboard.press('Meta+Shift+p');
+  await page.keyboard.type('Delete Line');
+  await expect(page.locator('.palette')).toContainText('⌘J ⌘U');
+  await page.keyboard.press('Escape');
+
+  await page.keyboard.press('Meta+Shift+p');
+  await page.keyboard.type('Open Keyboard Shortcuts');
+  await page.keyboard.press('Enter');
+  await group.getByRole('textbox', { name: 'Filter keybindings' }).fill('delete line');
+  await row.getByRole('button', { name: 'Reset keybinding of Delete Line' }).click();
+  await expect(row).toContainText('⇧⌘K');
+  await expect(row).toContainText('Default');
+});

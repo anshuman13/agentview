@@ -1,4 +1,4 @@
-import { EditorSelection, EditorState, Prec, type StateCommand } from '@codemirror/state';
+import { Compartment, EditorSelection, EditorState, Prec, type StateCommand } from '@codemirror/state';
 import {
   drawSelection,
   EditorView,
@@ -53,6 +53,7 @@ import {
   useSelectionForFind,
 } from './find/find';
 import { changeLanguageMode, keyLabel, type EditorCommand } from './commands';
+import { keyOverrides, openKeybindings, withOverrides } from './keys/keybindings';
 import { saveAll } from './saveActions';
 import { keepFile, openPreviewToSide } from './tabs/tabStore';
 import { getState } from '../../app/store';
@@ -130,8 +131,8 @@ export const FIND_KEYS: Binding[] = [
   { key: 'F3', run: findNextMatch, id: 'findNext', label: 'Find Next' },
   { key: 'Shift-F3', run: findPreviousMatch, id: 'findPrevious', label: 'Find Previous' },
   { key: 'Ctrl-g', run: openGoToLine, id: 'goToLine', label: 'Go to Line/Column...' },
-  { key: 'Mod-g', run: findNextMatch },
-  { key: 'Shift-Mod-g', run: findPreviousMatch },
+  { key: 'Mod-g', run: findNextMatch, label: 'Find Next' },
+  { key: 'Shift-Mod-g', run: findPreviousMatch, label: 'Find Previous' },
   {
     key: 'Mod-e',
     run: useSelectionForFind,
@@ -145,7 +146,7 @@ export const FIND_KEYS: Binding[] = [
     id: 'findInSelection',
     label: 'Toggle Find in Selection',
   },
-  { key: 'Escape', run: closeSearchPanel },
+  { key: 'Escape', run: closeSearchPanel, label: 'Close Find' },
 ];
 
 // VS Code's default keys (Mod is Cmd on a Mac, Ctrl elsewhere); placed before CodeMirror's defaultKeymap. A binding
@@ -182,6 +183,7 @@ export const VSCODE_KEYS: Binding[] = [
   { key: 'Mod-k Enter', run: keepEditor, id: 'keepEditor', label: 'Keep Editor' },
   { key: 'Mod-k v', run: openPreviewToSide, id: 'previewToSide', label: 'Markdown: Open Preview to the Side' },
   { key: 'Ctrl-j', run: joinLines, id: 'joinLines', label: 'Join Lines' },
+  { key: 'Mod-k Mod-s', run: openKeybindings, label: 'Preferences: Open Keyboard Shortcuts' },
   { run: sortLinesAscending, id: 'sortAscending', label: 'Sort Lines Ascending' },
   { run: sortLinesDescending, id: 'sortDescending', label: 'Sort Lines Descending' },
   { run: deleteDuplicateLines, id: 'deleteDuplicates', label: 'Delete Duplicate Lines' },
@@ -214,11 +216,26 @@ export const altLetters = (bindings: { key?: string; run?: (view: EditorView) =>
     }),
   );
 
+// The keys with the Keyboard Shortcuts page's changes; a compartment each, so a change rebinds mounted views.
+const editKeys = new Compartment();
+const findKeys = new Compartment();
+// A changed command's old key does nothing, so CodeMirror's default keymap (⇧⌘K Delete Line too) does not run it.
+const editKeymap = () => {
+  const overrides = keyOverrides.get();
+  const freed = VSCODE_KEYS.flatMap((b) => (b.id && overrides[b.id] && b.key ? [{ key: b.key, run: () => true }] : []));
+  const bindings = [...withOverrides(VSCODE_KEYS, overrides), ...freed];
+  return [keymap.of([...bindings, ...closeBracketsKeymap]), altLetters(bindings)];
+};
+const findKeymap = () => keymap.of(withOverrides(FIND_KEYS, keyOverrides.get()));
+// Find, Replace and Go to Line for a read-only view.
+export const findKeyBindings = () => findKeys.of(findKeymap());
+export const rebindKeys = (view: EditorView) =>
+  view.dispatch({ effects: [editKeys.reconfigure(editKeymap()), findKeys.reconfigure(findKeymap())] });
+
 // The editable file view: the VS Code keys, multi-cursor (Alt+click, rectangular drag), folding, brackets, active
 // line, selection matches and indent guides.
-export const vscodeEditing = [
-  keymap.of([...VSCODE_KEYS, ...closeBracketsKeymap]),
-  altLetters(VSCODE_KEYS),
+export const vscodeEditing = () => [
+  editKeys.of(editKeymap()),
   EditorState.allowMultipleSelections.of(true),
   expandHistory,
   drawSelection(),

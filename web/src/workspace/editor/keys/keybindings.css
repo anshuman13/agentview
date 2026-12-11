@@ -1,0 +1,22 @@
+.kb-filter {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  padding: 0 var(--pane-inset) var(--space-8);
+}
+.kb-filter .ui-field {
+  flex: 1;
+}
+.kb-table {
+  padding: 0 var(--pane-inset);
+}
+.kb-table .ui-table td {
+  vertical-align: middle;
+}
+.kb-actions {
+  display: inline-flex;
+  gap: var(--space-2);
+}
+.kb-none {
+  color: var(--fg-muted);
+}

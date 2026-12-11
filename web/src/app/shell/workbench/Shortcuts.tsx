@@ -75,6 +75,7 @@ export const SHORTCUTS: { group: string; rows: { key: string; label: string }[] 
     group: 'General',
     rows: [
       { key: '?', label: 'Show this list' },
+      { key: '⌘K ⌘S', label: 'Keyboard Shortcuts: see and change the editor keys' },
       { key: 'Esc', label: 'Close a popup or clear a filter' },
     ],
   },

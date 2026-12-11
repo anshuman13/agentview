@@ -372,3 +372,15 @@ column in the code font, `editor/rulers.ts`); Bracket pair colorization (on: (),
 with `--bracket-1..3`, brackets in strings and comments skipped via the syntax tree, `editor/bracketColors.ts`); Linked editing (on, see Tags in JSX, TSX and HTML); Word based suggestions (on, see Keys and editing aids); Inlay hints (On, Off or While holding ⌃⌥, see TypeScript); Minimap (off) and Sticky scroll (on), read by those features; and Render whitespace
 (None or Boundary: every tab and space except a single space between words, drawn as faint dots and arrows). The open
 editor follows a change at once. Settings search finds each row by its label or hint.
+
+## Keyboard Shortcuts
+
+⌘K ⌘S (in a file or anywhere outside a terminal) or the palette's Preferences: Open Keyboard Shortcuts opens Settings >
+Keyboard Shortcuts (`web/src/workspace/editor/keys/`): every editor command of `VSCODE_KEYS` with its key and Source
+(Default or User). The filter matches the label or the shown key; the Record keys button beside it turns the field into
+a key recorder that lists the commands bound to the pressed key or chord. A row's click or pencil opens Change
+Keybinding: press one stroke or a two-stroke chord (a third stroke starts over), Enter saves, Esc cancels, and any
+editor binding it clashes with (same key, or one is the other's first stroke) is named under the field. The reset
+button returns a row to its default. Changes are kept per browser as `agentview.keybindings` (id to CodeMirror key)
+and rebind open editors at once (a compartment in `keymap.ts`); the old key then does nothing, so CodeMirror's own
+default for it does not run. The palette's `Editor:` rows show the changed keys; keyboard.md lists the defaults.
