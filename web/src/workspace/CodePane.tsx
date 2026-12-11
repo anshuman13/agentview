@@ -11,6 +11,7 @@ import { fileChat } from '../chat/fileLink';
 import { Banner, Button, IconButton, EmptyState, toast } from '../ui';
 import { readFlag, saveFlag } from '../ui/util';
 import { useRevFile } from './graph/RevisionFile';
+import { RevisionStep } from './graph/RevisionStep';
 import { BlameToggle } from './blame/BlameToggle';
 import { isTablePath } from './docs/csv';
 import { Breadcrumbs } from './editor/Breadcrumbs';
@@ -300,6 +301,7 @@ function GroupPane({ focused }: { focused: boolean }) {
               }}
             />
           )}
+          {rev && !rev.view && !rev.label && <RevisionStep rev={rev} />}
           {diff && (
             <Toggle
               on={split}

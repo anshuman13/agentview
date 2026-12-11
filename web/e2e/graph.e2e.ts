@@ -115,6 +115,35 @@ test('a picked commit shows its details and a file opens its diff at that commit
   await page.screenshot({ path: info.outputPath('revision.png') });
 });
 
+test('a revision diff steps to the older and newer commit of the file', async ({ page }, info) => {
+  await screens['source-control'](page);
+  await page
+    .getByRole('tree', { name: 'Commit graph' })
+    .locator('.graph-row')
+    .filter({ hasText: 'Keep the user signed in' })
+    .click();
+  await page
+    .getByRole('region', { name: 'Commit details' })
+    .getByRole('treeitem', { name: /^src\/login.ts/ })
+    .click();
+  const crumbs = page.locator('.cd-crumbs');
+  const older = page.getByRole('button', { name: 'Open Previous Revision' });
+  const newer = page.getByRole('button', { name: 'Open Next Revision' });
+  await expect(crumbs).toContainText('login.ts (abc1234)');
+  await expect(newer).toBeDisabled();
+  await older.click();
+  await expect(crumbs).toContainText('login.ts (b2b2b2b)');
+  await older.click();
+  await expect(crumbs).toContainText('login.ts (b1b1b1b)');
+  await expect(older).toBeDisabled();
+  await page.screenshot({ path: info.outputPath('revision-step.png') });
+  await newer.click();
+  await expect(crumbs).toContainText('login.ts (b2b2b2b)');
+  await newer.click();
+  await expect(crumbs).toContainText('login.ts (abc1234)');
+  await expect(newer).toBeDisabled();
+});
+
 test('a commit file menu opens it against the working file and at the revision', async ({ page }, info) => {
   await screens['source-control'](page);
   const graph = page.getByRole('tree', { name: 'Commit graph' });

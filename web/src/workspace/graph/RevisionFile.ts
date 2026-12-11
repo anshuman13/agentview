@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { errText } from '../../../../shared/util';
 import type { OpenRev } from '../../app/store';
 import type { FileData } from '../Editor';
-import type { GitRevFile } from '../../../../shared/protocol';
+import type { CommitFile, GitRevFile } from '../../../../shared/protocol';
 import { fileRequest } from '../fileApi';
 import { fetchRevFile } from './gitApi';
 
@@ -44,4 +44,24 @@ export function useRevFile(rev: OpenRev | null) {
     };
   }, [rev]);
   return file && file.rev === rev ? file.data : null;
+}
+
+// The commit `dir` steps to from `hash` in a file's history (newest first): 1 is older, -1 newer; null at either end
+// or when the hash is not in it.
+export function stepHash(hashes: string[], hash: string, dir: 1 | -1): string | null {
+  const at = hashes.indexOf(hash);
+  if (at < 0) return null;
+  return hashes[at + dir] ?? null;
+}
+
+// The shown file's row in the commit stepped to. Older: its path there is the shown commit's old path (`from` after a
+// rename). Newer: the row that renamed the shown path away, else the one with the same path. Without a row the path
+// stays.
+export function stepFile(files: CommitFile[], rev: OpenRev, dir: 1 | -1): { path: string; from?: string } {
+  const name = dir === 1 ? (rev.from ?? rev.path) : rev.path;
+  const row =
+    dir === 1
+      ? files.find((f) => f.path === name)
+      : (files.find((f) => f.from === name) ?? files.find((f) => f.path === name));
+  return row ? { path: row.path, ...(row.from && { from: row.from }) } : { path: name };
 }

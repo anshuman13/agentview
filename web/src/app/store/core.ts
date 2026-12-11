@@ -23,6 +23,8 @@ export type OpenRev = {
   view?: 'work' | 'file';
   // Shown in place of the short sha, e.g. `stash@{0}`.
   label?: string;
+  // The path whose File history Previous and Next Revision step through, kept across renames.
+  log?: string;
 };
 
 type UiState = {
