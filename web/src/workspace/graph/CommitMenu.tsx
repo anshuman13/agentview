@@ -69,6 +69,14 @@ const resetHere = (commit: GraphCommit, run: Run): ConfirmRequest => ({
   run: () => run('reset', { mode: 'soft', hash: commit.hash }),
 });
 
+// Check out `path` as it was in `hash` (from its parent when that commit deleted it), staged under Changes.
+export const restoreFile = (hash: string, path: string, run: Run): ConfirmRequest => ({
+  title: `Restore ${path} from ${hash.slice(0, 7)}?`,
+  detail: 'The working copy of this file is replaced and the result is staged. Its uncommitted changes are lost.',
+  action: 'Restore',
+  run: () => run('restore-file', { hash, path }),
+});
+
 // A graph commit's ⋯ and right-click menu. Writes ask first, then go through `run` (Changes' git runner).
 export function CommitMenuItems({
   commit,

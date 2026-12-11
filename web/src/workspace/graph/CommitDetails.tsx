@@ -110,11 +110,13 @@ function FileMenu({
   deleted,
   open,
   d,
+  restore,
 }: {
   path: string;
   deleted: boolean;
   open: () => void;
   d?: GitCommitDetail;
+  restore?: (hash: string, path: string) => void;
 }) {
   const at = (view: 'work' | 'file') =>
     setUi({
@@ -142,6 +144,11 @@ function FileMenu({
           Open File
         </MenuItem>
       )}
+      {d && restore && (
+        <MenuItem icon="discard" onClick={() => restore(d.hash, path)}>
+          Restore File at This Revision...
+        </MenuItem>
+      )}
       <MenuSeparator />
       <MenuItem icon="history" onClick={() => historyOf.set({ path })}>
         File History
@@ -154,7 +161,15 @@ function FileMenu({
 }
 
 // Below a picked commit: its full message, author, date and sha, then its files; a file opens its diff in the editor.
-export function CommitDetails({ got, height }: { got: Details | null; height: number }) {
+export function CommitDetails({
+  got,
+  height,
+  restore,
+}: {
+  got: Details | null;
+  height: number;
+  restore?: (hash: string, path: string) => void;
+}) {
   const d = got?.detail;
   const [subject, ...rest] = (d?.message ?? '').split('\n');
   const body = rest.join('\n').trim();
@@ -194,6 +209,7 @@ export function CommitDetails({ got, height }: { got: Details | null; height: nu
                   deleted={f.status === 'D'}
                   open={() => openRev(d, f)}
                   d={f.status === '?' ? undefined : d}
+                  restore={restore}
                 />
               }
             />

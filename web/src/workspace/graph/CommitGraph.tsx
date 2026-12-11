@@ -13,7 +13,7 @@ import {
 import { RowGap, rowHeight, useRowSlice } from '../../ui/hooks/useRowSlice';
 import { save, stored } from '../../ui/util';
 import { CommitDetails, WorkDetails, panelRows, useDetails } from './CommitDetails';
-import { CommitMenuItems, undoable } from './CommitMenu';
+import { CommitMenuItems, restoreFile, undoable } from './CommitMenu';
 import { CommitRow, WorkRow } from './GraphRow';
 import { StashMenuItems } from './RefLists';
 import { GraphMinimap } from './GraphMinimap';
@@ -182,7 +182,12 @@ export function CommitGraph({
       return picked === 'work' ? (
         <WorkDetails key="details" files={files} height={height} />
       ) : (
-        <CommitDetails key="details" got={details} height={height} />
+        <CommitDetails
+          key="details"
+          got={details}
+          height={height}
+          restore={(hash, path) => setAsk(restoreFile(hash, path, run))}
+        />
       );
     if (n < work)
       return <WorkRow key="work" count={files.length} selected={picked === 'work'} onClick={() => pick('work')} />;

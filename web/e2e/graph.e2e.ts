@@ -173,10 +173,27 @@ test('a commit file menu opens it against the working file and at the revision',
     'Open Changes with Working File',
     'Open File at Revision',
     'Open File',
+    'Restore File at This Revision...',
     'File History',
     'Copy Path',
   ]);
   await page.screenshot({ path: info.outputPath('file-menu.png') });
+  const posts: { hash: string; path: string }[] = [];
+  await page.route(
+    (u) => u.pathname === '/api/git/restore-file',
+    (r) => {
+      posts.push(r.request().postDataJSON());
+      return r.fulfill({ json: { ok: true } });
+    },
+  );
+  await menu.getByRole('menuitem', { name: 'Restore File at This Revision...' }).click();
+  const dialog = page.getByRole('alertdialog');
+  await expect(dialog).toContainText('Restore src/login.ts from abc1234?');
+  await dialog.getByRole('button', { name: 'Restore' }).click();
+  await expect.poll(() => posts).toHaveLength(1);
+  expect(posts[0].path).toBe('src/login.ts');
+  expect(posts[0].hash.startsWith('abc1234')).toBe(true);
+  await file.click({ button: 'right' });
   await menu.getByRole('menuitem', { name: 'Open Changes with Working File' }).click();
   await expect(page.locator('.cd-crumbs')).toContainText('login.ts (abc1234 vs working tree)');
   await expect(page.locator('.cm-deletedChunk, .cm-deletedLine').first()).toContainText('SESSION_MINUTES = 60');

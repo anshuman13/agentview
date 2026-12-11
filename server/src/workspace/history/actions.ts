@@ -111,6 +111,20 @@ async function reset(cwd: string, body: Body) {
   return guardedGit(cwd, ['reset', `--${mode}`, hash]);
 }
 
+// Bring `path` back staged as it was in `hash`; a file that commit deleted comes from its parent.
+async function restoreFile(cwd: string, body: Body) {
+  const hash = arg(body, 'hash', 'commit');
+  const file = text(body, 'path');
+  if (!file) throw new Error('Pick a file');
+  const from = (await exists(cwd, `${hash}:${file}`))
+    ? hash
+    : (await exists(cwd, `${hash}^:${file}`))
+      ? `${hash}^`
+      : '';
+  if (!from) throw new Error(`${file} is not in ${hash.slice(0, 7)}`);
+  return guardedGit(cwd, ['checkout', from, '--', file]);
+}
+
 // Worktree paths from `git worktree list`; the first is the main worktree.
 async function worktreePaths(cwd: string) {
   const out = await git(cwd, ['worktree', 'list', '--porcelain']);
@@ -227,6 +241,7 @@ const ACTIONS: Record<string, (cwd: string, body: Body) => Promise<unknown>> = {
   'worktree-remove': worktreeRemove,
   'undo-commit': undoCommit,
   reset,
+  'restore-file': restoreFile,
   'stash-push': stashPush,
   'stash-apply': (cwd, body) => guardedGit(cwd, ['stash', 'apply', stashRef(body)]),
   'stash-pop': (cwd, body) => guardedGit(cwd, ['stash', 'pop', stashRef(body)]),

@@ -496,6 +496,31 @@ describe('reset', () => {
   });
 });
 
+describe('restore file', () => {
+  it('restores a file from a commit or its parent, staged, and obeys the deny rules', async () => {
+    const r = tempRepo();
+    write(r.dir, 'a.txt', 'one\n');
+    write(r.dir, 'b.txt', 'b\n');
+    r.sh(['add', '.']);
+    r.sh(['commit', '-q', '-m', 'init']);
+    const base = head(r.sh);
+    write(r.dir, 'a.txt', 'two\n');
+    r.sh(['rm', '-q', 'b.txt']);
+    r.sh(['commit', '-q', '-am', 'two']);
+    const gone = head(r.sh);
+    await post(r.dir, 'restore-file', { hash: base, path: 'a.txt' });
+    expect(readFileSync(path.join(r.dir, 'a.txt'), 'utf8')).toBe('one\n');
+    await post(r.dir, 'restore-file', { hash: gone, path: 'b.txt' });
+    expect(r.sh(['status', '--porcelain'])).toBe('M  a.txt\nA  b.txt');
+    await expect(post(r.dir, 'restore-file', { hash: base, path: 'c.txt' })).rejects.toThrow('c.txt is not in');
+    mkdirSync(path.join(r.dir, '.claude'));
+    write(r.dir, '.claude/settings.json', JSON.stringify({ permissions: { deny: ['Bash(git checkout*)'] } }));
+    await expect(post(r.dir, 'restore-file', { hash: base, path: 'b.txt' })).rejects.toThrow(
+      'Blocked by the deny rules: git checkout*',
+    );
+  });
+});
+
 describe('refs', () => {
   it('lists branches with upstream counts, remotes, worktrees and contributors', async () => {
     const { me, other } = remoteSetup();

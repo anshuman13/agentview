@@ -2,7 +2,7 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 import { Confirm, type ConfirmRequest, IconButton, ListRow, RowList, SectionHeader } from '../../ui';
 import { type HistoryTarget, historyOf } from '../blame/blameStore';
 import { CommitDetails, panelRows, useDetails } from './CommitDetails';
-import { CommitMenuItems } from './CommitMenu';
+import { CommitMenuItems, restoreFile } from './CommitMenu';
 import { CommitRow } from './GraphRow';
 import { type GraphState, useGraph } from './useGraph';
 
@@ -53,7 +53,13 @@ function Rows({ list, label, ...actions }: Actions & { list: GraphState; label: 
               onClick={() => setPicked(picked === c.hash ? null : c.hash)}
               menu={<CommitMenuItems commit={c} ask={setAsk} {...actions} />}
             />
-            {picked === c.hash && <CommitDetails got={details} height={panelRows(picked, 0, details?.detail) * ROW} />}
+            {picked === c.hash && (
+              <CommitDetails
+                got={details}
+                height={panelRows(picked, 0, details?.detail) * ROW}
+                restore={(hash, path) => setAsk(restoreFile(hash, path, actions.run))}
+              />
+            )}
           </Fragment>
         ))}
         {list.more && <ListRow className="graph-more" icon="ellipsis" label="Load more commits" onClick={list.next} />}
