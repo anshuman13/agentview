@@ -1,0 +1,213 @@
+import { expect, test } from './test';
+import { editorFiles, openExplorer } from './screens';
+
+// The Editor tab (docs/features/editor.md): unsaved text, Save All, hot exit, formatting and the save actions.
+
+test('unsaved text survives switching files and is saved on close', async ({ page }) => {
+  const puts: { path: string; body: string }[] = [];
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => {
+      const path = new URL(r.request().url()).searchParams.get('path') ?? '';
+      if (r.request().method() === 'PUT') {
+        puts.push({ path, body: r.request().postData() ?? '' });
+        return r.fulfill({ json: { mtime: 2 } });
+      }
+      return r.fulfill({ json: { content: editorFiles[path] ?? '', mtime: 1 } });
+    },
+  );
+  await openExplorer(page);
+  const tree = page.getByRole('tree', { name: 'Files' });
+  const content = page.locator('.cd-pane .cm-content');
+  const editors = page.getByRole('list', { name: 'Open editors' }).or(page.locator('.ex-editors'));
+
+  await tree.locator('[data-path="server/src/session/compaction.ts"]').click();
+  await expect(content).toContainText('limit = 10');
+  await content.click();
+  await page.keyboard.press('Meta+End');
+  await page.keyboard.type('// typed');
+  await expect(content).toContainText('// typed');
+  const row = editors.locator('[data-path="server/src/session/compaction.ts"]');
+  await expect(row.getByRole('img', { name: 'Unsaved changes' })).toBeVisible();
+
+  await tree.locator('[data-path="server/src/session/chatMentions.ts"]').click();
+  await expect(content).toContainText('mentions = []');
+  await expect(content).not.toContainText('// typed');
+
+  await tree.locator('[data-path="server/src/session/compaction.ts"]').click();
+  await expect(content).toContainText('// typed');
+  await expect(row.getByRole('img', { name: 'Unsaved changes' })).toBeVisible();
+
+  await row.hover();
+  await row.getByRole('button', { name: 'Close compaction.ts' }).click();
+  const ask = page.getByRole('alertdialog', {
+    name: 'Save the changes to compaction.ts?',
+  });
+  await expect(ask).toBeVisible();
+  await ask.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(ask).toBeHidden();
+  await expect
+    .poll(() => puts)
+    .toEqual([
+      {
+        path: 'server/src/session/compaction.ts',
+        body: 'export const limit = 10;\n// typed',
+      },
+    ]);
+  await expect(row).toBeHidden();
+});
+
+test('Save All writes both dirty tabs', async ({ page }) => {
+  const puts: { path: string; body: string }[] = [];
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => {
+      const path = new URL(r.request().url()).searchParams.get('path') ?? '';
+      if (r.request().method() === 'PUT') {
+        puts.push({ path, body: r.request().postData() ?? '' });
+        return r.fulfill({ json: { mtime: 2 } });
+      }
+      return r.fulfill({ json: { content: editorFiles[path] ?? '', mtime: 1 } });
+    },
+  );
+  await openExplorer(page);
+  const tree = page.getByRole('tree', { name: 'Files' });
+  const content = page.locator('.cd-pane .cm-content');
+  for (const [path, text] of Object.entries(editorFiles)) {
+    await tree.locator(`[data-path="${path}"]`).click();
+    await expect(content).toContainText(text.trim());
+    await content.click();
+    await page.keyboard.press('Meta+End');
+    await page.keyboard.type('// typed');
+    await expect(content).toContainText('// typed');
+  }
+  const editors = page.getByRole('list', { name: 'Open editors' }).or(page.locator('.ex-editors'));
+  await expect(editors.getByRole('img', { name: 'Unsaved changes' })).toHaveCount(2);
+  await page.keyboard.press('Meta+Alt+KeyS');
+  const sorted = Object.entries(editorFiles)
+    .sort()
+    .map(([path, text]) => ({ path, body: `${text}// typed` }));
+  await expect.poll(() => [...puts].sort((a, b) => a.path.localeCompare(b.path))).toEqual(sorted);
+  await expect(editors.getByRole('img', { name: 'Unsaved changes' })).toHaveCount(0);
+});
+
+test('hot exit: unsaved text and its dirty dot come back after a reload', async ({ page }) => {
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => {
+      const path = new URL(r.request().url()).searchParams.get('path') ?? '';
+      return r.fulfill({ json: { content: editorFiles[path] ?? '', mtime: 1 } });
+    },
+  );
+  await openExplorer(page);
+  const tree = page.getByRole('tree', { name: 'Files' });
+  const content = page.locator('.cd-pane .cm-content');
+  const path = 'server/src/session/compaction.ts';
+  await tree.locator(`[data-path="${path}"]`).click();
+  await expect(content).toContainText('limit = 10');
+  await content.click();
+  await page.keyboard.press('Meta+End');
+  await page.keyboard.type('// typed');
+  await expect(content).toContainText('// typed');
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('agentview.hotExit') ?? '')).toContain('// typed');
+
+  await page.reload();
+  await expect(content).toContainText('// typed');
+  await page.locator('.activitybar [data-view="explorer"]').click();
+  const editors = page.getByRole('list', { name: 'Open editors' }).or(page.locator('.ex-editors'));
+  await expect(editors.locator(`[data-path="${path}"]`).getByRole('img', { name: 'Unsaved changes' })).toBeVisible();
+  await expect(page.locator('.cd-pane .bn-text', { hasText: 'Changed on disk' })).toBeHidden();
+});
+
+const messy = 'export function add(a: number, b: number) {\nreturn a + b;\n      }\n';
+const tidy = 'export function add(a: number, b: number) {\n  return a + b;\n}\n';
+
+// Serves `messy` for every file, the formatted text for /api/format, and records PUT bodies.
+async function formatRoutes(page: import('@playwright/test').Page) {
+  const puts: string[] = [];
+  const formats: string[] = [];
+  let disk = messy;
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => {
+      if (r.request().method() === 'PUT') {
+        disk = r.request().postData() ?? '';
+        puts.push(disk);
+        return r.fulfill({ json: { mtime: puts.length + 1 } });
+      }
+      return r.fulfill({ json: { content: disk, mtime: puts.length + 1 } });
+    },
+  );
+  await page.route(
+    (u) => u.pathname === '/api/format',
+    (r) => {
+      formats.push((r.request().postDataJSON() as { text: string }).text);
+      return r.fulfill({ json: { text: tidy } });
+    },
+  );
+  await openExplorer(page);
+  await page.getByRole('tree', { name: 'Files' }).locator('[data-path="server/src/session/compaction.ts"]').click();
+  const content = page.locator('.cd-pane .cm-content');
+  await expect(content).toContainText('return a + b;');
+  return { puts, formats, content };
+}
+
+test('Format Document replaces the text, marks the file dirty and undoes in one step', async ({ page }) => {
+  const { formats, content } = await formatRoutes(page);
+  const lines = page.locator('.cd-pane .cm-line');
+  // An empty line's innerText is a newline.
+  const shown = () => lines.allInnerTexts().then((t) => t.map((l) => l.replace('\n', '')));
+  await content.click();
+  await page.keyboard.press('Shift+Alt+KeyF');
+  await expect.poll(() => formats).toEqual([messy]);
+  await expect.poll(() => shown()).toEqual(tidy.split('\n'));
+  await expect(page.locator('.cd-pane').getByRole('button', { name: 'Save' })).toBeVisible();
+  await page.keyboard.press('Meta+z');
+  await expect.poll(() => shown()).toEqual(messy.split('\n'));
+});
+
+test('format on save sends the formatted text', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('agentview.formatOnSave', 'true'));
+  const { puts, content } = await formatRoutes(page);
+  await content.getByText('return a + b;').click();
+  await page.keyboard.press('End');
+  await page.keyboard.type(' ');
+  await page.keyboard.press('Meta+s');
+  await expect.poll(() => puts).toEqual([tidy]);
+});
+
+test('Auto Save after delay writes once, the editor keeps focus', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('agentview.autoSave', '"afterDelay"'));
+  const { puts, formats, content } = await formatRoutes(page);
+  await content.getByText('return a + b;').click();
+  await page.keyboard.press('End');
+  await page.keyboard.type(' // ok');
+  await expect.poll(() => puts, { timeout: 4000 }).toHaveLength(1);
+  expect(puts[0]).toContain('return a + b; // ok');
+  expect(formats).toEqual([]);
+  // Auto Save only schedules a write while a buffer is dirty: once the file is clean no second write can follow.
+  await expect(page.locator('.cd-pane').getByRole('button', { name: 'Save' })).toBeHidden();
+  expect(puts).toHaveLength(1);
+  await expect(content).toBeFocused();
+  await page.keyboard.type('!');
+  await expect(content).toContainText('// ok!');
+});
+
+test('Revert File asks first, then shows the disk text again', async ({ page }) => {
+  const { puts, content } = await formatRoutes(page);
+  await content.getByText('return a + b;').click();
+  await page.keyboard.press('End');
+  await page.keyboard.type(' // gone');
+  await expect(content).toContainText('// gone');
+  const palette = page.getByRole('dialog', { name: 'Command palette' });
+  await expect(async () => {
+    await page.evaluate(() => window.dispatchEvent(new Event('agentview:palette')));
+    await expect(palette).toBeVisible({ timeout: 500 });
+  }).toPass();
+  await page.keyboard.type('Revert File');
+  await palette.getByRole('option', { name: /File: Revert File/ }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Revert' }).click();
+  await expect(content).not.toContainText('// gone');
+  await expect(content).toContainText('return a + b;');
+  expect(puts).toEqual([]);
+});

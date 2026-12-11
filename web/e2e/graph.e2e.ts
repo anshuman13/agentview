@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page, test } from './test';
-import { openExplorer, screens } from './screens';
+import { openExplorer, patchJson, screens } from './screens';
 
 // The Source Control commit graph on the stub: columns, a merge, background stats and windowed paging.
 test('the commit graph shows lanes, refs, author, subject, age, sha and changes', async ({ page }, info) => {
@@ -394,18 +394,12 @@ test('Stash Changes asks for a message and stashes all changes or one file', asy
 });
 
 test('a stopped cherry-pick shows a banner with Continue and Abort behind a confirm', async ({ page }, info) => {
-  await page.route(
-    (u) => u.pathname === '/api/git/graph',
-    async (r) => r.fulfill({ json: { ...(await (await r.fetch()).json()), operation: 'cherry-pick' } }),
-  );
-  await page.route(
-    (u) => u.pathname === '/api/git/status',
-    async (r) => {
-      const json = await (await r.fetch()).json();
-      const conflict = { path: 'src/both.ts', status: 'M', staged: false, conflict: true };
-      return r.fulfill({ json: { ...json, files: [...json.files, conflict] } });
-    },
-  );
+  await patchJson<object>(page, '/api/git/graph', (json) => ({ ...json, operation: 'cherry-pick' }));
+  const conflict = { path: 'src/both.ts', status: 'M', staged: false, conflict: true };
+  await patchJson<{ files: unknown[] }>(page, '/api/git/status', (json) => ({
+    ...json,
+    files: [...json.files, conflict],
+  }));
   const posts: string[] = [];
   const staged: unknown[] = [];
   await page.route(
@@ -446,10 +440,7 @@ test('a stopped cherry-pick shows a banner with Continue and Abort behind a conf
 test('a diverged pull offers Pull with rebase; a stopped rebase can continue, skip or abort', async ({
   page,
 }, info) => {
-  await page.route(
-    (u) => u.pathname === '/api/git/graph',
-    async (r) => r.fulfill({ json: { ...(await (await r.fetch()).json()), operation: 'rebase' } }),
-  );
+  await patchJson<object>(page, '/api/git/graph', (json) => ({ ...json, operation: 'rebase' }));
   const posts: string[] = [];
   await page.route(
     (u) => /\/api\/git\/(pull-rebase|rebase-(continue|skip|abort))$/.test(u.pathname),

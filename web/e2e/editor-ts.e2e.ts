@@ -1,0 +1,617 @@
+import { expect, test } from './test';
+import { editorFiles, openExplorer } from './screens';
+
+// The Editor tab (docs/features/editor.md): TypeScript and Biome language features and code navigation.
+
+test('TypeScript: hover card, error squiggle, F12 to another file and Shift+F12 references', async ({ page }, info) => {
+  const code = 'export const limit = 10;\nexport const total: string = limit;\n';
+  const ops: string[] = [];
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => {
+      const path = new URL(r.request().url()).searchParams.get('path') ?? '';
+      return r.fulfill({
+        json: {
+          content: path.endsWith('compaction.ts') ? code : editorFiles[path],
+          mtime: 1,
+        },
+      });
+    },
+  );
+  await page.route(
+    (u) => u.pathname === '/api/ts',
+    (r) => {
+      const { op } = r.request().postDataJSON() as { op: string };
+      ops.push(op);
+      const at = (path: string, line: number, text?: string) => ({
+        path,
+        line,
+        col: 14,
+        endLine: line,
+        endCol: 19,
+        text,
+      });
+      const replies: Record<string, unknown> = {
+        diagnostics: {
+          diagnostics: [
+            {
+              line: 2,
+              col: 14,
+              endLine: 2,
+              endCol: 19,
+              message: "Type 'number' is not assignable to type 'string'.",
+              code: 2322,
+              severity: 'error',
+            },
+          ],
+        },
+        quickinfo: {
+          info: {
+            kind: 'const',
+            text: 'const limit: 10',
+            docs: 'How many turns a chat keeps.',
+          },
+        },
+        completions: {
+          completions: [
+            { name: 'addEventListener', kind: 'function', sort: '15' },
+            {
+              name: 'addMention',
+              kind: 'function',
+              sort: '16',
+              module: './mentions',
+              source: '/r/mentions',
+              action: true,
+            },
+          ],
+        },
+        completionDetails: {
+          details: {
+            text: 'function addMention(name: string): void',
+            docs: 'Adds a mention to the chat.',
+            edits: [
+              {
+                from: 0,
+                to: 0,
+                insert: "import { addMention } from './mentions';\n",
+              },
+            ],
+          },
+        },
+        definition: { spans: [at('server/src/session/chatMentions.ts', 1)] },
+        references: {
+          spans: [
+            at('server/src/session/compaction.ts', 1, 'export const limit = 10;'),
+            at('server/src/session/compaction.ts', 2, 'export const total: string = limit;'),
+          ],
+        },
+      };
+      return r.fulfill({ json: replies[op] });
+    },
+  );
+  await openExplorer(page);
+  await page.getByRole('tree', { name: 'Files' }).locator('[data-path="server/src/session/compaction.ts"]').click();
+  const pane = page.locator('.cd-pane');
+  const content = pane.locator('.cm-content');
+  await expect(content).toContainText('limit = 10');
+  await expect(pane.locator('.cm-lintRange-error')).toHaveText('total');
+  const bar = page.locator('footer.statusbar');
+  await expect(bar.getByRole('button', { name: /^1 errors, 0 warnings/ })).toBeVisible();
+
+  await content.getByText('limit', { exact: true }).last().hover();
+  const card = pane.locator('.cd-ts-hover');
+  await expect(card).toContainText('const limit: 10');
+  await expect(card).toContainText('How many turns a chat keeps.');
+  await pane.screenshot({ path: info.outputPath('editor-ts-hover.png') });
+
+  await content.getByText('limit', { exact: true }).first().click();
+  await page.keyboard.press('Shift+F12');
+  const refs = page.getByRole('region', { name: 'References' });
+  await expect(refs.getByRole('listitem')).toHaveCount(2);
+  await expect(refs).toContainText("2 references to 'limit' in 1 file");
+  await refs.getByRole('listitem').nth(1).click();
+  await expect(bar.getByRole('button', { name: /^Ln 2, Col 14/ })).toBeVisible();
+
+  await page.keyboard.press('F12');
+  await expect(content).toContainText('mentions = []');
+  expect(ops).toContain('definition');
+
+  await content.click();
+  await page.keyboard.press('ControlOrMeta+End');
+  await page.keyboard.type('addM');
+  await expect(pane.locator('.cm-tooltip-autocomplete').getByRole('option')).toHaveText(['addMention./mentions']);
+  await expect(pane.locator('.cm-completionInfo')).toContainText('Adds a mention to the chat.');
+  await pane.screenshot({ path: info.outputPath('editor-ts-complete.png') });
+  await page.keyboard.press('Enter');
+  await expect(content).toContainText("import { addMention } from './mentions';");
+  await expect(content.locator('.cm-line').last()).toHaveText('addMention');
+});
+
+test('TypeScript: F2 renames in the open file and, after a Confirm, in a closed one', async ({ page }, info) => {
+  const code = 'export const limit = 10;\nexport const total = limit;\n';
+  const other = "import { limit } from './compaction';\n";
+  const puts: { path: string; body: string }[] = [];
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => {
+      const path = new URL(r.request().url()).searchParams.get('path') ?? '';
+      if (r.request().method() === 'PUT') {
+        puts.push({ path, body: r.request().postData() ?? '' });
+        return r.fulfill({ json: { mtime: 2 } });
+      }
+      const content = path.endsWith('compaction.ts') ? code : path.endsWith('turns.ts') ? other : editorFiles[path];
+      return r.fulfill({ json: { content, mtime: 1 } });
+    },
+  );
+  const asked: { op: string; name?: string }[] = [];
+  await page.route(
+    (u) => u.pathname === '/api/ts',
+    (r) => {
+      const body = r.request().postDataJSON() as { op: string; name?: string };
+      asked.push(body);
+      if (body.op !== 'rename') return r.fulfill({ json: { error: 'stub' } });
+      const span = (line: number, col: number) => ({
+        line,
+        col,
+        endLine: line,
+        endCol: col + 5,
+        insert: body.name,
+      });
+      return r.fulfill({
+        json: {
+          rename: [
+            {
+              path: 'server/src/session/compaction.ts',
+              edits: [span(1, 14), span(2, 22)],
+            },
+            { path: 'server/src/session/turns.ts', edits: [span(1, 10)] },
+          ],
+        },
+      });
+    },
+  );
+  await openExplorer(page);
+  await page.getByRole('tree', { name: 'Files' }).locator('[data-path="server/src/session/compaction.ts"]').click();
+  const pane = page.locator('.cd-pane');
+  const content = pane.locator('.cm-content');
+  await expect(content).toContainText('limit = 10');
+
+  await content.getByText('limit', { exact: true }).first().click();
+  await page.keyboard.press('F2');
+  const input = page.getByRole('textbox', { name: 'Rename Symbol' });
+  await expect(input).toHaveValue('limit');
+  await pane.screenshot({ path: info.outputPath('editor-ts-rename.png') });
+  await input.fill('maxTurns');
+  await page.keyboard.press('Enter');
+  const ask = page.getByRole('alertdialog');
+  await expect(ask).toContainText("Rename 'limit' to 'maxTurns'?");
+  await expect(ask).toContainText('3 edits in 2 files');
+  await expect(ask.getByRole('listitem')).toHaveText([
+    'server/src/session/compaction.ts (2)',
+    'server/src/session/turns.ts (1)',
+  ]);
+  await ask.getByRole('button', { name: 'Rename' }).click();
+
+  await expect(content).toContainText('export const maxTurns = 10;');
+  await expect(content).toContainText('export const total = maxTurns;');
+  await expect
+    .poll(() => puts)
+    .toEqual([
+      {
+        path: 'server/src/session/turns.ts',
+        body: "import { maxTurns } from './compaction';\n",
+      },
+    ]);
+  expect(asked.find((a) => a.op === 'rename')?.name).toBe('maxTurns');
+  await content.click();
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(content).toContainText('export const total = limit;');
+});
+
+test('TypeScript: Cmd+. applies a quick fix and Shift+Alt+O organizes imports', async ({ page }, info) => {
+  const code = "import { unused } from './x';\nexport const total = limit;\n";
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => r.fulfill({ json: { content: code, mtime: 1 } }),
+  );
+  const asked: { op: string; pos?: number }[] = [];
+  await page.route(
+    (u) => u.pathname === '/api/ts',
+    (r) => {
+      const body = r.request().postDataJSON() as { op: string; pos?: number };
+      asked.push(body);
+      const edit = (line: number, endLine: number, insert: string) => ({
+        line,
+        col: 1,
+        endLine,
+        endCol: 1,
+        insert,
+      });
+      const path = 'server/src/session/compaction.ts';
+      if (body.op === 'codeFixes')
+        return r.fulfill({
+          json: {
+            fixes: [
+              {
+                description: "Add import from './limits'",
+                files: [
+                  {
+                    path,
+                    edits: [edit(1, 1, "import { limit } from './limits';\n")],
+                  },
+                ],
+              },
+              {
+                description: "Declare 'limit'",
+                files: [{ path, edits: [edit(2, 2, 'const limit = 0;\n')] }],
+              },
+            ],
+          },
+        });
+      if (body.op === 'organizeImports')
+        return r.fulfill({
+          json: { edits: [{ path, edits: [edit(2, 3, '')] }] },
+        });
+      return r.fulfill({ json: { error: 'stub' } });
+    },
+  );
+  await openExplorer(page);
+  await page.getByRole('tree', { name: 'Files' }).locator('[data-path="server/src/session/compaction.ts"]').click();
+  const pane = page.locator('.cd-pane');
+  const content = pane.locator('.cm-content');
+  await expect(content).toContainText('total = limit');
+
+  await content.getByText('limit', { exact: true }).click();
+  await page.keyboard.press('ControlOrMeta+.');
+  const pick = page.getByRole('dialog', { name: 'Quick Fix' });
+  await expect(pick.getByRole('option')).toHaveText(["Add import from './limits'", "Declare 'limit'"]);
+  await page.screenshot({ path: info.outputPath('editor-ts-quickfix.png') });
+  await page.keyboard.press('Enter');
+  await expect(pick).toBeHidden();
+  await expect(content).toContainText("import { limit } from './limits';import { unused }");
+  expect(asked.find((a) => a.op === 'codeFixes')?.pos).toBeGreaterThan(30);
+
+  await page.keyboard.press('Shift+Alt+KeyO');
+  await expect(content).not.toContainText('unused');
+  await expect(content).toContainText("import { limit } from './limits';export const total");
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(content).toContainText('unused');
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(content).not.toContainText('./limits');
+});
+
+test('Biome lint diagnostics show a squiggle and Cmd+. applies the safe fixes', async ({ page }, info) => {
+  const code = 'let total = 1;\nexport { total };\n';
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => r.fulfill({ json: { content: code, mtime: 1 } }),
+  );
+  await page.route(
+    (u) => u.pathname === '/api/ts',
+    (r) => r.fulfill({ json: { error: 'stub' } }),
+  );
+  await page.route(
+    (u) => u.pathname === '/api/lint',
+    (r) =>
+      r.fulfill({
+        json: {
+          diagnostics: [
+            {
+              line: 1,
+              col: 1,
+              endLine: 1,
+              endCol: 4,
+              message: 'This let declares a variable that is only assigned once.',
+              severity: 'warning',
+              rule: 'lint/style/useConst',
+              fixable: true,
+            },
+          ],
+          fixed: 'const total = 1;\nexport { total };\n',
+        },
+      }),
+  );
+  await openExplorer(page);
+  await page.getByRole('tree', { name: 'Files' }).locator('[data-path="server/src/session/compaction.ts"]').click();
+  const content = page.locator('.cd-pane .cm-content');
+  await expect(content.locator('.cm-lintRange-warning')).toHaveText('let');
+  await content.locator('.cm-lintRange-warning').hover();
+  await expect(page.locator('.cm-tooltip-lint')).toContainText('biome lint/style/useConst');
+  await page.screenshot({ path: info.outputPath('editor-biome-lint.png') });
+
+  await content.getByText('total', { exact: true }).first().click();
+  await page.keyboard.press('ControlOrMeta+.');
+  const pick = page.getByRole('dialog', { name: 'Quick Fix' });
+  await expect(pick.getByRole('option')).toHaveText(['Fix all Biome safe fixes']);
+  await page.keyboard.press('Enter');
+  await expect(content).toContainText('const total = 1;');
+});
+
+test('TypeScript: typing ( shows signature help, , moves the bold parameter, Esc closes', async ({ page }, info) => {
+  const code = "import { add } from './lib';\nexport const sum = 1;\n";
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => r.fulfill({ json: { content: code, mtime: 1 } }),
+  );
+  await page.route(
+    (u) => u.pathname === '/api/ts',
+    (r) => {
+      const body = r.request().postDataJSON() as {
+        op: string;
+        text: string;
+        pos: number;
+      };
+      if (body.op !== 'signatureHelp') return r.fulfill({ json: { error: 'stub' } });
+      const before = body.text.slice(0, body.pos);
+      const call = before.lastIndexOf('add(');
+      if (call < 0 || before.slice(call).includes(')')) return r.fulfill({ json: { signature: null } });
+      const second = before.slice(call).includes(',');
+      const signature = {
+        text: 'add(a: number, b: number): number',
+        from: second ? 15 : 4,
+        to: second ? 24 : 13,
+        param: second ? 'The second number.' : 'The first number.',
+        docs: 'Adds two numbers.',
+      };
+      return r.fulfill({ json: { signature } });
+    },
+  );
+  await openExplorer(page);
+  await page.getByRole('tree', { name: 'Files' }).locator('[data-path="server/src/session/compaction.ts"]').click();
+  const content = page.locator('.cd-pane .cm-content');
+  await expect(content).toContainText('sum = 1');
+
+  await content.getByText('1', { exact: true }).click();
+  await page.keyboard.press('End');
+  await page.keyboard.type(' + add(');
+  const card = page.locator('.cd-ts-signature');
+  await expect(card.locator('b')).toHaveText('a: number');
+  await expect(card).toContainText('The first number.');
+  await page.keyboard.type('1,');
+  await expect(card.locator('b')).toHaveText('b: number');
+  await page.screenshot({ path: info.outputPath('editor-ts-signature.png') });
+  await page.keyboard.press('Escape');
+  await expect(card).toBeHidden();
+
+  await page.keyboard.press('ControlOrMeta+Shift+Space');
+  await expect(card.locator('b')).toHaveText('b: number');
+  await page.keyboard.type(' 2)');
+  await expect(card).toBeHidden();
+});
+
+test('Go to Symbol: Shift+Cmd+O lists and jumps, : goes to a line, Cmd+T opens a workspace symbol', async ({
+  page,
+}, info) => {
+  const code = 'export class Cart {\n  size = 1;\n  add() {}\n}\n\nexport function total() {}\n';
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => r.fulfill({ json: { content: code, mtime: 1 } }),
+  );
+  await page.route(
+    (u) => u.pathname === '/api/ts',
+    (r) => {
+      const body = r.request().postDataJSON() as { op: string; name?: string };
+      if (body.op === 'navtree')
+        return r.fulfill({
+          json: {
+            symbols: [
+              { name: 'Cart', kind: 'class', line: 1, col: 14, depth: 0 },
+              { name: 'size', kind: 'property', line: 2, col: 3, depth: 1 },
+              { name: 'add', kind: 'method', line: 3, col: 3, depth: 1 },
+              { name: 'total', kind: 'function', line: 6, col: 17, depth: 0 },
+            ],
+          },
+        });
+      if (body.op === 'navto')
+        return r.fulfill({
+          json: {
+            symbols: [
+              {
+                name: 'mentions',
+                kind: 'const',
+                line: 1,
+                col: 1,
+                depth: 0,
+                path: 'server/src/session/chatMentions.ts',
+              },
+            ],
+          },
+        });
+      return r.fulfill({ json: { error: 'stub' } });
+    },
+  );
+  await openExplorer(page);
+  await page.getByRole('tree', { name: 'Files' }).locator('[data-path="server/src/session/compaction.ts"]').click();
+  const content = page.locator('.cd-pane .cm-content');
+  await expect(content).toContainText('class Cart');
+  await content.click();
+
+  await page.keyboard.press('ControlOrMeta+Shift+O');
+  const list = page.getByRole('listbox', { name: 'Symbols' });
+  await expect(list.getByRole('option')).toHaveText(['Cart1', 'size2', 'add3', 'total6']);
+  await page
+    .locator('.switcher')
+    .evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
+  await page.screenshot({ path: info.outputPath('editor-go-to-symbol.png') });
+  await page.keyboard.type('tot');
+  await expect(list.getByRole('option')).toHaveText(['total6']);
+  await page.keyboard.press('Enter');
+  await expect(list).toBeHidden();
+  await expect(page.locator('.cd-pane .cm-activeLine')).toContainText('function total');
+
+  await page.keyboard.press('ControlOrMeta+P');
+  await page.keyboard.type(':2');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.cd-pane .cm-activeLine')).toContainText('size = 1');
+
+  await page.keyboard.press('ControlOrMeta+T');
+  await page.keyboard.type('ment');
+  const found = page.getByRole('listbox', { name: 'Symbols' }).getByRole('option');
+  await expect(found).toHaveText(['mentionsserver/src/session/chatMentions.ts:1']);
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.cd-pane .cm-activeLine')).toBeVisible();
+  await expect(page.getByRole('tab', { name: /chatMentions\.ts/ })).toBeVisible();
+});
+
+test('Symbol highlights mark reads and writes, Alt+F12 peeks the definition', async ({ page }, info) => {
+  const code = 'const total = 1;\nexport const sum = total + 1;\n';
+  const path = 'server/src/session/compaction.ts';
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => r.fulfill({ json: { content: code, mtime: 1 } }),
+  );
+  await page.route(
+    (u) => u.pathname === '/api/ts',
+    (r) => {
+      const body = r.request().postDataJSON() as { op: string };
+      if (body.op === 'highlights')
+        return r.fulfill({
+          json: {
+            highlights: [
+              { from: 6, to: 11, write: true },
+              { from: 36, to: 41, write: false },
+            ],
+          },
+        });
+      if (body.op === 'definition')
+        return r.fulfill({ json: { spans: [{ path, line: 1, col: 7, endLine: 1, endCol: 12 }] } });
+      return r.fulfill({ json: { error: 'stub' } });
+    },
+  );
+  await openExplorer(page);
+  await page.getByRole('tree', { name: 'Files' }).locator(`[data-path="${path}"]`).click();
+  const content = page.locator('.cd-pane .cm-content');
+  await expect(content).toContainText('export const sum');
+  await content.getByText('export const sum = total + 1;').click();
+  await expect(content).toBeFocused();
+  await page.keyboard.press('End');
+  for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowLeft');
+  // The caret sits right after "total" before highlights are asked for it.
+  await expect(page.locator('footer.statusbar').getByRole('button', { name: /^Ln 2, Col 25/ })).toBeVisible();
+  await expect(content.locator('.cd-symbol-write')).toHaveText('total');
+  await expect(content.locator('.cd-symbol-read')).toHaveText('total');
+
+  await page.keyboard.press('Alt+F12');
+  const peek = page.locator('.cd-peek-definition');
+  await expect(peek).toContainText(`${path}:1`);
+  await expect(peek.locator('.cd-peek-lines')).toContainText('const total = 1;');
+  await page.screenshot({ path: info.outputPath('editor-peek-definition.png') });
+  await page.keyboard.press('Escape');
+  await expect(peek).toBeHidden();
+});
+
+test('Go Back: F12 into another file, Ctrl+- returns to the call site, Ctrl+Shift+- goes forward', async ({ page }) => {
+  const code = 'import { mentions } from "./chatMentions";\nexport const count = mentions.length;\n';
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => {
+      const path = new URL(r.request().url()).searchParams.get('path') ?? '';
+      return r.fulfill({ json: { content: path.endsWith('compaction.ts') ? code : editorFiles[path], mtime: 1 } });
+    },
+  );
+  await page.route(
+    (u) => u.pathname === '/api/ts',
+    (r) => {
+      const { op } = r.request().postDataJSON() as { op: string };
+      if (op === 'definition')
+        return r.fulfill({
+          json: { spans: [{ path: 'server/src/session/chatMentions.ts', line: 1, col: 14, endLine: 1, endCol: 22 }] },
+        });
+      return r.fulfill({ json: { error: 'stub' } });
+    },
+  );
+  await openExplorer(page);
+  await page.getByRole('tree', { name: 'Files' }).locator('[data-path="server/src/session/compaction.ts"]').click();
+  const content = page.locator('.cd-pane .cm-content');
+  const bar = page.locator('footer.statusbar');
+  await content.getByText('export const count = mentions.length;').click();
+  await page.keyboard.press('End');
+  for (let i = 0; i < 10; i++) await page.keyboard.press('ArrowLeft');
+  await expect(bar.getByRole('button', { name: /^Ln 2, Col 28/ })).toBeVisible();
+
+  await page.keyboard.press('F12');
+  await expect(content).toContainText('mentions = []');
+  await page.keyboard.press('Control+Minus');
+  await expect(content).toContainText('count = mentions.length');
+  await expect(bar.getByRole('button', { name: /^Ln 2, Col 28/ })).toBeVisible();
+  await page.keyboard.press('Control+Shift+Minus');
+  await expect(content).toContainText('mentions = []');
+});
+
+test('Problems panel lists the diagnostics of every open file, filters them and F8 moves across files', async ({
+  page,
+}, info) => {
+  const diag = (line: number, message: string, severity: string, rule: string) => ({
+    line,
+    col: 1,
+    endLine: line,
+    endCol: 4,
+    message,
+    severity,
+    rule,
+    fixable: false,
+  });
+  const lints: Record<string, object[]> = {
+    'server/src/session/compaction.ts': [diag(1, 'Compaction error here', 'error', 'lint/a')],
+    'server/src/session/chatMentions.ts': [
+      diag(1, 'Mentions warning', 'warning', 'lint/b'),
+      diag(2, 'Mentions error', 'error', 'lint/c'),
+    ],
+  };
+  const texts: Record<string, string> = {
+    'server/src/session/compaction.ts': 'export const limit = 10;\n',
+    'server/src/session/chatMentions.ts': 'export const mentions = [];\nexport const more = 1;\n',
+  };
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) =>
+      r.fulfill({
+        json: { content: texts[new URL(r.request().url()).searchParams.get('path') ?? ''] ?? '', mtime: 1 },
+      }),
+  );
+  await page.route(
+    (u) => u.pathname === '/api/ts',
+    (r) => r.fulfill({ json: { error: 'stub' } }),
+  );
+  await page.route(
+    (u) => u.pathname === '/api/lint',
+    (r) => r.fulfill({ json: { diagnostics: lints[r.request().postDataJSON().path] ?? [] } }),
+  );
+  await openExplorer(page);
+  const tree = page.getByRole('tree', { name: 'Files' });
+  await tree.locator('[data-path="server/src/session/chatMentions.ts"]').click();
+  await tree.locator('[data-path="server/src/session/compaction.ts"]').click();
+  const content = page.locator('.cd-pane .cm-content');
+  await expect(content.locator('.cm-lintRange-error')).toHaveCount(1);
+
+  await content.click();
+  await page.keyboard.press('ControlOrMeta+Shift+M');
+  const panel = page.getByRole('region', { name: 'Problems' });
+  await expect(panel.getByRole('status')).toHaveText('3 problems in 2 files');
+  const rows = panel.getByRole('treeitem');
+  await expect(rows).toHaveCount(5);
+  await expect(rows.nth(0)).toContainText('server/src/session/chatMentions.ts');
+  await expect(rows.nth(1)).toContainText('Mentions warning');
+  await page.screenshot({ path: info.outputPath('editor-problems.png') });
+
+  await panel.getByRole('button', { name: 'Warnings' }).click();
+  await expect(panel.getByRole('status')).toHaveText('2 problems in 2 files');
+  await panel.getByRole('searchbox', { name: 'Filter problems' }).fill('compaction');
+  await expect(panel.getByRole('status')).toHaveText('1 problem in 1 file');
+  await panel.getByRole('searchbox', { name: 'Filter problems' }).fill('');
+  await panel.getByRole('button', { name: 'Warnings' }).click();
+
+  await rows.filter({ hasText: 'Mentions error' }).click();
+  await expect(content).toContainText('mentions = []');
+  await expect(page.locator('.cd-pane .cm-activeLine')).toHaveCount(1);
+
+  await content.click();
+  await page.keyboard.press('ControlOrMeta+End');
+  await page.keyboard.press('F8');
+  await expect(content).toContainText('limit = 10');
+  await content.click();
+  await page.keyboard.press('Shift+F8');
+  await expect(content.locator('.cm-lintRange-error')).toBeVisible();
+  await page.keyboard.press('Shift+F8');
+  await expect(content).toContainText('mentions = []');
+});

@@ -316,6 +316,27 @@ export const tree: Record<string, unknown[]> = {
   ],
 };
 
+// Answers `pathname` with the stub's JSON changed by `change`. A request the app aborted (a newer poll replaced it)
+// has a disposed response, and is left unanswered.
+export async function patchJson<T>(page: Page, pathname: string, change: (json: T) => unknown) {
+  await page.route(
+    (u) => u.pathname === pathname,
+    async (r) => {
+      const json = await r
+        .fetch()
+        .then((res) => res.json())
+        .catch(() => undefined);
+      if (json !== undefined) await r.fulfill({ json: change(json) }).catch(() => undefined);
+    },
+  );
+}
+
+// Two small session files the editor tests open.
+export const editorFiles: Record<string, string> = {
+  'server/src/session/compaction.ts': 'export const limit = 10;\n',
+  'server/src/session/chatMentions.ts': 'export const mentions = [];\n',
+};
+
 export async function openExplorer(page: Page) {
   await page.route(
     (u) => u.pathname === '/api/dir',

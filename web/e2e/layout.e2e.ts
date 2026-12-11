@@ -689,6 +689,8 @@ test('copy buttons show the check', async ({ page }, info) => {
   const reply = page.locator('.brief .tr [id="turn-ad"]');
   await expect(reply.getByText('The end.')).toBeVisible();
   const dia = reply.locator('.md-dia').first();
+  // The diagram renders after the reply; clicking copy before that races its first render.
+  await expect(dia.locator('.md-dia-svg svg')).toBeVisible();
   await dia.hover();
   await check(dia.locator('.md-acts .ib'), 'Copy diagram source');
   await check(reply.locator('.tr-acts .ib').first(), 'Copy reply');

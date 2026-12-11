@@ -1,0 +1,136 @@
+import { expect, test } from './test';
+import { openExplorer } from './screens';
+
+// The Editor tab (docs/features/editor.md): the find widget and search across files.
+
+test('find widget: regex replace all, undo and go to line', async ({ page }) => {
+  const code = ['const a1 = 1;', 'const b2 = 2;', 'const c3 = 3;', 'let d = a1 + b2 + c3;', ''].join('\n');
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => r.fulfill({ json: { content: code, mtime: 1 } }),
+  );
+  await openExplorer(page);
+  await page.getByRole('tree', { name: 'Files' }).locator('[data-path="server/src/session/compaction.ts"]').click();
+  const content = page.locator('.cd-pane .cm-content');
+  await expect(content).toContainText('const a1');
+  await content.click();
+  await page.keyboard.press('Meta+Home');
+
+  await page.keyboard.press('Meta+Alt+KeyF');
+  const widget = page.getByRole('search', { name: 'Find in file' });
+  await expect(widget).toBeVisible();
+  await expect(widget.getByRole('textbox', { name: 'Find' })).toBeFocused();
+  await page.keyboard.type('([a-z])(\\d)');
+  await expect(widget.getByRole('status')).toHaveText('No results');
+  await widget.getByRole('button', { name: 'Use Regular Expression' }).click();
+  await expect(widget.getByRole('status')).toHaveText('1 of 6');
+  await widget.getByRole('textbox', { name: 'Replace' }).fill('$2$1');
+  await page.locator('.cd-pane').screenshot({ path: test.info().outputPath('find-widget.png') });
+  await widget.getByRole('button', { name: 'Replace All' }).click();
+  await expect(content).toContainText('let d = 1a + 2b + 3c;');
+  await expect(content).toContainText('const 1a = 1;');
+  await expect(widget.getByRole('status')).toHaveText('No results');
+
+  await widget.getByRole('textbox', { name: 'Find' }).focus();
+  await page.keyboard.press('Escape');
+  await expect(widget).toBeHidden();
+  await expect(content).toBeFocused();
+  await page.keyboard.press('Meta+z');
+  await expect(content).toContainText('let d = a1 + b2 + c3;');
+
+  await page.keyboard.press('Control+g');
+  const go = page.getByRole('dialog', { name: 'Go to Line' });
+  await expect(go).toBeVisible();
+  await page.keyboard.type('3:7');
+  await page.keyboard.press('Enter');
+  await expect(go).toBeHidden();
+  await page.keyboard.type('X');
+  await expect(content).toContainText('const Xc3 = 3;');
+});
+
+test('search across files: regex, grouped results and Replace All writes once per file', async ({ page }, info) => {
+  const disk: Record<string, string> = {
+    'server/src/a.ts': 'const foo1 = 1;\nconst foo2 = foo1;\n',
+    'web/src/b.ts': 'export const foo3 = 3;\n',
+  };
+  const searches: URLSearchParams[] = [];
+  const puts: { path: string; body: string }[] = [];
+  await page.route(
+    (u) => u.pathname === '/api/search',
+    (r) => {
+      const p = new URL(r.request().url()).searchParams;
+      searches.push(p);
+      if (p.get('regex') !== '1') return r.fulfill({ json: { hits: [], more: false } });
+      return r.fulfill({
+        json: {
+          more: false,
+          hits: [
+            {
+              path: 'server/src/a.ts',
+              line: 1,
+              text: 'const foo1 = 1;',
+              ranges: [[6, 10]],
+            },
+            {
+              path: 'server/src/a.ts',
+              line: 2,
+              text: 'const foo2 = foo1;',
+              ranges: [
+                [6, 10],
+                [13, 17],
+              ],
+            },
+            {
+              path: 'web/src/b.ts',
+              line: 1,
+              text: 'export const foo3 = 3;',
+              ranges: [[13, 17]],
+            },
+          ],
+        },
+      });
+    },
+  );
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => {
+      const path = new URL(r.request().url()).searchParams.get('path') ?? '';
+      if (r.request().method() === 'PUT') {
+        puts.push({ path, body: r.request().postData() ?? '' });
+        return r.fulfill({ json: { mtime: 2 } });
+      }
+      return r.fulfill({ json: { content: disk[path] ?? '', mtime: 1 } });
+    },
+  );
+  await openExplorer(page);
+  const form = page.getByRole('search', { name: 'Search in files' });
+  await form.getByRole('textbox', { name: 'Search' }).fill('foo(\\d)');
+  await expect(page.locator('.ex-hint')).toHaveText('No results');
+  await form.getByRole('button', { name: 'Use Regular Expression' }).click();
+  const results = page.getByRole('tree', { name: 'Search results' });
+  await expect(results.getByRole('status')).toHaveText('4 results in 2 files');
+  await expect(results.locator('.ex-hit-count')).toHaveText(['3', '1']);
+  await expect(results.locator('.ex-hit-mark')).toHaveCount(4);
+
+  await form.getByRole('button', { name: 'Toggle Search Details' }).click();
+  await form.getByRole('textbox', { name: 'Files to include' }).fill('*.ts');
+  await expect.poll(() => searches.at(-1)?.get('include')).toBe('*.ts');
+  expect(searches.at(-1)?.get('regex')).toBe('1');
+
+  await form.getByRole('button', { name: 'Toggle Replace' }).click();
+  await form.getByRole('textbox', { name: 'Replace' }).fill('bar$1');
+  await page.locator('.explorer').screenshot({ path: info.outputPath('editor-search.png') });
+  await results.getByRole('button', { name: 'Replace All' }).click();
+  const ask = page.getByRole('alertdialog', { name: 'Replace All' });
+  await expect(ask).toContainText('server/src/a.ts (3)');
+  await ask.getByRole('button', { name: 'Replace', exact: true }).click();
+  await expect
+    .poll(() => puts)
+    .toEqual([
+      {
+        path: 'server/src/a.ts',
+        body: 'const bar1 = 1;\nconst bar2 = bar1;\n',
+      },
+      { path: 'web/src/b.ts', body: 'export const bar3 = 3;\n' },
+    ]);
+});

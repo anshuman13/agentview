@@ -1,0 +1,141 @@
+import { expect, test } from './test';
+import { editorFiles, openExplorer } from './screens';
+
+// The Editor tab (docs/features/editor.md): file tabs and the split editor.
+
+test('file tabs: pin, dirty dot, middle-click close, reopen and close with Cmd+W', async ({ page }, info) => {
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => r.fulfill({ json: { content: 'export const x = 1;\n', mtime: 1 } }),
+  );
+  await openExplorer(page);
+  const tree = page.getByRole('tree', { name: 'Files' });
+  const strip = page.getByRole('tablist', { name: 'Editor' });
+  const tab = (name: string) =>
+    strip.getByRole('tab', {
+      name: new RegExp(`^${name.replace('.', '\\.')}\\b`),
+    });
+  for (const f of ['build.ts', 'chatMentions.ts', 'compaction.ts'])
+    await tree.locator(`[data-path="server/src/session/${f}"]`).click();
+  await expect(tab('compaction.ts')).toHaveAttribute('aria-selected', 'true');
+
+  await tab('build.ts').click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Pin' }).click();
+  await expect(tab('build.ts').getByRole('button', { name: 'Unpin build.ts' })).toBeVisible();
+  const names = () => strip.getByRole('tab').evaluateAll((els) => els.map((e) => e.textContent));
+  expect((await names()).indexOf('build.ts')).toBe(0);
+
+  const content = page.locator('.cd-pane .cm-content');
+  await content.click();
+  await page.keyboard.press('Meta+End');
+  await page.keyboard.type('// edit');
+  await expect(tab('compaction.ts').locator('.ui-tab-close.dirty')).toBeVisible();
+  await page.locator('.editor-group').screenshot({ path: info.outputPath('editor-tabs.png') });
+
+  await tab('chatMentions.ts').click({ button: 'middle' });
+  await expect(tab('chatMentions.ts')).toBeHidden();
+  await page.keyboard.press('Meta+Shift+T');
+  await expect(tab('chatMentions.ts')).toHaveAttribute('aria-selected', 'true');
+
+  await page.keyboard.press('Meta+w');
+  await expect(tab('chatMentions.ts')).toBeHidden();
+  await expect(tab('compaction.ts')).toHaveAttribute('aria-selected', 'true');
+
+  await tree.locator('[data-path="server/src/session/styles.css"]').click();
+  await tree.locator('[data-path="server/src/session/chatMentions.ts"]').click();
+  await expect(tab('styles.css')).toBeVisible();
+  const palette = page.getByRole('dialog', { name: 'Command palette' });
+  await expect(async () => {
+    await page.evaluate(() => window.dispatchEvent(new Event('agentview:palette')));
+    await expect(palette).toBeVisible({ timeout: 500 });
+  }).toPass();
+  await page.keyboard.type('Close Other Editors');
+  await palette.getByRole('option', { name: /View: Close Other Editors/ }).click();
+  await expect(tab('build.ts')).toBeVisible();
+  await expect(tab('compaction.ts')).toBeVisible();
+  await expect(tab('styles.css')).toBeHidden();
+});
+
+test('split editor: Cmd+\\ splits, each group keeps its file and tabs, the last tab closes the split', async ({
+  page,
+}, info) => {
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => {
+      const path = new URL(r.request().url()).searchParams.get('path') ?? '';
+      return r.fulfill({
+        json: { content: editorFiles[path] ?? 'export const x = 1;\n', mtime: 1 },
+      });
+    },
+  );
+  await openExplorer(page);
+  const tree = page.getByRole('tree', { name: 'Files' });
+  const open = (f: string) => tree.locator(`[data-path="server/src/session/${f}"]`).click();
+  const left = page.getByRole('tablist', { name: 'Editor', exact: true });
+  const right = page.getByRole('tablist', { name: 'Editor group 2' });
+  const groups = page.locator('.cd-group');
+  await open('compaction.ts');
+  await page.locator('.cd-pane .cm-content').click();
+  await page.keyboard.press('Meta+\\');
+  await expect(groups).toHaveCount(2);
+  await expect(right.getByRole('tab', { name: /^compaction\.ts/ })).toHaveAttribute('aria-selected', 'true');
+  await expect(groups.nth(1)).toHaveClass(/focused/);
+
+  await open('chatMentions.ts');
+  const rightText = groups.nth(1).locator('.cm-content');
+  await expect(rightText).toContainText('mentions = []');
+  await expect(groups.nth(0).locator('.cm-content')).toContainText('limit = 10');
+  await rightText.click();
+  await page.keyboard.press('Meta+End');
+  await page.keyboard.type('// right');
+  await expect(rightText).toContainText('// right');
+  await expect(right.getByRole('tab', { name: /^chatMentions\.ts/ }).locator('.ui-tab-close.dirty')).toBeVisible();
+  await expect(left.getByRole('tab', { name: /^chatMentions\.ts/ })).toHaveCount(0);
+  await page.locator('.editor-group').screenshot({ path: info.outputPath('editor-split.png') });
+
+  await page.keyboard.press('Meta+1');
+  await expect(groups.nth(0)).toHaveClass(/focused/);
+  await expect(groups.nth(0).locator('.cm-content')).toContainText('limit = 10');
+  await expect(rightText).toContainText('// right');
+  await page.keyboard.press('Meta+2');
+  await expect(groups.nth(1)).toHaveClass(/focused/);
+
+  const compaction = right.getByRole('tab', { name: /^compaction\.ts/ });
+  await compaction.hover();
+  await compaction.getByRole('button', { name: 'Close compaction.ts' }).click();
+  const mentions = right.getByRole('tab', { name: /^chatMentions\.ts/ });
+  await mentions.hover();
+  await mentions.getByRole('button', { name: 'Close chatMentions.ts' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: "Don't Save" }).click();
+  await expect(groups).toHaveCount(1);
+  await expect(page.locator('.cd-pane .cm-content')).toContainText('limit = 10');
+});
+
+test('split editor: the same file in both groups shares edits and one dirty state', async ({ page }) => {
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => r.fulfill({ json: { content: 'export const limit = 10;\n', mtime: 1 } }),
+  );
+  await openExplorer(page);
+  await page.getByRole('tree', { name: 'Files' }).locator('[data-path="server/src/session/compaction.ts"]').click();
+  const groups = page.locator('.cd-group');
+  await page.locator('.cd-pane .cm-content').click();
+  await page.keyboard.press('Meta+\\');
+  await expect(groups).toHaveCount(2);
+  const left = page.getByRole('tablist', { name: 'Editor', exact: true });
+  const right = page.getByRole('tablist', { name: 'Editor group 2' });
+  const [l, r] = [await left.boundingBox(), await right.boundingBox()];
+  expect(r?.y).toBe(l?.y);
+  expect(Math.abs((r?.x ?? 0) - ((await groups.nth(1).boundingBox())?.x ?? 0))).toBeLessThan(2);
+
+  await groups.nth(0).locator('.cm-content').click();
+  await page.keyboard.press('Meta+End');
+  await page.keyboard.type('// left');
+  await expect(groups.nth(1).locator('.cm-content')).toContainText('// left');
+  await groups.nth(1).locator('.cm-content').click();
+  await page.keyboard.press('Meta+End');
+  await page.keyboard.type(' right');
+  await expect(groups.nth(0).locator('.cm-content')).toContainText('// left right');
+  for (const strip of [left, right])
+    await expect(strip.getByRole('tab', { name: /^compaction\.ts/ }).locator('.ui-tab-close.dirty')).toBeVisible();
+});
