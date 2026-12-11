@@ -668,9 +668,12 @@ test('the Amend switch prefills the HEAD message and posts commit with amend', a
 test('keys move through the graph, open details and a file, and the commit menu', async ({ page }, info) => {
   await screens['source-control'](page);
   const graph = page.getByRole('tree', { name: 'Commit graph' });
-  await graph.locator('.graph-work').focus();
-  await page.keyboard.press('ArrowDown');
   const row = graph.locator('.graph-row').filter({ hasText: 'Keep the user signed in' });
+  await expect(row).toBeVisible();
+  const work = graph.locator('.graph-work');
+  await work.focus();
+  await expect(work).toBeFocused();
+  await page.keyboard.press('ArrowDown');
   await expect(row).toBeFocused();
   await expect(row).toHaveAttribute('aria-selected', 'true');
   await page.keyboard.press('Enter');
