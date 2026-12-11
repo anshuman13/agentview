@@ -240,6 +240,21 @@ describe('branch, tag, cherry-pick and revert', () => {
     expect(readFileSync(path.join(r.dir, 'a.txt'), 'utf8')).toBe('1\n2\n3\n');
   });
 
+  it('cherry-picks two commits oldest first in one go', async () => {
+    const r = repo();
+    r.sh(['checkout', '-q', 'side']);
+    write(r.dir, 'b.txt', 'b\n');
+    r.sh(['add', 'b.txt']);
+    r.sh(['commit', '-q', '-m', 'side two']);
+    const two = head(r.sh);
+    r.sh(['checkout', '-q', 'main']);
+    await post(r.dir, 'cherry-pick', { hashes: [two, r.side] });
+    expect(r.sh(['log', '-2', '--format=%s'])).toBe('side two\nside change');
+    await expect(post(r.dir, 'cherry-pick', { hashes: [two, r.init] })).rejects.toThrow(/already on the current/);
+    await expect(post(r.dir, 'cherry-pick', { hashes: [two] })).rejects.toThrow(/two or more/);
+    await expect(post(r.dir, 'cherry-pick', { hashes: ['--abort', two] })).rejects.toThrow(/two or more/);
+  });
+
   it('leaves a conflicting cherry-pick in git state with the error', async () => {
     const r = repo();
     write(r.dir, 'a.txt', '1\n2\nmain\n');

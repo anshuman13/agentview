@@ -61,6 +61,22 @@ async function mainline(cwd: string, hash: string) {
   return parents.length > 2 ? ['-m', '1'] : [];
 }
 
+// Several commits in one `git cherry-pick`, oldest first; merges and commits already on HEAD are refused.
+async function cherryPickMany(cwd: string, hashes: unknown[]) {
+  if (hashes.length < 2 || hashes.some((h) => typeof h !== 'string' || !/^[0-9a-f]{4,40}$/.test(h)))
+    throw new Error('Pick two or more commits');
+  const rows = (await git(cwd, ['show', '-s', '--format=%ct %H %P', ...(hashes as string[])]))
+    .trim()
+    .split('\n')
+    .map((line) => line.split(' ').filter(Boolean));
+  if (rows.some((r) => r.length > 3)) throw new Error('Cherry-pick merge commits one at a time');
+  for (const [, hash] of rows)
+    if ((await git(cwd, ['rev-list', '--count', `HEAD..${hash}`])).trim() === '0')
+      throw new Error(`${hash.slice(0, 7)} is already on the current branch`);
+  const order = rows.sort((a, b) => Number(a[0]) - Number(b[0])).map((r) => r[1]);
+  return guardedGit(cwd, ['cherry-pick', ...order]);
+}
+
 // A remote branch with no local branch of its short name checks out a new tracking branch.
 async function checkout(cwd: string, body: Body) {
   const ref = arg(body, 'ref');
@@ -339,6 +355,7 @@ const ACTIONS: Record<string, (cwd: string, body: Body) => Promise<unknown>> = {
     return rebasing(cwd, ['rebase', ref], `Rebasing onto ${ref}`);
   },
   'cherry-pick': async (cwd, body) => {
+    if (Array.isArray(body.hashes)) return cherryPickMany(cwd, body.hashes);
     const hash = arg(body, 'hash', 'commit');
     return guardedGit(cwd, ['cherry-pick', ...(await mainline(cwd, hash)), hash]);
   },

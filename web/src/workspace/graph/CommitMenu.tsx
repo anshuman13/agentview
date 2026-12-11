@@ -92,6 +92,14 @@ const rewordCommit = (commit: GraphCommit, run: Run, ask: (req: ConfirmRequest) 
     () => toast('Could not load the commit message'),
   );
 
+const cherryPickSelected = (hashes: string[], run: Run): ConfirmRequest => ({
+  title: `Cherry-pick ${hashes.length} commits?`,
+  detail: 'They are applied oldest first. A conflict stops it and lists the conflicted files under Changes.',
+  action: 'Cherry-pick',
+  neutral: true,
+  run: () => run('cherry-pick', { hashes }),
+});
+
 // Soft keeps the commits' changes staged, Mixed unstaged; there is no hard reset.
 const resetHere = (commit: GraphCommit, run: Run): ConfirmRequest => ({
   title: `Reset current branch to ${commit.hash.slice(0, 7)}?`,
@@ -120,6 +128,8 @@ export function CommitMenuItems({
   onCompareWith,
   undo,
   rewrite,
+  compareSelected,
+  pickSelected,
   onShowInGraph,
 }: {
   commit: GraphCommit;
@@ -128,6 +138,10 @@ export function CommitMenuItems({
   // HEAD, not yet on its upstream: offer Undo Commit.
   undo?: boolean;
   rewrite?: { reword: boolean; squash: boolean };
+  // Two commits selected: compare them, the older on the left.
+  compareSelected?: () => void;
+  // Two or more selected non-merge commits off the current branch's history, newest first.
+  pickSelected?: string[];
   origin?: string;
   run: Run;
   ask: (req: ConfirmRequest) => void;
@@ -212,6 +226,11 @@ export function CommitMenuItems({
       <MenuItem icon="git-pull-request" onClick={() => apply('Cherry-pick', 'cherry-pick', 'Cherry-pick')}>
         Cherry-pick Commit
       </MenuItem>
+      {pickSelected && (
+        <MenuItem icon="git-pull-request" onClick={() => ask(cherryPickSelected(pickSelected, run))}>
+          Cherry-Pick Selected ({pickSelected.length})...
+        </MenuItem>
+      )}
       <MenuItem icon="discard" onClick={() => apply('Revert', 'revert-commit', 'Revert')}>
         Revert Commit
       </MenuItem>
@@ -236,6 +255,11 @@ export function CommitMenuItems({
         </MenuItem>
       )}
       <MenuSeparator />
+      {compareSelected && (
+        <MenuItem icon="git-compare" onClick={compareSelected}>
+          Compare Selected
+        </MenuItem>
+      )}
       <MenuItem icon="git-compare" onClick={() => onCompare(hash)}>
         Compare with HEAD
       </MenuItem>

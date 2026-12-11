@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import type { GraphCommit } from '../../../../shared/protocol';
-import { panelOf, panelSlots, stepKey } from './panel';
+import { extendSelected, headHistory, panelOf, panelSlots, stepKey, toggleSelected } from './panel';
 
 const commits = ['a', 'b', 'c'].map((hash) => ({ hash }) as GraphCommit);
 
@@ -47,5 +47,27 @@ describe('stepKey', () => {
     const more = [...commits, ...['d', 'e'].map((hash) => ({ hash }) as GraphCommit)];
     expect(stepKey('c', 1, 0, commits)).toBe('c');
     expect(stepKey('c', 1, 0, more)).toBe('d');
+  });
+});
+
+describe('selection', () => {
+  it('toggles a commit in, starting from the picked one, and out', () => {
+    expect(toggleSelected([], 'a', 'c')).toEqual(['a', 'c']);
+    expect(toggleSelected([], 'work', 'c')).toEqual(['c']);
+    expect(toggleSelected(['a', 'c'], 'c', 'a')).toEqual(['c']);
+  });
+
+  it('grows with Shift+Up/Down from the picked row and leaves Working Changes out', () => {
+    expect(extendSelected([], 'a', 1, 1, commits)).toEqual({ to: 'b', selected: ['a', 'b'] });
+    expect(extendSelected(['a', 'b'], 'b', 1, 1, commits)).toEqual({ to: 'c', selected: ['a', 'b', 'c'] });
+    expect(extendSelected([], 'a', -1, 1, commits)).toEqual({ to: 'work', selected: ['a'] });
+    expect(extendSelected(['c'], 'c', 1, 1, commits)).toEqual({ to: 'c', selected: ['c'] });
+  });
+
+  it('lists the commits reachable from HEAD', () => {
+    const c = (hash: string, parents: string[], head = false) =>
+      ({ hash, parents, refs: head ? [{ name: 'main', kind: 'head' }] : [] }) as unknown as GraphCommit;
+    const list = [c('s', ['b']), c('m', ['b'], true), c('b', ['r']), c('r', [])];
+    expect([...headHistory(list)].sort()).toEqual(['b', 'm', 'r']);
   });
 });

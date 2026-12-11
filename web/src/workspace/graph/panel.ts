@@ -42,3 +42,36 @@ export function stepKey(picked: string | null, delta: number, work: number, comm
   const to = at < 0 ? 0 : Math.min(count - 1, Math.max(0, at + delta));
   return keyAt(to, work, commits);
 }
+
+// Cmd/Ctrl+click: the commit joins or leaves the selection, which starts from the picked commit.
+export function toggleSelected(selected: string[], picked: string | null, key: string) {
+  const base = selected.length || !picked || picked === 'work' ? selected : [picked];
+  return base.includes(key) ? base.filter((k) => k !== key) : [...base, key];
+}
+
+// Shift+Up/Down: steps like `stepKey` and adds both rows to the selection (Working Changes is never in it).
+export function extendSelected(
+  selected: string[],
+  picked: string | null,
+  delta: number,
+  work: number,
+  commits: GraphCommit[],
+) {
+  const to = stepKey(picked, delta, work, commits);
+  const keys = [...selected, picked, to].filter((k): k is string => !!k && k !== 'work');
+  return { to, selected: [...new Set(keys)] };
+}
+
+// The loaded commits reachable from HEAD's row along parents.
+export function headHistory(commits: GraphCommit[]) {
+  const byHash = new Map(commits.map((c) => [c.hash, c]));
+  const seen = new Set<string>();
+  const todo = commits.filter((c) => c.refs.some((r) => r.kind === 'head')).map((c) => c.hash);
+  for (let hash = todo.pop(); hash; hash = todo.pop()) {
+    const c = byHash.get(hash);
+    if (!c || seen.has(hash)) continue;
+    seen.add(hash);
+    todo.push(...c.parents);
+  }
+  return seen;
+}

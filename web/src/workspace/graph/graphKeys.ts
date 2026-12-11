@@ -1,6 +1,6 @@
 import { useLayoutEffect, useState, type KeyboardEvent, type RefObject } from 'react';
 import type { GraphCommit } from '../../../../shared/protocol';
-import { rowOf, stepKey } from './panel';
+import { extendSelected, rowOf, stepKey } from './panel';
 
 const STEPS: Record<string, number> = { ArrowDown: 1, ArrowUp: -1, Home: -Infinity, End: Infinity };
 
@@ -10,7 +10,10 @@ type Keys = {
   commits: GraphCommit[];
   picked: string | null;
   expanded: boolean;
+  selected: string[];
+  // Picks a row, closing its details and clearing the selection.
   move: (key: string) => void;
+  select: (keys: string[]) => void;
   expand: (on: boolean) => void;
 };
 
@@ -51,13 +54,23 @@ function moveBy(key: string | null, step: number, k: Keys, focus: (key: string) 
   focus(to);
 }
 
+// Shift+Up/Down: moves like the arrow and adds both rows to the selection.
+function extendBy(key: string | null, step: number, k: Keys, focus: (key: string) => void) {
+  const { to, selected } = extendSelected(k.selected, key, step, k.work, k.commits);
+  if (!to) return;
+  moveBy(key, step, k, focus);
+  k.select(selected);
+}
+
 // Keys on a commit row: arrows, Home and End move the picked row (closing its details), Right opens the details or
-// steps into their files, Left closes them, the menu key or Shift+F10 opens the commit menu. Enter is the row's click.
+// steps into their files, Left closes them, Shift+Up/Down extends the selection, the menu key or Shift+F10 opens the
+// commit menu. Enter is the row's click.
 function rowKey(e: KeyboardEvent<HTMLElement>, row: HTMLElement, k: Keys, focus: (key: string) => void) {
   const key = row.dataset.key ?? null;
   const open = k.expanded && k.picked === key;
   const step = STEPS[e.key];
-  if (step) moveBy(key, step, k, focus);
+  if (e.shiftKey && Math.abs(step) === 1) extendBy(key, step, k, focus);
+  else if (step) moveBy(key, step, k, focus);
   else if (e.key === 'ArrowRight' && open) k.box.current?.querySelector<HTMLElement>('.graph-details .lr')?.focus();
   else if (e.key === 'ArrowRight' && key) {
     k.move(key);

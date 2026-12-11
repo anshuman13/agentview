@@ -19,7 +19,7 @@ import { CommitRow, WorkRow } from './GraphRow';
 import { StashMenuItems } from './RefLists';
 import { GraphMinimap } from './GraphMinimap';
 import { useGraphKeys } from './graphKeys';
-import { panelOf, panelSlots } from './panel';
+import { headHistory, panelOf, panelSlots, toggleSelected } from './panel';
 import { type GraphScope, graphScope, setGraphScope, useGraph, useStats, type GraphState } from './useGraph';
 import { commitToOpen, graphSearch } from '../blame/blameStore';
 import '../../styles/features/graph.css';
@@ -83,6 +83,7 @@ export function CommitGraph({
   run,
   onCompare,
   onCompareWith,
+  onCompareSelected,
 }: {
   graph: GraphState;
   reload: string;
@@ -90,6 +91,7 @@ export function CommitGraph({
   run: Run;
   onCompare: (hash: string) => void;
   onCompareWith: (hash: string, worktree?: boolean) => void;
+  onCompareSelected: (older: string, newer: string) => void;
 }) {
   const [query, setQuery] = useState('');
   const search = useSettled(query);
@@ -101,6 +103,8 @@ export function CommitGraph({
   const [showMap, setShowMap] = useState(() => stored(MINIMAP_KEY, false));
   const scope = graphScope.use();
   const [picked, setPicked] = useState<string | null>(null);
+  // Commits added with Cmd/Ctrl+click or Shift+Up/Down, for Compare Selected and Cherry-Pick Selected.
+  const [selected, setSelected] = useState<string[]>([]);
   const [ask, setAsk] = useState<ConfirmRequest | null>(null);
   const [expanded, setExpanded] = useState(false);
   const details = useDetails(expanded && picked && picked !== 'work' ? picked : null);
@@ -178,12 +182,43 @@ export function CommitGraph({
   const move = (key: string) => {
     setPicked(key);
     setExpanded(false);
+    setSelected([]);
   };
-  const pick = (key: string) => {
+  const pick = (key: string, e?: { metaKey: boolean; ctrlKey: boolean }) => {
+    if (e?.metaKey || e?.ctrlKey) {
+      setSelected(toggleSelected(selected, picked, key));
+      setPicked(key);
+      setExpanded(false);
+      return;
+    }
+    setSelected([]);
     setPicked(key);
     setExpanded(!(expanded && picked === key));
   };
-  const keys = useGraphKeys({ box, work, commits: list.commits, picked, expanded, move, expand: setExpanded });
+  const keys = useGraphKeys({
+    box,
+    work,
+    commits: list.commits,
+    picked,
+    expanded,
+    selected,
+    move,
+    select: setSelected,
+    expand: setExpanded,
+  });
+  // The selection in list order (newest first), and its commits (no merge or stash) off the current branch's history.
+  const chosen = list.commits.filter((c) => selected.includes(c.hash));
+  const onHead = headHistory(graph.commits);
+  const pickable = chosen.filter((c) => c.parents.length < 2 && c.refs[0]?.kind !== 'stash' && !onHead.has(c.hash));
+  // The commit menu's selection items, on a selected row while two or more are selected.
+  const selectionItems = (hash: string) =>
+    chosen.length < 2 || !selected.includes(hash)
+      ? {}
+      : {
+          compareSelected: chosen.length === 2 ? () => onCompareSelected(chosen[1].hash, chosen[0].hash) : undefined,
+          pickSelected: pickable.length > 1 ? pickable.map((p) => p.hash) : undefined,
+        };
+  const isSelected = (hash: string) => picked === hash || selected.includes(hash);
   const ab = { ahead: graph.page?.ahead ?? 0, behind: graph.page?.behind ?? 0 };
   const row = rowHeight(box.current);
   const { from, to, slots } = panelSlots(slice.from, slice.to, panel);
@@ -212,8 +247,8 @@ export function CommitGraph({
         ab={ab}
         stat={stats[c.hash]}
         showStats={showStats}
-        selected={picked === c.hash}
-        onClick={() => pick(c.hash)}
+        selected={isSelected(c.hash)}
+        onClick={(e) => pick(c.hash, e)}
         menu={
           c.refs[0]?.kind === 'stash' ? (
             <StashMenuItems
@@ -232,6 +267,7 @@ export function CommitGraph({
               onCompareWith={onCompareWith}
               undo={undoable(c, graph.page)}
               rewrite={rewritable(c, graph.page)}
+              {...selectionItems(c.hash)}
               onShowInGraph={search ? () => showInGraph(c.hash) : undefined}
             />
           )

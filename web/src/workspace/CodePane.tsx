@@ -17,7 +17,7 @@ import {
 import { isStale } from './editor/tabs/hotExit';
 import { wordWrap } from './editor/settings';
 import { fileChat } from '../chat/fileLink';
-import { Banner, Button, Confirm, type ConfirmRequest, IconButton, EmptyState, toast } from '../ui';
+import { Banner, Button, Confirm, type ConfirmRequest, IconButton, EmptyState, toast, Tooltip } from '../ui';
 import { readFlag, saveFlag } from '../ui/util';
 import { useRevFile } from './graph/RevisionFile';
 import { RevisionStep } from './graph/RevisionStep';
@@ -356,12 +356,12 @@ function GroupPane({ focused }: { focused: boolean }) {
       <div className="cd-bar">
         <Breadcrumbs path={openFile} rev={rev ? revLabel(rev) : undefined} />
         {large && !showDoc && (
-          <span
-            className="cd-large"
-            title="Bracket pair colors, minimap, sticky scroll, symbol highlights, TypeScript features and lint are off over 2 MB or 50,000 lines"
+          <Tooltip
+            text="Bracket pair colors, minimap, sticky scroll and TypeScript features are off over 2 MB or 50,000 lines"
+            placement="bottom"
           >
-            Large file: some features are off
-          </span>
+            <span className="cd-large">Large file: some features are off</span>
+          </Tooltip>
         )}
         <div className="cd-actions">
           {isDoc && (

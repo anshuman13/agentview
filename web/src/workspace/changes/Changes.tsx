@@ -527,6 +527,7 @@ export function Changes() {
           run={run}
           onCompare={(hash) => diff.pickBase(hash)}
           onCompareWith={compareWith}
+          onCompareSelected={(a, b) => setCompare({ a, b, mode: '2' })}
         />
       )}
       <Compare value={compare} onChange={setCompare} onClose={() => setCompare(null)} />

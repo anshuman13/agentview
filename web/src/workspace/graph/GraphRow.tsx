@@ -127,7 +127,7 @@ export function CommitRow({
   stat?: Stat;
   showStats: boolean;
   selected: boolean;
-  onClick: () => void;
+  onClick: (e: { metaKey: boolean; ctrlKey: boolean }) => void;
   menu?: ReactNode;
 }) {
   return (
