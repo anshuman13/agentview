@@ -282,9 +282,9 @@ async function mcpData(page: Page) {
   await page.route('**/api/mcp/icon*', (r) => r.fulfill({ status: 404, body: '' }));
 }
 
-const loginOld =
+export const loginOld =
   'import { find } from "./users";\n\n// Signs the user in.\nexport function login(id: string) {\n  const ttl = 60;\n  return find(id);\n}\n';
-const loginNew =
+export const loginNew =
   'import { find } from "./users";\n\n// Signs the user in for an hour.\nexport function login(id: string) {\n  const ttl = 3600;\n  const user = find(id);\n  return { user, ttl };\n}\n';
 
 export async function openCode(page: Page) {

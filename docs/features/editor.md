@@ -68,7 +68,9 @@ Close Others, Close to the Right, Close Saved, Close All, Pin or Unpin, the copy
 Pinned tabs sit first with a pin button that unpins, and Close Others, Close to the Right and Close Saved leave them.
 Cmd+Shift+T reopens the last closed file (a stack of 10), Cmd+Alt+Left/Right and Ctrl+Tab step through the tabs. Dirty
 files ask Save, Don't Save or Cancel before any close. Browser, Tool calls and pages keep their own tabs after the file
-tabs.
+tabs. The palette has View: Reopen Closed Editor, View: Close Other Editors (files with unsaved text stay open) and
+View: Pin or Unpin Editor while a file is shown. The "nothing lost" e2e tests in `web/e2e/editor.e2e.ts` cover the diff
+(inline, split, Changes only), revert, Add to chat, the conflict banner and the Markdown and CSV toggles.
 
 ## Split editor
 

@@ -1,6 +1,8 @@
 import { getState, setUi } from '../../app/store';
 import { createStore } from '../../ui/hooks/createStore';
-import { closeTabs, EMPTY_TABS, nextShown, reopenTab, stepTab, tabsOf, type TabState } from './tabs';
+import { bufferKey, getBuffer } from './buffers';
+import { addEditorCommands } from './commands';
+import { closeTabs, EMPTY_TABS, nextShown, othersOf, pinTab, reopenTab, stepTab, tabsOf, type TabState } from './tabs';
 
 // The open file tabs of one chat: a new chat starts from its recent files.
 const tabs = createStore<TabState>(EMPTY_TABS);
@@ -75,3 +77,38 @@ export function showTab(step: number) {
   const path = stepTab(getTabs(), getState().ui.openFile, step);
   if (path) setUi({ openFile: path, follow: false });
 }
+
+// Palette entries for the tab strip; Close Other Editors leaves files with unsaved text open.
+const shownFile = () => getState().ui.openFile;
+addEditorCommands([
+  {
+    id: 'editor:tabs.reopen',
+    label: 'View: Reopen Closed Editor',
+    key: 'Mod-Shift-t',
+    run: () => {
+      reopenClosed();
+      return true;
+    },
+  },
+  {
+    id: 'editor:tabs.closeOthers',
+    label: 'View: Close Other Editors',
+    key: '',
+    run: () => {
+      const shown = shownFile();
+      const chat = getState().session.id;
+      if (shown) closeFiles(othersOf(getTabs(), shown).filter((f) => !getBuffer(bufferKey(chat, f))));
+      return true;
+    },
+  },
+  {
+    id: 'editor:tabs.pin',
+    label: 'View: Pin or Unpin Editor',
+    key: '',
+    run: () => {
+      const shown = shownFile();
+      if (shown) setTabs(pinTab(getTabs(), shown, !getTabs().pinned.includes(shown)));
+      return true;
+    },
+  },
+]);

@@ -1,5 +1,5 @@
 import { expect, test } from './test';
-import { openExplorer } from './screens';
+import { loginNew, loginOld, openExplorer, tree } from './screens';
 
 // The Editor tab (docs/features/editor.md): the file view is editable at once and keeps unsaved text per file.
 
@@ -231,6 +231,20 @@ test('file tabs: pin, dirty dot, middle-click close, reopen and close with Cmd+W
   await page.keyboard.press('Meta+w');
   await expect(tab('chatMentions.ts')).toBeHidden();
   await expect(tab('compaction.ts')).toHaveAttribute('aria-selected', 'true');
+
+  await tree.locator('[data-path="server/src/session/styles.css"]').click();
+  await tree.locator('[data-path="server/src/session/chatMentions.ts"]').click();
+  await expect(tab('styles.css')).toBeVisible();
+  const palette = page.getByRole('dialog', { name: 'Command palette' });
+  await expect(async () => {
+    await page.evaluate(() => window.dispatchEvent(new Event('agentview:palette')));
+    await expect(palette).toBeVisible({ timeout: 500 });
+  }).toPass();
+  await page.keyboard.type('Close Other Editors');
+  await palette.getByRole('option', { name: /View: Close Other Editors/ }).click();
+  await expect(tab('build.ts')).toBeVisible();
+  await expect(tab('compaction.ts')).toBeVisible();
+  await expect(tab('styles.css')).toBeHidden();
 });
 
 test('split editor: Cmd+\\ splits, each group keeps its file and tabs, the last tab closes the split', async ({
@@ -560,4 +574,99 @@ test('TypeScript: hover card, error squiggle, F12 to another file and Shift+F12 
   await page.keyboard.press('F12');
   await expect(content).toContainText('mentions = []');
   expect(ops).toContain('definition');
+});
+
+test('nothing lost: diff views, revert, Add to chat and the conflict banner', async ({ page }, info) => {
+  const puts: { body: string; force: boolean }[] = [];
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => {
+      if (r.request().method() !== 'PUT')
+        return r.fulfill({ json: { content: loginNew, original: loginOld, mtime: 1 } });
+      const force = new URL(r.request().url()).searchParams.has('force');
+      puts.push({ body: r.request().postData() ?? '', force });
+      return puts.length === 2
+        ? r.fulfill({ status: 409, json: { error: 'changed' } })
+        : r.fulfill({ json: { mtime: 2 } });
+    },
+  );
+  await page.goto('/');
+  await page.locator('.activitybar [data-view="changes"]').click();
+  await page.locator('.scm-file').filter({ hasText: 'login.ts' }).click();
+  const pane = page.locator('.cd-pane');
+  await expect(pane.locator('.cm-deletedLine').filter({ hasText: 'ttl = 60' })).toBeVisible();
+  await pane.screenshot({ path: info.outputPath('editor-diff.png') });
+
+  await pane.getByRole('button', { name: 'Show the change side by side' }).click();
+  await expect(pane.locator('.cm-merge-a')).toContainText('ttl = 60');
+  await expect(pane.locator('.cm-merge-b')).toContainText('ttl = 3600');
+  await pane.getByRole('button', { name: 'Show the change inline' }).click();
+  await expect(pane.locator('.cm-merge-a')).toBeHidden();
+  await pane.getByRole('button', { name: 'Changes only' }).click();
+  await expect(pane.getByRole('button', { name: 'Changes only' })).toHaveAttribute('aria-pressed', 'false');
+
+  await pane.locator('.cm-line').filter({ hasText: 'ttl = 3600' }).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Revert this change' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Revert' }).click();
+  await expect.poll(() => puts.length).toBe(1);
+  expect(puts[0].body).toContain('const ttl = 60;');
+
+  await pane.getByRole('button', { name: 'Show the change against the last commit' }).click();
+  const content = pane.locator('.cm-content');
+  const inserted = page.evaluate(
+    () =>
+      new Promise<string>((r) =>
+        window.addEventListener('agentview:insert', (e) => r((e as CustomEvent).detail.text), { once: true }),
+      ),
+  );
+  await content.getByText('// Signs the user in for an hour.').dblclick();
+  await pane.getByRole('button', { name: 'Add to chat' }).click();
+  expect(await inserted).toContain('src/login.ts');
+
+  await content.click();
+  await page.keyboard.press('Meta+End');
+  await page.keyboard.type('// typed');
+  await page.keyboard.press('Meta+s');
+  const banner = pane.locator('.bn-text', { hasText: 'Changed on disk' });
+  await expect(banner).toBeVisible();
+  await pane.getByRole('button', { name: 'Overwrite' }).click();
+  await expect(banner).toBeHidden();
+  expect(puts.slice(1).map((p) => p.force)).toEqual([false, true]);
+  expect(puts[2].body).toContain('// typed');
+});
+
+test('nothing lost: Markdown render and CSV table keep their toggles', async ({ page }) => {
+  const text: Record<string, string> = {
+    'README.md': '# Notes\n\nSome **bold** text.\n',
+    'data.csv': 'name,count\nalpha,3\nbeta,5\n',
+  };
+  await page.route(
+    (u) => u.pathname === '/api/dir',
+    (r) =>
+      r.fulfill({
+        json: new URL(r.request().url()).searchParams.get('path')
+          ? []
+          : [...(tree[''] as unknown[]), { name: 'data.csv', dir: false, hidden: false }],
+      }),
+  );
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) =>
+      r.fulfill({ json: { content: text[new URL(r.request().url()).searchParams.get('path') ?? ''] ?? '', mtime: 1 } }),
+  );
+  await page.goto('/');
+  await page.locator('.activitybar [data-view="explorer"]').click();
+  const files = page.getByRole('tree', { name: 'Files' });
+  const pane = page.locator('.cd-pane');
+
+  await files.locator('[data-path="data.csv"]').click();
+  await expect(pane.locator('.csv td').filter({ hasText: 'beta' })).toBeVisible();
+  await pane.getByRole('button', { name: 'Show the raw text' }).click();
+  await expect(pane.locator('.cm-content')).toContainText('alpha,3');
+
+  await files.locator('[data-path="README.md"]').click();
+  await pane.getByRole('button', { name: 'Show the rendered document' }).click();
+  await expect(pane.getByRole('heading', { name: 'Notes' })).toBeVisible();
+  await pane.getByRole('button', { name: 'Show the Markdown source' }).click();
+  await expect(pane.locator('.cm-content')).toContainText('Some **bold** text.');
 });
