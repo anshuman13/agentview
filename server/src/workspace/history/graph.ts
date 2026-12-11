@@ -73,11 +73,12 @@ async function lastFetch(cwd: string) {
 
 export async function graphPage(cwd: string, query: URLSearchParams): Promise<GraphPage> {
   const { skip, limit } = paging(query);
-  const [page, branch, upstream, fetched] = await Promise.all([
+  const [page, branch, upstream, fetched, origin] = await Promise.all([
     logPage(cwd, ALL_REFS, skip, limit),
     trimmed(safeGit(cwd, ['symbolic-ref', '--short', '-q', 'HEAD'], [0, 1])),
     trimmed(safeGit(cwd, ['rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{u}'])),
     lastFetch(cwd),
+    trimmed(safeGit(cwd, ['remote', 'get-url', 'origin'])),
   ]);
   const head = branch || (await trimmed(safeGit(cwd, ['rev-parse', '--short', 'HEAD'])));
   let ahead = 0;
@@ -93,6 +94,7 @@ export async function graphPage(cwd: string, query: URLSearchParams): Promise<Gr
     ahead,
     behind,
     ...(fetched !== undefined && { lastFetch: fetched }),
+    ...(origin && { origin }),
   };
 }
 

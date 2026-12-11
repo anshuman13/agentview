@@ -397,7 +397,15 @@ export function Changes() {
           <Committed branch={diff.branch} current={status?.branch} onBase={diff.pickBase} {...diff.opts} />
         )}
       </RowList>
-      {status && <CommitGraph graph={graph} reload={graphKey} changed={files.length} />}
+      {status && (
+        <CommitGraph
+          graph={graph}
+          reload={graphKey}
+          files={files}
+          run={run}
+          onCompare={(hash) => diff.pickBase(hash)}
+        />
+      )}
       <Findings target="local" />
       {ask && <Confirm {...ask} onClose={() => setAsk(null)} />}
     </Pane>

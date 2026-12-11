@@ -338,8 +338,36 @@ const graphPage = (u: URL) => {
     ahead: 2,
     behind: 0,
     lastFetch: Date.now() - 300_000,
+    origin: 'git@github.com:o/r.git',
     more: skip + limit < all.length,
   };
+};
+// One stub commit's details: a body line and three files, one renamed.
+const commitDetails = (u: URL) => {
+  const hash = u.searchParams.get('hash') ?? '';
+  const c = graphCommits().find((x) => x.hash === hash);
+  if (!c) return json({ error: 'unknown commit' }, 404);
+  return {
+    hash: c.hash,
+    parents: c.parents,
+    author: c.author,
+    email: c.email,
+    at: c.at,
+    message: `${c.subject}\n\nThe session now lasts an hour; the test covers the expiry.`,
+    files: [
+      { path: 'src/login.ts', status: 'M', add: 12, del: 3 },
+      { path: 'src/login.test.ts', status: 'A', add: 40, del: 0 },
+      { path: 'src/auth/session.ts', from: 'src/session.ts', status: 'R', add: 2, del: 2 },
+    ],
+  };
+};
+// A file at a revision: the parent side (a `^` rev or a parent hash) has the old timeout.
+const revFile = (u: URL) => {
+  const rev = u.searchParams.get('rev') ?? '';
+  const old = rev.endsWith('^') || rev.startsWith('def5678');
+  const lines = Array.from({ length: 30 }, (_, i) => `export const line${i} = ${i};`);
+  lines[10] = `export const SESSION_MINUTES = ${old ? 15 : 60};`;
+  return { exists: true, binary: false, content: `${lines.join('\n')}\n` };
 };
 // Commit search over the stub graph: message by default, `author:` and `sha:` prefixes, case-insensitive.
 const graphSearch = (u: URL) => {
@@ -810,6 +838,8 @@ const GET: Record<string, (u: URL) => unknown> = {
   '/api/git/stats': graphStats,
   '/api/git/search': graphSearch,
   '/api/git/refs': gitRefs,
+  '/api/git/details': commitDetails,
+  '/api/git/file': revFile,
   '/api/git/pull': () => json({ error: 'fatal: Not possible to fast-forward, aborting.' }, 409),
   '/api/gh/prs': () => [
     {

@@ -13,6 +13,9 @@ import { FOLLOW_KEY } from './followLogic';
 import { readText, saveText, stored } from '../../ui/util';
 import { parseOutbox, type Queued } from './outboxLogic';
 
+// A commit's file; `base` is the revision to diff against, null for a root commit.
+export type OpenRev = { hash: string; path: string; base: string | null; from?: string };
+
 type UiState = {
   connected: boolean;
   restarting?: boolean;
@@ -20,6 +23,8 @@ type UiState = {
   openFile: string | null;
   openLine?: number | null;
   openFrom?: OpenFrom | null;
+  // A file as it was in a commit, shown read-only as the diff against `base` (its path there is `from` after a rename).
+  openRev?: OpenRev | null;
   follow: boolean;
   // The file this turn took the editor for, and the files it edited after that, waiting to be opened.
   followed?: string | null;
@@ -149,7 +154,9 @@ export function notice(text: string) {
 }
 
 export function setUi(patch: Partial<UiState>) {
-  set((s) => ({ ui: { ...s.ui, ...patch } }));
+  // Opening a file any other way leaves the commit view.
+  const rev = 'openFile' in patch && !('openRev' in patch) ? { openRev: null } : {};
+  set((s) => ({ ui: { ...s.ui, ...rev, ...patch } }));
 }
 
 export const getState = () => state;

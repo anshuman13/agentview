@@ -3,7 +3,7 @@ import { mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'bun:test';
 import { gitEnv } from '../../../../testing.js';
-import type { GitRevFile, GraphPage, GraphSearch, GraphStats } from '../../../../shared/protocol.js';
+import type { GitCommitDetail, GitRevFile, GraphPage, GraphSearch, GraphStats } from '../../../../shared/protocol.js';
 import { route, tempRepo } from './testRepo.js';
 import { parseRefs, parseSearch } from './graph.js';
 
@@ -52,6 +52,7 @@ describe('graph', () => {
     expect(init.refs).toEqual([{ name: 'v1', kind: 'tag' }]);
     expect(init.parents).toEqual([]);
     expect(page).toMatchObject({ head: 'main', upstream: 'origin/main', ahead: 3, behind: 0, more: false });
+    expect(page.origin).toBe('https://github.com/o/r.git');
     expect(page.lastFetch).toBeUndefined();
   });
 
@@ -152,5 +153,25 @@ describe('stats, file and compare', () => {
     expect(three.files.map((f) => f.path)).toEqual(['a.txt']);
     await expect(route(merge.dir, 'compare', { a: '--all', b: 'main' })).rejects.toThrow('Pick');
     await expect(route(merge.dir, 'compare', { a: 'nope', b: 'main' })).rejects.toThrow('Unknown ref');
+  });
+});
+
+describe('commit details', () => {
+  const commits = async () => (await route<GraphPage>(merge.dir, 'graph')).commits;
+
+  it('lists files with status and counts, a rename with its old path', async () => {
+    const [move, mergeC, fix, , init] = await commits();
+    const moved = await route<GitCommitDetail>(merge.dir, 'details', { hash: move.hash });
+    expect(moved.message).toBe('Move file');
+    expect(moved.parents).toEqual([mergeC.hash]);
+    expect(moved.files).toEqual([{ status: 'R', from: 'b.txt', path: 'src/Widget.ts', add: 0, del: 0 }]);
+    const fixed = await route<GitCommitDetail>(merge.dir, 'details', { hash: fix.hash });
+    expect(fixed).toMatchObject({ author: 'Alice Smith', email: 'alice@x', at: fix.at });
+    expect(fixed.files).toEqual([{ status: 'M', path: 'a.txt', add: 1, del: 1 }]);
+    const merged = await route<GitCommitDetail>(merge.dir, 'details', { hash: mergeC.hash });
+    expect(merged.files).toEqual([{ status: 'A', path: 'b.txt', add: 2, del: 0 }]);
+    const root = await route<GitCommitDetail>(merge.dir, 'details', { hash: init.hash });
+    expect(root.files).toEqual([{ status: 'A', path: 'a.txt', add: 1, del: 0 }]);
+    await expect(route(merge.dir, 'details', { hash: '--all' })).rejects.toThrow('hash');
   });
 });

@@ -1,0 +1,27 @@
+import type { GraphCommit } from '../../../../shared/protocol';
+
+// The details panel under a picked row: `size` rows of the windowed list right after list row `at`.
+export type Panel = { at: number; size: number } | null;
+
+// The panel for a picked commit hash or 'work' (Working Changes, list row 0 when `work` is 1); null when the
+// picked row is not in the list.
+export function panelOf(picked: string | null, work: number, commits: GraphCommit[], size: number): Panel {
+  if (picked === null) return null;
+  const at = picked === 'work' ? (work ? 0 : -1) : commits.findIndex((c) => c.hash === picked);
+  if (at < 0) return null;
+  return { at: picked === 'work' ? 0 : work + at, size };
+}
+
+// The window's slots from `from` to `to` (in rows, the panel counted as `size`): list row indexes and the panel as
+// one slot. A window edge inside the panel moves out to the panel's edge, so it always renders whole.
+export function panelSlots(from: number, to: number, panel: Panel) {
+  const inside = (i: number) => !!panel && i > panel.at && i <= panel.at + panel.size;
+  const start = panel && inside(from) ? panel.at + 1 : from;
+  const end = panel && inside(to - 1) ? panel.at + panel.size + 1 : to;
+  const slots: (number | 'panel')[] = [];
+  for (let i = start; i < end; i++) {
+    if (!panel || !inside(i)) slots.push(panel && i > panel.at ? i - panel.size : i);
+    else if (i === panel.at + 1) slots.push('panel');
+  }
+  return { from: start, to: end, slots };
+}

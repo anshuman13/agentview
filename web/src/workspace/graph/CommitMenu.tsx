@@ -1,0 +1,89 @@
+import type { GraphCommit } from '../../../../shared/protocol';
+import { type ConfirmRequest, MenuItem, MenuSeparator, toast } from '../../ui';
+import { copyText } from '../../ui/util';
+import { fetchDetails } from './gitApi';
+import { githubCommit } from './github';
+
+type Run = (action: string, body: object) => Promise<boolean>;
+
+const copy = (text: string | Promise<string>) => {
+  // Safari copies only inside the click, so a text still loading goes in as a pending ClipboardItem.
+  const done =
+    typeof text !== 'string' && typeof ClipboardItem !== 'undefined'
+      ? navigator.clipboard.write([
+          new ClipboardItem({ 'text/plain': text.then((t) => new Blob([t], { type: 'text/plain' })) }),
+        ])
+      : Promise.resolve(text).then(copyText);
+  done.then(
+    () => toast('Copied'),
+    () => toast('Could not copy'),
+  );
+};
+
+// A graph commit's ⋯ and right-click menu. Writes ask first, then go through `run` (Changes' git runner).
+export function CommitMenuItems({
+  commit,
+  origin,
+  run,
+  ask,
+  onCompare,
+}: {
+  commit: GraphCommit;
+  origin?: string;
+  run: Run;
+  ask: (req: ConfirmRequest) => void;
+  onCompare: (hash: string) => void;
+}) {
+  const { hash } = commit;
+  const short = hash.slice(0, 7);
+  const github = githubCommit(origin, hash);
+  const named = (kind: 'branch' | 'tag', action: string) =>
+    ask({
+      title: `Create ${kind} at ${short}`,
+      detail: commit.subject,
+      action: `Create ${kind}`,
+      icon: kind === 'tag' ? 'tag' : 'git-branch',
+      input: { value: '', placeholder: `${kind === 'tag' ? 'Tag' : 'Branch'} name` },
+      run: (name) => run(action, { name, at: hash }),
+    });
+  const apply = (title: string, action: string, verb: string) =>
+    ask({
+      title: `${title} ${short}?`,
+      detail: `${commit.subject}. A conflict stops it and lists the conflicted files under Changes.`,
+      action: verb,
+      neutral: true,
+      run: () => run(action, { hash }),
+    });
+  return (
+    <>
+      <MenuItem icon="copy" onClick={() => copy(hash)}>
+        Copy SHA
+      </MenuItem>
+      <MenuItem icon="copy" onClick={() => copy(fetchDetails(hash).then((d) => d.message))}>
+        Copy Message
+      </MenuItem>
+      {github && (
+        <MenuItem icon="github" onClick={() => window.open(github, '_blank', 'noreferrer')}>
+          Open on GitHub
+        </MenuItem>
+      )}
+      <MenuSeparator />
+      <MenuItem icon="git-branch" onClick={() => named('branch', 'create-branch')}>
+        Create Branch Here...
+      </MenuItem>
+      <MenuItem icon="tag" onClick={() => named('tag', 'create-tag')}>
+        Create Tag Here...
+      </MenuItem>
+      <MenuItem icon="git-pull-request" onClick={() => apply('Cherry-pick', 'cherry-pick', 'Cherry-pick')}>
+        Cherry-pick Commit
+      </MenuItem>
+      <MenuItem icon="discard" onClick={() => apply('Revert', 'revert-commit', 'Revert')}>
+        Revert Commit
+      </MenuItem>
+      <MenuSeparator />
+      <MenuItem icon="git-compare" onClick={() => onCompare(hash)}>
+        Compare with HEAD
+      </MenuItem>
+    </>
+  );
+}

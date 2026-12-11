@@ -12,6 +12,7 @@ import { Icon } from '../ui/Icon';
 import { Banner, Button, IconButton, EmptyState, toast, Tooltip } from '../ui';
 import { readFlag, saveFlag } from '../ui/util';
 import { FileIcon } from './files/FileIcon';
+import { useRevFile } from './graph/RevisionFile';
 import { isTablePath } from './docs/csv';
 
 import { getOpened, getOpenedChat, setOpened, setOpenedChat } from './files/opened';
@@ -101,10 +102,10 @@ class Guard extends Component<{ children: ReactNode }, { error: boolean }> {
   }
 }
 
-function Breadcrumbs({ path }: { path: string }) {
+function Breadcrumbs({ path, rev }: { path: string; rev?: string }) {
   const parts = path.split('/');
   return (
-    <Tooltip text={path}>
+    <Tooltip text={rev ? `${path} at ${rev}` : path}>
       <div className="cd-crumbs">
         {parts.map((p, i) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: path segments are fixed text with no state
@@ -113,6 +114,7 @@ function Breadcrumbs({ path }: { path: string }) {
             <span className="cd-crumb">
               {i === parts.length - 1 && <FileIcon name={p} />}
               {p}
+              {rev && i === parts.length - 1 && ` (${rev})`}
             </span>
           </Fragment>
         ))}
@@ -144,7 +146,16 @@ export function CodePane() {
   const key = bufferKey(chat, openFile ?? '');
   const dirty = useDirty(key);
   const readChat = useStore((s) => fileChat(s.ui.openFile, s.ui.openFrom, s.live));
-  const [file, reload, mtime] = useFile(openFile, recent[0] === openFile ? recent : null, dirty, readChat);
+  // A commit's file from Source Control: read-only, always its diff against the commit's base.
+  const rev = useStore((s) => (s.ui.openRev?.path === s.ui.openFile ? s.ui.openRev : null));
+  const revFile = useRevFile(rev);
+  const [diskFile, reload, mtime] = useFile(
+    rev ? null : openFile,
+    recent[0] === openFile ? recent : null,
+    dirty,
+    readChat,
+  );
+  const file = rev ? revFile : diskFile;
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: openFile is the trigger: another file drops the save state
   useEffect(() => {
@@ -167,11 +178,11 @@ export function CodePane() {
   if (!openFile) return null;
 
   // Unsaved text shows in the file view: the diff against HEAD returns once it is saved or dropped.
-  const canDiff = Boolean(file?.original) && file?.original !== file?.content && !dirty;
-  const isDoc = isDocPath(openFile);
-  const isTable = isTablePath(openFile);
+  const canDiff = !rev && Boolean(file?.original) && file?.original !== file?.content && !dirty;
+  const isDoc = !rev && isDocPath(openFile);
+  const isTable = !rev && isTablePath(openFile);
   const showDoc = preview && (isDoc || isTable);
-  const diff = canDiff && mode === 'diff' && !showDoc;
+  const diff = Boolean(rev) || (canDiff && mode === 'diff' && !showDoc);
 
   const onChange = (text: string) => {
     if (!file) return;
@@ -232,7 +243,7 @@ export function CodePane() {
   return (
     <div className="cd-pane">
       <div className="cd-bar">
-        <Breadcrumbs path={openFile} />
+        <Breadcrumbs path={openFile} rev={rev?.hash.slice(0, 7)} />
         <div className="cd-actions">
           {isDoc && (
             <Toggle
@@ -340,7 +351,7 @@ export function CodePane() {
       )}
       {file?.binary && <EmptyState look="line" title="Binary file" />}
       {file && !file.error && !file.image && !file.binary && (
-        <Guard key={`${file.path}:${showDoc}:${fresh}`}>
+        <Guard key={`${file.path}:${showDoc}:${fresh}:${rev?.hash ?? ''}`}>
           <Suspense fallback={null}>
             {showDoc ? (
               isTable ? (

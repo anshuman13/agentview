@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import type { GraphCommit } from '../../../../shared/protocol';
 import { Avatar, ListRow, Tooltip, cssVars } from '../../ui';
 import { Icon } from '../../ui/Icon';
@@ -119,6 +119,7 @@ export function CommitRow({
   showStats,
   selected,
   onClick,
+  menu,
 }: {
   commit: GraphCommit;
   row?: LaneRow;
@@ -127,10 +128,12 @@ export function CommitRow({
   showStats: boolean;
   selected: boolean;
   onClick: () => void;
+  menu?: ReactNode;
 }) {
   return (
     <ListRow
       className="graph-row"
+      menu={menu}
       aria-label={`${commit.subject}, ${commit.author}, ${commit.hash.slice(0, 7)}`}
       selected={selected}
       icon={

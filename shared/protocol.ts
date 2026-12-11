@@ -683,11 +683,24 @@ export type GraphPage = {
   ahead: number;
   behind: number;
   lastFetch?: number;
+  // The fetch URL of `origin`, for links to the commit on GitHub.
+  origin?: string;
   more: boolean;
 };
 export type GraphSearch = { commits: GraphCommit[]; more: boolean };
 export type GraphStats = Record<string, { add: number; del: number; files: number }>;
 export type GitRevFile = { exists: boolean; binary: boolean; content: string };
+// One commit in Source Control's details: its files against the first parent; a rename keeps its old path in `from`.
+export type CommitFile = { path: string; from?: string; status: string; add: number; del: number };
+export type GitCommitDetail = {
+  hash: string;
+  parents: string[];
+  author: string;
+  email: string;
+  at: number;
+  message: string;
+  files: CommitFile[];
+};
 
 // The Source Control ref lists. ahead and behind count against the branch's upstream; gone when the upstream was deleted.
 export type RefBranch = {

@@ -171,3 +171,41 @@
   max-width: none;
   margin: 0;
 }
+
+/* A picked commit's details (graph/CommitDetails.tsx), sized in whole rows inside the windowed list and scrolled
+   on its own: subject, body and author line, then the files. */
+.graph-details {
+  height: var(--panel-h);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-block: 1px solid var(--border);
+  background: var(--surf-panel);
+}
+.graph-details-top {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--pane-inset);
+}
+.graph-details-subject {
+  font-weight: 600;
+}
+.graph-details-body {
+  white-space: pre-wrap;
+  color: var(--fg-muted);
+}
+.graph-details-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  color: var(--fg-muted);
+  font-size: var(--text-meta);
+}
+.graph-details-meta > span {
+  white-space: nowrap;
+}
+.graph-details-meta > :nth-child(2) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

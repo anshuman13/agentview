@@ -1,8 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { MenuItem, MoreMenu, RowList, SearchBox, SectionHeader } from '../../ui';
-import { RowGap, useRowSlice } from '../../ui/hooks/useRowSlice';
+import type { GitFile } from '../../../../shared/protocol';
+import { Confirm, type ConfirmRequest, MenuItem, MoreMenu, RowList, SearchBox, SectionHeader } from '../../ui';
+import { RowGap, rowHeight, useRowSlice } from '../../ui/hooks/useRowSlice';
 import { save, stored } from '../../ui/util';
+import { CommitDetails, WorkDetails, panelRows, useDetails } from './CommitDetails';
+import { CommitMenuItems } from './CommitMenu';
 import { CommitRow, WorkRow } from './GraphRow';
+import { panelOf, panelSlots } from './panel';
 import { useGraph, useStats, type GraphState } from './useGraph';
 import '../../styles/features/graph.css';
 
@@ -10,6 +14,8 @@ const STATS_KEY = 'agentview.graphChanges';
 // The next page loads when the view comes within this many rows of the last loaded one.
 const NEAR_END = 40;
 const SEARCH_WAIT = 250;
+
+type Run = (action: string, body: object) => Promise<boolean>;
 
 // The search text once typing stops.
 function useSettled(text: string) {
@@ -34,8 +40,21 @@ function Notes({ list, searching }: { list: GraphState; searching: boolean }) {
 
 // "Commit graph" under Changes in Source Control: Working Changes, then every commit over all refs with its lanes,
 // refs, author, subject, age and sha, paged and windowed. The search box swaps in matching commits without lanes,
-// paged the same way; Esc or clearing it brings the graph back.
-export function CommitGraph({ graph, reload, changed }: { graph: GraphState; reload: string; changed: number }) {
+// paged the same way; Esc or clearing it brings the graph back. A picked row opens its details below it, counted as
+// `size` rows of the window so the rows under it keep their place.
+export function CommitGraph({
+  graph,
+  reload,
+  files,
+  run,
+  onCompare,
+}: {
+  graph: GraphState;
+  reload: string;
+  files: GitFile[];
+  run: Run;
+  onCompare: (hash: string) => void;
+}) {
   const [query, setQuery] = useState('');
   const search = useSettled(query);
   const found = useGraph(search ? reload : '', search);
@@ -44,10 +63,13 @@ export function CommitGraph({ graph, reload, changed }: { graph: GraphState; rel
   const [menu, setMenu] = useState(false);
   const [showStats, setShowStats] = useState(() => stored(STATS_KEY, false));
   const [picked, setPicked] = useState<string | null>(null);
+  const [ask, setAsk] = useState<ConfirmRequest | null>(null);
+  const details = useDetails(picked && picked !== 'work' ? picked : null);
   const stats = useStats(list.commits, showStats);
   const box = useRef<HTMLDivElement>(null);
-  const work = changed > 0 && !search ? 1 : 0;
-  const count = work + list.commits.length;
+  const work = files.length > 0 && !search ? 1 : 0;
+  const panel = panelOf(picked, work, list.commits, panelRows(picked, files.length, details?.detail));
+  const count = work + list.commits.length + (panel?.size ?? 0);
   const slice = useRowSlice(box, open ? count : 0);
   const { next } = list;
   useEffect(() => {
@@ -59,27 +81,35 @@ export function CommitGraph({ graph, reload, changed }: { graph: GraphState; rel
     setShowStats(!showStats);
     save(STATS_KEY, !showStats);
   };
+  const pick = (key: string) => setPicked(picked === key ? null : key);
   const ab = { ahead: graph.page?.ahead ?? 0, behind: graph.page?.behind ?? 0 };
-  const rows = [];
-  for (let i = slice.from; i < slice.to; i++) {
-    if (i < work) {
-      rows.push(<WorkRow key="work" count={changed} selected={picked === 'work'} onClick={() => setPicked('work')} />);
-      continue;
-    }
-    const c = list.commits[i - work];
-    rows.push(
+  const row = rowHeight(box.current);
+  const { from, to, slots } = panelSlots(slice.from, slice.to, panel);
+  const height = (panel?.size ?? 0) * row;
+  const rows = slots.map((n) => {
+    if (n === 'panel')
+      return picked === 'work' ? (
+        <WorkDetails key="details" files={files} height={height} />
+      ) : (
+        <CommitDetails key="details" got={details} height={height} />
+      );
+    if (n < work)
+      return <WorkRow key="work" count={files.length} selected={picked === 'work'} onClick={() => pick('work')} />;
+    const c = list.commits[n - work];
+    return (
       <CommitRow
         key={c.hash}
         commit={c}
-        row={search ? undefined : graph.rows[i - work]}
+        row={search ? undefined : graph.rows[n - work]}
         ab={ab}
         stat={stats[c.hash]}
         showStats={showStats}
         selected={picked === c.hash}
-        onClick={() => setPicked(c.hash)}
-      />,
+        onClick={() => pick(c.hash)}
+        menu={<CommitMenuItems commit={c} origin={graph.page?.origin} run={run} ask={setAsk} onCompare={onCompare} />}
+      />
     );
-  }
+  });
 
   return (
     <section className="graph" aria-label="Commit graph">
@@ -103,13 +133,14 @@ export function CommitGraph({ graph, reload, changed }: { graph: GraphState; rel
           <Notes list={list} searching={!!search} />
           <div className="graph-scroll" ref={box}>
             <RowList label="Commit graph">
-              <RowGap height={slice.before} />
+              <RowGap height={from * row} />
               {rows}
-              <RowGap height={slice.after} />
+              <RowGap height={(count - to) * row} />
             </RowList>
           </div>
         </>
       )}
+      {ask && <Confirm {...ask} onClose={() => setAsk(null)} />}
     </section>
   );
 }

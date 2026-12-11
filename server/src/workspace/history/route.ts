@@ -1,5 +1,6 @@
 import { historyAction } from './actions.js';
 import { blame, fileLog } from './blame.js';
+import { commitDetail } from './commit.js';
 import { commitStats, compareRefs, fileAt, graphPage, searchCommits } from './graph.js';
 import { gitRefs } from './refs.js';
 
@@ -11,6 +12,7 @@ const READS: Record<string, (cwd: string, query: URLSearchParams) => Promise<unk
   compare: compareRefs,
   refs: gitRefs,
   blame,
+  details: commitDetail,
 };
 
 // The Source Control history routes under /api/git/; undefined for a route this folder does not serve.

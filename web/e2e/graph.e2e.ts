@@ -64,3 +64,38 @@ test('commit search swaps the graph for matches and Esc brings it back', async (
   await expect(graph.locator('.graph-work')).toBeVisible();
   await expect(graph.locator('.graph-lanes').first()).toBeVisible();
 });
+
+test('a picked commit shows its details and a file opens its diff at that commit', async ({ page }, info) => {
+  await screens['source-control'](page);
+  const graph = page.getByRole('tree', { name: 'Commit graph' });
+  await graph.locator('.graph-row').filter({ hasText: 'Keep the user signed in' }).click();
+  const details = page.getByRole('region', { name: 'Commit details' });
+  await expect(details).toContainText('The session now lasts an hour');
+  await expect(details.locator('.graph-sha')).toHaveText('abc1234');
+  await expect(details.getByRole('treeitem')).toHaveCount(3);
+  await expect(graph.locator('.graph-row').filter({ hasText: 'Add a test' })).toBeVisible();
+  await page.screenshot({ path: info.outputPath('details.png') });
+  await details.getByRole('treeitem', { name: /^src\/login.ts/ }).click();
+  await expect(page.locator('.cd-crumbs')).toContainText('login.ts (abc1234)');
+  await expect(page.locator('.cm-deletedChunk, .cm-deletedLine').first()).toContainText('SESSION_MINUTES = 15');
+  await page.screenshot({ path: info.outputPath('revision.png') });
+});
+
+test('a commit menu offers copy, GitHub, branch, tag, cherry-pick, revert and compare', async ({ page }) => {
+  await screens['source-control'](page);
+  const row = page.getByRole('tree', { name: 'Commit graph' }).locator('.graph-row').filter({ hasText: 'Add a test' });
+  await row.click({ button: 'right' });
+  const items = page.getByRole('menuitem');
+  await expect(items).toHaveText([
+    'Copy SHA',
+    'Copy Message',
+    'Open on GitHub',
+    'Create Branch Here...',
+    'Create Tag Here...',
+    'Cherry-pick Commit',
+    'Revert Commit',
+    'Compare with HEAD',
+  ]);
+  await items.filter({ hasText: 'Create Branch Here' }).click();
+  await expect(page.getByRole('alertdialog')).toContainText('Create branch at def5678');
+});

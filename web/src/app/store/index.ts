@@ -11,6 +11,7 @@ export {
   subscribe,
   useCodeDir,
   useStore,
+  type OpenRev,
   type State,
 } from './core';
 export { forgetSeenBefore, markSeen, markUnread, seenBefore } from './seen';
