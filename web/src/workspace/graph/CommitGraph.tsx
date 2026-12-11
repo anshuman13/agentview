@@ -182,15 +182,17 @@ export function CommitGraph({
         selected={picked === c.hash}
         onClick={() => pick(c.hash)}
         menu={
-          <CommitMenuItems
-            commit={c}
-            origin={graph.page?.origin}
-            run={run}
-            ask={setAsk}
-            onCompare={onCompare}
-            onCompareWith={onCompareWith}
-            undo={undoable(c, graph.page)}
-          />
+          c.refs[0]?.kind !== 'stash' && (
+            <CommitMenuItems
+              commit={c}
+              origin={graph.page?.origin}
+              run={run}
+              ask={setAsk}
+              onCompare={onCompare}
+              onCompareWith={onCompareWith}
+              undo={undoable(c, graph.page)}
+            />
+          )
         }
       />
     );

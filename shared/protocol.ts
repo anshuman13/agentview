@@ -667,7 +667,8 @@ export type GitStatus = {
 export type GitCommit = { hash: string; subject: string; at: number };
 
 // The Source Control commit graph: one page of commits over all branches, remotes and tags, newest first in topo order.
-export type GraphRef = { name: string; kind: 'head' | 'branch' | 'remote' | 'tag' };
+// A stash row carries one `stash` ref (`stash@{n}`) and only its first parent.
+export type GraphRef = { name: string; kind: 'head' | 'branch' | 'remote' | 'tag' | 'stash' };
 export type GraphCommit = {
   hash: string;
   parents: string[];

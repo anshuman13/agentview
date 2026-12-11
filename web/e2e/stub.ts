@@ -338,8 +338,18 @@ const graphPage = (u: URL) => {
   const skip = Number(u.searchParams.get('skip') ?? 0);
   const limit = Number(u.searchParams.get('limit') ?? 200);
   const all = graphCommits();
+  const commits = all.slice(skip, skip + limit);
+  const base = commits.findIndex((c) => c.hash.startsWith('e1e1e1e'));
+  if (base >= 0)
+    commits.splice(base, 0, {
+      ...commits[base],
+      hash: '5a5a5a5'.padEnd(40, '0'),
+      parents: [commits[base].hash],
+      subject: 'WIP on main: half-done search',
+      refs: [{ name: 'stash@{0}', kind: 'stash' }],
+    });
   return {
-    commits: all.slice(skip, skip + limit),
+    commits,
     head: 'fix-login',
     upstream: 'origin/fix-login',
     ahead: 2,

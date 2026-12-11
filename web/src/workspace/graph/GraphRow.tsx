@@ -11,7 +11,7 @@ const TONES = 8;
 
 const WORK_LINE: LaneRow['lines'] = [{ half: 'bottom', from: 0, to: 0, tone: 0 }];
 
-function draw(el: HTMLCanvasElement, row: LaneRow | undefined, work: boolean, width: number) {
+function draw(el: HTMLCanvasElement, row: LaneRow | undefined, hollow: boolean, width: number) {
   const g = el.getContext('2d');
   if (!g) return;
   const dpr = window.devicePixelRatio || 1;
@@ -35,21 +35,21 @@ function draw(el: HTMLCanvasElement, row: LaneRow | undefined, work: boolean, wi
   }
   const lane = row?.lane ?? 0;
   g.beginPath();
-  g.arc(x(lane), mid, work ? 3.5 : 4, 0, Math.PI * 2);
+  g.arc(x(lane), mid, hollow ? 3.5 : 4, 0, Math.PI * 2);
   g.strokeStyle = g.fillStyle = tone(lane);
-  if (work) g.fillStyle = css.getPropertyValue('--surf-sidebar').trim();
+  if (hollow) g.fillStyle = css.getPropertyValue('--surf-sidebar').trim();
   g.fill();
   g.stroke();
 }
 
 // The lane cell: lines through the row and the commit's dot, drawn on a canvas in the lane colour tokens.
-// Without a row it is the Working Changes row: a hollow dot on lane 0 with a line down.
-function Lanes({ row }: { row?: LaneRow }) {
+// Without a row it is the Working Changes row: a hollow dot on lane 0 with a line down. A stash also gets a hollow dot.
+function Lanes({ row, hollow = !row }: { row?: LaneRow; hollow?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const width = Math.max(1, row?.width ?? 1) * LANE;
   useLayoutEffect(() => {
-    if (ref.current) draw(ref.current, row, !row, width);
-  }, [row, width]);
+    if (ref.current) draw(ref.current, row, hollow, width);
+  }, [row, hollow, width]);
   return <canvas ref={ref} className="graph-lanes" aria-hidden />;
 }
 
@@ -64,7 +64,7 @@ export function age(at: number, now = Date.now()) {
   return d < 365 ? `${Math.floor(d / 30)}mo` : `${Math.floor(d / 365)}y`;
 }
 
-const REF_ICON = { head: 'git-branch', branch: 'git-branch', remote: 'cloud', tag: 'tag' } as const;
+const REF_ICON = { head: 'git-branch', branch: 'git-branch', remote: 'cloud', tag: 'tag', stash: 'git-stash' } as const;
 
 export type AheadBehind = { ahead: number; behind: number };
 
@@ -139,7 +139,7 @@ export function CommitRow({
       selected={selected}
       icon={
         <>
-          {row && <Lanes row={row} />}
+          {row && <Lanes row={row} hollow={commit.refs[0]?.kind === 'stash'} />}
           <Refs commit={commit} ab={ab} tone={(row?.lane ?? 0) % TONES} />
           <Tooltip text={`${commit.author} <${commit.email}>`}>
             <Avatar name={commit.author} size="sm" />

@@ -87,6 +87,31 @@ export async function operation(cwd: string) {
   return OPERATIONS.find((_, i) => found[i])?.[0];
 }
 
+// Stashes go right above their first parent on the page that holds it, with only that parent.
+async function withStashes(cwd: string, commits: GraphCommit[]) {
+  const out = await safeGit(
+    cwd,
+    ['stash', 'list', '-z', '--format=%H%x1f%P%x1f%an%x1f%ae%x1f%ct%x1f%gd%x1f%s'],
+    [0, 1],
+  ).catch(() => '');
+  const above = new Map<string, GraphCommit[]>();
+  for (const r of out.split('\0').filter(Boolean)) {
+    const [hash, parents, author, email, ct, ref, subject] = r.replace(/^\n/, '').split('\x1f');
+    const base = parents.split(' ')[0];
+    const stash = {
+      hash,
+      parents: [base],
+      author,
+      email,
+      at: Number(ct) * 1000,
+      subject,
+      refs: [{ name: ref, kind: 'stash' as const }],
+    };
+    above.set(base, [...(above.get(base) ?? []), stash]);
+  }
+  return above.size ? commits.flatMap((c) => [...(above.get(c.hash) ?? []), c]) : commits;
+}
+
 export async function graphPage(cwd: string, query: URLSearchParams): Promise<GraphPage> {
   const { skip, limit } = paging(query);
   const [page, branch, upstream, fetched, origin, op] = await Promise.all([
@@ -113,6 +138,7 @@ export async function graphPage(cwd: string, query: URLSearchParams): Promise<Gr
     ...(fetched !== undefined && { lastFetch: fetched }),
     ...(origin && { origin }),
     ...(op && { operation: op }),
+    commits: await withStashes(cwd, page.commits),
   };
 }
 

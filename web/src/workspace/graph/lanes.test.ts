@@ -93,3 +93,31 @@ test('pages laid out one after another give the same rows as one page', () => {
     expect(second.state).toEqual(whole.state);
   }
 });
+
+const stash = (hash: string, parent: string) => ({
+  hash,
+  parents: [parent],
+  refs: [{ kind: 'stash' }],
+});
+
+test('a stash takes a side lane and ends in its parent, which keeps lane 0', () => {
+  // stash s on HEAD h, then history below
+  const commits = [stash('s', 'h'), c('h', 'g'), c('g')];
+  const { rows } = layout(emptyLanes(), commits);
+  expect(rows.map((r) => r.lane)).toEqual([1, 0, 0]);
+  expect(rows[0].lines).toEqual([{ half: 'bottom', from: 1, to: 1, tone: 1 }]);
+  expect(rows[1].lines.filter((l) => l.half === 'top')).toEqual([{ half: 'top', from: 1, to: 0, tone: 1 }]);
+  expect(rows[1].lines.filter((l) => l.half === 'bottom')).toEqual([{ half: 'bottom', from: 0, to: 0, tone: 0 }]);
+});
+
+test('a stash on a later page sits beside the lane that waits for its parent', () => {
+  const first = layout(emptyLanes(), [c('m2', 'm1'), c('f1', 'base')]);
+  const next = layout(first.state, [c('m1', 'base'), stash('s', 'base'), c('base')]);
+  expect(next.rows.map((r) => r.lane)).toEqual([0, 2, 0]);
+  const top = next.rows[2].lines.filter((l) => l.half === 'top').map((l) => [l.from, l.to]);
+  expect(top).toEqual([
+    [0, 0],
+    [1, 0],
+    [2, 0],
+  ]);
+});

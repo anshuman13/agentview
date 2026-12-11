@@ -62,6 +62,29 @@ describe('graph', () => {
     expect(Math.abs((page.lastFetch ?? 0) - Date.now())).toBeLessThan(60_000);
     rmSync(path.join(merge.dir, '.git/FETCH_HEAD'));
   });
+  it('puts each stash right above its first parent, on the page that holds it', async () => {
+    const { dir, sh } = tempRepo();
+    writeFileSync(path.join(dir, 'a.txt'), '1\n');
+    sh(['add', '.']);
+    sh(['commit', '-q', '-m', 'one']);
+    writeFileSync(path.join(dir, 'a.txt'), '2\n');
+    sh(['stash', 'push', '-q', '-m', 'old work']);
+    sh(['commit', '-q', '--allow-empty', '-m', 'two']);
+    writeFileSync(path.join(dir, 'new.txt'), 'n\n');
+    sh(['stash', 'push', '-q', '-u', '-m', 'new work']);
+    const page = await route<GraphPage>(dir, 'graph');
+    expect(page.commits.map((c) => c.refs.find((r) => r.kind === 'stash')?.name ?? c.subject)).toEqual([
+      'stash@{0}',
+      'two',
+      'stash@{1}',
+      'one',
+    ]);
+    expect(page.commits[0].parents).toEqual([page.commits[1].hash]);
+    expect(page.commits[2].subject).toBe('On main: old work');
+    const later = await route<GraphPage>(dir, 'graph', { skip: '1', limit: '1' });
+    expect(later.commits.map((c) => c.subject)).toEqual(['On main: old work', 'one']);
+    rmSync(dir, { recursive: true, force: true });
+  });
 
   it('pages 450 commits as 200, 200 and 50 with no overlap', async () => {
     const { dir } = tempRepo();
