@@ -23,3 +23,15 @@ is dirty). A dirty file shows in the file view (the diff toggle returns once it 
 Open editors. Saving later still sends the `mtime` the edit started from, so a file the agent changed meanwhile meets
 the "Changed on disk" banner. Closing a dirty file from Open editors (Close, Close Others, Close All) or the file tab
 asks Save, Don't Save or Cancel.
+
+## Keys and editing aids
+
+The file view takes VS Code's default keys (`web/src/workspace/editor/keymap.ts`, listed under Editor in
+[keyboard.md](keyboard.md)): add next occurrence, select all occurrences, add a cursor above or below, move and copy
+lines, delete line, line and block comments, select line, indent and outdent, insert a line below or above (keeping the
+line's indent), and fold, unfold, fold all and unfold all. Fold folds the innermost block around the caret. Alt+click
+adds a cursor and Shift+Alt+drag makes a column selection. It also has fold chevrons in the gutter (shown on hover,
+always on a folded line), bracket matching, auto-closed and auto-wrapped brackets and quotes, an active line highlight,
+indent guides, and a highlight on other occurrences of the selection, coloured from the tokens in both themes. Every
+binding is also a palette command (`Editor: ...`, from `editor/commands.ts`) while an editable file is shown; the diff
+and other views do not list them.

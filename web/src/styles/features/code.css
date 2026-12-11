@@ -94,6 +94,66 @@
 .cd-editor .cm-editor ::selection {
   background: color-mix(in srgb, var(--accent) 40%, transparent);
 }
+.cd-editor .cm-editor .cm-selectionBackground,
+.cd-editor .cm-editor.cm-focused .cm-selectionBackground {
+  background: var(--selection-inactive);
+}
+.cd-editor .cm-editor.cm-focused .cm-selectionLayer .cm-selectionBackground {
+  background: var(--selection);
+}
+.cd-editor .cm-editor .cm-cursor {
+  border-left: var(--space-2) solid var(--fg-strong);
+}
+.cd-editor .cm-editor .cm-activeLine {
+  background-color: color-mix(in srgb, var(--fg) var(--state-hover), transparent);
+}
+.cd-editor .cm-editor .cm-activeLineGutter {
+  background: transparent;
+  color: var(--fg);
+}
+.cd-editor .cm-editor .cm-selectionMatch {
+  background: var(--accent-soft);
+}
+.cd-editor .cm-editor.cm-focused .cm-matchingBracket {
+  background: var(--accent-soft);
+  outline: 1px solid var(--border-strong);
+}
+.cd-editor .cm-editor.cm-focused .cm-nonmatchingBracket {
+  background: var(--err-soft);
+}
+.cd-editor .cm-editor .cd-guides {
+  background-image: repeating-linear-gradient(to right, var(--border) 0 1px, transparent 1px calc(var(--unit) * 1ch));
+  background-position: var(--space-4) 0;
+  background-size: calc(var(--guides) * var(--unit) * 1ch) 100%;
+  background-repeat: no-repeat;
+}
+.cd-editor .cm-editor .cm-foldGutter .cm-gutterElement {
+  width: var(--space-16);
+  cursor: pointer;
+  text-align: center;
+  color: var(--fg-muted);
+}
+.cd-fold {
+  display: inline-block;
+  transform: rotate(90deg);
+  opacity: 0;
+  transition: opacity var(--t-quick);
+}
+.cd-fold.cd-folded,
+.cd-editor .cm-gutters:hover .cd-fold {
+  opacity: 1;
+}
+.cd-fold.cd-folded {
+  transform: none;
+}
+.cd-editor .cm-editor .cm-foldPlaceholder {
+  margin: 0 var(--space-2);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-control);
+  background: var(--surf-panel);
+  color: var(--fg-muted);
+}
 .cd-editor .cm-editor .cm-gutters {
   background: var(--surf-bg);
   border-right: 0;

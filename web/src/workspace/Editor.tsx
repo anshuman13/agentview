@@ -13,6 +13,8 @@ import { languageFor } from '../ui/code/codeHighlight';
 import { blockAt, blockAtOld, revertBlock } from './changes/revertBlock';
 import { lineComments } from './changes/lineComment';
 import { deletedLineGutter } from './changes/deletedLines';
+import { EDITOR_COMMANDS, vscodeEditing } from './editor/keymap';
+import { clearActiveEditor, setActiveEditor } from './editor/commands';
 
 export type FileData = {
   path: string;
@@ -193,10 +195,9 @@ export function Editor({
                     return true;
                   },
                 },
-                indentWithTab,
-                ...defaultKeymap,
-                ...historyKeymap,
               ]),
+              vscodeEditing,
+              keymap.of([indentWithTab, ...defaultKeymap, ...historyKeymap]),
               EditorView.updateListener.of((u) => {
                 if (u.docChanged) change.current?.(u.state.doc.toString());
               }),
@@ -248,6 +249,7 @@ export function Editor({
         view.dispatch({ selection: { anchor: head } });
       }
       viewRef.current = view;
+      if (edit) setActiveEditor(view, EDITOR_COMMANDS);
       scroller.addEventListener('scroll', drop, { passive: true });
     });
     return () => {
@@ -256,6 +258,7 @@ export function Editor({
       scroller?.removeEventListener('scroll', drop);
       scroll.current = { path: file.path, top: scroller?.scrollTop ?? 0, head: view.state.selection.main.head };
       viewRef.current = null;
+      clearActiveEditor(view);
       if (merge.current) merge.current.destroy();
       else view.destroy();
       merge.current = null;

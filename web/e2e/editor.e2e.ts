@@ -52,3 +52,47 @@ test('unsaved text survives switching files and is saved on close', async ({ pag
   expect(puts).toEqual([{ path: 'server/src/session/compaction.ts', body: 'export const limit = 10;\n// typed' }]);
   await expect(row).toBeHidden();
 });
+
+test('editor aids: folding, brackets, indent guides and two cursors in both themes', async ({ page }, info) => {
+  const code = [
+    'export class Queue {',
+    '  items: string[] = [];',
+    '  push(item: string) {',
+    '    if (item) {',
+    '      this.items.push(item);',
+    '    }',
+    '  }',
+    '  size() {',
+    '    return this.items.length;',
+    '  }',
+    '}',
+    '',
+  ].join('\n');
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => r.fulfill({ json: { content: code, mtime: 1 } }),
+  );
+  // A theme change rebuilds the editor, so each theme runs the whole check.
+  for (const scheme of ['dark', 'light'] as const) {
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+    await openExplorer(page);
+    await page.getByRole('tree', { name: 'Files' }).locator('[data-path="server/src/session/compaction.ts"]').click();
+    const content = page.locator('.cd-pane .cm-content');
+    await expect(content).toContainText('class Queue');
+    await expect(page.locator('.cd-pane .cd-guides').first()).toBeVisible();
+
+    // Fold size() with Alt+Cmd+[ from inside it.
+    await content.getByText('return this.items.length;').click();
+    await page.keyboard.press('Meta+Alt+BracketLeft');
+    await expect(page.locator('.cd-pane .cm-foldPlaceholder')).toBeVisible();
+    // A caret after push(item: string) { shows the matched pair; Alt+Cmd+Down adds a second cursor after if (item) {.
+    await content.getByText('push(item: string) {').click();
+    await page.keyboard.press('End');
+    await page.keyboard.press('Meta+Alt+ArrowDown');
+    await expect(page.locator('.cd-pane .cm-cursor')).toHaveCount(2);
+    await expect(page.locator('.cd-pane .cm-matchingBracket').first()).toBeVisible();
+
+    await page.locator('.cd-pane .cm-gutters').hover();
+    await page.locator('.cd-pane').screenshot({ path: info.outputPath(`editor-aids-${scheme}.png`) });
+  }
+});

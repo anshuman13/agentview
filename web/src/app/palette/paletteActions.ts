@@ -13,6 +13,7 @@ import { paletteFeature } from '../../../../shared/workspace/featureUse';
 import type { PaletteItem } from './paletteLogic';
 import { newChat, rememberModel } from '../newChat';
 import { isPortfolioShown, setPortfolioShown } from '../../finance/usePortfolioShown';
+import { runEditorCommand } from '../../workspace/editor/commands';
 
 const KIND_LABEL = { task: 'Task', meeting: 'Meeting', wiki: 'Library', claim: 'Claim', job: 'Routine' };
 
@@ -38,6 +39,11 @@ export function openItem(i: PaletteItem) {
 export function perform(id: string) {
   const feature = paletteFeature(id);
   if (feature) track(feature);
+  if (id.startsWith('editor:')) {
+    // After the palette has closed and handed focus back.
+    requestAnimationFrame(() => runEditorCommand(id));
+    return;
+  }
   const [kind, ...rest] = id.split(':');
   const arg = rest.join(':');
   if (kind === 'codex') {

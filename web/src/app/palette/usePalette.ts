@@ -13,6 +13,7 @@ import { PINS_URL, get } from '../../sessions/pickers/folders';
 import { loadRecent } from '../../hub/ask/data/recent';
 import { appSettings } from '../appSettings';
 import { usePortfolioShown } from '../../finance/usePortfolioShown';
+import { activeEditorCommands } from '../../workspace/editor/commands';
 import {
   MAX_ROWS,
   buildCommands,
@@ -77,8 +78,12 @@ export function useCommandRows(open: boolean, q: string, recent: string[]) {
   const portfolio = usePortfolioShown();
   const pinned = useMemo(() => pinCommands(fetched.pins, live, fetched.saved), [fetched, live]);
   const commands = useMemo(
-    () => [...pinned, ...buildCommands(models, deploy, efforts, providers, modes, hidden, portfolio)],
-    [pinned, models, deploy, efforts, providers, modes, hidden, portfolio],
+    () => [
+      ...pinned,
+      ...buildCommands(models, deploy, efforts, providers, modes, hidden, portfolio),
+      ...(open ? activeEditorCommands() : []),
+    ],
+    [pinned, models, deploy, efforts, providers, modes, hidden, portfolio, open],
   );
   useEffect(() => {
     if (!open) return;

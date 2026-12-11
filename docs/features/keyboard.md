@@ -42,6 +42,33 @@ or a page puts focus back on what opened it.
 
 The palette's Keyboard shortcuts command shows the same list. A search field at its top filters the rows by label or key as you type (Ctrl+Shift+I finds ⇧⌘I off a Mac); Esc clears it, a second Esc closes the list.
 
+## Editor
+
+In an editable file (`web/src/workspace/editor/keymap.ts`; each row is also an `Editor:` palette command).
+
+| Key | Action |
+| --- | --- |
+| ⌘D | Add Selection To Next Find Match |
+| ⇧⌘L | Select All Occurrences |
+| ⌥⌘↑ | Add Cursor Above |
+| ⌥⌘↓ | Add Cursor Below |
+| ⌥↑ | Move Line Up |
+| ⌥↓ | Move Line Down |
+| ⌥⇧↑ | Copy Line Up |
+| ⌥⇧↓ | Copy Line Down |
+| ⇧⌘K | Delete Line |
+| ⌘/ | Toggle Line Comment |
+| ⌥⇧A | Toggle Block Comment |
+| ⌘L | Expand Line Selection |
+| ⌘] | Indent Line |
+| ⌘[ | Outdent Line |
+| ⌘↩ | Insert Line Below |
+| ⇧⌘↩ | Insert Line Above |
+| ⌥⌘[ | Fold |
+| ⌥⌘] | Unfold |
+| ⌘K ⌘0 | Fold All |
+| ⌘K ⌘J | Unfold All |
+
 ## Keyboard and screen readers
 
 - A screen reader hears when Claude finishes a turn (its last reply, or the error it stopped on) and when it asks a

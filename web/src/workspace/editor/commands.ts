@@ -1,0 +1,42 @@
+import type { EditorView } from '@codemirror/view';
+
+// Kept free of CodeMirror code so the palette can import it: keymap.ts builds the list, Editor.tsx publishes it.
+export type EditorCommand = { id: string; label: string; key: string; run: (view: EditorView) => boolean };
+
+const MODS: Record<string, string> = { Mod: '⌘', Alt: '⌥', Shift: '⇧', Ctrl: '⌃' };
+const NAMES: Record<string, string> = { ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Enter: '↩' };
+
+// CodeMirror's 'Mod-Shift-k' as the palette shows it, '⇧⌘K'; a chord keeps its space ('⌘K ⌘0').
+export function keyLabel(key: string): string {
+  return key
+    .split(' ')
+    .map((stroke) => {
+      const parts = stroke.split(/-(?!$)/);
+      const name = parts.pop() ?? '';
+      const mods = ['Ctrl', 'Alt', 'Shift', 'Mod'].filter((m) => parts.includes(m)).map((m) => MODS[m]);
+      return mods.join('') + (NAMES[name] ?? name.toUpperCase());
+    })
+    .join(' ');
+}
+
+let active: { view: EditorView; commands: EditorCommand[] } | null = null;
+
+// The editable file view while it is mounted; clearing passes the view so a newer one is not dropped.
+export function setActiveEditor(view: EditorView, commands: EditorCommand[]) {
+  active = { view, commands };
+}
+export function clearActiveEditor(view: EditorView) {
+  if (active?.view === view) active = null;
+}
+
+// The palette rows: the editor's commands while a file is shown, none otherwise.
+export const activeEditorCommands = () => (active?.commands ?? []).map(({ id, label, key }) => ({ id, label, key }));
+
+export function runEditorCommand(id: string): boolean {
+  const cmd = active?.commands.find((c) => c.id === id);
+  const view = active?.view;
+  if (!cmd || !view) return false;
+  view.focus();
+  cmd.run(view);
+  return true;
+}
