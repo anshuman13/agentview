@@ -22,11 +22,11 @@ import { FeatureUseSheet } from './FeatureUseSheet';
 import { GroupHead } from './GroupHead';
 import { Setting, SettingsSearch } from './settingsSearch';
 import { ModelsSettings } from './ModelsSettings';
+import { EditorSettings } from './EditorSettings';
 import { VIEWS } from '../ActivityBar';
 import { TRANSCRIPT_VIEWS } from '../../../chat/transcript/rows/steps';
 import { setTranscriptView, transcriptView } from '../../../chat/transcript/transcriptView';
 import { setTranscriptWidth, TRANSCRIPT_WIDTHS, transcriptWidth } from '../../../chat/transcript/transcriptWidth';
-import { CODE_FONT_SIZES, codeFontSize, setCodeFontSize } from '../../../ui/code/codeFont';
 import { canHideView, hiddenViews, toggleHiddenView } from './hiddenViews';
 import { command, cx } from '../../../ui/util';
 
@@ -39,7 +39,7 @@ const tauriAppVersion = async () => {
   return invoke ? String(await invoke('plugin:app|version')) : '';
 };
 
-const GROUPS = ['Appearance', 'Models', 'Activity bar', 'Privacy', 'Tools', 'About'] as const;
+const GROUPS = ['Appearance', 'Editor', 'Models', 'Activity bar', 'Privacy', 'Tools', 'About'] as const;
 type Group = (typeof GROUPS)[number];
 type Back = { onBack: () => void };
 
@@ -159,14 +159,12 @@ const VIEW_OPTIONS = TRANSCRIPT_VIEWS.map((v) => ({
   label: { normal: 'Normal', thinking: 'Thinking', verbose: 'Verbose' }[v],
 }));
 const WIDTH_OPTIONS = TRANSCRIPT_WIDTHS.map((w) => ({ value: w, label: w === 'wide' ? 'Wide' : 'Narrow' }));
-const SIZE_OPTIONS = CODE_FONT_SIZES.map((px) => ({ value: String(px), label: String(px) }));
 const THEME_OPTIONS = (Object.keys(THEME_NAMES) as Theme[]).map((t) => ({ value: t, label: THEME_NAMES[t] }));
 
 function AppearanceSettings({ onBack }: Back) {
   const [theme, toggleTheme] = useTheme();
   const view = transcriptView.use();
   const width = transcriptWidth.use();
-  const size = codeFontSize.use();
   return (
     <section className="st-group" aria-label="Appearance">
       <GroupHead title="Appearance" onBack={onBack} />
@@ -187,14 +185,6 @@ function AppearanceSettings({ onBack }: Back) {
           options={WIDTH_OPTIONS}
           value={width}
           onChange={setTranscriptWidth}
-        />
-      </Setting>
-      <Setting label="Code font size" hint="13 is the default">
-        <SegmentedControl
-          label="Code font size"
-          options={SIZE_OPTIONS}
-          value={String(size)}
-          onChange={(px) => setCodeFontSize(Number(px))}
         />
       </Setting>
     </section>
@@ -244,6 +234,7 @@ function AboutSettings(props: Back & { showDesign?: boolean; phoneVersion?: stri
 type PageProps = Back & { showDesign?: boolean; phoneVersion?: string };
 const PAGES: Record<Group, (p: PageProps) => ReactNode> = {
   Appearance: AppearanceSettings,
+  Editor: EditorSettings,
   Models: ModelsSettings,
   'Activity bar': ActivityBarSettings,
   Privacy: PrivacySettings,

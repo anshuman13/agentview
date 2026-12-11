@@ -449,3 +449,6 @@
 .cd-editor .cm-editor .cm-searchMatch-selected {
   background: color-mix(in srgb, var(--warn) 45%, transparent);
 }
+.cd-editor .cm-editor .cm-highlightSpace {
+  background-image: radial-gradient(circle at 50% 55%, var(--fg-muted) 20%, transparent 0);
+}

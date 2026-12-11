@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'bun:test';
-import { settingMatches } from './settingsSearch';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { EditorSettings } from './EditorSettings';
+import { SettingsSearch, settingMatches } from './settingsSearch';
 
 describe('settings search', () => {
   it('matches every word in the group, label or hint, in any case', () => {
@@ -11,5 +13,19 @@ describe('settings search', () => {
   it('skips labels and hints that are not text', () => {
     expect(settingMatches('models', 'Models', { label: 'node' }, undefined)).toBe(true);
     expect(settingMatches('node', 'Models', { label: 'node' })).toBe(false);
+  });
+  it('finds the editor settings', () => {
+    const search = (query: string) =>
+      renderToStaticMarkup(
+        <SettingsSearch value={{ query, group: 'Editor' }}>
+          <EditorSettings onBack={() => undefined} />
+        </SettingsSearch>,
+      );
+    const tab = search('tab size');
+    expect(tab).toContain('Tab size');
+    expect(tab).not.toContain('Format on save');
+    const format = search('format on save');
+    expect(format).toContain('Format on save');
+    expect(format).not.toContain('Tab size');
   });
 });

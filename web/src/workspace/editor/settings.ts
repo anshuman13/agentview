@@ -1,12 +1,23 @@
 import { createStore } from '../../ui/hooks/createStore';
 import { save, stored } from '../../ui/util';
 
-const FORMAT_ON_SAVE = 'agentview.formatOnSave';
+export const TAB_SIZES = [2, 4, 8] as const;
+export type RenderWhitespace = 'none' | 'boundary';
 
-// Editor settings, kept per browser.
-export const formatOnSave = createStore<boolean>(stored<boolean>(FORMAT_ON_SAVE, false));
-
-export function setFormatOnSave(on: boolean) {
-  save(FORMAT_ON_SAVE, on);
-  formatOnSave.set(on);
+// One editor setting kept per browser: its store and a setter that saves it.
+function setting<T>(key: string, fallback: T) {
+  const store = createStore<T>(stored<T>(`agentview.${key}`, fallback));
+  const set = (value: T) => {
+    save(`agentview.${key}`, value);
+    store.set(value);
+  };
+  return Object.assign(store, { save: set });
 }
+
+export const tabSize = setting<number>('tabSize', 2);
+export const insertSpaces = setting<boolean>('insertSpaces', true);
+export const wordWrap = setting<boolean>('wordWrap', false);
+export const formatOnSave = setting<boolean>('formatOnSave', false);
+export const minimap = setting<boolean>('minimap', false);
+export const stickyScroll = setting<boolean>('stickyScroll', true);
+export const renderWhitespace = setting<RenderWhitespace>('renderWhitespace', 'none');

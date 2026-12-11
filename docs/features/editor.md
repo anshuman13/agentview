@@ -42,7 +42,7 @@ formats the whole text the same way but applies only the changes inside the sele
 nothing is selected; `formatEdits` in `web/src/workspace/editor/format.ts`). A file no formatter fits shows "No
 formatter for <language>", an error shows "Format failed:" and the formatter's first stderr line, and a reply that
 arrives after more typing is dropped. Format on save (`agentview.formatOnSave` per browser, off by default, in
-`editor/settings.ts`) formats before Cmd+S or Save writes; a failed format still saves the text as it was, and a file
+Settings > Editor) formats before Cmd+S or Save writes; a failed format still saves the text as it was, and a file
 with no formatter saves without a toast. Alt+letter keys run by physical key, since macOS types a character for them.
 
 ## Find, Replace and Go to Line
@@ -76,8 +76,17 @@ While the file tab is shown the status bar adds VS Code's editor items (`app/she
 `statusInfo` in `web/src/workspace/editor/statusInfo.ts` on the next frame after a caret, text or indent change):
 `Ln 12, Col 4` (tabs count as tab size columns) with `(5 selected)` or `(2 selections, 9 selected)`, which opens Go to
 Line; `Spaces: 2` or `Tab Size: 4`, detected from the file (tabs when more lines start with a tab, else the most common
-indent step), which opens Indent Using Spaces or Tabs (then a tab size), Detect Indentation from Content and, in an
+indent step; the Tab size and Insert spaces settings when no line is indented), which opens Indent Using Spaces or Tabs (then a tab size), Detect Indentation from Content and, in an
 editable file, Convert Indentation to Spaces or Tabs; a picked indent holds for that file until the page reloads. Then
 `UTF-8`, `LF` or `CRLF` (detected from the file on disk) and the language name. They have negative `data-drop` values,
 so a narrow bar hides them before its own items: encoding first, then EOL, language, indent and Ln/Col. The editor
 still saves CRLF files with LF line endings.
+
+## Settings
+
+Settings > Editor (`web/src/app/shell/settings/EditorSettings.tsx`, values in `web/src/workspace/editor/settings.ts`,
+each kept per browser as `agentview.<name>`) holds Code font size (moved from Appearance), Tab size (2, 4 or 8, default
+2) and Insert spaces (on), the indent of a file with no indented line; Word wrap (off), the wrap toggle's state when a
+file opens; Format on save (off); Minimap (off) and Sticky scroll (on), read by those features; and Render whitespace
+(None or Boundary: every tab and space except a single space between words, drawn as faint dots and arrows). The open
+editor follows a change at once. Settings search finds each row by its label or hint.

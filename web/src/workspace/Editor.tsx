@@ -19,6 +19,8 @@ import { GoToLine } from './editor/GoToLine';
 import { clearActiveEditor, setActiveEditor } from './editor/commands';
 import { formatTarget, languageName } from './editor/format';
 import { statusInfo } from './editor/statusInfo';
+import { insertSpaces, renderWhitespace, tabSize } from './editor/settings';
+import { boundaryWhitespace } from './editor/whitespace';
 import { blame } from './blame/blameExtension';
 
 export type FileData = {
@@ -95,6 +97,9 @@ export function Editor({
   save.current = onSave;
   const change = useRef(onChange);
   change.current = onChange;
+  const tab = tabSize.use();
+  const spaces = insertSpaces.use();
+  const whitespace = renderWhitespace.use();
   const text = useRef(unsaved);
   text.current = unsaved;
   // The file view is editable; the diff stays read-only for its comments and revert menu.
@@ -218,6 +223,7 @@ export function Editor({
         syntaxHighlighting(classHighlighter),
         language ?? [],
         wrap ? EditorView.lineWrapping : [],
+        whitespace === 'boundary' ? boundaryWhitespace : [],
         diff && !split
           ? [
               unifiedMergeView({
@@ -232,7 +238,7 @@ export function Editor({
           : [],
         EditorState.phrases.of({ '$ unchanged lines': '⋯ $ unchanged lines' }),
       ];
-      const status = statusInfo(file.path, file.content, languageName(file.path));
+      const status = statusInfo(file.path, file.content, languageName(file.path), { spaces, size: tab });
       if (diff && split) {
         merge.current = new MergeView({
           a: { doc: file.original, extensions },
@@ -275,7 +281,7 @@ export function Editor({
       else view.destroy();
       merge.current = null;
     };
-  }, [file, diff, split, wrap, changesOnly, dark, line, chat]);
+  }, [file, diff, split, wrap, changesOnly, dark, line, chat, tab, spaces, whitespace]);
 
   return (
     <>

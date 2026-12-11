@@ -101,7 +101,7 @@ export function setIndent(view: EditorView, path: string, indent: Indent, conver
 
 // The file's indent as tab size and indent unit, and a plugin that publishes the status on the next frame after a
 // selection, doc or indent change.
-export function statusInfo(path: string, text: string, language: string): Extension {
+export function statusInfo(path: string, text: string, language: string, fallback = FALLBACK): Extension {
   const eol = detectEol(text);
   const plugin = ViewPlugin.define((view) => {
     let frame = 0;
@@ -123,5 +123,5 @@ export function statusInfo(path: string, text: string, language: string): Extens
       },
     };
   });
-  return [indentConf.of(indentExtension(picked.get(path) ?? detectIndent(text))), plugin];
+  return [indentConf.of(indentExtension(picked.get(path) ?? detectIndent(text, fallback))), plugin];
 }

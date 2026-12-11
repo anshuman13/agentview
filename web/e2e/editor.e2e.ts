@@ -265,3 +265,26 @@ test('status bar: Ln/Col, selection, indent, encoding, EOL and language', async 
   await expect(bar.getByText('Tab Size: 4')).toBeVisible();
   await expect.poll(() => content.evaluate((el) => el.textContent?.includes('\t\treturn 1'))).toBe(true);
 });
+
+test('editor settings: wrap, whitespace and tab size reach the editor', async ({ page }, info) => {
+  await page.goto('/?page=settings');
+  await page.getByRole('button', { name: 'Editor', exact: true }).click();
+  const group = page.getByRole('region', { name: 'Editor' });
+  await expect(group.getByRole('radiogroup', { name: 'Code font size' })).toBeVisible();
+  await group.getByRole('radiogroup', { name: 'Tab size' }).getByText('8', { exact: true }).click();
+  await group.getByRole('switch', { name: 'Word wrap' }).click();
+  await group.getByRole('radiogroup', { name: 'Render whitespace' }).getByText('Boundary').click();
+  await group.screenshot({ path: info.outputPath('editor-settings.png') });
+
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => r.fulfill({ json: { content: 'const  a = 1;  \n', mtime: 1 } }),
+  );
+  await openExplorer(page);
+  await page.getByRole('tree', { name: 'Files' }).locator('[data-path="server/src/session/compaction.ts"]').click();
+  const editor = page.locator('.cd-pane .cm-editor');
+  await expect(editor.locator('.cm-content')).toContainText('a = 1');
+  await expect(editor.locator('.cm-lineWrapping')).toHaveCount(1);
+  await expect(editor.locator('.cm-highlightSpace')).toHaveCount(4);
+  await expect(page.locator('footer.statusbar').getByText('Spaces: 8')).toBeVisible();
+});
