@@ -241,6 +241,26 @@ test('Undo Commit shows on an unpushed HEAD only and asks first', async ({ page 
   await expect.poll(() => posts).toEqual([{ hash: 'abc1234'.padEnd(40, '0') }]);
 });
 
+test('the Amend switch prefills the HEAD message and posts commit with amend', async ({ page }) => {
+  const posts: unknown[] = [];
+  await page.route(
+    (u) => u.pathname === '/api/git/commit',
+    (r) => {
+      posts.push(r.request().postDataJSON());
+      return r.fulfill({ json: { ok: true } });
+    },
+  );
+  await screens['source-control'](page);
+  const box = page.locator('.scm-commit');
+  await box.getByRole('switch', { name: 'Amend' }).check();
+  await expect(box.getByRole('textbox', { name: 'Commit message' })).toHaveValue(
+    /^Keep the user signed in.*\n\nThe session/,
+  );
+  await box.getByRole('textbox', { name: 'Commit message' }).fill('Reword it');
+  await box.getByRole('button', { name: 'Amend', exact: true }).click();
+  await expect.poll(() => posts).toEqual([{ message: 'Reword it', amend: true }]);
+});
+
 test('keys move through the graph, open details and a file, and the commit menu', async ({ page }, info) => {
   await screens['source-control'](page);
   const graph = page.getByRole('tree', { name: 'Commit graph' });

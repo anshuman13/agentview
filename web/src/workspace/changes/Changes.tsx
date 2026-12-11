@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type MouseEvent, type KeyboardEvent, type ReactNode } from 'react';
-import type { GitFile } from '../../../../shared/protocol';
+import type { GitFile, GitStatus, GraphPage } from '../../../../shared/protocol';
 import { errText } from '../../../../shared/util';
 import { setUi, useCodeDir, useStore } from '../../app/store';
 import { postGit } from '../fileApi';
@@ -15,6 +15,7 @@ import {
   RowList,
   SectionHeader,
   SplitButton,
+  Switch,
   TextField,
   Tooltip,
 } from '../../ui';
@@ -33,6 +34,7 @@ import { RefLists } from '../graph/RefLists';
 import { ScmHeader } from '../graph/ScmHeader';
 import { StashDialog, type StashRequest } from '../graph/StashDialog';
 import { useGraph } from '../graph/useGraph';
+import { fetchDetails } from '../graph/gitApi';
 import { clickPick, discardAsk, keyOf, targets as targetsOf } from './changesLogic';
 import { providerLabel } from '../../../../shared/workspace/providers';
 import { rowKey, viewedAfter } from '../../../../shared/chat/viewed';
@@ -55,19 +57,42 @@ const STATUS: Record<string, string> = {
 const DRAFT_PROMPT =
   'Propose a commit subject for the staged changes in this repo. Read them with `git diff --cached`. Reply with one imperative subject line under 50 characters, no trailing period, no body and nothing else.';
 
+const headOf = (status: GitStatus | null | undefined, page: GraphPage | null | undefined) =>
+  status?.head ?? page?.commits.find((c) => c.refs.some((r) => r.kind === 'head'))?.hash;
+
+// Amend prefills HEAD's message and may commit with nothing staged, to reword it.
 function CommitBox({
   branch,
+  changed,
   staged,
+  head,
   onCommit,
 }: {
   branch: string;
+  changed: number;
   staged: number;
-  onCommit: (message: string) => Promise<boolean>;
+  head?: string;
+  onCommit: (body: { message: string; amend?: boolean }) => Promise<boolean>;
 }) {
   const [message, setMessage] = useState('');
+  const [amend, setAmend] = useState(false);
   const label = useStore((s) => providerLabel(s.session.provider));
-  const canCommit = staged > 0 && message.trim() !== '';
-  const commit = async () => canCommit && (await onCommit(message)) && setMessage('');
+  const canCommit = (amend || staged > 0) && message.trim() !== '';
+  const commit = async () => {
+    if (!canCommit || !(await onCommit(amend ? { message, amend } : { message }))) return;
+    setMessage('');
+    setAmend(false);
+  };
+  const toggleAmend = (on: boolean) => {
+    setAmend(on);
+    if (!on) return setMessage('');
+    if (head)
+      void fetchDetails(head).then(
+        (d) => setMessage(d.message),
+        () => undefined,
+      );
+  };
+  if (changed === 0 && !head) return null;
   return (
     <div className="scm-commit">
       <TextField
@@ -77,7 +102,7 @@ function CommitBox({
         value={message}
         rows={Math.min(6, message.split('\n').length)}
         aria-label="Commit message"
-        placeholder={`Message (⌘Enter to commit${branch ? ` on ${branch}` : ''})`}
+        placeholder={`Message (⌘Enter to ${amend ? 'amend' : 'commit'}${branch ? ` on ${branch}` : ''})`}
         spellCheck={false}
         onChange={(e) => setMessage(e.target.value)}
         onKeyDown={(e) => {
@@ -87,11 +112,24 @@ function CommitBox({
           }
         }}
       />
+      <Switch
+        size="sm"
+        label="Amend"
+        checked={amend}
+        disabled={!head}
+        onChange={(e) => toggleAmend(e.target.checked)}
+      />
       <SplitButton
-        label="Commit"
+        label={amend ? 'Amend' : 'Commit'}
         icon="check"
         disabled={!canCommit}
-        title={staged ? 'Commit the staged changes' : 'Stage changes to commit them'}
+        title={
+          amend
+            ? 'Replace the last commit with this message and the staged changes'
+            : staged
+              ? 'Commit the staged changes'
+              : 'Stage changes to commit them'
+        }
         onClick={() => void commit()}
         menu={(close) => (
           <>
@@ -382,13 +420,13 @@ export function Changes() {
       }
       onKeyDown={(e) => e.key === 'Escape' && picked.size > 0 && setPicked(new Set())}
     >
-      {files.length > 0 && (
-        <CommitBox
-          branch={status?.branch ?? ''}
-          staged={staged.length}
-          onCommit={(message) => run('commit', { message })}
-        />
-      )}
+      <CommitBox
+        branch={status?.branch ?? ''}
+        changed={files.length}
+        staged={staged.length}
+        head={headOf(status, graph.page)}
+        onCommit={(body) => run('commit', body)}
+      />
       {(failed || error) &&
         (NOT_GIT.test(failed || error) ? (
           <div className="scm-note">This folder is not a git repository.</div>

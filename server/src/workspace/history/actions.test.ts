@@ -446,6 +446,30 @@ describe('undo commit', () => {
   });
 });
 
+describe('amend', () => {
+  it('amends an unpushed commit, refuses a pushed one and obeys the deny rules', async () => {
+    const { me } = remoteSetup();
+    write(me.dir, 'a.txt', 'two\n');
+    me.sh(['commit', '-q', '-am', 'local']);
+    write(me.dir, 'b.txt', 'b\n');
+    me.sh(['add', 'b.txt']);
+    await post(me.dir, 'commit', { message: 'local amended', amend: true });
+    expect(me.sh(['log', '--format=%s'])).toBe('local amended\ninit');
+    expect(me.sh(['show', '--name-only', '--format=', 'HEAD'])).toBe('a.txt\nb.txt');
+    await post(me.dir, 'commit', { message: 'reworded', amend: true });
+    expect(me.sh(['log', '--format=%s'])).toBe('reworded\ninit');
+
+    mkdirSync(path.join(me.dir, '.claude'));
+    write(me.dir, '.claude/settings.json', JSON.stringify({ permissions: { deny: ['Bash(git commit --amend*)'] } }));
+    await expect(post(me.dir, 'commit', { message: 'x', amend: true })).rejects.toThrow(
+      'Blocked by the deny rules: git commit --amend*',
+    );
+    me.sh(['push', '-q']);
+    await expect(post(me.dir, 'commit', { message: 'x', amend: true })).rejects.toThrow('already pushed');
+    expect(me.sh(['log', '-1', '--format=%s'])).toBe('reworded');
+  });
+});
+
 describe('reset', () => {
   it('moves the branch soft or mixed, refuses hard and obeys the deny rules', async () => {
     const r = tempRepo();

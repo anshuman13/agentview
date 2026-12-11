@@ -92,6 +92,16 @@ async function undoCommit(cwd: string, body: Body) {
   return guardedGit(cwd, ['reset', '--soft', 'HEAD~1']);
 }
 
+// Reword HEAD and add the staged files to it; only a local, non-merge commit.
+async function amendCommit(cwd: string, body: Body) {
+  const message = String(body.message ?? '');
+  if (!message.trim()) throw new Error('Commit message is empty');
+  const parents = (await git(cwd, ['rev-list', '--parents', '-n', '1', 'HEAD'])).trim().split(' ').length - 1;
+  if (parents > 1) throw new Error('A merge commit cannot be amended');
+  if ((await git(cwd, ['branch', '-r', '--contains', 'HEAD'])).trim()) throw new Error('This commit is already pushed');
+  return guardedGit(cwd, ['commit', '--amend', '-q', '-m', message]);
+}
+
 // Move the current branch to `hash`: soft keeps the changes staged, mixed unstaged. Never hard.
 async function reset(cwd: string, body: Body) {
   const mode = text(body, 'mode');
@@ -239,8 +249,8 @@ ACTIONS['rebase-skip'] = (cwd) => guardedGit(cwd, ['rebase', '--skip'], undefine
 
 // The Source Control write actions; undefined for a route that is not one of them.
 export function historyAction(cwd: string, route: string, body: Body) {
-  if (!Object.hasOwn(ACTIONS, route)) return undefined;
-  const run = ACTIONS[route];
+  const run = route === 'commit' && body.amend ? amendCommit : Object.hasOwn(ACTIONS, route) ? ACTIONS[route] : null;
+  if (!run) return undefined;
   return (async () => {
     await run(cwd, body);
     return { ok: true };
