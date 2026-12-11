@@ -1005,3 +1005,48 @@ test('Add Remote in the Remotes header and Remove Remote in a remote menu', asyn
     ['remote-remove', { name: 'origin' }],
   ]);
 });
+
+test('a staged row opens HEAD against the index read-only with Unstage Change', async ({ page }, info) => {
+  const head = 'a\nb\nc\nd\ne\nf\ng\nh\n';
+  const index = head.replace('b\n', 'B\n');
+  await patchJson<{ files: unknown[] }>(page, '/api/git/status', (json) => ({
+    ...json,
+    files: [
+      { path: 'src/login.ts', status: 'M', staged: true },
+      { path: 'src/login.ts', status: 'M', staged: false },
+    ],
+  }));
+  await page.route(
+    (u) => u.pathname === '/api/git/file',
+    (r) => {
+      const rev = new URL(r.request().url()).searchParams.get('rev');
+      return r.fulfill({ json: { exists: true, binary: false, content: rev === 'INDEX' ? index : head } });
+    },
+  );
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => r.fulfill({ json: { content: index.replace('g\n', 'G\n'), original: head, mtime: 1 } }),
+  );
+  const unstaged = page.waitForRequest((r) => r.url().includes('/api/git/unstage-hunk'));
+  await page.route(
+    (u) => u.pathname === '/api/git/unstage-hunk',
+    (r) => r.fulfill({ json: { ok: true } }),
+  );
+  await screens['source-control'](page);
+  const rows = page.locator('.sidebar .scm-file').filter({ hasText: 'login.ts' });
+  await rows.first().click();
+  const pane = page.locator('.cd-pane');
+  await expect(page.locator('.cd-crumbs')).toContainText('login.ts (Index)');
+  await expect(pane.locator('.cm-content')).toHaveAttribute('aria-readonly', 'true');
+  await expect(pane.locator('.cm-content')).not.toContainText('G');
+  await pane.locator('.cd-chg-modify').click();
+  const peek = pane.locator('.cd-peek');
+  await expect(peek.getByRole('button', { name: 'Stage Change', exact: true })).toHaveCount(0);
+  await expect(peek.getByRole('button', { name: 'Revert Change' })).toHaveCount(0);
+  await pane.screenshot({ path: info.outputPath('staged-index.png') });
+  await peek.getByRole('button', { name: 'Unstage Change' }).click();
+  expect((await unstaged).postDataJSON()).toEqual({ path: 'src/login.ts', content: head });
+  await rows.nth(1).click();
+  await expect(page.locator('.cd-crumbs')).not.toContainText('(Index)');
+  await expect(pane.locator('.cm-content')).toContainText('G');
+});

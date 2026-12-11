@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { errText } from '../../../../shared/util';
-import type { OpenRev } from '../../app/store';
+import { getState, type OpenRev, setUi } from '../../app/store';
 import type { FileData } from '../Editor';
 import type { CommitFile, GitRevFile } from '../../../../shared/protocol';
 import { fileRequest } from '../fileApi';
@@ -64,4 +64,13 @@ export function stepFile(files: CommitFile[], rev: OpenRev, dir: 1 | -1): { path
       ? files.find((f) => f.path === name)
       : (files.find((f) => f.from === name) ?? files.find((f) => f.path === name));
   return row ? { path: row.path, ...(row.from && { from: row.from }) } : { path: name };
+}
+
+// A staged file: HEAD against the index, read-only, titled `<name> (Index)`.
+export const indexRev = (path: string): OpenRev => ({ hash: 'INDEX', path, base: 'HEAD', label: 'Index' });
+
+// Loads the shown index diff again, after a change in it was unstaged.
+export function reloadIndexRev() {
+  const rev = getState().ui.openRev;
+  if (rev?.hash === 'INDEX') setUi({ openRev: { ...rev } });
 }

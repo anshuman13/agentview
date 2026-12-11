@@ -15,6 +15,7 @@ import { stageChange, unstageChange } from './changes/stageChange';
 import { lineComments } from './changes/lineComment';
 import { deletedLineGutter } from './changes/deletedLines';
 import { changeGutter } from './changes/changeGutter';
+import { reloadIndexRev } from './graph/RevisionFile';
 import { conflictMarkers } from './changes/conflictMarkers';
 import { useGit } from './changes/gitStatus';
 import { EDITOR_COMMANDS, FIND_KEYS, vscodeEditing } from './editor/keymap';
@@ -63,6 +64,8 @@ type EditorProps = {
   diff: boolean;
   // A file shown as it was in a commit: no edits, references or rename.
   readOnly?: boolean;
+  // The read-only HEAD against index diff of a staged file: its gutter peek and line menu offer Unstage.
+  staged?: boolean;
   split?: boolean;
   wrap: boolean;
   changesOnly: boolean;
@@ -118,6 +121,7 @@ export function Editor({
   file,
   diff,
   readOnly = false,
+  staged = false,
   split = false,
   wrap,
   changesOnly,
@@ -273,6 +277,7 @@ export function Editor({
               }),
             ]
           : keymap.of(FIND_KEYS),
+        staged ? changeGutter(file.original, file.path, true) : [],
         findWidget,
         EditorView.theme({}, { dark }),
         syntaxHighlighting(classHighlighter),
@@ -346,6 +351,7 @@ export function Editor({
     file,
     diff,
     readOnly,
+    staged,
     split,
     wrap,
     changesOnly,
@@ -421,27 +427,31 @@ export function Editor({
                 Stage this change
               </MenuItem>
             )}
-            {!readOnly && (
+            {(!readOnly || staged) && (
               <MenuItem
                 icon="remove"
                 onClick={() => {
-                  void unstageChange(file.path, file.original, file.content, menu.block);
+                  void unstageChange(file.path, file.original, file.content, menu.block).then(
+                    () => staged && reloadIndexRev(),
+                  );
                   setMenu(null);
                 }}
               >
                 Unstage this change
               </MenuItem>
             )}
-            <MenuItem
-              icon="discard"
-              danger
-              onClick={() => {
-                askRevert(menu.block);
-                setMenu(null);
-              }}
-            >
-              Revert this change
-            </MenuItem>
+            {!staged && (
+              <MenuItem
+                icon="discard"
+                danger
+                onClick={() => {
+                  askRevert(menu.block);
+                  setMenu(null);
+                }}
+              >
+                Revert this change
+              </MenuItem>
+            )}
           </Menu>
         </span>
       )}

@@ -7,11 +7,14 @@ import { addEditorCommands, keyLabel } from '../editor/commands';
 import { revertBlock } from './revertBlock';
 import { stageChange, unstageChange } from './stageChange';
 import { changeRanges, stepChange, type ChangeRange } from './changeRanges';
+import { reloadIndexRev } from '../graph/RevisionFile';
 
 // The HEAD text the editable view compares against.
 const headText = Facet.define<string, string>({ combine: (v) => v[0] ?? '' });
 // The file's path, for Stage Change.
 const filePath = Facet.define<string, string>({ combine: (v) => v[0] ?? '' });
+// The read-only HEAD against index diff of a staged file: its peek only offers Unstage Change.
+const indexView = Facet.define<boolean, boolean>({ combine: (v) => v.some(Boolean) });
 // The block index of the change whose peek is open.
 const setPeek = StateEffect.define<number | null>();
 
@@ -91,6 +94,9 @@ function Peek({ view, range, count }: { view: EditorView; range: ChangeRange; co
     const next = ranges[(range.block + dir + ranges.length) % ranges.length];
     if (next) showChange(view, next, true);
   };
+  const path = view.state.facet(filePath);
+  const head = view.state.facet(headText);
+  const index = view.state.facet(indexView);
   const label = range.kind === 'add' ? 'Added lines' : range.kind === 'delete' ? 'Deleted lines' : 'Changed lines';
   return (
     <div className={`cd-peek cd-peek-${range.kind}`}>
@@ -98,37 +104,25 @@ function Peek({ view, range, count }: { view: EditorView; range: ChangeRange; co
         <span className="small">
           {label}, {range.block + 1} of {count}
         </span>
-        <Button
-          small
-          icon="add"
-          onClick={() =>
-            void stageChange(
-              view.state.facet(filePath),
-              view.state.facet(headText),
-              view.state.doc.toString(),
-              range.block,
-            )
-          }
-        >
-          Stage Change
-        </Button>
+        {!index && (
+          <Button small icon="add" onClick={() => void stageChange(path, head, view.state.doc.toString(), range.block)}>
+            Stage Change
+          </Button>
+        )}
         <Button
           small
           icon="remove"
           onClick={() =>
-            void unstageChange(
-              view.state.facet(filePath),
-              view.state.facet(headText),
-              view.state.doc.toString(),
-              range.block,
-            )
+            void unstageChange(path, head, view.state.doc.toString(), range.block).then(() => index && reloadIndexRev())
           }
         >
           Unstage Change
         </Button>
-        <Button small icon="discard" onClick={() => revertChange(view, range.block)}>
-          Revert Change
-        </Button>
+        {!index && (
+          <Button small icon="discard" onClick={() => revertChange(view, range.block)}>
+            Revert Change
+          </Button>
+        )}
         <IconButton icon="arrow-up" label="Previous Change (⇧⌥F5)" toolbar onClick={() => step(-1)} />
         <IconButton icon="arrow-down" label="Next Change (⌥F5)" toolbar onClick={() => step(1)} />
         <IconButton icon="close" label="Close" toolbar onClick={() => view.dispatch({ effects: setPeek.of(null) })} />
@@ -201,9 +195,10 @@ const KEYS = [
 
 // VS Code's change bars in the editable view: green added, blue modified, a red triangle where lines were deleted,
 // against the HEAD text. A click on a bar peeks the HEAD text with Stage Change and Revert Change; Alt+F5 steps through the changes.
-export const changeGutter = (original: string, path: string) => [
+export const changeGutter = (original: string, path: string, index = false) => [
   headText.of(original),
   filePath.of(path),
+  indexView.of(index),
   changes,
   peek,
   keymap.of([

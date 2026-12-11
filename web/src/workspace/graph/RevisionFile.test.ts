@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { stepFile, stepHash } from './RevisionFile';
+import { indexRev, stepFile, stepHash } from './RevisionFile';
 
 describe('stepHash', () => {
   const log = ['c3', 'c2', 'c1'];
@@ -35,5 +35,11 @@ describe('stepFile', () => {
   });
   test('keeps the path without a matching row', () => {
     expect(stepFile([], { hash: 'c1', path: 'a.ts', base: null }, -1)).toEqual({ path: 'a.ts' });
+  });
+});
+
+describe('indexRev', () => {
+  test('a staged file is the index against HEAD, titled Index', () => {
+    expect(indexRev('src/a.ts')).toEqual({ hash: 'INDEX', path: 'src/a.ts', base: 'HEAD', label: 'Index' });
   });
 });

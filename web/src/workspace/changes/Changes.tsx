@@ -35,6 +35,7 @@ import { ScmHeader } from '../graph/ScmHeader';
 import { StashDialog, type StashRequest } from '../graph/StashDialog';
 import { useGraph } from '../graph/useGraph';
 import { fetchDetails } from '../graph/gitApi';
+import { indexRev } from '../graph/RevisionFile';
 import { clickPick, discardAsk, keyOf, targets as targetsOf } from './changesLogic';
 import { providerLabel } from '../../../../shared/workspace/providers';
 import { rowKey, viewedAfter } from '../../../../shared/chat/viewed';
@@ -345,6 +346,7 @@ const NOT_GIT = /not a git repository/i;
 export function Changes() {
   const { status, error } = useGit();
   const openFile = useStore((s) => s.ui.openFile);
+  const indexShown = useStore((s) => s.ui.openRev?.hash === 'INDEX' && s.ui.openRev.path === s.ui.openFile);
   const id = useStore((s) => s.session.id);
   const cwd = useCodeDir();
   const [failed, setFailed] = useState('');
@@ -386,8 +388,11 @@ export function Changes() {
   const staged = files.filter((f) => f.staged);
   const conflicts = files.filter((f) => f.conflict);
   const changes = files.filter((f) => !f.staged && !f.conflict);
-  const open = (f: GitFile) => setUi({ openFile: f.path, follow: false });
-  const isSelected = (f: GitFile) => (picked.size ? picked.has(keyOf(f)) : f.path === openFile);
+  // A staged row opens HEAD against the index; any other row the working file.
+  const open = (f: GitFile) =>
+    setUi({ openFile: f.path, follow: false, ...(f.staged && { openRev: indexRev(f.path) }) });
+  const isSelected = (f: GitFile) =>
+    picked.size ? picked.has(keyOf(f)) : f.path === openFile && Boolean(f.staged) === indexShown;
   const viewedItem = (f: GitFile) => (viewed.can(f) ? { on: viewed.is(f), toggle: () => viewed.toggle(f) } : undefined);
   const targets = (f: GitFile, list: GitFile[]) => targetsOf(picked, f, list);
 
