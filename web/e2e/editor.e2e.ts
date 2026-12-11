@@ -396,3 +396,35 @@ test('conflict blocks: tinted halves and Accept Incoming replaces the block in o
   await expect(pane.locator('.cd-conflict-actions')).toHaveCount(1);
   await expect(pane.locator('.cd-conflict-current')).toHaveText('mine');
 });
+
+test('large file: features off, note in the file bar, scrolling to the end stays fast', async ({ page }, info) => {
+  const lines = Array.from({ length: 100_000 }, (_, i) => `export const v${i} = f({ a: [${i}, (1 + 2)] }); // n`);
+  const code = `${lines.join('\n')}\n// end of file\n`;
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => r.fulfill({ json: { content: code, mtime: 1 } }),
+  );
+  await page.addInitScript(() => localStorage.setItem('agentview.minimap', 'true'));
+  await openExplorer(page);
+  const opened = Date.now();
+  await page.getByRole('tree', { name: 'Files' }).locator('[data-path="server/src/session/compaction.ts"]').click();
+  const content = page.locator('.cd-pane .cm-content');
+  await expect(content).toContainText('export const v0 =');
+  const open = Date.now() - opened;
+  await expect(page.locator('.cd-pane .cd-bar').getByText('Large file: some features are off')).toBeVisible();
+  await page.locator('.cd-pane .cd-bar').screenshot({ path: info.outputPath('editor-large-file.png') });
+  for (const off of ['.cd-bracket-0', '.cd-minimap', '.cd-sticky', '.cd-ts'])
+    await expect(page.locator(`.cd-pane ${off}`)).toHaveCount(0);
+
+  const scrolled = Date.now();
+  for (let step = 1; step <= 20; step++)
+    await page.locator('.cd-pane .cm-scroller').evaluate((el, f) => {
+      el.scrollTop = el.scrollHeight * f;
+      return new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    }, step / 20);
+  await expect(content).toContainText('// end of file');
+  const scroll = Date.now() - scrolled;
+  info.annotations.push({ type: 'timing', description: `open ${open} ms, scroll to end ${scroll} ms` });
+  console.log(`large file: open ${open} ms, scroll to end ${scroll} ms`);
+  expect(scroll).toBeLessThan(3000);
+});

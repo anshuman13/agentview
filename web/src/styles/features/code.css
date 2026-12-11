@@ -38,6 +38,11 @@
   color: var(--fg-muted);
   font-size: var(--text-small);
 }
+.cd-large {
+  flex: none;
+  color: var(--fg-faint);
+  white-space: nowrap;
+}
 .cd-crumbs {
   flex: 1;
   min-width: 0;

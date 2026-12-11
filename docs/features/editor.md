@@ -164,6 +164,15 @@ right (not the diff), drawn by `editor/minimap.ts`: each line 2px tall, each cha
 A long file scrolls the minimap along with the editor. The shaded band is the visible range; a click centres that
 line, and dragging from there scrolls. It hides while the editor is narrower than 900px.
 
+## Large files
+
+A file over 2 MB or 50,000 lines (`editor/largeFile.ts`, as VS Code's `largeFileOptimizations`) opens with bracket
+pair colors, the minimap, sticky scroll and the TypeScript features (symbol highlights, hover, completions, tsserver
+and Biome diagnostics) off; folding and syntax highlighting stay. The file bar says "Large file: some features are
+off". Bracket colors resume from a depth checkpoint every 256 brackets of the current syntax tree, so a scroll does
+not rescan from the file start. Measured in WebKit on a 4.5 MB, 100k-line TS file: open about 0.5 s, scrolling to the
+end in 20 steps 1.0 s before and 0.8 s after (the e2e keeps it under 3 s).
+
 ## File operations
 
 The Files header has New File and New Folder buttons, and a tree row's context menu adds New File, New Folder, Rename

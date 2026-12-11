@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type MouseEvent, type MutableRefObject, type PointerEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type MouseEvent, type MutableRefObject, type PointerEvent } from 'react';
 import { EditorState } from '@codemirror/state';
 import { EditorView, keymap, lineNumbers } from '@codemirror/view';
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
@@ -33,6 +33,7 @@ import {
   tabSize,
 } from './editor/settings';
 import { bracketColors } from './editor/bracketColors';
+import { isLargeFile } from './editor/largeFile';
 import { parseRulers, rulers } from './editor/rulers';
 import { minimapView } from './editor/minimap';
 import { stickyScrollView } from './editor/nav/stickyScroll';
@@ -142,6 +143,7 @@ export function Editor({
   const mini = minimap.use();
   const rulerText = rulerSetting.use();
   const brackets = bracketPairColors.use();
+  const large = useMemo(() => isLargeFile(file.content), [file.content]);
   const mode = languageModes.use((m) => m.get(file.path)) ?? file.path;
   const conflicted = useGit().status?.files.some((f) => f.conflict && f.path === file.path) ?? false;
   const text = useRef(unsaved);
@@ -255,7 +257,7 @@ export function Editor({
               ]),
               formatTarget.of({ path: file.path, chat }),
               blame(file.path),
-              tsFeatures(file.path),
+              large ? [] : tsFeatures(file.path),
               navTracker(file.path),
               shareKey ? sharedDoc(shareKey) : [],
               file.original ? changeGutter(file.original, file.path) : [],
@@ -274,9 +276,9 @@ export function Editor({
         wrap ? EditorView.lineWrapping : [],
         whitespace === 'boundary' ? boundaryWhitespace : [],
         rulers(parseRulers(rulerText)),
-        brackets ? bracketColors : [],
-        sticky && !diff ? stickyScrollView : [],
-        mini && !diff ? minimapView : [],
+        brackets && !large ? bracketColors : [],
+        sticky && !diff && !large ? stickyScrollView : [],
+        mini && !diff && !large ? minimapView : [],
         diff && !split
           ? [
               unifiedMergeView({

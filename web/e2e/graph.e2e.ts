@@ -260,6 +260,7 @@ test('a commit menu offers copy, GitHub, branch, tag, cherry-pick, revert and co
     'Create Worktree Here...',
     'Cherry-pick Commit',
     'Revert Commit',
+    'Reword...',
     'Reset Current Branch to Here...',
     'Compare with HEAD',
     'Compare with...',
@@ -293,6 +294,55 @@ test('a commit menu offers copy, GitHub, branch, tag, cherry-pick, revert and co
   await row.click({ button: 'right' });
   await items.filter({ hasText: 'Create Branch Here' }).click();
   await expect(page.getByRole('alertdialog')).toContainText('Create branch at def5678');
+});
+
+test('selected commits offer Compare Selected and Cherry-Pick Selected', async ({ page }) => {
+  // HEAD moved to "Start the search box", so the two newest commits are off its history.
+  type Page = { commits: { hash: string; refs: { kind: string }[] }[] };
+  await patchJson<Page>(page, '/api/git/graph', (json) => ({
+    ...json,
+    commits: json.commits.map((c) => ({
+      ...c,
+      refs: c.hash.startsWith('b1b1b1b')
+        ? [{ name: 'feature/search', kind: 'head' }]
+        : c.refs.filter((r) => r.kind !== 'head'),
+    })),
+  }));
+  const posts: unknown[] = [];
+  await page.route(
+    (u) => u.pathname === '/api/git/cherry-pick',
+    (r) => {
+      posts.push(r.request().postDataJSON());
+      return r.fulfill({ json: { ok: true } });
+    },
+  );
+  await screens['source-control'](page);
+  const graph = page.getByRole('tree', { name: 'Commit graph' });
+  const row = (text: string) => graph.locator('.graph-row').filter({ hasText: text });
+  const items = page.getByRole('menuitem');
+  await row('Add a test').click();
+  await row('Keep the user signed in').click({ modifiers: ['ControlOrMeta'] });
+  await expect(graph.locator('.graph-row[aria-selected="true"]')).toHaveCount(2);
+  await row('Add a test').click({ button: 'right' });
+  await expect(items.filter({ hasText: 'Selected' })).toHaveText(['Cherry-Pick Selected (2)...', 'Compare Selected']);
+  await items.filter({ hasText: 'Cherry-Pick Selected' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Cherry-pick' }).click();
+  await expect.poll(() => posts).toEqual([{ hashes: ['abc1234'.padEnd(40, '0'), 'def5678'.padEnd(40, '0')] }]);
+
+  await row('Add a test').click({ button: 'right' });
+  await items.filter({ hasText: 'Compare Selected' }).click();
+  const compare = page.getByRole('region', { name: 'Compare' });
+  await expect(compare.locator('.graph-compare-bar .bt')).toHaveText(['def5678', 'abc1234']);
+
+  // Shift+Down adds the next row, a stash: three selected, the stash left out of Cherry-Pick Selected.
+  await row('Add a test').focus();
+  await page.keyboard.press('Shift+ArrowDown');
+  await expect(graph.locator('.graph-row[aria-selected="true"]')).toHaveCount(3);
+  await row('Add a test').click({ button: 'right' });
+  await expect(items.filter({ hasText: 'Selected' })).toHaveText(['Cherry-Pick Selected (2)...']);
+  await page.keyboard.press('Escape');
+  await row('Add a test').click();
+  await expect(graph.locator('.graph-row[aria-selected="true"]')).toHaveCount(1);
 });
 
 test('Undo Commit shows on an unpushed HEAD only and asks first', async ({ page }) => {

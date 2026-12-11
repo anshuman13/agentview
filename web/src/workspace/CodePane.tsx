@@ -24,6 +24,7 @@ import { RevisionStep } from './graph/RevisionStep';
 import { BlameToggle } from './blame/BlameToggle';
 import { isTablePath } from './docs/csv';
 import { Breadcrumbs } from './editor/nav/Breadcrumbs';
+import { isLargeFile } from './editor/largeFile';
 
 import { saveAs } from './editor/tabs/saveAs';
 import { isUntitled, openTab, tabsOf } from './editor/tabs/tabs';
@@ -234,6 +235,7 @@ function GroupPane({ focused }: { focused: boolean }) {
   useEffect(() => (focused ? onFileAction((a) => fileAction.current?.(a)) : undefined), [focused]);
 
   // Compare with Saved: the saved file on the left, the unsaved text on the right.
+  const large = useMemo(() => Boolean(file?.content && isLargeFile(file.content)), [file?.content]);
   const savedDiff = useMemo(
     () =>
       compare && dirty && diskFile
@@ -353,6 +355,14 @@ function GroupPane({ focused }: { focused: boolean }) {
     <div className="cd-pane">
       <div className="cd-bar">
         <Breadcrumbs path={openFile} rev={rev ? revLabel(rev) : undefined} />
+        {large && !showDoc && (
+          <span
+            className="cd-large"
+            title="Bracket pair colors, minimap, sticky scroll, symbol highlights, TypeScript features and lint are off over 2 MB or 50,000 lines"
+          >
+            Large file: some features are off
+          </span>
+        )}
         <div className="cd-actions">
           {isDoc && (
             <Toggle
