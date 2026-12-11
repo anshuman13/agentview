@@ -91,10 +91,18 @@ function SyncButton({
   );
 }
 
-const OPERATION: Record<GitOperation, string> = { 'cherry-pick': 'Cherry-pick', revert: 'Revert', merge: 'Merge' };
+const OPERATION: Record<GitOperation, string> = {
+  'cherry-pick': 'Cherry-pick',
+  revert: 'Revert',
+  merge: 'Merge',
+  rebase: 'Rebase',
+};
 
-// A cherry-pick, revert or merge stopped on conflicts: Continue once the conflicted files are staged, Abort after a
-// Confirm (it drops the resolution work).
+// A pull that cannot fast-forward because the branch and its upstream both have new commits.
+export const diverged = (error: string) => /fast-forward|diverg/i.test(error);
+
+// A cherry-pick, revert, merge or rebase stopped on conflicts: Continue once the conflicted files are staged, Abort
+// after a Confirm (it drops the resolution work); a rebase can also Skip the commit it stopped on.
 function OperationBanner({
   op,
   busy,
@@ -116,20 +124,33 @@ function OperationBanner({
           <SplitButton
             label="Continue"
             icon="check"
-            loading={busy === `${op}-continue` || busy === `${op}-abort`}
+            loading={busy.startsWith(`${op}-`)}
             title={`Stage the resolved files, then finish the ${name.toLowerCase()}`}
             menuLabel={`More ${name.toLowerCase()} actions`}
             onClick={() => void run(`${op}-continue`)}
             menu={(close) => (
-              <MenuItem
-                icon="close"
-                onClick={() => {
-                  close();
-                  setAsk(true);
-                }}
-              >
-                Abort {name.toLowerCase()}
-              </MenuItem>
+              <>
+                {op === 'rebase' && (
+                  <MenuItem
+                    icon="debug-step-over"
+                    onClick={() => {
+                      close();
+                      void run('rebase-skip');
+                    }}
+                  >
+                    Skip this commit
+                  </MenuItem>
+                )}
+                <MenuItem
+                  icon="close"
+                  onClick={() => {
+                    close();
+                    setAsk(true);
+                  }}
+                >
+                  Abort {name.toLowerCase()}
+                </MenuItem>
+              </>
             )}
           />
         }
@@ -211,7 +232,18 @@ export function ScmHeader({
       )}
       {page?.operation && <OperationBanner op={page.operation} busy={busy} run={run} />}
       {error && (
-        <Banner look="err" className="scm-banner" onClose={() => setError('')}>
+        <Banner
+          look="err"
+          className="scm-banner"
+          onClose={() => setError('')}
+          action={
+            diverged(error) && (
+              <Button small icon="repo-pull" loading={busy === 'pull-rebase'} onClick={() => void run('pull-rebase')}>
+                Pull with rebase
+              </Button>
+            )
+          }
+        >
           {error}
         </Banner>
       )}

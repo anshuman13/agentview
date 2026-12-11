@@ -176,6 +176,24 @@ export function RefLists({ reload, run, onCompareWith }: Props) {
           Merge into {current}
         </MenuItem>
       )}
+      {current && (
+        <MenuItem
+          icon="git-pull-request"
+          onClick={() =>
+            setAsk({
+              title: `Rebase ${current} onto ${name}?`,
+              detail: `The commits on ${current} that ${name} lacks are replayed on top of it, with new hashes.`,
+              warning: 'A branch already pushed then needs a force push, which Source Control never does.',
+              action: 'Rebase',
+              icon: 'git-pull-request',
+              neutral: true,
+              run: () => run('rebase', { ref: name }),
+            })
+          }
+        >
+          Rebase {current} onto {name}
+        </MenuItem>
+      )}
       <MenuItem
         icon="trash"
         onClick={() =>

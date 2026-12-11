@@ -52,6 +52,20 @@ describe('fetch, pull, push and checkout', () => {
     expect(other.sh(['ls-remote', 'origin', 'main']).split('\t')[0]).toBe(head(me.sh));
   });
 
+  it('pulls a diverged branch with rebase', async () => {
+    const { me, other } = remoteSetup();
+    write(me.dir, 'a.txt', 'mine\n');
+    me.sh(['commit', '-q', '-am', 'mine']);
+    write(other.dir, 'b.txt', 'theirs\n');
+    other.sh(['add', '.']);
+    other.sh(['commit', '-q', '-m', 'theirs']);
+    other.sh(['push', '-q']);
+    await expect(post(me.dir, 'pull', {})).rejects.toThrow(/fast-forward/i);
+    await post(me.dir, 'pull-rebase', {});
+    expect(me.sh(['log', '--format=%s']).split('\n')).toEqual(['mine', 'theirs', 'init']);
+    expect((await route<GraphPage>(me.dir, 'graph')).operation).toBeUndefined();
+  });
+
   it('pushes a new branch with its upstream set', async () => {
     const { me } = remoteSetup();
     me.sh(['checkout', '-q', '-b', 'topic']);
@@ -180,6 +194,38 @@ describe('branch, tag, cherry-pick and revert', () => {
     await post(r.dir, 'merge-abort', {});
     expect(await op(r.dir)).toBeUndefined();
     expect(head(r.sh)).toBe(before);
+  });
+
+  it('rebases onto a branch, and continues, skips or aborts a conflicting rebase', async () => {
+    const r = repo();
+    write(r.dir, 'b.txt', 'b\n');
+    r.sh(['add', '.']);
+    r.sh(['commit', '-q', '-m', 'main file']);
+    await post(r.dir, 'rebase', { ref: 'side' });
+    expect(r.sh(['log', '--format=%s']).split('\n')).toEqual(['main file', 'side change', 'init']);
+    await expect(post(r.dir, 'rebase', { ref: '--abort' })).rejects.toThrow('Pick a branch');
+
+    const c = conflicted();
+    const before = head(c.sh);
+    await expect(post(c.dir, 'rebase', { ref: 'side' })).rejects.toThrow('Rebasing onto side stopped on conflicts');
+    expect(await op(c.dir)).toBe('rebase');
+    await post(c.dir, 'rebase-abort', {});
+    expect(await op(c.dir)).toBeUndefined();
+    expect(head(c.sh)).toBe(before);
+
+    await expect(post(c.dir, 'rebase', { ref: 'side' })).rejects.toThrow(/conflicts/);
+    await expect(post(c.dir, 'rebase-continue', {})).rejects.toThrow(/resolve|unmerged|conflict/i);
+    write(c.dir, 'a.txt', '1\n2\nboth\n');
+    c.sh(['add', 'a.txt']);
+    await post(c.dir, 'rebase-continue', {});
+    expect(await op(c.dir)).toBeUndefined();
+    expect(c.sh(['log', '--format=%s']).split('\n')).toEqual(['main change', 'side change', 'init']);
+
+    const s = conflicted();
+    await expect(post(s.dir, 'rebase', { ref: 'side' })).rejects.toThrow(/conflicts/);
+    await post(s.dir, 'rebase-skip', {});
+    expect(await op(s.dir)).toBeUndefined();
+    expect(head(s.sh)).toBe(s.side);
   });
 
   it('deletes a merged branch, refuses an unmerged one and deletes a tag', async () => {

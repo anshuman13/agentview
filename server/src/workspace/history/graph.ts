@@ -74,13 +74,15 @@ async function gitFile(cwd: string, name: string) {
 const lastFetch = (cwd: string) => gitFile(cwd, 'FETCH_HEAD').then((st) => st?.mtimeMs);
 
 const OPERATIONS: [GitOperation, string][] = [
+  ['rebase', 'rebase-merge'],
+  ['rebase', 'rebase-apply'],
   ['cherry-pick', 'CHERRY_PICK_HEAD'],
   ['revert', 'REVERT_HEAD'],
   ['merge', 'MERGE_HEAD'],
 ];
 
-// The operation git stopped in, from the head file it leaves in the git dir.
-async function operation(cwd: string) {
+// The operation git stopped in, from the head file or rebase folder it leaves in the git dir.
+export async function operation(cwd: string) {
   const found = await Promise.all(OPERATIONS.map(([, file]) => gitFile(cwd, file)));
   return OPERATIONS.find((_, i) => found[i])?.[0];
 }

@@ -189,6 +189,43 @@ test('a stopped cherry-pick shows a banner with Continue and Abort behind a conf
   await expect.poll(() => posts).toEqual(['/api/git/cherry-pick-continue', '/api/git/cherry-pick-abort']);
 });
 
+test('a diverged pull offers Pull with rebase; a stopped rebase can continue, skip or abort', async ({
+  page,
+}, info) => {
+  await page.route(
+    (u) => u.pathname === '/api/git/graph',
+    async (r) => r.fulfill({ json: { ...(await (await r.fetch()).json()), operation: 'rebase' } }),
+  );
+  const posts: string[] = [];
+  await page.route(
+    (u) => /\/api\/git\/(pull-rebase|rebase-(continue|skip|abort))$/.test(u.pathname),
+    (r) => {
+      posts.push(new URL(r.request().url()).pathname.slice(9));
+      return r.fulfill({ json: { ok: true } });
+    },
+  );
+  await screens['source-control'](page);
+  await page.getByRole('button', { name: 'Pull', exact: true }).click();
+  const error = page.locator('.scm-banner.bn-err');
+  await expect(error).toContainText('Not possible to fast-forward');
+  const banner = page.locator('.scm-operation');
+  await expect(banner).toContainText('Rebase in progress');
+  await page.screenshot({ path: info.outputPath('rebase.png') });
+  await error.getByRole('button', { name: 'Pull with rebase' }).click();
+  await expect.poll(() => posts).toEqual(['pull-rebase']);
+  await expect(error).toBeHidden();
+
+  await banner.getByRole('button', { name: 'Continue' }).click();
+  await banner.getByRole('button', { name: 'More rebase actions' }).click();
+  await page.getByRole('menuitem', { name: 'Skip this commit' }).click();
+  await banner.getByRole('button', { name: 'More rebase actions' }).click();
+  await page.getByRole('menuitem', { name: 'Abort rebase' }).click();
+  const dialog = page.getByRole('alertdialog');
+  await expect(dialog).toContainText('Abort the rebase?');
+  await dialog.getByRole('button', { name: 'Abort' }).click();
+  await expect.poll(() => posts).toEqual(['pull-rebase', 'rebase-continue', 'rebase-skip', 'rebase-abort']);
+});
+
 async function routeBlame(page: Page) {
   const day = 86_400_000;
   const content = Array.from({ length: 12 }, (_, i) => `export const line${i} = ${i};`).join('\n');
@@ -318,7 +355,7 @@ test('ref lists show branches, remotes, tags, stashes, worktrees and contributor
 test('branch and tag menus merge and delete after asking', async ({ page }) => {
   const posts: [string, unknown][] = [];
   await page.route(
-    (u) => ['/api/git/merge', '/api/git/delete-branch', '/api/git/delete-tag'].includes(u.pathname),
+    (u) => ['/api/git/merge', '/api/git/rebase', '/api/git/delete-branch', '/api/git/delete-tag'].includes(u.pathname),
     (r) => {
       posts.push([new URL(r.request().url()).pathname.slice(9), r.request().postDataJSON()]);
       return r.fulfill({ json: { ok: true } });
@@ -335,6 +372,7 @@ test('branch and tag menus merge and delete after asking', async ({ page }) => {
   };
   const main = lists.getByRole('treeitem', { name: 'Branch main' });
   await pick(main, 'Merge into fix-login', 'Merge');
+  await pick(main, 'Rebase fix-login onto main', 'Rebase');
   await pick(main, 'Delete Branch...', 'Delete');
   await lists.getByRole('button', { name: 'Tags', exact: true }).click();
   await pick(lists.getByRole('treeitem', { name: /^v1\.2\.0/ }), 'Delete Tag...', 'Delete');
@@ -348,6 +386,7 @@ test('branch and tag menus merge and delete after asking', async ({ page }) => {
   await expect(page.getByRole('menuitem', { name: 'Delete Branch...' })).toHaveCount(0);
   expect(posts).toEqual([
     ['merge', { ref: 'main' }],
+    ['rebase', { ref: 'main' }],
     ['delete-branch', { name: 'main' }],
     ['delete-tag', { name: 'v1.2.0' }],
     ['delete-tag', { name: 'v1.2.0' }],

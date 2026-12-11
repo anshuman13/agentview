@@ -1,4 +1,5 @@
 import { git } from '../git.js';
+import { operation } from './graph.js';
 import { guardedGit } from './guard.js';
 
 type Body = Record<string, unknown>;
@@ -68,6 +69,16 @@ async function checkout(cwd: string, body: Body) {
 }
 
 // Push the current branch; one with no upstream sets it on origin. Never forced.
+// A pull or rebase that stops on conflicts leaves a rebase for the banner; git prints the conflicts on stdout.
+async function rebasing(cwd: string, args: string[], what: string) {
+  try {
+    return await guardedGit(cwd, args);
+  } catch (err) {
+    if ((await operation(cwd)) === 'rebase') throw new Error(`${what} stopped on conflicts`);
+    throw err;
+  }
+}
+
 async function push(cwd: string) {
   const upstream = await git(cwd, ['rev-parse', '--abbrev-ref', '@{u}'], [0, 128]);
   return upstream.trim() ? guardedGit(cwd, ['push']) : guardedGit(cwd, ['push', '-u', 'origin', 'HEAD']);
@@ -77,6 +88,7 @@ const ACTIONS: Record<string, (cwd: string, body: Body) => Promise<unknown>> = {
   fetch: (cwd, body) =>
     guardedGit(cwd, text(body, 'remote') ? ['fetch', '--prune', arg(body, 'remote')] : ['fetch', '--all', '--prune']),
   pull: (cwd) => guardedGit(cwd, ['pull', '--ff-only']),
+  'pull-rebase': (cwd) => rebasing(cwd, ['pull', '--rebase'], 'Pull with rebase'),
   push,
   checkout,
   'create-branch': async (cwd, body) => {
@@ -110,6 +122,10 @@ const ACTIONS: Record<string, (cwd: string, body: Body) => Promise<unknown>> = {
       throw err;
     }
   },
+  rebase: (cwd, body) => {
+    const ref = arg(body, 'ref', 'branch');
+    return rebasing(cwd, ['rebase', ref], `Rebasing onto ${ref}`);
+  },
   'cherry-pick': async (cwd, body) => {
     const hash = arg(body, 'hash', 'commit');
     return guardedGit(cwd, ['cherry-pick', ...(await mainline(cwd, hash)), hash]);
@@ -124,11 +140,19 @@ const ACTIONS: Record<string, (cwd: string, body: Body) => Promise<unknown>> = {
   'stash-drop': (cwd, body) => guardedGit(cwd, ['stash', 'drop', stashRef(body)]),
 };
 
-// Continue (no editor: git's prepared message) or abort a stopped cherry-pick, revert or merge.
-for (const op of ['cherry-pick', 'revert', 'merge']) {
+// Continue (no editor: git's prepared message) or abort a stopped cherry-pick, revert, merge or rebase.
+for (const op of ['cherry-pick', 'revert', 'merge', 'rebase']) {
   ACTIONS[`${op}-continue`] = (cwd) => guardedGit(cwd, [op, '--continue'], undefined, { GIT_EDITOR: 'true' });
   ACTIONS[`${op}-abort`] = (cwd) => guardedGit(cwd, [op, '--abort']);
 }
+// git rebase --continue prints why it stopped on stdout; the error alone says only "code 1".
+ACTIONS['rebase-continue'] = (cwd) =>
+  guardedGit(cwd, ['rebase', '--continue'], undefined, { GIT_EDITOR: 'true' }).catch(async (err) => {
+    if ((await operation(cwd)) === 'rebase')
+      throw new Error('Resolve the conflicts and stage the files, then continue');
+    throw err;
+  });
+ACTIONS['rebase-skip'] = (cwd) => guardedGit(cwd, ['rebase', '--skip'], undefined, { GIT_EDITOR: 'true' });
 
 // The Source Control write actions; undefined for a route that is not one of them.
 export function historyAction(cwd: string, route: string, body: Body) {
