@@ -84,6 +84,8 @@ closes.
 | ⇧F3 | Find Previous |
 | ⌃G | Go to Line/Column... |
 
+In a file with a HEAD version also: ⌥F5 Go to Next Change and ⇧⌥F5 Go to Previous Change.
+
 In a TypeScript or JavaScript file also: ⌃Space Trigger Suggest, F12 or ⌘-click Go to Definition, ⇧F12 Go to
 References, F2 Rename Symbol, ⌘. Quick Fix, ⇧⌥O Organize Imports, ⇧⌘Space Trigger Parameter Hints, F8 Go to Next Problem (each also an `Editor:`
 palette command, with Show Problems).

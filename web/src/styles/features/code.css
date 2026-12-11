@@ -661,3 +661,63 @@
   font-family: var(--font-code);
   white-space: pre;
 }
+.cd-editor .cm-editor .cd-change-gutter {
+  width: var(--space-4);
+  cursor: pointer;
+}
+.cd-editor .cm-editor .cd-change-gutter .cm-gutterElement {
+  position: relative;
+  padding: 0;
+}
+.cd-chg {
+  position: absolute;
+  inset: 0;
+}
+.cd-chg-add {
+  background: var(--diff-add);
+}
+.cd-chg-modify {
+  background: var(--hue-blue);
+}
+.cd-chg:is(.cd-chg-delete, .cd-chg-delete-top)::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: calc(-1 * var(--space-4));
+  border: var(--space-4) solid transparent;
+  border-left-color: var(--diff-del);
+}
+.cd-chg-delete-top::after {
+  top: calc(-1 * var(--space-4));
+  bottom: auto;
+}
+.cd-peek {
+  margin: var(--space-2) 0;
+  border-block: var(--space-2) solid var(--hue-blue);
+  background: var(--surf-panel);
+  font-family: var(--font-ui);
+}
+.cd-peek-add {
+  border-color: var(--diff-add);
+}
+.cd-peek-delete {
+  border-color: var(--diff-del);
+}
+.cd-peek-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-2) var(--space-8);
+}
+.cd-peek-bar > .small {
+  flex: 1;
+  color: var(--fg-muted);
+}
+.cd-peek-old {
+  margin: 0;
+  padding: var(--space-4) var(--space-8);
+  background: var(--diff-del-bg);
+  font-family: var(--font-code);
+  white-space: pre;
+  overflow-x: auto;
+}

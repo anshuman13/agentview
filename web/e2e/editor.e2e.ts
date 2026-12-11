@@ -987,3 +987,60 @@ test('TypeScript: typing ( shows signature help, , moves the bold parameter, Esc
   await page.keyboard.type(' 2)');
   await expect(card).toBeHidden();
 });
+
+test('change markers: bars against HEAD, peek with Revert Change and Alt+F5 in both themes', async ({ page }, info) => {
+  const original = [
+    'export function total(rows: number[]) {',
+    '  let sum = 0;',
+    '  for (const r of rows) sum += r;',
+    '  // done',
+    '  return sum;',
+    '}',
+    '',
+  ].join('\n');
+  const content = [
+    '// Sums the rows.',
+    'export function total(rows: number[]) {',
+    '  let sum = 1;',
+    '  for (const r of rows) sum += r;',
+    '  return sum;',
+    '}',
+    '',
+  ].join('\n');
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => r.fulfill({ json: { content, original, mtime: 1 } }),
+  );
+  for (const scheme of ['dark', 'light'] as const) {
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+    await openExplorer(page);
+    await page.getByRole('tree', { name: 'Files' }).locator('[data-path="server/src/session/compaction.ts"]').click();
+    const pane = page.locator('.cd-pane');
+    const toggle = pane.getByRole('button', { name: 'Show the change against the last commit' });
+    if ((await toggle.getAttribute('aria-pressed')) !== 'false') await toggle.click();
+    await expect(pane.locator('.cd-chg-add')).toHaveCount(1);
+    await expect(pane.locator('.cd-chg-modify')).toHaveCount(1);
+    await expect(pane.locator('.cd-chg-delete')).toHaveCount(1);
+
+    await pane.locator('.cd-chg-modify').click();
+    const peek = pane.locator('.cd-peek');
+    await expect(peek).toContainText('let sum = 0;');
+    await expect(peek).toContainText('2 of 3');
+    await pane.screenshot({ path: info.outputPath(`editor-changes-${scheme}.png`) });
+    await peek.getByRole('button', { name: 'Next Change' }).click();
+    await expect(peek).toContainText('// done');
+    await page.keyboard.press('Escape');
+    await expect(peek).toHaveCount(0);
+  }
+
+  // Alt+F5 from line 1 goes to the modified line; Revert Change puts HEAD's text back and marks the file dirty.
+  const content_ = page.locator('.cd-pane .cm-content');
+  await content_.getByText('// Sums the rows.').click();
+  await page.keyboard.press('Alt+F5');
+  await expect(page.locator('.cd-pane .cm-activeLine')).toContainText('let sum = 1;');
+  await page.locator('.cd-pane .cd-chg-modify').click();
+  await page.locator('.cd-peek').getByRole('button', { name: 'Revert Change' }).click();
+  await expect(content_).toContainText('let sum = 0;');
+  await expect(page.locator('.cd-pane .cd-chg-modify')).toHaveCount(0);
+  await expect(page.locator('.cd-pane').getByRole('button', { name: 'Save', exact: true })).toBeVisible();
+});

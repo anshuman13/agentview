@@ -13,6 +13,7 @@ import { languageFor } from '../ui/code/codeHighlight';
 import { blockAt, blockAtOld, revertBlock } from './changes/revertBlock';
 import { lineComments } from './changes/lineComment';
 import { deletedLineGutter } from './changes/deletedLines';
+import { changeGutter } from './changes/changeGutter';
 import { EDITOR_COMMANDS, FIND_KEYS, vscodeEditing } from './editor/keymap';
 import { findWidget } from './editor/FindWidget';
 import { GoToLine } from './editor/GoToLine';
@@ -235,6 +236,7 @@ export function Editor({
               blame(file.path),
               tsFeatures(file.path),
               shareKey ? sharedDoc(shareKey) : [],
+              file.original ? changeGutter(file.original) : [],
               vscodeEditing,
               keymap.of([indentWithTab, ...defaultKeymap, ...historyKeymap]),
               EditorView.updateListener.of((u) => {
