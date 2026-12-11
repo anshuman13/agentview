@@ -337,10 +337,10 @@ export const editorFiles: Record<string, string> = {
   'server/src/session/chatMentions.ts': 'export const mentions = [];\n',
 };
 
-export async function openExplorer(page: Page) {
+export async function openExplorer(page: Page, dirs = tree) {
   await page.route(
     (u) => u.pathname === '/api/dir',
-    (r) => r.fulfill({ json: tree[new URL(r.request().url()).searchParams.get('path') ?? ''] ?? [] }),
+    (r) => r.fulfill({ json: dirs[new URL(r.request().url()).searchParams.get('path') ?? ''] ?? [] }),
   );
   await page.goto('/');
   await page.locator('.activitybar [data-view="explorer"]').click();

@@ -1,5 +1,5 @@
 import { expect, test } from './test';
-import { editorFiles, openExplorer } from './screens';
+import { editorFiles, openExplorer, tree } from './screens';
 
 // The Editor tab (docs/features/editor.md): TypeScript and Biome language features and code navigation.
 
@@ -729,4 +729,50 @@ test('Snippets: log expands with Tab through its stops, project snippets are lis
   await page.keyboard.press('Tab');
   await page.keyboard.type(' // done');
   await expect(content.locator('.cm-line').last()).toHaveText('console.log(sum); // done');
+});
+
+test('Linked editing renames the closing tag of a JSX div, Cmd+Z undoes both', async ({ page }, info) => {
+  const code = 'export const Box = () => <div>hi</div>;\n';
+  const path = 'server/src/session/Box.tsx';
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => r.fulfill({ json: { content: code, mtime: 1 } }),
+  );
+  await page.route(
+    (u) => u.pathname === '/api/ts',
+    (r) => {
+      const body = r.request().postDataJSON() as { op: string; text: string; pos: number };
+      if (body.op !== 'linkedEditing') return r.fulfill({ json: { error: 'stub' } });
+      const tags = [...body.text.matchAll(/<\/?(\w*)/g)].map((m) => ({
+        from: (m.index ?? 0) + m[0].length - m[1].length,
+        to: (m.index ?? 0) + m[0].length,
+      }));
+      const near = tags.some((t) => t.from <= body.pos && body.pos <= t.to);
+      return r.fulfill({ json: { ranges: near ? tags : [] } });
+    },
+  );
+  const session = [...(tree['server/src/session'] ?? []), { name: 'Box.tsx', dir: false, hidden: false }];
+  await openExplorer(page, { ...tree, 'server/src/session': session });
+  await page.getByRole('tree', { name: 'Files' }).locator(`[data-path="${path}"]`).click();
+  const content = page.locator('.cd-pane .cm-content');
+  await expect(content).toContainText('<div>hi</div>');
+  await content.getByText('export const Box').click();
+  await page.keyboard.press('Home');
+  const caret = code.indexOf('div>') + 3;
+  const linked = page.waitForResponse(
+    (r) =>
+      r.url().includes('/api/ts') &&
+      r.request().postDataJSON().op === 'linkedEditing' &&
+      r.request().postDataJSON().pos === caret,
+  );
+  for (let i = 0; i < caret; i++) await page.keyboard.press('ArrowRight');
+  await (await linked).finished();
+  for (const _ of [0, 1, 2]) await page.keyboard.press('Backspace');
+  await expect(content).toContainText('<>hi</>;');
+  await page.keyboard.type('section');
+  await expect(content).toContainText('<section>hi</section>;');
+  await page.screenshot({ path: info.outputPath('editor-linked-editing.png') });
+  // The deletes and the typing join one history event, which undoes both tags together.
+  await page.keyboard.press('Meta+z');
+  await expect(content).toContainText('<div>hi</div>;');
 });

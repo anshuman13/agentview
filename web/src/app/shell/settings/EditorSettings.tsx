@@ -6,6 +6,7 @@ import {
   type AutoSave,
   autoSave,
   bracketPairColors,
+  linkedEditingSetting,
   enablePreview,
   fixAllOnSave,
   formatOnSave,
@@ -127,6 +128,11 @@ export function EditorSettings({ onBack }: { onBack: () => void }) {
         label="Bracket pair colorization"
         hint="Colour (), [] and {} by nesting depth"
         value={bracketPairColors}
+      />
+      <SwitchRow
+        label="Linked editing"
+        hint="Renaming an opening tag renames its closing tag, in HTML and JSX"
+        value={linkedEditingSetting}
       />
       <SwitchRow
         label="Word based suggestions"

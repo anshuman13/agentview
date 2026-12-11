@@ -330,6 +330,12 @@ const signatures = signatureHelp(async (view, pos) => {
   return r && 'signature' in r ? r.signature : null;
 });
 
+// Linked tag names in JSX: tsserver's opening and closing tag name at the caret.
+export const tsLinkedRanges = async (view: EditorView, pos: number) => {
+  const r = await requestTs(view, 'linkedEditing', pos);
+  return r && 'ranges' in r ? r.ranges : [];
+};
+
 // Parameter names and inferred types drawn inline; hold shows them only while Ctrl+Option is down.
 export const tsInlayHints = (path: string, hold: boolean) =>
   isTsFile(path)

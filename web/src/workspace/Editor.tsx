@@ -26,6 +26,7 @@ import { formatTarget } from './editor/format';
 import { statusInfo } from './editor/statusInfo';
 import {
   bracketPairColors,
+  linkedEditingSetting,
   insertSpaces,
   minimap,
   renderWhitespace,
@@ -39,12 +40,13 @@ import { wordCompletions } from './editor/wordCompletions';
 import { snippetCompletions } from './editor/snippets/snippets';
 import { SnippetPick } from './editor/snippets/SnippetPick';
 import { bracketColors } from './editor/bracketColors';
+import { linkedEditing } from './editor/linkedEditing';
 import { isLargeFile } from './editor/largeFile';
 import { parseRulers, rulers } from './editor/rulers';
 import { minimapView } from './editor/minimap';
 import { stickyScrollView } from './editor/nav/stickyScroll';
 import { boundaryWhitespace } from './editor/whitespace';
-import { TS_COMMANDS, isTsFile, tsFeatures, tsInlayHints } from './editor/ts/tsClient';
+import { TS_COMMANDS, isTsFile, tsFeatures, tsInlayHints, tsLinkedRanges } from './editor/ts/tsClient';
 import { References } from './editor/ts/References';
 import { Problems } from './editor/problems/Problems';
 import { QuickFix } from './editor/ts/QuickFix';
@@ -156,6 +158,7 @@ export function Editor({
   const rulerText = rulerSetting.use();
   const brackets = bracketPairColors.use();
   const words = wordBasedSuggestions.use();
+  const linked = linkedEditingSetting.use();
   const inlay = inlayHintsSetting.use();
   const large = useMemo(() => isLargeFile(file.content), [file.content]);
   const mode = languageModes.use((m) => m.get(file.path)) ?? file.path;
@@ -275,6 +278,7 @@ export function Editor({
               inlay === 'off' || large ? [] : tsInlayHints(file.path, inlay === 'hold'),
               words && !large && !isTsFile(file.path) ? wordCompletions : [],
               !large && !isTsFile(file.path) ? snippetCompletions : [],
+              linked && !large ? linkedEditing(/\.[jt]sx$/.test(file.path) ? tsLinkedRanges : undefined) : [],
               navTracker(file.path),
               shareKey ? sharedDoc(shareKey) : [],
               file.original ? changeGutter(file.original, file.path) : [],
@@ -378,6 +382,7 @@ export function Editor({
     rulerText,
     brackets,
     words,
+    linked,
     inlay,
     mode,
     conflicted,

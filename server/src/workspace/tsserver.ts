@@ -540,6 +540,14 @@ async function fileRename(server: TsServer, file: string, to: string): Promise<T
   return { edits: fileEdits(server.root, changes) };
 }
 
+type LinkedRanges = { ranges: { start: Loc; end: Loc }[] };
+
+// The tag names to edit together at at (a JSX opening tag and its closing tag), as offsets in text.
+async function linkedEditing(server: TsServer, at: At, text: string): Promise<TsReply> {
+  const r = await server.request<LinkedRanges | undefined>('linkedEditingRange', at).catch(() => undefined);
+  return { ranges: (r?.ranges ?? []).map((s) => ({ from: offsetAt(text, s.start), to: offsetAt(text, s.end) })) };
+}
+
 type InlayHint = {
   text: string;
   displayParts?: { text: string }[];
@@ -593,6 +601,7 @@ const OPS: Record<TsOp, (a: Ask) => Promise<TsReply>> = {
   typeDefinition: (a) => definition(a.server, a.at, 'typeDefinition'),
   implementation: (a) => definition(a.server, a.at, 'implementation'),
   highlights: (a) => highlights(a.server, a.at, a.text),
+  linkedEditing: (a) => linkedEditing(a.server, a.at, a.text),
   references: (a) => references(a.server, a.at),
   diagnostics: (a) => diagnostics(a.server, a.at.file),
   navtree: (a) => navtree(a.server, a.at.file),

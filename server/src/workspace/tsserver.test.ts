@@ -46,6 +46,17 @@ describe('tsQuery', () => {
     });
   });
 
+  it('links a JSX opening tag name with its closing one', async () => {
+    const text = 'export const a = <div>hi</div>;\n';
+    expect(await tsQuery(server, 'tag.tsx', text, 'linkedEditing', text.indexOf('div') + 1)).toEqual({
+      ranges: [
+        { from: 18, to: 21 },
+        { from: 26, to: 29 },
+      ],
+    });
+    expect(await tsQuery(server, 'tag.tsx', text, 'linkedEditing', text.indexOf('hi'))).toEqual({ ranges: [] });
+  });
+
   it('finds the type definition and the implementations', async () => {
     const text =
       'interface Shape { area(): number }\nclass Sq implements Shape { area() { return 1; } }\nconst s: Shape = new Sq();\n';

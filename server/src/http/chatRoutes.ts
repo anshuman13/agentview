@@ -242,6 +242,7 @@ export function chatFileRoutes(): Record<string, Entry<ChatCtx>> {
           'typeDefinition',
           'implementation',
           'highlights',
+          'linkedEditing',
           'references',
           'diagnostics',
           'completions',

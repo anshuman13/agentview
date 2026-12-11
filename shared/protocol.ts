@@ -844,6 +844,7 @@ export type TsOp =
   | 'typeDefinition'
   | 'implementation'
   | 'highlights'
+  | 'linkedEditing'
   | 'references'
   | 'diagnostics'
   | 'completions'
@@ -919,6 +920,7 @@ export type TsReply =
   | { signature: TsSignature | null }
   | { symbols: TsSymbol[] }
   | { highlights: { from: number; to: number; write: boolean }[] }
+  | { ranges: { from: number; to: number }[] }
   | { hints: TsInlayHint[] }
   | { error: string };
 export type MemoryFile = {
