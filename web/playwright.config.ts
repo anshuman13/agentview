@@ -3,23 +3,47 @@ import { execSync } from 'node:child_process';
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
-const WEB = Number(process.env.E2E_PORT ?? 5199);
-const STUB = Number(process.env.STUB_PORT ?? 7788);
-const OUT = 'node_modules/.e2e-dist';
-if (WEB === 7777 || STUB === 7777) throw new Error('e2e must not use port 7777, the live server');
+const sh = (cmd: string) => execSync(cmd).toString().trim();
+const listeners = (port: number) => sh(`lsof -ti tcp:${port} -sTCP:LISTEN || true`).split('\n').filter(Boolean);
+
+// A server whose ancestors include a Playwright runner belongs to a run still going (another chat's).
+function live(pid: string): boolean {
+  for (let p = pid, i = 0; p && p !== '1' && i < 20; i++) {
+    const [ppid = '', ...cmd] = sh(`ps -o ppid=,command= -p ${p} || true`).split(/\s+/);
+    if (/playwright/.test(cmd.join(' '))) return true;
+    p = ppid;
+  }
+  return false;
+}
 
 // A run cut short (a tool time limit, Ctrl-C twice) leaves its stub and Vite listening; the next run stops them first.
 function freePort(port: number) {
-  const pids = execSync(`lsof -ti tcp:${port} -sTCP:LISTEN || true`).toString().split('\n').filter(Boolean);
-  for (const pid of pids) {
-    const cmd = execSync(`ps -o command= -p ${pid} || true`).toString();
-    if (!/e2e\/stub\.ts|\/vite /.test(cmd)) throw new Error(`port ${port} is taken by ${cmd.trim()}`);
+  for (const pid of listeners(port)) {
+    const cmd = sh(`ps -o command= -p ${pid} || true`);
+    if (!/e2e\/stub\.ts|\/vite /.test(cmd)) throw new Error(`port ${port} is taken by ${cmd}`);
     process.kill(Number(pid));
   }
-  for (let i = 0; i < 50 && execSync(`lsof -ti tcp:${port} -sTCP:LISTEN || true`).toString().trim(); i++)
-    execSync('sleep 0.1');
+  for (let i = 0; i < 50 && listeners(port).length; i++) execSync('sleep 0.1');
 }
-if (process.env.TEST_WORKER_INDEX === undefined) [STUB, WEB].forEach(freePort);
+
+// Runs in parallel (two chats) each take their own pair of ports, so one never stops the other's servers. Workers
+// inherit the ports through the environment.
+if (process.env.TEST_WORKER_INDEX === undefined) {
+  if (!process.env.E2E_PORT && !process.env.STUB_PORT) {
+    const k = Array.from({ length: 10 }, (_, i) => i).find(
+      (i) => ![5199 + i * 10, 7788 + i * 10].some((port) => listeners(port).some(live)),
+    );
+    if (k === undefined) throw new Error('ten e2e runs are already going');
+    process.env.E2E_PORT = String(5199 + k * 10);
+    process.env.STUB_PORT = String(7788 + k * 10);
+  }
+  [Number(process.env.STUB_PORT ?? 7788), Number(process.env.E2E_PORT ?? 5199)].forEach(freePort);
+}
+
+const WEB = Number(process.env.E2E_PORT ?? 5199);
+const STUB = Number(process.env.STUB_PORT ?? 7788);
+const OUT = WEB === 5199 ? 'node_modules/.e2e-dist' : `node_modules/.e2e-dist-${WEB}`;
+if (WEB === 7777 || STUB === 7777) throw new Error('e2e must not use port 7777, the live server');
 
 // The last e2e build is reused while nothing it is built from changed since.
 const INPUTS = [
@@ -68,7 +92,7 @@ export default defineConfig({
   webServer: [
     { command: 'bun e2e/stub.ts', port: STUB, reuseExistingServer: false, env: { STUB_PORT: String(STUB) } },
     {
-      command: `${build}bunx vite preview --port ${WEB} --strictPort --outDir ${OUT}`,
+      command: `${build}bunx vite preview --port ${WEB} --strictPort --bypass-lock --outDir ${OUT}`,
       port: WEB,
       timeout: 180_000,
       reuseExistingServer: false,

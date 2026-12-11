@@ -490,7 +490,7 @@ function lowContrast(page: Page) {
       if (r.width < 2 || r.height < 2 || s.visibility === 'hidden') continue;
       if (
         el.closest(
-          '[aria-disabled="true"], :disabled, [hidden], .xterm, .cm-content, .cm-gutters, iframe, .ds-bad-faint, svg',
+          '[aria-disabled="true"], :disabled, .ui-field-disabled, [hidden], .xterm, .cm-content, .cm-gutters, iframe, .ds-bad-faint, svg',
         )
       )
         continue;
@@ -536,7 +536,7 @@ async function scrollJank(page: Page, selector: string) {
     };
     const step = Math.max(box.clientHeight / 2, 100);
     const pass = async (down: boolean) => {
-      for (let i = 0; i < 200; i++) {
+      for (let i = 0; i < 1000; i++) {
         const before = box.scrollTop;
         box.scrollTop += down ? step : -step;
         await tick();
