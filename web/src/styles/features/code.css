@@ -37,6 +37,7 @@
   padding: 0 var(--space-8) 0 var(--space-16);
   color: var(--fg-muted);
   font-size: var(--text-small);
+  container: cd-bar / inline-size;
 }
 .cd-large {
   flex: none;
@@ -83,6 +84,11 @@
 }
 .cd-crumb:hover {
   color: var(--fg);
+}
+@container cd-bar (max-width: 420px) {
+  .cd-crumb-path > :not(:last-child) {
+    display: none;
+  }
 }
 .cd-crumb-path > .cd-crumb:last-child,
 .cd-crumb.cd-symbol {
