@@ -145,11 +145,14 @@ export function CommitRow({
   selected,
   onClick,
   menu,
+  labelMenu,
   origin,
   prs = [],
   mark,
 }: {
   mark?: 'match' | 'dim';
+  // The branch menu of a right-clicked ref label, shown above the commit's menu.
+  labelMenu?: (r: GraphRef) => ReactNode;
   origin?: string;
   prs?: BranchPr[];
   commit: GraphCommit;
@@ -161,7 +164,8 @@ export function CommitRow({
   onClick: (e: { metaKey: boolean; ctrlKey: boolean }) => void;
   menu?: ReactNode;
 }) {
-  // The ref label last right-clicked puts its Hide item above the commit's menu; any other press clears it.
+  // The ref label last right-clicked puts its branch menu and Hide item above the commit's menu; any other press
+  // clears it.
   const [refAt, setRefAt] = useState<GraphRef | null>(null);
   const press = (e: PointerEvent) => {
     const target = e.target as Element;
@@ -174,9 +178,10 @@ export function CommitRow({
     <ListRow
       className={mark ? `graph-row graph-row-${mark}` : 'graph-row'}
       menu={
-        menu && refAt && hideable(refAt) ? (
+        menu && refAt && (hideable(refAt) || labelMenu?.(refAt)) ? (
           <>
-            <HideRefItem kind={refAt.kind} name={refAt.name} />
+            {labelMenu?.(refAt)}
+            {hideable(refAt) && <HideRefItem kind={refAt.kind} name={refAt.name} />}
             <MenuSeparator />
             {menu}
           </>

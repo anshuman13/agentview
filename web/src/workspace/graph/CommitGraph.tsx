@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
-import type { GitFile, GraphCommit } from '../../../../shared/protocol';
+import type { GitFile, GraphCommit, GraphRef } from '../../../../shared/protocol';
 import {
   Confirm,
   type ConfirmRequest,
@@ -19,6 +19,7 @@ import { CommitDetails, WorkDetails, openAllChanges, panelRows, useDetails } fro
 import { CommitMenuItems, copy, restoreFile, rewritable, undoable } from './CommitMenu';
 import { CommitRow, WorkRow } from './GraphRow';
 import { StashMenuItems } from '../refs/RefLists';
+import { refMenus } from '../refs/refMenus';
 import { GraphMinimap } from './GraphMinimap';
 import { fetchPatch } from './gitApi';
 import { useBranchPrs } from './github';
@@ -366,6 +367,7 @@ export function CommitGraph({
         };
   const isSelected = (hash: string) => picked === hash || selected.includes(hash);
   const ab = { ahead: graph.page?.ahead ?? 0, behind: graph.page?.behind ?? 0 };
+  const labelMenu = labelMenuOf(graph.commits, run, setAsk, onCompareWith);
   const row = rowHeight(box.current);
   const { from, to, slots } = panelSlots(slice.from, slice.to, panel);
   const height = (panel?.size ?? 0) * row;
@@ -426,6 +428,7 @@ export function CommitGraph({
         prs={prs}
         selected={isSelected(c.hash)}
         onClick={(e) => pick(c.hash, e)}
+        labelMenu={labelMenu}
         menu={
           c.refs[0]?.kind === 'stash' ? (
             <StashMenuItems
@@ -541,4 +544,22 @@ export function CommitGraph({
       {ask && <Confirm {...ask} onClose={() => setAsk(null)} />}
     </section>
   );
+}
+
+// A graph ref label's branch menu: the list's menu for a local or remote branch; the checked out one has no Merge,
+// Rebase or Delete, and a detached HEAD or tag none.
+function labelMenuOf(
+  commits: GraphCommit[],
+  run: Run,
+  ask: (r: ConfirmRequest) => void,
+  onCompareWith: (ref: string, worktree?: boolean) => void,
+) {
+  const current = commits.flatMap((c) => c.refs).find((r) => r.kind === 'head' && r.name !== 'HEAD')?.name;
+  const menus = refMenus({ run, ask, onCompareWith, current });
+  return (r: GraphRef) => {
+    if (r.kind === 'branch') return menus.branchMenu(r.name);
+    if (r.kind === 'remote') return menus.remoteMenu(r.name);
+    if (r.kind === 'head' && r.name !== 'HEAD') return menus.currentMenu(r.name);
+    return null;
+  };
 }

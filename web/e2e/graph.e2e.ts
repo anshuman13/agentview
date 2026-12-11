@@ -84,7 +84,7 @@ test('Hide Branch on a ref label leaves the graph until Show Hidden Refs', async
   const graphUrl = (r: { url: () => string }) => new URL(r.url());
   const label = page.locator('.graph-row .graph-ref').filter({ hasText: 'feature/search' });
   await label.click({ button: 'right' });
-  await expect(page.getByRole('menuitem').first()).toHaveText('Hide Branch');
+  await expect(page.getByRole('menuitem').first()).toHaveText('Checkout');
   const hidden = page.waitForRequest(
     (r) =>
       graphUrl(r).pathname === '/api/git/graph' &&
@@ -1213,6 +1213,31 @@ test('a stash file opens its diff read-only, an untracked one from the third par
   await expect(dialog).toContainText('Restore src/login.ts from stash@{0}?');
   await dialog.getByRole('button', { name: 'Restore' }).click();
   await expect.poll(() => posts).toHaveLength(2);
+});
+
+test('a branch label in the graph carries the branch menu', async ({ page }) => {
+  const posts: unknown[] = [];
+  await page.route(
+    (u) => u.pathname === '/api/git/merge',
+    (r) => {
+      posts.push(r.request().postDataJSON());
+      return r.fulfill({ json: { ok: true } });
+    },
+  );
+  await screens['source-control'](page);
+  const label = page.locator('.graph-row .graph-ref').filter({ hasText: 'feature/search' });
+  await label.click({ button: 'right' });
+  await expect(page.getByRole('menuitem', { name: 'Delete Branch...' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Copy SHA' })).toBeVisible();
+  await page.getByRole('menuitem', { name: 'Merge into fix-login' }).click();
+  const dialog = page.getByRole('alertdialog');
+  await dialog.getByRole('radio', { name: 'Merge commit' }).click();
+  await dialog.getByRole('button', { name: 'Merge', exact: true }).click();
+  await expect.poll(() => posts).toEqual([{ ref: 'feature/search', mode: 'no-ff' }]);
+  await page.locator('.graph-ref.head').click({ button: 'right' });
+  await expect(page.getByRole('menuitem', { name: 'Rename Branch...' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: /^Merge into/ })).toHaveCount(0);
+  await expect(page.getByRole('menuitem', { name: 'Delete Branch...' })).toHaveCount(0);
 });
 
 test('branch and tag menus merge, push and delete tags and worktrees', async ({ page }) => {

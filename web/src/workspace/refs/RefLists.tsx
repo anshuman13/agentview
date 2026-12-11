@@ -21,7 +21,7 @@ import { copy, createWorktree, deleteRemoteTag, deleteTag } from '../graph/Commi
 import { fetchRefs } from '../graph/gitApi';
 import { githubBranch, githubCompare, githubRepo, useBranchPrs } from '../graph/github';
 import { HideRefItem, PrChip, age } from '../graph/GraphRow';
-import { mergeAsk } from './mergeAsk';
+import { refMenus } from './refMenus';
 
 type Run = (action: string, body: object) => Promise<boolean>;
 type Props = { reload: string; run: Run; onCompareWith: (ref: string, worktree?: boolean) => void };
@@ -291,123 +291,18 @@ export function RefLists({ reload, run, onCompareWith }: Props) {
   if (!refs) return null;
 
   const checkout = (ref: string) => run('checkout', { ref });
-  const branchFrom = (at: string) =>
-    setAsk({
-      title: `Create branch from ${at}`,
-      detail: 'The new branch is checked out.',
-      action: 'Create branch',
-      icon: 'git-branch',
-      input: { value: '', placeholder: 'Branch name' },
-      run: (name) => run('create-branch', { name, at, checkout: true }),
-    });
-  const refMenu = (ref: string, detached = false) => (
-    <>
-      <MenuItem icon="check" onClick={() => checkout(ref)}>
-        {detached ? 'Checkout (Detached)' : 'Checkout'}
-      </MenuItem>
-      <MenuItem icon="git-branch" onClick={() => branchFrom(ref)}>
-        Create Branch From...
-      </MenuItem>
-      <MenuItem icon="git-compare" onClick={() => onCompareWith(ref)}>
-        Compare with...
-      </MenuItem>
-      <MenuItem icon="git-compare" onClick={() => onCompareWith(ref, true)}>
-        Compare with Working Tree
-      </MenuItem>
-    </>
-  );
   const current = refs.branches.find((b) => b.current)?.name;
   const origin = refs.remotes.find((r) => r.name === 'origin');
   const prOf = (b: RefBranch) => {
     const head = originHead(b);
     return head ? prs.find((p) => p.branch === head) : undefined;
   };
-  const renameItem = (from: string) => (
-    <MenuItem
-      icon="edit"
-      onClick={() =>
-        setAsk({
-          title: `Rename branch ${from}`,
-          detail:
-            from === current
-              ? 'This is the checked out branch; its upstream setting moves with it.'
-              : 'Its upstream setting moves with it.',
-          action: 'Rename',
-          icon: 'edit',
-          neutral: true,
-          input: { value: from, placeholder: 'Branch name' },
-          run: (name) => run('rename-branch', { from, name }),
-        })
-      }
-    >
-      Rename Branch...
-    </MenuItem>
-  );
+  const menus = refMenus({ run, ask: setAsk, onCompareWith, current });
+  const { branchFrom, refMenu } = menus;
   const remoteMenu = (ref: string) => (
     <>
-      {refMenu(ref)}
+      {menus.remoteMenu(ref)}
       <HideRefItem kind="remote" name={ref} />
-      <MenuSeparator />
-      <MenuItem
-        icon="trash"
-        onClick={() =>
-          setAsk({
-            title: `Delete remote branch ${ref}?`,
-            detail: `Runs git push ${ref.slice(0, ref.indexOf('/'))} --delete ${ref.slice(ref.indexOf('/') + 1)}.`,
-            warning: 'The branch is gone from the remote for everyone who uses it.',
-            action: 'Delete',
-            run: () => run('delete-remote-branch', { ref }),
-          })
-        }
-      >
-        Delete Remote Branch...
-      </MenuItem>
-    </>
-  );
-  const branchMenu = (name: string) => (
-    <>
-      {refMenu(name)}
-      <MenuSeparator />
-      {current && (
-        <MenuItem icon="git-merge" onClick={() => setAsk(mergeAsk(name, current, run))}>
-          Merge into {current}
-        </MenuItem>
-      )}
-      {current && (
-        <MenuItem
-          icon="git-pull-request"
-          onClick={() =>
-            setAsk({
-              title: `Rebase ${current} onto ${name}?`,
-              detail: `The commits on ${current} that ${name} lacks are replayed on top of it, with new hashes.`,
-              warning: 'A branch already pushed then needs a force push, which Source Control never does.',
-              action: 'Rebase',
-              icon: 'git-pull-request',
-              neutral: true,
-              run: () => run('rebase', { ref: name }),
-            })
-          }
-        >
-          Rebase {current} onto {name}
-        </MenuItem>
-      )}
-      {renameItem(name)}
-      <MenuItem icon="folder" onClick={() => setAsk(createWorktree(run, { branch: name }))}>
-        Create Worktree...
-      </MenuItem>
-      <MenuItem
-        icon="trash"
-        onClick={() =>
-          setAsk({
-            title: `Delete branch ${name}?`,
-            detail: 'Git refuses a branch with commits not merged anywhere.',
-            action: 'Delete',
-            run: () => run('delete-branch', { name }),
-          })
-        }
-      >
-        Delete Branch...
-      </MenuItem>
     </>
   );
   const checkoutButton = (ref: string, label = 'Checkout') => (
@@ -442,14 +337,12 @@ export function RefLists({ reload, run, onCompareWith }: Props) {
               menu={
                 b.current ? (
                   <>
-                    {refMenu(b.name)}
-                    <MenuSeparator />
-                    {renameItem(b.name)}
+                    {menus.currentMenu(b.name)}
                     <GithubBranchItems branch={b} origin={origin} pr={prOf(b)} />
                   </>
                 ) : (
                   <>
-                    {branchMenu(b.name)}
+                    {menus.branchMenu(b.name)}
                     <GithubBranchItems branch={b} origin={origin} pr={prOf(b)} />
                     <HideRefItem kind="branch" name={b.name} />
                   </>
