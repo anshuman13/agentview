@@ -656,6 +656,8 @@ export type GitFile = { path: string; status: 'M' | 'A' | 'D' | 'R' | '?'; stage
 // hashes: one blob id per row, keyed s:path (staged) or w:path (worktree); a deleted worktree file has none.
 export type GitStatus = {
   branch: string;
+  // The HEAD commit hash, so a commit made outside the app still changes the status.
+  head?: string;
   ahead: number;
   behind: number;
   files: GitFile[];

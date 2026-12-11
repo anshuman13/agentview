@@ -36,6 +36,7 @@ describe('parseStatus', () => {
     ].join('\0');
     expect(parseStatus(out, 'src/')).toEqual({
       branch: 'main',
+      head: 'abc',
       ahead: 2,
       behind: 1,
       files: [
@@ -104,6 +105,18 @@ describe('gitRoute', () => {
     await expect(route('revert', { paths: [] })).rejects.toThrow('No paths');
     await expect(route('stage')).rejects.toThrow('POST');
     await expect(route('commit', { message: ' ' })).rejects.toThrow('empty');
+  });
+
+  it('changes head after a commit made outside, on a branch without an upstream', async () => {
+    const before = await status();
+    expect(before.head).toBe(sh('rev-parse', 'HEAD').toString().trim());
+    writeFileSync(path.join(repo, 'outside.txt'), 'o\n');
+    sh('add', 'outside.txt');
+    sh('commit', '-q', '-m', 'outside');
+    const after = await status();
+    expect(after).toMatchObject({ branch: before.branch, ahead: 0, behind: 0 });
+    expect(after.head).toBe(sh('rev-parse', 'HEAD').toString().trim());
+    expect(after.head).not.toBe(before.head);
   });
 });
 

@@ -35,9 +35,16 @@ function addChanged(f: string[], add: AddFile, hashes: Record<string, string>, p
   if (f[1][1] !== '.') add(p, f[1][1], false);
 }
 
+// `# branch.oid <sha>`, `# branch.head <name>`, `# branch.ab +1 -2`.
+function readHeader(f: string[], status: Pick<GitStatus, 'head' | 'branch' | 'ahead' | 'behind'>) {
+  if (f[1] === 'branch.oid') status.head = f[2];
+  else if (f[1] === 'branch.head') status.branch = f[2];
+  else if (f[1] === 'branch.ab') [status.ahead, status.behind] = [Number(f[2]), -Number(f[3])];
+}
+
 export function parseStatus(out: string, prefix = ''): GitStatus & { hashes: Record<string, string> } {
   const hashes: Record<string, string> = {};
-  const status = { branch: '', ahead: 0, behind: 0, files: [] as GitFile[], hashes };
+  const status = { branch: '', head: '', ahead: 0, behind: 0, files: [] as GitFile[], hashes };
   const add: AddFile = (p, s, staged) =>
     p.startsWith(prefix) &&
     status.files.push({ path: p.slice(prefix.length), status: s === '?' ? '?' : (KIND[s] ?? 'M'), staged });
@@ -45,8 +52,7 @@ export function parseStatus(out: string, prefix = ''): GitStatus & { hashes: Rec
   for (let i = 0; i < parts.length; i++) {
     const line = parts[i];
     const f = line.split(' ');
-    if (line.startsWith('# branch.head ')) status.branch = f[2];
-    else if (line.startsWith('# branch.ab ')) [status.ahead, status.behind] = [Number(f[2]), -Number(f[3])];
+    if (f[0] === '#') readHeader(f, status);
     else if (f[0] === '1' || f[0] === '2') {
       // A rename's original path is the next part.
       if (f[0] === '2') i++;

@@ -322,7 +322,7 @@ export function Changes() {
     diff.reload();
     setLoads((n) => n + 1);
   };
-  const graphKey = status ? `${id}|${status.branch}|${status.ahead}|${status.behind}|${loads}` : '';
+  const graphKey = status ? `${id}|${status.branch}|${status.head}|${status.ahead}|${status.behind}|${loads}` : '';
   const graph = useGraph(graphKey);
   const viewed = useViewed(cwd, status?.hashes ?? {});
   // ChangesBadge refreshes after each file change; this catches git commands run outside.
