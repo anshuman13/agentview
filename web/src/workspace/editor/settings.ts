@@ -32,6 +32,7 @@ export const trimFinalNewlines = setting<boolean>('trimFinalNewlines', false);
 export const rulers = setting<string>('rulers', '');
 export const bracketPairColors = setting<boolean>('bracketPairColors', true);
 export const linkedEditingSetting = setting<boolean>('linkedEditing', true);
+export const emmetSetting = setting<boolean>('emmet', true);
 export const wordBasedSuggestions = setting<boolean>('wordBasedSuggestions', true);
 export type InlayHints = 'on' | 'off' | 'hold';
 export const inlayHintsSetting = setting<InlayHints>('inlayHints', 'on');

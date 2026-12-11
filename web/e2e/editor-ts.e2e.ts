@@ -810,6 +810,37 @@ test('Linked editing renames the closing tag of a JSX div, Cmd+Z undoes both', a
   await expect(content).toContainText('<div>hi</div>;');
 });
 
+test('Emmet: the suggestion previews ul>li.item$*2 in JSX, Tab expands it with className', async ({ page }, info) => {
+  const code = 'export const Box = () => (\n  <div>\n    \n  </div>\n);\n';
+  const path = 'server/src/session/Box.tsx';
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => r.fulfill({ json: { content: code, mtime: 1 } }),
+  );
+  await page.route(
+    (u) => u.pathname === '/api/ts',
+    (r) => r.fulfill({ json: { completions: [] } }),
+  );
+  const session = [...(tree['server/src/session'] ?? []), { name: 'Box.tsx', dir: false, hidden: false }];
+  await openExplorer(page, { ...tree, 'server/src/session': session });
+  await page.getByRole('tree', { name: 'Files' }).locator(`[data-path="${path}"]`).click();
+  const pane = page.locator('.cd-pane');
+  const content = pane.locator('.cm-content');
+  await expect(content).toContainText('<div>');
+  await content.locator('.cm-line').nth(2).click();
+  await page.keyboard.press('End');
+  await page.keyboard.type('ul>li.item$*2');
+  const option = pane.locator('.cm-tooltip-autocomplete').getByRole('option', { name: /Emmet Abbreviation/ });
+  await expect(option).toHaveCount(1);
+  await expect(pane.locator('.cm-emmet-preview')).toContainText('<li className="item2"></li>');
+  await pane.screenshot({ path: info.outputPath('editor-emmet.png') });
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Tab');
+  await page.keyboard.type('one');
+  await expect(content.locator('.cm-line').nth(3)).toHaveText('      <li className="item1">one</li>');
+  await expect(content.locator('.cm-line').nth(2)).toHaveText('    <ul>');
+});
+
 test('Call hierarchy: Shift+Alt+H lists callers two levels deep, Calls switches, a click opens the call site', async ({
   page,
 }, info) => {

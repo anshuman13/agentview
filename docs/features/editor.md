@@ -63,6 +63,8 @@ Snippets (`editor/snippets/`) show in the suggestions by prefix with a snippet i
 
 Tags in JSX, TSX and HTML: typing `>` after an opening tag closes it (`autoCloseTags` from `@codemirror/lang-javascript` with JSX and `@codemirror/lang-html`). Linked editing (`editor/linkedEditing.ts`, Settings > Editor, on): with the caret in an opening or closing tag name, typing or deleting in it changes its partner in the same transaction, so one undo step reverts both. In `.jsx`/`.tsx` the pair comes from tsserver's `linkedEditingRange` (`/api/ts` op `linkedEditing`), in HTML (and XML) from the syntax tree's `Element`; whitespace, `<`, `>` or `/` end the link. Off in large files.
 
+Emmet (`editor/emmet/`, Settings > Editor, on) works in HTML, `.jsx`/`.tsx` and CSS/SCSS/Less files, built on the `emmet` core package. Tab after an abbreviation (`div.row>span*3`, `ul>li.item$*2`, `m10` in a CSS rule) expands it as a snippet with tab stops, and the suggestion list shows it as an "Emmet Abbreviation" item with the expansion as its preview. JSX output uses `className`. The syntax tree turns it off in strings, comments, tags and attribute values, in CSS outside a rule block, and in `.ts`/`.js` files. In JSX code (outside elements) it only expands after `(`, `return`, `=>`, `?`, `:`, `&&` or `||`, and a plain word only expands when it is an HTML tag name. Palette Emmet: Wrap with Abbreviation asks for an abbreviation and wraps the selected lines (the caret's line when nothing is selected); Emmet: Expand Abbreviation runs the Tab action. Off in large files.
+
 Shift+Alt+F (palette: Editor: Format Document) sends the file's unsaved text to `/api/format` and applies the reply
 as minimal edits in one undo step, so cursors and folds stay and the file turns dirty; Cmd+K Cmd+F (Format Selection)
 formats the whole text the same way but applies only the changes inside the selected lines (the caret's line when
@@ -369,7 +371,7 @@ each kept per browser as `agentview.<name>`) holds Code font size (moved from Ap
 file opens; Enable preview (on), see Tabs; Auto Save (Off, After delay or On focus change), Trim trailing
 whitespace, Insert final newline, Trim final newlines, Organize imports on save, Fix all on save and Format on save (all off); Rulers (empty: comma-separated columns, each drawn as a thin vertical line at that
 column in the code font, `editor/rulers.ts`); Bracket pair colorization (on: (), [] and {} coloured by nesting depth
-with `--bracket-1..3`, brackets in strings and comments skipped via the syntax tree, `editor/bracketColors.ts`); Linked editing (on, see Tags in JSX, TSX and HTML); Word based suggestions (on, see Keys and editing aids); Inlay hints (On, Off or While holding ⌃⌥, see TypeScript); Minimap (off) and Sticky scroll (on), read by those features; and Render whitespace
+with `--bracket-1..3`, brackets in strings and comments skipped via the syntax tree, `editor/bracketColors.ts`); Linked editing (on, see Tags in JSX, TSX and HTML); Emmet (on, see Emmet); Word based suggestions (on, see Keys and editing aids); Inlay hints (On, Off or While holding ⌃⌥, see TypeScript); Minimap (off) and Sticky scroll (on), read by those features; and Render whitespace
 (None or Boundary: every tab and space except a single space between words, drawn as faint dots and arrows). The open
 editor follows a change at once. Settings search finds each row by its label or hint.
 

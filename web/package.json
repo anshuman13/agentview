@@ -40,6 +40,7 @@
     "@vscode/codicons": "^0.0.36",
     "@xterm/addon-fit": "^0.11.0",
     "@xterm/xterm": "^6.0.0",
+    "emmet": "2.4.11",
     "marked": "^18.1.0",
     "mermaid": "^12.4.0",
     "qrcode": "^1.5.4",

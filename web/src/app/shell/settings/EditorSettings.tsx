@@ -7,6 +7,7 @@ import {
   autoSave,
   bracketPairColors,
   linkedEditingSetting,
+  emmetSetting,
   enablePreview,
   fixAllOnSave,
   formatOnSave,
@@ -133,6 +134,11 @@ export function EditorSettings({ onBack }: { onBack: () => void }) {
         label="Linked editing"
         hint="Renaming an opening tag renames its closing tag, in HTML and JSX"
         value={linkedEditingSetting}
+      />
+      <SwitchRow
+        label="Emmet"
+        hint="Tab expands abbreviations like div.row>span*3 in HTML, JSX and CSS"
+        value={emmetSetting}
       />
       <SwitchRow
         label="Word based suggestions"

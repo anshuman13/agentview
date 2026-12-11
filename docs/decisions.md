@@ -79,3 +79,5 @@ dialog does not come back.
 **History rewrites stay local and one commit at a time.** Squash into Parent and Reword run `git rebase -i` on unpushed commits only, with a scripted todo editor that changes one line, so there is no interactive rebase editor and no rewrite of anything a remote branch already has (11 Dec 2026).
 
 **Writes never run in another chat's repo.** A git, GitHub or file write whose `chat=` names a closed chat answers 404 instead of falling back to the last viewed chat, since a push or reset in the wrong repo cannot be taken back; reads keep the fallback (11 Dec 2026).
+
+**Emmet uses the `emmet` core package with own CodeMirror glue.** `@emmetio/codemirror6-plugin` fits the CodeMirror version but brings its own abbreviation tracker UI; the core expander behind it (about 180 kB unminified) plus a Tab key, a completion source and a wrap prompt gives the VS Code behaviour with the editor's own snippet fields (11 Dec 2026).

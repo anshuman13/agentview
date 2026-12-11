@@ -739,6 +739,15 @@
 .cd-editor .cm-editor .cm-completionIcon-snippet::after {
   content: '\29C9';
 }
+.cd-editor .cm-editor .cm-completionIcon-emmet::after {
+  content: '\2726';
+}
+.cd-editor .cm-editor .cm-emmet-preview {
+  margin: 0;
+  padding: var(--space-4) var(--space-8);
+  font-family: var(--font-code);
+  white-space: pre;
+}
 .cd-refs {
   display: flex;
   flex-direction: column;

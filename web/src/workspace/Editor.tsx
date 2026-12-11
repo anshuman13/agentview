@@ -28,6 +28,7 @@ import { statusInfo } from './editor/statusInfo';
 import {
   bracketPairColors,
   linkedEditingSetting,
+  emmetSetting,
   insertSpaces,
   minimap,
   renderWhitespace,
@@ -40,6 +41,8 @@ import {
 import { wordCompletions } from './editor/wordCompletions';
 import { snippetCompletions } from './editor/snippets/snippets';
 import { SnippetPick } from './editor/snippets/SnippetPick';
+import { emmet } from './editor/emmet/emmet';
+import { EmmetWrap } from './editor/emmet/EmmetWrap';
 import { RestorePick } from './editor/history/TimelineSection';
 import { bracketColors } from './editor/bracketColors';
 import { linkedEditing } from './editor/linkedEditing';
@@ -165,6 +168,7 @@ export function Editor({
   const brackets = bracketPairColors.use();
   const words = wordBasedSuggestions.use();
   const linked = linkedEditingSetting.use();
+  const emmetOn = emmetSetting.use();
   const inlay = inlayHintsSetting.use();
   const large = useMemo(() => isLargeFile(file.content), [file.content]);
   const mode = languageModes.use((m) => m.get(file.path)) ?? file.path;
@@ -290,6 +294,7 @@ export function Editor({
             inlay === 'off' || large ? [] : tsInlayHints(file.path, inlay === 'hold'),
             words && !large && !isTsFile(file.path) ? wordCompletions : [],
             !large && !isTsFile(file.path) ? snippetCompletions : [],
+            emmetOn && !large ? emmet(file.path) : [],
             linked && !large ? linkedEditing(/\.[jt]sx$/.test(file.path) ? tsLinkedRanges : undefined) : [],
             navTracker(file.path),
             shareKey ? sharedDoc(shareKey) : [],
@@ -415,6 +420,7 @@ export function Editor({
     brackets,
     words,
     linked,
+    emmetOn,
     inlay,
     mode,
     conflicted,
@@ -521,6 +527,7 @@ export function Editor({
           <Rename viewRef={viewRef} />
           <QuickFix viewRef={viewRef} />
           <SnippetPick viewRef={viewRef} />
+          <EmmetWrap viewRef={viewRef} />
           <RestorePick viewRef={viewRef} />
         </>
       )}

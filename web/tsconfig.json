@@ -9,7 +9,8 @@
     "noEmit": true,
     "skipLibCheck": true,
     "isolatedModules": true,
-    "types": ["node", "bun"]
+    "types": ["node", "bun"],
+    "paths": { "emmet": ["../node_modules/emmet/dist/index.d.ts"] }
   },
   "include": ["src", "../shared"],
   "exclude": ["../shared/**/*.test.ts", "../shared/node"]

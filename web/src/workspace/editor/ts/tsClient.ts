@@ -32,6 +32,7 @@ import { signatureHelp } from './signatureHelp';
 import { symbolHighlights } from './symbolHighlights';
 import { inlayHints } from './inlayHints';
 import { applySnippet, snippetSource } from '../snippets/snippets';
+import { emmetSource } from '../emmet/emmet';
 import { peekDefinition, peekLines, setPeekDefinition } from './peekDefinition';
 import { readText } from '../../fileApi';
 import { lintProblems, nextProblemCmd, prevProblemCmd, setFileProblems, type Problem } from '../problems/problemStore';
@@ -413,7 +414,7 @@ export const tsFeatures = (path: string) =>
         highlights,
         peek,
         EditorView.editorAttributes.of({ class: 'cd-ts' }),
-        autocompletion({ override: [tsCompletions, snippetSource] }),
+        autocompletion({ override: [tsCompletions, snippetSource, emmetSource] }),
         diagnostics,
         lintGutter(),
         track,
