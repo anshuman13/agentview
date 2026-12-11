@@ -341,11 +341,24 @@ test('change markers: bars against HEAD, peek with Revert Change and Alt+F5 in b
     (u) => u.pathname === '/api/git/stage-hunk',
     (r) => r.fulfill({ json: { ok: true } }),
   );
-  await page.locator('.cd-peek').getByRole('button', { name: 'Stage Change' }).click();
+  await page.locator('.cd-peek').getByRole('button', { name: 'Stage Change', exact: true }).click();
   expect((await staged).postDataJSON()).toEqual({
     path: 'server/src/session/compaction.ts',
     content: original.replace('let sum = 0;', 'let sum = 1;'),
   });
+  // Unstage Change posts the index text with that block back to HEAD's lines.
+  await page.route(
+    (u) => u.pathname === '/api/git/file',
+    (r) =>
+      r.fulfill({ json: { exists: true, binary: false, content: original.replace('let sum = 0;', 'let sum = 1;') } }),
+  );
+  const unstaged = page.waitForRequest((r) => r.url().includes('/api/git/unstage-hunk'));
+  await page.route(
+    (u) => u.pathname === '/api/git/unstage-hunk',
+    (r) => r.fulfill({ json: { ok: true } }),
+  );
+  await page.locator('.cd-peek').getByRole('button', { name: 'Unstage Change' }).click();
+  expect((await unstaged).postDataJSON()).toEqual({ path: 'server/src/session/compaction.ts', content: original });
   await page.locator('.cd-peek').getByRole('button', { name: 'Revert Change' }).click();
   await expect(content_).toContainText('let sum = 0;');
   await expect(page.locator('.cd-pane .cd-chg-modify')).toHaveCount(0);

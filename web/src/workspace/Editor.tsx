@@ -11,7 +11,7 @@ import { Confirm, type ConfirmRequest, cssVars, Button, Menu, MenuItem } from '.
 import { linesQuote } from '../../../shared/text/linesQuote';
 import { languageFor } from '../ui/code/codeHighlight';
 import { blockAt, blockAtOld, revertBlock } from './changes/revertBlock';
-import { stageChange } from './changes/stageChange';
+import { stageChange, unstageChange } from './changes/stageChange';
 import { lineComments } from './changes/lineComment';
 import { deletedLineGutter } from './changes/deletedLines';
 import { changeGutter } from './changes/changeGutter';
@@ -396,6 +396,17 @@ export function Editor({
                 }}
               >
                 Stage this change
+              </MenuItem>
+            )}
+            {!readOnly && (
+              <MenuItem
+                icon="remove"
+                onClick={() => {
+                  void unstageChange(file.path, file.original, file.content, menu.block);
+                  setMenu(null);
+                }}
+              >
+                Unstage this change
               </MenuItem>
             )}
             <MenuItem

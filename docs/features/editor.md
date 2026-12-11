@@ -43,7 +43,7 @@ when no file is shown. A restored buffer whose file changed on disk since shows 
 The editable file view of a file with a HEAD version shows bars in a gutter after the line numbers
 (`web/src/workspace/changes/changeGutter.tsx`): green for added lines, blue for modified lines and a red triangle where
 lines were deleted, built by `changeRanges.ts` from the file's `original` text and rebuilt as the buffer changes. A click
-on a bar opens a peek under the change with the HEAD text, Stage Change (that block only, see workspace.md), Revert Change (one undo step, the file turns dirty) and
+on a bar opens a peek under the change with the HEAD text, Stage Change and Unstage Change (that block only, see workspace.md), Revert Change (one undo step, the file turns dirty) and
 previous and next arrows; Esc closes it. ⌥F5 and ⇧⌥F5 (palette: Editor: Go to Next Change, Go to Previous Change) move
 the caret to the next or previous change, wrapping around the file.
 

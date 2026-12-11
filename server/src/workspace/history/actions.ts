@@ -182,20 +182,28 @@ async function restoreFile(cwd: string, body: Body) {
   return guardedGit(cwd, ['checkout', from, '--', file]);
 }
 
-// Stage one change block: `content` is the file's index text with that block applied, written as a blob and put in
-// the index under the file's mode. Refused for an untracked or conflicted file.
-async function stageHunk(cwd: string, body: Body) {
+// Write `content` as the file's index text under its mode. Refused for an untracked or conflicted file, and for one
+// not in HEAD when unstaging.
+async function writeIndex(cwd: string, body: Body, unstage: boolean) {
   const file = path.relative(cwd, safeResolve(cwd, text(body, 'path')));
   if (!file || typeof body.content !== 'string') throw new Error('Pick a file');
   const entries = (await git(cwd, ['ls-files', '-s', '--', file])).split('\n').filter(Boolean);
   if (!entries.length) throw new Error(`${file} is not tracked: stage the whole file`);
   const [mode, , stage] = entries[0].split(/\s/);
   if (entries.length > 1 || stage !== '0') throw new Error(`${file} has conflicts: resolve them first`);
+  if (unstage && !(await exists(cwd, `HEAD:${file}`)))
+    throw new Error(`${file} is not in HEAD: unstage the whole file`);
   const blob = (
     await execText('git', ['hash-object', '-w', '--stdin', `--path=${file}`], { cwd, input: body.content })
   ).trim();
   return guardedGit(cwd, ['update-index', '--cacheinfo', `${mode},${blob},${file}`]);
 }
+
+// Stage one change block: `content` is the file's index text with that block applied.
+const stageHunk = (cwd: string, body: Body) => writeIndex(cwd, body, false);
+
+// Unstage one change block: `content` is the file's index text with that block put back to its HEAD lines.
+const unstageHunk = (cwd: string, body: Body) => writeIndex(cwd, body, true);
 
 // Worktree paths from `git worktree list`; the first is the main worktree.
 async function worktreePaths(cwd: string) {
@@ -340,6 +348,7 @@ const ACTIONS: Record<string, (cwd: string, body: Body) => Promise<unknown>> = {
   reset,
   'restore-file': restoreFile,
   'stage-hunk': stageHunk,
+  'unstage-hunk': unstageHunk,
   rewrite,
   'stash-push': stashPush,
   'stash-apply': (cwd, body) => guardedGit(cwd, ['stash', 'apply', stashRef(body)]),

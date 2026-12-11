@@ -73,3 +73,31 @@ export function indexBlock(head: string, index: string, work: string, k: number)
   if (!range) return -1;
   return changeRanges(index, work).find((r) => overlaps(r, range))?.block ?? -1;
 }
+
+// Each change block's HEAD lines, 0-based and half-open; an insertion is empty at the line it goes before.
+function oldSpans(head: string, text: string) {
+  const out: { from: number; to: number }[] = [];
+  let then = 0;
+  let open: { from: number; to: number } | null = null;
+  for (const [mark] of fileDiff(head, text)) {
+    if (mark === ' ') {
+      open = null;
+      then++;
+      continue;
+    }
+    if (!open) {
+      open = { from: then, to: then };
+      out.push(open);
+    }
+    if (mark === '-') open.to = ++then;
+  }
+  return out;
+}
+
+// The block of HEAD against the index under change block k of HEAD against the working text; -1 when none of that
+// change is staged. Reverting that block of the index (revertBlock(head, index, j)) unstages it.
+export function stagedBlock(head: string, index: string, work: string, k: number): number {
+  const span = oldSpans(head, work)[k];
+  if (!span) return -1;
+  return oldSpans(head, index).findIndex((s) => s.from === span.from || (s.from < span.to && span.from < s.to));
+}

@@ -695,6 +695,33 @@ describe('stage hunk', () => {
   });
 });
 
+describe('unstage hunk', () => {
+  it('puts one staged block back to HEAD, and refuses files not in HEAD and conflicted files', async () => {
+    const r = tempRepo();
+    write(r.dir, 'a.txt', 'a\nb\nc\nd\ne\n');
+    r.sh(['add', '.']);
+    r.sh(['commit', '-q', '-m', 'init']);
+    write(r.dir, 'a.txt', 'a\nB\nc\nd\nE\n');
+    r.sh(['add', 'a.txt']);
+    await post(r.dir, 'unstage-hunk', { path: 'a.txt', content: 'a\nb\nc\nd\nE\n' });
+    expect(r.sh(['diff', '--cached', '-U0', '--', 'a.txt']).split('\n').slice(-2)).toEqual(['-e', '+E']);
+    expect(r.sh(['diff', '-U0', '--', 'a.txt']).split('\n').slice(-2)).toEqual(['-b', '+B']);
+    write(r.dir, 'new.txt', 'x\n');
+    r.sh(['add', 'new.txt']);
+    await expect(post(r.dir, 'unstage-hunk', { path: 'new.txt', content: '' })).rejects.toThrow('not in HEAD');
+    r.sh(['reset', '-q']);
+    r.sh(['checkout', '-q', '--', 'a.txt']);
+    r.sh(['checkout', '-q', '-b', 'side']);
+    write(r.dir, 'a.txt', 'a\nb\nc\nd\nS\n');
+    r.sh(['commit', '-q', '-am', 'side']);
+    r.sh(['checkout', '-q', 'main']);
+    write(r.dir, 'a.txt', 'a\nb\nc\nd\nX\n');
+    r.sh(['commit', '-q', '-am', 'main']);
+    expect(() => r.sh(['merge', '-q', 'side'])).toThrow();
+    await expect(post(r.dir, 'unstage-hunk', { path: 'a.txt', content: 'a\n' })).rejects.toThrow('has conflicts');
+  });
+});
+
 describe('remotes', () => {
   it('adds and fetches a remote, removes it, refuses the upstream remote and obeys the deny rules', async () => {
     const { bare, me } = remoteSetup();

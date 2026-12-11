@@ -5,7 +5,7 @@ import { Decoration, EditorView, GutterMarker, WidgetType, gutter, keymap } from
 import { Button, IconButton } from '../../ui';
 import { addEditorCommands, keyLabel } from '../editor/commands';
 import { revertBlock } from './revertBlock';
-import { stageChange } from './stageChange';
+import { stageChange, unstageChange } from './stageChange';
 import { changeRanges, stepChange, type ChangeRange } from './changeRanges';
 
 // The HEAD text the editable view compares against.
@@ -111,6 +111,20 @@ function Peek({ view, range, count }: { view: EditorView; range: ChangeRange; co
           }
         >
           Stage Change
+        </Button>
+        <Button
+          small
+          icon="remove"
+          onClick={() =>
+            void unstageChange(
+              view.state.facet(filePath),
+              view.state.facet(headText),
+              view.state.doc.toString(),
+              range.block,
+            )
+          }
+        >
+          Unstage Change
         </Button>
         <Button small icon="discard" onClick={() => revertChange(view, range.block)}>
           Revert Change
