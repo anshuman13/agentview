@@ -8,7 +8,7 @@ import { useCloseGuard } from './closeDirty';
 import { closeGuarded, TabMenuItems } from './TabMenu';
 import { fileAction } from '../saveActions';
 import { SaveAsInput } from './saveAs';
-import { keepTab, moveTab, pinTab, tabName } from './tabs';
+import { keepTab, moveTab, pinTab, tabName, tabTitle } from './tabs';
 import {
   focusGroup,
   getGroups,
@@ -144,7 +144,7 @@ export function useFileTabs(fileShown: boolean, showFile: () => void, group: Gro
     return {
       id: FILE_TAB + f,
       label: name,
-      title: f,
+      title: tabTitle(f),
       icon: <FileIcon name={name} />,
       dirty: dirty.includes(f),
       pinned,

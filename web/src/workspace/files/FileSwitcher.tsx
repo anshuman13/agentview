@@ -2,9 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { setUi, useCodeDir, useStore } from '../../app/store';
 import { listFiles } from '../fileApi';
 import { openPreview, useTabs } from '../editor/tabs/tabStore';
+import { isCompare } from '../editor/tabs/tabs';
 import { FileIcon } from './FileIcon';
 import { useSymbolPick } from './symbolPick';
-import { takePrefix } from './switcherPrefix';
+import { type SwitcherPick, takePick, takePrefix } from './switcherPrefix';
 import { match, type Match } from './fuzzyMatch';
 import { Listbox, Overlay, TextField, useReturnFocus } from '../../ui';
 import { Icon } from '../../ui/Icon';
@@ -21,6 +22,7 @@ export function FileSwitcher() {
   const [files, setFiles] = useState<string[]>([]);
   const [q, setQ] = useState('');
   const [idx, setIdx] = useState(0);
+  const [picker, setPicker] = useState<SwitcherPick | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLUListElement>(null);
   useReturnFocus(open);
@@ -29,6 +31,7 @@ export function FileSwitcher() {
     if (!open) return;
     let live = true;
     setQ(takePrefix());
+    setPicker(takePick());
     setIdx(0);
     setFiles(cache.get(cwd) ?? []);
     listFiles()
@@ -46,8 +49,12 @@ export function FileSwitcher() {
   }, [open, cwd]);
 
   const results = useMemo(() => {
-    const recent = [...new Set([...(openFile ? [openFile] : []), ...[...opened].reverse(), ...changed])];
-    const isRecent = new Set(recent);
+    // A pick handler compares against the active file, so that file is left out.
+    const skip = picker ? openFile : null;
+    const recent = [...new Set([...(openFile ? [openFile] : []), ...[...opened].reverse(), ...changed])].filter(
+      (f) => f !== skip && !isCompare(f),
+    );
+    const isRecent = new Set([...recent, skip]);
     const rank = (list: string[], sort: boolean) => {
       const m = list.map((f) => ({ f, m: match(f, q) })).filter((x) => x.m) as { f: string; m: Match }[];
       return sort ? m.sort((a, b) => b.m.score - a.m.score) : m;
@@ -59,7 +66,7 @@ export function FileSwitcher() {
         !!q,
       ).map((x) => ({ ...x, recent: false })),
     ].slice(0, 50);
-  }, [q, files, opened, changed, openFile]);
+  }, [q, files, opened, changed, openFile, picker]);
 
   const symbols = useSymbolPick(open, q);
   const count = symbols ? symbols.rows.length : results.length;
@@ -70,7 +77,11 @@ export function FileSwitcher() {
 
   if (!open) return null;
 
-  const pick = (f: string) => openPreview(f, { switcherOpen: false });
+  const pick = (f: string) => {
+    if (!picker) return openPreview(f, { switcherOpen: false });
+    setUi({ switcherOpen: false });
+    picker.run(f);
+  };
 
   return (
     <Overlay label="Go to file" className="switcher" onClose={() => setUi({ switcherOpen: false })}>
@@ -78,7 +89,7 @@ export function FileSwitcher() {
         bare
         ref={input}
         value={q}
-        placeholder="Search files by name (@ symbols, # workspace symbols, : line)"
+        placeholder={picker?.placeholder ?? 'Search files by name (@ symbols, # workspace symbols, : line)'}
         aria-label="Search files by name"
         aria-controls="fs-list"
         aria-activedescendant={idx < count ? `fs-${idx}` : undefined}

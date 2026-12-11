@@ -52,6 +52,14 @@
   white-space: nowrap;
   overflow: hidden;
 }
+.cd-compare-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--fg);
+}
 .cd-crumbs > .icon,
 .cd-crumb-path > .icon {
   flex: none;

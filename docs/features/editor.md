@@ -77,7 +77,12 @@ unsaved file 1 second after the last edit (only the file settings, keeping trail
 cursor, as in VS Code) or when an editor loses focus
 (with the save steps). The palette's File: Revert File puts the file back to its disk text, dropping the unsaved text
 and its hot-exit copy after a Confirm; File: Compare with Saved shows the existing diff view with the saved file as
-the original and the unsaved text as the change, closed by its toggle in the file bar or by opening another file. ⌃⇧⌘→ / ⌃⇧⌘← expand the selection to the enclosing syntax node and shrink it back, ⇧⌘\ goes to
+the original and the unsaved text as the change, closed by its toggle in the file bar or by opening another file. Compare Files: the Explorer menu's Select for Compare
+holds a file and Compare with Selected on another opens the two in the split diff view (the left side the
+selected file), or the palette's File: Compare Active File With... picks the right side in the ⌘P switcher. It
+opens in a read-only tab of its own titled `a.ts ↔ b.ts` (`compare:` paths, `ComparePane.tsx`), shows unsaved text
+of either file, and Swap Sides in its bar swaps the two; Esc or closing the tab returns to the file it was opened
+from. ⌃⇧⌘→ / ⌃⇧⌘← expand the selection to the enclosing syntax node and shrink it back, ⇧⌘\ goes to
 the matching bracket, ⌘K ⌘X trims trailing whitespace. Alt+letter keys run by physical key, since macOS types a character for them.
 
 ## Find, Replace and Go to Line

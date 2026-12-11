@@ -6,9 +6,13 @@ import { enablePreview } from '../settings';
 import { isDocPath } from '../../fileApi';
 import { isTablePath } from '../../docs/csv';
 import { movePathsNav } from '../nav/navHistory';
+import { openSwitcher } from '../../files/switcherPrefix';
 import {
   closeTabs,
+  comparePath,
+  compareSides,
   EMPTY_TABS,
+  isCompare,
   keepTab,
   movedPath,
   moveTabs,
@@ -19,6 +23,7 @@ import {
   reopenTab,
   stepTab,
   swapTab,
+  tabName,
   tabsOf,
   type TabState,
   untitledName,
@@ -93,7 +98,8 @@ export function closeFiles(paths: string[]) {
   setTabs(after);
   if (!after.files.length && groups.get().split) return unsplit();
   const shown = getState().ui.openFile;
-  const next = nextShown(before.files, after.files, shown);
+  const back = shown && paths.includes(shown) ? compareFrom.get(shown) : undefined;
+  const next = back && after.files.includes(back) ? back : nextShown(before.files, after.files, shown);
   if (next !== shown) setUi({ openFile: next, follow: false });
 }
 
@@ -237,3 +243,43 @@ export function openPreviewToSide() {
   setDocView((1 - source) as Group, path, true);
   return true;
 }
+
+// Compare Files: the Explorer's Select for Compare holds the left file until Compare with Selected or a new pick.
+const compareFirst = createStore<string | null>(null);
+export const useCompareSelected = () => compareFirst.use();
+export const selectForCompare = (path: string) => compareFirst.set(path);
+// The file each compare tab was opened from: Esc or closing the tab shows it again.
+const compareFrom = new Map<string, string>();
+
+export function openCompare(a: string, b: string) {
+  const path = comparePath(a, b);
+  const from = getState().ui.openFile;
+  compareFrom.set(path, from && !isCompare(from) ? from : a);
+  compareFirst.set(null);
+  setTabs(openTab(getTabs(), path));
+  setUi({ openFile: path, follow: false });
+}
+
+export function swapCompare(path: string) {
+  const [a, b] = compareSides(path);
+  const to = comparePath(b, a);
+  compareFrom.set(to, compareFrom.get(path) ?? a);
+  swapPath(path, to);
+}
+
+addEditorCommands([
+  {
+    id: 'editor:compare.with',
+    label: 'File: Compare Active File With...',
+    key: '',
+    run: () => {
+      const shown = shownFile();
+      if (!shown || isCompare(shown)) return false;
+      openSwitcher('', {
+        placeholder: `Select a file to compare with ${tabName(shown)}`,
+        run: (b) => openCompare(shown, b),
+      });
+      return true;
+    },
+  },
+]);

@@ -19,7 +19,8 @@ import { FileIcon } from './FileIcon';
 import { CopyPathMenu, type MenuPoint } from './CopyPathItems';
 import { OpenEditors } from './OpenEditors';
 import { Outline } from '../editor/nav/Outline';
-import { keepFile } from '../editor/tabs/tabStore';
+import { keepFile, openCompare, selectForCompare, useCompareSelected } from '../editor/tabs/tabStore';
+import { isCompare } from '../editor/tabs/tabs';
 import { parentOf, useFileTree, type Row } from './useFileTree';
 import { EntryInput } from './EntryInput';
 import { HistoryItems } from '../blame/HistoryItems';
@@ -181,8 +182,41 @@ function TreeRow(p: TreeRowProps) {
   );
 }
 
+// A compare tab has no row in the tree.
+const treeFile = (p: string | null) => (p && isCompare(p) ? null : p);
+
+// Select for Compare holds a file; Compare with Selected on another opens the two in a compare tab.
+function CompareItems({ path, onDone }: { path: string; onDone: () => void }) {
+  const first = useCompareSelected();
+  return (
+    <>
+      <MenuSeparator />
+      <MenuItem
+        icon="diff"
+        onClick={() => {
+          onDone();
+          selectForCompare(path);
+        }}
+      >
+        Select for Compare
+      </MenuItem>
+      {first && first !== path && (
+        <MenuItem
+          icon="diff"
+          onClick={() => {
+            onDone();
+            openCompare(first, path);
+          }}
+        >
+          Compare with Selected
+        </MenuItem>
+      )}
+    </>
+  );
+}
+
 function ExplorerView({ cwd }: { cwd: string }) {
-  const openFile = useStore((s) => s.ui.openFile);
+  const openFile = useStore((s) => treeFile(s.ui.openFile));
   const recent = useStore((s) => s.recentFiles);
   const [picking, setPicking] = useState(false);
   const [copy, setCopy] = useState<(MenuPoint & { dir: boolean }) | null>(null);
@@ -404,6 +438,7 @@ function ExplorerView({ cwd }: { cwd: string }) {
           >
             Delete
           </MenuItem>
+          {!copy.dir && <CompareItems path={copy.path} onDone={() => setCopy(null)} />}
           <MenuSeparator />
           <HistoryItems path={copy.path} dir={copy.dir} onDone={() => setCopy(null)} />
           <MenuSeparator />

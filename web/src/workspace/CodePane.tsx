@@ -29,7 +29,8 @@ import { editorStatus } from './editor/commands';
 import { headingIndexAt } from './docs/markdownRender';
 
 import { saveAs } from './editor/tabs/saveAs';
-import { isUntitled, openTab, tabsOf } from './editor/tabs/tabs';
+import { isCompare, isUntitled, openTab, tabsOf } from './editor/tabs/tabs';
+import { ComparePane } from './editor/tabs/ComparePane';
 import {
   focusGroup,
   getTabs,
@@ -165,11 +166,20 @@ export function CodePane() {
           onPointerDownCapture={() => focusGroup(g as Group)}
           onFocusCapture={() => focusGroup(g as Group)}
         >
-          <GroupPane group={g as Group} focused={!split || focused === g} />
+          <GroupBody group={g as Group} focused={!split || focused === g} />
         </div>
       ))}
     </div>
   );
+}
+
+// A compare tab shows two files side by side; any other tab is a file of its own.
+function GroupBody({ group, focused }: { group: Group; focused: boolean }) {
+  const other = useGroups().other.file;
+  const shown = useStore((s) => s.ui.openFile);
+  const path = focused ? shown : other;
+  if (path && isCompare(path)) return <ComparePane path={path} focused={focused} />;
+  return <GroupPane group={group} focused={focused} />;
 }
 
 function GroupPane({ group, focused }: { group: Group; focused: boolean }) {

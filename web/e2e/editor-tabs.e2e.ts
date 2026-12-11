@@ -243,3 +243,43 @@ test('Open Preview to the Side: the source stays editable and the other group re
   await expect(doc.locator('h2', { hasText: 'Typed heading' })).toBeInViewport();
   await page.locator('.editor-group').screenshot({ path: info.outputPath('editor-preview-side.png') });
 });
+
+test('Compare Files: select one file, compare with another, swap sides, Esc returns to the file', async ({
+  page,
+}, info) => {
+  const texts: Record<string, string> = {
+    'server/src/session/build.ts': 'export const a = 1;\nexport const same = 0;\nexport const left = 2;\n',
+    'server/src/session/compaction.ts': 'export const a = 1;\nexport const same = 0;\nexport const right = 3;\n',
+  };
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => {
+      const path = new URL(r.request().url()).searchParams.get('path') ?? '';
+      return r.fulfill({ json: { content: texts[path] ?? 'x\n', mtime: 1 } });
+    },
+  );
+  await openExplorer(page);
+  const tree = page.getByRole('tree', { name: 'Files' });
+  const row = (f: string) => tree.locator(`[data-path="server/src/session/${f}"]`);
+  await row('build.ts').dblclick();
+  await row('build.ts').click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Select for Compare' }).click();
+  await row('compaction.ts').click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Compare with Selected' }).click();
+
+  const strip = page.getByRole('tablist', { name: 'Editor' });
+  await expect(strip.getByRole('tab', { name: /build\.ts ↔ compaction\.ts/ })).toHaveAttribute('aria-selected', 'true');
+  const pane = page.locator('.cd-compare');
+  await expect(pane.locator('.cm-merge-a .cm-changedLine')).toContainText('left = 2');
+  await expect(pane.locator('.cm-merge-b .cm-changedLine')).toContainText('right = 3');
+  await pane.screenshot({ path: info.outputPath('editor-compare.png') });
+
+  await page.getByRole('button', { name: 'Swap Sides' }).click();
+  await expect(strip.getByRole('tab', { name: /compaction\.ts ↔ build\.ts/ })).toBeVisible();
+  await expect(pane.locator('.cm-merge-a .cm-changedLine')).toContainText('right = 3');
+
+  await pane.locator('.cm-merge-b .cm-content').click();
+  await page.keyboard.press('Escape');
+  await expect(pane).toBeHidden();
+  await expect(strip.getByRole('tab', { name: /^build\.ts/ })).toHaveAttribute('aria-selected', 'true');
+});

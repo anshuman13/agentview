@@ -107,7 +107,16 @@ export const underPath = (p: string, dir: string) => p === dir || p.startsWith(`
 // Untitled files (⌘N): an editable buffer with no file on disk until Save As names it.
 export const UNTITLED = 'untitled:';
 export const isUntitled = (p: string) => p.startsWith(UNTITLED);
-export const tabName = (p: string) => (isUntitled(p) ? p.slice(UNTITLED.length) : (p.split('/').pop() ?? p));
+const baseName = (p: string) => p.split('/').pop() ?? p;
+export const tabName = (p: string) =>
+  isUntitled(p) ? p.slice(UNTITLED.length) : isCompare(p) ? compareSides(p).map(baseName).join(' ↔ ') : baseName(p);
+
+// Compare Files: a read-only tab of two files' diff, its path both paths after the prefix.
+export const COMPARE = 'compare:';
+export const isCompare = (p: string) => p.startsWith(COMPARE);
+export const comparePath = (a: string, b: string) => `${COMPARE}${a}\n${b}`;
+export const compareSides = (p: string) => p.slice(COMPARE.length).split('\n') as [string, string];
+export const tabTitle = (p: string) => (isCompare(p) ? compareSides(p).join(' ↔ ') : p);
 
 // The lowest free "Untitled-N" among the open tabs.
 export function untitledName(open: string[]) {

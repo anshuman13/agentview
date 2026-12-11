@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'bun:test';
 import {
   closeTabs,
+  comparePath,
+  compareSides,
   keepTab,
   moveTab,
   moveTabs,
@@ -98,6 +100,9 @@ describe('editor tabs', () => {
     expect(untitledName(['untitled:Untitled-1', 'untitled:Untitled-3'])).toBe('untitled:Untitled-2');
     expect(tabName('untitled:Untitled-2')).toBe('Untitled-2');
     expect(tabName('src/a.ts')).toBe('a.ts');
+    const both = comparePath('src/a.ts', 'lib/b.ts');
+    expect(compareSides(both)).toEqual(['src/a.ts', 'lib/b.ts']);
+    expect(tabName(both)).toBe('a.ts ↔ b.ts');
   });
 
   it('leaves untitled files out of the reopen stack', () => {
