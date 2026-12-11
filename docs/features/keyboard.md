@@ -1,3 +1,5 @@
+| ⌃- | Go Back |
+| ⌃⇧- | Go Forward |
 # Keyboard
 
 ## Shortcuts

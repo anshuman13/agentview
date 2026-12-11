@@ -2,6 +2,7 @@ import { getState, setUi } from '../../app/store';
 import { createStore } from '../../ui/hooks/createStore';
 import { bufferKey, getBuffer } from './buffers';
 import { addEditorCommands } from './commands';
+import { movePathsNav } from './navHistory';
 import {
   closeTabs,
   EMPTY_TABS,
@@ -138,6 +139,7 @@ addEditorCommands([
 
 // A renamed file or folder: tabs in both groups, the shown file and the reopen stack follow it.
 export function movePaths(from: string, to: string) {
+  movePathsNav(from, to);
   setTabs(moveTabs(getTabs(), from, to));
   const g = groups.get();
   const file = g.other.file && movedPath(g.other.file, from, to);

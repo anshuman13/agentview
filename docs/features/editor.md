@@ -228,6 +228,13 @@ character while a file is shown:
 - `#`, or ⌘T (palette: Go to Symbol in Workspace...), asks tsserver's `navto` as you type and lists matches with their
   container and file; a pick in another file opens it at the line. It needs a TS/JS file open.
 
+## Go Back and Go Forward
+
+`editor/navHistory.ts` keeps up to 50 caret locations across files. Opening another file (F12, ⌘-click, references,
+Go to Symbol, quick open, a tab) records where the caret was, as does F12 within a file and any caret jump of more
+than 10 lines. ⌃- Go Back and ⌃⇧- Go Forward (palette entries too, and the mouse back and forward buttons over the
+editor) step through them; a new location after going back drops the forward list. Entries follow file renames.
+
 ## Settings
 
 Settings > Editor (`web/src/app/shell/settings/EditorSettings.tsx`, values in `web/src/workspace/editor/settings.ts`,

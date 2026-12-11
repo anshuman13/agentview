@@ -27,6 +27,7 @@ import { formatTarget } from '../format';
 import { keyLabel, tsProblems, type EditorCommand } from '../commands';
 import { altLetters } from '../keymap';
 import { buffersOf } from '../buffers';
+import { recordNav } from '../navHistory';
 import { signatureHelp } from './signatureHelp';
 import { symbolHighlights } from './symbolHighlights';
 import { peekDefinition, peekLines, setPeekDefinition } from './peekDefinition';
@@ -98,6 +99,7 @@ export async function requestTs(
 // Moves the caret to a span in this file, or opens the other file at its line.
 export function openSpan(view: EditorView, span: TsSpan) {
   if (span.path === view.state.facet(formatTarget)?.path) {
+    recordNav();
     const pos = offsetOf(view.state.doc, span.line, span.col);
     view.dispatch({ selection: { anchor: pos }, effects: EditorView.scrollIntoView(pos, { y: 'center' }) });
     view.focus();

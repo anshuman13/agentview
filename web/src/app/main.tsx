@@ -13,6 +13,7 @@ import { watchStill } from './stillLoops';
 import { watchChrome } from './runtime/chrome';
 import { reportClientError } from './api';
 import { startHotExit } from '../workspace/editor/hotExit';
+import { startNavHistory } from '../workspace/editor/navHistory';
 
 // The app chunk is imported before the first render rather than through lazy: a root that suspends shows its fallback,
 // and React then holds the content back until 300 ms after that fallback, which delayed first paint by about 300 ms.
@@ -20,7 +21,10 @@ const isDesign = /^\/design(\/|$)/.test(location.pathname);
 const app = isDesign ? null : import('./shell/App');
 
 watchStill();
-if (!isDesign) startHotExit();
+if (!isDesign) {
+  startHotExit();
+  startNavHistory();
+}
 watchChrome();
 window.addEventListener('error', (e) => reportClientError(e.error ?? e.message));
 window.addEventListener('unhandledrejection', (e) => reportClientError(e.reason));

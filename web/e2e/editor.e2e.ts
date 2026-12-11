@@ -1372,3 +1372,41 @@ test('Symbol highlights mark reads and writes, Alt+F12 peeks the definition', as
   await page.keyboard.press('Escape');
   await expect(peek).toBeHidden();
 });
+
+test('Go Back: F12 into another file, Ctrl+- returns to the call site, Ctrl+Shift+- goes forward', async ({ page }) => {
+  const code = 'import { mentions } from "./chatMentions";\nexport const count = mentions.length;\n';
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => {
+      const path = new URL(r.request().url()).searchParams.get('path') ?? '';
+      return r.fulfill({ json: { content: path.endsWith('compaction.ts') ? code : files[path], mtime: 1 } });
+    },
+  );
+  await page.route(
+    (u) => u.pathname === '/api/ts',
+    (r) => {
+      const { op } = r.request().postDataJSON() as { op: string };
+      if (op === 'definition')
+        return r.fulfill({
+          json: { spans: [{ path: 'server/src/session/chatMentions.ts', line: 1, col: 14, endLine: 1, endCol: 22 }] },
+        });
+      return r.fulfill({ json: { error: 'stub' } });
+    },
+  );
+  await openExplorer(page);
+  await page.getByRole('tree', { name: 'Files' }).locator('[data-path="server/src/session/compaction.ts"]').click();
+  const content = page.locator('.cd-pane .cm-content');
+  const bar = page.locator('footer.statusbar');
+  await content.getByText('export const count = mentions.length;').click();
+  await page.keyboard.press('End');
+  for (let i = 0; i < 10; i++) await page.keyboard.press('ArrowLeft');
+  await expect(bar.getByRole('button', { name: /^Ln 2, Col 28/ })).toBeVisible();
+
+  await page.keyboard.press('F12');
+  await expect(content).toContainText('mentions = []');
+  await page.keyboard.press('Control+Minus');
+  await expect(content).toContainText('count = mentions.length');
+  await expect(bar.getByRole('button', { name: /^Ln 2, Col 28/ })).toBeVisible();
+  await page.keyboard.press('Control+Shift+Minus');
+  await expect(content).toContainText('mentions = []');
+});

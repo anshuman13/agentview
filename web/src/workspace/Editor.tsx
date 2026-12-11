@@ -29,6 +29,7 @@ import { References } from './editor/ts/References';
 import { QuickFix } from './editor/ts/QuickFix';
 import { Rename } from './editor/ts/Rename';
 import { sharedDoc } from './editor/sharedDoc';
+import { navTracker, placeCaret, takePendingCaret, trackView } from './editor/navHistory';
 import { blame } from './blame/blameExtension';
 
 export type FileData = {
@@ -60,8 +61,10 @@ type EditorProps = {
   onSave?: (text: string) => void;
 };
 
-const publish = (view: EditorView, path: string) =>
+const publish = (view: EditorView, path: string) => {
   setActiveEditor(view, isTsFile(path) ? [...EDITOR_COMMANDS, ...TS_COMMANDS] : EDITOR_COMMANDS);
+  trackView(view, path);
+};
 const PRESS_MS = 500;
 // The merge default (scanLimit 500) marks a whole long file changed; a full diff of 5000 lines takes about 50ms.
 const diffConfig = { timeout: 500 };
@@ -236,6 +239,7 @@ export function Editor({
               formatTarget.of({ path: file.path, chat }),
               blame(file.path),
               tsFeatures(file.path),
+              navTracker(file.path),
               shareKey ? sharedDoc(shareKey) : [],
               file.original ? changeGutter(file.original) : [],
               vscodeEditing,
@@ -283,7 +287,9 @@ export function Editor({
         view = new EditorView({ state: EditorState.create({ doc, extensions: [extensions, status] }), parent });
         scroller = view.scrollDOM;
       }
-      if (line && line <= view.state.doc.lines) {
+      const caret = edit ? takePendingCaret(file.path) : null;
+      if (caret) placeCaret(view, caret);
+      else if (line && line <= view.state.doc.lines) {
         // A review finding opens the file on its line.
         const l = view.state.doc.line(line);
         view.dispatch({
