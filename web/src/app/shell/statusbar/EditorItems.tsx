@@ -1,0 +1,100 @@
+import { useState } from 'react';
+import { Pressable, QuickPick, Tooltip } from '../../../ui';
+import { editorStatus, type EditorStatus } from '../../../workspace/editor/commands';
+
+// VS Code's right-hand editor items while a file is shown: Ln/Col (opens Go to Line), indent (Change Indentation),
+// encoding, line endings and language. Negative data-drop values make a narrow bar hide them before its own items.
+export function EditorItems() {
+  const status = editorStatus.use();
+  const [pick, setPick] = useState<'indent' | 'spaces' | 'tabs' | null>(null);
+  if (!status) return null;
+  const { line, col, selected, selections, indent, eol, language } = status;
+  const sel =
+    selections > 1 ? ` (${selections} selections, ${selected} selected)` : selected ? ` (${selected} selected)` : '';
+  const goTo = () => void import('../../../workspace/editor/find').then((m) => m.openGoToLine(status.view));
+  return (
+    <>
+      <span data-drop="0">
+        <Tooltip text="Go to Line/Column" describe={false}>
+          <Pressable className="item" aria-label={`Ln ${line}, Col ${col}${sel}. Go to Line`} onClick={goTo}>
+            Ln {line}, Col {col}
+            {sel}
+          </Pressable>
+        </Tooltip>
+      </span>
+      <span data-drop="-1">
+        <Tooltip text="Select Indentation" describe={false}>
+          <Pressable className="item" onClick={() => setPick('indent')}>
+            {indent.spaces ? 'Spaces' : 'Tab Size'}: {indent.size}
+          </Pressable>
+        </Tooltip>
+      </span>
+      <span data-drop="-4">
+        <span className="item">UTF-8</span>
+      </span>
+      <span data-drop="-3">
+        <span className="item">{eol}</span>
+      </span>
+      <span data-drop="-2">
+        <span className="item">{language}</span>
+      </span>
+      {pick && <IndentPick status={status} step={pick} setStep={setPick} />}
+    </>
+  );
+}
+
+type Step = 'indent' | 'spaces' | 'tabs';
+
+function IndentPick({
+  status,
+  step,
+  setStep,
+}: {
+  status: EditorStatus;
+  step: Step;
+  setStep: (s: Step | null) => void;
+}) {
+  const { view, path, indent } = status;
+  const close = () => {
+    setStep(null);
+    view.focus();
+  };
+  const run = (f: (m: typeof import('../../../workspace/editor/statusInfo')) => void) => {
+    void import('../../../workspace/editor/statusInfo').then(f);
+    close();
+  };
+  if (step !== 'indent') {
+    return (
+      <QuickPick
+        title="Select Tab Size for the Current File"
+        current={String(indent.size)}
+        items={[1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({ value: String(n), label: String(n) }))}
+        onPick={(v) => run((m) => m.setIndent(view, path, { spaces: step === 'spaces', size: Number(v) }))}
+        onClose={close}
+      />
+    );
+  }
+  const editable = !view.state.readOnly;
+  return (
+    <QuickPick
+      title="Select Action"
+      items={[
+        { value: 'spaces', label: 'Indent Using Spaces' },
+        { value: 'tabs', label: 'Indent Using Tabs' },
+        { value: 'detect', label: 'Detect Indentation from Content' },
+        ...(editable
+          ? [
+              { value: 'to-spaces', label: 'Convert Indentation to Spaces' },
+              { value: 'to-tabs', label: 'Convert Indentation to Tabs' },
+            ]
+          : []),
+      ]}
+      onPick={(v) => {
+        if (v === 'spaces' || v === 'tabs') setStep(v);
+        else if (v === 'detect') run((m) => m.setIndent(view, path, m.detectIndent(view.state.doc.toString())));
+        else run((m) => m.setIndent(view, path, { spaces: v === 'to-spaces', size: indent.size }, true));
+      }}
+      onClose={close}
+    />
+  );
+}

@@ -232,3 +232,36 @@ test('file tabs: pin, dirty dot, middle-click close, reopen and close with Cmd+W
   await expect(tab('chatMentions.ts')).toBeHidden();
   await expect(tab('compaction.ts')).toHaveAttribute('aria-selected', 'true');
 });
+
+test('status bar: Ln/Col, selection, indent, encoding, EOL and language', async ({ page }, info) => {
+  const code = 'def f():\r\n    if x:\r\n        return 1\r\n';
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => r.fulfill({ json: { content: code, mtime: 1 } }),
+  );
+  await openExplorer(page);
+  await page.getByRole('tree', { name: 'Files' }).locator('[data-path="server/src/session/compaction.ts"]').click();
+  const content = page.locator('.cd-pane .cm-content');
+  await expect(content).toContainText('return 1');
+  const bar = page.locator('footer.statusbar');
+  await content.click();
+  await page.keyboard.press('Meta+Home');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('End');
+  await page.keyboard.press('Shift+ArrowLeft');
+  await page.keyboard.press('Shift+ArrowLeft');
+  await expect(bar.getByRole('button', { name: /^Ln 2, Col 8 \(2 selected\)/ })).toBeVisible();
+  for (const text of ['Spaces: 4', 'UTF-8', 'CRLF', 'TypeScript']) await expect(bar.getByText(text)).toBeVisible();
+  await bar.screenshot({ path: info.outputPath('editor-statusbar.png') });
+
+  await bar.getByRole('button', { name: /Go to Line/ }).click();
+  const go = page.getByRole('dialog', { name: 'Go to Line' });
+  await expect(go).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(go).toBeHidden();
+
+  await bar.getByText('Spaces: 4').click();
+  await page.getByRole('option', { name: 'Convert Indentation to Tabs' }).click();
+  await expect(bar.getByText('Tab Size: 4')).toBeVisible();
+  await expect.poll(() => content.evaluate((el) => el.textContent?.includes('\t\treturn 1'))).toBe(true);
+});

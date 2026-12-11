@@ -17,7 +17,8 @@ import { EDITOR_COMMANDS, FIND_KEYS, vscodeEditing } from './editor/keymap';
 import { findWidget } from './editor/FindWidget';
 import { GoToLine } from './editor/GoToLine';
 import { clearActiveEditor, setActiveEditor } from './editor/commands';
-import { formatTarget } from './editor/format';
+import { formatTarget, languageName } from './editor/format';
+import { statusInfo } from './editor/statusInfo';
 import { blame } from './blame/blameExtension';
 
 export type FileData = {
@@ -231,10 +232,11 @@ export function Editor({
           : [],
         EditorState.phrases.of({ '$ unchanged lines': '⋯ $ unchanged lines' }),
       ];
+      const status = statusInfo(file.path, file.content, languageName(file.path));
       if (diff && split) {
         merge.current = new MergeView({
           a: { doc: file.original, extensions },
-          b: { doc: file.content, extensions: [extensions, lineComments(file.path)] },
+          b: { doc: file.content, extensions: [extensions, lineComments(file.path), status] },
           parent,
           collapseUnchanged: collapse,
           diffConfig,
@@ -243,7 +245,7 @@ export function Editor({
         scroller = merge.current.dom;
       } else {
         const doc = edit && text.current !== undefined ? text.current : file.content;
-        view = new EditorView({ state: EditorState.create({ doc, extensions }), parent });
+        view = new EditorView({ state: EditorState.create({ doc, extensions: [extensions, status] }), parent });
         scroller = view.scrollDOM;
       }
       if (line && line <= view.state.doc.lines) {

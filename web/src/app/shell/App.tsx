@@ -190,6 +190,7 @@ export function App() {
 
       <StatusBar
         project={project}
+        fileShown={editorShown && active === 'file'}
         macName={macName}
         onPhone={() => setPhone((v) => !v)}
         onMacs={() => setMacs((v) => !v)}

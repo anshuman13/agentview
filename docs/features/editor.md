@@ -69,3 +69,15 @@ Pinned tabs sit first with a pin button that unpins, and Close Others, Close to 
 Cmd+Shift+T reopens the last closed file (a stack of 10), Cmd+Alt+Left/Right and Ctrl+Tab step through the tabs. Dirty
 files ask Save, Don't Save or Cancel before any close. Browser, Tool calls and pages keep their own tabs after the file
 tabs.
+
+## Status bar
+
+While the file tab is shown the status bar adds VS Code's editor items (`app/shell/statusbar/EditorItems.tsx`, fed by
+`statusInfo` in `web/src/workspace/editor/statusInfo.ts` on the next frame after a caret, text or indent change):
+`Ln 12, Col 4` (tabs count as tab size columns) with `(5 selected)` or `(2 selections, 9 selected)`, which opens Go to
+Line; `Spaces: 2` or `Tab Size: 4`, detected from the file (tabs when more lines start with a tab, else the most common
+indent step), which opens Indent Using Spaces or Tabs (then a tab size), Detect Indentation from Content and, in an
+editable file, Convert Indentation to Spaces or Tabs; a picked indent holds for that file until the page reloads. Then
+`UTF-8`, `LF` or `CRLF` (detected from the file on disk) and the language name. They have negative `data-drop` values,
+so a narrow bar hides them before its own items: encoding first, then EOL, language, indent and Ln/Col. The editor
+still saves CRLF files with LF line endings.

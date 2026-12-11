@@ -1,4 +1,5 @@
 import type { EditorView } from '@codemirror/view';
+import { createStore } from '../../ui/hooks/createStore';
 
 // Kept free of CodeMirror code so the palette can import it: keymap.ts builds the list, Editor.tsx publishes it.
 export type EditorCommand = { id: string; label: string; key: string; run: (view: EditorView) => boolean };
@@ -44,3 +45,21 @@ export function runEditorCommand(id: string): boolean {
   cmd.run(view);
   return true;
 }
+
+export type Indent = { spaces: boolean; size: number };
+export type Eol = 'LF' | 'CRLF';
+
+export type EditorStatus = {
+  view: EditorView;
+  path: string;
+  line: number;
+  col: number;
+  selected: number;
+  selections: number;
+  indent: Indent;
+  eol: Eol;
+  language: string;
+};
+
+// What the status bar shows for the editor on screen; null while no file view is mounted.
+export const editorStatus = createStore<EditorStatus | null>(null);

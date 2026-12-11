@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, type RefObject } from 'react';
 import { setUi, useStore } from '../../store';
 import { Icon } from '../../../ui/Icon';
 import { Pressable, Tooltip } from '../../../ui';
+import { EditorItems } from './EditorItems';
 import { AppUpdateItem, CacheItem, QuickEntryItem, RunsItem, UsageStrip } from './StatusItems';
 import { canNotify, toggleNotify, useNotify } from '../../runtime/notify';
 import { headerState } from '../../../sessions/runs/runLogic';
@@ -11,12 +12,13 @@ const ICON = { running: 'loading', needs: 'bell', failed: 'error', warn: 'debug-
 
 type Props = {
   project?: string;
+  fileShown: boolean;
   macName: string;
   onPhone: () => void;
   onMacs: () => void;
 };
 
-export function StatusBar({ project, macName, onPhone, onMacs }: Props) {
+export function StatusBar({ project, fileShown, macName, onPhone, onMacs }: Props) {
   const connected = useStore((s) => s.ui.connected);
   const running = useStore((s) => s.session.running);
   const cwd = useStore((s) => s.session.cwd);
@@ -57,6 +59,7 @@ export function StatusBar({ project, macName, onPhone, onMacs }: Props) {
         </Tooltip>
       )}
       <span className="spacer" />
+      {fileShown && <EditorItems />}
       <AppUpdateItem />
       <QuickEntryItem />
       <span data-drop="6">
