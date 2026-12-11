@@ -2,9 +2,13 @@ import { SegmentedControl, Switch } from '../../../ui';
 import { CODE_FONT_SIZES, codeFontSize, setCodeFontSize } from '../../../ui/code/codeFont';
 import {
   TAB_SIZES,
+  type AutoSave,
+  autoSave,
+  fixAllOnSave,
   formatOnSave,
   insertSpaces,
   minimap,
+  organizeOnSave,
   type RenderWhitespace,
   renderWhitespace,
   stickyScroll,
@@ -16,6 +20,11 @@ import { Setting } from './settingsSearch';
 
 const SIZE_OPTIONS = CODE_FONT_SIZES.map((px) => ({ value: String(px), label: String(px) }));
 const TAB_OPTIONS = TAB_SIZES.map((n) => ({ value: String(n), label: String(n) }));
+const AUTO_SAVE_OPTIONS = [
+  { value: 'off', label: 'Off' },
+  { value: 'afterDelay', label: 'After delay' },
+  { value: 'onFocusChange', label: 'On focus change' },
+];
 const WHITESPACE_OPTIONS = [
   { value: 'none', label: 'None' },
   { value: 'boundary', label: 'Boundary' },
@@ -37,6 +46,7 @@ export function EditorSettings({ onBack }: { onBack: () => void }) {
   const size = codeFontSize.use();
   const tab = tabSize.use();
   const whitespace = renderWhitespace.use();
+  const auto = autoSave.use();
   return (
     <section className="st-group" aria-label="Editor">
       <GroupHead title="Editor" onBack={onBack} />
@@ -58,7 +68,17 @@ export function EditorSettings({ onBack }: { onBack: () => void }) {
       </Setting>
       <SwitchRow label="Insert spaces" hint="Tab inserts spaces in files without indent" value={insertSpaces} />
       <SwitchRow label="Word wrap" hint="Wrap long lines when a file opens" value={wordWrap} />
-      <SwitchRow label="Format on save" hint="Run the project's formatter before saving" value={formatOnSave} />
+      <Setting label="Auto Save" hint="After delay writes 1 second after the last edit">
+        <SegmentedControl
+          label="Auto Save"
+          options={AUTO_SAVE_OPTIONS}
+          value={auto}
+          onChange={(v) => autoSave.save(v as AutoSave)}
+        />
+      </Setting>
+      <SwitchRow label="Organize imports on save" hint="TypeScript and JavaScript files" value={organizeOnSave} />
+      <SwitchRow label="Fix all on save" hint="Apply the project's Biome safe fixes" value={fixAllOnSave} />
+      <SwitchRow label="Format on save" hint="Run the project's formatter after the fixes" value={formatOnSave} />
       <SwitchRow label="Minimap" value={minimap} />
       <SwitchRow label="Sticky scroll" hint="Pin the headers of the scopes at the top" value={stickyScroll} />
       <Setting label="Render whitespace">

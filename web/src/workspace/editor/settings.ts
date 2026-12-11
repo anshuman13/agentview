@@ -21,3 +21,7 @@ export const formatOnSave = setting<boolean>('formatOnSave', false);
 export const minimap = setting<boolean>('minimap', false);
 export const stickyScroll = setting<boolean>('stickyScroll', true);
 export const renderWhitespace = setting<RenderWhitespace>('renderWhitespace', 'none');
+export type AutoSave = 'off' | 'afterDelay' | 'onFocusChange';
+export const autoSave = setting<AutoSave>('autoSave', 'off');
+export const organizeOnSave = setting<boolean>('organizeOnSave', false);
+export const fixAllOnSave = setting<boolean>('fixAllOnSave', false);

@@ -173,14 +173,16 @@ const tidy = 'export function add(a: number, b: number) {\n  return a + b;\n}\n'
 async function formatRoutes(page: import('@playwright/test').Page) {
   const puts: string[] = [];
   const formats: string[] = [];
+  let disk = messy;
   await page.route(
     (u) => u.pathname === '/api/file',
     (r) => {
       if (r.request().method() === 'PUT') {
-        puts.push(r.request().postData() ?? '');
-        return r.fulfill({ json: { mtime: 2 } });
+        disk = r.request().postData() ?? '';
+        puts.push(disk);
+        return r.fulfill({ json: { mtime: puts.length + 1 } });
       }
-      return r.fulfill({ json: { content: messy, mtime: 1 } });
+      return r.fulfill({ json: { content: disk, mtime: puts.length + 1 } });
     },
   );
   await page.route(
@@ -219,6 +221,41 @@ test('format on save sends the formatted text', async ({ page }) => {
   await page.keyboard.type(' ');
   await page.keyboard.press('Meta+s');
   await expect.poll(() => puts).toEqual([tidy]);
+});
+
+test('Auto Save after delay writes once, the editor keeps focus', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('agentview.autoSave', '"afterDelay"'));
+  const { puts, formats, content } = await formatRoutes(page);
+  await content.getByText('return a + b;').click();
+  await page.keyboard.press('End');
+  await page.keyboard.type(' // ok');
+  await expect.poll(() => puts, { timeout: 4000 }).toHaveLength(1);
+  expect(puts[0]).toContain('return a + b; // ok');
+  expect(formats).toEqual([]);
+  await page.waitForTimeout(1500);
+  expect(puts).toHaveLength(1);
+  await expect(content).toBeFocused();
+  await page.keyboard.type('!');
+  await expect(content).toContainText('// ok!');
+});
+
+test('Revert File asks first, then shows the disk text again', async ({ page }) => {
+  const { puts, content } = await formatRoutes(page);
+  await content.getByText('return a + b;').click();
+  await page.keyboard.press('End');
+  await page.keyboard.type(' // gone');
+  await expect(content).toContainText('// gone');
+  const palette = page.getByRole('dialog', { name: 'Command palette' });
+  await expect(async () => {
+    await page.evaluate(() => window.dispatchEvent(new Event('agentview:palette')));
+    await expect(palette).toBeVisible({ timeout: 500 });
+  }).toPass();
+  await page.keyboard.type('Revert File');
+  await palette.getByRole('option', { name: /File: Revert File/ }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Revert' }).click();
+  await expect(content).not.toContainText('// gone');
+  await expect(content).toContainText('return a + b;');
+  expect(puts).toEqual([]);
 });
 
 test('find widget: regex replace all, undo and go to line', async ({ page }) => {

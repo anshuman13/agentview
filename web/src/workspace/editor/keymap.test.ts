@@ -160,8 +160,10 @@ describe('editor commands in the palette', () => {
     expect(activeEditorCommands()).toEqual([]);
     setActiveEditor(view, EDITOR_COMMANDS);
     expect(activeEditorCommands().map((c) => c.label)).toContain('Editor: Toggle Line Comment');
+    expect(activeEditorCommands().map((c) => c.label)).toContain('File: Revert File');
+    const listed = activeEditorCommands().length;
     clearActiveEditor({} as EditorView);
-    expect(activeEditorCommands()).toHaveLength(EDITOR_COMMANDS.length);
+    expect(activeEditorCommands()).toHaveLength(listed);
     clearActiveEditor(view);
     expect(activeEditorCommands()).toEqual([]);
   });

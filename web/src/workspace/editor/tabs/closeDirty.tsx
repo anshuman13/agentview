@@ -1,30 +1,8 @@
 import { useState } from 'react';
 import { useStore } from '../../../app/store';
 import { Confirm, toast, type ConfirmRequest } from '../../../ui';
-import { FILES_CHANGED, fileRequest } from '../../fileApi';
-import { bufferKey, bufferKeys, getBuffer, setBuffer } from '../buffers';
-import { requestFormat } from '../format';
-import { formatOnSave } from '../settings';
-
-async function saveBuffer(key: string, format = false) {
-  const b = getBuffer(key);
-  if (!b) return true;
-  const path = key.slice(key.indexOf('\n') + 1);
-  const reply = format ? await requestFormat(path, b.text, b.from) : null;
-  const text = reply && 'text' in reply ? reply.text : b.text;
-  const r = await fileRequest(path, { method: 'PUT', body: text }, b.from, { mtime: b.mtime }).catch(() => null);
-  if (r?.ok) setBuffer(key, null);
-  return Boolean(r?.ok);
-}
-
-// Save All (Alt+Cmd+S): writes every file with unsaved text, formatted first when Format on save is on.
-export async function saveAll() {
-  const keys = bufferKeys();
-  const saved = await Promise.all(keys.map((k) => saveBuffer(k, formatOnSave.get())));
-  const failed = saved.filter((ok) => !ok).length;
-  if (failed) toast(`Not saved: ${failed} of ${keys.length} files changed on disk or could not be written`);
-  if (keys.length) window.dispatchEvent(new Event(FILES_CHANGED));
-}
+import { bufferKey, getBuffer, setBuffer } from '../buffers';
+import { saveBuffer } from '../saveActions';
 
 // Closing files with unsaved text asks Save, Don't Save or Cancel; close runs once the files are saved or dropped.
 // Null when nothing is dirty: close at once.

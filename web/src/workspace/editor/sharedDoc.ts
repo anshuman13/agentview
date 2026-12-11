@@ -32,3 +32,6 @@ export function sharedDoc(key: string): Extension {
     }),
   ];
 }
+
+// A mounted editable view of the buffer, if any.
+export const viewOf = (key: string): EditorView | null => peers.get(key)?.values().next().value ?? null;

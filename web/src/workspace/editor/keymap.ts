@@ -47,7 +47,7 @@ import { formatDocument, formatSelection } from './format';
 import { indentGuides } from './indentGuides';
 import { openFind, openGoToLine, openReplace } from './find/find';
 import { changeLanguageMode, keyLabel, type EditorCommand } from './commands';
-import { saveAll } from './tabs/closeDirty';
+import { saveAll } from './saveActions';
 import { expandHistory, expandSelection, shrinkSelection } from './selection';
 import { trimTrailingWhitespace } from './whitespace';
 

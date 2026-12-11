@@ -1,15 +1,23 @@
-import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Component, lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { EditorView } from '@codemirror/view';
 import { getState, type OpenRev, setUi, useStore } from '../app/store';
 import { FOLLOW_KEY, nextChanged } from '../app/store/followLogic';
 import { imageUrl } from '../chat/chatApi';
 import { FILES_CHANGED, fileRequest, isDocPath } from './fileApi';
 import { bufferKey, getBuffer, setBuffer, useDirty } from './editor/buffers';
-import { formatView } from './editor/format';
+import {
+  afterWrite,
+  applyToView,
+  type FileAction,
+  onFileAction,
+  savedFiles,
+  savePipeline,
+  settingsSteps,
+} from './editor/saveActions';
 import { isStale } from './editor/tabs/hotExit';
-import { formatOnSave, wordWrap } from './editor/settings';
+import { wordWrap } from './editor/settings';
 import { fileChat } from '../chat/fileLink';
-import { Banner, Button, IconButton, EmptyState, toast } from '../ui';
+import { Banner, Button, Confirm, type ConfirmRequest, IconButton, EmptyState, toast } from '../ui';
 import { readFlag, saveFlag } from '../ui/util';
 import { useRevFile } from './graph/RevisionFile';
 import { RevisionStep } from './graph/RevisionStep';
@@ -47,6 +55,8 @@ type FileReply = {
 
 function useFile(path: string | null, bump: unknown, paused = false, chat?: string) {
   const [file, setFile] = useState<FileData | null>(null);
+  const shown = useRef(file);
+  shown.current = file;
   const [tick, setTick] = useState(0);
   const mtime = useRef<number | undefined>(undefined);
   const loaded = useRef<string | null>(null);
@@ -103,7 +113,12 @@ function useFile(path: string | null, bump: unknown, paused = false, chat?: stri
       cancelled = true;
     };
   }, [path, chat, bump, tick, paused]);
-  return [file?.path === path ? file : null, () => setTick((n) => n + 1), mtime] as const;
+  // A save takes the written text as the disk text in place, so the editor is not rebuilt and keeps focus and undo.
+  const markSaved = (text: string, m?: number) => {
+    mtime.current = m;
+    if (shown.current?.path === path) shown.current.content = text;
+  };
+  return [file?.path === path ? file : null, () => setTick((n) => n + 1), mtime, markSaved] as const;
 }
 
 const revLabel = (rev: OpenRev) => {
@@ -164,6 +179,8 @@ function GroupPane({ focused }: { focused: boolean }) {
   const [saving, setSaving] = useState<'' | 'saving' | 'saved' | 'failed'>('');
   const [conflict, setConflict] = useState<string | null>(null);
   const [fresh, setFresh] = useState(0);
+  const [compare, setCompare] = useState(false);
+  const [ask, setAsk] = useState<ConfirmRequest | null>(null);
   const viewRef = useRef<EditorView | null>(null);
   const key = bufferKey(chat, openFile ?? '');
   const dirty = useDirty(key);
@@ -174,7 +191,7 @@ function GroupPane({ focused }: { focused: boolean }) {
   const shownRev = useStore((s) => (s.ui.openRev?.path === s.ui.openFile ? s.ui.openRev : null));
   const rev = focused ? shownRev : null;
   const revFile = useRevFile(rev);
-  const [diskFile, reload, mtime] = useFile(
+  const [diskFile, reload, mtime, markSaved] = useFile(
     rev ? null : openFile,
     recent[0] === openFile ? recent : null,
     dirty,
@@ -186,7 +203,30 @@ function GroupPane({ focused }: { focused: boolean }) {
   useEffect(() => {
     setSaving('');
     setConflict(null);
+    setCompare(false);
   }, [openFile]);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: subscribes per buffer key
+  useEffect(
+    () =>
+      savedFiles.subscribe(() => {
+        const s = savedFiles.get();
+        if (s?.key === key) markSaved(s.text, s.mtime);
+      }),
+    [key],
+  );
+
+  const fileAction = useRef<((a: FileAction) => void) | null>(null);
+  useEffect(() => (focused ? onFileAction((a) => fileAction.current?.(a)) : undefined), [focused]);
+
+  // Compare with Saved: the saved file on the left, the unsaved text on the right.
+  const savedDiff = useMemo(
+    () =>
+      compare && dirty && diskFile
+        ? { ...diskFile, original: diskFile.content, content: getBuffer(key)?.text ?? diskFile.content }
+        : null,
+    [compare, dirty, diskFile, key],
+  );
 
   // Unsaved text read from an older version of the file, such as a buffer restored after a reload.
   // biome-ignore lint/correctness/useExhaustiveDependencies: checked when the file is read from disk
@@ -239,15 +279,9 @@ function GroupPane({ focused }: { focused: boolean }) {
         return false;
       }
       setConflict(null);
-      mtime.current = (
-        (await r
-          .clone()
-          .json()
-          .catch(() => null)) as { mtime?: number } | null
-      )?.mtime;
-      if (!r.ok)
-        throw new Error(((await r.json().catch(() => null)) as { error?: string } | null)?.error ?? 'Save failed');
-      setBuffer(key, null);
+      const reply = (await r.json().catch(() => null)) as { mtime?: number; error?: string } | null;
+      if (!r.ok) throw new Error(reply?.error ?? 'Save failed');
+      afterWrite(key, text, reply?.mtime);
       setSaving('saved');
       reload();
       setTimeout(() => setSaving((s) => (s === 'saved' ? '' : s)), 1500);
@@ -258,12 +292,14 @@ function GroupPane({ focused }: { focused: boolean }) {
       return false;
     }
   };
-  // Format on save runs the formatter first; a failed format still saves the text as it was.
+  // Code actions on save and Format on save run first; a failed step still saves.
   const saveEdited = async (text: string) => {
     const view = viewRef.current;
-    if (!formatOnSave.get() || diff || !view || view.state.readOnly) return saveText(text);
-    await formatView(view, { quiet: true });
-    return saveText(view.state.doc.toString());
+    if (diff || !view || view.state.readOnly) return saveText(text);
+    return savePipeline(text, settingsSteps({ path: openFile, chat: readChat }), (out) => {
+      applyToView(key, text, out);
+      return saveText(out);
+    });
   };
   const saveNow = () => {
     const view = viewRef.current;
@@ -272,10 +308,23 @@ function GroupPane({ focused }: { focused: boolean }) {
 
   const reloadFromDisk = () => {
     setConflict(null);
+    setCompare(false);
     setBuffer(key, null);
     setFresh((n) => n + 1);
     reload();
   };
+  const name = openFile.split('/').pop();
+  const runFileAction = (a: 'revert' | 'compare') => {
+    if (a === 'compare') return dirty ? setCompare(true) : toast(`${name} has no unsaved changes`);
+    if (!dirty) return reloadFromDisk();
+    setAsk({
+      title: `Revert ${name}?`,
+      detail: 'The file goes back to the text on disk and your unsaved changes are lost.',
+      action: 'Revert',
+      run: async () => reloadFromDisk(),
+    });
+  };
+  fileAction.current = runFileAction;
 
   return (
     <div className="cd-pane">
@@ -309,8 +358,9 @@ function GroupPane({ focused }: { focused: boolean }) {
               }}
             />
           )}
+          {savedDiff && <Toggle on icon="diff" title="Close Compare with Saved" onClick={() => setCompare(false)} />}
           {rev && !rev.view && !rev.label && <RevisionStep rev={rev} />}
-          {diff && (
+          {(diff || savedDiff) && (
             <Toggle
               on={split}
               icon="split-horizontal"
@@ -321,7 +371,7 @@ function GroupPane({ focused }: { focused: boolean }) {
               }}
             />
           )}
-          {diff && (
+          {(diff || savedDiff) && (
             <Toggle on={changesOnly} icon="fold" title="Changes only" onClick={() => setChangesOnly(!changesOnly)} />
           )}
           {!diff && !showDoc && <BlameToggle />}
@@ -360,6 +410,7 @@ function GroupPane({ focused }: { focused: boolean }) {
           />
         </div>
       </div>
+      {ask && <Confirm {...ask} onClose={() => setAsk(null)} />}
       {conflict !== null && (
         <Banner
           look="warn"
@@ -390,9 +441,20 @@ function GroupPane({ focused }: { focused: boolean }) {
       )}
       {file?.binary && <EmptyState look="line" title="Binary file" />}
       {file && !file.error && !file.image && !file.binary && (
-        <Guard key={`${file.path}:${showDoc}:${fresh}:${rev?.hash ?? ''}:${rev?.view ?? ''}`}>
+        <Guard key={`${file.path}:${showDoc}:${fresh}:${rev?.hash ?? ''}:${rev?.view ?? ''}:${Boolean(savedDiff)}`}>
           <Suspense fallback={null}>
-            {showDoc ? (
+            {savedDiff ? (
+              <Editor
+                file={savedDiff}
+                diff
+                readOnly
+                split={split}
+                wrap={wrap}
+                changesOnly={changesOnly}
+                viewRef={viewRef}
+                chat={readChat}
+              />
+            ) : showDoc ? (
               isTable ? (
                 <CsvTable path={file.path} text={file.content} />
               ) : (

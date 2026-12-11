@@ -8,25 +8,15 @@ import {
   startCompletion,
 } from '@codemirror/autocomplete';
 import { type Diagnostic, linter, lintGutter } from '@codemirror/lint';
-import type {
-  LintReply,
-  TsCompletion,
-  TsCompletionEntry,
-  TsFileEdits,
-  TsFix,
-  TsOp,
-  TsReply,
-  TsSpan,
-} from '../../../../../shared/protocol';
-import { api, getState, setUi } from '../../../app/store';
-import { apiUrl } from '../../../app/api';
+import type { TsCompletion, TsCompletionEntry, TsFix, TsOp, TsReply, TsSpan } from '../../../../../shared/protocol';
+import { setUi } from '../../../app/store';
 import { toast } from '../../../ui';
 import { highlightLines, parserFor } from '../../../ui/code/codeHighlight';
 import { createStore } from '../../../ui/hooks/createStore';
 import { formatTarget } from '../format';
 import { keyLabel, tsProblems, type EditorCommand } from '../commands';
 import { altLetters } from '../keymap';
-import { buffersOf } from '../buffers';
+import { changesOf, isTsFile, offsetOf, requestLintText, requestTsText } from './tsApi';
 import { recordNav } from '../nav/navHistory';
 import { signatureHelp } from './signatureHelp';
 import { symbolHighlights } from './symbolHighlights';
@@ -34,7 +24,7 @@ import { peekDefinition, peekLines, setPeekDefinition } from './peekDefinition';
 import { readText } from '../../fileApi';
 import { nextProblemCmd, prevProblemCmd, setFileProblems, type Problem } from '../problems/problemStore';
 
-export const isTsFile = (path: string) => /\.[cm]?[jt]sx?$/.test(path);
+export { changesOf, isTsFile, offsetOf } from './tsApi';
 
 // The references panel under the editor: the spans of the symbol at the caret, or null when closed.
 export const tsReferences = createStore<{ view: EditorView; name: string; spans: TsSpan[] } | null>(null);
@@ -44,29 +34,7 @@ export const tsRename = createStore<{ view: EditorView; from: number; name: stri
 // The Quick Fix picker: the fixes tsserver offers at pos.
 export const tsFixes = createStore<{ view: EditorView; pos: number; fixes: TsFix[] } | null>(null);
 
-// The offset of a 1-based line and column, clamped to the document.
-export function offsetOf(doc: Text, line: number, col: number) {
-  const l = doc.line(Math.min(Math.max(line, 1), doc.lines));
-  return Math.min(l.from + Math.max(col, 1) - 1, l.to);
-}
-
-export const changesOf = (doc: Text, f: TsFileEdits) =>
-  ChangeSet.of(
-    f.edits.map((e) => ({
-      from: offsetOf(doc, e.line, e.col),
-      to: offsetOf(doc, e.endLine, e.endCol),
-      insert: e.insert,
-    })),
-    doc.length,
-  );
-
-// The unsaved text of the other TS files read through the same chat, so cross-file answers match it.
-const otherBuffers = (path: string, chat?: string) =>
-  buffersOf(getState().session.id)
-    .filter((b) => b.path !== path && b.from === chat && isTsFile(b.path))
-    .map((b) => ({ path: b.path, text: b.text }));
-
-export async function requestTs(
+export function requestTs(
   view: EditorView,
   op: TsOp,
   pos?: number,
@@ -75,26 +43,7 @@ export async function requestTs(
   name?: string,
 ): Promise<TsReply | null> {
   const target = view.state.facet(formatTarget);
-  if (!target || !isTsFile(target.path)) return null;
-  const url = target.chat ? apiUrl(`/api/ts?chat=${encodeURIComponent(target.chat)}`) : api('/api/ts');
-  try {
-    const r = await fetch(url, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({
-        path: target.path,
-        text,
-        op,
-        pos,
-        entry,
-        name,
-        others: otherBuffers(target.path, target.chat),
-      }),
-    });
-    return r.ok ? ((await r.json()) as TsReply) : null;
-  } catch {
-    return null;
-  }
+  return target ? requestTsText(target, op, text, { pos, entry, name }) : Promise.resolve(null);
 }
 
 // Moves the caret to a span in this file, or opens the other file at its line.
@@ -267,22 +216,10 @@ async function tsCompletions(ctx: CompletionContext): Promise<CompletionResult |
   };
 }
 
-// The project's Biome diagnostics and safe fixes for the text, or null when the server is unreachable.
-async function requestLint(view: EditorView, text: string): Promise<LintReply | null> {
+const requestLint = (view: EditorView, text: string) => {
   const target = view.state.facet(formatTarget);
-  if (!target) return null;
-  const url = target.chat ? apiUrl(`/api/lint?chat=${encodeURIComponent(target.chat)}`) : api('/api/lint');
-  try {
-    const r = await fetch(url, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ path: target.path, text }),
-    });
-    return r.ok ? ((await r.json()) as LintReply) : null;
-  } catch {
-    return null;
-  }
-}
+  return target ? requestLintText(target, text) : Promise.resolve(null);
+};
 
 // The Biome safe fixes of each view's last lint, offered at the end of its Quick Fix list.
 const biomeFixes = new WeakMap<EditorView, TsFix>();

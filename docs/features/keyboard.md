@@ -97,6 +97,8 @@ With a file shown also: ⇧⌘O Go to Symbol in Editor and ⌘T Go to Symbol in 
 
 In a file with a HEAD version also: ⌥F5 Go to Next Change and ⇧⌥F5 Go to Previous Change.
 
+With a file shown, palette only (no key, as in VS Code): File: Revert File and File: Compare with Saved.
+
 In a TypeScript or JavaScript file also: ⌃Space Trigger Suggest, F12 or ⌘-click Go to Definition, ⇧F12 Go to
 References, ⌘F12 Go to Implementations, ⌥F12 Peek Definition, F2 Rename Symbol, ⌘. Quick Fix, ⇧⌥O Organize Imports, ⇧⌘Space Trigger Parameter Hints, F8 / ⇧F8 Go to Next / Previous Problem across open files, ⇧⌘M Toggle Problems (each also an `Editor:`
 palette command, with Go to Type Definition).
