@@ -188,12 +188,13 @@ test('--local on a Mac without the hub writes dated state and transcripts and pr
       utimesSync(join(backups, `state-2020-01-${day}.tgz`), fourDays, fourDays);
     }
     const run = Bun.spawnSync(['zsh', join(import.meta.dir, 'backup.sh'), '--local'], {
-      env: { ...process.env, HOME: home, STATE_DIR: '', ASSISTANT_DIR: '', TRAVEL_DIR: '' },
+      env: { ...process.env, HOME: home, STATE_DIR: '', ASSISTANT_DIR: '', TRAVEL_DIR: '', TZ: 'UTC' },
       timeout: 60_000,
     });
     expect(run.stderr.toString()).toBe('');
     expect(run.exitCode).toBe(0);
-    const day = new Date().toLocaleDateString('sv');
+    // bun test runs in UTC and the script names files by its TZ, so both use UTC.
+    const day = new Date().toISOString().slice(0, 10);
     const files = readdirSync(backups);
     expect(files).toEqual(
       expect.arrayContaining([`state-${day}.tgz`, `transcripts-${day}.tgz`, 'state-2020-01-02.tgz', 'quarter']),
