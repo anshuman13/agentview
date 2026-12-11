@@ -1,8 +1,22 @@
-import type { CommitFile, GitCommitDetail } from '../../../../shared/protocol.js';
+import type { CoAuthor, CommitFile, GitCommitDetail } from '../../../../shared/protocol.js';
 import { safeGit } from '../git.js';
 
 const EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904';
 const HASH = /^[0-9a-f]{4,40}$/i;
+// The `Co-authored-by:` trailer values of a commit, one per line, for `parseCoAuthors`.
+export const CO_AUTHORS = '%(trailers:key=Co-authored-by,valueonly)';
+
+// `Name <mail>` trailer values; a value without a mail keeps its name and an empty email.
+export function parseCoAuthors(out: string): CoAuthor[] {
+  return out
+    .split('\n')
+    .map((v) => v.trim())
+    .filter(Boolean)
+    .map((v) => {
+      const m = /^(.*?)\s*<([^>]*)>$/.exec(v);
+      return m ? { name: m[1] || m[2], email: m[2] } : { name: v, email: '' };
+    });
+}
 
 // `git diff-tree -z --name-status`: a status letter, then the path, or the old and new paths for a rename or copy.
 function parseNames(names: string) {
@@ -51,8 +65,13 @@ async function stashUntracked(cwd: string, parents: string[]): Promise<CommitFil
 export async function commitDetail(cwd: string, query: URLSearchParams): Promise<GitCommitDetail> {
   const hash = query.get('hash') ?? '';
   if (!HASH.test(hash)) throw new Error('hash must be a commit hash');
-  const head = await safeGit(cwd, ['show', '-s', '--format=%H%x1f%P%x1f%an%x1f%ae%x1f%ct%x1f%B', hash]);
-  const [full, parents, author, email, at, ...message] = head.split('\x1f');
+  const head = await safeGit(cwd, [
+    'show',
+    '-s',
+    `--format=%H%x1f%P%x1f%an%x1f%ae%x1f%ct%x1f${CO_AUTHORS}%x1f%B`,
+    hash,
+  ]);
+  const [full, parents, author, email, at, co, ...message] = head.split('\x1f');
   const base = parents.split(' ')[0] || EMPTY_TREE;
   const all = parents.split(' ').filter(Boolean);
   const diff = ['diff-tree', '-r', '-M', '-z', '--no-ext-diff'];
@@ -66,6 +85,7 @@ export async function commitDetail(cwd: string, query: URLSearchParams): Promise
     parents: all,
     author,
     email,
+    coAuthors: parseCoAuthors(co),
     at: Number(at) * 1000,
     message: message.join('\x1f').trim(),
     files: [...parseCommitFiles(names, numstat), ...untracked],

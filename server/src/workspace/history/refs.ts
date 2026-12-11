@@ -166,7 +166,20 @@ export function parseShortlog(out: string): RefContributor[] {
 }
 
 async function contributors(cwd: string) {
-  const out = await safeGit(cwd, ['shortlog', '-sne', '--branches', '--remotes', '--tags', 'HEAD'], [0, 128]);
+  const out = await safeGit(
+    cwd,
+    [
+      'shortlog',
+      '-sne',
+      '--group=author',
+      '--group=trailer:co-authored-by',
+      '--branches',
+      '--remotes',
+      '--tags',
+      'HEAD',
+    ],
+    [0, 128],
+  );
   return parseShortlog(out);
 }
 

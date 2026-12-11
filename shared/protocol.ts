@@ -701,11 +701,14 @@ export type GraphStats = Record<string, { add: number; del: number; files: numbe
 export type GitRevFile = { exists: boolean; binary: boolean; content: string };
 // One commit in Source Control's details: its files against the first parent; a rename keeps its old path in `from`.
 export type CommitFile = { path: string; from?: string; status: string; add: number; del: number };
+// A `Co-authored-by:` trailer of a commit.
+export type CoAuthor = { name: string; email: string };
 export type GitCommitDetail = {
   hash: string;
   parents: string[];
   author: string;
   email: string;
+  coAuthors: CoAuthor[];
   at: number;
   message: string;
   files: CommitFile[];
@@ -742,6 +745,7 @@ export type BranchPr = { branch: string; number: number; url: string; state: 'op
 export type BlameCommit = {
   author: string;
   email: string;
+  coAuthors?: CoAuthor[];
   at: number;
   subject: string;
   message: string;

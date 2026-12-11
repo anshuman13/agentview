@@ -5,7 +5,7 @@ import type { GitBlame } from '../../../../shared/protocol';
 import { setUi } from '../../app/store';
 import { Avatar, Button, toast } from '../../ui';
 import { copyText } from '../../ui/util';
-import { age, Linked } from '../graph/GraphRow';
+import { age, CoAuthors, Linked } from '../graph/GraphRow';
 import { githubFile } from '../graph/github';
 import { isMe, origLine, UNCOMMITTED } from './blameLogic';
 import { type LineRange, openCommit, showHistory } from './blameStore';
@@ -49,6 +49,7 @@ function BlameHover({ hash, blame, line, lines, onDone }: CardProps) {
           {age(c.at)} ago · {new Date(c.at).toLocaleString()}
         </span>
       </div>
+      <CoAuthors people={c.coAuthors} />
       <div className="blame-card-message">
         <Linked text={c.message || c.subject} origin={blame.origin} />
       </div>

@@ -2,6 +2,7 @@ import { existsSync, statSync } from 'node:fs';
 import path from 'node:path';
 import type { BlameCommit, GitBlame, GraphSearch } from '../../../../shared/protocol.js';
 import { safeGit } from '../git.js';
+import { CO_AUTHORS, parseCoAuthors } from './commit.js';
 import { safeResolve } from '../paths.js';
 import { logPage, paging } from './graph.js';
 
@@ -78,10 +79,20 @@ export async function blame(cwd: string, query: URLSearchParams): Promise<GitBla
   const result = parseBlame(await safeGit(cwd, args, rev ? [0] : [0, 128]));
   const hashes = Object.keys(result.commits).filter((h) => h !== UNCOMMITTED);
   if (hashes.length) {
-    const out = await safeGit(cwd, ['log', '--no-walk=unsorted', '-z', '--format=%H%x1f%B', ...hashes]);
+    const out = await safeGit(cwd, [
+      'log',
+      '--no-walk=unsorted',
+      '-z',
+      `--format=%H%x1f${CO_AUTHORS}%x1f%B`,
+      ...hashes,
+    ]);
     for (const rec of out.split('\0')) {
-      const [h, body] = rec.replace(/^\n/, '').split('\x1f');
-      if (result.commits[h] && body !== undefined) result.commits[h].message = body.trim();
+      const [h, co, body] = rec.replace(/^\n/, '').split('\x1f');
+      const c = result.commits[h];
+      if (!c || body === undefined) continue;
+      c.message = body.trim();
+      const coAuthors = parseCoAuthors(co);
+      if (coAuthors.length) c.coAuthors = coAuthors;
     }
   }
   const [me, origin] = await Promise.all([

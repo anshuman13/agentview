@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
-import type { BranchPr, GraphCommit } from '../../../../shared/protocol';
+import type { BranchPr, CoAuthor, GraphCommit } from '../../../../shared/protocol';
 import { Avatar, ListRow, Tooltip, cssVars } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import { Counts } from '../../ui/code/DiffFiles';
@@ -194,6 +194,24 @@ export function WorkRow({
 }
 
 // Text with its `#12` and `GH-12` as links when origin is GitHub; a click opens the link and does not pick the row.
+// A commit's `Co-authored-by:` people, in commit details and the blame card.
+export function CoAuthors({ people }: { people?: CoAuthor[] }) {
+  if (!people?.length) return null;
+  return (
+    <div className="co-authors" role="group" aria-label="Co-authors">
+      <span>with</span>
+      {people.map((p) => (
+        <Tooltip key={p.email || p.name} text={p.email || p.name}>
+          <span className="co-author">
+            <Avatar name={p.name} size="sm" />
+            {p.name}
+          </span>
+        </Tooltip>
+      ))}
+    </div>
+  );
+}
+
 export function Linked({ text, origin }: { text: string; origin?: string }) {
   let at = 0;
   return autolinks(text, origin).map((p) => {

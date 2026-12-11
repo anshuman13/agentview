@@ -21,7 +21,7 @@ import { FileIcon } from '../files/FileIcon';
 import { openAll } from '../editor/tabs/tabStore';
 import { fetchDetails } from './gitApi';
 import { githubFile } from './github';
-import { Linked } from './GraphRow';
+import { CoAuthors, Linked } from './GraphRow';
 
 const STATUS: Record<string, string> = {
   M: 'Modified',
@@ -247,6 +247,7 @@ export function CommitDetails({
                 />
               )}
             </div>
+            <CoAuthors people={d.coAuthors} />
           </div>
           {d.files.map((f) => (
             <FileRow

@@ -204,6 +204,7 @@ test('a picked commit shows its details and a file opens its diff at that commit
   const details = page.getByRole('region', { name: 'Commit details' });
   await expect(details).toContainText('The session now lasts an hour');
   await expect(details.locator('.graph-sha')).toHaveText('abc1234');
+  await expect(details.getByLabel('Co-authors')).toHaveCount(1);
   await expect(details.getByRole('treeitem')).toHaveCount(3);
   await expect(graph.locator('.graph-row').filter({ hasText: 'Add a test' })).toBeVisible();
   await page.screenshot({ path: info.outputPath('details.png') });

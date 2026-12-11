@@ -1,7 +1,8 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'bun:test';
-import type { GitRefs, GraphPage } from '../../../../shared/protocol.js';
+import type { GitCommitDetail, GitRefs, GraphPage } from '../../../../shared/protocol.js';
+import { parseCoAuthors } from './commit.js';
 import { parseShortlog, parseTrack, parseWorktrees } from './refs.js';
 import { post, route, tempDir, tempRepo } from './testRepo.js';
 
@@ -686,7 +687,7 @@ describe('refs', () => {
     other.sh(['commit', '-q', '-m', 'ahead'], 'Bob <bob@x>');
     other.sh(['push', '-q']);
     write(me.dir, 'a.txt', 'two\n');
-    me.sh(['commit', '-q', '-am', 'local']);
+    me.sh(['commit', '-q', '-am', 'local', '-m', 'Co-authored-by: Cara <cara@x>\nCo-authored-by: Dan <dan@x>']);
     me.sh(['fetch', '-q']);
     me.sh(['branch', 'idle']);
     const wt = path.join(tempDir(), 'wt');
@@ -715,7 +716,15 @@ describe('refs', () => {
     expect(refs.contributors).toEqual([
       { name: 't', email: 't@t', commits: 2 },
       { name: 'Bob', email: 'bob@x', commits: 1 },
+      { name: 'Cara', email: 'cara@x', commits: 1 },
+      { name: 'Dan', email: 'dan@x', commits: 1 },
     ]);
+    const local = await route<GitCommitDetail>(me.dir, 'details', { hash: me.sh(['rev-parse', 'HEAD']).trim() });
+    expect(local.coAuthors).toEqual([
+      { name: 'Cara', email: 'cara@x' },
+      { name: 'Dan', email: 'dan@x' },
+    ]);
+    expect(local.message).toStartWith('local');
   });
 
   it('parses track, worktree and shortlog output', () => {
@@ -725,6 +734,11 @@ describe('refs', () => {
       { path: '/r', hash: 'abc', current: true },
     ]);
     expect(parseShortlog('    3\tA B <a@b>\n')).toEqual([{ name: 'A B', email: 'a@b', commits: 3 }]);
+    expect(parseCoAuthors('A B <a@b>\nNo Mail\n')).toEqual([
+      { name: 'A B', email: 'a@b' },
+      { name: 'No Mail', email: '' },
+    ]);
+    expect(parseCoAuthors('')).toEqual([]);
   });
 });
 

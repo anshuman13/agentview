@@ -369,6 +369,7 @@ const commitDetails = (u: URL) => {
       parents: [full('e1e1e1e'), full('1d1d1d1'), full('3e3e3e3')],
       author: people[0][0],
       email: people[0][1],
+      coAuthors: [],
       at: Date.now() - 3_600_000,
       message: 'WIP on main: half-done search',
       files: [
@@ -383,6 +384,7 @@ const commitDetails = (u: URL) => {
     parents: c.parents,
     author: c.author,
     email: c.email,
+    coAuthors: c.hash.startsWith('abc1234') ? [{ name: people[1][0], email: people[1][1] }] : [],
     at: c.at,
     message: `${c.subject}\n\nThe session now lasts an hour; the test covers the expiry.`,
     files: [
