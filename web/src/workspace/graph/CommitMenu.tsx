@@ -23,9 +23,17 @@ export const copy = (text: string | Promise<string>) => {
 
 export const deleteTag = (name: string, run: Run): ConfirmRequest => ({
   title: `Delete tag ${name}?`,
-  detail: 'The tag is removed from this repository. A copy already pushed stays on the remote.',
+  detail:
+    'The tag is removed from this repository. A copy already pushed stays on origin, and the next fetch brings it back.',
   action: 'Delete',
   run: () => run('delete-tag', { name }),
+});
+
+export const deleteRemoteTag = (name: string, run: Run): ConfirmRequest => ({
+  title: `Delete tag ${name} from origin?`,
+  detail: 'Removes the tag from origin for everyone. The local tag stays.',
+  action: 'Delete from Origin',
+  run: () => run('delete-remote-tag', { name }),
 });
 
 // A worktree for an existing branch, or for a new branch at `at`, next to the repo in `<repo>.worktrees/`.
@@ -250,6 +258,9 @@ export function CommitMenuItems({
           </MenuItem>,
           <MenuItem key={r.name} icon="trash" onClick={() => ask(deleteTag(r.name, run))}>
             Delete Tag {r.name}...
+          </MenuItem>,
+          <MenuItem key={`origin ${r.name}`} icon="trash" onClick={() => ask(deleteRemoteTag(r.name, run))}>
+            Delete Tag {r.name} from origin...
           </MenuItem>,
         ])}
       <MenuItem icon="git-pull-request" onClick={() => apply('Cherry-pick', 'cherry-pick', 'Cherry-pick')}>

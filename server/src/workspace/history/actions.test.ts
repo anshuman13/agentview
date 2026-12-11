@@ -158,6 +158,18 @@ describe('fetch, pull, push and checkout', () => {
     await expect(post(me.dir, 'push-tag', { name: '--force' })).rejects.toThrow('Pick');
   });
 
+  it('deletes a tag on origin and refuses a tag origin lacks', async () => {
+    const { me } = remoteSetup();
+    me.sh(['tag', 'v1']);
+    me.sh(['tag', 'v2']);
+    me.sh(['push', '-q', 'origin', 'v1']);
+    await expect(post(me.dir, 'delete-remote-tag', { name: 'v2' })).rejects.toThrow('No tag v2 on origin');
+    await expect(post(me.dir, 'delete-remote-tag', { name: 'v*' })).rejects.toThrow('on origin');
+    await post(me.dir, 'delete-remote-tag', { name: 'v1' });
+    expect(me.sh(['ls-remote', '--tags', 'origin'])).not.toContain('refs/tags/v1');
+    expect(me.sh(['tag', '--list'])).toBe('v1\nv2');
+  });
+
   it('marks no tag as unpushed and refuses a tag push without a remote', async () => {
     const r = tempRepo();
     write(r.dir, 'a.txt', 'one\n');

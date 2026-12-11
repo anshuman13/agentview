@@ -16,7 +16,7 @@ import {
 import { commitToOpen, graphSearch } from '../blame/blameStore';
 import { FileIcon } from '../files/FileIcon';
 import { copyPath } from '../graph/CommitDetails';
-import { copy, createWorktree, deleteTag } from '../graph/CommitMenu';
+import { copy, createWorktree, deleteRemoteTag, deleteTag } from '../graph/CommitMenu';
 import { fetchRefs } from '../graph/gitApi';
 import { githubBranch, githubCompare, githubRepo, useBranchPrs } from '../graph/github';
 import { HideRefItem, PrChip, age } from '../graph/GraphRow';
@@ -471,6 +471,11 @@ export function RefLists({ reload, run, onCompareWith }: Props) {
                   <MenuItem icon="trash" onClick={() => setAsk(deleteTag(t.name, run))}>
                     Delete Tag...
                   </MenuItem>
+                  {!t.unpushed && (
+                    <MenuItem icon="trash" onClick={() => setAsk(deleteRemoteTag(t.name, run))}>
+                      Delete Tag from origin...
+                    </MenuItem>
+                  )}
                   <HideRefItem kind="tag" name={t.name} />
                 </>
               }

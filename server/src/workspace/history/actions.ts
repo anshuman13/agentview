@@ -341,6 +341,15 @@ const ACTIONS: Record<string, (cwd: string, body: Body) => Promise<unknown>> = {
     if (!(await exists(cwd, `refs/tags/${name}`))) throw new Error(`No tag ${name}`);
     return guardedGit(cwd, ['tag', '-d', name]);
   },
+  'delete-remote-tag': async (cwd, body) => {
+    const name = arg(body, 'name', 'tag');
+    if (/[*?[\\]/.test(name)) throw new Error(`No tag ${name} on origin`);
+    const out = await git(cwd, ['ls-remote', '--tags', 'origin', `refs/tags/${name}`], [0], {
+      GIT_TERMINAL_PROMPT: '0',
+    });
+    if (!out.trim()) throw new Error(`No tag ${name} on origin`);
+    return guardedGit(cwd, ['push', 'origin', '--delete', `refs/tags/${name}`]);
+  },
   merge: async (cwd, body) => {
     const ref = arg(body, 'ref', 'branch');
     try {
