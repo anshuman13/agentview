@@ -36,6 +36,21 @@ describe('Format on Paste', () => {
   });
 });
 
+describe('undo history', () => {
+  it('joins typed characters into one undo step', () => {
+    let state = EditorState.create({ doc: '', extensions: history({ joinToEvent: joinPasteFormat }) });
+    for (const [i, ch] of [...'abc'].entries())
+      state = state.update({
+        changes: { from: i, insert: ch },
+        userEvent: 'input.type',
+        annotations: Transaction.time.of(1000 + i * 10),
+      }).state;
+    let undone = state;
+    undo({ state, dispatch: (t) => (undone = t.state) });
+    expect(undone.doc.toString()).toBe('');
+  });
+});
+
 describe('Format on Type', () => {
   const state = EditorState.create({
     doc: 'if (y) {\n  z()\n',

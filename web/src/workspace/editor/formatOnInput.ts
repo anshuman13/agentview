@@ -8,7 +8,7 @@ const MAX_PASTE_LINES = 2000;
 
 // Marks the formatting of a paste; history joins it to the paste's undo step (`history({ joinToEvent })`).
 const pasteFormat = Annotation.define<boolean>();
-export const joinPasteFormat = (tr: Transaction) => tr.annotation(pasteFormat) === true;
+export const joinPasteFormat = (tr: Transaction, adjacent: boolean) => adjacent || tr.annotation(pasteFormat) === true;
 
 // The lines (1-based, in the new document) a transaction inserted into, or null when it changed nothing.
 export function pastedLines(tr: Transaction): [number, number] | null {
