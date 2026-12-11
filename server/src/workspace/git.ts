@@ -1,4 +1,4 @@
-import { copyFile, lstat, mkdtemp, rm } from 'node:fs/promises';
+import { copyFile, lstat, mkdtemp, readFile, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { safeResolve } from './paths.js';
@@ -71,11 +71,15 @@ export function parseStatus(out: string, prefix = ''): GitStatus & { hashes: Rec
 
 // Staged rows carry their index blob from git status; worktree rows get the blob of the file on disk, so Mark as viewed clears after an edit.
 async function readStatus(cwd: string) {
-  const [out, prefix] = await Promise.all([
+  const [out, paths] = await Promise.all([
     git(cwd, ['status', '--porcelain=v2', '-b', '-z', '-uall']),
-    git(cwd, ['rev-parse', '--show-prefix']),
+    git(cwd, ['rev-parse', '--show-prefix', '--git-path', 'SQUASH_MSG']),
   ]);
+  const [prefix, squashFile] = paths.split('\n');
   const status = parseStatus(out, prefix.trim());
+  // A squash merge leaves its changes staged and git's prepared message for the commit box.
+  const squash = await readFile(path.resolve(cwd, squashFile.trim()), 'utf8').catch(() => '');
+  if (squash) status.prepared = squash.replace(/^#.*\n?/gm, '').trim();
   const disk = status.files.filter((f) => !f.staged && f.status !== 'D').map((f) => f.path);
   if (disk.length && disk.length <= 1000) {
     const blobs = (await git(cwd, ['hash-object', '--', ...disk]).catch(() => '')).split('\n');

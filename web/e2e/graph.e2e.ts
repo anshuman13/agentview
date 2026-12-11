@@ -1246,6 +1246,12 @@ test('branch and tag menus merge, push and delete tags and worktrees', async ({ 
   };
   const main = lists.getByRole('treeitem', { name: 'Branch main' });
   await pick(main, 'Merge into fix-login', 'Merge');
+  await main.click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Merge into fix-login' }).click();
+  await expect(dialog.getByRole('radio', { name: 'Default' })).toBeChecked();
+  await dialog.getByRole('radio', { name: 'Squash' }).click();
+  await dialog.getByRole('button', { name: 'Merge', exact: true }).click();
+  await expect(dialog).toBeHidden();
   await pick(main, 'Rebase fix-login onto main', 'Rebase');
   await pick(main, 'Delete Branch...', 'Delete');
   await lists.getByRole('button', { name: 'Tags', exact: true }).click();
@@ -1287,6 +1293,7 @@ test('branch and tag menus merge, push and delete tags and worktrees', async ({ 
   );
   expect(posts).toEqual([
     ['merge', { ref: 'main' }],
+    ['merge', { ref: 'main', mode: 'squash' }],
     ['rebase', { ref: 'main' }],
     ['delete-branch', { name: 'main' }],
     ['delete-tag', { name: 'v1.2.0' }],

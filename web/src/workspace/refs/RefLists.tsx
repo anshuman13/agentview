@@ -21,6 +21,7 @@ import { copy, createWorktree, deleteRemoteTag, deleteTag } from '../graph/Commi
 import { fetchRefs } from '../graph/gitApi';
 import { githubBranch, githubCompare, githubRepo, useBranchPrs } from '../graph/github';
 import { HideRefItem, PrChip, age } from '../graph/GraphRow';
+import { mergeAsk } from './mergeAsk';
 
 type Run = (action: string, body: object) => Promise<boolean>;
 type Props = { reload: string; run: Run; onCompareWith: (ref: string, worktree?: boolean) => void };
@@ -368,19 +369,7 @@ export function RefLists({ reload, run, onCompareWith }: Props) {
       {refMenu(name)}
       <MenuSeparator />
       {current && (
-        <MenuItem
-          icon="git-merge"
-          onClick={() =>
-            setAsk({
-              title: `Merge ${name} into ${current}?`,
-              detail: 'A conflict stops the merge and lists the conflicted files under Changes.',
-              action: 'Merge',
-              icon: 'git-merge',
-              neutral: true,
-              run: () => run('merge', { ref: name }),
-            })
-          }
-        >
+        <MenuItem icon="git-merge" onClick={() => setAsk(mergeAsk(name, current, run))}>
           Merge into {current}
         </MenuItem>
       )}

@@ -663,6 +663,8 @@ export type GitStatus = {
   behind: number;
   files: GitFile[];
   hashes?: Record<string, string>;
+  // git's prepared message after a squash merge, for the commit box.
+  prepared?: string;
 };
 
 export type GitCommit = { hash: string; subject: string; at: number };

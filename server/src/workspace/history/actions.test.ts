@@ -2,6 +2,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'bun:test';
 import type { GitCommitDetail, GitRefs, GraphPage } from '../../../../shared/protocol.js';
+import { gitStatus } from '../git.js';
 import { parseCoAuthors } from './commit.js';
 import { parseShortlog, parseTrack, parseWorktrees } from './refs.js';
 import { post, route, tempDir, tempRepo } from './testRepo.js';
@@ -391,6 +392,32 @@ describe('branch, tag, cherry-pick and revert', () => {
     await expect(post(c.dir, 'merge', { ref: 'side' })).rejects.toThrow(/conflict/i);
     expect(await op(c.dir)).toBe('merge');
     await expect(post(c.dir, 'merge', { ref: '--abort' })).rejects.toThrow('Pick a branch');
+  });
+
+  it('merges by mode: fast-forward only, merge commit or squash', async () => {
+    const r = repo();
+    await expect(post(r.dir, 'merge', { ref: 'side', mode: 'octopus' })).rejects.toThrow('mode must be');
+    await expect(post(r.dir, 'merge', { ref: 'side', mode: 'constructor' })).rejects.toThrow('mode must be');
+    await post(r.dir, 'merge', { ref: 'side', mode: 'no-ff' });
+    expect(r.sh(['log', '-1', '--format=%P']).split(' ')).toEqual([r.init, r.side]);
+
+    const d = repo();
+    write(d.dir, 'b.txt', 'b\n');
+    d.sh(['add', '.']);
+    d.sh(['commit', '-q', '-m', 'main file']);
+    const before = head(d.sh);
+    await expect(post(d.dir, 'merge', { ref: 'side', mode: 'ff' })).rejects.toThrow();
+    expect(head(d.sh)).toBe(before);
+
+    await post(d.dir, 'merge', { ref: 'side', mode: 'squash' });
+    expect(head(d.sh)).toBe(before);
+    expect(d.sh(['diff', '--cached', '--name-only'])).toBe('a.txt');
+    expect(await op(d.dir)).toBeUndefined();
+    expect((await gitStatus(d.dir)).prepared).toStartWith('Squashed commit of the following');
+
+    const f = repo();
+    await post(f.dir, 'merge', { ref: 'side', mode: 'ff' });
+    expect(head(f.sh)).toBe(f.side);
   });
 });
 

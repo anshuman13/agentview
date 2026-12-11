@@ -56,6 +56,20 @@ async function newRefName(cwd: string, body: Body, kind: 'branch' | 'tag') {
 const exists = (cwd: string, ref: string) =>
   git(cwd, ['rev-parse', '--verify', '-q', ref], [0, 1]).then((h) => h.trim() !== '');
 
+const MERGE_MODES: Record<string, string[]> = {
+  default: ['--no-edit'],
+  ff: ['--ff-only'],
+  'no-ff': ['--no-ff', '--no-edit'],
+  squash: ['--squash'],
+};
+
+function mergeMode(mode: unknown) {
+  const key = mode === undefined ? 'default' : String(mode);
+  const flags = Object.hasOwn(MERGE_MODES, key) ? MERGE_MODES[key] : null;
+  if (!flags) throw new Error('mode must be default, ff, no-ff or squash');
+  return flags;
+}
+
 // A merge commit is picked or reverted against its first parent.
 async function mainline(cwd: string, hash: string) {
   const parents = (await git(cwd, ['rev-list', '--parents', '-n', '1', hash])).trim().split(' ');
@@ -369,7 +383,7 @@ const ACTIONS: Record<string, (cwd: string, body: Body) => Promise<unknown>> = {
   merge: async (cwd, body) => {
     const ref = arg(body, 'ref', 'branch');
     try {
-      return await guardedGit(cwd, ['merge', '--no-edit', ref]);
+      return await guardedGit(cwd, ['merge', ...mergeMode(body.mode), ref]);
     } catch (err) {
       // git prints the conflicts on stdout; the error alone says only "code 1".
       if (await exists(cwd, 'MERGE_HEAD')) throw new Error(`Merging ${ref} stopped on conflicts`);

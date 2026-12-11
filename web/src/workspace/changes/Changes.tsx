@@ -68,15 +68,20 @@ function CommitBox({
   changed,
   staged,
   head,
+  prepared,
   onCommit,
 }: {
   branch: string;
   changed: number;
   staged: number;
   head?: string;
+  prepared?: string;
   onCommit: (body: { message: string; amend?: boolean }) => Promise<boolean>;
 }) {
   const [message, setMessage] = useState('');
+  useEffect(() => {
+    if (prepared) setMessage((m) => m || prepared);
+  }, [prepared]);
   const [amend, setAmend] = useState(false);
   const label = useStore((s) => providerLabel(s.session.provider));
   const canCommit = (amend || staged > 0) && message.trim() !== '';
@@ -434,6 +439,7 @@ export function Changes() {
         changed={files.length}
         staged={staged.length}
         head={headOf(status, graph.page)}
+        prepared={status?.prepared}
         onCommit={(body) => run('commit', body)}
       />
       {(failed || error) &&
