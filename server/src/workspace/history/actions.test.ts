@@ -455,3 +455,38 @@ describe('refs', () => {
     expect(parseShortlog('    3\tA B <a@b>\n')).toEqual([{ name: 'A B', email: 'a@b', commits: 3 }]);
   });
 });
+
+describe('worktrees', () => {
+  it('adds worktrees for a branch and a new branch, and removes them', async () => {
+    const dir = path.join(tempDir(), 'repo');
+    mkdirSync(dir);
+    const r = tempRepo(dir);
+    write(r.dir, 'a.txt', '1\n');
+    r.sh(['add', '.']);
+    r.sh(['commit', '-q', '-m', 'init']);
+    const init = head(r.sh);
+    r.sh(['branch', 'side']);
+
+    await post(r.dir, 'worktree-add', { branch: 'side' });
+    const side = path.join(path.dirname(r.dir), 'repo.worktrees', 'side');
+    expect(readFileSync(path.join(side, 'a.txt'), 'utf8')).toBe('1\n');
+    await expect(post(r.dir, 'worktree-add', { branch: 'side' })).rejects.toThrow('already exists');
+    await expect(post(r.dir, 'worktree-add', { branch: 'nope' })).rejects.toThrow('No branch nope');
+
+    const fresh = path.join(tempDir(), 'fresh');
+    await post(r.dir, 'worktree-add', {
+      name: 'new-one',
+      at: init,
+      path: fresh,
+    });
+    const refs = await route<GitRefs>(r.dir, 'refs');
+    expect(refs.worktrees.map((w) => w.branch).sort()).toEqual(['main', 'new-one', 'side']);
+
+    write(fresh, 'a.txt', 'dirty\n');
+    await expect(post(r.dir, 'worktree-remove', { path: fresh })).rejects.toThrow();
+    await expect(post(r.dir, 'worktree-remove', { path: r.dir })).rejects.toThrow('main worktree');
+    await expect(post(side, 'worktree-remove', { path: side })).rejects.toThrow('current worktree');
+    await post(r.dir, 'worktree-remove', { path: side });
+    expect((await route<GitRefs>(r.dir, 'refs')).worktrees.map((w) => w.branch)).toEqual(['main', 'new-one']);
+  });
+});

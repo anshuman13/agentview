@@ -27,6 +27,26 @@ export const deleteTag = (name: string, run: Run): ConfirmRequest => ({
   run: () => run('delete-tag', { name }),
 });
 
+// A worktree for an existing branch, or for a new branch at `at`, next to the repo in `<repo>.worktrees/`.
+export const createWorktree = (run: Run, at: { branch: string } | { commit: string }): ConfirmRequest =>
+  'branch' in at
+    ? {
+        title: `Create worktree for ${at.branch}`,
+        detail: `Checks out ${at.branch} in a new folder next to the repository.`,
+        action: 'Create Worktree',
+        icon: 'folder',
+        neutral: true,
+        run: () => run('worktree-add', { branch: at.branch }),
+      }
+    : {
+        title: `Create worktree at ${at.commit}`,
+        detail: 'A new branch is checked out in a new folder next to the repository.',
+        action: 'Create Worktree',
+        icon: 'folder',
+        input: { value: '', placeholder: 'Branch name' },
+        run: (name) => run('worktree-add', { name, at: at.commit }),
+      };
+
 // HEAD with one parent, not yet on its upstream (ahead of it, or no upstream).
 export const undoable = (c: GraphCommit, page: GraphPage | null) =>
   !!page && c.parents.length === 1 && c.refs.some((r) => r.kind === 'head') && (!page.upstream || page.ahead > 0);
@@ -97,6 +117,9 @@ export function CommitMenuItems({
       </MenuItem>
       <MenuItem icon="tag" onClick={() => named('tag', 'create-tag')}>
         Create Tag Here...
+      </MenuItem>
+      <MenuItem icon="folder" onClick={() => ask(createWorktree(run, { commit: hash }))}>
+        Create Worktree Here...
       </MenuItem>
       {commit.refs
         .filter((r) => r.kind === 'tag')

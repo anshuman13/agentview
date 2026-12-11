@@ -16,7 +16,7 @@ import {
 import { commitToOpen, graphSearch } from '../blame/blameStore';
 import { FileIcon } from '../files/FileIcon';
 import { copyPath } from './CommitDetails';
-import { deleteTag } from './CommitMenu';
+import { createWorktree, deleteTag } from './CommitMenu';
 import { fetchRefs } from './gitApi';
 import { age } from './GraphRow';
 
@@ -229,6 +229,9 @@ export function RefLists({ reload, run, onCompareWith }: Props) {
           Rebase {current} onto {name}
         </MenuItem>
       )}
+      <MenuItem icon="folder" onClick={() => setAsk(createWorktree(run, { branch: name }))}>
+        Create Worktree...
+      </MenuItem>
       <MenuItem
         icon="trash"
         onClick={() =>
@@ -309,7 +312,17 @@ export function RefLists({ reload, run, onCompareWith }: Props) {
             <StashRow key={s.ref} stash={s} run={run} ask={setAsk} />
           ))}
         </Fold>
-        <Fold label="Worktrees" count={refs.worktrees.length}>
+        <Fold
+          label="Worktrees"
+          count={refs.worktrees.length}
+          actions={
+            <IconButton
+              icon="add"
+              label="Create Worktree..."
+              onClick={() => setAsk(createWorktree(run, { commit: 'HEAD' }))}
+            />
+          }
+        >
           {refs.worktrees.map((w) => (
             <ListRow
               key={w.path}
@@ -322,6 +335,23 @@ export function RefLists({ reload, run, onCompareWith }: Props) {
               actions={
                 w.current ? undefined : (
                   <IconButton icon="add" label="Open in New Chat" onClick={() => newChat({ cwd: w.path })} />
+                )
+              }
+              menu={
+                w.current || w === refs.worktrees[0] ? undefined : (
+                  <MenuItem
+                    icon="trash"
+                    onClick={() =>
+                      setAsk({
+                        title: `Remove worktree ${w.path}?`,
+                        detail: 'The folder is deleted. Git refuses a worktree with uncommitted changes.',
+                        action: 'Remove',
+                        run: () => run('worktree-remove', { path: w.path }),
+                      })
+                    }
+                  >
+                    Remove Worktree...
+                  </MenuItem>
                 )
               }
             />

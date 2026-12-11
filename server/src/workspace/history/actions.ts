@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+import path from 'node:path';
 import { git } from '../git.js';
 import { operation } from './graph.js';
 import { guardedGit } from './guard.js';
@@ -90,6 +92,43 @@ async function undoCommit(cwd: string, body: Body) {
   return guardedGit(cwd, ['reset', '--soft', 'HEAD~1']);
 }
 
+// Worktree paths from `git worktree list`; the first is the main worktree.
+async function worktreePaths(cwd: string) {
+  const out = await git(cwd, ['worktree', 'list', '--porcelain']);
+  return out
+    .split('\n')
+    .filter((l) => l.startsWith('worktree '))
+    .map((l) => path.resolve(l.slice('worktree '.length)));
+}
+
+// A worktree for a branch, or for a new branch `name` at commit `at`; default path `<parent>/<repo>.worktrees/<branch>`.
+async function worktreeAdd(cwd: string, body: Body) {
+  const name = text(body, 'name') ? await newRefName(cwd, body, 'branch') : '';
+  const branch = name || arg(body, 'branch');
+  if (!name && !(await exists(cwd, `refs/heads/${branch}`))) throw new Error(`No branch ${branch}`);
+  const [main] = await worktreePaths(cwd);
+  const dir = text(body, 'path')
+    ? path.resolve(main, text(body, 'path'))
+    : path.join(path.dirname(main), `${path.basename(main)}.worktrees`, branch);
+  if (existsSync(dir)) throw new Error(`${dir} already exists`);
+  await guardedGit(
+    cwd,
+    name ? ['worktree', 'add', '-b', name, dir, arg(body, 'at', 'commit')] : ['worktree', 'add', dir, branch],
+  );
+  return dir;
+}
+
+// Remove a linked worktree; never the main or current one, never forced, so a dirty one keeps git's error.
+async function worktreeRemove(cwd: string, body: Body) {
+  const dir = path.resolve(arg(body, 'path', 'worktree'));
+  const [main, ...linked] = await worktreePaths(cwd);
+  const top = path.resolve((await git(cwd, ['rev-parse', '--show-toplevel'])).trim());
+  if (dir === main) throw new Error('The main worktree cannot be removed');
+  if (dir === top) throw new Error('The current worktree cannot be removed');
+  if (!linked.includes(dir)) throw new Error(`No worktree at ${dir}`);
+  return guardedGit(cwd, ['worktree', 'remove', dir]);
+}
+
 // Push the current branch; one with no upstream sets it on origin. Never forced.
 async function push(cwd: string) {
   const upstream = await git(cwd, ['rev-parse', '--abbrev-ref', '@{u}'], [0, 128]);
@@ -151,6 +190,8 @@ const ACTIONS: Record<string, (cwd: string, body: Body) => Promise<unknown>> = {
     const hash = arg(body, 'hash', 'commit');
     return guardedGit(cwd, ['revert', '--no-edit', ...(await mainline(cwd, hash)), hash]);
   },
+  'worktree-add': worktreeAdd,
+  'worktree-remove': worktreeRemove,
   'undo-commit': undoCommit,
   'stash-push': stashPush,
   'stash-apply': (cwd, body) => guardedGit(cwd, ['stash', 'apply', stashRef(body)]),

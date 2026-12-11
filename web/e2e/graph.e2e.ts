@@ -495,7 +495,7 @@ test('a stash file opens its diff read-only, an untracked one from the third par
   expect(revs).toContain(`${'c0c0c0c'.padEnd(40, '0')}^3`);
 });
 
-test('branch and tag menus merge, push and delete tags', async ({ page }) => {
+test('branch and tag menus merge, push and delete tags and worktrees', async ({ page }) => {
   const posts: [string, unknown][] = [];
   await page.route(
     (u) =>
@@ -505,6 +505,8 @@ test('branch and tag menus merge, push and delete tags', async ({ page }) => {
         '/api/git/delete-branch',
         '/api/git/delete-tag',
         '/api/git/push-tag',
+        '/api/git/worktree-add',
+        '/api/git/worktree-remove',
       ].includes(u.pathname),
     (r) => {
       posts.push([new URL(r.request().url()).pathname.slice(9), r.request().postDataJSON()]);
@@ -538,6 +540,17 @@ test('branch and tag menus merge, push and delete tags', async ({ page }) => {
   await page.getByRole('menuitem', { name: 'Push Tag', exact: true }).click();
   await graph.locator('.graph-row').filter({ hasText: 'Show the branch in the header' }).click({ button: 'right' });
   await page.getByRole('menuitem', { name: 'Push Tag v1.2.0' }).click();
+  await pick(main, 'Create Worktree...', 'Create Worktree');
+  await graph.locator('.graph-row').filter({ hasText: 'Show the branch in the header' }).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Create Worktree Here...' }).click();
+  await dialog.getByRole('textbox').fill('wt-here');
+  await dialog.getByRole('button', { name: 'Create Worktree', exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await lists.getByRole('button', { name: 'Worktrees', exact: true }).click();
+  await pick(lists.getByRole('treeitem', { name: /^feature\/search/ }), 'Remove Worktree...', 'Remove');
+  await lists.getByRole('treeitem', { name: /^fix-login/ }).click({ button: 'right' });
+  await expect(page.getByRole('menuitem', { name: 'Remove Worktree...' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
   await page.getByRole('treeitem', { name: 'Branch fix-login, current' }).click({ button: 'right' });
   await expect(page.getByRole('menuitem', { name: 'Delete Branch...' })).toHaveCount(0);
   expect(posts).toEqual([
@@ -548,5 +561,8 @@ test('branch and tag menus merge, push and delete tags', async ({ page }) => {
     ['delete-tag', { name: 'v1.2.0' }],
     ['push-tag', { name: 'v0.1.0' }],
     ['push-tag', { name: 'v1.2.0' }],
+    ['worktree-add', { branch: 'main' }],
+    ['worktree-add', { name: 'wt-here', at: expect.any(String) }],
+    ['worktree-remove', { path: '/work/app-search' }],
   ]);
 });
