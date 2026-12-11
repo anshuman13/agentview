@@ -858,3 +858,35 @@ test('branch and tag menus merge, push and delete tags and worktrees', async ({ 
     ['delete-remote-branch', { ref: 'origin/release' }],
   ]);
 });
+
+test('Add Remote in the Remotes header and Remove Remote in a remote menu', async ({ page }) => {
+  const posts: [string, unknown][] = [];
+  await page.route(
+    (u) => ['/api/git/remote-add', '/api/git/remote-remove'].includes(u.pathname),
+    (r) => {
+      posts.push([new URL(r.request().url()).pathname.slice(9), r.request().postDataJSON()]);
+      return r.fulfill({ json: { ok: true } });
+    },
+  );
+  await screens['source-control'](page);
+  const lists = page.getByRole('region', { name: 'References' });
+  const dialog = page.getByRole('alertdialog');
+  await lists.getByRole('button', { name: 'Remotes', exact: true }).click();
+  await lists.getByRole('button', { name: 'Add Remote...' }).click();
+  const add = dialog.getByRole('button', { name: 'Add Remote', exact: true });
+  await expect(add).toBeDisabled();
+  await dialog.getByPlaceholder('Name').fill('upstream');
+  await expect(add).toBeDisabled();
+  await dialog.getByPlaceholder('URL').fill('https://github.com/example/app.git');
+  await add.click();
+  await expect(dialog).toBeHidden();
+  await lists.getByRole('treeitem', { name: /^origin/ }).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Remove Remote...' }).click();
+  await expect(dialog).toContainText('Remove remote origin?');
+  await dialog.getByRole('button', { name: 'Remove', exact: true }).click();
+  await expect(dialog).toBeHidden();
+  expect(posts).toEqual([
+    ['remote-add', { name: 'upstream', url: 'https://github.com/example/app.git' }],
+    ['remote-remove', { name: 'origin' }],
+  ]);
+});

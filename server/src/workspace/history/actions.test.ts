@@ -694,3 +694,26 @@ describe('stage hunk', () => {
     );
   });
 });
+
+describe('remotes', () => {
+  it('adds and fetches a remote, removes it, refuses the upstream remote and obeys the deny rules', async () => {
+    const { bare, me } = remoteSetup();
+    await post(me.dir, 'remote-add', { name: 'mirror', url: bare.dir });
+    expect(me.sh(['remote']).split('\n')).toContain('mirror');
+    expect(me.sh(['branch', '-r'])).toContain('mirror/main');
+    await expect(post(me.dir, 'remote-add', { name: 'mirror', url: bare.dir })).rejects.toThrow('already exists');
+    await expect(post(me.dir, 'remote-add', { name: 'a..b', url: bare.dir })).rejects.toThrow('Not a valid');
+    await expect(post(me.dir, 'remote-add', { name: 'x', url: '' })).rejects.toThrow('Pick a remote URL');
+    await expect(post(me.dir, 'remote-remove', { name: 'origin' })).rejects.toThrow('origin is the upstream of main');
+    await expect(post(me.dir, 'remote-remove', { name: 'nope' })).rejects.toThrow('No remote nope');
+    mkdirSync(path.join(me.dir, '.claude'));
+    write(me.dir, '.claude/settings.json', JSON.stringify({ permissions: { deny: ['Bash(git remote remove*)'] } }));
+    await expect(post(me.dir, 'remote-remove', { name: 'mirror' })).rejects.toThrow(
+      'Blocked by the deny rules: git remote remove*',
+    );
+    write(me.dir, '.claude/settings.json', '{}');
+    await post(me.dir, 'remote-remove', { name: 'mirror' });
+    expect(me.sh(['remote'])).toBe('origin');
+    expect(me.sh(['branch', '-r'])).not.toContain('mirror/');
+  });
+});

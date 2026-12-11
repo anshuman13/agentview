@@ -234,6 +234,29 @@ async function worktreeRemove(cwd: string, body: Body) {
   return guardedGit(cwd, ['worktree', 'remove', dir]);
 }
 
+// Add a remote and fetch it; the name is checked as a ref component.
+async function remoteAdd(cwd: string, body: Body) {
+  const name = arg(body, 'name', 'remote name');
+  const url = arg(body, 'url', 'remote URL');
+  await git(cwd, ['check-ref-format', `refs/remotes/${name}/x`]).catch(() => {
+    throw new Error(`Not a valid remote name: ${name}`);
+  });
+  if (name.includes('/')) throw new Error(`Not a valid remote name: ${name}`);
+  if ((await git(cwd, ['remote'])).split('\n').includes(name)) throw new Error(`Remote ${name} already exists`);
+  await guardedGit(cwd, ['remote', 'add', name, url]);
+  return guardedGit(cwd, ['fetch', name]);
+}
+
+// Remove a remote; never the current branch's upstream remote.
+async function remoteRemove(cwd: string, body: Body) {
+  const name = arg(body, 'name', 'remote');
+  if (!(await git(cwd, ['remote'])).split('\n').includes(name)) throw new Error(`No remote ${name}`);
+  const branch = (await git(cwd, ['branch', '--show-current'])).trim();
+  const upstream = branch ? (await git(cwd, ['config', '--get', `branch.${branch}.remote`], [0, 1])).trim() : '';
+  if (upstream === name) throw new Error(`${name} is the upstream of ${branch}`);
+  return guardedGit(cwd, ['remote', 'remove', name]);
+}
+
 // Push the current branch; one with no upstream sets it on origin. Never forced.
 async function push(cwd: string) {
   const upstream = await git(cwd, ['rev-parse', '--abbrev-ref', '@{u}'], [0, 128]);
@@ -309,6 +332,8 @@ const ACTIONS: Record<string, (cwd: string, body: Body) => Promise<unknown>> = {
     const hash = arg(body, 'hash', 'commit');
     return guardedGit(cwd, ['revert', '--no-edit', ...(await mainline(cwd, hash)), hash]);
   },
+  'remote-add': remoteAdd,
+  'remote-remove': remoteRemove,
   'worktree-add': worktreeAdd,
   'worktree-remove': worktreeRemove,
   'undo-commit': undoCommit,

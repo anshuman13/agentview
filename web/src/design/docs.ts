@@ -182,8 +182,9 @@ export const COMPONENTS: ComponentDoc[] = [
       p('cancel', 'string', 'Cancel label', 'Cancel'),
       p('neutral', 'boolean', 'Primary instead of destructive action'),
       p('input', '{ value, placeholder, maxLength? }', 'Asks for a value'),
+      p('second', '{ value, placeholder }', 'Asks for a second value, passed to run second'),
       p('extra', '{ label, run }', 'A third button'),
-      p('run', '(value: string) => Promise<unknown>', 'Runs on the action'),
+      p('run', '(value: string, second: string) => Promise<unknown>', 'Runs on the action'),
       p('onClose', '() => void', 'Called after it closes'),
     ],
     keys: keysOf<ConfirmProps>()(
@@ -196,6 +197,7 @@ export const COMPONENTS: ComponentDoc[] = [
       'cancel',
       'neutral',
       'input',
+      'second',
       'extra',
       'run',
       'onClose',

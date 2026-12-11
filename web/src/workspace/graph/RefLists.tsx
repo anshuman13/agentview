@@ -54,6 +54,24 @@ const arrows = (ahead: number, behind: number) =>
     </span>
   ) : undefined;
 
+const addRemote = (run: Run): ConfirmRequest => ({
+  title: 'Add remote',
+  detail: 'The remote is fetched once it is added.',
+  action: 'Add Remote',
+  icon: 'cloud',
+  input: { value: '', placeholder: 'Name' },
+  second: { value: '', placeholder: 'URL' },
+  run: (name, url) => run('remote-add', { name, url }),
+});
+
+const removeRemote = (name: string, run: Run): ConfirmRequest => ({
+  title: `Remove remote ${name}?`,
+  detail: `Runs git remote remove ${name}; its remote branches leave the graph.`,
+  warning: 'Branches that track it lose their upstream.',
+  action: 'Remove',
+  run: () => run('remote-remove', { name }),
+});
+
 type StashRef = { ref: string; hash: string; subject: string };
 
 const dropStash = (stash: StashRef, run: Run): ConfirmRequest => ({
@@ -388,9 +406,13 @@ export function RefLists({ reload, run, onCompareWith }: Props) {
             />
           ))}
         </Fold>
-        <Fold label="Remotes" count={refs.remotes.length}>
+        <Fold
+          label="Remotes"
+          count={refs.remotes.length}
+          actions={<IconButton icon="add" label="Add Remote..." onClick={() => setAsk(addRemote(run))} />}
+        >
           {refs.remotes.map((r) => (
-            <RemoteRows key={r.name} remote={r} run={run} refMenu={remoteMenu} />
+            <RemoteRows key={r.name} remote={r} run={run} refMenu={remoteMenu} ask={setAsk} />
           ))}
         </Fold>
         <Fold label="Tags" count={refs.tags.length}>
@@ -493,10 +515,12 @@ function RemoteRows({
   remote,
   run,
   refMenu,
+  ask,
 }: {
   remote: GitRefs['remotes'][number];
   run: Run;
   refMenu: (ref: string) => ReactNode;
+  ask: (r: ConfirmRequest) => void;
 }) {
   const [open, setOpen] = useState(true);
   return (
@@ -510,6 +534,17 @@ function RemoteRows({
         description={remote.url}
         tip={remote.url}
         onClick={() => setOpen(!open)}
+        menu={
+          <>
+            <MenuItem icon="repo-fetch" onClick={() => void run('fetch', { remote: remote.name })}>
+              Fetch
+            </MenuItem>
+            <MenuSeparator />
+            <MenuItem icon="trash" onClick={() => ask(removeRemote(remote.name, run))}>
+              Remove Remote...
+            </MenuItem>
+          </>
+        }
         actions={
           <IconButton
             icon="repo-fetch"

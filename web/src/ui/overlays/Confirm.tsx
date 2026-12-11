@@ -12,8 +12,9 @@ export type ConfirmRequest = {
   cancel?: string;
   neutral?: boolean;
   input?: { value: string; placeholder: string; maxLength?: number };
+  second?: { value: string; placeholder: string };
   extra?: { label: string; run: () => Promise<unknown> };
-  run: (value: string) => Promise<unknown>;
+  run: (value: string, second: string) => Promise<unknown>;
 };
 
 // Asks before a change that cannot be undone: a Dialog with role="alertdialog", Cancel and one action named by its verb.
@@ -27,6 +28,7 @@ export function Confirm({
   cancel,
   neutral,
   input,
+  second,
   extra,
   run,
   onClose,
@@ -34,11 +36,13 @@ export function Confirm({
   const ok = useRef<HTMLButtonElement>(null);
   const field = useRef<HTMLInputElement>(null);
   const [value, setValue] = useState(input?.value ?? '');
+  const [value2, setValue2] = useState(second?.value ?? '');
+  const empty = Boolean((input && !value.trim()) || (second && !value2.trim()));
   useEffect(() => (input ? field.current?.focus() : ok.current?.focus()), []);
   const calm = Boolean(input || neutral);
   const go = (close: () => void) => {
-    if (input && !value.trim()) return;
-    void run(value.trim());
+    if (empty) return;
+    void run(value.trim(), value2.trim());
     close();
   };
   return (
@@ -62,12 +66,7 @@ export function Confirm({
               {extra.label}
             </Button>
           )}
-          <Button
-            ref={ok}
-            variant={calm ? 'primary' : 'danger'}
-            disabled={Boolean(input && !value.trim())}
-            onClick={() => go(close)}
-          >
+          <Button ref={ok} variant={calm ? 'primary' : 'danger'} disabled={empty} onClick={() => go(close)}>
             {action}
           </Button>
         </>
@@ -85,6 +84,16 @@ export function Confirm({
               maxLength={input.maxLength}
               spellCheck={false}
               onChange={(e) => setValue(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && !e.nativeEvent.isComposing && go(close)}
+            />
+          )}
+          {second && (
+            <input
+              className="ui-dialog-input"
+              value={value2}
+              placeholder={second.placeholder}
+              spellCheck={false}
+              onChange={(e) => setValue2(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && !e.nativeEvent.isComposing && go(close)}
             />
           )}
