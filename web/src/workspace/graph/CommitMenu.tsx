@@ -112,6 +112,20 @@ export function CommitMenuItems({
         </MenuItem>
       )}
       <MenuSeparator />
+      <MenuItem
+        icon="git-commit"
+        onClick={() =>
+          ask({
+            title: `Checkout ${short}?`,
+            detail: `${commit.subject}. HEAD is detached at this commit: new commits belong to no branch until you create one.`,
+            action: 'Checkout',
+            neutral: true,
+            run: () => run('checkout', { ref: hash }),
+          })
+        }
+      >
+        Checkout (Detached)...
+      </MenuItem>
       <MenuItem icon="git-branch" onClick={() => named('branch', 'create-branch')}>
         Create Branch Here...
       </MenuItem>

@@ -182,13 +182,29 @@ test('a commit menu offers copy, GitHub, branch, tag, cherry-pick, revert and co
     'Copy SHA',
     'Copy Message',
     'Open on GitHub',
+    'Checkout (Detached)...',
     'Create Branch Here...',
     'Create Tag Here...',
+    'Create Worktree Here...',
     'Cherry-pick Commit',
     'Revert Commit',
     'Compare with HEAD',
     'Compare with...',
   ]);
+  await items.filter({ hasText: 'Checkout (Detached)' }).click();
+  const posts: unknown[] = [];
+  await page.route(
+    (u) => u.pathname === '/api/git/checkout',
+    (r) => {
+      posts.push(r.request().postDataJSON());
+      return r.fulfill({ json: { ok: true } });
+    },
+  );
+  const dialog = page.getByRole('alertdialog');
+  await expect(dialog).toContainText('HEAD is detached');
+  await dialog.getByRole('button', { name: 'Checkout' }).click();
+  await expect.poll(() => posts).toEqual([{ ref: 'def5678'.padEnd(40, '0') }]);
+  await row.click({ button: 'right' });
   await items.filter({ hasText: 'Create Branch Here' }).click();
   await expect(page.getByRole('alertdialog')).toContainText('Create branch at def5678');
 });

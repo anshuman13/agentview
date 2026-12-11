@@ -148,6 +148,20 @@ describe('fetch, pull, push and checkout', () => {
     expect(me.sh(['branch', '-r'])).not.toContain('origin/side');
   });
 
+  it('checks out a commit detached and refuses over a conflicting change', async () => {
+    const { me } = remoteSetup();
+    const first = head(me.sh);
+    write(me.dir, 'a.txt', 'two\n');
+    me.sh(['commit', '-q', '-am', 'two']);
+    await post(me.dir, 'checkout', { ref: first });
+    expect(head(me.sh)).toBe(first);
+    expect(() => me.sh(['symbolic-ref', '-q', 'HEAD'])).toThrow();
+    me.sh(['checkout', '-q', 'main']);
+    write(me.dir, 'a.txt', 'dirty\n');
+    await expect(post(me.dir, 'checkout', { ref: first })).rejects.toThrow(/overwritten/);
+    expect(me.sh(['symbolic-ref', '--short', 'HEAD'])).toBe('main');
+  });
+
   it('shows git refusing a checkout over uncommitted changes and stashes nothing', async () => {
     const { me } = remoteSetup();
     me.sh(['checkout', '-q', '-b', 'other']);

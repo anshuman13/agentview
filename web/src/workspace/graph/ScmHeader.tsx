@@ -202,7 +202,11 @@ export function ScmHeader({
       <PageHeader title="Source control" actions={<IconButton icon="refresh" label="Refresh" onClick={onRefresh} />} />
       {status && (
         <div className="scm-sync">
-          <BranchSwitch branch={status.branch} onCheckout={(ref) => void run('checkout', { ref })} onError={setError} />
+          <BranchSwitch
+            branch={status.branch === '(detached)' ? (status.head ?? '').slice(0, 7) : status.branch}
+            onCheckout={(ref) => void run('checkout', { ref })}
+            onError={setError}
+          />
           <span className="scm-fetched">{fetched}</span>
           <Tooltip text={`Fetch from all remotes. ${fetched}`}>
             <Button
