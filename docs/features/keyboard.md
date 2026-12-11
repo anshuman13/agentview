@@ -102,3 +102,6 @@ closes.
 - On the Board each column is a list with one tab stop: Up and Down move within a column, Left and Right to the
   next column with cards, Enter opens the card sheet, the menu key or Shift+F10 opens the card menu, and Alt with an
   arrow moves the card ("Moved to Building, 2 of 2" is announced)
+- In the Source Control commit graph, Up and Down, Home and End move the picked commit (further pages load as you
+  reach the end), Enter opens or closes its details, Right steps into its files and Left back, Enter on a file opens
+  its diff at that commit, the menu key or Shift+F10 opens the commit menu and `/` focuses the commit search

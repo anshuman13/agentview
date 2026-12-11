@@ -134,6 +134,7 @@ export function CommitRow({
     <ListRow
       className="graph-row"
       menu={menu}
+      data-key={commit.hash}
       aria-label={`${commit.subject}, ${commit.author}, ${commit.hash.slice(0, 7)}`}
       selected={selected}
       icon={
@@ -164,6 +165,7 @@ export function WorkRow({ count, selected, onClick }: { count: number; selected:
   return (
     <ListRow
       className="graph-row graph-work"
+      data-key="work"
       selected={selected}
       icon={<Lanes />}
       label="Working Changes"

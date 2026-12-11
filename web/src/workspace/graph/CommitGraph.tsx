@@ -6,6 +6,7 @@ import { save, stored } from '../../ui/util';
 import { CommitDetails, WorkDetails, panelRows, useDetails } from './CommitDetails';
 import { CommitMenuItems } from './CommitMenu';
 import { CommitRow, WorkRow } from './GraphRow';
+import { useGraphKeys } from './graphKeys';
 import { panelOf, panelSlots } from './panel';
 import { useGraph, useStats, type GraphState } from './useGraph';
 import { commitToOpen, graphSearch } from '../blame/blameStore';
@@ -68,11 +69,14 @@ export function CommitGraph({
   const [showStats, setShowStats] = useState(() => stored(STATS_KEY, false));
   const [picked, setPicked] = useState<string | null>(null);
   const [ask, setAsk] = useState<ConfirmRequest | null>(null);
-  const details = useDetails(picked && picked !== 'work' ? picked : null);
+  const [expanded, setExpanded] = useState(false);
+  const details = useDetails(expanded && picked && picked !== 'work' ? picked : null);
   const stats = useStats(list.commits, showStats);
   const box = useRef<HTMLDivElement>(null);
   const work = files.length > 0 && !search ? 1 : 0;
-  const panel = panelOf(picked, work, list.commits, panelRows(picked, files.length, details?.detail));
+  const panel = !expanded
+    ? null
+    : panelOf(picked, work, list.commits, panelRows(picked, files.length, details?.detail));
   const count = work + list.commits.length + (panel?.size ?? 0);
   const slice = useRowSlice(box, open ? count : 0);
   const { next } = list;
@@ -90,6 +94,7 @@ export function CommitGraph({
     setQuery('');
     setOpen(true);
     setPicked(wanted);
+    setExpanded(true);
     setSeek(wanted);
     box.current?.scrollIntoView({ block: 'nearest' });
   }, [wanted]);
@@ -126,7 +131,15 @@ export function CommitGraph({
     setShowStats(!showStats);
     save(STATS_KEY, !showStats);
   };
-  const pick = (key: string) => setPicked(picked === key ? null : key);
+  const move = (key: string) => {
+    setPicked(key);
+    setExpanded(false);
+  };
+  const pick = (key: string) => {
+    setPicked(key);
+    setExpanded(!(expanded && picked === key));
+  };
+  const keys = useGraphKeys({ box, work, commits: list.commits, picked, expanded, move, expand: setExpanded });
   const ab = { ahead: graph.page?.ahead ?? 0, behind: graph.page?.behind ?? 0 };
   const row = rowHeight(box.current);
   const { from, to, slots } = panelSlots(slice.from, slice.to, panel);
@@ -194,7 +207,7 @@ export function CommitGraph({
             <SearchBox value={query} onChange={setQuery} label="Search commits (author:, sha:, file:)" />
           </div>
           <Notes list={list} searching={!!search} />
-          <div className="graph-scroll" ref={box}>
+          <div className="graph-scroll" ref={box} onKeyDownCapture={keys}>
             <RowList label="Commit graph">
               <RowGap height={from * row} />
               {rows}

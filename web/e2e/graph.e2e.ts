@@ -101,6 +101,35 @@ test('a commit menu offers copy, GitHub, branch, tag, cherry-pick, revert and co
   await expect(page.getByRole('alertdialog')).toContainText('Create branch at def5678');
 });
 
+test('keys move through the graph, open details and a file, and the commit menu', async ({ page }, info) => {
+  await screens['source-control'](page);
+  const graph = page.getByRole('tree', { name: 'Commit graph' });
+  await graph.locator('.graph-work').focus();
+  await page.keyboard.press('ArrowDown');
+  const row = graph.locator('.graph-row').filter({ hasText: 'Keep the user signed in' });
+  await expect(row).toBeFocused();
+  await expect(row).toHaveAttribute('aria-selected', 'true');
+  await page.keyboard.press('Enter');
+  const details = page.getByRole('region', { name: 'Commit details' });
+  await expect(details.getByRole('treeitem')).toHaveCount(3);
+  await page.keyboard.press('ArrowRight');
+  await expect(details.getByRole('treeitem').first()).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(details.getByRole('treeitem').nth(1)).toBeFocused();
+  await page.keyboard.press('ArrowLeft');
+  await expect(row).toBeFocused();
+  await page.keyboard.press('Shift+F10');
+  await expect(page.getByRole('menuitem').first()).toHaveText('Copy SHA');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.cd-crumbs')).toContainText('(abc1234)');
+  await page.screenshot({ path: info.outputPath('keys.png') });
+  await graph.locator('.graph-row').filter({ hasText: 'Add a test' }).focus();
+  await page.keyboard.press('/');
+  await expect(page.getByRole('searchbox', { name: /Search commits/ })).toBeFocused();
+});
+
 // Editor blame: inline text on the cursor line, the gutter with an age tint, the hover card and Open commit.
 test('Stash Changes asks for a message and stashes all changes or one file', async ({ page }, info) => {
   const posts: unknown[] = [];

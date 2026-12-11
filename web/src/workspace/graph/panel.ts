@@ -6,10 +6,8 @@ export type Panel = { at: number; size: number } | null;
 // The panel for a picked commit hash or 'work' (Working Changes, list row 0 when `work` is 1); null when the
 // picked row is not in the list.
 export function panelOf(picked: string | null, work: number, commits: GraphCommit[], size: number): Panel {
-  if (picked === null) return null;
-  const at = picked === 'work' ? (work ? 0 : -1) : commits.findIndex((c) => c.hash === picked);
-  if (at < 0) return null;
-  return { at: picked === 'work' ? 0 : work + at, size };
+  const at = rowOf(picked, work, commits);
+  return at < 0 ? null : { at, size };
 }
 
 // The window's slots from `from` to `to` (in rows, the panel counted as `size`): list row indexes and the panel as
@@ -24,4 +22,23 @@ export function panelSlots(from: number, to: number, panel: Panel) {
     else if (i === panel.at + 1) slots.push('panel');
   }
   return { from: start, to: end, slots };
+}
+
+// List row of a picked key (Working Changes is row 0 when `work` is 1), -1 when it is not in the list.
+export function rowOf(picked: string | null, work: number, commits: GraphCommit[]) {
+  if (picked === 'work') return work ? 0 : -1;
+  const i = picked === null ? -1 : commits.findIndex((c) => c.hash === picked);
+  return i < 0 ? -1 : work + i;
+}
+
+const keyAt = (i: number, work: number, commits: GraphCommit[]) => (i < work ? 'work' : commits[i - work].hash);
+
+// The key `delta` rows from the picked one, held to the loaded rows (Infinity steps to the last); the first row when
+// nothing is picked, null when the list is empty.
+export function stepKey(picked: string | null, delta: number, work: number, commits: GraphCommit[]) {
+  const count = work + commits.length;
+  if (!count) return null;
+  const at = rowOf(picked, work, commits);
+  const to = at < 0 ? 0 : Math.min(count - 1, Math.max(0, at + delta));
+  return keyAt(to, work, commits);
 }
