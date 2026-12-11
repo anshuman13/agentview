@@ -220,6 +220,32 @@ describe('stashes and the deny guard', () => {
     await expect(post(r.dir, 'stash-drop', { ref: 'HEAD' })).rejects.toThrow('stash@');
   });
 
+  it('stashes all changes, with untracked files, or one path', async () => {
+    const r = tempRepo();
+    write(r.dir, 'a.txt', 'one\n');
+    write(r.dir, 'b.txt', 'one\n');
+    r.sh(['add', '.']);
+    r.sh(['commit', '-q', '-m', 'init']);
+    const status = () => r.sh(['status', '--porcelain']);
+
+    write(r.dir, 'a.txt', 'two\n');
+    write(r.dir, 'new.txt', 'new\n');
+    await post(r.dir, 'stash-push', { message: 'tracked only' });
+    expect(status()).toBe('?? new.txt');
+    expect(r.sh(['stash', 'list', '--format=%s'])).toBe('On main: tracked only');
+
+    await post(r.dir, 'stash-push', { untracked: true });
+    expect(status()).toBe('');
+    expect(r.sh(['stash', 'show', '--include-untracked', '--name-only', 'stash@{0}'])).toBe('new.txt');
+
+    write(r.dir, 'a.txt', 'three\n');
+    write(r.dir, 'b.txt', 'three\n');
+    await post(r.dir, 'stash-push', { message: 'just a', paths: ['a.txt'] });
+    expect(status()).toBe('M b.txt');
+    expect(r.sh(['stash', 'show', '--name-only', 'stash@{0}'])).toBe('a.txt');
+    expect(r.sh(['stash', 'list']).split('\n')).toHaveLength(3);
+  });
+
   it('refuses a denied command and leaves the repo unchanged', async () => {
     const r = stashed();
     mkdirSync(path.join(r.dir, '.claude'));

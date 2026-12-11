@@ -102,6 +102,37 @@ test('a commit menu offers copy, GitHub, branch, tag, cherry-pick, revert and co
 });
 
 // Editor blame: inline text on the cursor line, the gutter with an age tint, the hover card and Open commit.
+test('Stash Changes asks for a message and stashes all changes or one file', async ({ page }, info) => {
+  const posts: unknown[] = [];
+  await page.route(
+    (u) => u.pathname === '/api/git/stash-push',
+    (r) => {
+      posts.push(r.request().postDataJSON());
+      return r.fulfill({ json: { ok: true } });
+    },
+  );
+  await screens['source-control'](page);
+  const head = page.locator('.sh').filter({ hasText: /^Changes/ });
+  await head.hover();
+  await head.getByRole('button', { name: 'More' }).click();
+  await page.getByRole('menuitem', { name: 'Stash Changes...' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Stash changes' });
+  await dialog.getByLabel('Message').fill('wip login');
+  await dialog.getByLabel('Include untracked files').check();
+  await page.screenshot({ path: info.outputPath('stash.png') });
+  await dialog.getByRole('button', { name: 'Stash' }).click();
+  await page.getByRole('treeitem', { name: /^src\/login\.ts/ }).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Stash Changes...' }).click();
+  await expect(page.getByRole('dialog', { name: 'Stash changes' })).toContainText('Stash src/login.ts');
+  await page.getByRole('dialog', { name: 'Stash changes' }).getByRole('button', { name: 'Stash' }).click();
+  await expect
+    .poll(() => posts)
+    .toEqual([
+      { message: 'wip login', untracked: true },
+      { message: '', untracked: false, paths: ['src/login.ts'] },
+    ]);
+});
+
 test('a stopped cherry-pick shows a banner with Continue and Abort behind a confirm', async ({ page }, info) => {
   await page.route(
     (u) => u.pathname === '/api/git/graph',

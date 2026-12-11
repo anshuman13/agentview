@@ -23,6 +23,21 @@ function stashRef(body: Body) {
   return ref;
 }
 
+// Stash the working tree (all of it, or only `paths`), with untracked files when `untracked` is set.
+function stashPush(cwd: string, body: Body) {
+  const message = text(body, 'message');
+  const paths = Array.isArray(body.paths)
+    ? body.paths.filter((p): p is string => typeof p === 'string' && p !== '')
+    : [];
+  return guardedGit(cwd, [
+    'stash',
+    'push',
+    ...(message ? ['-m', message] : []),
+    ...(body.untracked ? ['-u'] : []),
+    ...(paths.length ? ['--', ...paths] : []),
+  ]);
+}
+
 async function newRefName(cwd: string, body: Body, kind: 'branch' | 'tag') {
   const name = arg(body, 'name', `${kind} name`);
   const args = kind === 'branch' ? ['check-ref-format', '--branch', name] : ['check-ref-format', `refs/tags/${name}`];
@@ -83,6 +98,7 @@ const ACTIONS: Record<string, (cwd: string, body: Body) => Promise<unknown>> = {
     const hash = arg(body, 'hash', 'commit');
     return guardedGit(cwd, ['revert', '--no-edit', ...(await mainline(cwd, hash)), hash]);
   },
+  'stash-push': stashPush,
   'stash-apply': (cwd, body) => guardedGit(cwd, ['stash', 'apply', stashRef(body)]),
   'stash-pop': (cwd, body) => guardedGit(cwd, ['stash', 'pop', stashRef(body)]),
   'stash-drop': (cwd, body) => guardedGit(cwd, ['stash', 'drop', stashRef(body)]),

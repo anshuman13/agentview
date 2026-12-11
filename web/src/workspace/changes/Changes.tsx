@@ -10,6 +10,7 @@ import {
   ListRow,
   MenuItem,
   MenuSeparator,
+  MoreMenu,
   Pane,
   RowList,
   SectionHeader,
@@ -30,6 +31,7 @@ import { CommitGraph } from '../graph/CommitGraph';
 import { History } from '../graph/History';
 import { RefLists } from '../graph/RefLists';
 import { ScmHeader } from '../graph/ScmHeader';
+import { StashDialog, type StashRequest } from '../graph/StashDialog';
 import { useGraph } from '../graph/useGraph';
 import { clickPick, discardAsk, keyOf, targets as targetsOf } from './changesLogic';
 import { providerLabel } from '../../../../shared/workspace/providers';
@@ -38,8 +40,18 @@ import '../../styles/features/changes.css';
 
 type Run = (action: string, body: object) => Promise<boolean>;
 const paths = (list: GitFile[]) => ({ paths: list.map((f) => f.path) });
+const stashOf = (list: GitFile[]): StashRequest => ({
+  ...paths(list),
+  untracked: list.some((f) => f.status === '?'),
+});
 const letterOf = (f: GitFile) => (f.status === '?' ? 'U' : f.status);
-const STATUS: Record<string, string> = { M: 'Modified', A: 'Added', D: 'Deleted', R: 'Renamed', U: 'Untracked' };
+const STATUS: Record<string, string> = {
+  M: 'Modified',
+  A: 'Added',
+  D: 'Deleted',
+  R: 'Renamed',
+  U: 'Untracked',
+};
 const DRAFT_PROMPT =
   'Propose a commit subject for the staged changes in this repo. Read them with `git diff --cached`. Reply with one imperative subject line under 50 characters, no trailing period, no body and nothing else.';
 
@@ -114,12 +126,14 @@ function RowMenuItems({
   file,
   cwd,
   onOpen,
+  onStash,
   onDiscard,
   viewed,
 }: {
   file: GitFile;
   cwd: string;
   onOpen: () => void;
+  onStash: () => void;
   onDiscard?: () => void;
   viewed?: { on: boolean; toggle: () => void };
 }) {
@@ -142,6 +156,10 @@ function RowMenuItems({
       )}
       <MenuSeparator />
       <CopyPathItems path={file.path} cwd={cwd} />
+      <MenuSeparator />
+      <MenuItem icon="git-stash" onClick={onStash}>
+        Stash Changes...
+      </MenuItem>
       {onDiscard && (
         <>
           <MenuSeparator />
@@ -155,7 +173,11 @@ function RowMenuItems({
 }
 
 type RowClick = (f: GitFile, e: MouseEvent | KeyboardEvent) => void;
-type Viewed = { is: (f: GitFile) => boolean; can: (f: GitFile) => boolean; toggle: (f: GitFile) => void };
+type Viewed = {
+  is: (f: GitFile) => boolean;
+  can: (f: GitFile) => boolean;
+  toggle: (f: GitFile) => void;
+};
 
 // Mark as viewed, per folder; a row stays viewed while its blob is unchanged.
 const VIEWED_KEY = 'agentview.viewedFiles';
@@ -173,7 +195,10 @@ function useViewed(cwd: string, hashes: Record<string, string>): Viewed {
     toggle: (f) => {
       const next = viewedAfter(seen, hashes, rowKey(f));
       setSeen(next);
-      save(VIEWED_KEY, { ...stored<Record<string, Record<string, string>>>(VIEWED_KEY, {}), [cwd]: next });
+      save(VIEWED_KEY, {
+        ...stored<Record<string, Record<string, string>>>(VIEWED_KEY, {}),
+        [cwd]: next,
+      });
     },
   };
 }
@@ -259,6 +284,23 @@ function Section({
   );
 }
 
+function ChangesMore({ onStash }: { onStash: () => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <MoreMenu open={open} setOpen={setOpen}>
+      <MenuItem
+        icon="git-stash"
+        onClick={() => {
+          setOpen(false);
+          onStash();
+        }}
+      >
+        Stash Changes...
+      </MenuItem>
+    </MoreMenu>
+  );
+}
+
 const NOT_GIT = /not a git repository/i;
 
 export function Changes() {
@@ -268,6 +310,7 @@ export function Changes() {
   const cwd = useCodeDir();
   const [failed, setFailed] = useState('');
   const [ask, setAsk] = useState<ConfirmRequest | null>(null);
+  const [stash, setStash] = useState<StashRequest | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const anchor = useRef<string | null>(null);
@@ -321,6 +364,7 @@ export function Changes() {
   };
 
   const discard = (list: GitFile[]) => setAsk({ ...discardAsk(list), run: () => run('discard', paths(list)) });
+  const stashFiles = (list: GitFile[]) => setStash(stashOf(list));
 
   return (
     <Pane
@@ -370,7 +414,15 @@ export function Changes() {
               onClick={() => run('unstage', paths(targets(f, staged)))}
             />
           )}
-          rowMenu={(f) => <RowMenuItems file={f} cwd={cwd} onOpen={() => open(f)} viewed={viewedItem(f)} />}
+          rowMenu={(f) => (
+            <RowMenuItems
+              file={f}
+              cwd={cwd}
+              onOpen={() => open(f)}
+              onStash={() => stashFiles(targets(f, staged))}
+              viewed={viewedItem(f)}
+            />
+          )}
         />
         <Section
           label="Changes"
@@ -382,6 +434,7 @@ export function Changes() {
             <>
               <IconButton icon="discard" label="Discard All Changes" onClick={() => discard(changes)} />
               <IconButton icon="add" label="Stage All Changes" onClick={() => run('stage', paths(changes))} />
+              <ChangesMore onStash={() => setStash({})} />
             </>
           }
           rowActions={(f) => (
@@ -392,6 +445,7 @@ export function Changes() {
               file={f}
               cwd={cwd}
               onOpen={() => open(f)}
+              onStash={() => stashFiles(targets(f, changes))}
               onDiscard={() => discard(targets(f, changes))}
               viewed={viewedItem(f)}
             />
@@ -428,6 +482,7 @@ export function Changes() {
       )}
       <Findings target="local" />
       {ask && <Confirm {...ask} onClose={() => setAsk(null)} />}
+      <StashDialog request={stash} run={run} onClose={() => setStash(null)} />
     </Pane>
   );
 }
