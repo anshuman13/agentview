@@ -28,3 +28,39 @@ test('the commit graph pages in 1000 commits and keeps under 100 rows in the DOM
   }).toPass({ timeout: 10_000 });
   expect(await page.locator('.graph-row').count()).toBeLessThan(100);
 });
+
+test('the sync bar shows the branch, last fetch, pull and push, and a failed pull in a banner', async ({
+  page,
+}, info) => {
+  await screens['source-control'](page);
+  const bar = page.locator('.scm-sync');
+  await expect(bar.getByRole('button', { name: /^Branch fix-login/ })).toBeVisible();
+  await expect(bar.locator('.scm-fetched')).toHaveText('Fetched 5m ago');
+  await expect(bar.getByRole('button', { name: 'Push' })).toHaveText('2');
+  await bar.getByRole('button', { name: /^Branch fix-login/ }).click();
+  await expect(page.getByRole('option', { name: /origin\/release/ })).toBeVisible();
+  await page.screenshot({ path: info.outputPath('branches.png') });
+  await page.keyboard.press('Escape');
+  await bar.getByRole('button', { name: 'Pull' }).click();
+  await expect(page.locator('.scm-banner')).toContainText('Not possible to fast-forward');
+  await page.screenshot({ path: info.outputPath('header.png') });
+});
+
+test('commit search swaps the graph for matches and Esc brings it back', async ({ page }, info) => {
+  await screens['source-control'](page);
+  const graph = page.getByRole('tree', { name: 'Commit graph' });
+  const box = page.getByRole('searchbox', { name: /Search commits/ });
+  await box.fill('SEARCH');
+  await expect(graph.locator('.graph-row')).toHaveCount(3);
+  await expect(graph.locator('.graph-lanes')).toHaveCount(0);
+  await page.screenshot({ path: info.outputPath('search.png') });
+  await box.fill('author:grace');
+  await expect(graph.locator('.graph-row').first()).toContainText('Add a test');
+  await box.fill('sha:e1e1');
+  await expect(graph.locator('.graph-row')).toHaveCount(1);
+  await box.fill('nothing like this');
+  await expect(page.getByText('No commits match')).toBeVisible();
+  await box.press('Escape');
+  await expect(graph.locator('.graph-work')).toBeVisible();
+  await expect(graph.locator('.graph-lanes').first()).toBeVisible();
+});

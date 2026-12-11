@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState, type MouseEvent, type KeyboardEvent, type ReactNode } from 'react';
-import type { GitFile, GitStatus } from '../../../../shared/protocol';
+import type { GitFile } from '../../../../shared/protocol';
 import { errText } from '../../../../shared/util';
 import { setUi, useCodeDir, useStore } from '../../app/store';
 import { postGit } from '../fileApi';
-import { Icon } from '../../ui/Icon';
 import {
   Confirm,
   type ConfirmRequest,
@@ -11,7 +10,6 @@ import {
   ListRow,
   MenuItem,
   MenuSeparator,
-  PageHeader,
   Pane,
   RowList,
   SectionHeader,
@@ -28,6 +26,8 @@ import { CopyPathItems } from '../files/CopyPathItems';
 import { mentionOf } from '../files/copyPathLogic';
 import { Committed, useBranchDiff } from './Committed';
 import { CommitGraph } from '../graph/CommitGraph';
+import { ScmHeader } from '../graph/ScmHeader';
+import { useGraph } from '../graph/useGraph';
 import { clickPick, discardAsk, keyOf, targets as targetsOf } from './changesLogic';
 import { providerLabel } from '../../../../shared/workspace/providers';
 import { rowKey, viewedAfter } from '../../../../shared/chat/viewed';
@@ -39,38 +39,6 @@ const letterOf = (f: GitFile) => (f.status === '?' ? 'U' : f.status);
 const STATUS: Record<string, string> = { M: 'Modified', A: 'Added', D: 'Deleted', R: 'Renamed', U: 'Untracked' };
 const DRAFT_PROMPT =
   'Propose a commit subject for the staged changes in this repo. Read them with `git diff --cached`. Reply with one imperative subject line under 50 characters, no trailing period, no body and nothing else.';
-
-// The panel's header: the branch and how far it is ahead or behind, with refresh.
-function Head({ status, onRefresh }: { status: GitStatus | null; onRefresh: () => void }) {
-  return (
-    <PageHeader
-      className="scm-head"
-      title="Source control"
-      actions={<IconButton icon="refresh" label="Refresh" onClick={onRefresh} />}
-    >
-      <span className="scm-branch">
-        <Icon name="git-branch" />
-        <span className="scm-branch-name">{status?.branch || 'No branch'}</span>
-        {status && status.behind > 0 && (
-          <Tooltip text={`${status.behind} behind`}>
-            <span className="scm-ab">
-              {status.behind}
-              <Icon name="arrow-down" small />
-            </span>
-          </Tooltip>
-        )}
-        {status && status.ahead > 0 && (
-          <Tooltip text={`${status.ahead} ahead`}>
-            <span className="scm-ab">
-              {status.ahead}
-              <Icon name="arrow-up" small />
-            </span>
-          </Tooltip>
-        )}
-      </span>
-    </PageHeader>
-  );
-}
 
 function CommitBox({
   branch,
@@ -306,6 +274,8 @@ export function Changes() {
     diff.reload();
     setLoads((n) => n + 1);
   };
+  const graphKey = status ? `${id}|${status.branch}|${status.ahead}|${status.behind}|${loads}` : '';
+  const graph = useGraph(graphKey);
   const viewed = useViewed(cwd, status?.hashes ?? {});
   // ChangesBadge refreshes after each file change; this catches git commands run outside.
   usePoll(root, 30_000, () => void refresh(), [id]);
@@ -351,7 +321,16 @@ export function Changes() {
     <Pane
       className="scm"
       bodyRef={root}
-      header={<Head status={status} onRefresh={reload} />}
+      header={
+        <ScmHeader
+          status={status}
+          page={graph.page}
+          onRefresh={() => {
+            void refresh();
+            reload();
+          }}
+        />
+      }
       onKeyDown={(e) => e.key === 'Escape' && picked.size > 0 && setPicked(new Set())}
     >
       {files.length > 0 && (
@@ -418,12 +397,7 @@ export function Changes() {
           <Committed branch={diff.branch} current={status?.branch} onBase={diff.pickBase} {...diff.opts} />
         )}
       </RowList>
-      {status && (
-        <CommitGraph
-          reload={`${id}|${status.branch}|${status.ahead}|${status.behind}|${loads}`}
-          changed={files.length}
-        />
-      )}
+      {status && <CommitGraph graph={graph} reload={graphKey} changed={files.length} />}
       <Findings target="local" />
       {ask && <Confirm {...ask} onClose={() => setAsk(null)} />}
     </Pane>

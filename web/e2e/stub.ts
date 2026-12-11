@@ -341,6 +341,39 @@ const graphPage = (u: URL) => {
     more: skip + limit < all.length,
   };
 };
+// Commit search over the stub graph: message by default, `author:` and `sha:` prefixes, case-insensitive.
+const graphSearch = (u: URL) => {
+  const q = (u.searchParams.get('q') ?? '').trim().toLowerCase();
+  const skip = Number(u.searchParams.get('skip') ?? 0);
+  const limit = Number(u.searchParams.get('limit') ?? 200);
+  const [, kind, text] = /^(?:(author|sha):\s*)?(.*)$/.exec(q) ?? [];
+  const hits = graphCommits().filter((c) =>
+    kind === 'sha' ? c.hash.startsWith(text) : (kind === 'author' ? c.author : c.subject).toLowerCase().includes(text),
+  );
+  return { commits: hits.slice(skip, skip + limit), more: skip + limit < hits.length };
+};
+const gitRefs = () => ({
+  branches: [
+    { name: 'fix-login', hash: 'abc1234', current: true, upstream: 'origin/fix-login', ahead: 2, behind: 0 },
+    { name: 'main', hash: 'e1e1e1e', current: false, upstream: 'origin/main', ahead: 0, behind: 0 },
+    { name: 'feature/search', hash: 'b1b1b1b', current: false, ahead: 0, behind: 0 },
+  ],
+  remotes: [
+    {
+      name: 'origin',
+      url: 'git@github.com:o/r.git',
+      branches: [
+        { name: 'main', hash: 'e1e1e1e' },
+        { name: 'fix-login', hash: 'e1e1e1e' },
+        { name: 'release', hash: 'f0f0f0f' },
+      ],
+    },
+  ],
+  tags: [{ name: 'v1.2.0', hash: 'f0f0f0f' }],
+  stashes: [],
+  worktrees: [],
+  contributors: [],
+});
 const graphStats = (u: URL) =>
   Object.fromEntries(
     (u.searchParams.get('hashes') ?? '')
@@ -775,6 +808,9 @@ const GET: Record<string, (u: URL) => unknown> = {
   '/api/git/show': () => branchDiff,
   '/api/git/graph': graphPage,
   '/api/git/stats': graphStats,
+  '/api/git/search': graphSearch,
+  '/api/git/refs': gitRefs,
+  '/api/git/pull': () => json({ error: 'fatal: Not possible to fast-forward, aborting.' }, 409),
   '/api/gh/prs': () => [
     {
       number: 6,
@@ -834,6 +870,9 @@ Bun.serve({
   },
 });
 
+// A route answers with data, or with a Response of its own for an error status.
+const reply = (out: unknown) => (out instanceof Response ? out : json(out));
+
 function answer(req: Request) {
   const u = new URL(req.url);
   if (u.pathname === '/api/events') return events(u.searchParams.get('chat'), isLong(req));
@@ -850,7 +889,7 @@ function answer(req: Request) {
     return stock ? json(stock) : json({ error: 'Not on the watchlist' }, 404);
   }
   const get = (isLong(req) ? LONG[u.pathname] : undefined) ?? GET[u.pathname];
-  if (get) return json(get(u));
+  if (get) return reply(get(u));
   if (process.env.STUB_LOG) console.error('stub: unhandled, answered []', req.method, u.pathname);
   return json([]);
 }

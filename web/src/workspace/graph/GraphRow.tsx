@@ -121,7 +121,7 @@ export function CommitRow({
   onClick,
 }: {
   commit: GraphCommit;
-  row: LaneRow;
+  row?: LaneRow;
   ab: AheadBehind;
   stat?: Stat;
   showStats: boolean;
@@ -135,8 +135,8 @@ export function CommitRow({
       selected={selected}
       icon={
         <>
-          <Lanes row={row} />
-          <Refs commit={commit} ab={ab} tone={row.lane % TONES} />
+          {row && <Lanes row={row} />}
+          <Refs commit={commit} ab={ab} tone={(row?.lane ?? 0) % TONES} />
           <Tooltip text={`${commit.author} <${commit.email}>`}>
             <Avatar name={commit.author} size="sm" />
           </Tooltip>

@@ -1,4 +1,4 @@
-import type { GraphPage, GraphStats } from '../../../../shared/protocol';
+import type { GitRefs, GraphPage, GraphSearch, GraphStats } from '../../../../shared/protocol';
 import { fetchJson } from '../../app/api';
 import { api } from '../../app/store';
 
@@ -13,3 +13,5 @@ export const PAGE = 200;
 
 export const fetchGraph = (skip: number, limit = PAGE) => get<GraphPage>('graph', { skip, limit });
 export const fetchStats = (hashes: string[]) => get<GraphStats>('stats', { hashes: hashes.join(',') });
+export const fetchSearch = (q: string, skip: number, limit = PAGE) => get<GraphSearch>('search', { q, skip, limit });
+export const fetchRefs = () => get<GitRefs>('refs', {});

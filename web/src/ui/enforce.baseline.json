@@ -50,9 +50,6 @@
   "ops/McpDetailSections.tsx": {
     "ad-hoc-header": 2
   },
-  "workspace/changes/Changes.tsx": {
-    "ad-hoc-header": 1
-  },
   "workspace/docs/MarkdownDoc.tsx": {
     "ad-hoc-header": 1
   },

@@ -1,0 +1,160 @@
+import { useState } from 'react';
+import type { GitRefs, GitStatus, GraphPage } from '../../../../shared/protocol';
+import { errText } from '../../../../shared/util';
+import { Banner, Button, IconButton, PageHeader, QuickPick, Tooltip } from '../../ui';
+import { postGit } from '../fileApi';
+import { fetchRefs } from './gitApi';
+import { age } from './GraphRow';
+
+export const fetchedText = (at?: number) => {
+  if (at === undefined) return 'Never fetched';
+  const a = age(at);
+  return a === 'now' ? 'Fetched just now' : `Fetched ${a} ago`;
+};
+
+// Local branches first, then remote ones; picking a remote branch checks out a tracking branch.
+export function branchItems(refs: GitRefs) {
+  return [
+    ...refs.branches.map((b) => ({ value: b.name, label: b.name, detail: b.upstream ?? 'Local branch' })),
+    ...refs.remotes.flatMap((r) =>
+      r.branches.map((b) => ({ value: `${r.name}/${b.name}`, label: `${r.name}/${b.name}`, detail: 'Remote branch' })),
+    ),
+  ];
+}
+
+function BranchSwitch({
+  branch,
+  onCheckout,
+  onError,
+}: {
+  branch: string;
+  onCheckout: (ref: string) => void;
+  onError: (error: string) => void;
+}) {
+  const [refs, setRefs] = useState<GitRefs | null>(null);
+  const [anchor, setAnchor] = useState<DOMRect>();
+  const open = (el: HTMLElement) => {
+    setAnchor(el.getBoundingClientRect());
+    fetchRefs().then(setRefs, (err) => onError(errText(err)));
+  };
+  return (
+    <>
+      <Tooltip text="Switch branch">
+        <Button
+          variant="ghost"
+          small
+          icon="git-branch"
+          className="scm-branch"
+          aria-label={`Branch ${branch || 'none'}, switch branch`}
+          onClick={(e) => open(e.currentTarget)}
+        >
+          {branch || 'No branch'}
+        </Button>
+      </Tooltip>
+      {refs && (
+        <QuickPick
+          title="Switch branch"
+          items={branchItems(refs)}
+          current={branch}
+          anchor={anchor}
+          onPick={(ref) => {
+            setRefs(null);
+            if (ref !== branch) onCheckout(ref);
+          }}
+          onClose={() => setRefs(null)}
+        />
+      )}
+    </>
+  );
+}
+
+// A sync button with its count: Pull with the commits behind, Push with those ahead.
+function SyncButton({
+  icon,
+  label,
+  count,
+  busy,
+  onClick,
+}: {
+  icon: string;
+  label: string;
+  count: number;
+  busy: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <Tooltip text={count ? `${label} (${count})` : label}>
+      <Button variant="ghost" small icon={icon} loading={busy} aria-label={label} onClick={onClick}>
+        {count > 0 ? count : null}
+      </Button>
+    </Tooltip>
+  );
+}
+
+// Source Control's header: the title and Refresh, then the branch switcher, last fetch, Fetch, Pull and Push. Pull
+// only fast-forwards and Push never forces; a git error shows in a Banner until closed or the next action.
+export function ScmHeader({
+  status,
+  page,
+  onRefresh,
+}: {
+  status: GitStatus | null;
+  page: GraphPage | null;
+  onRefresh: () => void;
+}) {
+  const [busy, setBusy] = useState('');
+  const [error, setError] = useState('');
+  const run = async (action: string, body: object = {}) => {
+    setBusy(action);
+    setError('');
+    try {
+      await postGit(action, body);
+    } catch (err) {
+      setError(errText(err));
+    } finally {
+      setBusy('');
+      onRefresh();
+    }
+  };
+  const fetched = fetchedText(page?.lastFetch);
+  return (
+    <>
+      <PageHeader title="Source control" actions={<IconButton icon="refresh" label="Refresh" onClick={onRefresh} />} />
+      {status && (
+        <div className="scm-sync">
+          <BranchSwitch branch={status.branch} onCheckout={(ref) => void run('checkout', { ref })} onError={setError} />
+          <span className="scm-fetched">{fetched}</span>
+          <Tooltip text={`Fetch from all remotes. ${fetched}`}>
+            <Button
+              variant="ghost"
+              small
+              icon="repo-fetch"
+              loading={busy === 'fetch'}
+              aria-label="Fetch"
+              onClick={() => void run('fetch')}
+            />
+          </Tooltip>
+          <SyncButton
+            icon="repo-pull"
+            label="Pull"
+            count={status.behind}
+            busy={busy === 'pull'}
+            onClick={() => void run('pull')}
+          />
+          <SyncButton
+            icon="repo-push"
+            label="Push"
+            count={status.ahead}
+            busy={busy === 'push'}
+            onClick={() => void run('push')}
+          />
+        </div>
+      )}
+      {error && (
+        <Banner look="err" className="scm-banner" onClose={() => setError('')}>
+          {error}
+        </Banner>
+      )}
+    </>
+  );
+}

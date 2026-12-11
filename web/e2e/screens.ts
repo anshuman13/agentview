@@ -407,7 +407,7 @@ export const screens: Record<string, (page: Page) => Promise<void>> = {
   },
   'overlay-tooltip': async (page) => {
     await screens['source-control'](page);
-    await page.locator('.scm-head').hover();
+    await page.locator('.scm .ph').hover();
     await page.getByRole('button', { name: 'Refresh', exact: true }).hover();
     await expect(page.locator('.ui-tooltip:popover-open')).toBeVisible();
   },

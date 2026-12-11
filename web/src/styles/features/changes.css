@@ -4,29 +4,6 @@
   font-family: var(--font-ui);
   font-size: var(--text-body);
 }
-.scm-branch {
-  flex: 0 1 auto;
-  min-width: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-4);
-  color: var(--fg-muted);
-}
-.scm-branch-name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  color: var(--fg);
-}
-.scm-ab {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-}
-.scm-ab .codicon.icon.small {
-  font-size: var(--text-small);
-}
-
 .scm-commit {
   flex: none;
   display: flex;

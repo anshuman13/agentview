@@ -136,3 +136,38 @@
     min-width: 0;
   }
 }
+
+/* The Source Control sync bar under the header (graph/ScmHeader.tsx): branch switcher and last fetch on the left,
+   Fetch, Pull and Push on the right. The last fetch text goes first when the pane is narrow. */
+.scm-sync {
+  container-type: inline-size;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-4) var(--space-4) calc(var(--pane-inset) - var(--space-6));
+}
+.scm-branch {
+  flex: 0 1 auto;
+}
+.scm-fetched {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--fg-muted);
+  font-size: var(--text-meta);
+}
+@container (width < 18em) {
+  .scm-fetched {
+    visibility: hidden;
+  }
+}
+.graph-search {
+  padding: var(--space-2) var(--pane-inset) var(--space-4);
+}
+.graph-search .page-search {
+  max-width: none;
+  margin: 0;
+}
