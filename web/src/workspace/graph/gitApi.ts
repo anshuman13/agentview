@@ -21,9 +21,11 @@ const get = <T>(route: string, query: Record<string, string | number | undefined
 
 export const PAGE = 200;
 
-export const fetchGraph = (skip: number, limit = PAGE) => get<GraphPage>('graph', { skip, limit });
+export const fetchGraph = (skip: number, scope?: string, limit = PAGE) =>
+  get<GraphPage>('graph', { skip, limit, scope });
 export const fetchStats = (hashes: string[]) => get<GraphStats>('stats', { hashes: hashes.join(',') });
-export const fetchSearch = (q: string, skip: number, limit = PAGE) => get<GraphSearch>('search', { q, skip, limit });
+export const fetchSearch = (q: string, skip: number, scope?: string, limit = PAGE) =>
+  get<GraphSearch>('search', { q, skip, limit, scope });
 export const fetchRefs = () => get<GitRefs>('refs', {});
 export const fetchDetails = (hash: string) => get<GitCommitDetail>('details', { hash });
 export const fetchRevFile = (rev: string, path: string) => get<GitRevFile>('file', { rev, path });

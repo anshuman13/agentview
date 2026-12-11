@@ -17,6 +17,32 @@ const MAX_PAGE = 1000;
 const ALL_REFS = ['--branches', '--remotes', '--tags', 'HEAD'];
 const LOG = ['log', '--date-order', '-z', '--decorate=full', '--format=%H%x1f%P%x1f%an%x1f%ae%x1f%ct%x1f%s%x1f%D'];
 
+const trimmed = (p: Promise<string>) => p.then((s) => s.trim()).catch(() => '');
+const upstreamOf = (cwd: string) =>
+  trimmed(safeGit(cwd, ['rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{u}']));
+
+type Scope = { revs: string[]; keep: (r: GraphRef) => boolean };
+
+// `scope` narrows the walk: `current` to HEAD and its upstream, `local` to local branches and HEAD. Refs outside it lose their labels.
+async function scopeOf(cwd: string, query: URLSearchParams, upstream?: string): Promise<Scope> {
+  const scope = query.get('scope');
+  if (scope === 'local') return { revs: ['--branches', 'HEAD'], keep: (r) => r.kind !== 'remote' && r.kind !== 'tag' };
+  if (scope !== 'current') return { revs: ALL_REFS, keep: () => true };
+  const up = upstream ?? (await upstreamOf(cwd));
+  return {
+    revs: up ? ['HEAD', `refs/remotes/${up}`] : ['HEAD'],
+    keep: (r) => r.kind === 'head' || r.kind === 'stash' || (r.kind === 'remote' && r.name === up),
+  };
+}
+
+const labelled = (commits: GraphCommit[], keep: Scope['keep']) =>
+  commits.map((c) => ({ ...c, refs: c.refs.filter(keep) }));
+
+async function scopedPage(cwd: string, scope: Scope, args: string[], skip: number, limit: number) {
+  const page = await logPage(cwd, args, skip, limit);
+  return { ...page, commits: labelled(page.commits, scope.keep) };
+}
+
 // One `%D` decoration list with full ref names: the checked-out branch, local branches, remote branches and tags.
 export function parseRefs(d: string): GraphRef[] {
   const refs: GraphRef[] = [];
@@ -63,8 +89,6 @@ export async function logPage(cwd: string, args: string[], skip: number, limit: 
   const commits = parseGraphLog(out);
   return { commits: commits.slice(0, limit), more: commits.length > limit };
 }
-
-const trimmed = (p: Promise<string>) => p.then((s) => s.trim()).catch(() => '');
 
 async function gitFile(cwd: string, name: string) {
   const file = await trimmed(safeGit(cwd, ['rev-parse', '--git-path', name]));
@@ -114,10 +138,11 @@ async function withStashes(cwd: string, commits: GraphCommit[]) {
 
 export async function graphPage(cwd: string, query: URLSearchParams): Promise<GraphPage> {
   const { skip, limit } = paging(query);
-  const [page, branch, upstream, fetched, origin, op] = await Promise.all([
-    logPage(cwd, ALL_REFS, skip, limit),
+  const upstream = await upstreamOf(cwd);
+  const scope = await scopeOf(cwd, query, upstream);
+  const [page, branch, fetched, origin, op] = await Promise.all([
+    scopedPage(cwd, scope, scope.revs, skip, limit),
     trimmed(safeGit(cwd, ['symbolic-ref', '--short', '-q', 'HEAD'], [0, 1])),
-    trimmed(safeGit(cwd, ['rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{u}'])),
     lastFetch(cwd),
     trimmed(safeGit(cwd, ['remote', 'get-url', 'origin'])),
     operation(cwd),
@@ -150,27 +175,34 @@ export function parseSearch(q: string): { kind: SearchKind; text: string } {
   return m ? { kind: m[1].toLowerCase() as SearchKind, text: m[2].trim() } : { kind: 'message', text: q.trim() };
 }
 
-async function shaSearch(cwd: string, text: string, skip: number, limit: number) {
+async function shaSearch(cwd: string, scope: Scope, text: string, skip: number, limit: number) {
   if (!/^[0-9a-f]+$/i.test(text)) return { commits: [], more: false };
   const prefix = text.toLowerCase();
-  const all = (await safeGit(cwd, ['rev-list', ...ALL_REFS], [0, 128])).split('\n');
+  const all = (await safeGit(cwd, ['rev-list', ...scope.revs], [0, 128])).split('\n');
   const hits = all.filter((h) => h.startsWith(prefix));
   const slice = hits.slice(skip, skip + limit);
   if (!slice.length) return { commits: [], more: false };
   const out = await safeGit(cwd, [...LOG, '--no-walk=unsorted', ...slice]);
-  return { commits: parseGraphLog(out), more: hits.length > skip + limit };
+  return { commits: labelled(parseGraphLog(out), scope.keep), more: hits.length > skip + limit };
 }
 
-// Commits over all refs whose message, author, sha prefix or changed file matches; message and author ignore case.
+// Commits over the scope's refs whose message, author, sha prefix or changed file matches; message and author ignore case.
 export async function searchCommits(cwd: string, query: URLSearchParams): Promise<GraphSearch> {
   const { skip, limit } = paging(query);
   const { kind, text } = parseSearch(query.get('q') ?? '');
   if (!text) return { commits: [], more: false };
-  if (kind === 'sha') return shaSearch(cwd, text, skip, limit);
+  const scope = await scopeOf(cwd, query);
+  if (kind === 'sha') return shaSearch(cwd, scope, text, skip, limit);
   if (kind === 'file')
-    return logPage(cwd, [...ALL_REFS, '--', `:(glob,icase)**/*${text}*`, `:(glob,icase)**/*${text}*/**`], skip, limit);
+    return scopedPage(
+      cwd,
+      scope,
+      [...scope.revs, '--', `:(glob,icase)**/*${text}*`, `:(glob,icase)**/*${text}*/**`],
+      skip,
+      limit,
+    );
   const filter = kind === 'author' ? `--author=${text}` : `--grep=${text}`;
-  return logPage(cwd, ['-i', '--fixed-strings', filter, ...ALL_REFS], skip, limit);
+  return scopedPage(cwd, scope, ['-i', '--fixed-strings', filter, ...scope.revs], skip, limit);
 }
 
 const MAX_STATS = 200;

@@ -63,6 +63,22 @@ test('the minimap shows commits per day and a click scrolls to that day', async 
   expect(await page.evaluate(() => localStorage.getItem('agentview.graphMinimap'))).toBe('true');
 });
 
+test('Show Current Branch reloads the graph with the scope and keeps it', async ({ page }) => {
+  await screens['source-control'](page);
+  const head = page.locator('.sh').filter({ hasText: /^Commit graph/ });
+  await head.hover();
+  await head.getByRole('button', { name: 'More' }).click();
+  const reload = page.waitForRequest(
+    (r) => new URL(r.url()).pathname === '/api/git/graph' && new URL(r.url()).searchParams.get('scope') === 'current',
+  );
+  await page.getByRole('menuitem', { name: 'Show Current Branch' }).click();
+  await reload;
+  expect(await page.evaluate(() => localStorage.getItem('agentview.graphScope'))).toBe('"current"');
+  await head.hover();
+  await head.getByRole('button', { name: 'More' }).click();
+  await expect(page.getByRole('menuitem', { name: 'Show Current Branch' }).locator('.codicon-check')).toBeVisible();
+});
+
 test('the sync bar shows the branch, last fetch, pull and push, and a failed pull in a banner', async ({
   page,
 }, info) => {

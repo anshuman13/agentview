@@ -1,6 +1,15 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import type { GitFile } from '../../../../shared/protocol';
-import { Confirm, type ConfirmRequest, MenuItem, MoreMenu, RowList, SearchBox, SectionHeader } from '../../ui';
+import {
+  Confirm,
+  type ConfirmRequest,
+  MenuItem,
+  MenuSeparator,
+  MoreMenu,
+  RowList,
+  SearchBox,
+  SectionHeader,
+} from '../../ui';
 import { RowGap, rowHeight, useRowSlice } from '../../ui/hooks/useRowSlice';
 import { save, stored } from '../../ui/util';
 import { CommitDetails, WorkDetails, panelRows, useDetails } from './CommitDetails';
@@ -9,13 +18,18 @@ import { CommitRow, WorkRow } from './GraphRow';
 import { GraphMinimap } from './GraphMinimap';
 import { useGraphKeys } from './graphKeys';
 import { panelOf, panelSlots } from './panel';
-import { useGraph, useStats, type GraphState } from './useGraph';
+import { type GraphScope, graphScope, setGraphScope, useGraph, useStats, type GraphState } from './useGraph';
 import { commitToOpen, graphSearch } from '../blame/blameStore';
 import '../../styles/features/graph.css';
 
 const STATS_KEY = 'agentview.graphChanges';
 const MINIMAP_KEY = 'agentview.graphMinimap';
 const checked = (on: boolean) => (on ? 'check' : 'blank');
+const SCOPES: [GraphScope, string][] = [
+  ['all', 'All Branches'],
+  ['current', 'Current Branch'],
+  ['local', 'Local Branches'],
+];
 // The next page loads when the view comes within this many rows of the last loaded one.
 const NEAR_END = 40;
 const SEARCH_WAIT = 250;
@@ -56,7 +70,7 @@ function Notes({ list, searching }: { list: GraphState; searching: boolean }) {
   return searching && list.loaded && !list.commits.length ? <div className="scm-note">No commits match</div> : null;
 }
 
-// "Commit graph" under Changes in Source Control: Working Changes, then every commit over all refs with its lanes,
+// "Commit graph" under Changes in Source Control: Working Changes, then every commit over the branches picked in Show (More menu) with its lanes,
 // refs, author, subject, age and sha, paged and windowed. The search box swaps in matching commits without lanes,
 // paged the same way; Esc or clearing it brings the graph back. A picked row opens its details below it, counted as
 // `size` rows of the window so the rows under it keep their place.
@@ -83,6 +97,7 @@ export function CommitGraph({
   const [menu, setMenu] = useState(false);
   const [showStats, setShowStats] = useState(() => stored(STATS_KEY, false));
   const [showMap, setShowMap] = useState(() => stored(MINIMAP_KEY, false));
+  const scope = graphScope.use();
   const [picked, setPicked] = useState<string | null>(null);
   const [ask, setAsk] = useState<ConfirmRequest | null>(null);
   const [expanded, setExpanded] = useState(false);
@@ -212,6 +227,20 @@ export function CommitGraph({
             <MenuItem icon={checked(showMap)} onClick={() => toggle(MINIMAP_KEY, !showMap, setShowMap)}>
               Show Minimap
             </MenuItem>
+            <MenuSeparator />
+            {SCOPES.map(([value, label]) => (
+              <MenuItem
+                key={value}
+                icon={checked(scope === value)}
+                onClick={() => {
+                  setMenu(false);
+                  setGraphScope(value);
+                }}
+              >
+                Show {label}
+              </MenuItem>
+            ))}
+            <MenuSeparator />
             <MenuItem
               icon="git-compare"
               onClick={() => {

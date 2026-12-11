@@ -100,6 +100,43 @@ describe('graph', () => {
     expect(new Set(pages.flatMap((p) => p.commits.map((c) => c.hash))).size).toBe(450);
   });
 
+  it('narrows the walk and labels to the current or local branches', async () => {
+    const { dir, sh } = tempRepo();
+    sh(['commit', '-q', '--allow-empty', '-m', 'init']);
+    sh(['tag', 'v1']);
+    sh(['checkout', '-q', '-b', 'side']);
+    sh(['commit', '-q', '--allow-empty', '-m', 'side work']);
+    sh(['checkout', '-q', '-b', 'theirs']);
+    sh(['commit', '-q', '--allow-empty', '-m', 'their work']);
+    sh(['update-ref', 'refs/remotes/origin/theirs', 'HEAD']);
+    sh(['checkout', '-q', 'main']);
+    sh(['branch', '-q', '-D', 'theirs']);
+    sh(['commit', '-q', '--allow-empty', '-m', 'main work']);
+    sh(['update-ref', 'refs/remotes/origin/main', 'HEAD']);
+    sh(['remote', 'add', 'origin', 'https://github.com/o/r.git']);
+    sh(['config', 'branch.main.remote', 'origin']);
+    sh(['config', 'branch.main.merge', 'refs/heads/main']);
+    const page = (scope: string, q: Record<string, string> = {}) => route<GraphPage>(dir, 'graph', { scope, ...q });
+    const view = async (scope: string) =>
+      (await page(scope)).commits.map((c) => [c.subject, ...c.refs.map((r) => r.name)].join(' '));
+    expect(await view('all')).toEqual([
+      'main work main origin/main',
+      'their work origin/theirs',
+      'side work side',
+      'init v1',
+    ]);
+    expect(await view('current')).toEqual(['main work main origin/main', 'init']);
+    expect(await view('local')).toEqual(['main work main', 'side work side', 'init']);
+    const pages = await Promise.all(['0', '1', '2'].map((skip) => page('local', { skip, limit: '1' })));
+    expect(pages.map((p) => p.commits.map((c) => c.subject))).toEqual([['main work'], ['side work'], ['init']]);
+    expect(pages.map((p) => p.more)).toEqual([true, true, false]);
+    const found = async (scope: string, q: string) =>
+      (await route<GraphSearch>(dir, 'search', { scope, q })).commits.map((c) => c.subject);
+    expect(await found('all', 'work')).toEqual(['main work', 'their work', 'side work']);
+    expect(await found('current', 'work')).toEqual(['main work']);
+    expect(await found('local', 'work')).toEqual(['main work', 'side work']);
+  });
+
   it('gives an empty page before the first commit', async () => {
     const page = await route<GraphPage>(tempRepo().dir, 'graph');
     expect(page.commits).toEqual([]);
