@@ -65,13 +65,16 @@ formats the whole text the same way but applies only the changes inside the sele
 nothing is selected; `formatEdits` in `web/src/workspace/editor/format.ts`). A file no formatter fits shows "No
 formatter for <language>", an error shows "Format failed:" and the formatter's first stderr line, and a reply that
 arrives after more typing is dropped. A save runs VS Code's save steps in order (`savePipeline` in
-`web/src/workspace/editor/saveActions.ts`): the code actions on save, Organize Imports (TS/JS, tsserver) and Fix all
+`web/src/workspace/editor/saveActions.ts`): the file settings Trim Trailing Whitespace (skipped in Markdown, where two
+trailing spaces are a line break), Trim Final Newlines (empty lines at the end down to one newline) and Insert Final
+Newline, then the code actions on save, Organize Imports (TS/JS, tsserver) and Fix all
 (the project's Biome safe fixes, from `/api/lint`), then Format on save, then the write; each is off by default in
 Settings > Editor. A failed step shows "<step> failed:" and is skipped, so the file still saves; a file with no
 formatter saves without a toast. The result shows in the editor as one undo step, and the saved text becomes the
 file's disk text in place, so the editor keeps focus, caret and undo history after a save. Save All (⌥⌘S) writes
 every file with unsaved text through the same steps. Auto Save (Off, After delay, On focus change) writes every
-unsaved file 1 second after the last edit (plain writes, no save steps, as in VS Code) or when an editor loses focus
+unsaved file 1 second after the last edit (only the file settings, keeping trailing whitespace on the lines with a
+cursor, as in VS Code) or when an editor loses focus
 (with the save steps). The palette's File: Revert File puts the file back to its disk text, dropping the unsaved text
 and its hot-exit copy after a Confirm; File: Compare with Saved shows the existing diff view with the saved file as
 the original and the unsaved text as the change, closed by its toggle in the file bar or by opening another file. ⌃⇧⌘→ / ⌃⇧⌘← expand the selection to the enclosing syntax node and shrink it back, ⇧⌘\ goes to
@@ -277,7 +280,7 @@ editor) step through them; a new location after going back drops the forward lis
 Settings > Editor (`web/src/app/shell/settings/EditorSettings.tsx`, values in `web/src/workspace/editor/settings.ts`,
 each kept per browser as `agentview.<name>`) holds Code font size (moved from Appearance), Tab size (2, 4 or 8, default
 2) and Insert spaces (on), the indent of a file with no indented line; Word wrap (off), the wrap toggle's state when a
-file opens; Enable preview (on), see Tabs; Auto Save (Off, After delay or On focus change), Organize imports on
-save, Fix all on save and Format on save (all off); Minimap (off) and Sticky scroll (on), read by those features; and Render whitespace
+file opens; Enable preview (on), see Tabs; Auto Save (Off, After delay or On focus change), Trim trailing
+whitespace, Insert final newline, Trim final newlines, Organize imports on save, Fix all on save and Format on save (all off); Minimap (off) and Sticky scroll (on), read by those features; and Render whitespace
 (None or Boundary: every tab and space except a single space between words, drawn as faint dots and arrows). The open
 editor follows a change at once. Settings search finds each row by its label or hint.

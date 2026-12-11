@@ -5,7 +5,15 @@ import { FILES_CHANGED, fileRequest } from '../fileApi';
 import { bufferKeys, editorsDirty, getBuffer, onBuffersChange, setBuffer } from './buffers';
 import { addEditorCommands } from './commands';
 import { formatEdits, requestFormat } from './format';
-import { autoSave, fixAllOnSave, formatOnSave, organizeOnSave } from './settings';
+import {
+  autoSave,
+  fixAllOnSave,
+  formatOnSave,
+  insertFinalNewline,
+  organizeOnSave,
+  trimFinalNewlines,
+  trimTrailingWhitespace,
+} from './settings';
 import { viewOf } from './sharedDoc';
 import { isUntitled } from './tabs/tabs';
 import { applyFileEdits, type FileTarget, isTsFile, requestLintText, requestTsText } from './ts/tsApi';
@@ -13,9 +21,35 @@ import { applyFileEdits, type FileTarget, isTsFile, requestLintText, requestTsTe
 // One save participant: turns the text into the text to write, or throws to be skipped.
 export type SaveStep = { label: string; run: (text: string) => Promise<string> };
 
-// The steps a save runs, in VS Code's order: code actions on save, then Format on save.
-export function saveSteps(target: FileTarget, on: { organize: boolean; fixAll: boolean; format: boolean }) {
+const isMarkdown = (path: string) => /\.(md|mdx|markdown)$/i.test(path);
+
+// Trailing spaces and tabs off every line except the given 1-based lines (the cursor lines on Auto Save).
+export const trimWhitespace = (text: string, keep: ReadonlySet<number> = new Set()) =>
+  text
+    .split('\n')
+    .map((line, i) => (keep.has(i + 1) ? line : line.replace(/[ \t]+(\r?)$/, '$1')))
+    .join('\n');
+
+export const trimNewlines = (text: string) => text.replace(/(\r?\n)(?:\r?\n)+$/, '$1');
+
+export const finalNewline = (text: string) =>
+  !text || text.endsWith('\n') ? text : `${text}${text.includes('\r\n') ? '\r\n' : '\n'}`;
+
+export type FileSteps = { trimWhitespace?: boolean; trimNewlines?: boolean; finalNewline?: boolean };
+
+// The file settings steps; Markdown keeps trailing whitespace, since two spaces there end a line.
+export function fileSteps(path: string, on: FileSteps, keepLines?: ReadonlySet<number>) {
   const steps: SaveStep[] = [];
+  if (on.trimWhitespace && !isMarkdown(path))
+    steps.push({ label: 'Trim Trailing Whitespace', run: async (text) => trimWhitespace(text, keepLines) });
+  if (on.trimNewlines) steps.push({ label: 'Trim Final Newlines', run: async (text) => trimNewlines(text) });
+  if (on.finalNewline) steps.push({ label: 'Insert Final Newline', run: async (text) => finalNewline(text) });
+  return steps;
+}
+
+// The steps a save runs, in VS Code's order: file settings, code actions on save, then Format on save.
+export function saveSteps(target: FileTarget, on: { organize: boolean; fixAll: boolean; format: boolean } & FileSteps) {
+  const steps = fileSteps(target.path, on);
   if (on.organize && isTsFile(target.path))
     steps.push({
       label: 'Organize Imports',
@@ -49,8 +83,29 @@ export function saveSteps(target: FileTarget, on: { organize: boolean; fixAll: b
   return steps;
 }
 
+const fileSettings = (): FileSteps => ({
+  trimWhitespace: trimTrailingWhitespace.get(),
+  trimNewlines: trimFinalNewlines.get(),
+  finalNewline: insertFinalNewline.get(),
+});
+
 export const settingsSteps = (target: FileTarget) =>
-  saveSteps(target, { organize: organizeOnSave.get(), fixAll: fixAllOnSave.get(), format: formatOnSave.get() });
+  saveSteps(target, {
+    organize: organizeOnSave.get(),
+    fixAll: fixAllOnSave.get(),
+    format: formatOnSave.get(),
+    ...fileSettings(),
+  });
+
+// Auto Save after delay runs only the file settings, and keeps the whitespace on the lines being typed.
+function autoSaveSteps(key: string, path: string, text: string) {
+  const state = viewOf(key)?.state;
+  const keep =
+    state && state.doc.toString() === text
+      ? new Set(state.selection.ranges.map((r) => state.doc.lineAt(r.head).number))
+      : undefined;
+  return fileSteps(path, fileSettings(), keep);
+}
 
 // Runs the steps in order, then writes; a failed step is reported and skipped, so the save still happens.
 export async function savePipeline(
@@ -87,11 +142,14 @@ export function afterWrite(key: string, text: string, mtime?: number) {
   setBuffer(key, !now || now.text === text ? null : { ...now, mtime });
 }
 
-export async function saveBuffer(key: string, steps = true) {
+export type SaveKind = 'save' | 'auto';
+
+export async function saveBuffer(key: string, kind: SaveKind = 'save') {
   const b = getBuffer(key);
   if (!b) return true;
   const path = key.slice(key.indexOf('\n') + 1);
-  return savePipeline(b.text, steps ? settingsSteps({ path, chat: b.from }) : [], async (text) => {
+  const steps = kind === 'auto' ? autoSaveSteps(key, path, b.text) : settingsSteps({ path, chat: b.from });
+  return savePipeline(b.text, steps, async (text) => {
     applyToView(key, b.text, text);
     const r = await fileRequest(path, { method: 'PUT', body: text }, b.from, { mtime: b.mtime }).catch(() => null);
     if (!r?.ok) return false;
@@ -101,11 +159,11 @@ export async function saveBuffer(key: string, steps = true) {
   });
 }
 
-// Save All (Alt+Cmd+S): writes every file with unsaved text through the save steps; Auto Save after delay skips them.
-// Untitled files wait for Save As.
-export async function saveAll(steps = true) {
+// Save All (Alt+Cmd+S): writes every file with unsaved text through the save steps; Auto Save after delay runs
+// only the file settings. Untitled files wait for Save As.
+export async function saveAll(kind: SaveKind = 'save') {
   const keys = bufferKeys().filter((k) => !isUntitled(k.slice(k.indexOf('\n') + 1)));
-  const saved = await Promise.all(keys.map((k) => saveBuffer(k, steps)));
+  const saved = await Promise.all(keys.map((k) => saveBuffer(k, kind)));
   const failed = saved.filter((ok) => !ok).length;
   if (failed) toast(`Not saved: ${failed} of ${keys.length} files changed on disk or could not be written`);
   if (keys.length) window.dispatchEvent(new Event(FILES_CHANGED));
@@ -119,7 +177,7 @@ export function startAutoSave() {
   onBuffersChange(() => {
     clearTimeout(timer);
     if (autoSave.get() === 'afterDelay' && editorsDirty())
-      timer = setTimeout(() => void saveAll(false), AUTO_SAVE_DELAY);
+      timer = setTimeout(() => void saveAll('auto'), AUTO_SAVE_DELAY);
   });
   document.addEventListener('focusout', (e) => {
     if (autoSave.get() !== 'onFocusChange' || !editorsDirty()) return;

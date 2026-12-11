@@ -211,3 +211,29 @@ test('Revert File asks first, then shows the disk text again', async ({ page }) 
   await expect(content).toContainText('return a + b;');
   expect(puts).toEqual([]);
 });
+
+test('save trims trailing whitespace and final newlines and ends with one newline', async ({ page }) => {
+  await page.addInitScript(() => {
+    for (const key of ['trimTrailingWhitespace', 'insertFinalNewline', 'trimFinalNewlines'])
+      localStorage.setItem(`agentview.${key}`, 'true');
+  });
+  const puts: string[] = [];
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => {
+      if (r.request().method() === 'PUT') {
+        puts.push(r.request().postData() ?? '');
+        return r.fulfill({ json: { mtime: 2 } });
+      }
+      return r.fulfill({ json: { content: 'const a = 1;  \nconst b = 2;\n\n\n', mtime: 1 } });
+    },
+  );
+  await openExplorer(page);
+  await page.getByRole('tree', { name: 'Files' }).locator('[data-path="server/src/session/compaction.ts"]').click();
+  const content = page.locator('.cd-pane .cm-content');
+  await content.getByText('const b = 2;').click();
+  await page.keyboard.press('End');
+  await page.keyboard.type('\t ');
+  await page.keyboard.press('Meta+s');
+  await expect.poll(() => puts).toEqual(['const a = 1;\nconst b = 2;\n']);
+});

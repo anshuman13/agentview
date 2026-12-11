@@ -26,3 +26,6 @@ export const autoSave = setting<AutoSave>('autoSave', 'off');
 export const organizeOnSave = setting<boolean>('organizeOnSave', false);
 export const fixAllOnSave = setting<boolean>('fixAllOnSave', false);
 export const enablePreview = setting<boolean>('enablePreview', true);
+export const trimTrailingWhitespace = setting<boolean>('trimTrailingWhitespace', false);
+export const insertFinalNewline = setting<boolean>('insertFinalNewline', false);
+export const trimFinalNewlines = setting<boolean>('trimFinalNewlines', false);
