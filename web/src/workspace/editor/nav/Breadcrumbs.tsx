@@ -52,8 +52,10 @@ export function Breadcrumbs({ path, rev }: { path: string; rev?: string }) {
                 {i > 0 && <Icon name="chevron-right" small />}
                 <Pressable className="cd-crumb" onClick={(e) => showDir(dir, anchorOf(e))}>
                   {file && <FileIcon name={p} />}
-                  {p}
-                  {rev && file && ` (${rev})`}
+                  <span className="cd-crumb-name">
+                    {p}
+                    {rev && file && ` (${rev})`}
+                  </span>
                 </Pressable>
               </Fragment>
             );

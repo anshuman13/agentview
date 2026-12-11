@@ -85,15 +85,24 @@
 .cd-crumb:hover {
   color: var(--fg);
 }
-@container cd-bar (max-width: 420px) {
-  .cd-crumb-path > :not(:last-child) {
-    display: none;
-  }
-}
 .cd-crumb-path > .cd-crumb:last-child,
 .cd-crumb.cd-symbol {
   flex: none;
   color: var(--fg);
+}
+.cd-crumb-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@container cd-bar (max-width: 360px) {
+  .cd-crumb-path > :not(:last-child),
+  .cd-crumbs > .icon,
+  .cd-crumbs > .cd-symbol {
+    display: none;
+  }
+  .cd-crumb-path > .cd-crumb:last-child {
+    flex: 0 1 auto;
+  }
 }
 .cd-crumb .icon {
   color: var(--fg-muted);
