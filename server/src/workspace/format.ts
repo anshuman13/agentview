@@ -59,6 +59,16 @@ export function projectBiome(root: string, file: string) {
   return null;
 }
 
+// ruff from the nearest .venv or venv on the way up, else the one on PATH.
+export function projectRuff(root: string, file: string) {
+  for (const d of chain(path.resolve(root), file))
+    for (const v of ['.venv', 'venv']) {
+      const p = path.join(d, v, 'bin/ruff');
+      if (existsSync(p)) return p;
+    }
+  return 'ruff';
+}
+
 // The nearest Biome or Prettier config with its node_modules binary.
 function projectFormatter(root: string, file: string): Formatter | null {
   const dirs = chain(path.resolve(root), file);
@@ -72,18 +82,19 @@ function projectFormatter(root: string, file: string): Formatter | null {
   return null;
 }
 
-function languageFormatter(file: string): Formatter | null {
+function languageFormatter(root: string, file: string): Formatter | null {
   const cwd = path.dirname(file);
   if (file.endsWith('.go')) return { tool: 'gofmt', cmd: 'gofmt', args: [], cwd };
   if (file.endsWith('.rs')) return { tool: 'rustfmt', cmd: 'rustfmt', args: ['--emit', 'stdout'], cwd };
   if (/\.pyi?$/.test(file))
-    return { tool: 'ruff', cmd: 'ruff', args: ['format', `--stdin-filename=${file}`, '-'], cwd };
+    return { tool: 'ruff', cmd: projectRuff(root, file), args: ['format', `--stdin-filename=${file}`, '-'], cwd };
   if (BIOME_EXT.test(file)) return biome(OWN_BIOME, file, cwd);
   return null;
 }
 
 // The project's own formatter for an absolute file inside root, else a formatter by language, else null.
-export const formatterFor = (root: string, file: string) => projectFormatter(root, file) ?? languageFormatter(file);
+export const formatterFor = (root: string, file: string) =>
+  projectFormatter(root, file) ?? languageFormatter(root, file);
 
 // Pipes text through the formatter; the reply carries the formatted text or the first line of what went wrong.
 export async function runFormatter(f: Formatter, text: string, timeout = FORMAT_TIMEOUT): Promise<FormatReply> {

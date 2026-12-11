@@ -11,7 +11,7 @@ File tab follows Claude's edits and shows the file live: the eye toggle in the f
 takes the nearest Biome config (`biome.json`, `biome.jsonc`) or Prettier config (`.prettierrc*`, `prettier.config.*`, a
 `"prettier"` key in `package.json`) whose binary is in a `node_modules/.bin` on the way up, run with its config's folder
 as working directory. Without one it picks by language: `gofmt` for Go, `rustfmt --emit stdout` for Rust,
-`ruff format -` for Python, and AgentView's own Biome for JS, TS, JSON and CSS. The text goes in on stdin; a run over 10
+`ruff format -` for Python (the nearest `.venv` or `venv` ruff, else the one on PATH), and AgentView's own Biome for JS, TS, JSON and CSS. The text goes in on stdin; a run over 10
 seconds is stopped and reported, a failed run answers with the first line of its stderr, and a file no formatter fits
 answers `{error: 'none', none: true}`. The path goes through `safeResolve` like `/api/file`.
 
@@ -314,6 +314,12 @@ In the file view (`web/src/workspace/editor/ts/tsClient.ts`, only for those exte
   a temp copy of the buffer with that config (10 s limit; Biome reports nothing for stdin) and returns its
   diagnostics plus the text with Biome's safe fixes. They join the TypeScript squiggles (source `biome <rule>` in the
   tooltip) and the status bar problems count, and the Quick Fix list ends with Fix all Biome safe fixes.
+- Outside TypeScript (`editor/problems/fileLinter.ts`): JSON files get the parse error of `jsonParseLinter` (source
+  `json`, placed at the parser's first error node when WebKit names no position) plus Biome's lint. `tsconfig*.json`,
+  `biome.json`, `.vscode/*.json` and `*.jsonc` allow comments and trailing commas (`jsonLint.ts` blanks them first).
+  Python files get `ruff check --output-format=json` on stdin from `/api/lint` (ruff found like the formatter's, source
+  `ruff <code>`, syntax errors as errors and rules as warnings; no ruff, no diagnostics). Both feed the Problems panel
+  and the status bar counts.
 - ⇧⌥O (palette: Editor: Organize Imports) sorts the file's imports and drops unused ones, one undo step; nothing
   happens if the text changed while it was asked.
 - Signature help (`editor/ts/signatureHelp.ts`, tsserver `signatureHelp`): typing `(` or `,` in a call, or ⇧⌘Space

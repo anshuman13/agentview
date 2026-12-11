@@ -617,6 +617,39 @@ test('Problems panel lists the diagnostics of every open file, filters them and 
   await expect(content).toContainText('mentions = []');
 });
 
+test('a JSON parse error shows in Problems, JSONC extras in tsconfig do not', async ({ page }, info) => {
+  const texts: Record<string, string> = {
+    'package.json': '{\n  "name": "x",\n  // no comments here\n}\n',
+    'server/tsconfig.json': '{\n  // comments are fine\n  "compilerOptions": { "strict": true, },\n}\n',
+  };
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) =>
+      r.fulfill({
+        json: { content: texts[new URL(r.request().url()).searchParams.get('path') ?? ''] ?? '', mtime: 1 },
+      }),
+  );
+  await page.route(
+    (u) => u.pathname === '/api/lint',
+    (r) => r.fulfill({ json: { diagnostics: [] } }),
+  );
+  await openExplorer(page);
+  const tree = page.getByRole('tree', { name: 'Files' });
+  await tree.locator('[data-path="server/tsconfig.json"]').dispatchEvent('dblclick');
+  await tree.locator('[data-path="package.json"]').click();
+  const content = page.locator('.cd-pane .cm-content');
+  await expect(content).toContainText('no comments here');
+  await expect(page.locator('.cd-pane .cm-lint-marker-error')).toHaveCount(1);
+
+  await content.click();
+  await page.keyboard.press('ControlOrMeta+Shift+M');
+  const panel = page.getByRole('region', { name: 'Problems' });
+  await expect(panel.getByRole('status')).toHaveText('1 problem in 1 file');
+  await expect(panel.getByRole('treeitem').nth(0)).toContainText('package.json');
+  await expect(panel.getByRole('treeitem').nth(1)).toContainText('json');
+  await page.screenshot({ path: info.outputPath('editor-json-problems.png') });
+});
+
 test('Outline lists the file symbols, follows the caret and jumps on click in both themes', async ({ page }, info) => {
   const code = 'export class Cart {\n  size = 1;\n  add() {}\n}\n\nexport function total() {}\n';
   await page.route(

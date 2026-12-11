@@ -6,6 +6,7 @@ import { readText } from '../../fileApi';
 import { bufferKey, getBuffer } from '../buffers';
 import { activeEditorView, addEditorCommands, keyLabel, projectCounts } from '../commands';
 import { formatTarget } from '../format';
+import { jsonProblems } from './jsonLint';
 import { recordNav } from '../nav/navHistory';
 import { savedFiles } from '../saveActions';
 import { getGroups, getTabs, openPreview } from '../tabs/tabStore';
@@ -129,8 +130,12 @@ savedFiles.subscribe(() => {
 });
 
 const openFiles = () => [...new Set([...getTabs().files, ...getGroups().other.tabs.files])];
-const isLintable = (path: string) => /\.([cm]?[jt]sx?|json|css)$/.test(path);
+const isLintable = (path: string) => /\.([cm]?[jt]sx?|jsonc?|css|pyi?)$/.test(path);
 const isTs = (path: string) => /\.[cm]?[jt]sx?$/.test(path);
+
+// The /api/lint reply as problems: Biome's with source "biome <rule>", ruff's with "ruff <code>".
+export const lintProblems = (path: string, r: LintReply | null): Problem[] =>
+  (r && 'diagnostics' in r ? r.diagnostics : []).map((d) => ({ ...d, path, source: `${d.tool ?? 'biome'} ${d.rule}` }));
 
 async function post<T>(path: string, body: object): Promise<T | null> {
   try {
@@ -152,11 +157,12 @@ async function fetchProblems(path: string) {
     isTs(path) ? post<TsReply>('/api/ts', { path, text, op: 'diagnostics', others: [] }) : null,
     post<LintReply>('/api/lint', { path, text }),
   ]);
-  const list: Problem[] = [];
-  for (const d of ts && 'diagnostics' in ts ? ts.diagnostics : []) list.push({ ...d, path, source: `ts(${d.code})` });
-  for (const d of lint && 'diagnostics' in lint ? lint.diagnostics : [])
-    list.push({ ...d, path, source: `biome ${d.rule}` });
-  setFileProblems(path, list);
+  const list: Problem[] = (ts && 'diagnostics' in ts ? ts.diagnostics : []).map((d) => ({
+    ...d,
+    path,
+    source: `ts(${d.code})`,
+  }));
+  setFileProblems(path, [...list, ...jsonProblems(path, text), ...lintProblems(path, lint)]);
 }
 
 // Fetches the open tabs not yet known and drops files no longer open.

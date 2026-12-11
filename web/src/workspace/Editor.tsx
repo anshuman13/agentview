@@ -53,6 +53,7 @@ import { TS_COMMANDS, isTsFile, tsFeatures, tsInlayHints, tsLinkedRanges } from 
 import { CallHierarchy } from './editor/ts/CallHierarchy';
 import { References } from './editor/ts/References';
 import { Problems } from './editor/problems/Problems';
+import { fileLinter } from './editor/problems/fileLinter';
 import { QuickFix } from './editor/ts/QuickFix';
 import { Rename } from './editor/ts/Rename';
 import { sharedDoc } from './editor/sharedDoc';
@@ -279,6 +280,7 @@ export function Editor({
               formatTarget.of({ path: file.path, chat }),
               blame(file.path),
               large ? [] : tsFeatures(file.path),
+              large ? [] : fileLinter(file.path),
               inlay === 'off' || large ? [] : tsInlayHints(file.path, inlay === 'hold'),
               words && !large && !isTsFile(file.path) ? wordCompletions : [],
               !large && !isTsFile(file.path) ? snippetCompletions : [],

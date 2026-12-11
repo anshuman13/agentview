@@ -34,7 +34,7 @@ import { inlayHints } from './inlayHints';
 import { applySnippet, snippetSource } from '../snippets/snippets';
 import { peekDefinition, peekLines, setPeekDefinition } from './peekDefinition';
 import { readText } from '../../fileApi';
-import { nextProblemCmd, prevProblemCmd, setFileProblems, type Problem } from '../problems/problemStore';
+import { lintProblems, nextProblemCmd, prevProblemCmd, setFileProblems, type Problem } from '../problems/problemStore';
 
 export { changesOf, isTsFile, offsetOf } from './tsApi';
 
@@ -284,7 +284,7 @@ const diagnostics = linter(
     const biome = lint && 'diagnostics' in lint ? lint : null;
     const problems: Problem[] = [
       ...(r && 'diagnostics' in r ? r.diagnostics : []).map((d) => ({ ...d, path, source: `ts(${d.code})` })),
-      ...(biome?.diagnostics ?? []).map((d) => ({ ...d, path, source: `biome ${d.rule}` })),
+      ...lintProblems(path, biome),
     ];
     if (biome?.fixed) biomeFixes.set(view, biomeFix(view, doc, biome.fixed));
     else biomeFixes.delete(view);

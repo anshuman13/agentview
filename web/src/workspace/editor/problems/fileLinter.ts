@@ -1,0 +1,45 @@
+import { type Diagnostic, linter, lintGutter } from '@codemirror/lint';
+import { ViewPlugin } from '@codemirror/view';
+import { tsProblems } from '../commands';
+import { formatTarget } from '../format';
+import { offsetOf, requestLintText } from '../ts/tsApi';
+import { isJson, jsonProblems } from './jsonLint';
+import { lintProblems, setFileProblems } from './problemStore';
+
+export const isPython = (path: string) => /\.pyi?$/.test(path);
+
+const diagnostics = linter(
+  async (view) => {
+    const doc = view.state.doc;
+    const target = view.state.facet(formatTarget);
+    if (!target) return [];
+    const text = doc.toString();
+    const problems = [
+      ...jsonProblems(target.path, text),
+      ...lintProblems(target.path, await requestLintText(target, text)),
+    ];
+    setFileProblems(target.path, problems);
+    const count = (s: string) => problems.filter((d) => d.severity === s).length;
+    tsProblems.set({ view, errors: count('error'), warnings: count('warning') });
+    return problems.map(
+      (d): Diagnostic => ({
+        from: offsetOf(doc, d.line, d.col),
+        to: offsetOf(doc, d.endLine, d.endCol),
+        severity: d.severity,
+        message: d.message,
+        source: d.source,
+      }),
+    );
+  },
+  { delay: 750 },
+);
+
+const untrack = ViewPlugin.define((view) => ({
+  destroy: () => {
+    if (tsProblems.get()?.view === view) tsProblems.set(null);
+  },
+}));
+
+// Squiggles, Problems rows and status bar counts for JSON (parse errors, Biome) and Python (ruff) files.
+export const fileLinter = (path: string) =>
+  isJson(path) || isPython(path) ? [diagnostics, lintGutter(), untrack] : [];
