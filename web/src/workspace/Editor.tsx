@@ -59,6 +59,7 @@ import { CallHierarchy } from './editor/ts/CallHierarchy';
 import { References } from './editor/ts/References';
 import { Problems } from './editor/problems/Problems';
 import { fileLinter } from './editor/problems/fileLinter';
+import { markdownAuthoring } from './editor/markdown/markdownAuthoring';
 import { QuickFix } from './editor/ts/QuickFix';
 import { Rename } from './editor/ts/Rename';
 import { sharedDoc } from './editor/sharedDoc';
@@ -293,6 +294,7 @@ export function Editor({
             diff ? [] : blame(file.path),
             large ? [] : tsFeatures(file.path),
             large ? [] : fileLinter(file.path),
+            large ? [] : markdownAuthoring(file.path),
             inlay === 'off' || large ? [] : tsInlayHints(file.path, inlay === 'hold'),
             words && !large && !isTsFile(file.path) ? wordCompletions : [],
             !large && !isTsFile(file.path) ? snippetCompletions : [],

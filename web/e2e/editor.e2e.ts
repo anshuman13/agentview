@@ -273,12 +273,7 @@ test('nothing lost: Markdown render and CSV table keep their toggles', async ({ 
   await page.route(
     (u) => u.pathname === '/api/file',
     (r) =>
-      r.fulfill({
-        json: {
-          content: text[new URL(r.request().url()).searchParams.get('path') ?? ''] ?? '',
-          mtime: 1,
-        },
-      }),
+      r.fulfill({ json: { content: text[new URL(r.request().url()).searchParams.get('path') ?? ''] ?? '', mtime: 1 } }),
   );
   await page.goto('/');
   await page.locator('.activitybar [data-view="explorer"]').click();
@@ -492,4 +487,63 @@ test('links and color swatches: Cmd+click opens a URL, the picker rewrites a col
   await page.keyboard.press('Meta+z');
   await expect(text).toContainText("'#2f6bd8'");
   await expect(text).toContainText("'rgba(255, 128, 0, 0.12)'");
+});
+
+test('Markdown authoring: link path and heading completions, URL paste, missing link warning', async ({ page }) => {
+  const text: Record<string, string> = {
+    'README.md': '# Notes\n\nRead more here\n[bad](nope.md)\n',
+    'docs/guide.md': '# Getting Started\n\n## Install\n',
+  };
+  await page.route(
+    (u) => u.pathname === '/api/files',
+    (r) => r.fulfill({ json: ['README.md', 'docs/guide.md', 'docs/img/logo.png', 'server/src/session/compaction.ts'] }),
+  );
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) =>
+      r.fulfill({ json: { content: text[new URL(r.request().url()).searchParams.get('path') ?? ''] ?? '', mtime: 1 } }),
+  );
+  await openExplorer(page);
+  const pane = page.locator('.cd-pane');
+  await page.getByRole('tree', { name: 'Files' }).locator('[data-path="README.md"]').click();
+  await pane.getByRole('button', { name: 'Show the Markdown source' }).click();
+  const content = pane.locator('.cm-content');
+  await expect(content).toContainText('Read more here');
+  await expect(pane.locator('.cm-lintRange-warning')).toHaveCount(1);
+
+  await content.getByText('# Notes').click();
+  await page.keyboard.press('End');
+  await page.keyboard.type(' [g](');
+  const options = page.locator('.cm-tooltip-autocomplete li');
+  await expect(options.first()).toHaveText(/docs\//);
+  // Enter accepts once the list has been open for its interaction delay.
+  await page.waitForTimeout(150);
+  await page.keyboard.press('Enter');
+  await expect(options.filter({ hasText: 'guide.md' })).toBeVisible();
+  await page.keyboard.type('gu');
+  await expect(options.first()).toHaveText('guide.md');
+  await page.waitForTimeout(150);
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('#');
+  await expect(options.filter({ hasText: 'getting-started' })).toBeVisible();
+  await page.keyboard.type('ins');
+  await expect(options.first()).toHaveText('install');
+  await page.waitForTimeout(150);
+  await page.keyboard.press('Enter');
+  await expect(pane.locator('.cm-line').first()).toContainText('# Notes [g](docs/guide.md#install');
+
+  await content.getByText('Read more here').click();
+  await page.keyboard.press('End');
+  await page.keyboard.press('Shift+Alt+ArrowLeft');
+  await content.evaluate((el) => {
+    const data = new DataTransfer();
+    data.setData('text/plain', 'https://example.com/more');
+    el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+  });
+  await expect(content).toContainText('Read more [here](https://example.com/more)');
+
+  await page.keyboard.press('ControlOrMeta+Shift+M');
+  const panel = page.getByRole('region', { name: 'Problems' });
+  await expect(panel.getByRole('status')).toHaveText('1 problem in 1 file');
+  await expect(panel.getByRole('treeitem').nth(1)).toContainText("No file found at 'nope.md'");
 });

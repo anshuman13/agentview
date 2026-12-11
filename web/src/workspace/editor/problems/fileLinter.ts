@@ -3,6 +3,8 @@ import { ViewPlugin } from '@codemirror/view';
 import { tsProblems } from '../commands';
 import { formatTarget } from '../format';
 import { offsetOf, requestLintText } from '../ts/tsApi';
+import { isDocPath } from '../../fileApi';
+import { markdownProblems } from '../markdown/markdownAuthoring';
 import { isJson, jsonProblems } from './jsonLint';
 import { lintProblems, setFileProblems } from './problemStore';
 
@@ -16,7 +18,8 @@ const diagnostics = linter(
     const text = doc.toString();
     const problems = [
       ...jsonProblems(target.path, text),
-      ...lintProblems(target.path, await requestLintText(target, text)),
+      ...(await markdownProblems(target.path, text)),
+      ...(isDocPath(target.path) ? [] : lintProblems(target.path, await requestLintText(target, text))),
     ];
     setFileProblems(target.path, problems);
     const count = (s: string) => problems.filter((d) => d.severity === s).length;
@@ -40,6 +43,6 @@ const untrack = ViewPlugin.define((view) => ({
   },
 }));
 
-// Squiggles, Problems rows and status bar counts for JSON (parse errors, Biome) and Python (ruff) files.
+// Squiggles, Problems rows and status bar counts for JSON (parse errors, Biome), Python (ruff) and Markdown (link checks) files.
 export const fileLinter = (path: string) =>
-  isJson(path) || isPython(path) ? [diagnostics, lintGutter(), untrack] : [];
+  isJson(path) || isPython(path) || isDocPath(path) ? [diagnostics, lintGutter(), untrack] : [];

@@ -166,6 +166,12 @@ needed; focus stays on the source. The document follows the unsaved text 150 ms 
 preview scrolls to the heading at the source caret (`headingIndexAt` in `docs/markdownRender.ts`). While the text is
 unsaved the rendered blocks have no edit pens.
 
+Markdown authoring (`editor/markdown/`): in a Markdown source buffer, typing `](` suggests repo paths relative to the
+file (picking a folder opens the list of its entries), and `](#` or `](file.md#` suggests that file's heading slugs.
+Pasting a URL over selected text makes `[text](url)`, and dropping an Explorer file inserts a relative link (`![](...)`
+for images). A link to a missing file or heading gets a warning squiggle and a Problems row (`linkProblems` in
+`mdLinks.ts`, run by `fileLinter.ts`).
+
 ## Status bar
 
 While the file tab is shown the status bar adds VS Code's editor items (`app/shell/statusbar/EditorItems.tsx`, fed by

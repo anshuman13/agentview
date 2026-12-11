@@ -6,6 +6,9 @@ import { parentOf, type Row } from './useFileTree';
 const dropDir = (r: Row | null) => (!r ? '' : r.dir ? r.path : parentOf(r.path));
 const canMove = (from: string, dir: string) => parentOf(from) !== dir && !underPath(dir, from);
 
+// The drag data type for a repo path, read by Markdown buffers to insert a link.
+export const PATH_DRAG = 'application/x-agentview-path';
+
 // Drag and drop of Explorer rows into folders; Esc cancels the drag, a folder never drops into itself.
 export function useTreeDrag(onMove: (from: string, dir: string) => void) {
   const [drag, setDrag] = useState<string | null>(null);
@@ -42,6 +45,7 @@ export function useTreeDrag(onMove: (from: string, dir: string) => void) {
     onDragStart: (e: DragEvent) => {
       e.dataTransfer.effectAllowed = 'move';
       e.dataTransfer.setData('text/plain', r.path);
+      e.dataTransfer.setData(PATH_DRAG, r.path);
       setDrag(r.path);
     },
     onDragEnd: end,
