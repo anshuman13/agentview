@@ -114,6 +114,22 @@ describe('tsQuery', () => {
     expect(await tsQuery(server, 'main.ts', main, 'signatureHelp', main.length - 1)).toEqual({ signature: null });
   });
 
+  it('uses the unsaved text of the other file, and its disk text once dropped', async () => {
+    const edited = `// moved\n\n${lib}`;
+    const others = [{ path: 'lib.ts', text: edited }];
+    expect(await tsQuery(server, 'main.ts', main, 'definition', callAt, undefined, undefined, others)).toEqual({
+      spans: [{ path: 'lib.ts', line: 4, col: 17, endLine: 4, endCol: 20 }],
+    });
+    const r = await tsQuery(server, 'main.ts', main, 'rename', callAt, undefined, 'plus', others);
+    expect('rename' in r && r.rename.find((f) => f.path === 'lib.ts')).toEqual({
+      path: 'lib.ts',
+      edits: [{ line: 4, col: 17, endLine: 4, endCol: 20, insert: 'plus' }],
+    });
+    expect(await tsQuery(server, 'main.ts', main, 'definition', callAt)).toEqual({
+      spans: [{ path: 'lib.ts', line: 2, col: 17, endLine: 2, endCol: 20 }],
+    });
+  });
+
   it('refuses other files and paths outside the project', async () => {
     expect(await tsQuery(server, 'notes.md', '', 'diagnostics')).toEqual({
       error: 'not a TypeScript or JavaScript file',

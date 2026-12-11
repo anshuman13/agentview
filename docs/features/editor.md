@@ -131,11 +131,13 @@ with unsaved editor text are skipped and named in the toast; a shown file reload
 
 ## TypeScript
 
-`POST /api/ts {path, text, op, pos}` answers TypeScript questions about a `.ts`, `.tsx`, `.js` or `.jsx` file
+`POST /api/ts {path, text, op, pos, others}` answers TypeScript questions about a `.ts`, `.tsx`, `.js` or `.jsx` file
 (`server/src/workspace/tsserver.ts`). The server runs one `tsserver` per project folder, the folder's own
 `node_modules/typescript/lib/tsserver.js` or else AgentView's, under Bun, started on first use and stopped after 10
-idle minutes. Each request first sends the editor's text (opened once, then replaced when it changed), so answers match
-unsaved edits. `op` is `quickinfo` (`{info: {kind, text, docs}}`, or `null`), `definition` or `references`
+idle minutes. Each request first sends the editor's text (opened once, then replaced when it changed) and the unsaved
+text of every other TS file read through the same chat (`others`, from `buffers.ts`), and closes tsserver's copy of
+files no longer sent so it reads them from disk again; so definition, references, rename and diagnostics match unsaved
+edits in any open file. Requests run one at a time per tsserver. `op` is `quickinfo` (`{info: {kind, text, docs}}`, or `null`), `definition` or `references`
 (`{spans}` with project-relative paths, 1-based line and column, references with their line text; spans outside the
 project are dropped), `diagnostics` (syntactic plus semantic, `{diagnostics}` with `severity` error, warning or
 info), `completions` (`{completions}`: name, kind, sort text, and for an auto-import its `module` and `action`) or

@@ -17,7 +17,7 @@ import type {
   TsReply,
   TsSpan,
 } from '../../../../../shared/protocol';
-import { api, setUi } from '../../../app/store';
+import { api, getState, setUi } from '../../../app/store';
 import { apiUrl } from '../../../app/api';
 import { toast } from '../../../ui';
 import { highlightLines, parserFor } from '../../../ui/code/codeHighlight';
@@ -25,6 +25,7 @@ import { createStore } from '../../../ui/hooks/createStore';
 import { formatTarget } from '../format';
 import { keyLabel, tsProblems, type EditorCommand } from '../commands';
 import { altLetters } from '../keymap';
+import { buffersOf } from '../buffers';
 import { signatureHelp } from './signatureHelp';
 
 export const isTsFile = (path: string) => /\.[cm]?[jt]sx?$/.test(path);
@@ -53,6 +54,12 @@ export const changesOf = (doc: Text, f: TsFileEdits) =>
     doc.length,
   );
 
+// The unsaved text of the other TS files read through the same chat, so cross-file answers match it.
+const otherBuffers = (path: string, chat?: string) =>
+  buffersOf(getState().session.id)
+    .filter((b) => b.path !== path && b.from === chat && isTsFile(b.path))
+    .map((b) => ({ path: b.path, text: b.text }));
+
 export async function requestTs(
   view: EditorView,
   op: TsOp,
@@ -68,7 +75,15 @@ export async function requestTs(
     const r = await fetch(url, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ path: target.path, text, op, pos, entry, name }),
+      body: JSON.stringify({
+        path: target.path,
+        text,
+        op,
+        pos,
+        entry,
+        name,
+        others: otherBuffers(target.path, target.chat),
+      }),
     });
     return r.ok ? ((await r.json()) as TsReply) : null;
   } catch {

@@ -10,6 +10,10 @@ const buffers = createStore<ReadonlyMap<string, Buffer>>(new Map());
 export const bufferKey = (chat: string, path: string) => `${chat}\n${path}`;
 export const getBuffer = (key: string) => buffers.get().get(key);
 export const editorsDirty = () => buffers.get().size > 0;
+export const buffersOf = (chat: string) =>
+  [...buffers.get()]
+    .filter(([k]) => k.startsWith(`${chat}\n`))
+    .map(([k, b]) => ({ path: k.slice(chat.length + 1), ...b }));
 export const useDirty = (key: string) => buffers.use((m) => m.has(key));
 const pathsOf = (keys: string, chat: string) =>
   keys

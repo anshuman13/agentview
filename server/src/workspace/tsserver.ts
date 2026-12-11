@@ -51,6 +51,7 @@ export class TsServer {
   private pending = new Map<number, Pending>();
   private texts = new Map<string, string>();
   private idle: Timer | undefined;
+  private queue: Promise<unknown> = Promise.resolve();
   exited: Promise<number>;
 
   constructor(
@@ -145,6 +146,22 @@ export class TsServer {
           { fileName: file, textChanges: [{ start: { line: 1, offset: 1 }, end: endOf(last), newText: text }] },
         ],
       });
+  }
+
+  // Runs fn after the queries before it, so one query's open files are not closed by another until it is answered.
+  exclusive<T>(fn: () => Promise<T>): Promise<T> {
+    const run = this.queue.then(fn, fn);
+    this.queue = run.catch(() => undefined);
+    return run;
+  }
+
+  // Opens each file with the editor's text and closes the ones the editor no longer holds, so tsserver reads them
+  // from disk again.
+  async syncAll(open: Map<string, string>) {
+    const closed = [...this.texts.keys()].filter((f) => !open.has(f));
+    for (const f of closed) this.texts.delete(f);
+    if (closed.length) await this.request('updateOpen', { closedFiles: closed });
+    for (const [file, text] of open) await this.sync(file, text);
   }
 }
 
@@ -418,7 +435,10 @@ const OPS: Record<TsOp, (a: Ask) => Promise<TsReply>> = {
   diagnostics: (a) => diagnostics(a.server, a.at.file),
 };
 
-// Answers one language request for a file in root, using the editor's unsaved text.
+export type TsBuffer = { path: string; text: string };
+
+// Answers one language request for a file in root, using the editor's unsaved text for it and for the other unsaved
+// files in others.
 export async function tsQuery(
   server: TsServer,
   rel: string,
@@ -427,15 +447,24 @@ export async function tsQuery(
   pos = 0,
   entry?: TsCompletionEntry,
   name?: string,
+  others: TsBuffer[] = [],
 ): Promise<TsReply> {
   const file = safeResolve(server.root, rel);
   if (!TS_FILE.test(file)) return { error: 'not a TypeScript or JavaScript file' };
-  try {
-    await server.sync(file, text);
-    return await OPS[op]({ server, at: { file, ...locAt(text, pos) }, text, entry, name });
-  } catch (err) {
-    return { error: errText(err) };
-  }
+  return server.exclusive(async () => {
+    try {
+      const open = new Map<string, string>();
+      for (const o of others) {
+        const f = safeResolve(server.root, o.path);
+        if (TS_FILE.test(f)) open.set(f, o.text);
+      }
+      open.set(file, text);
+      await server.syncAll(open);
+      return await OPS[op]({ server, at: { file, ...locAt(text, pos) }, text, entry, name });
+    } catch (err) {
+      return { error: errText(err) };
+    }
+  });
 }
 
 export const tsRequest = (
@@ -446,4 +475,5 @@ export const tsRequest = (
   pos?: number,
   entry?: TsCompletionEntry,
   name?: string,
-) => tsQuery(serverFor(path.resolve(root)), rel, text, op, pos, entry, name);
+  others?: TsBuffer[],
+) => tsQuery(serverFor(path.resolve(root)), rel, text, op, pos, entry, name, others);
