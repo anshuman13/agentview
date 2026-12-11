@@ -290,6 +290,52 @@ async function organizeImports(server: TsServer, file: string): Promise<TsReply>
   return { edits: fileEdits(server.root, changes) };
 }
 
+type Parts = { text: string }[];
+type SignatureHelp = {
+  items: {
+    prefixDisplayParts: Parts;
+    suffixDisplayParts: Parts;
+    separatorDisplayParts: Parts;
+    parameters: { displayParts: Parts; documentation: unknown }[];
+    documentation: unknown;
+    tags?: { name: string; text?: unknown }[];
+  }[];
+  selectedItemIndex: number;
+  argumentIndex: number;
+};
+
+const joined = (parts: Parts) => parts.map((p) => p.text).join('');
+
+// The signature of the call around the caret, its active parameter located in the text; null outside a call.
+async function signatureHelp(server: TsServer, at: At): Promise<TsReply> {
+  const h = await server.request<SignatureHelp | undefined>('signatureHelp', at).catch(() => undefined);
+  const item = h?.items[h.selectedItemIndex];
+  if (!h || !item) return { signature: null };
+  let text = joined(item.prefixDisplayParts);
+  let from = 0;
+  let to = 0;
+  item.parameters.forEach((p, i) => {
+    if (i) text += joined(item.separatorDisplayParts);
+    if (i === h.argumentIndex) from = text.length;
+    text += joined(p.displayParts);
+    if (i === h.argumentIndex) to = text.length;
+  });
+  text += joined(item.suffixDisplayParts);
+  const param = item.parameters[h.argumentIndex];
+  return {
+    signature: {
+      text,
+      from,
+      to,
+      param: param ? docText(param.documentation) : '',
+      docs: docsOf(
+        item.documentation,
+        item.tags?.filter((t) => t.name !== 'param'),
+      ),
+    },
+  };
+}
+
 async function completions(server: TsServer, at: At): Promise<TsReply> {
   const c = await server.request<CompletionInfo | undefined>('completionInfo', at).catch(() => undefined);
   return {
@@ -366,6 +412,7 @@ const OPS: Record<TsOp, (a: Ask) => Promise<TsReply>> = {
   rename: async (a) => (a.name ? rename(a.server, a.at, a.name) : { error: 'rename needs a name' }),
   codeFixes: (a) => codeFixes(a.server, a.at),
   organizeImports: (a) => organizeImports(a.server, a.at.file),
+  signatureHelp: (a) => signatureHelp(a.server, a.at),
   definition: (a) => definition(a.server, a.at),
   references: (a) => references(a.server, a.at),
   diagnostics: (a) => diagnostics(a.server, a.at.file),

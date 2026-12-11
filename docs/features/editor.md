@@ -166,6 +166,10 @@ In the file view (`web/src/workspace/editor/ts/tsClient.ts`, only for those exte
   there a toast says so.
 - ⇧⌥O (palette: Editor: Organize Imports) sorts the file's imports and drops unused ones, one undo step; nothing
   happens if the text changed while it was asked.
+- Signature help (`editor/ts/signatureHelp.ts`, tsserver `signatureHelp`): typing `(` or `,` in a call, or ⇧⌘Space
+  (palette: Editor: Trigger Parameter Hints), shows the signature above the caret with the active parameter in bold,
+  its docs and the function's docs. It is asked again on every edit or caret move and closes when the caret leaves
+  the call; Esc closes it (after an open suggest list).
 - Diagnostics come through `@codemirror/lint` 750ms after typing stops: a wavy underline (error, warning, info
   colours), a dot in the gutter, the message on hover, F8 to the next one. The status bar shows the error and warning
   count before Ln/Col; a click opens the problems list (also the palette's Editor: Show Problems).

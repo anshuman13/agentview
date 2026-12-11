@@ -25,6 +25,7 @@ import { createStore } from '../../../ui/hooks/createStore';
 import { formatTarget } from '../format';
 import { keyLabel, tsProblems, type EditorCommand } from '../commands';
 import { altLetters } from '../keymap';
+import { signatureHelp } from './signatureHelp';
 
 export const isTsFile = (path: string) => /\.[cm]?[jt]sx?$/.test(path);
 
@@ -274,12 +275,19 @@ const renameCmd: Command = (view) => {
   return true;
 };
 
+// Signature help as you type '(' or ',' inside a call, or on Shift+Cmd+Space.
+const signatures = signatureHelp(async (view, pos) => {
+  const r = await requestTs(view, 'signatureHelp', pos);
+  return r && 'signature' in r ? r.signature : null;
+});
+
 const TS_KEYS = [
   { key: 'F12', run: definitionCmd, id: 'definition', label: 'Go to Definition' },
   { key: 'Shift-F12', run: referencesCmd, id: 'references', label: 'Go to References' },
   { key: 'F2', run: renameCmd, id: 'rename', label: 'Rename Symbol' },
   { key: 'Mod-.', run: quickFixCmd, id: 'quickFix', label: 'Quick Fix...' },
   { key: 'Shift-Alt-o', run: organizeImportsCmd, id: 'organizeImports', label: 'Organize Imports' },
+  { key: 'Mod-Shift-Space', run: signatures.command, id: 'parameterHints', label: 'Trigger Parameter Hints' },
   { key: 'F8', run: nextDiagnostic, id: 'nextProblem', label: 'Go to Next Problem' },
 ];
 
@@ -290,11 +298,13 @@ export const TS_COMMANDS: EditorCommand[] = [
 ];
 
 // Hover, completions (as you type, Ctrl+Space), go to definition (F12, Cmd+click), references (Shift+F12), quick
-// fixes (Cmd+.), organize imports (Shift+Alt+O) and diagnostics for a TypeScript or JavaScript file, answered by the repo's tsserver through POST /api/ts.
+// fixes (Cmd+.), organize imports (Shift+Alt+O), signature help and diagnostics for a TypeScript or JavaScript
+// file, answered by the repo's tsserver through POST /api/ts.
 export const tsFeatures = (path: string) =>
   isTsFile(path)
     ? [
         hover,
+        signatures.extension,
         autocompletion({ override: [tsCompletions] }),
         diagnostics,
         lintGutter(),

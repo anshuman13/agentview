@@ -828,7 +828,8 @@ export type TsOp =
   | 'completionDetails'
   | 'rename'
   | 'codeFixes'
-  | 'organizeImports';
+  | 'organizeImports'
+  | 'signatureHelp';
 // A completion entry; `entry` sends name, source and data back for its details.
 export type TsCompletion = {
   name: string;
@@ -852,6 +853,8 @@ export type TsDiagnostic = Omit<TsSpan, 'path' | 'text'> & {
 // Edits in one file (a rename, a fix): 1-based spans in tsserver's text of it, each replaced by insert.
 export type TsFileEdits = { path: string; edits: (Omit<TsSpan, 'path' | 'text'> & { insert: string })[] };
 export type TsFix = { description: string; files: TsFileEdits[] };
+// The call's signature with the active parameter at [from, to) of text, its docs, and the signature's docs.
+export type TsSignature = { text: string; from: number; to: number; param: string; docs: string };
 export type TsReply =
   | { info: { kind: string; text: string; docs: string } | null }
   | { spans: TsSpan[] }
@@ -861,6 +864,7 @@ export type TsReply =
   | { rename: TsFileEdits[] }
   | { fixes: TsFix[] }
   | { edits: TsFileEdits[] }
+  | { signature: TsSignature | null }
   | { error: string };
 export type MemoryFile = {
   path: string;

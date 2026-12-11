@@ -45,11 +45,18 @@ test('unsaved text survives switching files and is saved on close', async ({ pag
 
   await row.hover();
   await row.getByRole('button', { name: 'Close compaction.ts' }).click();
-  const ask = page.getByRole('alertdialog', { name: 'Save the changes to compaction.ts?' });
+  const ask = page.getByRole('alertdialog', {
+    name: 'Save the changes to compaction.ts?',
+  });
   await expect(ask).toBeVisible();
   await ask.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(ask).toBeHidden();
-  expect(puts).toEqual([{ path: 'server/src/session/compaction.ts', body: 'export const limit = 10;\n// typed' }]);
+  expect(puts).toEqual([
+    {
+      path: 'server/src/session/compaction.ts',
+      body: 'export const limit = 10;\n// typed',
+    },
+  ]);
   await expect(row).toBeHidden();
 });
 
@@ -205,7 +212,10 @@ test('file tabs: pin, dirty dot, middle-click close, reopen and close with Cmd+W
   await openExplorer(page);
   const tree = page.getByRole('tree', { name: 'Files' });
   const strip = page.getByRole('tablist', { name: 'Editor' });
-  const tab = (name: string) => strip.getByRole('tab', { name: new RegExp(`^${name.replace('.', '\\.')}\\b`) });
+  const tab = (name: string) =>
+    strip.getByRole('tab', {
+      name: new RegExp(`^${name.replace('.', '\\.')}\\b`),
+    });
   for (const f of ['build.ts', 'chatMentions.ts', 'compaction.ts'])
     await tree.locator(`[data-path="server/src/session/${f}"]`).click();
   await expect(tab('compaction.ts')).toHaveAttribute('aria-selected', 'true');
@@ -254,7 +264,9 @@ test('split editor: Cmd+\\ splits, each group keeps its file and tabs, the last 
     (u) => u.pathname === '/api/file',
     (r) => {
       const path = new URL(r.request().url()).searchParams.get('path') ?? '';
-      return r.fulfill({ json: { content: files[path] ?? 'export const x = 1;\n', mtime: 1 } });
+      return r.fulfill({
+        json: { content: files[path] ?? 'export const x = 1;\n', mtime: 1 },
+      });
     },
   );
   await openExplorer(page);
@@ -439,7 +451,9 @@ test('minimap draws the file, shades the view and scrolls on click', async ({ pa
     await expect(pane.locator('.cm-content')).toContainText('value0');
     const map = pane.locator('.cd-minimap');
     await expect(map).toBeVisible();
-    await pane.screenshot({ path: info.outputPath(`editor-minimap-${scheme}.png`) });
+    await pane.screenshot({
+      path: info.outputPath(`editor-minimap-${scheme}.png`),
+    });
   }
   const pane = page.locator('.cd-pane');
   const scroller = pane.locator('.cm-scroller');
@@ -471,7 +485,12 @@ test('search across files: regex, grouped results and Replace All writes once pe
         json: {
           more: false,
           hits: [
-            { path: 'server/src/a.ts', line: 1, text: 'const foo1 = 1;', ranges: [[6, 10]] },
+            {
+              path: 'server/src/a.ts',
+              line: 1,
+              text: 'const foo1 = 1;',
+              ranges: [[6, 10]],
+            },
             {
               path: 'server/src/a.ts',
               line: 2,
@@ -481,7 +500,12 @@ test('search across files: regex, grouped results and Replace All writes once pe
                 [13, 17],
               ],
             },
-            { path: 'web/src/b.ts', line: 1, text: 'export const foo3 = 3;', ranges: [[13, 17]] },
+            {
+              path: 'web/src/b.ts',
+              line: 1,
+              text: 'export const foo3 = 3;',
+              ranges: [[13, 17]],
+            },
           ],
         },
       });
@@ -523,7 +547,10 @@ test('search across files: regex, grouped results and Replace All writes once pe
   await expect
     .poll(() => puts)
     .toEqual([
-      { path: 'server/src/a.ts', body: 'const bar1 = 1;\nconst bar2 = bar1;\n' },
+      {
+        path: 'server/src/a.ts',
+        body: 'const bar1 = 1;\nconst bar2 = bar1;\n',
+      },
       { path: 'web/src/b.ts', body: 'export const bar3 = 3;\n' },
     ]);
 });
@@ -535,7 +562,12 @@ test('TypeScript: hover card, error squiggle, F12 to another file and Shift+F12 
     (u) => u.pathname === '/api/file',
     (r) => {
       const path = new URL(r.request().url()).searchParams.get('path') ?? '';
-      return r.fulfill({ json: { content: path.endsWith('compaction.ts') ? code : files[path], mtime: 1 } });
+      return r.fulfill({
+        json: {
+          content: path.endsWith('compaction.ts') ? code : files[path],
+          mtime: 1,
+        },
+      });
     },
   );
   await page.route(
@@ -565,7 +597,13 @@ test('TypeScript: hover card, error squiggle, F12 to another file and Shift+F12 
             },
           ],
         },
-        quickinfo: { info: { kind: 'const', text: 'const limit: 10', docs: 'How many turns a chat keeps.' } },
+        quickinfo: {
+          info: {
+            kind: 'const',
+            text: 'const limit: 10',
+            docs: 'How many turns a chat keeps.',
+          },
+        },
         completions: {
           completions: [
             { name: 'addEventListener', kind: 'function', sort: '15' },
@@ -583,7 +621,13 @@ test('TypeScript: hover card, error squiggle, F12 to another file and Shift+F12 
           details: {
             text: 'function addMention(name: string): void',
             docs: 'Adds a mention to the chat.',
-            edits: [{ from: 0, to: 0, insert: "import { addMention } from './mentions';\n" }],
+            edits: [
+              {
+                from: 0,
+                to: 0,
+                insert: "import { addMention } from './mentions';\n",
+              },
+            ],
           },
         },
         definition: { spans: [at('server/src/session/chatMentions.ts', 1)] },
@@ -641,7 +685,9 @@ test('nothing lost: diff views, revert, Add to chat and the conflict banner', as
     (u) => u.pathname === '/api/file',
     (r) => {
       if (r.request().method() !== 'PUT')
-        return r.fulfill({ json: { content: loginNew, original: loginOld, mtime: 1 } });
+        return r.fulfill({
+          json: { content: loginNew, original: loginOld, mtime: 1 },
+        });
       const force = new URL(r.request().url()).searchParams.has('force');
       puts.push({ body: r.request().postData() ?? '', force });
       return puts.length === 2
@@ -711,7 +757,12 @@ test('nothing lost: Markdown render and CSV table keep their toggles', async ({ 
   await page.route(
     (u) => u.pathname === '/api/file',
     (r) =>
-      r.fulfill({ json: { content: text[new URL(r.request().url()).searchParams.get('path') ?? ''] ?? '', mtime: 1 } }),
+      r.fulfill({
+        json: {
+          content: text[new URL(r.request().url()).searchParams.get('path') ?? ''] ?? '',
+          mtime: 1,
+        },
+      }),
   );
   await page.goto('/');
   await page.locator('.activitybar [data-view="explorer"]').click();
@@ -757,11 +808,20 @@ test('TypeScript: F2 renames in the open file and, after a Confirm, in a closed 
       const body = r.request().postDataJSON() as { op: string; name?: string };
       asked.push(body);
       if (body.op !== 'rename') return r.fulfill({ json: { error: 'stub' } });
-      const span = (line: number, col: number) => ({ line, col, endLine: line, endCol: col + 5, insert: body.name });
+      const span = (line: number, col: number) => ({
+        line,
+        col,
+        endLine: line,
+        endCol: col + 5,
+        insert: body.name,
+      });
       return r.fulfill({
         json: {
           rename: [
-            { path: 'server/src/session/compaction.ts', edits: [span(1, 14), span(2, 22)] },
+            {
+              path: 'server/src/session/compaction.ts',
+              edits: [span(1, 14), span(2, 22)],
+            },
             { path: 'server/src/session/turns.ts', edits: [span(1, 10)] },
           ],
         },
@@ -792,7 +852,12 @@ test('TypeScript: F2 renames in the open file and, after a Confirm, in a closed 
 
   await expect(content).toContainText('export const maxTurns = 10;');
   await expect(content).toContainText('export const total = maxTurns;');
-  expect(puts).toEqual([{ path: 'server/src/session/turns.ts', body: "import { maxTurns } from './compaction';\n" }]);
+  expect(puts).toEqual([
+    {
+      path: 'server/src/session/turns.ts',
+      body: "import { maxTurns } from './compaction';\n",
+    },
+  ]);
   expect(asked.find((a) => a.op === 'rename')?.name).toBe('maxTurns');
   await content.click();
   await page.keyboard.press('ControlOrMeta+z');
@@ -811,7 +876,13 @@ test('TypeScript: Cmd+. applies a quick fix and Shift+Alt+O organizes imports', 
     (r) => {
       const body = r.request().postDataJSON() as { op: string; pos?: number };
       asked.push(body);
-      const edit = (line: number, endLine: number, insert: string) => ({ line, col: 1, endLine, endCol: 1, insert });
+      const edit = (line: number, endLine: number, insert: string) => ({
+        line,
+        col: 1,
+        endLine,
+        endCol: 1,
+        insert,
+      });
       const path = 'server/src/session/compaction.ts';
       if (body.op === 'codeFixes')
         return r.fulfill({
@@ -819,13 +890,24 @@ test('TypeScript: Cmd+. applies a quick fix and Shift+Alt+O organizes imports', 
             fixes: [
               {
                 description: "Add import from './limits'",
-                files: [{ path, edits: [edit(1, 1, "import { limit } from './limits';\n")] }],
+                files: [
+                  {
+                    path,
+                    edits: [edit(1, 1, "import { limit } from './limits';\n")],
+                  },
+                ],
               },
-              { description: "Declare 'limit'", files: [{ path, edits: [edit(2, 2, 'const limit = 0;\n')] }] },
+              {
+                description: "Declare 'limit'",
+                files: [{ path, edits: [edit(2, 2, 'const limit = 0;\n')] }],
+              },
             ],
           },
         });
-      if (body.op === 'organizeImports') return r.fulfill({ json: { edits: [{ path, edits: [edit(2, 3, '')] }] } });
+      if (body.op === 'organizeImports')
+        return r.fulfill({
+          json: { edits: [{ path, edits: [edit(2, 3, '')] }] },
+        });
       return r.fulfill({ json: { error: 'stub' } });
     },
   );
@@ -852,4 +934,56 @@ test('TypeScript: Cmd+. applies a quick fix and Shift+Alt+O organizes imports', 
   await expect(content).toContainText('unused');
   await page.keyboard.press('ControlOrMeta+z');
   await expect(content).not.toContainText('./limits');
+});
+
+test('TypeScript: typing ( shows signature help, , moves the bold parameter, Esc closes', async ({ page }, info) => {
+  const code = "import { add } from './lib';\nexport const sum = 1;\n";
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => r.fulfill({ json: { content: code, mtime: 1 } }),
+  );
+  await page.route(
+    (u) => u.pathname === '/api/ts',
+    (r) => {
+      const body = r.request().postDataJSON() as {
+        op: string;
+        text: string;
+        pos: number;
+      };
+      if (body.op !== 'signatureHelp') return r.fulfill({ json: { error: 'stub' } });
+      const before = body.text.slice(0, body.pos);
+      const call = before.lastIndexOf('add(');
+      if (call < 0 || before.slice(call).includes(')')) return r.fulfill({ json: { signature: null } });
+      const second = before.slice(call).includes(',');
+      const signature = {
+        text: 'add(a: number, b: number): number',
+        from: second ? 15 : 4,
+        to: second ? 24 : 13,
+        param: second ? 'The second number.' : 'The first number.',
+        docs: 'Adds two numbers.',
+      };
+      return r.fulfill({ json: { signature } });
+    },
+  );
+  await openExplorer(page);
+  await page.getByRole('tree', { name: 'Files' }).locator('[data-path="server/src/session/compaction.ts"]').click();
+  const content = page.locator('.cd-pane .cm-content');
+  await expect(content).toContainText('sum = 1');
+
+  await content.getByText('1', { exact: true }).click();
+  await page.keyboard.press('End');
+  await page.keyboard.type(' + add(');
+  const card = page.locator('.cd-ts-signature');
+  await expect(card.locator('b')).toHaveText('a: number');
+  await expect(card).toContainText('The first number.');
+  await page.keyboard.type('1,');
+  await expect(card.locator('b')).toHaveText('b: number');
+  await page.screenshot({ path: info.outputPath('editor-ts-signature.png') });
+  await page.keyboard.press('Escape');
+  await expect(card).toBeHidden();
+
+  await page.keyboard.press('ControlOrMeta+Shift+Space');
+  await expect(card.locator('b')).toHaveText('b: number');
+  await page.keyboard.type(' 2)');
+  await expect(card).toBeHidden();
 });

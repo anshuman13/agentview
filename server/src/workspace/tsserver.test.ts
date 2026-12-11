@@ -105,6 +105,15 @@ describe('tsQuery', () => {
     });
   });
 
+  it('shows the signature with the active parameter inside a call', async () => {
+    const text = "import { add } from './lib';\n\nexport const sum = add(1, ";
+    const r = await tsQuery(server, 'main.ts', text, 'signatureHelp', text.length);
+    expect(r).toEqual({
+      signature: { text: 'add(a: number, b: number): number', from: 15, to: 24, param: '', docs: 'Adds two numbers.' },
+    });
+    expect(await tsQuery(server, 'main.ts', main, 'signatureHelp', main.length - 1)).toEqual({ signature: null });
+  });
+
   it('refuses other files and paths outside the project', async () => {
     expect(await tsQuery(server, 'notes.md', '', 'diagnostics')).toEqual({
       error: 'not a TypeScript or JavaScript file',
