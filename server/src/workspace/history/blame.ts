@@ -24,18 +24,24 @@ export function parseBlame(out: string): GitBlame {
     if (head) {
       [, hash] = head;
       line = Number(head[2]);
-      current = commits[hash] ??= { author: '', email: '', at: 0, subject: '', message: '' };
+      current = commits[hash] ??= { author: '', email: '', at: 0, subject: '', message: '', path: '' };
       continue;
     }
-    if (!current) continue;
-    const sp = l.indexOf(' ');
-    const [key, value] = [l.slice(0, sp), l.slice(sp + 1)];
-    if (key === 'author') current.author = value;
-    else if (key === 'author-mail') current.email = value.replace(/^<|>$/g, '');
-    else if (key === 'author-time') current.at = Number(value) * 1000;
-    else if (key === 'summary' && hash !== UNCOMMITTED) current.subject = current.message = value;
+    if (current) setField(current, l, hash === UNCOMMITTED);
   }
   return { hunks, commits };
+}
+
+// One `key value` line of a commit's porcelain fields.
+function setField(c: BlameCommit, l: string, uncommitted: boolean) {
+  const sp = l.indexOf(' ');
+  const [key, value] = [l.slice(0, sp), l.slice(sp + 1)];
+  if (key === 'author') c.author = value;
+  else if (key === 'author-mail') c.email = value.replace(/^<|>$/g, '');
+  else if (key === 'author-time') c.at = Number(value) * 1000;
+  else if (key === 'summary' && !uncommitted) c.subject = c.message = value;
+  else if (key === 'filename') c.path ||= value;
+  else if (key === 'previous') [c.base, c.from] = [value.slice(0, 40), value.slice(41)];
 }
 
 const rel = (cwd: string, query: URLSearchParams) => path.relative(cwd, safeResolve(cwd, query.get('path') ?? ''));

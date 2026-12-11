@@ -41,6 +41,12 @@ describe('blame', () => {
     const alice = by(b.hunks[1].hash);
     expect(alice).toMatchObject({ author: 'Alice', email: 'alice@x', message: 'Change two\n\nWhy it changed.' });
     expect(alice.at).toBeGreaterThan(1_700_000_000_000);
+    expect(alice).toMatchObject({ path: 'a.txt', from: 'a.txt' });
+    expect(by(b.hunks[0].hash)).toMatchObject({ path: 'a.txt' });
+    expect(by(b.hunks[0].hash).base).toBeUndefined();
+    const four = by(b.hunks[3].hash);
+    expect(four).toMatchObject({ path: 'src/b.txt', from: 'src/b.txt' });
+    expect(four.base).toBe(r.sh(['rev-parse', 'HEAD~1']).trim());
     expect(b.hunks[4].hash).toBe(UNCOMMITTED);
     r.sh(['checkout', '-q', '--', 'src/b.txt']);
   });

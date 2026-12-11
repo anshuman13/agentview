@@ -11,8 +11,8 @@ const blame: GitBlame = {
     { hash: 'b', start: 3, count: 1 },
   ],
   commits: {
-    a: { author: 'Ann', email: 'ann@x', at: NOW - 2 * DAY, subject: 'Add file', message: 'Add file' },
-    b: { author: 'Bo', email: 'bo@x', at: NOW - 3 * 30 * DAY, subject: 'Fix', message: 'Fix' },
+    a: { author: 'Ann', email: 'ann@x', at: NOW - 2 * DAY, subject: 'Add file', message: 'Add file', path: 'f' },
+    b: { author: 'Bo', email: 'bo@x', at: NOW - 3 * 30 * DAY, subject: 'Fix', message: 'Fix', path: 'f' },
   },
   me: 'ANN@x',
 };

@@ -487,6 +487,9 @@ async function routeBlame(page: Page) {
               at: Date.now() - 2 * day,
               subject: 'Keep the user signed in',
               message: 'Keep the user signed in\n\nThe session now lasts an hour.',
+              path: 'server/src/session/compact.ts',
+              base: 'def5678'.padEnd(40, '0'),
+              from: 'server/src/session/compact.ts',
             },
             [b]: {
               author: 'Linus',
@@ -494,6 +497,7 @@ async function routeBlame(page: Page) {
               at: Date.now() - 90 * day,
               subject: 'Merge branch feature/search into main',
               message: 'Merge branch feature/search into main',
+              path: 'server/src/session/compaction.ts',
             },
           },
           me: 'ada@x',
@@ -527,6 +531,18 @@ test('blame shows inline, in the gutter and in a hover card that opens the commi
   await expect(page.getByRole('region', { name: 'File history' }).locator('.graph-history-of')).toContainText(
     'compaction.ts',
   );
+});
+
+test("Open Changes in the blame card opens the commit's diff of the file under its old name", async ({ page }) => {
+  await routeBlame(page);
+  await openExplorer(page);
+  await page.getByRole('tree', { name: 'Files' }).locator('[data-path="server/src/session/compaction.ts"]').click();
+  const pane = page.locator('.cd-pane');
+  await pane.locator('.cm-content').getByText('line6 = 6').click();
+  await pane.locator('.cm-blame-inline').hover();
+  await page.locator('.blame-card').getByRole('button', { name: 'Open Changes' }).click();
+  await expect(page.locator('.cd-crumbs')).toContainText('compact.ts (abc1234)');
+  await expect(page.locator('.cm-deletedChunk, .cm-deletedLine').first()).toContainText('SESSION_MINUTES = 15');
 });
 
 test('line history from the blame card, then file history and a compare', async ({ page }, info) => {

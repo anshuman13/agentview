@@ -733,7 +733,17 @@ export type GitRefs = {
 };
 
 // Blame of the working file: line runs (1-based start) by commit; uncommitted lines carry the all-zero hash and no subject.
-export type BlameCommit = { author: string; email: string; at: number; subject: string; message: string };
+// `path` is the file's name in that commit; `base` is the commit's parent that had the file, named `from` there.
+export type BlameCommit = {
+  author: string;
+  email: string;
+  at: number;
+  subject: string;
+  message: string;
+  path: string;
+  base?: string;
+  from?: string;
+};
 export type GitBlame = {
   hunks: { hash: string; start: number; count: number }[];
   commits: Record<string, BlameCommit>;

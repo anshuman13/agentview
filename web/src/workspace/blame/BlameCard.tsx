@@ -2,6 +2,7 @@ import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import type { TooltipView } from '@codemirror/view';
 import type { GitBlame } from '../../../../shared/protocol';
+import { setUi } from '../../app/store';
 import { Avatar, Button, toast } from '../../ui';
 import { copyText } from '../../ui/util';
 import { age } from '../graph/GraphRow';
@@ -10,7 +11,7 @@ import { type LineRange, openCommit, showHistory } from './blameStore';
 
 type CardProps = { hash: string; blame: GitBlame; lines: LineRange; onDone: () => void };
 
-// The hover card of a blamed line: who, when, the full message and sha, with Open commit, Copy SHA and Line history.
+// The hover card of a blamed line: who, when, the full message and sha, with Open Changes (the commit's diff of this file, under its name then), Open commit, Copy SHA and Line history.
 function BlameHover({ hash, blame, lines, onDone }: CardProps) {
   const c = blame.commits[hash];
   const history = (
@@ -58,6 +59,20 @@ function BlameHover({ hash, blame, lines, onDone }: CardProps) {
           }}
         >
           Open commit
+        </Button>
+        <Button
+          small
+          icon="diff"
+          onClick={() => {
+            setUi({
+              openFile: c.path,
+              openRev: { hash, path: c.path, base: c.base ?? null, from: c.from, log: lines.path },
+              follow: false,
+            });
+            onDone();
+          }}
+        >
+          Open Changes
         </Button>
         <Button small icon="copy" onClick={copy}>
           Copy SHA
