@@ -160,19 +160,50 @@ describe('search', () => {
     (await route<GraphSearch>(merge.dir, 'search', { q })).commits.map((c) => c.subject);
 
   it('reads the prefix', () => {
-    expect(parseSearch('Author: bob')).toEqual({ kind: 'author', text: 'bob' });
-    expect(parseSearch(' fix ')).toEqual({ kind: 'message', text: 'fix' });
+    expect(parseSearch('Author: bob')).toEqual({ authors: ['bob'], files: [], changes: [], message: '' });
+    expect(parseSearch(' fix ')).toEqual({ authors: [], files: [], changes: [], message: 'fix' });
+    expect(parseSearch('author:anna fix  the file:a.ts change:"x = 1" bug')).toEqual({
+      authors: ['anna'],
+      files: ['a.ts'],
+      changes: ['x = 1'],
+      message: 'fix the bug',
+    });
+    expect(parseSearch('sha:abc author:x').sha).toBe('abc');
   });
 
   it('finds by message and author ignoring case, by sha prefix and by file', async () => {
     expect(await find('FIX')).toEqual(['Fix bug']);
     expect(await find('author:alice')).toEqual(['Fix bug']);
-    expect(await find('author:ALICE smith')).toEqual(['Fix bug']);
+    expect(await find('author:"ALICE smith"')).toEqual(['Fix bug']);
     const fix = (await route<GraphPage>(merge.dir, 'graph')).commits[2];
     expect(await find(`sha:${fix.hash.slice(0, 7)}`)).toEqual(['Fix bug']);
     expect(await find('sha:zz')).toEqual([]);
     expect(await find('file:widget')).toEqual(['Move file']);
     expect(await find('file:b.txt')).toEqual(['Move file', 'Add feature']);
+  });
+
+  it('combines author, message and file filters so all must hold', async () => {
+    expect(await find('author:alice fix')).toEqual(['Fix bug']);
+    expect(await find('author:alice feature')).toEqual([]);
+    expect(await find('author:alice file:b.txt')).toEqual([]);
+    expect(await find('file:b.txt feature')).toEqual(['Add feature']);
+  });
+
+  it('finds commits that add or remove a string with change:', async () => {
+    const { dir, sh } = tempRepo();
+    const commit = (text: string, msg: string) => {
+      writeFileSync(path.join(dir, 'a.txt'), text);
+      sh(['add', '.']);
+      sh(['commit', '-q', '-m', msg]);
+    };
+    commit('start\n', 'start');
+    commit('start\nneedle here\n', 'add needle');
+    commit('start\nneedle there\n', 'touch needle line');
+    commit('start\n', 'remove needle');
+    const changed = async (q: string) => (await route<GraphSearch>(dir, 'search', { q })).commits.map((c) => c.subject);
+    expect(await changed('change:needle')).toEqual(['remove needle', 'add needle']);
+    expect(await changed('change:"needle here" add')).toEqual(['add needle']);
+    await expect(changed('change:a change:b')).rejects.toThrow('one change');
   });
 
   it('pages results', async () => {

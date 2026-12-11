@@ -169,12 +169,29 @@ export async function graphPage(cwd: string, query: URLSearchParams): Promise<Gr
   };
 }
 
-export type SearchKind = 'message' | 'author' | 'sha' | 'file';
+export interface SearchQuery {
+  sha?: string;
+  authors: string[];
+  files: string[];
+  changes: string[];
+  message: string;
+}
 
-// `author:`, `sha:` and `file:` pick the kind; anything else searches messages.
-export function parseSearch(q: string): { kind: SearchKind; text: string } {
-  const m = /^(author|sha|file):\s*(.*)$/i.exec(q.trim());
-  return m ? { kind: m[1].toLowerCase() as SearchKind, text: m[2].trim() } : { kind: 'message', text: q.trim() };
+const TOKEN = /\b(author|file|change|sha):\s*(?:"([^"]*)"|(\S+))/gi;
+
+// Every `author:`, `file:` and `change:` token (a value with spaces in double quotes) plus the rest as message text; `sha:` stands alone.
+export function parseSearch(q: string): SearchQuery {
+  const out: SearchQuery = { authors: [], files: [], changes: [], message: '' };
+  const rest = q.replace(TOKEN, (_, kind: string, quoted: string | undefined, bare: string | undefined) => {
+    const value = (quoted ?? bare ?? '').trim();
+    const k = kind.toLowerCase();
+    if (!value) return ' ';
+    if (k === 'sha') out.sha = value;
+    else (k === 'author' ? out.authors : k === 'file' ? out.files : out.changes).push(value);
+    return ' ';
+  });
+  out.message = rest.replace(/\s+/g, ' ').trim();
+  return out;
 }
 
 async function shaSearch(cwd: string, scope: Scope, text: string, skip: number, limit: number) {
@@ -188,23 +205,25 @@ async function shaSearch(cwd: string, scope: Scope, text: string, skip: number, 
   return { commits: labelled(parseGraphLog(out), scope.keep), more: hits.length > skip + limit };
 }
 
-// Commits over the scope's refs whose message, author, sha prefix or changed file matches; message and author ignore case.
+// Commits over the scope's refs matching every filter: message and author ignoring case, changed file, a change that adds or removes a string (`-S`), or a sha prefix.
 export async function searchCommits(cwd: string, query: URLSearchParams): Promise<GraphSearch> {
   const { skip, limit } = paging(query);
-  const { kind, text } = parseSearch(query.get('q') ?? '');
-  if (!text) return { commits: [], more: false };
+  const { sha, authors, files, changes, message } = parseSearch(query.get('q') ?? '');
   const scope = await scopeOf(cwd, query);
-  if (kind === 'sha') return shaSearch(cwd, scope, text, skip, limit);
-  if (kind === 'file')
-    return scopedPage(
-      cwd,
-      scope,
-      [...scope.revs, '--', `:(glob,icase)**/*${text}*`, `:(glob,icase)**/*${text}*/**`],
-      skip,
-      limit,
-    );
-  const filter = kind === 'author' ? `--author=${text}` : `--grep=${text}`;
-  return scopedPage(cwd, scope, ['-i', '--fixed-strings', filter, ...scope.revs], skip, limit);
+  if (sha) return shaSearch(cwd, scope, sha, skip, limit);
+  if (!authors.length && !files.length && !changes.length && !message) return { commits: [], more: false };
+  if (changes.length > 1) throw new Error('Search one change: at a time');
+  const args = [
+    '-i',
+    '--fixed-strings',
+    '--all-match',
+    ...authors.map((a) => `--author=${a}`),
+    ...(message ? [`--grep=${message}`] : []),
+    ...changes.map((c) => `-S${c}`),
+    ...scope.revs,
+  ];
+  const paths = files.flatMap((f) => [`:(glob,icase)**/*${f}*`, `:(glob,icase)**/*${f}*/**`]);
+  return scopedPage(cwd, scope, paths.length ? [...args, '--', ...paths] : args, skip, limit);
 }
 
 const MAX_STATS = 200;
