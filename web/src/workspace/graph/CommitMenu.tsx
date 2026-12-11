@@ -68,11 +68,17 @@ const undoCommit = (commit: GraphCommit, run: Run): ConfirmRequest => ({
   run: () => run('undo-commit', { hash: commit.hash }),
 });
 
-// Unpushed commits on HEAD: one can be reworded, and squashed when its parent is unpushed too.
+// Unpushed commits on HEAD: one can be reworded, squashed or moved earlier when its parent is unpushed too, and moved
+// later past its unpushed child on HEAD (`later`, the child's hash).
 export const rewritable = (c: GraphCommit, page: GraphPage | null) => {
   const local = page?.local ?? [];
   const reword = c.parents.length <= 1 && local.includes(c.hash);
-  return { reword, squash: reword && c.parents.length === 1 && local.includes(c.parents[0]) };
+  const child = page?.commits.find((k) => k.parents.length === 1 && k.parents[0] === c.hash && local.includes(k.hash));
+  return {
+    reword,
+    squash: reword && c.parents.length === 1 && local.includes(c.parents[0]),
+    ...(reword && c.parents.length === 1 && child && { later: child.hash }),
+  };
 };
 
 const squashCommit = (commit: GraphCommit, run: Run): ConfirmRequest => ({
@@ -153,7 +159,7 @@ export function CommitMenuItems({
   onShowInGraph?: () => void;
   // HEAD, not yet on its upstream: offer Undo Commit.
   undo?: boolean;
-  rewrite?: { reword: boolean; squash: boolean };
+  rewrite?: { reword: boolean; squash: boolean; later?: string };
   // Two commits selected: compare them, the older on the left.
   compareSelected?: () => void;
   // Two or more selected non-merge commits off the current branch's history, newest first.
@@ -287,6 +293,16 @@ export function CommitMenuItems({
       {rewrite?.reword && (
         <MenuItem icon="edit" onClick={() => void rewordCommit(commit, run, ask)}>
           Reword...
+        </MenuItem>
+      )}
+      {rewrite?.squash && (
+        <MenuItem icon="arrow-down" onClick={() => void run('rewrite', { op: 'swap', hash })}>
+          Move Earlier
+        </MenuItem>
+      )}
+      {rewrite?.later && (
+        <MenuItem icon="arrow-up" onClick={() => void run('rewrite', { op: 'swap', hash: rewrite.later })}>
+          Move Later
         </MenuItem>
       )}
       {rewrite?.reword && (

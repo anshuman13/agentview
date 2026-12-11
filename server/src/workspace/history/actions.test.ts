@@ -624,6 +624,21 @@ describe('rewrite', () => {
     );
   });
 
+  it('swaps a commit with its parent, refuses a pushed parent and stops on conflicts', async () => {
+    const { me, hash } = local();
+    await post(me.dir, 'rewrite', { op: 'swap', hash: hash('three') });
+    expect(me.sh(['log', '--format=%s'])).toBe('two\nthree\none\ninit');
+    expect(me.sh(['status', '--porcelain'])).toBe('');
+    await expect(post(me.dir, 'rewrite', { op: 'swap', hash: hash('one') })).rejects.toThrow('already pushed');
+
+    write(me.dir, 'two.txt', 'two\nmore\n');
+    me.sh(['commit', '-q', '-am', 'four']);
+    await expect(post(me.dir, 'rewrite', { op: 'swap', hash: hash('four') })).rejects.toThrow(
+      'Rewriting stopped on conflicts',
+    );
+    expect(me.sh(['status'])).toContain('rebase');
+  });
+
   it('refuses pushed commits, merges, a dirty tree and denied rebases', async () => {
     const { me, hash } = local();
     await expect(post(me.dir, 'rewrite', { op: 'reword', hash: hash('init'), message: 'x' })).rejects.toThrow(

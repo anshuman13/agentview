@@ -130,6 +130,10 @@ const parentsOf = async (cwd: string, hash: string) =>
 const TODO_EDITOR =
   'f() { awk \'$1=="pick" && index(ENVIRON["REWRITE_HASH"], $2)==1 { $1=ENVIRON["REWRITE_OP"]; n++ } { print } END { exit !n }\' "$1" > "$1.av" && mv "$1.av" "$1"; }; f';
 
+// The pick line of REWRITE_HASH moves above the pick line before it; fails when that line is not right after another pick.
+const SWAP_EDITOR =
+  'f() { awk \'held != "" { if ($1=="pick" && index(ENVIRON["REWRITE_HASH"], $2)==1) { print; print held; held=""; n++; next } print held; held="" } $1=="pick" && !n { held=$0; next } { print } END { if (held != "") print held; exit !n }\' "$1" > "$1.av" && mv "$1.av" "$1"; }; f';
+
 const isAncestor = (cwd: string, hash: string) =>
   git(cwd, ['merge-base', '--is-ancestor', hash, 'HEAD']).then(
     () => true,
@@ -137,14 +141,15 @@ const isAncestor = (cwd: string, hash: string) =>
   );
 
 // The commit `git rebase -i` starts after (undefined: --root), once the rewrite is allowed.
-async function rewriteBase(cwd: string, hash: string, op: 'squash' | 'reword' | 'drop') {
+async function rewriteBase(cwd: string, hash: string, op: 'squash' | 'reword' | 'drop' | 'swap') {
   if (!(await isAncestor(cwd, hash))) throw new Error('This commit is not on the current branch');
   const parents = await parentsOf(cwd, hash);
   if (parents.length > 1) throw new Error('A merge commit cannot be rewritten');
-  const target = op === 'squash' ? parents[0] : hash;
-  if (!target) throw new Error('The first commit has no parent to squash into');
+  const target = op === 'squash' || op === 'swap' ? parents[0] : hash;
+  if (!target) throw new Error(`The first commit has no parent to ${op === 'swap' ? 'move past' : 'squash into'}`);
   if ((await pushed(cwd, hash)) || (await pushed(cwd, target))) throw new Error('This commit is already pushed');
   const base: string | undefined = (await parentsOf(cwd, target))[0];
+  if (op === 'swap' && !base) throw new Error('The first commit cannot be moved');
   if ((await git(cwd, ['rev-list', '--merges', base ? `${base}..HEAD` : 'HEAD'])).trim())
     throw new Error('A merge between this commit and HEAD cannot be rewritten');
   if ((await git(cwd, ['status', '--porcelain', '--untracked-files=no'])).trim())
@@ -152,17 +157,18 @@ async function rewriteBase(cwd: string, hash: string, op: 'squash' | 'reword' | 
   return base;
 }
 
-// Squash a commit into its parent (messages combined), reword it or drop it, through `git rebase -i`. Only unpushed commits
+// Squash a commit into its parent (messages combined), reword it, drop it or swap it with its parent, through `git rebase -i`. Only unpushed commits
 // on the current branch, with a clean tree and no merge between them and HEAD.
 async function rewrite(cwd: string, body: Body) {
   const op = text(body, 'op');
-  if (op !== 'squash' && op !== 'reword' && op !== 'drop') throw new Error('op must be squash, reword or drop');
+  if (op !== 'squash' && op !== 'reword' && op !== 'drop' && op !== 'swap')
+    throw new Error('op must be squash, reword, drop or swap');
   const hash = (await git(cwd, ['rev-parse', '--verify', `${arg(body, 'hash', 'commit')}^{commit}`])).trim();
   const message = String(body.message ?? '');
   if (op === 'reword' && !message.trim()) throw new Error('Commit message is empty');
   const base = await rewriteBase(cwd, hash, op);
   const env = {
-    GIT_SEQUENCE_EDITOR: TODO_EDITOR,
+    GIT_SEQUENCE_EDITOR: op === 'swap' ? SWAP_EDITOR : TODO_EDITOR,
     GIT_EDITOR: message.trim() ? 'f() { printf "%s\\n" "$REWRITE_MESSAGE" > "$1"; }; f' : 'true',
     REWRITE_HASH: hash,
     REWRITE_OP: op,

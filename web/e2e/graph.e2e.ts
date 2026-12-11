@@ -476,6 +476,7 @@ test('a commit menu offers copy, GitHub, branch, tag, cherry-pick, revert and co
     'Cherry-pick Commit',
     'Revert Commit',
     'Reword...',
+    'Move Later',
     'Drop Commit...',
     'Reset Current Branch to Here...',
     'Compare with HEAD',
@@ -580,7 +581,7 @@ test('Undo Commit shows on an unpushed HEAD only and asks first', async ({ page 
   await expect.poll(() => posts).toEqual([{ hash: 'abc1234'.padEnd(40, '0') }]);
 });
 
-test('Squash into Parent, Reword and Drop Commit show on unpushed commits and post rewrite', async ({ page }) => {
+test('Squash, Reword, Move and Drop Commit show on unpushed commits and post rewrite', async ({ page }) => {
   const posts: unknown[] = [];
   await page.route(
     (u) => u.pathname === '/api/git/rewrite',
@@ -602,6 +603,7 @@ test('Squash into Parent, Reword and Drop Commit show on unpushed commits and po
   const test = graph.locator('.graph-row').filter({ hasText: 'Add a test' });
   await test.click({ button: 'right' });
   await expect(items.filter({ hasText: 'Squash into Parent' })).toHaveCount(0);
+  await expect(items.filter({ hasText: 'Move Earlier' })).toHaveCount(0);
   await page.keyboard.press('Escape');
 
   const headRow = graph.locator('.graph-row').filter({ hasText: 'Keep the user signed in' });
@@ -629,6 +631,18 @@ test('Squash into Parent, Reword and Drop Commit show on unpushed commits and po
   await dialog.getByRole('button', { name: 'Drop Commit' }).click();
   await expect.poll(() => posts).toHaveLength(3);
   expect(posts[2]).toEqual({ op: 'drop', hash: expect.stringMatching(/^def5678/) });
+
+  // Move Later on def5678 swaps its child abc1234 with it; Move Earlier on abc1234 posts the same swap.
+  await test.click({ button: 'right' });
+  await items.filter({ hasText: 'Move Later' }).click();
+  await headRow.click({ button: 'right' });
+  await expect(items.filter({ hasText: 'Move Later' })).toHaveCount(0);
+  await items.filter({ hasText: 'Move Earlier' }).click();
+  await expect.poll(() => posts).toHaveLength(5);
+  expect(posts.slice(3)).toEqual([
+    { op: 'swap', hash: 'abc1234'.padEnd(40, '0') },
+    { op: 'swap', hash: 'abc1234'.padEnd(40, '0') },
+  ]);
 });
 
 test('the Amend switch prefills the HEAD message and posts commit with amend', async ({ page }) => {
