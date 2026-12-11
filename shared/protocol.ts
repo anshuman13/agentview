@@ -734,6 +734,8 @@ export type GitRefs = {
   worktrees: RefWorktree[];
   contributors: RefContributor[];
 };
+// An open pull request of a branch (`branch` is its head on GitHub), from the cached PR list.
+export type BranchPr = { branch: string; number: number; url: string; state: 'open' | 'draft' };
 
 // Blame of the working file: line runs (1-based start) by commit; uncommitted lines carry the all-zero hash and no subject.
 // `path` is the file's name in that commit; `base` is the commit's parent that had the file, named `from` there.

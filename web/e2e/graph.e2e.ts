@@ -7,7 +7,7 @@ test('the commit graph shows lanes, refs, author, subject, age, sha and changes'
   const graph = page.getByRole('tree', { name: 'Commit graph' });
   await expect(graph.locator('.graph-work')).toContainText('+2');
   const merge = graph.locator('.graph-row').filter({ hasText: 'Merge branch feature/search into main' });
-  await expect(merge.locator('.graph-ref')).toHaveText(['main', 'origin/main', 'origin/fix-login']);
+  await expect(merge.locator('.graph-ref')).toHaveText(['main', 'origin/main', 'origin/fix-login#7']);
   await expect(merge.locator('.graph-sha')).toHaveText('e1e1e1e');
   await expect(merge.locator('.graph-age')).toHaveText('1d');
   await expect(merge.getByRole('img', { name: 'Linus' })).toHaveText('LI');
@@ -879,8 +879,23 @@ test('blame card, file menu and branch rows open GitHub', async ({ page }) => {
   await page.getByRole('menuitem', { name: 'Open Branch on GitHub' }).click();
   expect(await opened()).toBe('https://github.com/o/r/tree/fix-login');
   await lists.getByRole('treeitem', { name: 'Branch fix-login, current' }).click({ button: 'right' });
+  await expect(page.getByRole('menuitem', { name: 'Create Pull Request on GitHub' })).toHaveCount(0);
+  await page.getByRole('menuitem', { name: 'Open Pull Request #7' }).click();
+  expect(await opened()).toBe('https://github.com/o/r/pull/7');
+  await lists.getByRole('treeitem', { name: 'Branch main' }).click({ button: 'right' });
   await page.getByRole('menuitem', { name: 'Create Pull Request on GitHub' }).click();
-  expect(await opened()).toBe('https://github.com/o/r/compare/main...fix-login?expand=1');
+  expect(await opened()).toBe('https://github.com/o/r/compare/main...main?expand=1');
+  await lists
+    .getByRole('treeitem', { name: 'Branch fix-login, current' })
+    .getByRole('link', { name: 'Pull request #7' })
+    .click();
+  expect(await opened()).toBe('https://github.com/o/r/pull/7');
+  await expect(lists.getByRole('treeitem', { name: 'Branch main' }).getByRole('link')).toHaveCount(0);
+  const head = page.getByRole('tree', { name: 'Commit graph' }).locator('.graph-ref.head');
+  await expect(head.getByRole('link', { name: 'Pull request #7' })).toBeVisible();
+  await expect(page.getByRole('tree', { name: 'Commit graph' }).locator('.pr-chip')).toHaveCount(2);
+  await head.getByRole('link', { name: 'Pull request #7' }).click();
+  expect(await opened()).toBe('https://github.com/o/r/pull/7');
   await lists.getByRole('treeitem', { name: 'Branch feature/search' }).click({ button: 'right' });
   await expect(page.getByRole('menuitem', { name: 'Open Branch on GitHub' })).toHaveCount(0);
 });

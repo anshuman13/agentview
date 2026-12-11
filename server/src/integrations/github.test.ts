@@ -18,6 +18,7 @@ const pr = (number: number, updatedAt = '2026-10-23T10:00:00Z') => ({
   deletions: 0,
 });
 let listed = [pr(1), pr(2)];
+let failing = false;
 
 const realExec = await import('../../../shared/node/exec.js').then((m) => ({ ...m }));
 // Bun keeps a module mock for every later test file, so the real module goes back after this one.
@@ -27,6 +28,7 @@ vi.mock('../../../shared/node/exec.js', () => ({
   ...realExec,
   exec: async (_cmd: string, args: string[]) => {
     calls.push(args);
+    if (failing) throw new Error('no git remotes found');
     const out =
       args[1] === 'list'
         ? args.includes('user-review-requested:@me')
@@ -39,7 +41,7 @@ vi.mock('../../../shared/node/exec.js', () => ({
   },
 }));
 
-const { fixPrompt, github, listPrs, repoKey } = await import('./github.js');
+const { branchPrs, fixPrompt, github, listPrs, repoKey } = await import('./github.js');
 const tick = () => new Promise((r) => setTimeout(r, 0));
 const listCalls = () => calls.filter((a) => a[1] === 'list').length;
 const viewCalls = () => calls.filter((a) => a[1] === 'view').length;
@@ -123,5 +125,28 @@ describe('repoKey', () => {
       '/nope',
     ]);
     rmSync(root, { recursive: true, force: true });
+  });
+});
+
+describe('branchPrs', () => {
+  it('lists open PRs by head branch from the cached list', async () => {
+    const cwd = `/repo-${Math.random()}`;
+    listed = [
+      { ...pr(4), headRefName: 'fix-login', url: 'https://github.com/o/r/pull/4' },
+      { ...pr(5), isDraft: true },
+    ];
+    expect(await branchPrs(cwd)).toEqual([
+      { branch: 'fix-login', number: 4, url: 'https://github.com/o/r/pull/4', state: 'open' },
+      { branch: 'b', number: 5, url: '', state: 'draft' },
+    ]);
+    calls.length = 0;
+    await branchPrs(cwd);
+    expect(calls).toEqual([]);
+  });
+
+  it('is empty without gh or a GitHub remote', async () => {
+    failing = true;
+    expect(await branchPrs(`/repo-${Math.random()}`)).toEqual([]);
+    failing = false;
   });
 });

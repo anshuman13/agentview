@@ -272,3 +272,13 @@
 .autolink:hover {
   text-decoration: underline;
 }
+.pr-chip {
+  flex: none;
+  font-size: var(--text-meta);
+  font-weight: normal;
+  color: var(--link);
+  text-decoration: none;
+}
+.pr-chip:hover {
+  text-decoration: underline;
+}

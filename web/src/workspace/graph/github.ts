@@ -1,3 +1,7 @@
+import { useEffect, useState } from 'react';
+import type { BranchPr } from '../../../../shared/protocol';
+import { fetchBranchPrs } from './gitApi';
+
 // The GitHub web URL of a remote: https, ssh and scp-like forms; undefined for any other host.
 export function githubRepo(remote?: string) {
   const m = remote
@@ -46,4 +50,28 @@ export function autolinks(text: string, remote: string | undefined): TextPart[] 
 export function githubPull(remote: string | undefined, subject: string) {
   const n = subject.match(/^Merge pull request #(\d+)\b/)?.[1] ?? subject.match(/\(#(\d+)\)$/)?.[1];
   return n ? link(remote, `pull/${n}`) : undefined;
+}
+
+let shared: { key: string; prs: Promise<BranchPr[]> } | undefined;
+
+// The open pull requests by branch; the graph and the ref lists share one fetch per reload, and a failure shows none.
+export function useBranchPrs(reload: string) {
+  const [prs, setPrs] = useState<BranchPr[]>([]);
+  useEffect(() => {
+    if (!reload) return;
+    if (shared?.key !== reload) shared = { key: reload, prs: fetchBranchPrs().catch(() => []) };
+    let live = true;
+    void shared.prs.then((p) => live && setPrs(p));
+    return () => {
+      live = false;
+    };
+  }, [reload]);
+  return prs;
+}
+
+// The pull request of a graph ref: a local branch by its name, a remote one as `origin/<branch>`.
+export function refPr(prs: BranchPr[], kind: string, name: string) {
+  const branch =
+    kind === 'remote' ? name.match(/^origin\/(.+)$/)?.[1] : kind === 'tag' || kind === 'stash' ? undefined : name;
+  return branch === undefined ? undefined : prs.find((p) => p.branch === branch);
 }

@@ -897,6 +897,7 @@ const GET: Record<string, (u: URL) => unknown> = {
   '/api/git/stats': graphStats,
   '/api/git/search': graphSearch,
   '/api/git/refs': gitRefs,
+  '/api/git/prs': () => [{ branch: 'fix-login', number: 7, url: 'https://github.com/o/r/pull/7', state: 'open' }],
   '/api/git/details': commitDetails,
   '/api/git/file': revFile,
   '/api/git/log': fileLog,

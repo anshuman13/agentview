@@ -1,9 +1,9 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
-import type { GraphCommit } from '../../../../shared/protocol';
+import type { BranchPr, GraphCommit } from '../../../../shared/protocol';
 import { Avatar, ListRow, Tooltip, cssVars } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import { Counts } from '../../ui/code/DiffFiles';
-import { autolinks } from './github';
+import { autolinks, refPr } from './github';
 import type { LaneRow } from './lanes';
 
 const LANE = 12;
@@ -69,7 +69,7 @@ const REF_ICON = { head: 'git-branch', branch: 'git-branch', remote: 'cloud', ta
 
 export type AheadBehind = { ahead: number; behind: number };
 
-function Refs({ commit, ab, tone }: { commit: GraphCommit; ab: AheadBehind; tone: number }) {
+function Refs({ commit, ab, tone, prs }: { commit: GraphCommit; ab: AheadBehind; tone: number; prs: BranchPr[] }) {
   if (!commit.refs.length) return null;
   return (
     <span className={`graph-refs lane-${tone}`}>
@@ -90,6 +90,7 @@ function Refs({ commit, ab, tone }: { commit: GraphCommit; ab: AheadBehind; tone
                 {ab.ahead}
               </span>
             )}
+            <PrChip pr={refPr(prs, r.kind, r.name)} />
           </span>
         </Tooltip>
       ))}
@@ -122,8 +123,10 @@ export function CommitRow({
   onClick,
   menu,
   origin,
+  prs = [],
 }: {
   origin?: string;
+  prs?: BranchPr[];
   commit: GraphCommit;
   row?: LaneRow;
   ab: AheadBehind;
@@ -143,7 +146,7 @@ export function CommitRow({
       icon={
         <>
           {row && <Lanes row={row} hollow={commit.refs[0]?.kind === 'stash'} />}
-          <Refs commit={commit} ab={ab} tone={(row?.lane ?? 0) % TONES} />
+          <Refs commit={commit} ab={ab} tone={(row?.lane ?? 0) % TONES} prs={prs} />
           <Tooltip text={`${commit.author} <${commit.email}>`}>
             <Avatar name={commit.author} size="sm" />
           </Tooltip>
@@ -213,4 +216,23 @@ export function Linked({ text, origin }: { text: string; origin?: string }) {
       </a>
     );
   });
+}
+
+// "#12" beside a branch with an open pull request; a click opens it on GitHub and does not pick the row.
+export function PrChip({ pr }: { pr?: BranchPr }) {
+  if (!pr) return null;
+  return (
+    <a
+      className="pr-chip"
+      aria-label={`${pr.state === 'draft' ? 'Draft pull request' : 'Pull request'} #${pr.number}`}
+      href={pr.url}
+      onClick={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        window.open(pr.url, '_blank', 'noreferrer');
+      }}
+    >
+      #{pr.number}
+    </a>
+  );
 }

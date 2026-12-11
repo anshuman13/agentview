@@ -1,4 +1,5 @@
 import type {
+  BranchPr,
   GitBlame,
   GitCommit,
   GitCommitDetail,
@@ -27,6 +28,7 @@ export const fetchStats = (hashes: string[]) => get<GraphStats>('stats', { hashe
 export const fetchSearch = (q: string, skip: number, scope?: string, limit = PAGE) =>
   get<GraphSearch>('search', { q, skip, limit, scope });
 export const fetchRefs = () => get<GitRefs>('refs', {});
+export const fetchBranchPrs = () => get<BranchPr[]>('prs', {});
 export const fetchDetails = (hash: string) => get<GitCommitDetail>('details', { hash });
 // A commit's changes as a patch; `work` the working tree against HEAD.
 export const fetchPatch = (rev: string) => get<{ patch: string }>('patch', { rev }).then((r) => r.patch);

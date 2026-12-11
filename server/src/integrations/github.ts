@@ -1,6 +1,6 @@
 import { NotFound, parseObject } from '../../../shared/node/http.js';
 import type { AutoMerge } from './automerge.js';
-import type { CheckState, PullRequest, PullRequestDetail } from '../../../shared/protocol.js';
+import type { BranchPr, CheckState, PullRequest, PullRequestDetail } from '../../../shared/protocol.js';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { execText } from '../execText.js';
@@ -156,6 +156,12 @@ export function listPrs(cwd: string, fresh = false): Promise<PullRequest[]> {
       // The cached list is served; a failed refresh is tried again on the next call.
     });
   return Promise.resolve(hit.prs);
+}
+
+// The open PRs by head branch for Source Control; empty without gh or a GitHub remote.
+export async function branchPrs(cwd: string): Promise<BranchPr[]> {
+  const prs = await listPrs(cwd).catch(() => []);
+  return prs.map((p) => ({ branch: p.branch, number: p.number, url: p.url, state: p.draft ? 'draft' : 'open' }));
 }
 
 let auto: AutoMerge | undefined;

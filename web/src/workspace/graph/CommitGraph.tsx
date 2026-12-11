@@ -19,6 +19,7 @@ import { CommitRow, WorkRow } from './GraphRow';
 import { StashMenuItems } from '../refs/RefLists';
 import { GraphMinimap } from './GraphMinimap';
 import { fetchPatch } from './gitApi';
+import { useBranchPrs } from './github';
 import { useGraphKeys } from './graphKeys';
 import { headHistory, panelOf, panelSlots, toggleSelected } from './panel';
 import { type GraphScope, graphScope, setGraphScope, useGraph, useStats, type GraphState } from './useGraph';
@@ -107,6 +108,7 @@ export function CommitGraph({
   // Commits added with Cmd/Ctrl+click or Shift+Up/Down, for Compare Selected and Cherry-Pick Selected.
   const [selected, setSelected] = useState<string[]>([]);
   const [ask, setAsk] = useState<ConfirmRequest | null>(null);
+  const prs = useBranchPrs(reload);
   const [expanded, setExpanded] = useState(false);
   const details = useDetails(expanded && picked && picked !== 'work' ? picked : null);
   const stats = useStats(list.commits, showStats);
@@ -261,6 +263,7 @@ export function CommitGraph({
         stat={stats[c.hash]}
         showStats={showStats}
         origin={graph.page?.origin}
+        prs={prs}
         selected={isSelected(c.hash)}
         onClick={(e) => pick(c.hash, e)}
         menu={

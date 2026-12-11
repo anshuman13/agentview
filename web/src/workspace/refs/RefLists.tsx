@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import type { GitFile, GitRefs, RefBranch, RefRemote, RefStash } from '../../../../shared/protocol';
+import type { BranchPr, GitFile, GitRefs, RefBranch, RefRemote, RefStash } from '../../../../shared/protocol';
 import { errText } from '../../../../shared/util';
 import { newChat } from '../../app/newChat';
 import { setUi } from '../../app/store';
@@ -18,8 +18,8 @@ import { FileIcon } from '../files/FileIcon';
 import { copyPath } from '../graph/CommitDetails';
 import { copy, createWorktree, deleteTag } from '../graph/CommitMenu';
 import { fetchRefs } from '../graph/gitApi';
-import { githubBranch, githubCompare, githubRepo } from '../graph/github';
-import { age } from '../graph/GraphRow';
+import { githubBranch, githubCompare, githubRepo, useBranchPrs } from '../graph/github';
+import { PrChip, age } from '../graph/GraphRow';
 
 type Run = (action: string, body: object) => Promise<boolean>;
 type Props = { reload: string; run: Run; onCompareWith: (ref: string, worktree?: boolean) => void };
@@ -205,8 +205,11 @@ function StashFile({ stash, file }: { stash: RefStash; file: GitFile }) {
 }
 
 // A branch tracking a GitHub origin: its page there, and a new pull request against origin's default branch.
-function GithubBranchItems({ branch, origin }: { branch: RefBranch; origin?: RefRemote }) {
-  const head = branch.upstream?.startsWith('origin/') && !branch.gone ? branch.upstream.slice(7) : undefined;
+// The head branch on origin a local branch tracks, or undefined.
+const originHead = (b: RefBranch) => (b.upstream?.startsWith('origin/') && !b.gone ? b.upstream.slice(7) : undefined);
+
+function GithubBranchItems({ branch, origin, pr }: { branch: RefBranch; origin?: RefRemote; pr?: BranchPr }) {
+  const head = originHead(branch);
   if (!head || !origin || !githubRepo(origin.url)) return null;
   const open = (url?: string) => url && window.open(url, '_blank', 'noreferrer');
   return (
@@ -215,9 +218,15 @@ function GithubBranchItems({ branch, origin }: { branch: RefBranch; origin?: Ref
       <MenuItem icon="github" onClick={() => open(githubBranch(origin.url, head))}>
         Open Branch on GitHub
       </MenuItem>
-      <MenuItem icon="git-pull-request" onClick={() => open(githubCompare(origin.url, origin.head, head))}>
-        Create Pull Request on GitHub
-      </MenuItem>
+      {pr ? (
+        <MenuItem icon="git-pull-request" onClick={() => open(pr.url)}>
+          Open Pull Request #{pr.number}
+        </MenuItem>
+      ) : (
+        <MenuItem icon="git-pull-request" onClick={() => open(githubCompare(origin.url, origin.head, head))}>
+          Create Pull Request on GitHub
+        </MenuItem>
+      )}
     </>
   );
 }
@@ -226,6 +235,7 @@ function GithubBranchItems({ branch, origin }: { branch: RefBranch; origin?: Ref
 // A ref row opens its commit in the graph; a contributor filters the graph by author. Writes go through `run`.
 export function RefLists({ reload, run, onCompareWith }: Props) {
   const [refs, setRefs] = useState<GitRefs | null>(null);
+  const prs = useBranchPrs(reload);
   const [error, setError] = useState('');
   const [ask, setAsk] = useState<ConfirmRequest | null>(null);
   useEffect(() => {
@@ -279,6 +289,10 @@ export function RefLists({ reload, run, onCompareWith }: Props) {
   );
   const current = refs.branches.find((b) => b.current)?.name;
   const origin = refs.remotes.find((r) => r.name === 'origin');
+  const prOf = (b: RefBranch) => {
+    const head = originHead(b);
+    return head ? prs.find((p) => p.branch === head) : undefined;
+  };
   const renameItem = (from: string) => (
     <MenuItem
       icon="edit"
@@ -397,7 +411,11 @@ export function RefLists({ reload, run, onCompareWith }: Props) {
               indent={1}
               className={b.current ? 'graph-current' : undefined}
               icon={b.current ? 'check' : 'git-branch'}
-              label={b.name}
+              label={
+                <>
+                  {b.name} <PrChip pr={prOf(b)} />
+                </>
+              }
               description={b.gone ? `${b.upstream} (gone)` : b.upstream}
               trailing={arrows(b.ahead, b.behind)}
               aria-label={`Branch ${b.name}${b.current ? ', current' : ''}`}
@@ -409,12 +427,12 @@ export function RefLists({ reload, run, onCompareWith }: Props) {
                     {refMenu(b.name)}
                     <MenuSeparator />
                     {renameItem(b.name)}
-                    <GithubBranchItems branch={b} origin={origin} />
+                    <GithubBranchItems branch={b} origin={origin} pr={prOf(b)} />
                   </>
                 ) : (
                   <>
                     {branchMenu(b.name)}
-                    <GithubBranchItems branch={b} origin={origin} />
+                    <GithubBranchItems branch={b} origin={origin} pr={prOf(b)} />
                   </>
                 )
               }

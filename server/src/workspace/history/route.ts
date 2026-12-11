@@ -2,6 +2,7 @@ import { historyAction } from './actions.js';
 import { blame, fileLog } from './blame.js';
 import { commitDetail } from './commit.js';
 import { commitStats, compareRefs, fileAt, graphPage, searchCommits } from './graph.js';
+import { branchPrs } from '../../integrations/github.js';
 import { patchOf } from './patch.js';
 import { gitRefs } from './refs.js';
 
@@ -15,6 +16,7 @@ const READS: Record<string, (cwd: string, query: URLSearchParams) => Promise<unk
   blame,
   details: commitDetail,
   patch: patchOf,
+  prs: branchPrs,
 };
 
 // The Source Control history routes under /api/git/; undefined for a route this folder does not serve.
