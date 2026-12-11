@@ -10,12 +10,28 @@ import { save, stored } from '../../ui/util';
 import { FileIcon } from './FileIcon';
 import { parentOf } from './useFileTree';
 
+// A file added to the list shows only after the double-click window, so the Explorer tree below stays
+// still between the two clicks of a double-click on an unopened file.
+const DOUBLE_CLICK_MS = 500;
+
+function useSettledList(list: string[]) {
+  const [shown, setShown] = useState(list);
+  const grew = list.length > shown.length && list.some((f) => !shown.includes(f));
+  if (!grew && shown !== list) setShown(list);
+  useEffect(() => {
+    if (!grew) return;
+    const t = setTimeout(() => setShown(list), DOUBLE_CLICK_MS);
+    return () => clearTimeout(t);
+  }, [grew, list]);
+  return grew ? shown.filter((f) => list.includes(f)) : list;
+}
+
 // The editor's file tabs as a list, in tab order.
 export function OpenEditors({ cwd }: { cwd: string }) {
   const openFile = useStore((s) => s.ui.openFile);
   const recent = useStore((s) => s.recentFiles);
   const tabs = useTabs();
-  const opened = tabs.files;
+  const opened = useSettledList(tabs.files);
   const chat = useStore((s) => s.session.id);
   const dirty = useDirtyPaths(chat);
   const { guard, dialog } = useCloseGuard();

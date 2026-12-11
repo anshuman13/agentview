@@ -111,7 +111,8 @@ View: Pin or Unpin Editor while a file is shown.
 A single click in the Explorer, a quick open (Cmd+P) pick, a search result, a References row or a Problems row
 opens the file in a preview tab (italic name) that the next preview open replaces in its place (`openPreview` in
 `tabStore.ts`, `openTab` in `tabs.ts`). Editing the file, a double-click on the tab or the Explorer row, pinning it, or
-Keep Editor (Cmd+K Enter, palette: Editor: Keep Editor) keeps it as a normal tab. Untitled files, files with unsaved text
+Keep Editor (Cmd+K Enter, palette: Editor: Keep Editor) keeps it as a normal tab. A file new to Open editors shows there after the double-click
+window (500 ms), so the Explorer tree stays still between the two clicks of a double-click. Untitled files, files with unsaved text
 and opens from the chat, the tab strip or Go to Definition never open as preview. Hot exit keeps which tab is the preview.
 Settings > Editor > Enable preview (on) turns it off.
 

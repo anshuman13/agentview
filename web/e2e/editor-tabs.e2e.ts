@@ -23,8 +23,7 @@ test('file tabs: pin, dirty dot, middle-click close, reopen and close with Cmd+W
   await expect(tab('chatMentions.ts')).toHaveClass(/preview/);
   await tab('chatMentions.ts').dblclick();
   await expect(tab('chatMentions.ts')).not.toHaveClass(/preview/);
-  await row('build.ts').click();
-  await row('build.ts').dispatchEvent('dblclick');
+  await row('build.ts').dblclick();
   await expect(tab('build.ts')).not.toHaveClass(/preview/);
   await row('compaction.ts').click();
   await expect(tab('compaction.ts')).toHaveAttribute('aria-selected', 'true');
