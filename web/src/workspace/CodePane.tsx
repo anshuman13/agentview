@@ -320,6 +320,8 @@ function GroupPane({ group, focused }: { group: Group; focused: boolean }) {
   const isTable = !rev && isTablePath(openFile);
   const showDoc = preview && (isDoc || isTable);
   const diff = (!!rev && !work && rev.view !== 'file') || (canDiff && mode === 'diff' && !showDoc);
+  // A commit's file or its diff: blamed at that commit, on the new side of the diff.
+  const blameRev = rev && !work && rev.hash !== 'INDEX' ? rev.hash : undefined;
 
   const onChange = (text: string) => {
     if (!file) return;
@@ -449,7 +451,7 @@ function GroupPane({ group, focused }: { group: Group; focused: boolean }) {
           {(diff || savedDiff) && (
             <Toggle on={changesOnly} icon="fold" title="Changes only" onClick={() => setChangesOnly(!changesOnly)} />
           )}
-          {!diff && !showDoc && !untitled && <BlameToggle />}
+          {(!diff || blameRev) && !showDoc && !untitled && <BlameToggle />}
           {!showDoc && <Toggle on={wrap} icon="word-wrap" title="Word wrap" onClick={() => setWrap(!wrap)} />}
           {(dirty || saving) && !showDoc && (
             <Button
@@ -546,7 +548,7 @@ function GroupPane({ group, focused }: { group: Group; focused: boolean }) {
                 diff={diff}
                 readOnly={Boolean(rev) && !work}
                 staged={rev?.hash === 'INDEX'}
-                blameRev={rev?.view === 'file' ? rev.hash : undefined}
+                blameRev={blameRev}
                 split={split}
                 wrap={wrap}
                 changesOnly={changesOnly}

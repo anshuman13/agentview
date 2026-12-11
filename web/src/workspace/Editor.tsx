@@ -71,7 +71,7 @@ type EditorProps = {
   readOnly?: boolean;
   // The read-only HEAD against index diff of a staged file: its gutter peek and line menu offer Unstage.
   staged?: boolean;
-  // The commit a read-only file view is shown at: its blame is that commit's.
+  // The commit a read-only file view or revision diff is shown at: its blame is that commit's, on the new side.
   blameRev?: string;
   split?: boolean;
   wrap: boolean;
@@ -291,7 +291,7 @@ export function Editor({
             ]
           : keymap.of(FIND_KEYS),
         staged ? changeGutter(file.original, file.path, true) : [],
-        !edit && !diff && blameRev ? blame(file.path, blameRev) : [],
+        !edit && blameRev && !(diff && split) ? blame(file.path, blameRev) : [],
         findWidget,
         EditorView.theme({}, { dark }),
         syntaxHighlighting(classHighlighter),
@@ -320,7 +320,10 @@ export function Editor({
       if (diff && split) {
         merge.current = new MergeView({
           a: { doc: file.original, extensions },
-          b: { doc: file.content, extensions: [extensions, lineComments(file.path), status] },
+          b: {
+            doc: file.content,
+            extensions: [extensions, lineComments(file.path), blameRev ? blame(file.path, blameRev) : [], status],
+          },
           parent,
           collapseUnchanged: collapse,
           diffConfig,

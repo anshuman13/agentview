@@ -178,6 +178,50 @@ test('a picked commit shows its details and a file opens its diff at that commit
   await page.screenshot({ path: info.outputPath('revision.png') });
 });
 
+test("a commit's file diff blames the new side at that commit", async ({ page }) => {
+  const [a, b] = ['abc1234'.padEnd(40, '0'), 'e1e1e1e'.padEnd(40, '0')];
+  const commit = (author: string) => ({ author, email: `${author}@x`, at: Date.now() - 86_400_000, subject: 's' });
+  await page.route(
+    (u) => u.pathname === '/api/git/blame',
+    (r) =>
+      r.fulfill({
+        json: {
+          hunks: [
+            { hash: b, start: 1, count: 10, orig: 1 },
+            { hash: a, start: 11, count: 1, orig: 11 },
+            { hash: b, start: 12, count: 19, orig: 12 },
+          ],
+          commits: { [a]: commit('Ada'), [b]: commit('Linus') },
+          me: 'nobody@x',
+        },
+      }),
+  );
+  await screens['source-control'](page);
+  await page
+    .getByRole('tree', { name: 'Commit graph' })
+    .locator('.graph-row')
+    .filter({ hasText: 'Keep the user signed in' })
+    .click();
+  const blamed = page.waitForRequest(
+    (r) =>
+      r.url().includes('/api/git/blame') && new URL(r.url()).searchParams.get('rev')?.startsWith('abc1234') === true,
+  );
+  await page
+    .getByRole('region', { name: 'Commit details' })
+    .getByRole('treeitem', { name: /^src\/login.ts/ })
+    .click();
+  await blamed;
+  const pane = page.locator('.cd-pane');
+  await pane.getByRole('button', { name: 'Blame gutter' }).click();
+  const gutter = pane.locator('.cm-blame-gutter');
+  await expect(gutter).toContainText('AD 1d');
+  await expect(gutter).toContainText('LI 1d');
+  await pane.getByRole('button', { name: 'Show the change side by side' }).click();
+  await expect(pane.locator('.cm-merge-b .cm-blame-gutter')).toContainText('AD 1d');
+  await expect(pane.locator('.cm-merge-a .cm-blame-gutter')).toHaveCount(0);
+  await pane.getByRole('button', { name: 'Blame gutter' }).click();
+});
+
 test('a revision diff steps to the older and newer commit of the file', async ({ page }, info) => {
   await screens['source-control'](page);
   await page
