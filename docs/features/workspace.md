@@ -51,6 +51,8 @@ Below those, foldable ref lists (`graph/RefLists.tsx`, one `/api/git/refs` call 
 
 "Stash Changes..." in the Changes section's More menu, or in a changed file's row menu (the picked files when several are picked), opens a dialog (`graph/StashDialog.tsx`) with an optional message and "Include untracked files" (on by default for an untracked file). It runs POST `stash-push`; the graph and Stashes list reload after.
 
+After a merge, rebase or cherry-pick stops on conflicts, `/api/git/status` marks each unmerged path (a `u` entry in `git status --porcelain=v2`) with `conflict: true`. Changes lists those files first in their own "Merge changes" group with a red `!` letter; staging one there is "Mark Resolved" (a check on the row, "Mark All Resolved" on the group), which moves it to Staged changes.
+
 Every Source Control write goes through `guardedGit` in `history/guard.ts`: a git command matching a `Bash(git ...)` deny pattern in the repo's or the user's `.claude/settings.json` (`*` and a trailing `:*` match anything) fails with "Blocked by the deny rules: <pattern>" before git starts.
 
 ## Notifications

@@ -651,7 +651,8 @@ export type ClientMessage =
   | { type: 'mcp_toggle'; name: string; enabled: boolean }
   | { type: 'restart'; now?: boolean };
 
-export type GitFile = { path: string; status: 'M' | 'A' | 'D' | 'R' | '?'; staged: boolean };
+// conflict: an unmerged path after a stopped merge, rebase or cherry-pick.
+export type GitFile = { path: string; status: 'M' | 'A' | 'D' | 'R' | '?'; staged: boolean; conflict?: true };
 
 // hashes: one blob id per row, keyed s:path (staged) or w:path (worktree); a deleted worktree file has none.
 export type GitStatus = {

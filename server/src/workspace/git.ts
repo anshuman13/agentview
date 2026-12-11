@@ -26,6 +26,12 @@ export const safeGit = (cwd: string, args: string[], ok?: number[], env?: Record
 
 const KIND: Record<string, GitFile['status']> = { M: 'M', T: 'M', A: 'A', C: 'A', D: 'D', R: 'R' };
 
+// `u` is an unmerged path, shown as a modified worktree file to resolve.
+const fileOf = (path: string, s: string, staged: boolean): GitFile =>
+  s === 'u'
+    ? { path, status: 'M', staged, conflict: true }
+    : { path, status: s === '?' ? '?' : (KIND[s] ?? 'M'), staged };
+
 type AddFile = (p: string, s: string, staged: boolean) => number | false;
 
 // A changed entry (1 ordinary, 2 renamed or copied): its staged half carries the index blob, then its worktree half.
@@ -46,8 +52,7 @@ export function parseStatus(out: string, prefix = ''): GitStatus & { hashes: Rec
   const hashes: Record<string, string> = {};
   const status = { branch: '', head: '', ahead: 0, behind: 0, files: [] as GitFile[], hashes };
   const add: AddFile = (p, s, staged) =>
-    p.startsWith(prefix) &&
-    status.files.push({ path: p.slice(prefix.length), status: s === '?' ? '?' : (KIND[s] ?? 'M'), staged });
+    p.startsWith(prefix) && status.files.push(fileOf(p.slice(prefix.length), s, staged));
   const parts = out.split('\0');
   for (let i = 0; i < parts.length; i++) {
     const line = parts[i];
@@ -57,7 +62,7 @@ export function parseStatus(out: string, prefix = ''): GitStatus & { hashes: Rec
       // A rename's original path is the next part.
       if (f[0] === '2') i++;
       addChanged(f, add, hashes, prefix);
-    } else if (f[0] === 'u') add(f.slice(10).join(' '), 'M', false);
+    } else if (f[0] === 'u') add(f.slice(10).join(' '), 'u', false);
     else if (f[0] === '?') add(line.slice(2), '?', false);
   }
   return status;

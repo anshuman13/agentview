@@ -32,6 +32,7 @@ describe('parseStatus', () => {
       '2 R. N... 100644 100644 100644 a b R100 new.ts',
       'old.ts',
       '? src/new.ts',
+      'u UU N... 100644 100644 100644 100644 a b c src/both.ts',
       '',
     ].join('\0');
     expect(parseStatus(out, 'src/')).toEqual({
@@ -43,6 +44,7 @@ describe('parseStatus', () => {
         { path: 'x y.ts', status: 'M', staged: true },
         { path: 'x y.ts', status: 'M', staged: false },
         { path: 'new.ts', status: '?', staged: false },
+        { path: 'both.ts', status: 'M', staged: false, conflict: true },
       ],
       hashes: { 's:x y.ts': 'b' },
     });

@@ -46,8 +46,9 @@ const stashOf = (list: GitFile[]): StashRequest => ({
   ...paths(list),
   untracked: list.some((f) => f.status === '?'),
 });
-const letterOf = (f: GitFile) => (f.status === '?' ? 'U' : f.status);
+const letterOf = (f: GitFile) => (f.conflict ? '!' : f.status === '?' ? 'U' : f.status);
 const STATUS: Record<string, string> = {
+  '!': 'Conflict',
   M: 'Modified',
   A: 'Added',
   D: 'Deleted',
@@ -261,7 +262,7 @@ function FileRow({
   const letter = letterOf(file);
   return (
     <ListRow
-      className={`scm-file s-${letter}${viewed ? ' viewed' : ''}`}
+      className={`scm-file s-${file.conflict ? 'C' : letter}${viewed ? ' viewed' : ''}`}
       indent={2}
       icon={<FileIcon name={name} />}
       label={name}
@@ -382,7 +383,8 @@ export function Changes() {
 
   const files = status?.files ?? [];
   const staged = files.filter((f) => f.staged);
-  const changes = files.filter((f) => !f.staged);
+  const conflicts = files.filter((f) => f.conflict);
+  const changes = files.filter((f) => !f.staged && !f.conflict);
   const open = (f: GitFile) => setUi({ openFile: f.path, follow: false });
   const isSelected = (f: GitFile) => (picked.size ? picked.has(keyOf(f)) : f.path === openFile);
   const viewedItem = (f: GitFile) => (viewed.can(f) ? { on: viewed.is(f), toggle: () => viewed.toggle(f) } : undefined);
@@ -436,6 +438,28 @@ export function Changes() {
           </div>
         ))}
       <RowList label="Source control" className="scm-tree">
+        <Section
+          label="Merge changes"
+          files={conflicts}
+          isSelected={isSelected}
+          viewed={viewed}
+          onRowClick={clickRow(conflicts)}
+          actions={
+            <IconButton icon="check-all" label="Mark All Resolved" onClick={() => run('stage', paths(conflicts))} />
+          }
+          rowActions={(f) => (
+            <IconButton icon="check" label="Mark Resolved" onClick={() => run('stage', paths(targets(f, conflicts)))} />
+          )}
+          rowMenu={(f) => (
+            <RowMenuItems
+              file={f}
+              cwd={cwd}
+              onOpen={() => open(f)}
+              onStash={() => stashFiles(targets(f, conflicts))}
+              viewed={viewedItem(f)}
+            />
+          )}
+        />
         <Section
           label="Staged changes"
           files={staged}

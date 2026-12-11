@@ -362,7 +362,16 @@ test('a stopped cherry-pick shows a banner with Continue and Abort behind a conf
     (u) => u.pathname === '/api/git/graph',
     async (r) => r.fulfill({ json: { ...(await (await r.fetch()).json()), operation: 'cherry-pick' } }),
   );
+  await page.route(
+    (u) => u.pathname === '/api/git/status',
+    async (r) => {
+      const json = await (await r.fetch()).json();
+      const conflict = { path: 'src/both.ts', status: 'M', staged: false, conflict: true };
+      return r.fulfill({ json: { ...json, files: [...json.files, conflict] } });
+    },
+  );
   const posts: string[] = [];
+  const staged: unknown[] = [];
   await page.route(
     (u) => /\/api\/git\/cherry-pick-(continue|abort)$/.test(u.pathname),
     (r) => {
@@ -370,7 +379,21 @@ test('a stopped cherry-pick shows a banner with Continue and Abort behind a conf
       return r.fulfill({ json: { ok: true } });
     },
   );
+  await page.route(
+    (u) => u.pathname === '/api/git/stage',
+    (r) => {
+      staged.push(r.request().postDataJSON());
+      return r.fulfill({ json: { ok: true } });
+    },
+  );
   await screens['source-control'](page);
+  const merge = page.locator('.scm-tree .sh').first();
+  await expect(merge).toContainText('Merge changes');
+  const row = page.getByRole('treeitem', { name: 'src/both.ts, Conflict' });
+  await expect(row.locator('.scm-letter')).toHaveText('!');
+  await row.hover();
+  await row.getByRole('button', { name: 'Mark Resolved' }).click();
+  await expect.poll(() => staged).toEqual([{ paths: ['src/both.ts'] }]);
   const banner = page.locator('.scm-operation');
   await expect(banner).toContainText('Cherry-pick in progress');
   await page.screenshot({ path: info.outputPath('conflict.png') });

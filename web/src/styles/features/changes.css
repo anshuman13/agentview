@@ -46,7 +46,7 @@
 .scm-file:is(.s-A, .s-U) {
   --tone: var(--ok);
 }
-.scm-file.s-D {
+.scm-file:is(.s-D, .s-C) {
   --tone: var(--err);
 }
 .scm-file.s-R {
