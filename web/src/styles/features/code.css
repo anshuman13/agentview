@@ -148,6 +148,16 @@
 .cd-editor .cm-editor .cm-selectionMatch {
   background: var(--accent-soft);
 }
+.cd-editor .cm-editor.cd-ts .cm-selectionMatch {
+  background: none;
+}
+.cd-editor .cm-editor .cd-symbol-read {
+  background: var(--accent-soft);
+}
+.cd-editor .cm-editor .cd-symbol-write {
+  background: var(--accent-soft);
+  outline: 1px solid var(--border-strong);
+}
 .cd-editor .cm-editor.cm-focused .cm-matchingBracket {
   background: var(--accent-soft);
   outline: 1px solid var(--border-strong);

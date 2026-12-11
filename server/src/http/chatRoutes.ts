@@ -232,6 +232,9 @@ export function chatFileRoutes(): Record<string, Entry<ChatCtx>> {
         op: z.enum([
           'quickinfo',
           'definition',
+          'typeDefinition',
+          'implementation',
+          'highlights',
           'references',
           'diagnostics',
           'completions',

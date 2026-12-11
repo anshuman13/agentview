@@ -32,6 +32,26 @@ describe('tsQuery', () => {
     });
   });
 
+  it('highlights reads and writes of the symbol in this file', async () => {
+    const text = 'let n = 1;\nn = n + 1;\n';
+    expect(await tsQuery(server, 'box.ts', text, 'highlights', 4)).toEqual({
+      highlights: [
+        { from: 4, to: 5, write: true },
+        { from: 11, to: 12, write: true },
+        { from: 15, to: 16, write: false },
+      ],
+    });
+  });
+
+  it('finds the type definition and the implementations', async () => {
+    const text =
+      'interface Shape { area(): number }\nclass Sq implements Shape { area() { return 1; } }\nconst s: Shape = new Sq();\n';
+    const r = await tsQuery(server, 'shape.ts', text, 'typeDefinition', text.indexOf('s:'));
+    expect('spans' in r && r.spans.map((s) => s.line)).toEqual([1]);
+    const i = await tsQuery(server, 'shape.ts', text, 'implementation', text.indexOf('Shape'));
+    expect('spans' in i && i.spans.map((s) => s.line)).toEqual([2]);
+  });
+
   it('lists references across both files', async () => {
     const r = await tsQuery(server, 'lib.ts', lib, 'references', lib.indexOf('add'));
     expect('spans' in r && r.spans.map((s) => `${s.path}:${s.line}`).sort()).toEqual([

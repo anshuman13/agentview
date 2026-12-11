@@ -394,8 +394,8 @@ async function quickinfo(server: TsServer, at: At): Promise<TsReply> {
   return { info: { kind: q.kind, text: q.displayString, docs: docsOf(q.documentation, q.tags) } };
 }
 
-async function definition(server: TsServer, at: At): Promise<TsReply> {
-  const defs = (await server.request<FileSpan[] | undefined>('definition', at)) ?? [];
+async function definition(server: TsServer, at: At, command = 'definition'): Promise<TsReply> {
+  const defs = (await server.request<FileSpan[] | undefined>(command, at)) ?? [];
   return { spans: defs.filter((d) => inside(d.file, server.root)).map((d) => span(server.root, d)) };
 }
 
@@ -405,6 +405,19 @@ async function references(server: TsServer, at: At): Promise<TsReply> {
     spans: (refs?.refs ?? [])
       .filter((r) => inside(r.file, server.root))
       .map((r) => ({ ...span(server.root, r), text: r.lineText?.trim() ?? '' })),
+  };
+}
+
+type Highlights = { file: string; highlightSpans: { start: Loc; end: Loc; kind: string }[] }[];
+
+// Every read and write of the symbol at at in this file, as offsets in text.
+async function highlights(server: TsServer, at: At, text: string): Promise<TsReply> {
+  const items = await server.request<Highlights | undefined>('documentHighlights', { ...at, filesToSearch: [at.file] });
+  return {
+    highlights: (items ?? [])
+      .filter((i) => i.file === at.file)
+      .flatMap((i) => i.highlightSpans)
+      .map((h) => ({ from: offsetAt(text, h.start), to: offsetAt(text, h.end), write: h.kind === 'writtenReference' })),
   };
 }
 
@@ -488,6 +501,9 @@ const OPS: Record<TsOp, (a: Ask) => Promise<TsReply>> = {
   organizeImports: (a) => organizeImports(a.server, a.at.file),
   signatureHelp: (a) => signatureHelp(a.server, a.at),
   definition: (a) => definition(a.server, a.at),
+  typeDefinition: (a) => definition(a.server, a.at, 'typeDefinition'),
+  implementation: (a) => definition(a.server, a.at, 'implementation'),
+  highlights: (a) => highlights(a.server, a.at, a.text),
   references: (a) => references(a.server, a.at),
   diagnostics: (a) => diagnostics(a.server, a.at.file),
   navtree: (a) => navtree(a.server, a.at.file),

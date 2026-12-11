@@ -822,6 +822,9 @@ export type FormatReply = { text: string } | { error: string; none?: true };
 export type TsOp =
   | 'quickinfo'
   | 'definition'
+  | 'typeDefinition'
+  | 'implementation'
+  | 'highlights'
   | 'references'
   | 'diagnostics'
   | 'completions'
@@ -879,6 +882,7 @@ export type TsReply =
   | { edits: TsFileEdits[] }
   | { signature: TsSignature | null }
   | { symbols: TsSymbol[] }
+  | { highlights: { from: number; to: number; write: boolean }[] }
   | { error: string };
 export type MemoryFile = {
   path: string;

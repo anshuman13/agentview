@@ -27,6 +27,7 @@ import { keyLabel, tsProblems, type EditorCommand } from '../commands';
 import { altLetters } from '../keymap';
 import { buffersOf } from '../buffers';
 import { signatureHelp } from './signatureHelp';
+import { symbolHighlights } from './symbolHighlights';
 
 export const isTsFile = (path: string) => /\.[cm]?[jt]sx?$/.test(path);
 
@@ -112,9 +113,17 @@ async function goToDefinition(view: EditorView, pos: number) {
   else if (r) toast(`No definition found for '${wordAt(view, pos)}'`);
 }
 
-async function findReferences(view: EditorView, pos: number) {
-  const r = await requestTs(view, 'references', pos);
-  if (r && 'spans' in r) tsReferences.set({ view, name: wordAt(view, pos), spans: r.spans });
+async function goToTypeDefinition(view: EditorView, pos: number) {
+  const r = await requestTs(view, 'typeDefinition', pos);
+  if (r && 'spans' in r && r.spans.length) openSpan(view, r.spans[0]);
+  else if (r) toast(`No type definition found for '${wordAt(view, pos)}'`);
+}
+
+async function findReferences(view: EditorView, pos: number, op: TsOp = 'references') {
+  const r = await requestTs(view, op, pos);
+  if (!r || !('spans' in r)) return;
+  if (op === 'implementation' && r.spans.length === 1) openSpan(view, r.spans[0]);
+  else tsReferences.set({ view, name: wordAt(view, pos), spans: r.spans });
 }
 
 const definitionCmd: Command = (view) => {
@@ -125,6 +134,19 @@ const referencesCmd: Command = (view) => {
   void findReferences(view, view.state.selection.main.head);
   return true;
 };
+const typeDefinitionCmd: Command = (view) => {
+  void goToTypeDefinition(view, view.state.selection.main.head);
+  return true;
+};
+const implementationsCmd: Command = (view) => {
+  void findReferences(view, view.state.selection.main.head, 'implementation');
+  return true;
+};
+
+const highlights = symbolHighlights(async (view, pos) => {
+  const r = await requestTs(view, 'highlights', pos);
+  return r && 'highlights' in r ? r.highlights : [];
+});
 
 // The signature as highlighted code, then the docs.
 async function hoverCard(text: string, docs: string) {
@@ -299,6 +321,7 @@ const signatures = signatureHelp(async (view, pos) => {
 const TS_KEYS = [
   { key: 'F12', run: definitionCmd, id: 'definition', label: 'Go to Definition' },
   { key: 'Shift-F12', run: referencesCmd, id: 'references', label: 'Go to References' },
+  { key: 'Mod-F12', run: implementationsCmd, id: 'implementations', label: 'Go to Implementations' },
   { key: 'F2', run: renameCmd, id: 'rename', label: 'Rename Symbol' },
   { key: 'Mod-.', run: quickFixCmd, id: 'quickFix', label: 'Quick Fix...' },
   { key: 'Shift-Alt-o', run: organizeImportsCmd, id: 'organizeImports', label: 'Organize Imports' },
@@ -308,6 +331,7 @@ const TS_KEYS = [
 
 export const TS_COMMANDS: EditorCommand[] = [
   ...TS_KEYS.map((b) => ({ id: `editor:${b.id}`, label: `Editor: ${b.label}`, key: keyLabel(b.key), run: b.run })),
+  { id: 'editor:typeDefinition', label: 'Editor: Go to Type Definition', key: '', run: typeDefinitionCmd },
   { id: 'editor:problems', label: 'Editor: Show Problems', key: '', run: openLintPanel },
   { id: 'editor:suggest', label: 'Editor: Trigger Suggest', key: keyLabel('Ctrl-Space'), run: startCompletion },
 ];
@@ -320,6 +344,8 @@ export const tsFeatures = (path: string) =>
     ? [
         hover,
         signatures.extension,
+        highlights,
+        EditorView.editorAttributes.of({ class: 'cd-ts' }),
         autocompletion({ override: [tsCompletions] }),
         diagnostics,
         lintGutter(),

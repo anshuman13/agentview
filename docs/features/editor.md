@@ -180,7 +180,11 @@ In the file view (`web/src/workspace/editor/ts/tsClient.ts`, only for those exte
   beside the list. Picking an auto-import also adds its import, unless the text changed while it was asked for.
 - F12 or ⌘-click goes to the definition: the caret moves within the file, or the other file opens at its line.
 - ⇧F12 opens the References panel under the editor (`editor/ts/References.tsx`), one row per reference with its line;
-  a click goes there, Esc or the close button closes it.
+  a click goes there, Esc or the close button closes it. ⌘F12 Go to Implementations fills the same panel, or jumps when
+  there is one; Editor: Go to Type Definition jumps like F12.
+- 250 ms after the caret stops on a symbol, tsserver's document highlights mark each read (`cd-symbol-read`) and
+  write (`cd-symbol-write`, outlined) of it in the file (`editor/ts/symbolHighlights.ts`); the plain selection match
+  is hidden in TypeScript files.
 - F2 (palette: Editor: Rename Symbol) opens a small input under the symbol with its name selected
   (`editor/ts/Rename.tsx`); Enter renames, Esc or leaving it cancels. A mounted file view of an affected file (either group) takes its edits as
   one undo step and turns dirty; another open tab gets them as unsaved text. When some files are not open, a Confirm
