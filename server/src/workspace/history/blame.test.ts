@@ -1,4 +1,4 @@
-import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
+import { mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'bun:test';
 import type { GitBlame, GraphSearch } from '../../../../shared/protocol.js';
@@ -85,6 +85,37 @@ describe('blame', () => {
     expect(older.hunks.map((h) => older.commits[h.hash].subject)).toEqual(['init']);
     await expect(route(r.dir, 'blame', { path: 'a.txt', rev: 'nope' })).rejects.toThrow('Unknown revision');
     await expect(route(r.dir, 'blame', { path: 'a.txt', rev: '--all' })).rejects.toThrow('Unknown revision');
+  });
+});
+
+describe('blame ignoring revisions and whitespace', () => {
+  const q = tempRepo();
+  const put = (file: string, text: string) => writeFileSync(path.join(q.dir, file), text);
+  const subjectsOf = async (query: Record<string, string>) => {
+    const b = await route<GitBlame>(q.dir, 'blame', { path: 'c.txt', ...query });
+    return b.hunks.map((h) => b.commits[h.hash].subject);
+  };
+  put('c.txt', 'a\nb\n');
+  q.sh(['add', '.']);
+  q.sh(['commit', '-q', '-m', 'init']);
+  put('c.txt', 'A\nb\n');
+  q.sh(['commit', '-q', '-am', 'Reformat']);
+  put('c.txt', 'A\n  b\n');
+  q.sh(['commit', '-q', '-am', 'Indent']);
+
+  it('skips the commits listed in .git-blame-ignore-revs', async () => {
+    expect(await subjectsOf({})).toEqual(['Reformat', 'Indent']);
+    put('.git-blame-ignore-revs', `# bulk\n${q.sh(['rev-parse', 'HEAD~1']).trim()}\n`);
+    expect(await subjectsOf({})).toEqual(['init', 'Indent']);
+    put('empty.txt', '');
+    q.sh(['config', 'blame.ignoreRevsFile', 'empty.txt']);
+    expect(await subjectsOf({})).toEqual(['Reformat', 'Indent']);
+    q.sh(['config', '--unset', 'blame.ignoreRevsFile']);
+    rmSync(path.join(q.dir, '.git-blame-ignore-revs'));
+  });
+
+  it('skips whitespace-only changes with ws=0', async () => {
+    expect(await subjectsOf({ ws: '0' })).toEqual(['Reformat', 'init']);
   });
 });
 

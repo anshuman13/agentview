@@ -29,7 +29,8 @@ export const fetchSearch = (q: string, skip: number, scope?: string, limit = PAG
 export const fetchRefs = () => get<GitRefs>('refs', {});
 export const fetchDetails = (hash: string) => get<GitCommitDetail>('details', { hash });
 export const fetchRevFile = (rev: string, path: string) => get<GitRevFile>('file', { rev, path });
-export const fetchBlame = (path: string, rev?: string) => get<GitBlame>('blame', { path, rev });
+export const fetchBlame = (path: string, rev?: string, hideWs?: boolean) =>
+  get<GitBlame>('blame', { path, rev, ws: hideWs ? '0' : undefined });
 export const fetchFileLog = (path: string, lines: string | undefined, skip: number, limit = PAGE) =>
   get<GraphSearch>('log', { path, lines, skip, limit });
 export type CompareMode = '2' | '3';

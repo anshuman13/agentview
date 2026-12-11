@@ -1,4 +1,4 @@
-import { statSync } from 'node:fs';
+import { existsSync, statSync } from 'node:fs';
 import path from 'node:path';
 import type { BlameCommit, GitBlame, GraphSearch } from '../../../../shared/protocol.js';
 import { safeGit } from '../git.js';
@@ -58,12 +58,24 @@ async function commitOf(cwd: string, rev: string) {
   return hash;
 }
 
+const IGNORE_REVS = '.git-blame-ignore-revs';
+
+// `.git-blame-ignore-revs` at the root, unless git's `blame.ignoreRevsFile` already names a file.
+async function ignoreRevs(cwd: string) {
+  if (!existsSync(path.join(cwd, IGNORE_REVS))) return [];
+  const set = (await safeGit(cwd, ['config', 'blame.ignoreRevsFile'], [0, 1])).trim();
+  return set ? [] : ['--ignore-revs-file', IGNORE_REVS];
+}
+
 // Blame of the file as it is on disk, or with `rev=` as it was in that commit; a file git does not track gives no hunks.
+// `ws=0` ignores whitespace changes.
 export async function blame(cwd: string, query: URLSearchParams): Promise<GitBlame> {
   const file = rel(cwd, query);
   const rev = query.get('rev');
   const at = rev ? [await commitOf(cwd, rev)] : [];
-  const result = parseBlame(await safeGit(cwd, ['blame', '--porcelain', ...at, '--', file], rev ? [0] : [0, 128]));
+  const ws = query.get('ws') === '0' ? ['-w'] : [];
+  const args = ['blame', '--porcelain', ...ws, ...(await ignoreRevs(cwd)), ...at, '--', file];
+  const result = parseBlame(await safeGit(cwd, args, rev ? [0] : [0, 128]));
   const hashes = Object.keys(result.commits).filter((h) => h !== UNCOMMITTED);
   if (hashes.length) {
     const out = await safeGit(cwd, ['log', '--no-walk=unsorted', '-z', '--format=%H%x1f%B', ...hashes]);

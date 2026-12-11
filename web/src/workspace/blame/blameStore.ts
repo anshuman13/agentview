@@ -40,3 +40,13 @@ export function openCommit(hash: string) {
 
 // A query for the commit graph's search box; contributor rows set `author:<email>`.
 export const graphSearch = createStore<string | null>(null);
+
+const WS_KEY = 'blame-ignore-ws';
+
+// Blame skipping whitespace-only changes, one switch for every editor, kept in local storage.
+export const ignoreWs = createStore(readFlag(WS_KEY, false));
+export function toggleIgnoreWs() {
+  const on = !ignoreWs.get();
+  saveFlag(WS_KEY, on);
+  ignoreWs.set(on);
+}

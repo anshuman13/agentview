@@ -18,7 +18,16 @@ import { age } from '../graph/GraphRow';
 import { fetchBlame } from '../graph/gitApi';
 import { cardView } from './BlameCard';
 import { heat, inlineLabel, lineHashes, mapLines, recentChange, span, UNCOMMITTED } from './blameLogic';
-import { gutterOn, openCommit, recentOn, showHistory, toggleGutter, toggleRecent } from './blameStore';
+import {
+  gutterOn,
+  ignoreWs,
+  openCommit,
+  recentOn,
+  showHistory,
+  toggleGutter,
+  toggleIgnoreWs,
+  toggleRecent,
+} from './blameStore';
 import '../../styles/features/blame.css';
 
 // Editor blame (docs/features/workspace.md, "Source Control history"): inline text on the cursor line, an optional
@@ -249,10 +258,16 @@ const recentSlot = new Compartment();
 const loader = (path: string, rev?: string) =>
   ViewPlugin.define((view) => {
     let live = true;
-    fetchBlame(path, rev).then(
-      (b) => live && view.dispatch({ effects: loaded.of(b) }),
-      () => undefined,
-    );
+    let asked = 0;
+    const load = () => {
+      const n = ++asked;
+      fetchBlame(path, rev, ignoreWs.get()).then(
+        (b) => live && n === asked && view.dispatch({ effects: loaded.of(b) }),
+        () => undefined,
+      );
+    };
+    load();
+    const offWs = ignoreWs.subscribe(load);
     const off = gutterOn.subscribe(() =>
       view.dispatch({ effects: gutterSlot.reconfigure(gutterOn.get() ? blameGutter : []) }),
     );
@@ -264,6 +279,7 @@ const loader = (path: string, rev?: string) =>
         live = false;
         off();
         offRecent();
+        offWs();
         const t = timers.get(view);
         clearTimeout(t?.show);
         clearTimeout(t?.hide);
@@ -290,6 +306,15 @@ const BLAME_COMMANDS: EditorCommand[] = [
     key: '',
     run: () => {
       toggleGutter();
+      return true;
+    },
+  },
+  {
+    id: 'editor:blameIgnoreWs',
+    label: 'Git: Blame Ignoring Whitespace',
+    key: '',
+    run: () => {
+      toggleIgnoreWs();
       return true;
     },
   },
