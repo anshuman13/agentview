@@ -44,7 +44,10 @@ The palette's Keyboard shortcuts command shows the same list. A search field at 
 
 ## Editor
 
-In an editable file (`web/src/workspace/editor/keymap.ts`; each row is also an `Editor:` palette command).
+In an editable file (`web/src/workspace/editor/keymap.ts`; each row is also an `Editor:` palette command). Find, Find
+Next, Find Previous and Go to Line also work in the read-only diff. In the find widget: Enter and ⇧Enter step through
+matches, ⌥⌘C, ⌥⌘W and ⌥⌘R toggle Match Case, Whole Word and Regex, ⌘Enter in the replace field replaces all, Esc
+closes.
 
 | Key | Action |
 | --- | --- |
@@ -70,6 +73,11 @@ In an editable file (`web/src/workspace/editor/keymap.ts`; each row is also an `
 | ⌘K ⌘J | Unfold All |
 | ⌥⇧F | Format Document |
 | ⌘K ⌘F | Format Selection |
+| ⌘F | Find |
+| ⌥⌘F | Replace |
+| F3 | Find Next |
+| ⇧F3 | Find Previous |
+| ⌃G | Go to Line/Column... |
 
 ## Keyboard and screen readers
 

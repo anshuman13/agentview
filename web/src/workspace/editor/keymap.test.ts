@@ -92,7 +92,7 @@ describe('VS Code keymap', () => {
 
   it('lists every binding once as a palette command with its key', () => {
     expect(new Set(VSCODE_KEYS.map((b) => b.key)).size).toBe(VSCODE_KEYS.length);
-    expect(EDITOR_COMMANDS).toHaveLength(VSCODE_KEYS.length);
+    expect(EDITOR_COMMANDS).toHaveLength(VSCODE_KEYS.filter((b) => b.id).length);
     expect(keyLabel('Mod-Shift-k')).toBe('⇧⌘K');
     expect(keyLabel('Shift-Alt-ArrowUp')).toBe('⌥⇧↑');
     expect(keyLabel('Mod-k Mod-0')).toBe('⌘K ⌘0');

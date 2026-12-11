@@ -151,3 +151,48 @@ test('format on save sends the formatted text', async ({ page }) => {
   await page.keyboard.press('Meta+s');
   await expect.poll(() => puts).toEqual([tidy]);
 });
+
+test('find widget: regex replace all, undo and go to line', async ({ page }) => {
+  const code = ['const a1 = 1;', 'const b2 = 2;', 'const c3 = 3;', 'let d = a1 + b2 + c3;', ''].join('\n');
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => r.fulfill({ json: { content: code, mtime: 1 } }),
+  );
+  await openExplorer(page);
+  await page.getByRole('tree', { name: 'Files' }).locator('[data-path="server/src/session/compaction.ts"]').click();
+  const content = page.locator('.cd-pane .cm-content');
+  await expect(content).toContainText('const a1');
+  await content.click();
+  await page.keyboard.press('Meta+Home');
+
+  await page.keyboard.press('Meta+Alt+KeyF');
+  const widget = page.getByRole('search', { name: 'Find in file' });
+  await expect(widget).toBeVisible();
+  await expect(widget.getByRole('textbox', { name: 'Find' })).toBeFocused();
+  await page.keyboard.type('([a-z])(\\d)');
+  await expect(widget.getByRole('status')).toHaveText('No results');
+  await widget.getByRole('button', { name: 'Use Regular Expression' }).click();
+  await expect(widget.getByRole('status')).toHaveText('1 of 6');
+  await widget.getByRole('textbox', { name: 'Replace' }).fill('$2$1');
+  await page.locator('.cd-pane').screenshot({ path: test.info().outputPath('find-widget.png') });
+  await widget.getByRole('button', { name: 'Replace All' }).click();
+  await expect(content).toContainText('let d = 1a + 2b + 3c;');
+  await expect(content).toContainText('const 1a = 1;');
+  await expect(widget.getByRole('status')).toHaveText('No results');
+
+  await widget.getByRole('textbox', { name: 'Find' }).focus();
+  await page.keyboard.press('Escape');
+  await expect(widget).toBeHidden();
+  await expect(content).toBeFocused();
+  await page.keyboard.press('Meta+z');
+  await expect(content).toContainText('let d = a1 + b2 + c3;');
+
+  await page.keyboard.press('Control+g');
+  const go = page.getByRole('dialog', { name: 'Go to Line' });
+  await expect(go).toBeVisible();
+  await page.keyboard.type('3:7');
+  await page.keyboard.press('Enter');
+  await expect(go).toBeHidden();
+  await page.keyboard.type('X');
+  await expect(content).toContainText('const Xc3 = 3;');
+});

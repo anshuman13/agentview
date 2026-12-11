@@ -13,7 +13,9 @@ import { languageFor } from '../ui/code/codeHighlight';
 import { blockAt, blockAtOld, revertBlock } from './changes/revertBlock';
 import { lineComments } from './changes/lineComment';
 import { deletedLineGutter } from './changes/deletedLines';
-import { EDITOR_COMMANDS, vscodeEditing } from './editor/keymap';
+import { EDITOR_COMMANDS, FIND_KEYS, vscodeEditing } from './editor/keymap';
+import { findWidget } from './editor/FindWidget';
+import { GoToLine } from './editor/GoToLine';
 import { clearActiveEditor, setActiveEditor } from './editor/commands';
 import { formatTarget } from './editor/format';
 
@@ -135,6 +137,7 @@ export function Editor({
   };
   // Selected lines of the file (not the last commit's side of the split view) offer Add to chat.
   const readPick = (target: EventTarget) => {
+    if ((target as Element).closest?.('.cd-find-host')) return;
     const view = viewRef.current;
     const old = (target as Element).closest?.('.cm-merge-a');
     // After CodeMirror's own mouseup has settled the selection.
@@ -206,7 +209,8 @@ export function Editor({
                 if (u.docChanged) change.current?.(u.state.doc.toString());
               }),
             ]
-          : [],
+          : keymap.of(FIND_KEYS),
+        findWidget,
         EditorView.theme({}, { dark }),
         syntaxHighlighting(classHighlighter),
         language ?? [],
@@ -323,6 +327,7 @@ export function Editor({
         </span>
       )}
       {ask && <Confirm {...ask} onClose={() => setAsk(null)} />}
+      <GoToLine viewRef={viewRef} />
     </>
   );
 }

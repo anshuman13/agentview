@@ -33,10 +33,18 @@ import {
   unfoldAll,
   unfoldCode,
 } from '@codemirror/language';
-import { highlightSelectionMatches, selectNextOccurrence, selectSelectionMatches } from '@codemirror/search';
+import {
+  closeSearchPanel,
+  findNext,
+  findPrevious,
+  highlightSelectionMatches,
+  selectNextOccurrence,
+  selectSelectionMatches,
+} from '@codemirror/search';
 import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete';
 import { formatDocument, formatSelection } from './format';
 import { indentGuides } from './indentGuides';
+import { openFind, openGoToLine, openReplace } from './find';
 import { keyLabel, type EditorCommand } from './commands';
 
 // A blank line above or below each cursor's line with the caret on it at that line's indent (VS Code's
@@ -82,6 +90,16 @@ export const foldEnclosing: StateCommand = ({ state, dispatch }) => {
 
 export type Binding = { key: string; run: Command; id?: string; label?: string };
 
+// Find, Replace and Go to Line; also bound in the read-only diff, where the widget hides Replace.
+export const FIND_KEYS: Binding[] = [
+  { key: 'Mod-f', run: openFind, id: 'find', label: 'Find' },
+  { key: 'Mod-Alt-f', run: openReplace, id: 'replace', label: 'Replace' },
+  { key: 'F3', run: findNext, id: 'findNext', label: 'Find Next' },
+  { key: 'Shift-F3', run: findPrevious, id: 'findPrevious', label: 'Find Previous' },
+  { key: 'Ctrl-g', run: openGoToLine, id: 'goToLine', label: 'Go to Line/Column...' },
+  { key: 'Escape', run: closeSearchPanel },
+];
+
 // VS Code's default keys (Mod is Cmd on a Mac, Ctrl elsewhere); placed before CodeMirror's defaultKeymap. A binding
 // with an id is also an editor command in the palette (commands.ts).
 export const VSCODE_KEYS: Binding[] = [
@@ -107,6 +125,7 @@ export const VSCODE_KEYS: Binding[] = [
   { key: 'Mod-k Mod-j', run: unfoldAll, id: 'unfoldAll', label: 'Unfold All' },
   { key: 'Shift-Alt-f', run: formatDocument, id: 'format', label: 'Format Document' },
   { key: 'Mod-k Mod-f', run: formatSelection, id: 'formatSelection', label: 'Format Selection' },
+  ...FIND_KEYS,
 ];
 
 function chevron(open: boolean) {

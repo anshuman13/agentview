@@ -372,3 +372,80 @@
   left: var(--x);
   top: var(--y);
 }
+.cd-editor .cm-editor .cm-panels-top {
+  height: 0;
+  overflow: visible;
+  border: 0;
+  background: transparent;
+}
+.cd-find {
+  position: absolute;
+  top: 0;
+  right: var(--space-16);
+  z-index: var(--z-raised);
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-top: 0;
+  border-radius: 0 0 var(--r-menu) var(--r-menu);
+  background: var(--surf-panel);
+  box-shadow: var(--shadow-md);
+  font-family: var(--font-ui);
+}
+.cd-find-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.cd-find-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.cd-find-field {
+  display: flex;
+  align-items: center;
+  width: calc(10 * var(--space-24));
+  padding-left: var(--space-6);
+  border: 1px solid var(--border);
+  border-radius: var(--r-control);
+  background: var(--surf-bg);
+}
+.cd-find-field:focus-within {
+  border-color: var(--accent);
+}
+.cd-find-field[data-invalid] {
+  border-color: var(--err);
+}
+.cd-find-field input {
+  flex: 1;
+  min-width: 0;
+  height: var(--space-24);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  box-shadow: none;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  font-size: var(--text-body);
+}
+.cd-find-count {
+  min-width: calc(3 * var(--space-24));
+  padding: 0 var(--space-4);
+  white-space: nowrap;
+  color: var(--fg-muted);
+}
+.cd-find-none {
+  color: var(--err);
+}
+.cd-editor .cm-editor .cm-searchMatch {
+  background: var(--warn-soft);
+  outline: 1px solid color-mix(in srgb, var(--warn) 50%, transparent);
+}
+.cd-editor .cm-editor .cm-searchMatch-selected {
+  background: color-mix(in srgb, var(--warn) 45%, transparent);
+}

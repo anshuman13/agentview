@@ -44,3 +44,15 @@ formatter for <language>", an error shows "Format failed:" and the formatter's f
 arrives after more typing is dropped. Format on save (`agentview.formatOnSave` per browser, off by default, in
 `editor/settings.ts`) formats before Cmd+S or Save writes; a failed format still saves the text as it was, and a file
 with no formatter saves without a toast. Alt+letter keys run by physical key, since macOS types a character for them.
+
+## Find, Replace and Go to Line
+
+Cmd+F opens a find widget at the top right of the file (`web/src/workspace/editor/FindWidget.tsx`, CodeMirror's search
+panel drawn with `ui` controls), filled with the selection when there is one; Cmd+Alt+F opens it with the replace row.
+It has Match Case, Match Whole Word and Use Regular Expression toggles (Alt+Cmd+C, W, R), a "3 of 12" count ("No
+results", or "Invalid pattern" with the regex error as its tooltip), Previous and Next (Shift+Enter, Enter, F3 and
+Shift+F3 from the text), Replace (Enter in the replace field) and Replace All (Cmd+Enter), which is one undo step.
+Typing moves the selection to the first match from the caret. Esc closes it and returns focus to the text. The
+read-only diff has find without the replace row, and Cmd+F in a file never opens the chat's find. Ctrl+G opens a Go to
+Line quick input (`line` or `line:col`, `parseGoTo` in `editor/findQuery.ts`) that puts the caret there with the line
+centred. All of them are `Editor:` palette commands.
