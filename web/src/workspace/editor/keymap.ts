@@ -13,6 +13,7 @@ import {
   addCursorBelow,
   copyLineDown,
   copyLineUp,
+  cursorMatchingBracket,
   deleteLine,
   indentLess,
   indentMore,
@@ -45,7 +46,10 @@ import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete';
 import { formatDocument, formatSelection } from './format';
 import { indentGuides } from './indentGuides';
 import { openFind, openGoToLine, openReplace } from './find';
-import { keyLabel, type EditorCommand } from './commands';
+import { changeLanguageMode, keyLabel, type EditorCommand } from './commands';
+import { saveAll } from './closeDirty';
+import { expandHistory, expandSelection, shrinkSelection } from './selection';
+import { trimTrailingWhitespace } from './whitespace';
 
 // A blank line above or below each cursor's line with the caret on it at that line's indent (VS Code's
 // Cmd+Shift+Enter and Cmd+Enter).
@@ -88,6 +92,11 @@ export const foldEnclosing: StateCommand = ({ state, dispatch }) => {
   return true;
 };
 
+const runSaveAll = () => {
+  void saveAll();
+  return true;
+};
+
 export type Binding = { key: string; run: Command; id?: string; label?: string };
 
 // Find, Replace and Go to Line; also bound in the read-only diff, where the widget hides Replace.
@@ -125,6 +134,12 @@ export const VSCODE_KEYS: Binding[] = [
   { key: 'Mod-k Mod-j', run: unfoldAll, id: 'unfoldAll', label: 'Unfold All' },
   { key: 'Shift-Alt-f', run: formatDocument, id: 'format', label: 'Format Document' },
   { key: 'Mod-k Mod-f', run: formatSelection, id: 'formatSelection', label: 'Format Selection' },
+  { key: 'Mod-Alt-s', run: runSaveAll, id: 'saveAll', label: 'Save All' },
+  { key: 'Ctrl-Shift-Mod-ArrowRight', run: expandSelection, id: 'expand', label: 'Expand Selection' },
+  { key: 'Ctrl-Shift-Mod-ArrowLeft', run: shrinkSelection, id: 'shrink', label: 'Shrink Selection' },
+  { key: 'Mod-Shift-\\', run: cursorMatchingBracket, id: 'goToBracket', label: 'Go to Bracket' },
+  { key: 'Mod-k Mod-x', run: trimTrailingWhitespace, id: 'trim', label: 'Trim Trailing Whitespace' },
+  { key: 'Mod-k m', run: changeLanguageMode, id: 'language', label: 'Change Language Mode' },
   ...FIND_KEYS,
 ];
 
@@ -156,6 +171,7 @@ export const vscodeEditing = [
   keymap.of([...VSCODE_KEYS, ...closeBracketsKeymap]),
   altLetters(VSCODE_KEYS),
   EditorState.allowMultipleSelections.of(true),
+  expandHistory,
   drawSelection(),
   EditorView.clickAddsSelectionRange.of((e) => e.altKey),
   rectangularSelection({ eventFilter: (e) => e.altKey && e.shiftKey }),

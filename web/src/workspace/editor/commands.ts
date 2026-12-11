@@ -1,4 +1,5 @@
 import type { EditorView } from '@codemirror/view';
+import { codeLang } from '../../../../shared/text/codeLangs';
 import { createStore } from '../../ui/hooks/createStore';
 
 // Kept free of CodeMirror code so the palette can import it: keymap.ts builds the list, Editor.tsx publishes it.
@@ -71,3 +72,50 @@ export const editorStatus = createStore<EditorStatus | null>(null);
 
 // TypeScript diagnostics of the file view (ts/tsClient.ts), counted for the status bar; null for other files.
 export const tsProblems = createStore<{ view: EditorView; errors: number; warnings: number } | null>(null);
+
+const LANG_NAMES: Record<string, string> = {
+  ts: 'TypeScript',
+  tsx: 'TypeScript JSX',
+  js: 'JavaScript',
+  jsx: 'JavaScript JSX',
+  py: 'Python',
+  json: 'JSON',
+  yaml: 'YAML',
+  toml: 'TOML',
+  sh: 'Shell Script',
+  sql: 'SQL',
+  go: 'Go',
+  rs: 'Rust',
+  kt: 'Kotlin',
+  java: 'Java',
+  swift: 'Swift',
+  c: 'C',
+  cpp: 'C++',
+  cs: 'C#',
+  rb: 'Ruby',
+  php: 'PHP',
+  html: 'HTML',
+  xml: 'XML',
+  css: 'CSS',
+  scss: 'SCSS',
+  md: 'Markdown',
+  diff: 'Diff',
+  dockerfile: 'Dockerfile',
+  makefile: 'Makefile',
+  ini: 'Ini',
+  env: 'Dotenv',
+};
+
+// The status bar's name for a file path or a language id; 'plaintext' and unknown files are Plain Text.
+export const languageName = (path: string) => LANG_NAMES[codeLang(path) ?? ''] ?? 'Plain Text';
+
+// Change Language Mode: the language id picked per file path for this session, and whether the pick is open.
+export const languageModes = createStore<ReadonlyMap<string, string>>(new Map());
+export const languagePick = createStore(false);
+export const LANGUAGE_MODES = ['plaintext', ...Object.keys(LANG_NAMES)]
+  .map((id) => ({ value: id, label: languageName(id) }))
+  .sort((a, b) => a.label.localeCompare(b.label));
+export const changeLanguageMode = () => {
+  languagePick.set(true);
+  return true;
+};

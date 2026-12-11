@@ -60,6 +60,40 @@ test('unsaved text survives switching files and is saved on close', async ({ pag
   await expect(row).toBeHidden();
 });
 
+test('Save All writes both dirty tabs', async ({ page }) => {
+  const puts: { path: string; body: string }[] = [];
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => {
+      const path = new URL(r.request().url()).searchParams.get('path') ?? '';
+      if (r.request().method() === 'PUT') {
+        puts.push({ path, body: r.request().postData() ?? '' });
+        return r.fulfill({ json: { mtime: 2 } });
+      }
+      return r.fulfill({ json: { content: files[path] ?? '', mtime: 1 } });
+    },
+  );
+  await openExplorer(page);
+  const tree = page.getByRole('tree', { name: 'Files' });
+  const content = page.locator('.cd-pane .cm-content');
+  for (const [path, text] of Object.entries(files)) {
+    await tree.locator(`[data-path="${path}"]`).click();
+    await expect(content).toContainText(text.trim());
+    await content.click();
+    await page.keyboard.press('Meta+End');
+    await page.keyboard.type('// typed');
+    await expect(content).toContainText('// typed');
+  }
+  const editors = page.getByRole('list', { name: 'Open editors' }).or(page.locator('.ex-editors'));
+  await expect(editors.getByRole('img', { name: 'Unsaved changes' })).toHaveCount(2);
+  await page.keyboard.press('Meta+Alt+KeyS');
+  const sorted = Object.entries(files)
+    .sort()
+    .map(([path, text]) => ({ path, body: `${text}// typed` }));
+  await expect.poll(() => [...puts].sort((a, b) => a.path.localeCompare(b.path))).toEqual(sorted);
+  await expect(editors.getByRole('img', { name: 'Unsaved changes' })).toHaveCount(0);
+});
+
 test('editor aids: folding, brackets, indent guides and two cursors in both themes', async ({ page }, info) => {
   const code = [
     'export class Queue {',

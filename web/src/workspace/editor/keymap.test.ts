@@ -6,7 +6,16 @@ import { addCursorAbove, addCursorBelow, deleteLine } from '@codemirror/commands
 import { codeFolding, foldAll, foldedRanges, unfoldAll, unfoldCode } from '@codemirror/language';
 import { javascript } from '@codemirror/lang-javascript';
 import { EDITOR_COMMANDS, VSCODE_KEYS, foldEnclosing } from './keymap';
-import { activeEditorCommands, clearActiveEditor, keyLabel, setActiveEditor } from './commands';
+import {
+  activeEditorCommands,
+  changeLanguageMode,
+  clearActiveEditor,
+  keyLabel,
+  languageName,
+  languagePick,
+  setActiveEditor,
+} from './commands';
+import { expandHistory } from './selection';
 
 // Runs the binding for `key` as a state command; `|` marks cursors and `[...]` selections in the doc.
 function press(key: string, marked: string) {
@@ -78,6 +87,50 @@ describe('VS Code keymap', () => {
       [0, 0],
       [3, 3],
     ]);
+  });
+
+  it('goes to the matching bracket and trims trailing whitespace', () => {
+    expect(press('Mod-Shift-\\', 'f(|a, b)').sel).toEqual([[6, 6]]);
+    expect(press('Mod-k Mod-x', 'a  \n\tb\t|\nc')).toEqual({ doc: 'a\n\tb\nc', sel: [[4, 4]] });
+  });
+
+  it('expands the selection by syntax node and shrinks it back', () => {
+    const doc = 'f(a + b);';
+    let state = EditorState.create({
+      doc,
+      selection: { anchor: 2 },
+      extensions: [javascript(), expandHistory],
+    });
+    const run = (key: string) =>
+      VSCODE_KEYS.find((b) => b.key === key)?.run({
+        state,
+        dispatch: (tr: Transaction) => {
+          state = tr.state;
+        },
+      } as unknown as EditorView);
+    const sel = () => [state.selection.main.from, state.selection.main.to];
+    run('Ctrl-Shift-Mod-ArrowRight');
+    expect(sel()).toEqual([2, 3]);
+    run('Ctrl-Shift-Mod-ArrowRight');
+    expect(sel()).toEqual([2, 7]);
+    run('Ctrl-Shift-Mod-ArrowLeft');
+    expect(sel()).toEqual([2, 3]);
+    run('Ctrl-Shift-Mod-ArrowLeft');
+    expect(sel()).toEqual([2, 2]);
+    expect(run('Ctrl-Shift-Mod-ArrowLeft')).toBe(false);
+  });
+
+  it('opens Change Language Mode and saves all', () => {
+    const run = (key: string) => VSCODE_KEYS.find((b) => b.key === key)?.run;
+    expect(run('Mod-k m')).toBe(changeLanguageMode);
+    expect(languagePick.get()).toBe(false);
+    changeLanguageMode();
+    expect(languagePick.get()).toBe(true);
+    languagePick.set(false);
+    expect(EDITOR_COMMANDS.find((c) => c.id === 'editor:saveAll')?.key).toBe('⌥⌘S');
+    expect(keyLabel('Ctrl-Shift-Mod-ArrowRight')).toBe('⌃⇧⌘→');
+    expect(languageName('ts')).toBe('TypeScript');
+    expect(languageName('plaintext')).toBe('Plain Text');
   });
 
   it('maps the view commands to cursor and fold keys', () => {

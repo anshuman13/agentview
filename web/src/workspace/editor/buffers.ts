@@ -9,6 +9,7 @@ const buffers = createStore<ReadonlyMap<string, Buffer>>(new Map());
 
 export const bufferKey = (chat: string, path: string) => `${chat}\n${path}`;
 export const getBuffer = (key: string) => buffers.get().get(key);
+export const bufferKeys = () => [...buffers.get().keys()];
 export const editorsDirty = () => buffers.get().size > 0;
 export const buffersOf = (chat: string) =>
   [...buffers.get()]

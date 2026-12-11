@@ -17,8 +17,8 @@ import { changeGutter } from './changes/changeGutter';
 import { EDITOR_COMMANDS, FIND_KEYS, vscodeEditing } from './editor/keymap';
 import { findWidget } from './editor/FindWidget';
 import { GoToLine } from './editor/GoToLine';
-import { clearActiveEditor, setActiveEditor } from './editor/commands';
-import { formatTarget, languageName } from './editor/format';
+import { clearActiveEditor, languageModes, languageName, setActiveEditor } from './editor/commands';
+import { formatTarget } from './editor/format';
 import { statusInfo } from './editor/statusInfo';
 import { insertSpaces, minimap, renderWhitespace, stickyScroll, tabSize } from './editor/settings';
 import { minimapView } from './editor/minimap';
@@ -123,6 +123,7 @@ export function Editor({
   const whitespace = renderWhitespace.use();
   const sticky = stickyScroll.use();
   const mini = minimap.use();
+  const mode = languageModes.use((m) => m.get(file.path)) ?? file.path;
   const text = useRef(unsaved);
   text.current = unsaved;
   // The file view is editable; the diff stays read-only for its comments and revert menu.
@@ -212,7 +213,7 @@ export function Editor({
     let scroller: HTMLElement | null = null;
     const drop = () => setPick(null);
     setPick(null);
-    void languageFor(file.path).then((language) => {
+    void languageFor(mode).then((language) => {
       if (cancelled) return;
       const collapse = changesOnly ? { margin: 3, minSize: 4 } : undefined;
       const extensions = [
@@ -266,7 +267,7 @@ export function Editor({
           : [],
         EditorState.phrases.of({ '$ unchanged lines': '⋯ $ unchanged lines' }),
       ];
-      const status = statusInfo(file.path, file.content, languageName(file.path), { spaces, size: tab });
+      const status = statusInfo(file.path, file.content, languageName(mode), { spaces, size: tab });
       if (diff && split) {
         merge.current = new MergeView({
           a: { doc: file.original, extensions },
@@ -325,6 +326,7 @@ export function Editor({
     whitespace,
     sticky,
     mini,
+    mode,
   ]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a group taking focus publishes its mounted view

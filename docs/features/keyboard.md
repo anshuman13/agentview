@@ -78,6 +78,12 @@ closes.
 | ⌘K ⌘J | Unfold All |
 | ⌥⇧F | Format Document |
 | ⌘K ⌘F | Format Selection |
+| ⌥⌘S | Save All |
+| ⌃⇧⌘→ | Expand Selection |
+| ⌃⇧⌘← | Shrink Selection |
+| ⇧⌘\ | Go to Bracket |
+| ⌘K ⌘X | Trim Trailing Whitespace |
+| ⌘K M | Change Language Mode |
 | ⌘F | Find |
 | ⌥⌘F | Replace |
 | F3 | Find Next |

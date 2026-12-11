@@ -52,7 +52,9 @@ nothing is selected; `formatEdits` in `web/src/workspace/editor/format.ts`). A f
 formatter for <language>", an error shows "Format failed:" and the formatter's first stderr line, and a reply that
 arrives after more typing is dropped. Format on save (`agentview.formatOnSave` per browser, off by default, in
 Settings > Editor) formats before Cmd+S or Save writes; a failed format still saves the text as it was, and a file
-with no formatter saves without a toast. Alt+letter keys run by physical key, since macOS types a character for them.
+with no formatter saves without a toast. Save All (⌥⌘S) writes every file with unsaved text, formatted first when
+Format on save is on. ⌃⇧⌘→ / ⌃⇧⌘← expand the selection to the enclosing syntax node and shrink it back, ⇧⌘\ goes to
+the matching bracket, ⌘K ⌘X trims trailing whitespace. Alt+letter keys run by physical key, since macOS types a character for them.
 
 ## Find, Replace and Go to Line
 
@@ -102,7 +104,7 @@ While the file tab is shown the status bar adds VS Code's editor items (`app/she
 Line; `Spaces: 2` or `Tab Size: 4`, detected from the file (tabs when more lines start with a tab, else the most common
 indent step; the Tab size and Insert spaces settings when no line is indented), which opens Indent Using Spaces or Tabs (then a tab size), Detect Indentation from Content and, in an
 editable file, Convert Indentation to Spaces or Tabs; a picked indent holds for that file until the page reloads. Then
-`UTF-8`, `LF` or `CRLF` (detected from the file on disk) and the language name. They have negative `data-drop` values,
+`UTF-8`, `LF` or `CRLF` (detected from the file on disk) and the language name, which opens Change Language Mode (also ⌘K M): the picked language highlights that file until the page reloads. They have negative `data-drop` values,
 so a narrow bar hides them before its own items: encoding first, then EOL, language, indent and Ln/Col. The editor
 still saves CRLF files with LF line endings.
 

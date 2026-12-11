@@ -3,10 +3,10 @@ import { isolateHistory } from '@codemirror/commands';
 import { type EditorState, Facet, Text } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
 import type { FormatReply } from '../../../../shared/protocol';
-import { codeLang } from '../../../../shared/text/codeLangs';
 import { api } from '../../app/store';
 import { apiUrl } from '../../app/api';
 import { toast } from '../../ui';
+import { languageName } from './commands';
 
 export type Edit = { from: number; to: number; insert: string };
 
@@ -33,37 +33,7 @@ export function selectedLines(state: EditorState): [number, number] {
   return [first.number, to > from && to === last.from ? last.number - 1 : last.number];
 }
 
-const NAMES: Record<string, string> = {
-  ts: 'TypeScript',
-  tsx: 'TypeScript JSX',
-  js: 'JavaScript',
-  jsx: 'JavaScript JSX',
-  py: 'Python',
-  json: 'JSON',
-  yaml: 'YAML',
-  toml: 'TOML',
-  sh: 'Shell Script',
-  sql: 'SQL',
-  go: 'Go',
-  rs: 'Rust',
-  kt: 'Kotlin',
-  java: 'Java',
-  swift: 'Swift',
-  c: 'C',
-  cpp: 'C++',
-  cs: 'C#',
-  rb: 'Ruby',
-  php: 'PHP',
-  html: 'HTML',
-  xml: 'XML',
-  css: 'CSS',
-  scss: 'SCSS',
-  md: 'Markdown',
-};
-
-export const languageName = (path: string) => NAMES[codeLang(path) ?? ''] ?? 'Plain Text';
-
-async function requestFormat(path: string, text: string, chat?: string): Promise<FormatReply> {
+export async function requestFormat(path: string, text: string, chat?: string): Promise<FormatReply> {
   const url = chat ? apiUrl(`/api/format?chat=${encodeURIComponent(chat)}`) : api('/api/format');
   try {
     const r = await fetch(url, {

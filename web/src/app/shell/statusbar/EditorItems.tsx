@@ -1,7 +1,14 @@
 import { useState } from 'react';
 import { Pressable, QuickPick, Tooltip } from '../../../ui';
 import { Icon } from '../../../ui/Icon';
-import { editorStatus, tsProblems, type EditorStatus } from '../../../workspace/editor/commands';
+import {
+  editorStatus,
+  LANGUAGE_MODES,
+  languageModes,
+  languagePick,
+  tsProblems,
+  type EditorStatus,
+} from '../../../workspace/editor/commands';
 
 // VS Code's right-hand editor items while a file is shown: TypeScript problems (opens the lint panel), Ln/Col
 // (opens Go to Line), indent (Change Indentation), encoding, line endings and language.
@@ -10,6 +17,7 @@ export function EditorItems() {
   const status = editorStatus.use();
   const problems = tsProblems.use();
   const [pick, setPick] = useState<'indent' | 'spaces' | 'tabs' | null>(null);
+  const picking = languagePick.use();
   if (!status) return null;
   const { line, col, selected, selections, indent, eol, language } = status;
   const sel =
@@ -54,9 +62,14 @@ export function EditorItems() {
         <span className="item">{eol}</span>
       </span>
       <span data-drop="-2">
-        <span className="item">{language}</span>
+        <Tooltip text="Select Language Mode" describe={false}>
+          <Pressable className="item" onClick={() => languagePick.set(true)}>
+            {language}
+          </Pressable>
+        </Tooltip>
       </span>
       {pick && <IndentPick status={status} step={pick} setStep={setPick} />}
+      {picking && <LanguagePick status={status} />}
     </>
   );
 }
@@ -111,6 +124,26 @@ function IndentPick({
         if (v === 'spaces' || v === 'tabs') setStep(v);
         else if (v === 'detect') run((m) => m.setIndent(view, path, m.detectIndent(view.state.doc.toString())));
         else run((m) => m.setIndent(view, path, { spaces: v === 'to-spaces', size: indent.size }, true));
+      }}
+      onClose={close}
+    />
+  );
+}
+
+// Change Language Mode: the picked language highlights this file until the page reloads.
+function LanguagePick({ status }: { status: EditorStatus }) {
+  const close = () => {
+    languagePick.set(false);
+    status.view.focus();
+  };
+  return (
+    <QuickPick
+      title="Select Language Mode"
+      current={LANGUAGE_MODES.find((m) => m.label === status.language)?.value}
+      items={LANGUAGE_MODES}
+      onPick={(v) => {
+        languageModes.set(new Map(languageModes.get()).set(status.path, v));
+        close();
       }}
       onClose={close}
     />
