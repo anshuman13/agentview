@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import {
   closeTabs,
   moveTab,
+  moveTabs,
   nextShown,
   openTab,
   othersOf,
@@ -70,5 +71,15 @@ describe('editor tabs', () => {
     expect(stepTab(s, 'a', -1)).toBe('c');
     expect(stepTab(s, null, 1)).toBe('a');
     expect(stepTab(tabsOf([]), 'a', 1)).toBeNull();
+  });
+
+  it('moves tabs, pins and the reopen stack with a renamed file or folder', () => {
+    const s = { files: ['src/a.ts', 'src/ab.ts', 'b.ts'], pinned: ['src/a.ts'], closed: ['src/x/c.ts'] };
+    expect(moveTabs(s, 'src/a.ts', 'lib/a.ts')).toEqual({
+      files: ['lib/a.ts', 'src/ab.ts', 'b.ts'],
+      pinned: ['lib/a.ts'],
+      closed: ['src/x/c.ts'],
+    });
+    expect(moveTabs(s, 'src', 'app').closed).toEqual(['app/x/c.ts']);
   });
 });

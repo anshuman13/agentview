@@ -1,16 +1,35 @@
-import { lazy, Suspense, useId, useRef, useState } from 'react';
+import { Fragment, lazy, Suspense, useId, useRef, useState } from 'react';
 import { setUi, useCodeDir, useStore } from '../../app/store';
 import { findHere, useWorkspace } from '../../sessions/pickers/folders';
 import { Icon } from '../../ui/Icon';
-import { IconButton, ListRow, Menu, MenuItem, SectionHeader, Tooltip } from '../../ui';
+import {
+  Confirm,
+  type ConfirmRequest,
+  IconButton,
+  ListRow,
+  Menu,
+  MenuItem,
+  MenuSeparator,
+  SectionHeader,
+  toast,
+  Tooltip,
+} from '../../ui';
 import { ariaKeys, keyText } from '../../app/shell/workbench/keys';
 import { FileIcon } from './FileIcon';
 import { CopyPathMenu, type MenuPoint } from './CopyPathItems';
 import { OpenEditors } from './OpenEditors';
-import { useFileTree, type Row } from './useFileTree';
+import { parentOf, useFileTree, type Row } from './useFileTree';
+import { EntryInput } from './EntryInput';
+import { createEntry, deleteEntry, openUnder, renameEntry } from './fileOps';
 import { FileSearch, searching } from './FileSearch';
 import { EMPTY_SEARCH, SearchForm } from './SearchForm';
 import { RowGap, useRowSlice } from '../../ui/hooks/useRowSlice';
+import { errText } from '../../../../shared/util';
+
+// A name being typed in the tree: a new file or folder in parent, or a rename of path.
+type Edit = { kind: 'new'; dir: boolean; parent: string } | { kind: 'rename'; path: string; dir: boolean };
+const joinPath = (dir: string, name: string) => (dir ? `${dir}/${name}` : name);
+const baseName = (p: string) => p.slice(p.lastIndexOf('/') + 1);
 
 const FolderPicker = lazy(() =>
   import('../../sessions/pickers/FolderPicker').then((m) => ({ default: m.FolderPicker })),
@@ -108,9 +127,10 @@ type TreeRowProps = {
   onClick: () => void;
   onToggle: () => void;
   onMenu: (at: { x: number; y: number }) => void;
+  input?: React.ReactNode;
 };
 
-function TreeRow({ r, id, open, loading, changed, selected, onClick, onToggle, onMenu }: TreeRowProps) {
+function TreeRow({ r, id, open, loading, changed, selected, onClick, onToggle, onMenu, input }: TreeRowProps) {
   return (
     <ListRow
       id={id}
@@ -135,9 +155,11 @@ function TreeRow({ r, id, open, loading, changed, selected, onClick, onToggle, o
         </>
       }
       label={
-        <Tooltip text={r.path} whenTruncated>
-          <span className={`ex-name${changed ? ' changed' : ''}`}>{r.name}</span>
-        </Tooltip>
+        input ?? (
+          <Tooltip text={r.path} whenTruncated>
+            <span className={`ex-name${changed ? ' changed' : ''}`}>{r.name}</span>
+          </Tooltip>
+        )
       }
       trailing={changed ? <span className="ex-m">M</span> : undefined}
       onClick={onClick}
@@ -159,7 +181,74 @@ function ExplorerView({ cwd }: { cwd: string }) {
   const treeId = useId();
   const t = useFileTree(cwd, openFile, recent);
   const slice = useRowSlice(t.tree, t.rows.length);
-  const menu = (
+  const [edit, setEdit] = useState<Edit | null>(null);
+  const [ask, setAsk] = useState<ConfirmRequest | null>(null);
+  const rowOf = (p: string | null) => t.rows.find((r) => r.path === p);
+  const fail = (err: unknown) => toast(errText(err));
+
+  const startNew = (dir: boolean, at = t.sel) => {
+    const r = rowOf(at);
+    const parent = !r ? '' : r.dir ? r.path : parentOf(r.path);
+    if (parent && !t.expanded.has(parent)) t.toggle(parent);
+    setEdit({ kind: 'new', dir, parent });
+  };
+  const startRename = (p = t.sel) => {
+    const r = rowOf(p);
+    if (r) setEdit({ kind: 'rename', path: r.path, dir: r.dir });
+  };
+  const askDelete = (p = t.sel) => {
+    const r = rowOf(p);
+    if (!r) return;
+    const { dirty } = openUnder(r.path);
+    setAsk({
+      title: `Delete '${r.name}'?`,
+      detail: r.dir ? 'The folder and its contents move to the Trash.' : 'The file moves to the Trash.',
+      warning: dirty.length
+        ? `Unsaved changes in ${dirty.length === 1 ? baseName(dirty[0]) : `${dirty.length} files`} are lost.`
+        : undefined,
+      action: 'Move to Trash',
+      icon: 'trash',
+      run: () => deleteEntry(r.path).then(() => t.refresh([parentOf(r.path)]), fail),
+    });
+  };
+  const finishEdit = async (name: string | null) => {
+    const e = edit;
+    setEdit(null);
+    t.tree.current?.focus({ preventScroll: true });
+    if (!e || !name) return;
+    try {
+      if (e.kind === 'new') {
+        const path = joinPath(e.parent, name);
+        await createEntry(path, e.dir);
+        t.refresh([e.parent]);
+        t.setSel(path);
+        return;
+      }
+      const to = joinPath(parentOf(e.path), name);
+      if (to === e.path) return;
+      const n = await renameEntry(e.path, to, e.dir);
+      t.refresh([...new Set([parentOf(e.path), parentOf(to)])]);
+      t.setSel(to);
+      if (n) toast(`Updated imports in ${n} file${n === 1 ? '' : 's'}`);
+    } catch (err) {
+      fail(err);
+    }
+  };
+  const onKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'F2') startRename();
+    else if ((e.metaKey && e.key === 'Backspace') || e.key === 'Delete') askDelete();
+    else return t.onKey(e);
+    e.preventDefault();
+  };
+  const newRow = (depth: number) =>
+    edit?.kind === 'new' && (
+      <ListRow
+        indent={depth}
+        icon={<FileIcon name="" dir={edit.dir} open={false} />}
+        label={<EntryInput value="" onDone={finishEdit} />}
+      />
+    );
+  const menuNode = (
     <FilesMenu
       showHidden={t.showHidden}
       setShowHidden={t.setShowHidden}
@@ -169,11 +258,18 @@ function ExplorerView({ cwd }: { cwd: string }) {
       collapseAll={t.collapseAll}
     />
   );
+  const actions = (
+    <>
+      <IconButton icon="new-file" label="New File..." onClick={() => startNew(false)} />
+      <IconButton icon="new-folder" label="New Folder..." onClick={() => startNew(true)} />
+      {menuNode}
+    </>
+  );
 
   return (
     <div className="explorer ex">
       <OpenEditors cwd={cwd} />
-      <SectionHeader label="Files" actions={menu} />
+      <SectionHeader label="Files" actions={actions} />
       <ListRow
         size="nav"
         className="ex-folder"
@@ -202,29 +298,37 @@ function ExplorerView({ cwd }: { cwd: string }) {
           role="tree"
           aria-label="Files"
           aria-activedescendant={t.selAt >= 0 ? `${treeId}-${t.selAt}` : undefined}
-          onKeyDown={t.onKey}
+          onKeyDown={onKey}
         >
+          {edit?.kind === 'new' && !edit.parent && newRow(0)}
           <RowGap height={slice.before} />
           {t.rows.slice(slice.from, slice.to).map((r, k) => {
             const i = slice.from + k;
             const open = (r.dir || !!r.nest) && t.expanded.has(r.path);
             return (
-              <TreeRow
-                key={r.path}
-                r={r}
-                id={`${treeId}-${i}`}
-                open={open}
-                loading={r.dir && open && !t.dirs[r.path]}
-                changed={!r.dir && recent.includes(r.path)}
-                selected={r.path === t.sel}
-                onClick={() => {
-                  t.setSel(r.path);
-                  t.activate(r);
-                  t.tree.current?.focus({ preventScroll: true });
-                }}
-                onToggle={() => t.toggle(r.path)}
-                onMenu={(at) => setCopy({ path: r.path, ...at })}
-              />
+              <Fragment key={r.path}>
+                <TreeRow
+                  r={r}
+                  id={`${treeId}-${i}`}
+                  open={open}
+                  loading={r.dir && open && !t.dirs[r.path]}
+                  changed={!r.dir && recent.includes(r.path)}
+                  selected={r.path === t.sel}
+                  onClick={() => {
+                    t.setSel(r.path);
+                    t.activate(r);
+                    t.tree.current?.focus({ preventScroll: true });
+                  }}
+                  onToggle={() => t.toggle(r.path)}
+                  onMenu={(at) => setCopy({ path: r.path, ...at })}
+                  input={
+                    edit?.kind === 'rename' && edit.path === r.path ? (
+                      <EntryInput value={r.name} onDone={finishEdit} />
+                    ) : undefined
+                  }
+                />
+                {edit?.kind === 'new' && edit.parent === r.path && newRow(r.depth + 1)}
+              </Fragment>
             );
           })}
           <RowGap height={slice.after} />
@@ -239,8 +343,52 @@ function ExplorerView({ cwd }: { cwd: string }) {
             setCopy(null);
             t.tree.current?.focus();
           }}
-        />
+        >
+          <MenuItem
+            icon="new-file"
+            onClick={() => {
+              setCopy(null);
+              startNew(false, copy.path);
+            }}
+          >
+            New File...
+          </MenuItem>
+          <MenuItem
+            icon="new-folder"
+            onClick={() => {
+              setCopy(null);
+              startNew(true, copy.path);
+            }}
+          >
+            New Folder...
+          </MenuItem>
+          <MenuItem
+            icon="edit"
+            aria-keyshortcuts="F2"
+            shortcut="F2"
+            onClick={() => {
+              setCopy(null);
+              startRename(copy.path);
+            }}
+          >
+            Rename...
+          </MenuItem>
+          <MenuItem
+            icon="trash"
+            danger
+            aria-keyshortcuts={ariaKeys('⌘⌫')}
+            shortcut={keyText('⌘⌫')}
+            onClick={() => {
+              setCopy(null);
+              askDelete(copy.path);
+            }}
+          >
+            Delete
+          </MenuItem>
+          <MenuSeparator />
+        </CopyPathMenu>
       )}
+      {ask && <Confirm {...ask} onClose={() => setAsk(null)} />}
     </div>
   );
 }

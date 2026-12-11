@@ -38,16 +38,19 @@ export function CopyPathMenu({
   cwd,
   at,
   onClose,
+  children,
 }: {
   path: string;
   cwd: string;
   at: { x: number; y: number };
   onClose: () => void;
+  children?: React.ReactNode;
 }) {
   const anchor = useRef<HTMLDivElement>(null);
   return (
     <div ref={anchor} className="ui-menu-anchor" style={cssVars({ '--x': `${at.x}px`, '--y': `${at.y}px` })}>
       <Menu trigger={anchor} onClose={onClose}>
+        {children}
         <CopyPathItems path={path} cwd={cwd} onDone={onClose} />
       </Menu>
     </div>

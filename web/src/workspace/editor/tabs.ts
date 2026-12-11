@@ -80,3 +80,15 @@ export function stepTab(s: TabState, shown: string | null, step: number): string
   const n = s.files.length;
   return s.files[(((i < 0 ? 0 : i + step) % n) + n) % n];
 }
+
+// A path after from moved to to: the path itself or one inside it as a folder; other paths stay.
+export const movedPath = (p: string, from: string, to: string) =>
+  p === from ? to : p.startsWith(`${from}/`) ? to + p.slice(from.length) : p;
+
+export const moveTabs = (s: TabState, from: string, to: string): TabState => ({
+  files: s.files.map((p) => movedPath(p, from, to)),
+  pinned: s.pinned.map((p) => movedPath(p, from, to)),
+  closed: s.closed.map((p) => movedPath(p, from, to)),
+});
+
+export const underPath = (p: string, dir: string) => p === dir || p.startsWith(`${dir}/`);

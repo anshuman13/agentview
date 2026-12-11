@@ -14,6 +14,17 @@ export const fileRequest = (
   return fetch(chat ? apiUrl(`${url}&chat=${encodeURIComponent(chat)}`) : api(url), init);
 };
 
+// The Explorer's file operations and the TypeScript import edits for a rename.
+export const postFs = <T>(route: string, body: unknown) =>
+  fetchJson<T>(api(route), {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+
+export const readText = (path: string) =>
+  fetchJson<{ content: string }>(api(`/api/file?path=${encodeURIComponent(path)}`)).then((r) => r.content);
+
 export const listFiles = () => fetch(api('/api/files')).then((r) => r.json());
 
 export const listDir = (path: string) => fetch(api(`/api/dir?path=${encodeURIComponent(path)}`));

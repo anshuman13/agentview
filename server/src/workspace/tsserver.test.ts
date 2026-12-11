@@ -105,6 +105,12 @@ describe('tsQuery', () => {
     });
   });
 
+  it('updates the import when a file moves', async () => {
+    expect(await tsQuery(server, 'lib.ts', lib, 'fileRename', 0, undefined, 'util/lib.ts')).toEqual({
+      edits: [{ path: 'main.ts', edits: [{ line: 1, col: 22, endLine: 1, endCol: 27, insert: './util/lib' }] }],
+    });
+  });
+
   it('shows the signature with the active parameter inside a call', async () => {
     const text = "import { add } from './lib';\n\nexport const sum = add(1, ";
     const r = await tsQuery(server, 'main.ts', text, 'signatureHelp', text.length);

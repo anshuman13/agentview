@@ -468,6 +468,15 @@ async function navto(server: TsServer, file: string, query: string): Promise<TsR
   };
 }
 
+// The import edits that moving file to the project-relative path to needs, in every file that imports it.
+async function fileRename(server: TsServer, file: string, to: string): Promise<TsReply> {
+  const changes = await server.request<FileCodeEdits[]>('getEditsForFileRename', {
+    oldFilePath: file,
+    newFilePath: safeResolve(server.root, to),
+  });
+  return { edits: fileEdits(server.root, changes) };
+}
+
 type Ask = { server: TsServer; at: At; text: string; entry?: TsCompletionEntry; name?: string };
 const OPS: Record<TsOp, (a: Ask) => Promise<TsReply>> = {
   quickinfo: (a) => quickinfo(a.server, a.at),
@@ -483,6 +492,7 @@ const OPS: Record<TsOp, (a: Ask) => Promise<TsReply>> = {
   diagnostics: (a) => diagnostics(a.server, a.at.file),
   navtree: (a) => navtree(a.server, a.at.file),
   navto: async (a) => (a.name ? navto(a.server, a.at.file, a.name) : { error: 'navto needs a name' }),
+  fileRename: async (a) => (a.name ? fileRename(a.server, a.at.file, a.name) : { error: 'fileRename needs a path' }),
 };
 
 export type TsBuffer = { path: string; text: string };

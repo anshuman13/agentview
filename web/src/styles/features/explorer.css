@@ -141,3 +141,13 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.ex-input {
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  color: inherit;
+  background: var(--surf-bg);
+  border: var(--focus-ring);
+  padding: 0 var(--space-2);
+  outline: none;
+}

@@ -2,7 +2,19 @@ import { getState, setUi } from '../../app/store';
 import { createStore } from '../../ui/hooks/createStore';
 import { bufferKey, getBuffer } from './buffers';
 import { addEditorCommands } from './commands';
-import { closeTabs, EMPTY_TABS, nextShown, othersOf, pinTab, reopenTab, stepTab, tabsOf, type TabState } from './tabs';
+import {
+  closeTabs,
+  EMPTY_TABS,
+  movedPath,
+  moveTabs,
+  nextShown,
+  othersOf,
+  pinTab,
+  reopenTab,
+  stepTab,
+  tabsOf,
+  type TabState,
+} from './tabs';
 
 // The open file tabs of one chat: a new chat starts from its recent files.
 const tabs = createStore<TabState>(EMPTY_TABS);
@@ -112,3 +124,13 @@ addEditorCommands([
     },
   },
 ]);
+
+// A renamed file or folder: tabs in both groups, the shown file and the reopen stack follow it.
+export function movePaths(from: string, to: string) {
+  setTabs(moveTabs(getTabs(), from, to));
+  const g = groups.get();
+  const file = g.other.file && movedPath(g.other.file, from, to);
+  groups.set({ ...g, other: { ...g.other, tabs: moveTabs(g.other.tabs, from, to), file } });
+  const shown = getState().ui.openFile;
+  if (shown && movedPath(shown, from, to) !== shown) setUi({ openFile: movedPath(shown, from, to), follow: false });
+}

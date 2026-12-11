@@ -125,6 +125,18 @@ right (not the diff), drawn by `editor/minimap.ts`: each line 2px tall, each cha
 A long file scrolls the minimap along with the editor. The shaded band is the visible range; a click centres that
 line, and dragging from there scrolls. It hides while the editor is narrower than 900px.
 
+## File operations
+
+The Files header has New File and New Folder buttons, and a tree row's context menu adds New File, New Folder, Rename
+(F2) and Delete (Cmd+Backspace or Delete) above the copy path items. New and Rename type the name in an inline field
+in the tree (`files/EntryInput.tsx`): Enter or leaving it commits, Esc cancels. Delete asks first, warns about unsaved
+text under the path, and moves it to `~/.Trash` (deleted outright when there is none). The routes `POST /api/fs/create`
+(`{path, dir}`), `/api/fs/rename` (`{from, to}`) and `/api/fs/delete` (`{path}`) refuse paths outside the code dir,
+through links, the root and `.git` (`server/src/workspace/fileOps.ts`). Renaming a TypeScript or JavaScript file first
+asks `/api/ts` op `fileRename` (tsserver `getEditsForFileRename`, new path in `name`) and applies the import edits like
+Rename Symbol; open tabs in both groups, unsaved text and the reopen stack follow the new path, and a deleted path's tabs
+close (`files/fileOps.ts`). A folder rename moves its tabs but does not update imports.
+
 ## Search across files
 
 The search above the Explorer tree (`files/SearchForm.tsx`, `files/FileSearch.tsx`) has Match Case, Match Whole Word and

@@ -152,7 +152,7 @@ const real = (p: string) => realpath(p).catch(() => path.resolve(p));
 
 // Whether a resolved path is in the project, so a relative path through a link cannot write elsewhere. A new file
 // resolves through its folder.
-async function insideReal(cwd: string, abs: string) {
+export async function insideReal(cwd: string, abs: string) {
   const root = await real(cwd);
   const at = path.join(await real(path.dirname(abs)), path.basename(abs));
   return at.startsWith(`${root}${path.sep}`);

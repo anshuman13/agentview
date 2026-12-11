@@ -831,7 +831,8 @@ export type TsOp =
   | 'organizeImports'
   | 'signatureHelp'
   | 'navtree'
-  | 'navto';
+  | 'navto'
+  | 'fileRename';
 // A completion entry; `entry` sends name, source and data back for its details.
 export type TsCompletion = {
   name: string;

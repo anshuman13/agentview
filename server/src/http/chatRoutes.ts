@@ -23,6 +23,7 @@ import { gitRoute } from '../workspace/git.js';
 import { historyRoute } from '../workspace/history/route.js';
 import { listDevServers } from '../workspace/devServers.js';
 import { formatFile } from '../workspace/format.js';
+import { createPath, deletePath, renamePath } from '../workspace/fileOps.js';
 import { tsRequest } from '../workspace/tsserver.js';
 import { searchFiles, searchOptions } from '../workspace/search.js';
 import type { ClientMessage } from '../../../shared/protocol.js';
@@ -198,6 +199,18 @@ export function chatFileRoutes(): Record<string, Entry<ChatCtx>> {
       searchFiles(codeDir(chat), url.searchParams.get('q') ?? '', searchOptions(url.searchParams)),
     ),
     'ANY /api/dir': entry(({ url, chat }) => listDir(codeDir(chat), url.searchParams.get('path') ?? '')),
+    'POST /api/fs/create': entry(
+      ({ body, chat }) => createPath(codeDir(chat), body.path, !!body.dir),
+      z.object({ path: z.string().min(1), dir: z.boolean().optional() }),
+    ),
+    'POST /api/fs/rename': entry(
+      ({ body, chat }) => renamePath(codeDir(chat), body.from, body.to),
+      z.object({ from: z.string().min(1), to: z.string().min(1) }),
+    ),
+    'POST /api/fs/delete': entry(
+      ({ body, chat }) => deletePath(codeDir(chat), body.path),
+      z.object({ path: z.string().min(1) }),
+    ),
     'PUT /api/file': entry(async ({ req, url, chat }) => {
       const q = url.searchParams;
       const r = await writeFileText(codeDir(chat), q.get('path') ?? '', await readBody(req, MAX_FILE_BODY), {
@@ -229,6 +242,7 @@ export function chatFileRoutes(): Record<string, Entry<ChatCtx>> {
           'signatureHelp',
           'navtree',
           'navto',
+          'fileRename',
         ]),
         name: z.string().min(1).optional(),
         pos: z.number().int().min(0).optional(),
