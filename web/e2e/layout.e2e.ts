@@ -517,7 +517,7 @@ function lowContrast(page: Page) {
   });
 }
 
-// Long sessions (stub cookie av-long=1): a 2000-message chat and a 500-file Explorer root. Scrolling each to the end and
+// Long sessions (stub cookie av-long=1): a 2000-message chat and a 2000-file Explorer root. Scrolling each to the end and
 // back has at most a few requestAnimationFrame gaps over 50ms, and row windowing keeps the rendered rows bounded.
 const JANK_MS = 50;
 const MAX_JANK = 3;
@@ -555,6 +555,7 @@ test.describe('long session scrolling', () => {
   for (const size of [sizes[0], sizes[1], sizes[2]]) {
     test(`long chat and tree ${size.width}x${size.height}`, async ({ page, context }, info) => {
       test.skip(info.project.name !== 'webkit', 'WebKit renders what the desktop app shows');
+      test.slow();
       await page.setViewportSize(size);
       await context.addCookies([{ name: 'av-long', value: '1', domain: 'localhost', path: '/' }]);
       await page.goto('/?chat=c5');
@@ -565,18 +566,24 @@ test.describe('long session scrolling', () => {
 
       await page.locator('.activitybar [data-view="explorer"]').click();
       const files = page.getByRole('tree', { name: 'Files' });
-      await expect(files.locator('[data-path="file-000.ts"]')).toBeVisible();
+      await expect(files.locator('[data-path="file-0000.ts"]')).toBeVisible();
       const tree = await scrollJank(page, '.ex-tree');
-      await expect(files.locator('[data-path="file-499.ts"]')).toBeVisible();
+      await expect(files.locator('[data-path="file-1999.ts"]')).toBeVisible();
+      // WebKit can move scrollTop when the gap under the slice unmounts; the tree stays at its end.
+      const end = await files.evaluate(async (el) => {
+        await new Promise((r) => setTimeout(r, 300));
+        return el.scrollHeight - el.clientHeight - el.scrollTop;
+      });
+      expect(end, 'Explorer scrolled to the end stays there').toBeLessThanOrEqual(1);
       expect(await files.locator('.lr').count(), 'tree rows in the DOM').toBeLessThanOrEqual(MAX_ROWS.explorer);
       // A keyboard move to a row outside the rendered slice scrolls it back into view.
-      await files.locator('[data-path="file-499.ts"]').click();
+      await files.locator('[data-path="file-1999.ts"]').click();
       await files.evaluate((el) => {
         el.scrollTop = 0;
       });
-      await expect(files.locator('[data-path="file-499.ts"]')).toHaveCount(0);
+      await expect(files.locator('[data-path="file-1999.ts"]')).toHaveCount(0);
       await page.keyboard.press('ArrowUp');
-      await expect(files.locator('[data-path="file-498.ts"]')).toBeInViewport();
+      await expect(files.locator('[data-path="file-1998.ts"]')).toBeInViewport();
       if (size.width === 1440) {
         expect(
           chat.jank.length,

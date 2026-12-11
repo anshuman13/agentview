@@ -156,12 +156,12 @@ const longChat = () => ({
       : { id: `u${i}`, kind: 'user', at: i * 1000, text: `Question ${i}: does store ${1000 + i} still drop rows?` },
   ),
 });
-// The Explorer root with av-long: 500 files.
+// The Explorer root with av-long: 2000 files.
 const longDir = (u: URL) =>
   u.searchParams.get('path')
     ? []
-    : Array.from({ length: 500 }, (_, i) => ({
-        name: `file-${String(i).padStart(3, '0')}.ts`,
+    : Array.from({ length: 2000 }, (_, i) => ({
+        name: `file-${String(i).padStart(4, '0')}.ts`,
         dir: false,
         hidden: false,
       }));
