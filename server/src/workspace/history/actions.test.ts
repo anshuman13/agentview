@@ -66,6 +66,32 @@ describe('fetch, pull, push and checkout', () => {
     expect((await route<GraphPage>(me.dir, 'graph')).operation).toBeUndefined();
   });
 
+  it('force pushes a rewritten branch with a lease', async () => {
+    const { me, other } = remoteSetup();
+    write(me.dir, 'a.txt', 'mine\n');
+    me.sh(['commit', '-q', '-am', 'mine']);
+    me.sh(['push', '-q']);
+    me.sh(['commit', '-q', '--amend', '-m', 'mine again']);
+    await expect(post(me.dir, 'push', {})).rejects.toThrow(/rejected/);
+    await post(me.dir, 'push-force', {});
+    expect(other.sh(['ls-remote', 'origin', 'main']).split('\t')[0]).toBe(head(me.sh));
+
+    other.sh(['pull', '-q']);
+    write(other.dir, 'b.txt', 'theirs\n');
+    other.sh(['add', '.']);
+    other.sh(['commit', '-q', '-m', 'theirs']);
+    other.sh(['push', '-q']);
+    me.sh(['commit', '-q', '--amend', '-m', 'mine a third time']);
+    await expect(post(me.dir, 'push-force', {})).rejects.toThrow(/stale info/);
+    expect(other.sh(['log', '-1', '--format=%s', 'origin/main'])).toBe('theirs');
+
+    mkdirSync(path.join(me.dir, '.claude'));
+    write(me.dir, '.claude/settings.json', JSON.stringify({ permissions: { deny: ['Bash(git push --force*)'] } }));
+    await expect(post(me.dir, 'push-force', {})).rejects.toThrow('Blocked by the deny rules: git push --force*');
+    me.sh(['checkout', '-q', '-b', 'local-only']);
+    await expect(post(me.dir, 'push-force', {})).rejects.toThrow('no upstream');
+  });
+
   it('pushes a new branch with its upstream set', async () => {
     const { me } = remoteSetup();
     me.sh(['checkout', '-q', '-b', 'topic']);

@@ -516,6 +516,40 @@ test('a diverged pull offers Pull with rebase; a stopped rebase can continue, sk
   await expect.poll(() => posts).toEqual(['pull-rebase', 'rebase-continue', 'rebase-skip', 'rebase-abort']);
 });
 
+test('a rejected push offers Force Push (with lease) behind a Confirm', async ({ page }, info) => {
+  const posts: string[] = [];
+  await page.route(
+    (u) => /\/api\/git\/push(-force)?$/.test(u.pathname),
+    (r) => {
+      const action = new URL(r.request().url()).pathname.slice(9);
+      posts.push(action);
+      return action === 'push'
+        ? r.fulfill({
+            status: 409,
+            json: {
+              error: ' ! [rejected]        fix-login -> fix-login (non-fast-forward)\nerror: failed to push some refs',
+            },
+          })
+        : r.fulfill({ json: { ok: true } });
+    },
+  );
+  await screens['source-control'](page);
+  await page.getByRole('button', { name: 'Push', exact: true }).click();
+  const error = page.locator('.scm-banner.bn-err');
+  await expect(error).toContainText('non-fast-forward');
+  await page.screenshot({ path: info.outputPath('push-rejected.png') });
+  await error.getByRole('button', { name: 'Force Push (with lease)...' }).click();
+  const dialog = page.getByRole('alertdialog');
+  await expect(dialog).toContainText('Force push fix-login?fix-login overwrites origin/fix-login');
+  await dialog.getByRole('button', { name: 'Force Push' }).click();
+  await expect.poll(() => posts).toEqual(['push', 'push-force']);
+  await expect(error).toBeHidden();
+
+  await page.getByRole('button', { name: 'Pull', exact: true }).click();
+  await expect(error).toContainText('Not possible to fast-forward');
+  await expect(error.getByRole('button', { name: 'Force Push (with lease)...' })).toHaveCount(0);
+});
+
 async function routeBlame(page: Page) {
   const day = 86_400_000;
   const content = Array.from({ length: 12 }, (_, i) => `export const line${i} = ${i};`).join('\n');

@@ -101,6 +101,9 @@ const OPERATION: Record<GitOperation, string> = {
 // A pull that cannot fast-forward because the branch and its upstream both have new commits.
 export const diverged = (error: string) => /fast-forward|diverg/i.test(error);
 
+// A push git refused because the upstream has commits the branch lacks, as after a rebase of a pushed branch.
+export const pushRejected = (error: string) => /rejected|non-fast-forward|fetch first/i.test(error);
+
 // A cherry-pick, revert, merge or rebase stopped on conflicts: Continue once the conflicted files are staged, Abort
 // after a Confirm (it drops the resolution work); a rebase can also Skip the commit it stopped on.
 function OperationBanner({
@@ -172,7 +175,8 @@ function OperationBanner({
 }
 
 // Source Control's header: the title and Refresh, then the branch switcher, last fetch, Fetch, Pull and Push. Pull
-// only fast-forwards and Push never forces; a git error shows in a Banner until closed or the next action.
+// only fast-forwards and Push never forces; a git error shows in a Banner until closed or the next action. A rejected
+// Push offers Force Push (with lease) there, behind a Confirm.
 export function ScmHeader({
   status,
   page,
@@ -184,6 +188,8 @@ export function ScmHeader({
 }) {
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
+  const [failed, setFailed] = useState('');
+  const [force, setForce] = useState(false);
   const run = async (action: string, body: object = {}) => {
     setBusy(action);
     setError('');
@@ -191,6 +197,7 @@ export function ScmHeader({
       await postGit(action, body);
     } catch (err) {
       setError(errText(err));
+      setFailed(action);
     } finally {
       setBusy('');
       onRefresh();
@@ -241,15 +248,32 @@ export function ScmHeader({
           className="scm-banner"
           onClose={() => setError('')}
           action={
-            diverged(error) && (
-              <Button small icon="repo-pull" loading={busy === 'pull-rebase'} onClick={() => void run('pull-rebase')}>
-                Pull with rebase
-              </Button>
-            )
+            <>
+              {failed !== 'push' && diverged(error) && (
+                <Button small icon="repo-pull" loading={busy === 'pull-rebase'} onClick={() => void run('pull-rebase')}>
+                  Pull with rebase
+                </Button>
+              )}
+              {failed === 'push' && pushRejected(error) && (
+                <Button small icon="repo-force-push" loading={busy === 'push-force'} onClick={() => setForce(true)}>
+                  Force Push (with lease)...
+                </Button>
+              )}
+            </>
           }
         >
           {error}
         </Banner>
+      )}
+      {force && (
+        <Confirm
+          title={`Force push ${status?.branch ?? 'this branch'}?`}
+          detail={`${status?.branch ?? 'The branch'} overwrites ${page?.upstream ?? 'its upstream'}. Git refuses if ${page?.upstream ?? 'the upstream'} moved since the last fetch.`}
+          warning="Commits on the remote branch that are not on yours are lost."
+          action="Force Push"
+          run={() => run('push-force')}
+          onClose={() => setForce(false)}
+        />
       )}
     </>
   );

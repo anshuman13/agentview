@@ -277,6 +277,12 @@ const ACTIONS: Record<string, (cwd: string, body: Body) => Promise<unknown>> = {
   pull: (cwd) => guardedGit(cwd, ['pull', '--ff-only']),
   'pull-rebase': (cwd) => rebasing(cwd, ['pull', '--rebase'], 'Pull with rebase'),
   push,
+  // After a rebase: overwrite the upstream only when it is still where the last fetch saw it.
+  'push-force': async (cwd) => {
+    const upstream = await git(cwd, ['rev-parse', '--abbrev-ref', '@{u}'], [0, 128]);
+    if (!upstream.trim()) throw new Error('This branch has no upstream to force push to');
+    return guardedGit(cwd, ['push', '--force-with-lease']);
+  },
   checkout,
   'create-branch': async (cwd, body) => {
     const name = await newRefName(cwd, body, 'branch');
