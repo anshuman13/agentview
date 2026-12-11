@@ -287,6 +287,68 @@ const travel = (): TravelData => ({
   ],
 });
 
+// The commit graph: fix-login (2 ahead of its upstream) with a merged feature branch and a tag, then a long straight
+// history to 1000 commits, paged like the server.
+const GRAPH_TOTAL = 1000;
+const people = [
+  ['Ada Lovelace', 'ada@example.com'],
+  ['Grace Hopper', 'grace@example.com'],
+  ['Linus', 'linus@example.com'],
+];
+function graphCommits() {
+  const now = Date.now();
+  const c = (hash: string, parents: string[], who: number, hoursAgo: number, subject: string, refs: object[] = []) => ({
+    hash: hash.padEnd(40, '0'),
+    parents: parents.map((p) => p.padEnd(40, '0')),
+    author: people[who][0],
+    email: people[who][1],
+    at: now - hoursAgo * 3_600_000,
+    subject,
+    refs,
+  });
+  const top = [
+    c('abc1234', ['def5678'], 0, 1, 'Keep the user signed in for an hour after login', [
+      { name: 'fix-login', kind: 'head' },
+    ]),
+    c('def5678', ['e1e1e1e'], 1, 2, 'Add a test'),
+    c('e1e1e1e', ['f0f0f0f', 'b2b2b2b'], 2, 30, 'Merge branch feature/search into main', [
+      { name: 'main', kind: 'branch' },
+      { name: 'origin/main', kind: 'remote' },
+      { name: 'origin/fix-login', kind: 'remote' },
+    ]),
+    c('b2b2b2b', ['b1b1b1b'], 1, 50, 'Search commits by author and file'),
+    c('f0f0f0f', ['a0a0a0a'], 0, 80, 'Show the branch in the header', [{ name: 'v1.2.0', kind: 'tag' }]),
+    c('b1b1b1b', ['a0a0a0a'], 1, 120, 'Start the search box', [{ name: 'feature/search', kind: 'branch' }]),
+  ];
+  const rest = Array.from({ length: GRAPH_TOTAL - top.length }, (_, i) => {
+    const hash = `a${String(i).padStart(6, '0')}`;
+    const parent = i + 1 < GRAPH_TOTAL - top.length ? [`a${String(i + 1).padStart(6, '0')}`] : [];
+    return c(i === 0 ? 'a0a0a0a' : hash, parent, i % 3, 200 + i * 24, `Change number ${GRAPH_TOTAL - top.length - i}`);
+  });
+  return [...top, ...rest];
+}
+const graphPage = (u: URL) => {
+  const skip = Number(u.searchParams.get('skip') ?? 0);
+  const limit = Number(u.searchParams.get('limit') ?? 200);
+  const all = graphCommits();
+  return {
+    commits: all.slice(skip, skip + limit),
+    head: 'fix-login',
+    upstream: 'origin/fix-login',
+    ahead: 2,
+    behind: 0,
+    lastFetch: Date.now() - 300_000,
+    more: skip + limit < all.length,
+  };
+};
+const graphStats = (u: URL) =>
+  Object.fromEntries(
+    (u.searchParams.get('hashes') ?? '')
+      .split(',')
+      .filter(Boolean)
+      .map((h, i) => [h, { add: 3 + ((i * 7) % 40), del: (i * 3) % 12, files: 1 + (i % 4) }]),
+  );
+
 const branchDiff = {
   files: [{ path: 'src/login.ts', additions: 3, deletions: 1 }],
   diff: 'diff --git a/src/login.ts b/src/login.ts\n--- a/src/login.ts\n+++ b/src/login.ts\n@@ -1,3 +1,5 @@\n-const ttl = 60;\n+const ttl = 3600;\n+const user = find(id);\n+return user;\n',
@@ -711,6 +773,8 @@ const GET: Record<string, (u: URL) => unknown> = {
     ],
   }),
   '/api/git/show': () => branchDiff,
+  '/api/git/graph': graphPage,
+  '/api/git/stats': graphStats,
   '/api/gh/prs': () => [
     {
       number: 6,

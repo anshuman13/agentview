@@ -1,0 +1,15 @@
+import type { GraphPage, GraphStats } from '../../../../shared/protocol';
+import { fetchJson } from '../../app/api';
+import { api } from '../../app/store';
+
+// The Source Control history routes (server/src/workspace/history/, docs/features/workspace.md).
+const get = <T>(route: string, query: Record<string, string | number | undefined>) => {
+  const q = new URLSearchParams();
+  for (const [k, v] of Object.entries(query)) if (v !== undefined) q.set(k, String(v));
+  return fetchJson<T>(api(`/api/git/${route}?${q}`));
+};
+
+export const PAGE = 200;
+
+export const fetchGraph = (skip: number, limit = PAGE) => get<GraphPage>('graph', { skip, limit });
+export const fetchStats = (hashes: string[]) => get<GraphStats>('stats', { hashes: hashes.join(',') });

@@ -333,6 +333,15 @@
   --prio-medium: var(--hue-orange);
   --prio-low: var(--hue-blue);
   --personal: var(--hue-magenta);
+  /* Commit graph lanes in Source Control, one per lane, repeating after 8. */
+  --graph-lane-1: var(--hue-blue);
+  --graph-lane-2: var(--hue-magenta);
+  --graph-lane-3: var(--hue-teal);
+  --graph-lane-4: var(--hue-orange);
+  --graph-lane-5: var(--hue-violet);
+  --graph-lane-6: var(--hue-green);
+  --graph-lane-7: var(--hue-red);
+  --graph-lane-8: var(--hue-amber);
   --tint: 14%;
   --warn-soft: color-mix(in srgb, var(--warn) var(--tint), transparent);
   --err-soft: color-mix(in srgb, var(--err) var(--tint), transparent);

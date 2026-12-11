@@ -1,0 +1,138 @@
+/* The Source Control commit graph (workspace/graph/): 22px ListRows windowed in their own scroll box, lanes on a
+   canvas, then ref labels, the author's initials, the subject and age, sha and an optional Changes column. */
+.graph-scroll {
+  container-type: inline-size;
+  max-height: 60vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.graph-row .lr-icon {
+  flex: 0 1 auto;
+  justify-content: flex-start;
+  width: auto;
+  min-width: 0;
+  gap: var(--space-4);
+}
+.graph-row .lr-label {
+  flex: 1 0 6em;
+}
+.graph-lanes {
+  flex: none;
+  display: block;
+}
+.graph-refs {
+  flex: 0 1 auto;
+  min-width: 0;
+  display: inline-flex;
+  gap: var(--space-2);
+  overflow: hidden;
+}
+.graph-ref {
+  flex: 0 1 auto;
+  min-width: 3em;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 12em;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--tone);
+  border-radius: var(--r-control);
+  line-height: calc(var(--h-tree) - var(--space-6));
+  font-size: var(--text-meta);
+  color: var(--fg);
+}
+.graph-ref .codicon.icon.small {
+  font-size: var(--text-meta);
+  color: var(--tone);
+}
+.graph-ref.head {
+  font-weight: 600;
+  background: color-mix(in srgb, var(--tone) var(--tint), transparent);
+}
+.graph-ref.remote,
+.graph-ref.tag {
+  color: var(--fg-muted);
+}
+.graph-ref-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.graph-ab {
+  display: inline-flex;
+  align-items: center;
+  font-weight: normal;
+}
+.graph-refs.lane-0 {
+  --tone: var(--graph-lane-1);
+}
+.graph-refs.lane-1 {
+  --tone: var(--graph-lane-2);
+}
+.graph-refs.lane-2 {
+  --tone: var(--graph-lane-3);
+}
+.graph-refs.lane-3 {
+  --tone: var(--graph-lane-4);
+}
+.graph-refs.lane-4 {
+  --tone: var(--graph-lane-5);
+}
+.graph-refs.lane-5 {
+  --tone: var(--graph-lane-6);
+}
+.graph-refs.lane-6 {
+  --tone: var(--graph-lane-7);
+}
+.graph-refs.lane-7 {
+  --tone: var(--graph-lane-8);
+}
+
+/* The ui Avatar's tint is too faint for 11px initials; the graph fills it with the name hue. */
+.graph-row .ui-avatar {
+  background: var(--h);
+  color: var(--surf-bg);
+  font-weight: 600;
+}
+.graph-row .lr-rest {
+  gap: var(--space-8);
+}
+.graph-age {
+  min-width: 2.5em;
+  text-align: right;
+}
+.graph-sha {
+  font-family: var(--font-code);
+  font-size: var(--text-meta);
+}
+.graph-stat {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-4);
+  min-width: 6em;
+}
+.graph-bar {
+  width: 2em;
+  height: var(--space-4);
+  border-radius: var(--r-pill);
+  background: linear-gradient(to right, var(--ok) var(--add), var(--err) var(--add));
+}
+.graph-work .lr-label {
+  font-style: italic;
+}
+.graph-work-count {
+  color: var(--modified);
+}
+
+/* A narrow sidebar keeps the subject: the bar and the age go first. */
+@container (width < 32em) {
+  .graph-bar,
+  .graph-age {
+    display: none;
+  }
+  .graph-stat {
+    min-width: 0;
+  }
+}

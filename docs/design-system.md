@@ -161,6 +161,7 @@ time the status dots, skeletons and the indeterminate Progress. How motion is us
 | ok | `--ok` | done |
 | agent | `--agent` | subagents, jobs |
 | work, personal | `--work`, `--personal` | profile marks |
+| graph lanes | `--graph-lane-1` to `--graph-lane-8` | commit graph lanes and their ref labels, from the hue tokens |
 
 | Token | Dark | Light | Use |
 | --- | --- | --- | --- |

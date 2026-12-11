@@ -27,6 +27,7 @@ import { askChat, insertText } from '../../chat/chatActions';
 import { CopyPathItems } from '../files/CopyPathItems';
 import { mentionOf } from '../files/copyPathLogic';
 import { Committed, useBranchDiff } from './Committed';
+import { CommitGraph } from '../graph/CommitGraph';
 import { clickPick, discardAsk, keyOf, targets as targetsOf } from './changesLogic';
 import { providerLabel } from '../../../../shared/workspace/providers';
 import { rowKey, viewedAfter } from '../../../../shared/chat/viewed';
@@ -300,7 +301,11 @@ export function Changes() {
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const anchor = useRef<string | null>(null);
   const diff = useBranchDiff(cwd, id);
-  const reload = diff.reload;
+  const [loads, setLoads] = useState(0);
+  const reload = () => {
+    diff.reload();
+    setLoads((n) => n + 1);
+  };
   const viewed = useViewed(cwd, status?.hashes ?? {});
   // ChangesBadge refreshes after each file change; this catches git commands run outside.
   usePoll(root, 30_000, () => void refresh(), [id]);
@@ -413,6 +418,12 @@ export function Changes() {
           <Committed branch={diff.branch} current={status?.branch} onBase={diff.pickBase} {...diff.opts} />
         )}
       </RowList>
+      {status && (
+        <CommitGraph
+          reload={`${id}|${status.branch}|${status.ahead}|${status.behind}|${loads}`}
+          changed={files.length}
+        />
+      )}
       <Findings target="local" />
       {ask && <Confirm {...ask} onClose={() => setAsk(null)} />}
     </Pane>

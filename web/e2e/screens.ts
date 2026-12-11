@@ -390,6 +390,12 @@ export const screens: Record<string, (page: Page) => Promise<void>> = {
       page.locator('.sidebar').getByText('Keep the user signed in for an hour after login').first(),
     ).toBeVisible();
   },
+  'source-control-graph': async (page) => {
+    await page.addInitScript(() => localStorage.setItem('agentview.graphChanges', 'true'));
+    await screens['source-control'](page);
+    await expect(page.locator('.graph-row').filter({ hasText: 'Merge branch' })).toBeVisible();
+    await expect(page.locator('.graph-stat').first()).toContainText('+');
+  },
   'source-control-hover': async (page) => {
     await screens['source-control'](page);
     await page.locator('.scm-file').filter({ hasText: 'login.ts' }).hover();
