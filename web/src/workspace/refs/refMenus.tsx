@@ -106,7 +106,7 @@ export function refMenus({
             ask({
               title: `Rebase ${current} onto ${name}?`,
               detail: `The commits on ${current} that ${name} lacks are replayed on top of it, with new hashes.`,
-              warning: 'A branch already pushed then needs a force push, which Source Control never does.',
+              warning: 'A branch already pushed then needs Force Push (with lease) from the Source Control header.',
               action: 'Rebase',
               icon: 'git-pull-request',
               neutral: true,
