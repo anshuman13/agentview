@@ -85,6 +85,26 @@ describe('tsQuery', () => {
     });
   });
 
+  it('offers the missing import as a quick fix', async () => {
+    const text = 'export const three = add(1, 2);\n';
+    const r = await tsQuery(server, 'main.ts', text, 'codeFixes', text.indexOf('add') + 1);
+    const fix = 'fixes' in r ? r.fixes.find((f) => f.description.includes('./lib')) : undefined;
+    expect(fix?.files).toEqual([
+      {
+        path: 'main.ts',
+        edits: [{ line: 1, col: 1, endLine: 1, endCol: 1, insert: 'import { add } from "./lib";\n\n' }],
+      },
+    ]);
+    expect(await tsQuery(server, 'main.ts', text, 'codeFixes', text.indexOf('1,'))).toEqual({ fixes: [] });
+  });
+
+  it('organizes imports by removing an unused one', async () => {
+    const text = "import { add } from './lib';\n\nexport const one = 1;\n";
+    expect(await tsQuery(server, 'main.ts', text, 'organizeImports')).toEqual({
+      edits: [{ path: 'main.ts', edits: [{ line: 1, col: 1, endLine: 2, endCol: 1, insert: '' }] }],
+    });
+  });
+
   it('refuses other files and paths outside the project', async () => {
     expect(await tsQuery(server, 'notes.md', '', 'diagnostics')).toEqual({
       error: 'not a TypeScript or JavaScript file',

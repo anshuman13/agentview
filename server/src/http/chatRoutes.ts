@@ -223,6 +223,8 @@ export function chatFileRoutes(): Record<string, Entry<ChatCtx>> {
           'completions',
           'completionDetails',
           'rename',
+          'codeFixes',
+          'organizeImports',
         ]),
         name: z.string().min(1).optional(),
         pos: z.number().int().min(0).optional(),

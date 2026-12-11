@@ -25,6 +25,7 @@ import { stickyScrollView } from './editor/stickyScroll';
 import { boundaryWhitespace } from './editor/whitespace';
 import { TS_COMMANDS, isTsFile, tsFeatures } from './editor/tsClient';
 import { References } from './editor/References';
+import { QuickFix } from './editor/QuickFix';
 import { Rename } from './editor/Rename';
 import { sharedDoc } from './editor/sharedDoc';
 import { blame } from './blame/blameExtension';
@@ -41,9 +42,9 @@ export type FileData = {
 type EditorProps = {
   file: FileData;
   diff: boolean;
-  split?: boolean;
   // A file shown as it was in a commit: no edits, references or rename.
   readOnly?: boolean;
+  split?: boolean;
   wrap: boolean;
   changesOnly: boolean;
   line?: number | null;
@@ -95,8 +96,8 @@ function pickOf(view: EditorView, path: string): Pick | null {
 export function Editor({
   file,
   diff,
-  split = false,
   readOnly = false,
+  split = false,
   wrap,
   changesOnly,
   line,
@@ -385,6 +386,7 @@ export function Editor({
       {ask && <Confirm {...ask} onClose={() => setAsk(null)} />}
       {edit && <References />}
       {edit && <Rename viewRef={viewRef} />}
+      {edit && <QuickFix viewRef={viewRef} />}
       <GoToLine viewRef={viewRef} />
     </>
   );

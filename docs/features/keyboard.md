@@ -85,7 +85,8 @@ closes.
 | ⌃G | Go to Line/Column... |
 
 In a TypeScript or JavaScript file also: ⌃Space Trigger Suggest, F12 or ⌘-click Go to Definition, ⇧F12 Go to
-References, F2 Rename Symbol, F8 Go to Next Problem (each also an `Editor:` palette command, with Show Problems).
+References, F2 Rename Symbol, ⌘. Quick Fix, ⇧⌥O Organize Imports, F8 Go to Next Problem (each also an `Editor:`
+palette command, with Show Problems).
 
 ## Keyboard and screen readers
 

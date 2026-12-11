@@ -798,3 +798,58 @@ test('TypeScript: F2 renames in the open file and, after a Confirm, in a closed 
   await page.keyboard.press('ControlOrMeta+z');
   await expect(content).toContainText('export const total = limit;');
 });
+
+test('TypeScript: Cmd+. applies a quick fix and Shift+Alt+O organizes imports', async ({ page }, info) => {
+  const code = "import { unused } from './x';\nexport const total = limit;\n";
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => r.fulfill({ json: { content: code, mtime: 1 } }),
+  );
+  const asked: { op: string; pos?: number }[] = [];
+  await page.route(
+    (u) => u.pathname === '/api/ts',
+    (r) => {
+      const body = r.request().postDataJSON() as { op: string; pos?: number };
+      asked.push(body);
+      const edit = (line: number, endLine: number, insert: string) => ({ line, col: 1, endLine, endCol: 1, insert });
+      const path = 'server/src/session/compaction.ts';
+      if (body.op === 'codeFixes')
+        return r.fulfill({
+          json: {
+            fixes: [
+              {
+                description: "Add import from './limits'",
+                files: [{ path, edits: [edit(1, 1, "import { limit } from './limits';\n")] }],
+              },
+              { description: "Declare 'limit'", files: [{ path, edits: [edit(2, 2, 'const limit = 0;\n')] }] },
+            ],
+          },
+        });
+      if (body.op === 'organizeImports') return r.fulfill({ json: { edits: [{ path, edits: [edit(2, 3, '')] }] } });
+      return r.fulfill({ json: { error: 'stub' } });
+    },
+  );
+  await openExplorer(page);
+  await page.getByRole('tree', { name: 'Files' }).locator('[data-path="server/src/session/compaction.ts"]').click();
+  const pane = page.locator('.cd-pane');
+  const content = pane.locator('.cm-content');
+  await expect(content).toContainText('total = limit');
+
+  await content.getByText('limit', { exact: true }).click();
+  await page.keyboard.press('ControlOrMeta+.');
+  const pick = page.getByRole('dialog', { name: 'Quick Fix' });
+  await expect(pick.getByRole('option')).toHaveText(["Add import from './limits'", "Declare 'limit'"]);
+  await page.screenshot({ path: info.outputPath('editor-ts-quickfix.png') });
+  await page.keyboard.press('Enter');
+  await expect(pick).toBeHidden();
+  await expect(content).toContainText("import { limit } from './limits';import { unused }");
+  expect(asked.find((a) => a.op === 'codeFixes')?.pos).toBeGreaterThan(30);
+
+  await page.keyboard.press('Shift+Alt+KeyO');
+  await expect(content).not.toContainText('unused');
+  await expect(content).toContainText("import { limit } from './limits';export const total");
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(content).toContainText('unused');
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(content).not.toContainText('./limits');
+});

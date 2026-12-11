@@ -1,7 +1,15 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import type { Subprocess } from 'bun';
-import type { TsCompletionEntry, TsDiagnostic, TsEdit, TsOp, TsReply, TsSpan } from '../../../shared/protocol.js';
+import type {
+  TsCompletionEntry,
+  TsDiagnostic,
+  TsEdit,
+  TsFileEdits,
+  TsOp,
+  TsReply,
+  TsSpan,
+} from '../../../shared/protocol.js';
 import { errText, inside } from '../../../shared/util.js';
 import { safeResolve } from './paths.js';
 
@@ -204,6 +212,23 @@ type RenameInfo = {
   locs: { file: string; locs: { start: Loc; end: Loc; prefixText?: string; suffixText?: string }[] }[];
 };
 
+type FileCodeEdits = { fileName: string; textChanges: { start: Loc; end: Loc; newText: string }[] };
+
+// tsserver's edits as project-relative files, files outside the project dropped.
+const fileEdits = (root: string, changes: FileCodeEdits[]): TsFileEdits[] =>
+  changes
+    .filter((c) => inside(c.fileName, root))
+    .map((c) => ({
+      path: path.relative(root, c.fileName),
+      edits: c.textChanges.map((t) => ({
+        line: t.start.line,
+        col: t.start.offset,
+        endLine: t.end.line,
+        endCol: t.end.offset,
+        insert: t.newText,
+      })),
+    }));
+
 // Every place the symbol at the caret is named, in files inside the project, each replaced by name.
 async function rename(server: TsServer, at: At, name: string): Promise<TsReply> {
   const r = await server.request<RenameInfo>('rename', at);
@@ -222,6 +247,47 @@ async function rename(server: TsServer, at: At, name: string): Promise<TsReply> 
         })),
       })),
   };
+}
+
+// Syntactic and semantic diagnostics, plus suggestions (an unused import) when asked.
+async function diagnosticsOf(server: TsServer, file: string, suggestions = false) {
+  const kinds = ['syntacticDiagnosticsSync', 'semanticDiagnosticsSync'];
+  if (suggestions) kinds.push('suggestionDiagnosticsSync');
+  const lists = await Promise.all(kinds.map((c) => server.request<Diag[]>(c, { file })));
+  return lists.flat();
+}
+
+const before = (a: Loc, b: Loc) => a.line < b.line || (a.line === b.line && a.offset <= b.offset);
+
+// The fixes tsserver offers for each diagnostic that covers the caret.
+async function codeFixes(server: TsServer, at: At): Promise<TsReply> {
+  const diags = (await diagnosticsOf(server, at.file, true)).filter((d) => before(d.start, at) && before(at, d.end));
+  const lists = await Promise.all(
+    diags.map((d) =>
+      server
+        .request<{ description: string; changes: FileCodeEdits[] }[]>('getCodeFixes', {
+          file: at.file,
+          startLine: d.start.line,
+          startOffset: d.start.offset,
+          endLine: d.end.line,
+          endOffset: d.end.offset,
+          errorCodes: [d.code],
+        })
+        .catch(() => []),
+    ),
+  );
+  const seen = new Set<string>();
+  return {
+    fixes: lists
+      .flat()
+      .filter((f) => !seen.has(f.description) && seen.add(f.description))
+      .map((f) => ({ description: f.description, files: fileEdits(server.root, f.changes) })),
+  };
+}
+
+async function organizeImports(server: TsServer, file: string): Promise<TsReply> {
+  const changes = await server.request<FileCodeEdits[]>('organizeImports', { scope: { type: 'file', args: { file } } });
+  return { edits: fileEdits(server.root, changes) };
 }
 
 async function completions(server: TsServer, at: At): Promise<TsReply> {
@@ -264,6 +330,47 @@ async function quickinfo(server: TsServer, at: At): Promise<TsReply> {
   return { info: { kind: q.kind, text: q.displayString, docs: docsOf(q.documentation, q.tags) } };
 }
 
+async function definition(server: TsServer, at: At): Promise<TsReply> {
+  const defs = (await server.request<FileSpan[] | undefined>('definition', at)) ?? [];
+  return { spans: defs.filter((d) => inside(d.file, server.root)).map((d) => span(server.root, d)) };
+}
+
+async function references(server: TsServer, at: At): Promise<TsReply> {
+  const refs = await server.request<{ refs: (FileSpan & { lineText?: string })[] } | undefined>('references', at);
+  return {
+    spans: (refs?.refs ?? [])
+      .filter((r) => inside(r.file, server.root))
+      .map((r) => ({ ...span(server.root, r), text: r.lineText?.trim() ?? '' })),
+  };
+}
+
+async function diagnostics(server: TsServer, file: string): Promise<TsReply> {
+  const list: TsDiagnostic[] = (await diagnosticsOf(server, file)).map((d) => ({
+    line: d.start.line,
+    col: d.start.offset,
+    endLine: d.end.line,
+    endCol: d.end.offset,
+    message: d.text,
+    code: d.code,
+    severity: d.category === 'error' ? 'error' : d.category === 'warning' ? 'warning' : 'info',
+  }));
+  return { diagnostics: list };
+}
+
+type Ask = { server: TsServer; at: At; text: string; entry?: TsCompletionEntry; name?: string };
+const OPS: Record<TsOp, (a: Ask) => Promise<TsReply>> = {
+  quickinfo: (a) => quickinfo(a.server, a.at),
+  completions: (a) => completions(a.server, a.at),
+  completionDetails: async (a) =>
+    a.entry ? completionDetails(a.server, a.at, a.text, a.entry) : { error: 'completionDetails needs an entry' },
+  rename: async (a) => (a.name ? rename(a.server, a.at, a.name) : { error: 'rename needs a name' }),
+  codeFixes: (a) => codeFixes(a.server, a.at),
+  organizeImports: (a) => organizeImports(a.server, a.at.file),
+  definition: (a) => definition(a.server, a.at),
+  references: (a) => references(a.server, a.at),
+  diagnostics: (a) => diagnostics(a.server, a.at.file),
+};
+
 // Answers one language request for a file in root, using the editor's unsaved text.
 export async function tsQuery(
   server: TsServer,
@@ -274,42 +381,11 @@ export async function tsQuery(
   entry?: TsCompletionEntry,
   name?: string,
 ): Promise<TsReply> {
-  const root = server.root;
-  const file = safeResolve(root, rel);
+  const file = safeResolve(server.root, rel);
   if (!TS_FILE.test(file)) return { error: 'not a TypeScript or JavaScript file' };
   try {
     await server.sync(file, text);
-    const at = { file, ...locAt(text, pos) };
-    if (op === 'quickinfo') return await quickinfo(server, at);
-    if (op === 'completions') return await completions(server, at);
-    if (op === 'completionDetails')
-      return entry ? await completionDetails(server, at, text, entry) : { error: 'completionDetails needs an entry' };
-    if (op === 'rename') return name ? await rename(server, at, name) : { error: 'rename needs a name' };
-    if (op === 'definition') {
-      const defs = (await server.request<FileSpan[] | undefined>('definition', at)) ?? [];
-      return { spans: defs.filter((d) => inside(d.file, root)).map((d) => span(root, d)) };
-    }
-    if (op === 'references') {
-      const refs = await server.request<{ refs: (FileSpan & { lineText?: string })[] } | undefined>('references', at);
-      return {
-        spans: (refs?.refs ?? [])
-          .filter((r) => inside(r.file, root))
-          .map((r) => ({ ...span(root, r), text: r.lineText?.trim() ?? '' })),
-      };
-    }
-    const lists = await Promise.all(
-      ['syntacticDiagnosticsSync', 'semanticDiagnosticsSync'].map((c) => server.request<Diag[]>(c, { file })),
-    );
-    const diagnostics: TsDiagnostic[] = lists.flat().map((d) => ({
-      line: d.start.line,
-      col: d.start.offset,
-      endLine: d.end.line,
-      endCol: d.end.offset,
-      message: d.text,
-      code: d.code,
-      severity: d.category === 'error' ? 'error' : d.category === 'warning' ? 'warning' : 'info',
-    }));
-    return { diagnostics };
+    return await OPS[op]({ server, at: { file, ...locAt(text, pos) }, text, entry, name });
   } catch (err) {
     return { error: errText(err) };
   }

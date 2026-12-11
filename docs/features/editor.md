@@ -141,7 +141,10 @@ project are dropped), `diagnostics` (syntactic plus semantic, `{diagnostics}` wi
 info), `completions` (`{completions}`: name, kind, sort text, and for an auto-import its `module` and `action`) or
 `completionDetails` (with the chosen `entry`: `{details: {text, docs, edits}}`, the import edits as 0-based offsets in
 `text`) or `rename` (with the new `name`: `{rename: [{path, edits}]}`, each edit a 1-based span and its `insert`, files
-outside the project dropped; a symbol tsserver cannot rename answers `{error}` with its reason); `pos` is the 0-based offset in `text`. A failed request answers `{error}`.
+outside the project dropped; a symbol tsserver cannot rename answers `{error}` with its reason), `codeFixes`
+(`{fixes: [{description, files}]}`, tsserver's fixes for each diagnostic or suggestion covering `pos`, files in the
+same shape as a rename) or `organizeImports` (`{edits: [{path, edits}]}` for the whole file); `pos` is the 0-based
+offset in `text`. A failed request answers `{error}`.
 
 In the file view (`web/src/workspace/editor/tsClient.ts`, only for those extensions):
 - Hovering a symbol shows a card with its highlighted type and its docs.
@@ -156,6 +159,13 @@ In the file view (`web/src/workspace/editor/tsClient.ts`, only for those extensi
   one undo step and turns dirty; another open tab gets them as unsaved text. When some files are not open, a Confirm
   lists every file with its edit count first, then those files are read and written through `PUT /api/file` (with
   the read mtime). A toast counts the occurrences and files.
+- ⌘. (palette: Editor: Quick Fix...) opens a Quick Fix picker at the caret (`editor/QuickFix.tsx`) with tsserver's
+  fixes there, such as adding a missing import; each diagnostic's hover and the problems list also carry a Quick
+  Fix... action for its start. Picking one applies its edits through the rename path (`editor/tsEdits.ts`): one undo
+  step per mounted view, unsaved text for other open tabs, and files that are not open written at once. With no fix
+  there a toast says so.
+- ⇧⌥O (palette: Editor: Organize Imports) sorts the file's imports and drops unused ones, one undo step; nothing
+  happens if the text changed while it was asked.
 - Diagnostics come through `@codemirror/lint` 750ms after typing stops: a wavy underline (error, warning, info
   colours), a dot in the gutter, the message on hover, F8 to the next one. The status bar shows the error and warning
   count before Ln/Col; a click opens the problems list (also the palette's Editor: Show Problems).

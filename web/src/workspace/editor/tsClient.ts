@@ -8,7 +8,15 @@ import {
   startCompletion,
 } from '@codemirror/autocomplete';
 import { type Diagnostic, linter, lintGutter, nextDiagnostic, openLintPanel } from '@codemirror/lint';
-import type { TsCompletion, TsCompletionEntry, TsOp, TsReply, TsSpan } from '../../../../shared/protocol';
+import type {
+  TsCompletion,
+  TsCompletionEntry,
+  TsFileEdits,
+  TsFix,
+  TsOp,
+  TsReply,
+  TsSpan,
+} from '../../../../shared/protocol';
 import { api, setUi } from '../../app/store';
 import { apiUrl } from '../../app/api';
 import { toast } from '../../ui';
@@ -16,6 +24,7 @@ import { highlightLines, parserFor } from '../../ui/code/codeHighlight';
 import { createStore } from '../../ui/hooks/createStore';
 import { formatTarget } from './format';
 import { keyLabel, tsProblems, type EditorCommand } from './commands';
+import { altLetters } from './keymap';
 
 export const isTsFile = (path: string) => /\.[cm]?[jt]sx?$/.test(path);
 
@@ -24,11 +33,24 @@ export const tsReferences = createStore<{ view: EditorView; name: string; spans:
 // The open rename input: the symbol's start and its current name.
 export const tsRename = createStore<{ view: EditorView; from: number; name: string } | null>(null);
 
+// The Quick Fix picker: the fixes tsserver offers at pos.
+export const tsFixes = createStore<{ view: EditorView; pos: number; fixes: TsFix[] } | null>(null);
+
 // The offset of a 1-based line and column, clamped to the document.
 export function offsetOf(doc: Text, line: number, col: number) {
   const l = doc.line(Math.min(Math.max(line, 1), doc.lines));
   return Math.min(l.from + Math.max(col, 1) - 1, l.to);
 }
+
+export const changesOf = (doc: Text, f: TsFileEdits) =>
+  ChangeSet.of(
+    f.edits.map((e) => ({
+      from: offsetOf(doc, e.line, e.col),
+      to: offsetOf(doc, e.endLine, e.endCol),
+      insert: e.insert,
+    })),
+    doc.length,
+  );
 
 export async function requestTs(
   view: EditorView,
@@ -193,6 +215,7 @@ const diagnostics = linter(
       severity: d.severity,
       message: d.message,
       source: `ts(${d.code})`,
+      actions: [{ name: 'Quick Fix...', apply: (v, from) => void openFixes(v, from) }],
     }));
     const count = (s: string) => list.filter((d) => d.severity === s).length;
     tsProblems.set({ view, errors: count('error'), warnings: count('warning') });
@@ -212,9 +235,37 @@ const track = ViewPlugin.define((view) => {
 function untrack(view: EditorView) {
   tsViews.delete(view);
   if (tsRename.get()?.view === view) tsRename.set(null);
+  if (tsFixes.get()?.view === view) tsFixes.set(null);
   if (tsProblems.get()?.view === view) tsProblems.set(null);
   if (tsReferences.get()?.view === view) tsReferences.set(null);
 }
+
+async function openFixes(view: EditorView, pos: number) {
+  const r = await requestTs(view, 'codeFixes', pos);
+  if (r && 'fixes' in r && r.fixes.length) tsFixes.set({ view, pos, fixes: r.fixes });
+  else if (r) toast('error' in r ? r.error : 'No code actions available');
+}
+
+const quickFixCmd: Command = (view) => {
+  void openFixes(view, view.state.selection.main.head);
+  return true;
+};
+
+// Applies tsserver's import edits to this file as one undo step, unless the text changed while it was asked.
+async function organizeImports(view: EditorView) {
+  const doc = view.state.doc;
+  const r = await requestTs(view, 'organizeImports');
+  if (!r || !('edits' in r)) return r && 'error' in r && toast(r.error, { tone: 'err' });
+  const path = view.state.facet(formatTarget)?.path;
+  const mine = r.edits.find((f) => f.path === path);
+  if (mine?.edits.length && view.state.doc === doc)
+    view.dispatch({ changes: changesOf(doc, mine), userEvent: 'input.organizeImports' });
+}
+
+const organizeImportsCmd: Command = (view) => {
+  void organizeImports(view);
+  return true;
+};
 
 // F2 opens the rename input on the symbol at the caret.
 const renameCmd: Command = (view) => {
@@ -227,6 +278,8 @@ const TS_KEYS = [
   { key: 'F12', run: definitionCmd, id: 'definition', label: 'Go to Definition' },
   { key: 'Shift-F12', run: referencesCmd, id: 'references', label: 'Go to References' },
   { key: 'F2', run: renameCmd, id: 'rename', label: 'Rename Symbol' },
+  { key: 'Mod-.', run: quickFixCmd, id: 'quickFix', label: 'Quick Fix...' },
+  { key: 'Shift-Alt-o', run: organizeImportsCmd, id: 'organizeImports', label: 'Organize Imports' },
   { key: 'F8', run: nextDiagnostic, id: 'nextProblem', label: 'Go to Next Problem' },
 ];
 
@@ -236,8 +289,8 @@ export const TS_COMMANDS: EditorCommand[] = [
   { id: 'editor:suggest', label: 'Editor: Trigger Suggest', key: keyLabel('Ctrl-Space'), run: startCompletion },
 ];
 
-// Hover, completions (as you type, Ctrl+Space), go to definition (F12, Cmd+click), references (Shift+F12) and
-// diagnostics for a TypeScript or JavaScript file, answered by the repo's tsserver through POST /api/ts.
+// Hover, completions (as you type, Ctrl+Space), go to definition (F12, Cmd+click), references (Shift+F12), quick
+// fixes (Cmd+.), organize imports (Shift+Alt+O) and diagnostics for a TypeScript or JavaScript file, answered by the repo's tsserver through POST /api/ts.
 export const tsFeatures = (path: string) =>
   isTsFile(path)
     ? [
@@ -247,6 +300,7 @@ export const tsFeatures = (path: string) =>
         lintGutter(),
         track,
         keymap.of(TS_KEYS),
+        altLetters(TS_KEYS),
         EditorView.domEventHandlers({
           mousedown(e, view) {
             if (!(e.metaKey || e.ctrlKey) || e.button !== 0) return false;

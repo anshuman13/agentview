@@ -1,71 +1,14 @@
 import { useState, type MutableRefObject } from 'react';
-import { ChangeSet, Text } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
-import type { TsRenameFile } from '../../../../shared/protocol';
-import { getState } from '../../app/store';
+import type { TsFileEdits } from '../../../../shared/protocol';
 import { Confirm, type ConfirmRequest, cssVars, TextField, toast } from '../../ui';
 import { errText } from '../../../../shared/util';
-import { FILES_CHANGED, fileRequest } from '../fileApi';
-import { bufferKey, getBuffer, setBuffer } from './buffers';
 import { formatTarget } from './format';
-import { getGroups, getTabs } from './tabStore';
-import { offsetOf, requestTs, tsRename, tsViews } from './tsClient';
+import { requestTs, tsRename } from './tsClient';
+import { applyTsEdits, plural, unopenedOf } from './tsEdits';
 
-const changesOf = (doc: Text, f: TsRenameFile) =>
-  ChangeSet.of(
-    f.edits.map((e) => ({
-      from: offsetOf(doc, e.line, e.col),
-      to: offsetOf(doc, e.endLine, e.endCol),
-      insert: e.insert,
-    })),
-    doc.length,
-  );
-const renamed = (text: string, f: TsRenameFile) => {
-  const doc = Text.of(text.split('\n'));
-  return changesOf(doc, f).apply(doc).toString();
-};
-const pathOf = (view: EditorView) => view.state.facet(formatTarget)?.path;
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
-
-async function readFile(path: string, chat?: string) {
-  const r = await fileRequest(path, undefined, chat);
-  if (!r.ok) throw new Error(`Could not read ${path}`);
-  return (await r.json()) as { content: string; mtime?: number };
-}
-
-// Unsaved text of an open tab that is not mounted: its buffer, else the file on disk, with the edits applied.
-async function renameBuffer(f: TsRenameFile, readChat?: string) {
-  const key = bufferKey(getState().session.id, f.path);
-  const buffer = getBuffer(key);
-  const d = buffer ? null : await readFile(f.path, readChat);
-  setBuffer(key, {
-    text: renamed(buffer?.text ?? d?.content ?? '', f),
-    mtime: buffer?.mtime ?? d?.mtime,
-    from: buffer?.from ?? readChat,
-  });
-}
-
-async function renameOnDisk(f: TsRenameFile, readChat?: string) {
-  const d = await readFile(f.path, readChat);
-  const r = await fileRequest(f.path, { method: 'PUT', body: renamed(d.content, f) }, readChat, { mtime: d.mtime });
-  if (!r.ok) throw new Error(`Could not write ${f.path}`);
-}
-
-// A mounted view takes the edits as one undo step; another open file gets them as unsaved text; a file not open is
-// written through the file route.
-async function applyRename(files: TsRenameFile[], unopened: Set<string>, readChat?: string) {
-  const failed: string[] = [];
-  for (const f of files) {
-    const view = [...tsViews].find((v) => pathOf(v) === f.path);
-    try {
-      if (view) view.dispatch({ changes: changesOf(view.state.doc, f), userEvent: 'input.rename' });
-      else if (unopened.has(f.path)) await renameOnDisk(f, readChat);
-      else await renameBuffer(f, readChat);
-    } catch {
-      failed.push(f.path);
-    }
-  }
-  if (unopened.size) window.dispatchEvent(new Event(FILES_CHANGED));
+async function applyRename(files: TsFileEdits[], unopened: Set<string>, readChat?: string) {
+  const failed = await applyTsEdits(files, unopened, readChat, 'input.rename');
   const edits = files.reduce((n, f) => n + f.edits.length, 0);
   toast(
     `Renamed ${plural(edits, 'occurrence')} in ${plural(files.length, 'file')}${failed.length ? `, failed in ${failed.join(', ')}` : ''}`,
@@ -98,12 +41,7 @@ function RenameInput({ view, from, name }: { view: EditorView; from: number; nam
       return close();
     }
     const readChat = view.state.facet(formatTarget)?.chat;
-    const chat = getState().session.id;
-    const open = new Set([...getTabs().files, ...getGroups().other.tabs.files]);
-    const mounted = new Set([...tsViews].map(pathOf));
-    const unopened = new Set(
-      r.rename.map((f) => f.path).filter((p) => !mounted.has(p) && !open.has(p) && !getBuffer(bufferKey(chat, p))),
-    );
+    const unopened = unopenedOf(r.rename);
     const run = () => applyRename(r.rename, unopened, readChat).catch((e) => toast(errText(e), { tone: 'err' }));
     if (!unopened.size) {
       await run();

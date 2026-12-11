@@ -826,7 +826,9 @@ export type TsOp =
   | 'diagnostics'
   | 'completions'
   | 'completionDetails'
-  | 'rename';
+  | 'rename'
+  | 'codeFixes'
+  | 'organizeImports';
 // A completion entry; `entry` sends name, source and data back for its details.
 export type TsCompletion = {
   name: string;
@@ -847,15 +849,18 @@ export type TsDiagnostic = Omit<TsSpan, 'path' | 'text'> & {
   code: number;
   severity: 'error' | 'warning' | 'info';
 };
-// A rename's edits in one file: 1-based spans in tsserver's text of it, each replaced by insert.
-export type TsRenameFile = { path: string; edits: (Omit<TsSpan, 'path' | 'text'> & { insert: string })[] };
+// Edits in one file (a rename, a fix): 1-based spans in tsserver's text of it, each replaced by insert.
+export type TsFileEdits = { path: string; edits: (Omit<TsSpan, 'path' | 'text'> & { insert: string })[] };
+export type TsFix = { description: string; files: TsFileEdits[] };
 export type TsReply =
   | { info: { kind: string; text: string; docs: string } | null }
   | { spans: TsSpan[] }
   | { diagnostics: TsDiagnostic[] }
   | { completions: TsCompletion[] }
   | { details: { text: string; docs: string; edits: TsEdit[] } | null }
-  | { rename: TsRenameFile[] }
+  | { rename: TsFileEdits[] }
+  | { fixes: TsFix[] }
+  | { edits: TsFileEdits[] }
   | { error: string };
 export type MemoryFile = {
   path: string;

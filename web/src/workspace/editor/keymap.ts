@@ -136,24 +136,25 @@ function chevron(open: boolean) {
 }
 
 // macOS types a character for Alt+letter, so CodeMirror never matches 'Shift-Alt-f'; these run by physical key.
-export const altLetterKeys = Prec.highest(
-  EditorView.domEventHandlers({
-    keydown(e, view) {
-      if (!e.altKey || e.metaKey || e.ctrlKey || !/^Key[A-Z]$/.test(e.code)) return false;
-      const key = `${e.shiftKey ? 'Shift-' : ''}Alt-${e.code.slice(3).toLowerCase()}`;
-      const binding = VSCODE_KEYS.find((b) => b.key === key);
-      if (!binding?.run(view)) return false;
-      e.preventDefault();
-      return true;
-    },
-  }),
-);
+export const altLetters = (bindings: { key?: string; run?: (view: EditorView) => boolean }[]) =>
+  Prec.highest(
+    EditorView.domEventHandlers({
+      keydown(e, view) {
+        if (!e.altKey || e.metaKey || e.ctrlKey || !/^Key[A-Z]$/.test(e.code)) return false;
+        const key = `${e.shiftKey ? 'Shift-' : ''}Alt-${e.code.slice(3).toLowerCase()}`;
+        const binding = bindings.find((b) => b.key === key);
+        if (!binding?.run?.(view)) return false;
+        e.preventDefault();
+        return true;
+      },
+    }),
+  );
 
 // The editable file view: the VS Code keys, multi-cursor (Alt+click, rectangular drag), folding, brackets, active
 // line, selection matches and indent guides.
 export const vscodeEditing = [
   keymap.of([...VSCODE_KEYS, ...closeBracketsKeymap]),
-  altLetterKeys,
+  altLetters(VSCODE_KEYS),
   EditorState.allowMultipleSelections.of(true),
   drawSelection(),
   EditorView.clickAddsSelectionRange.of((e) => e.altKey),
