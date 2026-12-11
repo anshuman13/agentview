@@ -233,7 +233,8 @@
 .graph-details-meta > span {
   white-space: nowrap;
 }
-.graph-details-meta > :nth-child(2) {
+.graph-details-meta > :nth-child(2),
+.graph-details-date {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;

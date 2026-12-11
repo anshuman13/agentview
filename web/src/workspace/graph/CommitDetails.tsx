@@ -1,12 +1,24 @@
 import { type ReactNode, useEffect, useState } from 'react';
 import type { CommitFile, GitCommitDetail, GitFile } from '../../../../shared/protocol';
 import { errText } from '../../../../shared/util';
-import { setUi } from '../../app/store';
-import { Avatar, CopyButton, ListRow, MenuItem, MenuSeparator, Tooltip, cssVars, toast } from '../../ui';
+import { type OpenRev, setUi } from '../../app/store';
+import {
+  Avatar,
+  type ConfirmRequest,
+  CopyButton,
+  IconButton,
+  ListRow,
+  MenuItem,
+  MenuSeparator,
+  Tooltip,
+  cssVars,
+  toast,
+} from '../../ui';
 import { copyText } from '../../ui/util';
 import { historyOf } from '../blame/blameStore';
 import { Counts } from '../../ui/code/DiffFiles';
 import { FileIcon } from '../files/FileIcon';
+import { openAll } from '../editor/tabs/tabStore';
 import { fetchDetails } from './gitApi';
 import { githubFile } from './github';
 import { Linked } from './GraphRow';
@@ -90,15 +102,26 @@ function FileRow({
 }
 
 // A stash's untracked file opens from its third parent with nothing to compare against.
-const openRev = (d: GitCommitDetail, f: CommitFile) =>
-  setUi({
-    openFile: f.path,
-    openRev:
-      f.status === '?'
-        ? { hash: d.parents[2], path: f.path, base: null }
-        : { hash: d.hash, path: f.path, base: d.parents[0] ?? null, ...(f.from && { from: f.from }) },
-    follow: false,
+const revOf = (d: GitCommitDetail, f: CommitFile): OpenRev =>
+  f.status === '?'
+    ? { hash: d.parents[2], path: f.path, base: null }
+    : { hash: d.hash, path: f.path, base: d.parents[0] ?? null, ...(f.from && { from: f.from }) };
+const openRev = (d: GitCommitDetail, f: CommitFile) => setUi({ openFile: f.path, openRev: revOf(d, f), follow: false });
+
+// Open All Changes: every file in its own tab with the diff a row click opens; above MANY files it asks first.
+const MANY = 10;
+export function openAllChanges(files: { path: string; rev?: OpenRev }[], ask: (req: ConfirmRequest) => void) {
+  if (files.length <= MANY) return openAll(files);
+  ask({
+    title: `Open  files?`,
+    detail: 'Each changed file opens in its own editor tab.',
+    action: 'Open All',
+    icon: 'diff',
+    neutral: true,
+    run: async () => openAll(files),
   });
+}
+export const commitChanges = (d: GitCommitDetail) => d.files.map((f) => ({ path: f.path, rev: revOf(d, f) }));
 const openFile = (path: string) => setUi({ openFile: path, follow: false });
 export const copyPath = (path: string) =>
   copyText(path).then(
@@ -176,9 +199,11 @@ export function CommitDetails({
   height,
   restore,
   origin,
+  ask,
 }: {
   got: Details | null;
   height: number;
+  ask: (req: ConfirmRequest) => void;
   restore?: (hash: string, path: string) => void;
   origin?: string;
 }) {
@@ -208,9 +233,19 @@ export function CommitDetails({
               <Tooltip text={d.email}>
                 <span>{d.author}</span>
               </Tooltip>
-              <span>{new Date(d.at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}</span>
+              <span className="graph-details-date">
+                {new Date(d.at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}
+              </span>
               <span className="graph-sha">{d.hash.slice(0, 7)}</span>
               <CopyButton toolbar text={d.hash} label="Copy SHA" />
+              {d.files.length > 0 && (
+                <IconButton
+                  toolbar
+                  icon="diff"
+                  label="Open All Changes"
+                  onClick={() => openAllChanges(commitChanges(d), ask)}
+                />
+              )}
             </div>
           </div>
           {d.files.map((f) => (

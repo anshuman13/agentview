@@ -54,6 +54,7 @@ function Rows({ list, label, ...actions }: Actions & { list: GraphState; label: 
                 height={panelRows(picked, 0, details?.detail) * ROW}
                 restore={(hash, path) => setAsk(restoreFile(hash, path, actions.run))}
                 origin={actions.origin}
+                ask={setAsk}
               />
             )}
           </Fragment>

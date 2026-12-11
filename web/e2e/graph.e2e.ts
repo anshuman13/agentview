@@ -194,7 +194,7 @@ test('Show in Graph leaves the search and pages the graph to the result', async 
   await expect(hit).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('region', { name: 'Commit details' })).toBeVisible();
   await hit.click({ button: 'right' });
-  await expect(page.getByRole('menuitem').first()).toHaveText('Copy SHA');
+  await expect(page.getByRole('menuitem').first()).toHaveText('Open All Changes');
 });
 
 test('a picked commit shows its details and a file opens its diff at that commit', async ({ page }, info) => {
@@ -211,6 +211,25 @@ test('a picked commit shows its details and a file opens its diff at that commit
   await expect(page.locator('.cd-crumbs')).toContainText('login.ts (abc1234)');
   await expect(page.locator('.cm-deletedChunk, .cm-deletedLine').first()).toContainText('SESSION_MINUTES = 15');
   await page.screenshot({ path: info.outputPath('revision.png') });
+});
+
+test('Open All Changes opens a tab per file of a commit with its diff', async ({ page }, info) => {
+  await screens['source-control'](page);
+  const graph = page.getByRole('tree', { name: 'Commit graph' });
+  const strip = page.getByRole('tablist', { name: 'Editor' });
+  const tab = (name: string) => strip.getByRole('tab', { name: new RegExp(`^${name.replace(/\./g, '\\.')}\\b`) });
+  await graph.locator('.graph-row').filter({ hasText: 'Add a test' }).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Open All Changes' }).click();
+  for (const name of ['login.ts', 'login.test.ts', 'session.ts']) await expect(tab(name)).toHaveCount(1);
+  await expect(page.locator('.cd-crumbs')).toContainText('login.ts (def5678)');
+  await tab('session.ts').click();
+  await expect(page.locator('.cd-crumbs')).toContainText('session.ts (def5678)');
+  await graph.locator('.graph-row').filter({ hasText: 'Keep the user signed in' }).click();
+  const details = page.getByRole('region', { name: 'Commit details' });
+  await details.getByRole('button', { name: 'Open All Changes' }).click();
+  await expect(page.locator('.cd-crumbs')).toContainText('login.ts (abc1234)');
+  await expect(page.locator('.cm-deletedChunk, .cm-deletedLine').first()).toContainText('SESSION_MINUTES = 15');
+  await page.screenshot({ path: info.outputPath('open-all.png') });
 });
 
 test("a commit's file diff blames the new side at that commit", async ({ page }) => {
@@ -380,6 +399,7 @@ test('a commit menu offers copy, GitHub, branch, tag, cherry-pick, revert and co
   await row.click({ button: 'right' });
   const items = page.getByRole('menuitem');
   await expect(items).toHaveText([
+    'Open All Changes',
     'Copy SHA',
     'Copy Message',
     'Copy Changes (Patch)',
@@ -584,7 +604,7 @@ test('keys move through the graph, open details and a file, and the commit menu'
   await page.keyboard.press('ArrowLeft');
   await expect(row).toBeFocused();
   await page.keyboard.press('Shift+F10');
-  await expect(page.getByRole('menuitem').first()).toHaveText('Copy SHA');
+  await expect(page.getByRole('menuitem').first()).toHaveText('Open All Changes');
   await page.keyboard.press('Escape');
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('Enter');

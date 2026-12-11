@@ -1,4 +1,4 @@
-import { getState, setUi } from '../../../app/store';
+import { getState, type OpenRev, setUi } from '../../../app/store';
 import { createStore } from '../../../ui/hooks/createStore';
 import { bufferKey, getBuffer } from '../buffers';
 import { addEditorCommands } from '../commands';
@@ -95,6 +95,7 @@ export function resetGroups() {
 }
 
 export function closeFiles(paths: string[]) {
+  for (const p of paths) tabRevs.delete(p);
   const before = getTabs();
   const after = closeTabs(before, paths);
   setTabs(after);
@@ -134,7 +135,7 @@ export function reopenClosed() {
 
 export function showTab(step: number) {
   const path = stepTab(getTabs(), getState().ui.openFile, step);
-  if (path) setUi({ openFile: path, follow: false });
+  if (path) setUi(tabFile(path));
 }
 
 // Palette entries for the tab strip; Close Other Editors leaves files with unsaved text open.
@@ -360,3 +361,19 @@ addEditorCommands([
     run: () => moveShownToGroup(1),
   },
 ]);
+
+// Open All Changes: a tab per file in order, the first shown; a tab it opened shows its commit diff again when
+// picked, until it closes or the next Open All.
+const tabRevs = new Map<string, OpenRev>();
+export const tabFile = (path: string) => ({ openFile: path, follow: false, openRev: tabRevs.get(path) ?? null });
+export function openAll(files: { path: string; rev?: OpenRev }[]) {
+  if (!files.length) return;
+  tabRevs.clear();
+  let t = getTabs();
+  for (const f of files) {
+    t = openTab(t, f.path);
+    if (f.rev) tabRevs.set(f.path, f.rev);
+  }
+  setTabs(t);
+  setUi(tabFile(files[0].path));
+}

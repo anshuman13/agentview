@@ -13,7 +13,7 @@ import {
 } from '../../ui';
 import { RowGap, rowHeight, useRowSlice } from '../../ui/hooks/useRowSlice';
 import { save, stored } from '../../ui/util';
-import { CommitDetails, WorkDetails, panelRows, useDetails } from './CommitDetails';
+import { CommitDetails, WorkDetails, openAllChanges, panelRows, useDetails } from './CommitDetails';
 import { CommitMenuItems, copy, restoreFile, rewritable, undoable } from './CommitMenu';
 import { CommitRow, WorkRow } from './GraphRow';
 import { StashMenuItems } from '../refs/RefLists';
@@ -237,6 +237,7 @@ export function CommitGraph({
           height={height}
           restore={(hash, path) => setAsk(restoreFile(hash, path, run))}
           origin={graph.page?.origin}
+          ask={setAsk}
         />
       );
     if (n < work)
@@ -247,9 +248,24 @@ export function CommitGraph({
           selected={picked === 'work'}
           onClick={() => pick('work')}
           menu={
-            <MenuItem icon="copy" onClick={() => copy(fetchPatch('work'))}>
-              Copy Changes (Patch)
-            </MenuItem>
+            <>
+              <MenuItem
+                icon="diff"
+                disabled={!files.length}
+                onClick={() =>
+                  openAllChanges(
+                    [...new Set(files.map((f) => f.path))].map((path) => ({ path })),
+                    setAsk,
+                  )
+                }
+              >
+                Open All Changes
+              </MenuItem>
+              <MenuSeparator />
+              <MenuItem icon="copy" onClick={() => copy(fetchPatch('work'))}>
+                Copy Changes (Patch)
+              </MenuItem>
+            </>
           }
         />
       );

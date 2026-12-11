@@ -1,6 +1,7 @@
 import type { GraphCommit, GraphPage } from '../../../../shared/protocol';
 import { type ConfirmRequest, MenuItem, MenuSeparator, toast } from '../../ui';
 import { copyText } from '../../ui/util';
+import { commitChanges, openAllChanges } from './CommitDetails';
 import { fetchDetails, fetchPatch } from './gitApi';
 import { githubCommit, githubPull } from './github';
 
@@ -186,6 +187,18 @@ export function CommitMenuItems({
           <MenuSeparator />
         </>
       )}
+      <MenuItem
+        icon="diff"
+        onClick={() =>
+          fetchDetails(hash).then(
+            (d) => openAllChanges(commitChanges(d), ask),
+            () => toast('Could not load the commit'),
+          )
+        }
+      >
+        Open All Changes
+      </MenuItem>
+      <MenuSeparator />
       <MenuItem icon="copy" onClick={() => copy(hash)}>
         Copy SHA
       </MenuItem>

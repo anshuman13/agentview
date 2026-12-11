@@ -24,6 +24,7 @@ import {
   showTab,
   splitEditor,
   startTabDrag,
+  tabFile,
   useGroups,
   useTabDrag,
   useTabs,
@@ -246,7 +247,7 @@ export function useFileTabs(fileShown: boolean, showFile: () => void, group: Gro
   // Picks a tab: its group takes focus and shows the file.
   const pick = (f: string) => {
     focusGroup(group);
-    if (f !== getState().ui.openFile) setUi({ openFile: f, follow: false });
+    if (f !== getState().ui.openFile) setUi(tabFile(f));
     showFile();
   };
   return { items, overlay, shown, pick, strip };
