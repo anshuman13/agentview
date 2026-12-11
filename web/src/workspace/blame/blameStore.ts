@@ -11,6 +11,16 @@ export function toggleGutter() {
   gutterOn.set(on);
 }
 
+const RECENT_KEY = 'blame-recent-line';
+
+// The recent change line above a file, on until switched off.
+export const recentOn = createStore(readFlag(RECENT_KEY, true));
+export function toggleRecent() {
+  const on = !recentOn.get();
+  saveFlag(RECENT_KEY, on);
+  recentOn.set(on);
+}
+
 // A file and its 1-based line range.
 export type LineRange = { path: string; start: number; end: number };
 // What Source Control's history section shows: a file's commits, or with a range those that touched its lines.

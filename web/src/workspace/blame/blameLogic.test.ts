@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { EditorState } from '@codemirror/state';
 import type { GitBlame } from '../../../../shared/protocol';
-import { heat, inlineLabel, lineHashes, mapLines, UNCOMMITTED as U } from './blameLogic';
+import { heat, inlineLabel, lineHashes, mapLines, recentChange, UNCOMMITTED as U } from './blameLogic';
 
 const DAY = 86_400_000;
 const NOW = 1_800_000_000_000;
@@ -44,6 +44,13 @@ describe('blame lines', () => {
     expect(inlineLabel('a', blame, NOW)).toBe('you, 2d · Add file');
     expect(inlineLabel('b', blame, NOW)).toBe('Bo, 3mo · Fix');
     expect(inlineLabel(U, blame, NOW)).toBe('Not committed yet');
+  });
+
+  it('sums up the newest change and the authors', () => {
+    expect(recentChange(blame, ['a', 'b', 'b'], NOW)).toBe('You, 2d · 2 authors');
+    expect(recentChange(blame, ['b'], NOW)).toBe('Bo, 3mo · 1 author');
+    expect(recentChange(blame, ['b', U], NOW)).toBe('You, modified · 1 author');
+    expect(recentChange(blame, [U, U], NOW)).toBeNull();
   });
 
   it('tints by age within the file', () => {

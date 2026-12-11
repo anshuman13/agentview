@@ -56,3 +56,16 @@ export function span(blame: GitBlame): [number, number] {
     .map(([, c]) => c.at);
   return times.length ? [Math.min(...times), Math.max(...times)] : [0, 0];
 }
+
+// The recent change line above a file: the newest commit among its lines and how many people wrote them.
+export function recentChange(blame: GitBlame, hashes: string[], now = Date.now()): string | null {
+  const commits = [...new Set(hashes)].flatMap((h) =>
+    h !== UNCOMMITTED && blame.commits[h] ? [blame.commits[h]] : [],
+  );
+  if (!commits.length) return null;
+  const n = new Set(commits.map((c) => c.email.toLowerCase())).size;
+  const authors = `${n} ${n === 1 ? 'author' : 'authors'}`;
+  if (hashes.includes(UNCOMMITTED)) return `You, modified · ${authors}`;
+  const newest = commits.reduce((a, b) => (b.at > a.at ? b : a));
+  return `${isMe(newest, blame.me) ? 'You' : newest.author}, ${age(newest.at, now)} · ${authors}`;
+}

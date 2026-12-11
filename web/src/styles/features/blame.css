@@ -82,3 +82,17 @@
   font-family: var(--font-code);
   font-size: var(--text-small);
 }
+.cm-blame-recent {
+  display: block;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--fg-faint);
+  font-family: var(--font-ui);
+  font-size: var(--text-small);
+  cursor: pointer;
+}
+.cm-blame-recent:hover {
+  color: var(--fg-muted);
+  text-decoration: underline;
+}

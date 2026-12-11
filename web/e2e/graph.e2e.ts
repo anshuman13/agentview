@@ -357,6 +357,7 @@ test('blame shows inline, in the gutter and in a hover card that opens the commi
   await pane.locator('.cm-content').getByText('line6 = 6').click();
   const inline = pane.locator('.cm-blame-inline');
   await expect(inline).toHaveText(/^you, 2d · Keep the user signed in$/);
+  await expect(pane.locator('.cm-blame-recent')).toHaveText('You, modified · 2 authors');
   await pane.getByRole('button', { name: 'Blame gutter' }).click();
   const gutter = pane.locator('.cm-blame-gutter');
   await expect(gutter).toContainText('LI 3mo');
@@ -369,6 +370,10 @@ test('blame shows inline, in the gutter and in a hover card that opens the commi
   await card.getByRole('button', { name: 'Open commit' }).click();
   await expect(page.getByRole('region', { name: 'Commit details' })).toContainText('The session now lasts an hour');
   await pane.getByRole('button', { name: 'Blame gutter' }).click();
+  await pane.locator('.cm-blame-recent').click();
+  await expect(page.getByRole('region', { name: 'File history' }).locator('.graph-history-of')).toContainText(
+    'compaction.ts',
+  );
 });
 
 test('line history from the blame card, then file history and a compare', async ({ page }, info) => {

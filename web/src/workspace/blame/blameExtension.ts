@@ -1,8 +1,8 @@
-import { Compartment, type Extension, Prec, StateEffect, StateField } from '@codemirror/state';
+import { Compartment, type EditorState, type Extension, Prec, StateEffect, StateField } from '@codemirror/state';
 import {
   Decoration,
   type DecorationSet,
-  type EditorView,
+  EditorView,
   GutterMarker,
   gutter,
   showTooltip,
@@ -17,8 +17,8 @@ import { addEditorCommands, type EditorCommand } from '../editor/commands';
 import { age } from '../graph/GraphRow';
 import { fetchBlame } from '../graph/gitApi';
 import { cardView } from './BlameCard';
-import { heat, inlineLabel, lineHashes, mapLines, span, UNCOMMITTED } from './blameLogic';
-import { gutterOn, openCommit, showHistory, toggleGutter } from './blameStore';
+import { heat, inlineLabel, lineHashes, mapLines, recentChange, span, UNCOMMITTED } from './blameLogic';
+import { gutterOn, openCommit, recentOn, showHistory, toggleGutter, toggleRecent } from './blameStore';
 import '../../styles/features/blame.css';
 
 // Editor blame (docs/features/workspace.md, "Source Control history"): inline text on the cursor line, an optional
@@ -202,7 +202,47 @@ const blameGutter = Prec.high(
   }),
 );
 
+// The recent change line above line 1: the file's newest change and its author count; a click opens File history.
+class RecentLine extends WidgetType {
+  constructor(
+    readonly text: string,
+    readonly path: string,
+  ) {
+    super();
+  }
+  eq(o: RecentLine) {
+    return o.text === this.text && o.path === this.path;
+  }
+  toDOM() {
+    const el = document.createElement('button');
+    el.type = 'button';
+    el.className = 'cm-blame-recent';
+    el.textContent = this.text;
+    el.title = 'File history';
+    el.addEventListener('click', () => showHistory({ path: this.path }));
+    return el;
+  }
+  ignoreEvent() {
+    return true;
+  }
+}
+
+function recentLine(state: EditorState): DecorationSet {
+  const { blame, hashes, path } = state.field(blamed);
+  const lines = state.doc.line(state.doc.lines).length ? hashes : hashes.slice(0, -1);
+  const text = blame && recentChange(blame, lines);
+  if (!text) return Decoration.none;
+  return Decoration.set([Decoration.widget({ widget: new RecentLine(text, path), block: true, side: -1 }).range(0)]);
+}
+
+const recentField = StateField.define<DecorationSet>({
+  create: recentLine,
+  update: (v, tr) => (tr.startState.field(blamed) === tr.state.field(blamed) ? v : recentLine(tr.state)),
+  provide: (f) => EditorView.decorations.from(f),
+});
+
 const gutterSlot = new Compartment();
+const recentSlot = new Compartment();
 
 // Loads the blame once per editor and switches the gutter with the shared toggle.
 const loader = (path: string) =>
@@ -215,10 +255,14 @@ const loader = (path: string) =>
     const off = gutterOn.subscribe(() =>
       view.dispatch({ effects: gutterSlot.reconfigure(gutterOn.get() ? blameGutter : []) }),
     );
+    const offRecent = recentOn.subscribe(() =>
+      view.dispatch({ effects: recentSlot.reconfigure(recentOn.get() ? recentField : []) }),
+    );
     return {
       destroy() {
         live = false;
         off();
+        offRecent();
         const t = timers.get(view);
         clearTimeout(t?.show);
         clearTimeout(t?.hide);
@@ -232,6 +276,7 @@ export function blame(path: string): Extension {
     cardField,
     inlinePlugin,
     gutterSlot.of(gutterOn.get() ? blameGutter : []),
+    recentSlot.of(recentOn.get() ? recentField : []),
     loader(path),
   ];
 }
@@ -243,6 +288,15 @@ const BLAME_COMMANDS: EditorCommand[] = [
     key: '',
     run: () => {
       toggleGutter();
+      return true;
+    },
+  },
+  {
+    id: 'editor:recentChange',
+    label: 'Git: Toggle Recent Change Line',
+    key: '',
+    run: () => {
+      toggleRecent();
       return true;
     },
   },
