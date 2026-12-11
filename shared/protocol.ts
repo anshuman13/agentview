@@ -816,6 +816,19 @@ export type SearchOptions = {
 export type SearchReply = { hits: SearchHit[]; more: boolean; error?: string };
 // POST /api/format: the formatted text, or the formatter error; none when no formatter fits the file.
 export type FormatReply = { text: string } | { error: string; none?: true };
+// POST /api/ts: TypeScript answers at a 0-based offset of the editor text; lines and cols are 1-based.
+export type TsOp = 'quickinfo' | 'definition' | 'references' | 'diagnostics';
+export type TsSpan = { path: string; line: number; col: number; endLine: number; endCol: number; text?: string };
+export type TsDiagnostic = Omit<TsSpan, 'path' | 'text'> & {
+  message: string;
+  code: number;
+  severity: 'error' | 'warning' | 'info';
+};
+export type TsReply =
+  | { info: { kind: string; text: string; docs: string } | null }
+  | { spans: TsSpan[] }
+  | { diagnostics: TsDiagnostic[] }
+  | { error: string };
 export type MemoryFile = {
   path: string;
   name: string;

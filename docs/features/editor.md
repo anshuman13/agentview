@@ -114,6 +114,17 @@ file there. With Replace shown, Replace All asks first (a Confirm listing each f
 writes each listed file once with every match replaced by the same RegExp (`$1` and `$&` only with Regex on). Files
 with unsaved editor text are skipped and named in the toast; a shown file reloads.
 
+## TypeScript
+
+`POST /api/ts {path, text, op, pos}` answers TypeScript questions about a `.ts`, `.tsx`, `.js` or `.jsx` file
+(`server/src/workspace/tsserver.ts`). The server runs one `tsserver` per project folder, the folder's own
+`node_modules/typescript/lib/tsserver.js` or else AgentView's, under Bun, started on first use and stopped after 10
+idle minutes. Each request first sends the editor's text (opened once, then replaced when it changed), so answers match
+unsaved edits. `op` is `quickinfo` (`{info: {kind, text, docs}}`, or `null`), `definition` or `references`
+(`{spans}` with project-relative paths, 1-based line and column, references with their line text; spans outside the
+project are dropped) or `diagnostics` (syntactic plus semantic, `{diagnostics}` with `severity` error, warning or
+info); `pos` is the 0-based offset in `text`. A failed request answers `{error}`.
+
 ## Settings
 
 Settings > Editor (`web/src/app/shell/settings/EditorSettings.tsx`, values in `web/src/workspace/editor/settings.ts`,

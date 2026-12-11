@@ -23,6 +23,7 @@ import { gitRoute } from '../workspace/git.js';
 import { historyRoute } from '../workspace/history/route.js';
 import { listDevServers } from '../workspace/devServers.js';
 import { formatFile } from '../workspace/format.js';
+import { tsRequest } from '../workspace/tsserver.js';
 import { searchFiles, searchOptions } from '../workspace/search.js';
 import type { ClientMessage } from '../../../shared/protocol.js';
 import { failed } from '../../../shared/node/json.js';
@@ -208,6 +209,15 @@ export function chatFileRoutes(): Record<string, Entry<ChatCtx>> {
     'POST /api/format': entry(
       ({ body, chat }) => formatFile(codeDir(chat), body.path, body.text),
       z.object({ path: z.string(), text: z.string() }),
+    ),
+    'POST /api/ts': entry(
+      ({ body, chat }) => tsRequest(codeDir(chat), body.path, body.text, body.op, body.pos),
+      z.object({
+        path: z.string(),
+        text: z.string(),
+        op: z.enum(['quickinfo', 'definition', 'references', 'diagnostics']),
+        pos: z.number().int().min(0).optional(),
+      }),
     ),
     'ANY /api/file': entry(({ url, chat }) => readFileWithOriginal(codeDir(chat), url.searchParams.get('path') ?? '')),
     'ANY /api/image': entry(async ({ url, chat }) => {

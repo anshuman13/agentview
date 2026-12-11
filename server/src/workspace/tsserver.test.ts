@@ -1,0 +1,69 @@
+import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { afterAll, describe, expect, it } from 'bun:test';
+import { TsServer, tsQuery } from './tsserver.js';
+
+const root = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'av-ts-')));
+const lib = '/** Adds two numbers. */\nexport function add(a: number, b: number) {\n  return a + b;\n}\n';
+const main = "import { add } from './lib';\n\nexport const sum = add(1, 2);\n";
+writeFileSync(path.join(root, 'tsconfig.json'), '{"compilerOptions":{"strict":true,"noEmit":true}}');
+writeFileSync(path.join(root, 'lib.ts'), lib);
+writeFileSync(path.join(root, 'main.ts'), main);
+
+const server = new TsServer(root);
+afterAll(() => {
+  server.stop();
+  rmSync(root, { recursive: true, force: true });
+});
+
+describe('tsQuery', () => {
+  const callAt = main.indexOf('add(1');
+
+  it('answers quickinfo with the type and docs', async () => {
+    expect(await tsQuery(server, 'main.ts', main, 'quickinfo', callAt)).toEqual({
+      info: { kind: 'alias', text: '(alias) add(a: number, b: number): number\nimport add', docs: 'Adds two numbers.' },
+    });
+  }, 30_000);
+
+  it('finds the definition in the other file', async () => {
+    expect(await tsQuery(server, 'main.ts', main, 'definition', callAt)).toEqual({
+      spans: [{ path: 'lib.ts', line: 2, col: 17, endLine: 2, endCol: 20 }],
+    });
+  });
+
+  it('lists references across both files', async () => {
+    const r = await tsQuery(server, 'lib.ts', lib, 'references', lib.indexOf('add'));
+    expect('spans' in r && r.spans.map((s) => `${s.path}:${s.line}`).sort()).toEqual([
+      'lib.ts:2',
+      'main.ts:1',
+      'main.ts:3',
+    ]);
+  });
+
+  it('reports diagnostics for the unsaved text', async () => {
+    expect(await tsQuery(server, 'main.ts', main, 'diagnostics')).toEqual({ diagnostics: [] });
+    const broken = main.replace('add(1, 2)', "add(1, '2')");
+    const r = await tsQuery(server, 'main.ts', broken, 'diagnostics');
+    expect(r).toMatchObject({ diagnostics: [{ line: 3, col: 27, severity: 'error', code: 2345 }] });
+  });
+
+  it('refuses other files and paths outside the project', async () => {
+    expect(await tsQuery(server, 'notes.md', '', 'diagnostics')).toEqual({
+      error: 'not a TypeScript or JavaScript file',
+    });
+    await expect(tsQuery(server, '../x.ts', '', 'diagnostics')).rejects.toThrow('outside');
+  });
+});
+
+describe('TsServer', () => {
+  it('stops after the idle time', async () => {
+    let exited = false;
+    const s = new TsServer(root, 50, () => {
+      exited = true;
+    });
+    expect(s.running).toBe(true);
+    await s.exited;
+    expect(exited && !s.running).toBe(true);
+  }, 10_000);
+});

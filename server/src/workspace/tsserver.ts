@@ -1,0 +1,217 @@
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import type { Subprocess } from 'bun';
+import type { TsDiagnostic, TsOp, TsReply, TsSpan } from '../../../shared/protocol.js';
+import { errText, inside } from '../../../shared/util.js';
+import { safeResolve } from './paths.js';
+
+type Loc = { line: number; offset: number };
+type FileSpan = { file: string; start: Loc; end: Loc };
+type Pending = { resolve: (body: unknown) => void; reject: (err: Error) => void; timer: Timer };
+
+const IDLE_MS = 10 * 60_000;
+const REQUEST_MS = 30_000;
+const OWN_TSSERVER = path.resolve(import.meta.dir, '../../../web/node_modules/typescript/lib/tsserver.js');
+export const TS_FILE = /\.(c|m)?(j|t)sx?$/;
+
+// The repo's own tsserver.js, else AgentView's.
+export function tsserverPath(root: string) {
+  const own = path.join(root, 'node_modules/typescript/lib/tsserver.js');
+  return existsSync(own) ? own : OWN_TSSERVER;
+}
+
+const endOf = (text: string): Loc => {
+  const lines = text.split('\n');
+  return { line: lines.length, offset: lines[lines.length - 1].length + 1 };
+};
+
+const locAt = (text: string, pos: number): Loc => {
+  const before = text.slice(0, pos).split('\n');
+  return { line: before.length, offset: before[before.length - 1].length + 1 };
+};
+
+// One tsserver process for a repo root: files are kept open with the editor's text, and it stops when idle.
+export class TsServer {
+  private proc: Subprocess<'pipe', 'pipe', 'ignore'>;
+  private seq = 0;
+  private pending = new Map<number, Pending>();
+  private texts = new Map<string, string>();
+  private idle: Timer | undefined;
+  exited: Promise<number>;
+
+  constructor(
+    readonly root: string,
+    private idleMs = IDLE_MS,
+    onExit?: () => void,
+  ) {
+    this.proc = Bun.spawn(
+      [process.execPath, tsserverPath(root), '--disableAutomaticTypingAcquisition', '--suppressDiagnosticEvents'],
+      { cwd: root, stdin: 'pipe', stdout: 'pipe', stderr: 'ignore' },
+    );
+    this.exited = this.proc.exited.then((code) => {
+      clearTimeout(this.idle);
+      for (const p of this.pending.values()) {
+        clearTimeout(p.timer);
+        p.reject(new Error('tsserver stopped'));
+      }
+      this.pending.clear();
+      onExit?.();
+      return code;
+    });
+    void this.read();
+    this.touch();
+  }
+
+  get running() {
+    return this.proc.exitCode === null && !this.proc.killed;
+  }
+
+  stop() {
+    this.proc.kill();
+  }
+
+  private touch() {
+    clearTimeout(this.idle);
+    this.idle = setTimeout(() => this.stop(), this.idleMs);
+  }
+
+  // tsserver frames each message with a Content-Length header; the JSON itself is one line.
+  private async read() {
+    const decoder = new TextDecoder();
+    let buf = '';
+    for await (const chunk of this.proc.stdout) {
+      buf += decoder.decode(chunk, { stream: true });
+      const lines = buf.split('\n');
+      buf = lines.pop() ?? '';
+      for (const line of lines) if (line.startsWith('{')) this.receive(line);
+    }
+  }
+
+  private receive(line: string) {
+    let msg: { type: string; request_seq: number; success: boolean; body?: unknown; message?: string };
+    try {
+      msg = JSON.parse(line);
+    } catch {
+      return;
+    }
+    const p = msg.type === 'response' ? this.pending.get(msg.request_seq) : undefined;
+    if (!p) return;
+    this.pending.delete(msg.request_seq);
+    clearTimeout(p.timer);
+    if (msg.success) p.resolve(msg.body);
+    else p.reject(new Error(msg.message ?? 'tsserver request failed'));
+  }
+
+  request<T>(command: string, args: object): Promise<T> {
+    this.touch();
+    const seq = ++this.seq;
+    return new Promise<T>((resolve, reject) => {
+      const timer = setTimeout(() => {
+        this.pending.delete(seq);
+        reject(new Error(`tsserver gave no ${command} reply in ${REQUEST_MS / 1000} seconds`));
+      }, REQUEST_MS);
+      this.pending.set(seq, { resolve: resolve as (b: unknown) => void, reject, timer });
+      this.proc.stdin.write(`${JSON.stringify({ seq, type: 'request', command, arguments: args })}\n`);
+      this.proc.stdin.flush();
+    });
+  }
+
+  // Opens the file with the buffer text, or replaces its text when it changed since the last request.
+  async sync(file: string, text: string) {
+    const last = this.texts.get(file);
+    if (last === text) return;
+    this.texts.set(file, text);
+    if (last === undefined)
+      await this.request('updateOpen', { openFiles: [{ file, fileContent: text, projectRootPath: this.root }] });
+    else
+      await this.request('updateOpen', {
+        changedFiles: [
+          { fileName: file, textChanges: [{ start: { line: 1, offset: 1 }, end: endOf(last), newText: text }] },
+        ],
+      });
+  }
+}
+
+const servers = new Map<string, TsServer>();
+
+export function serverFor(root: string) {
+  let s = servers.get(root);
+  if (!s?.running) {
+    const fresh = new TsServer(root, IDLE_MS, () => servers.get(root) === fresh && servers.delete(root));
+    servers.set(root, fresh);
+    s = fresh;
+  }
+  return s;
+}
+
+const span = (root: string, f: FileSpan): TsSpan => ({
+  path: path.relative(root, f.file),
+  line: f.start.line,
+  col: f.start.offset,
+  endLine: f.end.line,
+  endCol: f.end.offset,
+});
+
+const docText = (doc: unknown) =>
+  typeof doc === 'string' ? doc : Array.isArray(doc) ? doc.map((p: { text: string }) => p.text).join('') : '';
+
+type QuickInfo = {
+  kind: string;
+  displayString: string;
+  documentation: unknown;
+  tags?: { name: string; text?: unknown }[];
+};
+type Diag = { start: Loc; end: Loc; text: string; code: number; category: string };
+
+// Answers one language request for a file in root, using the editor's unsaved text.
+export async function tsQuery(server: TsServer, rel: string, text: string, op: TsOp, pos = 0): Promise<TsReply> {
+  const root = server.root;
+  const file = safeResolve(root, rel);
+  if (!TS_FILE.test(file)) return { error: 'not a TypeScript or JavaScript file' };
+  try {
+    await server.sync(file, text);
+    const at = { file, ...locAt(text, pos) };
+    if (op === 'quickinfo') {
+      const q = await server.request<QuickInfo | undefined>('quickinfo', at).catch(() => undefined);
+      if (!q?.displayString) return { info: null };
+      const tags = (q.tags ?? []).map((t) => `@${t.name} ${docText(t.text)}`.trim());
+      return {
+        info: {
+          kind: q.kind,
+          text: q.displayString,
+          docs: [docText(q.documentation), ...tags].filter(Boolean).join('\n'),
+        },
+      };
+    }
+    if (op === 'definition') {
+      const defs = (await server.request<FileSpan[] | undefined>('definition', at)) ?? [];
+      return { spans: defs.filter((d) => inside(d.file, root)).map((d) => span(root, d)) };
+    }
+    if (op === 'references') {
+      const refs = await server.request<{ refs: (FileSpan & { lineText?: string })[] } | undefined>('references', at);
+      return {
+        spans: (refs?.refs ?? [])
+          .filter((r) => inside(r.file, root))
+          .map((r) => ({ ...span(root, r), text: r.lineText?.trim() ?? '' })),
+      };
+    }
+    const lists = await Promise.all(
+      ['syntacticDiagnosticsSync', 'semanticDiagnosticsSync'].map((c) => server.request<Diag[]>(c, { file })),
+    );
+    const diagnostics: TsDiagnostic[] = lists.flat().map((d) => ({
+      line: d.start.line,
+      col: d.start.offset,
+      endLine: d.end.line,
+      endCol: d.end.offset,
+      message: d.text,
+      code: d.code,
+      severity: d.category === 'error' ? 'error' : d.category === 'warning' ? 'warning' : 'info',
+    }));
+    return { diagnostics };
+  } catch (err) {
+    return { error: errText(err) };
+  }
+}
+
+export const tsRequest = (root: string, rel: string, text: string, op: TsOp, pos?: number) =>
+  tsQuery(serverFor(path.resolve(root)), rel, text, op, pos);
