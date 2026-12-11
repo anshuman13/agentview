@@ -2,7 +2,7 @@ import type { GraphCommit, GraphPage } from '../../../../shared/protocol';
 import { type ConfirmRequest, MenuItem, MenuSeparator, toast } from '../../ui';
 import { copyText } from '../../ui/util';
 import { fetchDetails } from './gitApi';
-import { githubCommit } from './github';
+import { githubCommit, githubPull } from './github';
 
 type Run = (action: string, body: object) => Promise<boolean>;
 
@@ -158,6 +158,7 @@ export function CommitMenuItems({
   const { hash } = commit;
   const short = hash.slice(0, 7);
   const github = githubCommit(origin, hash);
+  const pull = githubPull(origin, commit.subject);
   const named = (kind: 'branch' | 'tag', action: string) =>
     ask({
       title: `Create ${kind} at ${short}`,
@@ -194,6 +195,11 @@ export function CommitMenuItems({
       {github && (
         <MenuItem icon="github" onClick={() => window.open(github, '_blank', 'noreferrer')}>
           Open on GitHub
+        </MenuItem>
+      )}
+      {pull && (
+        <MenuItem icon="git-pull-request" onClick={() => window.open(pull, '_blank', 'noreferrer')}>
+          Open Pull Request
         </MenuItem>
       )}
       <MenuSeparator />

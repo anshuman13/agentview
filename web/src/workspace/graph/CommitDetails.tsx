@@ -9,6 +9,7 @@ import { Counts } from '../../ui/code/DiffFiles';
 import { FileIcon } from '../files/FileIcon';
 import { fetchDetails } from './gitApi';
 import { githubFile } from './github';
+import { Linked } from './GraphRow';
 
 const STATUS: Record<string, string> = {
   M: 'Modified',
@@ -194,8 +195,14 @@ export function CommitDetails({
       {d && (
         <>
           <div className="graph-details-top">
-            <div className="graph-details-subject">{subject}</div>
-            {body && <div className="graph-details-body">{body}</div>}
+            <div className="graph-details-subject">
+              <Linked text={subject} origin={origin} />
+            </div>
+            {body && (
+              <div className="graph-details-body">
+                <Linked text={body} origin={origin} />
+              </div>
+            )}
             <div className="graph-details-meta">
               <Avatar name={d.author} size="sm" />
               <Tooltip text={d.email}>

@@ -261,3 +261,10 @@
   color: var(--fg-muted);
   font-variant-numeric: tabular-nums;
 }
+.autolink {
+  color: var(--link);
+  text-decoration: none;
+}
+.autolink:hover {
+  text-decoration: underline;
+}

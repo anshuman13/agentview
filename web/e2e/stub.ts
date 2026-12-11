@@ -316,7 +316,7 @@ function graphCommits() {
       { name: 'origin/main', kind: 'remote' },
       { name: 'origin/fix-login', kind: 'remote' },
     ]),
-    c('b2b2b2b', ['b1b1b1b'], 1, 50, 'Search commits by author and file'),
+    c('b2b2b2b', ['b1b1b1b'], 1, 50, 'Search by author (#12)'),
     c('f0f0f0f', ['a0a0a0a'], 0, 80, 'Show the branch in the header', [{ name: 'v1.2.0', kind: 'tag' }]),
     c('b1b1b1b', ['a0a0a0a'], 1, 120, 'Start the search box', [{ name: 'feature/search', kind: 'branch' }]),
   ];

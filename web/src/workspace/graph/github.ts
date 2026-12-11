@@ -24,3 +24,26 @@ export const githubBranch = (remote: string | undefined, branch: string) => link
 // A new pull request from `head`; without a known `base` GitHub compares against the default branch.
 export const githubCompare = (remote: string | undefined, base: string | undefined, head: string) =>
   link(remote, `compare/${base ? `${segments(base)}...` : ''}${segments(head)}?expand=1`);
+
+export type TextPart = string | { text: string; url: string };
+
+// `#12` and `GH-12` as links to the issue (GitHub redirects a pull request's number there); none inside a word or sha.
+export function autolinks(text: string, remote: string | undefined): TextPart[] {
+  const repo = githubRepo(remote);
+  if (!repo) return [text];
+  const parts: TextPart[] = [];
+  let at = 0;
+  for (const m of text.matchAll(/(?<![\w#&/-])(?:#|GH-)(\d+)(?![\w-])/g)) {
+    if (m.index > at) parts.push(text.slice(at, m.index));
+    parts.push({ text: m[0], url: `${repo}/issues/${m[1]}` });
+    at = m.index + m[0].length;
+  }
+  if (at < text.length) parts.push(text.slice(at));
+  return parts;
+}
+
+// The pull request a merge ("Merge pull request #12 ...") or squash ("... (#12)") subject names.
+export function githubPull(remote: string | undefined, subject: string) {
+  const n = subject.match(/^Merge pull request #(\d+)\b/)?.[1] ?? subject.match(/\(#(\d+)\)$/)?.[1];
+  return n ? link(remote, `pull/${n}`) : undefined;
+}

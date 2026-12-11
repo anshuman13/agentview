@@ -3,6 +3,7 @@ import type { GraphCommit } from '../../../../shared/protocol';
 import { Avatar, ListRow, Tooltip, cssVars } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import { Counts } from '../../ui/code/DiffFiles';
+import { autolinks } from './github';
 import type { LaneRow } from './lanes';
 
 const LANE = 12;
@@ -120,7 +121,9 @@ export function CommitRow({
   selected,
   onClick,
   menu,
+  origin,
 }: {
+  origin?: string;
   commit: GraphCommit;
   row?: LaneRow;
   ab: AheadBehind;
@@ -146,7 +149,8 @@ export function CommitRow({
           </Tooltip>
         </>
       }
-      label={commit.subject}
+      label={<Linked text={commit.subject} origin={origin} />}
+      tip={commit.subject}
       trailing={
         <>
           {showStats && <Changes stat={stat} />}
@@ -173,4 +177,29 @@ export function WorkRow({ count, selected, onClick }: { count: number; selected:
       onClick={onClick}
     />
   );
+}
+
+// Text with its `#12` and `GH-12` as links when origin is GitHub; a click opens the link and does not pick the row.
+export function Linked({ text, origin }: { text: string; origin?: string }) {
+  let at = 0;
+  return autolinks(text, origin).map((p) => {
+    const key = at;
+    at += (typeof p === 'string' ? p : p.text).length;
+    return typeof p === 'string' ? (
+      p
+    ) : (
+      <a
+        key={key}
+        className="autolink"
+        href={p.url}
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          window.open(p.url, '_blank', 'noreferrer');
+        }}
+      >
+        {p.text}
+      </a>
+    );
+  });
 }

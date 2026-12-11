@@ -247,6 +247,7 @@ export function CommitGraph({
         ab={ab}
         stat={stats[c.hash]}
         showStats={showStats}
+        origin={graph.page?.origin}
         selected={isSelected(c.hash)}
         onClick={(e) => pick(c.hash, e)}
         menu={

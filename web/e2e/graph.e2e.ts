@@ -735,6 +735,34 @@ test('blame card, file menu and branch rows open GitHub', async ({ page }) => {
   await expect(page.getByRole('menuitem', { name: 'Open Branch on GitHub' })).toHaveCount(0);
 });
 
+test('issue numbers in subjects link to GitHub and a squash subject opens its pull request', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.open = (url) => {
+      (window as unknown as { opened: string }).opened = String(url);
+      return null;
+    };
+  });
+  const opened = () => page.evaluate(() => (window as unknown as { opened?: string }).opened);
+  await screens['source-control'](page);
+  const row = page
+    .getByRole('tree', { name: 'Commit graph' })
+    .locator('.graph-row')
+    .filter({ hasText: 'Search by author' });
+  await row.getByRole('link', { name: '#12' }).click();
+  expect(await opened()).toBe('https://github.com/o/r/issues/12');
+  await expect(row).toHaveAttribute('aria-selected', 'false');
+  await row.click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Open Pull Request' }).click();
+  expect(await opened()).toBe('https://github.com/o/r/pull/12');
+  await row.click();
+  await expect(
+    page
+      .getByRole('region', { name: 'Commit details' })
+      .locator('.graph-details-subject')
+      .getByRole('link', { name: '#12' }),
+  ).toHaveAttribute('href', 'https://github.com/o/r/issues/12');
+});
+
 test('the Explorer menu opens file and folder history and the file on GitHub', async ({ page }) => {
   await page.addInitScript(() => {
     window.open = (url) => {
