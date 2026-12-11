@@ -730,6 +730,8 @@ export type BlameCommit = { author: string; email: string; at: number; subject: 
 export type GitBlame = {
   hunks: { hash: string; start: number; count: number }[];
   commits: Record<string, BlameCommit>;
+  // The repo's user.email, so the editor can say "you".
+  me?: string;
 };
 
 export type CheckState = 'success' | 'failure' | 'pending' | 'none';

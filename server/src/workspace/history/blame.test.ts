@@ -47,7 +47,7 @@ describe('blame', () => {
 
   it('gives no hunks for an untracked file and refuses paths outside', async () => {
     write('loose.txt', 'x\n');
-    expect(await route<GitBlame>(r.dir, 'blame', { path: 'loose.txt' })).toEqual({ hunks: [], commits: {} });
+    expect(await route<GitBlame>(r.dir, 'blame', { path: 'loose.txt' })).toMatchObject({ hunks: [], commits: {} });
     await expect(route(r.dir, 'blame', { path: '../x' })).rejects.toThrow('outside');
   });
 });

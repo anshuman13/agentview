@@ -20,6 +20,10 @@ export function keyLabel(key: string): string {
 }
 
 let active: { view: EditorView; commands: EditorCommand[] } | null = null;
+// Commands other editor modules add (blame), listed after the editor's own while a file is shown.
+const extra: EditorCommand[] = [];
+export const addEditorCommands = (list: EditorCommand[]) => void extra.push(...list);
+const commandsOf = () => (active ? [...active.commands, ...extra] : []);
 
 // The editable file view while it is mounted; clearing passes the view so a newer one is not dropped.
 export function setActiveEditor(view: EditorView, commands: EditorCommand[]) {
@@ -30,10 +34,10 @@ export function clearActiveEditor(view: EditorView) {
 }
 
 // The palette rows: the editor's commands while a file is shown, none otherwise.
-export const activeEditorCommands = () => (active?.commands ?? []).map(({ id, label, key }) => ({ id, label, key }));
+export const activeEditorCommands = () => commandsOf().map(({ id, label, key }) => ({ id, label, key }));
 
 export function runEditorCommand(id: string): boolean {
-  const cmd = active?.commands.find((c) => c.id === id);
+  const cmd = commandsOf().find((c) => c.id === id);
   const view = active?.view;
   if (!cmd || !view) return false;
   view.focus();

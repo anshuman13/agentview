@@ -1,5 +1,5 @@
 import { expect, test } from './test';
-import { screens } from './screens';
+import { openExplorer, screens } from './screens';
 
 // The Source Control commit graph on the stub: columns, a merge, background stats and windowed paging.
 test('the commit graph shows lanes, refs, author, subject, age, sha and changes', async ({ page }, info) => {
@@ -98,4 +98,64 @@ test('a commit menu offers copy, GitHub, branch, tag, cherry-pick, revert and co
   ]);
   await items.filter({ hasText: 'Create Branch Here' }).click();
   await expect(page.getByRole('alertdialog')).toContainText('Create branch at def5678');
+});
+
+// Editor blame: inline text on the cursor line, the gutter with an age tint, the hover card and Open commit.
+test('blame shows inline, in the gutter and in a hover card that opens the commit', async ({ page }, info) => {
+  const day = 86_400_000;
+  const content = Array.from({ length: 12 }, (_, i) => `export const line${i} = ${i};`).join('\n');
+  const [a, b] = ['abc1234'.padEnd(40, '0'), 'e1e1e1e'.padEnd(40, '0')];
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => r.fulfill({ json: { content: `${content}\n`, mtime: 1 } }),
+  );
+  await page.route(
+    (u) => u.pathname === '/api/git/blame',
+    (r) =>
+      r.fulfill({
+        json: {
+          hunks: [
+            { hash: b, start: 1, count: 5 },
+            { hash: a, start: 6, count: 4 },
+            { hash: '0'.repeat(40), start: 10, count: 1 },
+            { hash: b, start: 11, count: 2 },
+          ],
+          commits: {
+            [a]: {
+              author: 'Ada',
+              email: 'ada@x',
+              at: Date.now() - 2 * day,
+              subject: 'Keep the user signed in',
+              message: 'Keep the user signed in\n\nThe session now lasts an hour.',
+            },
+            [b]: {
+              author: 'Linus',
+              email: 'linus@x',
+              at: Date.now() - 90 * day,
+              subject: 'Merge branch feature/search into main',
+              message: 'Merge branch feature/search into main',
+            },
+          },
+          me: 'ada@x',
+        },
+      }),
+  );
+  await openExplorer(page);
+  await page.getByRole('tree', { name: 'Files' }).locator('[data-path="server/src/session/compaction.ts"]').click();
+  const pane = page.locator('.cd-pane');
+  await pane.locator('.cm-content').getByText('line6 = 6').click();
+  const inline = pane.locator('.cm-blame-inline');
+  await expect(inline).toHaveText(/^you, 2d · Keep the user signed in$/);
+  await pane.getByRole('button', { name: 'Blame gutter' }).click();
+  const gutter = pane.locator('.cm-blame-gutter');
+  await expect(gutter).toContainText('LI 3mo');
+  await expect(gutter.locator('.cm-blame-h4').first()).toContainText('AD 2d');
+  await inline.hover();
+  const card = page.locator('.blame-card');
+  await expect(card).toContainText('The session now lasts an hour.');
+  await expect(card.locator('.blame-card-sha')).toHaveText('abc1234');
+  await pane.screenshot({ path: info.outputPath('blame.png') });
+  await card.getByRole('button', { name: 'Open commit' }).click();
+  await expect(page.getByRole('region', { name: 'Commit details' })).toContainText('The session now lasts an hour');
+  await pane.getByRole('button', { name: 'Blame gutter' }).click();
 });

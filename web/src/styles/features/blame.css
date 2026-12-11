@@ -1,0 +1,84 @@
+/* Editor blame (workspace/blame/): the inline text on the cursor line, the gutter with an age tint, the hover card. */
+.cm-blame-inline {
+  margin-left: 3em;
+  color: var(--fg-faint);
+  font-family: var(--font-ui);
+  font-size: var(--text-small);
+  white-space: pre;
+  cursor: default;
+}
+.cm-blame-gutter .cm-gutterElement {
+  padding: 0 var(--space-6) 0 var(--space-4);
+  color: var(--fg-muted);
+  font-family: var(--font-ui);
+  font-size: var(--text-small);
+  white-space: pre;
+  cursor: default;
+  border-left: var(--space-2) solid transparent;
+}
+.cm-blame-gutter .cm-blame-h0 {
+  border-left-color: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.cm-blame-gutter .cm-blame-h1 {
+  border-left-color: color-mix(in srgb, var(--accent) 25%, transparent);
+}
+.cm-blame-gutter .cm-blame-h2 {
+  border-left-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.cm-blame-gutter .cm-blame-h3 {
+  border-left-color: color-mix(in srgb, var(--accent) 70%, transparent);
+}
+.cm-blame-gutter .cm-blame-h4 {
+  border-left-color: var(--accent);
+}
+.cm-blame-gutter .cm-blame-new {
+  border-left-color: var(--fg-faint);
+}
+.cm-tooltip:has(> .blame-card-host) {
+  border: none;
+  background: none;
+}
+.blame-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  max-width: 32em;
+  padding: var(--space-8);
+  border: 1px solid var(--border);
+  border-radius: var(--r-menu);
+  background: var(--surf-overlay);
+  color: var(--fg);
+  box-shadow: var(--shadow-md);
+  font-family: var(--font-ui);
+  font-size: var(--text-body);
+}
+.blame-card-who {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+.blame-card-author {
+  color: var(--fg-strong);
+  font-weight: 600;
+}
+.blame-card-date {
+  color: var(--fg-muted);
+  font-size: var(--text-small);
+}
+.blame-card-message {
+  max-height: 12em;
+  overflow-y: auto;
+  white-space: pre-wrap;
+}
+.blame-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+.blame-card-sha {
+  margin-right: auto;
+  color: var(--fg-muted);
+  font-family: var(--font-code);
+  font-size: var(--text-small);
+}

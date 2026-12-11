@@ -18,6 +18,7 @@ import { findWidget } from './editor/FindWidget';
 import { GoToLine } from './editor/GoToLine';
 import { clearActiveEditor, setActiveEditor } from './editor/commands';
 import { formatTarget } from './editor/format';
+import { blame } from './blame/blameExtension';
 
 export type FileData = {
   path: string;
@@ -203,6 +204,7 @@ export function Editor({
                 },
               ]),
               formatTarget.of({ path: file.path, chat }),
+              blame(file.path),
               vscodeEditing,
               keymap.of([indentWithTab, ...defaultKeymap, ...historyKeymap]),
               EditorView.updateListener.of((u) => {

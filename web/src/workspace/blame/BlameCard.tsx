@@ -1,0 +1,83 @@
+import { createRoot } from 'react-dom/client';
+import { flushSync } from 'react-dom';
+import type { TooltipView } from '@codemirror/view';
+import type { GitBlame } from '../../../../shared/protocol';
+import { Avatar, Button, toast } from '../../ui';
+import { copyText } from '../../ui/util';
+import { age } from '../graph/GraphRow';
+import { isMe, UNCOMMITTED } from './blameLogic';
+import { type LineRange, lineHistory, openCommit } from './blameStore';
+
+type CardProps = { hash: string; blame: GitBlame; lines: LineRange; onDone: () => void };
+
+// The hover card of a blamed line: who, when, the full message and sha, with Open commit, Copy SHA and Line history.
+function BlameHover({ hash, blame, lines, onDone }: CardProps) {
+  const c = blame.commits[hash];
+  const history = (
+    <Button
+      small
+      icon="history"
+      onClick={() => {
+        lineHistory.set(lines);
+        onDone();
+      }}
+    >
+      Line history
+    </Button>
+  );
+  if (hash === UNCOMMITTED || !c)
+    return (
+      <div className="blame-card">
+        <div className="blame-card-who">Not committed yet</div>
+        <div className="blame-card-actions">{history}</div>
+      </div>
+    );
+  const copy = () =>
+    copyText(hash).then(
+      () => toast('Copied'),
+      () => toast('Could not copy'),
+    );
+  return (
+    <div className="blame-card">
+      <div className="blame-card-who">
+        <Avatar name={c.author} size="sm" />
+        <span className="blame-card-author">{isMe(c, blame.me) ? `${c.author} (you)` : c.author}</span>
+        <span className="blame-card-date">
+          {age(c.at)} ago · {new Date(c.at).toLocaleString()}
+        </span>
+      </div>
+      <div className="blame-card-message">{c.message || c.subject}</div>
+      <div className="blame-card-actions">
+        <code className="blame-card-sha">{hash.slice(0, 7)}</code>
+        <Button
+          small
+          icon="git-commit"
+          onClick={() => {
+            openCommit(hash);
+            onDone();
+          }}
+        >
+          Open commit
+        </Button>
+        <Button small icon="copy" onClick={copy}>
+          Copy SHA
+        </Button>
+        {history}
+      </div>
+    </div>
+  );
+}
+
+// The card as a CodeMirror tooltip; the pointer entering it keeps it open, leaving it hides it.
+export function cardView(props: CardProps, hold: (on: boolean) => void): TooltipView {
+  const dom = document.createElement('div');
+  dom.className = 'blame-card-host';
+  dom.addEventListener('mouseenter', () => hold(true));
+  dom.addEventListener('mouseleave', () => hold(false));
+  const root = createRoot(dom);
+  return {
+    dom,
+    mount: () => flushSync(() => root.render(<BlameHover {...props} />)),
+    destroy: () => setTimeout(() => root.unmount()),
+  };
+}

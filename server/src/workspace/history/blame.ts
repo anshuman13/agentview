@@ -52,7 +52,8 @@ export async function blame(cwd: string, query: URLSearchParams): Promise<GitBla
       if (result.commits[h] && body !== undefined) result.commits[h].message = body.trim();
     }
   }
-  return result;
+  const me = (await safeGit(cwd, ['config', 'user.email'], [0, 1])).trim();
+  return me ? { ...result, me } : result;
 }
 
 // The commits of one file, following renames, or with `lines=a,b` only those that touched lines a to b.

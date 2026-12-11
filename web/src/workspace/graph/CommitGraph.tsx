@@ -8,6 +8,7 @@ import { CommitMenuItems } from './CommitMenu';
 import { CommitRow, WorkRow } from './GraphRow';
 import { panelOf, panelSlots } from './panel';
 import { useGraph, useStats, type GraphState } from './useGraph';
+import { commitToOpen } from '../blame/blameStore';
 import '../../styles/features/graph.css';
 
 const STATS_KEY = 'agentview.graphChanges';
@@ -75,6 +76,18 @@ export function CommitGraph({
   useEffect(() => {
     if (open && slice.to >= count - NEAR_END) next();
   }, [open, slice.to, count, next]);
+
+  // Open commit from the editor's blame: shows the graph with the commit picked, scrolled to when it is loaded.
+  const wanted = commitToOpen.use();
+  useEffect(() => {
+    if (!wanted) return;
+    commitToOpen.set(null);
+    setQuery('');
+    setOpen(true);
+    setPicked(wanted);
+    const i = graph.commits.findIndex((c) => c.hash === wanted);
+    if (i >= 0 && box.current) box.current.scrollTop = Math.max(0, i + work - 2) * rowHeight(box.current);
+  }, [wanted, graph.commits, work]);
 
   const toggleStats = () => {
     setMenu(false);

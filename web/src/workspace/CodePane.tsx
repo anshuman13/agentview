@@ -13,6 +13,7 @@ import { Banner, Button, IconButton, EmptyState, toast, Tooltip } from '../ui';
 import { readFlag, saveFlag } from '../ui/util';
 import { FileIcon } from './files/FileIcon';
 import { useRevFile } from './graph/RevisionFile';
+import { BlameToggle } from './blame/BlameToggle';
 import { isTablePath } from './docs/csv';
 
 import { openTab, tabsOf } from './editor/tabs';
@@ -287,6 +288,7 @@ export function CodePane() {
           {diff && (
             <Toggle on={changesOnly} icon="fold" title="Changes only" onClick={() => setChangesOnly(!changesOnly)} />
           )}
+          {!diff && !showDoc && <BlameToggle />}
           {!showDoc && <Toggle on={wrap} icon="word-wrap" title="Word wrap" onClick={() => setWrap(!wrap)} />}
           {(dirty || saving) && (
             <Button

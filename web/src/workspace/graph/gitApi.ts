@@ -1,4 +1,5 @@
 import type {
+  GitBlame,
   GitCommitDetail,
   GitRefs,
   GitRevFile,
@@ -24,3 +25,4 @@ export const fetchSearch = (q: string, skip: number, limit = PAGE) => get<GraphS
 export const fetchRefs = () => get<GitRefs>('refs', {});
 export const fetchDetails = (hash: string) => get<GitCommitDetail>('details', { hash });
 export const fetchRevFile = (rev: string, path: string) => get<GitRevFile>('file', { rev, path });
+export const fetchBlame = (path: string) => get<GitBlame>('blame', { path });
