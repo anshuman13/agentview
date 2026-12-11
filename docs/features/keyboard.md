@@ -16,6 +16,9 @@ or a page puts focus back on what opened it.
 | ⌥⌘B | Toggle the task box |
 | ⌘J | Toggle the terminal |
 | ⌘E | Switch between file and browser |
+| ⌘W | Close the shown file tab |
+| ⇧⌘T | Reopen the last closed file |
+| ⌥⌘← / ⌥⌘→ or ⌃Tab / ⌃⇧Tab | Previous or next file tab |
 | ⌘, | Open Settings with the search focused |
 | ⌘I | Focus the assistant |
 | ? | Show the keyboard shortcuts (outside text fields) |

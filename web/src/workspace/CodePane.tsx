@@ -15,7 +15,8 @@ import { FileIcon } from './files/FileIcon';
 import { useRevFile } from './graph/RevisionFile';
 import { isTablePath } from './docs/csv';
 
-import { getOpened, getOpenedChat, setOpened, setOpenedChat } from './files/opened';
+import { openTab, tabsOf } from './editor/tabs';
+import { getTabs, getTabsChat, setTabs, setTabsChat } from './editor/tabStore';
 import type { FileData } from './Editor';
 import '../styles/features/code.css';
 
@@ -168,11 +169,11 @@ export function CodePane() {
     if (dirty) setMode('file');
   }, [dirty]);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: builds the opened list when the file or chat changes
+  // biome-ignore lint/correctness/useExhaustiveDependencies: builds the tab list when the file or chat changes
   useEffect(() => {
-    const files = getOpenedChat() === chat ? getOpened() : recent.slice(0, 5).reverse();
-    setOpenedChat(chat);
-    setOpened(openFile && !files.includes(openFile) ? [...files, openFile] : files);
+    const tabs = getTabsChat() === chat ? getTabs() : tabsOf(recent.slice(0, 5).reverse());
+    setTabsChat(chat);
+    setTabs(openFile ? openTab(tabs, openFile) : tabs);
   }, [openFile, chat]);
 
   if (!openFile) return null;

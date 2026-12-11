@@ -1,4 +1,4 @@
-import { useId, useRef, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
+import { useId, useRef, type CSSProperties, type HTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
 import { nameHueVar } from '../../../shared/text/nameHue';
 import { useRovingFocus } from './a11y';
 import { Icon } from './Icon';
@@ -16,6 +16,11 @@ export type TabItem = {
   // Shows a close button inside the tab.
   onClose?: () => void;
   closeLabel?: string;
+  // Unsaved: a dot stands in the close button until hover. Pinned: a pin button that runs onClose (unpin).
+  dirty?: boolean;
+  pinned?: boolean;
+  // Extra handlers on the tab (drag, middle-click, context menu).
+  attrs?: HTMLAttributes<HTMLDivElement>;
   className?: string;
 };
 
@@ -63,6 +68,7 @@ export function Tabs({
           const on = t.id === value;
           const tab = (
             <div
+              {...t.attrs}
               key={t.id}
               id={tabId(base, t.id)}
               data-tab={t.id}
@@ -86,7 +92,7 @@ export function Tabs({
               {t.onClose && (
                 <button
                   type="button"
-                  className="ui-tab-close"
+                  className={cx('ui-tab-close', t.dirty && 'dirty', t.pinned && 'pinned')}
                   tabIndex={-1}
                   aria-label={t.closeLabel ?? 'Close'}
                   onClick={(e) => {
@@ -94,7 +100,8 @@ export function Tabs({
                     t.onClose?.();
                   }}
                 >
-                  <Icon name="close" small />
+                  <Icon name={t.pinned ? 'pinned' : 'close'} small />
+                  {t.dirty && !t.pinned && <Icon name="circle-filled" small />}
                 </button>
               )}
             </div>

@@ -56,3 +56,16 @@ Typing moves the selection to the first match from the caret. Esc closes it and 
 read-only diff has find without the replace row, and Cmd+F in a file never opens the chat's find. Ctrl+G opens a Go to
 Line quick input (`line` or `line:col`, `parseGoTo` in `editor/findQuery.ts`) that puts the caret there with the line
 centred. All of them are `Editor:` palette commands.
+
+## Tabs
+
+The editor strip has one tab per open file (`web/src/workspace/editor/tabs.ts` for the logic, `tabStore.ts` for the
+list of the shown chat, which starts from its five most recent files); the Explorer's Open editors list is the same
+list in the same order. A dirty file shows a dot in place of the close button (the close button on hover); a middle
+click or Cmd+W closes the shown file, and closing the shown file shows its right neighbour, else its left one. Tabs drag
+to a new place within the pinned or unpinned group. The context menu of a tab and of an Open editors row has Close,
+Close Others, Close to the Right, Close Saved, Close All, Pin or Unpin, the copy path items and Reveal in Explorer.
+Pinned tabs sit first with a pin button that unpins, and Close Others, Close to the Right and Close Saved leave them.
+Cmd+Shift+T reopens the last closed file (a stack of 10), Cmd+Alt+Left/Right and Ctrl+Tab step through the tabs. Dirty
+files ask Save, Don't Save or Cancel before any close. Browser, Tool calls and pages keep their own tabs after the file
+tabs.

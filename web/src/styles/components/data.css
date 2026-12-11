@@ -67,6 +67,22 @@
   background: var(--overlay-hover);
   color: var(--fg);
 }
+.ui-tab-close:is(.dirty, .pinned) {
+  visibility: visible;
+}
+.ui-tab-close.dirty .codicon-close,
+.ui-tab-close.dirty:hover .codicon-circle-filled {
+  display: none;
+}
+.ui-tab-close.dirty:hover .codicon-close {
+  display: inline-block;
+}
+.ui-tab.dragging {
+  opacity: 0.5;
+}
+.ed-tabmenu-items {
+  display: contents;
+}
 
 .ui-tabs-line {
   border-bottom: 1px solid var(--border);

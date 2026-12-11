@@ -1,8 +1,7 @@
 import { setUi, useStore } from '../store';
-import { FileIcon } from '../../workspace/files/FileIcon';
 import { Icon } from '../../ui/Icon';
 import { IconButton, Tabs, type TabItem } from '../../ui';
-import { useCloseGuard } from '../../workspace/editor/closeDirty';
+import { FILE_TAB, useFileTabs } from '../../workspace/editor/FileTabs';
 import { pageOf, type Page } from '../pages';
 import { ariaKeys, keyText } from './workbench/keys';
 
@@ -35,19 +34,16 @@ export function EditorTabs({
 }: Props) {
   const openFile = useStore((s) => s.ui.openFile);
   const pendingCount = useStore((s) => s.pending.length);
-  const { guard, dialog } = useCloseGuard();
-  const fileName = openFile ? openFile.split('/').pop() : null;
-  const items: TabItem[] = [];
-  if (openFile || showing === 'file') {
+  const fileShown = showing === 'file';
+  const files = useFileTabs(fileShown, showFile);
+  const items: TabItem[] = [...files.items];
+  if (fileShown && !openFile)
     items.push({
       id: 'file',
-      label: fileName ?? 'File',
-      title: openFile ?? `Files (${keyText('⌘E')} to switch)`,
-      icon: fileName ? <FileIcon name={fileName} /> : <Icon name="file" small />,
-      onClose: openFile ? () => guard([openFile], () => setUi({ openFile: null })) : undefined,
-      closeLabel: 'Close file',
+      label: 'File',
+      title: `Files (${keyText('⌘E')} to switch)`,
+      icon: <Icon name="file" small />,
     });
-  }
   if (showing === 'browser')
     items.push({
       id: 'browser',
@@ -77,7 +73,10 @@ export function EditorTabs({
       onClose: closePage,
     });
   const pick = (id: string) => {
-    if (id === 'file') showFile();
+    if (id.startsWith(FILE_TAB)) {
+      if (id.slice(FILE_TAB.length) !== openFile) setUi({ openFile: id.slice(FILE_TAB.length), follow: false });
+      showFile();
+    } else if (id === 'file') showFile();
     else if (id === 'work') showWork();
     else if (id === page) showPage(page);
   };
@@ -87,7 +86,7 @@ export function EditorTabs({
         variant="bar"
         label="Editor"
         items={items}
-        value={showing}
+        value={fileShown ? (openFile ? FILE_TAB + openFile : 'file') : showing}
         onChange={pick}
         trailing={
           <span className="ed-tool">
@@ -102,7 +101,7 @@ export function EditorTabs({
           </span>
         }
       />
-      {dialog}
+      {files.overlay}
     </>
   );
 }

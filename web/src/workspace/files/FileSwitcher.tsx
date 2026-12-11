@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { setUi, useCodeDir, useStore } from '../../app/store';
 import { listFiles } from '../fileApi';
-import { useOpened } from './opened';
+import { useTabs } from '../editor/tabStore';
 import { FileIcon } from './FileIcon';
 import { Listbox, Overlay, TextField, useReturnFocus } from '../../ui';
 import { Hl, listKeys } from '../../ui/util';
@@ -13,7 +13,7 @@ export function FileSwitcher() {
   const changed = useStore((s) => s.recentFiles);
   const openFile = useStore((s) => s.ui.openFile);
   const cwd = useCodeDir();
-  const opened = useOpened();
+  const opened = useTabs().files;
   const [files, setFiles] = useState<string[]>([]);
   const [q, setQ] = useState('');
   const [idx, setIdx] = useState(0);

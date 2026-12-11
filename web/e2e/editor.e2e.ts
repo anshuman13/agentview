@@ -196,3 +196,39 @@ test('find widget: regex replace all, undo and go to line', async ({ page }) => 
   await page.keyboard.type('X');
   await expect(content).toContainText('const Xc3 = 3;');
 });
+
+test('file tabs: pin, dirty dot, middle-click close, reopen and close with Cmd+W', async ({ page }, info) => {
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => r.fulfill({ json: { content: 'export const x = 1;\n', mtime: 1 } }),
+  );
+  await openExplorer(page);
+  const tree = page.getByRole('tree', { name: 'Files' });
+  const strip = page.getByRole('tablist', { name: 'Editor' });
+  const tab = (name: string) => strip.getByRole('tab', { name: new RegExp(`^${name.replace('.', '\\.')}\\b`) });
+  for (const f of ['build.ts', 'chatMentions.ts', 'compaction.ts'])
+    await tree.locator(`[data-path="server/src/session/${f}"]`).click();
+  await expect(tab('compaction.ts')).toHaveAttribute('aria-selected', 'true');
+
+  await tab('build.ts').click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Pin' }).click();
+  await expect(tab('build.ts').getByRole('button', { name: 'Unpin build.ts' })).toBeVisible();
+  const names = () => strip.getByRole('tab').evaluateAll((els) => els.map((e) => e.textContent));
+  expect((await names()).indexOf('build.ts')).toBe(0);
+
+  const content = page.locator('.cd-pane .cm-content');
+  await content.click();
+  await page.keyboard.press('Meta+End');
+  await page.keyboard.type('// edit');
+  await expect(tab('compaction.ts').locator('.ui-tab-close.dirty')).toBeVisible();
+  await page.locator('.editor-group').screenshot({ path: info.outputPath('editor-tabs.png') });
+
+  await tab('chatMentions.ts').click({ button: 'middle' });
+  await expect(tab('chatMentions.ts')).toBeHidden();
+  await page.keyboard.press('Meta+Shift+T');
+  await expect(tab('chatMentions.ts')).toHaveAttribute('aria-selected', 'true');
+
+  await page.keyboard.press('Meta+w');
+  await expect(tab('chatMentions.ts')).toBeHidden();
+  await expect(tab('compaction.ts')).toHaveAttribute('aria-selected', 'true');
+});
