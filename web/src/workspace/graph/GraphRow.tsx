@@ -147,7 +147,9 @@ export function CommitRow({
   menu,
   origin,
   prs = [],
+  mark,
 }: {
+  mark?: 'match' | 'dim';
   origin?: string;
   prs?: BranchPr[];
   commit: GraphCommit;
@@ -170,7 +172,7 @@ export function CommitRow({
   };
   return (
     <ListRow
-      className="graph-row"
+      className={mark ? `graph-row graph-row-${mark}` : 'graph-row'}
       menu={
         menu && refAt && hideable(refAt) ? (
           <>

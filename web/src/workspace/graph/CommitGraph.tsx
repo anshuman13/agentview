@@ -10,6 +10,7 @@ import {
   RowList,
   SearchBox,
   SectionHeader,
+  SegmentedControl,
   toast,
 } from '../../ui';
 import { RowGap, rowHeight, useRowSlice } from '../../ui/hooks/useRowSlice';
@@ -22,7 +23,7 @@ import { GraphMinimap } from './GraphMinimap';
 import { fetchPatch } from './gitApi';
 import { useBranchPrs } from './github';
 import { useGraphKeys } from './graphKeys';
-import { headHistory, panelOf, panelSlots, toggleSelected } from './panel';
+import { headHistory, nextMatch, panelOf, panelSlots, toggleSelected } from './panel';
 import {
   type GraphScope,
   graphScope,
@@ -39,6 +40,12 @@ import '../../styles/features/graph.css';
 
 const STATS_KEY = 'agentview.graphChanges';
 const MINIMAP_KEY = 'agentview.graphMinimap';
+const MODE_KEY = 'agentview.graphSearchMode';
+type Mode = 'filter' | 'highlight';
+const MODES = [
+  { value: 'filter', label: 'Filter' },
+  { value: 'highlight', label: 'Highlight' },
+] as const;
 const checked = (on: boolean) => (on ? 'check' : 'blank');
 const SCOPES: [GraphScope, string][] = [
   ['all', 'All Branches'],
@@ -81,7 +88,8 @@ function useKeptScroll(box: RefObject<HTMLElement | null>) {
 }
 
 // The load error, or "No commits match" for a search that found nothing.
-function Notes({ list, searching }: { list: GraphState; searching: boolean }) {
+function Notes({ graph, found, searching }: { graph: GraphState; found: GraphState; searching: boolean }) {
+  const list = searching ? found : graph;
   if (list.error)
     return (
       <div className="scm-error" role="alert">
@@ -109,6 +117,88 @@ function ShowHiddenItem({ close }: { close: () => void }) {
   );
 }
 
+// The search box with the Filter/Highlight switch, and in Highlight the place among the matches with previous and next
+// buttons; Enter and Shift+Enter step too.
+function GraphSearch({
+  query,
+  setQuery,
+  mode,
+  setMode,
+  list,
+  at,
+  jump,
+}: {
+  query: string;
+  setQuery: (q: string) => void;
+  mode: Mode;
+  setMode: (m: Mode) => void;
+  list: GraphState | null;
+  at: number;
+  jump: (dir: 1 | -1) => void;
+}) {
+  const n = list?.commits.length ?? 0;
+  return (
+    <div className="graph-search">
+      <SearchBox
+        value={query}
+        onChange={setQuery}
+        label="Search commits (author:, file:, change:, since:, before:, sha:)"
+        onKeyDown={(e) => {
+          if (!list || e.key !== 'Enter') return;
+          e.preventDefault();
+          jump(e.shiftKey ? -1 : 1);
+        }}
+      />
+      <SegmentedControl label="Search mode" options={MODES} value={mode} onChange={setMode} />
+      {list && (
+        <>
+          <span className="graph-search-count" aria-live="polite">
+            {at >= 0 ? `${at + 1} of ` : ''}
+            {n}
+            {list.more ? '+' : ''}
+          </span>
+          <IconButton icon="arrow-up" label="Previous match" disabled={!n} onClick={() => jump(-1)} />
+          <IconButton icon="arrow-down" label="Next match" disabled={!n} onClick={() => jump(1)} />
+        </>
+      )}
+    </div>
+  );
+}
+
+// The search mode, kept in local storage; Highlight applies only while there is a search.
+function useSearchMode(search: string) {
+  const [mode, setMode] = useState<Mode>(() => stored<Mode>(MODE_KEY, 'filter'));
+  const highlight = !!search && mode === 'highlight';
+  const pickMode = (m: Mode) => {
+    setMode(m);
+    save(MODE_KEY, m);
+  };
+  const filtering = !!search && !highlight;
+  return { mode, pickMode, highlight, filtering, filtered: filtering ? search : '' };
+}
+
+// Highlight mode's matches (newest first), and the step to the next or previous one, which loads search pages near
+// their end and hands the hash to `go`.
+function useMatches(
+  highlight: boolean,
+  found: GraphState,
+  rows: GraphCommit[],
+  picked: string | null,
+  go: (hash: string) => void,
+) {
+  const matches = highlight ? found.commits.map((c) => c.hash) : [];
+  const jump = (dir: 1 | -1) => {
+    const hash = nextMatch(matches, rows, picked, dir);
+    if (!hash) return;
+    if (found.more && matches.indexOf(hash) >= matches.length - 2) found.next();
+    go(hash);
+  };
+  return { matches, jump, at: picked ? matches.indexOf(picked) : -1, shown: highlight ? found : null };
+}
+
+const markOf = (highlight: boolean, matches: string[], hash: string) =>
+  highlight ? (matches.includes(hash) ? 'match' : 'dim') : undefined;
+
 // "Commit graph" under Changes in Source Control: Working Changes, then every commit over the branches picked in Show (More menu) with its lanes,
 // refs, author, subject, age and sha, paged and windowed. The search box swaps in matching commits without lanes,
 // paged the same way; Esc or clearing it brings the graph back. A picked row opens its details below it, counted as
@@ -133,7 +223,8 @@ export function CommitGraph({
   const [query, setQuery] = useState('');
   const search = useSettled(query);
   const found = useGraph(search ? reload : '', search);
-  const list = search ? found : graph;
+  const { mode, pickMode, highlight, filtering, filtered } = useSearchMode(search);
+  const list = filtering ? found : graph;
   const [open, setOpen] = useState(true);
   const [menu, setMenu] = useState(false);
   const [showStats, setShowStats] = useState(() => stored(STATS_KEY, false));
@@ -148,7 +239,7 @@ export function CommitGraph({
   const details = useDetails(expanded && picked && picked !== 'work' ? picked : null);
   const stats = useStats(list.commits, showStats);
   const box = useRef<HTMLDivElement>(null);
-  const work = files.length > 0 && !search ? 1 : 0;
+  const work = files.length > 0 && !filtering ? 1 : 0;
   const panel = !expanded
     ? null
     : panelOf(picked, work, list.commits, panelRows(picked, files.length, details?.detail));
@@ -180,18 +271,18 @@ export function CommitGraph({
     setExpanded(true);
     setSeek(hash);
   };
-  // A new search, or leaving one, starts the list at the top.
-  const shown = useRef(search);
+  // A new filter search, or leaving one, starts the list at the top.
+  const shown = useRef(filtered);
   useEffect(() => {
-    if (shown.current === search || !box.current) return;
-    shown.current = search;
+    if (shown.current === filtered || !box.current) return;
+    shown.current = filtered;
     box.current.scrollTop = 0;
-  }, [search]);
+  }, [filtered]);
   const graphNext = graph.next;
   // Waits for a cleared search to settle, so its scroll to the top comes before the scroll to the commit. HEAD seeks
   // the commit carrying the head ref and picks it.
   useEffect(() => {
-    if (!seek || search) return;
+    if (!seek || filtering) return;
     const i = graph.commits.findIndex((c) => isSought(c, seek));
     if (i >= 0) {
       setSeek(null);
@@ -206,7 +297,7 @@ export function CommitGraph({
       setSeek(null);
       toast(`${seek.slice(0, 7)} is not in the first ${SEEK_MAX} commits of the graph`);
     }
-  }, [seek, search, graph.commits, graph.more, graph.error, graph.loaded, graphNext, work]);
+  }, [seek, filtering, graph.commits, graph.more, graph.error, graph.loaded, graphNext, work]);
 
   // A contributor row's author filter.
   const asked = graphSearch.use();
@@ -223,6 +314,17 @@ export function CommitGraph({
     set(on);
     save(key, on);
   };
+  const {
+    matches,
+    jump,
+    at,
+    shown: matchList,
+  } = useMatches(highlight, found, graph.commits, picked, (hash) => {
+    setPicked(hash);
+    setExpanded(false);
+    setSelected([]);
+    setSeek(hash);
+  });
   const move = (key: string) => {
     setPicked(key);
     setExpanded(false);
@@ -315,7 +417,8 @@ export function CommitGraph({
       <CommitRow
         key={c.hash}
         commit={c}
-        row={search ? undefined : graph.rows[n - work]}
+        row={filtering ? undefined : graph.rows[n - work]}
+        mark={markOf(highlight, matches, c.hash)}
         ab={ab}
         stat={stats[c.hash]}
         showStats={showStats}
@@ -342,7 +445,7 @@ export function CommitGraph({
               undo={undoable(c, graph.page)}
               rewrite={rewritable(c, graph.page)}
               {...selectionItems(c.hash)}
-              onShowInGraph={search ? () => showInGraph(c.hash) : undefined}
+              onShowInGraph={filtering ? () => showInGraph(c.hash) : undefined}
             />
           )
         }
@@ -358,7 +461,7 @@ export function CommitGraph({
         onToggle={() => setOpen(!open)}
         actions={
           <>
-            {!search && (
+            {!filtering && (
               <IconButton
                 icon="target"
                 label="Jump to HEAD"
@@ -406,17 +509,19 @@ export function CommitGraph({
       />
       {open && (
         <>
-          <div className="graph-search">
-            <SearchBox
-              value={query}
-              onChange={setQuery}
-              label="Search commits (author:, file:, change:, since:, before:, sha:)"
-            />
-          </div>
-          <Notes list={list} searching={!!search} />
+          <GraphSearch
+            query={query}
+            setQuery={setQuery}
+            mode={mode}
+            setMode={pickMode}
+            list={matchList}
+            at={at}
+            jump={jump}
+          />
+          <Notes graph={graph} found={found} searching={!!search} />
           <GraphMinimap
             on={showMap}
-            searching={!!search}
+            searching={filtering}
             commits={graph.commits}
             box={box.current}
             row={row}

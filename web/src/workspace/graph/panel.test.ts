@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import type { GraphCommit } from '../../../../shared/protocol';
-import { extendSelected, headHistory, panelOf, panelSlots, stepKey, toggleSelected } from './panel';
+import { extendSelected, headHistory, nextMatch, panelOf, panelSlots, stepKey, toggleSelected } from './panel';
 
 const commits = ['a', 'b', 'c'].map((hash) => ({ hash }) as GraphCommit);
 
@@ -69,5 +69,27 @@ describe('selection', () => {
       ({ hash, parents, refs: head ? [{ name: 'main', kind: 'head' }] : [] }) as unknown as GraphCommit;
     const list = [c('s', ['b']), c('m', ['b'], true), c('b', ['r']), c('r', [])];
     expect([...headHistory(list)].sort()).toEqual(['b', 'm', 'r']);
+  });
+});
+
+describe('nextMatch', () => {
+  const rows = ['a', 'b', 'c', 'd', 'e'].map((hash) => ({ hash }));
+  it('steps through the matches and wraps', () => {
+    expect(nextMatch(['b', 'd'], rows, 'b', 1)).toBe('d');
+    expect(nextMatch(['b', 'd'], rows, 'd', 1)).toBe('b');
+    expect(nextMatch(['b', 'd'], rows, 'b', -1)).toBe('d');
+  });
+  it('starts from the nearest match to a picked row that is no match', () => {
+    expect(nextMatch(['b', 'd'], rows, 'c', 1)).toBe('d');
+    expect(nextMatch(['b', 'd'], rows, 'c', -1)).toBe('b');
+    expect(nextMatch(['b', 'd'], rows, null, 1)).toBe('b');
+    expect(nextMatch(['b', 'd'], rows, 'e', 1)).toBe('b');
+  });
+  it('counts unloaded matches as below the loaded rows', () => {
+    expect(nextMatch(['d', 'z'], rows, 'e', 1)).toBe('z');
+    expect(nextMatch(['d', 'z'], rows, 'e', -1)).toBe('d');
+  });
+  it('has nothing without matches', () => {
+    expect(nextMatch([], rows, 'a', 1)).toBeNull();
   });
 });

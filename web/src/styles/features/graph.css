@@ -169,11 +169,30 @@
   }
 }
 .graph-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
   padding: var(--space-2) var(--pane-inset) var(--space-4);
 }
 .graph-search .page-search {
+  flex: 1 1 100%;
   max-width: none;
   margin: 0;
+}
+.graph-search-count {
+  color: var(--fg-muted);
+  margin-left: auto;
+  font-size: var(--text-small);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* Highlight search: matching rows tinted, the rest dimmed, lanes kept. */
+.graph-row-match {
+  background: var(--accent-soft);
+}
+.graph-row-dim {
+  opacity: var(--disabled);
 }
 
 /* The minimap strip above the rows (graph/GraphMinimap.tsx): day bars on a canvas, the days in view tinted. */

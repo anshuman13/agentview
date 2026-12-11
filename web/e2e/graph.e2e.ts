@@ -204,6 +204,28 @@ test('commit search swaps the graph for matches and Esc brings it back', async (
   await expect(graph.locator('.graph-lanes').first()).toBeVisible();
 });
 
+test('Highlight search keeps the graph, tints matches and steps through them', async ({ page }, info) => {
+  await screens['source-control'](page);
+  const graph = page.getByRole('tree', { name: 'Commit graph' });
+  const box = page.getByRole('searchbox', { name: /Search commits/ });
+  await page.getByRole('radio', { name: 'Highlight' }).click();
+  await box.fill('SEARCH');
+  await expect(graph.locator('.graph-row-match')).toHaveCount(3);
+  await expect(graph.locator('.graph-lanes').first()).toBeVisible();
+  await expect(graph.locator('.graph-row-dim').first()).toBeVisible();
+  await box.press('Enter');
+  const first = graph.locator('.graph-row-match').first();
+  await expect(first).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('.graph-search-count')).toHaveText('1 of 3');
+  await page.getByRole('button', { name: 'Next match' }).click();
+  await expect(page.locator('.graph-search-count')).toHaveText('2 of 3');
+  await box.press('Shift+Enter');
+  await expect(first).toHaveAttribute('aria-selected', 'true');
+  await page.screenshot({ path: info.outputPath('highlight.png') });
+  await page.getByRole('radio', { name: 'Filter' }).click();
+  await expect(graph.locator('.graph-lanes')).toHaveCount(0);
+});
+
 test('Show in Graph leaves the search and pages the graph to the result', async ({ page }) => {
   await screens['source-control'](page);
   const graph = page.getByRole('tree', { name: 'Commit graph' });

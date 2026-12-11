@@ -75,3 +75,17 @@ export function headHistory(commits: GraphCommit[]) {
   }
   return seen;
 }
+
+// The search match after (dir 1) or before (dir -1) `from` in Highlight mode, wrapping at either end. `hashes` are the
+// matches newest first; when `from` is not one, the nearest match below or above its graph row, a match not yet loaded
+// counting as below every row.
+export function nextMatch(hashes: string[], rows: { hash: string }[], from: string | null, dir: 1 | -1) {
+  if (!hashes.length) return null;
+  const at = from ? hashes.indexOf(from) : -1;
+  if (at >= 0) return hashes[(at + dir + hashes.length) % hashes.length];
+  const index = new Map(rows.map((r, i) => [r.hash, i]));
+  const pos = from === null ? -1 : (index.get(from) ?? -1);
+  const place = (h: string) => index.get(h) ?? Infinity;
+  if (dir === 1) return hashes.find((h) => place(h) > pos) ?? hashes[0];
+  return [...hashes].reverse().find((h) => place(h) < pos) ?? hashes[hashes.length - 1];
+}
