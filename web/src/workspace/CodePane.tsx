@@ -104,8 +104,10 @@ function useFile(path: string | null, bump: unknown, paused = false, chat?: stri
   return [file?.path === path ? file : null, () => setTick((n) => n + 1), mtime] as const;
 }
 
-const revLabel = (rev: OpenRev) =>
-  rev.view === 'work' ? `${rev.hash.slice(0, 7)} vs working tree` : rev.hash.slice(0, 7);
+const revLabel = (rev: OpenRev) => {
+  const name = rev.label ?? rev.hash.slice(0, 7);
+  return rev.view === 'work' ? `${name} vs working tree` : name;
+};
 
 class Guard extends Component<{ children: ReactNode }, { error: boolean }> {
   state = { error: false };

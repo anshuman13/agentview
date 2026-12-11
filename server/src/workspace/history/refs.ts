@@ -88,9 +88,19 @@ async function stashes(cwd: string): Promise<RefStash[]> {
       hash,
       at: Number(ct) * 1000,
       subject,
-      files: parseNameStatus(await safeGit(cwd, ['stash', 'show', '--name-status', '--include-untracked', ref])),
+      files: await stashFiles(cwd, hash),
     })),
   );
+}
+
+// Tracked changes diff the stash against its first parent; files kept by `stash push -u` sit in its third parent.
+async function stashFiles(cwd: string, hash: string): Promise<GitFile[]> {
+  const [tracked, untracked] = await Promise.all([
+    safeGit(cwd, ['diff', '--name-status', '-M', `${hash}^1`, hash]),
+    safeGit(cwd, ['ls-tree', '-r', '--full-tree', '--name-only', `${hash}^3`]).catch(() => ''),
+  ]);
+  const extra = untracked.split('\n').filter(Boolean);
+  return [...parseNameStatus(tracked), ...extra.map((p) => ({ path: p, status: '?' as const, staged: false }))];
 }
 
 export function parseWorktrees(out: string, cwd: string): RefWorktree[] {

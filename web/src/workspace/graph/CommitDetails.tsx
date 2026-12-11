@@ -93,7 +93,7 @@ const openRev = (d: GitCommitDetail, f: CommitFile) =>
     follow: false,
   });
 const openFile = (path: string) => setUi({ openFile: path, follow: false });
-const copyPath = (path: string) =>
+export const copyPath = (path: string) =>
   copyText(path).then(
     () => toast('Copied'),
     () => toast('Could not copy'),

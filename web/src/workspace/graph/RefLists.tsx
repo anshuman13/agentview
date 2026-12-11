@@ -1,7 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import type { GitRefs, RefStash } from '../../../../shared/protocol';
+import type { GitFile, GitRefs, RefStash } from '../../../../shared/protocol';
 import { errText } from '../../../../shared/util';
 import { newChat } from '../../app/newChat';
+import { setUi } from '../../app/store';
 import {
   Confirm,
   type ConfirmRequest,
@@ -14,6 +15,7 @@ import {
 } from '../../ui';
 import { commitToOpen, graphSearch } from '../blame/blameStore';
 import { FileIcon } from '../files/FileIcon';
+import { copyPath } from './CommitDetails';
 import { deleteTag } from './CommitMenu';
 import { fetchRefs } from './gitApi';
 import { age } from './GraphRow';
@@ -84,21 +86,54 @@ function StashRow({ stash, run, ask }: { stash: RefStash; run: Run; ask: (r: Con
           </>
         }
       />
-      {open &&
-        stash.files.map((f) => {
-          const name = f.path.slice(f.path.lastIndexOf('/') + 1);
-          return (
-            <ListRow
-              key={f.path}
-              indent={2}
-              icon={<FileIcon name={name} />}
-              label={name}
-              description={f.path.slice(0, -name.length - 1) || undefined}
-              trailing={<span className="scm-letter">{f.status}</span>}
-            />
-          );
-        })}
+      {open && stash.files.map((f) => <StashFile key={f.path} stash={stash} file={f} />)}
     </>
+  );
+}
+
+// A stashed file opens read-only against the stash's first parent; an untracked one lives in its third parent.
+function StashFile({ stash, file }: { stash: RefStash; file: GitFile }) {
+  const name = file.path.slice(file.path.lastIndexOf('/') + 1);
+  const untracked = file.status === '?';
+  const hash = untracked ? `${stash.hash}^3` : stash.hash;
+  const open = (work: boolean) =>
+    setUi({
+      openFile: file.path,
+      openRev: {
+        hash,
+        path: file.path,
+        base: work ? hash : untracked ? null : `${stash.hash}^1`,
+        label: stash.ref,
+        ...(work && { view: 'work' as const }),
+      },
+      follow: false,
+    });
+  return (
+    <ListRow
+      indent={2}
+      icon={<FileIcon name={name} />}
+      label={name}
+      description={file.path.slice(0, -name.length - 1) || undefined}
+      tip={file.path}
+      trailing={<span className="scm-letter">{file.status}</span>}
+      onClick={() => open(false)}
+      menu={
+        <>
+          <MenuItem icon="diff" onClick={() => open(false)}>
+            Open Changes
+          </MenuItem>
+          {file.status !== 'D' && (
+            <MenuItem icon="git-compare" onClick={() => open(true)}>
+              Open Changes with Working File
+            </MenuItem>
+          )}
+          <MenuSeparator />
+          <MenuItem icon="copy" onClick={() => void copyPath(file.path)}>
+            Copy Path
+          </MenuItem>
+        </>
+      }
+    />
   );
 }
 

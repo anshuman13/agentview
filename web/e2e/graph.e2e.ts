@@ -439,6 +439,33 @@ test('ref lists show branches, remotes, tags, stashes, worktrees and contributor
   await expect(graph.locator('.graph-row').first()).toContainText('Add a test');
 });
 
+test('a stash file opens its diff read-only, an untracked one from the third parent', async ({ page }, info) => {
+  const revs: string[] = [];
+  page.on('request', (r) => {
+    const u = new URL(r.url());
+    if (u.pathname === '/api/git/file') revs.push(u.searchParams.get('rev') ?? '');
+  });
+  await screens['source-control'](page);
+  const lists = page.getByRole('region', { name: 'References' });
+  await lists.getByRole('button', { name: 'Stashes', exact: true }).click();
+  await lists.getByRole('treeitem', { name: /WIP on fix-login/ }).click();
+  await lists.getByRole('treeitem', { name: /^login\.ts/ }).click();
+  await expect(page.locator('.cd-crumbs')).toContainText('login.ts (stash@{0})');
+  await expect(page.locator('.cm-deletedChunk, .cm-deletedLine').first()).toContainText('SESSION_MINUTES = 15');
+  await expect(page.locator('.cm-content')).toHaveAttribute('aria-readonly', 'true');
+  await page.screenshot({ path: info.outputPath('stash-diff.png') });
+
+  await lists.getByRole('treeitem', { name: /^session\.ts/ }).click({ button: 'right' });
+  await expect(page.getByRole('menu').getByRole('menuitem')).toHaveText([
+    'Open Changes',
+    'Open Changes with Working File',
+    'Copy Path',
+  ]);
+  await page.getByRole('menuitem', { name: 'Open Changes', exact: true }).click();
+  await expect(page.locator('.cd-crumbs')).toContainText('session.ts (stash@{0})');
+  expect(revs).toContain(`${'c0c0c0c'.padEnd(40, '0')}^3`);
+});
+
 test('branch and tag menus merge and delete after asking', async ({ page }) => {
   const posts: [string, unknown][] = [];
   await page.route(

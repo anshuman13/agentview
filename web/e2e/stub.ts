@@ -371,7 +371,7 @@ const commitDetails = (u: URL) => {
 // A file at a revision: the parent side (a `^` rev or a parent hash) has the old timeout.
 const revFile = (u: URL) => {
   const rev = u.searchParams.get('rev') ?? '';
-  const old = rev.endsWith('^') || rev.startsWith('def5678');
+  const old = /\^1?$/.test(rev) || rev.startsWith('def5678');
   const lines = Array.from({ length: 30 }, (_, i) => `export const line${i} = ${i};`);
   lines[10] = `export const SESSION_MINUTES = ${old ? 15 : 60};`;
   return { exists: true, binary: false, content: `${lines.join('\n')}\n` };
@@ -426,7 +426,7 @@ const gitRefs = () => ({
       subject: 'WIP on fix-login: abc1234 Keep the user signed in',
       files: [
         { path: 'src/login.ts', status: 'M', staged: false },
-        { path: 'src/session.ts', status: 'A', staged: false },
+        { path: 'src/session.ts', status: '?', staged: false },
       ],
     },
   ],

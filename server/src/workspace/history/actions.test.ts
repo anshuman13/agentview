@@ -281,8 +281,14 @@ describe('stashes and the deny guard', () => {
     ]);
     expect(stashes[0].files.map((f) => [f.path, f.status])).toEqual([
       ['a.txt', 'M'],
-      ['new.txt', 'A'],
+      ['new.txt', '?'],
     ]);
+    const [top] = stashes;
+    const file = (rev: string, p: string) => route<{ content: string }>(r.dir, 'file', { rev, path: p });
+    expect((await file(top.hash, 'a.txt')).content).toBe('second\n');
+    expect((await file(`${top.hash}^1`, 'a.txt')).content).toBe('one\n');
+    expect((await file(`${top.hash}^3`, 'new.txt')).content).toBe('new\n');
+    expect(stashes[1].files.map((f) => f.status)).toEqual(['M']);
     await post(r.dir, 'stash-apply', { ref: 'stash@{1}' });
     expect(readFileSync(path.join(r.dir, 'a.txt'), 'utf8')).toBe('first\n');
     expect(r.sh(['stash', 'list']).split('\n')).toHaveLength(2);
