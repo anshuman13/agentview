@@ -698,7 +698,9 @@ test('keys move through the graph, open details and a file, and the commit menu'
 });
 
 // Editor blame: inline text on the cursor line, the gutter with an age tint, the hover card and Open commit.
-test('Stash Changes asks for a message and stashes all changes or one file', async ({ page }, info) => {
+test('Stash Changes asks for a message and stashes all changes, one file or the staged part', async ({
+  page,
+}, info) => {
   const posts: unknown[] = [];
   await page.route(
     (u) => u.pathname === '/api/git/stash-push',
@@ -721,11 +723,19 @@ test('Stash Changes asks for a message and stashes all changes or one file', asy
   await page.getByRole('menuitem', { name: 'Stash Changes...' }).click();
   await expect(page.getByRole('dialog', { name: 'Stash changes' })).toContainText('Stash src/login.ts');
   await page.getByRole('dialog', { name: 'Stash changes' }).getByRole('button', { name: 'Stash' }).click();
+  const stagedHead = page.locator('.sh').filter({ hasText: /^Staged changes/ });
+  await stagedHead.hover();
+  await stagedHead.getByRole('button', { name: 'More' }).click();
+  await page.getByRole('menuitem', { name: 'Stash Staged Changes...' }).click();
+  const stagedDialog = page.getByRole('dialog', { name: 'Stash staged changes' });
+  await expect(stagedDialog.getByLabel('Include untracked files')).toHaveCount(0);
+  await stagedDialog.getByRole('button', { name: 'Stash' }).click();
   await expect
     .poll(() => posts)
     .toEqual([
       { message: 'wip login', untracked: true },
       { message: '', untracked: false, paths: ['src/login.ts'] },
+      { message: '', untracked: false, staged: true },
     ]);
 });
 

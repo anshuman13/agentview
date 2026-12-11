@@ -525,6 +525,22 @@ describe('stashes and the deny guard', () => {
     expect(r.sh(['stash', 'list']).split('\n')).toHaveLength(3);
   });
 
+  it('stashes only the staged changes', async () => {
+    const r = tempRepo();
+    write(r.dir, 'a.txt', 'one\n');
+    write(r.dir, 'b.txt', 'one\n');
+    r.sh(['add', '.']);
+    r.sh(['commit', '-q', '-m', 'init']);
+    write(r.dir, 'a.txt', 'two\n');
+    write(r.dir, 'b.txt', 'two\n');
+    r.sh(['add', 'a.txt']);
+    await expect(post(r.dir, 'stash-push', { staged: true, untracked: true })).rejects.toThrow('together');
+    await post(r.dir, 'stash-push', { staged: true, message: 'staged part' });
+    expect(r.sh(['status', '--porcelain'])).toBe('M b.txt');
+    expect(r.sh(['stash', 'show', '--name-only', 'stash@{0}'])).toBe('a.txt');
+    expect(r.sh(['stash', 'list', '--format=%s'])).toBe('On main: staged part');
+  });
+
   it('refuses a denied command and leaves the repo unchanged', async () => {
     const r = stashed();
     mkdirSync(path.join(r.dir, '.claude'));

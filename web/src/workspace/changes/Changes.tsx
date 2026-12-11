@@ -346,7 +346,7 @@ function Section({
   );
 }
 
-function ChangesMore({ onStash }: { onStash: () => void }) {
+function StashMore({ label, onStash }: { label: string; onStash: () => void }) {
   const [open, setOpen] = useState(false);
   return (
     <MoreMenu open={open} setOpen={setOpen}>
@@ -357,7 +357,7 @@ function ChangesMore({ onStash }: { onStash: () => void }) {
           onStash();
         }}
       >
-        Stash Changes...
+        {label}
       </MenuItem>
     </MoreMenu>
   );
@@ -412,7 +412,11 @@ export function Changes() {
   const changes = files.filter((f) => !f.staged && !f.conflict);
   // A staged row opens HEAD against the index; any other row the working file.
   const open = (f: GitFile) =>
-    setUi({ openFile: f.path, follow: false, ...(f.staged && { openRev: indexRev(f.path) }) });
+    setUi({
+      openFile: f.path,
+      follow: false,
+      ...(f.staged && { openRev: indexRev(f.path) }),
+    });
   const isSelected = (f: GitFile) =>
     picked.size ? picked.has(keyOf(f)) : f.path === openFile && Boolean(f.staged) === indexShown;
   const viewedItem = (f: GitFile) => (viewed.can(f) ? { on: viewed.is(f), toggle: () => viewed.toggle(f) } : undefined);
@@ -519,7 +523,10 @@ export function Changes() {
           viewed={viewed}
           onRowClick={clickRow(staged)}
           actions={
-            <IconButton icon="remove" label="Unstage All Changes" onClick={() => run('unstage', paths(staged))} />
+            <>
+              <IconButton icon="remove" label="Unstage All Changes" onClick={() => run('unstage', paths(staged))} />
+              <StashMore label="Stash Staged Changes..." onStash={() => setStash({ staged: true })} />
+            </>
           }
           rowActions={(f) => (
             <IconButton
@@ -548,7 +555,7 @@ export function Changes() {
             <>
               <IconButton icon="discard" label="Discard All Changes" onClick={() => discard(changes)} />
               <IconButton icon="add" label="Stage All Changes" onClick={() => run('stage', paths(changes))} />
-              <ChangesMore onStash={() => setStash({})} />
+              <StashMore label="Stash Changes..." onStash={() => setStash({})} />
             </>
           }
           rowActions={(f) => (

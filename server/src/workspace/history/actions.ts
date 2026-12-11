@@ -29,9 +29,11 @@ function stashRef(body: Body) {
   return ref;
 }
 
-// Stash the working tree (all of it, or only `paths`), with untracked files when `untracked` is set.
+// Stash the working tree (all of it, or only `paths`), with untracked files when `untracked` is set,
+// or only the staged changes when `staged` is set.
 function stashPush(cwd: string, body: Body) {
   const message = text(body, 'message');
+  if (body.staged && body.untracked) throw new Error('staged and untracked cannot be stashed together');
   const paths = Array.isArray(body.paths)
     ? body.paths.filter((p): p is string => typeof p === 'string' && p !== '')
     : [];
@@ -40,6 +42,7 @@ function stashPush(cwd: string, body: Body) {
     'push',
     ...(message ? ['-m', message] : []),
     ...(body.untracked ? ['-u'] : []),
+    ...(body.staged ? ['--staged'] : []),
     ...(paths.length ? ['--', ...paths] : []),
   ]);
 }
