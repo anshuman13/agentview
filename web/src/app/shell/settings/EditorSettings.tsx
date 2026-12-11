@@ -21,6 +21,7 @@ import {
   trimFinalNewlines,
   trimTrailingWhitespace,
   wordWrap,
+  wordBasedSuggestions,
 } from '../../../workspace/editor/settings';
 import { GroupHead } from './GroupHead';
 import { Setting } from './settingsSearch';
@@ -118,6 +119,11 @@ export function EditorSettings({ onBack }: { onBack: () => void }) {
         label="Bracket pair colorization"
         hint="Colour (), [] and {} by nesting depth"
         value={bracketPairColors}
+      />
+      <SwitchRow
+        label="Word based suggestions"
+        hint="Suggest words from the open files where no language server completes"
+        value={wordBasedSuggestions}
       />
       <SwitchRow label="Minimap" value={minimap} />
       <SwitchRow label="Sticky scroll" hint="Pin the headers of the scopes at the top" value={stickyScroll} />

@@ -58,6 +58,7 @@ import { keepFile } from './tabs/tabStore';
 import { getState } from '../../app/store';
 import { expandHistory, expandSelection, shrinkSelection } from './selection';
 import { trimTrailingWhitespace } from './whitespace';
+import { regionFolds } from './regionFolds';
 import {
   deleteDuplicateLines,
   duplicateSelection,
@@ -223,6 +224,7 @@ export const vscodeEditing = [
   EditorView.clickAddsSelectionRange.of((e) => e.altKey),
   rectangularSelection({ eventFilter: (e) => e.altKey && e.shiftKey }),
   codeFolding({ placeholderText: '⋯' }),
+  regionFolds,
   foldGutter({ markerDOM: chevron }),
   bracketMatching(),
   closeBrackets(),

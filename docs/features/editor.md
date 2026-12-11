@@ -52,12 +52,12 @@ the caret to the next or previous change, wrapping around the file.
 The file view takes VS Code's default keys (`web/src/workspace/editor/keymap.ts`, listed under Editor in
 [keyboard.md](keyboard.md)): add next occurrence, select all occurrences, add a cursor above or below, move and copy
 lines, delete line, line and block comments, select line, indent and outdent, insert a line below or above (keeping the
-line's indent), and fold, unfold, fold all and unfold all. Fold folds the innermost block around the caret. Alt+click
+line's indent), and fold, unfold, fold all and unfold all. Fold folds the innermost block around the caret. `// #region` to `// #endregion` (`#region` in Python and Shell, `/* #region */` in CSS, `<!-- #region -->` in Markdown, nested regions counted) folds as one block, ahead of the syntax folds, so Fold All folds whole regions (`editor/regionFolds.ts`). Alt+click
 adds a cursor and Shift+Alt+drag makes a column selection. It also has fold chevrons in the gutter (shown on hover,
 always on a folded line), bracket matching, auto-closed and auto-wrapped brackets and quotes, an active line highlight,
 indent guides, and a highlight on other occurrences of the selection, coloured from the tokens in both themes. Every
 binding is also a palette command (`Editor: ...`, from `editor/commands.ts`) while an editable file is shown; the diff
-and other views do not list them.
+and other views do not list them. Outside TypeScript and JavaScript, suggestions list the words of the open editors like VS Code's `wordBasedSuggestions`: while typing a word of two or more letters and on Ctrl+Space, words of this file first, then of the other open editors, the word at the caret left out, next to the language's own completions such as CSS properties (`editor/wordCompletions.ts`, off in large files).
 
 Shift+Alt+F (palette: Editor: Format Document) sends the file's unsaved text to `/api/format` and applies the reply
 as minimal edits in one undo step, so cursors and folds stay and the file turns dirty; Cmd+K Cmd+F (Format Selection)
@@ -167,7 +167,7 @@ line, and dragging from there scrolls. It hides while the editor is narrower tha
 ## Large files
 
 A file over 2 MB or 50,000 lines (`editor/largeFile.ts`, as VS Code's `largeFileOptimizations`) opens with bracket
-pair colors, the minimap, sticky scroll and the TypeScript features (symbol highlights, hover, completions, tsserver
+pair colors, the minimap, sticky scroll, word based suggestions and the TypeScript features (symbol highlights, hover, completions, tsserver
 and Biome diagnostics) off; folding and syntax highlighting stay. The file bar says "Large file: some features are
 off". Bracket colors resume from a depth checkpoint every 256 brackets of the current syntax tree, so a scroll does
 not rescan from the file start. Measured in WebKit on a 4.5 MB, 100k-line TS file: open about 0.5 s, scrolling to the
@@ -292,6 +292,6 @@ each kept per browser as `agentview.<name>`) holds Code font size (moved from Ap
 file opens; Enable preview (on), see Tabs; Auto Save (Off, After delay or On focus change), Trim trailing
 whitespace, Insert final newline, Trim final newlines, Organize imports on save, Fix all on save and Format on save (all off); Rulers (empty: comma-separated columns, each drawn as a thin vertical line at that
 column in the code font, `editor/rulers.ts`); Bracket pair colorization (on: (), [] and {} coloured by nesting depth
-with `--bracket-1..3`, brackets in strings and comments skipped via the syntax tree, `editor/bracketColors.ts`); Minimap (off) and Sticky scroll (on), read by those features; and Render whitespace
+with `--bracket-1..3`, brackets in strings and comments skipped via the syntax tree, `editor/bracketColors.ts`); Word based suggestions (on, see Keys and editing aids); Minimap (off) and Sticky scroll (on), read by those features; and Render whitespace
 (None or Boundary: every tab and space except a single space between words, drawn as faint dots and arrows). The open
 editor follows a change at once. Settings search finds each row by its label or hint.

@@ -31,7 +31,9 @@ import {
   rulers as rulerSetting,
   stickyScroll,
   tabSize,
+  wordBasedSuggestions,
 } from './editor/settings';
+import { wordCompletions } from './editor/wordCompletions';
 import { bracketColors } from './editor/bracketColors';
 import { isLargeFile } from './editor/largeFile';
 import { parseRulers, rulers } from './editor/rulers';
@@ -143,6 +145,7 @@ export function Editor({
   const mini = minimap.use();
   const rulerText = rulerSetting.use();
   const brackets = bracketPairColors.use();
+  const words = wordBasedSuggestions.use();
   const large = useMemo(() => isLargeFile(file.content), [file.content]);
   const mode = languageModes.use((m) => m.get(file.path)) ?? file.path;
   const conflicted = useGit().status?.files.some((f) => f.conflict && f.path === file.path) ?? false;
@@ -258,6 +261,7 @@ export function Editor({
               formatTarget.of({ path: file.path, chat }),
               blame(file.path),
               large ? [] : tsFeatures(file.path),
+              words && !large && !isTsFile(file.path) ? wordCompletions : [],
               navTracker(file.path),
               shareKey ? sharedDoc(shareKey) : [],
               file.original ? changeGutter(file.original, file.path) : [],
@@ -356,6 +360,7 @@ export function Editor({
     mini,
     rulerText,
     brackets,
+    words,
     mode,
     conflicted,
   ]);
