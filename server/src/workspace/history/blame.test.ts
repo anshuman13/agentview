@@ -73,6 +73,19 @@ describe('blame', () => {
     expect(await route<GitBlame>(r.dir, 'blame', { path: 'loose.txt' })).toMatchObject({ hunks: [], commits: {} });
     await expect(route(r.dir, 'blame', { path: '../x' })).rejects.toThrow('outside');
   });
+
+  it('blames the file as it was at a revision and refuses an unknown one', async () => {
+    const b = await route<GitBlame>(r.dir, 'blame', { path: 'a.txt', rev: 'HEAD~3' });
+    expect(b.hunks.map((h) => [b.commits[h.hash].subject, h.start, h.count])).toEqual([
+      ['init', 1, 1],
+      ['Change two', 2, 1],
+      ['init', 3, 1],
+    ]);
+    const older = await route<GitBlame>(r.dir, 'blame', { path: 'a.txt', rev: 'HEAD~4' });
+    expect(older.hunks.map((h) => older.commits[h.hash].subject)).toEqual(['init']);
+    await expect(route(r.dir, 'blame', { path: 'a.txt', rev: 'nope' })).rejects.toThrow('Unknown revision');
+    await expect(route(r.dir, 'blame', { path: 'a.txt', rev: '--all' })).rejects.toThrow('Unknown revision');
+  });
 });
 
 describe('file and line history', () => {

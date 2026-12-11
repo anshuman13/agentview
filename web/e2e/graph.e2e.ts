@@ -702,6 +702,26 @@ test("Open Changes in the blame card opens the commit's diff of the file under i
   await expect(page.locator('.cm-deletedChunk, .cm-deletedLine').first()).toContainText('SESSION_MINUTES = 15');
 });
 
+test('Blame Prior to This Change opens the file at the parent commit with its blame', async ({ page }) => {
+  await routeBlame(page);
+  await openExplorer(page);
+  await page.getByRole('tree', { name: 'Files' }).locator('[data-path="server/src/session/compaction.ts"]').click();
+  const pane = page.locator('.cd-pane');
+  await pane.locator('.cm-content').getByText('line6 = 6').click();
+  await pane.locator('.cm-blame-inline').hover();
+  const prior = page.waitForRequest(
+    (r) => r.url().includes('/api/git/blame') && new URL(r.url()).searchParams.get('rev') === 'def5678'.padEnd(40, '0'),
+  );
+  await page.locator('.blame-card').getByRole('button', { name: 'Blame Prior to This Change' }).click();
+  await prior;
+  await expect(page.locator('.cd-crumbs')).toContainText('compact.ts (def5678)');
+  await expect(pane.locator('.cm-content')).toContainText('SESSION_MINUTES = 15');
+  await expect(pane.locator('.cm-blame-recent')).toHaveText('You, modified · 2 authors');
+  await pane.getByRole('button', { name: 'Blame gutter' }).click();
+  await expect(pane.locator('.cm-blame-gutter')).toContainText('LI 3mo');
+  await pane.getByRole('button', { name: 'Blame gutter' }).click();
+});
+
 test('blame card, file menu and branch rows open GitHub', async ({ page }) => {
   await routeBlame(page);
   await page.addInitScript(() => {

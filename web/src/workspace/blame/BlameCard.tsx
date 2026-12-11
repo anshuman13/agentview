@@ -12,7 +12,7 @@ import { type LineRange, openCommit, showHistory } from './blameStore';
 
 type CardProps = { hash: string; blame: GitBlame; line: number; lines: LineRange; onDone: () => void };
 
-// The hover card of a blamed line: who, when, the full message and sha, with Open Changes (the commit's diff of this file, under its name then), Open commit, Copy SHA, Open Line on GitHub and Line history.
+// The hover card of a blamed line: who, when, the full message and sha, with Open Changes (the commit's diff of this file, under its name then), Open commit, Copy SHA, Open Line on GitHub, Line history and, when the commit changed the lines, Blame Prior to This Change (the file at the commit's parent, with its blame).
 function BlameHover({ hash, blame, line, lines, onDone }: CardProps) {
   const c = blame.commits[hash];
   const history = (
@@ -78,6 +78,23 @@ function BlameHover({ hash, blame, line, lines, onDone }: CardProps) {
         >
           Open Changes
         </Button>
+        {c.base && (
+          <Button
+            small
+            icon="history"
+            onClick={() => {
+              const path = c.from ?? c.path;
+              setUi({
+                openFile: path,
+                openRev: { hash: c.base as string, path, base: null, view: 'file' },
+                follow: false,
+              });
+              onDone();
+            }}
+          >
+            Blame Prior to This Change
+          </Button>
+        )}
         <Button small icon="copy" onClick={copy}>
           Copy SHA
         </Button>

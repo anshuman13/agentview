@@ -546,6 +546,7 @@ function GroupPane({ group, focused }: { group: Group; focused: boolean }) {
                 diff={diff}
                 readOnly={Boolean(rev) && !work}
                 staged={rev?.hash === 'INDEX'}
+                blameRev={rev?.view === 'file' ? rev.hash : undefined}
                 split={split}
                 wrap={wrap}
                 changesOnly={changesOnly}

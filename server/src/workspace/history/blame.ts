@@ -49,10 +49,21 @@ function setField(c: BlameCommit, l: string, uncommitted: boolean) {
 
 const rel = (cwd: string, query: URLSearchParams) => path.relative(cwd, safeResolve(cwd, query.get('path') ?? ''));
 
-// Blame of the file as it is on disk; a file git does not track gives no hunks.
+// The commit `rev=` names, or an error for an unknown one.
+async function commitOf(cwd: string, rev: string) {
+  const hash = rev.startsWith('-')
+    ? ''
+    : (await safeGit(cwd, ['rev-parse', '--verify', '-q', `${rev}^{commit}`], [0, 1])).trim();
+  if (!hash) throw new Error(`Unknown revision: ${rev}`);
+  return hash;
+}
+
+// Blame of the file as it is on disk, or with `rev=` as it was in that commit; a file git does not track gives no hunks.
 export async function blame(cwd: string, query: URLSearchParams): Promise<GitBlame> {
   const file = rel(cwd, query);
-  const result = parseBlame(await safeGit(cwd, ['blame', '--porcelain', '--', file], [0, 128]));
+  const rev = query.get('rev');
+  const at = rev ? [await commitOf(cwd, rev)] : [];
+  const result = parseBlame(await safeGit(cwd, ['blame', '--porcelain', ...at, '--', file], rev ? [0] : [0, 128]));
   const hashes = Object.keys(result.commits).filter((h) => h !== UNCOMMITTED);
   if (hashes.length) {
     const out = await safeGit(cwd, ['log', '--no-walk=unsorted', '-z', '--format=%H%x1f%B', ...hashes]);

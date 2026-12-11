@@ -67,6 +67,8 @@ type EditorProps = {
   readOnly?: boolean;
   // The read-only HEAD against index diff of a staged file: its gutter peek and line menu offer Unstage.
   staged?: boolean;
+  // The commit a read-only file view is shown at: its blame is that commit's.
+  blameRev?: string;
   split?: boolean;
   wrap: boolean;
   changesOnly: boolean;
@@ -123,6 +125,7 @@ export function Editor({
   diff,
   readOnly = false,
   staged = false,
+  blameRev,
   split = false,
   wrap,
   changesOnly,
@@ -281,6 +284,7 @@ export function Editor({
             ]
           : keymap.of(FIND_KEYS),
         staged ? changeGutter(file.original, file.path, true) : [],
+        !edit && !diff && blameRev ? blame(file.path, blameRev) : [],
         findWidget,
         EditorView.theme({}, { dark }),
         syntaxHighlighting(classHighlighter),
@@ -355,6 +359,7 @@ export function Editor({
     diff,
     readOnly,
     staged,
+    blameRev,
     split,
     wrap,
     changesOnly,

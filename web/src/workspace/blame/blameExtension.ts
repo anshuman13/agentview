@@ -246,10 +246,10 @@ const gutterSlot = new Compartment();
 const recentSlot = new Compartment();
 
 // Loads the blame once per editor and switches the gutter with the shared toggle.
-const loader = (path: string) =>
+const loader = (path: string, rev?: string) =>
   ViewPlugin.define((view) => {
     let live = true;
-    fetchBlame(path).then(
+    fetchBlame(path, rev).then(
       (b) => live && view.dispatch({ effects: loaded.of(b) }),
       () => undefined,
     );
@@ -271,14 +271,15 @@ const loader = (path: string) =>
     };
   });
 
-export function blame(path: string): Extension {
+// With `rev` the blame of the file as it was in that commit, for a read-only revision view.
+export function blame(path: string, rev?: string): Extension {
   return [
     blamed.init(() => ({ blame: null, hashes: [], path })),
     cardField,
     inlinePlugin,
     gutterSlot.of(gutterOn.get() ? blameGutter : []),
     recentSlot.of(recentOn.get() ? recentField : []),
-    loader(path),
+    loader(path, rev),
   ];
 }
 
