@@ -30,6 +30,10 @@
 .ex-editors .lr.changed .lr-label {
   color: var(--modified);
 }
+.ex-dirty {
+  display: inline-flex;
+  color: var(--fg-muted);
+}
 
 .ex-tree {
   flex: 1;

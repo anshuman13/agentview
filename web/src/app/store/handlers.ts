@@ -7,7 +7,7 @@ import { followChange } from './followLogic';
 import { bundled } from '../api';
 import { toast } from '../../ui';
 import { readText, saveText } from '../../ui/util';
-import { editorsDirty } from '../../workspace/dirtyEditors';
+import { editorsDirty } from '../../workspace/editor/buffers';
 import { bootAction } from './bootLogic';
 import { markSeen } from './seen';
 import { flushOutbox, send } from './send';

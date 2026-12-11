@@ -4,7 +4,7 @@ import { getState, setUi, useStore } from '../app/store';
 import { FOLLOW_KEY, nextChanged } from '../app/store/followLogic';
 import { imageUrl } from '../chat/chatApi';
 import { fileRequest, isDocPath } from './fileApi';
-import { markDirty } from './dirtyEditors';
+import { bufferKey, getBuffer, setBuffer, useDirty } from './editor/buffers';
 import { fileChat } from '../chat/fileLink';
 import { Icon } from '../ui/Icon';
 import { Banner, Button, IconButton, EmptyState, toast, Tooltip } from '../ui';
@@ -34,6 +34,7 @@ function useFile(path: string | null, bump: unknown, paused = false, chat?: stri
   const [file, setFile] = useState<FileData | null>(null);
   const [tick, setTick] = useState(0);
   const mtime = useRef<number | undefined>(undefined);
+  const loaded = useRef<string | null>(null);
   const hold = useRef(paused);
   hold.current = paused;
   useEffect(() => {
@@ -49,12 +50,14 @@ function useFile(path: string | null, bump: unknown, paused = false, chat?: stri
   }, []);
   // biome-ignore lint/correctness/useExhaustiveDependencies: bump and tick are the triggers that read the file again
   useEffect(() => {
-    if (!path || hold.current) return;
+    // Unsaved text pauses the reloads of the shown file; a file opened again still loads once.
+    if (!path || (hold.current && loaded.current === path)) return;
     let cancelled = false;
     fileRequest(path, undefined, chat)
       .then((r) => r.json())
       .then((d: FileReply) => {
         if (cancelled) return;
+        loaded.current = path;
         mtime.current = d.mtime;
         const next: FileData = {
           path,
@@ -125,7 +128,6 @@ export function CodePane() {
   const openLine = useStore((s) => s.ui.openLine);
   const follow = useStore((s) => s.ui.follow);
   const waiting = useStore((s) => s.ui.changed?.length ?? 0);
-  const openEdit = useStore((s) => s.ui.openEdit);
   const recent = useStore((s) => s.recentFiles);
   const chat = useStore((s) => s.session.id);
   const [mode, setMode] = useState<'diff' | 'file'>('diff');
@@ -133,30 +135,25 @@ export function CodePane() {
   const [preview, setPreview] = useState(true);
   const [changesOnly, setChangesOnly] = useState(true);
   const [split, setSplit] = useState(() => readFlag(SPLIT_KEY, false));
-  const [edit, setEdit] = useState(false);
-  const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState<'' | 'saving' | 'saved' | 'failed'>('');
   const [conflict, setConflict] = useState<string | null>(null);
+  const [fresh, setFresh] = useState(0);
   const viewRef = useRef<EditorView | null>(null);
-  const unsaved = edit && dirty;
+  const key = bufferKey(chat, openFile ?? '');
+  const dirty = useDirty(key);
   const readChat = useStore((s) => fileChat(s.ui.openFile, s.ui.openFrom, s.live));
-  const [file, reload, mtime] = useFile(openFile, recent[0] === openFile ? recent : null, unsaved, readChat);
-  useEffect(() => (unsaved ? markDirty() : undefined), [unsaved]);
+  const [file, reload, mtime] = useFile(openFile, recent[0] === openFile ? recent : null, dirty, readChat);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: openFile is the trigger: another file leaves edit mode
+  // biome-ignore lint/correctness/useExhaustiveDependencies: openFile is the trigger: another file drops the save state
   useEffect(() => {
-    setEdit(false);
-    setDirty(false);
     setSaving('');
     setConflict(null);
   }, [openFile]);
 
+  // Typing keeps the file view after the save, when the file starts to differ from HEAD.
   useEffect(() => {
-    if (!openEdit) return;
-    setEdit(true);
-    setPreview(false);
-    setUi({ openEdit: false });
-  }, [openEdit]);
+    if (dirty) setMode('file');
+  }, [dirty]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: builds the opened list when the file or chat changes
   useEffect(() => {
@@ -167,18 +164,25 @@ export function CodePane() {
 
   if (!openFile) return null;
 
-  const canDiff = Boolean(file?.original) && file?.original !== file?.content;
+  // Unsaved text shows in the file view: the diff against HEAD returns once it is saved or dropped.
+  const canDiff = Boolean(file?.original) && file?.original !== file?.content && !dirty;
   const isDoc = isDocPath(openFile);
   const isTable = isTablePath(openFile);
   const showDoc = preview && (isDoc || isTable);
-  const diff = canDiff && mode === 'diff' && !showDoc && !edit;
-  const canEdit = Boolean(file) && !file?.error && !file?.image && !file?.binary && !showDoc;
+  const diff = canDiff && mode === 'diff' && !showDoc;
+
+  const onChange = (text: string) => {
+    if (!file) return;
+    const base = getBuffer(key)?.mtime ?? mtime.current;
+    setBuffer(key, text === file.content ? null : { text, mtime: base, from: readChat });
+  };
 
   const saveText = async (text: string, force = false) => {
     if (!openFile) return false;
     setSaving('saving');
     try {
-      const r = await fileRequest(openFile, { method: 'PUT', body: text }, readChat, { mtime: mtime.current, force });
+      const base = getBuffer(key)?.mtime ?? mtime.current;
+      const r = await fileRequest(openFile, { method: 'PUT', body: text }, readChat, { mtime: base, force });
       if (r.status === 409) {
         setSaving('');
         setConflict(text);
@@ -193,7 +197,7 @@ export function CodePane() {
       )?.mtime;
       if (!r.ok)
         throw new Error(((await r.json().catch(() => null)) as { error?: string } | null)?.error ?? 'Save failed');
-      setDirty(false);
+      setBuffer(key, null);
       setSaving('saved');
       reload();
       setTimeout(() => setSaving((s) => (s === 'saved' ? '' : s)), 1500);
@@ -211,8 +215,8 @@ export function CodePane() {
 
   const reloadFromDisk = () => {
     setConflict(null);
-    setDirty(false);
-    setEdit(false);
+    setBuffer(key, null);
+    setFresh((n) => n + 1);
     reload();
   };
 
@@ -263,20 +267,7 @@ export function CodePane() {
             <Toggle on={changesOnly} icon="fold" title="Changes only" onClick={() => setChangesOnly(!changesOnly)} />
           )}
           {!showDoc && <Toggle on={wrap} icon="word-wrap" title="Word wrap" onClick={() => setWrap(!wrap)} />}
-          {canEdit && (
-            <Toggle
-              on={edit}
-              icon="edit"
-              title={edit ? 'Stop editing' : 'Edit this file'}
-              onClick={() => {
-                if (edit && dirty && !confirm('Drop the unsaved changes? This cannot be undone.')) return;
-                setEdit(!edit);
-                setDirty(false);
-                setSaving('');
-              }}
-            />
-          )}
-          {edit && (dirty || saving) && (
+          {(dirty || saving) && (
             <Button
               small
               variant="primary"
@@ -340,7 +331,7 @@ export function CodePane() {
       )}
       {file?.binary && <EmptyState look="line" title="Binary file" />}
       {file && !file.error && !file.image && !file.binary && (
-        <Guard key={`${file.path}:${showDoc}`}>
+        <Guard key={`${file.path}:${showDoc}:${fresh}`}>
           <Suspense fallback={null}>
             {showDoc ? (
               isTable ? (
@@ -357,8 +348,8 @@ export function CodePane() {
                 changesOnly={changesOnly}
                 line={openLine}
                 viewRef={viewRef}
-                edit={edit}
-                onDirty={setDirty}
+                unsaved={getBuffer(key)?.text}
+                onChange={onChange}
                 onSave={(t) => void saveText(t)}
               />
             )}

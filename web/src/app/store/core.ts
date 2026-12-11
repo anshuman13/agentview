@@ -20,7 +20,6 @@ type UiState = {
   openFile: string | null;
   openLine?: number | null;
   openFrom?: OpenFrom | null;
-  openEdit?: boolean;
   follow: boolean;
   // The file this turn took the editor for, and the files it edited after that, waiting to be opened.
   followed?: string | null;

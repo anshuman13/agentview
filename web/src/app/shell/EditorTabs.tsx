@@ -2,6 +2,7 @@ import { setUi, useStore } from '../store';
 import { FileIcon } from '../../workspace/files/FileIcon';
 import { Icon } from '../../ui/Icon';
 import { IconButton, Tabs, type TabItem } from '../../ui';
+import { useCloseGuard } from '../../workspace/editor/closeDirty';
 import { pageOf, type Page } from '../pages';
 import { ariaKeys, keyText } from './workbench/keys';
 
@@ -34,6 +35,7 @@ export function EditorTabs({
 }: Props) {
   const openFile = useStore((s) => s.ui.openFile);
   const pendingCount = useStore((s) => s.pending.length);
+  const { guard, dialog } = useCloseGuard();
   const fileName = openFile ? openFile.split('/').pop() : null;
   const items: TabItem[] = [];
   if (openFile || showing === 'file') {
@@ -42,7 +44,7 @@ export function EditorTabs({
       label: fileName ?? 'File',
       title: openFile ?? `Files (${keyText('⌘E')} to switch)`,
       icon: fileName ? <FileIcon name={fileName} /> : <Icon name="file" small />,
-      onClose: openFile ? () => setUi({ openFile: null }) : undefined,
+      onClose: openFile ? () => guard([openFile], () => setUi({ openFile: null })) : undefined,
       closeLabel: 'Close file',
     });
   }
@@ -80,24 +82,27 @@ export function EditorTabs({
     else if (id === page) showPage(page);
   };
   return (
-    <Tabs
-      variant="bar"
-      label="Editor"
-      items={items}
-      value={showing}
-      onChange={pick}
-      trailing={
-        <span className="ed-tool">
-          <IconButton
-            toolbar
-            icon={chatOpen ? 'layout-sidebar-right' : 'layout-sidebar-right-off'}
-            label={`${chatOpen ? 'Hide' : 'Show'} the chat (${keyText('⌥⌘B')})`}
-            aria-keyshortcuts={ariaKeys('⌥⌘B')}
-            onClick={toggleChat}
-          />
-          {!chatOpen && pendingCount > 0 && <span className="badge">{pendingCount}</span>}
-        </span>
-      }
-    />
+    <>
+      <Tabs
+        variant="bar"
+        label="Editor"
+        items={items}
+        value={showing}
+        onChange={pick}
+        trailing={
+          <span className="ed-tool">
+            <IconButton
+              toolbar
+              icon={chatOpen ? 'layout-sidebar-right' : 'layout-sidebar-right-off'}
+              label={`${chatOpen ? 'Hide' : 'Show'} the chat (${keyText('⌥⌘B')})`}
+              aria-keyshortcuts={ariaKeys('⌥⌘B')}
+              onClick={toggleChat}
+            />
+            {!chatOpen && pendingCount > 0 && <span className="badge">{pendingCount}</span>}
+          </span>
+        }
+      />
+      {dialog}
+    </>
   );
 }

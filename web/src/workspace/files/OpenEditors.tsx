@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react';
 import { setUi, useStore } from '../../app/store';
 import { setOpened, useOpened } from './opened';
 import { IconButton, EmptyState, ListRow, MenuItem, MenuSeparator, RowList, SectionHeader } from '../../ui';
+import { Icon } from '../../ui/Icon';
+import { useDirtyPaths } from '../editor/buffers';
+import { useCloseGuard } from '../editor/closeDirty';
 import { CopyPathItems } from './CopyPathItems';
 import { save, stored } from '../../ui/util';
 import { FileIcon } from './FileIcon';
@@ -11,15 +14,19 @@ export function OpenEditors({ cwd }: { cwd: string }) {
   const openFile = useStore((s) => s.ui.openFile);
   const recent = useStore((s) => s.recentFiles);
   const opened = useOpened();
+  const chat = useStore((s) => s.session.id);
+  const dirty = useDirtyPaths(chat);
+  const { guard, dialog } = useCloseGuard();
   const [editorsOpen, setEditorsOpen] = useState<boolean>(() => stored('explorer.editors', true));
   useEffect(() => save('explorer.editors', editorsOpen), [editorsOpen]);
 
-  const close = (f: string) => {
-    const i = opened.indexOf(f);
-    const rest = opened.filter((x) => x !== f);
-    setOpened(rest);
-    if (f === openFile) setUi({ openFile: rest[Math.min(i, rest.length - 1)] ?? null, follow: false });
-  };
+  const close = (f: string) =>
+    guard([f], () => {
+      const i = opened.indexOf(f);
+      const rest = opened.filter((x) => x !== f);
+      setOpened(rest);
+      if (f === openFile) setUi({ openFile: rest[Math.min(i, rest.length - 1)] ?? null, follow: false });
+    });
 
   return (
     <>
@@ -33,10 +40,12 @@ export function OpenEditors({ cwd }: { cwd: string }) {
             <IconButton
               icon="close-all"
               label="Close All Editors"
-              onClick={() => {
-                setOpened([]);
-                setUi({ openFile: null, follow: false });
-              }}
+              onClick={() =>
+                guard(opened, () => {
+                  setOpened([]);
+                  setUi({ openFile: null, follow: false });
+                })
+              }
             />
           )
         }
@@ -56,6 +65,13 @@ export function OpenEditors({ cwd }: { cwd: string }) {
                 label={name ?? f}
                 tip={f}
                 description={parentOf(f)}
+                trailing={
+                  dirty.includes(f) ? (
+                    <span className="ex-dirty" role="img" aria-label="Unsaved changes">
+                      <Icon name="circle-filled" small />
+                    </span>
+                  ) : undefined
+                }
                 actions={
                   <IconButton
                     icon="close"
@@ -77,10 +93,15 @@ export function OpenEditors({ cwd }: { cwd: string }) {
                     <MenuItem
                       icon="close-all"
                       disabled={opened.length < 2}
-                      onClick={() => {
-                        setOpened([f]);
-                        if (openFile !== f) setUi({ openFile: f, follow: false });
-                      }}
+                      onClick={() =>
+                        guard(
+                          opened.filter((x) => x !== f),
+                          () => {
+                            setOpened([f]);
+                            if (openFile !== f) setUi({ openFile: f, follow: false });
+                          },
+                        )
+                      }
                     >
                       Close Others
                     </MenuItem>
@@ -94,6 +115,7 @@ export function OpenEditors({ cwd }: { cwd: string }) {
           })}
         </RowList>
       )}
+      {dialog}
     </>
   );
 }

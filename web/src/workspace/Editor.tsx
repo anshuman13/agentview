@@ -31,8 +31,8 @@ type EditorProps = {
   changesOnly: boolean;
   line?: number | null;
   viewRef: MutableRefObject<EditorView | null>;
-  edit?: boolean;
-  onDirty?: (dirty: boolean) => void;
+  unsaved?: string;
+  onChange?: (text: string) => void;
   onSave?: (text: string) => void;
 };
 
@@ -76,16 +76,20 @@ export function Editor({
   changesOnly,
   line,
   viewRef,
-  edit = false,
-  onDirty,
+  unsaved,
+  onChange,
   onSave,
 }: EditorProps) {
   const host = useRef<HTMLDivElement>(null);
   const scroll = useRef<{ path: string; top: number; head: number } | null>(null);
   const save = useRef(onSave);
   save.current = onSave;
-  const dirty = useRef(onDirty);
-  dirty.current = onDirty;
+  const change = useRef(onChange);
+  change.current = onChange;
+  const text = useRef(unsaved);
+  text.current = unsaved;
+  // The file view is editable; the diff stays read-only for its comments and revert menu.
+  const edit = !diff;
   const press = useRef<{ x: number; y: number; timer: ReturnType<typeof setTimeout> } | null>(null);
   const merge = useRef<MergeView | null>(null);
   const dark = isDark(useThemeName());
@@ -129,7 +133,7 @@ export function Editor({
     const view = viewRef.current;
     const old = (target as Element).closest?.('.cm-merge-a');
     // After CodeMirror's own mouseup has settled the selection.
-    setTimeout(() => setPick(view && !edit && !old && view === viewRef.current ? pickOf(view, file.path) : null));
+    setTimeout(() => setPick(view && !old && view === viewRef.current ? pickOf(view, file.path) : null));
   };
   const addPick = () => {
     if (!pick) return;
@@ -176,7 +180,7 @@ export function Editor({
       const extensions = [
         lineNumbers(),
         // A diff keeps a caret while read-only, so the keyboard can reach a line to comment on (lineComment.ts).
-        EditorView.editable.of(edit || diff),
+        EditorView.editable.of(true),
         EditorState.readOnly.of(!edit),
         edit
           ? [
@@ -194,7 +198,7 @@ export function Editor({
                 ...historyKeymap,
               ]),
               EditorView.updateListener.of((u) => {
-                if (u.docChanged) dirty.current?.(u.state.doc.toString() !== file.content);
+                if (u.docChanged) change.current?.(u.state.doc.toString());
               }),
             ]
           : [],
@@ -211,7 +215,7 @@ export function Editor({
                 diffConfig,
               }),
               deletedLineGutter,
-              edit ? [] : lineComments(file.path),
+              lineComments(file.path),
             ]
           : [],
         EditorState.phrases.of({ '$ unchanged lines': '⋯ $ unchanged lines' }),
@@ -227,7 +231,8 @@ export function Editor({
         view = merge.current.b;
         scroller = merge.current.dom;
       } else {
-        view = new EditorView({ state: EditorState.create({ doc: file.content, extensions }), parent });
+        const doc = edit && text.current !== undefined ? text.current : file.content;
+        view = new EditorView({ state: EditorState.create({ doc, extensions }), parent });
         scroller = view.scrollDOM;
       }
       if (line && line <= view.state.doc.lines) {
@@ -255,7 +260,7 @@ export function Editor({
       else view.destroy();
       merge.current = null;
     };
-  }, [file, diff, split, wrap, changesOnly, dark, line, edit]);
+  }, [file, diff, split, wrap, changesOnly, dark, line]);
 
   return (
     <>

@@ -96,7 +96,7 @@ cost so far. The status bar usage strip tooltip adds a Spend block with today's 
   (a Codex chat lists the repo's AGENTS.md, or CLAUDE.md when there is none, and ~/.codex/AGENTS.md)
   (name, description, where it comes from); a tap shows the file (like Windsurf's memories panel), from /api/memory.
   The web has the same list under Memory in the chat settings menu. Only the repo instruction file (the first in the chat's `instructionFiles`) can be changed: its file view
-  has Edit (the web opens it in the editor tab with the pencil on; the phone shows a field with Save), and the list ends with
+  has Edit (the web opens it in the editor tab, where it is editable; the phone shows a field with Save), and the list ends with
   an Add a rule field whose Enter appends `- <text>` to it (created if missing) and shows Rule added with Undo; a failed write
   says "Could not save the rule. Your text is still here." A Claude memory file (a .md file in an account's `projects/<folder>/memory`
   under 20,000 characters, never a CLAUDE.md; `editable` in /api/memory) has Edit in its file view on both clients, a field with Save

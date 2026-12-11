@@ -220,7 +220,7 @@ export function MemoryPick({ cwd, initial, onClose }: { cwd: string; initial?: s
   }, [reloads]);
   if (open) {
     const edit = () => {
-      setUi({ openFile: file, openEdit: true, follow: false });
+      setUi({ openFile: file, follow: false });
       onClose();
     };
     const mark = markOf(open);

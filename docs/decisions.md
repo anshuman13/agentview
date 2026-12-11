@@ -73,3 +73,5 @@ dialog does not come back.
 **Formatting uses the project's own formatter via the server.** `POST /api/format` runs the nearest Biome or Prettier config's binary from `node_modules/.bin`, else gofmt, rustfmt, ruff or AgentView's Biome by language, so the editor formats like the project's own scripts and needs no formatter in the browser (11 Dec 2026).
 
 **Source Control writes obey the deny rules.** Every git write from the Source Control UI runs through `server/src/workspace/history/guard.ts`, which refuses a command matching a `Bash(git ...)` deny pattern in the repo's or the user's `.claude/settings.json`, so the UI can never do what agents are denied (hard reset, force push) (11 Dec 2026).
+
+**Files are editable without the pencil.** The editor's file view takes typing at once, like VS Code, and unsaved text is kept per file while other files are shown; the diff against HEAD stays read-only for its comments and revert menu (11 Dec 2026).
