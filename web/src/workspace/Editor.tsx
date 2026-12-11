@@ -11,6 +11,7 @@ import { Confirm, type ConfirmRequest, cssVars, Button, Menu, MenuItem } from '.
 import { linesQuote } from '../../../shared/text/linesQuote';
 import { languageFor } from '../ui/code/codeHighlight';
 import { blockAt, blockAtOld, revertBlock } from './changes/revertBlock';
+import { stageChange } from './changes/stageChange';
 import { lineComments } from './changes/lineComment';
 import { deletedLineGutter } from './changes/deletedLines';
 import { changeGutter } from './changes/changeGutter';
@@ -245,7 +246,7 @@ export function Editor({
               tsFeatures(file.path),
               navTracker(file.path),
               shareKey ? sharedDoc(shareKey) : [],
-              file.original ? changeGutter(file.original) : [],
+              file.original ? changeGutter(file.original, file.path) : [],
               conflicted ? conflictMarkers : [],
               vscodeEditing,
               keymap.of([indentWithTab, ...defaultKeymap, ...historyKeymap]),
@@ -386,6 +387,17 @@ export function Editor({
             >
               Quote line
             </MenuItem>
+            {!readOnly && (
+              <MenuItem
+                icon="add"
+                onClick={() => {
+                  void stageChange(file.path, file.original, file.content, menu.block);
+                  setMenu(null);
+                }}
+              >
+                Stage this change
+              </MenuItem>
+            )}
             <MenuItem
               icon="discard"
               danger

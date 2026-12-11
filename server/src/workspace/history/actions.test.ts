@@ -664,3 +664,33 @@ describe('worktrees', () => {
     expect((await route<GitRefs>(r.dir, 'refs')).worktrees.map((w) => w.branch)).toEqual(['main', 'new-one']);
   });
 });
+
+describe('stage hunk', () => {
+  it('stages only the given text, and refuses untracked, conflicted and denied files', async () => {
+    const r = tempRepo();
+    write(r.dir, 'a.txt', 'a\nb\nc\nd\ne\n');
+    r.sh(['add', '.']);
+    r.sh(['commit', '-q', '-m', 'init']);
+    write(r.dir, 'a.txt', 'a\nB\nc\nd\nE\n');
+    await post(r.dir, 'stage-hunk', { path: 'a.txt', content: 'a\nB\nc\nd\ne\n' });
+    expect(r.sh(['diff', '--cached', '-U0', '--', 'a.txt']).split('\n').slice(-2)).toEqual(['-b', '+B']);
+    expect(r.sh(['diff', '-U0', '--', 'a.txt']).split('\n').slice(-2)).toEqual(['-e', '+E']);
+    expect(await route(r.dir, 'file', { rev: 'INDEX', path: 'a.txt' })).toMatchObject({ content: 'a\nB\nc\nd\ne\n' });
+    write(r.dir, 'new.txt', 'x\n');
+    await expect(post(r.dir, 'stage-hunk', { path: 'new.txt', content: 'x\n' })).rejects.toThrow('not tracked');
+    r.sh(['checkout', '-q', '-b', 'side']);
+    r.sh(['commit', '-q', '-am', 'side']);
+    r.sh(['checkout', '-q', 'main']);
+    write(r.dir, 'a.txt', 'a\nb\nc\nd\nX\n');
+    r.sh(['commit', '-q', '-am', 'main']);
+    expect(() => r.sh(['merge', '-q', 'side'])).toThrow();
+    await expect(post(r.dir, 'stage-hunk', { path: 'a.txt', content: 'a\n' })).rejects.toThrow('has conflicts');
+    r.sh(['merge', '--abort']);
+    write(r.dir, 'a.txt', 'a\nb\nc\nd\nY\n');
+    mkdirSync(path.join(r.dir, '.claude'));
+    write(r.dir, '.claude/settings.json', JSON.stringify({ permissions: { deny: ['Bash(git update-index*)'] } }));
+    await expect(post(r.dir, 'stage-hunk', { path: 'a.txt', content: 'a\n' })).rejects.toThrow(
+      'Blocked by the deny rules: git update-index*',
+    );
+  });
+});

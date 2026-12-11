@@ -243,12 +243,13 @@ export async function commitStats(cwd: string, query: URLSearchParams): Promise<
 const REV = /^(HEAD|[0-9a-f]{4,40})([~^]\d*)*$/i;
 const MAX_FILE = 2_000_000;
 
-// A file as it was at a revision (`abc^` for its parent). Missing at that revision, or no such revision, gives exists false.
+// A file as it was at a revision (`abc^` for its parent, INDEX for the staged text). Missing at that revision, or no
+// such revision, gives exists false.
 export async function fileAt(cwd: string, query: URLSearchParams): Promise<GitRevFile> {
   const rev = query.get('rev') ?? '';
-  if (!REV.test(rev)) throw new Error('rev must be a commit hash');
+  if (rev !== 'INDEX' && !REV.test(rev)) throw new Error('rev must be a commit hash');
   const rel = path.relative(cwd, safeResolve(cwd, query.get('path') ?? ''));
-  const spec = `${rev}:./${rel}`;
+  const spec = `${rev === 'INDEX' ? '' : rev}:./${rel}`;
   const none = { exists: false, binary: false, content: '' };
   if ((await trimmed(safeGit(cwd, ['cat-file', '-t', spec]))) !== 'blob') return none;
   if (Number(await trimmed(safeGit(cwd, ['cat-file', '-s', spec]))) > MAX_FILE)

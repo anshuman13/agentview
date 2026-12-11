@@ -331,6 +331,21 @@ test('change markers: bars against HEAD, peek with Revert Change and Alt+F5 in b
   await page.keyboard.press('Alt+F5');
   await expect(page.locator('.cd-pane .cm-activeLine')).toContainText('let sum = 1;');
   await page.locator('.cd-pane .cd-chg-modify').click();
+  // Stage Change posts the index text (here HEAD's) with only this block applied.
+  await page.route(
+    (u) => u.pathname === '/api/git/file',
+    (r) => r.fulfill({ json: { exists: true, binary: false, content: original } }),
+  );
+  const staged = page.waitForRequest((r) => r.url().includes('/api/git/stage-hunk'));
+  await page.route(
+    (u) => u.pathname === '/api/git/stage-hunk',
+    (r) => r.fulfill({ json: { ok: true } }),
+  );
+  await page.locator('.cd-peek').getByRole('button', { name: 'Stage Change' }).click();
+  expect((await staged).postDataJSON()).toEqual({
+    path: 'server/src/session/compaction.ts',
+    content: original.replace('let sum = 0;', 'let sum = 1;'),
+  });
   await page.locator('.cd-peek').getByRole('button', { name: 'Revert Change' }).click();
   await expect(content_).toContainText('let sum = 0;');
   await expect(page.locator('.cd-pane .cd-chg-modify')).toHaveCount(0);

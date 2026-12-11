@@ -5,10 +5,13 @@ import { Decoration, EditorView, GutterMarker, WidgetType, gutter, keymap } from
 import { Button, IconButton } from '../../ui';
 import { addEditorCommands, keyLabel } from '../editor/commands';
 import { revertBlock } from './revertBlock';
+import { stageChange } from './stageChange';
 import { changeRanges, stepChange, type ChangeRange } from './changeRanges';
 
 // The HEAD text the editable view compares against.
 const headText = Facet.define<string, string>({ combine: (v) => v[0] ?? '' });
+// The file's path, for Stage Change.
+const filePath = Facet.define<string, string>({ combine: (v) => v[0] ?? '' });
 // The block index of the change whose peek is open.
 const setPeek = StateEffect.define<number | null>();
 
@@ -95,6 +98,20 @@ function Peek({ view, range, count }: { view: EditorView; range: ChangeRange; co
         <span className="small">
           {label}, {range.block + 1} of {count}
         </span>
+        <Button
+          small
+          icon="add"
+          onClick={() =>
+            void stageChange(
+              view.state.facet(filePath),
+              view.state.facet(headText),
+              view.state.doc.toString(),
+              range.block,
+            )
+          }
+        >
+          Stage Change
+        </Button>
         <Button small icon="discard" onClick={() => revertChange(view, range.block)}>
           Revert Change
         </Button>
@@ -169,9 +186,10 @@ const KEYS = [
 ];
 
 // VS Code's change bars in the editable view: green added, blue modified, a red triangle where lines were deleted,
-// against the HEAD text. A click on a bar peeks the HEAD text with Revert Change; Alt+F5 steps through the changes.
-export const changeGutter = (original: string) => [
+// against the HEAD text. A click on a bar peeks the HEAD text with Stage Change and Revert Change; Alt+F5 steps through the changes.
+export const changeGutter = (original: string, path: string) => [
   headText.of(original),
+  filePath.of(path),
   changes,
   peek,
   keymap.of([

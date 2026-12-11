@@ -1,4 +1,5 @@
 import { fileDiff, revertBlock } from '../../../../shared/text/lineDiff';
+import { changeRanges, type ChangeRange } from './changeRanges';
 
 export { revertBlock };
 
@@ -41,4 +42,34 @@ export function blockAtOld(original: string, content: string, line: number): num
     if (mark === '-' && ++then === line) return block;
   }
   return -1;
+}
+
+// The index text with change block k (of the index against the working text) staged; the other blocks stay out.
+export function stageBlock(index: string, work: string, k: number): string {
+  const out: string[] = [];
+  let block = -1;
+  let inBlock = false;
+  for (const [mark, text] of fileDiff(index, work)) {
+    if (mark === ' ') {
+      inBlock = false;
+      out.push(text);
+      continue;
+    }
+    if (!inBlock) {
+      block++;
+      inBlock = true;
+    }
+    if (mark === (block === k ? '+' : '-')) out.push(text);
+  }
+  return out.join('\n');
+}
+
+const overlaps = (a: ChangeRange, b: ChangeRange) =>
+  a.from <= b.to && b.from <= a.to && (a.kind === 'delete') === (b.kind === 'delete');
+
+// The index block under change block k of HEAD against the working text; -1 when that change is already staged.
+export function indexBlock(head: string, index: string, work: string, k: number): number {
+  const range = changeRanges(head, work)[k];
+  if (!range) return -1;
+  return changeRanges(index, work).find((r) => overlaps(r, range))?.block ?? -1;
 }

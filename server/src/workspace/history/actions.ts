@@ -1,6 +1,8 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { git } from '../git.js';
+import { execText } from '../../execText.js';
+import { safeResolve } from '../paths.js';
 import { operation } from './graph.js';
 import { guardedGit } from './guard.js';
 
@@ -180,6 +182,21 @@ async function restoreFile(cwd: string, body: Body) {
   return guardedGit(cwd, ['checkout', from, '--', file]);
 }
 
+// Stage one change block: `content` is the file's index text with that block applied, written as a blob and put in
+// the index under the file's mode. Refused for an untracked or conflicted file.
+async function stageHunk(cwd: string, body: Body) {
+  const file = path.relative(cwd, safeResolve(cwd, text(body, 'path')));
+  if (!file || typeof body.content !== 'string') throw new Error('Pick a file');
+  const entries = (await git(cwd, ['ls-files', '-s', '--', file])).split('\n').filter(Boolean);
+  if (!entries.length) throw new Error(`${file} is not tracked: stage the whole file`);
+  const [mode, , stage] = entries[0].split(/\s/);
+  if (entries.length > 1 || stage !== '0') throw new Error(`${file} has conflicts: resolve them first`);
+  const blob = (
+    await execText('git', ['hash-object', '-w', '--stdin', `--path=${file}`], { cwd, input: body.content })
+  ).trim();
+  return guardedGit(cwd, ['update-index', '--cacheinfo', `${mode},${blob},${file}`]);
+}
+
 // Worktree paths from `git worktree list`; the first is the main worktree.
 async function worktreePaths(cwd: string) {
   const out = await git(cwd, ['worktree', 'list', '--porcelain']);
@@ -297,6 +314,7 @@ const ACTIONS: Record<string, (cwd: string, body: Body) => Promise<unknown>> = {
   'undo-commit': undoCommit,
   reset,
   'restore-file': restoreFile,
+  'stage-hunk': stageHunk,
   rewrite,
   'stash-push': stashPush,
   'stash-apply': (cwd, body) => guardedGit(cwd, ['stash', 'apply', stashRef(body)]),
