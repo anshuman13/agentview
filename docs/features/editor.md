@@ -92,6 +92,13 @@ the caret there and scrolls it to the top (`editor/Breadcrumbs.tsx`). Sticky scr
 default, Editor: Toggle Sticky Scroll in the palette) pins the header lines of the scopes the top line is inside, at
 most 5, over the file view (not the diff); a click on one scrolls to it.
 
+## Minimap
+
+The Minimap setting (off by default, Editor: Toggle Minimap in the palette) adds an 80px canvas on the file view's
+right (not the diff), drawn by `editor/minimap.ts`: each line 2px tall, each character 1px wide in its token colour.
+A long file scrolls the minimap along with the editor. The shaded band is the visible range; a click centres that
+line, and dragging from there scrolls. It hides while the editor is narrower than 900px.
+
 ## Settings
 
 Settings > Editor (`web/src/app/shell/settings/EditorSettings.tsx`, values in `web/src/workspace/editor/settings.ts`,

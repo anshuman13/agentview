@@ -19,7 +19,8 @@ import { GoToLine } from './editor/GoToLine';
 import { clearActiveEditor, setActiveEditor } from './editor/commands';
 import { formatTarget, languageName } from './editor/format';
 import { statusInfo } from './editor/statusInfo';
-import { insertSpaces, renderWhitespace, stickyScroll, tabSize } from './editor/settings';
+import { insertSpaces, minimap, renderWhitespace, stickyScroll, tabSize } from './editor/settings';
+import { minimapView } from './editor/minimap';
 import { stickyScrollView } from './editor/stickyScroll';
 import { boundaryWhitespace } from './editor/whitespace';
 import { blame } from './blame/blameExtension';
@@ -102,6 +103,7 @@ export function Editor({
   const spaces = insertSpaces.use();
   const whitespace = renderWhitespace.use();
   const sticky = stickyScroll.use();
+  const mini = minimap.use();
   const text = useRef(unsaved);
   text.current = unsaved;
   // The file view is editable; the diff stays read-only for its comments and revert menu.
@@ -227,6 +229,7 @@ export function Editor({
         wrap ? EditorView.lineWrapping : [],
         whitespace === 'boundary' ? boundaryWhitespace : [],
         sticky && !diff ? stickyScrollView : [],
+        mini && !diff ? minimapView : [],
         diff && !split
           ? [
               unifiedMergeView({
@@ -284,7 +287,7 @@ export function Editor({
       else view.destroy();
       merge.current = null;
     };
-  }, [file, diff, split, wrap, changesOnly, dark, line, chat, tab, spaces, whitespace, sticky]);
+  }, [file, diff, split, wrap, changesOnly, dark, line, chat, tab, spaces, whitespace, sticky, mini]);
 
   return (
     <>

@@ -325,3 +325,35 @@ test('breadcrumb symbols and sticky scroll', async ({ page }, info) => {
   await crumbs.getByRole('button', { name: 'session' }).click();
   await expect(page.getByRole('dialog', { name: 'Files in server/src/session' })).toBeVisible();
 });
+
+test('minimap draws the file, shades the view and scrolls on click', async ({ page }, info) => {
+  const body = Array.from({ length: 300 }, (_, i) => `  const value${i} = 'text ${i}'; // note ${i}`).join('\n');
+  const code = `export function main() {\n${body}\n  return 0;\n}\n`;
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => r.fulfill({ json: { content: code, mtime: 1 } }),
+  );
+  await page.addInitScript(() => localStorage.setItem('agentview.minimap', 'true'));
+  await page.setViewportSize({ width: 2200, height: 900 });
+  for (const scheme of ['dark', 'light'] as const) {
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+    await openExplorer(page);
+    await page.getByRole('tree', { name: 'Files' }).locator('[data-path="server/src/session/compaction.ts"]').click();
+    const pane = page.locator('.cd-pane');
+    await expect(pane.locator('.cm-content')).toContainText('value0');
+    const map = pane.locator('.cd-minimap');
+    await expect(map).toBeVisible();
+    await pane.screenshot({ path: info.outputPath(`editor-minimap-${scheme}.png`) });
+  }
+  const pane = page.locator('.cd-pane');
+  const scroller = pane.locator('.cm-scroller');
+  expect(await scroller.evaluate((el) => el.scrollTop)).toBe(0);
+  const box = await pane.locator('.cd-minimap').boundingBox();
+  if (!box) throw new Error('no minimap');
+  await page.mouse.click(box.x + 20, box.y + 400);
+  await expect.poll(() => scroller.evaluate((el) => el.scrollTop)).toBeGreaterThan(1000);
+  await expect(pane.locator('.cd-minimap-shade')).toHaveCSS('top', /^\d/);
+
+  await page.setViewportSize({ width: 800, height: 900 });
+  await expect(pane.locator('.cd-minimap')).toBeHidden();
+});

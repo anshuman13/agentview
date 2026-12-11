@@ -497,3 +497,23 @@
   padding-left: var(--space-4);
   transform: translateX(var(--sticky-left));
 }
+.cd-editor .cm-editor .cd-minimap {
+  position: absolute;
+  right: 0;
+  overflow: hidden;
+  cursor: default;
+  z-index: var(--z-raised);
+  border-left: 1px solid var(--border);
+}
+.cd-minimap canvas {
+  display: block;
+}
+.cd-minimap-shade {
+  position: absolute;
+  left: 0;
+  right: 0;
+  background: color-mix(in srgb, var(--fg) var(--state-hover), transparent);
+}
+.cd-minimap:hover .cd-minimap-shade {
+  background: color-mix(in srgb, var(--fg) var(--state-press), transparent);
+}
