@@ -537,6 +537,26 @@ test('TypeScript: hover card, error squiggle, F12 to another file and Shift+F12 
           ],
         },
         quickinfo: { info: { kind: 'const', text: 'const limit: 10', docs: 'How many turns a chat keeps.' } },
+        completions: {
+          completions: [
+            { name: 'addEventListener', kind: 'function', sort: '15' },
+            {
+              name: 'addMention',
+              kind: 'function',
+              sort: '16',
+              module: './mentions',
+              source: '/r/mentions',
+              action: true,
+            },
+          ],
+        },
+        completionDetails: {
+          details: {
+            text: 'function addMention(name: string): void',
+            docs: 'Adds a mention to the chat.',
+            edits: [{ from: 0, to: 0, insert: "import { addMention } from './mentions';\n" }],
+          },
+        },
         definition: { spans: [at('server/src/session/chatMentions.ts', 1)] },
         references: {
           spans: [
@@ -574,6 +594,16 @@ test('TypeScript: hover card, error squiggle, F12 to another file and Shift+F12 
   await page.keyboard.press('F12');
   await expect(content).toContainText('mentions = []');
   expect(ops).toContain('definition');
+
+  await content.click();
+  await page.keyboard.press('ControlOrMeta+End');
+  await page.keyboard.type('addM');
+  await expect(pane.locator('.cm-tooltip-autocomplete').getByRole('option')).toHaveText(['addMention./mentions']);
+  await expect(pane.locator('.cm-completionInfo')).toContainText('Adds a mention to the chat.');
+  await pane.screenshot({ path: info.outputPath('editor-ts-complete.png') });
+  await page.keyboard.press('Enter');
+  await expect(content).toContainText("import { addMention } from './mentions';");
+  await expect(content.locator('.cm-line').last()).toHaveText('addMention');
 });
 
 test('nothing lost: diff views, revert, Add to chat and the conflict banner', async ({ page }, info) => {

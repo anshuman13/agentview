@@ -48,6 +48,26 @@ describe('tsQuery', () => {
     expect(r).toMatchObject({ diagnostics: [{ line: 3, col: 27, severity: 'error', code: 2345 }] });
   });
 
+  it('completes members and details them', async () => {
+    const text = 'const s = "x";\ns.';
+    const r = await tsQuery(server, 'main.ts', text, 'completions', text.length);
+    const entry = 'completions' in r ? r.completions.find((c) => c.name === 'toUpperCase') : undefined;
+    expect(entry).toMatchObject({ kind: 'method' });
+    expect(await tsQuery(server, 'main.ts', text, 'completionDetails', text.length, entry)).toMatchObject({
+      details: { text: '(method) String.toUpperCase(): string', edits: [] },
+    });
+  });
+
+  it('offers an auto-import with its import edit', async () => {
+    const text = 'export const two = ad';
+    const r = await tsQuery(server, 'main.ts', text, 'completions', text.length);
+    const entry = 'completions' in r ? r.completions.find((c) => c.name === 'add') : undefined;
+    expect(entry).toMatchObject({ action: true, module: './lib' });
+    expect(await tsQuery(server, 'main.ts', text, 'completionDetails', text.length, entry)).toMatchObject({
+      details: { docs: 'Adds two numbers.', edits: [{ from: 0, to: 0, insert: 'import { add } from "./lib";\n\n' }] },
+    });
+  });
+
   it('refuses other files and paths outside the project', async () => {
     expect(await tsQuery(server, 'notes.md', '', 'diagnostics')).toEqual({
       error: 'not a TypeScript or JavaScript file',

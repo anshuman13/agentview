@@ -134,11 +134,16 @@ with unsaved editor text are skipped and named in the toast; a shown file reload
 idle minutes. Each request first sends the editor's text (opened once, then replaced when it changed), so answers match
 unsaved edits. `op` is `quickinfo` (`{info: {kind, text, docs}}`, or `null`), `definition` or `references`
 (`{spans}` with project-relative paths, 1-based line and column, references with their line text; spans outside the
-project are dropped) or `diagnostics` (syntactic plus semantic, `{diagnostics}` with `severity` error, warning or
-info); `pos` is the 0-based offset in `text`. A failed request answers `{error}`.
+project are dropped), `diagnostics` (syntactic plus semantic, `{diagnostics}` with `severity` error, warning or
+info), `completions` (`{completions}`: name, kind, sort text, and for an auto-import its `module` and `action`) or
+`completionDetails` (with the chosen `entry`: `{details: {text, docs, edits}}`, the import edits as 0-based offsets in
+`text`); `pos` is the 0-based offset in `text`. A failed request answers `{error}`.
 
 In the file view (`web/src/workspace/editor/tsClient.ts`, only for those extensions):
 - Hovering a symbol shows a card with its highlighted type and its docs.
+- Completions open after a `.` or while typing an identifier, and on ⌃Space (palette: Editor: Trigger Suggest): one
+  row per entry with its kind icon and, for an auto-import, the module; the selected entry's signature and docs show
+  beside the list. Picking an auto-import also adds its import, unless the text changed while it was asked for.
 - F12 or ⌘-click goes to the definition: the caret moves within the file, or the other file opens at its line.
 - ⇧F12 opens the References panel under the editor (`editor/References.tsx`), one row per reference with its line;
   a click goes there, Esc or the close button closes it.

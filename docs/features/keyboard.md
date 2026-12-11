@@ -84,8 +84,8 @@ closes.
 | ⇧F3 | Find Previous |
 | ⌃G | Go to Line/Column... |
 
-In a TypeScript or JavaScript file also: F12 or ⌘-click Go to Definition, ⇧F12 Go to References, F8 Go to Next
-Problem (each also an `Editor:` palette command, with Show Problems).
+In a TypeScript or JavaScript file also: ⌃Space Trigger Suggest, F12 or ⌘-click Go to Definition, ⇧F12 Go to
+References, F8 Go to Next Problem (each also an `Editor:` palette command, with Show Problems).
 
 ## Keyboard and screen readers
 

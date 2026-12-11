@@ -1,7 +1,14 @@
-import type { Text } from '@codemirror/state';
+import { ChangeSet, type Text } from '@codemirror/state';
 import { EditorView, hoverTooltip, keymap, ViewPlugin, type Command } from '@codemirror/view';
+import {
+  autocompletion,
+  type Completion,
+  type CompletionContext,
+  type CompletionResult,
+  startCompletion,
+} from '@codemirror/autocomplete';
 import { type Diagnostic, linter, lintGutter, nextDiagnostic, openLintPanel } from '@codemirror/lint';
-import type { TsOp, TsReply, TsSpan } from '../../../../shared/protocol';
+import type { TsCompletion, TsCompletionEntry, TsOp, TsReply, TsSpan } from '../../../../shared/protocol';
 import { api, setUi } from '../../app/store';
 import { apiUrl } from '../../app/api';
 import { toast } from '../../ui';
@@ -21,7 +28,13 @@ export function offsetOf(doc: Text, line: number, col: number) {
   return Math.min(l.from + Math.max(col, 1) - 1, l.to);
 }
 
-async function requestTs(view: EditorView, op: TsOp, pos?: number): Promise<TsReply | null> {
+async function requestTs(
+  view: EditorView,
+  op: TsOp,
+  pos?: number,
+  entry?: TsCompletionEntry,
+  text = view.state.doc.toString(),
+): Promise<TsReply | null> {
   const target = view.state.facet(formatTarget);
   if (!target || !isTsFile(target.path)) return null;
   const url = target.chat ? apiUrl(`/api/ts?chat=${encodeURIComponent(target.chat)}`) : api('/api/ts');
@@ -29,7 +42,7 @@ async function requestTs(view: EditorView, op: TsOp, pos?: number): Promise<TsRe
     const r = await fetch(url, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ path: target.path, text: view.state.doc.toString(), op, pos }),
+      body: JSON.stringify({ path: target.path, text, op, pos, entry }),
     });
     return r.ok ? ((await r.json()) as TsReply) : null;
   } catch {
@@ -99,6 +112,73 @@ const hover = hoverTooltip(async (view, pos) => {
   return { pos: w?.from ?? pos, end: w?.to ?? pos, create: () => ({ dom }) };
 });
 
+// tsserver kinds as CodeMirror's completion icon types.
+const KIND_TYPES: Record<string, string> = {
+  method: 'method',
+  function: 'function',
+  'local function': 'function',
+  property: 'property',
+  getter: 'property',
+  setter: 'property',
+  var: 'variable',
+  let: 'variable',
+  'local var': 'variable',
+  parameter: 'variable',
+  const: 'constant',
+  class: 'class',
+  interface: 'interface',
+  type: 'type',
+  enum: 'enum',
+  'enum member': 'enum',
+  module: 'namespace',
+  keyword: 'keyword',
+};
+
+const details = async (view: EditorView, pos: number, c: TsCompletion, text?: string) => {
+  const r = await requestTs(view, 'completionDetails', pos, { name: c.name, source: c.source, data: c.data }, text);
+  return r && 'details' in r ? r.details : null;
+};
+
+// Inserts the entry; an auto-import then adds its import when the text is unchanged since.
+const applyCompletion =
+  (c: TsCompletion, pos: number) => (view: EditorView, _: Completion, from: number, to: number) => {
+    const insert = c.insert ?? c.name;
+    const before = view.state.doc;
+    const typed = ChangeSet.of({ from, to, insert }, before.length);
+    view.dispatch({ changes: typed, selection: { anchor: from + insert.length }, userEvent: 'input.complete' });
+    if (!c.action) return;
+    const after = view.state.doc;
+    void details(view, pos, c, before.toString()).then((d) => {
+      if (d?.edits.length && view.state.doc === after)
+        view.dispatch({ changes: ChangeSet.of(d.edits, before.length).map(typed), userEvent: 'input.complete' });
+    });
+  };
+
+// Asks after a '.', inside an identifier, or on Ctrl+Space; typing more of the identifier filters the same list.
+async function tsCompletions(ctx: CompletionContext): Promise<CompletionResult | null> {
+  const view = ctx.view;
+  const from = ctx.matchBefore(/[\w$]*/)?.from ?? ctx.pos;
+  if (!view || (!ctx.explicit && from === ctx.pos && ctx.state.sliceDoc(from - 1, from) !== '.')) return null;
+  const pos = ctx.pos;
+  const r = await requestTs(view, 'completions', pos);
+  if (ctx.aborted || !r || !('completions' in r)) return null;
+  return {
+    from,
+    validFor: /^[\w$]*$/,
+    options: r.completions.map((c) => ({
+      label: c.name,
+      type: KIND_TYPES[c.kind] ?? 'text',
+      detail: c.module,
+      boost: -Math.min(99, Number.parseInt(c.sort, 10) || 0),
+      apply: applyCompletion(c, pos),
+      info: async () => {
+        const d = await details(view, pos, c);
+        return d ? hoverCard(d.text, d.docs) : null;
+      },
+    })),
+  };
+}
+
 const diagnostics = linter(
   async (view) => {
     const r = await requestTs(view, 'diagnostics');
@@ -134,14 +214,16 @@ const TS_KEYS = [
 export const TS_COMMANDS: EditorCommand[] = [
   ...TS_KEYS.map((b) => ({ id: `editor:${b.id}`, label: `Editor: ${b.label}`, key: keyLabel(b.key), run: b.run })),
   { id: 'editor:problems', label: 'Editor: Show Problems', key: '', run: openLintPanel },
+  { id: 'editor:suggest', label: 'Editor: Trigger Suggest', key: keyLabel('Ctrl-Space'), run: startCompletion },
 ];
 
-// Hover, go to definition (F12, Cmd+click), references (Shift+F12) and diagnostics for a TypeScript or JavaScript
-// file, answered by the repo's tsserver through POST /api/ts.
+// Hover, completions (as you type, Ctrl+Space), go to definition (F12, Cmd+click), references (Shift+F12) and
+// diagnostics for a TypeScript or JavaScript file, answered by the repo's tsserver through POST /api/ts.
 export const tsFeatures = (path: string) =>
   isTsFile(path)
     ? [
         hover,
+        autocompletion({ override: [tsCompletions] }),
         diagnostics,
         lintGutter(),
         clearOnDestroy,

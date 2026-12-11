@@ -211,12 +211,13 @@ export function chatFileRoutes(): Record<string, Entry<ChatCtx>> {
       z.object({ path: z.string(), text: z.string() }),
     ),
     'POST /api/ts': entry(
-      ({ body, chat }) => tsRequest(codeDir(chat), body.path, body.text, body.op, body.pos),
+      ({ body, chat }) => tsRequest(codeDir(chat), body.path, body.text, body.op, body.pos, body.entry),
       z.object({
         path: z.string(),
         text: z.string(),
-        op: z.enum(['quickinfo', 'definition', 'references', 'diagnostics']),
+        op: z.enum(['quickinfo', 'definition', 'references', 'diagnostics', 'completions', 'completionDetails']),
         pos: z.number().int().min(0).optional(),
+        entry: z.object({ name: z.string(), source: z.string().optional(), data: z.unknown() }).optional(),
       }),
     ),
     'ANY /api/file': entry(({ url, chat }) => readFileWithOriginal(codeDir(chat), url.searchParams.get('path') ?? '')),

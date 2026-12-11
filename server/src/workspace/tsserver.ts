@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import type { Subprocess } from 'bun';
-import type { TsDiagnostic, TsOp, TsReply, TsSpan } from '../../../shared/protocol.js';
+import type { TsCompletionEntry, TsDiagnostic, TsEdit, TsOp, TsReply, TsSpan } from '../../../shared/protocol.js';
 import { errText, inside } from '../../../shared/util.js';
 import { safeResolve } from './paths.js';
 
@@ -28,6 +28,12 @@ const endOf = (text: string): Loc => {
 const locAt = (text: string, pos: number): Loc => {
   const before = text.slice(0, pos).split('\n');
   return { line: before.length, offset: before[before.length - 1].length + 1 };
+};
+
+const offsetAt = (text: string, loc: Loc) => {
+  let at = 0;
+  for (let n = 1; n < loc.line; n++) at = text.indexOf('\n', at) + 1;
+  return at + loc.offset - 1;
 };
 
 // One tsserver process for a repo root: files are kept open with the editor's text, and it stops when idle.
@@ -59,7 +65,9 @@ export class TsServer {
       return code;
     });
     void this.read();
-    this.touch();
+    void this.request('configure', {
+      preferences: { includeCompletionsForModuleExports: true, includeCompletionsWithInsertText: true },
+    }).catch(() => undefined);
   }
 
   get running() {
@@ -155,16 +163,86 @@ const span = (root: string, f: FileSpan): TsSpan => ({
 const docText = (doc: unknown) =>
   typeof doc === 'string' ? doc : Array.isArray(doc) ? doc.map((p: { text: string }) => p.text).join('') : '';
 
+// An auto-import's source as the import would name it: './lib' for a file, the package name otherwise.
+const moduleName = (file: string, source: string) => {
+  if (!path.isAbsolute(source)) return source;
+  const rel = path.relative(path.dirname(file), source).replace(/\/index$/, '');
+  return rel.startsWith('.') ? rel : `./${rel}`;
+};
+
+const docsOf = (doc: unknown, tags: { name: string; text?: unknown }[] = []) =>
+  [docText(doc), ...tags.map((t) => `@${t.name} ${docText(t.text)}`.trim())].filter(Boolean).join('\n');
+
 type QuickInfo = {
   kind: string;
   displayString: string;
   documentation: unknown;
   tags?: { name: string; text?: unknown }[];
 };
+type CompletionInfo = {
+  entries: {
+    name: string;
+    kind: string;
+    sortText: string;
+    insertText?: string;
+    source?: string;
+    data?: unknown;
+    hasAction?: true;
+  }[];
+};
+type CompletionDetails = {
+  displayParts: { text: string }[];
+  documentation: unknown;
+  tags?: { name: string; text?: unknown }[];
+  codeActions?: { changes: { fileName: string; textChanges: { start: Loc; end: Loc; newText: string }[] }[] }[];
+};
 type Diag = { start: Loc; end: Loc; text: string; code: number; category: string };
 
+type At = Loc & { file: string };
+
+async function completions(server: TsServer, at: At): Promise<TsReply> {
+  const c = await server.request<CompletionInfo | undefined>('completionInfo', at).catch(() => undefined);
+  return {
+    completions: (c?.entries ?? []).map((e) => ({
+      name: e.name,
+      kind: e.kind,
+      sort: e.sortText,
+      ...(e.insertText !== undefined && { insert: e.insertText }),
+      ...(e.source && { source: e.source, module: moduleName(at.file, e.source) }),
+      ...(e.data !== undefined && { data: e.data }),
+      ...(e.hasAction && { action: true as const }),
+    })),
+  };
+}
+
+// The entry's signature and docs, and its auto-import edits in this file as offsets in text.
+async function completionDetails(server: TsServer, at: At, text: string, entry: TsCompletionEntry): Promise<TsReply> {
+  const [d] =
+    (await server
+      .request<CompletionDetails[] | undefined>('completionEntryDetails', { ...at, entryNames: [entry] })
+      .catch(() => undefined)) ?? [];
+  if (!d) return { details: null };
+  const edits: TsEdit[] = (d.codeActions ?? []).flatMap((a) =>
+    a.changes
+      .filter((c) => c.fileName === at.file)
+      .flatMap((c) =>
+        c.textChanges.map((t) => ({ from: offsetAt(text, t.start), to: offsetAt(text, t.end), insert: t.newText })),
+      ),
+  );
+  return {
+    details: { text: d.displayParts.map((p) => p.text).join(''), docs: docsOf(d.documentation, d.tags), edits },
+  };
+}
+
 // Answers one language request for a file in root, using the editor's unsaved text.
-export async function tsQuery(server: TsServer, rel: string, text: string, op: TsOp, pos = 0): Promise<TsReply> {
+export async function tsQuery(
+  server: TsServer,
+  rel: string,
+  text: string,
+  op: TsOp,
+  pos = 0,
+  entry?: TsCompletionEntry,
+): Promise<TsReply> {
   const root = server.root;
   const file = safeResolve(root, rel);
   if (!TS_FILE.test(file)) return { error: 'not a TypeScript or JavaScript file' };
@@ -174,15 +252,11 @@ export async function tsQuery(server: TsServer, rel: string, text: string, op: T
     if (op === 'quickinfo') {
       const q = await server.request<QuickInfo | undefined>('quickinfo', at).catch(() => undefined);
       if (!q?.displayString) return { info: null };
-      const tags = (q.tags ?? []).map((t) => `@${t.name} ${docText(t.text)}`.trim());
-      return {
-        info: {
-          kind: q.kind,
-          text: q.displayString,
-          docs: [docText(q.documentation), ...tags].filter(Boolean).join('\n'),
-        },
-      };
+      return { info: { kind: q.kind, text: q.displayString, docs: docsOf(q.documentation, q.tags) } };
     }
+    if (op === 'completions') return await completions(server, at);
+    if (op === 'completionDetails')
+      return entry ? await completionDetails(server, at, text, entry) : { error: 'completionDetails needs an entry' };
     if (op === 'definition') {
       const defs = (await server.request<FileSpan[] | undefined>('definition', at)) ?? [];
       return { spans: defs.filter((d) => inside(d.file, root)).map((d) => span(root, d)) };
@@ -213,5 +287,5 @@ export async function tsQuery(server: TsServer, rel: string, text: string, op: T
   }
 }
 
-export const tsRequest = (root: string, rel: string, text: string, op: TsOp, pos?: number) =>
-  tsQuery(serverFor(path.resolve(root)), rel, text, op, pos);
+export const tsRequest = (root: string, rel: string, text: string, op: TsOp, pos?: number, entry?: TsCompletionEntry) =>
+  tsQuery(serverFor(path.resolve(root)), rel, text, op, pos, entry);

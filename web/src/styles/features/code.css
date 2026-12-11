@@ -610,6 +610,24 @@
   background: var(--accent-soft);
   color: var(--fg);
 }
+.cd-editor .cm-editor .cm-tooltip-autocomplete > ul {
+  font-family: var(--font-code);
+  font-size: var(--code-fs);
+}
+.cd-editor .cm-editor .cm-tooltip-autocomplete > ul > li[aria-selected] {
+  background: var(--accent-soft);
+  color: var(--fg);
+}
+.cd-editor .cm-editor .cm-completionMatchedText {
+  color: var(--accent);
+  text-decoration: none;
+}
+.cd-editor .cm-editor .cm-completionDetail {
+  color: var(--fg-muted);
+}
+.cd-editor .cm-editor .cm-completionInfo {
+  padding: 0;
+}
 .cd-refs {
   display: flex;
   flex-direction: column;
