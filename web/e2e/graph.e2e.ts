@@ -115,6 +115,25 @@ test('commit search swaps the graph for matches and Esc brings it back', async (
   await expect(graph.locator('.graph-lanes').first()).toBeVisible();
 });
 
+test('Show in Graph leaves the search and pages the graph to the result', async ({ page }) => {
+  await screens['source-control'](page);
+  const graph = page.getByRole('tree', { name: 'Commit graph' });
+  const box = page.getByRole('searchbox', { name: /Search commits/ });
+  await box.fill('sha:a000993');
+  const hit = graph.locator('.graph-row').filter({ hasText: 'a000993' });
+  await expect(graph.locator('.graph-row')).toHaveCount(1);
+  await hit.click({ button: 'right' });
+  await expect(page.getByRole('menuitem').first()).toHaveText('Show in Graph');
+  await page.getByRole('menuitem', { name: 'Show in Graph' }).click();
+  await expect(box).toHaveValue('');
+  await expect(graph.locator('.graph-lanes').first()).toBeVisible();
+  await expect(hit).toBeInViewport();
+  await expect(hit).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('region', { name: 'Commit details' })).toBeVisible();
+  await hit.click({ button: 'right' });
+  await expect(page.getByRole('menuitem').first()).toHaveText('Copy SHA');
+});
+
 test('a picked commit shows its details and a file opens its diff at that commit', async ({ page }, info) => {
   await screens['source-control'](page);
   const graph = page.getByRole('tree', { name: 'Commit graph' });

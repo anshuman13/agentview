@@ -9,6 +9,7 @@ import {
   RowList,
   SearchBox,
   SectionHeader,
+  toast,
 } from '../../ui';
 import { RowGap, rowHeight, useRowSlice } from '../../ui/hooks/useRowSlice';
 import { save, stored } from '../../ui/util';
@@ -131,6 +132,12 @@ export function CommitGraph({
     setSeek(wanted);
     box.current?.scrollIntoView({ block: 'nearest' });
   }, [wanted]);
+  const showInGraph = (hash: string) => {
+    setQuery('');
+    setPicked(hash);
+    setExpanded(true);
+    setSeek(hash);
+  };
   // A new search, or leaving one, starts the list at the top.
   const shown = useRef(search);
   useEffect(() => {
@@ -139,15 +146,19 @@ export function CommitGraph({
     box.current.scrollTop = 0;
   }, [search]);
   const graphNext = graph.next;
+  // Waits for a cleared search to settle, so its scroll to the top comes before the scroll to the commit.
   useEffect(() => {
-    if (!seek) return;
+    if (!seek || search) return;
     const i = graph.commits.findIndex((c) => c.hash === seek);
     if (i >= 0) {
       setSeek(null);
       if (box.current) box.current.scrollTop = Math.max(0, i + work - 2) * rowHeight(box.current);
     } else if (graph.more && !graph.error && graph.commits.length < SEEK_MAX) graphNext();
-    else if (graph.loaded) setSeek(null);
-  }, [seek, graph.commits, graph.more, graph.error, graph.loaded, graphNext, work]);
+    else if (graph.loaded) {
+      setSeek(null);
+      toast(`${seek.slice(0, 7)} is not in the first ${SEEK_MAX} commits of the graph`);
+    }
+  }, [seek, search, graph.commits, graph.more, graph.error, graph.loaded, graphNext, work]);
 
   // A contributor row's author filter.
   const asked = graphSearch.use();
@@ -219,6 +230,7 @@ export function CommitGraph({
               onCompare={onCompare}
               onCompareWith={onCompareWith}
               undo={undoable(c, graph.page)}
+              onShowInGraph={search ? () => showInGraph(c.hash) : undefined}
             />
           )
         }

@@ -86,8 +86,11 @@ export function CommitMenuItems({
   onCompare,
   onCompareWith,
   undo,
+  onShowInGraph,
 }: {
   commit: GraphCommit;
+  // A search result row: leave the search and seek the commit in the graph.
+  onShowInGraph?: () => void;
   // HEAD, not yet on its upstream: offer Undo Commit.
   undo?: boolean;
   origin?: string;
@@ -118,6 +121,14 @@ export function CommitMenuItems({
     });
   return (
     <>
+      {onShowInGraph && (
+        <>
+          <MenuItem icon="git-commit" onClick={onShowInGraph}>
+            Show in Graph
+          </MenuItem>
+          <MenuSeparator />
+        </>
+      )}
       <MenuItem icon="copy" onClick={() => copy(hash)}>
         Copy SHA
       </MenuItem>

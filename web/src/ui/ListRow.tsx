@@ -202,7 +202,7 @@ export function RowList({
       focused.current = null;
       const lost = !document.activeElement || document.activeElement === document.body;
       const at = focusAfterRemoval(gone.at, all.length);
-      if (lost && at >= 0) all[at].focus();
+      if (lost && at >= 0) all[at].focus({ preventScroll: true });
       else if (lost && box.current) {
         box.current.tabIndex = -1;
         box.current.focus();
