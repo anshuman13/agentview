@@ -89,7 +89,7 @@ export function CommitGraph({
   files: GitFile[];
   run: Run;
   onCompare: (hash: string) => void;
-  onCompareWith: (hash: string) => void;
+  onCompareWith: (hash: string, worktree?: boolean) => void;
 }) {
   const [query, setQuery] = useState('');
   const search = useSettled(query);

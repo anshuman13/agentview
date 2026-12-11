@@ -97,7 +97,7 @@ export function CommitMenuItems({
   run: Run;
   ask: (req: ConfirmRequest) => void;
   onCompare: (hash: string) => void;
-  onCompareWith: (hash: string) => void;
+  onCompareWith: (hash: string, worktree?: boolean) => void;
 }) {
   const { hash } = commit;
   const short = hash.slice(0, 7);
@@ -196,6 +196,9 @@ export function CommitMenuItems({
       </MenuItem>
       <MenuItem icon="git-compare" onClick={() => onCompareWith(hash)}>
         Compare with...
+      </MenuItem>
+      <MenuItem icon="git-compare" onClick={() => onCompareWith(hash, true)}>
+        Compare with Working Tree
       </MenuItem>
     </>
   );

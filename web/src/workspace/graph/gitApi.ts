@@ -34,4 +34,4 @@ export const fetchFileLog = (path: string, lines: string | undefined, skip: numb
   get<GraphSearch>('log', { path, lines, skip, limit });
 export type CompareMode = '2' | '3';
 export const fetchCompare = (a: string, b: string, mode: CompareMode, hideWs: boolean) =>
-  get<DiffFiles & { commits: GitCommit[] }>('compare', { a, b, mode, ws: hideWs ? '0' : undefined });
+  get<DiffFiles & { commits: GitCommit[]; from?: string }>('compare', { a, b, mode, ws: hideWs ? '0' : undefined });

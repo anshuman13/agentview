@@ -218,6 +218,33 @@ describe('stats, file and compare', () => {
     await expect(route(merge.dir, 'compare', { a: '--all', b: 'main' })).rejects.toThrow('Pick');
     await expect(route(merge.dir, 'compare', { a: 'nope', b: 'main' })).rejects.toThrow('Unknown ref');
   });
+
+  it('compares a ref with the working tree', async () => {
+    const { dir, sh } = tempRepo();
+    writeFileSync(path.join(dir, 'a.txt'), 'one\n');
+    writeFileSync(path.join(dir, 'gone.txt'), 'x\n');
+    sh(['add', '.']);
+    sh(['commit', '-q', '-m', 'init']);
+    writeFileSync(path.join(dir, 'a.txt'), 'one\ntwo\n');
+    writeFileSync(path.join(dir, 'added.txt'), 'new\n');
+    sh(['add', 'added.txt']);
+    writeFileSync(path.join(dir, 'untracked.txt'), 'u\n');
+    rmSync(path.join(dir, 'gone.txt'));
+    type Compare = {
+      files: { path: string; additions: number; deletions: number }[];
+      commits: unknown[];
+      from: string;
+    };
+    const work = await route<Compare>(dir, 'compare', { a: 'HEAD', b: 'WORKTREE', mode: '2' });
+    expect(work.files.sort((x, y) => x.path.localeCompare(y.path))).toEqual([
+      { path: 'a.txt', additions: 1, deletions: 0 },
+      { path: 'added.txt', additions: 1, deletions: 0 },
+      { path: 'gone.txt', additions: 0, deletions: 1 },
+    ]);
+    expect(work.commits).toEqual([]);
+    expect(work.from).toBe(sh(['rev-parse', 'HEAD']));
+    await expect(route(dir, 'compare', { a: 'WORKTREE', b: 'HEAD' })).rejects.toThrow('Unknown ref');
+  });
 });
 
 describe('commit details', () => {

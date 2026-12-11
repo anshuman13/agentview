@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { GitRefs } from '../../../../shared/protocol';
 import { errText } from '../../../../shared/util';
+import { setUi } from '../../app/store';
 import { Button, IconButton, Loading, QuickPick, SectionHeader, SegmentedControl, Tooltip } from '../../ui';
 import { save, stored } from '../../ui/util';
 import { Committed } from '../changes/Committed';
@@ -15,7 +16,16 @@ const MODES = [
   { value: '2', label: 'a..b' },
   { value: '3', label: 'a...b' },
 ] as const;
-const short = (ref: string) => (/^[0-9a-f]{40}$/.test(ref) ? ref.slice(0, 7) : ref);
+export const WORKTREE = 'WORKTREE';
+const short = (ref: string) => (ref === WORKTREE ? 'Working Tree' : /^[0-9a-f]{40}$/.test(ref) ? ref.slice(0, 7) : ref);
+
+// A file of a Working Tree compare: the working file, editable, against the left side.
+const openWorking = (ref: string, hash: string) => (path: string) =>
+  setUi({
+    openFile: path,
+    openRev: { hash, path, base: hash, view: 'work', label: short(ref) },
+    follow: false,
+  });
 
 type Got = { key: string; data?: Awaited<ReturnType<typeof fetchCompare>>; error?: string };
 
@@ -79,7 +89,12 @@ function CompareView({
       <SectionHeader label="Compare" actions={<IconButton icon="close" label="Close compare" onClick={onClose} />} />
       <div className="graph-compare-bar">
         {side('a')}
-        <IconButton icon="arrow-swap" label="Swap sides" onClick={() => onChange({ ...value, a: b, b: a })} />
+        <IconButton
+          icon="arrow-swap"
+          label="Swap sides"
+          onClick={() => onChange({ ...value, a: b, b: a })}
+          disabled={b === WORKTREE}
+        />
         {side('b')}
         <SegmentedControl
           label="Compare mode"
@@ -97,6 +112,7 @@ function CompareView({
         <Committed
           branch={{ ...shown.data, base: a }}
           label={shown.data.commits.length ? 'Commits' : 'Files'}
+          onOpen={b === WORKTREE && shown.data.from ? openWorking(a, shown.data.from) : undefined}
           hideWs={hideWs}
           onHideWs={(on) => {
             save(HIDE_WS_KEY, on);
@@ -109,6 +125,7 @@ function CompareView({
         <QuickPick
           title={picker.side === 'a' ? 'Compare from' : 'Compare to'}
           items={[
+            ...(picker.side === 'b' ? [{ value: WORKTREE, label: 'Working Tree', detail: 'Files on disk' }] : []),
             { value: 'HEAD', label: 'HEAD', detail: 'Checked out' },
             ...branchItems(picker.refs),
             ...picker.refs.tags.map((t) => ({ value: t.name, label: t.name, detail: 'Tag' })),

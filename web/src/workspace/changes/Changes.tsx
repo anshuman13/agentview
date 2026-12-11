@@ -27,7 +27,7 @@ import { askChat, insertText } from '../../chat/chatActions';
 import { CopyPathItems } from '../files/CopyPathItems';
 import { mentionOf } from '../files/copyPathLogic';
 import { Committed, useBranchDiff } from './Committed';
-import { Compare, type CompareState } from '../graph/Compare';
+import { Compare, type CompareState, WORKTREE } from '../graph/Compare';
 import { CommitGraph } from '../graph/CommitGraph';
 import { History } from '../graph/History';
 import { RefLists } from '../graph/RefLists';
@@ -356,7 +356,8 @@ export function Changes() {
   const diff = useBranchDiff(cwd, id);
   const [loads, setLoads] = useState(0);
   const [compare, setCompare] = useState<CompareState | null>(null);
-  const compareWith = (hash: string) => setCompare({ a: 'HEAD', b: hash, mode: '2', pick: 'a' });
+  const compareWith = (hash: string, worktree = false) =>
+    setCompare(worktree ? { a: hash, b: WORKTREE, mode: '2' } : { a: 'HEAD', b: hash, mode: '2', pick: 'a' });
   const reload = () => {
     diff.reload();
     setLoads((n) => n + 1);

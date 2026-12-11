@@ -266,14 +266,24 @@ async function verify(cwd: string, ref: string) {
   return hash;
 }
 
-// Two refs compared: two-dot diffs a against b, three-dot diffs their merge base against b. Commits are those in b and not in a.
+const WORKTREE = 'WORKTREE';
+
+// Two refs compared: two-dot diffs a against b, three-dot diffs their merge base against b. Commits are those in b and
+// not in a. b WORKTREE diffs a (or its merge base with HEAD) against the working files, without untracked files or
+// commits; `from` is the commit diffed from.
 export async function compareRefs(cwd: string, query: URLSearchParams) {
-  const [a, b] = await Promise.all([verify(cwd, query.get('a') ?? ''), verify(cwd, query.get('b') ?? '')]);
+  const work = query.get('b') === WORKTREE;
+  const [a, b] = await Promise.all([
+    verify(cwd, query.get('a') ?? ''),
+    verify(cwd, work ? 'HEAD' : (query.get('b') ?? '')),
+  ]);
   const three = query.get('mode') === '3';
   const from = three ? await trimmed(safeGit(cwd, ['merge-base', a, b])) : a;
   if (!from) throw new Error('These refs share no history');
+  const ws = query.get('ws') !== '0';
+  if (work) return { ...(await diffSince(cwd, from, [], undefined, ws)), commits: [], from };
   const [diff, log] = await Promise.all([
-    diffSince(cwd, from, [b], undefined, query.get('ws') !== '0'),
+    diffSince(cwd, from, [b], undefined, ws),
     safeGit(cwd, ['log', `--max-count=${MAX_COMPARE_COMMITS}`, '--format=%h%x1f%ct%x1f%s', `${a}..${b}`]),
   ]);
   return { ...diff, commits: parseLog(log) };

@@ -150,16 +150,26 @@ function DiffMenu({ onFold, hideWs, onHideWs, scope, onScope }: DiffOpts & { onF
   );
 }
 
+const DELETED = /^@@ -\S+ \+0,0 @@/;
+
 // What the branch committed since it left the default branch, on the default branch itself what it has not pushed:
 // a Commits section (a commit row picks that commit's files, loaded on their own) over a Files section whose rows
-// open to their patch.
+// open to their patch. With `onOpen` a file row opens in the editor instead (a deleted file still
+// shows its patch).
 export function Committed({
   branch,
   current,
   onBase,
   label,
+  onOpen,
   ...opts
-}: DiffOpts & { branch: BranchDiff; current?: string; onBase?: (base: string | null) => void; label?: string }) {
+}: DiffOpts & {
+  branch: BranchDiff;
+  current?: string;
+  onBase?: (base: string | null) => void;
+  label?: string;
+  onOpen?: (path: string) => void;
+}) {
   const { hideWs } = opts;
   const commits = branch.commits ?? [];
   const [pick, setPick] = useState<string | null>(null);
@@ -267,7 +277,11 @@ export function Committed({
                   description={f.path.includes('/') ? f.path.slice(0, -name.length - 1) : undefined}
                   tip={f.path}
                   trailing={<Counts a={f.additions} d={f.deletions} />}
-                  onClick={() => setOpenFiles(toggled(openFiles, f.path))}
+                  onClick={() =>
+                    onOpen && !DELETED.test(diffs.get(f.path) ?? '')
+                      ? onOpen(f.path)
+                      : setOpenFiles(toggled(openFiles, f.path))
+                  }
                 />
                 {on && <Patch text={diffs.get(f.path)} />}
               </div>

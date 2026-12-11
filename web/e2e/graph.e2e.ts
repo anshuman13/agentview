@@ -263,6 +263,7 @@ test('a commit menu offers copy, GitHub, branch, tag, cherry-pick, revert and co
     'Reset Current Branch to Here...',
     'Compare with HEAD',
     'Compare with...',
+    'Compare with Working Tree',
   ]);
   await items.filter({ hasText: 'Checkout (Detached)' }).click();
   const posts: unknown[] = [];
@@ -629,6 +630,47 @@ test('line history from the blame card, then file history and a compare', async 
   await compare.getByRole('button', { name: 'Swap sides' }).click();
   await expect(compare.locator('.graph-compare-bar .bt').first()).toHaveText('def5678');
   await compare.screenshot({ path: info.outputPath('compare.png') });
+});
+
+test('Compare with Working Tree lists files on disk and opens them editable', async ({ page }, info) => {
+  const asked: URLSearchParams[] = [];
+  await page.route(
+    (u) => u.pathname === '/api/git/compare',
+    (r) => {
+      asked.push(new URL(r.request().url()).searchParams);
+      return r.fulfill({
+        json: {
+          files: [
+            { path: 'src/login.ts', additions: 3, deletions: 1 },
+            { path: 'src/old.ts', additions: 0, deletions: 1 },
+          ],
+          diff: [
+            'diff --git a/src/login.ts b/src/login.ts\n--- a/src/login.ts\n+++ b/src/login.ts\n@@ -1 +1,3 @@\n-a\n+b\n+c\n+d\n',
+            'diff --git a/src/old.ts b/src/old.ts\ndeleted file mode 100644\n--- a/src/old.ts\n+++ /dev/null\n@@ -1 +0,0 @@\n-gone\n',
+          ].join(''),
+          commits: [],
+          from: 'e1e1e1e'.padEnd(40, '0'),
+        },
+      });
+    },
+  );
+  await screens['source-control'](page);
+  const lists = page.getByRole('region', { name: 'References' });
+  await lists.getByRole('treeitem', { name: 'Branch main', exact: true }).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Compare with Working Tree' }).click();
+  const compare = page.getByRole('region', { name: 'Compare' });
+  await expect(compare.locator('.graph-compare-bar .bt')).toHaveText(['main', 'Working Tree']);
+  await expect(compare.getByRole('button', { name: 'Swap sides' })).toBeDisabled();
+  await expect(compare.locator('.scm-commit-row')).toHaveCount(0);
+  expect(asked[0].get('a')).toBe('main');
+  expect(asked[0].get('b')).toBe('WORKTREE');
+  await compare.getByRole('treeitem', { name: /^old\.ts/ }).click();
+  await expect(compare.locator('.scm-file-diff').nth(1)).toContainText('gone');
+  await compare.screenshot({ path: info.outputPath('compare-worktree.png') });
+  await compare.getByRole('treeitem', { name: /^login\.ts/ }).click();
+  await expect(page.locator('.cd-crumbs')).toContainText('login.ts (main vs working tree)');
+  await page.getByRole('button', { name: 'Show the change against the compared commit' }).click();
+  await expect(page.locator('.cm-content')).not.toHaveAttribute('aria-readonly', 'true');
 });
 
 test('ref lists show branches, remotes, tags, stashes, worktrees and contributors', async ({ page }, info) => {

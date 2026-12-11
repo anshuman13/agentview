@@ -22,7 +22,7 @@ import { githubBranch, githubCompare, githubRepo } from './github';
 import { age } from './GraphRow';
 
 type Run = (action: string, body: object) => Promise<boolean>;
-type Props = { reload: string; run: Run; onCompareWith: (ref: string) => void };
+type Props = { reload: string; run: Run; onCompareWith: (ref: string, worktree?: boolean) => void };
 
 function Fold({
   label,
@@ -238,6 +238,9 @@ export function RefLists({ reload, run, onCompareWith }: Props) {
       </MenuItem>
       <MenuItem icon="git-compare" onClick={() => onCompareWith(ref)}>
         Compare with...
+      </MenuItem>
+      <MenuItem icon="git-compare" onClick={() => onCompareWith(ref, true)}>
+        Compare with Working Tree
       </MenuItem>
     </>
   );

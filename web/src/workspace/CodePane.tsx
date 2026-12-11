@@ -193,17 +193,23 @@ function GroupPane({ focused }: { focused: boolean }) {
   const readChat = useStore((s) =>
     focused ? fileChat(s.ui.openFile, s.ui.openFrom, s.live) : fileChat(other.file, other.from, s.live),
   );
-  // A commit's file from Source Control: read-only, always its diff against the commit's base.
+  // A commit's file from Source Control: read-only, always its diff against the commit's base. View "work" is the
+  // working file against that base, with the diff and file toggle of a changed file.
   const shownRev = useStore((s) => (s.ui.openRev?.path === s.ui.openFile ? s.ui.openRev : null));
   const rev = focused ? shownRev : null;
+  const work = rev?.view === 'work';
   const revFile = useRevFile(rev);
   const [diskFile, reload, mtime, markSaved] = useFile(
-    rev ? null : openFile,
+    rev && !work ? null : openFile,
     recent[0] === openFile ? recent : null,
     dirty,
     readChat,
   );
-  const file = rev ? revFile : diskFile;
+  const workFile = useMemo(
+    () => (work && diskFile && revFile ? { ...diskFile, original: revFile.original } : null),
+    [work, diskFile, revFile],
+  );
+  const file = work ? workFile : rev ? revFile : diskFile;
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: openFile is the trigger: another file drops the save state
   useEffect(() => {
@@ -261,12 +267,12 @@ function GroupPane({ focused }: { focused: boolean }) {
   const setPreview = (on: boolean) => setPreviews((p) => ({ ...p, [openFile]: on }));
 
   // Unsaved text shows in the file view: the diff against HEAD returns once it is saved or dropped.
-  const canDiff = !rev && Boolean(file?.original) && file?.original !== file?.content && !dirty;
+  const canDiff = (!rev || work) && Boolean(file?.original) && file?.original !== file?.content && !dirty;
   const untitled = isUntitled(openFile);
   const isDoc = !rev && isDocPath(openFile);
   const isTable = !rev && isTablePath(openFile);
   const showDoc = preview && (isDoc || isTable);
-  const diff = (!!rev && rev.view !== 'file') || (canDiff && mode === 'diff' && !showDoc);
+  const diff = (!!rev && !work && rev.view !== 'file') || (canDiff && mode === 'diff' && !showDoc);
 
   const onChange = (text: string) => {
     if (!file) return;
@@ -364,7 +370,7 @@ function GroupPane({ focused }: { focused: boolean }) {
             <Toggle
               on={diff}
               icon="diff"
-              title="Show the change against the last commit"
+              title={work ? 'Show the change against the compared commit' : 'Show the change against the last commit'}
               onClick={() => {
                 setPreview(false);
                 setMode(diff ? 'file' : 'diff');
@@ -477,7 +483,7 @@ function GroupPane({ focused }: { focused: boolean }) {
               <Editor
                 file={file}
                 diff={diff}
-                readOnly={Boolean(rev)}
+                readOnly={Boolean(rev) && !work}
                 split={split}
                 wrap={wrap}
                 changesOnly={changesOnly}
