@@ -154,7 +154,9 @@ info), `completions` (`{completions}`: name, kind, sort text, and for an auto-im
 `text`) or `rename` (with the new `name`: `{rename: [{path, edits}]}`, each edit a 1-based span and its `insert`, files
 outside the project dropped; a symbol tsserver cannot rename answers `{error}` with its reason), `codeFixes`
 (`{fixes: [{description, files}]}`, tsserver's fixes for each diagnostic or suggestion covering `pos`, files in the
-same shape as a rename) or `organizeImports` (`{edits: [{path, edits}]}` for the whole file); `pos` is the 0-based
+same shape as a rename), `organizeImports` (`{edits: [{path, edits}]}` for the whole file), `navtree` (`{symbols}`,
+every symbol of the file with its kind, 1-based line and column and nesting `depth`) or `navto` (with the query as
+`name`: `{symbols}` across the project, each with its `path` and `container`); `pos` is the 0-based
 offset in `text`. A failed request answers `{error}`.
 
 In the file view (`web/src/workspace/editor/ts/tsClient.ts`, only for those extensions):
@@ -184,6 +186,17 @@ In the file view (`web/src/workspace/editor/ts/tsClient.ts`, only for those exte
 - Diagnostics come through `@codemirror/lint` 750ms after typing stops: a wavy underline (error, warning, info
   colours), a dot in the gutter, the message on hover, F8 to the next one. The status bar shows the error and warning
   count before Ln/Col; a click opens the problems list (also the palette's Editor: Show Problems).
+
+## Go to Symbol
+
+The ⌘P switcher (`web/src/workspace/files/FileSwitcher.tsx`, modes in `files/symbolPick.ts`) reads its first
+character while a file is shown:
+- `@`, or ⇧⌘O (palette: Go to Symbol in Editor...), lists every symbol of the file in order, nested ones indented,
+  each with its kind icon and line. TS/JS files ask tsserver's `navtree`; other languages use the syntax tree scopes
+  of `editor/scopes.ts` (`allScopes`). Typing filters by name; Enter or a click moves the caret there.
+- `:12` or `:12:5` goes to that line and column.
+- `#`, or ⌘T (palette: Go to Symbol in Workspace...), asks tsserver's `navto` as you type and lists matches with their
+  container and file; a pick in another file opens it at the line. It needs a TS/JS file open.
 
 ## Settings
 

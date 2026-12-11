@@ -829,7 +829,9 @@ export type TsOp =
   | 'rename'
   | 'codeFixes'
   | 'organizeImports'
-  | 'signatureHelp';
+  | 'signatureHelp'
+  | 'navtree'
+  | 'navto';
 // A completion entry; `entry` sends name, source and data back for its details.
 export type TsCompletion = {
   name: string;
@@ -855,6 +857,16 @@ export type TsFileEdits = { path: string; edits: (Omit<TsSpan, 'path' | 'text'> 
 export type TsFix = { description: string; files: TsFileEdits[] };
 // The call's signature with the active parameter at [from, to) of text, its docs, and the signature's docs.
 export type TsSignature = { text: string; from: number; to: number; param: string; docs: string };
+// A symbol of the file (navtree, depth from 0) or of the project (navto, with its file and container).
+export type TsSymbol = {
+  name: string;
+  kind: string;
+  line: number;
+  col: number;
+  depth: number;
+  path?: string;
+  container?: string;
+};
 export type TsReply =
   | { info: { kind: string; text: string; docs: string } | null }
   | { spans: TsSpan[] }
@@ -865,6 +877,7 @@ export type TsReply =
   | { fixes: TsFix[] }
   | { edits: TsFileEdits[] }
   | { signature: TsSignature | null }
+  | { symbols: TsSymbol[] }
   | { error: string };
 export type MemoryFile = {
   path: string;

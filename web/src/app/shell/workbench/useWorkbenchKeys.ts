@@ -6,6 +6,8 @@ import { openSearch, useView, type View } from '../../../hub/view';
 import { command } from '../../../ui/util';
 import { findFocus, findScope } from './findScope';
 import { MAC } from './keys';
+import { activeEditorView } from '../../../workspace/editor/commands';
+import { openSwitcher } from '../../../workspace/files/switcherPrefix';
 
 const shown = (selector: string) => document.querySelector<HTMLElement>(selector)?.offsetParent != null;
 
@@ -59,6 +61,8 @@ export function useWorkbenchKeys({ toggleChat, toggleSidebar, toggleTerminal, sw
     const table: KeyRow[] = [
       { match: (e) => plain('f')(e) && !e.altKey, run: (e) => find(e, view.current), own: true },
       { match: (e) => e.key.toLowerCase() === 'p', run: () => setUi({ switcherOpen: true }) },
+      { match: (e) => e.key.toLowerCase() === 'o' && e.shiftKey && !!activeEditorView(), run: () => openSwitcher('@') },
+      { match: (e) => plain('t')(e) && !e.altKey && !!activeEditorView(), run: () => openSwitcher('#') },
       { match: (e) => e.key.toLowerCase() === 'o', run: () => setUi({ repoPicker: true }) },
       { match: (e) => e.key === ';', run: () => sideChat() },
       { match: (e) => e.code === 'KeyB' && e.altKey, run: () => toggleChat() },

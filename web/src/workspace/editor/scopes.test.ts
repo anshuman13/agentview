@@ -4,7 +4,7 @@ import { ensureSyntaxTree } from '@codemirror/language';
 import { javascript } from '@codemirror/lang-javascript';
 import { python } from '@codemirror/lang-python';
 import { markdown } from '@codemirror/lang-markdown';
-import { scopeChain, stickyLines, topScopes } from './scopes';
+import { allScopes, scopeChain, stickyLines, topScopes } from './scopes';
 
 function state(doc: string, lang: Extension) {
   const s = EditorState.create({ doc, extensions: lang });
@@ -36,6 +36,15 @@ describe('scopes in TypeScript', () => {
   });
   it('treats an arrow function constant as a function', () => {
     expect(names(scopeChain(s, at(s, 'a * 2')))).toEqual(['function total']);
+  });
+  it('lists every symbol with its depth for Go to Symbol', () => {
+    expect(allScopes(s).map((x) => `${x.depth} ${x.name}`)).toEqual([
+      '0 Shop',
+      '1 open',
+      '0 Item',
+      '0 total',
+      '0 main',
+    ]);
   });
   it('lists the top-level symbols, inside an export too', () => {
     expect(names(topScopes(s))).toEqual(['class Shop', 'interface Item', 'function total', 'function main']);

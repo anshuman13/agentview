@@ -143,3 +143,19 @@ export function jumpTo(view: EditorView, pos: number) {
   });
   view.focus();
 }
+
+// Every symbol of the file in document order, nested ones one depth deeper; every heading in Markdown.
+export function allScopes(state: EditorState): Scope[] {
+  const tree = syntaxTree(state);
+  if (isMarkdown(tree)) return headings(tree, state.doc);
+  const out: Scope[] = [];
+  const walk = (node: SyntaxNode, depth: number) => {
+    for (let c = node.firstChild; c; c = c.nextSibling) {
+      const s = scopeOf(c, state.doc, depth);
+      if (s) out.push(s);
+      walk(c, s ? depth + 1 : depth);
+    }
+  };
+  walk(tree.topNode, 0);
+  return out;
+}

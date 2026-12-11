@@ -30,6 +30,7 @@ const commandsOf = () => (active ? [...active.commands, ...extra] : []);
 export function setActiveEditor(view: EditorView, commands: EditorCommand[]) {
   active = { view, commands };
 }
+export const activeEditorView = () => active?.view ?? null;
 export function clearActiveEditor(view: EditorView) {
   if (active?.view === view) active = null;
 }

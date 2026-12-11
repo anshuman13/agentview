@@ -9,6 +9,7 @@ import type {
   TsOp,
   TsReply,
   TsSpan,
+  TsSymbol,
 } from '../../../shared/protocol.js';
 import { errText, inside } from '../../../shared/util.js';
 import { safeResolve } from './paths.js';
@@ -420,6 +421,53 @@ async function diagnostics(server: TsServer, file: string): Promise<TsReply> {
   return { diagnostics: list };
 }
 
+type NavTree = {
+  text: string;
+  kind: string;
+  spans: { start: Loc }[];
+  nameSpan?: { start: Loc };
+  childItems?: NavTree[];
+};
+
+// Every symbol of the file in document order, nested ones one depth deeper; the file's own node is left out.
+async function navtree(server: TsServer, file: string): Promise<TsReply> {
+  const tree = await server.request<NavTree | undefined>('navtree', { file });
+  const symbols: TsSymbol[] = [];
+  const walk = (items: NavTree[] | undefined, depth: number) => {
+    for (const n of items ?? []) {
+      const at = n.nameSpan?.start ?? n.spans[0].start;
+      if (n.kind !== 'alias') symbols.push({ name: n.text, kind: n.kind, line: at.line, col: at.offset, depth });
+      walk(n.childItems, depth + 1);
+    }
+  };
+  walk(tree?.childItems, 0);
+  return { symbols: symbols.sort((a, b) => a.line - b.line || a.col - b.col) };
+}
+
+type NavtoItem = { name: string; kind: string; file: string; start: Loc; containerName?: string };
+
+// Symbols across the project whose name matches the query, files outside the project left out.
+async function navto(server: TsServer, file: string, query: string): Promise<TsReply> {
+  const items = await server.request<NavtoItem[] | undefined>('navto', {
+    file,
+    searchValue: query,
+    maxResultCount: 200,
+  });
+  return {
+    symbols: (items ?? [])
+      .filter((i) => inside(i.file, server.root) && !i.file.includes('/node_modules/'))
+      .map((i) => ({
+        name: i.name,
+        kind: i.kind,
+        line: i.start.line,
+        col: i.start.offset,
+        depth: 0,
+        path: path.relative(server.root, i.file),
+        ...(i.containerName && { container: i.containerName }),
+      })),
+  };
+}
+
 type Ask = { server: TsServer; at: At; text: string; entry?: TsCompletionEntry; name?: string };
 const OPS: Record<TsOp, (a: Ask) => Promise<TsReply>> = {
   quickinfo: (a) => quickinfo(a.server, a.at),
@@ -433,6 +481,8 @@ const OPS: Record<TsOp, (a: Ask) => Promise<TsReply>> = {
   definition: (a) => definition(a.server, a.at),
   references: (a) => references(a.server, a.at),
   diagnostics: (a) => diagnostics(a.server, a.at.file),
+  navtree: (a) => navtree(a.server, a.at.file),
+  navto: async (a) => (a.name ? navto(a.server, a.at.file, a.name) : { error: 'navto needs a name' }),
 };
 
 export type TsBuffer = { path: string; text: string };

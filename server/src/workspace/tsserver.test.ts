@@ -130,6 +130,20 @@ describe('tsQuery', () => {
     });
   });
 
+  it('lists the symbols of a file and finds symbols across the project', async () => {
+    const text = 'export class Box {\n  size = 1;\n  grow() {}\n}\n';
+    expect(await tsQuery(server, 'box.ts', text, 'navtree')).toEqual({
+      symbols: [
+        { name: 'Box', kind: 'class', line: 1, col: 14, depth: 0 },
+        { name: 'size', kind: 'property', line: 2, col: 3, depth: 1 },
+        { name: 'grow', kind: 'method', line: 3, col: 3, depth: 1 },
+      ],
+    });
+    expect(await tsQuery(server, 'main.ts', main, 'navto', 0, undefined, 'add')).toEqual({
+      symbols: [{ name: 'add', kind: 'function', line: 2, col: 1, depth: 0, path: 'lib.ts' }],
+    });
+  });
+
   it('refuses other files and paths outside the project', async () => {
     expect(await tsQuery(server, 'notes.md', '', 'diagnostics')).toEqual({
       error: 'not a TypeScript or JavaScript file',

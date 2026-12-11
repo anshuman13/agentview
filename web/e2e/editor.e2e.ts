@@ -1044,3 +1044,77 @@ test('change markers: bars against HEAD, peek with Revert Change and Alt+F5 in b
   await expect(page.locator('.cd-pane .cd-chg-modify')).toHaveCount(0);
   await expect(page.locator('.cd-pane').getByRole('button', { name: 'Save', exact: true })).toBeVisible();
 });
+
+test('Go to Symbol: Shift+Cmd+O lists and jumps, : goes to a line, Cmd+T opens a workspace symbol', async ({
+  page,
+}, info) => {
+  const code = 'export class Cart {\n  size = 1;\n  add() {}\n}\n\nexport function total() {}\n';
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => r.fulfill({ json: { content: code, mtime: 1 } }),
+  );
+  await page.route(
+    (u) => u.pathname === '/api/ts',
+    (r) => {
+      const body = r.request().postDataJSON() as { op: string; name?: string };
+      if (body.op === 'navtree')
+        return r.fulfill({
+          json: {
+            symbols: [
+              { name: 'Cart', kind: 'class', line: 1, col: 14, depth: 0 },
+              { name: 'size', kind: 'property', line: 2, col: 3, depth: 1 },
+              { name: 'add', kind: 'method', line: 3, col: 3, depth: 1 },
+              { name: 'total', kind: 'function', line: 6, col: 17, depth: 0 },
+            ],
+          },
+        });
+      if (body.op === 'navto')
+        return r.fulfill({
+          json: {
+            symbols: [
+              {
+                name: 'mentions',
+                kind: 'const',
+                line: 1,
+                col: 1,
+                depth: 0,
+                path: 'server/src/session/chatMentions.ts',
+              },
+            ],
+          },
+        });
+      return r.fulfill({ json: { error: 'stub' } });
+    },
+  );
+  await openExplorer(page);
+  await page.getByRole('tree', { name: 'Files' }).locator('[data-path="server/src/session/compaction.ts"]').click();
+  const content = page.locator('.cd-pane .cm-content');
+  await expect(content).toContainText('class Cart');
+  await content.click();
+
+  await page.keyboard.press('ControlOrMeta+Shift+O');
+  const list = page.getByRole('listbox', { name: 'Symbols' });
+  await expect(list.getByRole('option')).toHaveText(['Cart1', 'size2', 'add3', 'total6']);
+  await page
+    .locator('.switcher')
+    .evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)));
+  await page.screenshot({ path: info.outputPath('editor-go-to-symbol.png') });
+  await page.keyboard.type('tot');
+  await expect(list.getByRole('option')).toHaveText(['total6']);
+  await page.keyboard.press('Enter');
+  await expect(list).toBeHidden();
+  await expect(page.locator('.cd-pane .cm-activeLine')).toContainText('function total');
+
+  await page.keyboard.press('ControlOrMeta+P');
+  await page.keyboard.type(':2');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.cd-pane .cm-activeLine')).toContainText('size = 1');
+
+  await page.keyboard.press('ControlOrMeta+T');
+  await page.keyboard.type('ment');
+  const found = page.getByRole('listbox', { name: 'Symbols' }).getByRole('option');
+  await expect(found).toHaveText(['mentionsserver/src/session/chatMentions.ts:1']);
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.cd-pane .cm-activeLine')).toBeVisible();
+  await expect(page.getByRole('tab', { name: /chatMentions\.ts/ })).toBeVisible();
+});

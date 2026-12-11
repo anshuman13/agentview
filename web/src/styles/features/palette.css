@@ -187,6 +187,19 @@
   color: var(--fg-muted);
   font-size: var(--text-small);
 }
+.switcher li .fs-indent {
+  flex: none;
+  width: var(--indent);
+}
+.switcher li .fs-indent[data-depth='2'] {
+  width: calc(var(--indent) * 2);
+}
+.switcher li .fs-indent[data-depth='3'] {
+  width: calc(var(--indent) * 3);
+}
+.switcher li .fs-indent[data-depth='4'] {
+  width: calc(var(--indent) * 4);
+}
 .switcher li .fs-group {
   flex: none;
   margin-left: auto;

@@ -1,5 +1,5 @@
 import { parseWhen, stripWhen } from '../../hub/tasks/data/engine';
-import { match } from '../../workspace/files/FileSwitcher';
+import { match } from '../../workspace/files/fuzzyMatch';
 import { firstLine, readText, saveText } from '../../ui/util';
 import { compactAt, type ChatEvent, type ContextUsage, type SavedSession } from '../../../../shared/protocol';
 import { tokens } from '../../ops/usageLogic';

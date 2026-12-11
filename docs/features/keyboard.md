@@ -84,6 +84,9 @@ closes.
 | ⇧F3 | Find Previous |
 | ⌃G | Go to Line/Column... |
 
+With a file shown also: ⇧⌘O Go to Symbol in Editor and ⌘T Go to Symbol in Workspace (the ⌘P switcher with `@` or
+`#`; `:` there goes to a line).
+
 In a file with a HEAD version also: ⌥F5 Go to Next Change and ⇧⌥F5 Go to Previous Change.
 
 In a TypeScript or JavaScript file also: ⌃Space Trigger Suggest, F12 or ⌘-click Go to Definition, ⇧F12 Go to
