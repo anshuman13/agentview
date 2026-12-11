@@ -13,6 +13,12 @@ export function lineHashes(blame: GitBlame, lines: number): string[] {
   return out;
 }
 
+// The number of `line` in `hash`, the commit that blamed it; undefined when the blame has no such run.
+export function origLine(blame: GitBlame, hash: string, line: number) {
+  const h = blame.hunks.find((x) => x.hash === hash && line >= x.start && line < x.start + x.count);
+  return h && h.orig + line - h.start;
+}
+
 // Moves the per-line hashes through an edit: the lines a change touches become uncommitted, the rest keep their
 // commit. Whole lines inserted at a line start leave that line's commit alone.
 export function mapLines(hashes: string[], changes: ChangeSet, before: Text, after: Text): string[] {

@@ -198,6 +198,7 @@ export function CommitGraph({
           got={details}
           height={height}
           restore={(hash, path) => setAsk(restoreFile(hash, path, run))}
+          origin={graph.page?.origin}
         />
       );
     if (n < work)

@@ -13,17 +13,19 @@ export function parseBlame(out: string): GitBlame {
   let current: BlameCommit | undefined;
   let hash = '';
   let line = 0;
+  let orig = 0;
   for (const l of out.split('\n')) {
     if (l.startsWith('\t')) {
       const last = hunks.at(-1);
-      if (last?.hash === hash && last.start + last.count === line) last.count++;
-      else hunks.push({ hash, start: line, count: 1 });
+      if (last?.hash === hash && last.start + last.count === line && last.orig + last.count === orig) last.count++;
+      else hunks.push({ hash, start: line, count: 1, orig });
       continue;
     }
-    const head = /^([0-9a-f]{40}) \d+ (\d+)/.exec(l);
+    const head = /^([0-9a-f]{40}) (\d+) (\d+)/.exec(l);
     if (head) {
       [, hash] = head;
-      line = Number(head[2]);
+      orig = Number(head[2]);
+      line = Number(head[3]);
       current = commits[hash] ??= { author: '', email: '', at: 0, subject: '', message: '', path: '' };
       continue;
     }
@@ -58,8 +60,14 @@ export async function blame(cwd: string, query: URLSearchParams): Promise<GitBla
       if (result.commits[h] && body !== undefined) result.commits[h].message = body.trim();
     }
   }
-  const me = (await safeGit(cwd, ['config', 'user.email'], [0, 1])).trim();
-  return me ? { ...result, me } : result;
+  const [me, origin] = await Promise.all([
+    safeGit(cwd, ['config', 'user.email'], [0, 1]).then((s) => s.trim()),
+    safeGit(cwd, ['remote', 'get-url', 'origin'], [0, 2]).then(
+      (s) => s.trim(),
+      () => '',
+    ),
+  ]);
+  return { ...result, ...(me && { me }), ...(origin && { origin }) };
 }
 
 // The commits of one file, following renames, or with `lines=a,b` only those that touched lines a to b.

@@ -91,6 +91,7 @@ const cardField = StateField.define<Card | null>({
             cardView(
               {
                 hash,
+                line,
                 blame: view.state.field(blamed).blame as GitBlame,
                 lines: rangeAt(view, line),
                 onDone: () => view.dispatch({ effects: card.of(null) }),

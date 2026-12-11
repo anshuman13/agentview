@@ -51,6 +51,23 @@ describe('blame', () => {
     r.sh(['checkout', '-q', '--', 'src/b.txt']);
   });
 
+  it('gives each run its line number in the commit and the origin URL', async () => {
+    write('src/b.txt', '0\n1\ntwo\n3\n4\n');
+    const before = await route<GitBlame>(r.dir, 'blame', { path: 'src/b.txt' });
+    expect(before.hunks.map((h) => [h.start, h.orig])).toEqual([
+      [1, 1],
+      [2, 1],
+      [3, 2],
+      [4, 3],
+      [5, 4],
+    ]);
+    expect(before.origin).toBeUndefined();
+    r.sh(['remote', 'add', 'origin', 'git@github.com:o/r.git']);
+    expect((await route<GitBlame>(r.dir, 'blame', { path: 'src/b.txt' })).origin).toBe('git@github.com:o/r.git');
+    r.sh(['remote', 'remove', 'origin']);
+    r.sh(['checkout', '-q', '--', 'src/b.txt']);
+  });
+
   it('gives no hunks for an untracked file and refuses paths outside', async () => {
     write('loose.txt', 'x\n');
     expect(await route<GitBlame>(r.dir, 'blame', { path: 'loose.txt' })).toMatchObject({ hunks: [], commits: {} });

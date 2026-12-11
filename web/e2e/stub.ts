@@ -430,6 +430,7 @@ const gitRefs = () => ({
     {
       name: 'origin',
       url: 'git@github.com:o/r.git',
+      head: 'main',
       branches: [
         { name: 'main', hash: full('e1e1e1e') },
         { name: 'fix-login', hash: full('e1e1e1e') },

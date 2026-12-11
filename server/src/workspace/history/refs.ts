@@ -43,7 +43,7 @@ async function branches(cwd: string): Promise<RefBranch[]> {
 async function remotes(cwd: string): Promise<RefRemote[]> {
   const [names, refs] = await Promise.all([
     safeGit(cwd, ['remote']),
-    safeGit(cwd, ['for-each-ref', FIELDS('%(refname)', '%(objectname)'), 'refs/remotes']),
+    safeGit(cwd, ['for-each-ref', FIELDS('%(refname)', '%(objectname)', '%(symref:short)'), 'refs/remotes']),
   ]);
   return Promise.all(
     names
@@ -55,7 +55,10 @@ async function remotes(cwd: string): Promise<RefRemote[]> {
         const branches = rows(refs)
           .filter(([ref]) => ref.startsWith(prefix) && ref !== `${prefix}HEAD`)
           .map(([ref, hash]) => ({ name: ref.slice(13), hash }));
-        return { name, url, branches };
+        const head = rows(refs)
+          .find(([ref]) => ref === `${prefix}HEAD`)?.[2]
+          ?.slice(name.length + 1);
+        return { name, url, ...(head && { head }), branches };
       }),
   );
 }

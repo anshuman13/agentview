@@ -193,6 +193,7 @@ test('a commit file menu opens it against the working file and at the revision',
     'Open File at Revision',
     'Open File',
     'Restore File at This Revision...',
+    'Open File on GitHub',
     'File History',
     'Copy Path',
   ]);
@@ -485,10 +486,10 @@ async function routeBlame(page: Page) {
       r.fulfill({
         json: {
           hunks: [
-            { hash: b, start: 1, count: 5 },
-            { hash: a, start: 6, count: 4 },
-            { hash: '0'.repeat(40), start: 10, count: 1 },
-            { hash: b, start: 11, count: 2 },
+            { hash: b, start: 1, count: 5, orig: 1 },
+            { hash: a, start: 6, count: 4, orig: 20 },
+            { hash: '0'.repeat(40), start: 10, count: 1, orig: 10 },
+            { hash: b, start: 11, count: 2, orig: 6 },
           ],
           commits: {
             [a]: {
@@ -511,6 +512,7 @@ async function routeBlame(page: Page) {
             },
           },
           me: 'ada@x',
+          origin: 'git@github.com:o/r.git',
         },
       }),
   );
@@ -553,6 +555,47 @@ test("Open Changes in the blame card opens the commit's diff of the file under i
   await page.locator('.blame-card').getByRole('button', { name: 'Open Changes' }).click();
   await expect(page.locator('.cd-crumbs')).toContainText('compact.ts (abc1234)');
   await expect(page.locator('.cm-deletedChunk, .cm-deletedLine').first()).toContainText('SESSION_MINUTES = 15');
+});
+
+test('blame card, file menu and branch rows open GitHub', async ({ page }) => {
+  await routeBlame(page);
+  await page.addInitScript(() => {
+    const w = window as unknown as { opened: string[] };
+    w.opened = [];
+    window.open = (url) => {
+      w.opened.push(String(url));
+      return null;
+    };
+  });
+  const opened = () => page.evaluate(() => (window as unknown as { opened: string[] }).opened.at(-1));
+  await openExplorer(page);
+  await page.getByRole('tree', { name: 'Files' }).locator('[data-path="server/src/session/compaction.ts"]').click();
+  const pane = page.locator('.cd-pane');
+  await pane.locator('.cm-content').getByText('line6 = 6').click();
+  await pane.locator('.cm-blame-inline').hover();
+  await page.locator('.blame-card').getByRole('button', { name: 'Open Line on GitHub' }).click();
+  expect(await opened()).toBe(`https://github.com/o/r/blob/abc1234${'0'.repeat(33)}/server/src/session/compact.ts#L21`);
+
+  await screens['source-control'](page);
+  await page
+    .getByRole('tree', { name: 'Commit graph' })
+    .locator('.graph-row')
+    .filter({ hasText: 'Keep the user signed in' })
+    .click();
+  const details = page.getByRole('region', { name: 'Commit details' });
+  await details.getByRole('treeitem', { name: /^src\/login.ts/ }).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Open File on GitHub' }).click();
+  expect(await opened()).toMatch(/^https:\/\/github\.com\/o\/r\/blob\/abc1234\w*\/src\/login\.ts$/);
+
+  const lists = page.getByRole('region', { name: 'References' });
+  await lists.getByRole('treeitem', { name: 'Branch fix-login, current' }).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Open Branch on GitHub' }).click();
+  expect(await opened()).toBe('https://github.com/o/r/tree/fix-login');
+  await lists.getByRole('treeitem', { name: 'Branch fix-login, current' }).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Create Pull Request on GitHub' }).click();
+  expect(await opened()).toBe('https://github.com/o/r/compare/main...fix-login?expand=1');
+  await lists.getByRole('treeitem', { name: 'Branch feature/search' }).click({ button: 'right' });
+  await expect(page.getByRole('menuitem', { name: 'Open Branch on GitHub' })).toHaveCount(0);
 });
 
 test('line history from the blame card, then file history and a compare', async ({ page }, info) => {

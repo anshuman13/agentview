@@ -544,7 +544,12 @@ describe('refs', () => {
     });
     expect(refs.branches.find((b) => b.name === 'idle')).toMatchObject({ current: false, ahead: 0, behind: 0 });
     expect(refs.remotes).toEqual([
-      { name: 'origin', url: expect.any(String), branches: [{ name: 'origin/main', hash: expect.any(String) }] },
+      {
+        name: 'origin',
+        url: expect.any(String),
+        head: 'main',
+        branches: [{ name: 'origin/main', hash: expect.any(String) }],
+      },
     ]);
     expect(refs.worktrees.map((w) => [w.branch, w.current])).toEqual([
       ['main', true],

@@ -8,6 +8,7 @@ import { historyOf } from '../blame/blameStore';
 import { Counts } from '../../ui/code/DiffFiles';
 import { FileIcon } from '../files/FileIcon';
 import { fetchDetails } from './gitApi';
+import { githubFile } from './github';
 
 const STATUS: Record<string, string> = {
   M: 'Modified',
@@ -111,13 +112,16 @@ function FileMenu({
   open,
   d,
   restore,
+  origin,
 }: {
   path: string;
   deleted: boolean;
   open: () => void;
   d?: GitCommitDetail;
   restore?: (hash: string, path: string) => void;
+  origin?: string;
 }) {
+  const github = d && !deleted ? githubFile(origin, d.hash, path) : undefined;
   const at = (view: 'work' | 'file') =>
     setUi({
       openFile: path,
@@ -149,6 +153,11 @@ function FileMenu({
           Restore File at This Revision...
         </MenuItem>
       )}
+      {github && (
+        <MenuItem icon="github" onClick={() => window.open(github, '_blank', 'noreferrer')}>
+          Open File on GitHub
+        </MenuItem>
+      )}
       <MenuSeparator />
       <MenuItem icon="history" onClick={() => historyOf.set({ path })}>
         File History
@@ -165,10 +174,12 @@ export function CommitDetails({
   got,
   height,
   restore,
+  origin,
 }: {
   got: Details | null;
   height: number;
   restore?: (hash: string, path: string) => void;
+  origin?: string;
 }) {
   const d = got?.detail;
   const [subject, ...rest] = (d?.message ?? '').split('\n');
@@ -210,6 +221,7 @@ export function CommitDetails({
                   open={() => openRev(d, f)}
                   d={f.status === '?' ? undefined : d}
                   restore={restore}
+                  origin={origin}
                 />
               }
             />

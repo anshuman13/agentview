@@ -6,13 +6,14 @@ import { setUi } from '../../app/store';
 import { Avatar, Button, toast } from '../../ui';
 import { copyText } from '../../ui/util';
 import { age } from '../graph/GraphRow';
-import { isMe, UNCOMMITTED } from './blameLogic';
+import { githubFile } from '../graph/github';
+import { isMe, origLine, UNCOMMITTED } from './blameLogic';
 import { type LineRange, openCommit, showHistory } from './blameStore';
 
-type CardProps = { hash: string; blame: GitBlame; lines: LineRange; onDone: () => void };
+type CardProps = { hash: string; blame: GitBlame; line: number; lines: LineRange; onDone: () => void };
 
-// The hover card of a blamed line: who, when, the full message and sha, with Open Changes (the commit's diff of this file, under its name then), Open commit, Copy SHA and Line history.
-function BlameHover({ hash, blame, lines, onDone }: CardProps) {
+// The hover card of a blamed line: who, when, the full message and sha, with Open Changes (the commit's diff of this file, under its name then), Open commit, Copy SHA, Open Line on GitHub and Line history.
+function BlameHover({ hash, blame, line, lines, onDone }: CardProps) {
   const c = blame.commits[hash];
   const history = (
     <Button
@@ -33,6 +34,7 @@ function BlameHover({ hash, blame, lines, onDone }: CardProps) {
         <div className="blame-card-actions">{history}</div>
       </div>
     );
+  const github = githubFile(blame.origin, hash, c.path, origLine(blame, hash, line));
   const copy = () =>
     copyText(hash).then(
       () => toast('Copied'),
@@ -77,6 +79,11 @@ function BlameHover({ hash, blame, lines, onDone }: CardProps) {
         <Button small icon="copy" onClick={copy}>
           Copy SHA
         </Button>
+        {github && (
+          <Button small icon="github" onClick={() => window.open(github, '_blank', 'noreferrer')}>
+            Open Line on GitHub
+          </Button>
+        )}
         {history}
       </div>
     </div>

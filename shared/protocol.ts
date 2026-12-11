@@ -719,7 +719,8 @@ export type RefBranch = {
   behind: number;
   gone?: boolean;
 };
-export type RefRemote = { name: string; url: string; branches: { name: string; hash: string }[] };
+// `head`: the remote's default branch (refs/remotes/<name>/HEAD), without the remote prefix.
+export type RefRemote = { name: string; url: string; head?: string; branches: { name: string; hash: string }[] };
 export type RefStash = { ref: string; hash: string; at: number; subject: string; files: GitFile[] };
 export type RefWorktree = { path: string; branch?: string; hash: string; current: boolean };
 export type RefContributor = { name: string; email: string; commits: number };
@@ -745,8 +746,11 @@ export type BlameCommit = {
   from?: string;
 };
 export type GitBlame = {
-  hunks: { hash: string; start: number; count: number }[];
+  // `orig`: the first line's number in that commit.
+  hunks: { hash: string; start: number; count: number; orig: number }[];
   commits: Record<string, BlameCommit>;
+  // The fetch URL of `origin`, for links to the line on GitHub.
+  origin?: string;
   // The repo's user.email, so the editor can say "you".
   me?: string;
 };

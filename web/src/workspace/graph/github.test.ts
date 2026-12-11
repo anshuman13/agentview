@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { githubCommit, githubRepo } from './github';
+import { githubBranch, githubCommit, githubCompare, githubFile, githubRepo } from './github';
 
 describe('githubRepo', () => {
   it('reads https, ssh and scp-like GitHub remotes', () => {
@@ -19,5 +19,15 @@ describe('githubRepo', () => {
   it('links a commit', () => {
     expect(githubCommit('git@github.com:o/r.git', 'abc123')).toBe('https://github.com/o/r/commit/abc123');
     expect(githubCommit('https://gitlab.com/o/r', 'abc123')).toBeUndefined();
+  });
+
+  it('links a file, a branch and a pull request with each segment encoded', () => {
+    const o = 'git@github.com:o/r.git';
+    expect(githubFile(o, 'abc', 'src/a b/c#1.ts', 12)).toBe('https://github.com/o/r/blob/abc/src/a%20b/c%231.ts#L12');
+    expect(githubFile(o, 'abc', 'README.md')).toBe('https://github.com/o/r/blob/abc/README.md');
+    expect(githubBranch(o, 'feature/x#2')).toBe('https://github.com/o/r/tree/feature/x%232');
+    expect(githubCompare(o, 'main', 'feature/x')).toBe('https://github.com/o/r/compare/main...feature/x?expand=1');
+    expect(githubCompare(o, undefined, 'fix')).toBe('https://github.com/o/r/compare/fix?expand=1');
+    expect(githubFile('https://gitlab.com/o/r', 'abc', 'a')).toBeUndefined();
   });
 });
