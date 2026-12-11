@@ -14,7 +14,8 @@ import { readText, saveText, stored } from '../../ui/util';
 import { parseOutbox, type Queued } from './outboxLogic';
 
 // A commit's file; `base` is the revision to diff against, null for a root commit.
-export type OpenRev = { hash: string; path: string; base: string | null; from?: string };
+// view: "work" diffs the commit (base) against the working file, "file" shows the file at hash without a diff.
+export type OpenRev = { hash: string; path: string; base: string | null; from?: string; view?: 'work' | 'file' };
 
 type UiState = {
   connected: boolean;

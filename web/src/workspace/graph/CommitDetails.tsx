@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import type { CommitFile, GitCommitDetail, GitFile } from '../../../../shared/protocol';
 import { errText } from '../../../../shared/util';
 import { setUi } from '../../app/store';
-import { Avatar, CopyButton, ListRow, Tooltip, cssVars } from '../../ui';
+import { Avatar, CopyButton, ListRow, MenuItem, MenuSeparator, Tooltip, cssVars, toast } from '../../ui';
+import { copyText } from '../../ui/util';
+import { historyOf } from '../blame/blameStore';
 import { Counts } from '../../ui/code/DiffFiles';
 import { FileIcon } from '../files/FileIcon';
 import { fetchDetails } from './gitApi';
@@ -50,12 +52,14 @@ function FileRow({
   add,
   del,
   onOpen,
+  menu,
 }: {
   path: string;
   status: string;
   add?: number;
   del?: number;
   onOpen: () => void;
+  menu: ReactNode;
 }) {
   const name = path.slice(path.lastIndexOf('/') + 1);
   const dir = path.slice(0, -name.length - 1);
@@ -77,6 +81,7 @@ function FileRow({
         </>
       }
       onClick={onOpen}
+      menu={menu}
     />
   );
 }
@@ -87,6 +92,61 @@ const openRev = (d: GitCommitDetail, f: CommitFile) =>
     openRev: { hash: d.hash, path: f.path, base: d.parents[0] ?? null, ...(f.from && { from: f.from }) },
     follow: false,
   });
+const openFile = (path: string) => setUi({ openFile: path, follow: false });
+const copyPath = (path: string) =>
+  copyText(path).then(
+    () => toast('Copied'),
+    () => toast('Could not copy'),
+  );
+
+// A file row's menu; the commit's own items need a commit, and a deleted file drops those that open it.
+function FileMenu({
+  path,
+  deleted,
+  open,
+  d,
+}: {
+  path: string;
+  deleted: boolean;
+  open: () => void;
+  d?: GitCommitDetail;
+}) {
+  const at = (view: 'work' | 'file') =>
+    setUi({
+      openFile: path,
+      openRev: d && { hash: d.hash, path, base: view === 'work' ? d.hash : null, view },
+      follow: false,
+    });
+  return (
+    <>
+      <MenuItem icon="diff" onClick={open}>
+        Open Changes
+      </MenuItem>
+      {d && !deleted && (
+        <>
+          <MenuItem icon="git-compare" onClick={() => at('work')}>
+            Open Changes with Working File
+          </MenuItem>
+          <MenuItem icon="git-commit" onClick={() => at('file')}>
+            Open File at Revision
+          </MenuItem>
+        </>
+      )}
+      {!deleted && (
+        <MenuItem icon="go-to-file" onClick={() => openFile(path)}>
+          Open File
+        </MenuItem>
+      )}
+      <MenuSeparator />
+      <MenuItem icon="history" onClick={() => historyOf.set({ path })}>
+        File History
+      </MenuItem>
+      <MenuItem icon="copy" onClick={() => void copyPath(path)}>
+        Copy Path
+      </MenuItem>
+    </>
+  );
+}
 
 // Below a picked commit: its full message, author, date and sha, then its files; a file opens its diff in the editor.
 export function CommitDetails({ got, height }: { got: Details | null; height: number }) {
@@ -123,6 +183,7 @@ export function CommitDetails({ got, height }: { got: Details | null; height: nu
               add={f.add}
               del={f.del}
               onOpen={() => openRev(d, f)}
+              menu={<FileMenu path={f.path} deleted={f.status === 'D'} open={() => openRev(d, f)} d={d} />}
             />
           ))}
           {!d.files.length && <div className="scm-note">No file changes</div>}
@@ -141,7 +202,8 @@ export function WorkDetails({ files, height }: { files: GitFile[]; height: numbe
           key={`${f.staged ? 's' : 'w'}:${f.path}`}
           path={f.path}
           status={f.status === '?' ? 'U' : f.status}
-          onOpen={() => setUi({ openFile: f.path, follow: false })}
+          onOpen={() => openFile(f.path)}
+          menu={<FileMenu path={f.path} deleted={f.status === 'D'} open={() => openFile(f.path)} />}
         />
       ))}
     </section>

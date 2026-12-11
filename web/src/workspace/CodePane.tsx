@@ -1,6 +1,6 @@
 import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { EditorView } from '@codemirror/view';
-import { getState, setUi, useStore } from '../app/store';
+import { getState, type OpenRev, setUi, useStore } from '../app/store';
 import { FOLLOW_KEY, nextChanged } from '../app/store/followLogic';
 import { imageUrl } from '../chat/chatApi';
 import { FILES_CHANGED, fileRequest, isDocPath } from './fileApi';
@@ -104,6 +104,9 @@ function useFile(path: string | null, bump: unknown, paused = false, chat?: stri
   return [file?.path === path ? file : null, () => setTick((n) => n + 1), mtime] as const;
 }
 
+const revLabel = (rev: OpenRev) =>
+  rev.view === 'work' ? `${rev.hash.slice(0, 7)} vs working tree` : rev.hash.slice(0, 7);
+
 class Guard extends Component<{ children: ReactNode }, { error: boolean }> {
   state = { error: false };
   static getDerivedStateFromError() {
@@ -205,7 +208,7 @@ function GroupPane({ focused }: { focused: boolean }) {
   const isDoc = !rev && isDocPath(openFile);
   const isTable = !rev && isTablePath(openFile);
   const showDoc = preview && (isDoc || isTable);
-  const diff = Boolean(rev) || (canDiff && mode === 'diff' && !showDoc);
+  const diff = (!!rev && rev.view !== 'file') || (canDiff && mode === 'diff' && !showDoc);
 
   const onChange = (text: string) => {
     if (!file) return;
@@ -266,7 +269,7 @@ function GroupPane({ focused }: { focused: boolean }) {
   return (
     <div className="cd-pane">
       <div className="cd-bar">
-        <Breadcrumbs path={openFile} rev={rev?.hash.slice(0, 7)} />
+        <Breadcrumbs path={openFile} rev={rev ? revLabel(rev) : undefined} />
         <div className="cd-actions">
           {isDoc && (
             <Toggle
@@ -375,7 +378,7 @@ function GroupPane({ focused }: { focused: boolean }) {
       )}
       {file?.binary && <EmptyState look="line" title="Binary file" />}
       {file && !file.error && !file.image && !file.binary && (
-        <Guard key={`${file.path}:${showDoc}:${fresh}:${rev?.hash ?? ''}`}>
+        <Guard key={`${file.path}:${showDoc}:${fresh}:${rev?.hash ?? ''}:${rev?.view ?? ''}`}>
           <Suspense fallback={null}>
             {showDoc ? (
               isTable ? (
@@ -387,6 +390,7 @@ function GroupPane({ focused }: { focused: boolean }) {
               <Editor
                 file={file}
                 diff={diff}
+                readOnly={Boolean(rev)}
                 split={split}
                 wrap={wrap}
                 changesOnly={changesOnly}

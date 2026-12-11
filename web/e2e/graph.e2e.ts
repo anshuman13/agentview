@@ -115,6 +115,35 @@ test('a picked commit shows its details and a file opens its diff at that commit
   await page.screenshot({ path: info.outputPath('revision.png') });
 });
 
+test('a commit file menu opens it against the working file and at the revision', async ({ page }, info) => {
+  await screens['source-control'](page);
+  const graph = page.getByRole('tree', { name: 'Commit graph' });
+  await graph.locator('.graph-row').filter({ hasText: 'Keep the user signed in' }).click();
+  const details = page.getByRole('region', { name: 'Commit details' });
+  const file = details.getByRole('treeitem', { name: /^src\/login.ts/ });
+  await file.click({ button: 'right' });
+  const menu = page.getByRole('menu');
+  await expect(menu.getByRole('menuitem')).toHaveText([
+    'Open Changes',
+    'Open Changes with Working File',
+    'Open File at Revision',
+    'Open File',
+    'File History',
+    'Copy Path',
+  ]);
+  await page.screenshot({ path: info.outputPath('file-menu.png') });
+  await menu.getByRole('menuitem', { name: 'Open Changes with Working File' }).click();
+  await expect(page.locator('.cd-crumbs')).toContainText('login.ts (abc1234 vs working tree)');
+  await expect(page.locator('.cm-deletedChunk, .cm-deletedLine').first()).toContainText('SESSION_MINUTES = 60');
+  await page.screenshot({ path: info.outputPath('with-working.png') });
+  await file.click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Open File at Revision' }).click();
+  await expect(page.locator('.cd-crumbs')).toContainText('login.ts (abc1234)');
+  await expect(page.locator('.cm-content')).toContainText('SESSION_MINUTES = 60');
+  await expect(page.locator('.cm-content')).toHaveAttribute('aria-readonly', 'true');
+  await expect(page.locator('.cm-deletedChunk, .cm-deletedLine')).toHaveCount(0);
+});
+
 test('a commit menu offers copy, GitHub, branch, tag, cherry-pick, revert and compare', async ({ page }) => {
   await screens['source-control'](page);
   const row = page.getByRole('tree', { name: 'Commit graph' }).locator('.graph-row').filter({ hasText: 'Add a test' });

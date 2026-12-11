@@ -42,6 +42,8 @@ type EditorProps = {
   file: FileData;
   diff: boolean;
   split?: boolean;
+  // A file shown as it was in a commit: no edits, references or rename.
+  readOnly?: boolean;
   wrap: boolean;
   changesOnly: boolean;
   line?: number | null;
@@ -94,6 +96,7 @@ export function Editor({
   file,
   diff,
   split = false,
+  readOnly = false,
   wrap,
   changesOnly,
   line,
@@ -121,7 +124,7 @@ export function Editor({
   const text = useRef(unsaved);
   text.current = unsaved;
   // The file view is editable; the diff stays read-only for its comments and revert menu.
-  const edit = !diff;
+  const edit = !diff && !readOnly;
   const press = useRef<{ x: number; y: number; timer: ReturnType<typeof setTimeout> } | null>(null);
   const merge = useRef<MergeView | null>(null);
   const dark = isDark(useThemeName());
@@ -303,7 +306,23 @@ export function Editor({
       else view.destroy();
       merge.current = null;
     };
-  }, [file, diff, split, wrap, changesOnly, dark, line, chat, shareKey, tab, spaces, whitespace, sticky, mini]);
+  }, [
+    file,
+    diff,
+    readOnly,
+    split,
+    wrap,
+    changesOnly,
+    dark,
+    line,
+    chat,
+    shareKey,
+    tab,
+    spaces,
+    whitespace,
+    sticky,
+    mini,
+  ]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a group taking focus publishes its mounted view
   useEffect(() => {
