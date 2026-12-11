@@ -313,7 +313,7 @@ test('wiki shows a search field and claim rows show More only on hover', async (
   ).toBeVisible();
 });
 
-// Commit graph rows are left out: their subject follows the lanes and refs.
+// Commit graph rows are left out (their subject follows the lanes and refs), and so are the nested ref list rows.
 test('Source control puts the message, title and section chevrons on one edge and every row label on another', async ({
   page,
 }) => {
@@ -323,7 +323,7 @@ test('Source control puts the message, title and section chevrons on one edge an
   expect(await x(page.locator('.scm-commit textarea'))).toEqual([title]);
   expect(new Set(await x(page.locator('.scm-commit .ui-split, .scm-commit button').first()))).toEqual(new Set([title]));
   expect(new Set(await x(page.locator('.scm .sh .codicon').first()))).toEqual(new Set([title]));
-  const labels = await x(page.locator('.scm .lr:not(.graph-row) .lr-label'));
+  const labels = await x(page.locator('.scm .lr:not(.graph-row, .graph-refs-lists .lr) .lr-label'));
   expect(labels.length).toBeGreaterThan(4);
   expect(new Set(labels).size).toBe(1);
 });

@@ -227,3 +227,12 @@
 .graph-compare-bar .seg {
   margin-left: auto;
 }
+
+/* Branches, Remotes, Tags, Stashes, Worktrees and Contributors (graph/RefLists.tsx). */
+.graph-current .lr-label {
+  font-weight: 600;
+}
+.graph-count {
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+}

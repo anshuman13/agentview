@@ -1,0 +1,285 @@
+import { useEffect, useState, type ReactNode } from 'react';
+import type { GitRefs, RefStash } from '../../../../shared/protocol';
+import { errText } from '../../../../shared/util';
+import { newChat } from '../../app/newChat';
+import { Confirm, type ConfirmRequest, IconButton, ListRow, MenuItem, RowList, SectionHeader } from '../../ui';
+import { commitToOpen, graphSearch } from '../blame/blameStore';
+import { FileIcon } from '../files/FileIcon';
+import { fetchRefs } from './gitApi';
+import { age } from './GraphRow';
+
+type Run = (action: string, body: object) => Promise<boolean>;
+type Props = { reload: string; run: Run; onCompareWith: (ref: string) => void };
+
+function Fold({
+  label,
+  count,
+  open: start = false,
+  actions,
+  children,
+}: {
+  label: string;
+  count: number;
+  open?: boolean;
+  actions?: ReactNode;
+  children: ReactNode;
+}) {
+  const [open, setOpen] = useState(start);
+  return (
+    <>
+      <SectionHeader label={label} count={count} open={open} onToggle={() => setOpen(!open)} actions={actions} />
+      {open && (count ? children : <div className="scm-note">None</div>)}
+    </>
+  );
+}
+
+const arrows = (ahead: number, behind: number) =>
+  ahead || behind ? (
+    <span className="graph-ab">
+      {ahead > 0 && `↑${ahead}`}
+      {behind > 0 && `↓${behind}`}
+    </span>
+  ) : undefined;
+
+function StashRow({ stash, run, ask }: { stash: RefStash; run: Run; ask: (r: ConfirmRequest) => void }) {
+  const [open, setOpen] = useState(false);
+  const ref = { ref: stash.ref };
+  return (
+    <>
+      <ListRow
+        indent={1}
+        expanded={open}
+        onTwistie={() => setOpen(!open)}
+        icon="git-stash"
+        label={stash.subject}
+        description={`${stash.ref} · ${age(stash.at)}`}
+        tip={stash.subject}
+        onClick={() => setOpen(!open)}
+        actions={
+          <>
+            <IconButton icon="git-stash-apply" label="Apply Stash" onClick={() => run('stash-apply', ref)} />
+            <IconButton icon="git-stash-pop" label="Pop Stash" onClick={() => run('stash-pop', ref)} />
+            <IconButton
+              icon="trash"
+              label="Drop Stash..."
+              onClick={() =>
+                ask({
+                  title: `Drop ${stash.ref}?`,
+                  detail: `${stash.subject}. Its changes are gone once dropped.`,
+                  action: 'Drop',
+                  run: () => run('stash-drop', ref),
+                })
+              }
+            />
+          </>
+        }
+      />
+      {open &&
+        stash.files.map((f) => {
+          const name = f.path.slice(f.path.lastIndexOf('/') + 1);
+          return (
+            <ListRow
+              key={f.path}
+              indent={2}
+              icon={<FileIcon name={name} />}
+              label={name}
+              description={f.path.slice(0, -name.length - 1) || undefined}
+              trailing={<span className="scm-letter">{f.status}</span>}
+            />
+          );
+        })}
+    </>
+  );
+}
+
+// Branches, Remotes, Tags, Stashes, Worktrees and Contributors below the graph, from one `/api/git/refs` call.
+// A ref row opens its commit in the graph; a contributor filters the graph by author. Writes go through `run`.
+export function RefLists({ reload, run, onCompareWith }: Props) {
+  const [refs, setRefs] = useState<GitRefs | null>(null);
+  const [error, setError] = useState('');
+  const [ask, setAsk] = useState<ConfirmRequest | null>(null);
+  useEffect(() => {
+    if (!reload) return;
+    let live = true;
+    fetchRefs().then(
+      (r) => {
+        if (!live) return;
+        setRefs(r);
+        setError('');
+      },
+      (err) => live && setError(errText(err)),
+    );
+    return () => {
+      live = false;
+    };
+  }, [reload]);
+  if (error)
+    return (
+      <div className="scm-error" role="alert">
+        {error}
+      </div>
+    );
+  if (!refs) return null;
+
+  const checkout = (ref: string) => run('checkout', { ref });
+  const branchFrom = (at: string) =>
+    setAsk({
+      title: `Create branch from ${at}`,
+      detail: 'The new branch is checked out.',
+      action: 'Create branch',
+      icon: 'git-branch',
+      input: { value: '', placeholder: 'Branch name' },
+      run: (name) => run('create-branch', { name, at, checkout: true }),
+    });
+  const refMenu = (ref: string, detached = false) => (
+    <>
+      <MenuItem icon="check" onClick={() => checkout(ref)}>
+        {detached ? 'Checkout (Detached)' : 'Checkout'}
+      </MenuItem>
+      <MenuItem icon="git-branch" onClick={() => branchFrom(ref)}>
+        Create Branch From...
+      </MenuItem>
+      <MenuItem icon="git-compare" onClick={() => onCompareWith(ref)}>
+        Compare with...
+      </MenuItem>
+    </>
+  );
+  const checkoutButton = (ref: string, label = 'Checkout') => (
+    <IconButton icon="check" label={label} onClick={() => checkout(ref)} />
+  );
+
+  return (
+    <section className="graph graph-refs-lists" aria-label="References">
+      <RowList label="References">
+        <Fold
+          label="Branches"
+          count={refs.branches.length}
+          open
+          actions={<IconButton icon="add" label="Create Branch..." onClick={() => branchFrom('HEAD')} />}
+        >
+          {refs.branches.map((b) => (
+            <ListRow
+              key={b.name}
+              indent={1}
+              className={b.current ? 'graph-current' : undefined}
+              icon={b.current ? 'check' : 'git-branch'}
+              label={b.name}
+              description={b.gone ? `${b.upstream} (gone)` : b.upstream}
+              trailing={arrows(b.ahead, b.behind)}
+              aria-label={`Branch ${b.name}${b.current ? ', current' : ''}`}
+              onClick={() => commitToOpen.set(b.hash)}
+              actions={b.current ? undefined : checkoutButton(b.name)}
+              menu={refMenu(b.name)}
+            />
+          ))}
+        </Fold>
+        <Fold label="Remotes" count={refs.remotes.length}>
+          {refs.remotes.map((r) => (
+            <RemoteRows key={r.name} remote={r} run={run} refMenu={refMenu} />
+          ))}
+        </Fold>
+        <Fold label="Tags" count={refs.tags.length}>
+          {refs.tags.map((t) => (
+            <ListRow
+              key={t.name}
+              indent={1}
+              icon="tag"
+              label={t.name}
+              description={t.hash.slice(0, 7)}
+              onClick={() => commitToOpen.set(t.hash)}
+              actions={checkoutButton(t.name, 'Checkout (Detached)')}
+              menu={refMenu(t.name, true)}
+            />
+          ))}
+        </Fold>
+        <Fold label="Stashes" count={refs.stashes.length}>
+          {refs.stashes.map((s) => (
+            <StashRow key={s.ref} stash={s} run={run} ask={setAsk} />
+          ))}
+        </Fold>
+        <Fold label="Worktrees" count={refs.worktrees.length}>
+          {refs.worktrees.map((w) => (
+            <ListRow
+              key={w.path}
+              indent={1}
+              icon={w.current ? 'check' : 'folder'}
+              label={w.branch ?? `${w.hash.slice(0, 7)} (detached)`}
+              description={w.path}
+              tip={w.path}
+              onClick={() => w.hash && commitToOpen.set(w.hash)}
+              actions={
+                w.current ? undefined : (
+                  <IconButton icon="add" label="Open in New Chat" onClick={() => newChat({ cwd: w.path })} />
+                )
+              }
+            />
+          ))}
+        </Fold>
+        <Fold label="Contributors" count={refs.contributors.length}>
+          {refs.contributors.map((c) => (
+            <ListRow
+              key={c.email}
+              indent={1}
+              icon="person"
+              label={c.name}
+              description={c.email}
+              trailing={<span className="graph-count">{c.commits}</span>}
+              tip={`Show commits by ${c.name}`}
+              onClick={() => graphSearch.set(`author:${c.email}`)}
+            />
+          ))}
+        </Fold>
+      </RowList>
+      {ask && <Confirm {...ask} onClose={() => setAsk(null)} />}
+    </section>
+  );
+}
+
+function RemoteRows({
+  remote,
+  run,
+  refMenu,
+}: {
+  remote: GitRefs['remotes'][number];
+  run: Run;
+  refMenu: (ref: string) => ReactNode;
+}) {
+  const [open, setOpen] = useState(true);
+  return (
+    <>
+      <ListRow
+        indent={1}
+        expanded={open}
+        onTwistie={() => setOpen(!open)}
+        icon="cloud"
+        label={remote.name}
+        description={remote.url}
+        tip={remote.url}
+        onClick={() => setOpen(!open)}
+        actions={
+          <IconButton
+            icon="repo-fetch"
+            label={`Fetch ${remote.name}`}
+            onClick={() => run('fetch', { remote: remote.name })}
+          />
+        }
+      />
+      {open &&
+        remote.branches.map((b) => {
+          const ref = `${remote.name}/${b.name}`;
+          return (
+            <ListRow
+              key={ref}
+              indent={2}
+              icon="git-branch"
+              label={b.name}
+              aria-label={`Remote branch ${ref}`}
+              onClick={() => commitToOpen.set(b.hash)}
+              actions={<IconButton icon="check" label="Checkout" onClick={() => run('checkout', { ref })} />}
+              menu={refMenu(ref)}
+            />
+          );
+        })}
+    </>
+  );
+}

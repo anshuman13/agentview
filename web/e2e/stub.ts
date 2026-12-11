@@ -376,7 +376,9 @@ const graphSearch = (u: URL) => {
   const limit = Number(u.searchParams.get('limit') ?? 200);
   const [, kind, text] = /^(?:(author|sha):\s*)?(.*)$/.exec(q) ?? [];
   const hits = graphCommits().filter((c) =>
-    kind === 'sha' ? c.hash.startsWith(text) : (kind === 'author' ? c.author : c.subject).toLowerCase().includes(text),
+    kind === 'sha'
+      ? c.hash.startsWith(text)
+      : (kind === 'author' ? `${c.author} <${c.email}>` : c.subject).toLowerCase().includes(text),
   );
   return { commits: hits.slice(skip, skip + limit), more: skip + limit < hits.length };
 };
@@ -386,27 +388,43 @@ const fileLog = (u: URL) => {
   const commits = u.searchParams.get('lines') ? [all[0]] : [all[0], all[3], all[5]];
   return { commits: commits.map((c) => ({ ...c, refs: [] })), more: false };
 };
+// Refs with full hashes, so a ref row finds its commit in the stub graph.
+const full = (h: string) => h.padEnd(40, '0');
 const gitRefs = () => ({
   branches: [
-    { name: 'fix-login', hash: 'abc1234', current: true, upstream: 'origin/fix-login', ahead: 2, behind: 0 },
-    { name: 'main', hash: 'e1e1e1e', current: false, upstream: 'origin/main', ahead: 0, behind: 0 },
-    { name: 'feature/search', hash: 'b1b1b1b', current: false, ahead: 0, behind: 0 },
+    { name: 'fix-login', hash: full('abc1234'), current: true, upstream: 'origin/fix-login', ahead: 2, behind: 0 },
+    { name: 'main', hash: full('e1e1e1e'), current: false, upstream: 'origin/main', ahead: 0, behind: 0 },
+    { name: 'feature/search', hash: full('b1b1b1b'), current: false, ahead: 0, behind: 0 },
   ],
   remotes: [
     {
       name: 'origin',
       url: 'git@github.com:o/r.git',
       branches: [
-        { name: 'main', hash: 'e1e1e1e' },
-        { name: 'fix-login', hash: 'e1e1e1e' },
-        { name: 'release', hash: 'f0f0f0f' },
+        { name: 'main', hash: full('e1e1e1e') },
+        { name: 'fix-login', hash: full('e1e1e1e') },
+        { name: 'release', hash: full('f0f0f0f') },
       ],
     },
   ],
-  tags: [{ name: 'v1.2.0', hash: 'f0f0f0f' }],
-  stashes: [],
-  worktrees: [],
-  contributors: [],
+  tags: [{ name: 'v1.2.0', hash: full('f0f0f0f') }],
+  stashes: [
+    {
+      ref: 'stash@{0}',
+      hash: full('c0c0c0c'),
+      at: Date.now() - 7_200_000,
+      subject: 'WIP on fix-login: abc1234 Keep the user signed in',
+      files: [
+        { path: 'src/login.ts', status: 'M', staged: false },
+        { path: 'src/session.ts', status: 'A', staged: false },
+      ],
+    },
+  ],
+  worktrees: [
+    { path: '/work/app', branch: 'fix-login', hash: full('abc1234'), current: true },
+    { path: '/work/app-search', branch: 'feature/search', hash: full('b1b1b1b'), current: false },
+  ],
+  contributors: people.map(([name, email], i) => ({ name, email, commits: 340 - i * 7 })),
 });
 const graphStats = (u: URL) =>
   Object.fromEntries(

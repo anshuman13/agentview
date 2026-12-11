@@ -8,7 +8,7 @@ import { CommitMenuItems } from './CommitMenu';
 import { CommitRow, WorkRow } from './GraphRow';
 import { panelOf, panelSlots } from './panel';
 import { useGraph, useStats, type GraphState } from './useGraph';
-import { commitToOpen } from '../blame/blameStore';
+import { commitToOpen, graphSearch } from '../blame/blameStore';
 import '../../styles/features/graph.css';
 
 const STATS_KEY = 'agentview.graphChanges';
@@ -79,7 +79,7 @@ export function CommitGraph({
     if (open && slice.to >= count - NEAR_END) next();
   }, [open, slice.to, count, next]);
 
-  // Open commit from the editor's blame: shows the graph with the commit picked, scrolled to when it is loaded.
+  // Open commit from the editor's blame or a ref row: shows the graph with the commit picked, scrolled to when it is loaded.
   const wanted = commitToOpen.use();
   useEffect(() => {
     if (!wanted) return;
@@ -89,7 +89,18 @@ export function CommitGraph({
     setPicked(wanted);
     const i = graph.commits.findIndex((c) => c.hash === wanted);
     if (i >= 0 && box.current) box.current.scrollTop = Math.max(0, i + work - 2) * rowHeight(box.current);
+    box.current?.scrollIntoView({ block: 'nearest' });
   }, [wanted, graph.commits, work]);
+
+  // A contributor row's author filter.
+  const asked = graphSearch.use();
+  useEffect(() => {
+    if (asked === null) return;
+    graphSearch.set(null);
+    setQuery(asked);
+    setOpen(true);
+    box.current?.scrollIntoView({ block: 'nearest' });
+  }, [asked]);
 
   const toggleStats = () => {
     setMenu(false);

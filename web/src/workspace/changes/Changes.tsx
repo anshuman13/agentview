@@ -28,6 +28,7 @@ import { Committed, useBranchDiff } from './Committed';
 import { Compare, type CompareState } from '../graph/Compare';
 import { CommitGraph } from '../graph/CommitGraph';
 import { History } from '../graph/History';
+import { RefLists } from '../graph/RefLists';
 import { ScmHeader } from '../graph/ScmHeader';
 import { useGraph } from '../graph/useGraph';
 import { clickPick, discardAsk, keyOf, targets as targetsOf } from './changesLogic';
@@ -413,14 +414,17 @@ export function Changes() {
       )}
       <Compare value={compare} onChange={setCompare} onClose={() => setCompare(null)} />
       {status && (
-        <History
-          openFile={openFile}
-          reload={graphKey}
-          origin={graph.page?.origin}
-          run={run}
-          onCompare={(hash) => diff.pickBase(hash)}
-          onCompareWith={compareWith}
-        />
+        <>
+          <History
+            openFile={openFile}
+            reload={graphKey}
+            origin={graph.page?.origin}
+            run={run}
+            onCompare={(hash) => diff.pickBase(hash)}
+            onCompareWith={compareWith}
+          />
+          <RefLists reload={graphKey} run={run} onCompareWith={compareWith} />
+        </>
       )}
       <Findings target="local" />
       {ask && <Confirm {...ask} onClose={() => setAsk(null)} />}

@@ -197,3 +197,30 @@ test('line history from the blame card, then file history and a compare', async 
   await expect(compare.locator('.graph-compare-bar .bt').first()).toHaveText('def5678');
   await compare.screenshot({ path: info.outputPath('compare.png') });
 });
+
+test('ref lists show branches, remotes, tags, stashes, worktrees and contributors', async ({ page }, info) => {
+  await screens['source-control'](page);
+  const lists = page.getByRole('region', { name: 'References' });
+  for (const name of ['Remotes', 'Tags', 'Stashes', 'Worktrees', 'Contributors'])
+    await lists.getByRole('button', { name, exact: true }).click();
+  await expect(lists.getByRole('treeitem', { name: 'Branch fix-login, current' })).toContainText('↑2');
+  await expect(lists.getByRole('treeitem', { name: 'Remote branch origin/release' })).toBeVisible();
+  await lists.getByRole('treeitem', { name: /WIP on fix-login/ }).click();
+  await expect(lists.getByRole('treeitem', { name: /session\.ts/ })).toBeVisible();
+  await expect(lists.getByRole('treeitem', { name: /feature\/search.*app-search/ })).toBeVisible();
+  await page.screenshot({ path: info.outputPath('refs.png'), fullPage: true });
+
+  const stash = lists.getByRole('treeitem', { name: /WIP on fix-login/ });
+  await stash.hover();
+  await stash.getByRole('button', { name: 'Drop Stash...' }).click();
+  await expect(page.getByRole('alertdialog')).toContainText('Drop stash@{0}?');
+  await page.keyboard.press('Escape');
+
+  await lists.getByRole('treeitem', { name: 'Branch main' }).click();
+  const graph = page.getByRole('tree', { name: 'Commit graph' });
+  await expect(graph.locator('.graph-row.selected')).toContainText('Merge branch feature/search into main');
+
+  await lists.getByRole('treeitem', { name: /^Grace Hopper/ }).click();
+  await expect(page.getByRole('searchbox', { name: /Search commits/ })).toHaveValue('author:grace@example.com');
+  await expect(graph.locator('.graph-row').first()).toContainText('Add a test');
+});

@@ -27,3 +27,6 @@ export function openCommit(hash: string) {
   commitToOpen.set(hash);
   command('view:changes');
 }
+
+// A query for the commit graph's search box; contributor rows set `author:<email>`.
+export const graphSearch = createStore<string | null>(null);
