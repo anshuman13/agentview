@@ -196,6 +196,17 @@ right (not the diff), drawn by `editor/minimap.ts`: each line 2px tall, each cha
 A long file scrolls the minimap along with the editor. The shaded band is the visible range; a click centres that
 line, and dragging from there scrolls. It hides while the editor is narrower than 900px.
 
+## Links and colors
+
+http(s) URLs in comments and strings (anywhere in a file with no syntax tree) underline on hover, with a Follow link
+(⌘ + click) hint; Cmd+click opens them in the browser. A string holding a relative path (`./x`, `../x`) opens that
+file in the editor on Cmd+click; in a TS or JS file an import without an extension, or one of `.js`/`.ts`, is left to
+go to definition. In CSS, SCSS, Less and Sass files (outside comments) and in TS/JS strings, every `#rgb(a)`,
+`#rrggbb(aa)`, `rgb()`/`rgba()`, `hsl()`/`hsla()` and `oklch()` value gets a small swatch before it; clicking it opens
+the native color picker, and the picked color replaces the value in the same notation (hex length and case, comma or
+space syntax, alpha kept) as one undo step. Finders in `editor/decor/linkFinder.ts` and `colorFinder.ts`, the
+extensions in `links.ts` and `colors.ts`. Both are off for large files.
+
 ## Large files
 
 A file over 2 MB or 50,000 lines (`editor/largeFile.ts`, as VS Code's `largeFileOptimizations`) opens with bracket

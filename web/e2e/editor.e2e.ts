@@ -428,3 +428,50 @@ test('large file: features off, note in the file bar, scrolling to the end stays
   console.log(`large file: open ${open} ms, scroll to end ${scroll} ms`);
   expect(scroll).toBeLessThan(3000);
 });
+
+test('links and color swatches: Cmd+click opens a URL, the picker rewrites a color in one undo step', async ({
+  page,
+}, info) => {
+  const code = [
+    '// Docs: https://example.com/colors',
+    "const accent = '#2f6bd8';",
+    "const shade = 'rgba(0, 0, 0, 0.12)';",
+    "const ring = 'oklch(0.7 0.15 250)';",
+    "const label = 'hsl(120, 50%, 40%)';",
+    '',
+  ].join('\n');
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => r.fulfill({ json: { content: code, mtime: 1 } }),
+  );
+  await page.addInitScript(() => {
+    window.open = (url) => {
+      (window as unknown as { opened: unknown }).opened = String(url);
+      return null;
+    };
+  });
+  for (const scheme of ['dark', 'light'] as const) {
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+    await openExplorer(page);
+    await page.getByRole('tree', { name: 'Files' }).locator('[data-path="server/src/session/compaction.ts"]').click();
+    const pane = page.locator('.cd-pane');
+    await expect(pane.locator('.cd-swatch')).toHaveCount(4);
+    await pane.locator('.cd-link').hover();
+    await expect(page.locator('.cd-link-hint')).toHaveText('Follow link (⌘ + click)');
+    await pane.screenshot({ path: info.outputPath(`editor-colors-${scheme}.png`) });
+  }
+  const pane = page.locator('.cd-pane');
+  await pane.locator('.cd-link').click({ modifiers: ['Meta'] });
+  expect(await page.evaluate(() => (window as unknown as { opened: unknown }).opened)).toBe(
+    'https://example.com/colors',
+  );
+  const text = pane.locator('.cm-content');
+  await pane.locator('.cd-swatch input').nth(1).fill('#ff8000');
+  await expect(text).toContainText("'rgba(255, 128, 0, 0.12)'");
+  await pane.locator('.cd-swatch input').first().fill('#00ff00');
+  await expect(text).toContainText("'#00ff00'");
+  await text.click();
+  await page.keyboard.press('Meta+z');
+  await expect(text).toContainText("'#2f6bd8'");
+  await expect(text).toContainText("'rgba(255, 128, 0, 0.12)'");
+});

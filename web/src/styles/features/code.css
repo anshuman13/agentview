@@ -603,6 +603,38 @@
   color: var(--fg);
   box-shadow: var(--shadow-md);
 }
+.cd-editor .cm-editor .cd-link:hover {
+  text-decoration: underline;
+  cursor: pointer;
+}
+.cd-link-hint {
+  padding: var(--space-4) var(--space-8);
+  font-family: var(--font-ui);
+  font-size: var(--text-small);
+}
+.cd-editor .cm-editor .cd-swatch {
+  position: relative;
+  display: inline-block;
+  width: 0.8em;
+  height: 0.8em;
+  margin: 0 0.25em 0 0.1em;
+  border: 1px solid var(--border-strong);
+  vertical-align: -0.05em;
+  background:
+    linear-gradient(var(--swatch), var(--swatch)),
+    repeating-conic-gradient(var(--fg-muted) 0 25%, transparent 0 50%) 0 0 / 0.4em 0.4em;
+  cursor: pointer;
+}
+.cd-swatch input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
+}
 .cd-ts-hover {
   max-width: 70ch;
   max-height: 40vh;

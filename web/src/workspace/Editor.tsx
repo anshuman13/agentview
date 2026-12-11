@@ -41,6 +41,8 @@ import { snippetCompletions } from './editor/snippets/snippets';
 import { SnippetPick } from './editor/snippets/SnippetPick';
 import { bracketColors } from './editor/bracketColors';
 import { linkedEditing } from './editor/linkedEditing';
+import { links } from './editor/decor/links';
+import { colorSwatches, hasColors } from './editor/decor/colors';
 import { isLargeFile } from './editor/largeFile';
 import { parseRulers, rulers } from './editor/rulers';
 import { minimapView } from './editor/minimap';
@@ -301,6 +303,8 @@ export function Editor({
         whitespace === 'boundary' ? boundaryWhitespace : [],
         rulers(parseRulers(rulerText)),
         brackets && !large ? bracketColors : [],
+        large ? [] : links(file.path),
+        !large && hasColors(file.path) ? colorSwatches(file.path) : [],
         sticky && !diff && !large ? stickyScrollView : [],
         mini && !diff && !large ? minimapView : [],
         diff && !split
