@@ -446,6 +446,32 @@ describe('undo commit', () => {
   });
 });
 
+describe('reset', () => {
+  it('moves the branch soft or mixed, refuses hard and obeys the deny rules', async () => {
+    const r = tempRepo();
+    write(r.dir, 'a.txt', 'one\n');
+    r.sh(['add', '.']);
+    r.sh(['commit', '-q', '-m', 'init']);
+    const base = head(r.sh);
+    write(r.dir, 'a.txt', 'two\n');
+    r.sh(['commit', '-q', '-am', 'two']);
+    await post(r.dir, 'reset', { mode: 'soft', hash: base });
+    expect(r.sh(['log', '-1', '--format=%s'])).toBe('init');
+    expect(r.sh(['status', '--porcelain'])).toBe('M  a.txt');
+    r.sh(['commit', '-q', '-m', 'two']);
+    await post(r.dir, 'reset', { mode: 'mixed', hash: base });
+    expect(r.sh(['log', '-1', '--format=%s'])).toBe('init');
+    expect(r.sh(['status', '--porcelain'])).toBe('M a.txt');
+    await expect(post(r.dir, 'reset', { mode: 'hard', hash: base })).rejects.toThrow('soft or mixed');
+    await expect(post(r.dir, 'reset', { mode: 'soft', hash: '--hard' })).rejects.toThrow('Pick a commit');
+    mkdirSync(path.join(r.dir, '.claude'));
+    write(r.dir, '.claude/settings.json', JSON.stringify({ permissions: { deny: ['Bash(git reset*)'] } }));
+    await expect(post(r.dir, 'reset', { mode: 'soft', hash: base })).rejects.toThrow(
+      'Blocked by the deny rules: git reset*',
+    );
+  });
+});
+
 describe('refs', () => {
   it('lists branches with upstream counts, remotes, worktrees and contributors', async () => {
     const { me, other } = remoteSetup();

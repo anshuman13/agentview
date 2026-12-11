@@ -188,6 +188,7 @@ test('a commit menu offers copy, GitHub, branch, tag, cherry-pick, revert and co
     'Create Worktree Here...',
     'Cherry-pick Commit',
     'Revert Commit',
+    'Reset Current Branch to Here...',
     'Compare with HEAD',
     'Compare with...',
   ]);
@@ -204,6 +205,18 @@ test('a commit menu offers copy, GitHub, branch, tag, cherry-pick, revert and co
   await expect(dialog).toContainText('HEAD is detached');
   await dialog.getByRole('button', { name: 'Checkout' }).click();
   await expect.poll(() => posts).toEqual([{ ref: 'def5678'.padEnd(40, '0') }]);
+  await page.route(
+    (u) => u.pathname === '/api/git/reset',
+    (r) => {
+      posts.push(r.request().postDataJSON());
+      return r.fulfill({ json: { ok: true } });
+    },
+  );
+  await row.click({ button: 'right' });
+  await items.filter({ hasText: 'Reset Current Branch' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Mixed Reset' }).click();
+  await expect.poll(() => posts).toHaveLength(2);
+  expect(posts[1]).toEqual({ mode: 'mixed', hash: 'def5678'.padEnd(40, '0') });
   await row.click({ button: 'right' });
   await items.filter({ hasText: 'Create Branch Here' }).click();
   await expect(page.getByRole('alertdialog')).toContainText('Create branch at def5678');

@@ -92,6 +92,15 @@ async function undoCommit(cwd: string, body: Body) {
   return guardedGit(cwd, ['reset', '--soft', 'HEAD~1']);
 }
 
+// Move the current branch to `hash`: soft keeps the changes staged, mixed unstaged. Never hard.
+async function reset(cwd: string, body: Body) {
+  const mode = text(body, 'mode');
+  if (mode !== 'soft' && mode !== 'mixed') throw new Error('mode must be soft or mixed');
+  const hash = arg(body, 'hash', 'commit');
+  if (!(await exists(cwd, `${hash}^{commit}`))) throw new Error(`No commit ${hash}`);
+  return guardedGit(cwd, ['reset', `--${mode}`, hash]);
+}
+
 // Worktree paths from `git worktree list`; the first is the main worktree.
 async function worktreePaths(cwd: string) {
   const out = await git(cwd, ['worktree', 'list', '--porcelain']);
@@ -207,6 +216,7 @@ const ACTIONS: Record<string, (cwd: string, body: Body) => Promise<unknown>> = {
   'worktree-add': worktreeAdd,
   'worktree-remove': worktreeRemove,
   'undo-commit': undoCommit,
+  reset,
   'stash-push': stashPush,
   'stash-apply': (cwd, body) => guardedGit(cwd, ['stash', 'apply', stashRef(body)]),
   'stash-pop': (cwd, body) => guardedGit(cwd, ['stash', 'pop', stashRef(body)]),

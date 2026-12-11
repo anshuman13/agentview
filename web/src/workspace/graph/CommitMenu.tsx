@@ -59,6 +59,16 @@ const undoCommit = (commit: GraphCommit, run: Run): ConfirmRequest => ({
   run: () => run('undo-commit', { hash: commit.hash }),
 });
 
+// Soft keeps the commits' changes staged, Mixed unstaged; there is no hard reset.
+const resetHere = (commit: GraphCommit, run: Run): ConfirmRequest => ({
+  title: `Reset current branch to ${commit.hash.slice(0, 7)}?`,
+  detail: `${commit.subject}. The branch moves to this commit. Soft keeps the changes since then staged, Mixed keeps them unstaged.`,
+  action: 'Soft Reset',
+  neutral: true,
+  extra: { label: 'Mixed Reset', run: () => run('reset', { mode: 'mixed', hash: commit.hash }) },
+  run: () => run('reset', { mode: 'soft', hash: commit.hash }),
+});
+
 // A graph commit's ⋯ and right-click menu. Writes ask first, then go through `run` (Changes' git runner).
 export function CommitMenuItems({
   commit,
@@ -154,6 +164,11 @@ export function CommitMenuItems({
       {undo && (
         <MenuItem icon="discard" onClick={() => ask(undoCommit(commit, run))}>
           Undo Commit...
+        </MenuItem>
+      )}
+      {!commit.refs.some((r) => r.kind === 'head') && (
+        <MenuItem icon="discard" onClick={() => ask(resetHere(commit, run))}>
+          Reset Current Branch to Here...
         </MenuItem>
       )}
       <MenuSeparator />
