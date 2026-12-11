@@ -783,6 +783,45 @@ test('a stopped cherry-pick shows a banner with Continue and Abort behind a conf
   await expect.poll(() => posts).toEqual(['/api/git/cherry-pick-continue', '/api/git/cherry-pick-abort']);
 });
 
+const conflictMenu = async (page: Page, operation: string) => {
+  await page.context().addCookies([{ name: 'av-conflict', value: operation, domain: 'localhost', path: '/' }]);
+  await screens['source-control'](page);
+  await page.getByRole('treeitem', { name: 'src/both.ts, Conflict' }).click({ button: 'right' });
+  return page.getByRole('menu');
+};
+
+test('a conflicted row takes the whole file from one side, behind a Confirm when edited', async ({ page }) => {
+  const posts: unknown[] = [];
+  await page.route(
+    (u) => u.pathname === '/api/git/resolve-file',
+    (r) => {
+      const body = r.request().postDataJSON();
+      posts.push(body);
+      return body.force
+        ? r.fulfill({ json: { ok: true } })
+        : r.fulfill({ status: 409, json: { error: 'src/both.ts has edits beyond the conflict markers' } });
+    },
+  );
+  const menu = await conflictMenu(page, 'merge');
+  await expect(menu.getByRole('menuitem', { name: 'Accept All Current' })).toBeVisible();
+  await menu.getByRole('menuitem', { name: 'Accept All Incoming' }).click();
+  const dialog = page.getByRole('alertdialog');
+  await expect(dialog).toContainText('Replace src/both.ts?');
+  await dialog.getByRole('button', { name: 'Replace' }).click();
+  await expect
+    .poll(() => posts)
+    .toEqual([
+      { path: 'src/both.ts', side: 'theirs' },
+      { path: 'src/both.ts', side: 'theirs', force: true },
+    ]);
+});
+
+test('during a rebase the conflicted row names upstream and your commit', async ({ page }) => {
+  const menu = await conflictMenu(page, 'rebase');
+  await expect(menu.getByRole('menuitem', { name: 'Accept All from Upstream' })).toBeVisible();
+  await expect(menu.getByRole('menuitem', { name: 'Accept All from Your Commit' })).toBeVisible();
+});
+
 test('a diverged pull offers Pull with rebase; a stopped rebase can continue, skip or abort', async ({
   page,
 }, info) => {

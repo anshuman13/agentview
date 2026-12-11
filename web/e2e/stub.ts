@@ -111,6 +111,15 @@ const NON_LATIN = 'Проверить экспорт 日本語のレポート Æ
 const LONG_FILE =
   'src/session/a-rather-long-folder-name/the-session-store-migration-that-renames-every-column-in-place.ts';
 const isLong = (req: Request) => /(^|;\s*)av-long=1/.test(req.headers.get('cookie') ?? '');
+// With the cookie av-conflict=merge (or rebase) the status lists a conflicted file and the graph that operation.
+const withConflict = (req: Request, path: string, out: unknown) => {
+  const operation = /(^|;\s*)av-conflict=(\w+)/.exec(req.headers.get('cookie') ?? '')?.[2];
+  if (!operation) return out;
+  if (path === '/api/git/graph') return { ...(out as object), operation };
+  if (path !== '/api/git/status') return out;
+  const status = out as { files: unknown[] };
+  return { ...status, files: [...status.files, { path: 'src/both.ts', status: 'M', staged: false, conflict: true }] };
+};
 const longChats = () => [
   { ...sessions.chats[0], sessionId: 'sL', title: LONG_TITLE },
   { ...sessions.chats[0], sessionId: 'sN', title: NON_LATIN },
@@ -987,7 +996,7 @@ function answer(req: Request) {
     return stock ? json(stock) : json({ error: 'Not on the watchlist' }, 404);
   }
   const get = (isLong(req) ? LONG[u.pathname] : undefined) ?? GET[u.pathname];
-  if (get) return reply(get(u));
+  if (get) return reply(withConflict(req, u.pathname, get(u)));
   if (process.env.STUB_LOG) console.error('stub: unhandled, answered []', req.method, u.pathname);
   return json([]);
 }
