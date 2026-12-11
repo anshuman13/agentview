@@ -699,6 +699,8 @@ export type GraphPage = {
   // one merged in). Absent when git does not name them.
   onto?: string;
   branch?: string;
+  // The commit a stopped cherry-pick or revert applies.
+  pick?: { sha: string; subject: string };
   more: boolean;
 };
 export type GitOperation = 'cherry-pick' | 'revert' | 'merge' | 'rebase';

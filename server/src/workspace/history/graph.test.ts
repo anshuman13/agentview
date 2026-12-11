@@ -165,7 +165,7 @@ describe('graph', () => {
     expect(page.more).toBe(false);
   });
 
-  it('names the branches of a stopped rebase and merge', async () => {
+  it('names the branches and commit of a stopped rebase, merge, cherry-pick and revert', async () => {
     const { dir, sh } = tempRepo();
     const commit = (text: string, msg: string) => {
       writeFileSync(path.join(dir, 'a.txt'), text);
@@ -192,6 +192,16 @@ describe('graph', () => {
     expect(merge.onto).toBeUndefined();
     sh(['merge', '--abort']);
     expect((await route<GraphPage>(dir, 'graph')).branch).toBeUndefined();
+    const fix = sh(['rev-parse', 'fix-login']).trim();
+    const pick = await stopped(['cherry-pick', 'fix-login']);
+    expect(pick).toMatchObject({ operation: 'cherry-pick', pick: { sha: fix.slice(0, 7), subject: 'Fix login' } });
+    sh(['cherry-pick', '--abort']);
+    commit('later\n', 'Later work');
+    const main = sh(['rev-parse', 'HEAD~1']).trim();
+    const revert = await stopped(['revert', '--no-edit', main]);
+    expect(revert).toMatchObject({ operation: 'revert', pick: { sha: main.slice(0, 7), subject: 'Main work' } });
+    sh(['revert', '--abort']);
+    expect((await route<GraphPage>(dir, 'graph')).pick).toBeUndefined();
     rmSync(dir, { recursive: true, force: true });
   });
 

@@ -153,14 +153,8 @@ async function gitText(cwd: string, name: string) {
     : '';
 }
 
-// The branch names on each side of a stopped rebase (onto, branch) or merge (branch, the one merged in).
-async function operationNames(cwd: string, op: GitOperation | undefined) {
-  if (op === 'merge') {
-    const msg = await gitText(cwd, 'MERGE_MSG');
-    const branch = /^Merge (?:remote-tracking )?branch(?:es)? '([^']+)'/.exec(msg)?.[1];
-    return branch ? { branch } : {};
-  }
-  if (op !== 'rebase') return {};
+// The branch a stopped rebase replays onto (named by name-rev, else the short sha) and the branch being rebased.
+async function rebaseNames(cwd: string) {
   const read = async (name: string) =>
     (await gitText(cwd, `rebase-merge/${name}`)) || gitText(cwd, `rebase-apply/${name}`);
   const [ontoSha, head] = await Promise.all([read('onto'), read('head-name')]);
@@ -176,6 +170,22 @@ async function operationNames(cwd: string, op: GitOperation | undefined) {
   const onto = (named && !/[~^]/.test(named) ? named.replace(/^remotes\//, '') : '') || ontoSha.slice(0, 7);
   const branch = head.replace(/^refs\/heads\//, '');
   return { ...(onto && { onto }), ...(branch && branch !== 'detached HEAD' && { branch }) };
+}
+
+// The branch names on each side of a stopped rebase (onto, branch) or merge (branch, the one merged in), and the
+// commit a stopped cherry-pick or revert applies (pick).
+async function operationNames(cwd: string, op: GitOperation | undefined) {
+  if (op === 'cherry-pick' || op === 'revert') {
+    const head = await gitText(cwd, op === 'revert' ? 'REVERT_HEAD' : 'CHERRY_PICK_HEAD');
+    const subject = head && (await trimmed(safeGit(cwd, ['log', '-1', '--format=%s', head], [0, 128])));
+    return head ? { pick: { sha: head.slice(0, 7), subject } } : {};
+  }
+  if (op === 'merge') {
+    const msg = await gitText(cwd, 'MERGE_MSG');
+    const branch = /^Merge (?:remote-tracking )?branch(?:es)? '([^']+)'/.exec(msg)?.[1];
+    return branch ? { branch } : {};
+  }
+  return op === 'rebase' ? rebaseNames(cwd) : {};
 }
 
 // Stashes go right above their first parent on the page that holds it, with only that parent.

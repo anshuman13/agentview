@@ -823,6 +823,15 @@ test('during a rebase the conflicted row and banner name both branches', async (
   await expect(page.locator('.scm-operation')).toContainText('Rebase of fix-login onto main in progress');
 });
 
+test('during a cherry-pick the conflicted row and banner name the picked commit', async ({ page }) => {
+  const menu = await conflictMenu(page, 'cherry-pick');
+  await expect(menu.getByRole('menuitem', { name: 'Accept All Current' })).toBeVisible();
+  await expect(menu.getByRole('menuitem', { name: 'Accept All from e1e1e1e' })).toBeVisible();
+  await expect(page.locator('.scm-operation')).toContainText(
+    'Cherry-pick of e1e1e1e Fix the login redirect in progress',
+  );
+});
+
 test('a diverged pull offers Pull with rebase; a stopped rebase can continue, skip or abort', async ({
   page,
 }, info) => {

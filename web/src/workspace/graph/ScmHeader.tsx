@@ -137,17 +137,20 @@ function OperationBanner({
   op,
   onto,
   branch,
+  pick,
   busy,
   run,
 }: {
   op: GitOperation;
   onto?: string;
   branch?: string;
+  pick?: GraphPage['pick'];
   busy: string;
   run: (action: string) => Promise<unknown>;
 }) {
   const [ask, setAsk] = useState(false);
   const name = OPERATION[op];
+  const of = branch ?? (pick && `${pick.sha} ${pick.subject}`);
   return (
     <>
       <Banner
@@ -189,7 +192,7 @@ function OperationBanner({
           />
         }
       >
-        {`${name}${branch ? ` of ${branch}` : ''}${onto ? ` onto ${onto}` : ''} in progress`}
+        {`${name}${of ? ` of ${of}` : ''}${onto ? ` onto ${onto}` : ''} in progress`}
       </Banner>
       {ask && (
         <Confirm
@@ -356,7 +359,14 @@ export function ScmHeader({
         </div>
       )}
       {page?.operation && (
-        <OperationBanner op={page.operation} onto={page.onto} branch={page.branch} busy={busy} run={run} />
+        <OperationBanner
+          op={page.operation}
+          onto={page.onto}
+          branch={page.branch}
+          pick={page.pick}
+          busy={busy}
+          run={run}
+        />
       )}
       {error && (
         <Banner

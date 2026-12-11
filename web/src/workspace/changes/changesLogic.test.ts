@@ -73,5 +73,9 @@ describe('conflictSides', () => {
       ours: 'Accept All Current',
       theirs: 'Accept All Incoming',
     });
+    const pick = { sha: 'abc1234', subject: 'Fix login' };
+    expect(conflictSides(page({ operation: 'cherry-pick', pick })).theirs).toBe('Accept All from abc1234');
+    expect(conflictSides(page({ operation: 'revert', pick })).theirs).toBe('Accept All from Revert of abc1234');
+    expect(conflictSides(page({ operation: 'revert' })).theirs).toBe('Accept All Incoming');
   });
 });
