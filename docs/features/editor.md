@@ -52,7 +52,11 @@ the caret to the next or previous change, wrapping around the file.
 The file view takes VS Code's default keys (`web/src/workspace/editor/keymap.ts`, listed under Editor in
 [keyboard.md](keyboard.md)): add next occurrence, select all occurrences, add a cursor above or below, move and copy
 lines, delete line, line and block comments, select line, indent and outdent, insert a line below or above (keeping the
-line's indent), and fold, unfold, fold all and unfold all. Fold folds the innermost block around the caret. `// #region` to `// #endregion` (`#region` in Python and Shell, `/* #region */` in CSS, `<!-- #region -->` in Markdown, nested regions counted) folds as one block, ahead of the syntax folds, so Fold All folds whole regions (`editor/regionFolds.ts`). Alt+click
+line's indent), and fold, unfold, fold all and unfold all. Fold folds the innermost block around the caret. Cmd+K
+Cmd+[ and Cmd+K Cmd+] fold and unfold that block with every block inside it, Cmd+K Cmd+L toggles it, Cmd+K Cmd+1 to
+Cmd+K Cmd+7 fold every block at that nesting level except those holding a cursor, and Cmd+K Cmd+/ folds each
+multi-line comment to its first line (`editor/folds.ts`). Cmd+K Cmd+I shows the TypeScript hover card at the caret;
+Escape, typing or a caret move closes it (`editor/ts/showHover.ts`). `// #region` to `// #endregion` (`#region` in Python and Shell, `/* #region */` in CSS, `<!-- #region -->` in Markdown, nested regions counted) folds as one block, ahead of the syntax folds, so Fold All folds whole regions (`editor/regionFolds.ts`). Alt+click
 adds a cursor and Shift+Alt+drag makes a column selection. It also has fold chevrons in the gutter (shown on hover,
 always on a folded line), bracket matching, auto-closed and auto-wrapped brackets and quotes, an active line highlight,
 indent guides, and a highlight on other occurrences of the selection, coloured from the tokens in both themes. Every

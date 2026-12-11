@@ -28,6 +28,7 @@ import { keyLabel, tsProblems, type EditorCommand } from '../commands';
 import { altLetters } from '../keymap';
 import { changesOf, isTsFile, offsetOf, requestLintText, requestTsText } from './tsApi';
 import { recordNav } from '../nav/navHistory';
+import { hoverKey } from './showHover';
 import { signatureHelp } from './signatureHelp';
 import { symbolHighlights } from './symbolHighlights';
 import { inlayHints } from './inlayHints';
@@ -179,13 +180,13 @@ async function hoverCard(text: string, docs: string) {
   return dom;
 }
 
-const hover = hoverTooltip(async (view, pos) => {
+const quickInfo = async (view: EditorView, pos: number) => {
   const r = await requestTs(view, 'quickinfo', pos);
   if (!r || !('info' in r) || !r.info?.text) return null;
   const dom = await hoverCard(r.info.text, r.info.docs);
   const w = view.state.wordAt(pos);
   return { pos: w?.from ?? pos, end: w?.to ?? pos, create: () => ({ dom }) };
-});
+};
 
 // tsserver kinds as CodeMirror's completion icon types.
 const KIND_TYPES: Record<string, string> = {
@@ -409,7 +410,8 @@ export const TS_COMMANDS: EditorCommand[] = [
 export const tsFeatures = (path: string) =>
   isTsFile(path)
     ? [
-        hover,
+        hoverTooltip(quickInfo),
+        hoverKey(quickInfo),
         signatures.extension,
         highlights,
         peek,

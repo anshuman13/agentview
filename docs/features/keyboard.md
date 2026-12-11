@@ -85,6 +85,18 @@ Rows with `-` have no key in VS Code either and run from the palette. Each text 
 | ⌥⌘] | Unfold |
 | ⌘K ⌘0 | Fold All |
 | ⌘K ⌘J | Unfold All |
+| ⌘K ⌘[ | Fold Recursively |
+| ⌘K ⌘] | Unfold Recursively |
+| ⌘K ⌘L | Toggle Fold |
+| ⌘K ⌘1 | Fold Level 1 |
+| ⌘K ⌘2 | Fold Level 2 |
+| ⌘K ⌘3 | Fold Level 3 |
+| ⌘K ⌘4 | Fold Level 4 |
+| ⌘K ⌘5 | Fold Level 5 |
+| ⌘K ⌘6 | Fold Level 6 |
+| ⌘K ⌘7 | Fold Level 7 |
+| ⌘K ⌘/ | Fold All Block Comments |
+| ⌘K ⌘I | Show Hover |
 | ⌥⇧F | Format Document |
 | ⌘K ⌘F | Format Selection |
 | ⌥⌘S | Save All |

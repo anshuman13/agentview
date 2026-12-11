@@ -5,7 +5,9 @@ import type { EditorView } from '@codemirror/view';
 import { addCursorAbove, addCursorBelow, deleteLine } from '@codemirror/commands';
 import { codeFolding, foldAll, foldedRanges, unfoldAll, unfoldCode } from '@codemirror/language';
 import { javascript } from '@codemirror/lang-javascript';
-import { EDITOR_COMMANDS, VSCODE_KEYS, foldEnclosing } from './keymap';
+import { EDITOR_COMMANDS, VSCODE_KEYS } from './keymap';
+import { foldBlockComments, foldEnclosing, foldLevels, foldRecursively, toggleFold, unfoldRecursively } from './folds';
+import { showHover } from './ts/showHover';
 import {
   activeEditorCommands,
   changeLanguageMode,
@@ -141,6 +143,14 @@ describe('VS Code keymap', () => {
     expect(run('Mod-Alt-]')).toBe(unfoldCode);
     expect(run('Mod-k Mod-0')).toBe(foldAll);
     expect(run('Mod-k Mod-j')).toBe(unfoldAll);
+    expect(run('Mod-k Mod-[')).toBe(foldRecursively);
+    expect(run('Mod-k Mod-]')).toBe(unfoldRecursively);
+    expect(run('Mod-k Mod-l')).toBe(toggleFold);
+    expect(run('Mod-k Mod-/')).toBe(foldBlockComments);
+    expect(run('Mod-k Mod-i')).toBe(showHover);
+    for (let n = 1; n <= 7; n++) expect(run(`Mod-k Mod-${n}`)).toBeDefined();
+    expect(EDITOR_COMMANDS.find((c) => c.id === 'editor:foldLevel3')?.key).toBe('⌘K ⌘3');
+    expect(EDITOR_COMMANDS.find((c) => c.id === 'editor:showHover')?.key).toBe('⌘K ⌘I');
   });
 
   it('lists every binding once as a palette command with its key', () => {
@@ -189,6 +199,60 @@ describe('fold', () => {
     });
     expect(folds).toEqual([[doc.indexOf('{\n    ') + 1, doc.indexOf('  }') + 2]]);
     expect(VSCODE_KEYS.find((b) => b.key === 'Mod-Alt-[')?.run).toBe(foldEnclosing as never);
+  });
+
+  const nested = [
+    'class A {',
+    '  f() {',
+    '    if (x) {',
+    '      return 1;',
+    '    }',
+    '  }',
+    '  /*',
+    '   * g',
+    '   */',
+    '  g() {',
+    '    return 2;',
+    '  }',
+    '}',
+    '',
+  ].join('\n');
+  const folded = (key: string, at = 0) => {
+    let state = EditorState.create({
+      doc: nested,
+      selection: { anchor: at },
+      extensions: [javascript({ typescript: true }), codeFolding()],
+    });
+    const run = VSCODE_KEYS.find((b) => b.key === key)?.run;
+    for (const _ of [0, 1].slice(0, key === 'Mod-k Mod-l' ? 2 : 1))
+      run?.({ state, dispatch: (tr: Transaction) => (state = tr.state) } as unknown as EditorView);
+    const lines: number[] = [];
+    foldedRanges(state).between(0, nested.length, (from) => {
+      lines.push(state.doc.lineAt(from).number);
+    });
+    return { lines, state };
+  };
+
+  it('folds by nesting level on a TS sample, skipping the block holding the caret', () => {
+    const state = EditorState.create({ doc: nested, extensions: [javascript({ typescript: true })] });
+    expect(foldLevels(state).map((r) => [state.doc.lineAt(r.from).number, r.level])).toEqual([
+      [1, 1],
+      [2, 2],
+      [3, 3],
+      [7, 2],
+      [10, 2],
+    ]);
+    expect(folded('Mod-k Mod-1').lines).toEqual([]);
+    expect(folded('Mod-k Mod-2').lines).toEqual([2, 7, 10]);
+    expect(folded('Mod-k Mod-2', nested.indexOf('return 2')).lines).toEqual([2, 7]);
+    expect(folded('Mod-k Mod-3').lines).toEqual([3]);
+    expect(folded('Mod-k Mod-1', nested.length).lines).toEqual([1]);
+  });
+
+  it('folds recursively, toggles and folds block comments', () => {
+    expect(folded('Mod-k Mod-[', nested.indexOf('f()')).lines).toEqual([2, 3]);
+    expect(folded('Mod-k Mod-l', nested.indexOf('return 1')).lines).toEqual([]);
+    expect(folded('Mod-k Mod-/').lines).toEqual([7]);
   });
 });
 

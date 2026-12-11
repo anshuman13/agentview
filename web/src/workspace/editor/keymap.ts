@@ -27,8 +27,6 @@ import {
   bracketMatching,
   codeFolding,
   foldAll,
-  foldEffect,
-  foldable,
   foldGutter,
   indentOnInput,
   unfoldAll,
@@ -60,6 +58,8 @@ import { getState } from '../../app/store';
 import { expandHistory, expandSelection, shrinkSelection } from './selection';
 import { trimTrailingWhitespace } from './whitespace';
 import { regionFolds } from './regionFolds';
+import { foldBlockComments, foldEnclosing, foldLevel, foldRecursively, toggleFold, unfoldRecursively } from './folds';
+import { showHover } from './ts/showHover';
 import {
   deleteDuplicateLines,
   duplicateSelection,
@@ -92,25 +92,6 @@ const insertLine =
   };
 export const insertLineBelow = insertLine(true);
 export const insertLineAbove = insertLine(false);
-
-// Folds the innermost block around each cursor, from the nearest line at or above it that opens one (VS Code's
-// Alt+Cmd+[; CodeMirror's foldCode only folds a block that starts on the caret's line).
-export const foldEnclosing: StateCommand = ({ state, dispatch }) => {
-  const effects = [];
-  for (const range of state.selection.ranges) {
-    for (let n = state.doc.lineAt(range.head).number; n >= 1; n--) {
-      const line = state.doc.line(n);
-      const block = foldable(state, line.from, line.to);
-      if (block && block.to >= range.head) {
-        effects.push(foldEffect.of(block));
-        break;
-      }
-    }
-  }
-  if (!effects.length) return false;
-  dispatch(state.update({ effects }));
-  return true;
-};
 
 const runSaveAll = () => {
   void saveAll();
@@ -172,6 +153,17 @@ export const VSCODE_KEYS: Binding[] = [
   { key: 'Mod-Alt-]', run: unfoldCode, id: 'unfold', label: 'Unfold' },
   { key: 'Mod-k Mod-0', run: foldAll, id: 'foldAll', label: 'Fold All' },
   { key: 'Mod-k Mod-j', run: unfoldAll, id: 'unfoldAll', label: 'Unfold All' },
+  { key: 'Mod-k Mod-[', run: foldRecursively, id: 'foldRecursively', label: 'Fold Recursively' },
+  { key: 'Mod-k Mod-]', run: unfoldRecursively, id: 'unfoldRecursively', label: 'Unfold Recursively' },
+  { key: 'Mod-k Mod-l', run: toggleFold, id: 'toggleFold', label: 'Toggle Fold' },
+  ...[1, 2, 3, 4, 5, 6, 7].map((n) => ({
+    key: `Mod-k Mod-${n}`,
+    run: foldLevel(n),
+    id: `foldLevel${n}`,
+    label: `Fold Level ${n}`,
+  })),
+  { key: 'Mod-k Mod-/', run: foldBlockComments, id: 'foldComments', label: 'Fold All Block Comments' },
+  { key: 'Mod-k Mod-i', run: showHover, id: 'showHover', label: 'Show Hover' },
   { key: 'Shift-Alt-f', run: formatDocument, id: 'format', label: 'Format Document' },
   { key: 'Mod-k Mod-f', run: formatSelection, id: 'formatSelection', label: 'Format Selection' },
   { key: 'Mod-Alt-s', run: runSaveAll, id: 'saveAll', label: 'Save All' },
