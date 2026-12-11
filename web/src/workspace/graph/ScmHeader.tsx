@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import type { GitRefs, GitStatus, GraphPage } from '../../../../shared/protocol';
+import type { GitOperation, GitRefs, GitStatus, GraphPage } from '../../../../shared/protocol';
 import { errText } from '../../../../shared/util';
-import { Banner, Button, IconButton, PageHeader, QuickPick, Tooltip } from '../../ui';
+import { Banner, Button, Confirm, IconButton, MenuItem, PageHeader, QuickPick, SplitButton, Tooltip } from '../../ui';
 import { postGit } from '../fileApi';
 import { fetchRefs } from './gitApi';
 import { age } from './GraphRow';
@@ -91,6 +91,65 @@ function SyncButton({
   );
 }
 
+const OPERATION: Record<GitOperation, string> = { 'cherry-pick': 'Cherry-pick', revert: 'Revert', merge: 'Merge' };
+
+// A cherry-pick, revert or merge stopped on conflicts: Continue once the conflicted files are staged, Abort after a
+// Confirm (it drops the resolution work).
+function OperationBanner({
+  op,
+  busy,
+  run,
+}: {
+  op: GitOperation;
+  busy: string;
+  run: (action: string) => Promise<void>;
+}) {
+  const [ask, setAsk] = useState(false);
+  const name = OPERATION[op];
+  return (
+    <>
+      <Banner
+        look="warn"
+        icon="git-merge"
+        className="scm-banner scm-operation"
+        action={
+          <SplitButton
+            label="Continue"
+            icon="check"
+            loading={busy === `${op}-continue` || busy === `${op}-abort`}
+            title={`Stage the resolved files, then finish the ${name.toLowerCase()}`}
+            menuLabel={`More ${name.toLowerCase()} actions`}
+            onClick={() => void run(`${op}-continue`)}
+            menu={(close) => (
+              <MenuItem
+                icon="close"
+                onClick={() => {
+                  close();
+                  setAsk(true);
+                }}
+              >
+                Abort {name.toLowerCase()}
+              </MenuItem>
+            )}
+          />
+        }
+      >
+        {`${name} in progress`}
+      </Banner>
+      {ask && (
+        <Confirm
+          title={`Abort the ${name.toLowerCase()}?`}
+          detail={`The branch goes back to where it was before the ${name.toLowerCase()}.`}
+          warning="Conflict resolutions made so far are lost."
+          action="Abort"
+          run={() => run(`${op}-abort`)}
+          onClose={() => setAsk(false)}
+        />
+      )}
+    </>
+  );
+}
+
 // Source Control's header: the title and Refresh, then the branch switcher, last fetch, Fetch, Pull and Push. Pull
 // only fast-forwards and Push never forces; a git error shows in a Banner until closed or the next action.
 export function ScmHeader({
@@ -150,6 +209,7 @@ export function ScmHeader({
           />
         </div>
       )}
+      {page?.operation && <OperationBanner op={page.operation} busy={busy} run={run} />}
       {error && (
         <Banner look="err" className="scm-banner" onClose={() => setError('')}>
           {error}

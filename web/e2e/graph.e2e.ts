@@ -102,6 +102,33 @@ test('a commit menu offers copy, GitHub, branch, tag, cherry-pick, revert and co
 });
 
 // Editor blame: inline text on the cursor line, the gutter with an age tint, the hover card and Open commit.
+test('a stopped cherry-pick shows a banner with Continue and Abort behind a confirm', async ({ page }, info) => {
+  await page.route(
+    (u) => u.pathname === '/api/git/graph',
+    async (r) => r.fulfill({ json: { ...(await (await r.fetch()).json()), operation: 'cherry-pick' } }),
+  );
+  const posts: string[] = [];
+  await page.route(
+    (u) => /\/api\/git\/cherry-pick-(continue|abort)$/.test(u.pathname),
+    (r) => {
+      posts.push(new URL(r.request().url()).pathname);
+      return r.fulfill({ json: { ok: true } });
+    },
+  );
+  await screens['source-control'](page);
+  const banner = page.locator('.scm-operation');
+  await expect(banner).toContainText('Cherry-pick in progress');
+  await page.screenshot({ path: info.outputPath('conflict.png') });
+  await banner.getByRole('button', { name: 'Continue' }).click();
+  await expect.poll(() => posts).toEqual(['/api/git/cherry-pick-continue']);
+  await banner.getByRole('button', { name: 'More cherry-pick actions' }).click();
+  await page.getByRole('menuitem', { name: 'Abort cherry-pick' }).click();
+  const dialog = page.getByRole('alertdialog');
+  await expect(dialog).toContainText('Abort the cherry-pick?');
+  await dialog.getByRole('button', { name: 'Abort' }).click();
+  await expect.poll(() => posts).toEqual(['/api/git/cherry-pick-continue', '/api/git/cherry-pick-abort']);
+});
+
 async function routeBlame(page: Page) {
   const day = 86_400_000;
   const content = Array.from({ length: 12 }, (_, i) => `export const line${i} = ${i};`).join('\n');

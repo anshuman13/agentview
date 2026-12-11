@@ -685,8 +685,11 @@ export type GraphPage = {
   lastFetch?: number;
   // The fetch URL of `origin`, for links to the commit on GitHub.
   origin?: string;
+  // A cherry-pick, revert or merge (from a pull) stopped on conflicts.
+  operation?: GitOperation;
   more: boolean;
 };
+export type GitOperation = 'cherry-pick' | 'revert' | 'merge';
 export type GraphSearch = { commits: GraphCommit[]; more: boolean };
 export type GraphStats = Record<string, { add: number; del: number; files: number }>;
 export type GitRevFile = { exists: boolean; binary: boolean; content: string };

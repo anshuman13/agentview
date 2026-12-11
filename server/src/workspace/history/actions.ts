@@ -88,6 +88,12 @@ const ACTIONS: Record<string, (cwd: string, body: Body) => Promise<unknown>> = {
   'stash-drop': (cwd, body) => guardedGit(cwd, ['stash', 'drop', stashRef(body)]),
 };
 
+// Continue (no editor: git's prepared message) or abort a stopped cherry-pick, revert or merge.
+for (const op of ['cherry-pick', 'revert', 'merge']) {
+  ACTIONS[`${op}-continue`] = (cwd) => guardedGit(cwd, [op, '--continue'], undefined, { GIT_EDITOR: 'true' });
+  ACTIONS[`${op}-abort`] = (cwd) => guardedGit(cwd, [op, '--abort']);
+}
+
 // The Source Control write actions; undefined for a route that is not one of them.
 export function historyAction(cwd: string, route: string, body: Body) {
   if (!Object.hasOwn(ACTIONS, route)) return undefined;

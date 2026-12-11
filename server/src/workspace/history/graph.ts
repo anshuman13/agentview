@@ -1,6 +1,7 @@
 import { stat } from 'node:fs/promises';
 import path from 'node:path';
 import type {
+  GitOperation,
   GitRevFile,
   GraphCommit,
   GraphPage,
@@ -65,20 +66,34 @@ export async function logPage(cwd: string, args: string[], skip: number, limit: 
 
 const trimmed = (p: Promise<string>) => p.then((s) => s.trim()).catch(() => '');
 
-async function lastFetch(cwd: string) {
-  const file = await trimmed(safeGit(cwd, ['rev-parse', '--git-path', 'FETCH_HEAD']));
-  const st = file ? await stat(path.resolve(cwd, file)).catch(() => null) : null;
-  return st?.mtimeMs;
+async function gitFile(cwd: string, name: string) {
+  const file = await trimmed(safeGit(cwd, ['rev-parse', '--git-path', name]));
+  return file ? stat(path.resolve(cwd, file)).catch(() => null) : null;
+}
+
+const lastFetch = (cwd: string) => gitFile(cwd, 'FETCH_HEAD').then((st) => st?.mtimeMs);
+
+const OPERATIONS: [GitOperation, string][] = [
+  ['cherry-pick', 'CHERRY_PICK_HEAD'],
+  ['revert', 'REVERT_HEAD'],
+  ['merge', 'MERGE_HEAD'],
+];
+
+// The operation git stopped in, from the head file it leaves in the git dir.
+async function operation(cwd: string) {
+  const found = await Promise.all(OPERATIONS.map(([, file]) => gitFile(cwd, file)));
+  return OPERATIONS.find((_, i) => found[i])?.[0];
 }
 
 export async function graphPage(cwd: string, query: URLSearchParams): Promise<GraphPage> {
   const { skip, limit } = paging(query);
-  const [page, branch, upstream, fetched, origin] = await Promise.all([
+  const [page, branch, upstream, fetched, origin, op] = await Promise.all([
     logPage(cwd, ALL_REFS, skip, limit),
     trimmed(safeGit(cwd, ['symbolic-ref', '--short', '-q', 'HEAD'], [0, 1])),
     trimmed(safeGit(cwd, ['rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{u}'])),
     lastFetch(cwd),
     trimmed(safeGit(cwd, ['remote', 'get-url', 'origin'])),
+    operation(cwd),
   ]);
   const head = branch || (await trimmed(safeGit(cwd, ['rev-parse', '--short', 'HEAD'])));
   let ahead = 0;
@@ -95,6 +110,7 @@ export async function graphPage(cwd: string, query: URLSearchParams): Promise<Gr
     behind,
     ...(fetched !== undefined && { lastFetch: fetched }),
     ...(origin && { origin }),
+    ...(op && { operation: op }),
   };
 }
 

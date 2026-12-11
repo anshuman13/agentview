@@ -140,6 +140,47 @@ describe('branch, tag, cherry-pick and revert', () => {
     await expect(post(r.dir, 'cherry-pick', { hash: r.side })).rejects.toThrow(/could not apply/);
     expect(r.sh(['status', '--porcelain'])).toBe('UU a.txt');
   });
+
+  function conflicted() {
+    const r = repo();
+    write(r.dir, 'a.txt', '1\n2\nmain\n');
+    r.sh(['commit', '-q', '-am', 'main change']);
+    return r;
+  }
+  const op = async (dir: string) => (await route<GraphPage>(dir, 'graph')).operation;
+
+  it('continues a conflicting cherry-pick once the files are staged', async () => {
+    const r = conflicted();
+    await expect(post(r.dir, 'cherry-pick', { hash: r.side })).rejects.toThrow(/could not apply/);
+    expect(await op(r.dir)).toBe('cherry-pick');
+    await expect(post(r.dir, 'cherry-pick-continue', {})).rejects.toThrow(/resolve|unmerged|conflict/i);
+    write(r.dir, 'a.txt', '1\n2\nboth\n');
+    r.sh(['add', 'a.txt']);
+    await post(r.dir, 'cherry-pick-continue', {});
+    expect(await op(r.dir)).toBeUndefined();
+    expect(r.sh(['log', '-1', '--format=%s'])).toBe('side change');
+    expect(r.sh(['status', '--porcelain'])).toBe('');
+  });
+
+  it('aborts a conflicting revert and a stopped merge', async () => {
+    const r = conflicted();
+    r.sh(['checkout', '-q', 'side']);
+    write(r.dir, 'a.txt', '1\n2\nside again\n');
+    r.sh(['commit', '-q', '-am', 'side again']);
+    const before = head(r.sh);
+    await expect(post(r.dir, 'revert-commit', { hash: r.side })).rejects.toThrow(/could not revert/);
+    expect(await op(r.dir)).toBe('revert');
+    await post(r.dir, 'revert-abort', {});
+    expect(await op(r.dir)).toBeUndefined();
+    expect(head(r.sh)).toBe(before);
+    expect(r.sh(['status', '--porcelain'])).toBe('');
+
+    expect(() => r.sh(['merge', '-q', 'main'])).toThrow();
+    expect(await op(r.dir)).toBe('merge');
+    await post(r.dir, 'merge-abort', {});
+    expect(await op(r.dir)).toBeUndefined();
+    expect(head(r.sh)).toBe(before);
+  });
 });
 
 describe('stashes and the deny guard', () => {
