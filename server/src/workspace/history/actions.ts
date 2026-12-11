@@ -102,6 +102,61 @@ async function amendCommit(cwd: string, body: Body) {
   return guardedGit(cwd, ['commit', '--amend', '-q', '-m', message]);
 }
 
+const pushed = async (cwd: string, hash: string) =>
+  (await git(cwd, ['branch', '-r', '--contains', hash])).trim() !== '';
+const parentsOf = async (cwd: string, hash: string) =>
+  (await git(cwd, ['rev-list', '--parents', '-n', '1', hash])).trim().split(' ').slice(1);
+
+// The todo line of REWRITE_HASH becomes REWRITE_OP; the editor fails (and the rebase stops) when no line matches.
+const TODO_EDITOR =
+  'f() { awk \'$1=="pick" && index(ENVIRON["REWRITE_HASH"], $2)==1 { $1=ENVIRON["REWRITE_OP"]; n++ } { print } END { exit !n }\' "$1" > "$1.av" && mv "$1.av" "$1"; }; f';
+
+const isAncestor = (cwd: string, hash: string) =>
+  git(cwd, ['merge-base', '--is-ancestor', hash, 'HEAD']).then(
+    () => true,
+    () => false,
+  );
+
+// The commit `git rebase -i` starts after (undefined: --root), once the rewrite is allowed.
+async function rewriteBase(cwd: string, hash: string, op: 'squash' | 'reword') {
+  if (!(await isAncestor(cwd, hash))) throw new Error('This commit is not on the current branch');
+  const parents = await parentsOf(cwd, hash);
+  if (parents.length > 1) throw new Error('A merge commit cannot be rewritten');
+  const target = op === 'squash' ? parents[0] : hash;
+  if (!target) throw new Error('The first commit has no parent to squash into');
+  if ((await pushed(cwd, hash)) || (await pushed(cwd, target))) throw new Error('This commit is already pushed');
+  const base: string | undefined = (await parentsOf(cwd, target))[0];
+  if ((await git(cwd, ['rev-list', '--merges', base ? `${base}..HEAD` : 'HEAD'])).trim())
+    throw new Error('A merge between this commit and HEAD cannot be rewritten');
+  if ((await git(cwd, ['status', '--porcelain', '--untracked-files=no'])).trim())
+    throw new Error('Commit or stash your changes first');
+  return base;
+}
+
+// Squash a commit into its parent (messages combined) or reword it, through `git rebase -i`. Only unpushed commits
+// on the current branch, with a clean tree and no merge between them and HEAD.
+async function rewrite(cwd: string, body: Body) {
+  const op = text(body, 'op');
+  if (op !== 'squash' && op !== 'reword') throw new Error('op must be squash or reword');
+  const hash = (await git(cwd, ['rev-parse', '--verify', `${arg(body, 'hash', 'commit')}^{commit}`])).trim();
+  const message = String(body.message ?? '');
+  if (op === 'reword' && !message.trim()) throw new Error('Commit message is empty');
+  const base = await rewriteBase(cwd, hash, op);
+  const env = {
+    GIT_SEQUENCE_EDITOR: TODO_EDITOR,
+    GIT_EDITOR: message.trim() ? 'f() { printf "%s\\n" "$REWRITE_MESSAGE" > "$1"; }; f' : 'true',
+    REWRITE_HASH: hash,
+    REWRITE_OP: op,
+    REWRITE_MESSAGE: message,
+  };
+  try {
+    return await guardedGit(cwd, ['rebase', '-i', base ?? '--root'], undefined, env);
+  } catch (err) {
+    if ((await operation(cwd)) === 'rebase') throw new Error('Rewriting stopped on conflicts');
+    throw err;
+  }
+}
+
 // Move the current branch to `hash`: soft keeps the changes staged, mixed unstaged. Never hard.
 async function reset(cwd: string, body: Body) {
   const mode = text(body, 'mode');
@@ -242,6 +297,7 @@ const ACTIONS: Record<string, (cwd: string, body: Body) => Promise<unknown>> = {
   'undo-commit': undoCommit,
   reset,
   'restore-file': restoreFile,
+  rewrite,
   'stash-push': stashPush,
   'stash-apply': (cwd, body) => guardedGit(cwd, ['stash', 'apply', stashRef(body)]),
   'stash-pop': (cwd, body) => guardedGit(cwd, ['stash', 'pop', stashRef(body)]),

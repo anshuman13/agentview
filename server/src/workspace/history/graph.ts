@@ -140,12 +140,13 @@ export async function graphPage(cwd: string, query: URLSearchParams): Promise<Gr
   const { skip, limit } = paging(query);
   const upstream = await upstreamOf(cwd);
   const scope = await scopeOf(cwd, query, upstream);
-  const [page, branch, fetched, origin, op] = await Promise.all([
+  const [page, branch, fetched, origin, op, local] = await Promise.all([
     scopedPage(cwd, scope, scope.revs, skip, limit),
     trimmed(safeGit(cwd, ['symbolic-ref', '--short', '-q', 'HEAD'], [0, 1])),
     lastFetch(cwd),
     trimmed(safeGit(cwd, ['remote', 'get-url', 'origin'])),
     operation(cwd),
+    trimmed(safeGit(cwd, ['rev-list', '--max-count=500', 'HEAD', '--not', '--remotes'], [0, 128])),
   ]);
   const head = branch || (await trimmed(safeGit(cwd, ['rev-parse', '--short', 'HEAD'])));
   let ahead = 0;
@@ -163,6 +164,7 @@ export async function graphPage(cwd: string, query: URLSearchParams): Promise<Gr
     ...(fetched !== undefined && { lastFetch: fetched }),
     ...(origin && { origin }),
     ...(op && { operation: op }),
+    ...(local && { local: local.split('\n') }),
     commits: await withStashes(cwd, page.commits),
   };
 }

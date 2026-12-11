@@ -356,6 +356,7 @@ const graphPage = (u: URL) => {
     behind: 0,
     lastFetch: Date.now() - 300_000,
     origin: 'git@github.com:o/r.git',
+    local: ['abc1234', 'def5678'].map((h) => h.padEnd(40, '0')),
     more: skip + limit < all.length,
   };
 };

@@ -314,6 +314,49 @@ test('Undo Commit shows on an unpushed HEAD only and asks first', async ({ page 
   await expect.poll(() => posts).toEqual([{ hash: 'abc1234'.padEnd(40, '0') }]);
 });
 
+test('Squash into Parent and Reword show on unpushed commits and post rewrite', async ({ page }) => {
+  const posts: unknown[] = [];
+  await page.route(
+    (u) => u.pathname === '/api/git/rewrite',
+    (r) => {
+      posts.push(r.request().postDataJSON());
+      return r.fulfill({ json: { ok: true } });
+    },
+  );
+  await screens['source-control'](page);
+  const graph = page.getByRole('tree', { name: 'Commit graph' });
+  const items = page.getByRole('menuitem');
+  await graph.locator('.graph-row').filter({ hasText: 'Merge branch feature/search' }).click({ button: 'right' });
+  await expect(items.filter({ hasText: 'Reword' })).toHaveCount(0);
+  await expect(items.filter({ hasText: 'Squash into Parent' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+
+  // def5678's parent is pushed: Reword only.
+  const test = graph.locator('.graph-row').filter({ hasText: 'Add a test' });
+  await test.click({ button: 'right' });
+  await expect(items.filter({ hasText: 'Squash into Parent' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+
+  const headRow = graph.locator('.graph-row').filter({ hasText: 'Keep the user signed in' });
+  await headRow.click({ button: 'right' });
+  await items.filter({ hasText: 'Squash into Parent...' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Squash' }).click();
+  await expect.poll(() => posts).toEqual([{ op: 'squash', hash: 'abc1234'.padEnd(40, '0') }]);
+
+  await headRow.click({ button: 'right' });
+  await items.filter({ hasText: 'Reword...' }).click();
+  const dialog = page.getByRole('alertdialog');
+  const box = dialog.getByRole('textbox');
+  await expect(box).toHaveValue('Keep the user signed in for an hour after login');
+  await box.fill('Keep users signed in');
+  await dialog.getByRole('button', { name: 'Reword' }).click();
+  await expect.poll(() => posts).toHaveLength(2);
+  expect(posts[1]).toMatchObject({
+    op: 'reword',
+    message: expect.stringMatching(/^Keep users signed in\n\nThe session/),
+  });
+});
+
 test('the Amend switch prefills the HEAD message and posts commit with amend', async ({ page }) => {
   const posts: unknown[] = [];
   await page.route(

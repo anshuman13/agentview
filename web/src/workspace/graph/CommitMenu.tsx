@@ -59,6 +59,39 @@ const undoCommit = (commit: GraphCommit, run: Run): ConfirmRequest => ({
   run: () => run('undo-commit', { hash: commit.hash }),
 });
 
+// Unpushed commits on HEAD: one can be reworded, and squashed when its parent is unpushed too.
+export const rewritable = (c: GraphCommit, page: GraphPage | null) => {
+  const local = page?.local ?? [];
+  const reword = c.parents.length <= 1 && local.includes(c.hash);
+  return { reword, squash: reword && c.parents.length === 1 && local.includes(c.parents[0]) };
+};
+
+const squashCommit = (commit: GraphCommit, run: Run): ConfirmRequest => ({
+  title: `Squash ${commit.hash.slice(0, 7)} into its parent?`,
+  detail: `${commit.subject}. The two commits become one with both messages, and the commits after it are rewritten.`,
+  action: 'Squash',
+  neutral: true,
+  run: () => run('rewrite', { op: 'squash', hash: commit.hash }),
+});
+
+// The input holds the subject; the rest of the message is kept.
+const rewordCommit = (commit: GraphCommit, run: Run, ask: (req: ConfirmRequest) => void) =>
+  fetchDetails(commit.hash).then(
+    ({ message }) => {
+      const cut = message.indexOf('\n');
+      const rest = cut < 0 ? '' : message.slice(cut);
+      ask({
+        title: `Reword ${commit.hash.slice(0, 7)}`,
+        detail: 'The commits after it are rewritten.',
+        action: 'Reword',
+        icon: 'edit',
+        input: { value: cut < 0 ? message : message.slice(0, cut), placeholder: 'Commit message' },
+        run: (subject) => run('rewrite', { op: 'reword', hash: commit.hash, message: subject + rest }),
+      });
+    },
+    () => toast('Could not load the commit message'),
+  );
+
 // Soft keeps the commits' changes staged, Mixed unstaged; there is no hard reset.
 const resetHere = (commit: GraphCommit, run: Run): ConfirmRequest => ({
   title: `Reset current branch to ${commit.hash.slice(0, 7)}?`,
@@ -86,6 +119,7 @@ export function CommitMenuItems({
   onCompare,
   onCompareWith,
   undo,
+  rewrite,
   onShowInGraph,
 }: {
   commit: GraphCommit;
@@ -93,6 +127,7 @@ export function CommitMenuItems({
   onShowInGraph?: () => void;
   // HEAD, not yet on its upstream: offer Undo Commit.
   undo?: boolean;
+  rewrite?: { reword: boolean; squash: boolean };
   origin?: string;
   run: Run;
   ask: (req: ConfirmRequest) => void;
@@ -183,6 +218,16 @@ export function CommitMenuItems({
       {undo && (
         <MenuItem icon="discard" onClick={() => ask(undoCommit(commit, run))}>
           Undo Commit...
+        </MenuItem>
+      )}
+      {rewrite?.squash && (
+        <MenuItem icon="git-merge" onClick={() => ask(squashCommit(commit, run))}>
+          Squash into Parent...
+        </MenuItem>
+      )}
+      {rewrite?.reword && (
+        <MenuItem icon="edit" onClick={() => void rewordCommit(commit, run, ask)}>
+          Reword...
         </MenuItem>
       )}
       {!commit.refs.some((r) => r.kind === 'head') && (

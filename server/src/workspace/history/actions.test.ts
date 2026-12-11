@@ -470,6 +470,65 @@ describe('amend', () => {
   });
 });
 
+describe('rewrite', () => {
+  // On top of pushed `init`: three local commits one, two, three.
+  function local() {
+    const { me } = remoteSetup();
+    for (const n of ['one', 'two', 'three']) {
+      write(me.dir, `${n}.txt`, `${n}\n`);
+      me.sh(['add', '.']);
+      me.sh(['commit', '-q', '-m', n]);
+    }
+    const hash = (subject: string) => me.sh(['log', '--format=%H', `--grep=^${subject}$`]);
+    return { me, hash };
+  }
+
+  it('squashes a commit into its parent', async () => {
+    const { me, hash } = local();
+    expect((await route<GraphPage>(me.dir, 'graph')).local).toEqual(['three', 'two', 'one'].map(hash));
+    await post(me.dir, 'rewrite', { op: 'squash', hash: hash('two') });
+    expect(me.sh(['log', '--format=%B---'])).toBe('three\n---\none\n\ntwo\n---\ninit\n---');
+    expect(me.sh(['show', '--name-only', '--format=', 'HEAD~1'])).toBe('one.txt\ntwo.txt');
+  });
+
+  it('rewords a commit with the given message', async () => {
+    const { me, hash } = local();
+    await post(me.dir, 'rewrite', { op: 'reword', hash: hash('one'), message: 'first\n\nwith $body `x`' });
+    expect(me.sh(['log', '--format=%B---'])).toBe('three\n---\ntwo\n---\nfirst\n\nwith $body `x`\n---\ninit\n---');
+    expect(me.sh(['status', '--porcelain'])).toBe('');
+  });
+
+  it('refuses pushed commits, merges, a dirty tree and denied rebases', async () => {
+    const { me, hash } = local();
+    await expect(post(me.dir, 'rewrite', { op: 'reword', hash: hash('init'), message: 'x' })).rejects.toThrow(
+      'already pushed',
+    );
+    await expect(post(me.dir, 'rewrite', { op: 'squash', hash: hash('one') })).rejects.toThrow('already pushed');
+    write(me.dir, 'three.txt', 'dirty\n');
+    await expect(post(me.dir, 'rewrite', { op: 'squash', hash: hash('three') })).rejects.toThrow('stash your changes');
+    me.sh(['checkout', '-q', '--', '.']);
+
+    me.sh(['checkout', '-q', '-b', 'side', 'HEAD~1']);
+    write(me.dir, 'side.txt', 'side\n');
+    me.sh(['add', '.']);
+    me.sh(['commit', '-q', '-m', 'side']);
+    me.sh(['checkout', '-q', 'main']);
+    me.sh(['merge', '-q', '--no-edit', 'side']);
+    await expect(post(me.dir, 'rewrite', { op: 'reword', hash: hash('two'), message: 'x' })).rejects.toThrow(
+      'A merge between',
+    );
+    await expect(post(me.dir, 'rewrite', { op: 'reword', hash: 'HEAD', message: 'x' })).rejects.toThrow('merge commit');
+
+    me.sh(['reset', '-q', '--hard', 'HEAD~1']);
+    mkdirSync(path.join(me.dir, '.claude'));
+    write(me.dir, '.claude/settings.json', JSON.stringify({ permissions: { deny: ['Bash(git rebase*)'] } }));
+    await expect(post(me.dir, 'rewrite', { op: 'squash', hash: hash('three') })).rejects.toThrow(
+      'Blocked by the deny rules: git rebase*',
+    );
+    expect(me.sh(['log', '--format=%s'])).toBe('three\ntwo\none\ninit');
+  });
+});
+
 describe('reset', () => {
   it('moves the branch soft or mixed, refuses hard and obeys the deny rules', async () => {
     const r = tempRepo();

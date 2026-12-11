@@ -14,7 +14,7 @@ import {
 import { RowGap, rowHeight, useRowSlice } from '../../ui/hooks/useRowSlice';
 import { save, stored } from '../../ui/util';
 import { CommitDetails, WorkDetails, panelRows, useDetails } from './CommitDetails';
-import { CommitMenuItems, restoreFile, undoable } from './CommitMenu';
+import { CommitMenuItems, restoreFile, rewritable, undoable } from './CommitMenu';
 import { CommitRow, WorkRow } from './GraphRow';
 import { StashMenuItems } from './RefLists';
 import { GraphMinimap } from './GraphMinimap';
@@ -231,6 +231,7 @@ export function CommitGraph({
               onCompare={onCompare}
               onCompareWith={onCompareWith}
               undo={undoable(c, graph.page)}
+              rewrite={rewritable(c, graph.page)}
               onShowInGraph={search ? () => showInGraph(c.hash) : undefined}
             />
           )

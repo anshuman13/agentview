@@ -75,3 +75,5 @@ dialog does not come back.
 **Source Control writes obey the deny rules.** Every git write from the Source Control UI runs through `server/src/workspace/history/guard.ts`, which refuses a command matching a `Bash(git ...)` deny pattern in the repo's or the user's `.claude/settings.json`, so the UI can never do what agents are denied (hard reset, force push) (11 Dec 2026). The only resets it runs are Undo Commit's `git reset --soft HEAD~1` on an unpushed commit and Reset Current Branch to Here's `git reset --soft|--mixed <hash>`, never `--hard`, so a `git reset*` deny pattern turns both off (11 Dec 2026).
 
 **Files are editable without the pencil.** The editor's file view takes typing at once, like VS Code, and unsaved text is kept per file while other files are shown; the diff against HEAD stays read-only for its comments and revert menu (11 Dec 2026).
+
+**History rewrites stay local and one commit at a time.** Squash into Parent and Reword run `git rebase -i` on unpushed commits only, with a scripted todo editor that changes one line, so there is no interactive rebase editor and no rewrite of anything a remote branch already has (11 Dec 2026).

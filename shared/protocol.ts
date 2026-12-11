@@ -689,6 +689,8 @@ export type GraphPage = {
   lastFetch?: number;
   // The fetch URL of `origin`, for links to the commit on GitHub.
   origin?: string;
+  // Commits on HEAD that no remote branch has (newest 500): the ones Squash and Reword may rewrite.
+  local?: string[];
   // A cherry-pick, revert, merge or rebase (from a pull) stopped on conflicts.
   operation?: GitOperation;
   more: boolean;
