@@ -96,3 +96,58 @@ test('editor aids: folding, brackets, indent guides and two cursors in both them
     await page.locator('.cd-pane').screenshot({ path: info.outputPath(`editor-aids-${scheme}.png`) });
   }
 });
+
+const messy = 'export function add(a: number, b: number) {\nreturn a + b;\n      }\n';
+const tidy = 'export function add(a: number, b: number) {\n  return a + b;\n}\n';
+
+// Serves `messy` for every file, the formatted text for /api/format, and records PUT bodies.
+async function formatRoutes(page: import('@playwright/test').Page) {
+  const puts: string[] = [];
+  const formats: string[] = [];
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => {
+      if (r.request().method() === 'PUT') {
+        puts.push(r.request().postData() ?? '');
+        return r.fulfill({ json: { mtime: 2 } });
+      }
+      return r.fulfill({ json: { content: messy, mtime: 1 } });
+    },
+  );
+  await page.route(
+    (u) => u.pathname === '/api/format',
+    (r) => {
+      formats.push((r.request().postDataJSON() as { text: string }).text);
+      return r.fulfill({ json: { text: tidy } });
+    },
+  );
+  await openExplorer(page);
+  await page.getByRole('tree', { name: 'Files' }).locator('[data-path="server/src/session/compaction.ts"]').click();
+  const content = page.locator('.cd-pane .cm-content');
+  await expect(content).toContainText('return a + b;');
+  return { puts, formats, content };
+}
+
+test('Format Document replaces the text, marks the file dirty and undoes in one step', async ({ page }) => {
+  const { formats, content } = await formatRoutes(page);
+  const lines = page.locator('.cd-pane .cm-line');
+  // An empty line's innerText is a newline.
+  const shown = () => lines.allInnerTexts().then((t) => t.map((l) => l.replace('\n', '')));
+  await content.click();
+  await page.keyboard.press('Shift+Alt+KeyF');
+  await expect.poll(() => formats).toEqual([messy]);
+  await expect.poll(() => shown()).toEqual(tidy.split('\n'));
+  await expect(page.locator('.cd-pane').getByRole('button', { name: 'Save' })).toBeVisible();
+  await page.keyboard.press('Meta+z');
+  await expect.poll(() => shown()).toEqual(messy.split('\n'));
+});
+
+test('format on save sends the formatted text', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('agentview.formatOnSave', 'true'));
+  const { puts, content } = await formatRoutes(page);
+  await content.getByText('return a + b;').click();
+  await page.keyboard.press('End');
+  await page.keyboard.type(' ');
+  await page.keyboard.press('Meta+s');
+  await expect.poll(() => puts).toEqual([tidy]);
+});

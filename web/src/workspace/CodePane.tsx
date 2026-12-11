@@ -5,6 +5,8 @@ import { FOLLOW_KEY, nextChanged } from '../app/store/followLogic';
 import { imageUrl } from '../chat/chatApi';
 import { fileRequest, isDocPath } from './fileApi';
 import { bufferKey, getBuffer, setBuffer, useDirty } from './editor/buffers';
+import { formatView } from './editor/format';
+import { formatOnSave } from './editor/settings';
 import { fileChat } from '../chat/fileLink';
 import { Icon } from '../ui/Icon';
 import { Banner, Button, IconButton, EmptyState, toast, Tooltip } from '../ui';
@@ -208,9 +210,16 @@ export function CodePane() {
       return false;
     }
   };
+  // Format on save runs the formatter first; a failed format still saves the text as it was.
+  const saveEdited = async (text: string) => {
+    const view = viewRef.current;
+    if (!formatOnSave.get() || diff || !view || view.state.readOnly) return saveText(text);
+    await formatView(view, { quiet: true });
+    return saveText(view.state.doc.toString());
+  };
   const saveNow = () => {
     const view = viewRef.current;
-    if (view) void saveText(view.state.doc.toString());
+    if (view) void saveEdited(view.state.doc.toString());
   };
 
   const reloadFromDisk = () => {
@@ -350,7 +359,8 @@ export function CodePane() {
                 viewRef={viewRef}
                 unsaved={getBuffer(key)?.text}
                 onChange={onChange}
-                onSave={(t) => void saveText(t)}
+                chat={readChat}
+                onSave={(t) => void saveEdited(t)}
               />
             )}
           </Suspense>

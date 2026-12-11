@@ -68,6 +68,8 @@ In an editable file (`web/src/workspace/editor/keymap.ts`; each row is also an `
 | ⌥⌘] | Unfold |
 | ⌘K ⌘0 | Fold All |
 | ⌘K ⌘J | Unfold All |
+| ⌥⇧F | Format Document |
+| ⌘K ⌘F | Format Selection |
 
 ## Keyboard and screen readers
 

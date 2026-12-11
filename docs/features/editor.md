@@ -35,3 +35,12 @@ always on a folded line), bracket matching, auto-closed and auto-wrapped bracket
 indent guides, and a highlight on other occurrences of the selection, coloured from the tokens in both themes. Every
 binding is also a palette command (`Editor: ...`, from `editor/commands.ts`) while an editable file is shown; the diff
 and other views do not list them.
+
+Shift+Alt+F (palette: Editor: Format Document) sends the file's unsaved text to `/api/format` and applies the reply
+as minimal edits in one undo step, so cursors and folds stay and the file turns dirty; Cmd+K Cmd+F (Format Selection)
+formats the whole text the same way but applies only the changes inside the selected lines (the caret's line when
+nothing is selected; `formatEdits` in `web/src/workspace/editor/format.ts`). A file no formatter fits shows "No
+formatter for <language>", an error shows "Format failed:" and the formatter's first stderr line, and a reply that
+arrives after more typing is dropped. Format on save (`agentview.formatOnSave` per browser, off by default, in
+`editor/settings.ts`) formats before Cmd+S or Save writes; a failed format still saves the text as it was, and a file
+with no formatter saves without a toast. Alt+letter keys run by physical key, since macOS types a character for them.

@@ -15,6 +15,7 @@ import { lineComments } from './changes/lineComment';
 import { deletedLineGutter } from './changes/deletedLines';
 import { EDITOR_COMMANDS, vscodeEditing } from './editor/keymap';
 import { clearActiveEditor, setActiveEditor } from './editor/commands';
+import { formatTarget } from './editor/format';
 
 export type FileData = {
   path: string;
@@ -33,6 +34,7 @@ type EditorProps = {
   changesOnly: boolean;
   line?: number | null;
   viewRef: MutableRefObject<EditorView | null>;
+  chat?: string;
   unsaved?: string;
   onChange?: (text: string) => void;
   onSave?: (text: string) => void;
@@ -78,6 +80,7 @@ export function Editor({
   changesOnly,
   line,
   viewRef,
+  chat,
   unsaved,
   onChange,
   onSave,
@@ -196,6 +199,7 @@ export function Editor({
                   },
                 },
               ]),
+              formatTarget.of({ path: file.path, chat }),
               vscodeEditing,
               keymap.of([indentWithTab, ...defaultKeymap, ...historyKeymap]),
               EditorView.updateListener.of((u) => {
@@ -263,7 +267,7 @@ export function Editor({
       else view.destroy();
       merge.current = null;
     };
-  }, [file, diff, split, wrap, changesOnly, dark, line]);
+  }, [file, diff, split, wrap, changesOnly, dark, line, chat]);
 
   return (
     <>

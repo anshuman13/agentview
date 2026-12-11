@@ -1,4 +1,4 @@
-import { EditorSelection, EditorState, type StateCommand } from '@codemirror/state';
+import { EditorSelection, EditorState, Prec, type StateCommand } from '@codemirror/state';
 import {
   drawSelection,
   EditorView,
@@ -35,6 +35,7 @@ import {
 } from '@codemirror/language';
 import { highlightSelectionMatches, selectNextOccurrence, selectSelectionMatches } from '@codemirror/search';
 import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete';
+import { formatDocument, formatSelection } from './format';
 import { indentGuides } from './indentGuides';
 import { keyLabel, type EditorCommand } from './commands';
 
@@ -104,6 +105,8 @@ export const VSCODE_KEYS: Binding[] = [
   { key: 'Mod-Alt-]', run: unfoldCode, id: 'unfold', label: 'Unfold' },
   { key: 'Mod-k Mod-0', run: foldAll, id: 'foldAll', label: 'Fold All' },
   { key: 'Mod-k Mod-j', run: unfoldAll, id: 'unfoldAll', label: 'Unfold All' },
+  { key: 'Shift-Alt-f', run: formatDocument, id: 'format', label: 'Format Document' },
+  { key: 'Mod-k Mod-f', run: formatSelection, id: 'formatSelection', label: 'Format Selection' },
 ];
 
 function chevron(open: boolean) {
@@ -113,10 +116,25 @@ function chevron(open: boolean) {
   return el;
 }
 
+// macOS types a character for Alt+letter, so CodeMirror never matches 'Shift-Alt-f'; these run by physical key.
+export const altLetterKeys = Prec.highest(
+  EditorView.domEventHandlers({
+    keydown(e, view) {
+      if (!e.altKey || e.metaKey || e.ctrlKey || !/^Key[A-Z]$/.test(e.code)) return false;
+      const key = `${e.shiftKey ? 'Shift-' : ''}Alt-${e.code.slice(3).toLowerCase()}`;
+      const binding = VSCODE_KEYS.find((b) => b.key === key);
+      if (!binding?.run(view)) return false;
+      e.preventDefault();
+      return true;
+    },
+  }),
+);
+
 // The editable file view: the VS Code keys, multi-cursor (Alt+click, rectangular drag), folding, brackets, active
 // line, selection matches and indent guides.
 export const vscodeEditing = [
   keymap.of([...VSCODE_KEYS, ...closeBracketsKeymap]),
+  altLetterKeys,
   EditorState.allowMultipleSelections.of(true),
   drawSelection(),
   EditorView.clickAddsSelectionRange.of((e) => e.altKey),
