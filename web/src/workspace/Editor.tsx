@@ -25,6 +25,7 @@ import { stickyScrollView } from './editor/stickyScroll';
 import { boundaryWhitespace } from './editor/whitespace';
 import { TS_COMMANDS, isTsFile, tsFeatures } from './editor/tsClient';
 import { References } from './editor/References';
+import { Rename } from './editor/Rename';
 import { blame } from './blame/blameExtension';
 
 export type FileData = {
@@ -359,6 +360,7 @@ export function Editor({
       )}
       {ask && <Confirm {...ask} onClose={() => setAsk(null)} />}
       {edit && <References />}
+      {edit && <Rename viewRef={viewRef} />}
       <GoToLine viewRef={viewRef} />
     </>
   );

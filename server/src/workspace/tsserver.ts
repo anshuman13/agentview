@@ -199,6 +199,30 @@ type CompletionDetails = {
 type Diag = { start: Loc; end: Loc; text: string; code: number; category: string };
 
 type At = Loc & { file: string };
+type RenameInfo = {
+  info: { canRename: boolean; localizedErrorMessage?: string };
+  locs: { file: string; locs: { start: Loc; end: Loc; prefixText?: string; suffixText?: string }[] }[];
+};
+
+// Every place the symbol at the caret is named, in files inside the project, each replaced by name.
+async function rename(server: TsServer, at: At, name: string): Promise<TsReply> {
+  const r = await server.request<RenameInfo>('rename', at);
+  if (!r.info.canRename) return { error: r.info.localizedErrorMessage ?? 'This symbol cannot be renamed' };
+  return {
+    rename: r.locs
+      .filter((f) => inside(f.file, server.root))
+      .map((f) => ({
+        path: path.relative(server.root, f.file),
+        edits: f.locs.map((l) => ({
+          line: l.start.line,
+          col: l.start.offset,
+          endLine: l.end.line,
+          endCol: l.end.offset,
+          insert: `${l.prefixText ?? ''}${name}${l.suffixText ?? ''}`,
+        })),
+      })),
+  };
+}
 
 async function completions(server: TsServer, at: At): Promise<TsReply> {
   const c = await server.request<CompletionInfo | undefined>('completionInfo', at).catch(() => undefined);
@@ -234,6 +258,12 @@ async function completionDetails(server: TsServer, at: At, text: string, entry: 
   };
 }
 
+async function quickinfo(server: TsServer, at: At): Promise<TsReply> {
+  const q = await server.request<QuickInfo | undefined>('quickinfo', at).catch(() => undefined);
+  if (!q?.displayString) return { info: null };
+  return { info: { kind: q.kind, text: q.displayString, docs: docsOf(q.documentation, q.tags) } };
+}
+
 // Answers one language request for a file in root, using the editor's unsaved text.
 export async function tsQuery(
   server: TsServer,
@@ -242,6 +272,7 @@ export async function tsQuery(
   op: TsOp,
   pos = 0,
   entry?: TsCompletionEntry,
+  name?: string,
 ): Promise<TsReply> {
   const root = server.root;
   const file = safeResolve(root, rel);
@@ -249,14 +280,11 @@ export async function tsQuery(
   try {
     await server.sync(file, text);
     const at = { file, ...locAt(text, pos) };
-    if (op === 'quickinfo') {
-      const q = await server.request<QuickInfo | undefined>('quickinfo', at).catch(() => undefined);
-      if (!q?.displayString) return { info: null };
-      return { info: { kind: q.kind, text: q.displayString, docs: docsOf(q.documentation, q.tags) } };
-    }
+    if (op === 'quickinfo') return await quickinfo(server, at);
     if (op === 'completions') return await completions(server, at);
     if (op === 'completionDetails')
       return entry ? await completionDetails(server, at, text, entry) : { error: 'completionDetails needs an entry' };
+    if (op === 'rename') return name ? await rename(server, at, name) : { error: 'rename needs a name' };
     if (op === 'definition') {
       const defs = (await server.request<FileSpan[] | undefined>('definition', at)) ?? [];
       return { spans: defs.filter((d) => inside(d.file, root)).map((d) => span(root, d)) };
@@ -287,5 +315,12 @@ export async function tsQuery(
   }
 }
 
-export const tsRequest = (root: string, rel: string, text: string, op: TsOp, pos?: number, entry?: TsCompletionEntry) =>
-  tsQuery(serverFor(path.resolve(root)), rel, text, op, pos, entry);
+export const tsRequest = (
+  root: string,
+  rel: string,
+  text: string,
+  op: TsOp,
+  pos?: number,
+  entry?: TsCompletionEntry,
+  name?: string,
+) => tsQuery(serverFor(path.resolve(root)), rel, text, op, pos, entry, name);

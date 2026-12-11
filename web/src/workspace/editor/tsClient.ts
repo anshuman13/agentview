@@ -21,6 +21,8 @@ export const isTsFile = (path: string) => /\.[cm]?[jt]sx?$/.test(path);
 
 // The references panel under the editor: the spans of the symbol at the caret, or null when closed.
 export const tsReferences = createStore<{ view: EditorView; name: string; spans: TsSpan[] } | null>(null);
+// The open rename input: the symbol's start and its current name.
+export const tsRename = createStore<{ view: EditorView; from: number; name: string } | null>(null);
 
 // The offset of a 1-based line and column, clamped to the document.
 export function offsetOf(doc: Text, line: number, col: number) {
@@ -28,12 +30,13 @@ export function offsetOf(doc: Text, line: number, col: number) {
   return Math.min(l.from + Math.max(col, 1) - 1, l.to);
 }
 
-async function requestTs(
+export async function requestTs(
   view: EditorView,
   op: TsOp,
   pos?: number,
   entry?: TsCompletionEntry,
   text = view.state.doc.toString(),
+  name?: string,
 ): Promise<TsReply | null> {
   const target = view.state.facet(formatTarget);
   if (!target || !isTsFile(target.path)) return null;
@@ -42,7 +45,7 @@ async function requestTs(
     const r = await fetch(url, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ path: target.path, text, op, pos, entry }),
+      body: JSON.stringify({ path: target.path, text, op, pos, entry, name }),
     });
     return r.ok ? ((await r.json()) as TsReply) : null;
   } catch {
@@ -198,16 +201,32 @@ const diagnostics = linter(
   { delay: 750 },
 );
 
-const clearOnDestroy = ViewPlugin.define((view) => ({
-  destroy() {
-    if (tsProblems.get()?.view === view) tsProblems.set(null);
-    if (tsReferences.get()?.view === view) tsReferences.set(null);
-  },
-}));
+// The mounted TypeScript file views, so a rename reaches the other group's view too.
+export const tsViews = new Set<EditorView>();
+
+const track = ViewPlugin.define((view) => {
+  tsViews.add(view);
+  return { destroy: () => untrack(view) };
+});
+
+function untrack(view: EditorView) {
+  tsViews.delete(view);
+  if (tsRename.get()?.view === view) tsRename.set(null);
+  if (tsProblems.get()?.view === view) tsProblems.set(null);
+  if (tsReferences.get()?.view === view) tsReferences.set(null);
+}
+
+// F2 opens the rename input on the symbol at the caret.
+const renameCmd: Command = (view) => {
+  const w = view.state.wordAt(view.state.selection.main.head);
+  if (w) tsRename.set({ view, from: w.from, name: view.state.sliceDoc(w.from, w.to) });
+  return true;
+};
 
 const TS_KEYS = [
   { key: 'F12', run: definitionCmd, id: 'definition', label: 'Go to Definition' },
   { key: 'Shift-F12', run: referencesCmd, id: 'references', label: 'Go to References' },
+  { key: 'F2', run: renameCmd, id: 'rename', label: 'Rename Symbol' },
   { key: 'F8', run: nextDiagnostic, id: 'nextProblem', label: 'Go to Next Problem' },
 ];
 
@@ -226,7 +245,7 @@ export const tsFeatures = (path: string) =>
         autocompletion({ override: [tsCompletions] }),
         diagnostics,
         lintGutter(),
-        clearOnDestroy,
+        track,
         keymap.of(TS_KEYS),
         EditorView.domEventHandlers({
           mousedown(e, view) {

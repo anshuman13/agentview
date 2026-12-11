@@ -819,7 +819,14 @@ export type SearchReply = { hits: SearchHit[]; more: boolean; error?: string };
 // POST /api/format: the formatted text, or the formatter error; none when no formatter fits the file.
 export type FormatReply = { text: string } | { error: string; none?: true };
 // POST /api/ts: TypeScript answers at a 0-based offset of the editor text; lines and cols are 1-based.
-export type TsOp = 'quickinfo' | 'definition' | 'references' | 'diagnostics' | 'completions' | 'completionDetails';
+export type TsOp =
+  | 'quickinfo'
+  | 'definition'
+  | 'references'
+  | 'diagnostics'
+  | 'completions'
+  | 'completionDetails'
+  | 'rename';
 // A completion entry; `entry` sends name, source and data back for its details.
 export type TsCompletion = {
   name: string;
@@ -840,12 +847,15 @@ export type TsDiagnostic = Omit<TsSpan, 'path' | 'text'> & {
   code: number;
   severity: 'error' | 'warning' | 'info';
 };
+// A rename's edits in one file: 1-based spans in tsserver's text of it, each replaced by insert.
+export type TsRenameFile = { path: string; edits: (Omit<TsSpan, 'path' | 'text'> & { insert: string })[] };
 export type TsReply =
   | { info: { kind: string; text: string; docs: string } | null }
   | { spans: TsSpan[] }
   | { diagnostics: TsDiagnostic[] }
   | { completions: TsCompletion[] }
   | { details: { text: string; docs: string; edits: TsEdit[] } | null }
+  | { rename: TsRenameFile[] }
   | { error: string };
 export type MemoryFile = {
   path: string;

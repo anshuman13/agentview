@@ -68,6 +68,23 @@ describe('tsQuery', () => {
     });
   });
 
+  it('renames a symbol across both files', async () => {
+    const r = await tsQuery(server, 'main.ts', main, 'rename', callAt, undefined, 'plus');
+    expect('rename' in r && r.rename.sort((a, b) => a.path.localeCompare(b.path))).toEqual([
+      { path: 'lib.ts', edits: [{ line: 2, col: 17, endLine: 2, endCol: 20, insert: 'plus' }] },
+      {
+        path: 'main.ts',
+        edits: [
+          { line: 1, col: 10, endLine: 1, endCol: 13, insert: 'plus' },
+          { line: 3, col: 20, endLine: 3, endCol: 23, insert: 'plus' },
+        ],
+      },
+    ]);
+    expect(await tsQuery(server, 'main.ts', main, 'rename', main.indexOf('1,'), undefined, 'x')).toMatchObject({
+      error: expect.any(String),
+    });
+  });
+
   it('refuses other files and paths outside the project', async () => {
     expect(await tsQuery(server, 'notes.md', '', 'diagnostics')).toEqual({
       error: 'not a TypeScript or JavaScript file',

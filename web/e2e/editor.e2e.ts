@@ -700,3 +700,68 @@ test('nothing lost: Markdown render and CSV table keep their toggles', async ({ 
   await pane.getByRole('button', { name: 'Show the Markdown source' }).click();
   await expect(pane.locator('.cm-content')).toContainText('Some **bold** text.');
 });
+
+test('TypeScript: F2 renames in the open file and, after a Confirm, in a closed one', async ({ page }, info) => {
+  const code = 'export const limit = 10;\nexport const total = limit;\n';
+  const other = "import { limit } from './compaction';\n";
+  const puts: { path: string; body: string }[] = [];
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => {
+      const path = new URL(r.request().url()).searchParams.get('path') ?? '';
+      if (r.request().method() === 'PUT') {
+        puts.push({ path, body: r.request().postData() ?? '' });
+        return r.fulfill({ json: { mtime: 2 } });
+      }
+      const content = path.endsWith('compaction.ts') ? code : path.endsWith('turns.ts') ? other : files[path];
+      return r.fulfill({ json: { content, mtime: 1 } });
+    },
+  );
+  const asked: { op: string; name?: string }[] = [];
+  await page.route(
+    (u) => u.pathname === '/api/ts',
+    (r) => {
+      const body = r.request().postDataJSON() as { op: string; name?: string };
+      asked.push(body);
+      if (body.op !== 'rename') return r.fulfill({ json: { error: 'stub' } });
+      const span = (line: number, col: number) => ({ line, col, endLine: line, endCol: col + 5, insert: body.name });
+      return r.fulfill({
+        json: {
+          rename: [
+            { path: 'server/src/session/compaction.ts', edits: [span(1, 14), span(2, 22)] },
+            { path: 'server/src/session/turns.ts', edits: [span(1, 10)] },
+          ],
+        },
+      });
+    },
+  );
+  await openExplorer(page);
+  await page.getByRole('tree', { name: 'Files' }).locator('[data-path="server/src/session/compaction.ts"]').click();
+  const pane = page.locator('.cd-pane');
+  const content = pane.locator('.cm-content');
+  await expect(content).toContainText('limit = 10');
+
+  await content.getByText('limit', { exact: true }).first().click();
+  await page.keyboard.press('F2');
+  const input = page.getByRole('textbox', { name: 'Rename Symbol' });
+  await expect(input).toHaveValue('limit');
+  await pane.screenshot({ path: info.outputPath('editor-ts-rename.png') });
+  await input.fill('maxTurns');
+  await page.keyboard.press('Enter');
+  const ask = page.getByRole('alertdialog');
+  await expect(ask).toContainText("Rename 'limit' to 'maxTurns'?");
+  await expect(ask).toContainText('3 edits in 2 files');
+  await expect(ask.getByRole('listitem')).toHaveText([
+    'server/src/session/compaction.ts (2)',
+    'server/src/session/turns.ts (1)',
+  ]);
+  await ask.getByRole('button', { name: 'Rename' }).click();
+
+  await expect(content).toContainText('export const maxTurns = 10;');
+  await expect(content).toContainText('export const total = maxTurns;');
+  expect(puts).toEqual([{ path: 'server/src/session/turns.ts', body: "import { maxTurns } from './compaction';\n" }]);
+  expect(asked.find((a) => a.op === 'rename')?.name).toBe('maxTurns');
+  await content.click();
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(content).toContainText('export const total = limit;');
+});

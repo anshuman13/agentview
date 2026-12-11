@@ -137,7 +137,8 @@ unsaved edits. `op` is `quickinfo` (`{info: {kind, text, docs}}`, or `null`), `d
 project are dropped), `diagnostics` (syntactic plus semantic, `{diagnostics}` with `severity` error, warning or
 info), `completions` (`{completions}`: name, kind, sort text, and for an auto-import its `module` and `action`) or
 `completionDetails` (with the chosen `entry`: `{details: {text, docs, edits}}`, the import edits as 0-based offsets in
-`text`); `pos` is the 0-based offset in `text`. A failed request answers `{error}`.
+`text`) or `rename` (with the new `name`: `{rename: [{path, edits}]}`, each edit a 1-based span and its `insert`, files
+outside the project dropped; a symbol tsserver cannot rename answers `{error}` with its reason); `pos` is the 0-based offset in `text`. A failed request answers `{error}`.
 
 In the file view (`web/src/workspace/editor/tsClient.ts`, only for those extensions):
 - Hovering a symbol shows a card with its highlighted type and its docs.
@@ -147,6 +148,11 @@ In the file view (`web/src/workspace/editor/tsClient.ts`, only for those extensi
 - F12 or ⌘-click goes to the definition: the caret moves within the file, or the other file opens at its line.
 - ⇧F12 opens the References panel under the editor (`editor/References.tsx`), one row per reference with its line;
   a click goes there, Esc or the close button closes it.
+- F2 (palette: Editor: Rename Symbol) opens a small input under the symbol with its name selected (`editor/Rename.tsx`);
+  Enter renames, Esc or leaving it cancels. A mounted file view of an affected file (either group) takes its edits as
+  one undo step and turns dirty; another open tab gets them as unsaved text. When some files are not open, a Confirm
+  lists every file with its edit count first, then those files are read and written through `PUT /api/file` (with
+  the read mtime). A toast counts the occurrences and files.
 - Diagnostics come through `@codemirror/lint` 750ms after typing stops: a wavy underline (error, warning, info
   colours), a dot in the gutter, the message on hover, F8 to the next one. The status bar shows the error and warning
   count before Ln/Col; a click opens the problems list (also the palette's Editor: Show Problems).
