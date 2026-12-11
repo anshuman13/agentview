@@ -197,6 +197,22 @@ test('Show in Graph leaves the search and pages the graph to the result', async 
   await expect(page.getByRole('menuitem').first()).toHaveText('Open All Changes');
 });
 
+test('Jump to HEAD scrolls back to the HEAD commit and picks it', async ({ page }) => {
+  await screens['source-control'](page);
+  const graph = page.getByRole('tree', { name: 'Commit graph' });
+  const scroll = page.locator('.graph-scroll');
+  await expect(graph.locator('.graph-row').first()).toBeVisible();
+  await scroll.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+  await scroll.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+  const head = graph.locator('.graph-row').filter({ has: page.locator('.graph-ref.head') });
+  await expect(head).toHaveCount(0);
+  const header = page.locator('.sh').filter({ hasText: /^Commit graph/ });
+  await header.hover();
+  await header.getByRole('button', { name: 'Jump to HEAD' }).click();
+  await expect(head).toBeInViewport();
+  await expect(head).toHaveAttribute('aria-selected', 'true');
+});
+
 test('a picked commit shows its details and a file opens its diff at that commit', async ({ page }, info) => {
   await screens['source-control'](page);
   const graph = page.getByRole('tree', { name: 'Commit graph' });

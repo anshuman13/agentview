@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
-import type { GitFile } from '../../../../shared/protocol';
+import type { GitFile, GraphCommit } from '../../../../shared/protocol';
 import {
   Confirm,
   type ConfirmRequest,
+  IconButton,
   MenuItem,
   MenuSeparator,
   MoreMenu,
@@ -38,6 +39,12 @@ const SCOPES: [GraphScope, string][] = [
 const NEAR_END = 40;
 const SEARCH_WAIT = 250;
 const SEEK_MAX = 5000;
+const HEAD = 'HEAD';
+const scrollToRow = (el: HTMLElement | null, n: number) => {
+  if (el) el.scrollTop = Math.max(0, n) * rowHeight(el);
+};
+const isSought = (c: GraphCommit, seek: string) =>
+  seek === HEAD ? c.refs.some((r) => r.kind === 'head') : c.hash === seek;
 
 type Run = (action: string, body: object) => Promise<boolean>;
 
@@ -153,13 +160,19 @@ export function CommitGraph({
     box.current.scrollTop = 0;
   }, [search]);
   const graphNext = graph.next;
-  // Waits for a cleared search to settle, so its scroll to the top comes before the scroll to the commit.
+  // Waits for a cleared search to settle, so its scroll to the top comes before the scroll to the commit. HEAD seeks
+  // the commit carrying the head ref and picks it.
   useEffect(() => {
     if (!seek || search) return;
-    const i = graph.commits.findIndex((c) => c.hash === seek);
+    const i = graph.commits.findIndex((c) => isSought(c, seek));
     if (i >= 0) {
       setSeek(null);
-      if (box.current) box.current.scrollTop = Math.max(0, i + work - 2) * rowHeight(box.current);
+      if (seek === HEAD) {
+        setPicked(graph.commits[i].hash);
+        setExpanded(false);
+        setSelected([]);
+      }
+      scrollToRow(box.current, i + work - 2);
     } else if (graph.more && !graph.error && graph.commits.length < SEEK_MAX) graphNext();
     else if (graph.loaded) {
       setSeek(null);
@@ -316,37 +329,50 @@ export function CommitGraph({
         open={open}
         onToggle={() => setOpen(!open)}
         actions={
-          <MoreMenu open={menu} setOpen={setMenu}>
-            <MenuItem icon={checked(showStats)} onClick={() => toggle(STATS_KEY, !showStats, setShowStats)}>
-              Show Changes column
-            </MenuItem>
-            <MenuItem icon={checked(showMap)} onClick={() => toggle(MINIMAP_KEY, !showMap, setShowMap)}>
-              Show Minimap
-            </MenuItem>
-            <MenuSeparator />
-            {SCOPES.map(([value, label]) => (
+          <>
+            {!search && (
+              <IconButton
+                icon="target"
+                label="Jump to HEAD"
+                onClick={() => {
+                  setQuery('');
+                  setOpen(true);
+                  setSeek(HEAD);
+                }}
+              />
+            )}
+            <MoreMenu open={menu} setOpen={setMenu}>
+              <MenuItem icon={checked(showStats)} onClick={() => toggle(STATS_KEY, !showStats, setShowStats)}>
+                Show Changes column
+              </MenuItem>
+              <MenuItem icon={checked(showMap)} onClick={() => toggle(MINIMAP_KEY, !showMap, setShowMap)}>
+                Show Minimap
+              </MenuItem>
+              <MenuSeparator />
+              {SCOPES.map(([value, label]) => (
+                <MenuItem
+                  key={value}
+                  icon={checked(scope === value)}
+                  onClick={() => {
+                    setMenu(false);
+                    setGraphScope(value);
+                  }}
+                >
+                  Show {label}
+                </MenuItem>
+              ))}
+              <MenuSeparator />
               <MenuItem
-                key={value}
-                icon={checked(scope === value)}
+                icon="git-compare"
                 onClick={() => {
                   setMenu(false);
-                  setGraphScope(value);
+                  onCompareWith('HEAD');
                 }}
               >
-                Show {label}
+                Compare References...
               </MenuItem>
-            ))}
-            <MenuSeparator />
-            <MenuItem
-              icon="git-compare"
-              onClick={() => {
-                setMenu(false);
-                onCompareWith('HEAD');
-              }}
-            >
-              Compare References...
-            </MenuItem>
-          </MoreMenu>
+            </MoreMenu>
+          </>
         }
       />
       {open && (
