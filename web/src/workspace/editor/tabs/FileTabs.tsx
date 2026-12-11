@@ -10,15 +10,22 @@ import { fileAction } from '../saveActions';
 import { SaveAsInput } from './saveAs';
 import { keepTab, moveTab, pinTab, tabName, tabTitle } from './tabs';
 import {
+  canDropTab,
+  dragOverGroup,
+  dropTab,
+  endTabDrag,
   focusGroup,
   getGroups,
   getTabs,
+  moveShownToGroup,
   newUntitled,
   reopenClosed,
   setTabs,
   showTab,
   splitEditor,
+  startTabDrag,
   useGroups,
+  useTabDrag,
   useTabs,
   type Group,
 } from './tabStore';
@@ -27,10 +34,24 @@ export const FILE_TAB = 'file:';
 
 type Guard = ReturnType<typeof useCloseGuard>['guard'];
 
-type TabAct = 'new' | 'saveAs' | 'close' | 'reopen' | 'prev' | 'next' | 'split' | 'group1' | 'group2';
+type TabAct =
+  | 'new'
+  | 'saveAs'
+  | 'close'
+  | 'reopen'
+  | 'prev'
+  | 'next'
+  | 'split'
+  | 'group1'
+  | 'group2'
+  | 'movePrev'
+  | 'moveNext';
 
-// The tab key a keydown means: ⌘N new untitled file, ⇧⌘S Save As, ⌘W, ⇧⌘T, ⌥⌘←/→, ⌃Tab / ⌃⇧Tab, ⌘\ split and ⌘1 / ⌘2 group focus.
+// The tab key a keydown means: ⌘N new untitled file, ⇧⌘S Save As, ⌘W, ⇧⌘T, ⌥⌘←/→, ⌃Tab / ⌃⇧Tab, ⌘\ split, ⌘1 / ⌘2 group
+// focus and ⌃⌘← / ⌃⌘→ move the shown tab into the left or right group.
 const TAB_KEYS: [string, (e: KeyboardEvent, mod: boolean) => boolean, TabAct][] = [
+  ['arrowleft', (e) => e.ctrlKey && e.metaKey && !e.altKey, 'movePrev'],
+  ['arrowright', (e) => e.ctrlKey && e.metaKey && !e.altKey, 'moveNext'],
   ['n', (e, mod) => mod && !e.altKey && !e.shiftKey, 'new'],
   ['s', (e, mod) => mod && !e.altKey && e.shiftKey, 'saveAs'],
   ['w', (e, mod) => mod && !e.altKey && !e.shiftKey, 'close'],
@@ -63,11 +84,19 @@ function openTabKey(act: 'new' | 'reopen', showFile: () => void) {
   return true;
 }
 
+// ⌘1 / ⌘2 focus a group, ⌃⌘← / ⌃⌘→ move the shown tab into one.
+const GROUP_KEYS = {
+  group1: () => focusGroupKey(0),
+  group2: () => focusGroupKey(1),
+  movePrev: () => moveShownToGroup(-1),
+  moveNext: () => moveShownToGroup(1),
+};
+
 function runTabKey(act: TabAct, fileShown: boolean, guard: Guard, showFile: () => void): boolean {
   if (act === 'new' || act === 'reopen') return openTabKey(act, showFile);
   const shown = getState().ui.openFile;
   if (!fileShown || !shown) return false;
-  if (act === 'group1' || act === 'group2') return focusGroupKey(act === 'group1' ? 0 : 1);
+  if (act in GROUP_KEYS) return GROUP_KEYS[act as keyof typeof GROUP_KEYS]();
   if (act === 'split') splitEditor();
   else if (act === 'saveAs') fileAction('saveAs')();
   else if (act === 'close') closeGuarded(guard, [shown]);
@@ -133,11 +162,33 @@ export function useFileTabs(fileShown: boolean, showFile: () => void, group: Gro
     if (el && menu) Object.assign(el.style, { left: `${menu.x}px`, top: `${menu.y}px` });
   };
   const close = inGroup((f: string) => closeGuarded(guard, [f]));
-  const drop = inGroup((e: DragEvent, f: string) => {
-    e.preventDefault();
+  const crossDrag = useTabDrag();
+  const across = Boolean(crossDrag && crossDrag.group !== group);
+  const sameDrop = inGroup((f: string) => {
     if (drag) setTabs(moveTab(getTabs(), drag, getTabs().files.indexOf(f)));
     setDrag(null);
   });
+  const drop = (e: DragEvent, f?: string) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (canDropTab(group)) dropTab(group, f === undefined ? undefined : tabs.files.indexOf(f));
+    else if (f !== undefined) sameDrop(f);
+  };
+  const dragOver = (e: DragEvent) => {
+    if (!drag && !canDropTab(group)) return;
+    e.preventDefault();
+    if (canDropTab(group)) dragOverGroup(group);
+  };
+  // The strip around the tabs takes a tab from the other group at its end.
+  const strip = {
+    className: across && crossDrag?.over === group ? 'drop-target' : undefined,
+    attrs: {
+      onDragOver: dragOver,
+      onDragLeave: (e: DragEvent<HTMLDivElement>) =>
+        !e.currentTarget.contains(e.relatedTarget as Node) && dragOverGroup(null),
+      onDrop: (e: DragEvent) => drop(e),
+    },
+  };
   const items: TabItem[] = tabs.files.map((f) => {
     const name = tabName(f);
     const pinned = tabs.pinned.includes(f);
@@ -157,9 +208,13 @@ export function useFileTabs(fileShown: boolean, showFile: () => void, group: Gro
           e.dataTransfer.effectAllowed = 'move';
           e.dataTransfer.setData('text/plain', f);
           setDrag(f);
+          startTabDrag(group, f);
         },
-        onDragEnd: () => setDrag(null),
-        onDragOver: (e) => drag && e.preventDefault(),
+        onDragEnd: () => {
+          setDrag(null);
+          endTabDrag();
+        },
+        onDragOver: dragOver,
         onDrop: (e) => drop(e, f),
         onMouseDown: (e) => e.button === 1 && e.preventDefault(),
         onDoubleClick: inGroup(() => setTabs(keepTab(getTabs(), f))),
@@ -194,14 +249,14 @@ export function useFileTabs(fileShown: boolean, showFile: () => void, group: Gro
     if (f !== getState().ui.openFile) setUi({ openFile: f, follow: false });
     showFile();
   };
-  return { items, overlay, shown, pick };
+  return { items, overlay, shown, pick, strip };
 }
 
 const stay = () => undefined;
 
 // The tab strip of a split's right group, beside the shell strip.
 export function GroupTabs({ group, trailing }: { group: Group; trailing?: ReactNode }) {
-  const { items, overlay, shown, pick } = useFileTabs(true, stay, group);
+  const { items, overlay, shown, pick, strip } = useFileTabs(true, stay, group);
   return (
     <>
       <Tabs
@@ -211,6 +266,8 @@ export function GroupTabs({ group, trailing }: { group: Group; trailing?: ReactN
         value={shown ? FILE_TAB + shown : ''}
         onChange={(id) => pick(id.slice(FILE_TAB.length))}
         trailing={trailing}
+        className={strip.className}
+        attrs={strip.attrs}
       />
       {overlay}
     </>

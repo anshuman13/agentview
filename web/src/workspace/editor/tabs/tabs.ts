@@ -132,3 +132,20 @@ export function swapTab(s: TabState, from: string, to: string): TabState {
   const closed = s.closed.filter((f) => f !== to);
   return { files: swap(s.files), pinned: swap(s.pinned), closed, preview: s.preview === from ? null : s.preview };
 }
+
+// Moving a tab between groups: the target takes it at `at` (the end for a new tab, where it is otherwise) with its pin
+// and preview mark, and the source drops it without adding it to the reopen stack.
+export function takeTab(target: TabState, src: TabState, path: string, at?: number): TabState {
+  const had = target.files.includes(path);
+  let into = had
+    ? target
+    : { ...target, files: [...target.files, path], preview: src.preview === path ? path : target.preview };
+  if (src.pinned.includes(path)) into = pinTab(into, path, true);
+  return at !== undefined || !had ? moveTab(into, path, at ?? into.files.length) : into;
+}
+export const withoutTab = (s: TabState, path: string): TabState => ({
+  ...s,
+  files: s.files.filter((f) => f !== path),
+  pinned: s.pinned.filter((f) => f !== path),
+  preview: s.preview === path ? null : s.preview,
+});

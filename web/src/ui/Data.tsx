@@ -39,6 +39,7 @@ export function Tabs({
   id,
   trailing,
   className,
+  attrs,
 }: {
   items: TabItem[];
   value: string | null;
@@ -51,6 +52,8 @@ export function Tabs({
   // Tools after the tabs (the editor's chat toggle).
   trailing?: ReactNode;
   className?: string;
+  // Handlers on the whole strip, such as a drop target.
+  attrs?: HTMLAttributes<HTMLDivElement>;
 }) {
   const auto = useId();
   const base = id ?? auto;
@@ -62,7 +65,7 @@ export function Tabs({
     if (tab) onChange(tab);
   };
   return (
-    <div className={cx('ui-tabs', `ui-tabs-${variant}`, `ui-tabs-${size}`, className)}>
+    <div {...attrs} className={cx('ui-tabs', `ui-tabs-${variant}`, `ui-tabs-${size}`, className)}>
       <div ref={box} className="ui-tablist" role="tablist" aria-label={label} onKeyDown={onKeyDown}>
         {items.map((t) => {
           const on = t.id === value;

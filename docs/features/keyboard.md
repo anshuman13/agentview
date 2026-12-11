@@ -24,6 +24,7 @@ or a page puts focus back on what opened it.
 | ⇧⌘T | Reopen the last closed file |
 | ⌘\ | Split the editor into two groups |
 | ⌘1 / ⌘2 | Focus the left or right editor group |
+| ⌃⌘← / ⌃⌘→ | Move the shown file tab into the left or right editor group (splits first with one group) |
 | ⌥⌘← / ⌥⌘→ or ⌃Tab / ⌃⇧Tab | Previous or next file tab |
 | ⌘, | Open Settings with the search focused |
 | ⌘I | Focus the assistant |

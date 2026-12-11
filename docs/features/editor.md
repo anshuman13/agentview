@@ -140,6 +140,13 @@ Cmd+1 or Cmd+2), so following the agent, chat links, Open a file and Open editor
 palette's `Editor:` commands run on its view. Closing the focused group's last tab removes the split; switching chats
 drops it.
 
+A file tab moves between groups (`moveToOtherGroup` in `tabStore.ts`): drag it onto the other group's tab strip (at the
+tab it lands on, else the end) or editor area, which shows a drop shade while the tab is over it; Ctrl+Cmd+Left/Right
+or the palette's View: Move Editor into Previous/Next Group move the shown tab, splitting first with one group; the
+tab menu has Split Right and Move to Other Group. The tab keeps its unsaved text, pin, preview mark and document view,
+the target group takes focus and shows it, a group that already has the file just shows it, and a group left empty
+closes.
+
 Cmd+K V or the palette's Markdown: Open Preview to the Side (`openPreviewToSide` in `tabStore.ts`) shows the focused
 Markdown or CSV file's source in this group and its rendered document or table in the other, splitting first if
 needed; focus stays on the source. The document follows the unsaved text 150 ms after the last key, and a Markdown

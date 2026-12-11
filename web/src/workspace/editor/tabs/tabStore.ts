@@ -25,8 +25,10 @@ import {
   swapTab,
   tabName,
   tabsOf,
+  takeTab,
   type TabState,
   untitledName,
+  withoutTab,
 } from './tabs';
 
 // The open file tabs of one chat: a new chat starts from its recent files.
@@ -281,5 +283,80 @@ addEditorCommands([
       });
       return true;
     },
+  },
+]);
+
+// Moves a tab of the focused group into the other one at `at` (the end by default), splitting first if there is one
+// group. The tab keeps its pin, preview mark and document view (unsaved text is per file), the target group takes
+// focus and shows it, and a group left empty closes.
+export function moveToOtherGroup(path: string, at?: number) {
+  const g = groups.get();
+  const src = getTabs();
+  if (!src.files.includes(path) || (!g.split && src.files.length < 2)) return false;
+  const { openFile } = getState().ui;
+  const openFrom = getState().ui.openFrom ?? null;
+  const to = (1 - g.focused) as Group;
+  const target = g.split ? g.other.tabs : EMPTY_TABS;
+  const into = takeTab(target, src, path, at);
+  const rest = withoutTab(src, path);
+  setDocView(to, path, docViews.get()[docKey(g.focused, path)] ?? true);
+  if (into.preview === path) previewNext = path;
+  const from = openFile === path ? openFrom : g.other.from;
+  if (!rest.files.length) groups.set({ split: false, focused: 0, other: NO_OTHER });
+  else {
+    const file = nextShown(src.files, rest.files, openFile);
+    groups.set({
+      split: true,
+      focused: to,
+      other: { tabs: rest, file, from: file === openFile ? openFrom : null },
+    });
+  }
+  setTabs(into);
+  setUi({ openFile: path, openFrom: from, openLine: null, follow: false });
+  return true;
+}
+
+// ⌃⌘← / ⌃⌘→: the shown tab moves into the left or right group; with one group it splits.
+export function moveShownToGroup(dir: -1 | 1) {
+  const g = groups.get();
+  const shown = getState().ui.openFile;
+  if (!shown || (g.split && g.focused === (dir < 0 ? 0 : 1))) return false;
+  return moveToOtherGroup(shown);
+}
+
+// A file tab dragged from one group: the other group's strip and editor area take it, `over` gets the drop shade.
+type TabDrag = { group: Group; path: string; over: Group | null };
+const tabDrag = createStore<TabDrag | null>(null);
+export const useTabDrag = () => tabDrag.use();
+export const startTabDrag = (group: Group, path: string) => tabDrag.set({ group, path, over: null });
+export const endTabDrag = () => tabDrag.set(null);
+export const canDropTab = (group: Group) => {
+  const d = tabDrag.get();
+  return Boolean(d && d.group !== group);
+};
+export function dragOverGroup(group: Group | null) {
+  const d = tabDrag.get();
+  if (d && d.over !== group) tabDrag.set({ ...d, over: group });
+}
+export function dropTab(group: Group, at?: number) {
+  const d = tabDrag.get();
+  tabDrag.set(null);
+  if (!d || d.group === group) return false;
+  focusGroup(d.group);
+  return moveToOtherGroup(d.path, at);
+}
+
+addEditorCommands([
+  {
+    id: 'editor:group.movePrev',
+    label: 'View: Move Editor into Previous Group',
+    key: 'Ctrl-Mod-ArrowLeft',
+    run: () => moveShownToGroup(-1),
+  },
+  {
+    id: 'editor:group.moveNext',
+    label: 'View: Move Editor into Next Group',
+    key: 'Ctrl-Mod-ArrowRight',
+    run: () => moveShownToGroup(1),
   },
 ]);

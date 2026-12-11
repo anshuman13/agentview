@@ -18,7 +18,7 @@ import { isStale } from './editor/tabs/hotExit';
 import { wordWrap } from './editor/settings';
 import { fileChat } from '../chat/fileLink';
 import { Banner, Button, Confirm, type ConfirmRequest, IconButton, EmptyState, toast, Tooltip } from '../ui';
-import { readFlag, saveFlag } from '../ui/util';
+import { cx, readFlag, saveFlag } from '../ui/util';
 import { useRevFile } from './graph/RevisionFile';
 import { RevisionStep } from './graph/RevisionStep';
 import { BlameToggle } from './blame/BlameToggle';
@@ -32,6 +32,9 @@ import { saveAs } from './editor/tabs/saveAs';
 import { isCompare, isUntitled, openTab, tabsOf } from './editor/tabs/tabs';
 import { ComparePane } from './editor/tabs/ComparePane';
 import {
+  canDropTab,
+  dragOverGroup,
+  dropTab,
   focusGroup,
   getTabs,
   getTabsChat,
@@ -43,6 +46,7 @@ import {
   takePreview,
   useDocView,
   useGroups,
+  useTabDrag,
   type Group,
 } from './editor/tabs/tabStore';
 import type { FileData } from './Editor';
@@ -157,14 +161,30 @@ function Toggle({ on, icon, title, onClick }: { on?: boolean; icon: string; titl
 // The editor's groups: one, or two side by side after Cmd+\; the shell strip shows the right one's tabs beside group 0's.
 export function CodePane() {
   const { split, focused } = useGroups();
+  const drag = useTabDrag();
   return (
     <div className="cd-groups">
       {(split ? [0, 1] : [0]).map((g) => (
+        // biome-ignore lint/a11y/noStaticElementInteractions: a pointer drop zone for dragged tabs; ⌃⌘← / → move them by key
         <div
           key={g}
-          className={`cd-group ${split && focused === g ? 'focused' : ''}`}
+          className={cx(
+            'cd-group',
+            split && focused === g && 'focused',
+            drag?.over === g && drag.group !== g && 'drop-target',
+          )}
           onPointerDownCapture={() => focusGroup(g as Group)}
           onFocusCapture={() => focusGroup(g as Group)}
+          onDragOver={(e) => {
+            if (!canDropTab(g as Group)) return;
+            e.preventDefault();
+            dragOverGroup(g as Group);
+          }}
+          onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && dragOverGroup(null)}
+          onDrop={(e) => {
+            e.preventDefault();
+            dropTab(g as Group);
+          }}
         >
           <GroupBody group={g as Group} focused={!split || focused === g} />
         </div>
@@ -441,7 +461,7 @@ function GroupPane({ group, focused }: { group: Group; focused: boolean }) {
               onClick={saveNow}
             >
               {saving === 'saving'
-                ? 'Saving…'
+                ? 'Savingâ¦'
                 : saving === 'failed'
                   ? 'Save failed'
                   : saving === 'saved'

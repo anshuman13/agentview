@@ -132,6 +132,10 @@
 .ed-strips > .ui-tabs + .ui-tabs {
   border-left: var(--hairline);
 }
+/* A file tab dragged from the other group: the strip it would move into. */
+.ed-strips > .ui-tabs.drop-target {
+  background: var(--list-focus-selected);
+}
 .editor {
   flex: 1;
   min-height: 0;

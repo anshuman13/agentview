@@ -824,3 +824,15 @@
 .cd-editor .cm-editor.cd-inlay-hold:not(.cd-inlay-held) .cd-inlay {
   display: none;
 }
+/* A file tab dragged from the other group: the shade over the group it would move into. */
+.cd-group.drop-target {
+  position: relative;
+}
+.cd-group.drop-target::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--list-focus-selected);
+  opacity: 0.5;
+  pointer-events: none;
+}

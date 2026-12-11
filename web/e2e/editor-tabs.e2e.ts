@@ -283,3 +283,52 @@ test('Compare Files: select one file, compare with another, swap sides, Esc retu
   await expect(pane).toBeHidden();
   await expect(strip.getByRole('tab', { name: /^build\.ts/ })).toHaveAttribute('aria-selected', 'true');
 });
+
+test('Move editors between groups: keys split and move, a drag shades and moves, unsaved text follows', async ({
+  page,
+}, info) => {
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => {
+      const path = new URL(r.request().url()).searchParams.get('path') ?? '';
+      return r.fulfill({ json: { content: editorFiles[path] ?? 'export const x = 1;\n', mtime: 1 } });
+    },
+  );
+  await openExplorer(page);
+  const tree = page.getByRole('tree', { name: 'Files' });
+  const open = (f: string) => tree.locator(`[data-path="server/src/session/${f}"]`).dblclick();
+  const left = page.getByRole('tablist', { name: 'Editor', exact: true });
+  const right = page.getByRole('tablist', { name: 'Editor group 2' });
+  const groups = page.locator('.cd-group');
+  await open('compaction.ts');
+  await open('chatMentions.ts');
+  await page.locator('.cd-pane .cm-content').click();
+  await page.keyboard.press('Meta+End');
+  await page.keyboard.type('// moved');
+
+  await page.keyboard.press('Control+Meta+ArrowRight');
+  await expect(groups).toHaveCount(2);
+  const mentions = right.getByRole('tab', { name: /^chatMentions\.ts/ });
+  await expect(mentions).toHaveAttribute('aria-selected', 'true');
+  await expect(mentions.locator('.ui-tab-close.dirty')).toBeVisible();
+  await expect(left.getByRole('tab', { name: /^chatMentions\.ts/ })).toHaveCount(0);
+  await expect(groups.nth(1).locator('.cm-content')).toContainText('// moved');
+
+  const compaction = left.getByRole('tab', { name: /^compaction\.ts/ });
+  await compaction.hover();
+  await page.mouse.down();
+  const box = await groups.nth(1).boundingBox();
+  if (!box) throw new Error('no right group');
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 5 });
+  await expect(groups.nth(1)).toHaveClass(/drop-target/);
+  await page.locator('.editor-group').screenshot({ path: info.outputPath('editor-move-drag.png') });
+  await page.mouse.up();
+  await expect(right.getByRole('tab', { name: /^compaction\.ts/ })).toHaveAttribute('aria-selected', 'true');
+  await expect(left.getByRole('tab', { name: /^compaction\.ts/ })).toHaveCount(0);
+  await expect(groups.nth(1)).not.toHaveClass(/drop-target/);
+
+  await mentions.click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Move to Other Group' }).click();
+  await expect(left.getByRole('tab', { name: /^chatMentions\.ts/ }).locator('.ui-tab-close.dirty')).toBeVisible();
+  await expect(groups.nth(0)).toHaveClass(/focused/);
+});

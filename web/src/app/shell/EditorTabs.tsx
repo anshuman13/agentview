@@ -103,6 +103,8 @@ export function EditorTabs({
         value={fileShown ? (openFile ? FILE_TAB + openFile : 'file') : showing}
         onChange={pick}
         trailing={right ? undefined : chatToggle}
+        className={files.strip.className}
+        attrs={files.strip.attrs}
       />
       {right && <GroupTabs group={1} trailing={chatToggle} />}
       {files.overlay}

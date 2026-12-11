@@ -4,7 +4,7 @@ import { command } from '../../../ui/util';
 import { keyText } from '../../../app/shell/workbench/keys';
 import { CopyPathItems } from '../../files/CopyPathItems';
 import { HistoryItems } from '../../blame/HistoryItems';
-import { getTabs, setTabs, closeFiles } from './tabStore';
+import { closeFiles, getGroups, getTabs, moveToOtherGroup, setTabs, splitEditor } from './tabStore';
 import { othersOf, pinTab, rightOf, savedOf, type TabState } from './tabs';
 
 type Guard = (paths: string[], close: () => void) => void;
@@ -12,6 +12,12 @@ type Guard = (paths: string[], close: () => void) => void;
 export const closeGuarded = (guard: Guard, paths: string[]) => {
   if (paths.length) guard(paths, () => closeFiles(paths));
 };
+
+// Split Right: the tab opens again in a new right group.
+function splitRight(path: string) {
+  setUi({ openFile: path, follow: false });
+  splitEditor();
+}
 
 // The context menu of a file tab and of an Open editors row.
 export function TabMenuItems({
@@ -47,6 +53,17 @@ export function TabMenuItems({
       <MenuSeparator />
       <MenuItem icon={pinned ? 'pinned' : 'pin'} onClick={() => setTabs(pinTab(getTabs(), path, !pinned))}>
         {pinned ? 'Unpin' : 'Pin'}
+      </MenuItem>
+      <MenuSeparator />
+      <MenuItem icon="split-horizontal" disabled={getGroups().split} onClick={() => splitRight(path)}>
+        Split Right
+      </MenuItem>
+      <MenuItem
+        disabled={!getGroups().split && tabs.files.length < 2}
+        shortcut={keyText(getGroups().split && getGroups().focused === 1 ? '⌃⌘←' : '⌃⌘→')}
+        onClick={() => moveToOtherGroup(path)}
+      >
+        Move to Other Group
       </MenuItem>
       <MenuSeparator />
       <CopyPathItems path={path} cwd={cwd} />
