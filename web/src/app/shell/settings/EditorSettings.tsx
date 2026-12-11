@@ -10,7 +10,9 @@ import {
   emmetSetting,
   enablePreview,
   fixAllOnSave,
+  formatOnPaste,
   formatOnSave,
+  formatOnType,
   inlayHintsSetting,
   type InlayHints,
   insertFinalNewline,
@@ -140,6 +142,12 @@ export function EditorSettings({ onBack }: { onBack: () => void }) {
         hint="Tab expands abbreviations like div.row>span*3 in HTML, JSX and CSS"
         value={emmetSetting}
       />
+      <SwitchRow
+        label="Format on paste"
+        hint="Format the pasted lines with the project's formatter"
+        value={formatOnPaste}
+      />
+      <SwitchRow label="Format on type" hint="Re-indent the line after typing }, ; or Enter" value={formatOnType} />
       <SwitchRow
         label="Word based suggestions"
         hint="Suggest words from the open files where no language server completes"

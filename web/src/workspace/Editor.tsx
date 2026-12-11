@@ -24,6 +24,7 @@ import { findWidget } from './editor/find/FindWidget';
 import { GoToLine } from './editor/nav/GoToLine';
 import { clearActiveEditor, languageModes, languageName, setActiveEditor } from './editor/commands';
 import { formatEdits, formatTarget } from './editor/format';
+import { formatOnInput, joinPasteFormat } from './editor/formatOnInput';
 import { statusInfo } from './editor/statusInfo';
 import {
   bracketPairColors,
@@ -277,7 +278,8 @@ export function Editor({
       const collapse = changesOnly ? { margin: 3, minSize: 4 } : undefined;
       const editing = edit
         ? [
-            history(),
+            history({ joinToEvent: joinPasteFormat }),
+            formatOnInput,
             keymap.of([
               {
                 key: 'Mod-s',

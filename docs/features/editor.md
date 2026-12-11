@@ -70,7 +70,10 @@ as minimal edits in one undo step, so cursors and folds stay and the file turns 
 formats the whole text the same way but applies only the changes inside the selected lines (the caret's line when
 nothing is selected; `formatEdits` in `web/src/workspace/editor/format.ts`). A file no formatter fits shows "No
 formatter for <language>", an error shows "Format failed:" and the formatter's first stderr line, and a reply that
-arrives after more typing is dropped. A save runs VS Code's save steps in order (`savePipeline` in
+arrives after more typing is dropped. Format on paste (Settings > Editor, off, `editor/formatOnInput.ts`) sends the
+file to `/api/format` after a paste and keeps only the edits inside the pasted lines, in the paste's undo step; it is
+skipped quietly with no formatter, on an error, over 2000 pasted lines or after more typing. Format on type (off)
+re-indents the line after typing `}` or `;`, or the line Enter left, with the language's indent service. A save runs VS Code's save steps in order (`savePipeline` in
 `web/src/workspace/editor/saveActions.ts`): the file settings Trim Trailing Whitespace (skipped in Markdown, where two
 trailing spaces are a line break), Trim Final Newlines (empty lines at the end down to one newline) and Insert Final
 Newline, then the code actions on save, Organize Imports (TS/JS, tsserver) and Fix all
@@ -369,7 +372,7 @@ Settings > Editor (`web/src/app/shell/settings/EditorSettings.tsx`, values in `w
 each kept per browser as `agentview.<name>`) holds Code font size (moved from Appearance), Tab size (2, 4 or 8, default
 2) and Insert spaces (on), the indent of a file with no indented line; Word wrap (off), the wrap toggle's state when a
 file opens; Enable preview (on), see Tabs; Auto Save (Off, After delay or On focus change), Trim trailing
-whitespace, Insert final newline, Trim final newlines, Organize imports on save, Fix all on save and Format on save (all off); Rulers (empty: comma-separated columns, each drawn as a thin vertical line at that
+whitespace, Insert final newline, Trim final newlines, Organize imports on save, Fix all on save, Format on save, Format on paste and Format on type (all off); Rulers (empty: comma-separated columns, each drawn as a thin vertical line at that
 column in the code font, `editor/rulers.ts`); Bracket pair colorization (on: (), [] and {} coloured by nesting depth
 with `--bracket-1..3`, brackets in strings and comments skipped via the syntax tree, `editor/bracketColors.ts`); Linked editing (on, see Tags in JSX, TSX and HTML); Emmet (on, see Emmet); Word based suggestions (on, see Keys and editing aids); Inlay hints (On, Off or While holding ⌃⌥, see TypeScript); Minimap (off) and Sticky scroll (on), read by those features; and Render whitespace
 (None or Boundary: every tab and space except a single space between words, drawn as faint dots and arrows). The open

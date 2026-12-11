@@ -292,3 +292,30 @@ test('Local History: two saves show in the Timeline, Restore brings the first te
   await page.keyboard.press('Meta+z');
   await expect(content).toContainText('// one two');
 });
+
+test('Format on paste formats badly indented TypeScript in the paste undo step', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('agentview.formatOnPaste', 'true'));
+  const { formats, content } = await formatRoutes(page);
+  const lines = page.locator('.cd-pane .cm-line');
+  const shown = () => lines.allInnerTexts().then((t) => t.map((l) => l.replace('\n', '')));
+  await content.click();
+  await page.keyboard.press('Meta+a');
+  await content.evaluate((el, text) => {
+    const data = new DataTransfer();
+    data.setData('text/plain', text);
+    el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+  }, messy);
+  await expect.poll(() => formats).toEqual([messy]);
+  await expect.poll(() => shown()).toEqual(tidy.split('\n'));
+  await page.keyboard.press('Meta+z');
+  await expect.poll(() => shown()).toEqual(messy.split('\n'));
+});
+
+test('Format on type re-indents the line after ;', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('agentview.formatOnType', 'true'));
+  const { content } = await formatRoutes(page);
+  await content.getByText('return a + b;').click();
+  await page.keyboard.press('End');
+  await page.keyboard.type(';');
+  await expect(page.locator('.cd-pane .cm-line').nth(1)).toHaveText('  return a + b;;');
+});
