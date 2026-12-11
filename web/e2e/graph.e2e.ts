@@ -562,6 +562,43 @@ test('selected commits offer Compare Selected and Cherry-Pick Selected', async (
   await expect(graph.locator('.graph-row[aria-selected="true"]')).toHaveCount(1);
 });
 
+test('Rebase Current Branch onto Here shows off HEAD history and posts the hash', async ({ page }) => {
+  // HEAD moved to "Start the search box", so the two newest commits are off its history.
+  type Page = { commits: { hash: string; refs: { kind: string }[] }[] };
+  await patchJson<Page>(page, '/api/git/graph', (json) => ({
+    ...json,
+    commits: json.commits.map((c) => ({
+      ...c,
+      refs: c.hash.startsWith('b1b1b1b')
+        ? [{ name: 'feature/search', kind: 'head' }]
+        : c.refs.filter((r) => r.kind !== 'head'),
+    })),
+  }));
+  const posts: unknown[] = [];
+  await page.route(
+    (u) => u.pathname === '/api/git/rebase',
+    (r) => {
+      posts.push(r.request().postDataJSON());
+      return r.fulfill({ json: { ok: true } });
+    },
+  );
+  await screens['source-control'](page);
+  const graph = page.getByRole('tree', { name: 'Commit graph' });
+  const row = (text: string) => graph.locator('.graph-row').filter({ hasText: text });
+  const item = page.getByRole('menuitem', { name: 'Rebase Current Branch onto Here...' });
+  await row('Start the search box').click({ button: 'right' });
+  await expect(item).toHaveCount(0);
+  await page.keyboard.press('Escape');
+
+  await row('Add a test').click({ button: 'right' });
+  await item.click();
+  const dialog = page.getByRole('alertdialog');
+  await expect(dialog).toContainText('Rebase feature/search onto def5678?');
+  await expect(dialog).toContainText('Force Push');
+  await dialog.getByRole('button', { name: 'Rebase' }).click();
+  await expect.poll(() => posts).toEqual([{ ref: 'def5678'.padEnd(40, '0') }]);
+});
+
 test('Squash Selected shows on unpushed commits in a row and posts their hashes', async ({ page }) => {
   const posts: unknown[] = [];
   await page.route(

@@ -1,6 +1,7 @@
 import type { GraphCommit, GraphPage } from '../../../../shared/protocol';
 import { type ConfirmRequest, MenuItem, MenuSeparator, toast } from '../../ui';
 import { copyText } from '../../ui/util';
+import { rebaseAsk } from '../refs/mergeAsk';
 import { commitChanges, openAllChanges } from './CommitDetails';
 import { fetchDetails, fetchPatch } from './gitApi';
 import { githubCommit, githubPull } from './github';
@@ -171,6 +172,7 @@ export function CommitMenuItems({
   compareSelected,
   pickSelected,
   squashSelected: squashing,
+  rebaseBranch,
   onShowInGraph,
 }: {
   commit: GraphCommit;
@@ -185,6 +187,8 @@ export function CommitMenuItems({
   pickSelected?: string[];
   // Two or more selected unpushed commits in a row on HEAD's history, newest first.
   squashSelected?: string[];
+  // The checked out branch, on a commit off its history: offer to rebase it onto this commit.
+  rebaseBranch?: string;
   origin?: string;
   run: Run;
   ask: (req: ConfirmRequest) => void;
@@ -334,6 +338,11 @@ export function CommitMenuItems({
       {rewrite?.reword && (
         <MenuItem icon="discard" onClick={() => ask(dropCommit(commit, run))}>
           Drop Commit...
+        </MenuItem>
+      )}
+      {rebaseBranch && (
+        <MenuItem icon="git-pull-request" onClick={() => ask(rebaseAsk(rebaseBranch, hash, run, short))}>
+          Rebase Current Branch onto Here...
         </MenuItem>
       )}
       {!commit.refs.some((r) => r.kind === 'head') && (

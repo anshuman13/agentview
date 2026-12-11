@@ -34,3 +34,14 @@ export function mergeAsk(name: string, current: string, run: Run): ConfirmReques
     run: () => run('merge', pick.mode === 'default' ? { ref: name } : { ref: name, mode: pick.mode }),
   };
 }
+
+// Rebase the checked out branch onto a branch or a commit (`label` names it in the dialog).
+export const rebaseAsk = (current: string, ref: string, run: Run, label = ref): ConfirmRequest => ({
+  title: `Rebase ${current} onto ${label}?`,
+  detail: `The commits on ${current} that ${label} lacks are replayed on top of it, with new hashes.`,
+  warning: 'A branch already pushed then needs Force Push (with lease) from the Source Control header.',
+  action: 'Rebase',
+  icon: 'git-pull-request',
+  neutral: true,
+  run: () => run('rebase', { ref }),
+});

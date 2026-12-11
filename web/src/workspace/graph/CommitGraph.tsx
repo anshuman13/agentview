@@ -366,9 +366,12 @@ export function CommitGraph({
           pickSelected: pickable.length > 1 ? pickable.map((p) => p.hash) : undefined,
           squashSelected: squashable(chosen, onHead, graph.page),
         };
+  const current = graph.commits.flatMap((c) => c.refs).find((r) => r.kind === 'head' && r.name !== 'HEAD')?.name;
+  // Rebase Current Branch onto Here: on a commit off the checked out branch's history.
+  const rebaseBranch = (hash: string) => (onHead.has(hash) ? undefined : current);
   const isSelected = (hash: string) => picked === hash || selected.includes(hash);
   const ab = { ahead: graph.page?.ahead ?? 0, behind: graph.page?.behind ?? 0 };
-  const labelMenu = labelMenuOf(graph.commits, run, setAsk, onCompareWith);
+  const labelMenu = labelMenuOf(current, run, setAsk, onCompareWith);
   const row = rowHeight(box.current);
   const { from, to, slots } = panelSlots(slice.from, slice.to, panel);
   const height = (panel?.size ?? 0) * row;
@@ -448,6 +451,7 @@ export function CommitGraph({
               onCompareWith={onCompareWith}
               undo={undoable(c, graph.page)}
               rewrite={rewritable(c, graph.page)}
+              rebaseBranch={rebaseBranch(c.hash)}
               {...selectionItems(c.hash)}
               onShowInGraph={filtering ? () => showInGraph(c.hash) : undefined}
             />
@@ -550,12 +554,11 @@ export function CommitGraph({
 // A graph ref label's branch menu: the list's menu for a local or remote branch; the checked out one has no Merge,
 // Rebase or Delete, and a detached HEAD or tag none.
 function labelMenuOf(
-  commits: GraphCommit[],
+  current: string | undefined,
   run: Run,
   ask: (r: ConfirmRequest) => void,
   onCompareWith: (ref: string, worktree?: boolean) => void,
 ) {
-  const current = commits.flatMap((c) => c.refs).find((r) => r.kind === 'head' && r.name !== 'HEAD')?.name;
   const menus = refMenus({ run, ask, onCompareWith, current });
   return (r: GraphRef) => {
     if (r.kind === 'branch') return menus.branchMenu(r.name);

@@ -1,6 +1,6 @@
 import { type ConfirmRequest, MenuItem, MenuSeparator } from '../../ui';
 import { createWorktree } from '../graph/CommitMenu';
-import { mergeAsk } from './mergeAsk';
+import { mergeAsk, rebaseAsk } from './mergeAsk';
 
 type Run = (action: string, body: object) => Promise<boolean>;
 
@@ -100,20 +100,7 @@ export function refMenus({
         </MenuItem>
       )}
       {current && (
-        <MenuItem
-          icon="git-pull-request"
-          onClick={() =>
-            ask({
-              title: `Rebase ${current} onto ${name}?`,
-              detail: `The commits on ${current} that ${name} lacks are replayed on top of it, with new hashes.`,
-              warning: 'A branch already pushed then needs Force Push (with lease) from the Source Control header.',
-              action: 'Rebase',
-              icon: 'git-pull-request',
-              neutral: true,
-              run: () => run('rebase', { ref: name }),
-            })
-          }
-        >
+        <MenuItem icon="git-pull-request" onClick={() => ask(rebaseAsk(current, name, run))}>
           Rebase {current} onto {name}
         </MenuItem>
       )}
