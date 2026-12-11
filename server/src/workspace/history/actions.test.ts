@@ -52,6 +52,21 @@ describe('fetch, pull, push and checkout', () => {
     expect(other.sh(['ls-remote', 'origin', 'main']).split('\t')[0]).toBe(head(me.sh));
   });
 
+  it('compares HEAD with its upstream for incoming and outgoing commits', async () => {
+    const { me, other } = remoteSetup();
+    for (const s of ['theirs 1', 'theirs 2']) other.sh(['commit', '-q', '--allow-empty', '-m', s]);
+    other.sh(['push', '-q']);
+    me.sh(['commit', '-q', '--allow-empty', '-m', 'mine']);
+    await post(me.dir, 'fetch', {});
+    const up = (await route<GraphPage>(me.dir, 'graph')).upstream ?? '';
+    expect(up).toBe('origin/main');
+    type Compare = { commits: { subject: string }[] };
+    const incoming = await route<Compare>(me.dir, 'compare', { a: 'HEAD', b: up, mode: '2' });
+    expect(incoming.commits.map((c) => c.subject)).toEqual(['theirs 2', 'theirs 1']);
+    const outgoing = await route<Compare>(me.dir, 'compare', { a: up, b: 'HEAD', mode: '2' });
+    expect(outgoing.commits.map((c) => c.subject)).toEqual(['mine']);
+  });
+
   it('pulls a diverged branch with rebase', async () => {
     const { me, other } = remoteSetup();
     write(me.dir, 'a.txt', 'mine\n');

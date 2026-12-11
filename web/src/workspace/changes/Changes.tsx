@@ -420,6 +420,7 @@ export function Changes() {
         <ScmHeader
           status={status}
           page={graph.page}
+          onCompare={setCompare}
           onRefresh={() => {
             void refresh();
             reload();

@@ -150,6 +150,10 @@
 .scm-branch {
   flex: 0 1 auto;
 }
+.scm-sync-pair {
+  display: flex;
+  align-items: center;
+}
 .scm-fetched {
   flex: 1 1 0;
   min-width: 0;

@@ -3,6 +3,7 @@ import type { GitOperation, GitRefs, GitStatus, GraphPage } from '../../../../sh
 import { errText } from '../../../../shared/util';
 import { Banner, Button, Confirm, IconButton, MenuItem, PageHeader, QuickPick, SplitButton, Tooltip } from '../../ui';
 import { postGit } from '../fileApi';
+import type { CompareState } from './Compare';
 import { fetchRefs } from './gitApi';
 import { age } from './GraphRow';
 
@@ -68,26 +69,38 @@ function BranchSwitch({
   );
 }
 
-// A sync button with its count: Pull with the commits behind, Push with those ahead.
+// A sync button and its count: Pull with the commits behind, Push with those ahead. Clicking the count shows those
+// commits in Compare; it is disabled without an upstream.
 function SyncButton({
   icon,
   label,
   count,
   busy,
   onClick,
+  show,
+  onShow,
 }: {
   icon: string;
   label: string;
   count: number;
   busy: boolean;
   onClick: () => void;
+  show: string;
+  onShow?: () => void;
 }) {
   return (
-    <Tooltip text={count ? `${label} (${count})` : label}>
-      <Button variant="ghost" small icon={icon} loading={busy} aria-label={label} onClick={onClick}>
-        {count > 0 ? count : null}
-      </Button>
-    </Tooltip>
+    <span className="scm-sync-pair">
+      <Tooltip text={count ? `${label} (${count})` : label}>
+        <Button variant="ghost" small icon={icon} loading={busy} aria-label={label} onClick={onClick} />
+      </Tooltip>
+      {count > 0 && (
+        <Tooltip text={show}>
+          <Button variant="ghost" small aria-label={show} disabled={!onShow} onClick={onShow}>
+            {count}
+          </Button>
+        </Tooltip>
+      )}
+    </span>
   );
 }
 
@@ -181,10 +194,12 @@ export function ScmHeader({
   status,
   page,
   onRefresh,
+  onCompare,
 }: {
   status: GitStatus | null;
   page: GraphPage | null;
   onRefresh: () => void;
+  onCompare: (v: CompareState) => void;
 }) {
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
@@ -204,6 +219,7 @@ export function ScmHeader({
     }
   };
   const fetched = fetchedText(page?.lastFetch);
+  const up = page?.upstream;
   return (
     <>
       <PageHeader title="Source control" actions={<IconButton icon="refresh" label="Refresh" onClick={onRefresh} />} />
@@ -231,6 +247,8 @@ export function ScmHeader({
             count={status.behind}
             busy={busy === 'pull'}
             onClick={() => void run('pull')}
+            show="Show Incoming Commits"
+            onShow={up ? () => onCompare({ a: 'HEAD', b: up, mode: '2' }) : undefined}
           />
           <SyncButton
             icon="repo-push"
@@ -238,6 +256,8 @@ export function ScmHeader({
             count={status.ahead}
             busy={busy === 'push'}
             onClick={() => void run('push')}
+            show="Show Outgoing Commits"
+            onShow={up ? () => onCompare({ a: up, b: 'HEAD', mode: '2' }) : undefined}
           />
         </div>
       )}

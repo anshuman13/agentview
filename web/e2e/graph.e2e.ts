@@ -86,7 +86,15 @@ test('the sync bar shows the branch, last fetch, pull and push, and a failed pul
   const bar = page.locator('.scm-sync');
   await expect(bar.getByRole('button', { name: /^Branch fix-login/ })).toBeVisible();
   await expect(bar.locator('.scm-fetched')).toHaveText('Fetched 5m ago');
-  await expect(bar.getByRole('button', { name: 'Push' })).toHaveText('2');
+  await expect(bar.getByRole('button', { name: 'Show Outgoing Commits' })).toHaveText('2');
+  await expect(bar.getByRole('button', { name: 'Show Incoming Commits' })).toHaveCount(0);
+  const asked = page.waitForRequest((r) => new URL(r.url()).pathname === '/api/git/compare');
+  await bar.getByRole('button', { name: 'Show Outgoing Commits' }).click();
+  const q = new URL((await asked).url()).searchParams;
+  expect([q.get('a'), q.get('b'), q.get('mode')]).toEqual(['origin/fix-login', 'HEAD', '2']);
+  const compare = page.getByRole('region', { name: 'Compare' });
+  await expect(compare.locator('.graph-compare-bar .bt')).toHaveText(['origin/fix-login', 'HEAD']);
+  await expect(compare).toContainText('Add a test');
   await bar.getByRole('button', { name: /^Branch fix-login/ }).click();
   await expect(page.getByRole('option', { name: /origin\/release/ })).toBeVisible();
   await page.screenshot({ path: info.outputPath('branches.png') });
