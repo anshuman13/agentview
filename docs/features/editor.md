@@ -83,7 +83,12 @@ Cmd+F opens a find widget at the top right of the file (`web/src/workspace/edito
 panel drawn with `ui` controls), filled with the selection when there is one; Cmd+Alt+F opens it with the replace row.
 It has Match Case, Match Whole Word and Use Regular Expression toggles (Alt+Cmd+C, W, R), a "3 of 12" count ("No
 results", or "Invalid pattern" with the regex error as its tooltip), Previous and Next (Shift+Enter, Enter, F3 and
-Shift+F3 from the text), Replace (Enter in the replace field) and Replace All (Cmd+Enter), which is one undo step.
+Shift+F3 or Cmd+G and Shift+Cmd+G from the text, also with the widget closed), Replace (Enter in the replace field) and
+Replace All (Cmd+Enter), which is one undo step. Find in Selection (Alt+Cmd+L) keeps matches and Replace All inside the
+range selected when the widget opened (the caret line when nothing was), shaded while on and following edits
+(`findScope` in `findQuery.ts`); it turns off when the widget closes. Preserve Case (Alt+Cmd+P) gives each replacement
+the case of its match (lower, UPPER or Capitalized). Up and Down in the find and replace fields step through the last 20
+queries. Cmd+E in the text puts the selection, or the word at the caret, in the query without opening the widget.
 Typing moves the selection to the first match from the caret. Esc closes it and returns focus to the text. The
 read-only diff has find without the replace row, and Cmd+F in a file never opens the chat's find. Ctrl+G opens a Go to
 Line quick input (`line` or `line:col`, `parseGoTo` in `editor/find/findQuery.ts`) that puts the caret there with the line

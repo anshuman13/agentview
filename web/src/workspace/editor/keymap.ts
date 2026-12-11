@@ -36,8 +36,6 @@ import {
 } from '@codemirror/language';
 import {
   closeSearchPanel,
-  findNext,
-  findPrevious,
   highlightSelectionMatches,
   selectNextOccurrence,
   selectSelectionMatches,
@@ -45,7 +43,15 @@ import {
 import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete';
 import { formatDocument, formatSelection } from './format';
 import { indentGuides } from './indentGuides';
-import { openFind, openGoToLine, openReplace } from './find/find';
+import {
+  findNextMatch,
+  findPreviousMatch,
+  openFind,
+  openGoToLine,
+  openReplace,
+  toggleFindInSelection,
+  useSelectionForFind,
+} from './find/find';
 import { changeLanguageMode, keyLabel, type EditorCommand } from './commands';
 import { saveAll } from './saveActions';
 import { expandHistory, expandSelection, shrinkSelection } from './selection';
@@ -97,15 +103,30 @@ const runSaveAll = () => {
   return true;
 };
 
-export type Binding = { key: string; run: Command; id?: string; label?: string };
+export type Binding = { key: string; run: Command; id?: string; label?: string; stopPropagation?: boolean };
 
 // Find, Replace and Go to Line; also bound in the read-only diff, where the widget hides Replace.
 export const FIND_KEYS: Binding[] = [
   { key: 'Mod-f', run: openFind, id: 'find', label: 'Find' },
   { key: 'Mod-Alt-f', run: openReplace, id: 'replace', label: 'Replace' },
-  { key: 'F3', run: findNext, id: 'findNext', label: 'Find Next' },
-  { key: 'Shift-F3', run: findPrevious, id: 'findPrevious', label: 'Find Previous' },
+  { key: 'F3', run: findNextMatch, id: 'findNext', label: 'Find Next' },
+  { key: 'Shift-F3', run: findPreviousMatch, id: 'findPrevious', label: 'Find Previous' },
   { key: 'Ctrl-g', run: openGoToLine, id: 'goToLine', label: 'Go to Line/Column...' },
+  { key: 'Mod-g', run: findNextMatch },
+  { key: 'Shift-Mod-g', run: findPreviousMatch },
+  {
+    key: 'Mod-e',
+    run: useSelectionForFind,
+    id: 'findWithSelection',
+    label: 'Use Selection for Find',
+    stopPropagation: true,
+  },
+  {
+    key: 'Mod-Alt-l',
+    run: (view) => toggleFindInSelection(view),
+    id: 'findInSelection',
+    label: 'Toggle Find in Selection',
+  },
   { key: 'Escape', run: closeSearchPanel },
 ];
 

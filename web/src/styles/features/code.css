@@ -499,6 +499,9 @@
 .cd-find-none {
   color: var(--err);
 }
+.cd-editor .cm-editor .cd-find-scope {
+  background: var(--accent-soft);
+}
 .cd-editor .cm-editor .cm-searchMatch {
   background: var(--warn-soft);
   outline: 1px solid color-mix(in srgb, var(--warn) 50%, transparent);

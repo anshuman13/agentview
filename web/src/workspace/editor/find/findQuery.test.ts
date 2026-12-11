@@ -1,6 +1,18 @@
 import { describe, expect, it } from 'bun:test';
 import { EditorSelection, EditorState } from '@codemirror/state';
-import { buildQuery, matchCount, parseGoTo, stepMatch, type FindOptions } from './findQuery';
+import {
+  buildQuery,
+  findScope,
+  matchCount,
+  parseGoTo,
+  preserveCase,
+  remember,
+  replaceAllChanges,
+  replaceOneChange,
+  setFindScope,
+  stepMatch,
+  type FindOptions,
+} from './findQuery';
 
 const doc = 'Foo foo food\nfoo.bar = FOO;\n';
 const none: FindOptions = { search: '', caseSensitive: false, wholeWord: false, regexp: false, replace: '' };
@@ -38,6 +50,41 @@ describe('find query', () => {
     expect(stepMatch(at(4, 7), query, 1)).toEqual({ from: 8, to: 11 });
     expect(stepMatch(at(13, 16), query, 1)).toEqual({ from: 4, to: 7 });
     expect(stepMatch(at(4, 7), query, -1)).toEqual({ from: 13, to: 16 });
+  });
+
+  it('keeps matches and Replace All inside the Find in Selection range', () => {
+    const { query } = buildQuery({ ...none, search: 'foo', replace: 'x' });
+    const state = EditorState.create({ doc, extensions: findScope }).update({
+      effects: setFindScope.of({ from: 4, to: 16 }),
+    }).state;
+    expect(matchCount(state, query).total).toBe(3);
+    expect(stepMatch(state.update({ selection: { anchor: 13, head: 16 } }).state, query, 1)).toEqual({
+      from: 4,
+      to: 7,
+    });
+    const after = state.update({ changes: replaceAllChanges(state, query, false) }).state;
+    expect(after.doc.toString()).toBe('Foo x xd\nx.bar = FOO;\n');
+    expect(after.field(findScope)).toEqual({ from: 4, to: 10 });
+  });
+
+  it('expands regex groups and preserves case on replace', () => {
+    const { query } = buildQuery({ ...none, search: '(f)oo', regexp: true, replace: '$1ix' });
+    const state = EditorState.create({ doc, selection: EditorSelection.single(0, 3) });
+    expect(replaceOneChange(state, query, true)).toEqual({ from: 0, to: 3, insert: 'Fix' });
+    expect(replaceOneChange(state, query, false)?.insert).toBe('Fix');
+    expect(replaceOneChange(state.update({ selection: { anchor: 1 } }).state, query, true)).toBeNull();
+    expect(preserveCase('foo', 'BaR')).toBe('bar');
+    expect(preserveCase('Foo', 'bar')).toBe('Bar');
+    expect(preserveCase('FOO', 'bar')).toBe('BAR');
+    expect(preserveCase('fOo', 'bar')).toBe('bar');
+    expect(preserveCase('42', 'bar')).toBe('bar');
+  });
+
+  it('keeps the last 20 queries without repeats', () => {
+    let list: string[] = [];
+    for (let i = 0; i < 25; i++) list = remember(list, `q${i}`);
+    expect(list).toHaveLength(20);
+    expect(remember(remember(list, 'q10'), '')).toEqual([...list.filter((q) => q !== 'q10'), 'q10']);
   });
 });
 

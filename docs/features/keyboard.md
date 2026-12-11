@@ -55,8 +55,9 @@ The palette's Keyboard shortcuts command shows the same list. A search field at 
 
 In an editable file (`web/src/workspace/editor/keymap.ts`; each row is also an `Editor:` palette command). Find, Find
 Next, Find Previous and Go to Line also work in the read-only diff. In the find widget: Enter and ⇧Enter step through
-matches, ⌥⌘C, ⌥⌘W and ⌥⌘R toggle Match Case, Whole Word and Regex, ⌘Enter in the replace field replaces all, Esc
-closes.
+matches, ⌥⌘C, ⌥⌘W and ⌥⌘R toggle Match Case, Whole Word and Regex, ⌥⌘L Find in Selection, ⌥⌘P Preserve Case, ↑
+and ↓ step through the last 20 queries, ⌘Enter in the replace field replaces all, Esc closes.
+⌘G and ⇧⌘G also find next and previous with the widget closed. ⌘E in a file wins over View: Switch File and Browser.
 
 | Key | Action |
 | --- | --- |
@@ -93,6 +94,8 @@ closes.
 | F3 | Find Next |
 | ⇧F3 | Find Previous |
 | ⌃G | Go to Line/Column... |
+| ⌘E | Use Selection for Find |
+| ⌥⌘L | Toggle Find in Selection |
 
 With a file shown also: ⇧⌘O Go to Symbol in Editor and ⌘T Go to Symbol in Workspace (the ⌘P switcher with `@` or
 `#`; `:` there goes to a line).

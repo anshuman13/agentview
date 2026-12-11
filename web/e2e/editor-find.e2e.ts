@@ -48,6 +48,48 @@ test('find widget: regex replace all, undo and go to line', async ({ page }) => 
   await expect(content).toContainText('const Xc3 = 3;');
 });
 
+test('find widget: Replace All in selection, then Cmd+E and Cmd+G with the widget closed', async ({ page }) => {
+  const code = ['const a1 = 1;', 'const b2 = 2;', 'const c3 = 3;', 'let d = a1 + b2 + c3;', ''].join('\n');
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => r.fulfill({ json: { content: code, mtime: 1 } }),
+  );
+  await openExplorer(page);
+  await page.getByRole('tree', { name: 'Files' }).locator('[data-path="server/src/session/compaction.ts"]').click();
+  const content = page.locator('.cd-pane .cm-content');
+  await expect(content).toContainText('const a1');
+  await content.click();
+  await page.keyboard.press('Meta+Home');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Shift+ArrowDown');
+  await page.keyboard.press('Shift+ArrowDown');
+
+  await page.keyboard.press('Meta+Alt+KeyF');
+  const widget = page.getByRole('search', { name: 'Find in file' });
+  await widget.getByRole('textbox', { name: 'Find' }).fill('const');
+  await expect(widget.getByRole('status')).toHaveText('2 of 3');
+  await widget.getByRole('button', { name: 'Find in Selection' }).click();
+  await expect(widget.getByRole('status')).toHaveText('1 of 2');
+  await widget.getByRole('textbox', { name: 'Replace' }).fill('var');
+  await widget.getByRole('button', { name: 'Replace All' }).click();
+  await expect(content).toContainText('const a1 = 1;var b2 = 2;var c3 = 3;');
+  await widget.getByRole('textbox', { name: 'Find' }).focus();
+  await page.keyboard.press('Escape');
+  await expect(widget).toBeHidden();
+
+  await page.keyboard.press('Meta+Home');
+  for (let i = 0; i < 7; i++) await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Meta+e');
+  await expect(widget).toBeHidden();
+  await expect(content).toBeFocused();
+  await page.keyboard.press('Meta+g');
+  await page.keyboard.type('X');
+  await expect(content).toContainText('let d = X + b2 + c3;');
+  await page.keyboard.press('Meta+Shift+g');
+  await page.keyboard.type('Y');
+  await expect(content).toContainText('const Y = 1;');
+});
+
 test('search across files: regex, grouped results and Replace All writes once per file', async ({ page }, info) => {
   const disk: Record<string, string> = {
     'server/src/a.ts': 'const foo1 = 1;\nconst foo2 = foo1;\n',
