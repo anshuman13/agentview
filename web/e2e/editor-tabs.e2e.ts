@@ -205,3 +205,41 @@ test('New Untitled file saves through Save As and the tab takes its name', async
   await expect(tabs.getByRole('tab', { name: /chatMentions\.ts/ })).toBeVisible();
   await expect(tabs.getByRole('tab', { name: /notes\.ts/ })).toBeHidden();
 });
+
+test('Open Preview to the Side: the source stays editable and the other group renders it as you type', async ({
+  page,
+}, info) => {
+  await openExplorer(page);
+  await page.route(
+    (u) => u.pathname === '/api/dir',
+    (r) =>
+      new URL(r.request().url()).searchParams.get('path')
+        ? r.fallback()
+        : r.fulfill({ json: [{ name: 'README.md', dir: false, hidden: false }] }),
+  );
+  const text = `# Notes\n\nIntro.\n\n${Array.from({ length: 60 }, (_, i) => `Line ${i}.\n`).join('\n')}\n## Last\n\nEnd.\n`;
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => r.fulfill({ json: { content: text, mtime: 1 } }),
+  );
+  await page.reload();
+  await page.locator('.activitybar [data-view="explorer"]').click();
+  await page.getByRole('tree', { name: 'Files' }).locator('[data-path="README.md"]').dblclick();
+  await page.getByRole('button', { name: 'Show the Markdown source' }).click();
+  const groups = page.locator('.cd-group');
+  const source = groups.nth(0).locator('.cm-content');
+  await source.click();
+  await page.keyboard.press('Meta+k');
+  await page.keyboard.press('v');
+  await expect(groups).toHaveCount(2);
+  await expect(groups.nth(0)).toHaveClass(/focused/);
+  const doc = groups.nth(1).locator('article.doc');
+  await expect(doc.locator('h1')).toHaveText(/Notes/);
+  await expect(source).toBeVisible();
+
+  await source.click();
+  await page.keyboard.press('Meta+End');
+  await page.keyboard.type('\n## Typed heading\n');
+  await expect(doc.locator('h2', { hasText: 'Typed heading' })).toBeInViewport();
+  await page.locator('.editor-group').screenshot({ path: info.outputPath('editor-preview-side.png') });
+});

@@ -103,10 +103,12 @@ export function MarkdownDoc({
   path,
   text,
   onSave,
+  heading,
 }: {
   path: string;
   text: string;
   onSave?: (text: string) => Promise<boolean>;
+  heading?: number;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLElement>(null);
@@ -137,6 +139,12 @@ export function MarkdownDoc({
       sweep();
     };
   }, [path, rendered, tasks, Boolean(onSave)]);
+
+  // A side preview scrolls to the heading at the source caret.
+  useEffect(() => {
+    if (heading !== undefined && heading >= 0)
+      body.current?.querySelectorAll('h1, h2, h3, h4, h5, h6')[heading]?.scrollIntoView({ block: 'start' });
+  }, [heading]);
 
   const jump = (id: string) =>
     body.current?.querySelector(`[id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'start' });

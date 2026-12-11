@@ -121,7 +121,7 @@ Settings > Editor > Enable preview (on) turns it off.
 
 The "nothing lost" e2e tests in `web/e2e/editor.e2e.ts` cover the diff
 (inline, split, Changes only), revert, Add to chat, the conflict banner and the Markdown and CSV toggles. Each
-file keeps its own preview toggle (rendered or table at first) while the group is open.
+file keeps its own preview toggle per group (rendered or table at first, `useDocView` in `tabStore.ts`).
 
 ## Split editor
 
@@ -134,6 +134,12 @@ other group waits in the groups store until it takes focus (a click or focus ins
 Cmd+1 or Cmd+2), so following the agent, chat links, Open a file and Open editors act on the focused group, and the
 palette's `Editor:` commands run on its view. Closing the focused group's last tab removes the split; switching chats
 drops it.
+
+Cmd+K V or the palette's Markdown: Open Preview to the Side (`openPreviewToSide` in `tabStore.ts`) shows the focused
+Markdown or CSV file's source in this group and its rendered document or table in the other, splitting first if
+needed; focus stays on the source. The document follows the unsaved text 150 ms after the last key, and a Markdown
+preview scrolls to the heading at the source caret (`headingIndexAt` in `docs/markdownRender.ts`). While the text is
+unsaved the rendered blocks have no edit pens.
 
 ## Status bar
 

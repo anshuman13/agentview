@@ -4,7 +4,7 @@ import { getState, type OpenRev, setUi, useStore } from '../app/store';
 import { FOLLOW_KEY, nextChanged } from '../app/store/followLogic';
 import { imageUrl } from '../chat/chatApi';
 import { FILES_CHANGED, fileRequest, isDocPath } from './fileApi';
-import { bufferKey, buffersOf, getBuffer, setBuffer, useDirty } from './editor/buffers';
+import { bufferKey, buffersOf, getBuffer, setBuffer, useBufferText, useDirty } from './editor/buffers';
 import {
   afterWrite,
   applyToView,
@@ -25,6 +25,8 @@ import { BlameToggle } from './blame/BlameToggle';
 import { isTablePath } from './docs/csv';
 import { Breadcrumbs } from './editor/nav/Breadcrumbs';
 import { isLargeFile } from './editor/largeFile';
+import { editorStatus } from './editor/commands';
+import { headingIndexAt } from './docs/markdownRender';
 
 import { saveAs } from './editor/tabs/saveAs';
 import { isUntitled, openTab, tabsOf } from './editor/tabs/tabs';
@@ -36,7 +38,9 @@ import {
   resetGroups,
   setTabs,
   setTabsChat,
+  setDocView,
   takePreview,
+  useDocView,
   useGroups,
   type Group,
 } from './editor/tabs/tabStore';
@@ -161,14 +165,14 @@ export function CodePane() {
           onPointerDownCapture={() => focusGroup(g as Group)}
           onFocusCapture={() => focusGroup(g as Group)}
         >
-          <GroupPane focused={!split || focused === g} />
+          <GroupPane group={g as Group} focused={!split || focused === g} />
         </div>
       ))}
     </div>
   );
 }
 
-function GroupPane({ focused }: { focused: boolean }) {
+function GroupPane({ group, focused }: { group: Group; focused: boolean }) {
   const other = useGroups().other;
   const shownFile = useStore((s) => s.ui.openFile);
   const openFile = focused ? shownFile : other.file;
@@ -182,7 +186,6 @@ function GroupPane({ focused }: { focused: boolean }) {
   const wrapDefault = wordWrap.use();
   const [wrap, setWrap] = useState(wrapDefault);
   useEffect(() => setWrap(wrapDefault), [wrapDefault]);
-  const [previews, setPreviews] = useState<Record<string, boolean>>({});
   const [changesOnly, setChangesOnly] = useState(true);
   const [split, setSplit] = useState(() => readFlag(SPLIT_KEY, false));
   const [saving, setSaving] = useState<'' | 'saving' | 'saved' | 'failed'>('');
@@ -193,6 +196,16 @@ function GroupPane({ focused }: { focused: boolean }) {
   const viewRef = useRef<EditorView | null>(null);
   const key = bufferKey(chat, openFile ?? '');
   const dirty = useDirty(key);
+  const preview = useDocView(group, openFile ?? '');
+  const sideLine = editorStatus.use((s) => (!focused && s?.path === openFile ? s.line : null));
+  // The rendered document follows unsaved text, such as typing in the other group, 150 ms after the last key.
+  const typed = useBufferText(key);
+  const [later, setLater] = useState({ key, text: typed });
+  useEffect(() => {
+    const t = setTimeout(() => setLater({ key, text: typed }), 150);
+    return () => clearTimeout(t);
+  }, [key, typed]);
+  const docText = later.key === key ? later.text : typed;
   const readChat = useStore((s) =>
     focused ? fileChat(s.ui.openFile, s.ui.openFrom, s.live) : fileChat(other.file, other.from, s.live),
   );
@@ -268,8 +281,7 @@ function GroupPane({ focused }: { focused: boolean }) {
   }, [openFile, chat, focused]);
 
   if (!openFile) return null;
-  const preview = previews[openFile] ?? true;
-  const setPreview = (on: boolean) => setPreviews((p) => ({ ...p, [openFile]: on }));
+  const setPreview = (on: boolean) => setDocView(group, openFile, on);
 
   // Unsaved text shows in the file view: the diff against HEAD returns once it is saved or dropped.
   const canDiff = (!rev || work) && Boolean(file?.original) && file?.original !== file?.content && !dirty;
@@ -409,7 +421,7 @@ function GroupPane({ focused }: { focused: boolean }) {
           )}
           {!diff && !showDoc && !untitled && <BlameToggle />}
           {!showDoc && <Toggle on={wrap} icon="word-wrap" title="Word wrap" onClick={() => setWrap(!wrap)} />}
-          {(dirty || saving) && (
+          {(dirty || saving) && !showDoc && (
             <Button
               small
               variant="primary"
@@ -489,15 +501,21 @@ function GroupPane({ focused }: { focused: boolean }) {
               />
             ) : showDoc ? (
               isTable ? (
-                <CsvTable path={file.path} text={file.content} />
+                <CsvTable path={file.path} text={docText ?? file.content} />
               ) : (
-                <MarkdownDoc path={file.path} text={file.content} onSave={saveText} />
+                <MarkdownDoc
+                  path={file.path}
+                  text={docText ?? file.content}
+                  onSave={docText === undefined ? saveText : undefined}
+                  heading={sideLine === null ? undefined : headingIndexAt(docText ?? file.content, sideLine)}
+                />
               )
             ) : (
               <Editor
                 file={file}
                 diff={diff}
                 readOnly={Boolean(rev) && !work}
+                staged={rev?.hash === 'INDEX'}
                 split={split}
                 wrap={wrap}
                 changesOnly={changesOnly}

@@ -54,7 +54,7 @@ import {
 } from './find/find';
 import { changeLanguageMode, keyLabel, type EditorCommand } from './commands';
 import { saveAll } from './saveActions';
-import { keepFile } from './tabs/tabStore';
+import { keepFile, openPreviewToSide } from './tabs/tabStore';
 import { getState } from '../../app/store';
 import { expandHistory, expandSelection, shrinkSelection } from './selection';
 import { trimTrailingWhitespace } from './whitespace';
@@ -180,6 +180,7 @@ export const VSCODE_KEYS: Binding[] = [
   { key: 'Mod-k Mod-x', run: trimTrailingWhitespace, id: 'trim', label: 'Trim Trailing Whitespace' },
   { key: 'Mod-k m', run: changeLanguageMode, id: 'language', label: 'Change Language Mode' },
   { key: 'Mod-k Enter', run: keepEditor, id: 'keepEditor', label: 'Keep Editor' },
+  { key: 'Mod-k v', run: openPreviewToSide, id: 'previewToSide', label: 'Markdown: Open Preview to the Side' },
   { key: 'Ctrl-j', run: joinLines, id: 'joinLines', label: 'Join Lines' },
   { run: sortLinesAscending, id: 'sortAscending', label: 'Sort Lines Ascending' },
   { run: sortLinesDescending, id: 'sortDescending', label: 'Sort Lines Descending' },

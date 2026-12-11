@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { clean, frontmatter, resolve, toHtml } from './markdownRender';
+import { clean, frontmatter, headingIndexAt, resolve, toHtml } from './markdownRender';
 
 describe('toHtml', () => {
   it('turns a closed mermaid block into a diagram placeholder and leaves other code as code', () => {
@@ -135,5 +135,15 @@ describe('clean', () => {
       '<a href="https://e.com" target="_blank" rel="noreferrer">x</a>',
     );
     expect(cleaned(h('a', { href: '../b.md#top' }, 'x'))).toBe('<a href="#" data-open="b.md">x</a>');
+  });
+});
+
+describe('headingIndexAt', () => {
+  const text = '---\n# not a heading\n---\n# A\n\n```sh\n# comment\n```\n## B\ntext\n';
+  it('counts headings up to the line, skipping frontmatter and fenced code', () => {
+    expect(headingIndexAt(text, 3)).toBe(-1);
+    expect(headingIndexAt(text, 4)).toBe(0);
+    expect(headingIndexAt(text, 8)).toBe(0);
+    expect(headingIndexAt(text, 10)).toBe(1);
   });
 });

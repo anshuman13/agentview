@@ -91,6 +91,7 @@ Rows with `-` have no key in VS Code either and run from the palette. Each text 
 | ⌘K ⌘X | Trim Trailing Whitespace |
 | ⌘K M | Change Language Mode |
 | ⌘K ↩ | Keep Editor |
+| ⌘K V | Markdown: Open Preview to the Side |
 | ⌃J | Join Lines |
 | - | Sort Lines Ascending |
 | - | Sort Lines Descending |

@@ -202,3 +202,19 @@ export const headingsOf = (el: ParentNode): Heading[] =>
     text: h.textContent?.replace(/^#/, '') ?? '',
     depth: Number(h.tagName[1]),
   }));
+
+// The index of the last heading at or above a 1-based source line, -1 before the first; fenced code and frontmatter
+// lines are skipped, so the index matches the rendered document's h1-h6 in order.
+export function headingIndexAt(text: string, line: number) {
+  const lines = text.split('\n');
+  let n = -1;
+  let fence = '';
+  let i = text.startsWith('---\n') || text.startsWith('---\r\n') ? lines.indexOf('---', 1) + 1 : 0;
+  for (; i < Math.min(line, lines.length); i++) {
+    const l = lines[i].replace(/\r$/, '');
+    const f = /^ {0,3}(`{3,}|~{3,})/.exec(l)?.[1];
+    if (f && (!fence || (f[0] === fence[0] && f.length >= fence.length))) fence = fence ? '' : f;
+    else if (!fence && /^ {0,3}#{1,6}(\s|$)/.test(l)) n++;
+  }
+  return n;
+}

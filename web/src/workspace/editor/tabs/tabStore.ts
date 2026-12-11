@@ -3,6 +3,8 @@ import { createStore } from '../../../ui/hooks/createStore';
 import { bufferKey, getBuffer } from '../buffers';
 import { addEditorCommands } from '../commands';
 import { enablePreview } from '../settings';
+import { isDocPath } from '../../fileApi';
+import { isTablePath } from '../../docs/csv';
 import { movePathsNav } from '../nav/navHistory';
 import {
   closeTabs,
@@ -209,4 +211,29 @@ export function takePreview(path: string) {
 export function keepFile(path: string | null) {
   if (path === previewNext) previewNext = null;
   if (path && getTabs().preview === path) setTabs(keepTab(getTabs(), path));
+}
+
+// The rendered Markdown or CSV view per group and file, on by default; ⌘\ then shows the document in both groups.
+const docViews = createStore<Readonly<Record<string, boolean>>>({});
+const docKey = (g: Group, path: string) => `${g}\n${path}`;
+export const useDocView = (g: Group, path: string) => docViews.use((m) => m[docKey(g, path)] ?? true);
+export const setDocView = (g: Group, path: string, on: boolean) =>
+  docViews.set({ ...docViews.get(), [docKey(g, path)]: on });
+
+// ⌘K V: the focused file's source stays in this group and its document opens in the other one, splitting if needed.
+export function openPreviewToSide() {
+  const path = getState().ui.openFile;
+  if (!path || !(isDocPath(path) || isTablePath(path))) return false;
+  const g = groups.get();
+  const source = g.focused;
+  if (!g.split) {
+    splitEditor();
+    focusGroup(source);
+  } else {
+    const from = getState().ui.openFrom ?? null;
+    groups.set({ ...g, other: { tabs: openTab(g.other.tabs, path), file: path, from } });
+  }
+  setDocView(source, path, false);
+  setDocView((1 - source) as Group, path, true);
+  return true;
 }

@@ -45,3 +45,4 @@ export function moveBuffers(chat: string, from: (path: string) => string) {
     next.set(k.startsWith(`${chat}\n`) ? bufferKey(chat, from(k.slice(chat.length + 1))) : k, b);
   buffers.set(next);
 }
+export const useBufferText = (key: string) => buffers.use((m) => m.get(key)?.text);
