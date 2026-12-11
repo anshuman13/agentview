@@ -26,7 +26,7 @@ it('reports a parse error in JSON but allows JSONC extras in tsconfig', () => {
   const text = '{\n  // c\n  "a": 1,\n}';
   expect(jsonProblems('tsconfig.json', text)).toEqual([]);
   const [p] = jsonProblems('package.json', text);
-  expect(p).toMatchObject({ path: 'package.json', severity: 'error', source: 'json', line: 2 });
+  expect(p).toMatchObject({ path: 'package.json', severity: 'error', source: 'json', line: 2, col: 3, endCol: 5 });
   expect(jsonProblems('package.json', '{"a": 1}')).toEqual([]);
   expect(jsonProblems('package.json', '')).toEqual([]);
   expect(jsonProblems('a.ts', '{')).toEqual([]);

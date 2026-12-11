@@ -40,11 +40,16 @@ export function jsonProblems(path: string, text: string) {
   return found.map((d) => {
     const pos = d.from === 0 && !/position|line \d/.test(d.message) ? Math.max(treeError(doc.toString()), 0) : d.from;
     const at = lineCol(doc, pos);
+    const token =
+      doc
+        .lineAt(pos)
+        .text.slice(at.col - 1)
+        .match(/^\S+/)?.[0].length ?? 0;
     return {
       path,
       ...at,
       endLine: at.line,
-      endCol: at.col,
+      endCol: at.col + token,
       severity: 'error' as const,
       message: d.message,
       source: 'json',
