@@ -352,7 +352,11 @@ export function CommitGraph({
       {open && (
         <>
           <div className="graph-search">
-            <SearchBox value={query} onChange={setQuery} label="Search commits (author:, file:, change:, sha:)" />
+            <SearchBox
+              value={query}
+              onChange={setQuery}
+              label="Search commits (author:, file:, change:, since:, before:, sha:)"
+            />
           </div>
           <Notes list={list} searching={!!search} />
           <GraphMinimap

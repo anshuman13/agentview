@@ -4,7 +4,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'bun:test';
 import { gitEnv } from '../../../../testing.js';
 import type { GitCommitDetail, GitRevFile, GraphPage, GraphSearch, GraphStats } from '../../../../shared/protocol.js';
-import { route, tempRepo } from './testRepo.js';
+import { route, tempDir, tempRepo } from './testRepo.js';
 import { parseRefs, parseSearch } from './graph.js';
 
 // main: init, Fix bug (Alice), Merge feature; feature: Add feature. Tag v1 on init, origin/main on Fix bug.
@@ -204,6 +204,34 @@ describe('search', () => {
     expect(await changed('change:needle')).toEqual(['remove needle', 'add needle']);
     expect(await changed('change:"needle here" add')).toEqual(['add needle']);
     await expect(changed('change:a change:b')).rejects.toThrow('one change');
+  });
+
+  it('filters by commit date with since: and before:', async () => {
+    const dir = tempDir();
+    const git = (args: string[], date = '') =>
+      execFileSync('git', args, {
+        cwd: dir,
+        stdio: 'pipe',
+        env: { ...gitEnv(), GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date },
+      });
+    git(['init', '-q', '-b', 'main']);
+    for (const [day, msg] of [
+      ['2026-11-01', 'old fix'],
+      ['2026-11-20', 'mid fix'],
+      ['2026-12-05', 'new docs'],
+    ]) {
+      writeFileSync(path.join(dir, 'a.txt'), msg);
+      git(['add', '.']);
+      git(['commit', '-q', '-m', msg], `${day}T12:00:00Z`);
+    }
+    const dated = async (q: string) => (await route<GraphSearch>(dir, 'search', { q })).commits.map((c) => c.subject);
+    expect(await dated('since:2026-11-10')).toEqual(['new docs', 'mid fix']);
+    expect(await dated('before:2026-11-10')).toEqual(['old fix']);
+    expect(await dated('since:2026-11-10 before:2026-12-01')).toEqual(['mid fix']);
+    expect(await dated('since:2026-11-10 fix')).toEqual(['mid fix']);
+    expect(await dated('since:520.weeks')).toHaveLength(3);
+    await expect(dated('since:"last week"')).rejects.toThrow('since:last week');
+    await expect(dated('before:$(date)')).rejects.toThrow('before:$(date)');
   });
 
   it('pages results', async () => {

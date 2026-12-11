@@ -175,19 +175,29 @@ export interface SearchQuery {
   files: string[];
   changes: string[];
   message: string;
+  since?: string;
+  before?: string;
 }
 
-const TOKEN = /\b(author|file|change|sha):\s*(?:"([^"]*)"|(\S+))/gi;
+const TOKEN = /\b(author|file|change|sha|since|before):\s*(?:"([^"]*)"|(\S+))/gi;
 
-// Every `author:`, `file:` and `change:` token (a value with spaces in double quotes) plus the rest as message text; `sha:` stands alone.
+const DATE = /^[\w.:-]+$/;
+const LISTS = { author: 'authors', file: 'files', change: 'changes' } as const;
+
+function addToken(out: SearchQuery, k: string, value: string) {
+  if (k === 'since' || k === 'before') {
+    if (!DATE.test(value)) throw new Error(`Not a date: ${k}:${value}`);
+    out[k] = value;
+  } else if (k === 'sha') out.sha = value;
+  else out[LISTS[k as keyof typeof LISTS]].push(value);
+}
+
+// Every `author:`, `file:` and `change:` token (a value with spaces in double quotes), `since:` and `before:` dates for git, plus the rest as message text; `sha:` stands alone.
 export function parseSearch(q: string): SearchQuery {
   const out: SearchQuery = { authors: [], files: [], changes: [], message: '' };
   const rest = q.replace(TOKEN, (_, kind: string, quoted: string | undefined, bare: string | undefined) => {
     const value = (quoted ?? bare ?? '').trim();
-    const k = kind.toLowerCase();
-    if (!value) return ' ';
-    if (k === 'sha') out.sha = value;
-    else (k === 'author' ? out.authors : k === 'file' ? out.files : out.changes).push(value);
+    if (value) addToken(out, kind.toLowerCase(), value);
     return ' ';
   });
   out.message = rest.replace(/\s+/g, ' ').trim();
@@ -205,13 +215,14 @@ async function shaSearch(cwd: string, scope: Scope, text: string, skip: number, 
   return { commits: labelled(parseGraphLog(out), scope.keep), more: hits.length > skip + limit };
 }
 
-// Commits over the scope's refs matching every filter: message and author ignoring case, changed file, a change that adds or removes a string (`-S`), or a sha prefix.
+// Commits over the scope's refs matching every filter: message and author ignoring case, changed file, a change that adds or removes a string (`-S`), a commit date range, or a sha prefix.
 export async function searchCommits(cwd: string, query: URLSearchParams): Promise<GraphSearch> {
   const { skip, limit } = paging(query);
-  const { sha, authors, files, changes, message } = parseSearch(query.get('q') ?? '');
+  const { sha, authors, files, changes, message, since, before } = parseSearch(query.get('q') ?? '');
   const scope = await scopeOf(cwd, query);
   if (sha) return shaSearch(cwd, scope, sha, skip, limit);
-  if (!authors.length && !files.length && !changes.length && !message) return { commits: [], more: false };
+  if (!authors.length && !files.length && !changes.length && !message && !since && !before)
+    return { commits: [], more: false };
   if (changes.length > 1) throw new Error('Search one change: at a time');
   const args = [
     '-i',
@@ -220,6 +231,8 @@ export async function searchCommits(cwd: string, query: URLSearchParams): Promis
     ...authors.map((a) => `--author=${a}`),
     ...(message ? [`--grep=${message}`] : []),
     ...changes.map((c) => `-S${c}`),
+    ...(since ? [`--since=${since}`] : []),
+    ...(before ? [`--before=${before}`] : []),
     ...scope.revs,
   ];
   const paths = files.flatMap((f) => [`:(glob,icase)**/*${f}*`, `:(glob,icase)**/*${f}*/**`]);
