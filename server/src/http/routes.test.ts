@@ -443,6 +443,26 @@ describe('routes', () => {
     expect(page.serveWeb).toHaveBeenCalled();
   });
 
+  it('refuses a git or file write from a chat that is gone and keeps the fallback for reads', async () => {
+    const away = { chats: () => new Map([['c1', { id: 'c1', cwd: '/nonexistent-agentview-test' }]]) };
+    const gone = { error: 'That chat is gone, reopen it' };
+    for (const [method, url] of [
+      ['POST', '/api/git/reset?chat=old'],
+      ['POST', '/api/gh/pr?chat=old'],
+      ['PUT', '/api/file?chat=old&path=a.ts'],
+      ['POST', '/api/fs/delete?chat=old'],
+    ]) {
+      const r = await call(method, url, '{}', away as Partial<RouteDeps>);
+      expect([r.code, r.json]).toEqual([404, gone]);
+    }
+    const known = await call('POST', '/api/git/reset?chat=c1', '{}', away as Partial<RouteDeps>);
+    expect(known.json).not.toEqual(gone);
+    const read = await call('GET', '/api/file?chat=old&path=a.ts', undefined, away as Partial<RouteDeps>);
+    expect(read.json).not.toEqual(gone);
+    const unnamed = await call('POST', '/api/git/reset', '{}', away as Partial<RouteDeps>);
+    expect(unnamed.json).not.toEqual(gone);
+  });
+
   it('takes a command with no chat open, so a new chat can start', async () => {
     const handleCommand = vi.fn();
     const client = { send: vi.fn(), sendRaw: vi.fn(), view: 'gone' } as unknown as Client;

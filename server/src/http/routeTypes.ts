@@ -43,3 +43,11 @@ export function entry<C>(run: Entry<C>['run'], body?: Entry<C>['body']): Entry<C
 // The chat a request names with ?chat, or the one last viewed.
 export const currentChat = (d: Pick<RouteDeps, 'chats' | 'lastViewed'>, url: URL) =>
   d.chats().get(url.searchParams.get('chat') ?? '') ?? d.chats().get(d.lastViewed());
+
+// A write naming a chat that has closed must not fall back to the last viewed chat's repo.
+const isWrite = (path: string) =>
+  path.startsWith('/api/git/') || path.startsWith('/api/gh/') || path.startsWith('/api/fs/') || path === '/api/file';
+export const goneChat = (d: Pick<RouteDeps, 'chats'>, url: URL, method: string) => {
+  const id = url.searchParams.get('chat');
+  return Boolean(id) && method !== 'GET' && method !== 'HEAD' && isWrite(url.pathname) && !d.chats().has(id ?? '');
+};

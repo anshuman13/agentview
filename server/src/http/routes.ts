@@ -8,7 +8,15 @@ import { openPrefixes, sessionRoutes, systemRoutes, workspaceRoutes } from './op
 import { runRoutes } from './runRoutes.js';
 import { travelRoutes } from './travelRoutes.js';
 import { financeRoutes } from './financeRoutes.js';
-import { currentChat, type Ctx, type Entry, type Prefix, type RouteReply, type RouteDeps } from './routeTypes.js';
+import {
+  currentChat,
+  goneChat,
+  type Ctx,
+  type Entry,
+  type Prefix,
+  type RouteReply,
+  type RouteDeps,
+} from './routeTypes.js';
 
 export type { RouteDeps };
 
@@ -82,6 +90,7 @@ export function createRoutes(d: RouteDeps) {
           .then((r) => r ?? json({ error: 'web client not built, run bun run dev or bun run build' }, 404));
       // The web app loads while the agent host starts.
       if (!api) return await web();
+      if (goneChat(d, url, method)) return await json({ error: 'That chat is gone, reopen it' }, 404);
       const chat = currentChat(d, url);
       if (!chat) return await json({ error: 'The agent host is starting' }, 503);
       const mine = find(chatRoutes, chatPrefixes, method, url.pathname);

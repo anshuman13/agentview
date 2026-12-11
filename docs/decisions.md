@@ -77,3 +77,5 @@ dialog does not come back.
 **Files are editable without the pencil.** The editor's file view takes typing at once, like VS Code, and unsaved text is kept per file while other files are shown; the diff against HEAD stays read-only for its comments and revert menu (11 Dec 2026).
 
 **History rewrites stay local and one commit at a time.** Squash into Parent and Reword run `git rebase -i` on unpushed commits only, with a scripted todo editor that changes one line, so there is no interactive rebase editor and no rewrite of anything a remote branch already has (11 Dec 2026).
+
+**Writes never run in another chat's repo.** A git, GitHub or file write whose `chat=` names a closed chat answers 404 instead of falling back to the last viewed chat, since a push or reset in the wrong repo cannot be taken back; reads keep the fallback (11 Dec 2026).
