@@ -695,6 +695,10 @@ export type GraphPage = {
   local?: string[];
   // A cherry-pick, revert, merge or rebase (from a pull) stopped on conflicts.
   operation?: GitOperation;
+  // Branch names for the conflict sides: a rebase's onto (upstream) and branch (your commits), a merge's branch (the
+  // one merged in). Absent when git does not name them.
+  onto?: string;
+  branch?: string;
   more: boolean;
 };
 export type GitOperation = 'cherry-pick' | 'revert' | 'merge' | 'rebase';

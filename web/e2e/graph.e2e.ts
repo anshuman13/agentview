@@ -816,10 +816,11 @@ test('a conflicted row takes the whole file from one side, behind a Confirm when
     ]);
 });
 
-test('during a rebase the conflicted row names upstream and your commit', async ({ page }) => {
+test('during a rebase the conflicted row and banner name both branches', async ({ page }) => {
   const menu = await conflictMenu(page, 'rebase');
-  await expect(menu.getByRole('menuitem', { name: 'Accept All from Upstream' })).toBeVisible();
-  await expect(menu.getByRole('menuitem', { name: 'Accept All from Your Commit' })).toBeVisible();
+  await expect(menu.getByRole('menuitem', { name: 'Accept All from main' })).toBeVisible();
+  await expect(menu.getByRole('menuitem', { name: 'Accept All from fix-login' })).toBeVisible();
+  await expect(page.locator('.scm-operation')).toContainText('Rebase of fix-login onto main in progress');
 });
 
 test('a diverged pull offers Pull with rebase; a stopped rebase can continue, skip or abort', async ({

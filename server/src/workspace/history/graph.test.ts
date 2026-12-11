@@ -165,6 +165,36 @@ describe('graph', () => {
     expect(page.more).toBe(false);
   });
 
+  it('names the branches of a stopped rebase and merge', async () => {
+    const { dir, sh } = tempRepo();
+    const commit = (text: string, msg: string) => {
+      writeFileSync(path.join(dir, 'a.txt'), text);
+      sh(['commit', '-q', '-am', msg]);
+    };
+    writeFileSync(path.join(dir, 'a.txt'), 'base\n');
+    sh(['add', '.']);
+    sh(['commit', '-q', '-m', 'init']);
+    sh(['checkout', '-q', '-b', 'fix-login']);
+    commit('fix\n', 'Fix login');
+    sh(['checkout', '-q', 'main']);
+    commit('main\n', 'Main work');
+    const stopped = async (args: string[]) => {
+      expect(() => sh(args)).toThrow();
+      return route<GraphPage>(dir, 'graph');
+    };
+    sh(['checkout', '-q', 'fix-login']);
+    const rebase = await stopped(['rebase', 'main']);
+    expect(rebase).toMatchObject({ operation: 'rebase', onto: 'main', branch: 'fix-login' });
+    sh(['rebase', '--abort']);
+    sh(['checkout', '-q', 'main']);
+    const merge = await stopped(['merge', 'fix-login']);
+    expect(merge).toMatchObject({ operation: 'merge', branch: 'fix-login' });
+    expect(merge.onto).toBeUndefined();
+    sh(['merge', '--abort']);
+    expect((await route<GraphPage>(dir, 'graph')).branch).toBeUndefined();
+    rmSync(dir, { recursive: true, force: true });
+  });
+
   it('parses detached HEAD and skips origin/HEAD', () => {
     expect(parseRefs('HEAD, refs/remotes/origin/HEAD, refs/heads/a/b')).toEqual([
       { name: 'HEAD', kind: 'head' },

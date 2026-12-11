@@ -135,10 +135,14 @@ export const pushRejected = (error: string) => /rejected|non-fast-forward|fetch 
 // after a Confirm (it drops the resolution work); a rebase can also Skip the commit it stopped on.
 function OperationBanner({
   op,
+  onto,
+  branch,
   busy,
   run,
 }: {
   op: GitOperation;
+  onto?: string;
+  branch?: string;
   busy: string;
   run: (action: string) => Promise<unknown>;
 }) {
@@ -185,7 +189,7 @@ function OperationBanner({
           />
         }
       >
-        {`${name} in progress`}
+        {`${name}${branch ? ` of ${branch}` : ''}${onto ? ` onto ${onto}` : ''} in progress`}
       </Banner>
       {ask && (
         <Confirm
@@ -351,7 +355,9 @@ export function ScmHeader({
           />
         </div>
       )}
-      {page?.operation && <OperationBanner op={page.operation} busy={busy} run={run} />}
+      {page?.operation && (
+        <OperationBanner op={page.operation} onto={page.onto} branch={page.branch} busy={busy} run={run} />
+      )}
       {error && (
         <Banner
           look="err"

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import type { GitFile } from '../../../../shared/protocol';
-import { clickPick, discardAsk, keyOf, targets } from './changesLogic';
+import type { GitFile, GraphPage } from '../../../../shared/protocol';
+import { clickPick, conflictSides, discardAsk, keyOf, targets } from './changesLogic';
 
 const file = (path: string, status = 'M', staged = false) => ({ path, status, staged }) as GitFile;
 const list = [file('a'), file('b'), file('c'), file('d')];
@@ -51,5 +51,27 @@ test('discardAsk names one file and warns when untracked files are deleted', () 
   expect(discardAsk([file('a'), file('n', '?')])).toMatchObject({
     title: 'Discard changes in 2 files?',
     action: 'Discard and Delete',
+  });
+});
+
+describe('conflictSides', () => {
+  const page = (p: Partial<GraphPage>) => ({ commits: [], head: 'main', ahead: 0, behind: 0, more: false, ...p });
+  test('names the branches when git does, else keeps the generic labels', () => {
+    expect(conflictSides(page({ operation: 'rebase', onto: 'main', branch: 'fix-login' }))).toEqual({
+      ours: 'Accept All from main',
+      theirs: 'Accept All from fix-login',
+    });
+    expect(conflictSides(page({ operation: 'rebase' }))).toEqual({
+      ours: 'Accept All from Upstream',
+      theirs: 'Accept All from Your Commit',
+    });
+    expect(conflictSides(page({ operation: 'merge', branch: 'fix-login' }))).toEqual({
+      ours: 'Accept All Current',
+      theirs: 'Accept All from fix-login',
+    });
+    expect(conflictSides(page({ operation: 'cherry-pick', branch: 'x' }))).toEqual({
+      ours: 'Accept All Current',
+      theirs: 'Accept All Incoming',
+    });
   });
 });

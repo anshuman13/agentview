@@ -36,7 +36,7 @@ import { StashDialog, type StashRequest } from '../refs/StashDialog';
 import { useGraph } from '../graph/useGraph';
 import { fetchDetails } from '../graph/gitApi';
 import { indexRev } from '../graph/RevisionFile';
-import { clickPick, discardAsk, keyOf, targets as targetsOf } from './changesLogic';
+import { clickPick, conflictSides, discardAsk, keyOf, targets as targetsOf } from './changesLogic';
 import { providerLabel } from '../../../../shared/workspace/providers';
 import { rowKey, viewedAfter } from '../../../../shared/chat/viewed';
 import '../../styles/features/changes.css';
@@ -176,7 +176,7 @@ function RowMenuItems({
   onStash,
   onDiscard,
   onResolve,
-  rebase,
+  sides,
   viewed,
 }: {
   file: GitFile;
@@ -185,7 +185,7 @@ function RowMenuItems({
   onStash: () => void;
   onDiscard?: () => void;
   onResolve?: (side: Side) => void;
-  rebase?: boolean;
+  sides?: { ours: string; theirs: string };
   viewed?: { on: boolean; toggle: () => void };
 }) {
   const attach = () => {
@@ -205,14 +205,14 @@ function RowMenuItems({
           {viewed.on ? 'Mark as Not Viewed' : 'Mark as Viewed'}
         </MenuItem>
       )}
-      {onResolve && (
+      {onResolve && sides && (
         <>
           <MenuSeparator />
           <MenuItem icon="arrow-left" onClick={() => onResolve('ours')}>
-            {rebase ? 'Accept All from Upstream' : 'Accept All Current'}
+            {sides?.ours}
           </MenuItem>
           <MenuItem icon="arrow-right" onClick={() => onResolve('theirs')}>
-            {rebase ? 'Accept All from Your Commit' : 'Accept All Incoming'}
+            {sides?.theirs}
           </MenuItem>
         </>
       )}
@@ -511,7 +511,7 @@ export function Changes() {
               onOpen={() => open(f)}
               onStash={() => stashFiles(targets(f, conflicts))}
               onResolve={(side) => void resolve(f, side)}
-              rebase={graph.page?.operation === 'rebase'}
+              sides={conflictSides(graph.page)}
               viewed={viewedItem(f)}
             />
           )}

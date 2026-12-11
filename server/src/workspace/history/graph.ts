@@ -1,4 +1,4 @@
-import { stat } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import type {
   GitOperation,
@@ -143,6 +143,41 @@ export async function operation(cwd: string) {
   return OPERATIONS.find((_, i) => found[i])?.[0];
 }
 
+async function gitText(cwd: string, name: string) {
+  const file = await trimmed(safeGit(cwd, ['rev-parse', '--git-path', name]));
+  return file
+    ? readFile(path.resolve(cwd, file), 'utf8').then(
+        (t) => t.trim(),
+        () => '',
+      )
+    : '';
+}
+
+// The branch names on each side of a stopped rebase (onto, branch) or merge (branch, the one merged in).
+async function operationNames(cwd: string, op: GitOperation | undefined) {
+  if (op === 'merge') {
+    const msg = await gitText(cwd, 'MERGE_MSG');
+    const branch = /^Merge (?:remote-tracking )?branch(?:es)? '([^']+)'/.exec(msg)?.[1];
+    return branch ? { branch } : {};
+  }
+  if (op !== 'rebase') return {};
+  const read = async (name: string) =>
+    (await gitText(cwd, `rebase-merge/${name}`)) || gitText(cwd, `rebase-apply/${name}`);
+  const [ontoSha, head] = await Promise.all([read('onto'), read('head-name')]);
+  const named =
+    ontoSha &&
+    (await trimmed(
+      safeGit(
+        cwd,
+        ['name-rev', '--name-only', '--no-undefined', '--refs=refs/heads/*', '--refs=refs/remotes/*', ontoSha],
+        [0, 128],
+      ),
+    ));
+  const onto = (named && !/[~^]/.test(named) ? named.replace(/^remotes\//, '') : '') || ontoSha.slice(0, 7);
+  const branch = head.replace(/^refs\/heads\//, '');
+  return { ...(onto && { onto }), ...(branch && branch !== 'detached HEAD' && { branch }) };
+}
+
 // Stashes go right above their first parent on the page that holds it, with only that parent.
 async function withStashes(cwd: string, commits: GraphCommit[]) {
   const out = await safeGit(
@@ -181,6 +216,7 @@ export async function graphPage(cwd: string, query: URLSearchParams): Promise<Gr
     trimmed(safeGit(cwd, ['rev-list', '--max-count=500', 'HEAD', '--not', '--remotes'], [0, 128])),
   ]);
   const head = branch || (await trimmed(safeGit(cwd, ['rev-parse', '--short', 'HEAD'])));
+  const names = await operationNames(cwd, op);
   let ahead = 0;
   let behind = 0;
   if (upstream) {
@@ -195,7 +231,7 @@ export async function graphPage(cwd: string, query: URLSearchParams): Promise<Gr
     behind,
     ...(fetched !== undefined && { lastFetch: fetched }),
     ...(origin && { origin }),
-    ...(op && { operation: op }),
+    ...(op && { operation: op, ...names }),
     ...(local && { local: local.split('\n') }),
     commits: await withStashes(cwd, page.commits),
   };

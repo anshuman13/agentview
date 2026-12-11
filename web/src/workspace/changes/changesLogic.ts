@@ -1,7 +1,21 @@
-import type { GitFile } from '../../../../shared/protocol';
+import type { GitFile, GraphPage } from '../../../../shared/protocol';
 
 // Row selection in the Changes tree: a row's key tells staged from working-tree copies of one path.
 export const keyOf = (f: GitFile) => `${f.staged ? 's' : 'w'}:${f.path}`;
+
+// The labels of a conflicted row's Accept All items; a rebase swaps ours (upstream) and theirs (your commit).
+export function conflictSides(page: GraphPage | null | undefined) {
+  const from = (name: string | undefined, fallback: string) => (name ? `Accept All from ${name}` : fallback);
+  if (page?.operation === 'rebase')
+    return {
+      ours: from(page.onto, 'Accept All from Upstream'),
+      theirs: from(page.branch, 'Accept All from Your Commit'),
+    };
+  return {
+    ours: 'Accept All Current',
+    theirs: from(page?.operation === 'merge' ? page.branch : undefined, 'Accept All Incoming'),
+  };
+}
 
 export type ClickMods = { shift: boolean; toggle: boolean };
 export type PickState = { picked: Set<string>; anchor: string | null };

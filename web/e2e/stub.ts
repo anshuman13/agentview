@@ -111,11 +111,13 @@ const NON_LATIN = 'Проверить экспорт 日本語のレポート Æ
 const LONG_FILE =
   'src/session/a-rather-long-folder-name/the-session-store-migration-that-renames-every-column-in-place.ts';
 const isLong = (req: Request) => /(^|;\s*)av-long=1/.test(req.headers.get('cookie') ?? '');
-// With the cookie av-conflict=merge (or rebase) the status lists a conflicted file and the graph that operation.
+// With the cookie av-conflict=merge (or rebase) the status lists a conflicted file and the graph that operation (a
+// rebase of fix-login onto main).
 const withConflict = (req: Request, path: string, out: unknown) => {
   const operation = /(^|;\s*)av-conflict=(\w+)/.exec(req.headers.get('cookie') ?? '')?.[2];
   if (!operation) return out;
-  if (path === '/api/git/graph') return { ...(out as object), operation };
+  const names = operation === 'rebase' ? { onto: 'main', branch: 'fix-login' } : {};
+  if (path === '/api/git/graph') return { ...(out as object), operation, ...names };
   if (path !== '/api/git/status') return out;
   const status = out as { files: unknown[] };
   return { ...status, files: [...status.files, { path: 'src/both.ts', status: 'M', staged: false, conflict: true }] };
