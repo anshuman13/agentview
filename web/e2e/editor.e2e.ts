@@ -208,11 +208,29 @@ test('nothing lost: diff views, revert, Add to chat and the conflict banner', as
   await pane.getByRole('button', { name: 'Changes only' }).click();
   await expect(pane.getByRole('button', { name: 'Changes only' })).toHaveAttribute('aria-pressed', 'false');
 
-  await pane.locator('.cm-line').filter({ hasText: 'ttl = 3600' }).click({ button: 'right' });
+  // The diff edits the buffer: revert is one undo step, typing updates the hunks, Cmd+S writes.
+  const lines = pane.locator('.cm-line');
+  await lines.filter({ hasText: 'ttl = 3600' }).click({ button: 'right' });
   await page.getByRole('menuitem', { name: 'Revert this change' }).click();
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Revert' }).click();
+  await expect(lines.filter({ hasText: 'const ttl = 60;' })).toBeVisible();
+  await expect(pane.getByRole('button', { name: 'Save' })).toBeVisible();
+  await lines.filter({ hasText: 'return find(id);' }).click();
+  await page.keyboard.press('Meta+z');
+  await expect(lines.filter({ hasText: 'ttl = 3600' })).toBeVisible();
+  await page.keyboard.press('Meta+Shift+z');
+  await expect(lines.filter({ hasText: 'const ttl = 60;' })).toBeVisible();
+  const first = lines.filter({ hasText: 'import { find }' }).first();
+  await expect(first).not.toHaveClass(/cm-changedLine/);
+  await first.click();
+  await page.keyboard.press('End');
+  await page.keyboard.type(' // x');
+  await expect(lines.filter({ hasText: '"./users"; // x' })).toHaveClass(/cm-changedLine/);
+  await expect(pane.locator('.cm-deletedLine').filter({ hasText: 'import { find }' })).toBeVisible();
+  await pane.screenshot({ path: info.outputPath('editor-diff-edit.png') });
+  await page.keyboard.press('Meta+s');
   await expect.poll(() => puts.length).toBe(1);
   expect(puts[0].body).toContain('const ttl = 60;');
+  expect(puts[0].body).toContain('"./users"; // x');
 
   await pane.getByRole('button', { name: 'Show the change against the last commit' }).click();
   const content = pane.locator('.cm-content');

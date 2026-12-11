@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent, type MutableRefObject, type PointerEvent } from 'react';
 import { EditorState } from '@codemirror/state';
 import { EditorView, keymap, lineNumbers } from '@codemirror/view';
-import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
+import { defaultKeymap, history, historyKeymap, indentWithTab, isolateHistory } from '@codemirror/commands';
 import { syntaxHighlighting } from '@codemirror/language';
 import { MergeView, unifiedMergeView } from '@codemirror/merge';
 import { classHighlighter } from '@lezer/highlight';
 import { showChat } from '../ui/util';
 import { isDark, useThemeName } from '../app/theme';
-import { Confirm, type ConfirmRequest, cssVars, Button, Menu, MenuItem } from '../ui';
+import { cssVars, Button, Menu, MenuItem } from '../ui';
 import { linesQuote } from '../../../shared/text/linesQuote';
 import { languageFor } from '../ui/code/codeHighlight';
 import { blockAt, blockAtOld, revertBlock } from './changes/revertBlock';
@@ -22,7 +22,7 @@ import { EDITOR_COMMANDS, FIND_KEYS, vscodeEditing } from './editor/keymap';
 import { findWidget } from './editor/find/FindWidget';
 import { GoToLine } from './editor/nav/GoToLine';
 import { clearActiveEditor, languageModes, languageName, setActiveEditor } from './editor/commands';
-import { formatTarget } from './editor/format';
+import { formatEdits, formatTarget } from './editor/format';
 import { statusInfo } from './editor/statusInfo';
 import {
   bracketPairColors,
@@ -170,15 +170,20 @@ export function Editor({
   const conflicted = useGit().status?.files.some((f) => f.conflict && f.path === file.path) ?? false;
   const text = useRef(unsaved);
   text.current = unsaved;
-  // The file view is editable; the diff stays read-only for its comments and revert menu.
-  const edit = !diff && !readOnly;
+  // The working file is editable, also as the new side of a diff.
+  const edit = !readOnly;
   const press = useRef<{ x: number; y: number; timer: ReturnType<typeof setTimeout> } | null>(null);
   const merge = useRef<MergeView | null>(null);
   const dark = isDark(useThemeName());
 
   const [pick, setPick] = useState<Pick | null>(null);
-  const [menu, setMenu] = useState<{ x: number; y: number; block: number; quote: () => void } | null>(null);
-  const [ask, setAsk] = useState<ConfirmRequest | null>(null);
+  const [menu, setMenu] = useState<{
+    x: number;
+    y: number;
+    block: number;
+    quote: () => void;
+    saved: boolean;
+  } | null>(null);
   const menuBox = useRef<HTMLSpanElement>(null);
 
   const openLine = (x: number, y: number) => {
@@ -190,22 +195,27 @@ export function Editor({
     const l = view.state.doc.lineAt(pos);
     const removed = old ? null : document.elementFromPoint(x, y)?.closest('.cm-deletedLine');
     const quote = () => quoteLine(file.path, l.number, removed?.textContent ?? l.text);
+    const now = viewRef.current?.state.doc.toString() ?? file.content;
     const block =
       !file.original || file.binary
         ? -1
         : old
-          ? blockAtOld(file.original, file.content, l.number)
-          : blockAt(file.original, file.content, l.number, Boolean(removed));
+          ? blockAtOld(file.original, now, l.number)
+          : blockAt(file.original, now, l.number, Boolean(removed));
     if (block < 0) quote();
-    else setMenu({ x, y, block, quote });
+    else setMenu({ x, y, block, quote, saved: now === file.content });
   };
-  const askRevert = (block: number) =>
-    setAsk({
-      title: `Revert this change in ${file.path.split('/').pop()}?`,
-      detail: 'The block goes back to the last commit.',
-      action: 'Revert',
-      run: async () => save.current?.(revertBlock(file.original, file.content, block)),
+  // Revert edits the buffer as one undo step; saving writes it.
+  const revert = (block: number) => {
+    const view = viewRef.current;
+    if (!view) return;
+    const now = view.state.doc.toString();
+    view.dispatch({
+      changes: formatEdits(now, revertBlock(file.original, now, block)),
+      userEvent: 'input.revert',
+      annotations: isolateHistory.of('full'),
     });
+  };
   const release = () => {
     if (press.current) clearTimeout(press.current.timer);
     press.current = null;
@@ -260,42 +270,41 @@ export function Editor({
     void languageFor(mode).then((language) => {
       if (cancelled) return;
       const collapse = changesOnly ? { margin: 3, minSize: 4 } : undefined;
+      const editing = edit
+        ? [
+            history(),
+            keymap.of([
+              {
+                key: 'Mod-s',
+                run: (v) => {
+                  save.current?.(v.state.doc.toString());
+                  return true;
+                },
+              },
+            ]),
+            formatTarget.of({ path: file.path, chat }),
+            diff ? [] : blame(file.path),
+            large ? [] : tsFeatures(file.path),
+            large ? [] : fileLinter(file.path),
+            inlay === 'off' || large ? [] : tsInlayHints(file.path, inlay === 'hold'),
+            words && !large && !isTsFile(file.path) ? wordCompletions : [],
+            !large && !isTsFile(file.path) ? snippetCompletions : [],
+            linked && !large ? linkedEditing(/\.[jt]sx$/.test(file.path) ? tsLinkedRanges : undefined) : [],
+            navTracker(file.path),
+            shareKey ? sharedDoc(shareKey) : [],
+            file.original && !diff ? changeGutter(file.original, file.path) : [],
+            conflicted ? conflictMarkers : [],
+            vscodeEditing,
+            keymap.of([indentWithTab, ...defaultKeymap, ...historyKeymap]),
+            EditorView.updateListener.of((u) => {
+              if (u.docChanged) change.current?.(u.state.doc.toString());
+            }),
+          ]
+        : keymap.of(FIND_KEYS);
       const extensions = [
         lineNumbers(),
         // A diff keeps a caret while read-only, so the keyboard can reach a line to comment on (lineComment.ts).
         EditorView.editable.of(true),
-        EditorState.readOnly.of(!edit),
-        edit
-          ? [
-              history(),
-              keymap.of([
-                {
-                  key: 'Mod-s',
-                  run: (v) => {
-                    save.current?.(v.state.doc.toString());
-                    return true;
-                  },
-                },
-              ]),
-              formatTarget.of({ path: file.path, chat }),
-              blame(file.path),
-              large ? [] : tsFeatures(file.path),
-              large ? [] : fileLinter(file.path),
-              inlay === 'off' || large ? [] : tsInlayHints(file.path, inlay === 'hold'),
-              words && !large && !isTsFile(file.path) ? wordCompletions : [],
-              !large && !isTsFile(file.path) ? snippetCompletions : [],
-              linked && !large ? linkedEditing(/\.[jt]sx$/.test(file.path) ? tsLinkedRanges : undefined) : [],
-              navTracker(file.path),
-              shareKey ? sharedDoc(shareKey) : [],
-              file.original ? changeGutter(file.original, file.path) : [],
-              conflicted ? conflictMarkers : [],
-              vscodeEditing,
-              keymap.of([indentWithTab, ...defaultKeymap, ...historyKeymap]),
-              EditorView.updateListener.of((u) => {
-                if (u.docChanged) change.current?.(u.state.doc.toString());
-              }),
-            ]
-          : keymap.of(FIND_KEYS),
         staged ? changeGutter(file.original, file.path, true) : [],
         !edit && blameRev && !(diff && split) ? blame(file.path, blameRev) : [],
         findWidget,
@@ -327,10 +336,20 @@ export function Editor({
       const status = statusInfo(file.path, file.content, languageName(mode), { spaces, size: tab });
       if (diff && split) {
         merge.current = new MergeView({
-          a: { doc: file.original, extensions },
+          a: {
+            doc: file.original,
+            extensions: [EditorState.readOnly.of(true), edit ? keymap.of(FIND_KEYS) : [], extensions],
+          },
           b: {
-            doc: file.content,
-            extensions: [extensions, lineComments(file.path), blameRev ? blame(file.path, blameRev) : [], status],
+            doc: edit && text.current !== undefined ? text.current : file.content,
+            extensions: [
+              EditorState.readOnly.of(!edit),
+              editing,
+              extensions,
+              lineComments(file.path),
+              blameRev ? blame(file.path, blameRev) : [],
+              status,
+            ],
           },
           parent,
           collapseUnchanged: collapse,
@@ -340,7 +359,8 @@ export function Editor({
         scroller = merge.current.dom;
       } else {
         const doc = edit && text.current !== undefined ? text.current : file.content;
-        view = new EditorView({ state: EditorState.create({ doc, extensions: [extensions, status] }), parent });
+        const own = [EditorState.readOnly.of(!edit), editing, extensions, status];
+        view = new EditorView({ state: EditorState.create({ doc, extensions: own }), parent });
         scroller = view.scrollDOM;
       }
       const caret = edit ? takePendingCaret(file.path) : null;
@@ -401,7 +421,7 @@ export function Editor({
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a group taking focus publishes its mounted view
   useEffect(() => {
-    if (active && !diff && viewRef.current) publish(viewRef.current, file.path);
+    if (active && edit && viewRef.current) publish(viewRef.current, file.path);
   }, [active]);
 
   return (
@@ -444,7 +464,7 @@ export function Editor({
             >
               Quote line
             </MenuItem>
-            {!readOnly && (
+            {!readOnly && menu.saved && (
               <MenuItem
                 icon="add"
                 onClick={() => {
@@ -455,7 +475,7 @@ export function Editor({
                 Stage this change
               </MenuItem>
             )}
-            {(!readOnly || staged) && (
+            {((!readOnly && menu.saved) || staged) && (
               <MenuItem
                 icon="remove"
                 onClick={() => {
@@ -468,12 +488,12 @@ export function Editor({
                 Unstage this change
               </MenuItem>
             )}
-            {!staged && (
+            {edit && (
               <MenuItem
                 icon="discard"
                 danger
                 onClick={() => {
-                  askRevert(menu.block);
+                  revert(menu.block);
                   setMenu(null);
                 }}
               >
@@ -483,7 +503,6 @@ export function Editor({
           </Menu>
         </span>
       )}
-      {ask && <Confirm {...ask} onClose={() => setAsk(null)} />}
       {edit && (
         <>
           <References />

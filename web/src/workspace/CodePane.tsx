@@ -299,10 +299,8 @@ function GroupPane({ group, focused }: { group: Group; focused: boolean }) {
     if (diskFile && isStale(buffer, mtime.current)) setConflict(buffer?.text ?? '');
   }, [diskFile]);
 
-  // Typing keeps the file view after the save, when the file starts to differ from HEAD.
-  useEffect(() => {
-    if (dirty) setMode('file');
-  }, [dirty]);
+  const diffShown = useRef(false);
+  const [wasDirty, setWasDirty] = useState(dirty);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: builds the focused group's tab list when the file or chat changes
   useEffect(() => {
@@ -318,13 +316,19 @@ function GroupPane({ group, focused }: { group: Group; focused: boolean }) {
   if (!openFile) return null;
   const setPreview = (on: boolean) => setDocView(group, openFile, on);
 
-  // Unsaved text shows in the file view: the diff against HEAD returns once it is saved or dropped.
-  const canDiff = (!rev || work) && Boolean(file?.original) && file?.original !== file?.content && !dirty;
+  // The diff against HEAD edits the same buffer as the file view.
+  const canDiff = (!rev || work) && Boolean(file?.original) && (dirty || file?.original !== file?.content);
   const untitled = isUntitled(openFile);
   const isDoc = !rev && isDocPath(openFile);
   const isTable = !rev && isTablePath(openFile);
   const showDoc = preview && (isDoc || isTable);
+  // Typing in the file view keeps it after the save, when the file starts to differ from HEAD; a diff stays a diff.
+  if (dirty !== wasDirty) {
+    setWasDirty(dirty);
+    if (dirty && !diffShown.current && mode !== 'file') setMode('file');
+  }
   const diff = (!!rev && !work && rev.view !== 'file') || (canDiff && mode === 'diff' && !showDoc);
+  diffShown.current = diff || Boolean(savedDiff);
   // A commit's file or its diff: blamed at that commit, on the new side of the diff.
   const blameRev = rev && !work && rev.hash !== 'INDEX' ? rev.hash : undefined;
 
@@ -364,7 +368,7 @@ function GroupPane({ group, focused }: { group: Group; focused: boolean }) {
   const saveEdited = async (text: string) => {
     if (untitled) return Boolean(await saveAs(chat, openFile, text, readChat));
     const view = viewRef.current;
-    if (diff || !view || view.state.readOnly) return saveText(text);
+    if (!view || view.state.readOnly) return saveText(text);
     return savePipeline(text, settingsSteps({ path: openFile, chat: readChat }), (out) => {
       applyToView(key, text, out);
       return saveText(out);
@@ -385,8 +389,9 @@ function GroupPane({ group, focused }: { group: Group; focused: boolean }) {
   const name = openFile.split('/').pop();
   const runFileAction = (a: FileAction) => {
     if (a === 'saveAs') {
-      const text = viewRef.current?.state.doc.toString();
-      if (text !== undefined && !diff) void saveAs(chat, openFile, text, readChat);
+      const view = viewRef.current;
+      const text = view?.state.doc.toString();
+      if (text !== undefined && !view?.state.readOnly) void saveAs(chat, openFile, text, readChat);
       return;
     }
     if (a === 'compare') return dirty ? setCompare(true) : toast(`${name} has no unsaved changes`);
@@ -541,12 +546,16 @@ function GroupPane({ group, focused }: { group: Group; focused: boolean }) {
               <Editor
                 file={savedDiff}
                 diff
-                readOnly
                 split={split}
                 wrap={wrap}
                 changesOnly={changesOnly}
                 viewRef={viewRef}
+                active={focused}
+                shareKey={key}
+                unsaved={getBuffer(key)?.text}
+                onChange={onChange}
                 chat={readChat}
+                onSave={(t) => void saveEdited(t)}
               />
             ) : showDoc ? (
               isTable ? (

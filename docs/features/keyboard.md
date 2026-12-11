@@ -129,7 +129,7 @@ palette command, with Go to Type Definition).
 - The composer is labeled and its suggestion list is a listbox. The command palette, the file picker and the other
   pickers (repo, model) list results as listboxes; closing a picker or a confirm dialog returns focus
   to where it was
-- A diff is read-only but keeps a caret, so Tab reaches it and the arrows move by line; ⌥Enter opens the line comment
+- A read-only diff keeps a caret, so Tab reaches it and the arrows move by line; in any diff ⌥Enter opens the line comment
   that the + gutter opens with the mouse (the gutter is hidden from assistive tech). Its field is named "Comment on
   line N"
 - Transcript steps, open editors, Source Control rows, terminal tabs and the collapsible sections in the ops panes open
