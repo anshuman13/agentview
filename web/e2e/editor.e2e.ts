@@ -233,6 +233,59 @@ test('file tabs: pin, dirty dot, middle-click close, reopen and close with Cmd+W
   await expect(tab('compaction.ts')).toHaveAttribute('aria-selected', 'true');
 });
 
+test('split editor: Cmd+\\ splits, each group keeps its file and tabs, the last tab closes the split', async ({
+  page,
+}, info) => {
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => {
+      const path = new URL(r.request().url()).searchParams.get('path') ?? '';
+      return r.fulfill({ json: { content: files[path] ?? 'export const x = 1;\n', mtime: 1 } });
+    },
+  );
+  await openExplorer(page);
+  const tree = page.getByRole('tree', { name: 'Files' });
+  const open = (f: string) => tree.locator(`[data-path="server/src/session/${f}"]`).click();
+  const left = page.getByRole('tablist', { name: 'Editor', exact: true });
+  const right = page.getByRole('tablist', { name: 'Editor group 2' });
+  const groups = page.locator('.cd-group');
+  await open('compaction.ts');
+  await page.locator('.cd-pane .cm-content').click();
+  await page.keyboard.press('Meta+\\');
+  await expect(groups).toHaveCount(2);
+  await expect(right.getByRole('tab', { name: /^compaction\.ts/ })).toHaveAttribute('aria-selected', 'true');
+  await expect(groups.nth(1)).toHaveClass(/focused/);
+
+  await open('chatMentions.ts');
+  const rightText = groups.nth(1).locator('.cm-content');
+  await expect(rightText).toContainText('mentions = []');
+  await expect(groups.nth(0).locator('.cm-content')).toContainText('limit = 10');
+  await rightText.click();
+  await page.keyboard.press('Meta+End');
+  await page.keyboard.type('// right');
+  await expect(rightText).toContainText('// right');
+  await expect(right.getByRole('tab', { name: /^chatMentions\.ts/ }).locator('.ui-tab-close.dirty')).toBeVisible();
+  await expect(left.getByRole('tab', { name: /^chatMentions\.ts/ })).toHaveCount(0);
+  await page.locator('.editor-group').screenshot({ path: info.outputPath('editor-split.png') });
+
+  await page.keyboard.press('Meta+1');
+  await expect(groups.nth(0)).toHaveClass(/focused/);
+  await expect(groups.nth(0).locator('.cm-content')).toContainText('limit = 10');
+  await expect(rightText).toContainText('// right');
+  await page.keyboard.press('Meta+2');
+  await expect(groups.nth(1)).toHaveClass(/focused/);
+
+  const compaction = right.getByRole('tab', { name: /^compaction\.ts/ });
+  await compaction.hover();
+  await compaction.getByRole('button', { name: 'Close compaction.ts' }).click();
+  const mentions = right.getByRole('tab', { name: /^chatMentions\.ts/ });
+  await mentions.hover();
+  await mentions.getByRole('button', { name: 'Close chatMentions.ts' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: "Don't Save" }).click();
+  await expect(groups).toHaveCount(1);
+  await expect(page.locator('.cd-pane .cm-content')).toContainText('limit = 10');
+});
+
 test('status bar: Ln/Col, selection, indent, encoding, EOL and language', async ({ page }, info) => {
   const code = 'def f():\r\n    if x:\r\n        return 1\r\n';
   await page.route(

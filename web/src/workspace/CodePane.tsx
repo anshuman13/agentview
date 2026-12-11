@@ -16,7 +16,17 @@ import { isTablePath } from './docs/csv';
 import { Breadcrumbs } from './editor/Breadcrumbs';
 
 import { openTab, tabsOf } from './editor/tabs';
-import { getTabs, getTabsChat, setTabs, setTabsChat } from './editor/tabStore';
+import {
+  focusGroup,
+  getTabs,
+  getTabsChat,
+  resetGroups,
+  setTabs,
+  setTabsChat,
+  useGroups,
+  type Group,
+} from './editor/tabStore';
+import { GroupTabs } from './editor/FileTabs';
 import type { FileData } from './Editor';
 import '../styles/features/code.css';
 
@@ -109,9 +119,32 @@ function Toggle({ on, icon, title, onClick }: { on?: boolean; icon: string; titl
   return <IconButton toolbar icon={icon} label={title} on={on} onClick={onClick} />;
 }
 
+// The editor's groups: one, or two side by side after Cmd+\; the right one carries its own tab strip.
 export function CodePane() {
-  const openFile = useStore((s) => s.ui.openFile);
-  const openLine = useStore((s) => s.ui.openLine);
+  const { split, focused } = useGroups();
+  return (
+    <div className="cd-groups">
+      {(split ? [0, 1] : [0]).map((g) => (
+        <div
+          key={g}
+          className={`cd-group ${split && focused === g ? 'focused' : ''}`}
+          onPointerDownCapture={() => focusGroup(g as Group)}
+          onFocusCapture={() => focusGroup(g as Group)}
+        >
+          {g === 1 && <GroupTabs group={1} />}
+          <GroupPane focused={!split || focused === g} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function GroupPane({ focused }: { focused: boolean }) {
+  const other = useGroups().other;
+  const shownFile = useStore((s) => s.ui.openFile);
+  const openFile = focused ? shownFile : other.file;
+  const shownLine = useStore((s) => s.ui.openLine);
+  const openLine = focused ? shownLine : null;
   const follow = useStore((s) => s.ui.follow);
   const waiting = useStore((s) => s.ui.changed?.length ?? 0);
   const recent = useStore((s) => s.recentFiles);
@@ -129,9 +162,12 @@ export function CodePane() {
   const viewRef = useRef<EditorView | null>(null);
   const key = bufferKey(chat, openFile ?? '');
   const dirty = useDirty(key);
-  const readChat = useStore((s) => fileChat(s.ui.openFile, s.ui.openFrom, s.live));
+  const readChat = useStore((s) =>
+    focused ? fileChat(s.ui.openFile, s.ui.openFrom, s.live) : fileChat(other.file, other.from, s.live),
+  );
   // A commit's file from Source Control: read-only, always its diff against the commit's base.
-  const rev = useStore((s) => (s.ui.openRev?.path === s.ui.openFile ? s.ui.openRev : null));
+  const shownRev = useStore((s) => (s.ui.openRev?.path === s.ui.openFile ? s.ui.openRev : null));
+  const rev = focused ? shownRev : null;
   const revFile = useRevFile(rev);
   const [diskFile, reload, mtime] = useFile(
     rev ? null : openFile,
@@ -152,12 +188,15 @@ export function CodePane() {
     if (dirty) setMode('file');
   }, [dirty]);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: builds the tab list when the file or chat changes
+  // biome-ignore lint/correctness/useExhaustiveDependencies: builds the focused group's tab list when the file or chat changes
   useEffect(() => {
-    const tabs = getTabsChat() === chat ? getTabs() : tabsOf(recent.slice(0, 5).reverse());
+    if (!focused) return;
+    const same = getTabsChat() === chat;
+    if (!same) resetGroups();
+    const tabs = same ? getTabs() : tabsOf(recent.slice(0, 5).reverse());
     setTabsChat(chat);
     setTabs(openFile ? openTab(tabs, openFile) : tabs);
-  }, [openFile, chat]);
+  }, [openFile, chat, focused]);
 
   if (!openFile) return null;
 
@@ -353,6 +392,7 @@ export function CodePane() {
                 changesOnly={changesOnly}
                 line={openLine}
                 viewRef={viewRef}
+                active={focused}
                 unsaved={getBuffer(key)?.text}
                 onChange={onChange}
                 chat={readChat}

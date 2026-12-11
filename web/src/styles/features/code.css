@@ -1,3 +1,24 @@
+.cd-groups {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+}
+.cd-group {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.cd-group > .cd-pane {
+  flex: 1;
+  height: auto;
+}
+.cd-group + .cd-group {
+  border-left: var(--hairline);
+}
+.cd-groups:has(.cd-group + .cd-group) .cd-group:not(.focused) .cd-bar {
+  opacity: 0.7;
+}
 .cd-pane {
   position: relative;
   display: flex;

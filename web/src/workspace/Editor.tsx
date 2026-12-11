@@ -44,12 +44,16 @@ type EditorProps = {
   changesOnly: boolean;
   line?: number | null;
   viewRef: MutableRefObject<EditorView | null>;
+  // The focused group's editor: its view is the one the palette commands run on.
+  active?: boolean;
   chat?: string;
   unsaved?: string;
   onChange?: (text: string) => void;
   onSave?: (text: string) => void;
 };
 
+const publish = (view: EditorView, path: string) =>
+  setActiveEditor(view, isTsFile(path) ? [...EDITOR_COMMANDS, ...TS_COMMANDS] : EDITOR_COMMANDS);
 const PRESS_MS = 500;
 // The merge default (scanLimit 500) marks a whole long file changed; a full diff of 5000 lines takes about 50ms.
 const diffConfig = { timeout: 500 };
@@ -90,12 +94,15 @@ export function Editor({
   changesOnly,
   line,
   viewRef,
+  active = true,
   chat,
   unsaved,
   onChange,
   onSave,
 }: EditorProps) {
   const host = useRef<HTMLDivElement>(null);
+  const isActive = useRef(active);
+  isActive.current = active;
   const scroll = useRef<{ path: string; top: number; head: number } | null>(null);
   const save = useRef(onSave);
   save.current = onSave;
@@ -276,7 +283,7 @@ export function Editor({
         view.dispatch({ selection: { anchor: head } });
       }
       viewRef.current = view;
-      if (edit) setActiveEditor(view, isTsFile(file.path) ? [...EDITOR_COMMANDS, ...TS_COMMANDS] : EDITOR_COMMANDS);
+      if (edit && isActive.current) publish(view, file.path);
       scroller.addEventListener('scroll', drop, { passive: true });
     });
     return () => {
@@ -291,6 +298,11 @@ export function Editor({
       merge.current = null;
     };
   }, [file, diff, split, wrap, changesOnly, dark, line, chat, tab, spaces, whitespace, sticky, mini]);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a group taking focus publishes its mounted view
+  useEffect(() => {
+    if (active && !diff && viewRef.current) publish(viewRef.current, file.path);
+  }, [active]);
 
   return (
     <>

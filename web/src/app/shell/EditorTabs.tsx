@@ -1,4 +1,4 @@
-import { setUi, useStore } from '../store';
+import { useStore } from '../store';
 import { Icon } from '../../ui/Icon';
 import { IconButton, Tabs, type TabItem } from '../../ui';
 import { FILE_TAB, useFileTabs } from '../../workspace/editor/FileTabs';
@@ -32,10 +32,10 @@ export function EditorTabs({
   closePage,
   toggleChat,
 }: Props) {
-  const openFile = useStore((s) => s.ui.openFile);
   const pendingCount = useStore((s) => s.pending.length);
   const fileShown = showing === 'file';
   const files = useFileTabs(fileShown, showFile);
+  const openFile = files.shown;
   const items: TabItem[] = [...files.items];
   if (fileShown && !openFile)
     items.push({
@@ -74,8 +74,7 @@ export function EditorTabs({
     });
   const pick = (id: string) => {
     if (id.startsWith(FILE_TAB)) {
-      if (id.slice(FILE_TAB.length) !== openFile) setUi({ openFile: id.slice(FILE_TAB.length), follow: false });
-      showFile();
+      files.pick(id.slice(FILE_TAB.length));
     } else if (id === 'file') showFile();
     else if (id === 'work') showWork();
     else if (id === page) showPage(page);

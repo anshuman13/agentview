@@ -18,6 +18,8 @@ or a page puts focus back on what opened it.
 | ⌘E | Switch between file and browser |
 | ⌘W | Close the shown file tab |
 | ⇧⌘T | Reopen the last closed file |
+| ⌘\ | Split the editor into two groups |
+| ⌘1 / ⌘2 | Focus the left or right editor group |
 | ⌥⌘← / ⌥⌘→ or ⌃Tab / ⌃⇧Tab | Previous or next file tab |
 | ⌘, | Open Settings with the search focused |
 | ⌘I | Focus the assistant |

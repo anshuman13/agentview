@@ -70,6 +70,16 @@ Cmd+Shift+T reopens the last closed file (a stack of 10), Cmd+Alt+Left/Right and
 files ask Save, Don't Save or Cancel before any close. Browser, Tool calls and pages keep their own tabs after the file
 tabs.
 
+## Split editor
+
+Cmd+\ splits the editor into two groups side by side (`CodePane` renders them): the shown file opens again in a new
+right group, which takes focus. The left group's tabs stay in the editor strip and the right group has its own strip
+above its file. `tabStore.ts` holds the groups: the tab list and `ui.openFile` are always the focused group's, and the
+other group waits in the groups store until it takes focus (a click or focus inside it, a click on one of its tabs,
+Cmd+1 or Cmd+2), so following the agent, chat links, Open a file and Open editors act on the focused group, and the
+palette's `Editor:` commands run on its view. Closing the focused group's last tab removes the split; switching chats
+drops it.
+
 ## Status bar
 
 While the file tab is shown the status bar adds VS Code's editor items (`app/shell/statusbar/EditorItems.tsx`, fed by
