@@ -82,6 +82,16 @@ editable file, Convert Indentation to Spaces or Tabs; a picked indent holds for 
 so a narrow bar hides them before its own items: encoding first, then EOL, language, indent and Ln/Col. The editor
 still saves CRLF files with LF line endings.
 
+## Breadcrumbs and sticky scroll
+
+The file bar shows the path, then the symbol path at the caret: class, function, method, interface or enum (an arrow
+function constant counts as a function; in Markdown the headings around the caret), from the syntax tree by `scopes.ts`
+in `web/src/workspace/editor/`. A folder or the file name lists that folder (a folder entry lists its own, a file
+opens); a symbol lists the file's top-level symbols (every heading in Markdown) with their line, and picking one moves
+the caret there and scrolls it to the top (`editor/Breadcrumbs.tsx`). Sticky scroll (`editor/stickyScroll.ts`, on by
+default, Editor: Toggle Sticky Scroll in the palette) pins the header lines of the scopes the top line is inside, at
+most 5, over the file view (not the diff); a click on one scrolls to it.
+
 ## Settings
 
 Settings > Editor (`web/src/app/shell/settings/EditorSettings.tsx`, values in `web/src/workspace/editor/settings.ts`,

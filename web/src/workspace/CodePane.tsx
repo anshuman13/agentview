@@ -1,4 +1,4 @@
-import { Component, Fragment, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { EditorView } from '@codemirror/view';
 import { getState, setUi, useStore } from '../app/store';
 import { FOLLOW_KEY, nextChanged } from '../app/store/followLogic';
@@ -8,13 +8,12 @@ import { bufferKey, getBuffer, setBuffer, useDirty } from './editor/buffers';
 import { formatView } from './editor/format';
 import { formatOnSave, wordWrap } from './editor/settings';
 import { fileChat } from '../chat/fileLink';
-import { Icon } from '../ui/Icon';
-import { Banner, Button, IconButton, EmptyState, toast, Tooltip } from '../ui';
+import { Banner, Button, IconButton, EmptyState, toast } from '../ui';
 import { readFlag, saveFlag } from '../ui/util';
-import { FileIcon } from './files/FileIcon';
 import { useRevFile } from './graph/RevisionFile';
 import { BlameToggle } from './blame/BlameToggle';
 import { isTablePath } from './docs/csv';
+import { Breadcrumbs } from './editor/Breadcrumbs';
 
 import { openTab, tabsOf } from './editor/tabs';
 import { getTabs, getTabsChat, setTabs, setTabsChat } from './editor/tabStore';
@@ -102,27 +101,6 @@ class Guard extends Component<{ children: ReactNode }, { error: boolean }> {
   render() {
     return this.state.error ? <EmptyState look="line" title="This file could not be shown" /> : this.props.children;
   }
-}
-
-function Breadcrumbs({ path, rev }: { path: string; rev?: string }) {
-  const parts = path.split('/');
-  return (
-    <Tooltip text={rev ? `${path} at ${rev}` : path}>
-      <div className="cd-crumbs">
-        {parts.map((p, i) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: path segments are fixed text with no state
-          <Fragment key={i}>
-            {i > 0 && <Icon name="chevron-right" small />}
-            <span className="cd-crumb">
-              {i === parts.length - 1 && <FileIcon name={p} />}
-              {p}
-              {rev && i === parts.length - 1 && ` (${rev})`}
-            </span>
-          </Fragment>
-        ))}
-      </div>
-    </Tooltip>
-  );
 }
 
 function Toggle({ on, icon, title, onClick }: { on?: boolean; icon: string; title: string; onClick: () => void }) {

@@ -288,3 +288,40 @@ test('editor settings: wrap, whitespace and tab size reach the editor', async ({
   await expect(editor.locator('.cm-highlightSpace')).toHaveCount(4);
   await expect(page.locator('footer.statusbar').getByText('Spaces: 8')).toBeVisible();
 });
+
+test('breadcrumb symbols and sticky scroll', async ({ page }, info) => {
+  const body = Array.from({ length: 40 }, (_, i) => `    const step${i} = ${i};`).join('\n');
+  const code = `export class Shop {\n  open(day: number) {\n${body}\n    return day;\n  }\n}\n\nfunction main() {\n  return 1;\n}\n`;
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => r.fulfill({ json: { content: code, mtime: 1 } }),
+  );
+  await openExplorer(page);
+  await page.getByRole('tree', { name: 'Files' }).locator('[data-path="server/src/session/compaction.ts"]').click();
+  const pane = page.locator('.cd-pane');
+  await expect(pane.locator('.cm-content')).toContainText('step0');
+  await pane.locator('.cm-scroller').evaluate((el) => {
+    el.scrollTop = 20 * (el.querySelector('.cm-line')?.getBoundingClientRect().height ?? 18);
+  });
+  const sticky = pane.locator('.cd-sticky-row');
+  await expect(sticky).toHaveCount(2);
+  await expect(sticky.nth(0)).toContainText('export class Shop {');
+  await expect(sticky.nth(1)).toContainText('open(day: number) {');
+  await pane.locator('.cm-line', { hasText: 'step30 ' }).click();
+  const crumbs = pane.locator('.cd-crumbs');
+  await expect(crumbs.getByRole('button', { name: 'Shop' })).toBeVisible();
+  await expect(crumbs.getByRole('button', { name: 'open' })).toBeVisible();
+  await pane.screenshot({ path: info.outputPath('editor-sticky.png') });
+
+  await sticky.nth(0).click();
+  await expect(sticky).toHaveCount(0);
+
+  await crumbs.getByRole('button', { name: 'Shop' }).click();
+  const symbols = page.getByRole('dialog', { name: 'Go to Symbol' });
+  await expect(symbols.getByRole('option')).toHaveText([/Shop/, /main/]);
+  await symbols.getByRole('option', { name: /main/ }).click();
+  await expect(crumbs.getByRole('button', { name: 'main' })).toBeVisible();
+
+  await crumbs.getByRole('button', { name: 'session' }).click();
+  await expect(page.getByRole('dialog', { name: 'Files in server/src/session' })).toBeVisible();
+});

@@ -49,6 +49,9 @@ export function runEditorCommand(id: string): boolean {
 export type Indent = { spaces: boolean; size: number };
 export type Eol = 'LF' | 'CRLF';
 
+// A named scope of the syntax tree (scopes.ts); icon is its codicon, depth its nesting.
+export type Scope = { name: string; icon: string; from: number; to: number; line: number; depth: number };
+
 export type EditorStatus = {
   view: EditorView;
   path: string;
@@ -59,6 +62,7 @@ export type EditorStatus = {
   indent: Indent;
   eol: Eol;
   language: string;
+  scopes: Scope[];
 };
 
 // What the status bar shows for the editor on screen; null while no file view is mounted.

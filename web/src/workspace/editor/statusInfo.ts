@@ -1,6 +1,7 @@
 import { Compartment, EditorState, type Extension, countColumn } from '@codemirror/state';
 import { type EditorView, ViewPlugin, type ViewUpdate } from '@codemirror/view';
-import { getIndentUnit, indentUnit } from '@codemirror/language';
+import { getIndentUnit, indentUnit, syntaxTree } from '@codemirror/language';
+import { scopeChain } from './scopes';
 import { type Eol, type Indent, editorStatus } from './commands';
 
 const FALLBACK: Indent = { spaces: true, size: 2 };
@@ -107,7 +108,15 @@ export function statusInfo(path: string, text: string, language: string, fallbac
     let frame = 0;
     const publish = () => {
       frame = 0;
-      editorStatus.set({ view, path, ...caretInfo(view.state), indent: indentOf(view.state), eol, language });
+      editorStatus.set({
+        view,
+        path,
+        ...caretInfo(view.state),
+        indent: indentOf(view.state),
+        eol,
+        language,
+        scopes: scopeChain(view.state, view.state.selection.main.head),
+      });
     };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(publish);
@@ -115,7 +124,13 @@ export function statusInfo(path: string, text: string, language: string, fallbac
     schedule();
     return {
       update: (u: ViewUpdate) => {
-        if (u.docChanged || u.selectionSet || u.transactions.some((t) => t.reconfigured)) schedule();
+        if (
+          u.docChanged ||
+          u.selectionSet ||
+          syntaxTree(u.startState) !== syntaxTree(u.state) ||
+          u.transactions.some((t) => t.reconfigured)
+        )
+          schedule();
       },
       destroy: () => {
         if (frame) cancelAnimationFrame(frame);
