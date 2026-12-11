@@ -746,3 +746,30 @@
   white-space: pre;
   overflow-x: auto;
 }
+.cd-editor .cd-conflict-current {
+  background: var(--diff-add-bg);
+}
+.cd-editor .cd-conflict-incoming {
+  background: color-mix(in srgb, var(--hue-blue) var(--tint), transparent);
+}
+.cd-editor .cd-conflict-marker {
+  background: var(--surf-panel);
+  color: var(--fg-muted);
+}
+.cd-conflict-actions {
+  padding-inline: var(--space-4);
+  font-family: var(--font-ui);
+  font-size: var(--text-meta);
+  color: var(--fg-muted);
+}
+.cd-conflict-actions button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+}
+.cd-conflict-actions button:hover {
+  text-decoration: underline;
+}

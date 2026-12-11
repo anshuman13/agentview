@@ -1488,3 +1488,37 @@ test('Problems panel lists the diagnostics of every open file, filters them and 
   await page.keyboard.press('Shift+F8');
   await expect(content).toContainText('mentions = []');
 });
+
+test('conflict blocks: tinted halves and Accept Incoming replaces the block in one undo step', async ({
+  page,
+}, info) => {
+  const path = 'server/src/session/compaction.ts';
+  const content = ['a', '<<<<<<< HEAD', 'mine', '=======', 'theirs', '>>>>>>> topic', 'b', ''].join('\n');
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => r.fulfill({ json: { content, original: content, mtime: 1 } }),
+  );
+  await page.route(
+    (u) => u.pathname === '/api/git/status',
+    async (r) => {
+      const json = await (await r.fetch()).json();
+      return r.fulfill({
+        json: { ...json, files: [...json.files, { path, status: 'M', staged: false, conflict: true }] },
+      });
+    },
+  );
+  await openExplorer(page);
+  await page.getByRole('tree', { name: 'Files' }).locator(`[data-path="${path}"]`).click();
+  const pane = page.locator('.cd-pane');
+  await expect(pane.locator('.cd-conflict-current')).toHaveText('mine');
+  await expect(pane.locator('.cd-conflict-incoming')).toHaveText('theirs');
+  await expect(pane.locator('.cd-conflict-marker')).toHaveCount(3);
+  await pane.screenshot({ path: info.outputPath('editor-conflict.png') });
+  await pane.locator('.cd-conflict-actions').getByRole('button', { name: 'Accept Incoming' }).click();
+  const text = pane.locator('.cm-content');
+  await expect(text).toHaveText('atheirsb');
+  await expect(pane.locator('.cd-conflict-actions')).toHaveCount(0);
+  await page.keyboard.press('Meta+z');
+  await expect(pane.locator('.cd-conflict-actions')).toHaveCount(1);
+  await expect(pane.locator('.cd-conflict-current')).toHaveText('mine');
+});

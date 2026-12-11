@@ -14,6 +14,8 @@ import { blockAt, blockAtOld, revertBlock } from './changes/revertBlock';
 import { lineComments } from './changes/lineComment';
 import { deletedLineGutter } from './changes/deletedLines';
 import { changeGutter } from './changes/changeGutter';
+import { conflictMarkers } from './changes/conflictMarkers';
+import { useGit } from './changes/gitStatus';
 import { EDITOR_COMMANDS, FIND_KEYS, vscodeEditing } from './editor/keymap';
 import { findWidget } from './editor/find/FindWidget';
 import { GoToLine } from './editor/nav/GoToLine';
@@ -128,6 +130,7 @@ export function Editor({
   const sticky = stickyScroll.use();
   const mini = minimap.use();
   const mode = languageModes.use((m) => m.get(file.path)) ?? file.path;
+  const conflicted = useGit().status?.files.some((f) => f.conflict && f.path === file.path) ?? false;
   const text = useRef(unsaved);
   text.current = unsaved;
   // The file view is editable; the diff stays read-only for its comments and revert menu.
@@ -243,6 +246,7 @@ export function Editor({
               navTracker(file.path),
               shareKey ? sharedDoc(shareKey) : [],
               file.original ? changeGutter(file.original) : [],
+              conflicted ? conflictMarkers : [],
               vscodeEditing,
               keymap.of([indentWithTab, ...defaultKeymap, ...historyKeymap]),
               EditorView.updateListener.of((u) => {
@@ -334,6 +338,7 @@ export function Editor({
     sticky,
     mini,
     mode,
+    conflicted,
   ]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a group taking focus publishes its mounted view
