@@ -3,6 +3,7 @@
 What each feature does, one file per area:
 
 - [Layout](features/layout.md): panes, phone layout, deep links, pages, file paths
+- [Editor](features/editor.md): file tab, diff, editing, formatting
 - [Codex (the hub)](features/hub.md): overview, tasks, search, meetings, wiki, jobs
 - [Chats](features/chats.md): timeline, steering, review findings, context, specs, sub-chats, agents
 - [Models and accounts](features/models.md): models, Claude accounts, usage

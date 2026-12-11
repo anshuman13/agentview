@@ -69,3 +69,7 @@ dialog does not come back.
 **Never-do commands are deny rules.** `.claude/settings.json` denies `git reset --hard`, force pushes and `/api/restart?force`, so they are blocked in every permission mode, including auto and build runs; `AGENTS.md` keeps only guidelines (7 Dec 2026).
 
 **Claude chats get the artifact tools.** Claude Code turns Artifact, ArtifactComments and ArtifactData off under the Agent SDK unless `CLAUDE_CODE_ARTIFACT=1`; AgentView sets it for every chat except unattended runs, which must not publish (10 Dec 2026).
+
+**Formatting uses the project's own formatter via the server.** `POST /api/format` runs the nearest Biome or Prettier config's binary from `node_modules/.bin`, else gofmt, rustfmt, ruff or AgentView's Biome by language, so the editor formats like the project's own scripts and needs no formatter in the browser (11 Dec 2026).
+
+**Source Control writes obey the deny rules.** Every git write from the Source Control UI runs through `server/src/workspace/history/guard.ts`, which refuses a command matching a `Bash(git ...)` deny pattern in the repo's or the user's `.claude/settings.json`, so the UI can never do what agents are denied (hard reset, force push) (11 Dec 2026).

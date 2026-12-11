@@ -21,7 +21,9 @@ import { dismissFinding, getFindings } from '../session/build/findings.js';
 import { deployRoute } from '../integrations/deploy.js';
 import { deployUrl } from '../settings.js';
 import { gitRoute } from '../workspace/git.js';
+import { historyRoute } from '../workspace/history/route.js';
 import { listDevServers } from '../workspace/devServers.js';
+import { formatFile } from '../workspace/format.js';
 import type { ClientMessage } from '../../../shared/protocol.js';
 import { failed } from '../../../shared/node/json.js';
 import { readBody } from '../../../shared/node/http.js';
@@ -201,6 +203,10 @@ export function chatFileRoutes(): Record<string, Entry<ChatCtx>> {
       });
       return 'conflict' in r ? failed(409, 'Changed on disk') : r;
     }),
+    'POST /api/format': entry(
+      ({ body, chat }) => formatFile(codeDir(chat), body.path, body.text),
+      z.object({ path: z.string(), text: z.string() }),
+    ),
     'ANY /api/file': entry(({ url, chat }) => readFileWithOriginal(codeDir(chat), url.searchParams.get('path') ?? '')),
     'ANY /api/image': entry(async ({ url, chat }) => {
       const img = await readImage(codeDir(chat), url.searchParams.get('path') ?? '');
@@ -254,6 +260,7 @@ export const chatPrefixes: Prefix<ChatCtx>[] = [
   {
     prefix: '/api/git/',
     run: ({ url, chat, body }) =>
+      historyRoute(codeDir(chat), url.pathname.slice(9), url.searchParams) ??
       gitRoute(codeDir(chat), url.pathname.slice(9), url.searchParams, body as Record<string, unknown> | null),
     body: 'POST',
   },
