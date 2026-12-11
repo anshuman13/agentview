@@ -4,9 +4,10 @@ import { api, getState } from '../../../app/store';
 import { createStore } from '../../../ui/hooks/createStore';
 import { readText } from '../../fileApi';
 import { bufferKey, getBuffer } from '../buffers';
-import { activeEditorView, addEditorCommands, keyLabel } from '../commands';
+import { activeEditorView, addEditorCommands, keyLabel, projectCounts } from '../commands';
 import { formatTarget } from '../format';
 import { recordNav } from '../nav/navHistory';
+import { savedFiles } from '../saveActions';
 import { getGroups, getTabs, openPreview } from '../tabs/tabStore';
 
 export type Severity = 'error' | 'warning' | 'info';
@@ -63,11 +64,68 @@ export function setFileProblems(path: string, list: Problem[]) {
   problems.set(new Map(problems.get()).set(path, list));
 }
 
-// The panel under the editor: open, its filter text and the severities shown.
-export const problemsPanel = createStore<{ open: boolean } & ProblemFilter>({
+// The panel under the editor: open, whole project or open files only, its filter text and the severities shown.
+export const problemsPanel = createStore<{ open: boolean; whole: boolean } & ProblemFilter>({
   open: false,
+  whole: false,
   text: '',
   severities: ALL_SEVERITIES,
+});
+
+// TypeScript diagnostics of every file in the active file's tsserver project, open or not; more counts the files the
+// time limit left out.
+const projectProblems = createStore<{ byFile: ReadonlyMap<string, Problem[]>; running: boolean; more: number }>({
+  byFile: new Map(),
+  running: false,
+  more: 0,
+});
+export const useProjectProblems = () => projectProblems.use();
+
+// The open files' problems over the project's, which have no Biome diagnostics and may be older.
+export const wholeProject = (project: ReadonlyMap<string, Problem[]>, open: ReadonlyMap<string, Problem[]>) =>
+  new Map([...project, ...open]);
+
+// The problems the panel and the status bar count show: the whole project's when its toggle is on.
+export function shownProblems() {
+  return problemsPanel.get().whole ? wholeProject(projectProblems.get().byFile, problems.get()) : problems.get();
+}
+
+let projectRun = 0;
+
+export async function refreshProject() {
+  const path = [getState().ui.openFile, ...openFiles()].find((p): p is string => !!p && isTs(p));
+  if (!path) return;
+  const run = ++projectRun;
+  projectProblems.patch({ running: true });
+  const text = getBuffer(bufferKey(getState().session.id, path))?.text ?? (await readText(path).catch(() => ''));
+  const r = await post<TsReply>('/api/ts', { path, text, op: 'projectDiagnostics', others: [] });
+  if (run !== projectRun) return;
+  const byFile = new Map<string, Problem[]>();
+  for (const d of r && 'problems' in r ? r.problems : [])
+    byFile.set(d.path, [...(byFile.get(d.path) ?? []), { ...d, source: `ts(${d.code})` }]);
+  projectProblems.set({ byFile, running: false, more: r && 'problems' in r ? (r.more ?? 0) : 0 });
+}
+
+export function setWholeProject(whole: boolean) {
+  problemsPanel.patch({ whole });
+  if (whole) void refreshProject();
+}
+
+// The status bar count follows the toggle: the project's totals while it is on.
+function countProject() {
+  if (!problemsPanel.get().whole) return projectCounts.set(null);
+  const all = [...shownProblems().values()].flat();
+  const count = (s: Severity) => all.filter((p) => p.severity === s).length;
+  const now = projectCounts.get();
+  const errors = count('error');
+  const warnings = count('warning');
+  if (now?.errors !== errors || now.warnings !== warnings) projectCounts.set({ errors, warnings });
+}
+problemsPanel.subscribe(countProject);
+problems.subscribe(countProject);
+projectProblems.subscribe(countProject);
+savedFiles.subscribe(() => {
+  if (problemsPanel.get().whole) void refreshProject();
 });
 
 const openFiles = () => [...new Set([...getTabs().files, ...getGroups().other.tabs.files])];
@@ -139,7 +197,7 @@ export function stepProblem(view: EditorView, dir: 1 | -1) {
   void refreshProblems();
   const head = view.state.selection.main.head;
   const line = view.state.doc.lineAt(head);
-  const p = nextProblem(groupProblems(problems.get()), { path, line: line.number, col: head - line.from + 1 }, dir);
+  const p = nextProblem(groupProblems(shownProblems()), { path, line: line.number, col: head - line.from + 1 }, dir);
   if (p) showProblem(p, view);
   return true;
 }

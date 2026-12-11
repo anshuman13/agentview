@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'nod
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'bun:test';
-import type { TsCall } from '../../../shared/protocol.js';
+import type { TsCall, TsProblem } from '../../../shared/protocol.js';
 import { TsServer, inlayPreferences, tsQuery } from './tsserver.js';
 
 const root = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'av-ts-')));
@@ -14,6 +14,7 @@ writeFileSync(path.join(root, 'main.ts'), main);
 mkdirSync(path.join(root, 'pkg'));
 writeFileSync(path.join(root, 'pkg/two.ts'), 'export const two = 2;\n');
 writeFileSync(path.join(root, 'usesPkg.ts'), "import { two } from './pkg/two';\n\nexport const four = two * 2;\n");
+writeFileSync(path.join(root, 'unopened.ts'), "export const n: number = 'x';\n");
 
 const server = new TsServer(root);
 afterAll(() => {
@@ -134,6 +135,11 @@ describe('tsQuery', () => {
     const broken = main.replace('add(1, 2)', "add(1, '2')");
     const r = await tsQuery(server, 'main.ts', broken, 'diagnostics');
     expect(r).toMatchObject({ diagnostics: [{ line: 3, col: 27, severity: 'error', code: 2345 }] });
+  });
+
+  it('reports diagnostics of project files that are not open', async () => {
+    const r = (await tsQuery(server, 'main.ts', main, 'projectDiagnostics')) as { problems: TsProblem[] };
+    expect(r.problems).toMatchObject([{ path: 'unopened.ts', line: 1, col: 14, severity: 'error', code: 2322 }]);
   });
 
   it('completes members and details them', async () => {

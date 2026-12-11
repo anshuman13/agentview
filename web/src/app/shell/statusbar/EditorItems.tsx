@@ -6,16 +6,19 @@ import {
   LANGUAGE_MODES,
   languageModes,
   languagePick,
+  projectCounts,
   tsProblems,
   type EditorStatus,
 } from '../../../workspace/editor/commands';
 
-// VS Code's right-hand editor items while a file is shown: TypeScript and Biome problems (opens the Problems panel), Ln/Col
+// VS Code's right-hand editor items while a file is shown: TypeScript and Biome problems of the file, or of the whole
+// project while the Problems panel shows it (opens the Problems panel), Ln/Col
 // (opens Go to Line), indent (Change Indentation), encoding, line endings and language.
 // Negative data-drop values make a narrow bar hide them before its own items.
 export function EditorItems() {
   const status = editorStatus.use();
   const problems = tsProblems.use();
+  const project = projectCounts.use();
   const [pick, setPick] = useState<'indent' | 'spaces' | 'tabs' | null>(null);
   const picking = languagePick.use();
   if (!status) return null;
@@ -23,7 +26,7 @@ export function EditorItems() {
   const sel =
     selections > 1 ? ` (${selections} selections, ${selected} selected)` : selected ? ` (${selected} selected)` : '';
   const goTo = () => void import('../../../workspace/editor/find/find').then((m) => m.openGoToLine(status.view));
-  const shown = problems?.view === status.view ? problems : null;
+  const shown = project ?? (problems?.view === status.view ? problems : null);
   const showProblems = () =>
     void import('../../../workspace/editor/problems/problemStore').then((m) => m.openProblems());
   return (

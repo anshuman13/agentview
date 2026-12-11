@@ -308,6 +308,11 @@ In the file view (`web/src/workspace/editor/ts/tsClient.ts`, only for those exte
   diagnostics of every open tab grouped by file with counts (tabs not mounted are fetched once through `/api/ts` and
   `/api/lint`), a text filter and Errors / Warnings / Infos chips; a click opens the file at the problem. F8 / ⇧F8
   go to the next / previous problem, on into the next open file when this one has none left.
+- The Problems panel's Whole project chip adds the TypeScript errors of every file in the active file's tsserver
+  project, opened or not (`/api/ts` op `projectDiagnostics`: tsserver `projectInfo`, then each file's syntactic and
+  semantic diagnostics, stopped after 60 s with the count of unchecked files). Open files keep their own live
+  diagnostics; a spinner shows while it runs, it runs again after each save, and the status bar count shows the
+  project's totals while the chip is on.
 
 ## Go to Symbol
 

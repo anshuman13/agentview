@@ -847,6 +847,7 @@ export type TsOp =
   | 'linkedEditing'
   | 'references'
   | 'diagnostics'
+  | 'projectDiagnostics'
   | 'completions'
   | 'completionDetails'
   | 'rename'
@@ -883,6 +884,8 @@ export type TsDiagnostic = Omit<TsSpan, 'path' | 'text'> & {
   code: number;
   severity: 'error' | 'warning' | 'info';
 };
+// projectDiagnostics: a diagnostic of any file of the asking file's tsserver project.
+export type TsProblem = TsDiagnostic & { path: string };
 // POST /api/lint: the project's Biome diagnostics (rule like lint/style/useConst) and the text with its safe fixes.
 export type LintDiagnostic = Omit<TsDiagnostic, 'code'> & { rule: string; fixable: boolean };
 export type LintReply = { diagnostics: LintDiagnostic[]; fixed?: string } | { error: string };
@@ -919,6 +922,7 @@ export type TsReply =
   | { info: { kind: string; text: string; docs: string } | null }
   | { spans: TsSpan[] }
   | { diagnostics: TsDiagnostic[] }
+  | { problems: TsProblem[]; more?: number }
   | { completions: TsCompletion[] }
   | { details: { text: string; docs: string; edits: TsEdit[] } | null }
   | { rename: TsFileEdits[] }

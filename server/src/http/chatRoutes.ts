@@ -256,6 +256,7 @@ export function chatFileRoutes(): Record<string, Entry<ChatCtx>> {
           'linkedEditing',
           'references',
           'diagnostics',
+          'projectDiagnostics',
           'completions',
           'completionDetails',
           'rename',

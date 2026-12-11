@@ -839,3 +839,50 @@ test('Call hierarchy: Shift+Alt+H lists callers two levels deep, Calls switches,
   await rows.nth(2).click();
   await expect(content).toContainText('mentions = []');
 });
+
+test('Problems Whole project lists an unopened file and opens it on click', async ({ page }) => {
+  const other = 'server/src/session/chatMentions.ts';
+  const texts: Record<string, string> = {
+    'server/src/session/compaction.ts': 'export const limit = 10;\n',
+    [other]: 'export const mentions: number = "x";\n',
+  };
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) =>
+      r.fulfill({
+        json: { content: texts[new URL(r.request().url()).searchParams.get('path') ?? ''] ?? '', mtime: 1 },
+      }),
+  );
+  await page.route(
+    (u) => u.pathname === '/api/ts',
+    (r) => {
+      const op = r.request().postDataJSON().op;
+      if (op === 'diagnostics') return r.fulfill({ json: { diagnostics: [] } });
+      if (op !== 'projectDiagnostics') return r.fulfill({ json: { error: 'stub' } });
+      const problem = { path: other, line: 1, col: 14, endLine: 1, endCol: 23, code: 2322, severity: 'error' };
+      return r.fulfill({ json: { problems: [{ ...problem, message: 'Type string is not assignable to number' }] } });
+    },
+  );
+  await page.route(
+    (u) => u.pathname === '/api/lint',
+    (r) => r.fulfill({ json: { diagnostics: [] } }),
+  );
+  await openExplorer(page);
+  await page.getByRole('tree', { name: 'Files' }).locator('[data-path="server/src/session/compaction.ts"]').click();
+  const content = page.locator('.cd-pane .cm-content');
+  await expect(content).toContainText('limit = 10');
+  const count = page.getByRole('button', { name: /errors, .* warnings\. Show Problems/ });
+  await expect(count).toHaveAccessibleName('0 errors, 0 warnings. Show Problems');
+
+  await count.click();
+  const panel = page.getByRole('region', { name: 'Problems' });
+  await expect(panel.locator('.cd-refs-bar > .small')).toHaveText('No problems');
+  await panel.getByRole('button', { name: 'Whole project' }).click();
+  await expect(panel.locator('.cd-refs-bar > .small')).toHaveText('1 problem in 1 file');
+  await expect(count).toHaveAccessibleName('1 errors, 0 warnings. Show Problems');
+  await panel.getByRole('treeitem').filter({ hasText: 'not assignable' }).click();
+  await expect(content).toContainText('mentions: number');
+
+  await panel.getByRole('button', { name: 'Whole project' }).click();
+  await expect(panel.locator('.cd-refs-bar > .small')).toHaveText('No problems');
+});

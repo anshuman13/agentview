@@ -72,6 +72,8 @@ export const editorStatus = createStore<EditorStatus | null>(null);
 
 // TypeScript diagnostics of the file view (ts/tsClient.ts), counted for the status bar; null for other files.
 export const tsProblems = createStore<{ view: EditorView; errors: number; warnings: number } | null>(null);
+// The Problems panel's whole-project error and warning totals while its Whole project toggle is on.
+export const projectCounts = createStore<{ errors: number; warnings: number } | null>(null);
 
 const LANG_NAMES: Record<string, string> = {
   ts: 'TypeScript',

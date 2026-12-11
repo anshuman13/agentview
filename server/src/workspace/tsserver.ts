@@ -10,6 +10,7 @@ import type {
   TsCallLoc,
   TsInlayHint,
   TsOp,
+  TsProblem,
   TsReply,
   TsSpan,
   TsSymbol,
@@ -23,6 +24,7 @@ type Pending = { resolve: (body: unknown) => void; reject: (err: Error) => void;
 
 const IDLE_MS = 10 * 60_000;
 const REQUEST_MS = 30_000;
+const PROJECT_MS = 60_000;
 const OWN_TSSERVER = path.resolve(import.meta.dir, '../../../web/node_modules/typescript/lib/tsserver.js');
 export const TS_FILE = /\.(c|m)?(j|t)sx?$/;
 
@@ -463,17 +465,39 @@ async function highlights(server: TsServer, at: At, text: string): Promise<TsRep
   };
 }
 
+const diagnosticOf = (d: Diag): TsDiagnostic => ({
+  line: d.start.line,
+  col: d.start.offset,
+  endLine: d.end.line,
+  endCol: d.end.offset,
+  message: d.text,
+  code: d.code,
+  severity: d.category === 'error' ? 'error' : d.category === 'warning' ? 'warning' : 'info',
+});
+
 async function diagnostics(server: TsServer, file: string): Promise<TsReply> {
-  const list: TsDiagnostic[] = (await diagnosticsOf(server, file)).map((d) => ({
-    line: d.start.line,
-    col: d.start.offset,
-    endLine: d.end.line,
-    endCol: d.end.offset,
-    message: d.text,
-    code: d.code,
-    severity: d.category === 'error' ? 'error' : d.category === 'warning' ? 'warning' : 'info',
-  }));
-  return { diagnostics: list };
+  return { diagnostics: (await diagnosticsOf(server, file)).map(diagnosticOf) };
+}
+
+// The diagnostics of every project file of file's tsserver project, open or not, one file at a time until the
+// deadline; more when it cut the list short.
+async function projectDiagnostics(server: TsServer, file: string, ms = PROJECT_MS): Promise<TsReply> {
+  const info = await server.request<{ configFileName: string; fileNames?: string[] }>('projectInfo', {
+    file,
+    needFileNameList: true,
+  });
+  const files = (info.fileNames ?? []).filter((f) => TS_FILE.test(f) && inProject(server.root, f)).sort();
+  const deadline = Date.now() + ms;
+  const problems: TsProblem[] = [];
+  for (const [i, f] of files.entries()) {
+    if (Date.now() > deadline) return { problems, more: files.length - i };
+    const kinds = ['syntacticDiagnosticsSync', 'semanticDiagnosticsSync'];
+    const args = { file: f, projectFileName: info.configFileName };
+    const lists = await Promise.all(kinds.map((c) => server.request<Diag[]>(c, args).catch(() => [])));
+    const rel = path.relative(server.root, f);
+    for (const d of lists.flat()) problems.push({ ...diagnosticOf(d), path: rel });
+  }
+  return { problems };
 }
 
 type NavTree = {
@@ -657,6 +681,7 @@ const OPS: Record<TsOp, (a: Ask) => Promise<TsReply>> = {
   linkedEditing: (a) => linkedEditing(a.server, a.at, a.text),
   references: (a) => references(a.server, a.at),
   diagnostics: (a) => diagnostics(a.server, a.at.file),
+  projectDiagnostics: (a) => projectDiagnostics(a.server, a.at.file),
   navtree: (a) => navtree(a.server, a.at.file),
   navto: async (a) => (a.name ? navto(a.server, a.at.file, a.name) : { error: 'navto needs a name' }),
   fileRename: async (a) => (a.name ? fileRename(a.server, a.from, a.name) : { error: 'fileRename needs a path' }),
