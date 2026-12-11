@@ -517,3 +517,95 @@
 .cd-minimap:hover .cd-minimap-shade {
   background: color-mix(in srgb, var(--fg) var(--state-press), transparent);
 }
+.cd-editor .cm-editor .cm-tooltip {
+  border: 1px solid var(--border);
+  border-radius: var(--r-menu);
+  background: var(--surf-panel);
+  color: var(--fg);
+  box-shadow: var(--shadow-md);
+}
+.cd-ts-hover {
+  max-width: 70ch;
+  max-height: 40vh;
+  overflow: auto;
+  font-family: var(--font-ui);
+  font-size: var(--text-small);
+}
+.cd-ts-hover pre {
+  margin: 0;
+  padding: var(--space-4) var(--space-8);
+  font-family: var(--font-code);
+  font-size: var(--code-fs);
+  white-space: pre-wrap;
+}
+.cd-ts-hover p {
+  margin: 0;
+  padding: var(--space-4) var(--space-8);
+  border-top: 1px solid var(--border);
+  white-space: pre-wrap;
+}
+.cd-editor .cm-editor :is(.cm-lintRange-error, .cm-lintRange-warning, .cm-lintRange-info) {
+  background-image: none;
+  text-decoration: underline wavy var(--err);
+  text-decoration-skip-ink: none;
+}
+.cd-editor .cm-editor .cm-lintRange-warning {
+  text-decoration-color: var(--warn);
+}
+.cd-editor .cm-editor .cm-lintRange-info {
+  text-decoration-color: var(--accent);
+}
+.cd-editor .cm-editor :is(.cm-lint-marker-error, .cm-lint-marker-warning, .cm-lint-marker-info) {
+  content: none;
+  width: 0.5em;
+  height: 0.5em;
+  margin: 0.4em auto 0;
+  border-radius: var(--r-round);
+  background: var(--err);
+}
+.cd-editor .cm-editor .cm-lint-marker-warning {
+  background: var(--warn);
+}
+.cd-editor .cm-editor .cm-lint-marker-info {
+  background: var(--accent);
+}
+.cd-editor .cm-editor :is(.cm-diagnostic-error, .cm-diagnostic-warning, .cm-diagnostic-info) {
+  border-left-color: var(--err);
+  font-family: var(--font-ui);
+  font-size: var(--text-small);
+}
+.cd-editor .cm-editor .cm-diagnostic-warning {
+  border-left-color: var(--warn);
+}
+.cd-editor .cm-editor .cm-diagnostic-info {
+  border-left-color: var(--accent);
+}
+.cd-editor .cm-editor .cm-panels-bottom {
+  border-top: 1px solid var(--border);
+  background: var(--surf-panel);
+  color: var(--fg);
+}
+.cd-editor .cm-editor .cm-panel.cm-panel-lint ul [aria-selected] {
+  background: var(--accent-soft);
+  color: var(--fg);
+}
+.cd-refs {
+  display: flex;
+  flex-direction: column;
+  max-height: 30%;
+  border-top: 1px solid var(--border);
+  background: var(--surf-panel);
+}
+.cd-refs-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-2) var(--space-8);
+}
+.cd-refs-list {
+  overflow: auto;
+}
+.cd-refs-text {
+  font-family: var(--font-code);
+  white-space: pre;
+}

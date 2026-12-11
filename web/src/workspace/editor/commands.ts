@@ -67,3 +67,6 @@ export type EditorStatus = {
 
 // What the status bar shows for the editor on screen; null while no file view is mounted.
 export const editorStatus = createStore<EditorStatus | null>(null);
+
+// TypeScript diagnostics of the file view (tsClient.ts), counted for the status bar; null for other files.
+export const tsProblems = createStore<{ view: EditorView; errors: number; warnings: number } | null>(null);

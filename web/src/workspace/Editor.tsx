@@ -23,6 +23,8 @@ import { insertSpaces, minimap, renderWhitespace, stickyScroll, tabSize } from '
 import { minimapView } from './editor/minimap';
 import { stickyScrollView } from './editor/stickyScroll';
 import { boundaryWhitespace } from './editor/whitespace';
+import { TS_COMMANDS, isTsFile, tsFeatures } from './editor/tsClient';
+import { References } from './editor/References';
 import { blame } from './blame/blameExtension';
 
 export type FileData = {
@@ -215,6 +217,7 @@ export function Editor({
               ]),
               formatTarget.of({ path: file.path, chat }),
               blame(file.path),
+              tsFeatures(file.path),
               vscodeEditing,
               keymap.of([indentWithTab, ...defaultKeymap, ...historyKeymap]),
               EditorView.updateListener.of((u) => {
@@ -273,7 +276,7 @@ export function Editor({
         view.dispatch({ selection: { anchor: head } });
       }
       viewRef.current = view;
-      if (edit) setActiveEditor(view, EDITOR_COMMANDS);
+      if (edit) setActiveEditor(view, isTsFile(file.path) ? [...EDITOR_COMMANDS, ...TS_COMMANDS] : EDITOR_COMMANDS);
       scroller.addEventListener('scroll', drop, { passive: true });
     });
     return () => {
@@ -343,6 +346,7 @@ export function Editor({
         </span>
       )}
       {ask && <Confirm {...ask} onClose={() => setAsk(null)} />}
+      {edit && <References />}
       <GoToLine viewRef={viewRef} />
     </>
   );

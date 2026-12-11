@@ -125,6 +125,15 @@ unsaved edits. `op` is `quickinfo` (`{info: {kind, text, docs}}`, or `null`), `d
 project are dropped) or `diagnostics` (syntactic plus semantic, `{diagnostics}` with `severity` error, warning or
 info); `pos` is the 0-based offset in `text`. A failed request answers `{error}`.
 
+In the file view (`web/src/workspace/editor/tsClient.ts`, only for those extensions):
+- Hovering a symbol shows a card with its highlighted type and its docs.
+- F12 or ⌘-click goes to the definition: the caret moves within the file, or the other file opens at its line.
+- ⇧F12 opens the References panel under the editor (`editor/References.tsx`), one row per reference with its line;
+  a click goes there, Esc or the close button closes it.
+- Diagnostics come through `@codemirror/lint` 750ms after typing stops: a wavy underline (error, warning, info
+  colours), a dot in the gutter, the message on hover, F8 to the next one. The status bar shows the error and warning
+  count before Ln/Col; a click opens the problems list (also the palette's Editor: Show Problems).
+
 ## Settings
 
 Settings > Editor (`web/src/app/shell/settings/EditorSettings.tsx`, values in `web/src/workspace/editor/settings.ts`,

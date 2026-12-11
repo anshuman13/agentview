@@ -875,6 +875,7 @@ const GET: Record<string, (u: URL) => unknown> = {
   '/api/git/details': commitDetails,
   '/api/git/file': revFile,
   '/api/git/log': fileLog,
+  '/api/ts': () => ({ error: 'No tsserver in the stub' }),
   '/api/git/compare': () => ({
     ...branchDiff,
     commits: [{ hash: 'def5678', subject: 'Add a test', at: Date.now() - 7_200_000 }],

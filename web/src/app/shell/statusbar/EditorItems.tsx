@@ -1,19 +1,37 @@
 import { useState } from 'react';
 import { Pressable, QuickPick, Tooltip } from '../../../ui';
-import { editorStatus, type EditorStatus } from '../../../workspace/editor/commands';
+import { Icon } from '../../../ui/Icon';
+import { editorStatus, tsProblems, type EditorStatus } from '../../../workspace/editor/commands';
 
-// VS Code's right-hand editor items while a file is shown: Ln/Col (opens Go to Line), indent (Change Indentation),
-// encoding, line endings and language. Negative data-drop values make a narrow bar hide them before its own items.
+// VS Code's right-hand editor items while a file is shown: TypeScript problems (opens the lint panel), Ln/Col
+// (opens Go to Line), indent (Change Indentation), encoding, line endings and language.
+// Negative data-drop values make a narrow bar hide them before its own items.
 export function EditorItems() {
   const status = editorStatus.use();
+  const problems = tsProblems.use();
   const [pick, setPick] = useState<'indent' | 'spaces' | 'tabs' | null>(null);
   if (!status) return null;
   const { line, col, selected, selections, indent, eol, language } = status;
   const sel =
     selections > 1 ? ` (${selections} selections, ${selected} selected)` : selected ? ` (${selected} selected)` : '';
   const goTo = () => void import('../../../workspace/editor/find').then((m) => m.openGoToLine(status.view));
+  const shown = problems?.view === status.view ? problems : null;
+  const showProblems = () => void import('@codemirror/lint').then((m) => m.openLintPanel(status.view));
   return (
     <>
+      {shown && (
+        <span data-drop="-5">
+          <Tooltip text="Show Problems" describe={false}>
+            <Pressable
+              className="item"
+              aria-label={`${shown.errors} errors, ${shown.warnings} warnings. Show Problems`}
+              onClick={showProblems}
+            >
+              <Icon name="error" small /> {shown.errors} <Icon name="warning" small /> {shown.warnings}
+            </Pressable>
+          </Tooltip>
+        </span>
+      )}
       <span data-drop="0">
         <Tooltip text="Go to Line/Column" describe={false}>
           <Pressable className="item" aria-label={`Ln ${line}, Col ${col}${sel}. Go to Line`} onClick={goTo}>

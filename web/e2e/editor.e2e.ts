@@ -431,3 +431,80 @@ test('search across files: regex, grouped results and Replace All writes once pe
       { path: 'web/src/b.ts', body: 'export const bar3 = 3;\n' },
     ]);
 });
+
+test('TypeScript: hover card, error squiggle, F12 to another file and Shift+F12 references', async ({ page }, info) => {
+  const code = 'export const limit = 10;\nexport const total: string = limit;\n';
+  const ops: string[] = [];
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => {
+      const path = new URL(r.request().url()).searchParams.get('path') ?? '';
+      return r.fulfill({ json: { content: path.endsWith('compaction.ts') ? code : files[path], mtime: 1 } });
+    },
+  );
+  await page.route(
+    (u) => u.pathname === '/api/ts',
+    (r) => {
+      const { op } = r.request().postDataJSON() as { op: string };
+      ops.push(op);
+      const at = (path: string, line: number, text?: string) => ({
+        path,
+        line,
+        col: 14,
+        endLine: line,
+        endCol: 19,
+        text,
+      });
+      const replies: Record<string, unknown> = {
+        diagnostics: {
+          diagnostics: [
+            {
+              line: 2,
+              col: 14,
+              endLine: 2,
+              endCol: 19,
+              message: "Type 'number' is not assignable to type 'string'.",
+              code: 2322,
+              severity: 'error',
+            },
+          ],
+        },
+        quickinfo: { info: { kind: 'const', text: 'const limit: 10', docs: 'How many turns a chat keeps.' } },
+        definition: { spans: [at('server/src/session/chatMentions.ts', 1)] },
+        references: {
+          spans: [
+            at('server/src/session/compaction.ts', 1, 'export const limit = 10;'),
+            at('server/src/session/compaction.ts', 2, 'export const total: string = limit;'),
+          ],
+        },
+      };
+      return r.fulfill({ json: replies[op] });
+    },
+  );
+  await openExplorer(page);
+  await page.getByRole('tree', { name: 'Files' }).locator('[data-path="server/src/session/compaction.ts"]').click();
+  const pane = page.locator('.cd-pane');
+  const content = pane.locator('.cm-content');
+  await expect(content).toContainText('limit = 10');
+  await expect(pane.locator('.cm-lintRange-error')).toHaveText('total');
+  const bar = page.locator('footer.statusbar');
+  await expect(bar.getByRole('button', { name: /^1 errors, 0 warnings/ })).toBeVisible();
+
+  await content.getByText('limit', { exact: true }).last().hover();
+  const card = pane.locator('.cd-ts-hover');
+  await expect(card).toContainText('const limit: 10');
+  await expect(card).toContainText('How many turns a chat keeps.');
+  await pane.screenshot({ path: info.outputPath('editor-ts-hover.png') });
+
+  await content.getByText('limit', { exact: true }).first().click();
+  await page.keyboard.press('Shift+F12');
+  const refs = page.getByRole('region', { name: 'References' });
+  await expect(refs.getByRole('listitem')).toHaveCount(2);
+  await expect(refs).toContainText("2 references to 'limit' in 1 file");
+  await refs.getByRole('listitem').nth(1).click();
+  await expect(bar.getByRole('button', { name: /^Ln 2, Col 14/ })).toBeVisible();
+
+  await page.keyboard.press('F12');
+  await expect(content).toContainText('mentions = []');
+  expect(ops).toContain('definition');
+});
