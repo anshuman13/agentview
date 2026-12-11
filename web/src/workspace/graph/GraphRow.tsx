@@ -165,10 +165,21 @@ export function CommitRow({
   );
 }
 
-export function WorkRow({ count, selected, onClick }: { count: number; selected: boolean; onClick: () => void }) {
+export function WorkRow({
+  count,
+  selected,
+  onClick,
+  menu,
+}: {
+  count: number;
+  selected: boolean;
+  onClick: () => void;
+  menu?: ReactNode;
+}) {
   return (
     <ListRow
       className="graph-row graph-work"
+      menu={menu}
       data-key="work"
       selected={selected}
       icon={<Lanes />}

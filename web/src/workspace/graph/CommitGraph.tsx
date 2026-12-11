@@ -14,10 +14,11 @@ import {
 import { RowGap, rowHeight, useRowSlice } from '../../ui/hooks/useRowSlice';
 import { save, stored } from '../../ui/util';
 import { CommitDetails, WorkDetails, panelRows, useDetails } from './CommitDetails';
-import { CommitMenuItems, restoreFile, rewritable, undoable } from './CommitMenu';
+import { CommitMenuItems, copy, restoreFile, rewritable, undoable } from './CommitMenu';
 import { CommitRow, WorkRow } from './GraphRow';
 import { StashMenuItems } from '../refs/RefLists';
 import { GraphMinimap } from './GraphMinimap';
+import { fetchPatch } from './gitApi';
 import { useGraphKeys } from './graphKeys';
 import { headHistory, panelOf, panelSlots, toggleSelected } from './panel';
 import { type GraphScope, graphScope, setGraphScope, useGraph, useStats, type GraphState } from './useGraph';
@@ -237,7 +238,19 @@ export function CommitGraph({
         />
       );
     if (n < work)
-      return <WorkRow key="work" count={files.length} selected={picked === 'work'} onClick={() => pick('work')} />;
+      return (
+        <WorkRow
+          key="work"
+          count={files.length}
+          selected={picked === 'work'}
+          onClick={() => pick('work')}
+          menu={
+            <MenuItem icon="copy" onClick={() => copy(fetchPatch('work'))}>
+              Copy Changes (Patch)
+            </MenuItem>
+          }
+        />
+      );
     const c = list.commits[n - work];
     return (
       <CommitRow

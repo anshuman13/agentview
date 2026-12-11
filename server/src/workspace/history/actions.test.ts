@@ -842,3 +842,33 @@ describe('remotes', () => {
     expect(me.sh(['branch', '-r'])).not.toContain('mirror/');
   });
 });
+
+describe('patches', () => {
+  it('copies a commit or the working tree as a patch and applies it in a clone', async () => {
+    const { me, other } = remoteSetup();
+    write(me.dir, 'a.txt', 'one\ntwo\n');
+    me.sh(['commit', '-q', '-am', 'two']);
+    const { patch } = await route<{ patch: string }>(me.dir, 'patch', { rev: head(me.sh) });
+    expect(patch).toContain('Subject: [PATCH] two');
+    await post(other.dir, 'apply-patch', { patch });
+    expect(readFileSync(path.join(other.dir, 'a.txt'), 'utf8')).toBe('one\ntwo\n');
+
+    write(me.dir, 'a.txt', 'one\ntwo\nthree\n');
+    const work = await route<{ patch: string }>(me.dir, 'patch', { rev: 'work' });
+    expect(work.patch).toContain('+three');
+    expect((await route<{ patch: string }>(me.dir, 'patch', { rev: 'INDEX' })).patch).toBe('');
+    await expect(post(other.dir, 'apply-patch', { patch: '  ' })).rejects.toThrow('The patch is empty');
+    await expect(route(me.dir, 'patch', { rev: '--output=x' })).rejects.toThrow('rev must be');
+  });
+
+  it('leaves a conflicting patch in git state', async () => {
+    const { me, other } = remoteSetup();
+    write(me.dir, 'a.txt', 'mine\n');
+    const { patch } = await route<{ patch: string }>(me.dir, 'patch', { rev: 'work' });
+    write(other.dir, 'a.txt', 'theirs\n');
+    other.sh(['commit', '-q', '-am', 'theirs']);
+    await expect(post(other.dir, 'apply-patch', { patch })).rejects.toThrow('with conflicts');
+    expect(readFileSync(path.join(other.dir, 'a.txt'), 'utf8')).toContain('<<<<<<<');
+    expect(other.sh(['status', '--porcelain'])).toBe('UU a.txt');
+  });
+});

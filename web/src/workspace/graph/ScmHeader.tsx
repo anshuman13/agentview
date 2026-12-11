@@ -5,6 +5,7 @@ import {
   Banner,
   Button,
   Confirm,
+  type ConfirmRequest,
   IconButton,
   MenuItem,
   MoreMenu,
@@ -12,11 +13,12 @@ import {
   QuickPick,
   SplitButton,
   Tooltip,
+  toast,
 } from '../../ui';
 import { postGit } from '../fileApi';
 import type { CompareState } from '../compare/Compare';
 import { useAutoFetch } from './autoFetch';
-import { fetchRefs } from './gitApi';
+import { fetchRefs, patchFiles } from './gitApi';
 import { age } from './GraphRow';
 
 export const fetchedText = (at?: number) => {
@@ -199,20 +201,64 @@ function OperationBanner({
   );
 }
 
-function ScmMore({ auto }: { auto: ReturnType<typeof useAutoFetch> }) {
+// The clipboard's patch, applied with git apply --3way after a Confirm listing its files.
+const applyPatch = async (run: (action: string, body: object) => Promise<boolean>): Promise<ConfirmRequest | null> => {
+  const patch = await navigator.clipboard.readText().catch(() => '');
+  const files = patchFiles(patch);
+  if (!files.length) {
+    toast('The clipboard holds no patch');
+    return null;
+  }
+  return {
+    title: 'Apply patch from clipboard?',
+    detail: `It changes ${files.length === 1 ? '1 file' : `${files.length} files`}. A conflict leaves conflict markers to resolve under Changes.`,
+    body: (
+      <ul className="ex-replace-files">
+        {files.map((f) => (
+          <li key={f}>{f}</li>
+        ))}
+      </ul>
+    ),
+    action: 'Apply Patch',
+    icon: 'diff',
+    neutral: true,
+    run: () => run('apply-patch', { patch }),
+  };
+};
+
+function ScmMore({
+  auto,
+  run,
+}: {
+  auto: ReturnType<typeof useAutoFetch>;
+  run: (action: string, body: object) => Promise<boolean>;
+}) {
   const [open, setOpen] = useState(false);
+  const [ask, setAsk] = useState<ConfirmRequest | null>(null);
   return (
-    <MoreMenu open={open} setOpen={setOpen} className="scm-more">
-      <MenuItem
-        icon={auto.on ? 'check' : 'blank'}
-        onClick={() => {
-          setOpen(false);
-          auto.toggle();
-        }}
-      >
-        Fetch Automatically
-      </MenuItem>
-    </MoreMenu>
+    <>
+      <MoreMenu open={open} setOpen={setOpen} className="scm-more">
+        <MenuItem
+          icon={auto.on ? 'check' : 'blank'}
+          onClick={() => {
+            setOpen(false);
+            auto.toggle();
+          }}
+        >
+          Fetch Automatically
+        </MenuItem>
+        <MenuItem
+          icon="diff"
+          onClick={() => {
+            setOpen(false);
+            void applyPatch(run).then(setAsk);
+          }}
+        >
+          Apply Patch from Clipboard...
+        </MenuItem>
+      </MoreMenu>
+      {ask && <Confirm {...ask} onClose={() => setAsk(null)} />}
+    </>
   );
 }
 
@@ -260,7 +306,7 @@ export function ScmHeader({
         actions={
           <>
             <IconButton icon="refresh" label="Refresh" onClick={onRefresh} />
-            <ScmMore auto={auto} />
+            <ScmMore auto={auto} run={run} />
           </>
         }
       />

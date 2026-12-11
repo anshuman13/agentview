@@ -28,6 +28,13 @@ export const fetchSearch = (q: string, skip: number, scope?: string, limit = PAG
   get<GraphSearch>('search', { q, skip, limit, scope });
 export const fetchRefs = () => get<GitRefs>('refs', {});
 export const fetchDetails = (hash: string) => get<GitCommitDetail>('details', { hash });
+// A commit's changes as a patch; `work` the working tree against HEAD.
+export const fetchPatch = (rev: string) => get<{ patch: string }>('patch', { rev }).then((r) => r.patch);
+
+// The files a patch touches, from its `diff --git a/x b/y` lines.
+export const patchFiles = (patch: string) => [
+  ...new Set([...patch.matchAll(/^diff --git a\/.+? b\/(.+)$/gm)].map((m) => m[1])),
+];
 export const fetchRevFile = (rev: string, path: string) => get<GitRevFile>('file', { rev, path });
 export const fetchBlame = (path: string, rev?: string, hideWs?: boolean) =>
   get<GitBlame>('blame', { path, rev, ws: hideWs ? '0' : undefined });

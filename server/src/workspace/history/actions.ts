@@ -5,6 +5,7 @@ import { execText } from '../../execText.js';
 import { safeResolve } from '../paths.js';
 import { operation } from './graph.js';
 import { guardedGit } from './guard.js';
+import { applyPatch } from './patch.js';
 
 type Body = Record<string, unknown>;
 
@@ -373,6 +374,7 @@ const ACTIONS: Record<string, (cwd: string, body: Body) => Promise<unknown>> = {
   'stage-hunk': stageHunk,
   'unstage-hunk': unstageHunk,
   rewrite,
+  'apply-patch': applyPatch,
   'stash-push': stashPush,
   'stash-apply': (cwd, body) => guardedGit(cwd, ['stash', 'apply', stashRef(body)]),
   'stash-pop': (cwd, body) => guardedGit(cwd, ['stash', 'pop', stashRef(body)]),

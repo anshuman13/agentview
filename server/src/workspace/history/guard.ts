@@ -41,9 +41,15 @@ export function denied(repo: string, args: string[], home?: string) {
 }
 
 // Every Source Control write runs through here: a command the deny rules name is refused before git starts.
-export async function guardedGit(cwd: string, args: string[], home?: string, env?: Record<string, string>) {
+export async function guardedGit(
+  cwd: string,
+  args: string[],
+  home?: string,
+  env?: Record<string, string>,
+  input?: string,
+) {
   const root = (await git(cwd, ['rev-parse', '--show-toplevel'])).trim();
   const hit = denied(root, args, home);
   if (hit) throw new Error(`Blocked by the deny rules: ${hit}`);
-  return git(cwd, args, [0], env);
+  return git(cwd, args, [0], env, input);
 }

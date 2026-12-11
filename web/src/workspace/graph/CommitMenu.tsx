@@ -1,7 +1,7 @@
 import type { GraphCommit, GraphPage } from '../../../../shared/protocol';
 import { type ConfirmRequest, MenuItem, MenuSeparator, toast } from '../../ui';
 import { copyText } from '../../ui/util';
-import { fetchDetails } from './gitApi';
+import { fetchDetails, fetchPatch } from './gitApi';
 import { githubCommit, githubPull } from './github';
 
 type Run = (action: string, body: object) => Promise<boolean>;
@@ -191,6 +191,9 @@ export function CommitMenuItems({
       </MenuItem>
       <MenuItem icon="copy" onClick={() => copy(fetchDetails(hash).then((d) => d.message))}>
         Copy Message
+      </MenuItem>
+      <MenuItem icon="copy" onClick={() => copy(fetchPatch(hash))}>
+        Copy Changes (Patch)
       </MenuItem>
       {github && (
         <MenuItem icon="github" onClick={() => window.open(github, '_blank', 'noreferrer')}>

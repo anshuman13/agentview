@@ -124,6 +124,41 @@ test('Fetch Automatically fetches once the last fetch is 5 minutes old', async (
   await expect(page.getByRole('menuitem', { name: 'Fetch Automatically' }).locator('.codicon-check')).toBeVisible();
 });
 
+test('copies the working changes as a patch and applies one from the clipboard', async ({ page }) => {
+  const revs: string[] = [];
+  const posts: unknown[] = [];
+  await page.route(
+    (u) => u.pathname === '/api/git/patch',
+    (r) => {
+      revs.push(new URL(r.request().url()).searchParams.get('rev') ?? '');
+      return r.fulfill({ json: { patch: '' } });
+    },
+  );
+  await page.route(
+    (u) => u.pathname === '/api/git/apply-patch',
+    (r) => {
+      posts.push(r.request().postDataJSON());
+      return r.fulfill({ json: { ok: true } });
+    },
+  );
+  await screens['source-control'](page);
+  await page.locator('.graph-work').click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Copy Changes (Patch)' }).click();
+  await expect.poll(() => revs).toEqual(['work']);
+
+  const patch = 'diff --git a/src/a.ts b/src/a.ts\n--- a/src/a.ts\n+++ b/src/a.ts\n@@ -1 +1 @@\n-a\n+b\n';
+  await page.evaluate((text) => {
+    Object.defineProperty(navigator.clipboard, 'readText', { value: () => Promise.resolve(text) });
+  }, patch);
+  await page.locator('.scm-more').getByRole('button', { name: 'More' }).click();
+  await page.getByRole('menuitem', { name: 'Apply Patch from Clipboard...' }).click();
+  const dialog = page.getByRole('alertdialog');
+  await expect(dialog).toContainText('It changes 1 file');
+  await expect(dialog.getByRole('listitem')).toHaveText(['src/a.ts']);
+  await dialog.getByRole('button', { name: 'Apply Patch' }).click();
+  await expect.poll(() => posts).toEqual([{ patch }]);
+});
+
 test('commit search swaps the graph for matches and Esc brings it back', async ({ page }, info) => {
   await screens['source-control'](page);
   const graph = page.getByRole('tree', { name: 'Commit graph' });
@@ -347,6 +382,7 @@ test('a commit menu offers copy, GitHub, branch, tag, cherry-pick, revert and co
   await expect(items).toHaveText([
     'Copy SHA',
     'Copy Message',
+    'Copy Changes (Patch)',
     'Open on GitHub',
     'Checkout (Detached)...',
     'Create Branch Here...',
