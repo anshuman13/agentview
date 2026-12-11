@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import type { GitFile } from '../../../../shared/protocol';
 import { Confirm, type ConfirmRequest, MenuItem, MoreMenu, RowList, SearchBox, SectionHeader } from '../../ui';
 import { RowGap, rowHeight, useRowSlice } from '../../ui/hooks/useRowSlice';
@@ -31,6 +31,18 @@ function useSettled(text: string) {
     return () => clearTimeout(t);
   }, [text]);
   return settled;
+}
+
+// WebKit moves the box's scrollTop by itself when a render swaps the windowed rows and gaps above and below the view
+// (to the top when the bottom gap goes, as it does next to a page load; `overflow-anchor: none` does not stop it).
+// The position read in render, before the DOM changes, is put back once they are in.
+function useKeptScroll(box: RefObject<HTMLElement | null>) {
+  const before = useRef<number | null>(null);
+  before.current = box.current?.scrollTop ?? null;
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (el && before.current !== null && el.scrollTop !== before.current) el.scrollTop = before.current;
+  });
 }
 
 // The load error, or "No commits match" for a search that found nothing.
@@ -82,6 +94,7 @@ export function CommitGraph({
     ? null
     : panelOf(picked, work, list.commits, panelRows(picked, files.length, details?.detail));
   const count = work + list.commits.length + (panel?.size ?? 0);
+  useKeptScroll(box);
   const slice = useRowSlice(box, open ? count : 0);
   const { next } = list;
   useEffect(() => {

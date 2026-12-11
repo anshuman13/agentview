@@ -22,10 +22,20 @@ test('the commit graph pages in 1000 commits and keeps under 100 rows in the DOM
   await screens['source-control'](page);
   const box = page.locator('.graph-scroll');
   const last = page.getByRole('treeitem', { name: /^Change number 1,/ });
-  await expect(async () => {
-    await box.evaluate((el) => el.scrollTo(0, el.scrollHeight));
-    await expect(last).toBeVisible({ timeout: 300 });
-  }).toPass({ timeout: 10_000 });
+  await expect(page.locator('.graph-row').first()).toBeVisible();
+  // Each scroll to the end loads the next page; the view stays where it was while the rows below it arrive.
+  // 1000 commits and Working Changes, 22px rows.
+  for (let height = await box.evaluate((el) => el.scrollHeight); height < 22_000; ) {
+    const top = await box.evaluate((el) => {
+      el.scrollTop = el.scrollHeight;
+      return el.scrollTop;
+    });
+    await expect.poll(() => box.evaluate((el) => el.scrollHeight)).toBeGreaterThan(height);
+    expect(await box.evaluate((el) => el.scrollTop)).toBe(top);
+    height = await box.evaluate((el) => el.scrollHeight);
+  }
+  await box.evaluate((el) => el.scrollTo(0, el.scrollHeight));
+  await expect(last).toBeVisible();
   expect(await page.locator('.graph-row').count()).toBeLessThan(100);
 });
 
@@ -41,9 +51,14 @@ test('the minimap shows commits per day and a click scrolls to that day', async 
   const before = await view.boundingBox();
   const box = await map.boundingBox();
   if (!box || !before) throw new Error('no minimap');
-  await map.click({ position: { x: box.width / 2, y: box.height / 2 } });
-  await expect.poll(() => page.locator('.graph-scroll').evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
-  await expect.poll(async () => (await view.boundingBox())?.x ?? 0).toBeGreaterThan(before.x + box.width / 4);
+  await map.click({ position: { x: box.width - 2, y: box.height / 2 } });
+  // The oldest loaded day is next to the end of the rows, so the next page loads under the view and it stays put.
+  const scroll = page.locator('.graph-scroll');
+  await expect.poll(() => scroll.evaluate((el) => el.scrollHeight)).toBeGreaterThan(5000);
+  const top = await scroll.evaluate((el) => el.scrollTop);
+  expect(top).toBeGreaterThan(3000);
+  await expect.poll(async () => (await view.boundingBox())?.x ?? 0).toBeGreaterThan(before.x);
+  expect(await scroll.evaluate((el) => el.scrollTop)).toBe(top);
   await page.screenshot({ path: info.outputPath('minimap.png') });
   expect(await page.evaluate(() => localStorage.getItem('agentview.graphMinimap'))).toBe('true');
 });
