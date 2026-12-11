@@ -42,6 +42,8 @@ import { rowKey, viewedAfter } from '../../../../shared/chat/viewed';
 import '../../styles/features/changes.css';
 
 type Run = (action: string, body: object) => Promise<boolean>;
+type Side = 'ours' | 'theirs';
+const EDITED = /has edits beyond the conflict markers/;
 const paths = (list: GitFile[]) => ({ paths: list.map((f) => f.path) });
 const stashOf = (list: GitFile[]): StashRequest => ({
   ...paths(list),
@@ -173,6 +175,8 @@ function RowMenuItems({
   onOpen,
   onStash,
   onDiscard,
+  onResolve,
+  rebase,
   viewed,
 }: {
   file: GitFile;
@@ -180,6 +184,8 @@ function RowMenuItems({
   onOpen: () => void;
   onStash: () => void;
   onDiscard?: () => void;
+  onResolve?: (side: Side) => void;
+  rebase?: boolean;
   viewed?: { on: boolean; toggle: () => void };
 }) {
   const attach = () => {
@@ -198,6 +204,17 @@ function RowMenuItems({
         <MenuItem icon={viewed.on ? 'circle-large-outline' : 'pass'} onClick={viewed.toggle}>
           {viewed.on ? 'Mark as Not Viewed' : 'Mark as Viewed'}
         </MenuItem>
+      )}
+      {onResolve && (
+        <>
+          <MenuSeparator />
+          <MenuItem icon="arrow-left" onClick={() => onResolve('ours')}>
+            {rebase ? 'Accept All from Upstream' : 'Accept All Current'}
+          </MenuItem>
+          <MenuItem icon="arrow-right" onClick={() => onResolve('theirs')}>
+            {rebase ? 'Accept All from Your Commit' : 'Accept All Incoming'}
+          </MenuItem>
+        </>
       )}
       <MenuSeparator />
       <CopyPathItems path={file.path} cwd={cwd} />
@@ -416,6 +433,26 @@ export function Changes() {
 
   const discard = (list: GitFile[]) => setAsk({ ...discardAsk(list), run: () => run('discard', paths(list)) });
   const stashFiles = (list: GitFile[]) => setStash(stashOf(list));
+  // Take a conflicted file from one side; the server refuses a file edited by hand until the Confirm says so.
+  const resolve = async (f: GitFile, side: Side) => {
+    setFailed('');
+    try {
+      await postGit('resolve-file', { path: f.path, side });
+    } catch (err) {
+      const text = errText(err);
+      if (!EDITED.test(text)) setFailed(text);
+      else
+        setAsk({
+          title: `Replace ${f.path}?`,
+          detail: 'The file has edits beyond the conflict markers. Taking one side whole drops them.',
+          warning: 'This cannot be undone.',
+          action: 'Replace',
+          run: () => run('resolve-file', { path: f.path, side, force: true }),
+        });
+    } finally {
+      reload();
+    }
+  };
 
   return (
     <Pane
@@ -469,6 +506,8 @@ export function Changes() {
               cwd={cwd}
               onOpen={() => open(f)}
               onStash={() => stashFiles(targets(f, conflicts))}
+              onResolve={(side) => void resolve(f, side)}
+              rebase={graph.page?.operation === 'rebase'}
               viewed={viewedItem(f)}
             />
           )}
