@@ -332,6 +332,47 @@ describe('stashes and the deny guard', () => {
   });
 });
 
+describe('undo commit', () => {
+  it('undoes an unpushed commit with its changes staged', async () => {
+    const { me } = remoteSetup();
+    write(me.dir, 'a.txt', 'two\n');
+    me.sh(['commit', '-q', '-am', 'local']);
+    await post(me.dir, 'undo-commit', { hash: head(me.sh) });
+    expect(me.sh(['log', '-1', '--format=%s'])).toBe('init');
+    expect(me.sh(['status', '--porcelain'])).toBe('M  a.txt');
+  });
+
+  it('refuses a pushed, root or merge commit, a moved HEAD and a denied reset', async () => {
+    const { me } = remoteSetup();
+    write(me.dir, 'a.txt', 'pushed\n');
+    me.sh(['commit', '-q', '-am', 'pushed']);
+    me.sh(['push', '-q']);
+    await expect(post(me.dir, 'undo-commit', {})).rejects.toThrow('already pushed');
+    const root = tempRepo();
+    write(root.dir, 'a.txt', 'one\n');
+    root.sh(['add', '.']);
+    root.sh(['commit', '-q', '-m', 'init']);
+    await expect(post(root.dir, 'undo-commit', {})).rejects.toThrow('first commit');
+
+    me.sh(['checkout', '-q', '-b', 'side']);
+    write(me.dir, 'b.txt', 'b\n');
+    me.sh(['add', '.']);
+    me.sh(['commit', '-q', '-m', 'side']);
+    me.sh(['checkout', '-q', 'main']);
+    write(me.dir, 'a.txt', 'two\n');
+    me.sh(['commit', '-q', '-am', 'main']);
+    me.sh(['merge', '-q', '--no-edit', 'side']);
+    await expect(post(me.dir, 'undo-commit', {})).rejects.toThrow('merge commit');
+
+    me.sh(['reset', '-q', '--hard', 'HEAD~1']);
+    await expect(post(me.dir, 'undo-commit', { hash: 'abc123' })).rejects.toThrow('HEAD has moved');
+    mkdirSync(path.join(me.dir, '.claude'));
+    write(me.dir, '.claude/settings.json', JSON.stringify({ permissions: { deny: ['Bash(git reset*)'] } }));
+    await expect(post(me.dir, 'undo-commit', {})).rejects.toThrow('Blocked by the deny rules: git reset*');
+    expect(me.sh(['log', '-1', '--format=%s'])).toBe('main');
+  });
+});
+
 describe('refs', () => {
   it('lists branches with upstream counts, remotes, worktrees and contributors', async () => {
     const { me, other } = remoteSetup();

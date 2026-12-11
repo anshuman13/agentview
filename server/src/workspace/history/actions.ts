@@ -68,7 +68,6 @@ async function checkout(cwd: string, body: Body) {
   return guardedGit(cwd, ['checkout', '-q', ...(branch ? [] : ['--detach']), ref, '--']);
 }
 
-// Push the current branch; one with no upstream sets it on origin. Never forced.
 // A pull or rebase that stops on conflicts leaves a rebase for the banner; git prints the conflicts on stdout.
 async function rebasing(cwd: string, args: string[], what: string) {
   try {
@@ -79,6 +78,19 @@ async function rebasing(cwd: string, args: string[], what: string) {
   }
 }
 
+// Undo HEAD with a soft reset so its changes come back staged; only a local, single-parent commit.
+async function undoCommit(cwd: string, body: Body) {
+  const head = (await git(cwd, ['rev-parse', 'HEAD'])).trim();
+  const hash = text(body, 'hash');
+  if (hash && !head.startsWith(hash)) throw new Error('HEAD has moved; reload and try again');
+  const parents = (await git(cwd, ['rev-list', '--parents', '-n', '1', 'HEAD'])).trim().split(' ').length - 1;
+  if (parents === 0) throw new Error('The first commit cannot be undone');
+  if (parents > 1) throw new Error('A merge commit cannot be undone');
+  if ((await git(cwd, ['branch', '-r', '--contains', 'HEAD'])).trim()) throw new Error('This commit is already pushed');
+  return guardedGit(cwd, ['reset', '--soft', 'HEAD~1']);
+}
+
+// Push the current branch; one with no upstream sets it on origin. Never forced.
 async function push(cwd: string) {
   const upstream = await git(cwd, ['rev-parse', '--abbrev-ref', '@{u}'], [0, 128]);
   return upstream.trim() ? guardedGit(cwd, ['push']) : guardedGit(cwd, ['push', '-u', 'origin', 'HEAD']);
@@ -134,6 +146,7 @@ const ACTIONS: Record<string, (cwd: string, body: Body) => Promise<unknown>> = {
     const hash = arg(body, 'hash', 'commit');
     return guardedGit(cwd, ['revert', '--no-edit', ...(await mainline(cwd, hash)), hash]);
   },
+  'undo-commit': undoCommit,
   'stash-push': stashPush,
   'stash-apply': (cwd, body) => guardedGit(cwd, ['stash', 'apply', stashRef(body)]),
   'stash-pop': (cwd, body) => guardedGit(cwd, ['stash', 'pop', stashRef(body)]),

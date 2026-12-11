@@ -101,6 +101,25 @@ test('a commit menu offers copy, GitHub, branch, tag, cherry-pick, revert and co
   await expect(page.getByRole('alertdialog')).toContainText('Create branch at def5678');
 });
 
+test('Undo Commit shows on an unpushed HEAD only and asks first', async ({ page }) => {
+  const posts: unknown[] = [];
+  await page.route(
+    (u) => u.pathname === '/api/git/undo-commit',
+    (r) => {
+      posts.push(r.request().postDataJSON());
+      return r.fulfill({ json: { ok: true } });
+    },
+  );
+  await screens['source-control'](page);
+  const graph = page.getByRole('tree', { name: 'Commit graph' });
+  await graph.locator('.graph-row').filter({ hasText: 'Keep the user signed in' }).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Undo Commit...' }).click();
+  const dialog = page.getByRole('alertdialog');
+  await expect(dialog).toContainText('Undo the last commit?');
+  await dialog.getByRole('button', { name: 'Undo Commit' }).click();
+  await expect.poll(() => posts).toEqual([{ hash: 'abc1234'.padEnd(40, '0') }]);
+});
+
 test('keys move through the graph, open details and a file, and the commit menu', async ({ page }, info) => {
   await screens['source-control'](page);
   const graph = page.getByRole('tree', { name: 'Commit graph' });

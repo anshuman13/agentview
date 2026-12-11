@@ -1,4 +1,4 @@
-import type { GraphCommit } from '../../../../shared/protocol';
+import type { GraphCommit, GraphPage } from '../../../../shared/protocol';
 import { type ConfirmRequest, MenuItem, MenuSeparator, toast } from '../../ui';
 import { copyText } from '../../ui/util';
 import { fetchDetails } from './gitApi';
@@ -27,6 +27,18 @@ export const deleteTag = (name: string, run: Run): ConfirmRequest => ({
   run: () => run('delete-tag', { name }),
 });
 
+// HEAD with one parent, not yet on its upstream (ahead of it, or no upstream).
+export const undoable = (c: GraphCommit, page: GraphPage | null) =>
+  !!page && c.parents.length === 1 && c.refs.some((r) => r.kind === 'head') && (!page.upstream || page.ahead > 0);
+
+const undoCommit = (commit: GraphCommit, run: Run): ConfirmRequest => ({
+  title: 'Undo the last commit?',
+  detail: `${commit.subject}. The commit is removed and its changes come back staged.`,
+  action: 'Undo Commit',
+  neutral: true,
+  run: () => run('undo-commit', { hash: commit.hash }),
+});
+
 // A graph commit's ⋯ and right-click menu. Writes ask first, then go through `run` (Changes' git runner).
 export function CommitMenuItems({
   commit,
@@ -35,8 +47,11 @@ export function CommitMenuItems({
   ask,
   onCompare,
   onCompareWith,
+  undo,
 }: {
   commit: GraphCommit;
+  // HEAD, not yet on its upstream: offer Undo Commit.
+  undo?: boolean;
   origin?: string;
   run: Run;
   ask: (req: ConfirmRequest) => void;
@@ -96,6 +111,11 @@ export function CommitMenuItems({
       <MenuItem icon="discard" onClick={() => apply('Revert', 'revert-commit', 'Revert')}>
         Revert Commit
       </MenuItem>
+      {undo && (
+        <MenuItem icon="discard" onClick={() => ask(undoCommit(commit, run))}>
+          Undo Commit...
+        </MenuItem>
+      )}
       <MenuSeparator />
       <MenuItem icon="git-compare" onClick={() => onCompare(hash)}>
         Compare with HEAD

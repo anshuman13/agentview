@@ -4,7 +4,7 @@ import { Confirm, type ConfirmRequest, MenuItem, MoreMenu, RowList, SearchBox, S
 import { RowGap, rowHeight, useRowSlice } from '../../ui/hooks/useRowSlice';
 import { save, stored } from '../../ui/util';
 import { CommitDetails, WorkDetails, panelRows, useDetails } from './CommitDetails';
-import { CommitMenuItems } from './CommitMenu';
+import { CommitMenuItems, undoable } from './CommitMenu';
 import { CommitRow, WorkRow } from './GraphRow';
 import { useGraphKeys } from './graphKeys';
 import { panelOf, panelSlots } from './panel';
@@ -172,6 +172,7 @@ export function CommitGraph({
             ask={setAsk}
             onCompare={onCompare}
             onCompareWith={onCompareWith}
+            undo={undoable(c, graph.page)}
           />
         }
       />
