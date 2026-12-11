@@ -81,6 +81,16 @@ export const rewritable = (c: GraphCommit, page: GraphPage | null) => {
   };
 };
 
+// A run of unpushed commits on HEAD (newest first), each the parent of the one above it: the hashes Squash Selected folds
+// into the oldest.
+export const squashable = (chosen: GraphCommit[], onHead: Set<string>, page: GraphPage | null) =>
+  onHead.has(chosen[0]?.hash) &&
+  chosen.every(
+    (c, i) => rewritable(c, page).reword && c.parents.length === 1 && (i === 0 || chosen[i - 1].parents[0] === c.hash),
+  )
+    ? chosen.map((c) => c.hash)
+    : undefined;
+
 const squashCommit = (commit: GraphCommit, run: Run): ConfirmRequest => ({
   title: `Squash ${commit.hash.slice(0, 7)} into its parent?`,
   detail: `${commit.subject}. The two commits become one with both messages, and the commits after it are rewritten.`,
@@ -122,6 +132,14 @@ const cherryPickSelected = (hashes: string[], run: Run): ConfirmRequest => ({
   run: () => run('cherry-pick', { hashes }),
 });
 
+const squashSelected = (hashes: string[], run: Run): ConfirmRequest => ({
+  title: `Squash ${hashes.length} commits?`,
+  detail: `They become one commit at ${hashes[hashes.length - 1].slice(0, 7)} with all their messages, and the commits after them are rewritten.`,
+  action: 'Squash',
+  neutral: true,
+  run: () => run('rewrite', { op: 'squash', hashes }),
+});
+
 // Soft keeps the commits' changes staged, Mixed unstaged; there is no hard reset.
 const resetHere = (commit: GraphCommit, run: Run): ConfirmRequest => ({
   title: `Reset current branch to ${commit.hash.slice(0, 7)}?`,
@@ -152,6 +170,7 @@ export function CommitMenuItems({
   rewrite,
   compareSelected,
   pickSelected,
+  squashSelected: squashing,
   onShowInGraph,
 }: {
   commit: GraphCommit;
@@ -164,6 +183,8 @@ export function CommitMenuItems({
   compareSelected?: () => void;
   // Two or more selected non-merge commits off the current branch's history, newest first.
   pickSelected?: string[];
+  // Two or more selected unpushed commits in a row on HEAD's history, newest first.
+  squashSelected?: string[];
   origin?: string;
   run: Run;
   ask: (req: ConfirmRequest) => void;
@@ -275,6 +296,11 @@ export function CommitMenuItems({
       {pickSelected && (
         <MenuItem icon="git-pull-request" onClick={() => ask(cherryPickSelected(pickSelected, run))}>
           Cherry-Pick Selected ({pickSelected.length})...
+        </MenuItem>
+      )}
+      {squashing && (
+        <MenuItem icon="git-merge" onClick={() => ask(squashSelected(squashing, run))}>
+          Squash Selected ({squashing.length})...
         </MenuItem>
       )}
       <MenuItem icon="discard" onClick={() => apply('Revert', 'revert-commit', 'Revert')}>

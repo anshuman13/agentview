@@ -16,7 +16,7 @@ import {
 import { RowGap, rowHeight, useRowSlice } from '../../ui/hooks/useRowSlice';
 import { save, stored } from '../../ui/util';
 import { CommitDetails, WorkDetails, openAllChanges, panelRows, useDetails } from './CommitDetails';
-import { CommitMenuItems, copy, restoreFile, rewritable, undoable } from './CommitMenu';
+import { CommitMenuItems, copy, restoreFile, rewritable, squashable, undoable } from './CommitMenu';
 import { CommitRow, WorkRow } from './GraphRow';
 import { StashMenuItems } from '../refs/RefLists';
 import { refMenus } from '../refs/refMenus';
@@ -364,6 +364,7 @@ export function CommitGraph({
       : {
           compareSelected: chosen.length === 2 ? () => onCompareSelected(chosen[1].hash, chosen[0].hash) : undefined,
           pickSelected: pickable.length > 1 ? pickable.map((p) => p.hash) : undefined,
+          squashSelected: squashable(chosen, onHead, graph.page),
         };
   const isSelected = (hash: string) => picked === hash || selected.includes(hash);
   const ab = { ahead: graph.page?.ahead ?? 0, behind: graph.page?.behind ?? 0 };

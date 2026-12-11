@@ -638,6 +638,23 @@ describe('rewrite', () => {
     expect(me.sh(['show', '--name-only', '--format=', 'HEAD~1'])).toBe('one.txt\ntwo.txt');
   });
 
+  it('squashes selected commits into the oldest, refusing a gap and a pushed commit', async () => {
+    const { me, hash } = local();
+    write(me.dir, 'four.txt', 'four\n');
+    me.sh(['add', '.']);
+    me.sh(['commit', '-q', '-m', 'four']);
+    await expect(post(me.dir, 'rewrite', { op: 'squash', hashes: [hash('four'), hash('two')] })).rejects.toThrow(
+      'next to each other',
+    );
+    await expect(post(me.dir, 'rewrite', { op: 'squash', hashes: [hash('one'), hash('init')] })).rejects.toThrow(
+      'already pushed',
+    );
+    await post(me.dir, 'rewrite', { op: 'squash', hashes: [hash('two'), hash('four'), hash('three')] });
+    expect(me.sh(['log', '--format=%B---'])).toBe('two\n\nthree\n\nfour\n---\none\n---\ninit\n---');
+    expect(me.sh(['show', '--name-only', '--format=', 'HEAD'])).toBe('four.txt\nthree.txt\ntwo.txt');
+    expect(me.sh(['status', '--porcelain'])).toBe('');
+  });
+
   it('rewords a commit with the given message', async () => {
     const { me, hash } = local();
     await post(me.dir, 'rewrite', { op: 'reword', hash: hash('one'), message: 'first\n\nwith $body `x`' });

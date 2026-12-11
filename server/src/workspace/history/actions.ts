@@ -143,9 +143,9 @@ const pushed = async (cwd: string, hash: string) =>
 const parentsOf = async (cwd: string, hash: string) =>
   (await git(cwd, ['rev-list', '--parents', '-n', '1', hash])).trim().split(' ').slice(1);
 
-// The todo line of REWRITE_HASH becomes REWRITE_OP; the editor fails (and the rebase stops) when no line matches.
+// The todo lines of REWRITE_HASH (hashes split by spaces) become REWRITE_OP; the editor fails (and the rebase stops) when no line matches.
 const TODO_EDITOR =
-  'f() { awk \'$1=="pick" && index(ENVIRON["REWRITE_HASH"], $2)==1 { $1=ENVIRON["REWRITE_OP"]; n++ } { print } END { exit !n }\' "$1" > "$1.av" && mv "$1.av" "$1"; }; f';
+  'f() { awk \'BEGIN { k=split(ENVIRON["REWRITE_HASH"], h, " ") } $1=="pick" { for (i=1; i<=k; i++) if (index(h[i], $2)==1) { $1=ENVIRON["REWRITE_OP"]; n++; break } } { print } END { exit !n }\' "$1" > "$1.av" && mv "$1.av" "$1"; }; f';
 
 // The pick line of REWRITE_HASH moves above the pick line before it; fails when that line is not right after another pick.
 const SWAP_EDITOR =
@@ -174,12 +174,45 @@ async function rewriteBase(cwd: string, hash: string, op: 'squash' | 'reword' | 
   return base;
 }
 
+// Contiguous commits on HEAD's first-parent line, all unpushed: the newer ones squash into the oldest in one rebase.
+async function squashMany(cwd: string, hashes: unknown[]) {
+  if (hashes.length < 2 || hashes.some((h) => typeof h !== 'string' || !/^[0-9a-f]{4,40}$/.test(h)))
+    throw new Error('Pick two or more commits');
+  const full = (await git(cwd, ['rev-parse', ...(hashes as string[]).map((h) => `${h}^{commit}`)])).trim().split('\n');
+  const line = (await git(cwd, ['rev-list', '--first-parent', '--max-count=1000', 'HEAD'])).trim().split('\n');
+  const at = [...new Set(full)].map((h) => line.indexOf(h)).sort((a, b) => a - b);
+  if (at.includes(-1)) throw new Error('These commits are not on the current branch');
+  if (at.some((n, i) => i > 0 && n !== at[i - 1] + 1)) throw new Error('Pick commits next to each other');
+  const oldest = line[at[at.length - 1]];
+  const base = await rewriteBase(cwd, oldest, 'drop');
+  const env = {
+    GIT_SEQUENCE_EDITOR: TODO_EDITOR,
+    GIT_EDITOR: 'true',
+    REWRITE_HASH: at
+      .slice(0, -1)
+      .map((n) => line[n])
+      .join(' '),
+    REWRITE_OP: 'squash',
+  };
+  return rebaseTodo(cwd, base, env);
+}
+
+async function rebaseTodo(cwd: string, base: string | undefined, env: Record<string, string>) {
+  try {
+    return await guardedGit(cwd, ['rebase', '-i', base ?? '--root'], undefined, env);
+  } catch (err) {
+    if ((await operation(cwd)) === 'rebase') throw new Error('Rewriting stopped on conflicts');
+    throw err;
+  }
+}
+
 // Squash a commit into its parent (messages combined), reword it, drop it or swap it with its parent, through `git rebase -i`. Only unpushed commits
 // on the current branch, with a clean tree and no merge between them and HEAD.
 async function rewrite(cwd: string, body: Body) {
   const op = text(body, 'op');
   if (op !== 'squash' && op !== 'reword' && op !== 'drop' && op !== 'swap')
     throw new Error('op must be squash, reword, drop or swap');
+  if (op === 'squash' && Array.isArray(body.hashes)) return squashMany(cwd, body.hashes);
   const hash = (await git(cwd, ['rev-parse', '--verify', `${arg(body, 'hash', 'commit')}^{commit}`])).trim();
   const message = String(body.message ?? '');
   if (op === 'reword' && !message.trim()) throw new Error('Commit message is empty');
@@ -191,12 +224,7 @@ async function rewrite(cwd: string, body: Body) {
     REWRITE_OP: op,
     REWRITE_MESSAGE: message,
   };
-  try {
-    return await guardedGit(cwd, ['rebase', '-i', base ?? '--root'], undefined, env);
-  } catch (err) {
-    if ((await operation(cwd)) === 'rebase') throw new Error('Rewriting stopped on conflicts');
-    throw err;
-  }
+  return rebaseTodo(cwd, base, env);
 }
 
 // Move the current branch to `hash`: soft keeps the changes staged, mixed unstaged. Never hard.
