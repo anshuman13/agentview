@@ -726,6 +726,37 @@ test('blame card, file menu and branch rows open GitHub', async ({ page }) => {
   await expect(page.getByRole('menuitem', { name: 'Open Branch on GitHub' })).toHaveCount(0);
 });
 
+test('the Explorer menu opens file and folder history and the file on GitHub', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.open = (url) => {
+      (window as unknown as { opened: string }).opened = String(url);
+      return null;
+    };
+  });
+  await openExplorer(page);
+  const files = page.getByRole('tree', { name: 'Files' });
+  await files.locator('[data-path="server/src/session/compaction.ts"]').click();
+  await files.locator('[data-path="server/src/session/compaction.ts"]').click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Open File on GitHub' }).click();
+  expect(await page.evaluate(() => (window as unknown as { opened: string }).opened)).toBe(
+    'https://github.com/o/r/blob/fix-login/server/src/session/compaction.ts',
+  );
+
+  await openExplorer(page);
+  const asked = page.waitForRequest((r) => new URL(r.url()).pathname === '/api/git/log');
+  await files.locator('[data-path="server"]').click({ button: 'right' });
+  await expect(page.getByRole('menuitem', { name: 'Open File on GitHub' })).toHaveCount(0);
+  await page.getByRole('menuitem', { name: 'Open Folder History' }).click();
+  expect(new URL((await asked).url()).searchParams.get('path')).toBe('server');
+  const folder = page.getByRole('region', { name: 'Folder history' });
+  await expect(folder.locator('.graph-history-of')).toHaveText('server/');
+  await folder.getByRole('button', { name: 'Folder history' }).hover();
+  await folder.getByRole('button', { name: 'Show history of the open file' }).click();
+  await expect(page.getByRole('region', { name: 'File history' }).locator('.graph-history-of')).toHaveText(
+    'compaction.ts',
+  );
+});
+
 test('line history from the blame card, then file history and a compare', async ({ page }, info) => {
   await routeBlame(page);
   await openExplorer(page);
@@ -741,7 +772,7 @@ test('line history from the blame card, then file history and a compare', async 
   await expect(lines.getByRole('region', { name: 'Commit details' })).toContainText('The session now lasts an hour');
   await page.screenshot({ path: info.outputPath('line-history.png') });
   await lines.getByRole('button', { name: 'Line history' }).hover();
-  await lines.getByRole('button', { name: 'Show file history' }).click();
+  await lines.getByRole('button', { name: 'Show history of the open file' }).click();
   const file = page.getByRole('region', { name: 'File history' });
   await expect(file.locator('.graph-row')).toHaveCount(3);
 

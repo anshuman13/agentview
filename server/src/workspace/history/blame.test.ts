@@ -81,6 +81,10 @@ describe('file and line history', () => {
     expect(await subjects({ path: 'src/b.txt', limit: '2', skip: '1' })).toEqual(['Move', 'Change two']);
   });
 
+  it('lists the commits touching any file below a folder', async () => {
+    expect(await subjects({ path: 'src' })).toEqual(['Add four', 'Move']);
+  });
+
   it('lists only the commits that touched a line range', async () => {
     expect(await subjects({ path: 'src/b.txt', lines: '2,2' })).toEqual(['Change two', 'init']);
     expect(await subjects({ path: 'src/b.txt', lines: '4,4' })).toEqual(['Add four']);

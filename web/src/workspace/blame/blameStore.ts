@@ -23,8 +23,8 @@ export function toggleRecent() {
 
 // A file and its 1-based line range.
 export type LineRange = { path: string; start: number; end: number };
-// What Source Control's history section shows: a file's commits, or with a range those that touched its lines.
-export type HistoryTarget = { path: string; start?: number; end?: number };
+// What Source Control's history section shows: a file's or folder's commits, or with a range those that touched its lines.
+export type HistoryTarget = { path: string; dir?: boolean; start?: number; end?: number };
 export const historyOf = createStore<HistoryTarget | null>(null);
 export function showHistory(target: HistoryTarget) {
   historyOf.set(target);

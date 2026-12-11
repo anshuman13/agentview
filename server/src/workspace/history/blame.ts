@@ -1,3 +1,4 @@
+import { statSync } from 'node:fs';
 import path from 'node:path';
 import type { BlameCommit, GitBlame, GraphSearch } from '../../../../shared/protocol.js';
 import { safeGit } from '../git.js';
@@ -70,12 +71,14 @@ export async function blame(cwd: string, query: URLSearchParams): Promise<GitBla
   return { ...result, ...(me && { me }), ...(origin && { origin }) };
 }
 
-// The commits of one file, following renames, or with `lines=a,b` only those that touched lines a to b.
+// The commits of one file, following renames, or of a folder (git refuses --follow there), or with `lines=a,b` only those that touched lines a to b.
 export async function fileLog(cwd: string, query: URLSearchParams): Promise<GraphSearch> {
   const { skip, limit } = paging(query);
   const file = rel(cwd, query);
   const lines = query.get('lines');
   if (lines && !/^\d+,\d+$/.test(lines)) throw new Error('lines must be start,end');
-  const args = lines ? ['-s', `-L${lines}:${file}`, 'HEAD'] : ['--follow', 'HEAD', '--', file];
+  if (lines) return logPage(cwd, ['-s', `-L${lines}:${file}`, 'HEAD'], skip, limit);
+  const dir = statSync(path.join(cwd, file), { throwIfNoEntry: false })?.isDirectory();
+  const args = dir ? ['HEAD', '--', file] : ['--follow', 'HEAD', '--', file];
   return logPage(cwd, args, skip, limit);
 }

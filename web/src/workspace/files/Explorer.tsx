@@ -21,6 +21,7 @@ import { OpenEditors } from './OpenEditors';
 import { keepFile } from '../editor/tabs/tabStore';
 import { parentOf, useFileTree, type Row } from './useFileTree';
 import { EntryInput } from './EntryInput';
+import { HistoryItems } from '../blame/HistoryItems';
 import { createEntry, deleteEntry, dirtyUnder, renameEntry } from './fileOps';
 import { useTreeDrag } from './useTreeDrag';
 import { FileSearch, searching } from './FileSearch';
@@ -183,7 +184,7 @@ function ExplorerView({ cwd }: { cwd: string }) {
   const openFile = useStore((s) => s.ui.openFile);
   const recent = useStore((s) => s.recentFiles);
   const [picking, setPicking] = useState(false);
-  const [copy, setCopy] = useState<MenuPoint | null>(null);
+  const [copy, setCopy] = useState<(MenuPoint & { dir: boolean }) | null>(null);
   const [search, setSearch] = useState(EMPTY_SEARCH);
   const here = findHere(useWorkspace(cwd).folders, cwd);
   const treeId = useId();
@@ -335,7 +336,7 @@ function ExplorerView({ cwd }: { cwd: string }) {
                     t.tree.current?.focus({ preventScroll: true });
                   }}
                   onToggle={() => t.toggle(r.path)}
-                  onMenu={(at) => setCopy({ path: r.path, ...at })}
+                  onMenu={(at) => setCopy({ path: r.path, dir: r.dir, ...at })}
                   drag={dnd.rowProps(r)}
                   dropTarget={r.dir && dnd.over === r.path}
                   input={
@@ -402,6 +403,8 @@ function ExplorerView({ cwd }: { cwd: string }) {
           >
             Delete
           </MenuItem>
+          <MenuSeparator />
+          <HistoryItems path={copy.path} dir={copy.dir} onDone={() => setCopy(null)} />
           <MenuSeparator />
         </CopyPathMenu>
       )}
