@@ -323,7 +323,14 @@ function graphCommits() {
   const rest = Array.from({ length: GRAPH_TOTAL - top.length }, (_, i) => {
     const hash = `a${String(i).padStart(6, '0')}`;
     const parent = i + 1 < GRAPH_TOTAL - top.length ? [`a${String(i + 1).padStart(6, '0')}`] : [];
-    return c(i === 0 ? 'a0a0a0a' : hash, parent, i % 3, 200 + i * 24, `Change number ${GRAPH_TOTAL - top.length - i}`);
+    return c(
+      i === 0 ? 'a0a0a0a' : hash,
+      parent,
+      i % 3,
+      200 + i * 24,
+      `Change number ${GRAPH_TOTAL - top.length - i}`,
+      i === 700 ? [{ name: 'v0.1.0', kind: 'tag' }] : [],
+    );
   });
   return [...top, ...rest];
 }
@@ -407,7 +414,10 @@ const gitRefs = () => ({
       ],
     },
   ],
-  tags: [{ name: 'v1.2.0', hash: full('f0f0f0f') }],
+  tags: [
+    { name: 'v1.2.0', hash: full('f0f0f0f') },
+    { name: 'v0.1.0', hash: full('a000700') },
+  ],
   stashes: [
     {
       ref: 'stash@{0}',

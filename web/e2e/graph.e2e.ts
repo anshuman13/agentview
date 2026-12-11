@@ -219,6 +219,9 @@ test('ref lists show branches, remotes, tags, stashes, worktrees and contributor
   await lists.getByRole('treeitem', { name: 'Branch main' }).click();
   const graph = page.getByRole('tree', { name: 'Commit graph' });
   await expect(graph.locator('.graph-row.selected')).toContainText('Merge branch feature/search into main');
+  await lists.getByRole('treeitem', { name: /^v0\.1\.0/ }).click();
+  await expect(graph.locator('.graph-row.selected')).toContainText('Change number 294');
+  await expect(graph.locator('.graph-row.selected')).toBeInViewport();
 
   await lists.getByRole('treeitem', { name: /^Grace Hopper/ }).click();
   await expect(page.getByRole('searchbox', { name: /Search commits/ })).toHaveValue('author:grace@example.com');

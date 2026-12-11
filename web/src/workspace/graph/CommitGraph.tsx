@@ -15,6 +15,7 @@ const STATS_KEY = 'agentview.graphChanges';
 // The next page loads when the view comes within this many rows of the last loaded one.
 const NEAR_END = 40;
 const SEARCH_WAIT = 250;
+const SEEK_MAX = 5000;
 
 type Run = (action: string, body: object) => Promise<boolean>;
 
@@ -79,18 +80,36 @@ export function CommitGraph({
     if (open && slice.to >= count - NEAR_END) next();
   }, [open, slice.to, count, next]);
 
-  // Open commit from the editor's blame or a ref row: shows the graph with the commit picked, scrolled to when it is loaded.
+  // Open commit from the editor's blame or a ref row: shows the graph with the commit picked, loading pages until the
+  // commit is in one (at most SEEK_MAX commits), then scrolls to it.
   const wanted = commitToOpen.use();
+  const [seek, setSeek] = useState<string | null>(null);
   useEffect(() => {
     if (!wanted) return;
     commitToOpen.set(null);
     setQuery('');
     setOpen(true);
     setPicked(wanted);
-    const i = graph.commits.findIndex((c) => c.hash === wanted);
-    if (i >= 0 && box.current) box.current.scrollTop = Math.max(0, i + work - 2) * rowHeight(box.current);
+    setSeek(wanted);
     box.current?.scrollIntoView({ block: 'nearest' });
-  }, [wanted, graph.commits, work]);
+  }, [wanted]);
+  // A new search, or leaving one, starts the list at the top.
+  const shown = useRef(search);
+  useEffect(() => {
+    if (shown.current === search || !box.current) return;
+    shown.current = search;
+    box.current.scrollTop = 0;
+  }, [search]);
+  const graphNext = graph.next;
+  useEffect(() => {
+    if (!seek) return;
+    const i = graph.commits.findIndex((c) => c.hash === seek);
+    if (i >= 0) {
+      setSeek(null);
+      if (box.current) box.current.scrollTop = Math.max(0, i + work - 2) * rowHeight(box.current);
+    } else if (graph.more && !graph.error && graph.commits.length < SEEK_MAX) graphNext();
+    else if (graph.loaded) setSeek(null);
+  }, [seek, graph.commits, graph.more, graph.error, graph.loaded, graphNext, work]);
 
   // A contributor row's author filter.
   const asked = graphSearch.use();
