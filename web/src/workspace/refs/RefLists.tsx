@@ -14,6 +14,7 @@ import {
   SectionHeader,
 } from '../../ui';
 import { commitToOpen, graphSearch } from '../blame/blameStore';
+import { git } from '../changes/gitStatus';
 import { FileIcon } from '../files/FileIcon';
 import { copyPath } from '../graph/CommitDetails';
 import { copy, createWorktree, deleteRemoteTag, deleteTag } from '../graph/CommitMenu';
@@ -153,13 +154,30 @@ function StashRow({ stash, run, ask }: { stash: RefStash; run: Run; ask: (r: Con
         }
         menu={<StashMenuItems stash={stash} run={run} ask={ask} />}
       />
-      {open && stash.files.map((f) => <StashFile key={f.path} stash={stash} file={f} />)}
+      {open && stash.files.map((f) => <StashFile key={f.path} stash={stash} file={f} run={run} ask={ask} />)}
     </>
   );
 }
 
+const restoreFromStash = (stash: StashRef, path: string, run: Run): ConfirmRequest => ({
+  title: `Restore ${path} from ${stash.ref}?`,
+  detail: 'The working copy of this file is replaced and the result is staged. Its uncommitted changes are lost.',
+  action: 'Restore',
+  run: () => run('stash-file', { ref: stash.ref, path }),
+});
+
 // A stashed file opens read-only against the stash's first parent; an untracked one lives in its third parent.
-function StashFile({ stash, file }: { stash: RefStash; file: GitFile }) {
+function StashFile({
+  stash,
+  file,
+  run,
+  ask,
+}: {
+  stash: RefStash;
+  file: GitFile;
+  run: Run;
+  ask: (r: ConfirmRequest) => void;
+}) {
   const name = file.path.slice(file.path.lastIndexOf('/') + 1);
   const untracked = file.status === '?';
   const hash = untracked ? `${stash.hash}^3` : stash.hash;
@@ -175,6 +193,11 @@ function StashFile({ stash, file }: { stash: RefStash; file: GitFile }) {
       },
       follow: false,
     });
+  // Ask first only when the working file has changes the restore would overwrite.
+  const restore = () =>
+    git.get().status?.files.some((f) => f.path === file.path)
+      ? ask(restoreFromStash(stash, file.path, run))
+      : void run('stash-file', { ref: stash.ref, path: file.path });
   return (
     <ListRow
       indent={2}
@@ -192,6 +215,11 @@ function StashFile({ stash, file }: { stash: RefStash; file: GitFile }) {
           {file.status !== 'D' && (
             <MenuItem icon="git-compare" onClick={() => open(true)}>
               Open Changes with Working File
+            </MenuItem>
+          )}
+          {file.status !== 'D' && (
+            <MenuItem icon="discard" onClick={() => restore()}>
+              Restore File from Stash
             </MenuItem>
           )}
           <MenuSeparator />

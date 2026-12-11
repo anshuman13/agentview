@@ -199,6 +199,16 @@ async function restoreFile(cwd: string, body: Body) {
   return guardedGit(cwd, ['checkout', from, '--', file]);
 }
 
+// Take one file back from a stash, staged; an untracked file kept by `stash push -u` sits in its third parent.
+async function stashFile(cwd: string, body: Body) {
+  const ref = stashRef(body);
+  const file = text(body, 'path');
+  if (!file) throw new Error('Pick a file');
+  const from = (await exists(cwd, `${ref}:${file}`)) ? ref : (await exists(cwd, `${ref}^3:${file}`)) ? `${ref}^3` : '';
+  if (!from) throw new Error(`${file} is not in ${ref}`);
+  return guardedGit(cwd, ['checkout', from, '--', file]);
+}
+
 // Write `content` as the file's index text under its mode. Refused for an untracked or conflicted file, and for one
 // not in HEAD when unstaging.
 async function writeIndex(cwd: string, body: Body, unstage: boolean) {
@@ -388,6 +398,7 @@ const ACTIONS: Record<string, (cwd: string, body: Body) => Promise<unknown>> = {
   'stash-apply': (cwd, body) => guardedGit(cwd, ['stash', 'apply', stashRef(body)]),
   'stash-pop': (cwd, body) => guardedGit(cwd, ['stash', 'pop', stashRef(body)]),
   'stash-drop': (cwd, body) => guardedGit(cwd, ['stash', 'drop', stashRef(body)]),
+  'stash-file': stashFile,
   'stash-branch': async (cwd, body) => {
     const name = await newRefName(cwd, body, 'branch');
     const ref = stashRef(body);

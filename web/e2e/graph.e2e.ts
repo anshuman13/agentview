@@ -1131,6 +1131,14 @@ test('ref lists show branches, remotes, tags, stashes, worktrees and contributor
 
 test('a stash file opens its diff read-only, an untracked one from the third parent', async ({ page }, info) => {
   const revs: string[] = [];
+  const posts: unknown[] = [];
+  await page.route(
+    (u) => u.pathname === '/api/git/stash-file',
+    (r) => {
+      posts.push(r.request().postDataJSON());
+      return r.fulfill({ json: { ok: true } });
+    },
+  );
   page.on('request', (r) => {
     const u = new URL(r.url());
     if (u.pathname === '/api/git/file') revs.push(u.searchParams.get('rev') ?? '');
@@ -1149,11 +1157,23 @@ test('a stash file opens its diff read-only, an untracked one from the third par
   await expect(page.getByRole('menu').getByRole('menuitem')).toHaveText([
     'Open Changes',
     'Open Changes with Working File',
+    'Restore File from Stash',
     'Copy Path',
   ]);
   await page.getByRole('menuitem', { name: 'Open Changes', exact: true }).click();
   await expect(page.locator('.cd-crumbs')).toContainText('session.ts (stash@{0})');
   expect(revs).toContain(`${'c0c0c0c'.padEnd(40, '0')}^3`);
+
+  // No working changes in session.ts: restored at once. login.ts has some, so it asks first.
+  await lists.getByRole('treeitem', { name: /^session\.ts/ }).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Restore File from Stash' }).click();
+  await expect.poll(() => posts).toEqual([{ ref: 'stash@{0}', path: 'src/session.ts' }]);
+  await lists.getByRole('treeitem', { name: /^login\.ts/ }).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Restore File from Stash' }).click();
+  const dialog = page.getByRole('alertdialog');
+  await expect(dialog).toContainText('Restore src/login.ts from stash@{0}?');
+  await dialog.getByRole('button', { name: 'Restore' }).click();
+  await expect.poll(() => posts).toHaveLength(2);
 });
 
 test('branch and tag menus merge, push and delete tags and worktrees', async ({ page }) => {

@@ -457,6 +457,21 @@ describe('stashes and the deny guard', () => {
     expect(r.sh(['stash', 'list', '--format=%s'])).toBe('On main: second');
   });
 
+  it('restores one tracked or untracked file from a stash and keeps the stash', async () => {
+    const r = stashed();
+    const list = r.sh(['stash', 'list']);
+    await post(r.dir, 'stash-file', { ref: 'stash@{1}', path: 'a.txt' });
+    expect(readFileSync(path.join(r.dir, 'a.txt'), 'utf8')).toBe('first\n');
+    await post(r.dir, 'stash-file', { ref: 'stash@{0}', path: 'new.txt' });
+    expect(readFileSync(path.join(r.dir, 'new.txt'), 'utf8')).toBe('new\n');
+    expect(r.sh(['status', '--porcelain'])).toBe('M  a.txt\nA  new.txt');
+    await expect(post(r.dir, 'stash-file', { ref: 'stash@{1}', path: 'new.txt' })).rejects.toThrow(
+      'new.txt is not in stash@{1}',
+    );
+    await expect(post(r.dir, 'stash-file', { ref: 'HEAD', path: 'a.txt' })).rejects.toThrow('stash@');
+    expect(r.sh(['stash', 'list'])).toBe(list);
+  });
+
   it('stashes all changes, with untracked files, or one path', async () => {
     const r = tempRepo();
     write(r.dir, 'a.txt', 'one\n');
