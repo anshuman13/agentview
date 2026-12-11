@@ -325,6 +325,9 @@
 .cd-editor .cm-mergeView .cm-editor {
   height: auto;
 }
+.cd-editor .cm-mergeViewEditors {
+  min-height: 100%;
+}
 .cd-editor .cm-mergeViewEditor + .cm-mergeViewEditor {
   border-left: 1px solid var(--border);
 }
