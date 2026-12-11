@@ -2,9 +2,19 @@ import { useEffect, useState, type ReactNode } from 'react';
 import type { GitRefs, RefStash } from '../../../../shared/protocol';
 import { errText } from '../../../../shared/util';
 import { newChat } from '../../app/newChat';
-import { Confirm, type ConfirmRequest, IconButton, ListRow, MenuItem, RowList, SectionHeader } from '../../ui';
+import {
+  Confirm,
+  type ConfirmRequest,
+  IconButton,
+  ListRow,
+  MenuItem,
+  MenuSeparator,
+  RowList,
+  SectionHeader,
+} from '../../ui';
 import { commitToOpen, graphSearch } from '../blame/blameStore';
 import { FileIcon } from '../files/FileIcon';
+import { deleteTag } from './CommitMenu';
 import { fetchRefs } from './gitApi';
 import { age } from './GraphRow';
 
@@ -144,6 +154,43 @@ export function RefLists({ reload, run, onCompareWith }: Props) {
       </MenuItem>
     </>
   );
+  const current = refs.branches.find((b) => b.current)?.name;
+  const branchMenu = (name: string) => (
+    <>
+      {refMenu(name)}
+      <MenuSeparator />
+      {current && (
+        <MenuItem
+          icon="git-merge"
+          onClick={() =>
+            setAsk({
+              title: `Merge ${name} into ${current}?`,
+              detail: 'A conflict stops the merge and lists the conflicted files under Changes.',
+              action: 'Merge',
+              icon: 'git-merge',
+              neutral: true,
+              run: () => run('merge', { ref: name }),
+            })
+          }
+        >
+          Merge into {current}
+        </MenuItem>
+      )}
+      <MenuItem
+        icon="trash"
+        onClick={() =>
+          setAsk({
+            title: `Delete branch ${name}?`,
+            detail: 'Git refuses a branch with commits not merged anywhere.',
+            action: 'Delete',
+            run: () => run('delete-branch', { name }),
+          })
+        }
+      >
+        Delete Branch...
+      </MenuItem>
+    </>
+  );
   const checkoutButton = (ref: string, label = 'Checkout') => (
     <IconButton icon="check" label={label} onClick={() => checkout(ref)} />
   );
@@ -169,7 +216,7 @@ export function RefLists({ reload, run, onCompareWith }: Props) {
               aria-label={`Branch ${b.name}${b.current ? ', current' : ''}`}
               onClick={() => commitToOpen.set(b.hash)}
               actions={b.current ? undefined : checkoutButton(b.name)}
-              menu={refMenu(b.name)}
+              menu={b.current ? refMenu(b.name) : branchMenu(b.name)}
             />
           ))}
         </Fold>
@@ -188,7 +235,15 @@ export function RefLists({ reload, run, onCompareWith }: Props) {
               description={t.hash.slice(0, 7)}
               onClick={() => commitToOpen.set(t.hash)}
               actions={checkoutButton(t.name, 'Checkout (Detached)')}
-              menu={refMenu(t.name, true)}
+              menu={
+                <>
+                  {refMenu(t.name, true)}
+                  <MenuSeparator />
+                  <MenuItem icon="trash" onClick={() => setAsk(deleteTag(t.name, run))}>
+                    Delete Tag...
+                  </MenuItem>
+                </>
+              }
             />
           ))}
         </Fold>

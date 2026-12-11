@@ -90,6 +90,26 @@ const ACTIONS: Record<string, (cwd: string, body: Body) => Promise<unknown>> = {
     const message = text(body, 'message');
     return guardedGit(cwd, message ? ['tag', '-a', '-m', message, name, at] : ['tag', name, at]);
   },
+  'delete-branch': async (cwd, body) => {
+    const name = arg(body, 'name', 'branch');
+    if (!(await exists(cwd, `refs/heads/${name}`))) throw new Error(`No branch ${name}`);
+    return guardedGit(cwd, ['branch', '-d', name]);
+  },
+  'delete-tag': async (cwd, body) => {
+    const name = arg(body, 'name', 'tag');
+    if (!(await exists(cwd, `refs/tags/${name}`))) throw new Error(`No tag ${name}`);
+    return guardedGit(cwd, ['tag', '-d', name]);
+  },
+  merge: async (cwd, body) => {
+    const ref = arg(body, 'ref', 'branch');
+    try {
+      return await guardedGit(cwd, ['merge', '--no-edit', ref]);
+    } catch (err) {
+      // git prints the conflicts on stdout; the error alone says only "code 1".
+      if (await exists(cwd, 'MERGE_HEAD')) throw new Error(`Merging ${ref} stopped on conflicts`);
+      throw err;
+    }
+  },
   'cherry-pick': async (cwd, body) => {
     const hash = arg(body, 'hash', 'commit');
     return guardedGit(cwd, ['cherry-pick', ...(await mainline(cwd, hash)), hash]);

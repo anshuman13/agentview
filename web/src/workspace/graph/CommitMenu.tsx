@@ -20,6 +20,13 @@ const copy = (text: string | Promise<string>) => {
   );
 };
 
+export const deleteTag = (name: string, run: Run): ConfirmRequest => ({
+  title: `Delete tag ${name}?`,
+  detail: 'The tag is removed from this repository. A copy already pushed stays on the remote.',
+  action: 'Delete',
+  run: () => run('delete-tag', { name }),
+});
+
 // A graph commit's ⋯ and right-click menu. Writes ask first, then go through `run` (Changes' git runner).
 export function CommitMenuItems({
   commit,
@@ -76,6 +83,13 @@ export function CommitMenuItems({
       <MenuItem icon="tag" onClick={() => named('tag', 'create-tag')}>
         Create Tag Here...
       </MenuItem>
+      {commit.refs
+        .filter((r) => r.kind === 'tag')
+        .map((r) => (
+          <MenuItem key={r.name} icon="trash" onClick={() => ask(deleteTag(r.name, run))}>
+            Delete Tag {r.name}...
+          </MenuItem>
+        ))}
       <MenuItem icon="git-pull-request" onClick={() => apply('Cherry-pick', 'cherry-pick', 'Cherry-pick')}>
         Cherry-pick Commit
       </MenuItem>

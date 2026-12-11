@@ -1,4 +1,4 @@
-import { expect, type Page, test } from './test';
+import { expect, type Locator, type Page, test } from './test';
 import { openExplorer, screens } from './screens';
 
 // The Source Control commit graph on the stub: columns, a merge, background stats and windowed paging.
@@ -313,4 +313,43 @@ test('ref lists show branches, remotes, tags, stashes, worktrees and contributor
   await lists.getByRole('treeitem', { name: /^Grace Hopper/ }).click();
   await expect(page.getByRole('searchbox', { name: /Search commits/ })).toHaveValue('author:grace@example.com');
   await expect(graph.locator('.graph-row').first()).toContainText('Add a test');
+});
+
+test('branch and tag menus merge and delete after asking', async ({ page }) => {
+  const posts: [string, unknown][] = [];
+  await page.route(
+    (u) => ['/api/git/merge', '/api/git/delete-branch', '/api/git/delete-tag'].includes(u.pathname),
+    (r) => {
+      posts.push([new URL(r.request().url()).pathname.slice(9), r.request().postDataJSON()]);
+      return r.fulfill({ json: { ok: true } });
+    },
+  );
+  await screens['source-control'](page);
+  const lists = page.getByRole('region', { name: 'References' });
+  const dialog = page.getByRole('alertdialog');
+  const pick = async (row: Locator, item: string, button: string) => {
+    await row.click({ button: 'right' });
+    await page.getByRole('menuitem', { name: item }).click();
+    await dialog.getByRole('button', { name: button, exact: true }).click();
+    await expect(dialog).toBeHidden();
+  };
+  const main = lists.getByRole('treeitem', { name: 'Branch main' });
+  await pick(main, 'Merge into fix-login', 'Merge');
+  await pick(main, 'Delete Branch...', 'Delete');
+  await lists.getByRole('button', { name: 'Tags', exact: true }).click();
+  await pick(lists.getByRole('treeitem', { name: /^v1\.2\.0/ }), 'Delete Tag...', 'Delete');
+  const graph = page.getByRole('tree', { name: 'Commit graph' });
+  await pick(
+    graph.locator('.graph-row').filter({ hasText: 'Show the branch in the header' }),
+    'Delete Tag v1.2.0...',
+    'Delete',
+  );
+  await page.getByRole('treeitem', { name: 'Branch fix-login, current' }).click({ button: 'right' });
+  await expect(page.getByRole('menuitem', { name: 'Delete Branch...' })).toHaveCount(0);
+  expect(posts).toEqual([
+    ['merge', { ref: 'main' }],
+    ['delete-branch', { name: 'main' }],
+    ['delete-tag', { name: 'v1.2.0' }],
+    ['delete-tag', { name: 'v1.2.0' }],
+  ]);
 });

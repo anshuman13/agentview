@@ -181,6 +181,35 @@ describe('branch, tag, cherry-pick and revert', () => {
     expect(await op(r.dir)).toBeUndefined();
     expect(head(r.sh)).toBe(before);
   });
+
+  it('deletes a merged branch, refuses an unmerged one and deletes a tag', async () => {
+    const r = repo();
+    r.sh(['branch', 'done', r.init]);
+    await post(r.dir, 'delete-branch', { name: 'done' });
+    expect(r.sh(['branch', '--list', 'done'])).toBe('');
+    await expect(post(r.dir, 'delete-branch', { name: 'side' })).rejects.toThrow(/not fully merged/);
+    expect(r.sh(['rev-parse', 'side'])).toBe(r.side);
+    await expect(post(r.dir, 'delete-branch', { name: 'origin/side' })).rejects.toThrow('No branch');
+    r.sh(['tag', 'v1', r.init]);
+    await post(r.dir, 'delete-tag', { name: 'v1' });
+    expect(r.sh(['tag', '--list'])).toBe('');
+    await expect(post(r.dir, 'delete-tag', { name: 'v1' })).rejects.toThrow('No tag');
+  });
+
+  it('merges cleanly and leaves a conflicting merge for the banner', async () => {
+    const r = repo();
+    write(r.dir, 'b.txt', 'b\n');
+    r.sh(['add', '.']);
+    r.sh(['commit', '-q', '-m', 'main file']);
+    await post(r.dir, 'merge', { ref: 'side' });
+    expect(r.sh(['log', '-1', '--format=%P']).split(' ')).toHaveLength(2);
+    expect(readFileSync(path.join(r.dir, 'a.txt'), 'utf8')).toBe('1\n2\nside\n');
+
+    const c = conflicted();
+    await expect(post(c.dir, 'merge', { ref: 'side' })).rejects.toThrow(/conflict/i);
+    expect(await op(c.dir)).toBe('merge');
+    await expect(post(c.dir, 'merge', { ref: '--abort' })).rejects.toThrow('Pick a branch');
+  });
 });
 
 describe('stashes and the deny guard', () => {
