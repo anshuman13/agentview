@@ -23,6 +23,7 @@ import { gitRoute } from '../workspace/git.js';
 import { historyRoute } from '../workspace/history/route.js';
 import { listDevServers } from '../workspace/devServers.js';
 import { formatFile } from '../workspace/format.js';
+import { lintFile } from '../workspace/lint.js';
 import { createPath, deletePath, renamePath } from '../workspace/fileOps.js';
 import { tsRequest } from '../workspace/tsserver.js';
 import { searchFiles, searchOptions } from '../workspace/search.js';
@@ -221,6 +222,10 @@ export function chatFileRoutes(): Record<string, Entry<ChatCtx>> {
     }),
     'POST /api/format': entry(
       ({ body, chat }) => formatFile(codeDir(chat), body.path, body.text),
+      z.object({ path: z.string(), text: z.string() }),
+    ),
+    'POST /api/lint': entry(
+      ({ body, chat }) => lintFile(codeDir(chat), body.path, body.text),
       z.object({ path: z.string(), text: z.string() }),
     ),
     'POST /api/ts': entry(

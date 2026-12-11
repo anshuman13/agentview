@@ -9,6 +9,7 @@ import {
 } from '@codemirror/autocomplete';
 import { type Diagnostic, linter, lintGutter, nextDiagnostic, openLintPanel } from '@codemirror/lint';
 import type {
+  LintReply,
   TsCompletion,
   TsCompletionEntry,
   TsFileEdits,
@@ -263,19 +264,54 @@ async function tsCompletions(ctx: CompletionContext): Promise<CompletionResult |
   };
 }
 
+// The project's Biome diagnostics and safe fixes for the text, or null when the server is unreachable.
+async function requestLint(view: EditorView, text: string): Promise<LintReply | null> {
+  const target = view.state.facet(formatTarget);
+  if (!target) return null;
+  const url = target.chat ? apiUrl(`/api/lint?chat=${encodeURIComponent(target.chat)}`) : api('/api/lint');
+  try {
+    const r = await fetch(url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ path: target.path, text }),
+    });
+    return r.ok ? ((await r.json()) as LintReply) : null;
+  } catch {
+    return null;
+  }
+}
+
+// The Biome safe fixes of each view's last lint, offered at the end of its Quick Fix list.
+const biomeFixes = new WeakMap<EditorView, TsFix>();
+
+function biomeFix(view: EditorView, doc: Text, fixed: string): TsFix {
+  const last = doc.line(doc.lines);
+  const path = view.state.facet(formatTarget)?.path ?? '';
+  const edit = { line: 1, col: 1, endLine: doc.lines, endCol: last.length + 1, insert: fixed };
+  return { description: 'Fix all Biome safe fixes', files: [{ path, edits: [edit] }] };
+}
+
 const diagnostics = linter(
   async (view) => {
-    const r = await requestTs(view, 'diagnostics');
-    if (!r || !('diagnostics' in r)) return [];
     const doc = view.state.doc;
-    const list: Diagnostic[] = r.diagnostics.map((d) => ({
+    const [r, lint] = await Promise.all([requestTs(view, 'diagnostics'), requestLint(view, doc.toString())]);
+    const quickFix = [{ name: 'Quick Fix...', apply: (v: EditorView, from: number) => void openFixes(v, from) }];
+    const span = (d: { line: number; col: number; endLine: number; endCol: number }) => ({
       from: offsetOf(doc, d.line, d.col),
       to: offsetOf(doc, d.endLine, d.endCol),
+    });
+    const list: Diagnostic[] = (r && 'diagnostics' in r ? r.diagnostics : []).map((d) => ({
+      ...span(d),
       severity: d.severity,
       message: d.message,
       source: `ts(${d.code})`,
-      actions: [{ name: 'Quick Fix...', apply: (v, from) => void openFixes(v, from) }],
+      actions: quickFix,
     }));
+    const biome = lint && 'diagnostics' in lint ? lint : null;
+    for (const d of biome?.diagnostics ?? [])
+      list.push({ ...span(d), severity: d.severity, message: d.message, source: `biome ${d.rule}`, actions: quickFix });
+    if (biome?.fixed) biomeFixes.set(view, biomeFix(view, doc, biome.fixed));
+    else biomeFixes.delete(view);
     const count = (s: string) => list.filter((d) => d.severity === s).length;
     tsProblems.set({ view, errors: count('error'), warnings: count('warning') });
     return list;
@@ -301,7 +337,9 @@ function untrack(view: EditorView) {
 
 async function openFixes(view: EditorView, pos: number) {
   const r = await requestTs(view, 'codeFixes', pos);
-  if (r && 'fixes' in r && r.fixes.length) tsFixes.set({ view, pos, fixes: r.fixes });
+  const biome = biomeFixes.get(view);
+  const fixes = [...(r && 'fixes' in r ? r.fixes : []), ...(biome ? [biome] : [])];
+  if (fixes.length) tsFixes.set({ view, pos, fixes });
   else if (r) toast('error' in r ? r.error : 'No code actions available');
 }
 

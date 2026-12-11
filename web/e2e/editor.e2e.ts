@@ -970,6 +970,53 @@ test('TypeScript: Cmd+. applies a quick fix and Shift+Alt+O organizes imports', 
   await expect(content).not.toContainText('./limits');
 });
 
+test('Biome lint diagnostics show a squiggle and Cmd+. applies the safe fixes', async ({ page }, info) => {
+  const code = 'let total = 1;\nexport { total };\n';
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => r.fulfill({ json: { content: code, mtime: 1 } }),
+  );
+  await page.route(
+    (u) => u.pathname === '/api/ts',
+    (r) => r.fulfill({ json: { error: 'stub' } }),
+  );
+  await page.route(
+    (u) => u.pathname === '/api/lint',
+    (r) =>
+      r.fulfill({
+        json: {
+          diagnostics: [
+            {
+              line: 1,
+              col: 1,
+              endLine: 1,
+              endCol: 4,
+              message: 'This let declares a variable that is only assigned once.',
+              severity: 'warning',
+              rule: 'lint/style/useConst',
+              fixable: true,
+            },
+          ],
+          fixed: 'const total = 1;\nexport { total };\n',
+        },
+      }),
+  );
+  await openExplorer(page);
+  await page.getByRole('tree', { name: 'Files' }).locator('[data-path="server/src/session/compaction.ts"]').click();
+  const content = page.locator('.cd-pane .cm-content');
+  await expect(content.locator('.cm-lintRange-warning')).toHaveText('let');
+  await content.locator('.cm-lintRange-warning').hover();
+  await expect(page.locator('.cm-tooltip-lint')).toContainText('biome lint/style/useConst');
+  await page.screenshot({ path: info.outputPath('editor-biome-lint.png') });
+
+  await content.getByText('total', { exact: true }).first().click();
+  await page.keyboard.press('ControlOrMeta+.');
+  const pick = page.getByRole('dialog', { name: 'Quick Fix' });
+  await expect(pick.getByRole('option')).toHaveText(['Fix all Biome safe fixes']);
+  await page.keyboard.press('Enter');
+  await expect(content).toContainText('const total = 1;');
+});
+
 test('TypeScript: typing ( shows signature help, , moves the bold parameter, Esc closes', async ({ page }, info) => {
   const code = "import { add } from './lib';\nexport const sum = 1;\n";
   await page.route(

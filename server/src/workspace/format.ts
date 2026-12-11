@@ -47,6 +47,18 @@ function bin(dirs: string[], tool: string) {
   return null;
 }
 
+// The nearest folder with a Biome config and its node_modules binary.
+export function projectBiome(root: string, file: string) {
+  const dirs = chain(path.resolve(root), file);
+  for (const [i, d] of dirs.entries()) {
+    const b =
+      (existsSync(path.join(d, 'biome.json')) || existsSync(path.join(d, 'biome.jsonc'))) &&
+      bin(dirs.slice(i), 'biome');
+    if (b) return { bin: b, cwd: d };
+  }
+  return null;
+}
+
 // The nearest Biome or Prettier config with its node_modules binary.
 function projectFormatter(root: string, file: string): Formatter | null {
   const dirs = chain(path.resolve(root), file);

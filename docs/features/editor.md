@@ -197,6 +197,10 @@ In the file view (`web/src/workspace/editor/ts/tsClient.ts`, only for those exte
   Fix... action for its start. Picking one applies its edits through the rename path (`editor/ts/tsEdits.ts`): one undo
   step per mounted view, unsaved text for other open tabs, and files that are not open written at once. With no fix
   there a toast says so.
+- When the file's project has a Biome config (found like the formatter), `POST /api/lint` (`workspace/lint.ts`) lints
+  a temp copy of the buffer with that config (10 s limit; Biome reports nothing for stdin) and returns its
+  diagnostics plus the text with Biome's safe fixes. They join the TypeScript squiggles (source `biome <rule>` in the
+  tooltip) and the status bar problems count, and the Quick Fix list ends with Fix all Biome safe fixes.
 - ⇧⌥O (palette: Editor: Organize Imports) sorts the file's imports and drops unused ones, one undo step; nothing
   happens if the text changed while it was asked.
 - Signature help (`editor/ts/signatureHelp.ts`, tsserver `signatureHelp`): typing `(` or `,` in a call, or ⇧⌘Space

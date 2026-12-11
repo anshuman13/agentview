@@ -856,6 +856,9 @@ export type TsDiagnostic = Omit<TsSpan, 'path' | 'text'> & {
   code: number;
   severity: 'error' | 'warning' | 'info';
 };
+// POST /api/lint: the project's Biome diagnostics (rule like lint/style/useConst) and the text with its safe fixes.
+export type LintDiagnostic = Omit<TsDiagnostic, 'code'> & { rule: string; fixable: boolean };
+export type LintReply = { diagnostics: LintDiagnostic[]; fixed?: string } | { error: string };
 // Edits in one file (a rename, a fix): 1-based spans in tsserver's text of it, each replaced by insert.
 export type TsFileEdits = { path: string; edits: (Omit<TsSpan, 'path' | 'text'> & { insert: string })[] };
 export type TsFix = { description: string; files: TsFileEdits[] };
