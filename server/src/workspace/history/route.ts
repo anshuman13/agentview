@@ -1,4 +1,7 @@
+import { historyAction } from './actions.js';
+import { blame, fileLog } from './blame.js';
 import { commitStats, compareRefs, fileAt, graphPage, searchCommits } from './graph.js';
+import { gitRefs } from './refs.js';
 
 const READS: Record<string, (cwd: string, query: URLSearchParams) => Promise<unknown>> = {
   graph: graphPage,
@@ -6,9 +9,14 @@ const READS: Record<string, (cwd: string, query: URLSearchParams) => Promise<unk
   stats: commitStats,
   file: fileAt,
   compare: compareRefs,
+  refs: gitRefs,
+  blame,
 };
 
 // The Source Control history routes under /api/git/; undefined for a route this folder does not serve.
-export function historyRoute(cwd: string, route: string, query: URLSearchParams) {
+// `log` with a path is file or line history; without one it stays `gitRoute`'s commits-since list.
+export function historyRoute(cwd: string, route: string, query: URLSearchParams, body: Record<string, unknown> | null) {
+  if (body) return historyAction(cwd, route, body);
+  if (route === 'log') return query.get('path') ? fileLog(cwd, query) : undefined;
   return Object.hasOwn(READS, route) ? READS[route](cwd, query) : undefined;
 }

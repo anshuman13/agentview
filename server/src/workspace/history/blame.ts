@@ -1,0 +1,66 @@
+import path from 'node:path';
+import type { BlameCommit, GitBlame, GraphSearch } from '../../../../shared/protocol.js';
+import { safeGit } from '../git.js';
+import { safeResolve } from '../paths.js';
+import { logPage, paging } from './graph.js';
+
+export const UNCOMMITTED = '0'.repeat(40);
+
+// `git blame --porcelain`: a header `<hash> <orig> <final> [count]` per line, commit fields the first time a hash shows, then `\t<line>`.
+export function parseBlame(out: string): GitBlame {
+  const commits: Record<string, BlameCommit> = {};
+  const hunks: GitBlame['hunks'] = [];
+  let current: BlameCommit | undefined;
+  let hash = '';
+  let line = 0;
+  for (const l of out.split('\n')) {
+    if (l.startsWith('\t')) {
+      const last = hunks.at(-1);
+      if (last?.hash === hash && last.start + last.count === line) last.count++;
+      else hunks.push({ hash, start: line, count: 1 });
+      continue;
+    }
+    const head = /^([0-9a-f]{40}) \d+ (\d+)/.exec(l);
+    if (head) {
+      [, hash] = head;
+      line = Number(head[2]);
+      current = commits[hash] ??= { author: '', email: '', at: 0, subject: '', message: '' };
+      continue;
+    }
+    if (!current) continue;
+    const sp = l.indexOf(' ');
+    const [key, value] = [l.slice(0, sp), l.slice(sp + 1)];
+    if (key === 'author') current.author = value;
+    else if (key === 'author-mail') current.email = value.replace(/^<|>$/g, '');
+    else if (key === 'author-time') current.at = Number(value) * 1000;
+    else if (key === 'summary' && hash !== UNCOMMITTED) current.subject = current.message = value;
+  }
+  return { hunks, commits };
+}
+
+const rel = (cwd: string, query: URLSearchParams) => path.relative(cwd, safeResolve(cwd, query.get('path') ?? ''));
+
+// Blame of the file as it is on disk; a file git does not track gives no hunks.
+export async function blame(cwd: string, query: URLSearchParams): Promise<GitBlame> {
+  const file = rel(cwd, query);
+  const result = parseBlame(await safeGit(cwd, ['blame', '--porcelain', '--', file], [0, 128]));
+  const hashes = Object.keys(result.commits).filter((h) => h !== UNCOMMITTED);
+  if (hashes.length) {
+    const out = await safeGit(cwd, ['log', '--no-walk=unsorted', '-z', '--format=%H%x1f%B', ...hashes]);
+    for (const rec of out.split('\0')) {
+      const [h, body] = rec.replace(/^\n/, '').split('\x1f');
+      if (result.commits[h] && body !== undefined) result.commits[h].message = body.trim();
+    }
+  }
+  return result;
+}
+
+// The commits of one file, following renames, or with `lines=a,b` only those that touched lines a to b.
+export async function fileLog(cwd: string, query: URLSearchParams): Promise<GraphSearch> {
+  const { skip, limit } = paging(query);
+  const file = rel(cwd, query);
+  const lines = query.get('lines');
+  if (lines && !/^\d+,\d+$/.test(lines)) throw new Error('lines must be start,end');
+  const args = lines ? ['-s', `-L${lines}:${file}`, 'HEAD'] : ['--follow', 'HEAD', '--', file];
+  return logPage(cwd, args, skip, limit);
+}

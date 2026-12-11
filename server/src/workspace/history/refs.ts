@@ -1,0 +1,144 @@
+import path from 'node:path';
+import type {
+  GitFile,
+  GitRefs,
+  RefBranch,
+  RefContributor,
+  RefRemote,
+  RefStash,
+  RefWorktree,
+} from '../../../../shared/protocol.js';
+import { safeGit } from '../git.js';
+
+const MAX_STASHES = 50;
+const FIELDS = (...f: string[]) => `--format=${f.join('%1f')}`;
+const rows = (out: string) =>
+  out
+    .split('\n')
+    .filter(Boolean)
+    .map((l) => l.split('\x1f'));
+
+// `ahead 1, behind 2`, `ahead 1`, `gone` or empty, from %(upstream:track,nobracket).
+export function parseTrack(track: string) {
+  const n = (k: string) => Number(new RegExp(`${k} (\\d+)`).exec(track)?.[1] ?? 0);
+  return { ahead: n('ahead'), behind: n('behind'), ...(track === 'gone' && { gone: true }) };
+}
+
+async function branches(cwd: string): Promise<RefBranch[]> {
+  const out = await safeGit(cwd, [
+    'for-each-ref',
+    FIELDS('%(refname:short)', '%(objectname)', '%(HEAD)', '%(upstream:short)', '%(upstream:track,nobracket)'),
+    'refs/heads',
+  ]);
+  return rows(out).map(([name, hash, head, upstream, track]) => ({
+    name,
+    hash,
+    current: head === '*',
+    ...(upstream && { upstream }),
+    ...parseTrack(track ?? ''),
+  }));
+}
+
+async function remotes(cwd: string): Promise<RefRemote[]> {
+  const [names, refs] = await Promise.all([
+    safeGit(cwd, ['remote']),
+    safeGit(cwd, ['for-each-ref', FIELDS('%(refname)', '%(objectname)'), 'refs/remotes']),
+  ]);
+  return Promise.all(
+    names
+      .split('\n')
+      .filter(Boolean)
+      .map(async (name) => {
+        const url = (await safeGit(cwd, ['remote', 'get-url', name]).catch(() => '')).trim();
+        const prefix = `refs/remotes/${name}/`;
+        const branches = rows(refs)
+          .filter(([ref]) => ref.startsWith(prefix) && ref !== `${prefix}HEAD`)
+          .map(([ref, hash]) => ({ name: ref.slice(13), hash }));
+        return { name, url, branches };
+      }),
+  );
+}
+
+// A tag's hash is the commit it points at, also for annotated tags.
+async function tags(cwd: string) {
+  const out = await safeGit(cwd, [
+    'for-each-ref',
+    '--sort=-creatordate',
+    FIELDS('%(refname:short)', '%(objectname)', '%(*objectname)'),
+    'refs/tags',
+  ]);
+  return rows(out).map(([name, hash, peeled]) => ({ name, hash: peeled || hash }));
+}
+
+const STATUS: Record<string, GitFile['status']> = { M: 'M', A: 'A', D: 'D', R: 'R', C: 'A', T: 'M' };
+
+export function parseNameStatus(out: string): GitFile[] {
+  return rows(out.replaceAll('\t', '\x1f')).map(([s, ...paths]) => ({
+    path: paths.at(-1) ?? '',
+    status: STATUS[s[0]] ?? 'M',
+    staged: false,
+  }));
+}
+
+async function stashes(cwd: string): Promise<RefStash[]> {
+  const out = await safeGit(cwd, ['stash', 'list', `--max-count=${MAX_STASHES}`, '--format=%gd%x1f%H%x1f%ct%x1f%s']);
+  return Promise.all(
+    rows(out).map(async ([ref, hash, ct, subject]) => ({
+      ref,
+      hash,
+      at: Number(ct) * 1000,
+      subject,
+      files: parseNameStatus(await safeGit(cwd, ['stash', 'show', '--name-status', '--include-untracked', ref])),
+    })),
+  );
+}
+
+export function parseWorktrees(out: string, cwd: string): RefWorktree[] {
+  return out
+    .split('\n\n')
+    .filter(Boolean)
+    .map((block) => {
+      const lines = block.split('\n');
+      const get = (k: string) => lines.find((l) => l.startsWith(`${k} `))?.slice(k.length + 1);
+      const wt = get('worktree') ?? '';
+      const branch = get('branch')?.replace(/^refs\/heads\//, '');
+      return {
+        path: wt,
+        ...(branch && { branch }),
+        hash: get('HEAD') ?? '',
+        current: path.resolve(wt) === path.resolve(cwd),
+      };
+    })
+    .filter((w) => w.path);
+}
+
+async function worktrees(cwd: string) {
+  const top = (await safeGit(cwd, ['rev-parse', '--show-toplevel'])).trim();
+  return parseWorktrees(await safeGit(cwd, ['worktree', 'list', '--porcelain']), top);
+}
+
+// `   12\tName <mail>` lines from `git shortlog -sne`.
+export function parseShortlog(out: string): RefContributor[] {
+  return out
+    .split('\n')
+    .map((l) => /^\s*(\d+)\t(.*?)\s*<(.*)>$/.exec(l))
+    .filter((m) => m !== null)
+    .map(([, n, name, email]) => ({ name, email, commits: Number(n) }));
+}
+
+async function contributors(cwd: string) {
+  const out = await safeGit(cwd, ['shortlog', '-sne', '--branches', '--remotes', '--tags', 'HEAD'], [0, 128]);
+  return parseShortlog(out);
+}
+
+export async function gitRefs(cwd: string): Promise<GitRefs> {
+  const [b, r, t, s, w, c] = await Promise.all([
+    branches(cwd),
+    remotes(cwd),
+    tags(cwd),
+    stashes(cwd),
+    worktrees(cwd),
+    contributors(cwd),
+  ]);
+  return { branches: b, remotes: r, tags: t, stashes: s, worktrees: w, contributors: c };
+}

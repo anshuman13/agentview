@@ -1,0 +1,70 @@
+import { mkdirSync, renameSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'bun:test';
+import type { GitBlame, GraphSearch } from '../../../../shared/protocol.js';
+import { UNCOMMITTED } from './blame.js';
+import { route, tempRepo } from './testRepo.js';
+
+// a.txt: lines 1-3 by t, line 2 changed by Alice with a two-line message; then moved to src/b.txt and line 4 added.
+const r = tempRepo();
+const write = (file: string, text: string) => writeFileSync(path.join(r.dir, file), text);
+write('a.txt', '1\n2\n3\n');
+r.sh(['add', '.']);
+r.sh(['commit', '-q', '-m', 'init']);
+write('a.txt', '1\ntwo\n3\n');
+r.sh(['commit', '-q', '-am', 'Change two\n\nWhy it changed.'], 'Alice <alice@x>');
+write('other.txt', 'x\n');
+r.sh(['add', '.']);
+r.sh(['commit', '-q', '-m', 'Unrelated']);
+mkdirSync(path.join(r.dir, 'src'));
+renameSync(path.join(r.dir, 'a.txt'), path.join(r.dir, 'src/b.txt'));
+r.sh(['add', '-A']);
+r.sh(['commit', '-q', '-m', 'Move']);
+write('src/b.txt', '1\ntwo\n3\n4\n');
+r.sh(['commit', '-q', '-am', 'Add four']);
+
+const subjects = async (q: Record<string, string>) =>
+  (await route<GraphSearch>(r.dir, 'log', q)).commits.map((c) => c.subject);
+
+describe('blame', () => {
+  it('gives line runs per commit with full messages and uncommitted lines', async () => {
+    write('src/b.txt', '1\ntwo\n3\n4\nnew\n');
+    const b = await route<GitBlame>(r.dir, 'blame', { path: 'src/b.txt' });
+    const by = (h: string) => b.commits[h];
+    expect(b.hunks.map((h) => [by(h.hash).subject || by(h.hash).author, h.start, h.count])).toEqual([
+      ['init', 1, 1],
+      ['Change two', 2, 1],
+      ['init', 3, 1],
+      ['Add four', 4, 1],
+      ['Not Committed Yet', 5, 1],
+    ]);
+    const alice = by(b.hunks[1].hash);
+    expect(alice).toMatchObject({ author: 'Alice', email: 'alice@x', message: 'Change two\n\nWhy it changed.' });
+    expect(alice.at).toBeGreaterThan(1_700_000_000_000);
+    expect(b.hunks[4].hash).toBe(UNCOMMITTED);
+    r.sh(['checkout', '-q', '--', 'src/b.txt']);
+  });
+
+  it('gives no hunks for an untracked file and refuses paths outside', async () => {
+    write('loose.txt', 'x\n');
+    expect(await route<GitBlame>(r.dir, 'blame', { path: 'loose.txt' })).toEqual({ hunks: [], commits: {} });
+    await expect(route(r.dir, 'blame', { path: '../x' })).rejects.toThrow('outside');
+  });
+});
+
+describe('file and line history', () => {
+  it('follows a file through a rename', async () => {
+    expect(await subjects({ path: 'src/b.txt' })).toEqual(['Add four', 'Move', 'Change two', 'init']);
+    expect(await subjects({ path: 'src/b.txt', limit: '2', skip: '1' })).toEqual(['Move', 'Change two']);
+  });
+
+  it('lists only the commits that touched a line range', async () => {
+    expect(await subjects({ path: 'src/b.txt', lines: '2,2' })).toEqual(['Change two', 'init']);
+    expect(await subjects({ path: 'src/b.txt', lines: '4,4' })).toEqual(['Add four']);
+    await expect(route(r.dir, 'log', { path: 'src/b.txt', lines: '2' })).rejects.toThrow('start,end');
+  });
+
+  it('leaves log without a path to the commits-since route', () => {
+    expect(route(r.dir, 'log', { since: '0' })).toBeUndefined();
+  });
+});

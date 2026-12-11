@@ -1,48 +1,11 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
-import os from 'node:os';
+import { mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { afterAll, describe, expect, it } from 'bun:test';
+import { describe, expect, it } from 'bun:test';
 import { gitEnv } from '../../../../testing.js';
 import type { GitRevFile, GraphPage, GraphSearch, GraphStats } from '../../../../shared/protocol.js';
-import { historyRoute } from './route.js';
+import { route, tempRepo } from './testRepo.js';
 import { parseRefs, parseSearch } from './graph.js';
-
-const roots: string[] = [];
-afterAll(() => {
-  for (const r of roots) rmSync(r, { recursive: true, force: true });
-});
-
-function tempRepo() {
-  const dir = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'agentview-graph-')));
-  roots.push(dir);
-  let tick = 1_700_000_000;
-  const sh = (args: string[], who = 't <t@t>') => {
-    const [name, email] = who.replace('>', '').split(' <');
-    tick += 60;
-    const at = `${tick} +0000`;
-    return execFileSync('git', args, {
-      cwd: dir,
-      stdio: 'pipe',
-      env: {
-        ...gitEnv(),
-        GIT_AUTHOR_NAME: name,
-        GIT_AUTHOR_EMAIL: email,
-        GIT_COMMITTER_NAME: name,
-        GIT_COMMITTER_EMAIL: email,
-        GIT_AUTHOR_DATE: at,
-        GIT_COMMITTER_DATE: at,
-      },
-    })
-      .toString()
-      .trim();
-  };
-  sh(['init', '-q', '-b', 'main']);
-  return { dir, sh };
-}
-
-const route = <T>(dir: string, r: string, q: Record<string, string> = {}) =>
-  historyRoute(dir, r, new URLSearchParams(q)) as Promise<T>;
 
 // main: init, Fix bug (Alice), Merge feature; feature: Add feature. Tag v1 on init, origin/main on Fix bug.
 const merge = tempRepo();

@@ -689,6 +689,36 @@ export type GraphSearch = { commits: GraphCommit[]; more: boolean };
 export type GraphStats = Record<string, { add: number; del: number; files: number }>;
 export type GitRevFile = { exists: boolean; binary: boolean; content: string };
 
+// The Source Control ref lists. ahead and behind count against the branch's upstream; gone when the upstream was deleted.
+export type RefBranch = {
+  name: string;
+  hash: string;
+  current: boolean;
+  upstream?: string;
+  ahead: number;
+  behind: number;
+  gone?: boolean;
+};
+export type RefRemote = { name: string; url: string; branches: { name: string; hash: string }[] };
+export type RefStash = { ref: string; hash: string; at: number; subject: string; files: GitFile[] };
+export type RefWorktree = { path: string; branch?: string; hash: string; current: boolean };
+export type RefContributor = { name: string; email: string; commits: number };
+export type GitRefs = {
+  branches: RefBranch[];
+  remotes: RefRemote[];
+  tags: { name: string; hash: string }[];
+  stashes: RefStash[];
+  worktrees: RefWorktree[];
+  contributors: RefContributor[];
+};
+
+// Blame of the working file: line runs (1-based start) by commit; uncommitted lines carry the all-zero hash and no subject.
+export type BlameCommit = { author: string; email: string; at: number; subject: string; message: string };
+export type GitBlame = {
+  hunks: { hash: string; start: number; count: number }[];
+  commits: Record<string, BlameCommit>;
+};
+
 export type CheckState = 'success' | 'failure' | 'pending' | 'none';
 
 export type PullRequest = {

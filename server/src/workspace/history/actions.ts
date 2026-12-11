@@ -1,0 +1,99 @@
+import { git } from '../git.js';
+import { guardedGit } from './guard.js';
+
+type Body = Record<string, unknown>;
+
+const text = (body: Body, key: string) => {
+  const v = body[key];
+  return typeof v === 'string' ? v.trim() : '';
+};
+
+// A ref, hash or remote name from the request: present and never an option.
+function arg(body: Body, key: string, what = key) {
+  const v = text(body, key);
+  if (!v || v.startsWith('-')) throw new Error(`Pick a ${what}`);
+  return v;
+}
+
+const STASH = /^stash@\{\d+\}$/;
+
+function stashRef(body: Body) {
+  const ref = text(body, 'ref');
+  if (!STASH.test(ref)) throw new Error('ref must be stash@{n}');
+  return ref;
+}
+
+async function newRefName(cwd: string, body: Body, kind: 'branch' | 'tag') {
+  const name = arg(body, 'name', `${kind} name`);
+  const args = kind === 'branch' ? ['check-ref-format', '--branch', name] : ['check-ref-format', `refs/tags/${name}`];
+  await git(cwd, args).catch(() => {
+    throw new Error(`Not a valid ${kind} name: ${name}`);
+  });
+  return name;
+}
+
+const exists = (cwd: string, ref: string) =>
+  git(cwd, ['rev-parse', '--verify', '-q', ref], [0, 1]).then((h) => h.trim() !== '');
+
+// A merge commit is picked or reverted against its first parent.
+async function mainline(cwd: string, hash: string) {
+  const parents = (await git(cwd, ['rev-list', '--parents', '-n', '1', hash])).trim().split(' ');
+  return parents.length > 2 ? ['-m', '1'] : [];
+}
+
+// A remote branch with no local branch of its short name checks out a new tracking branch.
+async function checkout(cwd: string, body: Body) {
+  const ref = arg(body, 'ref');
+  const remote = await exists(cwd, `refs/remotes/${ref}`);
+  const local = ref.slice(ref.indexOf('/') + 1);
+  if (remote && !(await exists(cwd, `refs/heads/${local}`))) return guardedGit(cwd, ['checkout', '-q', '--track', ref]);
+  if (remote) return guardedGit(cwd, ['checkout', '-q', local, '--']);
+  const branch = await exists(cwd, `refs/heads/${ref}`);
+  return guardedGit(cwd, ['checkout', '-q', ...(branch ? [] : ['--detach']), ref, '--']);
+}
+
+// Push the current branch; one with no upstream sets it on origin. Never forced.
+async function push(cwd: string) {
+  const upstream = await git(cwd, ['rev-parse', '--abbrev-ref', '@{u}'], [0, 128]);
+  return upstream.trim() ? guardedGit(cwd, ['push']) : guardedGit(cwd, ['push', '-u', 'origin', 'HEAD']);
+}
+
+const ACTIONS: Record<string, (cwd: string, body: Body) => Promise<unknown>> = {
+  fetch: (cwd, body) =>
+    guardedGit(cwd, text(body, 'remote') ? ['fetch', '--prune', arg(body, 'remote')] : ['fetch', '--all', '--prune']),
+  pull: (cwd) => guardedGit(cwd, ['pull', '--ff-only']),
+  push,
+  checkout,
+  'create-branch': async (cwd, body) => {
+    const name = await newRefName(cwd, body, 'branch');
+    const at = arg(body, 'at', 'commit');
+    return guardedGit(cwd, body.checkout ? ['checkout', '-q', '-b', name, at] : ['branch', name, at]);
+  },
+  'create-tag': async (cwd, body) => {
+    const name = await newRefName(cwd, body, 'tag');
+    const at = arg(body, 'at', 'commit');
+    const message = text(body, 'message');
+    return guardedGit(cwd, message ? ['tag', '-a', '-m', message, name, at] : ['tag', name, at]);
+  },
+  'cherry-pick': async (cwd, body) => {
+    const hash = arg(body, 'hash', 'commit');
+    return guardedGit(cwd, ['cherry-pick', ...(await mainline(cwd, hash)), hash]);
+  },
+  'revert-commit': async (cwd, body) => {
+    const hash = arg(body, 'hash', 'commit');
+    return guardedGit(cwd, ['revert', '--no-edit', ...(await mainline(cwd, hash)), hash]);
+  },
+  'stash-apply': (cwd, body) => guardedGit(cwd, ['stash', 'apply', stashRef(body)]),
+  'stash-pop': (cwd, body) => guardedGit(cwd, ['stash', 'pop', stashRef(body)]),
+  'stash-drop': (cwd, body) => guardedGit(cwd, ['stash', 'drop', stashRef(body)]),
+};
+
+// The Source Control write actions; undefined for a route that is not one of them.
+export function historyAction(cwd: string, route: string, body: Body) {
+  if (!Object.hasOwn(ACTIONS, route)) return undefined;
+  const run = ACTIONS[route];
+  return (async () => {
+    await run(cwd, body);
+    return { ok: true };
+  })();
+}

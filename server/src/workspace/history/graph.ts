@@ -50,14 +50,14 @@ export function parseGraphLog(out: string): GraphCommit[] {
     });
 }
 
-function paging(query: URLSearchParams) {
+export function paging(query: URLSearchParams) {
   const skip = Math.max(0, Math.floor(Number(query.get('skip')) || 0));
   const limit = Math.min(MAX_PAGE, Math.max(1, Math.floor(Number(query.get('limit')) || PAGE)));
   return { skip, limit };
 }
 
 // One more than asked tells whether another page follows. An unborn HEAD (no commits yet) gives an empty page.
-async function logPage(cwd: string, args: string[], skip: number, limit: number) {
+export async function logPage(cwd: string, args: string[], skip: number, limit: number) {
   const out = await safeGit(cwd, [...LOG, `--skip=${skip}`, `--max-count=${limit + 1}`, ...args], [0, 128]);
   const commits = parseGraphLog(out);
   return { commits: commits.slice(0, limit), more: commits.length > limit };

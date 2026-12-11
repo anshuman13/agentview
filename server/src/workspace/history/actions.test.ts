@@ -1,0 +1,236 @@
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'bun:test';
+import type { GitRefs, GraphPage } from '../../../../shared/protocol.js';
+import { parseShortlog, parseTrack, parseWorktrees } from './refs.js';
+import { post, route, tempDir, tempRepo } from './testRepo.js';
+
+// A bare origin with main (init, two); a clone `me` tracking it, and a second clone `other` that pushes ahead.
+function remoteSetup() {
+  const bare = tempRepo(tempDir(), ['init', '-q', '--bare', '-b', 'main']);
+  const me = tempRepo(tempDir(), ['clone', '-q', bare.dir, '.']);
+  writeFileSync(path.join(me.dir, 'a.txt'), 'one\n');
+  me.sh(['add', '.']);
+  me.sh(['commit', '-q', '-m', 'init']);
+  me.sh(['push', '-q', '-u', 'origin', 'main']);
+  const other = tempRepo(tempDir(), ['clone', '-q', bare.dir, '.']);
+  return { bare, me, other };
+}
+
+const write = (dir: string, file: string, text: string) => writeFileSync(path.join(dir, file), text);
+const head = (sh: (a: string[]) => string) => sh(['rev-parse', 'HEAD']);
+
+describe('fetch, pull, push and checkout', () => {
+  it('fetches, pulls fast-forward only and pushes', async () => {
+    const { me, other } = remoteSetup();
+    write(other.dir, 'b.txt', 'b\n');
+    other.sh(['add', '.']);
+    other.sh(['commit', '-q', '-m', 'from other']);
+    other.sh(['push', '-q']);
+
+    expect((await route<GraphPage>(me.dir, 'graph')).lastFetch).toBeUndefined();
+    await post(me.dir, 'fetch', {});
+    const fetched = await route<GraphPage>(me.dir, 'graph');
+    expect(fetched.behind).toBe(1);
+    expect(Math.abs((fetched.lastFetch ?? 0) - Date.now())).toBeLessThan(60_000);
+
+    await post(me.dir, 'pull', {});
+    expect(me.sh(['log', '-1', '--format=%s'])).toBe('from other');
+
+    write(me.dir, 'a.txt', 'mine\n');
+    me.sh(['commit', '-q', '-am', 'mine']);
+    write(other.dir, 'b.txt', 'theirs\n');
+    other.sh(['commit', '-q', '-am', 'theirs']);
+    other.sh(['push', '-q']);
+    await post(me.dir, 'fetch', { remote: 'origin' });
+    await expect(post(me.dir, 'pull', {})).rejects.toThrow(/fast-forward/i);
+    expect(me.sh(['log', '-1', '--format=%s'])).toBe('mine');
+    await expect(post(me.dir, 'push', {})).rejects.toThrow(/rejected/);
+
+    me.sh(['rebase', '-q', 'origin/main']);
+    await post(me.dir, 'push', {});
+    expect(other.sh(['ls-remote', 'origin', 'main']).split('\t')[0]).toBe(head(me.sh));
+  });
+
+  it('pushes a new branch with its upstream set', async () => {
+    const { me } = remoteSetup();
+    me.sh(['checkout', '-q', '-b', 'topic']);
+    await post(me.dir, 'push', {});
+    expect(me.sh(['rev-parse', '--abbrev-ref', '@{u}'])).toBe('origin/topic');
+  });
+
+  it('checks out a local branch, a tracking branch for a remote one, a tag detached', async () => {
+    const { me, other } = remoteSetup();
+    other.sh(['checkout', '-q', '-b', 'feature']);
+    write(other.dir, 'f.txt', 'f\n');
+    other.sh(['add', '.']);
+    other.sh(['commit', '-q', '-m', 'feature work']);
+    other.sh(['push', '-q', 'origin', 'feature']);
+    me.sh(['tag', 'v1']);
+    await post(me.dir, 'fetch', {});
+
+    await post(me.dir, 'checkout', { ref: 'origin/feature' });
+    expect(me.sh(['symbolic-ref', '--short', 'HEAD'])).toBe('feature');
+    expect(me.sh(['rev-parse', '--abbrev-ref', '@{u}'])).toBe('origin/feature');
+    await post(me.dir, 'checkout', { ref: 'main' });
+    expect(me.sh(['symbolic-ref', '--short', 'HEAD'])).toBe('main');
+    await post(me.dir, 'checkout', { ref: 'origin/feature' });
+    expect(me.sh(['symbolic-ref', '--short', 'HEAD'])).toBe('feature');
+    await post(me.dir, 'checkout', { ref: 'v1' });
+    expect((await route<GraphPage>(me.dir, 'graph')).head).toBe(me.sh(['rev-parse', '--short', 'HEAD']));
+    await expect(post(me.dir, 'checkout', { ref: '--orphan' })).rejects.toThrow('Pick');
+  });
+
+  it('shows git refusing a checkout over uncommitted changes and stashes nothing', async () => {
+    const { me } = remoteSetup();
+    me.sh(['checkout', '-q', '-b', 'other']);
+    write(me.dir, 'a.txt', 'other\n');
+    me.sh(['commit', '-q', '-am', 'other']);
+    me.sh(['checkout', '-q', 'main']);
+    write(me.dir, 'a.txt', 'dirty\n');
+    await expect(post(me.dir, 'checkout', { ref: 'other' })).rejects.toThrow(/overwritten/);
+    expect(readFileSync(path.join(me.dir, 'a.txt'), 'utf8')).toBe('dirty\n');
+    expect(me.sh(['stash', 'list'])).toBe('');
+  });
+});
+
+describe('branch, tag, cherry-pick and revert', () => {
+  function repo() {
+    const r = tempRepo();
+    write(r.dir, 'a.txt', '1\n2\n3\n');
+    r.sh(['add', '.']);
+    r.sh(['commit', '-q', '-m', 'init']);
+    const init = head(r.sh);
+    r.sh(['checkout', '-q', '-b', 'side']);
+    write(r.dir, 'a.txt', '1\n2\nside\n');
+    r.sh(['commit', '-q', '-am', 'side change']);
+    const side = head(r.sh);
+    r.sh(['checkout', '-q', 'main']);
+    return { ...r, init, side };
+  }
+
+  it('creates a branch and a tag at a commit', async () => {
+    const r = repo();
+    await post(r.dir, 'create-branch', { name: 'at-init', at: r.init });
+    expect(r.sh(['rev-parse', 'at-init'])).toBe(r.init);
+    expect(r.sh(['symbolic-ref', '--short', 'HEAD'])).toBe('main');
+    await post(r.dir, 'create-branch', { name: 'work', at: r.side, checkout: true });
+    expect(r.sh(['symbolic-ref', '--short', 'HEAD'])).toBe('work');
+    await post(r.dir, 'create-tag', { name: 'v1', at: r.init });
+    await post(r.dir, 'create-tag', { name: 'v2', at: r.side, message: 'Second' });
+    const refs = await route<GitRefs>(r.dir, 'refs');
+    expect(refs.tags).toContainEqual({ name: 'v1', hash: r.init });
+    expect(refs.tags).toContainEqual({ name: 'v2', hash: r.side });
+    await expect(post(r.dir, 'create-branch', { name: 'bad..name', at: r.init })).rejects.toThrow('Not a valid');
+  });
+
+  it('cherry-picks and reverts', async () => {
+    const r = repo();
+    await post(r.dir, 'cherry-pick', { hash: r.side });
+    expect(r.sh(['log', '-1', '--format=%s'])).toBe('side change');
+    await post(r.dir, 'revert-commit', { hash: head(r.sh) });
+    expect(r.sh(['log', '-1', '--format=%s'])).toBe('Revert "side change"');
+    expect(readFileSync(path.join(r.dir, 'a.txt'), 'utf8')).toBe('1\n2\n3\n');
+  });
+
+  it('leaves a conflicting cherry-pick in git state with the error', async () => {
+    const r = repo();
+    write(r.dir, 'a.txt', '1\n2\nmain\n');
+    r.sh(['commit', '-q', '-am', 'main change']);
+    await expect(post(r.dir, 'cherry-pick', { hash: r.side })).rejects.toThrow(/could not apply/);
+    expect(r.sh(['status', '--porcelain'])).toBe('UU a.txt');
+  });
+});
+
+describe('stashes and the deny guard', () => {
+  function stashed() {
+    const r = tempRepo();
+    write(r.dir, 'a.txt', 'one\n');
+    r.sh(['add', '.']);
+    r.sh(['commit', '-q', '-m', 'init']);
+    write(r.dir, 'a.txt', 'first\n');
+    r.sh(['stash', 'push', '-q', '-m', 'first']);
+    write(r.dir, 'a.txt', 'second\n');
+    write(r.dir, 'new.txt', 'new\n');
+    r.sh(['stash', 'push', '-q', '-u', '-m', 'second']);
+    return r;
+  }
+
+  it('lists stashes with their files, applies, pops and drops', async () => {
+    const r = stashed();
+    const { stashes } = await route<GitRefs>(r.dir, 'refs');
+    expect(stashes.map((s) => [s.ref, s.subject])).toEqual([
+      ['stash@{0}', 'On main: second'],
+      ['stash@{1}', 'On main: first'],
+    ]);
+    expect(stashes[0].files.map((f) => [f.path, f.status])).toEqual([
+      ['a.txt', 'M'],
+      ['new.txt', 'A'],
+    ]);
+    await post(r.dir, 'stash-apply', { ref: 'stash@{1}' });
+    expect(readFileSync(path.join(r.dir, 'a.txt'), 'utf8')).toBe('first\n');
+    expect(r.sh(['stash', 'list']).split('\n')).toHaveLength(2);
+    r.sh(['checkout', '-q', '--', 'a.txt']);
+    await post(r.dir, 'stash-pop', { ref: 'stash@{0}' });
+    expect(readFileSync(path.join(r.dir, 'new.txt'), 'utf8')).toBe('new\n');
+    expect(r.sh(['stash', 'list']).split('\n')).toHaveLength(1);
+    await post(r.dir, 'stash-drop', { ref: 'stash@{0}' });
+    expect(r.sh(['stash', 'list'])).toBe('');
+    await expect(post(r.dir, 'stash-drop', { ref: 'HEAD' })).rejects.toThrow('stash@');
+  });
+
+  it('refuses a denied command and leaves the repo unchanged', async () => {
+    const r = stashed();
+    mkdirSync(path.join(r.dir, '.claude'));
+    write(r.dir, '.claude/settings.json', JSON.stringify({ permissions: { deny: ['Bash(git stash drop*)'] } }));
+    await expect(post(r.dir, 'stash-drop', { ref: 'stash@{0}' })).rejects.toThrow(
+      'Blocked by the deny rules: git stash drop*',
+    );
+    expect(r.sh(['stash', 'list']).split('\n')).toHaveLength(2);
+  });
+});
+
+describe('refs', () => {
+  it('lists branches with upstream counts, remotes, worktrees and contributors', async () => {
+    const { me, other } = remoteSetup();
+    write(other.dir, 'b.txt', 'b\n');
+    other.sh(['add', '.']);
+    other.sh(['commit', '-q', '-m', 'ahead'], 'Bob <bob@x>');
+    other.sh(['push', '-q']);
+    write(me.dir, 'a.txt', 'two\n');
+    me.sh(['commit', '-q', '-am', 'local']);
+    me.sh(['fetch', '-q']);
+    me.sh(['branch', 'idle']);
+    const wt = path.join(tempDir(), 'wt');
+    me.sh(['worktree', 'add', '-q', '-b', 'wt-branch', wt]);
+
+    const refs = await route<GitRefs>(me.dir, 'refs');
+    expect(refs.branches.find((b) => b.name === 'main')).toMatchObject({
+      current: true,
+      upstream: 'origin/main',
+      ahead: 1,
+      behind: 1,
+    });
+    expect(refs.branches.find((b) => b.name === 'idle')).toMatchObject({ current: false, ahead: 0, behind: 0 });
+    expect(refs.remotes).toEqual([
+      { name: 'origin', url: expect.any(String), branches: [{ name: 'origin/main', hash: expect.any(String) }] },
+    ]);
+    expect(refs.worktrees.map((w) => [w.branch, w.current])).toEqual([
+      ['main', true],
+      ['wt-branch', false],
+    ]);
+    expect(refs.contributors).toEqual([
+      { name: 't', email: 't@t', commits: 2 },
+      { name: 'Bob', email: 'bob@x', commits: 1 },
+    ]);
+  });
+
+  it('parses track, worktree and shortlog output', () => {
+    expect(parseTrack('ahead 2, behind 3')).toEqual({ ahead: 2, behind: 3 });
+    expect(parseTrack('gone')).toEqual({ ahead: 0, behind: 0, gone: true });
+    expect(parseWorktrees('worktree /r\nHEAD abc\ndetached\n\n', '/r')).toEqual([
+      { path: '/r', hash: 'abc', current: true },
+    ]);
+    expect(parseShortlog('    3\tA B <a@b>\n')).toEqual([{ name: 'A B', email: 'a@b', commits: 3 }]);
+  });
+});
