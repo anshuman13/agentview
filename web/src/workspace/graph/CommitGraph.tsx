@@ -6,6 +6,7 @@ import { save, stored } from '../../ui/util';
 import { CommitDetails, WorkDetails, panelRows, useDetails } from './CommitDetails';
 import { CommitMenuItems, undoable } from './CommitMenu';
 import { CommitRow, WorkRow } from './GraphRow';
+import { GraphMinimap } from './GraphMinimap';
 import { useGraphKeys } from './graphKeys';
 import { panelOf, panelSlots } from './panel';
 import { useGraph, useStats, type GraphState } from './useGraph';
@@ -13,6 +14,8 @@ import { commitToOpen, graphSearch } from '../blame/blameStore';
 import '../../styles/features/graph.css';
 
 const STATS_KEY = 'agentview.graphChanges';
+const MINIMAP_KEY = 'agentview.graphMinimap';
+const checked = (on: boolean) => (on ? 'check' : 'blank');
 // The next page loads when the view comes within this many rows of the last loaded one.
 const NEAR_END = 40;
 const SEARCH_WAIT = 250;
@@ -67,6 +70,7 @@ export function CommitGraph({
   const [open, setOpen] = useState(true);
   const [menu, setMenu] = useState(false);
   const [showStats, setShowStats] = useState(() => stored(STATS_KEY, false));
+  const [showMap, setShowMap] = useState(() => stored(MINIMAP_KEY, false));
   const [picked, setPicked] = useState<string | null>(null);
   const [ask, setAsk] = useState<ConfirmRequest | null>(null);
   const [expanded, setExpanded] = useState(false);
@@ -126,10 +130,10 @@ export function CommitGraph({
     box.current?.scrollIntoView({ block: 'nearest' });
   }, [asked]);
 
-  const toggleStats = () => {
+  const toggle = (key: string, on: boolean, set: (on: boolean) => void) => {
     setMenu(false);
-    setShowStats(!showStats);
-    save(STATS_KEY, !showStats);
+    set(on);
+    save(key, on);
   };
   const move = (key: string) => {
     setPicked(key);
@@ -187,8 +191,11 @@ export function CommitGraph({
         onToggle={() => setOpen(!open)}
         actions={
           <MoreMenu open={menu} setOpen={setMenu}>
-            <MenuItem icon={showStats ? 'check' : 'blank'} onClick={toggleStats}>
+            <MenuItem icon={checked(showStats)} onClick={() => toggle(STATS_KEY, !showStats, setShowStats)}>
               Show Changes column
+            </MenuItem>
+            <MenuItem icon={checked(showMap)} onClick={() => toggle(MINIMAP_KEY, !showMap, setShowMap)}>
+              Show Minimap
             </MenuItem>
             <MenuItem
               icon="git-compare"
@@ -208,6 +215,16 @@ export function CommitGraph({
             <SearchBox value={query} onChange={setQuery} label="Search commits (author:, sha:, file:)" />
           </div>
           <Notes list={list} searching={!!search} />
+          <GraphMinimap
+            on={showMap}
+            searching={!!search}
+            commits={graph.commits}
+            box={box.current}
+            row={row}
+            work={work}
+            panel={panel}
+            onSeek={setSeek}
+          />
           <div className="graph-scroll" ref={box} onKeyDownCapture={keys}>
             <RowList label="Commit graph">
               <RowGap height={from * row} />

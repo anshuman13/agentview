@@ -29,6 +29,25 @@ test('the commit graph pages in 1000 commits and keeps under 100 rows in the DOM
   expect(await page.locator('.graph-row').count()).toBeLessThan(100);
 });
 
+test('the minimap shows commits per day and a click scrolls to that day', async ({ page }, info) => {
+  await screens['source-control'](page);
+  const head = page.locator('.sh').filter({ hasText: /^Commit graph/ });
+  await head.hover();
+  await head.getByRole('button', { name: 'More' }).click();
+  await page.getByRole('menuitem', { name: 'Show Minimap' }).click();
+  const map = page.getByRole('button', { name: 'Commit minimap' });
+  const view = map.locator('.graph-minimap-view');
+  await expect(view).toBeVisible();
+  const before = await view.boundingBox();
+  const box = await map.boundingBox();
+  if (!box || !before) throw new Error('no minimap');
+  await map.click({ position: { x: box.width / 2, y: box.height / 2 } });
+  await expect.poll(() => page.locator('.graph-scroll').evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  await expect.poll(async () => (await view.boundingBox())?.x ?? 0).toBeGreaterThan(before.x + box.width / 4);
+  await page.screenshot({ path: info.outputPath('minimap.png') });
+  expect(await page.evaluate(() => localStorage.getItem('agentview.graphMinimap'))).toBe('true');
+});
+
 test('the sync bar shows the branch, last fetch, pull and push, and a failed pull in a banner', async ({
   page,
 }, info) => {

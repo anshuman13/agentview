@@ -172,6 +172,31 @@
   margin: 0;
 }
 
+/* The minimap strip above the rows (graph/GraphMinimap.tsx): day bars on a canvas, the days in view tinted. */
+.graph-minimap {
+  position: relative;
+  display: block;
+  width: calc(100% - 2 * var(--pane-inset));
+  margin: 0 var(--pane-inset) var(--space-4);
+  cursor: pointer;
+}
+.graph-minimap canvas {
+  display: block;
+  width: 100%;
+  height: calc(var(--h-tree) + var(--space-6));
+}
+.graph-minimap-view {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--from);
+  width: var(--span);
+  min-width: var(--space-2);
+  border-radius: var(--r-control);
+  background: color-mix(in srgb, var(--accent-fill) var(--tint), transparent);
+  pointer-events: none;
+}
+
 /* A picked commit's details (graph/CommitDetails.tsx), sized in whole rows inside the windowed list and scrolled
    on its own: subject, body and author line, then the files. */
 .graph-details {
