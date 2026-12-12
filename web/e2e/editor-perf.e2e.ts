@@ -45,7 +45,8 @@ test('typing in a large TS file paints within a frame at the median', async ({ p
   const press = async (key: string) => {
     const n = await count();
     await page.keyboard.press(key);
-    await expect.poll(count).toBe(n + 1);
+    await page.waitForFunction((n) => (window as unknown as Timed).lat.length > n, n, { polling: 50 });
+    expect(await count()).toBe(n + 1);
   };
   await press('End');
   await press('Enter');
