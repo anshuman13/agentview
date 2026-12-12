@@ -400,6 +400,9 @@ In the file view (`web/src/workspace/editor/ts/tsClient.ts`, only for those exte
 - Unsaved Python buffers are sent as `didOpen` / `didChange` with their whole text. Diagnostics are the ones the
   server publishes for the current version (waited for up to 15 s); hints are left out, and the Problems source is
   `pyright <rule>`. ruff's diagnostics from `/api/lint` show alongside, and Quick Fix (⌘.) offers ruff's fix all.
+- The e2e "live pyright" test runs these against a real server: set `E2E_PYRIGHT` to a `pyright-langserver` binary
+  (`bun add -d pyright` in a scratch folder) and the stub answers `/api/ts` for the cookie `av-py=1` through it; it
+  skips without one.
 
 ## Go to Symbol
 

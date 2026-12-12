@@ -516,12 +516,12 @@ async function completionDetails(a: Ask): Promise<TsReply> {
   if (!item) return { details: null };
   const r = await a.server.request<CompletionItem | null>('completionItem/resolve', item).catch(() => null);
   const full = { ...item, ...r };
-  const md = hoverOf(markupText(full.documentation));
-  const code = md && md.docs !== '' ? md : null;
+  const doc = markupText(full.documentation);
+  const code = doc.includes('```') ? hoverOf(doc) : null;
   return {
     details: {
-      text: code?.text ?? full.detail ?? full.label,
-      docs: code ? code.docs : markupText(full.documentation),
+      text: code?.text || full.detail || full.label,
+      docs: code ? code.docs : doc,
       edits: (full.additionalTextEdits ?? []).map((e) => ({
         from: offsetAt(a.text, e.range.start),
         to: offsetAt(a.text, e.range.end),

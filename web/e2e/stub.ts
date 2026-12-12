@@ -4,6 +4,7 @@ import diagram from './fixtures/diagram.json';
 import earlier from './fixtures/earlier.json';
 import { HOSTILE_DIAGRAMS } from './fixtures/hostileDiagrams';
 import { TS_PROJECT } from './fixtures/tsProject';
+import { PY_PROJECT } from './fixtures/pyProject';
 import finance from './fixtures/finance.json';
 import live from './fixtures/live.json';
 import personal from './fixtures/personal.json';
@@ -13,6 +14,7 @@ import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { tsRequest } from '../../server/src/workspace/tsserver';
+import { PyServer, pyQuery } from '../../server/src/workspace/pyright';
 import { quoteSession } from '../../shared/finance/market';
 import type { PlanKind, TravelData } from '../../shared/finance/travel';
 import {
@@ -1015,7 +1017,7 @@ Bun.serve({
   idleTimeout: 0,
   fetch(req, server) {
     if (isLong(req) && new URL(req.url).searchParams.has('term') && server.upgrade(req)) return;
-    const res = isRealTs(req) ? realTs(req) : answer(req);
+    const res = isRealPy(req) ? realPy(req) : isRealTs(req) ? realTs(req) : answer(req);
     return isSlow(req) && !req.url.includes('/api/events') ? Bun.sleep(700).then(() => res) : res;
   },
   websocket: {
@@ -1044,6 +1046,24 @@ function realTs(req: Request) {
     .then((b) =>
       tsRequest(tsRoot, b.path, b.text, b.op, b.pos, b.entry, b.name, b.others, b.end, b.item, b.refactor).then(json),
     );
+}
+
+// With the cookie av-py=1, /api/ts asks the pyright-langserver at E2E_PYRIGHT about PY_PROJECT, written to a temp
+// folder with a space in its name on first use.
+let pyServer: PyServer | null = null;
+const isRealPy = (req: Request) =>
+  new URL(req.url).pathname === '/api/ts' && /(^|;\s*)av-py=1/.test(req.headers.get('cookie') ?? '');
+function realPy(req: Request) {
+  if (!pyServer?.running) {
+    const root = path.join(realpathSync(mkdtempSync(path.join(os.tmpdir(), 'av-e2e-py-'))), 'my project');
+    for (const [rel, text] of Object.entries(PY_PROJECT)) {
+      mkdirSync(path.dirname(path.join(root, rel)), { recursive: true });
+      writeFileSync(path.join(root, rel), text);
+    }
+    pyServer = new PyServer(root, root, process.env.E2E_PYRIGHT ?? 'pyright-langserver');
+  }
+  const server = pyServer;
+  return req.json().then((b) => pyQuery(server, b.path, b.text, b.op, b.pos, b.name, b.others, b.entry).then(json));
 }
 
 function answer(req: Request) {

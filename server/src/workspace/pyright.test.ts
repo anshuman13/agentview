@@ -52,6 +52,8 @@ const handle = (m) => {
       { label: 'Path', kind: 7, sortText: '12.0001.Path', labelDetails: { description: 'pathlib' },
         additionalTextEdits: [{ range: range(0, 0, 0), newText: 'from pathlib import Path\\n' }] },
     ] } });
+  else if (m.method === 'completionItem/resolve' && p.label === 'greet')
+    send({ id: m.id, result: { ...p, documentation: { kind: 'markdown', value: '\`\`\`python\\ndef greet(name) -> str\\n\`\`\`' } } });
   else if (m.method === 'completionItem/resolve')
     send({ id: m.id, result: { ...p, documentation: { kind: 'markdown', value: '\`\`\`python\\nclass Path()\\n\`\`\`\\n---\\nA path.' } } });
   else if (m.method === 'textDocument/signatureHelp')
@@ -158,6 +160,13 @@ describe('pyright', () => {
         edits: [{ from: 0, to: 0, insert: 'from pathlib import Path\n' }],
       },
     });
+    const greet = r.completions[0];
+    expect(
+      await pyQuery(server, 'main.py', main, 'completionDetails', 10, undefined, [], {
+        name: greet.name,
+        data: greet.data,
+      }),
+    ).toEqual({ details: { text: 'def greet(name) -> str', docs: '', edits: [] } });
   });
 
   it('maps signature help with the active parameter', async () => {

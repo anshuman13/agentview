@@ -1,6 +1,8 @@
 import { expect, test } from './test';
 import { editorFiles, openExplorer, tree } from './screens';
 import { TS_PROJECT } from './fixtures/tsProject';
+import { PY_PROJECT } from './fixtures/pyProject';
+import { existsSync } from 'node:fs';
 
 // The Editor tab (docs/features/editor.md): TypeScript and Biome language features and code navigation.
 
@@ -1286,4 +1288,84 @@ test('Python: pyright completions and Outline', async ({ page }, info) => {
   await expect(options).toHaveText(['Pathpathlib', 'pass']);
   await expect(pane.locator('.cm-completionInfo')).toContainText('class Path()');
   await page.screenshot({ path: info.outputPath('editor-py-completions.png') });
+});
+
+test('live pyright: hover, squiggle with its rule, F12, Shift+F12 peek, F2, completions and Outline', async ({
+  page,
+}, info) => {
+  test.skip(!existsSync(process.env.E2E_PYRIGHT ?? ''), 'set E2E_PYRIGHT to a pyright-langserver binary');
+  test.setTimeout(90_000);
+  await page.context().addCookies([{ name: 'av-py', value: '1', domain: 'localhost', path: '/' }]);
+  await page.addInitScript(() => localStorage.setItem('explorer.outline', 'true'));
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => {
+      const path = new URL(r.request().url()).searchParams.get('path') ?? '';
+      return r.fulfill({ json: { content: PY_PROJECT[path] ?? '', mtime: 1 } });
+    },
+  );
+  const session = tree['server/src/session'];
+  await openExplorer(page, {
+    ...tree,
+    'server/src/session': [
+      ...session,
+      { name: 'jobs.py', dir: false, hidden: false },
+      { name: 'util.py', dir: false, hidden: false },
+    ],
+  });
+  await page.getByRole('tree', { name: 'Files' }).locator('[data-path="server/src/session/jobs.py"]').click();
+  const pane = page.locator('.cd-pane');
+  const content = pane.locator('.cm-content');
+  await expect(content).toContainText('total = double(limit)');
+  await expect(page.locator('.ex-outline-list .lr')).toHaveText(['limit', 'total', 'bad'], { timeout: 30_000 });
+
+  for (const scheme of ['dark', 'light'] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    await expect(pane.locator('.cm-lintRange-error')).toHaveText('"x"', { timeout: 30_000 });
+    await content.getByText('double', { exact: true }).last().hover();
+    const card = pane.locator('.cd-ts-hover');
+    await expect(card).toContainText('def double(n: int) -> int', { timeout: 20_000 });
+    await expect(card).toContainText('Doubles a number.');
+    await pane.screenshot({ path: info.outputPath(`editor-py-live-hover-${scheme}.png`) });
+    await page.mouse.move(0, 0);
+    await expect(card).toHaveCount(0);
+    await pane.locator('.cm-lintRange-error').hover();
+    await expect(page.locator('.cm-tooltip-lint')).toContainText('is not assignable to declared type');
+    await pane.screenshot({ path: info.outputPath(`editor-py-live-squiggle-${scheme}.png`) });
+    await page.mouse.move(0, 0);
+  }
+
+  await content.click();
+  await page.keyboard.press('ControlOrMeta+Shift+M');
+  const problems = page.getByRole('region', { name: 'Problems' });
+  await expect(problems.getByRole('treeitem').nth(1)).toContainText('reportAssignmentType');
+  await page.keyboard.press('ControlOrMeta+Shift+M');
+
+  await content.getByText('double', { exact: true }).last().click();
+  await page.keyboard.press('Shift+F12');
+  const peek = page.locator('.cd-peek-references');
+  await expect(peek.locator('.cd-peek-bar')).toContainText("'double': 3 references in 2 files", { timeout: 20_000 });
+  await page.keyboard.press('Escape');
+  await expect(peek).toBeHidden();
+
+  await content.getByText('limit', { exact: true }).first().click();
+  await page.keyboard.press('F2');
+  const input = page.getByRole('textbox', { name: 'Rename Symbol' });
+  await expect(input).toHaveValue('limit');
+  await input.fill('cap');
+  await page.keyboard.press('Enter');
+  await expect(content).toContainText('total = double(cap)', { timeout: 20_000 });
+
+  await content.click();
+  await page.keyboard.press('ControlOrMeta+End');
+  await page.keyboard.type('dou');
+  const options = pane.locator('.cm-tooltip-autocomplete').getByRole('option');
+  await expect(options.first()).toHaveText('double', { timeout: 20_000 });
+  await expect(pane.locator('.cm-completionInfo')).toContainText('def double(n: int) -> int');
+  await page.keyboard.press('Escape');
+
+  await content.getByText('double', { exact: true }).first().click();
+  await page.keyboard.press('F12');
+  await expect(content).toContainText('return n * 2', { timeout: 20_000 });
+  await expect(page.locator('.ex-outline-list .lr')).toHaveText(['double', 'n']);
 });
