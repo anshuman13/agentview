@@ -701,6 +701,8 @@ export type GraphPage = {
   branch?: string;
   // The commit a stopped cherry-pick or revert applies.
   pick?: { sha: string; subject: string };
+  // The commit a rebase stopped at for Edit Commit: amend it, then continue.
+  editing?: { sha: string; subject: string };
   more: boolean;
 };
 export type GitOperation = 'cherry-pick' | 'revert' | 'merge' | 'rebase';

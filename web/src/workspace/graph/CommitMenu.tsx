@@ -133,6 +133,14 @@ const fixupCommit = (commit: GraphCommit, run: Run): ConfirmRequest => ({
   run: () => run('rewrite', { op: 'fixup', hash: commit.hash }),
 });
 
+const editCommit = (commit: GraphCommit, run: Run): ConfirmRequest => ({
+  title: `Edit ${commit.hash.slice(0, 7)}?`,
+  detail: `${commit.subject}. The rebase stops at this commit: change its files, stage them and Amend, then Continue to replay the commits after it.`,
+  action: 'Edit Commit',
+  neutral: true,
+  run: () => run('rewrite', { op: 'edit', hash: commit.hash }),
+});
+
 const dropCommit = (commit: GraphCommit, run: Run): ConfirmRequest => ({
   title: `Drop ${commit.hash.slice(0, 7)}?`,
   detail: `${commit.subject}. The commit and its changes are removed, and the commits after it are rewritten.`,
@@ -367,9 +375,14 @@ export function CommitMenuItems({
         </>
       )}
       {rewrite?.reword && (
-        <MenuItem icon="edit" onClick={() => void rewordCommit(commit, run, ask)}>
-          Reword...
-        </MenuItem>
+        <>
+          <MenuItem icon="edit" onClick={() => void rewordCommit(commit, run, ask)}>
+            Reword...
+          </MenuItem>
+          <MenuItem icon="debug-pause" onClick={() => ask(editCommit(commit, run))}>
+            Edit Commit...
+          </MenuItem>
+        </>
       )}
       {rewrite?.squash && (
         <MenuItem icon="arrow-down" onClick={() => void run('rewrite', { op: 'swap', hash })}>

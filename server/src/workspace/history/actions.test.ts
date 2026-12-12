@@ -712,6 +712,23 @@ describe('rewrite', () => {
     expect(me.sh(['status', '--porcelain'])).toBe('');
   });
 
+  it('stops at a commit to edit, amends it and replays the rest', async () => {
+    const { me, hash } = local();
+    await expect(post(me.dir, 'rewrite', { op: 'edit', hash: hash('init') })).rejects.toThrow('already pushed');
+    await post(me.dir, 'rewrite', { op: 'edit', hash: hash('two') });
+    const page = await route<GraphPage>(me.dir, 'graph');
+    expect(page.operation).toBe('rebase');
+    expect(page.editing).toEqual({ sha: hash('two').slice(0, 7), subject: 'two' });
+    expect(me.sh(['status', '--porcelain'])).toBe('');
+    write(me.dir, 'two.txt', 'two\nedited\n');
+    me.sh(['add', '.']);
+    await post(me.dir, 'commit', { message: 'two edited', amend: true });
+    await post(me.dir, 'rebase-continue', {});
+    expect((await route<GraphPage>(me.dir, 'graph')).operation).toBeUndefined();
+    expect(me.sh(['log', '--format=%s'])).toBe('three\ntwo edited\none\ninit');
+    expect(me.sh(['show', 'HEAD~1:two.txt'])).toBe('two\nedited');
+  });
+
   it('drops a commit, refuses a pushed one and stops on conflicts', async () => {
     const { me, hash } = local();
     await post(me.dir, 'rewrite', { op: 'drop', hash: hash('two') });

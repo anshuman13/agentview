@@ -748,6 +748,13 @@ test('Squash, Reword, Move and Drop Commit show on unpushed commits and post rew
   await dialog.getByRole('button', { name: 'Fixup' }).click();
   await expect.poll(() => posts).toHaveLength(6);
   expect(posts[5]).toEqual({ op: 'fixup', hash: 'abc1234'.padEnd(40, '0') });
+
+  await headRow.click({ button: 'right' });
+  await items.filter({ hasText: 'Edit Commit...' }).click();
+  await expect(dialog).toContainText('then Continue');
+  await dialog.getByRole('button', { name: 'Edit Commit' }).click();
+  await expect.poll(() => posts).toHaveLength(7);
+  expect(posts[6]).toEqual({ op: 'edit', hash: 'abc1234'.padEnd(40, '0') });
 });
 
 test('the Amend switch prefills the HEAD message and posts commit with amend', async ({ page }) => {
@@ -926,6 +933,18 @@ test('during a rebase the conflicted row and banner name both branches', async (
   await expect(menu.getByRole('menuitem', { name: 'Accept All from main' })).toBeVisible();
   await expect(menu.getByRole('menuitem', { name: 'Accept All from fix-login' })).toBeVisible();
   await expect(page.locator('.scm-operation')).toContainText('Rebase of fix-login onto main in progress');
+});
+
+test('a rebase stopped by Edit Commit names the commit being edited', async ({ page }) => {
+  await patchJson<object>(page, '/api/git/graph', (json) => ({
+    ...json,
+    operation: 'rebase',
+    editing: { sha: 'abc1234', subject: 'Keep users signed in' },
+  }));
+  await screens['source-control'](page);
+  const banner = page.locator('.scm-operation');
+  await expect(banner).toContainText('Editing abc1234 Keep users signed in');
+  await expect(banner.getByRole('button', { name: 'Continue' })).toBeVisible();
 });
 
 test('during a cherry-pick the conflicted row and banner name the picked commit', async ({ page }) => {

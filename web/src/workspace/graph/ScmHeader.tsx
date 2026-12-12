@@ -138,6 +138,7 @@ function OperationBanner({
   onto,
   branch,
   pick,
+  editing,
   busy,
   run,
 }: {
@@ -145,6 +146,7 @@ function OperationBanner({
   onto?: string;
   branch?: string;
   pick?: GraphPage['pick'];
+  editing?: GraphPage['editing'];
   busy: string;
   run: (action: string) => Promise<unknown>;
 }) {
@@ -192,7 +194,9 @@ function OperationBanner({
           />
         }
       >
-        {`${name}${of ? ` of ${of}` : ''}${onto ? ` onto ${onto}` : ''} in progress`}
+        {editing
+          ? `Editing ${editing.sha} ${editing.subject}`
+          : `${name}${of ? ` of ${of}` : ''}${onto ? ` onto ${onto}` : ''} in progress`}
       </Banner>
       {ask && (
         <Confirm
@@ -364,6 +368,7 @@ export function ScmHeader({
           onto={page.onto}
           branch={page.branch}
           pick={page.pick}
+          editing={page.editing}
           busy={busy}
           run={run}
         />

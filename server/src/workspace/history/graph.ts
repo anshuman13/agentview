@@ -169,7 +169,14 @@ async function rebaseNames(cwd: string) {
     ));
   const onto = (named && !/[~^]/.test(named) ? named.replace(/^remotes\//, '') : '') || ontoSha.slice(0, 7);
   const branch = head.replace(/^refs\/heads\//, '');
-  return { ...(onto && { onto }), ...(branch && branch !== 'detached HEAD' && { branch }) };
+  const last = (await gitText(cwd, 'rebase-merge/done')).split('\n').pop() ?? '';
+  const stop = /^e(?:dit)? ([0-9a-f]+)/.exec(last)?.[1];
+  const subject = stop && (await trimmed(safeGit(cwd, ['log', '-1', '--format=%s', stop], [0, 128])));
+  return {
+    ...(onto && { onto }),
+    ...(branch && branch !== 'detached HEAD' && { branch }),
+    ...(stop && { editing: { sha: stop.slice(0, 7), subject: subject ?? '' } }),
+  };
 }
 
 // The branch names on each side of a stopped rebase (onto, branch) or merge (branch, the one merged in), and the
