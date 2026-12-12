@@ -9,6 +9,8 @@ import { minimap } from './settings';
 const WIDTH = 80;
 const ROW = 2;
 const MIN_EDITOR = 900;
+// Typing redraws the minimap once it pauses this long; a redraw on every keystroke cost 3 to 4 ms in a 1,200-line file.
+const REDRAW_MS = 150;
 
 type Measured = {
   on: boolean;
@@ -47,6 +49,7 @@ const plugin = ViewPlugin.fromClass(
     colors = new Map<string, string>();
     drawn = '';
     dirty = true;
+    timer = 0;
     m: Measured | null = null;
     constructor(readonly view: EditorView) {
       this.dom = view.dom.appendChild(document.createElement('div'));
@@ -82,7 +85,7 @@ const plugin = ViewPlugin.fromClass(
     write(m: Measured) {
       this.m = m;
       const { view } = this;
-      this.dom.hidden = !m.on;
+      if (this.dom.hidden === m.on) this.dom.hidden = !m.on;
       view.scrollDOM.style.marginRight = m.on ? `${WIDTH}px` : '';
       if (!m.on) return;
       Object.assign(this.dom.style, { top: `${view.scrollDOM.offsetTop}px`, height: `${m.height}px` });
@@ -110,12 +113,15 @@ const plugin = ViewPlugin.fromClass(
       const { state } = this.view;
       const ratio = window.devicePixelRatio || 1;
       const cv = this.canvas;
-      cv.width = WIDTH * ratio;
-      cv.height = m.height * ratio;
-      Object.assign(cv.style, { width: `${WIDTH}px`, height: `${m.height}px` });
+      if (cv.width !== Math.floor(WIDTH * ratio) || cv.height !== Math.floor(m.height * ratio)) {
+        cv.width = WIDTH * ratio;
+        cv.height = m.height * ratio;
+        Object.assign(cv.style, { width: `${WIDTH}px`, height: `${m.height}px` });
+      }
       const g = cv.getContext('2d');
       if (!g) return;
-      g.scale(ratio, ratio);
+      g.setTransform(ratio, 0, 0, ratio, 0, 0);
+      g.clearRect(0, 0, WIDTH, m.height);
       g.globalAlpha = 0.7;
       const top = Math.floor(m.offset / ROW) + 1;
       const end = Math.min(state.doc.lines, top + Math.ceil(m.height / ROW));
@@ -171,10 +177,17 @@ const plugin = ViewPlugin.fromClass(
       window.addEventListener('mouseup', up);
     };
     update(u: ViewUpdate) {
-      if (u.docChanged || syntaxTree(u.startState) !== syntaxTree(u.state)) this.dirty = true;
-      if (this.dirty || u.geometryChanged || u.viewportChanged) this.schedule();
+      if (u.docChanged || syntaxTree(u.startState) !== syntaxTree(u.state)) {
+        clearTimeout(this.timer);
+        this.timer = window.setTimeout(() => {
+          this.dirty = true;
+          this.schedule();
+        }, REDRAW_MS);
+      }
+      if (u.geometryChanged || u.viewportChanged) this.schedule();
     }
     destroy() {
+      clearTimeout(this.timer);
       this.view.scrollDOM.removeEventListener('scroll', this.schedule);
       this.view.scrollDOM.style.marginRight = '';
       this.dom.remove();

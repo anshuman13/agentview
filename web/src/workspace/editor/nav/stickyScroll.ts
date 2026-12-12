@@ -72,7 +72,7 @@ const plugin = ViewPlugin.fromClass(
       const key = `${lines.join(',')}:${gutter}:${this.view.state.doc.length}`;
       Object.assign(this.dom.style, { top: `${top}px`, right: `${right}px` });
       this.dom.style.setProperty('--sticky-left', `${-left}px`);
-      this.dom.hidden = !lines.length;
+      if (this.dom.hidden !== !lines.length) this.dom.hidden = !lines.length;
       if (key === this.shown) return;
       this.shown = key;
       this.dom.replaceChildren(...lines.map((n) => rowDom(this.view, n, gutter)));
