@@ -132,10 +132,12 @@
 body:has(.overlay) .cd-addchat {
   display: none;
 }
+/* Size and layout containment keep each keystroke's layout inside the editor; it halved keypress-to-paint in WebKit. */
 .cd-editor {
   flex: 1;
   min-height: 0;
   overflow: hidden;
+  contain: size layout;
 }
 .cd-editor .cm-editor {
   height: 100%;

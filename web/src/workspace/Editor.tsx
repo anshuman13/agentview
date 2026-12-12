@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent, type MutableRefObject, type PointerEvent } from 'react';
 import { EditorState } from '@codemirror/state';
-import { EditorView, keymap, lineNumbers } from '@codemirror/view';
+import { EditorView, keymap, lineNumbers, tooltips } from '@codemirror/view';
 import { defaultKeymap, history, historyKeymap, indentWithTab, isolateHistory } from '@codemirror/commands';
 import { syntaxHighlighting } from '@codemirror/language';
 import { MergeView, unifiedMergeView } from '@codemirror/merge';
@@ -333,6 +333,8 @@ export function Editor({
         : findKeyBindings();
       const extensions = [
         lineNumbers(),
+        // .cd-editor contains its layout (code.css), so tooltips are clipped to it; keep them inside the editor.
+        tooltips({ tooltipSpace: (view) => view.dom.getBoundingClientRect() }),
         // A diff keeps a caret while read-only, so the keyboard can reach a line to comment on (lineComment.ts).
         EditorView.editable.of(true),
         staged ? changeGutter(file.original, file.path, true) : [],

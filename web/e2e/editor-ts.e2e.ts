@@ -119,7 +119,8 @@ test('TypeScript: hover card, error squiggle, F12 to another file and Shift+Alt+
   await expect(card).toContainText('const limit: 10');
   const caret = await pane.locator('.cm-activeLine').boundingBox();
   const box = await card.boundingBox();
-  expect(Math.abs((box?.y ?? 0) + (box?.height ?? 0) - (caret?.y ?? 0))).toBeLessThan(12);
+  // Line 2 has no room above inside the editor, so the card opens below the caret line.
+  expect(Math.abs((box?.y ?? 0) - (caret?.y ?? 0) - (caret?.height ?? 0))).toBeLessThan(12);
   await page.keyboard.press('Escape');
   await expect(card).toHaveCount(0);
 

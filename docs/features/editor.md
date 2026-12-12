@@ -225,7 +225,8 @@ entry and restores it. `editor/history/`.
 The Minimap setting (off by default, Editor: Toggle Minimap in the palette) adds an 80px canvas on the file view's
 right (not the diff), drawn by `editor/minimap.ts`: each line 2px tall, each character 1px wide in its token colour.
 A long file scrolls the minimap along with the editor. The shaded band is the visible range; a click centres that
-line, and dragging from there scrolls. It hides while the editor is narrower than 900px.
+line, and dragging from there scrolls. It hides while the editor is narrower than 900px. Typing redraws it once the
+keys pause for 150 ms; scrolling redraws it at once.
 
 ## Links and colors
 
@@ -246,6 +247,13 @@ and Biome diagnostics) off; folding and syntax highlighting stay. The file bar s
 off". Bracket colors resume from a depth checkpoint every 256 brackets of the current syntax tree, so a scroll does
 not rescan from the file start. Measured in WebKit on a 4.5 MB, 100k-line TS file: open about 0.5 s, scrolling to the
 end in 20 steps 1.0 s before and 0.8 s after (the e2e keeps it under 3 s).
+
+Typing latency: `editor-perf.e2e.ts` types 200 characters and 50 Enters into `web/src/design/docs.ts` (1,250 lines)
+with the default features, the minimap and a live tsserver, timing each keydown to the frame after it. A plain textarea
+measures 16 ms (one frame). The editor measured a 19 ms median, 26 ms p95 (23 and 32 ms with the minimap, which redrew
+on every key); `.cd-editor` now has `contain: size layout`, so the selection update's forced layout stays inside the
+editor, and the medians are 10 to 13 ms, p95 19 to 21 ms. The e2e fails above a 16 ms median. Editor tooltips stay
+inside the editor box (`tooltipSpace`), since the containment clips them.
 
 ## File operations
 
