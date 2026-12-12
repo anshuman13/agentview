@@ -6,6 +6,8 @@ export type ExecOptions = {
   input?: string;
   // Called with each piece of stdout and stderr as it arrives.
   onOutput?: (stream: 'stdout' | 'stderr', text: string) => void;
+  // Aborting kills the command and everything it started, such as a hook.
+  signal?: AbortSignal;
 };
 
 async function readAll(stream: ReadableStream<Uint8Array>, on?: (text: string) => void) {
@@ -30,12 +32,23 @@ export async function exec(cmd: string, args: string[], opts: ExecOptions = {}) 
     stderr: 'pipe',
     timeout: opts.timeout,
     maxBuffer: opts.maxBuffer ?? 1024 * 1024,
+    detached: !!opts.signal,
   });
+  const stop = () => {
+    try {
+      process.kill(-proc.pid, 'SIGTERM');
+    } catch {
+      // it already exited
+    }
+  };
+  if (opts.signal?.aborted) stop();
+  opts.signal?.addEventListener('abort', stop, { once: true });
   const [stdout, stderr, code] = await Promise.all([
     readAll(proc.stdout, opts.onOutput && ((s) => opts.onOutput?.('stdout', s))),
     readAll(proc.stderr, opts.onOutput && ((s) => opts.onOutput?.('stderr', s))),
     proc.exited,
   ]);
+  opts.signal?.removeEventListener('abort', stop);
   // Bun sets proc.killed after any exit; a signal is what tells a stopped command apart.
   const killed = proc.signalCode !== null;
   if (code === 0 && !killed) return { stdout, stderr };

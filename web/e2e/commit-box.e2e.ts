@@ -353,11 +353,20 @@ test('Git: Stage Selected Ranges stages two lines of a three-line change', async
   expect((await staged).postDataJSON()).toEqual({ path: 'src/login.ts', content: 'a\nb\nC\nD\ne\nf\n' });
 });
 
-test('Show Git Output lists runs newest first, polls a running one, and opens from a running and a failed push', async ({
+test('Show Git Output lists runs newest first, polls and stops a running one, and opens from a running and a failed push', async ({
   page,
 }, info) => {
   let gets = 0;
   const { promise: held, resolve: release } = Promise.withResolvers<void>();
+  const stops: string[] = [];
+  let pushError = 'error: failed to push some refs';
+  await page.route(
+    (u) => u.pathname === '/api/git/output/stop',
+    (r) => {
+      stops.push(new URL(r.request().url()).searchParams.get('id') ?? '');
+      return r.fulfill({ json: { ok: true } });
+    },
+  );
   await page.route(
     (u) => u.pathname === '/api/git/output',
     async (r) => {
@@ -369,7 +378,7 @@ test('Show Git Output lists runs newest first, polls a running one, and opens fr
     (u) => u.pathname === '/api/git/push',
     async (r) => {
       await held;
-      return r.fulfill({ status: 409, json: { error: 'error: failed to push some refs' } });
+      return r.fulfill({ status: 409, json: { error: pushError } });
     },
   );
   await screens['source-control'](page);
@@ -393,6 +402,8 @@ test('Show Git Output lists runs newest first, polls a running one, and opens fr
       el.scrollHeight - el.scrollTop - el.clientHeight < 8,
     ]),
   ).toEqual([true, true]);
+  await rows.nth(0).getByRole('button', { name: 'Stop' }).click();
+  await expect.poll(() => stops).toEqual(['3']);
   await expect(rows.nth(1).locator('.scm-output-code')).toHaveText('exit 1');
   await rows.nth(1).getByRole('button').click();
   await expect(rows.nth(1).locator('.scm-output-text')).toContainText('would be overwritten by checkout');
@@ -411,7 +422,11 @@ test('Show Git Output lists runs newest first, polls a running one, and opens fr
     .click();
   await expect(dialog).toBeVisible();
   await page.keyboard.press('Escape');
+  await page.locator('.scm-banner.bn-info', { hasText: 'Pushing...' }).getByRole('button', { name: 'Stop' }).click();
+  await expect.poll(() => stops).toEqual(['3', '3']);
+  pushError = 'git push was stopped';
   release();
+  await expect(page.locator('.scm-banner.bn-err')).toContainText('git push was stopped');
   await page.locator('.scm-banner.bn-err').getByRole('button', { name: 'Show Output' }).click();
   await expect(dialog).toBeVisible();
   await page.keyboard.press('Escape');

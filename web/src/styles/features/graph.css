@@ -326,6 +326,15 @@
   max-height: 60vh;
   overflow: auto;
 }
+.scm-output-line {
+  display: flex;
+  align-items: center;
+  padding-right: var(--space-6);
+}
+.scm-output-line .scm-output-row {
+  flex: 1;
+  min-width: 0;
+}
 .scm-output-row {
   display: flex;
   align-items: center;

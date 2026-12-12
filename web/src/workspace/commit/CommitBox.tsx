@@ -19,7 +19,7 @@ import { askChat } from '../../chat/chatActions';
 import { useScmCommand } from '../changes/scmCommands';
 import type { Publish } from '../graph/ScmHeader';
 import { fetchDetails } from '../graph/gitApi';
-import { showGitOutput } from '../graph/GitOutput';
+import { showGitOutput, StopGit } from '../graph/GitOutput';
 import { recallStep } from './commitLogic';
 import { providerLabel } from '../../../../shared/workspace/providers';
 
@@ -287,9 +287,12 @@ function Committing({ on }: { on: boolean }) {
     <Banner
       className="scm-banner"
       action={
-        <Button small icon="output" onClick={showGitOutput}>
-          Show Output
-        </Button>
+        <>
+          <StopGit verbs={['commit']} />
+          <Button small icon="output" onClick={showGitOutput}>
+            Show Output
+          </Button>
+        </>
       }
     >
       Committing...

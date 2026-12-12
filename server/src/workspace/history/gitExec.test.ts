@@ -2,7 +2,8 @@ import { describe, expect, it } from 'bun:test';
 import { gitRoute } from '../git.js';
 import type { GitRun } from '../../../../shared/protocol.js';
 import { chmodSync } from 'node:fs';
-import { git, gitOutput, writeGit } from './gitExec.js';
+import { git, gitOutput, stopGit, writeGit } from './gitExec.js';
+import { historyRoute } from './route.js';
 import { post, route, tempRepo, write } from './testRepo.js';
 
 describe('git output', () => {
@@ -50,5 +51,25 @@ describe('git output', () => {
     expect(`${running()?.stdout}${running()?.stderr}`).not.toContain('second');
     await commit;
     expect(`${running()?.stderr}`).toContain('second');
+  });
+
+  it('stops a commit held by a slow hook and leaves the index alone', async () => {
+    const { dir, sh } = tempRepo();
+    write(dir, 'a.txt', 'a\n');
+    write(dir, '.git/hooks/pre-commit', '#!/bin/sh\necho waiting\nsleep 30\n');
+    chmodSync(`${dir}/.git/hooks/pre-commit`, 0o755);
+    sh(['add', 'a.txt']);
+    const before = sh(['ls-files', '-s']);
+    const commit = writeGit(dir, ['commit', '-qm', 'first']);
+    const running = () => gitOutput(dir).runs.find((r) => r.args[0] === 'commit') as GitRun;
+    for (let i = 0; i < 50 && !`${running().stdout}`.includes('waiting'); i++) await Bun.sleep(20);
+    const t = Date.now();
+    await historyRoute(dir, 'output/stop', new URLSearchParams({ id: String(running().id) }), {});
+    await expect(commit).rejects.toThrow('git commit was stopped');
+    expect(Date.now() - t).toBeLessThan(2000);
+    expect(running().running).toBeUndefined();
+    expect(running().stderr).toContain('stopped');
+    expect(sh(['ls-files', '-s'])).toBe(before);
+    expect(() => stopGit(dir, running().id)).toThrow('not running');
   });
 });

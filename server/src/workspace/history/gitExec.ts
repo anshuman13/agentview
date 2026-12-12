@@ -7,12 +7,23 @@ const TAIL = 4096;
 const reads = new Map<string, GitRun[]>();
 const writes = new Map<string, GitRun[]>();
 let nextId = 1;
+// Running writes by run id, so Stop can kill a push held by a slow hook.
+const stoppers = new Map<number, AbortController>();
 
 const tail = (s = '') => (s.length > TAIL ? s.slice(-TAIL) : s);
 
 // The last git runs in this folder, newest first.
 export function gitOutput(cwd: string) {
   return { runs: [...(reads.get(cwd) ?? []), ...(writes.get(cwd) ?? [])].sort((a, b) => b.id - a.id) };
+}
+
+// Stops a running write; reads are left to finish.
+export function stopGit(cwd: string, id: number) {
+  const run = writes.get(cwd)?.find((r) => r.id === id);
+  const stopper = stoppers.get(id);
+  if (!run?.running || !stopper) throw new Error('That git command is not running');
+  stopper.abort();
+  return { ok: true };
 }
 
 function track(cwd: string, args: string[], write: boolean) {
@@ -22,14 +33,20 @@ function track(cwd: string, args: string[], write: boolean) {
   list.push(run);
   if (list.length > KEEP) list.splice(0, list.length - KEEP);
   runs.set(cwd, list);
+  const stopper = new AbortController();
+  if (write) stoppers.set(run.id, stopper);
   const output = (stream: 'stdout' | 'stderr', text: string) => {
     run[stream] = tail((run[stream] ?? '') + text);
   };
   const done = (code: number | null, stdout?: string, stderr?: string) => {
+    stoppers.delete(run.id);
     delete run.running;
-    Object.assign(run, { ms: Date.now() - run.at, code, stdout: tail(stdout), stderr: tail(stderr) });
+    const why = stopper.signal.aborted ? `${stderr ?? ''}\nstopped` : stderr;
+    Object.assign(run, { ms: Date.now() - run.at, code, stdout: tail(stdout), stderr: tail(why) });
   };
-  return { done, output };
+  // Only writes stream their output and can be stopped.
+  const live = write ? { onOutput: output, signal: stopper.signal } : {};
+  return { done, live, stopped: () => stopper.signal.aborted };
 }
 
 export const git = (cwd: string, args: string[], ok = [0], env?: Record<string, string>, input?: string) =>
@@ -47,13 +64,13 @@ async function run(
   input: string | undefined,
   write: boolean,
 ) {
-  const { done, output } = track(cwd, args, write);
+  const { done, live, stopped } = track(cwd, args, write);
   try {
     // Long enough for a signing prompt or a slow hook, short enough that a request never hangs for good.
     const r = await exec('git', args, {
       cwd,
       input,
-      ...(write && { onOutput: output }),
+      ...live,
       maxBuffer: 64 * 1024 * 1024,
       timeout: 300_000,
       // biome-ignore lint/style/noProcessEnv: git inherits the server's environment
@@ -65,9 +82,14 @@ async function run(
     const e = err as ExecError;
     const code = typeof e.code === 'number' ? e.code : null;
     done(code, e.stdout, e.stderr || e.message);
-    if (code !== null && ok.includes(code)) return e.stdout ?? '';
-    if (e.code === 'ENOENT') throw new Error('git is not installed');
-    if (e.killed) throw new Error(`git ${args[0]} timed out after 300s`);
-    throw new Error(e.stderr?.trim() || e.message);
+    if (!stopped() && code !== null && ok.includes(code)) return e.stdout ?? '';
+    throw failure(e, args, stopped());
   }
+}
+
+function failure(e: ExecError, args: string[], stopped: boolean) {
+  if (stopped) return new Error(`git ${args[0]} was stopped`);
+  if (e.code === 'ENOENT') return new Error('git is not installed');
+  if (e.killed) return new Error(`git ${args[0]} timed out after 300s`);
+  return new Error(e.stderr?.trim() || e.message);
 }

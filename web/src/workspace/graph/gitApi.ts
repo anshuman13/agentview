@@ -52,4 +52,11 @@ export type CompareMode = '2' | '3';
 export const fetchCompare = (a: string, b: string, mode: CompareMode, hideWs: boolean) =>
   get<DiffFiles & { commits: GitCommit[]; from?: string }>('compare', { a, b, mode, ws: hideWs ? '0' : undefined });
 export const fetchOutput = () => get<{ runs: GitRun[] }>('output', {});
+// Stops a running git write; the run ends with "stopped" in its output.
+export const stopOutput = (id: number) =>
+  fetchJson<{ ok: true }>(api(`/api/git/output/stop?id=${id}`), {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: '{}',
+  });
 export const fetchReflog = (skip: number) => get<GitReflog>('reflog', { skip });

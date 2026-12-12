@@ -6,7 +6,7 @@ import { Button, Dialog, EmptyState, Pressable, Spinner, Switch, toast } from '.
 import { Icon } from '../../ui/Icon';
 import { cx } from '../../ui/util';
 import { runScmCommand, useScmCommand } from '../changes/scmCommands';
-import { fetchOutput } from './gitApi';
+import { fetchOutput, stopOutput } from './gitApi';
 import { age } from './GraphRow';
 
 // The dialog is shown while above 0; each open or Retry counts up, so it loads again.
@@ -16,6 +16,32 @@ export const showGitOutput = () => open.set(open.get() + 1);
 // A failed git action's toast; Show Output opens Source Control with the run log.
 export const gitFailed = (err: unknown) =>
   toast(errText(err), { tone: 'err', action: { label: 'Show Output', run: () => runScmCommand('git:output') } });
+
+// Stops the newest running git write whose command is one of verbs, for banners that do not know its run id.
+export const stopGitRun = (verbs: string[]) =>
+  fetchOutput()
+    .then(({ runs }) => {
+      const run = runs.find((r) => r.running && r.write && verbs.includes(r.args[0]));
+      if (!run) throw new Error('No git command is running');
+      return stopOutput(run.id);
+    })
+    .catch((err) => toast(errText(err), { tone: 'err' }));
+
+// Stop on a running git write; the run itself reports how it ended.
+export function StopGit({ verbs, id }: { verbs?: string[]; id?: number }) {
+  const [stopping, setStopping] = useState(false);
+  const stop = () => {
+    setStopping(true);
+    const done =
+      id === undefined ? stopGitRun(verbs ?? []) : stopOutput(id).catch((err) => toast(errText(err), { tone: 'err' }));
+    void done.finally(() => setStopping(false));
+  };
+  return (
+    <Button small icon="debug-stop" disabled={stopping} onClick={stop}>
+      Stop
+    </Button>
+  );
+}
 
 const took = (ms?: number) => (ms === undefined ? '' : ms < 1000 ? `${ms}ms` : `${(ms / 1000).toFixed(1)}s`);
 
@@ -32,16 +58,19 @@ function RunRow({ run }: { run: GitRun }) {
   });
   return (
     <li className={cx('scm-output-run', failed && 'failed')}>
-      <Pressable className="scm-output-row" aria-expanded={shown} onClick={() => setShown(!shown)}>
-        <Icon name={shown ? 'chevron-down' : 'chevron-right'} />
-        <span className="scm-output-args">git {run.args.join(' ')}</span>
-        {run.running ? (
-          <Spinner size="sm" label="Running" />
-        ) : (
-          <span className="scm-output-code">{failed ? `exit ${run.code ?? 'stopped'}` : took(run.ms)}</span>
-        )}
-        <span className="scm-output-age">{age(run.at)}</span>
-      </Pressable>
+      <div className="scm-output-line">
+        <Pressable className="scm-output-row" aria-expanded={shown} onClick={() => setShown(!shown)}>
+          <Icon name={shown ? 'chevron-down' : 'chevron-right'} />
+          <span className="scm-output-args">git {run.args.join(' ')}</span>
+          {run.running ? (
+            <Spinner size="sm" label="Running" />
+          ) : (
+            <span className="scm-output-code">{failed ? `exit ${run.code ?? 'stopped'}` : took(run.ms)}</span>
+          )}
+          <span className="scm-output-age">{age(run.at)}</span>
+        </Pressable>
+        {run.running && run.write && <StopGit id={run.id} />}
+      </div>
       {shown && (
         <pre
           ref={pre}

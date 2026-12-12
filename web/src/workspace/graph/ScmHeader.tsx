@@ -19,7 +19,7 @@ import { postGit } from '../fileApi';
 import type { CompareState } from '../compare/Compare';
 import { useAutoFetch } from './autoFetch';
 import { fetchRefs, patchFiles } from './gitApi';
-import { GitOutput, showGitOutput } from './GitOutput';
+import { GitOutput, showGitOutput, StopGit } from './GitOutput';
 import { age } from './GraphRow';
 import { useScmCommand } from '../changes/scmCommands';
 import type { useStashRetry } from '../changes/StashRetry';
@@ -248,9 +248,12 @@ function SyncBusy({ busy }: { busy: string }) {
     <Banner
       className="scm-banner"
       action={
-        <Button small icon="output" onClick={showGitOutput}>
-          Show Output
-        </Button>
+        <>
+          <StopGit verbs={busy.startsWith('push') ? ['push'] : ['pull']} />
+          <Button small icon="output" onClick={showGitOutput}>
+            Show Output
+          </Button>
+        </>
       }
     >
       {busy.startsWith('push') ? 'Pushing...' : 'Pulling...'}
