@@ -86,6 +86,12 @@ const handle = (m) => {
     send({ id: m.id, result: [{ to: { name: 'print', kind: 12, uri: 'file:///typeshed/builtins.pyi', range: range(0, 0, 1), selectionRange: range(0, 0, 1) }, fromRanges: [range(1, 4, 9)] }] });
   else if (m.method === 'textDocument/inlayHint')
     send({ id: m.id, result: [{ label: ': int', position: at(2, 5), kind: 1 }, { label: [{ value: 'name' }, { value: '=' }], position: at(2, 12), kind: 2, paddingRight: true }] });
+  else if (m.method === 'textDocument/codeAction')
+    send({ id: m.id, result: p.context.diagnostics[0].code !== 'reportUndefinedVariable' ? [] : [
+      { title: 'from lib import missing', kind: 'quickfix', edit: { changes: { [p.textDocument.uri]: [{ range: range(0, 0, 0), newText: 'from lib import missing\\n' }] } } },
+      { title: 'Organize', command: 'x.organize', arguments: [p.textDocument.uri] },
+      { title: 'Nothing', kind: 'quickfix' },
+    ] });
   else if (m.method === 'workspace/executeCommand') {
     send({ id: 'edit', method: 'workspace/applyEdit', params: { edit: { changes: { [p.arguments[0]]: [{ range: range(0, 0, 0), newText: 'import os\\n' }] } } } });
     send({ id: m.id, result: null });
@@ -265,6 +271,27 @@ describe('pyright', () => {
         { pos: main.indexOf('print') + 12, text: 'name=', kind: 'parameter', after: true },
       ],
     });
+  });
+
+  it('lists the server quick fixes for the diagnostic at the caret', async () => {
+    expect(await pyQuery(server, 'main.py', main, 'codeFixes', main.indexOf('missing') + 2)).toEqual({
+      fixes: [
+        {
+          description: 'from lib import missing',
+          files: [
+            {
+              path: 'main.py',
+              edits: [{ line: 1, col: 1, endLine: 1, endCol: 1, insert: 'from lib import missing\n' }],
+            },
+          ],
+        },
+        {
+          description: 'Organize',
+          files: [{ path: 'main.py', edits: [{ line: 1, col: 1, endLine: 1, endCol: 1, insert: 'import os\n' }] }],
+        },
+      ],
+    });
+    expect(await pyQuery(server, 'main.py', main, 'codeFixes', 0)).toEqual({ fixes: [] });
   });
 
   it('organizes imports with ruff, else the server command', async () => {

@@ -1573,6 +1573,40 @@ test('live pyright: hover, squiggle with its rule, F12, Shift+F12 peek, F2, comp
   await expect(page.locator('.ex-outline-list .lr')).toHaveText(['double', 'n']);
 });
 
+test('live pyright: Quick Fix lists the server fixes for the diagnostic (basedpyright ignore comment)', async ({
+  page,
+}) => {
+  const bin = process.env.E2E_PYRIGHT ?? '';
+  test.skip(!existsSync(bin), 'set E2E_PYRIGHT to a pyright-langserver binary');
+  test.setTimeout(60_000);
+  await page.context().addCookies([{ name: 'av-py', value: '1', domain: 'localhost', path: '/' }]);
+  const path = 'server/src/session/jobs.py';
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => r.fulfill({ json: { content: PY_PROJECT[path], mtime: 1 } }),
+  );
+  await openExplorer(page, {
+    ...tree,
+    'server/src/session': [...tree['server/src/session'], { name: 'jobs.py', dir: false, hidden: false }],
+  });
+  await page.getByRole('tree', { name: 'Files' }).locator(`[data-path="${path}"]`).click();
+  const pane = page.locator('.cd-pane');
+  const bad = pane.locator('.cm-lintRange-error', { hasText: '"x"' });
+  await expect(bad).toBeVisible({ timeout: 30_000 });
+  await bad.click();
+  await page.keyboard.press('ControlOrMeta+.');
+  if (!bin.includes('basedpyright')) {
+    // pyright answers codeAction with no quick fixes.
+    await expect(page.getByText('No code actions available')).toBeVisible({ timeout: 20_000 });
+    return;
+  }
+  const fix = page
+    .getByRole('dialog', { name: 'Quick Fix' })
+    .getByRole('option', { name: 'Add `# pyright: ignore[reportAssignmentType]`' });
+  await fix.click({ timeout: 20_000 });
+  await expect(pane.locator('.cm-content')).toContainText('bad: int = "x"  # pyright: ignore[reportAssignmentType]');
+});
+
 test('CSS custom properties: var(-- completion, F12 to several definitions and an undefined warning', async ({
   page,
 }, info) => {

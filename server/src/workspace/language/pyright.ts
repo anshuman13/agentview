@@ -13,6 +13,7 @@ import type {
   TsInlayHint,
   TsOp,
   TsProblem,
+  TsFix,
   TsReply,
   TsSpan,
   TsSymbol,
@@ -838,6 +839,38 @@ async function organizeImports(a: Ask): Promise<TsReply> {
 
 const NO_SORTER = 'Organize Imports for Python needs ruff';
 
+type Command = { title: string; command: string; arguments?: unknown[] };
+type CodeAction = { title: string; edit?: WorkspaceEdit; command?: Command };
+
+// The server's quick fixes for the diagnostics at the caret (basedpyright's auto-imports and ignore comments; pyright
+// offers none), each action's edit or the workspace/applyEdit its command sends back.
+async function codeFixes(a: Ask): Promise<TsReply> {
+  const pos = posAt(a.text, a.pos);
+  const before = (x: Pos, y: Pos) => x.line < y.line || (x.line === y.line && x.character <= y.character);
+  const diagnostics = (await a.server.diagnostics(a.file)).filter(
+    (d) => before(d.range.start, pos) && before(pos, d.range.end),
+  );
+  if (!diagnostics.length) return { fixes: [] };
+  const r = await a.server.request<(CodeAction | Command)[] | null>('textDocument/codeAction', {
+    textDocument: { uri: uriOf(a.file) },
+    range: { start: pos, end: pos },
+    context: { diagnostics, only: ['quickfix'] },
+  });
+  const fixes: TsFix[] = [];
+  for (const action of r ?? []) {
+    const command = typeof action.command === 'string' ? (action as Command) : action.command;
+    let files = 'edit' in action ? editsOf(a.server.root, action.edit ?? null) : [];
+    if (!files.length && command) {
+      a.server.takeApplied();
+      await a.server.request('workspace/executeCommand', { command: command.command, arguments: command.arguments });
+      files = a.server.takeApplied().flatMap((e) => editsOf(a.server.root, e));
+    }
+    if (files.length && !fixes.some((f) => f.description === action.title))
+      fixes.push({ description: action.title, files });
+  }
+  return { fixes };
+}
+
 // The one edit that turns text into next: the part between their common start and end.
 function diffEdit(text: string, next: string) {
   let from = 0;
@@ -902,8 +935,8 @@ const OPS: Partial<Record<TsOp, (a: Ask) => Promise<TsReply>>> = {
   diagnostics: async (a) => ({
     diagnostics: (await a.server.diagnostics(a.file)).filter((d) => (d.severity ?? 1) <= 3).map(diagnosticOf),
   }),
-  // Quick Fix asks for these too; ruff's fix all comes from /api/lint.
-  codeFixes: async () => ({ fixes: [] }),
+  // ruff's fix all comes from /api/lint.
+  codeFixes,
   refactors: async () => ({ refactors: [] }),
 };
 
