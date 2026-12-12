@@ -40,6 +40,25 @@ describe('commitMessage', () => {
     expect(prompt).toContain('+unstaged line');
   });
 
+  it('includes untracked files in the unstaged fallback', async () => {
+    const r = repo();
+    writeFileSync(path.join(r.dir, 'new file.txt'), 'brand new line\n');
+    let prompt = '';
+    await commitMessage(r.dir, false, async (p) => {
+      prompt = p;
+      return 'Add new file';
+    });
+    expect(prompt).toContain('new file.txt');
+    expect(prompt).toContain('+brand new line');
+    writeFileSync(path.join(r.dir, 'a.txt'), 'edited line\n');
+    await commitMessage(r.dir, false, async (p) => {
+      prompt = p;
+      return 'Edit files';
+    });
+    expect(prompt).toContain('+edited line');
+    expect(prompt).toContain('+brand new line');
+  });
+
   it("describes HEAD's change plus the staged one when amending", async () => {
     const r = repo();
     writeFileSync(path.join(r.dir, 'b.txt'), 'head line\n');
