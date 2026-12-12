@@ -32,7 +32,7 @@ import {
   TokenField,
   toast,
 } from '../../ui';
-import { ShowMore, useWindow } from '../../ui/hooks/useWindow';
+import { WindowMore, useWindow } from '../../ui/hooks/useWindow';
 import { setView, useFocusBack, useSpotBack, useView } from '../view';
 import { AskBar } from './AskBar';
 import { Feed } from './Feed';
@@ -237,7 +237,7 @@ function Results({
               />
             ))}
           </RowList>
-          <ShowMore shown={n} total={r.claims.length} onMore={more} />
+          <WindowMore shown={n} total={r.claims.length} onMore={more} />
         </section>
       )}
     </>

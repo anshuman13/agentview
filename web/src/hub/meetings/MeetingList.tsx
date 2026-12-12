@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { useAssistantData, useCodex } from '../data';
 import { rowKey } from '../data/sync';
 import { Button, EmptyState, FilterChip, RowList, sectionCount, SectionHeader, TokenField } from '../../ui';
-import { ShowMore } from '../../ui/hooks/useWindow';
+import { WindowMore } from '../../ui/hooks/useWindow';
 import { setView, useSpotBack, useView } from '../view';
 import { Decisions } from './Decisions';
 import { Load } from './Load';
@@ -119,7 +119,7 @@ export function MeetingsList() {
                 ))
               )}
             </RowList>
-            {!plain && <ShowMore shown={shown} total={total} onMore={more} />}
+            {!plain && <WindowMore shown={shown} total={total} onMore={more} />}
             {!groups.length && chips.length > 0 && (
               <EmptyState
                 look="line"

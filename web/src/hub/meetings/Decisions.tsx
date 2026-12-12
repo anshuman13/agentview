@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { IconButton, EmptyState, ListRow, Select } from '../../ui';
-import { ShowMore, useWindow } from '../../ui/hooks/useWindow';
+import { WindowMore, useWindow } from '../../ui/hooks/useWindow';
 import { decisionsMarkdown } from './data/meetingMarkdown';
 import { decisionLog, type Meeting } from '../wiki/data/wiki';
 import { decisionsWith, peopleOf } from './data/meetings';
@@ -58,7 +58,7 @@ export function Decisions({ meetings }: { meetings: Meeting[] }) {
           ))}
         </div>
       )}
-      <ShowMore shown={shown} total={rows.length} onMore={more} />
+      <WindowMore shown={shown} total={rows.length} onMore={more} />
       {!rows.length && (
         <EmptyState
           look="line"

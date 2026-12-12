@@ -5,7 +5,7 @@ import { errorText, splitTitle } from '../tasks/data/engine';
 import { queryWords, rowMatcher } from './data/wiki';
 import { Button, IconButton, ListRow, RowList, SectionHeader, TextField, toast } from '../../ui';
 import { ago } from '../../ui/util';
-import { ShowMore, useWindow } from '../../ui/hooks/useWindow';
+import { WindowMore, useWindow } from '../../ui/hooks/useWindow';
 import { useFocusBack, useView } from '../view';
 import { caretLine, RelatedStrip } from '../Related';
 import { shownTitle } from '../../../../shared/util';
@@ -130,7 +130,7 @@ export function Notes({ query }: { query: string }) {
         ))}
         {!words.length && <NewNoteRow />}
       </RowList>
-      <ShowMore shown={shown} total={notes.length} onMore={more} />
+      <WindowMore shown={shown} total={notes.length} onMore={more} />
     </section>
   );
 }

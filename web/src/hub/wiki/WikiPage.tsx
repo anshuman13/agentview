@@ -4,7 +4,7 @@ import { ask, wikiAskText } from '../ask/data/ask';
 import { olderClaims, pageClaims, staleClaims, proposals, ungivenPreferences } from './data/wiki';
 import { mentionsOf, type Mentions } from '../meetings/data/mentions';
 import { Confirm, type ConfirmRequest, Dialog, Button, IconButton, EmptyState, PageHeader } from '../../ui';
-import { ShowMore, capGroups, useWindow } from '../../ui/hooks/useWindow';
+import { WindowMore, capGroups, useWindow } from '../../ui/hooks/useWindow';
 import { useEscapeBack, useView, wikiBack } from '../view';
 import { AskBar } from './AskBar';
 import { usePageEdits } from './usePageEdits';
@@ -130,7 +130,7 @@ export function WikiPage({ id }: { id: string }) {
                 review={review}
                 ungiven={ungiven}
               />
-              <ShowMore shown={shown} total={total} onMore={more} />
+              <WindowMore shown={shown} total={total} onMore={more} />
               <OlderClaims
                 older={older}
                 stale={stale}

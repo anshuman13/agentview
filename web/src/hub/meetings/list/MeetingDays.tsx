@@ -4,7 +4,7 @@ import type { ItemRow } from '../../data/sync';
 import { foldByDay, foldFactsOf, inSeries, meetingDays, type Dated } from '../data/meetings';
 import { EmptyState, ListRow, sectionCount, SectionHeader } from '../../../ui';
 import { Icon } from '../../../ui/Icon';
-import { ShowMore, useWindow } from '../../../ui/hooks/useWindow';
+import { WindowMore, useWindow } from '../../../ui/hooks/useWindow';
 import { MeetingRow } from './MeetingRow';
 import { foldLabel, type FoldEntry } from '../../../../../shared/tasks/meetingFold';
 import { clock } from '../../../../../shared/util';
@@ -88,7 +88,7 @@ export function MeetingDays({ meetings, items, now }: { meetings: Meeting[]; ite
           {earlierOpen && (
             <>
               <Entries entries={lists.earlier.slice(0, shown)} now={now} noDay={false} />
-              <ShowMore shown={shown} total={lists.earlier.length} onMore={more} />
+              <WindowMore shown={shown} total={lists.earlier.length} onMore={more} />
             </>
           )}
         </section>

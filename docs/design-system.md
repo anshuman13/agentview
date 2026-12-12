@@ -575,7 +575,7 @@ Small parts in `ui/` that are not in the index and have no page; features import
 - `SearchedOutput` (`ui/code/SearchedOutput.tsx`): long output with a find field, match count and next and previous.
 - `Patch` and `Counts` (`ui/code/DiffFiles.tsx`): one file's patch as coloured lines; `+a -d` counts for a row's trailing slot.
 - `RowGap` (`ui/hooks/useRowSlice.tsx`): the space of the rows a windowed list leaves out above or below its slice.
-- `ShowMore` (`ui/hooks/useWindow.tsx`): a ShowToggle for the rows past the shown count, nothing when all show.
+- `WindowMore` (`ui/hooks/useWindow.tsx`): a ShowToggle for the rows past the shown count, nothing when all show.
 
 ## Patterns
 

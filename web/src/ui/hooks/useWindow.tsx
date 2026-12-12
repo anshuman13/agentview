@@ -22,7 +22,7 @@ export function capGroups<K extends string, G extends Record<K, unknown[]>>(grou
   });
 }
 
-export function ShowMore({ shown, total, onMore }: { shown: number; total: number; onMore: () => void }) {
+export function WindowMore({ shown, total, onMore }: { shown: number; total: number; onMore: () => void }) {
   if (total <= shown) return null;
   return <ShowToggle count={total - shown} onClick={onMore} />;
 }
