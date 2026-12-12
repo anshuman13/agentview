@@ -147,7 +147,7 @@ async function formatRoutes(page: import('@playwright/test').Page) {
         return r.fulfill({
           json: {
             formatters: [
-              { id: 'biome', label: 'Biome', detail: '.' },
+              { id: 'biome', label: 'Biome', detail: 'repo root' },
               { id: 'prettier', label: 'Prettier', detail: 'web' },
             ],
           },

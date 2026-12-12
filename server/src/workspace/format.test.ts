@@ -102,7 +102,7 @@ describe('formatter list and pick', () => {
   it('lists the nearest config first, then the other, then the language formatter', () => {
     expect(listFormatters(root, 'web/a.ts')).toEqual([
       { id: 'prettier', label: 'Prettier', detail: 'web' },
-      { id: 'biome', label: 'Biome', detail: '.' },
+      { id: 'biome', label: 'Biome', detail: 'repo root' },
     ]);
     expect(listFormatters(root, 'py/a.py').map((f) => f.id)).toEqual(['biome', 'ruff']);
     const plain = path.join(tmp, 'plain');

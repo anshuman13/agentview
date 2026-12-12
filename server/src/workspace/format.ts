@@ -130,7 +130,8 @@ export function listFormatters(root: string, rel: string): FormatterInfo[] {
   return formattersFor(root, safeResolve(root, rel)).map((f) => ({
     id: f.tool,
     label: LABELS[f.tool] ?? f.tool,
-    detail: f.cmd === OWN_BIOME ? 'built in' : PROJECT.has(f.tool) ? path.relative(root, f.cwd) || '.' : 'language',
+    detail:
+      f.cmd === OWN_BIOME ? 'built in' : PROJECT.has(f.tool) ? path.relative(root, f.cwd) || 'repo root' : 'language',
   }));
 }
 
