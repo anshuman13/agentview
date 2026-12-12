@@ -1237,6 +1237,31 @@ test('Commit & Sync on a branch without an upstream only pushes', async ({ page 
   await expect.poll(() => posts).toEqual(['commit', 'push']);
 });
 
+test('Commit with nothing staged asks to stage all changes, then commits', async ({ page }) => {
+  const posts: string[] = [];
+  await page.route(
+    (u) => /\/api\/git\/(stage|commit)$/.test(u.pathname),
+    (r) => {
+      posts.push(new URL(r.request().url()).pathname.slice(9));
+      return r.fulfill({ json: { ok: true } });
+    },
+  );
+  await patchJson<{ files: unknown[] }>(page, '/api/git/status', (json) => ({
+    ...json,
+    files: [
+      { path: 'src/login.ts', status: 'M', staged: false },
+      { path: 'src/retry.ts', status: '?', staged: false },
+    ],
+  }));
+  await screens['source-control'](page);
+  await page.getByRole('textbox', { name: 'Commit message' }).fill('Add login retry');
+  await page.locator('.scm-commit').getByRole('button', { name: 'Commit', exact: true }).click();
+  const dialog = page.getByRole('alertdialog');
+  await expect(dialog).toContainText('Stage all 2 changes and commit?');
+  await dialog.getByRole('button', { name: 'Stage All & Commit' }).click();
+  await expect.poll(() => posts).toEqual(['stage', 'commit']);
+});
+
 test('a rejected push offers Force Push (with lease) behind a Confirm', async ({ page }, info) => {
   const posts: string[] = [];
   await page.route(

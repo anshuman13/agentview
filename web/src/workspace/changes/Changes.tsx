@@ -82,9 +82,12 @@ function CommitBox({
   branch,
   changed,
   staged,
+  unstaged,
+  conflicts,
   head,
   prepared,
   pushed,
+  onStageAll,
   onCommit,
   onPublish,
   onAsk,
@@ -93,9 +96,12 @@ function CommitBox({
   branch: string;
   changed: number;
   staged: number;
+  unstaged: number;
+  conflicts: number;
   head?: string;
   prepared?: string;
   pushed: boolean;
+  onStageAll: () => Promise<boolean>;
   onCommit: (body: { message: string; amend?: boolean }) => Promise<boolean>;
   onPublish?: Publish;
   onAsk: (ask: ConfirmRequest) => void;
@@ -107,14 +113,29 @@ function CommitBox({
   }, [prepared]);
   const [amend, setAmend] = useState(false);
   const label = useStore((s) => providerLabel(s.session.provider));
-  const canCommit = (amend || staged > 0) && message.trim() !== '';
+  // With nothing staged, Commit offers to stage every change first, as VS Code's smart commit does.
+  const stageAll = !amend && staged === 0 && unstaged > 0 && conflicts === 0;
+  const canCommit = (amend || staged > 0 || stageAll) && message.trim() !== '';
   // Amending a pushed HEAD and pushing it would need a force push.
   const canPublish = canCommit && !!onPublish && !(amend && pushed);
-  const commit = async (sync?: boolean) => {
-    if (!canCommit || !(await onCommit(amend ? { message, amend } : { message }))) return;
+  const commitNow = async (sync?: boolean) => {
+    if (!(await onCommit(amend ? { message, amend } : { message }))) return;
     setMessage('');
     setAmend(false);
     if (sync !== undefined) await onPublish?.(sync);
+  };
+  const commit = async (sync?: boolean) => {
+    if (!canCommit) return;
+    if (!stageAll) return commitNow(sync);
+    onAsk({
+      title: 'Stage all changes?',
+      detail: `Stage all ${unstaged} ${unstaged === 1 ? 'change' : 'changes'} and commit?`,
+      action: 'Stage All & Commit',
+      neutral: true,
+      run: async () => {
+        if (await onStageAll()) await commitNow(sync);
+      },
+    });
   };
   const box = useRef<HTMLTextAreaElement>(null);
   useScmCommand('git:commit', () => (canCommit ? void commit() : box.current?.focus()));
@@ -200,7 +221,7 @@ function CommitBox({
             ? 'Replace the last commit with this message and the staged changes'
             : staged
               ? 'Commit the staged changes'
-              : 'Stage changes to commit them'
+              : 'Stage all changes and commit them'
         }
         onClick={() => void commit()}
         menu={(close) => (
@@ -587,9 +608,12 @@ export function Changes() {
         branch={status?.branch ?? ''}
         changed={files.length}
         staged={staged.length}
+        unstaged={changes.length}
+        conflicts={conflicts.length}
         head={head}
         prepared={status?.prepared}
         pushed={isPushed(head, graph.page)}
+        onStageAll={() => run('stage', paths(changes))}
         onCommit={(body) => run('commit', body)}
         onPublish={publishVia(publish, graph.page)}
         onAsk={setAsk}
