@@ -380,6 +380,9 @@ In the file view (`web/src/workspace/editor/ts/tsClient.ts`, only for those exte
   semantic diagnostics, stopped after 60 s with the count of unchecked files). Open files keep their own live
   diagnostics; a spinner shows while it runs, it runs again after each save, and the status bar count shows the
   project's totals while the chip is on.
+- For a Python active file the chip runs the project folder's `pyright --outputjson` (or `basedpyright`, next to the
+  language server found below) and lists its errors and warnings per file; after 60 s it stops with the count of the
+  folder's Python files as unchecked. It reads the saved files, so it runs again after each save.
 
 ## Python
 
@@ -397,7 +400,9 @@ In the file view (`web/src/workspace/editor/ts/tsClient.ts`, only for those exte
 - Inlay hints (`textDocument/inlayHint`) show only when the server's `initialize` reply has `inlayHintProvider`:
   basedpyright has it (variable types, call argument names), pyright 1.1 does not.
 - Completions come from `textDocument/completion` as you type, after `.` and on ⌃Space, with kind icons and the
-  auto-import module as detail; the info card resolves the item (`completionItem/resolve`) for its signature and
+  auto-import module as detail (from installed packages and from unopened project files: the server is told
+  `python.analysis.diagnosticMode: workspace`, since pyright 1.1 offers auto-imports only from files it has analysed;
+  basedpyright offers them either way, checked 12 Dec 2026); the info card resolves the item (`completionItem/resolve`) for its signature and
   docs, and its `additionalTextEdits` add the import after the insert. With no server found, the buffer's words show
   instead (when Word Based Suggestions is on). `textDocument/signatureHelp` gives the parameter hint on `(` and `,`
   (⇧⌘Space). `textDocument/documentSymbol` feeds the Outline and ⇧⌘O, `workspace/symbol` feeds ⌘T (the venv and

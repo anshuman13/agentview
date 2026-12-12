@@ -20,7 +20,7 @@ const SEVERITY_LABELS: [Severity, string][] = [
 const ICONS: Record<Severity, string> = { error: 'error', warning: 'warning', info: 'info' };
 
 // ⇧⌘M's panel under the editor: the diagnostics of every open file, or with Whole project of every file in the
-// TypeScript project, grouped by file; a click opens the problem.
+// TypeScript or pyright project, grouped by file; a click opens the problem.
 export function Problems() {
   const panel = problemsPanel.use();
   useProblems();

@@ -1363,6 +1363,10 @@ test('live pyright: hover, squiggle with its rule, F12, Shift+F12 peek, F2, comp
   await expect(options.first()).toHaveText('double', { timeout: 20_000 });
   await expect(pane.locator('.cm-completionInfo')).toContainText('def double(n: int) -> int');
   await page.keyboard.press('Escape');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('triple_v');
+  await expect(options.first()).toHaveText(/triple_value/, { timeout: 20_000 });
+  await page.keyboard.press('Escape');
 
   await content.getByText('double', { exact: true }).last().click();
   await page.keyboard.press('Shift+Alt+h');

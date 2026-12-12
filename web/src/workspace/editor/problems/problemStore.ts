@@ -73,7 +73,7 @@ export const problemsPanel = createStore<{ open: boolean; whole: boolean } & Pro
   severities: ALL_SEVERITIES,
 });
 
-// TypeScript diagnostics of every file in the active file's tsserver project, open or not; more counts the files the
+// Language server diagnostics of every file in the active file's tsserver or pyright project, open or not; more counts the files the
 // time limit left out.
 const projectProblems = createStore<{ byFile: ReadonlyMap<string, Problem[]>; running: boolean; more: number }>({
   byFile: new Map(),
@@ -94,7 +94,7 @@ export function shownProblems() {
 let projectRun = 0;
 
 export async function refreshProject() {
-  const path = [getState().ui.openFile, ...openFiles()].find((p): p is string => !!p && isTs(p));
+  const path = [getState().ui.openFile, ...openFiles()].find((p): p is string => !!p && hasServer(p));
   if (!path) return;
   const run = ++projectRun;
   projectProblems.patch({ running: true });

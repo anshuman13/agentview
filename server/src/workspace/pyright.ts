@@ -12,6 +12,7 @@ import type {
   TsFileEdits,
   TsInlayHint,
   TsOp,
+  TsProblem,
   TsReply,
   TsSpan,
   TsSymbol,
@@ -43,6 +44,7 @@ type Message = {
 const IDLE_MS = 10 * 60_000;
 const REQUEST_MS = 30_000;
 const DIAGNOSTICS_MS = 15_000;
+const PROJECT_MS = 60_000;
 export const PY_FILE = /\.pyi?$/;
 const BINARIES = ['pyright-langserver', 'basedpyright-langserver'];
 const PROJECT_FILES = ['pyrightconfig.json', 'pyproject.toml', 'setup.py', 'setup.cfg'];
@@ -99,6 +101,12 @@ const spanOf = (r: Range) => ({
   endLine: r.end.line + 1,
   endCol: r.end.character + 1,
 });
+
+// Pyright offers auto-imports only from files it has analysed, so in its default openFilesOnly mode none come from
+// unopened project files; workspace mode analyses them all (basedpyright offers them either way).
+const ANALYSIS = { diagnosticMode: 'workspace' };
+const settingsOf = (section?: string) =>
+  section === 'python.analysis' ? ANALYSIS : section === 'python' ? { analysis: ANALYSIS } : {};
 
 // One language server for a Python project folder, speaking LSP over stdio; it stops when idle.
 export class PyServer {
@@ -233,7 +241,7 @@ export class PyServer {
     else p.resolve(msg.result);
   }
 
-  // The server's own requests: empty settings for each configuration section, edits it asks to apply kept for
+  // The server's own requests: settings for each configuration section, edits it asks to apply kept for
   // takeApplied, null for the rest.
   private answer(msg: Message) {
     if (msg.method === 'workspace/applyEdit') {
@@ -241,8 +249,11 @@ export class PyServer {
       if (edit) this.applied.push(edit);
       return this.send({ id: msg.id, result: { applied: true } });
     }
-    const items = (msg.params as { items?: unknown[] } | undefined)?.items;
-    this.send({ id: msg.id, result: msg.method === 'workspace/configuration' ? (items ?? []).map(() => ({})) : null });
+    const items = (msg.params as { items?: { section?: string }[] } | undefined)?.items;
+    this.send({
+      id: msg.id,
+      result: msg.method === 'workspace/configuration' ? (items ?? []).map((i) => settingsOf(i.section)) : null,
+    });
   }
 
   takeApplied() {
@@ -323,6 +334,61 @@ export class PyServer {
       check();
     });
   }
+}
+
+type CliDiagnostic = {
+  file: string;
+  severity: 'error' | 'warning' | 'information';
+  message: string;
+  range?: Range;
+  rule?: string;
+};
+
+// The pyright or basedpyright command line tool next to its language server binary.
+function cliOf(langserver: string) {
+  const dir = path.dirname(langserver);
+  const base = path.basename(langserver);
+  return path.join(dir, base === 'langserver.index.js' ? 'index.js' : base.replace(/-langserver$/, ''));
+}
+
+const pyFileCount = (folder: string) =>
+  [...new Bun.Glob('**/*.{py,pyi}').scanSync({ cwd: folder })].filter((f) => !/(^|\/)node_modules\//.test(f)).length;
+
+// Problems in every file of the Python file's pyright project folder from `pyright --outputjson`; on timeout none,
+// with more the folder's count of Python files.
+export async function pyProjectDiagnostics(root: string, rel: string, ms = PROJECT_MS): Promise<TsReply> {
+  const abs = path.resolve(root);
+  const folder = projectFolder(abs, safeResolve(abs, rel));
+  const bin = langserverPath(folder, abs);
+  if (!bin) return { problems: [] };
+  const proc = Bun.spawn([cliOf(bin), '--outputjson'], { cwd: folder, stdout: 'pipe', stderr: 'ignore' });
+  const timer = setTimeout(() => proc.kill(), ms);
+  const out = await new Response(proc.stdout).text();
+  await proc.exited;
+  clearTimeout(timer);
+  if (proc.signalCode) return { problems: [], more: pyFileCount(folder) };
+  let list: CliDiagnostic[];
+  try {
+    list = (JSON.parse(out) as { generalDiagnostics?: CliDiagnostic[] }).generalDiagnostics ?? [];
+  } catch {
+    return { error: `pyright --outputjson gave no JSON: ${out.slice(0, 200)}` };
+  }
+  const start = { line: 0, character: 0 };
+  return {
+    problems: list
+      .filter((d) => inside(d.file, abs))
+      .map(
+        (d): TsProblem => ({
+          path: path.relative(abs, d.file),
+          ...diagnosticOf({
+            range: d.range ?? { start, end: start },
+            message: d.message,
+            severity: d.severity === 'error' ? 1 : d.severity === 'warning' ? 2 : 3,
+            code: d.rule,
+          }),
+        }),
+      ),
+  };
 }
 
 const servers = new Map<string, PyServer>();
@@ -851,6 +917,7 @@ export function pyRequest(
   item?: TsCallLoc,
 ) {
   const abs = path.resolve(root);
+  if (op === 'projectDiagnostics') return pyProjectDiagnostics(abs, rel);
   const ask = () => pyQuery(serverFor(abs, safeResolve(abs, rel)), rel, text, op, pos, name, others, entry, end, item);
   if (op !== 'organizeImports') return ask();
   return ruffImports(abs, rel, text).then((r) => r ?? ask());

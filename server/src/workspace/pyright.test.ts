@@ -2,7 +2,7 @@ import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync 
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'bun:test';
-import { PyServer, langserverPath, projectFolder, pyQuery, ruffImports } from './pyright.js';
+import { PyServer, langserverPath, projectFolder, pyProjectDiagnostics, pyQuery, ruffImports } from './pyright.js';
 
 const root = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'av-py-')));
 const bin = path.join(root, '.venv/bin/pyright-langserver');
@@ -262,6 +262,53 @@ describe('pyright', () => {
     expect(await pyQuery(null, 'main.py', text, 'organizeImports')).toEqual({
       error: 'Organize Imports for Python needs ruff',
     });
+  });
+
+  it('lists the project problems from pyright --outputjson', async () => {
+    const cli = path.join(root, '.venv/bin/pyright');
+    const range = { start: { line: 3, character: 0 }, end: { line: 3, character: 7 } };
+    const reply = {
+      generalDiagnostics: [
+        {
+          file: path.join(root, 'lib.py'),
+          severity: 'error',
+          message: '"missing" is not defined',
+          range,
+          rule: 'reportUndefinedVariable',
+        },
+        { file: path.join(root, 'main.py'), severity: 'warning', message: 'Import cycle' },
+        { file: '/elsewhere/x.py', severity: 'error', message: 'outside', range },
+      ],
+    };
+    writeFileSync(
+      cli,
+      `#!${process.execPath}\nif (process.cwd().endsWith('sub')) await Bun.sleep(5000);\nconsole.log(${JSON.stringify(JSON.stringify(reply))});\n`,
+    );
+    chmodSync(cli, 0o755);
+    expect(await pyProjectDiagnostics(root, 'main.py')).toEqual({
+      problems: [
+        {
+          path: 'lib.py',
+          ...{ line: 4, col: 1, endLine: 4, endCol: 8 },
+          message: '"missing" is not defined',
+          code: 0,
+          rule: 'reportUndefinedVariable',
+          severity: 'error',
+        },
+        {
+          path: 'main.py',
+          line: 1,
+          col: 1,
+          endLine: 1,
+          endCol: 1,
+          message: 'Import cycle',
+          code: 0,
+          severity: 'warning',
+        },
+      ],
+    });
+    writeFileSync(path.join(root, 'sub/pkg/a.py'), '');
+    expect(await pyProjectDiagnostics(root, 'sub/pkg/a.py', 200)).toEqual({ problems: [], more: 2 });
   });
 
   it('stays quiet without a language server', async () => {

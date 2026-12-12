@@ -919,7 +919,7 @@ export type TsDiagnostic = Omit<TsSpan, 'path' | 'text'> & {
   rule?: string;
   severity: 'error' | 'warning' | 'info';
 };
-// projectDiagnostics: a diagnostic of any file of the asking file's tsserver project.
+// projectDiagnostics: a diagnostic of any file of the asking file's tsserver project, or its pyright project folder.
 export type TsProblem = TsDiagnostic & { path: string };
 // POST /api/lint: the project's Biome diagnostics (rule like lint/style/useConst) and the text with its safe fixes, or
 // ESLint's when there is no Biome config (tool 'eslint', rule like prefer-const), ruff's for Python (tool 'ruff', rule
