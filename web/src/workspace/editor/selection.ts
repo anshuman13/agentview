@@ -82,10 +82,13 @@ export const addCursorsToLineEnds: StateCommand = ({ state, dispatch }) => {
   return true;
 };
 
-// Move Last Selection to Next Find Match (⌘K ⌘D): the main selection jumps to the next occurrence of its text that is
+// Move Last Selection to Next Find Match (⌘K ⌘D): the last selection jumps to the next occurrence of its text that is
 // not selected yet, wrapping at the end.
 export const moveSelectionToNextMatch: StateCommand = ({ state, dispatch }) => {
-  const range = mainText(state);
+  // The last selection is the one furthest down: ⌘D adds each match after it and keeps the main selection.
+  const { ranges: all } = state.selection;
+  const last = all.length - 1;
+  const range = all.length > 1 ? { from: all[last].from, to: all[last].to } : mainText(state);
   if (!range) return false;
   const text = state.sliceDoc(range.from, range.to);
   const doc = state.doc.toString();
@@ -94,7 +97,7 @@ export const moveSelectionToNextMatch: StateCommand = ({ state, dispatch }) => {
   while (at >= 0 && taken(at)) at = doc.indexOf(text, at + text.length);
   if (at < 0) for (at = doc.indexOf(text); at >= 0 && taken(at); ) at = doc.indexOf(text, at + text.length);
   if (at < 0 || at === range.from) return false;
-  const ranges = state.selection.ranges.filter((_, i) => i !== state.selection.mainIndex);
+  const ranges = all.filter((_, i) => i !== last);
   ranges.push(EditorSelection.range(at, at + text.length));
   dispatch(
     state.update({

@@ -73,6 +73,10 @@ describe('VS Code keymap', () => {
     expect(press('Mod-k Mod-d', 'ab x [ab] ab').sel).toEqual([[8, 10]]);
     expect(press('Mod-k Mod-d', 'ab x ab [ab]').sel).toEqual([[0, 2]]);
     expect(press('Mod-k Mod-d', '[ab] x').sel).toEqual([[0, 2]]);
+    expect(press('Mod-k Mod-d', '[ab] [ab] ab').sel).toEqual([
+      [0, 2],
+      [6, 8],
+    ]);
     expect(press('Shift-Alt-i', 'a[b\ncd\ne]f').sel).toEqual([
       [2, 2],
       [5, 5],
