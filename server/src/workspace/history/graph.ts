@@ -9,7 +9,7 @@ import type {
   GraphSearch,
   GraphStats,
 } from '../../../../shared/protocol.js';
-import { diffSince, parseLog, safeGit } from '../git.js';
+import { diffSince, parseLog, SAFE_GIT, safeGit } from '../git.js';
 import { safeResolve } from '../paths.js';
 
 export const PAGE = 200;
@@ -381,21 +381,61 @@ export async function commitStats(cwd: string, query: URLSearchParams): Promise<
 const REV = /^(HEAD|[0-9a-f]{4,40})([~^]\d*)*$/i;
 const MAX_FILE = 2_000_000;
 
-// A file as it was at a revision (`abc^` for its parent, INDEX for the staged text). Missing at that revision, or no
-// such revision, gives exists false.
-export async function fileAt(cwd: string, query: URLSearchParams): Promise<GitRevFile> {
+const IMAGE_TYPES: Record<string, string> = {
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  gif: 'image/gif',
+  webp: 'image/webp',
+};
+const imageType = (rel: string) => IMAGE_TYPES[path.extname(rel).slice(1).toLowerCase()];
+
+// `rev:./path` for a revision or INDEX, after checking both.
+function revSpec(cwd: string, query: URLSearchParams) {
   const rev = query.get('rev') ?? '';
   if (rev !== 'INDEX' && !REV.test(rev)) throw new Error('rev must be a commit hash');
   const rel = path.relative(cwd, safeResolve(cwd, query.get('path') ?? ''));
-  const spec = `${rev === 'INDEX' ? '' : rev}:./${rel}`;
+  return { rel, spec: `${rev === 'INDEX' ? '' : rev}:./${rel}` };
+}
+
+// A file as it was at a revision (`abc^` for its parent, INDEX for the staged text). Missing at that revision, or no
+// such revision, gives exists false. An image is marked and left unread; `blobAt` serves its bytes.
+export async function fileAt(cwd: string, query: URLSearchParams): Promise<GitRevFile> {
+  const { rel, spec } = revSpec(cwd, query);
   const none = { exists: false, binary: false, content: '' };
   if ((await trimmed(safeGit(cwd, ['cat-file', '-t', spec]))) !== 'blob') return none;
+  if (imageType(rel)) return { exists: true, binary: false, image: true, content: '' };
   if (Number(await trimmed(safeGit(cwd, ['cat-file', '-s', spec]))) > MAX_FILE)
     return { exists: true, binary: true, content: '' };
   const content = await safeGit(cwd, ['cat-file', 'blob', spec]);
   return content.includes('\0')
     ? { exists: true, binary: true, content: '' }
     : { exists: true, binary: false, content };
+}
+
+// An image's bytes at a revision or INDEX, with its content type.
+export async function blobAt(cwd: string, query: URLSearchParams) {
+  const { rel, spec } = revSpec(cwd, query);
+  const type = imageType(rel);
+  if (!type) throw new Error('not an image');
+  if ((await trimmed(safeGit(cwd, ['cat-file', '-t', spec]))) !== 'blob')
+    throw new Error('no such file at this revision');
+  const proc = Bun.spawn(['git', ...SAFE_GIT, 'cat-file', 'blob', spec], {
+    cwd,
+    stdin: 'ignore',
+    stdout: 'pipe',
+    stderr: 'ignore',
+  });
+  const body = await new Response(proc.stdout).arrayBuffer();
+  if ((await proc.exited) !== 0) throw new Error('no such file at this revision');
+  return new Response(body, {
+    headers: {
+      'content-type': type,
+      'cache-control': 'no-cache',
+      'content-security-policy': "default-src 'none'",
+      'x-content-type-options': 'nosniff',
+    },
+  });
 }
 
 const MAX_COMPARE_COMMITS = 50;

@@ -462,6 +462,17 @@ body:has(.overlay) .cd-addchat {
   max-width: 100%;
   max-height: 100%;
 }
+.cd-image-sides {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: var(--space-12);
+  padding: var(--space-12);
+}
+.cd-image-sides img {
+  min-width: 0;
+  max-width: 50%;
+}
 .cd-rename {
   position: fixed;
   z-index: var(--z-popover);

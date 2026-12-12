@@ -709,7 +709,7 @@ export type GraphPage = {
 export type GitOperation = 'cherry-pick' | 'revert' | 'merge' | 'rebase';
 export type GraphSearch = { commits: GraphCommit[]; more: boolean };
 export type GraphStats = Record<string, { add: number; del: number; files: number }>;
-export type GitRevFile = { exists: boolean; binary: boolean; content: string };
+export type GitRevFile = { exists: boolean; binary: boolean; image?: boolean; content: string };
 // Every file path in a commit's tree, capped; `truncated` when the cap cut it.
 export type GitRevTree = { paths: string[]; truncated: boolean };
 // One `git reflog` line of HEAD: its commit, selector (`HEAD@{3}`), action (`reset: moving to ...`) and commit time.

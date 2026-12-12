@@ -567,7 +567,13 @@ function GroupPane({ group, focused }: { group: Group; focused: boolean }) {
           title={file.error === 'path outside project' ? 'This file is outside the project folder' : file.error}
         />
       )}
-      {file?.image && (
+      {file?.sides && (
+        <div className="cd-image cd-image-sides">
+          {file.sides.before && <img src={file.sides.before} alt={`${file.path} before`} />}
+          {file.sides.after && <img src={file.sides.after} alt={file.path} />}
+        </div>
+      )}
+      {file?.image && !file.sides && (
         <div className="cd-image">
           <img src={imageUrl(file.path, readChat)} alt={file.path} />
         </div>

@@ -4,29 +4,41 @@ import { getState, type OpenRev, setUi } from '../../app/store';
 import type { FileData } from '../Editor';
 import type { CommitFile, GitRevFile } from '../../../../shared/protocol';
 import { fileRequest } from '../fileApi';
-import { fetchRevFile } from './gitApi';
+import { api } from '../../app/store';
+import { fetchRevFile, revBlobUrl } from './gitApi';
 
-const NONE = { exists: false, binary: false, content: '' };
+const NONE: GitRevFile = { exists: false, binary: false, content: '' };
+const IMAGE = { content: '', original: '', image: true };
 
 export const workingFile = (path: string): Promise<GitRevFile> =>
   fileRequest(path)
     .then((r) => r.json())
-    .then((d: { content?: string; binary?: boolean; error?: string }) => {
+    .then((d: { content?: string; binary?: boolean; image?: boolean; error?: string }) => {
       if (d.error) throw new Error(d.error);
-      return { exists: true, binary: !!d.binary, content: d.content ?? '' };
+      return { exists: true, binary: !!d.binary, image: !!d.image, content: d.content ?? '' };
     });
+
+// A changed image at a commit: the URL of each side that exists.
+function revImages(rev: OpenRev, before: boolean, after: boolean): FileData {
+  const now =
+    rev.view === 'work' ? api(`/api/image?path=${encodeURIComponent(rev.path)}`) : revBlobUrl(rev.hash, rev.path);
+  const then = before && rev.base ? revBlobUrl(rev.base, rev.from ?? rev.path) : null;
+  return { ...IMAGE, path: rev.path, sides: { before: then, after: after ? now : null } };
+}
 
 // The file as it was in a commit and in its base, in the editor's FileData shape: content is the commit's side
 // (the working file for view "work"); view "file" has no base, so original is the content itself.
 export async function loadRevFile(rev: OpenRev): Promise<FileData> {
   if (rev.view === 'file') {
     const at = await fetchRevFile(rev.hash, rev.path);
+    if (at.image) return { ...IMAGE, path: rev.path, sides: { before: null, after: revBlobUrl(rev.hash, rev.path) } };
     return { path: rev.path, content: at.content, original: at.content, binary: at.binary };
   }
   const [after, before] = await Promise.all([
     rev.view === 'work' ? workingFile(rev.path) : fetchRevFile(rev.hash, rev.path),
     rev.base ? fetchRevFile(rev.base, rev.from ?? rev.path) : NONE,
   ]);
+  if (after.image || before.image) return revImages(rev, before.exists, after.exists);
   return { path: rev.path, content: after.content, original: before.content, binary: after.binary || before.binary };
 }
 

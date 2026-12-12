@@ -2,7 +2,7 @@ import { historyAction } from './actions.js';
 import { blame, fileLog } from './blame.js';
 import { commitDetail, revTree } from './commit.js';
 import { commitMessage } from './commitMessage.js';
-import { commitStats, compareRefs, fileAt, graphPage, searchCommits } from './graph.js';
+import { blobAt, commitStats, compareRefs, fileAt, graphPage, searchCommits } from './graph.js';
 import { branchPrs } from '../../integrations/github.js';
 import { patchOf } from './patch.js';
 import { gitRefs, reflog } from './refs.js';
@@ -12,6 +12,7 @@ const READS: Record<string, (cwd: string, query: URLSearchParams) => Promise<unk
   search: searchCommits,
   stats: commitStats,
   file: fileAt,
+  blob: blobAt,
   compare: compareRefs,
   refs: gitRefs,
   reflog,

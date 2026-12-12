@@ -84,6 +84,8 @@ export type FileData = {
   content: string;
   original: string;
   image?: boolean;
+  // A changed image at a revision: the URL of each side, null where the file is missing.
+  sides?: { before: string | null; after: string | null };
   binary?: boolean;
   error?: string;
 };
@@ -316,9 +318,9 @@ export function Editor({
             large ? [] : tsFeatures(file.path),
             large ? [] : fileLinter(file.path),
             large ? [] : markdownAuthoring(file.path),
+            large ? [] : cssVarFeatures(file.path),
             inlay === 'off' || large ? [] : tsInlayHints(file.path, inlay === 'hold'),
             words && !large && !isTsFile(file.path) ? wordCompletions : [],
-            large ? [] : cssVarFeatures(file.path),
             !large && !isTsFile(file.path) ? snippetCompletions : [],
             emmetOn && !large ? emmet(file.path) : [],
             linked && !large ? linkedEditing(/\.[jt]sx$/.test(file.path) ? tsLinkedRanges : undefined) : [],

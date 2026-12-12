@@ -11,7 +11,14 @@ export { git } from './history/gitExec.js';
 import { git } from './history/gitExec.js';
 
 // For a folder an agent wrote in: no hooks and no fsmonitor command from its config.
-const SAFE_GIT = ['-c', 'core.hooksPath=/dev/null', '-c', 'core.fsmonitor=false', '-c', 'diff.ignoreSubmodules=all'];
+export const SAFE_GIT = [
+  '-c',
+  'core.hooksPath=/dev/null',
+  '-c',
+  'core.fsmonitor=false',
+  '-c',
+  'diff.ignoreSubmodules=all',
+];
 export const safeGit = (cwd: string, args: string[], ok?: number[], env?: Record<string, string>) =>
   git(cwd, [...SAFE_GIT, ...args], ok, env);
 

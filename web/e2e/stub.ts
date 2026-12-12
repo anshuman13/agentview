@@ -410,7 +410,10 @@ const commitDetails = (u: URL) => {
       coAuthors: [],
       at: Date.now() - 7_200_000,
       message: 'Cache the session token',
-      files: [{ path: 'src/session.ts', status: 'M', add: 3, del: 0 }],
+      files: [
+        { path: 'src/session.ts', status: 'M', add: 3, del: 0 },
+        { path: 'docs/logo.png', status: 'M', add: 0, del: 0 },
+      ],
     };
   const c = graphCommits().find((x) => x.hash === hash);
   if (!c) return json({ error: 'unknown commit' }, 404);
@@ -430,7 +433,12 @@ const commitDetails = (u: URL) => {
   };
 };
 // A file at a revision: the parent side (a `^` rev or a parent hash) has the old timeout.
+const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==',
+  'base64',
+);
 const revFile = (u: URL) => {
+  if (u.searchParams.get('path')?.endsWith('.png')) return { exists: true, binary: false, image: true, content: '' };
   const rev = u.searchParams.get('rev') ?? '';
   const old = /\^1?$/.test(rev) || rev.startsWith('def5678');
   const lines = Array.from({ length: 30 }, (_, i) => `export const line${i} = ${i};`);
@@ -947,6 +955,7 @@ const GET: Record<string, (u: URL) => unknown> = {
   '/api/git/prs': () => [{ branch: 'fix-login', number: 7, url: 'https://github.com/o/r/pull/7', state: 'open' }],
   '/api/git/details': commitDetails,
   '/api/git/file': revFile,
+  '/api/git/blob': () => new Response(PNG, { headers: { 'content-type': 'image/png' } }),
   '/api/git/tree': () => ({ paths: ['README.md', 'src/login.ts', 'src/old-auth.ts'], truncated: false }),
   '/api/git/reflog': () => ({
     entries: [

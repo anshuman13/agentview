@@ -355,6 +355,16 @@ test('Reflog lists HEAD moves, opens a dropped commit and creates a branch at it
   await dropped.click();
   await expect(lists.getByRole('region', { name: 'Commit details' })).toContainText('Cache the session token');
   await page.screenshot({ path: info.outputPath('reflog.png') });
+  await lists
+    .getByRole('region', { name: 'Commit details' })
+    .getByRole('treeitem', { name: /^docs\/logo.png/ })
+    .click();
+  const sides = page.locator('.cd-image-sides img');
+  await expect(sides).toHaveCount(2);
+  await expect
+    .poll(() => sides.evaluateAll((els) => els.map((e) => (e as HTMLImageElement).naturalWidth)))
+    .toEqual([1, 1]);
+  await page.screenshot({ path: info.outputPath('revision-image.png') });
   await dropped.click({ button: 'right' });
   await expect(page.getByRole('menuitem')).toHaveText([
     'Copy SHA',

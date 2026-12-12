@@ -41,6 +41,7 @@ export const fetchPatch = (rev: string) => get<{ patch: string }>('patch', { rev
 export const patchFiles = (patch: string) => [
   ...new Set([...patch.matchAll(/^diff --git a\/.+? b\/(.+)$/gm)].map((m) => m[1])),
 ];
+export const revBlobUrl = (rev: string, path: string) => api(`/api/git/blob?${new URLSearchParams({ rev, path })}`);
 export const fetchRevFile = (rev: string, path: string) => get<GitRevFile>('file', { rev, path });
 export const fetchBlame = (path: string, rev?: string, hideWs?: boolean) =>
   get<GitBlame>('blame', { path, rev, ws: hideWs ? '0' : undefined });
