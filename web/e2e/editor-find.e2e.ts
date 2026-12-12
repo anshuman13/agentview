@@ -380,9 +380,12 @@ test('keyboard shortcuts: Quick Open is listed as a workbench key and opens with
   const group = page.getByRole('region', { name: 'Keyboard Shortcuts' });
   const filter = group.getByRole('textbox', { name: 'Filter keybindings' });
   await expect(filter).toBeFocused();
-  await filter.fill('go to file');
   const row = group.getByRole('table', { name: 'Keybindings' }).locator('tbody tr');
-  await expect(row).toHaveCount(1);
+  // Under load the Settings tab can mount again after the first fill and start with an empty filter.
+  await expect(async () => {
+    await filter.fill('go to file');
+    await expect(row).toHaveCount(1, { timeout: 1000 });
+  }).toPass();
   await expect(row).toContainText('Workbench');
   await expect(row).toContainText('⌘P');
   await row.click();

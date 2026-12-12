@@ -170,12 +170,14 @@ export async function codexList(page: Page, list: string, rows: unknown[] = [...
   if (list === 'Routines') {
     // Routines has no sidebar row: the palette opens it.
     const palette = page.getByRole('dialog', { name: 'Command palette' });
+    // A slow first open can take a second event, whose reset may land after the fill: fill again until the row shows.
+    const row = palette.getByRole('option', { name: 'Codex: Routines' }).first();
     await expect(async () => {
-      await page.evaluate(() => window.dispatchEvent(new Event('agentview:palette')));
-      await expect(palette).toBeVisible({ timeout: 500 });
+      if (!(await palette.isVisible())) await page.evaluate(() => window.dispatchEvent(new Event('agentview:palette')));
+      await palette.getByRole('textbox').fill('Codex: Routines', { timeout: 1000 });
+      await expect(row).toBeVisible({ timeout: 1000 });
     }).toPass();
-    await palette.getByRole('textbox').fill('Codex: Routines');
-    await palette.getByRole('option', { name: 'Codex: Routines' }).first().click();
+    await row.click();
   } else if (list !== 'today') await page.getByRole('treeitem', { name: list, exact: true }).first().click();
 }
 

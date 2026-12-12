@@ -440,6 +440,8 @@ test('live tsserver: pasting copied names into another file adds their imports, 
   });
   expect(copied).toBe('limit, twice');
 
+  // Open editors gains the tab after its double-click delay and moves the tree down a row.
+  await expect(page.locator('.ex-editors [data-path="server/src/session/compaction.ts"]')).toBeVisible();
   await files.locator('[data-path="server/src/session/chatMentions.ts"]').click();
   await expect(content).toContainText('mentions: number[] = []');
   await content.locator('.cm-line').first().click();
