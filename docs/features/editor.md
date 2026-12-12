@@ -411,7 +411,9 @@ In the file view (`web/src/workspace/editor/ts/tsClient.ts`, only for those exte
 - Completions come from `textDocument/completion` as you type, after `.` and on ⌃Space, with kind icons and the
   auto-import module as detail (from installed packages and from unopened project files: the server is told
   `python.analysis.diagnosticMode: workspace`, since pyright 1.1 offers auto-imports only from files it has analysed;
-  basedpyright offers them either way, checked 12 Dec 2026); the info card resolves the item (`completionItem/resolve`) for its signature and
+  basedpyright offers them either way, checked 12 Dec 2026). Project folders with over 500 Python files stay
+  `openFilesOnly` (no auto-imports from unopened files there): workspace mode holds about 1 MB per file, measured on
+  Django. Diagnostics the server publishes for unopened files are dropped; the info card resolves the item (`completionItem/resolve`) for its signature and
   docs, and its `additionalTextEdits` add the import after the insert. With no server found, the buffer's words show
   instead (when Word Based Suggestions is on). `textDocument/signatureHelp` gives the parameter hint on `(` and `,`
   (⇧⌘Space). `textDocument/documentSymbol` feeds the Outline and ⇧⌘O, `workspace/symbol` feeds ⌘T (the venv and

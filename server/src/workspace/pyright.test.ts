@@ -2,7 +2,15 @@ import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync 
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'bun:test';
-import { PyServer, langserverPath, projectFolder, pyProjectDiagnostics, pyQuery, ruffImports } from './pyright.js';
+import {
+  PyServer,
+  diagnosticModeOf,
+  langserverPath,
+  projectFolder,
+  pyProjectDiagnostics,
+  pyQuery,
+  ruffImports,
+} from './pyright.js';
 
 const root = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'av-py-')));
 const bin = path.join(root, '.venv/bin/pyright-langserver');
@@ -118,6 +126,13 @@ afterAll(() => {
 });
 
 describe('pyright', () => {
+  it('uses workspace mode only up to the file limit', () => {
+    expect(diagnosticModeOf(root, 2)).toBe('workspace');
+    writeFileSync(path.join(root, 'sub/pkg/a.py'), '');
+    expect(diagnosticModeOf(root, 2)).toBe('openFilesOnly');
+    rmSync(path.join(root, 'sub/pkg/a.py'));
+  });
+
   it('finds the project folder and the venv language server', () => {
     expect(projectFolder(root, path.join(root, 'sub/pkg/a.py'))).toBe(path.join(root, 'sub'));
     expect(projectFolder(root, path.join(root, 'main.py'))).toBe(root);

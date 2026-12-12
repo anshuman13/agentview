@@ -102,11 +102,22 @@ const spanOf = (r: Range) => ({
   endCol: r.end.character + 1,
 });
 
+const pyFiles = (folder: string) => new Bun.Glob('**/*.{py,pyi}').scanSync({ cwd: folder });
+const notModule = (f: string) => !/(^|\/)node_modules\//.test(f);
+const pyFileCount = (folder: string) => [...pyFiles(folder)].filter(notModule).length;
+
 // Pyright offers auto-imports only from files it has analysed, so in its default openFilesOnly mode none come from
-// unopened project files; workspace mode analyses them all (basedpyright offers them either way).
-const ANALYSIS = { diagnosticMode: 'workspace' };
-const settingsOf = (section?: string) =>
-  section === 'python.analysis' ? ANALYSIS : section === 'python' ? { analysis: ANALYSIS } : {};
+// unopened project files; workspace mode analyses them all (basedpyright offers them either way). It holds about
+// 1 MB per file (Django's 909 files 950 MB, its 2,943 files 2.6 GB), so folders over the limit stay openFilesOnly.
+export const WORKSPACE_FILE_LIMIT = 500;
+export function diagnosticModeOf(folder: string, limit = WORKSPACE_FILE_LIMIT) {
+  let n = 0;
+  for (const f of pyFiles(folder)) if (notModule(f) && ++n > limit) return 'openFilesOnly';
+  return 'workspace';
+}
+
+const settingsOf = (analysis: object, section?: string) =>
+  section === 'python.analysis' ? analysis : section === 'python' ? { analysis } : {};
 
 // One language server for a Python project folder, speaking LSP over stdio; it stops when idle.
 export class PyServer {
@@ -121,6 +132,7 @@ export class PyServer {
   private queue: Promise<unknown> = Promise.resolve();
   private ready: Promise<unknown>;
   private applied: WorkspaceEdit[] = [];
+  private analysis: { diagnosticMode: string };
   capabilities: Promise<Capabilities>;
   exited: Promise<number>;
 
@@ -131,6 +143,7 @@ export class PyServer {
     private idleMs = IDLE_MS,
     onExit?: () => void,
   ) {
+    this.analysis = { diagnosticMode: diagnosticModeOf(folder) };
     this.proc = Bun.spawn([bin, '--stdio'], { cwd: folder, stdin: 'pipe', stdout: 'pipe', stderr: 'ignore' });
     this.exited = this.proc.exited.then((code) => {
       clearTimeout(this.idle);
@@ -229,6 +242,8 @@ export class PyServer {
     if (msg.method && msg.id !== undefined) return this.answer(msg);
     if (msg.method === 'textDocument/publishDiagnostics') {
       const p = msg.params as { uri: string; version?: number; diagnostics: LspDiagnostic[] };
+      // Workspace mode publishes for every project file; only the open ones are kept.
+      if (!this.texts.has(fileOf(p.uri))) return;
       this.published.set(fileOf(p.uri), { version: p.version, diagnostics: p.diagnostics });
       for (const w of this.waiters) w();
       return;
@@ -252,7 +267,10 @@ export class PyServer {
     const items = (msg.params as { items?: { section?: string }[] } | undefined)?.items;
     this.send({
       id: msg.id,
-      result: msg.method === 'workspace/configuration' ? (items ?? []).map((i) => settingsOf(i.section)) : null,
+      result:
+        msg.method === 'workspace/configuration'
+          ? (items ?? []).map((i) => settingsOf(this.analysis, i.section))
+          : null,
     });
   }
 
@@ -350,9 +368,6 @@ function cliOf(langserver: string) {
   const base = path.basename(langserver);
   return path.join(dir, base === 'langserver.index.js' ? 'index.js' : base.replace(/-langserver$/, ''));
 }
-
-const pyFileCount = (folder: string) =>
-  [...new Bun.Glob('**/*.{py,pyi}').scanSync({ cwd: folder })].filter((f) => !/(^|\/)node_modules\//.test(f)).length;
 
 // Problems in every file of the Python file's pyright project folder from `pyright --outputjson`; on timeout none,
 // with more the folder's count of Python files.
