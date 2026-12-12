@@ -352,3 +352,49 @@ test('Git: Stage Selected Ranges stages two lines of a three-line change', async
   await page.getByRole('option', { name: /Git: Stage Selected Ranges/ }).click();
   expect((await staged).postDataJSON()).toEqual({ path: 'src/login.ts', content: 'a\nb\nC\nD\ne\nf\n' });
 });
+
+test('Show Git Output lists runs newest first, polls a running one, and opens from a failed push', async ({
+  page,
+}, info) => {
+  let gets = 0;
+  await page.route(
+    (u) => u.pathname === '/api/git/output',
+    async (r) => {
+      gets++;
+      return r.fallback();
+    },
+  );
+  await page.route(
+    (u) => u.pathname === '/api/git/push',
+    (r) => r.fulfill({ status: 409, json: { error: 'error: failed to push some refs' } }),
+  );
+  await screens['source-control'](page);
+  await page.locator('.scm-more').getByRole('button', { name: 'More' }).click();
+  await page.getByRole('menuitem', { name: 'Show Git Output' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Git Output' });
+  const rows = dialog.locator('.scm-output-run');
+  await expect(rows).toHaveCount(3);
+  await expect(rows.locator('.scm-output-args')).toHaveText([
+    'git push origin fix-login',
+    'git checkout -q release --',
+    'git commit -q -m Add login retry',
+  ]);
+  await expect(rows.nth(0).getByRole('status', { name: 'Running' })).toBeVisible();
+  await expect(rows.nth(1).locator('.scm-output-code')).toHaveText('exit 1');
+  await rows.nth(1).getByRole('button').click();
+  await expect(rows.nth(1).locator('.scm-output-text')).toContainText('would be overwritten by checkout');
+  await expect.poll(() => gets).toBeGreaterThan(1);
+  await dialog.screenshot({ path: info.outputPath('git-output.png') });
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+
+  await page.getByRole('button', { name: 'Push', exact: true }).click();
+  await page.locator('.scm-banner.bn-err').getByRole('button', { name: 'Show Output' }).click();
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  await showPalette(page);
+  await page.keyboard.type('Git: Show Git Output');
+  await page.getByRole('option', { name: /Git: Show Git Output/ }).click();
+  await expect(dialog).toBeVisible();
+});

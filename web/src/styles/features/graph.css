@@ -317,3 +317,48 @@
 .pr-chip:hover {
   text-decoration: underline;
 }
+
+/* Show Git Output (graph/GitOutput.tsx). */
+.scm-output-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 60vh;
+  overflow: auto;
+}
+.scm-output-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  width: 100%;
+  padding: var(--space-4) var(--space-6);
+  text-align: left;
+}
+.scm-output-args {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-code);
+  font-size: var(--text-small);
+}
+.scm-output-code,
+.scm-output-age {
+  flex: none;
+  color: var(--fg-muted);
+  font-size: var(--text-meta);
+  font-variant-numeric: tabular-nums;
+}
+.scm-output-run.failed .scm-output-code {
+  color: var(--err);
+}
+.scm-output-text {
+  margin: 0 var(--space-6) var(--space-6) var(--space-24);
+  max-height: 40vh;
+  overflow: auto;
+  font-family: var(--font-code);
+  font-size: var(--text-small);
+  white-space: pre-wrap;
+  word-break: break-word;
+}

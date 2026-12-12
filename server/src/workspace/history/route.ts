@@ -4,6 +4,7 @@ import { commitDetail, revTree } from './commit.js';
 import { commitMessage } from './commitMessage.js';
 import { blobAt, commitStats, compareRefs, fileAt, graphPage, searchCommits } from './graph.js';
 import { branchPrs } from '../../integrations/github.js';
+import { gitOutput } from './gitExec.js';
 import { patchOf } from './patch.js';
 import { gitRefs, reflog } from './refs.js';
 
@@ -21,6 +22,7 @@ const READS: Record<string, (cwd: string, query: URLSearchParams) => Promise<unk
   tree: revTree,
   patch: patchOf,
   prs: branchPrs,
+  output: async (cwd) => gitOutput(cwd),
 };
 
 // The Source Control history routes under /api/git/; undefined for a route this folder does not serve.

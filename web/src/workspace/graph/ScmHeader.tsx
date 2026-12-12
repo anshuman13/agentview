@@ -19,6 +19,7 @@ import { postGit } from '../fileApi';
 import type { CompareState } from '../compare/Compare';
 import { useAutoFetch } from './autoFetch';
 import { fetchRefs, patchFiles } from './gitApi';
+import { GitOutput, showGitOutput } from './GitOutput';
 import { age } from './GraphRow';
 import { useScmCommand } from '../changes/scmCommands';
 import type { useStashRetry } from '../changes/StashRetry';
@@ -270,8 +271,18 @@ function ScmMore({
         >
           Apply Patch from Clipboard...
         </MenuItem>
+        <MenuItem
+          icon="output"
+          onClick={() => {
+            setOpen(false);
+            showGitOutput();
+          }}
+        >
+          Show Git Output
+        </MenuItem>
       </MoreMenu>
       {ask && <Confirm {...ask} onClose={() => setAsk(null)} />}
+      <GitOutput />
     </>
   );
 }
@@ -405,6 +416,9 @@ export function ScmHeader({
           onClose={() => setError('')}
           action={
             <>
+              <Button small icon="output" onClick={showGitOutput}>
+                Show Output
+              </Button>
               {failed !== 'push' && diverged(error) && (
                 <>
                   <Button

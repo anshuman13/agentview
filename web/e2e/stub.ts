@@ -957,6 +957,30 @@ const GET: Record<string, (u: URL) => unknown> = {
   '/api/git/file': revFile,
   '/api/git/blob': () => new Response(PNG, { headers: { 'content-type': 'image/png' } }),
   '/api/git/tree': () => ({ paths: ['README.md', 'src/login.ts', 'src/old-auth.ts'], truncated: false }),
+  '/api/git/output': () => ({
+    runs: [
+      { id: 3, args: ['push', 'origin', 'fix-login'], at: Date.now() - 4000, running: true },
+      {
+        id: 2,
+        args: ['checkout', '-q', 'release', '--'],
+        at: Date.now() - 60_000,
+        ms: 41,
+        code: 1,
+        stdout: '',
+        stderr:
+          'error: Your local changes to the following files would be overwritten by checkout:\n\tsrc/login.ts\nPlease commit your changes or stash them before you switch branches.\nAborting',
+      },
+      {
+        id: 1,
+        args: ['commit', '-q', '-m', 'Add login retry'],
+        at: Date.now() - 120_000,
+        ms: 1830,
+        code: 0,
+        stdout: '',
+        stderr: '',
+      },
+    ],
+  }),
   '/api/git/reflog': () => ({
     entries: [
       {

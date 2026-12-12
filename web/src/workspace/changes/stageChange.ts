@@ -1,5 +1,5 @@
-import { errText } from '../../../../shared/util';
 import { toast } from '../../ui';
+import { gitFailed } from '../graph/GitOutput';
 import { postGit } from '../fileApi';
 import { fetchRevFile } from '../graph/gitApi';
 import { refresh } from './gitStatus';
@@ -27,7 +27,7 @@ export async function stageChange(path: string, head: string, work: string, bloc
     await postGit('stage-hunk', { path, content: stageBlock(index.content, work, k) });
     toast('Change staged', { tone: 'ok' });
   } catch (err) {
-    toast(errText(err), { tone: 'err' });
+    gitFailed(err);
   } finally {
     void refresh();
   }
@@ -46,7 +46,7 @@ export async function unstageChange(path: string, head: string, work: string, bl
     await postGit('unstage-hunk', { path, content: revertBlock(head, index.content, k) });
     toast('Change unstaged', { tone: 'ok' });
   } catch (err) {
-    toast(errText(err), { tone: 'err' });
+    gitFailed(err);
   } finally {
     void refresh();
   }
@@ -65,7 +65,7 @@ export async function stageLines(path: string, work: string, spans: LineSpan[]) 
     await postGit('stage-hunk', { path, content });
     toast('Selected lines staged', { tone: 'ok' });
   } catch (err) {
-    toast(errText(err), { tone: 'err' });
+    gitFailed(err);
   } finally {
     void refresh();
   }
@@ -84,7 +84,7 @@ export async function unstageLines(path: string, head: string, work: string, spa
     await postGit('unstage-hunk', { path, content });
     toast('Selected lines unstaged', { tone: 'ok' });
   } catch (err) {
-    toast(errText(err), { tone: 'err' });
+    gitFailed(err);
   } finally {
     void refresh();
   }

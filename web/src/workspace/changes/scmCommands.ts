@@ -14,6 +14,7 @@ export const SCM_COMMANDS = [
   { id: 'git:stash', label: 'Git: Stash', key: '' },
   { id: 'git:checkout', label: 'Git: Checkout to...', key: '' },
   { id: 'git:branch', label: 'Git: Create Branch...', key: '' },
+  { id: 'git:output', label: 'Git: Show Git Output', key: '' },
 ];
 
 const handlers = new Map<string, () => void>();

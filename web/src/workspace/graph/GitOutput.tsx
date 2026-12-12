@@ -1,0 +1,113 @@
+import { useEffect, useState } from 'react';
+import type { GitRun } from '../../../../shared/protocol';
+import { errText } from '../../../../shared/util';
+import { createStore } from '../../ui/hooks/createStore';
+import { Button, Dialog, EmptyState, Pressable, Spinner, toast } from '../../ui';
+import { Icon } from '../../ui/Icon';
+import { cx } from '../../ui/util';
+import { runScmCommand, useScmCommand } from '../changes/scmCommands';
+import { fetchOutput } from './gitApi';
+import { age } from './GraphRow';
+
+// The dialog is shown while above 0; each open or Retry counts up, so it loads again.
+const open = createStore(0);
+export const showGitOutput = () => open.set(open.get() + 1);
+
+// A failed git action's toast; Show Output opens Source Control with the run log.
+export const gitFailed = (err: unknown) =>
+  toast(errText(err), { tone: 'err', action: { label: 'Show Output', run: () => runScmCommand('git:output') } });
+
+const took = (ms?: number) => (ms === undefined ? '' : ms < 1000 ? `${ms}ms` : `${(ms / 1000).toFixed(1)}s`);
+
+function RunRow({ run }: { run: GitRun }) {
+  const [shown, setShown] = useState(false);
+  const failed = !run.running && run.code !== 0;
+  const out = [run.stderr, run.stdout].filter(Boolean).join('\n').trim();
+  return (
+    <li className={cx('scm-output-run', failed && 'failed')}>
+      <Pressable className="scm-output-row" aria-expanded={shown} onClick={() => setShown(!shown)}>
+        <Icon name={shown ? 'chevron-down' : 'chevron-right'} />
+        <span className="scm-output-args">git {run.args.join(' ')}</span>
+        {run.running ? (
+          <Spinner size="sm" label="Running" />
+        ) : (
+          <span className="scm-output-code">{failed ? `exit ${run.code ?? 'stopped'}` : took(run.ms)}</span>
+        )}
+        <span className="scm-output-age">{age(run.at)}</span>
+      </Pressable>
+      {shown && <pre className="scm-output-text">{out || (run.running ? 'Running...' : 'No output')}</pre>}
+    </li>
+  );
+}
+
+// Show Git Output: the server's last 200 git runs in this repo, newest first, polled while one runs.
+export function GitOutput() {
+  const shown = open.use();
+  const [runs, setRuns] = useState<GitRun[] | null>(null);
+  const [error, setError] = useState('');
+  useScmCommand('git:output', showGitOutput);
+  const running = runs?.some((r) => r.running) ?? false;
+  useEffect(() => {
+    if (!shown) return;
+    let stop = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const load = () =>
+      fetchOutput().then(
+        (r) => {
+          if (stop) return;
+          setRuns(r.runs);
+          if (r.runs.some((x) => x.running)) timer = setTimeout(load, 1000);
+        },
+        (err) => !stop && setError(errText(err)),
+      );
+    void load();
+    return () => {
+      stop = true;
+      clearTimeout(timer);
+    };
+  }, [shown]);
+  if (!shown) return null;
+  return (
+    <Dialog
+      title="Git Output"
+      detail={running ? 'A git command is running.' : 'The last 200 git commands in this repo.'}
+      icon="output"
+      size="lg"
+      className="scm-output"
+      actions={(close) => <Button onClick={close}>Close</Button>}
+      onClose={() => {
+        open.set(0);
+        setRuns(null);
+        setError('');
+      }}
+    >
+      {error ? (
+        <EmptyState
+          icon="error"
+          title="Could not load the git output"
+          hint={error}
+          action={
+            <Button
+              onClick={() => {
+                setError('');
+                showGitOutput();
+              }}
+            >
+              Retry
+            </Button>
+          }
+        />
+      ) : !runs ? (
+        <Spinner label="Loading" />
+      ) : runs.length ? (
+        <ul className="scm-output-list">
+          {runs.map((r) => (
+            <RunRow key={r.id} run={r} />
+          ))}
+        </ul>
+      ) : (
+        <EmptyState icon="output" title="No git commands yet" />
+      )}
+    </Dialog>
+  );
+}

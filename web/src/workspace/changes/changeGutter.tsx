@@ -4,7 +4,6 @@ import { Facet, RangeSet, StateEffect, StateField, type EditorState } from '@cod
 import { Decoration, EditorView, GutterMarker, WidgetType, gutter, keymap } from '@codemirror/view';
 import { Button, IconButton, toast } from '../../ui';
 import { addEditorCommands, keyLabel } from '../editor/commands';
-import { errText } from '../../../../shared/util';
 import { getState } from '../../app/store';
 import { postGit } from '../fileApi';
 import { fileAction } from '../editor/save/saveActions';
@@ -13,6 +12,7 @@ import { type LineSpan, revertBlock, revertLines } from './revertBlock';
 import { stageChange, stageLines, unstageChange, unstageLines } from './stageChange';
 import { changeRanges, stepChange, type ChangeRange } from './changeRanges';
 import { reloadIndexRev } from '../graph/RevisionFile';
+import { gitFailed } from '../graph/GitOutput';
 
 // The HEAD text the editable view compares against.
 const headText = Facet.define<string, string>({ combine: (v) => v[0] ?? '' });
@@ -255,7 +255,7 @@ function postFile(action: 'stage' | 'unstage') {
   if (!path) return true;
   postGit(action, { paths: [path] })
     .then(() => toast(action === 'stage' ? 'File staged' : 'File unstaged', { tone: 'ok' }))
-    .catch((err) => toast(errText(err), { tone: 'err' }))
+    .catch((err) => gitFailed(err))
     .finally(() => void refresh());
   return true;
 }

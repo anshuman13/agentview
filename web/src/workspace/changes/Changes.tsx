@@ -13,6 +13,7 @@ import {
   MenuSeparator,
   MoreMenu,
   Pane,
+  Pressable,
   ROW_CAP,
   RowList,
   SectionHeader,
@@ -20,6 +21,7 @@ import {
   Tooltip,
 } from '../../ui';
 import { FileIcon } from '../files/FileIcon';
+import { showGitOutput } from '../graph/GitOutput';
 import { refresh, useGit } from './gitStatus';
 import { Findings } from '../../ops/Findings';
 import { save, showChat, stored, usePoll } from '../../ui/util';
@@ -294,6 +296,26 @@ function StashMore({ label, onStash, onIgnore }: { label: string; onStash: () =>
 
 const NOT_GIT = /not a git repository/i;
 
+// A failed action's git error, with Show Output; a status error alone, or a folder outside git, has none.
+function ScmError({ failed, error }: { failed: string; error: string }) {
+  const text = failed || error;
+  if (!text) return null;
+  if (NOT_GIT.test(text)) return <div className="scm-note">This folder is not a git repository.</div>;
+  return (
+    <div className="scm-error" role="alert">
+      {text}
+      {failed && (
+        <>
+          {' '}
+          <Pressable link onClick={showGitOutput}>
+            Show Output
+          </Pressable>
+        </>
+      )}
+    </div>
+  );
+}
+
 // Undo Commit's message refills an empty commit box; a commit clears it so a later undo of the same message fills again.
 const undoneText = (action: string, res: unknown, was: string) =>
   action === 'undo-commit' ? ((res as { message?: string } | null)?.message ?? '') : action === 'commit' ? '' : was;
@@ -442,14 +464,7 @@ export function Changes() {
         onAsk={setAsk}
         onError={setFailed}
       />
-      {(failed || error) &&
-        (NOT_GIT.test(failed || error) ? (
-          <div className="scm-note">This folder is not a git repository.</div>
-        ) : (
-          <div className="scm-error" role="alert">
-            {failed || error}
-          </div>
-        ))}
+      <ScmError failed={failed} error={error} />
       {kept.banner}
       <RowList label="Source control" className="scm-tree">
         <Section
