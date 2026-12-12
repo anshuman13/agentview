@@ -115,7 +115,7 @@ export function emmetAt(state: EditorState, pos: number): Expansion | null {
     if (!/^[a-zA-Z.#[(!]/.test(abbr)) return null;
     if (/^[a-z][\w-]*$/i.test(abbr) && !TAGS.has(abbr.toLowerCase())) return null;
     if (place.code && !JSX_LEAD.test(before.slice(0, found.start).trimEnd())) return null;
-  } else if (!/^[a-z-]/i.test(abbr)) return null;
+  } else if (!/^(?!--)[a-z-]/i.test(abbr)) return null;
   const out = expandAbbr(abbr, place.syntax);
   return out && { from: line.from + found.start, to: pos, abbr, ...out };
 }

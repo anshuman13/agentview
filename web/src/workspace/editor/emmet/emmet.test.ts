@@ -40,6 +40,7 @@ describe('emmetAt', () => {
     expect(at('a.css', '.a {\n  m10|\n}')?.preview).toBe('margin: 10px;');
     expect(at('a.css', 'm10|')).toBeNull();
     expect(at('a.css', '.a {\n  zzq|\n}')).toBeNull();
+    expect(at('a.css', '.a {\n  background: var(--bg|);\n}')).toBeNull();
   });
 
   test('stays off in strings, comments, tags, TS code and plain identifiers', () => {
