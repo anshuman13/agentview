@@ -41,7 +41,7 @@ import { providerLabel } from '../../../../shared/workspace/providers';
 import { rowKey, viewedAfter } from '../../../../shared/chat/viewed';
 import '../../styles/features/changes.css';
 
-type Run = (action: string, body: object) => Promise<boolean>;
+type Run = (action: string, body: object, onError?: (error: string) => boolean) => Promise<boolean>;
 type Side = 'ours' | 'theirs';
 const EDITED = /has edits beyond the conflict markers/;
 const paths = (list: GitFile[]) => ({ paths: list.map((f) => f.path) });
@@ -392,13 +392,14 @@ export function Changes() {
   // ChangesBadge refreshes after each file change; this catches git commands run outside.
   usePoll(root, 30_000, () => void refresh(), [id]);
 
-  const run: Run = async (action, body) => {
+  const run: Run = async (action, body, onError) => {
     setFailed('');
     try {
       await postGit(action, body);
       return true;
     } catch (err) {
-      setFailed(errText(err));
+      const text = errText(err);
+      if (!onError?.(text)) setFailed(text);
       return false;
     } finally {
       setPicked(new Set());

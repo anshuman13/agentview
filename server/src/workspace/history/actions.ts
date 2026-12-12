@@ -418,6 +418,22 @@ async function pushTo(cwd: string, body: Body) {
   return guardedGit(cwd, ['push', remote, `${hash}:${merge}`]);
 }
 
+// `git branch -d`, or `-D` with `force`. An unmerged branch's refusal says how many commits only it has, counted
+// from its upstream as git does, or HEAD without one.
+async function deleteBranch(cwd: string, body: Body) {
+  const name = arg(body, 'name', 'branch');
+  if (!(await exists(cwd, `refs/heads/${name}`))) throw new Error(`No branch ${name}`);
+  if (body.force) return guardedGit(cwd, ['branch', '-D', name]);
+  try {
+    return await guardedGit(cwd, ['branch', '-d', name]);
+  } catch (err) {
+    if (!/not fully merged/.test(String(err))) throw err;
+    const base = (await exists(cwd, `${name}@{u}`)) ? `${name}@{u}` : 'HEAD';
+    const n = (await git(cwd, ['rev-list', '--count', `${base}..refs/heads/${name}`])).trim();
+    throw new Error(`Branch ${name} is not fully merged: ${n} ${n === '1' ? 'commit is' : 'commits are'} only on it`);
+  }
+}
+
 const ACTIONS: Record<string, (cwd: string, body: Body) => Promise<unknown>> = {
   fetch: (cwd, body) =>
     guardedGit(cwd, text(body, 'remote') ? ['fetch', '--prune', arg(body, 'remote')] : ['fetch', '--all', '--prune']),
@@ -449,11 +465,7 @@ const ACTIONS: Record<string, (cwd: string, body: Body) => Promise<unknown>> = {
     if (!(await exists(cwd, `refs/tags/${name}`))) throw new Error(`No tag ${name}`);
     return guardedGit(cwd, ['push', 'origin', `refs/tags/${name}`]);
   },
-  'delete-branch': async (cwd, body) => {
-    const name = arg(body, 'name', 'branch');
-    if (!(await exists(cwd, `refs/heads/${name}`))) throw new Error(`No branch ${name}`);
-    return guardedGit(cwd, ['branch', '-d', name]);
-  },
+  'delete-branch': deleteBranch,
   'rename-branch': async (cwd, body) => {
     const from = arg(body, 'from', 'branch');
     if (!(await exists(cwd, `refs/heads/${from}`))) throw new Error(`No branch ${from}`);

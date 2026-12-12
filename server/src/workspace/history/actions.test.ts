@@ -411,8 +411,14 @@ describe('branch, tag, cherry-pick and revert', () => {
     r.sh(['branch', 'done', r.init]);
     await post(r.dir, 'delete-branch', { name: 'done' });
     expect(r.sh(['branch', '--list', 'done'])).toBe('');
-    await expect(post(r.dir, 'delete-branch', { name: 'side' })).rejects.toThrow(/not fully merged/);
+    await expect(post(r.dir, 'delete-branch', { name: 'side' })).rejects.toThrow(
+      'Branch side is not fully merged: 1 commit is only on it',
+    );
     expect(r.sh(['rev-parse', 'side'])).toBe(r.side);
+    await post(r.dir, 'delete-branch', { name: 'side', force: true });
+    expect(r.sh(['branch', '--list', 'side'])).toBe('');
+    const current = r.sh(['branch', '--show-current']);
+    await expect(post(r.dir, 'delete-branch', { name: current, force: true })).rejects.toThrow(/cannot delete branch/i);
     await expect(post(r.dir, 'delete-branch', { name: 'origin/side' })).rejects.toThrow('No branch');
     r.sh(['tag', 'v1', r.init]);
     await post(r.dir, 'delete-tag', { name: 'v1' });

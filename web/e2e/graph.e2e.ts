@@ -1522,6 +1522,34 @@ test('branch and tag menus merge, push and delete tags and worktrees', async ({ 
   ]);
 });
 
+test('Delete Branch on an unmerged branch offers a force delete that names the lost commits', async ({ page }) => {
+  const posts: unknown[] = [];
+  await page.route(
+    (u) => u.pathname === '/api/git/delete-branch',
+    (r) => {
+      const body = r.request().postDataJSON();
+      posts.push(body);
+      return body.force
+        ? r.fulfill({ json: { ok: true } })
+        : r.fulfill({ status: 409, json: { error: 'Branch main is not fully merged: 3 commits are only on it' } });
+    },
+  );
+  await screens['source-control'](page);
+  const dialog = page.getByRole('alertdialog');
+  await page
+    .getByRole('region', { name: 'References' })
+    .getByRole('treeitem', { name: 'Branch main' })
+    .click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Delete Branch...' }).click();
+  await dialog.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(dialog).toContainText('Delete main anyway?');
+  await expect(dialog).toContainText('Its 3 unmerged commits are lost.');
+  await dialog.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(dialog).toBeHidden();
+  expect(posts).toEqual([{ name: 'main' }, { name: 'main', force: true }]);
+  await expect(page.locator('.bn-err')).toHaveCount(0);
+});
+
 test('Add Remote in the Remotes header and Remove Remote in a remote menu', async ({ page }) => {
   const posts: [string, unknown][] = [];
   await page.route(

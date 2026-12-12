@@ -2,7 +2,32 @@ import { type ConfirmRequest, MenuItem, MenuSeparator } from '../../ui';
 import { createWorktree } from '../graph/CommitMenu';
 import { mergeAsk, rebaseAsk } from './mergeAsk';
 
-type Run = (action: string, body: object) => Promise<boolean>;
+// `onError` sees a failure's text first and answers true when it handled it.
+type Run = (action: string, body: object, onError?: (error: string) => boolean) => Promise<boolean>;
+
+const UNMERGED = /not fully merged: (\d+) commits? (?:is|are) only on it/;
+
+// Delete Branch, and on git's "not fully merged" refusal a second Confirm that retries with `git branch -D`.
+export function deleteBranchAsk(name: string, run: Run, ask: (r: ConfirmRequest) => void): ConfirmRequest {
+  const unmerged = (error: string) => {
+    const n = UNMERGED.exec(error)?.[1];
+    if (!n) return false;
+    ask({
+      title: `Delete ${name} anyway?`,
+      detail: `${name} is not merged into its upstream or the checked out branch. Runs git branch -D ${name}.`,
+      warning: `Its ${n === '1' ? 'unmerged commit is' : `${n} unmerged commits are`} lost.`,
+      action: 'Delete',
+      run: () => run('delete-branch', { name, force: true }),
+    });
+    return true;
+  };
+  return {
+    title: `Delete branch ${name}?`,
+    detail: 'Git refuses a branch with commits not merged anywhere.',
+    action: 'Delete',
+    run: () => run('delete-branch', { name }, unmerged),
+  };
+}
 
 // The branch and ref menus of the Branches, Remotes and Tags lists and of the graph's ref labels. `current` is the
 // checked out branch: its own menu has no Merge, Rebase or Delete.
@@ -108,17 +133,7 @@ export function refMenus({
       <MenuItem icon="folder" onClick={() => ask(createWorktree(run, { branch: name }))}>
         Create Worktree...
       </MenuItem>
-      <MenuItem
-        icon="trash"
-        onClick={() =>
-          ask({
-            title: `Delete branch ${name}?`,
-            detail: 'Git refuses a branch with commits not merged anywhere.',
-            action: 'Delete',
-            run: () => run('delete-branch', { name }),
-          })
-        }
-      >
+      <MenuItem icon="trash" onClick={() => ask(deleteBranchAsk(name, run, ask))}>
         Delete Branch...
       </MenuItem>
     </>

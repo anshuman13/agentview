@@ -552,7 +552,7 @@ export function CommitGraph({
           </div>
         </>
       )}
-      {ask && <Confirm {...ask} onClose={() => setAsk(null)} />}
+      {ask && <Confirm key={ask.title} {...ask} onClose={() => setAsk(null)} />}
     </section>
   );
 }
