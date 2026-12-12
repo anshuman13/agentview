@@ -483,3 +483,37 @@ test('a running commit disables Commit and shows Committing... with Show Output'
   await expect(box.locator('.scm-banner')).toBeHidden();
   await expect(box.getByRole('textbox', { name: 'Commit message' })).toHaveValue('');
 });
+
+test('a fetch shows nothing at first, then Fetching... with Stop after 3s', async ({ page }) => {
+  const { promise: held, resolve: release } = Promise.withResolvers<void>();
+  const stops: string[] = [];
+  await page.route(
+    (u) => u.pathname === '/api/git/fetch',
+    async (r) => {
+      await held;
+      return r.fulfill({ json: { ok: true } });
+    },
+  );
+  await page.route(
+    (u) => u.pathname === '/api/git/output',
+    (r) => r.fulfill({ json: { runs: [{ id: 9, args: ['fetch'], at: Date.now(), running: true, write: true }] } }),
+  );
+  await page.route(
+    (u) => u.pathname === '/api/git/output/stop',
+    (r) => {
+      stops.push(new URL(r.request().url()).searchParams.get('id') ?? '');
+      return r.fulfill({ json: { ok: true } });
+    },
+  );
+  await screens['source-control'](page);
+  await page.locator('.scm-sync').getByRole('button', { name: 'Fetch' }).click();
+  const banner = page.locator('.scm-banner.bn-info', { hasText: 'Fetching...' });
+  await page.waitForTimeout(1000);
+  await expect(banner).toHaveCount(0);
+  await expect(banner).toBeVisible({ timeout: 5000 });
+  await expect(banner.getByRole('button', { name: 'Show Output' })).toBeVisible();
+  await banner.getByRole('button', { name: 'Stop' }).click();
+  await expect.poll(() => stops).toEqual(['9']);
+  release();
+  await expect(banner).toHaveCount(0);
+});

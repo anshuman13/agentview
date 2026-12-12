@@ -1,4 +1,4 @@
-import { type MutableRefObject, useState } from 'react';
+import { type MutableRefObject, useEffect, useState } from 'react';
 import type { GitOperation, GitRefs, GitStatus, GraphPage } from '../../../../shared/protocol';
 import { errText } from '../../../../shared/util';
 import {
@@ -309,22 +309,32 @@ function ErrorAction({
   );
 }
 
-// While Push or Pull runs, a slow hook or remote can be followed in Git Output.
+// While Push or Pull runs, a slow hook or remote can be followed in Git Output. A fetch shows only after 3s, so
+// quick auto fetches do not flash a banner.
 function SyncBusy({ busy }: { busy: string }) {
-  if (!/^(push|pull)/.test(busy)) return null;
+  const fetching = busy.startsWith('fetch');
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    setSlow(false);
+    if (!fetching) return;
+    const t = setTimeout(() => setSlow(true), 3000);
+    return () => clearTimeout(t);
+  }, [fetching]);
+  const verb = fetching ? 'fetch' : busy.startsWith('push') ? 'push' : busy.startsWith('pull') ? 'pull' : '';
+  if (!verb || (fetching && !slow)) return null;
   return (
     <Banner
       className="scm-banner"
       action={
         <>
-          <StopGit verbs={busy.startsWith('push') ? ['push'] : ['pull']} />
+          <StopGit verbs={[verb]} />
           <Button small icon="output" onClick={showGitOutput}>
             Show Output
           </Button>
         </>
       }
     >
-      {busy.startsWith('push') ? 'Pushing...' : 'Pulling...'}
+      {{ fetch: 'Fetching...', push: 'Pushing...', pull: 'Pulling...' }[verb]}
     </Banner>
   );
 }
