@@ -352,7 +352,7 @@ describe('tsQuery', () => {
     const text = 'export class Box {\n  size = 1;\n  grow() {}\n}\n';
     expect(await tsQuery(server, 'box.ts', text, 'navtree')).toEqual({
       symbols: [
-        { name: 'Box', kind: 'class', line: 1, col: 14, depth: 0, endLine: 4, endCol: 2 },
+        { name: 'Box', kind: 'class', line: 1, col: 14, depth: 0, endLine: 4, endCol: 2, modifiers: 'export' },
         { name: 'size', kind: 'property', line: 2, col: 3, depth: 1, endLine: 2, endCol: 12 },
         { name: 'grow', kind: 'method', line: 3, col: 3, depth: 1, endLine: 3, endCol: 12 },
       ],

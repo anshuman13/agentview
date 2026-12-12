@@ -965,7 +965,7 @@ export type TsRefactorEdits = { files: TsFileEdits[]; created: string[]; renameA
 export type TsPaste = { text: string; from?: TsSpan };
 // The call's signature with the active parameter at [from, to) of text, its docs, and the signature's docs.
 export type TsSignature = { text: string; from: number; to: number; param: string; docs: string };
-// A symbol of the file (navtree, depth from 0, with the end of its whole span) or of the project (navto, with its file and container).
+// A symbol of the file (navtree, depth from 0, with the end of its whole span and tsserver's kindModifiers like "export,abstract") or of the project (navto, with its file and container).
 export type TsSymbol = {
   name: string;
   kind: string;
@@ -976,6 +976,7 @@ export type TsSymbol = {
   endCol?: number;
   path?: string;
   container?: string;
+  modifiers?: string;
 };
 // An inlay hint at a 0-based offset of the sent text, padded by a space on the sides tsserver asks for.
 export type TsInlayHint = {

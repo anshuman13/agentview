@@ -488,6 +488,36 @@ test('live tsserver: Quick Fix offers fix all in file, Add All Missing Imports a
   await expect(content).toContainText('[limit, twice]');
 });
 
+test('live tsserver: reference CodeLens counts uses above symbols and a click lists them, in both themes', async ({
+  page,
+}, info) => {
+  test.setTimeout(60_000);
+  await page.context().addCookies([{ name: 'av-ts', value: '1', domain: 'localhost', path: '/' }]);
+  await page.addInitScript(() => localStorage.setItem('agentview.referencesCodeLens', 'true'));
+  const path = 'server/src/session/compaction.ts';
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => r.fulfill({ json: { content: TS_PROJECT[path], mtime: 1 } }),
+  );
+  for (const scheme of ['dark', 'light'] as const) {
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+    await openExplorer(page);
+    await page.getByRole('tree', { name: 'Files' }).locator(`[data-path="${path}"]`).click();
+    const lenses = page.locator('.cd-pane .cd-lens');
+    await expect(lenses).toHaveText(['2 references', '1 reference', '1 reference', '0 references'], {
+      timeout: 20_000,
+    });
+    await expect(lenses.last().locator('.cd-lens-empty')).toHaveCount(1);
+    await page.locator('.cd-pane .cm-editor').screenshot({ path: info.outputPath(`editor-codelens-${scheme}.png`) });
+    if (scheme === 'light') break;
+    await lenses.first().getByText('2 references').click();
+    const refs = page.getByRole('region', { name: 'References' });
+    await expect(refs.getByRole('listitem')).toHaveCount(2);
+    await expect(refs).toContainText('double(limit)');
+    await page.reload();
+  }
+});
+
 test('Biome lint diagnostics show a squiggle and Cmd+. applies the safe fixes or disables the rule', async ({
   page,
 }, info) => {

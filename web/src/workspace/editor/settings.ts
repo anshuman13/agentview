@@ -41,3 +41,5 @@ export const emmetSetting = setting<boolean>('emmet', true);
 export const wordBasedSuggestions = setting<boolean>('wordBasedSuggestions', true);
 export type InlayHints = 'on' | 'off' | 'hold';
 export const inlayHintsSetting = setting<InlayHints>('inlayHints', 'on');
+export const referencesCodeLens = setting<boolean>('referencesCodeLens', false);
+export const implementationsCodeLens = setting<boolean>('implementationsCodeLens', false);

@@ -41,6 +41,8 @@ import {
   tabSize,
   wordBasedSuggestions,
   inlayHintsSetting,
+  referencesCodeLens,
+  implementationsCodeLens,
 } from './editor/settings';
 import { wordCompletions } from './editor/wordCompletions';
 import { snippetCompletions } from './editor/snippets/snippets';
@@ -66,6 +68,7 @@ import {
   isTsFile,
   tsFeatures,
   tsInlayHints,
+  tsCodeLens,
   tsLinkedRanges,
   tsSemanticTokens,
 } from './editor/ts/tsClient';
@@ -198,6 +201,8 @@ export function Editor({
   const linked = linkedEditingSetting.use();
   const emmetOn = emmetSetting.use();
   const inlay = inlayHintsSetting.use();
+  const refLens = referencesCodeLens.use();
+  const implLens = implementationsCodeLens.use();
   const large = useMemo(() => isLargeFile(file.content), [file.content]);
   const mode = languageModes.use((m) => m.get(file.path)) ?? file.path;
   const conflicted = useGit().status?.files.some((f) => f.conflict && f.path === file.path) ?? false;
@@ -324,6 +329,7 @@ export function Editor({
             large ? [] : cssVarFeatures(file.path),
             large ? [] : jsonSchemaFeatures(file.path),
             inlay === 'off' || large ? [] : tsInlayHints(file.path, inlay === 'hold'),
+            large || diff ? [] : tsCodeLens(file.path, { references: refLens, implementations: implLens }),
             large ? [] : tsSemanticTokens(file.path),
             words && !large && !isTsFile(file.path) ? wordCompletions : [],
             !large && !isTsFile(file.path) ? snippetCompletions : [],
@@ -465,6 +471,8 @@ export function Editor({
     linked,
     emmetOn,
     inlay,
+    refLens,
+    implLens,
     mode,
     conflicted,
   ]);

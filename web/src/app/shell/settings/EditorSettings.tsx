@@ -17,6 +17,8 @@ import {
   formatOnType,
   inlayHintsSetting,
   type InlayHints,
+  implementationsCodeLens,
+  referencesCodeLens,
   insertFinalNewline,
   insertSpaces,
   minimap,
@@ -183,6 +185,16 @@ export function EditorSettings({ onBack }: { onBack: () => void }) {
           onChange={(v) => inlayHintsSetting.save(v as InlayHints)}
         />
       </Setting>
+      <SwitchRow
+        label="References CodeLens"
+        hint="Show how often functions, classes, methods and exported constants are referenced, in TypeScript"
+        value={referencesCodeLens}
+      />
+      <SwitchRow
+        label="Implementations CodeLens"
+        hint="Show how many classes implement an interface or abstract member, in TypeScript"
+        value={implementationsCodeLens}
+      />
       <SwitchRow label="Minimap" value={minimap} />
       <SwitchRow label="Sticky scroll" hint="Pin the headers of the scopes at the top" value={stickyScroll} />
       <Setting label="Render whitespace">

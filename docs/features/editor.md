@@ -429,6 +429,13 @@ In the file view (`web/src/workspace/editor/ts/tsClient.ts`, only for those exte
   values, drawn as muted inline labels (`cd-inlay`) for the visible lines, asked 300 ms after an edit or a scroll.
   tsserver takes its preferences from the project's `.vscode/settings.json` `typescript.inlayHints.*` keys when set.
   Settings > Editor > Inlay hints: On, Off, or While holding ⌃⌥ (shown only while Control and Option are down).
+- CodeLens (`editor/ts/codeLens.ts`, like VS Code's `typescript.referencesCodeLens.enabled` and
+  `implementationsCodeLens.enabled`, both off): Settings > Editor > References CodeLens shows "N references" above
+  top-level functions, classes, interfaces, methods and exported constants, Implementations CodeLens "N
+  implementations" above interfaces and abstract classes and members. The symbols come from the `navtree` op (with
+  tsserver's `modifiers`), the counts from `references` / `implementation` for symbols in the visible lines only, asked
+  500 ms after an edit or scroll and kept per text version; the declaration itself is not counted. Drawn as muted
+  block lines in the code font (`cd-lens`); a click opens the References panel, "0 references" is not clickable.
 - Semantic highlighting (`editor/ts/semanticTokens.ts`, `/api/ts` op `semanticTokens` with the range `pos` to `end`):
   tsserver's `encodedSemanticClassifications-full` (format 2020), or pyright's `textDocument/semanticTokens/range`
   when the server offers it (basedpyright), sent as offset, length, type and modifier quadruples with the legend. The
@@ -514,7 +521,7 @@ each kept per browser as `agentview.<name>`) holds Code font size (moved from Ap
 file opens; Enable preview (on), see Tabs; Auto Save (Off, After delay or On focus change), Trim trailing
 whitespace, Insert final newline, Trim final newlines, Add missing imports on save (`source.addMissingImports`, before Organize imports), Organize imports on save, Fix all on save, Format on save, Format on paste and Format on type (all off); Update imports on paste (on, see TypeScript); Rulers (empty: comma-separated columns, each drawn as a thin vertical line at that
 column in the code font, `editor/decor/rulers.ts`); Bracket pair colorization (on: (), [] and {} coloured by nesting depth
-with `--bracket-1..3`, brackets in strings and comments skipped via the syntax tree, `editor/decor/bracketColors.ts`); Highlight Unicode (on: as VS Code's `editor.unicodeHighlight`, invisible characters (U+200B to U+200F, U+2028/9, U+FEFF after the first position, non-breaking space) and characters that look like ASCII (Cyrillic and Greek look-alikes, fullwidth forms, minus sign, and curly quotes outside strings) get a boxed outline; look-alikes in comments, in words with other non-Latin letters, and in Markdown and plain text files are skipped; the hover names the character and code point and offers Replace with or Remove, `editor/decor/unicode.ts`); Linked editing (on, see Tags in JSX, TSX and HTML); Emmet (on, see Emmet); Word based suggestions (on, see Keys and editing aids); Inlay hints (On, Off or While holding ⌃⌥, see TypeScript); Minimap (off) and Sticky scroll (on), read by those features; and Render whitespace
+with `--bracket-1..3`, brackets in strings and comments skipped via the syntax tree, `editor/decor/bracketColors.ts`); Highlight Unicode (on: as VS Code's `editor.unicodeHighlight`, invisible characters (U+200B to U+200F, U+2028/9, U+FEFF after the first position, non-breaking space) and characters that look like ASCII (Cyrillic and Greek look-alikes, fullwidth forms, minus sign, and curly quotes outside strings) get a boxed outline; look-alikes in comments, in words with other non-Latin letters, and in Markdown and plain text files are skipped; the hover names the character and code point and offers Replace with or Remove, `editor/decor/unicode.ts`); Linked editing (on, see Tags in JSX, TSX and HTML); Emmet (on, see Emmet); Word based suggestions (on, see Keys and editing aids); Inlay hints (On, Off or While holding ⌃⌥, see TypeScript); References and Implementations CodeLens (off, see TypeScript); Minimap (off) and Sticky scroll (on), read by those features; and Render whitespace
 (None or Boundary: every tab and space except a single space between words, drawn as faint dots and arrows). The open
 editor follows a change at once. Settings search finds each row by its label or hint.
 

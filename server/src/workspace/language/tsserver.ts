@@ -639,6 +639,7 @@ type NavTree = {
   kind: string;
   spans: { start: Loc; end: Loc }[];
   nameSpan?: { start: Loc };
+  kindModifiers?: string;
   childItems?: NavTree[];
 };
 
@@ -659,6 +660,7 @@ async function navtree(server: TsServer, file: string): Promise<TsReply> {
           depth,
           endLine: end.line,
           endCol: end.offset,
+          ...(n.kindModifiers && { modifiers: n.kindModifiers }),
         });
       walk(n.childItems, depth + 1);
     }

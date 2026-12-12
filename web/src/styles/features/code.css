@@ -943,6 +943,21 @@ body:has(.overlay) .cd-addchat {
 .cd-editor .cm-editor.cd-inlay-hold:not(.cd-inlay-held) .cd-inlay {
   display: none;
 }
+/* Reference and implementation counts above a symbol, like VS Code's CodeLens. */
+.cd-editor .cm-editor .cd-lens {
+  font-family: var(--font-code);
+  font-size: 0.85em;
+  line-height: 1.6;
+  color: var(--fg-muted);
+  white-space: pre;
+}
+.cd-editor .cm-editor .cd-lens-item:not(.cd-lens-empty) {
+  cursor: pointer;
+}
+.cd-editor .cm-editor .cd-lens-item:not(.cd-lens-empty):hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
 /* Semantic tokens from tsserver or pyright, drawn over the grammar colours (which can sit inside or around them). */
 .cd-editor :is(.cm-sem-class, .cm-sem-interface, .cm-sem-enum, .cm-sem-type, .cm-sem-typeParameter, .cm-sem-namespace),
 .cd-editor

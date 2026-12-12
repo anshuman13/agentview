@@ -36,6 +36,7 @@ import { hoverKey } from './showHover';
 import { signatureHelp } from './signatureHelp';
 import { symbolHighlights } from './symbolHighlights';
 import { inlayHints } from './inlayHints';
+import { codeLens } from './codeLens';
 import { semanticTokens } from './semanticTokens';
 import { pasteImports } from './pasteImports';
 import { applySnippet, snippetSource } from '../snippets/snippets';
@@ -560,6 +561,26 @@ export const tsInlayHints = (path: string, hold: boolean) =>
           : null;
         return r && 'hints' in r ? r.hints : null;
       }, hold)
+    : [];
+
+// "N references" and "N implementations" above the visible symbols of a TypeScript or JavaScript file; a click lists them.
+export const tsCodeLens = (path: string, kinds: { references: boolean; implementations: boolean }) =>
+  isTsFile(path) && (kinds.references || kinds.implementations)
+    ? codeLens(
+        {
+          symbols: async (view) => {
+            const r = await requestTs(view, 'navtree');
+            return r && 'symbols' in r ? r.symbols : null;
+          },
+          spans: async (view, kind, pos) => {
+            const r = await requestTs(view, kind === 'references' ? 'references' : 'implementation', pos);
+            return r && 'spans' in r ? r.spans : null;
+          },
+          path: (view) => view.state.facet(formatTarget)?.path ?? '',
+          open: (view, lens) => tsReferences.set({ view, name: lens.name, spans: lens.spans }),
+        },
+        kinds,
+      )
     : [];
 
 // Parameters, types, functions and readonly names coloured from the language server's semantic tokens.
