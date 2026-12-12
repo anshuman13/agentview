@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { parseCssVars, stripComments } from './cssVars';
+import { parseCssVars, parseScriptCssVars, stripComments } from './cssVars';
 
 describe('parseCssVars', () => {
   test('defs per selector with values, nested rules and uses', () => {
@@ -36,5 +36,27 @@ describe('parseCssVars', () => {
 
   test('properties outside a rule are not defs', () => {
     expect(parseCssVars('t.scss', '--top: 1px;').defs).toEqual([]);
+  });
+
+  test('var() with a fallback is marked', () => {
+    const { uses } = parseCssVars('t.css', 'a { color: var(--a, red); width: var( --b ); }');
+    expect(uses.map((u) => [u.name, u.fallback])).toEqual([
+      ['--a', true],
+      ['--b', false],
+    ]);
+  });
+});
+
+describe('parseScriptCssVars', () => {
+  test('style keys and setProperty calls are defs without a value', () => {
+    const tsx =
+      "<div style={{ '--fill': x, \"--panel-h\": h }} />;\nel.style.setProperty('--menu-origin', o);\nconst s = '--not-a-key';\nstyle: `--guides: 1; --unit: 2`";
+    expect(parseScriptCssVars('a.tsx', tsx).map((d) => [d.name, d.line, d.col, d.value])).toEqual([
+      ['--fill', 1, 16, ''],
+      ['--panel-h', 1, 29, ''],
+      ['--menu-origin', 2, 23, ''],
+      ['--guides', 4, 9, ''],
+      ['--unit', 4, 22, ''],
+    ]);
   });
 });

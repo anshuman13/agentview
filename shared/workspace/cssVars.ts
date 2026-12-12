@@ -2,10 +2,11 @@
 // where `var(--name)` uses it. Lines and columns are 1-based, like TsSpan.
 export type CssVarSpan = { path: string; line: number; col: number; endLine: number; endCol: number; text: string };
 export type CssVarDef = CssVarSpan & { name: string; value: string; selector: string };
-export type CssVarUse = CssVarSpan & { name: string };
+export type CssVarUse = CssVarSpan & { name: string; fallback?: boolean };
 export type CssVarIndex = { defs: CssVarDef[]; uses: CssVarUse[] };
 
 export const CSS_FILE = /\.(css|scss|less)$/;
+export const SCRIPT_FILE = /\.(ts|tsx|js|jsx)$/;
 
 const blank = (s: string) => s.replace(/[^\n]/g, ' ');
 
@@ -15,7 +16,7 @@ export function stripComments(text: string, lineComments = false) {
   return text.replace(re, blank);
 }
 
-const TOKEN = /[{};]|(?<![\w-])(--[\w-]+)\s*:\s*([^;{}]*)|var\(\s*(--[\w-]+)/g;
+const TOKEN = /[{};]|(?<![\w-])(--[\w-]+)\s*:\s*([^;{}]*)|var\(\s*(--[\w-]+)(?:\s*,)?/g;
 
 // Offset to 1-based line and column spans, with the trimmed text of the start line.
 function spanner(path: string, text: string) {
@@ -39,7 +40,7 @@ function spanner(path: string, text: string) {
   };
 }
 
-const USE = /var\(\s*(--[\w-]+)/g;
+const USE = /var\(\s*(--[\w-]+)\s*(,)?/g;
 
 export function parseCssVars(path: string, text: string): CssVarIndex {
   const src = stripComments(text, !path.endsWith('.css'));
@@ -49,7 +50,7 @@ export function parseCssVars(path: string, text: string): CssVarIndex {
   const addUses = (chunk: string, offset: number) => {
     for (const u of chunk.matchAll(USE)) {
       const from = offset + (u.index ?? 0) + u[0].indexOf('--');
-      uses.push({ ...span(from, from + u[1].length), name: u[1] });
+      uses.push({ ...span(from, from + u[1].length), name: u[1], fallback: !!u[2] });
     }
   };
   const selectors: string[] = [];
@@ -71,4 +72,19 @@ export function parseCssVars(path: string, text: string): CssVarIndex {
     if (m[0].length === 1) boundary = at + 1;
   }
   return { defs, uses };
+}
+
+const SCRIPT_DEF =
+  /(['"`])(--[\w-]+)\1\s*:|setProperty\(\s*(['"`])(--[\w-]+)\3|(?<=['"`](?:[^'"`\n]*;)?\s*)(--[\w-]+)\s*:/g;
+
+// Custom properties a script sets: `{ '--x': ... }` keys, `style.setProperty('--x', ...)` and `--x: ...` in a style string.
+// They have no value.
+export function parseScriptCssVars(path: string, text: string): CssVarDef[] {
+  if (!text.includes('--')) return [];
+  const span = spanner(path, text);
+  return [...text.matchAll(SCRIPT_DEF)].map((m) => {
+    const name = m[2] ?? m[4] ?? m[5];
+    const from = (m.index ?? 0) + m[0].indexOf(name);
+    return { ...span(from, from + name.length), name, value: '', selector: '' };
+  });
 }

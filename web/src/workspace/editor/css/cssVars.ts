@@ -53,7 +53,12 @@ async function completions(context: CompletionContext): Promise<CompletionResult
   for (const d of index.defs) if (!seen.has(d.name)) seen.set(d.name, d);
   return {
     from,
-    options: [...seen.values()].map((d) => ({ label: d.name, type: 'variable', detail: d.value, info: d.path })),
+    options: [...seen.values()].map((d) => ({
+      label: d.name,
+      type: 'variable',
+      detail: d.value || 'script',
+      info: d.path,
+    })),
     validFor: /^--[\w-]*$/,
   };
 }
@@ -98,7 +103,7 @@ const hover = hoverTooltip(async (view, pos) => {
           sw.className = 'cd-swatch';
           sw.style.setProperty('--swatch', d.value);
         }
-        row.append(`${d.selector}: ${d.value}`);
+        row.append(d.value ? `${d.selector}: ${d.value}` : 'set from script');
         const where = row.appendChild(document.createElement('span'));
         where.className = 'small';
         where.textContent = ` ${d.path}:${d.line}`;
@@ -108,13 +113,13 @@ const hover = hoverTooltip(async (view, pos) => {
   };
 });
 
-// A var(--x) that no CSS file in the repo defines.
+// A var(--x) without a fallback that no CSS file or script in the repo defines.
 export async function cssVarProblems(path: string, text: string): Promise<Problem[]> {
   if (!isCssFile(path)) return [];
   const index = await indexFor(path, text);
   const defined = new Set(index.defs.map((d) => d.name));
   return index.uses
-    .filter((u) => u.path === path && !defined.has(u.name))
+    .filter((u) => u.path === path && !u.fallback && !defined.has(u.name))
     .map((u) => ({
       path,
       line: u.line,

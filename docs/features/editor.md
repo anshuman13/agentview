@@ -180,9 +180,10 @@ for images). A link to a missing file or heading gets a warning squiggle and a P
 CSS custom properties (`editor/css/cssVars.ts`): in `.css`, `.scss` and `.less` buffers, typing `var(--` suggests the
 custom properties defined in the repo's CSS files, with value and file. F12 and ⌘+click on a `--name` go to its
 definition (several, such as one per theme in `tokens.css`, open the References panel), ⇧F12 lists its uses, and hover
-shows the value per selector with a swatch for colours. A `var(--x)` no CSS file defines gets a warning squiggle and a
-Problems row. The index comes from `GET /api/css-vars` (`server/src/workspace/cssVars.ts`, parser in
-`shared/workspace/cssVars.ts`), which reparses a file when its mtime changes; the open buffer's own text replaces its
+shows the value per selector with a swatch for colours. Scripts count as definitions without a value: `{ '--x': ... }`
+style keys, `setProperty('--x', ...)` and `--x: ...` inside a style string. A `var(--x)` without a fallback that nothing
+defines gets a warning squiggle and a Problems row. The index comes from `GET /api/css-vars`
+(`server/src/workspace/cssVars.ts`, parser in `shared/workspace/cssVars.ts`), which reparses a file when its mtime changes; the open buffer's own text replaces its
 saved entries.
 
 JSON schemas (`editor/json/jsonSchema.ts`): a JSON file whose `$schema` is a repo path (like `biome.json`'s
