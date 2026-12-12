@@ -3,7 +3,16 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'bun:test';
 import type { TsCall, TsProblem } from '../../../../shared/protocol.js';
-import { ServerPool, TsServer, inlayPreferences, restart, serverFor, tsQuery, tsRequest } from './tsserver.js';
+import {
+  ServerPool,
+  TsServer,
+  inlayPreferences,
+  restart,
+  serverFor,
+  tsQuery,
+  tsRequest,
+  tsserverRuntime,
+} from './tsserver.js';
 
 const root = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'av-ts-')));
 const lib = '/** Adds two numbers. */\nexport function add(a: number, b: number) {\n  return a + b;\n}\n';
@@ -464,5 +473,12 @@ describe('ServerPool', () => {
     expect(pool.keys()).toEqual([]);
     expect(pool.get('none', () => null)).toBeNull();
     expect(pool.stop('none')).toBe(false);
+  });
+});
+
+describe('tsserverRuntime', () => {
+  it('runs tsserver on node when found, else on Bun', () => {
+    expect(tsserverRuntime((name) => (name === 'node' ? '/usr/bin/node' : null))).toBe('/usr/bin/node');
+    expect(tsserverRuntime(() => null)).toBe(process.execPath);
   });
 });

@@ -317,10 +317,11 @@ the toast, and the search runs again.
 
 `POST /api/ts {path, text, op, pos, others}` answers TypeScript questions about a `.ts`, `.tsx`, `.js` or `.jsx` file
 (`server/src/workspace/language/tsserver.ts`). The server runs one `tsserver` per project folder, the folder's own
-`node_modules/typescript/lib/tsserver.js` or else AgentView's, under Bun with `--max-old-space-size=3072` (VS Code's
-`typescript.tsserver.maxTsServerMemory` default), started on first use and stopped after 10 idle minutes. At most 3
+`node_modules/typescript/lib/tsserver.js` or else AgentView's, with `--max-old-space-size=3072` (VS Code's
+`typescript.tsserver.maxTsServerMemory` default) under the `node` on PATH, else under Bun (Bun ignores the flag: a
+script grew to 4 GB under a 256 MB cap; tsserver on this repo with four files open was 1.1 GB RSS on Node, 1.5 GB on Bun), started on first use and stopped after 10 idle minutes. At most 3
 run at once (`ServerPool`, also used for pyright): starting a fourth stops the least recently used, whose next request
-starts it again (one tsserver on this repo with four files open was 1.6 GB RSS in Dec 2026). While a request waits on
+starts it again. While a request waits on
 a server that has not answered yet (200 ms) or on any request for over 1.5 s, the status bar's language item shows a
 spinner with "Initializing JS/TS language features" (or Python) in its tooltip. Each request first sends the editor's text (opened once, then replaced when it changed) and the unsaved
 text of every other TS file read through the same chat (`others`, from `buffers.ts`), and closes tsserver's copy of

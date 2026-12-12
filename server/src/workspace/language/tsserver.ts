@@ -40,6 +40,11 @@ export function tsserverPath(root: string) {
   return existsSync(own) ? own : OWN_TSSERVER;
 }
 
+// Node on PATH, else Bun: Bun ignores --max-old-space-size, Node caps the heap with it.
+export function tsserverRuntime(which: (name: string) => string | null = Bun.which) {
+  return which('node') ?? process.execPath;
+}
+
 const endOf = (text: string): Loc => {
   const lines = text.split('\n');
   return { line: lines.length, offset: lines[lines.length - 1].length + 1 };
@@ -105,7 +110,7 @@ export class TsServer {
   ) {
     this.proc = Bun.spawn(
       [
-        process.execPath,
+        tsserverRuntime(),
         `--max-old-space-size=${TSSERVER_MEMORY_MB}`,
         tsserverPath(root),
         '--disableAutomaticTypingAcquisition',
