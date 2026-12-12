@@ -1135,9 +1135,12 @@ test('a diverged pull offers Pull with rebase or merge; a stopped rebase can con
     .toEqual(['pull-rebase', 'pull-merge', 'rebase-continue', 'rebase-skip', 'rebase-abort']);
 });
 
-test('a pull blocked by local changes offers Stash and Retry: stash, pull, pop', async ({ page }, info) => {
+test('a pull blocked by local changes or untracked files offers Stash and Retry: stash, pull, pop', async ({
+  page,
+}, info) => {
   const posts: unknown[] = [];
   let blocked = true;
+  let untracked = false;
   await page.route(
     (u) => /\/api\/git\/(pull|stash-push|stash-pop)$/.test(u.pathname),
     (r) => {
@@ -1145,6 +1148,10 @@ test('a pull blocked by local changes offers Stash and Retry: stash, pull, pop',
       if (action === 'pull' && blocked) {
         blocked = false;
         return r.fulfill({ status: 409, json: { error: 'Local changes to 2 files block the pull\na.txt\nsrc/b.ts' } });
+      }
+      if (action === 'pull' && untracked) {
+        untracked = false;
+        return r.fulfill({ status: 409, json: { error: 'Untracked files (1 file) block the pull\nnew.txt' } });
       }
       posts.push([action, r.request().postDataJSON()]);
       return r.fulfill({ json: { ok: true } });
@@ -1164,6 +1171,19 @@ test('a pull blocked by local changes offers Stash and Retry: stash, pull, pop',
       ['stash-pop', { ref: 'stash@{0}' }],
     ]);
   await expect(banner).toBeHidden();
+
+  posts.length = 0;
+  untracked = true;
+  await page.getByRole('button', { name: 'Pull', exact: true }).click();
+  await expect(banner).toContainText('Untracked files (1 file) block the pull: new.txt');
+  await banner.getByRole('button', { name: 'Stash and Retry' }).click();
+  await expect
+    .poll(() => posts)
+    .toEqual([
+      ['stash-push', { message: 'autostash before pull', untracked: true }],
+      ['pull', {}],
+      ['stash-pop', { ref: 'stash@{0}' }],
+    ]);
 });
 
 test('Commit & Sync commits, pulls, then pushes; a rejected push keeps the commit', async ({ page }, info) => {

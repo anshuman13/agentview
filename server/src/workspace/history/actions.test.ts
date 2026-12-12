@@ -323,6 +323,22 @@ describe('fetch, pull, push and checkout', () => {
     expect(readFileSync(path.join(me.dir, 'a.txt'), 'utf8')).toBe('dirty\n');
     expect(me.sh(['stash', 'list'])).toBe('');
   });
+
+  it('names untracked files that block a checkout and leaves them', async () => {
+    const { me } = remoteSetup();
+    me.sh(['checkout', '-q', '-b', 'other']);
+    write(me.dir, 'new.txt', 'theirs\n');
+    me.sh(['add', 'new.txt']);
+    me.sh(['commit', '-q', '-m', 'add new']);
+    me.sh(['checkout', '-q', 'main']);
+    const before = head(me.sh);
+    write(me.dir, 'new.txt', 'mine\n');
+    await expect(post(me.dir, 'checkout', { ref: 'other' })).rejects.toThrow(
+      'Untracked files (1 file) block the checkout\nnew.txt',
+    );
+    expect(head(me.sh)).toBe(before);
+    expect(readFileSync(path.join(me.dir, 'new.txt'), 'utf8')).toBe('mine\n');
+  });
 });
 
 describe('branch, tag, cherry-pick and revert', () => {
