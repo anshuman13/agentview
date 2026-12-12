@@ -20,8 +20,10 @@ import {
   MenuItem,
   MenuSeparator,
   MoreMenu,
+  ROW_CAP,
   RowList,
   SectionHeader,
+  ShowMore,
 } from '../../ui';
 import { commitToOpen, graphSearch } from '../blame/blameStore';
 import { git } from '../changes/gitStatus';
@@ -391,38 +393,41 @@ export function RefLists({ reload, run, onCompareWith, loaded, originUrl }: Prop
             </>
           }
         >
-          {refs.branches.map((b) => (
-            <ListRow
-              key={b.name}
-              indent={1}
-              className={b.current ? 'graph-current' : undefined}
-              icon={b.current ? 'check' : 'git-branch'}
-              label={
-                <>
-                  {b.name} <PrChip pr={prOf(b)} />
-                </>
-              }
-              description={b.gone ? `${b.upstream} (gone)` : b.upstream}
-              trailing={arrows(b.ahead, b.behind)}
-              aria-label={`Branch ${b.name}${b.current ? ', current' : ''}`}
-              onClick={() => commitToOpen.set(b.hash)}
-              actions={b.current ? undefined : checkoutButton(b.name)}
-              menu={
-                b.current ? (
+          <Capped
+            items={refs.branches}
+            row={(b) => (
+              <ListRow
+                key={b.name}
+                indent={1}
+                className={b.current ? 'graph-current' : undefined}
+                icon={b.current ? 'check' : 'git-branch'}
+                label={
                   <>
-                    {menus.currentMenu(b.name)}
-                    <GithubBranchItems branch={b} origin={origin} pr={prOf(b)} />
+                    {b.name} <PrChip pr={prOf(b)} />
                   </>
-                ) : (
-                  <>
-                    {menus.branchMenu(b.name, b)}
-                    <GithubBranchItems branch={b} origin={origin} pr={prOf(b)} />
-                    <HideRefItem kind="branch" name={b.name} />
-                  </>
-                )
-              }
-            />
-          ))}
+                }
+                description={b.gone ? `${b.upstream} (gone)` : b.upstream}
+                trailing={arrows(b.ahead, b.behind)}
+                aria-label={`Branch ${b.name}${b.current ? ', current' : ''}`}
+                onClick={() => commitToOpen.set(b.hash)}
+                actions={b.current ? undefined : checkoutButton(b.name)}
+                menu={
+                  b.current ? (
+                    <>
+                      {menus.currentMenu(b.name)}
+                      <GithubBranchItems branch={b} origin={origin} pr={prOf(b)} />
+                    </>
+                  ) : (
+                    <>
+                      {menus.branchMenu(b.name, b)}
+                      <GithubBranchItems branch={b} origin={origin} pr={prOf(b)} />
+                      <HideRefItem kind="branch" name={b.name} />
+                    </>
+                  )
+                }
+              />
+            )}
+          />
         </Fold>
         <Fold
           label="Remotes"
@@ -434,38 +439,41 @@ export function RefLists({ reload, run, onCompareWith, loaded, originUrl }: Prop
           ))}
         </Fold>
         <Fold label="Tags" count={refs.tags.length}>
-          {refs.tags.map((t) => (
-            <ListRow
-              key={t.name}
-              indent={1}
-              icon="tag"
-              label={t.name}
-              description={t.message ? `${t.hash.slice(0, 7)} · ${t.message}` : t.hash.slice(0, 7)}
-              tip={tagTip(t)}
-              tipAlways={!!t.message}
-              trailing={t.unpushed && <span className="graph-ab">not pushed</span>}
-              onClick={() => commitToOpen.set(t.hash)}
-              actions={checkoutButton(t.name, 'Checkout (Detached)')}
-              menu={
-                <>
-                  {refMenu(t.name, true)}
-                  <MenuSeparator />
-                  <MenuItem icon="repo-push" onClick={() => void run('push-tag', { name: t.name })}>
-                    Push Tag
-                  </MenuItem>
-                  <MenuItem icon="trash" onClick={() => setAsk(deleteTag(t.name, run))}>
-                    Delete Tag...
-                  </MenuItem>
-                  {!t.unpushed && (
-                    <MenuItem icon="trash" onClick={() => setAsk(deleteRemoteTag(t.name, run))}>
-                      Delete Tag from origin...
+          <Capped
+            items={refs.tags}
+            row={(t) => (
+              <ListRow
+                key={t.name}
+                indent={1}
+                icon="tag"
+                label={t.name}
+                description={t.message ? `${t.hash.slice(0, 7)} · ${t.message}` : t.hash.slice(0, 7)}
+                tip={tagTip(t)}
+                tipAlways={!!t.message}
+                trailing={t.unpushed && <span className="graph-ab">not pushed</span>}
+                onClick={() => commitToOpen.set(t.hash)}
+                actions={checkoutButton(t.name, 'Checkout (Detached)')}
+                menu={
+                  <>
+                    {refMenu(t.name, true)}
+                    <MenuSeparator />
+                    <MenuItem icon="repo-push" onClick={() => void run('push-tag', { name: t.name })}>
+                      Push Tag
                     </MenuItem>
-                  )}
-                  <HideRefItem kind="tag" name={t.name} />
-                </>
-              }
-            />
-          ))}
+                    <MenuItem icon="trash" onClick={() => setAsk(deleteTag(t.name, run))}>
+                      Delete Tag...
+                    </MenuItem>
+                    {!t.unpushed && (
+                      <MenuItem icon="trash" onClick={() => setAsk(deleteRemoteTag(t.name, run))}>
+                        Delete Tag from origin...
+                      </MenuItem>
+                    )}
+                    <HideRefItem kind="tag" name={t.name} />
+                  </>
+                }
+              />
+            )}
+          />
         </Fold>
         <Fold label="Stashes" count={refs.stashes.length}>
           {refs.stashes.map((s) => (
@@ -518,18 +526,21 @@ export function RefLists({ reload, run, onCompareWith, loaded, originUrl }: Prop
           ))}
         </Fold>
         <Fold label="Contributors" count={refs.contributors.length}>
-          {refs.contributors.map((c) => (
-            <ListRow
-              key={c.email}
-              indent={1}
-              icon="person"
-              label={c.name}
-              description={c.email}
-              trailing={<span className="graph-count">{c.commits}</span>}
-              tip={`Show commits by ${c.name}`}
-              onClick={() => graphSearch.set(`author:${c.email}`)}
-            />
-          ))}
+          <Capped
+            items={refs.contributors}
+            row={(c) => (
+              <ListRow
+                key={c.email}
+                indent={1}
+                icon="person"
+                label={c.name}
+                description={c.email}
+                trailing={<span className="graph-count">{c.commits}</span>}
+                tip={`Show commits by ${c.name}`}
+                onClick={() => graphSearch.set(`author:${c.email}`)}
+              />
+            )}
+          />
         </Fold>
         <Reflog reload={reload} loaded={loaded} origin={originUrl} run={run} ask={setAsk} />
       </RowList>
@@ -580,22 +591,40 @@ function RemoteRows({
           />
         }
       />
-      {open &&
-        remote.branches.map((b) => {
-          const ref = `${remote.name}/${b.name}`;
-          return (
-            <ListRow
-              key={ref}
-              indent={2}
-              icon="git-branch"
-              label={b.name}
-              aria-label={`Remote branch ${ref}`}
-              onClick={() => commitToOpen.set(b.hash)}
-              actions={<IconButton icon="check" label="Checkout" onClick={() => run('checkout', { ref })} />}
-              menu={refMenu(ref)}
-            />
-          );
-        })}
+      {open && (
+        <Capped
+          items={remote.branches}
+          row={(b) => {
+            const ref = `${remote.name}/${b.name}`;
+            return (
+              <ListRow
+                key={ref}
+                indent={2}
+                icon="git-branch"
+                label={b.name}
+                aria-label={`Remote branch ${ref}`}
+                onClick={() => commitToOpen.set(b.hash)}
+                actions={<IconButton icon="check" label="Checkout" onClick={() => run('checkout', { ref })} />}
+                menu={refMenu(ref)}
+              />
+            );
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+function Capped<T>({ items, row }: { items: T[]; row: (item: T) => ReactNode }) {
+  const [limit, setLimit] = useState(ROW_CAP);
+  return (
+    <>
+      {items.slice(0, limit).map(row)}
+      {items.length > limit && (
+        <div className="scm-note">
+          <ShowMore more={items.length - limit} onClick={() => setLimit(limit + ROW_CAP)} />
+        </div>
+      )}
     </>
   );
 }

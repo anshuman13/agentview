@@ -410,3 +410,30 @@ test('Add Remote in the Remotes header and Remove Remote in a remote menu', asyn
     ['remote-remove', { name: 'origin' }],
   ]);
 });
+
+test('3000 tags and 2000 remote branches show 500 rows each and Show more adds 500', async ({ page }) => {
+  await patchJson<{ tags: { name: string }[]; remotes: { name: string; branches: { name: string }[] }[] }>(
+    page,
+    '/api/git/refs',
+    (refs) => {
+      const tag = refs.tags[0];
+      const remote = refs.remotes[0];
+      const branch = remote.branches[0];
+      remote.branches = Array.from({ length: 2000 }, (_, i) => ({ ...branch, name: `feature/b-${i}` }));
+      refs.tags = Array.from({ length: 3000 }, (_, i) => ({ ...tag, name: `v9.${i}` }));
+      return refs;
+    },
+  );
+  await screens['source-control'](page);
+  const lists = page.getByRole('region', { name: 'References' });
+  await lists.getByRole('button', { name: 'Tags', exact: true }).click();
+  await lists.getByRole('button', { name: 'Remotes', exact: true }).click();
+  await expect(lists.getByRole('treeitem', { name: /^v9\.0/ })).toBeVisible();
+  await expect(lists.getByRole('treeitem', { name: /^Remote branch / })).toHaveCount(500);
+  await expect(lists.getByRole('treeitem', { name: /^v9\./ })).toHaveCount(500);
+  await lists.getByRole('button', { name: 'Show 500 more of 2500' }).click();
+  await expect(lists.getByRole('treeitem', { name: /^v9\./ })).toHaveCount(1000);
+  await expect(lists.getByRole('button', { name: 'Show 500 more of 2000' }).first()).toBeVisible();
+  await lists.getByRole('treeitem', { name: /^v9\.700/ }).click();
+  await expect(page.getByRole('tree', { name: 'Commit graph' }).locator('.graph-row.selected')).toBeVisible();
+});
