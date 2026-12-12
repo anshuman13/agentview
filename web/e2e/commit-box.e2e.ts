@@ -407,6 +407,25 @@ test('Show Git Output lists runs newest first, polls and stops a running one, an
   await expect(rows.nth(1).locator('.scm-output-code')).toHaveText('exit 1');
   await rows.nth(1).getByRole('button').click();
   await expect(rows.nth(1).locator('.scm-output-text')).toContainText('would be overwritten by checkout');
+  await page.evaluate(() => {
+    const w = window as unknown as { copied: string[] };
+    w.copied = [];
+    Object.defineProperty(navigator.clipboard, 'writeText', {
+      value: (t: string) => {
+        w.copied.push(t);
+        return Promise.resolve();
+      },
+    });
+  });
+  const copied = () => page.evaluate(() => (window as unknown as { copied: string[] }).copied);
+  await rows.nth(1).getByRole('button', { name: 'Copy' }).click();
+  await expect(rows.nth(1).getByRole('button', { name: 'Copied' })).toBeVisible();
+  expect((await copied())[0]).toBe(
+    'git checkout -q release --\nexit 1\nerror: Your local changes to the following files would be overwritten by checkout:\n\tsrc/login.ts\nPlease commit your changes or stash them before you switch branches.\nAborting',
+  );
+  await dialog.getByRole('button', { name: 'Copy All' }).click();
+  await expect.poll(async () => (await copied()).length).toBe(2);
+  expect((await copied())[1].split('\n\n')).toHaveLength(3);
   await expect.poll(() => gets).toBeGreaterThan(1);
   await dialog.screenshot({ path: info.outputPath('git-output.png') });
   await dialog.getByRole('switch', { name: 'Show read commands' }).click();

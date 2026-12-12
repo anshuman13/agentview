@@ -2,9 +2,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { GitRun } from '../../../../shared/protocol';
 import { errText } from '../../../../shared/util';
 import { createStore } from '../../ui/hooks/createStore';
-import { Button, Dialog, EmptyState, Pressable, Spinner, Switch, toast } from '../../ui';
+import { Button, CopyButton, Dialog, EmptyState, Pressable, Spinner, Switch, toast } from '../../ui';
 import { Icon } from '../../ui/Icon';
-import { cx } from '../../ui/util';
+import { copyText, cx } from '../../ui/util';
 import { runScmCommand, useScmCommand } from '../changes/scmCommands';
 import { fetchOutput, stopOutput } from './gitApi';
 import { age } from './GraphRow';
@@ -45,6 +45,16 @@ export function StopGit({ verbs, id }: { verbs?: string[]; id?: number }) {
 
 const took = (ms?: number) => (ms === undefined ? '' : ms < 1000 ? `${ms}ms` : `${(ms / 1000).toFixed(1)}s`);
 
+// The command, how it ended and its kept output, for pasting into a bug report.
+const runText = (run: GitRun) =>
+  [
+    `git ${run.args.join(' ')}`,
+    run.running ? 'running' : `exit ${run.code ?? 'stopped'}`,
+    [run.stderr, run.stdout].filter(Boolean).join('\n').trim(),
+  ]
+    .filter(Boolean)
+    .join('\n');
+
 // A running row starts open and keeps its tail in view until the user scrolls up; it stays open once the run ends.
 function RunRow({ run }: { run: GitRun }) {
   const [shown, setShown] = useState(!!run.running);
@@ -69,6 +79,7 @@ function RunRow({ run }: { run: GitRun }) {
           )}
           <span className="scm-output-age">{age(run.at)}</span>
         </Pressable>
+        {shown && <CopyButton text={() => runText(run)} />}
         {run.running && run.write && <StopGit id={run.id} />}
       </div>
       {shown && (
@@ -88,9 +99,10 @@ function RunRow({ run }: { run: GitRun }) {
 }
 
 // Writes only until "Show read commands" is on.
-function RunList({ runs }: { runs: GitRun[] }) {
-  const [reads, setReads] = useState(false);
-  const listed = runs.filter((r) => reads || r.write);
+const listedRuns = (runs: GitRun[], reads: boolean) => runs.filter((r) => reads || r.write);
+
+function RunList({ runs, reads, setReads }: { runs: GitRun[]; reads: boolean; setReads: (on: boolean) => void }) {
+  const listed = listedRuns(runs, reads);
   return (
     <>
       <Switch size="sm" label="Show read commands" checked={reads} onChange={(e) => setReads(e.target.checked)} />
@@ -116,6 +128,7 @@ export function GitOutput() {
   const shown = open.use();
   const [runs, setRuns] = useState<GitRun[] | null>(null);
   const [error, setError] = useState('');
+  const [reads, setReads] = useState(false);
   useScmCommand('git:output', showGitOutput);
   const running = runs?.some((r) => r.running) ?? false;
   useEffect(() => {
@@ -145,10 +158,27 @@ export function GitOutput() {
       icon="output"
       size="lg"
       className="scm-output"
-      actions={(close) => <Button onClick={close}>Close</Button>}
+      actions={(close) => (
+        <>
+          {!!runs && listedRuns(runs, reads).length > 0 && (
+            <Button
+              onClick={() =>
+                copyText(listedRuns(runs, reads).map(runText).join('\n\n')).then(
+                  () => toast('Copied'),
+                  () => toast('Copy failed', { tone: 'err' }),
+                )
+              }
+            >
+              Copy All
+            </Button>
+          )}
+          <Button onClick={close}>Close</Button>
+        </>
+      )}
       onClose={() => {
         open.set(0);
         setRuns(null);
+        setReads(false);
         setError('');
       }}
     >
@@ -171,7 +201,7 @@ export function GitOutput() {
       ) : !runs ? (
         <Spinner label="Loading" />
       ) : (
-        <RunList runs={runs} />
+        <RunList runs={runs} reads={reads} setReads={setReads} />
       )}
     </Dialog>
   );
