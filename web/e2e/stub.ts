@@ -13,8 +13,8 @@ import spawned from './fixtures/spawned.json';
 import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { tsRequest } from '../../server/src/workspace/tsserver';
-import { PyServer, pyQuery } from '../../server/src/workspace/pyright';
+import { tsRequest } from '../../server/src/workspace/language/tsserver';
+import { PyServer, pyQuery } from '../../server/src/workspace/language/pyright';
 import { quoteSession } from '../../shared/finance/market';
 import type { PlanKind, TravelData } from '../../shared/finance/travel';
 import {
