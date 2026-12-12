@@ -4,6 +4,7 @@ import { getIndentUnit, indentUnit, syntaxTree } from '@codemirror/language';
 import { scopeChain } from './nav/scopes';
 import { type Indent, editorStatus } from './commands';
 import { eolOf, eolPicks } from './eol';
+import { encodingOf, encodingPicks, readEncodings } from './encoding';
 
 const FALLBACK: Indent = { spaces: true, size: 2 };
 
@@ -107,6 +108,7 @@ export function statusInfo(path: string, text: string, language: string, fallbac
         ...caretInfo(view.state),
         indent: indentOf(view.state),
         eol: eolOf(path),
+        encoding: encodingOf(path),
         language,
         scopes: scopeChain(view.state, view.state.selection.main.head),
       });
@@ -115,7 +117,7 @@ export function statusInfo(path: string, text: string, language: string, fallbac
       if (!frame) frame = requestAnimationFrame(publish);
     };
     schedule();
-    const unsubscribe = eolPicks.subscribe(schedule);
+    const unsubs = [eolPicks, encodingPicks, readEncodings].map((s) => s.subscribe(schedule));
     return {
       update: (u: ViewUpdate) => {
         if (
@@ -127,7 +129,7 @@ export function statusInfo(path: string, text: string, language: string, fallbac
           schedule();
       },
       destroy: () => {
-        unsubscribe();
+        for (const u of unsubs) u();
         if (frame) cancelAnimationFrame(frame);
         if (editorStatus.get()?.view === view) editorStatus.set(null);
       },

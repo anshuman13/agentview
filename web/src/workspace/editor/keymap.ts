@@ -54,6 +54,7 @@ import {
 } from './find/find';
 import { changeLanguageMode, keyLabel, type EditorCommand } from './commands';
 import { changeEol } from './eol';
+import { changeEncoding } from './encoding';
 import { keyOverrides, openKeybindings, withOverrides } from './keys/keybindings';
 import { saveAll } from './saveActions';
 import { keepFile, openPreviewToSide } from './tabs/tabStore';
@@ -210,6 +211,7 @@ export const VSCODE_KEYS: Binding[] = [
     label: 'Preferences: Open Keyboard Shortcuts',
   },
   { run: changeEol, id: 'eol', label: 'Change End of Line Sequence' },
+  { run: changeEncoding, id: 'encoding', label: 'Change File Encoding' },
   { run: sortLinesAscending, id: 'sortAscending', label: 'Sort Lines Ascending' },
   { run: sortLinesDescending, id: 'sortDescending', label: 'Sort Lines Descending' },
   { run: deleteDuplicateLines, id: 'deleteDuplicates', label: 'Delete Duplicate Lines' },

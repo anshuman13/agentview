@@ -219,6 +219,7 @@ export function chatFileRoutes(): Record<string, Entry<ChatCtx>> {
       const r = await writeFileText(codeDir(chat), q.get('path') ?? '', await readBody(req, MAX_FILE_BODY), {
         mtime: Number(q.get('mtime')) || undefined,
         force: q.has('force'),
+        encoding: q.get('encoding'),
         keep: (old) => localHistory.keep(codeDir(chat), q.get('path') ?? '', old, 'save'),
       });
       return 'conflict' in r ? failed(409, 'Changed on disk') : r;
@@ -302,7 +303,9 @@ export function chatFileRoutes(): Record<string, Entry<ChatCtx>> {
           .optional(),
       }),
     ),
-    'ANY /api/file': entry(({ url, chat }) => readFileWithOriginal(codeDir(chat), url.searchParams.get('path') ?? '')),
+    'ANY /api/file': entry(({ url, chat }) =>
+      readFileWithOriginal(codeDir(chat), url.searchParams.get('path') ?? '', url.searchParams.get('encoding')),
+    ),
     'ANY /api/image': entry(async ({ url, chat }) => {
       const img = await readImage(codeDir(chat), url.searchParams.get('path') ?? '');
       return new Response(img.body, {

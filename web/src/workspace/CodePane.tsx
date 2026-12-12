@@ -27,6 +27,7 @@ import { Breadcrumbs } from './editor/nav/Breadcrumbs';
 import { isLargeFile } from './editor/largeFile';
 import { editorStatus } from './editor/commands';
 import { diskText, eolChanged, eolPicks, readEol, withEol } from './editor/eol';
+import { encodingChanged, encodingPicks, noteEncoding, readEncoding, writeEncoding } from './editor/encoding';
 import { headingIndexAt } from './docs/markdownRender';
 
 import { saveAs } from './editor/tabs/saveAs';
@@ -66,6 +67,7 @@ type FileReply = {
   image?: boolean;
   binary?: boolean;
   error?: string;
+  encoding?: string;
 };
 
 function useFile(path: string | null, bump: unknown, paused = false, chat?: string) {
@@ -100,10 +102,11 @@ function useFile(path: string | null, bump: unknown, paused = false, chat?: stri
       return;
     }
     let cancelled = false;
-    fileRequest(path, undefined, chat)
+    fileRequest(path, undefined, chat, { encoding: readEncoding(path) })
       .then((r) => r.json())
       .then((d: FileReply) => {
         if (cancelled) return;
+        noteEncoding(path, d.encoding);
         const content = d.content === undefined ? undefined : readEol(path, d.content);
         const before = shown.current;
         if (before?.path === path && content !== undefined && before.content !== content && !before.error)
@@ -324,13 +327,15 @@ function GroupPane({ group, focused }: { group: Group; focused: boolean }) {
     setTabs(openFile ? openTab(tabs, openFile, takePreview(openFile), dirtyPaths) : tabs);
   }, [openFile, chat, focused]);
 
-  // Change End of Line Sequence marks the file dirty (or clean again when the pick matches the disk).
+  // Change End of Line Sequence and Save with Encoding mark the file dirty (or clean again when the EOL pick matches
+  // the disk).
   const changedEol = useRef<((text: string) => void) | null>(null);
   const pickedEol = eolPicks.use((m) => (openFile ? m.get(openFile) : undefined));
+  const pickedEncoding = encodingPicks.use((m) => (openFile ? m.get(openFile) : undefined));
   useEffect(() => {
     const view = viewRef.current;
-    if (pickedEol && view) changedEol.current?.(view.state.doc.toString());
-  }, [pickedEol]);
+    if ((pickedEol || pickedEncoding) && view) changedEol.current?.(view.state.doc.toString());
+  }, [pickedEol, pickedEncoding]);
 
   if (!openFile) return null;
   const setPreview = (on: boolean) => setDocView(group, openFile, on);
@@ -354,7 +359,7 @@ function GroupPane({ group, focused }: { group: Group; focused: boolean }) {
   const onChange = (text: string) => {
     if (!file) return;
     const base = getBuffer(key)?.mtime ?? mtime.current;
-    const same = text === file.content && !eolChanged(openFile);
+    const same = text === file.content && !eolChanged(openFile) && !encodingChanged(openFile);
     setBuffer(key, same ? null : { text, mtime: base, from: readChat });
     if (!same) keepFile(openFile);
   };
@@ -366,7 +371,11 @@ function GroupPane({ group, focused }: { group: Group; focused: boolean }) {
     try {
       const base = getBuffer(key)?.mtime ?? mtime.current;
       const body = diskText(openFile, text);
-      const r = await fileRequest(openFile, { method: 'PUT', body }, readChat, { mtime: base, force });
+      const r = await fileRequest(openFile, { method: 'PUT', body }, readChat, {
+        mtime: base,
+        force,
+        encoding: writeEncoding(openFile),
+      });
       if (r.status === 409) {
         setSaving('');
         setConflict(text);

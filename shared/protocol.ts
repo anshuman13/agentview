@@ -975,3 +975,15 @@ export type MemoryFile = {
   editable: boolean;
   at: number;
 };
+
+// File encodings the editor reads and writes, with VS Code's status bar names.
+export const ENCODINGS = {
+  utf8: 'UTF-8',
+  utf8bom: 'UTF-8 with BOM',
+  utf16le: 'UTF-16 LE',
+  utf16be: 'UTF-16 BE',
+  windows1252: 'Windows 1252',
+  iso88591: 'ISO 8859-1',
+} as const;
+export type Encoding = keyof typeof ENCODINGS;
+export const isEncoding = (s: unknown): s is Encoding => typeof s === 'string' && s in ENCODINGS;

@@ -5,6 +5,7 @@ import { FILES_CHANGED, fileRequest } from '../fileApi';
 import { bufferKeys, editorsDirty, getBuffer, onBuffersChange, setBuffer } from './buffers';
 import { addEditorCommands } from './commands';
 import { diskText, eolKnown, readEol } from './eol';
+import { noteEncoding, writeEncoding } from './encoding';
 import { formatEdits, requestFormat } from './format';
 import {
   autoSave,
@@ -152,15 +153,19 @@ export async function saveBuffer(key: string, kind: SaveKind = 'save') {
   // A buffer restored after a reload whose file was not read since: its line endings come from the disk.
   if (!eolKnown(path)) {
     const d = await fileRequest(path, undefined, b.from)
-      .then((r) => r.json() as Promise<{ content?: string }>)
+      .then((r) => r.json() as Promise<{ content?: string; encoding?: string }>)
       .catch(() => null);
     if (d?.content !== undefined) readEol(path, d.content);
+    noteEncoding(path, d?.encoding);
   }
   const steps = kind === 'auto' ? autoSaveSteps(key, path, b.text) : settingsSteps({ path, chat: b.from });
   return savePipeline(b.text, steps, async (text) => {
     applyToView(key, b.text, text);
     const body = diskText(path, text);
-    const r = await fileRequest(path, { method: 'PUT', body }, b.from, { mtime: b.mtime }).catch(() => null);
+    const r = await fileRequest(path, { method: 'PUT', body }, b.from, {
+      mtime: b.mtime,
+      encoding: writeEncoding(path),
+    }).catch(() => null);
     if (!r?.ok) return false;
     const mtime = ((await r.json().catch(() => null)) as { mtime?: number } | null)?.mtime;
     afterWrite(key, text, mtime);

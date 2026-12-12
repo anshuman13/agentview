@@ -5,6 +5,8 @@ import { inside } from '../../../shared/util.js';
 import { SKETCH_DIRS, sketchRename, sketchTitle } from '../../../shared/text/sketches.js';
 import { ASK_DIRS } from '../../../shared/workspace/workspace.js';
 import { expandHome, workspaceRoots } from '../settings.js';
+import { type Encoding, isEncoding } from '../../../shared/protocol.js';
+import { decodeText, detectEncoding, encodeText } from './encoding.js';
 import { git } from './git.js';
 import { safeResolve } from './paths.js';
 
@@ -189,7 +191,21 @@ export async function readImage(cwd: string, rel: string) {
   return { type, body: await readFile(abs) };
 }
 
-export async function readFileWithOriginal(cwd: string, rel: string) {
+// The file's bytes at HEAD, empty outside git or for a new file.
+async function headBytes(abs: string) {
+  const proc = Bun.spawn(['git', 'show', `HEAD:./${path.basename(abs)}`], {
+    cwd: path.dirname(abs),
+    stdin: 'ignore',
+    stdout: 'pipe',
+    stderr: 'ignore',
+    timeout: 30_000,
+  });
+  const [bytes, code] = await Promise.all([new Response(proc.stdout).arrayBuffer(), proc.exited]);
+  return code === 0 ? Buffer.from(bytes) : Buffer.alloc(0);
+}
+
+// Text files are decoded from their detected encoding, or the one asked for (Reopen with Encoding), without the BOM.
+export async function readFileWithOriginal(cwd: string, rel: string, as?: string | null) {
   const abs = await viewPath(cwd, rel);
   if (IMAGES[path.extname(rel).slice(1).toLowerCase()]) return { path: rel, content: '', original: '', image: true };
   const { size, mtimeMs: mtime } = await stat(abs).catch(() => ({ size: 0, mtimeMs: 0 }));
@@ -201,10 +217,17 @@ export async function readFileWithOriginal(cwd: string, rel: string) {
       (r) => r.bytesRead,
       () => 0,
     );
-  if (head.subarray(0, bytesRead).includes(0)) return { path: rel, content: '', original: '', binary: true };
-  const content = await readFile(abs, 'utf8').catch(() => '');
-  const original = await git(path.dirname(abs), ['show', `HEAD:./${path.basename(abs)}`]).catch(() => '');
-  return { path: rel, content, original, mtime };
+  const sniffed = detectEncoding(head.subarray(0, bytesRead));
+  const utf16 = sniffed === 'utf16le' || sniffed === 'utf16be';
+  if (!utf16 && head.subarray(0, bytesRead).includes(0)) return { path: rel, content: '', original: '', binary: true };
+  const bytes = await readFile(abs).catch(() => Buffer.alloc(0));
+  const encoding: Encoding = isEncoding(as) ? as : detectEncoding(bytes);
+  const content = decodeText(bytes, encoding);
+  const original =
+    encoding === 'utf8'
+      ? await git(path.dirname(abs), ['show', `HEAD:./${path.basename(abs)}`]).catch(() => '')
+      : decodeText(await headBytes(abs), encoding);
+  return { path: rel, content, original, mtime, encoding };
 }
 
 // Saves an edit from the code pane: project files, or Markdown files in a work folder, never through a credential folder.
@@ -213,7 +236,7 @@ export async function writeFileText(
   cwd: string,
   rel: string,
   content: string,
-  opts: { mtime?: number; force?: boolean; keep?: (old: string) => Promise<unknown> } = {},
+  opts: { mtime?: number; force?: boolean; encoding?: string | null; keep?: (old: string) => Promise<unknown> } = {},
 ) {
   const abs = await viewPath(cwd, rel);
   const outside = path.isAbsolute(expandHome(rel))
@@ -228,8 +251,10 @@ export async function writeFileText(
     );
   const now = opts.mtime && !opts.force ? await onDisk() : 0;
   if (now && now !== opts.mtime) return { conflict: true as const, mtime: now };
-  const old = opts.keep ? await readFile(abs, 'utf8').catch(() => null) : null;
+  const bytes = await readFile(abs).catch(() => null);
+  const encoding = isEncoding(opts.encoding) ? opts.encoding : bytes ? detectEncoding(bytes) : 'utf8';
+  const old = opts.keep && bytes ? decodeText(bytes, encoding) : null;
   if (old !== null && old !== content) await opts.keep?.(old).catch(() => undefined);
-  await writeFile(abs, content, 'utf8');
+  await writeFile(abs, encodeText(content, encoding));
   return { path: rel, size: content.length, mtime: await onDisk() };
 }

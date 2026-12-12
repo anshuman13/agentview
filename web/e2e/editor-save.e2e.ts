@@ -355,3 +355,49 @@ test('a CRLF file is saved with CRLF, and the status bar converts it', async ({ 
   await page.keyboard.press('Meta+s');
   await expect.poll(() => puts[1]).toBe('export const a = 1;\nexport const b = 2;\n// c');
 });
+
+test('a Windows-1252 file keeps its encoding, and the status bar reopens or saves with another', async ({ page }) => {
+  const path = 'server/src/session/compaction.ts';
+  const puts: { body: string; encoding: string | null }[] = [];
+  const reads: (string | null)[] = [];
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => {
+      const encoding = new URL(r.request().url()).searchParams.get('encoding');
+      if (r.request().method() === 'PUT') {
+        puts.push({ body: r.request().postData() ?? '', encoding });
+        return r.fulfill({ json: { mtime: 2 } });
+      }
+      reads.push(encoding);
+      const content = encoding === 'iso88591' ? 'café \u0080\n' : 'café €\n';
+      return r.fulfill({ json: { content, encoding: encoding ?? puts.at(-1)?.encoding ?? 'windows1252', mtime: 1 } });
+    },
+  );
+  await openExplorer(page);
+  await page.getByRole('tree', { name: 'Files' }).locator(`[data-path="${path}"]`).click();
+  const content = page.locator('.cd-pane .cm-content');
+  await expect(content).toContainText('café €');
+  const bar = page.locator('footer.statusbar');
+  await expect(bar.getByRole('button', { name: 'Windows 1252' })).toBeVisible();
+
+  await content.click();
+  await page.keyboard.press('Meta+End');
+  await page.keyboard.type('x');
+  await page.keyboard.press('Meta+s');
+  await expect.poll(() => puts).toEqual([{ body: 'café €\nx', encoding: 'windows1252' }]);
+
+  await bar.getByRole('button', { name: 'Windows 1252' }).click();
+  await page.getByRole('option', { name: 'Save with Encoding' }).click();
+  await page.getByRole('option', { name: 'UTF-8 with BOM' }).click();
+  const row = page.locator(`.ex-editors [data-path="${path}"]`);
+  await expect(row.getByRole('img', { name: 'Unsaved changes' })).toBeVisible();
+  await expect(bar.getByRole('button', { name: 'UTF-8 with BOM' })).toBeVisible();
+  await page.keyboard.press('Meta+s');
+  await expect.poll(() => puts[1]?.encoding).toBe('utf8bom');
+
+  await bar.getByRole('button', { name: 'UTF-8 with BOM' }).click();
+  await page.getByRole('option', { name: 'Reopen with Encoding' }).click();
+  await page.getByRole('option', { name: 'ISO 8859-1' }).click();
+  await expect.poll(() => reads.at(-1)).toBe('iso88591');
+  await expect(bar.getByRole('button', { name: 'ISO 8859-1' })).toBeVisible();
+});

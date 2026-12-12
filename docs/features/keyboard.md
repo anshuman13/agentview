@@ -116,6 +116,7 @@ Rows with `-` have no key in VS Code either and run from the palette. Each text 
 | ⌥Z | Toggle Word Wrap |
 | ⌃J | Join Lines |
 | - | Change End of Line Sequence |
+| - | Change File Encoding |
 | - | Sort Lines Ascending |
 | - | Sort Lines Descending |
 | - | Delete Duplicate Lines |

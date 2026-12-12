@@ -11,6 +11,8 @@ import {
   type EditorStatus,
 } from '../../../workspace/editor/commands';
 import { changeEol, eolPick, pickEol } from '../../../workspace/editor/eol';
+import { encodingPick, reopenWithEncoding, saveWithEncoding } from '../../../workspace/editor/encoding';
+import { ENCODINGS, isEncoding } from '../../../../../shared/protocol';
 
 // VS Code's right-hand editor items while a file is shown: TypeScript and Biome problems of the file, or of the whole
 // project while the Problems panel shows it (opens the Problems panel), Ln/Col
@@ -23,8 +25,9 @@ export function EditorItems() {
   const [pick, setPick] = useState<'indent' | 'spaces' | 'tabs' | null>(null);
   const picking = languagePick.use();
   const pickingEol = eolPick.use();
+  const pickingEncoding = encodingPick.use();
   if (!status) return null;
-  const { line, col, selected, selections, indent, eol, language } = status;
+  const { line, col, selected, selections, indent, eol, encoding, language } = status;
   const sel =
     selections > 1 ? ` (${selections} selections, ${selected} selected)` : selected ? ` (${selected} selected)` : '';
   const goTo = () => void import('../../../workspace/editor/find/find').then((m) => m.openGoToLine(status.view));
@@ -62,7 +65,11 @@ export function EditorItems() {
         </Tooltip>
       </span>
       <span data-drop="-4">
-        <span className="item">UTF-8</span>
+        <Tooltip text="Select Encoding" describe={false}>
+          <Pressable className="item" onClick={() => encodingPick.set('menu')}>
+            {ENCODINGS[encoding]}
+          </Pressable>
+        </Tooltip>
       </span>
       <span data-drop="-3">
         <Tooltip text="Select End of Line Sequence" describe={false}>
@@ -81,6 +88,7 @@ export function EditorItems() {
       {pick && <IndentPick status={status} step={pick} setStep={setPick} />}
       {picking && <LanguagePick status={status} />}
       {pickingEol && <EolPick status={status} />}
+      {pickingEncoding && <EncodingPick status={status} step={pickingEncoding} />}
     </>
   );
 }
@@ -177,6 +185,46 @@ function EolPick({ status }: { status: EditorStatus }) {
       ]}
       onPick={(v) => {
         pickEol(status.path, v === 'CRLF' ? 'CRLF' : 'LF');
+        close();
+      }}
+      onClose={close}
+    />
+  );
+}
+
+// Change File Encoding: Reopen with Encoding reads the file again, Save with Encoding writes it on the next save. A
+// read-only view only reopens.
+const ENCODING_ITEMS = (['utf8', 'utf8bom', 'utf16le', 'windows1252', 'iso88591'] as const).map((value) => ({
+  value,
+  label: ENCODINGS[value],
+}));
+
+function EncodingPick({ status, step }: { status: EditorStatus; step: 'menu' | 'reopen' | 'save' }) {
+  const close = () => {
+    encodingPick.set(null);
+    status.view.focus();
+  };
+  if (step === 'menu') {
+    const actions = [{ value: 'reopen', label: 'Reopen with Encoding' }];
+    if (!status.view.state.readOnly) actions.push({ value: 'save', label: 'Save with Encoding' });
+    return (
+      <QuickPick
+        key="menu"
+        title="Select Action"
+        items={actions}
+        onPick={(v) => encodingPick.set(v === 'save' ? 'save' : 'reopen')}
+        onClose={close}
+      />
+    );
+  }
+  return (
+    <QuickPick
+      key={step}
+      title={step === 'save' ? 'Select File Encoding to Save with' : 'Select File Encoding to Reopen File'}
+      current={status.encoding}
+      items={ENCODING_ITEMS}
+      onPick={(v) => {
+        if (isEncoding(v)) (step === 'save' ? saveWithEncoding : reopenWithEncoding)(status.path, v);
         close();
       }}
       onClose={close}

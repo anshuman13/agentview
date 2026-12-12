@@ -1,4 +1,5 @@
 import type { EditorView } from '@codemirror/view';
+import type { Encoding } from '../../../../shared/protocol';
 import { codeLang } from '../../../../shared/text/codeLangs';
 import { createStore } from '../../ui/hooks/createStore';
 import { keyOverrides } from './keys/keybindings';
@@ -70,6 +71,7 @@ export type EditorStatus = {
   selections: number;
   indent: Indent;
   eol: Eol;
+  encoding: Encoding;
   language: string;
   scopes: Scope[];
 };
