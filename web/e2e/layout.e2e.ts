@@ -523,51 +523,53 @@ const JANK_MS = 50;
 const MAX_JANK = 3;
 const MAX_ROWS = { chat: 400, explorer: 150 };
 
-async function scrollJank(page: Page, selector: string) {
-  return page.evaluate(async (sel) => {
-    const box = document.querySelector(sel) as HTMLElement;
-    const frame = () => new Promise<number>((r) => requestAnimationFrame(r));
-    const gaps: number[] = [];
-    let last = await frame();
-    const tick = async () => {
-      const t = await frame();
-      gaps.push(t - last);
-      last = t;
-    };
-    const step = Math.max(box.clientHeight / 2, 100);
-    const pass = async (down: boolean) => {
-      for (let i = 0; i < 1000; i++) {
-        const before = box.scrollTop;
-        box.scrollTop += down ? step : -step;
-        await tick();
-        if (box.scrollTop === before) break;
-      }
-    };
-    await pass(false);
-    await pass(true);
-    await pass(false);
-    await pass(true);
-    return { jank: gaps.filter((g) => g > 50).map(Math.round), frames: gaps.length };
-  }, selector);
+async function scrollJank(page: Page, selector: string, passes = 4) {
+  return page.evaluate(
+    async ([sel, passes]) => {
+      const box = document.querySelector(sel) as HTMLElement;
+      const frame = () => new Promise<number>((r) => requestAnimationFrame(r));
+      const gaps: number[] = [];
+      let last = await frame();
+      const tick = async () => {
+        const t = await frame();
+        gaps.push(t - last);
+        last = t;
+      };
+      const step = Math.max(box.clientHeight / 2, 100);
+      const pass = async (down: boolean) => {
+        for (let i = 0; i < 1000; i++) {
+          const before = box.scrollTop;
+          box.scrollTop += down ? step : -step;
+          await tick();
+          if (box.scrollTop === before) break;
+        }
+      };
+      for (let i = 0; i < passes; i++) await pass(i % 2 === 1);
+      return { jank: gaps.filter((g) => g > 50).map(Math.round), frames: gaps.length };
+    },
+    [selector, passes] as const,
+  );
 }
 
 test.describe('long session scrolling', () => {
   for (const size of [sizes[0], sizes[1], sizes[2]]) {
     test(`long chat and tree ${size.width}x${size.height}`, async ({ page, context }, info) => {
+      // Frame gaps are checked at 1440 only; the other sizes scroll up and down once to check the row window.
+      const passes = size.width === 1440 ? 4 : 2;
       test.skip(info.project.name !== 'webkit', 'WebKit renders what the desktop app shows');
       test.slow();
       await page.setViewportSize(size);
       await context.addCookies([{ name: 'av-long', value: '1', domain: 'localhost', path: '/' }]);
       await page.goto('/?chat=c5');
       await expect(page.locator('.tr').getByText('Reply 1999:', { exact: false })).toBeVisible();
-      const chat = await scrollJank(page, '.tr');
+      const chat = await scrollJank(page, '.tr', passes);
       const chatRows = await page.locator('.tr-rows > *').count();
       expect(chatRows, 'chat rows in the DOM').toBeLessThanOrEqual(MAX_ROWS.chat);
 
       await page.locator('.activitybar [data-view="explorer"]').click();
       const files = page.getByRole('tree', { name: 'Files' });
       await expect(files.locator('[data-path="file-0000.ts"]')).toBeVisible();
-      const tree = await scrollJank(page, '.ex-tree');
+      const tree = await scrollJank(page, '.ex-tree', passes);
       await expect(files.locator('[data-path="file-1999.ts"]')).toBeVisible();
       // WebKit can move scrollTop when the gap under the slice unmounts; the tree stays at its end.
       const end = await files.evaluate(async (el) => {
