@@ -46,6 +46,24 @@ const handle = (m) => {
     send({ id: m.id, result: [{ uri: lib, range: range(0, 4, 9) }, { uri: p.textDocument.uri, range: range(2, 6, 11) }, { uri: 'file:///elsewhere/x.py', range: range(0, 0, 1) }] });
   else if (m.method === 'textDocument/rename')
     send({ id: m.id, result: { changes: { [lib]: [{ range: range(0, 4, 9), newText: p.newName }] } } });
+  else if (m.method === 'textDocument/completion')
+    send({ id: m.id, result: { isIncomplete: false, items: [
+      { label: 'greet', kind: 3, sortText: '09.0001.greet' },
+      { label: 'Path', kind: 7, sortText: '12.0001.Path', labelDetails: { description: 'pathlib' },
+        additionalTextEdits: [{ range: range(0, 0, 0), newText: 'from pathlib import Path\\n' }] },
+    ] } });
+  else if (m.method === 'completionItem/resolve')
+    send({ id: m.id, result: { ...p, documentation: { kind: 'markdown', value: '\`\`\`python\\nclass Path()\\n\`\`\`\\n---\\nA path.' } } });
+  else if (m.method === 'textDocument/signatureHelp')
+    send({ id: m.id, result: { signatures: [{ label: '(name) -> str', documentation: 'Says hello.',
+      parameters: [{ label: [1, 5], documentation: { kind: 'markdown', value: 'Who.' } }] }], activeSignature: 0, activeParameter: 0 } });
+  else if (m.method === 'textDocument/documentSymbol')
+    send({ id: m.id, result: [{ name: 'Greeter', kind: 5, range: range(4, 0, 9), selectionRange: range(4, 6, 13),
+      children: [{ name: 'hi', kind: 6, range: range(5, 4, 12), selectionRange: range(5, 8, 10) }] },
+      { name: 'x', kind: 13, range: range(0, 0, 5), selectionRange: range(0, 0, 1) }] });
+  else if (m.method === 'workspace/symbol')
+    send({ id: m.id, result: [{ name: 'greet', kind: 12, location: { uri: lib, range: range(0, 4, 9) } },
+      { name: 'greet', kind: 12, location: { uri: 'file://' + ${JSON.stringify(root)} + '/.venv/lib/x.py', range: range(0, 0, 1) } }] });
   else if (m.id !== undefined) send({ id: m.id, result: null });
 };
 let buf = Buffer.alloc(0);
@@ -120,7 +138,50 @@ describe('pyright', () => {
     expect(await pyQuery(server, 'main.py', 'print(1)\n', 'diagnostics')).toEqual({ diagnostics: [] });
   });
 
+  it('maps completions and resolves an auto-import', async () => {
+    const r = await pyQuery(server, 'main.py', main, 'completions', 10);
+    if (!('completions' in r)) throw new Error('no completions');
+    expect(r.completions.map(({ data, ...c }) => c)).toEqual([
+      { name: 'greet', kind: 'function', sort: '09.0001.greet' },
+      { name: 'Path', kind: 'class', sort: '12.0001.Path', module: 'pathlib', action: true },
+    ]);
+    const path = r.completions[1];
+    expect(
+      await pyQuery(server, 'main.py', main, 'completionDetails', 10, undefined, [], {
+        name: path.name,
+        data: path.data,
+      }),
+    ).toEqual({
+      details: {
+        text: 'class Path()',
+        docs: 'A path.',
+        edits: [{ from: 0, to: 0, insert: 'from pathlib import Path\n' }],
+      },
+    });
+  });
+
+  it('maps signature help with the active parameter', async () => {
+    expect(await pyQuery(server, 'main.py', main, 'signatureHelp', 30)).toEqual({
+      signature: { text: '(name) -> str', from: 1, to: 5, param: 'Who.', docs: 'Says hello.' },
+    });
+  });
+
+  it('lists document symbols nested and workspace symbols in the project', async () => {
+    expect(await pyQuery(server, 'main.py', main, 'navtree')).toEqual({
+      symbols: [
+        { name: 'x', kind: 'var', line: 1, col: 1, depth: 0, endLine: 1, endCol: 6 },
+        { name: 'Greeter', kind: 'class', line: 5, col: 7, depth: 0, endLine: 5, endCol: 10 },
+        { name: 'hi', kind: 'method', line: 6, col: 9, depth: 1, endLine: 6, endCol: 13 },
+      ],
+    });
+    expect(await pyQuery(server, 'main.py', main, 'navto', 0, 'gre')).toEqual({
+      symbols: [{ name: 'greet', kind: 'function', line: 1, col: 5, depth: 0, path: 'lib.py' }],
+    });
+  });
+
   it('stays quiet without a language server', async () => {
+    expect(await pyQuery(null, 'main.py', main, 'signatureHelp')).toEqual({ signature: null });
+    expect('error' in (await pyQuery(null, 'main.py', main, 'completions'))).toBe(true);
     expect(await pyQuery(null, 'main.py', main, 'quickinfo')).toEqual({ info: null });
     expect(await pyQuery(null, 'main.py', main, 'diagnostics')).toEqual({ diagnostics: [] });
   });

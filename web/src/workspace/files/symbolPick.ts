@@ -4,7 +4,7 @@ import { setUi } from '../../app/store';
 import { activeEditorView, addEditorCommands, keyLabel } from '../editor/commands';
 import { allScopes, jumpTo } from '../editor/nav/scopes';
 import { kindIcon } from '../editor/nav/outlineTree';
-import { isTsFile, offsetOf, requestTs } from '../editor/ts/tsClient';
+import { hasLanguageServer, offsetOf, requestTs } from '../editor/ts/tsClient';
 import { formatTarget } from '../editor/format';
 import { match } from './fuzzyMatch';
 import { openSwitcher } from './switcherPrefix';
@@ -71,8 +71,8 @@ function lineRows(view: EditorView, q: string): PickList {
 }
 
 function workspaceRows(view: EditorView, rest: string, found: Sym[] | null): PickList {
-  if (!isTsFile(view.state.facet(formatTarget)?.path ?? ''))
-    return { rows: [], empty: 'Workspace symbols need a TypeScript or JavaScript file open' };
+  if (!hasLanguageServer(view.state.facet(formatTarget)?.path ?? ''))
+    return { rows: [], empty: 'Workspace symbols need a TypeScript, JavaScript or Python file open' };
   if (!rest) return { rows: [], empty: 'Type to search symbols in the workspace' };
   return { rows: found ? symRows(view, found, rest, true) : [], empty: found ? 'No matching symbols' : 'Searching...' };
 }

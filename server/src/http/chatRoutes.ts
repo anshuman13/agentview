@@ -259,7 +259,7 @@ export function chatFileRoutes(): Record<string, Entry<ChatCtx>> {
     'POST /api/ts': entry(
       ({ body, chat }) =>
         PY_FILE.test(body.path)
-          ? pyRequest(codeDir(chat), body.path, body.text, body.op, body.pos, body.name, body.others)
+          ? pyRequest(codeDir(chat), body.path, body.text, body.op, body.pos, body.name, body.others, body.entry)
           : tsRequest(
               codeDir(chat),
               body.path,

@@ -3,7 +3,7 @@ import { EditorView } from '@codemirror/view';
 import { EmptyState, IconButton, ListRow, Menu, MenuItem, MenuSeparator, RowList, SectionHeader } from '../../../ui';
 import { save, stored } from '../../../ui/util';
 import { editorStatus } from '../commands';
-import { isTsFile, requestTs } from '../ts/tsClient';
+import { hasLanguageServer, requestTs } from '../ts/tsClient';
 import { allScopes } from './scopes';
 import { pathAt, sortTree, treeFromNavtree, treeFromScopes, type OutlineNode, type OutlineSort } from './outlineTree';
 
@@ -16,8 +16,8 @@ const SORTS: [OutlineSort, string][] = [
 
 async function symbolsOf(view: EditorView, path: string): Promise<OutlineNode[]> {
   const { doc } = view.state;
-  // Large files skip tsserver, as the editor does (editor/largeFile.ts).
-  if (isTsFile(path) && doc.length <= 2_000_000 && doc.lines <= 50_000) {
+  // Large files skip the language server, as the editor does (editor/largeFile.ts).
+  if (hasLanguageServer(path) && doc.length <= 2_000_000 && doc.lines <= 50_000) {
     const r = await requestTs(view, 'navtree');
     if (r && 'symbols' in r) return treeFromNavtree(r.symbols, view.state.doc);
   }

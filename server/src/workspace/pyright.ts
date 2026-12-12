@@ -3,7 +3,16 @@ import path from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import type { Subprocess } from 'bun';
 import type { TsBuffer } from './tsserver.js';
-import type { TsDiagnostic, TsFileEdits, TsOp, TsReply, TsSpan } from '../../../shared/protocol.js';
+import type {
+  TsCompletion,
+  TsCompletionEntry,
+  TsDiagnostic,
+  TsFileEdits,
+  TsOp,
+  TsReply,
+  TsSpan,
+  TsSymbol,
+} from '../../../shared/protocol.js';
 import { errText, inside } from '../../../shared/util.js';
 import { safeResolve } from './paths.js';
 
@@ -135,6 +144,21 @@ export class PyServer {
           rename: {},
           references: {},
           documentHighlight: {},
+          completion: {
+            completionItem: {
+              documentationFormat: ['markdown', 'plaintext'],
+              labelDetailsSupport: true,
+              resolveSupport: { properties: ['documentation', 'detail', 'additionalTextEdits'] },
+            },
+          },
+          signatureHelp: {
+            signatureInformation: {
+              documentationFormat: ['markdown', 'plaintext'],
+              parameterInformation: { labelOffsetSupport: true },
+              activeParameterSupport: true,
+            },
+          },
+          documentSymbol: { hierarchicalDocumentSymbolSupport: true },
         },
       },
     }).then(() => this.notify('initialized', {}));
@@ -341,7 +365,109 @@ function editsOf(root: string, edit: WorkspaceEdit | null): TsFileEdits[] {
     }));
 }
 
-type Ask = { server: PyServer; file: string; text: string; pos: number; name?: string };
+type Markup = string | { kind?: string; value: string } | undefined;
+type CompletionItem = {
+  label: string;
+  kind?: number;
+  sortText?: string;
+  insertText?: string;
+  textEdit?: { newText: string };
+  labelDetails?: { description?: string };
+  detail?: string;
+  documentation?: Markup;
+  additionalTextEdits?: TextEdit[];
+};
+type SignatureHelp = {
+  signatures: {
+    label: string;
+    documentation?: Markup;
+    parameters?: { label: string | [number, number]; documentation?: Markup }[];
+    activeParameter?: number;
+  }[];
+  activeSignature?: number;
+  activeParameter?: number;
+};
+type DocumentSymbol = { name: string; kind: number; range: Range; selectionRange: Range; children?: DocumentSymbol[] };
+type SymbolInformation = {
+  name: string;
+  kind: number;
+  location: { uri: string; range?: Range };
+  containerName?: string;
+};
+
+// LSP completion item kinds as tsserver kind names (index = kind number).
+const COMPLETION_KINDS = [
+  '',
+  '',
+  'method',
+  'function',
+  'class',
+  'property',
+  'var',
+  'class',
+  'interface',
+  'module',
+  'property',
+  '',
+  '',
+  'enum',
+  'keyword',
+  '',
+  '',
+  '',
+  '',
+  '',
+  'enum member',
+  'const',
+  'class',
+  '',
+  '',
+  'type',
+];
+// LSP symbol kinds as tsserver kind names (index = kind number).
+const SYMBOL_KINDS = [
+  '',
+  'module',
+  'module',
+  'module',
+  'module',
+  'class',
+  'method',
+  'property',
+  'property',
+  'constructor',
+  'enum',
+  'interface',
+  'function',
+  'var',
+  'const',
+  'const',
+  'const',
+  'const',
+  'var',
+  'var',
+  'property',
+  'const',
+  'enum member',
+  'class',
+  'property',
+  'function',
+  'type',
+];
+
+const markupText = (m: Markup) => (typeof m === 'string' ? m : (m?.value ?? '')).trim();
+
+// Where pyright's own symbols of the venv or site-packages live, left out of ⌘T.
+const LIBRARY = /\/(\.venv|venv|site-packages|node_modules|typeshed[^/]*)\//;
+
+type Ask = {
+  server: PyServer;
+  file: string;
+  text: string;
+  pos: number;
+  name?: string;
+  entry?: TsCompletionEntry;
+};
 const docAt = (a: Ask) => ({ textDocument: { uri: uriOf(a.file) }, position: posAt(a.text, a.pos) });
 
 async function spans(a: Ask, method: string, withText = false): Promise<TsReply> {
@@ -363,7 +489,124 @@ async function spans(a: Ask, method: string, withText = false): Promise<TsReply>
   };
 }
 
+const completionOf = (item: CompletionItem): TsCompletion => {
+  const insert = item.textEdit?.newText ?? item.insertText;
+  return {
+    name: item.label,
+    kind: COMPLETION_KINDS[item.kind ?? 0] ?? '',
+    sort: item.sortText ?? '',
+    ...(insert !== undefined && insert !== item.label && { insert }),
+    ...(item.labelDetails?.description && { module: item.labelDetails.description }),
+    data: item,
+    ...(item.additionalTextEdits?.length && { action: true as const }),
+  };
+};
+
+async function completions(a: Ask): Promise<TsReply> {
+  const r = await a.server.request<CompletionItem[] | { items: CompletionItem[] } | null>(
+    'textDocument/completion',
+    docAt(a),
+  );
+  return { completions: (Array.isArray(r) ? r : (r?.items ?? [])).map(completionOf) };
+}
+
+// The item's signature (the docs' first code block, else its detail), docs and auto-import edits as offsets of text.
+async function completionDetails(a: Ask): Promise<TsReply> {
+  const item = a.entry?.data as CompletionItem | undefined;
+  if (!item) return { details: null };
+  const r = await a.server.request<CompletionItem | null>('completionItem/resolve', item).catch(() => null);
+  const full = { ...item, ...r };
+  const md = hoverOf(markupText(full.documentation));
+  const code = md && md.docs !== '' ? md : null;
+  return {
+    details: {
+      text: code?.text ?? full.detail ?? full.label,
+      docs: code ? code.docs : markupText(full.documentation),
+      edits: (full.additionalTextEdits ?? []).map((e) => ({
+        from: offsetAt(a.text, e.range.start),
+        to: offsetAt(a.text, e.range.end),
+        insert: e.newText,
+      })),
+    },
+  };
+}
+
+// The active signature with its active parameter located in the label; null outside a call.
+async function signatureHelp(a: Ask): Promise<TsReply> {
+  const h = await a.server.request<SignatureHelp | null>('textDocument/signatureHelp', docAt(a));
+  const sig = h?.signatures[h.activeSignature ?? 0];
+  if (!sig) return { signature: null };
+  const param = sig.parameters?.[sig.activeParameter ?? h.activeParameter ?? 0];
+  let [from, to] = [0, 0];
+  if (Array.isArray(param?.label)) [from, to] = param.label;
+  else if (param?.label) {
+    from = Math.max(0, sig.label.indexOf(param.label));
+    to = from + param.label.length;
+  }
+  return {
+    signature: {
+      text: sig.label,
+      from,
+      to,
+      param: markupText(param?.documentation),
+      docs: markupText(sig.documentation),
+    },
+  };
+}
+
+// The file's symbols in document order, nested ones one depth deeper.
+async function navtree(a: Ask): Promise<TsReply> {
+  const r = await a.server.request<(DocumentSymbol | SymbolInformation)[] | null>('textDocument/documentSymbol', {
+    textDocument: { uri: uriOf(a.file) },
+  });
+  const symbols: TsSymbol[] = [];
+  const walk = (items: (DocumentSymbol | SymbolInformation)[], depth: number) => {
+    for (const s of items) {
+      const [range, at] = 'location' in s ? [s.location.range, s.location.range] : [s.range, s.selectionRange];
+      if (!range || !at) continue;
+      symbols.push({
+        name: s.name,
+        kind: SYMBOL_KINDS[s.kind] ?? '',
+        line: at.start.line + 1,
+        col: at.start.character + 1,
+        depth,
+        endLine: range.end.line + 1,
+        endCol: range.end.character + 1,
+      });
+      if ('children' in s && s.children) walk(s.children, depth + 1);
+    }
+  };
+  walk(r ?? [], 0);
+  return { symbols: symbols.sort((x, y) => x.line - y.line || x.col - y.col) };
+}
+
+// Symbols of the project matching the query, the venv and installed packages left out.
+async function navto(a: Ask): Promise<TsReply> {
+  if (!a.name) return { error: 'navto needs a name' };
+  const r = await a.server.request<SymbolInformation[] | null>('workspace/symbol', { query: a.name });
+  return {
+    symbols: (r ?? [])
+      .map((s) => ({ s, file: fileOf(s.location.uri) }))
+      .filter(({ file }) => inside(file, a.server.root) && !LIBRARY.test(file))
+      .slice(0, 200)
+      .map(({ s, file }) => ({
+        name: s.name,
+        kind: SYMBOL_KINDS[s.kind] ?? '',
+        line: (s.location.range?.start.line ?? 0) + 1,
+        col: (s.location.range?.start.character ?? 0) + 1,
+        depth: 0,
+        path: path.relative(a.server.root, file),
+        ...(s.containerName && { container: s.containerName }),
+      })),
+  };
+}
+
 const OPS: Partial<Record<TsOp, (a: Ask) => Promise<TsReply>>> = {
+  completions,
+  completionDetails,
+  signatureHelp,
+  navtree,
+  navto,
   quickinfo: async (a) => ({
     info: hoverOf((await a.server.request<{ contents: unknown } | null>('textDocument/hover', docAt(a)))?.contents),
   }),
@@ -406,6 +649,9 @@ const NONE: Partial<Record<TsOp, TsReply>> = {
   highlights: { highlights: [] },
   diagnostics: { diagnostics: [] },
   codeFixes: { fixes: [] },
+  signatureHelp: { signature: null },
+  completionDetails: { details: null },
+  navto: { symbols: [] },
   refactors: { refactors: [] },
 };
 
@@ -419,6 +665,7 @@ export async function pyQuery(
   pos = 0,
   name?: string,
   others: TsBuffer[] = [],
+  entry?: TsCompletionEntry,
 ): Promise<TsReply> {
   const run = OPS[op];
   if (!server) return NONE[op] ?? { error: 'No Python language server (pyright-langserver) found' };
@@ -433,7 +680,7 @@ export async function pyQuery(
       }
       open.set(file, text);
       await server.syncAll(open);
-      return await run({ server, file, text, pos, name });
+      return await run({ server, file, text, pos, name, entry });
     } catch (err) {
       return { error: errText(err) };
     }
@@ -448,7 +695,8 @@ export function pyRequest(
   pos?: number,
   name?: string,
   others?: TsBuffer[],
+  entry?: TsCompletionEntry,
 ) {
   const abs = path.resolve(root);
-  return pyQuery(serverFor(abs, safeResolve(abs, rel)), rel, text, op, pos, name, others);
+  return pyQuery(serverFor(abs, safeResolve(abs, rel)), rel, text, op, pos, name, others, entry);
 }

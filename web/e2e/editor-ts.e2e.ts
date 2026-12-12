@@ -1239,3 +1239,51 @@ test('Python: pyright hover card and error squiggle', async ({ page }, info) => 
   await expect(card).toContainText('Says hello.');
   await pane.screenshot({ path: info.outputPath('editor-py-hover.png') });
 });
+
+test('Python: pyright completions and Outline', async ({ page }, info) => {
+  const code = 'class Jobs:\n    def run(self):\n        pass\n\n';
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => r.fulfill({ json: { content: code, mtime: 1 } }),
+  );
+  await page.route(
+    (u) => u.pathname === '/api/ts',
+    (r) => {
+      const { op } = r.request().postDataJSON() as { op: string };
+      const replies: Record<string, unknown> = {
+        completions: {
+          completions: [
+            { name: 'Path', kind: 'class', sort: '12', module: 'pathlib', action: true, data: {} },
+            { name: 'pass', kind: 'keyword', sort: '09' },
+          ],
+        },
+        completionDetails: { details: { text: 'class Path()', docs: 'A path.', edits: [] } },
+        navtree: {
+          symbols: [
+            { name: 'Jobs', kind: 'class', line: 1, col: 7, depth: 0, endLine: 3, endCol: 13 },
+            { name: 'run', kind: 'method', line: 2, col: 9, depth: 1, endLine: 3, endCol: 13 },
+          ],
+        },
+      };
+      return r.fulfill({ json: replies[op] ?? { error: 'stub' } });
+    },
+  );
+  await page.addInitScript(() => localStorage.setItem('explorer.outline', 'true'));
+  const session = tree['server/src/session'];
+  await openExplorer(page, {
+    ...tree,
+    'server/src/session': [...session, { name: 'jobs.py', dir: false, hidden: false }],
+  });
+  await page.getByRole('tree', { name: 'Files' }).locator('[data-path="server/src/session/jobs.py"]').click();
+  await expect(page.locator('.ex-outline-list .lr')).toHaveText(['Jobs', 'run']);
+  const pane = page.locator('.cd-pane');
+  const content = pane.locator('.cm-content');
+  await expect(content).toContainText('class Jobs');
+  await content.click();
+  await page.keyboard.press('Meta+End');
+  await page.keyboard.type('Pa');
+  const options = pane.locator('.cm-tooltip-autocomplete').getByRole('option');
+  await expect(options).toHaveText(['Pathpathlib', 'pass']);
+  await expect(pane.locator('.cm-completionInfo')).toContainText('class Path()');
+  await page.screenshot({ path: info.outputPath('editor-py-completions.png') });
+});

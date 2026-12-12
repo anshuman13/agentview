@@ -386,7 +386,13 @@ In the file view (`web/src/workspace/editor/ts/tsClient.ts`, only for those exte
 - `.py` and `.pyi` files get hover, F12 and ⌘click Go to Definition, Go to Type Definition, ⇧F12 Peek References,
   ⇧⌥F12 Find All References, ⌥F12 Peek Definition, symbol highlights, F2 rename and diagnostics from the project's
   `pyright-langserver` or `basedpyright-langserver`, using the TypeScript UI above (`server/src/workspace/pyright.ts`,
-  through `POST /api/ts`). Completions, signature help, inlay hints, refactors and the Outline stay TypeScript only.
+  through `POST /api/ts`). Inlay hints and refactors stay TypeScript only.
+- Completions come from `textDocument/completion` as you type, after `.` and on ⌃Space, with kind icons and the
+  auto-import module as detail; the info card resolves the item (`completionItem/resolve`) for its signature and
+  docs, and its `additionalTextEdits` add the import after the insert. With no server found, the buffer's words show
+  instead (when Word Based Suggestions is on). `textDocument/signatureHelp` gives the parameter hint on `(` and `,`
+  (⇧⌘Space). `textDocument/documentSymbol` feeds the Outline and ⇧⌘O, `workspace/symbol` feeds ⌘T (the venv and
+  installed packages left out); breadcrumbs and sticky scroll use the syntax tree, as for other languages.
 - The server is looked up in `.venv/bin`, then `node_modules/.bin` (the project folder, then the repo root), then
   PATH. With none found the features return nothing and show no error. The project folder is the nearest folder
   holding `pyrightconfig.json`, `pyproject.toml`, `setup.py` or `setup.cfg`, else the repo root; each gets one server
@@ -400,11 +406,12 @@ In the file view (`web/src/workspace/editor/ts/tsClient.ts`, only for those exte
 The ⌘P switcher (`web/src/workspace/files/FileSwitcher.tsx`, modes in `files/symbolPick.ts`) reads its first
 character while a file is shown:
 - `@`, or ⇧⌘O (palette: Go to Symbol in Editor...), lists every symbol of the file in order, nested ones indented,
-  each with its kind icon and line. TS/JS files ask tsserver's `navtree`; other languages use the syntax tree scopes
-  of `editor/nav/scopes.ts` (`allScopes`). Typing filters by name; Enter or a click moves the caret there.
+  each with its kind icon and line. TS/JS files ask tsserver's `navtree`, Python files pyright; other languages use
+  the syntax tree scopes of `editor/nav/scopes.ts` (`allScopes`). Typing filters by name; Enter or a click moves the
+  caret there.
 - `:12` or `:12:5` goes to that line and column.
 - `#`, or ⌘T (palette: Go to Symbol in Workspace...), asks tsserver's `navto` as you type and lists matches with their
-  container and file; a pick in another file opens it at the line. It needs a TS/JS file open.
+  container and file; a pick in another file opens it at the line. It needs a TS/JS or Python file open.
 
 ## Go Back and Go Forward
 

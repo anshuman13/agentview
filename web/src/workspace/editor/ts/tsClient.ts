@@ -36,6 +36,8 @@ import { symbolHighlights } from './symbolHighlights';
 import { inlayHints } from './inlayHints';
 import { applySnippet, snippetSource } from '../snippets/snippets';
 import { emmetSource } from '../emmet/emmet';
+import { wordBasedSuggestions } from '../settings';
+import { wordSource } from '../wordCompletions';
 import { peekWidget, setPeek } from './peek';
 import {
   diagSource,
@@ -257,14 +259,18 @@ const applyCompletion =
     });
   };
 
-// Asks after a '.', inside an identifier, or on Ctrl+Space; typing more of the identifier filters the same list.
+// Asks after a '.', inside an identifier, or on Ctrl+Space; typing more of the identifier filters the same list. A Python
+// file without a language server gets the buffer's words instead.
 async function tsCompletions(ctx: CompletionContext): Promise<CompletionResult | null> {
   const view = ctx.view;
+  const py = isPyFile(ctx.state.facet(formatTarget)?.path ?? '');
   const from = ctx.matchBefore(/[\w$]*/)?.from ?? ctx.pos;
   if (!view || (!ctx.explicit && from === ctx.pos && ctx.state.sliceDoc(from - 1, from) !== '.')) return null;
   const pos = ctx.pos;
   const r = await requestTs(view, 'completions', pos);
-  if (ctx.aborted || !r || !('completions' in r)) return null;
+  if (ctx.aborted) return null;
+  if (py && r && 'error' in r) return wordBasedSuggestions.get() ? wordSource(ctx) : null;
+  if (!r || !('completions' in r)) return null;
   return {
     from,
     validFor: /^[\w$]*$/,
@@ -276,7 +282,7 @@ async function tsCompletions(ctx: CompletionContext): Promise<CompletionResult |
       apply: applyCompletion(c, pos),
       info: async () => {
         const d = await details(view, pos, c);
-        return d ? hoverCard(d.text, d.docs) : null;
+        return d ? hoverCard(d.text, d.docs, py ? 'py' : 'ts') : null;
       },
     })),
   };
@@ -443,7 +449,8 @@ export const TS_KEYS = [
   { key: 'Shift-F8', run: prevProblemCmd, id: 'prevProblem', label: 'Go to Previous Problem' },
 ];
 
-// The keys pyright answers in Python files: definition, references, peek, rename, problems and Quick Fix (ruff's fix all).
+// The keys pyright answers in Python files: definition, references, peek, rename, parameter hints, problems and Quick Fix
+// (ruff's fix all).
 const PY_IDS = new Set([
   'definition',
   'references',
@@ -451,6 +458,7 @@ const PY_IDS = new Set([
   'peekDefinition',
   'rename',
   'quickFix',
+  'parameterHints',
   'nextProblem',
   'prevProblem',
 ]);
@@ -482,12 +490,15 @@ const typeDefinitionCommand = {
   run: typeDefinitionCmd,
 };
 
-export const TS_COMMANDS: EditorCommand[] = [
-  ...TS_KEYS.map(commandOf),
-  typeDefinitionCommand,
-  { id: 'editor:suggest', label: 'Editor: Trigger Suggest', key: keyLabel('Ctrl-Space'), run: startCompletion },
-];
-export const PY_COMMANDS: EditorCommand[] = [...PY_KEYS.map(commandOf), typeDefinitionCommand];
+const suggestCommand = {
+  id: 'editor:suggest',
+  label: 'Editor: Trigger Suggest',
+  key: keyLabel('Ctrl-Space'),
+  run: startCompletion,
+};
+
+export const TS_COMMANDS: EditorCommand[] = [...TS_KEYS.map(commandOf), typeDefinitionCommand, suggestCommand];
+export const PY_COMMANDS: EditorCommand[] = [...PY_KEYS.map(commandOf), typeDefinitionCommand, suggestCommand];
 
 const gotoOnClick = EditorView.domEventHandlers({
   mousedown(e, view) {
@@ -503,18 +514,19 @@ const gotoOnClick = EditorView.domEventHandlers({
 // Hover, completions (as you type, Ctrl+Space), go to definition (F12, Cmd+click), references (Shift+F12), call
 // hierarchy (Shift+Alt+H), quick fixes (Cmd+.), refactors (Ctrl+Shift+R), organize imports (Shift+Alt+O), signature
 // help and diagnostics for a TypeScript or JavaScript file, answered by the repo's tsserver through POST /api/ts.
-// Python files get hover, definition, references, peek, rename and diagnostics from the project's pyright.
+// Python files get hover, completions, signature help, definition, references, peek, rename and diagnostics from the
+// project's pyright.
 export const tsFeatures = (path: string) => {
   const ts = isTsFile(path);
   if (!ts && !isPyFile(path)) return [];
   return [
     hoverTooltip(quickInfo),
     hoverKey(quickInfo),
-    ts ? signatures.extension : [],
+    signatures.extension,
     highlights,
     peek,
     EditorView.editorAttributes.of({ class: 'cd-ts' }),
-    ts ? autocompletion({ override: [tsCompletions, snippetSource, emmetSource] }) : [],
+    autocompletion({ override: ts ? [tsCompletions, snippetSource, emmetSource] : [tsCompletions, snippetSource] }),
     diagnostics,
     lintGutter(),
     track,
