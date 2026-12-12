@@ -376,9 +376,19 @@ export function ScmHeader({
           action={
             <>
               {failed !== 'push' && diverged(error) && (
-                <Button small icon="repo-pull" loading={busy === 'pull-rebase'} onClick={() => void run('pull-rebase')}>
-                  Pull with rebase
-                </Button>
+                <>
+                  <Button
+                    small
+                    icon="repo-pull"
+                    loading={busy === 'pull-rebase'}
+                    onClick={() => void run('pull-rebase')}
+                  >
+                    Pull with rebase
+                  </Button>
+                  <Button small icon="git-merge" loading={busy === 'pull-merge'} onClick={() => void run('pull-merge')}>
+                    Pull with merge
+                  </Button>
+                </>
               )}
               {failed === 'push' && pushRejected(error) && (
                 <Button small icon="repo-force-push" loading={busy === 'push-force'} onClick={() => setForce(true)}>

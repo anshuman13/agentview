@@ -116,6 +116,16 @@ async function rebasing(cwd: string, args: string[], what: string) {
   }
 }
 
+// A merge or pull that stops on conflicts leaves MERGE_HEAD for the banner; git prints the conflicts on stdout.
+async function merging(cwd: string, args: string[], what: string) {
+  try {
+    return await guardedGit(cwd, args);
+  } catch (err) {
+    if (await exists(cwd, 'MERGE_HEAD')) throw new Error(`${what} stopped on conflicts`);
+    throw err;
+  }
+}
+
 // Undo HEAD with a soft reset so its changes come back staged; only a local, single-parent commit.
 async function undoCommit(cwd: string, body: Body) {
   const head = (await git(cwd, ['rev-parse', 'HEAD'])).trim();
@@ -399,6 +409,7 @@ const ACTIONS: Record<string, (cwd: string, body: Body) => Promise<unknown>> = {
     guardedGit(cwd, text(body, 'remote') ? ['fetch', '--prune', arg(body, 'remote')] : ['fetch', '--all', '--prune']),
   pull: (cwd) => guardedGit(cwd, ['pull', '--ff-only']),
   'pull-rebase': (cwd) => rebasing(cwd, ['pull', '--rebase'], 'Pull with rebase'),
+  'pull-merge': (cwd) => merging(cwd, ['pull', '--no-rebase', '--no-edit'], 'Pull with merge'),
   push,
   // After a rebase: overwrite the upstream only when it is still where the last fetch saw it.
   'push-force': async (cwd) => {
@@ -456,15 +467,9 @@ const ACTIONS: Record<string, (cwd: string, body: Body) => Promise<unknown>> = {
     if (!out.trim()) throw new Error(`No tag ${name} on origin`);
     return guardedGit(cwd, ['push', 'origin', '--delete', `refs/tags/${name}`]);
   },
-  merge: async (cwd, body) => {
+  merge: (cwd, body) => {
     const ref = arg(body, 'ref', 'branch');
-    try {
-      return await guardedGit(cwd, ['merge', ...mergeMode(body.mode), ref]);
-    } catch (err) {
-      // git prints the conflicts on stdout; the error alone says only "code 1".
-      if (await exists(cwd, 'MERGE_HEAD')) throw new Error(`Merging ${ref} stopped on conflicts`);
-      throw err;
-    }
+    return merging(cwd, ['merge', ...mergeMode(body.mode), ref], `Merging ${ref}`);
   },
   rebase: (cwd, body) => {
     const ref = arg(body, 'ref', 'branch');

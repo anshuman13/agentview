@@ -900,13 +900,13 @@ test('during a cherry-pick the conflicted row and banner name the picked commit'
   );
 });
 
-test('a diverged pull offers Pull with rebase; a stopped rebase can continue, skip or abort', async ({
+test('a diverged pull offers Pull with rebase or merge; a stopped rebase can continue, skip or abort', async ({
   page,
 }, info) => {
   await patchJson<object>(page, '/api/git/graph', (json) => ({ ...json, operation: 'rebase' }));
   const posts: string[] = [];
   await page.route(
-    (u) => /\/api\/git\/(pull-rebase|rebase-(continue|skip|abort))$/.test(u.pathname),
+    (u) => /\/api\/git\/(pull-rebase|pull-merge|rebase-(continue|skip|abort))$/.test(u.pathname),
     (r) => {
       posts.push(new URL(r.request().url()).pathname.slice(9));
       return r.fulfill({ json: { ok: true } });
@@ -922,6 +922,10 @@ test('a diverged pull offers Pull with rebase; a stopped rebase can continue, sk
   await error.getByRole('button', { name: 'Pull with rebase' }).click();
   await expect.poll(() => posts).toEqual(['pull-rebase']);
   await expect(error).toBeHidden();
+  await page.getByRole('button', { name: 'Pull', exact: true }).click();
+  await error.getByRole('button', { name: 'Pull with merge' }).click();
+  await expect.poll(() => posts).toEqual(['pull-rebase', 'pull-merge']);
+  await expect(error).toBeHidden();
 
   await banner.getByRole('button', { name: 'Continue' }).click();
   await banner.getByRole('button', { name: 'More rebase actions' }).click();
@@ -931,7 +935,9 @@ test('a diverged pull offers Pull with rebase; a stopped rebase can continue, sk
   const dialog = page.getByRole('alertdialog');
   await expect(dialog).toContainText('Abort the rebase?');
   await dialog.getByRole('button', { name: 'Abort' }).click();
-  await expect.poll(() => posts).toEqual(['pull-rebase', 'rebase-continue', 'rebase-skip', 'rebase-abort']);
+  await expect
+    .poll(() => posts)
+    .toEqual(['pull-rebase', 'pull-merge', 'rebase-continue', 'rebase-skip', 'rebase-abort']);
 });
 
 test('a rejected push offers Force Push (with lease) behind a Confirm', async ({ page }, info) => {

@@ -83,6 +83,28 @@ describe('fetch, pull, push and checkout', () => {
     expect((await route<GraphPage>(me.dir, 'graph')).operation).toBeUndefined();
   });
 
+  it('pulls a diverged branch with merge; a conflict leaves the merge', async () => {
+    const { me, other } = remoteSetup();
+    write(me.dir, 'a.txt', 'mine\n');
+    me.sh(['commit', '-q', '-am', 'mine']);
+    write(other.dir, 'b.txt', 'theirs\n');
+    other.sh(['add', '.']);
+    other.sh(['commit', '-q', '-m', 'theirs']);
+    other.sh(['push', '-q']);
+    await post(me.dir, 'pull-merge', {});
+    expect(me.sh(['rev-list', '--parents', '-n', '1', 'HEAD']).split(' ')).toHaveLength(3);
+    expect(me.sh(['show', 'HEAD:b.txt'])).toBe('theirs');
+
+    write(me.dir, 'a.txt', 'mine again\n');
+    me.sh(['commit', '-q', '-am', 'mine again']);
+    other.sh(['pull', '-q', '--no-rebase']);
+    write(other.dir, 'a.txt', 'theirs again\n');
+    other.sh(['commit', '-q', '-am', 'theirs again']);
+    other.sh(['push', '-q']);
+    await expect(post(me.dir, 'pull-merge', {})).rejects.toThrow('Pull with merge stopped on conflicts');
+    expect((await route<GraphPage>(me.dir, 'graph')).operation).toBe('merge');
+  });
+
   it('force pushes a rewritten branch with a lease', async () => {
     const { me, other } = remoteSetup();
     write(me.dir, 'a.txt', 'mine\n');
