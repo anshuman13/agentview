@@ -166,7 +166,8 @@ export function matchCommand(label: string, query: string): Match | null {
     score += m.score;
     for (const h of m.hits) hits.add(h);
   }
-  return { score: score - label.length / 100, hits: [...hits].sort((a, b) => a - b) };
+  const phrase = words.length > 1 && lower.includes(words.join(' ')) ? 100 : 0;
+  return { score: score + phrase - label.length / 100, hits: [...hits].sort((a, b) => a - b) };
 }
 
 export function rankCommands(commands: Command[], query: string, recent: string[], max = MAX_ROWS): Row[] {

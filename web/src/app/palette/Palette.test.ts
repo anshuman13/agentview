@@ -61,6 +61,13 @@ describe('matchCommand', () => {
     expect(matchCommand('View: Show Source Control', 'view github')).toBeNull();
   });
 
+  it('ranks the query as one phrase above scattered word matches', () => {
+    const phrase = matchCommand('Editor: Go to Type Definition', 'go to type definition')?.score ?? 0;
+    const scattered = matchCommand('TypeScript: Go to Source Definition', 'go to type definition')?.score ?? 0;
+    expect(phrase).toBeGreaterThan(scattered);
+    expect(scattered).toBeGreaterThan(0);
+  });
+
   it('falls back to a subsequence match and scores it below a substring', () => {
     const sub = matchCommand('Chat: Compact Context', 'cct')!;
     expect(sub.hits).toEqual([0, 6, 12]);
