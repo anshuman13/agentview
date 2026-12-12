@@ -344,6 +344,10 @@ export async function openExplorer(page: Page, dirs = tree) {
   );
   await page.goto('/');
   await page.locator('.activitybar [data-view="explorer"]').click();
+  // The editor starts its tabs from the chat's recent files (the stub's src/login.ts) once it loads, and Open editors
+  // shows them after its double-click delay; the tree moves down a row then, so a row click before it can hit the
+  // row above.
+  await expect(page.locator('.ex-editors [data-path="src/login.ts"]')).toBeVisible();
   const files = page.getByRole('tree', { name: 'Files' });
   for (const p of ['server', 'server/src', 'server/src/session']) {
     const row = files.locator(`[data-path="${p}"]`);
