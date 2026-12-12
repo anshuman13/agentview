@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'bun:test';
 import type { TsCall, TsProblem } from '../../../shared/protocol.js';
-import { TsServer, inlayPreferences, tsQuery } from './tsserver.js';
+import { TsServer, inlayPreferences, restart, serverFor, tsQuery, tsRequest } from './tsserver.js';
 
 const root = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'av-ts-')));
 const lib = '/** Adds two numbers. */\nexport function add(a: number, b: number) {\n  return a + b;\n}\n';
@@ -66,6 +66,13 @@ describe('tsQuery', () => {
     expect('spans' in r && r.spans.map((s) => s.line)).toEqual([1]);
     const i = await tsQuery(server, 'shape.ts', text, 'implementation', text.indexOf('Shape'));
     expect('spans' in i && i.spans.map((s) => s.line)).toEqual([2]);
+  });
+
+  it('lists the imports of a file', async () => {
+    const r = await tsQuery(server, 'lib.ts', lib, 'fileReferences');
+    expect('spans' in r && r.spans.map((s) => `${s.path}:${s.line}:${s.text}`)).toEqual([
+      "main.ts:1:import { add } from './lib';",
+    ]);
   });
 
   it('lists references across both files', async () => {
@@ -397,6 +404,19 @@ describe('tsQuery', () => {
 });
 
 describe('TsServer', () => {
+  it('restarts the root server and answers from a fresh one', async () => {
+    expect(restart(root)).toEqual({ restarted: false });
+    const first = serverFor(root);
+    expect(await tsRequest(root, 'main.ts', main, 'definition', main.indexOf('add(1'))).toHaveProperty('spans');
+    expect(await tsRequest(root, 'main.ts', main, 'restart')).toEqual({ restarted: true });
+    await first.exited;
+    const second = serverFor(root);
+    expect(second).not.toBe(first);
+    const r = await tsRequest(root, 'main.ts', main, 'definition', main.indexOf('add(1'));
+    expect('spans' in r && r.spans[0].path).toBe('lib.ts');
+    second.stop();
+  }, 30_000);
+
   it('stops after the idle time', async () => {
     let exited = false;
     const s = new TsServer(root, 50, () => {

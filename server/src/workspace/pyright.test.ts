@@ -9,6 +9,7 @@ import {
   projectFolder,
   pyProjectDiagnostics,
   pyQuery,
+  pyRequest,
   ruffImports,
 } from './pyright.js';
 
@@ -331,6 +332,13 @@ describe('pyright', () => {
     expect('error' in (await pyQuery(null, 'main.py', main, 'completions'))).toBe(true);
     expect(await pyQuery(null, 'main.py', main, 'quickinfo')).toEqual({ info: null });
     expect(await pyQuery(null, 'main.py', main, 'diagnostics')).toEqual({ diagnostics: [] });
+  });
+
+  it('restarts the project server', async () => {
+    expect(await pyRequest(root, 'main.py', main, 'restart')).toEqual({ restarted: false });
+    expect(await pyRequest(root, 'main.py', main, 'quickinfo', main.indexOf('greet('))).toHaveProperty('info');
+    expect(await pyRequest(root, 'main.py', main, 'restart')).toEqual({ restarted: true });
+    expect(await pyRequest(root, 'main.py', main, 'restart')).toEqual({ restarted: false });
   });
 
   it('stops when idle', async () => {

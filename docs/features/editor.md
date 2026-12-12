@@ -345,6 +345,12 @@ In the file view (`web/src/workspace/editor/ts/tsClient.ts`, only for those exte
 - ⇧⌥F12 Find All References opens the References panel under the editor (`editor/ts/References.tsx`), one row per
   reference with its line; a click goes there, Esc or the close button closes it. ⌘F12 Go to Implementations fills the same panel, or jumps when
   there is one; Editor: Go to Type Definition jumps like F12.
+- Palette: TypeScript: Go to Source Definition (tsserver `findSourceDefinition`, op `sourceDefinition`) opens the `.ts`
+  or `.js` source when F12 would land in a `.d.ts`. TypeScript: Find File References (also on a TS/JS file in the
+  Explorer context menu, which opens the file first) lists the imports of the file in the References panel (tsserver
+  `fileReferences`, op `fileReferences`).
+- Palette: TypeScript: Restart TS Server and Python: Restart Language Server stop the root's tsserver or the project's
+  pyright (op `restart`); the next request starts a fresh one with the open buffers, and every open view lints again.
 - ⇧⌥H (palette: Editor: Show Call Hierarchy) opens the Call Hierarchy panel beside References
   (`editor/ts/CallHierarchy.tsx`): the function at the caret (tsserver `prepareCallHierarchy`, `/api/ts` op
   `callHierarchy`) with its callers as a tree, or the calls it makes after the Callers/Calls toggle (ops `callsIncoming`

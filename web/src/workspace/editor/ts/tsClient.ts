@@ -8,7 +8,7 @@ import {
   type CompletionResult,
   startCompletion,
 } from '@codemirror/autocomplete';
-import { type Diagnostic, linter, lintGutter } from '@codemirror/lint';
+import { type Diagnostic, forceLinting, linter, lintGutter } from '@codemirror/lint';
 import type {
   LintDiagnostic,
   TsCall,
@@ -476,6 +476,55 @@ const fixAllCommand = (id: string, label: string, fixIds: string[]): EditorComma
     return true;
   },
 });
+// Restarts the file's language server, then asks the open views for their problems again.
+async function restartServer(view: EditorView) {
+  const r = await requestTs(view, 'restart');
+  if (!r) return;
+  for (const v of tsViews) forceLinting(v);
+}
+
+async function goToSourceDefinition(view: EditorView, pos: number) {
+  const r = await requestTs(view, 'sourceDefinition', pos);
+  if (r && 'spans' in r && r.spans.length) openSpan(view, r.spans[0]);
+  else if (r) toast(`No source definition found for '${wordAt(view, pos)}'`);
+}
+
+async function findFileReferences(view: EditorView) {
+  const r = await requestTs(view, 'fileReferences');
+  const path = view.state.facet(formatTarget)?.path ?? '';
+  if (r && 'spans' in r) tsReferences.set({ view, name: path.slice(path.lastIndexOf('/') + 1), spans: r.spans });
+}
+
+// Opens path and lists its imports once its editor is mounted, for the Explorer's context menu.
+export function fileReferencesOf(path: string) {
+  setUi({ openFile: path, follow: false });
+  const started = Date.now();
+  const look = () => {
+    const view = [...tsViews].find((v) => v.state.facet(formatTarget)?.path === path);
+    if (view) void findFileReferences(view);
+    else if (Date.now() - started < 5000) setTimeout(look, 100);
+  };
+  look();
+}
+
+const tsCommand = (id: string, label: string, run: (view: EditorView) => Promise<void>): EditorCommand => ({
+  id: `editor:${id}`,
+  label,
+  key: '',
+  run: (view) => {
+    void run(view);
+    return true;
+  },
+});
+const SERVER_COMMANDS = [
+  tsCommand('restartTsServer', 'TypeScript: Restart TS Server', restartServer),
+  tsCommand('sourceDefinition', 'TypeScript: Go to Source Definition', (v) =>
+    goToSourceDefinition(v, v.state.selection.main.head),
+  ),
+  tsCommand('fileReferences', 'TypeScript: Find File References', findFileReferences),
+];
+const PY_SERVER_COMMANDS = [tsCommand('restartPyServer', 'Python: Restart Language Server', restartServer)];
+
 const FIX_ALL_COMMANDS = [
   fixAllCommand('addMissingImports', 'Add All Missing Imports', ['fixMissingImport']),
   fixAllCommand('removeUnused', 'Remove Unused Declarations', ['unusedIdentifier_delete']),
@@ -596,8 +645,14 @@ export const TS_COMMANDS: EditorCommand[] = [
   typeDefinitionCommand,
   suggestCommand,
   ...FIX_ALL_COMMANDS,
+  ...SERVER_COMMANDS,
 ];
-export const PY_COMMANDS: EditorCommand[] = [...PY_KEYS.map(commandOf), typeDefinitionCommand, suggestCommand];
+export const PY_COMMANDS: EditorCommand[] = [
+  ...PY_KEYS.map(commandOf),
+  typeDefinitionCommand,
+  suggestCommand,
+  ...PY_SERVER_COMMANDS,
+];
 
 const gotoOnClick = EditorView.domEventHandlers({
   mousedown(e, view) {

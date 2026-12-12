@@ -531,6 +531,18 @@ async function references(server: TsServer, at: At): Promise<TsReply> {
   };
 }
 
+// The imports and requires of file across the project.
+async function fileReferences(server: TsServer, file: string): Promise<TsReply> {
+  const refs = await server.request<{ refs: (FileSpan & { lineText?: string })[] } | undefined>('fileReferences', {
+    file,
+  });
+  return {
+    spans: (refs?.refs ?? [])
+      .filter((r) => inside(r.file, server.root))
+      .map((r) => ({ ...span(server.root, r), text: r.lineText?.trim() ?? '' })),
+  };
+}
+
 type Highlights = { file: string; highlightSpans: { start: Loc; end: Loc; kind: string }[] }[];
 
 // Every read and write of the symbol at at in this file, as offsets in text.
@@ -893,6 +905,12 @@ const OPS: Record<TsOp, (a: Ask) => Promise<TsReply>> = {
   definition: (a) => definition(a.server, a.at),
   typeDefinition: (a) => definition(a.server, a.at, 'typeDefinition'),
   implementation: (a) => definition(a.server, a.at, 'implementation'),
+  sourceDefinition: (a) => definition(a.server, a.at, 'findSourceDefinition'),
+  fileReferences: (a) => fileReferences(a.server, a.at.file),
+  restart: async (a) => {
+    a.server.stop();
+    return { restarted: true };
+  },
   highlights: (a) => highlights(a.server, a.at, a.text),
   linkedEditing: (a) => linkedEditing(a.server, a.at, a.text),
   references: (a) => references(a.server, a.at),
@@ -986,4 +1004,16 @@ export const tsRequest = (
   item?: TsCallLoc,
   refactor?: TsRefactorPick,
   paste?: TsPaste,
-) => tsQuery(serverFor(path.resolve(root)), rel, text, op, pos, entry, name, others, end, item, refactor, paste);
+) => {
+  const abs = path.resolve(root);
+  if (op === 'restart') return Promise.resolve(restart(abs));
+  return tsQuery(serverFor(abs), rel, text, op, pos, entry, name, others, end, item, refactor, paste);
+};
+
+// Stops root's tsserver; the next request starts a fresh one and opens the editor's buffers in it again.
+export function restart(root: string): TsReply {
+  const s = servers.get(root);
+  s?.stop();
+  servers.delete(root);
+  return { restarted: !!s };
+}

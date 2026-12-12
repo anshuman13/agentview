@@ -412,3 +412,31 @@ test('Show Git Output lists runs newest first, polls a running one, and opens fr
   await page.getByRole('option', { name: /Git: Show Git Output/ }).click();
   await expect(dialog).toBeVisible();
 });
+
+test('a running commit disables Commit and shows Committing... with Show Output', async ({ page }) => {
+  let posts = 0;
+  const { promise: held, resolve: release } = Promise.withResolvers<void>();
+  await page.route(
+    (u) => u.pathname === '/api/git/commit',
+    async (r) => {
+      posts++;
+      await held;
+      return r.fulfill({ json: { ok: true } });
+    },
+  );
+  await screens['source-control'](page);
+  const box = page.locator('.scm-commit');
+  await box.getByRole('textbox', { name: 'Commit message' }).fill('Hold the hook');
+  const commit = box.getByRole('button', { name: 'Commit', exact: true });
+  await commit.click();
+  await expect(commit).toBeDisabled();
+  await expect(box.getByRole('button', { name: 'More actions' })).toBeDisabled();
+  await box.getByRole('textbox', { name: 'Commit message' }).press('Meta+Enter');
+  await box.locator('.scm-banner', { hasText: 'Committing...' }).getByRole('button', { name: 'Show Output' }).click();
+  await expect(page.getByRole('dialog', { name: 'Git Output' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  expect(posts).toBe(1);
+  release();
+  await expect(box.locator('.scm-banner')).toBeHidden();
+  await expect(box.getByRole('textbox', { name: 'Commit message' })).toHaveValue('');
+});

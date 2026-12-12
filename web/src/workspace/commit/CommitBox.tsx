@@ -2,13 +2,24 @@ import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 're
 import { errText } from '../../../../shared/util';
 import { useStore } from '../../app/store';
 import { postGit } from '../fileApi';
-import { type ConfirmRequest, IconButton, MenuItem, MenuSeparator, SplitButton, Switch, TextField } from '../../ui';
+import {
+  Banner,
+  Button,
+  type ConfirmRequest,
+  IconButton,
+  MenuItem,
+  MenuSeparator,
+  SplitButton,
+  Switch,
+  TextField,
+} from '../../ui';
 import { REVIEW_LOCAL } from '../../ops/Findings';
 import { readText, saveText } from '../../ui/util';
 import { askChat } from '../../chat/chatActions';
 import { useScmCommand } from '../changes/scmCommands';
 import type { Publish } from '../graph/ScmHeader';
 import { fetchDetails } from '../graph/gitApi';
+import { showGitOutput } from '../graph/GitOutput';
 import { recallStep } from './commitLogic';
 import { providerLabel } from '../../../../shared/workspace/providers';
 
@@ -102,20 +113,23 @@ export function CommitBox({
     if (prepared) setMessage((m) => m || prepared);
   }, [prepared, setMessage]);
   const [amend, setAmend] = useState(false);
+  const [committing, setCommitting] = useState(false);
   const label = useStore((s) => providerLabel(s.session.provider));
   // With nothing staged, Commit offers to stage every change first, as VS Code's smart commit does.
   const stageAll = !amend && staged === 0 && unstaged > 0 && conflicts === 0;
   const canCommit = (amend || staged > 0 || stageAll) && message.trim() !== '';
   // Amending a pushed HEAD and pushing it would need a force push.
-  const canPublish = canCommit && !!onPublish && !(amend && pushed);
+  const canPublish = canCommit && !committing && !!onPublish && !(amend && pushed);
   const commitNow = async (sync?: boolean) => {
-    if (!(await onCommit(amend ? { message, amend } : { message }))) return;
+    setCommitting(true);
+    const ok = await onCommit(amend ? { message, amend } : { message }).finally(() => setCommitting(false));
+    if (!ok) return;
     setMessage('');
     setAmend(false);
     if (sync !== undefined) await onPublish?.(sync);
   };
   const commit = async (sync?: boolean) => {
-    if (!canCommit) return;
+    if (!canCommit || committing) return;
     if (!stageAll) return commitNow(sync);
     onAsk({
       title: 'Stage all changes?',
@@ -208,6 +222,7 @@ export function CommitBox({
         label={amend ? 'Amend' : 'Commit'}
         icon="check"
         disabled={!canCommit}
+        loading={committing}
         title={
           amend
             ? 'Replace the last commit with this message and the staged changes'
@@ -261,6 +276,23 @@ export function CommitBox({
           </>
         )}
       />
+      <Committing on={committing} />
     </div>
+  );
+}
+
+function Committing({ on }: { on: boolean }) {
+  if (!on) return null;
+  return (
+    <Banner
+      className="scm-banner"
+      action={
+        <Button small icon="output" onClick={showGitOutput}>
+          Show Output
+        </Button>
+      }
+    >
+      Committing...
+    </Banner>
   );
 }

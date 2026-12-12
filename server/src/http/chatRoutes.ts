@@ -342,6 +342,9 @@ export function chatFileRoutes(): Record<string, Entry<ChatCtx>> {
           'refactorEdits',
           'preparePasteEdits',
           'pasteEdits',
+          'sourceDefinition',
+          'fileReferences',
+          'restart',
         ]),
         paste: z
           .object({

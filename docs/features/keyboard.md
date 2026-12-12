@@ -144,7 +144,9 @@ Compare Active File With...
 
 In a TypeScript or JavaScript file also: ⌃Space Trigger Suggest, F12 or ⌘-click Go to Definition, ⇧F12 Peek
 References, ⇧⌥F12 Find All References (panel), ⇧⌥H Show Call Hierarchy, ⌘F12 Go to Implementations, ⌥F12 Peek Definition, F2 Rename Symbol, ⌘. Quick Fix, ⌃⇧R Refactor..., ⇧⌥O Organize Imports, ⇧⌘Space Trigger Parameter Hints, F8 / ⇧F8 Go to Next / Previous Problem across open files, ⇧⌘M Toggle Problems (each also an `Editor:`
-palette command, with Go to Type Definition).
+palette command, with Go to Type Definition). Unbound palette commands: TypeScript: Go to Source Definition, Find File
+References, Restart TS Server, Add All Missing Imports, Remove Unused Declarations, Fix All; Python: Restart Language
+Server.
 
 ## Keyboard and screen readers
 

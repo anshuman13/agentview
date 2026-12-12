@@ -1647,3 +1647,55 @@ test('JSON schema: biome.json key completion with a description and an unknown-k
   await expect(content).toContainText('"clientKind": "git" }');
   await page.screenshot({ path: info.outputPath('editor-json-schema.png') });
 });
+
+test('TypeScript palette: Restart TS Server, Go to Source Definition and Find File References', async ({ page }) => {
+  const code = "import { mentions } from './chatMentions';\nexport const limit = mentions.length;\n";
+  const ops: string[] = [];
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => {
+      const path = new URL(r.request().url()).searchParams.get('path') ?? '';
+      return r.fulfill({ json: { content: path.endsWith('compaction.ts') ? code : editorFiles[path], mtime: 1 } });
+    },
+  );
+  await page.route(
+    (u) => u.pathname === '/api/ts',
+    (r) => {
+      const { op } = r.request().postDataJSON() as { op: string };
+      ops.push(op);
+      const span = { path: 'server/src/session/chatMentions.ts', line: 1, col: 1, endLine: 1, endCol: 5 };
+      const replies: Record<string, unknown> = {
+        restart: { restarted: true },
+        sourceDefinition: { spans: [span] },
+        fileReferences: { spans: [{ ...span, text: "import { limit } from './compaction';" }] },
+      };
+      return r.fulfill({ json: replies[op] ?? { diagnostics: [] } });
+    },
+  );
+  await openExplorer(page);
+  const files = page.getByRole('tree', { name: 'Files' });
+  await files.locator('[data-path="server/src/session/compaction.ts"]').click();
+  const content = page.locator('.cd-pane .cm-content');
+  await expect(content).toContainText('mentions.length');
+  const palette = async (name: string) => {
+    await page.keyboard.press('Meta+Shift+p');
+    await page.keyboard.type(name);
+    await expect(page.locator('.palette')).toContainText(`TypeScript: ${name}`);
+    await page.keyboard.press('Enter');
+  };
+
+  await content.click();
+  await palette('Restart TS Server');
+  await expect.poll(() => ops.slice(ops.indexOf('restart')).includes('diagnostics')).toBe(true);
+
+  await content.getByText('mentions', { exact: true }).last().click();
+  await palette('Go to Source Definition');
+  await expect(content).toContainText('mentions = []');
+  expect(ops).toContain('sourceDefinition');
+
+  await files.locator('[data-path="server/src/session/compaction.ts"]').click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Find File References' }).click();
+  const refs = page.getByRole('region', { name: 'References' });
+  await expect(refs).toContainText("1 references to 'compaction.ts' in 1 file");
+  await expect(refs.getByRole('listitem')).toContainText("import { limit } from './compaction';");
+});

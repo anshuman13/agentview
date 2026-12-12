@@ -440,6 +440,15 @@ function serverFor(root: string, file: string) {
   return s;
 }
 
+// Stops the language server of rel's project; the next request starts a fresh one and reopens the editor's buffers.
+function restartPy(root: string, rel: string): TsReply {
+  const folder = projectFolder(root, safeResolve(root, rel));
+  const s = servers.get(folder);
+  s?.stop();
+  servers.delete(folder);
+  return { restarted: !!s };
+}
+
 const relSpan = (server: PyServer, file: string, range: Range, text?: string): TsSpan => ({
   path: path.relative(server.root, file),
   ...spanOf(range),
@@ -977,6 +986,7 @@ export function pyRequest(
 ) {
   const abs = path.resolve(root);
   if (op === 'projectDiagnostics') return pyProjectDiagnostics(abs, rel);
+  if (op === 'restart') return Promise.resolve(restartPy(abs, rel));
   const ask = () => pyQuery(serverFor(abs, safeResolve(abs, rel)), rel, text, op, pos, name, others, entry, end, item);
   if (op !== 'organizeImports') return ask();
   return ruffImports(abs, rel, text).then((r) => r ?? ask());

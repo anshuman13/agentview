@@ -904,7 +904,10 @@ export type TsOp =
   | 'refactors'
   | 'refactorEdits'
   | 'preparePasteEdits'
-  | 'pasteEdits';
+  | 'pasteEdits'
+  | 'sourceDefinition'
+  | 'fileReferences'
+  | 'restart';
 // A completion entry; `entry` sends name, source and data back for its details.
 export type TsCompletion = {
   name: string;
@@ -1009,6 +1012,7 @@ export type TsReply =
   | { refactorEdits: TsRefactorEdits }
   | { prepared: boolean }
   | { pasteEdits: TsEdit[] }
+  | { restarted: boolean }
   | { error: string };
 export type MemoryFile = {
   path: string;

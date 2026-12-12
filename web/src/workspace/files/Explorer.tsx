@@ -27,6 +27,7 @@ import { EntryInput } from './EntryInput';
 import { HistoryItems } from '../blame/HistoryItems';
 import { createEntry, deleteEntry, dirtyUnder, renameEntry } from './fileOps';
 import { useTreeDrag } from './useTreeDrag';
+import { isTsFile } from '../editor/ts/tsApi';
 import { FileSearch, searching } from './FileSearch';
 import { EMPTY_SEARCH, SearchForm } from './SearchForm';
 import { RowGap, useRowSlice } from '../../ui/hooks/useRowSlice';
@@ -439,6 +440,17 @@ function ExplorerView({ cwd }: { cwd: string }) {
           >
             Delete
           </MenuItem>
+          {!copy.dir && isTsFile(copy.path) && (
+            <MenuItem
+              icon="references"
+              onClick={() => {
+                setCopy(null);
+                void import('../editor/ts/tsClient').then((m) => m.fileReferencesOf(copy.path));
+              }}
+            >
+              Find File References
+            </MenuItem>
+          )}
           {!copy.dir && <CompareItems path={copy.path} onDone={() => setCopy(null)} />}
           <MenuSeparator />
           <HistoryItems path={copy.path} dir={copy.dir} onDone={() => setCopy(null)} />
