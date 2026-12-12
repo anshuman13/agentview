@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type MouseEvent, type KeyboardEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type MouseEvent, type KeyboardEvent, type ReactNode } from 'react';
 import type { GitFile, GitStatus, GraphPage } from '../../../../shared/protocol';
 import { errText } from '../../../../shared/util';
 import { setUi, useCodeDir, useStore } from '../../app/store';
@@ -22,7 +22,7 @@ import {
 import { FileIcon } from '../files/FileIcon';
 import { refresh, useGit } from './gitStatus';
 import { Findings, REVIEW_LOCAL } from '../../ops/Findings';
-import { save, showChat, stored, usePoll } from '../../ui/util';
+import { readText, save, saveText, showChat, stored, usePoll } from '../../ui/util';
 import { askChat, insertText } from '../../chat/chatActions';
 import { CopyPathItems } from '../files/CopyPathItems';
 import { mentionOf } from '../files/copyPathLogic';
@@ -113,8 +113,28 @@ function useRecall(subjects: string[], setMessage: (text: string) => void) {
   };
 }
 
+const DRAFT_KEY = 'agentview:scm-draft:';
+// The typed message outlives the view: Source Control unmounts when another sidebar view opens.
+function useDraft(cwd: string) {
+  const key = DRAFT_KEY + cwd;
+  const read = () => readText(key, true) ?? '';
+  const [draft, setDraft] = useState(() => ({ key, text: read() }));
+  const message = draft.key === key ? draft.text : read();
+  const setMessage = useCallback(
+    (next: string | ((m: string) => string)) =>
+      setDraft((d) => {
+        const text = typeof next === 'function' ? next(d.key === key ? d.text : (readText(key, true) ?? '')) : next;
+        saveText(key, text || null, true);
+        return { key, text };
+      }),
+    [key],
+  );
+  return [message, setMessage] as const;
+}
+
 // Amend prefills HEAD's message and may commit with nothing staged, to reword it.
 function CommitBox({
+  cwd,
   branch,
   changed,
   staged,
@@ -130,6 +150,7 @@ function CommitBox({
   onAsk,
   onError,
 }: {
+  cwd: string;
   branch: string;
   changed: number;
   staged: number;
@@ -145,11 +166,11 @@ function CommitBox({
   onAsk: (ask: ConfirmRequest) => void;
   onError: (text: string) => void;
 }) {
-  const [message, setMessage] = useState('');
+  const [message, setMessage] = useDraft(cwd);
   const recallKey = useRecall(recall, setMessage);
   useEffect(() => {
     if (prepared) setMessage((m) => m || prepared);
-  }, [prepared]);
+  }, [prepared, setMessage]);
   const [amend, setAmend] = useState(false);
   const label = useStore((s) => providerLabel(s.session.provider));
   // With nothing staged, Commit offers to stage every change first, as VS Code's smart commit does.
@@ -646,6 +667,7 @@ export function Changes() {
       onKeyDown={(e) => e.key === 'Escape' && picked.size > 0 && setPicked(new Set())}
     >
       <CommitBox
+        cwd={cwd}
         branch={status?.branch ?? ''}
         changed={files.length}
         staged={staged.length}

@@ -1273,6 +1273,16 @@ test('the commit box counts a subject over 50 characters', async ({ page }, info
   await page.locator('.scm-commit').screenshot({ path: info.outputPath('count.png') });
 });
 
+test('the commit message survives a switch to Explorer and back', async ({ page }) => {
+  await screens['source-control'](page);
+  const box = page.getByRole('textbox', { name: 'Commit message' });
+  await box.fill('Keep the draft');
+  await page.locator('.activitybar [data-view="explorer"]').click();
+  await expect(box).toHaveCount(0);
+  await page.locator('.activitybar [data-view="changes"]').click();
+  await expect(box).toHaveValue('Keep the draft');
+});
+
 test('a rejected push offers Force Push (with lease) behind a Confirm', async ({ page }, info) => {
   const posts: string[] = [];
   await page.route(
