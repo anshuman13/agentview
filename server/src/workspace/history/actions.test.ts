@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'bun:test';
-import type { GitCommitDetail, GitRefs, GraphPage } from '../../../../shared/protocol.js';
+import type { GitCommitDetail, GitReflog, GitRefs, GraphPage } from '../../../../shared/protocol.js';
 import { gitStatus } from '../git.js';
 import { parseCoAuthors } from './commit.js';
 import { parseShortlog, parseTrack, parseWorktrees } from './refs.js';
@@ -782,6 +782,21 @@ describe('rewrite', () => {
     await expect(post(me.dir, 'rewrite', { op: 'drop', hash: hash('three') })).rejects.toThrow(
       'Blocked by the deny rules: git rebase*',
     );
+  });
+
+  it('finds a dropped commit in the reflog and recovers it on a branch', async () => {
+    const { me, hash } = local();
+    const two = hash('two');
+    await post(me.dir, 'rewrite', { op: 'drop', hash: two });
+    const page = await route<GitReflog>(me.dir, 'reflog');
+    expect(page.entries[0]).toMatchObject({ selector: 'HEAD@{0}', action: expect.stringContaining('rebase') });
+    expect(page.entries.map((e) => e.hash)).toContain(two);
+    const at = page.entries.find((e) => e.hash === two)?.hash ?? '';
+    await post(me.dir, 'create-branch', { name: 'found', at });
+    expect(me.sh(['log', '--format=%s', 'found'])).toBe('two\none\ninit');
+    const paged = await route<GitReflog>(me.dir, 'reflog', { skip: '1', limit: '2' });
+    expect(paged.entries.map((e) => e.selector)).toEqual(['HEAD@{1}', 'HEAD@{2}']);
+    expect(paged.more).toBe(true);
   });
 
   it('swaps a commit with its parent, refuses a pushed parent and stops on conflicts', async () => {

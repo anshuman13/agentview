@@ -1617,6 +1617,39 @@ test('Delete Gone Branches in the Branches header lists the gone branches and po
   expect(posts).toEqual([{}]);
 });
 
+test('Reflog lists HEAD moves, opens a dropped commit and creates a branch at it', async ({ page }, info) => {
+  const posts: unknown[] = [];
+  await page.route(
+    (u) => u.pathname === '/api/git/create-branch',
+    (r) => {
+      posts.push(r.request().postDataJSON());
+      return r.fulfill({ json: { ok: true } });
+    },
+  );
+  await screens['source-control'](page);
+  const lists = page.getByRole('region', { name: 'References' });
+  await lists.getByRole('button', { name: 'Reflog', exact: true }).click();
+  const dropped = lists.getByRole('treeitem', { name: 'Reflog HEAD@{1}' });
+  await expect(lists.getByRole('treeitem', { name: 'Reflog HEAD@{0}' })).toContainText('rebase (finish)');
+  await expect(dropped).toContainText('d0d0d0d');
+  await dropped.scrollIntoViewIfNeeded();
+  await dropped.click();
+  await expect(lists.getByRole('region', { name: 'Commit details' })).toContainText('Cache the session token');
+  await page.screenshot({ path: info.outputPath('reflog.png') });
+  await dropped.click({ button: 'right' });
+  await expect(page.getByRole('menuitem')).toHaveText([
+    'Copy SHA',
+    'Create Branch Here...',
+    'Reset Current Branch to Here...',
+  ]);
+  await page.getByRole('menuitem', { name: 'Create Branch Here...' }).click();
+  const dialog = page.getByRole('alertdialog');
+  await dialog.getByPlaceholder('Branch name').fill('found');
+  await dialog.getByRole('button', { name: 'Create branch' }).click();
+  await expect(dialog).toBeHidden();
+  expect(posts).toEqual([{ name: 'found', at: 'd0d0d0d'.padEnd(40, '0') }]);
+});
+
 test('Add Remote in the Remotes header and Remove Remote in a remote menu', async ({ page }) => {
   const posts: [string, unknown][] = [];
   await page.route(

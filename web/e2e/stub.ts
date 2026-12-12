@@ -397,6 +397,17 @@ const commitDetails = (u: URL) => {
         { path: 'src/search.test.ts', status: '?', add: 0, del: 0 },
       ],
     };
+  if (hash === DROPPED)
+    return {
+      hash,
+      parents: [full('def5678')],
+      author: people[0][0],
+      email: people[0][1],
+      coAuthors: [],
+      at: Date.now() - 7_200_000,
+      message: 'Cache the session token',
+      files: [{ path: 'src/session.ts', status: 'M', add: 3, del: 0 }],
+    };
   const c = graphCommits().find((x) => x.hash === hash);
   if (!c) return json({ error: 'unknown commit' }, 404);
   return {
@@ -443,6 +454,8 @@ const fileLog = (u: URL) => {
 };
 // Refs with full hashes, so a ref row finds its commit in the stub graph.
 const full = (h: string) => h.padEnd(40, '0');
+// A commit only the reflog still knows, as after Drop Commit.
+const DROPPED = full('d0d0d0d');
 const gitRefs = () => ({
   branches: [
     { name: 'fix-login', hash: full('abc1234'), current: true, upstream: 'origin/fix-login', ahead: 2, behind: 0 },
@@ -931,6 +944,18 @@ const GET: Record<string, (u: URL) => unknown> = {
   '/api/git/details': commitDetails,
   '/api/git/file': revFile,
   '/api/git/tree': () => ({ paths: ['README.md', 'src/login.ts', 'src/old-auth.ts'], truncated: false }),
+  '/api/git/reflog': () => ({
+    entries: [
+      {
+        hash: full('abc1234'),
+        selector: 'HEAD@{0}',
+        action: 'rebase (finish): returning to refs/heads/fix-login',
+        at: Date.now() - 600_000,
+      },
+      { hash: DROPPED, selector: 'HEAD@{1}', action: 'commit: Cache the session token', at: Date.now() - 7_200_000 },
+    ],
+    more: false,
+  }),
   '/api/git/log': fileLog,
   '/api/ts': () => ({ error: 'No tsserver in the stub' }),
   '/api/git/compare': () => ({

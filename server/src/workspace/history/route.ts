@@ -4,7 +4,7 @@ import { commitDetail, revTree } from './commit.js';
 import { commitStats, compareRefs, fileAt, graphPage, searchCommits } from './graph.js';
 import { branchPrs } from '../../integrations/github.js';
 import { patchOf } from './patch.js';
-import { gitRefs } from './refs.js';
+import { gitRefs, reflog } from './refs.js';
 
 const READS: Record<string, (cwd: string, query: URLSearchParams) => Promise<unknown>> = {
   graph: graphPage,
@@ -13,6 +13,7 @@ const READS: Record<string, (cwd: string, query: URLSearchParams) => Promise<unk
   file: fileAt,
   compare: compareRefs,
   refs: gitRefs,
+  reflog,
   blame,
   details: commitDetail,
   tree: revTree,

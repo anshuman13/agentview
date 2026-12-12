@@ -193,7 +193,7 @@ const squashSelected = (hashes: string[], run: Run): ConfirmRequest => ({
 });
 
 // Soft keeps the commits' changes staged, Mixed unstaged; there is no hard reset.
-const resetHere = (commit: GraphCommit, run: Run): ConfirmRequest => ({
+export const resetHere = (commit: { hash: string; subject: string }, run: Run): ConfirmRequest => ({
   title: `Reset current branch to ${commit.hash.slice(0, 7)}?`,
   detail: `${commit.subject}. The branch moves to this commit. Soft keeps the changes since then staged, Mixed keeps them unstaged.`,
   action: 'Soft Reset',

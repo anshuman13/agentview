@@ -711,6 +711,9 @@ export type GraphStats = Record<string, { add: number; del: number; files: numbe
 export type GitRevFile = { exists: boolean; binary: boolean; content: string };
 // Every file path in a commit's tree, capped; `truncated` when the cap cut it.
 export type GitRevTree = { paths: string[]; truncated: boolean };
+// One `git reflog` line of HEAD: its commit, selector (`HEAD@{3}`), action (`reset: moving to ...`) and commit time.
+export type GitReflogEntry = { hash: string; selector: string; action: string; at: number };
+export type GitReflog = { entries: GitReflogEntry[]; more: boolean };
 // One commit in Source Control's details: its files against the first parent; a rename keeps its old path in `from`.
 export type CommitFile = { path: string; from?: string; status: string; add: number; del: number };
 // A `Co-authored-by:` trailer of a commit.

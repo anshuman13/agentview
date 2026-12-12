@@ -1,5 +1,13 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import type { BranchPr, GitFile, GitRefs, RefBranch, RefRemote, RefStash } from '../../../../shared/protocol';
+import type {
+  BranchPr,
+  GitFile,
+  GitRefs,
+  GraphCommit,
+  RefBranch,
+  RefRemote,
+  RefStash,
+} from '../../../../shared/protocol';
 import { errText } from '../../../../shared/util';
 import { newChat } from '../../app/newChat';
 import { setUi } from '../../app/store';
@@ -23,9 +31,16 @@ import { fetchRefs } from '../graph/gitApi';
 import { githubBranch, githubCompare, githubRepo, useBranchPrs } from '../graph/github';
 import { HideRefItem, PrChip, age } from '../graph/GraphRow';
 import { refMenus } from './refMenus';
+import { Reflog } from './Reflog';
 
 type Run = (action: string, body: object) => Promise<boolean>;
-type Props = { reload: string; run: Run; onCompareWith: (ref: string, worktree?: boolean) => void };
+type Props = {
+  reload: string;
+  run: Run;
+  onCompareWith: (ref: string, worktree?: boolean) => void;
+  loaded: GraphCommit[];
+  originUrl?: string;
+};
 
 function Fold({
   label,
@@ -290,7 +305,7 @@ function GithubBranchItems({ branch, origin, pr }: { branch: RefBranch; origin?:
 
 // Branches, Remotes, Tags, Stashes, Worktrees and Contributors below the graph, from one `/api/git/refs` call.
 // A ref row opens its commit in the graph; a contributor filters the graph by author. Writes go through `run`.
-export function RefLists({ reload, run, onCompareWith }: Props) {
+export function RefLists({ reload, run, onCompareWith, loaded, originUrl }: Props) {
   const [refs, setRefs] = useState<GitRefs | null>(null);
   const prs = useBranchPrs(reload);
   const [error, setError] = useState('');
@@ -493,6 +508,7 @@ export function RefLists({ reload, run, onCompareWith }: Props) {
             />
           ))}
         </Fold>
+        <Reflog reload={reload} loaded={loaded} origin={originUrl} run={run} ask={setAsk} />
       </RowList>
       {ask && <Confirm key={ask.title} {...ask} onClose={() => setAsk(null)} />}
     </section>

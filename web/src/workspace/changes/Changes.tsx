@@ -601,7 +601,13 @@ export function Changes() {
             onCompare={(hash) => diff.pickBase(hash)}
             onCompareWith={compareWith}
           />
-          <RefLists reload={graphKey} run={run} onCompareWith={compareWith} />
+          <RefLists
+            reload={graphKey}
+            run={run}
+            onCompareWith={compareWith}
+            loaded={graph.commits}
+            originUrl={graph.page?.origin}
+          />
         </>
       )}
       <Findings target="local" />

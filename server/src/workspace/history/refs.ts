@@ -1,6 +1,7 @@
 import path from 'node:path';
 import type {
   GitFile,
+  GitReflog,
   GitRefs,
   RefBranch,
   RefContributor,
@@ -181,6 +182,28 @@ async function contributors(cwd: string) {
     [0, 128],
   );
   return parseShortlog(out);
+}
+
+const REFLOG_PAGE = 100;
+
+// HEAD's reflog, newest first, 100 entries a page: where commits a rewrite or reset dropped can be found again. A repo
+// without commits has none.
+export async function reflog(cwd: string, query: URLSearchParams): Promise<GitReflog> {
+  const skip = Math.max(0, Math.floor(Number(query.get('skip')) || 0));
+  const limit = Math.min(REFLOG_PAGE, Math.max(1, Math.floor(Number(query.get('limit')) || REFLOG_PAGE)));
+  const out = await safeGit(
+    cwd,
+    ['reflog', '-z', `--skip=${skip}`, `--max-count=${limit + 1}`, '--format=%H%x1f%gd%x1f%gs%x1f%ct'],
+    [0, 128],
+  );
+  const entries = out
+    .split('\0')
+    .filter((l) => l.trim())
+    .map((l) => {
+      const [hash, selector, action, ct] = l.trim().split('\x1f');
+      return { hash, selector, action, at: Number(ct) * 1000 };
+    });
+  return { entries: entries.slice(0, limit), more: entries.length > limit };
 }
 
 export async function gitRefs(cwd: string): Promise<GitRefs> {
