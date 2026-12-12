@@ -1220,6 +1220,23 @@ test('Commit & Sync commits, pulls, then pushes; a rejected push keeps the commi
   await page.screenshot({ path: info.outputPath('commit-push.png') });
 });
 
+test('Commit & Sync on a branch without an upstream only pushes', async ({ page }) => {
+  const posts: string[] = [];
+  await page.route(
+    (u) => /\/api\/git\/(commit|pull|push)$/.test(u.pathname),
+    (r) => {
+      posts.push(new URL(r.request().url()).pathname.slice(9));
+      return r.fulfill({ json: { ok: true } });
+    },
+  );
+  await patchJson<object>(page, '/api/git/graph', (json) => ({ ...json, upstream: undefined }));
+  await screens['source-control'](page);
+  await page.getByRole('textbox', { name: 'Commit message' }).fill('Add login retry');
+  await page.locator('.scm-commit').getByRole('button', { name: 'More actions' }).click();
+  await page.getByRole('menuitem', { name: 'Commit & Sync' }).click();
+  await expect.poll(() => posts).toEqual(['commit', 'push']);
+});
+
 test('a rejected push offers Force Push (with lease) behind a Confirm', async ({ page }, info) => {
   const posts: string[] = [];
   await page.route(

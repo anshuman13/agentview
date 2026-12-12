@@ -278,11 +278,12 @@ function ScmMore({
 
 export type Publish = (sync: boolean) => Promise<void>;
 
-// Commit & Push and Commit & Sync from the commit box: errors land in the header Banner with its usual offers.
+// Commit & Push and Commit & Sync from the commit box: errors land in the header Banner with its usual offers. Sync
+// skips the pull on a branch without an upstream, where push publishes it.
 const publishWith =
-  (run: (action: string) => Promise<boolean>): Publish =>
+  (run: (action: string) => Promise<boolean>, upstream: string | undefined): Publish =>
   async (sync) => {
-    if (!sync || (await run('pull'))) await run('push');
+    if (!sync || !upstream || (await run('pull'))) await run('push');
   };
 
 // Source Control's header: the title and Refresh, then the branch switcher, last fetch, Fetch, Pull and Push. Pull
@@ -326,7 +327,7 @@ export function ScmHeader({
       onRefresh();
     }
   };
-  publish.current = publishWith(run);
+  publish.current = publishWith(run, page?.upstream);
   const fetched = fetchedText(page?.lastFetch);
   const up = page?.upstream;
   const auto = useAutoFetch(page?.lastFetch, busy !== '' || !page, () => run('fetch'));
