@@ -304,18 +304,22 @@ describe('fetch, pull, push and checkout', () => {
     expect(() => me.sh(['symbolic-ref', '-q', 'HEAD'])).toThrow();
     me.sh(['checkout', '-q', 'main']);
     write(me.dir, 'a.txt', 'dirty\n');
-    await expect(post(me.dir, 'checkout', { ref: first })).rejects.toThrow(/overwritten/);
+    await expect(post(me.dir, 'checkout', { ref: first })).rejects.toThrow('block the checkout');
     expect(me.sh(['symbolic-ref', '--short', 'HEAD'])).toBe('main');
   });
 
-  it('shows git refusing a checkout over uncommitted changes and stashes nothing', async () => {
+  it('names the local changes that block a checkout and stashes nothing', async () => {
     const { me } = remoteSetup();
     me.sh(['checkout', '-q', '-b', 'other']);
     write(me.dir, 'a.txt', 'other\n');
     me.sh(['commit', '-q', '-am', 'other']);
     me.sh(['checkout', '-q', 'main']);
+    const before = head(me.sh);
     write(me.dir, 'a.txt', 'dirty\n');
-    await expect(post(me.dir, 'checkout', { ref: 'other' })).rejects.toThrow(/overwritten/);
+    await expect(post(me.dir, 'checkout', { ref: 'other' })).rejects.toThrow(
+      'Local changes to 1 file block the checkout\na.txt',
+    );
+    expect(head(me.sh)).toBe(before);
     expect(readFileSync(path.join(me.dir, 'a.txt'), 'utf8')).toBe('dirty\n');
     expect(me.sh(['stash', 'list'])).toBe('');
   });

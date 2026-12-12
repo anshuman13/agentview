@@ -33,6 +33,7 @@ import { BrowsePick } from '../graph/CommitMenu';
 import { UpstreamPick, branchFromAsk } from '../refs/refMenus';
 import { useScmCommand } from './scmCommands';
 import { useKeptStash } from './KeptStash';
+import { useStashRetry } from './StashRetry';
 import { History } from '../graph/History';
 import { RefLists } from '../refs/RefLists';
 import { ScmHeader } from '../graph/ScmHeader';
@@ -441,11 +442,12 @@ export function Changes() {
     try {
       await postGit(action, body);
       kept.note(action);
+      blocked.note(action, body);
       return true;
     } catch (err) {
       const text = errText(err);
       kept.note(action, text);
-      if (!onError?.(text)) setFailed(text);
+      if (!blocked.note(action, body, text) && !onError?.(text)) setFailed(text);
       return false;
     } finally {
       setPicked(new Set());
@@ -457,6 +459,7 @@ export function Changes() {
   const staged = files.filter((f) => f.staged);
   const conflicts = files.filter((f) => f.conflict);
   const kept = useKeptStash(conflicts.length, (action, body) => run(action, body));
+  const blocked = useStashRetry((action, body) => run(action, body));
   const changes = files.filter((f) => !f.staged && !f.conflict);
   // A staged row opens HEAD against the index; any other row the working file.
   const open = (f: GitFile) =>
@@ -517,6 +520,7 @@ export function Changes() {
           status={status}
           page={graph.page}
           onCompare={setCompare}
+          blocked={blocked}
           onRefresh={() => {
             void refresh();
             reload();

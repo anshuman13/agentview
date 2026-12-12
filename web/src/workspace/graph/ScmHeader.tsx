@@ -21,6 +21,7 @@ import { useAutoFetch } from './autoFetch';
 import { fetchRefs, patchFiles } from './gitApi';
 import { age } from './GraphRow';
 import { useScmCommand } from '../changes/scmCommands';
+import type { useStashRetry } from '../changes/StashRetry';
 
 export const fetchedText = (at?: number) => {
   if (at === undefined) return 'Never fetched';
@@ -284,11 +285,13 @@ export function ScmHeader({
   page,
   onRefresh,
   onCompare,
+  blocked,
 }: {
   status: GitStatus | null;
   page: GraphPage | null;
   onRefresh: () => void;
   onCompare: (v: CompareState) => void;
+  blocked?: ReturnType<typeof useStashRetry>;
 }) {
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
@@ -299,9 +302,12 @@ export function ScmHeader({
     setError('');
     try {
       await postGit(action, body);
+      blocked?.note(action, body);
       return true;
     } catch (err) {
-      setError(errText(err));
+      const text = errText(err);
+      if (blocked?.note(action, body, text)) return false;
+      setError(text);
       setFailed(action);
       return false;
     } finally {
@@ -412,6 +418,7 @@ export function ScmHeader({
           {error}
         </Banner>
       )}
+      {blocked?.banner}
       {force && (
         <Confirm
           title={`Force push ${status?.branch ?? 'this branch'}?`}

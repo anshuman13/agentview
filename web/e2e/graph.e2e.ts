@@ -1135,6 +1135,37 @@ test('a diverged pull offers Pull with rebase or merge; a stopped rebase can con
     .toEqual(['pull-rebase', 'pull-merge', 'rebase-continue', 'rebase-skip', 'rebase-abort']);
 });
 
+test('a pull blocked by local changes offers Stash and Retry: stash, pull, pop', async ({ page }, info) => {
+  const posts: unknown[] = [];
+  let blocked = true;
+  await page.route(
+    (u) => /\/api\/git\/(pull|stash-push|stash-pop)$/.test(u.pathname),
+    (r) => {
+      const action = new URL(r.request().url()).pathname.slice(9);
+      if (action === 'pull' && blocked) {
+        blocked = false;
+        return r.fulfill({ status: 409, json: { error: 'Local changes to 2 files block the pull\na.txt\nsrc/b.ts' } });
+      }
+      posts.push([action, r.request().postDataJSON()]);
+      return r.fulfill({ json: { ok: true } });
+    },
+  );
+  await screens['source-control'](page);
+  await page.getByRole('button', { name: 'Pull', exact: true }).click();
+  const banner = page.locator('.scm-blocked');
+  await expect(banner).toContainText('Local changes to 2 files block the pull: a.txt, src/b.ts');
+  await page.screenshot({ path: info.outputPath('blocked.png') });
+  await banner.getByRole('button', { name: 'Stash and Retry' }).click();
+  await expect
+    .poll(() => posts)
+    .toEqual([
+      ['stash-push', { message: 'autostash before pull' }],
+      ['pull', {}],
+      ['stash-pop', { ref: 'stash@{0}' }],
+    ]);
+  await expect(banner).toBeHidden();
+});
+
 test('a rejected push offers Force Push (with lease) behind a Confirm', async ({ page }, info) => {
   const posts: string[] = [];
   await page.route(

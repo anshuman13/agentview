@@ -96,8 +96,27 @@ async function cherryPickMany(cwd: string, hashes: unknown[]) {
   return guardedGit(cwd, ['cherry-pick', ...order]);
 }
 
+// Git refuses a checkout or pull that would overwrite local edits; name the files so the app can offer to stash them.
+async function unblocked(what: 'checkout' | 'pull', run: Promise<string>) {
+  try {
+    return await run;
+  } catch (err) {
+    const lines = String((err as Error).message).split('\n');
+    const at = lines.findIndex((l) => /Your local changes to the following files would be overwritten/.test(l));
+    if (at < 0) throw err;
+    const files = lines
+      .slice(at + 1)
+      .filter((l) => /^\s/.test(l))
+      .map((l) => l.trim());
+    const n = files.length === 1 ? '1 file' : `${files.length} files`;
+    throw new Error([`Local changes to ${n} block the ${what}`, ...files].join('\n'));
+  }
+}
+
+const checkout = (cwd: string, body: Body) => unblocked('checkout', checkoutRef(cwd, body));
+
 // A remote branch with no local branch of its short name checks out a new tracking branch.
-async function checkout(cwd: string, body: Body) {
+async function checkoutRef(cwd: string, body: Body) {
   const ref = arg(body, 'ref');
   const remote = await exists(cwd, `refs/remotes/${ref}`);
   const local = ref.slice(ref.indexOf('/') + 1);
@@ -531,9 +550,9 @@ async function deleteGone(cwd: string) {
 const ACTIONS: Record<string, (cwd: string, body: Body) => Promise<unknown>> = {
   fetch: (cwd, body) =>
     guardedGit(cwd, text(body, 'remote') ? ['fetch', '--prune', arg(body, 'remote')] : ['fetch', '--all', '--prune']),
-  pull: (cwd) => guardedGit(cwd, ['pull', '--ff-only']),
+  pull: (cwd) => unblocked('pull', guardedGit(cwd, ['pull', '--ff-only'])),
   'pull-rebase': (cwd) => rebasing(cwd, ['pull', '--rebase'], 'Pull with rebase'),
-  'pull-merge': (cwd) => merging(cwd, ['pull', '--no-rebase', '--no-edit'], 'Pull with merge'),
+  'pull-merge': (cwd) => unblocked('pull', merging(cwd, ['pull', '--no-rebase', '--no-edit'], 'Pull with merge')),
   push,
   'push-to': pushTo,
   'push-branch': pushBranch,
