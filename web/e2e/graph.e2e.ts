@@ -1249,8 +1249,11 @@ test('the Explorer menu opens file and folder history and the file on GitHub', a
   expect(new URL((await asked).url()).searchParams.get('path')).toBe('server');
   const folder = page.getByRole('region', { name: 'Folder history' });
   await expect(folder.locator('.graph-history-of')).toHaveText('server/');
-  await folder.getByRole('button', { name: 'Folder history' }).hover();
-  await folder.getByRole('button', { name: 'Show history of the open file' }).click();
+  await expect(folder.locator('.sh-count')).toBeVisible();
+  await expect(async () => {
+    await folder.getByRole('button', { name: 'Folder history' }).hover();
+    await folder.getByRole('button', { name: 'Show history of the open file' }).click({ timeout: 1000 });
+  }).toPass();
   await expect(page.getByRole('region', { name: 'File history' }).locator('.graph-history-of')).toHaveText(
     'compaction.ts',
   );
