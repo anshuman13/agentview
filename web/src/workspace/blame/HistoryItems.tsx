@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react';
 import { MenuItem } from '../../ui';
 import { fetchGraph } from '../graph/gitApi';
 import { githubFile } from '../graph/github';
+import { openPreviousRevision } from '../graph/RevisionStep';
 import { showHistory } from './blameStore';
 
-// File or Folder History, and for a file its GitHub page at the current branch (HEAD when detached) if origin is GitHub.
+// File or Folder History, for a file its last change and its GitHub page at the current branch (HEAD when detached) if origin is GitHub.
 export function HistoryItems({ path, dir, onDone }: { path: string; dir?: boolean; onDone?: () => void }) {
   const [github, setGithub] = useState<string>();
   useEffect(() => {
@@ -29,6 +30,17 @@ export function HistoryItems({ path, dir, onDone }: { path: string; dir?: boolea
       >
         {dir ? 'Open Folder History' : 'Open File History'}
       </MenuItem>
+      {!dir && (
+        <MenuItem
+          icon="arrow-left"
+          onClick={() => {
+            onDone?.();
+            openPreviousRevision(path);
+          }}
+        >
+          Open Changes with Previous Revision
+        </MenuItem>
+      )}
       {github && (
         <MenuItem
           icon="github"

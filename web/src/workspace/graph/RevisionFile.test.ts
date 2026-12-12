@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { indexRev, stepFile, stepHash } from './RevisionFile';
+import { indexRev, stepFile, stepFrom, stepHash } from './RevisionFile';
 
 describe('stepHash', () => {
   const log = ['c3', 'c2', 'c1'];
@@ -41,5 +41,25 @@ describe('stepFile', () => {
 describe('indexRev', () => {
   test('a staged file is the index against HEAD, titled Index', () => {
     expect(indexRev('src/a.ts')).toEqual({ hash: 'INDEX', path: 'src/a.ts', base: 'HEAD', label: 'Index' });
+  });
+});
+
+describe('stepFrom', () => {
+  const log = ['c3', 'c2', 'c1'];
+  test('Previous from the working file opens its newest commit, or HEAD first when it has changes', () => {
+    expect(stepFrom(log, 'file', 1)).toBe('c3');
+    expect(stepFrom(log, 'file', 1, true)).toBe('head');
+    expect(stepFrom(log, 'head', 1)).toBe('c3');
+    expect(stepFrom([], 'file', 1)).toBeNull();
+  });
+  test('Next from the newest commit or HEAD goes back to the working file', () => {
+    expect(stepFrom(log, 'c3', -1)).toBe('file');
+    expect(stepFrom(log, 'head', -1)).toBe('file');
+    expect(stepFrom(log, 'file', -1)).toBeNull();
+  });
+  test('between commits it steps like stepHash', () => {
+    expect(stepFrom(log, 'c2', 1)).toBe('c1');
+    expect(stepFrom(log, 'c2', -1)).toBe('c3');
+    expect(stepFrom(log, 'c1', 1)).toBeNull();
   });
 });

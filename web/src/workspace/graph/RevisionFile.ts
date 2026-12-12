@@ -8,7 +8,7 @@ import { fetchRevFile } from './gitApi';
 
 const NONE = { exists: false, binary: false, content: '' };
 
-const workingFile = (path: string): Promise<GitRevFile> =>
+export const workingFile = (path: string): Promise<GitRevFile> =>
   fileRequest(path)
     .then((r) => r.json())
     .then((d: { content?: string; binary?: boolean; error?: string }) => {
@@ -52,6 +52,31 @@ export function stepHash(hashes: string[], hash: string, dir: 1 | -1): string | 
   const at = hashes.indexOf(hash);
   if (at < 0) return null;
   return hashes[at + dir] ?? null;
+}
+
+// HEAD against the working file, the first step back from a file with uncommitted changes.
+export const headRev = (path: string): OpenRev => ({
+  hash: 'HEAD',
+  path,
+  base: 'HEAD',
+  view: 'work',
+  label: 'HEAD',
+  log: path,
+});
+export const isHeadRev = (rev: OpenRev) => rev.hash === 'HEAD' && rev.view === 'work';
+
+// Where Previous (1) or Next (-1) goes in a file's history (newest first) from the working file ('file'), from HEAD
+// against it ('head') or from a commit: back from the file is 'head' when it has uncommitted changes, else the newest
+// commit; forward from the newest commit or from 'head' is the file.
+export function stepFrom(hashes: string[], at: string, dir: 1 | -1, changed = false): string | null {
+  if (dir === 1) {
+    if (at === 'file' && changed) return 'head';
+    if (at === 'file' || at === 'head') return hashes[0] ?? null;
+    return stepHash(hashes, at, 1);
+  }
+  if (at === 'file') return null;
+  if (at === 'head' || at === hashes[0]) return 'file';
+  return stepHash(hashes, at, -1);
 }
 
 // The shown file's row in the commit stepped to. Older: its path there is the shown commit's old path (`from` after a

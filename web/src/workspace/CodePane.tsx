@@ -19,7 +19,7 @@ import { wordWrap } from './editor/settings';
 import { fileChat } from '../chat/fileLink';
 import { Banner, Button, Confirm, type ConfirmRequest, IconButton, EmptyState, toast, Tooltip } from '../ui';
 import { cx, readFlag, saveFlag } from '../ui/util';
-import { useRevFile } from './graph/RevisionFile';
+import { isHeadRev, useRevFile } from './graph/RevisionFile';
 import { RevisionStep } from './graph/RevisionStep';
 import { BlameToggle } from './blame/BlameToggle';
 import { isTablePath } from './docs/csv';
@@ -487,7 +487,9 @@ function GroupPane({ group, focused }: { group: Group; focused: boolean }) {
               }}
             />
           )}
-          {rev && !rev.view && !rev.label && <RevisionStep rev={rev} />}
+          {focused && openFile && (!rev || isHeadRev(rev) || (!rev.view && !rev.label)) && (
+            <RevisionStep path={openFile} rev={rev ?? undefined} />
+          )}
           {(diff || savedDiff) && (
             <Toggle
               on={split}

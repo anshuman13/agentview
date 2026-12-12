@@ -373,7 +373,6 @@ test('a revision diff steps to the older and newer commit of the file', async ({
   const older = page.getByRole('button', { name: 'Open Previous Revision' });
   const newer = page.getByRole('button', { name: 'Open Next Revision' });
   await expect(crumbs).toContainText('login.ts (abc1234)');
-  await expect(newer).toBeDisabled();
   await older.click();
   await expect(crumbs).toContainText('login.ts (b2b2b2b)');
   await older.click();
@@ -384,7 +383,27 @@ test('a revision diff steps to the older and newer commit of the file', async ({
   await expect(crumbs).toContainText('login.ts (b2b2b2b)');
   await newer.click();
   await expect(crumbs).toContainText('login.ts (abc1234)');
-  await expect(newer).toBeDisabled();
+  await newer.click();
+  await expect(crumbs).not.toContainText('(');
+  await expect(newer).toHaveCount(0);
+});
+
+test('Previous from a working file opens HEAD, then its newest commit, and Next goes back', async ({ page }) => {
+  await openExplorer(page);
+  await page.locator('.ex-editors [data-path="src/login.ts"]').click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Open Changes with Previous Revision' }).click();
+  const crumbs = page.locator('.cd-crumbs');
+  const older = page.getByRole('button', { name: 'Open Previous Revision' });
+  const newer = page.getByRole('button', { name: 'Open Next Revision' });
+  await expect(crumbs).toContainText('login.ts (HEAD vs working tree)');
+  await older.click();
+  await expect(crumbs).toContainText('login.ts (abc1234)');
+  await newer.click();
+  await expect(crumbs).toContainText('login.ts');
+  await expect(crumbs).not.toContainText('(');
+  await expect(newer).toHaveCount(0);
+  await older.click();
+  await expect(crumbs).toContainText('login.ts (HEAD vs working tree)');
 });
 
 test('a commit file menu opens it against the working file and at the revision', async ({ page }, info) => {
