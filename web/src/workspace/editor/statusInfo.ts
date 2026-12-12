@@ -3,8 +3,8 @@ import { type EditorView, ViewPlugin, type ViewUpdate } from '@codemirror/view';
 import { getIndentUnit, indentUnit, syntaxTree } from '@codemirror/language';
 import { scopeChain } from './nav/scopes';
 import { type Indent, editorStatus } from './commands';
-import { eolOf, eolPicks } from './eol';
-import { encodingFrom, encodingOf, encodingPicks, readEncodings } from './encoding';
+import { eolOf, eolPicks } from './save/eol';
+import { encodingFrom, encodingOf, encodingPicks, readEncodings } from './save/encoding';
 
 const FALLBACK: Indent = { spaces: true, size: 2 };
 

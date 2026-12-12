@@ -1,8 +1,8 @@
 import { type MutableRefObject, useEffect, useState } from 'react';
 import type { EditorView } from '@codemirror/view';
-import type { FormatterInfo } from '../../../../shared/protocol';
-import { QuickPick, toast } from '../../ui';
-import { languageName } from './commands';
+import type { FormatterInfo } from '../../../../../shared/protocol';
+import { QuickPick, toast } from '../../../ui';
+import { languageName } from '../commands';
 import {
   defaultFormatter,
   formatTarget,

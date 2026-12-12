@@ -4,7 +4,7 @@ import { getState, setUi } from '../../../app/store';
 import { toast } from '../../../ui';
 import { postFs } from '../../fileApi';
 import { bufferKey, setBuffer } from '../buffers';
-import { formatTarget } from '../format';
+import { formatTarget } from '../save/format';
 import { applyFileEdits, offsetOf, requestTsText } from './tsApi';
 import { tsRename, tsViews } from './tsClient';
 import { applyTsEdits, pathOf, unopenedOf } from './tsEdits';

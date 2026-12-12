@@ -2,14 +2,14 @@ import { diff } from '@codemirror/merge';
 import { isolateHistory } from '@codemirror/commands';
 import { type EditorState, Facet, Text } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
-import type { FormatReply, FormatterInfo } from '../../../../shared/protocol';
-import { api } from '../../app/store';
-import { apiUrl } from '../../app/api';
-import { toast } from '../../ui';
-import { createStore } from '../../ui/hooks/createStore';
-import { save, stored } from '../../ui/util';
-import { languageName } from './commands';
-import { projectConfig } from './config/projectConfig';
+import type { FormatReply, FormatterInfo } from '../../../../../shared/protocol';
+import { api } from '../../../app/store';
+import { apiUrl } from '../../../app/api';
+import { toast } from '../../../ui';
+import { createStore } from '../../../ui/hooks/createStore';
+import { save, stored } from '../../../ui/util';
+import { languageName } from '../commands';
+import { projectConfig } from '../config/projectConfig';
 
 export type Edit = { from: number; to: number; insert: string };
 

@@ -1,7 +1,7 @@
 import type { EditorView } from '@codemirror/view';
-import { createStore } from '../../ui/hooks/createStore';
-import type { Eol } from './commands';
-import { projectConfig } from './config/projectConfig';
+import { createStore } from '../../../ui/hooks/createStore';
+import type { Eol } from '../commands';
+import { projectConfig } from '../config/projectConfig';
 
 // CRLF when more lines end with \r\n than with a bare \n; an empty or one-line file is LF.
 export function detectEol(text: string): Eol {

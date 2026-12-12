@@ -1,10 +1,10 @@
 import type { EditorView } from '@codemirror/view';
-import { type Encoding, isEncoding } from '../../../../shared/protocol';
-import { toast } from '../../ui';
-import { createStore } from '../../ui/hooks/createStore';
-import { FILES_CHANGED } from '../fileApi';
-import { bufferKeys } from './buffers';
-import { type FileContent, contentOf, projectConfig, resolveEncoding } from './config/projectConfig';
+import { type Encoding, isEncoding } from '../../../../../shared/protocol';
+import { toast } from '../../../ui';
+import { createStore } from '../../../ui/hooks/createStore';
+import { FILES_CHANGED } from '../../fileApi';
+import { bufferKeys } from '../buffers';
+import { type FileContent, contentOf, projectConfig, resolveEncoding } from '../config/projectConfig';
 
 // Each file's encoding as the server read it, the one picked in Reopen with Encoding (asked for on every read), and
 // the one picked in Save with Encoding (marks the file dirty, written on the next save).

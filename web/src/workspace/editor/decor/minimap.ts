@@ -1,8 +1,8 @@
 import { ensureSyntaxTree, syntaxTree } from '@codemirror/language';
 import { type EditorView, ViewPlugin, type ViewUpdate } from '@codemirror/view';
 import { classHighlighter, highlightTree } from '@lezer/highlight';
-import { addEditorCommands } from './commands';
-import { minimap } from './settings';
+import { addEditorCommands } from '../commands';
+import { minimap } from '../settings';
 
 // VS Code's minimap: each line drawn 2px tall and each character 1px wide in its token colour, the visible range
 // shaded; a click centres that line, dragging scrolls. Hidden when the editor is narrower than 900px.

@@ -72,18 +72,18 @@ Emmet (`editor/emmet/`, Settings > Editor, on) works in HTML, `.jsx`/`.tsx` and 
 Shift+Alt+F (palette: Editor: Format Document) sends the file's unsaved text to `/api/format` and applies the reply
 as minimal edits in one undo step, so cursors and folds stay and the file turns dirty; Cmd+K Cmd+F (Format Selection)
 formats the whole text the same way but applies only the changes inside the selected lines (the caret's line when
-nothing is selected; `formatEdits` in `web/src/workspace/editor/format.ts`). A file no formatter fits shows "No
+nothing is selected; `formatEdits` in `web/src/workspace/editor/save/format.ts`). A file no formatter fits shows "No
 formatter for <language>", an error shows "Format failed:" and the formatter's first stderr line, and a reply that
 arrives after more typing is dropped. Palette Format Document With... lists the formatters that fit the file
 (`formattersFor`: the project's Biome and Prettier, nearest config first, then the language's formatter; `/api/format
 {path, list: true}` answers `{formatters}`) with Configure Default Formatter... last, and formats with the pick
 (`formatter` in the body; a formatter that does not fit falls back to the first). Configure Default Formatter... stores
 a formatter per language in this browser (`agentview.defaultFormatter`), sent by Format Document, Format Selection,
-Format on save, paste and type (`editor/FormatterPick.tsx`). Format on paste (Settings > Editor, off, `editor/formatOnInput.ts`) sends the
+Format on save, paste and type (`editor/save/FormatterPick.tsx`). Format on paste (Settings > Editor, off, `editor/save/formatOnInput.ts`) sends the
 file to `/api/format` after a paste and keeps only the edits inside the pasted lines, in the paste's undo step; it is
 skipped quietly with no formatter, on an error, over 2000 pasted lines or after more typing. Format on type (off)
 re-indents the line after typing `}` or `;`, or the line Enter left, with the language's indent service. A save runs VS Code's save steps in order (`savePipeline` in
-`web/src/workspace/editor/saveActions.ts`): the file settings Trim Trailing Whitespace (skipped in Markdown, where two
+`web/src/workspace/editor/save/saveActions.ts`): the file settings Trim Trailing Whitespace (skipped in Markdown, where two
 trailing spaces are a line break), Trim Final Newlines (empty lines at the end down to one newline) and Insert Final
 Newline, then the code actions on save, Organize Imports (TS/JS through tsserver, Python through ruff) and Fix all
 (the project's Biome, ESLint or ruff safe fixes, from `/api/lint`), then Format on save, then the write; each is off by default in
@@ -223,7 +223,7 @@ entry and restores it. `editor/history/`.
 ## Minimap
 
 The Minimap setting (off by default, Editor: Toggle Minimap in the palette) adds an 80px canvas on the file view's
-right (not the diff), drawn by `editor/minimap.ts`: each line 2px tall, each character 1px wide in its token colour.
+right (not the diff), drawn by `editor/decor/minimap.ts`: each line 2px tall, each character 1px wide in its token colour.
 A long file scrolls the minimap along with the editor. The shaded band is the visible range; a click centres that
 line, and dragging from there scrolls. It hides while the editor is narrower than 900px. Typing redraws it once the
 keys pause for 150 ms; scrolling redraws it at once.
@@ -470,8 +470,8 @@ each kept per browser as `agentview.<name>`) holds Code font size (moved from Ap
 2) and Insert spaces (on), the indent of a file with no indented line; Word wrap (off), the wrap toggle's state when a
 file opens; Enable preview (on), see Tabs; Auto Save (Off, After delay or On focus change), Trim trailing
 whitespace, Insert final newline, Trim final newlines, Organize imports on save, Fix all on save, Format on save, Format on paste and Format on type (all off); Update imports on paste (on, see TypeScript); Rulers (empty: comma-separated columns, each drawn as a thin vertical line at that
-column in the code font, `editor/rulers.ts`); Bracket pair colorization (on: (), [] and {} coloured by nesting depth
-with `--bracket-1..3`, brackets in strings and comments skipped via the syntax tree, `editor/bracketColors.ts`); Highlight Unicode (on: as VS Code's `editor.unicodeHighlight`, invisible characters (U+200B to U+200F, U+2028/9, U+FEFF after the first position, non-breaking space) and characters that look like ASCII (Cyrillic and Greek look-alikes, fullwidth forms, minus sign, and curly quotes outside strings) get a boxed outline; look-alikes in comments, in words with other non-Latin letters, and in Markdown and plain text files are skipped; the hover names the character and code point and offers Replace with or Remove, `editor/decor/unicode.ts`); Linked editing (on, see Tags in JSX, TSX and HTML); Emmet (on, see Emmet); Word based suggestions (on, see Keys and editing aids); Inlay hints (On, Off or While holding ⌃⌥, see TypeScript); Minimap (off) and Sticky scroll (on), read by those features; and Render whitespace
+column in the code font, `editor/decor/rulers.ts`); Bracket pair colorization (on: (), [] and {} coloured by nesting depth
+with `--bracket-1..3`, brackets in strings and comments skipped via the syntax tree, `editor/decor/bracketColors.ts`); Highlight Unicode (on: as VS Code's `editor.unicodeHighlight`, invisible characters (U+200B to U+200F, U+2028/9, U+FEFF after the first position, non-breaking space) and characters that look like ASCII (Cyrillic and Greek look-alikes, fullwidth forms, minus sign, and curly quotes outside strings) get a boxed outline; look-alikes in comments, in words with other non-Latin letters, and in Markdown and plain text files are skipped; the hover names the character and code point and offers Replace with or Remove, `editor/decor/unicode.ts`); Linked editing (on, see Tags in JSX, TSX and HTML); Emmet (on, see Emmet); Word based suggestions (on, see Keys and editing aids); Inlay hints (On, Off or While holding ⌃⌥, see TypeScript); Minimap (off) and Sticky scroll (on), read by those features; and Render whitespace
 (None or Boundary: every tab and space except a single space between words, drawn as faint dots and arrows). The open
 editor follows a change at once. Settings search finds each row by its label or hint.
 

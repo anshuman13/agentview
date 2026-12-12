@@ -6,9 +6,9 @@ import { ago, save, stored } from '../../../ui/util';
 import { createStore } from '../../../ui/hooks/createStore';
 import { CopyPathMenu } from '../../files/CopyPathItems';
 import { isCompare, isUntitled } from '../tabs/tabs';
-import { savedFiles } from '../saveActions';
+import { savedFiles } from '../save/saveActions';
 import { addEditorCommands, editorStatus } from '../commands';
-import { formatTarget } from '../format';
+import { formatTarget } from '../save/format';
 import {
   deleteEntry,
   historyBump,

@@ -4,8 +4,8 @@ import type { TsFileEdits } from '../../../../../shared/protocol';
 import { getState } from '../../../app/store';
 import { FILES_CHANGED, fileRequest } from '../../fileApi';
 import { bufferKey, getBuffer, setBuffer } from '../buffers';
-import { detectEol, readEol, withEol } from '../eol';
-import { formatTarget } from '../format';
+import { detectEol, readEol, withEol } from '../save/eol';
+import { formatTarget } from '../save/format';
 import { getGroups, getTabs } from '../tabs/tabStore';
 import { changesOf, tsViews } from './tsClient';
 

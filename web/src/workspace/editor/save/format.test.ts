@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { EditorSelection, EditorState } from '@codemirror/state';
 import { formatEdits, selectedLines } from './format';
-import { languageName } from './commands';
+import { languageName } from '../commands';
 
 const apply = (text: string, edits: { from: number; to: number; insert: string }[]) =>
   EditorState.create({ doc: text }).update({ changes: edits }).state.doc.toString();

@@ -3,7 +3,7 @@ import { Confirm, Overlay, TextField, toast } from '../../../ui';
 import { createStore } from '../../../ui/hooks/createStore';
 import { FILES_CHANGED, fileRequest } from '../../fileApi';
 import { bufferKey, setBuffer } from '../buffers';
-import { eolOf, withEol } from '../eol';
+import { eolOf, withEol } from '../save/eol';
 import { isUntitled, tabName } from './tabs';
 import { getTabs, swapPath } from './tabStore';
 

@@ -26,7 +26,7 @@ import { openPreview } from '../tabs/tabStore';
 import { toast } from '../../../ui';
 import { highlightLines, parserFor } from '../../../ui/code/codeHighlight';
 import { createStore } from '../../../ui/hooks/createStore';
-import { formatTarget } from '../format';
+import { formatTarget } from '../save/format';
 import { keyLabel, tsProblems, type EditorCommand } from '../commands';
 import { altLetters } from '../keymap';
 import { keyOverrides, withOverrides } from '../keys/keybindings';

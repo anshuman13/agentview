@@ -1,11 +1,11 @@
 import { isolateHistory } from '@codemirror/commands';
-import { toast } from '../../ui';
-import { createStore } from '../../ui/hooks/createStore';
-import { FILES_CHANGED, fileRequest } from '../fileApi';
-import { bufferKeys, editorsDirty, getBuffer, onBuffersChange, setBuffer } from './buffers';
-import { addEditorCommands } from './commands';
+import { toast } from '../../../ui';
+import { createStore } from '../../../ui/hooks/createStore';
+import { FILES_CHANGED, fileRequest } from '../../fileApi';
+import { bufferKeys, editorsDirty, getBuffer, onBuffersChange, setBuffer } from '../buffers';
+import { addEditorCommands } from '../commands';
 import { diskText, eolKnown, readEol } from './eol';
-import { projectConfig } from './config/projectConfig';
+import { projectConfig } from '../config/projectConfig';
 import { noteEncoding, writeEncoding } from './encoding';
 import { formatEdits, requestFormat } from './format';
 import {
@@ -16,9 +16,9 @@ import {
   organizeOnSave,
   trimFinalNewlines,
   trimTrailingWhitespace,
-} from './settings';
-import { viewOf } from './sharedDoc';
-import { isUntitled } from './tabs/tabs';
+} from '../settings';
+import { viewOf } from '../sharedDoc';
+import { isUntitled } from '../tabs/tabs';
 import {
   applyFileEdits,
   type FileTarget,
@@ -26,7 +26,7 @@ import {
   isPyFile,
   requestLintText,
   requestTsText,
-} from './ts/tsApi';
+} from '../ts/tsApi';
 
 // One save participant: turns the text into the text to write, or throws to be skipped.
 export type SaveStep = { label: string; run: (text: string) => Promise<string> };

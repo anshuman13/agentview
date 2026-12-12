@@ -4,7 +4,7 @@ import type { GraphCommit, HistoryEntry } from '../../../../../shared/protocol';
 import { createStore } from '../../../ui/hooks/createStore';
 import { fetchFileLog, fetchRevFile } from '../../graph/gitApi';
 import { editorStatus } from '../commands';
-import { formatTarget } from '../format';
+import { formatTarget } from '../save/format';
 import { deleteHistoryEntry, fetchHistory, fetchHistoryText, postAgentEdit } from './historyApi';
 
 // One Timeline row: a Local History snapshot or a git commit that touched the file.

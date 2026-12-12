@@ -23,8 +23,8 @@ import { keyOverrides } from './editor/keys/keybindings';
 import { findWidget } from './editor/find/FindWidget';
 import { GoToLine } from './editor/nav/GoToLine';
 import { clearActiveEditor, languageModes, languageName, setActiveEditor } from './editor/commands';
-import { formatEdits, formatTarget } from './editor/format';
-import { formatOnInput, joinPasteFormat } from './editor/formatOnInput';
+import { formatEdits, formatTarget } from './editor/save/format';
+import { formatOnInput, joinPasteFormat } from './editor/save/formatOnInput';
 import { statusInfo } from './editor/statusInfo';
 import { indentConfig, loadProjectConfig } from './editor/config/projectConfig';
 import {
@@ -44,20 +44,20 @@ import {
 import { wordCompletions } from './editor/wordCompletions';
 import { snippetCompletions } from './editor/snippets/snippets';
 import { SnippetPick } from './editor/snippets/SnippetPick';
-import { FormatterPick } from './editor/FormatterPick';
+import { FormatterPick } from './editor/save/FormatterPick';
 import { emmet } from './editor/emmet/emmet';
 import { EmmetWrap } from './editor/emmet/EmmetWrap';
 import { RestorePick } from './editor/history/TimelineSection';
-import { bracketColors } from './editor/bracketColors';
+import { bracketColors } from './editor/decor/bracketColors';
 import { unicodeHighlight } from './editor/decor/unicode';
 import { linkedEditing } from './editor/linkedEditing';
 import { links } from './editor/decor/links';
 import { colorSwatches, hasColors } from './editor/decor/colors';
 import { isLargeFile } from './editor/largeFile';
-import { parseRulers, rulers } from './editor/rulers';
-import { minimapView } from './editor/minimap';
+import { parseRulers, rulers } from './editor/decor/rulers';
+import { minimapView } from './editor/decor/minimap';
 import { stickyScrollView } from './editor/nav/stickyScroll';
-import { boundaryWhitespace } from './editor/whitespace';
+import { boundaryWhitespace } from './editor/decor/whitespace';
 import {
   PY_COMMANDS,
   TS_COMMANDS,

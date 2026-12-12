@@ -5,10 +5,10 @@ import { createStore } from '../../../ui/hooks/createStore';
 import { readText } from '../../fileApi';
 import { bufferKey, getBuffer } from '../buffers';
 import { activeEditorView, addEditorCommands, keyLabel, projectCounts } from '../commands';
-import { formatTarget } from '../format';
+import { formatTarget } from '../save/format';
 import { jsonProblems } from './jsonLint';
 import { recordNav } from '../nav/navHistory';
-import { savedFiles } from '../saveActions';
+import { savedFiles } from '../save/saveActions';
 import { getGroups, getTabs, openPreview } from '../tabs/tabStore';
 
 export type Severity = 'error' | 'warning' | 'info';

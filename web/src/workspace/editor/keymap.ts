@@ -41,8 +41,8 @@ import {
   selectSelectionMatches,
 } from '@codemirror/search';
 import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete';
-import { configureFormatter, formatDocument, formatSelection, formatWith } from './format';
-import { indentGuides } from './indentGuides';
+import { configureFormatter, formatDocument, formatSelection, formatWith } from './save/format';
+import { indentGuides } from './decor/indentGuides';
 import {
   findNextMatch,
   findPreviousMatch,
@@ -53,10 +53,10 @@ import {
   useSelectionForFind,
 } from './find/find';
 import { changeLanguageMode, keyLabel, type EditorCommand } from './commands';
-import { changeEol } from './eol';
-import { changeEncoding } from './encoding';
+import { changeEol } from './save/eol';
+import { changeEncoding } from './save/encoding';
 import { keyOverrides, openKeybindings, withOverrides } from './keys/keybindings';
-import { saveAll } from './saveActions';
+import { saveAll } from './save/saveActions';
 import { keepFile, openPreviewToSide } from './tabs/tabStore';
 import { getState } from '../../app/store';
 import {
@@ -68,7 +68,7 @@ import {
   shrinkSelection,
 } from './selection';
 import { command } from '../../ui/util';
-import { trimTrailingWhitespace } from './whitespace';
+import { trimTrailingWhitespace } from './decor/whitespace';
 import { regionFolds } from './regionFolds';
 import { foldBlockComments, foldEnclosing, foldLevel, foldRecursively, toggleFold, unfoldRecursively } from './folds';
 import { showHover } from './ts/showHover';

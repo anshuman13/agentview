@@ -3,7 +3,7 @@ import { ensureSyntaxTree } from '@codemirror/language';
 import { javascript } from '@codemirror/lang-javascript';
 import { EditorState } from '@codemirror/state';
 import { bracketDepths } from './bracketColors';
-import { isLargeFile } from './largeFile';
+import { isLargeFile } from '../largeFile';
 import { parseRulers } from './rulers';
 
 function depths(doc: string) {

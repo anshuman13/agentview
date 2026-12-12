@@ -2,8 +2,8 @@ import { isolateHistory } from '@codemirror/commands';
 import { replaceIn, replaceLines, searchRegex } from '../../../../shared/text/searchQuery';
 import { fileRequest } from '../fileApi';
 import { bufferKey, getBuffer, setBuffer } from '../editor/buffers';
-import { detectEol, withEol } from '../editor/eol';
-import { formatEdits } from '../editor/format';
+import { detectEol, withEol } from '../editor/save/eol';
+import { formatEdits } from '../editor/save/format';
 import { viewOf } from '../editor/sharedDoc';
 import type { SearchInput } from './SearchForm';
 

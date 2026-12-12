@@ -13,7 +13,7 @@ import {
   savedFiles,
   savePipeline,
   settingsSteps,
-} from './editor/saveActions';
+} from './editor/save/saveActions';
 import { isStale } from './editor/tabs/hotExit';
 import { wordWrap } from './editor/settings';
 import { fileChat } from '../chat/fileLink';
@@ -27,8 +27,8 @@ import { isTablePath } from './docs/csv';
 import { Breadcrumbs } from './editor/nav/Breadcrumbs';
 import { isLargeFile } from './editor/largeFile';
 import { editorStatus } from './editor/commands';
-import { diskText, eolChanged, eolPicks, readEol, withEol } from './editor/eol';
-import { encodingChanged, encodingPicks, noteEncoding, readEncoding, writeEncoding } from './editor/encoding';
+import { diskText, eolChanged, eolPicks, readEol, withEol } from './editor/save/eol';
+import { encodingChanged, encodingPicks, noteEncoding, readEncoding, writeEncoding } from './editor/save/encoding';
 import { headingIndexAt } from './docs/markdownRender';
 
 import { saveAs } from './editor/tabs/saveAs';

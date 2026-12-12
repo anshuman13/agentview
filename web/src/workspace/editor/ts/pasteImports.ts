@@ -1,7 +1,7 @@
 import { ChangeSet, EditorSelection } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import type { TsSpan } from '../../../../../shared/protocol';
-import { formatTarget } from '../format';
+import { formatTarget } from '../save/format';
 import { updateImportsOnPaste } from '../settings';
 import { isTsFile, requestTsText } from './tsApi';
 

@@ -5,7 +5,7 @@ import { activeEditorView, addEditorCommands, keyLabel } from '../editor/command
 import { allScopes, jumpTo } from '../editor/nav/scopes';
 import { kindIcon } from '../editor/nav/outlineTree';
 import { hasLanguageServer, offsetOf, requestTs } from '../editor/ts/tsClient';
-import { formatTarget } from '../editor/format';
+import { formatTarget } from '../editor/save/format';
 import { match } from './fuzzyMatch';
 import { openSwitcher } from './switcherPrefix';
 

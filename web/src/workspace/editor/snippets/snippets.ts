@@ -12,7 +12,7 @@ import { api } from '../../../app/store';
 import { apiUrl } from '../../../app/api';
 import { createStore } from '../../../ui/hooks/createStore';
 import { addEditorCommands } from '../commands';
-import { formatTarget } from '../format';
+import { formatTarget } from '../save/format';
 import type { FileTarget } from '../ts/tsApi';
 import { cmTemplate, snippetsFor } from './snippetBody';
 

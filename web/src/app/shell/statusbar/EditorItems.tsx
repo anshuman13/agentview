@@ -10,8 +10,8 @@ import {
   tsProblems,
   type EditorStatus,
 } from '../../../workspace/editor/commands';
-import { changeEol, eolPick, pickEol } from '../../../workspace/editor/eol';
-import { encodingPick, reopenWithEncoding, saveWithEncoding } from '../../../workspace/editor/encoding';
+import { changeEol, eolPick, pickEol } from '../../../workspace/editor/save/eol';
+import { encodingPick, reopenWithEncoding, saveWithEncoding } from '../../../workspace/editor/save/encoding';
 import { ENCODINGS, isEncoding } from '../../../../../shared/protocol';
 
 // VS Code's right-hand editor items while a file is shown: TypeScript and Biome problems of the file, or of the whole

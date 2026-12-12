@@ -2,7 +2,7 @@ import { indentRange } from '@codemirror/language';
 import { Annotation, EditorState, Transaction, type TransactionSpec } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { formatEdits, formatTarget, requestFormat } from './format';
-import { formatOnPaste, formatOnType } from './settings';
+import { formatOnPaste, formatOnType } from '../settings';
 
 const MAX_PASTE_LINES = 2000;
 

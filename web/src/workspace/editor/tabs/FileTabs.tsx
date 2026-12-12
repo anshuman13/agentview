@@ -6,7 +6,7 @@ import { FileIcon } from '../../files/FileIcon';
 import { useDirtyPaths } from '../buffers';
 import { useCloseGuard } from './closeDirty';
 import { closeGuarded, TabMenuItems } from './TabMenu';
-import { fileAction } from '../saveActions';
+import { fileAction } from '../save/saveActions';
 import { SaveAsInput } from './saveAs';
 import { commandStroke, isWorkbenchKey } from '../keys/workbenchKeys';
 import { keepTab, moveTab, pinTab, tabName, tabTitle } from './tabs';

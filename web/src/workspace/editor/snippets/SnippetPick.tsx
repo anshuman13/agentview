@@ -2,7 +2,7 @@ import { type MutableRefObject, useEffect, useState } from 'react';
 import type { EditorView } from '@codemirror/view';
 import type { ProjectSnippet } from '../../../../../shared/protocol';
 import { QuickPick } from '../../../ui';
-import { formatTarget } from '../format';
+import { formatTarget } from '../save/format';
 import { applySnippet, fileSnippets, snippetPick } from './snippets';
 
 // Snippets: Insert Snippet: the file's snippets by name; picking one replaces the selection with it.

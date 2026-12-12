@@ -1,7 +1,7 @@
 import { type Diagnostic, linter, lintGutter } from '@codemirror/lint';
 import { ViewPlugin } from '@codemirror/view';
 import { tsProblems } from '../commands';
-import { formatTarget } from '../format';
+import { formatTarget } from '../save/format';
 import { offsetOf, requestLintText } from '../ts/tsApi';
 import { isDocPath } from '../../fileApi';
 import { markdownProblems } from '../markdown/markdownAuthoring';

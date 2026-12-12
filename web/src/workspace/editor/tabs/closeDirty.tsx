@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useStore } from '../../../app/store';
 import { Confirm, toast, type ConfirmRequest } from '../../../ui';
 import { bufferKey, getBuffer, setBuffer } from '../buffers';
-import { saveBuffer } from '../saveActions';
+import { saveBuffer } from '../save/saveActions';
 import { saveAs } from './saveAs';
 import { isUntitled, tabName } from './tabs';
 
