@@ -1166,6 +1166,37 @@ test('a pull blocked by local changes offers Stash and Retry: stash, pull, pop',
   await expect(banner).toBeHidden();
 });
 
+test('Commit & Sync commits, pulls, then pushes; a rejected push keeps the commit', async ({ page }, info) => {
+  const posts: string[] = [];
+  await page.route(
+    (u) => /\/api\/git\/(commit|pull|push)$/.test(u.pathname),
+    (r) => {
+      const action = new URL(r.request().url()).pathname.slice(9);
+      posts.push(action);
+      return action === 'push' && posts.length > 3
+        ? r.fulfill({ status: 409, json: { error: ' ! [rejected]        fix-login -> fix-login (fetch first)' } })
+        : r.fulfill({ json: { ok: true } });
+    },
+  );
+  await screens['source-control'](page);
+  const box = page.getByRole('textbox', { name: 'Commit message' });
+  await box.fill('Add login retry');
+  await page.locator('.scm-commit').getByRole('button', { name: 'More actions' }).click();
+  await page.getByRole('menuitem', { name: 'Commit & Sync' }).click();
+  await expect.poll(() => posts).toEqual(['commit', 'pull', 'push']);
+  await expect(box).toHaveValue('');
+
+  await box.fill('Fix login retry');
+  await page.evaluate(() => window.dispatchEvent(new Event('agentview:palette')));
+  await page.keyboard.type('Git: Commit & Push');
+  await page.getByRole('option', { name: /Git: Commit & Push/ }).click();
+  await expect.poll(() => posts).toEqual(['commit', 'pull', 'push', 'commit', 'push']);
+  const error = page.locator('.scm-banner.bn-err');
+  await expect(error).toContainText('fetch first');
+  await expect(error.getByRole('button', { name: 'Force Push (with lease)...' })).toBeVisible();
+  await page.screenshot({ path: info.outputPath('commit-push.png') });
+});
+
 test('a rejected push offers Force Push (with lease) behind a Confirm', async ({ page }, info) => {
   const posts: string[] = [];
   await page.route(

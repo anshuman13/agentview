@@ -36,7 +36,7 @@ import { useKeptStash } from './KeptStash';
 import { useStashRetry } from './StashRetry';
 import { History } from '../graph/History';
 import { RefLists } from '../refs/RefLists';
-import { ScmHeader } from '../graph/ScmHeader';
+import { type Publish, ScmHeader } from '../graph/ScmHeader';
 import { StashDialog, type StashRequest } from '../refs/StashDialog';
 import { useGraph } from '../graph/useGraph';
 import { fetchDetails } from '../graph/gitApi';
@@ -70,6 +70,13 @@ const DRAFT_PROMPT =
 const headOf = (status: GitStatus | null | undefined, page: GraphPage | null | undefined) =>
   status?.head ?? page?.commits.find((c) => c.refs.some((r) => r.kind === 'head'))?.hash;
 
+// HEAD is pushed once a remote branch has it, so it is left out of the page's `local`.
+const isPushed = (head: string | undefined, page: GraphPage | null | undefined) =>
+  !!head && !!page?.local && !page.local.includes(head);
+// Commit & Push and Commit & Sync need an `origin`; the header runs the pull and push.
+const publishVia = (publish: { current: Publish | null }, page: GraphPage | null | undefined): Publish | undefined =>
+  page?.origin ? async (sync) => publish.current?.(sync) : undefined;
+
 // Amend prefills HEAD's message and may commit with nothing staged, to reword it.
 function CommitBox({
   branch,
@@ -77,7 +84,9 @@ function CommitBox({
   staged,
   head,
   prepared,
+  pushed,
   onCommit,
+  onPublish,
   onAsk,
   onError,
 }: {
@@ -86,7 +95,9 @@ function CommitBox({
   staged: number;
   head?: string;
   prepared?: string;
+  pushed: boolean;
   onCommit: (body: { message: string; amend?: boolean }) => Promise<boolean>;
+  onPublish?: Publish;
   onAsk: (ask: ConfirmRequest) => void;
   onError: (text: string) => void;
 }) {
@@ -97,13 +108,19 @@ function CommitBox({
   const [amend, setAmend] = useState(false);
   const label = useStore((s) => providerLabel(s.session.provider));
   const canCommit = (amend || staged > 0) && message.trim() !== '';
-  const commit = async () => {
+  // Amending a pushed HEAD and pushing it would need a force push.
+  const canPublish = canCommit && !!onPublish && !(amend && pushed);
+  const commit = async (sync?: boolean) => {
     if (!canCommit || !(await onCommit(amend ? { message, amend } : { message }))) return;
     setMessage('');
     setAmend(false);
+    if (sync !== undefined) await onPublish?.(sync);
   };
   const box = useRef<HTMLTextAreaElement>(null);
   useScmCommand('git:commit', () => (canCommit ? void commit() : box.current?.focus()));
+  const publishCommand = (sync: boolean) => () => (canPublish ? void commit(sync) : box.current?.focus());
+  useScmCommand('git:commitPush', publishCommand(false));
+  useScmCommand('git:commitSync', publishCommand(true));
   const [writing, setWriting] = useState(false);
   // Typed text is only replaced after the Confirm; the answer is checked against the box as it is when it comes back.
   const generate = async () => {
@@ -188,6 +205,27 @@ function CommitBox({
         onClick={() => void commit()}
         menu={(close) => (
           <>
+            <MenuItem
+              icon="repo-push"
+              disabled={!canPublish}
+              onClick={() => {
+                close();
+                void commit(false);
+              }}
+            >
+              {amend ? 'Amend' : 'Commit'} & Push
+            </MenuItem>
+            <MenuItem
+              icon="sync"
+              disabled={!canPublish}
+              onClick={() => {
+                close();
+                void commit(true);
+              }}
+            >
+              {amend ? 'Amend' : 'Commit'} & Sync
+            </MenuItem>
+            <MenuSeparator />
             <MenuItem
               icon="sparkle"
               disabled={staged === 0}
@@ -434,6 +472,7 @@ export function Changes() {
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const anchor = useRef<string | null>(null);
   const diff = useBranchDiff(cwd, id);
+  const publish = useRef<Publish | null>(null);
   const [loads, setLoads] = useState(0);
   const [compare, setCompare] = useState<CompareState | null>(null);
   const compareWith = (hash: string, worktree = false) =>
@@ -444,6 +483,7 @@ export function Changes() {
   };
   const graphKey = status ? `${id}|${status.branch}|${status.head}|${status.ahead}|${status.behind}|${loads}` : '';
   const graph = useGraph(graphKey);
+  const head = headOf(status, graph.page);
   const viewed = useViewed(cwd, status?.hashes ?? {});
   // ChangesBadge refreshes after each file change; this catches git commands run outside.
   usePoll(root, 30_000, () => void refresh(), [id]);
@@ -534,6 +574,7 @@ export function Changes() {
           page={graph.page}
           onCompare={setCompare}
           blocked={blocked}
+          publish={publish}
           onRefresh={() => {
             void refresh();
             reload();
@@ -546,9 +587,11 @@ export function Changes() {
         branch={status?.branch ?? ''}
         changed={files.length}
         staged={staged.length}
-        head={headOf(status, graph.page)}
+        head={head}
         prepared={status?.prepared}
+        pushed={isPushed(head, graph.page)}
         onCommit={(body) => run('commit', body)}
+        onPublish={publishVia(publish, graph.page)}
         onAsk={setAsk}
         onError={setFailed}
       />

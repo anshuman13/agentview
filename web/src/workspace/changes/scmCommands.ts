@@ -8,6 +8,8 @@ export const SCM_COMMANDS = [
   { id: 'git:pull', label: 'Git: Pull', key: '' },
   { id: 'git:push', label: 'Git: Push', key: '' },
   { id: 'git:commit', label: 'Git: Commit', key: '' },
+  { id: 'git:commitPush', label: 'Git: Commit & Push', key: '' },
+  { id: 'git:commitSync', label: 'Git: Commit & Sync', key: '' },
   { id: 'git:generateMessage', label: 'Git: Generate Commit Message', key: '' },
   { id: 'git:stash', label: 'Git: Stash', key: '' },
   { id: 'git:checkout', label: 'Git: Checkout to...', key: '' },

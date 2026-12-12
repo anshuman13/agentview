@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type MutableRefObject, useState } from 'react';
 import type { GitOperation, GitRefs, GitStatus, GraphPage } from '../../../../shared/protocol';
 import { errText } from '../../../../shared/util';
 import {
@@ -276,6 +276,15 @@ function ScmMore({
   );
 }
 
+export type Publish = (sync: boolean) => Promise<void>;
+
+// Commit & Push and Commit & Sync from the commit box: errors land in the header Banner with its usual offers.
+const publishWith =
+  (run: (action: string) => Promise<boolean>): Publish =>
+  async (sync) => {
+    if (!sync || (await run('pull'))) await run('push');
+  };
+
 // Source Control's header: the title and Refresh, then the branch switcher, last fetch, Fetch, Pull and Push. Pull
 // only fast-forwards and Push never forces; a git error shows in a Banner until closed or the next action. A rejected
 // Push offers Force Push (with lease) there, behind a Confirm. Fetch Automatically (More menu, kept) fetches while the
@@ -286,12 +295,14 @@ export function ScmHeader({
   onRefresh,
   onCompare,
   blocked,
+  publish,
 }: {
   status: GitStatus | null;
   page: GraphPage | null;
   onRefresh: () => void;
   onCompare: (v: CompareState) => void;
   blocked?: ReturnType<typeof useStashRetry>;
+  publish: MutableRefObject<Publish | null>;
 }) {
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
@@ -315,6 +326,7 @@ export function ScmHeader({
       onRefresh();
     }
   };
+  publish.current = publishWith(run);
   const fetched = fetchedText(page?.lastFetch);
   const up = page?.upstream;
   const auto = useAutoFetch(page?.lastFetch, busy !== '' || !page, () => run('fetch'));
