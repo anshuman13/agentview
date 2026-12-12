@@ -45,7 +45,8 @@ const STUB = Number(process.env.STUB_PORT ?? 7788);
 const OUT = WEB === 5199 ? 'node_modules/.e2e-dist' : `node_modules/.e2e-dist-${WEB}`;
 if (WEB === 7777 || STUB === 7777) throw new Error('e2e must not use port 7777, the live server');
 
-// The last e2e build is reused while nothing it is built from changed since.
+// The last e2e build is reused while nothing it is built from changed since. Its index.html takes the build's start time,
+// so a source saved while it ran still counts as newer.
 const INPUTS = [
   'src',
   'public',
@@ -69,7 +70,9 @@ function newest(path: string): number {
 }
 const built = join(OUT, 'index.html');
 const fresh = existsSync(built) && statSync(built).mtimeMs > Math.max(...INPUTS.map(newest));
-const build = fresh ? '' : `bunx vite build --base / --outDir ${OUT} --emptyOutDir --logLevel warn && `;
+const build = fresh
+  ? ''
+  : `touch ${OUT}.start && bunx vite build --base / --outDir ${OUT} --emptyOutDir --logLevel warn && touch -r ${OUT}.start ${built} && `;
 
 // Web e2e suite: a Vite build previewed on :5199 proxies /api to the stub server on :7788 (E2E_PORT, STUB_PORT), never to
 // a live server or the hub. The build loads a page in a few files; the dev server's hundreds of modules made screens time
