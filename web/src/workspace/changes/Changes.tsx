@@ -109,7 +109,7 @@ function CommitBox({
     setWriting(true);
     onError('');
     try {
-      const { message: text } = (await postGit('commit-message', {})) as { message: string };
+      const { message: text } = (await postGit('commit-message', amend ? { amend } : {})) as { message: string };
       if (!box.current?.value.trim()) return setMessage(text);
       onAsk({
         title: 'Replace message?',
