@@ -192,6 +192,20 @@ describe('tsQuery', () => {
     expect(await tsQuery(server, 'main.ts', text, 'codeFixes', text.indexOf('1,'))).toEqual({ fixes: [] });
   });
 
+  it('fixes all missing imports in the file at once', async () => {
+    const text = 'export const a = add(1, 2);\nexport const b = add(two, 3);\n';
+    const r = await tsQuery(server, 'main.ts', text, 'codeFixes', text.indexOf('add') + 1);
+    const all = 'fixes' in r ? r.fixes.find((f) => f.description.endsWith('(fix all in file)')) : undefined;
+    expect(all?.fixId).toBe('fixMissingImport');
+    const fixed = await tsQuery(server, 'main.ts', text, 'fixAll', 0, undefined, 'fixMissingImport');
+    const edit = 'edits' in fixed ? fixed.edits[0]?.edits[0] : undefined;
+    expect(edit?.insert).toContain('import { add } from "./lib";');
+    expect(edit?.insert).toContain('import { two } from "./pkg/two";');
+    const every = await tsQuery(server, 'main.ts', text, 'fixAll');
+    expect('edits' in every ? every.edits[0]?.edits[0]?.insert : undefined).toBe(edit?.insert);
+    expect(await tsQuery(server, 'main.ts', 'export const c = 1;\n', 'fixAll')).toEqual({ edits: [] });
+  });
+
   it('extracts a selected expression to a constant and renames it', async () => {
     const text = 'export function area(r: number) {\n  return 3.14 * r * r;\n}\n';
     const pos = text.indexOf('3.14');

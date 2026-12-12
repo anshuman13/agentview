@@ -6,6 +6,7 @@ import type {
   TsDiagnostic,
   TsEdit,
   TsFileEdits,
+  TsFix,
   TsCall,
   TsCallLoc,
   TsInlayHint,
@@ -328,29 +329,99 @@ async function diagnosticsOf(server: TsServer, file: string, suggestions = false
 
 const before = (a: Loc, b: Loc) => a.line < b.line || (a.line === b.line && a.offset <= b.offset);
 
-// The fixes tsserver offers for each diagnostic that covers the caret.
+type CodeFix = { description: string; changes: FileCodeEdits[]; fixId?: string; fixAllDescription?: string };
+
+// tsserver's fixes for one diagnostic; none when it has none or fails.
+const fixesFor = (server: TsServer, file: string, d: Diag) =>
+  server
+    .request<CodeFix[]>('getCodeFixes', {
+      file,
+      startLine: d.start.line,
+      startOffset: d.start.offset,
+      endLine: d.end.line,
+      endOffset: d.end.offset,
+      errorCodes: [d.code],
+    })
+    .catch((): CodeFix[] => []);
+
+const combined = (server: TsServer, file: string, fixId: string) =>
+  server
+    .request<{ changes: FileCodeEdits[] }>('getCombinedCodeFix', { scope: { type: 'file', args: { file } }, fixId })
+    .then((r) => r.changes)
+    .catch((): FileCodeEdits[] => []);
+
+// The fixes tsserver offers for each diagnostic that covers the caret, each followed by its fix all in file when that
+// changes more than this fix does.
 async function codeFixes(server: TsServer, at: At): Promise<TsReply> {
   const diags = (await diagnosticsOf(server, at.file, true)).filter((d) => before(d.start, at) && before(at, d.end));
-  const lists = await Promise.all(
-    diags.map((d) =>
-      server
-        .request<{ description: string; changes: FileCodeEdits[] }[]>('getCodeFixes', {
-          file: at.file,
-          startLine: d.start.line,
-          startOffset: d.start.offset,
-          endLine: d.end.line,
-          endOffset: d.end.offset,
-          errorCodes: [d.code],
-        })
-        .catch(() => []),
-    ),
-  );
+  const lists = await Promise.all(diags.map((d) => fixesFor(server, at.file, d)));
   const seen = new Set<string>();
+  const fixes: TsFix[] = [];
+  for (const f of lists.flat()) {
+    if (seen.has(f.description)) continue;
+    seen.add(f.description);
+    fixes.push({ description: f.description, files: fileEdits(server.root, f.changes), fixId: f.fixId });
+    if (!f.fixId || seen.has(f.fixId)) continue;
+    seen.add(f.fixId);
+    const all = await combined(server, at.file, f.fixId);
+    if (all.length && JSON.stringify(all) !== JSON.stringify(f.changes))
+      fixes.push({
+        description: `${f.fixAllDescription ?? f.description} (fix all in file)`,
+        files: fileEdits(server.root, all),
+        fixId: f.fixId,
+      });
+  }
+  return { fixes };
+}
+
+// The text with tsserver's edits to one file applied.
+const applied = (text: string, edits: FileCodeEdits['textChanges']) =>
+  edits
+    .map((e) => ({ from: offsetAt(text, e.start), to: offsetAt(text, e.end), insert: e.newText }))
+    .sort((a, b) => b.from - a.from)
+    .reduce((t, e) => t.slice(0, e.from) + e.insert + t.slice(e.to), text);
+
+// Applies the combined fix of each fixId in turn (every fix tsserver offers in the file when ids is empty), each on the
+// text the last one left; the result is one edit of this file, edits to other files dropped.
+async function fixAll(server: TsServer, file: string, text: string, ids: string[]): Promise<TsReply> {
+  if (!ids.length) {
+    const lists = await Promise.all((await diagnosticsOf(server, file)).map((d) => fixesFor(server, file, d)));
+    ids = [...new Set(lists.flat().flatMap((f) => (f.fixId ? [f.fixId] : [])))];
+  }
+  let now = text;
+  for (const id of ids) {
+    const mine = (await combined(server, file, id)).filter((c) => c.fileName === file).flatMap((c) => c.textChanges);
+    if (!mine.length) continue;
+    now = applied(now, mine);
+    await server.sync(file, now);
+  }
+  return { edits: now === text ? [] : [wholeEdit(server.root, file, text, now)] };
+}
+
+// One edit from the first to the last character that differ between before and after.
+function wholeEdit(root: string, file: string, before: string, after: string): TsFileEdits {
+  let start = 0;
+  while (start < before.length && before[start] === after[start]) start++;
+  let tail = 0;
+  while (
+    tail < before.length - start &&
+    tail < after.length - start &&
+    before[before.length - 1 - tail] === after[after.length - 1 - tail]
+  )
+    tail++;
+  const from = locAt(before, start);
+  const to = locAt(before, before.length - tail);
   return {
-    fixes: lists
-      .flat()
-      .filter((f) => !seen.has(f.description) && seen.add(f.description))
-      .map((f) => ({ description: f.description, files: fileEdits(server.root, f.changes) })),
+    path: path.relative(root, file),
+    edits: [
+      {
+        line: from.line,
+        col: from.offset,
+        endLine: to.line,
+        endCol: to.offset,
+        insert: after.slice(start, after.length - tail),
+      },
+    ],
   };
 }
 
@@ -817,6 +888,7 @@ const OPS: Record<TsOp, (a: Ask) => Promise<TsReply>> = {
   rename: async (a) => (a.name ? rename(a.server, a.at, a.name) : { error: 'rename needs a name' }),
   codeFixes: (a) => codeFixes(a.server, a.at),
   organizeImports: (a) => organizeImports(a.server, a.at.file),
+  fixAll: (a) => fixAll(a.server, a.at.file, a.text, a.name ? a.name.split(',') : []),
   signatureHelp: (a) => signatureHelp(a.server, a.at),
   definition: (a) => definition(a.server, a.at),
   typeDefinition: (a) => definition(a.server, a.at, 'typeDefinition'),

@@ -455,6 +455,33 @@ const organizeImportsCmd: Command = (view) => {
   return true;
 };
 
+// Applies tsserver's combined fixes (every fix it offers in the file when fixIds is empty) as one undo step.
+async function fixAll(view: EditorView, fixIds: string[], label: string) {
+  const doc = view.state.doc;
+  const r = await requestTs(view, 'fixAll', undefined, undefined, undefined, fixIds.join(',') || undefined);
+  if (!r || !('edits' in r)) return r && 'error' in r && toast(r.error, { tone: 'err' });
+  const path = view.state.facet(formatTarget)?.path;
+  const mine = r.edits.find((f) => f.path === path);
+  if (!mine?.edits.length) toast(`${label}: nothing to fix`);
+  else if (view.state.doc === doc)
+    view.dispatch({ changes: changesOf(doc, mine), userEvent: 'input.fixAll', annotations: isolateHistory.of('full') });
+}
+
+const fixAllCommand = (id: string, label: string, fixIds: string[]): EditorCommand => ({
+  id: `editor:${id}`,
+  label: `TypeScript: ${label}`,
+  key: '',
+  run: (view) => {
+    void fixAll(view, fixIds, label);
+    return true;
+  },
+});
+const FIX_ALL_COMMANDS = [
+  fixAllCommand('addMissingImports', 'Add All Missing Imports', ['fixMissingImport']),
+  fixAllCommand('removeUnused', 'Remove Unused Declarations', ['unusedIdentifier_delete']),
+  fixAllCommand('fixAll', 'Fix All', []),
+];
+
 // F2 opens the rename input on the symbol at the caret.
 const renameCmd: Command = (view) => {
   const w = view.state.wordAt(view.state.selection.main.head);
@@ -564,7 +591,12 @@ const suggestCommand = {
   run: startCompletion,
 };
 
-export const TS_COMMANDS: EditorCommand[] = [...TS_KEYS.map(commandOf), typeDefinitionCommand, suggestCommand];
+export const TS_COMMANDS: EditorCommand[] = [
+  ...TS_KEYS.map(commandOf),
+  typeDefinitionCommand,
+  suggestCommand,
+  ...FIX_ALL_COMMANDS,
+];
 export const PY_COMMANDS: EditorCommand[] = [...PY_KEYS.map(commandOf), typeDefinitionCommand, suggestCommand];
 
 const gotoOnClick = EditorView.domEventHandlers({

@@ -328,6 +328,7 @@ export function chatFileRoutes(): Record<string, Entry<ChatCtx>> {
           'rename',
           'codeFixes',
           'organizeImports',
+          'fixAll',
           'signatureHelp',
           'navtree',
           'navto',

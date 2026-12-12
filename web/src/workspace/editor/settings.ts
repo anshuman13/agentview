@@ -26,6 +26,7 @@ export const renderWhitespace = setting<RenderWhitespace>('renderWhitespace', 'n
 export type AutoSave = 'off' | 'afterDelay' | 'onFocusChange';
 export const autoSave = setting<AutoSave>('autoSave', 'off');
 export const organizeOnSave = setting<boolean>('organizeOnSave', false);
+export const addImportsOnSave = setting<boolean>('addImportsOnSave', false);
 export const updateImportsOnPaste = setting<boolean>('updateImportsOnPaste', true);
 export const fixAllOnSave = setting<boolean>('fixAllOnSave', false);
 export const enablePreview = setting<boolean>('enablePreview', true);

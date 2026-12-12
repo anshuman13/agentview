@@ -459,6 +459,35 @@ test('live tsserver: pasting copied names into another file adds their imports, 
   await expect(content).toContainText('mentions: number[] = [];');
 });
 
+test('live tsserver: Quick Fix offers fix all in file, Add All Missing Imports adds two at once', async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.context().addCookies([{ name: 'av-ts', value: '1', domain: 'localhost', path: '/' }]);
+  const code = 'export const mentions: number[] = [limit, twice];\n';
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => r.fulfill({ json: { content: code, mtime: 1 } }),
+  );
+  await openExplorer(page);
+  await page.getByRole('tree', { name: 'Files' }).locator('[data-path="server/src/session/chatMentions.ts"]').click();
+  const content = page.locator('.cd-pane .cm-content');
+  await expect(content).toContainText('[limit, twice]');
+
+  await content.getByText('limit', { exact: true }).click();
+  await page.keyboard.press('ControlOrMeta+.');
+  const pick = page.getByRole('dialog', { name: 'Quick Fix' });
+  await expect(pick.getByRole('option', { name: /\(fix all in file\)$/ })).toBeVisible({ timeout: 20_000 });
+  await page.keyboard.press('Escape');
+
+  await page.keyboard.press('Meta+Shift+p');
+  await page.keyboard.type('Add All Missing Imports');
+  await expect(page.locator('.palette')).toContainText('TypeScript: Add All Missing Imports');
+  await page.keyboard.press('Enter');
+  await expect(content).toContainText('import { limit, twice } from "./compaction";', { timeout: 20_000 });
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(content).not.toContainText('import');
+  await expect(content).toContainText('[limit, twice]');
+});
+
 test('Biome lint diagnostics show a squiggle and Cmd+. applies the safe fixes or disables the rule', async ({
   page,
 }, info) => {

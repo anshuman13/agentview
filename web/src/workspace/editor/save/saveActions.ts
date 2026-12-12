@@ -12,6 +12,7 @@ import {
   autoSave,
   fixAllOnSave,
   formatOnSave,
+  addImportsOnSave,
   insertFinalNewline,
   organizeOnSave,
   trimFinalNewlines,
@@ -24,6 +25,7 @@ import {
   type FileTarget,
   hasLanguageServer,
   isPyFile,
+  isTsFile,
   requestLintText,
   requestTsText,
 } from '../ts/tsApi';
@@ -67,9 +69,21 @@ async function organizeImports(target: FileTarget, text: string) {
   return mine?.edits.length ? applyFileEdits(text, mine) : text;
 }
 
+async function addMissingImports(target: FileTarget, text: string) {
+  const r = await requestTsText(target, 'fixAll', text, { name: 'fixMissingImport' });
+  if (!r) throw new Error('the language server could not be reached');
+  if ('error' in r) throw new Error(r.error);
+  const mine = 'edits' in r ? r.edits.find((f) => f.path === target.path) : undefined;
+  return mine?.edits.length ? applyFileEdits(text, mine) : text;
+}
+
+type SaveOn = { addImports?: boolean; organize: boolean; fixAll: boolean; format: boolean } & FileSteps;
+
 // The steps a save runs, in VS Code's order: file settings, code actions on save, then Format on save.
-export function saveSteps(target: FileTarget, on: { organize: boolean; fixAll: boolean; format: boolean } & FileSteps) {
+export function saveSteps(target: FileTarget, on: SaveOn) {
   const steps = fileSteps(target.path, on);
+  if (on.addImports && isTsFile(target.path))
+    steps.push({ label: 'Add Missing Imports', run: (text) => addMissingImports(target, text) });
   if (on.organize && hasLanguageServer(target.path))
     steps.push({ label: 'Organize Imports', run: (text) => organizeImports(target, text) });
   if (on.fixAll)
@@ -106,6 +120,7 @@ const fileSettings = (path: string): FileSteps => {
 
 export const settingsSteps = (target: FileTarget) =>
   saveSteps(target, {
+    addImports: addImportsOnSave.get(),
     organize: organizeOnSave.get(),
     fixAll: fixAllOnSave.get(),
     format: projectConfig(target.path).formatOnSave ?? formatOnSave.get(),

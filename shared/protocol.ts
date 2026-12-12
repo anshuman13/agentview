@@ -891,6 +891,7 @@ export type TsOp =
   | 'rename'
   | 'codeFixes'
   | 'organizeImports'
+  | 'fixAll'
   | 'signatureHelp'
   | 'navtree'
   | 'navto'
@@ -950,7 +951,8 @@ export type LintReply = { diagnostics: LintDiagnostic[]; fixed?: string } | { er
 export type LintRuleReply = { fixed: string; caret?: number } | { error: string };
 // Edits in one file (a rename, a fix): 1-based spans in tsserver's text of it, each replaced by insert.
 export type TsFileEdits = { path: string; edits: (Omit<TsSpan, 'path' | 'text'> & { insert: string })[] };
-export type TsFix = { description: string; files: TsFileEdits[] };
+// fixId names the fix's kind, so fixAll can apply it everywhere in the file.
+export type TsFix = { description: string; files: TsFileEdits[]; fixId?: string };
 // A refactor tsserver offers for the selection (refactors); refactorEdits sends refactor and action back.
 export type TsRefactor = { refactor: string; action: string; description: string };
 export type TsRefactorPick = Pick<TsRefactor, 'refactor' | 'action'>;

@@ -328,8 +328,10 @@ info), `completions` (`{completions}`: name, kind, sort text, and for an auto-im
 `completionDetails` (with the chosen `entry`: `{details: {text, docs, edits}}`, the import edits as 0-based offsets in
 `text`) or `rename` (with the new `name`: `{rename: [{path, edits}]}`, each edit a 1-based span and its `insert`, files
 outside the project dropped; a symbol tsserver cannot rename answers `{error}` with its reason), `codeFixes`
-(`{fixes: [{description, files}]}`, tsserver's fixes for each diagnostic or suggestion covering `pos`, files in the
-same shape as a rename), `organizeImports` (`{edits: [{path, edits}]}` for the whole file), `navtree` (`{symbols}`,
+(`{fixes: [{description, files, fixId}]}`, tsserver's fixes for each diagnostic or suggestion covering `pos`, files in
+the same shape as a rename, each fix with a `fixId` followed by its `getCombinedCodeFix` as "<fix> (fix all in file)"
+when that changes more), `fixAll` (`{edits}`: one edit of the file after the combined fix of each fixId in `name`,
+comma-separated, or of every fixId the file's diagnostics offer when `name` is empty), `organizeImports` (`{edits: [{path, edits}]}` for the whole file), `navtree` (`{symbols}`,
 every symbol of the file with its kind, 1-based line and column and nesting `depth`) or `navto` (with the query as
 `name`: `{symbols}` across the project, each with its `path` and `container`); `pos` is the 0-based
 offset in `text`. A failed request answers `{error}`.
@@ -367,6 +369,8 @@ In the file view (`web/src/workspace/editor/ts/tsClient.ts`, only for those exte
   Fix... action for its start. Picking one applies its edits through the rename path (`editor/ts/tsEdits.ts`): one undo
   step per mounted view, unsaved text for other open tabs, and files that are not open written at once. With no fix
   there a toast says so. The refactors for the selection follow the fixes (detail Refactor).
+- Palette: TypeScript: Add All Missing Imports (`fixMissingImport`), Remove Unused Declarations
+  (`unusedIdentifier_delete`) and Fix All (every fixable diagnostic) run `fixAll` and apply the result as one undo step.
 - ⌃⇧R (palette: Editor: Refactor...) lists tsserver's `getApplicableRefactors` for the selection or caret alone (Extract
   to function or constant in module or inner scope, Move to a new file, Convert import/export forms, Convert to
   template string, Infer function return type; interactive ones left out). Picking one asks `getEditsForRefactor`
@@ -494,7 +498,7 @@ Settings > Editor (`web/src/app/shell/settings/EditorSettings.tsx`, values in `w
 each kept per browser as `agentview.<name>`) holds Code font size (moved from Appearance), Tab size (2, 4 or 8, default
 2) and Insert spaces (on), the indent of a file with no indented line; Word wrap (off), the wrap toggle's state when a
 file opens; Enable preview (on), see Tabs; Auto Save (Off, After delay or On focus change), Trim trailing
-whitespace, Insert final newline, Trim final newlines, Organize imports on save, Fix all on save, Format on save, Format on paste and Format on type (all off); Update imports on paste (on, see TypeScript); Rulers (empty: comma-separated columns, each drawn as a thin vertical line at that
+whitespace, Insert final newline, Trim final newlines, Add missing imports on save (`source.addMissingImports`, before Organize imports), Organize imports on save, Fix all on save, Format on save, Format on paste and Format on type (all off); Update imports on paste (on, see TypeScript); Rulers (empty: comma-separated columns, each drawn as a thin vertical line at that
 column in the code font, `editor/decor/rulers.ts`); Bracket pair colorization (on: (), [] and {} coloured by nesting depth
 with `--bracket-1..3`, brackets in strings and comments skipped via the syntax tree, `editor/decor/bracketColors.ts`); Highlight Unicode (on: as VS Code's `editor.unicodeHighlight`, invisible characters (U+200B to U+200F, U+2028/9, U+FEFF after the first position, non-breaking space) and characters that look like ASCII (Cyrillic and Greek look-alikes, fullwidth forms, minus sign, and curly quotes outside strings) get a boxed outline; look-alikes in comments, in words with other non-Latin letters, and in Markdown and plain text files are skipped; the hover names the character and code point and offers Replace with or Remove, `editor/decor/unicode.ts`); Linked editing (on, see Tags in JSX, TSX and HTML); Emmet (on, see Emmet); Word based suggestions (on, see Keys and editing aids); Inlay hints (On, Off or While holding ⌃⌥, see TypeScript); Minimap (off) and Sticky scroll (on), read by those features; and Render whitespace
 (None or Boundary: every tab and space except a single space between words, drawn as faint dots and arrows). The open

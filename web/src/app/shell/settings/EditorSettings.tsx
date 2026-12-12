@@ -8,6 +8,7 @@ import {
   bracketPairColors,
   unicodeHighlightSetting,
   linkedEditingSetting,
+  addImportsOnSave,
   emmetSetting,
   enablePreview,
   fixAllOnSave,
@@ -125,6 +126,11 @@ export function EditorSettings({ onBack }: { onBack: () => void }) {
       <SwitchRow label="Trim trailing whitespace" hint="On save, except in Markdown" value={trimTrailingWhitespace} />
       <SwitchRow label="Insert final newline" hint="End the file with a newline on save" value={insertFinalNewline} />
       <SwitchRow label="Trim final newlines" hint="Keep one newline at the end on save" value={trimFinalNewlines} />
+      <SwitchRow
+        label="Add missing imports on save"
+        hint="TypeScript and JavaScript files (source.addMissingImports)"
+        value={addImportsOnSave}
+      />
       <SwitchRow label="Organize imports on save" hint="TypeScript and JavaScript files" value={organizeOnSave} />
       <SwitchRow
         label="Update imports on paste"

@@ -18,6 +18,8 @@ describe('save pipeline', () => {
   it('runs code actions, then format, then the write', () => {
     expect(saveSteps({ path: 'src/a.ts' }, all).map((s) => s.label)).toEqual(['Organize Imports', 'Fix all', 'Format']);
     expect(saveSteps({ path: 'README.md' }, all).map((s) => s.label)).toEqual(['Fix all', 'Format']);
+    expect(saveSteps({ path: 'src/a.ts' }, { ...all, addImports: true })[0]?.label).toBe('Add Missing Imports');
+    expect(saveSteps({ path: 'a.py' }, { ...all, addImports: true })[0]?.label).toBe('Organize Imports');
     expect(saveSteps({ path: 'src/a.ts' }, { organize: false, fixAll: false, format: false })).toEqual([]);
   });
 
