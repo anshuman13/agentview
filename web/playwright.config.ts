@@ -90,6 +90,8 @@ export default defineConfig({
     baseURL: `http://localhost:${WEB}`,
     headless: true,
     serviceWorkers: 'block',
+    // Menus, dialogs and toasts skip their open and close animations, so each click does not wait for them to settle.
+    reducedMotion: 'reduce',
   },
   projects: [{ name: 'webkit', use: { browserName: 'webkit', viewport: { width: 1440, height: 900 } } }],
   webServer: [
