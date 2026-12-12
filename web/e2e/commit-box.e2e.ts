@@ -384,6 +384,15 @@ test('Show Git Output lists runs newest first, polls a running one, and opens fr
     'git commit -q -m Add login retry',
   ]);
   await expect(rows.nth(0).getByRole('status', { name: 'Running' })).toBeVisible();
+  const tail = rows.nth(0).locator('.scm-output-text');
+  await expect(tail).toContainText('pre-push: check 1 passed');
+  await expect(tail).toContainText('Writing objects: 60%');
+  expect(
+    await tail.evaluate((el) => [
+      el.scrollHeight > el.clientHeight,
+      el.scrollHeight - el.scrollTop - el.clientHeight < 8,
+    ]),
+  ).toEqual([true, true]);
   await expect(rows.nth(1).locator('.scm-output-code')).toHaveText('exit 1');
   await rows.nth(1).getByRole('button').click();
   await expect(rows.nth(1).locator('.scm-output-text')).toContainText('would be overwritten by checkout');

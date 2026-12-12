@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { GitRun } from '../../../../shared/protocol';
 import { errText } from '../../../../shared/util';
 import { createStore } from '../../ui/hooks/createStore';
@@ -19,10 +19,17 @@ export const gitFailed = (err: unknown) =>
 
 const took = (ms?: number) => (ms === undefined ? '' : ms < 1000 ? `${ms}ms` : `${(ms / 1000).toFixed(1)}s`);
 
+// A running row starts open and keeps its tail in view until the user scrolls up; it stays open once the run ends.
 function RunRow({ run }: { run: GitRun }) {
-  const [shown, setShown] = useState(false);
+  const [shown, setShown] = useState(!!run.running);
+  const pre = useRef<HTMLPreElement>(null);
+  const atEnd = useRef(true);
   const failed = !run.running && run.code !== 0;
   const out = [run.stderr, run.stdout].filter(Boolean).join('\n').trim();
+  useLayoutEffect(() => {
+    const el = pre.current;
+    if (el && run.running && atEnd.current) el.scrollTop = el.scrollHeight;
+  });
   return (
     <li className={cx('scm-output-run', failed && 'failed')}>
       <Pressable className="scm-output-row" aria-expanded={shown} onClick={() => setShown(!shown)}>
@@ -35,7 +42,18 @@ function RunRow({ run }: { run: GitRun }) {
         )}
         <span className="scm-output-age">{age(run.at)}</span>
       </Pressable>
-      {shown && <pre className="scm-output-text">{out || (run.running ? 'Running...' : 'No output')}</pre>}
+      {shown && (
+        <pre
+          ref={pre}
+          className="scm-output-text"
+          onScroll={(e) => {
+            const el = e.currentTarget;
+            atEnd.current = el.scrollHeight - el.scrollTop - el.clientHeight < 8;
+          }}
+        >
+          {out || (run.running ? 'Running...' : 'No output')}
+        </pre>
+      )}
     </li>
   );
 }

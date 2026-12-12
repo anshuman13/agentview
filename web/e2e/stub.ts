@@ -960,7 +960,18 @@ const GET: Record<string, (u: URL) => unknown> = {
   '/api/git/output': () => ({
     runs: [
       { id: 4, args: ['status', '--porcelain=v2', '-b', '-z', '-uall'], at: Date.now() - 2000, ms: 12, code: 0 },
-      { id: 3, args: ['push', 'origin', 'fix-login'], at: Date.now() - 4000, running: true, write: true },
+      {
+        id: 3,
+        args: ['push', 'origin', 'fix-login'],
+        at: Date.now() - 4000,
+        running: true,
+        write: true,
+        stdout: '',
+        stderr: [
+          ...Array.from({ length: 40 }, (_, i) => `pre-push: check ${i + 1} passed`),
+          'Writing objects: 60%',
+        ].join('\n'),
+      },
       {
         id: 2,
         args: ['checkout', '-q', 'release', '--'],
