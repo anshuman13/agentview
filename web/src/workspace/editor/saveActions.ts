@@ -5,6 +5,7 @@ import { FILES_CHANGED, fileRequest } from '../fileApi';
 import { bufferKeys, editorsDirty, getBuffer, onBuffersChange, setBuffer } from './buffers';
 import { addEditorCommands } from './commands';
 import { diskText, eolKnown, readEol } from './eol';
+import { projectConfig } from './config/projectConfig';
 import { noteEncoding, writeEncoding } from './encoding';
 import { formatEdits, requestFormat } from './format';
 import {
@@ -93,18 +94,22 @@ export function saveSteps(target: FileTarget, on: { organize: boolean; fixAll: b
   return steps;
 }
 
-const fileSettings = (): FileSteps => ({
-  trimWhitespace: trimTrailingWhitespace.get(),
-  trimNewlines: trimFinalNewlines.get(),
-  finalNewline: insertFinalNewline.get(),
-});
+// The project's .editorconfig and .vscode/settings.json values over the browser's.
+const fileSettings = (path: string): FileSteps => {
+  const p = projectConfig(path);
+  return {
+    trimWhitespace: p.trimTrailingWhitespace ?? trimTrailingWhitespace.get(),
+    trimNewlines: trimFinalNewlines.get(),
+    finalNewline: p.insertFinalNewline ?? insertFinalNewline.get(),
+  };
+};
 
 export const settingsSteps = (target: FileTarget) =>
   saveSteps(target, {
     organize: organizeOnSave.get(),
     fixAll: fixAllOnSave.get(),
-    format: formatOnSave.get(),
-    ...fileSettings(),
+    format: projectConfig(target.path).formatOnSave ?? formatOnSave.get(),
+    ...fileSettings(target.path),
   });
 
 // Auto Save after delay runs only the file settings, and keeps the whitespace on the lines being typed.
@@ -114,7 +119,7 @@ function autoSaveSteps(key: string, path: string, text: string) {
     state && state.doc.toString() === text
       ? new Set(state.selection.ranges.map((r) => state.doc.lineAt(r.head).number))
       : undefined;
-  return fileSteps(path, fileSettings(), keep);
+  return fileSteps(path, fileSettings(path), keep);
 }
 
 // Runs the steps in order, then writes; a failed step is reported and skipped, so the save still happens.

@@ -58,7 +58,7 @@ export function EditorItems() {
         </Tooltip>
       </span>
       <span data-drop="-1">
-        <Tooltip text="Select Indentation" describe={false}>
+        <Tooltip text={`Select Indentation (${status.indentFrom})`} describe={false}>
           <Pressable className="item" onClick={() => setPick('indent')}>
             {indent.spaces ? 'Spaces' : 'Tab Size'}: {indent.size}
           </Pressable>

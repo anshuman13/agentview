@@ -70,6 +70,8 @@ export type EditorStatus = {
   selected: number;
   selections: number;
   indent: Indent;
+  // Where the indent came from, for the status bar tooltip.
+  indentFrom: string;
   eol: Eol;
   encoding: Encoding;
   language: string;

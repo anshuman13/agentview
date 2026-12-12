@@ -84,20 +84,40 @@ const indentExtension = (i: Indent) => [
   indentUnit.of(i.spaces ? ' '.repeat(i.size) : '\t'),
   EditorState.tabSize.of(i.size),
 ];
-// An indent picked in the status bar, kept per file while the page lives.
+// An indent picked in the status bar, kept per file while the page lives, and where each file's indent came from.
 const picked = new Map<string, Indent>();
+const indentFrom = new Map<string, string>();
 
 export function setIndent(view: EditorView, path: string, indent: Indent, convert = false) {
   picked.set(path, indent);
+  indentFrom.set(path, 'picked for this file');
   view.dispatch({
     effects: indentConf.reconfigure(indentExtension(indent)),
     changes: convert ? convertIndent(view.state, indent) : undefined,
   });
 }
 
+// Where an indent comes from: the project or browser setting, detected from the content unless the project fixes it.
+export type IndentConfig = { fallback: Indent; detect: boolean; from: string };
+
+function startIndent(path: string, text: string, c: IndentConfig): Indent {
+  const own = picked.get(path);
+  if (own) return own;
+  const { tabs, spaced } = indentCounts(text);
+  const detected = c.detect && tabs + spaced > 0;
+  indentFrom.set(path, detected ? 'detected from content' : `from ${c.from}`);
+  return detected ? detectIndent(text, c.fallback) : c.fallback;
+}
+
 // The file's indent as tab size and indent unit, and a plugin that publishes the status on the next frame after a
 // selection, doc or indent change.
-export function statusInfo(path: string, text: string, language: string, fallback = FALLBACK): Extension {
+export function statusInfo(
+  path: string,
+  text: string,
+  language: string,
+  indent: IndentConfig = { fallback: FALLBACK, detect: true, from: 'Settings' },
+): Extension {
+  const start = startIndent(path, text, indent);
   const plugin = ViewPlugin.define((view) => {
     let frame = 0;
     const publish = () => {
@@ -107,6 +127,7 @@ export function statusInfo(path: string, text: string, language: string, fallbac
         path,
         ...caretInfo(view.state),
         indent: indentOf(view.state),
+        indentFrom: indentFrom.get(path) ?? '',
         eol: eolOf(path),
         encoding: encodingOf(path),
         language,
@@ -135,5 +156,5 @@ export function statusInfo(path: string, text: string, language: string, fallbac
       },
     };
   });
-  return [indentConf.of(indentExtension(picked.get(path) ?? detectIndent(text, fallback))), plugin];
+  return [indentConf.of(indentExtension(start)), plugin];
 }

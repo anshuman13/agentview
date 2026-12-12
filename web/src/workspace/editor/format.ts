@@ -9,6 +9,7 @@ import { toast } from '../../ui';
 import { createStore } from '../../ui/hooks/createStore';
 import { save, stored } from '../../ui/util';
 import { languageName } from './commands';
+import { projectConfig } from './config/projectConfig';
 
 export type Edit = { from: number; to: number; insert: string };
 
@@ -35,10 +36,10 @@ export function selectedLines(state: EditorState): [number, number] {
   return [first.number, to > from && to === last.from ? last.number - 1 : last.number];
 }
 
-// Configure Default Formatter...: a formatter id per language, per browser.
+// Configure Default Formatter...: a formatter id per language, per browser; the project's editor.defaultFormatter wins.
 const DEFAULTS = 'agentview.defaultFormatter';
 export const defaultFormatter = (path: string): string | undefined =>
-  stored<Record<string, string>>(DEFAULTS, {})[languageName(path)];
+  projectConfig(path).defaultFormatter ?? stored<Record<string, string>>(DEFAULTS, {})[languageName(path)];
 export function setDefaultFormatter(path: string, id: string) {
   save(DEFAULTS, { ...stored<Record<string, string>>(DEFAULTS, {}), [languageName(path)]: id });
 }

@@ -28,6 +28,7 @@ import { createPath, deletePath, renamePath } from '../workspace/fileOps.js';
 import { tsRequest } from '../workspace/tsserver.js';
 import { PY_FILE, pyRequest } from '../workspace/pyright.js';
 import { projectSnippets } from '../workspace/snippets.js';
+import { editorConfig } from '../workspace/editorConfig.js';
 import { localHistory } from '../workspace/localHistory.js';
 import { searchFiles, searchOptions } from '../workspace/search.js';
 import type { ClientMessage } from '../../../shared/protocol.js';
@@ -252,6 +253,7 @@ export function chatFileRoutes(): Record<string, Entry<ChatCtx>> {
       }),
     ),
     'ANY /api/snippets': entry(({ chat }) => projectSnippets(codeDir(chat))),
+    'ANY /api/editor-config': entry(({ url, chat }) => editorConfig(codeDir(chat), url.searchParams.get('path') ?? '')),
     'POST /api/lint': entry(
       ({ body, chat }) => lintFile(codeDir(chat), body.path, body.text),
       z.object({ path: z.string(), text: z.string() }),

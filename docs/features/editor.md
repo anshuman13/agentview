@@ -460,6 +460,23 @@ with `--bracket-1..3`, brackets in strings and comments skipped via the syntax t
 (None or Boundary: every tab and space except a single space between words, drawn as faint dots and arrows). The open
 editor follows a change at once. Settings search finds each row by its label or hint.
 
+### Project editor settings
+
+A repo's own settings override the browser's for each file, in VS Code's order: `.editorconfig` over
+`.vscode/settings.json` (its `[python]`-style language blocks over its top level) over Settings > Editor.
+`GET /api/editor-config?path=` (`server/src/workspace/editorConfig.ts`) returns the file's `.editorconfig` chain
+(nearest first, up to the project folder, ending at `root = true`) and the JSONC settings; `web/src/workspace/editor/config/`
+matches the section globs (`*`, `**`, `?`, `[seq]`, `[!seq]`, `{a,b}`, `{1..3}`; a glob without `/` matches the file
+name in any folder) and merges them when the editor opens a file (read again after 10 s). Read: `indent_style`,
+`indent_size`, `tab_width`, `end_of_line`, `insert_final_newline`, `trim_trailing_whitespace` and `editor.tabSize`,
+`editor.insertSpaces`, `editor.detectIndentation`, `editor.rulers`, `editor.formatOnSave`, `editor.defaultFormatter`
+(Biome, Prettier, Ruff, Go and rust-analyzer extension ids), `files.eol`, `files.insertFinalNewline`,
+`files.trimTrailingWhitespace`. An `.editorconfig` indent is used as is; otherwise the indent is detected from the
+content unless `editor.detectIndentation` is false, with the project's value as the fallback. A file without line
+breaks (a new one) takes the project's line endings. The status bar indent tooltip says where the indent came from
+(`.editorconfig`, `.vscode/settings.json`, Settings, detected from content or picked for this file). `charset` is not
+applied.
+
 ## Keyboard Shortcuts
 
 ⌘K ⌘S (in a file or anywhere outside a terminal) or the palette's Preferences: Open Keyboard Shortcuts opens Settings >

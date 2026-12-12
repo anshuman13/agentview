@@ -83,6 +83,49 @@ test('status bar: Ln/Col, selection, indent, encoding, EOL and language', async 
   await expect.poll(() => content.evaluate((el) => el.textContent?.includes('\t\treturn 1'))).toBe(true);
 });
 
+test('a project .editorconfig sets tabs, line endings and save actions', async ({ page }) => {
+  const puts: string[] = [];
+  await page.route(
+    (u) => u.pathname === '/api/editor-config',
+    (r) =>
+      r.fulfill({
+        json: {
+          editorconfig: [
+            {
+              dir: '',
+              text: 'root = true\n[*]\nindent_style = space\n[*.{ts,tsx}]\nindent_style = tab\ntab_width = 3\nend_of_line = crlf\ninsert_final_newline = true\ntrim_trailing_whitespace = true\n',
+            },
+          ],
+          settings: { 'editor.tabSize': 8 },
+        },
+      }),
+  );
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => {
+      if (r.request().method() !== 'PUT') return r.fulfill({ json: { content: 'if (a) {  ', mtime: 1 } });
+      puts.push(r.request().postData() ?? '');
+      return r.fulfill({ json: { mtime: 2 } });
+    },
+  );
+  await openExplorer(page);
+  await page.getByRole('tree', { name: 'Files' }).locator('[data-path="server/src/session/compaction.ts"]').click();
+  const content = page.locator('.cd-pane .cm-content');
+  await expect(content).toContainText('if (a)');
+  const bar = page.locator('footer.statusbar');
+  await expect(bar.getByText('Tab Size: 3')).toBeVisible();
+  await expect(bar.getByText('CRLF')).toBeVisible();
+  await bar.getByText('Tab Size: 3').hover();
+  await expect(page.getByRole('tooltip')).toHaveText('Select Indentation (from .editorconfig)');
+
+  await content.click();
+  await page.keyboard.press('Meta+End');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('b');
+  await page.keyboard.press('Meta+s');
+  await expect.poll(() => puts).toEqual(['if (a) {\r\n\tb\r\n']);
+});
+
 test('editor settings: wrap, whitespace and tab size reach the editor', async ({ page }, info) => {
   await page.goto('/?page=settings');
   await page.getByRole('button', { name: 'Editor', exact: true }).click();

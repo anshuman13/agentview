@@ -26,6 +26,7 @@ import { clearActiveEditor, languageModes, languageName, setActiveEditor } from 
 import { formatEdits, formatTarget } from './editor/format';
 import { formatOnInput, joinPasteFormat } from './editor/formatOnInput';
 import { statusInfo } from './editor/statusInfo';
+import { indentConfig, loadProjectConfig } from './editor/config/projectConfig';
 import {
   bracketPairColors,
   unicodeHighlightSetting,
@@ -293,7 +294,7 @@ export function Editor({
     let scroller: HTMLElement | null = null;
     const drop = () => setPick(null);
     setPick(null);
-    void languageFor(mode).then((language) => {
+    void Promise.all([languageFor(mode), loadProjectConfig(file.path, chat)]).then(([language, project]) => {
       if (cancelled) return;
       const collapse = changesOnly ? { margin: 3, minSize: 4 } : undefined;
       const editing = edit
@@ -342,7 +343,7 @@ export function Editor({
         language ?? [],
         wrap ? EditorView.lineWrapping : [],
         whitespace === 'boundary' ? boundaryWhitespace : [],
-        rulers(parseRulers(rulerText)),
+        rulers(project.rulers ?? parseRulers(rulerText)),
         brackets && !large ? bracketColors : [],
         unicode && !large ? unicodeHighlight(file.path) : [],
         large ? [] : links(file.path),
@@ -363,7 +364,12 @@ export function Editor({
           : [],
         EditorState.phrases.of({ '$ unchanged lines': '⋯ $ unchanged lines' }),
       ];
-      const status = statusInfo(file.path, file.content, languageName(mode), { spaces, size: tab });
+      const status = statusInfo(
+        file.path,
+        file.content,
+        languageName(mode),
+        indentConfig(project, { spaces, size: tab }),
+      );
       if (diff && split) {
         merge.current = new MergeView({
           a: {
