@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll } from 'bun:test';
@@ -50,3 +50,17 @@ export const route = <T>(dir: string, r: string, q: Record<string, string> | str
 
 export const post = <T = { ok: true }>(dir: string, r: string, body: Record<string, unknown>) =>
   historyRoute(dir, r, new URLSearchParams(), body) as Promise<T>;
+
+// A bare origin with main (init, two); a clone `me` tracking it, and a second clone `other` that pushes ahead.
+export function remoteSetup() {
+  const bare = tempRepo(tempDir(), ['init', '-q', '--bare', '-b', 'main']);
+  const me = tempRepo(tempDir(), ['clone', '-q', bare.dir, '.']);
+  writeFileSync(path.join(me.dir, 'a.txt'), 'one\n');
+  me.sh(['add', '.']);
+  me.sh(['commit', '-q', '-m', 'init']);
+  me.sh(['push', '-q', '-u', 'origin', 'main']);
+  const other = tempRepo(tempDir(), ['clone', '-q', bare.dir, '.']);
+  return { bare, me, other };
+}
+
+export const write = (dir: string, file: string, text: string) => writeFileSync(path.join(dir, file), text);

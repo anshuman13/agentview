@@ -1,64 +1,16 @@
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { git } from '../git.js';
 import { execText } from '../../execText.js';
 import { safeResolve } from '../paths.js';
+import { arg, type Body, exists, isAncestor, newRefName, pushed, text } from './actionArgs.js';
+import { CONFLICT_ACTIONS } from './conflicts.js';
 import { operation } from './graph.js';
 import { guardedGit } from './guard.js';
 import { applyPatch } from './patch.js';
 import { clearOriginTags } from './refs.js';
-
-type Body = Record<string, unknown>;
-
-const text = (body: Body, key: string) => {
-  const v = body[key];
-  return typeof v === 'string' ? v.trim() : '';
-};
-
-// A ref, hash or remote name from the request: present and never an option.
-function arg(body: Body, key: string, what = key) {
-  const v = text(body, key);
-  if (!v || v.startsWith('-')) throw new Error(`Pick a ${what}`);
-  return v;
-}
-
-const STASH = /^stash@\{\d+\}$/;
-
-function stashRef(body: Body) {
-  const ref = text(body, 'ref');
-  if (!STASH.test(ref)) throw new Error('ref must be stash@{n}');
-  return ref;
-}
-
-// Stash the working tree (all of it, or only `paths`), with untracked files when `untracked` is set,
-// or only the staged changes when `staged` is set.
-function stashPush(cwd: string, body: Body) {
-  const message = text(body, 'message');
-  if (body.staged && body.untracked) throw new Error('staged and untracked cannot be stashed together');
-  const paths = Array.isArray(body.paths)
-    ? body.paths.filter((p): p is string => typeof p === 'string' && p !== '')
-    : [];
-  return guardedGit(cwd, [
-    'stash',
-    'push',
-    ...(message ? ['-m', message] : []),
-    ...(body.untracked ? ['-u'] : []),
-    ...(body.staged ? ['--staged'] : []),
-    ...(paths.length ? ['--', ...paths] : []),
-  ]);
-}
-
-async function newRefName(cwd: string, body: Body, kind: 'branch' | 'tag') {
-  const name = arg(body, 'name', `${kind} name`);
-  const args = kind === 'branch' ? ['check-ref-format', '--branch', name] : ['check-ref-format', `refs/tags/${name}`];
-  await git(cwd, args).catch(() => {
-    throw new Error(`Not a valid ${kind} name: ${name}`);
-  });
-  return name;
-}
-
-const exists = (cwd: string, ref: string) =>
-  git(cwd, ['rev-parse', '--verify', '-q', ref], [0, 1]).then((h) => h.trim() !== '');
+import { REWRITE_ACTIONS } from './rewrite.js';
+import { STASH_ACTIONS } from './stash.js';
 
 const MERGE_MODES: Record<string, string[]> = {
   default: ['--no-edit'],
@@ -159,28 +111,6 @@ async function merging(cwd: string, args: string[], what: string) {
   }
 }
 
-// A stash apply or pop that conflicts exits non-zero and keeps the stash; the unmerged paths say why.
-async function stashRestore(cwd: string, body: Body, verb: 'apply' | 'pop') {
-  const ref = stashRef(body);
-  try {
-    return await guardedGit(cwd, ['stash', verb, ref]);
-  } catch (err) {
-    const unmerged = await git(cwd, ['diff', '--name-only', '--diff-filter=U']).catch(() => '');
-    if (unmerged.trim()) throw new Error(`Applying ${ref} stopped on conflicts; the stash is kept`);
-    throw err;
-  }
-}
-
-// Give a stash a new message: drop it, then store its commit again, which lists it as stash@{0}.
-async function stashRename(cwd: string, body: Body) {
-  const ref = stashRef(body);
-  const message = text(body, 'message').trim();
-  if (!message) throw new Error('Give the stash a message');
-  const sha = (await git(cwd, ['rev-parse', ref])).trim();
-  await guardedGit(cwd, ['stash', 'drop', ref]);
-  return guardedGit(cwd, ['stash', 'store', '-m', message, sha]);
-}
-
 // Add untracked paths to the repo root .gitignore, anchored at the root; a folder ends in /.
 async function ignore(cwd: string, body: Body) {
   const paths = Array.isArray(body.paths) ? body.paths.filter((p): p is string => typeof p === 'string' && !!p) : [];
@@ -224,25 +154,6 @@ async function amendCommit(cwd: string, body: Body) {
   return guardedGit(cwd, ['commit', '--amend', '-q', '-m', message]);
 }
 
-const pushed = async (cwd: string, hash: string) =>
-  (await git(cwd, ['branch', '-r', '--contains', hash])).trim() !== '';
-const parentsOf = async (cwd: string, hash: string) =>
-  (await git(cwd, ['rev-list', '--parents', '-n', '1', hash])).trim().split(' ').slice(1);
-
-// The todo lines of REWRITE_HASH (hashes split by spaces) become REWRITE_OP; the editor fails (and the rebase stops) when no line matches.
-const TODO_EDITOR =
-  'f() { awk \'BEGIN { k=split(ENVIRON["REWRITE_HASH"], h, " ") } $1=="pick" { for (i=1; i<=k; i++) if (index(h[i], $2)==1) { $1=ENVIRON["REWRITE_OP"]; n++; break } } { print } END { exit !n }\' "$1" > "$1.av" && mv "$1.av" "$1"; }; f';
-
-// The pick line of REWRITE_HASH moves above the pick line before it; fails when that line is not right after another pick.
-const SWAP_EDITOR =
-  'f() { awk \'held != "" { if ($1=="pick" && index(ENVIRON["REWRITE_HASH"], $2)==1) { print; print held; held=""; n++; next } print held; held="" } $1=="pick" && !n { held=$0; next } { print } END { if (held != "") print held; exit !n }\' "$1" > "$1.av" && mv "$1.av" "$1"; }; f';
-
-const isAncestor = (cwd: string, hash: string) =>
-  git(cwd, ['merge-base', '--is-ancestor', hash, 'HEAD']).then(
-    () => true,
-    () => false,
-  );
-
 // One `git revert` per commit, newest first; a conflict stops the run with REVERT_HEAD for the banner.
 async function revertMany(cwd: string, hashes: unknown[]) {
   if (hashes.length < 2 || hashes.some((h) => typeof h !== 'string' || !/^[0-9a-f]{4,40}$/.test(h)))
@@ -257,77 +168,6 @@ async function revertMany(cwd: string, hashes: unknown[]) {
   for (const [hash] of rows.sort((a, b) => b[1] - a[1]))
     await guardedGit(cwd, ['revert', '--no-edit', ...(await mainline(cwd, hash)), hash]);
   return { ok: true };
-}
-
-// The commit `git rebase -i` starts after (undefined: --root), once the rewrite is allowed.
-async function rewriteBase(cwd: string, hash: string, op: 'squash' | 'fixup' | 'reword' | 'edit' | 'drop' | 'swap') {
-  if (!(await isAncestor(cwd, hash))) throw new Error('This commit is not on the current branch');
-  const parents = await parentsOf(cwd, hash);
-  if (parents.length > 1) throw new Error('A merge commit cannot be rewritten');
-  const target = op === 'squash' || op === 'fixup' || op === 'swap' ? parents[0] : hash;
-  if (!target) throw new Error(`The first commit has no parent to ${op === 'swap' ? 'move past' : 'squash into'}`);
-  if ((await pushed(cwd, hash)) || (await pushed(cwd, target))) throw new Error('This commit is already pushed');
-  const base: string | undefined = (await parentsOf(cwd, target))[0];
-  if (op === 'swap' && !base) throw new Error('The first commit cannot be moved');
-  if ((await git(cwd, ['rev-list', '--merges', base ? `${base}..HEAD` : 'HEAD'])).trim())
-    throw new Error('A merge between this commit and HEAD cannot be rewritten');
-  if ((await git(cwd, ['status', '--porcelain', '--untracked-files=no'])).trim())
-    throw new Error('Commit or stash your changes first');
-  return base;
-}
-
-// Contiguous commits on HEAD's first-parent line, all unpushed: the newer ones squash into the oldest in one rebase.
-async function squashMany(cwd: string, hashes: unknown[]) {
-  if (hashes.length < 2 || hashes.some((h) => typeof h !== 'string' || !/^[0-9a-f]{4,40}$/.test(h)))
-    throw new Error('Pick two or more commits');
-  const full = (await git(cwd, ['rev-parse', ...(hashes as string[]).map((h) => `${h}^{commit}`)])).trim().split('\n');
-  const line = (await git(cwd, ['rev-list', '--first-parent', '--max-count=1000', 'HEAD'])).trim().split('\n');
-  const at = [...new Set(full)].map((h) => line.indexOf(h)).sort((a, b) => a - b);
-  if (at.includes(-1)) throw new Error('These commits are not on the current branch');
-  if (at.some((n, i) => i > 0 && n !== at[i - 1] + 1)) throw new Error('Pick commits next to each other');
-  const oldest = line[at[at.length - 1]];
-  const base = await rewriteBase(cwd, oldest, 'drop');
-  const env = {
-    GIT_SEQUENCE_EDITOR: TODO_EDITOR,
-    GIT_EDITOR: 'true',
-    REWRITE_HASH: at
-      .slice(0, -1)
-      .map((n) => line[n])
-      .join(' '),
-    REWRITE_OP: 'squash',
-  };
-  return rebaseTodo(cwd, base, env);
-}
-
-async function rebaseTodo(cwd: string, base: string | undefined, env: Record<string, string>) {
-  try {
-    return await guardedGit(cwd, ['rebase', '-i', base ?? '--root'], undefined, env);
-  } catch (err) {
-    if ((await operation(cwd)) === 'rebase') throw new Error('Rewriting stopped on conflicts');
-    throw err;
-  }
-}
-
-// Squash a commit into its parent (messages combined), fix it up into its parent (the parent's message kept), reword it,
-// stop at it to edit (amend, then continue), drop it or swap it with its parent, through `git rebase -i`. Only unpushed commits
-// on the current branch, with a clean tree and no merge between them and HEAD.
-async function rewrite(cwd: string, body: Body) {
-  const op = text(body, 'op');
-  if (op !== 'squash' && op !== 'fixup' && op !== 'reword' && op !== 'edit' && op !== 'drop' && op !== 'swap')
-    throw new Error('op must be squash, fixup, reword, edit, drop or swap');
-  if (op === 'squash' && Array.isArray(body.hashes)) return squashMany(cwd, body.hashes);
-  const hash = (await git(cwd, ['rev-parse', '--verify', `${arg(body, 'hash', 'commit')}^{commit}`])).trim();
-  const message = String(body.message ?? '');
-  if (op === 'reword' && !message.trim()) throw new Error('Commit message is empty');
-  const base = await rewriteBase(cwd, hash, op);
-  const env = {
-    GIT_SEQUENCE_EDITOR: op === 'swap' ? SWAP_EDITOR : TODO_EDITOR,
-    GIT_EDITOR: message.trim() ? 'f() { printf "%s\\n" "$REWRITE_MESSAGE" > "$1"; }; f' : 'true',
-    REWRITE_HASH: hash,
-    REWRITE_OP: op,
-    REWRITE_MESSAGE: message,
-  };
-  return rebaseTodo(cwd, base, env);
 }
 
 // Move the current branch to `hash`: soft keeps the changes staged, mixed unstaged. Never hard.
@@ -353,61 +193,6 @@ async function restoreFile(cwd: string, body: Body) {
   return guardedGit(cwd, ['checkout', from, '--', file]);
 }
 
-// Take one file back from a stash, staged; an untracked file kept by `stash push -u` sits in its third parent.
-async function stashFile(cwd: string, body: Body) {
-  const ref = stashRef(body);
-  const file = text(body, 'path');
-  if (!file) throw new Error('Pick a file');
-  const from = (await exists(cwd, `${ref}:${file}`)) ? ref : (await exists(cwd, `${ref}^3:${file}`)) ? `${ref}^3` : '';
-  if (!from) throw new Error(`${file} is not in ${ref}`);
-  return guardedGit(cwd, ['checkout', from, '--', file]);
-}
-
-const MARKER = /^(<{7}|={7}|>{7}|\|{7})/;
-const unmarked = (s: string) => s.split('\n').filter((l) => !MARKER.test(l));
-
-// Whether the working file differs from git's conflicted merge of its three stages, marker lines aside.
-async function editedConflict(cwd: string, file: string, stages: string[]) {
-  if (!['1', '2', '3'].every((s) => stages.includes(s)) || !existsSync(path.join(cwd, file))) return false;
-  const style = (await git(cwd, ['config', 'merge.conflictStyle']).catch(() => '')).trim();
-  const blobs = await Promise.all(
-    ['2', '1', '3'].map(async (s) =>
-      path.join(cwd, (await git(cwd, ['checkout-index', '--temp', `--stage=${s}`, '--', file])).split('\t')[0]),
-    ),
-  );
-  try {
-    // merge-file exits with the number of conflicts; a binary file fails and counts as unedited.
-    const merged = await execText(
-      'git',
-      ['merge-file', '-p', ...(style === 'diff3' || style === 'zdiff3' ? [`--${style}`] : []), ...blobs],
-      { cwd, ok: Array.from({ length: 127 }, (_, i) => i + 1) },
-    ).catch(() => null);
-    if (merged === null) return false;
-    const work = readFileSync(path.join(cwd, file), 'utf8');
-    return unmarked(merged).join('\n') !== unmarked(work).join('\n');
-  } finally {
-    for (const b of blobs) rmSync(b, { force: true });
-  }
-}
-
-// Take a conflicted file whole from one side and stage it; a side that deleted the file deletes it.
-async function resolveFile(cwd: string, body: Body) {
-  const side = text(body, 'side');
-  if (side !== 'ours' && side !== 'theirs') throw new Error('side must be ours or theirs');
-  const file = path.relative(cwd, safeResolve(cwd, text(body, 'path')));
-  if (!file) throw new Error('Pick a file');
-  const stages = (await git(cwd, ['ls-files', '-u', '--', file]))
-    .split('\n')
-    .filter(Boolean)
-    .map((l) => l.split(/\s/)[2]);
-  if (!stages.length) throw new Error(`${file} has no conflicts`);
-  if (!body.force && (await editedConflict(cwd, file, stages)))
-    throw new Error(`${file} has edits beyond the conflict markers`);
-  if (!stages.includes(side === 'ours' ? '2' : '3')) return guardedGit(cwd, ['rm', '-q', '--', file]);
-  await guardedGit(cwd, ['checkout', `--${side}`, '--', file]);
-  return guardedGit(cwd, ['add', '--', file]);
-}
-
 // Write `content` as the file's index text under its mode. Refused for an untracked or conflicted file, and for one
 // not in HEAD when unstaging.
 async function writeIndex(cwd: string, body: Body, unstage: boolean) {
@@ -420,7 +205,10 @@ async function writeIndex(cwd: string, body: Body, unstage: boolean) {
   if (unstage && !(await exists(cwd, `HEAD:${file}`)))
     throw new Error(`${file} is not in HEAD: unstage the whole file`);
   const blob = (
-    await execText('git', ['hash-object', '-w', '--stdin', `--path=${file}`], { cwd, input: body.content })
+    await execText('git', ['hash-object', '-w', '--stdin', `--path=${file}`], {
+      cwd,
+      input: body.content,
+    })
   ).trim();
   return guardedGit(cwd, ['update-index', '--cacheinfo', `${mode},${blob},${file}`]);
 }
@@ -670,26 +458,13 @@ const ACTIONS: Record<string, (cwd: string, body: Body) => Promise<unknown>> = {
   'undo-commit': undoCommit,
   reset,
   'restore-file': restoreFile,
-  'resolve-file': resolveFile,
   'stage-hunk': stageHunk,
   'unstage-hunk': unstageHunk,
-  rewrite,
   'apply-patch': applyPatch,
-  'stash-push': stashPush,
-  'stash-apply': (cwd, body) => stashRestore(cwd, body, 'apply'),
-  'stash-pop': (cwd, body) => stashRestore(cwd, body, 'pop'),
-  'stash-drop': (cwd, body) => guardedGit(cwd, ['stash', 'drop', stashRef(body)]),
-  'stash-file': stashFile,
   ignore,
-  'stash-rename': stashRename,
-  'stash-branch': async (cwd, body) => {
-    const name = await newRefName(cwd, body, 'branch');
-    const ref = stashRef(body);
-    // git would create and switch to the branch, then fail to restore the stash over local changes.
-    if ((await git(cwd, ['status', '--porcelain', '--untracked-files=no'])).trim())
-      throw new Error('Commit or stash your changes first');
-    return guardedGit(cwd, ['stash', 'branch', name, ref]);
-  },
+  ...STASH_ACTIONS,
+  ...REWRITE_ACTIONS,
+  ...CONFLICT_ACTIONS,
 };
 
 // Continue (no editor: git's prepared message) or abort a stopped cherry-pick, revert, merge or rebase.
@@ -699,7 +474,9 @@ for (const op of ['cherry-pick', 'revert', 'merge', 'rebase']) {
 }
 // git rebase --continue prints why it stopped on stdout; the error alone says only "code 1".
 ACTIONS['rebase-continue'] = (cwd) =>
-  guardedGit(cwd, ['rebase', '--continue'], undefined, { GIT_EDITOR: 'true' }).catch(async (err) => {
+  guardedGit(cwd, ['rebase', '--continue'], undefined, {
+    GIT_EDITOR: 'true',
+  }).catch(async (err) => {
     if ((await operation(cwd)) === 'rebase')
       throw new Error('Resolve the conflicts and stage the files, then continue');
     throw err;
@@ -726,6 +503,9 @@ export function historyAction(cwd: string, route: string, body: Body) {
   if (!run) return undefined;
   return (async () => {
     const result = await run(cwd, body).finally(() => TAG_STATE.has(route) && clearOriginTags(cwd));
-    return { ok: true, ...(result && typeof result === 'object' ? result : {}) };
+    return {
+      ok: true,
+      ...(result && typeof result === 'object' ? result : {}),
+    };
   })();
 }
