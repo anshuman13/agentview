@@ -274,7 +274,7 @@ fades in over `--t-quick` on `--curve`, pressed is one step darker, disabled `--
 it, `href` renders a link with the button look. One primary per view.
 `<SplitButton label icon onClick menu>` is a primary Button with a chevron that opens a Menu of related actions,
 anchored to the whole split (Source control's Commit). `ShowAll` and `ShowToggle` are the small ghost "Show all N"
-and fold buttons; `Pressable` is an unstyled button for custom tiles (`.tile`).
+and fold buttons; `ShowMore` is the "Show N more of M" button after the first `ROW_CAP` (500) rows of a long list; `Pressable` is an unstyled button for custom tiles (`.tile`).
 
 ### IconButton
 `<IconButton icon label toolbar on spin href>` (`.ib`): a 16px codicon in a 20px box (rows) or 22px (`toolbar`),
