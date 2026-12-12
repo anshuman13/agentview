@@ -623,6 +623,8 @@ test('Squash Selected shows on unpushed commits in a row and posts their hashes'
   const row = (text: string) => graph.locator('.graph-row').filter({ hasText: text });
   const items = page.getByRole('menuitem');
   await row('Keep the user signed in').click();
+  // The details panel opens below and grows once the detail loads; wait so the next row stops moving.
+  await expect(page.getByRole('region', { name: 'Commit details' })).toContainText('The session now lasts an hour');
   await row('Add a test').click({ modifiers: ['ControlOrMeta'] });
   await row('Add a test').click({ button: 'right' });
   await expect(items.filter({ hasText: 'Squash Selected' })).toHaveText('Squash Selected (2)...');
@@ -654,6 +656,8 @@ test('Revert Selected shows on commits of HEAD and posts their hashes', async ({
   const row = (text: string) => graph.locator('.graph-row').filter({ hasText: text });
   const items = page.getByRole('menuitem');
   await row('Keep the user signed in').click();
+  // The details panel opens below and grows once the detail loads; wait so the next row stops moving.
+  await expect(page.getByRole('region', { name: 'Commit details' })).toContainText('The session now lasts an hour');
   await row('Merge branch feature/search').click({ modifiers: ['ControlOrMeta'] });
   await row('Keep the user signed in').click({ button: 'right' });
   await expect(items.filter({ hasText: 'Revert Selected' })).toHaveText('Revert Selected (2)...');
