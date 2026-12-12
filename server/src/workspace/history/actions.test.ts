@@ -157,6 +157,45 @@ describe('fetch, pull, push and checkout', () => {
     expect(me.sh(['rev-parse', '--abbrev-ref', '@{u}'])).toBe('origin/topic');
   });
 
+  it('pushes, fast-forwards and tracks a branch that is not checked out', async () => {
+    const { me, other } = remoteSetup();
+    me.sh(['checkout', '-q', '-b', 'topic']);
+    me.sh(['commit', '-q', '--allow-empty', '-m', 'topic']);
+    me.sh(['checkout', '-q', 'main']);
+    await post(me.dir, 'push-branch', { name: 'topic' });
+    expect(me.sh(['rev-parse', '--abbrev-ref', 'topic@{u}'])).toBe('origin/topic');
+    me.sh(['checkout', '-q', 'topic']);
+    me.sh(['commit', '-q', '--allow-empty', '-m', 'more']);
+    me.sh(['checkout', '-q', 'main']);
+    await post(me.dir, 'push-branch', { name: 'topic' });
+    expect(other.sh(['ls-remote', 'origin', 'topic']).split('\t')[0]).toBe(me.sh(['rev-parse', 'topic']));
+    await expect(post(me.dir, 'push-branch', { name: 'nope' })).rejects.toThrow('No branch nope');
+
+    other.sh(['commit', '-q', '--allow-empty', '-m', 'theirs']);
+    other.sh(['push', '-q', 'origin', 'main']);
+    me.sh(['checkout', '-q', 'topic']);
+    me.sh(['fetch', '-q']);
+    await expect(post(me.dir, 'ff-branch', { name: 'topic' })).rejects.toThrow('checked out');
+    await post(me.dir, 'ff-branch', { name: 'main' });
+    expect(me.sh(['rev-parse', 'main'])).toBe(me.sh(['rev-parse', 'origin/main']));
+    me.sh(['branch', '-f', 'main', 'main~1']);
+    me.sh(['checkout', '-q', 'main']);
+    me.sh(['commit', '-q', '--allow-empty', '-m', 'mine']);
+    const mine = head(me.sh);
+    me.sh(['checkout', '-q', 'topic']);
+    await expect(post(me.dir, 'ff-branch', { name: 'main' })).rejects.toThrow('non-fast-forward');
+    expect(me.sh(['rev-parse', 'main'])).toBe(mine);
+
+    await post(me.dir, 'set-upstream', { name: 'main', upstream: '' });
+    expect(() => me.sh(['config', '--get', 'branch.main.merge'])).toThrow();
+    await expect(post(me.dir, 'ff-branch', { name: 'main' })).rejects.toThrow('no upstream');
+    await post(me.dir, 'set-upstream', { name: 'main', upstream: 'origin/topic' });
+    expect(me.sh(['rev-parse', '--abbrev-ref', 'main@{u}'])).toBe('origin/topic');
+    await expect(post(me.dir, 'set-upstream', { name: 'main', upstream: 'origin/nope' })).rejects.toThrow(
+      'No remote branch origin/nope',
+    );
+  });
+
   it('checks out a local branch, a tracking branch for a remote one, a tag detached', async () => {
     const { me, other } = remoteSetup();
     other.sh(['checkout', '-q', '-b', 'feature']);

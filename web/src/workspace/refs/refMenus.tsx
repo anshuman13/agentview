@@ -1,9 +1,73 @@
-import { type ConfirmRequest, MenuItem, MenuSeparator } from '../../ui';
+import { useEffect, useState } from 'react';
+import type { GitRefs, RefBranch } from '../../../../shared/protocol';
+import { type ConfirmRequest, MenuItem, MenuSeparator, QuickPick, toast } from '../../ui';
+import { createStore } from '../../ui/hooks/createStore';
 import { createWorktree } from '../graph/CommitMenu';
+import { fetchRefs } from '../graph/gitApi';
 import { mergeAsk, rebaseAsk } from './mergeAsk';
 
 // `onError` sees a failure's text first and answers true when it handled it.
 type Run = (action: string, body: object, onError?: (error: string) => boolean) => Promise<boolean>;
+
+// Set Upstream...'s open quick pick: the branch, its runner and the remote branches to pick from.
+const upstreamPick = createStore<{ name: string; upstream?: string; remotes: string[]; run: Run } | null>(null);
+
+const NO_UPSTREAM = '\0none';
+
+export function UpstreamPick() {
+  const shown = upstreamPick.use();
+  if (!shown) return null;
+  return (
+    <QuickPick
+      title={`Upstream of ${shown.name}`}
+      items={[
+        { value: NO_UPSTREAM, label: 'No upstream', detail: 'git branch --unset-upstream' },
+        ...shown.remotes.map((r) => ({ value: r, label: r })),
+      ]}
+      current={shown.upstream ?? NO_UPSTREAM}
+      onPick={(upstream) => {
+        upstreamPick.set(null);
+        void shown.run('set-upstream', { name: shown.name, upstream: upstream === NO_UPSTREAM ? '' : upstream });
+      }}
+      onClose={() => upstreamPick.set(null)}
+    />
+  );
+}
+
+const remoteBranches = (refs: GitRefs) =>
+  refs.remotes.flatMap((r) => r.branches.map((b) => `${r.name}/${b.name}`)).filter((r) => !r.endsWith('/HEAD'));
+
+// Push when the branch is ahead or has no upstream, Fast-forward when only behind, and Set Upstream...; a graph label
+// passes no `branch`, so its track state is read from the ref lists.
+function SyncItems({ name, branch, run }: { name: string; branch?: RefBranch; run: Run }) {
+  const [refs, setRefs] = useState<GitRefs>();
+  useEffect(() => {
+    if (!branch) fetchRefs().then(setRefs, () => setRefs(undefined));
+  }, [branch]);
+  const b = branch ?? refs?.branches.find((x) => x.name === name);
+  const pickUpstream = () =>
+    fetchRefs().then(
+      (r) => upstreamPick.set({ name, upstream: b?.gone ? undefined : b?.upstream, remotes: remoteBranches(r), run }),
+      () => toast('Could not list the remote branches'),
+    );
+  return (
+    <>
+      {b && (b.ahead > 0 || !b.upstream || b.gone) && (
+        <MenuItem icon="repo-push" onClick={() => void run('push-branch', { name })}>
+          Push {name}
+        </MenuItem>
+      )}
+      {b?.upstream && !b.gone && b.behind > 0 && !b.ahead && (
+        <MenuItem icon="repo-pull" onClick={() => void run('ff-branch', { name })}>
+          Fast-forward {name}
+        </MenuItem>
+      )}
+      <MenuItem icon="link" onClick={() => void pickUpstream()}>
+        Set Upstream...
+      </MenuItem>
+    </>
+  );
+}
 
 const UNMERGED = /not fully merged: (\d+) commits? (?:is|are) only on it/;
 
@@ -115,9 +179,11 @@ export function refMenus({
       </MenuItem>
     </>
   );
-  const branchMenu = (name: string) => (
+  const branchMenu = (name: string, branch?: RefBranch) => (
     <>
       {refMenu(name)}
+      <MenuSeparator />
+      <SyncItems name={name} branch={branch} run={run} />
       <MenuSeparator />
       {current && (
         <MenuItem icon="git-merge" onClick={() => ask(mergeAsk(name, current, run))}>

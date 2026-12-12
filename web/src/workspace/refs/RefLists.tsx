@@ -402,7 +402,7 @@ export function RefLists({ reload, run, onCompareWith, loaded, originUrl }: Prop
                   </>
                 ) : (
                   <>
-                    {menus.branchMenu(b.name)}
+                    {menus.branchMenu(b.name, b)}
                     <GithubBranchItems branch={b} origin={origin} pr={prOf(b)} />
                     <HideRefItem kind="branch" name={b.name} />
                   </>

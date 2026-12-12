@@ -421,6 +421,45 @@ async function push(cwd: string) {
   return upstream.trim() ? guardedGit(cwd, ['push']) : guardedGit(cwd, ['push', '-u', 'origin', 'HEAD']);
 }
 
+const branchConfig = async (cwd: string, name: string) => ({
+  remote: (await git(cwd, ['config', '--get', `branch.${name}.remote`], [0, 1])).trim(),
+  merge: (await git(cwd, ['config', '--get', `branch.${name}.merge`], [0, 1])).trim(),
+});
+
+async function localBranch(cwd: string, body: Body) {
+  const name = arg(body, 'name', 'branch');
+  if (!(await exists(cwd, `refs/heads/${name}`))) throw new Error(`No branch ${name}`);
+  return name;
+}
+
+// Push a local branch, checked out or not, to its upstream; one with no upstream sets it on origin. Never forced.
+async function pushBranch(cwd: string, body: Body) {
+  const name = await localBranch(cwd, body);
+  const { remote, merge } = await branchConfig(cwd, name);
+  if (remote && remote !== '.' && merge.startsWith('refs/heads/'))
+    return guardedGit(cwd, ['push', remote, `refs/heads/${name}:${merge}`]);
+  return guardedGit(cwd, ['push', '-u', 'origin', `refs/heads/${name}:refs/heads/${name}`]);
+}
+
+// Move a branch other than the checked out one up to its upstream as last fetched; git refuses a non fast-forward.
+async function ffBranch(cwd: string, body: Body) {
+  const name = await localBranch(cwd, body);
+  if ((await git(cwd, ['symbolic-ref', '-q', '--short', 'HEAD'], [0, 1])).trim() === name)
+    throw new Error(`${name} is checked out: pull instead`);
+  const upstream = (await git(cwd, ['rev-parse', '--symbolic-full-name', `${name}@{u}`], [0, 128])).trim();
+  if (!upstream) throw new Error(`${name} has no upstream`);
+  return guardedGit(cwd, ['fetch', '.', `${upstream}:refs/heads/${name}`]);
+}
+
+// Track a remote branch, or with an empty `upstream` stop tracking.
+async function setUpstream(cwd: string, body: Body) {
+  const name = await localBranch(cwd, body);
+  if (!text(body, 'upstream')) return guardedGit(cwd, ['branch', '--unset-upstream', name]);
+  const upstream = arg(body, 'upstream', 'remote branch');
+  if (!(await exists(cwd, `refs/remotes/${upstream}`))) throw new Error(`No remote branch ${upstream}`);
+  return guardedGit(cwd, ['branch', `--set-upstream-to=${upstream}`, name]);
+}
+
 // Push the current branch's upstream up to `hash`, an unpushed commit on HEAD's first-parent line; newer commits stay local. Never forced.
 async function pushTo(cwd: string, body: Body) {
   const hash = (await git(cwd, ['rev-parse', '--verify', `${arg(body, 'hash', 'commit')}^{commit}`])).trim();
@@ -474,6 +513,9 @@ const ACTIONS: Record<string, (cwd: string, body: Body) => Promise<unknown>> = {
   'pull-merge': (cwd) => merging(cwd, ['pull', '--no-rebase', '--no-edit'], 'Pull with merge'),
   push,
   'push-to': pushTo,
+  'push-branch': pushBranch,
+  'ff-branch': ffBranch,
+  'set-upstream': setUpstream,
   // After a rebase: overwrite the upstream only when it is still where the last fetch saw it.
   'push-force': async (cwd) => {
     const upstream = await git(cwd, ['rev-parse', '--abbrev-ref', '@{u}'], [0, 128]);

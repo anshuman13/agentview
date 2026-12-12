@@ -1492,6 +1492,46 @@ test('a branch label in the graph carries the branch menu', async ({ page }) => 
   await expect(page.getByRole('menuitem', { name: 'Delete Branch...' })).toHaveCount(0);
 });
 
+test('branch menus push, fast-forward and set the upstream of a branch that is not checked out', async ({ page }) => {
+  const posts: [string, unknown][] = [];
+  await page.route(
+    (u) => ['/api/git/push-branch', '/api/git/ff-branch', '/api/git/set-upstream'].includes(u.pathname),
+    (r) => {
+      posts.push([new URL(r.request().url()).pathname.slice(9), r.request().postDataJSON()]);
+      return r.fulfill({ json: { ok: true } });
+    },
+  );
+  await patchJson<{ branches: { name: string; behind: number }[] }>(page, '/api/git/refs', (refs) => ({
+    ...refs,
+    branches: refs.branches.map((b) => (b.name === 'main' ? { ...b, behind: 3 } : b)),
+  }));
+  await screens['source-control'](page);
+  const lists = page.getByRole('region', { name: 'References' });
+  await lists.getByRole('treeitem', { name: 'Branch main' }).click({ button: 'right' });
+  await expect(page.getByRole('menuitem', { name: 'Push main' })).toHaveCount(0);
+  await page.getByRole('menuitem', { name: 'Fast-forward main' }).click();
+  await lists.getByRole('treeitem', { name: 'Branch feature/search' }).click({ button: 'right' });
+  await expect(page.getByRole('menuitem', { name: 'Fast-forward feature/search' })).toHaveCount(0);
+  await page.getByRole('menuitem', { name: 'Push feature/search' }).click();
+  await lists.getByRole('treeitem', { name: 'Branch main' }).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Set Upstream...' }).click();
+  const pick = page.getByRole('textbox', { name: 'Upstream of main' });
+  await pick.fill('release');
+  await pick.press('Enter');
+  await page.locator('.graph-row .graph-ref').filter({ hasText: 'feature/search' }).click({ button: 'right' });
+  await expect(page.getByRole('menuitem', { name: 'Fast-forward feature/search' })).toHaveCount(0);
+  await page.getByRole('menuitem', { name: 'Set Upstream...' }).click();
+  await page.getByRole('option', { name: /No upstream/ }).click();
+  await expect
+    .poll(() => posts)
+    .toEqual([
+      ['ff-branch', { name: 'main' }],
+      ['push-branch', { name: 'feature/search' }],
+      ['set-upstream', { name: 'main', upstream: 'origin/release' }],
+      ['set-upstream', { name: 'feature/search', upstream: '' }],
+    ]);
+});
+
 test('branch and tag menus merge, push and delete tags and worktrees', async ({ page }) => {
   const posts: [string, unknown][] = [];
   await page.route(

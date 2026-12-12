@@ -30,6 +30,7 @@ import { Committed, useBranchDiff } from './Committed';
 import { Compare, type CompareState, WORKTREE } from '../compare/Compare';
 import { CommitGraph } from '../graph/CommitGraph';
 import { BrowsePick } from '../graph/CommitMenu';
+import { UpstreamPick } from '../refs/refMenus';
 import { History } from '../graph/History';
 import { RefLists } from '../refs/RefLists';
 import { ScmHeader } from '../graph/ScmHeader';
@@ -614,6 +615,7 @@ export function Changes() {
       {ask && <Confirm {...ask} onClose={() => setAsk(null)} />}
       <StashDialog request={stash} run={run} onClose={() => setStash(null)} />
       <BrowsePick />
+      <UpstreamPick />
     </Pane>
   );
 }
