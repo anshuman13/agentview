@@ -1262,6 +1262,17 @@ test('Commit with nothing staged asks to stage all changes, then commits', async
   await expect.poll(() => posts).toEqual(['stage', 'commit']);
 });
 
+test('the commit box counts a subject over 50 characters', async ({ page }, info) => {
+  await screens['source-control'](page);
+  const box = page.getByRole('textbox', { name: 'Commit message' });
+  const count = page.locator('.scm-count');
+  await box.fill('x'.repeat(50));
+  await expect(count).toHaveCount(0);
+  await box.fill('Add a retry with backoff to the login request handler now\nbody');
+  await expect(count).toHaveText('57/50');
+  await page.locator('.scm-commit').screenshot({ path: info.outputPath('count.png') });
+});
+
 test('a rejected push offers Force Push (with lease) behind a Confirm', async ({ page }, info) => {
   const posts: string[] = [];
   await page.route(

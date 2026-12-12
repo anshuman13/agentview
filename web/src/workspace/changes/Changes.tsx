@@ -77,6 +77,18 @@ const isPushed = (head: string | undefined, page: GraphPage | null | undefined) 
 const publishVia = (publish: { current: Publish | null }, page: GraphPage | null | undefined): Publish | undefined =>
   page?.origin ? async (sync) => publish.current?.(sync) : undefined;
 
+const subjectLength = (message: string) => message.split('\n')[0].length;
+
+// A second row keeps the count clear of the sparkle button.
+const messageRows = (message: string) =>
+  Math.min(6, Math.max(subjectLength(message) > 50 ? 2 : 1, message.split('\n').length));
+
+// The commit-msg hook refuses a subject over 50 characters.
+function SubjectCount({ message }: { message: string }) {
+  const n = subjectLength(message);
+  return n > 50 ? <span className="scm-count">{n}/50</span> : null;
+}
+
 // Amend prefills HEAD's message and may commit with nothing staged, to reword it.
 function CommitBox({
   branch,
@@ -184,7 +196,7 @@ function CommitBox({
           className="ui-text"
           ref={box}
           value={message}
-          rows={Math.min(6, message.split('\n').length)}
+          rows={messageRows(message)}
           aria-label="Commit message"
           placeholder={`Message (⌘Enter to ${amend ? 'amend' : 'commit'}${branch ? ` on ${branch}` : ''})`}
           spellCheck={false}
@@ -204,6 +216,7 @@ function CommitBox({
           disabled={writing || changed === 0}
           onClick={() => void generate()}
         />
+        <SubjectCount message={message} />
       </div>
       <Switch
         size="sm"
