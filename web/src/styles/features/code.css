@@ -634,6 +634,18 @@ body:has(.overlay) .cd-addchat {
   font-family: var(--font-ui);
   font-size: var(--text-small);
 }
+.cd-editor .cm-editor .cd-unicode {
+  padding: 0 1px;
+  border: 1px solid var(--warn);
+}
+.cd-unicode-hint {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  padding: var(--space-4) var(--space-8);
+  font-family: var(--font-ui);
+  font-size: var(--text-small);
+}
 .cd-editor .cm-editor .cd-swatch {
   position: relative;
   display: inline-block;

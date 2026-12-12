@@ -6,6 +6,7 @@ import {
   type AutoSave,
   autoSave,
   bracketPairColors,
+  unicodeHighlightSetting,
   linkedEditingSetting,
   emmetSetting,
   enablePreview,
@@ -141,6 +142,11 @@ export function EditorSettings({ onBack }: { onBack: () => void }) {
         label="Bracket pair colorization"
         hint="Colour (), [] and {} by nesting depth"
         value={bracketPairColors}
+      />
+      <SwitchRow
+        label="Highlight Unicode"
+        hint="Box invisible characters and letters that look like ASCII, with a hover to replace them"
+        value={unicodeHighlightSetting}
       />
       <SwitchRow
         label="Linked editing"

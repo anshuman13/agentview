@@ -489,6 +489,27 @@ test('links and color swatches: Cmd+click opens a URL, the picker rewrites a col
   await expect(text).toContainText("'rgba(255, 128, 0, 0.12)'");
 });
 
+test('Unicode highlight: boxes invisible and look-alike characters, hover replaces one', async ({ page }, info) => {
+  const code = ['const p\u0430th = "a\u200bb";', '// \u0440 in a comment is fine', ''].join('\n');
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => r.fulfill({ json: { content: code, mtime: 1 } }),
+  );
+  for (const scheme of ['dark', 'light'] as const) {
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+    await openExplorer(page);
+    await page.getByRole('tree', { name: 'Files' }).locator('[data-path="server/src/session/compaction.ts"]').click();
+    const pane = page.locator('.cd-pane');
+    await expect(pane.locator('.cd-unicode')).toHaveCount(2);
+    await pane.locator('.cd-unicode').first().hover();
+    await expect(page.locator('.cd-unicode-hint')).toContainText('U+0430 Cyrillic Small Letter A');
+    await pane.screenshot({ path: info.outputPath(`editor-unicode-${scheme}.png`) });
+  }
+  await page.locator('.cd-unicode-hint button').click();
+  await expect(page.locator('.cd-pane .cm-content')).toContainText('const path');
+  await expect(page.locator('.cd-pane .cd-unicode')).toHaveCount(1);
+});
+
 test('Markdown authoring: link path and heading completions, URL paste, missing link warning', async ({ page }) => {
   const text: Record<string, string> = {
     'README.md': '# Notes\n\nRead more here\n[bad](nope.md)\n',

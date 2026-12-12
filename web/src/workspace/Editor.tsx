@@ -28,6 +28,7 @@ import { formatOnInput, joinPasteFormat } from './editor/formatOnInput';
 import { statusInfo } from './editor/statusInfo';
 import {
   bracketPairColors,
+  unicodeHighlightSetting,
   linkedEditingSetting,
   emmetSetting,
   insertSpaces,
@@ -47,6 +48,7 @@ import { emmet } from './editor/emmet/emmet';
 import { EmmetWrap } from './editor/emmet/EmmetWrap';
 import { RestorePick } from './editor/history/TimelineSection';
 import { bracketColors } from './editor/bracketColors';
+import { unicodeHighlight } from './editor/decor/unicode';
 import { linkedEditing } from './editor/linkedEditing';
 import { links } from './editor/decor/links';
 import { colorSwatches, hasColors } from './editor/decor/colors';
@@ -184,6 +186,7 @@ export function Editor({
   const mini = minimap.use();
   const rulerText = rulerSetting.use();
   const brackets = bracketPairColors.use();
+  const unicode = unicodeHighlightSetting.use();
   const words = wordBasedSuggestions.use();
   const linked = linkedEditingSetting.use();
   const emmetOn = emmetSetting.use();
@@ -341,6 +344,7 @@ export function Editor({
         whitespace === 'boundary' ? boundaryWhitespace : [],
         rulers(parseRulers(rulerText)),
         brackets && !large ? bracketColors : [],
+        unicode && !large ? unicodeHighlight(file.path) : [],
         large ? [] : links(file.path),
         !large && hasColors(file.path) ? colorSwatches(file.path) : [],
         sticky && !diff && !large ? stickyScrollView : [],
@@ -438,6 +442,7 @@ export function Editor({
     mini,
     rulerText,
     brackets,
+    unicode,
     words,
     linked,
     emmetOn,
