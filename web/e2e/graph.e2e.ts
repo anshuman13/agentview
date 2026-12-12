@@ -711,6 +711,13 @@ test('Squash, Reword, Move and Drop Commit show on unpushed commits and post rew
     { op: 'swap', hash: 'abc1234'.padEnd(40, '0') },
     { op: 'swap', hash: 'abc1234'.padEnd(40, '0') },
   ]);
+
+  await headRow.click({ button: 'right' });
+  await items.filter({ hasText: 'Fixup into Parent...' }).click();
+  await expect(dialog).toContainText("the parent's message");
+  await dialog.getByRole('button', { name: 'Fixup' }).click();
+  await expect.poll(() => posts).toHaveLength(6);
+  expect(posts[5]).toEqual({ op: 'fixup', hash: 'abc1234'.padEnd(40, '0') });
 });
 
 test('the Amend switch prefills the HEAD message and posts commit with amend', async ({ page }) => {

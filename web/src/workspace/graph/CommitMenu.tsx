@@ -100,6 +100,14 @@ const squashCommit = (commit: GraphCommit, run: Run): ConfirmRequest => ({
   run: () => run('rewrite', { op: 'squash', hash: commit.hash }),
 });
 
+const fixupCommit = (commit: GraphCommit, run: Run): ConfirmRequest => ({
+  title: `Fixup ${commit.hash.slice(0, 7)} into its parent?`,
+  detail: `${commit.subject}. The two commits become one with the parent's message, and the commits after it are rewritten.`,
+  action: 'Fixup',
+  neutral: true,
+  run: () => run('rewrite', { op: 'fixup', hash: commit.hash }),
+});
+
 const dropCommit = (commit: GraphCommit, run: Run): ConfirmRequest => ({
   title: `Drop ${commit.hash.slice(0, 7)}?`,
   detail: `${commit.subject}. The commit and its changes are removed, and the commits after it are rewritten.`,
@@ -318,6 +326,11 @@ export function CommitMenuItems({
       {rewrite?.squash && (
         <MenuItem icon="git-merge" onClick={() => ask(squashCommit(commit, run))}>
           Squash into Parent...
+        </MenuItem>
+      )}
+      {rewrite?.squash && (
+        <MenuItem icon="git-merge" onClick={() => ask(fixupCommit(commit, run))}>
+          Fixup into Parent...
         </MenuItem>
       )}
       {rewrite?.reword && (

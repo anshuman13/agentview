@@ -168,11 +168,11 @@ const isAncestor = (cwd: string, hash: string) =>
   );
 
 // The commit `git rebase -i` starts after (undefined: --root), once the rewrite is allowed.
-async function rewriteBase(cwd: string, hash: string, op: 'squash' | 'reword' | 'drop' | 'swap') {
+async function rewriteBase(cwd: string, hash: string, op: 'squash' | 'fixup' | 'reword' | 'drop' | 'swap') {
   if (!(await isAncestor(cwd, hash))) throw new Error('This commit is not on the current branch');
   const parents = await parentsOf(cwd, hash);
   if (parents.length > 1) throw new Error('A merge commit cannot be rewritten');
-  const target = op === 'squash' || op === 'swap' ? parents[0] : hash;
+  const target = op === 'squash' || op === 'fixup' || op === 'swap' ? parents[0] : hash;
   if (!target) throw new Error(`The first commit has no parent to ${op === 'swap' ? 'move past' : 'squash into'}`);
   if ((await pushed(cwd, hash)) || (await pushed(cwd, target))) throw new Error('This commit is already pushed');
   const base: string | undefined = (await parentsOf(cwd, target))[0];
@@ -216,12 +216,12 @@ async function rebaseTodo(cwd: string, base: string | undefined, env: Record<str
   }
 }
 
-// Squash a commit into its parent (messages combined), reword it, drop it or swap it with its parent, through `git rebase -i`. Only unpushed commits
+// Squash a commit into its parent (messages combined), fix it up into its parent (the parent's message kept), reword it, drop it or swap it with its parent, through `git rebase -i`. Only unpushed commits
 // on the current branch, with a clean tree and no merge between them and HEAD.
 async function rewrite(cwd: string, body: Body) {
   const op = text(body, 'op');
-  if (op !== 'squash' && op !== 'reword' && op !== 'drop' && op !== 'swap')
-    throw new Error('op must be squash, reword, drop or swap');
+  if (op !== 'squash' && op !== 'fixup' && op !== 'reword' && op !== 'drop' && op !== 'swap')
+    throw new Error('op must be squash, fixup, reword, drop or swap');
   if (op === 'squash' && Array.isArray(body.hashes)) return squashMany(cwd, body.hashes);
   const hash = (await git(cwd, ['rev-parse', '--verify', `${arg(body, 'hash', 'commit')}^{commit}`])).trim();
   const message = String(body.message ?? '');

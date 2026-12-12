@@ -660,6 +660,15 @@ describe('rewrite', () => {
     expect(me.sh(['show', '--name-only', '--format=', 'HEAD~1'])).toBe('one.txt\ntwo.txt');
   });
 
+  it('fixes up a commit into its parent, keeping the parent message', async () => {
+    const { me, hash } = local();
+    const tree = me.sh(['rev-parse', 'HEAD^{tree}']);
+    await post(me.dir, 'rewrite', { op: 'fixup', hash: hash('two') });
+    expect(me.sh(['log', '--format=%B---'])).toBe('three\n---\none\n---\ninit\n---');
+    expect(me.sh(['rev-parse', 'HEAD^{tree}'])).toBe(tree);
+    await expect(post(me.dir, 'rewrite', { op: 'fixup', hash: hash('one') })).rejects.toThrow('already pushed');
+  });
+
   it('squashes selected commits into the oldest, refusing a gap and a pushed commit', async () => {
     const { me, hash } = local();
     write(me.dir, 'four.txt', 'four\n');
