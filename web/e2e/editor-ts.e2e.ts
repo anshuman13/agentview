@@ -1699,3 +1699,27 @@ test('TypeScript palette: Restart TS Server, Go to Source Definition and Find Fi
   await expect(refs).toContainText("1 references to 'compaction.ts' in 1 file");
   await expect(refs.getByRole('listitem')).toContainText("import { limit } from './compaction';");
 });
+
+test('Status bar language item spins while tsserver loads its project', async ({ page }, info) => {
+  const { promise: held, resolve: answer } = Promise.withResolvers<void>();
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => r.fulfill({ json: { content: 'export const n = 1;\n', mtime: 1 } }),
+  );
+  await page.route(
+    (u) => u.pathname === '/api/ts',
+    async (r) => {
+      await held;
+      return r.fulfill({ json: { error: 'stub' } });
+    },
+  );
+  await openExplorer(page);
+  await page.getByRole('tree', { name: 'Files' }).locator('[data-path="server/src/session/compaction.ts"]').click();
+  const bar = page.locator('footer.statusbar');
+  const spinner = bar.getByRole('status', { name: 'Initializing JS/TS language features' });
+  await expect(spinner).toBeVisible();
+  await bar.screenshot({ path: info.outputPath('editor-ts-initializing.png') });
+  answer();
+  await expect(spinner).toHaveCount(0);
+  await expect(bar.getByText('TypeScript', { exact: true })).toBeVisible();
+});

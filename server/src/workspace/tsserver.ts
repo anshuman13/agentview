@@ -26,6 +26,9 @@ type FileSpan = { file: string; start: Loc; end: Loc };
 type Pending = { resolve: (body: unknown) => void; reject: (err: Error) => void; timer: Timer };
 
 const IDLE_MS = 10 * 60_000;
+// Live language servers per kind, and tsserver's heap limit (VS Code's typescript.tsserver.maxTsServerMemory default).
+export const MAX_SERVERS = 3;
+const TSSERVER_MEMORY_MB = 3072;
 const REQUEST_MS = 30_000;
 const PROJECT_MS = 60_000;
 const OWN_TSSERVER = path.resolve(import.meta.dir, '../../../web/node_modules/typescript/lib/tsserver.js');
@@ -101,7 +104,13 @@ export class TsServer {
     onExit?: () => void,
   ) {
     this.proc = Bun.spawn(
-      [process.execPath, tsserverPath(root), '--disableAutomaticTypingAcquisition', '--suppressDiagnosticEvents'],
+      [
+        process.execPath,
+        `--max-old-space-size=${TSSERVER_MEMORY_MB}`,
+        tsserverPath(root),
+        '--disableAutomaticTypingAcquisition',
+        '--suppressDiagnosticEvents',
+      ],
       { cwd: root, stdin: 'pipe', stdout: 'pipe', stderr: 'ignore' },
     );
     this.exited = this.proc.exited.then((code) => {
@@ -217,17 +226,46 @@ export class TsServer {
   }
 }
 
-const servers = new Map<string, TsServer>();
+// Language server processes by key, at most cap live: starting one more stops the least recently used, whose next
+// request starts it again.
+export class ServerPool<S extends { running: boolean; stop(): void }> {
+  private live = new Map<string, S>();
+  constructor(private cap = MAX_SERVERS) {}
 
-export function serverFor(root: string) {
-  let s = servers.get(root);
-  if (!s?.running) {
-    const fresh = new TsServer(root, IDLE_MS, () => servers.get(root) === fresh && servers.delete(root));
-    servers.set(root, fresh);
-    s = fresh;
+  get(key: string, start: (onExit: () => void) => S | null): S | null {
+    const s = this.live.get(key);
+    this.live.delete(key);
+    if (s?.running) {
+      this.live.set(key, s);
+      return s;
+    }
+    const fresh = start(() => this.live.get(key) === fresh && this.live.delete(key));
+    if (!fresh) return null;
+    this.live.set(key, fresh);
+    for (const [k, old] of this.live) {
+      if (this.live.size <= this.cap) break;
+      this.live.delete(k);
+      old.stop();
+    }
+    return fresh;
   }
-  return s;
+
+  stop(key: string) {
+    const s = this.live.get(key);
+    s?.stop();
+    this.live.delete(key);
+    return !!s;
+  }
+
+  keys() {
+    return [...this.live.keys()];
+  }
 }
+
+const servers = new ServerPool<TsServer>();
+
+export const serverFor = (root: string) =>
+  servers.get(root, (onExit) => new TsServer(root, IDLE_MS, onExit)) as TsServer;
 
 const span = (root: string, f: FileSpan): TsSpan => ({
   path: path.relative(root, f.file),
@@ -1011,9 +1049,4 @@ export const tsRequest = (
 };
 
 // Stops root's tsserver; the next request starts a fresh one and opens the editor's buffers in it again.
-export function restart(root: string): TsReply {
-  const s = servers.get(root);
-  s?.stop();
-  servers.delete(root);
-  return { restarted: !!s };
-}
+export const restart = (root: string): TsReply => ({ restarted: servers.stop(root) });

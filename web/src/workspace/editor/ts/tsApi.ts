@@ -14,6 +14,7 @@ import type {
 import { api, getState } from '../../../app/store';
 import { apiUrl } from '../../../app/api';
 import { buffersOf } from '../buffers';
+import { languageLoading } from '../commands';
 
 // A file the editor asks about, and the chat it is read through (fileChat).
 export type FileTarget = { path: string; chat?: string };
@@ -85,7 +86,39 @@ export function requestTsText(
 ): Promise<TsReply | null> {
   if (!hasLanguageServer(target.path)) return Promise.resolve(null);
   const others = otherBuffers(target.path, target.chat);
-  return post<TsReply>(routeUrl('/api/ts', target.chat), { path: target.path, text, op, ...extra, others });
+  const reply = post<TsReply>(routeUrl('/api/ts', target.chat), { path: target.path, text, op, ...extra, others });
+  return op === 'restart' ? reply.then(cooled(isPyFile(target.path))) : tracked(isPyFile(target.path), reply);
+}
+
+// Whether a language server is starting or loading its project, for the status bar spinner: a request before the
+// first answer, or after a restart, counts after 200 ms, any other after 1.5 s (a server the cap stopped restarts).
+type Lang = 'ts' | 'py';
+const warm: Record<Lang, boolean> = { ts: false, py: false };
+const slow: Record<Lang, number> = { ts: 0, py: 0 };
+
+const cooled = (py: boolean) => (r: TsReply | null) => {
+  warm[py ? 'py' : 'ts'] = false;
+  return r;
+};
+
+function tracked(py: boolean, reply: Promise<TsReply | null>) {
+  const lang: Lang = py ? 'py' : 'ts';
+  let counted = false;
+  const timer = setTimeout(
+    () => {
+      counted = true;
+      slow[lang]++;
+      languageLoading.patch({ [lang]: true });
+    },
+    warm[lang] ? 1500 : 200,
+  );
+  return reply.finally(() => {
+    clearTimeout(timer);
+    void reply.then((r) => {
+      if (r) warm[lang] = true;
+    });
+    if (counted && !--slow[lang]) languageLoading.patch({ [lang]: false });
+  });
 }
 
 // The project's Biome diagnostics and safe fixes for the text, or null when the server is unreachable.

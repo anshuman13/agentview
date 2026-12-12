@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Pressable, QuickPick, Tooltip } from '../../../ui';
+import { Pressable, QuickPick, Spinner, Tooltip } from '../../../ui';
 import { Icon } from '../../../ui/Icon';
 import {
   editorStatus,
   LANGUAGE_MODES,
+  languageLoading,
   languageModes,
   languagePick,
   projectCounts,
@@ -78,18 +79,30 @@ export function EditorItems() {
           </Pressable>
         </Tooltip>
       </span>
-      <span data-drop="-2">
-        <Tooltip text="Select Language Mode" describe={false}>
-          <Pressable className="item" onClick={() => languagePick.set(true)}>
-            {language}
-          </Pressable>
-        </Tooltip>
-      </span>
+      <LanguageItem path={status.path} language={language} />
       {pick && <IndentPick status={status} step={pick} setStep={setPick} />}
       {picking && <LanguagePick status={status} />}
       {pickingEol && <EolPick status={status} />}
       {pickingEncoding && <EncodingPick status={status} step={pickingEncoding} />}
     </>
+  );
+}
+
+// The language mode, with a spinner while the file's language server starts or loads its project.
+function LanguageItem({ path, language }: { path: string; language: string }) {
+  const loading = languageLoading.use();
+  const py = /\.pyi?$/.test(path);
+  const initializing = /\.[cm]?[jt]sx?$/.test(path) ? loading.ts : py && loading.py;
+  const label = `Initializing ${py ? 'Python' : 'JS/TS'} language features`;
+  return (
+    <span data-drop="-2">
+      <Tooltip text={initializing ? `${label}. Select Language Mode` : 'Select Language Mode'} describe={false}>
+        <Pressable className="item" onClick={() => languagePick.set(true)}>
+          {initializing && <Spinner size="sm" label={label} />}
+          {language}
+        </Pressable>
+      </Tooltip>
+    </span>
   );
 }
 

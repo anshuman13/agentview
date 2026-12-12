@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'bun:test';
 import type { TsCall, TsProblem } from '../../../shared/protocol.js';
-import { TsServer, inlayPreferences, restart, serverFor, tsQuery, tsRequest } from './tsserver.js';
+import { ServerPool, TsServer, inlayPreferences, restart, serverFor, tsQuery, tsRequest } from './tsserver.js';
 
 const root = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'av-ts-')));
 const lib = '/** Adds two numbers. */\nexport function add(a: number, b: number) {\n  return a + b;\n}\n';
@@ -426,4 +426,43 @@ describe('TsServer', () => {
     await s.exited;
     expect(exited && !s.running).toBe(true);
   }, 10_000);
+});
+
+describe('ServerPool', () => {
+  const fake = (name: string, stopped: string[]) => (onExit: () => void) => {
+    const s = {
+      running: true,
+      stop: () => {
+        s.running = false;
+        stopped.push(name);
+        onExit();
+      },
+    };
+    return s;
+  };
+
+  it('stops the least recently used server past the cap and restarts it on its next request', () => {
+    const stopped: string[] = [];
+    const pool = new ServerPool<{ running: boolean; stop(): void }>(3);
+    const a = pool.get('a', fake('a', stopped));
+    pool.get('b', fake('b', stopped));
+    pool.get('c', fake('c', stopped));
+    expect(pool.get('a', fake('a2', stopped))).toBe(a);
+    pool.get('d', fake('d', stopped));
+    expect(stopped).toEqual(['b']);
+    expect(pool.keys()).toEqual(['c', 'a', 'd']);
+    const b = pool.get('b', fake('b2', stopped));
+    expect(b?.running).toBe(true);
+    expect(stopped).toEqual(['b', 'c']);
+    expect(pool.keys()).toEqual(['a', 'd', 'b']);
+  });
+
+  it('forgets a server that exits on its own and skips keys with no server', () => {
+    const stopped: string[] = [];
+    const pool = new ServerPool<{ running: boolean; stop(): void }>(3);
+    pool.get('a', fake('a', stopped))?.stop();
+    expect(pool.keys()).toEqual([]);
+    expect(pool.get('none', () => null)).toBeNull();
+    expect(pool.stop('none')).toBe(false);
+  });
 });

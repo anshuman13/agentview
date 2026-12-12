@@ -317,8 +317,12 @@ the toast, and the search runs again.
 
 `POST /api/ts {path, text, op, pos, others}` answers TypeScript questions about a `.ts`, `.tsx`, `.js` or `.jsx` file
 (`server/src/workspace/tsserver.ts`). The server runs one `tsserver` per project folder, the folder's own
-`node_modules/typescript/lib/tsserver.js` or else AgentView's, under Bun, started on first use and stopped after 10
-idle minutes. Each request first sends the editor's text (opened once, then replaced when it changed) and the unsaved
+`node_modules/typescript/lib/tsserver.js` or else AgentView's, under Bun with `--max-old-space-size=3072` (VS Code's
+`typescript.tsserver.maxTsServerMemory` default), started on first use and stopped after 10 idle minutes. At most 3
+run at once (`ServerPool`, also used for pyright): starting a fourth stops the least recently used, whose next request
+starts it again (one tsserver on this repo with four files open was 1.6 GB RSS in Dec 2026). While a request waits on
+a server that has not answered yet (200 ms) or on any request for over 1.5 s, the status bar's language item shows a
+spinner with "Initializing JS/TS language features" (or Python) in its tooltip. Each request first sends the editor's text (opened once, then replaced when it changed) and the unsaved
 text of every other TS file read through the same chat (`others`, from `buffers.ts`), and closes tsserver's copy of
 files no longer sent so it reads them from disk again; so definition, references, rename and diagnostics match unsaved
 edits in any open file. Requests run one at a time per tsserver. `op` is `quickinfo` (`{info: {kind, text, docs}}`, or `null`), `definition` or `references`
@@ -471,7 +475,7 @@ In the file view (`web/src/workspace/editor/ts/tsClient.ts`, only for those exte
 - The server is looked up in `.venv/bin`, then `node_modules/.bin` (the project folder, then the repo root), then
   PATH. With none found the features return nothing and show no error. The project folder is the nearest folder
   holding `pyrightconfig.json`, `pyproject.toml`, `setup.py` or `setup.cfg`, else the repo root; each gets one server
-  over LSP stdio, started on first use and stopped after 10 idle minutes.
+  over LSP stdio, started on first use and stopped after 10 idle minutes, at most 3 live (least recently used stops).
 - Unsaved Python buffers are sent as `didOpen` / `didChange` with their whole text. Diagnostics are the ones the
   server publishes for the current version (waited for up to 15 s); hints are left out, and the Problems source is
   `pyright <rule>`. ruff's diagnostics from `/api/lint` show alongside, and Quick Fix (⌘.) offers ruff's fix all.

@@ -20,6 +20,7 @@ import type {
 import { errText, inside } from '../../../shared/util.js';
 import { projectRuff, runFormatter } from './format.js';
 import { safeResolve } from './paths.js';
+import { ServerPool } from './tsserver.js';
 
 type Pos = { line: number; character: number };
 type Range = { start: Pos; end: Pos };
@@ -426,27 +427,20 @@ export async function pyProjectDiagnostics(root: string, rel: string, ms = PROJE
   };
 }
 
-const servers = new Map<string, PyServer>();
+const servers = new ServerPool<PyServer>();
 
 function serverFor(root: string, file: string) {
   const folder = projectFolder(root, file);
-  let s = servers.get(folder);
-  if (s?.running) return s;
-  const bin = langserverPath(folder, root);
-  if (!bin) return null;
-  const fresh = new PyServer(root, folder, bin, IDLE_MS, () => servers.get(folder) === fresh && servers.delete(folder));
-  servers.set(folder, fresh);
-  s = fresh;
-  return s;
+  return servers.get(folder, (onExit) => {
+    const bin = langserverPath(folder, root);
+    return bin ? new PyServer(root, folder, bin, IDLE_MS, onExit) : null;
+  });
 }
 
 // Stops the language server of rel's project; the next request starts a fresh one and reopens the editor's buffers.
 function restartPy(root: string, rel: string): TsReply {
   const folder = projectFolder(root, safeResolve(root, rel));
-  const s = servers.get(folder);
-  s?.stop();
-  servers.delete(folder);
-  return { restarted: !!s };
+  return { restarted: servers.stop(folder) };
 }
 
 const relSpan = (server: PyServer, file: string, range: Range, text?: string): TsSpan => ({

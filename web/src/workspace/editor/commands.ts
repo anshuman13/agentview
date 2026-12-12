@@ -84,6 +84,8 @@ export type EditorStatus = {
 export const editorStatus = createStore<EditorStatus | null>(null);
 
 // TypeScript diagnostics of the file view (ts/tsClient.ts), counted for the status bar; null for other files.
+// Whether tsserver or pyright is starting or loading its project (tsApi tracks it), for the language item's spinner.
+export const languageLoading = createStore({ ts: false, py: false });
 export const tsProblems = createStore<{ view: EditorView; errors: number; warnings: number } | null>(null);
 // The Problems panel's whole-project error and warning totals while its Whole project toggle is on.
 export const projectCounts = createStore<{ errors: number; warnings: number } | null>(null);
