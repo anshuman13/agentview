@@ -73,3 +73,19 @@ export function discardAsk(list: GitFile[]) {
     action: removes ? 'Discard and Delete' : 'Discard',
   };
 }
+
+// Rows a Changes group shows before a "Show N more" row; thousands of rows make every layout pass slow.
+export const ROW_CAP = 500;
+
+// The top folder that holds most untracked files once there are more than ROW_CAP, offered for .gitignore.
+export function crowdedFolder(files: GitFile[]) {
+  const untracked = files.filter((f) => f.status === '?');
+  if (untracked.length <= ROW_CAP) return undefined;
+  const counts = new Map<string, number>();
+  for (const f of untracked) {
+    const slash = f.path.indexOf('/');
+    if (slash > 0) counts.set(f.path.slice(0, slash + 1), (counts.get(f.path.slice(0, slash + 1)) ?? 0) + 1);
+  }
+  const [folder, count] = [...counts].sort((a, b) => b[1] - a[1])[0] ?? [];
+  return folder && count * 2 > untracked.length ? folder : undefined;
+}

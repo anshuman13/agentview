@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import type { GitFile, GraphPage } from '../../../../shared/protocol';
-import { clickPick, conflictSides, discardAsk, keyOf, targets } from './changesLogic';
+import { clickPick, conflictSides, crowdedFolder, discardAsk, keyOf, targets } from './changesLogic';
 
 const file = (path: string, status = 'M', staged = false) => ({ path, status, staged }) as GitFile;
 const list = [file('a'), file('b'), file('c'), file('d')];
@@ -92,4 +92,13 @@ describe('conflictSides', () => {
     expect(conflictSides(page({ operation: 'revert', pick })).theirs).toBe('Accept All from Revert of abc1234');
     expect(conflictSides(page({ operation: 'revert' })).theirs).toBe('Accept All Incoming');
   });
+});
+
+test('crowdedFolder names the top folder holding most untracked files past the row cap', () => {
+  const many = (n: number, dir: string) =>
+    Array.from({ length: n }, (_, i): GitFile => ({ path: `${dir}f${i}.js`, status: '?', staged: false }));
+  expect(crowdedFolder(many(500, 'out/'))).toBeUndefined();
+  expect(crowdedFolder([...many(400, 'out/'), ...many(200, 'src/')])).toBe('out/');
+  expect(crowdedFolder([...many(300, 'out/'), ...many(300, 'src/')])).toBeUndefined();
+  expect(crowdedFolder(many(600, ''))).toBeUndefined();
 });

@@ -283,3 +283,35 @@ test('a staged row opens HEAD against the index read-only with Unstage Change', 
   await expect(page.locator('.cd-crumbs')).not.toContainText('(Index)');
   await expect(pane.locator('.cm-content')).toContainText('G');
 });
+
+test('a group shows 500 rows, Show more adds 500, and Stage All sends every path', async ({ page }) => {
+  const files = Array.from({ length: 5000 }, (_, i) => ({ path: `gen/out/f-${i}.js`, status: '?', staged: false }));
+  const posts: Record<string, unknown> = {};
+  await page.route(
+    (u) => u.pathname === '/api/git/status',
+    (r) => r.fulfill({ json: { branch: 'main', ahead: 0, behind: 0, hashes: {}, files } }),
+  );
+  await page.route(
+    (u) => u.pathname === '/api/git/stage' || u.pathname === '/api/git/ignore',
+    (r) => {
+      posts[new URL(r.request().url()).pathname] = r.request().postDataJSON();
+      return r.fulfill({ json: { ok: true } });
+    },
+  );
+  await page.goto('/');
+  await page.locator('.activitybar [data-view="changes"]').click();
+  const more = page.getByRole('button', { name: 'Show 500 more of 4500' });
+  await expect(more).toBeVisible();
+  await expect(page.locator('.scm-tree').getByText(/^f-\d+\.js$/)).toHaveCount(500);
+  await more.click();
+  await expect(page.locator('.scm-tree').getByText(/^f-\d+\.js$/)).toHaveCount(1000);
+  await expect(page.getByRole('button', { name: 'Show 500 more of 4000' })).toBeVisible();
+
+  const head = page.locator('.sh').filter({ hasText: /^Changes/ });
+  await head.hover();
+  await head.getByRole('button', { name: 'Stage All Changes' }).click();
+  await expect.poll(() => (posts['/api/git/stage'] as { paths: string[] } | undefined)?.paths.length).toBe(5000);
+  await expect(page.locator('.scm-tree')).toContainText('Most new files are in gen/');
+  await page.getByRole('button', { name: 'Add folder to .gitignore' }).click();
+  await expect.poll(() => posts['/api/git/ignore']).toEqual({ paths: ['gen/'] });
+});

@@ -4,6 +4,7 @@ import { errText } from '../../../../shared/util';
 import { setUi, useCodeDir, useStore } from '../../app/store';
 import { postGit } from '../fileApi';
 import {
+  Button,
   Confirm,
   type ConfirmRequest,
   IconButton,
@@ -37,7 +38,15 @@ import { type Publish, ScmHeader } from '../graph/ScmHeader';
 import { StashDialog, type StashRequest } from '../refs/StashDialog';
 import { useGraph } from '../graph/useGraph';
 import { indexRev } from '../graph/RevisionFile';
-import { clickPick, conflictSides, discardAsk, keyOf, targets as targetsOf } from './changesLogic';
+import {
+  clickPick,
+  conflictSides,
+  crowdedFolder,
+  discardAsk,
+  keyOf,
+  ROW_CAP,
+  targets as targetsOf,
+} from './changesLogic';
 import { CommitBox } from '../commit/CommitBox';
 import { recallSubjects } from '../commit/commitLogic';
 import { rowKey, viewedAfter } from '../../../../shared/chat/viewed';
@@ -226,9 +235,11 @@ function Section({
   rowMenu,
   viewed,
   onRowClick,
+  note,
 }: {
   label: string;
   files: GitFile[];
+  note?: ReactNode;
   isSelected: (f: GitFile) => boolean;
   actions: ReactNode;
   rowActions: (f: GitFile) => ReactNode;
@@ -237,22 +248,34 @@ function Section({
   onRowClick: RowClick;
 }) {
   const [open, setOpen] = useState(true);
+  const [limit, setLimit] = useState(ROW_CAP);
   if (!files.length) return null;
+  const more = files.length - limit;
   return (
     <>
       <SectionHeader label={label} count={files.length} open={open} onToggle={() => setOpen(!open)} actions={actions} />
+      {open && note}
       {open &&
-        files.map((f) => (
-          <FileRow
-            key={keyOf(f)}
-            file={f}
-            selected={isSelected(f)}
-            actions={rowActions(f)}
-            menu={rowMenu(f)}
-            viewed={viewed.is(f)}
-            onClick={onRowClick}
-          />
-        ))}
+        files
+          .slice(0, limit)
+          .map((f) => (
+            <FileRow
+              key={keyOf(f)}
+              file={f}
+              selected={isSelected(f)}
+              actions={rowActions(f)}
+              menu={rowMenu(f)}
+              viewed={viewed.is(f)}
+              onClick={onRowClick}
+            />
+          ))}
+      {open && more > 0 && (
+        <div className="scm-note">
+          <Button variant="ghost" small onClick={() => setLimit(limit + ROW_CAP)}>
+            Show {Math.min(more, ROW_CAP)} more of {more}
+          </Button>
+        </div>
+      )}
     </>
   );
 }
@@ -496,6 +519,9 @@ export function Changes() {
           isSelected={isSelected}
           viewed={viewed}
           onRowClick={clickRow(changes)}
+          note={
+            <IgnoreFolder folder={crowdedFolder(changes)} onIgnore={(folder) => run('ignore', { paths: [folder] })} />
+          }
           actions={
             <>
               <IconButton icon="discard" label="Discard All Changes" onClick={() => discard(changes)} />
@@ -564,5 +590,17 @@ export function Changes() {
       <BrowsePick />
       <UpstreamPick />
     </Pane>
+  );
+}
+
+function IgnoreFolder({ folder, onIgnore }: { folder?: string; onIgnore: (folder: string) => void }) {
+  if (!folder) return null;
+  return (
+    <div className="scm-note">
+      Most new files are in {folder}{' '}
+      <Button variant="ghost" small onClick={() => onIgnore(folder)}>
+        Add folder to .gitignore
+      </Button>
+    </div>
   );
 }
