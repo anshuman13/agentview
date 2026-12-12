@@ -187,7 +187,7 @@ test('search across files: regex, grouped results and Replace All writes once pe
     ]);
 });
 
-test('search replace: one line, dismiss a file, preview, Replace All and an unsaved buffer', async ({ page }) => {
+test('search replace: one line, dismiss a file, preview, Replace All, an unsaved buffer and Undo', async ({ page }) => {
   const dirty = 'server/src/session/compaction.ts';
   const disk: Record<string, string> = {
     'server/src/a.ts': 'const foo1 = 1;\nconst foo2 = foo1;\n',
@@ -272,10 +272,20 @@ test('search replace: one line, dismiss a file, preview, Replace All and an unsa
   const row = page.locator(`.ex-editors [data-path="${dirty}"]`);
   await expect(row.getByRole('img', { name: 'Unsaved changes' })).toBeVisible();
   await expect(content).toContainText('// typed');
-  await content.click();
-  await page.keyboard.press('Meta+z');
+
+  const toast = page.locator('.ui-toast');
+  await expect(toast).toContainText('Replaced in 2 files');
+  await toast.getByRole('button', { name: 'Undo' }).click();
+  await expect(toast).toContainText('Undid replace in 2 files');
   await expect(content).toContainText('const foo4 = 4;');
   await expect(content).toContainText('// typed');
+  expect(puts[2]).toEqual({ path: 'server/src/a.ts', body: 'const bar1 = 1;\nconst foo2 = foo1;\n' });
+
+  await expect(results.getByRole('status')).toHaveText('5 results in 3 files');
+  await results.locator('.lr').filter({ hasText: 'b.ts' }).focus();
+  await page.keyboard.press('Meta+z');
+  await expect.poll(() => puts.length).toBe(4);
+  expect(puts[3]).toEqual({ path: 'server/src/a.ts', body: 'const foo1 = 1;\nconst foo2 = foo1;\n' });
 });
 
 test('keyboard shortcuts: ⌘K ⌘S opens the list, a recorded chord rebinds Delete Line, reset restores it', async ({

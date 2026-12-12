@@ -282,7 +282,10 @@ and its count), then replaces in every file still listed. Replacing uses the sam
 on, expanded by `replaceLines` in `shared/text/searchQuery.ts`); a file with a dismissed or replaced line only gets its
 listed lines. A file with unsaved editor text gets the replace in its buffer (one undo step in a shown editor) and
 stays dirty; other files are read and written once (`files/searchReplace.ts`). Replaced and dismissed rows leave the
-list without a new search.
+list without a new search. Each replace (line, file or Replace All) shows a toast with Undo, and ⌘Z in the results, on the form's
+buttons or with nothing focused undoes the last one (up to 20 are kept): buffers still holding the replaced text are
+set back, files are written back with the replace's mtime so one changed since answers 409 and is named as skipped in
+the toast, and the search runs again.
 
 ## TypeScript
 

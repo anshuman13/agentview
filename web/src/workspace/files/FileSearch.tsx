@@ -6,7 +6,7 @@ import { FileIcon } from './FileIcon';
 import type { SearchHit, SearchReply } from '../../../../shared/protocol';
 import { FILES_CHANGED, searchFiles } from '../fileApi';
 import { errText } from '../../../../shared/util';
-import { previewPath, replaceInFiles, type ReplaceTarget } from './searchReplace';
+import { canUndoReplace, previewPath, replaceInFiles, undoReplace, type ReplaceTarget } from './searchReplace';
 import type { SearchInput } from './SearchForm';
 
 type Found = (SearchReply & { key: string }) | { key: string; error: string };
@@ -61,10 +61,11 @@ export function FileSearch({ input }: { input: SearchInput }) {
   const [closed, setClosed] = useState<ReadonlySet<string>>(new Set());
   const [gone, setGone] = useState<ReadonlySet<string>>(new Set());
   const [ask, setAsk] = useState<ConfirmRequest | null>(null);
+  const [round, setRound] = useState(0);
   const opts = optionsOf(input);
   const q = input.regex ? input.q : input.q.trim();
   const key = JSON.stringify([q, opts]);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: key holds the query and options
+  // biome-ignore lint/correctness/useExhaustiveDependencies: key holds the query and options, round reruns it
   useEffect(() => {
     let live = true;
     const t = setTimeout(() => {
@@ -81,7 +82,7 @@ export function FileSearch({ input }: { input: SearchInput }) {
       live = false;
       clearTimeout(t);
     };
-  }, [key]);
+  }, [key, round]);
   const replaceAll = useRef<(() => void) | null>(null);
   useEffect(() => {
     if (!input.replacing) return;
@@ -94,6 +95,33 @@ export function FileSearch({ input }: { input: SearchInput }) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [input.replacing]);
+  const undo = useRef(async () => {
+    try {
+      const r = await undoReplace();
+      if (!r) return;
+      window.dispatchEvent(new Event(FILES_CHANGED));
+      setRound((n) => n + 1);
+      toast(
+        `Undid replace in ${plural(r.restored, 'file')}${r.skipped.length ? `, skipped ${r.skipped.join(', ')} (changed since)` : ''}`,
+      );
+    } catch (e) {
+      toast(errText(e), { tone: 'err' });
+    }
+  });
+  // ⌘Z in the results, on the form's buttons or with nothing focused undoes the last replace; text fields keep their own.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!e.metaKey || e.shiftKey || e.altKey || e.key.toLowerCase() !== 'z' || !canUndoReplace()) return;
+      const t = e.target as HTMLElement;
+      const field = t.tagName === 'INPUT' || t.tagName === 'TEXTAREA';
+      if (!(t === document.body || t.closest?.('.ex-hits, .ex-hint') || (!field && t.closest?.('.ex-search-form'))))
+        return;
+      e.preventDefault();
+      void undo.current();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
   if (!found || found.key !== key) return <div className="ex-hint">Searching…</div>;
   if ('error' in found && found.error) return <div className="ex-hint">{found.error}</div>;
   if (!('hits' in found) || !found.hits.length) return <div className="ex-hint">No results</div>;
@@ -112,8 +140,9 @@ export function FileSearch({ input }: { input: SearchInput }) {
       const { done, skipped } = await replaceInFiles(targets, input, chat);
       window.dispatchEvent(new Event(FILES_CHANGED));
       drop(keys.filter((k) => !skipped.some((p) => k === p || k.startsWith(`${p}\n`))));
-      if (report || skipped.length)
-        toast(`Replaced in ${plural(done, 'file')}${skipped.length ? `, skipped ${skipped.join(', ')}` : ''}`);
+      const text = `Replaced in ${plural(done, 'file')}${skipped.length ? `, skipped ${skipped.join(', ')}` : ''}`;
+      if (done) toast(text, { undo: () => void undo.current() });
+      else if (report || skipped.length) toast(text);
     } catch (e) {
       toast(errText(e), { tone: 'err' });
     }
