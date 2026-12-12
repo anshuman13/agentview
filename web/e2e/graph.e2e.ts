@@ -443,6 +443,19 @@ test('Open Changes with Branch or Tag opens the working file against the picked 
   expect(revs).toContain('e1e1e1e'.padEnd(40, '0'));
 });
 
+test('Open File at Revision opens the file read-only at the picked commit', async ({ page }) => {
+  await openExplorer(page);
+  await page.locator('.ex-editors [data-path="src/login.ts"]').click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Open File at Revision...' }).click();
+  const pick = page.getByRole('listbox', { name: 'Open src/login.ts at' });
+  const second = pick.getByRole('option').nth(1);
+  const sha = (await second.locator('.detail').textContent())?.slice(0, 7) ?? '';
+  expect(sha).toMatch(/^[0-9a-f]{7}$/);
+  await second.click();
+  await expect(page.locator('.cd-crumbs')).toContainText(`login.ts (${sha})`);
+  await expect(page.locator('.cm-content')).toHaveAttribute('aria-readonly', 'true');
+});
+
 test('a commit file menu opens it against the working file and at the revision', async ({ page }, info) => {
   await screens['source-control'](page);
   const graph = page.getByRole('tree', { name: 'Commit graph' });

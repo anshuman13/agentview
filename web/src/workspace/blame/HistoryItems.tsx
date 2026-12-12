@@ -3,7 +3,9 @@ import { getState, setUi } from '../../app/store';
 import { MenuItem, QuickPick, toast } from '../../ui';
 import { createStore } from '../../ui/hooks/createStore';
 import { addEditorCommands } from '../editor/commands';
-import { fetchGraph, fetchRefs } from '../graph/gitApi';
+import type { GraphCommit } from '../../../../shared/protocol';
+import { fetchDetails, fetchFileLog, fetchGraph, fetchRefs, fetchRevFile } from '../graph/gitApi';
+import { age } from '../graph/GraphRow';
 import { githubFile } from '../graph/github';
 import { openPreviousRevision } from '../graph/RevisionStep';
 import { showHistory } from './blameStore';
@@ -54,7 +56,67 @@ export function RefChangesPick() {
   );
 }
 
+const MAX_REVS = 200;
+
+// Open File at Revision...'s open quick pick: the file's commits, newest first, following renames.
+const revPick = createStore<{ path: string; commits: GraphCommit[]; more: boolean } | null>(null);
+
+function openAtRevision(path: string) {
+  setUi({ openFile: path, openRev: null, follow: false });
+  fetchFileLog(path, undefined, 0, MAX_REVS).then(
+    (log) => (log.commits.length ? revPick.set({ path, ...log }) : toast(`${path} has no commits`)),
+    () => toast('Could not list the commits of the file'),
+  );
+}
+
+// The file's path at `commits[at]`: walks the newer commits back through their renames when the path is missing there.
+async function pathAt(path: string, commits: GraphCommit[], at: number) {
+  if ((await fetchRevFile(commits[at].hash, path)).exists) return path;
+  let cur = path;
+  for (const c of commits.slice(0, at)) {
+    const f = (await fetchDetails(c.hash)).files.find((x) => x.path === cur);
+    if (f?.from) cur = f.from;
+  }
+  return cur;
+}
+
+// Picking a commit opens the file read-only as it was at that commit.
+export function RevisionPick() {
+  const shown = revPick.use();
+  if (!shown) return null;
+  return (
+    <QuickPick
+      title={`Open ${shown.path} at`}
+      note={shown.more ? `The newest ${shown.commits.length} commits` : undefined}
+      items={shown.commits.map((c) => ({
+        value: c.hash,
+        label: c.subject,
+        detail: `${c.hash.slice(0, 7)} · ${age(c.at)} · ${c.author}`,
+      }))}
+      onPick={(hash) => {
+        revPick.set(null);
+        const at = shown.commits.findIndex((c) => c.hash === hash);
+        pathAt(shown.path, shown.commits, at).then(
+          (path) => setUi({ openFile: path, openRev: { hash, path, base: null, view: 'file' }, follow: false }),
+          (e) => toast(`Could not open the revision: ${(e as Error).message}`),
+        );
+      }}
+      onClose={() => revPick.set(null)}
+    />
+  );
+}
+
 addEditorCommands([
+  {
+    id: 'git:openAtRevision',
+    label: 'Git: Open File at Revision...',
+    key: '',
+    run: () => {
+      const path = getState().ui.openFile;
+      if (path) openAtRevision(path);
+      return !!path;
+    },
+  },
   {
     id: 'git:changesWithRef',
     label: 'Git: Open Changes with Branch or Tag...',
@@ -112,6 +174,17 @@ export function HistoryItems({ path, dir, onDone }: { path: string; dir?: boolea
           }}
         >
           Open Changes with Branch or Tag...
+        </MenuItem>
+      )}
+      {!dir && (
+        <MenuItem
+          icon="git-commit"
+          onClick={() => {
+            onDone?.();
+            openAtRevision(path);
+          }}
+        >
+          Open File at Revision...
         </MenuItem>
       )}
       {github && (
