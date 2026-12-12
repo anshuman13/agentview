@@ -41,7 +41,15 @@ import { StashDialog, type StashRequest } from '../refs/StashDialog';
 import { useGraph } from '../graph/useGraph';
 import { fetchDetails } from '../graph/gitApi';
 import { indexRev } from '../graph/RevisionFile';
-import { clickPick, conflictSides, discardAsk, keyOf, targets as targetsOf } from './changesLogic';
+import {
+  clickPick,
+  conflictSides,
+  discardAsk,
+  keyOf,
+  recallStep,
+  recallSubjects,
+  targets as targetsOf,
+} from './changesLogic';
 import { providerLabel } from '../../../../shared/workspace/providers';
 import { rowKey, viewedAfter } from '../../../../shared/chat/viewed';
 import '../../styles/features/changes.css';
@@ -89,6 +97,22 @@ function SubjectCount({ message }: { message: string }) {
   return n > 50 ? <span className="scm-count">{n}/50</span> : null;
 }
 
+// ArrowUp in an empty or recalled box steps back through `subjects`, ArrowDown forward; typing ends recall.
+function useRecall(subjects: string[], setMessage: (text: string) => void) {
+  const at = useRef(-1);
+  return (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    const older = e.key === 'ArrowUp';
+    if ((!older && e.key !== 'ArrowDown') || e.altKey || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    const message = e.currentTarget.value;
+    const index = message === '' ? -1 : subjects[at.current] === message ? at.current : null;
+    const step = index === null ? null : recallStep(subjects, index, older);
+    if (!step) return;
+    e.preventDefault();
+    at.current = step.index;
+    setMessage(step.text);
+  };
+}
+
 // Amend prefills HEAD's message and may commit with nothing staged, to reword it.
 function CommitBox({
   branch,
@@ -99,6 +123,7 @@ function CommitBox({
   head,
   prepared,
   pushed,
+  recall,
   onStageAll,
   onCommit,
   onPublish,
@@ -113,6 +138,7 @@ function CommitBox({
   head?: string;
   prepared?: string;
   pushed: boolean;
+  recall: string[];
   onStageAll: () => Promise<boolean>;
   onCommit: (body: { message: string; amend?: boolean }) => Promise<boolean>;
   onPublish?: Publish;
@@ -120,6 +146,7 @@ function CommitBox({
   onError: (text: string) => void;
 }) {
   const [message, setMessage] = useState('');
+  const recallKey = useRecall(recall, setMessage);
   useEffect(() => {
     if (prepared) setMessage((m) => m || prepared);
   }, [prepared]);
@@ -202,6 +229,7 @@ function CommitBox({
           spellCheck={false}
           onChange={(e) => setMessage(e.target.value)}
           onKeyDown={(e) => {
+            recallKey(e);
             if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
               e.preventDefault();
               void commit();
@@ -626,6 +654,7 @@ export function Changes() {
         head={head}
         prepared={status?.prepared}
         pushed={isPushed(head, graph.page)}
+        recall={recallSubjects(graph.page, head)}
         onStageAll={() => run('stage', paths(changes))}
         onCommit={(body) => run('commit', body)}
         onPublish={publishVia(publish, graph.page)}
