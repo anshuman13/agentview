@@ -183,7 +183,10 @@ test('Generate Commit Message fills the box and asks before replacing typed text
   await expect(box).toHaveValue('Add login retry');
 
   answer = 'Fix login retry';
-  await page.evaluate(() => window.dispatchEvent(new Event('agentview:palette')));
+  await expect(async () => {
+    await page.evaluate(() => window.dispatchEvent(new Event('agentview:palette')));
+    await expect(page.getByRole('dialog', { name: 'Command palette' })).toBeVisible({ timeout: 500 });
+  }).toPass();
   await page.keyboard.type('Git: Generate Commit');
   await page.getByRole('option', { name: /Git: Generate Commit Message/ }).click();
   const dialog = page.getByRole('alertdialog');
