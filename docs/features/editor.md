@@ -185,6 +185,15 @@ Problems row. The index comes from `GET /api/css-vars` (`server/src/workspace/cs
 `shared/workspace/cssVars.ts`), which reparses a file when its mtime changes; the open buffer's own text replaces its
 saved entries.
 
+JSON schemas (`editor/json/jsonSchema.ts`): a JSON file whose `$schema` is a repo path (like `biome.json`'s
+`./node_modules/@biomejs/biome/configuration_schema.json`) uses that schema, read by `GET /api/json-schema`
+(`server/src/workspace/jsonSchema.ts`, relative paths only, no network); `package.json` and `tsconfig*.json` without one
+use the small schemas in `shared/workspace/configSchemas.ts`. Keys get completions with type and description, values
+get their enum, const and boolean choices, hover on a key shows its description, and unknown keys (where the schema has
+`additionalProperties: false`), wrong types and values outside an enum get warning squiggles and Problems rows next to
+the parse error. The walker is `shared/workspace/jsonSchema.ts` (`$ref`, `anyOf`/`oneOf`/`allOf`, `patternProperties`,
+`additionalProperties`, `items`; no dependency).
+
 ## Status bar
 
 While the file tab is shown the status bar adds VS Code's editor items (`app/shell/statusbar/EditorItems.tsx`, fed by

@@ -28,6 +28,7 @@ import { lintRule } from '../workspace/lintRule.js';
 import { createPath, deletePath, renamePath } from '../workspace/fileOps.js';
 import { tsRequest } from '../workspace/tsserver.js';
 import { cssVarIndex } from '../workspace/cssVars.js';
+import { readJsonSchema } from '../workspace/jsonSchema.js';
 import { PY_FILE, pyRequest } from '../workspace/pyright.js';
 import { projectSnippets } from '../workspace/snippets.js';
 import { editorConfig } from '../workspace/editorConfig.js';
@@ -203,6 +204,9 @@ export function chatFileRoutes(): Record<string, Entry<ChatCtx>> {
     'ANY /api/sketches': entry(({ chat }) => listSketches(chat.cwd)),
     'ANY /api/files': entry(({ chat }) => listFiles(codeDir(chat))),
     'ANY /api/css-vars': entry(({ chat }) => cssVarIndex(codeDir(chat))),
+    'ANY /api/json-schema': entry(({ url, chat }) =>
+      readJsonSchema(codeDir(chat), url.searchParams.get('path') ?? '', url.searchParams.get('ref') ?? ''),
+    ),
     'ANY /api/search': entry(({ url, chat }) =>
       searchFiles(codeDir(chat), url.searchParams.get('q') ?? '', searchOptions(url.searchParams)),
     ),

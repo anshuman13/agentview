@@ -1511,3 +1511,59 @@ test('CSS custom properties: var(-- completion, F12 to several definitions and a
   await expect(refs.getByRole('listitem')).toHaveCount(2);
   await page.screenshot({ path: info.outputPath('editor-css-vars.png') });
 });
+
+test('JSON schema: biome.json key completion with a description and an unknown-key squiggle', async ({
+  page,
+}, info) => {
+  const code =
+    '{\n  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",\n  "vcs": { "enabld": true }\n}\n';
+  const schema = {
+    type: 'object',
+    additionalProperties: false,
+    properties: { $schema: { type: 'string' }, vcs: { anyOf: [{ $ref: '#/$defs/Vcs' }, { type: 'null' }] } },
+    $defs: {
+      Vcs: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          enabled: { type: 'boolean', description: 'Enables version-control integration.' },
+          clientKind: { enum: ['git'], description: 'Selects the version-control client.' },
+        },
+      },
+    },
+  };
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => r.fulfill({ json: { content: code, mtime: 1 } }),
+  );
+  await page.route(
+    (u) => u.pathname === '/api/lint',
+    (r) => r.fulfill({ json: { diagnostics: [] } }),
+  );
+  await page.route(
+    (u) => u.pathname === '/api/json-schema',
+    (r) => r.fulfill({ json: { schema } }),
+  );
+  await openExplorer(page, { ...tree, '': [...tree[''], { name: 'biome.json', dir: false, hidden: false }] });
+  await page.getByRole('tree', { name: 'Files' }).locator('[data-path="biome.json"]').click();
+  const content = page.locator('.cd-pane .cm-content');
+  await expect(content.locator('.cm-lintRange-warning')).toHaveText('"enabld"');
+  await content.locator('.cm-lintRange-warning').hover();
+  await expect(page.locator('.cm-tooltip-lint')).toContainText('Property enabld is not allowed.');
+
+  await content.locator('.cm-lintRange-warning').click();
+  await page.keyboard.press('End');
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.type(', "cl');
+  const list = page.locator('.cm-tooltip-autocomplete');
+  await expect(list).toContainText('clientKind');
+  await expect(page.locator('.cm-completionInfo')).toContainText('Selects the version-control client.');
+  await page.keyboard.press('Enter');
+  await expect(content).toContainText('"vcs": { "enabld": true, "clientKind": ');
+  await page.keyboard.type('"g');
+  await expect(list).toContainText('git');
+  await page.keyboard.press('Enter');
+  await expect(content).toContainText('"clientKind": "git" }');
+  await page.screenshot({ path: info.outputPath('editor-json-schema.png') });
+});

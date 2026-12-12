@@ -6,6 +6,7 @@ import { offsetOf, requestLintText } from '../ts/tsApi';
 import { isDocPath } from '../../fileApi';
 import { markdownProblems } from '../markdown/markdownAuthoring';
 import { cssVarProblems, isCssFile } from '../css/cssVars';
+import { jsonSchemaProblems } from '../json/jsonSchema';
 import { isJson, jsonProblems } from './jsonLint';
 import { lintProblems, setFileProblems } from './problemStore';
 
@@ -17,6 +18,7 @@ const diagnostics = linter(
     const text = doc.toString();
     const problems = [
       ...jsonProblems(target.path, text),
+      ...(await jsonSchemaProblems(target.path, text)),
       ...(await markdownProblems(target.path, text)),
       ...(await cssVarProblems(target.path, text)),
       ...(isDocPath(target.path) ? [] : lintProblems(target.path, await requestLintText(target, text))),
@@ -43,7 +45,7 @@ const untrack = ViewPlugin.define((view) => ({
   },
 }));
 
-// Squiggles, Problems rows and status bar counts for JSON (parse errors, Biome), Markdown (link checks) and CSS
+// Squiggles, Problems rows and status bar counts for JSON (parse errors, schema checks, Biome), Markdown (link checks) and CSS
 // (undefined custom properties) files;
 // TypeScript and Python files get theirs from tsFeatures.
 export const fileLinter = (path: string) =>
