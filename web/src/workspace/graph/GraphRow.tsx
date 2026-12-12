@@ -92,12 +92,15 @@ type RefsProps = {
   prs: BranchPr[];
 };
 
+const refTip = (r: GraphRef) =>
+  r.kind === 'head' ? `${r.name} (checked out)` : r.message ? `${r.name}: ${r.message}` : r.name;
+
 function Refs({ commit, ab, tone, prs }: RefsProps) {
   if (!commit.refs.length) return null;
   return (
     <span className={`graph-refs lane-${tone}`}>
       {commit.refs.map((r) => (
-        <Tooltip key={`${r.kind}:${r.name}`} text={r.kind === 'head' ? `${r.name} (checked out)` : r.name}>
+        <Tooltip key={`${r.kind}:${r.name}`} text={refTip(r)}>
           <span className={`graph-ref ${r.kind}`} data-ref-kind={r.kind} data-ref-name={r.name}>
             <Icon name={REF_ICON[r.kind]} small />
             <span className="graph-ref-name">{r.name}</span>

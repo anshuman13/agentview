@@ -82,20 +82,32 @@ async function originTags(cwd: string) {
   );
 }
 
-// A tag's hash is the commit it points at, also for annotated tags. `unpushed` marks a tag origin lacks.
+// A tag's hash is the commit it points at, also for annotated tags, which add their message, tagger and date.
+// `unpushed` marks a tag origin lacks.
 async function tags(cwd: string) {
   const [out, remote] = await Promise.all([
     safeGit(cwd, [
       'for-each-ref',
       '--sort=-creatordate',
-      FIELDS('%(refname:short)', '%(objectname)', '%(*objectname)'),
+      FIELDS(
+        '%(refname:short)',
+        '%(objectname)',
+        '%(*objectname)',
+        '%(objecttype)',
+        '%(contents:subject)',
+        '%(taggername)',
+        '%(taggerdate:unix)',
+      ),
       'refs/tags',
     ]),
     originTags(cwd),
   ]);
-  return rows(out).map(([name, hash, peeled]) => ({
+  return rows(out).map(([name, hash, peeled, type, message, tagger, at]) => ({
     name,
     hash: peeled || hash,
+    ...(type === 'tag' && message && { message }),
+    ...(type === 'tag' && tagger && { tagger }),
+    ...(type === 'tag' && at && { at: Number(at) * 1000 }),
     ...(remote && !remote.has(name) && { unpushed: true as const }),
   }));
 }

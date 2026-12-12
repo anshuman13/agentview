@@ -7,6 +7,7 @@ import type {
   RefBranch,
   RefRemote,
   RefStash,
+  RefTag,
 } from '../../../../shared/protocol';
 import { errText } from '../../../../shared/util';
 import { newChat } from '../../app/newChat';
@@ -63,6 +64,13 @@ function Fold({
     </>
   );
 }
+
+// An annotated tag's tooltip: name, message, then tagger and date.
+const tagTip = (t: RefTag) => {
+  if (!t.message) return undefined;
+  const by = [t.tagger, t.at && new Date(t.at).toLocaleString()].filter(Boolean).join(', ');
+  return [t.name, t.message, by].filter(Boolean).join('\n');
+};
 
 const arrows = (ahead: number, behind: number) =>
   ahead || behind ? (
@@ -419,7 +427,9 @@ export function RefLists({ reload, run, onCompareWith, loaded, originUrl }: Prop
               indent={1}
               icon="tag"
               label={t.name}
-              description={t.hash.slice(0, 7)}
+              description={t.message ? `${t.hash.slice(0, 7)} · ${t.message}` : t.hash.slice(0, 7)}
+              tip={tagTip(t)}
+              tipAlways={!!t.message}
               trailing={t.unpushed && <span className="graph-ab">not pushed</span>}
               onClick={() => commitToOpen.set(t.hash)}
               actions={checkoutButton(t.name, 'Checkout (Detached)')}

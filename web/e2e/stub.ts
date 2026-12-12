@@ -337,7 +337,9 @@ function graphCommits() {
       { name: 'origin/fix-login', kind: 'remote' },
     ]),
     c('b2b2b2b', ['b1b1b1b'], 1, 50, 'Search by author (#12)'),
-    c('f0f0f0f', ['a0a0a0a'], 0, 80, 'Show the branch in the header', [{ name: 'v1.2.0', kind: 'tag' }]),
+    c('f0f0f0f', ['a0a0a0a'], 0, 80, 'Show the branch in the header', [
+      { name: 'v1.2.0', kind: 'tag', message: 'Release 1.2' },
+    ]),
     c('b1b1b1b', ['a0a0a0a'], 1, 120, 'Start the search box', [{ name: 'feature/search', kind: 'branch' }]),
   ];
   const rest = Array.from({ length: GRAPH_TOTAL - top.length }, (_, i) => {
@@ -483,7 +485,7 @@ const gitRefs = () => ({
     },
   ],
   tags: [
-    { name: 'v1.2.0', hash: full('f0f0f0f') },
+    { name: 'v1.2.0', hash: full('f0f0f0f'), message: 'Release 1.2', tagger: 'Ada', at: Date.now() - 86_400_000 },
     { name: 'v0.1.0', hash: full('a000700'), unpushed: true },
   ],
   stashes: [

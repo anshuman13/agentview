@@ -671,7 +671,8 @@ export type GitCommit = { hash: string; subject: string; at: number };
 
 // The Source Control commit graph: one page of commits over all branches, remotes and tags, newest first in topo order.
 // A stash row carries one `stash` ref (`stash@{n}`) and only its first parent.
-export type GraphRef = { name: string; kind: 'head' | 'branch' | 'remote' | 'tag' | 'stash' };
+// message: an annotated tag's subject.
+export type GraphRef = { name: string; kind: 'head' | 'branch' | 'remote' | 'tag' | 'stash'; message?: string };
 export type GraphCommit = {
   hash: string;
   parents: string[];
@@ -744,10 +745,12 @@ export type RefRemote = { name: string; url: string; head?: string; branches: { 
 export type RefStash = { ref: string; hash: string; at: number; subject: string; files: GitFile[] };
 export type RefWorktree = { path: string; branch?: string; hash: string; current: boolean };
 export type RefContributor = { name: string; email: string; commits: number };
+// message, tagger and at (ms) only on annotated tags.
+export type RefTag = { name: string; hash: string; message?: string; tagger?: string; at?: number; unpushed?: true };
 export type GitRefs = {
   branches: RefBranch[];
   remotes: RefRemote[];
-  tags: { name: string; hash: string; unpushed?: true }[];
+  tags: RefTag[];
   stashes: RefStash[];
   worktrees: RefWorktree[];
   contributors: RefContributor[];

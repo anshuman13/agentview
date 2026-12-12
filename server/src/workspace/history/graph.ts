@@ -70,9 +70,30 @@ async function scopeRefs(cwd: string, query: URLSearchParams, upstream?: string)
 const labelled = (commits: GraphCommit[], keep: Scope['keep']) =>
   commits.map((c) => ({ ...c, refs: c.refs.filter(keep) }));
 
+// Annotated tags' subjects by tag name, read only when the page shows a tag.
+async function tagMessages(cwd: string, commits: GraphCommit[]) {
+  if (!commits.some((c) => c.refs.some((r) => r.kind === 'tag'))) return commits;
+  const out = await safeGit(cwd, [
+    'for-each-ref',
+    '--format=%(objecttype)%1f%(refname:short)%1f%(contents:subject)',
+    'refs/tags',
+  ]).catch(() => '');
+  const notes = new Map(
+    out
+      .split('\n')
+      .map((l) => l.split('\x1f'))
+      .filter(([type, , message]) => type === 'tag' && message)
+      .map(([, name, message]) => [name, message]),
+  );
+  const note = (r: GraphRef) => (r.kind === 'tag' && notes.get(r.name)) || undefined;
+  return commits.map((c) =>
+    c.refs.some(note) ? { ...c, refs: c.refs.map((r) => (note(r) ? { ...r, message: note(r) } : r)) } : c,
+  );
+}
+
 async function scopedPage(cwd: string, scope: Scope, args: string[], skip: number, limit: number) {
   const page = await logPage(cwd, args, skip, limit);
-  return { ...page, commits: labelled(page.commits, scope.keep) };
+  return { ...page, commits: await tagMessages(cwd, labelled(page.commits, scope.keep)) };
 }
 
 // One `%D` decoration list with full ref names: the checked-out branch, local branches, remote branches and tags.

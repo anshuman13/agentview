@@ -1541,6 +1541,9 @@ test('branch and tag menus merge, push and delete tags and worktrees', async ({ 
   );
   await expect(lists.getByRole('treeitem', { name: /^v0\.1\.0/ })).toContainText('not pushed');
   await expect(lists.getByRole('treeitem', { name: /^v1\.2\.0/ })).not.toContainText('not pushed');
+  await expect(lists.getByRole('treeitem', { name: /^v1\.2\.0/ })).toContainText('Release 1.2');
+  await graph.locator('.graph-ref[data-ref-name="v1.2.0"]').hover();
+  await expect(page.getByRole('tooltip')).toHaveText('v1.2.0: Release 1.2');
   await lists.getByRole('treeitem', { name: /^v0\.1\.0/ }).click({ button: 'right' });
   await page.getByRole('menuitem', { name: 'Push Tag', exact: true }).click();
   await graph.locator('.graph-row').filter({ hasText: 'Show the branch in the header' }).click({ button: 'right' });

@@ -297,7 +297,12 @@ describe('branch, tag, cherry-pick and revert', () => {
     await post(r.dir, 'create-tag', { name: 'v2', at: r.side, message: 'Second' });
     const refs = await route<GitRefs>(r.dir, 'refs');
     expect(refs.tags).toContainEqual({ name: 'v1', hash: r.init });
-    expect(refs.tags).toContainEqual({ name: 'v2', hash: r.side });
+    const v2 = refs.tags.find((t) => t.name === 'v2');
+    expect(v2).toMatchObject({ hash: r.side, message: 'Second', tagger: expect.any(String) });
+    expect(v2?.at).toBeGreaterThan(0);
+    const tagRefs = (await route<GraphPage>(r.dir, 'graph')).commits.flatMap((c) => c.refs);
+    expect(tagRefs).toContainEqual({ name: 'v1', kind: 'tag' });
+    expect(tagRefs).toContainEqual({ name: 'v2', kind: 'tag', message: 'Second' });
     await expect(post(r.dir, 'create-branch', { name: 'bad..name', at: r.init })).rejects.toThrow('Not a valid');
   });
 
