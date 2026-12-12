@@ -1894,3 +1894,15 @@ test('Copy GitHub Link to Lines copies a permalink to the selected lines', async
     .poll(() => page.evaluate(() => (window as unknown as { copied?: Promise<string> }).copied))
     .toMatch(/^https:\/\/github\.com\/o\/r\/blob\/\w+\/server\/src\/session\/compaction\.ts#L3-L4$/);
 });
+
+test('File history of a changed file starts with its uncommitted changes', async ({ page }) => {
+  await openExplorer(page);
+  await page.locator('.ex-editors [data-path="src/login.ts"]').click();
+  await page.locator('.activitybar [data-view="changes"]').click();
+  const history = page.getByRole('region', { name: 'File history' });
+  const row = history.locator('.graph-uncommitted');
+  await expect(row).toHaveText(/Uncommitted changes/);
+  await row.click();
+  await expect(page.locator('.cd-crumbs')).toContainText('login.ts (HEAD vs working tree)');
+  await expect(row).toHaveAttribute('aria-selected', 'true');
+});

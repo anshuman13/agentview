@@ -1,9 +1,12 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
+import { setUi, useStore } from '../../app/store';
 import { Confirm, type ConfirmRequest, IconButton, ListRow, RowList, SectionHeader } from '../../ui';
 import { type HistoryTarget, historyOf } from '../blame/blameStore';
+import { useGit } from '../changes/gitStatus';
 import { CommitDetails, panelRows, useDetails } from './CommitDetails';
 import { CommitMenuItems, restoreFile } from './CommitMenu';
 import { CommitRow } from './GraphRow';
+import { headRev, isHeadRev } from './RevisionFile';
 import { type GraphState, useGraph } from './useGraph';
 
 const ROW = 22;
@@ -25,7 +28,24 @@ function titleOf(t: HistoryTarget) {
   return t.end && t.end !== t.start ? `${name}:${t.start}-${t.end}` : `${name}:${t.start}`;
 }
 
-function Rows({ list, label, ...actions }: Actions & { list: GraphState; label: string }) {
+// The file's working changes, staged or not, as HEAD against the working file.
+function Uncommitted({ path }: { path: string }) {
+  const changed = useGit().status?.files.some((f) => f.path === path);
+  const shown = useStore((s) => s.ui.openRev?.path === path && isHeadRev(s.ui.openRev));
+  if (!changed) return null;
+  return (
+    <ListRow
+      className="graph-uncommitted"
+      icon="diff"
+      label="Uncommitted changes"
+      description="HEAD vs working tree"
+      selected={shown}
+      onClick={() => setUi({ openFile: path, openRev: headRev(path), follow: false })}
+    />
+  );
+}
+
+function Rows({ list, label, file, ...actions }: Actions & { list: GraphState; label: string; file?: string }) {
   const [picked, setPicked] = useState<string | null>(null);
   const [ask, setAsk] = useState<ConfirmRequest | null>(null);
   const details = useDetails(picked);
@@ -37,6 +57,7 @@ function Rows({ list, label, ...actions }: Actions & { list: GraphState; label: 
             {list.error}
           </div>
         )}
+        {file && <Uncommitted path={file} />}
         {list.loaded && !list.commits.length && !list.error && <div className="scm-note">No commits</div>}
         {list.commits.map((c) => (
           <Fragment key={c.hash}>
@@ -119,7 +140,15 @@ export function History({ openFile, reload, ...actions }: Actions & { openFile?:
           ) : undefined
         }
       />
-      {open && <Rows key={`${target.path}:${lines}`} list={list} label={label} {...actions} />}
+      {open && (
+        <Rows
+          key={`${target.path}:${lines}`}
+          list={list}
+          label={label}
+          file={lines || target.dir ? undefined : target.path}
+          {...actions}
+        />
+      )}
     </section>
   );
 }
