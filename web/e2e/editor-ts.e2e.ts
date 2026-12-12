@@ -1,5 +1,6 @@
 import { expect, test } from './test';
 import { editorFiles, openExplorer, tree } from './screens';
+import { TS_PROJECT } from './fixtures/tsProject';
 
 // The Editor tab (docs/features/editor.md): TypeScript and Biome language features and code navigation.
 
@@ -360,6 +361,52 @@ test('TypeScript: Ctrl+Shift+R extracts a constant and opens the rename input', 
   await page.keyboard.press('Escape');
   await page.keyboard.press('ControlOrMeta+z');
   await expect(content).toContainText('limit * 10');
+});
+
+test('live tsserver: Cmd+K Cmd+I hover, Move to a new file opens it dirty and imports it', async ({ page }, info) => {
+  test.setTimeout(60_000);
+  await page.context().addCookies([{ name: 'av-ts', value: '1', domain: 'localhost', path: '/' }]);
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => {
+      const path = new URL(r.request().url()).searchParams.get('path') ?? '';
+      return r.fulfill({ json: { content: TS_PROJECT[path] ?? '', mtime: 1 } });
+    },
+  );
+  await openExplorer(page);
+  await page.getByRole('tree', { name: 'Files' }).locator('[data-path="server/src/session/compaction.ts"]').click();
+  const pane = page.locator('.cd-pane');
+  const content = pane.locator('.cm-content');
+  await expect(content).toContainText('double(limit)');
+
+  await content.getByText('limit', { exact: true }).last().click();
+  await page.mouse.move(0, 0);
+  await page.keyboard.press('ControlOrMeta+k');
+  await page.keyboard.press('ControlOrMeta+i');
+  const card = pane.locator('.cd-ts-hover');
+  await expect(card).toContainText('const limit: 10', { timeout: 20_000 });
+  await expect(card).toContainText('How many turns a chat keeps.');
+  await pane.screenshot({ path: info.outputPath('editor-ts-live-hover.png') });
+  await page.keyboard.press('Escape');
+  await expect(card).toHaveCount(0);
+
+  await content.locator('.cm-line').nth(3).click();
+  await page.keyboard.press('Home');
+  for (let i = 0; i < 3; i++) await page.keyboard.press('Shift+ArrowDown');
+  await page.keyboard.press('Control+Shift+KeyR');
+  const list = page.getByRole('dialog', { name: 'Refactor' });
+  const move = list.getByRole('option', { name: 'Move to a new file' });
+  await expect(move).toBeVisible({ timeout: 20_000 });
+  await list.evaluate((e) => Promise.all(e.getAnimations({ subtree: true }).map((a) => a.finished)));
+  await expect(page.locator('.cd-addchat')).toBeHidden();
+  await page.screenshot({ path: info.outputPath('editor-ts-live-refactor.png') });
+  await move.click();
+  const tab = page.getByRole('tab', { name: /^double\.ts/ });
+  await expect(tab.locator('.ui-tab-close.dirty')).toBeVisible();
+  await expect(content).toContainText('function double(n: number)');
+  await page.getByRole('tab', { name: /^compaction\.ts/ }).click();
+  await expect(content).toContainText('import { double } from "./double";');
+  await expect(content).not.toContainText('return n * 2');
 });
 
 test('Biome lint diagnostics show a squiggle and Cmd+. applies the safe fixes', async ({ page }, info) => {

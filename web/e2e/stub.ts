@@ -3,11 +3,16 @@ import chat from './fixtures/chat.json';
 import diagram from './fixtures/diagram.json';
 import earlier from './fixtures/earlier.json';
 import { HOSTILE_DIAGRAMS } from './fixtures/hostileDiagrams';
+import { TS_PROJECT } from './fixtures/tsProject';
 import finance from './fixtures/finance.json';
 import live from './fixtures/live.json';
 import personal from './fixtures/personal.json';
 import sessions from './fixtures/sessions.json';
 import spawned from './fixtures/spawned.json';
+import { mkdirSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { tsRequest } from '../../server/src/workspace/tsserver';
 import { quoteSession } from '../../shared/finance/market';
 import type { PlanKind, TravelData } from '../../shared/finance/travel';
 import {
@@ -974,7 +979,7 @@ Bun.serve({
   idleTimeout: 0,
   fetch(req, server) {
     if (isLong(req) && new URL(req.url).searchParams.has('term') && server.upgrade(req)) return;
-    const res = answer(req);
+    const res = isRealTs(req) ? realTs(req) : answer(req);
     return isSlow(req) && !req.url.includes('/api/events') ? Bun.sleep(700).then(() => res) : res;
   },
   websocket: {
@@ -985,6 +990,25 @@ Bun.serve({
 
 // A route answers with data, or with a Response of its own for an error status.
 const reply = (out: unknown) => (out instanceof Response ? out : json(out));
+
+// With the cookie av-ts=1, /api/ts asks a real tsserver about TS_PROJECT, written to a temp folder on first use.
+let tsRoot = '';
+const isRealTs = (req: Request) =>
+  new URL(req.url).pathname === '/api/ts' && /(^|;\s*)av-ts=1/.test(req.headers.get('cookie') ?? '');
+function realTs(req: Request) {
+  if (!tsRoot) {
+    tsRoot = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'av-e2e-ts-')));
+    for (const [rel, text] of Object.entries(TS_PROJECT)) {
+      mkdirSync(path.dirname(path.join(tsRoot, rel)), { recursive: true });
+      writeFileSync(path.join(tsRoot, rel), text);
+    }
+  }
+  return req
+    .json()
+    .then((b) =>
+      tsRequest(tsRoot, b.path, b.text, b.op, b.pos, b.entry, b.name, b.others, b.end, b.item, b.refactor).then(json),
+    );
+}
 
 function answer(req: Request) {
   const u = new URL(req.url);
