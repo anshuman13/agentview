@@ -17,6 +17,9 @@ export function gitOutput(cwd: string) {
   return { runs: [...(reads.get(cwd) ?? []), ...(writes.get(cwd) ?? [])].sort((a, b) => b.id - a.id) };
 }
 
+// True while a Source Control write runs in this folder.
+export const writing = (cwd: string) => (writes.get(cwd) ?? []).some((r) => r.running);
+
 // Stops a running write; reads are left to finish.
 export function stopGit(cwd: string, id: number) {
   const run = writes.get(cwd)?.find((r) => r.id === id);

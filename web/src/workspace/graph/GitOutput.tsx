@@ -1,8 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { GitRun } from '../../../../shared/protocol';
 import { errText } from '../../../../shared/util';
 import { createStore } from '../../ui/hooks/createStore';
-import { Button, CopyButton, Dialog, EmptyState, Pressable, Spinner, Switch, toast } from '../../ui';
+import { Button, Confirm, CopyButton, Dialog, EmptyState, Pressable, Spinner, Switch, toast } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import { copyText, cx } from '../../ui/util';
 import { runScmCommand, useScmCommand } from '../changes/scmCommands';
@@ -33,6 +33,57 @@ export const stoppedToast = (text: string) => {
   if (m) toast(`${m[1][0].toUpperCase()}${m[1].slice(1)} stopped`);
   return !!m;
 };
+
+// The lock path in git's "Unable to create '.../index.lock': File exists", else ''.
+export const lockPath = (text: string) => /Unable to create '([^']*index\.lock)': File exists/.exec(text)?.[1] ?? '';
+
+// Remove Lock File... for a stale index.lock, behind a Confirm; while a Source Control write runs (its own lock) it is
+// left out, so other is shown instead.
+export function RemoveLock({
+  error,
+  run,
+  link,
+  other = null,
+}: {
+  error: string;
+  run: (action: string) => Promise<unknown>;
+  link?: boolean;
+  other?: ReactNode;
+}) {
+  const file = lockPath(error);
+  const [writing, setWriting] = useState(true);
+  const [ask, setAsk] = useState(false);
+  useEffect(() => {
+    if (!file) return;
+    void fetchOutput()
+      .then(({ runs }) => setWriting(runs.some((r) => r.running && r.write)))
+      .catch(() => setWriting(false));
+  }, [file]);
+  if (!file || writing) return <>{other}</>;
+  const open = () => setAsk(true);
+  return (
+    <>
+      {link ? (
+        <Pressable link onClick={open}>
+          Remove Lock File...
+        </Pressable>
+      ) : (
+        <Button small icon="unlock" onClick={open}>
+          Remove Lock File...
+        </Button>
+      )}
+      {ask && (
+        <Confirm
+          title="Remove the git lock file?"
+          detail={`${file} is left by a git command that crashed or was killed. Close other git tools (editors, terminals) first, or their git command can break.`}
+          action="Remove Lock File"
+          run={() => run('remove-lock')}
+          onClose={() => setAsk(false)}
+        />
+      )}
+    </>
+  );
+}
 
 // Stop on a running git write; the run itself reports how it ended.
 export function StopGit({ verbs, id }: { verbs?: string[]; id?: number }) {

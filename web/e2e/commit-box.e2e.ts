@@ -517,3 +517,43 @@ test('a fetch shows nothing at first, then Fetching... with Stop after 3s', asyn
   release();
   await expect(banner).toHaveCount(0);
 });
+
+test('a stale index.lock offers Remove Lock File... in the header banner and the Changes error', async ({ page }) => {
+  const lock = "fatal: Unable to create '/repo/.git/index.lock': File exists.";
+  const removed: string[] = [];
+  await page.route(
+    (u) => u.pathname === '/api/git/pull' || u.pathname === '/api/git/stage',
+    (r) => r.fulfill({ status: 500, json: { error: lock } }),
+  );
+  await page.route(
+    (u) => u.pathname === '/api/git/output',
+    (r) => r.fulfill({ json: { runs: [] } }),
+  );
+  await page.route(
+    (u) => u.pathname === '/api/git/remove-lock',
+    (r) => {
+      removed.push(r.request().method());
+      return r.fulfill({ json: { ok: true, path: '/repo/.git/index.lock' } });
+    },
+  );
+  await screens['source-control'](page);
+  await page.getByRole('button', { name: 'Pull', exact: true }).click();
+  const banner = page.locator('.scm-banner.bn-err');
+  await banner.getByRole('button', { name: 'Remove Lock File...' }).click();
+  const dialog = page.getByRole('alertdialog');
+  await expect(dialog).toContainText('/repo/.git/index.lock');
+  await expect(dialog).toContainText('Close other git tools');
+  await dialog.getByRole('button', { name: 'Remove Lock File' }).click();
+  await expect.poll(() => removed).toEqual(['POST']);
+  await expect(banner).toHaveCount(0);
+
+  const head = page.locator('.sh').filter({ hasText: /^Changes/ });
+  await head.hover();
+  await head.getByRole('button', { name: 'Stage All Changes' }).click();
+  const error = page.locator('.scm-error');
+  await expect(error.getByRole('button', { name: 'Show Output' })).toBeVisible();
+  await error.getByRole('button', { name: 'Remove Lock File...' }).click();
+  await dialog.getByRole('button', { name: 'Remove Lock File' }).click();
+  await expect.poll(() => removed).toEqual(['POST', 'POST']);
+  await expect(error).toHaveCount(0);
+});

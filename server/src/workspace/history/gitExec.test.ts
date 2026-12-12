@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'bun:test';
 import { gitRoute } from '../git.js';
 import type { GitRun } from '../../../../shared/protocol.js';
-import { chmodSync } from 'node:fs';
+import { chmodSync, existsSync } from 'node:fs';
 import { git, gitOutput, stopGit, writeGit } from './gitExec.js';
 import { historyRoute } from './route.js';
 import { post, route, tempRepo, write } from './testRepo.js';
@@ -71,5 +71,28 @@ describe('git output', () => {
     expect(running().stderr).toContain('stopped');
     expect(sh(['ls-files', '-s'])).toBe(before);
     expect(() => stopGit(dir, running().id)).toThrow('not running');
+  });
+});
+
+describe('remove-lock', () => {
+  it('removes a stale index.lock, and keeps it while a write runs', async () => {
+    const { dir, sh } = tempRepo();
+    write(dir, 'a.txt', 'a\n');
+    write(dir, '.git/index.lock', '');
+    expect(() => sh(['add', 'a.txt'])).toThrow(/index\.lock/);
+    expect(await post<object>(dir, 'remove-lock', {})).toEqual({ ok: true, path: `${dir}/.git/index.lock` });
+    sh(['add', 'a.txt']);
+    await expect(post(dir, 'remove-lock', {})).rejects.toThrow('no index.lock');
+
+    write(dir, '.git/hooks/pre-commit', '#!/bin/sh\necho waiting\nsleep 30\n');
+    chmodSync(`${dir}/.git/hooks/pre-commit`, 0o755);
+    const commit = writeGit(dir, ['commit', '-qm', 'first']);
+    const running = () => gitOutput(dir).runs.find((r) => r.args[0] === 'commit') as GitRun;
+    for (let i = 0; i < 50 && !`${running().stdout}`.includes('waiting'); i++) await Bun.sleep(20);
+    write(dir, '.git/index.lock', '');
+    await expect(post(dir, 'remove-lock', {})).rejects.toThrow('still running');
+    expect(existsSync(`${dir}/.git/index.lock`)).toBe(true);
+    stopGit(dir, running().id);
+    await expect(commit).rejects.toThrow('stopped');
   });
 });

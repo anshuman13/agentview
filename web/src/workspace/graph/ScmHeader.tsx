@@ -19,7 +19,7 @@ import { postGit } from '../fileApi';
 import type { CompareState } from '../compare/Compare';
 import { useAutoFetch } from './autoFetch';
 import { fetchRefs, patchFiles } from './gitApi';
-import { GitOutput, showGitOutput, StopGit, stoppedToast } from './GitOutput';
+import { GitOutput, RemoveLock, showGitOutput, StopGit, stoppedToast } from './GitOutput';
 import { age } from './GraphRow';
 import { useScmCommand } from '../changes/scmCommands';
 import type { useStashRetry } from '../changes/StashRetry';
@@ -242,7 +242,7 @@ const applyPatch = async (run: (action: string, body: object) => Promise<boolean
 };
 
 // The header error banner's one action: Pull with rebase for a diverged pull, Force Push for a rejected push (each
-// with the rest in its menu), else Show Output.
+// with the rest in its menu), Remove Lock File... for a stale index.lock, else Show Output.
 function ErrorAction({
   error,
   failed,
@@ -302,11 +302,12 @@ function ErrorAction({
         menu={output}
       />
     );
-  return (
+  const show = (
     <Button small icon="output" onClick={showGitOutput}>
       Show Output
     </Button>
   );
+  return <RemoveLock error={error} run={run} other={show} />;
 }
 
 // While Push or Pull runs, a slow hook or remote can be followed in Git Output. A fetch shows only after 3s, so

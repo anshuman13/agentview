@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { git } from '../git.js';
 import { execText } from '../../execText.js';
@@ -7,6 +7,7 @@ import { arg, type Body, exists, isAncestor, newRefName, pushed, text } from './
 import { CONFLICT_ACTIONS } from './conflicts.js';
 import { operation } from './graph.js';
 import { guardedGit } from './guard.js';
+import { writing } from './gitExec.js';
 import { applyPatch } from './patch.js';
 import { clearOriginTags } from './refs.js';
 import { REWRITE_ACTIONS } from './rewrite.js';
@@ -369,6 +370,15 @@ async function deleteGone(cwd: string) {
   return { deleted: gone };
 }
 
+// A stale index.lock left by a crashed or killed git: only that one file, and never while a Source Control write runs.
+async function removeLock(cwd: string) {
+  if (writing(cwd)) throw new Error('A git command is still running here; wait for it or stop it in Git Output');
+  const file = path.resolve(cwd, (await git(cwd, ['rev-parse', '--git-path', 'index.lock'])).trim());
+  if (!existsSync(file)) throw new Error('There is no index.lock to remove');
+  unlinkSync(file);
+  return { ok: true, path: file };
+}
+
 const ACTIONS: Record<string, (cwd: string, body: Body) => Promise<unknown>> = {
   fetch: (cwd, body) =>
     guardedGit(cwd, text(body, 'remote') ? ['fetch', '--prune', arg(body, 'remote')] : ['fetch', '--all', '--prune']),
@@ -461,6 +471,7 @@ const ACTIONS: Record<string, (cwd: string, body: Body) => Promise<unknown>> = {
   'stage-hunk': stageHunk,
   'unstage-hunk': unstageHunk,
   'apply-patch': applyPatch,
+  'remove-lock': removeLock,
   ignore,
   ...STASH_ACTIONS,
   ...REWRITE_ACTIONS,

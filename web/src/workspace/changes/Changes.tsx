@@ -21,7 +21,7 @@ import {
   Tooltip,
 } from '../../ui';
 import { FileIcon } from '../files/FileIcon';
-import { showGitOutput, stoppedToast } from '../graph/GitOutput';
+import { RemoveLock, showGitOutput, stoppedToast } from '../graph/GitOutput';
 import { refresh, useGit } from './gitStatus';
 import { Findings } from '../../ops/Findings';
 import { save, showChat, stored, usePoll } from '../../ui/util';
@@ -296,8 +296,17 @@ function StashMore({ label, onStash, onIgnore }: { label: string; onStash: () =>
 
 const NOT_GIT = /not a git repository/i;
 
-// A failed action's git error, with Show Output; a status error alone, or a folder outside git, has none.
-function ScmError({ failed, error }: { failed: string; error: string }) {
+// A failed action's git error, with Show Output (and Remove Lock File... for a stale index.lock); a status error alone,
+// or a folder outside git, has none.
+function ScmError({
+  failed,
+  error,
+  run,
+}: {
+  failed: string;
+  error: string;
+  run: (action: string) => Promise<unknown>;
+}) {
   const text = failed || error;
   if (!text) return null;
   if (NOT_GIT.test(text)) return <div className="scm-note">This folder is not a git repository.</div>;
@@ -309,7 +318,8 @@ function ScmError({ failed, error }: { failed: string; error: string }) {
           {' '}
           <Pressable link onClick={showGitOutput}>
             Show Output
-          </Pressable>
+          </Pressable>{' '}
+          <RemoveLock error={failed} run={run} link />
         </>
       )}
     </div>
@@ -464,7 +474,7 @@ export function Changes() {
         onAsk={setAsk}
         onError={setFailed}
       />
-      <ScmError failed={failed} error={error} />
+      <ScmError failed={failed} error={error} run={(action) => run(action, {})} />
       {kept.banner}
       <RowList label="Source control" className="scm-tree">
         <Section
