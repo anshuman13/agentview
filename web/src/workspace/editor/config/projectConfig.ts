@@ -1,4 +1,5 @@
 import { codeLang } from '../../../../../shared/text/codeLangs';
+import { type Encoding, isEncoding } from '../../../../../shared/protocol';
 import { api } from '../../../app/store';
 import { apiUrl } from '../../../app/api';
 import type { Eol, Indent } from '../commands';
@@ -17,6 +18,7 @@ export type ProjectConfig = {
   eol?: Eol;
   insertFinalNewline?: boolean;
   trimTrailingWhitespace?: boolean;
+  encoding?: Encoding;
   // .editorconfig set the indent, so it is not detected from the content.
   indentFixed?: boolean;
   from: Record<string, string>;
@@ -75,10 +77,19 @@ function fromSettings(c: ProjectConfig, s: Record<string, unknown>, from: string
   set('eol', eol === '\n' ? 'LF' : eol === '\r\n' ? 'CRLF' : undefined);
   set('insertFinalNewline', bool('files.insertFinalNewline'));
   set('trimTrailingWhitespace', bool('files.trimTrailingWhitespace'));
+  set('encoding', isEncoding(s['files.encoding']) ? s['files.encoding'] : undefined);
 }
 
 const BOOLS: Record<string, boolean> = { true: true, false: false, space: true, tab: false };
 const EOLS: Record<string, Eol> = { lf: 'LF', crlf: 'CRLF' };
+// .editorconfig charsets; latin1 is written as Windows 1252, which holds every ISO 8859-1 printable character.
+const CHARSETS: Record<string, Encoding> = {
+  'utf-8': 'utf8',
+  'utf-8-bom': 'utf8bom',
+  latin1: 'windows1252',
+  'utf-16le': 'utf16le',
+  'utf-16be': 'utf16be',
+};
 
 function fromEditorconfig(c: ProjectConfig, { props, from }: Editorconfig) {
   const take = <K extends keyof ProjectConfig>(key: K, value: ProjectConfig[K] | undefined, prop: string) => {
@@ -95,6 +106,7 @@ function fromEditorconfig(c: ProjectConfig, { props, from }: Editorconfig) {
   take('eol', EOLS[props.end_of_line], 'end_of_line');
   take('insertFinalNewline', BOOLS[props.insert_final_newline], 'insert_final_newline');
   take('trimTrailingWhitespace', BOOLS[props.trim_trailing_whitespace], 'trim_trailing_whitespace');
+  take('encoding', CHARSETS[props.charset], 'charset');
 }
 
 // VS Code's order for one file: .editorconfig over the language block over the workspace settings.
@@ -120,6 +132,30 @@ export function indentConfig(c: ProjectConfig, browser: Indent) {
     detect: !c.indentFixed && c.detectIndentation !== false,
     from: c.from.tabSize ?? c.from.insertSpaces ?? 'Settings',
   };
+}
+
+// What a read file's text allows: an empty or ASCII file reads the same in UTF-8 and the single-byte encodings.
+export type FileContent = 'empty' | 'ascii' | 'other';
+export const contentOf = (text: string): FileContent =>
+  !text ? 'empty' : /^[^\u0080-\uffff]*$/.test(text) ? 'ascii' : 'other';
+
+export type EncodingFacts = {
+  picked?: Encoding;
+  read?: Encoding;
+  content?: FileContent;
+  project?: Encoding;
+  projectFrom?: string;
+};
+
+// VS Code's order: a picked encoding, then the project's for a new file or one whose bytes read the same in it (for
+// UTF-16 only an empty one), else the detected one; a BOM or bytes that are not UTF-8 keep the detected encoding.
+export function resolveEncoding(f: EncodingFacts): { encoding: Encoding; from: string } {
+  if (f.picked) return { encoding: f.picked, from: 'picked for this file' };
+  const { project, read } = f;
+  const plain = f.content === 'empty' || (f.content === 'ascii' && !project?.startsWith('utf16'));
+  if (project && (!read || read === project || (read === 'utf8' && plain)))
+    return { encoding: project, from: `from ${f.projectFrom}` };
+  return { encoding: read ?? 'utf8', from: read ? 'detected from content' : 'from Settings' };
 }
 
 const TTL = 10_000;

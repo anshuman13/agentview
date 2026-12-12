@@ -4,7 +4,7 @@ import { getIndentUnit, indentUnit, syntaxTree } from '@codemirror/language';
 import { scopeChain } from './nav/scopes';
 import { type Indent, editorStatus } from './commands';
 import { eolOf, eolPicks } from './eol';
-import { encodingOf, encodingPicks, readEncodings } from './encoding';
+import { encodingFrom, encodingOf, encodingPicks, readEncodings } from './encoding';
 
 const FALLBACK: Indent = { spaces: true, size: 2 };
 
@@ -130,6 +130,7 @@ export function statusInfo(
         indentFrom: indentFrom.get(path) ?? '',
         eol: eolOf(path),
         encoding: encodingOf(path),
+        encodingFrom: encodingFrom(path),
         language,
         scopes: scopeChain(view.state, view.state.selection.main.head),
       });

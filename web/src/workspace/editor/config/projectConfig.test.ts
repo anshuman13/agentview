@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { indentConfig, mergeConfig } from './projectConfig';
+import { contentOf, indentConfig, mergeConfig, resolveEncoding } from './projectConfig';
 
 const browser = { spaces: true, size: 2 };
 
@@ -58,5 +58,50 @@ describe('indentConfig', () => {
     });
     const off = mergeConfig({ editorconfig: [], settings: { 'editor.detectIndentation': false } }, 'a.ts');
     expect(indentConfig(off, browser).detect).toBe(false);
+  });
+});
+
+describe('project encoding', () => {
+  test('charset and files.encoding with language blocks, .editorconfig first', () => {
+    const settings = { 'files.encoding': 'utf8bom', '[python]': { 'files.encoding': 'utf16le' } };
+    expect(mergeConfig({ editorconfig: [], settings }, 'a.ts').encoding).toBe('utf8bom');
+    const py = mergeConfig({ editorconfig: [], settings }, 'a.py');
+    expect(py.encoding).toBe('utf16le');
+    expect(py.from.encoding).toBe('.vscode/settings.json [python]');
+    const charsets = {
+      'utf-8': 'utf8',
+      'utf-8-bom': 'utf8bom',
+      latin1: 'windows1252',
+      'utf-16le': 'utf16le',
+      'utf-16be': 'utf16be',
+    };
+    for (const [charset, enc] of Object.entries(charsets)) {
+      const c = mergeConfig({ editorconfig: [{ dir: '', text: `[*]\ncharset = ${charset}\n` }], settings }, 'a.py');
+      expect([c.encoding, c.from.encoding]).toEqual([enc as never, '.editorconfig']);
+    }
+    expect(mergeConfig({ editorconfig: [], settings: { 'files.encoding': 'koi8r' } }, 'a').encoding).toBeUndefined();
+  });
+
+  const project = { project: 'windows1252' as const, projectFrom: '.editorconfig' };
+  test('a new, empty or ASCII file takes the project encoding', () => {
+    expect(resolveEncoding(project)).toEqual({ encoding: 'windows1252', from: 'from .editorconfig' });
+    expect(resolveEncoding({ ...project, read: 'utf8', content: contentOf('') }).encoding).toBe('windows1252');
+    expect(resolveEncoding({ ...project, read: 'utf8', content: contentOf('a\n') }).encoding).toBe('windows1252');
+    expect(resolveEncoding({ ...project, read: 'windows1252', content: 'other' }).from).toBe('from .editorconfig');
+  });
+
+  test('a BOM, UTF-8 text or a pick keeps its own encoding; UTF-16 only for an empty file', () => {
+    expect(resolveEncoding({ ...project, read: 'utf8bom', content: 'ascii' })).toEqual({
+      encoding: 'utf8bom',
+      from: 'detected from content',
+    });
+    expect(resolveEncoding({ ...project, read: 'utf8', content: contentOf('café') }).encoding).toBe('utf8');
+    expect(resolveEncoding({ ...project, read: 'utf8', content: 'ascii', picked: 'utf16be' }).from).toBe(
+      'picked for this file',
+    );
+    const utf16 = { project: 'utf16le' as const, projectFrom: '.editorconfig', read: 'utf8' as const };
+    expect(resolveEncoding({ ...utf16, content: 'ascii' }).encoding).toBe('utf8');
+    expect(resolveEncoding({ ...utf16, content: 'empty' }).encoding).toBe('utf16le');
+    expect(resolveEncoding({}).encoding).toBe('utf8');
   });
 });

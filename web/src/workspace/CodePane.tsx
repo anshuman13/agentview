@@ -107,7 +107,7 @@ function useFile(path: string | null, bump: unknown, paused = false, chat?: stri
       .then((r) => r.json())
       .then((d: FileReply) => {
         if (cancelled) return;
-        noteEncoding(path, d.encoding);
+        noteEncoding(path, d.encoding, d.content);
         const content = d.content === undefined ? undefined : readEol(path, d.content);
         const before = shown.current;
         if (before?.path === path && content !== undefined && before.content !== content && !before.error)

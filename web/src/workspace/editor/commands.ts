@@ -74,6 +74,8 @@ export type EditorStatus = {
   indentFrom: string;
   eol: Eol;
   encoding: Encoding;
+  // Where the encoding came from, for the status bar tooltip.
+  encodingFrom: string;
   language: string;
   scopes: Scope[];
 };

@@ -65,7 +65,7 @@ export function EditorItems() {
         </Tooltip>
       </span>
       <span data-drop="-4">
-        <Tooltip text="Select Encoding" describe={false}>
+        <Tooltip text={`Select Encoding (${status.encodingFrom})`} describe={false}>
           <Pressable className="item" onClick={() => encodingPick.set('menu')}>
             {ENCODINGS[encoding]}
           </Pressable>

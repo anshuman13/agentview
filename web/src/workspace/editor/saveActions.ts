@@ -169,7 +169,7 @@ export async function saveBuffer(key: string, kind: SaveKind = 'save') {
       .then((r) => r.json() as Promise<{ content?: string; encoding?: string }>)
       .catch(() => null);
     if (d?.content !== undefined) readEol(path, d.content);
-    noteEncoding(path, d?.encoding);
+    noteEncoding(path, d?.encoding, d?.content);
   }
   const steps = kind === 'auto' ? autoSaveSteps(key, path, b.text) : settingsSteps({ path, chat: b.from });
   return savePipeline(b.text, steps, async (text) => {

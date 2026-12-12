@@ -445,3 +445,42 @@ test('a Windows-1252 file keeps its encoding, and the status bar reopens or save
   await expect.poll(() => reads.at(-1)).toBe('iso88591');
   await expect(bar.getByRole('button', { name: 'ISO 8859-1' })).toBeVisible();
 });
+
+test('a charset = latin1 project saves a new file as Windows 1252, a BOM file keeps its encoding', async ({ page }) => {
+  await page.route(
+    (u) => u.pathname === '/api/editor-config',
+    (r) =>
+      r.fulfill({ json: { editorconfig: [{ dir: '', text: 'root = true\n[*]\ncharset = latin1\n' }], settings: {} } }),
+  );
+  const puts: { path: string | null; body: string; encoding: string | null }[] = [];
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => {
+      const q = new URL(r.request().url()).searchParams;
+      if (r.request().method() === 'PUT') {
+        puts.push({ path: q.get('path'), body: r.request().postData() ?? '', encoding: q.get('encoding') });
+        return r.fulfill({ json: { mtime: 2 } });
+      }
+      const bom = q.get('path')?.endsWith('chatMentions.ts');
+      return r.fulfill({ json: { content: bom ? 'a\n' : '', encoding: bom ? 'utf8bom' : 'utf8', mtime: 1 } });
+    },
+  );
+  await openExplorer(page);
+  const tree = page.getByRole('tree', { name: 'Files' });
+  await tree.locator('[data-path="server/src/session/compaction.ts"]').click();
+  const bar = page.locator('footer.statusbar');
+  const item = bar.getByRole('button', { name: 'Windows 1252' });
+  await expect(item).toBeVisible();
+  await item.hover();
+  await expect(page.getByRole('tooltip')).toHaveText('Select Encoding (from .editorconfig)');
+  const content = page.locator('.cd-pane .cm-content');
+  await content.click();
+  await page.keyboard.type('café');
+  await page.keyboard.press('Meta+s');
+  await expect
+    .poll(() => puts)
+    .toEqual([{ path: 'server/src/session/compaction.ts', body: 'café', encoding: 'windows1252' }]);
+
+  await tree.locator('[data-path="server/src/session/chatMentions.ts"]').click();
+  await expect(bar.getByRole('button', { name: 'UTF-8 with BOM' })).toBeVisible();
+});

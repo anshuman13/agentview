@@ -478,11 +478,13 @@ name in any folder) and merges them when the editor opens a file (read again aft
 `indent_size`, `tab_width`, `end_of_line`, `insert_final_newline`, `trim_trailing_whitespace` and `editor.tabSize`,
 `editor.insertSpaces`, `editor.detectIndentation`, `editor.rulers`, `editor.formatOnSave`, `editor.defaultFormatter`
 (Biome, Prettier, Ruff, Go and rust-analyzer extension ids), `files.eol`, `files.insertFinalNewline`,
-`files.trimTrailingWhitespace`. An `.editorconfig` indent is used as is; otherwise the indent is detected from the
+`files.trimTrailingWhitespace`, `charset` (`utf-8`, `utf-8-bom`, `latin1` as Windows 1252, `utf-16le`, `utf-16be`) and `files.encoding`. An `.editorconfig` indent is used as is; otherwise the indent is detected from the
 content unless `editor.detectIndentation` is false, with the project's value as the fallback. A file without line
 breaks (a new one) takes the project's line endings. The status bar indent tooltip says where the indent came from
-(`.editorconfig`, `.vscode/settings.json`, Settings, detected from content or picked for this file). `charset` is not
-applied.
+(`.editorconfig`, `.vscode/settings.json`, Settings, detected from content or picked for this file). The project's
+encoding is used for a new file and one whose bytes read the same in it (no BOM and ASCII only; for UTF-16 only an
+empty file), so saving writes it; a file with a BOM or non-ASCII text keeps the detected encoding. The encoding
+item's tooltip says where it came from, like the indent item's.
 
 ## Keyboard Shortcuts
 
