@@ -406,6 +406,22 @@ test('Previous from a working file opens HEAD, then its newest commit, and Next 
   await expect(crumbs).toContainText('login.ts (HEAD vs working tree)');
 });
 
+test('Open Changes with Branch or Tag opens the working file against the picked ref', async ({ page }) => {
+  await openExplorer(page);
+  const revs: string[] = [];
+  page.on('request', (r) => {
+    const u = new URL(r.url());
+    if (u.pathname === '/api/git/file') revs.push(u.searchParams.get('rev') ?? '');
+  });
+  await page.locator('.ex-editors [data-path="src/login.ts"]').click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Open Changes with Branch or Tag...' }).click();
+  const pick = page.getByRole('textbox', { name: 'Compare src/login.ts with' });
+  await pick.fill('origin/main');
+  await pick.press('Enter');
+  await expect(page.locator('.cd-crumbs')).toContainText('login.ts (origin/main vs working tree)');
+  expect(revs).toContain('e1e1e1e'.padEnd(40, '0'));
+});
+
 test('a commit file menu opens it against the working file and at the revision', async ({ page }, info) => {
   await screens['source-control'](page);
   const graph = page.getByRole('tree', { name: 'Commit graph' });

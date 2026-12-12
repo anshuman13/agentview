@@ -22,6 +22,7 @@ import { cx, readFlag, saveFlag } from '../ui/util';
 import { isHeadRev, useRevFile } from './graph/RevisionFile';
 import { RevisionStep } from './graph/RevisionStep';
 import { BlameToggle } from './blame/BlameToggle';
+import { RefChangesPick } from './blame/HistoryItems';
 import { isTablePath } from './docs/csv';
 import { Breadcrumbs } from './editor/nav/Breadcrumbs';
 import { isLargeFile } from './editor/largeFile';
@@ -198,6 +199,7 @@ export function CodePane() {
           <GroupBody group={g as Group} focused={!split || focused === g} />
         </div>
       ))}
+      <RefChangesPick />
     </div>
   );
 }
