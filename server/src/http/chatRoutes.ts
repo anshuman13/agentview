@@ -283,6 +283,7 @@ export function chatFileRoutes(): Record<string, Entry<ChatCtx>> {
               body.end,
               body.item,
               body.refactor,
+              body.paste,
             ),
       z.object({
         path: z.string(),
@@ -312,7 +313,23 @@ export function chatFileRoutes(): Record<string, Entry<ChatCtx>> {
           'callsOutgoing',
           'refactors',
           'refactorEdits',
+          'preparePasteEdits',
+          'pasteEdits',
         ]),
+        paste: z
+          .object({
+            text: z.string(),
+            from: z
+              .object({
+                path: z.string(),
+                line: z.number().int().min(1),
+                col: z.number().int().min(1),
+                endLine: z.number().int().min(1),
+                endCol: z.number().int().min(1),
+              })
+              .optional(),
+          })
+          .optional(),
         refactor: z.object({ refactor: z.string(), action: z.string() }).optional(),
         item: z.object({ path: z.string(), line: z.number().int().min(1), col: z.number().int().min(1) }).optional(),
         name: z.string().min(1).optional(),

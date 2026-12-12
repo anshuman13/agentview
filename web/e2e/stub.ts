@@ -1044,7 +1044,20 @@ function realTs(req: Request) {
   return req
     .json()
     .then((b) =>
-      tsRequest(tsRoot, b.path, b.text, b.op, b.pos, b.entry, b.name, b.others, b.end, b.item, b.refactor).then(json),
+      tsRequest(
+        tsRoot,
+        b.path,
+        b.text,
+        b.op,
+        b.pos,
+        b.entry,
+        b.name,
+        b.others,
+        b.end,
+        b.item,
+        b.refactor,
+        b.paste,
+      ).then(json),
     );
 }
 

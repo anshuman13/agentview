@@ -19,6 +19,7 @@ import {
   insertSpaces,
   minimap,
   organizeOnSave,
+  updateImportsOnPaste,
   type RenderWhitespace,
   renderWhitespace,
   rulers,
@@ -124,6 +125,11 @@ export function EditorSettings({ onBack }: { onBack: () => void }) {
       <SwitchRow label="Insert final newline" hint="End the file with a newline on save" value={insertFinalNewline} />
       <SwitchRow label="Trim final newlines" hint="Keep one newline at the end on save" value={trimFinalNewlines} />
       <SwitchRow label="Organize imports on save" hint="TypeScript and JavaScript files" value={organizeOnSave} />
+      <SwitchRow
+        label="Update imports on paste"
+        hint="Add the imports code pasted from another TypeScript or JavaScript file needs"
+        value={updateImportsOnPaste}
+      />
       <SwitchRow
         label="Fix all on save"
         hint="Apply the project's Biome, ESLint or ruff safe fixes"

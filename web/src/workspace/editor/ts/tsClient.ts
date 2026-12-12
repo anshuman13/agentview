@@ -34,6 +34,7 @@ import { hoverKey } from './showHover';
 import { signatureHelp } from './signatureHelp';
 import { symbolHighlights } from './symbolHighlights';
 import { inlayHints } from './inlayHints';
+import { pasteImports } from './pasteImports';
 import { applySnippet, snippetSource } from '../snippets/snippets';
 import { emmetSource } from '../emmet/emmet';
 import { wordBasedSuggestions } from '../settings';
@@ -535,5 +536,6 @@ export const tsFeatures = (path: string) => {
     tsKeys.of(tsKeymap(path)),
     rebindTsKeys,
     gotoOnClick,
+    ...(ts ? [pasteImports] : []),
   ];
 };

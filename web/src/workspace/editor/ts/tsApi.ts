@@ -5,6 +5,7 @@ import type {
   TsCompletionEntry,
   TsFileEdits,
   TsOp,
+  TsPaste,
   TsRefactorPick,
   TsReply,
 } from '../../../../../shared/protocol';
@@ -77,6 +78,7 @@ export function requestTsText(
     name?: string;
     item?: TsCallLoc;
     refactor?: TsRefactorPick;
+    paste?: TsPaste;
   } = {},
 ): Promise<TsReply | null> {
   if (!hasLanguageServer(target.path)) return Promise.resolve(null);

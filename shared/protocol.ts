@@ -888,7 +888,9 @@ export type TsOp =
   | 'callsIncoming'
   | 'callsOutgoing'
   | 'refactors'
-  | 'refactorEdits';
+  | 'refactorEdits'
+  | 'preparePasteEdits'
+  | 'pasteEdits';
 // A completion entry; `entry` sends name, source and data back for its details.
 export type TsCompletion = {
   name: string;
@@ -934,6 +936,8 @@ export type TsRefactor = { refactor: string; action: string; description: string
 export type TsRefactorPick = Pick<TsRefactor, 'refactor' | 'action'>;
 // A refactor's edits, the files it creates, and where to open the rename input once they are applied.
 export type TsRefactorEdits = { files: TsFileEdits[]; created: string[]; renameAt?: TsCallLoc };
+// pasteEdits: text pasted over pos to end, copied from span of another file (preparePasteEdits said yes for it).
+export type TsPaste = { text: string; from?: TsSpan };
 // The call's signature with the active parameter at [from, to) of text, its docs, and the signature's docs.
 export type TsSignature = { text: string; from: number; to: number; param: string; docs: string };
 // A symbol of the file (navtree, depth from 0, with the end of its whole span) or of the project (navto, with its file and container).
@@ -978,6 +982,8 @@ export type TsReply =
   | { calls: TsCall[] }
   | { refactors: TsRefactor[] }
   | { refactorEdits: TsRefactorEdits }
+  | { prepared: boolean }
+  | { pasteEdits: TsEdit[] }
   | { error: string };
 export type MemoryFile = {
   path: string;

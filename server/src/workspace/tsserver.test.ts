@@ -243,6 +243,37 @@ describe('tsQuery', () => {
     expect(r.refactorEdits.files.map((f) => f.path).sort()).toEqual(['helper.ts', 'mover.ts']);
   });
 
+  it('adds the import a pasted call needs', async () => {
+    const from = main.indexOf('add(1, 2)');
+    const to = from + 'add(1, 2)'.length;
+    expect(await tsQuery(server, 'main.ts', main, 'preparePasteEdits', from, undefined, undefined, [], to)).toEqual({
+      prepared: true,
+    });
+    const target = 'export const total = 0;\n';
+    writeFileSync(path.join(root, 'target.ts'), target);
+    const at = target.indexOf('0');
+    const paste = { text: 'add(1, 2)', from: { path: 'main.ts', line: 3, col: 20, endLine: 3, endCol: 29 } };
+    const r = await tsQuery(
+      server,
+      'target.ts',
+      target,
+      'pasteEdits',
+      at,
+      undefined,
+      undefined,
+      [{ path: 'main.ts', text: main }],
+      at + 1,
+      undefined,
+      undefined,
+      paste,
+    );
+    if (!('pasteEdits' in r)) throw new Error(JSON.stringify(r));
+    const text = [...r.pasteEdits]
+      .sort((a, b) => b.from - a.from)
+      .reduce((t, e) => t.slice(0, e.from) + e.insert + t.slice(e.to), target);
+    expect(text).toBe("import { add } from './lib';\n\nexport const total = add(1, 2);\n");
+  });
+
   it('organizes imports by removing an unused one', async () => {
     const text = "import { add } from './lib';\n\nexport const one = 1;\n";
     expect(await tsQuery(server, 'main.ts', text, 'organizeImports')).toEqual({

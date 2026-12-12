@@ -411,6 +411,51 @@ test('live tsserver: Cmd+K Cmd+I hover, Move to a new file opens it dirty and im
   await expect(content).not.toContainText('return n * 2');
 });
 
+test('live tsserver: pasting copied names into another file adds their imports, Cmd+Z undoes both', async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  await page.context().addCookies([{ name: 'av-ts', value: '1', domain: 'localhost', path: '/' }]);
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => {
+      const path = new URL(r.request().url()).searchParams.get('path') ?? '';
+      return r.fulfill({ json: { content: TS_PROJECT[path] ?? '', mtime: 1 } });
+    },
+  );
+  await openExplorer(page);
+  const files = page.getByRole('tree', { name: 'Files' });
+  await files.locator('[data-path="server/src/session/compaction.ts"]').click();
+  const content = page.locator('.cd-pane .cm-content');
+  await expect(content).toContainText('double(limit)');
+  await content.locator('.cm-line', { hasText: 'export const turns' }).click();
+  await page.keyboard.press('End');
+  for (let i = 0; i < 2; i++) await page.keyboard.press('ArrowLeft');
+  for (let i = 0; i < 12; i++) await page.keyboard.press('Shift+ArrowLeft');
+  const copied = await content.evaluate((el) => {
+    const data = new DataTransfer();
+    el.dispatchEvent(new ClipboardEvent('copy', { clipboardData: data, bubbles: true, cancelable: true }));
+    return data.getData('text/plain');
+  });
+  expect(copied).toBe('limit, twice');
+
+  await files.locator('[data-path="server/src/session/chatMentions.ts"]').click();
+  await expect(content).toContainText('mentions: number[] = []');
+  await content.locator('.cm-line').first().click();
+  await page.keyboard.press('End');
+  for (let i = 0; i < 2; i++) await page.keyboard.press('ArrowLeft');
+  await content.evaluate((el, text) => {
+    const data = new DataTransfer();
+    data.setData('text/plain', text);
+    el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+  }, copied);
+  await expect(content).toContainText('import { limit, twice } from "./compaction";', { timeout: 20_000 });
+  await expect(content).toContainText('mentions: number[] = [limit, twice];');
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(content).not.toContainText('import');
+  await expect(content).toContainText('mentions: number[] = [];');
+});
+
 test('Biome lint diagnostics show a squiggle and Cmd+. applies the safe fixes', async ({ page }, info) => {
   const code = 'let total = 1;\nexport { total };\n';
   await page.route(

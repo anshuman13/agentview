@@ -11,6 +11,7 @@ import type {
   TsInlayHint,
   TsOp,
   TsProblem,
+  TsPaste,
   TsRefactorPick,
   TsReply,
   TsSpan,
@@ -705,6 +706,52 @@ async function refactorEdits(server: TsServer, args: object, pick: TsRefactorPic
   return { refactorEdits: { files: fileEdits(root, r.edits), created, ...(renameAt && { renameAt }) } };
 }
 
+// Whether tsserver can add imports when the selection is pasted elsewhere.
+async function preparePasteEdits(server: TsServer, at: At, text: string, end = 0): Promise<TsReply> {
+  const to = locAt(text, Math.max(end, offsetAt(text, at)));
+  // tsserver answers false as a failed request with no content.
+  const ok = await server
+    .request<boolean>('preparePasteEdits', {
+      file: at.file,
+      copiedTextSpan: [{ start: { line: at.line, offset: at.offset }, end: to }],
+    })
+    .catch(() => false);
+  return { prepared: ok === true };
+}
+
+// The edits of pasting paste.text over at to end: the paste itself and the imports the pasted names need, as offsets
+// in text; edits to other files are dropped.
+async function pasteEdits(server: TsServer, at: At, text: string, paste: TsPaste, end = 0): Promise<TsReply> {
+  const source = paste.from && safeResolve(server.root, paste.from.path);
+  const copiedFrom =
+    paste.from && source && TS_FILE.test(source)
+      ? {
+          file: source,
+          spans: [
+            {
+              start: { line: paste.from.line, offset: paste.from.col },
+              end: { line: paste.from.endLine, offset: paste.from.endCol },
+            },
+          ],
+        }
+      : undefined;
+  const r = await server.request<{ edits: FileCodeEdits[] } | undefined>('getPasteEdits', {
+    file: at.file,
+    pastedText: [paste.text],
+    pasteLocations: [
+      { start: { line: at.line, offset: at.offset }, end: locAt(text, Math.max(end, offsetAt(text, at))) },
+    ],
+    ...(copiedFrom && { copiedFrom }),
+  });
+  return {
+    pasteEdits: (r?.edits ?? [])
+      .filter((f) => f.fileName === at.file)
+      .flatMap((f) =>
+        f.textChanges.map((c) => ({ from: offsetAt(text, c.start), to: offsetAt(text, c.end), insert: c.newText })),
+      ),
+  };
+}
+
 type Ask = {
   server: TsServer;
   at: At;
@@ -715,6 +762,7 @@ type Ask = {
   from: string;
   end?: number;
   refactor?: TsRefactorPick;
+  paste?: TsPaste;
 };
 const OPS: Record<TsOp, (a: Ask) => Promise<TsReply>> = {
   quickinfo: (a) => quickinfo(a.server, a.at),
@@ -745,6 +793,9 @@ const OPS: Record<TsOp, (a: Ask) => Promise<TsReply>> = {
     a.refactor
       ? refactorEdits(a.server, rangeOf(a.at, a.text, a.end), a.refactor)
       : { error: 'refactorEdits needs a refactor' },
+  preparePasteEdits: (a) => preparePasteEdits(a.server, a.at, a.text, a.end),
+  pasteEdits: async (a) =>
+    a.paste ? pasteEdits(a.server, a.at, a.text, a.paste, a.end) : { error: 'pasteEdits needs the pasted text' },
 };
 
 export type TsBuffer = { path: string; text: string };
@@ -780,6 +831,7 @@ export async function tsQuery(
   end?: number,
   item?: TsCallLoc,
   refactor?: TsRefactorPick,
+  paste?: TsPaste,
 ): Promise<TsReply> {
   const from = safeResolve(server.root, rel);
   const inFolder = op === 'fileRename' ? folderFile(from) : null;
@@ -796,7 +848,7 @@ export async function tsQuery(
       else if (!open.has(file)) open.set(file, inFolder.text);
       const at = item ? itemAt(server.root, item, open) : { file, ...locAt(open.get(file) ?? text, pos) };
       await server.syncAll(open);
-      return await OPS[op]({ server, at, pos, text, entry, name, from, end, refactor });
+      return await OPS[op]({ server, at, pos, text, entry, name, from, end, refactor, paste });
     } catch (err) {
       return { error: errText(err) };
     }
@@ -815,4 +867,5 @@ export const tsRequest = (
   end?: number,
   item?: TsCallLoc,
   refactor?: TsRefactorPick,
-) => tsQuery(serverFor(path.resolve(root)), rel, text, op, pos, entry, name, others, end, item, refactor);
+  paste?: TsPaste,
+) => tsQuery(serverFor(path.resolve(root)), rel, text, op, pos, entry, name, others, end, item, refactor, paste);
