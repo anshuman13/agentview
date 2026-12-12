@@ -101,3 +101,84 @@ export function stagedBlock(head: string, index: string, work: string, k: number
   if (!span) return -1;
   return oldSpans(head, index).findIndex((s) => s.from === span.from || (s.from < span.to && span.from < s.to));
 }
+
+// Selected lines of a text, 1-based and inclusive.
+export type LineSpan = { from: number; to: number };
+const hit = (spans: LineSpan[], n: number) => spans.some((s) => n >= s.from && n <= s.to);
+
+// A block's lines with the k-th removed line picked with the k-th added line, extra removed lines with the last added
+// line, and removed lines alone picked as `alone` says.
+function pairBlock(removed: string[], added: { text: string; picked: boolean }[], alone: boolean) {
+  const out: { mark: string; text: string; picked: boolean }[] = [];
+  for (let k = 0; k < Math.max(removed.length, added.length); k++) {
+    const pair = added[Math.min(k, added.length - 1)];
+    if (k < removed.length) out.push({ mark: '-', text: removed[k], picked: pair ? pair.picked : alone });
+    if (k < added.length) out.push({ mark: '+', ...added[k] });
+  }
+  return out;
+}
+
+// The diff of base against target, each change marked picked when it touches the selected lines of target; a
+// block of only removed lines goes with the target line above or below it.
+function pickLines(base: string, target: string, spans: LineSpan[]) {
+  const diff = fileDiff(base, target);
+  const out: { mark: string; text: string; picked: boolean }[] = [];
+  let now = 0;
+  for (let i = 0; i < diff.length; ) {
+    const [mark, text] = diff[i];
+    if (mark === ' ') {
+      out.push({ mark, text, picked: false });
+      now++;
+      i++;
+      continue;
+    }
+    const removed: string[] = [];
+    const added: { text: string; picked: boolean }[] = [];
+    for (; i < diff.length && diff[i][0] !== ' '; i++) {
+      if (diff[i][0] === '-') removed.push(diff[i][1]);
+      else added.push({ text: diff[i][1], picked: hit(spans, now + added.length + 1) });
+    }
+    out.push(...pairBlock(removed, added, hit(spans, now) || hit(spans, now + 1)));
+    now += added.length;
+  }
+  return out;
+}
+
+// base with only the changes toward target on the selected lines of target applied (Stage Selected Ranges).
+export const applyLines = (base: string, target: string, spans: LineSpan[]) =>
+  pickLines(base, target, spans)
+    .filter((l) => l.mark === ' ' || (l.mark === '+') === l.picked)
+    .map((l) => l.text)
+    .join('\n');
+
+// target with the changes from base on its selected lines taken back (Revert and Unstage Selected Ranges).
+export const revertLines = (base: string, target: string, spans: LineSpan[]) =>
+  pickLines(base, target, spans)
+    .filter((l) => l.mark === ' ' || (l.mark === '-') === l.picked)
+    .map((l) => l.text)
+    .join('\n');
+
+// The selected lines of target as lines of base: unchanged lines map across, removed lines of base go with the target
+// line above or below them, added lines of target have none.
+export function mapLines(base: string, target: string, spans: LineSpan[]): LineSpan[] {
+  const out: LineSpan[] = [];
+  const add = (n: number) => {
+    const last = out[out.length - 1];
+    if (last && last.to === n - 1) last.to = n;
+    else out.push({ from: n, to: n });
+  };
+  let was = 0;
+  let now = 0;
+  for (const [mark] of fileDiff(base, target)) {
+    if (mark === '+') now++;
+    else if (mark === '-') {
+      was++;
+      if (hit(spans, now) || hit(spans, now + 1)) add(was);
+    } else {
+      was++;
+      now++;
+      if (hit(spans, now)) add(was);
+    }
+  }
+  return out;
+}

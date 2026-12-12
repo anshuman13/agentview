@@ -297,8 +297,8 @@ function GroupPane({ group, focused }: { group: Group; focused: boolean }) {
     [key],
   );
 
-  const fileAction = useRef<((a: FileAction) => void) | null>(null);
-  useEffect(() => (focused ? onFileAction((a) => fileAction.current?.(a)) : undefined), [focused]);
+  const fileAction = useRef<((a: FileAction, run?: () => void) => void) | null>(null);
+  useEffect(() => (focused ? onFileAction((a, run) => fileAction.current?.(a, run)) : undefined), [focused]);
 
   // Compare with Saved: the saved file on the left, the unsaved text on the right; a Timeline entry compares the same way.
   const large = useMemo(() => Boolean(file?.content && isLargeFile(file.content)), [file?.content]);
@@ -421,6 +421,18 @@ function GroupPane({ group, focused }: { group: Group; focused: boolean }) {
     reload();
   };
   const name = openFile.split('/').pop();
+  const runGitAction = (run?: () => void) => {
+    if (run)
+      return setAsk({
+        title: 'Revert selected lines?',
+        detail: `The selected changes in ${name} go back to the last commit. Undo brings them back.`,
+        action: 'Revert',
+        run: async () => run(),
+      });
+    if (!canDiff) return toast(`${name} has no changes`);
+    setPreview(false);
+    setMode('diff');
+  };
   const runFileAction = (a: FileAction) => {
     if (a === 'saveAs') {
       const view = viewRef.current;
@@ -437,7 +449,7 @@ function GroupPane({ group, focused }: { group: Group; focused: boolean }) {
       run: async () => reloadFromDisk(),
     });
   };
-  fileAction.current = runFileAction;
+  fileAction.current = (a, run) => (a === 'openChanges' || a === 'revertRanges' ? runGitAction(run) : runFileAction(a));
 
   return (
     <div className="cd-pane">

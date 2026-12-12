@@ -2,10 +2,15 @@ import { createRoot, type Root } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import { Facet, RangeSet, StateEffect, StateField, type EditorState } from '@codemirror/state';
 import { Decoration, EditorView, GutterMarker, WidgetType, gutter, keymap } from '@codemirror/view';
-import { Button, IconButton } from '../../ui';
+import { Button, IconButton, toast } from '../../ui';
 import { addEditorCommands, keyLabel } from '../editor/commands';
-import { revertBlock } from './revertBlock';
-import { stageChange, unstageChange } from './stageChange';
+import { errText } from '../../../../shared/util';
+import { getState } from '../../app/store';
+import { postGit } from '../fileApi';
+import { fileAction } from '../editor/save/saveActions';
+import { refresh } from './gitStatus';
+import { type LineSpan, revertBlock, revertLines } from './revertBlock';
+import { stageChange, stageLines, unstageChange, unstageLines } from './stageChange';
 import { changeRanges, stepChange, type ChangeRange } from './changeRanges';
 import { reloadIndexRev } from '../graph/RevisionFile';
 
@@ -56,9 +61,9 @@ const changes = StateField.define<{ ranges: ChangeRange[]; markers: RangeSet<Cha
 
 const rangesOf = (state: EditorState) => state.field(changes, false)?.ranges ?? null;
 
-function revertChange(view: EditorView, block: number) {
+// Replaces the editor text with next, changing only the text between their common start and end.
+function replaceText(view: EditorView, next: string) {
   const doc = view.state.doc.toString();
-  const next = revertBlock(view.state.facet(headText), doc, block);
   let a = 0;
   while (a < doc.length && a < next.length && doc[a] === next[a]) a++;
   let b = 0;
@@ -70,6 +75,9 @@ function revertChange(view: EditorView, block: number) {
   });
   view.focus();
 }
+
+const revertChange = (view: EditorView, block: number) =>
+  replaceText(view, revertBlock(view.state.facet(headText), view.state.doc.toString(), block));
 
 function showChange(view: EditorView, range: ChangeRange, peek: boolean) {
   const at = view.state.doc.line(range.from).from;
@@ -230,3 +238,67 @@ export const changeGutter = (original: string, path: string, index = false) => [
 addEditorCommands(
   KEYS.map((k) => ({ id: `editor:${k.id}`, label: `Editor: ${k.label}`, key: keyLabel(k.key), run: k.run })),
 );
+
+// The selected lines, a caret counting as its line.
+const selectedLines = (state: EditorState): LineSpan[] =>
+  state.selection.ranges.map((r) => ({ from: state.doc.lineAt(r.from).number, to: state.doc.lineAt(r.to).number }));
+
+// Runs a selected ranges command where the change bars show; elsewhere says why not.
+const withChanges = (run: (view: EditorView, spans: LineSpan[]) => void) => (view: EditorView) => {
+  if (!rangesOf(view.state)) toast('No changes against the last commit here');
+  else run(view, selectedLines(view.state));
+  return true;
+};
+
+function postFile(action: 'stage' | 'unstage') {
+  const path = getState().ui.openFile;
+  if (!path) return true;
+  postGit(action, { paths: [path] })
+    .then(() => toast(action === 'stage' ? 'File staged' : 'File unstaged', { tone: 'ok' }))
+    .catch((err) => toast(errText(err), { tone: 'err' }))
+    .finally(() => void refresh());
+  return true;
+}
+
+addEditorCommands([
+  {
+    id: 'editor:git.stageRanges',
+    label: 'Git: Stage Selected Ranges',
+    key: '',
+    run: withChanges((view, spans) => {
+      if (view.state.facet(indexView)) toast('These lines are already staged');
+      else void stageLines(view.state.facet(filePath), view.state.doc.toString(), spans);
+    }),
+  },
+  {
+    id: 'editor:git.unstageRanges',
+    label: 'Git: Unstage Selected Ranges',
+    key: '',
+    run: withChanges((view, spans) => {
+      const index = view.state.facet(indexView);
+      const path = view.state.facet(filePath);
+      void unstageLines(path, view.state.facet(headText), view.state.doc.toString(), spans).then(
+        () => index && reloadIndexRev(),
+      );
+    }),
+  },
+  {
+    id: 'editor:git.revertRanges',
+    label: 'Git: Revert Selected Ranges',
+    key: '',
+    run: withChanges((view, spans) => {
+      if (view.state.facet(indexView)) return toast('Unstage these lines to revert them');
+      const next = revertLines(view.state.facet(headText), view.state.doc.toString(), spans);
+      if (next === view.state.doc.toString()) return toast('No change in the selection');
+      fileAction('revertRanges', () => replaceText(view, next))();
+    }),
+  },
+  { id: 'editor:git.stageFile', label: 'Git: Stage File', key: '', run: () => postFile('stage') },
+  {
+    id: 'editor:git.unstageFile',
+    label: 'Git: Unstage File',
+    key: '',
+    run: () => postFile('unstage'),
+  },
+  { id: 'editor:git.openChanges', label: 'Git: Open Changes', key: '', run: fileAction('openChanges') },
+]);

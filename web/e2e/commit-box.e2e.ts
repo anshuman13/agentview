@@ -315,3 +315,40 @@ test('a group shows 500 rows, Show more adds 500, and Stage All sends every path
   await page.getByRole('button', { name: 'Add folder to .gitignore' }).click();
   await expect.poll(() => posts['/api/git/ignore']).toEqual({ paths: ['gen/'] });
 });
+
+test('Git: Stage Selected Ranges stages two lines of a three-line change', async ({ page }, info) => {
+  const head = 'a\nb\nc\nd\ne\nf\n';
+  const work = 'a\nB\nC\nD\ne\nf\n';
+  await patchJson<{ files: unknown[] }>(page, '/api/git/status', (json) => ({
+    ...json,
+    files: [{ path: 'src/login.ts', status: 'M', staged: false }],
+  }));
+  await page.route(
+    (u) => u.pathname === '/api/git/file',
+    (r) => r.fulfill({ json: { exists: true, binary: false, content: head } }),
+  );
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => r.fulfill({ json: { content: work, original: head, mtime: 1 } }),
+  );
+  const staged = page.waitForRequest((r) => r.url().includes('/api/git/stage-hunk'));
+  await page.route(
+    (u) => u.pathname === '/api/git/stage-hunk',
+    (r) => r.fulfill({ json: { ok: true } }),
+  );
+  await screens['source-control'](page);
+  await page.locator('.sidebar .scm-file').filter({ hasText: 'login.ts' }).click();
+  const pane = page.locator('.cd-pane');
+  const toggle = pane.getByRole('button', { name: 'Show the change against the last commit' });
+  if ((await toggle.getAttribute('aria-pressed')) !== 'false') await toggle.click();
+  await expect(pane.locator('.cd-chg-modify')).toHaveCount(3);
+  await pane.locator('.cm-line', { hasText: /^C$/ }).click();
+  await page.keyboard.press('Home');
+  await page.keyboard.press('Shift+ArrowDown');
+  await page.keyboard.press('Shift+End');
+  await pane.screenshot({ path: info.outputPath('stage-ranges.png') });
+  await showPalette(page);
+  await page.keyboard.type('Git: Stage Selected');
+  await page.getByRole('option', { name: /Git: Stage Selected Ranges/ }).click();
+  expect((await staged).postDataJSON()).toEqual({ path: 'src/login.ts', content: 'a\nb\nC\nD\ne\nf\n' });
+});

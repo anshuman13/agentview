@@ -213,15 +213,17 @@ export function startAutoSave() {
   });
 }
 
-// Revert File, Compare with Saved and Save As act on the focused group's file (CodePane listens).
-export type FileAction = 'revert' | 'compare' | 'saveAs';
-const actionListeners = new Set<(a: FileAction) => void>();
-export function onFileAction(l: (a: FileAction) => void) {
+// Revert File, Compare with Saved, Save As, Git: Open Changes and Revert Selected Ranges act on the focused group's
+// file (CodePane listens); `run` is the change CodePane asks about first.
+export type FileAction = 'revert' | 'compare' | 'saveAs' | 'openChanges' | 'revertRanges';
+type FileActionListener = (a: FileAction, run?: () => void) => void;
+const actionListeners = new Set<FileActionListener>();
+export function onFileAction(l: FileActionListener) {
   actionListeners.add(l);
   return () => void actionListeners.delete(l);
 }
-export const fileAction = (a: FileAction) => () => {
-  for (const l of actionListeners) l(a);
+export const fileAction = (a: FileAction, run?: () => void) => () => {
+  for (const l of actionListeners) l(a, run);
   return true;
 };
 

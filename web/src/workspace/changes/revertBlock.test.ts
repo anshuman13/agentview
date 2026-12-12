@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'bun:test';
-import { blockAt, blockAtOld, indexBlock, revertBlock, stageBlock, stagedBlock } from './revertBlock';
+import {
+  applyLines,
+  blockAt,
+  blockAtOld,
+  indexBlock,
+  mapLines,
+  revertBlock,
+  revertLines,
+  stageBlock,
+  stagedBlock,
+} from './revertBlock';
 
 describe('revertBlock', () => {
   const original = 'a\nb\nc\nd\ne\n';
@@ -67,5 +77,45 @@ describe('stagedBlock', () => {
     expect(stagedBlock(head, staged, work, 1)).toBe(0);
     expect(stagedBlock(head, staged, work, 3)).toBe(1);
     expect(revertBlock(head, staged, 1)).toBe(stageBlock(head, work, 1));
+  });
+});
+
+describe('selected lines', () => {
+  const index = 'a\nb\nc\nd\ne\nf\ng\nh\ni\nj\n';
+  // X added at the top, b to f become B to F, h and i become I.
+  const work = 'X\na\nB\nC\nD\nE\nF\ng\nI\nj\n';
+
+  it('stages part of one block and leaves the rest as in the index', () => {
+    expect(applyLines(index, work, [{ from: 4, to: 5 }])).toBe('a\nb\nC\nD\ne\nf\ng\nh\ni\nj\n');
+  });
+
+  it('stages a selection across two blocks', () => {
+    expect(applyLines(index, work, [{ from: 7, to: 9 }])).toBe('a\nb\nc\nd\ne\nF\ng\nI\nj\n');
+  });
+
+  it('stages an added line at the top and a removed line at the edge of a selection', () => {
+    expect(applyLines(index, work, [{ from: 1, to: 1 }])).toBe(`X\n${index}`);
+    const del = 'a\nb\nd\n';
+    expect(applyLines('a\nb\nc\nd\n', del, [{ from: 2, to: 2 }])).toBe(del);
+    expect(applyLines('a\nb\nc\nd\n', del, [{ from: 3, to: 3 }])).toBe(del);
+    expect(applyLines('a\nb\nc\nd\ne\n', 'a\nb\nc\nd\n', [{ from: 4, to: 4 }])).toBe('a\nb\nc\nd\n');
+  });
+
+  it('changes nothing for an empty selection or unchanged lines', () => {
+    expect(applyLines(index, work, [])).toBe(index);
+    expect(revertLines(index, work, [])).toBe(work);
+    expect(applyLines('a\nb\nc\nd\ne\n', 'a\nB\nc\nd\ne\n', [{ from: 4, to: 5 }])).toBe('a\nb\nc\nd\ne\n');
+  });
+
+  it('reverts and unstages the selected lines only', () => {
+    expect(revertLines(index, work, [{ from: 4, to: 5 }])).toBe('X\na\nB\nc\nd\nE\nF\ng\nI\nj\n');
+    expect(revertLines(index, work, [{ from: 1, to: 10 }])).toBe(index);
+    const head = index;
+    const staged = applyLines(head, work, [
+      { from: 1, to: 1 },
+      { from: 9, to: 9 },
+    ]);
+    const spans = mapLines(staged, work, [{ from: 9, to: 9 }]);
+    expect(revertLines(head, staged, spans)).toBe(`X\n${head}`);
   });
 });
