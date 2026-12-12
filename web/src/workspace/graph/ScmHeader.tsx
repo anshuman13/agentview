@@ -241,6 +241,74 @@ const applyPatch = async (run: (action: string, body: object) => Promise<boolean
   };
 };
 
+// The header error banner's one action: Pull with rebase for a diverged pull, Force Push for a rejected push (each
+// with the rest in its menu), else Show Output.
+function ErrorAction({
+  error,
+  failed,
+  busy,
+  run,
+  onForce,
+}: {
+  error: string;
+  failed: string;
+  busy: string;
+  run: (action: string) => Promise<unknown>;
+  onForce: () => void;
+}) {
+  const output = (close: () => void) => (
+    <MenuItem
+      icon="output"
+      onClick={() => {
+        close();
+        showGitOutput();
+      }}
+    >
+      Show Output
+    </MenuItem>
+  );
+  if (failed !== 'push' && diverged(error))
+    return (
+      <SplitButton
+        label="Pull with rebase"
+        icon="repo-pull"
+        loading={busy.startsWith('pull-')}
+        menuLabel="More pull actions"
+        onClick={() => void run('pull-rebase')}
+        menu={(close) => (
+          <>
+            <MenuItem
+              icon="git-merge"
+              onClick={() => {
+                close();
+                void run('pull-merge');
+              }}
+            >
+              Pull with merge
+            </MenuItem>
+            {output(close)}
+          </>
+        )}
+      />
+    );
+  if (failed === 'push' && pushRejected(error))
+    return (
+      <SplitButton
+        label="Force Push (with lease)..."
+        icon="repo-force-push"
+        loading={busy === 'push-force'}
+        menuLabel="More push actions"
+        onClick={onForce}
+        menu={output}
+      />
+    );
+  return (
+    <Button small icon="output" onClick={showGitOutput}>
+      Show Output
+    </Button>
+  );
+}
+
 // While Push or Pull runs, a slow hook or remote can be followed in Git Output.
 function SyncBusy({ busy }: { busy: string }) {
   if (!/^(push|pull)/.test(busy)) return null;
@@ -435,33 +503,7 @@ export function ScmHeader({
           look="err"
           className="scm-banner"
           onClose={() => setError('')}
-          action={
-            <>
-              <Button small icon="output" onClick={showGitOutput}>
-                Show Output
-              </Button>
-              {failed !== 'push' && diverged(error) && (
-                <>
-                  <Button
-                    small
-                    icon="repo-pull"
-                    loading={busy === 'pull-rebase'}
-                    onClick={() => void run('pull-rebase')}
-                  >
-                    Pull with rebase
-                  </Button>
-                  <Button small icon="git-merge" loading={busy === 'pull-merge'} onClick={() => void run('pull-merge')}>
-                    Pull with merge
-                  </Button>
-                </>
-              )}
-              {failed === 'push' && pushRejected(error) && (
-                <Button small icon="repo-force-push" loading={busy === 'push-force'} onClick={() => setForce(true)}>
-                  Force Push (with lease)...
-                </Button>
-              )}
-            </>
-          }
+          action={<ErrorAction error={error} failed={failed} busy={busy} run={run} onForce={() => setForce(true)} />}
         >
           {error}
         </Banner>

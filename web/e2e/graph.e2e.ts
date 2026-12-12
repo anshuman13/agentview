@@ -933,7 +933,8 @@ test('a diverged pull offers Pull with rebase or merge; a stopped rebase can con
   await expect.poll(() => posts).toEqual(['pull-rebase']);
   await expect(error).toBeHidden();
   await page.getByRole('button', { name: 'Pull', exact: true }).click();
-  await error.getByRole('button', { name: 'Pull with merge' }).click();
+  await error.getByRole('button', { name: 'More pull actions' }).click();
+  await page.getByRole('menuitem', { name: 'Pull with merge' }).click();
   await expect.poll(() => posts).toEqual(['pull-rebase', 'pull-merge']);
   await expect(error).toBeHidden();
 
