@@ -10,6 +10,7 @@ import {
   ListRow,
   MenuItem,
   MenuSeparator,
+  MoreMenu,
   RowList,
   SectionHeader,
 } from '../../ui';
@@ -73,6 +74,33 @@ const removeRemote = (name: string, run: Run): ConfirmRequest => ({
   action: 'Remove',
   run: () => run('remote-remove', { name }),
 });
+
+const deleteGone = (names: string[], run: Run): ConfirmRequest => ({
+  title: `Delete ${names.length} gone ${names.length === 1 ? 'branch' : 'branches'}?`,
+  detail: `Their upstream was deleted: ${names.join(', ')}. Runs git branch -D on each; a branch checked out in a worktree is kept.`,
+  warning: 'Commits only on them are lost.',
+  action: 'Delete',
+  run: () => run('delete-gone', {}),
+});
+
+// The Branches header's ⋯ menu, shown when a branch other than the current one has a gone upstream.
+function BranchesMore({ gone, run, ask }: { gone: string[]; run: Run; ask: (r: ConfirmRequest) => void }) {
+  const [open, setOpen] = useState(false);
+  if (!gone.length) return null;
+  return (
+    <MoreMenu open={open} setOpen={setOpen}>
+      <MenuItem
+        icon="trash"
+        onClick={() => {
+          setOpen(false);
+          ask(deleteGone(gone, run));
+        }}
+      >
+        Delete Gone Branches...
+      </MenuItem>
+    </MoreMenu>
+  );
+}
 
 type StashRef = { ref: string; hash: string; subject: string };
 
@@ -316,7 +344,16 @@ export function RefLists({ reload, run, onCompareWith }: Props) {
           label="Branches"
           count={refs.branches.length}
           open
-          actions={<IconButton icon="add" label="Create Branch..." onClick={() => branchFrom('HEAD')} />}
+          actions={
+            <>
+              <IconButton icon="add" label="Create Branch..." onClick={() => branchFrom('HEAD')} />
+              <BranchesMore
+                gone={refs.branches.filter((b) => b.gone && !b.current).map((b) => b.name)}
+                run={run}
+                ask={setAsk}
+              />
+            </>
+          }
         >
           {refs.branches.map((b) => (
             <ListRow

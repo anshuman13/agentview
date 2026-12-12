@@ -1551,6 +1551,29 @@ test('Delete Branch on an unmerged branch offers a force delete that names the l
   await expect(page.locator('.bn-err')).toHaveCount(0);
 });
 
+test('Delete Gone Branches in the Branches header lists the gone branches and posts delete-gone', async ({ page }) => {
+  const posts: unknown[] = [];
+  await page.route(
+    (u) => u.pathname === '/api/git/delete-gone',
+    (r) => {
+      posts.push(r.request().postDataJSON());
+      return r.fulfill({ json: { ok: true, deleted: ['feature/search'] } });
+    },
+  );
+  await screens['source-control'](page);
+  const lists = page.getByRole('region', { name: 'References' });
+  const dialog = page.getByRole('alertdialog');
+  await expect(lists.getByRole('treeitem', { name: 'Branch feature/search' })).toContainText('(gone)');
+  await lists.getByRole('button', { name: 'Branches', exact: true }).hover();
+  await lists.getByRole('button', { name: 'More' }).first().click();
+  await page.getByRole('menuitem', { name: 'Delete Gone Branches...' }).click();
+  await expect(dialog).toContainText('Delete 1 gone branch?');
+  await expect(dialog).toContainText('feature/search');
+  await dialog.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(dialog).toBeHidden();
+  expect(posts).toEqual([{}]);
+});
+
 test('Add Remote in the Remotes header and Remove Remote in a remote menu', async ({ page }) => {
   const posts: [string, unknown][] = [];
   await page.route(

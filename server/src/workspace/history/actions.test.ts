@@ -1084,6 +1084,22 @@ describe('remotes', () => {
     expect(me.sh(['remote'])).toBe('origin');
     expect(me.sh(['branch', '-r'])).not.toContain('mirror/');
   });
+
+  it('deletes gone branches, keeping the current one and any held by a worktree', async () => {
+    const { me, other } = remoteSetup();
+    for (const b of ['cur', 'held', 'old', 'live']) {
+      me.sh(['push', '-q', 'origin', `main:${b}`]);
+      me.sh(['branch', '-q', '--track', b, `origin/${b}`]);
+    }
+    other.sh(['fetch', '-q']);
+    other.sh(['push', '-q', 'origin', '--delete', 'cur', 'held', 'old']);
+    me.sh(['fetch', '-q', '--prune']);
+    me.sh(['checkout', '-q', 'cur']);
+    me.sh(['worktree', 'add', '-q', path.join(tempDir(), 'held'), 'held']);
+    const res = await post<{ ok: true; deleted: string[] }>(me.dir, 'delete-gone', {});
+    expect(res.deleted).toEqual(['old']);
+    expect(me.sh(['branch', '--format=%(refname:short)']).split('\n').sort()).toEqual(['cur', 'held', 'live', 'main']);
+  });
 });
 
 describe('patches', () => {

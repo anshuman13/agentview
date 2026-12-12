@@ -447,7 +447,15 @@ const gitRefs = () => ({
   branches: [
     { name: 'fix-login', hash: full('abc1234'), current: true, upstream: 'origin/fix-login', ahead: 2, behind: 0 },
     { name: 'main', hash: full('e1e1e1e'), current: false, upstream: 'origin/main', ahead: 0, behind: 0 },
-    { name: 'feature/search', hash: full('b1b1b1b'), current: false, ahead: 0, behind: 0 },
+    {
+      name: 'feature/search',
+      hash: full('b1b1b1b'),
+      current: false,
+      upstream: 'origin/feature/search',
+      ahead: 0,
+      behind: 0,
+      gone: true,
+    },
   ],
   remotes: [
     {

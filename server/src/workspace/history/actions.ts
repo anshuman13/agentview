@@ -434,6 +434,22 @@ async function deleteBranch(cwd: string, body: Body) {
   }
 }
 
+// Delete local branches whose upstream is gone, except the current one and any checked out in a worktree.
+async function deleteGone(cwd: string) {
+  const out = await git(cwd, ['for-each-ref', '--format=%(refname:short) %(upstream:track)', 'refs/heads']);
+  const held = (await git(cwd, ['worktree', 'list', '--porcelain']))
+    .split('\n')
+    .filter((l) => l.startsWith('branch refs/heads/'))
+    .map((l) => l.slice('branch refs/heads/'.length));
+  const gone = out
+    .split('\n')
+    .filter((l) => l.endsWith(' [gone]'))
+    .map((l) => l.slice(0, -' [gone]'.length))
+    .filter((b) => !held.includes(b));
+  for (const b of gone) await guardedGit(cwd, ['branch', '-D', b]);
+  return { deleted: gone };
+}
+
 const ACTIONS: Record<string, (cwd: string, body: Body) => Promise<unknown>> = {
   fetch: (cwd, body) =>
     guardedGit(cwd, text(body, 'remote') ? ['fetch', '--prune', arg(body, 'remote')] : ['fetch', '--all', '--prune']),
@@ -466,6 +482,7 @@ const ACTIONS: Record<string, (cwd: string, body: Body) => Promise<unknown>> = {
     return guardedGit(cwd, ['push', 'origin', `refs/tags/${name}`]);
   },
   'delete-branch': deleteBranch,
+  'delete-gone': deleteGone,
   'rename-branch': async (cwd, body) => {
     const from = arg(body, 'from', 'branch');
     if (!(await exists(cwd, `refs/heads/${from}`))) throw new Error(`No branch ${from}`);
@@ -557,7 +574,7 @@ export function historyAction(cwd: string, route: string, body: Body) {
   const run = route === 'commit' && body.amend ? amendCommit : Object.hasOwn(ACTIONS, route) ? ACTIONS[route] : null;
   if (!run) return undefined;
   return (async () => {
-    await run(cwd, body);
-    return { ok: true };
+    const result = await run(cwd, body);
+    return { ok: true, ...(result && typeof result === 'object' ? result : {}) };
   })();
 }
