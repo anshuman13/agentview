@@ -143,6 +143,16 @@ const branchFromStash = (stash: StashRef, run: Run): ConfirmRequest => ({
   run: (name) => run('stash-branch', { name, ref: stash.ref }),
 });
 
+const renameStash = (stash: StashRef, run: Run): ConfirmRequest => ({
+  title: `Rename ${stash.ref}`,
+  detail: 'The stash keeps its changes and moves to stash@{0} at the top of the list.',
+  action: 'Rename',
+  icon: 'edit',
+  neutral: true,
+  input: { value: stash.subject, placeholder: 'Stash message' },
+  run: (message) => run('stash-rename', { ref: stash.ref, message }),
+});
+
 // A stash's ⋯ and right-click menu, in the Stashes list and on its graph row.
 export function StashMenuItems({
   stash,
@@ -166,6 +176,9 @@ export function StashMenuItems({
       </MenuItem>
       <MenuItem icon="git-branch" onClick={() => ask(branchFromStash(stash, run))}>
         Create Branch from Stash...
+      </MenuItem>
+      <MenuItem icon="edit" onClick={() => ask(renameStash(stash, run))}>
+        Rename Stash...
       </MenuItem>
       <MenuItem icon="trash" onClick={() => ask(dropStash(stash, run))}>
         Drop Stash...

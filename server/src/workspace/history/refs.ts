@@ -135,7 +135,7 @@ export function parseNameStatus(out: string): GitFile[] {
 }
 
 async function stashes(cwd: string): Promise<RefStash[]> {
-  const out = await safeGit(cwd, ['stash', 'list', `--max-count=${MAX_STASHES}`, '--format=%gd%x1f%H%x1f%ct%x1f%s']);
+  const out = await safeGit(cwd, ['stash', 'list', `--max-count=${MAX_STASHES}`, '--format=%gd%x1f%H%x1f%ct%x1f%gs']);
   return Promise.all(
     rows(out).map(async ([ref, hash, ct, subject]) => ({
       ref,

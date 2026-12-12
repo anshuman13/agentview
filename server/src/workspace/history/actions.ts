@@ -139,6 +139,16 @@ async function stashRestore(cwd: string, body: Body, verb: 'apply' | 'pop') {
   }
 }
 
+// Give a stash a new message: drop it, then store its commit again, which lists it as stash@{0}.
+async function stashRename(cwd: string, body: Body) {
+  const ref = stashRef(body);
+  const message = text(body, 'message').trim();
+  if (!message) throw new Error('Give the stash a message');
+  const sha = (await git(cwd, ['rev-parse', ref])).trim();
+  await guardedGit(cwd, ['stash', 'drop', ref]);
+  return guardedGit(cwd, ['stash', 'store', '-m', message, sha]);
+}
+
 // Undo HEAD with a soft reset so its changes come back staged; only a local, single-parent commit.
 async function undoCommit(cwd: string, body: Body) {
   const head = (await git(cwd, ['rev-parse', 'HEAD'])).trim();
@@ -617,6 +627,7 @@ const ACTIONS: Record<string, (cwd: string, body: Body) => Promise<unknown>> = {
   'stash-pop': (cwd, body) => stashRestore(cwd, body, 'pop'),
   'stash-drop': (cwd, body) => guardedGit(cwd, ['stash', 'drop', stashRef(body)]),
   'stash-file': stashFile,
+  'stash-rename': stashRename,
   'stash-branch': async (cwd, body) => {
     const name = await newRefName(cwd, body, 'branch');
     const ref = stashRef(body);

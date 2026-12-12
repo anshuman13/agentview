@@ -624,6 +624,19 @@ describe('stashes and the deny guard', () => {
     expect(r.sh(['stash', 'list', '--format=%s'])).toBe('On main: second');
   });
 
+  it('renames a stash, listing it first with the same commit', async () => {
+    const r = stashed();
+    const sha = r.sh(['rev-parse', 'stash@{1}']);
+    await expect(post(r.dir, 'stash-rename', { ref: 'stash@{1}', message: '  ' })).rejects.toThrow('message');
+    await post(r.dir, 'stash-rename', { ref: 'stash@{1}', message: 'renamed' });
+    const { stashes } = await route<GitRefs>(r.dir, 'refs');
+    expect(stashes.map((s) => [s.ref, s.subject])).toEqual([
+      ['stash@{0}', 'renamed'],
+      ['stash@{1}', 'On main: second'],
+    ]);
+    expect(r.sh(['rev-parse', 'stash@{0}'])).toBe(sha);
+  });
+
   it('restores one tracked or untracked file from a stash and keeps the stash', async () => {
     const r = stashed();
     const list = r.sh(['stash', 'list']);

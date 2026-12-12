@@ -220,7 +220,7 @@ async function operationNames(cwd: string, op: GitOperation | undefined) {
 async function withStashes(cwd: string, commits: GraphCommit[]) {
   const out = await safeGit(
     cwd,
-    ['stash', 'list', '-z', '--format=%H%x1f%P%x1f%an%x1f%ae%x1f%ct%x1f%gd%x1f%s'],
+    ['stash', 'list', '-z', '--format=%H%x1f%P%x1f%an%x1f%ae%x1f%ct%x1f%gd%x1f%gs'],
     [0, 1],
   ).catch(() => '');
   const above = new Map<string, GraphCommit[]>();
