@@ -69,6 +69,16 @@ function SyncItems({ name, branch, run }: { name: string; branch?: RefBranch; ru
   );
 }
 
+// Create Branch From..., which checks the new branch out.
+export const branchFromAsk = (at: string, run: Run): ConfirmRequest => ({
+  title: `Create branch from ${at}`,
+  detail: 'The new branch is checked out.',
+  action: 'Create branch',
+  icon: 'git-branch',
+  input: { value: '', placeholder: 'Branch name' },
+  run: (name) => run('create-branch', { name, at, checkout: true }),
+});
+
 const UNMERGED = /not fully merged: (\d+) commits? (?:is|are) only on it/;
 
 // Delete Branch, and on git's "not fully merged" refusal a second Confirm that retries with `git branch -D`.
@@ -106,15 +116,7 @@ export function refMenus({
   onCompareWith: (ref: string, worktree?: boolean) => void;
   current?: string;
 }) {
-  const branchFrom = (at: string) =>
-    ask({
-      title: `Create branch from ${at}`,
-      detail: 'The new branch is checked out.',
-      action: 'Create branch',
-      icon: 'git-branch',
-      input: { value: '', placeholder: 'Branch name' },
-      run: (name) => run('create-branch', { name, at, checkout: true }),
-    });
+  const branchFrom = (at: string) => ask(branchFromAsk(at, run));
   const refMenu = (ref: string, detached = false) => (
     <>
       <MenuItem icon="check" onClick={() => void run('checkout', { ref })}>

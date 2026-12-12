@@ -150,6 +150,27 @@ test('Fetch Automatically fetches once the last fetch is 5 minutes old', async (
   await expect(page.getByRole('menuitem', { name: 'Fetch Automatically' }).locator('.codicon-check')).toBeVisible();
 });
 
+test('the palette runs Git: Fetch and Git: Checkout to... with no file open', async ({ page }) => {
+  await page.goto('/');
+  const palette = page.getByRole('dialog', { name: 'Command palette' });
+  const run = async (label: string) => {
+    await expect(async () => {
+      await page.evaluate(() => window.dispatchEvent(new Event('agentview:palette')));
+      await expect(palette).toBeVisible({ timeout: 500 });
+    }).toPass();
+    await page.keyboard.type(label);
+    await palette.getByRole('option', { name: new RegExp(label) }).click();
+  };
+  const fetched = page.waitForRequest((r) => new URL(r.url()).pathname === '/api/git/fetch' && r.method() === 'POST');
+  await run('Git: Fetch');
+  await fetched;
+  await expect(page.locator('.activitybar [data-view="changes"]')).toHaveClass(/active/);
+  await run('Git: Checkout to');
+  await expect(page.getByRole('textbox', { name: 'Switch branch' })).toBeFocused();
+  for (const name of ['main', 'feature/search', 'origin/release'])
+    await expect(page.getByRole('option', { name: new RegExp(`^${name}`) })).toBeVisible();
+});
+
 test('copies the working changes as a patch and applies one from the clipboard', async ({ page }) => {
   const revs: string[] = [];
   const posts: unknown[] = [];

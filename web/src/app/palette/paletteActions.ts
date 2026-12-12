@@ -14,6 +14,7 @@ import type { PaletteItem } from './paletteLogic';
 import { newChat, rememberModel } from '../newChat';
 import { isPortfolioShown, setPortfolioShown } from '../../finance/usePortfolioShown';
 import { runEditorCommand } from '../../workspace/editor/commands';
+import { runScmCommand } from '../../workspace/changes/scmCommands';
 import { openKeybindings } from '../../workspace/editor/keys/keybindings';
 
 const KIND_LABEL = { task: 'Task', meeting: 'Meeting', wiki: 'Library', claim: 'Claim', job: 'Routine' };
@@ -40,9 +41,9 @@ export function openItem(i: PaletteItem) {
 export function perform(id: string) {
   const feature = paletteFeature(id);
   if (feature) track(feature);
-  if (id.startsWith('editor:')) {
+  if (id.startsWith('editor:') || id.startsWith('git:')) {
     // After the palette has closed and handed focus back.
-    requestAnimationFrame(() => runEditorCommand(id));
+    requestAnimationFrame(() => runEditorCommand(id) || runScmCommand(id));
     return;
   }
   const [kind, ...rest] = id.split(':');

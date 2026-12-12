@@ -14,6 +14,8 @@ import { loadRecent } from '../../hub/ask/data/recent';
 import { appSettings } from '../appSettings';
 import { usePortfolioShown } from '../../finance/usePortfolioShown';
 import { activeEditorCommands } from '../../workspace/editor/commands';
+import { SCM_COMMANDS } from '../../workspace/changes/scmCommands';
+import { useGit } from '../../workspace/changes/gitStatus';
 import { keyOverrides } from '../../workspace/editor/keys/keybindings';
 import { commandStroke, isWorkbenchKey } from '../../workspace/editor/keys/workbenchKeys';
 import { MAC } from '../shell/workbench/keys';
@@ -80,6 +82,7 @@ export function useCommandRows(open: boolean, q: string, recent: string[]) {
   const hidden = appSettings.use((s) => s.hiddenFeatures);
   const portfolio = usePortfolioShown();
   const overrides = keyOverrides.use();
+  const repo = useGit().status !== null;
   const pinned = useMemo(() => pinCommands(fetched.pins, live, fetched.saved), [fetched, live]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: buildCommands reads the key changes itself
   const commands = useMemo(
@@ -87,8 +90,9 @@ export function useCommandRows(open: boolean, q: string, recent: string[]) {
       ...pinned,
       ...buildCommands(models, deploy, efforts, providers, modes, hidden, portfolio),
       ...(open ? activeEditorCommands() : []),
+      ...(repo ? SCM_COMMANDS : []),
     ],
-    [pinned, models, deploy, efforts, providers, modes, hidden, portfolio, open, overrides],
+    [pinned, models, deploy, efforts, providers, modes, hidden, portfolio, open, overrides, repo],
   );
   useEffect(() => {
     if (!open) return;

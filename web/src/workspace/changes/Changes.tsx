@@ -30,7 +30,8 @@ import { Committed, useBranchDiff } from './Committed';
 import { Compare, type CompareState, WORKTREE } from '../compare/Compare';
 import { CommitGraph } from '../graph/CommitGraph';
 import { BrowsePick } from '../graph/CommitMenu';
-import { UpstreamPick } from '../refs/refMenus';
+import { UpstreamPick, branchFromAsk } from '../refs/refMenus';
+import { useScmCommand } from './scmCommands';
 import { History } from '../graph/History';
 import { RefLists } from '../refs/RefLists';
 import { ScmHeader } from '../graph/ScmHeader';
@@ -94,6 +95,8 @@ function CommitBox({
     setMessage('');
     setAmend(false);
   };
+  const box = useRef<HTMLTextAreaElement>(null);
+  useScmCommand('git:commit', () => (canCommit ? void commit() : box.current?.focus()));
   const toggleAmend = (on: boolean) => {
     setAmend(on);
     if (!on) return setMessage('');
@@ -110,6 +113,7 @@ function CommitBox({
         bare
         multiline
         className="ui-text"
+        ref={box}
         value={message}
         rows={Math.min(6, message.split('\n').length)}
         aria-label="Commit message"
@@ -440,6 +444,8 @@ export function Changes() {
 
   const discard = (list: GitFile[]) => setAsk({ ...discardAsk(list), run: () => run('discard', paths(list)) });
   const stashFiles = (list: GitFile[]) => setStash(stashOf(list));
+  useScmCommand('git:stash', () => setStash({}));
+  useScmCommand('git:branch', () => setAsk(branchFromAsk('HEAD', run)));
   // Take a conflicted file from one side; the server refuses a file edited by hand until the Confirm says so.
   const resolve = async (f: GitFile, side: Side) => {
     setFailed('');

@@ -20,6 +20,7 @@ import type { CompareState } from '../compare/Compare';
 import { useAutoFetch } from './autoFetch';
 import { fetchRefs, patchFiles } from './gitApi';
 import { age } from './GraphRow';
+import { useScmCommand } from '../changes/scmCommands';
 
 export const fetchedText = (at?: number) => {
   if (at === undefined) return 'Never fetched';
@@ -48,10 +49,11 @@ function BranchSwitch({
 }) {
   const [refs, setRefs] = useState<GitRefs | null>(null);
   const [anchor, setAnchor] = useState<DOMRect>();
-  const open = (el: HTMLElement) => {
-    setAnchor(el.getBoundingClientRect());
+  const open = (el?: HTMLElement) => {
+    setAnchor(el?.getBoundingClientRect());
     fetchRefs().then(setRefs, (err) => onError(errText(err)));
   };
+  useScmCommand('git:checkout', open);
   return (
     <>
       <Tooltip text="Switch branch">
@@ -310,6 +312,13 @@ export function ScmHeader({
   const fetched = fetchedText(page?.lastFetch);
   const up = page?.upstream;
   const auto = useAutoFetch(page?.lastFetch, busy !== '' || !page, () => run('fetch'));
+  const fetchNow = () => {
+    auto.reset();
+    void run('fetch');
+  };
+  useScmCommand('git:fetch', fetchNow);
+  useScmCommand('git:pull', () => void run('pull'));
+  useScmCommand('git:push', () => void run('push'));
   return (
     <>
       <PageHeader
@@ -336,10 +345,7 @@ export function ScmHeader({
               icon="repo-fetch"
               loading={busy === 'fetch'}
               aria-label="Fetch"
-              onClick={() => {
-                auto.reset();
-                void run('fetch');
-              }}
+              onClick={fetchNow}
             />
           </Tooltip>
           <SyncButton
