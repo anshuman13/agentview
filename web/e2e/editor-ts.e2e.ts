@@ -1364,6 +1364,13 @@ test('live pyright: hover, squiggle with its rule, F12, Shift+F12 peek, F2, comp
   await expect(pane.locator('.cm-completionInfo')).toContainText('def double(n: int) -> int');
   await page.keyboard.press('Escape');
 
+  await content.getByText('double', { exact: true }).last().click();
+  await page.keyboard.press('Shift+Alt+h');
+  const calls = page.getByRole('region', { name: 'Call Hierarchy' });
+  await expect(calls).toContainText("Callers of 'double'", { timeout: 20_000 });
+  await expect(calls.getByRole('treeitem').nth(1)).toContainText('1 call', { timeout: 20_000 });
+  await page.screenshot({ path: info.outputPath('editor-py-live-calls.png') });
+
   await content.getByText('double', { exact: true }).first().click();
   await page.keyboard.press('F12');
   await expect(content).toContainText('return n * 2', { timeout: 20_000 });

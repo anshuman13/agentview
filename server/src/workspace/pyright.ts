@@ -4,16 +4,20 @@ import { pathToFileURL, fileURLToPath } from 'node:url';
 import type { Subprocess } from 'bun';
 import type { TsBuffer } from './tsserver.js';
 import type {
+  TsCall,
+  TsCallLoc,
   TsCompletion,
   TsCompletionEntry,
   TsDiagnostic,
   TsFileEdits,
+  TsInlayHint,
   TsOp,
   TsReply,
   TsSpan,
   TsSymbol,
 } from '../../../shared/protocol.js';
 import { errText, inside } from '../../../shared/util.js';
+import { projectRuff, runFormatter } from './format.js';
 import { safeResolve } from './paths.js';
 
 type Pos = { line: number; character: number };
@@ -26,6 +30,7 @@ type WorkspaceEdit = {
   documentChanges?: { textDocument?: { uri: string }; edits?: TextEdit[] }[];
 };
 type LspDiagnostic = { range: Range; message: string; severity?: number; code?: string | number };
+type Capabilities = { inlayHintProvider?: unknown; executeCommandProvider?: { commands?: string[] } };
 type Pending = { resolve: (v: unknown) => void; reject: (err: Error) => void; timer: Timer };
 type Message = {
   id?: number | string;
@@ -107,6 +112,8 @@ export class PyServer {
   private idle: Timer | undefined;
   private queue: Promise<unknown> = Promise.resolve();
   private ready: Promise<unknown>;
+  private applied: WorkspaceEdit[] = [];
+  capabilities: Promise<Capabilities>;
   exited: Promise<number>;
 
   constructor(
@@ -159,9 +166,16 @@ export class PyServer {
             },
           },
           documentSymbol: { hierarchicalDocumentSymbolSupport: true },
+          callHierarchy: {},
+          inlayHint: {},
         },
       },
-    }).then(() => this.notify('initialized', {}));
+    });
+    this.capabilities = this.ready.then(
+      (r) => (r as { capabilities?: Capabilities } | null)?.capabilities ?? {},
+      () => ({}),
+    );
+    this.ready = this.ready.then(() => this.notify('initialized', {}));
     this.ready.catch(() => undefined);
   }
 
@@ -219,10 +233,20 @@ export class PyServer {
     else p.resolve(msg.result);
   }
 
-  // The server's own requests: empty settings for each configuration section, null for the rest.
+  // The server's own requests: empty settings for each configuration section, edits it asks to apply kept for
+  // takeApplied, null for the rest.
   private answer(msg: Message) {
+    if (msg.method === 'workspace/applyEdit') {
+      const edit = (msg.params as { edit?: WorkspaceEdit } | undefined)?.edit;
+      if (edit) this.applied.push(edit);
+      return this.send({ id: msg.id, result: { applied: true } });
+    }
     const items = (msg.params as { items?: unknown[] } | undefined)?.items;
     this.send({ id: msg.id, result: msg.method === 'workspace/configuration' ? (items ?? []).map(() => ({})) : null });
+  }
+
+  takeApplied() {
+    return this.applied.splice(0);
   }
 
   notify(method: string, params: object) {
@@ -467,8 +491,10 @@ type Ask = {
   pos: number;
   name?: string;
   entry?: TsCompletionEntry;
+  end?: number;
+  at?: Pos;
 };
-const docAt = (a: Ask) => ({ textDocument: { uri: uriOf(a.file) }, position: posAt(a.text, a.pos) });
+const docAt = (a: Ask) => ({ textDocument: { uri: uriOf(a.file) }, position: a.at ?? posAt(a.text, a.pos) });
 
 async function spans(a: Ask, method: string, withText = false): Promise<TsReply> {
   const r = await a.server.request<unknown>(method, {
@@ -601,8 +627,122 @@ async function navto(a: Ask): Promise<TsReply> {
   };
 }
 
+type CallItem = { name: string; kind: number; uri: string; selectionRange: Range };
+
+const callOf = (root: string, item: CallItem, sites: Range[], siteFile: string): TsCall => {
+  const file = fileOf(item.uri);
+  const at = item.selectionRange.start;
+  const site = sites[0]?.start ?? at;
+  return {
+    name: item.name,
+    kind: SYMBOL_KINDS[item.kind] ?? '',
+    path: path.relative(root, file),
+    line: at.line + 1,
+    col: at.character + 1,
+    count: sites.length,
+    site: { path: path.relative(root, sites.length ? siteFile : file), line: site.line + 1, col: site.character + 1 },
+  };
+};
+
+// The functions at the position for the call hierarchy's roots, then the callers of one (incoming) or the functions
+// it calls (outgoing), in tsserver's reply shape; functions outside the project or in the venv are left out.
+async function callHierarchy(a: Ask, dir?: 'in' | 'out'): Promise<TsReply> {
+  const root = a.server.root;
+  const own = (item: CallItem) => {
+    const file = fileOf(item.uri);
+    return inside(file, root) && !LIBRARY.test(file);
+  };
+  const items = (await a.server.request<CallItem[] | null>('textDocument/prepareCallHierarchy', docAt(a))) ?? [];
+  if (!dir) return { calls: items.filter(own).map((i) => callOf(root, i, [], fileOf(i.uri))) };
+  const [item] = items;
+  if (!item) return { calls: [] };
+  if (dir === 'in') {
+    const r = await a.server.request<{ from: CallItem; fromRanges: Range[] }[] | null>('callHierarchy/incomingCalls', {
+      item,
+    });
+    return {
+      calls: (r ?? []).filter((c) => own(c.from)).map((c) => callOf(root, c.from, c.fromRanges, fileOf(c.from.uri))),
+    };
+  }
+  const r = await a.server.request<{ to: CallItem; fromRanges: Range[] }[] | null>('callHierarchy/outgoingCalls', {
+    item,
+  });
+  return { calls: (r ?? []).filter((c) => own(c.to)).map((c) => callOf(root, c.to, c.fromRanges, a.file)) };
+}
+
+type InlayHint = {
+  position: Pos;
+  label: string | { value: string }[];
+  kind?: number;
+  paddingLeft?: boolean;
+  paddingRight?: boolean;
+};
+
+// The hints between the offsets pos and end, when the server has them (basedpyright does, pyright does not).
+async function inlayHints(a: Ask): Promise<TsReply> {
+  if (!(await a.server.capabilities).inlayHintProvider) return { hints: [] };
+  const end = Math.min(a.end ?? a.text.length, a.text.length);
+  const r = await a.server.request<InlayHint[] | null>('textDocument/inlayHint', {
+    textDocument: { uri: uriOf(a.file) },
+    range: { start: posAt(a.text, Math.min(a.pos, end)), end: posAt(a.text, end) },
+  });
+  return {
+    hints: (r ?? []).map(
+      (h): TsInlayHint => ({
+        pos: offsetAt(a.text, h.position),
+        text: typeof h.label === 'string' ? h.label : h.label.map((p) => p.value).join(''),
+        kind: h.kind === 2 ? 'parameter' : 'type',
+        ...(h.paddingLeft && { before: true as const }),
+        ...(h.paddingRight && { after: true as const }),
+      }),
+    ),
+  };
+}
+
+// The server's organize imports command when it lists one (older pyright's pyright.organizeimports), applied
+// through the workspace/applyEdit requests it sends back.
+async function organizeImports(a: Ask): Promise<TsReply> {
+  const { executeCommandProvider } = await a.server.capabilities;
+  const command = executeCommandProvider?.commands?.find((c) => /\.organizeimports$/i.test(c));
+  if (!command) return { error: NO_SORTER };
+  a.server.takeApplied();
+  await a.server.request('workspace/executeCommand', { command, arguments: [uriOf(a.file)] });
+  return { edits: a.server.takeApplied().flatMap((e) => editsOf(a.server.root, e)) };
+}
+
+const NO_SORTER = 'Organize Imports for Python needs ruff';
+
+// The one edit that turns text into next: the part between their common start and end.
+function diffEdit(text: string, next: string) {
+  let from = 0;
+  while (from < text.length && text[from] === next[from]) from++;
+  let back = 0;
+  while (back < text.length - from && back < next.length - from && text.at(-1 - back) === next.at(-1 - back)) back++;
+  return {
+    ...spanOf({ start: posAt(text, from), end: posAt(text, text.length - back) }),
+    insert: next.slice(from, next.length - back),
+  };
+}
+
+// Organize Imports through ruff's import sorting rules (I) on the text, or null when the project and PATH have no ruff.
+export async function ruffImports(root: string, rel: string, text: string): Promise<TsReply | null> {
+  const file = safeResolve(root, rel);
+  const own = projectRuff(root, file);
+  const ruff = own === 'ruff' ? Bun.which('ruff') : own;
+  if (!ruff) return null;
+  const args = ['check', '--select', 'I', '--fix', '--exit-zero', '--quiet', `--stdin-filename=${file}`, '-'];
+  const r = await runFormatter({ tool: 'ruff', cmd: ruff, args, cwd: path.dirname(file) }, text);
+  if ('error' in r) return { error: r.error };
+  return { edits: [{ path: path.relative(root, file), edits: r.text === text ? [] : [diffEdit(text, r.text)] }] };
+}
+
 const OPS: Partial<Record<TsOp, (a: Ask) => Promise<TsReply>>> = {
   completions,
+  inlayHints,
+  organizeImports,
+  callHierarchy: (a) => callHierarchy(a),
+  callsIncoming: (a) => callHierarchy(a, 'in'),
+  callsOutgoing: (a) => callHierarchy(a, 'out'),
   completionDetails,
   signatureHelp,
   navtree,
@@ -653,10 +793,16 @@ const NONE: Partial<Record<TsOp, TsReply>> = {
   completionDetails: { details: null },
   navto: { symbols: [] },
   refactors: { refactors: [] },
+  inlayHints: { hints: [] },
+  callHierarchy: { calls: [] },
+  callsIncoming: { calls: [] },
+  callsOutgoing: { calls: [] },
+  organizeImports: { error: NO_SORTER },
 };
 
 // Answers one language request for a Python file in root through its project's pyright, using the editor's unsaved
-// text for it and the other unsaved Python files in others.
+// text for it and the other unsaved Python files in others; item asks at a line and column of another file (a call
+// hierarchy entry).
 export async function pyQuery(
   server: PyServer | null,
   rel: string,
@@ -666,11 +812,15 @@ export async function pyQuery(
   name?: string,
   others: TsBuffer[] = [],
   entry?: TsCompletionEntry,
+  end?: number,
+  item?: TsCallLoc,
 ): Promise<TsReply> {
   const run = OPS[op];
   if (!server) return NONE[op] ?? { error: 'No Python language server (pyright-langserver) found' };
   if (!run) return { error: `${op} is not available for Python` };
-  const file = safeResolve(server.root, rel);
+  const file = safeResolve(server.root, item?.path ?? rel);
+  if (item && !PY_FILE.test(file)) return { error: 'not a Python file' };
+  const at = item && { line: item.line - 1, character: item.col - 1 };
   return server.exclusive(async () => {
     try {
       const open = new Map<string, string>();
@@ -678,9 +828,10 @@ export async function pyQuery(
         const f = safeResolve(server.root, o.path);
         if (PY_FILE.test(f) && inside(f, server.folder)) open.set(f, o.text);
       }
-      open.set(file, text);
+      if (!item) open.set(file, text);
+      else if (!open.has(file) && inside(file, server.folder)) open.set(file, readFileSync(file, 'utf8'));
       await server.syncAll(open);
-      return await run({ server, file, text, pos, name, entry });
+      return await run({ server, file, text: open.get(file) ?? text, pos, name, entry, end, at });
     } catch (err) {
       return { error: errText(err) };
     }
@@ -696,7 +847,11 @@ export function pyRequest(
   name?: string,
   others?: TsBuffer[],
   entry?: TsCompletionEntry,
+  end?: number,
+  item?: TsCallLoc,
 ) {
   const abs = path.resolve(root);
-  return pyQuery(serverFor(abs, safeResolve(abs, rel)), rel, text, op, pos, name, others, entry);
+  const ask = () => pyQuery(serverFor(abs, safeResolve(abs, rel)), rel, text, op, pos, name, others, entry, end, item);
+  if (op !== 'organizeImports') return ask();
+  return ruffImports(abs, rel, text).then((r) => r ?? ask());
 }

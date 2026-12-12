@@ -85,7 +85,7 @@ skipped quietly with no formatter, on an error, over 2000 pasted lines or after 
 re-indents the line after typing `}` or `;`, or the line Enter left, with the language's indent service. A save runs VS Code's save steps in order (`savePipeline` in
 `web/src/workspace/editor/saveActions.ts`): the file settings Trim Trailing Whitespace (skipped in Markdown, where two
 trailing spaces are a line break), Trim Final Newlines (empty lines at the end down to one newline) and Insert Final
-Newline, then the code actions on save, Organize Imports (TS/JS, tsserver) and Fix all
+Newline, then the code actions on save, Organize Imports (TS/JS through tsserver, Python through ruff) and Fix all
 (the project's Biome, ESLint or ruff safe fixes, from `/api/lint`), then Format on save, then the write; each is off by default in
 Settings > Editor. A failed step shows "<step> failed:" and is skipped, so the file still saves; a file with no
 formatter saves without a toast. The result shows in the editor as one undo step, and the saved text becomes the
@@ -386,7 +386,16 @@ In the file view (`web/src/workspace/editor/ts/tsClient.ts`, only for those exte
 - `.py` and `.pyi` files get hover, F12 and ⌘click Go to Definition, Go to Type Definition, ⇧F12 Peek References,
   ⇧⌥F12 Find All References, ⌥F12 Peek Definition, symbol highlights, F2 rename and diagnostics from the project's
   `pyright-langserver` or `basedpyright-langserver`, using the TypeScript UI above (`server/src/workspace/pyright.ts`,
-  through `POST /api/ts`). Inlay hints and refactors stay TypeScript only.
+  through `POST /api/ts`). Refactors stay TypeScript only.
+- ⇧⌥H Call Hierarchy uses `textDocument/prepareCallHierarchy` and `callHierarchy/incomingCalls`/`outgoingCalls`,
+  in tsserver's reply shape (functions in the venv or outside the project left out).
+- ⇧⌥O Organize Imports (and Organize Imports on save) runs `ruff check --select I --fix` on stdin when ruff is found
+  (as for the formatter); else the server's `*.organizeimports` command when `initialize` lists one, its
+  `workspace/applyEdit` taken as the edit; else the key shows "needs ruff" and a save goes on without it. Neither
+  pyright 1.1 nor basedpyright lists that command (checked 12 Dec 2026; their `source.organizeImports` code action
+  answers nothing).
+- Inlay hints (`textDocument/inlayHint`) show only when the server's `initialize` reply has `inlayHintProvider`:
+  basedpyright has it (variable types, call argument names), pyright 1.1 does not.
 - Completions come from `textDocument/completion` as you type, after `.` and on ⌃Space, with kind icons and the
   auto-import module as detail; the info card resolves the item (`completionItem/resolve`) for its signature and
   docs, and its `additionalTextEdits` add the import after the insert. With no server found, the buffer's words show

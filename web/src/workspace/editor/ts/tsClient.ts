@@ -423,7 +423,7 @@ export const tsLinkedRanges = async (view: EditorView, pos: number) => {
 
 // Parameter names and inferred types drawn inline; hold shows them only while Ctrl+Option is down.
 export const tsInlayHints = (path: string, hold: boolean) =>
-  isTsFile(path)
+  isTsFile(path) || isPyFile(path)
     ? inlayHints(async (view, from, to) => {
         const target = view.state.facet(formatTarget);
         const r = target
@@ -449,13 +449,15 @@ export const TS_KEYS = [
   { key: 'Shift-F8', run: prevProblemCmd, id: 'prevProblem', label: 'Go to Previous Problem' },
 ];
 
-// The keys pyright answers in Python files: definition, references, peek, rename, parameter hints, problems and Quick Fix
-// (ruff's fix all).
+// The keys pyright answers in Python files: definition, references, peek, call hierarchy, rename, parameter hints,
+// problems, Quick Fix (ruff's fix all) and Organize Imports (ruff's import sorting).
 const PY_IDS = new Set([
   'definition',
   'references',
   'findAllReferences',
   'peekDefinition',
+  'callHierarchy',
+  'organizeImports',
   'rename',
   'quickFix',
   'parameterHints',
@@ -514,8 +516,8 @@ const gotoOnClick = EditorView.domEventHandlers({
 // Hover, completions (as you type, Ctrl+Space), go to definition (F12, Cmd+click), references (Shift+F12), call
 // hierarchy (Shift+Alt+H), quick fixes (Cmd+.), refactors (Ctrl+Shift+R), organize imports (Shift+Alt+O), signature
 // help and diagnostics for a TypeScript or JavaScript file, answered by the repo's tsserver through POST /api/ts.
-// Python files get hover, completions, signature help, definition, references, peek, rename and diagnostics from the
-// project's pyright.
+// Python files get hover, completions, signature help, definition, references, peek, call hierarchy, rename and
+// diagnostics from the project's pyright, and organize imports from ruff.
 export const tsFeatures = (path: string) => {
   const ts = isTsFile(path);
   if (!ts && !isPyFile(path)) return [];

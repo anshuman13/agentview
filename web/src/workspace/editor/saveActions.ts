@@ -18,7 +18,14 @@ import {
 } from './settings';
 import { viewOf } from './sharedDoc';
 import { isUntitled } from './tabs/tabs';
-import { applyFileEdits, type FileTarget, isTsFile, requestLintText, requestTsText } from './ts/tsApi';
+import {
+  applyFileEdits,
+  type FileTarget,
+  hasLanguageServer,
+  isPyFile,
+  requestLintText,
+  requestTsText,
+} from './ts/tsApi';
 
 // One save participant: turns the text into the text to write, or throws to be skipped.
 export type SaveStep = { label: string; run: (text: string) => Promise<string> };
@@ -49,20 +56,21 @@ export function fileSteps(path: string, on: FileSteps, keepLines?: ReadonlySet<n
   return steps;
 }
 
+async function organizeImports(target: FileTarget, text: string) {
+  const r = await requestTsText(target, 'organizeImports', text);
+  if (!r) throw new Error('the language server could not be reached');
+  // A Python project without ruff has no import sorter; its save goes on quietly.
+  if ('error' in r && isPyFile(target.path)) return text;
+  if ('error' in r) throw new Error(r.error);
+  const mine = 'edits' in r ? r.edits.find((f) => f.path === target.path) : undefined;
+  return mine?.edits.length ? applyFileEdits(text, mine) : text;
+}
+
 // The steps a save runs, in VS Code's order: file settings, code actions on save, then Format on save.
 export function saveSteps(target: FileTarget, on: { organize: boolean; fixAll: boolean; format: boolean } & FileSteps) {
   const steps = fileSteps(target.path, on);
-  if (on.organize && isTsFile(target.path))
-    steps.push({
-      label: 'Organize Imports',
-      run: async (text) => {
-        const r = await requestTsText(target, 'organizeImports', text);
-        if (!r) throw new Error('TypeScript could not be reached');
-        if ('error' in r) throw new Error(r.error);
-        const mine = 'edits' in r ? r.edits.find((f) => f.path === target.path) : undefined;
-        return mine?.edits.length ? applyFileEdits(text, mine) : text;
-      },
-    });
+  if (on.organize && hasLanguageServer(target.path))
+    steps.push({ label: 'Organize Imports', run: (text) => organizeImports(target, text) });
   if (on.fixAll)
     steps.push({
       label: 'Fix all',

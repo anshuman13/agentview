@@ -1063,7 +1063,9 @@ function realPy(req: Request) {
     pyServer = new PyServer(root, root, process.env.E2E_PYRIGHT ?? 'pyright-langserver');
   }
   const server = pyServer;
-  return req.json().then((b) => pyQuery(server, b.path, b.text, b.op, b.pos, b.name, b.others, b.entry).then(json));
+  return req
+    .json()
+    .then((b) => pyQuery(server, b.path, b.text, b.op, b.pos, b.name, b.others, b.entry, b.end, b.item).then(json));
 }
 
 function answer(req: Request) {

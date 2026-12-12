@@ -2,7 +2,7 @@ import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync 
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'bun:test';
-import { PyServer, langserverPath, projectFolder, pyQuery } from './pyright.js';
+import { PyServer, langserverPath, projectFolder, pyQuery, ruffImports } from './pyright.js';
 
 const root = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'av-py-')));
 const bin = path.join(root, '.venv/bin/pyright-langserver');
@@ -34,7 +34,8 @@ const publish = (uri, version, text) => {
 };
 const handle = (m) => {
   const p = m.params;
-  if (m.method === 'initialize') send({ id: m.id, result: { capabilities: {} } });
+  if (m.method === 'initialize')
+    send({ id: m.id, result: { capabilities: { inlayHintProvider: true, executeCommandProvider: { commands: ['pyright.organizeimports'] } } } });
   else if (m.method === 'initialized') send({ id: 99, method: 'workspace/configuration', params: { items: [{ section: 'python' }] } });
   else if (m.method === 'textDocument/didOpen') publish(p.textDocument.uri, p.textDocument.version, p.textDocument.text);
   else if (m.method === 'textDocument/didChange') publish(p.textDocument.uri, p.textDocument.version, p.contentChanges[0].text);
@@ -66,7 +67,21 @@ const handle = (m) => {
   else if (m.method === 'workspace/symbol')
     send({ id: m.id, result: [{ name: 'greet', kind: 12, location: { uri: lib, range: range(0, 4, 9) } },
       { name: 'greet', kind: 12, location: { uri: 'file://' + ${JSON.stringify(root)} + '/.venv/lib/x.py', range: range(0, 0, 1) } }] });
-  else if (m.id !== undefined) send({ id: m.id, result: null });
+  else if (m.method === 'textDocument/prepareCallHierarchy')
+    send({ id: m.id, result: [{ name: 'greet', kind: 12, uri: lib, range: range(0, 0, 9), selectionRange: range(0, 4, 9) }] });
+  else if (m.method === 'callHierarchy/incomingCalls')
+    send({ id: m.id, result: [{ from: { name: 'main', kind: 12, uri: lib.replace('lib.py', 'main.py'), range: range(2, 0, 9), selectionRange: range(2, 0, 5) },
+      fromRanges: [range(2, 6, 11), range(3, 6, 11)] },
+      { from: { name: 'x', kind: 12, uri: 'file:///elsewhere/x.py', range: range(0, 0, 1), selectionRange: range(0, 0, 1) }, fromRanges: [range(0, 0, 1)] }] });
+  else if (m.method === 'callHierarchy/outgoingCalls')
+    send({ id: m.id, result: [{ to: { name: 'print', kind: 12, uri: 'file:///typeshed/builtins.pyi', range: range(0, 0, 1), selectionRange: range(0, 0, 1) }, fromRanges: [range(1, 4, 9)] }] });
+  else if (m.method === 'textDocument/inlayHint')
+    send({ id: m.id, result: [{ label: ': int', position: at(2, 5), kind: 1 }, { label: [{ value: 'name' }, { value: '=' }], position: at(2, 12), kind: 2, paddingRight: true }] });
+  else if (m.method === 'workspace/executeCommand') {
+    send({ id: 'edit', method: 'workspace/applyEdit', params: { edit: { changes: { [p.arguments[0]]: [{ range: range(0, 0, 0), newText: 'import os\\n' }] } } } });
+    send({ id: m.id, result: null });
+  }
+  else if (m.id !== undefined && m.method) send({ id: m.id, result: null });
 };
 let buf = Buffer.alloc(0);
 process.stdin.on('data', (chunk) => {
@@ -84,6 +99,17 @@ process.stdin.on('data', (chunk) => {
 `,
 );
 chmodSync(bin, 0o755);
+// A stand-in ruff whose import sorting sorts the leading import lines.
+const ruff = path.join(root, '.venv/bin/ruff');
+writeFileSync(
+  ruff,
+  `#!${process.execPath}
+const text = require('fs').readFileSync(0, 'utf8').split('\\n');
+const n = text.findIndex((l) => !l.startsWith('import '));
+process.stdout.write([...text.slice(0, n).sort(), ...text.slice(n)].join('\\n'));
+`,
+);
+chmodSync(ruff, 0o755);
 
 const server = new PyServer(root, root, bin);
 afterAll(() => {
@@ -185,6 +211,56 @@ describe('pyright', () => {
     });
     expect(await pyQuery(server, 'main.py', main, 'navto', 0, 'gre')).toEqual({
       symbols: [{ name: 'greet', kind: 'function', line: 1, col: 5, depth: 0, path: 'lib.py' }],
+    });
+  });
+
+  it('answers the call hierarchy for the position or a call hierarchy entry', async () => {
+    const root = { name: 'greet', kind: 'function', path: 'lib.py', line: 1, col: 5, count: 0 };
+    expect(await pyQuery(server, 'main.py', main, 'callHierarchy', 30)).toEqual({
+      calls: [{ ...root, site: { path: 'lib.py', line: 1, col: 5 } }],
+    });
+    const item = { path: 'lib.py', line: 1, col: 5 };
+    expect(
+      await pyQuery(server, 'main.py', main, 'callsIncoming', 0, undefined, [], undefined, undefined, item),
+    ).toEqual({
+      calls: [
+        {
+          name: 'main',
+          kind: 'function',
+          path: 'main.py',
+          line: 3,
+          col: 1,
+          count: 2,
+          site: { path: 'main.py', line: 3, col: 7 },
+        },
+      ],
+    });
+    expect(
+      await pyQuery(server, 'main.py', main, 'callsOutgoing', 0, undefined, [], undefined, undefined, item),
+    ).toEqual({
+      calls: [],
+    });
+  });
+
+  it('maps inlay hints when the server has them', async () => {
+    expect(await pyQuery(server, 'main.py', main, 'inlayHints', 0, undefined, [], undefined, main.length)).toEqual({
+      hints: [
+        { pos: main.indexOf('print') + 5, text: ': int', kind: 'type' },
+        { pos: main.indexOf('print') + 12, text: 'name=', kind: 'parameter', after: true },
+      ],
+    });
+  });
+
+  it('organizes imports with ruff, else the server command', async () => {
+    const text = 'import sys\nimport os\n\nprint(os, sys)\n';
+    expect(await ruffImports(root, 'main.py', text)).toEqual({
+      edits: [{ path: 'main.py', edits: [{ line: 1, col: 8, endLine: 2, endCol: 9, insert: 'os\nimport sy' }] }],
+    });
+    expect(await pyQuery(server, 'main.py', text, 'organizeImports')).toEqual({
+      edits: [{ path: 'main.py', edits: [{ line: 1, col: 1, endLine: 1, endCol: 1, insert: 'import os\n' }] }],
+    });
+    expect(await pyQuery(null, 'main.py', text, 'organizeImports')).toEqual({
+      error: 'Organize Imports for Python needs ruff',
     });
   });
 
