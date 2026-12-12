@@ -59,6 +59,27 @@ export function projectBiome(root: string, file: string) {
   return null;
 }
 
+function hasEslintConfig(dir: string) {
+  const names = existsSync(dir) ? readdirSync(dir) : [];
+  if (names.some((n) => n.startsWith('eslint.config.') || n.startsWith('.eslintrc'))) return true;
+  if (!names.includes('package.json')) return false;
+  try {
+    return 'eslintConfig' in JSON.parse(readFileSync(path.join(dir, 'package.json'), 'utf8'));
+  } catch {
+    return false;
+  }
+}
+
+// The nearest folder with an ESLint config and its node_modules binary.
+export function projectEslint(root: string, file: string) {
+  const dirs = chain(path.resolve(root), file);
+  for (const [i, d] of dirs.entries()) {
+    const b = hasEslintConfig(d) && bin(dirs.slice(i), 'eslint');
+    if (b) return { bin: b, cwd: d };
+  }
+  return null;
+}
+
 // ruff from the nearest .venv or venv on the way up, else the one on PATH.
 export function projectRuff(root: string, file: string) {
   for (const d of chain(path.resolve(root), file))

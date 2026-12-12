@@ -133,7 +133,7 @@ const openFiles = () => [...new Set([...getTabs().files, ...getGroups().other.ta
 const isLintable = (path: string) => /\.([cm]?[jt]sx?|jsonc?|css|pyi?)$/.test(path);
 const isTs = (path: string) => /\.[cm]?[jt]sx?$/.test(path);
 
-// The /api/lint reply as problems: Biome's with source "biome <rule>", ruff's with "ruff <code>".
+// The /api/lint reply as problems: source "biome <rule>", "eslint <rule>" or "ruff <code>".
 export const lintProblems = (path: string, r: LintReply | null): Problem[] =>
   (r && 'diagnostics' in r ? r.diagnostics : []).map((d) => ({ ...d, path, source: `${d.tool ?? 'biome'} ${d.rule}` }));
 

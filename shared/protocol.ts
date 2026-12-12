@@ -910,8 +910,9 @@ export type TsDiagnostic = Omit<TsSpan, 'path' | 'text'> & {
 // projectDiagnostics: a diagnostic of any file of the asking file's tsserver project.
 export type TsProblem = TsDiagnostic & { path: string };
 // POST /api/lint: the project's Biome diagnostics (rule like lint/style/useConst) and the text with its safe fixes, or
-// ruff's for Python (tool 'ruff', rule like F401).
-export type LintDiagnostic = Omit<TsDiagnostic, 'code'> & { rule: string; fixable: boolean; tool?: 'ruff' };
+// ESLint's when there is no Biome config (tool 'eslint', rule like prefer-const), ruff's for Python (tool 'ruff', rule
+// like F401).
+export type LintDiagnostic = Omit<TsDiagnostic, 'code'> & { rule: string; fixable: boolean; tool?: 'ruff' | 'eslint' };
 export type LintReply = { diagnostics: LintDiagnostic[]; fixed?: string } | { error: string };
 // Edits in one file (a rename, a fix): 1-based spans in tsserver's text of it, each replaced by insert.
 export type TsFileEdits = { path: string; edits: (Omit<TsSpan, 'path' | 'text'> & { insert: string })[] };

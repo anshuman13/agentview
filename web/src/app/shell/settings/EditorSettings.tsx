@@ -124,7 +124,11 @@ export function EditorSettings({ onBack }: { onBack: () => void }) {
       <SwitchRow label="Insert final newline" hint="End the file with a newline on save" value={insertFinalNewline} />
       <SwitchRow label="Trim final newlines" hint="Keep one newline at the end on save" value={trimFinalNewlines} />
       <SwitchRow label="Organize imports on save" hint="TypeScript and JavaScript files" value={organizeOnSave} />
-      <SwitchRow label="Fix all on save" hint="Apply the project's Biome safe fixes" value={fixAllOnSave} />
+      <SwitchRow
+        label="Fix all on save"
+        hint="Apply the project's Biome, ESLint or ruff safe fixes"
+        value={fixAllOnSave}
+      />
       <SwitchRow label="Format on save" hint="Run the project's formatter after the fixes" value={formatOnSave} />
       <RulersRow />
       <SwitchRow

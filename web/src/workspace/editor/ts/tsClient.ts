@@ -279,14 +279,14 @@ const requestLint = (view: EditorView, text: string) => {
   return target ? requestLintText(target, text) : Promise.resolve(null);
 };
 
-// The Biome safe fixes of each view's last lint, offered at the end of its Quick Fix list.
-const biomeFixes = new WeakMap<EditorView, TsFix>();
+// The linter's safe fixes (Biome or ESLint) of each view's last lint, offered at the end of its Quick Fix list.
+const lintFixes = new WeakMap<EditorView, TsFix>();
 
-function biomeFix(view: EditorView, doc: Text, fixed: string): TsFix {
+function lintFix(view: EditorView, doc: Text, fixed: string, tool: string): TsFix {
   const last = doc.line(doc.lines);
   const path = view.state.facet(formatTarget)?.path ?? '';
   const edit = { line: 1, col: 1, endLine: doc.lines, endCol: last.length + 1, insert: fixed };
-  return { description: 'Fix all Biome safe fixes', files: [{ path, edits: [edit] }] };
+  return { description: `Fix all ${tool} safe fixes`, files: [{ path, edits: [edit] }] };
 }
 
 const diagnostics = linter(
@@ -295,13 +295,17 @@ const diagnostics = linter(
     const path = view.state.facet(formatTarget)?.path ?? '';
     const [r, lint] = await Promise.all([requestTs(view, 'diagnostics'), requestLint(view, doc.toString())]);
     const quickFix = [{ name: 'Quick Fix...', apply: (v: EditorView, from: number) => void openFixes(v, from) }];
-    const biome = lint && 'diagnostics' in lint ? lint : null;
+    const lintReply = lint && 'diagnostics' in lint ? lint : null;
     const problems: Problem[] = [
       ...(r && 'diagnostics' in r ? r.diagnostics : []).map((d) => ({ ...d, path, source: `ts(${d.code})` })),
-      ...lintProblems(path, biome),
+      ...lintProblems(path, lintReply),
     ];
-    if (biome?.fixed) biomeFixes.set(view, biomeFix(view, doc, biome.fixed));
-    else biomeFixes.delete(view);
+    if (lintReply?.fixed)
+      lintFixes.set(
+        view,
+        lintFix(view, doc, lintReply.fixed, lintReply.diagnostics[0]?.tool === 'eslint' ? 'ESLint' : 'Biome'),
+      );
+    else lintFixes.delete(view);
     setFileProblems(path, problems);
     const count = (s: string) => problems.filter((d) => d.severity === s).length;
     tsProblems.set({ view, errors: count('error'), warnings: count('warning') });
@@ -346,8 +350,8 @@ async function refactorsAt(view: EditorView) {
 
 async function openFixes(view: EditorView, pos: number) {
   const [r, ref] = await Promise.all([requestTs(view, 'codeFixes', pos), refactorsAt(view)]);
-  const biome = biomeFixes.get(view);
-  const fixes = [...(r && 'fixes' in r ? r.fixes : []), ...(biome ? [biome] : [])];
+  const lintFixAll = lintFixes.get(view);
+  const fixes = [...(r && 'fixes' in r ? r.fixes : []), ...(lintFixAll ? [lintFixAll] : [])];
   if (fixes.length || ref.refactors.length) tsFixes.set({ view, title: 'Quick Fix', pos, fixes, ...ref });
   else if (r) toast('error' in r ? r.error : 'No code actions available');
 }

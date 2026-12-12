@@ -456,6 +456,39 @@ test('Biome lint diagnostics show a squiggle and Cmd+. applies the safe fixes', 
   await expect(content).toContainText('const total = 1;');
 });
 
+test('ESLint diagnostics show a squiggle with the rule and Fix all ESLint safe fixes', async ({ page }) => {
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => r.fulfill({ json: { content: 'let total = 1;\nexport { total };\n', mtime: 1 } }),
+  );
+  await page.route(
+    (u) => u.pathname === '/api/ts',
+    (r) => r.fulfill({ json: { error: 'stub' } }),
+  );
+  const diagnostic = { line: 1, col: 5, endLine: 1, endCol: 10, severity: 'warning', fixable: true, tool: 'eslint' };
+  await page.route(
+    (u) => u.pathname === '/api/lint',
+    (r) =>
+      r.fulfill({
+        json: {
+          diagnostics: [{ ...diagnostic, message: "'total' is never reassigned.", rule: 'prefer-const' }],
+          fixed: 'const total = 1;\nexport { total };\n',
+        },
+      }),
+  );
+  await openExplorer(page);
+  await page.getByRole('tree', { name: 'Files' }).locator('[data-path="server/src/session/compaction.ts"]').click();
+  const content = page.locator('.cd-pane .cm-content');
+  await expect(content.locator('.cm-lintRange-warning')).toHaveText('total');
+  await content.locator('.cm-lintRange-warning').hover();
+  await expect(page.locator('.cm-tooltip-lint')).toContainText('eslint prefer-const');
+  await content.getByText('total', { exact: true }).first().click();
+  await page.keyboard.press('ControlOrMeta+.');
+  await expect(page.getByRole('dialog', { name: 'Quick Fix' }).getByRole('option')).toHaveText([
+    'Fix all ESLint safe fixes',
+  ]);
+});
+
 test('TypeScript: typing ( shows signature help, , moves the bold parameter, Esc closes', async ({ page }, info) => {
   const code = "import { add } from './lib';\nexport const sum = 1;\n";
   await page.route(

@@ -81,7 +81,7 @@ re-indents the line after typing `}` or `;`, or the line Enter left, with the la
 `web/src/workspace/editor/saveActions.ts`): the file settings Trim Trailing Whitespace (skipped in Markdown, where two
 trailing spaces are a line break), Trim Final Newlines (empty lines at the end down to one newline) and Insert Final
 Newline, then the code actions on save, Organize Imports (TS/JS, tsserver) and Fix all
-(the project's Biome safe fixes, from `/api/lint`), then Format on save, then the write; each is off by default in
+(the project's Biome, ESLint or ruff safe fixes, from `/api/lint`), then Format on save, then the write; each is off by default in
 Settings > Editor. A failed step shows "<step> failed:" and is skipped, so the file still saves; a file with no
 formatter saves without a toast. The result shows in the editor as one undo step, and the saved text becomes the
 file's disk text in place, so the editor keeps focus, caret and undo history after a save. Save All (⌥⌘S) writes
@@ -336,11 +336,16 @@ In the file view (`web/src/workspace/editor/ts/tsClient.ts`, only for those exte
   a temp copy of the buffer with that config (10 s limit; Biome reports nothing for stdin) and returns its
   diagnostics plus the text with Biome's safe fixes. They join the TypeScript squiggles (source `biome <rule>` in the
   tooltip) and the status bar problems count, and the Quick Fix list ends with Fix all Biome safe fixes.
+- Without a Biome config, a JS or TS file under an ESLint config (`eslint.config.*`, `.eslintrc*`, `"eslintConfig"` in
+  `package.json`) runs the project's `node_modules/.bin/eslint --stdin --format=json` from the config's folder (10 s
+  limit); parse errors show as `eslint parse-error`, rules as `eslint <rule>`, and fixes come from `--fix-dry-run`
+  (Quick Fix: Fix all ESLint safe fixes).
 - Outside TypeScript (`editor/problems/fileLinter.ts`): JSON files get the parse error of `jsonParseLinter` (source
   `json`, placed at the parser's first error node when WebKit names no position) plus Biome's lint. `tsconfig*.json`,
   `biome.json`, `.vscode/*.json` and `*.jsonc` allow comments and trailing commas (`jsonLint.ts` blanks them first).
   Python files get `ruff check --output-format=json` on stdin from `/api/lint` (ruff found like the formatter's, source
-  `ruff <code>`, syntax errors as errors and rules as warnings; no ruff, no diagnostics). Both feed the Problems panel
+  `ruff <code>`, syntax errors as errors and rules as warnings; no ruff, no diagnostics), and its safe fixes from
+  `ruff check --fix` on stdin for Fix all on save. Both feed the Problems panel
   and the status bar counts.
 - ⇧⌥O (palette: Editor: Organize Imports) sorts the file's imports and drops unused ones, one undo step; nothing
   happens if the text changed while it was asked.
