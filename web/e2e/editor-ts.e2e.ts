@@ -3,7 +3,9 @@ import { editorFiles, openExplorer, tree } from './screens';
 
 // The Editor tab (docs/features/editor.md): TypeScript and Biome language features and code navigation.
 
-test('TypeScript: hover card, error squiggle, F12 to another file and Shift+F12 references', async ({ page }, info) => {
+test('TypeScript: hover card, error squiggle, F12 to another file and Shift+Alt+F12 references', async ({
+  page,
+}, info) => {
   const code = 'export const limit = 10;\nexport const total: string = limit;\n';
   const ops: string[] = [];
   await page.route(
@@ -119,7 +121,7 @@ test('TypeScript: hover card, error squiggle, F12 to another file and Shift+F12 
   await expect(card).toHaveCount(0);
 
   await content.getByText('limit', { exact: true }).first().click();
-  await page.keyboard.press('Shift+F12');
+  await page.keyboard.press('Shift+Alt+F12');
   const refs = page.getByRole('region', { name: 'References' });
   await expect(refs.getByRole('listitem')).toHaveCount(2);
   await expect(refs).toContainText("2 references to 'limit' in 1 file");
@@ -574,10 +576,88 @@ test('Symbol highlights mark reads and writes, Alt+F12 peeks the definition', as
   await page.keyboard.press('Alt+F12');
   const peek = page.locator('.cd-peek-definition');
   await expect(peek).toContainText(`${path}:1`);
-  await expect(peek.locator('.cd-peek-lines')).toContainText('const total = 1;');
+  await expect(peek.locator('.cd-peek-hit')).toHaveText('const total = 1;');
   await page.screenshot({ path: info.outputPath('editor-peek-definition.png') });
   await page.keyboard.press('Escape');
   await expect(peek).toBeHidden();
+});
+
+test('Peek References: Shift+F12 lists the locations, edits mark the file dirty, Enter opens in both themes', async ({
+  page,
+}, info) => {
+  const files: Record<string, string> = {
+    'server/src/session/compaction.ts': "import { limit } from './chatMentions';\nexport const total = limit + 1;\n",
+    'server/src/session/chatMentions.ts': 'export const limit = 10;\nexport const twice = limit * 2;\n',
+  };
+  const mentions = 'server/src/session/chatMentions.ts';
+  const span = (path: string, line: number, col: number, text: string) => ({
+    path,
+    line,
+    col,
+    endLine: line,
+    endCol: col + 5,
+    text,
+  });
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => {
+      const path = new URL(r.request().url()).searchParams.get('path') ?? '';
+      return r.fulfill({ json: { content: files[path], mtime: 1 } });
+    },
+  );
+  await page.route(
+    (u) => u.pathname === '/api/ts',
+    (r) => {
+      const body = r.request().postDataJSON() as { op: string };
+      if (body.op !== 'references') return r.fulfill({ json: { error: 'stub' } });
+      return r.fulfill({
+        json: {
+          spans: [
+            span(mentions, 1, 14, 'export const limit = 10;'),
+            span(mentions, 2, 21, 'export const twice = limit * 2;'),
+            span('server/src/session/compaction.ts', 2, 21, 'export const total = limit + 1;'),
+          ],
+        },
+      });
+    },
+  );
+  for (const scheme of ['dark', 'light'] as const) {
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+    await openExplorer(page);
+    await page.getByRole('tree', { name: 'Files' }).locator('[data-path="server/src/session/compaction.ts"]').click();
+    const content = page.locator('.cd-pane .cm-content').first();
+    await content.getByText('export const total = limit + 1;').click();
+    await page.keyboard.press('End');
+    for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('Shift+F12');
+    const peek = page.locator('.cd-peek-references');
+    await expect(peek.locator('.cd-peek-bar')).toContainText("'limit': 3 references in 2 files");
+    const rows = peek.getByRole('treeitem');
+    await expect(rows).toHaveCount(3);
+    const editor = peek.locator('.cd-peek-editor .cm-content');
+    await expect(peek.locator('.cd-peek-hit')).toHaveText('export const limit = 10;');
+    await page.screenshot({ path: info.outputPath(`editor-peek-references-${scheme}.png`) });
+
+    // A click shows the location; an edit in the peek goes to that file's buffer and its new tab is dirty.
+    await rows.nth(1).click();
+    await expect(peek.locator('.cd-peek-hit')).toContainText('export const twice = limit * 2;');
+    await editor.getByText('export const twice = limit * 2;').click();
+    await page.keyboard.press('End');
+    await page.keyboard.type(' // peeked');
+    await expect(editor).toContainText('limit * 2; // peeked');
+    const tab = page.getByRole('tab', { name: /^chatMentions\.ts/ });
+    await expect(tab.locator('.ui-tab-close.dirty')).toBeVisible();
+
+    // Escape in the peek's editor closes it; Enter on a row opens the location.
+    await page.keyboard.press('Escape');
+    await expect(peek).toBeHidden();
+    await page.keyboard.press('Shift+F12');
+    await rows.nth(1).focus();
+    await page.keyboard.press('Enter');
+    await expect(peek).toBeHidden();
+    await expect(page.locator('.cd-pane .cm-activeLine')).toContainText('limit * 2; // peeked');
+    await page.reload();
+  }
 });
 
 test('Go Back: F12 into another file, Ctrl+- returns to the call site, Ctrl+Shift+- goes forward', async ({ page }) => {

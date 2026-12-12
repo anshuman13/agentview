@@ -847,12 +847,29 @@
 .cd-peek-definition {
   border-color: var(--hue-blue);
 }
-.cd-peek-lines {
-  margin: 0;
-  padding: var(--space-4) var(--space-8);
-  font-family: var(--font-code);
-  white-space: pre;
-  overflow-x: auto;
+.cd-peek-body {
+  display: flex;
+  width: 0;
+  min-width: 100%;
+  height: 18em;
+  border-top: var(--hairline);
+}
+.cd-peek-editor {
+  flex: 1;
+  min-width: 0;
+  background: var(--surf-bg);
+}
+.cd-peek-editor .cm-editor {
+  height: 100%;
+}
+.cd-peek-editor .cd-peek-hit {
+  background: color-mix(in srgb, var(--hue-blue) var(--tint), transparent);
+}
+.cd-peek-list {
+  width: 30%;
+  min-width: 12em;
+  overflow-y: auto;
+  border-left: var(--hairline);
 }
 .cd-editor .cd-conflict-current {
   background: var(--diff-add-bg);

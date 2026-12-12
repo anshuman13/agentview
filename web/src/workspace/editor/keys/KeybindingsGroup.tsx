@@ -5,13 +5,15 @@ import { Setting, useSettingsSearch } from '../../../app/shell/settings/settings
 import { keyText, MAC } from '../../../app/shell/workbench/keys';
 import { keyLabel } from '../commands';
 import { VSCODE_KEYS } from '../keymap';
+import { TS_KEYS } from '../ts/tsClient';
 import { keyConflicts, keyOverrides, normalKey, setKeyOverride, strokeOf, withOverrides } from './keybindings';
 import { keyRows, WORKBENCH_KEYS, type KeyRow } from './workbenchKeys';
 import './keybindings.css';
 
+const EDITOR_KEYS = [...VSCODE_KEYS, ...TS_KEYS];
 // Every binding a new key could clash with: editor and workbench keys, the file view's ⌘S included.
 const ALL_KEYS = [
-  ...VSCODE_KEYS.filter((b) => !b.id?.startsWith('workbench.')),
+  ...EDITOR_KEYS.filter((b) => !b.id?.startsWith('workbench.')),
   ...WORKBENCH_KEYS,
   { key: 'Mod-s', label: 'File: Save' },
 ];
@@ -57,7 +59,7 @@ function RecordDialog({ row, onClose }: { row: KeyRow; onClose: () => void }) {
   const key = strokes.join(' ');
   const conflicts = key ? keyConflicts(withOverrides(ALL_KEYS, keyOverrides.get()), row.id, key) : [];
   const save = () => {
-    const fallback = keyRows(VSCODE_KEYS, {}).find((b) => b.id === row.id)?.key;
+    const fallback = keyRows(EDITOR_KEYS, {}).find((b) => b.id === row.id)?.key;
     setKeyOverride(row.id, normalKey(key) === normalKey(fallback ?? '') ? null : key);
   };
   return (
@@ -114,7 +116,7 @@ function RecordDialog({ row, onClose }: { row: KeyRow; onClose: () => void }) {
 export function KeybindingsGroup({ onBack }: { onBack: () => void }) {
   const { query: search } = useSettingsSearch();
   const overrides = keyOverrides.use();
-  const rows = keyRows(VSCODE_KEYS, overrides);
+  const rows = keyRows(EDITOR_KEYS, overrides);
   const [query, setQuery] = useState('');
   const [byKey, setByKey] = useState(false);
   const [strokes, setStrokes, press] = useStrokes();

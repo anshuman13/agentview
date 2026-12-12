@@ -301,8 +301,8 @@ In the file view (`web/src/workspace/editor/ts/tsClient.ts`, only for those exte
   row per entry with its kind icon and, for an auto-import, the module; the selected entry's signature and docs show
   beside the list. Picking an auto-import also adds its import, unless the text changed while it was asked for.
 - F12 or ⌘-click goes to the definition: the caret moves within the file, or the other file opens at its line.
-- ⇧F12 opens the References panel under the editor (`editor/ts/References.tsx`), one row per reference with its line;
-  a click goes there, Esc or the close button closes it. ⌘F12 Go to Implementations fills the same panel, or jumps when
+- ⇧⌥F12 Find All References opens the References panel under the editor (`editor/ts/References.tsx`), one row per
+  reference with its line; a click goes there, Esc or the close button closes it. ⌘F12 Go to Implementations fills the same panel, or jumps when
   there is one; Editor: Go to Type Definition jumps like F12.
 - ⇧⌥H (palette: Editor: Show Call Hierarchy) opens the Call Hierarchy panel beside References
   (`editor/ts/CallHierarchy.tsx`): the function at the caret (tsserver `prepareCallHierarchy`, `/api/ts` op
@@ -310,8 +310,11 @@ In the file view (`web/src/workspace/editor/ts/tsClient.ts`, only for those exte
   and `callsOutgoing`, asked at the entry's file, line and column). A node's children load when its chevron or → opens
   it; each row shows the name, file and call count, and a click opens the first call site like a References row,
   recorded in Go Back history. Functions outside the project (node_modules, lib files) are left out.
-- ⌥F12 Peek Definition shows the definition's first 12 lines in a block under the caret's line
-  (`editor/ts/peekDefinition.tsx`), with Open Definition and Close; Esc or an edit closes it.
+- ⌥F12 Peek Definition and ⇧F12 Peek References open a peek block under the
+  caret's line (`editor/ts/peek.tsx`): the target file in an editable view with the span's lines tinted, and for
+  references (or several definitions) the locations listed on the right. A click on a location shows it, Enter or a
+  double-click opens it in the editor, Esc or Close closes the peek. Edits in the peek go to that file's buffer and
+  its open views (`sharedDoc`), and a file without a tab gets one with the dirty dot.
 - 250 ms after the caret stops on a symbol, tsserver's document highlights mark each read (`cd-symbol-read`) and
   write (`cd-symbol-write`, outlined) of it in the file (`editor/ts/symbolHighlights.ts`); the plain selection match
   is hidden in TypeScript files.
@@ -396,7 +399,7 @@ editor follows a change at once. Settings search finds each row by its label or 
 ## Keyboard Shortcuts
 
 ⌘K ⌘S (in a file or anywhere outside a terminal) or the palette's Preferences: Open Keyboard Shortcuts opens Settings >
-Keyboard Shortcuts (`web/src/workspace/editor/keys/`): every editor command of `VSCODE_KEYS`, then the workbench keys of
+Keyboard Shortcuts (`web/src/workspace/editor/keys/`): every editor command of `VSCODE_KEYS` and the TypeScript keys of `TS_KEYS` in `tsClient.ts`, then the workbench keys of
 `WORKBENCH_KEYS` in `workbenchKeys.ts` (Go to File, Show All Commands, the panel toggles, file tab and editor group keys),
 each with its key, When (Editor or Workbench) and Source (Default or User). The filter matches the label or the shown key; the Record keys button beside it turns the field into
 a key recorder that lists the commands bound to the pressed key or chord. A row's click or pencil opens Change

@@ -1,4 +1,4 @@
-import { ChangeSet, type Text } from '@codemirror/state';
+import { ChangeSet, Compartment, type Text } from '@codemirror/state';
 import { EditorView, hoverTooltip, keymap, ViewPlugin, type Command } from '@codemirror/view';
 import {
   autocompletion,
@@ -27,6 +27,7 @@ import { createStore } from '../../../ui/hooks/createStore';
 import { formatTarget } from '../format';
 import { keyLabel, tsProblems, type EditorCommand } from '../commands';
 import { altLetters } from '../keymap';
+import { keyOverrides, withOverrides } from '../keys/keybindings';
 import { changesOf, isTsFile, offsetOf, requestLintText, requestTsText } from './tsApi';
 import { recordNav } from '../nav/navHistory';
 import { hoverKey } from './showHover';
@@ -35,8 +36,7 @@ import { symbolHighlights } from './symbolHighlights';
 import { inlayHints } from './inlayHints';
 import { applySnippet, snippetSource } from '../snippets/snippets';
 import { emmetSource } from '../emmet/emmet';
-import { peekDefinition, peekLines, setPeekDefinition } from './peekDefinition';
-import { readText } from '../../fileApi';
+import { peekWidget, setPeek } from './peek';
 import { lintProblems, nextProblemCmd, prevProblemCmd, setFileProblems, type Problem } from '../problems/problemStore';
 
 export { changesOf, isTsFile, offsetOf } from './tsApi';
@@ -130,23 +130,25 @@ const callHierarchyCmd: Command = (view) => {
   return true;
 };
 
-async function peekAt(view: EditorView, pos: number) {
-  const r = await requestTs(view, 'definition', pos);
-  const span = r && 'spans' in r ? r.spans[0] : undefined;
-  if (!span) {
-    if (r) toast(`No definition found for '${wordAt(view, pos)}'`);
+async function peekAt(view: EditorView, pos: number, kind: 'definition' | 'references') {
+  const r = await requestTs(view, kind, pos);
+  const spans = r && 'spans' in r ? r.spans : [];
+  const name = wordAt(view, pos);
+  if (!spans.length) {
+    if (r) toast(kind === 'definition' ? `No definition found for '${name}'` : `No references to '${name}'`);
     return;
   }
-  const here = span.path === view.state.facet(formatTarget)?.path;
-  const text = here ? view.state.doc.toString() : await readText(span.path).catch(() => null);
-  if (text === null) return toast(`Cannot read ${span.path}`);
-  view.dispatch({ effects: setPeekDefinition.of({ at: pos, span, lines: peekLines(text, span.line) }) });
+  view.dispatch({ effects: setPeek.of({ at: pos, target: { kind, name, spans } }) });
 }
 
-const peek = peekDefinition(openSpan);
+const peek = peekWidget(openSpan);
 
 const peekCmd: Command = (view) => {
-  void peekAt(view, view.state.selection.main.head);
+  void peekAt(view, view.state.selection.main.head, 'definition');
+  return true;
+};
+const peekReferencesCmd: Command = (view) => {
+  void peekAt(view, view.state.selection.main.head, 'references');
   return true;
 };
 const definitionCmd: Command = (view) => {
@@ -413,9 +415,10 @@ export const tsInlayHints = (path: string, hold: boolean) =>
       }, hold)
     : [];
 
-const TS_KEYS = [
+export const TS_KEYS = [
   { key: 'F12', run: definitionCmd, id: 'definition', label: 'Go to Definition' },
-  { key: 'Shift-F12', run: referencesCmd, id: 'references', label: 'Go to References' },
+  { key: 'Shift-F12', run: peekReferencesCmd, id: 'references', label: 'Peek References' },
+  { key: 'Shift-Alt-F12', run: referencesCmd, id: 'findAllReferences', label: 'Find All References' },
   { key: 'Alt-F12', run: peekCmd, id: 'peekDefinition', label: 'Peek Definition' },
   { key: 'Shift-Alt-h', run: callHierarchyCmd, id: 'callHierarchy', label: 'Show Call Hierarchy' },
   { key: 'Mod-F12', run: implementationsCmd, id: 'implementations', label: 'Go to Implementations' },
@@ -427,6 +430,17 @@ const TS_KEYS = [
   { key: 'F8', run: nextProblemCmd, id: 'nextProblem', label: 'Go to Next Problem' },
   { key: 'Shift-F8', run: prevProblemCmd, id: 'prevProblem', label: 'Go to Previous Problem' },
 ];
+
+// The TypeScript keys with the Keyboard Shortcuts page's changes, rebound in mounted views when they change.
+const tsKeys = new Compartment();
+const tsKeymap = () => {
+  const bindings = withOverrides(TS_KEYS, keyOverrides.get());
+  return [keymap.of(bindings), altLetters(bindings)];
+};
+const rebindTsKeys = ViewPlugin.define((view) => {
+  const off = keyOverrides.subscribe(() => view.dispatch({ effects: tsKeys.reconfigure(tsKeymap()) }));
+  return { destroy: off };
+});
 
 export const TS_COMMANDS: EditorCommand[] = [
   ...TS_KEYS.map((b) => ({ id: `editor:${b.id}`, label: `Editor: ${b.label}`, key: keyLabel(b.key), run: b.run })),
@@ -450,8 +464,8 @@ export const tsFeatures = (path: string) =>
         diagnostics,
         lintGutter(),
         track,
-        keymap.of(TS_KEYS),
-        altLetters(TS_KEYS),
+        tsKeys.of(tsKeymap()),
+        rebindTsKeys,
         EditorView.domEventHandlers({
           mousedown(e, view) {
             if (!(e.metaKey || e.ctrlKey) || e.button !== 0) return false;

@@ -208,8 +208,11 @@ test('keyboard shortcuts: ⌘K ⌘S opens the list, a recorded chord rebinds Del
   await expect(group).toBeVisible();
   const filter = group.getByRole('textbox', { name: 'Filter keybindings' });
   await expect(filter).toBeFocused();
-  await filter.fill('delete line');
   const table = group.getByRole('table', { name: 'Keybindings' });
+  await filter.fill('peek');
+  await expect(table.locator('tbody tr')).toHaveCount(2);
+  await expect(table).toContainText('Peek References');
+  await filter.fill('delete line');
   await expect(table.locator('tbody tr')).toHaveCount(1);
   await table.locator('tbody tr').click();
 
@@ -266,11 +269,17 @@ test('keyboard shortcuts: ⌘K ⌘S opens the list, a recorded chord rebinds Del
 
 test('keyboard shortcuts: Quick Open is listed as a workbench key and opens with its new key', async ({ page }) => {
   await openExplorer(page);
-  await page.keyboard.press('Meta+Shift+p');
+  // The first key right after the page loads can be missed, so it is pressed until the palette opens.
+  await expect(async () => {
+    await page.keyboard.press('Meta+Shift+p');
+    await expect(page.locator('.palette')).toBeVisible({ timeout: 500 });
+  }).toPass();
   await page.keyboard.type('Open Keyboard Shortcuts');
   await page.keyboard.press('Enter');
   const group = page.getByRole('region', { name: 'Keyboard Shortcuts' });
-  await group.getByRole('textbox', { name: 'Filter keybindings' }).fill('go to file');
+  const filter = group.getByRole('textbox', { name: 'Filter keybindings' });
+  await expect(filter).toBeFocused();
+  await filter.fill('go to file');
   const row = group.getByRole('table', { name: 'Keybindings' }).locator('tbody tr');
   await expect(row).toHaveCount(1);
   await expect(row).toContainText('Workbench');
