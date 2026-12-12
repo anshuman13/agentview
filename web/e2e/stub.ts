@@ -1064,7 +1064,8 @@ Bun.serve({
   idleTimeout: 0,
   fetch(req, server) {
     if (isLong(req) && new URL(req.url).searchParams.has('term') && server.upgrade(req)) return;
-    const res = isRealPy(req) ? realPy(req) : isRealTs(req) ? realTs(req) : answer(req);
+    // Read the whole body first: answering a large POST before reading it breaks the proxied connection.
+    const res = isRealPy(req) ? realPy(req) : isRealTs(req) ? realTs(req) : req.arrayBuffer().then(() => answer(req));
     return isSlow(req) && !req.url.includes('/api/events') ? Bun.sleep(700).then(() => res) : res;
   },
   websocket: {
