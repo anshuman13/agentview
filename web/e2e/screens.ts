@@ -400,13 +400,19 @@ async function openBrowser(page: Page) {
   await page.mouse.move(640, 790);
 }
 
-async function openPalette(page: Page) {
-  await page.goto('/');
+// Opens the command palette, retrying the event until the app's listener is up.
+export async function showPalette(page: Page) {
   const palette = page.getByRole('dialog', { name: 'Command palette' });
   await expect(async () => {
     await page.evaluate(() => window.dispatchEvent(new Event('agentview:palette')));
     await expect(palette).toBeVisible({ timeout: 500 });
   }).toPass();
+  return palette;
+}
+
+async function openPalette(page: Page) {
+  await page.goto('/');
+  await showPalette(page);
 }
 
 export const screens: Record<string, (page: Page) => Promise<void>> = {
