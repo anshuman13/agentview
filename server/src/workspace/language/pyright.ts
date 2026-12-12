@@ -16,10 +16,10 @@ import type {
   TsReply,
   TsSpan,
   TsSymbol,
-} from '../../../shared/protocol.js';
-import { errText, inside } from '../../../shared/util.js';
+} from '../../../../shared/protocol.js';
+import { errText, inside } from '../../../../shared/util.js';
 import { projectRuff, runFormatter } from './format.js';
-import { safeResolve } from './paths.js';
+import { safeResolve } from '../paths.js';
 import { ServerPool } from './tsserver.js';
 
 type Pos = { line: number; character: number };

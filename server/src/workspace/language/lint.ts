@@ -1,10 +1,10 @@
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import type { LintDiagnostic, LintReply } from '../../../shared/protocol.js';
-import { exec, type ExecError } from '../../../shared/node/exec.js';
+import type { LintDiagnostic, LintReply } from '../../../../shared/protocol.js';
+import { exec, type ExecError } from '../../../../shared/node/exec.js';
 import { projectBiome, projectEslint, projectRuff } from './format.js';
-import { safeResolve } from './paths.js';
+import { safeResolve } from '../paths.js';
 
 const LINT_TIMEOUT = 10_000;
 const LINTABLE = /\.(c|m)?(j|t)sx?$|\.jsonc?$|\.css$/;

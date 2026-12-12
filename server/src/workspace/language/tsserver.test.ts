@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'nod
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'bun:test';
-import type { TsCall, TsProblem } from '../../../shared/protocol.js';
+import type { TsCall, TsProblem } from '../../../../shared/protocol.js';
 import { ServerPool, TsServer, inlayPreferences, restart, serverFor, tsQuery, tsRequest } from './tsserver.js';
 
 const root = realpathSync(mkdtempSync(path.join(os.tmpdir(), 'av-ts-')));

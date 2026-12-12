@@ -1,6 +1,6 @@
 import { readdirSync } from 'node:fs';
 import path from 'node:path';
-import type { ProjectSnippet } from '../../../shared/protocol.js';
+import type { ProjectSnippet } from '../../../../shared/protocol.js';
 import { readJsonc } from './tsserver.js';
 
 const strings = (v: unknown): string[] =>

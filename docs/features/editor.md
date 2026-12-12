@@ -7,7 +7,7 @@ File tab follows Claude's edits and shows the file live: the eye toggle in the f
 ## Format Document
 
 `POST /api/format {path, text}` formats a file's text with the project's own formatter and answers `{text}` or
-`{error}` (`server/src/workspace/format.ts`). `formatterFor` walks from the file's folder up to the project root and
+`{error}` (`server/src/workspace/language/format.ts`). `formatterFor` walks from the file's folder up to the project root and
 takes the nearest Biome config (`biome.json`, `biome.jsonc`) or Prettier config (`.prettierrc*`, `prettier.config.*`, a
 `"prettier"` key in `package.json`) whose binary is in a `node_modules/.bin` on the way up, run with its config's folder
 as working directory. Without one it picks by language: `gofmt` for Go, `rustfmt --emit stdout` for Rust,
@@ -63,7 +63,7 @@ indent guides, and a highlight on other occurrences of the selection, coloured f
 binding is also a palette command (`Editor: ...`, from `editor/commands.ts`) while an editable file is shown; the diff
 and other views do not list them. Outside TypeScript and JavaScript, suggestions list the words of the open editors like VS Code's `wordBasedSuggestions`: while typing a word of two or more letters and on Ctrl+Space, words of this file first, then of the other open editors, the word at the caret left out, next to the language's own completions such as CSS properties (`editor/wordCompletions.ts`, off in large files).
 
-Snippets (`editor/snippets/`) show in the suggestions by prefix with a snippet icon: built-in `log`, `for`, `foreach`, `if`, `fn` and `imp` in TS and JS, `code` and `link` in Markdown, and the project's `.vscode/*.code-snippets` (JSONC; `prefix` a string or a list, `body` a string or lines, `scope` a comma list of VS Code language ids), which `GET /api/snippets` reads (`server/src/workspace/snippets.ts`, cached 10 s by the web). Bodies are converted from VS Code syntax (`$1`, `${1:x}`, `${1|a,b|}`, `$0`, `$TM_FILENAME` and other variables) to a CodeMirror `snippet()`: Tab and ⇧Tab step through the fields, Esc leaves. Palette Snippets: Insert Snippet picks one by name and replaces the selection (`$TM_SELECTED_TEXT`). tsserver's own snippet entries (`includeCompletionsWithSnippetText`, `snippet: true` on the completion) insert the same way. Off in large files.
+Snippets (`editor/snippets/`) show in the suggestions by prefix with a snippet icon: built-in `log`, `for`, `foreach`, `if`, `fn` and `imp` in TS and JS, `code` and `link` in Markdown, and the project's `.vscode/*.code-snippets` (JSONC; `prefix` a string or a list, `body` a string or lines, `scope` a comma list of VS Code language ids), which `GET /api/snippets` reads (`server/src/workspace/language/snippets.ts`, cached 10 s by the web). Bodies are converted from VS Code syntax (`$1`, `${1:x}`, `${1|a,b|}`, `$0`, `$TM_FILENAME` and other variables) to a CodeMirror `snippet()`: Tab and ⇧Tab step through the fields, Esc leaves. Palette Snippets: Insert Snippet picks one by name and replaces the selection (`$TM_SELECTED_TEXT`). tsserver's own snippet entries (`includeCompletionsWithSnippetText`, `snippet: true` on the completion) insert the same way. Off in large files.
 
 Tags in JSX, TSX and HTML: typing `>` after an opening tag closes it (`autoCloseTags` from `@codemirror/lang-javascript` with JSX and `@codemirror/lang-html`). Linked editing (`editor/linkedEditing.ts`, Settings > Editor, on): with the caret in an opening or closing tag name, typing or deleting in it changes its partner in the same transaction, so one undo step reverts both. In `.jsx`/`.tsx` the pair comes from tsserver's `linkedEditingRange` (`/api/ts` op `linkedEditing`), in HTML (and XML) from the syntax tree's `Element`; whitespace, `<`, `>` or `/` end the link. Off in large files.
 
@@ -183,12 +183,12 @@ definition (several, such as one per theme in `tokens.css`, open the References 
 shows the value per selector with a swatch for colours. Scripts count as definitions without a value: `{ '--x': ... }`
 style keys, `setProperty('--x', ...)` and `--x: ...` inside a style string. A `var(--x)` without a fallback that nothing
 defines gets a warning squiggle and a Problems row. The index comes from `GET /api/css-vars`
-(`server/src/workspace/cssVars.ts`, parser in `shared/workspace/cssVars.ts`), which reparses a file when its mtime changes; the open buffer's own text replaces its
+(`server/src/workspace/language/cssVars.ts`, parser in `shared/workspace/cssVars.ts`), which reparses a file when its mtime changes; the open buffer's own text replaces its
 saved entries.
 
 JSON schemas (`editor/json/jsonSchema.ts`): a JSON file whose `$schema` is a repo path (like `biome.json`'s
 `./node_modules/@biomejs/biome/configuration_schema.json`) uses that schema, read by `GET /api/json-schema`
-(`server/src/workspace/jsonSchema.ts`, relative paths only, no network); `package.json` and `tsconfig*.json` without one
+(`server/src/workspace/language/jsonSchema.ts`, relative paths only, no network); `package.json` and `tsconfig*.json` without one
 use the small schemas in `shared/workspace/configSchemas.ts`. Keys get completions with type and description, values
 get their enum, const and boolean choices, hover on a key shows its description, and unknown keys (where the schema has
 `additionalProperties: false`), wrong types and values outside an enum get warning squiggles and Problems rows next to
@@ -316,7 +316,7 @@ the toast, and the search runs again.
 ## TypeScript
 
 `POST /api/ts {path, text, op, pos, others}` answers TypeScript questions about a `.ts`, `.tsx`, `.js` or `.jsx` file
-(`server/src/workspace/tsserver.ts`). The server runs one `tsserver` per project folder, the folder's own
+(`server/src/workspace/language/tsserver.ts`). The server runs one `tsserver` per project folder, the folder's own
 `node_modules/typescript/lib/tsserver.js` or else AgentView's, under Bun with `--max-old-space-size=3072` (VS Code's
 `typescript.tsserver.maxTsServerMemory` default), started on first use and stopped after 10 idle minutes. At most 3
 run at once (`ServerPool`, also used for pyright): starting a fourth stops the least recently used, whose next request
@@ -386,7 +386,7 @@ In the file view (`web/src/workspace/editor/ts/tsClient.ts`, only for those exte
   template string, Infer function return type; interactive ones left out). Picking one asks `getEditsForRefactor`
   (`editor/ts/refactor.ts`) and applies its edits like a quick fix; each new file is created empty and opened with its
   text unsaved, and when tsserver returns a rename location (an extracted name) the F2 input opens there.
-- When the file's project has a Biome config (found like the formatter), `POST /api/lint` (`workspace/lint.ts`) lints
+- When the file's project has a Biome config (found like the formatter), `POST /api/lint` (`workspace/language/lint.ts`) lints
   a temp copy of the buffer with that config (10 s limit; Biome reports nothing for stdin) and returns its
   diagnostics plus the text with Biome's safe fixes. They join the TypeScript squiggles (source `biome <rule>` in the
   tooltip) and the status bar problems count, and the Quick Fix list ends with Fix all Biome safe fixes.
@@ -399,7 +399,7 @@ In the file view (`web/src/workspace/editor/ts/tsClient.ts`, only for those exte
   ESLint's `--fix-dry-run`, each kept only where its changes touch the diagnostic's lines), Disable <rule> for this
   line (`// biome-ignore lint/<group>/<rule>: ` with the caret at the reason, `// eslint-disable-next-line <rule>`, or
   a trailing `# noqa: <code>`, merged into such a comment already there) and Show documentation for <rule> (Biome's
-  rule page, ESLint's `rulesMeta` docs url, ruff's `url`). `POST /api/lint-rule` (`workspace/lintRule.ts`) returns the
+  rule page, ESLint's `rulesMeta` docs url, ruff's `url`). `POST /api/lint-rule` (`workspace/language/lintRule.ts`) returns the
   new text; the editor applies the changed span as one undo step.
 - Outside TypeScript (`editor/problems/fileLinter.ts`): JSON files get the parse error of `jsonParseLinter` (source
   `json`, placed at the parser's first error node when WebKit names no position) plus Biome's lint. `tsconfig*.json`,
@@ -451,7 +451,7 @@ In the file view (`web/src/workspace/editor/ts/tsClient.ts`, only for those exte
 
 - `.py` and `.pyi` files get hover, F12 and ⌘click Go to Definition, Go to Type Definition, ⇧F12 Peek References,
   ⇧⌥F12 Find All References, ⌥F12 Peek Definition, symbol highlights, F2 rename and diagnostics from the project's
-  `pyright-langserver` or `basedpyright-langserver`, using the TypeScript UI above (`server/src/workspace/pyright.ts`,
+  `pyright-langserver` or `basedpyright-langserver`, using the TypeScript UI above (`server/src/workspace/language/pyright.ts`,
   through `POST /api/ts`). Refactors stay TypeScript only.
 - ⇧⌥H Call Hierarchy uses `textDocument/prepareCallHierarchy` and `callHierarchy/incomingCalls`/`outgoingCalls`,
   in tsserver's reply shape (functions in the venv or outside the project left out).

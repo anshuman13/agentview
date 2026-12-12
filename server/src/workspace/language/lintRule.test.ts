@@ -2,7 +2,7 @@ import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync 
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'bun:test';
-import type { LintDiagnostic } from '../../../shared/protocol.js';
+import type { LintDiagnostic } from '../../../../shared/protocol.js';
 import { disableComment, keepEditsIn, lintRule } from './lintRule.js';
 
 const diag = (line: number, rule: string, tool?: 'ruff' | 'eslint'): LintDiagnostic => ({

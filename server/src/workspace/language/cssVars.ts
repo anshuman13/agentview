@@ -6,8 +6,8 @@ import {
   parseCssVars,
   parseScriptCssVars,
   SCRIPT_FILE,
-} from '../../../shared/workspace/cssVars.js';
-import { listFiles } from './files.js';
+} from '../../../../shared/workspace/cssVars.js';
+import { listFiles } from '../files.js';
 
 const cache = new Map<string, { mtime: number; index: CssVarIndex }>();
 

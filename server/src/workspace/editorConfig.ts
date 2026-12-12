@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { inside } from '../../../shared/util.js';
 import { safeResolve } from './paths.js';
-import { readJsonc } from './tsserver.js';
+import { readJsonc } from './language/tsserver.js';
 
 // A file's .editorconfig chain (nearest first, up to the project folder, ending at one with root = true; dir is
 // relative to the project) and the project's .vscode/settings.json.

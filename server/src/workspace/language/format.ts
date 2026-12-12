@@ -1,14 +1,14 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
-import type { FormatReply, FormatterInfo } from '../../../shared/protocol.js';
-import { inside } from '../../../shared/util.js';
-import { exec, type ExecError } from '../../../shared/node/exec.js';
-import { safeResolve } from './paths.js';
+import type { FormatReply, FormatterInfo } from '../../../../shared/protocol.js';
+import { inside } from '../../../../shared/util.js';
+import { exec, type ExecError } from '../../../../shared/node/exec.js';
+import { safeResolve } from '../paths.js';
 
 export type Formatter = { tool: string; cmd: string; args: string[]; cwd: string };
 
 const FORMAT_TIMEOUT = 10_000;
-const OWN_BIOME = path.resolve(import.meta.dir, '../../../node_modules/.bin/biome');
+const OWN_BIOME = path.resolve(import.meta.dir, '../../../../node_modules/.bin/biome');
 const BIOME_EXT = /\.(c|m)?(j|t)sx?$|\.jsonc?$|\.css$/;
 
 const biome = (bin: string, file: string, cwd: string): Formatter => ({

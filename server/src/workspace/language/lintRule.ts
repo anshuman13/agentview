@@ -1,9 +1,9 @@
 import path from 'node:path';
-import type { LintDiagnostic, LintRuleReply } from '../../../shared/protocol.js';
-import { type DiffLine, fileDiff } from '../../../shared/text/lineDiff.js';
+import type { LintDiagnostic, LintRuleReply } from '../../../../shared/protocol.js';
+import { type DiffLine, fileDiff } from '../../../../shared/text/lineDiff.js';
 import { projectBiome, projectEslint, projectRuff } from './format.js';
 import { eslintFixed, run } from './lint.js';
-import { safeResolve } from './paths.js';
+import { safeResolve } from '../paths.js';
 
 // A change block starting at original line start, as its new lines when it touches line to endLine, else its old ones.
 function blockLines(block: DiffLine[], start: number, line: number, endLine: number): string[] {

@@ -17,9 +17,9 @@ import type {
   TsReply,
   TsSpan,
   TsSymbol,
-} from '../../../shared/protocol.js';
-import { errText, inside } from '../../../shared/util.js';
-import { safeResolve } from './paths.js';
+} from '../../../../shared/protocol.js';
+import { errText, inside } from '../../../../shared/util.js';
+import { safeResolve } from '../paths.js';
 
 type Loc = { line: number; offset: number };
 type FileSpan = { file: string; start: Loc; end: Loc };
@@ -31,7 +31,7 @@ export const MAX_SERVERS = 3;
 const TSSERVER_MEMORY_MB = 3072;
 const REQUEST_MS = 30_000;
 const PROJECT_MS = 60_000;
-const OWN_TSSERVER = path.resolve(import.meta.dir, '../../../web/node_modules/typescript/lib/tsserver.js');
+const OWN_TSSERVER = path.resolve(import.meta.dir, '../../../../web/node_modules/typescript/lib/tsserver.js');
 export const TS_FILE = /\.(c|m)?(j|t)sx?$/;
 
 // The repo's own tsserver.js, else AgentView's.

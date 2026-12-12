@@ -1,6 +1,6 @@
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
-import { safeResolve } from './paths.js';
+import { safeResolve } from '../paths.js';
 
 const cache = new Map<string, { mtime: number; schema: unknown }>();
 
