@@ -24,6 +24,8 @@ describe('githubRepo', () => {
   it('links a file, a branch and a pull request with each segment encoded', () => {
     const o = 'git@github.com:o/r.git';
     expect(githubFile(o, 'abc', 'src/a b/c#1.ts', 12)).toBe('https://github.com/o/r/blob/abc/src/a%20b/c%231.ts#L12');
+    expect(githubFile(o, 'abc', 'a.ts', 3, 7)).toBe('https://github.com/o/r/blob/abc/a.ts#L3-L7');
+    expect(githubFile(o, 'abc', 'a.ts', 3, 3)).toBe('https://github.com/o/r/blob/abc/a.ts#L3');
     expect(githubFile(o, 'abc', 'README.md')).toBe('https://github.com/o/r/blob/abc/README.md');
     expect(githubBranch(o, 'feature/x#2')).toBe('https://github.com/o/r/tree/feature/x%232');
     expect(githubCompare(o, 'main', 'feature/x')).toBe('https://github.com/o/r/compare/main...feature/x?expand=1');

@@ -1748,3 +1748,33 @@ test('a staged row opens HEAD against the index read-only with Unstage Change', 
   await expect(page.locator('.cd-crumbs')).not.toContainText('(Index)');
   await expect(pane.locator('.cm-content')).toContainText('G');
 });
+
+test('Copy GitHub Link to Lines copies a permalink to the selected lines', async ({ page }) => {
+  await routeBlame(page);
+  await page.addInitScript(() => {
+    const w = window as unknown as { copied: Promise<string> };
+    Object.defineProperty(navigator.clipboard, 'write', {
+      value: (items: ClipboardItem[]) => {
+        w.copied = items[0].getType('text/plain').then((b) => b.text());
+        return Promise.resolve();
+      },
+    });
+  });
+  await openExplorer(page);
+  await page.getByRole('tree', { name: 'Files' }).locator('[data-path="server/src/session/compaction.ts"]').click();
+  const content = page.locator('.cd-pane .cm-content');
+  await content.getByText('line2 = 2').click();
+  await page.keyboard.press('Home');
+  await page.keyboard.press('Shift+ArrowDown');
+  await page.keyboard.press('Shift+End');
+  const palette = page.getByRole('dialog', { name: 'Command palette' });
+  await expect(async () => {
+    await page.evaluate(() => window.dispatchEvent(new Event('agentview:palette')));
+    await expect(palette).toBeVisible({ timeout: 500 });
+  }).toPass();
+  await page.keyboard.type('Copy GitHub Link to Lines');
+  await palette.getByRole('option', { name: /Copy GitHub Link to Lines/ }).click();
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as { copied?: Promise<string> }).copied))
+    .toMatch(/^https:\/\/github\.com\/o\/r\/blob\/\w+\/server\/src\/session\/compaction\.ts#L3-L4$/);
+});

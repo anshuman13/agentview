@@ -20,8 +20,9 @@ const link = (remote: string | undefined, rest: string) => {
 
 export const githubCommit = (remote: string | undefined, hash: string) => link(remote, `commit/${hash}`);
 
-export const githubFile = (remote: string | undefined, hash: string, path: string, line?: number) =>
-  link(remote, `blob/${hash}/${segments(path)}${line ? `#L${line}` : ''}`);
+// `end` past `line` links the range `#L<line>-L<end>`.
+export const githubFile = (remote: string | undefined, hash: string, path: string, line?: number, end?: number) =>
+  link(remote, `blob/${hash}/${segments(path)}${line ? `#L${line}${end && end > line ? `-L${end}` : ''}` : ''}`);
 
 export const githubBranch = (remote: string | undefined, branch: string) => link(remote, `tree/${segments(branch)}`);
 

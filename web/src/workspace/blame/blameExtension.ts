@@ -15,7 +15,9 @@ import type { GitBlame } from '../../../../shared/protocol';
 import { initials } from '../../ui';
 import { addEditorCommands, type EditorCommand } from '../editor/commands';
 import { age } from '../graph/GraphRow';
-import { fetchBlame } from '../graph/gitApi';
+import { fetchBlame, fetchGraph } from '../graph/gitApi';
+import { githubFile } from '../graph/github';
+import { copy } from '../graph/CommitMenu';
 import { cardView } from './BlameCard';
 import { heat, inlineLabel, lineHashes, mapLines, recentChange, span, UNCOMMITTED } from './blameLogic';
 import {
@@ -34,7 +36,8 @@ import '../../styles/features/blame.css';
 // gutter with initials, age and an age tint, and a hover card on either. The per-line hashes follow edits; the
 // editor is rebuilt after a save, which loads the blame again.
 
-type Blamed = { blame: GitBlame | null; hashes: string[]; path: string };
+// `rev`: the commit a read-only revision view shows.
+type Blamed = { blame: GitBlame | null; hashes: string[]; path: string; rev?: string };
 const loaded = StateEffect.define<GitBlame>();
 const blamed = StateField.define<Blamed>({
   create: () => ({ blame: null, hashes: [], path: '' }),
@@ -290,7 +293,7 @@ const loader = (path: string, rev?: string) =>
 // With `rev` the blame of the file as it was in that commit, for a read-only revision view.
 export function blame(path: string, rev?: string): Extension {
   return [
-    blamed.init(() => ({ blame: null, hashes: [], path })),
+    blamed.init(() => ({ blame: null, hashes: [], path, rev })),
     cardField,
     inlinePlugin,
     gutterSlot.of(gutterOn.get() ? blameGutter : []),
@@ -299,7 +302,42 @@ export function blame(path: string, rev?: string): Extension {
   ];
 }
 
+// A GitHub permalink to the selected lines (a selection ending at a line start leaves that line out) at the
+// revision view's commit, else at HEAD; undefined when origin is not on GitHub.
+async function linesLink(view: EditorView) {
+  const b = view.state.field(blamed, false);
+  if (!b?.path) return undefined;
+  const { doc, selection } = view.state;
+  const { from, to } = selection.main;
+  const start = doc.lineAt(from).number;
+  const last = doc.lineAt(to);
+  const end = to > from && last.from === to ? last.number - 1 : last.number;
+  const g = await fetchGraph(0, 'current', undefined, 1);
+  const sha = b.rev ?? g.commits[0]?.hash;
+  return sha ? githubFile(g.origin, sha, b.path, start, end) : undefined;
+}
+
 const BLAME_COMMANDS: EditorCommand[] = [
+  {
+    id: 'editor:copyGithubLines',
+    label: 'Git: Copy GitHub Link to Lines',
+    key: '',
+    run: (view) => {
+      if (!view.state.field(blamed, false)?.path) return false;
+      copy(linesLink(view).then((url) => url ?? Promise.reject(new Error('origin is not on GitHub'))));
+      return true;
+    },
+  },
+  {
+    id: 'editor:openGithubLines',
+    label: 'Git: Open Lines on GitHub',
+    key: '',
+    run: (view) => {
+      if (!view.state.field(blamed, false)?.path) return false;
+      void linesLink(view).then((url) => url && window.open(url, '_blank', 'noreferrer'));
+      return true;
+    },
+  },
   {
     id: 'editor:blameGutter',
     label: 'Git: Toggle Blame Gutter',
