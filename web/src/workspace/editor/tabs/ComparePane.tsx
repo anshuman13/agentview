@@ -6,6 +6,7 @@ import { FILES_CHANGED, fileRequest } from '../../fileApi';
 import { bufferKey, useBufferText } from '../buffers';
 import { compareSides, tabTitle } from './tabs';
 import { closeFiles, swapCompare } from './tabStore';
+import { previewOf } from '../../files/searchReplace';
 
 const Editor = lazy(() => import('../../Editor').then((m) => ({ default: m.Editor })));
 
@@ -41,13 +42,16 @@ function useSide(path: string) {
 export function ComparePane({ path, focused }: { path: string; focused: boolean }) {
   const [a, b] = compareSides(path);
   const left = useSide(a);
-  const right = useSide(b);
+  // A Search replace preview: the right side is the left file with the replace applied.
+  const preview = previewOf(b);
+  const right = useSide(preview ? a : b);
   const viewRef = useRef<EditorView | null>(null);
   const before = left?.text;
-  const after = right?.text;
+  const after = right ? (preview ? preview(right.text) : right.text) : undefined;
   const file = useMemo(
-    () => (before !== undefined && after !== undefined ? { path: b, original: before, content: after } : null),
-    [b, before, after],
+    () =>
+      before !== undefined && after !== undefined ? { path: preview ? a : b, original: before, content: after } : null,
+    [a, b, preview, before, after],
   );
 
   useEffect(() => {

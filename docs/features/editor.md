@@ -274,9 +274,15 @@ to `git grep` as pathspecs). `GET /api/search?q=&case=1&word=1&regex=1&include=&
 hit's match ranges; an invalid pattern comes back as `error`. The cap stays at 200 hits, `more` says it was hit.
 
 Results are grouped by file with a match count and the matches highlighted; a group's row folds it, a line opens the
-file there. With Replace shown, Replace All asks first (a Confirm listing each file and its count), then reads and
-writes each listed file once with every match replaced by the same RegExp (`$1` and `$&` only with Regex on). Files
-with unsaved editor text are skipped and named in the toast; a shown file reloads.
+file there. Each line and file row has a hover Dismiss that drops it from the list. With Replace shown, a line row's
+Replace (⇧⌘1 on the focused row) replaces the matches on that line, a file row's Replace All in File its matches, and a
+click on a line opens a read-only compare of the file before and after the replace (`ComparePane.tsx`, right side
+`<path> (Replace Preview)`). Replace All (⌥⌘Enter in the form or the results) asks first (a Confirm listing each file
+and its count), then replaces in every file still listed. Replacing uses the same RegExp (`$1` and `$&` only with Regex
+on, expanded by `replaceLines` in `shared/text/searchQuery.ts`); a file with a dismissed or replaced line only gets its
+listed lines. A file with unsaved editor text gets the replace in its buffer (one undo step in a shown editor) and
+stays dirty; other files are read and written once (`files/searchReplace.ts`). Replaced and dismissed rows leave the
+list without a new search.
 
 ## TypeScript
 

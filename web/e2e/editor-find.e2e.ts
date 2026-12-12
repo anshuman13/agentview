@@ -172,7 +172,7 @@ test('search across files: regex, grouped results and Replace All writes once pe
   await form.getByRole('button', { name: 'Toggle Replace' }).click();
   await form.getByRole('textbox', { name: 'Replace' }).fill('bar$1');
   await page.locator('.explorer').screenshot({ path: info.outputPath('editor-search.png') });
-  await results.getByRole('button', { name: 'Replace All' }).click();
+  await results.getByRole('button', { name: 'Replace All', exact: true }).click();
   const ask = page.getByRole('alertdialog', { name: 'Replace All' });
   await expect(ask).toContainText('server/src/a.ts (3)');
   await ask.getByRole('button', { name: 'Replace', exact: true }).click();
@@ -185,6 +185,97 @@ test('search across files: regex, grouped results and Replace All writes once pe
       },
       { path: 'web/src/b.ts', body: 'export const bar3 = 3;\n' },
     ]);
+});
+
+test('search replace: one line, dismiss a file, preview, Replace All and an unsaved buffer', async ({ page }) => {
+  const dirty = 'server/src/session/compaction.ts';
+  const disk: Record<string, string> = {
+    'server/src/a.ts': 'const foo1 = 1;\nconst foo2 = foo1;\n',
+    'web/src/b.ts': 'export const foo3 = 3;\n',
+    [dirty]: 'const foo4 = 4;\n',
+  };
+  const hit = (path: string, line: number, text: string, ranges: [number, number][]) => ({ path, line, text, ranges });
+  await page.route(
+    (u) => u.pathname === '/api/search',
+    (r) =>
+      r.fulfill({
+        json: {
+          more: false,
+          hits: [
+            hit('server/src/a.ts', 1, 'const foo1 = 1;', [[6, 10]]),
+            hit('server/src/a.ts', 2, 'const foo2 = foo1;', [
+              [6, 10],
+              [13, 17],
+            ]),
+            hit('web/src/b.ts', 1, 'export const foo3 = 3;', [[13, 17]]),
+            hit(dirty, 1, 'const foo4 = 4;', [[6, 10]]),
+          ],
+        },
+      }),
+  );
+  const puts: { path: string; body: string }[] = [];
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => {
+      const path = new URL(r.request().url()).searchParams.get('path') ?? '';
+      if (r.request().method() === 'PUT') {
+        disk[path] = r.request().postData() ?? '';
+        puts.push({ path, body: disk[path] });
+        return r.fulfill({ json: { mtime: 2 } });
+      }
+      return r.fulfill({ json: { content: disk[path] ?? '', mtime: 1 } });
+    },
+  );
+  await openExplorer(page);
+  const content = page.locator('.cd-pane .cm-content');
+  await page.getByRole('tree', { name: 'Files' }).locator(`[data-path="${dirty}"]`).click();
+  await expect(content).toContainText('foo4');
+  await content.click();
+  await page.keyboard.press('Meta+End');
+  await page.keyboard.type('// typed');
+
+  const form = page.getByRole('search', { name: 'Search in files' });
+  await form.getByRole('textbox', { name: 'Search' }).fill('foo(\\d)');
+  await form.getByRole('button', { name: 'Use Regular Expression' }).click();
+  await form.getByRole('button', { name: 'Toggle Replace' }).click();
+  await form.getByRole('textbox', { name: 'Replace' }).fill('bar$1');
+  const results = page.getByRole('tree', { name: 'Search results' });
+  await expect(results.getByRole('status')).toHaveText('5 results in 3 files');
+
+  const lines = results.locator('.lr').filter({ hasText: 'const foo1 = 1;' });
+  await lines.focus();
+  await page.keyboard.press('Shift+Meta+Digit1');
+  await expect.poll(() => puts).toEqual([{ path: 'server/src/a.ts', body: 'const bar1 = 1;\nconst foo2 = foo1;\n' }]);
+  await expect(results.getByRole('status')).toHaveText('4 results in 3 files');
+
+  const b = results.locator('.lr').filter({ hasText: 'b.ts' });
+  await b.hover();
+  await b.getByRole('button', { name: 'Dismiss' }).click();
+  await expect(results.getByRole('status')).toHaveText('3 results in 2 files');
+
+  await results.locator('.lr').filter({ hasText: 'const foo2 = foo1;' }).click();
+  await expect(page.locator('.cd-compare-name')).toHaveText('server/src/a.ts ↔ server/src/a.ts (Replace Preview)');
+  await expect(page.locator('.cd-compare .cm-changedLine').first()).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(content).toContainText('// typed');
+
+  await form.getByRole('textbox', { name: 'Replace' }).press('Alt+Meta+Enter');
+  const ask = page.getByRole('alertdialog', { name: 'Replace All' });
+  await expect(ask).toContainText(dirty);
+  await expect(ask).not.toContainText('b.ts');
+  await ask.getByRole('button', { name: 'Replace', exact: true }).click();
+  await expect(page.locator('.ex-hint')).toHaveText('No results');
+  expect(puts.map((p) => p.path)).toEqual(['server/src/a.ts', 'server/src/a.ts']);
+  expect(puts[1].body).toBe('const bar1 = 1;\nconst bar2 = bar1;\n');
+
+  await expect(content).toContainText('const bar4 = 4;');
+  const row = page.locator(`.ex-editors [data-path="${dirty}"]`);
+  await expect(row.getByRole('img', { name: 'Unsaved changes' })).toBeVisible();
+  await expect(content).toContainText('// typed');
+  await content.click();
+  await page.keyboard.press('Meta+z');
+  await expect(content).toContainText('const foo4 = 4;');
+  await expect(content).toContainText('// typed');
 });
 
 test('keyboard shortcuts: ⌘K ⌘S opens the list, a recorded chord rebinds Delete Line, reset restores it', async ({

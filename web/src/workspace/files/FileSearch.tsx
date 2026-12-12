@@ -1,14 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useStore } from '../../app/store';
-import { openPreview } from '../editor/tabs/tabStore';
+import { openCompare, openPreview } from '../editor/tabs/tabStore';
 import { Confirm, IconButton, ListRow, toast, type ConfirmRequest } from '../../ui';
 import { FileIcon } from './FileIcon';
 import type { SearchHit, SearchReply } from '../../../../shared/protocol';
-import { fileRequest, FILES_CHANGED, searchFiles } from '../fileApi';
+import { FILES_CHANGED, searchFiles } from '../fileApi';
 import { errText } from '../../../../shared/util';
-import { replaceIn, searchRegex } from '../../../../shared/text/searchQuery';
-import { bufferKey, getBuffer } from '../editor/buffers';
-import { detectEol, withEol } from '../editor/eol';
+import { previewPath, replaceInFiles, type ReplaceTarget } from './searchReplace';
 import type { SearchInput } from './SearchForm';
 
 type Found = (SearchReply & { key: string }) | { key: string; error: string };
@@ -51,46 +49,31 @@ function Marked({ text, ranges = [] }: { text: string; ranges?: [number, number]
   return <span className="ex-hit-text">{parts}</span>;
 }
 
-// Writes each file once with every match replaced; files with unsaved editor text are left alone.
-async function replaceInFiles(paths: string[], s: SearchInput, chat: string) {
-  const re = searchRegex(s.q, s);
-  if ('error' in re) throw new Error(re.error);
-  let done = 0;
-  const skipped: string[] = [];
-  for (const path of paths) {
-    if (getBuffer(bufferKey(chat, path))) {
-      skipped.push(path);
-      continue;
-    }
-    const d = (await (await fileRequest(path)).json()) as { content?: string; mtime?: number };
-    const next = replaceIn(d.content ?? '', re, s.replace, s.regex);
-    if (next === d.content) continue;
-    const r = await fileRequest(path, { method: 'PUT', body: withEol(next, detectEol(d.content ?? '')) }, undefined, {
-      mtime: d.mtime,
-    });
-    if (r.ok) done++;
-    else skipped.push(path);
-  }
-  return { done, skipped };
-}
+const lineKey = (h: SearchHit) => `${h.path}\n${h.line}`;
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 // Results of the Files pane's search grouped by file with match counts; a tap opens the file at the line. With
-// Replace shown, Replace All rewrites the listed files after a Confirm.
+// Replace shown, a line or file replaces or is dismissed from its hover buttons, a line opens a compare of the file
+// before and after the replace, and Replace All rewrites the remaining files after a Confirm.
 export function FileSearch({ input }: { input: SearchInput }) {
   const chat = useStore((s) => s.session.id);
   const [found, setFound] = useState<Found | null>(null);
   const [closed, setClosed] = useState<ReadonlySet<string>>(new Set());
+  const [gone, setGone] = useState<ReadonlySet<string>>(new Set());
   const [ask, setAsk] = useState<ConfirmRequest | null>(null);
-  const [run, setRun] = useState(0);
   const opts = optionsOf(input);
   const q = input.regex ? input.q : input.q.trim();
-  const key = JSON.stringify([q, opts, run]);
+  const key = JSON.stringify([q, opts]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: key holds the query and options
   useEffect(() => {
     let live = true;
     const t = setTimeout(() => {
       searchFiles(q, opts).then(
-        (r) => live && setFound({ key, ...r }),
+        (r) => {
+          if (!live) return;
+          setGone(new Set());
+          setFound({ key, ...r });
+        },
         (e) => live && setFound({ key, error: errText(e) }),
       );
     }, 250);
@@ -99,13 +82,44 @@ export function FileSearch({ input }: { input: SearchInput }) {
       clearTimeout(t);
     };
   }, [key]);
+  const replaceAll = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    if (!input.replacing) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.altKey && e.metaKey && e.key === 'Enter')) return;
+      if (!(e.target as Element).closest?.('.ex-search-form, .ex-hits')) return;
+      e.preventDefault();
+      replaceAll.current?.();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [input.replacing]);
   if (!found || found.key !== key) return <div className="ex-hint">Searching…</div>;
   if ('error' in found && found.error) return <div className="ex-hint">{found.error}</div>;
   if (!('hits' in found) || !found.hits.length) return <div className="ex-hint">No results</div>;
-  const groups = groupHits(found.hits);
+  const groups = groupHits(found.hits.filter((h) => !gone.has(h.path) && !gone.has(lineKey(h))));
+  if (!groups.length) return <div className="ex-hint">No results</div>;
   const total = groups.reduce((n, g) => n + g.count, 0);
-  const summary = `${total} result${total === 1 ? '' : 's'} in ${groups.length} file${groups.length === 1 ? '' : 's'}`;
-  const confirmReplace = () =>
+  const summary = `${plural(total, 'result')} in ${plural(groups.length, 'file')}`;
+  const drop = (keys: string[]) => setGone((s) => new Set([...s, ...keys]));
+  // A file with a line dismissed or replaced replaces only its listed lines; otherwise every match in it.
+  const targetOf = (g: Group): ReplaceTarget => ({
+    path: g.path,
+    lines: found.hits.some((h) => h.path === g.path && gone.has(lineKey(h))) ? g.hits.map((h) => h.line) : null,
+  });
+  const replace = async (targets: ReplaceTarget[], keys: string[], report = false) => {
+    try {
+      const { done, skipped } = await replaceInFiles(targets, input, chat);
+      window.dispatchEvent(new Event(FILES_CHANGED));
+      drop(keys.filter((k) => !skipped.some((p) => k === p || k.startsWith(`${p}\n`))));
+      if (report || skipped.length)
+        toast(`Replaced in ${plural(done, 'file')}${skipped.length ? `, skipped ${skipped.join(', ')}` : ''}`);
+    } catch (e) {
+      toast(errText(e), { tone: 'err' });
+    }
+  };
+  const replaceLine = (h: SearchHit) => void replace([{ path: h.path, lines: [h.line] }], [lineKey(h)]);
+  replaceAll.current = () =>
     setAsk({
       title: 'Replace All',
       detail: `Replace ${summary} with "${input.replace}"?`,
@@ -120,30 +134,22 @@ export function FileSearch({ input }: { input: SearchInput }) {
       ),
       action: 'Replace',
       icon: 'replace-all',
-      run: async () => {
-        try {
-          const { done, skipped } = await replaceInFiles(
-            groups.map((g) => g.path),
-            input,
-            chat,
-          );
-          window.dispatchEvent(new Event(FILES_CHANGED));
-          toast(
-            `Replaced in ${done} file${done === 1 ? '' : 's'}${skipped.length ? `, skipped ${skipped.join(', ')}` : ''}`,
-          );
-        } catch (e) {
-          toast(errText(e), { tone: 'err' });
-        }
-        setRun((n) => n + 1);
-      },
+      run: () =>
+        replace(
+          groups.map(targetOf),
+          groups.map((g) => g.path),
+          true,
+        ),
     });
   return (
     <div className="ex-tree ex-hits" role="tree" aria-label="Search results">
       <div className="ex-hits-bar">
         <span className="small" role="status">
-          {found.more ? `First 200 results in ${groups.length} files` : summary}
+          {found.more ? `First 200 results in ${plural(groups.length, 'file')}` : summary}
         </span>
-        {input.replacing && <IconButton icon="replace-all" label="Replace All" toolbar onClick={confirmReplace} />}
+        {input.replacing && (
+          <IconButton icon="replace-all" label="Replace All" toolbar onClick={() => replaceAll.current?.()} />
+        )}
       </div>
       {groups.map((g) => {
         const open = !closed.has(g.path);
@@ -155,6 +161,9 @@ export function FileSearch({ input }: { input: SearchInput }) {
             else next.delete(g.path);
             return next;
           });
+        const dismiss = (label: string, keys: string[]) => (
+          <IconButton icon="close" label={label} onClick={() => drop(keys)} />
+        );
         return (
           <div key={g.path} role="group">
             <ListRow
@@ -166,6 +175,18 @@ export function FileSearch({ input }: { input: SearchInput }) {
               label={g.path.slice(slash + 1)}
               description={slash > 0 ? g.path.slice(0, slash) : undefined}
               trailing={<span className="ex-hit-count">{g.count}</span>}
+              actions={
+                <>
+                  {input.replacing && (
+                    <IconButton
+                      icon="replace-all"
+                      label="Replace All in File"
+                      onClick={() => void replace([targetOf(g)], [g.path])}
+                    />
+                  )}
+                  {dismiss('Dismiss', [g.path])}
+                </>
+              }
               onClick={toggle}
               tabIndex={0}
             />
@@ -179,7 +200,24 @@ export function FileSearch({ input }: { input: SearchInput }) {
                   expanded={null}
                   label={<Marked text={h.text} ranges={h.ranges} />}
                   trailing={<span className="small">{h.line}</span>}
-                  onClick={() => openPreview(h.path, { openLine: h.line })}
+                  actions={
+                    <>
+                      {input.replacing && (
+                        <IconButton icon="replace" label="Replace (⇧⌘1)" onClick={() => replaceLine(h)} />
+                      )}
+                      {dismiss('Dismiss', [lineKey(h)])}
+                    </>
+                  }
+                  onKeyDown={(e) => {
+                    if (!input.replacing || !e.metaKey || !e.shiftKey || e.code !== 'Digit1') return;
+                    e.preventDefault();
+                    replaceLine(h);
+                  }}
+                  onClick={() =>
+                    input.replacing
+                      ? openCompare(h.path, previewPath(targetOf(g), input))
+                      : openPreview(h.path, { openLine: h.line })
+                  }
                   tabIndex={0}
                 />
               ))}
