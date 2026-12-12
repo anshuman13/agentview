@@ -542,6 +542,11 @@ function StashMore({ label, onStash, onIgnore }: { label: string; onStash: () =>
 
 const NOT_GIT = /not a git repository/i;
 
+// Undo Commit's message refills an empty commit box; a commit clears it so a later undo of the same message fills again.
+const undoneText = (action: string, res: unknown, was: string) =>
+  action === 'undo-commit' ? ((res as { message?: string } | null)?.message ?? '') : action === 'commit' ? '' : was;
+const prefill = (status: GitStatus | null | undefined, undone: string) => status?.prepared || undone;
+
 export function Changes() {
   const { status, error } = useGit();
   const openFile = useStore((s) => s.ui.openFile);
@@ -551,6 +556,7 @@ export function Changes() {
   const [failed, setFailed] = useState('');
   const [ask, setAsk] = useState<ConfirmRequest | null>(null);
   const [stash, setStash] = useState<StashRequest | null>(null);
+  const [undone, setUndone] = useState('');
   const root = useRef<HTMLDivElement>(null);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const anchor = useRef<string | null>(null);
@@ -574,7 +580,8 @@ export function Changes() {
   const run: Run = async (action, body, onError) => {
     setFailed('');
     try {
-      await postGit(action, body);
+      const res = await postGit(action, body);
+      setUndone((was) => undoneText(action, res, was));
       kept.note(action);
       blocked.note(action, body);
       return true;
@@ -674,7 +681,7 @@ export function Changes() {
         unstaged={changes.length}
         conflicts={conflicts.length}
         head={head}
-        prepared={status?.prepared}
+        prepared={prefill(status, undone)}
         pushed={isPushed(head, graph.page)}
         recall={recallSubjects(graph.page, head)}
         onStageAll={() => run('stage', paths(changes))}

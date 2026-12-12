@@ -729,8 +729,10 @@ describe('undo commit', () => {
   it('undoes an unpushed commit with its changes staged', async () => {
     const { me } = remoteSetup();
     write(me.dir, 'a.txt', 'two\n');
-    me.sh(['commit', '-q', '-am', 'local']);
-    await post(me.dir, 'undo-commit', { hash: head(me.sh) });
+    me.sh(['commit', '-q', '-am', 'local', '-m', 'second line']);
+    expect(await post(me.dir, 'undo-commit', { hash: head(me.sh) })).toMatchObject({
+      message: 'local\n\nsecond line',
+    });
     expect(me.sh(['log', '-1', '--format=%s'])).toBe('init');
     expect(me.sh(['status', '--porcelain'])).toBe('M  a.txt');
   });

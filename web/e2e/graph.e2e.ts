@@ -773,13 +773,13 @@ test('Revert Selected shows on commits of HEAD and posts their hashes', async ({
   expect((posts[0] as { hashes: string[] }).hashes).toHaveLength(2);
 });
 
-test('Undo Commit shows on an unpushed HEAD only and asks first', async ({ page }) => {
+test('Undo Commit shows on an unpushed HEAD only, asks first and refills the message', async ({ page }) => {
   const posts: unknown[] = [];
   await page.route(
     (u) => u.pathname === '/api/git/undo-commit',
     (r) => {
       posts.push(r.request().postDataJSON());
-      return r.fulfill({ json: { ok: true } });
+      return r.fulfill({ json: { ok: true, message: 'Keep the user signed in\n\nBody line' } });
     },
   );
   await screens['source-control'](page);
@@ -790,6 +790,9 @@ test('Undo Commit shows on an unpushed HEAD only and asks first', async ({ page 
   await expect(dialog).toContainText('Undo the last commit?');
   await dialog.getByRole('button', { name: 'Undo Commit' }).click();
   await expect.poll(() => posts).toEqual([{ hash: 'abc1234'.padEnd(40, '0') }]);
+  await expect(page.getByRole('textbox', { name: 'Commit message' })).toHaveValue(
+    'Keep the user signed in\n\nBody line',
+  );
 });
 
 test('Push to Here shows on unpushed HEAD commits and posts push-to', async ({ page }) => {

@@ -209,7 +209,9 @@ async function undoCommit(cwd: string, body: Body) {
   if (parents === 0) throw new Error('The first commit cannot be undone');
   if (parents > 1) throw new Error('A merge commit cannot be undone');
   if ((await git(cwd, ['branch', '-r', '--contains', 'HEAD'])).trim()) throw new Error('This commit is already pushed');
-  return guardedGit(cwd, ['reset', '--soft', 'HEAD~1']);
+  const message = (await git(cwd, ['log', '-1', '--format=%B', 'HEAD'])).trim();
+  await guardedGit(cwd, ['reset', '--soft', 'HEAD~1']);
+  return { message };
 }
 
 // Reword HEAD and add the staged files to it; only a local, non-merge commit.
