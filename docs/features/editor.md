@@ -411,6 +411,13 @@ In the file view (`web/src/workspace/editor/ts/tsClient.ts`, only for those exte
   values, drawn as muted inline labels (`cd-inlay`) for the visible lines, asked 300 ms after an edit or a scroll.
   tsserver takes its preferences from the project's `.vscode/settings.json` `typescript.inlayHints.*` keys when set.
   Settings > Editor > Inlay hints: On, Off, or While holding ⌃⌥ (shown only while Control and Option are down).
+- Semantic highlighting (`editor/ts/semanticTokens.ts`, `/api/ts` op `semanticTokens` with the range `pos` to `end`):
+  tsserver's `encodedSemanticClassifications-full` (format 2020), or pyright's `textDocument/semanticTokens/range`
+  when the server offers it (basedpyright), sent as offset, length, type and modifier quadruples with the legend. The
+  client marks the visible lines `cm-sem-<type>` plus `cm-sem-readonly`, `cm-sem-declaration` and
+  `cm-sem-defaultLibrary`, 300 ms after an edit or a scroll, over the grammar colours: types `--syn-type`, functions
+  and methods `--syn-function`, variables `--syn-variable`, parameters the same in italics, properties
+  `--syn-property`, enum members and readonly names `--syn-constant`.
 - Diagnostics come through `@codemirror/lint` 750ms after typing stops: a wavy underline (error, warning, info
   colours), a dot in the gutter, the message on hover. The status bar shows the error and warning count before
   Ln/Col; a click or ⇧⌘M (focus in the editor) opens the Problems panel under the editor: the TypeScript and Biome

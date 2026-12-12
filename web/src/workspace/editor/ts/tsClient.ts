@@ -36,6 +36,7 @@ import { hoverKey } from './showHover';
 import { signatureHelp } from './signatureHelp';
 import { symbolHighlights } from './symbolHighlights';
 import { inlayHints } from './inlayHints';
+import { semanticTokens } from './semanticTokens';
 import { pasteImports } from './pasteImports';
 import { applySnippet, snippetSource } from '../snippets/snippets';
 import { emmetSource } from '../emmet/emmet';
@@ -483,6 +484,18 @@ export const tsInlayHints = (path: string, hold: boolean) =>
           : null;
         return r && 'hints' in r ? r.hints : null;
       }, hold)
+    : [];
+
+// Parameters, types, functions and readonly names coloured from the language server's semantic tokens.
+export const tsSemanticTokens = (path: string) =>
+  isTsFile(path) || isPyFile(path)
+    ? semanticTokens(async (view, from, to) => {
+        const target = view.state.facet(formatTarget);
+        const r = target
+          ? await requestTsText(target, 'semanticTokens', view.state.doc.toString(), { pos: from, end: to })
+          : null;
+        return r && 'semantic' in r ? r.semantic : null;
+      })
     : [];
 
 export const TS_KEYS = [

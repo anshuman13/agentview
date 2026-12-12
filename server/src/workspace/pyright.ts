@@ -31,7 +31,11 @@ type WorkspaceEdit = {
   documentChanges?: { textDocument?: { uri: string }; edits?: TextEdit[] }[];
 };
 type LspDiagnostic = { range: Range; message: string; severity?: number; code?: string | number };
-type Capabilities = { inlayHintProvider?: unknown; executeCommandProvider?: { commands?: string[] } };
+type Capabilities = {
+  inlayHintProvider?: unknown;
+  semanticTokensProvider?: { legend: { tokenTypes: string[]; tokenModifiers: string[] }; range?: unknown };
+  executeCommandProvider?: { commands?: string[] };
+};
 type Pending = { resolve: (v: unknown) => void; reject: (err: Error) => void; timer: Timer };
 type Message = {
   id?: number | string;
@@ -40,6 +44,16 @@ type Message = {
   result?: unknown;
   error?: { message: string };
 };
+
+// The token types and modifiers the client asks for: LSP's standard lists.
+const LSP_TOKEN_TYPES =
+  'namespace type class enum interface struct typeParameter parameter variable property enumMember event function method macro keyword modifier comment string number regexp operator decorator'.split(
+    ' ',
+  );
+const LSP_TOKEN_MODIFIERS =
+  'declaration definition readonly static deprecated abstract async modification documentation defaultLibrary'.split(
+    ' ',
+  );
 
 const IDLE_MS = 10 * 60_000;
 const REQUEST_MS = 30_000;
@@ -189,6 +203,12 @@ export class PyServer {
           documentSymbol: { hierarchicalDocumentSymbolSupport: true },
           callHierarchy: {},
           inlayHint: {},
+          semanticTokens: {
+            requests: { range: true },
+            tokenTypes: LSP_TOKEN_TYPES,
+            tokenModifiers: LSP_TOKEN_MODIFIERS,
+            formats: ['relative'],
+          },
         },
       },
     });
@@ -780,6 +800,28 @@ async function inlayHints(a: Ask): Promise<TsReply> {
   };
 }
 
+// The semantic tokens between the offsets pos and end when the server has them (basedpyright does), LSP's relative
+// lines and characters turned into offsets of the text.
+async function semanticTokens(a: Ask): Promise<TsReply> {
+  const provider = (await a.server.capabilities).semanticTokensProvider;
+  if (!provider?.range) return { semantic: { types: [], modifiers: [], data: [] } };
+  const end = Math.min(a.end ?? a.text.length, a.text.length);
+  const r = await a.server.request<{ data: number[] } | null>('textDocument/semanticTokens/range', {
+    textDocument: { uri: uriOf(a.file) },
+    range: { start: posAt(a.text, Math.min(a.pos, end)), end: posAt(a.text, end) },
+  });
+  const raw = r?.data ?? [];
+  const data: number[] = [];
+  let lineStart = 0;
+  let char = 0;
+  for (let i = 0; i + 4 < raw.length; i += 5) {
+    for (let n = 0; n < raw[i]; n++) lineStart = a.text.indexOf('\n', lineStart) + 1;
+    char = raw[i] ? raw[i + 1] : char + raw[i + 1];
+    data.push(lineStart + char, raw[i + 2], raw[i + 3], raw[i + 4]);
+  }
+  return { semantic: { types: provider.legend.tokenTypes, modifiers: provider.legend.tokenModifiers, data } };
+}
+
 // The server's organize imports command when it lists one (older pyright's pyright.organizeimports), applied
 // through the workspace/applyEdit requests it sends back.
 async function organizeImports(a: Ask): Promise<TsReply> {
@@ -820,6 +862,7 @@ export async function ruffImports(root: string, rel: string, text: string): Prom
 const OPS: Partial<Record<TsOp, (a: Ask) => Promise<TsReply>>> = {
   completions,
   inlayHints,
+  semanticTokens,
   organizeImports,
   callHierarchy: (a) => callHierarchy(a),
   callsIncoming: (a) => callHierarchy(a, 'in'),
@@ -875,6 +918,7 @@ const NONE: Partial<Record<TsOp, TsReply>> = {
   navto: { symbols: [] },
   refactors: { refactors: [] },
   inlayHints: { hints: [] },
+  semanticTokens: { semantic: { types: [], modifiers: [], data: [] } },
   callHierarchy: { calls: [] },
   callsIncoming: { calls: [] },
   callsOutgoing: { calls: [] },

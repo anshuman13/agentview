@@ -333,6 +333,7 @@ export function chatFileRoutes(): Record<string, Entry<ChatCtx>> {
           'navto',
           'fileRename',
           'inlayHints',
+          'semanticTokens',
           'callHierarchy',
           'callsIncoming',
           'callsOutgoing',

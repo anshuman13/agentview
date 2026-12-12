@@ -66,6 +66,7 @@ import {
   tsFeatures,
   tsInlayHints,
   tsLinkedRanges,
+  tsSemanticTokens,
 } from './editor/ts/tsClient';
 import { CallHierarchy } from './editor/ts/CallHierarchy';
 import { References } from './editor/ts/References';
@@ -322,6 +323,7 @@ export function Editor({
             large ? [] : cssVarFeatures(file.path),
             large ? [] : jsonSchemaFeatures(file.path),
             inlay === 'off' || large ? [] : tsInlayHints(file.path, inlay === 'hold'),
+            large ? [] : tsSemanticTokens(file.path),
             words && !large && !isTsFile(file.path) ? wordCompletions : [],
             !large && !isTsFile(file.path) ? snippetCompletions : [],
             emmetOn && !large ? emmet(file.path) : [],

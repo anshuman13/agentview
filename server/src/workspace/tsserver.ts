@@ -612,6 +612,51 @@ async function inlayHints(server: TsServer, file: string, text: string, from: nu
   };
 }
 
+// tsserver's 2020 token legend: each span's classification is (type + 1) << 8 | modifier bits.
+const TS_TOKEN_TYPES = [
+  'class',
+  'enum',
+  'interface',
+  'namespace',
+  'typeParameter',
+  'type',
+  'parameter',
+  'variable',
+  'enumMember',
+  'property',
+  'function',
+  'member',
+];
+const TS_TOKEN_MODIFIERS = ['declaration', 'static', 'async', 'readonly', 'defaultLibrary', 'local'];
+
+// tsserver's encoded spans (offset, length, classification) as offset, length, type and modifiers.
+function tsTokenQuads(spans: number[]) {
+  const data: number[] = [];
+  for (let i = 0; i + 2 < spans.length; i += 3) {
+    const c = spans[i + 2];
+    if (c >> 8 > 0) data.push(spans[i], spans[i + 1], (c >> 8) - 1, c & 255);
+  }
+  return data;
+}
+
+// The semantic tokens between the offsets from and to of text.
+async function semanticTokens(
+  server: TsServer,
+  file: string,
+  text: string,
+  from: number,
+  to: number,
+): Promise<TsReply> {
+  const start = Math.min(from, text.length);
+  const r = await server.request<{ spans: number[] } | undefined>('encodedSemanticClassifications-full', {
+    file,
+    start,
+    length: Math.max(0, Math.min(to, text.length) - start),
+    format: '2020',
+  });
+  return { semantic: { types: TS_TOKEN_TYPES, modifiers: TS_TOKEN_MODIFIERS, data: tsTokenQuads(r?.spans ?? []) } };
+}
+
 type CallItem = { name: string; kind: string; file: string; selectionSpan: { start: Loc }; containerName?: string };
 type CallSpan = { start: Loc };
 
@@ -785,6 +830,7 @@ const OPS: Record<TsOp, (a: Ask) => Promise<TsReply>> = {
   navto: async (a) => (a.name ? navto(a.server, a.at.file, a.name) : { error: 'navto needs a name' }),
   fileRename: async (a) => (a.name ? fileRename(a.server, a.from, a.name) : { error: 'fileRename needs a path' }),
   inlayHints: (a) => inlayHints(a.server, a.at.file, a.text, a.pos, a.end ?? a.text.length),
+  semanticTokens: (a) => semanticTokens(a.server, a.at.file, a.text, a.pos, a.end ?? a.text.length),
   callHierarchy: (a) => callHierarchy(a.server, a.at),
   callsIncoming: (a) => callHierarchy(a.server, a.at, 'in'),
   callsOutgoing: (a) => callHierarchy(a.server, a.at, 'out'),

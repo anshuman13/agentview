@@ -943,6 +943,31 @@ body:has(.overlay) .cd-addchat {
 .cd-editor .cm-editor.cd-inlay-hold:not(.cd-inlay-held) .cd-inlay {
   display: none;
 }
+/* Semantic tokens from tsserver or pyright, drawn over the grammar colours (which can sit inside or around them). */
+.cd-editor :is(.cm-sem-class, .cm-sem-interface, .cm-sem-enum, .cm-sem-type, .cm-sem-typeParameter, .cm-sem-namespace),
+.cd-editor
+  :is(.cm-sem-class, .cm-sem-interface, .cm-sem-enum, .cm-sem-type, .cm-sem-typeParameter, .cm-sem-namespace)
+  * {
+  color: var(--syn-type);
+}
+.cd-editor :is(.cm-sem-function, .cm-sem-member, .cm-sem-method),
+.cd-editor :is(.cm-sem-function, .cm-sem-member, .cm-sem-method) * {
+  color: var(--syn-function);
+}
+.cd-editor :is(.cm-sem-parameter, .cm-sem-parameter *) {
+  color: var(--syn-variable);
+  font-style: italic;
+}
+.cd-editor :is(.cm-sem-variable, .cm-sem-variable *) {
+  color: var(--syn-variable);
+}
+.cd-editor :is(.cm-sem-property, .cm-sem-property *) {
+  color: var(--syn-property);
+}
+.cd-editor :is(.cm-sem-enumMember, .cm-sem-variable.cm-sem-readonly, .cm-sem-property.cm-sem-readonly),
+.cd-editor :is(.cm-sem-enumMember, .cm-sem-variable.cm-sem-readonly, .cm-sem-property.cm-sem-readonly) * {
+  color: var(--syn-constant);
+}
 /* A file tab dragged from the other group: the shade over the group it would move into. */
 .cd-group.drop-target {
   position: relative;

@@ -223,6 +223,9 @@
   --syn-type: var(--hue-amber);
   --syn-property: var(--hue-magenta);
   --syn-definition: #70b8ff;
+  --syn-function: #dcdcaa;
+  --syn-variable: #9cdcfe;
+  --syn-constant: #4fc1ff;
   --syn-invalid: var(--hue-red);
   --bracket-1: #ffd700;
   --bracket-2: #da70d6;
@@ -310,6 +313,9 @@
   --syn-type: var(--hue-amber);
   --syn-property: var(--hue-magenta);
   --syn-definition: #0051c2;
+  --syn-function: #795e26;
+  --syn-variable: #001080;
+  --syn-constant: #0070c1;
   --syn-invalid: var(--hue-red);
   --bracket-1: #0431fa;
   --bracket-2: #319331;

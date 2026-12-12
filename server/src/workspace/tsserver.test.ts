@@ -346,6 +346,21 @@ describe('tsQuery', () => {
     });
   });
 
+  it('gives semantic tokens as offset, length, type and modifiers', async () => {
+    const r = await tsQuery(server, 'main.ts', main, 'semanticTokens', 0, undefined, undefined, [], main.length);
+    if (!('semantic' in r)) throw new Error('no tokens');
+    const { types, modifiers, data } = r.semantic;
+    const tokens = [];
+    for (let i = 0; i < data.length; i += 4)
+      tokens.push({
+        text: main.slice(data[i], data[i] + data[i + 1]),
+        type: types[data[i + 2]],
+        mods: modifiers.filter((_, b) => data[i + 3] & (1 << b)),
+      });
+    expect(tokens).toContainEqual({ text: 'sum', type: 'variable', mods: ['declaration', 'readonly'] });
+    expect(tokens).toContainEqual({ text: 'add', type: 'function', mods: [] });
+  });
+
   it('reads inlay hint preferences from the project settings', () => {
     const dir = mkdtempSync(path.join(os.tmpdir(), 'av-inlay-'));
     mkdirSync(path.join(dir, '.vscode'));

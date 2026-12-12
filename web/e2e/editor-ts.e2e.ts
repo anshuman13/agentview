@@ -1051,6 +1051,57 @@ test('Inlay hints draw parameter names and inferred types in both themes', async
   }
 });
 
+test('Semantic highlighting marks a parameter and a type reference in both themes', async ({ page }, info) => {
+  const code = 'interface Box {\n  size: number;\n}\n\nexport function area(box: Box) {\n  return box.size;\n}\n';
+  const at = (word: string, from = 0) => code.indexOf(word, from);
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => r.fulfill({ json: { content: code, mtime: 1 } }),
+  );
+  await page.route(
+    (u) => u.pathname === '/api/ts',
+    (r) => {
+      const body = r.request().postDataJSON() as { op: string };
+      if (body.op !== 'semanticTokens') return r.fulfill({ json: { error: 'stub' } });
+      const data = [
+        [at('Box'), 3, 2, 1],
+        [at('size'), 4, 9, 1],
+        [at('area'), 4, 10, 1],
+        [at('box'), 3, 6, 1],
+        [at('Box', at('box')), 3, 2, 0],
+        [at('box', at('return')), 3, 6, 0],
+        [at('size', at('return')), 4, 9, 0],
+      ].flat();
+      return r.fulfill({
+        json: {
+          semantic: {
+            types: ['class', 'enum', 'interface', 'namespace', 'typeParameter', 'type', 'parameter', 'variable'].concat(
+              ['enumMember', 'property', 'function', 'member'],
+            ),
+            modifiers: ['declaration', 'static', 'async', 'readonly', 'defaultLibrary', 'local'],
+            data,
+          },
+        },
+      });
+    },
+  );
+  for (const scheme of ['dark', 'light'] as const) {
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+    await openExplorer(page);
+    await page.getByRole('tree', { name: 'Files' }).locator('[data-path="server/src/session/compaction.ts"]').click();
+    const params = page.locator('.cd-pane .cm-sem-parameter');
+    await expect(params).toHaveText(['box', 'box']);
+    await expect(params.first()).toHaveClass(/cm-sem-declaration/);
+    await expect(page.locator('.cd-pane .cm-sem-interface')).toHaveText(['Box', 'Box']);
+    await expect(page.locator('.cd-pane .cm-line').nth(4).locator('.cm-sem-interface')).not.toHaveClass(
+      /cm-sem-declaration/,
+    );
+    await expect(page.locator('.cd-pane .cm-sem-function')).toHaveText('area');
+    await page.locator('.cd-pane .cm-editor').screenshot({ path: info.outputPath(`editor-semantic-${scheme}.png`) });
+    await page.reload();
+  }
+});
+
 test('Snippets: log expands with Tab through its stops, project snippets are listed', async ({ page }, info) => {
   await page.route(
     (u) => u.pathname === '/api/file',
