@@ -15,6 +15,17 @@
   width: 100%;
   resize: none;
 }
+.scm-message {
+  position: relative;
+}
+.scm-message textarea {
+  padding-right: var(--space-24);
+}
+.scm-generate {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+}
 .scm-commit textarea::placeholder {
   white-space: nowrap;
   overflow: hidden;

@@ -1,8 +1,8 @@
-import { query } from '@anthropic-ai/claude-agent-sdk';
-import type { Account, ChatEvent } from '../../../../../shared/protocol.js';
+import type { ChatEvent } from '../../../../../shared/protocol.js';
 import { listAll } from '../../allChats.js';
 import { provider } from '../../registry.js';
-import { configDir, freshAccount, isLimited, stopOnOverage, verifyLimit } from '../accounts.js';
+import { freshAccount, isLimited, verifyLimit } from '../accounts.js';
+import { haiku } from '../haiku.js';
 import { listBin } from './bin.js';
 import { readSummaries, saveSummaries, type Summaries } from '../../summaryStore.js';
 
@@ -47,34 +47,6 @@ export const summaryPrompt = (firstPrompt: string, excerpt: string) =>
 
 const oneLine = (text: string) => text.replace(/\s+/g, ' ').trim().slice(0, MAX_LINE);
 
-async function haiku(prompt: string, account: Account) {
-  const dir = configDir(account);
-  const abortController = new AbortController();
-  const timer = setTimeout(() => abortController.abort(), TIMEOUT);
-  try {
-    const q = query({
-      prompt,
-      options: {
-        model: 'haiku',
-        persistSession: false,
-        settingSources: [],
-        maxTurns: 1,
-        tools: [],
-        thinking: { type: 'disabled' },
-        abortController,
-        env: { ...process.env, ...(dir && { CLAUDE_CONFIG_DIR: dir }) },
-      },
-    });
-    for await (const m of q) {
-      stopOnOverage(account, m);
-      if (m.type === 'result') return m.subtype === 'success' ? m.result : '';
-    }
-    return '';
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
 // An empty or failed answer is saved as an empty summary, so the chat is not retried until it changes.
 // Summaries are kept as each chat finishes, so an overage stop only leaves the rest for the next pass.
 async function summarisePass(running: Set<string>) {
@@ -87,7 +59,7 @@ async function summarisePass(running: Set<string>) {
       .transcripts.read(x.sessionId)
       .catch(() => null);
     const text = oneLine(
-      await haiku(summaryPrompt(x.firstPrompt ?? '', excerptOf(events ?? [])), account).catch((err) => {
+      await haiku(summaryPrompt(x.firstPrompt ?? '', excerptOf(events ?? [])), account, TIMEOUT).catch((err) => {
         if (isLimited(account)) throw err;
         return '';
       }),

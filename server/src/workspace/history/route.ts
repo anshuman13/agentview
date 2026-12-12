@@ -1,6 +1,7 @@
 import { historyAction } from './actions.js';
 import { blame, fileLog } from './blame.js';
 import { commitDetail, revTree } from './commit.js';
+import { commitMessage } from './commitMessage.js';
 import { commitStats, compareRefs, fileAt, graphPage, searchCommits } from './graph.js';
 import { branchPrs } from '../../integrations/github.js';
 import { patchOf } from './patch.js';
@@ -24,7 +25,7 @@ const READS: Record<string, (cwd: string, query: URLSearchParams) => Promise<unk
 // The Source Control history routes under /api/git/; undefined for a route this folder does not serve.
 // `log` with a path is file or line history; without one it stays `gitRoute`'s commits-since list.
 export function historyRoute(cwd: string, route: string, query: URLSearchParams, body: Record<string, unknown> | null) {
-  if (body) return historyAction(cwd, route, body);
+  if (body) return route === 'commit-message' ? commitMessage(cwd) : historyAction(cwd, route, body);
   if (route === 'log') return query.get('path') ? fileLog(cwd, query) : undefined;
   return Object.hasOwn(READS, route) ? READS[route](cwd, query) : undefined;
 }

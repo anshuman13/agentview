@@ -357,7 +357,6 @@
  "style/noProcessEnv assistant/src/jobs/jobs.ts": 1,
  "style/noProcessEnv assistant/src/slack/slack.ts": 1,
  "style/noProcessEnv server/src/agent/claude/sessions/history.ts": 1,
- "style/noProcessEnv server/src/agent/claude/sessions/summaries.ts": 1,
  "style/noProcessEnv server/src/session/build/findings.ts": 1,
  "style/useNodejsImportProtocol web/src/styles/desktopOnly.test.ts": 2,
  "style/useNodejsImportProtocol web/src/styles/focus.test.ts": 2,

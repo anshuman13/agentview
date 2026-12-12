@@ -171,6 +171,31 @@ test('the palette runs Git: Fetch and Git: Checkout to... with no file open', as
     await expect(page.getByRole('option', { name: new RegExp(`^${name}`) })).toBeVisible();
 });
 
+test('Generate Commit Message fills the box and asks before replacing typed text', async ({ page }, info) => {
+  let answer = 'Add login retry';
+  await page.route(
+    (u) => u.pathname === '/api/git/commit-message',
+    (r) => r.fulfill({ json: { message: answer } }),
+  );
+  await screens['source-control'](page);
+  const box = page.getByRole('textbox', { name: 'Commit message' });
+  await page.getByRole('button', { name: 'Generate Commit Message' }).click();
+  await expect(box).toHaveValue('Add login retry');
+
+  answer = 'Fix login retry';
+  await page.evaluate(() => window.dispatchEvent(new Event('agentview:palette')));
+  await page.keyboard.type('Git: Generate Commit');
+  await page.getByRole('option', { name: /Git: Generate Commit Message/ }).click();
+  const dialog = page.getByRole('alertdialog');
+  await expect(dialog).toContainText('Replace message?');
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(box).toHaveValue('Add login retry');
+  await page.getByRole('button', { name: 'Generate Commit Message' }).click();
+  await dialog.getByRole('button', { name: 'Replace' }).click();
+  await expect(box).toHaveValue('Fix login retry');
+  await page.locator('.scm-commit').screenshot({ path: info.outputPath('generate.png') });
+});
+
 test('copies the working changes as a patch and applies one from the clipboard', async ({ page }) => {
   const revs: string[] = [];
   const posts: unknown[] = [];

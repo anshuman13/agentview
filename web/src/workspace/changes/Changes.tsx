@@ -76,6 +76,8 @@ function CommitBox({
   head,
   prepared,
   onCommit,
+  onAsk,
+  onError,
 }: {
   branch: string;
   changed: number;
@@ -83,6 +85,8 @@ function CommitBox({
   head?: string;
   prepared?: string;
   onCommit: (body: { message: string; amend?: boolean }) => Promise<boolean>;
+  onAsk: (ask: ConfirmRequest) => void;
+  onError: (text: string) => void;
 }) {
   const [message, setMessage] = useState('');
   useEffect(() => {
@@ -98,6 +102,29 @@ function CommitBox({
   };
   const box = useRef<HTMLTextAreaElement>(null);
   useScmCommand('git:commit', () => (canCommit ? void commit() : box.current?.focus()));
+  const [writing, setWriting] = useState(false);
+  // Typed text is only replaced after the Confirm; the answer is checked against the box as it is when it comes back.
+  const generate = async () => {
+    if (writing) return;
+    setWriting(true);
+    onError('');
+    try {
+      const { message: text } = (await postGit('commit-message', {})) as { message: string };
+      if (!box.current?.value.trim()) return setMessage(text);
+      onAsk({
+        title: 'Replace message?',
+        detail: `Replace the typed message with "${text}"?`,
+        action: 'Replace',
+        neutral: true,
+        run: async () => setMessage(text),
+      });
+    } catch (err) {
+      onError(errText(err));
+    } finally {
+      setWriting(false);
+    }
+  };
+  useScmCommand('git:generateMessage', () => void generate());
   const toggleAmend = (on: boolean) => {
     setAmend(on);
     if (!on) return setMessage('');
@@ -110,24 +137,34 @@ function CommitBox({
   if (changed === 0 && !head) return null;
   return (
     <div className="scm-commit">
-      <TextField
-        bare
-        multiline
-        className="ui-text"
-        ref={box}
-        value={message}
-        rows={Math.min(6, message.split('\n').length)}
-        aria-label="Commit message"
-        placeholder={`Message (⌘Enter to ${amend ? 'amend' : 'commit'}${branch ? ` on ${branch}` : ''})`}
-        spellCheck={false}
-        onChange={(e) => setMessage(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
-            e.preventDefault();
-            void commit();
-          }
-        }}
-      />
+      <div className="scm-message">
+        <TextField
+          bare
+          multiline
+          className="ui-text"
+          ref={box}
+          value={message}
+          rows={Math.min(6, message.split('\n').length)}
+          aria-label="Commit message"
+          placeholder={`Message (⌘Enter to ${amend ? 'amend' : 'commit'}${branch ? ` on ${branch}` : ''})`}
+          spellCheck={false}
+          onChange={(e) => setMessage(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+              e.preventDefault();
+              void commit();
+            }
+          }}
+        />
+        <IconButton
+          icon={writing ? 'loading' : 'sparkle'}
+          spin={writing}
+          className="scm-generate"
+          label="Generate Commit Message"
+          disabled={writing || changed === 0}
+          onClick={() => void generate()}
+        />
+      </div>
       <Switch
         size="sm"
         label="Amend"
@@ -495,6 +532,8 @@ export function Changes() {
         head={headOf(status, graph.page)}
         prepared={status?.prepared}
         onCommit={(body) => run('commit', body)}
+        onAsk={setAsk}
+        onError={setFailed}
       />
       {(failed || error) &&
         (NOT_GIT.test(failed || error) ? (
