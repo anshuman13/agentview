@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { git } from '../git.js';
 import { execText } from '../../execText.js';
@@ -166,6 +166,25 @@ async function stashRename(cwd: string, body: Body) {
   const sha = (await git(cwd, ['rev-parse', ref])).trim();
   await guardedGit(cwd, ['stash', 'drop', ref]);
   return guardedGit(cwd, ['stash', 'store', '-m', message, sha]);
+}
+
+// Add untracked paths to the repo root .gitignore, anchored at the root; a folder ends in /.
+async function ignore(cwd: string, body: Body) {
+  const paths = Array.isArray(body.paths) ? body.paths.filter((p): p is string => typeof p === 'string' && !!p) : [];
+  if (!paths.length) throw new Error('Pick a file');
+  const top = (await git(cwd, ['rev-parse', '--show-toplevel'])).trim();
+  const lines: string[] = [];
+  for (const p of paths) {
+    const file = path.relative(top, safeResolve(cwd, p)).split(path.sep).join('/');
+    if (!file) throw new Error('Pick a file');
+    if ((await git(cwd, ['ls-files', '--', p])).trim()) throw new Error(`${p} is tracked; untrack it first`);
+    lines.push(`/${file}${p.endsWith('/') ? '/' : ''}`);
+  }
+  const target = path.join(top, '.gitignore');
+  const old = existsSync(target) ? readFileSync(target, 'utf8') : '';
+  const have = new Set(old.split('\n').map((l) => l.trim()));
+  const add = [...new Set(lines)].filter((l) => !have.has(l));
+  if (add.length) writeFileSync(target, `${old}${old && !old.endsWith('\n') ? '\n' : ''}${add.join('\n')}\n`);
 }
 
 // Undo HEAD with a soft reset so its changes come back staged; only a local, single-parent commit.
@@ -646,6 +665,7 @@ const ACTIONS: Record<string, (cwd: string, body: Body) => Promise<unknown>> = {
   'stash-pop': (cwd, body) => stashRestore(cwd, body, 'pop'),
   'stash-drop': (cwd, body) => guardedGit(cwd, ['stash', 'drop', stashRef(body)]),
   'stash-file': stashFile,
+  ignore,
   'stash-rename': stashRename,
   'stash-branch': async (cwd, body) => {
     const name = await newRefName(cwd, body, 'branch');

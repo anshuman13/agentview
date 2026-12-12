@@ -1256,3 +1256,21 @@ describe('patches', () => {
     expect(other.sh(['status', '--porcelain'])).toBe('UU a.txt');
   });
 });
+
+describe('ignore', () => {
+  it('appends untracked paths to the root .gitignore once and refuses tracked ones', async () => {
+    const r = tempRepo();
+    write(r.dir, 'a.txt', 'a\n');
+    r.sh(['add', '.']);
+    r.sh(['commit', '-q', '-m', 'init']);
+    write(r.dir, '.gitignore', 'node_modules');
+    mkdirSync(path.join(r.dir, 'out'));
+    write(r.dir, 'out/x.log', 'x\n');
+    write(r.dir, 'scratch.txt', 's\n');
+    await post(r.dir, 'ignore', { paths: ['scratch.txt', 'out/'] });
+    await post(r.dir, 'ignore', { paths: ['scratch.txt'] });
+    expect(readFileSync(path.join(r.dir, '.gitignore'), 'utf8')).toBe('node_modules\n/scratch.txt\n/out/\n');
+    expect(r.sh(['status', '--porcelain', '-uall'])).toBe('?? .gitignore');
+    await expect(post(r.dir, 'ignore', { paths: ['a.txt'] })).rejects.toThrow('a.txt is tracked; untrack it first');
+  });
+});

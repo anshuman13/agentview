@@ -50,9 +50,10 @@ type Run = (action: string, body: object, onError?: (error: string) => boolean) 
 type Side = 'ours' | 'theirs';
 const EDITED = /has edits beyond the conflict markers/;
 const paths = (list: GitFile[]) => ({ paths: list.map((f) => f.path) });
+const isUntracked = (f: GitFile) => f.status === '?';
 const stashOf = (list: GitFile[]): StashRequest => ({
   ...paths(list),
-  untracked: list.some((f) => f.status === '?'),
+  untracked: list.some(isUntracked),
 });
 const letterOf = (f: GitFile) => (f.conflict ? '!' : f.status === '?' ? 'U' : f.status);
 const STATUS: Record<string, string> = {
@@ -219,6 +220,7 @@ function RowMenuItems({
   cwd,
   onOpen,
   onStash,
+  onIgnore,
   onDiscard,
   onResolve,
   sides,
@@ -228,6 +230,7 @@ function RowMenuItems({
   cwd: string;
   onOpen: () => void;
   onStash: () => void;
+  onIgnore?: () => void;
   onDiscard?: () => void;
   onResolve?: (side: Side) => void;
   sides?: { ours: string; theirs: string };
@@ -267,6 +270,11 @@ function RowMenuItems({
       <MenuItem icon="git-stash" onClick={onStash}>
         Stash Changes...
       </MenuItem>
+      {onIgnore && (
+        <MenuItem icon="eye-closed" onClick={onIgnore}>
+          Add to .gitignore
+        </MenuItem>
+      )}
       {onDiscard && (
         <>
           <MenuSeparator />
@@ -391,19 +399,22 @@ function Section({
   );
 }
 
-function StashMore({ label, onStash }: { label: string; onStash: () => void }) {
+function StashMore({ label, onStash, onIgnore }: { label: string; onStash: () => void; onIgnore?: () => void }) {
   const [open, setOpen] = useState(false);
+  const pick = (fn: () => void) => () => {
+    setOpen(false);
+    fn();
+  };
   return (
     <MoreMenu open={open} setOpen={setOpen}>
-      <MenuItem
-        icon="git-stash"
-        onClick={() => {
-          setOpen(false);
-          onStash();
-        }}
-      >
+      <MenuItem icon="git-stash" onClick={pick(onStash)}>
         {label}
       </MenuItem>
+      {onIgnore && (
+        <MenuItem icon="eye-closed" onClick={pick(onIgnore)}>
+          Add Untracked to .gitignore
+        </MenuItem>
+      )}
     </MoreMenu>
   );
 }
@@ -488,6 +499,8 @@ export function Changes() {
 
   const discard = (list: GitFile[]) => setAsk({ ...discardAsk(list), run: () => run('discard', paths(list)) });
   const stashFiles = (list: GitFile[]) => setStash(stashOf(list));
+  const untracked = changes.filter(isUntracked);
+  const ignore = (list: GitFile[]) => run('ignore', paths(list));
   useScmCommand('git:stash', () => setStash({}));
   useScmCommand('git:branch', () => setAsk(branchFromAsk('HEAD', run)));
   // Take a conflicted file from one side; the server refuses a file edited by hand until the Confirm says so.
@@ -612,7 +625,11 @@ export function Changes() {
             <>
               <IconButton icon="discard" label="Discard All Changes" onClick={() => discard(changes)} />
               <IconButton icon="add" label="Stage All Changes" onClick={() => run('stage', paths(changes))} />
-              <StashMore label="Stash Changes..." onStash={() => setStash({})} />
+              <StashMore
+                label="Stash Changes..."
+                onStash={() => setStash({})}
+                onIgnore={untracked.length ? () => ignore(untracked) : undefined}
+              />
             </>
           }
           rowActions={(f) => (
@@ -624,6 +641,7 @@ export function Changes() {
               cwd={cwd}
               onOpen={() => open(f)}
               onStash={() => stashFiles(targets(f, changes))}
+              onIgnore={f.status === '?' ? () => ignore(targets(f, changes).filter(isUntracked)) : undefined}
               onDiscard={() => discard(targets(f, changes))}
               viewed={viewedItem(f)}
             />
