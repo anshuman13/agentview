@@ -46,6 +46,9 @@ lines were deleted, built by `changeRanges.ts` from the file's `original` text a
 on a bar opens a peek under the change with the HEAD text, Stage Change and Unstage Change (that block only, see workspace.md), Revert Change (one undo step, the file turns dirty) and
 previous and next arrows; Esc closes it. ⌥F5 and ⇧⌥F5 (palette: Editor: Go to Next Change, Go to Previous Change) move
 the caret to the next or previous change, wrapping around the file.
+In every diff view (inline or split against HEAD, Compare with Saved, Compare with Selected) F7 and ⇧F7, also ⌥F5 and
+⇧⌥F5 there (palette: Editor: Go to Next Difference, Go to Previous Difference, `changes/diffNav.ts`), move the caret to
+the next or previous hunk, wrapping around; the split sides scroll together and Changes only keeps the rest collapsed.
 
 ## Keys and editing aids
 

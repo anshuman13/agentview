@@ -611,3 +611,45 @@ test('Markdown authoring: link path and heading completions, URL paste, missing 
   await expect(panel.getByRole('status')).toHaveText('1 problem in 1 file');
   await expect(panel.getByRole('treeitem').nth(1)).toContainText("No file found at 'nope.md'");
 });
+
+test('F7 and Shift+F7 step through the differences of inline and split diffs', async ({ page }) => {
+  const old = Array.from({ length: 90 }, (_, i) => `const line${i + 1} = ${i + 1};`);
+  const now = old.map((l, i) => ([9, 44, 79].includes(i) ? l.replace(' = ', ' = 100 + ') : l));
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => r.fulfill({ json: { content: now.join('\n'), original: old.join('\n'), mtime: 1 } }),
+  );
+  await page.goto('/');
+  await page.locator('.activitybar [data-view="changes"]').click();
+  await page.locator('.scm-file').filter({ hasText: 'login.ts' }).click();
+  const pane = page.locator('.cd-pane');
+  const collapsed = pane.locator('.cm-collapsedLines');
+  await expect(collapsed.first()).toBeVisible();
+  const folds = await collapsed.count();
+  const active = pane.locator('.cm-activeLine');
+
+  await pane.locator('.cm-line').filter({ hasText: 'line10 = 100' }).click();
+  await page.keyboard.press('F7');
+  await expect(active).toContainText('line45 = 100');
+  await page.keyboard.press('F7');
+  await expect(active).toContainText('line80 = 100');
+  await page.keyboard.press('F7');
+  await expect(active).toContainText('line10 = 100');
+  await page.keyboard.press('Shift+F7');
+  await expect(active).toContainText('line80 = 100');
+  await page.keyboard.press('Alt+F5');
+  await expect(active).toContainText('line10 = 100');
+  await expect(collapsed).toHaveCount(folds);
+
+  await pane.getByRole('button', { name: 'Show the change side by side' }).click();
+  const b = pane.locator('.cm-merge-b');
+  await b.locator('.cm-line').filter({ hasText: 'line10 = 100' }).click();
+  await page.keyboard.press('F7');
+  await expect(b.locator('.cm-activeLine')).toContainText('line45 = 100');
+  await page.keyboard.press('Shift+Alt+F5');
+  await expect(b.locator('.cm-activeLine')).toContainText('line10 = 100');
+  await page.keyboard.press('Shift+F7');
+  await expect(b.locator('.cm-activeLine')).toContainText('line80 = 100');
+  await expect(pane.locator('.cm-merge-a .cm-line').filter({ hasText: 'line80 = 80' })).toBeInViewport();
+  await expect(b.locator('.cm-collapsedLines')).toHaveCount(folds);
+});

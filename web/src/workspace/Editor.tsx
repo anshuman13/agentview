@@ -15,6 +15,7 @@ import { stageChange, unstageChange } from './changes/stageChange';
 import { lineComments } from './changes/lineComment';
 import { deletedLineGutter } from './changes/deletedLines';
 import { changeGutter } from './changes/changeGutter';
+import { diffNavKeys } from './changes/diffNav';
 import { reloadIndexRev } from './graph/RevisionFile';
 import { conflictMarkers } from './changes/conflictMarkers';
 import { useGit } from './changes/gitStatus';
@@ -360,6 +361,7 @@ export function Editor({
         !large && hasColors(file.path) ? colorSwatches(file.path) : [],
         sticky && !diff && !large ? stickyScrollView : [],
         mini && !diff && !large ? minimapView : [],
+        diff ? diffNavKeys() : [],
         diff && !split
           ? [
               unifiedMergeView({

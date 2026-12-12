@@ -139,6 +139,8 @@ With a file shown also: ⇧⌘O Go to Symbol in Editor and ⌘T Go to Symbol in 
 
 In a file with a HEAD version also: ⌥F5 Go to Next Change and ⇧⌥F5 Go to Previous Change.
 
+In a diff view: F7 Go to Next Difference and ⇧F7 Go to Previous Difference, also ⌥F5 and ⇧⌥F5 there.
+
 With a file shown, palette only (no key, as in VS Code): File: Revert File, File: Compare with Saved and File:
 Compare Active File With...
 

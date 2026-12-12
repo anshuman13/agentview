@@ -6,11 +6,12 @@ import { keyText, MAC } from '../../../app/shell/workbench/keys';
 import { keyLabel } from '../commands';
 import { VSCODE_KEYS } from '../keymap';
 import { TS_KEYS } from '../ts/tsClient';
+import { DIFF_KEYS } from '../../changes/diffNav';
 import { keyConflicts, keyOverrides, normalKey, setKeyOverride, strokeOf, withOverrides } from './keybindings';
 import { keyRows, WORKBENCH_KEYS, type KeyRow } from './workbenchKeys';
 import './keybindings.css';
 
-const EDITOR_KEYS = [...VSCODE_KEYS, ...TS_KEYS];
+const EDITOR_KEYS = [...VSCODE_KEYS, ...TS_KEYS, ...DIFF_KEYS];
 // Every binding a new key could clash with: editor and workbench keys, the file view's ⌘S included.
 const ALL_KEYS = [
   ...EDITOR_KEYS.filter((b) => !b.id?.startsWith('workbench.')),
