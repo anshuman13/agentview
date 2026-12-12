@@ -548,6 +548,7 @@ test('a stash row has the stash menu and lists its untracked files', async ({ pa
     'Apply Stash',
     'Pop Stash',
     'Create Branch from Stash...',
+    'Rename Stash...',
     'Drop Stash...',
     'Copy SHA',
     'Compare with HEAD',
