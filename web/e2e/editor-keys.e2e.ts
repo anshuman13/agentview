@@ -1,5 +1,5 @@
 import { expect, type Page, test } from './test';
-import { openExplorer } from './screens';
+import { editorFiles, openExplorer } from './screens';
 
 // Editor keys and palette commands that only unit tests covered (docs/features/keyboard.md, Editor).
 
@@ -224,4 +224,193 @@ test('fold and unfold the block at the caret, recursively and toggled; F3 finds 
   await page.keyboard.press('Shift+F3');
   await page.keyboard.type('do');
   await expect(content).toContainText('do(x);');
+});
+
+test('Fold Levels 1 and 3 to 7 fold the blocks at that depth', async ({ page }) => {
+  const opens = ['function a() {', ...[1, 2, 3, 4, 5, 6].map((n) => `${'  '.repeat(n)}if (x${n}) {`)];
+  const closes = [6, 5, 4, 3, 2, 1, 0].map((n) => `${'  '.repeat(n)}}`);
+  const code = [...opens, '              run(x);', ...closes, 'done();', ''].join('\n');
+  const { content } = await open(page, code);
+  const placeholders = page.locator('.cd-pane .cm-foldPlaceholder');
+  for (const n of [1, 3, 4, 5, 6, 7]) {
+    await content.getByText('done();').click();
+    await page.keyboard.press('Meta+k');
+    await page.keyboard.press(`Meta+${n}`);
+    await expect(placeholders).toHaveCount(1);
+    await expect(content).toContainText(opens[n - 1].trim());
+    await expect(content).not.toContainText(n < 7 ? `if (x${n})` : 'run(x);');
+    await page.keyboard.press('Meta+k');
+    await page.keyboard.press('Meta+j');
+    await expect(placeholders).toHaveCount(0);
+  }
+});
+
+test('Format Selection formats the caret line; find Preserve Case and Up/Down query history', async ({ page }) => {
+  await page.route(
+    (u) => u.pathname === '/api/format',
+    (r) => r.fulfill({ json: { text: 'if (name) {\n  run(name);\n  stop(Name);\n}\n' } }),
+  );
+  const { content, shown } = await open(page, 'if (name) {\nrun(name);\nstop(Name);\n}\n');
+  await content.getByText('run(name);').click();
+  await page.keyboard.press('Meta+k');
+  await page.keyboard.press('Meta+f');
+  await expect.poll(shown).toEqual(['if (name) {', '  run(name);', 'stop(Name);', '}', '']);
+
+  await page.keyboard.press('Meta+Alt+KeyF');
+  const widget = page.getByRole('search', { name: 'Find in file' });
+  const find = widget.getByRole('textbox', { name: 'Find' });
+  await find.fill('name');
+  await widget.getByRole('textbox', { name: 'Replace' }).fill('item');
+  await widget.getByRole('button', { name: 'Preserve Case' }).click();
+  await widget.getByRole('button', { name: 'Replace All' }).click();
+  await expect.poll(shown).toEqual(['if (item) {', '  run(item);', 'stop(Item);', '}', '']);
+  await find.fill('stop');
+  await find.press('Escape');
+  await expect(widget).toBeHidden();
+
+  await page.keyboard.press('Meta+f');
+  await expect(find).toBeFocused();
+  await find.press('ArrowUp');
+  await expect(find).toHaveValue('stop');
+  await find.press('ArrowUp');
+  await expect(find).toHaveValue('name');
+  await find.press('ArrowDown');
+  await expect(find).toHaveValue('stop');
+});
+
+test('Cmd+F12 goes to the implementation, mouse back and forward, Type Definition, Ctrl+Space', async ({ page }) => {
+  const code = 'import { mentions } from "./chatMentions";\nexport const count = mentions.length;\n';
+  const target = { spans: [{ path: 'server/src/session/chatMentions.ts', line: 1, col: 14, endLine: 1, endCol: 22 }] };
+  const ops: string[] = [];
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => {
+      const path = new URL(r.request().url()).searchParams.get('path') ?? '';
+      return r.fulfill({ json: { content: path.endsWith('compaction.ts') ? code : editorFiles[path], mtime: 1 } });
+    },
+  );
+  await page.route(
+    (u) => u.pathname === '/api/ts',
+    (r) => {
+      const { op } = r.request().postDataJSON() as { op: string };
+      ops.push(op);
+      if (op === 'implementation' || op === 'typeDefinition') return r.fulfill({ json: target });
+      if (op === 'completions')
+        return r.fulfill({ json: { completions: [{ name: 'mentionCount', kind: 'const', sort: '11' }] } });
+      return r.fulfill({ json: { error: 'stub' } });
+    },
+  );
+  await openExplorer(page);
+  await page.getByRole('tree', { name: 'Files' }).locator('[data-path="server/src/session/compaction.ts"]').click();
+  const content = page.locator('.cd-pane .cm-content');
+  const mouse = (button: number) =>
+    content.evaluate((e, b) => {
+      e.dispatchEvent(new MouseEvent('mousedown', { button: b, bubbles: true }));
+      e.dispatchEvent(new MouseEvent('mouseup', { button: b, bubbles: true }));
+    }, button);
+  await content.getByText('export const count = mentions.length;').click();
+  await page.keyboard.press('End');
+  for (let i = 0; i < 10; i++) await page.keyboard.press('ArrowLeft');
+
+  await page.keyboard.press('Meta+F12');
+  await expect(content).toContainText('mentions = []');
+  expect(ops).toContain('implementation');
+  await mouse(3);
+  await expect(content).toContainText('count = mentions.length');
+  await mouse(4);
+  await expect(content).toContainText('mentions = []');
+  await mouse(3);
+  await expect(content).toContainText('count = mentions.length');
+
+  await content.click();
+  await command(page, 'Go to Type Definition');
+  await expect(content).toContainText('mentions = []');
+  expect(ops).toContain('typeDefinition');
+  await mouse(3);
+  await expect(content).toContainText('count = mentions.length');
+
+  await content.getByText('export const count = mentions.length;').click();
+  await page.keyboard.press('End');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Control+Space');
+  await expect(page.locator('.cm-tooltip-autocomplete')).toContainText('mentionCount');
+  await page.keyboard.press('Escape');
+});
+
+test('Compare with Saved, Ctrl+Tab, tab menu Close Saved and Close Others', async ({ page }) => {
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => r.fulfill({ json: { content: 'export const x = 1;\n', mtime: 1 } }),
+  );
+  await openExplorer(page);
+  const tree = page.getByRole('tree', { name: 'Files' });
+  const strip = page.getByRole('tablist', { name: 'Editor' });
+  const tab = (name: string) => strip.getByRole('tab', { name: new RegExp(`^${name.replace('.', '\\.')}\\b`) });
+  const row = (f: string) => tree.locator(`[data-path="server/src/session/${f}"]`);
+  for (const f of ['build.ts', 'chatMentions.ts', 'compaction.ts']) await row(f).dblclick();
+  await expect(strip.getByRole('tab')).toHaveCount(4);
+
+  const pane = page.locator('.cd-pane');
+  await pane.locator('.cm-content').click();
+  await page.keyboard.press('Meta+End');
+  await page.keyboard.type('export const y = 2;');
+  await command(page, 'File: Compare with Saved');
+  const closeCompare = page.getByRole('button', { name: 'Close Compare with Saved' });
+  await expect(closeCompare).toBeVisible();
+  await expect(pane.getByRole('insertion')).toContainText('export const y = 2;');
+  await closeCompare.click();
+  await expect(closeCompare).toBeHidden();
+
+  await page.keyboard.press('Control+Tab');
+  await expect(tab('login.ts')).toHaveAttribute('aria-selected', 'true');
+  await page.keyboard.press('Control+Tab');
+  await expect(tab('build.ts')).toHaveAttribute('aria-selected', 'true');
+
+  await tab('compaction.ts').click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Close Saved' }).click();
+  await expect(strip.getByRole('tab')).toHaveCount(1);
+  await expect(tab('compaction.ts')).toBeVisible();
+  await row('build.ts').dblclick();
+  await tab('build.ts').click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Close Others' }).click();
+  await page
+    .getByRole('alertdialog', { name: 'Save the changes to compaction.ts?' })
+    .getByRole('button', { name: "Don't Save" })
+    .click();
+  await expect(strip.getByRole('tab')).toHaveCount(1);
+  await expect(tab('build.ts')).toBeVisible();
+});
+
+test('Outline Sort By orders the symbols by position, name or category', async ({ page }) => {
+  await page.route(
+    (u) => u.pathname === '/api/ts',
+    (r) => {
+      const { op } = r.request().postDataJSON() as { op: string };
+      if (op !== 'navtree') return r.fulfill({ json: { error: 'stub' } });
+      return r.fulfill({
+        json: {
+          symbols: [
+            { name: 'zeta', kind: 'function', line: 1, col: 17, depth: 0, endLine: 1, endCol: 27 },
+            { name: 'Beta', kind: 'class', line: 2, col: 14, depth: 0, endLine: 2, endCol: 20 },
+            { name: 'alpha', kind: 'function', line: 3, col: 17, depth: 0, endLine: 3, endCol: 27 },
+          ],
+        },
+      });
+    },
+  );
+  await page.addInitScript(() => localStorage.setItem('explorer.outline', 'true'));
+  await open(page, 'export function zeta() {}\nexport class Beta {}\nexport function alpha() {}\n');
+  const rows = page.locator('.ex-outline-list .lr');
+  await expect(rows).toHaveText(['zeta', 'Beta', 'alpha']);
+  const sortBy = async (label: string) => {
+    await page.locator('.ex-outline').getByRole('button', { name: 'Outline' }).hover();
+    await page.locator('.ex-outline').getByRole('button', { name: 'More' }).click();
+    await page.getByRole('menuitem', { name: label }).click();
+  };
+  await sortBy('Sort By: Name');
+  await expect(rows).toHaveText(['alpha', 'Beta', 'zeta']);
+  await sortBy('Sort By: Category');
+  await expect(rows).toHaveText(['Beta', 'alpha', 'zeta']);
+  await sortBy('Sort By: Position');
+  await expect(rows).toHaveText(['zeta', 'Beta', 'alpha']);
 });
