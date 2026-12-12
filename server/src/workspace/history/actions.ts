@@ -404,6 +404,19 @@ async function push(cwd: string) {
   return upstream.trim() ? guardedGit(cwd, ['push']) : guardedGit(cwd, ['push', '-u', 'origin', 'HEAD']);
 }
 
+// Push the current branch's upstream up to `hash`, an unpushed commit on HEAD's first-parent line; newer commits stay local. Never forced.
+async function pushTo(cwd: string, body: Body) {
+  const hash = (await git(cwd, ['rev-parse', '--verify', `${arg(body, 'hash', 'commit')}^{commit}`])).trim();
+  const branch = (await git(cwd, ['symbolic-ref', '-q', '--short', 'HEAD'], [0, 1])).trim();
+  const remote = branch ? (await git(cwd, ['config', '--get', `branch.${branch}.remote`], [0, 1])).trim() : '';
+  const merge = branch ? (await git(cwd, ['config', '--get', `branch.${branch}.merge`], [0, 1])).trim() : '';
+  if (!remote || !merge.startsWith('refs/heads/')) throw new Error('Push the branch first');
+  const line = (await git(cwd, ['rev-list', '--first-parent', '--max-count=1000', 'HEAD'])).trim().split('\n');
+  if (!line.includes(hash)) throw new Error('This commit is not on the current branch');
+  if (await pushed(cwd, hash)) throw new Error('This commit is already pushed');
+  return guardedGit(cwd, ['push', remote, `${hash}:${merge}`]);
+}
+
 const ACTIONS: Record<string, (cwd: string, body: Body) => Promise<unknown>> = {
   fetch: (cwd, body) =>
     guardedGit(cwd, text(body, 'remote') ? ['fetch', '--prune', arg(body, 'remote')] : ['fetch', '--all', '--prune']),
@@ -411,6 +424,7 @@ const ACTIONS: Record<string, (cwd: string, body: Body) => Promise<unknown>> = {
   'pull-rebase': (cwd) => rebasing(cwd, ['pull', '--rebase'], 'Pull with rebase'),
   'pull-merge': (cwd) => merging(cwd, ['pull', '--no-rebase', '--no-edit'], 'Pull with merge'),
   push,
+  'push-to': pushTo,
   // After a rebase: overwrite the upstream only when it is still where the last fetch saw it.
   'push-force': async (cwd) => {
     const upstream = await git(cwd, ['rev-parse', '--abbrev-ref', '@{u}'], [0, 128]);

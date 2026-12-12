@@ -131,6 +131,25 @@ describe('fetch, pull, push and checkout', () => {
     await expect(post(me.dir, 'push-force', {})).rejects.toThrow('no upstream');
   });
 
+  it('pushes the upstream up to a commit and keeps newer commits local', async () => {
+    const { me, other } = remoteSetup();
+    for (const s of ['one', 'two', 'three']) me.sh(['commit', '-q', '--allow-empty', '-m', s]);
+    const two = me.sh(['rev-parse', 'HEAD~1']);
+    await post(me.dir, 'push-to', { hash: two });
+    expect(other.sh(['ls-remote', 'origin', 'main']).split('\t')[0]).toBe(two);
+    expect(me.sh(['rev-list', '--count', '@{u}..HEAD'])).toBe('1');
+    await expect(post(me.dir, 'push-to', { hash: me.sh(['rev-parse', 'HEAD~2']) })).rejects.toThrow('already pushed');
+    me.sh(['branch', 'side', 'HEAD~1']);
+    me.sh(['checkout', '-q', 'side']);
+    me.sh(['commit', '-q', '--allow-empty', '-m', 'side']);
+    const side = head(me.sh);
+    me.sh(['checkout', '-q', 'main']);
+    await expect(post(me.dir, 'push-to', { hash: side })).rejects.toThrow('not on the current branch');
+    me.sh(['checkout', '-q', '-b', 'local-only']);
+    await expect(post(me.dir, 'push-to', { hash: head(me.sh) })).rejects.toThrow('Push the branch first');
+    expect(other.sh(['ls-remote', 'origin', 'main']).split('\t')[0]).toBe(two);
+  });
+
   it('pushes a new branch with its upstream set', async () => {
     const { me } = remoteSetup();
     me.sh(['checkout', '-q', '-b', 'topic']);

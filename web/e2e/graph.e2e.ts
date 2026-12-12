@@ -473,6 +473,7 @@ test('a commit menu offers copy, GitHub, branch, tag, cherry-pick, revert and co
     'Create Branch Here...',
     'Create Tag Here...',
     'Create Worktree Here...',
+    'Push to Here...',
     'Cherry-pick Commit',
     'Revert Commit',
     'Reword...',
@@ -647,6 +648,35 @@ test('Undo Commit shows on an unpushed HEAD only and asks first', async ({ page 
   await expect(dialog).toContainText('Undo the last commit?');
   await dialog.getByRole('button', { name: 'Undo Commit' }).click();
   await expect.poll(() => posts).toEqual([{ hash: 'abc1234'.padEnd(40, '0') }]);
+});
+
+test('Push to Here shows on unpushed HEAD commits and posts push-to', async ({ page }) => {
+  const posts: unknown[] = [];
+  await page.route(
+    (u) => u.pathname === '/api/git/push-to',
+    (r) => {
+      posts.push(r.request().postDataJSON());
+      return r.fulfill({ json: { ok: true } });
+    },
+  );
+  await screens['source-control'](page);
+  const graph = page.getByRole('tree', { name: 'Commit graph' });
+  const items = page.getByRole('menuitem');
+  await graph.locator('.graph-row').filter({ hasText: 'Show the branch in the header' }).click({ button: 'right' });
+  await expect(items.filter({ hasText: 'Push to Here' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+
+  await graph.locator('.graph-row').filter({ hasText: 'Keep the user signed in' }).click({ button: 'right' });
+  await items.filter({ hasText: 'Push to Here...' }).click();
+  const dialog = page.getByRole('alertdialog');
+  await expect(dialog).toContainText('Push 2 commits to origin/fix-login?');
+  await page.keyboard.press('Escape');
+
+  await graph.locator('.graph-row').filter({ hasText: 'Add a test' }).click({ button: 'right' });
+  await items.filter({ hasText: 'Push to Here...' }).click();
+  await expect(dialog).toContainText('Push 1 commit to origin/fix-login?');
+  await dialog.getByRole('button', { name: 'Push' }).click();
+  await expect.poll(() => posts).toEqual([{ hash: 'def5678'.padEnd(40, '0') }]);
 });
 
 test('Squash, Reword, Move and Drop Commit show on unpushed commits and post rewrite', async ({ page }) => {

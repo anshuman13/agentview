@@ -61,6 +61,31 @@ export const createWorktree = (run: Run, at: { branch: string } | { commit: stri
 export const undoable = (c: GraphCommit, page: GraphPage | null) =>
   !!page && c.parents.length === 1 && c.refs.some((r) => r.kind === 'head') && (!page.upstream || page.ahead > 0);
 
+// Unpushed commits on HEAD's first-parent line up to and including `c`, when the branch has an upstream: Push to Here
+// sends them. 0 when it does not apply.
+export const pushCount = (c: GraphCommit, page: GraphPage | null) => {
+  if (!page?.upstream) return 0;
+  const local = new Set(page.local ?? []);
+  const byHash = new Map(page.commits.map((k) => [k.hash, k]));
+  const line: string[] = [];
+  let at = page.commits.find((k) => k.refs.some((r) => r.kind === 'head'));
+  while (at && local.has(at.hash)) {
+    line.push(at.hash);
+    at = byHash.get(at.parents[0]);
+  }
+  const i = line.indexOf(c.hash);
+  return i < 0 ? 0 : line.length - i;
+};
+
+const pushTo = (commit: GraphCommit, count: number, upstream: string, run: Run): ConfirmRequest => ({
+  title: `Push ${count} ${count === 1 ? 'commit' : 'commits'} to ${upstream}?`,
+  detail: `${upstream} moves to ${commit.hash.slice(0, 7)} ${commit.subject}. Newer commits stay local.`,
+  action: 'Push',
+  icon: 'repo-push',
+  neutral: true,
+  run: () => run('push-to', { hash: commit.hash }),
+});
+
 const undoCommit = (commit: GraphCommit, run: Run): ConfirmRequest => ({
   title: 'Undo the last commit?',
   detail: `${commit.subject}. The commit is removed and its changes come back staged.`,
@@ -181,6 +206,7 @@ export function CommitMenuItems({
   pickSelected,
   squashSelected: squashing,
   rebaseBranch,
+  push,
   onShowInGraph,
 }: {
   commit: GraphCommit;
@@ -197,6 +223,8 @@ export function CommitMenuItems({
   squashSelected?: string[];
   // The checked out branch, on a commit off its history: offer to rebase it onto this commit.
   rebaseBranch?: string;
+  // An unpushed commit on HEAD's first-parent line: Push to Here sends `count` commits to `upstream`.
+  push?: { count: number; upstream: string };
   origin?: string;
   run: Run;
   ask: (req: ConfirmRequest) => void;
@@ -302,6 +330,11 @@ export function CommitMenuItems({
             Delete Tag {r.name} from origin...
           </MenuItem>,
         ])}
+      {push && (
+        <MenuItem icon="repo-push" onClick={() => ask(pushTo(commit, push.count, push.upstream, run))}>
+          Push to Here...
+        </MenuItem>
+      )}
       <MenuItem icon="git-pull-request" onClick={() => apply('Cherry-pick', 'cherry-pick', 'Cherry-pick')}>
         Cherry-pick Commit
       </MenuItem>
@@ -324,14 +357,14 @@ export function CommitMenuItems({
         </MenuItem>
       )}
       {rewrite?.squash && (
-        <MenuItem icon="git-merge" onClick={() => ask(squashCommit(commit, run))}>
-          Squash into Parent...
-        </MenuItem>
-      )}
-      {rewrite?.squash && (
-        <MenuItem icon="git-merge" onClick={() => ask(fixupCommit(commit, run))}>
-          Fixup into Parent...
-        </MenuItem>
+        <>
+          <MenuItem icon="git-merge" onClick={() => ask(squashCommit(commit, run))}>
+            Squash into Parent...
+          </MenuItem>
+          <MenuItem icon="git-merge" onClick={() => ask(fixupCommit(commit, run))}>
+            Fixup into Parent...
+          </MenuItem>
+        </>
       )}
       {rewrite?.reword && (
         <MenuItem icon="edit" onClick={() => void rewordCommit(commit, run, ask)}>

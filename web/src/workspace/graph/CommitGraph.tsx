@@ -16,7 +16,7 @@ import {
 import { RowGap, rowHeight, useRowSlice } from '../../ui/hooks/useRowSlice';
 import { save, stored } from '../../ui/util';
 import { CommitDetails, WorkDetails, openAllChanges, panelRows, useDetails } from './CommitDetails';
-import { CommitMenuItems, copy, restoreFile, rewritable, squashable, undoable } from './CommitMenu';
+import { CommitMenuItems, copy, pushCount, restoreFile, rewritable, squashable, undoable } from './CommitMenu';
 import { CommitRow, WorkRow } from './GraphRow';
 import { StashMenuItems } from '../refs/RefLists';
 import { refMenus } from '../refs/refMenus';
@@ -369,6 +369,11 @@ export function CommitGraph({
   const current = graph.commits.flatMap((c) => c.refs).find((r) => r.kind === 'head' && r.name !== 'HEAD')?.name;
   // Rebase Current Branch onto Here: on a commit off the checked out branch's history.
   const rebaseBranch = (hash: string) => (onHead.has(hash) ? undefined : current);
+  // Push to Here: on an unpushed commit of HEAD's first-parent line, when the branch has an upstream.
+  const pushAt = (c: GraphCommit) => {
+    const count = pushCount(c, graph.page);
+    return count && graph.page?.upstream ? { count, upstream: graph.page.upstream } : undefined;
+  };
   const isSelected = (hash: string) => picked === hash || selected.includes(hash);
   const ab = { ahead: graph.page?.ahead ?? 0, behind: graph.page?.behind ?? 0 };
   const labelMenu = labelMenuOf(current, run, setAsk, onCompareWith);
@@ -452,6 +457,7 @@ export function CommitGraph({
               undo={undoable(c, graph.page)}
               rewrite={rewritable(c, graph.page)}
               rebaseBranch={rebaseBranch(c.hash)}
+              push={pushAt(c)}
               {...selectionItems(c.hash)}
               onShowInGraph={filtering ? () => showInGraph(c.hash) : undefined}
             />
