@@ -10,7 +10,9 @@ import {
   MenuSeparator,
   Pressable,
   QuickPick,
+  ROW_CAP,
   SectionHeader,
+  ShowMore,
   Tooltip,
 } from '../../ui';
 import { Icon } from '../../ui/Icon';
@@ -177,6 +179,7 @@ export function Committed({
   const [one, setOne] = useState<{ hash: string; data: DiffFiles | null; error?: string } | null>(null);
   const [shut, setShut] = useState<ReadonlySet<string>>(new Set());
   const [openFiles, setOpenFiles] = useState<ReadonlySet<string>>(new Set());
+  const [limit, setLimit] = useState(ROW_CAP);
   // biome-ignore lint/correctness/useExhaustiveDependencies: drops a picked commit only when a new branch diff arrives
   useEffect(() => {
     if (pick && !commits.some((c) => c.hash === pick)) setPick(null);
@@ -265,28 +268,35 @@ export function Committed({
       />
       {!folded('files') &&
         (shown ? (
-          shown.files.map((f) => {
-            const name = f.path.slice(f.path.lastIndexOf('/') + 1);
-            const on = openFiles.has(f.path);
-            return (
-              <div key={f.path} className="scm-file-diff">
-                <ListRow
-                  expanded={on}
-                  icon={<FileIcon name={name} />}
-                  label={name}
-                  description={f.path.includes('/') ? f.path.slice(0, -name.length - 1) : undefined}
-                  tip={f.path}
-                  trailing={<Counts a={f.additions} d={f.deletions} />}
-                  onClick={() =>
-                    onOpen && !DELETED.test(diffs.get(f.path) ?? '')
-                      ? onOpen(f.path)
-                      : setOpenFiles(toggled(openFiles, f.path))
-                  }
-                />
-                {on && <Patch text={diffs.get(f.path)} />}
+          <>
+            {shown.files.slice(0, limit).map((f) => {
+              const name = f.path.slice(f.path.lastIndexOf('/') + 1);
+              const on = openFiles.has(f.path);
+              return (
+                <div key={f.path} className="scm-file-diff">
+                  <ListRow
+                    expanded={on}
+                    icon={<FileIcon name={name} />}
+                    label={name}
+                    description={f.path.includes('/') ? f.path.slice(0, -name.length - 1) : undefined}
+                    tip={f.path}
+                    trailing={<Counts a={f.additions} d={f.deletions} />}
+                    onClick={() =>
+                      onOpen && !DELETED.test(diffs.get(f.path) ?? '')
+                        ? onOpen(f.path)
+                        : setOpenFiles(toggled(openFiles, f.path))
+                    }
+                  />
+                  {on && <Patch text={diffs.get(f.path)} />}
+                </div>
+              );
+            })}
+            {shown.files.length > limit && (
+              <div className="scm-note">
+                <ShowMore more={shown.files.length - limit} onClick={() => setLimit(limit + ROW_CAP)} />
               </div>
-            );
-          })
+            )}
+          </>
         ) : one?.error ? (
           <div className="scm-error" role="alert">
             {one.error}

@@ -13,8 +13,10 @@ import {
   MenuSeparator,
   MoreMenu,
   Pane,
+  ROW_CAP,
   RowList,
   SectionHeader,
+  ShowMore,
   Tooltip,
 } from '../../ui';
 import { FileIcon } from '../files/FileIcon';
@@ -38,15 +40,7 @@ import { type Publish, ScmHeader } from '../graph/ScmHeader';
 import { StashDialog, type StashRequest } from '../refs/StashDialog';
 import { useGraph } from '../graph/useGraph';
 import { indexRev } from '../graph/RevisionFile';
-import {
-  clickPick,
-  conflictSides,
-  crowdedFolder,
-  discardAsk,
-  keyOf,
-  ROW_CAP,
-  targets as targetsOf,
-} from './changesLogic';
+import { clickPick, conflictSides, crowdedFolder, discardAsk, keyOf, targets as targetsOf } from './changesLogic';
 import { CommitBox } from '../commit/CommitBox';
 import { recallSubjects } from '../commit/commitLogic';
 import { rowKey, viewedAfter } from '../../../../shared/chat/viewed';
@@ -271,9 +265,7 @@ function Section({
           ))}
       {open && more > 0 && (
         <div className="scm-note">
-          <Button variant="ghost" small onClick={() => setLimit(limit + ROW_CAP)}>
-            Show {Math.min(more, ROW_CAP)} more of {more}
-          </Button>
+          <ShowMore more={more} onClick={() => setLimit(limit + ROW_CAP)} />
         </div>
       )}
     </>

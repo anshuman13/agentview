@@ -823,7 +823,7 @@ export const COMPONENTS: ComponentDoc[] = [
   {
     name: 'Button',
     slug: 'button',
-    exports: ['Button', 'SplitButton', 'ShowAll', 'ShowToggle', 'Pressable'],
+    exports: ['Button', 'SplitButton', 'ShowAll', 'ShowMore', 'ShowToggle', 'Pressable'],
     summary:
       'The design language text button: primary (one per view), secondary or ghost; 26px with 12px text, or 22px small; hover fades in 100ms; disabled at 0.4; loading spins. SplitButton is a primary action with a Menu of related ones.',
     props: [

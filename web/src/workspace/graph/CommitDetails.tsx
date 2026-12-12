@@ -10,6 +10,8 @@ import {
   ListRow,
   MenuItem,
   MenuSeparator,
+  ROW_CAP,
+  ShowMore,
   Tooltip,
   cssVars,
   toast,
@@ -208,6 +210,7 @@ export function CommitDetails({
   origin?: string;
 }) {
   const d = got?.detail;
+  const [limit, setLimit] = useState(ROW_CAP);
   const [subject, ...rest] = (d?.message ?? '').split('\n');
   const body = rest.join('\n').trim();
   return (
@@ -249,7 +252,7 @@ export function CommitDetails({
             </div>
             <CoAuthors people={d.coAuthors} />
           </div>
-          {d.files.map((f) => (
+          {d.files.slice(0, limit).map((f) => (
             <FileRow
               key={f.path}
               path={f.path}
@@ -269,6 +272,7 @@ export function CommitDetails({
               }
             />
           ))}
+          <MoreFiles more={d.files.length - limit} onMore={() => setLimit(limit + ROW_CAP)} />
           {!d.files.length && <div className="scm-note">No file changes</div>}
         </>
       )}
@@ -278,9 +282,10 @@ export function CommitDetails({
 
 // Below Working Changes: the changed files; one opens its change against HEAD in the editor.
 export function WorkDetails({ files, height }: { files: GitFile[]; height: number }) {
+  const [limit, setLimit] = useState(ROW_CAP);
   return (
     <section className="graph-details" style={cssVars({ '--panel-h': `${height}px` })} aria-label="Working changes">
-      {files.map((f) => (
+      {files.slice(0, limit).map((f) => (
         <FileRow
           key={`${f.staged ? 's' : 'w'}:${f.path}`}
           path={f.path}
@@ -289,6 +294,14 @@ export function WorkDetails({ files, height }: { files: GitFile[]; height: numbe
           menu={<FileMenu path={f.path} deleted={f.status === 'D'} open={() => openFile(f.path)} />}
         />
       ))}
+      <MoreFiles more={files.length - limit} onMore={() => setLimit(limit + ROW_CAP)} />
     </section>
   );
 }
+
+const MoreFiles = ({ more, onMore }: { more: number; onMore: () => void }) =>
+  more > 0 && (
+    <div className="scm-note">
+      <ShowMore more={more} onClick={onMore} />
+    </div>
+  );

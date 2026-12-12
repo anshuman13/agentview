@@ -1,4 +1,5 @@
 import type { GitFile, GraphPage } from '../../../../shared/protocol';
+import { ROW_CAP } from '../../ui';
 
 // Row selection in the Changes tree: a row's key tells staged from working-tree copies of one path.
 export const keyOf = (f: GitFile) => `${f.staged ? 's' : 'w'}:${f.path}`;
@@ -73,9 +74,6 @@ export function discardAsk(list: GitFile[]) {
     action: removes ? 'Discard and Delete' : 'Discard',
   };
 }
-
-// Rows a Changes group shows before a "Show N more" row; thousands of rows make every layout pass slow.
-export const ROW_CAP = 500;
 
 // The top folder that holds most untracked files once there are more than ROW_CAP, offered for .gitignore.
 export function crowdedFolder(files: GitFile[]) {

@@ -265,3 +265,15 @@ export function ShowAll({
     </Button>
   );
 }
+
+// Rows a long list shows before a "Show N more of M" row; thousands of rows make every layout pass slow.
+export const ROW_CAP = 500;
+
+export function ShowMore({ more, onClick }: { more: number; onClick: () => void }) {
+  if (more <= 0) return null;
+  return (
+    <Button variant="ghost" small onClick={onClick}>
+      Show {Math.min(more, ROW_CAP)} more of {more}
+    </Button>
+  );
+}

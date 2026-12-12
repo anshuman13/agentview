@@ -25,7 +25,7 @@ import type { Banner } from './Banner';
 import type { ApprovalCard, AskCard } from './ApprovalCard';
 import type { Tile } from './Tile';
 import type { Kbd } from './Kbd';
-import type { Button, CopyButton, IconButton, Pressable, ShowAll, ShowToggle, SplitButton } from './Button';
+import type { Button, CopyButton, IconButton, Pressable, ShowAll, ShowMore, ShowToggle, SplitButton } from './Button';
 import type { SegmentedControl } from './SegmentedControl';
 import type { FilterBar, FilterChip, TokenField } from './FilterBar';
 
@@ -85,7 +85,17 @@ export { Banner } from './Banner';
 export { ApprovalCard, AskCard, AskHead, type ApprovalFact } from './ApprovalCard';
 export { Tile } from './Tile';
 export { Kbd } from './Kbd';
-export { Button, CopyButton, IconButton, Pressable, ShowAll, ShowToggle, SplitButton } from './Button';
+export {
+  Button,
+  CopyButton,
+  IconButton,
+  Pressable,
+  ROW_CAP,
+  ShowAll,
+  ShowMore,
+  ShowToggle,
+  SplitButton,
+} from './Button';
 export { SegmentedControl, type SegmentOption } from './SegmentedControl';
 export { FilterBar, FilterChip, joinFilters, splitFilters, TokenField, type Filter } from './FilterBar';
 export * from './a11y';
@@ -96,6 +106,7 @@ export type BadgeProps = ComponentProps<typeof Badge>;
 export type ButtonProps = ComponentProps<typeof Button>;
 export type IconButtonProps = ComponentProps<typeof IconButton>;
 export type ShowAllProps = ComponentProps<typeof ShowAll>;
+export type ShowMoreProps = ComponentProps<typeof ShowMore>;
 export type ShowToggleProps = ComponentProps<typeof ShowToggle>;
 export type PressableProps = ComponentProps<typeof Pressable>;
 export type ConfirmProps = ComponentProps<typeof Confirm>;

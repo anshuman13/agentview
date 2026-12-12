@@ -1366,3 +1366,21 @@ test('File history of a changed file starts with its uncommitted changes', async
   await expect(page.locator('.cd-crumbs')).toContainText('login.ts (HEAD vs working tree)');
   await expect(row).toHaveAttribute('aria-selected', 'true');
 });
+
+test('Working Changes with 5000 files shows 500 rows and Show more adds 500', async ({ page }) => {
+  const files = Array.from({ length: 5000 }, (_, i) => ({ path: `gen/out/f-${i}.js`, status: '?', staged: false }));
+  await page.route(
+    (u) => u.pathname === '/api/git/status',
+    (r) => r.fulfill({ json: { branch: 'main', ahead: 0, behind: 0, hashes: {}, files } }),
+  );
+  await screens['source-control'](page);
+  await page.locator('.graph-work').click();
+  const details = page.getByRole('region', { name: 'Working changes' });
+  const more = details.getByRole('button', { name: 'Show 500 more of 4500' });
+  await expect(details.getByRole('treeitem').first()).toBeVisible();
+  await expect(more).toBeVisible();
+  await expect(details.getByRole('treeitem')).toHaveCount(500);
+  await more.click();
+  await expect(details.getByRole('treeitem')).toHaveCount(1000);
+  await expect(details.getByRole('button', { name: 'Show 500 more of 4000' })).toBeVisible();
+});
