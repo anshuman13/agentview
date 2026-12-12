@@ -364,6 +364,7 @@ export function CommitGraph({
       : {
           compareSelected: chosen.length === 2 ? () => onCompareSelected(chosen[1].hash, chosen[0].hash) : undefined,
           pickSelected: pickable.length > 1 ? pickable.map((p) => p.hash) : undefined,
+          revertSelected: chosen.every((c) => onHead.has(c.hash)) ? chosen.map((c) => c.hash) : undefined,
           squashSelected: squashable(chosen, onHead, graph.page),
         };
   const current = graph.commits.flatMap((c) => c.refs).find((r) => r.kind === 'head' && r.name !== 'HEAD')?.name;

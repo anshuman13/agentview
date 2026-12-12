@@ -632,6 +632,31 @@ test('Squash Selected shows on unpushed commits in a row and posts their hashes'
   await expect(items.filter({ hasText: 'Squash Selected' })).toHaveCount(0);
 });
 
+test('Revert Selected shows on commits of HEAD and posts their hashes', async ({ page }) => {
+  const posts: unknown[] = [];
+  await page.route(
+    (u) => u.pathname === '/api/git/revert-commit',
+    (r) => {
+      posts.push(r.request().postDataJSON());
+      return r.fulfill({ json: { ok: true } });
+    },
+  );
+  await screens['source-control'](page);
+  const graph = page.getByRole('tree', { name: 'Commit graph' });
+  const row = (text: string) => graph.locator('.graph-row').filter({ hasText: text });
+  const items = page.getByRole('menuitem');
+  await row('Keep the user signed in').click();
+  await row('Merge branch feature/search').click({ modifiers: ['ControlOrMeta'] });
+  await row('Keep the user signed in').click({ button: 'right' });
+  await expect(items.filter({ hasText: 'Revert Selected' })).toHaveText('Revert Selected (2)...');
+  await items.filter({ hasText: 'Revert Selected' }).click();
+  const dialog = page.getByRole('alertdialog');
+  await expect(dialog).toContainText('Revert 2 commits?');
+  await dialog.getByRole('button', { name: 'Revert' }).click();
+  await expect.poll(() => posts).toHaveLength(1);
+  expect((posts[0] as { hashes: string[] }).hashes).toHaveLength(2);
+});
+
 test('Undo Commit shows on an unpushed HEAD only and asks first', async ({ page }) => {
   const posts: unknown[] = [];
   await page.route(

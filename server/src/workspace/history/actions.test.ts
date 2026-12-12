@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'bun:test';
 import type { GitCommitDetail, GitRefs, GraphPage } from '../../../../shared/protocol.js';
@@ -323,6 +323,33 @@ describe('branch, tag, cherry-pick and revert', () => {
     await expect(post(r.dir, 'cherry-pick', { hashes: [two, r.init] })).rejects.toThrow(/already on the current/);
     await expect(post(r.dir, 'cherry-pick', { hashes: [two] })).rejects.toThrow(/two or more/);
     await expect(post(r.dir, 'cherry-pick', { hashes: ['--abort', two] })).rejects.toThrow(/two or more/);
+  });
+
+  it('reverts selected commits newest first and stops on a conflict', async () => {
+    const r = repo();
+    write(r.dir, 'b.txt', 'b\n');
+    r.sh(['add', 'b.txt']);
+    r.sh(['commit', '-q', '-m', 'add b']);
+    const b = head(r.sh);
+    write(r.dir, 'b.txt', 'b2\n');
+    r.sh(['commit', '-q', '-am', 'change b']);
+    const b2 = head(r.sh);
+    await expect(post(r.dir, 'revert-commit', { hashes: [b, r.side] })).rejects.toThrow(/not on the current/);
+    await expect(post(r.dir, 'revert-commit', { hashes: [b] })).rejects.toThrow(/two or more/);
+    await post(r.dir, 'revert-commit', { hashes: [b, b2] });
+    expect(r.sh(['log', '-2', '--format=%s'])).toBe('Revert "add b"\nRevert "change b"');
+    expect(existsSync(path.join(r.dir, 'b.txt'))).toBe(false);
+
+    write(r.dir, 'a.txt', '1\n2\nmain\n');
+    r.sh(['commit', '-q', '-am', 'main change']);
+    write(r.dir, 'a.txt', '1\n2\nmain again\n');
+    r.sh(['commit', '-q', '-am', 'main again']);
+    const top = head(r.sh);
+    await expect(post(r.dir, 'revert-commit', { hashes: [b2, r.sh(['rev-parse', 'HEAD~1'])] })).rejects.toThrow(
+      /could not revert/,
+    );
+    expect((await route<GraphPage>(r.dir, 'graph')).operation).toBe('revert');
+    expect(head(r.sh)).toBe(top);
   });
 
   it('leaves a conflicting cherry-pick in git state with the error', async () => {

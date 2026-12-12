@@ -174,6 +174,14 @@ const cherryPickSelected = (hashes: string[], run: Run): ConfirmRequest => ({
   run: () => run('cherry-pick', { hashes }),
 });
 
+const revertSelectedAsk = (hashes: string[], run: Run): ConfirmRequest => ({
+  title: `Revert ${hashes.length} commits?`,
+  detail: 'Each gets a revert commit, newest first. A conflict stops it and lists the conflicted files under Changes.',
+  action: 'Revert',
+  neutral: true,
+  run: () => run('revert-commit', { hashes }),
+});
+
 const squashSelected = (hashes: string[], run: Run): ConfirmRequest => ({
   title: `Squash ${hashes.length} commits?`,
   detail: `They become one commit at ${hashes[hashes.length - 1].slice(0, 7)} with all their messages, and the commits after them are rewritten.`,
@@ -201,6 +209,41 @@ export const restoreFile = (hash: string, path: string, run: Run): ConfirmReques
 });
 
 // A graph commit's ⋯ and right-click menu. Writes ask first, then go through `run` (Changes' git runner).
+// The items for two or more selected commits.
+function SelectedItems({
+  pick,
+  revert,
+  squash,
+  run,
+  ask,
+}: {
+  pick?: string[];
+  revert?: string[];
+  squash?: string[];
+  run: Run;
+  ask: (req: ConfirmRequest) => void;
+}) {
+  return (
+    <>
+      {pick && (
+        <MenuItem icon="git-pull-request" onClick={() => ask(cherryPickSelected(pick, run))}>
+          Cherry-Pick Selected ({pick.length})...
+        </MenuItem>
+      )}
+      {revert && (
+        <MenuItem icon="discard" onClick={() => ask(revertSelectedAsk(revert, run))}>
+          Revert Selected ({revert.length})...
+        </MenuItem>
+      )}
+      {squash && (
+        <MenuItem icon="git-merge" onClick={() => ask(squashSelected(squash, run))}>
+          Squash Selected ({squash.length})...
+        </MenuItem>
+      )}
+    </>
+  );
+}
+
 export function CommitMenuItems({
   commit,
   origin,
@@ -212,6 +255,7 @@ export function CommitMenuItems({
   rewrite,
   compareSelected,
   pickSelected,
+  revertSelected,
   squashSelected: squashing,
   rebaseBranch,
   push,
@@ -227,6 +271,8 @@ export function CommitMenuItems({
   compareSelected?: () => void;
   // Two or more selected non-merge commits off the current branch's history, newest first.
   pickSelected?: string[];
+  // Two or more selected commits, all on HEAD's history, newest first.
+  revertSelected?: string[];
   // Two or more selected unpushed commits in a row on HEAD's history, newest first.
   squashSelected?: string[];
   // The checked out branch, on a commit off its history: offer to rebase it onto this commit.
@@ -346,16 +392,7 @@ export function CommitMenuItems({
       <MenuItem icon="git-pull-request" onClick={() => apply('Cherry-pick', 'cherry-pick', 'Cherry-pick')}>
         Cherry-pick Commit
       </MenuItem>
-      {pickSelected && (
-        <MenuItem icon="git-pull-request" onClick={() => ask(cherryPickSelected(pickSelected, run))}>
-          Cherry-Pick Selected ({pickSelected.length})...
-        </MenuItem>
-      )}
-      {squashing && (
-        <MenuItem icon="git-merge" onClick={() => ask(squashSelected(squashing, run))}>
-          Squash Selected ({squashing.length})...
-        </MenuItem>
-      )}
+      <SelectedItems pick={pickSelected} revert={revertSelected} squash={squashing} run={run} ask={ask} />
       <MenuItem icon="discard" onClick={() => apply('Revert', 'revert-commit', 'Revert')}>
         Revert Commit
       </MenuItem>

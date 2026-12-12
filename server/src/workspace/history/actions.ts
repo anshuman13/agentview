@@ -167,6 +167,22 @@ const isAncestor = (cwd: string, hash: string) =>
     () => false,
   );
 
+// One `git revert` per commit, newest first; a conflict stops the run with REVERT_HEAD for the banner.
+async function revertMany(cwd: string, hashes: unknown[]) {
+  if (hashes.length < 2 || hashes.some((h) => typeof h !== 'string' || !/^[0-9a-f]{4,40}$/.test(h)))
+    throw new Error('Pick two or more commits');
+  const rows: [string, number][] = [];
+  for (const hash of (await git(cwd, ['rev-parse', ...(hashes as string[]).map((h) => `${h}^{commit}`)]))
+    .trim()
+    .split('\n')) {
+    if (!(await isAncestor(cwd, hash))) throw new Error(`${hash.slice(0, 7)} is not on the current branch`);
+    rows.push([hash, Number(await git(cwd, ['rev-list', '--count', hash]))]);
+  }
+  for (const [hash] of rows.sort((a, b) => b[1] - a[1]))
+    await guardedGit(cwd, ['revert', '--no-edit', ...(await mainline(cwd, hash)), hash]);
+  return { ok: true };
+}
+
 // The commit `git rebase -i` starts after (undefined: --root), once the rewrite is allowed.
 async function rewriteBase(cwd: string, hash: string, op: 'squash' | 'fixup' | 'reword' | 'edit' | 'drop' | 'swap') {
   if (!(await isAncestor(cwd, hash))) throw new Error('This commit is not on the current branch');
@@ -525,6 +541,7 @@ const ACTIONS: Record<string, (cwd: string, body: Body) => Promise<unknown>> = {
     return guardedGit(cwd, ['cherry-pick', ...(await mainline(cwd, hash)), hash]);
   },
   'revert-commit': async (cwd, body) => {
+    if (Array.isArray(body.hashes)) return revertMany(cwd, body.hashes);
     const hash = arg(body, 'hash', 'commit');
     return guardedGit(cwd, ['revert', '--no-edit', ...(await mainline(cwd, hash)), hash]);
   },
