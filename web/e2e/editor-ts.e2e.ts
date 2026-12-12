@@ -1559,11 +1559,11 @@ test('JSON schema: biome.json key completion with a description and an unknown-k
   const list = page.locator('.cm-tooltip-autocomplete');
   await expect(list).toContainText('clientKind');
   await expect(page.locator('.cm-completionInfo')).toContainText('Selects the version-control client.');
-  await page.keyboard.press('Enter');
+  await list.getByRole('option', { name: /clientKind/ }).click();
   await expect(content).toContainText('"vcs": { "enabld": true, "clientKind": ');
   await page.keyboard.type('"g');
   await expect(list).toContainText('git');
-  await page.keyboard.press('Enter');
+  await list.getByRole('option', { name: /git/ }).click();
   await expect(content).toContainText('"clientKind": "git" }');
   await page.screenshot({ path: info.outputPath('editor-json-schema.png') });
 });
