@@ -1462,3 +1462,52 @@ test('live pyright: hover, squiggle with its rule, F12, Shift+F12 peek, F2, comp
   await expect(content).toContainText('return n * 2', { timeout: 20_000 });
   await expect(page.locator('.ex-outline-list .lr')).toHaveText(['double', 'n']);
 });
+
+test('CSS custom properties: var(-- completion, F12 to several definitions and an undefined warning', async ({
+  page,
+}, info) => {
+  const code = '.box {\n  color: var(--missing);\n  background: var(--b);\n}\n';
+  const def = (selector: string, line: number, value: string) => ({
+    path: 'web/src/styles/tokens.css',
+    line,
+    col: 3,
+    endLine: line,
+    endCol: 12,
+    text: `--bg-main: ${value};`,
+    name: '--bg-main',
+    value,
+    selector,
+  });
+  await page.route(
+    (u) => u.pathname === '/api/file',
+    (r) => r.fulfill({ json: { content: code, mtime: 1 } }),
+  );
+  await page.route(
+    (u) => u.pathname === '/api/lint',
+    (r) => r.fulfill({ json: { diagnostics: [] } }),
+  );
+  await page.route(
+    (u) => u.pathname === '/api/css-vars',
+    (r) => r.fulfill({ json: { defs: [def(':root', 2, '#fff'), def("[data-theme='dark']", 9, '#000')], uses: [] } }),
+  );
+  await openExplorer(page);
+  await page.getByRole('tree', { name: 'Files' }).locator('[data-path="server/src/session/styles.css"]').click();
+  const content = page.locator('.cd-pane .cm-content');
+  await expect(content.locator('.cm-lintRange-warning')).toHaveText(['--missing', '--b']);
+
+  await content.locator('.cm-lintRange-warning').nth(1).click();
+  await page.keyboard.press('End');
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.type('g');
+  await expect(page.locator('.cm-tooltip-autocomplete')).toContainText('--bg-main');
+  await page.locator('.cm-tooltip-autocomplete li', { hasText: '--bg-main' }).click();
+  await expect(content).toContainText('background: var(--bg-main);');
+
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('F12');
+  const refs = page.getByRole('region', { name: 'References' });
+  await expect(refs).toContainText("2 references to '--bg-main' in 1 file");
+  await expect(refs.getByRole('listitem')).toHaveCount(2);
+  await page.screenshot({ path: info.outputPath('editor-css-vars.png') });
+});

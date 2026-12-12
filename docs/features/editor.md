@@ -177,6 +177,14 @@ Pasting a URL over selected text makes `[text](url)`, and dropping an Explorer f
 for images). A link to a missing file or heading gets a warning squiggle and a Problems row (`linkProblems` in
 `mdLinks.ts`, run by `fileLinter.ts`).
 
+CSS custom properties (`editor/css/cssVars.ts`): in `.css`, `.scss` and `.less` buffers, typing `var(--` suggests the
+custom properties defined in the repo's CSS files, with value and file. F12 and ⌘+click on a `--name` go to its
+definition (several, such as one per theme in `tokens.css`, open the References panel), ⇧F12 lists its uses, and hover
+shows the value per selector with a swatch for colours. A `var(--x)` no CSS file defines gets a warning squiggle and a
+Problems row. The index comes from `GET /api/css-vars` (`server/src/workspace/cssVars.ts`, parser in
+`shared/workspace/cssVars.ts`), which reparses a file when its mtime changes; the open buffer's own text replaces its
+saved entries.
+
 ## Status bar
 
 While the file tab is shown the status bar adds VS Code's editor items (`app/shell/statusbar/EditorItems.tsx`, fed by

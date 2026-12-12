@@ -72,6 +72,7 @@ import { References } from './editor/ts/References';
 import { Problems } from './editor/problems/Problems';
 import { fileLinter } from './editor/problems/fileLinter';
 import { markdownAuthoring } from './editor/markdown/markdownAuthoring';
+import { cssVarFeatures } from './editor/css/cssVars';
 import { QuickFix } from './editor/ts/QuickFix';
 import { Rename } from './editor/ts/Rename';
 import { sharedDoc } from './editor/sharedDoc';
@@ -317,6 +318,7 @@ export function Editor({
             large ? [] : markdownAuthoring(file.path),
             inlay === 'off' || large ? [] : tsInlayHints(file.path, inlay === 'hold'),
             words && !large && !isTsFile(file.path) ? wordCompletions : [],
+            large ? [] : cssVarFeatures(file.path),
             !large && !isTsFile(file.path) ? snippetCompletions : [],
             emmetOn && !large ? emmet(file.path) : [],
             linked && !large ? linkedEditing(/\.[jt]sx$/.test(file.path) ? tsLinkedRanges : undefined) : [],
