@@ -698,7 +698,8 @@ test('copy buttons show the check', async ({ page }, info) => {
   await check(reply.locator('.tr-acts .ib').first(), 'Copy reply');
 });
 
-// One load per screen and scheme: layout at the three window sizes (resized, not reloaded), then text contrast.
+// One load per screen: layout at the three window sizes (resized, not reloaded), then text contrast in light and in dark
+// (the theme follows the system setting live).
 test.describe('screens', () => {
   test.use({ viewport: sizes[1] });
   for (const [screen, open] of Object.entries(screens)) {
@@ -713,8 +714,8 @@ test.describe('screens', () => {
       await page.setViewportSize(sizes[1]);
       expect(await lowContrast(page), 'light').toEqual([]);
       await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
-      await open(page);
       await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+      await painted(page);
       expect(await lowContrast(page), 'dark').toEqual([]);
     });
   }
