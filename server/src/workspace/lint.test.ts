@@ -23,6 +23,7 @@ it('parses Biome lint diagnostics with rule, severity and safe fix', () => {
       severity: 'warning',
       rule: 'lint/style/useConst',
       fixable: true,
+      url: 'https://biomejs.dev/linter/rules/use-const',
     },
     {
       line: 2,
@@ -33,6 +34,7 @@ it('parses Biome lint diagnostics with rule, severity and safe fix', () => {
       severity: 'error',
       rule: 'lint/suspicious/noDoubleEquals',
       fixable: false,
+      url: 'https://biomejs.dev/linter/rules/no-double-equals',
     },
   ]);
   expect(parseBiomeReport('no report')).toEqual([]);
@@ -55,6 +57,7 @@ it('parses ruff diagnostics, syntax errors as errors and rules as warnings', () 
       rule: 'F401',
       fixable: true,
       tool: 'ruff',
+      url: 'https://docs.astral.sh/ruff/rules/unused-import',
     },
     {
       line: 3,

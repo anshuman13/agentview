@@ -351,9 +351,16 @@ In the file view (`web/src/workspace/editor/ts/tsClient.ts`, only for those exte
   diagnostics plus the text with Biome's safe fixes. They join the TypeScript squiggles (source `biome <rule>` in the
   tooltip) and the status bar problems count, and the Quick Fix list ends with Fix all Biome safe fixes.
 - Without a Biome config, a JS or TS file under an ESLint config (`eslint.config.*`, `.eslintrc*`, `"eslintConfig"` in
-  `package.json`) runs the project's `node_modules/.bin/eslint --stdin --format=json` from the config's folder (10 s
-  limit); parse errors show as `eslint parse-error`, rules as `eslint <rule>`, and fixes come from `--fix-dry-run`
-  (Quick Fix: Fix all ESLint safe fixes).
+  `package.json`) runs the project's `node_modules/.bin/eslint --stdin --format=json-with-metadata` from the config's
+  folder (10 s limit); parse errors show as `eslint parse-error`, rules as `eslint <rule>`, and fixes come from
+  `--fix-dry-run` (Quick Fix: Fix all ESLint safe fixes).
+- Per lint diagnostic at the caret (Biome, ESLint, ruff), Quick Fix adds, like the ESLint extension: Fix this <rule>
+  problem (fixable ones only: `biome lint --write --only=<group/rule>` or `ruff check --select <code> --fix` on stdin,
+  ESLint's `--fix-dry-run`, each kept only where its changes touch the diagnostic's lines), Disable <rule> for this
+  line (`// biome-ignore lint/<group>/<rule>: ` with the caret at the reason, `// eslint-disable-next-line <rule>`, or
+  a trailing `# noqa: <code>`, merged into such a comment already there) and Show documentation for <rule> (Biome's
+  rule page, ESLint's `rulesMeta` docs url, ruff's `url`). `POST /api/lint-rule` (`workspace/lintRule.ts`) returns the
+  new text; the editor applies the changed span as one undo step.
 - Outside TypeScript (`editor/problems/fileLinter.ts`): JSON files get the parse error of `jsonParseLinter` (source
   `json`, placed at the parser's first error node when WebKit names no position) plus Biome's lint. `tsconfig*.json`,
   `biome.json`, `.vscode/*.json` and `*.jsonc` allow comments and trailing commas (`jsonLint.ts` blanks them first).

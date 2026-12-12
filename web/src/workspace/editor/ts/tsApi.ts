@@ -1,6 +1,8 @@
 import { ChangeSet, Text } from '@codemirror/state';
 import type {
+  LintDiagnostic,
   LintReply,
+  LintRuleReply,
   TsCallLoc,
   TsCompletionEntry,
   TsFileEdits,
@@ -89,3 +91,11 @@ export function requestTsText(
 // The project's Biome diagnostics and safe fixes for the text, or null when the server is unreachable.
 export const requestLintText = (target: FileTarget, text: string) =>
   post<LintReply>(routeUrl('/api/lint', target.chat), { path: target.path, text });
+
+// One lint diagnostic's own fix, or its disable comment, applied to the text.
+export const requestLintRule = (
+  target: FileTarget,
+  text: string,
+  action: 'fix' | 'disable',
+  diagnostic: LintDiagnostic,
+) => post<LintRuleReply>(routeUrl('/api/lint-rule', target.chat), { path: target.path, text, action, diagnostic });

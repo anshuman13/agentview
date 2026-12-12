@@ -1,3 +1,4 @@
+import { isolateHistory } from '@codemirror/commands';
 import { ChangeSet, Compartment, type Text } from '@codemirror/state';
 import { EditorView, hoverTooltip, keymap, ViewPlugin, type Command } from '@codemirror/view';
 import {
@@ -9,6 +10,7 @@ import {
 } from '@codemirror/autocomplete';
 import { type Diagnostic, linter, lintGutter } from '@codemirror/lint';
 import type {
+  LintDiagnostic,
   TsCall,
   TsCallLoc,
   TsCompletion,
@@ -28,7 +30,7 @@ import { formatTarget } from '../format';
 import { keyLabel, tsProblems, type EditorCommand } from '../commands';
 import { altLetters } from '../keymap';
 import { keyOverrides, withOverrides } from '../keys/keybindings';
-import { changesOf, isPyFile, isTsFile, offsetOf, requestLintText, requestTsText } from './tsApi';
+import { changesOf, isPyFile, isTsFile, offsetOf, requestLintRule, requestLintText, requestTsText } from './tsApi';
 import { recordNav } from '../nav/navHistory';
 import { hoverKey } from './showHover';
 import { signatureHelp } from './signatureHelp';
@@ -78,6 +80,7 @@ export type TsActions = {
   refactors: TsRefactor[];
   from: number;
   to: number;
+  actions?: { label: string; run: () => void }[];
 };
 export const tsFixes = createStore<TsActions | null>(null);
 
@@ -294,8 +297,50 @@ const requestLint = (view: EditorView, text: string) => {
   return target ? requestLintText(target, text) : Promise.resolve(null);
 };
 
-// The linter's safe fixes (Biome or ESLint) of each view's last lint, offered at the end of its Quick Fix list.
+// The linter's safe fixes (Biome or ESLint) of each view's last lint, offered at the end of its Quick Fix list, and
+// that lint's diagnostics for the per-rule actions.
 const lintFixes = new WeakMap<EditorView, TsFix>();
+const lintFound = new WeakMap<EditorView, LintDiagnostic[]>();
+
+// Applies a rule's fix or disable comment as one undo step: the span between the texts' common start and end.
+async function applyLintRule(view: EditorView, action: 'fix' | 'disable', d: LintDiagnostic) {
+  const doc = view.state.doc;
+  const target = view.state.facet(formatTarget);
+  const r = target ? await requestLintRule(target, doc.toString(), action, d) : null;
+  if (!r) return;
+  if ('error' in r) return void toast(r.error, { tone: 'err' });
+  if (view.state.doc !== doc) return;
+  const text = doc.toString();
+  const next = r.fixed;
+  let from = 0;
+  while (from < text.length && text[from] === next[from]) from++;
+  let back = 0;
+  while (back < text.length - from && back < next.length - from && text.at(-1 - back) === next.at(-1 - back)) back++;
+  view.dispatch({
+    changes: { from, to: text.length - back, insert: next.slice(from, next.length - back) },
+    selection: r.caret === undefined ? undefined : { anchor: r.caret },
+    scrollIntoView: true,
+    userEvent: 'input.quickFix',
+    annotations: isolateHistory.of('full'),
+  });
+  view.focus();
+}
+
+// Fix this, Disable for this line and Show documentation for each lint diagnostic at pos, like the ESLint extension.
+function lintActions(view: EditorView, pos: number) {
+  const doc = view.state.doc;
+  const at = (lintFound.get(view) ?? []).filter(
+    (d) => offsetOf(doc, d.line, d.col) <= pos && pos <= offsetOf(doc, d.endLine, d.endCol),
+  );
+  return at.flatMap((d) => {
+    const name = d.tool ? d.rule : (d.rule.split('/').at(-1) ?? d.rule);
+    return [
+      ...(d.fixable ? [{ label: `Fix this ${name} problem`, run: () => void applyLintRule(view, 'fix', d) }] : []),
+      { label: `Disable ${name} for this line`, run: () => void applyLintRule(view, 'disable', d) },
+      ...(d.url ? [{ label: `Show documentation for ${name}`, run: () => void window.open(d.url, '_blank') }] : []),
+    ];
+  });
+}
 
 function lintFix(view: EditorView, doc: Text, fixed: string, tool: string): TsFix {
   const last = doc.line(doc.lines);
@@ -321,6 +366,10 @@ const diagnostics = linter(
         lintFix(view, doc, lintReply.fixed, lintReply.diagnostics[0]?.tool === 'eslint' ? 'ESLint' : 'Biome'),
       );
     else lintFixes.delete(view);
+    lintFound.set(
+      view,
+      (lintReply?.diagnostics ?? []).filter((d) => d.rule !== 'invalid-syntax' && d.rule !== 'parse-error'),
+    );
     setFileProblems(path, problems);
     const count = (s: string) => problems.filter((d) => d.severity === s).length;
     tsProblems.set({ view, errors: count('error'), warnings: count('warning') });
@@ -367,7 +416,9 @@ async function openFixes(view: EditorView, pos: number) {
   const [r, ref] = await Promise.all([requestTs(view, 'codeFixes', pos), refactorsAt(view)]);
   const lintFixAll = lintFixes.get(view);
   const fixes = [...(r && 'fixes' in r ? r.fixes : []), ...(lintFixAll ? [lintFixAll] : [])];
-  if (fixes.length || ref.refactors.length) tsFixes.set({ view, title: 'Quick Fix', pos, fixes, ...ref });
+  const actions = lintActions(view, pos);
+  if (fixes.length || actions.length || ref.refactors.length)
+    tsFixes.set({ view, title: 'Quick Fix', pos, fixes, actions, ...ref });
   else if (r) toast('error' in r ? r.error : 'No code actions available');
 }
 

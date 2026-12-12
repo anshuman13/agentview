@@ -456,7 +456,9 @@ test('live tsserver: pasting copied names into another file adds their imports, 
   await expect(content).toContainText('mentions: number[] = [];');
 });
 
-test('Biome lint diagnostics show a squiggle and Cmd+. applies the safe fixes', async ({ page }, info) => {
+test('Biome lint diagnostics show a squiggle and Cmd+. applies the safe fixes or disables the rule', async ({
+  page,
+}, info) => {
   const code = 'let total = 1;\nexport { total };\n';
   await page.route(
     (u) => u.pathname === '/api/file',
@@ -481,6 +483,7 @@ test('Biome lint diagnostics show a squiggle and Cmd+. applies the safe fixes', 
               severity: 'warning',
               rule: 'lint/style/useConst',
               fixable: true,
+              url: 'https://biomejs.dev/linter/rules/use-const',
             },
           ],
           fixed: 'const total = 1;\nexport { total };\n',
@@ -501,6 +504,35 @@ test('Biome lint diagnostics show a squiggle and Cmd+. applies the safe fixes', 
   await expect(pick.getByRole('option')).toHaveText(['Fix all Biome safe fixes']);
   await page.keyboard.press('Enter');
   await expect(content).toContainText('const total = 1;');
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(content).toContainText('let total = 1;');
+
+  let asked: unknown;
+  await page.route(
+    (u) => u.pathname === '/api/lint-rule',
+    (r) => {
+      asked = r.request().postDataJSON();
+      return r.fulfill({ json: { fixed: `// biome-ignore lint/style/useConst: \n${code}`, caret: 37 } });
+    },
+  );
+  await content.locator('.cm-lintRange-warning').click();
+  await page.keyboard.press('ControlOrMeta+.');
+  await expect(pick.getByRole('option')).toHaveText([
+    'Fix all Biome safe fixes',
+    'Fix this useConst problem',
+    'Disable useConst for this line',
+    'Show documentation for useConst',
+  ]);
+  await pick.getByRole('option', { name: 'Disable useConst for this line' }).click();
+  await expect(content.locator('.cm-line').first()).toHaveText('// biome-ignore lint/style/useConst: ');
+  expect(asked).toMatchObject({ action: 'disable', diagnostic: { rule: 'lint/style/useConst' } });
+  await page.keyboard.type('counter');
+  await expect(content.locator('.cm-line').first()).toHaveText('// biome-ignore lint/style/useConst: counter');
+  await expect(page.getByRole('tab', { name: /^compaction\.ts/ }).locator('.ui-tab-close.dirty')).toBeVisible();
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(content.locator('.cm-line').first()).toHaveText('// biome-ignore lint/style/useConst: ');
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(content).not.toContainText('biome-ignore');
 });
 
 test('ESLint diagnostics show a squiggle with the rule and Fix all ESLint safe fixes', async ({ page }) => {
@@ -533,6 +565,8 @@ test('ESLint diagnostics show a squiggle with the rule and Fix all ESLint safe f
   await page.keyboard.press('ControlOrMeta+.');
   await expect(page.getByRole('dialog', { name: 'Quick Fix' }).getByRole('option')).toHaveText([
     'Fix all ESLint safe fixes',
+    'Fix this prefer-const problem',
+    'Disable prefer-const for this line',
   ]);
 });
 

@@ -8,11 +8,12 @@ import { tsFixes } from './tsClient';
 import { applyTsEdits, plural, unopenedOf } from './tsEdits';
 
 // Cmd+.'s picker under the caret: the fixes tsserver offers there, then the refactors for the selection (Ctrl+Shift+R
-// shows those alone); picking a fix applies its edits to every file, picking a refactor runs it.
+// shows those alone), with the lint actions after the fixes; picking a fix applies its edits to every file, picking a
+// refactor or action runs it.
 export function QuickFix({ viewRef }: { viewRef: MutableRefObject<EditorView | null> }) {
   const target = tsFixes.use();
   if (!target || target.view !== viewRef.current) return null;
-  const { view, title, pos, fixes, refactors, from, to } = target;
+  const { view, title, pos, fixes, refactors, from, to, actions = [] } = target;
   const at = view.coordsAtPos(pos);
   const close = () => {
     tsFixes.set(null);
@@ -20,6 +21,7 @@ export function QuickFix({ viewRef }: { viewRef: MutableRefObject<EditorView | n
   };
   const pick = (v: string) => {
     close();
+    if (v.startsWith('a')) return actions[Number(v.slice(1))].run();
     const n = Number(v);
     if (n >= fixes.length)
       return void runRefactor(view, refactors[n - fixes.length], from, to).catch((e) =>
@@ -40,10 +42,11 @@ export function QuickFix({ viewRef }: { viewRef: MutableRefObject<EditorView | n
           label: f.description,
           detail: f.files.length > 1 ? plural(f.files.length, 'file') : undefined,
         })),
+        ...actions.map((a, i) => ({ value: `a${i}`, label: a.label })),
         ...refactors.map((r, i) => ({
           value: String(fixes.length + i),
           label: r.description,
-          detail: fixes.length ? 'Refactor' : undefined,
+          detail: fixes.length || actions.length ? 'Refactor' : undefined,
         })),
       ]}
       onPick={pick}

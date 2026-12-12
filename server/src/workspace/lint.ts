@@ -24,6 +24,10 @@ type BiomeReport = {
 const severityOf = (s: string): LintDiagnostic['severity'] =>
   s === 'error' || s === 'fatal' ? 'error' : s === 'warning' ? 'warning' : 'info';
 
+// Biome's rule page, the link its console reporter prints: lint/style/useConst is /linter/rules/use-const.
+const biomeDocs = (category: string) =>
+  `https://biomejs.dev/linter/rules/${(category.split('/').at(-1) ?? '').replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()}`;
+
 // The diagnostics of `biome lint --reporter=json` output; other lines (warnings, the summary box) are skipped.
 export function parseBiomeReport(out: string): LintDiagnostic[] {
   const line = out.split('\n').find((l) => l.startsWith('{"'));
@@ -43,6 +47,7 @@ export function parseBiomeReport(out: string): LintDiagnostic[] {
         severity: severityOf(d.severity),
         rule: d.category ?? '',
         fixable: (d.advices ?? []).some((a) => a.text?.startsWith('Safe fix')),
+        url: biomeDocs(d.category ?? ''),
       };
     });
 }
@@ -54,6 +59,7 @@ type RuffDiagnostic = {
   location: RuffPos;
   end_location?: RuffPos;
   fix?: { applicability?: string } | null;
+  url?: string | null;
 };
 
 // The diagnostics of `ruff check --output-format=json`; a syntax error has code invalid-syntax or none.
@@ -73,6 +79,7 @@ export function parseRuffReport(out: string): LintDiagnostic[] {
       rule: syntax ? 'invalid-syntax' : (d.code as string),
       fixable: d.fix?.applicability === 'safe',
       tool: 'ruff',
+      ...(d.url ? { url: d.url } : {}),
     };
   });
 }
@@ -89,11 +96,17 @@ type EslintMessage = {
   fix?: unknown;
 };
 
-// The messages of `eslint --format json` for one file; rule-less notices (an ignored file) are dropped.
+type EslintResult = { messages: EslintMessage[] };
+type EslintMeta = { results: EslintResult[]; metadata?: { rulesMeta?: Record<string, { docs?: { url?: string } }> } };
+
+// The messages of `eslint --format json-with-metadata` (or json) for one file, with each rule's docs url; rule-less
+// notices (an ignored file) are dropped.
 export function parseEslintReport(out: string): LintDiagnostic[] {
-  const start = out.indexOf('[');
+  const start = out.search(/[[{]/);
   if (start < 0) return [];
-  const [result] = JSON.parse(out.slice(start)) as { messages: EslintMessage[] }[];
+  const report = JSON.parse(out.slice(start)) as EslintResult[] | EslintMeta;
+  const [result] = Array.isArray(report) ? report : report.results;
+  const meta = Array.isArray(report) ? {} : (report.metadata?.rulesMeta ?? {});
   return (result?.messages ?? [])
     .filter((m) => m.ruleId || m.fatal)
     .map((m) => ({
@@ -105,11 +118,12 @@ export function parseEslintReport(out: string): LintDiagnostic[] {
       severity: m.severity === 2 ? 'error' : 'warning',
       rule: m.ruleId ?? 'parse-error',
       fixable: Boolean(m.fix),
-      tool: 'eslint',
+      tool: 'eslint' as const,
+      ...(m.ruleId && meta[m.ruleId]?.docs?.url ? { url: meta[m.ruleId].docs?.url } : {}),
     }));
 }
 
-async function run(cmd: string, args: string[], cwd: string, input?: string) {
+export async function run(cmd: string, args: string[], cwd: string, input?: string) {
   try {
     return (await exec(cmd, args, { cwd, input, timeout: LINT_TIMEOUT, maxBuffer: 20_000_000 })).stdout;
   } catch (err) {
@@ -142,16 +156,21 @@ async function lintPython(root: string, file: string, text: string): Promise<Lin
   }
 }
 
-// ESLint on stdin from the config's folder; --fix-dry-run puts the fixed text in the report's output.
-async function lintEslint(eslint: { bin: string; cwd: string }, file: string, text: string): Promise<LintReply> {
-  const args = ['--stdin', `--stdin-filename=${file}`, '--format=json'];
+type Eslint = { bin: string; cwd: string };
+const eslintArgs = (file: string) => ['--stdin', `--stdin-filename=${file}`];
+
+// ESLint's fixed text of stdin: --fix-dry-run puts it in the report's output.
+export async function eslintFixed(eslint: Eslint, file: string, text: string) {
+  const out = await run(eslint.bin, [...eslintArgs(file), '--format=json', '--fix-dry-run'], eslint.cwd, text);
+  const start = out.indexOf('[');
+  return start < 0 ? undefined : (JSON.parse(out.slice(start)) as { output?: string }[])[0]?.output;
+}
+
+// ESLint on stdin from the config's folder.
+async function lintEslint(eslint: Eslint, file: string, text: string): Promise<LintReply> {
   try {
-    const diagnostics = parseEslintReport(await run(eslint.bin, args, eslint.cwd, text));
-    return await withFixes(diagnostics, text, async () => {
-      const out = await run(eslint.bin, [...args, '--fix-dry-run'], eslint.cwd, text);
-      const start = out.indexOf('[');
-      return start < 0 ? undefined : (JSON.parse(out.slice(start)) as { output?: string }[])[0]?.output;
-    });
+    const out = await run(eslint.bin, [...eslintArgs(file), '--format=json-with-metadata'], eslint.cwd, text);
+    return await withFixes(parseEslintReport(out), text, () => eslintFixed(eslint, file, text));
   } catch (err) {
     return { error: (err as Error).message };
   }
