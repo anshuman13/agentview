@@ -22,7 +22,7 @@ import { deployUrl } from '../settings.js';
 import { gitRoute } from '../workspace/git.js';
 import { historyRoute } from '../workspace/history/route.js';
 import { listDevServers } from '../workspace/devServers.js';
-import { formatFile } from '../workspace/format.js';
+import { formatFile, listFormatters } from '../workspace/format.js';
 import { lintFile } from '../workspace/lint.js';
 import { createPath, deletePath, renamePath } from '../workspace/fileOps.js';
 import { tsRequest } from '../workspace/tsserver.js';
@@ -239,8 +239,16 @@ export function chatFileRoutes(): Record<string, Entry<ChatCtx>> {
       localHistory.remove(codeDir(chat), url.searchParams.get('path') ?? '', url.searchParams.get('id') ?? ''),
     ),
     'POST /api/format': entry(
-      ({ body, chat }) => formatFile(codeDir(chat), body.path, body.text),
-      z.object({ path: z.string(), text: z.string() }),
+      ({ body, chat }) =>
+        body.list
+          ? { formatters: listFormatters(codeDir(chat), body.path) }
+          : formatFile(codeDir(chat), body.path, body.text ?? '', body.formatter),
+      z.object({
+        path: z.string(),
+        text: z.string().optional(),
+        formatter: z.string().optional(),
+        list: z.boolean().optional(),
+      }),
     ),
     'ANY /api/snippets': entry(({ chat }) => projectSnippets(codeDir(chat))),
     'POST /api/lint': entry(

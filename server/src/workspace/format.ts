@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
-import type { FormatReply } from '../../../shared/protocol.js';
+import type { FormatReply, FormatterInfo } from '../../../shared/protocol.js';
 import { inside } from '../../../shared/util.js';
 import { exec, type ExecError } from '../../../shared/node/exec.js';
 import { safeResolve } from './paths.js';
@@ -47,17 +47,20 @@ function bin(dirs: string[], tool: string) {
   return null;
 }
 
-// The nearest folder with a Biome config and its node_modules binary.
-export function projectBiome(root: string, file: string) {
-  const dirs = chain(path.resolve(root), file);
+const hasBiomeConfig = (d: string) => existsSync(path.join(d, 'biome.json')) || existsSync(path.join(d, 'biome.jsonc'));
+
+// The nearest folder passing has whose binary is in a node_modules/.bin on the way up.
+function nearest(dirs: string[], has: (d: string) => boolean, tool: string) {
   for (const [i, d] of dirs.entries()) {
-    const b =
-      (existsSync(path.join(d, 'biome.json')) || existsSync(path.join(d, 'biome.jsonc'))) &&
-      bin(dirs.slice(i), 'biome');
+    const b = has(d) && bin(dirs.slice(i), tool);
     if (b) return { bin: b, cwd: d };
   }
   return null;
 }
+
+// The nearest folder with a Biome config and its node_modules binary.
+export const projectBiome = (root: string, file: string) =>
+  nearest(chain(path.resolve(root), file), hasBiomeConfig, 'biome');
 
 function hasEslintConfig(dir: string) {
   const names = existsSync(dir) ? readdirSync(dir) : [];
@@ -71,14 +74,8 @@ function hasEslintConfig(dir: string) {
 }
 
 // The nearest folder with an ESLint config and its node_modules binary.
-export function projectEslint(root: string, file: string) {
-  const dirs = chain(path.resolve(root), file);
-  for (const [i, d] of dirs.entries()) {
-    const b = hasEslintConfig(d) && bin(dirs.slice(i), 'eslint');
-    if (b) return { bin: b, cwd: d };
-  }
-  return null;
-}
+export const projectEslint = (root: string, file: string) =>
+  nearest(chain(path.resolve(root), file), hasEslintConfig, 'eslint');
 
 // ruff from the nearest .venv or venv on the way up, else the one on PATH.
 export function projectRuff(root: string, file: string) {
@@ -88,19 +85,6 @@ export function projectRuff(root: string, file: string) {
       if (existsSync(p)) return p;
     }
   return 'ruff';
-}
-
-// The nearest Biome or Prettier config with its node_modules binary.
-function projectFormatter(root: string, file: string): Formatter | null {
-  const dirs = chain(path.resolve(root), file);
-  for (const [i, d] of dirs.entries()) {
-    const up = dirs.slice(i);
-    const b = (existsSync(path.join(d, 'biome.json')) || existsSync(path.join(d, 'biome.jsonc'))) && bin(up, 'biome');
-    if (b) return biome(b, file, d);
-    const p = hasPrettierConfig(d) && bin(up, 'prettier');
-    if (p) return { tool: 'prettier', cmd: p, args: [`--stdin-filepath=${file}`], cwd: d };
-  }
-  return null;
 }
 
 function languageFormatter(root: string, file: string): Formatter | null {
@@ -113,9 +97,42 @@ function languageFormatter(root: string, file: string): Formatter | null {
   return null;
 }
 
+// Every formatter that fits the file, the one formatterFor picks first: the nearest of the project's Biome and
+// Prettier configs, then the other, then the language's formatter.
+export function formattersFor(root: string, file: string): Formatter[] {
+  const dirs = chain(path.resolve(root), file);
+  const b = nearest(dirs, hasBiomeConfig, 'biome');
+  const p = nearest(dirs, hasPrettierConfig, 'prettier');
+  const project = [
+    b && biome(b.bin, file, b.cwd),
+    p && { tool: 'prettier', cmd: p.bin, args: [`--stdin-filepath=${file}`], cwd: p.cwd },
+  ].filter((f): f is Formatter => !!f);
+  if (project.length === 2 && project[1].cwd.length > project[0].cwd.length) project.reverse();
+  const lang = languageFormatter(root, file);
+  return lang && !project.some((f) => f.tool === lang.tool) ? [...project, lang] : project;
+}
+
 // The project's own formatter for an absolute file inside root, else a formatter by language, else null.
-export const formatterFor = (root: string, file: string) =>
-  projectFormatter(root, file) ?? languageFormatter(root, file);
+export const formatterFor = (root: string, file: string): Formatter | null => formattersFor(root, file)[0] ?? null;
+
+const LABELS: Record<string, string> = {
+  biome: 'Biome',
+  prettier: 'Prettier',
+  ruff: 'Ruff',
+  gofmt: 'gofmt',
+  rustfmt: 'rustfmt',
+};
+
+const PROJECT = new Set(['biome', 'prettier']);
+
+// The formatters for Format Document With..., with the config's folder or "built in" as detail.
+export function listFormatters(root: string, rel: string): FormatterInfo[] {
+  return formattersFor(root, safeResolve(root, rel)).map((f) => ({
+    id: f.tool,
+    label: LABELS[f.tool] ?? f.tool,
+    detail: f.cmd === OWN_BIOME ? 'built in' : PROJECT.has(f.tool) ? path.relative(root, f.cwd) || '.' : 'language',
+  }));
+}
 
 // Pipes text through the formatter; the reply carries the formatted text or the first line of what went wrong.
 export async function runFormatter(f: Formatter, text: string, timeout = FORMAT_TIMEOUT): Promise<FormatReply> {
@@ -130,7 +147,9 @@ export async function runFormatter(f: Formatter, text: string, timeout = FORMAT_
   }
 }
 
-export async function formatFile(root: string, rel: string, text: string): Promise<FormatReply> {
-  const f = formatterFor(root, safeResolve(root, rel));
+// With formatter (a tool id), that formatter when it fits the file, else the first one.
+export async function formatFile(root: string, rel: string, text: string, formatter?: string): Promise<FormatReply> {
+  const all = formattersFor(root, safeResolve(root, rel));
+  const f = all.find((x) => x.tool === formatter) ?? all[0];
   return f ? runFormatter(f, text) : { error: 'none', none: true };
 }

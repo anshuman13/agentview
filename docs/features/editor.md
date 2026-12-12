@@ -74,7 +74,12 @@ as minimal edits in one undo step, so cursors and folds stay and the file turns 
 formats the whole text the same way but applies only the changes inside the selected lines (the caret's line when
 nothing is selected; `formatEdits` in `web/src/workspace/editor/format.ts`). A file no formatter fits shows "No
 formatter for <language>", an error shows "Format failed:" and the formatter's first stderr line, and a reply that
-arrives after more typing is dropped. Format on paste (Settings > Editor, off, `editor/formatOnInput.ts`) sends the
+arrives after more typing is dropped. Palette Format Document With... lists the formatters that fit the file
+(`formattersFor`: the project's Biome and Prettier, nearest config first, then the language's formatter; `/api/format
+{path, list: true}` answers `{formatters}`) with Configure Default Formatter... last, and formats with the pick
+(`formatter` in the body; a formatter that does not fit falls back to the first). Configure Default Formatter... stores
+a formatter per language in this browser (`agentview.defaultFormatter`), sent by Format Document, Format Selection,
+Format on save, paste and type (`editor/FormatterPick.tsx`). Format on paste (Settings > Editor, off, `editor/formatOnInput.ts`) sends the
 file to `/api/format` after a paste and keeps only the edits inside the pasted lines, in the paste's undo step; it is
 skipped quietly with no formatter, on an error, over 2000 pasted lines or after more typing. Format on type (off)
 re-indents the line after typing `}` or `;`, or the line Enter left, with the language's indent service. A save runs VS Code's save steps in order (`savePipeline` in

@@ -126,6 +126,7 @@ const tidy = 'export function add(a: number, b: number) {\n  return a + b;\n}\n'
 async function formatRoutes(page: import('@playwright/test').Page) {
   const puts: string[] = [];
   const formats: string[] = [];
+  const formatters: (string | undefined)[] = [];
   let disk = messy;
   await page.route(
     (u) => u.pathname === '/api/file',
@@ -141,7 +142,18 @@ async function formatRoutes(page: import('@playwright/test').Page) {
   await page.route(
     (u) => u.pathname === '/api/format',
     (r) => {
-      formats.push((r.request().postDataJSON() as { text: string }).text);
+      const body = r.request().postDataJSON() as { text: string; formatter?: string; list?: boolean };
+      if (body.list)
+        return r.fulfill({
+          json: {
+            formatters: [
+              { id: 'biome', label: 'Biome', detail: '.' },
+              { id: 'prettier', label: 'Prettier', detail: 'web' },
+            ],
+          },
+        });
+      formats.push(body.text);
+      formatters.push(body.formatter);
       return r.fulfill({ json: { text: tidy } });
     },
   );
@@ -149,7 +161,7 @@ async function formatRoutes(page: import('@playwright/test').Page) {
   await page.getByRole('tree', { name: 'Files' }).locator('[data-path="server/src/session/compaction.ts"]').click();
   const content = page.locator('.cd-pane .cm-content');
   await expect(content).toContainText('return a + b;');
-  return { puts, formats, content };
+  return { puts, formats, formatters, content };
 }
 
 test('Format Document replaces the text, marks the file dirty and undoes in one step', async ({ page }) => {
@@ -164,6 +176,38 @@ test('Format Document replaces the text, marks the file dirty and undoes in one 
   await expect(page.locator('.cd-pane').getByRole('button', { name: 'Save' })).toBeVisible();
   await page.keyboard.press('Meta+z');
   await expect.poll(() => shown()).toEqual(messy.split('\n'));
+});
+
+test('Format Document With... formats with the pick, and the default formatter sticks', async ({ page }) => {
+  const { formatters, content } = await formatRoutes(page);
+  const palette = page.getByRole('dialog', { name: 'Command palette' });
+  const run = async (name: string) => {
+    await content.click();
+    await expect(async () => {
+      await page.evaluate(() => window.dispatchEvent(new Event('agentview:palette')));
+      await expect(palette).toBeVisible({ timeout: 500 });
+    }).toPass();
+    await page.keyboard.type(name);
+    await palette
+      .getByRole('option', { name: new RegExp(name.replaceAll('.', '\\.')) })
+      .first()
+      .click();
+  };
+  await run('Format Document With...');
+  const pick = page.getByRole('dialog', { name: 'Select a formatter' });
+  await expect(pick.getByRole('option')).toHaveText([/Biome.*default/, /Prettier/, /Configure Default Formatter/]);
+  await pick.getByRole('option', { name: /Prettier/ }).click();
+  await expect.poll(() => formatters).toEqual(['prettier']);
+  await expect(content).toContainText('  return a + b;');
+
+  await run('Configure Default Formatter...');
+  await page
+    .getByRole('dialog', { name: /Select a default formatter for TypeScript/ })
+    .getByRole('option', { name: /Prettier/ })
+    .click();
+  await content.click();
+  await page.keyboard.press('Shift+Alt+KeyF');
+  await expect.poll(() => formatters).toEqual(['prettier', 'prettier']);
 });
 
 test('format on save sends the formatted text', async ({ page }) => {

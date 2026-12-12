@@ -41,7 +41,7 @@ import {
   selectSelectionMatches,
 } from '@codemirror/search';
 import { closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete';
-import { formatDocument, formatSelection } from './format';
+import { configureFormatter, formatDocument, formatSelection, formatWith } from './format';
 import { indentGuides } from './indentGuides';
 import {
   findNextMatch,
@@ -194,6 +194,8 @@ export const VSCODE_KEYS: Binding[] = [
   { key: 'Mod-k Mod-i', run: showHover, id: 'showHover', label: 'Show Hover' },
   { key: 'Shift-Alt-f', run: formatDocument, id: 'format', label: 'Format Document' },
   { key: 'Mod-k Mod-f', run: formatSelection, id: 'formatSelection', label: 'Format Selection' },
+  { run: formatWith, id: 'formatWith', label: 'Format Document With...' },
+  { run: configureFormatter, id: 'configureFormatter', label: 'Configure Default Formatter...' },
   { key: 'Mod-Alt-s', run: runSaveAll, id: 'saveAll', label: 'Save All' },
   { key: 'Ctrl-Shift-Mod-ArrowRight', run: expandSelection, id: 'expand', label: 'Expand Selection' },
   { key: 'Ctrl-Shift-Mod-ArrowLeft', run: shrinkSelection, id: 'shrink', label: 'Shrink Selection' },

@@ -851,7 +851,9 @@ export type SearchOptions = {
 };
 export type SearchReply = { hits: SearchHit[]; more: boolean; error?: string };
 // POST /api/format: the formatted text, or the formatter error; none when no formatter fits the file.
+// With formatter, that formatter (an id from the list) when it fits; {path, list: true} answers {formatters}.
 export type FormatReply = { text: string } | { error: string; none?: true };
+export type FormatterInfo = { id: string; label: string; detail: string };
 // POST /api/ts: TypeScript answers at a 0-based offset of the editor text (inlayHints: the range pos to end); lines and
 // cols are 1-based.
 export type TsOp =

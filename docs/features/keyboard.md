@@ -105,6 +105,8 @@ Rows with `-` have no key in VS Code either and run from the palette. Each text 
 | ⌘K ⌘I | Show Hover |
 | ⌥⇧F | Format Document |
 | ⌘K ⌘F | Format Selection |
+| - | Format Document With... |
+| - | Configure Default Formatter... |
 | ⌥⌘S | Save All |
 | ⌃⇧⌘→ | Expand Selection |
 | ⌃⇧⌘← | Shrink Selection |

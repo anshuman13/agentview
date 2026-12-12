@@ -42,6 +42,7 @@ import {
 import { wordCompletions } from './editor/wordCompletions';
 import { snippetCompletions } from './editor/snippets/snippets';
 import { SnippetPick } from './editor/snippets/SnippetPick';
+import { FormatterPick } from './editor/FormatterPick';
 import { emmet } from './editor/emmet/emmet';
 import { EmmetWrap } from './editor/emmet/EmmetWrap';
 import { RestorePick } from './editor/history/TimelineSection';
@@ -531,6 +532,7 @@ export function Editor({
           <Rename viewRef={viewRef} />
           <QuickFix viewRef={viewRef} />
           <SnippetPick viewRef={viewRef} />
+          <FormatterPick viewRef={viewRef} />
           <EmmetWrap viewRef={viewRef} />
           <RestorePick viewRef={viewRef} />
         </>

@@ -2,10 +2,12 @@ import { diff } from '@codemirror/merge';
 import { isolateHistory } from '@codemirror/commands';
 import { type EditorState, Facet, Text } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
-import type { FormatReply } from '../../../../shared/protocol';
+import type { FormatReply, FormatterInfo } from '../../../../shared/protocol';
 import { api } from '../../app/store';
 import { apiUrl } from '../../app/api';
 import { toast } from '../../ui';
+import { createStore } from '../../ui/hooks/createStore';
+import { save, stored } from '../../ui/util';
 import { languageName } from './commands';
 
 export type Edit = { from: number; to: number; insert: string };
@@ -33,14 +35,30 @@ export function selectedLines(state: EditorState): [number, number] {
   return [first.number, to > from && to === last.from ? last.number - 1 : last.number];
 }
 
-export async function requestFormat(path: string, text: string, chat?: string): Promise<FormatReply> {
-  const url = chat ? apiUrl(`/api/format?chat=${encodeURIComponent(chat)}`) : api('/api/format');
+// Configure Default Formatter...: a formatter id per language, per browser.
+const DEFAULTS = 'agentview.defaultFormatter';
+export const defaultFormatter = (path: string): string | undefined =>
+  stored<Record<string, string>>(DEFAULTS, {})[languageName(path)];
+export function setDefaultFormatter(path: string, id: string) {
+  save(DEFAULTS, { ...stored<Record<string, string>>(DEFAULTS, {}), [languageName(path)]: id });
+}
+
+const postFormat = (body: object, chat?: string) =>
+  fetch(chat ? apiUrl(`/api/format?chat=${encodeURIComponent(chat)}`) : api('/api/format'), {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+
+// Formats with formatter, else the language's default formatter, else the server's first pick.
+export async function requestFormat(
+  path: string,
+  text: string,
+  chat?: string,
+  formatter?: string,
+): Promise<FormatReply> {
   try {
-    const r = await fetch(url, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ path, text }),
-    });
+    const r = await postFormat({ path, text, formatter: formatter ?? defaultFormatter(path) }, chat);
     const body = (await r.json().catch(() => null)) as FormatReply | null;
     return body ?? { error: `Format failed (${r.status})` };
   } catch {
@@ -48,13 +66,28 @@ export async function requestFormat(path: string, text: string, chat?: string): 
   }
 }
 
+export async function listFormatters(path: string, chat?: string): Promise<FormatterInfo[]> {
+  try {
+    const body = (await (await postFormat({ path, list: true }, chat)).json()) as { formatters?: FormatterInfo[] };
+    return body.formatters ?? [];
+  } catch {
+    return [];
+  }
+}
+
+// Format Document With... and Configure Default Formatter...'s open quick pick.
+export const formatterPick = createStore<{ view: EditorView; step: 'with' | 'default' } | null>(null);
+
 // Formats the view's file (or only the selected lines) with the project's formatter and applies it as one undo step.
 // False when nothing was applied: no formatter (a toast unless quiet), an error (a toast), or typing meanwhile.
-export async function formatView(view: EditorView, opts: { selection?: boolean; quiet?: boolean } = {}) {
+export async function formatView(
+  view: EditorView,
+  opts: { selection?: boolean; quiet?: boolean; formatter?: string } = {},
+) {
   const target = view.state.facet(formatTarget);
   if (!target || view.state.readOnly) return false;
   const text = view.state.doc.toString();
-  const reply = await requestFormat(target.path, text, target.chat);
+  const reply = await requestFormat(target.path, text, target.chat, opts.formatter);
   if ('error' in reply) {
     if (!reply.none) toast(`Format failed: ${reply.error}`);
     else if (!opts.quiet) toast(`No formatter for ${languageName(target.path)}`);
@@ -75,5 +108,17 @@ export const formatDocument = (view: EditorView) => {
 export const formatSelection = (view: EditorView) => {
   if (view.state.readOnly) return false;
   void formatView(view, { selection: true });
+  return true;
+};
+
+export const formatWith = (view: EditorView) => {
+  if (view.state.readOnly || !view.state.facet(formatTarget)) return false;
+  formatterPick.set({ view, step: 'with' });
+  return true;
+};
+
+export const configureFormatter = (view: EditorView) => {
+  if (!view.state.facet(formatTarget)) return false;
+  formatterPick.set({ view, step: 'default' });
   return true;
 };
