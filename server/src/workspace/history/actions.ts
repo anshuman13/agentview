@@ -6,6 +6,7 @@ import { safeResolve } from '../paths.js';
 import { operation } from './graph.js';
 import { guardedGit } from './guard.js';
 import { applyPatch } from './patch.js';
+import { clearOriginTags } from './refs.js';
 
 type Body = Record<string, unknown>;
 
@@ -628,12 +629,26 @@ ACTIONS['rebase-continue'] = (cwd) =>
   });
 ACTIONS['rebase-skip'] = (cwd) => guardedGit(cwd, ['rebase', '--skip'], undefined, { GIT_EDITOR: 'true' });
 
+// Actions after which the cached origin tag set is stale.
+const TAG_STATE = new Set([
+  'fetch',
+  'pull',
+  'pull-rebase',
+  'pull-merge',
+  'push-tag',
+  'create-tag',
+  'delete-tag',
+  'delete-remote-tag',
+  'remote-add',
+  'remote-remove',
+]);
+
 // The Source Control write actions; undefined for a route that is not one of them.
 export function historyAction(cwd: string, route: string, body: Body) {
   const run = route === 'commit' && body.amend ? amendCommit : Object.hasOwn(ACTIONS, route) ? ACTIONS[route] : null;
   if (!run) return undefined;
   return (async () => {
-    const result = await run(cwd, body);
+    const result = await run(cwd, body).finally(() => TAG_STATE.has(route) && clearOriginTags(cwd));
     return { ok: true, ...(result && typeof result === 'object' ? result : {}) };
   })();
 }

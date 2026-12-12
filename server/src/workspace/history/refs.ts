@@ -65,7 +65,21 @@ async function remotes(cwd: string): Promise<RefRemote[]> {
 }
 
 // The tag names on origin; null without an origin or when it cannot be reached in time.
-async function originTags(cwd: string) {
+// Kept per repo folder until an action that changes origin's or the local tags clears it.
+const originTagCache = new Map<string, Promise<Set<string> | null>>();
+
+export const clearOriginTags = (cwd: string) => originTagCache.delete(cwd);
+
+function originTags(cwd: string) {
+  let tags = originTagCache.get(cwd);
+  if (!tags) {
+    tags = lsRemoteTags(cwd);
+    originTagCache.set(cwd, tags);
+  }
+  return tags;
+}
+
+async function lsRemoteTags(cwd: string) {
   const remotes = (await safeGit(cwd, ['remote'])).split('\n');
   if (!remotes.includes('origin')) return null;
   // biome-ignore lint/style/noProcessEnv: git inherits the server's environment
@@ -85,23 +99,21 @@ async function originTags(cwd: string) {
 // A tag's hash is the commit it points at, also for annotated tags, which add their message, tagger and date.
 // `unpushed` marks a tag origin lacks.
 async function tags(cwd: string) {
-  const [out, remote] = await Promise.all([
-    safeGit(cwd, [
-      'for-each-ref',
-      '--sort=-creatordate',
-      FIELDS(
-        '%(refname:short)',
-        '%(objectname)',
-        '%(*objectname)',
-        '%(objecttype)',
-        '%(contents:subject)',
-        '%(taggername)',
-        '%(taggerdate:unix)',
-      ),
-      'refs/tags',
-    ]),
-    originTags(cwd),
+  const out = await safeGit(cwd, [
+    'for-each-ref',
+    '--sort=-creatordate',
+    FIELDS(
+      '%(refname:short)',
+      '%(objectname)',
+      '%(*objectname)',
+      '%(objecttype)',
+      '%(contents:subject)',
+      '%(taggername)',
+      '%(taggerdate:unix)',
+    ),
+    'refs/tags',
   ]);
+  const remote = out.trim() ? await originTags(cwd) : null;
   return rows(out).map(([name, hash, peeled, type, message, tagger, at]) => ({
     name,
     hash: peeled || hash,

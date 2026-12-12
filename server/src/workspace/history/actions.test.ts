@@ -239,6 +239,17 @@ describe('fetch, pull, push and checkout', () => {
     await expect(post(me.dir, 'push-tag', { name: '--force' })).rejects.toThrow('Pick');
   });
 
+  it('keeps the origin tag set until a fetch', async () => {
+    const { me } = remoteSetup();
+    me.sh(['tag', 'v1']);
+    const unpushed = async () => (await route<GitRefs>(me.dir, 'refs')).tags[0].unpushed;
+    expect(await unpushed()).toBe(true);
+    me.sh(['push', '-q', 'origin', 'v1']);
+    expect(await unpushed()).toBe(true);
+    await post(me.dir, 'fetch', {});
+    expect(await unpushed()).toBeUndefined();
+  });
+
   it('deletes a tag on origin and refuses a tag origin lacks', async () => {
     const { me } = remoteSetup();
     me.sh(['tag', 'v1']);
