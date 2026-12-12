@@ -198,7 +198,7 @@ characters stays plain outside the editor.
 
 ## Worked example: Source control
 
-Source control (`workspace/changes/Changes.tsx`, `Committed.tsx`) is the reference screen. Its own 35px "SOURCE CONTROL"
+Source control (`workspace/changes/Changes.tsx`, `Committed.tsx`, the commit box in `workspace/commit/CommitBox.tsx`) is the reference screen. Its own 35px "SOURCE CONTROL"
 header carries the branch and refresh as IconButtons; under it the message TextField and a Commit SplitButton (Write
 message and Review changes in its menu). Staged changes, Changes, Commits (with a "since main" picker as `meta`) and
 Files are SectionHeaders over 22px ListRows in one RowList: file rows show the name, the folder dimmed as the

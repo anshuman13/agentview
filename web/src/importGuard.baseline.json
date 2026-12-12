@@ -198,6 +198,10 @@
     "ops": 1,
     "chat": 1
   },
+  "workspace/commit/CommitBox.tsx": {
+    "ops": 1,
+    "chat": 1
+  },
   "workspace/CodePane.tsx": {
     "chat": 2
   },
