@@ -385,6 +385,9 @@ test('Show Git Output lists runs newest first, polls a running one, and opens fr
   await expect(rows.nth(1).locator('.scm-output-text')).toContainText('would be overwritten by checkout');
   await expect.poll(() => gets).toBeGreaterThan(1);
   await dialog.screenshot({ path: info.outputPath('git-output.png') });
+  await dialog.getByRole('switch', { name: 'Show read commands' }).click();
+  await expect(rows).toHaveCount(4);
+  await expect(rows.first().locator('.scm-output-args')).toHaveText('git status --porcelain=v2 -b -z -uall');
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
 

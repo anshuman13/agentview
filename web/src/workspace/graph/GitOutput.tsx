@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { GitRun } from '../../../../shared/protocol';
 import { errText } from '../../../../shared/util';
 import { createStore } from '../../ui/hooks/createStore';
-import { Button, Dialog, EmptyState, Pressable, Spinner, toast } from '../../ui';
+import { Button, Dialog, EmptyState, Pressable, Spinner, Switch, toast } from '../../ui';
 import { Icon } from '../../ui/Icon';
 import { cx } from '../../ui/util';
 import { runScmCommand, useScmCommand } from '../changes/scmCommands';
@@ -40,7 +40,31 @@ function RunRow({ run }: { run: GitRun }) {
   );
 }
 
-// Show Git Output: the server's last 200 git runs in this repo, newest first, polled while one runs.
+// Writes only until "Show read commands" is on.
+function RunList({ runs }: { runs: GitRun[] }) {
+  const [reads, setReads] = useState(false);
+  const listed = runs.filter((r) => reads || r.write);
+  return (
+    <>
+      <Switch size="sm" label="Show read commands" checked={reads} onChange={(e) => setReads(e.target.checked)} />
+      {listed.length ? (
+        <ul className="scm-output-list">
+          {listed.map((r) => (
+            <RunRow key={r.id} run={r} />
+          ))}
+        </ul>
+      ) : (
+        <EmptyState
+          icon="output"
+          title={reads ? 'No git commands yet' : 'No git writes yet'}
+          hint={reads ? undefined : 'Status, log and diff reads show with Show read commands.'}
+        />
+      )}
+    </>
+  );
+}
+
+// Show Git Output: the server's last git writes in this repo, reads behind a switch, newest first, polled while one runs.
 export function GitOutput() {
   const shown = open.use();
   const [runs, setRuns] = useState<GitRun[] | null>(null);
@@ -70,7 +94,7 @@ export function GitOutput() {
   return (
     <Dialog
       title="Git Output"
-      detail={running ? 'A git command is running.' : 'The last 200 git commands in this repo.'}
+      detail={running ? 'A git command is running.' : 'The last 200 git writes and 200 reads in this repo.'}
       icon="output"
       size="lg"
       className="scm-output"
@@ -99,14 +123,8 @@ export function GitOutput() {
         />
       ) : !runs ? (
         <Spinner label="Loading" />
-      ) : runs.length ? (
-        <ul className="scm-output-list">
-          {runs.map((r) => (
-            <RunRow key={r.id} run={r} />
-          ))}
-        </ul>
       ) : (
-        <EmptyState icon="output" title="No git commands yet" />
+        <RunList runs={runs} />
       )}
     </Dialog>
   );

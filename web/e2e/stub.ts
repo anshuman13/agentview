@@ -959,10 +959,12 @@ const GET: Record<string, (u: URL) => unknown> = {
   '/api/git/tree': () => ({ paths: ['README.md', 'src/login.ts', 'src/old-auth.ts'], truncated: false }),
   '/api/git/output': () => ({
     runs: [
-      { id: 3, args: ['push', 'origin', 'fix-login'], at: Date.now() - 4000, running: true },
+      { id: 4, args: ['status', '--porcelain=v2', '-b', '-z', '-uall'], at: Date.now() - 2000, ms: 12, code: 0 },
+      { id: 3, args: ['push', 'origin', 'fix-login'], at: Date.now() - 4000, running: true, write: true },
       {
         id: 2,
         args: ['checkout', '-q', 'release', '--'],
+        write: true,
         at: Date.now() - 60_000,
         ms: 41,
         code: 1,
@@ -973,6 +975,7 @@ const GET: Record<string, (u: URL) => unknown> = {
       {
         id: 1,
         args: ['commit', '-q', '-m', 'Add login retry'],
+        write: true,
         at: Date.now() - 120_000,
         ms: 1830,
         code: 0,

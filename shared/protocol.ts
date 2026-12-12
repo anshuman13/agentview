@@ -715,7 +715,7 @@ export type GitRevTree = { paths: string[]; truncated: boolean };
 // One `git reflog` line of HEAD: its commit, selector (`HEAD@{3}`), action (`reset: moving to ...`) and commit time.
 export type GitReflogEntry = { hash: string; selector: string; action: string; at: number };
 export type GitReflog = { entries: GitReflogEntry[]; more: boolean };
-// One git run in a repo, kept in memory by the server; output is the last 4 KB.
+// One git run in a repo, kept in memory by the server; output is the last 4 KB. `write` marks a command that changes the repo.
 export type GitRun = {
   id: number;
   args: string[];
@@ -725,6 +725,7 @@ export type GitRun = {
   stdout?: string;
   stderr?: string;
   running?: true;
+  write?: true;
 };
 // One commit in Source Control's details: its files against the first parent; a rename keeps its old path in `from`.
 export type CommitFile = { path: string; from?: string; status: string; add: number; del: number };
@@ -873,8 +874,8 @@ export type SearchReply = { hits: SearchHit[]; more: boolean; error?: string };
 // With formatter, that formatter (an id from the list) when it fits; {path, list: true} answers {formatters}.
 export type FormatReply = { text: string } | { error: string; none?: true };
 export type FormatterInfo = { id: string; label: string; detail: string };
-// POST /api/ts: TypeScript answers at a 0-based offset of the editor text (inlayHints: the range pos to end); lines and
-// cols are 1-based.
+// POST /api/ts: TypeScript answers at a 0-based offset of the editor text (inlayHints and semanticTokens: the range pos
+// to end); lines and cols are 1-based.
 export type TsOp =
   | 'quickinfo'
   | 'definition'
@@ -895,6 +896,7 @@ export type TsOp =
   | 'navto'
   | 'fileRename'
   | 'inlayHints'
+  | 'semanticTokens'
   | 'callHierarchy'
   | 'callsIncoming'
   | 'callsOutgoing'
@@ -978,6 +980,8 @@ export type TsInlayHint = {
   before?: true;
   after?: true;
 };
+// Semantic tokens as quadruples in data: 0-based offset, length, index in types, bitset of modifiers.
+export type TsSemanticTokens = { types: string[]; modifiers: string[]; data: number[] };
 // A function in the call hierarchy: its name at path:line:col, its calls at the parent (callers calling it, or calls it
 // makes) and the first call site; callHierarchy's roots have count 0 and their own name as site.
 export type TsCallLoc = { path: string; line: number; col: number };
@@ -997,6 +1001,7 @@ export type TsReply =
   | { highlights: { from: number; to: number; write: boolean }[] }
   | { ranges: { from: number; to: number }[] }
   | { hints: TsInlayHint[] }
+  | { semantic: TsSemanticTokens }
   | { calls: TsCall[] }
   | { refactors: TsRefactor[] }
   | { refactorEdits: TsRefactorEdits }

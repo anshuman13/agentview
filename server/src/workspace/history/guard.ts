@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { git } from './gitExec.js';
+import { git, writeGit } from './gitExec.js';
 
 // The `Bash(git ...)` deny patterns from the repo's .claude/settings.json and settings.local.json, and the user's .claude/settings.json.
 export function denyPatterns(repo: string, home = os.homedir()) {
@@ -55,5 +55,5 @@ export async function guardedGit(
   const root = (await git(cwd, ['rev-parse', '--show-toplevel'])).trim();
   const hit = denied(root, args, home);
   if (hit) throw new Error(`Blocked by the deny rules: ${hit}`);
-  return git(cwd, args, [0], env, input);
+  return writeGit(cwd, args, env, input);
 }

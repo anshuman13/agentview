@@ -3,18 +3,21 @@ import type { GitRun } from '../../../../shared/protocol.js';
 
 const KEEP = 200;
 const TAIL = 4096;
-const runs = new Map<string, GitRun[]>();
+// Writes have their own list, so status polls and graph pages never push a failed push off it.
+const reads = new Map<string, GitRun[]>();
+const writes = new Map<string, GitRun[]>();
 let nextId = 1;
 
 const tail = (s = '') => (s.length > TAIL ? s.slice(-TAIL) : s);
 
 // The last git runs in this folder, newest first.
 export function gitOutput(cwd: string) {
-  return { runs: [...(runs.get(cwd) ?? [])].reverse() };
+  return { runs: [...(reads.get(cwd) ?? []), ...(writes.get(cwd) ?? [])].sort((a, b) => b.id - a.id) };
 }
 
-function track(cwd: string, args: string[]) {
-  const run: GitRun = { id: nextId++, args, at: Date.now(), running: true };
+function track(cwd: string, args: string[], write: boolean) {
+  const run: GitRun = { id: nextId++, args, at: Date.now(), running: true, ...(write && { write: true as const }) };
+  const runs = write ? writes : reads;
   const list = runs.get(cwd) ?? [];
   list.push(run);
   if (list.length > KEEP) list.splice(0, list.length - KEEP);
@@ -25,8 +28,22 @@ function track(cwd: string, args: string[]) {
   };
 }
 
-export async function git(cwd: string, args: string[], ok = [0], env?: Record<string, string>, input?: string) {
-  const done = track(cwd, args);
+export const git = (cwd: string, args: string[], ok = [0], env?: Record<string, string>, input?: string) =>
+  run(cwd, args, ok, env, input, false);
+
+// A git command that changes the repo; Git Output keeps it in the writes list.
+export const writeGit = (cwd: string, args: string[], env?: Record<string, string>, input?: string) =>
+  run(cwd, args, [0], env, input, true);
+
+async function run(
+  cwd: string,
+  args: string[],
+  ok: number[],
+  env: Record<string, string> | undefined,
+  input: string | undefined,
+  write: boolean,
+) {
+  const done = track(cwd, args, write);
   try {
     // Long enough for a signing prompt or a slow hook, short enough that a request never hangs for good.
     const r = await exec('git', args, {
