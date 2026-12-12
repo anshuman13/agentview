@@ -27,6 +27,13 @@ export const stopGitRun = (verbs: string[]) =>
     })
     .catch((err) => toast(errText(err), { tone: 'err' }));
 
+// A write stopped by the user is not an error: a neutral toast ("Push stopped") and true, so callers show no error.
+export const stoppedToast = (text: string) => {
+  const m = /^git (\S+) was stopped$/.exec(text);
+  if (m) toast(`${m[1][0].toUpperCase()}${m[1].slice(1)} stopped`);
+  return !!m;
+};
+
 // Stop on a running git write; the run itself reports how it ended.
 export function StopGit({ verbs, id }: { verbs?: string[]; id?: number }) {
   const [stopping, setStopping] = useState(false);

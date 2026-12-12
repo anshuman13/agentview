@@ -21,7 +21,7 @@ import {
   Tooltip,
 } from '../../ui';
 import { FileIcon } from '../files/FileIcon';
-import { showGitOutput } from '../graph/GitOutput';
+import { showGitOutput, stoppedToast } from '../graph/GitOutput';
 import { refresh, useGit } from './gitStatus';
 import { Findings } from '../../ops/Findings';
 import { save, showChat, stored, usePoll } from '../../ui/util';
@@ -362,7 +362,7 @@ export function Changes() {
     } catch (err) {
       const text = errText(err);
       kept.note(action, text);
-      if (!blocked.note(action, body, text) && !onError?.(text)) setFailed(text);
+      if (!blocked.note(action, body, text) && !stoppedToast(text) && !onError?.(text)) setFailed(text);
       return false;
     } finally {
       setPicked(new Set());

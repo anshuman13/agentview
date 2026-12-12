@@ -353,7 +353,7 @@ test('Git: Stage Selected Ranges stages two lines of a three-line change', async
   expect((await staged).postDataJSON()).toEqual({ path: 'src/login.ts', content: 'a\nb\nC\nD\ne\nf\n' });
 });
 
-test('Show Git Output lists runs newest first, polls and stops a running one, and opens from a running and a failed push', async ({
+test('Show Git Output lists runs newest first, polls and stops a running one, opens from a running push and toasts a stopped one', async ({
   page,
 }, info) => {
   let gets = 0;
@@ -404,6 +404,7 @@ test('Show Git Output lists runs newest first, polls and stops a running one, an
   ).toEqual([true, true]);
   await rows.nth(0).getByRole('button', { name: 'Stop' }).click();
   await expect.poll(() => stops).toEqual(['3']);
+  await expect(page.locator('.scm-banner.bn-err')).toHaveCount(0);
   await expect(rows.nth(1).locator('.scm-output-code')).toHaveText('exit 1');
   await rows.nth(1).getByRole('button').click();
   await expect(rows.nth(1).locator('.scm-output-text')).toContainText('would be overwritten by checkout');
@@ -445,10 +446,9 @@ test('Show Git Output lists runs newest first, polls and stops a running one, an
   await expect.poll(() => stops).toEqual(['3', '3']);
   pushError = 'git push was stopped';
   release();
-  await expect(page.locator('.scm-banner.bn-err')).toContainText('git push was stopped');
-  await page.locator('.scm-banner.bn-err').getByRole('button', { name: 'Show Output' }).click();
-  await expect(dialog).toBeVisible();
-  await page.keyboard.press('Escape');
+  await expect(page.locator('.ui-toast')).toContainText('Push stopped');
+  await expect(page.locator('.scm-banner.bn-info', { hasText: 'Pushing...' })).toBeHidden();
+  await expect(page.locator('.scm-banner.bn-err')).toHaveCount(0);
 
   await showPalette(page);
   await page.keyboard.type('Git: Show Git Output');

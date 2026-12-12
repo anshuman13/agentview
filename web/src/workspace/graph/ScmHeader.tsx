@@ -19,7 +19,7 @@ import { postGit } from '../fileApi';
 import type { CompareState } from '../compare/Compare';
 import { useAutoFetch } from './autoFetch';
 import { fetchRefs, patchFiles } from './gitApi';
-import { GitOutput, showGitOutput, StopGit } from './GitOutput';
+import { GitOutput, showGitOutput, StopGit, stoppedToast } from './GitOutput';
 import { age } from './GraphRow';
 import { useScmCommand } from '../changes/scmCommands';
 import type { useStashRetry } from '../changes/StashRetry';
@@ -427,7 +427,7 @@ export function ScmHeader({
       return true;
     } catch (err) {
       const text = errText(err);
-      if (blocked?.note(action, body, text)) return false;
+      if (blocked?.note(action, body, text) || stoppedToast(text)) return false;
       setError(text);
       setFailed(action);
       return false;
